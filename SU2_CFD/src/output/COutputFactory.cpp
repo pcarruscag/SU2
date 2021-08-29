@@ -2,14 +2,14 @@
  * \file COutputFactory.cpp
  * \brief Main subroutines for output solver information
  * \author T. Albring
- * \version 7.0.5 "Blackbird"
+ * \version 7.2.0 "Blackbird"
  *
  * SU2 Project Website: https://su2code.github.io
  *
  * The SU2 Project is maintained by the SU2 Foundation
  * (http://su2foundation.org)
  *
- * Copyright 2012-2020, SU2 Contributors (cf. AUTHORS.md)
+ * Copyright 2012-2021, SU2 Contributors (cf. AUTHORS.md)
  *
  * SU2 is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -32,14 +32,15 @@
 #include "../../include/output/CElasticityOutput.hpp"
 #include "../../include/output/CAdjElasticityOutput.hpp"
 #include "../../include/output/CFlowCompOutput.hpp"
-#include "../../include/output/CAdjFlowOutput.hpp"
+#include "../../include/output/CNEMOCompOutput.hpp"
+#include "../../include/output/CAdjFlowCompOutput.hpp"
 #include "../../include/output/CFlowCompFEMOutput.hpp"
 #include "../../include/output/CFlowIncOutput.hpp"
 #include "../../include/output/CAdjFlowIncOutput.hpp"
 #include "../../include/output/CHeatOutput.hpp"
 #include "../../include/output/CAdjHeatOutput.hpp"
 
-COutput* COutputFactory::createOutput(ENUM_MAIN_SOLVER kindSolver, CConfig* config, int nDim){
+COutput* COutputFactory::CreateOutput(ENUM_MAIN_SOLVER kindSolver, CConfig* config, int nDim){
 
   COutput* output = nullptr;
 
@@ -49,6 +50,9 @@ COutput* COutputFactory::createOutput(ENUM_MAIN_SOLVER kindSolver, CConfig* conf
       break;
     case INC_EULER: case INC_NAVIER_STOKES: case INC_RANS:
       output = new CFlowIncOutput(config, nDim);
+      break;
+    case NEMO_EULER: case NEMO_NAVIER_STOKES:
+      output = new CNEMOCompOutput(config, nDim);
       break;
     case HEAT_EQUATION:
       output = new CHeatOutput(config, nDim);
@@ -80,14 +84,14 @@ COutput* COutputFactory::createOutput(ENUM_MAIN_SOLVER kindSolver, CConfig* conf
   return output;
 }
 
-COutput* COutputFactory::createMultizoneOutput(CConfig *driverConfig, CConfig** config_container, int nDim){
+COutput* COutputFactory::CreateMultizoneOutput(CConfig *driverConfig, CConfig** config_container, int nDim){
 
   COutput* output = new CMultizoneOutput(driverConfig, config_container, nDim);
 
   return output;
 }
 
-COutputLegacy* COutputFactory::createLegacyOutput(CConfig *config){
+COutputLegacy* COutputFactory::CreateLegacyOutput(CConfig *config){
 
   COutputLegacy* output = new COutputLegacy(config);
 

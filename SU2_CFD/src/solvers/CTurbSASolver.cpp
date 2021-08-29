@@ -2,14 +2,14 @@
  * \file CTurbSASolver.cpp
  * \brief Main subrotuines of CTurbSASolver class
  * \author F. Palacios, A. Bueno
- * \version 7.0.5 "Blackbird"
+ * \version 7.2.0 "Blackbird"
  *
  * SU2 Project Website: https://su2code.github.io
  *
  * The SU2 Project is maintained by the SU2 Foundation
  * (http://su2foundation.org)
  *
- * Copyright 2012-2020, SU2 Contributors (cf. AUTHORS.md)
+ * Copyright 2012-2021, SU2 Contributors (cf. AUTHORS.md)
  *
  * SU2 is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -27,7 +27,7 @@
 
 #include "../../include/solvers/CTurbSASolver.hpp"
 #include "../../include/variables/CTurbSAVariable.hpp"
-#include "../../../Common/include/omp_structure.hpp"
+#include "../../../Common/include/parallelization/omp_structure.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
 
@@ -36,7 +36,7 @@ CTurbSASolver::CTurbSASolver(void) : CTurbSolver() { }
 CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, CFluidModel* FluidModel)
              : CTurbSolver(geometry, config) {
 
-  unsigned short iVar, nLineLets;
+  unsigned short nLineLets;
   unsigned long iPoint;
   su2double Density_Inf, Viscosity_Inf, Factor_nu_Inf, Factor_nu_Engine, Factor_nu_ActDisk;
 
@@ -66,16 +66,10 @@ CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned shor
 
     /*--- Define some auxiliar vector related with the residual ---*/
 
-    Residual_RMS = new su2double[nVar]();
-    Residual_Max = new su2double[nVar]();
-
-    /*--- Define some structures for locating max residuals ---*/
-
-    Point_Max = new unsigned long[nVar]();
-    Point_Max_Coord = new su2double*[nVar];
-    for (iVar = 0; iVar < nVar; iVar++) {
-      Point_Max_Coord[iVar] = new su2double[nDim]();
-    }
+    Residual_RMS.resize(nVar,0.0);
+    Residual_Max.resize(nVar,0.0);
+    Point_Max.resize(nVar,0);
+    Point_Max_Coord.resize(nVar,nDim) = su2double(0.0);
 
     /*--- Initialization of the structure of the whole Jacobian ---*/
 
@@ -89,6 +83,7 @@ CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned shor
 
     LinSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
     LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+    System.SetxIsZero(true);
 
     if (ReducerStrategy)
       EdgeFluxes.Initialize(geometry->GetnEdge(), geometry->GetnEdge(), nVar, nullptr);
@@ -102,16 +97,10 @@ CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned shor
 
     /*--- Initialize the BGS residuals in multizone problems. ---*/
     if (multizone){
-      Residual_BGS      = new su2double[nVar]();
-      Residual_Max_BGS  = new su2double[nVar]();
-
-      /*--- Define some structures for locating max residuals ---*/
-
-      Point_Max_BGS       = new unsigned long[nVar]();
-      Point_Max_Coord_BGS = new su2double*[nVar];
-      for (iVar = 0; iVar < nVar; iVar++) {
-        Point_Max_Coord_BGS[iVar] = new su2double[nDim] ();
-      }
+      Residual_BGS.resize(nVar,0.0);
+      Residual_Max_BGS.resize(nVar,0.0);
+      Point_Max_BGS.resize(nVar,0);
+      Point_Max_Coord_BGS.resize(nVar,nDim) = su2double(0.0);
     }
 
   }
@@ -124,10 +113,12 @@ CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned shor
   /*--- Factor_nu_Inf in [3.0, 5.0] ---*/
 
   Factor_nu_Inf = config->GetNuFactor_FreeStream();
-  nu_tilde_Inf  = Factor_nu_Inf*Viscosity_Inf/Density_Inf;
+  su2double nu_tilde_Inf  = Factor_nu_Inf*Viscosity_Inf/Density_Inf;
   if (config->GetKind_Trans_Model() == BC) {
     nu_tilde_Inf  = 0.005*Factor_nu_Inf*Viscosity_Inf/Density_Inf;
   }
+
+  Solution_Inf[0] = nu_tilde_Inf;
 
   /*--- Factor_nu_Engine ---*/
   Factor_nu_Engine = config->GetNuFactor_Engine();
@@ -160,35 +151,22 @@ CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned shor
 
   /*--- Initializate quantities for SlidingMesh Interface ---*/
 
-  unsigned long iMarker;
+  SlidingState.resize(nMarker);
+  SlidingStateNodes.resize(nMarker);
 
-  SlidingState       = new su2double*** [nMarker] ();
-  SlidingStateNodes  = new int*         [nMarker] ();
-
-  for (iMarker = 0; iMarker < nMarker; iMarker++){
-
-    if (config->GetMarker_All_KindBC(iMarker) == FLUID_INTERFACE){
-
-      SlidingState[iMarker]       = new su2double**[geometry->GetnVertex(iMarker)] ();
-      SlidingStateNodes[iMarker]  = new int        [geometry->GetnVertex(iMarker)] ();
-
-      for (iPoint = 0; iPoint < geometry->GetnVertex(iMarker); iPoint++)
-        SlidingState[iMarker][iPoint] = new su2double*[nPrimVar+1] ();
+  for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
+    if (config->GetMarker_All_KindBC(iMarker) == FLUID_INTERFACE) {
+      SlidingState[iMarker].resize(nVertex[iMarker], nPrimVar+1) = nullptr;
+      SlidingStateNodes[iMarker].resize(nVertex[iMarker],0);
     }
-
   }
 
   /*-- Allocation of inlets has to happen in derived classes (not CTurbSolver),
    * due to arbitrary number of turbulence variables ---*/
 
-  Inlet_TurbVars = new su2double**[nMarker];
-  for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
-    Inlet_TurbVars[iMarker] = new su2double*[nVertex[iMarker]];
-    for(unsigned long iVertex=0; iVertex < nVertex[iMarker]; iVertex++){
-      Inlet_TurbVars[iMarker][iVertex] = new su2double[nVar] ();
-      Inlet_TurbVars[iMarker][iVertex][0] = nu_tilde_Inf;
-    }
-  }
+  Inlet_TurbVars.resize(nMarker);
+  for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++)
+    Inlet_TurbVars[iMarker].resize(nVertex[iMarker],nVar) = nu_tilde_Inf;
 
   /*--- The turbulence models are always solved implicitly, so set the
    implicit flag in case we have periodic BCs. ---*/
@@ -210,51 +188,21 @@ CTurbSASolver::CTurbSASolver(CGeometry *geometry, CConfig *config, unsigned shor
 
 }
 
-CTurbSASolver::~CTurbSASolver(void) {
-
-  unsigned long iMarker, iVertex;
-  unsigned short iVar;
-
-  if ( SlidingState != nullptr ) {
-    for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if ( SlidingState[iMarker] != nullptr ) {
-        for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++)
-          if ( SlidingState[iMarker][iVertex] != nullptr ){
-            for (iVar = 0; iVar < nPrimVar+1; iVar++)
-              delete [] SlidingState[iMarker][iVertex][iVar];
-            delete [] SlidingState[iMarker][iVertex];
-          }
-        delete [] SlidingState[iMarker];
-      }
-    }
-    delete [] SlidingState;
-  }
-
-  if ( SlidingStateNodes != nullptr ){
-    for (iMarker = 0; iMarker < nMarker; iMarker++){
-      if (SlidingStateNodes[iMarker] != nullptr)
-        delete [] SlidingStateNodes[iMarker];
-    }
-    delete [] SlidingStateNodes;
-  }
-
-}
-
 void CTurbSASolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config,
         unsigned short iMesh, unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output) {
 
-  bool limiter_turb = (config->GetKind_SlopeLimit_Turb() != NO_LIMITER) &&
-                      (config->GetInnerIter() <= config->GetLimiterIter());
-  unsigned short kind_hybridRANSLES = config->GetKind_HybridRANSLES();
-  const su2double* const* PrimGrad_Flow = nullptr;
-  const su2double* Vorticity = nullptr;
-  su2double Laminar_Viscosity = 0.0;
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool muscl = config->GetMUSCL_Turb();
+  const bool limiter = (config->GetKind_SlopeLimit_Turb() != NO_LIMITER) &&
+                       (config->GetInnerIter() <= config->GetLimiterIter());
+  const auto kind_hybridRANSLES = config->GetKind_HybridRANSLES();
 
   /*--- Clear residual and system matrix, not needed for
    * reducer strategy as we write over the entire matrix. ---*/
   if (!ReducerStrategy) {
     LinSysRes.SetValZero();
-    Jacobian.SetValZero();
+    if (implicit) Jacobian.SetValZero();
+    else {SU2_OMP_BARRIER}
   }
 
   /*--- Upwind second order reconstruction and gradients ---*/
@@ -274,7 +222,7 @@ void CTurbSASolver::Preprocessing(CGeometry *geometry, CSolver **solver_containe
   if (config->GetKind_Gradient_Method() == WEIGHTED_LEAST_SQUARES)
     SetSolution_Gradient_LS(geometry, config);
 
-  if (limiter_turb) SetSolution_Limiter(geometry, config);
+  if (limiter && muscl) SetSolution_Limiter(geometry, config);
 
   if (kind_hybridRANSLES != NO_HYBRIDRANSLES) {
 
@@ -283,11 +231,12 @@ void CTurbSASolver::Preprocessing(CGeometry *geometry, CSolver **solver_containe
     if (kind_hybridRANSLES == SA_EDDES){
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++){
-        Vorticity = solver_container[FLOW_SOL]->GetNodes()->GetVorticity(iPoint);
-        PrimGrad_Flow = solver_container[FLOW_SOL]->GetNodes()->GetGradient_Primitive(iPoint);
-        Laminar_Viscosity  = solver_container[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
+        auto Vorticity = solver_container[FLOW_SOL]->GetNodes()->GetVorticity(iPoint);
+        auto PrimGrad_Flow = solver_container[FLOW_SOL]->GetNodes()->GetGradient_Primitive(iPoint);
+        auto Laminar_Viscosity  = solver_container[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
         nodes->SetVortex_Tilting(iPoint, PrimGrad_Flow, Vorticity, Laminar_Viscosity);
       }
+      END_SU2_OMP_FOR
     }
 
     /*--- Compute the DES length scale ---*/
@@ -300,11 +249,13 @@ void CTurbSASolver::Preprocessing(CGeometry *geometry, CSolver **solver_containe
 
 void CTurbSASolver::Postprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh) {
 
-  const su2double cv1_3 = 7.1*7.1*7.1;
+  const su2double cv1_3 = 7.1*7.1*7.1, cR1 = 0.5, rough_const = 0.03;
 
   const bool neg_spalart_allmaras = (config->GetKind_Turb_Model() == SA_NEG);
 
   /*--- Compute eddy viscosity ---*/
+
+  AD::StartNoSharedReading();
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint ++) {
@@ -314,8 +265,15 @@ void CTurbSASolver::Postprocessing(CGeometry *geometry, CSolver **solver_contain
 
     su2double nu  = mu/rho;
     su2double nu_hat = nodes->GetSolution(iPoint,0);
+    su2double roughness = geometry->nodes->GetRoughnessHeight(iPoint);
+    su2double dist = geometry->nodes->GetWall_Distance(iPoint);
 
-    su2double Ji   = nu_hat/nu;
+    dist += rough_const*roughness;
+
+    su2double Ji   = nu_hat/nu ;
+    if (roughness > 1.0e-10)
+      Ji+= cR1*roughness/(dist+EPS);
+
     su2double Ji_3 = Ji*Ji*Ji;
     su2double fv1  = Ji_3/(Ji_3+cv1_3);
 
@@ -326,13 +284,17 @@ void CTurbSASolver::Postprocessing(CGeometry *geometry, CSolver **solver_contain
     nodes->SetmuT(iPoint,muT);
 
   }
+  END_SU2_OMP_FOR
 
+  AD::EndNoSharedReading();
 }
+
 
 void CTurbSASolver::Source_Residual(CGeometry *geometry, CSolver **solver_container,
                                     CNumerics **numerics_container, CConfig *config, unsigned short iMesh) {
 
-  const bool harmonic_balance = (config->GetTime_Marching() == HARMONIC_BALANCE);
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool harmonic_balance = (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE);
   const bool transition    = (config->GetKind_Trans_Model() == LM);
   const bool transition_BC = (config->GetKind_Trans_Model() == BC);
 
@@ -340,6 +302,8 @@ void CTurbSASolver::Source_Residual(CGeometry *geometry, CSolver **solver_contai
 
   /*--- Pick one numerics object per thread. ---*/
   CNumerics* numerics = numerics_container[SOURCE_FIRST_TERM + omp_get_thread_num()*MAX_TERMS];
+
+  AD::StartNoSharedReading();
 
   /*--- Loop over all points. ---*/
 
@@ -379,9 +343,22 @@ void CTurbSASolver::Source_Residual(CGeometry *geometry, CSolver **solver_contai
 
     if (config->GetKind_HybridRANSLES() == NO_HYBRIDRANSLES) {
 
+    /*--- For the SA model, wall roughness is accounted by modifying the computed wall distance
+       *                              d_new = d + 0.03 k_s
+       *    where k_s is the equivalent sand grain roughness height that is specified in cfg file.
+       *    For smooth walls, wall roughness is zero and computed wall distance remains the same. */
+
+      su2double modifiedWallDistance = geometry->nodes->GetWall_Distance(iPoint);
+
+      modifiedWallDistance += 0.03*geometry->nodes->GetRoughnessHeight(iPoint);
+
       /*--- Set distance to the surface ---*/
 
-      numerics->SetDistance(geometry->nodes->GetWall_Distance(iPoint), 0.0);
+      numerics->SetDistance(modifiedWallDistance, 0.0);
+
+      /*--- Set the roughness of the closest wall. ---*/
+
+      numerics->SetRoughness(geometry->nodes->GetRoughnessHeight(iPoint), 0.0 );
 
     } else {
 
@@ -405,9 +382,10 @@ void CTurbSASolver::Source_Residual(CGeometry *geometry, CSolver **solver_contai
 
     LinSysRes.SubtractBlock(iPoint, residual);
 
-    Jacobian.SubtractBlock2Diag(iPoint, residual.jacobian_i);
+    if (implicit) Jacobian.SubtractBlock2Diag(iPoint, residual.jacobian_i);
 
   }
+  END_SU2_OMP_FOR
 
   if (harmonic_balance) {
 
@@ -423,7 +401,10 @@ void CTurbSASolver::Source_Residual(CGeometry *geometry, CSolver **solver_contai
         LinSysRes(iPoint,iVar) += Source*Volume;
       }
     }
+    END_SU2_OMP_FOR
   }
+
+  AD::EndNoSharedReading();
 
 }
 
@@ -438,14 +419,23 @@ void CTurbSASolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_conta
 
   if (config->GetWall_Functions()) {
     SU2_OMP_MASTER
-    SetNuTilde_WF(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    SetTurbVars_WF(geometry, solver_container, config, val_marker);
+    END_SU2_OMP_MASTER
     SU2_OMP_BARRIER
     return;
   }
 
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  bool rough_wall = false;
+  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  WALL_TYPE WallType;
+  su2double Roughness_Height;
+  tie(WallType, Roughness_Height) = config->GetWallRoughnessProperties(Marker_Tag);
+  if (WallType == WALL_TYPE::ROUGH) rough_wall = true;
+
   /*--- The dirichlet condition is used only without wall function, otherwise the
    convergence is compromised as we are providing nu tilde values for the
-   first point of the wall. ---*/
+   first point of the wall  ---*/
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (auto iVertex = 0u; iVertex < geometry->nVertex[val_marker]; iVertex++) {
@@ -455,18 +445,49 @@ void CTurbSASolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_conta
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
+      if (!rough_wall) {
+        for (auto iVar = 0u; iVar < nVar; iVar++)
+          nodes->SetSolution_Old(iPoint,iVar,0.0);
 
-      for (auto iVar = 0u; iVar < nVar; iVar++)
-        nodes->SetSolution_Old(iPoint,iVar,0.0);
+        LinSysRes.SetBlock_Zero(iPoint);
 
-      LinSysRes.SetBlock_Zero(iPoint);
+        /*--- Includes 1 in the diagonal ---*/
 
-      /*--- Includes 1 in the diagonal ---*/
+        if (implicit) Jacobian.DeleteValsRowi(iPoint);
+       } else {
+         /*--- For rough walls, the boundary condition is given by
+          * (\frac{\partial \nu}{\partial n})_wall = \frac{\nu}{0.03*k_s}
+          * where \nu is the solution variable, $n$ is the wall normal direction
+          * and k_s is the equivalent sand grain roughness specified. ---*/
 
-      Jacobian.DeleteValsRowi(iPoint);
+         /*--- Compute dual-grid area and boundary normal ---*/
+         su2double Normal[MAXNDIM] = {0.0};
+         for (auto iDim = 0u; iDim < nDim; iDim++)
+           Normal[iDim] = -geometry->vertex[val_marker][iVertex]->GetNormal(iDim);
+
+         su2double Area = GeometryToolbox::Norm(nDim, Normal);
+
+         /*--- Get laminar_viscosity and density ---*/
+         su2double sigma = 2.0/3.0;
+         su2double laminar_viscosity = solver_container[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
+         su2double density = solver_container[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
+
+         su2double nu_total = (laminar_viscosity/density + nodes->GetSolution(iPoint,0));
+
+         su2double coeff = (nu_total/sigma);
+         su2double RoughWallBC = nodes->GetSolution(iPoint,0)/(0.03*Roughness_Height);
+
+         su2double Res_Wall;// = new su2double [nVar];
+         Res_Wall = coeff*RoughWallBC*Area;
+         LinSysRes.SubtractBlock(iPoint, &Res_Wall);
+
+         su2double Jacobian_i = (laminar_viscosity*Area)/(0.03*Roughness_Height*sigma);
+         Jacobian_i += 2.0*RoughWallBC*Area/sigma;
+         if (implicit) Jacobian.AddVal2Diag(iPoint, -Jacobian_i);
+      }
     }
   }
-
+  END_SU2_OMP_FOR
 }
 
 void CTurbSASolver::BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
@@ -478,6 +499,8 @@ void CTurbSASolver::BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_con
 
 void CTurbSASolver::BC_Far_Field(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                  CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (auto iVertex = 0u; iVertex < geometry->nVertex[val_marker]; iVertex++) {
@@ -505,7 +528,7 @@ void CTurbSASolver::BC_Far_Field(CGeometry *geometry, CSolver **solver_container
 
       /*--- Set turbulent variable at the wall, and at infinity ---*/
 
-      conv_numerics->SetTurbVar(nodes->GetSolution(iPoint), &nu_tilde_Inf);
+      conv_numerics->SetTurbVar(nodes->GetSolution(iPoint), Solution_Inf);
 
       /*--- Set Normal (it is necessary to change the sign) ---*/
 
@@ -521,15 +544,18 @@ void CTurbSASolver::BC_Far_Field(CGeometry *geometry, CSolver **solver_container
       /*--- Add residuals and Jacobians ---*/
 
       LinSysRes.AddBlock(iPoint, residual);
-      Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
 
     }
   }
+  END_SU2_OMP_FOR
 
 }
 
 void CTurbSASolver::BC_Inlet(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                              CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -560,7 +586,6 @@ void CTurbSASolver::BC_Inlet(CGeometry *geometry, CSolver **solver_container, CN
 
       conv_numerics->SetPrimitive(V_domain, V_inlet);
 
-      /*--- Set the turbulent variable states (prescribed for an inflow) ---*/
       /*--- Load the inlet turbulence variable (uniform by default). ---*/
 
       conv_numerics->SetTurbVar(nodes->GetSolution(iPoint), Inlet_TurbVars[val_marker][iVertex]);
@@ -580,11 +605,14 @@ void CTurbSASolver::BC_Inlet(CGeometry *geometry, CSolver **solver_container, CN
 
       /*--- Jacobian contribution for implicit integration ---*/
 
-      Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
 
 //      /*--- Viscous contribution, commented out because serious convergence problems ---*/
 //
-//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(Point_Normal));
+//      su2double Coord_Reflected[MAXNDIM];
+//      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+//                                               geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
 //      visc_numerics->SetNormal(Normal);
 //
 //      /*--- Conservative variables w/o reconstruction ---*/
@@ -607,11 +635,14 @@ void CTurbSASolver::BC_Inlet(CGeometry *geometry, CSolver **solver_container, CN
 
     }
   }
+  END_SU2_OMP_FOR
 
 }
 
 void CTurbSASolver::BC_Outlet(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                               CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -660,11 +691,14 @@ void CTurbSASolver::BC_Outlet(CGeometry *geometry, CSolver **solver_container, C
 
       /*--- Jacobian contribution for implicit integration ---*/
 
-      Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
 
 //      /*--- Viscous contribution, commented out because serious convergence problems ---*/
 //
-//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(Point_Normal));
+//      su2double Coord_Reflected[MAXNDIM];
+//      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+//                                               geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
 //      visc_numerics->SetNormal(Normal);
 //
 //      /*--- Conservative variables w/o reconstruction ---*/
@@ -687,11 +721,14 @@ void CTurbSASolver::BC_Outlet(CGeometry *geometry, CSolver **solver_container, C
 
     }
   }
+  END_SU2_OMP_FOR
 
 }
 
 void CTurbSASolver::BC_Engine_Inflow(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                      CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -742,11 +779,14 @@ void CTurbSASolver::BC_Engine_Inflow(CGeometry *geometry, CSolver **solver_conta
 
       /*--- Jacobian contribution for implicit integration ---*/
 
-      Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
 
 //      /*--- Viscous contribution, commented out because serious convergence problems ---*/
 //
-//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(iPoint));
+//      su2double Coord_Reflected[MAXNDIM];
+//      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+//                                               geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
 //      visc_numerics->SetNormal(Normal);
 //
 //      /*--- Conservative variables w/o reconstruction ---*/
@@ -770,11 +810,14 @@ void CTurbSASolver::BC_Engine_Inflow(CGeometry *geometry, CSolver **solver_conta
     }
 
   }
+  END_SU2_OMP_FOR
 
 }
 
 void CTurbSASolver::BC_Engine_Exhaust(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                       CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -826,11 +869,14 @@ void CTurbSASolver::BC_Engine_Exhaust(CGeometry *geometry, CSolver **solver_cont
 
       /*--- Jacobian contribution for implicit integration ---*/
 
-      Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
 
 //      /*--- Viscous contribution, commented out because serious convergence problems ---*/
 //
-//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(iPoint));
+//      su2double Coord_Reflected[MAXNDIM];
+//      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+//                                               geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+//      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
 //      visc_numerics->SetNormal(Normal);
 //
 //      /*--- Conservative variables w/o reconstruction ---*/
@@ -853,6 +899,7 @@ void CTurbSASolver::BC_Engine_Exhaust(CGeometry *geometry, CSolver **solver_cont
 
     }
   }
+  END_SU2_OMP_FOR
 
 }
 
@@ -871,6 +918,8 @@ void CTurbSASolver::BC_ActDisk_Outlet(CGeometry *geometry, CSolver **solver_cont
 void CTurbSASolver::BC_ActDisk(CGeometry *geometry, CSolver **solver_container,
                                CNumerics *conv_numerics, CNumerics *visc_numerics,
                                CConfig *config, unsigned short val_marker, bool val_inlet_surface) {
+
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -969,12 +1018,15 @@ void CTurbSASolver::BC_ActDisk(CGeometry *geometry, CSolver **solver_container,
 
     /*--- Jacobian contribution for implicit integration ---*/
 
-    Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+    if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
 
 //        /*--- Viscous contribution, commented out because serious convergence problems ---*/
 //
 //        visc_numerics->SetNormal(Normal);
-//        visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->node[iPoint_Normal]->GetCoord());
+//        su2double Coord_Reflected[MAXNDIM];
+//        GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+//                                                 geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+//        visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
 //
 //        /*--- Conservative variables w/o reconstruction ---*/
 //
@@ -997,12 +1049,14 @@ void CTurbSASolver::BC_ActDisk(CGeometry *geometry, CSolver **solver_container,
 //        Jacobian.SubtractBlock2Diag(iPoint, residual.jacobian_i);
 
   }
+  END_SU2_OMP_FOR
 
 }
 
 void CTurbSASolver::BC_Inlet_MixingPlane(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                          CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
 
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
   const auto nSpanWiseSections = config->GetnSpanWiseSections();
 
   /*--- Loop over all the vertices on this boundary marker ---*/
@@ -1059,12 +1113,13 @@ void CTurbSASolver::BC_Inlet_MixingPlane(CGeometry *geometry, CSolver **solver_c
       /*--- Jacobian contribution for implicit integration ---*/
 
       LinSysRes.AddBlock(iPoint, conv_residual);
-      Jacobian.AddBlock2Diag(iPoint, conv_residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, conv_residual.jacobian_i);
 
       /*--- Viscous contribution ---*/
-
-      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint),
-                              geometry->nodes->GetCoord(Point_Normal));
+      su2double Coord_Reflected[MAXNDIM];
+      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+                                               geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
       visc_numerics->SetNormal(Normal);
 
       /*--- Conservative variables w/o reconstruction ---*/
@@ -1085,9 +1140,10 @@ void CTurbSASolver::BC_Inlet_MixingPlane(CGeometry *geometry, CSolver **solver_c
       /*--- Subtract residual, and update Jacobians ---*/
 
       LinSysRes.SubtractBlock(iPoint, visc_residual);
-      Jacobian.SubtractBlock2Diag(iPoint, visc_residual.jacobian_i);
+      if (implicit) Jacobian.SubtractBlock2Diag(iPoint, visc_residual.jacobian_i);
 
     }
+    END_SU2_OMP_FOR
   }
 
 }
@@ -1095,6 +1151,7 @@ void CTurbSASolver::BC_Inlet_MixingPlane(CGeometry *geometry, CSolver **solver_c
 void CTurbSASolver::BC_Inlet_Turbo(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                    CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
 
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
   const auto nSpanWiseSections = config->GetnSpanWiseSections();
 
   CFluidModel *FluidModel = solver_container[FLOW_SOL]->GetFluidModel();
@@ -1159,12 +1216,14 @@ void CTurbSASolver::BC_Inlet_Turbo(CGeometry *geometry, CSolver **solver_contain
       /*--- Jacobian contribution for implicit integration ---*/
 
       LinSysRes.AddBlock(iPoint, conv_residual);
-      Jacobian.AddBlock2Diag(iPoint, conv_residual.jacobian_i);
+      if (implicit) Jacobian.AddBlock2Diag(iPoint, conv_residual.jacobian_i);
 
       /*--- Viscous contribution ---*/
 
-      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint),
-                              geometry->nodes->GetCoord(Point_Normal));
+      su2double Coord_Reflected[MAXNDIM];
+      GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(Point_Normal),
+                                               geometry->nodes->GetCoord(iPoint), Coord_Reflected);
+      visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), Coord_Reflected);
 
       visc_numerics->SetNormal(Normal);
 
@@ -1186,356 +1245,28 @@ void CTurbSASolver::BC_Inlet_Turbo(CGeometry *geometry, CSolver **solver_contain
       /*--- Subtract residual, and update Jacobians ---*/
 
       LinSysRes.SubtractBlock(iPoint, visc_residual);
-      Jacobian.SubtractBlock2Diag(iPoint, visc_residual.jacobian_i);
+      if (implicit) Jacobian.SubtractBlock2Diag(iPoint, visc_residual.jacobian_i);
 
     }
+    END_SU2_OMP_FOR
   }
 
 }
 
-void CTurbSASolver::BC_Interface_Boundary(CGeometry *geometry, CSolver **solver_container, CNumerics *numerics,
-                                          CConfig *config, unsigned short val_marker) {
+void CTurbSASolver::SetTurbVars_WF(CGeometry *geometry, CSolver **solver_container,
+                                  const CConfig *config, unsigned short val_marker) {
 
-  //  unsigned long iVertex, iPoint, jPoint;
-  //  unsigned short iVar, iDim;
-  //
-  //  su2double *Vector = new su2double[nDim];
-  //
-  //#ifndef HAVE_MPI
-  //
-  //  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-  //    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
-  //
-  //    if (geometry->nodes->GetDomain(iPoint)) {
-  //
-  //      /*--- Find the associate pair to the original node ---*/
-  //      jPoint = geometry->vertex[val_marker][iVertex]->GetDonorPoint();
-  //
-  //      if (iPoint != jPoint) {
-  //
-  //        /*--- Store the solution for both points ---*/
-  //        for (iVar = 0; iVar < nVar; iVar++) {
-  //          Solution_i[iVar] = nodes->GetSolution(iPoint,iVar);
-  //          Solution_j[iVar] = nodes->GetSolution(jPoint,iVar);
-  //        }
-  //
-  //        /*--- Set Conservative Variables ---*/
-  //        numerics->SetTurbVar(Solution_i, Solution_j);
-  //
-  //        /*--- Retrieve flow solution for both points ---*/
-  //        for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++) {
-  //          FlowPrimVar_i[iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(iPoint, iVar);
-  //          FlowPrimVar_j[iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(jPoint, iVar);
-  //        }
-  //
-  //        /*--- Set Flow Variables ---*/
-  //        numerics->SetConservative(FlowPrimVar_i, FlowPrimVar_j);
-  //
-  //        /*--- Set the normal vector ---*/
-  //        geometry->vertex[val_marker][iVertex]->GetNormal(Vector);
-  //        for (iDim = 0; iDim < nDim; iDim++)
-  //          Vector[iDim] = -Vector[iDim];
-  //        numerics->SetNormal(Vector);
-  //
-  //        /*--- Add Residuals and Jacobians ---*/
-  //        numerics->ComputeResidual(Residual, Jacobian_i, Jacobian_j, config);
-  //        LinSysRes.AddBlock(iPoint, Residual);
-  //        Jacobian.AddBlock2Diag(iPoint, Jacobian_i);
-  //
-  //      }
-  //    }
-  //  }
-  //
-  //#else
-  //
-  //  int rank = MPI::COMM_WORLD.Get_rank(), jProcessor;
-  //  su2double *Conserv_Var, *Flow_Var;
-  //  bool compute;
-  //
-  //  unsigned short Buffer_Size = nVar+solver_container[FLOW_SOL]->GetnVar();
-  //  su2double *Buffer_Send_U = new su2double [Buffer_Size];
-  //  su2double *Buffer_Receive_U = new su2double [Buffer_Size];
-  //
-  //  /*--- Do the send process, by the moment we are sending each
-  //   node individually, this must be changed ---*/
-  //  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-  //    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
-  //    if (geometry->nodes->GetDomain(iPoint)) {
-  //
-  //      /*--- Find the associate pair to the original node ---*/
-  //      jPoint = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[0];
-  //      jProcessor = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[1];
-  //
-  //      if ((iPoint == jPoint) && (jProcessor == rank)) compute = false;
-  //      else compute = true;
-  //
-  //      /*--- We only send the information that belong to other boundary ---*/
-  //      if ((jProcessor != rank) && compute) {
-  //
-  //        Conserv_Var = nodes->GetSolution(iPoint);
-  //        Flow_Var = solver_container[FLOW_SOL]->nodes->GetSolution(iPoint);
-  //
-  //        for (iVar = 0; iVar < nVar; iVar++)
-  //          Buffer_Send_U[iVar] = Conserv_Var[iVar];
-  //
-  //        for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++)
-  //          Buffer_Send_U[nVar+iVar] = Flow_Var[iVar];
-  //
-  //        MPI::COMM_WORLD.Bsend(Buffer_Send_U, Buffer_Size, MPI::DOUBLE, jProcessor, iPoint);
-  //
-  //      }
-  //    }
-  //  }
-  //
-  //  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-  //
-  //    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
-  //
-  //    if (geometry->nodes->GetDomain(iPoint)) {
-  //
-  //      /*--- Find the associate pair to the original node ---*/
-  //      jPoint = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[0];
-  //      jProcessor = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[1];
-  //
-  //      if ((iPoint == jPoint) && (jProcessor == rank)) compute = false;
-  //      else compute = true;
-  //
-  //      if (compute) {
-  //
-  //        /*--- We only receive the information that belong to other boundary ---*/
-  //        if (jProcessor != rank) {
-  //          MPI::COMM_WORLD.Recv(Buffer_Receive_U, Buffer_Size, MPI::DOUBLE, jProcessor, jPoint);
-  //        }
-  //        else {
-  //
-  //          for (iVar = 0; iVar < nVar; iVar++)
-  //            Buffer_Receive_U[iVar] = nodes->GetSolution(jPoint,iVar);
-  //
-  //          for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++)
-  //            Buffer_Send_U[nVar+iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(jPoint, iVar);
-  //
-  //        }
-  //
-  //        /*--- Store the solution for both points ---*/
-  //        for (iVar = 0; iVar < nVar; iVar++) {
-  //          Solution_i[iVar] = nodes->GetSolution(iPoint,iVar);
-  //          Solution_j[iVar] = Buffer_Receive_U[iVar];
-  //        }
-  //
-  //        /*--- Set Turbulent Variables ---*/
-  //        numerics->SetTurbVar(Solution_i, Solution_j);
-  //
-  //        /*--- Retrieve flow solution for both points ---*/
-  //        for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++) {
-  //          FlowPrimVar_i[iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(iPoint, iVar);
-  //          FlowPrimVar_j[iVar] = Buffer_Receive_U[nVar + iVar];
-  //        }
-  //
-  //        /*--- Set Flow Variables ---*/
-  //        numerics->SetConservative(FlowPrimVar_i, FlowPrimVar_j);
-  //
-  //        geometry->vertex[val_marker][iVertex]->GetNormal(Vector);
-  //        for (iDim = 0; iDim < nDim; iDim++)
-  //          Vector[iDim] = -Vector[iDim];
-  //        numerics->SetNormal(Vector);
-  //
-  //        numerics->ComputeResidual(Residual, Jacobian_i, Jacobian_j, config);
-  //        LinSysRes.AddBlock(iPoint, Residual);
-  //        Jacobian.AddBlock2Diag(iPoint, Jacobian_i);
-  //
-  //      }
-  //    }
-  //  }
-  //
-  //  delete[] Buffer_Send_U;
-  //  delete[] Buffer_Receive_U;
-  //
-  //#endif
-  //
-  //  delete[] Vector;
-  //
-}
+  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
 
-void CTurbSASolver::BC_NearField_Boundary(CGeometry *geometry, CSolver **solver_container, CNumerics *numerics,
-                                          CConfig *config, unsigned short val_marker) {
+  /*--- We use a very high max nr of iterations, but we only need this the first couple of iterations ---*/
+  constexpr unsigned short max_iter = 200;
 
-  //  unsigned long iVertex, iPoint, jPoint;
-  //  unsigned short iVar, iDim;
-  //
-  //  su2double *Vector = new su2double[nDim];
-  //
-  //#ifndef HAVE_MPI
-  //
-  //  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-  //    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
-  //
-  //    if (geometry->nodes->GetDomain(iPoint)) {
-  //
-  //      /*--- Find the associate pair to the original node ---*/
-  //      jPoint = geometry->vertex[val_marker][iVertex]->GetDonorPoint();
-  //
-  //      if (iPoint != jPoint) {
-  //
-  //        /*--- Store the solution for both points ---*/
-  //        for (iVar = 0; iVar < nVar; iVar++) {
-  //          Solution_i[iVar] = nodes->GetSolution(iPoint,iVar);
-  //          Solution_j[iVar] = nodes->GetSolution(jPoint,iVar);
-  //        }
-  //
-  //        /*--- Set Conservative Variables ---*/
-  //        numerics->SetTurbVar(Solution_i, Solution_j);
-  //
-  //        /*--- Retrieve flow solution for both points ---*/
-  //        for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++) {
-  //          FlowPrimVar_i[iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(iPoint, iVar);
-  //          FlowPrimVar_j[iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(jPoint, iVar);
-  //        }
-  //
-  //        /*--- Set Flow Variables ---*/
-  //        numerics->SetConservative(FlowPrimVar_i, FlowPrimVar_j);
-  //
-  //        /*--- Set the normal vector ---*/
-  //        geometry->vertex[val_marker][iVertex]->GetNormal(Vector);
-  //        for (iDim = 0; iDim < nDim; iDim++)
-  //          Vector[iDim] = -Vector[iDim];
-  //        numerics->SetNormal(Vector);
-  //
-  //        /*--- Add Residuals and Jacobians ---*/
-  //        numerics->ComputeResidual(Residual, Jacobian_i, Jacobian_j, config);
-  //        LinSysRes.AddBlock(iPoint, Residual);
-  //        Jacobian.AddBlock2Diag(iPoint, Jacobian_i);
-  //
-  //      }
-  //    }
-  //  }
-  //
-  //#else
-  //
-  //  int rank = MPI::COMM_WORLD.Get_rank(), jProcessor;
-  //  su2double *Conserv_Var, *Flow_Var;
-  //  bool compute;
-  //
-  //  unsigned short Buffer_Size = nVar+solver_container[FLOW_SOL]->GetnVar();
-  //  su2double *Buffer_Send_U = new su2double [Buffer_Size];
-  //  su2double *Buffer_Receive_U = new su2double [Buffer_Size];
-  //
-  //  /*--- Do the send process, by the moment we are sending each
-  //   node individually, this must be changed ---*/
-  //  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-  //    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
-  //    if (geometry->nodes->GetDomain(iPoint)) {
-  //
-  //      /*--- Find the associate pair to the original node ---*/
-  //      jPoint = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[0];
-  //      jProcessor = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[1];
-  //
-  //      if ((iPoint == jPoint) && (jProcessor == rank)) compute = false;
-  //      else compute = true;
-  //
-  //      /*--- We only send the information that belong to other boundary ---*/
-  //      if ((jProcessor != rank) && compute) {
-  //
-  //        Conserv_Var = nodes->GetSolution(iPoint);
-  //        Flow_Var = solver_container[FLOW_SOL]->nodes->GetSolution(iPoint);
-  //
-  //        for (iVar = 0; iVar < nVar; iVar++)
-  //          Buffer_Send_U[iVar] = Conserv_Var[iVar];
-  //
-  //        for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++)
-  //          Buffer_Send_U[nVar+iVar] = Flow_Var[iVar];
-  //
-  //        MPI::COMM_WORLD.Bsend(Buffer_Send_U, Buffer_Size, MPI::DOUBLE, jProcessor, iPoint);
-  //
-  //      }
-  //    }
-  //  }
-  //
-  //  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-  //
-  //    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
-  //
-  //    if (geometry->nodes->GetDomain(iPoint)) {
-  //
-  //      /*--- Find the associate pair to the original node ---*/
-  //      jPoint = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[0];
-  //      jProcessor = geometry->vertex[val_marker][iVertex]->GetPeriodicPointDomain()[1];
-  //
-  //      if ((iPoint == jPoint) && (jProcessor == rank)) compute = false;
-  //      else compute = true;
-  //
-  //      if (compute) {
-  //
-  //        /*--- We only receive the information that belong to other boundary ---*/
-  //        if (jProcessor != rank) {
-  //          MPI::COMM_WORLD.Recv(Buffer_Receive_U, Buffer_Size, MPI::DOUBLE, jProcessor, jPoint);
-  //        }
-  //        else {
-  //
-  //          for (iVar = 0; iVar < nVar; iVar++)
-  //            Buffer_Receive_U[iVar] = nodes->GetSolution(jPoint,iVar);
-  //
-  //          for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++)
-  //            Buffer_Send_U[nVar+iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(jPoint, iVar);
-  //
-  //        }
-  //
-  //        /*--- Store the solution for both points ---*/
-  //        for (iVar = 0; iVar < nVar; iVar++) {
-  //          Solution_i[iVar] = nodes->GetSolution(iPoint,iVar);
-  //          Solution_j[iVar] = Buffer_Receive_U[iVar];
-  //        }
-  //
-  //        /*--- Set Turbulent Variables ---*/
-  //        numerics->SetTurbVar(Solution_i, Solution_j);
-  //
-  //        /*--- Retrieve flow solution for both points ---*/
-  //        for (iVar = 0; iVar < solver_container[FLOW_SOL]->GetnVar(); iVar++) {
-  //          FlowPrimVar_i[iVar] = solver_container[FLOW_SOL]->nodes->GetSolution(iPoint, iVar);
-  //          FlowPrimVar_j[iVar] = Buffer_Receive_U[nVar + iVar];
-  //        }
-  //
-  //        /*--- Set Flow Variables ---*/
-  //        numerics->SetConservative(FlowPrimVar_i, FlowPrimVar_j);
-  //
-  //        geometry->vertex[val_marker][iVertex]->GetNormal(Vector);
-  //        for (iDim = 0; iDim < nDim; iDim++)
-  //          Vector[iDim] = -Vector[iDim];
-  //        numerics->SetNormal(Vector);
-  //
-  //        numerics->ComputeResidual(Residual, Jacobian_i, Jacobian_j, config);
-  //        LinSysRes.AddBlock(iPoint, Residual);
-  //        Jacobian.AddBlock2Diag(iPoint, Jacobian_i);
-  //
-  //      }
-  //    }
-  //  }
-  //
-  //  delete[] Buffer_Send_U;
-  //  delete[] Buffer_Receive_U;
-  //
-  //#endif
-  //
-  //  delete[] Vector;
-  //
-}
-
-void CTurbSASolver::SetNuTilde_WF(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                                  CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
-
-  const su2double Gas_Constant = config->GetGas_ConstantND();
-  const su2double Cp = (Gamma / Gamma_Minus_One) * Gas_Constant;
-
-  constexpr unsigned short max_iter = 100;
-  const su2double tol = 1e-10;
-
-  /*--- Compute the recovery factor ---*/
-  // su2double-check: laminar or turbulent Pr for this?
-  const su2double Recovery = pow(config->GetPrandtl_Lam(),(1.0/3.0));
+  /* --- tolerance has LARGE impact on convergence, do not increase this value! --- */
+  const su2double tol = 1e-12;
+  su2double relax = 0.5;            /*--- relaxation factor for the Newton solver ---*/
 
   /*--- Typical constants from boundary layer theory ---*/
 
-  const su2double kappa = 0.4;
-  const su2double B = 5.5;
   const su2double cv1_3 = 7.1*7.1*7.1;
 
   CVariable* flow_nodes = solver_container[FLOW_SOL]->GetNodes();
@@ -1545,125 +1276,62 @@ void CTurbSASolver::SetNuTilde_WF(CGeometry *geometry, CSolver **solver_containe
   for (auto iVertex = 0u; iVertex < geometry->nVertex[val_marker]; iVertex++) {
 
     const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    const auto iPoint_Neighbor = geometry->vertex[val_marker][iVertex]->GetNormal_Neighbor();
 
-    if (!geometry->nodes->GetDomain(iPoint)) continue;
+    /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
-    const auto Point_Normal = geometry->vertex[val_marker][iVertex]->GetNormal_Neighbor();
+    if (geometry->nodes->GetDomain(iPoint_Neighbor)) {
 
-    /*--- Compute dual-grid area and boundary normal ---*/
+      su2double Y_Plus = solver_container[FLOW_SOL]->GetYPlus(val_marker, iVertex);
 
-    const auto Normal = geometry->vertex[val_marker][iVertex]->GetNormal();
+      /*--- note that we do not do anything for y+ < 5, meaning that we have a zero flux (Neumann) boundary condition ---*/
 
-    su2double Area = GeometryToolbox::Norm(nDim, Normal);
+      if (Y_Plus < 5.0) continue;
 
-    su2double UnitNormal[MAXNDIM] = {0.0};
-    for (auto iDim = 0u; iDim < nDim; iDim++)
-      UnitNormal[iDim] = -Normal[iDim]/Area;
+      su2double Lam_Visc_Normal = flow_nodes->GetLaminarViscosity(iPoint_Neighbor);
+      su2double Density_Normal = flow_nodes->GetDensity(iPoint_Neighbor);
+      su2double Kin_Visc_Normal = Lam_Visc_Normal/Density_Normal;
 
-    /*--- Get the velocity, pressure, and temperature at the nearest
-     (normal) interior point. ---*/
+      su2double Eddy_Visc = solver_container[FLOW_SOL]->GetEddyViscWall(val_marker, iVertex);
 
-    su2double Vel[MAXNDIM] = {0.0};
-    for (auto iDim = 0u; iDim < nDim; iDim++)
-      Vel[iDim] = flow_nodes->GetVelocity(Point_Normal,iDim);
-    su2double P_Normal = flow_nodes->GetPressure(Point_Normal);
-    su2double T_Normal = flow_nodes->GetTemperature(Point_Normal);
+      /*--- Solve for the new value of nu_tilde given the eddy viscosity and using a Newton method ---*/
 
-    /*--- Compute the wall-parallel velocity at first point off the wall ---*/
+      // start with positive value of nu_til_old
+      su2double nu_til = 0.0;
+      su2double nu_til_old = nodes->GetSolution(iPoint,0);
 
-    su2double VelNormal = GeometryToolbox::DotProduct(int(MAXNDIM), Vel, UnitNormal);
+      unsigned short counter = 0;
+      su2double diff = 1.0;
+      relax = 0.5;
+      while (diff > tol) {
+        // note the error in Nichols and Nelson
+        su2double func = pow(nu_til_old,4) - (Eddy_Visc/Density_Normal)*(pow(nu_til_old,3) + pow(Kin_Visc_Normal,3)*cv1_3);
+        su2double func_prim = 4.0 * pow(nu_til_old,3) - 3.0*(Eddy_Visc/Density_Normal)*pow(nu_til_old,2);
 
-    su2double VelTang[MAXNDIM] = {0.0};
-    for (auto iDim = 0u; iDim < nDim; iDim++)
-      VelTang[iDim] = Vel[iDim] - VelNormal*UnitNormal[iDim];
+        // damped Newton method
+        nu_til = nu_til_old - relax*(func/func_prim);
 
-    su2double VelTangMod = GeometryToolbox::Norm(int(MAXNDIM), VelTang);
+        diff = fabs(nu_til-nu_til_old);
+        nu_til_old = nu_til;
 
-    /*--- Compute the wall temperature using the Crocco-Buseman equation ---*/
+        // sometimes we get negative values when the solution has not converged yet, we just reset the nu_tilde in that case.
+        if (nu_til_old<tol) {
+          relax /= 2.0;
+          nu_til_old = nodes->GetSolution(iPoint,0)/relax;
+        }
 
-    //T_Wall = T_Normal * (1.0 + 0.5*Gamma_Minus_One*Recovery*M_Normal*M_Normal);
-    su2double T_Wall = T_Normal + Recovery*pow(VelTangMod,2.0)/(2.0*Cp);
-
-    /*--- Extrapolate the pressure from the interior & compute the
-     wall density using the equation of state ---*/
-
-    su2double P_Wall = P_Normal;
-    su2double Density_Wall = P_Wall/(Gas_Constant*T_Wall);
-
-    /*--- Get wall shear stress computed by flow solver ---*/
-
-    su2double Lam_Visc_Wall = flow_nodes->GetLaminarViscosity(iPoint);
-    su2double Tau_Wall = flow_nodes->GetTauWall(iPoint);
-
-    /*--- Friction velocity and u+ ---*/
-
-    su2double U_Tau = sqrt(Tau_Wall/Density_Wall);
-    su2double U_Plus = VelTangMod/U_Tau;
-
-    /*--- Gamma, Beta, Q, and Phi, defined by Nichols & Nelson (2004) ---*/
-
-    su2double Gam  = Recovery*U_Tau*U_Tau/(2.0*Cp*T_Wall);
-    su2double Beta = 0.0; // For adiabatic flows only
-    su2double Q    = sqrt(Beta*Beta + 4.0*Gam);
-    su2double Phi  = asin(-1.0*Beta/Q);
-
-    /*--- Y+ defined by White & Christoph (compressibility and heat transfer)
-     negative value for (2.0*Gam*U_Plus - Beta)/Q ---*/
-
-    su2double Y_Plus_White = exp((kappa/sqrt(Gam))*(asin((2.0*Gam*U_Plus - Beta)/Q) - Phi))*exp(-1.0*kappa*B);
-
-    /*--- Now compute the Eddy viscosity at the first point off of the wall ---*/
-
-    su2double Lam_Visc_Normal = flow_nodes->GetLaminarViscosity(Point_Normal);
-    su2double Density_Normal = flow_nodes->GetDensity(Point_Normal);
-    su2double Kin_Visc_Normal = Lam_Visc_Normal/Density_Normal;
-
-    su2double dypw_dyp = 2.0*Y_Plus_White*(kappa*sqrt(Gam)/Q)*sqrt(1.0 - pow(2.0*Gam*U_Plus - Beta,2.0)/(Q*Q));
-    su2double Eddy_Visc = Lam_Visc_Wall*(1.0 + dypw_dyp - kappa*exp(-1.0*kappa*B)*
-                                         (1.0 + kappa*U_Plus + kappa*kappa*U_Plus*U_Plus/2.0)
-                                         - Lam_Visc_Normal/Lam_Visc_Wall);
-
-    /*--- Eddy viscosity should be always a positive number ---*/
-
-    Eddy_Visc = max(0.0, Eddy_Visc);
-
-    /*--- Solve for the new value of nu_tilde given the eddy viscosity and using a Newton method ---*/
-
-    su2double nu_til_old = nodes->GetSolution(iPoint,0);
-
-    unsigned short counter = 0;
-    su2double diff = 1.0;
-
-    while (diff > tol) {
-
-      su2double const_term = (Eddy_Visc/Density_Normal) * pow(Kin_Visc_Normal,3)*cv1_3;
-
-      su2double nu_til_2 = pow(nu_til_old,2);
-      su2double nu_til_3 = nu_til_old * nu_til_2;
-
-      su2double func = nu_til_old * (nu_til_3 - (Eddy_Visc/Density_Normal)*nu_til_2) + const_term;
-      su2double func_prime = 4.0*nu_til_3 - 3.0*(Eddy_Visc/Density_Normal)*nu_til_2;
-      su2double nu_til = nu_til_old - func/func_prime;
-
-      diff = fabs(nu_til-nu_til_old);
-      nu_til_old = nu_til;
-
-      counter++;
-      if (counter > max_iter) {
-        cout << "WARNING: Nu_tilde evaluation has not converged." << endl;
-        break;
+        counter++;
+        if (counter > max_iter) break;
       }
+
+      nodes->SetSolution_Old(iPoint_Neighbor, &nu_til);
+      LinSysRes.SetBlock_Zero(iPoint_Neighbor);
+
+      /*--- includes 1 in the diagonal ---*/
+
+      if (implicit) Jacobian.DeleteValsRowi(iPoint_Neighbor);
     }
-
-    nodes->SetSolution_Old(Point_Normal, 0, nu_til_old);
-    LinSysRes.SetBlock_Zero(Point_Normal);
-
-    /*--- includes 1 in the diagonal ---*/
-
-    Jacobian.DeleteValsRowi(Point_Normal);
-
   }
-
 }
 
 void CTurbSASolver::SetDES_LengthScale(CSolver **solver, CGeometry *geometry, CConfig *config){
@@ -1684,7 +1352,7 @@ void CTurbSASolver::SetDES_LengthScale(CSolver **solver, CGeometry *geometry, CC
   su2double cb1   = 0.1355, ct3 = 1.2, ct4   = 0.5;
   su2double sigma = 2./3., cb2 = 0.622, f_max=1.0, f_min=0.1, a1=0.15, a2=0.3;
   su2double cw1 = 0.0, Ji = 0.0, Ji_2 = 0.0, Ji_3 = 0.0, fv1 = 0.0, fv2 = 0.0, ft2 = 0.0, psi_2 = 0.0;
-  const su2double *coord_i = nullptr, *coord_j = nullptr, *const *primVarGrad = nullptr, *vorticity = nullptr;
+  const su2double *coord_i = nullptr, *coord_j = nullptr, *vorticity = nullptr;
   su2double delta[3] = {0.0}, ratioOmega[3] = {0.0}, vortexTiltingMeasure = 0.0;
 
   SU2_OMP_FOR_DYN(omp_chunk_size)
@@ -1693,7 +1361,7 @@ void CTurbSASolver::SetDES_LengthScale(CSolver **solver, CGeometry *geometry, CC
     coord_i                 = geometry->nodes->GetCoord(iPoint);
     nNeigh                  = geometry->nodes->GetnPoint(iPoint);
     wallDistance            = geometry->nodes->GetWall_Distance(iPoint);
-    primVarGrad             = solver[FLOW_SOL]->GetNodes()->GetGradient_Primitive(iPoint);
+    const auto primVarGrad  = solver[FLOW_SOL]->GetNodes()->GetGradient_Primitive(iPoint);
     vorticity               = solver[FLOW_SOL]->GetNodes()->GetVorticity(iPoint);
     density                 = solver[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
     laminarViscosity        = solver[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
@@ -1848,9 +1516,10 @@ void CTurbSASolver::SetDES_LengthScale(CSolver **solver, CGeometry *geometry, CC
     nodes->SetDES_LengthScale(iPoint, lengthScale);
 
   }
+  END_SU2_OMP_FOR
 }
 
-void CTurbSASolver::SetInletAtVertex(su2double *val_inlet,
+void CTurbSASolver::SetInletAtVertex(const su2double *val_inlet,
                                     unsigned short iMarker,
                                     unsigned long iVertex) {
 
@@ -1862,12 +1531,11 @@ su2double CTurbSASolver::GetInletAtVertex(su2double *val_inlet,
                                           unsigned long val_inlet_point,
                                           unsigned short val_kind_marker,
                                           string val_marker,
-                                          CGeometry *geometry,
-                                          CConfig *config) const {
-
+                                          const CGeometry *geometry,
+                                          const CConfig *config) const {
   /*--- Local variables ---*/
 
-  unsigned short iMarker, iDim;
+  unsigned short iMarker;
   unsigned long iPoint, iVertex;
   su2double Area = 0.0;
   su2double Normal[3] = {0.0,0.0,0.0};
@@ -1891,10 +1559,7 @@ su2double CTurbSASolver::GetInletAtVertex(su2double *val_inlet,
             /*-- Compute boundary face area for this vertex. ---*/
 
             geometry->vertex[iMarker][iVertex]->GetNormal(Normal);
-            Area = 0.0;
-            for (iDim = 0; iDim < nDim; iDim++)
-              Area += Normal[iDim]*Normal[iDim];
-            Area = sqrt(Area);
+            Area = GeometryToolbox::Norm(nDim, Normal);
 
             /*--- Access and store the inlet variables for this vertex. ---*/
 
@@ -1919,10 +1584,10 @@ su2double CTurbSASolver::GetInletAtVertex(su2double *val_inlet,
 
 }
 
-void CTurbSASolver::SetUniformInlet(CConfig* config, unsigned short iMarker) {
+void CTurbSASolver::SetUniformInlet(const CConfig* config, unsigned short iMarker) {
 
   for(unsigned long iVertex=0; iVertex < nVertex[iMarker]; iVertex++){
-    Inlet_TurbVars[iMarker][iVertex][0] = nu_tilde_Inf;
+    Inlet_TurbVars[iMarker][iVertex][0] = GetNuTilde_Inf();
   }
 
 }

@@ -2,14 +2,14 @@
  * \file CPhysicalGeometry.hpp
  * \brief Headers of the physical geometry class used to read meshes from file.
  * \author F. Palacios, T. Economon
- * \version 7.0.5 "Blackbird"
+ * \version 7.2.0 "Blackbird"
  *
  * SU2 Project Website: https://su2code.github.io
  *
  * The SU2 Project is maintained by the SU2 Foundation
  * (http://su2foundation.org)
  *
- * Copyright 2012-2020, SU2 Contributors (cf. AUTHORS.md)
+ * Copyright 2012-2021, SU2 Contributors (cf. AUTHORS.md)
  *
  * SU2 is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -29,7 +29,8 @@
 
 #include "CGeometry.hpp"
 #include "meshreader/CMeshReaderFVM.hpp"
-#include "../toolboxes/C2DContainer.hpp"
+#include "../containers/C2DContainer.hpp"
+
 
 /*!
  * \class CPhysicalGeometry
@@ -39,76 +40,75 @@
 class CPhysicalGeometry final : public CGeometry {
 
   unordered_map<unsigned long, unsigned long>
-  Global_to_Local_Point;                    /*!< \brief Global-local indexation for the points. */
-  long *Local_to_Global_Point;              /*!< \brief Local-global indexation for the points. */
-  unsigned short *Local_to_Global_Marker;   /*!< \brief Local to Global marker. */
-  unsigned short *Global_to_Local_Marker;   /*!< \brief Global to Local marker. */
-  unsigned long *adj_counter;               /*!< \brief Adjacency counter. */
-  unsigned long **adjacent_elem;            /*!< \brief Adjacency element list. */
-  su2activematrix Sensitivity;              /*!< \brief Matrix holding the sensitivities at each point. */
+  Global_to_Local_Point;                           /*!< \brief Global-local indexation for the points. */
+  long *Local_to_Global_Point{nullptr};            /*!< \brief Local-global indexation for the points. */
+  unsigned long *adj_counter{nullptr};             /*!< \brief Adjacency counter. */
+  unsigned long **adjacent_elem{nullptr};          /*!< \brief Adjacency element list. */
+  su2activematrix Sensitivity;                     /*!< \brief Matrix holding the sensitivities at each point. */
 
   vector<vector<unsigned long> > Neighbors;
   unordered_map<unsigned long, unsigned long> Color_List;
   vector<string> Marker_Tags;
-  unsigned long nLocal_Point,
-  nLocal_PointDomain,
-  nLocal_PointGhost,
-  nLocal_PointPeriodic,
-  nLocal_Elem,
-  nLocal_Bound_Elem,
-  nGlobal_Elem,
-  nGlobal_Bound_Elem,
-  nLocal_Line,
-  nLocal_BoundTria,
-  nLocal_BoundQuad,
-  nLinear_Line,
-  nLinear_BoundTria,
-  nLinear_BoundQuad,
-  nLocal_Tria,
-  nLocal_Quad,
-  nLocal_Tetr,
-  nLocal_Hexa,
-  nLocal_Pris,
-  nLocal_Pyra;
-  unsigned long nMarker_Global;
-  su2double *Local_Coords;
-  unsigned long *Local_Points;
-  unsigned long *Local_Colors;
-  unsigned long *Conn_Line;
-  unsigned long *Conn_BoundTria;
-  unsigned long *Conn_BoundQuad;
-  unsigned long *Conn_Line_Linear;
-  unsigned long *Conn_BoundTria_Linear;
-  unsigned long *Conn_BoundQuad_Linear;
-  unsigned long *Conn_Tria;
-  unsigned long *Conn_Quad;
-  unsigned long *Conn_Tetr;
-  unsigned long *Conn_Hexa;
-  unsigned long *Conn_Pris;
-  unsigned long *Conn_Pyra;
-  unsigned long *ID_Line;
-  unsigned long *ID_BoundTria;
-  unsigned long *ID_BoundQuad;
-  unsigned long *ID_Line_Linear;
-  unsigned long *ID_BoundTria_Linear;
-  unsigned long *ID_BoundQuad_Linear;
-  unsigned long *ID_Tria;
-  unsigned long *ID_Quad;
-  unsigned long *ID_Tetr;
-  unsigned long *ID_Hexa;
-  unsigned long *ID_Pris;
-  unsigned long *ID_Pyra;
-  unsigned long *Elem_ID_Line;
-  unsigned long *Elem_ID_BoundTria;
-  unsigned long *Elem_ID_BoundQuad;
-  unsigned long *Elem_ID_Line_Linear;
-  unsigned long *Elem_ID_BoundTria_Linear;
-  unsigned long *Elem_ID_BoundQuad_Linear;
+  unsigned long nLocal_Point{0},
+  nLocal_PointDomain{0},
+  nLocal_PointGhost{0},
+  nLocal_PointPeriodic{0},
+  nLocal_Elem{0},
+  nLocal_Bound_Elem{0},
+  nGlobal_Elem{0},
+  nGlobal_Bound_Elem{0},
+  nLocal_Line{0},
+  nLocal_BoundTria{0},
+  nLocal_BoundQuad{0},
+  nLinear_Line{0},
+  nLinear_BoundTria{0},
+  nLinear_BoundQuad{0},
+  nLocal_Tria{0},
+  nLocal_Quad{0},
+  nLocal_Tetr{0},
+  nLocal_Hexa{0},
+  nLocal_Pris{0},
+  nLocal_Pyra{0};
+  unsigned long nMarker_Global{0};
+  su2double *Local_Coords{nullptr};
+  unsigned long *Local_Points{nullptr};
+  unsigned long *Local_Colors{nullptr};
+  unsigned long *Conn_Line{nullptr};
+  unsigned long *Conn_BoundTria{nullptr};
+  unsigned long *Conn_BoundQuad{nullptr};
+  unsigned long *Conn_Line_Linear{nullptr};
+  unsigned long *Conn_BoundTria_Linear{nullptr};
+  unsigned long *Conn_BoundQuad_Linear{nullptr};
+  unsigned long *Conn_Tria{nullptr};
+  unsigned long *Conn_Quad{nullptr};
+  unsigned long *Conn_Tetr{nullptr};
+  unsigned long *Conn_Hexa{nullptr};
+  unsigned long *Conn_Pris{nullptr};
+  unsigned long *Conn_Pyra{nullptr};
+  unsigned long *ID_Line{nullptr};
+  unsigned long *ID_BoundTria{nullptr};
+  unsigned long *ID_BoundQuad{nullptr};
+  unsigned long *ID_Line_Linear{nullptr};
+  unsigned long *ID_BoundTria_Linear{nullptr};
+  unsigned long *ID_BoundQuad_Linear{nullptr};
+  unsigned long *ID_Tria{nullptr};
+  unsigned long *ID_Quad{nullptr};
+  unsigned long *ID_Tetr{nullptr};
+  unsigned long *ID_Hexa{nullptr};
+  unsigned long *ID_Pris{nullptr};
+  unsigned long *ID_Pyra{nullptr};
+  unsigned long *Elem_ID_Line{nullptr};
+  unsigned long *Elem_ID_BoundTria{nullptr};
+  unsigned long *Elem_ID_BoundQuad{nullptr};
+  unsigned long *Elem_ID_Line_Linear{nullptr};
+  unsigned long *Elem_ID_BoundTria_Linear{nullptr};
+  unsigned long *Elem_ID_BoundQuad_Linear{nullptr};
+
+  su2double Streamwise_Periodic_RefNode[MAXNDIM] = {0}; /*!< \brief Coordinates of the reference node [m] on the receiving periodic marker, for recovered pressure/temperature computation only.*/
 
 public:
   /*--- This is to suppress Woverloaded-virtual, omitting it has no negative impact. ---*/
   using CGeometry::SetVertex;
-  using CGeometry::SetMeshFile;
   using CGeometry::SetControlVolume;
   using CGeometry::SetBoundControlVolume;
   using CGeometry::SetPoint_Connectivity;
@@ -160,14 +160,14 @@ public:
    * \param[in] geometry - Definition of the geometry container holding the initial linear partitions of the grid + coloring.
    * \param[in] config - Definition of the particular problem.
    */
-  void DistributeColoring(CConfig *config, CGeometry *geometry);
+  void DistributeColoring(const CConfig *config, CGeometry *geometry);
 
   /*!
    * \brief Distribute the grid points, including ghost points, across all ranks based on a ParMETIS coloring.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  void DistributePoints(CConfig *config, CGeometry *geometry);
+  void DistributePoints(const CConfig *config, CGeometry *geometry);
 
   /*!
    * \brief Distribute the connectivity for a single volume element type across all ranks based on a ParMETIS coloring.
@@ -175,7 +175,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] Elem_Type - VTK index of the element type being distributed.
    */
-  void DistributeVolumeConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type);
+  void DistributeVolumeConnectivity(const CConfig *config, CGeometry *geometry, unsigned short Elem_Type);
 
   /*!
    * \brief Distribute the connectivity for a single surface element type in all markers across all ranks based on a ParMETIS coloring.
@@ -269,21 +269,17 @@ public:
    * \brief Routine to sort the adjacency for ParMETIS for graph partitioning in parallel.
    * \param[in] config - Definition of the particular problem.
    */
-  void SortAdjacency(CConfig *config);
+  void SortAdjacency(const CConfig *config);
 
   /*!
    * \brief Set the send receive boundaries of the grid.
-   * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_domain - Number of domains for parallelization purposes.
    */
-  void SetSendReceive(CConfig *config) override;
+  void SetSendReceive(const CConfig *config) override;
 
   /*!
    * \brief Set the send receive boundaries of the grid.
-   * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_domain - Number of domains for parallelization purposes.
    */
   void SetBoundaries(CConfig *config) override;
 
@@ -302,15 +298,6 @@ public:
     if (it != Global_to_Local_Point.cend())
       return it->second;
     return -1;
-  }
-
-  /*!
-   * \brief Get the local marker that correspond with the global marker.
-   * \param[in] val_ipoint - Global marker.
-   * \return Local marker that correspond with the global index.
-   */
-  inline unsigned short GetGlobal_to_Local_Marker(unsigned short val_imarker) const override {
-    return Global_to_Local_Marker[val_imarker];
   }
 
   /*!
@@ -369,7 +356,7 @@ public:
    * \brief Prepares the grid point adjacency based on a linearly partitioned mesh object needed by ParMETIS for graph partitioning in parallel.
    * \param[in] config - Definition of the particular problem.
    */
-  void PrepareAdjacency(CConfig *config);
+  void PrepareAdjacency(const CConfig *config);
 
   /*!
    * \brief Find repeated nodes between two elements to identify the common face.
@@ -446,11 +433,6 @@ public:
   void GatherInOutAverageValues(CConfig *config, bool allocate) override;
 
   /*!
-   * \brief Set the center of gravity of the face, elements and edges.
-   */
-  void SetCoord_CG(void) override;
-
-  /*!
    * \brief Set the edge structure of the control volume.
    * \param[in] config - Definition of the particular problem.
    * \param[in] action - Allocate or not the new elements.
@@ -460,15 +442,8 @@ public:
   /*!
    * \brief Visualize the structure of the control volume(s).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] action - Allocate or not the new elements.
    */
-  void VisualizeControlVolume(CConfig *config, unsigned short action) override;
-
-  /*!
-   * \brief Mach the near field boundary condition.
-   * \param[in] config - Definition of the particular problem.
-   */
-  void MatchNearField(CConfig *config) override;
+  void VisualizeControlVolume(const CConfig *config) const override;
 
   /*!
    * \brief Mach the near field boundary condition.
@@ -488,7 +463,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] action - Allocate or not the new elements.
    */
-  void SetBoundControlVolume(CConfig *config, unsigned short action) override;
+  void SetBoundControlVolume(const CConfig *config, unsigned short action) override;
 
   /*!
    * \brief Set the maximum cell-center to cell-center distance for CVs.
@@ -517,19 +492,19 @@ public:
    * \brief Check the volume element orientation.
    * \param[in] config - Definition of the particular problem.
    */
-  void Check_IntElem_Orientation(CConfig *config) override;
+  void Check_IntElem_Orientation(const CConfig *config) override;
 
   /*!
    * \brief Check the volume element orientation.
    * \param[in] config - Definition of the particular problem.
    */
-  void Check_BoundElem_Orientation(CConfig *config) override;
+  void Check_BoundElem_Orientation(const CConfig *config) override;
 
   /*!
    * \brief Set the domains for grid grid partitioning using ParMETIS.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetColorGrid_Parallel(CConfig *config) override;
+  void SetColorGrid_Parallel(const CConfig *config) override;
 
   /*!
    * \brief Set the domains for FEM grid partitioning using ParMETIS.
@@ -596,17 +571,10 @@ public:
   void SetCoord_Smoothing(unsigned short val_nSmooth, su2double val_smooth_coeff, CConfig *config) override;
 
   /*!
-   * \brief Write the .su2 file.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] val_mesh_out_filename - Name of the output file.
-   */
-  void SetMeshFile(CConfig *config, string val_mesh_out_filename) override;
-
-  /*!
    * \brief Compute 3 grid quality metrics: orthogonality angle, dual cell aspect ratio, and dual cell volume ratio.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeMeshQualityStatistics(CConfig *config) override;
+  void ComputeMeshQualityStatistics(const CConfig *config) override;
 
   /*!
    * \brief Find and store the closest neighbor to a vertex.
@@ -790,10 +758,14 @@ public:
   std::unique_ptr<CADTElemClass> ComputeViscousWallADT(const CConfig *config) const override;
 
   /*!
-   * \brief Set the wall distance based on an previously constructed ADT
-   * \param[in] WallADT - The ADT to compute the wall distance
+   * \brief Reduce the wall distance based on an previously constructed ADT.
+   * \details The ADT might belong to another zone, giving rise to lower wall distances
+   * than those already stored.
+   * \param[in] WallADT - The ADT to reduce the wall distance
+   * \param[in] config - ignored
+   * \param[in] iZone - zone whose markers made the ADT
    */
-  void SetWallDistance(const CConfig *config, CADTElemClass* WallADT) override;
+  void SetWallDistance(CADTElemClass* WallADT, const CConfig* config, unsigned short iZone) override;
 
   /*!
    * \brief Set wall distances a specific value
@@ -804,4 +776,15 @@ public:
     }
   }
 
+  /*!
+   * \brief For streamwise periodicity, find & store a unique reference node on the designated periodic inlet.
+   * \param[in] config - Definition of the particular problem.
+   */
+  void FindUniqueNode_PeriodicBound(const CConfig *config) final;
+
+  /*!
+   * \brief Get a pointer to the reference node coordinate vector.
+   * \return A pointer to the reference node coordinate vector.
+   */
+  inline const su2double* GetStreamwise_Periodic_RefNode(void) const final { return Streamwise_Periodic_RefNode;}
 };

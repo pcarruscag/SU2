@@ -2,14 +2,14 @@
  * \file CNSSolver.cpp
  * \brief Main subrotuines for solving Finite-Volume Navier-Stokes flow problems.
  * \author F. Palacios, T. Economon
- * \version 7.0.5 "Blackbird"
+ * \version 7.2.0 "Blackbird"
  *
  * SU2 Project Website: https://su2code.github.io
  *
  * The SU2 Project is maintained by the SU2 Foundation
  * (http://su2foundation.org)
  *
- * Copyright 2012-2020, SU2 Contributors (cf. AUTHORS.md)
+ * Copyright 2012-2021, SU2 Contributors (cf. AUTHORS.md)
  *
  * SU2 is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -29,80 +29,24 @@
 #include "../../include/variables/CNSVariable.hpp"
 #include "../../../Common/include/toolboxes/printing_toolbox.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
+#include "../../include/solvers/CFVMFlowSolverBase.inl"
 
+/*--- Explicit instantiation of the parent class of CEulerSolver,
+ *    to spread the compilation over two cpp files. ---*/
+template class CFVMFlowSolverBase<CEulerVariable, ENUM_REGIME::COMPRESSIBLE>;
 
-CNSSolver::CNSSolver(void) : CEulerSolver() { }
 
 CNSSolver::CNSSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh) :
            CEulerSolver(geometry, config, iMesh, true) {
 
   /*--- This constructor only allocates/inits what is extra to CEulerSolver. ---*/
 
-  unsigned short iMarker, iDim;
-  unsigned long iVertex;
-
-  /*--- Store the values of the temperature and the heat flux density at the boundaries,
-   used for coupling with a solid donor cell ---*/
-  unsigned short nHeatConjugateVar = 4;
-
-  HeatConjugateVar = new su2double** [nMarker];
-  for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    HeatConjugateVar[iMarker] = new su2double* [nVertex[iMarker]];
-    for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
-      HeatConjugateVar[iMarker][iVertex] = new su2double [nHeatConjugateVar]();
-      HeatConjugateVar[iMarker][iVertex][0] = config->GetTemperature_FreeStreamND();
-    }
-  }
-
-  /*--- Allocates a 2D array with variable "outer" sizes and init to 0. ---*/
-
-  auto Alloc2D = [](unsigned long M, const unsigned long* N, su2double**& X) {
-    X = new su2double* [M];
-    for(unsigned long i = 0; i < M; ++i)
-      X[i] = new su2double [N[i]] ();
-  };
-
-  /*--- Heat flux in all the markers ---*/
-
-  Alloc2D(nMarker, nVertex, HeatFlux);
-  Alloc2D(nMarker, nVertex, HeatFluxTarget);
-
-  /*--- Y plus in all the markers ---*/
-
-  Alloc2D(nMarker, nVertex, YPlus);
-
-  /*--- Skin friction in all the markers ---*/
-
-  CSkinFriction = new su2double** [nMarker];
-  for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    CSkinFriction[iMarker] = new su2double*[nDim];
-    for (iDim = 0; iDim < nDim; iDim++) {
-      CSkinFriction[iMarker][iDim] = new su2double[nVertex[iMarker]] ();
-    }
-  }
-
-  /*--- Non dimensional aerodynamic coefficients ---*/
-
-  ViscCoeff.allocate(nMarker);
-  SurfaceViscCoeff.allocate(config->GetnMarker_Monitoring());
-
-  /*--- Heat flux and buffet coefficients ---*/
-
-  HF_Visc = new su2double[nMarker];
-  MaxHF_Visc = new su2double[nMarker];
-
-  Surface_HF_Visc = new su2double[config->GetnMarker_Monitoring()];
-  Surface_MaxHF_Visc = new su2double[config->GetnMarker_Monitoring()];
-
   /*--- Buffet sensor in all the markers and coefficients ---*/
 
-  if(config->GetBuffet_Monitoring() || config->GetKind_ObjFunc() == BUFFET_SENSOR){
-
-    Alloc2D(nMarker, nVertex, Buffet_Sensor);
-    Buffet_Metric = new su2double[nMarker];
-    Surface_Buffet_Metric = new su2double[config->GetnMarker_Monitoring()];
-
-  }
+  Buffet_Sensor.resize(nMarker);
+  for (unsigned long i = 0; i< nMarker; ++i) Buffet_Sensor[i].resize(nVertex[i], 0.0);
+  Buffet_Metric.resize(nMarker, 0.0);
+  Surface_Buffet_Metric.resize(config->GetnMarker_Monitoring(), 0.0);
 
   /*--- Read farfield conditions from config ---*/
 
@@ -124,67 +68,27 @@ CNSSolver::CNSSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh)
 
 }
 
-CNSSolver::~CNSSolver(void) {
-
-  unsigned short iMarker, iDim;
-
-  unsigned long iVertex;
-
-  delete [] Buffet_Metric;
-  delete [] HF_Visc;
-  delete [] MaxHF_Visc;
-
-  delete [] Surface_HF_Visc;
-  delete [] Surface_MaxHF_Visc;
-  delete [] Surface_Buffet_Metric;
-
-  if (CSkinFriction != nullptr) {
-    for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      for (iDim = 0; iDim < nDim; iDim++) {
-        delete [] CSkinFriction[iMarker][iDim];
-      }
-      delete [] CSkinFriction[iMarker];
-    }
-    delete [] CSkinFriction;
-  }
-
-  if (HeatConjugateVar != nullptr) {
-    for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
-        delete [] HeatConjugateVar[iMarker][iVertex];
-      }
-      delete [] HeatConjugateVar[iMarker];
-    }
-    delete [] HeatConjugateVar;
-  }
-
-  if (Buffet_Sensor != nullptr) {
-    for (iMarker = 0; iMarker < nMarker; iMarker++){
-      delete [] Buffet_Sensor[iMarker];
-    }
-    delete [] Buffet_Sensor;
-  }
-
-}
-
 void CNSSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh,
                               unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output) {
 
-  unsigned long InnerIter   = config->GetInnerIter();
-  bool cont_adjoint         = config->GetContinuous_Adjoint();
-  bool limiter_flow         = (config->GetKind_SlopeLimit_Flow() != NO_LIMITER) && (InnerIter <= config->GetLimiterIter());
-  bool limiter_turb         = (config->GetKind_SlopeLimit_Turb() != NO_LIMITER) && (InnerIter <= config->GetLimiterIter());
-  bool limiter_adjflow      = (cont_adjoint && (config->GetKind_SlopeLimit_AdjFlow() != NO_LIMITER) && (InnerIter <= config->GetLimiterIter()));
-  bool van_albada           = config->GetKind_SlopeLimit_Flow() == VAN_ALBADA_EDGE;
-  bool wall_functions       = config->GetWall_Functions();
+  const auto InnerIter = config->GetInnerIter();
+  const bool muscl = config->GetMUSCL_Flow() && (iMesh == MESH_0);
+  const bool center = (config->GetKind_ConvNumScheme_Flow() == SPACE_CENTERED);
+  const bool limiter = (config->GetKind_SlopeLimit_Flow() != NO_LIMITER) && (InnerIter <= config->GetLimiterIter());
+  const bool van_albada = (config->GetKind_SlopeLimit_Flow() == VAN_ALBADA_EDGE);
+  const bool wall_functions = config->GetWall_Functions();
 
   /*--- Common preprocessing steps (implemented by CEulerSolver) ---*/
 
   CommonPreprocessing(geometry, solver_container, config, iMesh, iRKStep, RunTime_EqSystem, Output);
 
-  /*--- Compute gradient for MUSCL reconstruction. ---*/
+  /*--- Compute gradient for MUSCL reconstruction, for output (i.e. the
+   turbulence solver, and post) only temperature and velocity are needed ---*/
 
-  if (config->GetReconstructionGradientRequired() && (iMesh == MESH_0)) {
+  const auto nPrimVarGrad_bak = nPrimVarGrad;
+  if (Output) ompMasterAssignBarrier(nPrimVarGrad, 1+nDim);
+
+  if (config->GetReconstructionGradientRequired() && muscl && !center) {
     switch (config->GetKind_Gradient_Method_Recon()) {
       case GREEN_GAUSS:
         SetPrimitive_Gradient_GG(geometry, config, true); break;
@@ -204,55 +108,15 @@ void CNSSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, C
     SetPrimitive_Gradient_LS(geometry, config);
   }
 
-  /*--- Compute the limiter in case we need it in the turbulence model or to limit the
-   *    viscous terms (check this logic with JST and 2nd order turbulence model) ---*/
+  if (Output) ompMasterAssignBarrier(nPrimVarGrad, nPrimVarGrad_bak);
 
-  if ((iMesh == MESH_0) && (limiter_flow || limiter_turb || limiter_adjflow) && !Output && !van_albada) {
+  /*--- Compute the limiters ---*/
+
+  if (muscl && !center && limiter && !van_albada && !Output) {
     SetPrimitive_Limiter(geometry, config);
   }
 
-  /*--- Evaluate the vorticity and strain rate magnitude ---*/
-
-  SU2_OMP_MASTER
-  {
-    StrainMag_Max = 0.0;
-    Omega_Max = 0.0;
-  }
-  SU2_OMP_BARRIER
-
-  nodes->SetVorticity_StrainMag();
-
-  su2double strainMax = 0.0, omegaMax = 0.0;
-
-  SU2_OMP(for schedule(static,omp_chunk_size) nowait)
-  for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
-
-    su2double StrainMag = nodes->GetStrainMag(iPoint);
-    const su2double* Vorticity = nodes->GetVorticity(iPoint);
-    su2double Omega = sqrt(Vorticity[0]*Vorticity[0]+ Vorticity[1]*Vorticity[1]+ Vorticity[2]*Vorticity[2]);
-
-    strainMax = max(strainMax, StrainMag);
-    omegaMax = max(omegaMax, Omega);
-
-  }
-  SU2_OMP_CRITICAL
-  {
-    StrainMag_Max = max(StrainMag_Max, strainMax);
-    Omega_Max = max(Omega_Max, omegaMax);
-  }
-
-  if ((iMesh == MESH_0) && (config->GetComm_Level() == COMM_FULL)) {
-    SU2_OMP_BARRIER
-    SU2_OMP_MASTER
-    {
-      su2double MyOmega_Max = Omega_Max;
-      su2double MyStrainMag_Max = StrainMag_Max;
-
-      SU2_MPI::Allreduce(&MyStrainMag_Max, &StrainMag_Max, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
-      SU2_MPI::Allreduce(&MyOmega_Max, &Omega_Max, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
-    }
-    SU2_OMP_BARRIER
-  }
+  ComputeVorticityAndStrainMag(*config, iMesh);
 
   /*--- Compute the TauWall from the wall functions ---*/
 
@@ -262,7 +126,7 @@ void CNSSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, C
 
 }
 
-unsigned long CNSSolver::SetPrimitive_Variables(CSolver **solver_container, CConfig *config, bool Output) {
+unsigned long CNSSolver::SetPrimitive_Variables(CSolver **solver_container, const CConfig *config) {
 
   /*--- Number of non-physical points, local to the thread, needs
    *    further reduction if function is called in parallel ---*/
@@ -270,6 +134,8 @@ unsigned long CNSSolver::SetPrimitive_Variables(CSolver **solver_container, CCon
 
   const unsigned short turb_model = config->GetKind_Turb_Model();
   const bool tkeNeeded = (turb_model == SST) || (turb_model == SST_SUST);
+
+  AD::StartNoSharedReading();
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint ++) {
@@ -298,6 +164,9 @@ unsigned long CNSSolver::SetPrimitive_Variables(CSolver **solver_container, CCon
     nonPhysicalPoints += !physical;
 
   }
+  END_SU2_OMP_FOR
+
+  AD::EndNoSharedReading();
 
   return nonPhysicalPoints;
 }
@@ -305,516 +174,17 @@ unsigned long CNSSolver::SetPrimitive_Variables(CSolver **solver_container, CCon
 void CNSSolver::Viscous_Residual(unsigned long iEdge, CGeometry *geometry, CSolver **solver_container,
                                  CNumerics *numerics, CConfig *config) {
 
-  const bool implicit  = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
-  const bool tkeNeeded = (config->GetKind_Turb_Model() == SST) ||
-                         (config->GetKind_Turb_Model() == SST_SUST);
-
-  CVariable* turbNodes = nullptr;
-  if (tkeNeeded) turbNodes = solver_container[TURB_SOL]->GetNodes();
-
-  /*--- Points, coordinates and normal vector in edge ---*/
-
-  auto iPoint = geometry->edges->GetNode(iEdge,0);
-  auto jPoint = geometry->edges->GetNode(iEdge,1);
-
-  numerics->SetCoord(geometry->nodes->GetCoord(iPoint),
-                     geometry->nodes->GetCoord(jPoint));
-
-  numerics->SetNormal(geometry->edges->GetNormal(iEdge));
-
-  /*--- Primitive and secondary variables. ---*/
-
-  numerics->SetPrimitive(nodes->GetPrimitive(iPoint),
-                         nodes->GetPrimitive(jPoint));
-
-  numerics->SetSecondary(nodes->GetSecondary(iPoint),
-                         nodes->GetSecondary(jPoint));
-
-  /*--- Gradients. ---*/
-
-  numerics->SetPrimVarGradient(nodes->GetGradient_Primitive(iPoint),
-                               nodes->GetGradient_Primitive(jPoint));
-
-  /*--- Turbulent kinetic energy. ---*/
-
-  if (tkeNeeded)
-    numerics->SetTurbKineticEnergy(turbNodes->GetSolution(iPoint,0),
-                                   turbNodes->GetSolution(jPoint,0));
-
-  /*--- Wall shear stress values (wall functions) ---*/
-
-  numerics->SetTauWall(nodes->GetTauWall(iPoint),
-                       nodes->GetTauWall(iPoint));
-
-  /*--- Compute and update residual ---*/
-
-  auto residual = numerics->ComputeResidual(config);
-
-  if (ReducerStrategy) {
-    EdgeFluxes.SubtractBlock(iEdge, residual);
-    if (implicit)
-      Jacobian.UpdateBlocksSub(iEdge, residual.jacobian_i, residual.jacobian_j);
-  }
-  else {
-    LinSysRes.SubtractBlock(iPoint, residual);
-    LinSysRes.AddBlock(jPoint, residual);
-
-    if (implicit)
-      Jacobian.UpdateBlocksSub(iEdge, iPoint, jPoint, residual.jacobian_i, residual.jacobian_j);
-  }
-
+  Viscous_Residual_impl(iEdge, geometry, solver_container, numerics, config);
 }
 
-void CNSSolver::Friction_Forces(CGeometry *geometry, CConfig *config) {
-
-  unsigned long iVertex, iPoint, iPointNormal;
-  unsigned short Boundary, Monitoring, iMarker, iMarker_Monitoring, iDim, jDim;
-  su2double Viscosity = 0.0, div_vel, WallDist[3] = {0.0, 0.0, 0.0},
-  Area, WallShearStress, TauNormal, factor, RefTemp, RefVel2, RefDensity, GradTemperature, Density = 0.0, WallDistMod, FrictionVel,
-  Mach2Vel, Mach_Motion, UnitNormal[3] = {0.0, 0.0, 0.0}, TauElem[3] = {0.0, 0.0, 0.0}, TauTangent[3] = {0.0, 0.0, 0.0},
-  Tau[3][3] = {{0.0, 0.0, 0.0},{0.0, 0.0, 0.0},{0.0, 0.0, 0.0}}, Cp, thermal_conductivity, MaxNorm = 8.0,
-  Grad_Vel[3][3] = {{0.0, 0.0, 0.0},{0.0, 0.0, 0.0},{0.0, 0.0, 0.0}}, Grad_Temp[3] = {0.0, 0.0, 0.0},
-  delta[3][3] = {{1.0, 0.0, 0.0},{0.0,1.0,0.0},{0.0,0.0,1.0}};
-  su2double AxiFactor;
-  const su2double *Coord = nullptr, *Coord_Normal = nullptr, *Normal = nullptr;
-
-  string Marker_Tag, Monitoring_Tag;
-
-  su2double Alpha = config->GetAoA()*PI_NUMBER/180.0;
-  su2double Beta = config->GetAoS()*PI_NUMBER/180.0;
-  su2double RefArea = config->GetRefArea();
-  su2double RefLength = config->GetRefLength();
-  su2double RefHeatFlux = config->GetHeat_Flux_Ref();
-  su2double Gas_Constant = config->GetGas_ConstantND();
-  const su2double *Origin = nullptr;
-
-  if (config->GetnMarker_Monitoring() != 0) { Origin = config->GetRefOriginMoment(0); }
-
-  su2double Prandtl_Lam = config->GetPrandtl_Lam();
-  bool QCR = config->GetQCR();
-  bool axisymmetric = config->GetAxisymmetric();
-
-  /*--- Evaluate reference values for non-dimensionalization.
-   For dynamic meshes, use the motion Mach number as a reference value
-   for computing the force coefficients. Otherwise, use the freestream values,
-   which is the standard convention. ---*/
-
-  RefTemp = Temperature_Inf;
-  RefDensity = Density_Inf;
-  if (dynamic_grid) {
-    Mach2Vel = sqrt(Gamma*Gas_Constant*RefTemp);
-    Mach_Motion = config->GetMach_Motion();
-    RefVel2 = (Mach_Motion*Mach2Vel)*(Mach_Motion*Mach2Vel);
-  } else {
-    RefVel2 = 0.0;
-    for (iDim = 0; iDim < nDim; iDim++)
-      RefVel2  += Velocity_Inf[iDim]*Velocity_Inf[iDim];
-  }
-
-  factor = 1.0 / (0.5*RefDensity*RefArea*RefVel2);
-
-  /*--- Variables initialization ---*/
-
-  AllBoundViscCoeff.setZero();
-  SurfaceViscCoeff.setZero();
-
-  AllBound_HF_Visc = 0.0;  AllBound_MaxHF_Visc = 0.0;
-
-  for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-    Surface_HF_Visc[iMarker_Monitoring]  = 0.0; Surface_MaxHF_Visc[iMarker_Monitoring]   = 0.0;
-  }
-
-  /*--- Loop over the Navier-Stokes markers ---*/
-
-  for (iMarker = 0; iMarker < nMarker; iMarker++) {
-
-    Boundary = config->GetMarker_All_KindBC(iMarker);
-    Monitoring = config->GetMarker_All_Monitoring(iMarker);
-
-    /*--- Obtain the origin for the moment computation for a particular marker ---*/
-
-    if (Monitoring == YES) {
-      for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-        Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
-        Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (Marker_Tag == Monitoring_Tag)
-          Origin = config->GetRefOriginMoment(iMarker_Monitoring);
-      }
-    }
-
-    if ((Boundary == HEAT_FLUX) || (Boundary == ISOTHERMAL) || (Boundary == HEAT_FLUX) || (Boundary == CHT_WALL_INTERFACE)) {
-
-      /*--- Forces initialization at each Marker ---*/
-
-      ViscCoeff.setZero(iMarker);
-
-      HF_Visc[iMarker] = 0.0;    MaxHF_Visc[iMarker] = 0.0;
-
-      su2double ForceViscous[MAXNDIM] = {0.0}, MomentViscous[MAXNDIM] = {0.0};
-      su2double MomentX_Force[MAXNDIM] = {0.0}, MomentY_Force[MAXNDIM] = {0.0}, MomentZ_Force[MAXNDIM] = {0.0};
-
-      /*--- Loop over the vertices to compute the forces ---*/
-
-      for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
-        iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-        iPointNormal = geometry->vertex[iMarker][iVertex]->GetNormal_Neighbor();
-
-        Coord = geometry->nodes->GetCoord(iPoint);
-        Coord_Normal = geometry->nodes->GetCoord(iPointNormal);
-
-        Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-
-        for (iDim = 0; iDim < nDim; iDim++) {
-          for (jDim = 0 ; jDim < nDim; jDim++) {
-            Grad_Vel[iDim][jDim] = nodes->GetGradient_Primitive(iPoint,iDim+1, jDim);
-          }
-          Grad_Temp[iDim] = nodes->GetGradient_Primitive(iPoint,0, iDim);
-        }
-
-        Viscosity = nodes->GetLaminarViscosity(iPoint);
-        Density = nodes->GetDensity(iPoint);
-
-        Area = 0.0; for (iDim = 0; iDim < nDim; iDim++) Area += Normal[iDim]*Normal[iDim]; Area = sqrt(Area);
-
-
-        for (iDim = 0; iDim < nDim; iDim++) {
-          UnitNormal[iDim] = Normal[iDim]/Area;
-        }
-
-        /*--- Evaluate Tau ---*/
-
-        div_vel = 0.0; for (iDim = 0; iDim < nDim; iDim++) div_vel += Grad_Vel[iDim][iDim];
-
-        for (iDim = 0; iDim < nDim; iDim++) {
-          for (jDim = 0 ; jDim < nDim; jDim++) {
-            Tau[iDim][jDim] = Viscosity*(Grad_Vel[jDim][iDim] + Grad_Vel[iDim][jDim]) - TWO3*Viscosity*div_vel*delta[iDim][jDim];
-          }
-        }
-
-        /*--- If necessary evaluate the QCR contribution to Tau ---*/
-
-        if (QCR) {
-          su2double den_aux, c_cr1=0.3, O_ik, O_jk;
-          unsigned short kDim;
-
-          /*--- Denominator Antisymmetric normalized rotation tensor ---*/
-
-          den_aux = 0.0;
-          for (iDim = 0 ; iDim < nDim; iDim++)
-            for (jDim = 0 ; jDim < nDim; jDim++)
-              den_aux += Grad_Vel[iDim][jDim] * Grad_Vel[iDim][jDim];
-          den_aux = sqrt(max(den_aux,1E-10));
-
-          /*--- Adding the QCR contribution ---*/
-
-          for (iDim = 0 ; iDim < nDim; iDim++){
-            for (jDim = 0 ; jDim < nDim; jDim++){
-              for (kDim = 0 ; kDim < nDim; kDim++){
-                O_ik = (Grad_Vel[iDim][kDim] - Grad_Vel[kDim][iDim])/ den_aux;
-                O_jk = (Grad_Vel[jDim][kDim] - Grad_Vel[kDim][jDim])/ den_aux;
-                Tau[iDim][jDim] -= c_cr1 * (O_ik * Tau[jDim][kDim] + O_jk * Tau[iDim][kDim]);
-              }
-            }
-          }
-        }
-
-        /*--- Project Tau in each surface element ---*/
-
-        for (iDim = 0; iDim < nDim; iDim++) {
-          TauElem[iDim] = 0.0;
-          for (jDim = 0; jDim < nDim; jDim++) {
-            TauElem[iDim] += Tau[iDim][jDim]*UnitNormal[jDim];
-          }
-        }
-
-        /*--- Compute wall shear stress (using the stress tensor). Compute wall skin friction coefficient, and heat flux on the wall ---*/
-
-        TauNormal = 0.0; for (iDim = 0; iDim < nDim; iDim++) TauNormal += TauElem[iDim] * UnitNormal[iDim];
-
-        WallShearStress = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++) {
-          TauTangent[iDim] = TauElem[iDim] - TauNormal * UnitNormal[iDim];
-          CSkinFriction[iMarker][iDim][iVertex] = TauTangent[iDim] / (0.5*RefDensity*RefVel2);
-          WallShearStress += TauTangent[iDim] * TauTangent[iDim];
-        }
-        WallShearStress = sqrt(WallShearStress);
-
-        for (iDim = 0; iDim < nDim; iDim++) WallDist[iDim] = (Coord[iDim] - Coord_Normal[iDim]);
-        WallDistMod = 0.0; for (iDim = 0; iDim < nDim; iDim++) WallDistMod += WallDist[iDim]*WallDist[iDim]; WallDistMod = sqrt(WallDistMod);
-
-        /*--- Compute y+ and non-dimensional velocity ---*/
-
-        FrictionVel = sqrt(fabs(WallShearStress)/Density);
-        YPlus[iMarker][iVertex] = WallDistMod*FrictionVel/(Viscosity/Density);
-
-        /*--- Compute total and maximum heat flux on the wall ---*/
-
-        GradTemperature = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++)
-          GradTemperature -= Grad_Temp[iDim]*UnitNormal[iDim];
-
-        Cp = (Gamma / Gamma_Minus_One) * Gas_Constant;
-        thermal_conductivity = Cp * Viscosity/Prandtl_Lam;
-        HeatFlux[iMarker][iVertex] = -thermal_conductivity*GradTemperature*RefHeatFlux;
-
-        /*--- Note that y+, and heat are computed at the
-         halo cells (for visualization purposes), but not the forces ---*/
-
-        if ((geometry->nodes->GetDomain(iPoint)) && (Monitoring == YES)) {
-
-          /*--- Axisymmetric simulations ---*/
-
-          if (axisymmetric) AxiFactor = 2.0*PI_NUMBER*geometry->nodes->GetCoord(iPoint, 1);
-          else AxiFactor = 1.0;
-
-          /*--- Force computation ---*/
-
-          su2double Force[MAXNDIM] = {0.0}, MomentDist[MAXNDIM] = {0.0};
-          for (iDim = 0; iDim < nDim; iDim++) {
-            Force[iDim] = TauElem[iDim] * Area * factor * AxiFactor;
-            ForceViscous[iDim] += Force[iDim];
-            MomentDist[iDim] = Coord[iDim] - Origin[iDim];
-          }
-
-          /*--- Moment with respect to the reference axis ---*/
-
-          if (iDim == 3) {
-            MomentViscous[0] += (Force[2]*MomentDist[1] - Force[1]*MomentDist[2])/RefLength;
-            MomentX_Force[1] += (-Force[1]*Coord[2]);
-            MomentX_Force[2] += (Force[2]*Coord[1]);
-
-            MomentViscous[1] += (Force[0]*MomentDist[2] - Force[2]*MomentDist[0])/RefLength;
-            MomentY_Force[2] += (-Force[2]*Coord[0]);
-            MomentY_Force[0] += (Force[0]*Coord[2]);
-          }
-          MomentViscous[2] += (Force[1]*MomentDist[0] - Force[0]*MomentDist[1])/RefLength;
-          MomentZ_Force[0] += (-Force[0]*Coord[1]);
-          MomentZ_Force[1] += (Force[1]*Coord[0]);
-
-        }
-
-        HF_Visc[iMarker]          += HeatFlux[iMarker][iVertex]*Area;
-        MaxHF_Visc[iMarker]       += pow(HeatFlux[iMarker][iVertex], MaxNorm);
-
-      }
-
-      /*--- Project forces and store the non-dimensional coefficients ---*/
-
-      if (Monitoring == YES) {
-        if (nDim == 2) {
-          ViscCoeff.CD[iMarker]          =  ForceViscous[0]*cos(Alpha) + ForceViscous[1]*sin(Alpha);
-          ViscCoeff.CL[iMarker]          = -ForceViscous[0]*sin(Alpha) + ForceViscous[1]*cos(Alpha);
-          ViscCoeff.CEff[iMarker]        = ViscCoeff.CL[iMarker] / (ViscCoeff.CD[iMarker]+EPS);
-          ViscCoeff.CFx[iMarker]         = ForceViscous[0];
-          ViscCoeff.CFy[iMarker]         = ForceViscous[1];
-          ViscCoeff.CMz[iMarker]         = MomentViscous[2];
-          ViscCoeff.CoPx[iMarker]        = MomentZ_Force[1];
-          ViscCoeff.CoPy[iMarker]        = -MomentZ_Force[0];
-          ViscCoeff.CT[iMarker]          = -ViscCoeff.CFx[iMarker];
-          ViscCoeff.CQ[iMarker]          = -ViscCoeff.CMz[iMarker];
-          ViscCoeff.CMerit[iMarker]      = ViscCoeff.CT[iMarker] / (ViscCoeff.CQ[iMarker]+EPS);
-          MaxHF_Visc[iMarker]            = pow(MaxHF_Visc[iMarker], 1.0/MaxNorm);
-        }
-        if (nDim == 3) {
-          ViscCoeff.CD[iMarker]          =  ForceViscous[0]*cos(Alpha)*cos(Beta) + ForceViscous[1]*sin(Beta) + ForceViscous[2]*sin(Alpha)*cos(Beta);
-          ViscCoeff.CL[iMarker]          = -ForceViscous[0]*sin(Alpha) + ForceViscous[2]*cos(Alpha);
-          ViscCoeff.CSF[iMarker]         = -ForceViscous[0]*sin(Beta)*cos(Alpha) + ForceViscous[1]*cos(Beta) - ForceViscous[2]*sin(Beta)*sin(Alpha);
-          ViscCoeff.CEff[iMarker]        = ViscCoeff.CL[iMarker]/(ViscCoeff.CD[iMarker] + EPS);
-          ViscCoeff.CFx[iMarker]         = ForceViscous[0];
-          ViscCoeff.CFy[iMarker]         = ForceViscous[1];
-          ViscCoeff.CFz[iMarker]         = ForceViscous[2];
-          ViscCoeff.CMx[iMarker]         = MomentViscous[0];
-          ViscCoeff.CMy[iMarker]         = MomentViscous[1];
-          ViscCoeff.CMz[iMarker]         = MomentViscous[2];
-          ViscCoeff.CoPx[iMarker]        = -MomentY_Force[0];
-          ViscCoeff.CoPz[iMarker]        = MomentY_Force[2];
-          ViscCoeff.CT[iMarker]          = -ViscCoeff.CFz[iMarker];
-          ViscCoeff.CQ[iMarker]          = -ViscCoeff.CMz[iMarker];
-          ViscCoeff.CMerit[iMarker]      = ViscCoeff.CT[iMarker] / (ViscCoeff.CQ[iMarker] + EPS);
-          MaxHF_Visc[iMarker]            = pow(MaxHF_Visc[iMarker], 1.0/MaxNorm);
-        }
-
-        AllBoundViscCoeff.CD          += ViscCoeff.CD[iMarker];
-        AllBoundViscCoeff.CL          += ViscCoeff.CL[iMarker];
-        AllBoundViscCoeff.CSF         += ViscCoeff.CSF[iMarker];
-        AllBoundViscCoeff.CFx         += ViscCoeff.CFx[iMarker];
-        AllBoundViscCoeff.CFy         += ViscCoeff.CFy[iMarker];
-        AllBoundViscCoeff.CFz         += ViscCoeff.CFz[iMarker];
-        AllBoundViscCoeff.CMx         += ViscCoeff.CMx[iMarker];
-        AllBoundViscCoeff.CMy         += ViscCoeff.CMy[iMarker];
-        AllBoundViscCoeff.CMz         += ViscCoeff.CMz[iMarker];
-        AllBoundViscCoeff.CoPx        += ViscCoeff.CoPx[iMarker];
-        AllBoundViscCoeff.CoPy        += ViscCoeff.CoPy[iMarker];
-        AllBoundViscCoeff.CoPz        += ViscCoeff.CoPz[iMarker];
-        AllBoundViscCoeff.CT          += ViscCoeff.CT[iMarker];
-        AllBoundViscCoeff.CQ          += ViscCoeff.CQ[iMarker];
-        AllBound_HF_Visc              += HF_Visc[iMarker];
-        AllBound_MaxHF_Visc           += pow(MaxHF_Visc[iMarker], MaxNorm);
-
-        /*--- Compute the coefficients per surface ---*/
-
-        for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-          Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
-          Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-          if (Marker_Tag == Monitoring_Tag) {
-            SurfaceViscCoeff.CL[iMarker_Monitoring]      += ViscCoeff.CL[iMarker];
-            SurfaceViscCoeff.CD[iMarker_Monitoring]      += ViscCoeff.CD[iMarker];
-            SurfaceViscCoeff.CSF[iMarker_Monitoring]     += ViscCoeff.CSF[iMarker];
-            SurfaceViscCoeff.CEff[iMarker_Monitoring]    += ViscCoeff.CEff[iMarker];
-            SurfaceViscCoeff.CFx[iMarker_Monitoring]     += ViscCoeff.CFx[iMarker];
-            SurfaceViscCoeff.CFy[iMarker_Monitoring]     += ViscCoeff.CFy[iMarker];
-            SurfaceViscCoeff.CFz[iMarker_Monitoring]     += ViscCoeff.CFz[iMarker];
-            SurfaceViscCoeff.CMx[iMarker_Monitoring]     += ViscCoeff.CMx[iMarker];
-            SurfaceViscCoeff.CMy[iMarker_Monitoring]     += ViscCoeff.CMy[iMarker];
-            SurfaceViscCoeff.CMz[iMarker_Monitoring]     += ViscCoeff.CMz[iMarker];
-            Surface_HF_Visc[iMarker_Monitoring]          += HF_Visc[iMarker];
-            Surface_MaxHF_Visc[iMarker_Monitoring]       += pow(MaxHF_Visc[iMarker],MaxNorm);
-          }
-        }
-
-      }
-
-    }
-  }
-
-  /*--- Update some global coeffients ---*/
-
-  AllBoundViscCoeff.CEff = AllBoundViscCoeff.CL / (AllBoundViscCoeff.CD + EPS);
-  AllBoundViscCoeff.CMerit = AllBoundViscCoeff.CT / (AllBoundViscCoeff.CQ + EPS);
-  AllBound_MaxHF_Visc = pow(AllBound_MaxHF_Visc, 1.0/MaxNorm);
-
-
-#ifdef HAVE_MPI
-
-  /*--- Add AllBound information using all the nodes ---*/
-
-  if (config->GetComm_Level() == COMM_FULL) {
-
-    auto Allreduce = [](su2double x) {
-      su2double tmp = x; x = 0.0;
-      SU2_MPI::Allreduce(&tmp, &x, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
-      return x;
-    };
-    AllBoundViscCoeff.CD = Allreduce(AllBoundViscCoeff.CD);
-    AllBoundViscCoeff.CL = Allreduce(AllBoundViscCoeff.CL);
-    AllBoundViscCoeff.CSF = Allreduce(AllBoundViscCoeff.CSF);
-    AllBoundViscCoeff.CEff = AllBoundViscCoeff.CL / (AllBoundViscCoeff.CD + EPS);
-
-    AllBoundViscCoeff.CMx = Allreduce(AllBoundViscCoeff.CMx);
-    AllBoundViscCoeff.CMy = Allreduce(AllBoundViscCoeff.CMy);
-    AllBoundViscCoeff.CMz = Allreduce(AllBoundViscCoeff.CMz);
-
-    AllBoundViscCoeff.CFx = Allreduce(AllBoundViscCoeff.CFx);
-    AllBoundViscCoeff.CFy = Allreduce(AllBoundViscCoeff.CFy);
-    AllBoundViscCoeff.CFz = Allreduce(AllBoundViscCoeff.CFz);
-
-    AllBoundViscCoeff.CoPx = Allreduce(AllBoundViscCoeff.CoPx);
-    AllBoundViscCoeff.CoPy = Allreduce(AllBoundViscCoeff.CoPy);
-    AllBoundViscCoeff.CoPz = Allreduce(AllBoundViscCoeff.CoPz);
-
-    AllBoundViscCoeff.CT = Allreduce(AllBoundViscCoeff.CT);
-    AllBoundViscCoeff.CQ = Allreduce(AllBoundViscCoeff.CQ);
-    AllBoundViscCoeff.CMerit = AllBoundViscCoeff.CT / (AllBoundViscCoeff.CQ + EPS);
-
-    AllBound_HF_Visc = Allreduce(AllBound_HF_Visc);
-    AllBound_MaxHF_Visc = pow(Allreduce(pow(AllBound_MaxHF_Visc, MaxNorm)), 1.0/MaxNorm);
-
-  }
-
-  /*--- Add the forces on the surfaces using all the nodes ---*/
-
-  if (config->GetComm_Level() == COMM_FULL) {
-
-    int nMarkerMon = config->GetnMarker_Monitoring();
-
-    /*--- Use the same buffer for all reductions. We could avoid the copy back into
-     *    the original variable by swaping pointers, but it is safer this way... ---*/
-
-    su2double* buffer = new su2double [nMarkerMon];
-
-    auto Allreduce_inplace = [buffer](int size, su2double* x) {
-      SU2_MPI::Allreduce(x, buffer, size, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
-      for(int i=0; i<size; ++i) x[i] = buffer[i];
-    };
-
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CL);
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CD);
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CSF);
-
-    for (iMarker_Monitoring = 0; iMarker_Monitoring < nMarkerMon; iMarker_Monitoring++)
-      SurfaceViscCoeff.CEff[iMarker_Monitoring] = SurfaceViscCoeff.CL[iMarker_Monitoring] /
-                                                 (SurfaceViscCoeff.CD[iMarker_Monitoring] + EPS);
-
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CFx);
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CFy);
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CFz);
-
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CMx);
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CMy);
-    Allreduce_inplace(nMarkerMon, SurfaceViscCoeff.CMz);
-
-    Allreduce_inplace(nMarkerMon, Surface_HF_Visc);
-    Allreduce_inplace(nMarkerMon, Surface_MaxHF_Visc);
-
-    delete [] buffer;
-
-  }
-
-#endif
-
-  /*--- Update the total coefficients (note that all the nodes have the same value)---*/
-
-  TotalCoeff.CD          += AllBoundViscCoeff.CD;
-  TotalCoeff.CL          += AllBoundViscCoeff.CL;
-  TotalCoeff.CSF         += AllBoundViscCoeff.CSF;
-  TotalCoeff.CEff         = TotalCoeff.CL / (TotalCoeff.CD + EPS);
-  TotalCoeff.CFx         += AllBoundViscCoeff.CFx;
-  TotalCoeff.CFy         += AllBoundViscCoeff.CFy;
-  TotalCoeff.CFz         += AllBoundViscCoeff.CFz;
-  TotalCoeff.CMx         += AllBoundViscCoeff.CMx;
-  TotalCoeff.CMy         += AllBoundViscCoeff.CMy;
-  TotalCoeff.CMz         += AllBoundViscCoeff.CMz;
-  TotalCoeff.CoPx        += AllBoundViscCoeff.CoPx;
-  TotalCoeff.CoPy        += AllBoundViscCoeff.CoPy;
-  TotalCoeff.CoPz        += AllBoundViscCoeff.CoPz;
-  TotalCoeff.CT          += AllBoundViscCoeff.CT;
-  TotalCoeff.CQ          += AllBoundViscCoeff.CQ;
-  TotalCoeff.CMerit       = AllBoundViscCoeff.CT / (AllBoundViscCoeff.CQ + EPS);
-  Total_Heat         = AllBound_HF_Visc;
-  Total_MaxHeat      = AllBound_MaxHF_Visc;
-
-  /*--- Update the total coefficients per surface (note that all the nodes have the same value)---*/
-
-  for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-    SurfaceCoeff.CL[iMarker_Monitoring]         += SurfaceViscCoeff.CL[iMarker_Monitoring];
-    SurfaceCoeff.CD[iMarker_Monitoring]         += SurfaceViscCoeff.CD[iMarker_Monitoring];
-    SurfaceCoeff.CSF[iMarker_Monitoring]        += SurfaceViscCoeff.CSF[iMarker_Monitoring];
-    SurfaceCoeff.CEff[iMarker_Monitoring]        = SurfaceViscCoeff.CL[iMarker_Monitoring] / (SurfaceCoeff.CD[iMarker_Monitoring] + EPS);
-    SurfaceCoeff.CFx[iMarker_Monitoring]        += SurfaceViscCoeff.CFx[iMarker_Monitoring];
-    SurfaceCoeff.CFy[iMarker_Monitoring]        += SurfaceViscCoeff.CFy[iMarker_Monitoring];
-    SurfaceCoeff.CFz[iMarker_Monitoring]        += SurfaceViscCoeff.CFz[iMarker_Monitoring];
-    SurfaceCoeff.CMx[iMarker_Monitoring]        += SurfaceViscCoeff.CMx[iMarker_Monitoring];
-    SurfaceCoeff.CMy[iMarker_Monitoring]        += SurfaceViscCoeff.CMy[iMarker_Monitoring];
-    SurfaceCoeff.CMz[iMarker_Monitoring]        += SurfaceViscCoeff.CMz[iMarker_Monitoring];
-  }
-
-}
-
-void CNSSolver::Buffet_Monitoring(CGeometry *geometry, CConfig *config) {
+void CNSSolver::Buffet_Monitoring(const CGeometry *geometry, const CConfig *config) {
 
   unsigned long iVertex;
-  unsigned short Boundary, Monitoring, iMarker, iMarker_Monitoring, iDim;
-  su2double *Vel_FS = config->GetVelocity_FreeStream();
-  su2double VelMag_FS = 0.0, SkinFrictionMag = 0.0, SkinFrictionDot = 0.0, *Normal, Area, Sref = config->GetRefArea();
-  su2double k   = config->GetBuffet_k(),
-             lam = config->GetBuffet_lambda();
-  string Marker_Tag, Monitoring_Tag;
+  unsigned short iMarker, iMarker_Monitoring;
+  const su2double* Vel_FS = Velocity_Inf;
+  const su2double k = config->GetBuffet_k(), lam = config->GetBuffet_lambda(), Sref = config->GetRefArea();
 
-  for (iDim = 0; iDim < nDim; iDim++){
-    VelMag_FS += Vel_FS[iDim]*Vel_FS[iDim];
-  }
-  VelMag_FS = sqrt(VelMag_FS);
+  const su2double VelMag_FS = GeometryToolbox::Norm(nDim, Vel_FS);
 
   /*-- Variables initialization ---*/
 
@@ -830,10 +200,9 @@ void CNSSolver::Buffet_Monitoring(CGeometry *geometry, CConfig *config) {
 
     Buffet_Metric[iMarker] = 0.0;
 
-    Boundary   = config->GetMarker_All_KindBC(iMarker);
-    Monitoring = config->GetMarker_All_Monitoring(iMarker);
+    const auto Monitoring = config->GetMarker_All_Monitoring(iMarker);
 
-    if ((Boundary == HEAT_FLUX) || (Boundary == ISOTHERMAL) || (Boundary == HEAT_FLUX) || (Boundary == CHT_WALL_INTERFACE)) {
+    if (config->GetViscous_Wall(iMarker)) {
 
       /*--- Loop over the vertices to compute the buffet sensor ---*/
 
@@ -841,13 +210,8 @@ void CNSSolver::Buffet_Monitoring(CGeometry *geometry, CConfig *config) {
 
         /*--- Perform dot product of skin friction with freestream velocity ---*/
 
-        SkinFrictionMag = 0.0;
-        SkinFrictionDot = 0.0;
-        for(iDim = 0; iDim < nDim; iDim++){
-          SkinFrictionMag += CSkinFriction[iMarker][iDim][iVertex]*CSkinFriction[iMarker][iDim][iVertex];
-          SkinFrictionDot += CSkinFriction[iMarker][iDim][iVertex]*Vel_FS[iDim];
-        }
-        SkinFrictionMag = sqrt(SkinFrictionMag);
+        const su2double SkinFrictionMag = GeometryToolbox::Norm(nDim, CSkinFriction[iMarker][iVertex]);
+        su2double SkinFrictionDot = GeometryToolbox::DotProduct(nDim, CSkinFriction[iMarker][iVertex], Vel_FS);
 
         /*--- Normalize the dot product ---*/
 
@@ -859,12 +223,10 @@ void CNSSolver::Buffet_Monitoring(CGeometry *geometry, CConfig *config) {
 
         /*--- Integrate buffet sensor ---*/
 
-        if(Monitoring == YES){
+        if (Monitoring == YES){
 
-          Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-          Area = 0.0;
-          for(iDim = 0; iDim < nDim; iDim++) Area += Normal[iDim]*Normal[iDim];
-          Area = sqrt(Area);
+          auto Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+          su2double Area = GeometryToolbox::Norm(nDim, Normal);
 
           Buffet_Metric[iMarker] += Buffet_Sensor[iMarker][iVertex]*Area/Sref;
 
@@ -872,16 +234,17 @@ void CNSSolver::Buffet_Monitoring(CGeometry *geometry, CConfig *config) {
 
       }
 
-      if(Monitoring == YES){
+      if (Monitoring == YES){
 
         Total_Buffet_Metric += Buffet_Metric[iMarker];
 
         /*--- Per surface buffet metric ---*/
 
         for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-          Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
-          Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-          if (Marker_Tag == Monitoring_Tag) Surface_Buffet_Metric[iMarker_Monitoring] = Buffet_Metric[iMarker];
+          auto Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
+          auto Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+          if (Marker_Tag == Monitoring_Tag)
+            Surface_Buffet_Metric[iMarker_Monitoring] = Buffet_Metric[iMarker];
         }
 
       }
@@ -890,30 +253,19 @@ void CNSSolver::Buffet_Monitoring(CGeometry *geometry, CConfig *config) {
 
   }
 
-#ifdef HAVE_MPI
-
   /*--- Add buffet metric information using all the nodes ---*/
 
   su2double MyTotal_Buffet_Metric = Total_Buffet_Metric;
-  SU2_MPI::Allreduce(&MyTotal_Buffet_Metric, &Total_Buffet_Metric, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+  SU2_MPI::Allreduce(&MyTotal_Buffet_Metric, &Total_Buffet_Metric, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Add the buffet metric on the surfaces using all the nodes ---*/
 
-  su2double *MySurface_Buffet_Metric = new su2double[config->GetnMarker_Monitoring()];
-
-  for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-    MySurface_Buffet_Metric[iMarker_Monitoring] = Surface_Buffet_Metric[iMarker_Monitoring];
-  }
-
-  SU2_MPI::Allreduce(MySurface_Buffet_Metric, Surface_Buffet_Metric, config->GetnMarker_Monitoring(), MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
-
-  delete [] MySurface_Buffet_Metric;
-
-#endif
+  auto local_copy = Surface_Buffet_Metric;
+  SU2_MPI::Allreduce(local_copy.data(), Surface_Buffet_Metric.data(), local_copy.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
 }
 
-void CNSSolver::Evaluate_ObjFunc(CConfig *config) {
+void CNSSolver::Evaluate_ObjFunc(const CConfig *config) {
 
   unsigned short iMarker_Monitoring, Kind_ObjFunc;
   su2double Weight_ObjFunc;
@@ -960,11 +312,12 @@ void CNSSolver::SetRoe_Dissipation(CGeometry *geometry, CConfig *config){
       nodes->SetRoe_Dissipation_NTS(iPoint, delta, config->GetConst_DES());
     }
   }
+  END_SU2_OMP_FOR
 
 }
 
 void CNSSolver::AddDynamicGridResidualContribution(unsigned long iPoint, unsigned long Point_Normal,
-                                                   CGeometry* geometry,  const su2double* UnitNormal,
+                                                   const CGeometry* geometry,  const su2double* UnitNormal,
                                                    su2double Area, const su2double* GridVel,
                                                    su2double** Jacobian_i, su2double& Res_Conv,
                                                    su2double& Res_Visc) const {
@@ -979,23 +332,10 @@ void CNSSolver::AddDynamicGridResidualContribution(unsigned long iPoint, unsigne
   su2double eddy_viscosity = nodes->GetEddyViscosity(iPoint);
   su2double total_viscosity = laminar_viscosity + eddy_viscosity;
 
-  const auto Grad_Vel = &nodes->GetGradient_Primitive(iPoint)[1];
-
-  /*--- Divergence of the velocity ---*/
-
-  su2double div_vel = 0.0;
-  for (auto iDim = 0u; iDim < nDim; iDim++)
-    div_vel += Grad_Vel[iDim][iDim];
-
   /*--- Compute the viscous stress tensor ---*/
 
   su2double tau[MAXNDIM][MAXNDIM] = {{0.0}};
-  for (auto iDim = 0u; iDim < nDim; iDim++) {
-    for (auto jDim = 0u; jDim < nDim; jDim++) {
-      tau[iDim][jDim] = total_viscosity * (Grad_Vel[jDim][iDim] + Grad_Vel[iDim][jDim]);
-    }
-    tau[iDim][iDim] -= TWO3*total_viscosity*div_vel;
-  }
+  CNumerics::ComputeStressTensor(nDim, tau, nodes->GetGradient_Primitive(iPoint)+1, total_viscosity);
 
   /*--- Dot product of the stress tensor with the grid velocity ---*/
 
@@ -1070,24 +410,47 @@ void CNSSolver::AddDynamicGridResidualContribution(unsigned long iPoint, unsigne
   }
 }
 
-void CNSSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                                 CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CNSSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver**, CNumerics*,
+                                 CNumerics*, CConfig *config, unsigned short val_marker) {
+
+  BC_HeatFlux_Wall_Generic(geometry, config, val_marker, HEAT_FLUX);
+}
+
+void CNSSolver::BC_HeatTransfer_Wall(const CGeometry *geometry, const CConfig *config, const unsigned short val_marker) {
+
+  BC_HeatFlux_Wall_Generic(geometry, config, val_marker, HEAT_TRANSFER);
+}
+
+void CNSSolver::BC_HeatFlux_Wall_Generic(const CGeometry *geometry, const CConfig *config,
+                                         unsigned short val_marker, unsigned short kind_boundary) {
 
   /*--- Identify the boundary by string name and get the specified wall
    heat flux from config as well as the wall function treatment. ---*/
 
   const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
   const auto Marker_Tag = config->GetMarker_All_TagBound(val_marker);
-  su2double Wall_HeatFlux = config->GetWall_HeatFlux(Marker_Tag)/config->GetHeat_Flux_Ref();
+
+  /*--- Get the specified wall heat flux, temperature or heat transfer coefficient from config ---*/
+
+  su2double Wall_HeatFlux = 0.0, Tinfinity = 0.0, Transfer_Coefficient = 0.0;
+
+  if (kind_boundary == HEAT_FLUX) {
+    Wall_HeatFlux = config->GetWall_HeatFlux(Marker_Tag)/config->GetHeat_Flux_Ref();
+  }
+  else if (kind_boundary == HEAT_TRANSFER) {
+    /*--- The required heatflux will be computed for each iPoint individually based on local Temperature. ---*/
+    Transfer_Coefficient = config->GetWall_HeatTransfer_Coefficient(Marker_Tag) * config->GetTemperature_Ref()/config->GetHeat_Flux_Ref();
+    Tinfinity = config->GetWall_HeatTransfer_Temperature(Marker_Tag)/config->GetTemperature_Ref();
+  }
 
 //  Wall_Function = config->GetWallFunction_Treatment(Marker_Tag);
-//  if (Wall_Function != NO_WALL_FUNCTION) {
-//    SU2_MPI::Error("Wall function treament not implemented yet", CURRENT_FUNCTION);
+//  if (Wall_Function != WALL_FUNCTION::NONE) {
+//    SU2_MPI::Error("Wall function treatment not implemented yet", CURRENT_FUNCTION);
 //  }
 
   /*--- Jacobian, initialized to zero if needed. ---*/
   su2double **Jacobian_i = nullptr;
-  if (dynamic_grid && implicit) {
+  if ((dynamic_grid || (kind_boundary == HEAT_TRANSFER)) && implicit) {
     Jacobian_i = new su2double* [nVar];
     for (auto iVar = 0u; iVar < nVar; iVar++)
       Jacobian_i[iVar] = new su2double [nVar] ();
@@ -1108,6 +471,10 @@ void CNSSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container
 
     if (config->GetMarker_All_PyCustom(val_marker))
       Wall_HeatFlux = geometry->GetCustomBoundaryHeatFlux(val_marker, iVertex);
+    else if (kind_boundary == HEAT_TRANSFER) {
+      const su2double Twall = nodes->GetTemperature(iPoint);
+      Wall_HeatFlux = Transfer_Coefficient * (Tinfinity - Twall);
+    }
 
     /*--- Compute dual-grid area and boundary normal ---*/
 
@@ -1139,7 +506,7 @@ void CNSSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container
     }
 
     for (auto iDim = 0u; iDim < nDim; iDim++)
-      LinSysRes.SetBlock_Zero(iPoint, iDim+1);
+      LinSysRes(iPoint, iDim+1) = 0.0;
     nodes->SetVel_ResTruncError_Zero(iPoint);
 
     /*--- If the wall is moving, there are additional residual contributions
@@ -1167,7 +534,30 @@ void CNSSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container
      And add the contributions to the Jacobian due to energy. ---*/
 
     if (implicit) {
-      if (dynamic_grid) {
+      if (kind_boundary == HEAT_TRANSFER){
+
+        /*--- It is necessary to zero the jacobian entries of the energy equation. ---*/
+        if (!dynamic_grid)
+          for (auto iVar = 0u; iVar < nVar; ++iVar)
+            Jacobian_i[nDim+1][iVar] = 0.0;
+
+        const su2double oneOnRho = 1.0 / nodes->GetDensity(iPoint);
+        const su2double oneOnCv = (Gamma - 1.0) / config->GetGas_ConstantND();
+        const su2double Vel2 = nodes->GetVelocity2(iPoint);
+        const su2double dTdrho = oneOnRho * ( -Tinfinity + oneOnCv * 0.5 * Vel2);
+        const su2double dTdrhoe = oneOnCv * oneOnRho;
+
+        /*--- Total specific energy: e=c_v*T+1/2*v^2 => T=1/c_v(rho*e/rho - 1/2||rho v||^2/rho^2).
+        Together with cv=R/(gamma-1) the following Jacobian contributions for the energy equation can be derived. ---*/
+        Jacobian_i[nDim+1][0] += Transfer_Coefficient * dTdrho * Area;
+
+        for (unsigned short iDim = 0; iDim < nDim; iDim++)
+          Jacobian_i[nDim+1][iDim+1] -= Transfer_Coefficient * dTdrhoe * nodes->GetVelocity(iPoint, iDim) * Area;
+
+        Jacobian_i[nDim+1][nDim+1] += Transfer_Coefficient * dTdrhoe * Area;
+
+      }
+      if (dynamic_grid || (kind_boundary == HEAT_TRANSFER)) {
         Jacobian.AddBlock2Diag(iPoint, Jacobian_i);
       }
 
@@ -1177,6 +567,7 @@ void CNSSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container
       }
     }
   }
+  END_SU2_OMP_FOR
 
   if (Jacobian_i)
     for (auto iVar = 0u; iVar < nVar; iVar++)
@@ -1196,8 +587,8 @@ su2double CNSSolver::GetCHTWallTemperature(const CConfig* config, unsigned short
 
   su2double Twall = 0.0;
 
-  if ((config->GetKind_CHT_Coupling() == AVERAGED_TEMPERATURE_NEUMANN_HEATFLUX) ||
-      (config->GetKind_CHT_Coupling() == AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
+  if ((config->GetKind_CHT_Coupling() == CHT_COUPLING::AVERAGED_TEMPERATURE_NEUMANN_HEATFLUX) ||
+      (config->GetKind_CHT_Coupling() == CHT_COUPLING::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
 
     /*--- Compute wall temperature from both temperatures ---*/
 
@@ -1206,8 +597,8 @@ su2double CNSSolver::GetCHTWallTemperature(const CConfig* config, unsigned short
 
     Twall = (There*HF_FactorHere + Tconjugate*HF_FactorConjugate)/(HF_FactorHere + HF_FactorConjugate);
   }
-  else if ((config->GetKind_CHT_Coupling() == DIRECT_TEMPERATURE_NEUMANN_HEATFLUX) ||
-           (config->GetKind_CHT_Coupling() == DIRECT_TEMPERATURE_ROBIN_HEATFLUX)) {
+  else if ((config->GetKind_CHT_Coupling() == CHT_COUPLING::DIRECT_TEMPERATURE_NEUMANN_HEATFLUX) ||
+           (config->GetKind_CHT_Coupling() == CHT_COUPLING::DIRECT_TEMPERATURE_ROBIN_HEATFLUX)) {
 
     /*--- (Directly) Set wall temperature to conjugate temperature. ---*/
 
@@ -1241,8 +632,8 @@ void CNSSolver::BC_Isothermal_Wall_Generic(CGeometry *geometry, CSolver **solver
   }
 
 //  Wall_Function = config->GetWallFunction_Treatment(Marker_Tag);
-//  if (Wall_Function != NO_WALL_FUNCTION) {
-//    SU2_MPI::Error("Wall function treament not implemented yet", CURRENT_FUNCTION);
+//  if (Wall_Function != WALL_FUNCTION::NONE) {
+//    SU2_MPI::Error("Wall function treatment not implemented yet", CURRENT_FUNCTION);
 //  }
 
   su2double **Jacobian_i = nullptr;
@@ -1294,7 +685,7 @@ void CNSSolver::BC_Isothermal_Wall_Generic(CGeometry *geometry, CSolver **solver
     }
 
     for (auto iDim = 0u; iDim < nDim; iDim++)
-      LinSysRes.SetBlock_Zero(iPoint, iDim+1);
+      LinSysRes(iPoint, iDim+1) = 0.0;
     nodes->SetVel_ResTruncError_Zero(iPoint);
 
     /*--- Get transport coefficients ---*/
@@ -1374,6 +765,7 @@ void CNSSolver::BC_Isothermal_Wall_Generic(CGeometry *geometry, CSolver **solver
       }
     }
   }
+  END_SU2_OMP_FOR
 
   if (Jacobian_i)
     for (auto iVar = 0u; iVar < nVar; iVar++)
@@ -1384,33 +776,36 @@ void CNSSolver::BC_Isothermal_Wall_Generic(CGeometry *geometry, CSolver **solver
 
 void CNSSolver::BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                    CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
-
   BC_Isothermal_Wall_Generic(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
 }
 
 void CNSSolver::BC_ConjugateHeat_Interface(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
                                            CConfig *config, unsigned short val_marker) {
-
   BC_Isothermal_Wall_Generic(geometry, solver_container, conv_numerics, nullptr, config, val_marker, true);
 }
 
-void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, CConfig *config) {
+void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, const CConfig *config) {
+  /*---
+   The wall function implemented herein is based on Nichols and Nelson AIAAJ v32 n6 2004.
+   At this moment, the wall function is only available for adiabatic flows.
+   ---*/
 
+  unsigned long notConvergedCounter = 0, skipCounter = 0;
   const su2double Gas_Constant = config->GetGas_ConstantND();
   const su2double Cp = (Gamma / Gamma_Minus_One) * Gas_Constant;
 
-  constexpr unsigned short max_iter = 10;
-  const su2double tol = 1e-6;
-  const su2double relax = 0.25;
+  constexpr unsigned short max_iter = 200; /*--- maximum number of iterations for the Newton Solver---*/
+  const su2double tol = 1e-12;             /*--- convergence criterium for the Newton solver, note that 1e-10 is too large ---*/
+  const su2double relax = 0.5;             /*--- relaxation factor for the Newton solver ---*/
 
   /*--- Compute the recovery factor ---*/
-  // Double-check: laminar or turbulent Pr for this?
+  // Molecular (Laminar) Prandtl number (see Nichols & Nelson, nomenclature )
   const su2double Recovery = pow(config->GetPrandtl_Lam(), (1.0/3.0));
 
   /*--- Typical constants from boundary layer theory ---*/
 
-  const su2double kappa = 0.4;
-  const su2double B = 5.5;
+  const su2double kappa = config->GetwallModelKappa();
+  const su2double B = config->GetwallModelB();
 
   for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
 
@@ -1420,9 +815,18 @@ void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, C
 
     const auto Marker_Tag = config->GetMarker_All_TagBound(iMarker);
 
-    /*--- Get the specified wall heat flux from config ---*/
+    /*--- Jump to another BC if it is not wall function ---*/
 
-    // Wall_HeatFlux = config->GetWall_HeatFlux(Marker_Tag);
+    if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::STANDARD_FUNCTION)
+      continue;
+
+    /*--- Get the specified wall heat flux from config ---*/
+      // note that we can get the heat flux from the temperature gradient
+    su2double q_w = 0.0;
+    if (config->GetMarker_All_KindBC(iMarker) == HEAT_FLUX)
+      q_w = config->GetWall_HeatFlux(Marker_Tag);
+
+    // heat flux from temperature: q_w = h*(T_wall - T_fluid)
 
     /*--- Loop over all of the vertices on this boundary marker ---*/
 
@@ -1458,12 +862,13 @@ void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, C
       su2double Vel[MAXNDIM] = {0.0};
       for (auto iDim = 0u; iDim < nDim; iDim++)
         Vel[iDim] = nodes->GetVelocity(Point_Normal,iDim);
+
       su2double P_Normal = nodes->GetPressure(Point_Normal);
       su2double T_Normal = nodes->GetTemperature(Point_Normal);
 
       /*--- Compute the wall-parallel velocity at first point off the wall ---*/
 
-      su2double VelNormal = GeometryToolbox::DotProduct(nDim, Vel, UnitNormal);
+      su2double VelNormal = GeometryToolbox::DotProduct(int(MAXNDIM), Vel, UnitNormal);
 
       su2double VelTang[MAXNDIM] = {0.0};
       for (auto iDim = 0u; iDim < nDim; iDim++)
@@ -1478,77 +883,65 @@ void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, C
 
       su2double WallDistMod = GeometryToolbox::Norm(int(MAXNDIM), WallDist);
 
-      /*--- Compute mach number ---*/
-
-      // M_Normal = VelTangMod / sqrt(Gamma * Gas_Constant * T_Normal);
-
       /*--- Compute the wall temperature using the Crocco-Buseman equation ---*/
 
-      //T_Wall = T_Normal * (1.0 + 0.5*Gamma_Minus_One*Recovery*M_Normal*M_Normal);
+      //Mach2_Normal = pow(VelTangMod,2) / (Gamma * Gas_Constant * T_Normal);
+      //T_Wall = T_Normal * (1.0 + 0.5*Gamma_Minus_One*Recovery*Mach2_Normal);
       su2double T_Wall = T_Normal + Recovery*pow(VelTangMod,2.0)/(2.0*Cp);
 
       /*--- Extrapolate the pressure from the interior & compute the
        wall density using the equation of state ---*/
 
+      /*--- compressible formulation ---*/
       su2double P_Wall = P_Normal;
       su2double Density_Wall = P_Wall/(Gas_Constant*T_Wall);
+      su2double Conductivity_Wall = nodes->GetThermalConductivity(iPoint);
+      su2double Lam_Visc_Normal = nodes->GetLaminarViscosity(Point_Normal);
+
 
       /*--- Compute the shear stress at the wall in the regular fashion
        by using the stress tensor on the surface ---*/
 
+      su2double tau[MAXNDIM][MAXNDIM] = {{0.0}};
       su2double Lam_Visc_Wall = nodes->GetLaminarViscosity(iPoint);
-
-      const auto GradVel = &nodes->GetGradient_Primitive(iPoint)[1];
-
-      su2double div_vel = 0.0;
-      for (auto iDim = 0u; iDim < nDim; iDim++)
-        div_vel += GradVel[iDim][iDim];
-
-      su2double tau[MAXNDIM][MAXNDIM] = {{0.0}}, TauElem[MAXNDIM] = {0.0};
-      for (auto iDim = 0u; iDim < nDim; iDim++) {
-        for (auto jDim = 0u; jDim < nDim; jDim++) {
-          tau[iDim][jDim] = Lam_Visc_Wall * (GradVel[jDim][iDim] + GradVel[iDim][jDim]);
-        }
-        tau[iDim][iDim] -= TWO3*Lam_Visc_Wall*div_vel;
-
-        TauElem[iDim] = GeometryToolbox::DotProduct(nDim, tau[iDim], UnitNormal);
-      }
-
-      /*--- Compute wall shear stress as the magnitude of the wall-tangential
-       component of the shear stress tensor---*/
-
-      su2double TauNormal = GeometryToolbox::DotProduct(nDim, TauElem, UnitNormal);
+      CNumerics::ComputeStressTensor(nDim, tau, nodes->GetGradient_Primitive(iPoint)+1, Lam_Visc_Wall);
 
       su2double TauTangent[MAXNDIM] = {0.0};
-      for (auto iDim = 0u; iDim < nDim; iDim++)
-        TauTangent[iDim] = TauElem[iDim] - TauNormal * UnitNormal[iDim];
+      GeometryToolbox::TangentProjection(nDim, tau, UnitNormal, TauTangent);
 
-      su2double Tau_Wall = GeometryToolbox::Norm(int(MAXNDIM), TauTangent);
+      su2double WallShearStress = GeometryToolbox::Norm(int(MAXNDIM), TauTangent);
 
       /*--- Calculate the quantities from boundary layer theory and
        iteratively solve for a new wall shear stress. Use the current wall
        shear stress as a starting guess for the wall function. ---*/
 
-      su2double Tau_Wall_Old = Tau_Wall;
-      unsigned short counter = 0;
-      su2double diff = 1.0;
+      unsigned long counter = 0;
+      su2double diff = 1.0, Eddy_Visc = 1.0;
+      su2double U_Tau = sqrt(WallShearStress/Density_Wall);
+      su2double Y_Plus = 5.0;
 
-      while (diff > tol) {
+      su2double Y_Plus_Start = Density_Wall * U_Tau * WallDistMod / Lam_Visc_Wall;
+
+      /*--- Automatic switch off when y+ < 5 according to Nichols & Nelson (2004) ---*/
+
+      if (Y_Plus_Start < Y_Plus) {
+        skipCounter++;
+      }
+      else while (fabs(diff) > tol) {
 
         /*--- Friction velocity and u+ ---*/
 
-        su2double U_Tau = sqrt(Tau_Wall_Old/Density_Wall);
         su2double U_Plus = VelTangMod/U_Tau;
 
-        /*--- Gamma, Beta, Q, and Phi, defined by Nichols & Nelson (2004) ---*/
+        /*--- Gamma, Beta, Q, and Phi, defined by Nichols & Nelson (2004) page 1110 ---*/
 
-        su2double Gam  = Recovery*pow(U_Tau,2)/(2.0*Cp*T_Wall);
-        su2double Beta = 0.0; // For adiabatic flows only
+        su2double Gam  = Recovery*U_Tau*U_Tau/(2.0*Cp*T_Wall);
+            /*--- nijso: heated wall needs validation testcase! ---*/
+        su2double Beta = q_w*Lam_Visc_Wall/(Density_Wall*T_Wall*Conductivity_Wall*U_Tau); // TODO: nonzero heatflux needs validation case
         su2double Q    = sqrt(Beta*Beta + 4.0*Gam);
         su2double Phi  = asin(-1.0*Beta/Q);
 
-        /*--- Y+ defined by White & Christoph (compressibility and heat transfer)
-         negative value for (2.0*Gam*U_Plus - Beta)/Q ---*/
+        /*--- Y+ defined by White & Christoph (compressibility and heat transfer) negative value for (2.0*Gam*U_Plus - Beta)/Q ---*/
 
         su2double Y_Plus_White = exp((kappa/sqrt(Gam))*(asin((2.0*Gam*U_Plus - Beta)/Q) - Phi))*exp(-1.0*kappa*B);
 
@@ -1556,25 +949,55 @@ void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, C
          outer velocity form of White & Christoph above. ---*/
 
         su2double kUp = kappa*U_Plus;
-        su2double Y_Plus = U_Plus + Y_Plus_White - exp(-1.0*kappa*B) * (1.0 + kUp*(1.0 + 0.5*kUp + pow(kUp,2)/6.0));
+        su2double Y_Plus = U_Plus + Y_Plus_White - (exp(-1.0*kappa*B)* (1.0 + kUp + 0.5*kUp*kUp + kUp*kUp*kUp/6.0));
 
-        /*--- Calculate an updated value for the wall shear stress using the y+ value,
-         the definition of y+, and the definition of the friction velocity. ---*/
+        su2double dypw_dyp = 2.0*Y_Plus_White*(kappa*sqrt(Gam)/Q)*sqrt(1.0 - pow(2.0*Gam*U_Plus - Beta,2.0)/(Q*Q));
 
-        Tau_Wall = (1.0/Density_Wall)*pow(Y_Plus*Lam_Visc_Wall/WallDistMod,2.0);
+        Eddy_Visc = Lam_Visc_Wall*(1.0 + dypw_dyp - kappa*exp(-1.0*kappa*B)*
+                                             (1.0 + kappa*U_Plus + kappa*kappa*U_Plus*U_Plus/2.0)
+                                             - Lam_Visc_Normal/Lam_Visc_Wall);
+        Eddy_Visc = max(1.0e-6, Eddy_Visc);
 
-        /*--- Difference between the old and new Tau. Update old value. ---*/
+        /* --- Define function for Newton method to zero --- */
 
-        diff = fabs(Tau_Wall-Tau_Wall_Old);
-        Tau_Wall_Old += relax * (Tau_Wall-Tau_Wall_Old);
+        diff = (Density_Wall * U_Tau * WallDistMod / Lam_Visc_Wall) - Y_Plus;
+
+        /* --- Gradient of function defined above --- */
+
+        su2double grad_diff = Density_Wall * WallDistMod / Lam_Visc_Wall + VelTangMod / (U_Tau * U_Tau) +
+                  kappa /(U_Tau * sqrt(Gam)) * asin(U_Plus * sqrt(Gam)) * Y_Plus_White -
+                  exp(-1.0 * B * kappa) * (0.5 * pow(VelTangMod * kappa / U_Tau, 3) +
+                  pow(VelTangMod * kappa / U_Tau, 2) + VelTangMod * kappa / U_Tau) / U_Tau;
+
+        /* --- Newton Step --- */
+
+        U_Tau = U_Tau - relax*(diff / grad_diff);
 
         counter++;
+
         if (counter > max_iter) {
-          cout << "WARNING: Tau_Wall evaluation has not converged in CNSSolver.cpp" << endl;
-          cout << Tau_Wall_Old << " " << Tau_Wall << " " << diff << endl;
+          notConvergedCounter++;
+          // use some safe values for convergence
+          Y_Plus = 30.0;
+          Eddy_Visc = 1.0;
+          U_Tau = 1.0;
           break;
         }
       }
+
+      /*--- Calculate an updated value for the wall shear stress
+        using the y+ value, the definition of y+, and the definition of
+        the friction velocity. ---*/
+
+      YPlus[iMarker][iVertex] = Y_Plus;
+      EddyViscWall[iMarker][iVertex] = Eddy_Visc;
+      UTau[iMarker][iVertex] = U_Tau;
+
+      // wall model value
+      su2double Tau_Wall = (1.0/Density_Wall)*pow(Y_Plus*Lam_Visc_Wall/WallDistMod,2.0);
+
+      for (auto iDim = 0u; iDim < nDim; iDim++)
+        CSkinFriction[iMarker](iVertex,iDim) = (Tau_Wall/WallShearStress)*TauTangent[iDim] / DynamicPressureRef;
 
       /*--- Store this value for the wall shear stress at the node.  ---*/
 
@@ -1582,6 +1005,36 @@ void CNSSolver::SetTauWall_WF(CGeometry *geometry, CSolver **solver_container, C
 
     }
 
+  }
+  END_SU2_OMP_FOR
+
+  if (config->GetComm_Level() == COMM_FULL) {
+    static unsigned long globalCounter1, globalCounter2;
+
+    ompMasterAssignBarrier(globalCounter1,0, globalCounter2,0);
+
+    SU2_OMP_ATOMIC
+    globalCounter1 += notConvergedCounter;
+
+    SU2_OMP_ATOMIC
+    globalCounter2 += skipCounter;
+
+    SU2_OMP_BARRIER
+    SU2_OMP_MASTER {
+      SU2_MPI::Allreduce(&globalCounter1, &notConvergedCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&globalCounter2, &skipCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+
+      if (rank == MASTER_NODE) {
+        if (notConvergedCounter)
+          cout << "Warning: Computation of wall coefficients (y+) did not converge in "
+               << notConvergedCounter << " points." << endl;
+
+        if (skipCounter)
+          cout << "Warning: y+ < 5.0 in " << skipCounter
+               << " points, for which the wall model is not active." << endl;
+      }
+    }
+    END_SU2_OMP_MASTER
   }
 
 }

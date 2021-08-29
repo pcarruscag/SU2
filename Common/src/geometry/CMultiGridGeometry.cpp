@@ -2,14 +2,14 @@
  * \file CMultiGridGeometry.cpp
  * \brief Implementation of the multigrid geometry class.
  * \author F. Palacios, T. Economon
- * \version 7.0.5 "Blackbird"
+ * \version 7.2.0 "Blackbird"
  *
  * SU2 Project Website: https://su2code.github.io
  *
  * The SU2 Project is maintained by the SU2 Foundation
  * (http://su2foundation.org)
  *
- * Copyright 2012-2020, SU2 Contributors (cf. AUTHORS.md)
+ * Copyright 2012-2021, SU2 Contributors (cf. AUTHORS.md)
  *
  * SU2 is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -26,9 +26,9 @@
  */
 
 #include "../../include/geometry/CMultiGridGeometry.hpp"
-#include "../../include/CMultiGridQueue.hpp"
+#include "../../include/geometry/CMultiGridQueue.hpp"
 #include "../../include/toolboxes/printing_toolbox.hpp"
-
+#include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
 CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_container, unsigned short iMesh) : CGeometry() {
 
@@ -40,7 +40,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 
   /*--- Local variables ---*/
 
-  unsigned long iPoint, Index_CoarseCV, CVPoint, iElem, iVertex, jPoint, iteration, nVertexS, nVertexR,
+  unsigned long iPoint, Index_CoarseCV, iElem, iVertex, iteration, nVertexS, nVertexR,
                 nBufferS_Vector, nBufferR_Vector, iParent, jVertex,Local_nPointCoarse, Local_nPointFine, Global_nPointCoarse, Global_nPointFine,
                 *Buffer_Receive_Parent = nullptr, *Buffer_Send_Parent = nullptr, *Buffer_Receive_Children = nullptr, *Buffer_Send_Children = nullptr,
                 *Parent_Remote = nullptr,         *Children_Remote = nullptr,    *Parent_Local = nullptr,            *Children_Local = nullptr;
@@ -155,9 +155,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 
           /*--- Now we do a sweep over all the nodes that surround the seed point ---*/
 
-          for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iPoint); iNode ++) {
-
-            CVPoint = fine_grid->nodes->GetPoint(iPoint, iNode);
+          for (auto CVPoint : fine_grid->nodes->GetPoints(iPoint)) {
 
             /*--- The new point can be agglomerated ---*/
 
@@ -182,9 +180,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 
           /*--- Now we do a sweep over all the indirect nodes that can be added ---*/
 
-          for (iNode = 0; iNode < Suitable_Indirect_Neighbors.size(); iNode ++) {
-
-            CVPoint = Suitable_Indirect_Neighbors[iNode];
+          for (auto CVPoint : Suitable_Indirect_Neighbors) {
 
             /*--- The new point can be agglomerated ---*/
 
@@ -250,8 +246,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
       /*--- Count the number of agglomerated neighbors, and modify the queue ---*/
 
       priority = 0;
-      for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iPoint); iNode ++) {
-        jPoint = fine_grid->nodes->GetPoint(iPoint, iNode);
+      for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) {
         if (fine_grid->nodes->GetAgglomerate(jPoint) == true) priority++;
       }
       MGQueue_InnerCV.MoveCV(iPoint, priority);
@@ -290,9 +285,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 
       /*--- Now we do a sweep over all the nodes that surround the seed point ---*/
 
-      for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iPoint); iNode ++) {
-
-        CVPoint = fine_grid->nodes->GetPoint(iPoint, iNode);
+      for (auto CVPoint : fine_grid->nodes->GetPoints(iPoint)) {
 
         /*--- Determine if the CVPoint can be agglomerated ---*/
 
@@ -326,9 +319,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 
       /*--- Now we do a sweep over all the indirect nodes that can be added ---*/
 
-      for (iNode = 0; iNode < Suitable_Indirect_Neighbors.size(); iNode ++) {
-
-        CVPoint = Suitable_Indirect_Neighbors[iNode];
+      for (auto CVPoint : Suitable_Indirect_Neighbors) {
 
         /*--- The new point can be agglomerated ---*/
 
@@ -392,7 +383,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 
   /*--- Check that there are no hanging nodes ---*/
 
-  unsigned long iFinePoint, iFinePoint_Neighbor, iCoarsePoint, iCoarsePoint_Complete;
+  unsigned long iFinePoint, iCoarsePoint, iCoarsePoint_Complete;
   unsigned short iChildren;
 
   /*--- Find the point surrounding a point ---*/
@@ -403,8 +394,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
     for (iCoarsePoint = 0; iCoarsePoint < nPointDomain; iCoarsePoint ++) {
       for (iChildren = 0; iChildren <  nodes->GetnChildren_CV(iCoarsePoint); iChildren ++) {
         iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-        for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iFinePoint); iNode ++) {
-          iFinePoint_Neighbor = fine_grid->nodes->GetPoint(iFinePoint, iNode);
+        for (auto iFinePoint_Neighbor : fine_grid->nodes->GetPoints(iFinePoint)) {
           iParent = fine_grid->nodes->GetParent_CV(iFinePoint_Neighbor);
           if (iParent != iCoarsePoint) {
             auto End = points[iCoarsePoint].end();
@@ -523,9 +513,9 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
 #ifdef HAVE_MPI
       /*--- Send/Receive information using Sendrecv ---*/
       SU2_MPI::Sendrecv(Buffer_Send_Children, nBufferS_Vector, MPI_UNSIGNED_LONG, send_to,0,
-                   Buffer_Receive_Children, nBufferR_Vector, MPI_UNSIGNED_LONG, receive_from,0, MPI_COMM_WORLD, &status);
+                   Buffer_Receive_Children, nBufferR_Vector, MPI_UNSIGNED_LONG, receive_from,0, SU2_MPI::GetComm(), &status);
       SU2_MPI::Sendrecv(Buffer_Send_Parent, nBufferS_Vector, MPI_UNSIGNED_LONG, send_to,1,
-                   Buffer_Receive_Parent, nBufferR_Vector, MPI_UNSIGNED_LONG, receive_from,1, MPI_COMM_WORLD, &status);
+                   Buffer_Receive_Parent, nBufferR_Vector, MPI_UNSIGNED_LONG, receive_from,1, SU2_MPI::GetComm(), &status);
 #else
       /*--- Receive information without MPI ---*/
       for (iVertex = 0; iVertex < nVertexR; iVertex++) {
@@ -622,8 +612,8 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
   Local_nPointCoarse = nPoint;
   Local_nPointFine = fine_grid->GetnPoint();
 
-  SU2_MPI::Allreduce(&Local_nPointCoarse, &Global_nPointCoarse, 1, MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD);
-  SU2_MPI::Allreduce(&Local_nPointFine, &Global_nPointFine, 1, MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD);
+  SU2_MPI::Allreduce(&Local_nPointCoarse, &Global_nPointCoarse, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&Local_nPointFine, &Global_nPointFine, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
   su2double Coeff = 1.0, CFL = 0.0, factor = 1.5;
 
@@ -666,11 +656,6 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry **geometry, CConfig *config_con
   edgeColorGroupSize = config->GetEdgeColoringGroupSize();
 
   delete [] copy_marker;
-
-}
-
-
-CMultiGridGeometry::~CMultiGridGeometry(void) {
 
 }
 
@@ -792,8 +777,7 @@ bool CMultiGridGeometry::GeometricalCheck(unsigned long iPoint, CGeometry *fine_
 void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long> *Suitable_Indirect_Neighbors, unsigned long iPoint,
                                               unsigned long Index_CoarseCV, CGeometry *fine_grid) {
 
-  unsigned long jPoint, kPoint, lPoint;
-  unsigned short iNode, jNode, iNeighbor, jNeighbor, kNode;
+  unsigned short iNeighbor, jNeighbor;
   bool SecondNeighborSeed, ThirdNeighborSeed;
   vector<unsigned long>::iterator it;
 
@@ -801,20 +785,16 @@ void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long> *Suitable_In
 
   vector<unsigned long> First_Neighbor_Points;
   First_Neighbor_Points.push_back(iPoint);
-  for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iPoint); iNode ++) {
-    jPoint = fine_grid->nodes->GetPoint(iPoint, iNode);
+  for (auto jPoint : fine_grid->nodes->GetPoints(iPoint))
     First_Neighbor_Points.push_back(jPoint);
-  }
 
   /*--- Create a list with the second neighbors, without first, and seed neighbors ---*/
 
   vector<unsigned long> Second_Neighbor_Points, Second_Origin_Points, Suitable_Second_Neighbors;
 
-  for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iPoint); iNode ++) {
-    jPoint = fine_grid->nodes->GetPoint(iPoint, iNode);
+  for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) {
 
-    for (jNode = 0; jNode < fine_grid->nodes->GetnPoint(jPoint); jNode ++) {
-      kPoint = fine_grid->nodes->GetPoint(jPoint, jNode);
+    for (auto kPoint : fine_grid->nodes->GetPoints(jPoint)) {
 
       /*--- Check that the second neighbor do not belong to the first neighbor or the seed ---*/
 
@@ -870,11 +850,8 @@ void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long> *Suitable_In
 
   vector<unsigned long> Third_Neighbor_Points, Third_Origin_Points;
 
-  for (jNode = 0; jNode < Suitable_Second_Neighbors.size(); jNode ++) {
-    kPoint = Suitable_Second_Neighbors[jNode];
-
-    for (kNode = 0; kNode < fine_grid->nodes->GetnPoint(kPoint); kNode ++) {
-      lPoint = fine_grid->nodes->GetPoint(kPoint, kNode);
+  for (auto kPoint : Suitable_Second_Neighbors) {
+    for (auto lPoint : fine_grid->nodes->GetPoints(kPoint)) {
 
       /*--- Check that the third neighbor do not belong to the first neighbors or the seed ---*/
 
@@ -927,8 +904,8 @@ void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long> *Suitable_In
 
 void CMultiGridGeometry::SetPoint_Connectivity(CGeometry *fine_grid) {
 
-  unsigned long iFinePoint, iFinePoint_Neighbor, iParent, iCoarsePoint;
-  unsigned short iChildren, iNode;
+  unsigned long iFinePoint, iParent, iCoarsePoint;
+  unsigned short iChildren;
 
   /*--- Set the point surrounding a point ---*/
 
@@ -937,8 +914,7 @@ void CMultiGridGeometry::SetPoint_Connectivity(CGeometry *fine_grid) {
   for (iCoarsePoint = 0; iCoarsePoint < nPoint; iCoarsePoint ++) {
     for (iChildren = 0; iChildren <  nodes->GetnChildren_CV(iCoarsePoint); iChildren ++) {
       iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-      for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iFinePoint); iNode ++) {
-        iFinePoint_Neighbor = fine_grid->nodes->GetPoint(iFinePoint, iNode);
+      for (auto iFinePoint_Neighbor : fine_grid->nodes->GetPoints(iFinePoint)) {
         iParent = fine_grid->nodes->GetParent_CV(iFinePoint_Neighbor);
         if (iParent != iCoarsePoint) {
           auto End = points[iCoarsePoint].end();
@@ -1036,25 +1012,6 @@ void CMultiGridGeometry::SetVertex(CGeometry *fine_grid, CConfig *config) {
   }
 }
 
-void CMultiGridGeometry::MatchNearField(CConfig *config) {
-
-  unsigned short iMarker;
-  unsigned long iVertex, iPoint;
-  int iProcessor = size;
-
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == NEARFIELD_BOUNDARY) {
-      for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
-        iPoint = vertex[iMarker][iVertex]->GetNode();
-        if (nodes->GetDomain(iPoint)) {
-          vertex[iMarker][iVertex]->SetDonorPoint(iPoint, nodes->GetGlobalIndex(iPoint), iVertex, iMarker, iProcessor);
-        }
-      }
-    }
-  }
-
-}
-
 void CMultiGridGeometry::MatchActuator_Disk(CConfig *config) {
 
   unsigned short iMarker;
@@ -1106,9 +1063,9 @@ void CMultiGridGeometry::SetControlVolume(CConfig *config, CGeometry *fine_grid,
 
   SU2_OMP_MASTER {
 
-  unsigned long iFinePoint, iFinePoint_Neighbor, iCoarsePoint, iEdge, iParent;
+  unsigned long iFinePoint, iCoarsePoint, iEdge, iParent;
   long FineEdge, CoarseEdge;
-  unsigned short iChildren, iNode, iDim;
+  unsigned short iChildren;
   bool change_face_orientation;
   su2double Coarse_Volume, Area;
 
@@ -1132,8 +1089,7 @@ void CMultiGridGeometry::SetControlVolume(CConfig *config, CGeometry *fine_grid,
     for (iChildren = 0; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren ++) {
       iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
 
-      for (iNode = 0; iNode < fine_grid->nodes->GetnPoint(iFinePoint); iNode ++) {
-        iFinePoint_Neighbor = fine_grid->nodes->GetPoint(iFinePoint, iNode);
+      for (auto iFinePoint_Neighbor : fine_grid->nodes->GetPoints(iFinePoint)) {
         iParent = fine_grid->nodes->GetParent_CV(iFinePoint_Neighbor);
         if ((iParent != iCoarsePoint) && (iParent < iCoarsePoint)) {
 
@@ -1160,15 +1116,16 @@ void CMultiGridGeometry::SetControlVolume(CConfig *config, CGeometry *fine_grid,
 
   for (iEdge = 0; iEdge < nEdge; iEdge++) {
     const auto NormalFace = edges->GetNormal(iEdge);
-    Area = 0.0; for (iDim = 0; iDim < nDim; iDim++) Area += NormalFace[iDim]*NormalFace[iDim];
-    Area = sqrt(Area);
+    Area = GeometryToolbox::Norm(nDim, NormalFace);
     if (Area == 0.0) {
       su2double DefaultNormal[3] = {EPS*EPS};
       edges->SetNormal(iEdge, DefaultNormal);
     }
   }
 
-  } SU2_OMP_BARRIER
+  }
+  END_SU2_OMP_MASTER
+  SU2_OMP_BARRIER
 }
 
 void CMultiGridGeometry::SetBoundControlVolume(CConfig *config, CGeometry *fine_grid, unsigned short action) {
@@ -1206,12 +1163,13 @@ void CMultiGridGeometry::SetBoundControlVolume(CConfig *config, CGeometry *fine_
   for (iMarker = 0; iMarker < nMarker; iMarker ++)
     for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
       NormalFace = vertex[iMarker][iVertex]->GetNormal();
-      Area = 0.0; for (iDim = 0; iDim < nDim; iDim++) Area += NormalFace[iDim]*NormalFace[iDim];
-      Area = sqrt(Area);
+      Area = GeometryToolbox::Norm(nDim, NormalFace);
       if (Area == 0.0) for (iDim = 0; iDim < nDim; iDim++) NormalFace[iDim] = EPS*EPS;
     }
 
-  } SU2_OMP_BARRIER
+  }
+  END_SU2_OMP_MASTER
+  SU2_OMP_BARRIER
 }
 
 void CMultiGridGeometry::SetCoord(CGeometry *geometry) {
@@ -1229,6 +1187,7 @@ void CMultiGridGeometry::SetCoord(CGeometry *geometry) {
     }
     nodes->SetCoord(Point_Coarse, Coordinates);
   }
+  END_SU2_OMP_FOR
 }
 
 void CMultiGridGeometry::SetMultiGridWallHeatFlux(CGeometry *geometry, unsigned short val_marker){
@@ -1323,7 +1282,7 @@ void CMultiGridGeometry::SetMultiGridWallTemperature(CGeometry *geometry, unsign
 
 }
 
-void CMultiGridGeometry::SetRestricted_GridVelocity(CGeometry *fine_mesh, CConfig *config) {
+void CMultiGridGeometry::SetRestricted_GridVelocity(CGeometry *fine_mesh, const CConfig *config) {
 
   /*--- Loop over all coarse mesh points. ---*/
   SU2_OMP_FOR_STAT(roundUpDiv(nPoint,omp_get_max_threads()))
@@ -1347,6 +1306,7 @@ void CMultiGridGeometry::SetRestricted_GridVelocity(CGeometry *fine_mesh, CConfi
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
       nodes->SetGridVel(Point_Coarse, iDim, Grid_Vel[iDim]);
   }
+  END_SU2_OMP_FOR
 }
 
 
@@ -1358,7 +1318,7 @@ void CMultiGridGeometry::FindNormal_Neighbor(CConfig *config) {
   for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
 
     if (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE &&
-        config->GetMarker_All_KindBC(iMarker) != INTERFACE_BOUNDARY &&
+        config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY &&
         config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY ) {
 
       for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
@@ -1370,12 +1330,10 @@ void CMultiGridGeometry::FindNormal_Neighbor(CConfig *config) {
 
           /*--- Compute closest normal neighbor ---*/
           su2double cos_max, scalar_prod, norm_vect, norm_Normal, cos_alpha, diff_coord;
-          unsigned long Point_Normal = 0, jPoint;
-          unsigned short iNeigh;
+          unsigned long Point_Normal = 0;
           su2double *Normal = vertex[iMarker][iVertex]->GetNormal();
           cos_max = -1.0;
-          for (iNeigh = 0; iNeigh < nodes->GetnPoint(iPoint); iNeigh++) {
-            jPoint = nodes->GetPoint(iPoint, iNeigh);
+          for (auto jPoint : nodes->GetPoints(iPoint)) {
             scalar_prod = 0.0; norm_vect = 0.0; norm_Normal = 0.0;
             for (iDim = 0; iDim < nDim; iDim++) {
               diff_coord = nodes->GetCoord(jPoint, iDim)-nodes->GetCoord(iPoint, iDim);

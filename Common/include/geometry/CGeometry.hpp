@@ -3,14 +3,14 @@
  * \brief Headers of the main subroutines for creating the geometrical structure.
  *        The subroutines and functions are in the <i>CGeometry.cpp</i> file.
  * \author F. Palacios, T. Economon
- * \version 7.0.5 "Blackbird"
+ * \version 7.2.0 "Blackbird"
  *
  * SU2 Project Website: https://su2code.github.io
  *
  * The SU2 Project is maintained by the SU2 Foundation
  * (http://su2foundation.org)
  *
- * Copyright 2012-2020, SU2 Contributors (cf. AUTHORS.md)
+ * Copyright 2012-2021, SU2 Contributors (cf. AUTHORS.md)
  *
  * SU2 is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -28,7 +28,7 @@
 
 #pragma once
 
-#include "../mpi_structure.hpp"
+#include "../parallelization/mpi_structure.hpp"
 
 #ifdef HAVE_METIS
 #include "metis.h"
@@ -61,7 +61,7 @@ extern "C" {
 #include "../CConfig.hpp"
 #include "../fem/geometry_structure_fem_part.hpp"
 #include "../toolboxes/graph_toolbox.hpp"
-#include "../adt_structure.hpp"
+#include "../adt/CADTElemClass.hpp"
 
 using namespace std;
 
@@ -73,54 +73,58 @@ using namespace std;
  */
 class CGeometry {
 protected:
-  int rank;  /*!< \brief MPI Rank. */
-  int size;  /*!< \brief MPI Size. */
+  enum : size_t {OMP_MIN_SIZE = 32}; /*!< \brief Chunk size for small loops. */
+  enum : size_t {MAXNDIM = 3};
 
-  unsigned long nPoint,	        /*!< \brief Number of points of the mesh. */
-  nPointDomain,                 /*!< \brief Number of real points of the mesh. */
-  nPointGhost,                  /*!< \brief Number of ghost points of the mesh. */
-  nPointNode,                   /*!< \brief Size of the node array allocated to hold CPoint objects. */
-  Global_nPoint,                /*!< \brief Total number of nodes in a simulation across all processors (including halos). */
-  Global_nPointDomain,	        /*!< \brief Total number of nodes in a simulation across all processors (excluding halos). */
-  nElem,                        /*!< \brief Number of elements of the mesh. */
-  Global_nElem,	                /*!< \brief Total number of elements in a simulation across all processors (all types). */
-  Global_nElemDomain,           /*!< \brief Total number of elements in a simulation across all processors (excluding halos). */
-  nEdge,                        /*!< \brief Number of edges of the mesh. */
-  nFace,                        /*!< \brief Number of faces of the mesh. */
-  nelem_edge,                   /*!< \brief Number of edges in the mesh. */
-  Global_nelem_edge,            /*!< \brief Total number of edges in the mesh across all processors. */
-  nelem_triangle,               /*!< \brief Number of triangles in the mesh. */
-  Global_nelem_triangle,        /*!< \brief Total number of triangles in the mesh across all processors. */
-  nelem_quad,                   /*!< \brief Number of quadrangles in the mesh. */
-  Global_nelem_quad,            /*!< \brief Total number of quadrangles in the mesh across all processors. */
-  nelem_tetra,                  /*!< \brief Number of tetrahedra in the mesh. */
-  Global_nelem_tetra,           /*!< \brief Total number of tetrahedra in the mesh across all processors. */
-  nelem_hexa,                   /*!< \brief Number of hexahedra in the mesh. */
-  Global_nelem_hexa,            /*!< \brief Total number of hexahedra in the mesh across all processors. */
-  nelem_prism,                  /*!< \brief Number of prisms in the mesh. */
-  Global_nelem_prism,           /*!< \brief Total number of prisms in the mesh across all processors. */
-  nelem_pyramid,                /*!< \brief Number of pyramids in the mesh. */
-  Global_nelem_pyramid,         /*!< \brief Total number of pyramids in the mesh across all processors. */
-  nelem_edge_bound,             /*!< \brief Number of edges on the mesh boundaries. */
-  Global_nelem_edge_bound,      /*!< \brief Total number of edges on the mesh boundaries across all processors. */
-  nelem_triangle_bound,         /*!< \brief Number of triangles on the mesh boundaries. */
-  Global_nelem_triangle_bound,  /*!< \brief Total number of triangles on the mesh boundaries across all processors. */
-  nelem_quad_bound,             /*!< \brief Number of quads on the mesh boundaries. */
-  Global_nelem_quad_bound;      /*!< \brief Total number of quads on the mesh boundaries across all processors. */
+  const int size{SINGLE_NODE};    /*!< \brief MPI Size. */
+  const int rank{MASTER_NODE};    /*!< \brief MPI Rank. */
 
-  unsigned short nDim;	        /*!< \brief Number of dimension of the problem. */
-  unsigned short nZone;         /*!< \brief Number of zones in the problem. */
-  unsigned short nMarker;       /*!< \brief Number of different markers of the mesh. */
-  unsigned short nCommLevel;    /*!< \brief Number of non-blocking communication levels. */
+  unsigned long nPoint{0},        /*!< \brief Number of points of the mesh. */
+  nPointDomain{0},                /*!< \brief Number of real points of the mesh. */
+  nPointGhost{0},                 /*!< \brief Number of ghost points of the mesh. */
+  nPointNode{0},                  /*!< \brief Size of the node array allocated to hold CPoint objects. */
+  Global_nPoint{0},               /*!< \brief Total number of nodes in a simulation across all processors (including halos). */
+  Global_nPointDomain{0},         /*!< \brief Total number of nodes in a simulation across all processors (excluding halos). */
+  nElem{0},                       /*!< \brief Number of elements of the mesh. */
+  Global_nElem{0},                /*!< \brief Total number of elements in a simulation across all processors (all types). */
+  Global_nElemDomain{0},          /*!< \brief Total number of elements in a simulation across all processors (excluding halos). */
+  nEdge{0},                       /*!< \brief Number of edges of the mesh. */
+  nFace{0},                       /*!< \brief Number of faces of the mesh. */
+  nelem_edge{0},                  /*!< \brief Number of edges in the mesh. */
+  Global_nelem_edge{0},           /*!< \brief Total number of edges in the mesh across all processors. */
+  nelem_triangle{0},              /*!< \brief Number of triangles in the mesh. */
+  Global_nelem_triangle{0},       /*!< \brief Total number of triangles in the mesh across all processors. */
+  nelem_quad{0},                  /*!< \brief Number of quadrangles in the mesh. */
+  Global_nelem_quad{0},           /*!< \brief Total number of quadrangles in the mesh across all processors. */
+  nelem_tetra{0},                 /*!< \brief Number of tetrahedra in the mesh. */
+  Global_nelem_tetra{0},          /*!< \brief Total number of tetrahedra in the mesh across all processors. */
+  nelem_hexa{0},                  /*!< \brief Number of hexahedra in the mesh. */
+  Global_nelem_hexa{0},           /*!< \brief Total number of hexahedra in the mesh across all processors. */
+  nelem_prism{0},                 /*!< \brief Number of prisms in the mesh. */
+  Global_nelem_prism{0},          /*!< \brief Total number of prisms in the mesh across all processors. */
+  nelem_pyramid{0},               /*!< \brief Number of pyramids in the mesh. */
+  Global_nelem_pyramid{0},        /*!< \brief Total number of pyramids in the mesh across all processors. */
+  nelem_edge_bound{0},            /*!< \brief Number of edges on the mesh boundaries. */
+  Global_nelem_edge_bound{0},     /*!< \brief Total number of edges on the mesh boundaries across all processors. */
+  nelem_triangle_bound{0},        /*!< \brief Number of triangles on the mesh boundaries. */
+  Global_nelem_triangle_bound{0}, /*!< \brief Total number of triangles on the mesh boundaries across all processors. */
+  nelem_quad_bound{0},            /*!< \brief Number of quads on the mesh boundaries. */
+  Global_nelem_quad_bound{0},     /*!< \brief Total number of quads on the mesh boundaries across all processors. */
+  nNonconvexElements{0};          /*!< \brief Number of nonconvex elements in the mesh. */
 
-  unsigned short MGLevel;        /*!< \brief The mesh level index for the current geometry container. */
-  unsigned long Max_GlobalPoint; /*!< \brief Greater global point in the domain local structure. */
+  unsigned short nDim{0};         /*!< \brief Number of dimension of the problem. */
+  unsigned short nZone{0};        /*!< \brief Number of zones in the problem. */
+  unsigned short nMarker{0};      /*!< \brief Number of different markers of the mesh. */
+  unsigned short nCommLevel{0};   /*!< \brief Number of non-blocking communication levels. */
+
+  unsigned short MGLevel{0};        /*!< \brief The mesh level index for the current geometry container. */
+  unsigned long Max_GlobalPoint{0}; /*!< \brief Greater global point in the domain local structure. */
 
   /*--- Boundary information. ---*/
 
-  short *Marker_All_SendRecv;   /*!< \brief MPI Marker. */
-  su2double **CustomBoundaryTemperature;
-  su2double **CustomBoundaryHeatFlux;
+  short *Marker_All_SendRecv{nullptr};   /*!< \brief MPI Marker. */
+  su2double **CustomBoundaryTemperature{nullptr};
+  su2double **CustomBoundaryHeatFlux{nullptr};
 
   /*--- Create vectors and distribute the values among the different planes queues ---*/
 
@@ -130,42 +134,38 @@ protected:
   vector<vector<su2double> > FaceArea_plane;   /*!< \brief Vector containing area/volume associated with  new points appearing on a single plane */
   vector<vector<unsigned long> > Plane_points; /*!< \brief Vector containing points appearing on a single plane */
 
-  vector<su2double> XCoordList;	  /*!< \brief Vector containing points appearing on a single plane */
-  CPrimalGrid*** newBound;        /*!< \brief Boundary vector for new periodic elements (primal grid information). */
-  unsigned long *nNewElem_Bound;  /*!< \brief Number of new periodic elements of the boundary. */
+  vector<su2double> XCoordList;	          /*!< \brief Vector containing points appearing on a single plane */
 
-#ifdef HAVE_MPI
-#ifdef HAVE_PARMETIS
+#if defined(HAVE_MPI) && defined(HAVE_PARMETIS)
   vector<vector<unsigned long> > adj_nodes; /*!< \brief Vector of vectors holding each node's adjacency during preparation for ParMETIS. */
-  idx_t *adjacency; /*!< \brief Local adjacency array to be input into ParMETIS for partitioning (idx_t is a ParMETIS type defined in their headers). */
-  idx_t *xadj;      /*!< \brief Index array that points to the start of each node's adjacency in CSR format (needed to interpret the adjacency array).  */
-#endif
+  vector<idx_t> adjacency; /*!< \brief Local adjacency array to be input into ParMETIS for partitioning (idx_t is a ParMETIS type defined in their headers). */
+  vector<idx_t> xadj;      /*!< \brief Index array that points to the start of each node's adjacency in CSR format (needed to interpret the adjacency array).  */
 #endif
 
   /*--- Turbomachinery variables ---*/
 
-  unsigned short *nSpanWiseSections;     /*!< \brief Number of Span wise section for each turbo marker, indexed by inflow/outflow */
-  unsigned short *nSpanSectionsByMarker; /*!< \brief Number of Span wise section for each turbo marker, indexed by marker.  Needed for deallocation.*/
-  unsigned short nTurboPerf;             /*!< \brief Number of Span wise section for each turbo marker. */
-  su2double **SpanWiseValue;             /*!< \brief Span wise values for each turbo marker. */
-  long **nVertexSpan;                    /*!< \brief number of vertexes for span wise section for each marker.  */
-  unsigned long **nTotVertexSpan;        /*!< \brief number of vertexes at each span wise section for each marker.  */
-  unsigned long nVertexSpanMax[3];       /*!< \brief max number of vertexes for each span section for each marker flag.  */
-  su2double ***AverageTurboNormal;       /*!< \brief Average boundary normal at each span wise section for each marker in the turbomachinery frame of reference.*/
-  su2double ***AverageNormal;            /*!< \brief Average boundary normal at each span wise section for each marker.*/
-  su2double ***AverageGridVel;           /*!< \brief Average boundary grid velocity at each span wise section for each marker.*/
-  su2double **AverageTangGridVel;        /*!< \brief Average tangential rotational speed at each span wise section for each marker.*/
-  su2double **SpanArea;                  /*!< \brief Area at each span wise section for each marker.*/
-  su2double **MaxAngularCoord;           /*!< \brief Max angular pitch at each span wise section for each marker.*/
-  su2double **MinAngularCoord;           /*!< \brief Max angular pitch at each span wise section for each marker.*/
-  su2double **MinRelAngularCoord;        /*!< \brief Min relative angular coord at each span wise section for each marker.*/
-  su2double **TurboRadius;               /*!< \brief Radius at each span wise section for each marker.*/
-  su2double **TangGridVelIn;
-  su2double **TangGridVelOut;            /*!< \brief Average tangential rotational speed at each span wise section for each turbomachinery marker.*/
-  su2double **SpanAreaIn;
-  su2double **SpanAreaOut;               /*!< \brief Area at each span wise section for each turbomachinery marker.*/
-  su2double **TurboRadiusIn;
-  su2double **TurboRadiusOut;            /*!< \brief Radius at each span wise section for each turbomachinery marker*/
+  unsigned short *nSpanWiseSections{nullptr};     /*!< \brief Number of Span wise section for each turbo marker, indexed by inflow/outflow */
+  unsigned short *nSpanSectionsByMarker{nullptr}; /*!< \brief Number of Span wise section for each turbo marker, indexed by marker.  Needed for deallocation.*/
+  unsigned short nTurboPerf{0};                   /*!< \brief Number of Span wise section for each turbo marker. */
+  su2double **SpanWiseValue{nullptr};             /*!< \brief Span wise values for each turbo marker. */
+  long **nVertexSpan{nullptr};                    /*!< \brief number of vertexes for span wise section for each marker.  */
+  unsigned long **nTotVertexSpan{nullptr};        /*!< \brief number of vertexes at each span wise section for each marker.  */
+  unsigned long nVertexSpanMax[3] = {0};          /*!< \brief max number of vertexes for each span section for each marker flag.  */
+  su2double ***AverageTurboNormal{nullptr};       /*!< \brief Average boundary normal at each span wise section for each marker in the turbomachinery frame of reference.*/
+  su2double ***AverageNormal{nullptr};            /*!< \brief Average boundary normal at each span wise section for each marker.*/
+  su2double ***AverageGridVel{nullptr};           /*!< \brief Average boundary grid velocity at each span wise section for each marker.*/
+  su2double **AverageTangGridVel{nullptr};        /*!< \brief Average tangential rotational speed at each span wise section for each marker.*/
+  su2double **SpanArea{nullptr};                  /*!< \brief Area at each span wise section for each marker.*/
+  su2double **MaxAngularCoord{nullptr};           /*!< \brief Max angular pitch at each span wise section for each marker.*/
+  su2double **MinAngularCoord{nullptr};           /*!< \brief Max angular pitch at each span wise section for each marker.*/
+  su2double **MinRelAngularCoord{nullptr};        /*!< \brief Min relative angular coord at each span wise section for each marker.*/
+  su2double **TurboRadius{nullptr};               /*!< \brief Radius at each span wise section for each marker.*/
+  su2double **TangGridVelIn{nullptr};
+  su2double **TangGridVelOut{nullptr};            /*!< \brief Average tangential rotational speed at each span wise section for each turbomachinery marker.*/
+  su2double **SpanAreaIn{nullptr};
+  su2double **SpanAreaOut{nullptr};               /*!< \brief Area at each span wise section for each turbomachinery marker.*/
+  su2double **TurboRadiusIn{nullptr};
+  su2double **TurboRadiusOut{nullptr};            /*!< \brief Radius at each span wise section for each turbomachinery marker*/
 
   /*--- Sparsity patterns associated with the geometry. ---*/
 
@@ -182,80 +182,84 @@ protected:
   CCompressedSparsePatternUL
   edgeColoring,                          /*!< \brief Edge coloring structure for thread-based parallelization. */
   elemColoring;                          /*!< \brief Element coloring structure for thread-based parallelization. */
-  unsigned long edgeColorGroupSize = 1;  /*!< \brief Size of the edge groups within each color. */
-  unsigned long elemColorGroupSize = 1;  /*!< \brief Size of the element groups within each color. */
+  unsigned long edgeColorGroupSize{1};   /*!< \brief Size of the edge groups within each color. */
+  unsigned long elemColorGroupSize{1};   /*!< \brief Size of the element groups within each color. */
+
+  ColMajorMatrix<uint8_t> CoarseGridColor_;  /*!< \brief Coarse grid levels, colorized. */
 
 public:
   /*--- Main geometric elements of the grid. ---*/
 
-  CPrimalGrid** elem;                    /*!< \brief Element vector (primal grid information). */
-  CPrimalGrid** face;                    /*!< \brief Face vector (primal grid information). */
-  CPrimalGrid*** bound;	                 /*!< \brief Boundary vector (primal grid information). */
-  CPoint* nodes;                         /*!< \brief Node vector (dual grid information). */
-  CEdge* edges;                          /*!< \brief Edge vector (dual grid information). */
-  CVertex*** vertex;                     /*!< \brief Boundary Vertex vector (dual grid information). */
-  CTurboVertex**** turbovertex;          /*!< \brief Boundary Vertex vector ordered for turbomachinery calculation(dual grid information). */
-  unsigned long *nVertex;                /*!< \brief Number of vertex for each marker. */
-  unsigned long *nElem_Bound;            /*!< \brief Number of elements of the boundary. */
-  string *Tag_to_Marker;                 /*!< \brief Names of boundary markers. */
+  CPrimalGrid** elem{nullptr};           /*!< \brief Element vector (primal grid information). */
+  CPrimalGrid*** bound{nullptr};         /*!< \brief Boundary vector (primal grid information). */
+  CPoint* nodes{nullptr};                /*!< \brief Node vector (dual grid information). */
+  CEdge* edges{nullptr};                 /*!< \brief Edge vector (dual grid information). */
+  CVertex*** vertex{nullptr};            /*!< \brief Boundary Vertex vector (dual grid information). */
+  CTurboVertex**** turbovertex{nullptr}; /*!< \brief Boundary Vertex vector ordered for turbomachinery calculation(dual grid information). */
+  unsigned long *nVertex{nullptr};       /*!< \brief Number of vertex for each marker. */
+  unsigned long *nElem_Bound{nullptr};   /*!< \brief Number of elements of the boundary. */
+  string *Tag_to_Marker{nullptr};        /*!< \brief Names of boundary markers. */
   vector<bool> bound_is_straight;        /*!< \brief Bool if boundary-marker is straight(2D)/plane(3D) for each local marker. */
 
   /*--- Partitioning-specific variables ---*/
 
   unordered_map<unsigned long,unsigned long> Global_to_Local_Elem; /*!< \brief Mapping of global to local index for elements. */
-  unsigned long *beg_node;           /*!< \brief Array containing the first node on each rank due to a linear partitioning by global index. */
-  unsigned long *end_node;           /*!< \brief Array containing the last node on each rank due to a linear partitioning by global index. */
-  unsigned long *nPointLinear;       /*!< \brief Array containing the total number of nodes on each rank due to a linear partioning by global index. */
-  unsigned long *nPointCumulative;   /*!< \brief Cumulative storage array containing the total number of points on all prior ranks in the linear partitioning. */
+  unsigned long *beg_node{nullptr};         /*!< \brief Array containing the first node on each rank due to a linear partitioning by global index. */
+  unsigned long *end_node{nullptr};         /*!< \brief Array containing the last node on each rank due to a linear partitioning by global index. */
+  unsigned long *nPointLinear{nullptr};     /*!< \brief Array containing the total number of nodes on each rank due to a linear partioning by global index. */
+  unsigned long *nPointCumulative{nullptr}; /*!< \brief Cumulative storage array containing the total number of points on all prior ranks in the linear partitioning. */
 
   /*--- Data structures for point-to-point MPI communications. ---*/
 
-  int maxCountPerPoint;                  /*!< \brief Maximum number of pieces of data sent per vertex in point-to-point comms. */
-  int nP2PSend;                          /*!< \brief Number of sends during point-to-point comms. */
-  int nP2PRecv;                          /*!< \brief Number of receives during point-to-point comms. */
-  int *nPoint_P2PSend;                   /*!< \brief Data structure holding number of vertices for each send in point-to-point comms. */
-  int *nPoint_P2PRecv;                   /*!< \brief Data structure holding number of vertices for each recv in point-to-point comms. */
-  int *Neighbors_P2PSend;                /*!< \brief Data structure holding the ranks of the neighbors for point-to-point send comms. */
-  int *Neighbors_P2PRecv;                /*!< \brief Data structure holding the ranks of the neighbors for point-to-point recv comms. */
-  map<int, int> P2PSend2Neighbor;        /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for point-to-point send comms. */
-  map<int, int> P2PRecv2Neighbor;        /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for point-to-point recv comms. */
-  unsigned long *Local_Point_P2PSend;    /*!< \brief Data structure holding the local index of all vertices to be sent in point-to-point comms. */
-  unsigned long *Local_Point_P2PRecv;    /*!< \brief Data structure holding the local index of all vertices to be received in point-to-point comms. */
-  su2double *bufD_P2PRecv;               /*!< \brief Data structure for su2double point-to-point receive. */
-  su2double *bufD_P2PSend;               /*!< \brief Data structure for su2double point-to-point send. */
-  unsigned short *bufS_P2PRecv;          /*!< \brief Data structure for unsigned long point-to-point receive. */
-  unsigned short *bufS_P2PSend;          /*!< \brief Data structure for unsigned long point-to-point send. */
-  SU2_MPI::Request *req_P2PSend;         /*!< \brief Data structure for point-to-point send requests. */
-  SU2_MPI::Request *req_P2PRecv;         /*!< \brief Data structure for point-to-point recv requests. */
+  int maxCountPerPoint{0};                /*!< \brief Maximum number of pieces of data sent per vertex in point-to-point comms. */
+  int nP2PSend{0};                        /*!< \brief Number of sends during point-to-point comms. */
+  int nP2PRecv{0};                        /*!< \brief Number of receives during point-to-point comms. */
+  int *nPoint_P2PSend{nullptr};           /*!< \brief Data structure holding number of vertices for each send in point-to-point comms. */
+  int *nPoint_P2PRecv{nullptr};           /*!< \brief Data structure holding number of vertices for each recv in point-to-point comms. */
+  int *Neighbors_P2PSend{nullptr};        /*!< \brief Data structure holding the ranks of the neighbors for point-to-point send comms. */
+  int *Neighbors_P2PRecv{nullptr};        /*!< \brief Data structure holding the ranks of the neighbors for point-to-point recv comms. */
+  map<int, int> P2PSend2Neighbor;         /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for point-to-point send comms. */
+  map<int, int> P2PRecv2Neighbor;         /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for point-to-point recv comms. */
+  unsigned long
+  *Local_Point_P2PSend{nullptr},          /*!< \brief Data structure holding the local index of all vertices to be sent in point-to-point comms. */
+  *Local_Point_P2PRecv{nullptr};          /*!< \brief Data structure holding the local index of all vertices to be received in point-to-point comms. */
+  su2double *bufD_P2PRecv{nullptr};       /*!< \brief Data structure for su2double point-to-point receive. */
+  su2double *bufD_P2PSend{nullptr};       /*!< \brief Data structure for su2double point-to-point send. */
+  unsigned short *bufS_P2PRecv{nullptr};  /*!< \brief Data structure for unsigned long point-to-point receive. */
+  unsigned short *bufS_P2PSend{nullptr};  /*!< \brief Data structure for unsigned long point-to-point send. */
+  SU2_MPI::Request *req_P2PSend{nullptr}; /*!< \brief Data structure for point-to-point send requests. */
+  SU2_MPI::Request *req_P2PRecv{nullptr}; /*!< \brief Data structure for point-to-point recv requests. */
 
   /*--- Data structures for periodic communications. ---*/
 
-  int maxCountPerPeriodicPoint;          /*!< \brief Maximum number of pieces of data sent per vertex in periodic comms. */
-  int nPeriodicSend;                     /*!< \brief Number of sends during periodic comms. */
-  int nPeriodicRecv;                     /*!< \brief Number of receives during periodic comms. */
-  int *nPoint_PeriodicSend;              /*!< \brief Data structure holding number of vertices for each send in periodic comms. */
-  int *nPoint_PeriodicRecv;              /*!< \brief Data structure holding number of vertices for each recv in periodic comms. */
-  int *Neighbors_PeriodicSend;           /*!< \brief Data structure holding the ranks of the neighbors for periodic send comms. */
-  int *Neighbors_PeriodicRecv;           /*!< \brief Data structure holding the ranks of the neighbors for periodic recv comms. */
-  map<int, int> PeriodicSend2Neighbor;   /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for periodic send comms. */
-  map<int, int> PeriodicRecv2Neighbor;   /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for periodic recv comms. */
+  int maxCountPerPeriodicPoint{0};        /*!< \brief Maximum number of pieces of data sent per vertex in periodic comms. */
+  int nPeriodicSend{0};                   /*!< \brief Number of sends during periodic comms. */
+  int nPeriodicRecv{0};                   /*!< \brief Number of receives during periodic comms. */
+  int *nPoint_PeriodicSend{nullptr};      /*!< \brief Data structure holding number of vertices for each send in periodic comms. */
+  int *nPoint_PeriodicRecv{nullptr};      /*!< \brief Data structure holding number of vertices for each recv in periodic comms. */
+  int *Neighbors_PeriodicSend{nullptr};   /*!< \brief Data structure holding the ranks of the neighbors for periodic send comms. */
+  int *Neighbors_PeriodicRecv{nullptr};   /*!< \brief Data structure holding the ranks of the neighbors for periodic recv comms. */
+  map<int, int> PeriodicSend2Neighbor;    /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for periodic send comms. */
+  map<int, int> PeriodicRecv2Neighbor;    /*!< \brief Data structure holding the reverse mapping of the ranks of the neighbors for periodic recv comms. */
   unsigned long
-  *Local_Point_PeriodicSend,             /*!< \brief Data structure holding the local index of all vertices to be sent in periodic comms. */
-  *Local_Point_PeriodicRecv,             /*!< \brief Data structure holding the local index of all vertices to be received in periodic comms. */
-  *Local_Marker_PeriodicSend,            /*!< \brief Data structure holding the local index of the periodic marker for a particular vertex to be sent in periodic comms. */
-  *Local_Marker_PeriodicRecv;            /*!< \brief Data structure holding the local index of the periodic marker for a particular vertex to be received in periodic comms. */
-  su2double *bufD_PeriodicRecv;          /*!< \brief Data structure for su2double periodic receive. */
-  su2double *bufD_PeriodicSend;          /*!< \brief Data structure for su2double periodic send. */
-  unsigned short *bufS_PeriodicRecv;     /*!< \brief Data structure for unsigned long periodic receive. */
-  unsigned short *bufS_PeriodicSend;     /*!< \brief Data structure for unsigned long periodic send. */
-  SU2_MPI::Request *req_PeriodicSend;    /*!< \brief Data structure for periodic send requests. */
-  SU2_MPI::Request *req_PeriodicRecv;    /*!< \brief Data structure for periodic recv requests. */
+  *Local_Point_PeriodicSend{nullptr},          /*!< \brief Data structure holding the local index of all vertices to be sent in periodic comms. */
+  *Local_Point_PeriodicRecv{nullptr},          /*!< \brief Data structure holding the local index of all vertices to be received in periodic comms. */
+  *Local_Marker_PeriodicSend{nullptr},         /*!< \brief Data structure holding the local index of the periodic marker for a particular vertex to be sent in periodic comms. */
+  *Local_Marker_PeriodicRecv{nullptr};         /*!< \brief Data structure holding the local index of the periodic marker for a particular vertex to be received in periodic comms. */
+  su2double *bufD_PeriodicRecv{nullptr};       /*!< \brief Data structure for su2double periodic receive. */
+  su2double *bufD_PeriodicSend{nullptr};       /*!< \brief Data structure for su2double periodic send. */
+  unsigned short *bufS_PeriodicRecv{nullptr};  /*!< \brief Data structure for unsigned long periodic receive. */
+  unsigned short *bufS_PeriodicSend{nullptr};  /*!< \brief Data structure for unsigned long periodic send. */
+  SU2_MPI::Request *req_PeriodicSend{nullptr}; /*!< \brief Data structure for periodic send requests. */
+  SU2_MPI::Request *req_PeriodicRecv{nullptr}; /*!< \brief Data structure for periodic recv requests. */
 
   /*--- Mesh quality metrics. ---*/
 
   vector<su2double> Orthogonality;       /*!< \brief Measure of dual CV orthogonality angle (0 to 90 deg., 90 being best). */
   vector<su2double> Aspect_Ratio;        /*!< \brief Measure of dual CV aspect ratio (max face area / min face area).  */
   vector<su2double> Volume_Ratio;        /*!< \brief Measure of dual CV volume ratio (max sub-element volume / min sub-element volume). */
+
+  const ColMajorMatrix<uint8_t>& CoarseGridColor = CoarseGridColor_;  /*!< \brief Coarse grid levels, colorized. */
 
   /*!
    * \brief Constructor of the class.
@@ -491,9 +495,21 @@ public:
    * \brief Get the edge index from using the nodes of the edge.
    * \param[in] first_point - First point of the edge.
    * \param[in] second_point - Second point of the edge.
+   * \param[in] error - Throw error if edge does not exist.
    * \return Index of the edge.
    */
-  long FindEdge(unsigned long first_point, unsigned long second_point) const;
+  inline long FindEdge(unsigned long first_point, unsigned long second_point, bool error = true) const {
+    for (unsigned short iNode = 0; iNode < nodes->GetnPoint(first_point); iNode++) {
+      auto iPoint = nodes->GetPoint(first_point, iNode);
+      if (iPoint == second_point) return nodes->GetEdge(first_point, iNode);
+    }
+    if (error) {
+      char buf[100];
+      SPRINTF(buf, "Can't find the edge that connects %lu and %lu.", first_point, second_point);
+      SU2_MPI::Error(buf, CURRENT_FUNCTION);
+    }
+    return -1;
+  }
 
   /*!
    * \brief Get the edge index from using the nodes of the edge.
@@ -501,7 +517,9 @@ public:
    * \param[in] second_point - Second point of the edge.
    * \return Index of the edge.
    */
-  bool CheckEdge(unsigned long first_point, unsigned long second_point) const;
+  inline bool CheckEdge(unsigned long first_point, unsigned long second_point) const {
+    return FindEdge(first_point, second_point, false) >= 0;
+  }
 
   /*!
    * \brief Get the distance between a plane (defined by three point) and a point.
@@ -684,11 +702,6 @@ public:
   inline virtual void GatherInOutAverageValues(CConfig *config, bool allocate) {}
 
   /*!
-   * \brief Sets CG coordinates.
-   */
-  inline virtual void SetCoord_CG(void) {}
-
-  /*!
    * \brief Set max length.
    * \param[in] config - Definition of the particular problem.
    */
@@ -704,15 +717,8 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] action - Allocate or not the new elements.
    */
-  inline virtual void VisualizeControlVolume(CConfig *config, unsigned short action) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] config - Definition of the particular problem.
-   */
-  inline virtual void MatchNearField(CConfig *config) {}
+  inline virtual void VisualizeControlVolume(const CConfig *config) const {}
 
   /*!
    * \brief A virtual member.
@@ -731,7 +737,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] action - Allocate or not the new elements.
    */
-  inline virtual void SetBoundControlVolume(CConfig *config, unsigned short action) {}
+  inline virtual void SetBoundControlVolume(const CConfig *config, unsigned short action) {}
 
   /*!
    * \brief A virtual member.
@@ -751,13 +757,13 @@ public:
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void Check_IntElem_Orientation(CConfig *config) {}
+  inline virtual void Check_IntElem_Orientation(const CConfig *config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void Check_BoundElem_Orientation(CConfig *config) {}
+  inline virtual void Check_BoundElem_Orientation(const CConfig *config) {}
 
   /*!
    * \brief A virtual member.
@@ -769,7 +775,7 @@ public:
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetColorGrid_Parallel(CConfig *config) {}
+  inline virtual void SetColorGrid_Parallel(const CConfig *config) {}
 
   /*!
    * \brief A virtual member.
@@ -789,7 +795,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] val_domain - Number of domains for parallelization purposes.
    */
-  inline virtual void SetSendReceive(CConfig *config) {}
+  inline virtual void SetSendReceive(const CConfig *config) {}
 
   /*!
    * \brief A virtual member.
@@ -859,20 +865,6 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_mesh_out_filename - Name of the output file.
-   */
-  inline virtual void SetMeshFile(CConfig *config, string val_mesh_out_filename) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] val_mesh_out_filename - Name of the output file.
-   */
-  inline virtual void SetMeshFile(CGeometry *geometry, CConfig *config, string val_mesh_out_filename) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] config - Definition of the particular problem.
    */
   inline virtual void SetBoundSensitivity(CConfig *config) {}
 
@@ -887,34 +879,40 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] print - Display information on screen.
    */
-  void SetRotationalVelocity(CConfig *config, bool print = false);
+  void SetRotationalVelocity(const CConfig *config, bool print = false);
 
   /*!
    * \brief Set the rotational velocity of the points on the shroud markers to 0.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetShroudVelocity(CConfig *config);
+  void SetShroudVelocity(const CConfig *config);
 
   /*!
    * \brief Set the translational velocity at each node.
    * \param[in] config - Definition of the particular problem.
    * \param[in] print - Display information on screen.
    */
-  void SetTranslationalVelocity(CConfig *config, bool print = false);
+  void SetTranslationalVelocity(const CConfig *config, bool print = false);
+
+  /*!
+   * \brief Set the translational/rotational velocity for all moving walls.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] print - Display information on screen.
+   */
+  void SetWallVelocity(const CConfig *config, bool print = false);
 
   /*!
    * \brief Set the grid velocity via finite differencing at each node.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] iter - Current physical time step.
    */
-  void SetGridVelocity(CConfig *config, unsigned long iter);
+  void SetGridVelocity(const CConfig *config);
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometry of the fine mesh.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetRestricted_GridVelocity(CGeometry *fine_mesh, CConfig *config) {}
+  inline virtual void SetRestricted_GridVelocity(CGeometry *fine_mesh, const CConfig *config) {}
 
   /*!
    * \brief Check if a boundary is straight(2D) / plane(3D) for EULER_WALL and SYMMETRY_PLANE
@@ -1078,13 +1076,6 @@ public:
   inline virtual long GetGlobal_to_Local_Point(unsigned long val_ipoint) const { return 0; }
 
   /*!
-   * \brief A virtual member.
-   * \param[in] val_ipoint - Global marker.
-   * \return Local marker that correspond with the global index.
-   */
-  inline virtual unsigned short GetGlobal_to_Local_Marker(unsigned short val_imarker) const { return 0; }
-
-  /*!
    * \brief Retrieve total number of elements in a simulation across all processors.
    * \return Total number of elements in a simulation across all processors.
    */
@@ -1181,16 +1172,6 @@ public:
   inline unsigned long GetnElemPyra(void) const { return nelem_pyramid; }
 
   /*!
-   * \brief Indentify geometrical planes in the mesh
-   */
-  void SetGeometryPlanes(CConfig *config);
-
-  /*!
-   * \brief Get geometrical planes in the mesh
-   */
-  inline vector<su2double> GetGeometryPlanes() const {return XCoordList;}
-
-  /*!
    * \brief Get x coords of geometrical planes in the mesh
    */
   inline vector<vector<su2double> > GetXCoord() const {return Xcoord_plane;}
@@ -1211,26 +1192,6 @@ public:
   inline vector<vector<unsigned long> > GetPlanarPoints() const {return Plane_points;}
 
   /*!
-   * \brief Given arrays x[1..n] and y[1..n] containing a tabulated function, i.e., yi = f(xi), with
-              x1 < x2 < . . . < xN , and given values yp1 and ypn for the first derivative of the interpolating
-              function at points 1 and n, respectively, this routine returns an array y2[1..n] that contains
-              the second derivatives of the interpolating function at the tabulated points xi. If yp1 and/or
-              ypn are equal to 1 × 1030 or larger, the routine is signaled to set the corresponding boundary
-              condition for a natural spline, with zero second derivative on that boundary.
-                        Numerical Recipes: The Art of Scientific Computing, Third Edition in C++.
-   */
-  void SetSpline(vector<su2double> &x, vector<su2double> &y, unsigned long n, su2double yp1, su2double ypn, vector<su2double> &y2);
-
-  /*!
-   * \brief Given the arrays xa[1..n] and ya[1..n], which tabulate a function (with the xai’s in order),
-              and given the array y2a[1..n], which is the output from spline above, and given a value of
-              x, this routine returns a cubic-spline interpolated value y.
-              Numerical Recipes: The Art of Scientific Computing, Third Edition in C++.
-   * \return The interpolated value of for x.
-   */
-  su2double GetSpline(vector<su2double> &xa, vector<su2double> &ya, vector<su2double> &y2a, unsigned long n, su2double x);
-
-  /*!
    * \brief Compute the intersection between a segment and a plane.
    * \param[in] Segment_P0 - Definition of the particular problem.
    * \param[in] Segment_P1 - Definition of the particular problem.
@@ -1246,14 +1207,14 @@ public:
    * \brief Ray Intersects Triangle (Moller and Trumbore algorithm)
    */
   bool RayIntersectsTriangle(const su2double orig[3], const su2double dir[3],
-  const su2double vert0[3], const su2double vert1[3], const su2double vert2[3],
-  su2double *intersect);
+                             const su2double vert0[3], const su2double vert1[3], const su2double vert2[3],
+                             su2double *intersect);
 
   /*!
    * \brief Segment Intersects Triangle
    */
   bool SegmentIntersectsTriangle(su2double point0[3], const su2double point1[3],
-  su2double vert0[3], su2double vert1[3], su2double vert2[3]);
+                                 su2double vert0[3], su2double vert1[3], su2double vert2[3]);
 
   /*!
    * \brief Segment Intersects Line (for 2D FFD Intersection)
@@ -1262,22 +1223,15 @@ public:
 
   /*!
    * \brief Register the coordinates of the mesh nodes.
-   * \param[in] config
    */
-  void RegisterCoordinates(CConfig *config) const;
-
-  /*!
-   * \brief Register the coordinates of the mesh nodes as output.
-   * \param[in] config
-   */
-  void RegisterOutput_Coordinates(CConfig *config) const;
+  void RegisterCoordinates() const;
 
   /*!
    * \brief Update the multi-grid structure and the wall-distance.
    * \param geometry_container - Geometrical definition.
    * \param config - Config
    */
-  void UpdateGeometry(CGeometry **geometry_container, CConfig *config);
+  static void UpdateGeometry(CGeometry **geometry_container, CConfig *config);
 
   /*!
    * \brief Update the multi-grid structure for the customized boundary conditions
@@ -1573,7 +1527,8 @@ public:
    * \param[in] search_limit - Max degree of neighborhood considered for neighbor search, avoids excessive work in fine regions.
    * \param[in,out] values - On entry, the "raw" values, on exit, the filtered values.
    */
-  void FilterValuesAtElementCG(const vector<su2double> &filter_radius, const vector<pair<unsigned short,su2double> > &kernels,
+  void FilterValuesAtElementCG(const vector<su2double> &filter_radius,
+                               const vector<pair<ENUM_FILTER_KERNEL,su2double> > &kernels,
                                const unsigned short search_limit, su2double *values) const;
 
   /*!
@@ -1602,10 +1557,9 @@ public:
                               const su2double *cg_elem, vector<long> &neighbours, vector<bool> &is_neighbor) const;
 
   /*!
-   * \brief Compute and store the volume of the elements.
-   * \param[in] config - Problem configuration.
+   * \brief Compute and store the volume of the primal elements.
    */
-  void SetElemVolume(CConfig *config);
+  void SetElemVolume();
 
   /*!
    * \brief Set the multigrid index for the current geometry object.
@@ -1623,7 +1577,14 @@ public:
    * \brief A virtual member.
    * \param config - Config
    */
-  inline virtual void ComputeMeshQualityStatistics(CConfig *config) {}
+  inline virtual void ComputeMeshQualityStatistics(const CConfig *config) {}
+
+  /*!
+   * \brief Color multigrid levels for visualization.
+   * \param nMGLevels - Number of levels
+   * \param geometry - The levels
+   */
+  void ColorMGLevels(unsigned short nMGLevels, const CGeometry* const* geometry);
 
   /*!
    * \brief Get the sparse pattern of "type" with given level of fill.
@@ -1694,11 +1655,14 @@ public:
   virtual std::unique_ptr<CADTElemClass> ComputeViscousWallADT(const CConfig *config) const { return nullptr; }
 
   /*!
-   * \brief Set the wall distance based on an previously constructed ADT
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] WallADT - The ADT to compute the wall distance
+   * \brief Reduce the wall distance based on an previously constructed ADT.
+   * \details The ADT might belong to another zone, giving rise to lower wall distances
+   * than those already stored.
+   * \param[in] WallADT - The ADT to reduce the wall distance
+   * \param[in] config - Config of this geometry (not the ADT zone's geometry)
+   * \param[in] iZone - Zone whose markers made the ADT
    */
-  virtual void SetWallDistance(const CConfig *config, CADTElemClass* WallADT) {}
+  virtual void SetWallDistance(CADTElemClass* WallADT, const CConfig* config, unsigned short iZone = numeric_limits<unsigned short>::max()) {}
 
   /*!
    * \brief Set wall distances a specific value
@@ -1713,5 +1677,28 @@ public:
    */
   static void ComputeWallDistance(const CConfig * const *config_container, CGeometry ****geometry_container);
 
+  /*!
+   * \brief Set the amount of nonconvex elements in the mesh.
+   * \param[in] nonconvex_elems - amount of nonconvex elements in the mesh
+   */
+  void SetnNonconvexElements(unsigned long nonconvex_elems) {nNonconvexElements = nonconvex_elems;}
+
+  /*!
+   * \brief Get the amount of nonconvex elements in the mesh.
+   * \param[out] nNonconvexElements- amount of nonconvex elements in the mesh
+   */
+  unsigned long GetnNonconvexElements() const {return nNonconvexElements;}
+
+  /*!
+   * \brief For streamwise periodicity, find & store a unique reference node on the designated periodic inlet.
+   * \param[in] config - Definition of the particular problem.
+   */
+  inline virtual void FindUniqueNode_PeriodicBound(const CConfig *config) {}
+
+  /*!
+   * \brief Get a pointer to the reference node coordinate vector.
+   * \return A pointer to the reference node coordinate vector.
+   */
+  inline virtual const su2double* GetStreamwise_Periodic_RefNode(void) const { return nullptr; }
 };
 
