@@ -86,7 +86,7 @@ class CCoolProp final : public CFluidModel {
    * \brief Destructor of the class.
    * \note Needs to be defined in the .cpp to allow using only a forward declaration of CoolProp::AbstractState.
    */
-  ~CCoolProp();
+  ~CCoolProp() override;
 
   /*!
    * \brief Set the Dimensionless State using Density and Internal Energy

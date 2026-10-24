@@ -81,7 +81,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CTurbSSTSolver() = default;
+  ~CTurbSSTSolver() override = default;
 
   /*!
    * \brief Restart residual and compute gradients.

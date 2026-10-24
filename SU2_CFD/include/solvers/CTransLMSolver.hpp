@@ -65,7 +65,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CTransLMSolver() = default;
+  ~CTransLMSolver() override = default;
 
   /*!
    * \brief Restart residual and compute gradients.

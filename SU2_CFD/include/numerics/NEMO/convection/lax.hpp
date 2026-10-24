@@ -65,7 +65,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CCentLax_NEMO(void);
+  ~CCentLax_NEMO(void) override;
 
   /*!
    * \brief Compute the flow residual using a Lax method.

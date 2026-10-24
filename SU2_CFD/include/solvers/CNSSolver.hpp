@@ -140,7 +140,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CNSSolver() = default;
+  ~CNSSolver() override = default;
 
   /*!
    * \brief Provide the buffet metric.

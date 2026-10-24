@@ -89,7 +89,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CNEMONSSolver() = default;
+  ~CNEMONSSolver() override = default;
 
   /*!
    * \brief Compute the gradient of the primitive variables using Green-Gauss method,

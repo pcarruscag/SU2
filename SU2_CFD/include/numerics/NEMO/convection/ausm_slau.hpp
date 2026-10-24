@@ -112,7 +112,7 @@ class CUpwAUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
    * \param[out] interface_mach - The interface Mach number M_(1/2).
    * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  virtual void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
                                           su2double* interface_soundspeed) override;
 
  public:
@@ -144,7 +144,7 @@ class CUpwAUSMPLUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
    * \param[out] interface_mach - The interface Mach number M_(1/2).
    * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  virtual void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
                                           su2double* interface_soundspeed) override;
 
  public:
@@ -176,7 +176,7 @@ class CUpwAUSMPLUSUP2_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
    * \param[out] interface_mach - The interface Mach number M_(1/2).
    * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  virtual void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
                                           su2double* interface_soundspeed) override;
 
  public:
@@ -209,7 +209,7 @@ class CUpwAUSMPWplus_NEMO : public CUpwAUSM_SLAU_Base_NEMO {
    * \param[out] interface_mach - The interface Mach number M_(1/2).
    * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  virtual void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
                                           su2double* interface_soundspeed) override;
 
  public:

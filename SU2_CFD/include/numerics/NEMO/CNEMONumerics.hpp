@@ -85,7 +85,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CNEMONumerics(void);
+  ~CNEMONumerics(void) override;
 
   /*!
    * \Overload

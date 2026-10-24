@@ -59,7 +59,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  virtual ~CMutationTCLib(void);
+  ~CMutationTCLib(void) override;
 
   /*!
    * \brief Set mixture therodynamic state.

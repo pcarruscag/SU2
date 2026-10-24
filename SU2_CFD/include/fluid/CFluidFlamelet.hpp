@@ -109,7 +109,7 @@ class CFluidFlamelet final : public CFluidModel {
  public:
   CFluidFlamelet(CConfig* config, su2double value_pressure_operating);
 
-  ~CFluidFlamelet();
+  ~CFluidFlamelet() override;
 
   /*!
    * \brief Set the thermodynamic state.
@@ -133,7 +133,7 @@ class CFluidFlamelet final : public CFluidModel {
    * \param[out] Extrapolation - query data is within manifold bounds (0) or out of bounds (1).
    */
   unsigned long EvaluateDataSet(const vector<su2double>& input_scalar, unsigned short lookup_type,
-                                       vector<su2double>& output_refs);
+                                       vector<su2double>& output_refs) override;
 
   /*!
    * \brief Check for out-of-bounds condition for data set interpolation.

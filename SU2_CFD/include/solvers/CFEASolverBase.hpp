@@ -72,7 +72,7 @@ class CFEASolverBase : public CSolver {
   /*!
    * \brief Destructor of the class.
    */
-  ~CFEASolverBase();
+  ~CFEASolverBase() override;
 
   /*!
    * \brief Communicate extra vertices for elimination in the linear system.

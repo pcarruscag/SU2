@@ -61,7 +61,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwRoe_NEMO(void);
+  ~CUpwRoe_NEMO(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.

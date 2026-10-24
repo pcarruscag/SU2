@@ -1034,7 +1034,7 @@ class CFVMFlowSolverBase : public CSolver {
   /*!
    * \brief Destructor.
    */
-  ~CFVMFlowSolverBase();
+  ~CFVMFlowSolverBase() override;
 
  public:
 

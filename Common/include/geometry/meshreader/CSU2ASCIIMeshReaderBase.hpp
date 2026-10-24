@@ -81,5 +81,5 @@ class CSU2ASCIIMeshReaderBase : public CSU2MeshReaderBase {
   /*!
    * \brief Destructor of the CSU2ASCIIMeshReaderBase class.
    */
-  virtual ~CSU2ASCIIMeshReaderBase(void) override;
+  ~CSU2ASCIIMeshReaderBase(void) override;
 };

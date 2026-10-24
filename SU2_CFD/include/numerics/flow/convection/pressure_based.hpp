@@ -84,7 +84,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  virtual ~CPBConvection_Base(void);
+  ~CPBConvection_Base(void) override;
 
   /*!
    * \brief Compute the flow residual.

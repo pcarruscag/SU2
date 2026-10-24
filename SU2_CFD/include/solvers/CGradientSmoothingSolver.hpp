@@ -74,7 +74,7 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief Destructor of the class.
    */
-  ~CGradientSmoothingSolver(void);
+  ~CGradientSmoothingSolver(void) override;
 
   /*!
    * \brief Main routine for applying the solver on the volume sensitivities

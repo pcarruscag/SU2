@@ -55,7 +55,7 @@ class CSourceBase_Species : public CNumerics {
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceBase_Species();
+  ~CSourceBase_Species() override;
 };
 
 /*!

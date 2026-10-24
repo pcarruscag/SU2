@@ -60,7 +60,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CSource_NEMO(void);
+  ~CSource_NEMO(void) override;
 
   /*!
    * \brief Source residual of the chemistry.

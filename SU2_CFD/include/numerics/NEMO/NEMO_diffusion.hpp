@@ -76,7 +76,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGrad_NEMO(void);
+  ~CAvgGrad_NEMO(void) override;
 
   /*!
    * \brief Compute the viscous flow residual using an average of gradients.
@@ -133,7 +133,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGradCorrected_NEMO(void);
+  ~CAvgGradCorrected_NEMO(void) override;
 
     /*!
    * \brief Compute the viscous flow residual using an average of gradients.

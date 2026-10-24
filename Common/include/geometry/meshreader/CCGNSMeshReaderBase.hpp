@@ -104,5 +104,5 @@ class CCGNSMeshReaderBase : public CMeshReaderBase {
   /*!
    * \brief Destructor of the CCGNSMeshReaderBase class.
    */
-  virtual ~CCGNSMeshReaderBase(void) override;
+  ~CCGNSMeshReaderBase(void) override;
 };

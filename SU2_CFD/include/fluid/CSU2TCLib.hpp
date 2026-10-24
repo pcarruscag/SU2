@@ -127,7 +127,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  virtual ~CSU2TCLib(void);
+  ~CSU2TCLib(void) override;
 
   /*!
    * \brief Set mixture thermodynamic state.

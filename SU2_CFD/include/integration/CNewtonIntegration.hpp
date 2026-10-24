@@ -218,7 +218,7 @@ public:
   /*!
    * \brief Destructor.
    */
-  ~CNewtonIntegration();
+  ~CNewtonIntegration() override;
 
   /*!
    * \brief This class overrides this method to make it a drop-in replacement for CMultigridIntegration.

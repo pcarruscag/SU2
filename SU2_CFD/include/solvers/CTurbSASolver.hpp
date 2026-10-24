@@ -117,7 +117,7 @@ public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CTurbSASolver() = default;
+  ~CTurbSASolver() override = default;
 
   /*!
    * \brief Restart residual and compute gradients.

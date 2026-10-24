@@ -68,7 +68,7 @@ class CSpeciesVariable : public CScalarVariable {
    * \param[in] val_ivar - eqn. index to the mass diffusivity.
    * \return Value of the mass diffusivity
    */
-  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short val_ivar) const {
+  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short val_ivar) const override {
     return Diffusivity(iPoint, val_ivar);
   }
 
@@ -92,7 +92,7 @@ class CSpeciesVariable : public CScalarVariable {
    * \param[in] val_ivar - eqn. index to the chemical source term.
    * \return Value of the chemical source term.
    */
-  inline su2double GetChemicalSourceTerm(unsigned long iPoint, unsigned short val_ivar) const {
+  inline su2double GetChemicalSourceTerm(unsigned long iPoint, unsigned short val_ivar) const override {
     return SpeciesSourceTerm(iPoint, val_ivar);
   }
 
@@ -122,7 +122,7 @@ class CSpeciesVariable : public CScalarVariable {
    * \param[in] iPoint - Point index.
    * \return Value of the heat release due to combustion.
    */
-  inline su2double GetHeatRelease(unsigned long iPoint) const { return HeatRelease(iPoint); }
+  inline su2double GetHeatRelease(unsigned long iPoint) const override { return HeatRelease(iPoint); }
 
   /*!
    * \brief Set heat release due to combustion.

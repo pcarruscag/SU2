@@ -220,7 +220,7 @@ class CDataDrivenFluid final : public CFluidModel {
    */
   CDataDrivenFluid(const CConfig* config, bool display = true);
 
-  ~CDataDrivenFluid();
+  ~CDataDrivenFluid() override;
   /*!
    * \brief Set the Dimensionless State using Density and Internal Energy.
    * \param[in] rho - first thermodynamic variable (density).

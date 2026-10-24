@@ -195,7 +195,7 @@ class COptionEnumList final : public COptionBase {
     field = nullptr;
   }
 
-  ~COptionEnumList() {
+  ~COptionEnumList() override {
     delete[] field;
     field = nullptr;
   }
@@ -287,7 +287,7 @@ class COptionScalarList : public COptionBase {
     field = nullptr;
   }
 
-  ~COptionScalarList() {
+  ~COptionScalarList() override {
     delete[] field;
     // prevent double free
     field = nullptr;
@@ -842,7 +842,7 @@ class COptionFFDDef : public COptionBase {
     FFDTag = nullptr;
   }
 
-  ~COptionFFDDef() {
+  ~COptionFFDDef() override {
     for (unsigned short i = 0; i < nFFD; ++i) {
       delete[] CoordFFD[i];
     }
@@ -932,7 +932,7 @@ class COptionFFDDegree : public COptionBase {
     DegreeFFD = nullptr;
   }
 
-  ~COptionFFDDegree() {
+  ~COptionFFDDegree() override {
     for (unsigned short i = 0; i < nFFD; ++i) {
       delete[] DegreeFFD[i];
     }
@@ -1025,7 +1025,7 @@ class COptionInlet : public COptionBase {
     flowdir = nullptr;
   }
 
-  ~COptionInlet() {
+  ~COptionInlet() override {
     delete[] marker;
     delete[] ttotal;
     delete[] ptotal;
@@ -1139,7 +1139,7 @@ class COptionStringValuesList final : public COptionBase {
     values = nullptr;
   }
 
-  ~COptionStringValuesList() {
+  ~COptionStringValuesList() override {
     delete[] strings;
     strings = nullptr;
     for (unsigned short i = 0; i < size; ++i) {
@@ -1635,7 +1635,7 @@ class COptionExhaust : public COptionBase {
     ptotal = nullptr;
   }
 
-  ~COptionExhaust() {
+  ~COptionExhaust() override {
     delete[] marker;
     delete[] ttotal;
     delete[] ptotal;
@@ -1698,7 +1698,7 @@ class COptionPeriodic : public COptionBase {
     COptionPeriodic::SetDefault();
   }
 
-  ~COptionPeriodic() {
+  ~COptionPeriodic() override {
     delete[] marker_bound;
     delete[] marker_donor;
     for (unsigned short i = 0; i < size; ++i) {
@@ -2009,7 +2009,7 @@ class COptionWallFunction : public COptionBase {
     COptionWallFunction::SetDefault();
   }
 
-  ~COptionWallFunction() {
+  ~COptionWallFunction() override {
     delete[] markers;
     delete[] walltype;
     for (unsigned short i = 0; i < nMarkers; ++i) {
