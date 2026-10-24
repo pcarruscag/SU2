@@ -1,0 +1,73 @@
+# Manual names for renames that would collide (found by check_collisions.py).
+#   OLD NEW PATH_REGEX   rename OLD (declared in a file matching PATH_REGEX) to NEW;
+#                        NEW == OLD keeps the original name.
+#   accept NAME SCOPE    the collision of NAME in class/namespace SCOPE is intended (e.g. overloads).
+
+# FEA elements: X = reference configuration, x = current configuration.
+GradNi_Xj     gradNiRef      geometry/elements/
+GradNi_xj     gradNiCur      geometry/elements/
+J_X           jacRef         geometry/elements/
+J_x           jacCur         geometry/elements/
+SetGradNi_Xj  SetGradNiRef   geometry/elements/
+SetGradNi_xj  SetGradNiCur   geometry/elements/
+GetGradNi_Xj  GetGradNiRef   geometry/elements/
+GetGradNi_xj  GetGradNiCur   geometry/elements/
+GetGradNi_X   GetGradNiRef   geometry/elements/
+GetGradNi_x   GetGradNiCur   geometry/elements/
+SetJ_X        SetJacRef      geometry/elements/
+SetJ_x        SetJacCur      geometry/elements/
+GetJ_X        GetJacRef      geometry/elements/
+GetJ_x        GetJacCur      geometry/elements/
+
+# CConfig: flag vs. vector.
+Body_Force    hasBodyForce   Common/include/CConfig.hpp
+accept GetPeriodicTranslation CConfig
+
+# Model coefficients (C vs. c) from the literature, keep the original notation.
+C1_a  C1_a  fluid/CSU2TCLib.hpp
+c1_a  c1_a  fluid/CSU2TCLib.hpp
+C2_a  C2_a  fluid/CSU2TCLib.hpp
+c2_a  c2_a  fluid/CSU2TCLib.hpp
+C1_r  C1_r  fluid/CSU2TCLib.hpp
+c1_r  c1_r  fluid/CSU2TCLib.hpp
+C2_r  C2_r  fluid/CSU2TCLib.hpp
+c2_r  c2_r  fluid/CSU2TCLib.hpp
+
+# Scratch buffers returned by getters.
+ParamCoord_   paramCoordBuf  grid_movement/CFreeFormDefBox.hpp
+cart_coord_   cartCoordBuf   grid_movement/CFreeFormDefBox.hpp
+
+# Storage behind a public const reference.
+CoarseGridColor_  coarseGridColorData  geometry/CGeometry.hpp
+
+# Fluid model: the property models vs. the property values.
+LaminarViscosity     laminarViscosityModel     fluid/CFluidModel.hpp
+ThermalConductivity  thermalConductivityModel  fluid/CFluidModel.hpp
+MassDiffusivity      massDiffusivityModel      fluid/CFluidModel.hpp
+
+# Numerics: members of derived classes that would hide members of CNumerics, or each other.
+# CUpwRoe_AdjFlow::area hides CNumerics::Area -> area, but CUpwRoe_AdjFlow never uses the latter.
+accept area CUpwRoe_AdjFlow
+Q_l      projVelL         continuous_adjoint/adj_convection.hpp
+Q_r      projVelR         continuous_adjoint/adj_convection.hpp
+Sigma    sigmaAdj         continuous_adjoint/adj_sources.hpp
+Delta    entropyFixCoeff  convection/roe.hpp
+psi_i    psiConvI         convection/ausm_slau.hpp
+psi_j    psiConvJ         convection/ausm_slau.hpp
+ust_i    velStI           NEMO/convection/msw.hpp
+ust_j    velStJ           NEMO/convection/msw.hpp
+Compute_Stress_Tensor  ComputeStressTensorFEA  numerics/elasticity/
+
+# Linear solvers: Krylov bases of FGMRES vs. work vectors of CG/BCGSTAB.
+Z  zBasis  linear_algebra/CSysSolve.hpp
+V  vBasis  linear_algebra/CSysSolve.hpp
+
+# Solvers and variables.
+# CMeshSolver::RestartOldGeometry hides CSolver::Restart_OldGeometry -> RestartOldGeometry, but
+# CMeshSolver never calls the latter.
+accept RestartOldGeometry CMeshSolver
+Set_Solution       SetSolutionFromOld      variables/CVariable.hpp
+
+# Drivers: the SU2_DEF driver's own pre-processing hides the (different signature) base versions.
+accept InputPreprocessing CDiscAdjDeformationDriver
+accept OutputPreprocessing CDiscAdjDeformationDriver
