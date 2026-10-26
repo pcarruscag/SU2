@@ -1,0 +1,7 @@
+# Bulk changes without functional effect, ignored by git blame
+# (git config blame.ignoreRevsFile .git-blame-ignore-revs; GitHub reads this file automatically).
+
+# Rename identifiers to consistent naming conventions
+1bc193840b445b57e5fa16d2a1b447b0baef1d68
+# Apply the pre-commit hooks to all SU2 sources
+a71b6861f2882cc0bbc66eb01c46eb96cb53aecb
