@@ -37,8 +37,7 @@
  */
 
 class CTurbSAVariable final : public CTurbVariable {
-
-private:
+ private:
   VectorType desLengthScale;
   VectorType lesMode;
   su2vector<int8_t> sbsInBox;
@@ -47,7 +46,7 @@ private:
   VectorType vortexTilting;
   VectorType besselIntegral;
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] nuTilde - Turbulent variable value (initialization value).
@@ -58,7 +57,8 @@ public:
    * \param[in] constants -
    * \param[in] config - Definition of the particular problem.
    */
-  CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                  CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -76,7 +76,9 @@ public:
    * \brief Set the DES Length Scale.
    * \param[in] iPoint - Point index.
    */
-  inline void SetDESLengthScale(unsigned long iPoint, su2double desLengthscale) override { desLengthScale(iPoint) = desLengthscale; }
+  inline void SetDESLengthScale(unsigned long iPoint, su2double desLengthscale) override {
+    desLengthScale(iPoint) = desLengthscale;
+  }
 
   /*!
    * \brief Get the source terms for the stochastic equations.
@@ -84,7 +86,9 @@ public:
    * \param[in] iDim - Dimension index.
    * \return Value of the source term for the stochastic equations.
    */
-  inline su2double GetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim) const override { return stochSource(iPoint, iDim); }
+  inline su2double GetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim) const override {
+    return stochSource(iPoint, iDim);
+  }
 
   /*!
    * \brief Set the source terms for the stochastic equations.
@@ -92,7 +96,9 @@ public:
    * \param[in] iDim - Dimension index.
    * \param[in] valStochSource - Value of the source term for the stochastic equations.
    */
-  inline void SetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim, su2double valStochSource) override { stochSource(iPoint, iDim) = valStochSource; }
+  inline void SetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim, su2double valStochSource) override {
+    stochSource(iPoint, iDim) = valStochSource;
+  }
 
   /*!
    * \brief Get the old value of the source terms for the stochastic equations.
@@ -100,7 +106,9 @@ public:
    * \param[in] iDim - Dimension index.
    * \return Old value of the source terms for the stochastic equations.
    */
-  inline su2double GetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim) const override { return stochSourceOld(iPoint, iDim); }
+  inline su2double GetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim) const override {
+    return stochSourceOld(iPoint, iDim);
+  }
 
   /*!
    * \brief Set the old value of source terms for the stochastic equations.
@@ -108,9 +116,12 @@ public:
    * \param[in] iDim - Dimension index.
    * \param[in] valStochSourceOld - Old value of the source term for the stochastic equations.
    */
-  inline void SetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim, su2double valStochSourceOld) override { stochSourceOld(iPoint, iDim) = valStochSourceOld; }
+  inline void SetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim,
+                                        su2double valStochSourceOld) override {
+    stochSourceOld(iPoint, iDim) = valStochSourceOld;
+  }
 
- /*!
+  /*!
    * \brief Get if the Stochastic Backscatter Model must be applied only in a confined box.
    * \param[in] iPoint - Point index.
    * \return 1.0 if the Stochastic Backscatter Model must be applied only in a confined box.
@@ -139,8 +150,8 @@ public:
    * \brief Set the vortex tilting measure for computation of the EDDES length scale
    * \param[in] iPoint - Point index.
    */
-  void SetVortexTilting(unsigned long iPoint, CMatrixView<const su2double>,
-                         const su2double* vorticity, su2double laminarViscosity) override;
+  void SetVortexTilting(unsigned long iPoint, CMatrixView<const su2double>, const su2double* vorticity,
+                        su2double laminarViscosity) override;
 
   /*!
    * \brief Get the vortex tilting measure for computation of the EDDES length scale
@@ -154,12 +165,13 @@ public:
    * \param[in] iPoint - Point index.
    * \param[in] integral - Value of the integral.
    */
-  inline void SetBesselIntegral(unsigned long iPoint, su2double integral) override { besselIntegral(iPoint) = integral; }
+  inline void SetBesselIntegral(unsigned long iPoint, su2double integral) override {
+    besselIntegral(iPoint) = integral;
+  }
 
   /*!
    * \brief Get the the integral of the product of three Bessel functions appearing in Laplacian smoothing.
    * \return Value of the integral.
    */
   inline su2double GetBesselIntegral(unsigned long iPoint) const override { return besselIntegral(iPoint); }
-
 };

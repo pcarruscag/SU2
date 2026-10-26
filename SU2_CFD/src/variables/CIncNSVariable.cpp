@@ -28,31 +28,30 @@
 #include "../../include/variables/CIncNSVariable.hpp"
 #include "../../include/fluid/CFluidModel.hpp"
 
-CIncNSVariable::CIncNSVariable(su2double pressure, const su2double *velocity, su2double enthalpy,
-                               unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config) :
-                               CIncEulerVariable(pressure, velocity, enthalpy, npoint, ndim, nvar, config),
-                               energy(config->GetEnergyEquation()) {
-
-  vorticity.resize(nPoint,3);
+CIncNSVariable::CIncNSVariable(su2double pressure, const su2double* velocity, su2double enthalpy, unsigned long npoint,
+                               unsigned long ndim, unsigned long nvar, const CConfig* config)
+    : CIncEulerVariable(pressure, velocity, enthalpy, npoint, ndim, nvar, config), energy(config->GetEnergyEquation()) {
+  vorticity.resize(nPoint, 3);
   strainMag.resize(nPoint);
   tauWall.resize(nPoint) = su2double(-1.0);
   desLengthScale.resize(nPoint) = su2double(0.0);
   lesMode.resize(nPoint) = su2double(0.0);
   maxLambdaVisc.resize(nPoint);
-  if (config->GetKindFluidModel() == FLUID_CANTERA) massDiffusivity.resize(nPoint, config->GetnSpecies() + 1) = su2double(0.0);
+  if (config->GetKindFluidModel() == FLUID_CANTERA)
+    massDiffusivity.resize(nPoint, config->GetnSpecies() + 1) = su2double(0.0);
   /*--- Allocate memory for the AuxVar and its gradient. See e.g. CIncEulerSolver::Source_Residual:
    * Axisymmetric: total-viscosity * y-vel / y-coord
    * Streamwise Periodic: eddy viscosity (mu_t) ---*/
   if (config->GetAxisymmetric() ||
       (config->GetStreamwisePeriodicTemperature() && (config->GetKindTurbModel() != TurbModel::NONE))) {
     nAuxVar = 1;
-    auxVar.resize(nPoint,nAuxVar) = su2double(0.0);
-    gradAuxVar.resize(nPoint,nAuxVar,nDim);
+    auxVar.resize(nPoint, nAuxVar) = su2double(0.0);
+    gradAuxVar.resize(nPoint, nAuxVar, nDim);
   }
 }
 
-bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel, const su2double *scalar) {
-
+bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel* fluidModel,
+                                const su2double* scalar) {
   bool physical = true;
 
   /*--- Set the value of the pressure ---*/
@@ -73,16 +72,14 @@ bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2dou
 
   /*--- Set the value of the density ---*/
 
-  const auto checkDens = checkTemp ? true: SetDensity(iPoint, fluidModel->GetDensity());
+  const auto checkDens = checkTemp ? true : SetDensity(iPoint, fluidModel->GetDensity());
 
   /*--- Non-physical solution found. Revert to old values. ---*/
 
   if (checkDens || checkTemp || temperatureFailed) {
-
     /*--- Copy the old solution ---*/
 
-    for (auto iVar = 0ul; iVar < nVar; iVar++)
-      solution(iPoint,iVar) = solutionOld(iPoint,iVar);
+    for (auto iVar = 0ul; iVar < nVar; iVar++) solution(iPoint, iVar) = solutionOld(iPoint, iVar);
 
     /*--- Recompute the primitive variables ---*/
 
@@ -94,7 +91,6 @@ bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2dou
     /*--- Flag this point as non-physical. ---*/
 
     physical = false;
-
   }
 
   /*--- Set the value of the velocity and velocity^2 (requires density) ---*/
@@ -124,5 +120,4 @@ bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2dou
   SetEnthalpy(iPoint, fluidModel->GetEnthalpy());
 
   return physical;
-
 }

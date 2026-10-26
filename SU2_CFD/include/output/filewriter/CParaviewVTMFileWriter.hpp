@@ -30,9 +30,7 @@
 #include "CFileWriter.hpp"
 #include "../../../../Common/include/CConfig.hpp"
 
-
-class CParaviewVTMFileWriter final: public CFileWriter{
-
+class CParaviewVTMFileWriter final : public CFileWriter {
   /*!
    * \brief String stream that stores the content of the vtm file
    */
@@ -42,7 +40,6 @@ class CParaviewVTMFileWriter final: public CFileWriter{
    * \brief The folder name where all the files associated with the datasets will be stored
    */
   string folderName;
-
 
   /*!
    * \brief The iteration number that may be appended to the folder name
@@ -74,8 +71,7 @@ class CParaviewVTMFileWriter final: public CFileWriter{
    */
   su2double accumulatedBandwidth;
 
-public:
-
+ public:
   /*!
    * \brief File extension
    */
@@ -99,9 +95,9 @@ public:
    * \brief Write sorted data to file in paraview binary file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
+  void WriteData(string filename) override;
 
-    /*!
+  /*!
    * \brief Write all data of the zones, boundaries into the folder
    * \param[in] foldername - The name of the file folder
    * \param[in] config - The config options
@@ -110,12 +106,9 @@ public:
    * \param[in] surfaceDataSorter - sorted surface data
    * \param[in] geometry - the geometry of the problem
    */
-  void WriteFolderData(const string& foldername, CConfig *config,
-                       string multiZoneHeaderString,
-                       CParallelDataSorter* volumeDataSorter,
-                       CParallelDataSorter* surfaceDataSorter,
-                       CGeometry *geometry);
-
+  void WriteFolderData(const string& foldername, CConfig* config, string multiZoneHeaderString,
+                       CParallelDataSorter* volumeDataSorter, CParallelDataSorter* surfaceDataSorter,
+                       CGeometry* geometry);
 
   /*!
    * \brief Add a new dataset by writing data from a datasorter to file and adding it to the vtm file
@@ -123,7 +116,7 @@ public:
    * \param[in] file - The name of the vtu dataset file to write
    * \param[in] dataSorter - Datasorter object containing the actual data. Note, data must be sorted.
    */
-  //void AddDataset(string name, string file, CParallelDataSorter* dataSorter);
+  // void AddDataset(string name, string file, CParallelDataSorter* dataSorter);
   void AddDataset(const string& foldername, string name, const string& file, CParallelDataSorter* dataSorter,
                   bool doublePrecision);
 
@@ -131,8 +124,8 @@ public:
    * \brief Start a new block
    * \param[in] name - The name of the block
    */
-  inline void StartBlock(string name){
-    if (rank == MASTER_NODE){
+  inline void StartBlock(string name) {
+    if (rank == MASTER_NODE) {
       output << "<Block name=\"" << name << "\">" << endl;
     }
   }
@@ -140,8 +133,8 @@ public:
   /*!
    * \brief Close currently opened block
    */
-  inline void EndBlock(){
-    if (rank == MASTER_NODE){
+  inline void EndBlock() {
+    if (rank == MASTER_NODE) {
       output << "</Block>" << endl;
     }
   }
@@ -151,9 +144,9 @@ public:
    * \param[in] name - Name of the dataset
    * \param[in] file - vtu file where the data is stored
    */
-  inline void AddDataset(string name, string file){
-    if (rank == MASTER_NODE){
-      output << "<DataSet name=\"" << name <<"\" file=\"" << file << "\"/>" << endl;
+  inline void AddDataset(string name, string file) {
+    if (rank == MASTER_NODE) {
+      output << "<DataSet name=\"" << name << "\" file=\"" << file << "\"/>" << endl;
     }
   }
 
@@ -161,7 +154,5 @@ public:
    * \brief Get the name of the folder where the data will be stored
    * \return The folder name
    */
-  inline string GetFolderName() const{
-    return folderName;
-  }
+  inline string GetFolderName() const { return folderName; }
 };

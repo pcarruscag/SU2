@@ -30,16 +30,12 @@
 #include "CVariable.hpp"
 
 class CRadVariable : public CVariable {
-
-private:
-
-protected:
-
+ private:
+ protected:
   MatrixType radiativeSourceTerm;
-  su2vector<bool> volHeatSource;    /*!< \brief Volumetric heat source. */
+  su2vector<bool> volHeatSource; /*!< \brief Volumetric heat source. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] npoint  - Number of points in the problem.
@@ -47,7 +43,7 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CRadVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CRadVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -58,7 +54,9 @@ public:
    * \brief Get the Radiative source term at the node
    * \return Radiative source term for the energy equation
    */
-  inline const su2double *GetRadiativeSourceTerm(unsigned long iPoint) const final { return radiativeSourceTerm[iPoint];}
+  inline const su2double* GetRadiativeSourceTerm(unsigned long iPoint) const final {
+    return radiativeSourceTerm[iPoint];
+  }
 
   /*!
    * \brief Set the Radiative source term at the node
@@ -72,16 +70,15 @@ public:
    * \brief Get whether a volumetric heat source is to be introduced in point iPoint
    * \return Bool, determines if this point introduces volumetric heat
    */
-  inline bool GetVolHeatSource(unsigned long iPoint) const final { return volHeatSource(iPoint);}
+  inline bool GetVolHeatSource(unsigned long iPoint) const final { return volHeatSource(iPoint); }
 
   /*!
    * \brief Set as true a volumetric heat source for point iPoint
    */
-  inline void SetVolHeatSource(unsigned long iPoint) { volHeatSource(iPoint) = true;}
+  inline void SetVolHeatSource(unsigned long iPoint) { volHeatSource(iPoint) = true; }
 
   /*!
    * \brief Reset as false a volumetric heat source for all points
    */
-  inline void ResetVolHeatSource(void) { volHeatSource = false;}
-
+  inline void ResetVolHeatSource(void) { volHeatSource = false; }
 };

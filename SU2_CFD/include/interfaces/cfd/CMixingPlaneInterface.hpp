@@ -36,7 +36,7 @@
  * \ingroup Interfaces
  */
 class CMixingPlaneInterface : public CInterface {
-public:
+ public:
   unsigned short nMixingVars;
   /*!
    * \overload
@@ -49,7 +49,7 @@ public:
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void SetSpanWiseLevels(const CConfig *donorConfig, const CConfig *targetConfig) override;
+  void SetSpanWiseLevels(const CConfig* donorConfig, const CConfig* targetConfig) override;
 
   /*!
    * \brief Interpolate data and broadcast it into all processors, for nonmatching meshes.
@@ -61,10 +61,9 @@ public:
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void BroadcastDataMixingPlane(const CInterpolator& interpolator,
-                     CSolver *donorSolution, CSolver *targetSolution,
-                     CGeometry *donorGeometry, CGeometry *targetGeometry,
-                     const CConfig *donorConfig, const CConfig *targetConfig) override;
+  void BroadcastDataMixingPlane(const CInterpolator& interpolator, CSolver* donorSolution, CSolver* targetSolution,
+                                CGeometry* donorGeometry, CGeometry* targetGeometry, const CConfig* donorConfig,
+                                const CConfig* targetConfig) override;
 
   /*!
    * \brief Retrieve the variable that will be sent from donor mesh to target mesh.
@@ -75,8 +74,8 @@ public:
    * \param[in] Vertex_Donor - Index of the donor vertex.
    * \param[in] pointDonor - Index of the donor point.
    */
-  void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry, const CConfig *donorConfig,
-                         unsigned long markerDonor, unsigned long valSpan, unsigned long pointDonor) override;
+  void GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry, const CConfig* donorConfig,
+                        unsigned long markerDonor, unsigned long valSpan, unsigned long pointDonor) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
@@ -87,18 +86,20 @@ public:
    * \param[in] Vertex_Target - Index of the target vertex.
    * \param[in] pointTarget - Index of the target point.
    */
-  void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry, const CConfig *targetConfig,
-                          unsigned long markerTarget, unsigned long valSpan, unsigned long pointTarget) override;
+  void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
+                         unsigned long markerTarget, unsigned long valSpan, unsigned long pointTarget) override;
 
-  inline void RecoverTargetSpanEndwall(const su2activevector &bcastVariable, unsigned long iSpan) override {
+  inline void RecoverTargetSpanEndwall(const su2activevector& bcastVariable, unsigned long iSpan) override {
     for (auto iVar = 0u; iVar < nMixingVars; iVar++) {
       targetVariable[iVar] = bcastVariable[iSpan * nMixingVars + iVar];
     }
   }
 
-  inline void RecoverTargetSpan(const su2activevector &bcastVariable, unsigned long iSpan, su2double donorCoeff) override {
+  inline void RecoverTargetSpan(const su2activevector& bcastVariable, unsigned long iSpan,
+                                su2double donorCoeff) override {
     for (auto iVar = 0u; iVar < nMixingVars; iVar++) {
-      targetVariable[iVar] = (1 - donorCoeff)*bcastVariable[iSpan * nMixingVars + iVar] + donorCoeff * bcastVariable[(iSpan + 1) * nMixingVars + iVar];
+      targetVariable[iVar] = (1 - donorCoeff) * bcastVariable[iSpan * nMixingVars + iVar] +
+                             donorCoeff * bcastVariable[(iSpan + 1) * nMixingVars + iVar];
     }
   }
 };

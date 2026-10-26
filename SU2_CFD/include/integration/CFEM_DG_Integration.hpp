@@ -35,7 +35,7 @@
  * \version 8.5.0 "Harrier"
  */
 class CFEMDGIntegration final : public CIntegration {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -49,11 +49,11 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SingleGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                            CNumerics ******numericsContainer, CConfig **config,
-                            unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
+  void SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
+                           CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
+                           unsigned short iInst) override;
 
-private:
+ private:
   /*!
    * \brief Perform the spatial integration of the numerical system.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -65,7 +65,7 @@ private:
                         and the step in the local time stepping for ADER-DG.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Space_Integration(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics, CConfig *config,
+  void Space_Integration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
                          unsigned short iMesh, unsigned short iStep, unsigned short runTimeEqSystem);
 
   /*!
@@ -78,6 +78,6 @@ private:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void Time_Integration(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-                        unsigned short iStep, unsigned short runTimeEqSystem);
+  void Time_Integration(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iStep,
+                        unsigned short runTimeEqSystem);
 };

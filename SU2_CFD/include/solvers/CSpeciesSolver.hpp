@@ -40,7 +40,7 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
  protected:
   unsigned short inletPosition;             /*!< \brief Column index for scalar variables in inlet files. */
   vector<su2activematrix> inletSpeciesVars; /*!< \brief Species variables at inlet profiles. */
-  vector<su2activematrix> wallSpeciesVars; /*!< \brief Species variables at  profiles. */
+  vector<su2activematrix> wallSpeciesVars;  /*!< \brief Species variables at  profiles. */
   vector<su2matrix<su2double>> customBoundaryScalar;
 
   /*!
@@ -99,8 +99,8 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                       CConfig* config, unsigned short iMesh) override;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -112,7 +112,7 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                CConfig* config, unsigned short marker) override;
+               CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Store of a set of provided inlet profile values at a vertex.
@@ -130,8 +130,8 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in,out] inlet - vector returning the inlet values for the current vertex.
    * \return Value of the face area at the vertex.
    */
-  su2double GetInletAtVertex(unsigned short iMarker, unsigned long iVertex,
-                             const CGeometry* geometry, su2double* inlet) const override;
+  su2double GetInletAtVertex(unsigned short iMarker, unsigned long iVertex, const CGeometry* geometry,
+                             su2double* inlet) const override;
 
   /*!
    * \brief Set a uniform inlet profile
@@ -154,7 +154,7 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                 CConfig* config, unsigned short marker) final;
+                CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the far-field boundary condition, via the CScalarFlux_Species edge kernel.
@@ -165,8 +165,8 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) final;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the isothermal wall Dirichlet boundary condition (value).
@@ -177,9 +177,8 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer,
-                          CNumerics* convNumerics, CNumerics* viscNumerics,
-                          CConfig* config, unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the heat flux Neumann wall boundary condition (flux).
@@ -190,9 +189,8 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer,
-                        CNumerics* convNumerics, CNumerics* viscNumerics,
-                        CConfig* config, unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Generic wall boundary condition implementation.
@@ -201,8 +199,7 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCWallGeneric(CGeometry* geometry, CSolver** solverContainer,
-                       CConfig* config, unsigned short marker);
+  void BCWallGeneric(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short marker);
 
   /*--- Note that BC_Sym_Plane, BC_HeatFlux_Wall, BC_Isothermal_Wall are all treated as zero-flux BC for the
    * mass-factions, which can be fulfilled by no additional residual contribution on these nodes.
@@ -219,7 +216,7 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                       unsigned short iMesh) override;
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Set the initial condition for the Species transport problem.
@@ -228,9 +225,7 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] config - Definition of the particular problem.
    * \param[in] timeIter - Time iteration.
    */
-  void SetInitialCondition(CGeometry **geometry,
-                           CSolver ***solverContainer,
-                           CConfig *config,
+  void SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
                            unsigned long timeIter) override;
 
   /*!
@@ -245,8 +240,8 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
    * \param[in] viscNumerics - Unused, kept only for the boundary condition dispatch.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                          CNumerics *viscNumerics, CConfig *config) final;
+  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config) final;
 
   /*!
    * \brief Set custom boundary scalar values from Python.
@@ -260,5 +255,4 @@ class CSpeciesSolver : public CScalarSolver<CSpeciesVariable> {
       customBoundaryScalar[marker](vertex, iVar) = valCustomBoundaryScalar[iVar];
     }
   }
-
 };

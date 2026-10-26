@@ -35,16 +35,16 @@
  *  \date June 5, 2018.
  */
 class CAdjElasticityOutput final : public COutput {
-private:
-  bool coupledHeat; //!< Boolean indicating a thermoelastic analysis
-  unsigned short nVarFEM; //!< Number of FEM variables
+ private:
+  bool coupledHeat;        //!< Boolean indicating a thermoelastic analysis
+  unsigned short nVarFEM;  //!< Number of FEM variables
 
-public:
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CAdjElasticityOutput(CConfig *config, unsigned short nDim);
+  CAdjElasticityOutput(CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Destructor of the class.
@@ -55,19 +55,19 @@ public:
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutputFields(CConfig *config) override;
+  void SetHistoryOutputFields(CConfig* config) override;
 
   /*!
    * \brief Load the history output field values
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -76,6 +76,5 @@ public:
    * \param[in] solver_container - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) override;
-
+  void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) override;
 };

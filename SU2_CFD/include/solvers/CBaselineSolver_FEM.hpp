@@ -34,22 +34,20 @@
  * \version 8.5.0 "Harrier"
  */
 class CBaselineSolverFEM final : public CSolver {
-protected:
+ protected:
+  unsigned long nDOFsLocTot;   /*!< \brief Total number of local DOFs, including halos. */
+  unsigned long nDOFsLocOwned; /*!< \brief Number of owned local DOFs. */
+  unsigned long nDOFsGlobal;   /*!< \brief Number of global DOFs. */
 
-  unsigned long nDOFsLocTot;    /*!< \brief Total number of local DOFs, including halos. */
-  unsigned long nDOFsLocOwned;  /*!< \brief Number of owned local DOFs. */
-  unsigned long nDOFsGlobal;    /*!< \brief Number of global DOFs. */
+  unsigned long nVolElemTot;   /*!< \brief Total number of local volume elements, including halos. */
+  unsigned long nVolElemOwned; /*!< \brief Number of owned local volume elements. */
+  CVolumeElementFEM* volElem;  /*!< \brief Array of the local volume elements, including halos. */
 
-  unsigned long nVolElemTot;    /*!< \brief Total number of local volume elements, including halos. */
-  unsigned long nVolElemOwned;  /*!< \brief Number of owned local volume elements. */
-  CVolumeElementFEM *volElem;   /*!< \brief Array of the local volume elements, including halos. */
+  vector<su2double> vecSolDOFs; /*!< \brief Vector, which stores the solution variables in all the DOFs. */
 
-  vector<su2double> vecSolDOFs;    /*!< \brief Vector, which stores the solution variables in all the DOFs. */
+  CVariable* GetBaseClassPointerToNodes() override { return nullptr; }
 
-  CVariable* GetBaseClassPointerToNodes() override {return nullptr;}
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -60,7 +58,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CBaselineSolverFEM(CGeometry *geometry, CConfig *config);
+  CBaselineSolverFEM(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -71,7 +69,7 @@ public:
    * \brief Set the number of variables and string names from the restart file.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetOutputVariables(CGeometry *geometry, CConfig *config);
+  void SetOutputVariables(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Load a solution from a restart file.
@@ -81,16 +79,11 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 
   /*!
    * \brief Get a pointer to the vector of the solution degrees of freedom.
    * \return Pointer to the vector of the solution degrees of freedom.
    */
   inline su2double* GetVecSolDOFs(void) override { return vecSolDOFs.data(); }
-
 };

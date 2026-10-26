@@ -28,10 +28,8 @@
 
 #include "CFileWriter.hpp"
 
-class CParaviewFileWriter final: public CFileWriter{
-
-public:
-
+class CParaviewFileWriter final : public CFileWriter {
+ public:
   /*!
    * \brief File extension
    */
@@ -52,7 +50,5 @@ public:
    * \brief Write sorted data to file in paraview file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };
-

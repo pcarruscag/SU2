@@ -37,7 +37,7 @@
  * \author T. Albring
  */
 class CDiscAdjSolver final : public CSolver {
-protected:
+ protected:
   static constexpr size_t MAXNDIM = 3;  /*!< \brief Max number of space dimensions, used in some static arrays. */
   static constexpr size_t MAXNVAR = 32; /*!< \brief Max number of variables, for static arrays. */
 
@@ -46,29 +46,29 @@ protected:
   unsigned long omp_chunk_size; /*!< \brief Chunk size used in light point loops. */
 
   unsigned short kindDirectSolver;
-  CSolver *directSolver;
+  CSolver* directSolver;
   vector<vector<su2double> > cSensitivity; /*!< \brief Shape sensitivity coefficient for each boundary and vertex. */
-  vector<su2double> sensGeo;    /*!< \brief Total shape sensitivity for each monitored boundary. */
-  su2double totalSensMach;     /*!< \brief Total mach sensitivity coefficient for all the boundaries. */
-  su2double totalSensAoA;      /*!< \brief Total angle of attack sensitivity coefficient for all the boundaries. */
-  su2double totalSensGeo;      /*!< \brief Total shape sensitivity coefficient for all the boundaries. */
-  su2double totalSensPress;    /*!< \brief Total farfield sensitivity to pressure. */
-  su2double totalSensTemp;     /*!< \brief Total farfield sensitivity to temperature. */
-  su2double totalSensBPress;   /*!< \brief Total sensitivity to outlet pressure. */
-  su2double totalSensDensity;  /*!< \brief Total sensitivity to initial density (incompressible). */
-  su2double totalSensModVel;   /*!< \brief Total sensitivity to inlet velocity (incompressible). */
+  vector<su2double> sensGeo;               /*!< \brief Total shape sensitivity for each monitored boundary. */
+  su2double totalSensMach;                 /*!< \brief Total mach sensitivity coefficient for all the boundaries. */
+  su2double totalSensAoA;     /*!< \brief Total angle of attack sensitivity coefficient for all the boundaries. */
+  su2double totalSensGeo;     /*!< \brief Total shape sensitivity coefficient for all the boundaries. */
+  su2double totalSensPress;   /*!< \brief Total farfield sensitivity to pressure. */
+  su2double totalSensTemp;    /*!< \brief Total farfield sensitivity to temperature. */
+  su2double totalSensBPress;  /*!< \brief Total sensitivity to outlet pressure. */
+  su2double totalSensDensity; /*!< \brief Total sensitivity to initial density (incompressible). */
+  su2double totalSensModVel;  /*!< \brief Total sensitivity to inlet velocity (incompressible). */
   su2double mach, alpha, beta, pressure, temperature, bPressure, modVel;
   su2double temperatureRad, totalSensTempRad;
 
-  CDiscAdjVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
+  CDiscAdjVariable* nodes =
+      nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
    */
   inline CVariable* GetBaseClassPointerToNodes() override { return nodes; }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -82,7 +82,8 @@ public:
    * \param[in] kindSolver - The kind of direct solver.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  CDiscAdjSolver(CGeometry *geometry, CConfig *config, CSolver* solver, unsigned short kindSolver, unsigned short iMesh);
+  CDiscAdjSolver(CGeometry* geometry, CConfig* config, CSolver* solver, unsigned short kindSolver,
+                 unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -95,7 +96,7 @@ public:
    * \param[in] geometry_container - The geometry container holding all grid levels.
    * \param[in] config_container - The particular config.
    */
-  void RegisterSolution(CGeometry *geometry, CConfig *config) override;
+  void RegisterSolution(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Performs the preprocessing of the adjoint AD-based solver.
@@ -104,7 +105,7 @@ public:
    * \param[in] geometry_container - The geometry container holding all grid levels.
    * \param[in] config_container - The particular config.
    */
-  void RegisterOutput(CGeometry *geometry, CConfig *config) override;
+  void RegisterOutput(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Sets the adjoint values of the output of the flow (+turb.) iteration
@@ -112,7 +113,7 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void SetAdjointOutput(CGeometry *geometry, CConfig *config) override;
+  void SetAdjointOutput(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Sets the adjoint values of the input variables of the flow (+turb.) iteration
@@ -121,21 +122,21 @@ public:
    * \param[in] config - The particular config.
    * \param[in] crossTerm - Boolean for CrossTerm.
    */
-  void ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) override;
+  void ExtractAdjointSolution(CGeometry* geometry, CConfig* config, bool crossTerm) override;
 
   /*!
    * \brief Set the surface sensitivity.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSurfaceSensitivity(CGeometry *geometry, CConfig* config) override;
+  void SetSurfaceSensitivity(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Extract and set the geometrical sensitivity.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSensitivity(CGeometry *geometry, CConfig *config, CSolver*) override;
+  void SetSensitivity(CGeometry* geometry, CConfig* config, CSolver*) override;
 
   /*!
    * \brief Provide the total shape sensitivity coefficient.
@@ -198,8 +199,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the sensitivity coefficient.
    */
-  inline su2double GetCSensitivity(unsigned short marker,
-                                   unsigned long vertex) const override {
+  inline su2double GetCSensitivity(unsigned short marker, unsigned long vertex) const override {
     return cSensitivity[marker][vertex];
   }
 
@@ -207,7 +207,7 @@ public:
    * \brief Prepare the solver for a new recording.
    * \param[in] kind_recording - Kind of AD recording.
    */
-  void SetRecording(CGeometry *geometry, CConfig *config) override;
+  void SetRecording(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief A virtual member.
@@ -215,16 +215,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reset - If true reset variables to their initial values.
    */
-  void RegisterVariables(CGeometry *geometry,
-                         CConfig *config,
-                         bool reset = false) override;
+  void RegisterVariables(CGeometry* geometry, CConfig* config, bool reset = false) override;
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) override;
+  void ExtractAdjointVariables(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Update the dual-time derivatives.
@@ -236,13 +234,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -252,11 +245,7 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 
   /*!
    * \brief Depends on the direct solver.
@@ -265,5 +254,4 @@ public:
     if (directSolver) return directSolver->GetHasHybridParallel();
     return false;
   }
-
 };

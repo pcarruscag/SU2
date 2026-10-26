@@ -36,15 +36,13 @@
 /*--- Explicit instantiation of the parent class of CSpeciesSolver. ---*/
 template class CScalarSolver<CSpeciesVariable>;
 
-CSpeciesSolver::CSpeciesSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver,
-                               unsigned short iMesh)
+CSpeciesSolver::CSpeciesSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh)
     : CScalarSolver<CSpeciesVariable>(geometry, config, flowSolver, true, config->GetBoundedSpecies()) {
   SU2_ZONE_SCOPED
 
   /*--- Dimension of the problem. ---*/
 
   nVar = config->GetnSpecies();
-
 
   Initialize(geometry, config, iMesh, nVar);
 
@@ -79,8 +77,8 @@ CSpeciesSolver::CSpeciesSolver(CGeometry* geometry, CConfig* config, const CSolv
 
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
     if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
-      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar+1) = nullptr;
-      slidingStateNodes[iMarker].resize(nVertex[iMarker],0);
+      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar + 1) = nullptr;
+      slidingStateNodes[iMarker].resize(nVertex[iMarker], 0);
     }
   }
 
@@ -100,7 +98,6 @@ CSpeciesSolver::CSpeciesSolver(CGeometry* geometry, CConfig* config, const CSolv
   solverName = "SPECIES";
 }
 
-
 void CSpeciesSolver::Initialize(CGeometry* geometry, CConfig* config, unsigned short iMesh, unsigned short nVar) {
   SU2_ZONE_SCOPED
   /*--- Store if an implicit scheme is used, for use during periodic boundary conditions. ---*/
@@ -109,8 +106,10 @@ void CSpeciesSolver::Initialize(CGeometry* geometry, CConfig* config, unsigned s
   nPrimVar = nVar;
 
   if (nVar > MAXNVAR)
-    SU2_MPI::Error("The number of species equations exceeds MAX_TRANSPORTED_SPECIES. Increase it in\n"
-                     "Common/include/option_structure.hpp and recompile.", CURRENT_FUNCTION);
+    SU2_MPI::Error(
+        "The number of species equations exceeds MAX_TRANSPORTED_SPECIES. Increase it in\n"
+        "Common/include/option_structure.hpp and recompile.",
+        CURRENT_FUNCTION);
 
   nPoint = geometry->GetnPoint();
   nPointDomain = geometry->GetnPointDomain();
@@ -119,10 +118,9 @@ void CSpeciesSolver::Initialize(CGeometry* geometry, CConfig* config, unsigned s
 
   nVarGrad = nVar;
 
-  AllocVectorOfMatrices( nVertex, nVar,customBoundaryScalar);
+  AllocVectorOfMatrices(nVertex, nVar, customBoundaryScalar);
 
   if (iMesh == MESH_0 || config->GetMGCycle() == MgCycle::FULL) {
-
     /*--- Define some auxiliary vector related with the residual ---*/
 
     residualRMS.resize(nVar, 0.0);
@@ -200,9 +198,7 @@ void CSpeciesSolver::Initialize(CGeometry* geometry, CConfig* config, unsigned s
   }
 }
 
-
-void CSpeciesSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
-                                 bool updateGeo) {
+void CSpeciesSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
   /*--- Restart the solution from file information ---*/
 
@@ -236,7 +232,7 @@ void CSpeciesSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
 
     /*--- for the flamelet model, the temperature is saved to file, but the energy equation is off ---*/
 
-   if (incompressible && ((!energy) && (!weaklyCoupledHeat))) skipVars--;
+    if (incompressible && ((!energy) && (!weaklyCoupledHeat))) skipVars--;
 
     /*--- Load data from the restart into correct containers. ---*/
 
@@ -252,8 +248,7 @@ void CSpeciesSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
          offset in the buffer of data from the restart file and load it. ---*/
 
         const auto index = counter * restartVars[1] + skipVars;
-        for (auto iVar = 0u; iVar < nVar; iVar++)
-          nodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
+        for (auto iVar = 0u; iVar < nVar; iVar++) nodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
 
         /*--- Increment the overall counter for how many points have been loaded. ---*/
         counter++;
@@ -337,7 +332,8 @@ void CSpeciesSolver::Preprocessing(CGeometry* geometry, CSolver** solverContaine
     /*--- Chemical source terms are only used by the residual of the points owned by this rank. ---*/
     const bool chemistry = combustion && (iPoint < nPointDomain);
     if (diffusivityFromFlow) {
-      for (auto iVar = 0u; iVar <= nVar; iVar++) nodes->SetDiffusivity(iPoint, flowNodes->GetDiffusivity(iPoint, iVar), iVar);
+      for (auto iVar = 0u; iVar <= nVar; iVar++)
+        nodes->SetDiffusivity(iPoint, flowNodes->GetDiffusivity(iPoint, iVar), iVar);
       if (!chemistry) continue;
     }
 
@@ -361,7 +357,8 @@ void CSpeciesSolver::Preprocessing(CGeometry* geometry, CSolver** solverContaine
       /*--- Recompute viscosity, important  to get diffusivity correct across MPI ranks. ---*/
       nodes->SetLaminarViscosity(iPoint, fluidModel->GetLaminarViscosity());
       /*--- Set the laminar mass Diffusivity for the species solver. ---*/
-      for (auto iVar = 0u; iVar <= nVar; iVar++) nodes->SetDiffusivity(iPoint, fluidModel->GetMassDiffusivity(iVar), iVar);
+      for (auto iVar = 0u; iVar <= nVar; iVar++)
+        nodes->SetDiffusivity(iPoint, fluidModel->GetMassDiffusivity(iVar), iVar);
     }
   }  // iPoint
   END_SU2_OMP_FOR
@@ -370,8 +367,8 @@ void CSpeciesSolver::Preprocessing(CGeometry* geometry, CSolver** solverContaine
   CommonPreprocessing(geometry, config, output);
 }
 
-void CSpeciesSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**,
-                                     CConfig* config, unsigned short iMesh) {
+void CSpeciesSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- The diffusion coefficient does not depend on the species mass fractions, so there is no
@@ -391,7 +388,7 @@ void CSpeciesSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer
 }
 
 void CSpeciesSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
-                              unsigned short marker) {
+                             unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const string markerTag = config->GetMarkerAllTagBound(marker);
@@ -437,24 +434,20 @@ void CSpeciesSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNu
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedSpecies()), marker);
 }
 
-
-
-void CSpeciesSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer,
-                                                CNumerics* convNumerics, CNumerics* viscNumerics,
-                                                CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   BCWallGeneric(geometry, solverContainer, config, marker);
 }
 
-void CSpeciesSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer,
-                                                CNumerics* convNumerics, CNumerics* viscNumerics,
-                                                CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   BCWallGeneric(geometry, solverContainer, config, marker);
 }
 
-void CSpeciesSolver::BCWallGeneric(CGeometry* geometry, CSolver** solverContainer,
-                                                        CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCWallGeneric(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
   const bool implicit = config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT;
   const bool pyCustom = config->GetMarkerAllPyCustom(marker);
@@ -462,14 +455,12 @@ void CSpeciesSolver::BCWallGeneric(CGeometry* geometry, CSolver** solverContaine
   string markerTag = config->GetMarkerAllTagBound(marker);
 
   for (auto iVar = 0u; iVar < nVar; iVar++) {
-
     // Get wall species boundary condition type and value for this marker and species
     const su2double wallSpeciesValue = config->GetWallSpeciesVal(markerTag, iVar);
     const WallSpeciesType wallspeciestype = config->GetWallSpeciesType(markerTag, iVar);
 
     SU2_OMP_FOR_DYN(OMP_MIN_SIZE)
     for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) {
-
       const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
       if (!geometry->nodes->GetDomain(iPoint)) continue;
@@ -482,43 +473,38 @@ void CSpeciesSolver::BCWallGeneric(CGeometry* geometry, CSolver** solverContaine
 
       /*--- Get the scalar values from the python wrapper. ---*/
       if (pyCustom) {
-        wallSpecies = customBoundaryScalar[marker](iVertex,iVar);
+        wallSpecies = customBoundaryScalar[marker](iVertex, iVar);
       }
 
-      switch(wallspeciestype) {
+      switch (wallspeciestype) {
         case WallSpeciesType::FLUX:
-          //Flux Boundary condition
+          // Flux Boundary condition
           linSysRes(iPoint, iVar) -= wallSpecies * area;
-        break;
+          break;
         case WallSpeciesType::VALUE:
-          //Dirichlet Strong Boundary Condition
+          // Dirichlet Strong Boundary Condition
           nodes->SetSolution(iPoint, iVar, wallSpecies);
           nodes->SetSolutionOld(iPoint, iVar, wallSpecies);
           linSysRes(iPoint, iVar) = 0.0;
           if (implicit) {
             jacobian.DeleteValsRowi(iPoint, iVar);
           }
-        break;
+          break;
       }
     }
     END_SU2_OMP_FOR
   }
 }
 
-
-
-void CSpeciesSolver::SetInletAtVertex(const su2double *inlet,
-                                      unsigned short iMarker,
-                                      unsigned long iVertex) {
+void CSpeciesSolver::SetInletAtVertex(const su2double* inlet, unsigned short iMarker, unsigned long iVertex) {
   SU2_ZONE_SCOPED
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    inletSpeciesVars[iMarker][iVertex][iVar] = inlet[inletPosition+iVar];
-
+    inletSpeciesVars[iMarker][iVertex][iVar] = inlet[inletPosition + iVar];
 }
 
-su2double CSpeciesSolver::GetInletAtVertex(unsigned short iMarker, unsigned long iVertex,
-                                           const CGeometry* geometry, su2double* inlet) const {
+su2double CSpeciesSolver::GetInletAtVertex(unsigned short iMarker, unsigned long iVertex, const CGeometry* geometry,
+                                           su2double* inlet) const {
   SU2_ZONE_SCOPED
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
     inlet[inletPosition + iVar] = inletSpeciesVars[iMarker][iVertex][iVar];
@@ -537,13 +523,17 @@ void CSpeciesSolver::SetUniformInlet(const CConfig* config, unsigned short iMark
   const string markerTag = config->GetMarkerAllTagBound(iMarker);
   if (config->GetMarkerAllKindBC(iMarker) == RIEMANN_BOUNDARY) {
     switch (config->GetKindDataRiemann(markerTag)) {
-      case TOTAL_CONDITIONS_PT: case STATIC_SUPERSONIC_INFLOW_PT: case STATIC_SUPERSONIC_INFLOW_PD: case DENSITY_VELOCITY:
-      riemannInlet = true;
-      break;
+      case TOTAL_CONDITIONS_PT:
+      case STATIC_SUPERSONIC_INFLOW_PT:
+      case STATIC_SUPERSONIC_INFLOW_PD:
+      case DENSITY_VELOCITY:
+        riemannInlet = true;
+        break;
     }
   }
   /*--- Find BC string to the numeric-identifier. ---*/
-  if (config->GetMarkerAllKindBC(iMarker) == INLET_FLOW || config->GetMarkerAllKindBC(iMarker) == SUPERSONIC_INLET || riemannInlet) {
+  if (config->GetMarkerAllKindBC(iMarker) == INLET_FLOW || config->GetMarkerAllKindBC(iMarker) == SUPERSONIC_INLET ||
+      riemannInlet) {
     for (unsigned long iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
       for (unsigned short iVar = 0; iVar < nVar; iVar++) {
         inletSpeciesVars[iMarker][iVertex][iVar] = config->GetInletSpeciesVal(markerTag)[iVar];
@@ -552,8 +542,8 @@ void CSpeciesSolver::SetUniformInlet(const CConfig* config, unsigned short iMark
   }
 }
 
-void CSpeciesSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                               CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                              unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const string markerTag = config->GetMarkerAllTagBound(marker);
@@ -603,8 +593,8 @@ void CSpeciesSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CN
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedSpecies()), marker);
 }
 
-void CSpeciesSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
-                                  CConfig* config, unsigned short marker) {
+void CSpeciesSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                                unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -623,8 +613,8 @@ void CSpeciesSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, 
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedSpecies()), marker);
 }
 
-void CSpeciesSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics*,
-                                        CNumerics*, CConfig *config) {
+void CSpeciesSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
+                                      CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;
@@ -645,8 +635,8 @@ void CSpeciesSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverConta
   });
 }
 
-void CSpeciesSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                                      CConfig *config, unsigned short iMesh) {
+void CSpeciesSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                    CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -654,7 +644,7 @@ void CSpeciesSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   const bool combustion = config->GetCanteraCombustion();
 
   if (axisymmetric) {
-    CNumerics *numerics  = numericsContainer[SOURCE_FIRST_TERM  + omp_get_thread_num()*MAX_TERMS];
+    CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
 
     SU2_OMP_FOR_DYN(omp_chunk_size)
     for (auto iPoint = 0u; iPoint < nPointDomain; iPoint++) {
@@ -692,7 +682,6 @@ void CSpeciesSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
       /*--- Implicit part ---*/
 
       if (implicit) jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobianI);
-
     }
     END_SU2_OMP_FOR
   }
@@ -701,7 +690,7 @@ void CSpeciesSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   if (config->GetPyCustomSource()) {
     CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
   }
-  
+
   if (combustion) {
     CNumerics* numerics = numericsContainer[SOURCE_SECOND_TERM + omp_get_thread_num() * MAX_TERMS];
 
@@ -732,7 +721,8 @@ void CSpeciesSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   }
 }
 
-void CSpeciesSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solverContainer, CConfig *config, unsigned long timeIter) {
+void CSpeciesSolver::SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
+                                         unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
   const bool restart = config->GetRestart() || config->GetRestartFlow();

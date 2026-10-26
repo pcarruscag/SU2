@@ -36,30 +36,30 @@ class CVariable;
  *  \author R. Sanchez, T. Albring.
  *  \date May 30, 2018.
  */
-class CFlowCompOutput final: public CFlowOutput {
-private:
-  TurbModel turbModel; //!< Kind of turbulence model
+class CFlowCompOutput final : public CFlowOutput {
+ private:
+  TurbModel turbModel;  //!< Kind of turbulence model
 
-public:
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CFlowCompOutput(const CConfig *config, unsigned short nDim);
+  CFlowCompOutput(const CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Load the history output field values
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned short iZone);
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned short iZone);
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -68,44 +68,45 @@ public:
    * \param[in] solver - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) override;
+  void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) override;
 
   /*!
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutputFields(CConfig *config) override;
+  void SetHistoryOutputFields(CConfig* config) override;
 
-  void SetTurbomachineryObjectiveFunctions(CSolver *solver, CConfig *config);
+  void SetTurbomachineryObjectiveFunctions(CSolver* solver, CConfig* config);
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if the residuals should be initialized.
    */
-  bool SetInitResiduals(const CConfig *config) override ;
+  bool SetInitResiduals(const CConfig* config) override;
 
   /*!
    * \brief Write any additional output defined for the current solver.
    * \param[in] config - Definition of the particular problem per zone.
    */
-  void SetAdditionalScreenOutput(const CConfig *config) override;
+  void SetAdditionalScreenOutput(const CConfig* config) override;
 
   /*!
    * \brief Determines if the history file output.
    * \param[in] config - Definition of the particular problem.
    */
-  bool WriteHistoryFileOutput(const CConfig *config) override ;
+  bool WriteHistoryFileOutput(const CConfig* config) override;
 
   /*!
    * \brief Sets the turboperformance screen output
-   * \param[in] TurboPerf - Turboperformance class 
+   * \param[in] TurboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    * \param[in] timeIter - Index of the current time-step
    * \param[in] outerIter - Index of current outer iteration
    * \param[in] innerIter - Index of current inner iteration
    */
-  void SetTurboPerformanceOutput(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config, unsigned long timeIter, unsigned long outerIter, unsigned long innerIter) override;
+  void SetTurboPerformanceOutput(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig* config,
+                                 unsigned long timeIter, unsigned long outerIter, unsigned long innerIter) override;
 
   /*!
    * \brief Sets the multizone turboperformacne screen output
@@ -113,15 +114,18 @@ public:
    * \param[in] TurboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    */
-  void SetTurboMultiZonePerformanceOutput(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config) override;
-  
+  void SetTurboMultiZonePerformanceOutput(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf,
+                                          su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs,
+                                          CConfig* config) override;
+
   /*!
    * \brief Loads the turboperformacne history data
    * \param[in] turboStagePerf - Stage turboperformance class
    * \param[in] TurboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    */
-  void LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config) override;
+  void LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf,
+                            su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig* config) override;
 
   /*!
    * \brief Write the kinematic and thermodynamic variables at each spanwise division
@@ -129,7 +133,7 @@ public:
    * \param[in] geometry - Geometrical definiton of the problem
    * \param[in] config - Descripiton of the particular problem
    * \param[in] iZone - Idientifier of current zone
-  */
-  void WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CGeometry *geometry, CConfig **config,
-                                       unsigned short iZone) override;
+   */
+  void WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CGeometry* geometry,
+                                     CConfig** config, unsigned short iZone) override;
 };

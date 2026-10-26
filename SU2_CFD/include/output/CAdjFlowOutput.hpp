@@ -36,8 +36,8 @@
 class CAdjFlowOutput : public COutput {
  protected:
   const TurbModel turbModel; /*!< \brief The kind of turbulence model*/
-  const bool contAdj;         /*!< \brief Boolean indicating whether we run a cont. adjoint problem */
-  const bool frozenVisc;      /*!< \brief Boolean indicating whether frozen viscosity/turbulence is used. */
+  const bool contAdj;        /*!< \brief Boolean indicating whether we run a cont. adjoint problem */
+  const bool frozenVisc;     /*!< \brief Boolean indicating whether frozen viscosity/turbulence is used. */
 
  public:
   /*!

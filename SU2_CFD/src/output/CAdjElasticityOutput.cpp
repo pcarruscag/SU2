@@ -25,7 +25,6 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/output/CAdjElasticityOutput.hpp"
 #include "../../include/output/CAdjHeatOutput.hpp"
 #include <string>
@@ -33,8 +32,7 @@
 #include "../../../Common/include/geometry/CGeometry.hpp"
 #include "../../include/solvers/CSolver.hpp"
 
-CAdjElasticityOutput::CAdjElasticityOutput(CConfig *config, unsigned short nDim) : COutput(config, nDim, false) {
-
+CAdjElasticityOutput::CAdjElasticityOutput(CConfig* config, unsigned short nDim) : COutput(config, nDim, false) {
   coupledHeat = config->GetWeaklyCoupledHeat();
 
   /*--- Initialize number of variables ---*/
@@ -42,14 +40,14 @@ CAdjElasticityOutput::CAdjElasticityOutput(CConfig *config, unsigned short nDim)
 
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
-  if (nRequestedHistoryFields == 0){
+  if (nRequestedHistoryFields == 0) {
     requestedHistoryFields.emplace_back("ITER");
     requestedHistoryFields.emplace_back("RESIDUALS");
     requestedHistoryFields.emplace_back("SENSITIVITY");
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
 
-  if (nRequestedScreenFields == 0){
+  if (nRequestedScreenFields == 0) {
     if (multiZone) requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     requestedScreenFields.emplace_back("ADJOINT_DISP_X");
@@ -61,7 +59,7 @@ CAdjElasticityOutput::CAdjElasticityOutput(CConfig *config, unsigned short nDim)
     nRequestedScreenFields = requestedScreenFields.size();
   }
 
-  if (nRequestedVolumeFields == 0){
+  if (nRequestedVolumeFields == 0) {
     requestedVolumeFields.emplace_back("COORDINATES");
     requestedVolumeFields.emplace_back("SOLUTION");
     requestedVolumeFields.emplace_back("SENSITIVITY");
@@ -95,60 +93,72 @@ CAdjElasticityOutput::CAdjElasticityOutput(CConfig *config, unsigned short nDim)
 
   /*--- Set the default convergence field --- */
 
-  if (convFields.empty() ) convFields.emplace_back("ADJOINT_DISP_X");
-
+  if (convFields.empty()) convFields.emplace_back("ADJOINT_DISP_X");
 }
 
 CAdjElasticityOutput::~CAdjElasticityOutput() = default;
 
-void CAdjElasticityOutput::SetHistoryOutputFields(CConfig *config){
-
+void CAdjElasticityOutput::SetHistoryOutputFields(CConfig* config) {
   /*--- Residuals ---*/
-  AddHistoryOutput("ADJOINT_DISP_X", "rms[Ux_adj]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint of the X displacements.", HistoryFieldType::RESIDUAL);
-  AddHistoryOutput("ADJOINT_DISP_Y", "rms[Uy_adj]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint of the Y displacements.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("ADJOINT_DISP_X", "rms[Ux_adj]", ScreenOutputFormat::FIXED, "RMS_RES",
+                   "Root-mean square residual of the adjoint of the X displacements.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("ADJOINT_DISP_Y", "rms[Uy_adj]", ScreenOutputFormat::FIXED, "RMS_RES",
+                   "Root-mean square residual of the adjoint of the Y displacements.", HistoryFieldType::RESIDUAL);
   if (nVarFEM == 3) {
-    AddHistoryOutput("ADJOINT_DISP_Z", "rms[Uz_adj]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint of the Z displacements.", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("ADJOINT_DISP_Z", "rms[Uz_adj]", ScreenOutputFormat::FIXED, "RMS_RES",
+                     "Root-mean square residual of the adjoint of the Z displacements.", HistoryFieldType::RESIDUAL);
   }
 
   /*--- Sensitivities ---*/
   for (auto iVar = 0u; iVar < config->GetnElasticityMat(); iVar++) {
     const auto iVarS = std::to_string(iVar);
-    AddHistoryOutput("SENS_E_" + iVarS, "Sens[E" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "d Objective / d Elasticity modulus");
-    AddHistoryOutput("SENS_NU_" + iVarS, "Sens[Nu" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "d Objective / d Poisson ratio");
+    AddHistoryOutput("SENS_E_" + iVarS, "Sens[E" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+                     "d Objective / d Elasticity modulus");
+    AddHistoryOutput("SENS_NU_" + iVarS, "Sens[Nu" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+                     "d Objective / d Poisson ratio");
     if (config->GetTimeDomain() && !config->GetPseudoStatic()) {
-      AddHistoryOutput("SENS_RHO_" + iVarS, "Sens[Rho" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "d Objective / d Material density");
+      AddHistoryOutput("SENS_RHO_" + iVarS, "Sens[Rho" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+                       "d Objective / d Material density");
     }
     if (config->GetGravityForce() || config->GetBodyForce() || config->GetCentrifugalForce()) {
-      AddHistoryOutput("SENS_RHO_DL_" + iVarS, "Sens[RhoDL" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "d Objective / d Dead load density");
+      AddHistoryOutput("SENS_RHO_DL_" + iVarS, "Sens[RhoDL" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC,
+                       "SENSITIVITY", "d Objective / d Dead load density");
     }
   }
   if (config->GetDEEffects()) {
     for (auto iVar = 0u; iVar < config->GetnElectricField(); iVar++) {
       const auto iVarS = std::to_string(iVar);
-      AddHistoryOutput("SENS_EFIELD_" + iVarS, "Sens[EField" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "d Objective / d Electric field");
+      AddHistoryOutput("SENS_EFIELD_" + iVarS, "Sens[EField" + iVarS + ']', ScreenOutputFormat::SCIENTIFIC,
+                       "SENSITIVITY", "d Objective / d Electric field");
     }
   }
 
-  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
-  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
+  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL",
+                   "Number of iterations of the linear solver.");
+  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL",
+                   "Residual of the linear solver.");
 
   if (multiZone) {
-    AddHistoryOutput("BGS_ADJ_DISP_X", "bgs[A_Ux]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint X displacement.", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("BGS_ADJ_DISP_Y", "bgs[A_Uy]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint Y displacement.", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("BGS_ADJ_DISP_X", "bgs[A_Ux]", ScreenOutputFormat::FIXED, "BGS_RES",
+                     "BGS residual of the adjoint X displacement.", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("BGS_ADJ_DISP_Y", "bgs[A_Uy]", ScreenOutputFormat::FIXED, "BGS_RES",
+                     "BGS residual of the adjoint Y displacement.", HistoryFieldType::RESIDUAL);
     if (nVarFEM == 3) {
-      AddHistoryOutput("BGS_ADJ_DISP_Z", "bgs[A_Uz]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint Z displacement.", HistoryFieldType::RESIDUAL);
+      AddHistoryOutput("BGS_ADJ_DISP_Z", "bgs[A_Uz]", ScreenOutputFormat::FIXED, "BGS_RES",
+                       "BGS residual of the adjoint Z displacement.", HistoryFieldType::RESIDUAL);
     }
   }
 
   if (coupledHeat) {
     CAdjHeatOutput::SetHistoryOutputFieldsImpl(config, this);
-    AddHistoryOutput("LINSOL_ITER_HEAT", "LinSolIterHeat", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
-    AddHistoryOutput("LINSOL_RESIDUAL_HEAT", "LinSolResHeat", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
+    AddHistoryOutput("LINSOL_ITER_HEAT", "LinSolIterHeat", ScreenOutputFormat::INTEGER, "LINSOL",
+                     "Number of iterations of the linear solver.");
+    AddHistoryOutput("LINSOL_RESIDUAL_HEAT", "LinSolResHeat", ScreenOutputFormat::FIXED, "LINSOL",
+                     "Residual of the linear solver.");
   }
 }
 
-inline void CAdjElasticityOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
-
+inline void CAdjElasticityOutput::LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) {
   SetHistoryOutputValue("ADJOINT_DISP_X", log10(solver[ADJFEA_SOL]->GetResRMS(0)));
   SetHistoryOutputValue("ADJOINT_DISP_Y", log10(solver[ADJFEA_SOL]->GetResRMS(1)));
   if (nVarFEM == 3) {
@@ -179,7 +189,7 @@ inline void CAdjElasticityOutput::LoadHistoryData(CConfig *config, CGeometry *ge
   if (multiZone) {
     SetHistoryOutputValue("BGS_ADJ_DISP_X", log10(solver[ADJFEA_SOL]->GetResBGS(0)));
     SetHistoryOutputValue("BGS_ADJ_DISP_Y", log10(solver[ADJFEA_SOL]->GetResBGS(1)));
-    if (nVarFEM == 3){
+    if (nVarFEM == 3) {
       SetHistoryOutputValue("BGS_ADJ_DISP_Z", log10(solver[ADJFEA_SOL]->GetResBGS(2)));
     }
   }
@@ -194,20 +204,18 @@ inline void CAdjElasticityOutput::LoadHistoryData(CConfig *config, CGeometry *ge
   ComputeSimpleCustomOutputs(config);
 }
 
-void CAdjElasticityOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
-
+void CAdjElasticityOutput::LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver,
+                                          unsigned long iPoint) {
   CVariable* nodeStruc = solver[ADJFEA_SOL]->GetNodes();
-  CPoint*    nodeGeo  = geometry->nodes;
+  CPoint* nodeGeo = geometry->nodes;
 
-  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
+  SetVolumeOutputValue("COORD-X", iPoint, nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint, nodeGeo->GetCoord(iPoint, 1));
+  if (nDim == 3) SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
 
   SetVolumeOutputValue("ADJOINT-X", iPoint, nodeStruc->GetSolution(iPoint, 0));
   SetVolumeOutputValue("ADJOINT-Y", iPoint, nodeStruc->GetSolution(iPoint, 1));
-  if (nVarFEM == 3)
-    SetVolumeOutputValue("ADJOINT-Z", iPoint, nodeStruc->GetSolution(iPoint, 2));
+  if (nVarFEM == 3) SetVolumeOutputValue("ADJOINT-Z", iPoint, nodeStruc->GetSolution(iPoint, 2));
 
   if (coupledHeat) {
     const auto* nodeHeat = solver[ADJHEAT_SOL]->GetNodes();
@@ -216,25 +224,21 @@ void CAdjElasticityOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, 
 
   SetVolumeOutputValue("SENSITIVITY-X", iPoint, nodeStruc->GetSensitivity(iPoint, 0));
   SetVolumeOutputValue("SENSITIVITY-Y", iPoint, nodeStruc->GetSensitivity(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeStruc->GetSensitivity(iPoint, 2));
+  if (nDim == 3) SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeStruc->GetSensitivity(iPoint, 2));
 
   if (!config->GetTimeDomain()) return;
 
   SetVolumeOutputValue("SENS_DISP-X", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 0));
   SetVolumeOutputValue("SENS_DISP-Y", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("SENS_DISP-Z", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 2));
+  if (nDim == 3) SetVolumeOutputValue("SENS_DISP-Z", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 2));
 
   SetVolumeOutputValue("SENS_VEL-X", iPoint, nodeStruc->GetSolutionTimeN(iPoint, nDim));
   SetVolumeOutputValue("SENS_VEL-Y", iPoint, nodeStruc->GetSolutionTimeN(iPoint, nDim + 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("SENS_VEL-Z", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 5));
+  if (nDim == 3) SetVolumeOutputValue("SENS_VEL-Z", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 5));
 
   SetVolumeOutputValue("SENS_ACCEL-X", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 2 * nDim));
   SetVolumeOutputValue("SENS_ACCEL-Y", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 2 * nDim + 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("SENS_ACCEL-Z", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 8));
+  if (nDim == 3) SetVolumeOutputValue("SENS_ACCEL-Z", iPoint, nodeStruc->GetSolutionTimeN(iPoint, 8));
 
   if (coupledHeat) {
     const auto* nodeHeat = solver[ADJHEAT_SOL]->GetNodes();
@@ -245,13 +249,11 @@ void CAdjElasticityOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, 
   }
 }
 
-void CAdjElasticityOutput::SetVolumeOutputFields(CConfig *config){
-
+void CAdjElasticityOutput::SetVolumeOutputFields(CConfig* config) {
   // Grid coordinates
   AddVolumeOutput("COORD-X", "x", "COORDINATES", "x-component of the coordinate vector");
   AddVolumeOutput("COORD-Y", "y", "COORDINATES", "y-component of the coordinate vector");
-  if (nDim == 3)
-    AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
+  if (nDim == 3) AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
 
   /// BEGIN_GROUP: SOLUTION, DESCRIPTION: Adjoint variables of the current objective function.
   /// DESCRIPTION: Adjoint x-component.
@@ -294,12 +296,14 @@ void CAdjElasticityOutput::SetVolumeOutputFields(CConfig *config){
   AddVolumeOutput("SENS_ACCEL-X", "SensitivityAccelN_x", "SENSITIVITY_N", "sensitivity to the previous x acceleration");
   AddVolumeOutput("SENS_ACCEL-Y", "SensitivityAccelN_y", "SENSITIVITY_N", "sensitivity to the previous y acceleration");
   if (nDim == 3)
-    AddVolumeOutput("SENS_ACCEL-Z", "SensitivityAccelN_z", "SENSITIVITY_N", "sensitivity to the previous z acceleration");
+    AddVolumeOutput("SENS_ACCEL-Z", "SensitivityAccelN_z", "SENSITIVITY_N",
+                    "sensitivity to the previous z acceleration");
 
   if (coupledHeat) {
     AddVolumeOutput("SENS_TEMP_N", "SensitivityTempN", "SENSITIVITY_N", "sensitivity to the previous temperature");
     if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
-      AddVolumeOutput("SENS_TEMP_N1", "SensitivityTempN1", "SENSITIVITY_N", "sensitivity to the previous-1 temperature");
+      AddVolumeOutput("SENS_TEMP_N1", "SensitivityTempN1", "SENSITIVITY_N",
+                      "sensitivity to the previous-1 temperature");
     }
   }
 }

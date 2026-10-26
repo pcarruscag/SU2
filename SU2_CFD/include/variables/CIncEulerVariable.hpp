@@ -39,7 +39,7 @@
  * \author F. Palacios, T. Economon, T. Albring
  */
 class CIncEulerVariable : public CFlowVariable {
-public:
+ public:
   static constexpr size_t MAXNVAR = 13;
 
   template <class IndexType>
@@ -50,16 +50,16 @@ public:
     inline IndexType NSpecies() const { return 0; }
     inline IndexType Pressure() const { return 0; }
     inline IndexType Velocity() const { return 1; }
-    inline IndexType Temperature() const { return nDim+1; }
-    inline IndexType Density() const { return nDim+2; }
-    inline IndexType Enthalpy() const { return nDim+3; }
-    inline IndexType Beta() const { return nDim+4; }
+    inline IndexType Temperature() const { return nDim + 1; }
+    inline IndexType Density() const { return nDim + 2; }
+    inline IndexType Enthalpy() const { return nDim + 3; }
+    inline IndexType Beta() const { return nDim + 4; }
     inline IndexType SoundSpeed() const { return Beta(); }
-    inline IndexType LaminarViscosity() const { return nDim+5; }
-    inline IndexType EddyViscosity() const { return nDim+6; }
-    inline IndexType ThermalConductivity() const { return nDim+7; }
-    inline IndexType CpTotal() const { return nDim+8; }
-    inline IndexType CvTotal() const { return nDim+9; }
+    inline IndexType LaminarViscosity() const { return nDim + 5; }
+    inline IndexType EddyViscosity() const { return nDim + 6; }
+    inline IndexType ThermalConductivity() const { return nDim + 7; }
+    inline IndexType CpTotal() const { return nDim + 8; }
+    inline IndexType CvTotal() const { return nDim + 9; }
 
     /*--- For compatible interface with NEMO. ---*/
     inline IndexType SpeciesDensities() const { return std::numeric_limits<IndexType>::max(); }
@@ -69,14 +69,17 @@ public:
  protected:
   const CIndices<unsigned long> indices;
 
-  VectorType streamwisePeriodicRecoveredPressure,    /*!< \brief Recovered/Physical pressure [Pa] for streamwise periodic flow. */
-             streamwisePeriodicRecoveredTemperature; /*!< \brief Recovered/Physical temperature [K] for streamwise periodic flow. */
-  VectorType densityTimeN,                           /*!< \brief Density at time n for dual-time stepping. */
-             densityTimeN1;                          /*!< \brief Density at time n-1 for dual-time stepping. */
-  su2double temperatureLimits[2];                      /*!< \brief Temperature limits [K]. */
-  
+  VectorType
+      streamwisePeriodicRecoveredPressure, /*!< \brief Recovered/Physical pressure [Pa] for streamwise periodic flow. */
+      streamwisePeriodicRecoveredTemperature; /*!< \brief Recovered/Physical temperature [K] for streamwise periodic
+                                                 flow. */
+  VectorType densityTimeN,                    /*!< \brief Density at time n for dual-time stepping. */
+      densityTimeN1;                          /*!< \brief Density at time n-1 for dual-time stepping. */
+  su2double temperatureLimits[2];             /*!< \brief Temperature limits [K]. */
+
   using BoolVectorType = C2DContainer<unsigned long, bool, StorageType::COLUMN_MAJOR, 64, DYNAMIC_SIZE, 1>;
-  BoolVectorType strongBC;    /*!< \brief Flag for boundary conditions to indicate if a strong BC has been applied, currently only used to keep track of farfield.  */
+  BoolVectorType strongBC; /*!< \brief Flag for boundary conditions to indicate if a strong BC has been applied,
+                              currently only used to keep track of farfield.  */
 
  public:
   /*!
@@ -90,14 +93,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
 
-  CIncEulerVariable(su2double pressure, const su2double *velocity, su2double enthalpy,
-                    unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config);
+  CIncEulerVariable(su2double pressure, const su2double* velocity, su2double enthalpy, unsigned long npoint,
+                    unsigned long ndim, unsigned long nvar, const CConfig* config);
 
   /*!
    * \brief Set the value of the pressure.
    * \param[in] iPoint - Point index.
    */
-  inline void SetPressure(unsigned long iPoint) final { primitive(iPoint, indices.Pressure()) = solution(iPoint,0); }
+  inline void SetPressure(unsigned long iPoint) final { primitive(iPoint, indices.Pressure()) = solution(iPoint, 0); }
 
   /*!
    * \brief Set the value of the density for the incompressible flows.
@@ -115,8 +118,8 @@ public:
   inline void SetVelocity(unsigned long iPoint) final {
     velocity2(iPoint) = 0.0;
     for (unsigned long iDim = 0; iDim < nDim; iDim++) {
-      primitive(iPoint, iDim+indices.Velocity()) = solution(iPoint,iDim+1);
-      velocity2(iPoint) += pow(primitive(iPoint, iDim+indices.Velocity()), 2);
+      primitive(iPoint, iDim + indices.Velocity()) = solution(iPoint, iDim + 1);
+      velocity2(iPoint) += pow(primitive(iPoint, iDim + indices.Velocity()), 2);
     }
   }
 
@@ -124,7 +127,7 @@ public:
    * \brief Set the value of the temperature for incompressible flows with energy equation.
    * \param[in] iPoint - Point index.
    */
-  inline bool SetTemperature(unsigned long iPoint, su2double temperature, const su2double *tempLimits) {
+  inline bool SetTemperature(unsigned long iPoint, su2double temperature, const su2double* tempLimits) {
     primitive(iPoint, indices.Temperature()) = temperature;
     return (temperature <= tempLimits[0]) || (temperature >= tempLimits[1]);
   }
@@ -181,7 +184,7 @@ public:
    * \return Value of the velocity for the dimension <i>iDim</i>.
    */
   inline su2double GetVelocity(unsigned long iPoint, unsigned long iDim) const final {
-    return primitive(iPoint, iDim+indices.Velocity());
+    return primitive(iPoint, iDim + indices.Velocity());
   }
 
   /*!
@@ -197,10 +200,10 @@ public:
    * \param[in] valVector - Direction of projection.
    * \return Value of the projected velocity.
    */
-  inline su2double GetProjVel(unsigned long iPoint, const su2double *valVector) const final {
+  inline su2double GetProjVel(unsigned long iPoint, const su2double* valVector) const final {
     su2double projVel = 0.0;
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      projVel += primitive(iPoint, iDim+indices.Velocity())*valVector[iDim];
+      projVel += primitive(iPoint, iDim + indices.Velocity()) * valVector[iDim];
     return projVel;
   }
 
@@ -208,9 +211,8 @@ public:
    * \brief Set the velocity vector from the old solution.
    * \param[in] velocity - Pointer to the velocity.
    */
-  inline void SetVelocityOld(unsigned long iPoint, const su2double *velocity) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      solutionOld(iPoint,iDim+1) = velocity[iDim];
+  inline void SetVelocityOld(unsigned long iPoint, const su2double* velocity) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solutionOld(iPoint, iDim + 1) = velocity[iDim];
   }
 
   /*!
@@ -218,27 +220,23 @@ public:
    * \param[in] iPoint - Point index.
    */
   inline void SetVelResTruncErrorZero(unsigned long iPoint) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) resTruncError(iPoint,iDim+1) = 0.0;
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) resTruncError(iPoint, iDim + 1) = 0.0;
   }
 
   /*!
    * \brief Set all the primitive variables for incompressible flows.
    */
-  bool SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) final;
+  bool SetPrimVar(unsigned long iPoint, CFluidModel* fluidModel) final;
 
   /*!
    * \brief Set the specific heat Cp.
    */
-  inline void SetSpecificHeatCp(unsigned long iPoint, su2double cp) final {
-    primitive(iPoint, indices.CpTotal()) = cp;
-  }
+  inline void SetSpecificHeatCp(unsigned long iPoint, su2double cp) final { primitive(iPoint, indices.CpTotal()) = cp; }
 
   /*!
    * \brief Set the specific heat Cv.
    */
-  inline void SetSpecificHeatCv(unsigned long iPoint, su2double cv) final {
-    primitive(iPoint, indices.CvTotal()) = cv;
-  }
+  inline void SetSpecificHeatCv(unsigned long iPoint, su2double cv) final { primitive(iPoint, indices.CvTotal()) = cv; }
 
   /*!
    * \brief Get the specific heat at constant P of the flow.
@@ -293,8 +291,8 @@ public:
    * \param[in] iPoint - Point index.
    * \param[in] valVector - Pointer to the vector.
    */
-  inline void SetVelSolutionVector(unsigned long iPoint, const su2double *valVector) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint, iDim+1) = valVector[iDim];
+  inline void SetVelSolutionVector(unsigned long iPoint, const su2double* valVector) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint, iDim + 1) = valVector[iDim];
   }
 
   /*!
@@ -329,23 +327,22 @@ public:
    */
   inline void SetDensityTimeN1(unsigned long iPoint, su2double density) { densityTimeN1(iPoint) = density; }
 
-    /*!
+  /*!
    * \brief Set the BC flag to true of the point.
    * \param[in] iPoint - Point index.
    */
   inline void SetStrongBC(unsigned long iPoint) { strongBC(iPoint) = true; }
-  
+
   /*!
    * \brief Get the BC flag of the point
    * \param[in] iPoint - Point index.
    * \return The boolean flag of the strong boundary condition.
    */
   inline bool GetStrongBC(unsigned long iPoint) const final { return strongBC(iPoint); }
-  
+
   /*!
    * \brief Set the BC flag to false of the point.
    * \param[in] iPoint - Point index.
    */
   inline void ResetStrongBC(unsigned long iPoint) { strongBC(iPoint) = false; }
-  
 };

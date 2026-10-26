@@ -34,20 +34,20 @@
 template <class>
 struct CPrimitiveIndices;
 
-class CFlowOutput : public CFVMOutput{
-protected:
+class CFlowOutput : public CFVMOutput {
+ protected:
   unsigned long lastInnerIter;
 
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CFlowOutput(const CConfig *config, unsigned short nDim, bool femOutput);
+  CFlowOutput(const CConfig* config, unsigned short nDim, bool femOutput);
 
   /*!
    * \brief Add turboperformance outputs as history field
    * \param[in] nZone - Number of zones in problem
-  */
+   */
   void AddTurboOutput(unsigned short nZone);
 
   /*!
@@ -59,14 +59,14 @@ protected:
    * \param[in] iMarker - Index of the surface marker.
    * \param[in] iVertex - Index of the vertex on the marker.
    */
-  void LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver,
-                       unsigned long iPoint, unsigned short iMarker, unsigned long iVertex) override;
+  void LoadSurfaceData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint,
+                       unsigned short iMarker, unsigned long iVertex) override;
 
   /*!
    * \brief Add flow surface output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void AddAnalyzeSurfaceOutput(const CConfig *config);
+  void AddAnalyzeSurfaceOutput(const CConfig* config);
 
   /*!
    * \brief Set flow surface output field values
@@ -75,7 +75,7 @@ protected:
    * \param[in,out] config - Definition of the particular problem.
    * \param[in] output - Boolean indicating whether information should be written to screen
    */
-  void SetAnalyzeSurface(const CSolver* const* solver, const CGeometry *geometry, CConfig *config, bool output);
+  void SetAnalyzeSurface(const CSolver* const* solver, const CGeometry* geometry, CConfig* config, bool output);
 
   /*!
    * \brief Compute and Set flow species variance output field values
@@ -86,10 +86,10 @@ protected:
    * \param[in] surfaceMassFlowAbsTotal - Massflow on all Marker_Analyze
    * \param[in] surfaceAreaTotal - Area of all Marker_Analyze
    */
-  void SetAnalyzeSurfaceSpeciesVariance(const CSolver* const*solver, const CGeometry *geometry, CConfig *config,
-                                         const su2activematrix& surfaceSpeciesTotal,
-                                         const vector<su2double>& surfaceMassFlowAbsTotal,
-                                         const vector<su2double>& surfaceAreaTotal);
+  void SetAnalyzeSurfaceSpeciesVariance(const CSolver* const* solver, const CGeometry* geometry, CConfig* config,
+                                        const su2activematrix& surfaceSpeciesTotal,
+                                        const vector<su2double>& surfaceMassFlowAbsTotal,
+                                        const vector<su2double>& surfaceAreaTotal);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the Residual RMS (FVMComp, FVMInc, FVMNEMO).
@@ -117,12 +117,11 @@ protected:
   void LoadHistoryDataScalar(const CConfig* config, const CSolver* const* solver);
 
   /*!
-   * \brief Recompute history output field values that can be used as objective functions in the (multiphysics) discrete adjoint solver.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver - The container holding all solution data.
+   * \brief Recompute history output field values that can be used as objective functions in the (multiphysics) discrete
+   * adjoint solver. \param[in] config - Definition of the particular problem. \param[in] geometry - Geometrical
+   * definition of the problem. \param[in] solver - The container holding all solution data.
    */
-  void LoadCustomAndComboObjectiveFunctions(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadCustomAndComboObjectiveFunctions(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
   /*!
    * \brief Add scalar (turbulence/species) volume solution fields for a point (FVMComp, FVMInc, FVMNEMO).
@@ -176,7 +175,7 @@ protected:
    * \param[in] iPoint - Index of the point.
    */
   void LoadVolumeDataScalar(const CConfig* config, const CSolver* const* solver, const CGeometry* geometry,
-                             const unsigned long iPoint);
+                            const unsigned long iPoint);
 
   /*!
    * \brief Add aerodynamic coefficients as output fields
@@ -226,7 +225,7 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCpInverseDesign(CSolver *solver, const CGeometry *geometry, const CConfig *config);
+  void SetCpInverseDesign(CSolver* solver, const CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Add nearfield inverse design output as history fields
@@ -239,7 +238,7 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetNearfieldInverseDesign(CSolver *solver, const CGeometry *geometry, const CConfig *config);
+  void SetNearfieldInverseDesign(CSolver* solver, const CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the custom outputs.
@@ -247,7 +246,7 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCustomOutputs(const CSolver* const* solver, const CGeometry *geometry, const CConfig *config);
+  void SetCustomOutputs(const CSolver* const* solver, const CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Helper for custom outputs, converts variable names to indices and pointers which are then used
@@ -261,16 +260,14 @@ protected:
    * \param[in] velocityGradient - Velocity gradients
    * \return Value of the Q criteration at the node
    */
-  template<class T>
+  template <class T>
   su2double GetQCriterion(const T& velocityGradient) const {
-
     /*--- Make a 3D copy of the gradient so we do not have worry about nDim ---*/
 
     su2double gradVel[3][3] = {{0.0}};
 
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      for (unsigned short jDim = 0 ; jDim < nDim; jDim++)
-        gradVel[iDim][jDim] = velocityGradient[iDim][jDim];
+      for (unsigned short jDim = 0; jDim < nDim; jDim++) gradVel[iDim][jDim] = velocityGradient[iDim][jDim];
 
     /*--- q Criterion Eq 1.2 of HALLER, G. (2005). An objective definition of a vortex.
      Journal of Fluid Mechanics, 525, 1-26. doi:10.1017/S0022112004002526 ---*/
@@ -289,8 +286,8 @@ protected:
     su2double omega23 = 0.5 * (gradVel[1][2] - gradVel[2][1]);
 
     /*--- q = ||Omega|| - ||Strain|| ---*/
-    su2double q = 2*(pow(omega12,2) + pow(omega13,2) + pow(omega23,2)) -
-      (pow(s11,2) + pow(s22,2) + pow(s33,2) + 2*(pow(s12,2) + pow(s13,2) + pow(s23,2)));
+    su2double q = 2 * (pow(omega12, 2) + pow(omega13, 2) + pow(omega23, 2)) -
+                  (pow(s11, 2) + pow(s22, 2) + pow(s33, 2) + 2 * (pow(s12, 2) + pow(s13, 2) + pow(s23, 2)));
 
     return q;
   }
@@ -318,7 +315,7 @@ protected:
    * \brief Write information to meta data file
    * \param[in] config - Definition of the particular problem per zone.
    */
-  void WriteMetaData(const CConfig *config);
+  void WriteMetaData(const CConfig* config);
 
   /*!
    * \brief Write any additional files defined for the current solver.
@@ -326,7 +323,7 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - The container holding all solution data.
    */
-  void WriteAdditionalFiles(CConfig *config, CGeometry *geometry, CSolver **solverContainer) override;
+  void WriteAdditionalFiles(CConfig* config, CGeometry* geometry, CSolver** solverContainer) override;
 
   /*!
    * \brief Determines if the the volume output should be written.
@@ -335,19 +332,19 @@ protected:
    * \param[in] forceWriting - boolean that forces writing of volume output
    * \param[in] iFile - index to the file that we need to consider for volume output
    */
-  bool WriteVolumeOutput(CConfig *config, unsigned long iter, bool forceWriting, unsigned short iFile) override;
+  bool WriteVolumeOutput(CConfig* config, unsigned long iter, bool forceWriting, unsigned short iFile) override;
   /*!
    * \brief Write the forces breakdown file
    * \param[in] config - Definition of the particular problem per zone.
    * \param[in] flowSolver - The container holding all solution data.
    */
-  void WriteForcesBreakdown(const CConfig *config, const CSolver *flowSolver) const;
+  void WriteForcesBreakdown(const CConfig* config, const CSolver* flowSolver) const;
 
   /*!
    * \brief Set the time averaged output fields.
    * \param[in] config - Definition of the particular problem per zone.
    */
-  void SetTimeAveragedFields(const CConfig *config);
+  void SetTimeAveragedFields(const CConfig* config);
 
   /*!
    * \brief Load the time averaged output fields.
@@ -356,13 +353,14 @@ protected:
    * \param nodeTurb
    * \param config - Definition of the particular problem per zone.
    */
-  void LoadTimeAveragedData(unsigned long iPoint, const CVariable *nodeFlow, const CVariable *nodeTurb, const CConfig *config);
+  void LoadTimeAveragedData(unsigned long iPoint, const CVariable* nodeFlow, const CVariable* nodeTurb,
+                            const CConfig* config);
 
   /*!
    * \brief Write additional output for fixed CL mode.
    * \param[in] config - Definition of the particular problem per zone.
    */
-  void SetFixedCLScreenOutput(const CConfig *config);
+  void SetFixedCLScreenOutput(const CConfig* config);
 
   /*!
    * \brief Compute the ratio of the stochastic energy backscatter to the turbulent energy dissipation.
@@ -372,7 +370,8 @@ protected:
    * \param nodeTurb - Turbulence-model solver solution.
    * \return Stochastic energy backscatter ratio.
    */
-  inline su2double GetEnergyBackscatterRatio(unsigned long iPoint, const CConfig *config, const CVariable *nodeFlow, const CVariable *nodeTurb) {
+  inline su2double GetEnergyBackscatterRatio(unsigned long iPoint, const CConfig* config, const CVariable* nodeFlow,
+                                             const CVariable* nodeTurb) {
     const su2double rho = nodeFlow->GetDensity(iPoint);
     const su2double nuT = nodeFlow->GetEddyViscosity(iPoint) / rho;
     const su2double desLengthscale = max(nodeFlow->GetDESLengthScale(iPoint), 1e-10);
@@ -381,16 +380,16 @@ protected:
     const su2double threshold = config->GetSBSParam().stochFdThreshold;
     su2double strainMag = nodeFlow->GetStrainMag(iPoint);
     su2double tkeEstim = 0.0;
-    if (lesSensor > threshold) tkeEstim = pow(nuT/desLengthscale, 2);
+    if (lesSensor > threshold) tkeEstim = pow(nuT / desLengthscale, 2);
     const su2double csiX = nodeTurb->GetSolution(iPoint, 1);
     const su2double csiY = nodeTurb->GetSolution(iPoint, 2);
     const su2double csiZ = nodeTurb->GetSolution(iPoint, 3);
-    const su2double rXy = - mag * tkeEstim * csiZ;
-    const su2double rXz = + mag * tkeEstim * csiY;
-    const su2double rYz = - mag * tkeEstim * csiX;
+    const su2double rXy = -mag * tkeEstim * csiZ;
+    const su2double rXz = +mag * tkeEstim * csiY;
+    const su2double rYz = -mag * tkeEstim * csiX;
     const su2double energyResToMod = nuT * strainMag * strainMag;
     const auto vorticity = nodeFlow->GetVorticity(iPoint);
-    const su2double energyBackscatter = rXy*vorticity[2] - rXz*vorticity[1] + rYz*vorticity[0];
+    const su2double energyBackscatter = rXy * vorticity[2] - rXz * vorticity[1] + rYz * vorticity[0];
     const su2double energyBackscatterRatio = energyBackscatter / (energyResToMod + 1e-10);
     return energyBackscatterRatio;
   }

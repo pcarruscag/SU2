@@ -57,8 +57,8 @@ void CDiscAdjFluidIteration::Preprocess(COutput* output, CIntegration**** integr
   /*--- For the unsteady adjoint, load direct solutions from restart files. ---*/
 
   if (config[iZone]->GetTimeMarching() != TimeMarching::STEADY) {
-    const int directIter = static_cast<int>(config[iZone]->GetUnstAdjointIter()) -
-                            static_cast<int>(timeIter) - 2 + dualTime;
+    const int directIter =
+        static_cast<int>(config[iZone]->GetUnstAdjointIter()) - static_cast<int>(timeIter) - 2 + dualTime;
 
     /*--- For dual-time stepping we want to load the already converged solution at previous timesteps.
      * In general we only load one file and shift the previously loaded solutions, on the first we
@@ -116,7 +116,6 @@ void CDiscAdjFluidIteration::Preprocess(COutput* output, CIntegration**** integr
       if (config[iZone]->GetDeformMesh()) {
         solvers0[MESH_SOL]->LoadRestart(geometries, solver[iZone][iInst], config[iZone], directIter, true);
       }
-
     }
     if ((timeIter > 0) && dualTime) {
       /*--- Here the primal solutions (only working variables) are loaded and put in the correct order
@@ -126,7 +125,7 @@ void CDiscAdjFluidIteration::Preprocess(COutput* output, CIntegration**** integr
 
       /*--- Temporarily store the loaded volumes into old containers. ---*/
       if (config[iZone]->GetDynamicGrid()) {
-        for (auto iMesh=0; iMesh<=config[iZone]->GetnMGLevels();iMesh++) {
+        for (auto iMesh = 0; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
           geometries[iMesh]->nodes->SetVolumeOld();
           geometries[iMesh]->nodes->SetVolumeNOld();
           geometries[iMesh]->nodes->SetVolumeNM1Old();
@@ -143,7 +142,7 @@ void CDiscAdjFluidIteration::Preprocess(COutput* output, CIntegration**** integr
         for (auto iMesh = 0; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
           /*--- If negative iteration number, set default. ---*/
           if (directIter - 1 - dualTime2nd < 0) {
-            for(auto iPoint = 0ul; iPoint < geometries[iMesh]->GetnPoint(); iPoint++) {
+            for (auto iPoint = 0ul; iPoint < geometries[iMesh]->GetnPoint(); iPoint++) {
               geometries[iMesh]->nodes->SetVolume(iPoint, 0.0);
             }
           }
@@ -222,62 +221,60 @@ void CDiscAdjFluidIteration::Preprocess(COutput* output, CIntegration**** integr
 
   }  // if unsteady
 
-  SU2_OMP_PARALLEL_(if(solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+  SU2_OMP_PARALLEL_(if (solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+    /*--- Store flow solution also in the adjoint solver in order to be able to reset it later ---*/
 
-  /*--- Store flow solution also in the adjoint solver in order to be able to reset it later ---*/
+    if (timeIter == 0 || dualTime) {
+      auto setSolutionDirect = [&](CSolver** solvers, int adj, int primal, unsigned long nPoint) {
+        SU2_OMP_FOR_STAT(1024)
+        for (auto iPoint = 0ul; iPoint < nPoint; iPoint++)
+          solvers[adj]->GetNodes()->SetSolutionDirect(iPoint, solvers[primal]->GetNodes()->GetSolution(iPoint));
+        END_SU2_OMP_FOR
+      };
 
-  if (timeIter == 0 || dualTime) {
-    auto setSolutionDirect = [&](CSolver** solvers, int adj, int primal, unsigned long nPoint) {
-      SU2_OMP_FOR_STAT(1024)
-      for (auto iPoint = 0ul; iPoint < nPoint; iPoint++)
-        solvers[adj]->GetNodes()->SetSolutionDirect(iPoint, solvers[primal]->GetNodes()->GetSolution(iPoint));
-      END_SU2_OMP_FOR
-    };
-
-    for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
-      auto solvers = solver[iZone][iInst][iMesh];
-      setSolutionDirect(solvers, ADJFLOW_SOL, FLOW_SOL, geometries[iMesh]->GetnPoint());
+      for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
+        auto solvers = solver[iZone][iInst][iMesh];
+        setSolutionDirect(solvers, ADJFLOW_SOL, FLOW_SOL, geometries[iMesh]->GetnPoint());
+      }
+      if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
+        setSolutionDirect(solvers0, ADJTURB_SOL, TURB_SOL, geometries[MESH_0]->GetnPoint());
+      }
+      if (species) {
+        setSolutionDirect(solvers0, ADJSPECIES_SOL, SPECIES_SOL, geometries[MESH_0]->GetnPoint());
+      }
+      if (heat) {
+        setSolutionDirect(solvers0, ADJHEAT_SOL, HEAT_SOL, geometries[MESH_0]->GetnPoint());
+      }
+      if (radiation) {
+        setSolutionDirect(solvers0, ADJRAD_SOL, RAD_SOL, geometries[MESH_0]->GetnPoint());
+      }
     }
+
+    solvers0[ADJFLOW_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, 0, RUNTIME_ADJFLOW_SYS,
+                                         false);
+
     if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-      setSolutionDirect(solvers0, ADJTURB_SOL, TURB_SOL, geometries[MESH_0]->GetnPoint());
+      solvers0[ADJTURB_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, 0, RUNTIME_ADJTURB_SYS,
+                                           false);
     }
     if (species) {
-      setSolutionDirect(solvers0, ADJSPECIES_SOL, SPECIES_SOL, geometries[MESH_0]->GetnPoint());
+      solvers0[ADJSPECIES_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, 0,
+                                              RUNTIME_ADJSPECIES_SYS, false);
     }
     if (heat) {
-      setSolutionDirect(solvers0, ADJHEAT_SOL, HEAT_SOL, geometries[MESH_0]->GetnPoint());
+      solvers0[ADJHEAT_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, 0, RUNTIME_ADJHEAT_SYS,
+                                           false);
     }
     if (radiation) {
-      setSolutionDirect(solvers0, ADJRAD_SOL, RAD_SOL, geometries[MESH_0]->GetnPoint());
+      solvers0[ADJRAD_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, 0, RUNTIME_ADJRAD_SYS,
+                                          false);
     }
-  }
-
-  solvers0[ADJFLOW_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone],
-                                       MESH_0, 0, RUNTIME_ADJFLOW_SYS, false);
-
-  if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-    solvers0[ADJTURB_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone],
-                                         MESH_0, 0, RUNTIME_ADJTURB_SYS, false);
-  }
-  if (species) {
-    solvers0[ADJSPECIES_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone],
-                                            MESH_0, 0, RUNTIME_ADJSPECIES_SYS, false);
-  }
-  if (heat) {
-    solvers0[ADJHEAT_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone],
-                                         MESH_0, 0, RUNTIME_ADJHEAT_SYS, false);
-  }
-  if (radiation) {
-    solvers0[ADJRAD_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone],
-                                        MESH_0, 0, RUNTIME_ADJRAD_SYS, false);
-  }
-
   }
   END_SU2_OMP_PARALLEL
 }
 
 void CDiscAdjFluidIteration::LoadUnsteadySolution(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                                                   unsigned short iZone, unsigned short iInst, int directIter) {
+                                                  unsigned short iZone, unsigned short iInst, int directIter) {
   SU2_ZONE_SCOPED
 
   auto solvers = solver[iZone][iInst];
@@ -302,12 +299,13 @@ void CDiscAdjFluidIteration::LoadUnsteadySolution(CGeometry**** geometry, CSolve
   } else {
     /*--- If there is no solution file we set the freestream condition ---*/
     if (rank == MASTER_NODE)
-      cout << " Setting freestream conditions at direct iteration " << directIter << " for zone " << iZone << "." << endl;
+      cout << " Setting freestream conditions at direct iteration " << directIter << " for zone " << iZone << "."
+           << endl;
 
     for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
       solvers[iMesh][FLOW_SOL]->SetFreeStreamSolution(config[iZone]);
-      solvers[iMesh][FLOW_SOL]->Preprocessing(geometries[iMesh], solvers[iMesh], config[iZone], iMesh,
-                                              directIter, RUNTIME_FLOW_SYS, true);
+      solvers[iMesh][FLOW_SOL]->Preprocessing(geometries[iMesh], solvers[iMesh], config[iZone], iMesh, directIter,
+                                              RUNTIME_FLOW_SYS, true);
       if (turbulent) {
         solvers[iMesh][TURB_SOL]->SetFreeStreamSolution(config[iZone]);
         solvers[iMesh][TURB_SOL]->Postprocessing(geometries[iMesh], solvers[iMesh], config[iZone], iMesh);
@@ -330,30 +328,28 @@ void CDiscAdjFluidIteration::IterateDiscAdj(CGeometry**** geometry, CSolver*****
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
 
-  SU2_OMP_PARALLEL_(if(solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+  SU2_OMP_PARALLEL_(if (solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+    /*--- Extract the adjoints of the conservative input variables and store them for the next iteration ---*/
 
-  /*--- Extract the adjoints of the conservative input variables and store them for the next iteration ---*/
+    if (config[iZone]->GetFluidProblem()) {
+      solvers0[ADJFLOW_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
 
-  if (config[iZone]->GetFluidProblem()) {
-    solvers0[ADJFLOW_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
+      solvers0[ADJFLOW_SOL]->ExtractAdjointVariables(geometry0, config[iZone]);
+    }
+    if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
+      solvers0[ADJTURB_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
+    }
+    if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+      solvers0[ADJSPECIES_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
+    }
+    if (config[iZone]->GetWeaklyCoupledHeat()) {
+      solvers0[ADJHEAT_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
+    }
+    if (config[iZone]->AddRadiation()) {
+      solvers0[ADJRAD_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
 
-    solvers0[ADJFLOW_SOL]->ExtractAdjointVariables(geometry0, config[iZone]);
-  }
-  if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-    solvers0[ADJTURB_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
-  }
-  if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
-    solvers0[ADJSPECIES_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
-  }
-  if (config[iZone]->GetWeaklyCoupledHeat()) {
-    solvers0[ADJHEAT_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
-  }
-  if (config[iZone]->AddRadiation()) {
-    solvers0[ADJRAD_SOL]->ExtractAdjointSolution(geometry0, config[iZone], crossTerm);
-
-    solvers0[ADJRAD_SOL]->ExtractAdjointVariables(geometry0, config[iZone]);
-  }
-
+      solvers0[ADJRAD_SOL]->ExtractAdjointVariables(geometry0, config[iZone]);
+    }
   }
   END_SU2_OMP_PARALLEL
 }
@@ -367,34 +363,32 @@ void CDiscAdjFluidIteration::InitializeAdjoint(CSolver***** solver, CGeometry***
   AD::ResizeAdjoints();
   AD::BeginUseAdjoints();
 
-  SU2_OMP_PARALLEL_(if(solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+  SU2_OMP_PARALLEL_(if (solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+    /*--- Initialize the adjoints the conservative variables ---*/
 
-  /*--- Initialize the adjoints the conservative variables ---*/
+    if (config[iZone]->GetFluidProblem()) {
+      solvers0[ADJFLOW_SOL]->SetAdjointOutput(geometry0, config[iZone]);
+    }
 
-  if (config[iZone]->GetFluidProblem()) {
-    solvers0[ADJFLOW_SOL]->SetAdjointOutput(geometry0, config[iZone]);
-  }
+    if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
+      solvers0[ADJTURB_SOL]->SetAdjointOutput(geometry0, config[iZone]);
+    }
 
-  if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-    solvers0[ADJTURB_SOL]->SetAdjointOutput(geometry0, config[iZone]);
-  }
+    if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+      solvers0[ADJSPECIES_SOL]->SetAdjointOutput(geometry0, config[iZone]);
+    }
 
-  if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
-    solvers0[ADJSPECIES_SOL]->SetAdjointOutput(geometry0, config[iZone]);
-  }
+    if (config[iZone]->GetWeaklyCoupledHeat()) {
+      solvers0[ADJHEAT_SOL]->SetAdjointOutput(geometry0, config[iZone]);
+    }
 
-  if (config[iZone]->GetWeaklyCoupledHeat()) {
-    solvers0[ADJHEAT_SOL]->SetAdjointOutput(geometry0, config[iZone]);
-  }
+    if (config[iZone]->AddRadiation()) {
+      solvers0[ADJRAD_SOL]->SetAdjointOutput(geometry0, config[iZone]);
+    }
 
-  if (config[iZone]->AddRadiation()) {
-    solvers0[ADJRAD_SOL]->SetAdjointOutput(geometry0, config[iZone]);
-  }
-
-  if (config[iZone]->GetFluidProblem() && !config[iZone]->GetMultizoneProblem()) {
-    solvers0[FLOW_SOL]->SetVertexTractionsAdjoint(geometry0, config[iZone]);
-  }
-
+    if (config[iZone]->GetFluidProblem() && !config[iZone]->GetMultizoneProblem()) {
+      solvers0[FLOW_SOL]->SetVertexTractionsAdjoint(geometry0, config[iZone]);
+    }
   }
   END_SU2_OMP_PARALLEL
 
@@ -407,57 +401,52 @@ void CDiscAdjFluidIteration::RegisterInput(CSolver***** solver, CGeometry**** ge
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
 
-  SU2_OMP_PARALLEL_(if(solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
-
-  bool adDebugMeshCoordinates = false;
-  if(config[iZone]->GetDiscreteAdjointDebug() &&
-     config[iZone]->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES) {
-    cout << "Register additional SOLUTION VARIABLES for tag debug mode (zone " << iZone << ")." << endl;
-    adDebugMeshCoordinates = true;
-  }
-
-  if (kindRecording == RECORDING::SOLUTION_VARIABLES ||
-      kindRecording == RECORDING::SOLUTION_AND_MESH ||
-      adDebugMeshCoordinates) {
-
-    /*--- Register flow and turbulent variables as input ---*/
-
-    if (config[iZone]->GetFluidProblem()) {
-      solvers0[ADJFLOW_SOL]->RegisterSolution(geometry0, config[iZone]);
-
-      solvers0[ADJFLOW_SOL]->RegisterVariables(geometry0, config[iZone]);
+  SU2_OMP_PARALLEL_(if (solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+    bool adDebugMeshCoordinates = false;
+    if (config[iZone]->GetDiscreteAdjointDebug() &&
+        config[iZone]->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES) {
+      cout << "Register additional SOLUTION VARIABLES for tag debug mode (zone " << iZone << ")." << endl;
+      adDebugMeshCoordinates = true;
     }
 
-    if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-      solvers0[ADJTURB_SOL]->RegisterSolution(geometry0, config[iZone]);
+    if (kindRecording == RECORDING::SOLUTION_VARIABLES || kindRecording == RECORDING::SOLUTION_AND_MESH ||
+        adDebugMeshCoordinates) {
+      /*--- Register flow and turbulent variables as input ---*/
+
+      if (config[iZone]->GetFluidProblem()) {
+        solvers0[ADJFLOW_SOL]->RegisterSolution(geometry0, config[iZone]);
+
+        solvers0[ADJFLOW_SOL]->RegisterVariables(geometry0, config[iZone]);
+      }
+
+      if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
+        solvers0[ADJTURB_SOL]->RegisterSolution(geometry0, config[iZone]);
+      }
+      if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+        solvers0[ADJSPECIES_SOL]->RegisterSolution(geometry0, config[iZone]);
+      }
+      if (config[iZone]->GetWeaklyCoupledHeat()) {
+        solvers0[ADJHEAT_SOL]->RegisterSolution(geometry0, config[iZone]);
+      }
+      if (config[iZone]->AddRadiation()) {
+        solvers0[ADJRAD_SOL]->RegisterSolution(geometry0, config[iZone]);
+
+        solvers0[ADJRAD_SOL]->RegisterVariables(geometry0, config[iZone]);
+      }
     }
-    if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
-      solvers0[ADJSPECIES_SOL]->RegisterSolution(geometry0, config[iZone]);
+
+    if (kindRecording == RECORDING::MESH_COORDS || kindRecording == RECORDING::SOLUTION_AND_MESH) {
+      /*--- Register node coordinates as input ---*/
+      geometry0->RegisterCoordinates();
     }
-    if (config[iZone]->GetWeaklyCoupledHeat()) {
-      solvers0[ADJHEAT_SOL]->RegisterSolution(geometry0, config[iZone]);
+
+    if (kindRecording == RECORDING::MESH_DEFORM) {
+      /*--- Undeformed mesh coordinates ---*/
+      solvers0[ADJMESH_SOL]->RegisterSolution(geometry0, config[iZone]);
+
+      /*--- Boundary displacements ---*/
+      solvers0[ADJMESH_SOL]->RegisterVariables(geometry0, config[iZone]);
     }
-    if (config[iZone]->AddRadiation()) {
-      solvers0[ADJRAD_SOL]->RegisterSolution(geometry0, config[iZone]);
-
-      solvers0[ADJRAD_SOL]->RegisterVariables(geometry0, config[iZone]);
-    }
-  }
-
-  if (kindRecording == RECORDING::MESH_COORDS ||
-      kindRecording == RECORDING::SOLUTION_AND_MESH) {
-
-    /*--- Register node coordinates as input ---*/
-    geometry0->RegisterCoordinates();
-  }
-
-  if (kindRecording == RECORDING::MESH_DEFORM) {
-    /*--- Undeformed mesh coordinates ---*/
-    solvers0[ADJMESH_SOL]->RegisterSolution(geometry0, config[iZone]);
-
-    /*--- Boundary displacements ---*/
-    solvers0[ADJMESH_SOL]->RegisterVariables(geometry0, config[iZone]);
-  }
   }
   END_SU2_OMP_PARALLEL
 }
@@ -469,8 +458,7 @@ void CDiscAdjFluidIteration::SetDependencies(CSolver***** solver, CGeometry**** 
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
 
-  if ((kindRecording == RECORDING::MESH_COORDS) ||
-      (kindRecording == RECORDING::CLEAR_INDICES) ||
+  if ((kindRecording == RECORDING::MESH_COORDS) || (kindRecording == RECORDING::CLEAR_INDICES) ||
       (kindRecording == RECORDING::SOLUTION_AND_MESH)) {
     /*--- Update geometry to get the influence on other geometry variables (normals, volume etc) ---*/
 
@@ -481,43 +469,42 @@ void CDiscAdjFluidIteration::SetDependencies(CSolver***** solver, CGeometry**** 
     CGeometry::ComputeWallDistance(config, geometry, iZone);
   }
 
-  SU2_OMP_PARALLEL_(if(solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+  SU2_OMP_PARALLEL_(if (solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+    /*--- Compute coupling between flow, turbulent and species equations ---*/
+    solvers0[FLOW_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
+    solvers0[FLOW_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
+    solvers0[FLOW_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
 
-  /*--- Compute coupling between flow, turbulent and species equations ---*/
-  solvers0[FLOW_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
-  solvers0[FLOW_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-  solvers0[FLOW_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-
-  if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-    solvers0[TURB_SOL]->Postprocessing(geometry0, solvers0,
-                                                           config[iZone], MESH_0);
-    solvers0[TURB_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-    solvers0[TURB_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-  }
-  if (config[iZone]->GetBoolTurbomachinery()) {
-    solvers0[FLOW_SOL]->PreprocessAverage(solvers0, geometry0, config[iZone], INFLOW);
-    solvers0[FLOW_SOL]->PreprocessAverage(solvers0, geometry0, config[iZone], OUTFLOW);
-    solvers0[FLOW_SOL]->TurboAverageProcess(solvers0, geometry0, config[iZone], INFLOW);
-    solvers0[FLOW_SOL]->TurboAverageProcess(solvers0, geometry0, config[iZone], OUTFLOW);
-    if (config[iZone]->GetBoolGiles() && config[iZone]->GetSpatialFourier()){
-      auto convBoundNumerics = numerics[iZone][iInst][MESH_0][FLOW_SOL][CONV_BOUND_TERM + omp_get_thread_num()*MAX_TERMS];
-      solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], convBoundNumerics, INFLOW);
-      solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], convBoundNumerics, OUTFLOW);
+    if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
+      solvers0[TURB_SOL]->Postprocessing(geometry0, solvers0, config[iZone], MESH_0);
+      solvers0[TURB_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
+      solvers0[TURB_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
     }
-  }
-  if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
-    solvers0[SPECIES_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
-    solvers0[SPECIES_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-    solvers0[SPECIES_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-  }
-  if (config[iZone]->GetWeaklyCoupledHeat()) {
-    solvers0[HEAT_SOL]->SetHeatfluxAreas(geometry0, config[iZone]);
-    solvers0[HEAT_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_HEAT_SYS, true);
-    solvers0[HEAT_SOL]->Postprocessing(geometry0, solvers0, config[iZone], MESH_0);
-    solvers0[HEAT_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-    solvers0[HEAT_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
-  }
-
+    if (config[iZone]->GetBoolTurbomachinery()) {
+      solvers0[FLOW_SOL]->PreprocessAverage(solvers0, geometry0, config[iZone], INFLOW);
+      solvers0[FLOW_SOL]->PreprocessAverage(solvers0, geometry0, config[iZone], OUTFLOW);
+      solvers0[FLOW_SOL]->TurboAverageProcess(solvers0, geometry0, config[iZone], INFLOW);
+      solvers0[FLOW_SOL]->TurboAverageProcess(solvers0, geometry0, config[iZone], OUTFLOW);
+      if (config[iZone]->GetBoolGiles() && config[iZone]->GetSpatialFourier()) {
+        auto convBoundNumerics =
+            numerics[iZone][iInst][MESH_0][FLOW_SOL][CONV_BOUND_TERM + omp_get_thread_num() * MAX_TERMS];
+        solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], convBoundNumerics, INFLOW);
+        solvers0[FLOW_SOL]->PreprocessBCGiles(geometry0, config[iZone], convBoundNumerics, OUTFLOW);
+      }
+    }
+    if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+      solvers0[SPECIES_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS,
+                                           true);
+      solvers0[SPECIES_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
+      solvers0[SPECIES_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
+    }
+    if (config[iZone]->GetWeaklyCoupledHeat()) {
+      solvers0[HEAT_SOL]->SetHeatfluxAreas(geometry0, config[iZone]);
+      solvers0[HEAT_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_HEAT_SYS, true);
+      solvers0[HEAT_SOL]->Postprocessing(geometry0, solvers0, config[iZone], MESH_0);
+      solvers0[HEAT_SOL]->InitiateComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
+      solvers0[HEAT_SOL]->CompleteComms(geometry0, config[iZone], MpiQuantities::SOLUTION);
+    }
   }
   END_SU2_OMP_PARALLEL
 
@@ -534,29 +521,27 @@ void CDiscAdjFluidIteration::RegisterOutput(CSolver***** solver, CGeometry**** g
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
 
-  SU2_OMP_PARALLEL_(if(solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+  SU2_OMP_PARALLEL_(if (solvers0[ADJFLOW_SOL]->GetHasHybridParallel())) {
+    /*--- Register conservative variables as output of the iteration ---*/
 
-  /*--- Register conservative variables as output of the iteration ---*/
-
-  if (config[iZone]->GetFluidProblem()) {
-    solvers0[ADJFLOW_SOL]->RegisterOutput(geometry0, config[iZone]);
-  }
-  if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
-    solvers0[ADJTURB_SOL]->RegisterOutput(geometry0, config[iZone]);
-  }
-  if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
-    solvers0[ADJSPECIES_SOL]->RegisterOutput(geometry0, config[iZone]);
-  }
-  if (config[iZone]->GetWeaklyCoupledHeat()) {
-    solvers0[ADJHEAT_SOL]->RegisterOutput(geometry0, config[iZone]);
-  }
-  if (config[iZone]->AddRadiation()) {
-    solvers0[ADJRAD_SOL]->RegisterOutput(geometry0, config[iZone]);
-  }
-  if (config[iZone]->GetFluidProblem() && !config[iZone]->GetMultizoneProblem()) {
-    solvers0[FLOW_SOL]->RegisterVertexTractions(geometry0, config[iZone]);
-  }
-
+    if (config[iZone]->GetFluidProblem()) {
+      solvers0[ADJFLOW_SOL]->RegisterOutput(geometry0, config[iZone]);
+    }
+    if (turbulent && !config[iZone]->GetFrozenViscDisc()) {
+      solvers0[ADJTURB_SOL]->RegisterOutput(geometry0, config[iZone]);
+    }
+    if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+      solvers0[ADJSPECIES_SOL]->RegisterOutput(geometry0, config[iZone]);
+    }
+    if (config[iZone]->GetWeaklyCoupledHeat()) {
+      solvers0[ADJHEAT_SOL]->RegisterOutput(geometry0, config[iZone]);
+    }
+    if (config[iZone]->AddRadiation()) {
+      solvers0[ADJRAD_SOL]->RegisterOutput(geometry0, config[iZone]);
+    }
+    if (config[iZone]->GetFluidProblem() && !config[iZone]->GetMultizoneProblem()) {
+      solvers0[FLOW_SOL]->RegisterVertexTractions(geometry0, config[iZone]);
+    }
   }
   END_SU2_OMP_PARALLEL
 }
@@ -573,8 +558,7 @@ bool CDiscAdjFluidIteration::Monitor(COutput* output, CIntegration**** integrati
   /*--- Write the convergence history for the fluid (only screen output) ---*/
 
   output->SetHistoryOutput(geometry[iZone][INST_0][MESH_0], solver[iZone][INST_0][MESH_0], config[iZone],
-                            config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(),
-                            config[iZone]->GetInnerIter());
+                           config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(), config[iZone]->GetInnerIter());
 
   return output->GetConvergence();
 }

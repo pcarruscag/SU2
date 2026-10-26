@@ -39,7 +39,6 @@ class Solution;
 }
 #endif
 
-
 /*!
  * \class CFluidCantera
  * \brief Child class for defining reacting incompressible ideal gas mixture model.
@@ -48,33 +47,33 @@ class Solution;
 class CFluidCantera final : public CFluidModel {
  private:
 #ifdef HAVE_CANTERA
-  const size_t n_species_mixture;           /*!< \brief Number of species in mixture. */
-  const su2double Pressure_Thermodynamic; /*!< \brief Constant pressure thermodynamic. */
-  const su2double Prandtl_Turb_Number;    /*!< \brief Prandlt turbulent number.*/
-  const su2double Schmidt_Turb_Number;    /*!< \brief Schmidt turbulent number.*/
-  const string Transport_Model;           /*!< \brief Transport model used for computing mixture properties*/
-  const string Chemical_MechanismFile;    /*!< \brief Chemical reaction mechanism used for in cantera*/
-  const string Phase_Name;                /*!< \brief Name of the phase used for in cantera*/
-  const bool Combustion;                  /*!< \brief Flag for problems involving combustion.*/
+  const size_t n_species_mixture;            /*!< \brief Number of species in mixture. */
+  const su2double Pressure_Thermodynamic;    /*!< \brief Constant pressure thermodynamic. */
+  const su2double Prandtl_Turb_Number;       /*!< \brief Prandlt turbulent number.*/
+  const su2double Schmidt_Turb_Number;       /*!< \brief Schmidt turbulent number.*/
+  const string Transport_Model;              /*!< \brief Transport model used for computing mixture properties*/
+  const string Chemical_MechanismFile;       /*!< \brief Chemical reaction mechanism used for in cantera*/
+  const string Phase_Name;                   /*!< \brief Name of the phase used for in cantera*/
+  const bool Combustion;                     /*!< \brief Flag for problems involving combustion.*/
   const su2double Chemistry_Min_Temperature; /*!< \brief Temperature below which the chemistry is skipped. */
   const bool Correction_Velocity;            /*!< \brief The diffusive species fluxes are corrected to sum to zero. */
 
-  su2double Heat_Release{0.0};                 /*!< \brief heat release due to combustion */
-  bool temperatureIterationFailed{false};                     /*!< \brief The last temperature-from-enthalpy iteration did not converge. */
-  double minTemperature{0.0};                  /*!< \brief Lower temperature bound of the Newton iteration. */
-  double maxTemperature{0.0};                  /*!< \brief Upper temperature bound of the Newton iteration. */
-  double temperatureGuess{0.0};                /*!< \brief Start of the next temperature iteration, 0 if unset. */
-  const std::shared_ptr<Cantera::Solution> sol;      /*!< \brief Object needed to describe a chemically-reacting solution*/
-  std::vector<size_t> speciesIndices;          /*!< \brief Mechanism index of each transported species. */
-  std::vector<su2double> chemicalSourceTerm;   /*!< \brief Chemical source term of the transported species. */
+  su2double Heat_Release{0.0};            /*!< \brief heat release due to combustion */
+  bool temperatureIterationFailed{false}; /*!< \brief The last temperature-from-enthalpy iteration did not converge. */
+  double minTemperature{0.0};             /*!< \brief Lower temperature bound of the Newton iteration. */
+  double maxTemperature{0.0};             /*!< \brief Upper temperature bound of the Newton iteration. */
+  double temperatureGuess{0.0};           /*!< \brief Start of the next temperature iteration, 0 if unset. */
+  const std::shared_ptr<Cantera::Solution> sol;  /*!< \brief Object needed to describe a chemically-reacting solution*/
+  std::vector<size_t> speciesIndices;            /*!< \brief Mechanism index of each transported species. */
+  std::vector<su2double> chemicalSourceTerm;     /*!< \brief Chemical source term of the transported species. */
   std::vector<su2double> chemicalSourceJacobian; /*!< \brief Diagonal sink Jacobian of the transported species. */
-  std::vector<su2double> enthalpyFormation;    /*!< \brief Enthalpy of formation of the transported species. */
-  const std::vector<double> molarMasses;             /*!< \brief Molar masses of all mechanism species. */
-  std::vector<double> massFractions;           /*!< \brief Mass fractions of all mechanism species. */
-  std::vector<double> netProductionRates;      /*!< \brief Net production rates of all mechanism species. */
-  std::vector<double> destructionRates;        /*!< \brief Destruction rates of all mechanism species. */
-  mutable std::vector<double> massDiffusivity; /*!< \brief Mass diffusivity of all mechanism species. */
-  mutable std::vector<double> enthalpiesSpecies;   /*!< \brief Molar enthalpies of all mechanism species. */
+  std::vector<su2double> enthalpyFormation;      /*!< \brief Enthalpy of formation of the transported species. */
+  const std::vector<double> molarMasses;         /*!< \brief Molar masses of all mechanism species. */
+  std::vector<double> massFractions;             /*!< \brief Mass fractions of all mechanism species. */
+  std::vector<double> netProductionRates;        /*!< \brief Net production rates of all mechanism species. */
+  std::vector<double> destructionRates;          /*!< \brief Destruction rates of all mechanism species. */
+  mutable std::vector<double> massDiffusivity;   /*!< \brief Mass diffusivity of all mechanism species. */
+  mutable std::vector<double> enthalpiesSpecies; /*!< \brief Molar enthalpies of all mechanism species. */
   mutable std::vector<double> specificHeatSpecies; /*!< \brief Molar heat capacities of all mechanism species. */
   mutable su2double laminarViscosity{0.0};         /*!< \brief Laminar viscosity at the current state. */
   mutable su2double laminarConductivity{0.0};      /*!< \brief Laminar thermal conductivity at the current state. */

@@ -32,14 +32,11 @@
 
 #include "CFileWriter.hpp"
 
-
-class CTecplotBinaryFileWriter final: public CFileWriter{
-
+class CTecplotBinaryFileWriter final : public CFileWriter {
   unsigned long timeIter;  //!< Current value of the time iteration
-  su2double timeStep;       //!< Current value of the time step
+  su2double timeStep;      //!< Current value of the time step
 
-public:
-
+ public:
   /*!
    * \brief File extension
    */
@@ -51,8 +48,7 @@ public:
    * \param[in] valTimeIter - The current time iteration
    * \param[in] valTimeStep - The current physical time step value
    */
-  CTecplotBinaryFileWriter(CParallelDataSorter* valDataSorter,
-                           unsigned long valTimeIter, su2double valTimeStep);
+  CTecplotBinaryFileWriter(CParallelDataSorter* valDataSorter, unsigned long valTimeIter, su2double valTimeStep);
 
   /*!
    * \brief Destructor
@@ -63,7 +59,7 @@ public:
    * \brief Write sorted data to file in tecplot binary file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
+  void WriteData(string filename) override;
 
   /*!
    * \brief Calculate the partitioning of nodes to determine:
@@ -71,13 +67,12 @@ public:
    * (b) How many nodes are held by each partition.
    */
   class NodePartitioner {
-  public:
+   public:
     /*!
      * \param[in] globalNumNodes - The total number of nodes being output
      * \param[in] numRanks - The number of MPI ranks involved in the output
      */
-    NodePartitioner(unsigned long globalNumNodes, int numRanks)
-      : mNumRanks(numRanks) {
+    NodePartitioner(unsigned long globalNumNodes, int numRanks) : mNumRanks(numRanks) {
       /* rank i has (1-based) global nodes m_node_range[i] + 1 through m_node_range[i + 1] */
       unsigned long nodesPerRank = globalNumNodes / numRanks;
       unsigned long numExtraNodes = globalNumNodes - nodesPerRank * numRanks;
@@ -99,15 +94,11 @@ public:
      * \param owningRank[out] - The MPI rank that owns (will output) the global node
      * \param nodeNumber[out] - The rank-local node number for the given global node number
      */
-    void GetOwningRankAndNodeNumber(unsigned long globalNodeNumber, int &owningRank, unsigned long &nodeNumber)
-    {
+    void GetOwningRankAndNodeNumber(unsigned long globalNodeNumber, int& owningRank, unsigned long& nodeNumber) {
       owningRank = static_cast<int>(globalNodeNumber / mNodeRange[1]);
-      if (owningRank >= mNumRanks)
-        owningRank = mNumRanks - 1;
-      while(globalNodeNumber > mNodeRange[owningRank + 1])
-        ++owningRank;
-      while(globalNodeNumber <= mNodeRange[owningRank])
-        --owningRank;
+      if (owningRank >= mNumRanks) owningRank = mNumRanks - 1;
+      while (globalNodeNumber > mNodeRange[owningRank + 1]) ++owningRank;
+      while (globalNodeNumber <= mNodeRange[owningRank]) --owningRank;
       nodeNumber = globalNodeNumber - mNodeRange[owningRank];
     }
 
@@ -116,17 +107,15 @@ public:
      * \param whichRank[in] - The MPI rank
      * \ret - The number of nodes that will be output by the give MPI rank.
      */
-    int64_t GetRankNumNodes(int whichRank)
-    {
+    int64_t GetRankNumNodes(int whichRank) {
       return static_cast<int64_t>(mNodeRange[whichRank + 1] - mNodeRange[whichRank]);
     }
 
-  private:
+   private:
     int mNumRanks;
     vector<unsigned long> mNodeRange;
   };
 
-  int64_t GetHaloNodeNumber(unsigned long globalNodeNumber, unsigned long lastLocalNode, vector<unsigned long> const &haloNodeList);
-
+  int64_t GetHaloNodeNumber(unsigned long globalNodeNumber, unsigned long lastLocalNode,
+                            vector<unsigned long> const& haloNodeList);
 };
-

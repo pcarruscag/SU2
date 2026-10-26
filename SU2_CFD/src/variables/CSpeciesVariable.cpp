@@ -39,14 +39,13 @@ CSpeciesVariable::CSpeciesVariable(const su2double* speciesInf, unsigned long np
   }
 
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      solution(iPoint, iVar) = speciesInf[iVar];
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) = speciesInf[iVar];
 
   solutionOld = solution;
 
   /*--- Allocate and initialize solution for the dual time strategy ---*/
   bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                   (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   if (dualTime) {
     solutionTimeN = solution;

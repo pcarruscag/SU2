@@ -28,10 +28,8 @@
 #pragma once
 #include "CFileWriter.hpp"
 
-class CSU2FileWriter final: public CFileWriter{
-
-public:
-
+class CSU2FileWriter final : public CFileWriter {
+ public:
   /*!
    * \brief File extension
    */
@@ -47,7 +45,5 @@ public:
    * \brief Write sorted data to file in SU2 ASCII file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };
-

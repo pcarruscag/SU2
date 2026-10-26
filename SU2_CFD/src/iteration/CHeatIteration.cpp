@@ -38,8 +38,8 @@ void CHeatIteration::Iterate(COutput* output, CIntegration**** integration, CGeo
 
   config[iZone]->SetGlobalParam(MainSolver::HEAT_EQUATION, RUNTIME_HEAT_SYS);
 
-  integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config,
-                                                                    RUNTIME_HEAT_SYS, iZone, iInst);
+  integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_HEAT_SYS, iZone,
+                                                           iInst);
 }
 
 void CHeatIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
@@ -51,15 +51,12 @@ void CHeatIteration::Update(COutput* output, CIntegration**** integration, CGeom
   /*--- Update dual time solver ---*/
   if ((config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
       (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) {
-
     for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
-      integration[iZone][iInst][HEAT_SOL]->SetDualTimeSolver(geometry[iZone][iInst][iMesh],
-                                                                      solver[iZone][iInst][iMesh][HEAT_SOL],
-                                                                      config[iZone], iMesh);
+      integration[iZone][iInst][HEAT_SOL]->SetDualTimeSolver(
+          geometry[iZone][iInst][iMesh], solver[iZone][iInst][iMesh][HEAT_SOL], config[iZone], iMesh);
 
-      integration[iZone][iInst][HEAT_SOL]->SetDualTimeGeometry(geometry[iZone][iInst][iMesh],
-                                                                        solver[iZone][iInst][iMesh][MESH_SOL],
-                                                                        config[iZone], iMesh);
+      integration[iZone][iInst][HEAT_SOL]->SetDualTimeGeometry(
+          geometry[iZone][iInst][iMesh], solver[iZone][iInst][iMesh][MESH_SOL], config[iZone], iMesh);
     }
   }
 }

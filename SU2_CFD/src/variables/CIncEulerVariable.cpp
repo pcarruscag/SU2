@@ -29,26 +29,25 @@
 #include "../../include/fluid/CFluidModel.hpp"
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 
-CIncEulerVariable::CIncEulerVariable(su2double pressure, const su2double *velocity, su2double enthalpy,
-                                     unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config)
-  : CFlowVariable(npoint, ndim, nvar, ndim + 10,
-                  ndim + (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED ? 2 : 4), config),
-    indices(ndim, 0) {
-
+CIncEulerVariable::CIncEulerVariable(su2double pressure, const su2double* velocity, su2double enthalpy,
+                                     unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                                     const CConfig* config)
+    : CFlowVariable(npoint, ndim, nvar, ndim + 10,
+                    ndim + (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED ? 2 : 4), config),
+      indices(ndim, 0) {
   const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+                        (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
   const bool classicalRk4 = (config->GetKindTimeIntSchemeFlow() == CLASSICAL_RK4_EXPLICIT);
-  temperatureLimits[0]= config->GetTemperatureLimits(0);
-  temperatureLimits[1]= config->GetTemperatureLimits(1);
+  temperatureLimits[0] = config->GetTemperatureLimits(0);
+  temperatureLimits[1] = config->GetTemperatureLimits(1);
 
   /*--- Solution initialization ---*/
 
   su2double valSolution[5] = {pressure, velocity[0], velocity[1], enthalpy, enthalpy};
-  if(nDim==3) valSolution[3] = velocity[2];
+  if (nDim == 3) valSolution[3] = velocity[2];
 
-  for(unsigned long iPoint=0; iPoint<nPoint; ++iPoint)
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      solution(iPoint,iVar) = valSolution[iVar];
+  for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) = valSolution[iVar];
 
   solutionOld = solution;
 
@@ -79,15 +78,14 @@ CIncEulerVariable::CIncEulerVariable(su2double pressure, const su2double *veloci
   }
 }
 
-bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) {
-
+bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel* fluidModel) {
   bool physical = true;
 
   /*--- Set the value of the pressure ---*/
 
   SetPressure(iPoint);
 
-  su2double enthalpy = solution(iPoint, nDim +1);
+  su2double enthalpy = solution(iPoint, nDim + 1);
   fluidModel->SetTDStateH(enthalpy);
   su2double temperature = fluidModel->GetTemperature();
 
@@ -104,15 +102,13 @@ bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel
   /*--- Non-physical solution found. Revert to old values. ---*/
 
   if (checkDens || checkTemp) {
-
     /*--- Copy the old solution ---*/
 
-    for (auto iVar = 0ul; iVar < nVar; iVar++)
-      solution(iPoint, iVar) = solutionOld(iPoint, iVar);
+    for (auto iVar = 0ul; iVar < nVar; iVar++) solution(iPoint, iVar) = solutionOld(iPoint, iVar);
 
     /*--- Recompute the primitive variables ---*/
 
-    enthalpy = solution(iPoint, nDim+1);
+    enthalpy = solution(iPoint, nDim + 1);
     fluidModel->SetTDStateH(enthalpy);
     SetTemperature(iPoint, fluidModel->GetTemperature(), temperatureLimits);
     SetDensity(iPoint, fluidModel->GetDensity());
@@ -120,7 +116,6 @@ bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel
     /*--- Flag this point as non-physical. ---*/
 
     physical = false;
-
   }
 
   /*--- Set the value of the velocity and velocity^2 (requires density) ---*/
@@ -137,6 +132,4 @@ bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel
   SetEnthalpy(iPoint, fluidModel->GetEnthalpy());
 
   return physical;
-
 }
-

@@ -30,10 +30,8 @@
 class COutput;
 class CConfig;
 
-class COutputFactory{
-
-public:
-
+class COutputFactory {
+ public:
   /*!
    * \brief Deleted constructor to avoid creating instances of this class
    */
@@ -46,7 +44,7 @@ public:
    * \param[in] nDim                - Number of physical dimensions
    * \return                     - Pointer to the allocated Output
    */
-  static COutput* CreateOutput(MainSolver kindSolver, CConfig *config, int nDim);
+  static COutput* CreateOutput(MainSolver kindSolver, CConfig* config, int nDim);
 
   /*!
    * \brief Create a multizone output
@@ -55,5 +53,5 @@ public:
    * \param nDim                - Number of physical dimensions
    * \return                    - Pointer to the allocated multizone output
    */
-  static COutput* CreateMultizoneOutput(CConfig *driverConfig, CConfig** configContainer, int nDim);
+  static COutput* CreateMultizoneOutput(CConfig* driverConfig, CConfig** configContainer, int nDim);
 };

@@ -40,8 +40,7 @@
 
 // Note: TransLM seems to use rho*gamma, rho*Re_sigma as Solution variables, thus Conservative=true
 
-CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolver* flowSolver,
-                               unsigned short iMesh)
+CTransLMSolver::CTransLMSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh)
     : CTurbSolver(geometry, config, flowSolver, true) {
   SU2_ZONE_SCOPED
   unsigned long iPoint;
@@ -69,13 +68,12 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
    *    equations on whichever grid the flow solver is currently on. ---*/
 
   if (iMesh == MESH_0 || config->GetMGCycle() == MgCycle::FULL) {
-
     /*--- Define some auxiliary vector related with the residual ---*/
 
-    residualRMS.resize(nVar,0.0);
-    residualMax.resize(nVar,0.0);
-    pointMax.resize(nVar,0);
-    pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
+    residualRMS.resize(nVar, 0.0);
+    residualMax.resize(nVar, 0.0);
+    pointMax.resize(nVar, 0);
+    pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
     /*--- Initialization of the structure of the whole Jacobian ---*/
 
@@ -91,13 +89,12 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
     }
 
     /*--- Initialize the BGS residuals in multizone problems. ---*/
-    if (multizone){
-      residualBGS.resize(nVar,0.0);
-      residualMaxBGS.resize(nVar,0.0);
-      pointMaxBGS.resize(nVar,0);
-      pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
+    if (multizone) {
+      residualBGS.resize(nVar, 0.0);
+      residualMaxBGS.resize(nVar, 0.0);
+      pointMaxBGS.resize(nVar, 0);
+      pointMaxCoordBGS.resize(nVar, nDim) = su2double(0.0);
     }
-
   }
 
   /*--- Initialize lower and upper limits---*/
@@ -108,22 +105,20 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
   upperlimit[1] = 1.0e15;
 
   /*--- Far-field flow state quantities and initialization. ---*/
-  const su2double intensity = config->GetTurbulenceIntensityFreeStream()*100.0;
+  const su2double intensity = config->GetTurbulenceIntensityFreeStream() * 100.0;
 
-  const su2double intermittencyInf  = 1.0;
+  const su2double intermittencyInf = 1.0;
   su2double reThetaTInf = 100.0;
 
   /*--- Momentum thickness Reynolds number, initialized from freestream turbulent intensity*/
   if (intensity <= 1.3) {
-    if(intensity >=0.027) {
-      reThetaTInf = (1173.51-589.428*intensity+0.2196/(intensity*intensity));
+    if (intensity >= 0.027) {
+      reThetaTInf = (1173.51 - 589.428 * intensity + 0.2196 / (intensity * intensity));
+    } else {
+      reThetaTInf = (1173.51 - 589.428 * intensity + 0.2196 / (0.27 * 0.27));
     }
-    else {
-      reThetaTInf = (1173.51-589.428*intensity+0.2196/(0.27*0.27));
-    }
-  }
-  else if(intensity>1.3) {
-    reThetaTInf = 331.5*pow(intensity-0.5658,-0.671);
+  } else if (intensity > 1.3) {
+    reThetaTInf = 331.5 * pow(intensity - 0.5658, -0.671);
   }
 
   solutionInf[0] = intermittencyInf;
@@ -137,8 +132,8 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
   unsigned long maxMarkerVertices = 0;
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++)
     maxMarkerVertices = max(maxMarkerVertices, nVertex[iMarker]);
-  ghostNodes = make_unique<CTransLMVariable>(intermittencyInf, reThetaTInf, 1.0, 1.0, maxMarkerVertices, nDim, nVar,
-                                             config);
+  ghostNodes =
+      make_unique<CTransLMVariable>(intermittencyInf, reThetaTInf, 1.0, 1.0, maxMarkerVertices, nDim, nVar, config);
 
   /*--- MPI solution ---*/
 
@@ -152,8 +147,8 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
 
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
     if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
-      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar+1) = nullptr;
-      slidingStateNodes[iMarker].resize(nVertex[iMarker],0);
+      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar + 1) = nullptr;
+      slidingStateNodes[iMarker].resize(nVertex[iMarker], 0);
     }
   }
 
@@ -162,14 +157,14 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
 
   inletTurbVars.resize(nMarker);
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
-    inletTurbVars[iMarker].resize(nVertex[iMarker],nVar);
+    inletTurbVars[iMarker].resize(nVertex[iMarker], nVar);
     for (unsigned long iVertex = 0; iVertex < nVertex[iMarker]; ++iVertex) {
-      inletTurbVars[iMarker](iVertex,0) = intermittencyInf;
-      inletTurbVars[iMarker](iVertex,1) = reThetaTInf;
+      inletTurbVars[iMarker](iVertex, 0) = intermittencyInf;
+      inletTurbVars[iMarker](iVertex, 1) = reThetaTInf;
     }
   }
 
-   const su2double cfl = config->GetCFL(mgLevel)*config->GetCFLRedCoeffTurb();
+  const su2double cfl = config->GetCFL(mgLevel) * config->GetCFLRedCoeffTurb();
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
     nodes->SetLocalCFL(iPoint, cfl);
   }
@@ -179,11 +174,11 @@ CTransLMSolver::CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolv
 
   /*--- Add the solver name. ---*/
   solverName = "LM model";
-
 }
 
-void CTransLMSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-         unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
+void CTransLMSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                   bool output) {
   SU2_ZONE_SCOPED
   SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKindSolver(), runTimeEqSystem);)
 
@@ -191,7 +186,8 @@ void CTransLMSolver::Preprocessing(CGeometry *geometry, CSolver **solverContaine
   CommonPreprocessing(geometry, config, output);
 }
 
-void CTransLMSolver::Postprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh) {
+void CTransLMSolver::Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Compute LM model gradients. ---*/
@@ -208,75 +204,67 @@ void CTransLMSolver::Postprocessing(CGeometry *geometry, CSolver **solverContain
   auto* turbNodes = su2staticcast_p<CTurbVariable*>(solverContainer[TURB_SOL]->GetNodes());
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
-  for (unsigned long iPoint = 0; iPoint < nPoint; iPoint ++) {
-
+  for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
     // Here the nodes already have the new solution, thus I have to compute everything from scratch
 
     const su2double rho = flowNodes->GetDensity(iPoint);
-    const su2double mu  = flowNodes->GetLaminarViscosity(iPoint);
+    const su2double mu = flowNodes->GetLaminarViscosity(iPoint);
     const su2double muT = turbNodes->GetmuT(iPoint);
     const su2double dist = geometry->nodes->GetWallDistance(iPoint);
     su2double vorticityMag = GeometryToolbox::Norm(3, flowNodes->GetVorticity(iPoint));
-    su2double strainMag =flowNodes->GetStrainMag(iPoint);
+    su2double strainMag = flowNodes->GetStrainMag(iPoint);
     vorticityMag = max(vorticityMag, 1e-12);
-    strainMag = max(strainMag, 1e-12); // safety against division by zero
-    const su2double intermittency = nodes->GetSolution(iPoint,0);
-    const su2double reT = nodes->GetSolution(iPoint,1);
-    const su2double reV = rho*dist*dist*strainMag/mu;
+    strainMag = max(strainMag, 1e-12);  // safety against division by zero
+    const su2double intermittency = nodes->GetSolution(iPoint, 0);
+    const su2double reT = nodes->GetSolution(iPoint, 1);
+    const su2double reV = rho * dist * dist * strainMag / mu;
     const su2double velU = flowNodes->GetVelocity(iPoint, 0);
     const su2double velV = flowNodes->GetVelocity(iPoint, 1);
-    const su2double velW = (nDim ==3) ? flowNodes->GetVelocity(iPoint, 2) : 0.0;
+    const su2double velW = (nDim == 3) ? flowNodes->GetVelocity(iPoint, 2) : 0.0;
     const su2double velocityMag = max(sqrt(pow(velU, 2) + pow(velV, 2) + pow(velW, 2)), EPS);
     su2double omega = 0.0;
     su2double k = 0.0;
-    if(turbFamily == TurbFamily::KW){
-      omega = turbNodes->GetSolution(iPoint,1);
-      k = turbNodes->GetSolution(iPoint,0);
+    if (turbFamily == TurbFamily::KW) {
+      omega = turbNodes->GetSolution(iPoint, 1);
+      k = turbNodes->GetSolution(iPoint, 0);
     }
     su2double tu = 1.0;
-    if(turbFamily == TurbFamily::KW)
-      tu = max(100.0*sqrt( 2.0 * k / 3.0 ) / velocityMag,0.027);
-    if(turbFamily == TurbFamily::SA)
-      tu = config->GetTurbulenceIntensityFreeStream()*100;
+    if (turbFamily == TurbFamily::KW) tu = max(100.0 * sqrt(2.0 * k / 3.0) / velocityMag, 0.027);
+    if (turbFamily == TurbFamily::SA) tu = config->GetTurbulenceIntensityFreeStream() * 100;
 
     const su2double corrRec = transCorrelations.ReThetaCCorrelations(tu, reT);
 
     su2double rT = 1.0;
-    if(turbFamily == TurbFamily::KW)
-      rT = rho*k/ mu/ omega;
-    if(turbFamily == TurbFamily::SA)
-      rT = muT/ mu;
+    if (turbFamily == TurbFamily::KW) rT = rho * k / mu / omega;
+    if (turbFamily == TurbFamily::SA) rT = muT / mu;
 
-    const su2double fReattach = exp(-pow(rT/20,4));
+    const su2double fReattach = exp(-pow(rT / 20, 4));
     su2double fWake = 0.0;
-    if(turbFamily == TurbFamily::KW){
-      const su2double reOmega = rho*omega*dist*dist/mu;
-      fWake = exp(-pow(reOmega/(1.0e+05),2));
+    if (turbFamily == TurbFamily::KW) {
+      const su2double reOmega = rho * omega * dist * dist / mu;
+      fWake = exp(-pow(reOmega / (1.0e+05), 2));
     }
-    if(turbFamily == TurbFamily::SA)
-      fWake = 1.0;
+    if (turbFamily == TurbFamily::SA) fWake = 1.0;
 
-    const su2double thetaBl   = reT*mu / rho /velocityMag;
-    const su2double deltaBl   = 7.5*thetaBl;
-    const su2double delta      = 50.0*vorticityMag*dist/velocityMag*deltaBl + 1e-20;
-    const su2double var1 = (intermittency-1.0/50.0)/(1.0-1.0/50.0);
-    const su2double var2 = 1.0 - pow(var1,2.0);
-    const su2double fTheta = min(max(fWake*exp(-pow(dist/delta, 4)), var2), 1.0);
-    su2double intermittencySep = 2.0*max(0.0, reV/(3.235*corrRec)-1.0)*fReattach;
-    intermittencySep = min(intermittencySep,2.0)*fTheta;
+    const su2double thetaBl = reT * mu / rho / velocityMag;
+    const su2double deltaBl = 7.5 * thetaBl;
+    const su2double delta = 50.0 * vorticityMag * dist / velocityMag * deltaBl + 1e-20;
+    const su2double var1 = (intermittency - 1.0 / 50.0) / (1.0 - 1.0 / 50.0);
+    const su2double var2 = 1.0 - pow(var1, 2.0);
+    const su2double fTheta = min(max(fWake * exp(-pow(dist / delta, 4)), var2), 1.0);
+    su2double intermittencySep = 2.0 * max(0.0, reV / (3.235 * corrRec) - 1.0) * fReattach;
+    intermittencySep = min(intermittencySep, 2.0) * fTheta;
     intermittencySep = min(max(0.0, intermittencySep), 2.0);
     nodes->SetIntermittencySep(iPoint, intermittencySep);
     nodes->SetIntermittencyEff(iPoint, intermittencySep);
-
   }
   END_SU2_OMP_FOR
 
   AD::EndNoSharedReading();
 }
 
-
-void CTransLMSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**,
-                                     CConfig* config, unsigned short iMesh) {
+void CTransLMSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- LM's diffusion coefficients depend on the flow's mu and mu_t, not on gamma or Re_theta,
@@ -295,8 +283,8 @@ void CTransLMSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer
   });
 }
 
-void CTransLMSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer,
-                                     CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
+void CTransLMSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                    CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -305,7 +293,7 @@ void CTransLMSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   CVariable* turbNodes = solverContainer[TURB_SOL]->GetNodes();
 
   /*--- Pick one numerics object per thread. ---*/
-  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num()*MAX_TERMS];
+  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
 
   /*--- Loop over all points. ---*/
 
@@ -313,9 +301,6 @@ void CTransLMSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
 
   SU2_OMP_FOR_DYN(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
-
-
     /*--- Conservative variables w/o reconstruction ---*/
 
     numerics->SetPrimitive(flowNodes->GetPrimitive(iPoint), nullptr);
@@ -365,7 +350,6 @@ void CTransLMSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
 
     linSysRes.SubtractBlock(iPoint, valResidual);
     if (implicit) jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobianI);
-
   }
   END_SU2_OMP_FOR
 
@@ -375,16 +359,15 @@ void CTransLMSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   if (config->GetPyCustomSource()) {
     CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
   }
-
 }
 
-void CTransLMSolver::SourceTemplate(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics,
-                                       CConfig *config, unsigned short iMesh) {
+void CTransLMSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                    CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 }
 
-void CTransLMSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                      CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CTransLMSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -402,20 +385,18 @@ void CTransLMSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContain
   }
   END_SU2_OMP_FOR
 
-  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false),
-               marker);
+  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CTransLMSolver::BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                        CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CTransLMSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   BCHeatFluxWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
-
 }
 
-void CTransLMSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics*, CNumerics*, CConfig *config,
-                                unsigned short marker) {
+void CTransLMSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                             unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -441,18 +422,17 @@ void CTransLMSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNu
   }
   END_SU2_OMP_FOR
 
-  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false),
-               marker);
+  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CTransLMSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                               CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CTransLMSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   BCFarField(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
 }
 
-void CTransLMSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics*, CNumerics*,
-                                  CConfig *config, unsigned short marker) {
+void CTransLMSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                                unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -475,8 +455,8 @@ void CTransLMSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, 
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTransLMSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics*,
-                                        CNumerics*, CConfig *config) {
+void CTransLMSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
+                                      CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;
@@ -493,9 +473,7 @@ void CTransLMSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverConta
   });
 }
 
-
-void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
-                                  bool updateGeo) {
+void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   string restartFilename = config->GetSolutionFileName();
@@ -514,7 +492,7 @@ void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
 
     /*--- Skip flow variables ---*/
 
-    unsigned short skipVars = nDim + solver[MESH_0][FLOW_SOL]->GetnVar() + solver[MESH_0][TURB_SOL] ->GetnVar();
+    unsigned short skipVars = nDim + solver[MESH_0][FLOW_SOL]->GetnVar() + solver[MESH_0][TURB_SOL]->GetnVar();
 
     /*--- Adjust the number of solution variables in the incompressible
      restart. We always carry a space in nVar for the energy equation in the
@@ -543,8 +521,8 @@ void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
 
         const auto index = counter * restartVars[1] + skipVars;
         for (auto iVar = 0u; iVar < nVar; iVar++) nodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
-        nodes->SetIntermittencySep(iPointLocal,  restartData[index + 2]);
-        nodes->SetIntermittencyEff(iPointLocal,  restartData[index + 3]);
+        nodes->SetIntermittencySep(iPointLocal, restartData[index + 2]);
+        nodes->SetIntermittencyEff(iPointLocal, restartData[index + 3]);
 
         /*--- Increment the overall counter for how many points have been loaded. ---*/
         counter++;
@@ -578,15 +556,14 @@ void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
   /*--- Interpolate the solution down to the coarse multigrid levels ---*/
 
   for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); iMesh++) {
-
     MultigridRestriction(*geometry[iMesh - 1], solver[iMesh - 1][TRANS_SOL]->GetNodes()->GetSolution(),
                          *geometry[iMesh], solver[iMesh][TRANS_SOL]->GetNodes()->GetSolution());
     solver[iMesh][TRANS_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
     solver[iMesh][TRANS_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
 
     if (config->GetKindSpeciesModel() == SpeciesModel::NONE) {
-      solver[iMesh][FLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER, RUNTIME_FLOW_SYS,
-                                             true);
+      solver[iMesh][FLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER,
+                                             RUNTIME_FLOW_SYS, true);
       solver[iMesh][TRANS_SOL]->Postprocessing(geometry[iMesh], solver[iMesh], config, iMesh);
     }
   }
@@ -599,5 +576,4 @@ void CTransLMSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfi
     restartData.clear();
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
-
 }

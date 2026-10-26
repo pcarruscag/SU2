@@ -69,95 +69,104 @@
 using namespace std;
 
 class CSolver {
-protected:
-  enum : size_t {OMP_MIN_SIZE = 32}; /*!< \brief Chunk size for small loops. */
+ protected:
+  enum : size_t { OMP_MIN_SIZE = 32 }; /*!< \brief Chunk size for small loops. */
 
-  int rank,       /*!< \brief MPI Rank. */
-  size;           /*!< \brief MPI Size. */
-  bool adjoint;   /*!< \brief Boolean to determine whether solver is initialized as a direct or an adjoint solver. */
-  unsigned short mgLevel;        /*!< \brief Multigrid level of this solver object. */
-  unsigned short iterLinSolver;  /*!< \brief Linear solver iterations. */
-  su2double resLinSolver;        /*!< \brief Final linear solver residual. */
+  int rank,     /*!< \brief MPI Rank. */
+      size;     /*!< \brief MPI Size. */
+  bool adjoint; /*!< \brief Boolean to determine whether solver is initialized as a direct or an adjoint solver. */
+  unsigned short mgLevel;            /*!< \brief Multigrid level of this solver object. */
+  unsigned short iterLinSolver;      /*!< \brief Linear solver iterations. */
+  su2double resLinSolver;            /*!< \brief Final linear solver residual. */
   unsigned short nonLinResCounter;   /*!< \brief Number of elements of the nonlinear residual indicator series. */
   vector<su2double> nonLinResSeries; /*!< \brief Vector holding the nonlinear residual indicator series. */
-  su2double oldFunc,  /*!< \brief Old value of the nonlinear residual indicator. */
-  newFunc;            /*!< \brief Current value of the nonlinear residual indicator. */
-  unsigned short nVar,           /*!< \brief Number of variables of the problem. */
-  nPrimVar,                      /*!< \brief Number of primitive variables of the problem. */
-  nPrimVarGrad,                  /*!< \brief Number of primitive variables of the problem in the gradient computation. */
-  nSecondaryVar,                 /*!< \brief Number of primitive variables of the problem. */
-  nVarGrad,                      /*!< \brief Number of variables for deallocating the LS Cvector. */
-  nDim;                          /*!< \brief Number of dimensions of the problem. */
-  unsigned long nPoint;          /*!< \brief Number of points of the computational grid. */
-  unsigned long nPointDomain;    /*!< \brief Number of points of the computational grid. */
-  su2double maxDeltaTime, /*!< \brief Maximum value of the delta time for all the control volumes. */
-  minDeltaTime;           /*!< \brief Minimum value of the delta time for all the control volumes. */
-  su2double maxCFLLocal;  /*!< \brief Maximum value of the CFL across all the control volumes. */
-  su2double minCFLLocal;  /*!< \brief Minimum value of the CFL across all the control volumes. */
-  su2double avgCFLLocal;  /*!< \brief Average value of the CFL across all the control volumes. */
-  vector<su2double> residualRMS;      /*!< \brief Vector with the mean residual for each variable. */
-  vector<su2double> residualMax;      /*!< \brief Vector with the maximal residual for each variable. */
-  vector<su2double> residualBGS;      /*!< \brief Vector with the mean residual for each variable for BGS subiterations. */
-  vector<su2double> residualMaxBGS;  /*!< \brief Vector with the maximal residual for each variable for BGS subiterations. */
-  vector<unsigned long> pointMax;     /*!< \brief Vector with the maximal residual for each variable. */
+  su2double oldFunc,                 /*!< \brief Old value of the nonlinear residual indicator. */
+      newFunc;                       /*!< \brief Current value of the nonlinear residual indicator. */
+  unsigned short nVar,               /*!< \brief Number of variables of the problem. */
+      nPrimVar,                      /*!< \brief Number of primitive variables of the problem. */
+      nPrimVarGrad,           /*!< \brief Number of primitive variables of the problem in the gradient computation. */
+      nSecondaryVar,          /*!< \brief Number of primitive variables of the problem. */
+      nVarGrad,               /*!< \brief Number of variables for deallocating the LS Cvector. */
+      nDim;                   /*!< \brief Number of dimensions of the problem. */
+  unsigned long nPoint;       /*!< \brief Number of points of the computational grid. */
+  unsigned long nPointDomain; /*!< \brief Number of points of the computational grid. */
+  su2double maxDeltaTime,     /*!< \brief Maximum value of the delta time for all the control volumes. */
+      minDeltaTime;           /*!< \brief Minimum value of the delta time for all the control volumes. */
+  su2double maxCFLLocal;      /*!< \brief Maximum value of the CFL across all the control volumes. */
+  su2double minCFLLocal;      /*!< \brief Minimum value of the CFL across all the control volumes. */
+  su2double avgCFLLocal;      /*!< \brief Average value of the CFL across all the control volumes. */
+  vector<su2double> residualRMS; /*!< \brief Vector with the mean residual for each variable. */
+  vector<su2double> residualMax; /*!< \brief Vector with the maximal residual for each variable. */
+  vector<su2double> residualBGS; /*!< \brief Vector with the mean residual for each variable for BGS subiterations. */
+  vector<su2double>
+      residualMaxBGS; /*!< \brief Vector with the maximal residual for each variable for BGS subiterations. */
+  vector<unsigned long> pointMax;    /*!< \brief Vector with the maximal residual for each variable. */
   vector<unsigned long> pointMaxBGS; /*!< \brief Vector with the maximal residual for each variable. */
-  su2activematrix pointMaxCoord;     /*!< \brief Vector with pointers to the coords of the maximal residual for each variable. */
-  su2activematrix pointMaxCoordBGS; /*!< \brief Vector with pointers to the coords of the maximal residual for each variable. */
+  su2activematrix
+      pointMaxCoord; /*!< \brief Vector with pointers to the coords of the maximal residual for each variable. */
+  su2activematrix
+      pointMaxCoordBGS; /*!< \brief Vector with pointers to the coords of the maximal residual for each variable. */
 
   su2double totalCustomObjFunc = 0.0; /*!< \brief Total custom objective function. */
-  su2double totalComboObj = 0.0;       /*!< \brief Total 'combo' objective for all monitored boundaries */
+  su2double totalComboObj = 0.0;      /*!< \brief Total 'combo' objective for all monitored boundaries */
 
   /*--- Variables that need to go. ---*/
 
-  su2double *residual,      /*!< \brief Auxiliary nVar vector. */
-  *residualI,              /*!< \brief Auxiliary nVar vector for storing the residual at point i. */
-  *residualJ;              /*!< \brief Auxiliary nVar vector for storing the residual at point j. */
+  su2double *residual,    /*!< \brief Auxiliary nVar vector. */
+      *residualI,         /*!< \brief Auxiliary nVar vector for storing the residual at point i. */
+      *residualJ;         /*!< \brief Auxiliary nVar vector for storing the residual at point j. */
   su2double *solution,    /*!< \brief Auxiliary nVar vector. */
-  *solutionI,            /*!< \brief Auxiliary nVar vector for storing the solution at point i. */
-  *solutionJ;            /*!< \brief Auxiliary nVar vector for storing the solution at point j. */
-  su2double *auxVector,  /*!< \brief Auxiliary nDim vector. */
-  *vectorI,          /*!< \brief Auxiliary nDim vector to do the reconstruction of the variables at point i. */
-  *vectorJ;          /*!< \brief Auxiliary nDim vector to do the reconstruction of the variables at point j. */
-  su2double *resConv,  /*!< \brief Auxiliary nVar vector for storing the convective residual. */
-  *resVisc,            /*!< \brief Auxiliary nVar vector for storing the viscous residual. */
-  *resSour,            /*!< \brief Auxiliary nVar vector for storing the viscous residual. */
-  *resConvI,          /*!< \brief Auxiliary vector for storing the convective residual at point i. */
-  *resViscI,          /*!< \brief Auxiliary vector for storing the viscous residual at point i. */
-  *resConvJ,          /*!< \brief Auxiliary vector for storing the convective residual at point j. */
-  *resViscJ;          /*!< \brief Auxiliary vector for storing the viscous residual at point j. */
-  su2double **jacobianI,   /*!< \brief Auxiliary matrices for storing point to point Jacobians at point i. */
-  **jacobianJ;             /*!< \brief Auxiliary matrices for storing point to point Jacobians at point j. */
-  su2double **jacobianIi,  /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
-  **jacobianIj,            /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
-  **jacobianJi,            /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
-  **jacobianJj;            /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
+      *solutionI,         /*!< \brief Auxiliary nVar vector for storing the solution at point i. */
+      *solutionJ;         /*!< \brief Auxiliary nVar vector for storing the solution at point j. */
+  su2double *auxVector,   /*!< \brief Auxiliary nDim vector. */
+      *vectorI,           /*!< \brief Auxiliary nDim vector to do the reconstruction of the variables at point i. */
+      *vectorJ;           /*!< \brief Auxiliary nDim vector to do the reconstruction of the variables at point j. */
+  su2double *resConv,     /*!< \brief Auxiliary nVar vector for storing the convective residual. */
+      *resVisc,           /*!< \brief Auxiliary nVar vector for storing the viscous residual. */
+      *resSour,           /*!< \brief Auxiliary nVar vector for storing the viscous residual. */
+      *resConvI,          /*!< \brief Auxiliary vector for storing the convective residual at point i. */
+      *resViscI,          /*!< \brief Auxiliary vector for storing the viscous residual at point i. */
+      *resConvJ,          /*!< \brief Auxiliary vector for storing the convective residual at point j. */
+      *resViscJ;          /*!< \brief Auxiliary vector for storing the viscous residual at point j. */
+  su2double **jacobianI,  /*!< \brief Auxiliary matrices for storing point to point Jacobians at point i. */
+      **jacobianJ;        /*!< \brief Auxiliary matrices for storing point to point Jacobians at point j. */
+  su2double **jacobianIi, /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
+      **jacobianIj,       /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
+      **jacobianJi,       /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
+      **jacobianJj;       /*!< \brief Auxiliary matrices for storing point to point Jacobians. */
 
   /*--- End variables that need to go. ---*/
 
-  su2activevector iPointUndLapl;  /*!< \brief Auxiliary variable for the undivided Laplacians. */
-  su2activevector jPointUndLapl;  /*!< \brief Auxiliary variable for the undivided Laplacians. */
+  su2activevector iPointUndLapl; /*!< \brief Auxiliary variable for the undivided Laplacians. */
+  su2activevector jPointUndLapl; /*!< \brief Auxiliary variable for the undivided Laplacians. */
 
-  vector<int> restartVars;            /*!< \brief Auxiliary structure for holding the number of variables and points in a restart. */
-  int restartExtIter;                 /*!< \brief Auxiliary structure for holding the external iteration offset from a restart. */
-  vector<passivedouble> restartData;  /*!< \brief Auxiliary structure for holding the data values from a restart. */
-  unsigned short nOutputVariables;     /*!< \brief Number of variables to write. */
+  vector<int>
+      restartVars;    /*!< \brief Auxiliary structure for holding the number of variables and points in a restart. */
+  int restartExtIter; /*!< \brief Auxiliary structure for holding the external iteration offset from a restart. */
+  vector<passivedouble> restartData; /*!< \brief Auxiliary structure for holding the data values from a restart. */
+  unsigned short nOutputVariables;   /*!< \brief Number of variables to write. */
 
-  unsigned long nMarker;            /*!< \brief Total number of markers using the grid information. */
-  vector<unsigned long> nVertex;    /*!< \brief Store nVertex at each marker for deallocation */
+  unsigned long nMarker;         /*!< \brief Total number of markers using the grid information. */
+  vector<unsigned long> nVertex; /*!< \brief Store nVertex at each marker for deallocation */
 
-  bool rotatePeriodic;    /*!< \brief Flag that controls whether the periodic solution needs to be rotated for the solver. */
-  bool implicitPeriodic;  /*!< \brief Flag that controls whether the implicit system should be treated by the periodic BC comms. */
-  su2activematrix periodicProj;  /*!< \brief Min/max reconstruction increments at periodic receive points (for limiters). */
-  std::unordered_map<unsigned long, size_t> periodicProjIndex;  /*!< \brief Local point to compact projection row. */
+  bool rotatePeriodic; /*!< \brief Flag that controls whether the periodic solution needs to be rotated for the solver.
+                        */
+  bool implicitPeriodic; /*!< \brief Flag that controls whether the implicit system should be treated by the periodic BC
+                            comms. */
+  su2activematrix
+      periodicProj; /*!< \brief Min/max reconstruction increments at periodic receive points (for limiters). */
+  std::unordered_map<unsigned long, size_t> periodicProjIndex; /*!< \brief Local point to compact projection row. */
 
-  bool dynamicGrid;       /*!< \brief Flag that determines whether the grid is dynamic (moving or deforming + grid velocities). */
+  bool dynamicGrid; /*!< \brief Flag that determines whether the grid is dynamic (moving or deforming + grid
+                       velocities). */
 
-  vector<su2activematrix> vertexTraction;          /*- Temporary, this will be moved to a new postprocessing structure once in place -*/
-  vector<su2activematrix> vertexTractionAdjoint;   /*- Also temporary -*/
+  vector<su2activematrix>
+      vertexTraction; /*- Temporary, this will be moved to a new postprocessing structure once in place -*/
+  vector<su2activematrix> vertexTractionAdjoint; /*- Also temporary -*/
 
-  std::shared_ptr<CTurboOutput> turbomachineryPerformance;  /*!< \brief turbo performance calculator. */
+  std::shared_ptr<CTurboOutput> turbomachineryPerformance; /*!< \brief turbo performance calculator. */
 
-  string solverName;      /*!< \brief Store the name of the solver for output purposes. */
+  string solverName; /*!< \brief Store the name of the solver for output purposes. */
 
   /*!
    * \brief Pure virtual function, all derived solvers MUST implement a method returning their "nodes".
@@ -177,34 +186,32 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetUndividedLaplacian(CGeometry *geometry, const CConfig *config);
+  void SetUndividedLaplacian(CGeometry* geometry, const CConfig* config);
 
-private:
-
+ private:
   /*!
    * \brief Interpolate Restart_Data after reading it.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void InterpolateRestartData(const CGeometry *geometry, const CConfig *config);
+  void InterpolateRestartData(const CGeometry* geometry, const CConfig* config);
 
   /*--- Private to prevent use by derived solvers, each solver MUST have its own "nodes" member of the
    most derived type possible, e.g. CEulerSolver has nodes of CEulerVariable* and not CVariable*.
    This variable is to avoid two virtual functions calls per call i.e. CSolver::GetNodes() returns
    directly instead of calling GetBaseClassPointerToNodes() or doing something equivalent. ---*/
-  CVariable* baseNodes;  /*!< \brief Pointer to CVariable to allow polymorphic access to solver nodes. */
+  CVariable* baseNodes; /*!< \brief Pointer to CVariable to allow polymorphic access to solver nodes. */
 
-public:
-
+ public:
   CSysVector<su2double> linSysSol;    /*!< \brief vector to store iterative solution of implicit linear system. */
   CSysVector<su2double> linSysRes;    /*!< \brief vector to store iterative residual of implicit linear system. */
   CSysMatrix<su2mixedfloat> jacobian; /*!< \brief Complete sparse Jacobian structure for implicit computations. */
   CSysSolve<su2mixedfloat> system;    /*!< \brief Linear solver/smoother. */
 
-  CSysVector<su2double> outputVariables;    /*!< \brief vector to store the extra variables to be written. */
-  string* outputHeadingNames;               /*!< \brief vector of strings to store the headings for the exra variables */
+  CSysVector<su2double> outputVariables; /*!< \brief vector to store the extra variables to be written. */
+  string* outputHeadingNames;            /*!< \brief vector of strings to store the headings for the exra variables */
 
-  CVerificationSolution *verificationSolution; /*!< \brief Verification solution class used within the solver. */
+  CVerificationSolution* verificationSolution; /*!< \brief Verification solution class used within the solver. */
 
   vector<string> fields;
 
@@ -244,11 +251,13 @@ public:
    * \return Nodes of the solver.
    */
   inline CVariable* GetNodes() {
-    assert(base_nodes!=nullptr && "CSolver::base_nodes was not set properly, see brief for CSolver::SetBaseClassPointerToNodes()");
+    assert(base_nodes != nullptr &&
+           "CSolver::base_nodes was not set properly, see brief for CSolver::SetBaseClassPointerToNodes()");
     return baseNodes;
   }
   inline const CVariable* GetNodes() const {
-    assert(base_nodes!=nullptr && "CSolver::base_nodes was not set properly, see brief for CSolver::SetBaseClassPointerToNodes()");
+    assert(base_nodes != nullptr &&
+           "CSolver::base_nodes was not set properly, see brief for CSolver::SetBaseClassPointerToNodes()");
     return baseNodes;
   }
 
@@ -261,30 +270,22 @@ public:
    * \param[out] countPerPoint - Number of communicated variables per point.
    * \param[out] mpiType - Enumerated type for the datatype of the quantity to be communicated.
    */
-  void GetCommCountAndType(const CConfig* config,
-                           MpiQuantities commType,
-                           unsigned short &countPerPoint,
-                           CommType &mpiType) const;
+  void GetCommCountAndType(const CConfig* config, MpiQuantities commType, unsigned short& countPerPoint,
+                           CommType& mpiType) const;
 
   /*!
-   * \brief Routine to load a solver quantity into the data structures for MPI point-to-point communication and to launch non-blocking sends and recvs.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config   - Definition of the particular problem.
-   * \param[in] commType - Enumerated type for the quantity to be communicated.
+   * \brief Routine to load a solver quantity into the data structures for MPI point-to-point communication and to
+   * launch non-blocking sends and recvs. \param[in] geometry - Geometrical definition of the problem. \param[in] config
+   * - Definition of the particular problem. \param[in] commType - Enumerated type for the quantity to be communicated.
    */
-  void InitiateComms(CGeometry *geometry,
-                     const CConfig *config,
-                     MpiQuantities commType);
+  void InitiateComms(CGeometry* geometry, const CConfig* config, MpiQuantities commType);
 
   /*!
-   * \brief Routine to complete the set of non-blocking communications launched by InitiateComms() and unpacking of the data in the solver class.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config   - Definition of the particular problem.
-   * \param[in] commType - Enumerated type for the quantity to be unpacked.
+   * \brief Routine to complete the set of non-blocking communications launched by InitiateComms() and unpacking of the
+   * data in the solver class. \param[in] geometry - Geometrical definition of the problem. \param[in] config   -
+   * Definition of the particular problem. \param[in] commType - Enumerated type for the quantity to be unpacked.
    */
-  void CompleteComms(CGeometry *geometry,
-                     const CConfig *config,
-                     MpiQuantities commType);
+  void CompleteComms(CGeometry* geometry, const CConfig* config, MpiQuantities commType);
 
   /*!
    * \brief Helper function to define the type and number of variables per point for each communication type.
@@ -295,35 +296,25 @@ public:
    * \param[out] icount - Number of rows of matrices associated with the communication.
    * \param[out] jcount - Number of columns of the same matrices.
    */
-  void GetPeriodicCommCountAndType(const CConfig* config,
-                                   unsigned short commType,
-                                   unsigned short &countPerPoint,
-                                   CommType &mpiType,
-                                   unsigned short &icount,
-                                   unsigned short &jcount) const;
+  void GetPeriodicCommCountAndType(const CConfig* config, unsigned short commType, unsigned short& countPerPoint,
+                                   CommType& mpiType, unsigned short& icount, unsigned short& jcount) const;
 
   /*!
-   * \brief Routine to load a solver quantity into the data structures for MPI periodic communication and to launch non-blocking sends and recvs.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config   - Definition of the particular problem.
-   * \param[in] periodicIndex - Index for the periodic marker to be treated (first in a pair).
-   * \param[in] commType - Enumerated type for the quantity to be communicated.
+   * \brief Routine to load a solver quantity into the data structures for MPI periodic communication and to launch
+   * non-blocking sends and recvs. \param[in] geometry - Geometrical definition of the problem. \param[in] config   -
+   * Definition of the particular problem. \param[in] periodicIndex - Index for the periodic marker to be treated (first
+   * in a pair). \param[in] commType - Enumerated type for the quantity to be communicated.
    */
-  void InitiatePeriodicComms(CGeometry *geometry,
-                             const CConfig *config,
-                             unsigned short periodicIndex,
+  void InitiatePeriodicComms(CGeometry* geometry, const CConfig* config, unsigned short periodicIndex,
                              unsigned short commType);
 
   /*!
-   * \brief Routine to complete the set of non-blocking periodic communications launched by InitiatePeriodicComms() and unpacking of the data in the solver class.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] config   - Definition of the particular problem.
-   * \param[in] periodicIndex - Index for the periodic marker to be treated (first in a pair).
-   * \param[in] commType - Enumerated type for the quantity to be unpacked.
+   * \brief Routine to complete the set of non-blocking periodic communications launched by InitiatePeriodicComms() and
+   * unpacking of the data in the solver class. \param[in] geometry - Geometrical definition of the problem. \param[in]
+   * config   - Definition of the particular problem. \param[in] periodicIndex - Index for the periodic marker to be
+   * treated (first in a pair). \param[in] commType - Enumerated type for the quantity to be unpacked.
    */
-  void CompletePeriodicComms(CGeometry *geometry,
-                             const CConfig *config,
-                             unsigned short periodicIndex,
+  void CompletePeriodicComms(CGeometry* geometry, const CConfig* config, unsigned short periodicIndex,
                              unsigned short commType);
 
   /*!
@@ -344,24 +335,24 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] force - Reduce on a coarse level too, where it is skipped by default.
    */
-  void SetResidualRMS(const CGeometry *geometry, const CConfig *config, bool force = false);
+  void SetResidualRMS(const CGeometry* geometry, const CConfig* config, bool force = false);
 
   /*!
    * \brief Communicate the value of the max residual and RMS residual.
    * \param[in] val_iterlinsolver - Number of linear iterations.
    */
-  void SetResidualBGS(const CGeometry *geometry, const CConfig *config);
+  void SetResidualBGS(const CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Set the value of the max residual and RMS residual.
    * \param[in] val_iterlinsolver - Number of linear iterations.
    */
-  void ComputeResidualMultizone(const CGeometry *geometry, const CConfig *config);
+  void ComputeResidualMultizone(const CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Move the mesh in time
    */
-  inline virtual void SetDualTimeMesh(void){ }
+  inline virtual void SetDualTimeMesh(void) {}
 
   /*!
    * \brief Get information whether the initialization is an adjoint solver or not.
@@ -373,7 +364,7 @@ public:
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
-  inline virtual CFluidModel* GetFluidModel(void) const { return nullptr;}
+  inline virtual CFluidModel* GetFluidModel(void) const { return nullptr; }
 
   /*!
    * \brief Get number of linear solver iterations.
@@ -461,12 +452,9 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  inline virtual void SetResidualDualTime(CGeometry *geometry,
-                                           CSolver **solverContainer,
-                                           CConfig *config,
-                                           unsigned short iRKStep,
-                                           unsigned short iMesh,
-                                           unsigned short runTimeEqSystem) { }
+  inline virtual void SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iRKStep, unsigned short iMesh,
+                                          unsigned short runTimeEqSystem) {}
 
   /*!
    * \brief Get the maximal residual, this is useful for the convergence history.
@@ -536,20 +524,20 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetRotatingFrameGCL(CGeometry *geometry, const CConfig *config);
+  void SetRotatingFrameGCL(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the Green-Gauss gradient of the auxiliary variable.
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  void SetAuxVarGradientGG(CGeometry *geometry, const CConfig *config);
+  void SetAuxVarGradientGG(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the Least Squares gradient of the auxiliary variable.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetAuxVarGradientLS(CGeometry *geometry, const CConfig *config);
+  void SetAuxVarGradientLS(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Add External to Solution vector.
@@ -566,7 +554,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in,out] crossTerm - The cross-term being updated.
    */
-  void UpdateCrossTerm(CConfig *config, su2passivematrix &crossTerm);
+  void UpdateCrossTerm(CConfig* config, su2passivematrix& crossTerm);
 
   /*!
    * \brief Compute the Green-Gauss gradient of the solution.
@@ -575,7 +563,7 @@ public:
    * \param[in] idxVel - Index to velocity, -1 if no velocity is present in the solver.
    * \param[in] reconstruction - indicator that the gradient being computed is for upwind reconstruction.
    */
-  void SetSolutionGradientGG(CGeometry *geometry, const CConfig *config, short idxVel, bool reconstruction = false);
+  void SetSolutionGradientGG(CGeometry* geometry, const CConfig* config, short idxVel, bool reconstruction = false);
 
   /*!
    * \brief Compute the Least Squares gradient of the solution.
@@ -584,34 +572,34 @@ public:
    * \param[in] idxVel - Index to velocity, -1 if no velocity is present in the solver.
    * \param[in] reconstruction - indicator that the gradient being computed is for upwind reconstruction.
    */
-  void SetSolutionGradientLS(CGeometry *geometry, const CConfig *config, short idxVel, bool reconstruction = false);
+  void SetSolutionGradientLS(CGeometry* geometry, const CConfig* config, short idxVel, bool reconstruction = false);
 
   /*!
    * \brief Compute the Least Squares gradient of the grid velocity.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetGridVelGradient(CGeometry *geometry, const CConfig *config) const;
+  void SetGridVelGradient(CGeometry* geometry, const CConfig* config) const;
 
   /*!
    * \brief Compute slope limiter.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSolutionLimiter(CGeometry *geometry, const CConfig *config);
+  void SetSolutionLimiter(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetPrimitiveLimiter(CGeometry *geometry, const CConfig *config) { }
+  inline virtual void SetPrimitiveLimiter(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \return flame thickness value.
    */
-  virtual su2double GetFlameThickness() const {return 1.0;}
+  virtual su2double GetFlameThickness() const { return 1.0; }
 
   /*!
    * \brief Compute the projection of a variable for MUSCL reconstruction.
@@ -624,7 +612,7 @@ public:
    * \return - Projected variable.
    */
   FORCEINLINE su2double MUSCLReconstruction(const su2double* grad, const su2double* vectorIj, su2double deltaIj,
-                                             su2double kappa, su2double rampVal) const {
+                                            su2double kappa, su2double rampVal) const {
     su2double projectGrad = GeometryToolbox::DotProduct(nDim, grad, vectorIj);
     return rampVal * LimiterHelpers<>::UmusclProjection(projectGrad, deltaIj, kappa);
   }
@@ -638,14 +626,14 @@ public:
   /*!
    * \brief Set the new solution variables to the current solution value for classical RK.
    */
-  inline virtual void SetNewSolution() { }
+  inline virtual void SetNewSolution() {}
 
   /*!
    * \brief Load the geometries at the previous time states n and nM1.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void RestartOldGeometry(CGeometry *geometry, CConfig *config) const;
+  void RestartOldGeometry(CGeometry* geometry, CConfig* config) const;
 
   /*!
    * \brief A virtual member.
@@ -655,11 +643,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Index of the current iteration.
    */
-  inline virtual void SetTimeStep(CGeometry *geometry,
-                                   CSolver **solverContainer,
-                                   CConfig *config,
-                                   unsigned short iMesh,
-                                   unsigned long iteration) { }
+  inline virtual void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                                  unsigned long iteration) {}
 
   /*!
    * \brief A virtual member.
@@ -669,10 +654,8 @@ public:
                                       on output the time evolved after the time step.
    * \param[out]    syncTimeReached - Whether or not the synchronization time is reached.
    */
-  inline virtual void CheckTimeSynchronization(CConfig         *config,
-                                               const su2double timeSync,
-                                               su2double       &timeEvolved,
-                                               bool            &syncTimeReached) {}
+  inline virtual void CheckTimeSynchronization(CConfig* config, const su2double timeSync, su2double& timeEvolved,
+                                               bool& syncTimeReached) {}
 
   /*!
    * \brief A virtual member.
@@ -682,11 +665,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void ProcessTaskListDG(CGeometry *geometry,
-                                         CSolver **solverContainer,
-                                         CNumerics **numerics,
-                                         CConfig *config,
-                                         unsigned short iMesh) {}
+  inline virtual void ProcessTaskListDG(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
+                                        CConfig* config, unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
@@ -696,12 +676,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void ADERSpaceTimeIntegration(CGeometry *geometry,
-                                                CSolver **solverContainer,
-                                                CNumerics **numerics,
-                                                CConfig *config,
-                                                unsigned short iMesh,
-                                                unsigned short runTimeEqSystem) {}
+  inline virtual void ADERSpaceTimeIntegration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
+                                               CConfig* config, unsigned short iMesh, unsigned short runTimeEqSystem) {}
 
   /*!
    * \brief A virtual member.
@@ -711,9 +687,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void ComputeSpatialJacobian(CGeometry *geometry,  CSolver **solverContainer,
-                                             CNumerics **numerics, CConfig *config,
-                                             unsigned short iMesh, unsigned short runTimeEqSystem) {}
+  inline virtual void ComputeSpatialJacobian(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
+                                             CConfig* config, unsigned short iMesh, unsigned short runTimeEqSystem) {}
 
   /*!
    * \brief A virtual member.
@@ -722,10 +697,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void Postprocessing(CGeometry *geometry,
-                                     CSolver **solverContainer,
-                                     CConfig *config,
-                                     unsigned short iMesh) { }
+  inline virtual void Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member, overloaded.
@@ -734,10 +707,8 @@ public:
    * \param[in] numerics - Implementation of numerical method.
    * \param[in] ofCompMode - Mode to compute just the objective function.
    */
-  inline virtual void Postprocessing(CGeometry *geometry,
-                                     CConfig *config,
-                                     CNumerics **numerics,
-                                     bool ofCompMode = false) { }
+  inline virtual void Postprocessing(CGeometry* geometry, CConfig* config, CNumerics** numerics,
+                                     bool ofCompMode = false) {}
 
   /*!
    * \brief A virtual member.
@@ -748,12 +719,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  inline virtual void CenteredResidual(CGeometry *geometry,
-                                        CSolver **solverContainer,
-                                        CNumerics **numericsContainer,
-                                        CConfig *config,
-                                        unsigned short iMesh,
-                                        unsigned short iRKStep) { }
+  inline virtual void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                       CConfig* config, unsigned short iMesh, unsigned short iRKStep) {}
 
   /*!
    * \brief A virtual member.
@@ -763,11 +730,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void UpwindResidual(CGeometry *geometry,
-                                      CSolver **solverContainer,
-                                      CNumerics **numericsContainer,
-                                      CConfig *config,
-                                      unsigned short iMesh) { }
+  inline virtual void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                     CConfig* config, unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
@@ -778,13 +742,9 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  inline virtual void Preprocessing(CGeometry *geometry,
-                                    CSolver **solverContainer,
-                                    CConfig *config,
-                                    unsigned short iMesh,
-                                    unsigned short iRKStep,
-                                    unsigned short runTimeEqSystem,
-                                    bool output) { }
+  inline virtual void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                    bool output) {}
 
   /*!
    * \brief A virtual member overloaded.
@@ -796,14 +756,9 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  inline virtual void Preprocessing(CGeometry *geometry,
-                                    CSolver **solverContainer,
-                                    CConfig *config,
-                                    CNumerics **numerics,
-                                    unsigned short iMesh,
-                                    unsigned long iteration,
-                                    unsigned short runTimeEqSystem,
-                                    bool output) { }
+  inline virtual void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    CNumerics** numerics, unsigned short iMesh, unsigned long iteration,
+                                    unsigned short runTimeEqSystem, bool output) {}
 
   /*!
    * \brief A virtual member.
@@ -811,7 +766,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeEdgeMassFluxesRhieChow(CGeometry *geometry, CSolver **solverContainer, CConfig *config) { }
+  inline virtual void ComputeEdgeMassFluxesRhieChow(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -819,7 +774,8 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ApplyPressureVelocityCorrection(CGeometry *geometry, CSolver **solverContainer, CConfig *config) { }
+  inline virtual void ApplyPressureVelocityCorrection(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
+  }
 
   /*!
    * \brief A virtual member.
@@ -827,7 +783,7 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetHeatfluxAreas(CGeometry *geometry, CConfig *config) { }
+  inline virtual void SetHeatfluxAreas(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \author H. Kline
@@ -835,7 +791,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  inline virtual void EvaluateObjFunc(const CConfig *config, CSolver **solver) {};
+  inline virtual void EvaluateObjFunc(const CConfig* config, CSolver** solver){};
 
   /*!
    * \brief A virtual member.
@@ -846,12 +802,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCEulerWall(CGeometry      *geometry,
-                                    CSolver        **solverContainer,
-                                    CNumerics      *convNumerics,
-                                    CNumerics      *viscNumerics,
-                                    CConfig        *config,
-                                    unsigned short marker) { }
+  inline virtual void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief Enforce Euler wall BC on a restricted or prolongated multigrid solution by
@@ -869,9 +821,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCClamped(CGeometry *geometry,
-                                 const CConfig *config,
-                                 unsigned short marker) { }
+  inline virtual void BCClamped(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -879,9 +829,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCClampedPost(CGeometry *geometry,
-                                      const CConfig *config,
-                                      unsigned short marker) { }
+  inline virtual void BCClampedPost(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -889,9 +837,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSymPlane(CGeometry *geometry,
-                                   const CConfig *config,
-                                   unsigned short marker) { }
+  inline virtual void BCSymPlane(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -899,9 +845,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCDispDir(CGeometry *geometry,
-                                 const CConfig *config,
-                                 unsigned short marker) { }
+  inline virtual void BCDispDir(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -910,10 +854,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCNormalDisplacement(CGeometry *geometry,
-                                             CNumerics *numerics,
-                                             const CConfig *config,
-                                             unsigned short marker) { }
+  inline virtual void BCNormalDisplacement(CGeometry* geometry, CNumerics* numerics, const CConfig* config,
+                                           unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -921,9 +863,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCNormalLoad(CGeometry *geometry,
-                                     const CConfig *config,
-                                     unsigned short marker) { }
+  inline virtual void BCNormalLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -931,9 +871,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCDirLoad(CGeometry *geometry,
-                                  const CConfig *config,
-                                  unsigned short marker) { }
+  inline virtual void BCDirLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -942,9 +880,7 @@ public:
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
 
-  inline virtual void BCSineLoad(CGeometry *geometry,
-                                   const CConfig *config,
-                                   unsigned short marker) { }
+  inline virtual void BCSineLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -952,9 +888,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCDamper(CGeometry *geometry,
-                                const CConfig *config,
-                                unsigned short marker) { }
+  inline virtual void BCDamper(CGeometry* geometry, const CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -963,10 +897,8 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void BCPeriodic(CGeometry *geometry,
-                                  CSolver **solverContainer,
-                                  CNumerics *numerics,
-                                  CConfig *config) { }
+  inline virtual void BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config) {
+  }
 
   /*!
    * \brief Impose the interface state across sliding meshes.
@@ -976,11 +908,8 @@ public:
    * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void BCFluidInterface(CGeometry *geometry,
-                                         CSolver **solverContainer,
-                                         CNumerics *convNumerics,
-                                         CNumerics *viscNumerics,
-                                         CConfig *config) { }
+  inline virtual void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                       CNumerics* viscNumerics, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -991,12 +920,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCActDiskInlet(CGeometry *geometry,
-                                       CSolver **solverContainer,
-                                       CNumerics *convNumerics,
-                                       CNumerics *viscNumerics,
-                                       CConfig *config,
-                                       unsigned short marker) { }
+  inline virtual void BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1007,12 +932,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCActDiskOutlet(CGeometry *geometry,
-                                        CSolver **solverContainer,
-                                        CNumerics *convNumerics,
-                                        CNumerics *viscNumerics,
-                                        CConfig *config,
-                                        unsigned short marker) { }
+  inline virtual void BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1024,13 +945,8 @@ public:
    * \param[in] marker - Surface marker where the boundary condition is applied.
    * \param[in] inletSurface - Boolean for whether val_marker is an inlet
    */
-  inline virtual void BCActDisk(CGeometry *geometry,
-                                 CSolver **solverContainer,
-                                 CNumerics *convNumerics,
-                                 CNumerics *viscNumerics,
-                                 CConfig *config,
-                                 unsigned short marker,
-                                 bool inletSurface) { }
+  inline virtual void BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool inletSurface) {}
 
   /*!
    * \brief A virtual member.
@@ -1041,12 +957,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCIsothermalWall(CGeometry *geometry,
-                                         CSolver **solverContainer,
-                                         CNumerics *convNumerics,
-                                         CNumerics *viscNumerics,
-                                         CConfig *config,
-                                         unsigned short marker) { }
+  inline virtual void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                       CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1057,12 +969,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCHeatFluxWall(CGeometry *geometry,
-                                       CSolver **solverContainer,
-                                       CNumerics *convNumerics,
-                                       CNumerics *viscNumerics,
-                                       CConfig *config,
-                                       unsigned short marker) { }
+  inline virtual void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
@@ -1070,9 +978,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCHeatTransferWall(const CGeometry *geometry,
-                                           const CConfig *config,
-                                           const unsigned short marker) { }
+  inline virtual void BCHeatTransferWall(const CGeometry* geometry, const CConfig* config,
+                                         const unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1083,12 +990,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCFarField(CGeometry *geometry,
-                                   CSolver **solverContainer,
-                                   CNumerics *convNumerics,
-                                   CNumerics *viscNumerics,
-                                   CConfig *config,
-                                   unsigned short marker) { }
+  inline virtual void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief Impose via the residual the Euler boundary condition.
@@ -1099,12 +1002,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSymPlane(CGeometry      *geometry,
-                                   CSolver        **solverContainer,
-                                   CNumerics      *convNumerics,
-                                   CNumerics      *viscNumerics,
-                                   CConfig        *config,
-                                   unsigned short marker) { }
+  inline virtual void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1115,12 +1014,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCRiemann(CGeometry *geometry,
-                                 CSolver **solverContainer,
-                                 CNumerics *convNumerics,
-                                 CNumerics *viscNumerics,
-                                 CConfig *config,
-                                 unsigned short marker) { }
+  inline virtual void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1131,24 +1026,17 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCTurboRiemann(CGeometry *geometry,
-                                      CSolver **solverContainer,
-                                      CNumerics *convNumerics,
-                                      CNumerics *viscNumerics,
-                                      CConfig *config,
-                                      unsigned short marker) { }
+  inline virtual void BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
-   * \brief It computes Fourier transformation for the needed quantities along the pitch for each span in turbomachinery analysis.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] markerFlag - Surface marker flag where the function is applied.
+   * \brief It computes Fourier transformation for the needed quantities along the pitch for each span in turbomachinery
+   * analysis. \param[in] geometry - Geometrical definition of the problem. \param[in] solver_container - Container
+   * vector with all the solutions. \param[in] config - Definition of the particular problem. \param[in] markerFlag -
+   * Surface marker flag where the function is applied.
    */
-  inline virtual void PreprocessBCGiles(CGeometry *geometry,
-                                         CConfig *config,
-                                         CNumerics *convNumerics,
-                                         unsigned short markerFlag) { }
+  inline virtual void PreprocessBCGiles(CGeometry* geometry, CConfig* config, CNumerics* convNumerics,
+                                        unsigned short markerFlag) {}
 
   /*!
    * \brief A virtual member.
@@ -1159,14 +1047,12 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCGiles(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CNumerics *convNumerics,
-                               CNumerics *viscNumerics,
-                               CConfig *config,
-                               unsigned short marker) { }
+  inline virtual void BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-  inline virtual std::shared_ptr<CTurboOutput> GetTurboBladePerformance() const { return std::shared_ptr<CTurboOutput>(nullptr); }
+  inline virtual std::shared_ptr<CTurboOutput> GetTurboBladePerformance() const {
+    return std::shared_ptr<CTurboOutput>(nullptr);
+  }
 
   /*!
    * \brief A virtual member.
@@ -1177,12 +1063,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCInlet(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CNumerics *convNumerics,
-                               CNumerics *viscNumerics,
-                               CConfig *config,
-                               unsigned short marker) { }
+  inline virtual void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1193,12 +1075,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCInletTurbo(CGeometry *geometry,
-                                     CSolver **solverContainer,
-                                     CNumerics *convNumerics,
-                                     CNumerics *viscNumerics,
-                                     CConfig *config,
-                                     unsigned short marker) { }
+  inline virtual void BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -1208,12 +1086,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCInletMixingPlane(CGeometry *geometry,
-                                           CSolver **solverContainer,
-                                           CNumerics *convNumerics,
-                                           CNumerics *viscNumerics,
-                                           CConfig *config,
-                                           unsigned short marker) { }
+  inline virtual void BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1224,12 +1098,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSupersonicInlet(CGeometry *geometry,
-                                          CSolver **solverContainer,
-                                          CNumerics *convNumerics,
-                                          CNumerics *viscNumerics,
-                                          CConfig *config,
-                                          unsigned short marker) { }
+  inline virtual void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1240,12 +1110,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSupersonicOutlet(CGeometry *geometry,
-                                           CSolver **solverContainer,
-                                           CNumerics *convNumerics,
-                                           CNumerics *viscNumerics,
-                                           CConfig *config,
-                                           unsigned short marker) { }
+  inline virtual void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1256,12 +1122,8 @@ public:
    * \param[in] config           - Definition of the particular problem.
    * \param[in] marker       - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCCustom(CGeometry *geometry,
-                                CSolver **solverContainer,
-                                CNumerics *convNumerics,
-                                CNumerics *viscNumerics,
-                                CConfig *config,
-                                unsigned short marker) { }
+  inline virtual void BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1272,12 +1134,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCOutlet(CGeometry *geometry,
-                                CSolver **solverContainer,
-                                CNumerics *convNumerics,
-                                CNumerics *viscNumerics,
-                                CConfig *config,
-                                unsigned short marker) { }
+  inline virtual void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1288,12 +1146,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCEngineInflow(CGeometry *geometry,
-                                       CSolver **solverContainer,
-                                       CNumerics *convNumerics,
-                                       CNumerics *viscNumerics,
-                                       CConfig *config,
-                                       unsigned short marker) { }
+  inline virtual void BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1304,12 +1158,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCEngineExhaust(CGeometry *geometry,
-                                        CSolver **solverContainer,
-                                        CNumerics *convNumerics,
-                                        CNumerics *viscNumerics,
-                                        CConfig *config,
-                                        unsigned short marker) { }
+  inline virtual void BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1319,11 +1169,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCConjugateHeatInterface(CGeometry *geometry,
-                                                 CSolver **solverContainer,
-                                                 CNumerics *numerics,
-                                                 CConfig *config,
-                                                 unsigned short marker) { }
+  inline virtual void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                               CConfig* config, unsigned short marker) {}
 
   /*!
    * \brief A virtual member.
@@ -1334,12 +1181,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline virtual void BCSmoluchowskiMaxwell(CGeometry *geometry,
-                                              CSolver **solverContainer,
-                                              CNumerics *convNumerics,
-                                              CNumerics *viscNumerics,
-                                              CConfig *config,
-                                              unsigned short marker) { }
+  inline virtual void BCSmoluchowskiMaxwell(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                            CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
   /*!
    * \brief Virtual function to apply something like a strong BC to the whole domain.
    * \details Overridden in CTurbSolver to impose fixed values to turbulence quantities
@@ -1347,17 +1190,17 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual void ImposeFixedValues(const CGeometry *geometry, const CConfig *config) { }
+  virtual void ImposeFixedValues(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
-  * \brief Get a component of the donor-side averaged state at a mixing plane interface
-  * \param[in] marker - marker index
-  * \param[in] span - span index
-  * \param[in] state  - requested state component
-  */
-  inline virtual su2double GetMixingState(unsigned short marker,
-                                   unsigned long span,
-                                   unsigned short state) const { return 0; }
+   * \brief Get a component of the donor-side averaged state at a mixing plane interface
+   * \param[in] marker - marker index
+   * \param[in] span - span index
+   * \param[in] state  - requested state component
+   */
+  inline virtual su2double GetMixingState(unsigned short marker, unsigned long span, unsigned short state) const {
+    return 0;
+  }
 
   /*!
    * \brief Set a component of the donor-side averaged state at a mixing plane interface nodes.
@@ -1366,30 +1209,28 @@ public:
    * \param[in] state    - state component to set
    * \param[in] component    - value to set
    */
-  inline virtual void SetMixingState(unsigned short marker,
-                              unsigned long span,
-                              unsigned short state,
-                              // unsigned long donor_span, // Do I care about where it comes from?
-                              su2double component) { }
+  inline virtual void SetMixingState(unsigned short marker, unsigned long span, unsigned short state,
+                                     // unsigned long donor_span, // Do I care about where it comes from?
+                                     su2double component) {}
 
- /*!
+  /*!
    * \brief Get the outer state for fluid interface nodes.
    * \param[in] marker - marker index
    * \param[in] vertex - vertex index
    * \param[in] state  - requested state component
    * \param[in] donorIndex- index of the donor node to get
    */
-  inline virtual su2double GetSlidingState(unsigned short marker,
-                                           unsigned long vertex,
-                                           unsigned short state,
-                                           unsigned long donorIndex) const { return 0; }
+  inline virtual su2double GetSlidingState(unsigned short marker, unsigned long vertex, unsigned short state,
+                                           unsigned long donorIndex) const {
+    return 0;
+  }
 
   /*!
-   * \brief Allocates the final pointer of SlidingState depending on how many donor vertex donate to it. That number is stored in SlidingStateNodes[val_marker][val_vertex].
-   * \param[in] marker   - marker index
-   * \param[in] vertex   - vertex index
+   * \brief Allocates the final pointer of SlidingState depending on how many donor vertex donate to it. That number is
+   * stored in SlidingStateNodes[val_marker][val_vertex]. \param[in] marker   - marker index \param[in] vertex   -
+   * vertex index
    */
-  inline virtual void SetSlidingStateStructure(unsigned short marker, unsigned long vertex){}
+  inline virtual void SetSlidingStateStructure(unsigned short marker, unsigned long vertex) {}
 
   /*!
    * \brief Set the outer state for fluid interface nodes.
@@ -1399,11 +1240,8 @@ public:
    * \param[in] donorIndex- index of the donor node to set
    * \param[in] component  - set value
    */
-  inline virtual void SetSlidingState(unsigned short marker,
-                                      unsigned long vertex,
-                                      unsigned short state,
-                                      unsigned long donorIndex,
-                                      su2double component){ }
+  inline virtual void SetSlidingState(unsigned short marker, unsigned long vertex, unsigned short state,
+                                      unsigned long donorIndex, su2double component) {}
 
   /*!
    * \brief Get the number of outer states for fluid interface nodes.
@@ -1418,7 +1256,7 @@ public:
    * \param[in] vertex - vertex index
    * \param[in] value      - number of outer states
    */
-  inline virtual void SetnSlidingStates(unsigned short marker, unsigned long vertex, int value) { }
+  inline virtual void SetnSlidingStates(unsigned short marker, unsigned long vertex, int value) {}
 
   /*!
    * \brief Set the conjugate heat variables.
@@ -1428,11 +1266,8 @@ public:
    * \param[in] relaxation factor - relaxation factor for the change of the variables
    * \param[in] var           - value of the variable
    */
-  inline virtual void SetConjugateHeatVariable(unsigned short marker,
-                                               unsigned long vertex,
-                                               unsigned short posVar,
-                                               su2double relaxationFactor,
-                                               su2double var) { }
+  inline virtual void SetConjugateHeatVariable(unsigned short marker, unsigned long vertex, unsigned short posVar,
+                                               su2double relaxationFactor, su2double var) {}
 
   /*!
    * \brief Set the conjugate heat variables.
@@ -1440,9 +1275,10 @@ public:
    * \param[in] vertex        - vertex index
    * \param[in] posVar           - variable position (in vector of all conjugate heat variables)
    */
-  inline virtual su2double GetConjugateHeatVariable(unsigned short marker,
-                                                    unsigned long vertex,
-                                                    unsigned short posVar) const { return 0.0; }
+  inline virtual su2double GetConjugateHeatVariable(unsigned short marker, unsigned long vertex,
+                                                    unsigned short posVar) const {
+    return 0.0;
+  }
 
   /*!
    * \brief A virtual member.
@@ -1451,10 +1287,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  inline virtual void ExplicitRKIteration(CGeometry *geometry,
-                                           CSolver **solverContainer,
-                                           CConfig *config,
-                                           unsigned short iRKStep) { }
+  inline virtual void ExplicitRKIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iRKStep) {}
 
   /*!
    * \brief A virtual member.
@@ -1463,10 +1297,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  inline virtual void ClassicalRK4Iteration(CGeometry *geometry,
-                                             CSolver **solverContainer,
-                                             CConfig *config,
-                                             unsigned short iRKStep) { }
+  inline virtual void ClassicalRK4Iteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                            unsigned short iRKStep) {}
 
   /*!
    * \brief A virtual member.
@@ -1474,9 +1306,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ExplicitEulerIteration(CGeometry *geometry,
-                                              CSolver **solverContainer,
-                                              CConfig *config) { }
+  inline virtual void ExplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1484,9 +1314,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void PrepareImplicitIteration(CGeometry *geometry,
-                                               CSolver **solverContainer,
-                                               CConfig *config) { }
+  inline virtual void PrepareImplicitIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1494,9 +1322,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void CompleteImplicitIteration(CGeometry *geometry,
-                                                CSolver **solverContainer,
-                                                CConfig *config) { }
+  inline virtual void CompleteImplicitIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1504,9 +1330,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ImplicitEulerIteration(CGeometry *geometry,
-                                              CSolver **solverContainer,
-                                              CConfig *config) { }
+  inline virtual void ImplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief Adapt the CFL number based on the local under-relaxation parameters
@@ -1515,7 +1339,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] solverContainer - Container vector with all the solutions.
    */
-  void AdaptCFLNumber(CGeometry **geometry, CSolver ***solverContainer, CConfig *config);
+  void AdaptCFLNumber(CGeometry** geometry, CSolver*** solverContainer, CConfig* config);
 
   /*!
    * \brief Identify points where the solution is an outlier (physics-specific concept)
@@ -1523,7 +1347,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current iteration (time, outer, or inner, as appropriate).
    */
-  inline virtual void IdentifySolutionOutliers(const CConfig *config, unsigned long iter) { }
+  inline virtual void IdentifySolutionOutliers(const CConfig* config, unsigned long iter) {}
 
   /*!
    * \brief Reset the local CFL adaption variables
@@ -1536,9 +1360,8 @@ public:
    * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ImplicitNewmarkIteration(const CGeometry *geometry,
-                                                CNumerics **numerics,
-                                                const CConfig *config) { }
+  inline virtual void ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
+  }
 
   /*!
    * \brief A virtual member.
@@ -1546,8 +1369,7 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ImplicitNewmarkUpdate(const CGeometry *geometry,
-                                             const CConfig *config) { }
+  inline virtual void ImplicitNewmarkUpdate(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1555,8 +1377,7 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ImplicitNewmarkRelaxation(const CGeometry *geometry,
-                                                 const CConfig *config) { }
+  inline virtual void ImplicitNewmarkRelaxation(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1564,9 +1385,8 @@ public:
    * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void GeneralizedAlphaIteration(const CGeometry *geometry,
-                                                 CNumerics **numerics,
-                                                 const CConfig *config) { }
+  inline virtual void GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics** numerics,
+                                                const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1574,8 +1394,7 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void GeneralizedAlphaUpdateDisp(const CGeometry *geometry,
-                                                  const CConfig *config) { }
+  inline virtual void GeneralizedAlphaUpdateDisp(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1583,8 +1402,7 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void GeneralizedAlphaUpdateSolution(const CGeometry *geometry,
-                                                      const CConfig *config) { }
+  inline virtual void GeneralizedAlphaUpdateSolution(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1592,29 +1410,28 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void GeneralizedAlphaUpdateLoads(const CGeometry *geometry,
-                                                   const CConfig *config) { }
+  inline virtual void GeneralizedAlphaUpdateLoads(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void PressureForces(const CGeometry* geometry, const CConfig* config) { }
+  inline virtual void PressureForces(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void MomentumForces(const CGeometry* geometry, const CConfig* config) { }
+  inline virtual void MomentumForces(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void FrictionForces(const CGeometry* geometry, const CConfig* config) { }
+  inline virtual void FrictionForces(const CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1622,9 +1439,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void HeatFluxes(CGeometry *geometry,
-                                  CSolver **solverContainer,
-                                  CConfig *config) { }
+  inline virtual void HeatFluxes(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1632,9 +1447,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reconstruction - indicator that the gradient being computed is for upwind reconstruction.
    */
-  inline virtual void SetPrimitiveGradientGG(CGeometry *geometry,
-                                               const CConfig *config,
-                                               bool reconstruction = false) { }
+  inline virtual void SetPrimitiveGradientGG(CGeometry* geometry, const CConfig* config, bool reconstruction = false) {}
 
   /*!
    * \brief A virtual member.
@@ -1642,9 +1455,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reconstruction - indicator that the gradient being computed is for upwind reconstruction.
    */
-  inline virtual void SetPrimitiveGradientLS(CGeometry *geometry,
-                                               const CConfig *config,
-                                               bool reconstruction = false) { }
+  inline virtual void SetPrimitiveGradientLS(CGeometry* geometry, const CConfig* config, bool reconstruction = false) {}
 
   /*!
    * \brief A virtual member.
@@ -1655,12 +1466,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  inline virtual void ViscousResidual(CGeometry *geometry,
-                                       CSolver **solverContainer,
-                                       CNumerics **numericsContainer,
-                                       CConfig *config,
-                                       unsigned short iMesh,
-                                       unsigned short iRKStep) { }
+  inline virtual void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                      CConfig* config, unsigned short iMesh, unsigned short iRKStep) {}
 
   /*!
    * \brief A virtual member.
@@ -1670,11 +1477,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void SourceResidual(CGeometry *geometry,
-                                      CSolver **solverContainer,
-                                      CNumerics **numericsContainer,
-                                      CConfig *config,
-                                      unsigned short iMesh) { }
+  inline virtual void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                     CConfig* config, unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
@@ -1684,11 +1488,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void SourceTemplate(CGeometry *geometry,
-                                      CSolver **solverContainer,
-                                      CNumerics *numerics,
-                                      CConfig *config,
-                                      unsigned short iMesh) { }
+  inline virtual void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                     CConfig* config, unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member.
@@ -1696,9 +1497,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \param[in] sensitivity - Value of the sensitivity coefficient.
    */
-  inline virtual void SetCSensitivity(unsigned short marker,
-                                      unsigned long vertex,
-                                      su2double sensitivity) { }
+  inline virtual void SetCSensitivity(unsigned short marker, unsigned long vertex, su2double sensitivity) {}
 
   /*!
    * \brief A virtual member.
@@ -1706,123 +1505,121 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetForceProjVector(CGeometry *geometry,
-                                          CSolver **solverContainer,
-                                          CConfig *config) { }
+  inline virtual void SetForceProjVector(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] totalCD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalCD(su2double totalCD) { }
+  inline virtual void SetTotalCD(su2double totalCD) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] totalCL - Value of the total lift coefficient.
    */
-  inline virtual void SetTotalCL(su2double totalCL) { }
+  inline virtual void SetTotalCL(su2double totalCL) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalNetThrust(su2double totalNetThrust) { }
+  inline virtual void SetTotalNetThrust(su2double totalNetThrust) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalPower(su2double totalPower) { }
+  inline virtual void SetTotalPower(su2double totalPower) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalSolidCD(su2double totalSolidCD) { }
+  inline virtual void SetTotalSolidCD(su2double totalSolidCD) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalReverseFlow(su2double totalReverseFlow) { }
+  inline virtual void SetTotalReverseFlow(su2double totalReverseFlow) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalMFR(su2double totalMFR) { }
+  inline virtual void SetTotalMFR(su2double totalMFR) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalPropEff(su2double totalPropEff) { }
+  inline virtual void SetTotalPropEff(su2double totalPropEff) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalByPassPropEff(su2double totalByPassPropEff) { }
+  inline virtual void SetTotalByPassPropEff(su2double totalByPassPropEff) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalAdiabEff(su2double totalAdiabEff) { }
+  inline virtual void SetTotalAdiabEff(su2double totalAdiabEff) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalPolyEff(su2double totalPolyEff) { }
+  inline virtual void SetTotalPolyEff(su2double totalPolyEff) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalIDC(su2double totalIDC) { }
+  inline virtual void SetTotalIDC(su2double totalIDC) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalIDCMach(su2double totalIDCMach) { }
+  inline virtual void SetTotalIDCMach(su2double totalIDCMach) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalIDR(su2double totalIDR) { }
+  inline virtual void SetTotalIDR(su2double totalIDR) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline virtual void SetTotalDC60(su2double totalDC60) { }
+  inline virtual void SetTotalDC60(su2double totalDC60) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] totalCT - Value of the total thrust coefficient.
    */
-  inline virtual void SetTotalCT(su2double totalCT) { }
+  inline virtual void SetTotalCT(su2double totalCT) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] totalCQ - Value of the total torque coefficient.
    */
-  inline virtual void SetTotalCQ(su2double totalCQ) { }
+  inline virtual void SetTotalCQ(su2double totalCQ) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] totalHeat - Value of the total heat load.
    */
-  inline virtual void SetTotalHeatFlux(su2double totalHeat) { }
+  inline virtual void SetTotalHeatFlux(su2double totalHeat) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] totalMaxHeat - Value of the total heat load.
    */
-  inline virtual void SetTotalMaxHeatFlux(su2double totalMaxHeat) { }
+  inline virtual void SetTotalMaxHeatFlux(su2double totalMaxHeat) {}
 
   /*!
    * \brief A virtual member.
@@ -1831,10 +1628,8 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void InviscidSensitivity(CGeometry *geometry,
-                                           CSolver **solverContainer,
-                                           CNumerics *numerics,
-                                           CConfig *config) { }
+  inline virtual void InviscidSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                          CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1843,10 +1638,8 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SmoothSensitivity(CGeometry *geometry,
-                                         CSolver **solverContainer,
-                                         CNumerics *numerics,
-                                         CConfig *config) { }
+  inline virtual void SmoothSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                        CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -1855,10 +1648,8 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ViscousSensitivity(CGeometry *geometry,
-                                          CSolver **solverContainer,
-                                          CNumerics *numerics,
-                                          CConfig *config) { }
+  inline virtual void ViscousSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                         CConfig* config) {}
 
   /*!
    * \author H. Kline
@@ -2201,7 +1992,7 @@ public:
    * \param[in] convergence - boolean for whether the solution is converged
    * \return boolean for whether the Fixed C_L mode is converged to target C_L
    */
-  inline virtual bool FixedCLConvergence(CConfig *config, bool convergence) { return false; }
+  inline virtual bool FixedCLConvergence(CConfig* config, bool convergence) { return false; }
 
   /*!
    * \brief A virtual member.
@@ -2418,49 +2209,49 @@ public:
    * \brief A virtual member.
    * \param[in] cequivarea - Value of the Equivalent Area coefficient.
    */
-  inline virtual void SetTotalCEquivArea(su2double cequivarea) { }
+  inline virtual void SetTotalCEquivArea(su2double cequivarea) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] aerocd - Value of the aero drag.
    */
-  inline virtual void SetTotalAeroCD(su2double aerocd) { }
+  inline virtual void SetTotalAeroCD(su2double aerocd) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] pressure - Value of the difference between pressure and the target pressure.
    */
-  inline virtual void SetTotalCpDiff(su2double pressure) { }
+  inline virtual void SetTotalCpDiff(su2double pressure) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_pressure - Value of the difference between heat and the target heat.
    */
-  inline virtual void SetTotalHeatFluxDiff(su2double heat) { }
+  inline virtual void SetTotalHeatFluxDiff(su2double heat) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] cfea - Value of the FEA coefficient.
    */
-  inline virtual void SetTotalCFEA(su2double cfea) { }
+  inline virtual void SetTotalCFEA(su2double cfea) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] ofrefgeom - Value of the objective function for a reference geometry.
    */
-  inline virtual void SetTotalOFRefGeom(su2double ofrefgeom) { }
+  inline virtual void SetTotalOFRefGeom(su2double ofrefgeom) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] val_ofrefgeom - Value of the objective function for a reference node.
    */
-  inline virtual void SetTotalOFRefNode(su2double ofrefnode) { }
+  inline virtual void SetTotalOFRefNode(su2double ofrefnode) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] cnearfieldpress - Value of the Near-Field pressure coefficient.
    */
-  inline virtual void SetTotalCNearFieldOF(su2double cnearfieldpress) { }
+  inline virtual void SetTotalCNearFieldOF(su2double cnearfieldpress) {}
 
   /*!
    * \brief Get the reference force used to compute CL, CD, etc.
@@ -2877,9 +2668,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline virtual void SetCPressureTarget(unsigned short marker,
-                                         unsigned long vertex,
-                                         su2double pressure) { }
+  inline virtual void SetCPressureTarget(unsigned short marker, unsigned long vertex, su2double pressure) {}
 
   /*!
    * \brief A virtual member.
@@ -2888,10 +2677,8 @@ public:
    * \return Value of the pressure coefficient.
    */
 
-  inline virtual void SetCharacPrimVar(unsigned short marker,
-                                       unsigned long vertex,
-                                       unsigned short var,
-                                       su2double value) { }
+  inline virtual void SetCharacPrimVar(unsigned short marker, unsigned long vertex, unsigned short var,
+                                       su2double value) {}
 
   /*!
    * \brief A virtual member.
@@ -2899,10 +2686,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline virtual unsigned long GetDonorGlobalIndex(unsigned short marker,
-                                                   unsigned long vertex) const {
-    return 0;
-  }
+  inline virtual unsigned long GetDonorGlobalIndex(unsigned short marker, unsigned long vertex) const { return 0; }
 
   /*!
    * \brief A virtual member.
@@ -2910,9 +2694,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline virtual void SetDonorGlobalIndex(unsigned short marker,
-                                          unsigned long vertex,
-                                          unsigned long index) { }
+  inline virtual void SetDonorGlobalIndex(unsigned short marker, unsigned long vertex, unsigned long index) {}
 
   /*!
    * \brief A virtual member.
@@ -2920,8 +2702,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline virtual su2double *GetCharacPrimVar(unsigned short marker,
-                                             unsigned long vertex) { return nullptr; }
+  inline virtual su2double* GetCharacPrimVar(unsigned short marker, unsigned long vertex) { return nullptr; }
 
   /*!
    * \brief A virtual member
@@ -2946,10 +2727,9 @@ public:
    * \param[in] dim - The component of the flow direction unit vector to be evaluated
    * \return Component of a unit vector representing the flow direction.
    */
-  inline virtual su2double GetInletFlowDir(unsigned short marker,
-                                           unsigned long vertex,
-                                           unsigned short dim) const { return 0; }
-
+  inline virtual su2double GetInletFlowDir(unsigned short marker, unsigned long vertex, unsigned short dim) const {
+    return 0;
+  }
 
   /*!
    * \brief Set the value of the customized normal scalar values/flux at a specified vertex on a specified marker.
@@ -2957,8 +2737,7 @@ public:
    * \param[in] vertex - Boundary vertex value
    */
   inline virtual void SetCustomBoundaryScalar(unsigned short marker, unsigned long vertex,
-    vector<passivedouble> customBoundaryScalar) {  }
-
+                                              vector<passivedouble> customBoundaryScalar) {}
 
   /*!
    * \brief A virtual member
@@ -2966,9 +2745,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the total temperature is set.
    * \param[in] ttotal - Value of the total temperature
    */
-  inline virtual void SetInletTtotal(unsigned short marker,
-                                     unsigned long vertex,
-                                     su2double ttotal) { }
+  inline virtual void SetInletTtotal(unsigned short marker, unsigned long vertex, su2double ttotal) {}
 
   /*!
    * \brief A virtual member
@@ -2976,9 +2753,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the total pressure is set.
    * \param[in] ptotal - Value of the total pressure
    */
-  inline virtual void SetInletPtotal(unsigned short marker,
-                                      unsigned long vertex,
-                                      su2double ptotal) { }
+  inline virtual void SetInletPtotal(unsigned short marker, unsigned long vertex, su2double ptotal) {}
 
   /*!
    * \brief A virtual member
@@ -2987,10 +2762,8 @@ public:
    * \param[in] dim - The component of the flow direction unit vector to be set
    * \param[in] flowdir - Component of a unit vector representing the flow direction.
    */
-  inline virtual void SetInletFlowDir(unsigned short marker,
-                                      unsigned long vertex,
-                                      unsigned short dim,
-                                      su2double flowdir) { }
+  inline virtual void SetInletFlowDir(unsigned short marker, unsigned long vertex, unsigned short dim,
+                                      su2double flowdir) {}
 
   /*!
    * \brief Updates the components of the farfield velocity vector.
@@ -3004,10 +2777,8 @@ public:
    * \param[in] iDim - Index of the turbulence variable (i.e. k is 0 in SST)
    * \param[in] turbVar - Value of the turbulence variable to be used.
    */
-  inline virtual void SetInletTurbVar(unsigned short marker,
-                                       unsigned long vertex,
-                                       unsigned short dim,
-                                       su2double turbVar) { }
+  inline virtual void SetInletTurbVar(unsigned short marker, unsigned long vertex, unsigned short dim,
+                                      su2double turbVar) {}
 
   /*!
    * \brief A virtual member
@@ -3022,9 +2793,7 @@ public:
    * \param[in] iMarker - Surface marker where the coefficient is computed.
    * \param[in] iVertex - Vertex of the marker <i>iMarker</i> where the inlet is being set.
    */
-  inline virtual void SetInletAtVertex(const su2double *inlet,
-                                       unsigned short iMarker,
-                                       unsigned long iVertex) { }
+  inline virtual void SetInletAtVertex(const su2double* inlet, unsigned short iMarker, unsigned long iVertex) {}
 
   /*!
    * \brief Get the set of values imposed at an inlet.
@@ -3034,8 +2803,10 @@ public:
    * \param[in,out] inlet - vector returning the inlet values for the current vertex.
    * \return Value of the face area at the vertex.
    */
-  inline virtual su2double GetInletAtVertex(unsigned short iMarker, unsigned long iVertex,
-                                            const CGeometry* geometry, su2double* inlet) const { return 0; }
+  inline virtual su2double GetInletAtVertex(unsigned short iMarker, unsigned long iVertex, const CGeometry* geometry,
+                                            su2double* inlet) const {
+    return 0;
+  }
 
   /*!
    * \brief Update the multi-grid structure for the customized boundary conditions.
@@ -3043,9 +2814,8 @@ public:
    * \param solverContainer - Solver definition.
    * \param config - Definition of the particular problem.
    */
-  inline virtual void UpdateCustomBoundaryConditions(CGeometry **geometryContainer,
-                                                     CSolver ***solverContainer,
-                                                     CConfig *config) { }
+  inline virtual void UpdateCustomBoundaryConditions(CGeometry** geometryContainer, CSolver*** solverContainer,
+                                                     CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3053,9 +2823,9 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the skin friction coefficient.
    */
-  inline virtual su2double GetCSkinFriction(unsigned short marker,
-                                            unsigned long vertex,
-                                            unsigned short dim) const { return 0; }
+  inline virtual su2double GetCSkinFriction(unsigned short marker, unsigned long vertex, unsigned short dim) const {
+    return 0;
+  }
 
   /*!
    * \brief A virtual member.
@@ -3063,8 +2833,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the wall shear stress is evaluated.
    * \return Value of the wall shear stress.
    */
-  inline virtual su2double GetWallShearStress(unsigned short marker,
-                                              unsigned long vertex) const { return 0; }
+  inline virtual su2double GetWallShearStress(unsigned short marker, unsigned long vertex) const { return 0; }
 
   /*!
    * \brief A virtual member.
@@ -3088,9 +2857,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline virtual void SetHeatFluxTarget(unsigned short marker,
-                                        unsigned long vertex,
-                                        su2double heat) { }
+  inline virtual void SetHeatFluxTarget(unsigned short marker, unsigned long vertex, su2double heat) {}
 
   /*!
    * \brief A virtual member.
@@ -3251,7 +3018,7 @@ public:
    * \brief A virtual member.
    * \return Value of the velocity at the infinity.
    */
-  inline virtual su2double *GetVelocityInf(void) { return nullptr; }
+  inline virtual su2double* GetVelocityInf(void) { return nullptr; }
 
   /*!
    * \brief A virtual member.
@@ -3379,10 +3146,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the sensitivity coefficient.
    */
-  inline virtual su2double GetCSensitivity(unsigned short marker,
-                                           unsigned long vertex) const {
-    return 0;
-  }
+  inline virtual su2double GetCSensitivity(unsigned short marker, unsigned long vertex) const { return 0; }
 
   /*!
    * \brief A virtual member.
@@ -3395,20 +3159,20 @@ public:
    * \param[in] iBGS - Number of BGS iteration.
    * \param[in] forcecoeffHistory - Value of the force coefficient.
    */
-  inline virtual void SetForceCoeff(su2double forcecoeffHistory) { }
+  inline virtual void SetForceCoeff(su2double forcecoeffHistory) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] relaxcoeffHistory - Value of the force coefficient.
    */
-  inline virtual void SetRelaxCoeff(su2double relaxcoeffHistory) { }
+  inline virtual void SetRelaxCoeff(su2double relaxcoeffHistory) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iBGS - Number of BGS iteration.
    * \param[in] fsiResidual - Value of the residual.
    */
-  inline virtual void SetFSIResidual(su2double fsiResidual) { }
+  inline virtual void SetFSIResidual(su2double fsiResidual) {}
 
   /*!
    * \brief A virtual member.
@@ -3435,18 +3199,15 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - External iteration.
    */
-  inline virtual void SetInitialCondition(CGeometry **geometry,
-                                          CSolver ***solverContainer,
-                                          CConfig *config,
-                                          unsigned long timeIter) { }
+  inline virtual void SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
+                                          unsigned long timeIter) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the problem.
    */
-  inline virtual void PredictStructDisplacement(CGeometry *geometry,
-                                                 const CConfig *config) { }
+  inline virtual void PredictStructDisplacement(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3454,17 +3215,14 @@ public:
    * \param[in] config - Definition of the problem.
    * \param[in] iOuterIter - Current outer iteration.
    */
-  inline virtual void ComputeAitkenCoefficient(CGeometry *geometry,
-                                                const CConfig *config,
-                                                unsigned long iOuterIter) { }
+  inline virtual void ComputeAitkenCoefficient(CGeometry* geometry, const CConfig* config, unsigned long iOuterIter) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetAitkenRelaxation(CGeometry *geometry,
-                                           const CConfig *config) { }
+  inline virtual void SetAitkenRelaxation(CGeometry* geometry, const CConfig* config) {}
 
   /*!
    * \brief Loads the solution from the restart file.
@@ -3473,10 +3231,7 @@ public:
    * \param[in] filename - Name of the restart file.
    * \param[in] skipVars - Number of variables preceeding the solution.
    */
-  void BasicLoadRestart(CGeometry *geometry,
-                        const CConfig *config,
-                        const string& filename,
-                        unsigned long skipVars);
+  void BasicLoadRestart(CGeometry* geometry, const CConfig* config, const string& filename, unsigned long skipVars);
 
   /*!
    * \brief A virtual member.
@@ -3486,11 +3241,7 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  inline virtual void LoadRestart(CGeometry **geometry,
-                                  CSolver ***solver,
-                                  CConfig *config,
-                                  int iter,
-                                  bool updateGeo) { }
+  inline virtual void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) {}
 
   /*!
    * \brief Read a native SU2 restart file in ASCII format.
@@ -3498,9 +3249,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] filename - String name of the restart file.
    */
-  void ReadSU2RestartASCII(CGeometry *geometry,
-                              const CConfig *config,
-                              string filename);
+  void ReadSU2RestartASCII(CGeometry* geometry, const CConfig* config, string filename);
 
   /*!
    * \brief Read a native SU2 restart file in binary format.
@@ -3508,9 +3257,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] filename - String name of the restart file.
    */
-  void ReadSU2RestartBinary(CGeometry *geometry,
-                               const CConfig *config,
-                               string filename);
+  void ReadSU2RestartBinary(CGeometry* geometry, const CConfig* config, string filename);
 
   /*!
    * \brief Read the metadata from a native SU2 restart file (ASCII or binary).
@@ -3519,10 +3266,7 @@ public:
    * \param[in] adjoint - Boolean to identify the restart file of an adjoint run.
    * \param[in] filename - String name of the restart file.
    */
-  void ReadSU2RestartMetadata(CGeometry *geometry,
-                                 CConfig *config,
-                                 bool adjointRun,
-                                 const string& filename) const;
+  void ReadSU2RestartMetadata(CGeometry* geometry, CConfig* config, bool adjointRun, const string& filename) const;
 
   /*!
    * \brief Load a inlet profile data from file into a particular solver.
@@ -3533,11 +3277,7 @@ public:
    * \param[in] kindSolver - Solver container position.
    * \param[in] kindMarker - Kind of marker to apply the profiles.
    */
-  void LoadInletProfile(CGeometry **geometry,
-                        CSolver ***solver,
-                        CConfig *config,
-                        int iter,
-                        unsigned short kindSolver,
+  void LoadInletProfile(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, unsigned short kindSolver,
                         unsigned short kindMarker) const;
 
   /*!
@@ -3546,9 +3286,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current external iteration number.
    */
-  inline virtual void LoadRestartFSI(CGeometry *geometry,
-                                      CConfig *config,
-                                      int iter) { }
+  inline virtual void LoadRestartFSI(CGeometry* geometry, CConfig* config, int iter) {}
 
   /*!
    * \brief A virtual member.
@@ -3562,7 +3300,7 @@ public:
    * \param[in] iDV - number of design variable.
    * \param[in] eField - value of the design variable.
    */
-  inline virtual void SetDVVal(su2double eField, unsigned short iDV) { }
+  inline virtual void SetDVVal(su2double eField, unsigned short iDV) {}
 
   /*!
    * \brief A virtual member.
@@ -3577,9 +3315,7 @@ public:
    * \param[in] rhs - Right hand side.
    * \param[in] nVar - Number of variables.
    */
-  void GaussElimination(su2double** a,
-                         su2double* rhs,
-                         unsigned short nVar);
+  void GaussElimination(su2double** a, su2double* rhs, unsigned short nVar);
 
   /*!
    * \brief Prepares and solves the aeroelastic equations.
@@ -3588,10 +3324,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] timeIter - Physical iteration number.
    */
-  void Aeroelastic(CSurfaceMovement *surfaceMovement,
-                   CGeometry *geometry,
-                   CConfig *config,
-                   unsigned long timeIter);
+  void Aeroelastic(CSurfaceMovement* surfaceMovement, CGeometry* geometry, CConfig* config, unsigned long timeIter);
 
   /*!
    * \brief Sets up the generalized eigenvectors and eigenvalues needed to solve the aeroelastic equations.
@@ -3599,9 +3332,7 @@ public:
    * \param[in] w - The eigenvalues of the generalized eigensystem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetUpTypicalSectionWingModel(vector<vector<su2double> >& phi,
-                                    vector<su2double>& w,
-                                    CConfig *config);
+  void SetUpTypicalSectionWingModel(vector<vector<su2double> >& phi, vector<su2double>& w, CConfig* config);
 
   /*!
    * \brief Solve the typical section wing model.
@@ -3612,32 +3343,29 @@ public:
    * \param[in] marker - Surface that is being monitored.
    * \param[in] displacements - solution of typical section wing model.
    */
-  void SolveTypicalSectionWingModel(CGeometry *geometry,
-                                    su2double cl, su2double cm,
-                                    CConfig *config,
-                                    unsigned short marker,
-                                    vector<su2double>& displacements);
+  void SolveTypicalSectionWingModel(CGeometry* geometry, su2double cl, su2double cm, CConfig* config,
+                                    unsigned short marker, vector<su2double>& displacements);
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config_container - The particular config.
    */
-  inline virtual void RegisterSolution(CGeometry *geometryContainer, CConfig *config) { }
+  inline virtual void RegisterSolution(CGeometry* geometryContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config_container - The particular config.
    */
-  inline virtual void RegisterOutput(CGeometry *geometryContainer, CConfig *config) { }
+  inline virtual void RegisterOutput(CGeometry* geometryContainer, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  inline virtual void SetAdjointOutput(CGeometry *geometry, CConfig *config){}
+  inline virtual void SetAdjointOutput(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3646,7 +3374,7 @@ public:
    * \param[in] config - The particular config.
    * \param[in] crossTerm - Boolean to determine if this is a cross term extraction.
    */
-  inline virtual void ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm){}
+  inline virtual void ExtractAdjointSolution(CGeometry* geometry, CConfig* config, bool crossTerm) {}
 
   /*!
    * \brief Register In- or Output.
@@ -3675,7 +3403,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetSurfaceSensitivity(CGeometry *geometry, CConfig *config) { }
+  inline virtual void SetSurfaceSensitivity(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member. Extract and set the geometrical sensitivity.
@@ -3683,20 +3411,20 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] targetSolver - The target solver for the sensitivities, optional, for when the mesh solver is used.
    */
-  inline virtual void SetSensitivity(CGeometry *geometry, CConfig *config, CSolver *targetSolver = nullptr){ }
+  inline virtual void SetSensitivity(CGeometry* geometry, CConfig* config, CSolver* targetSolver = nullptr) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] Set value of interest: 0 - Initial value, 1 - Current value.
    */
-  inline virtual void SetFSIConvValue(unsigned short index, su2double criteria) { };
+  inline virtual void SetFSIConvValue(unsigned short index, su2double criteria){};
 
   /*!
    * \brief A virtual member.
    * \param[in]  Value of interest: 0 - Initial value, 1 - Current value.
    * \return Values to compare
    */
-  inline virtual su2double GetFSIConvValue(unsigned short index)const  { return 0.0; }
+  inline virtual su2double GetFSIConvValue(unsigned short index) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
@@ -3704,9 +3432,9 @@ public:
    * \param[in] rampTime - Time for application of the ramp.*
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual su2double ComputeLoadCoefficient(su2double currentTime,
-                                                   su2double rampTime,
-                                                   const CConfig *config) { return 0.0; }
+  inline virtual su2double ComputeLoadCoefficient(su2double currentTime, su2double rampTime, const CConfig* config) {
+    return 0.0;
+  }
 
   /*!
    * \brief A virtual member.
@@ -3714,9 +3442,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeStiffMatrix(CGeometry *geometry,
-                                          CNumerics **numerics,
-                                          const CConfig *config) { }
+  inline virtual void ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3724,9 +3450,8 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeStiffMatrixNodalStressRes(CGeometry *geometry,
-                                                         CNumerics **numerics,
-                                                         const CConfig *config) { }
+  inline virtual void ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics** numerics,
+                                                       const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3734,9 +3459,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeMassMatrix(const CGeometry *geometry,
-                                         CNumerics **numerics,
-                                         const CConfig *config) { }
+  inline virtual void ComputeMassMatrix(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3744,9 +3467,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeMassRes(const CGeometry *geometry,
-                                      CNumerics **numerics,
-                                      const CConfig *config) { }
+  inline virtual void ComputeMassRes(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3754,9 +3475,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeNodalStressRes(CGeometry *geometry,
-                                             CNumerics **numerics,
-                                             const CConfig *config) { }
+  inline virtual void ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3764,17 +3483,14 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ComputeBodyForces(CGeometry *geometry,
-                                           CNumerics **numerics,
-                                           const CConfig *config) { }
+  inline virtual void ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {}
 
   /*!
    * \brief A virtual member. Set the volumetric heat source
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetVolumetricHeatSource(CGeometry *geometry,
-                                              CConfig *config) { }
+  inline virtual void SetVolumetricHeatSource(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3782,19 +3498,19 @@ public:
    * \param[in] solver_container - Container vector with the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SolveSystem(CGeometry *geometry, CConfig *config) { }
+  inline virtual void SolveSystem(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetWAitkenDynTn1() {  }
+  inline virtual void SetWAitkenDynTn1() {}
 
   /*!
    * \brief A virtual member.
    * \param[in] Index of the increment.
    * \param[in] Value of the load increment for nonlinear structural analysis.
    */
-  inline virtual void SetLoadIncrement(unsigned long iInc, su2double loadInc) {  }
+  inline virtual void SetLoadIncrement(unsigned long iInc, su2double loadInc) {}
 
   /*!
    * \brief A virtual member.
@@ -3806,32 +3522,32 @@ public:
    * \brief A virtual member.
    * \param[in] Value of freestream pressure.
    */
-  inline virtual void SetPressureInf(su2double pInf){}
+  inline virtual void SetPressureInf(su2double pInf) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] Value of freestream temperature.
    */
-  inline virtual void SetTemperatureInf(su2double tInf){}
+  inline virtual void SetTemperatureInf(su2double tInf) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] Value of freestream density.
    */
-  inline virtual void SetDensityInf(su2double rhoInf){}
+  inline virtual void SetDensityInf(su2double rhoInf) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] dim - Index of the velocity vector.
    * \param[in] velocity - Value of the velocity.
    */
-  inline virtual void SetVelocityInf(unsigned short dim, su2double velocity) { }
+  inline virtual void SetVelocityInf(unsigned short dim, su2double velocity) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] kind_recording - Kind of AD recording.
    */
-  inline virtual void SetRecording(CGeometry *geometry, CConfig *config){}
+  inline virtual void SetRecording(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3839,22 +3555,20 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reset - If true reset variables to their initial values.
    */
-  inline virtual void RegisterVariables(CGeometry *geometry,
-                                        CConfig *config,
-                                        bool reset = false) { }
+  inline virtual void RegisterVariables(CGeometry* geometry, CConfig* config, bool reset = false) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) { }
+  inline virtual void ExtractAdjointVariables(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetFreeStreamSolution(const CConfig *config) { }
+  inline virtual void SetFreeStreamSolution(const CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -3871,9 +3585,9 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void InitTurboContainers(CGeometry *geometry, CConfig **config, unsigned short iZone) { }
+  inline virtual void InitTurboContainers(CGeometry* geometry, CConfig** config, unsigned short iZone) {}
 
-   /*!
+  /*!
    * \brief Get Primal variables for turbo performance computation
    *        iteration can be executed by multiple threads.
    * \return returns Density, pressure and TurboVelocity (IN/OUTLET)
@@ -3887,10 +3601,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] val_marker - Surface marker where the average is evaluated.
    */
-  inline virtual void PreprocessAverage(CSolver **solver,
-                                        CGeometry *geometry,
-                                        CConfig *config,
-                                        unsigned short markerFlag) { }
+  inline virtual void PreprocessAverage(CSolver** solver, CGeometry* geometry, CConfig* config,
+                                        unsigned short markerFlag) {}
 
   /*!
    * \brief virtual member.
@@ -3899,19 +3611,17 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] val_marker - Surface marker where the average is evaluated.
    */
-  inline virtual void TurboAverageProcess(CSolver **solver,
-                                          CGeometry *geometry,
-                                          CConfig *config,
-                                          unsigned short markerFlag) { }
+  inline virtual void TurboAverageProcess(CSolver** solver, CGeometry* geometry, CConfig* config,
+                                          unsigned short markerFlag) {}
 
   /*!
    * \brief virtual member.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  inline virtual void GatherInOutAverageValues(CConfig *config, CGeometry *geometry) { }
+  inline virtual void GatherInOutAverageValues(CConfig* config, CGeometry* geometry) {}
 
-  inline virtual void ComputeTurboBladePerformance(CGeometry* geometry, CConfig* config, unsigned short iBlade) { };
+  inline virtual void ComputeTurboBladePerformance(CGeometry* geometry, CConfig* config, unsigned short iBlade){};
 
   /*!
    * \brief A virtual member.
@@ -3924,8 +3634,8 @@ public:
    * \brief virtual member
    * \param[in] marker - boundary marker
    * \return Value of the mass flow rate on the surface <i>val_marker</i>
-  */
-  inline virtual su2double GetAverageMassFlowRate(unsigned short marker) const {return 0.0; }
+   */
+  inline virtual su2double GetAverageMassFlowRate(unsigned short marker) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
@@ -3939,7 +3649,9 @@ public:
    * \param[in] marker - bound marker.
    * \return Value of the Average Total Pressure on the surface <i>val_marker</i>.
    */
-  inline virtual const su2double* GetAverageTurboVelocity(unsigned short marker, unsigned short span) const { return nullptr; }
+  inline virtual const su2double* GetAverageTurboVelocity(unsigned short marker, unsigned short span) const {
+    return nullptr;
+  }
 
   /*!
    * \brief A virtual member.
@@ -3967,198 +3679,178 @@ public:
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetDensityIn(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetDensityIn(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of inlet pressure.
    */
-  inline virtual su2double GetPressureIn(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetPressureIn(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet normal velocity.
    */
-  inline virtual const su2double* GetTurboVelocityIn(unsigned short inMarkerTP, unsigned short span) const {return nullptr;}
+  inline virtual const su2double* GetTurboVelocityIn(unsigned short inMarkerTP, unsigned short span) const {
+    return nullptr;
+  }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the outlet density.
    */
-  inline virtual su2double GetDensityOut(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetDensityOut(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the outlet pressure.
    */
-  inline virtual su2double GetPressureOut(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetPressureOut(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the outlet normal velocity.
    */
-  inline virtual const su2double* GetTurboVelocityOut(unsigned short inMarkerTP, unsigned short span) const {return nullptr;}
+  inline virtual const su2double* GetTurboVelocityOut(unsigned short inMarkerTP, unsigned short span) const {
+    return nullptr;
+  }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetKineIn(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetKineIn(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetOmegaIn(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetOmegaIn(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetNuIn(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetNuIn(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetKineOut(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetKineOut(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetOmegaOut(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetOmegaOut(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] inMarkerTP - bound marker.
    * \return Value of the inlet density.
    */
-  inline virtual su2double GetNuOut(unsigned short inMarkerTP, unsigned short span) const {return 0;}
+  inline virtual su2double GetNuOut(unsigned short inMarkerTP, unsigned short span) const { return 0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetDensityIn(su2double value,
-                                   unsigned short inMarkerTP,
-                                   unsigned short span) { }
+  inline virtual void SetDensityIn(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetPressureIn(su2double value,
-                                    unsigned short inMarkerTP,
-                                    unsigned short span) { }
+  inline virtual void SetPressureIn(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetTurboVelocityIn(const su2double *value,
-                                         unsigned short inMarkerTP,
-                                         unsigned short span) { }
+  inline virtual void SetTurboVelocityIn(const su2double* value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetDensityOut(su2double value,
-                                    unsigned short inMarkerTP,
-                                    unsigned short span) { }
+  inline virtual void SetDensityOut(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetPressureOut(su2double value,
-                                     unsigned short inMarkerTP,
-                                     unsigned short span) { }
+  inline virtual void SetPressureOut(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetTurboVelocityOut(const su2double *value,
-                                          unsigned short inMarkerTP,
-                                          unsigned short span) { }
+  inline virtual void SetTurboVelocityOut(const su2double* value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetKineIn(su2double value,
-                                unsigned short inMarkerTP,
-                                unsigned short span) { }
+  inline virtual void SetKineIn(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetOmegaIn(su2double value,
-                                 unsigned short inMarkerTP,
-                                 unsigned short span) { }
+  inline virtual void SetOmegaIn(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetNuIn(su2double value,
-                              unsigned short inMarkerTP,
-                              unsigned short span) { }
+  inline virtual void SetNuIn(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetKineOut(su2double value,
-                                 unsigned short inMarkerTP,
-                                 unsigned short span) { }
+  inline virtual void SetKineOut(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetOmegaOut(su2double value,
-                                  unsigned short inMarkerTP,
-                                  unsigned short span) { }
+  inline virtual void SetOmegaOut(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline virtual void SetNuOut(su2double value,
-                               unsigned short inMarkerTP,
-                               unsigned short span) { }
+  inline virtual void SetNuOut(su2double value, unsigned short inMarkerTP, unsigned short span) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetFreeStreamTurboSolution(CConfig *config) { }
+  inline virtual void SetFreeStreamTurboSolution(CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -4166,9 +3858,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] referenceCoord - Determine if the mesh is deformed from the reference or from the current coordinates.
    */
-  inline virtual void DeformMesh(CGeometry **geometry,
-                                 CNumerics **numerics,
-                                 CConfig *config) { }
+  inline virtual void DeformMesh(CGeometry** geometry, CNumerics** numerics, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -4176,17 +3866,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] referenceCoord - Determine if the mesh is deformed from the reference or from the current coordinates.
    */
-  inline virtual void DeformMesh(CGeometry *geometry,
-                                 CNumerics **numerics,
-                                 CConfig *config) { }
+  inline virtual void DeformMesh(CGeometry* geometry, CNumerics** numerics, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] config - Definition of the particular problem.
    * \param[in] referenceCoord - Determine if the mesh is deformed from the reference or from the current coordinates.
    */
-  inline virtual void SetMeshStiffness(CNumerics **numerics,
-                                        CConfig *config) { }
+  inline virtual void SetMeshStiffness(CNumerics** numerics, CConfig* config) {}
 
   /*!
    * \brief A virtual member.
@@ -4210,23 +3897,17 @@ public:
   /*!
    * \brief All steps required for smoothing the whole system on DV level in an iterative way
    */
-  virtual void ApplyGradientSmoothingDV(CGeometry *geometry,
-                                        CNumerics *numerics,
-                                        CSurfaceMovement *surfaceMovement,
-                                        CVolumetricMovement *gridMovement,
-                                        CConfig *config,
-                                        su2double** gradient) { }
+  virtual void ApplyGradientSmoothingDV(CGeometry* geometry, CNumerics* numerics, CSurfaceMovement* surfaceMovement,
+                                        CVolumetricMovement* gridMovement, CConfig* config, su2double** gradient) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual void RecordTapeAndCalculateOriginalGradient(CGeometry *geometry,
-                                                     CSurfaceMovement *surfaceMovement,
-                                                     CVolumetricMovement *gridMovement,
-                                                     CConfig *config,
-                                                     su2double** gradient) { }
+  virtual void RecordTapeAndCalculateOriginalGradient(CGeometry* geometry, CSurfaceMovement* surfaceMovement,
+                                                      CVolumetricMovement* gridMovement, CConfig* config,
+                                                      su2double** gradient) {}
 
   /*!
    * \brief A virtual member.
@@ -4273,27 +3954,27 @@ public:
    * \brief Retrieve the solver name for output purposes.
    * \returns Name of the solver.
    */
-  inline const string& GetSolverName() const  { return solverName; }
+  inline const string& GetSolverName() const { return solverName; }
 
   /*!
    * \brief Get the solution fields.
    * \return A vector containing the solution fields.
    */
-  inline vector<string> GetSolutionFields() const{return fields;}
+  inline vector<string> GetSolutionFields() const { return fields; }
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition.
    * \param[in] config   - Definition of the particular problem.
    */
-  inline virtual void ComputeVerificationError(CGeometry *geometry, CConfig *config) { }
+  inline virtual void ComputeVerificationError(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief Compute the tractions at the vertices.
    * \param[in] geometry - Geometrical definition.
    * \param[in] config   - Definition of the particular problem.
    */
-  void ComputeVertexTractions(CGeometry *geometry, const CConfig *config);
+  void ComputeVertexTractions(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Set the adjoints of the vertex tractions.
@@ -4310,7 +3991,7 @@ public:
    * \param[in] geometry - Geometrical definition.
    * \param[in] config   - Definition of the particular problem.
    */
-  void RegisterVertexTractions(CGeometry *geometry, const CConfig *config);
+  void RegisterVertexTractions(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Store the adjoints of the vertex tractions.
@@ -4319,10 +4000,8 @@ public:
    * \param[in] iDim     - Dimension
    * \param[in] valAdjoint - Value received for the adjoint (from another solver)
    */
-  inline void StoreVertexTractionsAdjoint(unsigned short iMarker,
-                                          unsigned long iVertex,
-                                          unsigned short iDim,
-                                          su2double valAdjoint){
+  inline void StoreVertexTractionsAdjoint(unsigned short iMarker, unsigned long iVertex, unsigned short iDim,
+                                          su2double valAdjoint) {
     vertexTractionAdjoint[iMarker][iVertex][iDim] = valAdjoint;
   }
 
@@ -4331,7 +4010,7 @@ public:
    * \param[in] geometry - Geometrical definition.
    * \param[in] config   - Definition of the particular problem.
    */
-  void SetVertexTractionsAdjoint(CGeometry *geometry, const CConfig *config);
+  void SetVertexTractionsAdjoint(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Get minimun volume in the mesh
@@ -4366,7 +4045,8 @@ public:
    * \param[in] periodic - Flag for periodic boundary conditions.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void SetMomCoeff(CGeometry *geometry, CSolver **solverContainer, CConfig *config, bool periodic, unsigned short iMesh) { }
+  inline virtual void SetMomCoeff(CGeometry* geometry, CSolver** solverContainer, CConfig* config, bool periodic,
+                                  unsigned short iMesh) {}
 
   /*!
    * \brief A virtual member
@@ -4375,15 +4055,16 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  inline virtual void ComputeHbyA(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh) { }
-  
+  inline virtual void ComputeHbyA(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                  unsigned short iMesh) {}
+
   /*!
    * \brief Save snapshot or POD data using libROM
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] converged - Whether or not solution has converged.
    */
-  void SavelibROM(CGeometry *geometry, CConfig *config, bool converged);
+  void SavelibROM(CGeometry* geometry, CConfig* config, bool converged);
 
   /*!
    * \brief Interpolate variables to a coarser grid level.
@@ -4397,7 +4078,6 @@ public:
                                           const CGeometry& geoCoarse, su2activematrix& varsCoarse) {
     SU2_OMP_FOR_STAT(roundUpDiv(geoCoarse.GetnPointDomain(), omp_get_num_threads()))
     for (auto iPointCoarse = 0ul; iPointCoarse < geoCoarse.GetnPointDomain(); ++iPointCoarse) {
-
       for (auto iVar = 0ul; iVar < varsCoarse.cols(); iVar++) {
         varsCoarse(iPointCoarse, iVar) = 0.0;
       }
@@ -4414,35 +4094,32 @@ public:
     END_SU2_OMP_FOR
   }
 
-inline void CustomSourceResidual(CGeometry *geometry, CSolver **solverContainer,
-                                 CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
+  inline void CustomSourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                   CConfig* config, unsigned short iMesh) {
+    AD::StartNoSharedReading();
 
-  AD::StartNoSharedReading();
-
-  SU2_OMP_FOR_STAT(roundUpDiv(nPointDomain,2*omp_get_max_threads()))
-  for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-    /*--- Get control volume size. ---*/
-    su2double volume = geometry->nodes->GetVolume(iPoint);
-    /*--- Compute the residual for this control volume and subtract. ---*/
-    for (auto iVar = 0ul; iVar < nVar; iVar++) {
-      linSysRes(iPoint,iVar) -= baseNodes->GetUserDefinedSource()(iPoint, iVar) * volume;
+    SU2_OMP_FOR_STAT(roundUpDiv(nPointDomain, 2 * omp_get_max_threads()))
+    for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
+      /*--- Get control volume size. ---*/
+      su2double volume = geometry->nodes->GetVolume(iPoint);
+      /*--- Compute the residual for this control volume and subtract. ---*/
+      for (auto iVar = 0ul; iVar < nVar; iVar++) {
+        linSysRes(iPoint, iVar) -= baseNodes->GetUserDefinedSource()(iPoint, iVar) * volume;
+      }
     }
+    END_SU2_OMP_FOR
+
+    AD::EndNoSharedReading();
   }
-  END_SU2_OMP_FOR
 
-  AD::EndNoSharedReading();
-}
-
-protected:
+ protected:
   /*!
    * \brief Allocate the memory for the verification solution, if necessary.
    * \param[in] nDim   - Number of dimensions of the problem.
    * \param[in] nVar   - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVerificationSolution(unsigned short nDim,
-                               unsigned short nVar,
-                               CConfig        *config);
+  void SetVerificationSolution(unsigned short nDim, unsigned short nVar, CConfig* config);
 
   /*!
    * \brief "Add" residual at (iPoint,iVar) to residual variables local to the thread.
@@ -4453,8 +4130,8 @@ protected:
    *  \param[in,out] resMax - increases to max(resMax, Residual)
    *  \param[in,out] idxMax - changes when resMax increases
    */
-  static inline void ResidualReductionsPerThread(unsigned long iPoint, unsigned short iVar, su2double res, su2double* resRMS, su2double* resMax,
-                                                  unsigned long* idxMax) {
+  static inline void ResidualReductionsPerThread(unsigned long iPoint, unsigned short iVar, su2double res,
+                                                 su2double* resRMS, su2double* resMax, unsigned long* idxMax) {
     res = fabs(res);
     resRMS[iVar] += res * res;
     if (res > resMax[iVar]) {
@@ -4466,14 +4143,16 @@ protected:
   /*!
    * \brief "Add" local residual variables of all threads to compute global residual variables.
    */
-  inline void ResidualReductionsFromAllThreads(const CGeometry* geometry, const CConfig* config, const su2double* resRMS, const su2double* resMax,
-                                                const unsigned long* idxMax){
+  inline void ResidualReductionsFromAllThreads(const CGeometry* geometry, const CConfig* config,
+                                               const su2double* resRMS, const su2double* resMax,
+                                               const unsigned long* idxMax) {
     SetResToZero();
 
     SU2_OMP_CRITICAL
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
       residualRMS[iVar] += resRMS[iVar];
-      AddResMax(iVar, resMax[iVar], geometry->nodes->GetGlobalIndex(idxMax[iVar]), geometry->nodes->GetCoord(idxMax[iVar]));
+      AddResMax(iVar, resMax[iVar], geometry->nodes->GetGlobalIndex(idxMax[iVar]),
+                geometry->nodes->GetCoord(idxMax[iVar]));
     }
     END_SU2_OMP_CRITICAL
     SU2_OMP_BARRIER
@@ -4501,15 +4180,11 @@ protected:
    * \param[in] point - Value of the point index for the max residual.
    * \param[in] coord - Location (x, y, z) of the max residual point.
    */
-  inline void AddResMax(unsigned short var,
-                         su2double valResidual,
-                         unsigned long point,
-                         const su2double* coord) {
+  inline void AddResMax(unsigned short var, su2double valResidual, unsigned long point, const su2double* coord) {
     if (valResidual > residualMax[var]) {
       residualMax[var] = valResidual;
       pointMax[var] = point;
-      for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        pointMaxCoord[var][iDim] = coord[iDim];
+      for (unsigned short iDim = 0; iDim < nDim; iDim++) pointMaxCoord[var][iDim] = coord[iDim];
     }
   }
 
@@ -4520,16 +4195,11 @@ protected:
    * \param[in] point - Value of the point index for the max residual.
    * \param[in] coord - Location (x, y, z) of the max residual point.
    */
-  inline void AddResMaxBGS(unsigned short var,
-                             su2double valResidual,
-                             unsigned long point,
-                             const su2double* coord) {
+  inline void AddResMaxBGS(unsigned short var, su2double valResidual, unsigned long point, const su2double* coord) {
     if (valResidual > residualMaxBGS[var]) {
-    residualMaxBGS[var] = valResidual;
-    pointMaxBGS[var] = point;
-    for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      pointMaxCoordBGS[var][iDim] = coord[iDim];
+      residualMaxBGS[var] = valResidual;
+      pointMaxBGS[var] = point;
+      for (unsigned short iDim = 0; iDim < nDim; iDim++) pointMaxCoordBGS[var][iDim] = coord[iDim];
     }
   }
-
 };

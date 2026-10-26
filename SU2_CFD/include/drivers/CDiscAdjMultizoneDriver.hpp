@@ -36,52 +36,52 @@
  */
 
 class CDiscAdjMultizoneDriver : public CMultizoneDriver {
-
-protected:
-  #ifdef CODI_FORWARD_TYPE
-    using Scalar = su2double;
-  #else
-    using Scalar = passivedouble;
-  #endif
+ protected:
+#ifdef CODI_FORWARD_TYPE
+  using Scalar = su2double;
+#else
+  using Scalar = passivedouble;
+#endif
 
   /*!
    * \brief Kinds of recordings.
    */
   enum class KindTape {
-    FULL_SOLVER_TAPE,         /*!< \brief Entire derivative information for a coupled adjoint
-                                          solution update. */
-    OBJECTIVE_FUNCTION_TAPE,  /*!< \brief Record only the dependence of the objective function
-                                          w.r.t. solver variables (from all zones). */
+    FULL_SOLVER_TAPE,        /*!< \brief Entire derivative information for a coupled adjoint
+                                         solution update. */
+    OBJECTIVE_FUNCTION_TAPE, /*!< \brief Record only the dependence of the objective function
+                                         w.r.t. solver variables (from all zones). */
   };
 
   /*!
    * \brief Position markers within a tape.
    */
   enum TapePositions {
-    START = 0,                    /*!< \brief Beginning of the tape. */
-    REGISTERED = 1,               /*!< \brief Solver variables are registered on the tape. */
-    DEPENDENCIES = 2,             /*!< \brief Derived values (e.g. gradients) are set. */
-    OBJECTIVE_FUNCTION = 3,       /*!< \brief Objective function is set. */
-    TRANSFER = 4,                 /*!< \brief Solution data is transferred between coupled solvers of
-                                              different physical zones (giving cross contributions). */
-    ITERATION_READY = 5           /*!< \brief Until here, all derivative information is gathered so
-                                              that it can be connected to a solver update evaluation. */
+    START = 0,              /*!< \brief Beginning of the tape. */
+    REGISTERED = 1,         /*!< \brief Solver variables are registered on the tape. */
+    DEPENDENCIES = 2,       /*!< \brief Derived values (e.g. gradients) are set. */
+    OBJECTIVE_FUNCTION = 3, /*!< \brief Objective function is set. */
+    TRANSFER = 4,           /*!< \brief Solution data is transferred between coupled solvers of
+                                        different physical zones (giving cross contributions). */
+    ITERATION_READY = 5     /*!< \brief Until here, all derivative information is gathered so
+                                        that it can be connected to a solver update evaluation. */
   };
 
-  RECORDING recordingState = RECORDING::CLEAR_INDICES;      /*!< \brief The kind of recording that the tape currently holds. */
+  RECORDING recordingState =
+      RECORDING::CLEAR_INDICES; /*!< \brief The kind of recording that the tape currently holds. */
 
-  bool evalTransfer = false;     /*!< \brief Evaluate the transfer section of the tape. */
-  su2double objFunc;              /*!< \brief Value of the objective function. */
-  AD::Identifier objFuncIndex;   /*!< \brief Index of the value of the objective function. */
+  bool evalTransfer = false;   /*!< \brief Evaluate the transfer section of the tape. */
+  su2double objFunc;           /*!< \brief Value of the objective function. */
+  AD::Identifier objFuncIndex; /*!< \brief Index of the value of the objective function. */
 
-  CIteration*** directIteration;       /*!< \brief Array of pointers to the direct iterations. */
-  COutput** directOutput;              /*!< \brief Array of pointers to the direct outputs. */
-  vector<unsigned short> directNInst;  /*!< \brief Total number of instances in the direct problem. */
-  vector<unsigned long> nInnerIter;     /*!< \brief Number of inner iterations for each zone. */
+  CIteration*** directIteration;      /*!< \brief Array of pointers to the direct iterations. */
+  COutput** directOutput;             /*!< \brief Array of pointers to the direct outputs. */
+  vector<unsigned short> directNInst; /*!< \brief Total number of instances in the direct problem. */
+  vector<unsigned long> nInnerIter;   /*!< \brief Number of inner iterations for each zone. */
   unsigned long wrtSolFreq = std::numeric_limits<unsigned long>::max(); /*!< \brief File output frequency. */
 
-  su2vector<bool> hasDeformation;  /*!< \brief True if iZone has mesh deformation (used for
-                                                lazy evaluation of TRANSFER tape section). */
+  su2vector<bool> hasDeformation; /*!< \brief True if iZone has mesh deformation (used for
+                                               lazy evaluation of TRANSFER tape section). */
 
   /*!< \brief Individual cross-terms of the coupled problem, 5D array [iZone][jZone][iSol](iPoint,iVar).
               The column sum, i.e. along all iZones for each jZone, gives the External (total cross-term)
@@ -97,8 +97,7 @@ protected:
   vector<CSysSolve<Scalar> > linSolver;
   vector<CSysVector<Scalar> > adjRHS, adjSol;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
@@ -133,8 +132,7 @@ public:
    */
   bool Iterate(unsigned short iZone, unsigned long iInnerIter, bool krylovMode = false);
 
-protected:
-
+ protected:
   /*!
    * \brief Run inner iterations using a Krylov method (GMRES atm).
    */
@@ -255,7 +253,7 @@ protected:
    * \param[in] iZone - Index of the zone.
    * \param[out] rhs - Object with interface (iPoint,iVar), set to -external.
    */
-  template<class Container>
+  template <class Container>
   void GetAdjointRHS(unsigned short iZone, Container& rhs) const {
     const auto nPoint = geometryContainer[iZone][INST_0][MESH_0]->GetnPoint();
     for (auto iSol = 0u, offset = 0u; iSol < MAX_SOLS; ++iSol) {
@@ -264,7 +262,7 @@ protected:
       const auto& ext = solver->GetNodes()->GetExternal();
       for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
         for (auto iVar = 0ul; iVar < solver->GetnVar(); ++iVar)
-          rhs(iPoint,offset+iVar) = -SU2_TYPE::GetValue(ext(iPoint,iVar));
+          rhs(iPoint, offset + iVar) = -SU2_TYPE::GetValue(ext(iPoint, iVar));
       offset += solver->GetnVar();
     }
   }
@@ -272,7 +270,7 @@ protected:
   /*!
    * \brief Launch the tape test run of the discrete adjoint multizone solver.
    */
-  void TapeTest ();
+  void TapeTest();
 
   /*!
    * \brief Get the total error count after a tape test run of the discrete adjoint multizone solver.

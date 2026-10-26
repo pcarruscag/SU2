@@ -33,14 +33,14 @@
 #include "../../include/integration/CFEM_DG_Integration.hpp"
 
 CIntegration** CIntegrationFactory::CreateIntegrationContainer(MainSolver kindMainSolver,
-                                                               const CSolver* const* solverContainer){
+                                                               const CSolver* const* solverContainer) {
   SU2_ZONE_SCOPED
 
-  auto **integration = new CIntegration* [MAX_SOLS]();
+  auto** integration = new CIntegration*[MAX_SOLS]();
 
-  for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++){
-    if (solverContainer[iSol] != nullptr){
-      const SolverMetaData &solverInfo = CSolverFactory::GetSolverMeta(solverContainer[iSol]);
+  for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++) {
+    if (solverContainer[iSol] != nullptr) {
+      const SolverMetaData& solverInfo = CSolverFactory::GetSolverMeta(solverContainer[iSol]);
       integration[iSol] = CreateIntegration(solverInfo.integrationType);
     }
   }
@@ -48,12 +48,12 @@ CIntegration** CIntegrationFactory::CreateIntegrationContainer(MainSolver kindMa
   return integration;
 }
 
-CIntegration* CIntegrationFactory::CreateIntegration(IntegrationType integrationType){
+CIntegration* CIntegrationFactory::CreateIntegration(IntegrationType integrationType) {
   SU2_ZONE_SCOPED
 
-  CIntegration *integration = nullptr;
+  CIntegration* integration = nullptr;
 
-  switch(integrationType){
+  switch (integrationType) {
     case IntegrationType::DEFAULT:
       integration = new CIntegration();
       break;
@@ -78,5 +78,4 @@ CIntegration* CIntegrationFactory::CreateIntegration(IntegrationType integration
   }
 
   return integration;
-
 }

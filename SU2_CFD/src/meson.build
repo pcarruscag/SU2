@@ -259,4 +259,3 @@ if get_option('enable-directdiff')
                           cpp_args: ['-fPIC'] + [default_warning_flags, su2_cpp_args, codi_for_args, cantera_off_args] + profiling_args,
                           link_args: profiling_args)
 endif
-

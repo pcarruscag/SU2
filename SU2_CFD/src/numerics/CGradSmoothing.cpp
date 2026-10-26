@@ -38,13 +38,12 @@ CGradSmoothing::CGradSmoothing(unsigned short valNDim, const CConfig* config) : 
   niVec.setConstant(0.0);
 }
 
-void CGradSmoothing::ComputeTangentMatrix(CElement *element, const CConfig *config) {
-
+void CGradSmoothing::ComputeTangentMatrix(CElement* element, const CConfig* config) {
   unsigned int iDim, jDim, iGauss, nGauss, iShape, jShape, nNode;
 
   /*--- If we are on a curved design surface, everything is embedded in one dimension higher. --*/
   unsigned int nDimGlobal = nDim;
-  if (config->GetSmoothOnSurface()) nDimGlobal=nDim+1;
+  if (config->GetSmoothOnSurface()) nDimGlobal = nDim + 1;
 
   su2double weight, jacX, valHiHj, gradNiXGradNj = 0;
 
@@ -64,17 +63,14 @@ void CGradSmoothing::ComputeTangentMatrix(CElement *element, const CConfig *conf
   /*--- Contribution from the gradients of the shape functions, representing the Laplace term. ---*/
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
-
     weight = element->GetWeight(iGauss);
     jacX = element->GetJacRef(iGauss);
 
     for (iShape = 0; iShape < nNode; iShape++) {
-
       /*--- Assumming symmetry ---*/
       for (jShape = iShape; jShape < nNode; jShape++) {
-
         for (iDim = 0; iDim < nDimGlobal; iDim++) {
-          gradNiXGradNj += element->GetGradNiRef(iShape,iGauss,iDim)*element->GetGradNiRef(jShape,iGauss,iDim);
+          gradNiXGradNj += element->GetGradNiRef(iShape, iGauss, iDim) * element->GetGradNiRef(jShape, iGauss, iDim);
         }
 
         for (iDim = 0; iDim < nDim; iDim++) {
@@ -87,29 +83,25 @@ void CGradSmoothing::ComputeTangentMatrix(CElement *element, const CConfig *conf
           }
         }
 
-        gradNiXGradNj=0;
+        gradNiXGradNj = 0;
 
-        element->AddDHiDHj(valDHiDHj,iShape, jShape);
+        element->AddDHiDHj(valDHiDHj, iShape, jShape);
         /*--- Symmetric terms --*/
         if (iShape != jShape) {
           element->AddDHiDHjT(valDHiDHj, jShape, iShape);
         }
-
       }
-
     }
-
   }
 
   /*--- Contribution from the shape functions themselves, representing the indentity term. --*/
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
-
     weight = element->GetWeight(iGauss);
     jacX = element->GetJacRef(iGauss);
 
     for (iShape = 0; iShape < nNode; iShape++) {
-      niVec[iShape] = element->GetNi(iShape,iGauss);
+      niVec[iShape] = element->GetNi(iShape, iGauss);
     }
 
     for (iShape = 0; iShape < nNode; iShape++) {
@@ -118,7 +110,5 @@ void CGradSmoothing::ComputeTangentMatrix(CElement *element, const CConfig *conf
         element->AddHiHj(valHiHj, iShape, jShape);
       }
     }
-
   }
-
 }

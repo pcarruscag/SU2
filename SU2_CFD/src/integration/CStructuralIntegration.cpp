@@ -27,49 +27,34 @@
 
 #include "../../include/integration/CStructuralIntegration.hpp"
 
+CStructuralIntegration::CStructuralIntegration() : CIntegration() {}
 
-CStructuralIntegration::CStructuralIntegration() : CIntegration() { }
-
-void CStructuralIntegration::StructuralIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                                                  CNumerics ******numericsContainer, CConfig **config,
-                                                  unsigned short runTimeEqSystem, unsigned short iZone,
-                                                  unsigned short iInst) {
+void CStructuralIntegration::StructuralIteration(CGeometry**** geometry, CSolver***** solverContainer,
+                                                 CNumerics****** numericsContainer, CConfig** config,
+                                                 unsigned short runTimeEqSystem, unsigned short iZone,
+                                                 unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   unsigned short solContainerPosition = config[iZone]->GetContainerPosition(runTimeEqSystem);
 
   CSolver* solver = solverContainer[iZone][iInst][MESH_0][solContainerPosition];
 
+  solver->Preprocessing(geometry[iZone][iInst][MESH_0], solverContainer[iZone][iInst][MESH_0], config[iZone],
+                        numericsContainer[iZone][iInst][MESH_0][solContainerPosition], MESH_0, NO_RK_ITER,
+                        runTimeEqSystem, false);
 
-  solver->Preprocessing(geometry[iZone][iInst][MESH_0],
-                        solverContainer[iZone][iInst][MESH_0],
-                        config[iZone],
-                        numericsContainer[iZone][iInst][MESH_0][solContainerPosition],
-                        MESH_0,
-                        NO_RK_ITER,
-                        runTimeEqSystem,
-                        false);
+  SpaceIntegrationFEM(geometry[iZone][iInst][MESH_0], solverContainer[iZone][iInst][MESH_0],
+                      numericsContainer[iZone][iInst][MESH_0][solContainerPosition], config[iZone], runTimeEqSystem);
 
-  SpaceIntegrationFEM(geometry[iZone][iInst][MESH_0],
-                        solverContainer[iZone][iInst][MESH_0],
-                        numericsContainer[iZone][iInst][MESH_0][solContainerPosition],
-                        config[iZone],
-                        runTimeEqSystem);
+  TimeIntegrationFEM(geometry[iZone][iInst][MESH_0], solverContainer[iZone][iInst][MESH_0],
+                     numericsContainer[iZone][iInst][MESH_0][solContainerPosition], config[iZone], runTimeEqSystem);
 
-  TimeIntegrationFEM(geometry[iZone][iInst][MESH_0],
-                       solverContainer[iZone][iInst][MESH_0],
-                       numericsContainer[iZone][iInst][MESH_0][solContainerPosition],
-                       config[iZone],
-                       runTimeEqSystem);
-
-  solver->Postprocessing(geometry[iZone][iInst][MESH_0],
-                         config[iZone],
+  solver->Postprocessing(geometry[iZone][iInst][MESH_0], config[iZone],
                          numericsContainer[iZone][iInst][MESH_0][solContainerPosition]);
 }
 
-void CStructuralIntegration::SpaceIntegrationFEM(CGeometry *geometry, CSolver **solverContainer,
-                                                   CNumerics **numerics, CConfig *config,
-                                                   unsigned short runTimeEqSystem) {
+void CStructuralIntegration::SpaceIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
+                                                 CConfig* config, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
   const bool firstIter = (config->GetInnerIter() == 0);
   const bool linearAnalysis = (config->GetGeometricConditions() == StructDeformation::SMALL);
@@ -83,8 +68,7 @@ void CStructuralIntegration::SpaceIntegrationFEM(CGeometry *geometry, CSolver **
   if (linearAnalysis) {
     /*--- If the analysis is linear, only a the constitutive term of the stiffness matrix has to be computed. ---*/
     solver->ComputeStiffMatrix(geometry, numerics, config);
-  }
-  else {
+  } else {
     /*--- If the analysis is nonlinear the stress terms also need to be computed. ---*/
     /*--- For full Newton-Raphson the stiffness matrix and the nodal term are updated every time. ---*/
     if (iterativeScheme == StructSpaceIte::NEWTON) {
@@ -106,7 +90,6 @@ void CStructuralIntegration::SpaceIntegrationFEM(CGeometry *geometry, CSolver **
 
   for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
     switch (config->GetMarkerAllKindBC(iMarker)) {
-
       case LOAD_DIR_BOUNDARY:
         solver->BCDirLoad(geometry, config, iMarker);
         break;
@@ -124,11 +107,10 @@ void CStructuralIntegration::SpaceIntegrationFEM(CGeometry *geometry, CSolver **
         break;
     }
   }
-
 }
 
-void CStructuralIntegration::TimeIntegrationFEM(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
-                                                  CConfig *config, unsigned short runTimeEqSystem) {
+void CStructuralIntegration::TimeIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
+                                                CConfig* config, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
   unsigned short iMarker;
 
@@ -185,10 +167,10 @@ void CStructuralIntegration::TimeIntegrationFEM(CGeometry *geometry, CSolver **s
         break;
     }
   }
-
 }
 
-void CStructuralIntegration::SetDualTimeSolver(const CGeometry *geometry, CSolver *solver, const CConfig *config, unsigned short iMesh) {
+void CStructuralIntegration::SetDualTimeSolver(const CGeometry* geometry, CSolver* solver, const CConfig* config,
+                                               unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool fsi = config->GetFSISimulation();

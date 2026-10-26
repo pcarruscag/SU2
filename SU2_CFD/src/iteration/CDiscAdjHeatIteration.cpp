@@ -44,8 +44,8 @@ void CDiscAdjHeatIteration::Preprocess(COutput* output, CIntegration**** integra
   /*--- For the unsteady adjoint, load direct solutions from restart files. ---*/
 
   if (config[iZone]->GetTimeMarching() != TimeMarching::STEADY) {
-    const int directIter = static_cast<int>(config[iZone]->GetUnstAdjointIter()) -
-                            static_cast<int>(timeIter) - 2 + dualTime;
+    const int directIter =
+        static_cast<int>(config[iZone]->GetUnstAdjointIter()) - static_cast<int>(timeIter) - 2 + dualTime;
 
     /*--- For dual-time stepping we want to load the already converged solution at previous timesteps.
      * In general we only load one file and shift the previously loaded solutions, on the first we
@@ -81,8 +81,7 @@ void CDiscAdjHeatIteration::Preprocess(COutput* output, CIntegration**** integra
     }
     if ((timeIter > 0) && dualTime) {
       /*--- Temporarily store the loaded solution in the Solution_Old array ---*/
-      for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++)
-        solvers[iMesh][HEAT_SOL]->SetOldSolution();
+      for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) solvers[iMesh][HEAT_SOL]->SetOldSolution();
 
       /*--- Move timestep n to current solution. ---*/
       for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
@@ -119,13 +118,12 @@ void CDiscAdjHeatIteration::Preprocess(COutput* output, CIntegration**** integra
     }
   }
 
-  solvers[MESH_0][ADJHEAT_SOL]->Preprocessing(
-      geometry[iZone][iInst][MESH_0], solvers[MESH_0], config[iZone], MESH_0, 0, RUNTIME_ADJHEAT_SYS, false);
+  solvers[MESH_0][ADJHEAT_SOL]->Preprocessing(geometry[iZone][iInst][MESH_0], solvers[MESH_0], config[iZone], MESH_0, 0,
+                                              RUNTIME_ADJHEAT_SYS, false);
 }
 
 void CDiscAdjHeatIteration::LoadUnsteadySolution(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                                                  unsigned short iZone, unsigned short iInst,
-                                                  int directIter) {
+                                                 unsigned short iZone, unsigned short iInst, int directIter) {
   SU2_ZONE_SCOPED
   auto solvers = solver[iZone][iInst];
   auto geometries = geometry[iZone][iInst];
@@ -135,11 +133,11 @@ void CDiscAdjHeatIteration::LoadUnsteadySolution(CGeometry**** geometry, CSolver
       cout << " Loading heat solution from direct iteration " << directIter << " for zone " << iZone << "." << endl;
 
     solvers[MESH_0][HEAT_SOL]->LoadRestart(geometries, solvers, config[iZone], directIter, false);
-  }
-  else {
+  } else {
     /*--- If there is no solution file we set the freestream condition ---*/
     if (rank == MASTER_NODE)
-      cout << " Setting freestream conditions at direct iteration " << directIter << " for zone " << iZone << "." << endl;
+      cout << " Setting freestream conditions at direct iteration " << directIter << " for zone " << iZone << "."
+           << endl;
 
     for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
       solvers[iMesh][HEAT_SOL]->SetFreeStreamSolution(config[iZone]);
@@ -152,8 +150,8 @@ void CDiscAdjHeatIteration::IterateDiscAdj(CGeometry**** geometry, CSolver***** 
                                            unsigned short iZone, unsigned short iInst, bool crossTerm) {
   SU2_ZONE_SCOPED
 
-  solver[iZone][iInst][MESH_0][ADJHEAT_SOL]->ExtractAdjointSolution(geometry[iZone][iInst][MESH_0],
-                                                                             config[iZone], crossTerm);
+  solver[iZone][iInst][MESH_0][ADJHEAT_SOL]->ExtractAdjointSolution(geometry[iZone][iInst][MESH_0], config[iZone],
+                                                                    crossTerm);
 }
 
 void CDiscAdjHeatIteration::InitializeAdjoint(CSolver***** solver, CGeometry**** geometry, CConfig** config,
@@ -180,13 +178,11 @@ void CDiscAdjHeatIteration::RegisterInput(CSolver***** solver, CGeometry**** geo
     solvers0[ADJHEAT_SOL]->RegisterSolution(geometry0, config[iZone]);
 
     solvers0[ADJHEAT_SOL]->RegisterVariables(geometry0, config[iZone]);
-  }
-  else if (kindRecording == RECORDING::MESH_COORDS) {
+  } else if (kindRecording == RECORDING::MESH_COORDS) {
     /*--- Register node coordinates as input ---*/
 
     geometry0->RegisterCoordinates();
-  }
-  else if (kindRecording == RECORDING::MESH_DEFORM) {
+  } else if (kindRecording == RECORDING::MESH_DEFORM) {
     /*--- Register the variables of the mesh deformation ---*/
     /*--- Undeformed mesh coordinates ---*/
     solvers0[ADJMESH_SOL]->RegisterSolution(geometry0, config[iZone]);
@@ -204,8 +200,7 @@ void CDiscAdjHeatIteration::SetDependencies(CSolver***** solver, CGeometry**** g
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometries = geometry[iZone][iInst];
 
-  if ((kindRecording == RECORDING::MESH_COORDS) ||
-      (kindRecording == RECORDING::CLEAR_INDICES) ||
+  if ((kindRecording == RECORDING::MESH_COORDS) || (kindRecording == RECORDING::CLEAR_INDICES) ||
       (kindRecording == RECORDING::SOLUTION_AND_MESH)) {
     /*--- Update geometry to get the influence on other geometry variables (normals, volume etc) ---*/
 
@@ -216,7 +211,8 @@ void CDiscAdjHeatIteration::SetDependencies(CSolver***** solver, CGeometry**** g
 
   solvers0[HEAT_SOL]->SetHeatfluxAreas(geometries[MESH_0], config[iZone]);
 
-  solvers0[HEAT_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_HEAT_SYS, true);
+  solvers0[HEAT_SOL]->Preprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0, NO_RK_ITER, RUNTIME_HEAT_SYS,
+                                    true);
   solvers0[HEAT_SOL]->Postprocessing(geometries[MESH_0], solvers0, config[iZone], MESH_0);
 
   solvers0[HEAT_SOL]->InitiateComms(geometries[MESH_0], config[iZone], MpiQuantities::SOLUTION);
@@ -237,8 +233,7 @@ bool CDiscAdjHeatIteration::Monitor(COutput* output, CIntegration**** integratio
   SU2_ZONE_SCOPED
 
   output->SetHistoryOutput(geometry[iZone][INST_0][MESH_0], solver[iZone][INST_0][MESH_0], config[iZone],
-                            config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(),
-                            config[iZone]->GetInnerIter());
+                           config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(), config[iZone]->GetInnerIter());
 
   return output->GetConvergence();
 }

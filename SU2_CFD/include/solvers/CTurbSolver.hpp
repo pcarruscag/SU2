@@ -38,11 +38,10 @@
  * \author A. Bueno.
  */
 class CTurbSolver : public CScalarSolver<CTurbVariable> {
-protected:
+ protected:
+  vector<su2activematrix> inletTurbVars; /*!< \brief Turbulence variables at inlet profiles */
 
-  vector<su2activematrix> inletTurbVars;  /*!< \brief Turbulence variables at inlet profiles */
-
-public:
+ public:
   /*!
    * \brief Destructor of the class.
    */
@@ -54,23 +53,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] flowSolver - Flow solver the boundary ghost states mirror.
    */
-  CTurbSolver(CGeometry* geometry, CConfig *config, const CSolver* flowSolver, bool conservative);
-
-
-  /*!
-   * \brief Impose via the residual the Euler wall boundary condition.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] numerics - Description of the numerical method.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] marker - Surface marker where the boundary condition is applied.
-   */
-  void BCTurboRiemann(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics *convNumerics,
-                       CNumerics *viscNumerics,
-                       CConfig *config,
-                       unsigned short marker) final;
+  CTurbSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, bool conservative);
 
   /*!
    * \brief Impose via the residual the Euler wall boundary condition.
@@ -80,12 +63,19 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCGiles(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) final;
+  void BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) final;
+
+  /*!
+   * \brief Impose via the residual the Euler wall boundary condition.
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numerics - Description of the numerical method.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
+   */
+  void BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -102,7 +92,7 @@ public:
    * \details Turbulence quantities are set to far-field values in an upstream half-plane
    * in order to keep them from decaying.
    */
-  void ImposeFixedValues(const CGeometry *geometry, const CConfig *config) final;
+  void ImposeFixedValues(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Set custom turbulence variables at the vertex of an inlet.
@@ -111,10 +101,8 @@ public:
    * \param[in] iDim - Index of the turbulence variable (i.e. k is 0 in SST)
    * \param[in] turbVar - Value of the turbulence variable to be used.
    */
-  inline void SetInletTurbVar(unsigned short marker,
-                               unsigned long vertex,
-                               unsigned short dim,
-                               su2double turbVar) final {
+  inline void SetInletTurbVar(unsigned short marker, unsigned long vertex, unsigned short dim,
+                              su2double turbVar) final {
     /*--- Since this call can be accessed indirectly using python, do some error
      * checking to prevent segmentation faults ---*/
     if (marker >= nMarker)

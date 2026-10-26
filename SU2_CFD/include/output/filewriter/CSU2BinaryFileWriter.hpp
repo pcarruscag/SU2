@@ -28,11 +28,8 @@
 #pragma once
 #include "CFileWriter.hpp"
 
-class CSU2BinaryFileWriter final: public CFileWriter{
-
-
-public:
-
+class CSU2BinaryFileWriter final : public CFileWriter {
+ public:
   /*!
    * \brief File extension
    */
@@ -53,6 +50,5 @@ public:
    * \brief Write sorted data to file in SU2 binary file format
    * \param[in] filename - The filename to write
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };

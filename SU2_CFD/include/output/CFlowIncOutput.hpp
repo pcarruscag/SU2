@@ -36,34 +36,34 @@ class CVariable;
  *  \author R. Sanchez, T. Albring.
  *  \date May 30, 2018.
  */
-class CFlowIncOutput final: public CFlowOutput {
-private:
-  TurbModel turbModel;     /*!< \brief The kind of turbulence model*/
-  bool heat;                 /*!< \brief Boolean indicating whether have a heat problem*/
-  bool weaklyCoupledHeat;  /*!< \brief Boolean indicating whether have a weakly coupled heat equation*/
-  bool flamelet;  /*!< \brief Boolean indicating whether we solve the flamelet equations */
-  bool pressureBased;       /*!< Boolean indicating whether running the pressure based version */
-  unsigned short streamwisePeriodic;   /*!< \brief Boolean indicating whether it is a streamwise periodic simulation. */
+class CFlowIncOutput final : public CFlowOutput {
+ private:
+  TurbModel turbModel;                /*!< \brief The kind of turbulence model*/
+  bool heat;                          /*!< \brief Boolean indicating whether have a heat problem*/
+  bool weaklyCoupledHeat;             /*!< \brief Boolean indicating whether have a weakly coupled heat equation*/
+  bool flamelet;                      /*!< \brief Boolean indicating whether we solve the flamelet equations */
+  bool pressureBased;                 /*!< Boolean indicating whether running the pressure based version */
+  unsigned short streamwisePeriodic;  /*!< \brief Boolean indicating whether it is a streamwise periodic simulation. */
   bool streamwisePeriodicTemperature; /*!< \brief Boolean indicating streamwise periodic temperature is used. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CFlowIncOutput(CConfig *config, unsigned short nDim);
+  CFlowIncOutput(CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Load the history output field values
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -72,19 +72,18 @@ public:
    * \param[in] solver - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) override;
+  void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) override;
 
   /*!
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutputFields(CConfig *config) override;
+  void SetHistoryOutputFields(CConfig* config) override;
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if the residuals should be initialized.
    */
-  bool SetInitResiduals(const CConfig *config) override ;
-
+  bool SetInitResiduals(const CConfig* config) override;
 };

@@ -28,125 +28,116 @@
 #include "../../include/integration/CSingleGridIntegration.hpp"
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 
+CSingleGridIntegration::CSingleGridIntegration() : CIntegration() {}
 
-CSingleGridIntegration::CSingleGridIntegration() : CIntegration() { }
-
-void CSingleGridIntegration::SingleGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                                                  CNumerics ******numericsContainer, CConfig **config,
-                                                  unsigned short runTimeEqSystem, unsigned short iZone,
-                                                  unsigned short iInst) {
+void CSingleGridIntegration::SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
+                                                 CNumerics****** numericsContainer, CConfig** config,
+                                                 unsigned short runTimeEqSystem, unsigned short iZone,
+                                                 unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   const unsigned short solverPosition = config[iZone]->GetContainerPosition(runTimeEqSystem);
 
   /*--- Start an OpenMP parallel region covering the entire iteration. ---*/
 
-  SU2_OMP_PARALLEL_(if(solverContainer[iZone][iInst][MESH_0][solverPosition]->GetHasHybridParallel()))
-  {
+  SU2_OMP_PARALLEL_(if (solverContainer[iZone][iInst][MESH_0][solverPosition]->GetHasHybridParallel())) {
+    unsigned short finestMesh = config[iZone]->GetFinestMesh();
 
-  unsigned short finestMesh = config[iZone]->GetFinestMesh();
+    CGeometry* geometryFine = geometry[iZone][iInst][finestMesh];
+    CSolver** solversFine = solverContainer[iZone][iInst][finestMesh];
 
-  CGeometry* geometryFine = geometry[iZone][iInst][finestMesh];
-  CSolver** solversFine = solverContainer[iZone][iInst][finestMesh];
+    /*--- CFL scaling of turbulence during the warmpup phase if FMG. ---*/
+    if ((runTimeEqSystem == RUNTIME_TURB_SYS) && (finestMesh != MESH_0)) {
+      const su2double turbReduction = SU2_TYPE::GetValue(config[iZone]->GetCFLRedCoeffTurb());
+      const su2double turbCFL = SU2_TYPE::GetValue(config[iZone]->GetCFL(finestMesh)) * turbReduction;
+      auto* turbSolver = solversFine[solverPosition];
 
-  /*--- CFL scaling of turbulence during the warmpup phase if FMG. ---*/
-  if ((runTimeEqSystem == RUNTIME_TURB_SYS) && (finestMesh != MESH_0)) {
-    const su2double turbReduction = SU2_TYPE::GetValue(config[iZone]->GetCFLRedCoeffTurb());
-    const su2double turbCFL = SU2_TYPE::GetValue(config[iZone]->GetCFL(finestMesh)) * turbReduction;
-    auto* turbSolver = solversFine[solverPosition];
-
-    SU2_OMP_SAFE_GLOBAL_ACCESS(turbSolver->SetCFLLocalStats(turbCFL);)
-    SU2_OMP_FOR_STAT(roundUpDiv(geometryFine->GetnPoint(), omp_get_num_threads()))
-    for (auto iPoint = 0ul; iPoint < geometryFine->GetnPoint(); ++iPoint) {
-      turbSolver->GetNodes()->SetLocalCFL(iPoint, turbCFL);
+      SU2_OMP_SAFE_GLOBAL_ACCESS(turbSolver->SetCFLLocalStats(turbCFL);)
+      SU2_OMP_FOR_STAT(roundUpDiv(geometryFine->GetnPoint(), omp_get_num_threads()))
+      for (auto iPoint = 0ul; iPoint < geometryFine->GetnPoint(); ++iPoint) {
+        turbSolver->GetNodes()->SetLocalCFL(iPoint, turbCFL);
+      }
+      END_SU2_OMP_FOR
     }
-    END_SU2_OMP_FOR
-  }
 
-  /*--- Preprocessing ---*/
+    /*--- Preprocessing ---*/
 
-  solversFine[solverPosition]->Preprocessing(geometryFine, solversFine, config[iZone],
-                                               finestMesh, 0, runTimeEqSystem, false);
+    solversFine[solverPosition]->Preprocessing(geometryFine, solversFine, config[iZone], finestMesh, 0, runTimeEqSystem,
+                                               false);
 
-  /*--- Set the old solution ---*/
+    /*--- Set the old solution ---*/
 
-  solversFine[solverPosition]->SetOldSolution();
+    solversFine[solverPosition]->SetOldSolution();
 
-  /*--- Time step evaluation ---*/
+    /*--- Time step evaluation ---*/
 
-  solversFine[solverPosition]->SetTimeStep(geometryFine, solversFine, config[iZone],
-                                              finestMesh, config[iZone]->GetTimeIter());
+    solversFine[solverPosition]->SetTimeStep(geometryFine, solversFine, config[iZone], finestMesh,
+                                             config[iZone]->GetTimeIter());
 
-  /*--- Space integration ---*/
+    /*--- Space integration ---*/
 
-  SpaceIntegration(geometryFine, solversFine,
-                    numericsContainer[iZone][iInst][finestMesh][solverPosition],
-                    config[iZone], finestMesh, NO_RK_ITER, runTimeEqSystem);
+    SpaceIntegration(geometryFine, solversFine, numericsContainer[iZone][iInst][finestMesh][solverPosition],
+                     config[iZone], finestMesh, NO_RK_ITER, runTimeEqSystem);
 
-  /*--- Time integration ---*/
+    /*--- Time integration ---*/
 
-  TimeIntegration(geometryFine, solversFine, config[iZone], NO_RK_ITER, runTimeEqSystem);
+    TimeIntegration(geometryFine, solversFine, config[iZone], NO_RK_ITER, runTimeEqSystem);
 
-  /*--- Postprocessing ---*/
+    /*--- Postprocessing ---*/
 
-  solversFine[solverPosition]->Postprocessing(geometryFine, solversFine, config[iZone], finestMesh);
+    solversFine[solverPosition]->Postprocessing(geometryFine, solversFine, config[iZone], finestMesh);
 
-  if (runTimeEqSystem == RUNTIME_HEAT_SYS) {
-    SU2_OMP_SAFE_GLOBAL_ACCESS(solversFine[HEAT_SOL]->HeatFluxes(geometryFine, solversFine, config[iZone]);)
-  }
+    if (runTimeEqSystem == RUNTIME_HEAT_SYS) {
+      SU2_OMP_SAFE_GLOBAL_ACCESS(solversFine[HEAT_SOL]->HeatFluxes(geometryFine, solversFine, config[iZone]);)
+    }
 
-  /*--- Copy the turbulence or species variables to the coarse levels ---*/
+    /*--- Copy the turbulence or species variables to the coarse levels ---*/
 
-  if (runTimeEqSystem == RUNTIME_TURB_SYS || runTimeEqSystem == RUNTIME_SPECIES_SYS) {
+    if (runTimeEqSystem == RUNTIME_TURB_SYS || runTimeEqSystem == RUNTIME_SPECIES_SYS) {
+      for (unsigned short iMesh = finestMesh; iMesh < config[iZone]->GetnMGLevels(); iMesh++) {
+        SetRestrictedSolution(runTimeEqSystem, solverContainer[iZone][iInst][iMesh][solverPosition],
+                              solverContainer[iZone][iInst][iMesh + 1][solverPosition], geometry[iZone][iInst][iMesh],
+                              geometry[iZone][iInst][iMesh + 1], config[iZone]);
 
-    for (unsigned short iMesh = finestMesh; iMesh < config[iZone]->GetnMGLevels(); iMesh++) {
+        if (runTimeEqSystem == RUNTIME_SPECIES_SYS) {
+          /*--- The flow solver on the coarse level needs the species gradient for the enthalpy diffusion. ---*/
+          CSolver* speciesCoarse = solverContainer[iZone][iInst][iMesh + 1][solverPosition];
+          CGeometry* geometryCoarse = geometry[iZone][iInst][iMesh + 1];
+          switch (config[iZone]->GetKindGradientMethod()) {
+            case GREEN_GAUSS:
+              speciesCoarse->SetSolutionGradientGG(geometryCoarse, config[iZone], -1);
+              break;
+            case WEIGHTED_LEAST_SQUARES:
+              speciesCoarse->SetSolutionGradientLS(geometryCoarse, config[iZone], -1);
+              break;
+            default:
+              break;
+          }
+        }
 
-      SetRestrictedSolution(runTimeEqSystem,
-                             solverContainer[iZone][iInst][iMesh][solverPosition],
-                             solverContainer[iZone][iInst][iMesh+1][solverPosition],
-                             geometry[iZone][iInst][iMesh],
-                             geometry[iZone][iInst][iMesh+1],
-                             config[iZone]);
-
-      if (runTimeEqSystem == RUNTIME_SPECIES_SYS) {
-        /*--- The flow solver on the coarse level needs the species gradient for the enthalpy diffusion. ---*/
-        CSolver* speciesCoarse = solverContainer[iZone][iInst][iMesh+1][solverPosition];
-        CGeometry* geometryCoarse = geometry[iZone][iInst][iMesh+1];
-        switch (config[iZone]->GetKindGradientMethod()) {
-          case GREEN_GAUSS: speciesCoarse->SetSolutionGradientGG(geometryCoarse, config[iZone], -1); break;
-          case WEIGHTED_LEAST_SQUARES: speciesCoarse->SetSolutionGradientLS(geometryCoarse, config[iZone], -1); break;
-          default: break;
+        if (runTimeEqSystem == RUNTIME_TURB_SYS) {
+          SetRestrictedEddyVisc(runTimeEqSystem, solverContainer[iZone][iInst][iMesh][solverPosition],
+                                solverContainer[iZone][iInst][iMesh + 1][solverPosition], geometry[iZone][iInst][iMesh],
+                                geometry[iZone][iInst][iMesh + 1], config[iZone]);
         }
       }
-
-      if (runTimeEqSystem == RUNTIME_TURB_SYS) {
-        SetRestrictedEddyVisc(runTimeEqSystem,
-                               solverContainer[iZone][iInst][iMesh][solverPosition],
-                               solverContainer[iZone][iInst][iMesh+1][solverPosition],
-                               geometry[iZone][iInst][iMesh],
-                               geometry[iZone][iInst][iMesh+1],
-                               config[iZone]);
-      }
     }
-
-  }
-
   }
   END_SU2_OMP_PARALLEL
 }
 
-void CSingleGridIntegration::SetRestrictedSolution(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                                                    CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config) {
+void CSingleGridIntegration::SetRestrictedSolution(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse,
+                                                   CGeometry* geoFine, CGeometry* geoCoarse, CConfig* config) {
   SU2_ZONE_SCOPED
 
-  CSolver::MultigridRestriction(*geoFine, solFine->GetNodes()->GetSolution(),
-                                *geoCoarse, solCoarse->GetNodes()->GetSolution());
+  CSolver::MultigridRestriction(*geoFine, solFine->GetNodes()->GetSolution(), *geoCoarse,
+                                solCoarse->GetNodes()->GetSolution());
   solCoarse->InitiateComms(geoCoarse, config, MpiQuantities::SOLUTION);
   solCoarse->CompleteComms(geoCoarse, config, MpiQuantities::SOLUTION);
 }
 
-void CSingleGridIntegration::SetRestrictedEddyVisc(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                                                    CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config) {
+void CSingleGridIntegration::SetRestrictedEddyVisc(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse,
+                                                   CGeometry* geoFine, CGeometry* geoCoarse, CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, pointFine, pointCoarse;
@@ -157,7 +148,6 @@ void CSingleGridIntegration::SetRestrictedEddyVisc(unsigned short runTimeEqSyste
 
   SU2_OMP_FOR_STAT(roundUpDiv(geoCoarse->GetnPointDomain(), omp_get_num_threads()))
   for (pointCoarse = 0; pointCoarse < geoCoarse->GetnPointDomain(); pointCoarse++) {
-
     areaParent = geoCoarse->nodes->GetVolume(pointCoarse);
 
     eddyVisc = 0.0;
@@ -166,11 +156,10 @@ void CSingleGridIntegration::SetRestrictedEddyVisc(unsigned short runTimeEqSyste
       pointFine = geoCoarse->nodes->GetChildrenCV(pointCoarse, iChildren);
       areaChildren = geoFine->nodes->GetVolume(pointFine);
       eddyViscFine = solFine->GetNodes()->GetmuT(pointFine);
-      eddyVisc += eddyViscFine*areaChildren/areaParent;
+      eddyVisc += eddyViscFine * areaChildren / areaParent;
     }
 
-    solCoarse->GetNodes()->SetmuT(pointCoarse,eddyVisc);
-
+    solCoarse->GetNodes()->SetmuT(pointCoarse, eddyVisc);
   }
   END_SU2_OMP_FOR
 
@@ -183,7 +172,7 @@ void CSingleGridIntegration::SetRestrictedEddyVisc(unsigned short runTimeEqSyste
       SU2_OMP_FOR_STAT(32)
       for (iVertex = 0; iVertex < geoCoarse->nVertex[iMarker]; iVertex++) {
         pointCoarse = geoCoarse->vertex[iMarker][iVertex]->GetNode();
-        solCoarse->GetNodes()->SetmuT(pointCoarse,0.0);
+        solCoarse->GetNodes()->SetmuT(pointCoarse, 0.0);
       }
       END_SU2_OMP_FOR
     }
@@ -193,5 +182,4 @@ void CSingleGridIntegration::SetRestrictedEddyVisc(unsigned short runTimeEqSyste
 
   solCoarse->InitiateComms(geoCoarse, config, MpiQuantities::SOLUTION_EDDY);
   solCoarse->CompleteComms(geoCoarse, config, MpiQuantities::SOLUTION_EDDY);
-
 }

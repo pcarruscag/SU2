@@ -33,7 +33,7 @@
 /*!
  * \brief Returns the number of primitive variables for which to compute gradients.
  */
-unsigned long EulerNPrimVarGrad(const CConfig *config, unsigned long ndim);
+unsigned long EulerNPrimVarGrad(const CConfig* config, unsigned long ndim);
 
 /*!
  * \class CEulerVariable
@@ -55,14 +55,14 @@ class CEulerVariable : public CFlowVariable {
     inline IndexType NSpecies() const { return 0; }
     inline IndexType Temperature() const { return 0; }
     inline IndexType Velocity() const { return 1; }
-    inline IndexType Pressure() const { return nDim+1; }
-    inline IndexType Density() const { return nDim+2; }
-    inline IndexType Enthalpy() const { return nDim+3; }
-    inline IndexType SoundSpeed() const { return nDim+4; }
-    inline IndexType LaminarViscosity() const { return nDim+5; }
-    inline IndexType EddyViscosity() const { return nDim+6; }
-    inline IndexType ThermalConductivity() const { return nDim+7; }
-    inline IndexType CpTotal() const { return nDim+8; }
+    inline IndexType Pressure() const { return nDim + 1; }
+    inline IndexType Density() const { return nDim + 2; }
+    inline IndexType Enthalpy() const { return nDim + 3; }
+    inline IndexType SoundSpeed() const { return nDim + 4; }
+    inline IndexType LaminarViscosity() const { return nDim + 5; }
+    inline IndexType EddyViscosity() const { return nDim + 6; }
+    inline IndexType ThermalConductivity() const { return nDim + 7; }
+    inline IndexType CpTotal() const { return nDim + 8; }
 
     /*--- For compatible interface with NEMO. ---*/
     inline IndexType SpeciesDensities() const { return std::numeric_limits<IndexType>::max(); }
@@ -76,12 +76,15 @@ class CEulerVariable : public CFlowVariable {
    *          in compressible (Euler: 2, NS: 8) flows. */
   MatrixType secondary;
 
-  MatrixType windGust;      /*! < \brief Wind gust value */
+  MatrixType windGust; /*! < \brief Wind gust value */
 
-  bool dataDrivenFluid = false; /*!< \brief Usage of data-driven fluid model. DatasetExtrapolation and FluidEntropy will not be sized if disabled. */
-  su2vector<unsigned short> datasetExtrapolation; /*!< \brief Stores instances of dataset bounds violation when using data-driven fluid models. */
-  su2vector<unsigned long> nIterNewtonsolver;    /*!< \brief Stores number of Newton solver iterations when using data-driven fluid models. */
-  VectorType fluidEntropy;          /*!< \brief Stores the fluid entropy value as computed by the data-driven fluid model. */
+  bool dataDrivenFluid = false; /*!< \brief Usage of data-driven fluid model. DatasetExtrapolation and FluidEntropy will
+                                   not be sized if disabled. */
+  su2vector<unsigned short> datasetExtrapolation; /*!< \brief Stores instances of dataset bounds violation when using
+                                                     data-driven fluid models. */
+  su2vector<unsigned long>
+      nIterNewtonsolver;   /*!< \brief Stores number of Newton solver iterations when using data-driven fluid models. */
+  VectorType fluidEntropy; /*!< \brief Stores the fluid entropy value as computed by the data-driven fluid model. */
 
  public:
   /*!
@@ -94,8 +97,8 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CEulerVariable(su2double density, const su2double *velocity, su2double energy,
-                 unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config);
+  CEulerVariable(su2double density, const su2double* velocity, su2double energy, unsigned long npoint,
+                 unsigned long ndim, unsigned long nvar, const CConfig* config);
 
   /*!
    * \brief Get the density at time level n for dual-time stepping.
@@ -114,18 +117,18 @@ class CEulerVariable : public CFlowVariable {
   /*!
    * \brief A virtual member.
    */
-  inline void SetdPdrhoE(unsigned long iPoint, su2double dPdrhoE) final { secondary(iPoint,0) = dPdrhoE;}
+  inline void SetdPdrhoE(unsigned long iPoint, su2double dPdrhoE) final { secondary(iPoint, 0) = dPdrhoE; }
 
   /*!
    * \brief A virtual member.
    */
-  inline void SetdPdeRho(unsigned long iPoint, su2double dPdeRho) final { secondary(iPoint,1) = dPdeRho;}
+  inline void SetdPdeRho(unsigned long iPoint, su2double dPdeRho) final { secondary(iPoint, 1) = dPdeRho; }
 
   /*!
    * \brief Set the value of the pressure.
    */
   inline bool SetPressure(unsigned long iPoint, su2double pressure) final {
-    primitive(iPoint,nDim+1) = pressure;
+    primitive(iPoint, nDim + 1) = pressure;
     return pressure <= 0.0;
   }
 
@@ -135,7 +138,7 @@ class CEulerVariable : public CFlowVariable {
    */
   bool SetSoundSpeed(unsigned long iPoint, su2double soundspeed2) final {
     if (soundspeed2 < 0.0) return true;
-    primitive(iPoint,nDim+4) = sqrt(soundspeed2);
+    primitive(iPoint, nDim + 4) = sqrt(soundspeed2);
     return false;
   }
 
@@ -144,30 +147,32 @@ class CEulerVariable : public CFlowVariable {
    */
   inline void SetEnthalpy(unsigned long iPoint) final {
     primitive(iPoint, indices.Enthalpy()) =
-      (solution(iPoint,nVar-1) + primitive(iPoint, indices.Pressure())) / solution(iPoint,0);
+        (solution(iPoint, nVar - 1) + primitive(iPoint, indices.Pressure())) / solution(iPoint, 0);
   }
 
   /*!
    * \brief Set all the primitive variables for compressible flows.
    */
-  bool SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) final;
+  bool SetPrimVar(unsigned long iPoint, CFluidModel* fluidModel) final;
 
   /*!
    * \brief A virtual member.
    */
-  void SetSecondaryVar(unsigned long iPoint, CFluidModel *fluidModel) override;
+  void SetSecondaryVar(unsigned long iPoint, CFluidModel* fluidModel) override;
 
   /*!
    * \brief Get all the secondary variables.
    */
-  inline const MatrixType& GetSecondary() const {return secondary; }
+  inline const MatrixType& GetSecondary() const { return secondary; }
 
   /*!
    * \brief Get the secondary variables.
    * \param[in] iVar - Index of the variable.
    * \return Value of the secondary variable for the index <i>iVar</i>.
    */
-  inline su2double GetSecondary(unsigned long iPoint, unsigned long iVar) const final { return secondary(iPoint,iVar); }
+  inline su2double GetSecondary(unsigned long iPoint, unsigned long iVar) const final {
+    return secondary(iPoint, iVar);
+  }
 
   /*!
    * \brief Set the value of the secondary variables.
@@ -176,7 +181,7 @@ class CEulerVariable : public CFlowVariable {
    * \return Set the value of the secondary variable for the index <i>iVar</i>.
    */
   inline void SetSecondary(unsigned long iPoint, unsigned long iVar, su2double valSecondary) final {
-    secondary(iPoint,iVar) = valSecondary;
+    secondary(iPoint, iVar) = valSecondary;
   }
 
   /*!
@@ -184,22 +189,21 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] val_prim - Primitive variables.
    * \return Set the value of the secondary variable for the index <i>iVar</i>.
    */
-  inline void SetSecondary(unsigned long iPoint, const su2double *valSecondary) final {
-    for (unsigned long iVar = 0; iVar < nSecondaryVar; iVar++)
-      secondary(iPoint,iVar) = valSecondary[iVar];
+  inline void SetSecondary(unsigned long iPoint, const su2double* valSecondary) final {
+    for (unsigned long iVar = 0; iVar < nSecondaryVar; iVar++) secondary(iPoint, iVar) = valSecondary[iVar];
   }
 
   /*!
    * \brief Get the secondary variables of the problem.
    * \return Pointer to the secondary variable vector.
    */
-  inline su2double *GetSecondary(unsigned long iPoint) final { return secondary[iPoint]; }
+  inline su2double* GetSecondary(unsigned long iPoint) final { return secondary[iPoint]; }
 
   /*!
    * \brief Set the value of the density for the incompressible flows.
    */
   inline bool SetDensity(unsigned long iPoint) final {
-    primitive(iPoint, indices.Density()) = solution(iPoint,0);
+    primitive(iPoint, indices.Density()) = solution(iPoint, 0);
     return primitive(iPoint, indices.Density()) <= 0.0;
   }
 
@@ -234,19 +238,21 @@ class CEulerVariable : public CFlowVariable {
    * \brief Get the density of the flow.
    * \return Value of the density of the flow.
    */
-  inline su2double GetDensity(unsigned long iPoint) const final { return solution(iPoint,0); }
+  inline su2double GetDensity(unsigned long iPoint) const final { return solution(iPoint, 0); }
 
   /*!
    * \brief Get the energy of the flow.
    * \return Value of the energy of the flow.
    */
-  inline su2double GetEnergy(unsigned long iPoint) const final { return solution(iPoint,nVar-1)/solution(iPoint,0); }
+  inline su2double GetEnergy(unsigned long iPoint) const final {
+    return solution(iPoint, nVar - 1) / solution(iPoint, 0);
+  }
 
   /*!
    * \brief Get the temperature of the flow.
    * \return Value of the temperature of the flow.
    */
-  inline su2double GetTemperature(unsigned long iPoint) const final { return primitive(iPoint,indices.Temperature()); }
+  inline su2double GetTemperature(unsigned long iPoint) const final { return primitive(iPoint, indices.Temperature()); }
 
   /*!
    * \brief Get the velocity of the flow.
@@ -254,7 +260,7 @@ class CEulerVariable : public CFlowVariable {
    * \return Value of the velocity for the dimension <i>iDim</i>.
    */
   inline su2double GetVelocity(unsigned long iPoint, unsigned long iDim) const final {
-    return primitive(iPoint, iDim+indices.Velocity());
+    return primitive(iPoint, iDim + indices.Velocity());
   }
 
   /*!
@@ -270,10 +276,10 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] valVector - Direction of projection.
    * \return Value of the projected velocity.
    */
-  inline su2double GetProjVel(unsigned long iPoint, const su2double *valVector) const final {
+  inline su2double GetProjVel(unsigned long iPoint, const su2double* valVector) const final {
     su2double projVel = 0.0;
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      projVel += primitive(iPoint, iDim+indices.Velocity())*valVector[iDim];
+      projVel += primitive(iPoint, iDim + indices.Velocity()) * valVector[iDim];
     return projVel;
   }
 
@@ -284,8 +290,8 @@ class CEulerVariable : public CFlowVariable {
   inline void SetVelocity(unsigned long iPoint) final {
     velocity2(iPoint) = 0.0;
     for (unsigned long iDim = 0; iDim < nDim; iDim++) {
-      primitive(iPoint,iDim+indices.Velocity()) = solution(iPoint,iDim+1) / solution(iPoint,0);
-      velocity2(iPoint) += pow(primitive(iPoint,iDim+indices.Velocity()),2);
+      primitive(iPoint, iDim + indices.Velocity()) = solution(iPoint, iDim + 1) / solution(iPoint, 0);
+      velocity2(iPoint) += pow(primitive(iPoint, iDim + indices.Velocity()), 2);
     }
   }
 
@@ -293,9 +299,9 @@ class CEulerVariable : public CFlowVariable {
    * \brief Set the velocity vector from the old solution.
    * \param[in] velocity - Pointer to the velocity.
    */
-  inline void SetVelocityOld(unsigned long iPoint, const su2double *velocity) final {
+  inline void SetVelocityOld(unsigned long iPoint, const su2double* velocity) final {
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      solutionOld(iPoint,iDim+1) = velocity[iDim]*solution(iPoint,0);
+      solutionOld(iPoint, iDim + 1) = velocity[iDim] * solution(iPoint, 0);
   }
 
   /*!
@@ -303,16 +309,15 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] iPoint - Point index.
    */
   inline void SetVelResTruncErrorZero(unsigned long iPoint) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) resTruncError(iPoint,iDim+1) = 0.0;
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) resTruncError(iPoint, iDim + 1) = 0.0;
   }
 
   /*!
-   * \brief Specify a vector to set the velocity components of the solution. Multiplied by density for compressible cases.
-   * \param[in] iPoint - Point index.
-   * \param[in] valVector - Pointer to the vector.
+   * \brief Specify a vector to set the velocity components of the solution. Multiplied by density for compressible
+   * cases. \param[in] iPoint - Point index. \param[in] valVector - Pointer to the vector.
    */
-  inline void SetVelSolutionVector(unsigned long iPoint, const su2double *valVector) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint, iDim+1) = GetDensity(iPoint) * valVector[iDim];
+  inline void SetVelSolutionVector(unsigned long iPoint, const su2double* valVector) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint, iDim + 1) = GetDensity(iPoint) * valVector[iDim];
   }
 
   /*!
@@ -350,7 +355,9 @@ class CEulerVariable : public CFlowVariable {
    * \param[in] iPoint - Node index
    * \param[in] nIter - Number of iterations evaluated by the Newton solver
    */
-  inline void SetNewtonSolverIterations(unsigned long iPoint, unsigned long nIter) final { nIterNewtonsolver[iPoint] = nIter; }
+  inline void SetNewtonSolverIterations(unsigned long iPoint, unsigned long nIter) final {
+    nIterNewtonsolver[iPoint] = nIter;
+  }
 
   /*!
    * \brief Get the number of iterations required by a Newton solver used by the fluid model.
@@ -368,5 +375,4 @@ class CEulerVariable : public CFlowVariable {
    * \brief Marks outliers (0 ok, MAX_OUTLIER_MITIGATION maximum mitigation).
    */
   su2vector<uint8_t> outlierMitigation;
-
 };

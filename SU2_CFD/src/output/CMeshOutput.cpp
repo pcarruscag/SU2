@@ -25,12 +25,10 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/output/CMeshOutput.hpp"
 #include "../../../Common/include/geometry/CGeometry.hpp"
 
-CMeshOutput::CMeshOutput(CConfig *config, unsigned short nDim) : COutput(config, nDim, false) {
-
+CMeshOutput::CMeshOutput(CConfig* config, unsigned short nDim) : COutput(config, nDim, false) {
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   requestedVolumeFields.emplace_back("COORDINATES");
@@ -43,40 +41,33 @@ CMeshOutput::CMeshOutput(CConfig *config, unsigned short nDim) : COutput(config,
   /*--- Set the surface filename ---*/
 
   surfaceFilename = "surface_mesh";
-
 }
 
 CMeshOutput::~CMeshOutput() = default;
 
-void CMeshOutput::SetVolumeOutputFields(CConfig *config){
-
+void CMeshOutput::SetVolumeOutputFields(CConfig* config) {
   // Grid coordinates
   AddVolumeOutput("COORD-X", "x", "COORDINATES", "x-component of the coordinate vector");
   AddVolumeOutput("COORD-Y", "y", "COORDINATES", "y-component of the coordinate vector");
-  if (nDim == 3)
-    AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
+  if (nDim == 3) AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
 
   // Mesh quality metrics, computed in CPhysicalGeometry::ComputeMeshQualityStatistics.
   AddVolumeOutput("ORTHOGONALITY", "Orthogonality", "MESH_QUALITY", "Orthogonality Angle (deg.)");
-  AddVolumeOutput("ASPECT_RATIO",  "Aspect_Ratio",  "MESH_QUALITY", "CV Face Area Aspect Ratio");
-  AddVolumeOutput("VOLUME_RATIO",  "Volume_Ratio",  "MESH_QUALITY", "CV Sub-Volume Ratio");
-
+  AddVolumeOutput("ASPECT_RATIO", "Aspect_Ratio", "MESH_QUALITY", "CV Face Area Aspect Ratio");
+  AddVolumeOutput("VOLUME_RATIO", "Volume_Ratio", "MESH_QUALITY", "CV Sub-Volume Ratio");
 }
 
-void CMeshOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
+void CMeshOutput::LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) {
+  CPoint* nodeGeo = geometry->nodes;
 
-  CPoint*    nodeGeo  = geometry->nodes;
-
-  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
+  SetVolumeOutputValue("COORD-X", iPoint, nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint, nodeGeo->GetCoord(iPoint, 1));
+  if (nDim == 3) SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
 
   // Mesh quality metrics
   if (config->GetWrtMeshQuality()) {
     SetVolumeOutputValue("ORTHOGONALITY", iPoint, geometry->orthogonality[iPoint]);
-    SetVolumeOutputValue("ASPECT_RATIO",  iPoint, geometry->aspectRatio[iPoint]);
-    SetVolumeOutputValue("VOLUME_RATIO",  iPoint, geometry->volumeRatio[iPoint]);
+    SetVolumeOutputValue("ASPECT_RATIO", iPoint, geometry->aspectRatio[iPoint]);
+    SetVolumeOutputValue("VOLUME_RATIO", iPoint, geometry->volumeRatio[iPoint]);
   }
-
 }

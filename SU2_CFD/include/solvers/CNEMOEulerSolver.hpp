@@ -39,24 +39,21 @@
  * \version 8.5.0 "Harrier"
  */
 class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegime::COMPRESSIBLE> {
-protected:
+ protected:
+  su2double prandtlLam = 0.0, /*!< \brief Laminar Prandtl number. */
+      prandtlTurb = 0.0;      /*!< \brief Turbulent Prandtl number. */
 
-  su2double
-  prandtlLam = 0.0,              /*!< \brief Laminar Prandtl number. */
-  prandtlTurb = 0.0;             /*!< \brief Turbulent Prandtl number. */
+  unsigned short nSpecies; /*!< \brief Number of species in the gas mixture. */
 
-  unsigned short nSpecies;        /*!< \brief Number of species in the gas mixture. */
+  su2double energyVeInf,        /*!< \brief Vib.-el. free stream energy. */
+      temperatureVeInf;         /*!< \brief Vib.-el. free stream temperature. */
+  const su2double* massFracInf; /*!< \brief Free stream species mass fraction. */
 
-  su2double
-  energyVeInf,                  /*!< \brief Vib.-el. free stream energy. */
-  temperatureVeInf;             /*!< \brief Vib.-el. free stream temperature. */
-  const su2double *massFracInf;  /*!< \brief Free stream species mass fraction. */
-
-  su2double *source;              /*!< \brief Auxiliary vector to store source terms. */
+  su2double* source; /*!< \brief Auxiliary vector to store source terms. */
 
   unsigned long errorCounter = 0; /*!< \brief Counter for number of un-physical states. */
 
-  CNEMOGas  *fluidModel;          /*!< \brief fluid model used in the solver */
+  CNEMOGas* fluidModel; /*!< \brief fluid model used in the solver */
 
   CNEMOEulerVariable* nodeInfty = nullptr;
 
@@ -65,7 +62,7 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMaxEigenvalue(CGeometry *geometry, CConfig *config);
+  void SetMaxEigenvalue(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Compute a pressure sensor switch.
@@ -73,21 +70,21 @@ protected:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline void SetCenteredDissipationSensor(CGeometry *geometry, CConfig *config) { }
+  inline void SetCenteredDissipationSensor(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief Set the value of undivided laplacian.
    * \param[in] val_und_lapl_i Undivided laplacian at point i.
    * \param[in] val_und_lapl_j Undivided laplacian at point j.
    */
-  inline void SetUndivided_Laplacian(CGeometry *geometry, CConfig *config) { }
+  inline void SetUndivided_Laplacian(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief Set reference values for pressure, forces, etc.
    */
   void SetReferenceValues(const CConfig& config) final;
 
-public:
+ public:
   CNEMOEulerSolver() = delete;
 
   /*!
@@ -95,7 +92,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNEMOEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, const bool navierStokes = false);
+  CNEMOEulerSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh, const bool navierStokes = false);
 
   /*!
    * \brief Destructor of the class.
@@ -110,8 +107,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Value of the current iteration.
    */
-  void SetTimeStep(CGeometry *geometry, CSolver **solverContainer,
-                    CConfig *config, unsigned short iMesh, unsigned long iteration) final;
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) final;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
@@ -121,8 +118,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void CenteredResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
-                         CConfig *config, unsigned short iMesh, unsigned short iRKStep) final;
+  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
+                        unsigned short iMesh, unsigned short iRKStep) final;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
@@ -132,8 +129,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                       CConfig *config, unsigned short iMesh) final;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) final;
 
   /*!
    * \brief Recompute the extrapolated quantities, after MUSCL reconstruction,
@@ -144,9 +141,9 @@ public:
    * \param[out] cvves - reconstructed cvve per species.
    * \param[out] Gamma - reconstructed gamma.
    */
-  static su2double ComputeConsistentExtrapolation(CNEMOGas *fluidmodel, unsigned short nSpecies, su2double *v,
-                                                  su2double* dPdU, su2double* dTdU, su2double* dTvedU,
-                                                  su2double* eves, su2double* cvves);
+  static su2double ComputeConsistentExtrapolation(CNEMOGas* fluidmodel, unsigned short nSpecies, su2double* v,
+                                                  su2double* dPdU, su2double* dTdU, su2double* dTvedU, su2double* eves,
+                                                  su2double* cvves);
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -156,8 +153,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                       CConfig *config, unsigned short iMesh) final;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) final;
 
   /*!
    * \brief Preprocessing actions common to the Euler and NS solvers.
@@ -168,7 +165,7 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void CommonPreprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+  void CommonPreprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
                            unsigned short iRKStep, unsigned short runTimeEqSystem, bool output);
 
   /*!
@@ -179,7 +176,7 @@ public:
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
                      unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
@@ -189,15 +186,14 @@ public:
    * \param[in] output - boolean to determine whether to print output.
    * \return - The number of non-physical points.
    */
-  virtual unsigned long SetPrimitiveVariables(CSolver **solverContainer,
-                                               CConfig *config, bool output);
+  virtual unsigned long SetPrimitiveVariables(CSolver** solverContainer, CConfig* config, bool output);
 
   /*!
    * \brief Compute a suitable under-relaxation parameter to limit the change in the solution variables over
    * a nonlinear iteration for stability.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeUnderRelaxationFactor(const CConfig *config) final;
+  void ComputeUnderRelaxationFactor(const CConfig* config) final;
 
   /*!
    * \brief Limit the species and total-energy updates at one point.
@@ -208,33 +204,32 @@ public:
    * \param[in] allowableRatio - Maximum allowed relative update.
    * \return Under-relaxation factor for the point.
    */
-  static su2double ComputeUnderRelaxationFactor(unsigned short nSpecies, unsigned short nVar,
-                                               const su2double* solution, const su2double* update,
-                                               su2double allowableRatio);
+  static su2double ComputeUnderRelaxationFactor(unsigned short nSpecies, unsigned short nVar, const su2double* solution,
+                                                const su2double* update, su2double allowableRatio);
 
   /*!
    * \brief Set the fluid solver nondimensionalization.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetNondimensionalization(CConfig *config, unsigned short iMesh);
+  void SetNondimensionalization(CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Set all the conserved variables from the primitive vector..
    */
-  void RecomputeConservativeVector(su2double *u, const su2double *v) const;
+  void RecomputeConservativeVector(su2double* u, const su2double* v) const;
 
   /*!
    * \brief Check for unphysical points.
    * \return Boolean value of physical point
    */
-  bool CheckNonPhys(const su2double *v) const;
+  bool CheckNonPhys(const su2double* v) const;
 
   /*!
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
-  inline CNEMOGas* GetFluidModel(void) const final { return fluidModel;}
+  inline CNEMOGas* GetFluidModel(void) const final { return fluidModel; }
 
   /*!
    * \brief Impose the far-field boundary condition using characteristics.
@@ -245,8 +240,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                    CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the symmetry boundary condition using the residual.
@@ -257,8 +252,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSymPlane(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                    CNumerics *viscNumerics, CConfig *config, unsigned short marker) final;
+  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a subsonic inlet boundary condition.
@@ -269,8 +264,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a supersonic inlet boundary condition.
@@ -281,9 +276,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSupersonicInlet(CGeometry *geometry, CSolver **solverContainer,
-                           CNumerics *convNumerics, CNumerics *viscNumerics,
-                           CConfig *config, unsigned short marker) override;
+  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the supersonic outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -292,9 +286,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSupersonicOutlet(CGeometry *geometry, CSolver **solverContainer,
-                            CNumerics *convNumerics, CNumerics *viscNumerics,
-                            CConfig *config, unsigned short marker) override;
+  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -304,8 +297,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                 CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Update the solution using an explicit Euler scheme.
@@ -313,7 +306,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) final;
+  void ExplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) final;
 
   /*!
    * \brief Update the solution using a general explicit RK scheme.
@@ -322,8 +315,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Runge-Kutta step.
    */
-  void ExplicitRKIteration(CGeometry *geometry, CSolver **solverContainer,
-                            CConfig *config, unsigned short iRKStep) final;
+  void ExplicitRKIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                           unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using the classical RK4 scheme.
@@ -332,27 +325,26 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Runge-Kutta step.
    */
-  void ClassicalRK4Iteration(CGeometry *geometry, CSolver **solverContainer,
-                              CConfig *config, unsigned short iRKStep) final;
+  void ClassicalRK4Iteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                             unsigned short iRKStep) final;
 
   /*!
    * \brief Prepare an implicit iteration.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void PrepareImplicitIteration(CGeometry *geometry, CSolver**, CConfig *config) final;
+  void PrepareImplicitIteration(CGeometry* geometry, CSolver**, CConfig* config) final;
 
   /*!
    * \brief Print verification error to screen.
    * \param[in] config - Definition of the particular problem.
    */
-  void PrintVerificationError(const CConfig* config) const final { }
+  void PrintVerificationError(const CConfig* config) const final {}
 
   /*!
    * \brief Compute the Pressure sensor for NEMO schemes.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetPressureDiffusionSensor(CGeometry *geometry, CConfig *config);
-
+  void SetPressureDiffusionSensor(CGeometry* geometry, CConfig* config);
 };

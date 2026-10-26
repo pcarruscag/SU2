@@ -37,37 +37,33 @@
  * \author F. Palacios, T. Economon
  */
 class CCentLaxIncFlow final : public CNumerics {
-private:
-  unsigned short iDim, iVar, jVar; /*!< \brief Iteration on dimension and variables. */
-  su2double *diffV,               /*!< \brief Difference of primitive variables. */
-  *velocityI, *velocityJ,        /*!< \brief Velocity at node 0 and 1. */
-  *meanVelocity, projVelocityI,
-  projVelocityJ,                  /*!< \brief Mean and projected velocities. */
-  *projFlux,                       /*!< \brief Projected inviscid flux tensor. */
-  sqVelI, sqVelJ,              /*!< \brief Modulus of the velocity and the normal vector. */
-  temperatureI, temperatureJ,    /*!< \brief Temperature at node 0 and 1. */
-  meanDensity, meanPressure,
-  meanBetaInc2, meanEnthalpy,
-  meanCp, meanTemperature,         /*!< \brief Mean values of primitive variables. */
-  meandRhodh,                      /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
-  paramP, paramKappa0,          /*!< \brief Artificial dissipation parameters. */
-  localLambdaI, localLambdaJ,
-  meanLambda,                      /*!< \brief Local eingenvalues. */
-  phiI, phiJ, sc0,
-  stretchingFactor,                /*!< \brief Streching parameters. */
-  epsilon0;                       /*!< \brief Artificial dissipation values. */
-  su2double **precon;
-  bool implicit,                   /*!< \brief Implicit calculation. */
-  dynamicGrid,                    /*!< \brief Modification for grid movement. */
-  variableDensity,                /*!< \brief Variable density incompressible flows. */
-  energy;                          /*!< \brief computation with the energy equation. */
+ private:
+  unsigned short iDim, iVar, jVar;                 /*!< \brief Iteration on dimension and variables. */
+  su2double *diffV,                                /*!< \brief Difference of primitive variables. */
+      *velocityI, *velocityJ,                      /*!< \brief Velocity at node 0 and 1. */
+      *meanVelocity, projVelocityI, projVelocityJ, /*!< \brief Mean and projected velocities. */
+      *projFlux,                                   /*!< \brief Projected inviscid flux tensor. */
+      sqVelI, sqVelJ,                              /*!< \brief Modulus of the velocity and the normal vector. */
+      temperatureI, temperatureJ,                  /*!< \brief Temperature at node 0 and 1. */
+      meanDensity, meanPressure, meanBetaInc2, meanEnthalpy, meanCp,
+      meanTemperature,     /*!< \brief Mean values of primitive variables. */
+      meandRhodh,          /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
+      paramP, paramKappa0, /*!< \brief Artificial dissipation parameters. */
+      localLambdaI, localLambdaJ, meanLambda, /*!< \brief Local eingenvalues. */
+      phiI, phiJ, sc0, stretchingFactor,      /*!< \brief Streching parameters. */
+      epsilon0;                               /*!< \brief Artificial dissipation values. */
+  su2double** precon;
+  bool implicit,       /*!< \brief Implicit calculation. */
+      dynamicGrid,     /*!< \brief Modification for grid movement. */
+      variableDensity, /*!< \brief Variable density incompressible flows. */
+      energy;          /*!< \brief computation with the energy equation. */
 
-  su2double fixFactor;            /*!< \brief Fix factor for Jacobians. */
+  su2double fixFactor; /*!< \brief Fix factor for Jacobians. */
 
   su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
@@ -87,7 +83,6 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -97,39 +92,33 @@ public:
  * \author F. Palacios, T. Economon
  */
 class CCentJSTIncFlow final : public CNumerics {
-
-private:
-  unsigned short iDim, iVar, jVar;   /*!< \brief Iteration on dimension and variables. */
+ private:
+  unsigned short iDim, iVar, jVar; /*!< \brief Iteration on dimension and variables. */
   su2double *diffV, *diffLapl,     /*!< \brief Diference of primitive variables and undivided laplacians. */
-  *velocityI, *velocityJ,          /*!< \brief Velocity at node 0 and 1. */
-  *meanVelocity, projVelocityI,
-  projVelocityJ,                 /*!< \brief Mean and projected velocities. */
-  sqVelI, sqVelJ,             /*!< \brief Modulus of the velocity and the normal vector. */
-  temperatureI, temperatureJ,   /*!< \brief Temperature at node 0 and 1. */
-  meanDensity, meanPressure,
-  meanBetaInc2, meanEnthalpy,
-  meanCp, meanTemperature,        /*!< \brief Mean values of primitive variables. */
-  meandRhodh,                     /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
-  paramP, paramKappa2,
-  paramKappa4,                  /*!< \brief Artificial dissipation parameters. */
-  localLambdaI, localLambdaJ,
-  meanLambda,                     /*!< \brief Local eingenvalues. */
-  phiI, phiJ, sc2, sc4,
-  stretchingFactor,               /*!< \brief Streching parameters. */
-  *projFlux,                      /*!< \brief Projected inviscid flux tensor. */
-  epsilon2, epsilon4;           /*!< \brief Artificial dissipation values. */
-  su2double **precon;
-  bool implicit,         /*!< \brief Implicit calculation. */
-  dynamicGrid,          /*!< \brief Modification for grid movement. */
-  variableDensity,      /*!< \brief Variable density incompressible flows. */
-  energy;                /*!< \brief computation with the energy equation. */
+      *velocityI, *velocityJ,      /*!< \brief Velocity at node 0 and 1. */
+      *meanVelocity, projVelocityI, projVelocityJ, /*!< \brief Mean and projected velocities. */
+      sqVelI, sqVelJ,                              /*!< \brief Modulus of the velocity and the normal vector. */
+      temperatureI, temperatureJ,                  /*!< \brief Temperature at node 0 and 1. */
+      meanDensity, meanPressure, meanBetaInc2, meanEnthalpy, meanCp,
+      meanTemperature,                  /*!< \brief Mean values of primitive variables. */
+      meandRhodh,                       /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
+      paramP, paramKappa2, paramKappa4, /*!< \brief Artificial dissipation parameters. */
+      localLambdaI, localLambdaJ, meanLambda, /*!< \brief Local eingenvalues. */
+      phiI, phiJ, sc2, sc4, stretchingFactor, /*!< \brief Streching parameters. */
+      *projFlux,                              /*!< \brief Projected inviscid flux tensor. */
+      epsilon2, epsilon4;                     /*!< \brief Artificial dissipation values. */
+  su2double** precon;
+  bool implicit,       /*!< \brief Implicit calculation. */
+      dynamicGrid,     /*!< \brief Modification for grid movement. */
+      variableDensity, /*!< \brief Variable density incompressible flows. */
+      energy;          /*!< \brief computation with the energy equation. */
 
-  su2double fixFactor;  /*!< \brief Fix factor for Jacobians. */
+  su2double fixFactor; /*!< \brief Fix factor for Jacobians. */
 
   su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
@@ -149,5 +138,4 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };

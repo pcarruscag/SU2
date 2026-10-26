@@ -37,24 +37,23 @@
  * \author F. Palacios
  */
 class CAvgGradAdjFlow : public CNumerics {
-private:
-  su2double *velocityI;  /*!< \brief Auxiliary vector for storing the velocity of point i. */
-  su2double *velocityJ;  /*!< \brief Auxiliary vector for storing the velocity of point j. */
-  su2double *meanVelocity;
-  su2double *meanGradPsiE;  /*!< \brief Counter for dimensions of the problem. */
-  su2double **meanGradPhi;  /*!< \brief Counter for dimensions of the problem. */
-  su2double *edgeVector;    /*!< \brief Vector going from node i to node j. */
-  bool implicit;             /*!< \brief Implicit calculus. */
+ private:
+  su2double* velocityI; /*!< \brief Auxiliary vector for storing the velocity of point i. */
+  su2double* velocityJ; /*!< \brief Auxiliary vector for storing the velocity of point j. */
+  su2double* meanVelocity;
+  su2double* meanGradPsiE; /*!< \brief Counter for dimensions of the problem. */
+  su2double** meanGradPhi; /*!< \brief Counter for dimensions of the problem. */
+  su2double* edgeVector;   /*!< \brief Vector going from node i to node j. */
+  bool implicit;           /*!< \brief Implicit calculus. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CAvgGradAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -66,9 +65,8 @@ public:
    * \param[out] residualI - Pointer to the total residual at point i.
    * \param[out] residualJ - Pointer to the total residual at point j.
    */
-  void ComputeResidual(su2double *residualI, su2double *residualJ,
-                       su2double **jacobianIi, su2double **jacobianIj,
-                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
+  void ComputeResidual(su2double* residualI, su2double* residualJ, su2double** jacobianIi, su2double** jacobianIj,
+                       su2double** jacobianJi, su2double** jacobianJj, CConfig* config) override;
 };
 
 /*!
@@ -78,26 +76,25 @@ public:
  * \author A. Bueno.
  */
 class CAvgGradCorrectedAdjFlow : public CNumerics {
-private:
-  su2double *velocityI;  /*!< \brief Auxiliary vector for storing the velocity of point i. */
-  su2double *velocityJ;  /*!< \brief Auxiliary vector for storing the velocity of point j. */
-  su2double *meanVelocity;
-  su2double **meanGradPsiVar;           /*!< \brief Counter for dimensions of the problem. */
-  su2double *edgeVector;                /*!< \brief Vector going from node i to node j. */
-  su2double *projMeanGradPsiVarEdge;  /*!< \brief Projection of Mean_GradPsiVar onto Edge_Vector. */
-  su2double *meanGradPsiE;              /*!< \brief Counter for dimensions of the problem. */
-  su2double **meanGradPhi;              /*!< \brief Counter for dimensions of the problem. */
-  bool implicit;                         /*!< \brief Boolean controlling Jacobian calculations. */
+ private:
+  su2double* velocityI; /*!< \brief Auxiliary vector for storing the velocity of point i. */
+  su2double* velocityJ; /*!< \brief Auxiliary vector for storing the velocity of point j. */
+  su2double* meanVelocity;
+  su2double** meanGradPsiVar;        /*!< \brief Counter for dimensions of the problem. */
+  su2double* edgeVector;             /*!< \brief Vector going from node i to node j. */
+  su2double* projMeanGradPsiVarEdge; /*!< \brief Projection of Mean_GradPsiVar onto Edge_Vector. */
+  su2double* meanGradPsiE;           /*!< \brief Counter for dimensions of the problem. */
+  su2double** meanGradPhi;           /*!< \brief Counter for dimensions of the problem. */
+  bool implicit;                     /*!< \brief Boolean controlling Jacobian calculations. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrectedAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CAvgGradCorrectedAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -105,18 +102,16 @@ public:
   ~CAvgGradCorrectedAdjFlow(void) override;
 
   /*!
-   * \brief Compute the adjoint flow viscous residual in a non-conservative way using an average of gradients and derivative correction.
-   * \param[out] residualI - Pointer to the viscous residual at point i.
-   * \param[out] residualJ - Pointer to the viscous residual at point j.
-   * \param[out] jacobianIi - Jacobian of the numerical method at node i (implicit computation) from node i.
-   * \param[out] jacobianIj - Jacobian of the numerical method at node i (implicit computation) from node j.
-   * \param[out] jacobianJi - Jacobian of the numerical method at node j (implicit computation) from node i.
-   * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
-   * \param[in] config - Definition of the particular problem.
+   * \brief Compute the adjoint flow viscous residual in a non-conservative way using an average of gradients and
+   * derivative correction. \param[out] residualI - Pointer to the viscous residual at point i. \param[out] residualJ -
+   * Pointer to the viscous residual at point j. \param[out] jacobianIi - Jacobian of the numerical method at node i
+   * (implicit computation) from node i. \param[out] jacobianIj - Jacobian of the numerical method at node i (implicit
+   * computation) from node j. \param[out] jacobianJi - Jacobian of the numerical method at node j (implicit
+   * computation) from node i. \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit
+   * computation) from node j. \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residualI, su2double *residualJ,
-                       su2double **jacobianIi, su2double **jacobianIj,
-                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
+  void ComputeResidual(su2double* residualI, su2double* residualJ, su2double** jacobianIi, su2double** jacobianIj,
+                       su2double** jacobianJi, su2double** jacobianJj, CConfig* config) override;
 };
 
 /*!
@@ -126,20 +121,19 @@ public:
  * \author F. Palacios
  */
 class CAvgGradAdjTurb : public CNumerics {
-private:
-  su2double **meanGradTurbPsi;
+ private:
+  su2double** meanGradTurbPsi;
   su2double *projMeanGradTurbPsiKappa, *projMeanGradTurbPsiEdge, *projMeanGradTurbPsiCorrected;
-  su2double *edgeVector;
+  su2double* edgeVector;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CAvgGradAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -154,7 +148,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
 
-  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
+  void ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ, CConfig* config) override;
 
   /*!
    * \overload
@@ -166,9 +160,8 @@ public:
    * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residualI, su2double *residualJ,
-                       su2double **jacobianIi, su2double **jacobianIj,
-                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
+  void ComputeResidual(su2double* residualI, su2double* residualJ, su2double** jacobianIi, su2double** jacobianIj,
+                       su2double** jacobianJi, su2double** jacobianJj, CConfig* config) override;
 };
 
 /*!
@@ -178,20 +171,19 @@ public:
  * \author A. Bueno.
  */
 class CAvgGradCorrectedAdjTurb : public CNumerics {
-private:
-  su2double **meanGradTurbPsi;
+ private:
+  su2double** meanGradTurbPsi;
   su2double *projMeanGradTurbPsiKappa, *projMeanGradTurbPsiEdge, *projMeanGradTurbPsiCorrected;
-  su2double *edgeVector;
+  su2double* edgeVector;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrectedAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CAvgGradCorrectedAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -206,7 +198,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
 
-  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
+  void ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ, CConfig* config) override;
 
   /*!
    * \overload
@@ -218,7 +210,6 @@ public:
    * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residualI, su2double *residualJ,
-                       su2double **jacobianIi, su2double **jacobianIj,
-                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
+  void ComputeResidual(su2double* residualI, su2double* residualJ, su2double** jacobianIi, su2double** jacobianIj,
+                       su2double** jacobianJi, su2double** jacobianJj, CConfig* config) override;
 };

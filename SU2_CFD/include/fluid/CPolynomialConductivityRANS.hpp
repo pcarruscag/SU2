@@ -51,8 +51,8 @@ class CPolynomialConductivityRANS final : public CConductivityModel {
   /*!
    * \brief Set thermal conductivity.
    */
-  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp,
-                       su2double, su2double) override {
+  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp, su2double,
+                       su2double) override {
     /* Evaluate the new kt from the coefficients and temperature. */
     kt = coeffs[0];
     su2double tI = 1.0;
@@ -66,6 +66,6 @@ class CPolynomialConductivityRANS final : public CConductivityModel {
   }
 
  private:
-  array<su2double, N> coeffs;    /*!< \brief Polynomial coefficients for conductivity as a function of temperature. */
-  const su2double prTurb{0.0};  /*!< \brief Turbulent Prandtl number. */
+  array<su2double, N> coeffs;  /*!< \brief Polynomial coefficients for conductivity as a function of temperature. */
+  const su2double prTurb{0.0}; /*!< \brief Turbulent Prandtl number. */
 };

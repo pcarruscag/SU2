@@ -70,12 +70,13 @@ struct CSAVariables {
 template <class FlowIndices, class Omega, class ft2, class ModVort, class rFunc, class SourceTerms>
 class CSourceBaseTurbSA : public CNumerics {
  protected:
-
   /*--- Residual and Jacobian ---*/
-  su2double residual[4], *jacobianI[4]; /*!< \brief Increase the size of residual and Jacobian for Langevin equations (Stochastic Backscatter Model).*/
-  su2double jacobianBuffer[16]; /*!< \brief Static storage for the Jacobian (which needs to be pointer for return type). */ 
+  su2double residual[4], *jacobianI[4]; /*!< \brief Increase the size of residual and Jacobian for Langevin equations
+                                           (Stochastic Backscatter Model).*/
+  su2double
+      jacobianBuffer[16]; /*!< \brief Static storage for the Jacobian (which needs to be pointer for return type). */
 
-  const FlowIndices idx; /*!< \brief Object to manage the access to the flow primitives. */
+  const FlowIndices idx;         /*!< \brief Object to manage the access to the flow primitives. */
   const SAParsedOptions options; /*!< \brief Struct with SA options. */
   const bool axisymmetric = false;
 
@@ -93,95 +94,88 @@ class CSourceBaseTurbSA : public CNumerics {
     const auto& density = vI[idx.Density()];
     const auto& laminarViscosity = vI[idx.LaminarViscosity()];
 
-    const su2double nu = laminarViscosity/density;
+    const su2double nu = laminarViscosity / density;
 
     su2double nuE;
 
     if (options.version == SaOptions::NEG && nue < 0.0) {
       const su2double cn1 = 16.0;
       const su2double xi = nue / nu;
-      const su2double fn = (cn1 + xi*xi*xi) / (cn1 - xi*xi*xi);
+      const su2double fn = (cn1 + xi * xi * xi) / (cn1 - xi * xi * xi);
       nuE = nu + fn * nue;
     } else {
       nuE = nu + nue;
     }
 
     /* Diffusion source term */
-    const su2double dvAxi = (1.0/sigma)*nuE*scalarVarGradI[0][1];
+    const su2double dvAxi = (1.0 / sigma) * nuE * scalarVarGradI[0][1];
 
     residual[0] += yinv * dvAxi * volume;
   }
 
   /*!
-   * \brief Include source-term residuals for Langevin equations (Stochastic Backscatter Model) 
+   * \brief Include source-term residuals for Langevin equations (Stochastic Backscatter Model)
    */
-  inline void ResidualStochEquations(su2double valTimeStep, const su2double ct, 
-                                     su2double lengthScale, su2double desConst,
-                                     const CSAVariables& var, TimeMarching timeMarching,
+  inline void ResidualStochEquations(su2double valTimeStep, const su2double ct, su2double lengthScale,
+                                     su2double desConst, const CSAVariables& var, TimeMarching timeMarching,
                                      su2double threshold) {
-
     const su2double& nue = scalarVarI[0];
-    const su2double nut = max(nue*var.fv1, 1e-10);
-    const su2double delta = lengthScale/desConst;
+    const su2double nut = max(nue * var.fv1, 1e-10);
+    const su2double delta = lengthScale / desConst;
 
     if (delta > 1e-10) {
-
-      su2double tTurb = ct*pow(delta, 2)/nut;
+      su2double tTurb = ct * pow(delta, 2) / nut;
       su2double tRat = valTimeStep / tTurb;
-    
+
       su2double corrFac = 1.0;
       if (timeMarching == TimeMarching::DT_STEPPING_2ND) {
-        corrFac = sqrt(0.5*(1.0+tRat)*(4.0+tRat)/(2.0+tRat));
+        corrFac = sqrt(0.5 * (1.0 + tRat) * (4.0 + tRat) / (2.0 + tRat));
       } else if (timeMarching == TimeMarching::DT_STEPPING_1ST) {
-        corrFac = sqrt(1.0+0.5*tRat);
+        corrFac = sqrt(1.0 + 0.5 * tRat);
       }
-    
+
       su2double scaleFactor = 0.0;
       if (lesModeI > threshold)
-        scaleFactor = 1.0/tTurb * sqrt(2.0/tRat) * corrFac;
+        scaleFactor = 1.0 / tTurb * sqrt(2.0 / tRat) * corrFac;
       else
-        tTurb = min(tTurb, 10.0*valTimeStep);
+        tTurb = min(tTurb, 10.0 * valTimeStep);
 
       for (unsigned short iVar = 1; iVar < nVar; iVar++) {
-        residual[iVar] = scaleFactor * stochSource[iVar-1] - 1.0/tTurb * scalarVarI[iVar];
+        residual[iVar] = scaleFactor * stochSource[iVar - 1] - 1.0 / tTurb * scalarVarI[iVar];
         residual[iVar] *= volume;
       }
 
-      for (unsigned short iVar = 1; iVar < nVar; iVar++ )
-        jacobianI[iVar][iVar] = -1.0/tTurb * volume;
-
+      for (unsigned short iVar = 1; iVar < nVar; iVar++) jacobianI[iVar][iVar] = -1.0 / tTurb * volume;
     }
-
   }
 
   /*!
-   * \brief Include stochastic source term in the Spalart-Allmaras turbulence model equation (Stochastic Backscatter Model).
+   * \brief Include stochastic source term in the Spalart-Allmaras turbulence model equation (Stochastic Backscatter
+   * Model).
    */
   inline void AddStochSource(const CConfig* config, CSAVariables& var, su2double& prod) {
-
     su2double cmag = ComputeStochRelaxFactor(config);
     su2double threshold = config->GetSBSParam().stochFdThreshold;
 
     su2double nut = scalarVarI[0] * var.fv1;
     su2double tke = 0.0;
     const su2double limiter = 5.0;
-    if (lesModeI > threshold) tke = pow(nut/distI, 2);
+    if (lesModeI > threshold) tke = pow(nut / distI, 2);
 
-    su2double r12 = - cmag * tke * scalarVarI[3];
-    su2double r13 = + cmag * tke * scalarVarI[2];
-    su2double r23 = - cmag * tke * scalarVarI[1];
+    su2double r12 = -cmag * tke * scalarVarI[3];
+    su2double r13 = +cmag * tke * scalarVarI[2];
+    su2double r23 = -cmag * tke * scalarVarI[1];
 
-    su2double rGradU = r12*vorticityI[2] - r13*vorticityI[1] + r23*vorticityI[0];
+    su2double rGradU = r12 * vorticityI[2] - r13 * vorticityI[1] + r23 * vorticityI[0];
 
     su2double ji3 = pow(var.ji, 3);
     su2double dfv1Dnut = 3.0 * var.fv1 * var.cv13 / (var.cv13 + ji3);
-    su2double fac = 1.0 / (var.fv1 + scalarVarI[0]*dfv1Dnut);
-    su2double stochProdNut = rGradU * distI*distI/(2.0*scalarVarI[0]) * fac;
+    su2double fac = 1.0 / (var.fv1 + scalarVarI[0] * dfv1Dnut);
+    su2double stochProdNut = rGradU * distI * distI / (2.0 * scalarVarI[0]) * fac;
     stochProdNut *= sbsInBoxI;
-    stochProdNut = max(-limiter*prod, min(limiter*prod, stochProdNut));
+    stochProdNut = max(-limiter * prod, min(limiter * prod, stochProdNut));
 
     prod += stochProdNut;
-
   }
 
  public:
@@ -191,7 +185,8 @@ class CSourceBaseTurbSA : public CNumerics {
    * \param[in] config - Definition of the particular problem.
    */
   CSourceBaseTurbSA(unsigned short nDim, const CConfig* config)
-      : CNumerics(nDim, (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) ? 4 : 1, config),
+      : CNumerics(nDim, (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) ? 4 : 1,
+                  config),
         idx(nDim, config->GetnSpecies()),
         options(config->GetSAParsedOptions()),
         axisymmetric(config->GetAxisymmetric()),
@@ -199,8 +194,7 @@ class CSourceBaseTurbSA : public CNumerics {
     /*--- Setup the Jacobian pointer, we need to return su2double** but we know
      * the Jacobian is 1x1 so we use this trick to avoid heap allocation. ---*/
     /*--- Setup the Jacobian pointer (size increased for Stochastic Backscatter Model). ---*/
-    for (unsigned short iVar = 0; iVar < 4; iVar++)
-      jacobianI[iVar] = jacobianBuffer + 4*iVar;
+    for (unsigned short iVar = 0; iVar < 4; iVar++) jacobianI[iVar] = jacobianBuffer + 4 * iVar;
   }
 
   /*!
@@ -231,7 +225,6 @@ class CSourceBaseTurbSA : public CNumerics {
     }
 
     if (distI > 1e-10) {
-
       var.distI2 = pow(distI, 2);
       const su2double nu = laminarViscosity / density;
       var.invK2D2 = 1.0 / (var.k2 * var.distI2);
@@ -323,8 +316,7 @@ class CSourceBaseTurbSA : public CNumerics {
         var.intermittency = intermittencyEffI;
         var.interDestrFactor = 1;
 
-      } else if (transitionLM){
-
+      } else if (transitionLM) {
         var.intermittency = intermittencyEffI;
         // Is wrong the reference from NASA?
         // Original max(min(gamma, 0.5), 1.0) always gives 1 as result.
@@ -353,8 +345,8 @@ class CSourceBaseTurbSA : public CNumerics {
 
       if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
         const su2double desConst = config->GetConstDES();
-        ResidualStochEquations(config->GetDeltaUnstTime(), config->GetSBSParam().sbsCtau, distI, desConst,
-                               var, config->GetTimeMarching(), config->GetSBSParam().stochFdThreshold);
+        ResidualStochEquations(config->GetDeltaUnstTime(), config->GetSBSParam().sbsCtau, distI, desConst, var,
+                               config->GetTimeMarching(), config->GetSBSParam().stochFdThreshold);
       }
     }
 
@@ -380,31 +372,30 @@ namespace detail {
  * \param[out] var: Common SA variables struct (to set Omega).
  */
 struct Omega {
+  /*! \brief Baseline. */
+  struct Bsl {
+    template <class MatrixType>
+    static void get(const su2double* vorticity, unsigned short, const MatrixType&, CSAVariables& var) {
+      var.omega = GeometryToolbox::Norm(3, vorticity);
+    }
+  };
 
-/*! \brief Baseline. */
-struct Bsl {
-  template <class MatrixType>
-  static void get(const su2double* vorticity, unsigned short, const MatrixType&, CSAVariables& var) {
-    var.omega = GeometryToolbox::Norm(3, vorticity);
-  }
-};
-
-/*! \brief Edward. Here Omega is the Strain Rate. */
-struct Edw {
-  template <class MatrixType>
-  static void get(const su2double*, unsigned short nDim, const MatrixType& velocityGrad, CSAVariables& var) {
-    su2double sbar = 0.0;
-    for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
-      for (unsigned short jDim = 0; jDim < nDim; ++jDim) {
-        sbar += (velocityGrad[iDim][jDim] + velocityGrad[jDim][iDim]) * velocityGrad[iDim][jDim];
+  /*! \brief Edward. Here Omega is the Strain Rate. */
+  struct Edw {
+    template <class MatrixType>
+    static void get(const su2double*, unsigned short nDim, const MatrixType& velocityGrad, CSAVariables& var) {
+      su2double sbar = 0.0;
+      for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
+        for (unsigned short jDim = 0; jDim < nDim; ++jDim) {
+          sbar += (velocityGrad[iDim][jDim] + velocityGrad[jDim][iDim]) * velocityGrad[iDim][jDim];
+        }
       }
+      for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
+        sbar -= (2.0 / 3.0) * pow(velocityGrad[iDim][iDim], 2);
+      }
+      var.omega = sqrt(max(sbar, 0.0));
     }
-    for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
-      sbar -= (2.0 / 3.0) * pow(velocityGrad[iDim][iDim], 2);
-    }
-    var.omega = sqrt(max(sbar, 0.0));
-  }
-};
+  };
 };
 
 /*!
@@ -413,23 +404,22 @@ struct Edw {
  * \param[in,out] var: Common SA variables struct.
  */
 struct Ft2 {
+  /*! \brief No-ft2 term. */
+  struct Zero {
+    static void get(CSAVariables& var) {
+      var.ft2 = 0.0;
+      var.dFt2 = 0.0;
+    }
+  };
 
-/*! \brief No-ft2 term. */
-struct Zero {
-  static void get(CSAVariables& var) {
-    var.ft2 = 0.0;
-    var.dFt2 = 0.0;
-  }
-};
-
-/*! \brief Non-zero ft2 term according to the literature. */
-struct Nonzero {
-  static void get(CSAVariables& var) {
-    const su2double xsi2 = pow(var.ji, 2);
-    var.ft2 = var.ct3 * exp(-var.ct4 * xsi2);
-    var.dFt2 = -2.0 * var.ct4 * var.ji * var.ft2 * var.dJi;
-  }
-};
+  /*! \brief Non-zero ft2 term according to the literature. */
+  struct Nonzero {
+    static void get(CSAVariables& var) {
+      const su2double xsi2 = pow(var.ji, 2);
+      var.ft2 = var.ct3 * exp(-var.ct4 * xsi2);
+      var.dFt2 = -2.0 * var.ct4 * var.ji * var.ft2 * var.dJi;
+    }
+  };
 };
 
 /*!
@@ -440,61 +430,60 @@ struct Nonzero {
  * \param[in,out] var: Common SA variables struct.
  */
 struct ModVort {
+  /*! \brief Baseline. */
+  struct Bsl {
+    static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
+      const su2double sbar = nue * var.fv2 * var.invK2D2;
+      const su2double c2 = 0.7, c3 = 0.9;
 
-/*! \brief Baseline. */
-struct Bsl {
-  static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
-    const su2double sbar = nue * var.fv2 * var.invK2D2;
-    const su2double c2 = 0.7, c3 = 0.9;
+      /*--- Limiting of \hat{S} based on "Modifications and Clarifications for the Implementation of the
+       * Spalart-Allmaras Turbulence Model" Note 1 option c in https://turbmodels.larc.nasa.gov/spalart.html ---*/
+      const su2double dSbar = (var.fv2 + nue * var.dFv2) * var.invK2D2;
+      if (sbar >= -c2 * var.omega) {
+        var.shat = var.omega + sbar;
+        var.dShat = dSbar;
+      } else {
+        const su2double num = var.omega * (c2 * c2 * var.omega + c3 * sbar);
+        const su2double den = (c3 - 2 * c2) * var.omega - sbar;
+        var.shat = var.omega + num / den;
+        var.dShat = dSbar * (c3 * var.omega + num / den) / den;
+      }
+      if (var.shat <= 1e-10) {
+        var.shat = 1e-10;
+        var.dShat = 0.0;
+      }
+    }
+  };
 
-    /*--- Limiting of \hat{S} based on "Modifications and Clarifications for the Implementation of the Spalart-Allmaras Turbulence Model"
-     * Note 1 option c in https://turbmodels.larc.nasa.gov/spalart.html ---*/
-    const su2double dSbar = (var.fv2 + nue * var.dFv2) * var.invK2D2;
-    if (sbar >= - c2 * var.omega) {
-      var.shat = var.omega + sbar;
-      var.dShat = dSbar;
-    } else {
-      const su2double num = var.omega * (c2 * c2 * var.omega + c3 * sbar);
-      const su2double den = (c3 - 2 * c2) * var.omega - sbar;
-      var.shat = var.omega + num / den;
-      var.dShat = dSbar * (c3 * var.omega + num / den) / den;
+  /*! \brief Edward. */
+  struct Edw {
+    static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
+      var.shat = max(var.omega * ((1.0 / max(var.ji, 1.0e-16)) + var.fv1), 1.0e-16);
+      var.shat = max(var.shat, 1.0e-10);
+      if (var.shat <= 1.0e-10) {
+        var.dShat = 0.0;
+      } else {
+        var.dShat = -var.omega * pow(var.ji, -2) / nu + var.omega * var.dFv1;
+      }
     }
-    if (var.shat <= 1e-10) {
-      var.shat = 1e-10;
-      var.dShat = 0.0;
-    }
-  }
-};
+  };
 
-/*! \brief Edward. */
-struct Edw {
-  static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
-    var.shat = max(var.omega * ((1.0 / max(var.ji, 1.0e-16)) + var.fv1), 1.0e-16);
-    var.shat = max(var.shat, 1.0e-10);
-    if (var.shat <= 1.0e-10) {
-      var.dShat = 0.0;
-    } else {
-      var.dShat = -var.omega * pow(var.ji, -2) / nu + var.omega * var.dFv1;
+  /*! \brief Negative. */
+  struct Neg {
+    static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
+      if (nue > 0.0) {
+        // Baseline solution
+        Bsl::get(nue, nu, var);
+      } else {
+        var.shat = var.omega;
+        var.dShat = 0.0;
+      }
+      /*--- Don't check whether Sbar <>= -cv2*S.
+       * Steven R. Allmaras, Forrester T. Johnson and Philippe R. Spalart -
+       * "Modifications and Clarifications for the Implementation of the Spalart-Allmaras Turbulence Model" eq. 12
+       * No need for Sbar ---*/
     }
-  }
-};
-
-/*! \brief Negative. */
-struct Neg {
-  static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
-    if (nue > 0.0) {
-      // Baseline solution
-      Bsl::get(nue, nu, var);
-    } else {
-      var.shat = var.omega;
-      var.dShat = 0.0;
-    }
-    /*--- Don't check whether Sbar <>= -cv2*S.
-     * Steven R. Allmaras, Forrester T. Johnson and Philippe R. Spalart -
-     * "Modifications and Clarifications for the Implementation of the Spalart-Allmaras Turbulence Model" eq. 12
-     * No need for Sbar ---*/
-  }
-};
+  };
 };
 
 /*!
@@ -504,26 +493,25 @@ struct Neg {
  * \param[in,out] var: Common SA variables struct.
  */
 struct R {
+  /*! \brief Baseline. */
+  struct Bsl {
+    static void get(const su2double& nue, CSAVariables& var) {
+      var.r = min(nue * var.invShat * var.invK2D2, 10.0);
+      var.dR = (var.shat - nue * var.dShat) * pow(var.invShat, 2) * var.invK2D2;
+      if (var.r >= 10.0) var.dR = 0.0;
+    }
+  };
 
-/*! \brief Baseline. */
-struct Bsl {
-  static void get(const su2double& nue, CSAVariables& var) {
-    var.r = min(nue * var.invShat * var.invK2D2, 10.0);
-    var.dR = (var.shat - nue * var.dShat) * pow(var.invShat, 2) * var.invK2D2;
-    if (var.r >= 10.0) var.dR = 0.0;
-  }
-};
+  /*! \brief Edward. */
+  struct Edw {
+    static void get(const su2double& nue, CSAVariables& var) {
+      var.r = min(nue * var.invShat * var.invK2D2, 10.0);
+      var.r = tanh(var.r) / tanh(1.0);
 
-/*! \brief Edward. */
-struct Edw {
-  static void get(const su2double& nue, CSAVariables& var) {
-    var.r = min(nue * var.invShat * var.invK2D2, 10.0);
-    var.r = tanh(var.r) / tanh(1.0);
-
-    var.dR = (var.shat - nue * var.dShat) * pow(var.invShat, 2) * var.invK2D2;
-    var.dR = (1 - pow(tanh(var.r), 2.0)) * (var.dR) / tanh(1.0);
-  }
-};
+      var.dR = (var.shat - nue * var.dShat) * pow(var.invShat, 2) * var.invK2D2;
+      var.dR = (1 - pow(tanh(var.r), 2.0)) * (var.dR) / tanh(1.0);
+    }
+  };
 };
 
 /*!
@@ -537,60 +525,58 @@ struct Edw {
  * \param[out] jacobian: Derivative of the combined source term wrt nue.
  */
 struct SourceTerms {
-
-/*! \brief Baseline (Original SA model). */
-struct Bsl {
-  static void get(const su2double& nue, const CSAVariables& var, su2double& production, su2double& destruction,
-                  su2double& jacobian) {
-    ComputeProduction(nue, var, production, jacobian);
-    ComputeDestruction(nue, var, destruction, jacobian);
-  }
-
-  static void ComputeProduction(const su2double& nue, const CSAVariables& var, su2double& production,
-                                su2double& jacobian) {
-    const su2double factor = var.intermittency * var.cb1;
-    production = factor * (1.0 - var.ft2) * var.prod * nue;
-    jacobian += factor * (-var.prod * nue * var.dFt2 + (1.0 - var.ft2) * (nue * var.dShat + var.prod));
-  }
-
-  static void ComputeDestruction(const su2double& nue, const CSAVariables& var, su2double& destruction,
-                                 su2double& jacobian) {
-    const su2double cb1K2 = var.cb1 / var.k2;
-    const su2double factor = var.cw1 * var.fw - cb1K2 * var.ft2;
-    destruction = var.interDestrFactor * factor * pow(nue, 2) / var.distI2;
-    jacobian -= var.interDestrFactor * ((var.cw1 * var.dFw - cb1K2 * var.dFt2) * pow(nue, 2) + factor * 2 * nue) / var.distI2;
-  }
-
-};
-
-/*! \brief Negative. */
-struct Neg {
-  static void get(const su2double& nue, const CSAVariables& var, su2double& production, su2double& destruction,
-                  su2double& jacobian) {
-    if (nue > 0.0) {
-      Bsl::get(nue, var, production, destruction, jacobian);
-    } else {
+  /*! \brief Baseline (Original SA model). */
+  struct Bsl {
+    static void get(const su2double& nue, const CSAVariables& var, su2double& production, su2double& destruction,
+                    su2double& jacobian) {
       ComputeProduction(nue, var, production, jacobian);
       ComputeDestruction(nue, var, destruction, jacobian);
     }
-  }
 
-  static void ComputeProduction(const su2double& nue, const CSAVariables& var, su2double& production,
-                                su2double& jacobian) {
-    const su2double dPDnu = var.intermittency * var.cb1 * (1.0 - var.ct3) * var.prod;
-    production = dPDnu * nue;
-    jacobian += dPDnu;
-  }
+    static void ComputeProduction(const su2double& nue, const CSAVariables& var, su2double& production,
+                                  su2double& jacobian) {
+      const su2double factor = var.intermittency * var.cb1;
+      production = factor * (1.0 - var.ft2) * var.prod * nue;
+      jacobian += factor * (-var.prod * nue * var.dFt2 + (1.0 - var.ft2) * (nue * var.dShat + var.prod));
+    }
 
-  static void ComputeDestruction(const su2double& nue, const CSAVariables& var, su2double& destruction,
-                                 su2double& jacobian) {
-    /*--- The destruction when nue < 0 is added instead of the usual subtraction, hence the negative sign. ---*/
-    const su2double dDDnu = -var.cw1 * nue / var.distI2;
-    destruction = dDDnu * nue * var.interDestrFactor;
-    jacobian -= 2 * dDDnu * var.interDestrFactor;
-  }
+    static void ComputeDestruction(const su2double& nue, const CSAVariables& var, su2double& destruction,
+                                   su2double& jacobian) {
+      const su2double cb1K2 = var.cb1 / var.k2;
+      const su2double factor = var.cw1 * var.fw - cb1K2 * var.ft2;
+      destruction = var.interDestrFactor * factor * pow(nue, 2) / var.distI2;
+      jacobian -=
+          var.interDestrFactor * ((var.cw1 * var.dFw - cb1K2 * var.dFt2) * pow(nue, 2) + factor * 2 * nue) / var.distI2;
+    }
+  };
 
-};
+  /*! \brief Negative. */
+  struct Neg {
+    static void get(const su2double& nue, const CSAVariables& var, su2double& production, su2double& destruction,
+                    su2double& jacobian) {
+      if (nue > 0.0) {
+        Bsl::get(nue, var, production, destruction, jacobian);
+      } else {
+        ComputeProduction(nue, var, production, jacobian);
+        ComputeDestruction(nue, var, destruction, jacobian);
+      }
+    }
+
+    static void ComputeProduction(const su2double& nue, const CSAVariables& var, su2double& production,
+                                  su2double& jacobian) {
+      const su2double dPDnu = var.intermittency * var.cb1 * (1.0 - var.ct3) * var.prod;
+      production = dPDnu * nue;
+      jacobian += dPDnu;
+    }
+
+    static void ComputeDestruction(const su2double& nue, const CSAVariables& var, su2double& destruction,
+                                   su2double& jacobian) {
+      /*--- The destruction when nue < 0 is added instead of the usual subtraction, hence the negative sign. ---*/
+      const su2double dDDnu = -var.cw1 * nue / var.distI2;
+      destruction = dDDnu * nue * var.interDestrFactor;
+      jacobian -= 2 * dDDnu * var.interDestrFactor;
+    }
+  };
 };
 
 /* =============================================================================
@@ -623,8 +609,7 @@ class CCompressibilityCorrection final : public ParentClass {
    * \param[in] nDim - Number of dimensions of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CCompressibilityCorrection(unsigned short nDim, const CConfig* config)
-      : ParentClass(nDim, config) {}
+  CCompressibilityCorrection(unsigned short nDim, const CConfig* config) : ParentClass(nDim, config) {}
 
   /*!
    * \brief Residual for source term integration.
@@ -802,7 +787,6 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
     jacobianI[0][1] -= 0.0;
     jacobianI[1][0] -= 0.0;
     jacobianI[1][1] -= yinv * volume * rhov;
-
   }
 
  public:
@@ -815,7 +799,7 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
    * \param[in] config - Definition of the particular problem.
    */
   CSourcePieceWiseTurbSST(unsigned short valNDim, unsigned short, const su2double* constants, su2double kineInf,
-                           su2double omegaInf, const CConfig* config)
+                          su2double omegaInf, const CConfig* config)
       : CNumerics(valNDim, 2, config),
         idx(valNDim, config->GetnSpecies()),
         axisymmetric(config->GetAxisymmetric()),
@@ -842,25 +826,19 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
    * \param[in] f1i - Value of the first blending function at point i.
    * \param[in] Not used.
    */
-  inline void SetF1blending(su2double f1i, su2double) override {
-    f1I = f1i;
-  }
+  inline void SetF1blending(su2double f1i, su2double) override { f1I = f1i; }
 
   /*!
    * \brief Set the value of the second blending function.
    * \param[in] f2i - Value of the second blending function at point i.
    */
-  inline void SetF2blending(su2double f2i) override {
-    f2I = f2i;
-  }
+  inline void SetF2blending(su2double f2i) override { f2I = f2i; }
 
   /*!
    * \brief Set the value of the cross diffusion for the SST model.
    * \param[in] valCDkwI - Value of the cross diffusion at point i.
    */
-  inline void SetCrossDiff(su2double valCDkwI) override {
-    cDkwI = valCDkwI;
-  }
+  inline void SetCrossDiff(su2double valCDkwI) override { cDkwI = valCDkwI; }
 
   /*!
    * \brief Residual for source term integration.
@@ -906,10 +884,8 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
     }
 
     if (distI > 1e-10) {
-
       su2double diverg = 0.0;
-      for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        diverg += primVarGradI[iDim + idx.Velocity()][iDim];
+      for (unsigned short iDim = 0; iDim < nDim; iDim++) diverg += primVarGradI[iDim + idx.Velocity()][iDim];
       if (axisymmetric && coordI[1] > EPS) {
         AD::SetPreaccIn(coordI[1]);
         diverg += vI[idx.Velocity() + 1] / coordI[1];
@@ -925,8 +901,8 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
       /*--- Apply production term modifications ---*/
       switch (sstParsedOptions.production) {
         case SstOptions::UQ:
-          ComputePerturbedRSM(nDim, eigValComp, uqPermute, uqDeltaB, uqUrlx, primVarGradI + idx.Velocity(),
-                            densityI, eddyViscosityI, scalarVarI[0], meanPerturbedRSM);
+          ComputePerturbedRSM(nDim, eigValComp, uqPermute, uqDeltaB, uqUrlx, primVarGradI + idx.Velocity(), densityI,
+                              eddyViscosityI, scalarVarI[0], meanPerturbedRSM);
           pBase = PerturbedStrainMag(scalarVarI[0]);
           break;
 
@@ -935,7 +911,7 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
           break;
 
         case SstOptions::KL:
-          pBase = sqrt(strainMagI*vorticityMag);
+          pBase = sqrt(strainMagI * vorticityMag);
           break;
 
         case SstOptions::COMP_WILCOX:
@@ -989,14 +965,15 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
       }
 
       if (sstParsedOptions.production == SstOptions::COMP_SARKAR) {
-        const su2double dilatationSarkar = -0.15 * pk * mt + 0.2 * betaStar * (1.0 +zetaFMt) * densityI * scalarVarI[1] * scalarVarI[0] * mt * mt;
+        const su2double dilatationSarkar =
+            -0.15 * pk * mt + 0.2 * betaStar * (1.0 + zetaFMt) * densityI * scalarVarI[1] * scalarVarI[0] * mt * mt;
         pk += dilatationSarkar;
       }
 
       /*--- Dissipation ---*/
 
       su2double dk = betaStar * densityI * scalarVarI[1] * scalarVarI[0] * (1.0 + zetaFMt);
-      su2double dw = betaBlended * densityI * scalarVarI[1] * scalarVarI[1] * (1.0 - 0.09/betaBlended * zetaFMt);
+      su2double dw = betaBlended * densityI * scalarVarI[1] * scalarVarI[1] * (1.0 - 0.09 / betaBlended * zetaFMt);
 
       /*--- LM model coupling with production and dissipation term for k transport equation---*/
       if (config->GetKindTransModel() == TurbTransModel::LM) {
@@ -1025,7 +1002,7 @@ class CSourcePieceWiseTurbSST final : public CNumerics {
       jacobianI[0][0] = -betaStar * scalarVarI[1] * volume * (1.0 + zetaFMt);
       jacobianI[0][1] = -betaStar * scalarVarI[0] * volume * (1.0 + zetaFMt);
       jacobianI[1][0] = 0.0;
-      jacobianI[1][1] = -2.0 * betaBlended * scalarVarI[1] * volume * (1.0 - 0.09/betaBlended * zetaFMt);
+      jacobianI[1][1] = -2.0 * betaBlended * scalarVarI[1] * volume * (1.0 - 0.09 / betaBlended * zetaFMt);
     }
 
     AD::SetPreaccOut(residual, nVar);

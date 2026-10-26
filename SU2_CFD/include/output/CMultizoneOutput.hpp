@@ -30,10 +30,10 @@
 #include "../../../Common/include/parallelization/mpi_structure.hpp"
 
 #ifdef HAVE_CGNS
-  #include "cgnslib.h"
+#include "cgnslib.h"
 #endif
 #ifdef HAVE_TECIO
-  #include "TECIO.h"
+#include "TECIO.h"
 #endif
 #include <fstream>
 #include <cmath>
@@ -48,20 +48,18 @@ using namespace std;
  * \brief Class for writing the multizone output.
  * \author R. Sanchez, T. Albring.
  */
-class CMultizoneOutput final: public COutput {
+class CMultizoneOutput final : public COutput {
+ protected:
+  unsigned short nZone;  //!< Number of zones
 
-protected:
-  unsigned short nZone; //!< Number of zones
-
-  string bgsResName; //!< Block-Gauss Seidel residual name
+  string bgsResName;  //!< Block-Gauss Seidel residual name
   bool writeZone;     //!< Boolean indicating whether the individual zones write to screen
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
-  CMultizoneOutput(const CConfig *driverConfig, const CConfig* const* config, unsigned short nDim);
+  CMultizoneOutput(const CConfig* driverConfig, const CConfig* const* config, unsigned short nDim);
 
   /*!
    * \brief Load the multizone history output field values
@@ -80,17 +78,17 @@ public:
    * \brief Determines if the history file output.
    * \param[in] config - Definition of the particular problem.
    */
-  bool WriteHistoryFileOutput(const CConfig *config) override ;
+  bool WriteHistoryFileOutput(const CConfig* config) override;
 
   /*!
    * \brief Determines if the screen header should be written.
    * \param[in] config - Definition of the particular problem.
    */
-  bool WriteScreenHeader(const CConfig *config) override ;
+  bool WriteScreenHeader(const CConfig* config) override;
 
   /*!
    * \brief Determines if the screen header should be written.
    * \param[in] config - Definition of the particular problem.
    */
-  bool WriteScreenOutput(const CConfig *config) override ;
+  bool WriteScreenOutput(const CConfig* config) override;
 };

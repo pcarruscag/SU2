@@ -25,55 +25,52 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CAdjEulerVariable.hpp"
 
-CAdjEulerVariable::CAdjEulerVariable(su2double psirho, const su2double *phi, su2double psie, unsigned long npoint, unsigned long ndim,
-                                     unsigned long nvar, CConfig *config) : CVariable(npoint, ndim, nvar, config),
-                                     gradientReconstruction(config->GetReconstructionGradientRequired() ? gradientAux : gradient) {
-
+CAdjEulerVariable::CAdjEulerVariable(su2double psirho, const su2double* phi, su2double psie, unsigned long npoint,
+                                     unsigned long ndim, unsigned long nvar, CConfig* config)
+    : CVariable(npoint, ndim, nvar, config),
+      gradientReconstruction(config->GetReconstructionGradientRequired() ? gradientAux : gradient) {
   bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                   (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+                  (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
 
   /*--- Allocate residual structures ---*/
-  resTruncError.resize(nPoint,nVar) = su2double(0.0);
+  resTruncError.resize(nPoint, nVar) = su2double(0.0);
 
   /*--- Only for residual smoothing (multigrid) ---*/
   for (unsigned long iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
     if (config->GetMGOptions().mgCorrecSmooth[iMesh] > 0) {
-      residualSum.resize(nPoint,nVar);
-      residualOld.resize(nPoint,nVar);
+      residualSum.resize(nPoint, nVar);
+      residualOld.resize(nPoint, nVar);
       break;
     }
   }
 
-  gradient.resize(nPoint,nVar,nDim,0.0);
+  gradient.resize(nPoint, nVar, nDim, 0.0);
 
   if (config->GetReconstructionGradientRequired()) {
-    gradientAux.resize(nPoint,nVar,nDim,0.0);
+    gradientAux.resize(nPoint, nVar, nDim, 0.0);
   }
 
   if (config->GetLeastSquaresRequired()) {
-    rmatrix.resize(nPoint,nDim,nDim,0.0);
+    rmatrix.resize(nPoint, nDim, nDim, 0.0);
   }
 
   /*--- Allocate undivided laplacian (centered) and limiter (upwind)---*/
-  if (config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED)
-    undividedLaplacian.resize(nPoint,nVar);
+  if (config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED) undividedLaplacian.resize(nPoint, nVar);
 
   /*--- Always allocate the slope limiter,
    and the auxiliar variables (check the logic - JST with 2nd order Turb model - ) ---*/
-  limiter.resize(nPoint,nVar) = su2double(0.0);
-  solutionMax.resize(nPoint,nVar) = su2double(0.0);
-  solutionMin.resize(nPoint,nVar) = su2double(0.0);
+  limiter.resize(nPoint, nVar) = su2double(0.0);
+  solutionMax.resize(nPoint, nVar) = su2double(0.0);
+  solutionMin.resize(nPoint, nVar) = su2double(0.0);
 
   /*--- Solution initialization ---*/
   su2double valSolution[5] = {psirho, phi[0], phi[1], psie, psie};
-  if(nDim==3) valSolution[3] = phi[2];
+  if (nDim == 3) valSolution[3] = phi[2];
 
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      solution(iPoint,iVar) = valSolution[iVar];
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) = valSolution[iVar];
 
   solutionOld = solution;
 
@@ -89,45 +86,38 @@ CAdjEulerVariable::CAdjEulerVariable(su2double psirho, const su2double *phi, su2
   gradAuxVar.resize(nPoint, nAuxVar, nDim);
 
   /*--- Allocate and initializate projection vector for wall boundary condition ---*/
-  forceProjVector.resize(nPoint,nDim) = su2double(0.0);
+  forceProjVector.resize(nPoint, nDim) = su2double(0.0);
 
   /*--- Allocate space for the harmonic balance source terms ---*/
-  if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE)
-    hbSource.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE) hbSource.resize(nPoint, nVar) = su2double(0.0);
 
   /*--- Allocate LocalCFL for multigrid support ---*/
   localCFL.resize(nPoint) = su2double(0.0);
 
-  if (config->GetMultizoneProblem())
-    SetBGSSolutionK();
+  if (config->GetMultizoneProblem()) SetBGSSolutionK();
 
   sensor.resize(nPoint);
 
   /* Non-physical point (first-order) initialization. */
   nonPhysical.resize(nPoint) = false;
   nonPhysicalCounter.resize(nPoint) = 0;
-
 }
 
-bool CAdjEulerVariable::SetPrimVar(unsigned long iPoint, su2double sharpEdgeDistance, bool check, CConfig *config) {
-
+bool CAdjEulerVariable::SetPrimVar(unsigned long iPoint, su2double sharpEdgeDistance, bool check, CConfig* config) {
   bool rightVol = true;
 
   su2double adjLimit = config->GetAdjointLimit();
 
-  bool checkDens = (fabs(solution(iPoint,0)) > adjLimit);
+  bool checkDens = (fabs(solution(iPoint, 0)) > adjLimit);
 
   /*--- Check that the adjoint solution is bounded ---*/
 
   if (checkDens) {
-
     /*--- Copy the old solution ---*/
 
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      solution(iPoint,iVar) = solutionOld(iPoint,iVar);
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) = solutionOld(iPoint, iVar);
 
     rightVol = false;
-
   }
 
   return rightVol;

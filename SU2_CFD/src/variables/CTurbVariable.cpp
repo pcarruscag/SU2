@@ -25,18 +25,12 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CTurbVariable.hpp"
 
-
-CTurbVariable::CTurbVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-  : CScalarVariable(npoint, ndim, nvar, config) {
-
-    turbIndex.resize(nPoint) = su2double(1.0);
-    intermittency.resize(nPoint) = su2double(1.0);
-
-   }
-
-void CTurbVariable::RegisterEddyViscosity(bool input) {
-  RegisterContainer(input, muT);
+CTurbVariable::CTurbVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config)
+    : CScalarVariable(npoint, ndim, nvar, config) {
+  turbIndex.resize(nPoint) = su2double(1.0);
+  intermittency.resize(nPoint) = su2double(1.0);
 }
+
+void CTurbVariable::RegisterEddyViscosity(bool input) { RegisterContainer(input, muT); }

@@ -36,7 +36,7 @@
  * \author A. Campos, F. Palacios, T. Economon
  */
 class CTurbSSTSolver final : public CTurbSolver {
-private:
+ private:
   su2double constants[11] = {0.0}; /*!< \brief Constants for the model. */
   SSTParsedOptions sstParsedOptions;
 
@@ -49,17 +49,14 @@ private:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void SetTurbVarsWF(CGeometry *geometry,
-                     CSolver **solverContainer,
-                     const CConfig *config,
-                     unsigned short marker);
+  void SetTurbVarsWF(CGeometry* geometry, CSolver** solverContainer, const CConfig* config, unsigned short marker);
 
   /*!
    * \brief Compute a suitable under-relaxation parameter to limit the change in the solution variables over
    * a nonlinear iteration for stability.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeUnderRelaxationFactor(CSolver** solverContainer, const CConfig *config) override;
+  void ComputeUnderRelaxationFactor(CSolver** solverContainer, const CConfig* config) override;
 
   /*!
    * \brief Resolve the compile-time parameters of CScalarFlux_SST and run one of this solver's
@@ -69,14 +66,14 @@ private:
   void BoundaryFlux(CGeometry* geometry, CSolver** solverContainer, CConfig* config, const ScalarFluxOptions& opt,
                     unsigned short valMarker);
 
-public:
+ public:
   /*!
    * \brief Constructor.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolver* flowSolver, unsigned short iMesh);
+  CTurbSSTSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -93,13 +90,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                     CSolver **solverContainer,
-                     CConfig *config,
-                     unsigned short iMesh,
-                     unsigned short iRKStep,
-                     unsigned short runTimeEqSystem,
-                     bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Computes the eddy viscosity.
@@ -108,10 +100,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Postprocessing(CGeometry *geometry,
-                      CSolver **solverContainer,
-                      CConfig *config,
-                      unsigned short iMesh) override;
+  void Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) override;
 
   /*!
    * \brief Compute the spatial integration using the CScalarFlux_SST edge kernel, which computes
@@ -122,8 +111,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                       CConfig* config, unsigned short iMesh) override;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Source term computation.
@@ -133,11 +122,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics **numericsContainer,
-                       CConfig *config,
-                       unsigned short iMesh) override;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Source term computation.
@@ -147,11 +133,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceTemplate(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics *numerics,
-                       CConfig *config,
-                       unsigned short iMesh) override;
+  void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Impose the Navier-Stokes wall boundary condition.
@@ -162,12 +145,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the Navier-Stokes wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -177,12 +156,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry *geometry,
-                          CSolver **solverContainer,
-                          CNumerics *convNumerics,
-                          CNumerics *viscNumerics,
-                          CConfig *config,
-                          unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -193,12 +168,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -209,12 +180,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInletTurbo(CGeometry *geometry,
-                      CSolver **solverContainer,
-                      CNumerics *convNumerics,
-                      CNumerics *viscNumerics,
-                      CConfig *config,
-                      unsigned short marker) override;
+  void BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                    CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -225,12 +192,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInletMixingPlane(CGeometry *geometry,
-                            CSolver **solverContainer,
-                            CNumerics *convNumerics,
-                            CNumerics *viscNumerics,
-                            CConfig *config,
-                            unsigned short marker) override;
+  void BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -240,12 +203,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry *geometry,
-                 CSolver **solverContainer,
-                 CNumerics *convNumerics,
-                 CNumerics *viscNumerics,
-                 CConfig *config,
-                 unsigned short marker) override;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the far-field boundary condition, via the CScalarFlux_SST edge kernel.
@@ -256,12 +215,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CNumerics *convNumerics,
-                    CNumerics *viscNumerics,
-                    CConfig *config,
-                    unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the fluid interface (sliding mesh) boundary condition, via the CScalarFlux_SST
@@ -274,8 +229,8 @@ public:
    * \param[in] viscNumerics - Unused, kept only for the boundary condition dispatch.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                          CNumerics *viscNumerics, CConfig *config) override;
+  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config) override;
 
   /*!
    * \brief Get the constants for the SST model.
@@ -289,9 +244,7 @@ public:
    * \param[in] iMarker - Surface marker where the coefficient is computed.
    * \param[in] iVertex - Vertex of the marker <i>iMarker</i> where the inlet is being set.
    */
-  void SetInletAtVertex(const su2double *inlet,
-                        unsigned short iMarker,
-                        unsigned long iVertex) override;
+  void SetInletAtVertex(const su2double* inlet, unsigned short iMarker, unsigned long iVertex) override;
 
   /*!
    * \brief Get the set of values imposed at an inlet.
@@ -301,8 +254,8 @@ public:
    * \param[in,out] inlet - vector returning the inlet values for the current vertex.
    * \return Value of the face area at the vertex.
    */
-  su2double GetInletAtVertex(unsigned short iMarker, unsigned long iVertex,
-                             const CGeometry* geometry, su2double* inlet) const override;
+  su2double GetInletAtVertex(unsigned short iMarker, unsigned long iVertex, const CGeometry* geometry,
+                             su2double* inlet) const override;
 
   /*!
    * \brief Set a uniform inlet profile
@@ -326,5 +279,4 @@ public:
    * \return Value of the turbulent frequency.
    */
   inline su2double GetOmegaInf(void) const override { return solutionInf[1]; }
-
 };

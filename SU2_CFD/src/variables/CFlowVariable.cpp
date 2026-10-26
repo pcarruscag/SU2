@@ -50,7 +50,8 @@ CFlowVariable::CFlowVariable(unsigned long npoint, unsigned long ndim, unsigned 
 
   primitive.resize(nPoint, nPrimVar) = su2double(0.0);
 
-  if (config->GetMUSCLFlow() || config->GetViscous() || config->GetContinuousAdjoint() || config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) {
+  if (config->GetMUSCLFlow() || config->GetViscous() || config->GetContinuousAdjoint() ||
+      config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) {
     gradientPrimitive.resize(nPoint, nPrimVarGrad, nDim, 0.0);
   }
 

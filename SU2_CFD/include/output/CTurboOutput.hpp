@@ -165,7 +165,8 @@ class CTurbomachineryBladePerformance {
   CFluidModel& fluidModel;
 
  public:
-  CTurbomachineryBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn, su2double areaOut, su2double radiusOut);
+  CTurbomachineryBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn,
+                                  su2double areaOut, su2double radiusOut);
 
   virtual ~CTurbomachineryBladePerformance() = default;
 
@@ -188,21 +189,24 @@ class CTurbomachineryBladePerformance {
 
 class CTurbineBladePerformance : public CTurbomachineryBladePerformance {
  public:
-  CTurbineBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn, su2double areaOut, su2double radiusOut);
+  CTurbineBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn,
+                           su2double areaOut, su2double radiusOut);
 
   void ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) override;
 };
 
 class CCompressorBladePerformance : public CTurbomachineryBladePerformance {
  public:
-  CCompressorBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn, su2double areaOut, su2double radiusOut);
+  CCompressorBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn,
+                              su2double areaOut, su2double radiusOut);
 
   void ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) override;
 };
 
 class CPropellorBladePerformance : public CTurbomachineryBladePerformance {
  public:
-  CPropellorBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn, su2double areaOut, su2double radiusOut);
+  CPropellorBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn, su2double radiusIn,
+                             su2double areaOut, su2double radiusOut);
 
   void ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) override;
 };
@@ -214,7 +218,8 @@ class CPropellorBladePerformance : public CTurbomachineryBladePerformance {
  */
 class CTurbomachineryStagePerformance {
  protected:
-  su2double totalStaticEfficiency, totalTotalEfficiency, normEntropyGen, totalStaticPressureRatio, totalTotalPressureRatio, eulerianWork, totalPressureLoss, kineticEnergyLoss;
+  su2double totalStaticEfficiency, totalTotalEfficiency, normEntropyGen, totalStaticPressureRatio,
+      totalTotalPressureRatio, eulerianWork, totalPressureLoss, kineticEnergyLoss;
   CFluidModel& fluidModel;
 
  public:
@@ -222,11 +227,14 @@ class CTurbomachineryStagePerformance {
 
   virtual ~CTurbomachineryStagePerformance() = default;
 
-  virtual void ComputePerformanceStage(const CTurbomachineryState& inState, const CTurbomachineryState& outState, const CConfig* config);
+  virtual void ComputePerformanceStage(const CTurbomachineryState& inState, const CTurbomachineryState& outState,
+                                       const CConfig* config);
 
-  virtual void ComputeTurbineStagePerformance(const CTurbomachineryState& inState, const CTurbomachineryState& outState);
+  virtual void ComputeTurbineStagePerformance(const CTurbomachineryState& inState,
+                                              const CTurbomachineryState& outState);
 
-  virtual void ComputeCompressorStagePerformance(const CTurbomachineryState& inState, const CTurbomachineryState& outState);
+  virtual void ComputeCompressorStagePerformance(const CTurbomachineryState& inState,
+                                                 const CTurbomachineryState& outState);
 
   su2double GetTotalStaticEfficiency() const { return totalStaticEfficiency; }
 
@@ -254,16 +262,21 @@ class CTurboOutput {
  private:
   vector<shared_ptr<CTurbomachineryBladePerformance>> bladesPerformances;
 
-  static void ComputePerBlade(vector<shared_ptr<CTurbomachineryBladePerformance>> const bladePerformances, vector<CTurbomachineryCombinedPrimitiveStates> const bladePrimitives);
+  static void ComputePerBlade(vector<shared_ptr<CTurbomachineryBladePerformance>> const bladePerformances,
+                              vector<CTurbomachineryCombinedPrimitiveStates> const bladePrimitives);
 
-  static void ComputePerSpan(shared_ptr<CTurbomachineryBladePerformance> const spanPerformances, const CTurbomachineryCombinedPrimitiveStates& spanPrimitives);
-  
+  static void ComputePerSpan(shared_ptr<CTurbomachineryBladePerformance> const spanPerformances,
+                             const CTurbomachineryCombinedPrimitiveStates& spanPrimitives);
+
  public:
   CTurboOutput(CConfig** config, const CGeometry& geometry, CFluidModel& fluidModel, unsigned short iBladeRow);
 
-  const vector<shared_ptr<CTurbomachineryBladePerformance>>& GetBladesPerformances() const { return bladesPerformances; }
+  const vector<shared_ptr<CTurbomachineryBladePerformance>>& GetBladesPerformances() const {
+    return bladesPerformances;
+  }
 
-  void ComputeTurbomachineryPerformance(vector<CTurbomachineryCombinedPrimitiveStates> const primitives, unsigned short iBladeRow);
+  void ComputeTurbomachineryPerformance(vector<CTurbomachineryCombinedPrimitiveStates> const primitives,
+                                        unsigned short iBladeRow);
 
   /*!
    * \brief Returns true if the given objective function kind is a turbomachinery objective

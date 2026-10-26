@@ -37,26 +37,25 @@ CFEASolverBase::CFEASolverBase(LinearSolverMode meshDeformMode) : CSolver(meshDe
   nPoint = 0;
   nPointDomain = 0;
 
-  elementContainer = new CElement** [MAX_TERMS]();
+  elementContainer = new CElement**[MAX_TERMS]();
   for (unsigned short iTerm = 0; iTerm < MAX_TERMS; iTerm++)
-    elementContainer[iTerm] = new CElement* [MAX_FE_KINDS*omp_get_max_threads()]();
-
+    elementContainer[iTerm] = new CElement*[MAX_FE_KINDS * omp_get_max_threads()]();
 }
 
-CFEASolverBase::CFEASolverBase(CGeometry *geometry, CConfig *config, LinearSolverMode meshDeformMode) : CSolver(meshDeformMode) {
+CFEASolverBase::CFEASolverBase(CGeometry* geometry, CConfig* config, LinearSolverMode meshDeformMode)
+    : CSolver(meshDeformMode) {
   SU2_ZONE_SCOPED
 
-  nElement      = geometry->GetnElem();
-  nDim          = geometry->GetnDim();
-  nMarker       = geometry->GetnMarker();
-  nPoint        = geometry->GetnPoint();
-  nPointDomain  = geometry->GetnPointDomain();
+  nElement = geometry->GetnElem();
+  nDim = geometry->GetnDim();
+  nMarker = geometry->GetnMarker();
+  nPoint = geometry->GetnPoint();
+  nPointDomain = geometry->GetnPointDomain();
 
   /*--- Create the baseline element_container ---*/
-  elementContainer = new CElement** [MAX_TERMS]();
+  elementContainer = new CElement**[MAX_TERMS]();
   for (unsigned short iTerm = 0; iTerm < MAX_TERMS; iTerm++)
-    elementContainer[iTerm] = new CElement* [MAX_FE_KINDS*omp_get_max_threads()]();
-
+    elementContainer[iTerm] = new CElement*[MAX_FE_KINDS * omp_get_max_threads()]();
 }
 
 CFEASolverBase::~CFEASolverBase() {
@@ -64,14 +63,13 @@ CFEASolverBase::~CFEASolverBase() {
 
   if (elementContainer != nullptr) {
     for (unsigned int iVar = 0; iVar < MAX_TERMS; iVar++) {
-      for (unsigned int jVar = 0; jVar < MAX_FE_KINDS*omp_get_max_threads(); jVar++) {
+      for (unsigned int jVar = 0; jVar < MAX_FE_KINDS * omp_get_max_threads(); jVar++) {
         delete elementContainer[iVar][jVar];
       }
-      delete [] elementContainer[iVar];
+      delete[] elementContainer[iVar];
     }
-    delete [] elementContainer;
+    delete[] elementContainer;
   }
-
 }
 
 void CFEASolverBase::CommunicateExtraEliminationVertices(const CGeometry* geometry, vector<unsigned long>& myPoints) {
@@ -111,9 +109,7 @@ void CFEASolverBase::CommunicateExtraEliminationVertices(const CGeometry* geomet
       if (it == global2Local.end()) continue;
 
       /*--- If the point is not covered by this rank's markers, mark it for elimination. ---*/
-      if (markerPoints.count(iPointGlobal) == 0)
-        extraVerticesToEliminate.push_back(it->second);
+      if (markerPoints.count(iPointGlobal) == 0) extraVerticesToEliminate.push_back(it->second);
     }
   }
-
 }

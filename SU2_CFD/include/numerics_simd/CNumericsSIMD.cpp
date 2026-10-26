@@ -37,7 +37,7 @@ namespace {
 /*!
  * \brief Upwind factory implementation for ideal gas.
  */
-template<class ViscousDecorator>
+template <class ViscousDecorator>
 CNumericsSIMD* CreateUpwindIdealNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
   CNumericsSIMD* obj = nullptr;
   switch (config.GetKindUpwindFlow()) {
@@ -56,7 +56,7 @@ CNumericsSIMD* CreateUpwindIdealNumerics(const CConfig& config, int iMesh, const
 /*!
  * \brief Upwind factory implementation for real gas.
  */
-template<class ViscousDecorator>
+template <class ViscousDecorator>
 CNumericsSIMD* CreateUpwindGeneralNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
   return nullptr;
 }
@@ -64,10 +64,10 @@ CNumericsSIMD* CreateUpwindGeneralNumerics(const CConfig& config, int iMesh, con
 /*!
  * \brief Centered factory implementation.
  */
-template<class ViscousDecorator>
+template <class ViscousDecorator>
 CNumericsSIMD* CreateCenteredNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
   CNumericsSIMD* obj = nullptr;
-  switch ((iMesh==MESH_0)? config.GetKindCenteredFlow() : CENTERED::LAX) {
+  switch ((iMesh == MESH_0) ? config.GetKindCenteredFlow() : CENTERED::LAX) {
     case CENTERED::NONE:
       break;
     case CENTERED::LAX:
@@ -82,7 +82,8 @@ CNumericsSIMD* CreateCenteredNumerics(const CConfig& config, int iMesh, const CV
     case CENTERED::JST_MAT:
       obj = new CJSTmatScheme<ViscousDecorator>(config, iMesh, turbVars);
       break;
-    case CENTERED::LD2: case CENTERED::CDS:
+    case CENTERED::LD2:
+    case CENTERED::CDS:
       /*--- CDS and LD2 implemented only in the incompressible solver. ---*/
       break;
   }
@@ -92,11 +93,10 @@ CNumericsSIMD* CreateCenteredNumerics(const CConfig& config, int iMesh, const CV
 /*!
  * \brief Generic factory implementation.
  */
-template<int nDim>
+template <int nDim>
 CNumericsSIMD* CreateNumericsNDim(const CConfig& config, int iMesh, const CVariable* turbVars) {
   CNumericsSIMD* obj = nullptr;
-  const bool idealGas = (config.GetKindFluidModel() == STANDARD_AIR) ||
-                         (config.GetKindFluidModel() == IDEAL_GAS);
+  const bool idealGas = (config.GetKindFluidModel() == STANDARD_AIR) || (config.GetKindFluidModel() == IDEAL_GAS);
 
   switch (config.GetKindConvNumSchemeFlow()) {
     case SPACE_UPWIND:
@@ -105,8 +105,7 @@ CNumericsSIMD* CreateNumericsNDim(const CConfig& config, int iMesh, const CVaria
           obj = CreateUpwindIdealNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
         else
           obj = CreateUpwindGeneralNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
-      }
-      else {
+      } else {
         if (idealGas)
           obj = CreateUpwindIdealNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
         else
@@ -120,19 +119,18 @@ CNumericsSIMD* CreateNumericsNDim(const CConfig& config, int iMesh, const CVaria
           obj = CreateCenteredNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
         else
           obj = CreateCenteredNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
-      }
-      else {
+      } else {
         obj = CreateCenteredNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
       }
       break;
     default:
-    break;
+      break;
   }
 
   return obj;
 }
 
-} // namespace
+}  // namespace
 
 /*!
  * \brief This function instantiates both 2D and 3D versions of the implementation in
@@ -143,7 +141,8 @@ CNumericsSIMD* CNumericsSIMD::CreateNumerics(const CConfig& config, int nDim, in
 #ifndef CODI_REVERSE_TYPE
   if ((Double::SIZE < 4) && (SU2_MPI::GetRank() == MASTER_NODE)) {
     cout << "WARNING: SU2 was not compiled for an AVX-capable architecture. Performance could be better,\n"
-            "         see https://su2code.github.io/docs_v7/Build-SU2-Linux-MacOS/#compiler-optimizations" << endl;
+            "         see https://su2code.github.io/docs_v7/Build-SU2-Linux-MacOS/#compiler-optimizations"
+         << endl;
   }
 #endif
   if (nDim == 2) return CreateNumericsNDim<2>(config, iMesh, turbVars);

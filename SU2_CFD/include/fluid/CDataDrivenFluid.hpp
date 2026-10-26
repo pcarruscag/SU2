@@ -43,46 +43,44 @@
  * \author: E.C.Bunschoten.
  */
 class MiniTable2D {
-    size_t nP{5},
-           nVars;
-    su2activematrix tdData;
-    su2vector<su2double> tdDataMin,tdDataMax;
-    public:
-    MiniTable2D()=default;
-    
-   /*!
+  size_t nP{5}, nVars;
+  su2activematrix tdData;
+  su2vector<su2double> tdDataMin, tdDataMax;
+
+ public:
+  MiniTable2D() = default;
+
+  /*!
    * \brief Set the number of table nodes
    * \param[in] nPIn - Number of table nodes.
    */
-    void SetNPoints(const size_t nPIn) { nP=nPIn; }
+  void SetNPoints(const size_t nPIn) { nP = nPIn; }
 
-    /*!
+  /*!
    * \brief Set the number of thermodynamic variables in the table.
    * \param[in] nVarsIn - Number of thermodynamic variables.
    */
-    void SetNVars(const size_t nVarsIn) { nVars = nVarsIn; }
+  void SetNVars(const size_t nVarsIn) { nVars = nVarsIn; }
 
-    /*!
+  /*!
    * \brief Specify the thermodynamic data at a table node.
    * \param[in] iVar - Variable index.
    * \param[in] iX - Table node index.
    * \param[in] var - Thermodynamic state value.
    */
-    void SetTableData(const size_t iVar, const size_t iX, const su2double var) {
-        tdData[iVar][iX] = var;
-    }
+  void SetTableData(const size_t iVar, const size_t iX, const su2double var) { tdData[iVar][iX] = var; }
 
-    /*!
+  /*!
    * \brief Size table data arrays.
    */
-    void SizeTable();
+  void SizeTable();
 
-    /*!
+  /*!
    * \brief Normalize thermodynamic data for regularization.
    */
-    void ScaleTableData();
+  void ScaleTableData();
 
-    /*!
+  /*!
    * \brief Find the node in the table closest to the query.
    * \param[in] iX - Index of the first thermodynamic variable.
    * \param[in] x - Query of the first thermodynamic variable.
@@ -90,7 +88,7 @@ class MiniTable2D {
    * \param[in] y - Query of the second thermodynamic variable.
    * \returns Nearest neighbor index.
    */
-    size_t FindNode(const size_t iX, const su2double x, const size_t iY, const su2double y) const;
+  size_t FindNode(const size_t iX, const su2double x, const size_t iY, const su2double y) const;
 };
 
 /*!
@@ -105,29 +103,27 @@ class CDataDrivenFluid final : public CFluidModel {
   EnumDatadrivenMethod kindDataDrivenMethod =
       EnumDatadrivenMethod::LUT; /*!< \brief Interpolation method for data set evaluation. */
 
-  string varnameRho,  /*!< \brief Controlling variable name for density. */
-         varnameE;    /*!< \brief Controlling variable name for static energy. */
+  string varnameRho, /*!< \brief Controlling variable name for density. */
+      varnameE;      /*!< \brief Controlling variable name for static energy. */
 
-  su2double newtonRelaxation, /*!< \brief Relaxation factor for Newton solvers. */
-      rhoStart,               /*!< \brief Starting value for the density in Newton solver processes. */
-      eStart,                 /*!< \brief Starting value for the energy in Newton solver processes. */
-      rhoQuery,
-      eQuery,
-      newtonTolerance,        /*!< \brief Normalized tolerance for Newton solvers. */
-      rhoMin, rhoMax,        /*!< \brief Minimum and maximum density values in data set. */
-      eMin, eMax;            /*!< \brief Minimum and maximum energy values in data set. */
-            
+  su2double newtonRelaxation,            /*!< \brief Relaxation factor for Newton solvers. */
+      rhoStart,                          /*!< \brief Starting value for the density in Newton solver processes. */
+      eStart,                            /*!< \brief Starting value for the energy in Newton solver processes. */
+      rhoQuery, eQuery, newtonTolerance, /*!< \brief Normalized tolerance for Newton solvers. */
+      rhoMin, rhoMax,                    /*!< \brief Minimum and maximum density values in data set. */
+      eMin, eMax;                        /*!< \brief Minimum and maximum energy values in data set. */
+
   unsigned long maxIterNewton; /*!< \brief Maximum number of iterations for Newton solvers. */
 
   su2double dsdeRho, /*!< \brief Entropy derivative w.r.t. density. */
       dsdrhoE,       /*!< \brief Entropy derivative w.r.t. static energy. */
-      d2sde2,         /*!< \brief Entropy second derivative w.r.t. static energy. */
-      d2sdedrho,      /*!< \brief Entropy second derivative w.r.t. density and static energy. */
-      d2sdrho2;       /*!< \brief Entropy second derivative w.r.t. static density. */
+      d2sde2,        /*!< \brief Entropy second derivative w.r.t. static energy. */
+      d2sdedrho,     /*!< \brief Entropy second derivative w.r.t. density and static energy. */
+      d2sdrho2;      /*!< \brief Entropy second derivative w.r.t. static density. */
 
   su2double enthalpy, /*!< \brief Fluid enthalpy value [J kg^-1] */
-      dhdrhoE,       /*!< \brief Enthalpy derivative w.r.t. density. */
-      dhdeRho;       /*!< \brief Enthalpy derivative w.r.t. static energy. */
+      dhdrhoE,        /*!< \brief Enthalpy derivative w.r.t. density. */
+      dhdeRho;        /*!< \brief Enthalpy derivative w.r.t. static energy. */
 
   vector<string> outputNamesRhoe; /*!< \brief Output variable names listed in the data-driven method input file name. */
   vector<su2double*> outputsRhoe; /*!< \brief Pointers to output variables. */
@@ -140,24 +136,20 @@ class CDataDrivenFluid final : public CFluidModel {
   bool displayNewtonProcess{false};
   /*--- Class variables for the multi-layer perceptron method ---*/
 #ifdef USE_MLPCPP
-  MLPToolbox::CLookUp_ANN *lookupMlp; /*!< \brief Multi-layer perceptron collection. */
-  MLPToolbox::CIOMap iomapRhoe;      /*!< \brief Input-output map. */
+  MLPToolbox::CLookUp_ANN* lookupMlp; /*!< \brief Multi-layer perceptron collection. */
+  MLPToolbox::CIOMap iomapRhoe;       /*!< \brief Input-output map. */
 #endif
   vector<su2double> mlpInputs; /*!< \brief Inputs for the multi-layer perceptron look-up operation. */
 
-  MiniTable2D coarseTDTable;                         /*!< \brief Small thermodynamic table used to identify the starting point of the Newton solver processes. */
-  const size_t iRho{0},iE{1},iP{2},iT{3};   /*!< Indices of thermodynamic variables in the table. */
-  su2vector<su2double> valsRhoTable, valsETable;    /*!< Density and static energy values of the table nodes. */
+  MiniTable2D coarseTDTable; /*!< \brief Small thermodynamic table used to identify the starting point of the Newton
+                                solver processes. */
+  const size_t iRho{0}, iE{1}, iP{2}, iT{3};     /*!< Indices of thermodynamic variables in the table. */
+  su2vector<su2double> valsRhoTable, valsETable; /*!< Density and static energy values of the table nodes. */
 
   CLookUpTable* lookupTable; /*!< \brief Look-up table regression object. */
-  unsigned long lutIdxS,
-                lutIdxDsdeRho,
-                lutIdxDsdrhoE,
-                lutIdxD2sde2,
-                lutIdxD2sdedrho,
-                lutIdxD2sdrho2;
+  unsigned long lutIdxS, lutIdxDsdeRho, lutIdxDsdrhoE, lutIdxD2sde2, lutIdxD2sdedrho, lutIdxD2sdrho2;
   vector<unsigned long> lutLookupIndices;
-  
+
   unsigned long outsideDataset, /*!< \brief Density-energy combination lies outside data set. */
       nIterNewton;              /*!< \brief Number of Newton solver iterations. */
 
@@ -200,8 +192,9 @@ class CDataDrivenFluid final : public CFluidModel {
    * \param[in] dY2drho - Pointer to the partial derivative of quantity 2 w.r.t. density at constant energy.
    * \param[in] dY2de - Pointer to the partial derivative of quantity 2 w.r.t. energy at constant density.
    */
-  void RunNewtonSolver(const su2double y1Target, const su2double y2Target, const su2double & y1, const su2double & y2, const su2double & dY1drho,
-                         const su2double & dY1de, const  su2double & dY2drho, const su2double & dY2de);
+  void RunNewtonSolver(const su2double y1Target, const su2double y2Target, const su2double& y1, const su2double& y2,
+                       const su2double& dY1drho, const su2double& dY1de, const su2double& dY2drho,
+                       const su2double& dY2de);
 
   /*!
    * \brief 1D Newton solver for computing the density or energy corresponding to Y_target.
@@ -210,7 +203,7 @@ class CDataDrivenFluid final : public CFluidModel {
    * \param[in] x - Pointer to controlling variable (density or energy).
    * \param[in] dYdX - Pointer to the partial derivative of target quantity w.r.t. controlling variable.
    */
-  void RunNewtonSolver(const su2double yTarget, const su2double & y, su2double & x, const su2double & dYdX);
+  void RunNewtonSolver(const su2double yTarget, const su2double& y, su2double& x, const su2double& dYdX);
 
   void ComputeIdealGasQuantities();
 

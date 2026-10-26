@@ -39,18 +39,17 @@
  * \author A. Lonkar
  */
 class CConvectiveTemplate : public CNumerics {
-private:
-
+ private:
   /* define private variables here */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CConvectiveTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CConvectiveTemplate(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -64,7 +63,7 @@ public:
    * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
+  void ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ, CConfig* config) override;
 };
 
 /*!
@@ -74,18 +73,17 @@ public:
  * \author F. Palacios
  */
 class CViscousTemplate : public CNumerics {
-private:
-
+ private:
   /* define private variables here */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CViscousTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CViscousTemplate(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -99,7 +97,7 @@ public:
    * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
+  void ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ, CConfig* config) override;
 };
 
 /*!
@@ -109,11 +107,10 @@ public:
  * \author A. Lonkar.
  */
 class CSourceTemplate : public CNumerics {
-private:
-
+ private:
   /* define private variables here */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -121,7 +118,7 @@ public:
    * \param[in] config -  Name of the input config file
    *
    */
-  CSourceTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CSourceTemplate(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Residual for source term integration.
@@ -129,7 +126,7 @@ public:
    * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) override;
+  void ComputeResidual(su2double* residual, su2double** jacobianI, CConfig* config) override;
 
   /*!
    * \brief Destructor of the class.

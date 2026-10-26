@@ -31,66 +31,68 @@
 #include <limits>
 #include "../../../../Common/include/option_structure.hpp"
 
-class CWindowingTools{
-public:
-  /*! \brief Returns the value of a windowing function given by windowId at time-step curTimeIter with given time-frame endTimeIter (i.e. endTimeIter=nTimeIter, if one starts  windowing at time t =0.)
-   * \param windowId - enum specifing the used window
-   * \param curTimeIter - Current time iteration of the solver
-   * \param endTimeIter - Number of time steps to average over
-   * \return Value of the window-weight-function at time curTimeIter with time-frame endTimeIter
+class CWindowingTools {
+ public:
+  /*! \brief Returns the value of a windowing function given by windowId at time-step curTimeIter with given time-frame
+   * endTimeIter (i.e. endTimeIter=nTimeIter, if one starts  windowing at time t =0.) \param windowId - enum specifing
+   * the used window \param curTimeIter - Current time iteration of the solver \param endTimeIter - Number of time steps
+   * to average over \return Value of the window-weight-function at time curTimeIter with time-frame endTimeIter
    */
   static su2double GetWndWeight(WindowFunction windowId, unsigned long curTimeIter, unsigned long endTimeIter);
 
-protected:
+ protected:
   // Long time windows
   /*! \brief Returns the value of the Hann-window function at time-step curTimeIter with given end-time endTimeIter.
-  * \param curTimeIter - Current time iteration of the solver
-  * \param endTimeIter - Number of time steps to average over
-  * \return Value of the window-weight-function at time curTimeIter with end-time endTimeIter
-  */
+   * \param curTimeIter - Current time iteration of the solver
+   * \param endTimeIter - Number of time steps to average over
+   * \return Value of the window-weight-function at time curTimeIter with end-time endTimeIter
+   */
   static su2double HannWindow(unsigned long curTimeIter, unsigned long endTimeIter);
 
   /*! \brief Returns the value of the Hann-Square-window function at time-step i with given end-time endTimeIter.
-  * \param curTimeIter - Current time iteration of the solver
-  * \param endTimeIter - Number of time steps to average over
-  * \return Value of the window-weight-function at time curTimeIter with end-time endTimeIter
-  */
+   * \param curTimeIter - Current time iteration of the solver
+   * \param endTimeIter - Number of time steps to average over
+   * \return Value of the window-weight-function at time curTimeIter with end-time endTimeIter
+   */
   static su2double HannSquaredWindow(unsigned long curTimeIter, unsigned long endTimeIter);
 
   /*! \brief Returns the value of the Bump-window function at time-step i with given end-time endTimeIter.
-  * \param curTimeIter - Current time iteration of the solver
-  * \param endTimeIter - Number of time steps to average over
-  * \return Value of the window-weight-function at time curTimeIter with end-time endTimeIter
-  */
+   * \param curTimeIter - Current time iteration of the solver
+   * \param endTimeIter - Number of time steps to average over
+   * \return Value of the window-weight-function at time curTimeIter with end-time endTimeIter
+   */
   static su2double BumpWindow(unsigned long curTimeIter, unsigned long endTimeIter);
 };
 
-class CWindowedAverage:CWindowingTools{
-private:
-  su2double val = 0.0;                 /*!< \brief Value of the windowed-time average (of the instantaneous output) from starting time to the current time iteration. */
-  su2double cachedSum = 0.0;           /*!< \brief Cached sum of windowWeight*value over all previous iterations. */
-  std::vector<su2double> values;       /*!< \brief Vector of instantatneous output values from starting time to the current time iteration.*/
+class CWindowedAverage : CWindowingTools {
+ private:
+  su2double val = 0.0; /*!< \brief Value of the windowed-time average (of the instantaneous output) from starting time
+                          to the current time iteration. */
+  su2double cachedSum = 0.0; /*!< \brief Cached sum of windowWeight*value over all previous iterations. */
+  std::vector<su2double>
+      values; /*!< \brief Vector of instantatneous output values from starting time to the current time iteration.*/
   unsigned long lastTimeIter = std::numeric_limits<unsigned long>::max();
   const WindowFunction windowingFunctionId; /*!< \brief ID of the windowing function to use.*/
 
  public:
-
   /*!
    * \brief Creates a new CWindowedAverage with the specified windowing function
    */
-  inline explicit CWindowedAverage(WindowFunction windowId) : windowingFunctionId(windowId)  {
-    if (windowId==WindowFunction::SQUARE) {
+  inline explicit CWindowedAverage(WindowFunction windowId) : windowingFunctionId(windowId) {
+    if (windowId == WindowFunction::SQUARE) {
       values.push_back(0.);
     }
   }
 
   /*!
-   * \brief Returns the value of windowed-time average (of the instantaneous output) from starting time to the current time iteration
+   * \brief Returns the value of windowed-time average (of the instantaneous output) from starting time to the current
+   * time iteration
    */
   inline su2double GetVal() const { return val; }
 
   /*!
-   *\brief Resets the value of windowed-time average (of the instantaneous output) from starting time to the current time iteration to 0.
+   *\brief Resets the value of windowed-time average (of the instantaneous output) from starting time to the current
+   *time iteration to 0.
    */
   inline void Reset() {
     val = 0.0;
@@ -100,17 +102,17 @@ private:
   }
 
   /*!
-   * \brief Adds the instantaneous output of the current iteration to the values-vector, if the current iteration is greater or equal to the starting iteration.
-   * \param in - value of the instantaneous output, that should be added
+   * \brief Adds the instantaneous output of the current iteration to the values-vector, if the current iteration is
+   * greater or equal to the starting iteration. \param in - value of the instantaneous output, that should be added
    * \param currentIter - current time Iteration
    * \param startIter - iteration to start the windowed-time average.
    */
-  void AddValue(su2double in, unsigned long curTimeIter,unsigned long startIter = 0);
+  void AddValue(su2double in, unsigned long curTimeIter, unsigned long startIter = 0);
 
-private:
+ private:
   /*!
-  * \brief Caches the weighted sums from a previous time-step for later re-use
-  * \param windowWidth - Total width of the window, over which the samples were weighted during the previous timestep
-  */
+   * \brief Caches the weighted sums from a previous time-step for later re-use
+   * \param windowWidth - Total width of the window, over which the samples were weighted during the previous timestep
+   */
   su2double UpdateCachedSum(unsigned long windowWidth) const;
 };

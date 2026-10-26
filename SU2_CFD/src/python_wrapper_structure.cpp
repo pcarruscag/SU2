@@ -1,8 +1,7 @@
 /*!
  * \file python_wrapper_structure.cpp
- * \brief Driver subroutines that are used by the Python wrapper. Those routines are usually called from an external Python environment.
- * \author D. Thomas
- * \version 8.5.0 "Harrier"
+ * \brief Driver subroutines that are used by the Python wrapper. Those routines are usually called from an external
+ * Python environment. \author D. Thomas \version 8.5.0 "Harrier"
  *
  * SU2 Project Website: https://su2code.github.io
  *
@@ -46,7 +45,8 @@ void CDriver::PreprocessPythonInterface(CConfig** config, CGeometry**** geometry
       geometry[iZone][INST_0][MESH_0]->UpdateCustomBoundaryConditions(geometry[iZone][INST_0], config[iZone]);
 
       if (solver[iZone][INST_0][MESH_0][FLOW_SOL]) {
-        solver[iZone][INST_0][MESH_0][FLOW_SOL]->UpdateCustomBoundaryConditions(geometry[iZone][INST_0], solver[iZone][INST_0], config[iZone]);
+        solver[iZone][INST_0][MESH_0][FLOW_SOL]->UpdateCustomBoundaryConditions(geometry[iZone][INST_0],
+                                                                                solver[iZone][INST_0], config[iZone]);
       }
     }
   }
@@ -60,11 +60,9 @@ unsigned long CDriver::GetNumberTimeIter() const { return configContainer[select
 
 passivedouble CDriver::GetDensityFreeStreamND() const {
   return SU2_TYPE::GetValue(configContainer[selectedZone]->GetDensityFreeStreamND());
-  }
+}
 
-passivedouble CDriver::GetForceRef() const {
-  return SU2_TYPE::GetValue(configContainer[selectedZone]->GetForceRef());
-  }
+passivedouble CDriver::GetForceRef() const { return SU2_TYPE::GetValue(configContainer[selectedZone]->GetForceRef()); }
 
 unsigned long CDriver::GetTimeIter() const { return timeIter; }
 
@@ -78,8 +76,7 @@ string CDriver::GetSurfaceFileName() const { return configContainer[selectedZone
 /* Functions related to the management of markers                             */
 ////////////////////////////////////////////////////////////////////////////////
 
-void CDriver::SetHeatSourcePosition(passivedouble alpha, passivedouble posX, passivedouble posY,
-                                    passivedouble posZ) {
+void CDriver::SetHeatSourcePosition(passivedouble alpha, passivedouble posX, passivedouble posY, passivedouble posZ) {
   CSolver* solver = solverContainer[selectedZone][INST_0][MESH_0][RAD_SOL];
 
   configContainer[selectedZone]->SetHeatSourceRotZ(alpha);
@@ -147,7 +144,8 @@ void CDriver::BoundaryConditionsUpdate() {
 
   if (rank == MASTER_NODE) cout << "Updating boundary conditions." << endl;
   for (auto iZone = 0u; iZone < nZone; iZone++) {
-    geometryContainer[iZone][INST_0][MESH_0]->UpdateCustomBoundaryConditions(geometryContainer[iZone][INST_0], configContainer[iZone]);
+    geometryContainer[iZone][INST_0][MESH_0]->UpdateCustomBoundaryConditions(geometryContainer[iZone][INST_0],
+                                                                             configContainer[iZone]);
   }
 }
 
@@ -167,15 +165,16 @@ void CDriver::SetRotationRate(passivedouble rotX, passivedouble rotY, passivedou
   mainConfig->SetRotationRate(2, rotZ);
 }
 
-void CDriver::SetMarkerRotationRate(unsigned short iMarker, passivedouble rotX, passivedouble rotY, passivedouble rotZ) {
+void CDriver::SetMarkerRotationRate(unsigned short iMarker, passivedouble rotX, passivedouble rotY,
+                                    passivedouble rotZ) {
   configContainer[selectedZone]->SetMarkerRotationRate(iMarker, 0, rotX);
   configContainer[selectedZone]->SetMarkerRotationRate(iMarker, 1, rotY);
   configContainer[selectedZone]->SetMarkerRotationRate(iMarker, 2, rotZ);
 }
 
-void CDriver::SetMarkerTranslationRate(unsigned short iMarker, passivedouble velX, passivedouble velY, passivedouble velZ) {
+void CDriver::SetMarkerTranslationRate(unsigned short iMarker, passivedouble velX, passivedouble velY,
+                                       passivedouble velZ) {
   configContainer[selectedZone]->SetMarkerTranslationRate(iMarker, 0, velX);
   configContainer[selectedZone]->SetMarkerTranslationRate(iMarker, 1, velY);
   configContainer[selectedZone]->SetMarkerTranslationRate(iMarker, 2, velZ);
 }
-

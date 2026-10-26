@@ -35,10 +35,10 @@
  */
 class CSpeciesVariable : public CScalarVariable {
  protected:
-  MatrixType diffusivity; /*!< \brief Matrix (nPoint,nVar) of mass diffusivities for scalar transport. */
-  MatrixType speciesSourceTerm; /*!< \brief Matrix (nPoint, nVar) of chemical source terms for species transport*/
+  MatrixType diffusivity;           /*!< \brief Matrix (nPoint,nVar) of mass diffusivities for scalar transport. */
+  MatrixType speciesSourceTerm;     /*!< \brief Matrix (nPoint, nVar) of chemical source terms for species transport*/
   MatrixType speciesSourceJacobian; /*!< \brief Matrix (nPoint, nVar) of the diagonal chemical source Jacobian. */
-  VectorType heatRelease; /*!< \brief Vector of heat release due to combustion for species transport*/
+  VectorType heatRelease;           /*!< \brief Vector of heat release due to combustion for species transport*/
 
  public:
   static constexpr size_t MAXNVAR = MAX_TRANSPORTED_SPECIES; /*!< \brief Max number of variables for static arrays. */
@@ -115,7 +115,9 @@ class CSpeciesVariable : public CScalarVariable {
    * \brief Get the diagonal chemical source Jacobian of a point.
    * \return Pointer to the derivatives of the species source terms with respect to their own mass fractions.
    */
-  inline const su2double* GetChemicalSourceJacobian(unsigned long iPoint) const { return speciesSourceJacobian[iPoint]; }
+  inline const su2double* GetChemicalSourceJacobian(unsigned long iPoint) const {
+    return speciesSourceJacobian[iPoint];
+  }
 
   /*!
    * \brief Get heat release due to combustion

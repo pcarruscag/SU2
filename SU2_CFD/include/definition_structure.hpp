@@ -41,11 +41,11 @@ using namespace std;
  * \param[in] geometry - Geometrical definition of the problem.
  * \param[in] config - Definition of the particular problem.
  */
-void PartitionAnalysis(CGeometry *geometry, CConfig *config);
+void PartitionAnalysis(CGeometry* geometry, CConfig* config);
 
 /*!
  * \brief Performs an analysis of the mesh partitions for distributed memory calculations for the FEM solver.
  * \param[in] geometry - Geometrical definition of the problem.
  * \param[in] config - Definition of the particular problem.
  */
-void PartitionAnalysisFEM(CGeometry *geometry, CConfig *config);
+void PartitionAnalysisFEM(CGeometry* geometry, CConfig* config);

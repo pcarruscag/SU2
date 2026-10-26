@@ -71,7 +71,8 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
       SU2_OMP_PARALLEL_(for schedule(static))
       for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
         for (auto iDim = 0u; iDim < nDim; ++iDim) {
-          geo[MESH_0]->nodes->SetCoord(iPoint, iDim, Coords(iPoint, iDim) + feaSolver->GetNodes()->GetSolution(iPoint, iDim));
+          geo[MESH_0]->nodes->SetCoord(iPoint, iDim,
+                                       Coords(iPoint, iDim) + feaSolver->GetNodes()->GetSolution(iPoint, iDim));
         }
       }
       END_SU2_OMP_PARALLEL
@@ -80,8 +81,8 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
     }
 
     config[iZone]->SetGlobalParam(MainSolver::HEAT_EQUATION, RUNTIME_HEAT_SYS);
-    integration[iZone][valIInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config,
-                                                                      RUNTIME_HEAT_SYS, iZone, valIInst);
+    integration[iZone][valIInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_HEAT_SYS,
+                                                                iZone, valIInst);
 
     /*--- Restore the coordinates for the FEA solver. ---*/
     if (nonlinear) {
@@ -110,7 +111,6 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
                          FFDBox, iZone, INST_0);
     }
   };
-
 
   if (linear || (nonlinear && !incrementalLoad)) {
     /*--- THIS IS THE DIRECT APPROACH (NO INCREMENTAL LOAD APPLIED) ---*/
@@ -168,8 +168,7 @@ void CFEAIteration::Iterate(COutput* output, CIntegration**** integration, CGeom
    * Restore solution to initial. Because we ramp the load from zero, in multizone cases it is not
    * adequate to take "old values" as those will be for maximum loading on the previous outer iteration. ---*/
 
-  feaSolver->SetInitialCondition(geometry[iZone][valIInst], solver[iZone][valIInst], config[iZone],
-                                 timeIter);
+  feaSolver->SetInitialCondition(geometry[iZone][valIInst], solver[iZone][valIInst], config[iZone], timeIter);
 
   /*--- For the number of increments ---*/
   for (auto iIncrement = 1ul; iIncrement <= nIncrements; iIncrement++) {
@@ -205,8 +204,8 @@ void CFEAIteration::Update(COutput* output, CIntegration**** integration, CGeome
   /*----------------- Update structural solver ----------------------*/
 
   if (config[iZone]->GetTimeDomain()) {
-    integration[iZone][iInst][FEA_SOL]->SetDualTimeSolver(geometry[iZone][iInst][MESH_0], feaSolver,
-                                                                   config[iZone], MESH_0);
+    integration[iZone][iInst][FEA_SOL]->SetDualTimeSolver(geometry[iZone][iInst][MESH_0], feaSolver, config[iZone],
+                                                          MESH_0);
   } else if (config[iZone]->GetFSISimulation() && config[iZone]->GetRelaxation()) {
     /*--- For FSI problems with relaxation, output the relaxed result, which is the one transferred into the fluid
      * domain (for consistent restart purposes). ---*/
@@ -237,8 +236,7 @@ void CFEAIteration::Relaxation(COutput* output, CIntegration**** integration, CG
 
   /*------------------- Compute the coefficient ---------------------*/
 
-  feaSolver->ComputeAitkenCoefficient(geometry[iZone][iInst][MESH_0], config[iZone],
-                                       config[iZone]->GetOuterIter());
+  feaSolver->ComputeAitkenCoefficient(geometry[iZone][iInst][MESH_0], config[iZone], config[iZone]->GetOuterIter());
 
   /*----------------- Set the relaxation parameter ------------------*/
 
@@ -254,9 +252,8 @@ bool CFEAIteration::Monitor(COutput* output, CIntegration**** integration, CGeom
 
   usedTime = stopTime - startTime;
 
-  output->SetHistoryOutput(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0],
-                           config[iZone], config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(),
-                           config[iZone]->GetInnerIter());
+  output->SetHistoryOutput(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone],
+                           config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(), config[iZone]->GetInnerIter());
 
   return output->GetConvergence();
 }
@@ -267,8 +264,7 @@ void CFEAIteration::Solve(COutput* output, CIntegration**** integration, CGeomet
                           unsigned short iInst) {
   SU2_ZONE_SCOPED
   /*------------------ Structural subiteration ----------------------*/
-  Iterate(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone,
-          iInst);
+  Iterate(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone, iInst);
 
   if (multizone && !config[iZone]->GetTimeDomain()) {
     Output(output, geometry, solver, config, config[iZone]->GetOuterIter(), false, iZone, iInst);

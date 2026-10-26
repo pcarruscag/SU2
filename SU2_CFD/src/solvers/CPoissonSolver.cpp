@@ -34,8 +34,8 @@
 /*--- Explicit instantiation of the parent class of CPoissonSolver. ---*/
 template class CScalarSolver<CPoissonVariable>;
 
-CPoissonSolver::CPoissonSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh)
-  : CScalarSolver<CPoissonVariable>(geometry, config, nullptr, false, false, LinearSolverMode::POISSON) {
+CPoissonSolver::CPoissonSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh)
+    : CScalarSolver<CPoissonVariable>(geometry, config, nullptr, false, false, LinearSolverMode::POISSON) {
   SU2_ZONE_SCOPED
 
   /*--- Dimension of the problem --> pressure deviation is the only conservative variable ---*/
@@ -55,16 +55,17 @@ CPoissonSolver::CPoissonSolver(CGeometry *geometry, CConfig *config, unsigned sh
 
   /*--- Define some structures for locating max residuals ---*/
 
-  residualRMS.resize(nVar,0.0);
-  residualMax.resize(nVar,0.0);
-  pointMax.resize(nVar,0);
-  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
-
+  residualRMS.resize(nVar, 0.0);
+  residualMax.resize(nVar, 0.0);
+  pointMax.resize(nVar, 0);
+  pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
   /*--- Initialization of the structure of the whole Jacobian ---*/
 
-  if (rank == MASTER_NODE) cout << "Initialize Jacobian structure (poisson equation) MG level: " << iMesh << "." << endl;
-  jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config, reducerStrategy, false, config->GetKindPoissonLinearSolverPrec());
+  if (rank == MASTER_NODE)
+    cout << "Initialize Jacobian structure (poisson equation) MG level: " << iMesh << "." << endl;
+  jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config, reducerStrategy, false,
+                      config->GetKindPoissonLinearSolverPrec());
   linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
   linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
   if (reducerStrategy) {
@@ -94,19 +95,18 @@ CPoissonSolver::CPoissonSolver(CGeometry *geometry, CConfig *config, unsigned sh
   /*--- Add the solver name. ---*/
 
   solverName = "POISSON";
-
 }
 
-
-void CPoissonSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
-                                unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
+void CPoissonSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                   bool output) {
   SU2_ZONE_SCOPED
   SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKindSolver(), runTimeEqSystem);)
 
   /*--- Reset pressure corrections to zero for next iteration. ---*/
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    nodes->SetSolution(iPoint,0,0.0);
+    nodes->SetSolution(iPoint, 0, 0.0);
   }
   END_SU2_OMP_FOR
 
@@ -114,7 +114,7 @@ void CPoissonSolver::Preprocessing(CGeometry *geometry, CSolver **solverContaine
   solverContainer[POISSON_SOL]->InitiateComms(geometry, config, MpiQuantities::SOLUTION);
   solverContainer[POISSON_SOL]->CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 
-  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic()/2; iPeriodic++) {
+  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     solverContainer[POISSON_SOL]->InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
     solverContainer[POISSON_SOL]->CompletePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
   }
@@ -131,29 +131,21 @@ void CPoissonSolver::Preprocessing(CGeometry *geometry, CSolver **solverContaine
     }
     jacobian.SetValZero();
   }
-
-
 }
 
-void CPoissonSolver::Postprocessing(CGeometry *geometry,
-                                    CSolver **solverContainer,
-                                    CConfig *config,
+void CPoissonSolver::Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
                                     unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Compute gradients of the pressure correction p' so we can use it to find the velocity corrections ---*/
-  if (config->GetKindGradientMethod() == GREEN_GAUSS)
-    SetSolutionGradientGG(geometry, config,false);
+  if (config->GetKindGradientMethod() == GREEN_GAUSS) SetSolutionGradientGG(geometry, config, false);
 
-  if (config->GetKindGradientMethod() == LEAST_SQUARES ||
-      config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES)
-    SetSolutionGradientLS(geometry, config,false);
-
+  if (config->GetKindGradientMethod() == LEAST_SQUARES || config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES)
+    SetSolutionGradientLS(geometry, config, false);
 }
 
-
-void CPoissonSolver::SetMomCoeff(CGeometry *geometry, CSolver **solverContainer, CConfig *config, bool periodic, unsigned short iMesh) {
-
+void CPoissonSolver::SetMomCoeff(CGeometry* geometry, CSolver** solverContainer, CConfig* config, bool periodic,
+                                 unsigned short iMesh) {
   bool simplec = (config->GetKindPBIter() == PBITER::SIMPLEC);
   bool implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
@@ -161,10 +153,8 @@ void CPoissonSolver::SetMomCoeff(CGeometry *geometry, CSolver **solverContainer,
   const CVariable* flowNodes = flowSolution->GetNodes();
 
   if (implicit) {
-
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       su2double vol = geometry->nodes->GetVolume(iPoint);
 
       /*--- The momentum equation is not assembled at a strong velocity BC, DeleteValsRowi zeroes
@@ -178,7 +168,7 @@ void CPoissonSolver::SetMomCoeff(CGeometry *geometry, CSolver **solverContainer,
 
       /*--- Self coefficient A_p = dR/d(rhou), the x-momentum entry is used for all directions. ---*/
 
-      su2double aP = flowSolution->jacobian.GetBlockView(iPoint, iPoint)(1,1) / flowNodes->GetDensity(iPoint);
+      su2double aP = flowSolution->jacobian.GetBlockView(iPoint, iPoint)(1, 1) / flowNodes->GetDensity(iPoint);
 
       /*--- Optionally alter the coefficient using SIMPLEC ---*/
 
@@ -186,8 +176,8 @@ void CPoissonSolver::SetMomCoeff(CGeometry *geometry, CSolver **solverContainer,
 
       if (simplec) {
         for (unsigned long iNeigh = 0; iNeigh < geometry->nodes->GetnPoint(iPoint); iNeigh++) {
-          auto jPoint = geometry->nodes->GetPoint(iPoint,iNeigh);
-          sumANb += flowSolution->jacobian.GetBlockView(iPoint, jPoint)(1,1) / flowNodes->GetDensity(jPoint);
+          auto jPoint = geometry->nodes->GetPoint(iPoint, iNeigh);
+          sumANb += flowSolution->jacobian.GetBlockView(iPoint, jPoint)(1, 1) / flowNodes->GetDensity(jPoint);
         }
       }
 
@@ -199,16 +189,17 @@ void CPoissonSolver::SetMomCoeff(CGeometry *geometry, CSolver **solverContainer,
 
       su2double correctedAP = aP + sumANb - config->GetSIMPLEOptions().transientTermRemovalFactor * (vol / delT);
 
-      /*--- Invert the momentum coefficient to 1/a_p and scale by the volume and density so it can be used as diffusion coefficient in the poisson eq ---*/
+      /*--- Invert the momentum coefficient to 1/a_p and scale by the volume and density so it can be used as diffusion
+       * coefficient in the poisson eq ---*/
 
       nodes->SetMomCoeff(iPoint, vol / correctedAP);
-
     }
     END_SU2_OMP_FOR
-  }
-  else {
-
-    SU2_MPI::Error("The definition of the momentum coefficient for an explicit solution is currently only an approximation and is not yet tested.", CURRENT_FUNCTION);
+  } else {
+    SU2_MPI::Error(
+        "The definition of the momentum coefficient for an explicit solution is currently only an approximation and is "
+        "not yet tested.",
+        CURRENT_FUNCTION);
 
     /*
     SU2_OMP_FOR_STAT(omp_chunk_size)
@@ -254,9 +245,8 @@ void CPoissonSolver::SetMomCoeff(CGeometry *geometry, CSolver **solverContainer,
   CompleteComms(geometry, config, MpiQuantities::MOM_COEFF);
 }
 
-
-void CPoissonSolver::ComputeHbyA(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh) {
-
+void CPoissonSolver::ComputeHbyA(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                 unsigned short iMesh) {
   unsigned short iDim;
   unsigned long iPoint, jPoint, iNeigh;
   su2double h, aP, aNb;
@@ -272,7 +262,6 @@ void CPoissonSolver::ComputeHbyA(CGeometry *geometry, CSolver **solverContainer,
   if (implicit) {
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       /*--- Read aP back from SetMomCoeff's own result (MomCoeff = Vol/aP) instead of
        * re-deriving it from the raw Jacobian diagonal: that raw diagonal is exactly what
        * SetMomCoeff itself does not use any more, since it applies the strong-BC row-deletion
@@ -284,16 +273,15 @@ void CPoissonSolver::ComputeHbyA(CGeometry *geometry, CSolver **solverContainer,
       for (iDim = 0; iDim < nDim; ++iDim) {
         h = 0.0;
         for (iNeigh = 0; iNeigh < geometry->nodes->GetnPoint(iPoint); iNeigh++) {
-          jPoint = geometry->nodes->GetPoint(iPoint,iNeigh);
-          aNb = flowSolver->jacobian.GetBlockView(iPoint, jPoint)(1,1) / flowNodes->GetDensity(jPoint);
-          h -=  aNb * nodes->GetMomentumCorrection(jPoint, iDim);
+          jPoint = geometry->nodes->GetPoint(iPoint, iNeigh);
+          aNb = flowSolver->jacobian.GetBlockView(iPoint, jPoint)(1, 1) / flowNodes->GetDensity(jPoint);
+          h -= aNb * nodes->GetMomentumCorrection(jPoint, iDim);
         }
-        nodes->SetHbyACorrection(iPoint, iDim, h/aP);
+        nodes->SetHbyACorrection(iPoint, iDim, h / aP);
       }
     }
     END_SU2_OMP_FOR
-  }
-  else {
+  } else {
     SU2_MPI::Error("HbyA is currently not supported for an explicit momentum solver.", CURRENT_FUNCTION);
   }
 
@@ -302,8 +290,8 @@ void CPoissonSolver::ComputeHbyA(CGeometry *geometry, CSolver **solverContainer,
   CompleteComms(geometry, config, MpiQuantities::HBYA_CORRECTION);
 }
 
-void CPoissonSolver::ViscousResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics**,
-                                   CConfig *config, unsigned short iMesh, unsigned short iRKStep) {
+void CPoissonSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+                                     unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
   /*--- The pressure correction has no convective term, only this diffusion of it. ---*/
@@ -315,11 +303,11 @@ void CPoissonSolver::ViscousResidual(CGeometry *geometry, CSolver **solverContai
   });
 }
 
-void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                                  CConfig *config, unsigned short iMesh) {
+void CPoissonSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                    CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  su2double *gridVelI;
+  su2double* gridVelI;
 
   const CSolver* flowSolver = solverContainer[FLOW_SOL];
   const CVariable* flowNodes = flowSolver->GetNodes();
@@ -345,10 +333,12 @@ void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
       geometry->edges->GetNormal(iEdge, normal);
 
       /*--- Only for the second pressure correction in the case PISO is used, we need the additional HbyA(u') term ---*/
-      // TODO: currently its just set to zero and does not contribute for the first piso correctin but would be nice if this entire block would be skipped otherwise.
+      // TODO: currently its just set to zero and does not contribute for the first piso correctin but would be nice if
+      // this entire block would be skipped otherwise.
       su2double meanHbyA = 0.0;
       for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-        meanHbyA += 0.5 * (nodes->GetHbyACorrection(iPoint, iDim) + nodes->GetHbyACorrection(jPoint, iDim)) * normal[iDim];
+        meanHbyA +=
+            0.5 * (nodes->GetHbyACorrection(iPoint, iDim) + nodes->GetHbyACorrection(jPoint, iDim)) * normal[iDim];
 
       /*--- Add the mass flux and the HbyA correction to the source term for the poisson equation ---*/
 
@@ -365,19 +355,22 @@ void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   (rather than negating normal first, as CIncEulerSolver does) yields the outward mass flux used as the RHS here. ---*/
 
   unsigned short iDim, kindBC;
-  unsigned long  iMarker, iVertex, iPoint;
+  unsigned long iMarker, iVertex, iPoint;
   string markerTag;
   su2double massFluxCorr = 0.0, normal[MAXNDIM];
 
   /*--- Loop boundary edges ---*/
   for (iMarker = 0; iMarker < geometry->GetnMarker(); iMarker++) {
     kindBC = config->GetMarkerAllKindBC(iMarker);
-    markerTag  = config->GetMarkerAllTagBound(iMarker);
+    markerTag = config->GetMarkerAllTagBound(iMarker);
 
     switch (kindBC) {
       /*--- Wall boundaries have zero mass flux (irrespective of grid movement) ---*/
-      case EULER_WALL: case ISOTHERMAL: case HEAT_FLUX: case SYMMETRY_PLANE:
-      break;
+      case EULER_WALL:
+      case ISOTHERMAL:
+      case HEAT_FLUX:
+      case SYMMETRY_PLANE:
+        break;
 
       /*--- Nothing has to happen at MPI boundaries*/
       case SEND_RECEIVE:
@@ -396,16 +389,15 @@ void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
           if (dynamicGrid) {
             gridVelI = geometry->nodes->GetGridVel(iPoint);
             for (iDim = 0; iDim < nDim; iDim++)
-              massFluxCorr -= flowNodes->GetDensity(iPoint) * (flowNodes->GetVelocity(iPoint, iDim) - gridVelI[iDim]) * normal[iDim];
-          }
-          else
+              massFluxCorr -= flowNodes->GetDensity(iPoint) * (flowNodes->GetVelocity(iPoint, iDim) - gridVelI[iDim]) *
+                              normal[iDim];
+          } else
             for (iDim = 0; iDim < nDim; iDim++)
-            massFluxCorr -= flowNodes->GetDensity(iPoint) * flowNodes->GetVelocity(iPoint, iDim) * normal[iDim];
+              massFluxCorr -= flowNodes->GetDensity(iPoint) * flowNodes->GetVelocity(iPoint, iDim) * normal[iDim];
 
           auto valResidual = CNumerics::ResidualType<>(&massFluxCorr, nullptr, nullptr);
 
           if (geometry->nodes->GetDomain(iPoint)) linSysRes.AddBlock(iPoint, valResidual);
-
         }
         END_SU2_OMP_FOR
         break;
@@ -419,30 +411,28 @@ void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
           if (geometry->nodes->GetDomain(iPoint)) {
             geometry->vertex[iMarker][iVertex]->GetNormal(normal);
 
-            if (dynamicGrid)
-              gridVelI = geometry->nodes->GetGridVel(iPoint);
+            if (dynamicGrid) gridVelI = geometry->nodes->GetGridVel(iPoint);
 
             massFluxCorr = 0.0;
             if (dynamicGrid)
               for (iDim = 0; iDim < nDim; iDim++)
-                massFluxCorr -= flowNodes->GetDensity(iPoint) * (flowNodes->GetVelocity(iPoint, iDim) - gridVelI[iDim]) * normal[iDim];
+                massFluxCorr -= flowNodes->GetDensity(iPoint) *
+                                (flowNodes->GetVelocity(iPoint, iDim) - gridVelI[iDim]) * normal[iDim];
             else
-             for (iDim = 0; iDim < nDim; iDim++)
-              massFluxCorr -= flowNodes->GetDensity(iPoint) * flowNodes->GetVelocity(iPoint, iDim) * normal[iDim];
+              for (iDim = 0; iDim < nDim; iDim++)
+                massFluxCorr -= flowNodes->GetDensity(iPoint) * flowNodes->GetVelocity(iPoint, iDim) * normal[iDim];
 
             auto valResidual = CNumerics::ResidualType<>(&massFluxCorr, nullptr, nullptr);
             linSysRes.AddBlock(iPoint, valResidual);
-
           }
         }
         END_SU2_OMP_FOR
         break;
 
-
-      case OUTLET_FLOW:{
-      /*--- Note I am assuming a fully developed outlet, thus the pressure value is prescribed
-       * -- and a dirichlet bc has to be applied along outlet faces. The Massflux, which forms the RHS
-       * -- of the equation, is set to zero to enforce the dirichlet bc. ---*/
+      case OUTLET_FLOW: {
+        /*--- Note I am assuming a fully developed outlet, thus the pressure value is prescribed
+         * -- and a dirichlet bc has to be applied along outlet faces. The Massflux, which forms the RHS
+         * -- of the equation, is set to zero to enforce the dirichlet bc. ---*/
 
         auto kindOutlet = config->GetKindIncOutlet(markerTag);
 
@@ -455,16 +445,17 @@ void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
               if (geometry->nodes->GetDomain(iPoint)) {
                 geometry->vertex[iMarker][iVertex]->GetNormal(normal);
 
-                if (dynamicGrid)
-                  gridVelI = geometry->nodes->GetGridVel(iPoint);
+                if (dynamicGrid) gridVelI = geometry->nodes->GetGridVel(iPoint);
 
                 massFluxCorr = 0.0;
                 if (dynamicGrid)
                   for (iDim = 0; iDim < nDim; iDim++)
-                    massFluxCorr -= flowNodes->GetDensity(iPoint) * (flowNodes->GetVelocity(iPoint, iDim) - gridVelI[iDim]) * normal[iDim];
+                    massFluxCorr -= flowNodes->GetDensity(iPoint) *
+                                    (flowNodes->GetVelocity(iPoint, iDim) - gridVelI[iDim]) * normal[iDim];
                 else
                   for (iDim = 0; iDim < nDim; iDim++)
-                    massFluxCorr -= flowNodes->GetDensity(iPoint) * (flowNodes->GetVelocity(iPoint, iDim)) * normal[iDim];
+                    massFluxCorr -=
+                        flowNodes->GetDensity(iPoint) * (flowNodes->GetVelocity(iPoint, iDim)) * normal[iDim];
 
                 auto valResidual = CNumerics::ResidualType<>(&massFluxCorr, nullptr, nullptr);
 
@@ -483,15 +474,12 @@ void CPoissonSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
       default:
         SU2_MPI::Error("Invalid boundary condition for flux correction", CURRENT_FUNCTION);
         break;
-
     }
   }
-
 }
 
-void CPoissonSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-                                          unsigned short iRKStep, unsigned short iMesh,
-                                          unsigned short runTimeEqSystem) {
+void CPoissonSolver::SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short iRKStep, unsigned short iMesh, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   /*--- Unsteady variable density: continuity is V d(rho)/dt + sum(m_f) = 0. The density of the old
@@ -518,7 +506,7 @@ void CPoissonSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverCo
   END_SU2_OMP_FOR
 }
 
-void CPoissonSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
+void CPoissonSolver::ImplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- No actual time integration is done here. The routine is used as a means to solve the linear equation
@@ -533,14 +521,13 @@ void CPoissonSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solve
   SetResToZero();
 
   /*--- Right hand side of the system (-Residual) and initial guess (x = 0) ---*/
-  SU2_OMP_FOR_(schedule(static,omp_chunk_size) SU2_NOWAIT)
+  SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
     /*--- Multigrid contribution to residual. ---*/
-    su2double *localResTruncError = nodes->GetResTruncError(iPoint);
+    su2double* localResTruncError = nodes->GetResTruncError(iPoint);
 
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      linSysRes(iPoint, iVar) = - (linSysRes(iPoint, iVar) + localResTruncError[iVar] );
+      linSysRes(iPoint, iVar) = -(linSysRes(iPoint, iVar) + localResTruncError[iVar]);
       linSysSol(iPoint, iVar) = 0.0;
 
       /*--- "Add" residual at (iPoint,iVar) to local residual variables. ---*/
@@ -554,7 +541,7 @@ void CPoissonSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solve
 
   /*--- Solve or smooth the linear system. ---*/
 
-  SU2_OMP_FOR_(schedule(static,OMP_MIN_SIZE) SU2_NOWAIT)
+  SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
   for (unsigned long iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
     linSysRes.SetBlockZero(iPoint);
     linSysSol.SetBlockZero(iPoint);
@@ -572,23 +559,22 @@ void CPoissonSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solve
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      nodes->AddSolution(iPoint, iVar, linSysSol(iPoint,iVar));
-     }
+      nodes->AddSolution(iPoint, iVar, linSysSol(iPoint, iVar));
+    }
   }
   END_SU2_OMP_FOR
 
   InitiateComms(geometry, config, MpiQuantities::SOLUTION);
   CompleteComms(geometry, config, MpiQuantities::SOLUTION);
-
 }
 
-void CPoissonSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CPoissonSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   /*--- Zero flux (Neumann) BC on pressure ---*/
 }
 
-void CPoissonSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
-
+void CPoissonSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   unsigned long iVertex, iPoint;
   su2double pressureDeviation = 0.0;
 
@@ -599,24 +585,26 @@ void CPoissonSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
     if (!geometry->nodes->GetDomain(iPoint)) continue;
     /*--- The farfield boundary is considered as an inlet-outlet boundary, where flow
-      * can either enter or leave. For pressure, it is treated as a fully developed flow
-      * and a dirichlet BC is applied. For velocity, based on the sign of massflux, either
-      * a dirichlet or a neumann BC is applied (in correction routine). ---*/
+     * can either enter or leave. For pressure, it is treated as a fully developed flow
+     * and a dirichlet BC is applied. For velocity, based on the sign of massflux, either
+     * a dirichlet or a neumann BC is applied (in correction routine). ---*/
 
     linSysRes.SetBlockZero(iPoint);
 
     nodes->SetSolution(iPoint, &pressureDeviation);
-    nodes->SetSolutionOld(iPoint,&pressureDeviation);
+    nodes->SetSolutionOld(iPoint, &pressureDeviation);
     jacobian.DeleteValsRowi(iPoint, 0);
   }
   END_SU2_OMP_FOR
 }
 
-void CPoissonSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CPoissonSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                             CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   /*--- Zero flux (Neumann) BC on pressure ---*/
 }
 
-void CPoissonSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CPoissonSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   unsigned long iVertex, iPoint;
   su2double pressureDeviation = 0.0;
 
@@ -632,7 +620,7 @@ void CPoissonSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CN
     linSysRes.SetBlockZero(iPoint);
 
     nodes->SetSolution(iPoint, &pressureDeviation);
-    nodes->SetSolutionOld(iPoint,&pressureDeviation);
+    nodes->SetSolutionOld(iPoint, &pressureDeviation);
     jacobian.DeleteValsRowi(iPoint, 0);
   }
   END_SU2_OMP_FOR

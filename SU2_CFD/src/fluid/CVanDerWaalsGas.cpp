@@ -27,7 +27,8 @@
 
 #include "../../include/fluid/CVanDerWaalsGas.hpp"
 
-CVanDerWaalsGas::CVanDerWaalsGas(su2double valGamma, su2double r, su2double pstar, su2double tstar) : CIdealGas(valGamma, r) {
+CVanDerWaalsGas::CVanDerWaalsGas(su2double valGamma, su2double r, su2double pstar, su2double tstar)
+    : CIdealGas(valGamma, r) {
   a = 27.0 / 64.0 * gasConstant * gasConstant * tstar * tstar / pstar;
   b = 1.0 / 8.0 * gasConstant * tstar / pstar;
   zed = 1.0;
@@ -43,8 +44,8 @@ void CVanDerWaalsGas::SetTDStateRhoe(su2double rho, su2double e) {
 
   dPdeRho = density * gammaMinusOne / (1.0 - density * b);
   dPdrhoE = gammaMinusOne / (1.0 - density * b) *
-                 ((staticEnergy + 2 * density * a) + density * b * (staticEnergy + density * a) / (1.0 - density * b)) -
-             2 * density * a;
+                ((staticEnergy + 2 * density * a) + density * b * (staticEnergy + density * a) / (1.0 - density * b)) -
+            2 * density * a;
   dTdrhoE = gammaMinusOne / gasConstant * a;
   dTdeRho = gammaMinusOne / gasConstant;
 

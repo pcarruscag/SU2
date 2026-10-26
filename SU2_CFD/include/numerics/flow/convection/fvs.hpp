@@ -37,7 +37,7 @@
  * \author S. Copeland
  */
 class CUpwMSWFlow final : public CNumerics {
-private:
+ private:
   static constexpr auto MAXNVAR = MAXNDIM + 2;
 
   const su2double alpha;
@@ -49,7 +49,7 @@ private:
 
   su2double fc[MAXNVAR];
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -64,5 +64,4 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };

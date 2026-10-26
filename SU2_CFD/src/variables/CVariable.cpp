@@ -44,8 +44,7 @@ void CheckNotInParallelRegion() {
 }
 }  // namespace
 
-CVariable::CVariable(unsigned long npoint, unsigned long nvar, const CConfig *config) {
-
+CVariable::CVariable(unsigned long npoint, unsigned long nvar, const CConfig* config) {
   CheckNotInParallelRegion();
 
   /*--- Initialize the number of solution variables. This version
@@ -55,16 +54,13 @@ CVariable::CVariable(unsigned long npoint, unsigned long nvar, const CConfig *co
   nVar = nvar;
 
   /*--- Allocate the solution array. ---*/
-  solution.resize(nPoint,nVar) = su2double(0.0);
+  solution.resize(nPoint, nVar) = su2double(0.0);
 
-  if (config->GetMultizoneProblem())
-    solutionBGSK.resize(nPoint,nVar) = su2double(0.0);
-
+  if (config->GetMultizoneProblem()) solutionBGSK.resize(nPoint, nVar) = su2double(0.0);
 }
 
-CVariable::CVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar,
-                     const CConfig *config, bool adjoint) {
-
+CVariable::CVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig* config,
+                     bool adjoint) {
   CheckNotInParallelRegion();
 
   /*--- Initializate the number of dimension and number of variables ---*/
@@ -74,31 +70,27 @@ CVariable::CVariable(unsigned long npoint, unsigned long ndim, unsigned long nva
 
   /*--- Allocate fields common to all problems. Do not allocate fields
    that are specific to one solver, i.e. not common, in this class. ---*/
-  solution.resize(nPoint,nVar) = su2double(0.0);
+  solution.resize(nPoint, nVar) = su2double(0.0);
 
-  solutionOld.resize(nPoint,nVar) = su2double(0.0);
+  solutionOld.resize(nPoint, nVar) = su2double(0.0);
 
-  if (config->GetTimeDomain())
-    solutionTimeN.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeDomain()) solutionTimeN.resize(nPoint, nVar) = su2double(0.0);
 
-  if (config->GetTimeMarching() != TimeMarching::STEADY)
-    solutionTimeN1.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeMarching() != TimeMarching::STEADY) solutionTimeN1.resize(nPoint, nVar) = su2double(0.0);
 
   /*--- User defined source terms ---*/
-  if (config->GetPyCustomSource()) userDefinedSource.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetPyCustomSource()) userDefinedSource.resize(nPoint, nVar) = su2double(0.0);
 
   if (config->GetDiscreteAdjoint()) {
-    if (adjoint && config->GetMultizoneProblem())
-      external.resize(nPoint,nVar) = su2double(0.0);
+    if (adjoint && config->GetMultizoneProblem()) external.resize(nPoint, nVar) = su2double(0.0);
 
     if (!adjoint) {
-      adInputIndex.resize(nPoint,nVar) = AD::GetPassiveIndex();
-      adOutputIndex.resize(nPoint,nVar) = AD::GetPassiveIndex();
+      adInputIndex.resize(nPoint, nVar) = AD::GetPassiveIndex();
+      adOutputIndex.resize(nPoint, nVar) = AD::GetPassiveIndex();
     }
   }
 
-  if (config->GetMultizoneProblem())
-    solutionBGSK.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetMultizoneProblem()) solutionBGSK.resize(nPoint, nVar) = su2double(0.0);
 }
 
 void CVariable::SetOldSolution() {
@@ -140,16 +132,10 @@ void CVariable::RestoreBGSSolutionK() {
 void CVariable::SetExternalZero() { ParallelSet(external.size(), 0.0, external.data()); }
 
 void CVariable::RegisterSolution(bool input) {
-  RegisterContainer(input, solution, input? adInputIndex : adOutputIndex);
+  RegisterContainer(input, solution, input ? adInputIndex : adOutputIndex);
 }
 
-void CVariable::RegisterSolutionTimeN() {
-  RegisterContainer(true, solutionTimeN);
-}
+void CVariable::RegisterSolutionTimeN() { RegisterContainer(true, solutionTimeN); }
 
-void CVariable::RegisterSolutionTimeN1() {
-  RegisterContainer(true, solutionTimeN1);
-}
-void CVariable::RegisterUserDefinedSource() {
-  RegisterContainer(true, userDefinedSource);
-}
+void CVariable::RegisterSolutionTimeN1() { RegisterContainer(true, solutionTimeN1); }
+void CVariable::RegisterUserDefinedSource() { RegisterContainer(true, userDefinedSource); }

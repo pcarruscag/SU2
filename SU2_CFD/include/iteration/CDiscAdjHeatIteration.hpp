@@ -37,7 +37,6 @@
  * \author O. Burghardt
  */
 class CDiscAdjHeatIteration final : public CIteration {
-
   /*!
    * \brief load unsteady solution for unsteady problems
    * \param[in] geometry - Geometrical definition of the problem.
@@ -48,14 +47,14 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \param[in] directIter - Direct iteration to load.
    */
   void LoadUnsteadySolution(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
-                             unsigned short iInst, int directIter);
+                            unsigned short iInst, int directIter);
 
  public:
   /*!
    * \brief Constructor of the class.
    * \param[in] config - Definition of the particular problem.
    */
-  explicit CDiscAdjHeatIteration(const CConfig *config) : CIteration(config) {}
+  explicit CDiscAdjHeatIteration(const CConfig* config) : CIteration(config) {}
 
   /*!
    * \brief Perform a single iteration of the adjoint heat problem.
@@ -85,8 +84,8 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \param[in] iInst - Index of the instance.
    * \param[in] crossTerm - Boolean for CrossTerm.
    */
-  void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                      unsigned short iZone, unsigned short iInst, bool crossTerm) override;
+  void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
+                      unsigned short iInst, bool crossTerm) override;
 
   /*!
    * \brief Monitors the convergence and other metrics for the discrete adjoint heat problem.
@@ -127,8 +126,8 @@ class CDiscAdjHeatIteration final : public CIteration {
    * \param[in] iZone - Index of the zone.
    * \param[in] iInst - Index of the instance layer.
    */
-  void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
-                      unsigned short iZone, unsigned short iInst) override;
+  void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
+                      unsigned short iInst) override;
 
   /*!
    * \brief Compute necessary variables that depend on the conservative variables or the mesh node positions
@@ -142,5 +141,4 @@ class CDiscAdjHeatIteration final : public CIteration {
    */
   void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
                        unsigned short iZone, unsigned short iInst, RECORDING kindRecording) override;
-
 };

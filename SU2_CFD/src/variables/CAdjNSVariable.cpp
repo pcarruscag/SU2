@@ -25,9 +25,8 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CAdjNSVariable.hpp"
 
-
-CAdjNSVariable::CAdjNSVariable(su2double psirho, const su2double *phi, su2double psie, unsigned long npoint, unsigned long ndim, unsigned long nvar,
-                               CConfig *config) : CAdjEulerVariable(psirho, phi, psie, npoint, ndim, nvar, config) { }
+CAdjNSVariable::CAdjNSVariable(su2double psirho, const su2double* phi, su2double psie, unsigned long npoint,
+                               unsigned long ndim, unsigned long nvar, CConfig* config)
+    : CAdjEulerVariable(psirho, phi, psie, npoint, ndim, nvar, config) {}

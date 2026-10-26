@@ -163,7 +163,8 @@ void CPengRobinson::SetTDStatePT(su2double p, su2double t) {
     z = 0.99;
 
   do {
-    f = z * z * z + z * z * (valB - 1.0) + z * (valA - 2 * valB - 3 * valB * valB) + (valB * valB * valB + valB * valB - valA * valB);
+    f = z * z * z + z * z * (valB - 1.0) + z * (valA - 2 * valB - 3 * valB * valB) +
+        (valB * valB * valB + valB * valB - valA * valB);
     f1 = 3 * z * z + 2 * z * (valB - 1.0) + (valA - 2 * valB - 3 * valB * valB);
     dz = f / f1;
     z -= dz;
@@ -217,13 +218,15 @@ void CPengRobinson::SetTDStateHs(su2double h, su2double s) {
   atanh = (log(1.0 + (b * sqrt2 / (x1 + b))) - log(1.0 - (b * sqrt2 / (x1 + b)))) / 2.0;
   fv = atanh;
 
-  fx1 = valA * log(t) + gasConstant * log(x1 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
+  fx1 =
+      valA * log(t) + gasConstant * log(x1 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
   t = T_V_H(x2, h);
 
   atanh = (log(1.0 + (b * sqrt2 / (x2 + b))) - log(1.0 - (b * sqrt2 / (x2 + b)))) / 2.0;
   fv = atanh;
 
-  fx2 = valA * log(t) + gasConstant * log(x2 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
+  fx2 =
+      valA * log(t) + gasConstant * log(x2 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
 
   // zbrac algorithm NR
 
@@ -351,13 +354,15 @@ void CPengRobinson::SetTDStatePs(su2double p, su2double s) {
   atanh = (log(1.0 + (b * sqrt2 / (x1 + b))) - log(1.0 - (b * sqrt2 / (x1 + b)))) / 2.0;
   fv = atanh;
 
-  fx1 = valA * log(t) + gasConstant * log(x1 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
+  fx1 =
+      valA * log(t) + gasConstant * log(x1 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
   t = TPRho(p, 1.0 / x2);
 
   atanh = (log(1.0 + (b * sqrt2 / (x2 + b))) - log(1.0 - (b * sqrt2 / (x2 + b)))) / 2.0;
   fv = atanh;
 
-  fx2 = valA * log(t) + gasConstant * log(x2 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
+  fx2 =
+      valA * log(t) + gasConstant * log(x2 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
 
   // zbrac algorithm NR
 
@@ -429,10 +434,10 @@ void CPengRobinson::ComputeDerivativeNRBCPrho(su2double p, su2double rho) {
 
   der1Alpha = -k / (2 * sqrt(tstarCrit * temperature));
   dPdTRho = gasConstant * rho / (1.0 - rho * b) -
-             2 * a * rho * rho * sqrt(Alpha2(temperature)) * der1Alpha / (1 + 2 * b * rho - b * b * rho * rho);
+            2 * a * rho * rho * sqrt(Alpha2(temperature)) * der1Alpha / (1 + 2 * b * rho - b * b * rho * rho);
   dPdrhoT = gasConstant * temperature / (1.0 - rho * b) / (1.0 - rho * b) -
-             2.0 * rho * a * Alpha2(temperature) * (1.0 + b * rho) / (1 + 2 * b * rho - b * b * rho * rho) /
-                 (1 + 2 * b * rho - b * b * rho * rho);
+            2.0 * rho * a * Alpha2(temperature) * (1.0 + b * rho) / (1 + 2 * b * rho - b * b * rho * rho) /
+                (1 + 2 * b * rho - b * b * rho * rho);
 
   dhdrhoP = -dPdrhoE / dPdeRho - p / rho / rho;
   dhdPRho = 1.0 / dPdeRho + 1.0 / rho;

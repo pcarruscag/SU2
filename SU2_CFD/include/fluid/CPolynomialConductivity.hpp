@@ -49,8 +49,8 @@ class CPolynomialConductivity final : public CConductivityModel {
   /*!
    * \brief Set thermal conductivity.
    */
-  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp,
-                       su2double, su2double) override {
+  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp, su2double,
+                       su2double) override {
     /* Evaluate the new kt from the coefficients and temperature. */
     kt = coeffs[0];
     su2double tI = 1.0;

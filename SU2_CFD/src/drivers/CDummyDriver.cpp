@@ -28,26 +28,21 @@
 #include "../../include/drivers/CDummyDriver.hpp"
 #include "../../include/output/COutput.hpp"
 
-CDummyDriver::CDummyDriver(char* confFile,
-                         unsigned short valNZone,
-                         SU2_Comm mpiCommunicator) : CDriver(confFile,
-                                                             valNZone,
-                                                             mpiCommunicator,
-                                                             true) {
-}
+CDummyDriver::CDummyDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator)
+    : CDriver(confFile, valNZone, mpiCommunicator, true) {}
 
-void CDummyDriver::StartSolver(){
+void CDummyDriver::StartSolver() {
   SU2_ZONE_SCOPED
 
-  if (rank == MASTER_NODE){
-    cout << endl <<"------------------------------ Begin Solver -----------------------------" << endl;
+  if (rank == MASTER_NODE) {
+    cout << endl << "------------------------------ Begin Solver -----------------------------" << endl;
     cout << endl;
     cout << "--------------------------------------------" << endl;
     cout << "No solver started. DRY_RUN option enabled. " << endl;
     cout << "--------------------------------------------" << endl;
   }
 
-  for (iZone = 0; iZone < nZone; iZone++){
+  for (iZone = 0; iZone < nZone; iZone++) {
     outputContainer[iZone]->PrintVolumeFields();
     outputContainer[iZone]->PrintHistoryFields();
   }

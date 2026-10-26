@@ -25,13 +25,11 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/solvers/CBaselineSolver_FEM.hpp"
 
+CBaselineSolverFEM::CBaselineSolverFEM() : CSolver() {}
 
-CBaselineSolverFEM::CBaselineSolverFEM() : CSolver() { }
-
-CBaselineSolverFEM::CBaselineSolverFEM(CGeometry *geometry, CConfig *config) {
+CBaselineSolverFEM::CBaselineSolverFEM(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Define geometry constants in the solver structure ---*/
@@ -44,11 +42,11 @@ CBaselineSolverFEM::CBaselineSolverFEM(CGeometry *geometry, CConfig *config) {
    the computation of the external faces may be more efficient when
    using multiple threads. ---*/
 
-  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
+  auto* dgGeometry = dynamic_cast<CMeshFEMDG*>(geometry);
 
-  nVolElemTot   = dgGeometry->GetNVolElemTot();
+  nVolElemTot = dgGeometry->GetNVolElemTot();
   nVolElemOwned = dgGeometry->GetNVolElemOwned();
-  volElem       = dgGeometry->GetVolElem();
+  volElem = dgGeometry->GetVolElem();
 
   /*--- Routines to access the number of variables and string names. ---*/
 
@@ -57,12 +55,12 @@ CBaselineSolverFEM::CBaselineSolverFEM(CGeometry *geometry, CConfig *config) {
   /*--- Determine the total number of DOFs stored on this rank and allocate the memory
    to store the conservative variables. ---*/
   nDOFsLocOwned = 0;
-  for(unsigned long i=0; i<nVolElemOwned; ++i) nDOFsLocOwned += volElem[i].nDOFsSol;
+  for (unsigned long i = 0; i < nVolElemOwned; ++i) nDOFsLocOwned += volElem[i].nDOFsSol;
 
   nDOFsLocTot = nDOFsLocOwned;
-  for(unsigned long i=nVolElemOwned; i<nVolElemTot; ++i) nDOFsLocTot += volElem[i].nDOFsSol;
+  for (unsigned long i = nVolElemOwned; i < nVolElemTot; ++i) nDOFsLocTot += volElem[i].nDOFsSol;
 
-  vecSolDOFs.resize(nVar*nDOFsLocTot);
+  vecSolDOFs.resize(nVar * nDOFsLocTot);
 
   /*--- Determine the global number of DOFs. ---*/
 #ifdef HAVE_MPI
@@ -78,15 +76,14 @@ CBaselineSolverFEM::CBaselineSolverFEM(CGeometry *geometry, CConfig *config) {
   /*--- Initialize the solution to zero. ---*/
 
   unsigned long ii = 0;
-  for(unsigned long i=0; i<nDOFsLocTot; ++i) {
-    for(unsigned short j=0; j<nVar; ++j, ++ii) {
+  for (unsigned long i = 0; i < nDOFsLocTot; ++i) {
+    for (unsigned short j = 0; j < nVar; ++j, ++ii) {
       vecSolDOFs[ii] = 0.0;
     }
   }
-
 }
 
-void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config) {
+void CBaselineSolverFEM::SetOutputVariables(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Open the restart file and extract the nVar and field names. ---*/
@@ -110,7 +107,6 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
   /*--- Read only the number of variables in the restart file. ---*/
 
   if (config->GetReadBinaryRestart()) {
-
     int nVarBuf = SU2_RESTART_HEADER_SIZE;
     int varBuf[SU2_RESTART_HEADER_SIZE];
 
@@ -118,15 +114,13 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     /*--- Serial binary input. ---*/
 
-    FILE *fhw;
-    fhw = fopen(filename.c_str(),"rb");
+    FILE* fhw;
+    fhw = fopen(filename.c_str(), "rb");
     size_t ret;
 
     /*--- Error check for opening the file. ---*/
 
-    if (!fhw)
-      SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename,
-                     CURRENT_FUNCTION);
+    if (!fhw) SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename, CURRENT_FUNCTION);
 
     /*--- First, read the number of variables and points. ---*/
 
@@ -140,9 +134,10 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     if (varBuf[0] != SU2_RESTART_MAGIC_NUMBER)
       SU2_MPI::Error(string("File ") + filename + string(" is not a binary SU2 restart file.\n") +
-                     string("SU2 reads/writes binary restart files by default.\n") +
-                     string("Note that backward compatibility for ASCII restart files is\n") +
-                     string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                         string("SU2 reads/writes binary restart files by default.\n") +
+                         string("Note that backward compatibility for ASCII restart files is\n") +
+                         string("possible with the READ_BINARY_RESTART option."),
+                     CURRENT_FUNCTION);
 
     /*--- Close the file. ---*/
 
@@ -163,16 +158,13 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     /*--- Error check opening the file. ---*/
 
-    if (ierr)
-      SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename,
-                     CURRENT_FUNCTION);
+    if (ierr) SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename, CURRENT_FUNCTION);
 
     /*--- First, read the number of variables and points (i.e., cols and rows),
      which we will need in order to read the file later. Also, read the
      variable string names here. Only the master rank reads the header. ---*/
 
-    if (rank == MASTER_NODE)
-      MPI_File_read(fhw, varBuf, nVarBuf, MPI_INT, MPI_STATUS_IGNORE);
+    if (rank == MASTER_NODE) MPI_File_read(fhw, varBuf, nVarBuf, MPI_INT, MPI_STATUS_IGNORE);
 
     /*--- Broadcast the number of variables to all procs and store more clearly. ---*/
 
@@ -183,9 +175,10 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     if (varBuf[0] != SU2_RESTART_MAGIC_NUMBER)
       SU2_MPI::Error(string("File ") + filename + string(" is not a binary SU2 restart file.\n") +
-                     string("SU2 reads/writes binary restart files by default.\n") +
-                     string("Note that backward compatibility for ASCII restart files is\n") +
-                     string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                         string("SU2 reads/writes binary restart files by default.\n") +
+                         string("Note that backward compatibility for ASCII restart files is\n") +
+                         string("possible with the READ_BINARY_RESTART option."),
+                     CURRENT_FUNCTION);
 
     /*--- All ranks close the file after writing. ---*/
 
@@ -199,7 +192,6 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
     nVar = varBuf[1];
 
   } else {
-
     /*--- First, check that this is not a binary restart file. ---*/
 
     int magicNumber;
@@ -208,15 +200,13 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     /*--- Serial binary input. ---*/
 
-    FILE *fhw;
+    FILE* fhw;
     fhw = fopen(filename.c_str(), "rb");
     size_t ret;
 
     /*--- Error check for opening the file. ---*/
 
-    if (!fhw)
-      SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename,
-                     CURRENT_FUNCTION);
+    if (!fhw) SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename, CURRENT_FUNCTION);
 
     /*--- Attempt to read the first int, which should be our magic number. ---*/
 
@@ -230,9 +220,10 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     if (magicNumber == SU2_RESTART_MAGIC_NUMBER)
       SU2_MPI::Error(string("File ") + filename + string(" is a binary SU2 restart file, expected ASCII.\n") +
-                     string("SU2 reads/writes binary restart files by default.\n") +
-                     string("Note that backward compatibility for ASCII restart files is\n") +
-                     string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                         string("SU2 reads/writes binary restart files by default.\n") +
+                         string("Note that backward compatibility for ASCII restart files is\n") +
+                         string("possible with the READ_BINARY_RESTART option."),
+                     CURRENT_FUNCTION);
     fclose(fhw);
 
 #else
@@ -250,14 +241,11 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     /*--- Error check opening the file. ---*/
 
-    if (ierr)
-      SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename,
-                     CURRENT_FUNCTION);
+    if (ierr) SU2_MPI::Error(string("Unable to open SU2 restart file ") + filename, CURRENT_FUNCTION);
 
     /*--- Have the master attempt to read the magic number. ---*/
 
-    if (rank == MASTER_NODE)
-      MPI_File_read(fhw, &magicNumber, 1, MPI_INT, MPI_STATUS_IGNORE);
+    if (rank == MASTER_NODE) MPI_File_read(fhw, &magicNumber, 1, MPI_INT, MPI_STATUS_IGNORE);
 
     /*--- Broadcast the number of variables to all procs and store clearly. ---*/
 
@@ -268,9 +256,10 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     if (magicNumber == SU2_RESTART_MAGIC_NUMBER)
       SU2_MPI::Error(string("File ") + filename + string(" is a binary SU2 restart file, expected ASCII.\n") +
-                     string("SU2 reads/writes binary restart files by default.\n") +
-                     string("Note that backward compatibility for ASCII restart files is\n") +
-                     string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                         string("SU2 reads/writes binary restart files by default.\n") +
+                         string("Note that backward compatibility for ASCII restart files is\n") +
+                         string("possible with the READ_BINARY_RESTART option."),
+                     CURRENT_FUNCTION);
 
     MPI_File_close(&fhw);
 
@@ -287,7 +276,7 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
 
     /*--- Identify the number of fields (and names) in the restart file ---*/
 
-    getline (restartFile, textLine);
+    getline(restartFile, textLine);
 
     stringstream ss(textLine);
     while (ss >> tag) {
@@ -307,12 +296,11 @@ void CBaselineSolverFEM::SetOutputVariables(CGeometry *geometry, CConfig *config
     /*--- Clear the fields vector since we'll read it again. ---*/
 
     config->fields.clear();
-
   }
-
 }
 
-void CBaselineSolverFEM::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
+void CBaselineSolverFEM::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
+                                     bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/
@@ -322,7 +310,8 @@ void CBaselineSolverFEM::LoadRestart(CGeometry **geometry, CSolver ***solver, CC
   string restartFilename = config->GetSolutionFileName();
 
   int counter = 0;
-  long iPointLocal = 0; unsigned long iPointGlobal = 0;
+  long iPointLocal = 0;
+  unsigned long iPointGlobal = 0;
   unsigned short rbufNotMatching = 0;
   unsigned long nDOFRead = 0;
 
@@ -340,20 +329,18 @@ void CBaselineSolverFEM::LoadRestart(CGeometry **geometry, CSolver ***solver, CC
 
   counter = 0;
   for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
-
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
     iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
     if (iPointLocal > -1) {
-
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      index = counter*restartVars[1];
+      index = counter * restartVars[1];
       for (iVar = 0; iVar < nVar; iVar++) {
-        vecSolDOFs[nVar*iPointLocal+iVar] = restartData[index+iVar];
+        vecSolDOFs[nVar * iPointLocal + iVar] = restartData[index + iVar];
       }
       /*--- Update the local counter nDOFRead. ---*/
       ++nDOFRead;
@@ -361,11 +348,10 @@ void CBaselineSolverFEM::LoadRestart(CGeometry **geometry, CSolver ***solver, CC
       /*--- Increment the overall counter for how many points have been loaded. ---*/
       counter++;
     }
-
   }
 
   /*--- Detect a wrong solution file ---*/
-  if(nDOFRead < nDOFsLocOwned) rbufNotMatching = 1;
+  if (nDOFRead < nDOFsLocOwned) rbufNotMatching = 1;
 
 #ifdef HAVE_MPI
   unsigned short sbufNotMatching = rbufNotMatching;
@@ -373,9 +359,8 @@ void CBaselineSolverFEM::LoadRestart(CGeometry **geometry, CSolver ***solver, CC
 #endif
 
   if (rbufNotMatching != 0)
-    SU2_MPI::Error(string("The solution file ") + restartFilename +
-                   string(" doesn't match with the mesh file!\n") +
-                   string("It could be empty lines at the end of the file."),
+    SU2_MPI::Error(string("The solution file ") + restartFilename + string(" doesn't match with the mesh file!\n") +
+                       string("It could be empty lines at the end of the file."),
                    CURRENT_FUNCTION);
 
   /*--- Delete the class memory that is used to load the restart. ---*/

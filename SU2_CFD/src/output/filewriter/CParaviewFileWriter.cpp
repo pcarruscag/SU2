@@ -29,15 +29,12 @@
 
 const string CParaviewFileWriter::FILE_EXT = ".vtk";
 
-CParaviewFileWriter::CParaviewFileWriter(CParallelDataSorter *valDataSorter) :
-  CFileWriter(valDataSorter, FILE_EXT){}
+CParaviewFileWriter::CParaviewFileWriter(CParallelDataSorter* valDataSorter) : CFileWriter(valDataSorter, FILE_EXT) {}
 
+CParaviewFileWriter::~CParaviewFileWriter() = default;
 
-CParaviewFileWriter::~CParaviewFileWriter()= default;
-
-void CParaviewFileWriter::WriteData(string filename){
-
-  if (!dataSorter->GetConnectivitySorted()){
+void CParaviewFileWriter::WriteData(string filename) {
+  if (!dataSorter->GetConnectivitySorted()) {
     SU2_MPI::Error("Connectivity must be sorted.", CURRENT_FUNCTION);
   }
 
@@ -67,7 +64,9 @@ void CParaviewFileWriter::WriteData(string filename){
 
   for (unsigned long iPoint = 0; iPoint < dataSorter->GetnPoints(); iPoint++) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++) data << dataSorter->GetData(iDim, iPoint) << "\t";
-    if (nDim == 2) data << "0.0" << "\t";
+    if (nDim == 2)
+      data << "0.0"
+           << "\t";
   }
   WriteMPIStringAll(data.str());
 
@@ -112,25 +111,24 @@ void CParaviewFileWriter::WriteData(string filename){
   unsigned short varCounter = varStart;
 
   for (unsigned short iField = varStart; iField < fieldNames.size(); iField++) {
-
     string fieldname = fieldNames[iField];
 
     fieldname.erase(remove(fieldname.begin(), fieldname.end(), '"'), fieldname.end());
 
     bool outputVariable = true, isVector = false;
     size_t found = fieldNames[iField].find("_x");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       outputVariable = true;
       isVector = true;
     }
     found = fieldNames[iField].find("_y");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       /*--- We have found a vector, so skip the Y component. ---*/
       outputVariable = false;
       varCounter++;
     }
     found = fieldNames[iField].find("_z");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       /*--- We have found a vector, so skip the Z component. ---*/
       outputVariable = false;
       varCounter++;
@@ -141,19 +139,20 @@ void CParaviewFileWriter::WriteData(string filename){
     resetData();
 
     if (isVector) {
-
-      fieldname.erase(fieldname.end()-2,fieldname.end());
+      fieldname.erase(fieldname.end() - 2, fieldname.end());
 
       WriteMPIString("\nVECTORS " + fieldname + " double\n", MASTER_NODE);
 
       for (unsigned long iPoint = 0; iPoint < dataSorter->GetnPoints(); iPoint++) {
-        data << dataSorter->GetData(varCounter+0, iPoint) << "\t" << dataSorter->GetData(varCounter+1, iPoint) << "\t";
-        if (nDim == 3) data << dataSorter->GetData(varCounter+2, iPoint) << "\t";
-        if (nDim == 2) data << "0.0" << "\t";
+        data << dataSorter->GetData(varCounter + 0, iPoint) << "\t" << dataSorter->GetData(varCounter + 1, iPoint)
+             << "\t";
+        if (nDim == 3) data << dataSorter->GetData(varCounter + 2, iPoint) << "\t";
+        if (nDim == 2)
+          data << "0.0"
+               << "\t";
       }
 
     } else {
-
       WriteMPIString("\nSCALARS " + fieldname + " double 1\nLOOKUP_TABLE default\n", MASTER_NODE);
 
       for (unsigned long iPoint = 0; iPoint < dataSorter->GetnPoints(); iPoint++) {

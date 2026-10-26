@@ -33,37 +33,35 @@ void CTurboIteration::Preprocess(COutput* output, CIntegration**** integration, 
                                  CSolver***** solver, CNumerics****** numerics, CConfig** config,
                                  CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
                                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
+  /*--- Average quantities at the inflow and outflow boundaries ---*/
+  solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(solver[iZone][iInst][MESH_0],
+                                                              geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
+  solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(solver[iZone][iInst][MESH_0],
+                                                              geometry[iZone][iInst][MESH_0], config[iZone], OUTFLOW);
 
-    /*--- Average quantities at the inflow and outflow boundaries ---*/
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], OUTFLOW);
-    
-    InitTurboPerformance(geometry[iZone][iInst][MESH_0], config, solver[iZone][iInst][MESH_0][FLOW_SOL]->GetFluidModel());
-  
+  InitTurboPerformance(geometry[iZone][iInst][MESH_0], config, solver[iZone][iInst][MESH_0][FLOW_SOL]->GetFluidModel());
 }
 
 void CTurboIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                   CSolver***** solver, CNumerics****** numerics, CConfig** config,
                                   CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
                                   CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
-    /*--- Average quantities at the inflow and outflow boundaries ---*/
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], OUTFLOW);
+  /*--- Average quantities at the inflow and outflow boundaries ---*/
+  solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(solver[iZone][iInst][MESH_0],
+                                                              geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
+  solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(solver[iZone][iInst][MESH_0],
+                                                              geometry[iZone][iInst][MESH_0], config[iZone], OUTFLOW);
 
-    /*--- Gather Inflow and Outflow quantities on the Master Node to compute performance ---*/
+  /*--- Gather Inflow and Outflow quantities on the Master Node to compute performance ---*/
 
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->GatherInOutAverageValues(config[iZone], geometry[iZone][iInst][MESH_0]);
+  solver[iZone][iInst][MESH_0][FLOW_SOL]->GatherInOutAverageValues(config[iZone], geometry[iZone][iInst][MESH_0]);
 
-    /*--- Compute the turboperformance ---*/
+  /*--- Compute the turboperformance ---*/
 
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->ComputeTurboBladePerformance(geometry[iZone][iInst][MESH_0], config[iZone], iZone);
-
+  solver[iZone][iInst][MESH_0][FLOW_SOL]->ComputeTurboBladePerformance(geometry[iZone][iInst][MESH_0], config[iZone],
+                                                                       iZone);
 }
 
 void CTurboIteration::InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid) {
-    turbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
+  turbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
 }

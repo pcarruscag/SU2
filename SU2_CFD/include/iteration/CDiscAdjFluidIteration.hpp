@@ -40,7 +40,7 @@ class CFluidIteration;
  */
 class CDiscAdjFluidIteration final : public CIteration {
  private:
-  const bool turbulent;                      /*!< \brief Stores the turbulent flag. */
+  const bool turbulent; /*!< \brief Stores the turbulent flag. */
 
   /*!
    * \brief load unsteady solution for unsteady problems
@@ -52,15 +52,17 @@ class CDiscAdjFluidIteration final : public CIteration {
    * \param[in] directIter - Direct iteration to load.
    */
   void LoadUnsteadySolution(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
-                             unsigned short iInst, int directIter);
+                            unsigned short iInst, int directIter);
 
  public:
   /*!
    * \brief Constructor of the class.
    * \param[in] config - Definition of the particular problem.
    */
-  explicit CDiscAdjFluidIteration(const CConfig *config) : CIteration(config),
-    turbulent(config->GetKindSolver() == MainSolver::DISC_ADJ_RANS || config->GetKindSolver() == MainSolver::DISC_ADJ_INC_RANS) {}
+  explicit CDiscAdjFluidIteration(const CConfig* config)
+      : CIteration(config),
+        turbulent(config->GetKindSolver() == MainSolver::DISC_ADJ_RANS ||
+                  config->GetKindSolver() == MainSolver::DISC_ADJ_INC_RANS) {}
 
   /*!
    * \brief Preprocessing to prepare for an iteration of the physics.
@@ -91,8 +93,8 @@ class CDiscAdjFluidIteration final : public CIteration {
    * \param[in] iInst - Index of the instance.
    * \param[in] crossTerm - Boolean for CrossTerm.
    */
-  void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                      unsigned short iZone, unsigned short iInst, bool crossTerm) override;
+  void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
+                      unsigned short iInst, bool crossTerm) override;
 
   /*!
    * \brief Monitors the convergence and other metrics for the discrete adjoint fluid system.
@@ -144,8 +146,8 @@ class CDiscAdjFluidIteration final : public CIteration {
    * \param[in] iZone - Index of the zone.
    * \param[in] iInst - Index of the instance.
    */
-  void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
-                      unsigned short iZone, unsigned short iInst) override;
+  void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
+                      unsigned short iInst) override;
 
   /*!
    * \brief Compute necessary variables that depend on the conservative variables or the mesh node positions
@@ -159,5 +161,4 @@ class CDiscAdjFluidIteration final : public CIteration {
    */
   void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
                        unsigned short iZone, unsigned short iInst, RECORDING kindRecording) override;
-
 };

@@ -47,7 +47,8 @@ CDataDrivenFluid::CDataDrivenFluid(const CConfig* config, bool display) : CFluid
   switch (kindDataDrivenMethod) {
     case EnumDatadrivenMethod::MLP:
 #ifdef USE_MLPCPP
-      lookupMlp = new MLPToolbox::CLookUp_ANN(datadrivenFluidOptions.nFilenames, datadrivenFluidOptions.datadrivenFilenames);
+      lookupMlp =
+          new MLPToolbox::CLookUp_ANN(datadrivenFluidOptions.nFilenames, datadrivenFluidOptions.datadrivenFilenames);
       if ((rank == MASTER_NODE) && display) lookupMlp->DisplayNetworkInfo();
 #else
       SU2_MPI::Error("SU2 was not compiled with MLPCpp enabled (-Denable-mlpcpp=true).", CURRENT_FUNCTION);
@@ -94,16 +95,16 @@ void CDataDrivenFluid::MapInputsToOutputs() {
 
   /*--- Required outputs for the interpolation method are entropy and its partial derivatives with respect to energy and
    * density. ---*/
-  const string nameEntropy{"s"}, nameDsdrho{"dsdrho_e"}, nameDsde{"dsde"}, nameD2sdrho2{"d2sdrho2"}, nameD2sdedrho{"d2sdedrho"}, nameD2sde2{"d2sde2"};
-
+  const string nameEntropy{"s"}, nameDsdrho{"dsdrho_e"}, nameDsde{"dsde"}, nameD2sdrho2{"d2sdrho2"},
+      nameD2sdedrho{"d2sdedrho"}, nameD2sde2{"d2sde2"};
 
   if (kindDataDrivenMethod == EnumDatadrivenMethod::MLP) {
-    #ifdef USE_MLPCPP
+#ifdef USE_MLPCPP
     iomapRhoe = MLPToolbox::CIOMap();
     iomapRhoe.AddQueryInput(varnameRho, &rhoQuery);
     iomapRhoe.AddQueryInput(varnameE, &eQuery);
     iomapRhoe.AddQueryOutput(nameEntropy, &entropy);
-    
+
     if (useMLPDerivatives) {
       iomapRhoe.AddQueryJacobian(nameEntropy, varnameRho, &dsdrhoE);
       iomapRhoe.AddQueryJacobian(nameEntropy, varnameE, &dsdeRho);
@@ -119,13 +120,13 @@ void CDataDrivenFluid::MapInputsToOutputs() {
     }
 
     lookupMlp->PairVariableswithMLPs(iomapRhoe);
-    #endif
+#endif
   } else {
     lutIdxS = lookupTable->GetIndexOfVar(nameEntropy);
     lutIdxDsdrhoE = lookupTable->GetIndexOfVar(nameDsdrho);
     lutIdxDsdeRho = lookupTable->GetIndexOfVar(nameDsde);
     lutIdxD2sde2 = lookupTable->GetIndexOfVar(nameD2sde2);
-    lutIdxD2sdedrho= lookupTable->GetIndexOfVar(nameD2sdedrho);
+    lutIdxD2sdedrho = lookupTable->GetIndexOfVar(nameD2sdedrho);
     lutIdxD2sdrho2 = lookupTable->GetIndexOfVar(nameD2sdrho2);
 
     lutLookupIndices.push_back(lutIdxS);
@@ -144,7 +145,6 @@ void CDataDrivenFluid::MapInputsToOutputs() {
 }
 
 void CDataDrivenFluid::SetTDStateRhoe(su2double rho, su2double e) {
-
   density = max(min(rho, rhoMax), rhoMin);
   staticEnergy = max(min(e, eMax), eMin);
 
@@ -153,7 +153,7 @@ void CDataDrivenFluid::SetTDStateRhoe(su2double rho, su2double e) {
   AD::SetPreaccIn(staticEnergy);
 
   /*--- Compute thermodynamic state based on density and energy. ---*/
-  
+
   density = max(min(rho, rhoMax), rhoMin);
   staticEnergy = max(min(e, eMax), eMin);
 
@@ -171,7 +171,7 @@ void CDataDrivenFluid::SetTDStateRhoe(su2double rho, su2double e) {
 
   /*--- Compute speed of sound. ---*/
   dPdeRho = -rho2 * temperature * (-temperature * (d2sde2 * dsdrhoE) + d2sdedrho);
-  dPdrhoE = - density * temperature * (dsdrhoE * (2 - density * temperature * d2sdedrho) + density * d2sdrho2);
+  dPdrhoE = -density * temperature * (dsdrhoE * (2 - density * temperature * d2sdedrho) + density * d2sdrho2);
 
   soundSpeed2 = dPdrhoE - (dsdrhoE / dsdeRho) * dPdeRho;
 
@@ -186,9 +186,9 @@ void CDataDrivenFluid::SetTDStateRhoe(su2double rho, su2double e) {
   dsdrhoP = dsdrhoE - dPdrhoE * (1 / dPdeRho) * dsdeRho;
   dsdPRho = dsdeRho / dPdeRho;
 
-  const su2double drhodeP = -dPdeRho/dPdrhoE;
-  const su2double dTdeP = dTdeRho + dTdrhoE*drhodeP;
-  const su2double dhdeP = dhdeRho + drhodeP*dhdrhoE;
+  const su2double drhodeP = -dPdeRho / dPdrhoE;
+  const su2double dTdeP = dTdeRho + dTdrhoE * drhodeP;
+  const su2double dhdeP = dhdeRho + drhodeP * dhdrhoE;
   cp = dhdeP / dTdeP;
 
   AD::SetPreaccOut(temperature);
@@ -209,7 +209,7 @@ void CDataDrivenFluid::SetTDStatePT(su2double p, su2double t) {
   const auto iNearest = coarseTDTable.FindNode(iP, p, iT, t);
   eStart = valsETable[iNearest];
   rhoStart = valsRhoTable[iNearest];
-  
+
   /*--- Run 2D Newton solver for pressure and temperature ---*/
   RunNewtonSolver(p, t, pressure, temperature, dPdrhoE, dPdeRho, dTdrhoE, dTdeRho);
 }
@@ -250,7 +250,7 @@ void CDataDrivenFluid::SetTDStateHs(su2double h, su2double s) {
 void CDataDrivenFluid::SetTDStatePs(su2double p, su2double s) {
   /*--- Initial values for density and static energy from previous thermodynamic call. ---*/
   eStart = staticEnergy;
-  rhoStart =  density;
+  rhoStart = density;
   /*--- Run 2D Newton solver for pressure and entropy ---*/
   RunNewtonSolver(p, s, pressure, entropy, dPdrhoE, dPdeRho, dsdrhoE, dsdeRho);
 }
@@ -264,23 +264,21 @@ void CDataDrivenFluid::ComputeDerivativeNRBCPrho(su2double p, su2double rho) {
   dsdPRho = dsdeRho / dPdeRho;
 }
 
-
 unsigned long CDataDrivenFluid::PredictMLP(su2double rho, su2double e) {
   unsigned long exitCode = 0;
 /*--- Evaluate MLP collection for the given values for density and energy. ---*/
 #ifdef USE_MLPCPP
   rhoQuery = rho;
   eQuery = e;
-  if(!lookupMlp->Predict(iomapRhoe)) exitCode=1;
+  if (!lookupMlp->Predict(iomapRhoe)) exitCode = 1;
 #endif
-  
+
   return exitCode;
 }
 
 unsigned long CDataDrivenFluid::PredictLUT(su2double rho, su2double e) {
   bool inside = lookupTable->LookUpXY(lutLookupIndices, outputsRhoe, rho, e);
-  if (inside)
-    return 0;
+  if (inside) return 0;
   return 1;
 }
 
@@ -298,8 +296,9 @@ void CDataDrivenFluid::EvaluateDataset(su2double rho, su2double e) {
   }
 }
 
-void CDataDrivenFluid::RunNewtonSolver(const su2double y1Target, const su2double y2Target, const su2double & y1, const su2double & y2, const su2double & dY1drho,
-                         const su2double & dY1de, const  su2double & dY2drho, const su2double & dY2de) {
+void CDataDrivenFluid::RunNewtonSolver(const su2double y1Target, const su2double y2Target, const su2double& y1,
+                                       const su2double& y2, const su2double& dY1drho, const su2double& dY1de,
+                                       const su2double& dY2drho, const su2double& dY2de) {
   /*--- 2D Newton solver, computing the density and internal energy values corresponding to y1Target and y2Target.
    * ---*/
 
@@ -320,7 +319,7 @@ void CDataDrivenFluid::RunNewtonSolver(const su2double y1Target, const su2double
     /*--- Determine residuals. ---*/
     const su2double deltaY1 = y1 - y1Target;
     const su2double deltaY2 = y2 - y2Target;
-    
+
     /*--- Continue iterative process if residuals are outside tolerances. ---*/
     if ((abs(deltaY1 / y1) < newtonTolerance) && (abs(deltaY2 / y2) < newtonTolerance)) {
       converged = true;
@@ -332,11 +331,13 @@ void CDataDrivenFluid::RunNewtonSolver(const su2double y1Target, const su2double
 
       extraRelaxation = 1.0;
       /*--- Check if updated values exceed the bounds. If so, apply extra relaxation. ---*/
-      if (rho - deltaRho <= rhoMin) extraRelaxation = min(extraRelaxation, 0.5*(rho - rhoMin) / (newtonRelaxation * deltaRho));
-      if (rho - deltaRho >= rhoMax) extraRelaxation = min(extraRelaxation, 0.5*(rho - rhoMax) / (newtonRelaxation * deltaRho));
-      
-      if (e - deltaE <= eMin) extraRelaxation = min(extraRelaxation, 0.5*(e - eMin) / (newtonRelaxation * deltaE));
-      if (e - deltaE >= eMax) extraRelaxation = min(extraRelaxation, 0.5*(e - eMax) / (newtonRelaxation * deltaE));
+      if (rho - deltaRho <= rhoMin)
+        extraRelaxation = min(extraRelaxation, 0.5 * (rho - rhoMin) / (newtonRelaxation * deltaRho));
+      if (rho - deltaRho >= rhoMax)
+        extraRelaxation = min(extraRelaxation, 0.5 * (rho - rhoMax) / (newtonRelaxation * deltaRho));
+
+      if (e - deltaE <= eMin) extraRelaxation = min(extraRelaxation, 0.5 * (e - eMin) / (newtonRelaxation * deltaE));
+      if (e - deltaE >= eMax) extraRelaxation = min(extraRelaxation, 0.5 * (e - eMax) / (newtonRelaxation * deltaE));
 
       /*--- Update density and energy values. ---*/
       rho -= extraRelaxation * newtonRelaxation * deltaRho;
@@ -352,7 +353,8 @@ void CDataDrivenFluid::RunNewtonSolver(const su2double y1Target, const su2double
   SetTDStateRhoe(density, staticEnergy);
 }
 
-void CDataDrivenFluid::RunNewtonSolver(const su2double yTarget, const su2double & y, su2double & x, const su2double & dYdX) {
+void CDataDrivenFluid::RunNewtonSolver(const su2double yTarget, const su2double& y, su2double& x,
+                                       const su2double& dYdX) {
   /*--- 1D Newton solver, computing the density or internal energy value corresponding to yTarget. ---*/
 
   bool converged = false;
@@ -391,31 +393,28 @@ void CDataDrivenFluid::RunNewtonSolver(const su2double yTarget, const su2double 
 }
 
 void CDataDrivenFluid::ComputeIdealGasQuantities() {
- 
   /*--- Obtain minimum and maximum density and static energy from data set. ---*/
-  switch (kindDataDrivenMethod)
-  {
-  case EnumDatadrivenMethod::LUT:
-    rhoMin = *lookupTable->GetTableLimitsX().first;
-    eMin = *lookupTable->GetTableLimitsY().first;
-    rhoMax = *lookupTable->GetTableLimitsX().second;
-    eMax = *lookupTable->GetTableLimitsY().second;
-    break;
-  case EnumDatadrivenMethod::MLP:
+  switch (kindDataDrivenMethod) {
+    case EnumDatadrivenMethod::LUT:
+      rhoMin = *lookupTable->GetTableLimitsX().first;
+      eMin = *lookupTable->GetTableLimitsY().first;
+      rhoMax = *lookupTable->GetTableLimitsX().second;
+      eMax = *lookupTable->GetTableLimitsY().second;
+      break;
+    case EnumDatadrivenMethod::MLP:
 #ifdef USE_MLPCPP
-    rhoMin = iomapRhoe.GetInputNorm(varnameRho).first;
-    eMin = iomapRhoe.GetInputNorm(varnameE).first;
-    rhoMax = iomapRhoe.GetInputNorm(varnameRho).second;
-    eMax = iomapRhoe.GetInputNorm(varnameE).second;
+      rhoMin = iomapRhoe.GetInputNorm(varnameRho).first;
+      eMin = iomapRhoe.GetInputNorm(varnameE).first;
+      rhoMax = iomapRhoe.GetInputNorm(varnameRho).second;
+      eMax = iomapRhoe.GetInputNorm(varnameE).second;
 #endif
-    break;
-  default:
-    break;
+      break;
+    default:
+      break;
   }
   /*--- Create a five-by-five thermodynamic table used to provide initial guess for Newton solver ---*/
   coarseTDTable = MiniTable2D();
-  const size_t nTableCoarse{5},
-               nPTable = nTableCoarse*nTableCoarse;
+  const size_t nTableCoarse{5}, nPTable = nTableCoarse * nTableCoarse;
   /*--- Variables included in table: density, static energy, pressure, temperature ---*/
   coarseTDTable.SetNVars(4);
   coarseTDTable.SetNPoints(nPTable);
@@ -423,12 +422,12 @@ void CDataDrivenFluid::ComputeIdealGasQuantities() {
   /*--- Discretize thermodynamic space in terms of density and static energy ---*/
   valsRhoTable.resize(nPTable);
   valsETable.resize(nPTable);
-  const su2double deltaRho = (rhoMax - rhoMin) / (nTableCoarse-1);
-  const su2double deltaE = (eMax - eMin) / (nTableCoarse-1);
+  const su2double deltaRho = (rhoMax - rhoMin) / (nTableCoarse - 1);
+  const su2double deltaE = (eMax - eMin) / (nTableCoarse - 1);
   /*--- Calculate thermodynamic states on the table nodes ---*/
-  size_t kNode=0;
-  for (auto iNode=0u; iNode<nTableCoarse; iNode++) {
-    for (auto jNode=0u; jNode<nTableCoarse; jNode++) {
+  size_t kNode = 0;
+  for (auto iNode = 0u; iNode < nTableCoarse; iNode++) {
+    for (auto jNode = 0u; jNode < nTableCoarse; jNode++) {
       valsRhoTable[kNode] = rhoMin + deltaRho * iNode;
       valsETable[kNode] = eMin + deltaE * jNode;
       SetTDStateRhoe(valsRhoTable[kNode], valsETable[kNode]);
@@ -442,33 +441,31 @@ void CDataDrivenFluid::ComputeIdealGasQuantities() {
   coarseTDTable.ScaleTableData();
 }
 
-void MiniTable2D::SizeTable() {
-    tdData.resize(nVars,nP);
-}
+void MiniTable2D::SizeTable() { tdData.resize(nVars, nP); }
 
 void MiniTable2D::ScaleTableData() {
-    tdDataMax.resize(nVars);
-    tdDataMin.resize(nVars);
-    for (auto iVar =0u; iVar<nVars; iVar++) {
-        tdDataMin[iVar] = *min_element(tdData[iVar], tdData[iVar]+nP);
-        tdDataMax[iVar] = *max_element(tdData[iVar], tdData[iVar]+nP);
-        for (auto iX=0u; iX<nP; iX++)
-            tdData[iVar][iX] = (tdData[iVar][iX]-tdDataMin[iVar])/(tdDataMax[iVar]-tdDataMin[iVar]);
-    }
+  tdDataMax.resize(nVars);
+  tdDataMin.resize(nVars);
+  for (auto iVar = 0u; iVar < nVars; iVar++) {
+    tdDataMin[iVar] = *min_element(tdData[iVar], tdData[iVar] + nP);
+    tdDataMax[iVar] = *max_element(tdData[iVar], tdData[iVar] + nP);
+    for (auto iX = 0u; iX < nP; iX++)
+      tdData[iVar][iX] = (tdData[iVar][iX] - tdDataMin[iVar]) / (tdDataMax[iVar] - tdDataMin[iVar]);
+  }
 }
 
 size_t MiniTable2D::FindNode(const size_t iX, const su2double x, const size_t iY, const su2double y) const {
-    const su2double valXNorm = (x - tdDataMin[iX])/(tdDataMax[iX] - tdDataMin[iX]),
-                    valYNorm = (y - tdDataMin[iY])/(tdDataMax[iY] - tdDataMin[iY]);
-    const auto valsTableX = tdData[iX], valsTableY = tdData[iY];
-    size_t iMin{0};
-    su2double distMax{1e3};
-    for (size_t iQ=0;iQ<nP;iQ++) {
-        su2double dist = pow(valXNorm - valsTableX[iQ],2) + pow(valYNorm - valsTableY[iQ],2);
-        if (dist < distMax) {
-            iMin = iQ;
-            distMax = dist;
-        }
+  const su2double valXNorm = (x - tdDataMin[iX]) / (tdDataMax[iX] - tdDataMin[iX]),
+                  valYNorm = (y - tdDataMin[iY]) / (tdDataMax[iY] - tdDataMin[iY]);
+  const auto valsTableX = tdData[iX], valsTableY = tdData[iY];
+  size_t iMin{0};
+  su2double distMax{1e3};
+  for (size_t iQ = 0; iQ < nP; iQ++) {
+    su2double dist = pow(valXNorm - valsTableX[iQ], 2) + pow(valYNorm - valsTableY[iQ], 2);
+    if (dist < distMax) {
+      iMin = iQ;
+      distMax = dist;
     }
-    return iMin;
+  }
+  return iMin;
 }

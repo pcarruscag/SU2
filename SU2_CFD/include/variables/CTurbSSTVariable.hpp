@@ -37,15 +37,16 @@
  */
 
 class CTurbSSTVariable final : public CTurbVariable {
-protected:
+ protected:
   su2double sigmaOm2;
   su2double betaStar;
   su2double prodLimConst;
   VectorType f1;
-  VectorType f2;    /*!< \brief Menter blending function for blending of k-w and k-eps. */
-  VectorType cDkw;  /*!< \brief Cross-diffusion. */
+  VectorType f2;   /*!< \brief Menter blending function for blending of k-w and k-eps. */
+  VectorType cDkw; /*!< \brief Cross-diffusion. */
   SSTParsedOptions sstParsedOptions;
-public:
+
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] kine - Turbulence kinetic energy (k) (initialization value).
@@ -57,8 +58,8 @@ public:
    * \param[in] constants - sst model constants
    * \param[in] config - Definition of the particular problem.
    */
-  CTurbSSTVariable(su2double kine, su2double omega, su2double mut, unsigned long npoint,
-                   unsigned long ndim, unsigned long nvar, const su2double* constants, CConfig *config);
+  CTurbSSTVariable(su2double kine, su2double omega, su2double mut, unsigned long npoint, unsigned long ndim,
+                   unsigned long nvar, const su2double* constants, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -71,7 +72,8 @@ public:
    * \param[in] dist - Value of the distance to the wall.
    * \param[in] density - Value of the density.
    */
-  void SetBlendingFunc(unsigned long iPoint, su2double viscosity, su2double dist, su2double density, TurbTransModel transModel) override;
+  void SetBlendingFunc(unsigned long iPoint, su2double viscosity, su2double dist, su2double density,
+                       TurbTransModel transModel) override;
 
   /*!
    * \brief Get the first blending function.

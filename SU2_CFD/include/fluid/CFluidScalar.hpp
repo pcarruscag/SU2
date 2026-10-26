@@ -39,25 +39,26 @@
  */
 class CFluidScalar final : public CFluidModel {
  private:
-  const int nSpeciesMixture;            /*!< \brief Number of species in mixture. */
-  su2double gasConstant;                 /*!< \brief Specific gas constant. */
-  const su2double gasConstantRef;        /*!< \brief Gas constant reference needed for Nondimensional problems. */
-  const su2double stdRefTempND;        /*!< \brief Nondimensional standard reference temperature for enthalpy. */
-  const su2double prandtlTurbNumber;    /*!< \brief Prandlt turbulent number.*/
-  const su2double schmidtTurbNumber;    /*!< \brief Schmidt turbulent number.*/
+  const int nSpeciesMixture;         /*!< \brief Number of species in mixture. */
+  su2double gasConstant;             /*!< \brief Specific gas constant. */
+  const su2double gasConstantRef;    /*!< \brief Gas constant reference needed for Nondimensional problems. */
+  const su2double stdRefTempND;      /*!< \brief Nondimensional standard reference temperature for enthalpy. */
+  const su2double prandtlTurbNumber; /*!< \brief Prandlt turbulent number.*/
+  const su2double schmidtTurbNumber; /*!< \brief Schmidt turbulent number.*/
 
   const bool wilke;
   const bool davidson;
 
   static constexpr int ARRAYSIZE = 16;
 
-  std::array<su2double, ARRAYSIZE> massFractions;              /*!< \brief Mass fractions of all species. */
-  std::array<su2double, ARRAYSIZE> moleFractions;              /*!< \brief Mole fractions of all species. */
-  std::array<su2double, ARRAYSIZE> molarMasses;                /*!< \brief Molar masses of all species. */
-  std::array<su2double, ARRAYSIZE> specificHeat;               /*!< \brief Specific Heat capacities of all species. */
-  std::array<su2double, ARRAYSIZE> laminarViscosity;           /*!< \brief Laminar viscosity of all species. */
-  std::array<su2double, ARRAYSIZE> laminarThermalConductivity; /*!< \brief Laminar thermal conductivity of all species. */
-  std::array<su2double, ARRAYSIZE> massDiffusivity;           /*!< \brief mass diffusivity of all species. */
+  std::array<su2double, ARRAYSIZE> massFractions;    /*!< \brief Mass fractions of all species. */
+  std::array<su2double, ARRAYSIZE> moleFractions;    /*!< \brief Mole fractions of all species. */
+  std::array<su2double, ARRAYSIZE> molarMasses;      /*!< \brief Molar masses of all species. */
+  std::array<su2double, ARRAYSIZE> specificHeat;     /*!< \brief Specific Heat capacities of all species. */
+  std::array<su2double, ARRAYSIZE> laminarViscosity; /*!< \brief Laminar viscosity of all species. */
+  std::array<su2double, ARRAYSIZE>
+      laminarThermalConductivity;                   /*!< \brief Laminar thermal conductivity of all species. */
+  std::array<su2double, ARRAYSIZE> massDiffusivity; /*!< \brief mass diffusivity of all species. */
 
   std::unique_ptr<CViscosityModel> laminarViscosityPointers[ARRAYSIZE];
   std::unique_ptr<CConductivityModel> thermalConductivityPointers[ARRAYSIZE];

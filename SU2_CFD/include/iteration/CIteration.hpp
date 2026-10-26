@@ -60,7 +60,8 @@ class CIteration {
   su2double startTime{0.0}, /*!< \brief Tracking wall time. */
       stopTime{0.0}, usedTime{0.0};
 
-  std::shared_ptr<CTurbomachineryStagePerformance> turbomachineryStagePerformance;  /*!< \brief turbo stage performance calculator. */
+  std::shared_ptr<CTurbomachineryStagePerformance>
+      turbomachineryStagePerformance; /*!< \brief turbo stage performance calculator. */
  public:
   /*!
    * \brief Constructor of the class.
@@ -90,8 +91,8 @@ class CIteration {
    * \param[in] timeIter - Current physical time iteration number.
    */
   virtual void SetGridMovement(CGeometry** geometry, CSurfaceMovement* surfaceMovement,
-                                CVolumetricMovement* gridMovement, CSolver*** solver, CConfig* config,
-                                unsigned long intIter, unsigned long timeIter);
+                               CVolumetricMovement* gridMovement, CSolver*** solver, CConfig* config,
+                               unsigned long intIter, unsigned long timeIter);
   /*!
    * \brief Run the mesh deformation algorithms.
    * \author R. Sanchez
@@ -101,7 +102,7 @@ class CIteration {
    * \param[in] kindRecording - Current kind of recording.
    */
   void SetMeshDeformation(CGeometry** geometry, CSolver** solverContainer, CNumerics*** numericsContainer,
-                           CConfig* configContainer, RECORDING kindRecording);
+                          CConfig* configContainer, RECORDING kindRecording);
 
   /*!
    * \brief A virtual member.
@@ -120,7 +121,7 @@ class CIteration {
   virtual void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
                           CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                           CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                          unsigned short iInst){}
+                          unsigned short iInst) {}
 
   /*!
    * \brief A virtual member.
@@ -139,7 +140,7 @@ class CIteration {
   virtual void Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
                        CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                        CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                       unsigned short iInst){}
+                       unsigned short iInst) {}
 
   /*!
    * \brief A virtual member.
@@ -150,8 +151,8 @@ class CIteration {
    * \param[in] iInst - Index of the instantiation.
    * \param[in] crossTerm - Boolean for CrossTerm.
    */
-  virtual void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                              unsigned short iZone, unsigned short iInst, bool crossTerm) {}
+  virtual void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
+                              unsigned short iInst, bool crossTerm) {}
 
   /*!
    * \brief A virtual member.
@@ -170,7 +171,7 @@ class CIteration {
   virtual void Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
                      CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                      CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                     unsigned short iInst){}
+                     unsigned short iInst) {}
 
   /*!
    * \brief A virtual member.
@@ -189,7 +190,7 @@ class CIteration {
   virtual void Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
                       CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                       CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                      unsigned short iInst){}
+                      unsigned short iInst) {}
 
   /*!
    * \brief A virtual member.
@@ -208,7 +209,7 @@ class CIteration {
   virtual void Predictor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
                          CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                          CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                         unsigned short iInst){}
+                         unsigned short iInst) {}
 
   /*!
    * \brief A virtual member.
@@ -227,7 +228,7 @@ class CIteration {
   virtual void Relaxation(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
                           CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                           CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
-                          unsigned short iInst){}
+                          unsigned short iInst) {}
 
   /*!
    * \brief A virtual member.
@@ -291,8 +292,8 @@ class CIteration {
   virtual void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
                                unsigned short iZone, unsigned short iInst, RECORDING kindRecording) {}
 
-  virtual void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
-                              unsigned short iZone, unsigned short iInst) {}
+  virtual void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
+                              unsigned short iInst) {}
 
   /*!
    * \brief Computes turboperformance.
@@ -302,13 +303,14 @@ class CIteration {
   /*!
    * \brief Initialises turboperformance classes.
    */
-   void InitTurboPerformance(CGeometry *geometry, CConfig** config, CFluidModel *fluid, unsigned short iZone);
+  void InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid, unsigned short iZone);
 
-    inline su2vector<std::shared_ptr<CTurboOutput>> GetBladesPerformanceVector(CSolver***** solver, unsigned short nBladeRow){
-        su2vector<std::shared_ptr<CTurboOutput>> bladePerformances(nBladeRow);
-        for (auto iBladeRow = 0u; iBladeRow < nBladeRow; iBladeRow++) {
-            bladePerformances[iBladeRow] = solver[iBladeRow][INST_0][MESH_0][FLOW_SOL]->GetTurboBladePerformance();
-        }
-        return bladePerformances;
+  inline su2vector<std::shared_ptr<CTurboOutput>> GetBladesPerformanceVector(CSolver***** solver,
+                                                                             unsigned short nBladeRow) {
+    su2vector<std::shared_ptr<CTurboOutput>> bladePerformances(nBladeRow);
+    for (auto iBladeRow = 0u; iBladeRow < nBladeRow; iBladeRow++) {
+      bladePerformances[iBladeRow] = solver[iBladeRow][INST_0][MESH_0][FLOW_SOL]->GetTurboBladePerformance();
     }
+    return bladePerformances;
+  }
 };

@@ -65,7 +65,7 @@ class CConductivityModel {
                                su2double dmudrhoT, su2double dmudtRho) = 0;
 
  protected:
-  su2double kt{0.0};        /*!< \brief Thermal conductivity. */
+  su2double kt{0.0};       /*!< \brief Thermal conductivity. */
   su2double dktdrhoT{0.0}; /*!< \brief DktDrho_T. */
   su2double dktdtRho{0.0}; /*!< \brief DktDT_rho. */
 };

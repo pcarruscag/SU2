@@ -30,42 +30,40 @@
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 #include "../../../include/solvers/CSolver.hpp"
 
-CDisplacementsInterface::CDisplacementsInterface(unsigned short valNVar,
-                                                 unsigned short nConst) :
-  CInterface(valNVar, nConst) {
+CDisplacementsInterface::CDisplacementsInterface(unsigned short valNVar, unsigned short nConst)
+    : CInterface(valNVar, nConst) {
   interfaceType = EnumTransfer::BOUNDARY_DISPLACEMENTS;
 }
 
-void CDisplacementsInterface::GetDonorVariable(CSolver *structSolution, CGeometry *structGeometry,
-                                                const CConfig *structConfig, unsigned long markerStruct,
-                                                unsigned long vertexStruct, unsigned long pointStruct) {
+void CDisplacementsInterface::GetDonorVariable(CSolver* structSolution, CGeometry* structGeometry,
+                                               const CConfig* structConfig, unsigned long markerStruct,
+                                               unsigned long vertexStruct, unsigned long pointStruct) {
   /*--- The displacements come from the predicted solution, but they are no longer incremental ---*/
   auto displacementDonor = structSolution->GetNodes()->GetSolutionPred(pointStruct);
 
-  for (auto iVar = 0u; iVar < nVar; iVar++)
-    donorVariable[iVar] = displacementDonor[iVar];
+  for (auto iVar = 0u; iVar < nVar; iVar++) donorVariable[iVar] = displacementDonor[iVar];
 
   if (structConfig->GetTimeDomain()) {
     auto velocityDonor = structSolution->GetNodes()->GetSolutionVelPred(pointStruct);
-    for (auto iVar = nVar/2; iVar < nVar; iVar++)//Assuming dynamic interface always has nVar = 2*nDim, 2D: 4, 3D: 6
-      donorVariable[iVar] = velocityDonor[iVar-nVar/2];
+    for (auto iVar = nVar / 2; iVar < nVar; iVar++)  // Assuming dynamic interface always has nVar = 2*nDim, 2D: 4, 3D:
+                                                     // 6
+      donorVariable[iVar] = velocityDonor[iVar - nVar / 2];
   }
 }
 
-void CDisplacementsInterface::SetTargetVariable(CSolver *meshSolver, CGeometry *flowGeometry,
-                                                 const CConfig *flowConfig, unsigned long markerFlow,
-                                                 unsigned long vertexFlow, unsigned long pointMesh) {
-
+void CDisplacementsInterface::SetTargetVariable(CSolver* meshSolver, CGeometry* flowGeometry, const CConfig* flowConfig,
+                                                unsigned long markerFlow, unsigned long vertexFlow,
+                                                unsigned long pointMesh) {
   if (!flowConfig->GetTimeDomain()) {
     /*--- Impose the boundary displacements ---*/
-    meshSolver->GetNodes()->SetBoundDisp(pointMesh,targetVariable);
+    meshSolver->GetNodes()->SetBoundDisp(pointMesh, targetVariable);
   } else {
     /*--- Impose the boundary displacements ---*/
-    for (auto iVar = 0u; iVar < nVar/2; iVar++)
-      meshSolver->GetNodes()->SetBoundDisp(pointMesh,iVar,targetVariable[iVar]);
+    for (auto iVar = 0u; iVar < nVar / 2; iVar++)
+      meshSolver->GetNodes()->SetBoundDisp(pointMesh, iVar, targetVariable[iVar]);
 
     /*--- Impose the boundary velocities ---*/
-    for (auto iVar = nVar/2; iVar < nVar; iVar++)
-      meshSolver->GetNodes()->SetBoundVel(pointMesh,iVar-nVar/2,targetVariable[iVar]);
+    for (auto iVar = nVar / 2; iVar < nVar; iVar++)
+      meshSolver->GetNodes()->SetBoundVel(pointMesh, iVar - nVar / 2, targetVariable[iVar]);
   }
 }

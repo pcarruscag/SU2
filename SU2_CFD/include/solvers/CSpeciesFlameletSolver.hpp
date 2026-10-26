@@ -58,8 +58,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * for which the wall temperature is given by GetConjugateHeatVariable.
    */
   void BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker,
-                                  bool chtMode = false);
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool chtMode = false);
 
   /*!
    * \brief Reverse look-up to retrieve enthalpy value based on temperature and other controlling variables.
@@ -92,7 +91,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \return - within manifold bounds (0) or outside manifold bounds (1).
    */
   unsigned long SetScalarSources(const CConfig* config, CFluidModel* fluidModelLocal, unsigned long iPoint,
-                                 const vector<su2double>& scalars, const su2double f=1.0);
+                                 const vector<su2double>& scalars, const su2double f = 1.0);
 
   /*!
    * \brief Retrieve passive look-up data from manifold.
@@ -101,8 +100,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] scalars - local scalar solution.
    * \return - within manifold bounds (0) or outside manifold bounds (1).
    */
-  unsigned long SetScalarLookUps(CFluidModel* fluidModelLocal, unsigned long iPoint,
-                                 const vector<su2double>& scalars);
+  unsigned long SetScalarLookUps(CFluidModel* fluidModelLocal, unsigned long iPoint, const vector<su2double>& scalars);
 
   /*!
    * \brief Retrieve the preferential diffusion scalar values from manifold.
@@ -111,16 +109,16 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] scalars - local scalar solution.
    * \return - within manifold bounds (0) or outside manifold bounds (1).
    */
-  unsigned long SetPreferentialDiffusionScalars(CFluidModel* fluidModelLocal,
-                                                unsigned long iPoint, const vector<su2double>& scalars);
-  
+  unsigned long SetPreferentialDiffusionScalars(CFluidModel* fluidModelLocal, unsigned long iPoint,
+                                                const vector<su2double>& scalars);
+
   /*!
    * \brief Calculate correction factor for flame propagation on coarse grids.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] iPoint - node ID.
    * \return - flame thickness correction factor.
-   */                                              
-  su2double ThickenedFlameCorrection(const CGeometry* geometry, unsigned long iPoint) const;   
+   */
+  su2double ThickenedFlameCorrection(const CGeometry* geometry, unsigned long iPoint) const;
 
   /*!
    * \brief Approximate the minimum flame thickness value used for the thickened flame model.
@@ -128,7 +126,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] solverContainer - Container vector with all the solutions.
    * \return - approximate flame thickness value.
    */
-  su2double GetOverallFlameThickness(CGeometry* geometry,  CSolver** solverContainer) const;
+  su2double GetOverallFlameThickness(CGeometry* geometry, CSolver** solverContainer) const;
 
  public:
   /*!
@@ -171,7 +169,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
-                       unsigned short iMesh) override;
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Impose the Navier-Stokes wall boundary condition.
@@ -183,7 +181,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the heat-flux wall boundary condition on the flamelet enthalpy scalar.
@@ -197,8 +195,8 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -210,7 +208,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
-                CConfig* config, unsigned short marker) override;
+               CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the (received) conjugate heat variables.
@@ -221,7 +219,7 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
-                                  unsigned short marker) override;
+                                unsigned short marker) override;
 
   /*!
    * \brief Compute the spatial integration using the CScalarFlux_Flamelet edge kernel, which adds
@@ -231,12 +229,12 @@ class CSpeciesFlameletSolver final : public CSpeciesSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                       CConfig* config, unsigned short iMesh) final;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) final;
 
   /*!
    * \brief Obtain the overall flame thickness value.
    * \return flame thickness value.
    */
-  su2double GetFlameThickness() const override {return globalFlameThickness;}
+  su2double GetFlameThickness() const override { return globalFlameThickness; }
 };

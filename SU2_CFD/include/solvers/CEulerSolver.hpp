@@ -38,84 +38,86 @@
  * \author F. Palacios
  */
 class CEulerSolver : public CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPRESSIBLE> {
-protected:
+ protected:
   using BaseClass = CFVMFlowSolverBase<CEulerVariable, EnumRegime::COMPRESSIBLE>;
 
-  su2double
-  prandtlTurb = 0.0;   /*!< \brief Turbulent Prandtl number. */
+  su2double prandtlTurb = 0.0; /*!< \brief Turbulent Prandtl number. */
 
-  su2double allBoundCEquivAreaInv=0.0; /*!< \brief equivalent area coefficient (inviscid contribution) for all the boundaries. */
-  vector<su2double> cEquivAreaMnt;      /*!< \brief Equivalent area (inviscid contribution) for each boundary. */
-  vector<su2double> cEquivAreaInv;      /*!< \brief Equivalent area (inviscid contribution) for each boundary. */
+  su2double allBoundCEquivAreaInv =
+      0.0; /*!< \brief equivalent area coefficient (inviscid contribution) for all the boundaries. */
+  vector<su2double> cEquivAreaMnt; /*!< \brief Equivalent area (inviscid contribution) for each boundary. */
+  vector<su2double> cEquivAreaInv; /*!< \brief Equivalent area (inviscid contribution) for each boundary. */
 
-  vector<su2double> inflowMassFlow;     /*!< \brief Mass flow rate for each boundary. */
-  vector<su2double> exhaustMassFlow;    /*!< \brief Mass flow rate for each boundary. */
-  vector<su2double> inflowPressure;     /*!< \brief Fan face pressure for each boundary. */
-  vector<su2double> inflowMach;         /*!< \brief Fan face mach number for each boundary. */
-  vector<su2double> inflowArea;         /*!< \brief Boundary total area. */
-  vector<su2double> exhaustArea;        /*!< \brief Boundary total area. */
-  vector<su2double> exhaustPressure;    /*!< \brief Fan face pressure for each boundary. */
-  vector<su2double> exhaustTemperature; /*!< \brief Fan face mach number for each boundary. */
-  su2double
-  inflowMassFlowTotal = 0.0,   /*!< \brief Mass flow rate for each boundary. */
-  exhaustMassFlowTotal = 0.0,  /*!< \brief Mass flow rate for each boundary. */
-  inflowPressureTotal = 0.0,   /*!< \brief Fan face pressure for each boundary. */
-  inflowMachTotal = 0.0,       /*!< \brief Fan face mach number for each boundary. */
-  inverseDesign = 0.0;           /*!< \brief Inverse design functional for each boundary. */
-  vector<vector<unsigned long> > donorGlobalIndex;  /*!< \brief Value of the donor global index. */
-  vector<su2activematrix> donorPrimVar;       /*!< \brief Value of the donor variables at each boundary. */
-  vector<vector<su2double> > actDiskDeltaP;  /*!< \brief Value of the Delta P. */
-  vector<vector<su2double> > actDiskDeltaPR; /*!< \brief Value of the DeltaP_r. */
-  vector<vector<su2double> > actDiskThrustR; /*!< \brief Value of the Thrust_r. */
-  vector<vector<su2double> > actDiskTorqueR; /*!< \brief Value of the Torque_r. */
-  vector<vector<su2double> > actDiskDeltaT;  /*!< \brief Value of the Delta T. */
+  vector<su2double> inflowMassFlow;                /*!< \brief Mass flow rate for each boundary. */
+  vector<su2double> exhaustMassFlow;               /*!< \brief Mass flow rate for each boundary. */
+  vector<su2double> inflowPressure;                /*!< \brief Fan face pressure for each boundary. */
+  vector<su2double> inflowMach;                    /*!< \brief Fan face mach number for each boundary. */
+  vector<su2double> inflowArea;                    /*!< \brief Boundary total area. */
+  vector<su2double> exhaustArea;                   /*!< \brief Boundary total area. */
+  vector<su2double> exhaustPressure;               /*!< \brief Fan face pressure for each boundary. */
+  vector<su2double> exhaustTemperature;            /*!< \brief Fan face mach number for each boundary. */
+  su2double inflowMassFlowTotal = 0.0,             /*!< \brief Mass flow rate for each boundary. */
+      exhaustMassFlowTotal = 0.0,                  /*!< \brief Mass flow rate for each boundary. */
+      inflowPressureTotal = 0.0,                   /*!< \brief Fan face pressure for each boundary. */
+      inflowMachTotal = 0.0,                       /*!< \brief Fan face mach number for each boundary. */
+      inverseDesign = 0.0;                         /*!< \brief Inverse design functional for each boundary. */
+  vector<vector<unsigned long> > donorGlobalIndex; /*!< \brief Value of the donor global index. */
+  vector<su2activematrix> donorPrimVar;            /*!< \brief Value of the donor variables at each boundary. */
+  vector<vector<su2double> > actDiskDeltaP;        /*!< \brief Value of the Delta P. */
+  vector<vector<su2double> > actDiskDeltaPR;       /*!< \brief Value of the DeltaP_r. */
+  vector<vector<su2double> > actDiskThrustR;       /*!< \brief Value of the Thrust_r. */
+  vector<vector<su2double> > actDiskTorqueR;       /*!< \brief Value of the Torque_r. */
+  vector<vector<su2double> > actDiskDeltaT;        /*!< \brief Value of the Delta T. */
 
-  su2activevector
-  actDiskR;         /*!< \brief Value of the actuator disk Radius. */
-  su2activematrix
-  actDiskC,         /*!< \brief Value of the actuator disk Center. */
-  actDiskAxis;      /*!< \brief Value of the actuator disk Axis. */
+  su2activevector actDiskR;             /*!< \brief Value of the actuator disk Radius. */
+  su2activematrix actDiskC,             /*!< \brief Value of the actuator disk Center. */
+      actDiskAxis;                      /*!< \brief Value of the actuator disk Axis. */
   vector<vector<su2double> > actDiskFa; /*!< \brief Value of the actuator disk Axial Force per Unit Area. */
-  vector<vector<su2double> > actDiskFx; /*!< \brief Value of the actuator disk X component of the radial and tangential forces per Unit Area resultant. */
-  vector<vector<su2double> > actDiskFy; /*!< \brief Value of the actuator disk Y component of the radial and tangential forces per Unit Area resultant. */
-  vector<vector<su2double> > actDiskFz; /*!< \brief Value of the actuator disk Z component of the radial and tangential forces per Unit Area resultant. */
+  vector<vector<su2double> > actDiskFx; /*!< \brief Value of the actuator disk X component of the radial and tangential
+                                           forces per Unit Area resultant. */
+  vector<vector<su2double> > actDiskFy; /*!< \brief Value of the actuator disk Y component of the radial and tangential
+                                           forces per Unit Area resultant. */
+  vector<vector<su2double> > actDiskFz; /*!< \brief Value of the actuator disk Z component of the radial and tangential
+                                           forces per Unit Area resultant. */
   vector<vector<su2double> > actDiskFaBEM; /*!< \brief Value of the actuator disk Axial Force per Unit Area. */
-  vector<vector<su2double> > actDiskFxBEM; /*!< \brief Value of the actuator disk X component of the radial and tangential forces per Unit Area resultant. */
-  vector<vector<su2double> > actDiskFyBEM; /*!< \brief Value of the actuator disk Y component of the radial and tangential forces per Unit Area resultant. */
-  vector<vector<su2double> > actDiskFzBEM; /*!< \brief Value of the actuator disk Z component of the radial and tangential forces per Unit Area resultant. */
+  vector<vector<su2double> > actDiskFxBEM; /*!< \brief Value of the actuator disk X component of the radial and
+                                              tangential forces per Unit Area resultant. */
+  vector<vector<su2double> > actDiskFyBEM; /*!< \brief Value of the actuator disk Y component of the radial and
+                                              tangential forces per Unit Area resultant. */
+  vector<vector<su2double> > actDiskFzBEM; /*!< \brief Value of the actuator disk Z component of the radial and
+                                              tangential forces per Unit Area resultant. */
 
-  su2double
-  totalCLPrev = 0.0,        /*!< \brief Total lift coefficient for all the boundaries (fixed lift mode). */
-  totalSolidCD = 0.0,        /*!< \brief Total drag coefficient for all the boundaries. */
-  totalCDPrev = 0.0,        /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
-  totalNetThrust = 0.0,      /*!< \brief Total drag coefficient for all the boundaries. */
-  totalPower = 0.0,          /*!< \brief Total drag coefficient for all the boundaries. */
-  totalReverseFlow = 0.0,    /*!< \brief Total drag coefficient for all the boundaries. */
-  totalIDC = 0.0,            /*!< \brief Total IDC coefficient for all the boundaries. */
-  totalIDCMach = 0.0,       /*!< \brief Total IDC coefficient for all the boundaries. */
-  totalIDR = 0.0,            /*!< \brief Total IDC coefficient for all the boundaries. */
-  totalDC60 = 0.0,           /*!< \brief Total IDC coefficient for all the boundaries. */
-  totalMFR = 0.0,            /*!< \brief Total Mass Flow Ratio for all the boundaries. */
-  totalPropEff = 0.0,       /*!< \brief Total Mass Flow Ratio for all the boundaries. */
-  totalByPassPropEff = 0.0, /*!< \brief Total Mass Flow Ratio for all the boundaries. */
-  totalAdiabEff = 0.0,      /*!< \brief Total Mass Flow Ratio for all the boundaries. */
-  totalPolyEff = 0.0,       /*!< \brief Total Mass Flow Ratio for all the boundaries. */
-  totalCMxPrev = 0.0,       /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
-  totalCMyPrev = 0.0,       /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
-  totalCMzPrev = 0.0,       /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
-  totalAeroCD = 0.0,         /*!< \brief Total aero drag coefficient for all the boundaries. */
-  totalCEquivArea = 0.0;     /*!< \brief Total Equivalent Area coefficient for all the boundaries. */
+  su2double totalCLPrev = 0.0,  /*!< \brief Total lift coefficient for all the boundaries (fixed lift mode). */
+      totalSolidCD = 0.0,       /*!< \brief Total drag coefficient for all the boundaries. */
+      totalCDPrev = 0.0,        /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
+      totalNetThrust = 0.0,     /*!< \brief Total drag coefficient for all the boundaries. */
+      totalPower = 0.0,         /*!< \brief Total drag coefficient for all the boundaries. */
+      totalReverseFlow = 0.0,   /*!< \brief Total drag coefficient for all the boundaries. */
+      totalIDC = 0.0,           /*!< \brief Total IDC coefficient for all the boundaries. */
+      totalIDCMach = 0.0,       /*!< \brief Total IDC coefficient for all the boundaries. */
+      totalIDR = 0.0,           /*!< \brief Total IDC coefficient for all the boundaries. */
+      totalDC60 = 0.0,          /*!< \brief Total IDC coefficient for all the boundaries. */
+      totalMFR = 0.0,           /*!< \brief Total Mass Flow Ratio for all the boundaries. */
+      totalPropEff = 0.0,       /*!< \brief Total Mass Flow Ratio for all the boundaries. */
+      totalByPassPropEff = 0.0, /*!< \brief Total Mass Flow Ratio for all the boundaries. */
+      totalAdiabEff = 0.0,      /*!< \brief Total Mass Flow Ratio for all the boundaries. */
+      totalPolyEff = 0.0,       /*!< \brief Total Mass Flow Ratio for all the boundaries. */
+      totalCMxPrev = 0.0,       /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
+      totalCMyPrev = 0.0,       /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
+      totalCMzPrev = 0.0,       /*!< \brief Total drag coefficient for all the boundaries (fixed lift mode). */
+      totalAeroCD = 0.0,        /*!< \brief Total aero drag coefficient for all the boundaries. */
+      totalCEquivArea = 0.0;    /*!< \brief Total Equivalent Area coefficient for all the boundaries. */
 
-  su2double aoAPrev,  /*!< \brief Old value of the angle of attack (monitored). */
-  aoAInc;
-  bool startAoAFD = false,  /*!< \brief Boolean for start of finite differencing for FixedCL mode */
-  endAoAFD = false,         /*!< \brief Boolean for end of finite differencing for FixedCL mode */
-  updateAoA = false;         /*!< \brief Boolean to signal Angle of Attack Update */
+  su2double aoAPrev, /*!< \brief Old value of the angle of attack (monitored). */
+      aoAInc;
+  bool startAoAFD = false,         /*!< \brief Boolean for start of finite differencing for FixedCL mode */
+      endAoAFD = false,            /*!< \brief Boolean for end of finite differencing for FixedCL mode */
+      updateAoA = false;           /*!< \brief Boolean to signal Angle of Attack Update */
   unsigned long iterUpdateAoA = 0; /*!< \brief Iteration at which AoA was updated last */
-  su2double dCLDAlpha;              /*!< \brief Value of dCL_dAlpha used to control CL in fixed CL mode */
+  su2double dCLDAlpha;             /*!< \brief Value of dCL_dAlpha used to control CL in fixed CL mode */
   unsigned long bcThrustCounter;
 
-  vector<CFluidModel*> fluidModel;   /*!< \brief fluid model used in the solver. */
+  vector<CFluidModel*> fluidModel; /*!< \brief fluid model used in the solver. */
 
   /*!< \brief Variables for outlier detection. */
   su2double meanTemperature, stdDevTemperature;
@@ -159,7 +161,8 @@ protected:
 
   vector<su2matrix<complex<su2double> > > ckInflow, ckOutflow1, ckOutflow2;
 
-  static constexpr unsigned short N_MIXING_STATE_VARS = 8; /*!< \brief Number of averaged variables transferred across mixing plane interfaces. */
+  static constexpr unsigned short N_MIXING_STATE_VARS =
+      8; /*!< \brief Number of averaged variables transferred across mixing plane interfaces. */
   vector<su2activematrix> mixingState; /*<! \brief Donor-side averaged state recieved at each mixing plane interface */
 
   /*--- End of Turbomachinery Solver Variables ---*/
@@ -173,16 +176,14 @@ protected:
   }
 
   /*!
-  * \brief Get a component of the donor-side averaged state at a mixing plane interface
-  * \param[in] marker - marker index
-  * \param[in] span - span index
-  * \param[in] state  - requested state component
-  */
-  inline su2double GetMixingState(unsigned short marker,
-                                   unsigned long span,
-                                   unsigned short state
+   * \brief Get a component of the donor-side averaged state at a mixing plane interface
+   * \param[in] marker - marker index
+   * \param[in] span - span index
+   * \param[in] state  - requested state component
+   */
+  inline su2double GetMixingState(unsigned short marker, unsigned long span, unsigned short state
                                   //  unsigned long donor_index
-                                  ) const final {
+  ) const final {
     return mixingState[marker][span][state];
   }
 
@@ -193,11 +194,9 @@ protected:
    * \param[in] state    - state component to set
    * \param[in] component    - value to set
    */
-  inline void SetMixingState(unsigned short marker,
-                              unsigned long span,
-                              unsigned short state,
-                              // unsigned long donor_index,
-                              su2double component) final {
+  inline void SetMixingState(unsigned short marker, unsigned long span, unsigned short state,
+                             // unsigned long donor_index,
+                             su2double component) final {
     mixingState[marker][span][state] = component;
   }
 
@@ -210,7 +209,7 @@ protected:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void CommonPreprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+  void CommonPreprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
                            unsigned short iRKStep, unsigned short runTimeEqSystem, bool output);
 
   /*!
@@ -221,8 +220,8 @@ protected:
    * \param[in] iMesh - current mesh level for the multigrid.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void SetFarfieldAoA(CGeometry *geometry, CSolver **solverContainer,
-                       CConfig *config, unsigned short iMesh, bool output);
+  void SetFarfieldAoA(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                      bool output);
 
   /*!
    * \brief Compute Ducros Sensor for Roe Dissipation.
@@ -230,22 +229,21 @@ protected:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetUpwindDucrosSensor(CGeometry *geometry, CConfig *config);
+  void SetUpwindDucrosSensor(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Compute the Fan face Mach number.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solution - Container vector with all the solutions.
    */
-  void GetPowerProperties(CGeometry *geometry, CConfig *config,
-                           unsigned short iMesh, bool output);
+  void GetPowerProperties(CGeometry* geometry, CConfig* config, unsigned short iMesh, bool output);
 
   /*!
    * \brief Parallelization of Undivided Laplacian.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMPIActDisk(CSolver **solverContainer, CGeometry *geometry, CConfig *config);
+  void SetMPIActDisk(CSolver** solverContainer, CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Update the AoA and freestream velocity at the farfield.
@@ -255,8 +253,8 @@ protected:
    * \param[in] iMesh - current mesh level for the multigrid.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void SetActDiskBCThrust(CGeometry *geometry, CSolver **solverContainer,
-                           CConfig *config, unsigned short iMesh, bool output);
+  void SetActDiskBCThrust(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                          bool output);
 
   /*!
    * \brief Read the actuator disk input file for the VARIABLE_LOAD type.
@@ -266,8 +264,8 @@ protected:
    * \param[in] iMesh - current mesh level for the multigrid.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void ReadActDiskInputFile(CGeometry *geometry, CSolver **solverContainer,
-                           CConfig *config, unsigned short iMesh, bool output);
+  void ReadActDiskInputFile(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                            bool output);
 
   /*!
    * \author: Chandukrishna Y., T. N. Venkatesh and Josy P. Pullockara
@@ -278,36 +276,36 @@ protected:
    * \param[in] iMesh - current mesh level for the multigrid.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void SetActDiskBEMVLAD(CGeometry *geometry, CSolver **solverContainer,
-                           CConfig *config, unsigned short iMesh, bool output);
+  void SetActDiskBEMVLAD(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                         bool output);
 
   /*!
    * \brief Compute the max eigenvalue.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMaxEigenvalue(CGeometry *geometry, const CConfig *config);
+  void SetMaxEigenvalue(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the undivided laplacian for the solution.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetUndivided_Laplacian(CGeometry *geometry, const CConfig *config);
+  void SetUndivided_Laplacian(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the dissipation sensor for centered schemes.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCenteredDissipationSensor(CGeometry *geometry, const CConfig *config);
+  void SetCenteredDissipationSensor(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetRoeDissipation(CGeometry *geometry, CConfig *config) { }
+  inline virtual void SetRoeDissipation(CGeometry* geometry, CConfig* config) {}
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
@@ -315,14 +313,13 @@ protected:
    * \param[in] config - Definition of the particular problem.
    * \return - The number of non-physical points.
    */
-  virtual unsigned long SetPrimitiveVariables(CSolver **solverContainer,
-                                               const CConfig *config);
+  virtual unsigned long SetPrimitiveVariables(CSolver** solverContainer, const CConfig* config);
 
   /*!
    * \brief Set gradients of coefficients for fixed CL mode
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCoefficientGradients(CConfig *config) const;
+  void SetCoefficientGradients(CConfig* config) const;
 
   /*!
    * \brief Instantiate a SIMD numerics object.
@@ -336,14 +333,14 @@ protected:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SetNondimensionalization(CConfig *config, unsigned short iMesh);
+  void SetNondimensionalization(CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Set reference values for pressure, forces, etc.
    */
   void SetReferenceValues(const CConfig& config) final;
 
-public:
+ public:
   CEulerSolver() = delete;
 
   /*!
@@ -353,7 +350,7 @@ public:
    * \param[in] iMesh - Grid level.
    * \param[in] navierStokes - True when the constructor is called by the derived class CNSSolver.
    */
-  CEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, const bool navierStokes = false);
+  CEulerSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh, const bool navierStokes = false);
 
   /*!
    * \brief Destructor of the class.
@@ -374,11 +371,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Value of the current iteration.
    */
-  void SetTimeStep(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned long iteration) final;
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) final;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
@@ -389,12 +383,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void CenteredResidual(CGeometry *geometry,
-                         CSolver **solverContainer,
-                         CNumerics **numericsContainer,
-                         CConfig *config,
-                         unsigned short iMesh,
-                         unsigned short iRKStep) final;
+  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                        unsigned short iMesh, unsigned short iRKStep) final;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
@@ -404,11 +394,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics **numericsContainer,
-                       CConfig *config,
-                       unsigned short iMesh) final;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) final;
 
   /*!
    * \brief Recompute the extrapolated quantities, after MUSCL reconstruction,
@@ -420,10 +407,8 @@ public:
    * \param[in,out] primitive - Primitive variables.
    * \param[out] secondary - Secondary variables.
    */
-  static void ComputeConsistentExtrapolation(CFluidModel *fluidModel,
-                                             unsigned short nDim,
-                                             su2double *primitive,
-                                             su2double *secondary);
+  static void ComputeConsistentExtrapolation(CFluidModel* fluidModel, unsigned short nDim, su2double* primitive,
+                                             su2double* secondary);
 
   /*!
    * \brief Apply low Mach number correction to the primitives at two points,
@@ -435,10 +420,8 @@ public:
    * \param[in,out] primitiveI - Primitive variables at point i.
    * \param[in,out] primitiveJ - Primitive variables at point j.
    */
-  static void LowMachPrimitiveCorrection(CFluidModel *fluidModel,
-                                         unsigned short nDim,
-                                         su2double *primitiveI,
-                                         su2double *primitiveJ);
+  static void LowMachPrimitiveCorrection(CFluidModel* fluidModel, unsigned short nDim, su2double* primitiveI,
+                                         su2double* primitiveJ);
 
   /*!
    * \brief Source term integration.
@@ -448,11 +431,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics **numericsContainer,
-                       CConfig *config,
-                       unsigned short iMesh) override;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Source term integration.
@@ -462,11 +442,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceTemplate(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics *numerics,
-                       CConfig *config,
-                       unsigned short iMesh) final;
+  void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+                      unsigned short iMesh) final;
 
   /*!
    * \brief Compute primitive variables and their gradients.
@@ -477,13 +454,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                     CSolver **solverContainer,
-                     CConfig *config,
-                     unsigned short iMesh,
-                     unsigned short iRKStep,
-                     unsigned short runTimeEqSystem,
-                     bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Compute the preconditioner for convergence acceleration by Roe-Turkel method.
@@ -492,8 +464,8 @@ public:
    * \param[in] delta - Volume over delta t.
    * \param[in,out] preconditioner - The preconditioner matrix, must be allocated outside.
    */
-  void SetPreconditioner(const CConfig *config, unsigned long iPoint,
-                         su2double delta, su2activematrix& preconditioner) const;
+  void SetPreconditioner(const CConfig* config, unsigned long iPoint, su2double delta,
+                         su2activematrix& preconditioner) const;
 
   /*!
    * \author H. Kline
@@ -501,7 +473,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  void EvaluateObjFunc(const CConfig *config, CSolver **solver) override;
+  void EvaluateObjFunc(const CConfig* config, CSolver** solver) override;
 
   /*!
    * \brief Impose the far-field boundary condition using characteristics.
@@ -512,28 +484,20 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CNumerics *convNumerics,
-                    CNumerics *viscNumerics,
-                    CConfig *config,
-                    unsigned short marker) final;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the engine inflow boundary condition.
-    * \param[in] geometry - Geometrical definition of the problem.
-    * \param[in] solverContainer - Container vector with all the solutions.
-    * \param[in] convNumerics - Description of the numerical method.
-    * \param[in] viscNumerics - Description of the numerical method.
-    * \param[in] config - Definition of the particular problem.
-    * \param[in] marker - Surface marker where the boundary condition is applied.
-    */
-  void BCActDiskInlet(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) final;
+   * \param[in] geometry - Geometrical definition of the problem.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
+   * \param[in] config - Definition of the particular problem.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
+   */
+  void BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the engine exhaust boundary condition.
@@ -544,12 +508,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCActDiskOutlet(CGeometry *geometry,
-                         CSolver **solverContainer,
-                         CNumerics *convNumerics,
-                         CNumerics *viscNumerics,
-                         CConfig *config,
-                         unsigned short marker) final;
+  void BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                       CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose an actuator disk inlet boundary condition.
@@ -561,13 +521,8 @@ public:
    * \param[in] marker - Surface marker where the boundary condition is applied.
    * \param[in] inletSurface - Boolean for whether val_marker is an inlet
    */
-  void BCActDisk(CGeometry *geometry,
-                  CSolver **solverContainer,
-                  CNumerics *convNumerics,
-                  CNumerics *viscNumerics,
-                  CConfig *config,
-                  unsigned short marker,
-                  bool inletSurface) final;
+  void BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                 CConfig* config, unsigned short marker, bool inletSurface) final;
 
   /*!
    * \brief Impose an actuator disk with variable load boundary condition.
@@ -579,13 +534,8 @@ public:
    * \param[in] marker - Surface marker where the boundary condition is applied.
    * \param[in] inletSurface - Boolean for whether val_marker is an inlet
    */
-  void BCActDiskVariableLoad(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CNumerics *convNumerics,
-                               CNumerics *viscNumerics,
-                               CConfig *config,
-                               unsigned short marker,
-                               bool inletSurface);
+  void BCActDiskVariableLoad(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                             CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool inletSurface);
 
   /*!
    * \author: G.Gori, S.Vitale, M.Pini, A.Guardone, P.Colonna
@@ -598,12 +548,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCRiemann(CGeometry *geometry,
-                  CSolver **solverContainer,
-                  CNumerics *convNumerics,
-                  CNumerics *viscNumerics,
-                  CConfig *config,
-                  unsigned short marker) final;
+  void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                 CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the boundary condition using characteristic recostruction.
@@ -614,24 +560,17 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCTurboRiemann(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics *convNumerics,
-                       CNumerics *viscNumerics,
-                       CConfig *config,
-                       unsigned short marker) final;
+  void BCTurboRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) final;
 
   /*!
-   * \brief It computes Fourier transformation for the needed quantities along the pitch for each span in turbomachinery analysis.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] markerFlag - Surface marker flag where the function is applied.
+   * \brief It computes Fourier transformation for the needed quantities along the pitch for each span in turbomachinery
+   * analysis. \param[in] geometry - Geometrical definition of the problem. \param[in] solver_container - Container
+   * vector with all the solutions. \param[in] config - Definition of the particular problem. \param[in] markerFlag -
+   * Surface marker flag where the function is applied.
    */
-  void PreprocessBCGiles(CGeometry *geometry,
-                          CConfig *config,
-                          CNumerics *convNumerics,
-                          unsigned short markerFlag) final;
+  void PreprocessBCGiles(CGeometry* geometry, CConfig* config, CNumerics* convNumerics,
+                         unsigned short markerFlag) final;
 
   /*!
    * \author: G.Gori, S.Vitale, M.Pini, A.Guardone, P.Colonna
@@ -644,12 +583,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCGiles(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) final;
+  void BCGiles(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a subsonic inlet boundary condition.
@@ -660,12 +595,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) final;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a supersonic inlet boundary condition.
@@ -676,12 +607,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSupersonicInlet(CGeometry *geometry,
-                           CSolver **solverContainer,
-                           CNumerics *convNumerics,
-                           CNumerics *viscNumerics,
-                           CConfig *config,
-                           unsigned short marker) final;
+  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a supersonic outlet boundary condition.
@@ -692,12 +619,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSupersonicOutlet(CGeometry *geometry,
-                            CSolver **solverContainer,
-                            CNumerics *convNumerics,
-                            CNumerics *viscNumerics,
-                            CConfig *config,
-                            unsigned short marker) final;
+  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the outlet boundary condition.
@@ -708,12 +631,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry *geometry,
-                 CSolver **solverContainer,
-                 CNumerics *convNumerics,
-                 CNumerics *viscNumerics,
-                 CConfig *config,
-                 unsigned short marker) final;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the nacelle inflow boundary condition.
@@ -724,12 +643,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCEngineInflow(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) final;
+  void BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the ancelle exhaust boundary condition.
@@ -740,12 +655,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCEngineExhaust(CGeometry *geometry,
-                         CSolver **solverContainer,
-                         CNumerics *convNumerics,
-                         CNumerics *viscNumerics,
-                         CConfig *config,
-                         unsigned short marker) final;
+  void BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                       CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Update the solution using a Runge-Kutta scheme.
@@ -754,10 +665,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ExplicitRKIteration(CGeometry *geometry,
-                            CSolver **solverContainer,
-                            CConfig *config,
-                            unsigned short iRKStep) final;
+  void ExplicitRKIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                           unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using the classical fourth-order Runge-Kutta scheme.
@@ -766,10 +675,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ClassicalRK4Iteration(CGeometry *geometry,
-                              CSolver **solverContainer,
-                              CConfig *config,
-                              unsigned short iRKStep) final;
+  void ClassicalRK4Iteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                             unsigned short iRKStep) final;
 
   /*!
    * \brief Check for convergence of the Fixed CL mode to the target CL
@@ -777,7 +684,7 @@ public:
    * \param[in] convergence - boolean for whether the solution is converged
    * \return boolean for whether the Fixed CL mode is converged to target CL
    */
-  bool FixedCLConvergence(CConfig *config, bool convergence) final;
+  bool FixedCLConvergence(CConfig* config, bool convergence) final;
 
   /*!
    * \brief Checking whether fixed CL mode in finite-differencing mode
@@ -791,7 +698,7 @@ public:
    */
   inline bool GetEndAoAFD(void) const final { return endAoAFD; }
 
-    /*!
+  /*!
    * \brief Get the iteration of the last AoA update (Fixed CL Mode)
    * \return value for the last iteration that the AoA was updated
    */
@@ -815,29 +722,27 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExplicitEulerIteration(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CConfig *config) final;
+  void ExplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) final;
 
   /*!
    * \brief Prepare an implicit iteration.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void PrepareImplicitIteration(CGeometry *geometry, CSolver**, CConfig *config) final;
+  void PrepareImplicitIteration(CGeometry* geometry, CSolver**, CConfig* config) final;
 
   /*!
    * \brief Compute a suitable under-relaxation parameter to limit the change in the solution variables over
    * a nonlinear iteration for stability.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeUnderRelaxationFactor(const CConfig *config) final;
+  void ComputeUnderRelaxationFactor(const CConfig* config) final;
 
   /*!
    * \brief Identify points where the static temperature is an outlier to treat them
    *        as non-physical, e.g. force the reconstruction to be 1st order.
    */
-  void IdentifySolutionOutliers(const CConfig *config, unsigned long iter) final;
+  void IdentifySolutionOutliers(const CConfig* config, unsigned long iter) final;
 
   /*!
    * \brief Provide the mass flow rate.
@@ -1003,7 +908,9 @@ public:
    * \brief Store the total (inviscid + viscous) non dimensional drag coefficient.
    * \param[in] val_Total_CD - Value of the total drag coefficient.
    */
-  inline void SetTotalByPassPropEff(su2double valTotalByPassPropEff) final { totalByPassPropEff = valTotalByPassPropEff; }
+  inline void SetTotalByPassPropEff(su2double valTotalByPassPropEff) final {
+    totalByPassPropEff = valTotalByPassPropEff;
+  }
 
   /*!
    * \brief Store the total (inviscid + viscous) non dimensional drag coefficient.
@@ -1047,8 +954,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline unsigned long GetDonorGlobalIndex(unsigned short marker,
-                                           unsigned long vertex) const final {
+  inline unsigned long GetDonorGlobalIndex(unsigned short marker, unsigned long vertex) const final {
     return donorGlobalIndex[marker][vertex];
   }
 
@@ -1058,9 +964,7 @@ public:
    * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline void SetDonorGlobalIndex(unsigned short marker,
-                                  unsigned long vertex,
-                                  unsigned long index) final {
+  inline void SetDonorGlobalIndex(unsigned short marker, unsigned long vertex, unsigned long index) final {
     donorGlobalIndex[marker][vertex] = index;
   }
 
@@ -1071,23 +975,21 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - External iteration.
    */
-  void SetInitialCondition(CGeometry **geometry,
-                           CSolver ***solverContainer,
-                           CConfig *config,
+  void SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
                            unsigned long timeIter) final;
 
   /*!
    * \brief Set the solution using the Freestream values.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetFreeStreamSolution(const CConfig *config) final;
+  void SetFreeStreamSolution(const CConfig* config) final;
 
   /*!
    * \brief Initilize turbo containers.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void InitTurboContainers(CGeometry *geometry, CConfig **config, unsigned short iZone) final;
+  void InitTurboContainers(CGeometry* geometry, CConfig** config, unsigned short iZone) final;
 
   /*!
    * \brief Get Primal variables for turbo performance computation
@@ -1102,16 +1004,13 @@ public:
       turboPrimitive.push_back(pressureIn[iBlade][iSpan]);
       turboPrimitive.push_back(turboVelocityIn[iBlade][iSpan][0]);
       turboPrimitive.push_back(turboVelocityIn[iBlade][iSpan][1]);
-      if (nDim==3)
-        turboPrimitive.push_back(turboVelocityIn[iBlade][iSpan][2]);
-    }
-    else {
+      if (nDim == 3) turboPrimitive.push_back(turboVelocityIn[iBlade][iSpan][2]);
+    } else {
       turboPrimitive.push_back(densityOut[iBlade][iSpan]);
       turboPrimitive.push_back(pressureOut[iBlade][iSpan]);
       turboPrimitive.push_back(turboVelocityOut[iBlade][iSpan][0]);
       turboPrimitive.push_back(turboVelocityOut[iBlade][iSpan][1]);
-      if (nDim==3)
-        turboPrimitive.push_back(turboVelocityOut[iBlade][iSpan][2]);
+      if (nDim == 3) turboPrimitive.push_back(turboVelocityOut[iBlade][iSpan][2]);
     }
     return turboPrimitive;
   }
@@ -1119,7 +1018,7 @@ public:
    * \brief Set the solution using the Freestream values.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetFreeStreamTurboSolution(CConfig *config) final;
+  void SetFreeStreamTurboSolution(CConfig* config) final;
   /*!
    * \brief It computes average quantities along the span for turbomachinery analysis.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -1127,10 +1026,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] markerFlag - Surface marker flag where the function is applied.
    */
-  void PreprocessAverage(CSolver **solver,
-                         CGeometry *geometry,
-                         CConfig *config,
-                         unsigned short markerFlag) final;
+  void PreprocessAverage(CSolver** solver, CGeometry* geometry, CConfig* config, unsigned short markerFlag) final;
 
   /*!
    * \brief It computes average quantities along the span for turbomachinery analysis.
@@ -1139,10 +1035,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] markerFlag - Surface marker flag where the function is applied.
    */
-  void TurboAverageProcess(CSolver **solver,
-                           CGeometry *geometry,
-                           CConfig *config,
-                           unsigned short markerFlag) final;
+  void TurboAverageProcess(CSolver** solver, CGeometry* geometry, CConfig* config, unsigned short markerFlag) final;
 
   void ComputeTurboBladePerformance(CGeometry* geometry, CConfig* config, unsigned short iBlade) final;
 
@@ -1154,41 +1047,33 @@ public:
    * \param[in] pressureMix - value of the mixed-out avaraged pressure.
    * \param[in] density_miz - value of the mixed-out avaraged density.
    */
-  void MixedOutAverage (CConfig *config,
-                         su2double initPressure,
-                         const su2double *averagedFlux,
-                         const su2double *normal,
-                         su2double& pressureMix,
-                         su2double& densityMix);
+  void MixedOutAverage(CConfig* config, su2double initPressure, const su2double* averagedFlux, const su2double* normal,
+                       su2double& pressureMix, su2double& densityMix);
 
   /*!
    * \brief It gathers into the master node average quantities at inflow and outflow needed for turbomachinery analysis.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  void GatherInOutAverageValues(CConfig *config, CGeometry *geometry) final;
+  void GatherInOutAverageValues(CConfig* config, CGeometry* geometry) final;
 
   /*!
-   * \brief it take a velocity in the cartesian reference of framework and transform into the turbomachinery frame of reference.
-   * \param[in] cartesianVelocity - cartesian components of velocity vector.
-   * \param[in] turboNormal - normal vector in the turbomachinery frame of reference.
-   * \param[in] turboVelocity - velocity vector in the turbomachinery frame of reference.
+   * \brief it take a velocity in the cartesian reference of framework and transform into the turbomachinery frame of
+   * reference. \param[in] cartesianVelocity - cartesian components of velocity vector. \param[in] turboNormal - normal
+   * vector in the turbomachinery frame of reference. \param[in] turboVelocity - velocity vector in the turbomachinery
+   * frame of reference.
    */
-  inline void ComputeTurboVelocity(const su2double *cartesianVelocity,
-                                   const su2double *turboNormal,
-                                   su2double *turboVelocity,
-                                   unsigned short markerFlag,
-                                   TurbomachineryType kindTurb){
-
+  inline void ComputeTurboVelocity(const su2double* cartesianVelocity, const su2double* turboNormal,
+                                   su2double* turboVelocity, unsigned short markerFlag, TurbomachineryType kindTurb) {
     if ((kindTurb == TurbomachineryType::AXIAL && nDim == 3) ||
         (kindTurb == TurbomachineryType::CENTRIPETAL_AXIAL && markerFlag == OUTFLOW) ||
         (kindTurb == TurbomachineryType::AXIAL_CENTRIFUGAL && markerFlag == INFLOW)) {
-      turboVelocity[2] = turboNormal[0]*cartesianVelocity[0] + cartesianVelocity[1]*turboNormal[1];
-      turboVelocity[1] = turboNormal[0]*cartesianVelocity[1] - turboNormal[1]*cartesianVelocity[0];
+      turboVelocity[2] = turboNormal[0] * cartesianVelocity[0] + cartesianVelocity[1] * turboNormal[1];
+      turboVelocity[1] = turboNormal[0] * cartesianVelocity[1] - turboNormal[1] * cartesianVelocity[0];
       turboVelocity[0] = cartesianVelocity[2];
     } else {
-      turboVelocity[0] = turboNormal[0]*cartesianVelocity[0] + cartesianVelocity[1]*turboNormal[1];
-      turboVelocity[1] = turboNormal[0]*cartesianVelocity[1] - turboNormal[1]*cartesianVelocity[0];
+      turboVelocity[0] = turboNormal[0] * cartesianVelocity[0] + cartesianVelocity[1] * turboNormal[1];
+      turboVelocity[1] = turboNormal[0] * cartesianVelocity[1] - turboNormal[1] * cartesianVelocity[0];
 
       if (markerFlag == INFLOW) {
         turboVelocity[0] *= -1.0;
@@ -1201,26 +1086,23 @@ public:
   inline std::shared_ptr<CTurboOutput> GetTurboBladePerformance() const final { return turbomachineryPerformance; }
 
   /*!
-   * \brief it take a velocity in the cartesian reference of framework and transform into the turbomachinery frame of reference.
-   * \param[in] cartesianVelocity - cartesian components of velocity vector.
-   * \param[in] turboNormal - normal vector in the turbomachinery frame of reference.
-   * \param[in] turboVelocity - velocity vector in the turbomachinery frame of reference.
+   * \brief it take a velocity in the cartesian reference of framework and transform into the turbomachinery frame of
+   * reference. \param[in] cartesianVelocity - cartesian components of velocity vector. \param[in] turboNormal - normal
+   * vector in the turbomachinery frame of reference. \param[in] turboVelocity - velocity vector in the turbomachinery
+   * frame of reference.
    */
-  inline void ComputeBackVelocity(const su2double *turboVelocity,
-                                  const su2double *turboNormal,
-                                  su2double *cartesianVelocity,
-                                  unsigned short markerFlag,
-                                  TurbomachineryType kindTurb){
-
+  inline void ComputeBackVelocity(const su2double* turboVelocity, const su2double* turboNormal,
+                                  su2double* cartesianVelocity, unsigned short markerFlag,
+                                  TurbomachineryType kindTurb) {
     if ((kindTurb == TurbomachineryType::AXIAL && nDim == 3) ||
         (kindTurb == TurbomachineryType::CENTRIPETAL_AXIAL && markerFlag == OUTFLOW) ||
         (kindTurb == TurbomachineryType::AXIAL_CENTRIFUGAL && markerFlag == INFLOW)) {
-      cartesianVelocity[0] = turboVelocity[2]*turboNormal[0] - turboVelocity[1]*turboNormal[1];
-      cartesianVelocity[1] = turboVelocity[2]*turboNormal[1] + turboVelocity[1]*turboNormal[0];
+      cartesianVelocity[0] = turboVelocity[2] * turboNormal[0] - turboVelocity[1] * turboNormal[1];
+      cartesianVelocity[1] = turboVelocity[2] * turboNormal[1] + turboVelocity[1] * turboNormal[0];
       cartesianVelocity[2] = turboVelocity[0];
     } else {
-      cartesianVelocity[0] = turboVelocity[0]*turboNormal[0] - turboVelocity[1]*turboNormal[1];
-      cartesianVelocity[1] = turboVelocity[0]*turboNormal[1] + turboVelocity[1]*turboNormal[0];
+      cartesianVelocity[0] = turboVelocity[0] * turboNormal[0] - turboVelocity[1] * turboNormal[1];
+      cartesianVelocity[1] = turboVelocity[0] * turboNormal[1] + turboVelocity[1] * turboNormal[0];
 
       if (markerFlag == INFLOW) {
         cartesianVelocity[0] *= -1.0;
@@ -1397,9 +1279,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetDensityIn(su2double value,
-                           unsigned short inMarkerTP,
-                           unsigned short span) final {
+  inline void SetDensityIn(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     densityIn[inMarkerTP][span] = value;
   }
 
@@ -1408,9 +1288,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetPressureIn(su2double value,
-                            unsigned short inMarkerTP,
-                            unsigned short span) final {
+  inline void SetPressureIn(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     pressureIn[inMarkerTP][span] = value;
   }
 
@@ -1419,11 +1297,8 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetTurboVelocityIn(const su2double *value,
-                                 unsigned short inMarkerTP,
-                                 unsigned short span) final {
-    for(unsigned short iDim = 0; iDim < nDim; iDim++)
-      turboVelocityIn[inMarkerTP][span][iDim] = value[iDim];
+  inline void SetTurboVelocityIn(const su2double* value, unsigned short inMarkerTP, unsigned short span) final {
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) turboVelocityIn[inMarkerTP][span][iDim] = value[iDim];
   }
 
   /*!
@@ -1431,9 +1306,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetDensityOut(su2double value,
-                            unsigned short inMarkerTP,
-                            unsigned short span) final {
+  inline void SetDensityOut(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     densityOut[inMarkerTP][span] = value;
   }
 
@@ -1442,9 +1315,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetPressureOut(su2double value,
-                             unsigned short inMarkerTP,
-                             unsigned short span) final {
+  inline void SetPressureOut(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     pressureOut[inMarkerTP][span] = value;
   }
 
@@ -1453,11 +1324,8 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetTurboVelocityOut(const su2double *value,
-                                  unsigned short inMarkerTP,
-                                  unsigned short span) final {
-    for(unsigned short iDim = 0; iDim < nDim; iDim++)
-      turboVelocityOut[inMarkerTP][span][iDim] = value[iDim];
+  inline void SetTurboVelocityOut(const su2double* value, unsigned short inMarkerTP, unsigned short span) final {
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) turboVelocityOut[inMarkerTP][span][iDim] = value[iDim];
   }
 
   /*!
@@ -1465,9 +1333,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetKineIn(su2double value,
-                        unsigned short inMarkerTP,
-                        unsigned short span) final {
+  inline void SetKineIn(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     kineIn[inMarkerTP][span] = value;
   }
   /*!
@@ -1475,9 +1341,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetOmegaIn(su2double value,
-                        unsigned short inMarkerTP,
-                        unsigned short span) final {
+  inline void SetOmegaIn(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     omegaIn[inMarkerTP][span] = value;
   }
 
@@ -1486,9 +1350,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetNuIn(su2double value,
-                      unsigned short inMarkerTP,
-                      unsigned short span) final {
+  inline void SetNuIn(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     nuIn[inMarkerTP][span] = value;
   }
 
@@ -1497,9 +1359,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetKineOut(su2double value,
-                         unsigned short inMarkerTP,
-                         unsigned short span) final {
+  inline void SetKineOut(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     kineOut[inMarkerTP][span] = value;
   }
 
@@ -1508,9 +1368,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetOmegaOut(su2double value,
-                          unsigned short inMarkerTP,
-                          unsigned short span) final {
+  inline void SetOmegaOut(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     omegaOut[inMarkerTP][span] = value;
   }
 
@@ -1519,9 +1377,7 @@ public:
    * \param[in] value      - turboperformance value to set.
    * \param[in] inMarkerTP - turboperformance marker.
    */
-  inline void SetNuOut(su2double value,
-                       unsigned short inMarkerTP,
-                       unsigned short span) final {
+  inline void SetNuOut(su2double value, unsigned short inMarkerTP, unsigned short span) final {
     nuOut[inMarkerTP][span] = value;
   }
 
@@ -1535,5 +1391,4 @@ public:
    * \brief The Euler and NS solvers support MPI+OpenMP.
    */
   inline bool GetHasHybridParallel() const final { return true; }
-
 };

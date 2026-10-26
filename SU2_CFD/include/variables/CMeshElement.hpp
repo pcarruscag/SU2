@@ -33,15 +33,13 @@
 #include "../../../Common/include/CConfig.hpp"
 
 class CMeshElement {
-protected:
+ protected:
+  su2double refVolume;  /*!< \brief Store the reference coordinates of the mesh. */
+  su2double currVolume; /*!< \brief Store the current coordinates of the mesh. */
 
-  su2double refVolume;       /*!< \brief Store the reference coordinates of the mesh. */
-  su2double currVolume;      /*!< \brief Store the current coordinates of the mesh. */
+  su2double wallDistance; /*!< \brief Store the distance of the center of the element to the wall. */
 
-  su2double wallDistance;     /*!< \brief Store the distance of the center of the element to the wall. */
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] val_coor - Values of the coordinates (initialization value).
@@ -90,5 +88,4 @@ public:
    * \param[in] volume - Value of the element distance to the nearest wall.
    */
   inline void SetWallDistance(su2double volume) { wallDistance = volume; }
-
 };

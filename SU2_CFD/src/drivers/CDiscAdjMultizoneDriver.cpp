@@ -35,13 +35,13 @@
 
 namespace {
 #ifdef CODI_FORWARD_TYPE
-  using Scalar = su2double;
+using Scalar = su2double;
 #else
-  using Scalar = passivedouble;
+using Scalar = passivedouble;
 #endif
 
 class AdjointProduct : public CMatrixVectorProduct<Scalar> {
-public:
+ public:
   CDiscAdjMultizoneDriver* const driver;
   const unsigned short iZone = 0;
   mutable unsigned long iInnerIter = 0;
@@ -58,27 +58,23 @@ public:
 };
 
 class Identity : public CPreconditioner<Scalar> {
-public:
+ public:
   inline bool IsIdentity() const override { return true; }
   inline void operator()(const CSysVector<Scalar>& u, CSysVector<Scalar>& v) const override { v = u; }
 };
-} // namespace
+}  // namespace
 
-CDiscAdjMultizoneDriver::CDiscAdjMultizoneDriver(char* confFile,
-                                                 unsigned short valNZone,
-                                                 SU2_Comm mpiCommunicator)
+CDiscAdjMultizoneDriver::CDiscAdjMultizoneDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator)
 
-                        : CMultizoneDriver(confFile, valNZone, mpiCommunicator) {
-                          SU2_ZONE_SCOPED
+    : CMultizoneDriver(confFile, valNZone, mpiCommunicator) {
+  SU2_ZONE_SCOPED
 
-  directNInst.resize(nZone,1);
+  directNInst.resize(nZone, 1);
   nInnerIter.resize(nZone);
 
-  for (iZone = 0; iZone < nZone; iZone++)
-    nInnerIter[iZone] = configContainer[iZone]->GetnInnerIter();
+  for (iZone = 0; iZone < nZone; iZone++) nInnerIter[iZone] = configContainer[iZone]->GetnInnerIter();
 
   hasDeformation.resize(nZone) = false;
-
 
   fixPtCorrector.resize(nZone);
   linSolver.resize(nZone);
@@ -89,26 +85,30 @@ CDiscAdjMultizoneDriver::CDiscAdjMultizoneDriver(char* confFile,
   directOutput = new COutput*[nZone];
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
     /*--- Instantiate a direct iteration for each zone. ---*/
 
     directIteration[iZone] = new CIteration*[directNInst[iZone]];
 
-    for(iInst = 0; iInst < directNInst[iZone]; iInst++) {
-
+    for (iInst = 0; iInst < directNInst[iZone]; iInst++) {
       switch (configContainer[iZone]->GetKindSolver()) {
-
-        case MainSolver::DISC_ADJ_EULER: case MainSolver::DISC_ADJ_NAVIER_STOKES: case MainSolver::DISC_ADJ_RANS:
+        case MainSolver::DISC_ADJ_EULER:
+        case MainSolver::DISC_ADJ_NAVIER_STOKES:
+        case MainSolver::DISC_ADJ_RANS:
           directIteration[iZone][iInst] = CIterationFactory::CreateIteration(MainSolver::EULER, configContainer[iZone]);
           break;
-        case MainSolver::DISC_ADJ_INC_EULER: case MainSolver::DISC_ADJ_INC_NAVIER_STOKES: case MainSolver::DISC_ADJ_INC_RANS:
-          directIteration[iZone][iInst] = CIterationFactory::CreateIteration(MainSolver::INC_EULER, configContainer[iZone]);
+        case MainSolver::DISC_ADJ_INC_EULER:
+        case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
+        case MainSolver::DISC_ADJ_INC_RANS:
+          directIteration[iZone][iInst] =
+              CIterationFactory::CreateIteration(MainSolver::INC_EULER, configContainer[iZone]);
           break;
         case MainSolver::DISC_ADJ_HEAT:
-          directIteration[iZone][iInst] = CIterationFactory::CreateIteration(MainSolver::HEAT_EQUATION, configContainer[iZone]);
+          directIteration[iZone][iInst] =
+              CIterationFactory::CreateIteration(MainSolver::HEAT_EQUATION, configContainer[iZone]);
           break;
         case MainSolver::DISC_ADJ_FEM:
-          directIteration[iZone][iInst] = CIterationFactory::CreateIteration(MainSolver::FEM_ELASTICITY, configContainer[iZone]);
+          directIteration[iZone][iInst] =
+              CIterationFactory::CreateIteration(MainSolver::FEM_ELASTICITY, configContainer[iZone]);
           break;
         default:
           SU2_MPI::Error("There is no discrete adjoint functionality for one of the specified solvers yet.",
@@ -119,11 +119,14 @@ CDiscAdjMultizoneDriver::CDiscAdjMultizoneDriver(char* confFile,
     /*--- Instantiate a direct output to get the results of each direct zone. ---*/
 
     switch (configContainer[iZone]->GetKindSolver()) {
-
-      case MainSolver::DISC_ADJ_EULER: case MainSolver::DISC_ADJ_NAVIER_STOKES: case MainSolver::DISC_ADJ_RANS:
+      case MainSolver::DISC_ADJ_EULER:
+      case MainSolver::DISC_ADJ_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_RANS:
         directOutput[iZone] = COutputFactory::CreateOutput(MainSolver::EULER, configContainer[iZone], nDim);
         break;
-      case MainSolver::DISC_ADJ_INC_EULER: case MainSolver::DISC_ADJ_INC_NAVIER_STOKES: case MainSolver::DISC_ADJ_INC_RANS:
+      case MainSolver::DISC_ADJ_INC_EULER:
+      case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_INC_RANS:
         directOutput[iZone] = COutputFactory::CreateOutput(MainSolver::INC_EULER, configContainer[iZone], nDim);
         break;
       case MainSolver::DISC_ADJ_HEAT:
@@ -138,25 +141,22 @@ CDiscAdjMultizoneDriver::CDiscAdjMultizoneDriver(char* confFile,
     }
 
     directOutput[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
-
   }
-
 }
 
-CDiscAdjMultizoneDriver::~CDiscAdjMultizoneDriver(){
+CDiscAdjMultizoneDriver::~CDiscAdjMultizoneDriver() {
   SU2_ZONE_SCOPED
 
-  for (iZone = 0; iZone < nZone; iZone++){
-    for (iInst = 0; iInst < directNInst[iZone]; iInst++){
+  for (iZone = 0; iZone < nZone; iZone++) {
+    for (iInst = 0; iInst < directNInst[iZone]; iInst++) {
       delete directIteration[iZone][iInst];
     }
-    delete [] directIteration[iZone];
+    delete[] directIteration[iZone];
     delete directOutput[iZone];
   }
 
   delete[] directIteration;
   delete[] directOutput;
-
 }
 
 void CDiscAdjMultizoneDriver::Preprocess(unsigned long valTimeIter) {
@@ -169,28 +169,27 @@ void CDiscAdjMultizoneDriver::Preprocess(unsigned long valTimeIter) {
     configContainer[iZone]->SetTimeIter(valTimeIter);
 
     if (timeDomain)
-      configContainer[iZone]->SetPhysicalTime(static_cast<su2double>(valTimeIter)*configContainer[iZone]->GetDeltaUnstTimeND());
+      configContainer[iZone]->SetPhysicalTime(static_cast<su2double>(valTimeIter) *
+                                              configContainer[iZone]->GetDeltaUnstTimeND());
     else
       configContainer[iZone]->SetPhysicalTime(0.0);
 
     /*--- Preprocess the iteration of each zone. ---*/
 
     iterationContainer[iZone][INST_0]->Preprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                   solverContainer, numericsContainer, configContainer, surfaceMovement,
-                                                   gridMovement, ffdBox, iZone, INST_0);
+                                                  solverContainer, numericsContainer, configContainer, surfaceMovement,
+                                                  gridMovement, ffdBox, iZone, INST_0);
   }
 
   if (valTimeIter) {
     /*--- Reset cross-terms before new time iterations. ---*/
     for (auto& matOfMat : crossTerms)
       for (auto& vecOfMat : matOfMat)
-        for (auto& mat : vecOfMat)
-          mat = 0.0;
+        for (auto& mat : vecOfMat) mat = 0.0;
 
     /*--- Initialize external with dynamic contributions. ---*/
     SetExternalToDualTimeDer();
   }
-
 }
 
 void CDiscAdjMultizoneDriver::StartSolver() {
@@ -199,9 +198,10 @@ void CDiscAdjMultizoneDriver::StartSolver() {
   /*--- Start the debug recording mode for the discrete adjoint solver. ---*/
 
   if (driverConfig->GetDiscreteAdjointDebug()) {
-
     if (rank == MASTER_NODE) {
-      cout << "\nSU2_CFD_AD is compiled for debug mode recording. To resume the discrete adjoint solver, adjust -Dcodi-tape (-Dcodi-tape=JacobianLinear by default) and recompile." << endl;
+      cout << "\nSU2_CFD_AD is compiled for debug mode recording. To resume the discrete adjoint solver, adjust "
+              "-Dcodi-tape (-Dcodi-tape=JacobianLinear by default) and recompile."
+           << endl;
     }
     Preprocess(0);
     TapeTest();
@@ -213,18 +213,16 @@ void CDiscAdjMultizoneDriver::StartSolver() {
   /*--- Main external loop of the solver. Runs for the number of time steps required. ---*/
 
   if (rank == MASTER_NODE) {
-    cout <<"\n------------------------------ Begin Solver -----------------------------" << endl;
+    cout << "\n------------------------------ Begin Solver -----------------------------" << endl;
 
     cout << "\nSimulation Run using the Discrete Adjoint Multizone Driver" << endl;
 
-    if (timeDomain)
-      cout << "The simulation will run for " << driverConfig->GetnTimeIter() << " time steps." << endl;
+    if (timeDomain) cout << "The simulation will run for " << driverConfig->GetnTimeIter() << " time steps." << endl;
   }
 
   /*--- General setup. ---*/
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
     wrtSolFreq = min(wrtSolFreq, configContainer[iZone]->GetVolumeOutputFrequency(0));
 
     /*--- Set BGS_Solution_k to Solution, this is needed to restart
@@ -243,8 +241,7 @@ void CDiscAdjMultizoneDriver::StartSolver() {
       adjRHS[iZone].Initialize(nPoint, nPointDomain, nVar, nullptr);
       adjSol[iZone].Initialize(nPoint, nPointDomain, nVar, nullptr);
       linSolver[iZone].SetToleranceType(LinearToleranceType::RELATIVE);
-    }
-    else if (configContainer[iZone]->GetnQuasiNewtonSamples() > 1) {
+    } else if (configContainer[iZone]->GetnQuasiNewtonSamples() > 1) {
       fixPtCorrector[iZone].resize(configContainer[iZone]->GetnQuasiNewtonSamples(), nPoint, nVar, nPointDomain);
     }
   }
@@ -256,14 +253,12 @@ void CDiscAdjMultizoneDriver::StartSolver() {
   /*--- Run time iterations. ---*/
 
   while (timeIter < driverConfig->GetnTimeIter()) {
-
     Preprocess(timeIter);
 
     Run();
 
     timeIter++;
   }
-
 }
 
 void CDiscAdjMultizoneDriver::TapeTest() {
@@ -274,7 +269,7 @@ void CDiscAdjMultizoneDriver::TapeTest() {
   }
 
   if (rank == MASTER_NODE) {
-    cout <<"\n---------------------------- Start Debug Run ----------------------------" << endl;
+    cout << "\n---------------------------- Start Debug Run ----------------------------" << endl;
   }
 
   int totalErrors = 0;
@@ -290,7 +285,9 @@ void CDiscAdjMultizoneDriver::TapeTest() {
   AD::ActivateTagErrorCallback();
 
   /*--- For multizone cases (nZone > 1), we use zone-specific tags. ---*/
-  if(nZone > 1) { AD::SetTapeDebugOption(AD::TapeDebugOption::MULTIZONE_TAGS); }
+  if (nZone > 1) {
+    AD::SetTapeDebugOption(AD::TapeDebugOption::MULTIZONE_TAGS);
+  }
 
   /*--- Set the default tag mismatch callback (consider every mismatch an error). ---*/
   AD::SetTapeDebugOption(AD::TapeDebugOption::ACTIVATE_ALL_ERRORS);
@@ -308,26 +305,24 @@ void CDiscAdjMultizoneDriver::TapeTest() {
 
   out << "-----------------------------------------------------------------------------------------" << std::endl;
   out << "INITIAL recording." << std::endl;
-  out << "Errors appearing in this recording are most likely preaccumulation errors (preaccumulation tag: 1337).\n" << std::endl;
+  out << "Errors appearing in this recording are most likely preaccumulation errors (preaccumulation tag: 1337).\n"
+      << std::endl;
 
   AD::SetTapeDebugOption(AD::TapeDebugOption::INIT_RUN);
 
-  if(driverConfig->GetADCheckTapeType() == CheckTapeType::OBJECTIVE_FUNCTION) {
-    if(driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES) {
+  if (driverConfig->GetADCheckTapeType() == CheckTapeType::OBJECTIVE_FUNCTION) {
+    if (driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES) {
       if (rank == MASTER_NODE) cout << "\nChecking OBJECTIVE_FUNCTION_TAPE for MESH_COORDINATES." << endl;
       SetRecording(RECORDING::MESH_COORDS, KindTape::OBJECTIVE_FUNCTION_TAPE, ZONE_0);
-    }
-    else {
+    } else {
       if (rank == MASTER_NODE) cout << "\nChecking OBJECTIVE_FUNCTION_TAPE for SOLVER_VARIABLES." << endl;
       SetRecording(RECORDING::SOLUTION_VARIABLES, KindTape::OBJECTIVE_FUNCTION_TAPE, ZONE_0);
     }
-  }
-  else {
-    if(driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES) {
+  } else {
+    if (driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES) {
       if (rank == MASTER_NODE) cout << "\nChecking FULL_SOLVER_TAPE for MESH_COORDINATES." << endl;
       SetRecording(RECORDING::MESH_COORDS, KindTape::FULL_SOLVER_TAPE, ZONE_0);
-    }
-    else {
+    } else {
       if (rank == MASTER_NODE) cout << "\nChecking FULL_SOLVER_TAPE for SOLVER_VARIABLES." << endl;
       SetRecording(RECORDING::SOLUTION_VARIABLES, KindTape::FULL_SOLVER_TAPE, ZONE_0);
     }
@@ -343,29 +338,29 @@ void CDiscAdjMultizoneDriver::TapeTest() {
    *    In such a case, a possible reason could be that such a variable is set by a post-processing routine while
    *    for a mathematically correct recording this dependency must be included earlier. ---*/
 
-  out << "-------------------------------------------------------------------------------------------------" << std::endl;
+  out << "-------------------------------------------------------------------------------------------------"
+      << std::endl;
   out << "IZONE = " << iZone << ", SECOND recording." << std::endl;
-  out << "Errors appearing hereafter are most likely mathematical errors (e.g. check for circular dependencies)." << std::endl;
+  out << "Errors appearing hereafter are most likely mathematical errors (e.g. check for circular dependencies)."
+      << std::endl;
 
   AD::SetTapeDebugOption(AD::TapeDebugOption::CHECK_RUN);
 
   /*--- We ignore preaccumulation mismatches during the second recording as they have already been reported. ---*/
   AD::SetTapeDebugOption(AD::TapeDebugOption::ALLOW_PREACC);
 
-  if(driverConfig->GetADCheckTapeType() == CheckTapeType::OBJECTIVE_FUNCTION) {
-    if(driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES)
+  if (driverConfig->GetADCheckTapeType() == CheckTapeType::OBJECTIVE_FUNCTION) {
+    if (driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES)
       SetRecording(RECORDING::MESH_COORDS, KindTape::OBJECTIVE_FUNCTION_TAPE, ZONE_0);
     else
       SetRecording(RECORDING::SOLUTION_VARIABLES, KindTape::OBJECTIVE_FUNCTION_TAPE, ZONE_0);
-  }
-  else {
-    if(driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES)
+  } else {
+    if (driverConfig->GetADCheckTapeVariables() == CheckTapeVariables::MESH_COORDINATES)
       SetRecording(RECORDING::MESH_COORDS, KindTape::FULL_SOLVER_TAPE, ZONE_0);
     else
       SetRecording(RECORDING::SOLUTION_VARIABLES, KindTape::FULL_SOLVER_TAPE, ZONE_0);
   }
   totalErrors += TapeTestGatherErrors(debugControl);
-
 
   if (rank == MASTER_NODE) {
     cout << "\n------------------------- Tape Test Run Summary -------------------------" << endl;
@@ -385,7 +380,7 @@ int CDiscAdjMultizoneDriver::TapeTestGatherErrors(AD::DebugControl& debugControl
 
   if (rank == MASTER_NODE) {
     std::cout << "\nTotal number of detected tape inconsistencies: " << totalErrors << std::endl;
-    if(totalErrors > 0 && size > 1) {
+    if (totalErrors > 0 && size > 1) {
       std::cout << "\n";
       for (int irank = 0; irank < size; irank++) {
         std::cout << "Number of inconsistencies from process " << irank << ": " << processError[irank] << std::endl;
@@ -403,21 +398,21 @@ bool CDiscAdjMultizoneDriver::Iterate(unsigned short iZone, unsigned long iInner
   /*--- Evaluate the tape section belonging to solvers in iZone.
    *    Only evaluate TRANSFER terms on the last iteration or after convergence. ---*/
 
-  evalTransfer = (evalTransfer || (iInnerIter == nInnerIter[iZone]-1)) && !krylovMode;
+  evalTransfer = (evalTransfer || (iInnerIter == nInnerIter[iZone] - 1)) && !krylovMode;
 
   ComputeAdjoints(iZone, evalTransfer);
 
   /*--- Extracting adjoints for solvers in iZone w.r.t. to outputs in iZone (diagonal part). ---*/
 
-  iterationContainer[iZone][INST_0]->IterateDiscAdj(geometryContainer, solverContainer,
-                                                     configContainer, iZone, INST_0, false);
+  iterationContainer[iZone][INST_0]->IterateDiscAdj(geometryContainer, solverContainer, configContainer, iZone, INST_0,
+                                                    false);
 
   /*--- Use QN driver to improve the solution. ---*/
 
   if (fixPtCorrector[iZone].size()) {
     GetAllSolutions(iZone, true, fixPtCorrector[iZone].FPresult());
     fixPtCorrector[iZone].Compute();
-    if(iInnerIter) SetAllSolutions(iZone, true, fixPtCorrector[iZone]);
+    if (iInnerIter) SetAllSolutions(iZone, true, fixPtCorrector[iZone]);
   }
 
   /*--- This is done explicitly here for multizone cases, only in inner iterations and not when
@@ -428,8 +423,8 @@ bool CDiscAdjMultizoneDriver::Iterate(unsigned short iZone, unsigned long iInner
   /*--- Print out the convergence data to screen and history file. ---*/
 
   return iterationContainer[iZone][INST_0]->Monitor(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                     solverContainer, numericsContainer, configContainer,
-                                                     surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
+                                                    solverContainer, numericsContainer, configContainer,
+                                                    surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
 }
 
 void CDiscAdjMultizoneDriver::KrylovInnerIters(unsigned short iZone) {
@@ -457,11 +452,10 @@ void CDiscAdjMultizoneDriver::KrylovInnerIters(unsigned short iZone) {
   for (auto totalIter = nInnerIter[iZone]; totalIter >= KRYLOV_MIN_ITERS && eps > krylovTol;) {
     Scalar epsL = 0.0;
     Scalar tolL = krylovTol / eps;
-    auto iter = min(totalIter-2ul, configContainer[iZone]->GetnQuasiNewtonSamples()-2ul);
-    iter = linSolver[iZone].FGCRODRLinSolver(adjRHS[iZone], adjSol[iZone], product, Identity(),
-                                              tolL, iter, epsL, monitor, configContainer[iZone],
-                                              FgcrodrMode::SAME_MAT, iter);
-    totalIter -= iter+1;
+    auto iter = min(totalIter - 2ul, configContainer[iZone]->GetnQuasiNewtonSamples() - 2ul);
+    iter = linSolver[iZone].FGCRODRLinSolver(adjRHS[iZone], adjSol[iZone], product, Identity(), tolL, iter, epsL,
+                                             monitor, configContainer[iZone], FgcrodrMode::SAME_MAT, iter);
+    totalIter -= iter + 1;
     eps *= epsL;
   }
 
@@ -482,7 +476,6 @@ void CDiscAdjMultizoneDriver::KrylovInnerIters(unsigned short iZone) {
    * This is set without the "External" (by adding RHS above) so that it can be added
    * again in the next outer iteration with new contributions from other zones. ---*/
   SetAllSolutions(iZone, true, adjSol[iZone]);
-
 }
 
 void CDiscAdjMultizoneDriver::Run() {
@@ -493,14 +486,17 @@ void CDiscAdjMultizoneDriver::Run() {
   driverConfig->SetStartTime(SU2_MPI::Wtime());
 
   /*--- Temporary warning because we need to test writing intermediate output to file (requires re-recording). ---*/
-  for(iZone = 0; iZone < nZone; iZone++) {
-    for (auto iVolumeFreq = 0; iVolumeFreq < configContainer[iZone]->GetnVolumeOutputFrequencies(); iVolumeFreq++){
+  for (iZone = 0; iZone < nZone; iZone++) {
+    for (auto iVolumeFreq = 0; iVolumeFreq < configContainer[iZone]->GetnVolumeOutputFrequencies(); iVolumeFreq++) {
       if (!timeDomain && configContainer[iZone]->GetVolumeOutputFrequency(iVolumeFreq) < nOuterIter) {
         if (rank == MASTER_NODE) {
           cout << "\nWARNING (iZone = " << iZone
                << "): "
-                  "Writing out restart files during solver iterations is not tested for the discrete adjoint multizone solver.\n"
-                  "It is recommended to remove OUTPUT_WRT_FREQ from the config file, output files will be written when solver finalizes." << std::endl;
+                  "Writing out restart files during solver iterations is not tested for the discrete adjoint multizone "
+                  "solver.\n"
+                  "It is recommended to remove OUTPUT_WRT_FREQ from the config file, output files will be written when "
+                  "solver finalizes."
+               << std::endl;
         }
         break;
       }
@@ -524,11 +520,9 @@ void CDiscAdjMultizoneDriver::Run() {
   /*--- Loop over the number of outer iterations. ---*/
 
   for (unsigned long iOuterIter = 0, valStopCalc = false; !valStopCalc; iOuterIter++) {
-
     driverConfig->SetOuterIter(iOuterIter);
 
-    for (iZone = 0; iZone < nZone; iZone++)
-      configContainer[iZone]->SetOuterIter(iOuterIter);
+    for (iZone = 0; iZone < nZone; iZone++) configContainer[iZone]->SetOuterIter(iOuterIter);
 
     /*--- For the adjoint iteration we need the derivatives of the iteration function with
      *    respect to the state (and possibly the mesh coordinate) variables.
@@ -544,7 +538,6 @@ void CDiscAdjMultizoneDriver::Run() {
      *    By default, all (state and mesh coordinate variables) will be declared as output,
      *    since it does not change the computational effort, just the memory consumption of the tape. ---*/
 
-
     /*--- If we want to set up zone-specific tapes (retape), we do not need to record
      *    here. Otherwise, the whole tape of a coupled run will be created. ---*/
 
@@ -556,7 +549,6 @@ void CDiscAdjMultizoneDriver::Run() {
     /*-- Start loop over zones. ---*/
 
     for (iZone = 0; iZone < nZone; iZone++) {
-
       configContainer[iZone]->SetStartTime(SU2_MPI::Wtime());
 
       /*--- Start inner iterations from where we stopped in previous outer iteration. ---*/
@@ -573,21 +565,18 @@ void CDiscAdjMultizoneDriver::Run() {
 
       if (fixPtCorrector[iZone].size()) {
         fixPtCorrector[iZone].Reset();
-        if(restart && (iOuterIter==1)) GetAllSolutions(iZone, true, fixPtCorrector[iZone]);
+        if (restart && (iOuterIter == 1)) GetAllSolutions(iZone, true, fixPtCorrector[iZone]);
       }
 
       if (!configContainer[iZone]->GetNewtonKrylov() || !noRestart || nInnerIter[iZone] < KRYLOV_MIN_ITERS) {
-
         /*--- Regular fixed-point, possibly with quasi-Newton method. ---*/
 
         for (unsigned long iInnerIter = 0; iInnerIter < nInnerIter[iZone]; iInnerIter++) {
-
           /*--- Add off-diagonal contribution (including the OF gradient) to Solution. ---*/
 
           if (noRestart || (iInnerIter > 0)) {
             AddExternalToSolution(iZone);
-          }
-          else {
+          } else {
             /*--- If we restarted, Solution already has all contributions,
              *    we run only one inner iter to compute the cross terms. ---*/
             evalTransfer = true;
@@ -599,8 +588,7 @@ void CDiscAdjMultizoneDriver::Run() {
 
           evalTransfer = converged;
         }
-      }
-      else {
+      } else {
         /*--- Use Krylov method to drive inner iterations of this zone. ---*/
 
         KrylovInnerIters(iZone);
@@ -609,15 +597,13 @@ void CDiscAdjMultizoneDriver::Run() {
       /*--- Off-diagonal (coupling term) BGS update. ---*/
 
       for (unsigned short jZone = 0; jZone < nZone; jZone++) {
-
         if (jZone != iZone && interfaceContainer[jZone][iZone] != nullptr) {
-
           /*--- Extracting adjoints for solvers in jZone w.r.t. to the output of all solvers in iZone,
            *    that is, for the cases iZone != jZone we are evaluating cross derivatives between zones. ---*/
 
           configContainer[jZone]->SetInnerIter(0);
-          iterationContainer[jZone][INST_0]->IterateDiscAdj(geometryContainer, solverContainer,
-                                                             configContainer, jZone, INST_0, true);
+          iterationContainer[jZone][INST_0]->IterateDiscAdj(geometryContainer, solverContainer, configContainer, jZone,
+                                                            INST_0, true);
 
           /*--- Extract the cross-term performing a relaxed update of it and of the sum (External) for jZone. ---*/
 
@@ -637,8 +623,8 @@ void CDiscAdjMultizoneDriver::Run() {
 
     /*--- Check for convergence. ---*/
 
-    valStopCalc = driverOutput->GetConvergence() || (iOuterIter == nOuterIter-1) ||
-               ((nZone==1) && outputContainer[ZONE_0]->GetConvergence());
+    valStopCalc = driverOutput->GetConvergence() || (iOuterIter == nOuterIter - 1) ||
+                  ((nZone == 1) && outputContainer[ZONE_0]->GetConvergence());
 
     /*--- Clear the stored adjoint information to be ready for a new evaluation. ---*/
 
@@ -654,9 +640,8 @@ void CDiscAdjMultizoneDriver::Run() {
 
   if (timeDomain) {
     for (const auto& ls : linSolver) ls.ResetDeflation();
-    EvaluateSensitivities(timeIter, (timeIter+1) == driverConfig->GetnTimeIter());
+    EvaluateSensitivities(timeIter, (timeIter + 1) == driverConfig->GetnTimeIter());
   }
-
 }
 
 bool CDiscAdjMultizoneDriver::EvaluateObjectiveFunctionGradient() {
@@ -677,16 +662,14 @@ bool CDiscAdjMultizoneDriver::EvaluateObjectiveFunctionGradient() {
   su2double rhsNorm = 0.0;
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
-    iterationContainer[iZone][INST_0]->IterateDiscAdj(geometryContainer, solverContainer,
-                                                       configContainer, iZone, INST_0, false);
+    iterationContainer[iZone][INST_0]->IterateDiscAdj(geometryContainer, solverContainer, configContainer, iZone,
+                                                      INST_0, false);
     AddSolutionToExternal(iZone);
 
-    for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+    for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
       auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
       if (solver && solver->GetAdjoint())
-        for (unsigned short iVar=0; iVar < solver->GetnVar(); ++iVar)
-          rhsNorm += solver->GetResRMS(iVar);
+        for (unsigned short iVar = 0; iVar < solver->GetnVar(); ++iVar) rhsNorm += solver->GetResRMS(iVar);
     }
   }
 
@@ -709,13 +692,12 @@ void CDiscAdjMultizoneDriver::EvaluateSensitivities(unsigned long iter, bool for
    *    of the current iteration. The values are passed to the AD tool. ---*/
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
     SetSolutionToBGSSolutionK(iZone);
 
     AddExternalToSolution(iZone);
 
-    iterationContainer[iZone][INST_0]->InitializeAdjoint(solverContainer, geometryContainer,
-                                                          configContainer, iZone, INST_0);
+    iterationContainer[iZone][INST_0]->InitializeAdjoint(solverContainer, geometryContainer, configContainer, iZone,
+                                                         INST_0);
   }
 
   /*--- Initialize the adjoint of the objective function with 1.0. ---*/
@@ -729,15 +711,17 @@ void CDiscAdjMultizoneDriver::EvaluateSensitivities(unsigned long iter, bool for
   /*--- Extract the computed sensitivity values. ---*/
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
     auto config = configContainer[iZone];
     auto solvers = solverContainer[iZone][INST_0][MESH_0];
     auto geometry = geometryContainer[iZone][INST_0][MESH_0];
 
     int idxSol = -1;
-    if (config->GetFluidProblem()) idxSol = ADJFLOW_SOL;
-    else if (config->GetHeatProblem()) idxSol = ADJHEAT_SOL;
-    else if (config->GetStructuralProblem()) idxSol = ADJFEA_SOL;
+    if (config->GetFluidProblem())
+      idxSol = ADJFLOW_SOL;
+    else if (config->GetHeatProblem())
+      idxSol = ADJHEAT_SOL;
+    else if (config->GetStructuralProblem())
+      idxSol = ADJFEA_SOL;
     else {
       if (rank == MASTER_NODE)
         cout << "WARNING: Sensitivities not set for one of the specified discrete adjoint solvers!" << endl;
@@ -750,8 +734,8 @@ void CDiscAdjMultizoneDriver::EvaluateSensitivities(unsigned long iter, bool for
       solvers[idxSol]->SetSensitivity(geometry, config);
 
     iterationContainer[iZone][INST_0]->Postprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                                    solverContainer, numericsContainer, configContainer,
-                                                    surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
+                                                   solverContainer, numericsContainer, configContainer, surfaceMovement,
+                                                   gridMovement, ffdBox, iZone, INST_0);
   }
 
   /*--- Clear the stored adjoint information to be ready for a new evaluation. ---*/
@@ -763,7 +747,6 @@ void CDiscAdjMultizoneDriver::EvaluateSensitivities(unsigned long iter, bool for
   swap(stopCalc, forceWriting);
   Output(iter);
   swap(stopCalc, forceWriting);
-
 }
 
 void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tapeType, unsigned short recordZone) {
@@ -773,7 +756,7 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
 
   /*--- Prepare for recording by resetting the solution to the initial converged solution. ---*/
 
-  for(iZone = 0; iZone < nZone; iZone++) {
+  for (iZone = 0; iZone < nZone; iZone++) {
     for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
       for (unsigned short iMesh = 0; iMesh <= configContainer[iZone]->GetnMGLevels(); iMesh++) {
         auto solver = solverContainer[iZone][INST_0][iMesh][iSol];
@@ -786,26 +769,30 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
 
   if (rank == MASTER_NODE) {
     cout << "\n-------------------------------------------------------------------------\n";
-    switch(kindRecording) {
-    case RECORDING::CLEAR_INDICES:      cout << "Clearing the computational graph." << endl; break;
-    case RECORDING::MESH_COORDS:        cout << "Storing computational graph wrt MESH COORDINATES." << endl; break;
-    case RECORDING::SOLUTION_VARIABLES:
-      cout << "Storing computational graph wrt CONSERVATIVE VARIABLES.\n";
-      cout << "Computing residuals to check the convergence of the direct problem." << endl; break;
-    default: break;
+    switch (kindRecording) {
+      case RECORDING::CLEAR_INDICES:
+        cout << "Clearing the computational graph." << endl;
+        break;
+      case RECORDING::MESH_COORDS:
+        cout << "Storing computational graph wrt MESH COORDINATES." << endl;
+        break;
+      case RECORDING::SOLUTION_VARIABLES:
+        cout << "Storing computational graph wrt CONSERVATIVE VARIABLES.\n";
+        cout << "Computing residuals to check the convergence of the direct problem." << endl;
+        break;
+      default:
+        break;
     }
   }
 
   /*--- Enable recording and register input of the flow iteration (conservative variables or node coordinates) --- */
 
-  if(kindRecording != RECORDING::CLEAR_INDICES) {
-
+  if (kindRecording != RECORDING::CLEAR_INDICES) {
     AD::StartRecording();
 
-    AD::PushTapePosition(); /// START
+    AD::PushTapePosition();  /// START
 
     for (iZone = 0; iZone < nZone; iZone++) {
-
       /*--- In multi-physics, MESH_COORDS is an umbrella term for "geometric sensitivities",
        *    if a zone has mesh deformation its recording type needs to change to MESH_DEFORM
        *    as those sensitivities are managed by the adjoint mesh solver instead. ---*/
@@ -820,25 +807,26 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
        *    Every variable that we register below will be initialized with this tag. ---*/
       int tag = AD::ComputeTag(iZone);
       AD::SetTag(tag);
-      if(tag != 0) { cout << "    - register input variables with tag " << AD::GetTag() << " on zone " << iZone << "." << endl; }
+      if (tag != 0) {
+        cout << "    - register input variables with tag " << AD::GetTag() << " on zone " << iZone << "." << endl;
+      }
 
-      iterationContainer[iZone][INST_0]->RegisterInput(solverContainer, geometryContainer,
-                                                        configContainer, iZone, INST_0, typeRecording);
+      iterationContainer[iZone][INST_0]->RegisterInput(solverContainer, geometryContainer, configContainer, iZone,
+                                                       INST_0, typeRecording);
     }
   }
 
-  AD::PushTapePosition(); /// REGISTERED
+  AD::PushTapePosition();  /// REGISTERED
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
     /*--- If in tape debug mode, set the zone-specific tag for computations in this zone. ---*/
     AD::SetTag(AD::ComputeTag(iZone));
 
     iterationContainer[iZone][INST_0]->SetDependencies(solverContainer, geometryContainer, numericsContainer,
-                                                        configContainer, iZone, INST_0, kindRecording);
+                                                       configContainer, iZone, INST_0, kindRecording);
   }
 
-  AD::PushTapePosition(); /// DEPENDENCIES
+  AD::PushTapePosition();  /// DEPENDENCIES
 
   /*--- Extract the objective function and store it.
    *    It is necessary to include data transfer and mesh updates in this section as some functions
@@ -847,22 +835,20 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
   if ((tapeType == KindTape::OBJECTIVE_FUNCTION_TAPE) || (kindRecording == RECORDING::MESH_COORDS)) {
     HandleDataTransfer();
     for (iZone = 0; iZone < nZone; iZone++) {
-
       /*--- If in tape debug mode, set the zone-specific test tag for computations in this zone. ---*/
       AD::SetTag(AD::ComputeTag(iZone));
 
       if (hasDeformation(iZone)) {
         iterationContainer[iZone][INST_0]->SetDependencies(solverContainer, geometryContainer, numericsContainer,
-                                                            configContainer, iZone, INST_0, kindRecording);
+                                                           configContainer, iZone, INST_0, kindRecording);
       }
     }
     SetObjFunction(kindRecording);
   }
 
-  AD::PushTapePosition(); /// OBJECTIVE_FUNCTION
+  AD::PushTapePosition();  /// OBJECTIVE_FUNCTION
 
   if (tapeType != KindTape::OBJECTIVE_FUNCTION_TAPE) {
-
     /*--- We do the communication here to not differentiate wrt updated boundary data.
      *    For recording w.r.t. mesh coordinates the transfer was included before the
      *    objective function, so we do not repeat it here. ---*/
@@ -871,22 +857,23 @@ void CDiscAdjMultizoneDriver::SetRecording(RECORDING kindRecording, KindTape tap
       HandleDataTransfer();
     }
 
-    AD::PushTapePosition(); /// TRANSFER
+    AD::PushTapePosition();  /// TRANSFER
 
-    for(iZone = 0; iZone < nZone; iZone++) {
-
-      AD::PushTapePosition(); /// enter_zone
+    for (iZone = 0; iZone < nZone; iZone++) {
+      AD::PushTapePosition();  /// enter_zone
 
       /*--- If in tape debug mode, set the zone-specific test tag for computations in this zone. ---*/
       int tag = AD::ComputeTag(iZone);
       AD::SetTag(tag);
-      if(tag != 0) { cout << "    - check solver of zone " << iZone << " against tag " << tag << endl; }
+      if (tag != 0) {
+        cout << "    - check solver of zone " << iZone << " against tag " << tag << endl;
+      }
 
       DirectIteration(iZone, kindRecording);
 
-      iterationContainer[iZone][INST_0]->RegisterOutput(solverContainer, geometryContainer,
-                                                         configContainer, iZone, INST_0);
-      AD::PushTapePosition(); /// leave_zone
+      iterationContainer[iZone][INST_0]->RegisterOutput(solverContainer, geometryContainer, configContainer, iZone,
+                                                        INST_0);
+      AD::PushTapePosition();  /// leave_zone
     }
     PrintDirectResidual(kindRecording);
   }
@@ -905,14 +892,13 @@ void CDiscAdjMultizoneDriver::DirectIteration(unsigned short iZone, RECORDING ki
 
   /*--- Do one iteration of the direct solver ---*/
   directIteration[iZone][INST_0]->Preprocess(outputContainer[iZone], integrationContainer, geometryContainer,
-                                              solverContainer, numericsContainer, configContainer,
-                                              surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
+                                             solverContainer, numericsContainer, configContainer, surfaceMovement,
+                                             gridMovement, ffdBox, iZone, INST_0);
 
   /*--- Iterate the zone as a block a single time ---*/
   directIteration[iZone][INST_0]->Iterate(outputContainer[iZone], integrationContainer, geometryContainer,
-                                           solverContainer, numericsContainer, configContainer,
-                                           surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
-
+                                          solverContainer, numericsContainer, configContainer, surfaceMovement,
+                                          gridMovement, ffdBox, iZone, INST_0);
 }
 
 void CDiscAdjMultizoneDriver::SetObjFunction(RECORDING kindRecording) {
@@ -923,15 +909,17 @@ void CDiscAdjMultizoneDriver::SetObjFunction(RECORDING kindRecording) {
   /*--- Call objective function calculations. ---*/
 
   for (iZone = 0; iZone < nZone; iZone++) {
-
     auto config = configContainer[iZone];
     auto solvers = solverContainer[iZone][INST_0][MESH_0];
     auto geometry = geometryContainer[iZone][INST_0][MESH_0];
 
     switch (config->GetKindSolver()) {
-
-      case MainSolver::DISC_ADJ_EULER:     case MainSolver::DISC_ADJ_NAVIER_STOKES:     case MainSolver::DISC_ADJ_RANS:
-      case MainSolver::DISC_ADJ_INC_EULER: case MainSolver::DISC_ADJ_INC_NAVIER_STOKES: case MainSolver::DISC_ADJ_INC_RANS:
+      case MainSolver::DISC_ADJ_EULER:
+      case MainSolver::DISC_ADJ_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_RANS:
+      case MainSolver::DISC_ADJ_INC_EULER:
+      case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_INC_RANS:
 
         solvers[FLOW_SOL]->PressureForces(geometry, config);
         solvers[FLOW_SOL]->MomentumForces(geometry, config);
@@ -941,7 +929,7 @@ void CDiscAdjMultizoneDriver::SetObjFunction(RECORDING kindRecording) {
           solvers[HEAT_SOL]->HeatFluxes(geometry, solvers, config);
         }
 
-        if(config->GetBoolTurbomachinery()){
+        if (config->GetBoolTurbomachinery()) {
           /*--- Gather Inflow and Outflow quantities on the Master Node to compute performance ---*/
           solvers[FLOW_SOL]->GatherInOutAverageValues(config, geometry);
           solvers[FLOW_SOL]->ComputeTurboBladePerformance(geometry, config, iZone);
@@ -992,8 +980,7 @@ void CDiscAdjMultizoneDriver::SetAdjObjFunction() {
       const su2double weight =
           windowEvaluator.GetWndWeight(configContainer[ZONE_0]->GetKindWindow(), timeIter, iterAvgObj - 1);
       seeding = weight / iterAvgObj;
-    }
-    else {
+    } else {
       seeding = 0.0;
     }
   }
@@ -1018,13 +1005,13 @@ void CDiscAdjMultizoneDriver::ComputeAdjoints(unsigned short iZone, bool valEval
 
   /*--- Initialize the adjoints in iZone ---*/
 
-  iterationContainer[iZone][INST_0]->InitializeAdjoint(solverContainer, geometryContainer,
-                                                        configContainer, iZone, INST_0);
+  iterationContainer[iZone][INST_0]->InitializeAdjoint(solverContainer, geometryContainer, configContainer, iZone,
+                                                       INST_0);
 
   /*--- Interpret the stored information by calling the corresponding routine of the AD tool. ---*/
 
-  const unsigned short enterIzone = iZone*2+1 + ITERATION_READY;
-  const unsigned short leaveIzone = iZone*2 + ITERATION_READY;
+  const unsigned short enterIzone = iZone * 2 + 1 + ITERATION_READY;
+  const unsigned short leaveIzone = iZone * 2 + ITERATION_READY;
 
   AD::ComputeAdjoint(enterIzone, leaveIzone);
 
@@ -1039,7 +1026,6 @@ void CDiscAdjMultizoneDriver::ComputeAdjoints(unsigned short iZone, bool valEval
    *    are extracted (e.g. AoA, Mach, etc.) ---*/
 
   AD::ComputeAdjoint(DEPENDENCIES, START);
-
 }
 
 void CDiscAdjMultizoneDriver::InitializeCrossTerms() {
@@ -1049,23 +1035,20 @@ void CDiscAdjMultizoneDriver::InitializeCrossTerms() {
     crossTerms.resize(nZone, vector<vector<su2passivematrix> >(nZone));
   }
 
-  for(auto iZone = 0u; iZone < nZone; iZone++) {
+  for (auto iZone = 0u; iZone < nZone; iZone++) {
     for (auto jZone = 0u; jZone < nZone; jZone++) {
       if (iZone != jZone || interfaceContainer[jZone][iZone] != nullptr) {
-
         /*--- If jZone contributes to iZone in the primal problem, then
          *    iZone contributes to jZone in the adjoint problem. ---*/
 
         crossTerms[iZone][jZone].resize(MAX_SOLS);
 
         for (auto iSol = 0u; iSol < MAX_SOLS; iSol++) {
-
           auto solver = solverContainer[jZone][INST_0][MESH_0][iSol];
           if (solver && solver->GetAdjoint()) {
-
             const auto nPoint = geometryContainer[jZone][INST_0][MESH_0]->GetnPoint();
             const auto nVar = solver->GetnVar();
-            crossTerms[iZone][jZone][iSol].resize(nPoint,nVar) = 0.0;
+            crossTerms[iZone][jZone][iSol].resize(nPoint, nVar) = 0.0;
           }
         }
       }
@@ -1076,20 +1059,24 @@ void CDiscAdjMultizoneDriver::InitializeCrossTerms() {
 void CDiscAdjMultizoneDriver::HandleDataTransfer() {
   SU2_ZONE_SCOPED
 
-  for(iZone = 0; iZone < nZone; iZone++) {
-
+  for (iZone = 0; iZone < nZone; iZone++) {
     /*--- In principle, the mesh does not need to be updated ---*/
     bool deformMesh = false;
 
     int tag = AD::ComputeTag(iZone);
     AD::SetTag(tag);
-    if(tag != 0) { cout << "    - check data transfer of variables into zone " << iZone << " against its (correct) tag " << tag << endl; }
+    if (tag != 0) {
+      cout << "    - check data transfer of variables into zone " << iZone << " against its (correct) tag " << tag
+           << endl;
+    }
 
     /*--- Transfer from all the remaining zones ---*/
-    for (unsigned short jZone = 0; jZone < nZone; jZone++){
+    for (unsigned short jZone = 0; jZone < nZone; jZone++) {
       /*--- The target zone is iZone ---*/
       if (jZone != iZone && interfaceContainer[jZone][iZone] != nullptr) {
-        if(tag != 0) { cout << "        - From zone " << jZone << " into zone " << iZone << endl;}
+        if (tag != 0) {
+          cout << "        - From zone " << jZone << " into zone " << iZone << endl;
+        }
         deformMesh |= TransferData(jZone, iZone);
       }
     }
@@ -1105,10 +1092,9 @@ void CDiscAdjMultizoneDriver::HandleDataTransfer() {
 void CDiscAdjMultizoneDriver::AddSolutionToExternal(unsigned short iZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
-    if (solver && solver->GetAdjoint())
-      solver->AddSolutionToExternal();
+    if (solver && solver->GetAdjoint()) solver->AddSolutionToExternal();
   }
 }
 
@@ -1116,10 +1102,9 @@ void CDiscAdjMultizoneDriver::SetExternalToDualTimeDer() {
   SU2_ZONE_SCOPED
 
   for (unsigned short iZone = 0; iZone < nZone; iZone++) {
-    for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+    for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
       auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
-      if (solver && solver->GetAdjoint())
-        solver->GetNodes()->SetExternalToDualTimeDer();
+      if (solver && solver->GetAdjoint()) solver->GetNodes()->SetExternalToDualTimeDer();
     }
   }
 }
@@ -1127,57 +1112,52 @@ void CDiscAdjMultizoneDriver::SetExternalToDualTimeDer() {
 void CDiscAdjMultizoneDriver::AddExternalToSolution(unsigned short iZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
-    if (solver && solver->GetAdjoint())
-      solver->AddExternalToSolution();
+    if (solver && solver->GetAdjoint()) solver->AddExternalToSolution();
   }
 }
 
 void CDiscAdjMultizoneDriver::SetSolutionOldToSolution(unsigned short iZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
-    if (solver && solver->GetAdjoint())
-      solver->SetOldSolution();
+    if (solver && solver->GetAdjoint()) solver->SetOldSolution();
   }
 }
 
 void CDiscAdjMultizoneDriver::UpdateCrossTerm(unsigned short iZone, unsigned short jZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[jZone][INST_0][MESH_0][iSol];
-    if (solver && solver->GetAdjoint())
-      solver->UpdateCrossTerm(configContainer[jZone], crossTerms[iZone][jZone][iSol]);
+    if (solver && solver->GetAdjoint()) solver->UpdateCrossTerm(configContainer[jZone], crossTerms[iZone][jZone][iSol]);
   }
 }
 
 void CDiscAdjMultizoneDriver::SetSolutionToBGSSolutionK(unsigned short iZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
-    if (solver && solver->GetAdjoint())
-      solver->GetNodes()->RestoreBGSSolutionK();
+    if (solver && solver->GetAdjoint()) solver->GetNodes()->RestoreBGSSolutionK();
   }
 }
 
 void CDiscAdjMultizoneDriver::SetBGSSolutionKToSolution(unsigned short iZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
-    if (solver && solver->GetAdjoint())
-      solver->GetNodes()->SetBGSSolutionK();
+    if (solver && solver->GetAdjoint()) solver->GetNodes()->SetBGSSolutionK();
   }
 }
 
 void CDiscAdjMultizoneDriver::SetResidualBGS(unsigned short iZone) {
   SU2_ZONE_SCOPED
 
-  for (unsigned short iSol=0; iSol < MAX_SOLS; iSol++) {
+  for (unsigned short iSol = 0; iSol < MAX_SOLS; iSol++) {
     auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
     if (solver && solver->GetAdjoint())
       solver->ComputeResidualMultizone(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone]);

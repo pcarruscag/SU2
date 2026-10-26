@@ -29,14 +29,11 @@
 
 const string CSU2BinaryFileWriter::FILE_EXT = ".dat";
 
-CSU2BinaryFileWriter::CSU2BinaryFileWriter(CParallelDataSorter *valDataSorter)  :
-  CFileWriter(valDataSorter, FILE_EXT){}
+CSU2BinaryFileWriter::CSU2BinaryFileWriter(CParallelDataSorter* valDataSorter) : CFileWriter(valDataSorter, FILE_EXT) {}
 
+CSU2BinaryFileWriter::~CSU2BinaryFileWriter() = default;
 
-CSU2BinaryFileWriter::~CSU2BinaryFileWriter()= default;
-
-void CSU2BinaryFileWriter::WriteData(string filename){
-
+void CSU2BinaryFileWriter::WriteData(string filename) {
   /*--- Local variables ---*/
 
   unsigned short iVar;
@@ -57,8 +54,8 @@ void CSU2BinaryFileWriter::WriteData(string filename){
    double precision). ---*/
 
   int varBufSize = SU2_RESTART_HEADER_SIZE;
-  int varBuf[SU2_RESTART_HEADER_SIZE] = {SU2_RESTART_MAGIC_NUMBER, nVar, (int)nPointGlobal,
-                                          (int)sizeof(passivedouble), 0};
+  int varBuf[SU2_RESTART_HEADER_SIZE] = {SU2_RESTART_MAGIC_NUMBER, nVar, (int)nPointGlobal, (int)sizeof(passivedouble),
+                                         0};
 
   /*--- Open the file using MPI I/O ---*/
 
@@ -68,7 +65,7 @@ void CSU2BinaryFileWriter::WriteData(string filename){
    which we will need in order to read the file later. Also, write the
    variable string names here. Only the master rank writes the header. ---*/
 
-  WriteMPIBinaryData(varBuf, varBufSize*sizeof(int), MASTER_NODE);
+  WriteMPIBinaryData(varBuf, varBufSize * sizeof(int), MASTER_NODE);
 
   /*--- Write the variable names to the file. Note that we are adopting a
    fixed length of 33 for the string length to match with CGNS. This is
@@ -76,15 +73,15 @@ void CSU2BinaryFileWriter::WriteData(string filename){
 
   for (iVar = 0; iVar < nVar; iVar++) {
     strncpy(strBuf, fieldNames[iVar].c_str(), CGNS_STRING_SIZE);
-    WriteMPIBinaryData(strBuf, CGNS_STRING_SIZE*sizeof(char), MASTER_NODE);
+    WriteMPIBinaryData(strBuf, CGNS_STRING_SIZE * sizeof(char), MASTER_NODE);
   }
 
   /*--- Compute various data sizes --- */
 
-  unsigned long sizeInBytesPerPoint = sizeof(passivedouble)*nVar;
-  unsigned long sizeInBytesLocal    = sizeInBytesPerPoint*nParallelPoin;
-  unsigned long sizeInBytesGlobal   = sizeInBytesPerPoint*nPointGlobal;
-  unsigned long offsetInBytes       = sizeInBytesPerPoint*dataSorter->GetnPointCumulative(rank);
+  unsigned long sizeInBytesPerPoint = sizeof(passivedouble) * nVar;
+  unsigned long sizeInBytesLocal = sizeInBytesPerPoint * nParallelPoin;
+  unsigned long sizeInBytesGlobal = sizeInBytesPerPoint * nPointGlobal;
+  unsigned long offsetInBytes = sizeInBytesPerPoint * dataSorter->GetnPointCumulative(rank);
 
   /*--- Collectively write the actual data to file ---*/
 
@@ -93,5 +90,4 @@ void CSU2BinaryFileWriter::WriteData(string filename){
   /*--- Close the file ---*/
 
   CloseMPIFile();
-
 }

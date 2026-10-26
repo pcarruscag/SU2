@@ -33,9 +33,7 @@
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-
-CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolver* flowSolver,
-                               unsigned short iMesh)
+CTurbSSTSolver::CTurbSSTSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh)
     : CTurbSolver(geometry, config, flowSolver, true) {
   SU2_ZONE_SCOPED
   unsigned long iPoint;
@@ -59,13 +57,12 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
   /*--- Single grid simulation ---*/
 
   if (iMesh == MESH_0 || config->GetMGCycle() == MgCycle::FULL) {
-
     /*--- Define some auxiliary vector related with the residual ---*/
 
-    residualRMS.resize(nVar,0.0);
-    residualMax.resize(nVar,0.0);
-    pointMax.resize(nVar,0);
-    pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
+    residualRMS.resize(nVar, 0.0);
+    residualMax.resize(nVar, 0.0);
+    pointMax.resize(nVar, 0);
+    pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
     /*--- Initialization of the structure of the whole Jacobian ---*/
 
@@ -81,48 +78,47 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
     }
 
     /*--- Initialize the BGS residuals in multizone problems. ---*/
-    if (multizone){
-      residualBGS.resize(nVar,0.0);
-      residualMaxBGS.resize(nVar,0.0);
-      pointMaxBGS.resize(nVar,0);
-      pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
+    if (multizone) {
+      residualBGS.resize(nVar, 0.0);
+      residualMaxBGS.resize(nVar, 0.0);
+      pointMaxBGS.resize(nVar, 0);
+      pointMaxCoordBGS.resize(nVar, nDim) = su2double(0.0);
     }
-
   }
 
   /*--- Initialize value for model constants ---*/
-  constants[0] = 0.85;   //sigma_k1
-  constants[1] = 1.0;    //sigma_k2
-  constants[2] = 0.5;    //sigma_om1
-  constants[3] = 0.856;  //sigma_om2
-  constants[4] = 0.075;  //beta_1
-  constants[5] = 0.0828; //beta_2
-  constants[6] = 0.09;   //betaStar
-  constants[7] = 0.31;   //a1
-  if (sstParsedOptions.version == SstOptions::V1994){
-    constants[8] = constants[4]/constants[6] - constants[2]*0.41*0.41/sqrt(constants[6]);  //alfa_1
-    constants[9] = constants[5]/constants[6] - constants[3]*0.41*0.41/sqrt(constants[6]);  //alfa_2
-    constants[10] = 20.0; // production limiter constant
+  constants[0] = 0.85;    // sigma_k1
+  constants[1] = 1.0;     // sigma_k2
+  constants[2] = 0.5;     // sigma_om1
+  constants[3] = 0.856;   // sigma_om2
+  constants[4] = 0.075;   // beta_1
+  constants[5] = 0.0828;  // beta_2
+  constants[6] = 0.09;    // betaStar
+  constants[7] = 0.31;    // a1
+  if (sstParsedOptions.version == SstOptions::V1994) {
+    constants[8] = constants[4] / constants[6] - constants[2] * 0.41 * 0.41 / sqrt(constants[6]);  // alfa_1
+    constants[9] = constants[5] / constants[6] - constants[3] * 0.41 * 0.41 / sqrt(constants[6]);  // alfa_2
+    constants[10] = 20.0;  // production limiter constant
   } else {
     /* SST-V2003 */
-    constants[8] = 5.0 / 9.0;  //gamma_1
-    constants[9] = 0.44;  //gamma_2
-    constants[10] = 10.0; // production limiter constant
+    constants[8] = 5.0 / 9.0;  // gamma_1
+    constants[9] = 0.44;       // gamma_2
+    constants[10] = 10.0;      // production limiter constant
   }
 
   /*--- Far-field flow state quantities and initialization. ---*/
   su2double rhoInf, *velInf, muLamInf, intensity, viscRatio, muTInf;
 
-  rhoInf    = config->GetDensityFreeStreamND();
-  velInf    = config->GetVelocityFreeStreamND();
-  muLamInf  = config->GetViscosityFreeStreamND();
+  rhoInf = config->GetDensityFreeStreamND();
+  velInf = config->GetVelocityFreeStreamND();
+  muLamInf = config->GetViscosityFreeStreamND();
   intensity = config->GetTurbulenceIntensityFreeStream();
   viscRatio = config->GetTurb2LamViscRatioFreeStream();
 
   su2double velMag2 = GeometryToolbox::SquaredNorm(nDim, velInf);
 
-  su2double kineInf  = 3.0/2.0*(velMag2*intensity*intensity);
-  su2double omegaInf = rhoInf*kineInf/(muLamInf*viscRatio);
+  su2double kineInf = 3.0 / 2.0 * (velMag2 * intensity * intensity);
+  su2double omegaInf = rhoInf * kineInf / (muLamInf * viscRatio);
 
   solutionInf[0] = kineInf;
   solutionInf[1] = omegaInf;
@@ -144,7 +140,7 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
   upperlimit[1] = 1.0e15;
 
   /*--- Eddy viscosity, initialized without stress limiter at the infinity ---*/
-  muTInf = rhoInf*kineInf/omegaInf;
+  muTInf = rhoInf * kineInf / omegaInf;
 
   /*--- Initialize the solution to the far-field state everywhere. ---*/
 
@@ -155,8 +151,8 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
   unsigned long maxMarkerVertices = 0;
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++)
     maxMarkerVertices = max(maxMarkerVertices, nVertex[iMarker]);
-  ghostNodes = make_unique<CTurbSSTVariable>(kineInf, omegaInf, muTInf, maxMarkerVertices, nDim, nVar, constants,
-                                             config);
+  ghostNodes =
+      make_unique<CTurbSSTVariable>(kineInf, omegaInf, muTInf, maxMarkerVertices, nDim, nVar, constants, config);
 
   /*--- MPI solution ---*/
 
@@ -170,8 +166,8 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
 
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
     if (config->GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
-      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar+1) = nullptr;
-      slidingStateNodes[iMarker].resize(nVertex[iMarker],0);
+      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar + 1) = nullptr;
+      slidingStateNodes[iMarker].resize(nVertex[iMarker], 0);
     }
   }
 
@@ -180,16 +176,16 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
 
   inletTurbVars.resize(nMarker);
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
-    inletTurbVars[iMarker].resize(nVertex[iMarker],nVar);
+    inletTurbVars[iMarker].resize(nVertex[iMarker], nVar);
     for (unsigned long iVertex = 0; iVertex < nVertex[iMarker]; ++iVertex) {
-      inletTurbVars[iMarker](iVertex,0) = kineInf;
-      inletTurbVars[iMarker](iVertex,1) = omegaInf;
+      inletTurbVars[iMarker](iVertex, 0) = kineInf;
+      inletTurbVars[iMarker](iVertex, 1) = omegaInf;
     }
   }
 
   /*--- Store the initial cfl number for all grid points. ---*/
 
-  const su2double cfl = config->GetCFL(mgLevel)*config->GetCFLRedCoeffTurb();
+  const su2double cfl = config->GetCFL(mgLevel) * config->GetCFLRedCoeffTurb();
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
     nodes->SetLocalCFL(iPoint, cfl);
   }
@@ -199,11 +195,11 @@ CTurbSSTSolver::CTurbSSTSolver(CGeometry *geometry, CConfig *config, const CSolv
 
   /*--- Add the solver name. ---*/
   solverName = "SST";
-
 }
 
-void CTurbSSTSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-         unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
+void CTurbSSTSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                   bool output) {
   SU2_ZONE_SCOPED
   SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKindSolver(), runTimeEqSystem);)
 
@@ -211,8 +207,8 @@ void CTurbSSTSolver::Preprocessing(CGeometry *geometry, CSolver **solverContaine
   CommonPreprocessing(geometry, config, output);
 }
 
-void CTurbSSTSolver::Postprocessing(CGeometry *geometry, CSolver **solverContainer,
-                                    CConfig *config, unsigned short iMesh) {
+void CTurbSSTSolver::Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const su2double a1 = constants[7];
@@ -232,7 +228,6 @@ void CTurbSSTSolver::Postprocessing(CGeometry *geometry, CSolver **solverContain
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
-
     /*--- Compute blending functions and cross diffusion ---*/
 
     const su2double rho = flowNodes->GetDensity(iPoint);
@@ -248,17 +243,15 @@ void CTurbSSTSolver::Postprocessing(CGeometry *geometry, CSolver **solverContain
 
     /*--- Compute the eddy viscosity ---*/
 
-    const su2double kine = nodes->GetSolution(iPoint,0);
-    const su2double omega = nodes->GetSolution(iPoint,1);
+    const su2double kine = nodes->GetSolution(iPoint, 0);
+    const su2double omega = nodes->GetSolution(iPoint, 1);
 
     const auto& eddyViscVar = sstParsedOptions.version == SstOptions::V1994 ? vorticityMag : strainMag;
     const su2double muT = max(0.0, rho * a1 * kine / max(a1 * omega, eddyViscVar * f2));
 
     nodes->SetmuT(iPoint, muT);
-
   }
   END_SU2_OMP_FOR
-
 
   /*--- Compute turbulence index ---*/
   if (config->GetKindTransModel() != TurbTransModel::NONE) {
@@ -276,15 +269,16 @@ void CTurbSSTSolver::Postprocessing(CGeometry *geometry, CSolver **solverContain
         const auto jPoint = geometry->vertex[iMarker][iVertex]->GetNormalNeighbor();
 
         su2double shearStress = 0.0;
-        for(auto iDim = 0u; iDim < nDim; iDim++) {
+        for (auto iDim = 0u; iDim < nDim; iDim++) {
           shearStress += pow(solverContainer[FLOW_SOL]->GetCSkinFriction(iMarker, iVertex, iDim), 2.0);
         }
         shearStress = sqrt(shearStress);
 
-        const su2double frictionVelocity = max(sqrt(shearStress/flowNodes->GetDensity(iPoint)), EPS);
+        const su2double frictionVelocity = max(sqrt(shearStress / flowNodes->GetDensity(iPoint)), EPS);
         const su2double wallDist = geometry->vertex[iMarker][iVertex]->GetNearestNeighborDistance();
 
-        const su2double derivative = flowNodes->GetLaminarViscosity(jPoint) * pow(nodes->GetSolution(jPoint, 0), 0.673) / wallDist;
+        const su2double derivative =
+            flowNodes->GetLaminarViscosity(jPoint) * pow(nodes->GetSolution(jPoint, 0), 0.673) / wallDist;
         const su2double turbulenceIndex = 6.1 * derivative / pow(frictionVelocity, 2.346);
 
         nodes->SetTurbIndex(iPoint, turbulenceIndex);
@@ -296,12 +290,12 @@ void CTurbSSTSolver::Postprocessing(CGeometry *geometry, CSolver **solverContain
   AD::EndNoSharedReading();
 }
 
-void CTurbSSTSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**,
-                                     CConfig* config, unsigned short iMesh) {
+void CTurbSSTSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
+                                    unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  const auto opt = ScalarFluxOptions::Interior(*config, config->GetBoundedTurb(),
-                                               config->GetUseAccurateTurbJacobians());
+  const auto opt =
+      ScalarFluxOptions::Interior(*config, config->GetBoundedTurb(), config->GetUseAccurateTurbJacobians());
 
   DispatchScheme<CScalarFluxSST, 2>(config, [&](auto tag) {
     EdgeFluxResidual<typename decltype(tag)::type>(geometry, solverContainer, config, opt);
@@ -315,8 +309,8 @@ void CTurbSSTSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer
   });
 }
 
-void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer,
-                                     CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
+void CTurbSSTSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                    CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   bool axisymmetric = config->GetAxisymmetric();
@@ -326,7 +320,7 @@ void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
 
   /*--- Pick one numerics object per thread. ---*/
-  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num()*MAX_TERMS];
+  auto* numerics = numericsContainer[SOURCE_FIRST_TERM + omp_get_thread_num() * MAX_TERMS];
 
   /*--- Loop over all points. ---*/
 
@@ -334,7 +328,6 @@ void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
 
   SU2_OMP_FOR_DYN(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
     /*--- Conservative variables w/o reconstruction ---*/
 
     numerics->SetPrimitive(flowNodes->GetPrimitive(iPoint), nullptr);
@@ -358,7 +351,7 @@ void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
 
     /*--- Menter's first blending function ---*/
 
-    numerics->SetF1blending(nodes->GetF1blending(iPoint),0.0);
+    numerics->SetF1blending(nodes->GetF1blending(iPoint), 0.0);
 
     /*--- Menter's second blending function ---*/
 
@@ -379,7 +372,7 @@ void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
       numerics->SetIntermittencyEff(solverContainer[TRANS_SOL]->GetNodes()->GetIntermittencyEff(iPoint));
     }
 
-    if (axisymmetric){
+    if (axisymmetric) {
       /*--- Set y coordinate ---*/
       numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(iPoint));
     }
@@ -398,7 +391,6 @@ void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
 
     linSysRes.SubtractBlock(iPoint, valResidual);
     if (implicit) jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobianI);
-
   }
   END_SU2_OMP_FOR
 
@@ -408,22 +400,22 @@ void CTurbSSTSolver::SourceResidual(CGeometry *geometry, CSolver **solverContain
   if (config->GetPyCustomSource()) {
     CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
   }
-
 }
 
-void CTurbSSTSolver::SourceTemplate(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics,
-                                     CConfig *config, unsigned short iMesh) {
+void CTurbSSTSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                    CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 }
 
-void CTurbSSTSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                      CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   string markerTag = config->GetMarkerAllTagBound(marker);
-  WallType wallType; su2double roughnessHeight;
+  WallType wallType;
+  su2double roughnessHeight;
   tie(wallType, roughnessHeight) = config->GetWallRoughnessProperties(markerTag);
   const bool roughWall = wallType == WallType::ROUGH;
 
@@ -436,7 +428,6 @@ void CTurbSSTSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContain
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
@@ -454,10 +445,10 @@ void CTurbSSTSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContain
       su2double wallShearStress = solverContainer[FLOW_SOL]->GetWallShearStress(marker, iVertex);
 
       /*--- Compute non-dimensional velocity ---*/
-      su2double frictionVel = sqrt(fabs(wallShearStress)/density);
+      su2double frictionVel = sqrt(fabs(wallShearStress) / density);
 
       /*--- Compute roughness in wall units. ---*/
-      su2double kPlus = frictionVel*roughnessHeight*density/laminarViscosity;
+      su2double kPlus = frictionVel * roughnessHeight * density / laminarViscosity;
 
       /*--- Modify the omega and k to account for a rough wall. ---*/
 
@@ -466,53 +457,58 @@ void CTurbSSTSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContain
         case RoughsstModel::WILCOX1998: {
           su2double sR = 0.0;
           if (kPlus <= 25)
-            sR = pow(50/(kPlus+EPS), 2);
+            sR = pow(50 / (kPlus + EPS), 2);
           else
-            sR = 100/(kPlus+EPS);
+            sR = 100 / (kPlus + EPS);
 
           valSolution[0] = 0.0;
-          valSolution[1] = frictionVel*frictionVel*sR/(laminarViscosity/density);
+          valSolution[1] = frictionVel * frictionVel * sR / (laminarViscosity / density);
         } break;
         /*--- Reference 2 from D.C. Wilcox Turbulence Modeling for CFD (2006) ---*/
         case RoughsstModel::WILCOX2006: {
           su2double sR = 0.0;
           if (kPlus <= 5)
-            sR = pow(200/(kPlus+EPS),2);
+            sR = pow(200 / (kPlus + EPS), 2);
           else
-            sR = 100/(kPlus+EPS) + (pow(200/(kPlus+EPS),2) - 100/(kPlus+EPS))*exp(5-kPlus);
+            sR = 100 / (kPlus + EPS) + (pow(200 / (kPlus + EPS), 2) - 100 / (kPlus + EPS)) * exp(5 - kPlus);
 
           valSolution[0] = 0.0;
-          valSolution[1] = frictionVel*frictionVel*sR/(laminarViscosity/density);
+          valSolution[1] = frictionVel * frictionVel * sR / (laminarViscosity / density);
         } break;
         /*--- Knopp eddy viscosity limiter ---*/
         case RoughsstModel::LIMITER_KNOPP: {
-          su2double d0 = 0.03*roughnessHeight*min(1.0, pow((kPlus + EPS )/30.0, 2.0/3.0))*min(1.0, pow((kPlus + EPS)/45.0, 0.25))*min(1.0, pow((kPlus + EPS) /60, 0.25));
-          valSolution[0] = (frictionVel*frictionVel / sqrt(constants[6]))*min(1.0, kPlus / 90.0);
+          su2double d0 = 0.03 * roughnessHeight * min(1.0, pow((kPlus + EPS) / 30.0, 2.0 / 3.0)) *
+                         min(1.0, pow((kPlus + EPS) / 45.0, 0.25)) * min(1.0, pow((kPlus + EPS) / 60, 0.25));
+          valSolution[0] = (frictionVel * frictionVel / sqrt(constants[6])) * min(1.0, kPlus / 90.0);
 
           const su2double kappa = config->GetwallModelKappa();
           su2double beta1 = constants[4];
-          valSolution[1] = min( frictionVel/(sqrt(constants[6])*d0*kappa), 60.0*laminarViscosity/(density*beta1*pow(wallDist,2)));
+          valSolution[1] = min(frictionVel / (sqrt(constants[6]) * d0 * kappa),
+                               60.0 * laminarViscosity / (density * beta1 * pow(wallDist, 2)));
         } break;
         /*--- Aupoix eddy viscosity limiter ---*/
         case (RoughsstModel::LIMITER_AUPOIX): {
-          su2double k0Plus = ( 1.0 /sqrt( constants[6])) * tanh((log10((kPlus +EPS ) / 30.0) + 1.0 - 1.0*tanh( (kPlus + EPS) / 125.0))*tanh((kPlus + EPS) / 125.0));
+          su2double k0Plus = (1.0 / sqrt(constants[6])) *
+                             tanh((log10((kPlus + EPS) / 30.0) + 1.0 - 1.0 * tanh((kPlus + EPS) / 125.0)) *
+                                  tanh((kPlus + EPS) / 125.0));
           su2double kwallPlus = max(0.0, k0Plus);
-          su2double kwall = kwallPlus*frictionVel*frictionVel;
+          su2double kwall = kwallPlus * frictionVel * frictionVel;
 
-          su2double omegawallPlus = (300.0 / pow(kPlus + EPS, 2.0)) * pow(tanh(15.0 / (4.0*kPlus)), -1.0) + (191.0 / (kPlus + EPS))*(1.0 - exp(-kPlus / 250.0));
+          su2double omegawallPlus = (300.0 / pow(kPlus + EPS, 2.0)) * pow(tanh(15.0 / (4.0 * kPlus)), -1.0) +
+                                    (191.0 / (kPlus + EPS)) * (1.0 - exp(-kPlus / 250.0));
 
           valSolution[0] = kwall;
-          valSolution[1] = omegawallPlus*frictionVel*frictionVel*density/laminarViscosity;
+          valSolution[1] = omegawallPlus * frictionVel * frictionVel * density / laminarViscosity;
         } break;
       }
-    } else { // smooth wall
+    } else {  // smooth wall
       /*--- Set wall values ---*/
       su2double density = solverContainer[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
       su2double laminarViscosity = solverContainer[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
 
       su2double beta1 = constants[4];
       valSolution[0] = 0.0;
-      valSolution[1] = 60.0*laminarViscosity/(density*beta1*pow(wallDist,2));
+      valSolution[1] = 60.0 * laminarViscosity / (density * beta1 * pow(wallDist, 2));
     }
 
     /*--- Set the valSolution values and zero the residual ---*/
@@ -529,9 +525,8 @@ void CTurbSSTSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContain
   END_SU2_OMP_FOR
 }
 
-
-void CTurbSSTSolver::SetTurbVarsWF(CGeometry *geometry, CSolver **solverContainer,
-                                    const CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::SetTurbVarsWF(CGeometry* geometry, CSolver** solverContainer, const CConfig* config,
+                                   unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -545,7 +540,6 @@ void CTurbSSTSolver::SetTurbVarsWF(CGeometry *geometry, CSolver **solverContaine
   /*--- Loop over all of the vertices on this boundary marker ---*/
 
   for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
     const auto iPointNeighbor = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
     if (!geometry->nodes->GetDomain(iPointNeighbor)) continue;
@@ -561,26 +555,26 @@ void CTurbSSTSolver::SetTurbVarsWF(CGeometry *geometry, CSolver **solverContaine
     }
 
     su2double eddyVisc = solverContainer[FLOW_SOL]->GetEddyViscWall(marker, iVertex);
-    su2double k = nodes->GetSolution(iPointNeighbor,0);
-    su2double omega = nodes->GetSolution(iPointNeighbor,1);
+    su2double k = nodes->GetSolution(iPointNeighbor, 0);
+    su2double omega = nodes->GetSolution(iPointNeighbor, 1);
     su2double densityWall = solverContainer[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
     su2double uTau = solverContainer[FLOW_SOL]->GetUTau(marker, iVertex);
-    su2double y = yPlus*lamViscWall/(densityWall*uTau);
+    su2double y = yPlus * lamViscWall / (densityWall * uTau);
 
-    su2double omega1 = 6.0*lamViscWall/(0.075*densityWall*y*y);  // eq. 19
-    su2double omega0 = uTau/(sqrt(0.09)*kappa*y);                  // eq. 20
-    su2double omegaNew = sqrt(omega0*omega0 + omega1*omega1);      // eq. 21 Nichols & Nelson
-    su2double kNew = omegaNew * eddyVisc/densityWall;           // eq. 22 Nichols & Nelson
-                                           // (is this the correct density? paper says rho and not rho_w)
+    su2double omega1 = 6.0 * lamViscWall / (0.075 * densityWall * y * y);  // eq. 19
+    su2double omega0 = uTau / (sqrt(0.09) * kappa * y);                    // eq. 20
+    su2double omegaNew = sqrt(omega0 * omega0 + omega1 * omega1);          // eq. 21 Nichols & Nelson
+    su2double kNew = omegaNew * eddyVisc / densityWall;                    // eq. 22 Nichols & Nelson
+                                                         // (is this the correct density? paper says rho and not rho_w)
 
     /*--- put some relaxation factor on the k-omega values ---*/
-    k += relax*(kNew - k);
-    omega += relax*(omegaNew - omega);
+    k += relax * (kNew - k);
+    omega += relax * (omegaNew - omega);
 
     su2double valSolution[MAXNVAR] = {k, omega};
 
-    nodes->SetSolutionOld(iPointNeighbor,valSolution);
-    nodes->SetSolution(iPoint,valSolution);
+    nodes->SetSolutionOld(iPointNeighbor, valSolution);
+    nodes->SetSolution(iPoint, valSolution);
 
     linSysRes.SetBlockZero(iPointNeighbor);
 
@@ -592,16 +586,15 @@ void CTurbSSTSolver::SetTurbVarsWF(CGeometry *geometry, CSolver **solverContaine
   }
 }
 
-void CTurbSSTSolver::BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                        CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   BCHeatFluxWall(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
-
 }
 
-void CTurbSSTSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics*, CNumerics*,
-                              CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                             unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -615,7 +608,7 @@ void CTurbSSTSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNu
       /*--- Non-dimensionalize Inlet_TurbVars if Inlet-Files are used. ---*/
       inletVars[0] = inletTurbVars[marker][iVertex][0] / pow(config->GetVelocityRef(), 2);
       inletVars[1] = inletTurbVars[marker][iVertex][1] * config->GetViscosityRef() /
-                      (config->GetDensityRef() * pow(config->GetVelocityRef(), 2));
+                     (config->GetDensityRef() * pow(config->GetVelocityRef(), 2));
     } else {
       /*--- Obtain fluid model for computing the  kine and omega to impose at the inlet boundary. ---*/
       CFluidModel* fluidModel = flowSolver->GetFluidModel();
@@ -657,8 +650,8 @@ void CTurbSSTSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNu
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSSTSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics*, CNumerics*,
-                               CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                              unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -681,9 +674,8 @@ void CTurbSSTSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CN
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-
-void CTurbSSTSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics*, CNumerics*,
-                                  CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*, CConfig* config,
+                                unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -702,8 +694,8 @@ void CTurbSSTSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, 
                ScalarFluxOptions::BoundaryConvective(*config, config->GetBoundedTurb()), marker);
 }
 
-void CTurbSSTSolver::BCInletMixingPlane(CGeometry *geometry, CSolver **solverContainer, CNumerics*,
-                                          CNumerics*, CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCInletMixingPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
+                                        CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
@@ -716,14 +708,13 @@ void CTurbSSTSolver::BCInletMixingPlane(CGeometry *geometry, CSolver **solverCon
   for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) ghostSkip[iVertex] = true;
   END_SU2_OMP_FOR
 
-  for (auto iSpan = 0u; iSpan < nSpanWiseSections; iSpan++){
+  for (auto iSpan = 0u; iSpan < nSpanWiseSections; iSpan++) {
     const auto extAverageKine = flowSolver->GetMixingState(marker, iSpan, 6);
     const auto extAverageOmega = flowSolver->GetMixingState(marker, iSpan, 7);
     const su2double valSolutionJ[] = {extAverageKine, extAverageOmega};
 
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-    for (auto iVertex = 0u; iVertex < geometry->GetnVertexSpan(marker,iSpan); iVertex++) {
-
+    for (auto iVertex = 0u; iVertex < geometry->GetnVertexSpan(marker, iSpan); iVertex++) {
       /*--- find the node related to the vertex ---*/
       const auto iPoint = geometry->turbovertex[marker][iSpan][iVertex]->GetNode();
 
@@ -751,15 +742,15 @@ void CTurbSSTSolver::BCInletMixingPlane(CGeometry *geometry, CSolver **solverCon
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryFull(*config), marker);
 }
 
-void CTurbSSTSolver::BCInletTurbo(CGeometry *geometry, CSolver **solverContainer, CNumerics*,
-                                    CNumerics*, CConfig *config, unsigned short marker) {
+void CTurbSSTSolver::BCInletTurbo(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
+                                  CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto* flowSolver = solverContainer[FLOW_SOL];
   const auto nSpanWiseSections = config->GetnSpanWiseSections();
 
   /*--- Quantities for computing the  kine and omega to impose at the inlet boundary. ---*/
-  CFluidModel *fluidModel = flowSolver->GetFluidModel();
+  CFluidModel* fluidModel = flowSolver->GetFluidModel();
 
   su2double intensity = config->GetTurbulenceIntensityFreeStream();
   su2double viscRatio = config->GetTurb2LamViscRatioFreeStream();
@@ -771,27 +762,25 @@ void CTurbSSTSolver::BCInletTurbo(CGeometry *geometry, CSolver **solverContainer
   for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) ghostSkip[iVertex] = true;
   END_SU2_OMP_FOR
 
-  for (auto iSpan = 0u; iSpan < nSpanWiseSections; iSpan++){
-
+  for (auto iSpan = 0u; iSpan < nSpanWiseSections; iSpan++) {
     /*--- Compute the inflow kine and omega using the span wise averge quntities---*/
 
-    su2double rho       = flowSolver->GetAverageDensity(marker, iSpan);
-    su2double pressure  = flowSolver->GetAveragePressure(marker, iSpan);
-    su2double kine      = flowSolver->GetAverageKine(marker, iSpan);
+    su2double rho = flowSolver->GetAverageDensity(marker, iSpan);
+    su2double pressure = flowSolver->GetAveragePressure(marker, iSpan);
+    su2double kine = flowSolver->GetAverageKine(marker, iSpan);
 
     fluidModel->SetTDStatePrho(pressure, rho);
     su2double muLam = fluidModel->GetLaminarViscosity();
 
     su2double velMag2 = GeometryToolbox::SquaredNorm(nDim, flowSolver->GetAverageTurboVelocity(marker, iSpan));
 
-    su2double kineB  = 3.0/2.0*(velMag2*intensity*intensity);
-    su2double omegaB = rho*kine/(muLam*viscRatio);
+    su2double kineB = 3.0 / 2.0 * (velMag2 * intensity * intensity);
+    su2double omegaB = rho * kine / (muLam * viscRatio);
 
     const su2double valSolutionJ[] = {kineB, omegaB};
 
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-    for (auto iVertex = 0u; iVertex < geometry->GetnVertexSpan(marker,iSpan); iVertex++) {
-
+    for (auto iVertex = 0u; iVertex < geometry->GetnVertexSpan(marker, iSpan); iVertex++) {
       /*--- find the node related to the vertex ---*/
       const auto iPoint = geometry->turbovertex[marker][iSpan][iVertex]->GetNode();
 
@@ -819,8 +808,8 @@ void CTurbSSTSolver::BCInletTurbo(CGeometry *geometry, CSolver **solverContainer
   BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryFull(*config), marker);
 }
 
-void CTurbSSTSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics*,
-                                        CNumerics*, CConfig *config) {
+void CTurbSSTSolver::BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics*, CNumerics*,
+                                      CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (solverContainer[FLOW_SOL] == nullptr) return;
@@ -840,18 +829,15 @@ void CTurbSSTSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverConta
   });
 }
 
-void CTurbSSTSolver::SetInletAtVertex(const su2double *inlet,
-                                     unsigned short iMarker,
-                                     unsigned long iVertex) {
+void CTurbSSTSolver::SetInletAtVertex(const su2double* inlet, unsigned short iMarker, unsigned long iVertex) {
   SU2_ZONE_SCOPED
 
-  inletTurbVars[iMarker][iVertex][0] = inlet[nDim+2+nDim];
-  inletTurbVars[iMarker][iVertex][1] = inlet[nDim+2+nDim+1];
-
+  inletTurbVars[iMarker][iVertex][0] = inlet[nDim + 2 + nDim];
+  inletTurbVars[iMarker][iVertex][1] = inlet[nDim + 2 + nDim + 1];
 }
 
-su2double CTurbSSTSolver::GetInletAtVertex(unsigned short iMarker, unsigned long iVertex,
-                                           const CGeometry* geometry, su2double* inlet) const {
+su2double CTurbSSTSolver::GetInletAtVertex(unsigned short iMarker, unsigned long iVertex, const CGeometry* geometry,
+                                           su2double* inlet) const {
   SU2_ZONE_SCOPED
   const auto tkePosition = nDim + 2 + nDim;
   const auto omegaPosition = tkePosition + 1;
@@ -862,7 +848,8 @@ su2double CTurbSSTSolver::GetInletAtVertex(unsigned short iMarker, unsigned long
 
   su2double normal[MAXNDIM] = {0.0};
   geometry->vertex[iMarker][iVertex]->GetNormal(normal);
-  return GeometryToolbox::Norm(nDim, normal);}
+  return GeometryToolbox::Norm(nDim, normal);
+}
 
 void CTurbSSTSolver::SetUniformInlet(const CConfig* config, unsigned short iMarker) {
   SU2_ZONE_SCOPED
@@ -872,10 +859,9 @@ void CTurbSSTSolver::SetUniformInlet(const CConfig* config, unsigned short iMark
       inletTurbVars[iMarker][iVertex][1] = GetOmegaInf();
     }
   }
-
 }
 
-void CTurbSSTSolver::ComputeUnderRelaxationFactor(CSolver** solverContainer, const CConfig *config) {
+void CTurbSSTSolver::ComputeUnderRelaxationFactor(CSolver** solverContainer, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const su2double allowableRatio = config->GetMaxUpdateFractionSST();

@@ -30,10 +30,8 @@
 #include "CRadVariable.hpp"
 
 class CRadP1Variable : public CRadVariable {
-
-private:
-
-public:
+ private:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -47,11 +45,10 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CRadP1Variable(const su2double energy, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CRadP1Variable(const su2double energy, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
   ~CRadP1Variable(void) override = default;
-
 };

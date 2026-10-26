@@ -36,20 +36,18 @@
  * \author F. Palacios, S.R. Copeland, W. Maier, C. Garbacz
  */
 class CCentLaxNEMO : public CNEMONumerics {
-private:
-
-  su2double *diffU; /*!< \brief Difference of conservative variables. */
+ private:
+  su2double* diffU; /*!< \brief Difference of conservative variables. */
   su2double *meanU, *meanV;
-  su2double *meandPdU;
-  su2double *projFlux;  /*!< \brief Projected inviscid flux tensor. */
-  su2double paramP, paramKappa0; /*!< \brief Artificial dissipation parameters. */
+  su2double* meandPdU;
+  su2double* projFlux;                              /*!< \brief Projected inviscid flux tensor. */
+  su2double paramP, paramKappa0;                    /*!< \brief Artificial dissipation parameters. */
   su2double localLambdaI, localLambdaJ, meanLambda; /*!< \brief Local eigenvalues. */
-  su2double phiI, phiJ, sc0, stretchingFactor; /*!< \brief Streching parameters. */
-  su2double epsilon0, cte; /*!< \brief Artificial dissipation values. */
+  su2double phiI, phiJ, sc0, stretchingFactor;      /*!< \brief Streching parameters. */
+  su2double epsilon0, cte;                          /*!< \brief Artificial dissipation values. */
   bool stretching;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
@@ -58,9 +56,8 @@ public:
    * \param[in] valNPrimVarGrad - Number of primitive gradient variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CCentLaxNEMO(unsigned short valNDim, unsigned short valNVar,
-                unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
-                CConfig *config);
+  CCentLaxNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+               unsigned short valNPrimVarGrad, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -71,5 +68,5 @@ public:
    * \brief Compute the flow residual using a Lax method.
    * \param[in] config - Definition of the particular problem.
    */
-  ResidualType<> ComputeResidual(const CConfig *config) final;
+  ResidualType<> ComputeResidual(const CConfig* config) final;
 };

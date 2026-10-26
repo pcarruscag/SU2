@@ -55,7 +55,7 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] directIter - Direct iteration to load.
    */
   void LoadDynamicSolution(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
-                            unsigned short iInst, int directIter);
+                           unsigned short iInst, int directIter);
 
  public:
   /*!
@@ -97,8 +97,8 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] iInst - Index of the instance.
    * \param[in] crossTerm - Boolean for CrossTerm.
    */
-  void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                      unsigned short iZone, unsigned short iInst, bool crossTerm) override;
+  void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned short iZone,
+                      unsigned short iInst, bool crossTerm) override;
 
   /*!
    * \brief Monitors the convergence and other metrics for the discrete adjoint FEA problem.
@@ -158,8 +158,8 @@ class CDiscAdjFEAIteration final : public CIteration {
    * \param[in] iZone - Index of the zone.
    * \param[in] iInst - Index of the zone.
    */
-  void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
-                      unsigned short iZone, unsigned short iInst) override;
+  void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
+                      unsigned short iInst) override;
 
   /*!
    * \brief Initializes the adjoints of the output variables of the FEM iteration.
@@ -184,5 +184,4 @@ class CDiscAdjFEAIteration final : public CIteration {
    */
   void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
                        unsigned short iZone, unsigned short iInst, RECORDING kindRecording) override;
-
 };

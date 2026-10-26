@@ -29,7 +29,6 @@
 
 #include "CFEAElasticity.hpp"
 
-
 /*!
  * \class CFEALinearElasticity
  * \brief Class for computing the stiffness matrix of a linear, elastic problem.
@@ -38,47 +37,45 @@
  * \version 8.5.0 "Harrier"
  */
 class CFEALinearElasticity : public CFEAElasticity {
-protected:
-  su2activematrix nodalDisplacement;  /*!< \brief Nodal displacements, used to compute nodal stresses. */
+ protected:
+  su2activematrix nodalDisplacement; /*!< \brief Nodal displacements, used to compute nodal stresses. */
 
   /*!
    * \brief Default constructor, protected to avoid instantiation without arguments.
    */
   CFEALinearElasticity() : CFEAElasticity() {}
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEALinearElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+  CFEALinearElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Build the tangent stiffness matrix of an element.
    * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeTangentMatrix(CElement *elementContainer, const CConfig *config) final;
+  void ComputeTangentMatrix(CElement* elementContainer, const CConfig* config) final;
 
   /*!
    * \brief Compute averaged nodal stresses (for post processing).
    * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  su2double ComputeAveragedNodalStress(CElement *elementContainer, const CConfig *config) final;
+  su2double ComputeAveragedNodalStress(CElement* elementContainer, const CConfig* config) final;
 
-private:
+ private:
   /*!
    * \brief Compute the constitutive matrix.
    * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) final;
-
+  void ComputeConstitutiveMatrix(CElement* elementContainer, const CConfig* config) final;
 };
-
 
 /*!
  * \class CFEAMeshElasticity
@@ -88,10 +85,9 @@ private:
  * \version 8.5.0 "Harrier"
  */
 class CFEAMeshElasticity final : public CFEALinearElasticity {
-
   bool elementBased;
 
-public:
+ public:
   /*!
    * \brief Default constructor deleted as instantiation with no argument would not allocate fields.
    */
@@ -103,7 +99,7 @@ public:
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEAMeshElasticity(unsigned short valNDim, unsigned short valNVar, unsigned long nElem, const CConfig *config);
+  CFEAMeshElasticity(unsigned short valNDim, unsigned short valNVar, unsigned long nElem, const CConfig* config);
 
   /*!
    * \brief Set the element-based local Young's modulus in mesh problems
@@ -114,17 +110,16 @@ public:
     if (elementBased) eI[iElem] = valE;
   }
 
-private:
+ private:
   /*!
    * \brief Set element material properties.
    * \param[in] element_container - Element defining the properties.
    * \param[in] config - Definition of the problem.
    */
-  inline void SetElementProperties(const CElement *element, const CConfig *config) override {
+  inline void SetElementProperties(const CElement* element, const CConfig* config) override {
     if (elementBased) {
       e = eI[element->GetIProp()];
       ComputeLameParameters();
     }
   }
-
 };

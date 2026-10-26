@@ -34,17 +34,15 @@
  * \author F. Palacios, T. Economon.
  */
 class CBaselineSolver final : public CSolver {
-protected:
-
-  CBaselineVariable* nodes = nullptr;   /*!< \brief Variables of the baseline solver. */
+ protected:
+  CBaselineVariable* nodes = nullptr; /*!< \brief Variables of the baseline solver. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
    */
   inline CVariable* GetBaseClassPointerToNodes() override { return nodes; }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -55,7 +53,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CBaselineSolver(CGeometry *geometry, CConfig *config);
+  CBaselineSolver(CGeometry* geometry, CConfig* config);
 
   /*!
    * \overload
@@ -64,7 +62,7 @@ public:
    * \param[in] nVar - Number of variables.
    * \param[in] fieldNames - Vector of variable names.
    */
-  CBaselineSolver(CGeometry *geometry, CConfig *config, unsigned short nvar, vector<string> fieldNames);
+  CBaselineSolver(CGeometry* geometry, CConfig* config, unsigned short nvar, vector<string> fieldNames);
 
   /*!
    * \brief Destructor of the class.
@@ -79,11 +77,7 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 
   /*!
    * \brief Load a FSI solution from a restart file.
@@ -92,12 +86,11 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current external iteration number.
    */
-  void LoadRestartFSI(CGeometry *geometry, CConfig *config, int iter) final;
+  void LoadRestartFSI(CGeometry* geometry, CConfig* config, int iter) final;
 
   /*!
    * \brief Set the number of variables and string names from the restart file.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetOutputVariables(CGeometry *geometry, CConfig *config);
-
+  void SetOutputVariables(CGeometry* geometry, CConfig* config);
 };

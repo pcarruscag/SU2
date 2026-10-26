@@ -62,399 +62,417 @@ using namespace std;
  */
 
 class CConfig {
-private:
+ private:
   SU2_MPI::Comm su2Communicator; /*!< \brief MPI communicator of SU2.*/
-  int rank, size;                 /*!< \brief MPI rank and size.*/
+  int rank, size;                /*!< \brief MPI rank and size.*/
   bool baseConfig;
-  Su2Component kindSU2;        /*!< \brief Kind of SU2 software component.*/
-  unsigned short refNonDim;      /*!< \brief Kind of non dimensionalization.*/
-  unsigned short refIncNonDim;  /*!< \brief Kind of non dimensionalization.*/
+  Su2Component kindSU2;                         /*!< \brief Kind of SU2 software component.*/
+  unsigned short refNonDim;                     /*!< \brief Kind of non dimensionalization.*/
+  unsigned short refIncNonDim;                  /*!< \brief Kind of non dimensionalization.*/
   unsigned short kindAverageProcess;            /*!< \brief Kind of mixing process.*/
   unsigned short kindPerformanceAverageProcess; /*!< \brief Kind of mixing process.*/
   unsigned short kindMixingPlaneInterface;      /*!< \brief Kind of mixing process.*/
   unsigned short kindSpanWise;                  /*!< \brief Kind of span-wise section computation.*/
-  unsigned short iZone, nZone;    /*!< \brief Number of zones in the mesh. */
-  unsigned short nZoneSpecified;  /*!< \brief Number of zones that are specified in config file. */
-  su2double highliteArea;        /*!< \brief Highlite area. */
-  su2double fanPolyEff;         /*!< \brief Fan polytropic effeciency. */
-  su2double minLogResidual;       /*!< \brief Minimum value of the log residual. */
-  su2double eaScaleFactor;       /*!< \brief Equivalent Area scaling factor */
-  su2double adjointLimit;         /*!< \brief Adjoint variable limit */
-  string* convField;              /*!< \brief Field used for convergence check.*/
-  string fluidName;               /*!< \brief name of the applied fluid. */
-  CanteraOptions canteraParsedOptions; /*!< \brief Options of the Cantera detailed chemistry model. */
+  unsigned short iZone, nZone;                  /*!< \brief Number of zones in the mesh. */
+  unsigned short nZoneSpecified;                /*!< \brief Number of zones that are specified in config file. */
+  su2double highliteArea;                       /*!< \brief Highlite area. */
+  su2double fanPolyEff;                         /*!< \brief Fan polytropic effeciency. */
+  su2double minLogResidual;                     /*!< \brief Minimum value of the log residual. */
+  su2double eaScaleFactor;                      /*!< \brief Equivalent Area scaling factor */
+  su2double adjointLimit;                       /*!< \brief Adjoint variable limit */
+  string* convField;                            /*!< \brief Field used for convergence check.*/
+  string fluidName;                             /*!< \brief name of the applied fluid. */
+  CanteraOptions canteraParsedOptions;          /*!< \brief Options of the Cantera detailed chemistry model. */
 
-  string* wndConvField;              /*!< \brief Function where to apply the windowed convergence criteria for the time average of the unsteady (single zone) flow problem. */
-  unsigned short nConvField;         /*!< \brief Number of fields used to monitor convergence.*/
-  unsigned short nWndConvField;      /*!< \brief Number of fields used to monitor time convergence.*/
-  unsigned short wndCauchyElems;   /*!< \brief Number of elements to evaluate in the time iteration  for convergence of the time average of the unsteady (single zone)´ flow problem.  */
-  su2double wndCauchyEps;          /*!< \brief Epsilon used for the convergence of the time average of the unsteady (single zone)´ flow problem. */
-  unsigned long wndStartConvIter;  /*!< \brief Start convergence criteria at this iteration after Start_Iter_Wnd. */
-  bool wndCauchyCrit;              /*!< \brief True => Cauchy criterion is used for time average objective function in unsteady flows. */
+  string* wndConvField; /*!< \brief Function where to apply the windowed convergence criteria for the time average of
+                           the unsteady (single zone) flow problem. */
+  unsigned short nConvField;     /*!< \brief Number of fields used to monitor convergence.*/
+  unsigned short nWndConvField;  /*!< \brief Number of fields used to monitor time convergence.*/
+  unsigned short wndCauchyElems; /*!< \brief Number of elements to evaluate in the time iteration  for convergence of
+                                    the time average of the unsteady (single zone)´ flow problem.  */
+  su2double wndCauchyEps; /*!< \brief Epsilon used for the convergence of the time average of the unsteady (single
+                             zone)´ flow problem. */
+  unsigned long wndStartConvIter; /*!< \brief Start convergence criteria at this iteration after Start_Iter_Wnd. */
+  bool wndCauchyCrit; /*!< \brief True => Cauchy criterion is used for time average objective function in unsteady
+                         flows. */
 
-  bool mgAdjointFlow;              /*!< \brief MG with the adjoint flow problem */
-  su2double *pressureLimits,
-  *densityLimits,
-  temperatureLimits[2];           /*!< \brief Limits for the primitive variables */
-  bool actDiskDoubleSurface;     /*!< \brief actuator disk double surface  */
-  bool engineHalfModel;          /*!< \brief only half model is in the computational grid  */
-  bool actDiskSU2DEF;           /*!< \brief actuator disk double surface  */
-  unsigned short nFFDIter;       /*!< \brief Iteration for the point inversion problem. */
-  unsigned short ffdBlending;    /*!< \brief Kind of FFD Blending function. */
-  su2double ffdTol;              /*!< \brief Tolerance in the point inversion problem. */
-  bool ffdIntPrev;                       /*!< \brief Enables self-intersection prevention procedure within the FFD box. */
-  unsigned short ffdIntPrevMaxIter;     /*!< \brief Amount of iterations for FFD box self-intersection prevention procedure. */
-  unsigned short ffdIntPrevMaxDepth;    /*!< \brief Maximum recursion depth for FFD box self-intersection procedure. */
-  bool convexityCheck;                    /*!< \brief Enables convexity check on all mesh elements. */
+  bool mgAdjointFlow;                                              /*!< \brief MG with the adjoint flow problem */
+  su2double *pressureLimits, *densityLimits, temperatureLimits[2]; /*!< \brief Limits for the primitive variables */
+  bool actDiskDoubleSurface;                                       /*!< \brief actuator disk double surface  */
+  bool engineHalfModel;       /*!< \brief only half model is in the computational grid  */
+  bool actDiskSU2DEF;         /*!< \brief actuator disk double surface  */
+  unsigned short nFFDIter;    /*!< \brief Iteration for the point inversion problem. */
+  unsigned short ffdBlending; /*!< \brief Kind of FFD Blending function. */
+  su2double ffdTol;           /*!< \brief Tolerance in the point inversion problem. */
+  bool ffdIntPrev;            /*!< \brief Enables self-intersection prevention procedure within the FFD box. */
+  unsigned short
+      ffdIntPrevMaxIter; /*!< \brief Amount of iterations for FFD box self-intersection prevention procedure. */
+  unsigned short ffdIntPrevMaxDepth;     /*!< \brief Maximum recursion depth for FFD box self-intersection procedure. */
+  bool convexityCheck;                   /*!< \brief Enables convexity check on all mesh elements. */
   unsigned short convexityCheckMaxIter;  /*!< \brief Amount of iterations for convexity check in deformations. */
   unsigned short convexityCheckMaxDepth; /*!< \brief Maximum recursion depth for convexity check in deformations.*/
   su2double optRelaxFactor;              /*!< \brief Scale factor for the line search. */
-  su2double optLineSearchBound;         /*!< \brief Bounds for the line search. */
+  su2double optLineSearchBound;          /*!< \brief Bounds for the line search. */
   su2double startTime;
-  bool continuousAdjoint,   /*!< \brief Flag to know if the code is solving an adjoint problem. */
-  viscous,                  /*!< \brief Flag to know if the code is solving a viscous problem. */
-  equivArea,                /*!< \brief Flag to know if the code is going to compute and plot the equivalent area. */
-  engine,                   /*!< \brief Flag to know if the code is going to compute a problem with engine. */
-  invDesignCp,             /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
-  invDesignHeatFlux,       /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
-  windGust,                /*!< \brief Flag to know if there is a wind gust. */
-  turbFixedValues,        /*!< \brief Flag to know if there are fixed values for turbulence quantities in one half-plane. */
-  aeroelasticSimulation,   /*!< \brief Flag to know if there is an aeroelastic simulation. */
-  weaklyCoupledHeat,      /*!< \brief Flag to know if a heat equation should be weakly coupled to the incompressible solver. */
-  rotatingFrame,           /*!< \brief Flag to know if there is a rotating frame. */
-  poissonSolver,            /*!< \brief Flag to know if we are solving  poisson forces  in plasma solver. */
-  lowMachPrecon,          /*!< \brief Flag to know if we are using a low Mach number preconditioner. */
-  lowMachCorr,            /*!< \brief Flag to know if we are using a low Mach number correction. */
-  gravityForce,             /*!< \brief Flag to know if the gravity force is incuded in the formulation. */
-  vorticityConfinement,     /*!< \brief Flag to know if the Vorticity Confinement is included in the formulation. */
-  subsonicEngine,           /*!< \brief Engine intake subsonic region. */
-  frozenViscCont,         /*!< \brief Flag for cont. adjoint problem with/without frozen viscosity. */
-  frozenViscDisc,         /*!< \brief Flag for disc. adjoint problem with/without frozen viscosity. */
-  frozenLimiterDisc,      /*!< \brief Flag for disc. adjoint problem with/without frozen limiter. */
-  inconsistentDisc,        /*!< \brief Use an inconsistent (primal/dual) discrete adjoint formulation. */
-  sensRemoveSharp,        /*!< \brief Flag for removing or not the sharp edges from the sensitivity computation. */
-  holdGridFixed,           /*!< \brief Flag hold fixed some part of the mesh during the deformation. */
-  axisymmetric,             /*!< \brief Flag for axisymmetric calculations */
-  enableCuda,              /*!< \brief Flag for switching GPU computing*/
-  integratedHeatFlux,      /*!< \brief Flag for heat flux BC whether it deals with integrated values.*/
-  pressureBased;           /*!< \brief Flag to check if we are using a pressure-based system.*/
-  su2double buffetK;       /*!< \brief Sharpness coefficient for buffet sensor.*/
-  su2double buffetLambda;  /*!< \brief Offset parameter for buffet sensor.*/
-  su2double dampEngineInflow;   /*!< \brief Damping factor for the engine inlet. */
-  su2double dampEngineExhaust;  /*!< \brief Damping factor for the engine exhaust. */
-  unsigned long bcEvalFreq;      /*!< \brief Evaluation frequency for Engine and Actuator disk markers. */
-  su2double dampResRestric,     /*!< \brief Damping factor for the residual restriction. */
-  dampCorrecProlong;            /*!< \brief Damping factor for the correction prolongation. */
-  su2double positionPlane;    /*!< \brief Position of the Near-Field (y coordinate 2D, and z coordinate 3D). */
-  su2double weightCd;          /*!< \brief Weight of the drag coefficient. */
-  su2double dCDDCL;           /*!< \brief Fixed Cl mode derivate . */
-  su2double dCMxDCL;          /*!< \brief Fixed Cl mode derivate. */
-  su2double dCMyDCL;          /*!< \brief Fixed Cl mode derivate. */
-  su2double dCMzDCL;          /*!< \brief Fixed Cl mode derivate. */
-  su2double clTarget;         /*!< \brief Fixed Cl mode Target Cl. */
-  su2double confinementParam; /*!< \brief Confinement paramenter for Vorticity Confinement method. */
-  TimeMarching timeMarching;        /*!< \brief Steady or unsteady (time stepping or dual time stepping) computation. */
-  su2double fixAzimuthalLine;        /*!< \brief Fix an azimuthal line due to misalignments of the nearfield. */
-  su2double **dvValue;              /*!< \brief Previous value of the design variable. */
-  su2double venkatLimiterCoeff;     /*!< \brief Limiter coefficient */
-  unsigned long limiterIter;         /*!< \brief Freeze the value of the limiter after a number of iterations */
-  su2double adjSharpLimiterCoeff;   /*!< \brief Coefficient to identify the limit of a sharp edge. */
+  bool continuousAdjoint, /*!< \brief Flag to know if the code is solving an adjoint problem. */
+      viscous,            /*!< \brief Flag to know if the code is solving a viscous problem. */
+      equivArea,          /*!< \brief Flag to know if the code is going to compute and plot the equivalent area. */
+      engine,             /*!< \brief Flag to know if the code is going to compute a problem with engine. */
+      invDesignCp,        /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
+      invDesignHeatFlux,  /*!< \brief Flag to know if the code is going to compute and plot the inverse design. */
+      windGust,           /*!< \brief Flag to know if there is a wind gust. */
+      turbFixedValues, /*!< \brief Flag to know if there are fixed values for turbulence quantities in one half-plane.
+                        */
+      aeroelasticSimulation,  /*!< \brief Flag to know if there is an aeroelastic simulation. */
+      weaklyCoupledHeat,      /*!< \brief Flag to know if a heat equation should be weakly coupled to the incompressible
+                                 solver. */
+      rotatingFrame,          /*!< \brief Flag to know if there is a rotating frame. */
+      poissonSolver,          /*!< \brief Flag to know if we are solving  poisson forces  in plasma solver. */
+      lowMachPrecon,          /*!< \brief Flag to know if we are using a low Mach number preconditioner. */
+      lowMachCorr,            /*!< \brief Flag to know if we are using a low Mach number correction. */
+      gravityForce,           /*!< \brief Flag to know if the gravity force is incuded in the formulation. */
+      vorticityConfinement,   /*!< \brief Flag to know if the Vorticity Confinement is included in the formulation. */
+      subsonicEngine,         /*!< \brief Engine intake subsonic region. */
+      frozenViscCont,         /*!< \brief Flag for cont. adjoint problem with/without frozen viscosity. */
+      frozenViscDisc,         /*!< \brief Flag for disc. adjoint problem with/without frozen viscosity. */
+      frozenLimiterDisc,      /*!< \brief Flag for disc. adjoint problem with/without frozen limiter. */
+      inconsistentDisc,       /*!< \brief Use an inconsistent (primal/dual) discrete adjoint formulation. */
+      sensRemoveSharp,        /*!< \brief Flag for removing or not the sharp edges from the sensitivity computation. */
+      holdGridFixed,          /*!< \brief Flag hold fixed some part of the mesh during the deformation. */
+      axisymmetric,           /*!< \brief Flag for axisymmetric calculations */
+      enableCuda,             /*!< \brief Flag for switching GPU computing*/
+      integratedHeatFlux,     /*!< \brief Flag for heat flux BC whether it deals with integrated values.*/
+      pressureBased;          /*!< \brief Flag to check if we are using a pressure-based system.*/
+  su2double buffetK;          /*!< \brief Sharpness coefficient for buffet sensor.*/
+  su2double buffetLambda;     /*!< \brief Offset parameter for buffet sensor.*/
+  su2double dampEngineInflow; /*!< \brief Damping factor for the engine inlet. */
+  su2double dampEngineExhaust;    /*!< \brief Damping factor for the engine exhaust. */
+  unsigned long bcEvalFreq;       /*!< \brief Evaluation frequency for Engine and Actuator disk markers. */
+  su2double dampResRestric,       /*!< \brief Damping factor for the residual restriction. */
+      dampCorrecProlong;          /*!< \brief Damping factor for the correction prolongation. */
+  su2double positionPlane;        /*!< \brief Position of the Near-Field (y coordinate 2D, and z coordinate 3D). */
+  su2double weightCd;             /*!< \brief Weight of the drag coefficient. */
+  su2double dCDDCL;               /*!< \brief Fixed Cl mode derivate . */
+  su2double dCMxDCL;              /*!< \brief Fixed Cl mode derivate. */
+  su2double dCMyDCL;              /*!< \brief Fixed Cl mode derivate. */
+  su2double dCMzDCL;              /*!< \brief Fixed Cl mode derivate. */
+  su2double clTarget;             /*!< \brief Fixed Cl mode Target Cl. */
+  su2double confinementParam;     /*!< \brief Confinement paramenter for Vorticity Confinement method. */
+  TimeMarching timeMarching;      /*!< \brief Steady or unsteady (time stepping or dual time stepping) computation. */
+  su2double fixAzimuthalLine;     /*!< \brief Fix an azimuthal line due to misalignments of the nearfield. */
+  su2double** dvValue;            /*!< \brief Previous value of the design variable. */
+  su2double venkatLimiterCoeff;   /*!< \brief Limiter coefficient */
+  unsigned long limiterIter;      /*!< \brief Freeze the value of the limiter after a number of iterations */
+  su2double adjSharpLimiterCoeff; /*!< \brief Coefficient to identify the limit of a sharp edge. */
   unsigned short systemMeasurements; /*!< \brief System of measurements. */
-  EnumRegime kindRegime;           /*!< \brief Kind of flow regime: in/compressible. */
-  unsigned short *kindObjFunc;      /*!< \brief Kind of objective function. */
-  su2double *weightObjFunc;         /*!< \brief Weight applied to objective function. */
-  unsigned short kindSensSmooth;    /*!< \brief Kind of sensitivity smoothing technique. */
-  unsigned short continuousEqns;    /*!< \brief Which equations to treat continuously (Hybrid adjoint)*/
-  unsigned short discreteEqns;      /*!< \brief Which equations to treat discretely (Hybrid adjoint). */
-  unsigned short *designVariable;   /*!< \brief Kind of design variable. */
+  EnumRegime kindRegime;             /*!< \brief Kind of flow regime: in/compressible. */
+  unsigned short* kindObjFunc;       /*!< \brief Kind of objective function. */
+  su2double* weightObjFunc;          /*!< \brief Weight applied to objective function. */
+  unsigned short kindSensSmooth;     /*!< \brief Kind of sensitivity smoothing technique. */
+  unsigned short continuousEqns;     /*!< \brief Which equations to treat continuously (Hybrid adjoint)*/
+  unsigned short discreteEqns;       /*!< \brief Which equations to treat discretely (Hybrid adjoint). */
+  unsigned short* designVariable;    /*!< \brief Kind of design variable. */
   unsigned short nTimeInstances;     /*!< \brief Number of periodic time instances for  harmonic balance. */
-  su2double harmonicBalancePeriod;  /*!< \brief Period of oscillation to be used with harmonic balance computations. */
-  su2double deltaUnstTime,          /*!< \brief Time step for unsteady computations. */
-  deltaUnstTimeND;                  /*!< \brief Time step for unsteady computations (non dimensional). */
-  su2double totalUnstTime,       /*!< \brief Total time for unsteady computations. */
-  totalUnstTimeND;               /*!< \brief Total time for unsteady computations (non dimensional). */
-  su2double currentUnstTime,     /*!< \brief Global time of the unsteady simulation. */
-  currentUnstTimeND;             /*!< \brief Global time of the unsteady simulation. */
-  unsigned short nMarkerEuler,   /*!< \brief Number of Euler wall markers. */
-  nMarkerFarField,               /*!< \brief Number of far-field markers. */
-  nMarkerCustom,                 /*!< \brief Number of custom markers. */
-  nMarkerSymWall,                /*!< \brief Number of symmetry wall markers. */
-  nMarkerPerBound,               /*!< \brief Number of periodic boundary markers. */
-  nMarkerMixingPlaneInterface,   /*!< \brief Number of mixing plane interface boundary markers. */
-  nMarkerTurbomachinery,         /*!< \brief Number turbomachinery markers. */
-  nMarkerTurboPerformance,       /*!< \brief Number of turboperformance markers. */
-  nSpanWiseSectionsUser,         /*!< \brief Number of spanwise sections to compute 3D BC and Performance for turbomachinery   */
-  nMarkerShroud,                 /*!< \brief Number of shroud markers to set grid velocity to 0.*/
-  nMarkerNearFieldBound,         /*!< \brief Number of near field boundary markers. */
-  nMarkerActDiskInlet,           /*!< \brief Number of actuator disk inlet markers. */
-  nMarkerActDiskOutlet,          /*!< \brief Number of actuator disk outlet markers. */
-  nMarkerActDiskBemInletCG,     /*!< \brief Number of actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_CG. */
-  nMarkerActDiskBemOutletCG,    /*!< \brief Number of actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_CG. */
-  nMarkerActDiskBemInletAxis,   /*!< \brief Number of actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_AXIS. */
-  nMarkerActDiskBemOutletAxis,  /*!< \brief Number of actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_AXIS. */
-  nMarkerDeformMeshSymPlane,  /*!< \brief Number of markers with symmetric deformation */
-  nMarkerDeformMesh,            /*!< \brief Number of deformable markers at the boundary. */
-  nMarkerDeformMeshInternal,   /*!< \brief Number of internal markers allowed to freely deform. */
-  nMarkerFluidLoad,             /*!< \brief Number of markers in which the flow load is computed/employed. */
-  nMarkerFluidInterfaceBound,   /*!< \brief Number of fluid interface markers. */
-  nMarkerCHTInterface,           /*!< \brief Number of conjugate heat transfer interface markers. */
-  nMarkerContactResistance,      /*!< \brief Number of CHT interfaces with contact resistance. */
-  nMarkerInlet,                  /*!< \brief Number of inlet flow markers. */
-  nMarkerInletSpecies,          /*!< \brief Number of inlet species markers. */
-  nSpeciesPerInlet,             /*!< \brief Number of species defined per inlet markers. */
-  nMarkerWallSpecies,           /*!< \brief Number of wall species markers. */
-  nSpeciesPerWall,              /*!< \brief Number of species defined per wall markers. */
-  nMarkerInletTurb,             /*!< \brief Number of inlet turbulent markers. */
-  nTurbProperties,               /*!< \brief Number of turbulent properties per inlet markers. */
-  nMarkerRiemann,                /*!< \brief Number of Riemann flow markers. */
-  nMarkerGiles,                  /*!< \brief Number of Giles flow markers. */
-  nRelaxFactorGiles,             /*!< \brief Number of relaxation factors for Giles markers. */
-  nMarkerSupersonicInlet,       /*!< \brief Number of supersonic inlet flow markers. */
-  nMarkerSupersonicOutlet,      /*!< \brief Number of supersonic outlet flow markers. */
-  nMarkerOutlet,                 /*!< \brief Number of outlet flow markers. */
-  nMarkerSmoluchowskiMaxwell,   /*!< \brief Number of smoluchowski/maxwell wall boundaries. */
-  nMarkerIsothermal,             /*!< \brief Number of isothermal wall boundaries. */
-  nMarkerHeatFlux,               /*!< \brief Number of constant heat flux wall boundaries. */
-  nMarkerHeatTransfer,           /*!< \brief Number of heat-transfer/convection wall boundaries. */
-  nMarkerEngineExhaust,          /*!< \brief Number of nacelle exhaust flow markers. */
-  nMarkerEngineInflow,           /*!< \brief Number of nacelle inflow flow markers. */
-  nMarkerClamped,                /*!< \brief Number of clamped markers in the FEM. */
-  nMarkerDisplacement,           /*!< \brief Number of displacement surface markers. */
-  nMarkerLoad,                   /*!< \brief Number of load surface markers. */
-  nMarkerDamper,                 /*!< \brief Number of damper surface markers. */
-  nMarkerLoadDir,               /*!< \brief Number of load surface markers defined by magnitude and direction. */
-  nMarkerDispDir,               /*!< \brief Number of load surface markers defined by magnitude and direction. */
-  nMarkerInternal,               /*!< \brief Number of internal flow markers. */
-  nMarkerAll,                    /*!< \brief Total number of markers using the grid information. */
-  nMarkerMax,                    /*!< \brief Max number of number of markers using the grid information. */
-  nMarkerCfgFile;                /*!< \brief Total number of markers using the config file (note that in
-                                        parallel computations this number can be different from nMarker_All). */
+  su2double harmonicBalancePeriod;   /*!< \brief Period of oscillation to be used with harmonic balance computations. */
+  su2double deltaUnstTime,           /*!< \brief Time step for unsteady computations. */
+      deltaUnstTimeND;               /*!< \brief Time step for unsteady computations (non dimensional). */
+  su2double totalUnstTime,           /*!< \brief Total time for unsteady computations. */
+      totalUnstTimeND;               /*!< \brief Total time for unsteady computations (non dimensional). */
+  su2double currentUnstTime,         /*!< \brief Global time of the unsteady simulation. */
+      currentUnstTimeND;             /*!< \brief Global time of the unsteady simulation. */
+  unsigned short nMarkerEuler,       /*!< \brief Number of Euler wall markers. */
+      nMarkerFarField,               /*!< \brief Number of far-field markers. */
+      nMarkerCustom,                 /*!< \brief Number of custom markers. */
+      nMarkerSymWall,                /*!< \brief Number of symmetry wall markers. */
+      nMarkerPerBound,               /*!< \brief Number of periodic boundary markers. */
+      nMarkerMixingPlaneInterface,   /*!< \brief Number of mixing plane interface boundary markers. */
+      nMarkerTurbomachinery,         /*!< \brief Number turbomachinery markers. */
+      nMarkerTurboPerformance,       /*!< \brief Number of turboperformance markers. */
+      nSpanWiseSectionsUser, /*!< \brief Number of spanwise sections to compute 3D BC and Performance for turbomachinery
+                              */
+      nMarkerShroud,         /*!< \brief Number of shroud markers to set grid velocity to 0.*/
+      nMarkerNearFieldBound, /*!< \brief Number of near field boundary markers. */
+      nMarkerActDiskInlet,   /*!< \brief Number of actuator disk inlet markers. */
+      nMarkerActDiskOutlet,  /*!< \brief Number of actuator disk outlet markers. */
+      nMarkerActDiskBemInletCG,  /*!< \brief Number of actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_CG.
+                                  */
+      nMarkerActDiskBemOutletCG, /*!< \brief Number of actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_CG.
+                                  */
+      nMarkerActDiskBemInletAxis,  /*!< \brief Number of actuator disk BEM inlet markers passed to
+                                      MARKER_ACTDISK_BEM_AXIS. */
+      nMarkerActDiskBemOutletAxis, /*!< \brief Number of actuator disk BEM outlet markers passed to
+                                      MARKER_ACTDISK_BEM_AXIS. */
+      nMarkerDeformMeshSymPlane,   /*!< \brief Number of markers with symmetric deformation */
+      nMarkerDeformMesh,           /*!< \brief Number of deformable markers at the boundary. */
+      nMarkerDeformMeshInternal,   /*!< \brief Number of internal markers allowed to freely deform. */
+      nMarkerFluidLoad,            /*!< \brief Number of markers in which the flow load is computed/employed. */
+      nMarkerFluidInterfaceBound,  /*!< \brief Number of fluid interface markers. */
+      nMarkerCHTInterface,         /*!< \brief Number of conjugate heat transfer interface markers. */
+      nMarkerContactResistance,    /*!< \brief Number of CHT interfaces with contact resistance. */
+      nMarkerInlet,                /*!< \brief Number of inlet flow markers. */
+      nMarkerInletSpecies,         /*!< \brief Number of inlet species markers. */
+      nSpeciesPerInlet,            /*!< \brief Number of species defined per inlet markers. */
+      nMarkerWallSpecies,          /*!< \brief Number of wall species markers. */
+      nSpeciesPerWall,             /*!< \brief Number of species defined per wall markers. */
+      nMarkerInletTurb,            /*!< \brief Number of inlet turbulent markers. */
+      nTurbProperties,             /*!< \brief Number of turbulent properties per inlet markers. */
+      nMarkerRiemann,              /*!< \brief Number of Riemann flow markers. */
+      nMarkerGiles,                /*!< \brief Number of Giles flow markers. */
+      nRelaxFactorGiles,           /*!< \brief Number of relaxation factors for Giles markers. */
+      nMarkerSupersonicInlet,      /*!< \brief Number of supersonic inlet flow markers. */
+      nMarkerSupersonicOutlet,     /*!< \brief Number of supersonic outlet flow markers. */
+      nMarkerOutlet,               /*!< \brief Number of outlet flow markers. */
+      nMarkerSmoluchowskiMaxwell,  /*!< \brief Number of smoluchowski/maxwell wall boundaries. */
+      nMarkerIsothermal,           /*!< \brief Number of isothermal wall boundaries. */
+      nMarkerHeatFlux,             /*!< \brief Number of constant heat flux wall boundaries. */
+      nMarkerHeatTransfer,         /*!< \brief Number of heat-transfer/convection wall boundaries. */
+      nMarkerEngineExhaust,        /*!< \brief Number of nacelle exhaust flow markers. */
+      nMarkerEngineInflow,         /*!< \brief Number of nacelle inflow flow markers. */
+      nMarkerClamped,              /*!< \brief Number of clamped markers in the FEM. */
+      nMarkerDisplacement,         /*!< \brief Number of displacement surface markers. */
+      nMarkerLoad,                 /*!< \brief Number of load surface markers. */
+      nMarkerDamper,               /*!< \brief Number of damper surface markers. */
+      nMarkerLoadDir,              /*!< \brief Number of load surface markers defined by magnitude and direction. */
+      nMarkerDispDir,              /*!< \brief Number of load surface markers defined by magnitude and direction. */
+      nMarkerInternal,             /*!< \brief Number of internal flow markers. */
+      nMarkerAll,                  /*!< \brief Total number of markers using the grid information. */
+      nMarkerMax,                  /*!< \brief Max number of number of markers using the grid information. */
+      nMarkerCfgFile;              /*!< \brief Total number of markers using the config file (note that in
+                                          parallel computations this number can be different from nMarker_All). */
 
   bool inletFromFile;         /*!< \brief True if the inlet profile is to be loaded from a file. */
-  string inletFilename;        /*!< \brief Filename specifying an inlet profile. */
+  string inletFilename;       /*!< \brief Filename specifying an inlet profile. */
   su2double inletMatchingTol; /*!< \brief Tolerance used when matching a point to a point from the inlet file. */
-  string actDiskFileName;      /*!< \brief Filename specifying an actuator disk. */
+  string actDiskFileName;     /*!< \brief Filename specifying an actuator disk. */
 
-  string *markerEuler,           /*!< \brief Euler wall markers. */
-  *markerFarField,               /*!< \brief Far field markers. */
-  *markerCustom,
-  *markerSymWall,                /*!< \brief Symmetry wall markers. */
-  *markerPerBound,               /*!< \brief Periodic boundary markers. */
-  *markerPerDonor,               /*!< \brief Rotationally periodic boundary donor markers. */
-  *markerMixingPlaneInterface,   /*!< \brief MixingPlane interface boundary markers. */
-  *markerTurboBoundIn,           /*!< \brief Turbomachinery performance boundary markers. */
-  *markerTurboBoundOut,          /*!< \brief Turbomachinery performance boundary donor markers. */
-  *markerTurbomachinery,         /*!< \breif Turbomachinery markers */
-  *markerNearFieldBound,         /*!< \brief Near Field boundaries markers. */
-  *markerDeformMesh,            /*!< \brief Deformable markers at the boundary. */
-  *markerDeformMeshSymPlane,  /*!< \brief Marker with symmetric deformation. */
-  *markerDeformMeshInternal,   /*!< \brief Internal marker allowed to freely deform. */
-  *markerFluidLoad,             /*!< \brief Markers in which the flow load is computed/employed. */
-  *markerFluidInterfaceBound,   /*!< \brief Fluid interface markers. */
-  *markerCHTInterface,           /*!< \brief Conjugate heat transfer interface markers. */
-  *markerActDiskInlet,           /*!< \brief Actuator disk inlet markers. */
-  *markerActDiskOutlet,          /*!< \brief Actuator disk outlet markers. */
-  *markerActDiskBemInletCG,     /*!< \brief Actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_CG. */
-  *markerActDiskBemOutletCG,    /*!< \brief Actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_CG. */
-  *markerActDiskBemInletAxis,   /*!< \brief Actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_AXIS. */
-  *markerActDiskBemOutletAxis,  /*!< \brief Actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_AXIS. */
-  *markerInlet,                  /*!< \brief Inlet flow markers. */
-  *markerInletSpecies,          /*!< \brief Inlet species markers. */
-  *markerWallSpecies,           /*!< \brief Wall species markers. */
-  *markerInletTurb,             /*!< \brief Inlet turbulent markers. */
-  *markerRiemann,                /*!< \brief Riemann markers. */
-  *markerGiles,                  /*!< \brief Giles markers. */
-  *markerShroud,                 /*!< \brief Shroud markers. */
-  *markerSupersonicInlet,       /*!< \brief Supersonic inlet flow markers. */
-  *markerSupersonicOutlet,      /*!< \brief Supersonic outlet flow markers. */
-  *markerOutlet,                 /*!< \brief Outlet flow markers. */
-  *markerSmoluchowskiMaxwell,   /*!< \brief Smoluchowski/Maxwell wall markers. */
-  *markerIsothermal,             /*!< \brief Isothermal wall markers. */
-  *markerHeatFlux,               /*!< \brief Constant heat flux wall markers. */
-  *markerHeatTransfer,           /*!< \brief Heat-transfer/convection markers. */
-  *markerRoughWall,              /*!< \brief Constant heat flux wall markers. */
-  *markerEngineInflow,           /*!< \brief Engine Inflow flow markers. */
-  *markerEngineExhaust,          /*!< \brief Engine Exhaust flow markers. */
-  *markerClamped,                /*!< \brief Clamped markers. */
-  *markerDisplacement,           /*!< \brief Displacement markers. */
-  *markerLoad,                   /*!< \brief Load markers. */
-  *markerDamper,                 /*!< \brief Damper markers. */
-  *markerLoadDir,               /*!< \brief Load markers defined in cartesian coordinates. */
-  *markerDispDir,               /*!< \brief Load markers defined in cartesian coordinates. */
-  *markerLoadSine,              /*!< \brief Sine-wave loaded markers defined in cartesian coordinates. */
-  *markerInternal,               /*!< \brief Internal flow markers. */
-  *markerAllTagBound;           /*!< \brief Global index for markers using grid information. */
+  string *markerEuler,               /*!< \brief Euler wall markers. */
+      *markerFarField,               /*!< \brief Far field markers. */
+      *markerCustom, *markerSymWall, /*!< \brief Symmetry wall markers. */
+      *markerPerBound,               /*!< \brief Periodic boundary markers. */
+      *markerPerDonor,               /*!< \brief Rotationally periodic boundary donor markers. */
+      *markerMixingPlaneInterface,   /*!< \brief MixingPlane interface boundary markers. */
+      *markerTurboBoundIn,           /*!< \brief Turbomachinery performance boundary markers. */
+      *markerTurboBoundOut,          /*!< \brief Turbomachinery performance boundary donor markers. */
+      *markerTurbomachinery,         /*!< \breif Turbomachinery markers */
+      *markerNearFieldBound,         /*!< \brief Near Field boundaries markers. */
+      *markerDeformMesh,             /*!< \brief Deformable markers at the boundary. */
+      *markerDeformMeshSymPlane,     /*!< \brief Marker with symmetric deformation. */
+      *markerDeformMeshInternal,     /*!< \brief Internal marker allowed to freely deform. */
+      *markerFluidLoad,              /*!< \brief Markers in which the flow load is computed/employed. */
+      *markerFluidInterfaceBound,    /*!< \brief Fluid interface markers. */
+      *markerCHTInterface,           /*!< \brief Conjugate heat transfer interface markers. */
+      *markerActDiskInlet,           /*!< \brief Actuator disk inlet markers. */
+      *markerActDiskOutlet,          /*!< \brief Actuator disk outlet markers. */
+      *markerActDiskBemInletCG,      /*!< \brief Actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_CG. */
+      *markerActDiskBemOutletCG,     /*!< \brief Actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_CG. */
+      *markerActDiskBemInletAxis,    /*!< \brief Actuator disk BEM inlet markers passed to MARKER_ACTDISK_BEM_AXIS. */
+      *markerActDiskBemOutletAxis,   /*!< \brief Actuator disk BEM outlet markers passed to MARKER_ACTDISK_BEM_AXIS. */
+      *markerInlet,                  /*!< \brief Inlet flow markers. */
+      *markerInletSpecies,           /*!< \brief Inlet species markers. */
+      *markerWallSpecies,            /*!< \brief Wall species markers. */
+      *markerInletTurb,              /*!< \brief Inlet turbulent markers. */
+      *markerRiemann,                /*!< \brief Riemann markers. */
+      *markerGiles,                  /*!< \brief Giles markers. */
+      *markerShroud,                 /*!< \brief Shroud markers. */
+      *markerSupersonicInlet,        /*!< \brief Supersonic inlet flow markers. */
+      *markerSupersonicOutlet,       /*!< \brief Supersonic outlet flow markers. */
+      *markerOutlet,                 /*!< \brief Outlet flow markers. */
+      *markerSmoluchowskiMaxwell,    /*!< \brief Smoluchowski/Maxwell wall markers. */
+      *markerIsothermal,             /*!< \brief Isothermal wall markers. */
+      *markerHeatFlux,               /*!< \brief Constant heat flux wall markers. */
+      *markerHeatTransfer,           /*!< \brief Heat-transfer/convection markers. */
+      *markerRoughWall,              /*!< \brief Constant heat flux wall markers. */
+      *markerEngineInflow,           /*!< \brief Engine Inflow flow markers. */
+      *markerEngineExhaust,          /*!< \brief Engine Exhaust flow markers. */
+      *markerClamped,                /*!< \brief Clamped markers. */
+      *markerDisplacement,           /*!< \brief Displacement markers. */
+      *markerLoad,                   /*!< \brief Load markers. */
+      *markerDamper,                 /*!< \brief Damper markers. */
+      *markerLoadDir,                /*!< \brief Load markers defined in cartesian coordinates. */
+      *markerDispDir,                /*!< \brief Load markers defined in cartesian coordinates. */
+      *markerLoadSine,               /*!< \brief Sine-wave loaded markers defined in cartesian coordinates. */
+      *markerInternal,               /*!< \brief Internal flow markers. */
+      *markerAllTagBound;            /*!< \brief Global index for markers using grid information. */
 
-  su2double *exhaustTemperatureTarget;     /*!< \brief Specified total temperatures for nacelle boundaries. */
-  su2double *exhaustPressureTarget;        /*!< \brief Specified total pressures for nacelle boundaries. */
-  su2double *inletTtotal;                   /*!< \brief Specified total temperatures for inlet boundaries. */
-  su2double *riemannVar1, *riemannVar2;    /*!< \brief Specified values for Riemann boundary. */
-  su2double **riemannFlowDir;               /*!< \brief Specified flow direction vector (unit vector) for Riemann boundaries. */
-  su2double *gilesVar1, *gilesVar2,
-  *relaxFactorAverage, *relaxFactorFourier;  /*!< \brief Specified values for Giles BC. */
-  su2double **gilesFlowDir;                 /*!< \brief Specified flow direction vector (unit vector) for Giles BC. */
-  su2double *inletPtotal;                   /*!< \brief Specified total pressures for inlet boundaries. */
-  su2double **inletFlowDir;                 /*!< \brief Specified flow direction vector (unit vector) for inlet boundaries. */
-  su2double *inletTemperature;              /*!< \brief Specified temperatures for a supersonic inlet boundaries. */
-  su2double *inletPressure;                 /*!< \brief Specified static pressures for supersonic inlet boundaries. */
-  su2double **inletVelocity;                /*!< \brief Specified flow velocity vectors for supersonic inlet boundaries. */
-  su2double **inletSpeciesVal;              /*!< \brief Specified species vector for inlet boundaries. */
-  su2double **inletTurbVal;                 /*!< \brief Specified turbulent intensity and viscosity ratio for inlet boundaries. */
-  WallSpeciesType **kindWallSpecies;        /*!< \brief Species boundary condition type for wall boundaries (FLUX or VALUE) per species. */
-  su2double **wallSpeciesVal;               /*!< \brief Specified species flux or value for wall boundaries per species. */
-  su2double *engineInflowTarget;            /*!< \brief Specified fan face targets for nacelle boundaries. */
-  su2double *inflowMach;                    /*!< \brief Specified fan face mach for nacelle boundaries. */
-  su2double *inflowPressure;                /*!< \brief Specified fan face pressure for nacelle boundaries. */
-  su2double *inflowMassFlow;                /*!< \brief Specified fan face massflow for nacelle boundaries. */
-  su2double *inflowReverseMassFlow;         /*!< \brief Specified fan face reverse massflow for nacelle boundaries. */
-  su2double *inflowTotalPressure;           /*!< \brief Specified fan face total pressure for nacelle boundaries. */
-  su2double *inflowTemperature;             /*!< \brief Specified fan face temperature for nacelle boundaries. */
-  su2double *inflowTotalTemperature;        /*!< \brief Specified fan face total temperature for nacelle boundaries. */
-  su2double *inflowRamDrag;                 /*!< \brief Specified fan face ram drag for nacelle boundaries. */
-  su2double *inflowForce;                   /*!< \brief Specified force for nacelle boundaries. */
-  su2double *inflowPower;                   /*!< \brief Specified power for nacelle boundaries. */
-  su2double *exhaustPressure;               /*!< \brief Specified exhaust pressure for nacelle boundaries. */
-  su2double *exhaustTemperature;            /*!< \brief Specified exhaust temperature for nacelle boundaries. */
-  su2double *exhaustMassFlow;               /*!< \brief Specified exhaust mass flow for nacelle boundaries. */
-  su2double *exhaustTotalPressure;          /*!< \brief Specified exhaust total pressure for nacelle boundaries. */
-  su2double *exhaustTotalTemperature;       /*!< \brief Specified exhaust total temperature for nacelle boundaries. */
-  su2double *exhaustGrossThrust;            /*!< \brief Specified exhaust gross thrust for nacelle boundaries. */
-  su2double *exhaustForce;                  /*!< \brief Specified exhaust force for nacelle boundaries. */
-  su2double *exhaustPower;                  /*!< \brief Specified exhaust power for nacelle boundaries. */
-  su2double *enginePower;                   /*!< \brief Specified engine power for nacelle boundaries. */
-  su2double *engineMach;                    /*!< \brief Specified engine mach for nacelle boundaries. */
-  su2double *engineForce;                   /*!< \brief Specified engine force for nacelle boundaries. */
-  su2double *engineNetThrust;               /*!< \brief Specified engine net thrust for nacelle boundaries. */
-  su2double *engineGrossThrust;             /*!< \brief Specified engine gross thrust for nacelle boundaries. */
-  su2double *engineArea;                    /*!< \brief Specified engine area for nacelle boundaries. */
-  su2double *outletPressure;                /*!< \brief Specified back pressures (static) for outlet boundaries. */
-  su2double *isothermalTemperature;         /*!< \brief Specified isothermal wall temperatures (static). */
-  su2double *heatTransferCoeff;             /*!< \brief Specified heat transfer coefficients. */
-  su2double *heatTransferWallTemp;          /*!< \brief Specified temperatures at infinity alongside heat transfer coefficients. */
-  su2double *heatFlux;                      /*!< \brief Specified wall heat fluxes. */
-  su2double *roughnessHeight;               /*!< \brief Equivalent sand grain roughness for the marker according to config file. */
-  su2double *displValue;                    /*!< \brief Specified displacement for displacement boundaries. */
-  su2double *loadValue;                     /*!< \brief Specified force for load boundaries. */
-  su2double *damperConstant;                /*!< \brief Specified constant for damper boundaries. */
-  su2double *loadDirValue;                 /*!< \brief Specified force for load boundaries defined in cartesian coordinates. */
-  su2double *loadDirMultiplier;            /*!< \brief Specified multiplier for load boundaries defined in cartesian coordinates. */
-  su2double *dispDirValue;                 /*!< \brief Specified force for load boundaries defined in cartesian coordinates. */
-  su2double *dispDirMultiplier;            /*!< \brief Specified multiplier for load boundaries defined in cartesian coordinates. */
-  su2double **loadDir;                      /*!< \brief Specified flow direction vector (unit vector) for inlet boundaries. */
-  su2double **dispDir;                      /*!< \brief Specified structural displacement direction (unit vector). */
-  su2double *actDiskInletMassFlow;          /*!< \brief Specified inlet mass flow for actuator disk. */
-  su2double *actDiskInletTemperature;       /*!< \brief Specified inlet temperature for actuator disk. */
-  su2double *actDiskInletTotalTemperature;  /*!< \brief Specified inlet total temperature for actuator disk. */
-  su2double *actDiskInletPressure;          /*!< \brief Specified inlet pressure for actuator disk. */
-  su2double *actDiskInletTotalPressure;     /*!< \brief Specified inlet total pressure for actuator disk. */
-  su2double *actDiskInletRamDrag;           /*!< \brief Specified inlet ram drag for actuator disk. */
-  su2double *actDiskInletForce;             /*!< \brief Specified inlet force for actuator disk. */
-  su2double *actDiskInletPower;             /*!< \brief Specified inlet power for actuator disk. */
-  su2double *actDiskOutletMassFlow;         /*!< \brief Specified outlet mass flow for actuator disk. */
-  su2double *actDiskOutletTemperature;      /*!< \brief Specified outlet temperature for actuator disk. */
-  su2double *actDiskOutletTotalTemperature; /*!< \brief Specified outlet total temperatur for actuator disk. */
-  su2double *actDiskOutletPressure;         /*!< \brief Specified outlet pressure for actuator disk. */
-  su2double *actDiskOutletTotalPressure;    /*!< \brief Specified outlet total pressure for actuator disk. */
-  su2double *actDiskOutletGrossThrust;      /*!< \brief Specified outlet gross thrust for actuator disk. */
-  su2double *actDiskOutletForce;            /*!< \brief Specified outlet force for actuator disk. */
-  su2double *actDiskOutletPower;            /*!< \brief Specified outlet power for actuator disk. */
-  su2double *actDiskOutletThrustBEM;       /*!< \brief Specified outlet thrust for actuator disk. */
-  su2double *actDiskOutletTorqueBEM;       /*!< \brief Specified outlet torque for actuator disk. */
-  su2double **actDiskPressJump,
-  **actDiskTempJump,  **actDiskOmega;      /*!< \brief Specified deltas for actuator disk.*/
-  su2double **actDiskBemCG[3];               /*!< \brief Specified center for actuator disk BEM.*/
-  su2double **actDiskBemAxis[3];            /*!< \brief Specified axis for actuator disk BEM.*/
-  su2double bemBladeAngle;                 /*!< \brief Propeller blade angle.*/
-  string    bemPropFilename;               /*!< \brief Propeller filename.*/
-  unsigned short actDiskBemFrequency;       /*!< \brief Frequency of updating actuator disk with BEM. */
-  su2double *actDiskDeltaPress;             /*!< \brief Specified pressure delta for actuator disk. */
-  su2double *actDiskDeltaTemp;              /*!< \brief Specified temperature delta for actuator disk. */
-  su2double *actDiskTotalPressRatio;        /*!< \brief Specified tot. pres. ratio for actuator disk. */
-  su2double *actDiskTotalTempRatio;         /*!< \brief Specified tot. temp. ratio for actuator disk. */
-  su2double *actDiskStaticPressRatio;       /*!< \brief Specified press. ratio for actuator disk. */
-  su2double *actDiskStaticTempRatio;        /*!< \brief Specified temp. ratio for actuator disk. */
-  su2double *actDiskPower;                  /*!< \brief Specified power for actuator disk. */
-  su2double *actDiskMassFlow;               /*!< \brief Specified mass flow for actuator disk. */
-  su2double *actDiskMach;                   /*!< \brief Specified mach for actuator disk. */
-  su2double *actDiskForce;                  /*!< \brief Specified force for actuator disk. */
-  su2double *outletMassFlow;                /*!< \brief Mass flow for outlet boundaries. */
-  su2double *outletDensity;                 /*!< \brief Avg. density for outlet boundaries. */
-  su2double *outletArea;                    /*!< \brief Area for outlet boundaries. */
-  su2double *surfaceMassFlow;               /*!< \brief Massflow at the boundaries. */
-  su2double *surfaceMach;                   /*!< \brief Mach number at the boundaries. */
-  su2double *surfaceTemperature;            /*!< \brief Temperature at the boundaries. */
-  su2double *surfacePressure;               /*!< \brief Pressure at the boundaries. */
-  su2double *surfaceDensity;                /*!< \brief Density at the boundaries. */
-  su2double *surfaceEnthalpy;               /*!< \brief Enthalpy at the boundaries. */
-  su2double *surfaceNormalVelocity;         /*!< \brief Normal velocity at the boundaries. */
-  su2double *surfaceUniformity;             /*!< \brief Integral measure of the streamwise uniformity (absolute) at the boundaries (non-dim). */
-  su2double *surfaceSecondaryStrength;      /*!< \brief Integral measure of the strength of secondary flows (absolute) at the boundaries (non-dim). */
-  su2double *surfaceSecondOverUniform;      /*!< \brief Integral measure of the strength of secondary flows (relative to streamwise) at the boundaries (non-dim). */
-  su2double *surfaceMomentumDistortion;     /*!< \brief Integral measure of the streamwise uniformity (relative to plug flow) at the boundaries (non-dim). */
-  su2double *surfaceTotalTemperature;       /*!< \brief Total temperature at the boundaries. */
-  su2double *surfaceTotalPressure;          /*!< \brief Total pressure at the boundaries. */
-  su2double *surfacePressureDrop;           /*!< \brief Pressure drop between boundaries. */
-  su2double* surfaceSpecies0;              /*!< \brief Average Species_0 at the boundaries. */
-  su2double* surfaceSpeciesVariance;       /*!< \brief Species Variance at the boundaries. */
-  su2double *surfaceDC60;                   /*!< \brief Specified surface DC60 for nacelle boundaries. */
-  su2double *surfaceIDC;                    /*!< \brief Specified IDC for nacelle boundaries. */
-  su2double *surfaceIDCMach;               /*!< \brief Specified IDC mach for nacelle boundaries. */
-  su2double *surfaceIDR;                    /*!< \brief Specified surface IDR for nacelle boundaries. */
-  su2double *actDiskNetThrust;              /*!< \brief Specified net thrust for nacelle boundaries. */
-  su2double *actDiskBCThrust;               /*!< \brief Specified bc thrust for nacelle boundaries. */
-  su2double *actDiskBCThrustOld;           /*!< \brief Specified old bc thrust for nacelle boundaries. */
-  su2double *actDiskGrossThrust;            /*!< \brief Specified gross thrust for nacelle boundaries. */
-  su2double *actDiskArea;                   /*!< \brief Specified area for nacelle boundaries. */
-  su2double *actDiskReverseMassFlow;        /*!< \brief Specified fan face mach for nacelle boundaries. */
-  su2double **periodicRotCenter;            /*!< \brief Rotational center for each periodic boundary. */
-  su2double **periodicRotAngles;            /*!< \brief Rotation angles for each periodic boundary. */
-  su2double **periodicTranslation;          /*!< \brief Translation vector for each periodic boundary. */
-  su2double *chtContactResistance;          /*!< \brief Contact resistance values for each solid-solid CHT interface. */
-  string *markerCfgFileTagBound;           /*!< \brief Global index for markers using config file. */
-  unsigned short *markerAllKindBC,         /*!< \brief Global index for boundaries using grid information. */
-  *markerCfgFileKindBC;                    /*!< \brief Global index for boundaries using config file. */
-  short *markerAllSendRecv;                /*!< \brief Information about if the boundary is sended (+), received (-). */
-  short *markerAllPerBound;                /*!< \brief Global index for periodic bc using the grid information. */
+  su2double* exhaustTemperatureTarget;  /*!< \brief Specified total temperatures for nacelle boundaries. */
+  su2double* exhaustPressureTarget;     /*!< \brief Specified total pressures for nacelle boundaries. */
+  su2double* inletTtotal;               /*!< \brief Specified total temperatures for inlet boundaries. */
+  su2double *riemannVar1, *riemannVar2; /*!< \brief Specified values for Riemann boundary. */
+  su2double** riemannFlowDir; /*!< \brief Specified flow direction vector (unit vector) for Riemann boundaries. */
+  su2double *gilesVar1, *gilesVar2, *relaxFactorAverage,
+      *relaxFactorFourier;     /*!< \brief Specified values for Giles BC. */
+  su2double** gilesFlowDir;    /*!< \brief Specified flow direction vector (unit vector) for Giles BC. */
+  su2double* inletPtotal;      /*!< \brief Specified total pressures for inlet boundaries. */
+  su2double** inletFlowDir;    /*!< \brief Specified flow direction vector (unit vector) for inlet boundaries. */
+  su2double* inletTemperature; /*!< \brief Specified temperatures for a supersonic inlet boundaries. */
+  su2double* inletPressure;    /*!< \brief Specified static pressures for supersonic inlet boundaries. */
+  su2double** inletVelocity;   /*!< \brief Specified flow velocity vectors for supersonic inlet boundaries. */
+  su2double** inletSpeciesVal; /*!< \brief Specified species vector for inlet boundaries. */
+  su2double** inletTurbVal;    /*!< \brief Specified turbulent intensity and viscosity ratio for inlet boundaries. */
+  WallSpeciesType**
+      kindWallSpecies; /*!< \brief Species boundary condition type for wall boundaries (FLUX or VALUE) per species. */
+  su2double** wallSpeciesVal;         /*!< \brief Specified species flux or value for wall boundaries per species. */
+  su2double* engineInflowTarget;      /*!< \brief Specified fan face targets for nacelle boundaries. */
+  su2double* inflowMach;              /*!< \brief Specified fan face mach for nacelle boundaries. */
+  su2double* inflowPressure;          /*!< \brief Specified fan face pressure for nacelle boundaries. */
+  su2double* inflowMassFlow;          /*!< \brief Specified fan face massflow for nacelle boundaries. */
+  su2double* inflowReverseMassFlow;   /*!< \brief Specified fan face reverse massflow for nacelle boundaries. */
+  su2double* inflowTotalPressure;     /*!< \brief Specified fan face total pressure for nacelle boundaries. */
+  su2double* inflowTemperature;       /*!< \brief Specified fan face temperature for nacelle boundaries. */
+  su2double* inflowTotalTemperature;  /*!< \brief Specified fan face total temperature for nacelle boundaries. */
+  su2double* inflowRamDrag;           /*!< \brief Specified fan face ram drag for nacelle boundaries. */
+  su2double* inflowForce;             /*!< \brief Specified force for nacelle boundaries. */
+  su2double* inflowPower;             /*!< \brief Specified power for nacelle boundaries. */
+  su2double* exhaustPressure;         /*!< \brief Specified exhaust pressure for nacelle boundaries. */
+  su2double* exhaustTemperature;      /*!< \brief Specified exhaust temperature for nacelle boundaries. */
+  su2double* exhaustMassFlow;         /*!< \brief Specified exhaust mass flow for nacelle boundaries. */
+  su2double* exhaustTotalPressure;    /*!< \brief Specified exhaust total pressure for nacelle boundaries. */
+  su2double* exhaustTotalTemperature; /*!< \brief Specified exhaust total temperature for nacelle boundaries. */
+  su2double* exhaustGrossThrust;      /*!< \brief Specified exhaust gross thrust for nacelle boundaries. */
+  su2double* exhaustForce;            /*!< \brief Specified exhaust force for nacelle boundaries. */
+  su2double* exhaustPower;            /*!< \brief Specified exhaust power for nacelle boundaries. */
+  su2double* enginePower;             /*!< \brief Specified engine power for nacelle boundaries. */
+  su2double* engineMach;              /*!< \brief Specified engine mach for nacelle boundaries. */
+  su2double* engineForce;             /*!< \brief Specified engine force for nacelle boundaries. */
+  su2double* engineNetThrust;         /*!< \brief Specified engine net thrust for nacelle boundaries. */
+  su2double* engineGrossThrust;       /*!< \brief Specified engine gross thrust for nacelle boundaries. */
+  su2double* engineArea;              /*!< \brief Specified engine area for nacelle boundaries. */
+  su2double* outletPressure;          /*!< \brief Specified back pressures (static) for outlet boundaries. */
+  su2double* isothermalTemperature;   /*!< \brief Specified isothermal wall temperatures (static). */
+  su2double* heatTransferCoeff;       /*!< \brief Specified heat transfer coefficients. */
+  su2double*
+      heatTransferWallTemp;   /*!< \brief Specified temperatures at infinity alongside heat transfer coefficients. */
+  su2double* heatFlux;        /*!< \brief Specified wall heat fluxes. */
+  su2double* roughnessHeight; /*!< \brief Equivalent sand grain roughness for the marker according to config file. */
+  su2double* displValue;      /*!< \brief Specified displacement for displacement boundaries. */
+  su2double* loadValue;       /*!< \brief Specified force for load boundaries. */
+  su2double* damperConstant;  /*!< \brief Specified constant for damper boundaries. */
+  su2double* loadDirValue;    /*!< \brief Specified force for load boundaries defined in cartesian coordinates. */
+  su2double*
+      loadDirMultiplier;   /*!< \brief Specified multiplier for load boundaries defined in cartesian coordinates. */
+  su2double* dispDirValue; /*!< \brief Specified force for load boundaries defined in cartesian coordinates. */
+  su2double*
+      dispDirMultiplier; /*!< \brief Specified multiplier for load boundaries defined in cartesian coordinates. */
+  su2double** loadDir;   /*!< \brief Specified flow direction vector (unit vector) for inlet boundaries. */
+  su2double** dispDir;   /*!< \brief Specified structural displacement direction (unit vector). */
+  su2double* actDiskInletMassFlow;          /*!< \brief Specified inlet mass flow for actuator disk. */
+  su2double* actDiskInletTemperature;       /*!< \brief Specified inlet temperature for actuator disk. */
+  su2double* actDiskInletTotalTemperature;  /*!< \brief Specified inlet total temperature for actuator disk. */
+  su2double* actDiskInletPressure;          /*!< \brief Specified inlet pressure for actuator disk. */
+  su2double* actDiskInletTotalPressure;     /*!< \brief Specified inlet total pressure for actuator disk. */
+  su2double* actDiskInletRamDrag;           /*!< \brief Specified inlet ram drag for actuator disk. */
+  su2double* actDiskInletForce;             /*!< \brief Specified inlet force for actuator disk. */
+  su2double* actDiskInletPower;             /*!< \brief Specified inlet power for actuator disk. */
+  su2double* actDiskOutletMassFlow;         /*!< \brief Specified outlet mass flow for actuator disk. */
+  su2double* actDiskOutletTemperature;      /*!< \brief Specified outlet temperature for actuator disk. */
+  su2double* actDiskOutletTotalTemperature; /*!< \brief Specified outlet total temperatur for actuator disk. */
+  su2double* actDiskOutletPressure;         /*!< \brief Specified outlet pressure for actuator disk. */
+  su2double* actDiskOutletTotalPressure;    /*!< \brief Specified outlet total pressure for actuator disk. */
+  su2double* actDiskOutletGrossThrust;      /*!< \brief Specified outlet gross thrust for actuator disk. */
+  su2double* actDiskOutletForce;            /*!< \brief Specified outlet force for actuator disk. */
+  su2double* actDiskOutletPower;            /*!< \brief Specified outlet power for actuator disk. */
+  su2double* actDiskOutletThrustBEM;        /*!< \brief Specified outlet thrust for actuator disk. */
+  su2double* actDiskOutletTorqueBEM;        /*!< \brief Specified outlet torque for actuator disk. */
+  su2double **actDiskPressJump, **actDiskTempJump, **actDiskOmega; /*!< \brief Specified deltas for actuator disk.*/
+  su2double** actDiskBemCG[3];                                     /*!< \brief Specified center for actuator disk BEM.*/
+  su2double** actDiskBemAxis[3];                                   /*!< \brief Specified axis for actuator disk BEM.*/
+  su2double bemBladeAngle;                                         /*!< \brief Propeller blade angle.*/
+  string bemPropFilename;                                          /*!< \brief Propeller filename.*/
+  unsigned short actDiskBemFrequency; /*!< \brief Frequency of updating actuator disk with BEM. */
+  su2double* actDiskDeltaPress;       /*!< \brief Specified pressure delta for actuator disk. */
+  su2double* actDiskDeltaTemp;        /*!< \brief Specified temperature delta for actuator disk. */
+  su2double* actDiskTotalPressRatio;  /*!< \brief Specified tot. pres. ratio for actuator disk. */
+  su2double* actDiskTotalTempRatio;   /*!< \brief Specified tot. temp. ratio for actuator disk. */
+  su2double* actDiskStaticPressRatio; /*!< \brief Specified press. ratio for actuator disk. */
+  su2double* actDiskStaticTempRatio;  /*!< \brief Specified temp. ratio for actuator disk. */
+  su2double* actDiskPower;            /*!< \brief Specified power for actuator disk. */
+  su2double* actDiskMassFlow;         /*!< \brief Specified mass flow for actuator disk. */
+  su2double* actDiskMach;             /*!< \brief Specified mach for actuator disk. */
+  su2double* actDiskForce;            /*!< \brief Specified force for actuator disk. */
+  su2double* outletMassFlow;          /*!< \brief Mass flow for outlet boundaries. */
+  su2double* outletDensity;           /*!< \brief Avg. density for outlet boundaries. */
+  su2double* outletArea;              /*!< \brief Area for outlet boundaries. */
+  su2double* surfaceMassFlow;         /*!< \brief Massflow at the boundaries. */
+  su2double* surfaceMach;             /*!< \brief Mach number at the boundaries. */
+  su2double* surfaceTemperature;      /*!< \brief Temperature at the boundaries. */
+  su2double* surfacePressure;         /*!< \brief Pressure at the boundaries. */
+  su2double* surfaceDensity;          /*!< \brief Density at the boundaries. */
+  su2double* surfaceEnthalpy;         /*!< \brief Enthalpy at the boundaries. */
+  su2double* surfaceNormalVelocity;   /*!< \brief Normal velocity at the boundaries. */
+  su2double* surfaceUniformity; /*!< \brief Integral measure of the streamwise uniformity (absolute) at the boundaries
+                                   (non-dim). */
+  su2double* surfaceSecondaryStrength; /*!< \brief Integral measure of the strength of secondary flows (absolute) at the
+                                          boundaries (non-dim). */
+  su2double* surfaceSecondOverUniform; /*!< \brief Integral measure of the strength of secondary flows (relative to
+                                          streamwise) at the boundaries (non-dim). */
+  su2double* surfaceMomentumDistortion; /*!< \brief Integral measure of the streamwise uniformity (relative to plug
+                                           flow) at the boundaries (non-dim). */
+  su2double* surfaceTotalTemperature;   /*!< \brief Total temperature at the boundaries. */
+  su2double* surfaceTotalPressure;      /*!< \brief Total pressure at the boundaries. */
+  su2double* surfacePressureDrop;       /*!< \brief Pressure drop between boundaries. */
+  su2double* surfaceSpecies0;           /*!< \brief Average Species_0 at the boundaries. */
+  su2double* surfaceSpeciesVariance;    /*!< \brief Species Variance at the boundaries. */
+  su2double* surfaceDC60;               /*!< \brief Specified surface DC60 for nacelle boundaries. */
+  su2double* surfaceIDC;                /*!< \brief Specified IDC for nacelle boundaries. */
+  su2double* surfaceIDCMach;            /*!< \brief Specified IDC mach for nacelle boundaries. */
+  su2double* surfaceIDR;                /*!< \brief Specified surface IDR for nacelle boundaries. */
+  su2double* actDiskNetThrust;          /*!< \brief Specified net thrust for nacelle boundaries. */
+  su2double* actDiskBCThrust;           /*!< \brief Specified bc thrust for nacelle boundaries. */
+  su2double* actDiskBCThrustOld;        /*!< \brief Specified old bc thrust for nacelle boundaries. */
+  su2double* actDiskGrossThrust;        /*!< \brief Specified gross thrust for nacelle boundaries. */
+  su2double* actDiskArea;               /*!< \brief Specified area for nacelle boundaries. */
+  su2double* actDiskReverseMassFlow;    /*!< \brief Specified fan face mach for nacelle boundaries. */
+  su2double** periodicRotCenter;        /*!< \brief Rotational center for each periodic boundary. */
+  su2double** periodicRotAngles;        /*!< \brief Rotation angles for each periodic boundary. */
+  su2double** periodicTranslation;      /*!< \brief Translation vector for each periodic boundary. */
+  su2double* chtContactResistance;      /*!< \brief Contact resistance values for each solid-solid CHT interface. */
+  string* markerCfgFileTagBound;        /*!< \brief Global index for markers using config file. */
+  unsigned short *markerAllKindBC,      /*!< \brief Global index for boundaries using grid information. */
+      *markerCfgFileKindBC;             /*!< \brief Global index for boundaries using config file. */
+  short* markerAllSendRecv;             /*!< \brief Information about if the boundary is sended (+), received (-). */
+  short* markerAllPerBound;             /*!< \brief Global index for periodic bc using the grid information. */
 
-  unsigned long extIter;            /*!< \brief Current external iteration number. */
-  unsigned long extIterOffSet;     /*!< \brief External iteration number offset. */
-  unsigned long intIter;            /*!< \brief Current internal iteration number. */
-  unsigned long outerIter;          /*!< \brief Current Outer iterations for multizone problems. */
-  unsigned long innerIter;          /*!< \brief Current inner iterations for multizone problems. */
-  unsigned long timeIter;           /*!< \brief Current time iterations for multizone problems. */
-  long unstAdjointIter;            /*!< \brief Iteration number to begin the reverse time integration in the direct solver for the unsteady adjoint. */
-  long iterAvgObjective;          /*!< \brief Iteration the number of time steps to be averaged, counting from the back */
-  su2double physicalTime;           /*!< \brief Physical time at the current iteration in the solver for unsteady problems. */
+  unsigned long extIter;       /*!< \brief Current external iteration number. */
+  unsigned long extIterOffSet; /*!< \brief External iteration number offset. */
+  unsigned long intIter;       /*!< \brief Current internal iteration number. */
+  unsigned long outerIter;     /*!< \brief Current Outer iterations for multizone problems. */
+  unsigned long innerIter;     /*!< \brief Current inner iterations for multizone problems. */
+  unsigned long timeIter;      /*!< \brief Current time iterations for multizone problems. */
+  long unstAdjointIter;  /*!< \brief Iteration number to begin the reverse time integration in the direct solver for the
+                            unsteady adjoint. */
+  long iterAvgObjective; /*!< \brief Iteration the number of time steps to be averaged, counting from the back */
+  su2double physicalTime; /*!< \brief Physical time at the current iteration in the solver for unsteady problems. */
 
-  unsigned short nLevelsTimeAccurateLTS;   /*!< \brief Number of time levels for time accurate local time stepping. */
-  unsigned short nTimeDOFsADERDG;          /*!< \brief Number of time DOFs used in the predictor step of ADER-DG. */
-  su2double *timeDOFsADERDG;               /*!< \brief The location of the ADER-DG time DOFs on the interval [-1,1]. */
-  unsigned short nTimeIntegrationADERDG;   /*!< \brief Number of time integration points ADER-DG. */
-  su2double *timeIntegrationADERDG;        /*!< \brief The location of the ADER-DG time integration points on the interval [-1,1]. */
-  su2double *weightsIntegrationADERDG;     /*!< \brief The weights of the ADER-DG time integration points on the interval [-1,1]. */
-  unsigned short nRKStep;                   /*!< \brief Number of steps of the explicit Runge-Kutta method. */
-  su2double *rkAlphaStep;                 /*!< \brief Runge-Kutta beta coefficients. */
+  unsigned short nLevelsTimeAccurateLTS; /*!< \brief Number of time levels for time accurate local time stepping. */
+  unsigned short nTimeDOFsADERDG;        /*!< \brief Number of time DOFs used in the predictor step of ADER-DG. */
+  su2double* timeDOFsADERDG;             /*!< \brief The location of the ADER-DG time DOFs on the interval [-1,1]. */
+  unsigned short nTimeIntegrationADERDG; /*!< \brief Number of time integration points ADER-DG. */
+  su2double*
+      timeIntegrationADERDG; /*!< \brief The location of the ADER-DG time integration points on the interval [-1,1]. */
+  su2double* weightsIntegrationADERDG; /*!< \brief The weights of the ADER-DG time integration points on the interval
+                                          [-1,1]. */
+  unsigned short nRKStep;              /*!< \brief Number of steps of the explicit Runge-Kutta method. */
+  su2double* rkAlphaStep;              /*!< \brief Runge-Kutta beta coefficients. */
 
-  unsigned short nQuasiNewtonSamples;  /*!< \brief Number of samples used in quasi-Newton solution methods. */
-  bool useVectorization;       /*!< \brief Whether to use vectorized numerics schemes. */
-  bool newtonKrylov;           /*!< \brief Use a coupled Newton method to solve the flow equations. */
-  array<unsigned short,4> nkIntParam{{20, 3, 2, 0}}; /*!< \brief Integer parameters for NK method. */
-  array<su2double,5> nkDblParam{{-2.0, 0.1, -3.0, 1e-4, 1.0}}; /*!< \brief Floating-point parameters for NK method. */
+  unsigned short nQuasiNewtonSamples; /*!< \brief Number of samples used in quasi-Newton solution methods. */
+  bool useVectorization;              /*!< \brief Whether to use vectorized numerics schemes. */
+  bool newtonKrylov;                  /*!< \brief Use a coupled Newton method to solve the flow equations. */
+  array<unsigned short, 4> nkIntParam{{20, 3, 2, 0}};           /*!< \brief Integer parameters for NK method. */
+  array<su2double, 5> nkDblParam{{-2.0, 0.1, -3.0, 1e-4, 1.0}}; /*!< \brief Floating-point parameters for NK method. */
   su2double nkRelaxation = 1.0;
 
-  unsigned short nMGLevels;    /*!< \brief Number of multigrid levels (coarse levels). */
-  unsigned short nCFL;         /*!< \brief Number of CFL, one for each multigrid level. */
-  su2double
-  cflRedCoeffTurb,            /*!< \brief CFL reduction coefficient on the LevelSet problem. */
-  cflRedCoeffAdjFlow,         /*!< \brief CFL reduction coefficient for the adjoint problem. */
-  cflRedCoeffAdjTurb,         /*!< \brief CFL reduction coefficient for the adjoint turbulent problem. */
-  cflRedCoeffSpecies,         /*!< \brief CFL reduction coefficient on the species problem. */
-  cflFineGrid,                 /*!< \brief CFL of the finest grid. */
-  maxDeltaTime,               /*!< \brief Max delta time. */
-  unstCFL;                    /*!< \brief Unsteady CFL number. */
+  unsigned short nMGLevels;  /*!< \brief Number of multigrid levels (coarse levels). */
+  unsigned short nCFL;       /*!< \brief Number of CFL, one for each multigrid level. */
+  su2double cflRedCoeffTurb, /*!< \brief CFL reduction coefficient on the LevelSet problem. */
+      cflRedCoeffAdjFlow,    /*!< \brief CFL reduction coefficient for the adjoint problem. */
+      cflRedCoeffAdjTurb,    /*!< \brief CFL reduction coefficient for the adjoint turbulent problem. */
+      cflRedCoeffSpecies,    /*!< \brief CFL reduction coefficient on the species problem. */
+      cflFineGrid,           /*!< \brief CFL of the finest grid. */
+      maxDeltaTime,          /*!< \brief Max delta time. */
+      unstCFL;               /*!< \brief Unsteady CFL number. */
 
-  TurboPerfKind *kindTurboPerf;           /*!< \brief Kind of turbomachynery architecture.*/
-  TurbomachineryType *kindTurboMachinery;
+  TurboPerfKind* kindTurboPerf; /*!< \brief Kind of turbomachynery architecture.*/
+  TurbomachineryType* kindTurboMachinery;
   su2vector<TurboInterfaceKind> kindTurboInterface;
 
   /* Gradient smoothing options */
@@ -464,711 +482,745 @@ private:
   bool smoothSepDim;                /*!< \brief Flag for enabling separated calculation for every dimension. */
   bool smoothOnSurface;             /*!< \brief Flag for assembling the system only on the surface. */
   bool smoothDirichletSurfaceBound; /*!< \brief Flag for using zero Dirichlet boundary in the surface case. */
-  EnumSobolevModus smoothNumMode; /*!< \brief The mode in which the Sobolev smoothing solver is applied. */
+  EnumSobolevModus smoothNumMode;   /*!< \brief The mode in which the Sobolev smoothing solver is applied. */
 
-  unsigned short  kindGradLinearSolver,  /*!< Numerical method to smooth the gradient */
-  kindGradLinearSolverPrec;             /*!< \brief Preconditioner of the linear solver. */
-  su2double gradLinearSolverError;       /*!< \brief Min error of the linear solver for the gradient smoothing. */
-  unsigned long gradLinearSolverIter; /*!< \brief Max iterations of the linear solver for the gradient smoothing. */
+  unsigned short kindGradLinearSolver, /*!< Numerical method to smooth the gradient */
+      kindGradLinearSolverPrec;        /*!< \brief Preconditioner of the linear solver. */
+  su2double gradLinearSolverError;     /*!< \brief Min error of the linear solver for the gradient smoothing. */
+  unsigned long gradLinearSolverIter;  /*!< \brief Max iterations of the linear solver for the gradient smoothing. */
 
-  bool reorientElements;       /*!< \brief Flag for enabling element reorientation. */
-  string customObjFunc;        /*!< \brief User-defined objective function. */
-  string customOutputs;        /*!< \brief User-defined functions for outputs. */
-  unsigned short nDV,                  /*!< \brief Number of design variables. */
-  nObj, nObjW;                         /*!< \brief Number of objective functions. */
-  unsigned short* nDVValue;           /*!< \brief Number of values for each design variable (might be different than 1 if we allow arbitrary movement). */
-  unsigned short nFFDBox;              /*!< \brief Number of ffd boxes. */
-  unsigned short nTurboMachineryKind;  /*!< \brief Number turbomachinery types specified. */
-  unsigned short nTurboInterfaces;     /*!< \brief Number of turbomachiery interfaces */
-  unsigned short nParamDV;             /*!< \brief Number of parameters of the design variable. */
-  string dvFilename;                  /*!< \brief Filename for providing surface positions from an external parameterization. */
-  string dvUnorderedSensFilename;   /*!< \brief Filename of volume sensitivities in an unordered ASCII format. */
-  string dvSensFilename;             /*!< \brief Filename of surface sensitivities written to an unordered ASCII format. */
-  unsigned short
-  sensitivityFileFormat;             /*!< \brief Format of the input volume sensitivity files (SU2_DOT). */
-  su2double **paramDV;                /*!< \brief Parameters of the design variable. */
-  su2double **coordFFDBox;            /*!< \brief Coordinates of the FFD boxes. */
-  unsigned short **degreeFFDBox;      /*!< \brief Degree of the FFD boxes. */
-  string *ffdTag;                     /*!< \brief Parameters of the design variable. */
-  string *tagFFDBox;                  /*!< \brief Tag of the FFD box. */
-  unsigned short geometryMode;        /*!< \brief Geometry mode (analysis or gradient computation). */
-  unsigned short finestMesh;          /*!< \brief Finest mesh for the full multigrid approach. */
-  unsigned short nFFDFixIDir,
-  nFFDFixJDir, nFFDFixKDir;       /*!< \brief Number of planes fixed in the FFD. */
-  short *ffdFixIDir,
-  *ffdFixJDir, *ffdFixKDir;       /*!< \brief Exact sections. */
-  su2double *locationStations;        /*!< \brief Airfoil sections in wing slicing subroutine. */
+  bool reorientElements;    /*!< \brief Flag for enabling element reorientation. */
+  string customObjFunc;     /*!< \brief User-defined objective function. */
+  string customOutputs;     /*!< \brief User-defined functions for outputs. */
+  unsigned short nDV,       /*!< \brief Number of design variables. */
+      nObj, nObjW;          /*!< \brief Number of objective functions. */
+  unsigned short* nDVValue; /*!< \brief Number of values for each design variable (might be different than 1 if we allow
+                               arbitrary movement). */
+  unsigned short nFFDBox;   /*!< \brief Number of ffd boxes. */
+  unsigned short nTurboMachineryKind; /*!< \brief Number turbomachinery types specified. */
+  unsigned short nTurboInterfaces;    /*!< \brief Number of turbomachiery interfaces */
+  unsigned short nParamDV;            /*!< \brief Number of parameters of the design variable. */
+  string dvFilename; /*!< \brief Filename for providing surface positions from an external parameterization. */
+  string dvUnorderedSensFilename; /*!< \brief Filename of volume sensitivities in an unordered ASCII format. */
+  string dvSensFilename;          /*!< \brief Filename of surface sensitivities written to an unordered ASCII format. */
+  unsigned short sensitivityFileFormat; /*!< \brief Format of the input volume sensitivity files (SU2_DOT). */
+  su2double** paramDV;                  /*!< \brief Parameters of the design variable. */
+  su2double** coordFFDBox;              /*!< \brief Coordinates of the FFD boxes. */
+  unsigned short** degreeFFDBox;        /*!< \brief Degree of the FFD boxes. */
+  string* ffdTag;                       /*!< \brief Parameters of the design variable. */
+  string* tagFFDBox;                    /*!< \brief Tag of the FFD box. */
+  unsigned short geometryMode;          /*!< \brief Geometry mode (analysis or gradient computation). */
+  unsigned short finestMesh;            /*!< \brief Finest mesh for the full multigrid approach. */
+  unsigned short nFFDFixIDir, nFFDFixJDir, nFFDFixKDir; /*!< \brief Number of planes fixed in the FFD. */
+  short *ffdFixIDir, *ffdFixJDir, *ffdFixKDir;          /*!< \brief Exact sections. */
+  su2double* locationStations;                          /*!< \brief Airfoil sections in wing slicing subroutine. */
 
-  MgCycle kindMGCycle;              /*!< \brief Kind of multigrid cycle. */
-  EnumMultizone kindMZSolver;    /*!< \brief Kind of multizone solver.  */
-  IncDensitymodel kindDensityModel; /*!< \brief Kind of the density model for incompressible flows. */
-  ChtCoupling kindCHTCoupling;  /*!< \brief Kind of coupling method used at CHT interfaces. */
-  VISCOSITYMODEL kindViscosityModel; /*!< \brief Kind of the Viscosity Model*/
-  MIXINGVISCOSITYMODEL kindMixingViscosityModel; /*!< \brief Kind of the mixing Viscosity Model*/
-  CONDUCTIVITYMODEL kindConductivityModel; /*!< \brief Kind of the Thermal Conductivity Model */
+  MgCycle kindMGCycle;                             /*!< \brief Kind of multigrid cycle. */
+  EnumMultizone kindMZSolver;                      /*!< \brief Kind of multizone solver.  */
+  IncDensitymodel kindDensityModel;                /*!< \brief Kind of the density model for incompressible flows. */
+  ChtCoupling kindCHTCoupling;                     /*!< \brief Kind of coupling method used at CHT interfaces. */
+  VISCOSITYMODEL kindViscosityModel;               /*!< \brief Kind of the Viscosity Model*/
+  MIXINGVISCOSITYMODEL kindMixingViscosityModel;   /*!< \brief Kind of the mixing Viscosity Model*/
+  CONDUCTIVITYMODEL kindConductivityModel;         /*!< \brief Kind of the Thermal Conductivity Model */
   ConductivitymodelTurb kindConductivityModelTurb; /*!< \brief Kind of the Turbulent Thermal Conductivity Model */
-  DIFFUSIVITYMODEL kindDiffusivityModel; /*!< \brief Kind of the mass diffusivity Model */
-  FreestreamOption kindFreeStreamOption; /*!< \brief Kind of free stream option to choose if initializing with density or temperature  */
-  InitOptionInc kindInitOptionInc; /*!< \brief Kind of initialization of the incompressible solver. */
-  MainSolver kindSolver;         /*!< \brief Kind of solver: Euler, NS, Continuous adjoint, etc.  */
-  LIMITER kindSlopeLimit,      /*!< \brief Slope limiter (for the runtime eq. system). */
-  kindSlopeLimitFlow,         /*!< \brief Slope limiter for flow equations.*/
-  kindSlopeLimitTurb,         /*!< \brief Slope limiter for the turbulence equation.*/
-  kindSlopeLimitAdjTurb,      /*!< \brief Slope limiter for the adjoint turbulent equation.*/
-  kindSlopeLimitAdjFlow,      /*!< \brief Slope limiter for the adjoint equation.*/
-  kindSlopeLimitHeat,         /*!< \brief Slope limiter for the adjoint equation.*/
-  kindSlopeLimitSpecies;      /*!< \brief Slope limiter for the species equation.*/
+  DIFFUSIVITYMODEL kindDiffusivityModel;           /*!< \brief Kind of the mass diffusivity Model */
+  FreestreamOption kindFreeStreamOption;   /*!< \brief Kind of free stream option to choose if initializing with density
+                                              or temperature  */
+  InitOptionInc kindInitOptionInc;         /*!< \brief Kind of initialization of the incompressible solver. */
+  MainSolver kindSolver;                   /*!< \brief Kind of solver: Euler, NS, Continuous adjoint, etc.  */
+  LIMITER kindSlopeLimit,                  /*!< \brief Slope limiter (for the runtime eq. system). */
+      kindSlopeLimitFlow,                  /*!< \brief Slope limiter for flow equations.*/
+      kindSlopeLimitTurb,                  /*!< \brief Slope limiter for the turbulence equation.*/
+      kindSlopeLimitAdjTurb,               /*!< \brief Slope limiter for the adjoint turbulent equation.*/
+      kindSlopeLimitAdjFlow,               /*!< \brief Slope limiter for the adjoint equation.*/
+      kindSlopeLimitHeat,                  /*!< \brief Slope limiter for the adjoint equation.*/
+      kindSlopeLimitSpecies;               /*!< \brief Slope limiter for the species equation.*/
   LinearSolverInner kindLinearSolverInner; /*!< \brief Inner solver used in nested Krylov schemes. */
-  unsigned short kindFluidModel,  /*!< \brief Kind of the Fluid Model: Ideal, van der Waals, etc. */
-  kindInitOption,                 /*!< \brief Kind of Init option to choose if initializing with Reynolds number or with thermodynamic conditions   */
-  kindGridMovement,               /*!< \brief Kind of the static mesh movement. */
-  *kindSurfaceMovement,           /*!< \brief Kind of the static mesh movement. */
-  nKindSurfaceMovement,           /*!< \brief Kind of the dynamic mesh movement. */
-  kindGradientMethod,            /*!< \brief Numerical method for computation of spatial gradients. */
-  kindGradientMethodRecon,      /*!< \brief Numerical method for computation of spatial gradients used for upwind reconstruction. */
-  kindDeformLinearSolver,             /*!< Numerical method to deform the grid */
-  kindDeformLinearSolverPrec,        /*!< \brief Preconditioner of the linear solver. */
-  kindPoissonLinearSolver,             /*!< \brief Numerical solver for the poisson equation. */
-  kindPoissonLinearSolverPrec,        /*!< \brief Preconditioner of the linear solver of the poisson equation. */
-  kindLinearSolver,                    /*!< \brief Numerical solver for the implicit scheme. */
-  kindLinearSolverPrec,               /*!< \brief Preconditioner of the linear solver. */
-  kindDiscAdjLinearSolver,            /*!< \brief Linear solver for the discrete adjoint system. */
-  kindDiscAdjLinearPrec,              /*!< \brief Preconditioner of the discrete adjoint linear solver. */
-  kindTimeNumScheme,           /*!< \brief Global explicit or implicit time integration. */
-  kindTimeIntSchemeFlow,      /*!< \brief Time integration for the flow equations. */
-  kindTimeIntSchemeFEMFlow,  /*!< \brief Time integration for the flow equations. */
-  kindADERPredictor,          /*!< \brief Predictor step of the ADER-DG time integration scheme. */
-  kindTimeIntSchemeAdjFlow,   /*!< \brief Time integration for the adjoint flow equations. */
-  kindTimeIntSchemeTurb,      /*!< \brief Time integration for the turbulence model. */
-  kindTimeIntSchemeAdjTurb,   /*!< \brief Time integration for the adjoint turbulence model. */
-  kindTimeIntSchemeSpecies,   /*!< \brief Time integration for the species model. */
-  kindTimeIntSchemeHeat,      /*!< \brief Time integration for the wave equations. */
-  kindTimeStepHeat,           /*!< \brief Time stepping method for the (fvm) heat equation. */
-  nDatadrivenFiles;
+  unsigned short kindFluidModel,           /*!< \brief Kind of the Fluid Model: Ideal, van der Waals, etc. */
+      kindInitOption,             /*!< \brief Kind of Init option to choose if initializing with Reynolds number or with
+                                     thermodynamic conditions   */
+      kindGridMovement,           /*!< \brief Kind of the static mesh movement. */
+      *kindSurfaceMovement,       /*!< \brief Kind of the static mesh movement. */
+      nKindSurfaceMovement,       /*!< \brief Kind of the dynamic mesh movement. */
+      kindGradientMethod,         /*!< \brief Numerical method for computation of spatial gradients. */
+      kindGradientMethodRecon,    /*!< \brief Numerical method for computation of spatial gradients used for upwind
+                                     reconstruction. */
+      kindDeformLinearSolver,     /*!< Numerical method to deform the grid */
+      kindDeformLinearSolverPrec, /*!< \brief Preconditioner of the linear solver. */
+      kindPoissonLinearSolver,    /*!< \brief Numerical solver for the poisson equation. */
+      kindPoissonLinearSolverPrec, /*!< \brief Preconditioner of the linear solver of the poisson equation. */
+      kindLinearSolver,            /*!< \brief Numerical solver for the implicit scheme. */
+      kindLinearSolverPrec,        /*!< \brief Preconditioner of the linear solver. */
+      kindDiscAdjLinearSolver,     /*!< \brief Linear solver for the discrete adjoint system. */
+      kindDiscAdjLinearPrec,       /*!< \brief Preconditioner of the discrete adjoint linear solver. */
+      kindTimeNumScheme,           /*!< \brief Global explicit or implicit time integration. */
+      kindTimeIntSchemeFlow,       /*!< \brief Time integration for the flow equations. */
+      kindTimeIntSchemeFEMFlow,    /*!< \brief Time integration for the flow equations. */
+      kindADERPredictor,           /*!< \brief Predictor step of the ADER-DG time integration scheme. */
+      kindTimeIntSchemeAdjFlow,    /*!< \brief Time integration for the adjoint flow equations. */
+      kindTimeIntSchemeTurb,       /*!< \brief Time integration for the turbulence model. */
+      kindTimeIntSchemeAdjTurb,    /*!< \brief Time integration for the adjoint turbulence model. */
+      kindTimeIntSchemeSpecies,    /*!< \brief Time integration for the species model. */
+      kindTimeIntSchemeHeat,       /*!< \brief Time integration for the wave equations. */
+      kindTimeStepHeat,            /*!< \brief Time stepping method for the (fvm) heat equation. */
+      nDatadrivenFiles;
 
   DataDrivenFluidParsedOptions datadrivenParsedOptions; /*!< \brief Options for data-driven fluid analysis. */
 
-  StructTimeInt kindTimeIntSchemeFEA;    /*!< \brief Time integration for the FEA equations. */
-  StructSpaceIte kindSpaceIteSchemeFEA;  /*!< \brief Iterative scheme for nonlinear structural analysis. */
-  unsigned short
-  kindTimeIntSchemeRadiation, /*!< \brief Time integration for the Radiation equations. */
-  kindConvNumScheme,           /*!< \brief Global definition of the convective term. */
-  kindConvNumSchemeFlow,      /*!< \brief Centered or upwind scheme for the flow equations. */
-  kindConvNumSchemeFEMFlow,  /*!< \brief Finite element scheme for the flow equations. */
-  kindConvNumSchemeHeat,      /*!< \brief Centered or upwind scheme for the flow equations. */
-  kindConvNumSchemeAdjFlow,   /*!< \brief Centered or upwind scheme for the adjoint flow equations. */
-  kindConvNumSchemeTurb,      /*!< \brief Centered or upwind scheme for the turbulence model. */
-  kindConvNumSchemeAdjTurb,   /*!< \brief Centered or upwind scheme for the adjoint turbulence model. */
-  kindConvNumSchemeSpecies,   /*!< \brief Centered or upwind scheme for the species model. */
-  kindConvNumSchemeTemplate,  /*!< \brief Centered or upwind scheme for the level set equation. */
-  kindFEM,                     /*!< \brief Finite element scheme for the flow equations (for the runtime eq. system). */
-  kindFEMFlow,                /*!< \brief Finite element scheme for the flow equations. */
-  kindMatrixColoring;         /*!< \brief Type of matrix coloring for sparse Jacobian computation. */
+  StructTimeInt kindTimeIntSchemeFEA;        /*!< \brief Time integration for the FEA equations. */
+  StructSpaceIte kindSpaceIteSchemeFEA;      /*!< \brief Iterative scheme for nonlinear structural analysis. */
+  unsigned short kindTimeIntSchemeRadiation, /*!< \brief Time integration for the Radiation equations. */
+      kindConvNumScheme,                     /*!< \brief Global definition of the convective term. */
+      kindConvNumSchemeFlow,                 /*!< \brief Centered or upwind scheme for the flow equations. */
+      kindConvNumSchemeFEMFlow,              /*!< \brief Finite element scheme for the flow equations. */
+      kindConvNumSchemeHeat,                 /*!< \brief Centered or upwind scheme for the flow equations. */
+      kindConvNumSchemeAdjFlow,              /*!< \brief Centered or upwind scheme for the adjoint flow equations. */
+      kindConvNumSchemeTurb,                 /*!< \brief Centered or upwind scheme for the turbulence model. */
+      kindConvNumSchemeAdjTurb,              /*!< \brief Centered or upwind scheme for the adjoint turbulence model. */
+      kindConvNumSchemeSpecies,              /*!< \brief Centered or upwind scheme for the species model. */
+      kindConvNumSchemeTemplate,             /*!< \brief Centered or upwind scheme for the level set equation. */
+      kindFEM,            /*!< \brief Finite element scheme for the flow equations (for the runtime eq. system). */
+      kindFEMFlow,        /*!< \brief Finite element scheme for the flow equations. */
+      kindMatrixColoring; /*!< \brief Type of matrix coloring for sparse Jacobian computation. */
 
   CENTERED
-  kindCentered,                /*!< \brief Centered scheme (for the runtime eq. system). */
-  kindCenteredFlow,           /*!< \brief Centered scheme for the flow equations. */
-  kindCenteredAdjFlow,        /*!< \brief Centered scheme for the adjoint flow equations. */
-  kindCenteredTurb,           /*!< \brief Centered scheme for the turbulence model. */
-  kindCenteredAdjTurb,        /*!< \brief Centered scheme for the adjoint turbulence model. */
-  kindCenteredSpecies,        /*!< \brief Centered scheme for the species model. */
-  kindCenteredHeat,           /*!< \brief Centered scheme for the heat transfer model. */
-  kindCenteredTemplate;       /*!< \brief Centered scheme for the template model. */
-
+  kindCentered,             /*!< \brief Centered scheme (for the runtime eq. system). */
+      kindCenteredFlow,     /*!< \brief Centered scheme for the flow equations. */
+      kindCenteredAdjFlow,  /*!< \brief Centered scheme for the adjoint flow equations. */
+      kindCenteredTurb,     /*!< \brief Centered scheme for the turbulence model. */
+      kindCenteredAdjTurb,  /*!< \brief Centered scheme for the adjoint turbulence model. */
+      kindCenteredSpecies,  /*!< \brief Centered scheme for the species model. */
+      kindCenteredHeat,     /*!< \brief Centered scheme for the heat transfer model. */
+      kindCenteredTemplate; /*!< \brief Centered scheme for the template model. */
 
   FemShockCapturingDg kindFEMShockCapturingDG; /*!< \brief Shock capturing method for the FEM DG solver. */
-  BgsRelaxation kindBGSRelaxMethod; /*!< \brief Kind of relaxation method for Block Gauss Seidel method in FSI problems. */
-  bool reconstructionGradientRequired; /*!< \brief Enable or disable a second gradient calculation for upwind reconstruction only. */
-  bool leastSquaresRequired;    /*!< \brief Enable or disable memory allocation for least-squares gradient methods. */
-  bool energyEquation;         /*!< \brief Solve the energy equation for incompressible flows. */
+  BgsRelaxation
+      kindBGSRelaxMethod; /*!< \brief Kind of relaxation method for Block Gauss Seidel method in FSI problems. */
+  bool reconstructionGradientRequired; /*!< \brief Enable or disable a second gradient calculation for upwind
+                                          reconstruction only. */
+  bool leastSquaresRequired; /*!< \brief Enable or disable memory allocation for least-squares gradient methods. */
+  bool energyEquation;       /*!< \brief Solve the energy equation for incompressible flows. */
 
   UPWIND
-  kindUpwind,                  /*!< \brief Upwind scheme (for the runtime eq. system). */
-  kindUpwindFlow,             /*!< \brief Upwind scheme for the flow equations. */
-  kindUpwindAdjFlow,          /*!< \brief Upwind scheme for the adjoint flow equations. */
-  kindUpwindTurb,             /*!< \brief Upwind scheme for the turbulence model. */
-  kindUpwindAdjTurb,          /*!< \brief Upwind scheme for the adjoint turbulence model. */
-  kindUpwindSpecies,          /*!< \brief Upwind scheme for the species model. */
-  kindUpwindHeat,             /*!< \brief Upwind scheme for the heat transfer model. */
-  kindUpwindTemplate;         /*!< \brief Upwind scheme for the template model. */
+  kindUpwind,             /*!< \brief Upwind scheme (for the runtime eq. system). */
+      kindUpwindFlow,     /*!< \brief Upwind scheme for the flow equations. */
+      kindUpwindAdjFlow,  /*!< \brief Upwind scheme for the adjoint flow equations. */
+      kindUpwindTurb,     /*!< \brief Upwind scheme for the turbulence model. */
+      kindUpwindAdjTurb,  /*!< \brief Upwind scheme for the adjoint turbulence model. */
+      kindUpwindSpecies,  /*!< \brief Upwind scheme for the species model. */
+      kindUpwindHeat,     /*!< \brief Upwind scheme for the heat transfer model. */
+      kindUpwindTemplate; /*!< \brief Upwind scheme for the template model. */
 
-  PBITER kindPBIter;                    /*< \brief Kind of pressure-based algorithm that is used. */
-  IncompSystem kindIncompSystem;      /*< \brief Kind of incompressible solver. */
+  PBITER kindPBIter;             /*< \brief Kind of pressure-based algorithm that is used. */
+  IncompSystem kindIncompSystem; /*< \brief Kind of incompressible solver. */
 
-  bool muscl,              /*!< \brief MUSCL scheme (for the runtime eq. system). */
-  musclFlow,              /*!< \brief MUSCL scheme for the flow equations.*/
-  musclTurb,              /*!< \brief MUSCL scheme for the turbulence equations.*/
-  musclHeat,              /*!< \brief MUSCL scheme for the (fvm) heat equation.*/
-  musclAdjFlow,           /*!< \brief MUSCL scheme for the adj flow equations.*/
-  musclAdjTurb,           /*!< \brief MUSCL scheme for the adj turbulence equations.*/
-  musclSpecies;           /*!< \brief MUSCL scheme for the species equations.*/
-  su2double musclKappa,   /*!< \brief Blending coefficient for U-MUSCL scheme (for the runtime eq. system). */
-  musclKappaFlow,        /*!< \brief Blending coefficient for U-MUSCL scheme for the flow equations.*/
-  musclKappaTurb,        /*!< \brief Blending coefficient for U-MUSCL scheme for the turbulence equations.*/
-  musclKappaHeat,        /*!< \brief Blending coefficient for U-MUSCL scheme for the (fvm) heat equation.*/
-  musclKappaAdjFlow,     /*!< \brief Blending coefficient for U-MUSCL scheme for the adj flow equations.*/
-  musclKappaSpecies;     /*!< \brief Blending coefficient for U-MUSCL scheme for the species equations.*/
-  bool useAccurateJacobians;  /*!< \brief Use numerically computed Jacobians for AUSM+up(2) and SLAU(2). */
+  bool muscl,                    /*!< \brief MUSCL scheme (for the runtime eq. system). */
+      musclFlow,                 /*!< \brief MUSCL scheme for the flow equations.*/
+      musclTurb,                 /*!< \brief MUSCL scheme for the turbulence equations.*/
+      musclHeat,                 /*!< \brief MUSCL scheme for the (fvm) heat equation.*/
+      musclAdjFlow,              /*!< \brief MUSCL scheme for the adj flow equations.*/
+      musclAdjTurb,              /*!< \brief MUSCL scheme for the adj turbulence equations.*/
+      musclSpecies;              /*!< \brief MUSCL scheme for the species equations.*/
+  su2double musclKappa,          /*!< \brief Blending coefficient for U-MUSCL scheme (for the runtime eq. system). */
+      musclKappaFlow,            /*!< \brief Blending coefficient for U-MUSCL scheme for the flow equations.*/
+      musclKappaTurb,            /*!< \brief Blending coefficient for U-MUSCL scheme for the turbulence equations.*/
+      musclKappaHeat,            /*!< \brief Blending coefficient for U-MUSCL scheme for the (fvm) heat equation.*/
+      musclKappaAdjFlow,         /*!< \brief Blending coefficient for U-MUSCL scheme for the adj flow equations.*/
+      musclKappaSpecies;         /*!< \brief Blending coefficient for U-MUSCL scheme for the species equations.*/
+  bool useAccurateJacobians;     /*!< \brief Use numerically computed Jacobians for AUSM+up(2) and SLAU(2). */
   bool useAccurateTurbJacobians; /*!< \brief Use numerically computed Jacobians for standard SA turbulence model. */
-  bool eulerPersson;       /*!< \brief Boolean to determine whether this is an Euler simulation with Persson shock capturing. */
-  bool fsiProblem = false,/*!< \brief Boolean to determine whether the simulation is FSI or not. */
-  multizoneProblem;       /*!< \brief Boolean to determine whether we are solving a multizone problem. */
-  //bool ContactResistance = false; /*!< \brief Apply contact resistance for conjugate heat transfer. */
-  unsigned short nIDDV;   /*!< \brief ID for the region of FEM when computed using direct differentiation. */
+  bool eulerPersson; /*!< \brief Boolean to determine whether this is an Euler simulation with Persson shock capturing.
+                      */
+  bool fsiProblem = false, /*!< \brief Boolean to determine whether the simulation is FSI or not. */
+      multizoneProblem;    /*!< \brief Boolean to determine whether we are solving a multizone problem. */
+  // bool ContactResistance = false; /*!< \brief Apply contact resistance for conjugate heat transfer. */
+  unsigned short nIDDV; /*!< \brief ID for the region of FEM when computed using direct differentiation. */
 
-  bool adMode;                         /*!< \brief Algorithmic Differentiation support. */
-  bool adPreaccumulation;              /*!< \brief Enable or disable preaccumulation in the AD mode. */
+  bool adMode;                             /*!< \brief Algorithmic Differentiation support. */
+  bool adPreaccumulation;                  /*!< \brief Enable or disable preaccumulation in the AD mode. */
   CheckTapeType adCheckTapeType;           /*!< \brief Type of tape that is checked in a tape debug run. */
   CheckTapeVariables adCheckTapeVariables; /*!< \brief Type of variables that are checked in a tape debug run. */
-  StructCompress kindMaterialCompress;  /*!< \brief Determines if the material is compressible or incompressible (structural analysis). */
-  StructModel kindMaterial;              /*!< \brief Determines the material model to be used (structural analysis). */
-  StructDeformation kindStructSolver;   /*!< \brief Determines the geometric condition (small or large deformations) for structural analysis. */
-  unsigned short kindDVFEA;              /*!< \brief Kind of Design Variable for FEA problems.*/
+  StructCompress kindMaterialCompress;     /*!< \brief Determines if the material is compressible or incompressible
+                                              (structural analysis). */
+  StructModel kindMaterial;           /*!< \brief Determines the material model to be used (structural analysis). */
+  StructDeformation kindStructSolver; /*!< \brief Determines the geometric condition (small or large deformations) for
+                                         structural analysis. */
+  unsigned short kindDVFEA;           /*!< \brief Kind of Design Variable for FEA problems.*/
 
-  unsigned short nTurbVar;          /*!< \brief Number of Turbulence variables, i.e. 1 for SA-types, 2 for SST. */
+  unsigned short nTurbVar;       /*!< \brief Number of Turbulence variables, i.e. 1 for SA-types, 2 for SST. */
   TurbModel kindTurbModel;       /*!< \brief Turbulent model definition. */
   SpeciesModel kindSpeciesModel; /*!< \brief Species model definition. */
-  TurbSgsModel kindSGSModel;    /*!< \brief LES SGS model definition. */
-  TurbTransModel kindTransModel;  /*!< \brief Transition model definition. */
-  TurbTransCorrelation kindTransCorrelation;  /*!< \brief Transition correlation model definition. */
-  su2double hRoughness;             /*!< \brief RMS roughness for Transition model. */
-  unsigned short kindActDisk, kindEngineInflow,
-  *kindDataRiemann,
-  *kindDataGiles;                /*!< \brief Kind of inlet boundary treatment. */
+  TurbSgsModel kindSGSModel;     /*!< \brief LES SGS model definition. */
+  TurbTransModel kindTransModel; /*!< \brief Transition model definition. */
+  TurbTransCorrelation kindTransCorrelation; /*!< \brief Transition correlation model definition. */
+  su2double hRoughness;                      /*!< \brief RMS roughness for Transition model. */
+  unsigned short kindActDisk, kindEngineInflow, *kindDataRiemann,
+      *kindDataGiles; /*!< \brief Kind of inlet boundary treatment. */
   InletType kindInlet;
-  InletType *kindIncInlet;
-  IncOutletType *kindIncOutlet;
-  unsigned short nWallTypes;      /*!< \brief Number of wall treatment types listed. */
-  unsigned short nIncInlet;       /*!< \brief Number of inlet boundary treatment types listed. */
-  unsigned short nIncOutlet;      /*!< \brief Number of inlet boundary treatment types listed. */
-  su2double incInletDamping;     /*!< \brief Damping factor applied to the iterative updates to the velocity at a pressure inlet in incompressible flow. */
-  su2double incOutletDamping;    /*!< \brief Damping factor applied to the iterative updates to the pressure at a mass flow outlet in incompressible flow. */
-  bool inletUseNormal;             /*!< \brief Flag for whether to use the local normal as the flow direction for a pressure inlet. */
-  su2double linearSolverError;   /*!< \brief Min error of the linear solver for the implicit formulation. */
-  su2double deformLinearSolverError;          /*!< \brief Min error of the linear solver for the implicit formulation. */
-  su2double poissonLinearSolverError;         /*!< \brief Min error of the linear solver for the poisson equation. */
-  su2double linearSolverSmootherRelaxation;   /*!< \brief Relaxation factor for iterative linear smoothers. */
-  unsigned long linearSolverIter;              /*!< \brief Max iterations of the linear solver for the implicit formulation. */
-  unsigned long poissonLinearSolverIter;      /*!< \brief Max iterations of the linear solver for the poisson solver*/
-  unsigned long deformLinearSolverIter;       /*!< \brief Max iterations of the linear solver for the implicit formulation. */
-  unsigned long linearSolverRestartFrequency; /*!< \brief Restart frequency of the linear solver for the implicit formulation. */
+  InletType* kindIncInlet;
+  IncOutletType* kindIncOutlet;
+  unsigned short nWallTypes;  /*!< \brief Number of wall treatment types listed. */
+  unsigned short nIncInlet;   /*!< \brief Number of inlet boundary treatment types listed. */
+  unsigned short nIncOutlet;  /*!< \brief Number of inlet boundary treatment types listed. */
+  su2double incInletDamping;  /*!< \brief Damping factor applied to the iterative updates to the velocity at a pressure
+                                 inlet in incompressible flow. */
+  su2double incOutletDamping; /*!< \brief Damping factor applied to the iterative updates to the pressure at a mass flow
+                                 outlet in incompressible flow. */
+  bool inletUseNormal; /*!< \brief Flag for whether to use the local normal as the flow direction for a pressure inlet.
+                        */
+  su2double linearSolverError;              /*!< \brief Min error of the linear solver for the implicit formulation. */
+  su2double deformLinearSolverError;        /*!< \brief Min error of the linear solver for the implicit formulation. */
+  su2double poissonLinearSolverError;       /*!< \brief Min error of the linear solver for the poisson equation. */
+  su2double linearSolverSmootherRelaxation; /*!< \brief Relaxation factor for iterative linear smoothers. */
+  unsigned long linearSolverIter; /*!< \brief Max iterations of the linear solver for the implicit formulation. */
+  unsigned long poissonLinearSolverIter; /*!< \brief Max iterations of the linear solver for the poisson solver*/
+  unsigned long deformLinearSolverIter; /*!< \brief Max iterations of the linear solver for the implicit formulation. */
+  unsigned long
+      linearSolverRestartFrequency; /*!< \brief Restart frequency of the linear solver for the implicit formulation. */
   unsigned long linearSolverRestartDeflation; /*!< \brief Number of vectors used for deflated restarts. */
-  unsigned long linearSolverPrecThreads;      /*!< \brief Number of threads per rank for ILU and LU_SGS preconditioners. */
+  unsigned long linearSolverPrecThreads; /*!< \brief Number of threads per rank for ILU and LU_SGS preconditioners. */
 
   struct CIluOptions {
-    unsigned short fillIn = 0;        /*!< \brief ILU fill-in level. */
-    bool levelScheduling = false;     /*!< \brief Use level scheduling for OMP parallelization of ILU. */
+    unsigned short fillIn = 0;    /*!< \brief ILU fill-in level. */
+    bool levelScheduling = false; /*!< \brief Use level scheduling for OMP parallelization of ILU. */
     /*!< \brief Number of colored Gauss-Seidel sweeps used to build the GPU ILU factorization;
      * the triangular solves are level-scheduled and exact (no sweep count). */
     unsigned short gpuSweeps = 2;
   } iluOptions;
-  su2double semiSpan;                   /*!< \brief Wing Semi span. */
-  su2double mswAlpha;                  /*!< \brief Coefficient for blending states in the MSW scheme. */
-  su2double roeKappa;                  /*!< \brief Relaxation of the Roe scheme. */
+  su2double semiSpan; /*!< \brief Wing Semi span. */
+  su2double mswAlpha; /*!< \brief Coefficient for blending states in the MSW scheme. */
+  su2double roeKappa; /*!< \brief Relaxation of the Roe scheme. */
 
   struct CSIMPLEOptions {
-    su2double transientTermRemovalFactor; /*!< \brief Coefficient for removing the transient term from the momentum coefficient. */
-    su2double relaxationFactorPressure;    /*!< \brief Relaxation coefficient of the pressure corrections in the SIMPLE solver. */
-    bool automaticRelaxationFactors;         /*!< \brief option for automatically computing relaxation factors for flow corrections in SIMPLE. */
-    unsigned short nCorrectionsPISO;        /*!< \brief Number of corrections used in PISO algorithm. */
+    su2double transientTermRemovalFactor; /*!< \brief Coefficient for removing the transient term from the momentum
+                                             coefficient. */
+    su2double relaxationFactorPressure;   /*!< \brief Relaxation coefficient of the pressure corrections in the SIMPLE
+                                             solver. */
+    bool automaticRelaxationFactors;      /*!< \brief option for automatically computing relaxation factors for flow
+                                             corrections in SIMPLE. */
+    unsigned short nCorrectionsPISO;      /*!< \brief Number of corrections used in PISO algorithm. */
   } simpleOptions;
 
-  su2double relaxationFactorAdjoint;  /*!< \brief Relaxation coefficient for variable updates of adjoint solvers. */
-  su2double relaxationFactorCHT;      /*!< \brief Relaxation coefficient for the update of conjugate heat variables. */
-  su2double entropyFixCoeff;           /*!< \brief Entropy fix coefficient. */
-  su2double maxUpdateSST;             /*!< \brief Cap for the Under-Relaxation Factor for SST Turbulent Variables*/
-  su2double maxUpdateSA;              /*!< \brief Cap for the Under-Relaxation Factor for SA Turbulent Variables*/
-  su2double maxUpdateFlow;            /*!< \brief Cap for the Under-Relaxation Factor for Flow Density and Energy Variables*/
-  unsigned short nLocationStations,     /*!< \brief Number of section cuts to make when outputting mesh and cp . */
-  nWingStations;                        /*!< \brief Number of section cuts to make when calculating internal volume. */
-  su2double kappa1stAdjFlow,  /*!< \brief Lax 1st order dissipation coefficient for adjoint flow equations (coarse multigrid levels). */
-  kappa2ndAdjFlow,            /*!< \brief JST 2nd order dissipation coefficient for adjoint flow equations. */
-  kappa4thAdjFlow,            /*!< \brief JST 4th order dissipation coefficient for adjoint flow equations. */
-  kappa1stFlow,           /*!< \brief Lax 1st order dissipation coefficient for flow equations (coarse multigrid levels). */
-  kappa2ndFlow,           /*!< \brief JST 2nd order dissipation coefficient for flow equations. */
-  kappa4thFlow,           /*!< \brief JST 4th order dissipation coefficient for flow equations. */
-  centJacFixFactor,              /*!< \brief Multiply the dissipation contribution to the Jacobian of central schemes
-                                                by this factor to make the global matrix more diagonal dominant. */
-  centIncJacFixFactor;          /*!< \brief Multiply the dissipation contribution to the Jacobian of incompressible central schemes */
+  su2double relaxationFactorAdjoint; /*!< \brief Relaxation coefficient for variable updates of adjoint solvers. */
+  su2double relaxationFactorCHT;     /*!< \brief Relaxation coefficient for the update of conjugate heat variables. */
+  su2double entropyFixCoeff;         /*!< \brief Entropy fix coefficient. */
+  su2double maxUpdateSST;            /*!< \brief Cap for the Under-Relaxation Factor for SST Turbulent Variables*/
+  su2double maxUpdateSA;             /*!< \brief Cap for the Under-Relaxation Factor for SA Turbulent Variables*/
+  su2double maxUpdateFlow; /*!< \brief Cap for the Under-Relaxation Factor for Flow Density and Energy Variables*/
+  unsigned short nLocationStations, /*!< \brief Number of section cuts to make when outputting mesh and cp . */
+      nWingStations;                /*!< \brief Number of section cuts to make when calculating internal volume. */
+  su2double kappa1stAdjFlow,        /*!< \brief Lax 1st order dissipation coefficient for adjoint flow equations (coarse
+                                       multigrid levels). */
+      kappa2ndAdjFlow,              /*!< \brief JST 2nd order dissipation coefficient for adjoint flow equations. */
+      kappa4thAdjFlow,              /*!< \brief JST 4th order dissipation coefficient for adjoint flow equations. */
+      kappa1stFlow, /*!< \brief Lax 1st order dissipation coefficient for flow equations (coarse multigrid levels). */
+      kappa2ndFlow, /*!< \brief JST 2nd order dissipation coefficient for flow equations. */
+      kappa4thFlow, /*!< \brief JST 4th order dissipation coefficient for flow equations. */
+      centJacFixFactor,    /*!< \brief Multiply the dissipation contribution to the Jacobian of central schemes
+                                          by this factor to make the global matrix more diagonal dominant. */
+      centIncJacFixFactor; /*!< \brief Multiply the dissipation contribution to the Jacobian of incompressible central
+                              schemes */
   su2double geoWaterlineLocation; /*!< \brief Location of the waterline. */
 
-  su2double minBetaRoeTurkel,     /*!< \brief Minimum value of Beta for the Roe-Turkel low Mach preconditioner. */
-  maxBetaRoeTurkel;               /*!< \brief Maximum value of Beta for the Roe-Turkel low Mach preconditioner. */
-  unsigned long gridDefNonlinearIter;  /*!< \brief Number of nonlinear increments for grid deformation. */
-  unsigned short deformStiffnessType;   /*!< \brief Type of element stiffness imposed for FEA mesh deformation. */
-  bool deformMesh;                      /*!< \brief Determines whether the mesh will be deformed. */
-  bool deformOutput;                    /*!< \brief Print the residuals during mesh deformation to the console. */
-  su2double deformTolFactor;       /*!< \brief Factor to multiply smallest volume for deform tolerance (0.001 default) */
-  su2double deformCoeff;            /*!< \brief Deform coeffienct */
-  su2double deformLimit;            /*!< \brief Deform limit */
-  DeformKind deformKind;           /*!< \brief Type of mesh deformation */
+  su2double minBetaRoeTurkel,         /*!< \brief Minimum value of Beta for the Roe-Turkel low Mach preconditioner. */
+      maxBetaRoeTurkel;               /*!< \brief Maximum value of Beta for the Roe-Turkel low Mach preconditioner. */
+  unsigned long gridDefNonlinearIter; /*!< \brief Number of nonlinear increments for grid deformation. */
+  unsigned short deformStiffnessType; /*!< \brief Type of element stiffness imposed for FEA mesh deformation. */
+  bool deformMesh;                    /*!< \brief Determines whether the mesh will be deformed. */
+  bool deformOutput;                  /*!< \brief Print the residuals during mesh deformation to the console. */
+  su2double deformTolFactor; /*!< \brief Factor to multiply smallest volume for deform tolerance (0.001 default) */
+  su2double deformCoeff;     /*!< \brief Deform coeffienct */
+  su2double deformLimit;     /*!< \brief Deform limit */
+  DeformKind deformKind;     /*!< \brief Type of mesh deformation */
   struct CRBFParam {
-    bool dataReduction;               /*!< \brief Determines use of data reduction methods for RBF mesh deformation. */
-    su2double greedyTolerance;        /*!< \brief Tolerance used in the greedy data reduction for RBF mesh deformation. */
+    bool dataReduction;        /*!< \brief Determines use of data reduction methods for RBF mesh deformation. */
+    su2double greedyTolerance; /*!< \brief Tolerance used in the greedy data reduction for RBF mesh deformation. */
   } rbfParam;
-  unsigned short ffdContinuity;     /*!< \brief Surface continuity at the intersection with the FFD */
-  unsigned short ffdCoordSystem;    /*!< \brief Define the coordinates system */
-  su2double deformElasticityMod,    /*!< \brief Young's modulus for volume deformation stiffness model */
-  deformPoissonRatio,               /*!< \brief Poisson's ratio for volume deformation stiffness model */
-  deformStiffLayerSize;             /*!< \brief Size of the layer of highest stiffness for wall distance-based mesh stiffness */
-  bool ffdSymmetryPlane;           /*!< \brief FFD symmetry plane. */
+  unsigned short ffdContinuity;  /*!< \brief Surface continuity at the intersection with the FFD */
+  unsigned short ffdCoordSystem; /*!< \brief Define the coordinates system */
+  su2double deformElasticityMod, /*!< \brief Young's modulus for volume deformation stiffness model */
+      deformPoissonRatio,        /*!< \brief Poisson's ratio for volume deformation stiffness model */
+      deformStiffLayerSize; /*!< \brief Size of the layer of highest stiffness for wall distance-based mesh stiffness */
+  bool ffdSymmetryPlane;    /*!< \brief FFD symmetry plane. */
 
-  su2double mach;             /*!< \brief Mach number. */
-  su2double reynolds;         /*!< \brief Reynolds number. */
-  su2double froude;           /*!< \brief Froude number. */
-  su2double lengthReynolds;  /*!< \brief Reynolds length (dimensional). */
-  su2double aoA,              /*!< \brief Angle of attack (just external flow). */
-  iH, aoS, aoAOffset,
-  aoSOffset, aoASens;       /*!< \brief Angle of sideSlip (just external flow). */
-  bool fixedCLMode;         /*!< \brief Activate fixed CL mode (external flow only). */
-  bool evalDOFDCX;          /*!< \brief Activate fixed CL mode (external flow only). */
-  bool discardInFiles;       /*!< \brief Discard angle of attack in solution and geometry files. */
-  su2double targetCL;        /*!< \brief Specify a target CL instead of AoA (external flow only). */
-  su2double totalCM;         /*!< \brief Specify a Total CM instead of AoA (external flow only). */
-  su2double totalCD;         /*!< \brief Specify a target CD instead of AoA (external flow only). */
-  su2double dCLDAlpha;       /*!< \brief value of dCl/dAlpha. */
-  unsigned long iterFixedCM;          /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
-  unsigned long iterFixedNetThrust;   /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
-  unsigned long iterDCLDAlpha;        /*!< \brief Number of iterations to evaluate dCL_dAlpha. */
-  unsigned long updateAlpha;           /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
-  unsigned long updateIH;              /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
-  unsigned long updateBCThrust;        /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
-  su2double dNetThrustDBCThrust;       /*!< \brief value of dNetThrust/dBCThrust. */
-  bool updateBCThrustBool;            /*!< \brief Boolean flag for whether to update the AoA for fixed lift mode on a given iteration. */
-  bool updateAoA;                      /*!< \brief Boolean flag for whether to update the AoA for fixed lift mode on a given iteration. */
-  unsigned long updateAoAIterLimit;  /*!< \brief Limit on number of iterations between AoA updates for fixed lift mode. */
-  bool finiteDifferenceMode;        /*!< \brief Flag to run the finite difference mode in fixed Cl mode. */
-  su2double chargeCoeff;              /*!< \brief Charge coefficient (just for poisson problems). */
-  unsigned short cauchyFuncFlow,    /*!< \brief Function where to apply the convergence criteria in the flow problem. */
-  cauchyFuncAdjFlow,                /*!< \brief Function where to apply the convergence criteria in the adjoint problem. */
-  cauchyElems;                       /*!< \brief Number of elements to evaluate. */
+  su2double mach;                             /*!< \brief Mach number. */
+  su2double reynolds;                         /*!< \brief Reynolds number. */
+  su2double froude;                           /*!< \brief Froude number. */
+  su2double lengthReynolds;                   /*!< \brief Reynolds length (dimensional). */
+  su2double aoA,                              /*!< \brief Angle of attack (just external flow). */
+      iH, aoS, aoAOffset, aoSOffset, aoASens; /*!< \brief Angle of sideSlip (just external flow). */
+  bool fixedCLMode;                           /*!< \brief Activate fixed CL mode (external flow only). */
+  bool evalDOFDCX;                            /*!< \brief Activate fixed CL mode (external flow only). */
+  bool discardInFiles;                        /*!< \brief Discard angle of attack in solution and geometry files. */
+  su2double targetCL;                         /*!< \brief Specify a target CL instead of AoA (external flow only). */
+  su2double totalCM;                          /*!< \brief Specify a Total CM instead of AoA (external flow only). */
+  su2double totalCD;                          /*!< \brief Specify a target CD instead of AoA (external flow only). */
+  su2double dCLDAlpha;                        /*!< \brief value of dCl/dAlpha. */
+  unsigned long iterFixedCM;        /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
+  unsigned long iterFixedNetThrust; /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
+  unsigned long iterDCLDAlpha;      /*!< \brief Number of iterations to evaluate dCL_dAlpha. */
+  unsigned long updateAlpha;        /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
+  unsigned long updateIH;           /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
+  unsigned long updateBCThrust;     /*!< \brief Iterations to re-evaluate the angle of attack (external flow only). */
+  su2double dNetThrustDBCThrust;    /*!< \brief value of dNetThrust/dBCThrust. */
+  bool updateBCThrustBool; /*!< \brief Boolean flag for whether to update the AoA for fixed lift mode on a given
+                              iteration. */
+  bool updateAoA; /*!< \brief Boolean flag for whether to update the AoA for fixed lift mode on a given iteration. */
+  unsigned long
+      updateAoAIterLimit;        /*!< \brief Limit on number of iterations between AoA updates for fixed lift mode. */
+  bool finiteDifferenceMode;     /*!< \brief Flag to run the finite difference mode in fixed Cl mode. */
+  su2double chargeCoeff;         /*!< \brief Charge coefficient (just for poisson problems). */
+  unsigned short cauchyFuncFlow, /*!< \brief Function where to apply the convergence criteria in the flow problem. */
+      cauchyFuncAdjFlow,         /*!< \brief Function where to apply the convergence criteria in the adjoint problem. */
+      cauchyElems;               /*!< \brief Number of elements to evaluate. */
   unsigned short residualFuncFlow;  /*!< \brief Equation to apply residual convergence to. */
   unsigned short resFEMCRIT;        /*!< \brief Criteria to apply to the FEM convergence (absolute/relative). */
-  unsigned long startConvIter;       /*!< \brief Start convergence criteria at iteration. */
-  su2double cauchyEps;               /*!< \brief Epsilon used for the convergence. */
-  bool restart,                       /*!< \brief Restart solution (for direct, adjoint, and linearized problems).*/
-  wrtRestartCompact,                /*!< \brief Write compact restart files with minimum nr. of variables. */
-  readBinaryRestart,                /*!< \brief Read binary SU2 native restart files.*/
-  wrtRestartOverwrite,              /*!< \brief Overwrite restart files or append iteration number.*/
-  wrtSurfaceOverwrite,              /*!< \brief Overwrite surface output files or append iteration number.*/
-  wrtVolumeOverwrite,               /*!< \brief Overwrite volume output files or append iteration number.*/
-  pyCustomSource,                     /*!< \brief Use a user-defined custom source term .*/
-  restartFlow;                       /*!< \brief Restart flow solution for adjoint and linearized problems. */
-  unsigned short nMarkerMonitoring,  /*!< \brief Number of markers to monitor. */
-  nMarkerDesigning,                  /*!< \brief Number of markers for the objective function. */
-  nMarkerGeoEval,                    /*!< \brief Number of markers for the objective function. */
-  nMarkerZoneInterface,              /*!< \brief Number of markers in the zone interface. */
-  nMarkerPlotting,                   /*!< \brief Number of markers to plot. */
-  nMarkerAnalyze,                    /*!< \brief Number of markers to analyze. */
-  nMarkerCreateCopy,                /*!< \brief Number of markers to duplicate. */
-  nMarkerMoving,                     /*!< \brief Number of markers in motion (DEFORMING, MOVING_WALL). */
-  nMarkerPyCustom,                   /*!< \brief Number of markers that are customizable in Python. */
-  nMarkerDV,                         /*!< \brief Number of markers affected by the design variables. */
-  nMarkerWallFunctions,              /*!< \brief Number of markers for which wall functions must be applied. */
-  nMarkerStrongBC,                   /*!< \brief Number of markers for which a strong BC must be applied. */
-  nMarkerSobolevBC;                  /*!< \brief Number of markers treaded in the gradient problem. */
-  string *markerMonitoring,          /*!< \brief Markers to monitor. */
-  *markerDesigning,                  /*!< \brief Markers to design. */
-  *markerGeoEval,                    /*!< \brief Markers to evaluate geometry. */
-  *markerPlotting,                   /*!< \brief Markers to plot. */
-  *markerAnalyze,                    /*!< \brief Markers to analyze. */
-  *markerCreateCopy,                /*!< \brief Markers to duplicate. */
-  *markerZoneInterface,              /*!< \brief Markers in the FSI interface. */
-  *markerMoving,                     /*!< \brief Markers in motion (DEFORMING, MOVING_WALL). */
-  *markerPyCustom,                   /*!< \brief Markers that are customizable in Python. */
-  *markerDV,                         /*!< \brief Markers affected by the design variables. */
-  *markerWallFunctions,              /*!< \brief Markers for which wall functions must be applied. */
-  *markerStrongBC,                   /*!< \brief Markers for which a strong BC must be applied. */
-  *markerSobolevBC;                  /*!< \brief Markers in the gradient solver */
+  unsigned long startConvIter;      /*!< \brief Start convergence criteria at iteration. */
+  su2double cauchyEps;              /*!< \brief Epsilon used for the convergence. */
+  bool restart,                     /*!< \brief Restart solution (for direct, adjoint, and linearized problems).*/
+      wrtRestartCompact,            /*!< \brief Write compact restart files with minimum nr. of variables. */
+      readBinaryRestart,            /*!< \brief Read binary SU2 native restart files.*/
+      wrtRestartOverwrite,          /*!< \brief Overwrite restart files or append iteration number.*/
+      wrtSurfaceOverwrite,          /*!< \brief Overwrite surface output files or append iteration number.*/
+      wrtVolumeOverwrite,           /*!< \brief Overwrite volume output files or append iteration number.*/
+      pyCustomSource,               /*!< \brief Use a user-defined custom source term .*/
+      restartFlow;                  /*!< \brief Restart flow solution for adjoint and linearized problems. */
+  unsigned short nMarkerMonitoring, /*!< \brief Number of markers to monitor. */
+      nMarkerDesigning,             /*!< \brief Number of markers for the objective function. */
+      nMarkerGeoEval,               /*!< \brief Number of markers for the objective function. */
+      nMarkerZoneInterface,         /*!< \brief Number of markers in the zone interface. */
+      nMarkerPlotting,              /*!< \brief Number of markers to plot. */
+      nMarkerAnalyze,               /*!< \brief Number of markers to analyze. */
+      nMarkerCreateCopy,            /*!< \brief Number of markers to duplicate. */
+      nMarkerMoving,                /*!< \brief Number of markers in motion (DEFORMING, MOVING_WALL). */
+      nMarkerPyCustom,              /*!< \brief Number of markers that are customizable in Python. */
+      nMarkerDV,                    /*!< \brief Number of markers affected by the design variables. */
+      nMarkerWallFunctions,         /*!< \brief Number of markers for which wall functions must be applied. */
+      nMarkerStrongBC,              /*!< \brief Number of markers for which a strong BC must be applied. */
+      nMarkerSobolevBC;             /*!< \brief Number of markers treaded in the gradient problem. */
+  string *markerMonitoring,         /*!< \brief Markers to monitor. */
+      *markerDesigning,             /*!< \brief Markers to design. */
+      *markerGeoEval,               /*!< \brief Markers to evaluate geometry. */
+      *markerPlotting,              /*!< \brief Markers to plot. */
+      *markerAnalyze,               /*!< \brief Markers to analyze. */
+      *markerCreateCopy,            /*!< \brief Markers to duplicate. */
+      *markerZoneInterface,         /*!< \brief Markers in the FSI interface. */
+      *markerMoving,                /*!< \brief Markers in motion (DEFORMING, MOVING_WALL). */
+      *markerPyCustom,              /*!< \brief Markers that are customizable in Python. */
+      *markerDV,                    /*!< \brief Markers affected by the design variables. */
+      *markerWallFunctions,         /*!< \brief Markers for which wall functions must be applied. */
+      *markerStrongBC,              /*!< \brief Markers for which a strong BC must be applied. */
+      *markerSobolevBC;             /*!< \brief Markers in the gradient solver */
 
-  unsigned short nConfigFiles;       /*!< \brief Number of config files for multiphysics problems. */
-  string *configFilenames;           /*!< \brief List of names for configuration files. */
-  SstOptions *sstOptions;           /*!< \brief List of modifications/corrections/versions of SST turbulence model.*/
-  SaOptions *saOptions;             /*!< \brief List of modifications/corrections/versions of SA turbulence model.*/
-  LmOptions *lmOptions;             /*!< \brief List of modifications/corrections/versions of SA turbulence model.*/
-  RoughsstModel kindRoughSSTModel;         /*!< \brief List of modifications/corrections/versions of rough-wall boundary conditions for SST turbulence model.*/
-  unsigned short nSSTOptions;        /*!< \brief Number of SST options specified. */
-  unsigned short nSAOptions;         /*!< \brief Number of SA options specified. */
-  unsigned short nLMOptions;         /*!< \brief Number of SA options specified. */
-  WallFunctions  *kindWallFunctions;        /*!< \brief The kind of wall function to use for the corresponding markers. */
-  unsigned short  **intInfoWallFunctions;    /*!< \brief Additional integer information for the wall function markers. */
-  su2double       **doubleInfoWallFunctions; /*!< \brief Additional double information for the wall function markers. */
-  unsigned short  *markerAllMonitoring,     /*!< \brief Global index for monitoring using the grid information. */
-  *markerAllGeoEval,               /*!< \brief Global index for geometrical evaluation. */
-  *markerAllPlotting,              /*!< \brief Global index for plotting using the grid information. */
-  *markerAllAnalyze,               /*!< \brief Global index for plotting using the grid information. */
-  *markerAllZoneInterface,         /*!< \brief Global index for FSI interface markers using the grid information. */
-  *markerAllTurbomachinery,        /*!< \brief Global index for Turbomachinery markers using the grid information. */
-  *markerAllTurbomachineryFlag,    /*!< \brief Global index for Turbomachinery markers flag using the grid information. */
-  *markerAllMixingPlaneInterface,  /*!< \brief Global index for MixingPlane interface markers using the grid information. */
-  *markerAllGiles,                 /*!< \brief Global index for Giles markers using the grid information. */
-  *markerAllDV,                    /*!< \brief Global index for design variable markers using the grid information. */
-  *markerAllMoving,                /*!< \brief Global index for moving surfaces using the grid information. */
-  *markerAllDeformMesh,           /*!< \brief Global index for deformable markers at the boundary. */
-  *markerAllDeformMeshSymPlane, /*!< \brief Global index for markers with symmetric deformations. */
-  *markerAllDeformMeshInternal, /*!< \brief Global index for internal markers with free deformation. */
-  *markerAllFluidLoad,            /*!< \brief Global index for markers in which the flow load is computed/employed. */
-  *markerAllPyCustom,              /*!< \brief Global index for Python customizable surfaces using the grid information. */
-  *markerAllDesigning,             /*!< \brief Global index for moving using the grid information. */
-  *markerAllSobolevBC,             /*!< \brief Global index for boundary condition applied to gradient smoothing. */
-  *markerCfgFileMonitoring,            /*!< \brief Global index for monitoring using the config information. */
-  *markerCfgFileDesigning,             /*!< \brief Global index for monitoring using the config information. */
-  *markerCfgFileGeoEval,               /*!< \brief Global index for monitoring using the config information. */
-  *markerCfgFilePlotting,              /*!< \brief Global index for plotting using the config information. */
-  *markerCfgFileAnalyze,               /*!< \brief Global index for plotting using the config information. */
-  *markerCfgFileZoneInterface,         /*!< \brief Global index for FSI interface using the config information. */
-  *markerCfgFileTurbomachinery,        /*!< \brief Global index for Turbomachinery  using the config information. */
-  *markerCfgFileTurbomachineryFlag,    /*!< \brief Global index for Turbomachinery flag using the config information. */
-  *markerCfgFileMixingPlaneInterface,  /*!< \brief Global index for MixingPlane interface using the config information. */
-  *markerCfgFileGiles,                 /*!< \brief Global index for Giles markers flag using the config information. */
-  *markerCfgFileMoving,             /*!< \brief Global index for moving surfaces using the config information. */
-  *markerCfgFileDeformMesh,        /*!< \brief Global index for deformable markers at the boundary. */
-  *markerCfgFileDeformMeshSymPlane, /*!< \brief Global index for markers with symmetric deformations. */
-  *markerCfgFileDeformMeshInternal, /*!< \brief Global index for internal markers with free deformation. */
-  *markerCfgFileFluidLoad,         /*!< \brief Global index for markers in which the flow load is computed/employed. */
-  *markerCfgFilePyCustom,           /*!< \brief Global index for Python customizable surfaces using the config information. */
-  *markerCfgFileDV,                 /*!< \brief Global index for design variable markers using the config information. */
-  *markerCfgFilePerBound,           /*!< \brief Global index for periodic boundaries using the config information. */
-  *markerCfgFileSobolevBC;          /*!< \brief Global index for boundary condition applied to gradient smoothing using the config information. */
-  string *planeTag;                   /*!< \brief Global index for the plane adaptation (upper, lower). */
-  su2double *nBlades;                 /*!< \brief number of blades for turbomachinery computation. */
-  unsigned short geoDescription;     /*!< \brief Description of the geometry. */
-  unsigned short meshFileFormat;     /*!< \brief Mesh input format. */
-  unsigned short meshOutFileFormat; /*!< \brief Mesh output format. */
-  TabOutput tabFileFormat;          /*!< \brief Format of the output files. */
+  unsigned short nConfigFiles;      /*!< \brief Number of config files for multiphysics problems. */
+  string* configFilenames;          /*!< \brief List of names for configuration files. */
+  SstOptions* sstOptions;           /*!< \brief List of modifications/corrections/versions of SST turbulence model.*/
+  SaOptions* saOptions;             /*!< \brief List of modifications/corrections/versions of SA turbulence model.*/
+  LmOptions* lmOptions;             /*!< \brief List of modifications/corrections/versions of SA turbulence model.*/
+  RoughsstModel kindRoughSSTModel;  /*!< \brief List of modifications/corrections/versions of rough-wall boundary
+                                       conditions for SST turbulence model.*/
+  unsigned short nSSTOptions;       /*!< \brief Number of SST options specified. */
+  unsigned short nSAOptions;        /*!< \brief Number of SA options specified. */
+  unsigned short nLMOptions;        /*!< \brief Number of SA options specified. */
+  WallFunctions* kindWallFunctions; /*!< \brief The kind of wall function to use for the corresponding markers. */
+  unsigned short** intInfoWallFunctions; /*!< \brief Additional integer information for the wall function markers. */
+  su2double** doubleInfoWallFunctions;   /*!< \brief Additional double information for the wall function markers. */
+  unsigned short *markerAllMonitoring,   /*!< \brief Global index for monitoring using the grid information. */
+      *markerAllGeoEval,                 /*!< \brief Global index for geometrical evaluation. */
+      *markerAllPlotting,                /*!< \brief Global index for plotting using the grid information. */
+      *markerAllAnalyze,                 /*!< \brief Global index for plotting using the grid information. */
+      *markerAllZoneInterface,      /*!< \brief Global index for FSI interface markers using the grid information. */
+      *markerAllTurbomachinery,     /*!< \brief Global index for Turbomachinery markers using the grid information. */
+      *markerAllTurbomachineryFlag, /*!< \brief Global index for Turbomachinery markers flag using the grid information.
+                                     */
+      *markerAllMixingPlaneInterface, /*!< \brief Global index for MixingPlane interface markers using the grid
+                                         information. */
+      *markerAllGiles,                /*!< \brief Global index for Giles markers using the grid information. */
+      *markerAllDV,                 /*!< \brief Global index for design variable markers using the grid information. */
+      *markerAllMoving,             /*!< \brief Global index for moving surfaces using the grid information. */
+      *markerAllDeformMesh,         /*!< \brief Global index for deformable markers at the boundary. */
+      *markerAllDeformMeshSymPlane, /*!< \brief Global index for markers with symmetric deformations. */
+      *markerAllDeformMeshInternal, /*!< \brief Global index for internal markers with free deformation. */
+      *markerAllFluidLoad,          /*!< \brief Global index for markers in which the flow load is computed/employed. */
+      *markerAllPyCustom,       /*!< \brief Global index for Python customizable surfaces using the grid information. */
+      *markerAllDesigning,      /*!< \brief Global index for moving using the grid information. */
+      *markerAllSobolevBC,      /*!< \brief Global index for boundary condition applied to gradient smoothing. */
+      *markerCfgFileMonitoring, /*!< \brief Global index for monitoring using the config information. */
+      *markerCfgFileDesigning,  /*!< \brief Global index for monitoring using the config information. */
+      *markerCfgFileGeoEval,    /*!< \brief Global index for monitoring using the config information. */
+      *markerCfgFilePlotting,   /*!< \brief Global index for plotting using the config information. */
+      *markerCfgFileAnalyze,    /*!< \brief Global index for plotting using the config information. */
+      *markerCfgFileZoneInterface,        /*!< \brief Global index for FSI interface using the config information. */
+      *markerCfgFileTurbomachinery,       /*!< \brief Global index for Turbomachinery  using the config information. */
+      *markerCfgFileTurbomachineryFlag,   /*!< \brief Global index for Turbomachinery flag using the config information.
+                                           */
+      *markerCfgFileMixingPlaneInterface, /*!< \brief Global index for MixingPlane interface using the config
+                                             information. */
+      *markerCfgFileGiles,              /*!< \brief Global index for Giles markers flag using the config information. */
+      *markerCfgFileMoving,             /*!< \brief Global index for moving surfaces using the config information. */
+      *markerCfgFileDeformMesh,         /*!< \brief Global index for deformable markers at the boundary. */
+      *markerCfgFileDeformMeshSymPlane, /*!< \brief Global index for markers with symmetric deformations. */
+      *markerCfgFileDeformMeshInternal, /*!< \brief Global index for internal markers with free deformation. */
+      *markerCfgFileFluidLoad, /*!< \brief Global index for markers in which the flow load is computed/employed. */
+      *markerCfgFilePyCustom, /*!< \brief Global index for Python customizable surfaces using the config information. */
+      *markerCfgFileDV,       /*!< \brief Global index for design variable markers using the config information. */
+      *markerCfgFilePerBound, /*!< \brief Global index for periodic boundaries using the config information. */
+      *markerCfgFileSobolevBC;   /*!< \brief Global index for boundary condition applied to gradient smoothing using the
+                                    config information. */
+  string* planeTag;              /*!< \brief Global index for the plane adaptation (upper, lower). */
+  su2double* nBlades;            /*!< \brief number of blades for turbomachinery computation. */
+  unsigned short geoDescription; /*!< \brief Description of the geometry. */
+  unsigned short meshFileFormat; /*!< \brief Mesh input format. */
+  unsigned short meshOutFileFormat;            /*!< \brief Mesh output format. */
+  TabOutput tabFileFormat;                     /*!< \brief Format of the output files. */
   VolumeOutputPrecision volumeOutputPrecision; /*!< \brief Floating-point type of the volume and surface fields. */
-  unsigned short outputPrecision;    /*!< \brief <ofstream>.precision(value) for SU2_DOT and HISTORY output */
-  unsigned short actDiskJump;        /*!< \brief Format of the output files. */
-  unsigned long startWindowIteration; /*!< \brief Starting Iteration for long time Windowing apporach . */
-  unsigned short nCFLAdaptParam;     /*!< \brief Number of CFL parameters provided in config. */
-  unsigned long outlierMitigationParam[4]; /*!< \brief Parameters of outlier mitigation strategy. */
-  bool cflAdapt;        /*!< \brief Use adaptive CFL number. */
-  bool hbPrecondition;  /*!< \brief Flag to turn on harmonic balance source term preconditioning */
-  su2double refArea,     /*!< \brief Reference area for coefficient computation. */
-  refElemLength,         /*!< \brief Reference element length for computing the slope limiting epsilon. */
-  refSharpEdges,         /*!< \brief Reference coefficient for detecting sharp edges. */
-  refLength,             /*!< \brief Reference length for moment computation. */
-  *refOriginMomentX,    /*!< \brief X Origin for moment computation. */
-  *refOriginMomentY,    /*!< \brief Y Origin for moment computation. */
-  *refOriginMomentZ,    /*!< \brief Z Origin for moment computation. */
-  *cflAdaptParam,       /*!< \brief Information about the CFL ramp. */
-  *relaxFactorGiles,    /*!< \brief Information about the under relaxation factor for Giles BC. */
-  *cfl,                  /*!< \brief CFL number. */
-  domainVolume;          /*!< \brief Volume of the computational grid. */
-  unsigned short
-  nRefOriginMomentX,      /*!< \brief Number of X-coordinate moment computation origins. */
-  nRefOriginMomentY,      /*!< \brief Number of Y-coordinate moment computation origins. */
-  nRefOriginMomentZ;      /*!< \brief Number of Z-coordinate moment computation origins. */
+  unsigned short outputPrecision;              /*!< \brief <ofstream>.precision(value) for SU2_DOT and HISTORY output */
+  unsigned short actDiskJump;                  /*!< \brief Format of the output files. */
+  unsigned long startWindowIteration;          /*!< \brief Starting Iteration for long time Windowing apporach . */
+  unsigned short nCFLAdaptParam;               /*!< \brief Number of CFL parameters provided in config. */
+  unsigned long outlierMitigationParam[4];     /*!< \brief Parameters of outlier mitigation strategy. */
+  bool cflAdapt;                               /*!< \brief Use adaptive CFL number. */
+  bool hbPrecondition;              /*!< \brief Flag to turn on harmonic balance source term preconditioning */
+  su2double refArea,                /*!< \brief Reference area for coefficient computation. */
+      refElemLength,                /*!< \brief Reference element length for computing the slope limiting epsilon. */
+      refSharpEdges,                /*!< \brief Reference coefficient for detecting sharp edges. */
+      refLength,                    /*!< \brief Reference length for moment computation. */
+      *refOriginMomentX,            /*!< \brief X Origin for moment computation. */
+      *refOriginMomentY,            /*!< \brief Y Origin for moment computation. */
+      *refOriginMomentZ,            /*!< \brief Z Origin for moment computation. */
+      *cflAdaptParam,               /*!< \brief Information about the CFL ramp. */
+      *relaxFactorGiles,            /*!< \brief Information about the under relaxation factor for Giles BC. */
+      *cfl,                         /*!< \brief CFL number. */
+      domainVolume;                 /*!< \brief Volume of the computational grid. */
+  unsigned short nRefOriginMomentX, /*!< \brief Number of X-coordinate moment computation origins. */
+      nRefOriginMomentY,            /*!< \brief Number of Y-coordinate moment computation origins. */
+      nRefOriginMomentZ;            /*!< \brief Number of Z-coordinate moment computation origins. */
   unsigned short nMeshBoxSize;
-  short *meshBoxSize;          /*!< \brief Array containing the number of grid points in the x-, y-, and z-directions for the analytic RECTANGLE and BOX grid formats. */
-  unsigned short meshBoxPSolFEM; /*!< \brief FEM polynomial degree of the solution for the RECTANGLE and BOX grid formats. */
-  string meshFileName,          /*!< \brief Mesh input file. */
-  meshOutFileName,             /*!< \brief Mesh output file. */
-  solutionFileName,             /*!< \brief Flow solution input file. */
-  solutionAdjFileName,          /*!< \brief Adjoint solution input file for drag functional. */
-  volumeFileName,               /*!< \brief Flow variables output file. */
-  convFileName,                 /*!< \brief Convergence history output file. */
-  breakdownFileName,            /*!< \brief Breakdown output file. */
-  restartFileName,              /*!< \brief Restart file for flow variables. */
-  restartAdjFileName,           /*!< \brief Restart file for adjoint variables, drag functional. */
-  adjFileName,                  /*!< \brief Output file with the adjoint variables. */
-  objFuncGradFileName,         /*!< \brief Gradient of the objective function. */
-  objFuncValueFileName,        /*!< \brief Objective function. */
-  surfCoeffFileName,            /*!< \brief Output file with the flow variables on the surface. */
-  surfAdjCoeffFileName,         /*!< \brief Output file with the adjoint variables on the surface. */
-  surfSensFileName,             /*!< \brief Output file for the sensitivity on the surface (discrete adjoint). */
-  volSensFileName,              /*!< \brief Output file for the sensitivity in the volume (discrete adjoint). */
-  objFuncHessFileName;         /*!< \brief Hessian approximation obtained by the Sobolev smoothing solver. */
+  short* meshBoxSize; /*!< \brief Array containing the number of grid points in the x-, y-, and z-directions for the
+                         analytic RECTANGLE and BOX grid formats. */
+  unsigned short
+      meshBoxPSolFEM;       /*!< \brief FEM polynomial degree of the solution for the RECTANGLE and BOX grid formats. */
+  string meshFileName,      /*!< \brief Mesh input file. */
+      meshOutFileName,      /*!< \brief Mesh output file. */
+      solutionFileName,     /*!< \brief Flow solution input file. */
+      solutionAdjFileName,  /*!< \brief Adjoint solution input file for drag functional. */
+      volumeFileName,       /*!< \brief Flow variables output file. */
+      convFileName,         /*!< \brief Convergence history output file. */
+      breakdownFileName,    /*!< \brief Breakdown output file. */
+      restartFileName,      /*!< \brief Restart file for flow variables. */
+      restartAdjFileName,   /*!< \brief Restart file for adjoint variables, drag functional. */
+      adjFileName,          /*!< \brief Output file with the adjoint variables. */
+      objFuncGradFileName,  /*!< \brief Gradient of the objective function. */
+      objFuncValueFileName, /*!< \brief Objective function. */
+      surfCoeffFileName,    /*!< \brief Output file with the flow variables on the surface. */
+      surfAdjCoeffFileName, /*!< \brief Output file with the adjoint variables on the surface. */
+      surfSensFileName,     /*!< \brief Output file for the sensitivity on the surface (discrete adjoint). */
+      volSensFileName,      /*!< \brief Output file for the sensitivity in the volume (discrete adjoint). */
+      objFuncHessFileName;  /*!< \brief Hessian approximation obtained by the Sobolev smoothing solver. */
   bool multizoneAdaptFileName; /*!< \brief Append zone number to solution and restart file names. */
 
-  bool
-  wrtPerformance,           /*!< \brief Write the performance summary at the end of a calculation.  */
-  wrtADStatistics,         /*!< \brief Write the tape statistics (discrete adjoint).  */
-  wrtMeshQuality,           /*!< \brief Write the mesh quality statistics to the visualization files.  */
-  wrtMultiGrid,             /*!< \brief Write the coarse grids to the visualization files.  */
-  wrtProjectedSensitivity, /*!< \brief Write projected sensitivities (dJ/dx) on surfaces to ASCII file. */
-  plotSectionForces;       /*!< \brief Write sectional forces for specified markers. */
-  unsigned short
-  consoleOutputVerb,  /*!< \brief Level of verbosity for console output */
-  kindAverage;         /*!< \brief Particular average for the marker analyze. */
-  su2double gamma,      /*!< \brief Ratio of specific heats of the gas. */
-  bulkModulus,         /*!< \brief Value of the bulk modulus for incompressible flows. */
-  betaFactor,          /*!< \brief Value of the epsilon^2 multiplier for Beta for the incompressible preconditioner. */
-  gasConstant,         /*!< \brief Specific gas constant. */
-  gasConstantND,       /*!< \brief Non-dimensional specific gas constant. */
-  *molecularWeight;    /*!< \brief Molecular weight of an incompressible ideal gas (g/mol). */
-  unsigned short nMolecularWeight, /*!< \brief Number of species molecular weights. */
-  nSpecificHeatCp;              /*!< \brief Number of species specific heat constants at constant pressure. */
-  su2double *specificHeatCp, /*!< \brief Specific heat at constant pressure. */
-  thermalExpansionCoeff,    /*!< \brief Thermal expansion coefficient. */
-  thermalExpansionCoeffND,  /*!< \brief Non-dimensional thermal expansion coefficient. */
-  incDensityRef,       /*!< \brief Reference density for custom incompressible non-dim. */
-  incVelocityRef,      /*!< \brief Reference velocity for custom incompressible non-dim. */
-  incTemperatureRef,   /*!< \brief Reference temperature for custom incompressible non-dim. */
-  incDensityInit,      /*!< \brief Initial density for incompressible flows. */
-  incTemperatureInit,  /*!< \brief Initial temperature for incompressible flows w/ heat transfer. */
-  heatFluxRef,         /*!< \brief Reference heat flux for non-dim. */
-  gasConstantRef,      /*!< \brief Reference specific gas constant. */
-  temperatureCritical,  /*!< \brief Critical Temperature for real fluid model.  */
-  pressureCritical,     /*!< \brief Critical Pressure for real fluid model.  */
-  densityCritical,      /*!< \brief Critical Density for real fluid model.  */
-  acentricFactor,       /*!< \brief Acentric Factor for real fluid model.  */
-  *muConstant,           /*!< \brief Constant viscosity for ConstantViscosity model.  */
-  *thermalConductivityConstant,  /*!< \brief Constant thermal conductivity for ConstantConductivity model.  */
-  *muRef,                /*!< \brief Reference viscosity for Sutherland model.  */
-  *muTemperatureRef,    /*!< \brief Reference temperature for Sutherland model.  */
-  *muS;                  /*!< \brief Reference S for Sutherland model.  */
-  unsigned short nMuConstant,   /*!< \brief Number of species constant viscosities. */
-  nMuRef,                       /*!< \brief Number of species reference constants for Sutherland model. */
-  nMuTemperatureRef,           /*!< \brief Number of species reference temperature for Sutherland model. */
-  nMuS,                         /*!< \brief Number of species reference S for Sutherland model. */
-  nThermalConductivityConstant,/*!< \brief Number of species constant thermal conductivity. */
-  nPrandtlLam,                  /*!< \brief Number of species laminar Prandtl number. */
-  nPrandtlTurb,                 /*!< \brief Number of species turbulent Prandtl number. */
-  nConstantLewisNumber;       /*!< \brief Number of species Lewis Number. */
-  su2double diffusivityConstant;   /*!< \brief Constant mass diffusivity for scalar transport.  */
-  su2double diffusivityConstantND; /*!< \brief Non-dim. constant mass diffusivity for scalar transport.  */
+  bool wrtPerformance,              /*!< \brief Write the performance summary at the end of a calculation.  */
+      wrtADStatistics,              /*!< \brief Write the tape statistics (discrete adjoint).  */
+      wrtMeshQuality,               /*!< \brief Write the mesh quality statistics to the visualization files.  */
+      wrtMultiGrid,                 /*!< \brief Write the coarse grids to the visualization files.  */
+      wrtProjectedSensitivity,      /*!< \brief Write projected sensitivities (dJ/dx) on surfaces to ASCII file. */
+      plotSectionForces;            /*!< \brief Write sectional forces for specified markers. */
+  unsigned short consoleOutputVerb, /*!< \brief Level of verbosity for console output */
+      kindAverage;                  /*!< \brief Particular average for the marker analyze. */
+  su2double gamma,                  /*!< \brief Ratio of specific heats of the gas. */
+      bulkModulus,                  /*!< \brief Value of the bulk modulus for incompressible flows. */
+      betaFactor,       /*!< \brief Value of the epsilon^2 multiplier for Beta for the incompressible preconditioner. */
+      gasConstant,      /*!< \brief Specific gas constant. */
+      gasConstantND,    /*!< \brief Non-dimensional specific gas constant. */
+      *molecularWeight; /*!< \brief Molecular weight of an incompressible ideal gas (g/mol). */
+  unsigned short nMolecularWeight,  /*!< \brief Number of species molecular weights. */
+      nSpecificHeatCp;              /*!< \brief Number of species specific heat constants at constant pressure. */
+  su2double *specificHeatCp,        /*!< \brief Specific heat at constant pressure. */
+      thermalExpansionCoeff,        /*!< \brief Thermal expansion coefficient. */
+      thermalExpansionCoeffND,      /*!< \brief Non-dimensional thermal expansion coefficient. */
+      incDensityRef,                /*!< \brief Reference density for custom incompressible non-dim. */
+      incVelocityRef,               /*!< \brief Reference velocity for custom incompressible non-dim. */
+      incTemperatureRef,            /*!< \brief Reference temperature for custom incompressible non-dim. */
+      incDensityInit,               /*!< \brief Initial density for incompressible flows. */
+      incTemperatureInit,           /*!< \brief Initial temperature for incompressible flows w/ heat transfer. */
+      heatFluxRef,                  /*!< \brief Reference heat flux for non-dim. */
+      gasConstantRef,               /*!< \brief Reference specific gas constant. */
+      temperatureCritical,          /*!< \brief Critical Temperature for real fluid model.  */
+      pressureCritical,             /*!< \brief Critical Pressure for real fluid model.  */
+      densityCritical,              /*!< \brief Critical Density for real fluid model.  */
+      acentricFactor,               /*!< \brief Acentric Factor for real fluid model.  */
+      *muConstant,                  /*!< \brief Constant viscosity for ConstantViscosity model.  */
+      *thermalConductivityConstant, /*!< \brief Constant thermal conductivity for ConstantConductivity model.  */
+      *muRef,                       /*!< \brief Reference viscosity for Sutherland model.  */
+      *muTemperatureRef,            /*!< \brief Reference temperature for Sutherland model.  */
+      *muS;                         /*!< \brief Reference S for Sutherland model.  */
+  unsigned short nMuConstant,       /*!< \brief Number of species constant viscosities. */
+      nMuRef,                       /*!< \brief Number of species reference constants for Sutherland model. */
+      nMuTemperatureRef,            /*!< \brief Number of species reference temperature for Sutherland model. */
+      nMuS,                         /*!< \brief Number of species reference S for Sutherland model. */
+      nThermalConductivityConstant, /*!< \brief Number of species constant thermal conductivity. */
+      nPrandtlLam,                  /*!< \brief Number of species laminar Prandtl number. */
+      nPrandtlTurb,                 /*!< \brief Number of species turbulent Prandtl number. */
+      nConstantLewisNumber;         /*!< \brief Number of species Lewis Number. */
+  su2double diffusivityConstant;    /*!< \brief Constant mass diffusivity for scalar transport.  */
+  su2double diffusivityConstantND;  /*!< \brief Non-dim. constant mass diffusivity for scalar transport.  */
   su2double schmidtNumberLaminar;   /*!< \brief Laminar Schmidt number for mass diffusion.  */
   su2double schmidtNumberTurbulent; /*!< \brief Turbulent Schmidt number for mass diffusion.  */
-  su2double *constantLewisNumber;   /*!< \brief Different Lewis number for mass diffusion.  */
-  array<su2double, N_POLY_COEFFS> cpPolyCoefficientsND{{0.0}};  /*!< \brief Definition of the non-dimensional temperature polynomial coefficients for specific heat Cp. */
-  array<su2double, N_POLY_COEFFS> muPolyCoefficientsND{{0.0}};  /*!< \brief Definition of the non-dimensional temperature polynomial coefficients for viscosity. */
-  array<su2double, N_POLY_COEFFS> ktPolyCoefficientsND{{0.0}};  /*!< \brief Definition of the non-dimensional temperature polynomial coefficients for thermal conductivity. */
-  su2double turbIntensityAndViscRatioFreeStream[2]; /*!< \brief Freestream turbulent intensity and viscosity ratio for turbulence and transition models. */
-  su2double energyFreeStream,     /*!< \brief Free-stream total energy of the fluid.  */
-  modVelFreeStream,               /*!< \brief Magnitude of the free-stream velocity of the fluid.  */
-  modVelFreeStreamND,             /*!< \brief Non-dimensional magnitude of the free-stream velocity of the fluid.  */
-  densityFreeStream,              /*!< \brief Free-stream density of the fluid. */
-  viscosityFreeStream,            /*!< \brief Free-stream viscosity of the fluid.  */
-  thermalConductivityFreeStream,  /*!< \brief Free-stream thermal conductivity of the fluid. */
-  specificHeatCpFreeStream,       /*!< \brief Free-stream specific heat capacity at constant pressure of the fluid.  */
-  tkeFreeStream,                  /*!< \brief Total turbulent kinetic energy of the fluid.  */
-  intermittencyFreeStream,        /*!< \brief Freestream intermittency (for sagt transition model) of the fluid.  */
-  reThetaTFreeStream,             /*!< \brief Freestream Transition Momentum Thickness Reynolds Number (for LM transition model) of the fluid.  */
-  nuFactorFreeStream,             /*!< \brief Ratio of turbulent to laminar viscosity. */
-  nuFactorEngine,                 /*!< \brief Ratio of turbulent to laminar viscosity at the engine. */
-  kFactorLowerLimit,               /*!< \Non dimensional coefficient for lower limit of K in SST model. */
-  omegaFactorLowerLimit,           /*!< \Non dimensional coefficient for lower limit of omega in SST model. */
-  secondaryFlowActDisk,           /*!< \brief Ratio of turbulent to laminar viscosity at the actuator disk. */
-  initialBCThrust,                /*!< \brief Ratio of turbulent to laminar viscosity at the actuator disk. */
-  pressureFreeStream,             /*!< \brief Total pressure of the fluid. */
-  pressureThermodynamic,          /*!< \brief Thermodynamic pressure of the fluid. */
-  temperatureFreeStream,          /*!< \brief Total temperature of the fluid.  */
-  temperatureVeFreeStream;       /*!< \brief Total vibrational-electronic temperature of the fluid.  */
-  bool out2inMdotEngine;         /*!< \brief Flag to use engine outlet mass flow as engine inlet mass flow. */
+  su2double* constantLewisNumber;   /*!< \brief Different Lewis number for mass diffusion.  */
+  array<su2double, N_POLY_COEFFS> cpPolyCoefficientsND{
+      {0.0}}; /*!< \brief Definition of the non-dimensional temperature polynomial coefficients for specific heat Cp. */
+  array<su2double, N_POLY_COEFFS> muPolyCoefficientsND{
+      {0.0}}; /*!< \brief Definition of the non-dimensional temperature polynomial coefficients for viscosity. */
+  array<su2double, N_POLY_COEFFS> ktPolyCoefficientsND{{0.0}}; /*!< \brief Definition of the non-dimensional temperature
+                                                                  polynomial coefficients for thermal conductivity. */
+  su2double turbIntensityAndViscRatioFreeStream[2]; /*!< \brief Freestream turbulent intensity and viscosity ratio for
+                                                       turbulence and transition models. */
+  su2double energyFreeStream,                       /*!< \brief Free-stream total energy of the fluid.  */
+      modVelFreeStream,                             /*!< \brief Magnitude of the free-stream velocity of the fluid.  */
+      modVelFreeStreamND,            /*!< \brief Non-dimensional magnitude of the free-stream velocity of the fluid.  */
+      densityFreeStream,             /*!< \brief Free-stream density of the fluid. */
+      viscosityFreeStream,           /*!< \brief Free-stream viscosity of the fluid.  */
+      thermalConductivityFreeStream, /*!< \brief Free-stream thermal conductivity of the fluid. */
+      specificHeatCpFreeStream, /*!< \brief Free-stream specific heat capacity at constant pressure of the fluid.  */
+      tkeFreeStream,            /*!< \brief Total turbulent kinetic energy of the fluid.  */
+      intermittencyFreeStream,  /*!< \brief Freestream intermittency (for sagt transition model) of the fluid.  */
+      reThetaTFreeStream, /*!< \brief Freestream Transition Momentum Thickness Reynolds Number (for LM transition model)
+                             of the fluid.  */
+      nuFactorFreeStream, /*!< \brief Ratio of turbulent to laminar viscosity. */
+      nuFactorEngine,     /*!< \brief Ratio of turbulent to laminar viscosity at the engine. */
+      kFactorLowerLimit,  /*!< \Non dimensional coefficient for lower limit of K in SST model. */
+      omegaFactorLowerLimit,       /*!< \Non dimensional coefficient for lower limit of omega in SST model. */
+      secondaryFlowActDisk,        /*!< \brief Ratio of turbulent to laminar viscosity at the actuator disk. */
+      initialBCThrust,             /*!< \brief Ratio of turbulent to laminar viscosity at the actuator disk. */
+      pressureFreeStream,          /*!< \brief Total pressure of the fluid. */
+      pressureThermodynamic,       /*!< \brief Thermodynamic pressure of the fluid. */
+      temperatureFreeStream,       /*!< \brief Total temperature of the fluid.  */
+      temperatureVeFreeStream;     /*!< \brief Total vibrational-electronic temperature of the fluid.  */
+  bool out2inMdotEngine;           /*!< \brief Flag to use engine outlet mass flow as engine inlet mass flow. */
   unsigned short wallModelMaxIter; /*!< \brief maximum number of iterations for the Newton method for the wall model */
   su2double wallModelKappa,        /*!< \brief von Karman constant kappa for turbulence wall modeling */
-  wallModelB,                      /*!< \brief constant B for turbulence wall modeling */
-  wallModelRelFac,                 /*!< \brief relaxation factor for the Newton method used in the wall model */
-  wallModelMinYplus;               /*!< \brief minimum Y+ value, below which the wall model is not used anymore */
-  su2double *prandtlLam,      /*!< \brief Laminar Prandtl number for the gas.  */
-  *prandtlTurb,               /*!< \brief Turbulent Prandtl number for the gas.  */
-  lengthRef,                 /*!< \brief Reference length for non-dimensionalization. */
-  pressureRef,               /*!< \brief Reference pressure for non-dimensionalization.  */
-  temperatureRef,            /*!< \brief Reference temperature for non-dimensionalization.*/
-  temperatureVeRef,         /*!< \brief Reference vibrational-electronic temperature for non-dimensionalization.*/
-  densityRef,                /*!< \brief Reference density for non-dimensionalization.*/
-  velocityRef,               /*!< \brief Reference velocity for non-dimensionalization.*/
-  timeRef,                   /*!< \brief Reference time for non-dimensionalization. */
-  viscosityRef,              /*!< \brief Reference viscosity for non-dimensionalization. */
-  thermalConductivityRef,   /*!< \brief Reference conductivity for non-dimensionalization. */
-  energyRef,                 /*!< \brief Reference viscosity for non-dimensionalization. */
-  wallTemperature,           /*!< \brief Temperature at an isotropic wall in Kelvin. */
-  omegaRef,                  /*!< \brief Reference angular velocity for non-dimensionalization. */
-  forceRef,                  /*!< \brief Reference body force for non-dimensionalization. */
-  pressureFreeStreamND,      /*!< \brief Farfield pressure value (external flow). */
-  pressureThermodynamicND,   /*!< \brief Farfield thermodynamic pressure value. */
-  temperatureFreeStreamND,   /*!< \brief Farfield temperature value (external flow). */
-  temperatureVeFreeStreamND,/*!< \brief Farfield vibrational-electronic temperature value (external flow). */
-  densityFreeStreamND,       /*!< \brief Farfield density value (external flow). */
-  velocityFreeStreamND[3],   /*!< \brief Farfield velocity values (external flow). */
-  energyFreeStreamND,        /*!< \brief Farfield energy value (external flow). */
-  viscosityFreeStreamND,     /*!< \brief Farfield viscosity value (external flow). */
-  thermalConductivityFreeStreamND,  /*!< \brief Farfield thermal conductivity value (external flow). */
-  specificHeatCpFreeStreamND,      /*!< \brief Farfield specific heat capacity at constant pressure value (external flow). */
-  tkeFreeStreamND,           /*!< \brief Farfield kinetic energy (external flow). */
-  omegaFreeStreamND,         /*!< \brief Specific dissipation (external flow). */
-  omegaFreeStream;           /*!< \brief Specific dissipation (external flow). */
-  bool variableDensity;      /*!< \brief Variable density for incompressible flow. */
+      wallModelB,                  /*!< \brief constant B for turbulence wall modeling */
+      wallModelRelFac,             /*!< \brief relaxation factor for the Newton method used in the wall model */
+      wallModelMinYplus;           /*!< \brief minimum Y+ value, below which the wall model is not used anymore */
+  su2double *prandtlLam,           /*!< \brief Laminar Prandtl number for the gas.  */
+      *prandtlTurb,                /*!< \brief Turbulent Prandtl number for the gas.  */
+      lengthRef,                   /*!< \brief Reference length for non-dimensionalization. */
+      pressureRef,                 /*!< \brief Reference pressure for non-dimensionalization.  */
+      temperatureRef,              /*!< \brief Reference temperature for non-dimensionalization.*/
+      temperatureVeRef,          /*!< \brief Reference vibrational-electronic temperature for non-dimensionalization.*/
+      densityRef,                /*!< \brief Reference density for non-dimensionalization.*/
+      velocityRef,               /*!< \brief Reference velocity for non-dimensionalization.*/
+      timeRef,                   /*!< \brief Reference time for non-dimensionalization. */
+      viscosityRef,              /*!< \brief Reference viscosity for non-dimensionalization. */
+      thermalConductivityRef,    /*!< \brief Reference conductivity for non-dimensionalization. */
+      energyRef,                 /*!< \brief Reference viscosity for non-dimensionalization. */
+      wallTemperature,           /*!< \brief Temperature at an isotropic wall in Kelvin. */
+      omegaRef,                  /*!< \brief Reference angular velocity for non-dimensionalization. */
+      forceRef,                  /*!< \brief Reference body force for non-dimensionalization. */
+      pressureFreeStreamND,      /*!< \brief Farfield pressure value (external flow). */
+      pressureThermodynamicND,   /*!< \brief Farfield thermodynamic pressure value. */
+      temperatureFreeStreamND,   /*!< \brief Farfield temperature value (external flow). */
+      temperatureVeFreeStreamND, /*!< \brief Farfield vibrational-electronic temperature value (external flow). */
+      densityFreeStreamND,       /*!< \brief Farfield density value (external flow). */
+      velocityFreeStreamND[3],   /*!< \brief Farfield velocity values (external flow). */
+      energyFreeStreamND,        /*!< \brief Farfield energy value (external flow). */
+      viscosityFreeStreamND,     /*!< \brief Farfield viscosity value (external flow). */
+      thermalConductivityFreeStreamND, /*!< \brief Farfield thermal conductivity value (external flow). */
+      specificHeatCpFreeStreamND,      /*!< \brief Farfield specific heat capacity at constant pressure value (external
+                                          flow). */
+      tkeFreeStreamND,                 /*!< \brief Farfield kinetic energy (external flow). */
+      omegaFreeStreamND,               /*!< \brief Specific dissipation (external flow). */
+      omegaFreeStream;                 /*!< \brief Specific dissipation (external flow). */
+  bool variableDensity;                /*!< \brief Variable density for incompressible flow. */
   unsigned short nElectricConstant;    /*!< \brief Number of different electric constants. */
-  su2double *electricConstant;         /*!< \brief Dielectric constant modulus. */
+  su2double* electricConstant;         /*!< \brief Dielectric constant modulus. */
   su2double knowlesB,                  /*!< \brief Knowles material model constant B. */
-  knowlesN;                            /*!< \brief Knowles material model constant N. */
+      knowlesN;                        /*!< \brief Knowles material model constant N. */
   bool deEffects;                      /*!< Application of DE effects to FE analysis */
-  bool refGeom, refGeomSurf;            /*!< Read a reference geometry for optimization purposes. */
-  unsigned long refNodeID;              /*!< \brief Global ID for the reference node (optimization). */
+  bool refGeom, refGeomSurf;           /*!< Read a reference geometry for optimization purposes. */
+  unsigned long refNodeID;             /*!< \brief Global ID for the reference node (optimization). */
   string refGeomFEMFileName;           /*!< \brief File name for reference geometry. */
   unsigned short refGeomFileFormat;    /*!< \brief Mesh input format. */
-  Struct2dform kind2DElasForm;        /*!< \brief Kind of bidimensional elasticity solver. */
+  Struct2dform kind2DElasForm;         /*!< \brief Kind of bidimensional elasticity solver. */
   unsigned short nIterFSIRamp;         /*!< \brief Number of FSI subiterations during which a ramp is applied. */
-  unsigned short iInst;                 /*!< \brief Current instance value */
-  su2double aitkenStatRelax;      /*!< \brief Aitken's relaxation factor (if set as static) */
-  su2double aitkenDynMaxInit;     /*!< \brief Aitken's maximum dynamic relaxation factor for the first iteration */
-  su2double aitkenDynMinInit;     /*!< \brief Aitken's minimum dynamic relaxation factor for the first iteration */
-  bool rampAndRelease;            /*!< \brief option for ramp load and release */
-  bool sineLoad;                 /*!< \brief option for sine load */
-  su2double thermalDiffusivity;  /*!< \brief Thermal diffusivity used in the heat solver. */
-  su2double machMotion;          /*!< \brief Mach number based on mesh velocity and freestream quantities. */
+  unsigned short iInst;                /*!< \brief Current instance value */
+  su2double aitkenStatRelax;           /*!< \brief Aitken's relaxation factor (if set as static) */
+  su2double aitkenDynMaxInit;          /*!< \brief Aitken's maximum dynamic relaxation factor for the first iteration */
+  su2double aitkenDynMinInit;          /*!< \brief Aitken's minimum dynamic relaxation factor for the first iteration */
+  bool rampAndRelease;                 /*!< \brief option for ramp load and release */
+  bool sineLoad;                       /*!< \brief option for sine load */
+  su2double thermalDiffusivity;        /*!< \brief Thermal diffusivity used in the heat solver. */
+  su2double machMotion;                /*!< \brief Mach number based on mesh velocity and freestream quantities. */
 
   su2double motionOrigin[3] = {0.0}, /*!< \brief Mesh motion origin. */
-  translationRate[3] = {0.0},        /*!< \brief Translational velocity of the mesh. */
-  rotationRate[3] = {0.0},           /*!< \brief Angular velocity of the mesh . */
-  pitchingOmega[3] = {0.0},          /*!< \brief Angular frequency of the mesh pitching. */
-  pitchingAmpl[3] = {0.0},           /*!< \brief Pitching amplitude. */
-  pitchingPhase[3] = {0.0},          /*!< \brief Pitching phase offset. */
-  plungingOmega[3] = {0.0},          /*!< \brief Angular frequency of the mesh plunging. */
-  plungingAmpl[3] = {0.0};           /*!< \brief Plunging amplitude. */
-  su2double *markerMotionOrigin, /*!< \brief Mesh motion origin of marker. */
-  *markerTranslationRate,        /*!< \brief Translational velocity of marker. */
-  *markerRotationRate,           /*!< \brief Angular velocity of marker. */
-  *markerPitchingOmega,          /*!< \brief Angular frequency of marker. */
-  *markerPitchingAmpl,           /*!< \brief Pitching amplitude of marker. */
-  *markerPitchingPhase,          /*!< \brief Pitching phase offset of marker. */
-  *markerPlungingOmega,          /*!< \brief Angular frequency of marker.. */
-  *markerPlungingAmpl;           /*!< \brief Plunging amplitude of marker. */
+      translationRate[3] = {0.0},    /*!< \brief Translational velocity of the mesh. */
+      rotationRate[3] = {0.0},       /*!< \brief Angular velocity of the mesh . */
+      pitchingOmega[3] = {0.0},      /*!< \brief Angular frequency of the mesh pitching. */
+      pitchingAmpl[3] = {0.0},       /*!< \brief Pitching amplitude. */
+      pitchingPhase[3] = {0.0},      /*!< \brief Pitching phase offset. */
+      plungingOmega[3] = {0.0},      /*!< \brief Angular frequency of the mesh plunging. */
+      plungingAmpl[3] = {0.0};       /*!< \brief Plunging amplitude. */
+  su2double *markerMotionOrigin,     /*!< \brief Mesh motion origin of marker. */
+      *markerTranslationRate,        /*!< \brief Translational velocity of marker. */
+      *markerRotationRate,           /*!< \brief Angular velocity of marker. */
+      *markerPitchingOmega,          /*!< \brief Angular frequency of marker. */
+      *markerPitchingAmpl,           /*!< \brief Pitching amplitude of marker. */
+      *markerPitchingPhase,          /*!< \brief Pitching phase offset of marker. */
+      *markerPlungingOmega,          /*!< \brief Angular frequency of marker.. */
+      *markerPlungingAmpl;           /*!< \brief Plunging amplitude of marker. */
 
-  unsigned short
-  nMarkerMotionOrigin,           /*!< \brief Number of values provided for mesh motion origin of marker. */
-  nMarkerTranslation,             /*!< \brief Number of values provided for translational velocity of marker. */
-  nMarkerRotationRate,           /*!< \brief Number of values provided for angular velocity of marker. */
-  nMarkerPitchingOmega,          /*!< \brief Number of values provided for angular frequency of marker. */
-  nMarkerPitchingAmpl,           /*!< \brief Number of values provided for pitching amplitude of marker. */
-  nMarkerPitchingPhase,          /*!< \brief Number of values provided for pitching phase offset of marker. */
-  nMarkerPlungingOmega,          /*!< \brief Number of values provided for angular frequency of marker. */
-  nMarkerPlungingAmpl,           /*!< \brief Number of values provided for plunging amplitude of marker. */
-  nRoughWall;                    /*!< \brief Number of rough walls. */
-  su2double  *omegaHB;           /*!< \brief Frequency for Harmonic Balance Operator (in rad/s). */
-  unsigned short
-  nOmegaHB,                      /*!< \brief Number of frequencies in Harmonic Balance Operator. */
-  nMoveMotionOrigin,             /*!< \brief Number of motion origins. */
-  *moveMotionOrigin;             /*!< \brief Keeps track if we should move moment origin. */
+  unsigned short nMarkerMotionOrigin, /*!< \brief Number of values provided for mesh motion origin of marker. */
+      nMarkerTranslation,             /*!< \brief Number of values provided for translational velocity of marker. */
+      nMarkerRotationRate,            /*!< \brief Number of values provided for angular velocity of marker. */
+      nMarkerPitchingOmega,           /*!< \brief Number of values provided for angular frequency of marker. */
+      nMarkerPitchingAmpl,            /*!< \brief Number of values provided for pitching amplitude of marker. */
+      nMarkerPitchingPhase,           /*!< \brief Number of values provided for pitching phase offset of marker. */
+      nMarkerPlungingOmega,           /*!< \brief Number of values provided for angular frequency of marker. */
+      nMarkerPlungingAmpl,            /*!< \brief Number of values provided for plunging amplitude of marker. */
+      nRoughWall;                     /*!< \brief Number of rough walls. */
+  su2double* omegaHB;                 /*!< \brief Frequency for Harmonic Balance Operator (in rad/s). */
+  unsigned short nOmegaHB,            /*!< \brief Number of frequencies in Harmonic Balance Operator. */
+      nMoveMotionOrigin,              /*!< \brief Number of motion origins. */
+      *moveMotionOrigin;              /*!< \brief Keeps track if we should move moment origin. */
   vector<vector<vector<su2double> > > aeroelasticNp1, /*!< \brief Aeroelastic solution at time level n+1. */
-  aeroelasticN,                  /*!< \brief Aeroelastic solution at time level n. */
-  aeroelasticN1;                 /*!< \brief Aeroelastic solution at time level n-1. */
-  su2double flutterSpeedIndex,    /*!< \brief The flutter speed index. */
-  plungeNaturalFrequency,         /*!< \brief Plunging natural frequency for Aeroelastic. */
-  pitchNaturalFrequency,          /*!< \brief Pitch natural frequency for Aeroelastic. */
-  airfoilMassRatio,               /*!< \brief The airfoil mass ratio for Aeroelastic. */
-  cgLocation,                    /*!< \brief Center of gravity location for Aeroelastic. */
-  radiusGyrationSquared;          /*!< \brief The radius of gyration squared for Aeroelastic. */
-  su2double *aeroelasticPlunge,  /*!< \brief Value of plunging coordinate at the end of an external iteration. */
-  *aeroelasticPitch;             /*!< \brief Value of pitching coordinate at the end of an external iteration. */
-  unsigned short aeroelasticIter; /*!< \brief Solve the aeroelastic equations every given number of internal iterations. */
-  unsigned short gustType,   /*!< \brief Type of Gust. */
-  gustDir;                   /*!< \brief Direction of the gust */
-  su2double gustWaveLength,  /*!< \brief The gust wavelength. */
-  gustPeriods,               /*!< \brief Number of gust periods. */
-  gustAmpl,                  /*!< \brief Gust amplitude. */
-  gustBeginTime,            /*!< \brief Time at which to begin the gust. */
-  gustBeginLoc;             /*!< \brief Location at which the gust begins. */
-  /*! \brief Maximal scalar product of the normed far-field velocity vector and a space coordinate where fixed turbulence quantities are set. */
+      aeroelasticN,                                   /*!< \brief Aeroelastic solution at time level n. */
+      aeroelasticN1;                                  /*!< \brief Aeroelastic solution at time level n-1. */
+  su2double flutterSpeedIndex,                        /*!< \brief The flutter speed index. */
+      plungeNaturalFrequency,                         /*!< \brief Plunging natural frequency for Aeroelastic. */
+      pitchNaturalFrequency,                          /*!< \brief Pitch natural frequency for Aeroelastic. */
+      airfoilMassRatio,                               /*!< \brief The airfoil mass ratio for Aeroelastic. */
+      cgLocation,                                     /*!< \brief Center of gravity location for Aeroelastic. */
+      radiusGyrationSquared;                          /*!< \brief The radius of gyration squared for Aeroelastic. */
+  su2double *aeroelasticPlunge, /*!< \brief Value of plunging coordinate at the end of an external iteration. */
+      *aeroelasticPitch;        /*!< \brief Value of pitching coordinate at the end of an external iteration. */
+  unsigned short
+      aeroelasticIter;      /*!< \brief Solve the aeroelastic equations every given number of internal iterations. */
+  unsigned short gustType,  /*!< \brief Type of Gust. */
+      gustDir;              /*!< \brief Direction of the gust */
+  su2double gustWaveLength, /*!< \brief The gust wavelength. */
+      gustPeriods,          /*!< \brief Number of gust periods. */
+      gustAmpl,             /*!< \brief Gust amplitude. */
+      gustBeginTime,        /*!< \brief Time at which to begin the gust. */
+      gustBeginLoc;         /*!< \brief Location at which the gust begins. */
+  /*! \brief Maximal scalar product of the normed far-field velocity vector and a space coordinate where fixed
+   * turbulence quantities are set. */
   su2double turbFixedValuesMaxScalarProd;
-  long visualizeCV;          /*!< \brief Node number for the CV to be visualized */
-  bool extraOutput;           /*!< \brief Check if extra output need. */
-  bool wallFunctions;           /*!< \brief Use wall functions with the turbulence model */
-  long extraHeatOutputZone;      /*!< \brief Heat solver zone with extra screen output */
-  bool centrifugalForce;         /*!< \brief Application of centrifugal forces to the FE analysis */
-  bool pseudoStatic;             /*!< \brief Application of dead loads to the FE analysis */
-  bool steadyRestart;            /*!< \brief Restart from a steady state for FSI problems. */
-  su2double newmarkBeta,        /*!< \brief Parameter alpha for Newmark method. */
-  newmarkGamma;                 /*!< \brief Parameter delta for Newmark method. */
-  unsigned short nIntCoeffs;     /*!< \brief Number of integration coeffs for structural calculations. */
-  su2double *intCoeffs;         /*!< \brief Time integration coefficients for structural method. */
-  unsigned short nElasticityMod, /*!< \brief Number of different values for the elasticity modulus. */
-  nPoissonRatio,                    /*!< \brief Number of different values for the Poisson ratio modulus. */
-  nMaterialDensity,                 /*!< \brief Number of different values for the Material density. */
-  nMaterialThermalExpansion;        /*!< \brief Number of different values for thermal expansion coefficient. */
-  su2double *elasticityMod,         /*!< \brief Value of the elasticity moduli. */
-  *poissonRatio,                    /*!< \brief Value of the Poisson ratios. */
-  *materialDensity,                 /*!< \brief Value of the Material densities. */
-  *materialThermalExpansion,        /*!< \brief Value of the thermal expansion coefficients. */
-  materialReferenceTemperature;     /*!< \brief Value of the reference temperature for thermal expansion. */
-  unsigned short nElectricField,   /*!< \brief Number of different values for the electric field in the membrane. */
-  nDimElectricField;              /*!< \brief Dimensionality of the problem. */
-  unsigned short nDimRefNode;      /*!< \brief Dimensionality of the vector . */
-  su2double *electricFieldMod,    /*!< \brief Values of the modulus of the electric field. */
-  *electricFieldDir;              /*!< \brief Direction of the electric field. */
-  su2double *refNodeDisplacement;  /*!< \brief Displacement of the reference node. */
-  bool rampLoad;                         /*!< \brief Apply the load with linear increases. */
-  unsigned short dynamicLoadTransfer;    /*!< \brief Method for dynamic load transferring. */
-  bool incrementalLoad;                   /*!< \brief Apply the load in increments (for nonlinear structural analysis). */
-  unsigned long incLoadNincrements;      /*!< \brief Number of increments. */
-  su2double rampTime;                    /*!< \brief Time until the maximum load is applied. */
-  bool predictor,                         /*!< \brief Determines whether a predictor step is used. */
-  relaxation;                             /*!< \brief Determines whether a relaxation step is used. */
-  unsigned short predOrder;              /*!< \brief Order of the predictor for FSI applications. */
-  InterfaceInterpolator kindInterpolation; /*!< \brief type of interpolation to use for FSI applications. */
-  bool conservativeInterpolation;            /*!< \brief Conservative approach for non matching mesh interpolation. */
-  unsigned short numNearestNeighbors;        /*!< \brief Number of neighbors used for Nearest Neighbor interpolation. */
-  RadialBasis kindRadialBasisFunction;     /*!< \brief type of radial basis function to use for radial basis FSI. */
-  bool radialBasisFunctionPolynomialOption; /*!< \brief Option of whether to include polynomial terms in Radial Basis Function Interpolation or not. */
+  long visualizeCV;                   /*!< \brief Node number for the CV to be visualized */
+  bool extraOutput;                   /*!< \brief Check if extra output need. */
+  bool wallFunctions;                 /*!< \brief Use wall functions with the turbulence model */
+  long extraHeatOutputZone;           /*!< \brief Heat solver zone with extra screen output */
+  bool centrifugalForce;              /*!< \brief Application of centrifugal forces to the FE analysis */
+  bool pseudoStatic;                  /*!< \brief Application of dead loads to the FE analysis */
+  bool steadyRestart;                 /*!< \brief Restart from a steady state for FSI problems. */
+  su2double newmarkBeta,              /*!< \brief Parameter alpha for Newmark method. */
+      newmarkGamma;                   /*!< \brief Parameter delta for Newmark method. */
+  unsigned short nIntCoeffs;          /*!< \brief Number of integration coeffs for structural calculations. */
+  su2double* intCoeffs;               /*!< \brief Time integration coefficients for structural method. */
+  unsigned short nElasticityMod,      /*!< \brief Number of different values for the elasticity modulus. */
+      nPoissonRatio,                  /*!< \brief Number of different values for the Poisson ratio modulus. */
+      nMaterialDensity,               /*!< \brief Number of different values for the Material density. */
+      nMaterialThermalExpansion;      /*!< \brief Number of different values for thermal expansion coefficient. */
+  su2double *elasticityMod,           /*!< \brief Value of the elasticity moduli. */
+      *poissonRatio,                  /*!< \brief Value of the Poisson ratios. */
+      *materialDensity,               /*!< \brief Value of the Material densities. */
+      *materialThermalExpansion,      /*!< \brief Value of the thermal expansion coefficients. */
+      materialReferenceTemperature;   /*!< \brief Value of the reference temperature for thermal expansion. */
+  unsigned short nElectricField,      /*!< \brief Number of different values for the electric field in the membrane. */
+      nDimElectricField;              /*!< \brief Dimensionality of the problem. */
+  unsigned short nDimRefNode;         /*!< \brief Dimensionality of the vector . */
+  su2double *electricFieldMod,        /*!< \brief Values of the modulus of the electric field. */
+      *electricFieldDir;              /*!< \brief Direction of the electric field. */
+  su2double* refNodeDisplacement;     /*!< \brief Displacement of the reference node. */
+  bool rampLoad;                      /*!< \brief Apply the load with linear increases. */
+  unsigned short dynamicLoadTransfer; /*!< \brief Method for dynamic load transferring. */
+  bool incrementalLoad;               /*!< \brief Apply the load in increments (for nonlinear structural analysis). */
+  unsigned long incLoadNincrements;   /*!< \brief Number of increments. */
+  su2double rampTime;                 /*!< \brief Time until the maximum load is applied. */
+  bool predictor,                     /*!< \brief Determines whether a predictor step is used. */
+      relaxation;                     /*!< \brief Determines whether a relaxation step is used. */
+  unsigned short predOrder;           /*!< \brief Order of the predictor for FSI applications. */
+  InterfaceInterpolator kindInterpolation;  /*!< \brief type of interpolation to use for FSI applications. */
+  bool conservativeInterpolation;           /*!< \brief Conservative approach for non matching mesh interpolation. */
+  unsigned short numNearestNeighbors;       /*!< \brief Number of neighbors used for Nearest Neighbor interpolation. */
+  RadialBasis kindRadialBasisFunction;      /*!< \brief type of radial basis function to use for radial basis FSI. */
+  bool radialBasisFunctionPolynomialOption; /*!< \brief Option of whether to include polynomial terms in Radial Basis
+                                               Function Interpolation or not. */
   su2double radialBasisFunctionParameter;   /*!< \brief Radial basis function parameter (radius). */
   su2double radialBasisFunctionPruneTol;    /*!< \brief Tolerance to prune the RBF interpolation matrix. */
-  bool prestretch;                           /*!< \brief Read a reference geometry for optimization purposes. */
+  bool prestretch;                          /*!< \brief Read a reference geometry for optimization purposes. */
   string prestretchFEMFileName;             /*!< \brief File name for reference geometry. */
-  string feaFileName;              /*!< \brief File name for element-based properties. */
-  bool feaAdvancedMode;             /*!< \brief Determine if advanced features are used from the element-based FEA analysis (experimental). */
-  su2double refGeomPenalty,        /*!< \brief Penalty weight value for the reference geometry objective function. */
-  refNodePenalty,                  /*!< \brief Penalty weight value for the reference node objective function. */
-  dvPenalty;                       /*!< \brief Penalty weight to add a constraint to the total amount of stiffness. */
-  array<su2double,2> stressPenaltyParam = {{1.0, 20.0}}; /*!< \brief Allowed stress and KS aggregation exponent. */
-  unsigned long nonphysPoints,     /*!< \brief Current number of non-physical points in the solution. */
-  nonphysReconstr;                 /*!< \brief Current number of non-physical reconstructions for 2nd-order upwinding. */
-  su2double parMETISTolerance;     /*!< \brief Load balancing tolerance for ParMETIS. */
-  long parMETISPointWgt;           /*!< \brief Load balancing weight given to points. */
-  long parMETISEdgeWgt;            /*!< \brief Load balancing weight given to edges. */
-  unsigned short directDiff;        /*!< \brief Direct Differentation mode. */
-  bool discreteAdjoint,                /*!< \brief AD-based discrete adjoint mode. */
-  discreteAdjointDebug;                /*!< \brief Discrete adjoint debug mode using tags. */
-  su2double constDES;                 /*!< \brief Detached Eddy Simulation Constant. */
-  WindowFunction kindWindowFct;      /*!< \brief Type of window (weight) function for objective functional. */
-  unsigned short kindHybridRANSLES;   /*!< \brief Kind of Hybrid RANS/LES. */
-  unsigned short kindRoeLowDiss;      /*!< \brief Kind of Roe scheme with low dissipation for unsteady flows. */
+  string feaFileName;                       /*!< \brief File name for element-based properties. */
+  bool feaAdvancedMode;     /*!< \brief Determine if advanced features are used from the element-based FEA analysis
+                               (experimental). */
+  su2double refGeomPenalty, /*!< \brief Penalty weight value for the reference geometry objective function. */
+      refNodePenalty,       /*!< \brief Penalty weight value for the reference node objective function. */
+      dvPenalty;            /*!< \brief Penalty weight to add a constraint to the total amount of stiffness. */
+  array<su2double, 2> stressPenaltyParam = {{1.0, 20.0}}; /*!< \brief Allowed stress and KS aggregation exponent. */
+  unsigned long nonphysPoints,  /*!< \brief Current number of non-physical points in the solution. */
+      nonphysReconstr;          /*!< \brief Current number of non-physical reconstructions for 2nd-order upwinding. */
+  su2double parMETISTolerance;  /*!< \brief Load balancing tolerance for ParMETIS. */
+  long parMETISPointWgt;        /*!< \brief Load balancing weight given to points. */
+  long parMETISEdgeWgt;         /*!< \brief Load balancing weight given to edges. */
+  unsigned short directDiff;    /*!< \brief Direct Differentation mode. */
+  bool discreteAdjoint,         /*!< \brief AD-based discrete adjoint mode. */
+      discreteAdjointDebug;     /*!< \brief Discrete adjoint debug mode using tags. */
+  su2double constDES;           /*!< \brief Detached Eddy Simulation Constant. */
+  WindowFunction kindWindowFct; /*!< \brief Type of window (weight) function for objective functional. */
+  unsigned short kindHybridRANSLES; /*!< \brief Kind of Hybrid RANS/LES. */
+  unsigned short kindRoeLowDiss;    /*!< \brief Kind of Roe scheme with low dissipation for unsteady flows. */
   struct CStochBackScatParam {
-    bool stochasticBackscatter;             /*!< \brief Option to include Stochastic Backscatter Model. */
-    su2double sbsCdelta;                   /*!< \brief Stochastic Backscatter Model lengthscale coefficient. */
-    unsigned short sbsMaxIterSmooth;       /*!< \brief Maximum number of smoothing iterations for the SBS model. */
-    su2double sbsCtau;                     /*!< \brief Stochastic Backscatter Model timescale coefficient. */
-    su2double sbsCmag;                     /*!< \brief Stochastic Backscatter Model intensity coefficient. */
-    bool stochSourceNu;                     /*!< \brief Option for including stochastic source term in turbulence model equation (Stochastic Backscatter Model). */
-    bool stochSourceDiagnostics;            /*!< \brief Option for writing diagnostics related to stochastic source terms in Langevin equations (Stochastic Backscatter Model). */
-    bool stochBackscatterInBox;             /*!< \brief Option for activating the Stochastic Backscatter Model only in a bounded box. */
-    su2double stochBackscatterBoxBounds[6]; /*!< \brief Bounds of the box where the Stochastic Backscatter Model is active. */
-    su2double stochFdThreshold;             /*!< \brief Shielding function lower threshold for application of Stochastic Backscatter Model. */
-    su2double stochSourceRelax;             /*!< \brief Relaxation factor for stochastic source term generation (Stochastic Backscatter Model). */
+    bool stochasticBackscatter;      /*!< \brief Option to include Stochastic Backscatter Model. */
+    su2double sbsCdelta;             /*!< \brief Stochastic Backscatter Model lengthscale coefficient. */
+    unsigned short sbsMaxIterSmooth; /*!< \brief Maximum number of smoothing iterations for the SBS model. */
+    su2double sbsCtau;               /*!< \brief Stochastic Backscatter Model timescale coefficient. */
+    su2double sbsCmag;               /*!< \brief Stochastic Backscatter Model intensity coefficient. */
+    bool stochSourceNu; /*!< \brief Option for including stochastic source term in turbulence model equation (Stochastic
+                           Backscatter Model). */
+    bool stochSourceDiagnostics; /*!< \brief Option for writing diagnostics related to stochastic source terms in
+                                    Langevin equations (Stochastic Backscatter Model). */
+    bool stochBackscatterInBox;  /*!< \brief Option for activating the Stochastic Backscatter Model only in a bounded
+                                    box. */
+    su2double
+        stochBackscatterBoxBounds[6]; /*!< \brief Bounds of the box where the Stochastic Backscatter Model is active. */
+    su2double stochFdThreshold; /*!< \brief Shielding function lower threshold for application of Stochastic Backscatter
+                                   Model. */
+    su2double stochSourceRelax; /*!< \brief Relaxation factor for stochastic source term generation (Stochastic
+                                   Backscatter Model). */
   } sbsParam;
-  bool enforceLES;                          /*!< \brief Option to enforce LES mode in hybrid RANS-LES simulations. */
-  su2double lesFilterWidth;                /*!< \brief LES filter width for hybrid RANS-LES simulations. */
+  bool enforceLES;          /*!< \brief Option to enforce LES mode in hybrid RANS-LES simulations. */
+  su2double lesFilterWidth; /*!< \brief LES filter width for hybrid RANS-LES simulations. */
 
   unsigned short nSpanWiseSections; /*!< \brief number of span-wise sections */
   unsigned short nSpanMaxAllZones;  /*!< \brief number of maximum span-wise sections for all zones */
-  unsigned short *nSpanIZones;     /*!< \brief number of span-wise sections for each zones */
+  unsigned short* nSpanIZones;      /*!< \brief number of span-wise sections for each zones */
   bool turbMixingPlane;             /*!< \brief option for turbulent mixingplane */
-  bool spatialFourier;              /*!< \brief option for computing the fourier transforms for subsonic non-reflecting BC. */
-  bool relFrameSlidingPlane;       /*!< \brief option for relative frame slidingplane */
-  bool rampMotionFrame;             /*!< \brief option for ramping up or down the motion Frame values */
-  bool rampOutlet;                  /*!< \brief option for ramping up or down the outlet values */
+  bool spatialFourier;       /*!< \brief option for computing the fourier transforms for subsonic non-reflecting BC. */
+  bool relFrameSlidingPlane; /*!< \brief option for relative frame slidingplane */
+  bool rampMotionFrame;      /*!< \brief option for ramping up or down the motion Frame values */
+  bool rampOutlet;           /*!< \brief option for ramping up or down the outlet values */
   bool rampMUSCL;
-  bool rampRotatingFrame;           /*!< \brief option for ramping up or down the motion Frame values */
-  bool rampTranslationFrame;        /*!< \brief option for ramping up or down the outlet values */
-  bool rampOutletMassFlow;          /*!< \brief option for ramping up or down the motion Frame values */
-  bool rampOutletPressure;          /*!< \brief option for ramping up or down the outlet values */
-  su2double averageMachLimit;           /*!< \brief option for turbulent mixingplane */
-  su2double finalRotationRateZ;       /*!< \brief Final rotation rate Z if Ramp rotating frame is activated. */
-  su2double finalTranslationRateY;    /*!< \brief Final translation rate Y if Ramp translation frame is activated. */
-  su2double finalOutletPressure;        /*!< \brief Final outlet pressure if Ramp outlet pressure is activated. */
-  su2double finalOutletMassFlow;        /*!< \brief Final outlet mass flow rate if Ramp outlet mass flow rate is activated */
-  su2double monitorOutletPressure;      /*!< \brief Monitor outlet pressure if Ramp outlet pressure is activated. */
-  su2double monitorOutletMassFlow;  /*!< \brief Monitor outlet mass flow rate if ramp outlet mass flow rate is activated. */
-  array<su2double, N_POLY_COEFFS> cpPolycoeffs{{0.0}};  /*!< \brief Array for specific heat polynomial coefficients. */
-  array<su2double, N_POLY_COEFFS> muPolycoeffs{{0.0}};  /*!< \brief Array for viscosity polynomial coefficients. */
-  array<su2double, N_POLY_COEFFS> ktPolycoeffs{{0.0}};  /*!< \brief Array for thermal conductivity polynomial coefficients. */
-  bool hasBodyForce;                      /*!< \brief Flag to know if a body force is included in the formulation. */
+  bool rampRotatingFrame;          /*!< \brief option for ramping up or down the motion Frame values */
+  bool rampTranslationFrame;       /*!< \brief option for ramping up or down the outlet values */
+  bool rampOutletMassFlow;         /*!< \brief option for ramping up or down the motion Frame values */
+  bool rampOutletPressure;         /*!< \brief option for ramping up or down the outlet values */
+  su2double averageMachLimit;      /*!< \brief option for turbulent mixingplane */
+  su2double finalRotationRateZ;    /*!< \brief Final rotation rate Z if Ramp rotating frame is activated. */
+  su2double finalTranslationRateY; /*!< \brief Final translation rate Y if Ramp translation frame is activated. */
+  su2double finalOutletPressure;   /*!< \brief Final outlet pressure if Ramp outlet pressure is activated. */
+  su2double finalOutletMassFlow;   /*!< \brief Final outlet mass flow rate if Ramp outlet mass flow rate is activated */
+  su2double monitorOutletPressure; /*!< \brief Monitor outlet pressure if Ramp outlet pressure is activated. */
+  su2double
+      monitorOutletMassFlow; /*!< \brief Monitor outlet mass flow rate if ramp outlet mass flow rate is activated. */
+  array<su2double, N_POLY_COEFFS> cpPolycoeffs{{0.0}}; /*!< \brief Array for specific heat polynomial coefficients. */
+  array<su2double, N_POLY_COEFFS> muPolycoeffs{{0.0}}; /*!< \brief Array for viscosity polynomial coefficients. */
+  array<su2double, N_POLY_COEFFS> ktPolycoeffs{
+      {0.0}};        /*!< \brief Array for thermal conductivity polynomial coefficients. */
+  bool hasBodyForce; /*!< \brief Flag to know if a body force is included in the formulation. */
 
   struct CMUSCLRampParam {
-    su2double rampMUSCLPower; /*!< \brief Exponent by which to raise the MUSCL ramp to the power of */
-    MusclRampType kindMUSCLRamp; /*!< \brief The kind of MUSCL ramp */
-    unsigned long rampMUSCLCoeff[3];     /*!< \brief ramp MUSCL value coefficients for the COption class. */
+    su2double rampMUSCLPower;        /*!< \brief Exponent by which to raise the MUSCL ramp to the power of */
+    MusclRampType kindMUSCLRamp;     /*!< \brief The kind of MUSCL ramp */
+    unsigned long rampMUSCLCoeff[3]; /*!< \brief ramp MUSCL value coefficients for the COption class. */
   } rampMUSCLParam;
   su2double rampMUSCLValue; /*!< \brief Current value of the MUSCL ramp */
   CMGOptions mgOptions;
@@ -1176,170 +1228,190 @@ private:
   unsigned short nMGPreSmoothP{0}, nMGPostSmoothP{0}, nMGCorrecSmoothP{0};
   unsigned short *mgPreSmoothP{nullptr}, *mgPostSmoothP{nullptr}, *mgCorrecSmoothP{nullptr};
   unsigned short nMGCflScalingP{0};
-  su2double *mgCflScalingP{nullptr};
+  su2double* mgCflScalingP{nullptr};
 
-  EnumStreamwisePeriodic kindStreamwisePeriodic; /*!< \brief Kind of Streamwise periodic flow (pressure drop or massflow) */
-  bool streamwisePeriodicTemperature;              /*!< \brief Use real periodicity for Energy equation or otherwise outlet source term. */
-  su2double streamwisePeriodicPressureDrop;        /*!< \brief Value of prescribed pressure drop [Pa] which results in an artificial body force vector. */
-  su2double streamwisePeriodicTargetMassFlow;      /*!< \brief Value of prescribed massflow [kg/s] which results in an delta p and therefore an artificial body force vector. */
-  su2double streamwisePeriodicOutletHeat;          /*!< /brief Heatflux boundary [W/m^2] imposed at streamwise periodic outlet. */
+  EnumStreamwisePeriodic
+      kindStreamwisePeriodic;         /*!< \brief Kind of Streamwise periodic flow (pressure drop or massflow) */
+  bool streamwisePeriodicTemperature; /*!< \brief Use real periodicity for Energy equation or otherwise outlet source
+                                         term. */
+  su2double streamwisePeriodicPressureDrop;   /*!< \brief Value of prescribed pressure drop [Pa] which results in an
+                                                 artificial body force vector. */
+  su2double streamwisePeriodicTargetMassFlow; /*!< \brief Value of prescribed massflow [kg/s] which results in an delta
+                                                 p and therefore an artificial body force vector. */
+  su2double
+      streamwisePeriodicOutletHeat; /*!< /brief Heatflux boundary [W/m^2] imposed at streamwise periodic outlet. */
 
-  su2double *freeStreamTurboNormal;     /*!< \brief Direction to initialize the flow in turbomachinery computation */
-  su2double restartBandwidthAgg;      /*!< \brief The aggregate of the bandwidth for writing binary restarts (to be averaged later). */
-  su2double maxVel2{0.0};              /*!< \brief The maximum velocity^2 in the domain for the incompressible preconditioner. */
-  su2double rangePressure[2];           /*!< \brief The pressure difference pmax-pmin in the domain for the target mass flow rate scaling. */
-  bool topologyOptimization;           /*!< \brief If the structural solver should consider a variable density field to penalize element stiffness. */
-  string topOptimOutputFile;         /*!< \brief File to where the derivatives w.r.t. element densities will be written to. */
-  su2double simpExponent;              /*!< \brief Exponent for the density-based stiffness penalization of the SIMP method. */
-  su2double simpMinimumStiffness;     /*!< \brief Lower bound for the stiffness penalization of the SIMP method. */
-  EnumFilterKernel* topOptimKernels;   /*!< \brief The kernels to use. */
-  unsigned short topOptimNKernel;        /*!< \brief Number of kernels specified. */
-  unsigned short topOptimNKernelParams;  /*!< \brief Number of kernel parameters specified. */
-  unsigned short topOptimNRadius;        /*!< \brief Number of radius values specified. */
+  su2double* freeStreamTurboNormal; /*!< \brief Direction to initialize the flow in turbomachinery computation */
+  su2double restartBandwidthAgg; /*!< \brief The aggregate of the bandwidth for writing binary restarts (to be averaged
+                                    later). */
+  su2double maxVel2{0.0};     /*!< \brief The maximum velocity^2 in the domain for the incompressible preconditioner. */
+  su2double rangePressure[2]; /*!< \brief The pressure difference pmax-pmin in the domain for the target mass flow rate
+                                 scaling. */
+  bool topologyOptimization;  /*!< \brief If the structural solver should consider a variable density field to penalize
+                                 element stiffness. */
+  string topOptimOutputFile;  /*!< \brief File to where the derivatives w.r.t. element densities will be written to. */
+  su2double simpExponent;     /*!< \brief Exponent for the density-based stiffness penalization of the SIMP method. */
+  su2double simpMinimumStiffness;       /*!< \brief Lower bound for the stiffness penalization of the SIMP method. */
+  EnumFilterKernel* topOptimKernels;    /*!< \brief The kernels to use. */
+  unsigned short topOptimNKernel;       /*!< \brief Number of kernels specified. */
+  unsigned short topOptimNKernelParams; /*!< \brief Number of kernel parameters specified. */
+  unsigned short topOptimNRadius;       /*!< \brief Number of radius values specified. */
   unsigned short topOptimSearchLim;     /*!< \brief Limit the maximum "logical radius" considered during filtering. */
-  su2double *topOptimKernelParams;  /*!< \brief The kernel parameters. */
-  su2double *topOptimFilterRadius;  /*!< \brief Radius of the filter(s) used on the design density for topology optimization. */
-  EnumProjectionFunction topOptimProjType;  /*!< \brief The projection function used in topology optimization. */
-  su2double topOptimProjParam;      /*!< \brief The value of the parameter for the projection function. */
-  bool heatSource;                     /*!< \brief Flag to know if there is a volumetric heat source on the flow. */
-  su2double valHeatSource;             /*!< \brief Value of the volumetric heat source on the flow (W/m3). */
-  su2double heatSourceRotZ;         /*!< \brief Rotation of the volumetric heat source on the Z axis. */
-  RadiationModel kindRadiation;      /*!< \brief Kind of radiation model used. */
-  P1Init kindP1Init;                /*!< \brief Kind of initialization used in the P1 model. */
-  su2double absorptionCoeff,          /*!< \brief Absorption coefficient of the medium (radiation). */
-  scatteringCoeff;                    /*!< \brief Scattering coefficient of the medium (radiation). */
-  unsigned short nMarkerEmissivity;   /*!< \brief Number of markers for which the emissivity is defined. */
-  string *markerEmissivity;           /*!< \brief Wall markers with defined emissivity. */
-  su2double *wallEmissivity;          /*!< \brief Emissivity of the wall. */
-  bool radiation;                      /*!< \brief Determines if a radiation model is incorporated. */
-  su2double cflRad;                   /*!< \brief CFL Number for the radiation solver. */
+  su2double* topOptimKernelParams;      /*!< \brief The kernel parameters. */
+  su2double*
+      topOptimFilterRadius; /*!< \brief Radius of the filter(s) used on the design density for topology optimization. */
+  EnumProjectionFunction topOptimProjType; /*!< \brief The projection function used in topology optimization. */
+  su2double topOptimProjParam;             /*!< \brief The value of the parameter for the projection function. */
+  bool heatSource;                         /*!< \brief Flag to know if there is a volumetric heat source on the flow. */
+  su2double valHeatSource;                 /*!< \brief Value of the volumetric heat source on the flow (W/m3). */
+  su2double heatSourceRotZ;                /*!< \brief Rotation of the volumetric heat source on the Z axis. */
+  RadiationModel kindRadiation;            /*!< \brief Kind of radiation model used. */
+  P1Init kindP1Init;                       /*!< \brief Kind of initialization used in the P1 model. */
+  su2double absorptionCoeff,               /*!< \brief Absorption coefficient of the medium (radiation). */
+      scatteringCoeff;                     /*!< \brief Scattering coefficient of the medium (radiation). */
+  unsigned short nMarkerEmissivity;        /*!< \brief Number of markers for which the emissivity is defined. */
+  string* markerEmissivity;                /*!< \brief Wall markers with defined emissivity. */
+  su2double* wallEmissivity;               /*!< \brief Emissivity of the wall. */
+  bool radiation;                          /*!< \brief Determines if a radiation model is incorporated. */
+  su2double cflRad;                        /*!< \brief CFL Number for the radiation solver. */
 
-  array<su2double,6> defaultCflAdapt;  /*!< \brief Default CFL adapt param array for the COption class. */
-  su2double velInit[3], /*!< \brief initial velocity array for the COption class. */
-  velInf[3],            /*!< \brief freestream velocity array for the COption class. */
-  engCyl[7],            /*!< \brief engine box array for the COption class. */
-  engVal[5],            /*!< \brief engine box array values for the COption class. */
-  jstCoeff[2],          /*!< \brief artificial dissipation (flow) array for the COption class. */
-  ffdCoeff[3],          /*!< \brief artificial dissipation (flow) array for the COption class. */
-  mixedoutCoeff[3],     /*!< \brief default mixedout algorithm coefficients for the COption class. */
-  rampMotionFrameCoeff[3], /*!< \brief ramp motion frame coefficients for the COption class. */
-  rampOutletCoeff[3],   /*!< \brief ramp outlet value coefficients for the COption class. */
-  jstAdjCoeff[2],      /*!< \brief artificial dissipation (adjoint) array for the COption class. */
-  meshBoxLength[3],    /*!< \brief mesh box length for the COption class. */
-  meshBoxOffset[3],    /*!< \brief mesh box offset for the COption class. */
-  geoLoc[2],            /*!< \brief SU2_GEO section locations array for the COption class. */
-  distortion[2],         /*!< \brief SU2_GEO section locations array for the COption class. */
-  eaLim[3],             /*!< \brief equivalent area limit array for the COption class. */
-  gridFix[6],           /*!< \brief fixed grid (non-deforming region) array for the COption class. */
-  ffdAxis[3],           /*!< \brief FFD axis for the COption class. */
-  incCrit[3],           /*!< \brief incremental criteria array for the COption class. */
-  extrarelfac[2],        /*!< \brief extra relaxation factor for Giles BC in the COption class. */
-  sineloadCoeff[3],     /*!< \brief values for a sine load. */
-  bodyForce[3],         /*!< \brief body force vector for the COption class. */
-  nacelleLocation[5],   /*!< \brief Location of the nacelle. */
-  hsAxes[3],            /*!< \brief principal axes (x, y, z) of the ellipsoid containing the heat source. */
-  hsCenter[3];          /*!< \brief position of the center of the heat source. */
+  array<su2double, 6> defaultCflAdapt; /*!< \brief Default CFL adapt param array for the COption class. */
+  su2double velInit[3],                /*!< \brief initial velocity array for the COption class. */
+      velInf[3],                       /*!< \brief freestream velocity array for the COption class. */
+      engCyl[7],                       /*!< \brief engine box array for the COption class. */
+      engVal[5],                       /*!< \brief engine box array values for the COption class. */
+      jstCoeff[2],                     /*!< \brief artificial dissipation (flow) array for the COption class. */
+      ffdCoeff[3],                     /*!< \brief artificial dissipation (flow) array for the COption class. */
+      mixedoutCoeff[3],                /*!< \brief default mixedout algorithm coefficients for the COption class. */
+      rampMotionFrameCoeff[3],         /*!< \brief ramp motion frame coefficients for the COption class. */
+      rampOutletCoeff[3],              /*!< \brief ramp outlet value coefficients for the COption class. */
+      jstAdjCoeff[2],                  /*!< \brief artificial dissipation (adjoint) array for the COption class. */
+      meshBoxLength[3],                /*!< \brief mesh box length for the COption class. */
+      meshBoxOffset[3],                /*!< \brief mesh box offset for the COption class. */
+      geoLoc[2],                       /*!< \brief SU2_GEO section locations array for the COption class. */
+      distortion[2],                   /*!< \brief SU2_GEO section locations array for the COption class. */
+      eaLim[3],                        /*!< \brief equivalent area limit array for the COption class. */
+      gridFix[6],                      /*!< \brief fixed grid (non-deforming region) array for the COption class. */
+      ffdAxis[3],                      /*!< \brief FFD axis for the COption class. */
+      incCrit[3],                      /*!< \brief incremental criteria array for the COption class. */
+      extrarelfac[2],                  /*!< \brief extra relaxation factor for Giles BC in the COption class. */
+      sineloadCoeff[3],                /*!< \brief values for a sine load. */
+      bodyForce[3],                    /*!< \brief body force vector for the COption class. */
+      nacelleLocation[5],              /*!< \brief Location of the nacelle. */
+      hsAxes[3],   /*!< \brief principal axes (x, y, z) of the ellipsoid containing the heat source. */
+      hsCenter[3]; /*!< \brief position of the center of the heat source. */
 
-  UPWIND riemannSolverFEM;         /*!< \brief Riemann solver chosen for the DG method. */
-  su2double quadratureFactorStraight;      /*!< \brief Factor applied during quadrature of elements with a constant Jacobian. */
-  su2double quadratureFactorCurved;        /*!< \brief Factor applied during quadrature of elements with a non-constant Jacobian. */
-  su2double quadratureFactorTimeADERDG;  /*!< \brief Factor applied during quadrature in time for ADER-DG. */
-  su2double thetaInteriorPenaltyDGFEM;    /*!< \brief Factor for the symmetrizing terms in the DG discretization of the viscous fluxes. */
-  unsigned short byteAlignmentMatMul;        /*!< \brief Number of bytes in the vectorization direction for the matrix multiplication. Multipe of 64. */
-  unsigned short sizeMatMulPadding;          /*!< \brief The matrix size in the vectorization direction padded to a multiple of 8. Computed from byteAlignmentMatMul. */
-  bool computeEntropy;                      /*!< \brief Whether or not to compute the entropy in the fluid model. */
-  bool useLumpedMassMatrixDGFEM;          /*!< \brief Whether or not to use the lumped mass matrix for DGFEM. */
-  bool jacobianSpatialDiscretizationOnly; /*!< \brief Flag to know if only the exact Jacobian of the spatial discretization must be computed. */
-  bool computeAverage;                      /*!< \brief Whether or not to compute averages for unsteady simulations in FV or DG solver. */
-  unsigned short commLevel;                 /*!< \brief Level of MPI communications to be performed. */
+  UPWIND riemannSolverFEM; /*!< \brief Riemann solver chosen for the DG method. */
+  su2double
+      quadratureFactorStraight; /*!< \brief Factor applied during quadrature of elements with a constant Jacobian. */
+  su2double
+      quadratureFactorCurved; /*!< \brief Factor applied during quadrature of elements with a non-constant Jacobian. */
+  su2double quadratureFactorTimeADERDG; /*!< \brief Factor applied during quadrature in time for ADER-DG. */
+  su2double thetaInteriorPenaltyDGFEM;  /*!< \brief Factor for the symmetrizing terms in the DG discretization of the
+                                           viscous fluxes. */
+  unsigned short byteAlignmentMatMul;   /*!< \brief Number of bytes in the vectorization direction for the matrix
+                                           multiplication. Multipe of 64. */
+  unsigned short sizeMatMulPadding;     /*!< \brief The matrix size in the vectorization direction padded to a multiple
+                                           of 8. Computed from byteAlignmentMatMul. */
+  bool computeEntropy;                  /*!< \brief Whether or not to compute the entropy in the fluid model. */
+  bool useLumpedMassMatrixDGFEM;        /*!< \brief Whether or not to use the lumped mass matrix for DGFEM. */
+  bool jacobianSpatialDiscretizationOnly; /*!< \brief Flag to know if only the exact Jacobian of the spatial
+                                             discretization must be computed. */
+  bool computeAverage; /*!< \brief Whether or not to compute averages for unsteady simulations in FV or DG solver. */
+  unsigned short commLevel;                      /*!< \brief Level of MPI communications to be performed. */
   VerificationSolution kindVerificationSolution; /*!< \brief Verification solution for accuracy assessment. */
 
-  bool timeDomain;              /*!< \brief Determines if the multizone problem is solved in time-domain */
-  unsigned long nOuterIter,      /*!< \brief Determines the number of outer iterations in the multizone problem */
-  nInnerIter,                    /*!< \brief Determines the number of inner iterations in each multizone block */
-  nTimeIter,                     /*!< \brief Determines the number of time iterations in the multizone problem */
-  nIter,                         /*!< \brief Determines the number of pseudo-time iterations in a single-zone problem */
-  restartIter;                  /*!< \brief Determines the restart iteration in the multizone problem */
-  su2double timeStep;           /*!< \brief Determines the time step for the multizone problem */
-  su2double maxTime;            /*!< \brief Determines the maximum time for the time-domain problems */
+  bool timeDomain;          /*!< \brief Determines if the multizone problem is solved in time-domain */
+  unsigned long nOuterIter, /*!< \brief Determines the number of outer iterations in the multizone problem */
+      nInnerIter,           /*!< \brief Determines the number of inner iterations in each multizone block */
+      nTimeIter,            /*!< \brief Determines the number of time iterations in the multizone problem */
+      nIter,                /*!< \brief Determines the number of pseudo-time iterations in a single-zone problem */
+      restartIter;          /*!< \brief Determines the restart iteration in the multizone problem */
+  su2double timeStep;       /*!< \brief Determines the time step for the multizone problem */
+  su2double maxTime;        /*!< \brief Determines the maximum time for the time-domain problems */
 
-  unsigned long historyWrtFreq[3],    /*!< \brief Array containing history writing frequencies for timer iter, outer iter, inner iter */
-                screenWrtFreq[3];     /*!< \brief Array containing screen writing frequencies for timer iter, outer iter, inner iter */
-  OutputType* volumeOutputFiles;     /*!< \brief File formats to output */
-  unsigned short nVolumeOutputFiles=0;/*!< \brief Number of File formats to output */
+  unsigned long historyWrtFreq[3], /*!< \brief Array containing history writing frequencies for timer iter, outer iter,
+                                      inner iter */
+      screenWrtFreq[3]; /*!< \brief Array containing screen writing frequencies for timer iter, outer iter, inner iter
+                         */
+  OutputType* volumeOutputFiles;           /*!< \brief File formats to output */
+  unsigned short nVolumeOutputFiles = 0;   /*!< \brief Number of File formats to output */
   unsigned short nVolumeOutputFrequencies; /*!< \brief Number of frequencies for the volume outputs */
-  unsigned long *volumeOutputFrequencies; /*!< \brief list containing the writing frequencies */
+  unsigned long* volumeOutputFrequencies;  /*!< \brief list containing the writing frequencies */
 
-  bool multizoneMesh;            /*!< \brief Determines if the mesh contains multiple zones. */
-  bool wrtZoneConv;              /*!< \brief Write the convergence history of each individual zone to screen. */
-  bool wrtZoneHist;              /*!< \brief Write the convergence history of each individual zone to file. */
-  bool specialOutput,             /*!< \brief Determines if the special output is written. */
-  wrtForcesBreakdown;            /*!< \brief Determines if the forces breakdown file is written. */
-  string *screenOutput,           /*!< \brief Kind of the screen output. */
-  *historyOutput, *volumeOutput;  /*!< \brief Kind of the output printed to the history file. */
-  unsigned short nScreenOutput,   /*!< \brief Number of screen output variables (max: 6). */
-  nHistoryOutput, nVolumeOutput;  /*!< \brief Number of variables printed to the history file. */
-  bool multizoneResidual;        /*!< \brief Determines if memory should be allocated for the multizone residual. */
+  bool multizoneMesh;                /*!< \brief Determines if the mesh contains multiple zones. */
+  bool wrtZoneConv;                  /*!< \brief Write the convergence history of each individual zone to screen. */
+  bool wrtZoneHist;                  /*!< \brief Write the convergence history of each individual zone to file. */
+  bool specialOutput,                /*!< \brief Determines if the special output is written. */
+      wrtForcesBreakdown;            /*!< \brief Determines if the forces breakdown file is written. */
+  string *screenOutput,              /*!< \brief Kind of the screen output. */
+      *historyOutput, *volumeOutput; /*!< \brief Kind of the output printed to the history file. */
+  unsigned short nScreenOutput,      /*!< \brief Number of screen output variables (max: 6). */
+      nHistoryOutput, nVolumeOutput; /*!< \brief Number of variables printed to the history file. */
+  bool multizoneResidual;            /*!< \brief Determines if memory should be allocated for the multizone residual. */
   SSTParsedOptions sstParsedOptions; /*!< \brief Additional parameters for the SST turbulence model. */
   SAParsedOptions saParsedOptions;   /*!< \brief Additional parameters for the SA turbulence model. */
   LMParsedOptions lmParsedOptions;   /*!< \brief Additional parameters for the LM transition model. */
-  su2double uqDeltaB;         /*!< \brief Parameter used to perturb eigenvalues of Reynolds Stress Matrix */
-  unsigned short eigValComp;  /*!< \brief Parameter used to determine type of eigenvalue perturbation */
-  su2double uqUrlx;            /*!< \brief Under-relaxation factor */
-  bool uqPermute;              /*!< \brief Permutation of eigenvectors */
+  su2double uqDeltaB;                /*!< \brief Parameter used to perturb eigenvalues of Reynolds Stress Matrix */
+  unsigned short eigValComp;         /*!< \brief Parameter used to determine type of eigenvalue perturbation */
+  su2double uqUrlx;                  /*!< \brief Under-relaxation factor */
+  bool uqPermute;                    /*!< \brief Permutation of eigenvectors */
 
-  unsigned long pastixFactFreq;  /*!< \brief (Re-)Factorization frequency for PaStiX */
-  unsigned short pastixVerbLvl;  /*!< \brief Verbosity level for PaStiX */
-  unsigned short pastixFillLvl;  /*!< \brief Fill level for PaStiX ILU */
+  unsigned long pastixFactFreq; /*!< \brief (Re-)Factorization frequency for PaStiX */
+  unsigned short pastixVerbLvl; /*!< \brief Verbosity level for PaStiX */
+  unsigned short pastixFillLvl; /*!< \brief Fill level for PaStiX ILU */
 
-  string caseName;                 /*!< \brief Name of the current case */
+  string caseName; /*!< \brief Name of the current case */
 
-  unsigned long edgeColorGroupSize; /*!< \brief Size of the edge groups colored for OpenMP parallelization of edge loops. */
-  bool edgeColoringRelaxDiscAdj;    /*!< \brief Allow fallback to smaller edge color group sizes and use more colors for the discrete adjoint. */
+  unsigned long
+      edgeColorGroupSize; /*!< \brief Size of the edge groups colored for OpenMP parallelization of edge loops. */
+  bool edgeColoringRelaxDiscAdj; /*!< \brief Allow fallback to smaller edge color group sizes and use more colors for
+                                    the discrete adjoint. */
 
   unsigned short rcmNumSeeds; /*!< \brief Number of concurrent BFS fronts used to build the RCM reordering. */
 
-  InletSpanwiseInterp kindInletInterpolationFunction; /*!brief type of spanwise interpolation function to use for the inlet face. */
-  InletInterpType kindInletInterpolationType;    /*!brief type of spanwise interpolation data to use for the inlet face. */
-  bool printInletInterpolatedData;               /*!brief option for printing the interpolated data file. */
+  InletSpanwiseInterp
+      kindInletInterpolationFunction; /*!brief type of spanwise interpolation function to use for the inlet face. */
+  InletInterpType kindInletInterpolationType; /*!brief type of spanwise interpolation data to use for the inlet face. */
+  bool printInletInterpolatedData;            /*!brief option for printing the interpolated data file. */
 
   /*--- libROM configure options ---*/
-  bool libROM;                              /*!< \brief Toggle saving to libROM. */
-  string libROMbaseFileName;               /*!< \brief Base filename for libROM file saving. */
-  PodKind podBasisGen;                   /*!< \brief Type of POD basis generation (static or incremental). */
-  unsigned short maxBasisDim,               /*!< \brief Maximum number of POD basis dimensions. */
-  romSaveFreq;                            /*!< \brief Frequency of unsteady time steps to save. */
+  bool libROM;                /*!< \brief Toggle saving to libROM. */
+  string libROMbaseFileName;  /*!< \brief Base filename for libROM file saving. */
+  PodKind podBasisGen;        /*!< \brief Type of POD basis generation (static or incremental). */
+  unsigned short maxBasisDim, /*!< \brief Maximum number of POD basis dimensions. */
+      romSaveFreq;            /*!< \brief Frequency of unsteady time steps to save. */
 
-  unsigned short nSpecies = 0;              /*!< \brief Number of transported species equations (for NEMO and species transport)*/
+  unsigned short nSpecies = 0; /*!< \brief Number of transported species equations (for NEMO and species transport)*/
 
   /* other NEMO configure options*/
-  unsigned short nSpeciesCatWall,         /*!< \brief No. of species for a catalytic wall. */
-  nSpeciesInlet,                           /*!< \brief No. of species for NEMO inlet. */
-  iWallCatalytic,                          /*!< \brief Iterator over catalytic walls. */
-  nWallCatalytic;                          /*!< \brief No. of catalytic walls. */
-  su2double *gasComposition,               /*!< \brief Initial mass fractions of flow [dimensionless]. */
-  *supercatalyticWallComposition,         /*!< \brief Supercatalytic wall mass fractions [dimensionless]. */
-  pnormHeat;                               /*!< \brief pnorm for heat-flux. */
-  bool frozen,                              /*!< \brief Flag for determining if mixture is frozen. */
-  ionization,                               /*!< \brief Flag for determining if free electron gas is in the mixture. */
-  vtTransferResLimit,                    /*!< \brief Flag for determining if residual limiting for source term VT-transfer is used. */
-  monoatomic,                               /*!< \brief Flag for monoatomic mixture. */
-  supercatalyticWall;                      /*!< \brief Flag for supercatalytic wall. */
-  string gasModel,                          /*!< \brief Gas Model. */
-  *wallCatalytic;                          /*!< \brief Pointer to catalytic walls. */
-  TRANSCOEFFMODEL   kindTransCoeffModel;   /*!< \brief Transport coefficient Model for NEMO solver. */
-  su2double catalyticEfficiency;            /*!< \brief Wall catalytic efficiency. */
-  su2double *inletMassFrac;                /*!< \brief Specified Mass fraction vectors for NEMO inlet boundaries. */
-  su2double inletTemperatureVe;           /*!< \brief Specified Tve for supersonic inlet boundaries (NEMO solver). */
+  unsigned short nSpeciesCatWall,     /*!< \brief No. of species for a catalytic wall. */
+      nSpeciesInlet,                  /*!< \brief No. of species for NEMO inlet. */
+      iWallCatalytic,                 /*!< \brief Iterator over catalytic walls. */
+      nWallCatalytic;                 /*!< \brief No. of catalytic walls. */
+  su2double *gasComposition,          /*!< \brief Initial mass fractions of flow [dimensionless]. */
+      *supercatalyticWallComposition, /*!< \brief Supercatalytic wall mass fractions [dimensionless]. */
+      pnormHeat;                      /*!< \brief pnorm for heat-flux. */
+  bool frozen,                        /*!< \brief Flag for determining if mixture is frozen. */
+      ionization,                     /*!< \brief Flag for determining if free electron gas is in the mixture. */
+      vtTransferResLimit, /*!< \brief Flag for determining if residual limiting for source term VT-transfer is used. */
+      monoatomic,         /*!< \brief Flag for monoatomic mixture. */
+      supercatalyticWall; /*!< \brief Flag for supercatalytic wall. */
+  string gasModel,        /*!< \brief Gas Model. */
+      *wallCatalytic;     /*!< \brief Pointer to catalytic walls. */
+  TRANSCOEFFMODEL kindTransCoeffModel; /*!< \brief Transport coefficient Model for NEMO solver. */
+  su2double catalyticEfficiency;       /*!< \brief Wall catalytic efficiency. */
+  su2double* inletMassFrac;            /*!< \brief Specified Mass fraction vectors for NEMO inlet boundaries. */
+  su2double inletTemperatureVe;        /*!< \brief Specified Tve for supersonic inlet boundaries (NEMO solver). */
 
   /*--- Additional species solver options ---*/
-  bool speciesClipping;           /*!< \brief Boolean that activates solution clipping for scalar transport. */
+  bool speciesClipping;          /*!< \brief Boolean that activates solution clipping for scalar transport. */
   su2double* speciesClippingMax; /*!< \brief Maximum value of clipping for scalar transport. */
   su2double* speciesClippingMin; /*!< \brief Minimum value of clipping for scalar transport. */
   unsigned short nSpeciesClippingMax, nSpeciesClippingMin; /*!< \brief Number of entries of SPECIES_CLIPPING_MIN/MAX */
-  bool speciesStrongBC;           /*!< \brief Boolean whether strong BC's are used for in- outlet of the species solver. */
-  su2double* speciesInit;         /*!< \brief Initial uniform value for scalar transport. */
-  unsigned short nSpeciesInit;    /*!< \brief Number of entries of SPECIES_INIT */
+  bool speciesStrongBC;        /*!< \brief Boolean whether strong BC's are used for in- outlet of the species solver. */
+  su2double* speciesInit;      /*!< \brief Initial uniform value for scalar transport. */
+  unsigned short nSpeciesInit; /*!< \brief Number of entries of SPECIES_INIT */
 
   /*--- Additional flamelet solver options ---*/
   FluidFlameletParsedOptions flameletParsedOptions; /*!< \brief Additional flamelet solver options */
@@ -1348,7 +1420,7 @@ private:
    * \brief Set the default values of config options not set in the config file using another config object.
    * \param config - Config object to use the default values from.
    */
-  void SetDefaultFromConfig(CConfig *config);
+  void SetDefaultFromConfig(CConfig* config);
 
   /*!
    * \brief Set default values for all options not yet set.
@@ -1366,7 +1438,6 @@ private:
 
   map<string, COptionBase*> optionMap;
 
-
   // All of the addXxxOptions take in the name of the option, and a reference to the field of that option
   // in the option structure. Depending on the specific type, it may take in a default value, and may
   // take in extra options. The addXxxOptions mostly follow the same pattern, so please see addDoubleOption
@@ -1383,28 +1454,29 @@ private:
   /*!< \brief addDoubleOption creates a config file parser for an option with the given name whose
    value can be represented by a su2double.*/
 
-  void AddDoubleOption(const string& name, su2double & optionField, su2double defaultValue);
+  void AddDoubleOption(const string& name, su2double& optionField, su2double defaultValue);
 
-  void AddStringOption(const string& name, string & optionField, string defaultValue);
+  void AddStringOption(const string& name, string& optionField, string defaultValue);
 
-  void AddIntegerOption(const string& name, int & optionField, int defaultValue);
+  void AddIntegerOption(const string& name, int& optionField, int defaultValue);
 
-  void AddUnsignedLongOption(const string& name, unsigned long & optionField, unsigned long defaultValue);
+  void AddUnsignedLongOption(const string& name, unsigned long& optionField, unsigned long defaultValue);
 
-  void AddUnsignedShortOption(const string& name, unsigned short & optionField, unsigned short defaultValue);
+  void AddUnsignedShortOption(const string& name, unsigned short& optionField, unsigned short defaultValue);
 
-  void AddLongOption(const string& name, long & optionField, long defaultValue);
+  void AddLongOption(const string& name, long& optionField, long defaultValue);
 
-  void AddBoolOption(const string& name, bool & optionField, bool defaultValue);
+  void AddBoolOption(const string& name, bool& optionField, bool defaultValue);
 
   // enum types work differently than all of the others because there are a small number of valid
   // string entries for the type. One must also provide a list of all the valid strings of that type.
   template <class Tenum, class Tfield>
-  void AddEnumOption(const string name, Tfield& optionField, const map<string,Tenum>& enumMap, Tenum defaultValue);
+  void AddEnumOption(const string name, Tfield& optionField, const map<string, Tenum>& enumMap, Tenum defaultValue);
 
   // input_size is the number of options read in from the config file
   template <class Tenum, class Tfield>
-  void AddEnumListOption(const string name, unsigned short& inputSize, Tfield*& optionField, const map<string,Tenum>& enumMap);
+  void AddEnumListOption(const string name, unsigned short& inputSize, Tfield*& optionField,
+                         const map<string, Tenum>& enumMap);
 
   void AddDoubleArrayOption(const string& name, int size, bool allowFewer, su2double* optionField);
 
@@ -1412,85 +1484,86 @@ private:
 
   void AddULongArrayOption(const string& name, int size, bool allowFewer, unsigned long* optionField);
 
-  void AddDoubleListOption(const string& name, unsigned short & size, su2double * & optionField);
+  void AddDoubleListOption(const string& name, unsigned short& size, su2double*& optionField);
 
-  void AddShortListOption(const string& name, unsigned short & size, short * & optionField);
+  void AddShortListOption(const string& name, unsigned short& size, short*& optionField);
 
-  void AddUShortListOption(const string& name, unsigned short & size, unsigned short * & optionField);
+  void AddUShortListOption(const string& name, unsigned short& size, unsigned short*& optionField);
 
-  void AddULongListOption(const string& name, unsigned short & size, unsigned long * & optionField);
+  void AddULongListOption(const string& name, unsigned short& size, unsigned long*& optionField);
 
-  void AddStringListOption(const string& name, unsigned short & numMarker, string* & optionField);
+  void AddStringListOption(const string& name, unsigned short& numMarker, string*& optionField);
 
-  void AddConvectOption(const string& name, unsigned short & spaceField, CENTERED & centeredField, UPWIND & upwindField);
+  void AddConvectOption(const string& name, unsigned short& spaceField, CENTERED& centeredField, UPWIND& upwindField);
 
-  void AddConvectFEMOption(const string& name, unsigned short & spaceField, unsigned short & femField);
+  void AddConvectFEMOption(const string& name, unsigned short& spaceField, unsigned short& femField);
 
-  void AddMathProblemOption(const string& name, bool & continuousAdjoint, const bool & continuousAdjointDefault,
-                            bool & discreteAdjoint, const bool & discreteAdjointDefault,
-                            bool & restartFlow, const bool & restartFlowDefault);
+  void AddMathProblemOption(const string& name, bool& continuousAdjoint, const bool& continuousAdjointDefault,
+                            bool& discreteAdjoint, const bool& discreteAdjointDefault, bool& restartFlow,
+                            const bool& restartFlowDefault);
 
-  void AddDVParamOption(const string& name, unsigned short & nDVField, su2double** & paramDV, string* & ffdTag,
-                        unsigned short* & designVariable);
+  void AddDVParamOption(const string& name, unsigned short& nDVField, su2double**& paramDV, string*& ffdTag,
+                        unsigned short*& designVariable);
 
-  void AddDVValueOption(const string& name, unsigned short* & nDVValueField, su2double** & valueDV, unsigned short & nDVField,  su2double** & paramDV,
-                        unsigned short* & designVariable);
+  void AddDVValueOption(const string& name, unsigned short*& nDVValueField, su2double**& valueDV,
+                        unsigned short& nDVField, su2double**& paramDV, unsigned short*& designVariable);
 
-  void AddFFDDefOption(const string& name, unsigned short & nFFDField, su2double** & coordFFD, string* & ffdTag);
+  void AddFFDDefOption(const string& name, unsigned short& nFFDField, su2double**& coordFFD, string*& ffdTag);
 
-  void AddFFDDegreeOption(const string& name, unsigned short & nFFDField, unsigned short** & degreeFFD);
+  void AddFFDDegreeOption(const string& name, unsigned short& nFFDField, unsigned short**& degreeFFD);
 
-  void AddStringDoubleListOption(const string& name, unsigned short & listSize, string * & stringField,
-                                 su2double* & doubleField);
+  void AddStringDoubleListOption(const string& name, unsigned short& listSize, string*& stringField,
+                                 su2double*& doubleField);
 
-  void AddInletOption(const string& name, unsigned short & nMarkerInlet, string * & markerInlet,
-                      su2double* & ttotal, su2double* & ptotal, su2double** & flowDir);
+  void AddInletOption(const string& name, unsigned short& nMarkerInlet, string*& markerInlet, su2double*& ttotal,
+                      su2double*& ptotal, su2double**& flowDir);
 
-  void AddInletSpeciesOption(const string& name, unsigned short & nMarkerInletSpecies, string * & markerInletSpecies,
-                             su2double** & inletSpeciesVal, unsigned short & nSpeciesPerInlet);
+  void AddInletSpeciesOption(const string& name, unsigned short& nMarkerInletSpecies, string*& markerInletSpecies,
+                             su2double**& inletSpeciesVal, unsigned short& nSpeciesPerInlet);
 
   void AddInletTurbOption(const string& name, unsigned short& nMarkerInletTurb, string*& markerInletTurb,
-                          su2double** & turbProperties, unsigned short & nTurbProperties);
+                          su2double**& turbProperties, unsigned short& nTurbProperties);
 
   template <class Tenum>
-  void AddRiemannOption(const string name, unsigned short & nMarkerRiemann, string * & markerRiemann, unsigned short* & optionField, const map<string, Tenum> & enumMap,
-                        su2double* & var1, su2double* & var2, su2double** & flowDir);
+  void AddRiemannOption(const string name, unsigned short& nMarkerRiemann, string*& markerRiemann,
+                        unsigned short*& optionField, const map<string, Tenum>& enumMap, su2double*& var1,
+                        su2double*& var2, su2double**& flowDir);
 
   template <class Tenum>
-  void AddGilesOption(const string name, unsigned short & nMarkerGiles, string * & markerGiles, unsigned short* & optionField, const map<string, Tenum> & enumMap,
-                     su2double* & var1, su2double* & var2, su2double** & flowDir, su2double* & relaxfactor1, su2double* & relaxfactor2);
+  void AddGilesOption(const string name, unsigned short& nMarkerGiles, string*& markerGiles,
+                      unsigned short*& optionField, const map<string, Tenum>& enumMap, su2double*& var1,
+                      su2double*& var2, su2double**& flowDir, su2double*& relaxfactor1, su2double*& relaxfactor2);
 
   template <class Tenum>
-  void AddWallSpeciesOption(const string name, unsigned short & nMarkerWallSpecies, string * & markerWallSpecies,
-                            WallSpeciesType** & optionField, const map<string, Tenum> & enumMap,
-                            su2double** & value, unsigned short & nSpeciesPerWall);
+  void AddWallSpeciesOption(const string name, unsigned short& nMarkerWallSpecies, string*& markerWallSpecies,
+                            WallSpeciesType**& optionField, const map<string, Tenum>& enumMap, su2double**& value,
+                            unsigned short& nSpeciesPerWall);
 
-  void AddExhaustOption(const string& name, unsigned short & nMarkerExhaust, string * & markerExhaust,
-                        su2double* & ttotal, su2double* & ptotal);
+  void AddExhaustOption(const string& name, unsigned short& nMarkerExhaust, string*& markerExhaust, su2double*& ttotal,
+                        su2double*& ptotal);
 
-  void AddPeriodicOption(const string & name, unsigned short & nMarkerPerBound,
-                         string* & markerPerBound, string* & markerPerDonor,
-                         su2double** & rotCenter, su2double** & rotAngles, su2double** & translation);
+  void AddPeriodicOption(const string& name, unsigned short& nMarkerPerBound, string*& markerPerBound,
+                         string*& markerPerDonor, su2double**& rotCenter, su2double**& rotAngles,
+                         su2double**& translation);
 
-  void AddTurboPerfOption(const string & name, unsigned short & nMarkerTurboPerf,
-                          string* & markerTurboBoundIn, string* & markerTurboBoundOut, string* & markerTurbomachinery);
+  void AddTurboPerfOption(const string& name, unsigned short& nMarkerTurboPerf, string*& markerTurboBoundIn,
+                          string*& markerTurboBoundOut, string*& markerTurbomachinery);
 
-  void AddActDiskOption(const string & name,
-                        unsigned short & nMarkerActDiskInlet, unsigned short & nMarkerActDiskOutlet, string* & markerActDiskInlet, string* & markerActDiskOutlet,
-                        su2double** & actDiskPressJump, su2double** & actDiskTempJump, su2double** & actDiskOmega);
+  void AddActDiskOption(const string& name, unsigned short& nMarkerActDiskInlet, unsigned short& nMarkerActDiskOutlet,
+                        string*& markerActDiskInlet, string*& markerActDiskOutlet, su2double**& actDiskPressJump,
+                        su2double**& actDiskTempJump, su2double**& actDiskOmega);
 
-  void AddActDiskBemOption(const string& name,
-                           unsigned short& nMarkerActDiskBemInlet, unsigned short& nMarkerActDiskBemOutlet, string*& markerActDiskBemInlet, string*& markerActDiskBemOutlet,
-                           su2double**& actDiskBemX, su2double**& actDiskBemY, su2double**& actDiskBemZ);
+  void AddActDiskBemOption(const string& name, unsigned short& nMarkerActDiskBemInlet,
+                           unsigned short& nMarkerActDiskBemOutlet, string*& markerActDiskBemInlet,
+                           string*& markerActDiskBemOutlet, su2double**& actDiskBemX, su2double**& actDiskBemY,
+                           su2double**& actDiskBemZ);
 
-  void AddWallFunctionOption(const string &name,               unsigned short &listSize,
-                             string* &stringField,            WallFunctions* &kindWF,
-                             unsigned short** &intInfoWF, su2double** &doubleInfoWF);
+  void AddWallFunctionOption(const string& name, unsigned short& listSize, string*& stringField, WallFunctions*& kindWF,
+                             unsigned short**& intInfoWF, su2double**& doubleInfoWF);
 
   void AddPythonOption(const string& name);
 
-public:
-
+ public:
   /*!
    * \brief Tags for the different fields in a restart file.
    */
@@ -1504,12 +1577,13 @@ public:
   /*!
    * \brief Constructor of the class which takes an istream buffer containing the config options.
    */
-  CConfig(istream &caseBuffer, Su2Component software, bool verbHigh);
+  CConfig(istream& caseBuffer, Su2Component software, bool verbHigh);
 
   /*!
    * \brief Constructor of the class which reads the input file and uses default options from another config.
    */
-  CConfig(CConfig * config, char caseFilename[MAX_STRING_SIZE], Su2Component software, unsigned short valIZone, unsigned short valNZone, bool verbHigh);
+  CConfig(CConfig* config, char caseFilename[MAX_STRING_SIZE], Su2Component software, unsigned short valIZone,
+          unsigned short valNZone, bool verbHigh);
 
   /*!
    * \brief Constructor of the class which reads the input file.
@@ -1519,7 +1593,7 @@ public:
   /*!
    * \brief Constructor of the class which reads the input file.
    */
-  CConfig(char caseFilename[MAX_STRING_SIZE], CConfig *config);
+  CConfig(char caseFilename[MAX_STRING_SIZE], CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -1527,24 +1601,24 @@ public:
   ~CConfig(void);
 
   /*!
-  * \brief Initialize common fields of the config structure.
-  */
+   * \brief Initialize common fields of the config structure.
+   */
   void Init();
 
   /*!
-  * \brief Set the number of zones
-  */
+   * \brief Set the number of zones
+   */
   void SetnZone();
 
   /*!
-  * \brief Set the physical dimension of the problem
-  */
+   * \brief Set the physical dimension of the problem
+   */
   void SetnDim();
 
   /*!
-  * \brief Print the header to screen
-  * \param software - Kind of software component
-  */
+   * \brief Print the header to screen
+   * \param software - Kind of software component
+   */
   void SetHeader(Su2Component software) const;
 
   /*!
@@ -1595,16 +1669,16 @@ public:
    * \param[out] optionValue - the tokens found after the "=" sign on the line
    * \return false if the line is empty or a commment, true otherwise
    */
-  bool TokenizeString(string & str, string & optionName, vector<string> & optionValue);
+  bool TokenizeString(string& str, string& optionName, vector<string>& optionValue);
 
   /*!
    * \brief Get reference origin for moment computation.
    * \param[in] marker - the marker we are monitoring.
    * \return Reference origin (in cartesians coordinates) for moment computation.
    */
-  std::array<su2double,3> GetRefOriginMoment(unsigned short marker) const {
-    std::array<su2double,3> refOriginMoment{{0.0}};
-    if(marker < nMarkerMonitoring) {
+  std::array<su2double, 3> GetRefOriginMoment(unsigned short marker) const {
+    std::array<su2double, 3> refOriginMoment{{0.0}};
+    if (marker < nMarkerMonitoring) {
       refOriginMoment[0] = refOriginMomentX[marker];
       refOriginMoment[1] = refOriginMomentY[marker];
       refOriginMoment[2] = refOriginMomentZ[marker];
@@ -1685,25 +1759,25 @@ public:
    * \brief Get the coordinates where of the box where the grid is going to be deformed.
    * \return Coordinates where of the box where the grid is going to be deformed.
    */
-  const su2double *GetHoldGridFixedCoord(void) const { return gridFix; }
+  const su2double* GetHoldGridFixedCoord(void) const { return gridFix; }
 
   /*!
    * \brief Get the values of subsonic engine.
    * \return Values of subsonic engine.
    */
-  const su2double *GetSubsonicEngineValues(void) const { return engVal; }
+  const su2double* GetSubsonicEngineValues(void) const { return engVal; }
 
   /*!
    * \brief Get the cycle of a subsonic engine.
    * \return Cyl of a subsonic engine.
    */
-  const su2double *GetSubsonicEngineCyl(void) const { return engCyl; }
+  const su2double* GetSubsonicEngineCyl(void) const { return engCyl; }
 
   /*!
    * \brief Get the distortion rack.
    * \return Distortion rack.
    */
-  const su2double *GetDistortionRack(void) const { return distortion; }
+  const su2double* GetDistortionRack(void) const { return distortion; }
 
   /*!
    * \brief Get Description of the geometry to be analyzed
@@ -1817,7 +1891,7 @@ public:
    */
   su2double GetWallTemperature(void) const { return wallTemperature; }
 
-    /*!
+  /*!
    * \brief Get the p-norm for heat-flux objective functions (adjoint problem).
    * \return Value of the heat flux p-norm
    */
@@ -2156,9 +2230,9 @@ public:
   su2double GetKFactorLowerLimit(void) const { return kFactorLowerLimit; }
 
   /*!
-    * \brief Get the w constant factor define a lower limit by multiplication with values in SST turbulencemodel.
-    * \return Non-dimensionalized freestream intensity.
-    */
+   * \brief Get the w constant factor define a lower limit by multiplication with values in SST turbulencemodel.
+   * \return Non-dimensionalized freestream intensity.
+   */
   su2double GetOmegaFactorLowerLimit(void) const { return omegaFactorLowerLimit; }
 
   /*!
@@ -2412,8 +2486,7 @@ public:
     PrintingToolbox::TrimExtension(".dat", feaFilename);
 
     /*--- If multizone, append zone name ---*/
-    if (multizoneProblem)
-      feaFilename = GetMultizoneFileName(feaFilename, GetiZone(), "");
+    if (multizoneProblem) feaFilename = GetMultizoneFileName(feaFilename, GetiZone(), "");
 
     /*--- Add the extension again ---*/
     feaFilename += ".dat";
@@ -2547,9 +2620,8 @@ public:
    * \param[in] valMusclKappa - Define the blending coefficient for the MUSCL scheme.
    * \param[in] kindFem - If FEM, what kind of FEM discretization.
    */
-  void SetKindConvNumScheme(unsigned short kindConvnumscheme, CENTERED valKindCentered,
-                             UPWIND valKindUpwind, LIMITER kindSlopelimit,
-                             bool valMuscl, su2double valMusclKappa, unsigned short kindFem);
+  void SetKindConvNumScheme(unsigned short kindConvnumscheme, CENTERED valKindCentered, UPWIND valKindUpwind,
+                            LIMITER kindSlopelimit, bool valMuscl, su2double valMusclKappa, unsigned short kindFem);
 
   /*!
    * \brief Get the value of limiter coefficient.
@@ -2707,13 +2779,17 @@ public:
    * \brief Set the non-dimensionalized thermodynamic pressure for low Mach problems.
    * \return Value of the non-dimensionalized thermodynamic pressure.
    */
-  void SetPressureThermodynamicND(su2double pressureThermodynamicnd) { pressureThermodynamicND = pressureThermodynamicnd; }
+  void SetPressureThermodynamicND(su2double pressureThermodynamicnd) {
+    pressureThermodynamicND = pressureThermodynamicnd;
+  }
 
   /*!
    * \brief Set the thermodynamic pressure for low Mach problems.
    * \return Value of the thermodynamic pressure.
    */
-  void SetPressureThermodynamic(su2double valPressureThermodynamic) { pressureThermodynamic = valPressureThermodynamic; }
+  void SetPressureThermodynamic(su2double valPressureThermodynamic) {
+    pressureThermodynamic = valPressureThermodynamic;
+  }
 
   /*!
    * \brief Set the nondimensionalized freestream density.
@@ -2737,13 +2813,17 @@ public:
    * \brief Set the freestream thermal conductivity.
    * \param[in] thermalconductivityFreestream - Value of the freestream thermal conductivity.
    */
-  void SetThermalConductivityFreeStream(su2double thermalconductivityFreestream) { thermalConductivityFreeStream = thermalconductivityFreestream; }
+  void SetThermalConductivityFreeStream(su2double thermalconductivityFreestream) {
+    thermalConductivityFreeStream = thermalconductivityFreestream;
+  }
 
   /*!
    * \brief Set the freestream specific heat capacity at constant pressure.
    * \param[in] specificheatCpFreestream - Value of the freestream specific heat capacity at constant pressure.
    */
-  void SetSpecificHeatCpFreeStream(su2double specificheatCpFreestream) { specificHeatCpFreeStream = specificheatCpFreestream; }
+  void SetSpecificHeatCpFreeStream(su2double specificheatCpFreestream) {
+    specificHeatCpFreeStream = specificheatCpFreestream;
+  }
 
   /*!
    * \brief Set the magnitude of the free-stream velocity.
@@ -2767,19 +2847,25 @@ public:
    * \brief Set the non-dimensional freestream temperature.
    * \param[in] temperatureFreestreamnd - Value of the non-dimensional freestream temperature.
    */
-  void SetTemperatureFreeStreamND(su2double temperatureFreestreamnd) { temperatureFreeStreamND = temperatureFreestreamnd; }
+  void SetTemperatureFreeStreamND(su2double temperatureFreestreamnd) {
+    temperatureFreeStreamND = temperatureFreestreamnd;
+  }
 
   /*!
    * \brief Set the freestream vibrational-electronic temperature.
    * \param[in] temperatureVeFreestream - Value of the freestream vibrational-electronic temperature.
    */
-  void SetTemperatureVeFreeStream(su2double temperatureVeFreestream) { temperatureVeFreeStream = temperatureVeFreestream; }
+  void SetTemperatureVeFreeStream(su2double temperatureVeFreestream) {
+    temperatureVeFreeStream = temperatureVeFreestream;
+  }
 
   /*!
    * \brief Set the non-dimensional freestream vibrational-electronic temperature.
    * \param[in] temperatureVeFreestreamnd - Value of the non-dimensional freestream vibrational-electronic temperature.
    */
-  void SetTemperatureVeFreeStreamND(su2double temperatureVeFreestreamnd) { temperatureVeFreeStreamND = temperatureVeFreestreamnd; }
+  void SetTemperatureVeFreeStreamND(su2double temperatureVeFreestreamnd) {
+    temperatureVeFreeStreamND = temperatureVeFreestreamnd;
+  }
 
   /*!
    * \brief Set the non-dimensional gas-constant.
@@ -2799,7 +2885,9 @@ public:
    * \param[in] velocityFreestreamnd - Value of the non-dimensional free-stream velocity component.
    * \param[in] dim - Value of the current dimension.
    */
-  void SetVelocityFreeStreamND(su2double velocityFreestreamnd, unsigned short dim) { velocityFreeStreamND[dim] = velocityFreestreamnd; }
+  void SetVelocityFreeStreamND(su2double velocityFreestreamnd, unsigned short dim) {
+    velocityFreeStreamND[dim] = velocityFreestreamnd;
+  }
 
   /*!
    * \brief Set the non-dimensional free-stream viscosity.
@@ -2811,13 +2899,18 @@ public:
    * \brief Set the non-dimensional free-stream thermal conductivity.
    * \param[in] thermalconductivityFreestreamnd - Value of the non-dimensional free-stream thermal conductivity.
    */
-  void SetThermalConductivityFreeStreamND(su2double thermalconductivityFreestreamnd) { thermalConductivityFreeStreamND = thermalconductivityFreestreamnd; }
+  void SetThermalConductivityFreeStreamND(su2double thermalconductivityFreestreamnd) {
+    thermalConductivityFreeStreamND = thermalconductivityFreestreamnd;
+  }
 
   /*!
    * \brief Set the non-dimensional free-stream specific heat capacity at constant pressure.
-   * \param[in] specificheatCpFreestreamnd - Value of the non-dimensional free-stream specific heat capacity at constant pressure.
+   * \param[in] specificheatCpFreestreamnd - Value of the non-dimensional free-stream specific heat capacity at constant
+   * pressure.
    */
-  void SetSpecificHeatCpFreeStreamND(su2double specificheatCpFreestreamnd) { specificHeatCpFreeStreamND = specificheatCpFreestreamnd; }
+  void SetSpecificHeatCpFreeStreamND(su2double specificheatCpFreestreamnd) {
+    specificHeatCpFreeStreamND = specificheatCpFreestreamnd;
+  }
 
   /*!
    * \brief Set the non-dimensional freestream turbulent kinetic energy.
@@ -3101,20 +3194,19 @@ public:
    * \brief Get the kind of FFD Blending function.
    * \return Kind of FFD Blending function.
    */
-  unsigned short GetFFDBlending(void) const { return ffdBlending;}
+  unsigned short GetFFDBlending(void) const { return ffdBlending; }
 
   /*!
    * \brief Get the kind BSpline Order in i,j,k direction.
    * \return The kind BSpline Order in i,j,k direction.
    */
-  const su2double* GetFFDBSplineOrder() const { return ffdCoeff;}
+  const su2double* GetFFDBSplineOrder() const { return ffdCoeff; }
 
   /*!
    * \brief Get the number of Runge-Kutta steps.
    * \return Number of Runge-Kutta steps.
    */
   unsigned short GetnRKStep(void) const {
-
     unsigned short iRKLimit = 1;
 
     switch (GetKindTimeIntScheme()) {
@@ -3145,7 +3237,7 @@ public:
    * \brief Set the number of time levels for time accurate local time stepping.
    * \param[in] nLevels - The number of time levels to be set.
    */
-  void SetnLevelsTimeAccurateLTS(unsigned short nLevels) { nLevelsTimeAccurateLTS = nLevels;}
+  void SetnLevelsTimeAccurateLTS(unsigned short nLevels) { nLevelsTimeAccurateLTS = nLevels; }
 
   /*!
    * \brief Get the number time DOFs for ADER-DG.
@@ -3157,7 +3249,7 @@ public:
    * \brief Get the location of the time DOFs for ADER-DG on the interval [-1..1].
    * \return The location of the time DOFs used in ADER-DG.
    */
-  const su2double *GetTimeDOFsADERDG(void) const { return timeDOFsADERDG; }
+  const su2double* GetTimeDOFsADERDG(void) const { return timeDOFsADERDG; }
 
   /*!
    * \brief Get the number time integration points for ADER-DG.
@@ -3169,13 +3261,13 @@ public:
    * \brief Get the location of the time integration points for ADER-DG on the interval [-1..1].
    * \return The location of the time integration points used in ADER-DG.
    */
-  const su2double *GetTimeIntegrationADERDG(void) const { return timeIntegrationADERDG; }
+  const su2double* GetTimeIntegrationADERDG(void) const { return timeIntegrationADERDG; }
 
   /*!
    * \brief Get the weights of the time integration points for ADER-DG.
    * \return The weights of the time integration points used in ADER-DG.
    */
-  const su2double *GetWeightsIntegrationADERDG(void) const { return weightsIntegrationADERDG; }
+  const su2double* GetWeightsIntegrationADERDG(void) const { return weightsIntegrationADERDG; }
 
   /*!
    * \brief Get the total number of boundary markers of the local process including send/receive domains.
@@ -3325,7 +3417,7 @@ public:
    * \brief Get the total number of objectives in kind_objective list
    * \return Total number of objectives in kind_objective list
    */
-  unsigned short GetnObj(void) const { return nObj;}
+  unsigned short GetnObj(void) const { return nObj; }
 
   /*!
    * \brief Stores the number of marker in the simulation.
@@ -3343,7 +3435,7 @@ public:
    * \brief Number of iterations to average (reverse time integration).
    * \return Starting direct iteration number for the unsteady adjoint.
    */
-  unsigned long GetIterAvgObjective(void) const { return iterAvgObjective ; }
+  unsigned long GetIterAvgObjective(void) const { return iterAvgObjective; }
 
   /*!
    * \brief Retrieves the number of periodic time instances for Harmonic Balance.
@@ -3409,9 +3501,7 @@ public:
    * \brief Get the iteration counter that times a spark ignition.
    * \return Outer iteration (multizone), time iteration (unsteady) or inner iteration.
    */
-  unsigned long GetIgnitionIter() const {
-    return multizoneProblem ? outerIter : (timeDomain ? timeIter : innerIter);
-  }
+  unsigned long GetIgnitionIter() const { return multizoneProblem ? outerIter : (timeDomain ? timeIter : innerIter); }
 
   /*!
    * \brief Set the current physical time.
@@ -3449,8 +3539,9 @@ public:
   bool GetWrtMultiGrid(void) const { return wrtMultiGrid; }
 
   /*!
-   * \brief Get information about writing projected sensitivities on surfaces to an ASCII file with rows as x, y, z, dJ/dx, dJ/dy, dJ/dz for each vertex.
-   * \return <code>TRUE</code> means that projected sensitivities on surfaces in an ASCII file with rows as x, y, z, dJ/dx, dJ/dy, dJ/dz for each vertex will be written.
+   * \brief Get information about writing projected sensitivities on surfaces to an ASCII file with rows as x, y, z,
+   * dJ/dx, dJ/dy, dJ/dz for each vertex. \return <code>TRUE</code> means that projected sensitivities on surfaces in an
+   * ASCII file with rows as x, y, z, dJ/dx, dJ/dy, dJ/dz for each vertex will be written.
    */
   bool GetWrtProjectedSensitivity(void) const { return wrtProjectedSensitivity; }
 
@@ -3540,9 +3631,7 @@ public:
   /*!
    * \brief Get the list of markers for which to create copies.
    */
-  std::vector<string> GetMarkerCreateCopy() const {
-    return { markerCreateCopy, markerCreateCopy + nMarkerCreateCopy };
-  }
+  std::vector<string> GetMarkerCreateCopy() const { return {markerCreateCopy, markerCreateCopy + nMarkerCreateCopy}; }
 
   /*!
    * \brief Get the tag if the iMarker defined in the geometry file.
@@ -3550,7 +3639,7 @@ public:
    * \return Value of the marker <i>val_marker</i> that is in the geometry file
    *         for the surface that has the tag.
    */
-  short GetMarkerAllTagBound(const string& tag)  {
+  short GetMarkerAllTagBound(const string& tag) {
     for (unsigned short iMarker = 0; iMarker < nMarkerAll; iMarker++) {
       if (tag == markerAllTagBound[iMarker]) return iMarker;
     }
@@ -3587,7 +3676,9 @@ public:
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] monitoring - 0 or 1 depending if the the marker is going to be monitored.
    */
-  void SetMarkerAllMonitoring(unsigned short marker, unsigned short monitoring) { markerAllMonitoring[marker] = monitoring; }
+  void SetMarkerAllMonitoring(unsigned short marker, unsigned short monitoring) {
+    markerAllMonitoring[marker] = monitoring;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> is going to be monitored <i>val_monitoring</i>
@@ -3605,7 +3696,9 @@ public:
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_monitoring - 0 or 1 depending if the the marker is going to be designed.
    */
-  void SetMarkerAllDesigning(unsigned short marker, unsigned short designing) { markerAllDesigning[marker] = designing; }
+  void SetMarkerAllDesigning(unsigned short marker, unsigned short designing) {
+    markerAllDesigning[marker] = designing;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> is going to be plot <i>val_plotting</i>
@@ -3629,28 +3722,36 @@ public:
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_plotting - 0 or 1 depending if the the marker is part of the FSI interface.
    */
-  void SetMarkerAllZoneInterface(unsigned short marker, unsigned short fsiinterface) { markerAllZoneInterface[marker] = fsiinterface; }
+  void SetMarkerAllZoneInterface(unsigned short marker, unsigned short fsiinterface) {
+    markerAllZoneInterface[marker] = fsiinterface;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> is part of the Turbomachinery (read from the config file).
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_turboperf - 0 if not part of Turbomachinery or greater than 1 if it is part.
    */
-  void SetMarkerAllTurbomachinery(unsigned short marker, unsigned short turbo) { markerAllTurbomachinery[marker] = turbo; }
+  void SetMarkerAllTurbomachinery(unsigned short marker, unsigned short turbo) {
+    markerAllTurbomachinery[marker] = turbo;
+  }
 
   /*!
    * \brief Set a flag to the marker <i>val_marker</i> part of the Turbomachinery (read from the config file).
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_turboperflag - 0 if is not part of the Turbomachinery, flag INFLOW or OUTFLOW if it is part.
    */
-  void SetMarkerAllTurbomachineryFlag(unsigned short marker, unsigned short turboflag) { markerAllTurbomachineryFlag[marker] = turboflag; }
+  void SetMarkerAllTurbomachineryFlag(unsigned short marker, unsigned short turboflag) {
+    markerAllTurbomachineryFlag[marker] = turboflag;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> is part of the MixingPlane interface (read from the config file).
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_turboperf - 0 if not part of the MixingPlane interface or greater than 1 if it is part.
    */
-  void SetMarkerAllMixingPlaneInterface(unsigned short marker, unsigned short mixplaInterface) { markerAllMixingPlaneInterface[marker] = mixplaInterface; }
+  void SetMarkerAllMixingPlaneInterface(unsigned short marker, unsigned short mixplaInterface) {
+    markerAllMixingPlaneInterface[marker] = mixplaInterface;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> is part of the Giles boundary (read from the config file).
@@ -3694,21 +3795,27 @@ public:
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_interface - 0 or 1 depending if the the marker is or not a DEFORM_MESH_SYM_PLANE marker.
    */
-  void SetMarkerAllDeformMeshSymPlane(unsigned short marker, unsigned short deform) { markerAllDeformMeshSymPlane[marker] = deform; }
+  void SetMarkerAllDeformMeshSymPlane(unsigned short marker, unsigned short deform) {
+    markerAllDeformMeshSymPlane[marker] = deform;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> allows deformation at the boundary.
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] val_interface - 0 or 1 depending if the the marker is or not a DEFORM_MESH_SYM_PLANE marker.
    */
-  void SetMarkerAllDeformMeshInternal(unsigned short marker, unsigned short deform) { markerAllDeformMeshInternal[marker] = deform; }
+  void SetMarkerAllDeformMeshInternal(unsigned short marker, unsigned short deform) {
+    markerAllDeformMeshInternal[marker] = deform;
+  }
 
   /*!
    * \brief Set if a in marker <i>val_marker</i> the flow load will be computed/employed.
    * \param[in] marker - Index of the marker in which we are interested.
    * \param[in] interface - 0 or 1 depending if the the marker is or not a Fluid_Load marker.
    */
-  void SetMarkerAllFluidLoad(unsigned short marker, unsigned short interface) { markerAllFluidLoad[marker] = interface; }
+  void SetMarkerAllFluidLoad(unsigned short marker, unsigned short interface) {
+    markerAllFluidLoad[marker] = interface;
+  }
 
   /*!
    * \brief Set if a marker <i>val_marker</i> is going to be customized in Python <i>val_PyCustom</i>
@@ -3796,7 +3903,9 @@ public:
    * \param[in] marker value of the marker on the grid.
    * \return 0 if is not part of the MixingPlane Interface and greater than 1 if it is part.
    */
-  unsigned short GetMarkerAllMixingPlaneInterface(unsigned short marker) const { return markerAllMixingPlaneInterface[marker]; }
+  unsigned short GetMarkerAllMixingPlaneInterface(unsigned short marker) const {
+    return markerAllMixingPlaneInterface[marker];
+  }
 
   /*!
    * \brief Get the Turbomachinery information for a marker <i>val_marker</i>.
@@ -3810,9 +3919,11 @@ public:
    * \param[in] marker value of the marker on the grid.
    * \return 0 if is not part of the Turbomachinery, flag INFLOW or OUTFLOW if it is part.
    */
-  unsigned short GetMarkerAllTurbomachineryFlag(unsigned short marker) const { return markerAllTurbomachineryFlag[marker]; }
+  unsigned short GetMarkerAllTurbomachineryFlag(unsigned short marker) const {
+    return markerAllTurbomachineryFlag[marker];
+  }
 
-/*!
+  /*!
    * \brief Get the Giles boundary information for a marker <i>val_marker</i>.
    * \param[in] marker value of the marker on the grid.
    * \return 0 if is not part of the MixingPlane Interface and greater than 1 if it is part.
@@ -3831,7 +3942,9 @@ public:
    * \param[in] interface interface index.
    * \return Contact resistance value (zero by default).
    */
-  su2double GetContactResistance(unsigned short interface) const { return (nMarkerContactResistance > 0) ? chtContactResistance[interface] : 0.0; }
+  su2double GetContactResistance(unsigned short interface) const {
+    return (nMarkerContactResistance > 0) ? chtContactResistance[interface] : 0.0;
+  }
 
   /*!
    * \brief Get the DV information for a marker <i>val_marker</i>.
@@ -3866,14 +3979,18 @@ public:
    * \param[in] marker - 0 or 1 depending if the the marker belongs to the DEFORM_MESH_SYM_PLANE subset.
    * \return 0 or 1 depending if the marker belongs to the DEFORM_MESH_SYM_PLANE subset.
    */
-  unsigned short GetMarkerAllDeformMeshSymPlane(unsigned short marker) const { return markerAllDeformMeshSymPlane[marker]; }
+  unsigned short GetMarkerAllDeformMeshSymPlane(unsigned short marker) const {
+    return markerAllDeformMeshSymPlane[marker];
+  }
 
   /*!
    * \brief Get whether marker <i>val_marker</i> is a DEFORM_MESH_SYM_PLANE marker
    * \param[in] marker - 0 or 1 depending if the the marker belongs to the DEFORM_MESH_SYM_PLANE subset.
    * \return 0 or 1 depending if the marker belongs to the DEFORM_MESH_SYM_PLANE subset.
    */
-  unsigned short GetMarkerAllDeformMeshInternal(unsigned short marker) const { return markerAllDeformMeshInternal[marker]; }
+  unsigned short GetMarkerAllDeformMeshInternal(unsigned short marker) const {
+    return markerAllDeformMeshInternal[marker];
+  }
 
   /*!
    * \brief Get whether marker <i>val_marker</i> is a Fluid_Load marker
@@ -3887,7 +4004,7 @@ public:
    * \param[in] marker - Index of the marker in which we are interested.
    * \return 0 or 1 depending if the marker is going to be customized in Python.
    */
-  unsigned short GetMarkerAllPyCustom(unsigned short marker) const { return markerAllPyCustom[marker];}
+  unsigned short GetMarkerAllPyCustom(unsigned short marker) const { return markerAllPyCustom[marker]; }
 
   /*!
    * \brief Get the airfoil sections in the slicing process.
@@ -3959,11 +4076,20 @@ public:
    */
   bool GetFluidProblem(void) const {
     switch (kindSolver) {
-      case MainSolver::EULER : case MainSolver::NAVIER_STOKES: case MainSolver::RANS:
-      case MainSolver::INC_EULER : case MainSolver::INC_NAVIER_STOKES: case MainSolver::INC_RANS:
-      case MainSolver::NEMO_EULER : case MainSolver::NEMO_NAVIER_STOKES:
-      case MainSolver::DISC_ADJ_INC_EULER: case MainSolver::DISC_ADJ_INC_NAVIER_STOKES: case MainSolver::DISC_ADJ_INC_RANS:
-      case MainSolver::DISC_ADJ_EULER: case MainSolver::DISC_ADJ_NAVIER_STOKES: case MainSolver::DISC_ADJ_RANS:
+      case MainSolver::EULER:
+      case MainSolver::NAVIER_STOKES:
+      case MainSolver::RANS:
+      case MainSolver::INC_EULER:
+      case MainSolver::INC_NAVIER_STOKES:
+      case MainSolver::INC_RANS:
+      case MainSolver::NEMO_EULER:
+      case MainSolver::NEMO_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_INC_EULER:
+      case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_INC_RANS:
+      case MainSolver::DISC_ADJ_EULER:
+      case MainSolver::DISC_ADJ_NAVIER_STOKES:
+      case MainSolver::DISC_ADJ_RANS:
         return true;
       default:
         return false;
@@ -3989,8 +4115,13 @@ public:
    */
   bool GetFEMSolver(void) const {
     switch (kindSolver) {
-      case MainSolver::FEM_EULER: case MainSolver::FEM_NAVIER_STOKES: case MainSolver::FEM_RANS: case MainSolver::FEM_LES:
-      case MainSolver::DISC_ADJ_FEM_EULER: case MainSolver::DISC_ADJ_FEM_NS: case MainSolver::DISC_ADJ_FEM_RANS:
+      case MainSolver::FEM_EULER:
+      case MainSolver::FEM_NAVIER_STOKES:
+      case MainSolver::FEM_RANS:
+      case MainSolver::FEM_LES:
+      case MainSolver::DISC_ADJ_FEM_EULER:
+      case MainSolver::DISC_ADJ_FEM_NS:
+      case MainSolver::DISC_ADJ_FEM_RANS:
         return true;
       default:
         return false;
@@ -4002,19 +4133,23 @@ public:
    */
   bool GetNEMOProblem(void) const {
     switch (kindSolver) {
-      case MainSolver::NEMO_EULER : case MainSolver::NEMO_NAVIER_STOKES:
+      case MainSolver::NEMO_EULER:
+      case MainSolver::NEMO_NAVIER_STOKES:
         return true;
       default:
         return false;
     }
   }
 
-   /*!
+  /*!
    * \brief Return true if an AUSM method is in use.
    */
   bool GetAUSMMethod(void) const {
     switch (kindUpwindFlow) {
-      case UPWIND::AUSM : case UPWIND::AUSMPLUSUP: case UPWIND::AUSMPLUSUP2: case UPWIND::AUSMPLUSM:
+      case UPWIND::AUSM:
+      case UPWIND::AUSMPLUSUP:
+      case UPWIND::AUSMPLUSUP2:
+      case UPWIND::AUSMPLUSM:
         return true;
       default:
         return false;
@@ -4057,7 +4192,7 @@ public:
    * \brief Gas model that we are using.
    * \return Gas model that we are using.
    */
-  string GetGasModel(void) const {return gasModel;}
+  string GetGasModel(void) const { return gasModel; }
 
   /*!
    * \brief Get the transport coefficient model.
@@ -4132,7 +4267,8 @@ public:
   }
 
   /*!
-   * \brief Returns the label of a transported species in output fields: its name for Cantera if given, otherwise its index.
+   * \brief Returns the label of a transported species in output fields: its name for Cantera if given, otherwise its
+   * index.
    */
   string GetSpeciesLabel(unsigned short index) const {
     const bool named = (kindFluidModel == FLUID_CANTERA) && (canteraParsedOptions.nSpeciesNames != 0);
@@ -4171,7 +4307,6 @@ public:
    *        (FLUID_MIXTURE or FLUID_CANTERA).
    */
   bool GetMulticomponentFluid() const { return (kindFluidModel == FLUID_MIXTURE) || (kindFluidModel == FLUID_CANTERA); }
-
 
   /*!
    * \brief Option to define the density model for incompressible flows.
@@ -4337,9 +4472,7 @@ public:
    * \brief Get the value of the non-dimensional reference temperature for Sutherland model.
    * \return The non-dimensional reference temperature.
    */
-  su2double GetMuTemperatureRefND(unsigned short index = 0) const {
-    return muTemperatureRef[index] / temperatureRef;
-  }
+  su2double GetMuTemperatureRefND(unsigned short index = 0) const { return muTemperatureRef[index] / temperatureRef; }
 
   /*!
    * \brief Get the value of the reference S for Sutherland model.
@@ -4609,12 +4742,12 @@ public:
   /*!
    * \brief Get Newton-Krylov integer parameters.
    */
-  array<unsigned short,4> GetNewtonKrylovIntParam() const { return nkIntParam; }
+  array<unsigned short, 4> GetNewtonKrylovIntParam() const { return nkIntParam; }
 
   /*!
    * \brief Get Newton-Krylov floating-point parameters.
    */
-  array<su2double,5> GetNewtonKrylovDblParam() const { return nkDblParam; }
+  array<su2double, 5> GetNewtonKrylovDblParam() const { return nkDblParam; }
 
   /*!
    * \brief Get the Newton-Krylov relaxation.
@@ -4764,7 +4897,7 @@ public:
    * \brief Set the kind of SU2 software component.
    * \return Kind of the SU2 software component.
    */
-  void SetKindSU2(Su2Component kindSu2) { kindSU2 = kindSu2 ; }
+  void SetKindSU2(Su2Component kindSu2) { kindSU2 = kindSu2; }
 
   /*!
    * \brief Get the number of Turbulence Variables.
@@ -5348,11 +5481,11 @@ public:
    * \brief Get the total number of types in Kind_Inc_Inlet list
    * \return Total number of types in Kind_Inc_Inlet list
    */
-  unsigned short GetnIncInlet(void) const { return nIncInlet;}
+  unsigned short GetnIncInlet(void) const { return nIncInlet; }
 
   /*!
-   * \brief Flag for whether the local boundary normal is used as the flow direction for an incompressible pressure inlet.
-   * \return <code>FALSE</code> means the prescribed flow direction is used.
+   * \brief Flag for whether the local boundary normal is used as the flow direction for an incompressible pressure
+   * inlet. \return <code>FALSE</code> means the prescribed flow direction is used.
    */
   bool GetInletUseNormal(void) const { return inletUseNormal; }
 
@@ -5396,7 +5529,9 @@ public:
    * \brief Set the kind of mixing process for averaging quantities at the boundaries.
    * \return Kind of mixing process.
    */
-  void SetKindPerformanceAverageProcess(unsigned short newAverageProcess) { kindPerformanceAverageProcess = newAverageProcess; }
+  void SetKindPerformanceAverageProcess(unsigned short newAverageProcess) {
+    kindPerformanceAverageProcess = newAverageProcess;
+  }
 
   /*!
    * \brief Get Motion Frame Ramp option.
@@ -5413,67 +5548,72 @@ public:
   /*!
    * \brief Get MUSCL ramp option.
    * \return Ramp MUSCL option
-  */
+   */
   bool GetMUSCLRamp(void) const { return rampMUSCL; }
 
   /*!
    * \brief General interface for accessing ramp coefficient information
    * \return coeff for ramps
-  */
+   */
   su2double GetRampCoeff(RampType rampFlag, RampCoeff coeff) const {
-    if (rampFlag == RampType::GRID) return rampMotionFrameCoeff[coeff];
-    else if (rampFlag == RampType::BOUNDARY) return rampOutletCoeff[coeff];
-    else return 0;
+    if (rampFlag == RampType::GRID)
+      return rampMotionFrameCoeff[coeff];
+    else if (rampFlag == RampType::BOUNDARY)
+      return rampOutletCoeff[coeff];
+    else
+      return 0;
   };
 
   /*!
    * \brief Set MUSCL ramp value.
-  */
+   */
   void SetMUSCLRampValue(su2double rampValue) { rampMUSCLValue = rampValue; }
 
   /*!
    * \brief Get MUSCL ramp value.
    * \return Ramp MUSCL value
-  */
+   */
   su2double GetMUSCLRampValue(void) const { return rampMUSCLValue; }
 
   /*!
    * \brief Get MUSCL ramp paramaters.
    * \return Ramp MUSCL kind
-  */
+   */
   const CMUSCLRampParam& GetMUSCLRampParam(void) const { return rampMUSCLParam; }
 
   /*!
    * \brief Generic interface for setting monitor outlet values for the ramp.
    */
   void SetMonitorValue(su2double newMonVal) {
-    if (rampOutletPressure) monitorOutletPressure = newMonVal;
-    else if (rampOutletMassFlow) monitorOutletMassFlow = newMonVal;
+    if (rampOutletPressure)
+      monitorOutletPressure = newMonVal;
+    else if (rampOutletMassFlow)
+      monitorOutletMassFlow = newMonVal;
   }
 
   /*!
    * \brief Get mixedout coefficients.
    * \return mixedout coefficient.
    */
-  su2double GetMixedoutCoeff(unsigned short iCoeff) const { return mixedoutCoeff[iCoeff];}
+  su2double GetMixedoutCoeff(unsigned short iCoeff) const { return mixedoutCoeff[iCoeff]; }
 
   /*!
    * \brief Get extra relaxation factor coefficients for the Giels BC.
    * \return mixedout coefficient.
    */
-  su2double GetExtraRelFacGiles(unsigned short iCoeff) const { return extrarelfac[iCoeff];}
+  su2double GetExtraRelFacGiles(unsigned short iCoeff) const { return extrarelfac[iCoeff]; }
 
   /*!
    * \brief Get mach limit for average massflow-based procedure .
    * \return mach limit.
    */
-  su2double GetAverageMachLimit(void) const { return averageMachLimit;}
+  su2double GetAverageMachLimit(void) const { return averageMachLimit; }
 
   /*!
    * \brief Get the kind of mixing process for averaging quantities at the boundaries.
    * \return Kind of mixing process.
    */
-  unsigned short GetKindMixingPlaneInterface(void) const { return kindMixingPlaneInterface;}
+  unsigned short GetKindMixingPlaneInterface(void) const { return kindMixingPlaneInterface; }
 
   /*!
    * \brief Get the kind of turbomachinery architecture.
@@ -5491,135 +5631,135 @@ public:
    * \brief Verify if there is mixing plane interface specified from config file.
    * \return boolean.
    */
-  bool GetBoolMixingPlaneInterface(void) const { return (nMarkerMixingPlaneInterface !=0);}
+  bool GetBoolMixingPlaneInterface(void) const { return (nMarkerMixingPlaneInterface != 0); }
 
   /*!
    * \brief Verify if there is mixing plane interface specified from config file.
    * \return boolean.
    */
-  bool GetBoolTurbMixingPlane(void) const { return turbMixingPlane;}
+  bool GetBoolTurbMixingPlane(void) const { return turbMixingPlane; }
 
   /*!
    * \brief Verify if there is mixing plane interface specified from config file.
    * \return boolean.
    */
-  bool GetSpatialFourier(void) const { return spatialFourier;}
+  bool GetSpatialFourier(void) const { return spatialFourier; }
 
   /*!
    * \brief number mixing plane interface specified from config file.
    * \return number of bound.
    */
-  unsigned short GetnMarkerMixingPlaneInterface(void) const { return nMarkerMixingPlaneInterface;}
+  unsigned short GetnMarkerMixingPlaneInterface(void) const { return nMarkerMixingPlaneInterface; }
 
   /*!
    * \brief Verify if there is Turbomachinery performance option specified from config file.
    * \return boolean.
    */
-  bool GetBoolTurbomachinery(void) const { return (nMarkerTurbomachinery !=0);}
+  bool GetBoolTurbomachinery(void) const { return (nMarkerTurbomachinery != 0); }
 
   /*!
    * \brief Verify if a sliding plane for relative frame is specified from config file.
    * \return boolean.
    */
-  bool GetBoolRelFrameSlidingPlane(void) const { return (relFrameSlidingPlane !=0);}
+  bool GetBoolRelFrameSlidingPlane(void) const { return (relFrameSlidingPlane != 0); }
 
   /*!
    * \brief number Turbomachinery blades computed using the pitch information.
    * \return nBlades.
    */
-  su2double GetnBlades(unsigned short valIZone) const { return nBlades[valIZone];}
+  su2double GetnBlades(unsigned short valIZone) const { return nBlades[valIZone]; }
 
   /*!
    * \brief number Turbomachinery blades computed using the pitch information.
    * \return nBlades.
    */
-  void SetnBlades(unsigned short valIZone, su2double nblades) { nBlades[valIZone] = nblades;}
+  void SetnBlades(unsigned short valIZone, su2double nblades) { nBlades[valIZone] = nblades; }
 
   /*!
    * \brief Verify if there is any Giles Boundary Condition option specified from config file.
    * \return boolean.
    */
-  bool GetBoolGiles(void) const { return (nMarkerGiles!=0);}
+  bool GetBoolGiles(void) const { return (nMarkerGiles != 0); }
 
   /*!
    * \brief Verify if there is any Riemann Boundary Condition option specified from config file.
    * \return boolean.
    */
-  bool GetBoolRiemann(void) const { return (nMarkerRiemann!=0);}
+  bool GetBoolRiemann(void) const { return (nMarkerRiemann != 0); }
 
   /*!
    * \brief number Turbomachinery performance option specified from config file.
    * \return number of bound.
    */
-  unsigned short GetnMarkerTurbomachinery(void) const { return nMarkerTurbomachinery;}
+  unsigned short GetnMarkerTurbomachinery(void) const { return nMarkerTurbomachinery; }
 
   /*!
    * \brief Get number of shroud markers.
    * \return number of marker shroud.
    */
-  unsigned short GetnMarkerShroud(void) const { return nMarkerShroud;}
+  unsigned short GetnMarkerShroud(void) const { return nMarkerShroud; }
 
   /*!
    * \brief Get the marker shroud.
    * \return marker shroud.
    */
-  string GetMarkerShroud(unsigned short marker) const { return markerShroud[marker];}
+  string GetMarkerShroud(unsigned short marker) const { return markerShroud[marker]; }
 
   /*!
    * \brief number Turbomachinery performance option specified from config file.
    * \return number of bound.
    */
-  unsigned short GetnMarkerTurboPerformance(void) const { return nMarkerTurboPerformance;}
+  unsigned short GetnMarkerTurboPerformance(void) const { return nMarkerTurboPerformance; }
 
   /*!
    * \brief number span-wise sections to compute 3D BC and performance for turbomachinery specified by the user.
    * \return number of span-wise sections.
    */
-  unsigned short GetNSpanWiseSectionsUser(void) const { return nSpanWiseSectionsUser;}
+  unsigned short GetNSpanWiseSectionsUser(void) const { return nSpanWiseSectionsUser; }
 
   /*!
    * \brief number span-wise sections to compute 3D BC and performance for turbomachinery.
    * \return number of span-wise sections.
    */
-  unsigned short GetnSpanWiseSections(void) const { return nSpanWiseSections;}
+  unsigned short GetnSpanWiseSections(void) const { return nSpanWiseSections; }
 
   /*!
    * \brief set number of maximum span-wise sections among all zones .
    */
-  void SetnSpanMaxAllZones(unsigned short nSpnaMax) { nSpanMaxAllZones = nSpnaMax;}
+  void SetnSpanMaxAllZones(unsigned short nSpnaMax) { nSpanMaxAllZones = nSpnaMax; }
 
   /*!
    * \brief number span-wise sections to compute performance for turbomachinery.
    * \return number of max span-wise sections.
    */
-  unsigned short GetnSpanMaxAllZones(void) const { return nSpanMaxAllZones;}
+  unsigned short GetnSpanMaxAllZones(void) const { return nSpanMaxAllZones; }
 
   /*!
    * \brief set number span-wise sections to compute 3D BC and performance for turbomachinery.
    */
-  void SetnSpanWiseSections(unsigned short nSpan) { nSpanWiseSections = nSpan;}
+  void SetnSpanWiseSections(unsigned short nSpan) { nSpanWiseSections = nSpan; }
 
   /*!
    * \brief get number span-wise sections to compute 3D BC and performance for turbomachinery.
    */
-  unsigned short GetnSpanIZones(unsigned short iZone) const { return nSpanIZones[iZone];}
+  unsigned short GetnSpanIZones(unsigned short iZone) const { return nSpanIZones[iZone]; }
 
   /*!
    * \brief set number span-wise sections to compute 3D BC and performance for turbomachinery.
    */
-  void SetnSpanIZones(unsigned short nSpan, unsigned short iZone) { nSpanIZones[iZone] = nSpan;}
+  void SetnSpanIZones(unsigned short nSpan, unsigned short iZone) { nSpanIZones[iZone] = nSpan; }
 
   /*!
    * \brief get inlet bounds name for Turbomachinery performance calculation.
    * \return name of the bound.
    */
-  string GetMarkerTurboPerfBoundIn(unsigned short index) const { return markerTurboBoundIn[index];}
+  string GetMarkerTurboPerfBoundIn(unsigned short index) const { return markerTurboBoundIn[index]; }
 
   /*!
    * \brief get outlet bounds name for Turbomachinery performance calculation.
    * \return name of the bound.
    */
-  string GetMarkerTurboPerfBoundOut(unsigned short index) const { return markerTurboBoundOut[index];}
+  string GetMarkerTurboPerfBoundOut(unsigned short index) const { return markerTurboBoundOut[index]; }
 
   /*!
    * \brief get marker kind for Turbomachinery performance calculation.
@@ -5631,13 +5771,15 @@ public:
    * \brief gets interface kind for an interface marker in turbomachinery problem
    * \return interface kind
    */
-  TurboInterfaceKind GetKindTurboInterface(unsigned short interfaceIndex) const { return kindTurboInterface[interfaceIndex]; }
+  TurboInterfaceKind GetKindTurboInterface(unsigned short interfaceIndex) const {
+    return kindTurboInterface[interfaceIndex];
+  }
 
   /*!
    * \brief get outlet bounds name for Turbomachinery performance calculation.
    * \return name of the bound.
    */
-  string GetMarkerPerBound(unsigned short marker) const { return markerPerBound[marker];}
+  string GetMarkerPerBound(unsigned short marker) const { return markerPerBound[marker]; }
 
   /*!
    * \brief Get the kind of inlet boundary condition treatment (total conditions or mass flow).
@@ -5743,13 +5885,13 @@ public:
    * \brief Provides the gas mass fractions of the flow.
    * \return Gas Mass fractions.
    */
-  const su2double *GetGasComposition(void) const { return gasComposition; }
+  const su2double* GetGasComposition(void) const { return gasComposition; }
 
   /*!
    * \brief Provides the gas mass fractions at the wall for supercat wall.
    * \return Supercat wall gas mass fractions.
    */
-  const su2double *GetSupercatalyticWallComposition(void) const { return supercatalyticWallComposition; }
+  const su2double* GetSupercatalyticWallComposition(void) const { return supercatalyticWallComposition; }
 
   /*!
    * \brief Provides the restart information.
@@ -5759,7 +5901,8 @@ public:
 
   /*!
    * \brief Flag for whether binary SU2 native restart files are read.
-   * \return Flag for whether binary SU2 native restart files are read, if <code>TRUE</code> then the code will load binary restart files.
+   * \return Flag for whether binary SU2 native restart files are read, if <code>TRUE</code> then the code will load
+   * binary restart files.
    */
   bool GetReadBinaryRestart(void) const { return readBinaryRestart; }
 
@@ -5774,9 +5917,7 @@ public:
    *        double precision.
    * \return <code>TRUE</code> means that double precision is used.
    */
-  bool GetVolumeOutputDoublePrecision(void) const {
-    return volumeOutputPrecision == VolumeOutputPrecision::DOUBLE;
-  }
+  bool GetVolumeOutputDoublePrecision(void) const { return volumeOutputPrecision == VolumeOutputPrecision::DOUBLE; }
 
   /*!
    * \brief Flag for whether restart solution files are overwritten.
@@ -5784,13 +5925,13 @@ public:
    */
   bool GetWrtRestartOverwrite(void) const { return wrtRestartOverwrite; }
 
-    /*!
+  /*!
    * \brief Flag for whether visualization files are overwritten.
    * \return Flag for overwriting. If Flag=false, iteration nr is appended to filename
    */
   bool GetWrtSurfaceOverwrite(void) const { return wrtSurfaceOverwrite; }
 
-   /*!
+  /*!
    * \brief Flag for whether visualization files are overwritten.
    * \return Flag for overwriting. If Flag=false, iteration nr is appended to filename
    */
@@ -5876,14 +6017,13 @@ public:
    * \return File name of the input grid.
    */
   string GetMeshFileName(void) const {
-
     /*--- we keep the original Mesh_FileName  ---*/
     string meshFilename = meshFileName;
 
     /*--- strip the extension, only if it is .su2, .su2b or .cgns ---*/
-    PrintingToolbox::TrimExtension(".su2",meshFilename);
-    PrintingToolbox::TrimExtension(".su2b",meshFilename);
-    PrintingToolbox::TrimExtension(".cgns",meshFilename);
+    PrintingToolbox::TrimExtension(".su2", meshFilename);
+    PrintingToolbox::TrimExtension(".su2b", meshFilename);
+    PrintingToolbox::TrimExtension(".cgns", meshFilename);
 
     switch (GetMeshFileFormat()) {
       case EnumGrid::SU2:
@@ -5899,7 +6039,7 @@ public:
         break;
       default:
         SU2_MPI::Error("Unrecognized mesh format specified!", CURRENT_FUNCTION);
-      break;
+        break;
     }
 
     return meshFilename;
@@ -5914,14 +6054,13 @@ public:
    * \return File name of the output grid.
    */
   string GetMeshOutFileName(void) const {
-
     /*--- we keep the original Mesh_Out_FileName  ---*/
     string meshFilename = meshOutFileName;
 
     /*--- strip the extension, only if it is .su2, .su2b or .cgns ---*/
-    PrintingToolbox::TrimExtension(".su2",meshFilename);
-    PrintingToolbox::TrimExtension(".su2b",meshFilename);
-    PrintingToolbox::TrimExtension(".cgns",meshFilename);
+    PrintingToolbox::TrimExtension(".su2", meshFilename);
+    PrintingToolbox::TrimExtension(".su2b", meshFilename);
+    PrintingToolbox::TrimExtension(".cgns", meshFilename);
 
     return meshFilename;
   }
@@ -5952,12 +6091,12 @@ public:
     string solutionFilename = solutionFileName;
 
     /*--- strip the extension, only if it is .dat or .csv ---*/
-    PrintingToolbox::TrimExtension(".dat",solutionFilename);
-    PrintingToolbox::TrimExtension(".csv",solutionFilename);
+    PrintingToolbox::TrimExtension(".dat", solutionFilename);
+    PrintingToolbox::TrimExtension(".csv", solutionFilename);
 
     /*--- return the stripped filename base, without extension. ---*/
     return solutionFilename;
-    }
+  }
 
   /*!
    * \brief Get the name of the file with the solution of the adjoint flow problem
@@ -5970,8 +6109,8 @@ public:
     string solutionAdjFilename = solutionAdjFileName;
 
     /*--- strip the extension, only if it is .dat or .csv ---*/
-    PrintingToolbox::TrimExtension(".dat",solutionAdjFilename);
-    PrintingToolbox::TrimExtension(".csv",solutionAdjFilename);
+    PrintingToolbox::TrimExtension(".dat", solutionAdjFilename);
+    PrintingToolbox::TrimExtension(".csv", solutionAdjFilename);
 
     /*--- return the stripped filename base, without extension. ---*/
     return solutionAdjFilename;
@@ -6012,7 +6151,6 @@ public:
    * \return Name of the file with convergence history of the problem.
    */
   string GetHistoryFileName(void) const {
-
     /*--- we keep the original Conv_FileName  ---*/
     string historyFilename = convFileName;
 
@@ -6021,8 +6159,7 @@ public:
     PrintingToolbox::TrimExtension(".csv", historyFilename);
 
     /*--- Multizone problems require the number of the zone to be appended. ---*/
-    if (GetMultizoneProblem())
-      historyFilename = GetMultizoneFileName(historyFilename, GetiZone(), "");
+    if (GetMultizoneProblem()) historyFilename = GetMultizoneFileName(historyFilename, GetiZone(), "");
 
     /*--- Append the restart iteration ---*/
     if (GetTimeDomain() && GetRestart()) {
@@ -6044,7 +6181,6 @@ public:
    * \return Name of the input file for the specified inlet profile.
    */
   string GetInletFileName(void) const {
-
     /*--- we keep the original inlet profile filename  ---*/
     string inletProfileFilename = inletFilename;
 
@@ -6053,8 +6189,7 @@ public:
     PrintingToolbox::TrimExtension(".csv", inletProfileFilename);
 
     /*--- Multizone problems require the number of the zone to be appended. ---*/
-    if (GetMultizoneProblem())
-      inletProfileFilename = GetMultizoneFileName(inletProfileFilename, GetiZone(), "");
+    if (GetMultizoneProblem()) inletProfileFilename = GetMultizoneFileName(inletProfileFilename, GetiZone(), "");
 
     /*--- Modify file name for an unsteady restart ---*/
     if (GetTimeDomain() && GetRestart()) {
@@ -6065,10 +6200,8 @@ public:
 
     inletProfileFilename += ext;
 
-
     return inletProfileFilename;
   }
-
 
   /*!
    * \brief Get the Starting Iteration for the windowing approach
@@ -6141,7 +6274,6 @@ public:
    * \return Name of the restart file for the flow variables.
    */
   string GetRestartFileName(void) const {
-
     /*--- we keep the original Restart_FileName  ---*/
     string restartFilename = restartFileName;
 
@@ -6151,14 +6283,13 @@ public:
 
     /*--- return the stripped filename base, without extension. ---*/
     return restartFilename;
-    }
+  }
 
   /*!
    * \brief Get the name of the restart file for the adjoint variables (drag objective function).
    * \return Name of the restart file for the adjoint variables (drag objective function).
    */
   string GetRestartAdjFileName(void) const {
-
     /*--- we keep the original Restart_FileName  ---*/
     string restartAdjFilename = restartAdjFileName;
 
@@ -6351,9 +6482,7 @@ public:
    * \brief Get information about the grid movement.
    * \return <code>TRUE</code> if there is a grid movement; otherwise <code>FALSE</code>.
    */
-  bool GetGridMovement(void) const {
-    return (kindGridMovement != NO_MOVEMENT) || (nKindSurfaceMovement > 0);
-  }
+  bool GetGridMovement(void) const { return (kindGridMovement != NO_MOVEMENT) || (nKindSurfaceMovement > 0); }
 
   /*!
    * \brief Get information about dynamic grids.
@@ -6399,7 +6528,9 @@ public:
    * \param[in] iMarkerMoving -  Index of the moving marker (as specified in Marker_Moving).
    * \return Type of surface motion.
    */
-  unsigned short GetKindSurfaceMovement(unsigned short iMarkerMoving) const { return kindSurfaceMovement[iMarkerMoving];}
+  unsigned short GetKindSurfaceMovement(unsigned short iMarkerMoving) const {
+    return kindSurfaceMovement[iMarkerMoving];
+  }
 
   /*!
    * \brief Get the mach number based on the mesh velocity and freestream quantities.
@@ -6412,14 +6543,16 @@ public:
    * \param[in] iDim - spatial component
    * \return The mesh motion origin.
    */
-  su2double GetMotionOrigin(unsigned short iDim) const { return motionOrigin[iDim];}
+  su2double GetMotionOrigin(unsigned short iDim) const { return motionOrigin[iDim]; }
 
   /*!
    * \brief Set the mesh motion origin.
    * \param[in] val - new value of the origin
    * \return The mesh motion origin.
    */
-  void SetMotionOrigin(const su2double* val) { for (int iDim = 0; iDim < 3; iDim++) motionOrigin[iDim] = val[iDim]; }
+  void SetMotionOrigin(const su2double* val) {
+    for (int iDim = 0; iDim < 3; iDim++) motionOrigin[iDim] = val[iDim];
+  }
 
   /*!
    * \brief Get the mesh motion origin.
@@ -6427,7 +6560,9 @@ public:
    * \param[in] iDim - spatial component
    * \return The motion origin of the marker.
    */
-  su2double GetMarkerMotionOrigin(unsigned short iMarkerMoving, unsigned short iDim) const { return markerMotionOrigin[3*iMarkerMoving + iDim];}
+  su2double GetMarkerMotionOrigin(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerMotionOrigin[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Set the mesh motion origin.
@@ -6435,7 +6570,7 @@ public:
    * \param[in] iMarkerMoving -  Index of the moving marker (as specified in Marker_Moving)
    */
   void SetMarkerMotionOrigin(const su2double* val, unsigned short iMarkerMoving) {
-    for (int iDim = 0; iDim < 3; iDim++) markerMotionOrigin[3*iMarkerMoving + iDim] = val[iDim];
+    for (int iDim = 0; iDim < 3; iDim++) markerMotionOrigin[3 * iMarkerMoving + iDim] = val[iDim];
   }
 
   /*!
@@ -6443,14 +6578,14 @@ public:
    * \param[in] iDim - spatial component
    * \return Translational velocity of the mesh.
    */
-  su2double GetTranslationRate(unsigned short iDim) const { return translationRate[iDim];}
+  su2double GetTranslationRate(unsigned short iDim) const { return translationRate[iDim]; }
 
   /*!
    * \brief Set the translational velocity of the mesh.
    * \param[in] iDim - spatial component
    * \return Translational velocity of the mesh.
    */
-  void SetTranslationRate(unsigned short iDim, su2double val) { translationRate[iDim] = val;}
+  void SetTranslationRate(unsigned short iDim, su2double val) { translationRate[iDim] = val; }
 
   /*!
    * \brief Get the translational velocity of the marker.
@@ -6458,7 +6593,9 @@ public:
    * \param[in] iDim - spatial component
    * \return Translational velocity of the marker.
    */
-  su2double GetMarkerTranslationRate(unsigned short iMarkerMoving, unsigned short iDim) const { return markerTranslationRate[3*iMarkerMoving + iDim];}
+  su2double GetMarkerTranslationRate(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerTranslationRate[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Set the translation rate of the marker.
@@ -6474,7 +6611,7 @@ public:
    * \param[in] iDim - spatial component
    * \return Translational velocity of the mesh.
    */
-  su2double GetRotationRate(unsigned short iDim) const { return rotationRate[iDim];}
+  su2double GetRotationRate(unsigned short iDim) const { return rotationRate[iDim]; }
 
   /*!
    * \brief Get the rotation rate of the mesh.
@@ -6482,7 +6619,7 @@ public:
    * \param[in] val - new value of the rotation rate.
    * \return Translational velocity of the mesh.
    */
-  void SetRotationRate(unsigned short iDim, su2double val) { rotationRate[iDim] = val;}
+  void SetRotationRate(unsigned short iDim, su2double val) { rotationRate[iDim] = val; }
 
   /*!
    * \brief General interface for setting the rate of motion in grid ramps
@@ -6490,8 +6627,10 @@ public:
    * \param[in] val - new value of rate of motion
    */
   void SetRate(su2double val) {
-    if (rampRotatingFrame) rotationRate[2] = val;
-    else if (rampTranslationFrame) translationRate[1] = val;
+    if (rampRotatingFrame)
+      rotationRate[2] = val;
+    else if (rampTranslationFrame)
+      translationRate[1] = val;
   }
 
   /*!
@@ -6500,7 +6639,9 @@ public:
    * \param[in] iDim - spatial component
    * \return Rotation velocity of the marker.
    */
-  su2double GetMarkerRotationRate(unsigned short iMarkerMoving, unsigned short iDim) const { return markerRotationRate[3*iMarkerMoving + iDim];}
+  su2double GetMarkerRotationRate(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerRotationRate[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Set the rotation rate of the marker.
@@ -6517,7 +6658,7 @@ public:
    * \param[in] iDim - spatial component
    * \return Angular frequency of the mesh pitching.
    */
-  su2double GetPitchingOmega(unsigned short iDim) const { return pitchingOmega[iDim];}
+  su2double GetPitchingOmega(unsigned short iDim) const { return pitchingOmega[iDim]; }
 
   /*!
    * \brief Get pitching rate of the marker.
@@ -6525,14 +6666,16 @@ public:
    * \param[in] iDim - spatial component
    * \return  Angular frequency of the marker pitching.
    */
-  su2double GetMarkerPitchingOmega(unsigned short iMarkerMoving, unsigned short iDim) const { return markerPitchingOmega[3*iMarkerMoving + iDim];}
+  su2double GetMarkerPitchingOmega(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerPitchingOmega[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Get the pitching amplitude of the mesh.
    * \param[in] iDim - spatial component
    * \return pitching amplitude of the mesh.
    */
-  su2double GetPitchingAmpl(unsigned short iDim) const { return pitchingAmpl[iDim];}
+  su2double GetPitchingAmpl(unsigned short iDim) const { return pitchingAmpl[iDim]; }
 
   /*!
    * \brief Get pitching amplitude of the marker.
@@ -6540,14 +6683,16 @@ public:
    * \param[in] iDim - spatial component
    * \return  pitching amplitude of the marker.
    */
-  su2double GetMarkerPitchingAmpl(unsigned short iMarkerMoving, unsigned short iDim) const { return markerPitchingAmpl[3*iMarkerMoving + iDim];}
+  su2double GetMarkerPitchingAmpl(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerPitchingAmpl[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Get the pitching phase of the mesh.
    * \param[in] iDim - spatial component.
    * \return pitching phase of the mesh.
    */
-  su2double GetPitchingPhase(unsigned short iDim) const { return pitchingPhase[iDim];}
+  su2double GetPitchingPhase(unsigned short iDim) const { return pitchingPhase[iDim]; }
 
   /*!
    * \brief Get pitching phase of the marker.
@@ -6555,14 +6700,16 @@ public:
    * \param[in] iDim - spatial component
    * \return pitching phase of the marker.
    */
-  su2double GetMarkerPitchingPhase(unsigned short iMarkerMoving, unsigned short iDim) const { return markerPitchingPhase[3*iMarkerMoving + iDim];}
+  su2double GetMarkerPitchingPhase(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerPitchingPhase[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Get the plunging rate of the mesh.
    * \param[in] iDim - spatial component
    * \return Angular frequency of the mesh plunging.
    */
-  su2double GetPlungingOmega(unsigned short iDim) const { return plungingOmega[iDim];}
+  su2double GetPlungingOmega(unsigned short iDim) const { return plungingOmega[iDim]; }
 
   /*!
    * \brief Get plunging rate of the marker.
@@ -6570,14 +6717,16 @@ public:
    * \param[in] iDim - spatial component
    * \return Angular frequency of the marker plunging.
    */
-  su2double GetMarkerPlungingOmega(unsigned short iMarkerMoving, unsigned short iDim) const { return markerPlungingOmega[3*iMarkerMoving + iDim];}
+  su2double GetMarkerPlungingOmega(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerPlungingOmega[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Get the plunging amplitude of the mesh.
    * \param[in] iDim - spatial component
    * \return Plunging amplitude of the mesh.
    */
-  su2double GetPlungingAmpl(unsigned short iDim) const { return plungingAmpl[iDim];}
+  su2double GetPlungingAmpl(unsigned short iDim) const { return plungingAmpl[iDim]; }
 
   /*!
    * \brief Get plunging amplitude of the marker.
@@ -6585,25 +6734,32 @@ public:
    * \param[in] iDim - spatial component
    * \return Plunging amplitude of the marker.
    */
-  su2double GetMarkerPlungingAmpl(unsigned short iMarkerMoving, unsigned short iDim) const { return markerPlungingAmpl[3*iMarkerMoving + iDim];}
+  su2double GetMarkerPlungingAmpl(unsigned short iMarkerMoving, unsigned short iDim) const {
+    return markerPlungingAmpl[3 * iMarkerMoving + iDim];
+  }
 
   /*!
    * \brief Generic interface for retrieving final value of a turbomachinery ramp
    * \return Final value of a specified ramp
    */
   su2double GetFinalValue(RampType rampFlag) const {
-    if (rampFlag == RampType::GRID && rampRotatingFrame) return finalRotationRateZ;
-    else if (rampFlag == RampType::GRID && rampTranslationFrame) return finalTranslationRateY;
-    else if (rampFlag == RampType::BOUNDARY && rampOutletPressure) return finalOutletPressure;
-    else if (rampFlag == RampType::BOUNDARY && rampOutletMassFlow) return finalOutletMassFlow;
-    else return 0.0;
+    if (rampFlag == RampType::GRID && rampRotatingFrame)
+      return finalRotationRateZ;
+    else if (rampFlag == RampType::GRID && rampTranslationFrame)
+      return finalTranslationRateY;
+    else if (rampFlag == RampType::BOUNDARY && rampOutletPressure)
+      return finalOutletPressure;
+    else if (rampFlag == RampType::BOUNDARY && rampOutletMassFlow)
+      return finalOutletMassFlow;
+    else
+      return 0.0;
   }
 
   /*!
    * \brief Get the Harmonic Balance frequency pointer.
    * \return Harmonic Balance Frequency pointer.
    */
-  const su2double* GetOmegaHB(void) const { return  omegaHB; }
+  const su2double* GetOmegaHB(void) const { return omegaHB; }
 
   /*!
    * \brief Get if harmonic balance source term is to be preconditioned
@@ -6622,13 +6778,13 @@ public:
    * \brief Get the minimum value of Beta for Roe-Turkel preconditioner
    * \return the minimum value of Beta for Roe-Turkel preconditioner
    */
-  su2double GetminTurkelBeta() const { return  minBetaRoeTurkel; }
+  su2double GetminTurkelBeta() const { return minBetaRoeTurkel; }
 
   /*!
    * \brief Get the minimum value of Beta for Roe-Turkel preconditioner
    * \return the minimum value of Beta for Roe-Turkel preconditioner
    */
-  su2double GetmaxTurkelBeta() const { return  maxBetaRoeTurkel; }
+  su2double GetmaxTurkelBeta() const { return maxBetaRoeTurkel; }
 
   /*!
    * \brief Get information about the adibatic wall condition
@@ -6709,9 +6865,12 @@ public:
   su2double GetStreamwisePeriodicPressureDrop(void) const { return streamwisePeriodicPressureDrop; }
 
   /*!
-   * \brief Set the value of the pressure delta from which body force vector is computed. Necessary for Restart metadata.
+   * \brief Set the value of the pressure delta from which body force vector is computed. Necessary for Restart
+   * metadata.
    */
-  void SetStreamwisePeriodicPressureDrop(su2double valStreamwisePeriodicPressureDrop) { streamwisePeriodicPressureDrop = valStreamwisePeriodicPressureDrop; }
+  void SetStreamwisePeriodicPressureDrop(su2double valStreamwisePeriodicPressureDrop) {
+    streamwisePeriodicPressureDrop = valStreamwisePeriodicPressureDrop;
+  }
 
   /*!
    * \brief Get the value of the massflow from which body force vector is computed.
@@ -6729,25 +6888,25 @@ public:
    * \brief Get information about the volumetric heat source.
    * \return Value of the volumetric heat source
    */
-  inline su2double GetHeatSourceVal(void) const {return valHeatSource;}
+  inline su2double GetHeatSourceVal(void) const { return valHeatSource; }
 
   /*!
    * \brief Get the rotation angle of the volumetric heat source in axis Z.
    * \return Rotation (Z) of the volumetric heat source
    */
-  inline su2double GetHeatSourceRotZ(void) const {return heatSourceRotZ;}
+  inline su2double GetHeatSourceRotZ(void) const { return heatSourceRotZ; }
 
   /*!
    * \brief Set the rotation angle of the volumetric heat source in axis Z.
    * \param[in] rot - Rotation (Z) of the volumetric heat source
    */
-  inline void SetHeatSourceRotZ(su2double rot) {heatSourceRotZ = rot;}
+  inline void SetHeatSourceRotZ(su2double rot) { heatSourceRotZ = rot; }
 
   /*!
    * \brief Get the position of the center of the volumetric heat source.
    * \return Pointer to the center of the ellipsoid that introduces a volumetric heat source.
    */
-  inline const su2double* GetHeatSourceCenter(void) const {return hsCenter;}
+  inline const su2double* GetHeatSourceCenter(void) const { return hsCenter; }
 
   /*!
    * \brief Set the position of the center of the volumetric heat source.
@@ -6756,14 +6915,16 @@ public:
    * \param[in] zCent = Z position of the center of the volumetric heat source.
    */
   inline void SetHeatSourceCenter(su2double xCent, su2double yCent, su2double zCent) {
-    hsCenter[0] = xCent; hsCenter[1] = yCent; hsCenter[2] = zCent;
+    hsCenter[0] = xCent;
+    hsCenter[1] = yCent;
+    hsCenter[2] = zCent;
   }
 
   /*!
    * \brief Get the radius of the ellipsoid that introduces a volumetric heat source.
    * \return Pointer to the radii (x, y, z) of the ellipsoid that introduces a volumetric heat source.
    */
-  inline const su2double* GetHeatSourceAxes(void) const {return hsAxes;}
+  inline const su2double* GetHeatSourceAxes(void) const { return hsAxes; }
 
   /*!
    * \brief Get information about the rotational frame.
@@ -6787,7 +6948,7 @@ public:
    * \brief Subtract one to the index of the finest grid (full multigrid strategy).
    * \return Change the index of the finest grid.
    */
-  void SubtractFinestMesh(void) { finestMesh = finestMesh-1; }
+  void SubtractFinestMesh(void) { finestMesh = finestMesh - 1; }
 
   /*!
    * \brief Obtain the kind of design variable.
@@ -6872,7 +7033,8 @@ public:
 
   /*!
    * \brief Get the TurboPerformance flag information from the config definition for the marker <i>val_marker</i>.
-   * \return TurboPerformance flag information of the boundary in the config information for the marker <i>val_marker</i>.
+   * \return TurboPerformance flag information of the boundary in the config information for the marker
+   * <i>val_marker</i>.
    */
   unsigned short GetMarkerCfgFileTurbomachineryFlag(const string& marker) const;
 
@@ -6914,13 +7076,15 @@ public:
 
   /*!
    * \brief Get the DEFORM_MESH_SYM_PLANE information from the config definition for the marker <i>val_marker</i>.
-   * \return DEFORM_MESH_SYM_PLANE information of the boundary in the config information for the marker <i>val_marker</i>.
+   * \return DEFORM_MESH_SYM_PLANE information of the boundary in the config information for the marker
+   * <i>val_marker</i>.
    */
   unsigned short GetMarkerCfgFileDeformMeshSymPlane(const string& marker) const;
 
   /*!
    * \brief Get the DEFORM_MESH_INTERNAL information from the config definition for the marker <i>val_marker</i>.
-   * \return DEFORM_MESH_INTERNAL information of the boundary in the config information for the marker <i>val_marker</i>.
+   * \return DEFORM_MESH_INTERNAL information of the boundary in the config information for the marker
+   * <i>val_marker</i>.
    */
   unsigned short GetMarkerCfgFileDeformMeshInternal(const string& marker) const;
 
@@ -6932,7 +7096,8 @@ public:
 
   /*!
    * \brief Get the Python customization information from the config definition for the marker <i>val_marker</i>.
-   * \return Python customization information of the boundary in the config information for the marker <i>val_marker</i>.
+   * \return Python customization information of the boundary in the config information for the marker
+   * <i>val_marker</i>.
    */
   unsigned short GetMarkerCfgFilePyCustom(const string& marker) const;
 
@@ -7148,24 +7313,24 @@ public:
   /*!
    * \brief Center of rotation for a rotational periodic boundary.
    */
-  const su2double *GetPeriodicRotCenter(const string& marker) const;
+  const su2double* GetPeriodicRotCenter(const string& marker) const;
 
   /*!
    * \brief Angles of rotation for a rotational periodic boundary.
    */
-  const su2double *GetPeriodicRotAngles(const string& marker) const;
+  const su2double* GetPeriodicRotAngles(const string& marker) const;
 
   /*!
    * \brief Translation vector for a translational periodic boundary.
    */
-  const su2double *GetPeriodicTranslation(const string& marker) const;
+  const su2double* GetPeriodicTranslation(const string& marker) const;
 
   /*!
    * \brief Get the translation vector for a periodic transformation.
    * \param[in] index - Index corresponding to the periodic transformation.
    * \return The translation vector.
    */
-  const su2double* GetPeriodicTranslation(unsigned short index ) const { return periodicTranslation[index]; }
+  const su2double* GetPeriodicTranslation(unsigned short index) const { return periodicTranslation[index]; }
 
   /*!
    * \brief Get the rotationally periodic donor marker for boundary <i>val_marker</i>.
@@ -7281,9 +7446,7 @@ public:
    * \param[in] marker - Name of the marker to test.
    * \return True if the marker is a moving boundary <i>val_marker</i>.
    */
-  inline bool GetMarkerMovingBool(const string& marker) const {
-    return GetMarkerMoving(marker) < nMarkerMoving;
-  }
+  inline bool GetMarkerMovingBool(const string& marker) const { return GetMarkerMoving(marker) < nMarkerMoving; }
 
   /*!
    * \brief Get the internal index for a DEFORM_MESH boundary <i>val_marker</i>.
@@ -7310,7 +7473,7 @@ public:
    */
   inline bool GetMarkerDeformMeshBool(const string& marker) const {
     return GetMarkerDeformMesh(marker) < nMarkerDeformMesh ||
-        GetMarkerDeformMeshSymPlane(marker) < nMarkerDeformMeshSymPlane;
+           GetMarkerDeformMeshSymPlane(marker) < nMarkerDeformMeshSymPlane;
   }
 
   /*!
@@ -7710,7 +7873,7 @@ public:
    * \param[in] val_index - Index corresponding to the boundary.
    * \return The wall type and roughness height.
    */
-  pair<WallType,su2double> GetWallRoughnessProperties(const string& marker) const;
+  pair<WallType, su2double> GetWallRoughnessProperties(const string& marker) const;
 
   /*!
    * \brief Get the target (pressure, massflow, etc) at an engine inflow boundary.
@@ -7878,28 +8041,36 @@ public:
    * \param[in] val_index - Index corresponding to the engine inflow boundary.
    * \param[in] fanfaceReversemassflow - reverse flow.
    */
-  void SetInflowReverseMassFlow(unsigned short marker, su2double fanfaceReversemassflow) { inflowReverseMassFlow[marker] = fanfaceReversemassflow; }
+  void SetInflowReverseMassFlow(unsigned short marker, su2double fanfaceReversemassflow) {
+    inflowReverseMassFlow[marker] = fanfaceReversemassflow;
+  }
 
   /*!
    * \brief Set the fan face total pressure at an engine inflow boundary.
    * \param[in] val_index - Index corresponding to the engine inflow boundary.
    * \param[in] fanfaceTotalpressure - Fan face total pressure.
    */
-  void SetInflowTotalPressure(unsigned short marker, su2double fanfaceTotalpressure) { inflowTotalPressure[marker] = fanfaceTotalpressure; }
+  void SetInflowTotalPressure(unsigned short marker, su2double fanfaceTotalpressure) {
+    inflowTotalPressure[marker] = fanfaceTotalpressure;
+  }
 
   /*!
    * \brief Set the fan face static temperature at an engine inflow boundary.
    * \param[in] val_index - Index corresponding to the engine inflow boundary.
    * \param[in] val_fanface_pressure - Fan face static temperature.
    */
-  void SetInflowTemperature(unsigned short marker, su2double fanfaceTemperature) { inflowTemperature[marker] = fanfaceTemperature; }
+  void SetInflowTemperature(unsigned short marker, su2double fanfaceTemperature) {
+    inflowTemperature[marker] = fanfaceTemperature;
+  }
 
   /*!
    * \brief Set the fan face total temperature at an engine inflow boundary.
    * \param[in] val_index - Index corresponding to the engine inflow boundary.
    * \param[in] fanfaceTotaltemperature - Fan face total temperature.
    */
-  void SetInflowTotalTemperature(unsigned short marker, su2double fanfaceTotaltemperature) { inflowTotalTemperature[marker] = fanfaceTotaltemperature; }
+  void SetInflowTotalTemperature(unsigned short marker, su2double fanfaceTotaltemperature) {
+    inflowTotalTemperature[marker] = fanfaceTotaltemperature;
+  }
 
   /*!
    * \brief Set the ram drag temperature at an engine inflow boundary.
@@ -7927,7 +8098,9 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \param[in] valExhaustPressure - Exhaust static pressure.
    */
-  void SetExhaustPressure(unsigned short marker, su2double valExhaustPressure) { exhaustPressure[marker] = valExhaustPressure; }
+  void SetExhaustPressure(unsigned short marker, su2double valExhaustPressure) {
+    exhaustPressure[marker] = valExhaustPressure;
+  }
 
   /*!
    * \brief Set the temperature (static) at an engine exhaust boundary.
@@ -7941,28 +8114,36 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \param[in] val_exhaust_temp - Exhaust static temperature.
    */
-  void SetExhaustMassFlow(unsigned short marker, su2double exhaustMassflow) { exhaustMassFlow[marker] = exhaustMassflow; }
+  void SetExhaustMassFlow(unsigned short marker, su2double exhaustMassflow) {
+    exhaustMassFlow[marker] = exhaustMassflow;
+  }
 
   /*!
    * \brief Set the back pressure (total) at an engine exhaust boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \param[in] exhaustTotalpressure - Exhaust total pressure.
    */
-  void SetExhaustTotalPressure(unsigned short marker, su2double exhaustTotalpressure) { exhaustTotalPressure[marker] = exhaustTotalpressure; }
+  void SetExhaustTotalPressure(unsigned short marker, su2double exhaustTotalpressure) {
+    exhaustTotalPressure[marker] = exhaustTotalpressure;
+  }
 
   /*!
    * \brief Set the total temperature at an engine exhaust boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \param[in] exhaustTotaltemp - Exhaust total temperature.
    */
-  void SetExhaustTotalTemperature(unsigned short marker, su2double exhaustTotaltemp) { exhaustTotalTemperature[marker] = exhaustTotaltemp; }
+  void SetExhaustTotalTemperature(unsigned short marker, su2double exhaustTotaltemp) {
+    exhaustTotalTemperature[marker] = exhaustTotaltemp;
+  }
 
   /*!
    * \brief Set the gross thrust at an engine exhaust boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \param[in] exhaustGrossthrust - Exhaust gross thrust temperature.
    */
-  void SetExhaustGrossThrust(unsigned short marker, su2double exhaustGrossthrust) { exhaustGrossThrust[marker] = exhaustGrossthrust; }
+  void SetExhaustGrossThrust(unsigned short marker, su2double exhaustGrossthrust) {
+    exhaustGrossThrust[marker] = exhaustGrossthrust;
+  }
 
   /*!
    * \brief Set the force balance at an engine exhaust boundary.
@@ -8004,14 +8185,18 @@ public:
    * \param[in] marker - Index corresponding to a particular engine boundary.
    * \param[in] engineNetthrust - Exhaust power.
    */
-  void SetEngineNetThrust(unsigned short marker, su2double engineNetthrust) { engineNetThrust[marker] = engineNetthrust; }
+  void SetEngineNetThrust(unsigned short marker, su2double engineNetthrust) {
+    engineNetThrust[marker] = engineNetthrust;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] marker - Index corresponding to a particular engine boundary.
    * \param[in] engineGrossthrust - Exhaust power.
    */
-  void SetEngineGrossThrust(unsigned short marker, su2double engineGrossthrust) { engineGrossThrust[marker] = engineGrossthrust; }
+  void SetEngineGrossThrust(unsigned short marker, su2double engineGrossthrust) {
+    engineGrossThrust[marker] = engineGrossthrust;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8068,14 +8253,18 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletTemperature(unsigned short marker, su2double actdiskTemp) { actDiskInletTemperature[marker] = actdiskTemp; }
+  void SetActDiskInletTemperature(unsigned short marker, su2double actdiskTemp) {
+    actDiskInletTemperature[marker] = actdiskTemp;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletTotalTemperature(unsigned short marker, su2double actdiskTotaltemp) { actDiskInletTotalTemperature[marker] = actdiskTotaltemp; }
+  void SetActDiskInletTotalTemperature(unsigned short marker, su2double actdiskTotaltemp) {
+    actDiskInletTotalTemperature[marker] = actdiskTotaltemp;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8096,14 +8285,18 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletTemperature(unsigned short marker, su2double actdiskTemp) { actDiskOutletTemperature[marker] = actdiskTemp; }
+  void SetActDiskOutletTemperature(unsigned short marker, su2double actdiskTemp) {
+    actDiskOutletTemperature[marker] = actdiskTemp;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletTotalTemperature(unsigned short marker, su2double actdiskTotaltemp) { actDiskOutletTotalTemperature[marker] = actdiskTotaltemp; }
+  void SetActDiskOutletTotalTemperature(unsigned short marker, su2double actdiskTotaltemp) {
+    actDiskOutletTotalTemperature[marker] = actdiskTotaltemp;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8131,7 +8324,9 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletMassFlow(unsigned short marker, su2double actdiskMassflow) { actDiskInletMassFlow[marker] = actdiskMassflow; }
+  void SetActDiskInletMassFlow(unsigned short marker, su2double actdiskMassflow) {
+    actDiskInletMassFlow[marker] = actdiskMassflow;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8145,7 +8340,9 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletMassFlow(unsigned short marker, su2double actdiskMassflow) { actDiskOutletMassFlow[marker] = actdiskMassflow; }
+  void SetActDiskOutletMassFlow(unsigned short marker, su2double actdiskMassflow) {
+    actDiskOutletMassFlow[marker] = actdiskMassflow;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8271,21 +8468,27 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletPressure(unsigned short marker, su2double actdiskPress) { actDiskInletPressure[marker] = actdiskPress; }
+  void SetActDiskInletPressure(unsigned short marker, su2double actdiskPress) {
+    actDiskInletPressure[marker] = actdiskPress;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletTotalPressure(unsigned short marker, su2double actdiskTotalpress) { actDiskInletTotalPressure[marker] = actdiskTotalpress; }
+  void SetActDiskInletTotalPressure(unsigned short marker, su2double actdiskTotalpress) {
+    actDiskInletTotalPressure[marker] = actdiskTotalpress;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskDeltaPress(unsigned short marker, su2double actdiskDeltapress) { actDiskDeltaPress[marker] = actdiskDeltapress; }
+  void SetActDiskDeltaPress(unsigned short marker, su2double actdiskDeltapress) {
+    actDiskDeltaPress[marker] = actdiskDeltapress;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8299,7 +8502,9 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskMassFlow(unsigned short marker, su2double actdiskMassflow) { actDiskMassFlow[marker] = actdiskMassflow; }
+  void SetActDiskMassFlow(unsigned short marker, su2double actdiskMassflow) {
+    actDiskMassFlow[marker] = actdiskMassflow;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8369,7 +8574,9 @@ public:
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceMassflow - Value of the mass flow.
    */
-  void SetSurfaceMassFlow(unsigned short marker, su2double surfaceMassflow) { surfaceMassFlow[marker] = surfaceMassflow; }
+  void SetSurfaceMassFlow(unsigned short marker, su2double surfaceMassflow) {
+    surfaceMassFlow[marker] = surfaceMassflow;
+  }
 
   /*!
    * \brief Set the mach number at the surface.
@@ -8383,98 +8590,126 @@ public:
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] val_surface_massflow - Value of the temperature.
    */
-  void SetSurfaceTemperature(unsigned short marker, su2double valSurfaceTemperature) { surfaceTemperature[marker] = valSurfaceTemperature; }
+  void SetSurfaceTemperature(unsigned short marker, su2double valSurfaceTemperature) {
+    surfaceTemperature[marker] = valSurfaceTemperature;
+  }
 
   /*!
    * \brief Set the pressure at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] val_surface_massflow - Value of the pressure.
    */
-  void SetSurfacePressure(unsigned short marker, su2double valSurfacePressure) { surfacePressure[marker] = valSurfacePressure; }
+  void SetSurfacePressure(unsigned short marker, su2double valSurfacePressure) {
+    surfacePressure[marker] = valSurfacePressure;
+  }
 
   /*!
    * \brief Set the density at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] valSurfaceDensity - Value of the density.
    */
-  void SetSurfaceDensity(unsigned short marker, su2double valSurfaceDensity) { surfaceDensity[marker] = valSurfaceDensity; }
+  void SetSurfaceDensity(unsigned short marker, su2double valSurfaceDensity) {
+    surfaceDensity[marker] = valSurfaceDensity;
+  }
 
   /*!
    * \brief Set the enthalpy at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] val_surface_density - Value of the density.
    */
-  void SetSurfaceEnthalpy(unsigned short marker, su2double valSurfaceEnthalpy) { surfaceEnthalpy[marker] = valSurfaceEnthalpy; }
+  void SetSurfaceEnthalpy(unsigned short marker, su2double valSurfaceEnthalpy) {
+    surfaceEnthalpy[marker] = valSurfaceEnthalpy;
+  }
 
   /*!
    * \brief Set the normal velocity at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceNormalvelocity - Value of the normal velocity.
    */
-  void SetSurfaceNormalVelocity(unsigned short marker, su2double surfaceNormalvelocity) { surfaceNormalVelocity[marker] = surfaceNormalvelocity; }
+  void SetSurfaceNormalVelocity(unsigned short marker, su2double surfaceNormalvelocity) {
+    surfaceNormalVelocity[marker] = surfaceNormalvelocity;
+  }
 
   /*!
    * \brief Set the streamwise flow uniformity at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceStreamwiseuniformity - Value of the streamwise flow uniformity.
    */
-  void SetSurfaceUniformity(unsigned short marker, su2double surfaceStreamwiseuniformity) { surfaceUniformity[marker] = surfaceStreamwiseuniformity; }
+  void SetSurfaceUniformity(unsigned short marker, su2double surfaceStreamwiseuniformity) {
+    surfaceUniformity[marker] = surfaceStreamwiseuniformity;
+  }
 
   /*!
    * \brief Set the secondary flow strength at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceSecondarystrength - Value of the secondary flow strength.
    */
-  void SetSurfaceSecondaryStrength(unsigned short marker, su2double surfaceSecondarystrength) { surfaceSecondaryStrength[marker] = surfaceSecondarystrength; }
+  void SetSurfaceSecondaryStrength(unsigned short marker, su2double surfaceSecondarystrength) {
+    surfaceSecondaryStrength[marker] = surfaceSecondarystrength;
+  }
 
   /*!
    * \brief Set the relative secondary flow strength at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceSecondaryoverstream - Value of the relative seondary flow strength.
    */
-  void SetSurfaceSecondOverUniform(unsigned short marker, su2double surfaceSecondaryoverstream) { surfaceSecondOverUniform[marker] = surfaceSecondaryoverstream; }
+  void SetSurfaceSecondOverUniform(unsigned short marker, su2double surfaceSecondaryoverstream) {
+    surfaceSecondOverUniform[marker] = surfaceSecondaryoverstream;
+  }
 
   /*!
    * \brief Set the momentum distortion at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceMomentumdistortion - Value of the momentum distortion.
    */
-  void SetSurfaceMomentumDistortion(unsigned short marker, su2double surfaceMomentumdistortion) { surfaceMomentumDistortion[marker] = surfaceMomentumdistortion; }
+  void SetSurfaceMomentumDistortion(unsigned short marker, su2double surfaceMomentumdistortion) {
+    surfaceMomentumDistortion[marker] = surfaceMomentumdistortion;
+  }
 
   /*!
    * \brief Set the total temperature at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceTotaltemperature - Value of the total temperature.
    */
-  void SetSurfaceTotalTemperature(unsigned short marker, su2double surfaceTotaltemperature) { surfaceTotalTemperature[marker] = surfaceTotaltemperature; }
+  void SetSurfaceTotalTemperature(unsigned short marker, su2double surfaceTotaltemperature) {
+    surfaceTotalTemperature[marker] = surfaceTotaltemperature;
+  }
 
   /*!
    * \brief Set the total pressure at the surface.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfaceTotalpressure - Value of the total pressure.
    */
-  void SetSurfaceTotalPressure(unsigned short marker, su2double surfaceTotalpressure) { surfaceTotalPressure[marker] = surfaceTotalpressure; }
+  void SetSurfaceTotalPressure(unsigned short marker, su2double surfaceTotalpressure) {
+    surfaceTotalPressure[marker] = surfaceTotalpressure;
+  }
 
   /*!
    * \brief Set the pressure drop between two surfaces.
    * \param[in] marker - Index corresponding to the outlet boundary.
    * \param[in] surfacePressuredrop - Value of the pressure drop.
    */
-  void SetSurfacePressureDrop(unsigned short marker, su2double surfacePressuredrop) { surfacePressureDrop[marker] = surfacePressuredrop; }
+  void SetSurfacePressureDrop(unsigned short marker, su2double surfacePressuredrop) {
+    surfacePressureDrop[marker] = surfacePressuredrop;
+  }
 
   /*!
    * \brief Set the average of species_0 at the surface.
    * \param[in] marker - Index corresponding to boundary.
    * \param[in] valSurfaceSpecies0 - Value of avg species_0.
    */
-  void SetSurfaceSpecies0(unsigned short marker, su2double valSurfaceSpecies0) { surfaceSpecies0[marker] = valSurfaceSpecies0; }
+  void SetSurfaceSpecies0(unsigned short marker, su2double valSurfaceSpecies0) {
+    surfaceSpecies0[marker] = valSurfaceSpecies0;
+  }
 
   /*!
    * \brief Set the species variance at the surface.
    * \param[in] marker - Index corresponding to boundary.
    * \param[in] valSurfaceSpeciesVariance - Value of the species variance.
    */
-  void SetSurfaceSpeciesVariance(unsigned short marker, su2double valSurfaceSpeciesVariance) { surfaceSpeciesVariance[marker] = valSurfaceSpeciesVariance; }
+  void SetSurfaceSpeciesVariance(unsigned short marker, su2double valSurfaceSpeciesVariance) {
+    surfaceSpeciesVariance[marker] = valSurfaceSpeciesVariance;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8488,7 +8723,9 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetSurfaceIDCMach(unsigned short marker, su2double surfaceDistortion) { surfaceIDCMach[marker] = surfaceDistortion; }
+  void SetSurfaceIDCMach(unsigned short marker, su2double surfaceDistortion) {
+    surfaceIDCMach[marker] = surfaceDistortion;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8502,42 +8739,54 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskDeltaTemp(unsigned short marker, su2double actdiskDeltatemp) { actDiskDeltaTemp[marker] = actdiskDeltatemp; }
+  void SetActDiskDeltaTemp(unsigned short marker, su2double actdiskDeltatemp) {
+    actDiskDeltaTemp[marker] = actdiskDeltatemp;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskTotalPressRatio(unsigned short marker, su2double actdiskPressratio) { actDiskTotalPressRatio[marker] = actdiskPressratio; }
+  void SetActDiskTotalPressRatio(unsigned short marker, su2double actdiskPressratio) {
+    actDiskTotalPressRatio[marker] = actdiskPressratio;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskTotalTempRatio(unsigned short marker, su2double actdiskTempratio) { actDiskTotalTempRatio[marker] = actdiskTempratio; }
+  void SetActDiskTotalTempRatio(unsigned short marker, su2double actdiskTempratio) {
+    actDiskTotalTempRatio[marker] = actdiskTempratio;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskStaticPressRatio(unsigned short marker, su2double actdiskPressratio) { actDiskStaticPressRatio[marker] = actdiskPressratio; }
+  void SetActDiskStaticPressRatio(unsigned short marker, su2double actdiskPressratio) {
+    actDiskStaticPressRatio[marker] = actdiskPressratio;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskStaticTempRatio(unsigned short marker, su2double actdiskTempratio) { actDiskStaticTempRatio[marker] = actdiskTempratio; }
+  void SetActDiskStaticTempRatio(unsigned short marker, su2double actdiskTempratio) {
+    actDiskStaticTempRatio[marker] = actdiskTempratio;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskNetThrust(unsigned short marker, su2double actdiskNetthrust) { actDiskNetThrust[marker] = actdiskNetthrust; }
+  void SetActDiskNetThrust(unsigned short marker, su2double actdiskNetthrust) {
+    actDiskNetThrust[marker] = actdiskNetthrust;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8551,7 +8800,9 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskBCThrust(unsigned short marker, su2double actdiskBcthrust) { actDiskBCThrust[marker] = actdiskBcthrust; }
+  void SetActDiskBCThrust(unsigned short marker, su2double actdiskBcthrust) {
+    actDiskBCThrust[marker] = actdiskBcthrust;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8565,14 +8816,18 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskBCThrustOld(unsigned short marker, su2double actdiskBcthrustOld) { actDiskBCThrustOld[marker] = actdiskBcthrustOld; }
+  void SetActDiskBCThrustOld(unsigned short marker, su2double actdiskBcthrustOld) {
+    actDiskBCThrustOld[marker] = actdiskBcthrustOld;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskGrossThrust(unsigned short marker, su2double actdiskGrossthrust) { actDiskGrossThrust[marker] = actdiskGrossthrust; }
+  void SetActDiskGrossThrust(unsigned short marker, su2double actdiskGrossthrust) {
+    actDiskGrossThrust[marker] = actdiskGrossthrust;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8586,14 +8841,18 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletReverseMassFlow(unsigned short marker, su2double actdiskArea) { actDiskReverseMassFlow[marker] = actdiskArea; }
+  void SetActDiskInletReverseMassFlow(unsigned short marker, su2double actdiskArea) {
+    actDiskReverseMassFlow[marker] = actdiskArea;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskInletRamDrag(unsigned short marker, su2double actdiskRamdrag) { actDiskInletRamDrag[marker] = actdiskRamdrag; }
+  void SetActDiskInletRamDrag(unsigned short marker, su2double actdiskRamdrag) {
+    actDiskInletRamDrag[marker] = actdiskRamdrag;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
@@ -8831,35 +9090,45 @@ public:
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletPressure(unsigned short marker, su2double actdiskPress) { actDiskOutletPressure[marker] = actdiskPress; }
+  void SetActDiskOutletPressure(unsigned short marker, su2double actdiskPress) {
+    actDiskOutletPressure[marker] = actdiskPress;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletTotalPressure(unsigned short marker, su2double actdiskTotalpress) { actDiskOutletTotalPressure[marker] = actdiskTotalpress; }
+  void SetActDiskOutletTotalPressure(unsigned short marker, su2double actdiskTotalpress) {
+    actDiskOutletTotalPressure[marker] = actdiskTotalpress;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletGrossThrust(unsigned short marker, su2double actdiskGrossthrust) { actDiskOutletGrossThrust[marker] = actdiskGrossthrust; }
+  void SetActDiskOutletGrossThrust(unsigned short marker, su2double actdiskGrossthrust) {
+    actDiskOutletGrossThrust[marker] = actdiskGrossthrust;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletForce(unsigned short marker, su2double actdiskForce) { actDiskOutletForce[marker] = actdiskForce; }
+  void SetActDiskOutletForce(unsigned short marker, su2double actdiskForce) {
+    actDiskOutletForce[marker] = actdiskForce;
+  }
 
   /*!
    * \brief Get the back pressure (static) at an outlet boundary.
    * \param[in] val_index - Index corresponding to the outlet boundary.
    * \return The outlet pressure.
    */
-  void SetActDiskOutletPower(unsigned short marker, su2double actdiskPower) { actDiskOutletPower[marker] = actdiskPower; }
+  void SetActDiskOutletPower(unsigned short marker, su2double actdiskPower) {
+    actDiskOutletPower[marker] = actdiskPower;
+  }
 
   /*!
    * \brief Set the thrust at the outlet (actuator disk) boundary.
@@ -8973,7 +9242,7 @@ public:
   /*!
    * \brief Set the config file parsing.
    */
-  void SetConfigParsing(istream &configBuffer);
+  void SetConfigParsing(istream& configBuffer);
 
   /*!
    * \brief Set the config file parsing.
@@ -9013,7 +9282,9 @@ public:
   /*!
    * \brief Value of Aeroelastic solution coordinate at time n+1.
    */
-  void SetAeroelasticNp1(unsigned short iMarker, vector<vector<su2double> > solution) { aeroelasticNp1[iMarker] = solution;}
+  void SetAeroelasticNp1(unsigned short iMarker, vector<vector<su2double> > solution) {
+    aeroelasticNp1[iMarker] = solution;
+  }
 
   /*!
    * \brief Value of Aeroelastic solution coordinate at time n from time n+1.
@@ -9331,7 +9602,7 @@ public:
    * \brief Start the timer for profiling subroutines.
    * \param[in] valStartTime - the value of the start time.
    */
-  void GEMMTick(double *valStartTime) const;
+  void GEMMTick(double* valStartTime) const;
 
   /*!
    * \brief Stop the timer for the GEMM profiling and store results.
@@ -9358,7 +9629,7 @@ public:
   /*!
    * \brief Set multizone properties.
    */
-  void SetMultizone(const CConfig *driverConfig, const CConfig* const* configContainer);
+  void SetMultizone(const CConfig* driverConfig, const CConfig* const* configContainer);
 
   /*!
    * \brief Get the verbosity level of the console output.
@@ -9376,7 +9647,7 @@ public:
    * \brief Get the direct differentation method.
    * \return direct differentiation method.
    */
-  unsigned short GetDirectDiff() const { return directDiff;}
+  unsigned short GetDirectDiff() const { return directDiff; }
 
   /*!
    * \brief Get the indicator whether we are solving an discrete adjoint problem.
@@ -9561,7 +9832,7 @@ public:
   /*!
    * \brief Get the maximum allowed VM stress and KS exponent for the stress penalty objective function.
    */
-  array<su2double,2> GetStressPenaltyParam(void) const { return stressPenaltyParam; }
+  array<su2double, 2> GetStressPenaltyParam(void) const { return stressPenaltyParam; }
 
   /*!
    * \brief Get whether a predictor is used for FSI applications.
@@ -9743,7 +10014,7 @@ public:
   /*!
    * \brief Get the kind of inlet face interpolation data type.
    */
-  inline InletInterpType GetKindInletInterpolationType (void) const  { return kindInletInterpolationType; }
+  inline InletInterpType GetKindInletInterpolationType(void) const { return kindInletInterpolationType; }
 
   /*!
    * \brief Get whether to print inlet interpolated data or not.
@@ -9783,7 +10054,7 @@ public:
   /*!
    * \brief Get the AD support.
    */
-  bool GetADMode(void) const { return adMode;}
+  bool GetADMode(void) const { return adMode; }
 
   /*!
    * \brief Set the maximum velocity^2 in the domain for the incompressible preconditioner.
@@ -9801,7 +10072,10 @@ public:
    * \brief Set the maximum pressure in the domain.
    * \param[in] Value of the maximum pressure in the domain.
    */
-  void SetRangePressure(su2double dpMin,su2double dpMax) { rangePressure[0] = dpMin;rangePressure[1]=dpMax; }
+  void SetRangePressure(su2double dpMin, su2double dpMax) {
+    rangePressure[0] = dpMin;
+    rangePressure[1] = dpMax;
+  }
 
   /*!
    * \brief Get the maximum velocity^2 in the domain for the incompressible preconditioner.
@@ -9870,7 +10144,7 @@ public:
   /*!
    * \brief Get if AD preaccumulation should be performed.
    */
-  bool GetADPreaccumulation(void) const { return adPreaccumulation;}
+  bool GetADPreaccumulation(void) const { return adPreaccumulation; }
 
   /*!
    * \brief Get the heat equation.
@@ -9894,13 +10168,13 @@ public:
    * \brief Get Compute Average.
    * \return YES if start computing averages
    */
-  bool GetComputeAverage(void) const { return computeAverage;}
+  bool GetComputeAverage(void) const { return computeAverage; }
 
   /*!
    * \brief Get the verification solution.
    * \return The verification solution to be used.
    */
-  VerificationSolution GetVerificationSolution(void) const { return kindVerificationSolution;}
+  VerificationSolution GetVerificationSolution(void) const { return kindVerificationSolution; }
 
   /*!
    * \brief Get topology optimization.
@@ -9930,8 +10204,8 @@ public:
   /*!
    * \brief Get the i'th kernel to use, its parameter, and the radius.
    */
-  void GetTopologyOptimKernel(const unsigned short iKernel, EnumFilterKernel &type,
-                                su2double &param, su2double &radius) const {
+  void GetTopologyOptimKernel(const unsigned short iKernel, EnumFilterKernel& type, su2double& param,
+                              su2double& radius) const {
     type = topOptimKernels[iKernel];
     param = topOptimKernelParams[iKernel];
     radius = topOptimFilterRadius[iKernel];
@@ -9945,8 +10219,9 @@ public:
   /*!
    * \brief Get the type and parameter for the projection function used in topology optimization
    */
-  void GetTopologyOptimProjection(EnumProjectionFunction &type, su2double &param) const {
-    type = topOptimProjType;  param = topOptimProjParam;
+  void GetTopologyOptimProjection(EnumProjectionFunction& type, su2double& param) const {
+    type = topOptimProjType;
+    param = topOptimProjParam;
   }
 
   /*!
@@ -10156,22 +10431,22 @@ public:
   string GetVolumeOutputField(unsigned short iField) const { return volumeOutput[iField]; }
 
   /*!
-  * \brief Get the convergence fields for monitoring
-  * \param[in] iField - Index of the field
-  * return Field name for monitoring convergence
-  */
+   * \brief Get the convergence fields for monitoring
+   * \param[in] iField - Index of the field
+   * return Field name for monitoring convergence
+   */
   string GetConvField(unsigned short iField) const { return convField[iField]; }
 
   /*!
-   * \brief Get functional that is going to be used to evaluate the convergence of the windowed time average of the unsteady problem.
-   * \param[in] iField - Index of the field
-   * \return Field name for monitoring convergence
+   * \brief Get functional that is going to be used to evaluate the convergence of the windowed time average of the
+   * unsteady problem. \param[in] iField - Index of the field \return Field name for monitoring convergence
    */
   string GetWndConvField(unsigned short iField) const { return wndConvField[iField]; }
 
   /*!
-   * \brief Get the number of iterations that are considered in the Cauchy convergence criteria for the windowed time average of the unsteady problem.
-   * \return Number of elements in the Cauchy criteria windowed time average of the unsteady problem.
+   * \brief Get the number of iterations that are considered in the Cauchy convergence criteria for the windowed time
+   * average of the unsteady problem. \return Number of elements in the Cauchy criteria windowed time average of the
+   * unsteady problem.
    */
   unsigned short GetWndCauchyElems(void) const { return wndCauchyElems; }
 
@@ -10183,10 +10458,11 @@ public:
   su2double GetWndCauchyEps(void) const { return wndCauchyEps; }
 
   /*!
-   * \brief Get the number of iterations that are not considered in the convergence criteria for the windowed average output function
-   * \return Number of iterations before starting with the convergence criteria for the windowed average output function.
+   * \brief Get the number of iterations that are not considered in the convergence criteria for the windowed average
+   * output function \return Number of iterations before starting with the convergence criteria for the windowed average
+   * output function.
    */
-  unsigned long  GetWndStartConvIter(void) const { return wndStartConvIter; }
+  unsigned long GetWndStartConvIter(void) const { return wndStartConvIter; }
 
   /*!
    * \brief Get the boolean value, whether the the Cauchy method for the time averaged
@@ -10196,15 +10472,15 @@ public:
   bool GetWndCauchyCrit(void) const { return wndCauchyCrit; }
 
   /*!
-  * \brief Get the number of convergence monitoring fields for time convergence monitoring.
-  * return Number of convergence monitoring fields.
-  */
+   * \brief Get the number of convergence monitoring fields for time convergence monitoring.
+   * return Number of convergence monitoring fields.
+   */
   unsigned short GetnWndConvField() const { return nWndConvField; }
 
   /*!
-  * \brief Get the number of convergence monitoring fields for inner convergence monitoring.
-  * return Number of convergence monitoring fields.
-  */
+   * \brief Get the number of convergence monitoring fields for inner convergence monitoring.
+   * return Number of convergence monitoring fields.
+   */
   unsigned short GetnConvField() const { return nConvField; }
 
   /*!
@@ -10223,14 +10499,14 @@ public:
    * \brief GetHistory_Wrt_Freq_Inner
    * \return
    */
-  unsigned long GetHistoryWrtFreq(unsigned short iter) const { return historyWrtFreq[iter];}
+  unsigned long GetHistoryWrtFreq(unsigned short iter) const { return historyWrtFreq[iter]; }
 
   /*!
    * \brief SetHistory_Wrt_Freq_Inner
    * \param[in] iter: index for Time (0), Outer (1), or Inner (2) iterations
    * \param[in] nIter: Number of iterations
    */
-  void SetHistoryWrtFreq(unsigned short iter, unsigned long nIter) { historyWrtFreq[iter] = nIter;}
+  void SetHistoryWrtFreq(unsigned short iter, unsigned long nIter) { historyWrtFreq[iter] = nIter; }
 
   /*!
    * \brief GetScreen_Wrt_Freq_Inner
@@ -10310,7 +10586,8 @@ public:
   unsigned long GetEdgeColoringGroupSize(void) const { return edgeColorGroupSize; }
 
   /*!
-   * \brief Check if the discrete adjoint is allowed to relax the coloring, that is, allow smaller edge color group sizes and allow more colors.
+   * \brief Check if the discrete adjoint is allowed to relax the coloring, that is, allow smaller edge color group
+   * sizes and allow more colors.
    */
   bool GetEdgeColoringRelaxDiscAdj() const { return edgeColoringRelaxDiscAdj; }
 
@@ -10352,7 +10629,7 @@ public:
    * \brief Get whether or not to save solution data to libROM.
    * \return True if specified in config file.
    */
-  bool GetSaveLibROM(void) const {return libROM; }
+  bool GetSaveLibROM(void) const { return libROM; }
 
   /*!
    * \brief Get the name of the file for libROM to save.
@@ -10382,7 +10659,7 @@ public:
    * \brief Check if the gradient smoothing is active
    * \return true means that smoothing is applied to the sensitivities
    */
-  bool GetSmoothGradient(void) const {return smoothGradient; }
+  bool GetSmoothGradient(void) const { return smoothGradient; }
 
   /*!
    * \brief Gets the factor epsilon in front of the Laplace term
@@ -10492,5 +10769,4 @@ public:
    * \return FLAMELET_ENTHALPY_BC enum value.
    */
   FlameletEnthalpyBc GetFlameletEnthalpyBC() const { return flameletParsedOptions.enthalpyBc; }
-
 };

@@ -59,6 +59,5 @@ class CGradSmoothing final : public CNumerics {
    * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeTangentMatrix(CElement *elementContainer, const CConfig *config) override;
-
+  void ComputeTangentMatrix(CElement* elementContainer, const CConfig* config) override;
 };

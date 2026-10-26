@@ -38,16 +38,15 @@
  * \version 8.5.0 "Harrier"
  */
 class CDiscAdjFEABoundVariable final : public CDiscAdjVariable {
-private:
-
-  MatrixType flowTractionSens;        /*!< \brief Adjoint of the flow tractions. */
-  MatrixType sourceTermDispAdjoint;   /*!< \brief Source term applied into the displacement
-                                                   adjoint coming from external solvers. */
+ private:
+  MatrixType flowTractionSens;      /*!< \brief Adjoint of the flow tractions. */
+  MatrixType sourceTermDispAdjoint; /*!< \brief Source term applied into the displacement
+                                                 adjoint coming from external solvers. */
   MatrixType sourceTermVelAdjoint;
 
-  CVertexMap<unsigned> vertexMap;      /*!< \brief Object that controls accesses to the variables of this class. */
+  CVertexMap<unsigned> vertexMap; /*!< \brief Object that controls accesses to the variables of this class. */
 
-public:
+ public:
   /*!
    * \overload
    * \param[in] sol - Pointer to the adjoint value (initialization value).
@@ -56,8 +55,8 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CDiscAdjFEABoundVariable(const su2double *sol, unsigned long npoint, unsigned long ndim,
-                           unsigned long nvar, CConfig *config);
+  CDiscAdjFEABoundVariable(const su2double* sol, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                           CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -68,7 +67,7 @@ public:
    * \brief Allocate member variables for points marked as vertex (via "Set_isVertex").
    * \param[in] config - Definition of the particular problem.
    */
-  void AllocateBoundaryVariables(CConfig *config);
+  void AllocateBoundaryVariables(CConfig* config);
 
   /*!
    * \brief Set the FSI force sensitivity at the node
@@ -77,7 +76,7 @@ public:
    */
   inline void SetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) override {
     if (!vertexMap.GetVertexIndex(iPoint)) return;
-    flowTractionSens(iPoint,iDim) = val;
+    flowTractionSens(iPoint, iDim) = val;
   }
 
   /*!
@@ -87,7 +86,7 @@ public:
    */
   inline su2double GetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim) const override {
     if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return flowTractionSens(iPoint,iDim);
+    return flowTractionSens(iPoint, iDim);
   }
 
   /*!
@@ -97,11 +96,11 @@ public:
    */
   inline void SetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) override {
     if (!vertexMap.GetVertexIndex(iPoint)) return;
-    sourceTermDispAdjoint(iPoint,iDim) = val;
+    sourceTermDispAdjoint(iPoint, iDim) = val;
   }
   inline void SetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) override {
     if (!vertexMap.GetVertexIndex(iPoint)) return;
-    sourceTermVelAdjoint(iPoint,iDim) = val;
+    sourceTermVelAdjoint(iPoint, iDim) = val;
   }
 
   /*!
@@ -111,25 +110,20 @@ public:
    */
   inline su2double GetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim) const override {
     if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return sourceTermDispAdjoint(iPoint,iDim);
+    return sourceTermDispAdjoint(iPoint, iDim);
   }
   inline su2double GetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim) const override {
     if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return sourceTermVelAdjoint(iPoint,iDim);
+    return sourceTermVelAdjoint(iPoint, iDim);
   }
 
   /*!
    * \brief Get whether a node is on the boundary
    */
-  inline bool GetIsVertex(unsigned long iPoint) const override {
-    return vertexMap.GetIsVertex(iPoint);
-  }
+  inline bool GetIsVertex(unsigned long iPoint) const override { return vertexMap.GetIsVertex(iPoint); }
 
   /*!
    * \brief Set whether a node is on the boundary
    */
-  inline void SetIsVertex(unsigned long iPoint, bool isVertex) override {
-    vertexMap.SetIsVertex(iPoint,isVertex);
-  }
-
+  inline void SetIsVertex(unsigned long iPoint, bool isVertex) override { vertexMap.SetIsVertex(iPoint, isVertex); }
 };

@@ -36,7 +36,7 @@
  * \author F. Palacios
  */
 class CAdjNSVariable final : public CAdjEulerVariable {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] psirho - Value of the adjoint density (initialization value).
@@ -47,8 +47,8 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAdjNSVariable(su2double psirho, const su2double *phi, su2double psie,
-                 unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CAdjNSVariable(su2double psirho, const su2double* phi, su2double psie, unsigned long npoint, unsigned long ndim,
+                 unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -59,7 +59,6 @@ public:
    * \brief Set the value of the force projection vector on the old solution vector.
    */
   inline void SetVelSolutionDVector(unsigned long iPoint) override {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint,iDim+1) = forceProjVector(iPoint,iDim);
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint, iDim + 1) = forceProjVector(iPoint, iDim);
   }
-
 };

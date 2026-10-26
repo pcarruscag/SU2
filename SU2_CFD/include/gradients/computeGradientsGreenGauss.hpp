@@ -145,19 +145,17 @@ void ComputeGradientsGreenGauss(CSolver* solver, MpiQuantities kindMpiComm, Peri
         su2double volume = nodes->GetVolume(iPoint) + nodes->GetPeriodicVolume(iPoint);
         const auto area = geometry.vertex[iMarker][iVertex]->GetNormal();
 
-        for (size_t iVar = varBegin; iVar < varEnd; iVar++)
-          flux[iVar] = field(iPoint,iVar) / volume;
+        for (size_t iVar = varBegin; iVar < varEnd; iVar++) flux[iVar] = field(iPoint, iVar) / volume;
 
         for (size_t iVar = varBegin; iVar < varEnd; iVar++) {
           for (size_t iDim = 0; iDim < nDim; iDim++) {
             gradient(iPoint, iVar, iDim) -= flux[iVar] * area[iDim];
           }
-        } // loop over variables
-      } // vertices
+        }  // loop over variables
+      }    // vertices
       END_SU2_OMP_FOR
-    } //found right marker
-  } // iMarkers
-
+    }  // found right marker
+  }    // iMarkers
 
   /*--- Compute the corrections for symmetry planes and Euler walls. ---*/
 
@@ -180,8 +178,6 @@ void ComputeGradientsGreenGauss(CSolver* solver, MpiQuantities kindMpiComm, Peri
   solver->CompleteComms(&geometry, &config, kindMpiComm);
 }
 }  // namespace detail
-
-
 
 /*!
  * \brief Instantiations for 2D and 3D.

@@ -36,19 +36,18 @@
  * \author F. Palacios
  */
 class CNSSolver final : public CEulerSolver {
-private:
-
-  vector<su2double> surfaceBuffetMetric;  /*!< \brief Integrated separation sensor for each monitoring surface. */
+ private:
+  vector<su2double> surfaceBuffetMetric;   /*!< \brief Integrated separation sensor for each monitoring surface. */
   vector<su2double> buffetMetric;          /*!< \brief Integrated separation sensor for each boundary. */
   vector<vector<su2double> > buffetSensor; /*!< \brief Separation sensor for each boundary and vertex. */
-  su2double totalBuffetMetric = 0.0;      /*!< \brief Integrated separation sensor for all the boundaries. */
+  su2double totalBuffetMetric = 0.0;       /*!< \brief Integrated separation sensor for all the boundaries. */
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetRoeDissipation(CGeometry *geometry, CConfig *config) override;
+  void SetRoeDissipation(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
@@ -56,53 +55,35 @@ private:
    * \param[in] config - Definition of the particular problem.
    * \return - The number of non-physical points.
    */
-  unsigned long SetPrimitiveVariables(CSolver **solverContainer,
-                                       const CConfig *config) override;
+  unsigned long SetPrimitiveVariables(CSolver** solverContainer, const CConfig* config) override;
 
   /*!
    * \brief Common code for wall boundaries, add the residual and Jacobian
    * contributions due to grid motion associated with a particular boundary point.
    */
-  void AddDynamicGridResidualContribution(unsigned long iPoint,
-                                          unsigned long pointNormal,
-                                          const CGeometry* geometry,
-                                          const su2double* unitNormal,
-                                          su2double area,
-                                          const su2double* gridVel,
-                                          su2double** jacobianI,
-                                          su2double& resConv,
-                                          su2double& resVisc) const;
+  void AddDynamicGridResidualContribution(unsigned long iPoint, unsigned long pointNormal, const CGeometry* geometry,
+                                          const su2double* unitNormal, su2double area, const su2double* gridVel,
+                                          su2double** jacobianI, su2double& resConv, su2double& resVisc) const;
 
   /*!
    * \brief Get the wall temperature at a given vertex of a given marker for CHT problems.
    */
-  su2double GetCHTWallTemperature(const CConfig* config,
-                                  unsigned short marker,
-                                  unsigned long iVertex,
-                                  su2double thermalConductivity,
-                                  su2double distIj,
-                                  su2double there,
+  su2double GetCHTWallTemperature(const CConfig* config, unsigned short marker, unsigned long iVertex,
+                                  su2double thermalConductivity, su2double distIj, su2double there,
                                   su2double temperatureRef) const;
 
   /*!
    * \brief Generic implementation of the isothermal wall also covering CHT cases,
    * for which the wall temperature is given by GetCHTWallTemperature.
    */
-  void BCIsothermalWallGeneric(CGeometry *geometry,
-                                  CSolver **solverContainer,
-                                  CNumerics *convNumerics,
-                                  CNumerics *viscNumerics,
-                                  CConfig *config,
-                                  unsigned short marker,
-                                  bool chtMode = false);
+  void BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool chtMode = false);
 
   /*!
    * \brief Generic implementation of the heatflux and heat-transfer/convection walls.
    */
-  void BCHeatFluxWallGeneric(const CGeometry *geometry,
-                                const CConfig *config,
-                                unsigned short marker,
-                                unsigned short kindBoundary);
+  void BCHeatFluxWallGeneric(const CGeometry* geometry, const CConfig* config, unsigned short marker,
+                             unsigned short kindBoundary);
 
   /*!
    * \brief Compute the viscous contribution for a particular edge.
@@ -113,8 +94,8 @@ private:
    * \param[in] config - Definition of the particular problem.
    * \return The viscous Jacobians, to be applied by the caller together with the convective part.
    */
-  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry *geometry, CSolver **solverContainer,
-                                             CNumerics *numerics, CConfig *config) override;
+  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
+                                             CNumerics* numerics, CConfig* config) override;
 
   /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
@@ -122,9 +103,9 @@ private:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetTauWallWF(CGeometry *geometry, CSolver** solverContainer, const CConfig* config);
+  void SetTauWallWF(CGeometry* geometry, CSolver** solverContainer, const CConfig* config);
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -135,7 +116,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNSSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
+  CNSSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -164,20 +145,15 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Compute weighted-sum "combo" objective output
    * \param[in] config - Definition of the particular problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  void EvaluateObjFunc(const CConfig *config, CSolver **solver) override;
+  void EvaluateObjFunc(const CConfig* config, CSolver** solver) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -188,12 +164,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
@@ -201,9 +173,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatTransferWall(const CGeometry *geometry,
-                            const CConfig *config,
-                            const unsigned short marker) override;
+  void BCHeatTransferWall(const CGeometry* geometry, const CConfig* config, const unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
@@ -214,12 +184,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry *geometry,
-                          CSolver **solverContainer,
-                          CNumerics *convNumerics,
-                          CNumerics *viscNumerics,
-                          CConfig *config,
-                          unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong) with values from a CHT coupling.
@@ -230,18 +196,15 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCConjugateHeatInterface(CGeometry *geometry,
-                                  CSolver **solverContainer,
-                                  CNumerics *numerics,
-                                  CConfig *config,
-                                  unsigned short marker) override;
+  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+                                unsigned short marker) override;
 
   /*!
    * \brief Compute the buffet sensor.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void BuffetMonitoring(const CGeometry *geometry, const CConfig *config) override;
+  void BuffetMonitoring(const CGeometry* geometry, const CConfig* config) override;
 
   /*!
    * \brief Get the value of the buffet sensor

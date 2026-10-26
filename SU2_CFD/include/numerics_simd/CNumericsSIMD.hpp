@@ -48,7 +48,7 @@ class CVariable;
  * \note See CNumericsEmptyDecorator.
  */
 class CNumericsSIMD {
-public:
+ public:
   /*!
    * \brief Interface for edge flux computation.
    * \param[in] iEdge - The edges for flux computation.
@@ -63,15 +63,9 @@ public:
    *             used by "bounded scalar" discretization of transported scalars (turbulence, species).
    * \note The update mask is used to handle "remainder" edges (nEdge mod simdSize).
    */
-  virtual void ComputeFlux(Int iEdge,
-                           const CConfig& config,
-                           const CGeometry& geometry,
-                           const CVariable& solution,
-                           UpdateType updateType,
-                           Double updateMask,
-                           CSysVector<su2double>& vector,
-                           SparseMatrixType& matrix,
-                           su2activevector* edgeMassFluxes) const = 0;
+  virtual void ComputeFlux(Int iEdge, const CConfig& config, const CGeometry& geometry, const CVariable& solution,
+                           UpdateType updateType, Double updateMask, CSysVector<su2double>& vector,
+                           SparseMatrixType& matrix, su2activevector* edgeMassFluxes) const = 0;
 
   /*! \brief Destructor of the class. */
   virtual ~CNumericsSIMD(void) = default;
@@ -84,5 +78,4 @@ public:
    * \param[in] turbVars - Turbulence variables.
    */
   static CNumericsSIMD* CreateNumerics(const CConfig& config, int nDim, int iMesh, const CVariable* turbVars = nullptr);
-
 };

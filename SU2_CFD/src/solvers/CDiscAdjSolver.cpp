@@ -29,8 +29,9 @@
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 #include "../../../Common/include/parallelization/omp_structure.hpp"
 
-CDiscAdjSolver::CDiscAdjSolver(CGeometry *geometry, CConfig *config, CSolver *directSol,
-                               unsigned short kindSolver, unsigned short iMesh)  : CSolver() {
+CDiscAdjSolver::CDiscAdjSolver(CGeometry* geometry, CConfig* config, CSolver* directSol, unsigned short kindSolver,
+                               unsigned short iMesh)
+    : CSolver() {
   SU2_ZONE_SCOPED
 
   /*-- Store some information about direct solver ---*/
@@ -43,27 +44,26 @@ CDiscAdjSolver::CDiscAdjSolver(CGeometry *geometry, CConfig *config, CSolver *di
   nVar = directSolver->GetnVar();
   nDim = geometry->GetnDim();
 
-  nMarker      = config->GetnMarkerAll();
-  nPoint       = geometry->GetnPoint();
+  nMarker = config->GetnMarkerAll();
+  nPoint = geometry->GetnPoint();
   nPointDomain = geometry->GetnPointDomain();
 
   omp_chunk_size = ComputeStaticChunkSize(nPoint, omp_get_max_threads(), OMP_MAX_SIZE);
 
   /*--- Define some auxiliary vectors related to the residual ---*/
 
-  residualRMS.resize(nVar,1.0);
-  residualMax.resize(nVar,1.0);
-  pointMax.resize(nVar,0);
-  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar, 1.0);
+  residualMax.resize(nVar, 1.0);
+  pointMax.resize(nVar, 0);
+  pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
   /*--- Define some auxiliary vectors related to the residual for problems with a BGS strategy---*/
 
-  if (config->GetMultizoneResidual()){
-
-    residualBGS.resize(nVar,1.0);
-    residualMaxBGS.resize(nVar,1.0);
-    pointMaxBGS.resize(nVar,0);
-    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
+  if (config->GetMultizoneResidual()) {
+    residualBGS.resize(nVar, 1.0);
+    residualMaxBGS.resize(nVar, 1.0);
+    pointMaxBGS.resize(nVar, 0);
+    pointMaxCoordBGS.resize(nVar, nDim) = su2double(0.0);
   }
 
   /*--- Sensitivity definition and coefficient in all the markers ---*/
@@ -79,10 +79,10 @@ CDiscAdjSolver::CDiscAdjSolver(CGeometry *geometry, CConfig *config, CSolver *di
   /*--- Initialize the discrete adjoint solution to zero everywhere. ---*/
 
   if (nVar > MAXNVAR) {
-    SU2_MPI::Error("Oops! The CDiscAdjSolver static array sizes are not large enough.",CURRENT_FUNCTION);
+    SU2_MPI::Error("Oops! The CDiscAdjSolver static array sizes are not large enough.", CURRENT_FUNCTION);
   }
 
-  vector<su2double> valSolution(nVar,1e-16);
+  vector<su2double> valSolution(nVar, 1e-16);
   nodes = new CDiscAdjVariable(valSolution.data(), nPoint, nDim, nVar, config);
   SetBaseClassPointerToNodes();
 
@@ -91,31 +91,31 @@ CDiscAdjSolver::CDiscAdjSolver(CGeometry *geometry, CConfig *config, CSolver *di
   const auto nVarExtra = directSolver->RegisterSolutionExtra(true, config);
   nodes->AllocateAdjointSolutionExtra(nVarExtra);
 
-  switch(kindDirectSolver){
-  case RUNTIME_FLOW_SYS:
-    solverName = "ADJ.FLOW";
-    break;
-  case RUNTIME_HEAT_SYS:
-    solverName = "ADJ.HEAT";
-    break;
-  case RUNTIME_TURB_SYS:
-    solverName = "ADJ.TURB";
-    break;
-  case RUNTIME_SPECIES_SYS:
-    solverName = "ADJ.SPECIES";
-    break;
-  case RUNTIME_RADIATION_SYS:
-    solverName = "ADJ.RAD";
-    break;
-  default:
-    solverName = "ADJ.SOL";
-    break;
+  switch (kindDirectSolver) {
+    case RUNTIME_FLOW_SYS:
+      solverName = "ADJ.FLOW";
+      break;
+    case RUNTIME_HEAT_SYS:
+      solverName = "ADJ.HEAT";
+      break;
+    case RUNTIME_TURB_SYS:
+      solverName = "ADJ.TURB";
+      break;
+    case RUNTIME_SPECIES_SYS:
+      solverName = "ADJ.SPECIES";
+      break;
+    case RUNTIME_RADIATION_SYS:
+      solverName = "ADJ.RAD";
+      break;
+    default:
+      solverName = "ADJ.SOL";
+      break;
   }
 }
 
 CDiscAdjSolver::~CDiscAdjSolver() { delete nodes; }
 
-void CDiscAdjSolver::SetRecording(CGeometry* geometry, CConfig *config){
+void CDiscAdjSolver::SetRecording(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool timeN1Needed = config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND;
@@ -151,14 +151,13 @@ void CDiscAdjSolver::SetRecording(CGeometry* geometry, CConfig *config){
   /*--- Set indices to zero ---*/
 
   RegisterVariables(geometry, config, true);
-
 }
 
-void CDiscAdjSolver::RegisterSolution(CGeometry *geometry, CConfig *config) {
+void CDiscAdjSolver::RegisterSolution(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool timeN1Needed = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
-  const bool timeNNeeded  = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) || timeN1Needed;
+  const bool timeNNeeded = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) || timeN1Needed;
 
   /*--- Register solution at all necessary time instances and other variables on the tape ---*/
 
@@ -177,169 +176,166 @@ void CDiscAdjSolver::RegisterSolution(CGeometry *geometry, CConfig *config) {
   }
 }
 
-void CDiscAdjSolver::RegisterVariables(CGeometry *geometry, CConfig *config, bool reset) {
+void CDiscAdjSolver::RegisterVariables(CGeometry* geometry, CConfig* config, bool reset) {
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- Register farfield values as input ---*/
 
-  /*--- Register farfield values as input ---*/
+    if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) &&
+        (kindDirectSolver == RUNTIME_FLOW_SYS && !config->GetBoolTurbomachinery())) {
+      static bool valueIsSet = false;
+      static double velocityRef = 0.0, velocityFreeStreamND = 0.0, alphaValue = 0.0, betaValue = 0.0, machValue = 0.0,
+                    temperatureValue = 0.0, pressureValue = 0.0;
+      if (!valueIsSet) {
+        velocityRef = SU2_TYPE::GetValue(config->GetVelocityRef());
+        velocityFreeStreamND = SU2_TYPE::GetValue(config->GetVelocityFreeStreamND()[0]);
+        alphaValue = SU2_TYPE::GetValue(config->GetAoA()) * PI_NUMBER / 180.0;
+        betaValue = SU2_TYPE::GetValue(config->GetAoS()) * PI_NUMBER / 180.0;
+        machValue = SU2_TYPE::GetValue(config->GetMach());
+        temperatureValue = SU2_TYPE::GetValue(config->GetTemperatureFreeStreamND());
+        pressureValue = SU2_TYPE::GetValue(config->GetPressureFreeStreamND());
+        valueIsSet = true;
+      }
 
-  if((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS && !config->GetBoolTurbomachinery())){
+      alpha = alphaValue;
+      beta = betaValue;
+      mach = machValue;
+      pressure = pressureValue;
+      temperature = temperatureValue;
 
-    static bool valueIsSet = false;
-    static double velocityRef = 0.0, velocityFreeStreamND = 0.0, alphaValue = 0.0, betaValue = 0.0, machValue = 0.0, temperatureValue = 0.0, pressureValue = 0.0;
-    if (!valueIsSet) {
-      velocityRef = SU2_TYPE::GetValue(config->GetVelocityRef());
-      velocityFreeStreamND = SU2_TYPE::GetValue(config->GetVelocityFreeStreamND()[0]);
-      alphaValue = SU2_TYPE::GetValue(config->GetAoA())*PI_NUMBER/180.0;
-      betaValue = SU2_TYPE::GetValue(config->GetAoS())*PI_NUMBER/180.0;
-      machValue = SU2_TYPE::GetValue(config->GetMach());
-      temperatureValue = SU2_TYPE::GetValue(config->GetTemperatureFreeStreamND());
-      pressureValue = SU2_TYPE::GetValue(config->GetPressureFreeStreamND());
-      valueIsSet = true;
+      double soundSpeed = 0.0;
+      if (nDim == 2) {
+        soundSpeed = velocityFreeStreamND * velocityRef / (cos(alphaValue) * machValue);
+      }
+      if (nDim == 3) {
+        soundSpeed = velocityFreeStreamND * velocityRef / (cos(alphaValue) * cos(betaValue) * machValue);
+      }
+
+      /*--- Register the variables for AD. ---*/
+
+      if (!reset) {
+        AD::RegisterInput(mach);
+        AD::RegisterInput(alpha);
+        AD::RegisterInput(temperature);
+        AD::RegisterInput(pressure);
+      }
+
+      /*--- Set the free stream velocity (now using the registered values for Alpha, Beta and Mach). ---*/
+
+      if (nDim == 2) {
+        config->GetVelocityFreeStreamND()[0] = cos(alpha) * mach * soundSpeed / velocityRef;
+        config->GetVelocityFreeStreamND()[1] = sin(alpha) * mach * soundSpeed / velocityRef;
+      }
+      if (nDim == 3) {
+        config->GetVelocityFreeStreamND()[0] = cos(alpha) * cos(beta) * mach * soundSpeed / velocityRef;
+        config->GetVelocityFreeStreamND()[1] = sin(beta) * mach * soundSpeed / velocityRef;
+        config->GetVelocityFreeStreamND()[2] = sin(alpha) * cos(beta) * mach * soundSpeed / velocityRef;
+      }
+
+      /*--- Set the freestream values in the direct solver (now using the registered values for Temperature and
+       * Pressure). ---*/
+
+      directSolver->SetTemperatureInf(temperature);
+      directSolver->SetPressureInf(pressure);
     }
 
-    alpha       = alphaValue;
-    beta        = betaValue;
-    mach        = machValue;
-    pressure    = pressureValue;
-    temperature = temperatureValue;
+    if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS) &&
+        config->GetBoolTurbomachinery()) {
+      static bool valueIsSet = false;
+      static double bPressureValue = 0.0, temperatureValue = 0.0;
+      if (!valueIsSet) {
+        bPressureValue = SU2_TYPE::GetValue(config->GetPressureOutBC());
+        temperatureValue = SU2_TYPE::GetValue(config->GetTotalTemperatureInBC());
+        valueIsSet = true;
+      }
 
-    double soundSpeed = 0.0;
-    if (nDim == 2) { soundSpeed = velocityFreeStreamND*velocityRef/(cos(alphaValue)*machValue); }
-    if (nDim == 3) { soundSpeed = velocityFreeStreamND*velocityRef/(cos(alphaValue)*cos(betaValue)*machValue); }
+      bPressure = bPressureValue;
+      temperature = temperatureValue;
 
-    /*--- Register the variables for AD. ---*/
+      /*--- Register the variables for AD. ---*/
 
-    if (!reset) {
-      AD::RegisterInput(mach);
-      AD::RegisterInput(alpha);
-      AD::RegisterInput(temperature);
-      AD::RegisterInput(pressure);
+      if (!reset) {
+        AD::RegisterInput(bPressure);
+        AD::RegisterInput(temperature);
+      }
+
+      config->SetPressureOutBC(bPressure);
+      config->SetTotalTemperatureInBC(temperature);
     }
 
-    /*--- Set the free stream velocity (now using the registered values for Alpha, Beta and Mach). ---*/
+    /*--- Register incompressible initialization values as input ---*/
 
-    if (nDim == 2) {
-      config->GetVelocityFreeStreamND()[0] = cos(alpha)*mach*soundSpeed/velocityRef;
-      config->GetVelocityFreeStreamND()[1] = sin(alpha)*mach*soundSpeed/velocityRef;
-    }
-    if (nDim == 3) {
-      config->GetVelocityFreeStreamND()[0] = cos(alpha)*cos(beta)*mach*soundSpeed/velocityRef;
-      config->GetVelocityFreeStreamND()[1] = sin(beta)*mach*soundSpeed/velocityRef;
-      config->GetVelocityFreeStreamND()[2] = sin(alpha)*cos(beta)*mach*soundSpeed/velocityRef;
-    }
+    if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
+        ((kindDirectSolver == RUNTIME_FLOW_SYS && (!config->GetBoolTurbomachinery())))) {
+      static bool valueIsSet = false;
+      static double modVelValue = 0.0, bPressureValue = 0.0, temperatureValue = 0.0;
 
-    /*--- Set the freestream values in the direct solver (now using the registered values for Temperature and Pressure). ---*/
+      /*--- Access the velocity (or pressure) and temperature at the
+      inlet BC and the back pressure at the outlet. Note that we are
+      assuming that have internal flow, which will be true for the
+      majority of cases. External flows with far-field BCs will report
+      zero for these sensitivities. ---*/
 
-    directSolver->SetTemperatureInf(temperature);
-    directSolver->SetPressureInf(pressure);
-  }
+      if (!valueIsSet) {
+        modVelValue = SU2_TYPE::GetValue(config->GetIncInletBC());
+        bPressureValue = SU2_TYPE::GetValue(config->GetIncPressureOutBC());
+        temperatureValue = SU2_TYPE::GetValue(config->GetIncTemperatureBC());
+        valueIsSet = true;
+      }
 
-  if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS) && config->GetBoolTurbomachinery()){
+      modVel = modVelValue;
+      bPressure = bPressureValue;
+      temperature = temperatureValue;
 
-    static bool valueIsSet = false;
-    static double bPressureValue = 0.0, temperatureValue = 0.0;
-    if (!valueIsSet) {
-      bPressureValue = SU2_TYPE::GetValue(config->GetPressureOutBC());
-      temperatureValue = SU2_TYPE::GetValue(config->GetTotalTemperatureInBC());
-      valueIsSet = true;
-    }
+      /*--- Register the variables for AD. ---*/
 
-    bPressure = bPressureValue;
-    temperature = temperatureValue;
+      if (!reset) {
+        AD::RegisterInput(modVel);
+        AD::RegisterInput(bPressure);
+        AD::RegisterInput(temperature);
+      }
 
-    /*--- Register the variables for AD. ---*/
+      /*--- Set the BC values in the config class. ---*/
 
-    if (!reset){
-      AD::RegisterInput(bPressure);
-      AD::RegisterInput(temperature);
-    }
-
-    config->SetPressureOutBC(bPressure);
-    config->SetTotalTemperatureInBC(temperature);
-  }
-
-  /*--- Register incompressible initialization values as input ---*/
-
-  if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
-      ((kindDirectSolver == RUNTIME_FLOW_SYS &&
-        (!config->GetBoolTurbomachinery())))) {
-
-    static bool valueIsSet = false;
-    static double modVelValue = 0.0, bPressureValue = 0.0, temperatureValue = 0.0;
-
-     /*--- Access the velocity (or pressure) and temperature at the
-     inlet BC and the back pressure at the outlet. Note that we are
-     assuming that have internal flow, which will be true for the
-     majority of cases. External flows with far-field BCs will report
-     zero for these sensitivities. ---*/
-
-    if (!valueIsSet) {
-      modVelValue = SU2_TYPE::GetValue(config->GetIncInletBC());
-      bPressureValue = SU2_TYPE::GetValue(config->GetIncPressureOutBC());
-      temperatureValue = SU2_TYPE::GetValue(config->GetIncTemperatureBC());
-      valueIsSet = true;
+      config->SetIncInletBC(modVel);
+      config->SetIncPressureOutBC(bPressure);
+      config->SetIncTemperatureBC(temperature);
     }
 
-    modVel      = modVelValue;
-    bPressure   = bPressureValue;
-    temperature = temperatureValue;
+    /*--- Register incompressible radiation values as input ---*/
 
-    /*--- Register the variables for AD. ---*/
+    if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
+        ((kindDirectSolver == RUNTIME_RADIATION_SYS && (!config->GetBoolTurbomachinery())))) {
+      /*--- Access the nondimensional freestream temperature. ---*/
 
-    if (!reset) {
-      AD::RegisterInput(modVel);
-      AD::RegisterInput(bPressure);
-      AD::RegisterInput(temperature);
+      static bool valueIsSet = false;
+      static double temperatureRadValue = 0.0;
+      if (!valueIsSet) {
+        temperatureRadValue = SU2_TYPE::GetValue(config->GetTemperatureFreeStreamND());
+        valueIsSet = true;
+      }
+      temperatureRad = temperatureRadValue;
+
+      /*--- Register the variables for AD. ---*/
+
+      if (!reset) {
+        AD::RegisterInput(temperatureRad);
+      }
+
+      /*--- Set the temperature at infinity in the direct solver class. ---*/
+
+      directSolver->SetTemperatureInf(temperatureRad);
     }
 
-    /*--- Set the BC values in the config class. ---*/
-
-    config->SetIncInletBC(modVel);
-    config->SetIncPressureOutBC(bPressure);
-    config->SetIncTemperatureBC(temperature);
-
-  }
-
-  /*--- Register incompressible radiation values as input ---*/
-
-  if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
-      ((kindDirectSolver == RUNTIME_RADIATION_SYS &&
-        (!config->GetBoolTurbomachinery())))) {
-
-    /*--- Access the nondimensional freestream temperature. ---*/
-
-    static bool valueIsSet = false;
-    static double temperatureRadValue = 0.0;
-    if (!valueIsSet) {
-      temperatureRadValue = SU2_TYPE::GetValue(config->GetTemperatureFreeStreamND());
-      valueIsSet = true;
-    }
-    temperatureRad = temperatureRadValue;
-
-
-    /*--- Register the variables for AD. ---*/
-
-    if (!reset) {
-      AD::RegisterInput(temperatureRad);
-    }
-
-    /*--- Set the temperature at infinity in the direct solver class. ---*/
-
-    directSolver->SetTemperatureInf(temperatureRad);
-
-  }
-
-  /*--- Here it is possible to register other variables as input that influence the flow solution
-   * and thereby also the objective function. The adjoint values (i.e. the derivatives) can be
-   * extracted in the ExtractAdjointVariables routine. ---*/
-
+    /*--- Here it is possible to register other variables as input that influence the flow solution
+     * and thereby also the objective function. The adjoint values (i.e. the derivatives) can be
+     * extracted in the ExtractAdjointVariables routine. ---*/
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CDiscAdjSolver::RegisterOutput(CGeometry *geometry, CConfig *config) {
+void CDiscAdjSolver::RegisterOutput(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Register variables as output of the solver iteration. Boolean false indicates that an output is registered ---*/
@@ -349,13 +345,13 @@ void CDiscAdjSolver::RegisterOutput(CGeometry *geometry, CConfig *config) {
   directSolver->RegisterSolutionExtra(false, config);
 }
 
-void CDiscAdjSolver::ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) {
+void CDiscAdjSolver::ExtractAdjointSolution(CGeometry* geometry, CConfig* config, bool crossTerm) {
   SU2_ZONE_SCOPED
 
   const bool timeN1Needed = config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND;
   const bool timeNNeeded = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) || timeN1Needed;
 
-  const su2double relax = (config->GetInnerIter()==0) ? 1.0 : config->GetRelaxationFactorAdjoint();
+  const su2double relax = (config->GetInnerIter() == 0) ? 1.0 : config->GetRelaxationFactorAdjoint();
 
   /*--- Thread-local residual variables. ---*/
   su2double resMax[MAXNVAR] = {0.0}, resRMS[MAXNVAR] = {0.0};
@@ -369,21 +365,20 @@ void CDiscAdjSolver::ExtractAdjointSolution(CGeometry *geometry, CConfig *config
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-
     /*--- Extract the adjoint solution ---*/
 
     su2double valSolution[MAXNVAR] = {0.0};
-    directSolver->GetNodes()->GetAdjointSolution(iPoint,valSolution);
+    directSolver->GetNodes()->GetAdjointSolution(iPoint, valSolution);
 
     /*--- Relax and store the adjoint solution, compute the residuals. ---*/
 
     for (auto iVar = 0u; iVar < nVar; iVar++) {
-      su2double valResidual = valSolution[iVar]-nodes->GetSolutionOld(iPoint,iVar);
-      nodes->AddSolution(iPoint, iVar, relax*valResidual);
+      su2double valResidual = valSolution[iVar] - nodes->GetSolutionOld(iPoint, iVar);
+      nodes->AddSolution(iPoint, iVar, relax * valResidual);
 
       if (iPoint < nPointDomain) {
         /*--- "Add" valResidual at (iPoint,iVar) to local valResidual variables. ---*/
-        ResidualReductionsPerThread(iPoint,iVar,valResidual,resRMS,resMax,idxMax);
+        ResidualReductionsPerThread(iPoint, iVar, valResidual, resRMS, resMax, idxMax);
       }
     }
   }
@@ -397,7 +392,7 @@ void CDiscAdjSolver::ExtractAdjointSolution(CGeometry *geometry, CConfig *config
   if (crossTerm) return;
 
   /*--- "Add" residuals from all threads to global residual variables. ---*/
-  ResidualReductionsFromAllThreads(geometry, config, resRMS,resMax,idxMax);
+  ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
 
   SU2_OMP_MASTER {
     SetIterLinSolver(directSolver->system.GetIterations());
@@ -412,8 +407,8 @@ void CDiscAdjSolver::ExtractAdjointSolution(CGeometry *geometry, CConfig *config
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
       su2double valSolution[MAXNVAR] = {0.0};
-      directSolver->GetNodes()->GetAdjointSolutionTimeN(iPoint,valSolution);
-      nodes->SetSolutionTimeN(iPoint,valSolution);
+      directSolver->GetNodes()->GetAdjointSolutionTimeN(iPoint, valSolution);
+      nodes->SetSolutionTimeN(iPoint, valSolution);
     }
     END_SU2_OMP_FOR
 
@@ -427,87 +422,81 @@ void CDiscAdjSolver::ExtractAdjointSolution(CGeometry *geometry, CConfig *config
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
       su2double valSolution[MAXNVAR] = {0.0};
-      directSolver->GetNodes()->GetAdjointSolutionTimeN1(iPoint,valSolution);
-      nodes->SetSolutionTimeN1(iPoint,valSolution);
+      directSolver->GetNodes()->GetAdjointSolutionTimeN1(iPoint, valSolution);
+      nodes->SetSolutionTimeN1(iPoint, valSolution);
     }
     END_SU2_OMP_FOR
 
     AD::EndUseAdjoints();
   }
-
 }
 
-void CDiscAdjSolver::ExtractAdjointVariables(CGeometry *geometry, CConfig *config) {
+void CDiscAdjSolver::ExtractAdjointVariables(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- Extract the adjoint values of the farfield values ---*/
 
-  /*--- Extract the adjoint values of the farfield values ---*/
+    if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS) &&
+        !config->GetBoolTurbomachinery()) {
+      su2double localSensPress, localSensTemp, localSensAoA, localSensMach;
 
-  if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS) && !config->GetBoolTurbomachinery()) {
-    su2double localSensPress, localSensTemp, localSensAoA, localSensMach;
+      localSensMach = SU2_TYPE::GetDerivative(mach);
+      localSensAoA = SU2_TYPE::GetDerivative(alpha);
+      localSensTemp = SU2_TYPE::GetDerivative(temperature);
+      localSensPress = SU2_TYPE::GetDerivative(pressure);
 
-    localSensMach  = SU2_TYPE::GetDerivative(mach);
-    localSensAoA   = SU2_TYPE::GetDerivative(alpha);
-    localSensTemp  = SU2_TYPE::GetDerivative(temperature);
-    localSensPress = SU2_TYPE::GetDerivative(pressure);
+      SU2_MPI::Allreduce(&localSensMach, &totalSensMach, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&localSensAoA, &totalSensAoA, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&localSensTemp, &totalSensTemp, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&localSensPress, &totalSensPress, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    }
 
-    SU2_MPI::Allreduce(&localSensMach,  &totalSensMach,  1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&localSensAoA,   &totalSensAoA,   1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&localSensTemp,  &totalSensTemp,  1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&localSensPress, &totalSensPress, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  }
+    if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS) &&
+        config->GetBoolTurbomachinery()) {
+      su2double localSensBPress, localSensTemperature;
 
-  if ((config->GetKindRegime() == EnumRegime::COMPRESSIBLE) && (kindDirectSolver == RUNTIME_FLOW_SYS) && config->GetBoolTurbomachinery()){
-    su2double localSensBPress, localSensTemperature;
+      localSensBPress = SU2_TYPE::GetDerivative(bPressure);
+      localSensTemperature = SU2_TYPE::GetDerivative(temperature);
 
-    localSensBPress = SU2_TYPE::GetDerivative(bPressure);
-    localSensTemperature = SU2_TYPE::GetDerivative(temperature);
+      SU2_MPI::Allreduce(&localSensBPress, &totalSensBPress, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&localSensTemperature, &totalSensTemp, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    }
 
-    SU2_MPI::Allreduce(&localSensBPress,   &totalSensBPress,   1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&localSensTemperature,   &totalSensTemp,   1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  }
+    if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
+        (kindDirectSolver == RUNTIME_FLOW_SYS && (!config->GetBoolTurbomachinery()))) {
+      su2double localSensModVel, localSensBPress, localSensTemp;
 
-  if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
-      (kindDirectSolver == RUNTIME_FLOW_SYS &&
-       (!config->GetBoolTurbomachinery()))) {
+      localSensModVel = SU2_TYPE::GetDerivative(modVel);
+      localSensBPress = SU2_TYPE::GetDerivative(bPressure);
+      localSensTemp = SU2_TYPE::GetDerivative(temperature);
 
-    su2double localSensModVel, localSensBPress, localSensTemp;
+      SU2_MPI::Allreduce(&localSensModVel, &totalSensModVel, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&localSensBPress, &totalSensBPress, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&localSensTemp, &totalSensTemp, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    }
 
-    localSensModVel = SU2_TYPE::GetDerivative(modVel);
-    localSensBPress = SU2_TYPE::GetDerivative(bPressure);
-    localSensTemp   = SU2_TYPE::GetDerivative(temperature);
+    if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
+        (kindDirectSolver == RUNTIME_RADIATION_SYS && (!config->GetBoolTurbomachinery()))) {
+      su2double localSensTempRad;
+      localSensTempRad = SU2_TYPE::GetDerivative(temperatureRad);
 
-    SU2_MPI::Allreduce(&localSensModVel, &totalSensModVel, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&localSensBPress, &totalSensBPress, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&localSensTemp,   &totalSensTemp,   1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  }
+      SU2_MPI::Allreduce(&localSensTempRad, &totalSensTempRad, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  if ((config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
-      (kindDirectSolver == RUNTIME_RADIATION_SYS &&
-       (!config->GetBoolTurbomachinery()))) {
+      /*--- Store it in the Total_Sens_Temp container so it's accessible without the need of a new method ---*/
+      totalSensTemp = totalSensTempRad;
+    }
 
-    su2double localSensTempRad;
-    localSensTempRad   = SU2_TYPE::GetDerivative(temperatureRad);
-
-    SU2_MPI::Allreduce(&localSensTempRad, &totalSensTempRad, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-
-    /*--- Store it in the Total_Sens_Temp container so it's accessible without the need of a new method ---*/
-    totalSensTemp = totalSensTempRad;
-
-  }
-
-  /*--- Extract here the adjoint values of everything else that is registered as input in RegisterInput. ---*/
-
+    /*--- Extract here the adjoint values of everything else that is registered as input in RegisterInput. ---*/
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CDiscAdjSolver::SetAdjointOutput(CGeometry *geometry, CConfig *config) {
+void CDiscAdjSolver::SetAdjointOutput(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST ||
-                          config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+                         config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
   const bool multizone = config->GetMultizoneProblem();
 
   /*--- Local container to manipulate the adjoint solution. ---*/
@@ -515,71 +504,66 @@ void CDiscAdjSolver::SetAdjointOutput(CGeometry *geometry, CConfig *config) {
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-
     /*--- Get and store the adjoint solution of a point. ---*/
     for (auto iVar = 0u; iVar < nVar; iVar++) {
-      valSolution[iVar] = nodes->GetSolution(iPoint,iVar);
+      valSolution[iVar] = nodes->GetSolution(iPoint, iVar);
     }
 
     /*--- Add dual time contributions to the adjoint solution. Two terms stored for DT-2nd-order. ---*/
     if (dualTime && !multizone) {
       for (auto iVar = 0u; iVar < nVar; iVar++) {
-        valSolution[iVar] += nodes->GetDualTimeDerivative(iPoint,iVar);
+        valSolution[iVar] += nodes->GetDualTimeDerivative(iPoint, iVar);
       }
     }
 
     /*--- Set the adjoint values of the primal solution. ---*/
 
-    directSolver->GetNodes()->SetAdjointSolution(iPoint,valSolution);
+    directSolver->GetNodes()->SetAdjointSolution(iPoint, valSolution);
   }
   END_SU2_OMP_FOR
 
   directSolver->SetAdjointSolutionExtra(nodes->GetSolutionExtra(), config);
 }
 
-void CDiscAdjSolver::SetSensitivity(CGeometry *geometry, CConfig *config, CSolver*) {
+void CDiscAdjSolver::SetSensitivity(CGeometry* geometry, CConfig* config, CSolver*) {
   SU2_ZONE_SCOPED
 
   AD::BeginUseAdjoints();
 
   SU2_OMP_PARALLEL {
+    const bool timeStepping = (config->GetTimeMarching() != TimeMarching::STEADY);
+    const su2double eps = config->GetAdjSharpLimiterCoeff() * config->GetRefElemLength();
 
-  const bool timeStepping = (config->GetTimeMarching() != TimeMarching::STEADY);
-  const su2double eps = config->GetAdjSharpLimiterCoeff()*config->GetRefElemLength();
+    SU2_OMP_FOR_STAT(omp_chunk_size)
+    for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
+      auto coord = geometry->nodes->GetCoord(iPoint);
 
-  SU2_OMP_FOR_STAT(omp_chunk_size)
-  for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
+      for (auto iDim = 0u; iDim < nDim; iDim++) {
+        su2double sensitivity = geometry->nodes->GetAdjointSolution(iPoint, iDim);
+        AD::ResetInput(coord[iDim]);
 
-    auto coord = geometry->nodes->GetCoord(iPoint);
+        /*--- If sharp edge, set the sensitivity to 0 on that region ---*/
 
-    for (auto iDim = 0u; iDim < nDim; iDim++) {
-
-      su2double sensitivity = geometry->nodes->GetAdjointSolution(iPoint, iDim);
-      AD::ResetInput(coord[iDim]);
-
-      /*--- If sharp edge, set the sensitivity to 0 on that region ---*/
-
-      if (config->GetSensRemoveSharp() && geometry->nodes->GetSharpEdgeDistance(iPoint) < eps) {
-        sensitivity = 0.0;
-      }
-      if (!timeStepping) {
-        nodes->SetSensitivity(iPoint,iDim, sensitivity);
-      } else {
-        nodes->SetSensitivity(iPoint,iDim, nodes->GetSensitivity(iPoint,iDim) + sensitivity);
+        if (config->GetSensRemoveSharp() && geometry->nodes->GetSharpEdgeDistance(iPoint) < eps) {
+          sensitivity = 0.0;
+        }
+        if (!timeStepping) {
+          nodes->SetSensitivity(iPoint, iDim, sensitivity);
+        } else {
+          nodes->SetSensitivity(iPoint, iDim, nodes->GetSensitivity(iPoint, iDim) + sensitivity);
+        }
       }
     }
-  }
-  END_SU2_OMP_FOR
+    END_SU2_OMP_FOR
 
-  SetSurfaceSensitivity(geometry, config);
-
+    SetSurfaceSensitivity(geometry, config);
   }
   END_SU2_OMP_PARALLEL
 
   AD::EndUseAdjoints();
 }
 
-void CDiscAdjSolver::SetSurfaceSensitivity(CGeometry *geometry, CConfig *config) {
+void CDiscAdjSolver::SetSurfaceSensitivity(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   SU2_OMP_MASTER
@@ -589,14 +573,12 @@ void CDiscAdjSolver::SetSurfaceSensitivity(CGeometry *geometry, CConfig *config)
   /*--- Loop over boundary markers to select those for Euler walls and NS walls ---*/
 
   for (auto iMarker = 0ul; iMarker < nMarker; iMarker++) {
-
     if (!config->GetSolidWall(iMarker)) continue;
 
     su2double sens = 0.0;
 
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
     for (auto iVertex = 0ul; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
-
       /*--- Projection of the gradient calculated with AD onto the normal vector of the surface ---*/
 
       const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -604,12 +586,12 @@ void CDiscAdjSolver::SetSurfaceSensitivity(CGeometry *geometry, CConfig *config)
 
       su2double sensVertex = 0.0;
       for (auto iDim = 0u; iDim < nDim; iDim++) {
-        sensVertex += normal[iDim] * nodes->GetSensitivity(iPoint,iDim);
+        sensVertex += normal[iDim] * nodes->GetSensitivity(iPoint, iDim);
       }
       sensVertex /= GeometryToolbox::Norm(nDim, normal);
 
       cSensitivity[iMarker][iVertex] = -sensVertex;
-      sens += pow(sensVertex,2);
+      sens += pow(sensVertex, 2);
     }
     END_SU2_OMP_FOR
 
@@ -627,8 +609,7 @@ void CDiscAdjSolver::SetSurfaceSensitivity(CGeometry *geometry, CConfig *config)
     }
   }
 
-  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-  {
+  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     auto local = sensGeo;
     SU2_MPI::Allreduce(local.data(), sensGeo.data(), sensGeo.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
@@ -641,8 +622,9 @@ void CDiscAdjSolver::SetSurfaceSensitivity(CGeometry *geometry, CConfig *config)
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CDiscAdjSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
-                                   unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
+void CDiscAdjSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                   unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                   bool output) {
   SU2_ZONE_SCOPED
 
   SU2_OMP_MASTER
@@ -650,24 +632,24 @@ void CDiscAdjSolver::Preprocessing(CGeometry *geometry, CSolver **solverContaine
   END_SU2_OMP_MASTER
 
   const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+                        (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
 
   if (!dualTime) return;
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
-  for (auto iPoint = 0ul; iPoint<geometry->GetnPoint(); iPoint++) {
+  for (auto iPoint = 0ul; iPoint < geometry->GetnPoint(); iPoint++) {
     const auto solutionN = nodes->GetSolutionTimeN(iPoint);
     const auto solutionN1 = nodes->GetSolutionTimeN1(iPoint);
 
     for (auto iVar = 0u; iVar < nVar; iVar++) {
-      nodes->SetDualTimeDerivative(iPoint, iVar, solutionN[iVar]+nodes->GetDualTimeDerivativeN(iPoint, iVar));
-      nodes->SetDualTimeDerivativeN(iPoint,iVar, solutionN1[iVar]);
+      nodes->SetDualTimeDerivative(iPoint, iVar, solutionN[iVar] + nodes->GetDualTimeDerivativeN(iPoint, iVar));
+      nodes->SetDualTimeDerivativeN(iPoint, iVar, solutionN1[iVar]);
     }
   }
   END_SU2_OMP_FOR
 }
 
-void CDiscAdjSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
+void CDiscAdjSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/

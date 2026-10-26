@@ -31,12 +31,11 @@
 
 const string CSU2MeshFileWriter::FILE_EXT = ".su2";
 
-CSU2MeshFileWriter::CSU2MeshFileWriter(CParallelDataSorter *valDataSorter,
-                                       unsigned short valiZone, unsigned short valnZone) :
-   CFileWriter(valDataSorter, FILE_EXT), iZone(valiZone), nZone(valnZone) {}
+CSU2MeshFileWriter::CSU2MeshFileWriter(CParallelDataSorter* valDataSorter, unsigned short valiZone,
+                                       unsigned short valnZone)
+    : CFileWriter(valDataSorter, FILE_EXT), iZone(valiZone), nZone(valnZone) {}
 
 void CSU2MeshFileWriter::WriteData(string filename) {
-
   /*--- For multizone cases all zones are written into one file, the zones after the first are appended. ---*/
 
   OpenMPIFile(filename, iZone != 0);
@@ -74,7 +73,8 @@ void CSU2MeshFileWriter::WriteData(string filename) {
       data << type << "\t";
       for (auto iNode = 0u; iNode < nPoints; ++iNode)
         data << dataSorter->GetElemConnectivity(type, iElem, iNode) - 1 << "\t";
-      data << nElem + offset << "\n"; nElem++;
+      data << nElem + offset << "\n";
+      nElem++;
     }
   }
 
@@ -92,7 +92,6 @@ void CSU2MeshFileWriter::WriteData(string filename) {
   data << scientific;
 
   for (auto iPoint = 0ul; iPoint < dataSorter->GetnPoints(); iPoint++) {
-
     /*--- Loop over the coordinates and write the values to file. ---*/
 
     for (auto iDim = 0u; iDim < dataSorter->GetnDim(); iDim++) {
@@ -112,7 +111,6 @@ void CSU2MeshFileWriter::WriteData(string filename) {
   ostringstream boundaries;
 
   if (rank == MASTER_NODE) {
-
     /*--- Read the boundary information ---*/
 
     string str = "boundary";
@@ -130,42 +128,40 @@ void CSU2MeshFileWriter::WriteData(string filename) {
 
     string textLine;
     while (getline(inputFile, textLine)) {
-
       /*--- Write the physical boundaries ---*/
 
-      auto position = textLine.find("NMARK=",0);
+      auto position = textLine.find("NMARK=", 0);
 
       if (position == string::npos) continue;
 
-      textLine.erase(0,6);
+      textLine.erase(0, 6);
       const auto nMarker = atoi(textLine.c_str());
       boundaries << "NMARK= " << nMarker << endl;
 
       for (auto iMarker = 0; iMarker < nMarker; iMarker++) {
-
         getline(inputFile, textLine);
-        textLine.erase(0,11);
+        textLine.erase(0, 11);
         for (int iChar = 0; iChar < 20; iChar++) {
           position = textLine.find(' ', 0);
-          if (position != string::npos) textLine.erase(position,1);
+          if (position != string::npos) textLine.erase(position, 1);
           position = textLine.find('\r', 0);
-          if (position != string::npos) textLine.erase(position,1);
+          if (position != string::npos) textLine.erase(position, 1);
           position = textLine.find('\n', 0);
-          if (position != string::npos) textLine.erase(position,1);
+          if (position != string::npos) textLine.erase(position, 1);
         }
         string markerTag = textLine;
 
         /*--- Standart physical boundary ---*/
 
-        getline (inputFile, textLine);
+        getline(inputFile, textLine);
 
-        textLine.erase(0,13);
+        textLine.erase(0, 13);
         const auto nElemBound = atoi(textLine.c_str());
         boundaries << "MARKER_TAG= " << markerTag << endl;
-        boundaries << "MARKER_ELEMS= " << nElemBound<< endl;
-        getline (inputFile, textLine);
+        boundaries << "MARKER_ELEMS= " << nElemBound << endl;
+        getline(inputFile, textLine);
 
-        textLine.erase(0,8);
+        textLine.erase(0, 8);
         const auto sendTo = atoi(textLine.c_str());
 
         if (markerTag == "SEND_RECEIVE") {
@@ -173,7 +169,6 @@ void CSU2MeshFileWriter::WriteData(string filename) {
         }
 
         for (auto iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
-
           getline(inputFile, textLine);
           istringstream boundLine(textLine);
 
@@ -183,24 +178,29 @@ void CSU2MeshFileWriter::WriteData(string filename) {
           unsigned long vnodes[4] = {0};
 
           switch (vtkType) {
-          case LINE:
-          case VERTEX:
-            boundLine >> vnodes[0]; boundLine >> vnodes[1];
-            boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\n";
-            break;
-          case TRIANGLE:
-            boundLine >> vnodes[0]; boundLine >> vnodes[1]; boundLine >> vnodes[2];
-            boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\t" << vnodes[2] << "\n";
-            break;
-          case QUADRILATERAL:
-            boundLine >> vnodes[0]; boundLine >> vnodes[1]; boundLine >> vnodes[2]; boundLine >> vnodes[3];
-            boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\t" << vnodes[2] << "\t" << vnodes[3] << "\n";
-            break;
+            case LINE:
+            case VERTEX:
+              boundLine >> vnodes[0];
+              boundLine >> vnodes[1];
+              boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\n";
+              break;
+            case TRIANGLE:
+              boundLine >> vnodes[0];
+              boundLine >> vnodes[1];
+              boundLine >> vnodes[2];
+              boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\t" << vnodes[2] << "\n";
+              break;
+            case QUADRILATERAL:
+              boundLine >> vnodes[0];
+              boundLine >> vnodes[1];
+              boundLine >> vnodes[2];
+              boundLine >> vnodes[3];
+              boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\t" << vnodes[2] << "\t" << vnodes[3] << "\n";
+              break;
           }
         }
       }
     }
-
   }
 
   /*--- Only the master node has this text, the other ranks write nothing. ---*/

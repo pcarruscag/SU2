@@ -29,27 +29,24 @@
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 #include <numeric>
 
-CFVMDataSorter::CFVMDataSorter(CConfig *config, CGeometry *geometry, const vector<string> &valFieldNames) :
-  CParallelDataSorter(config, valFieldNames){
-
+CFVMDataSorter::CFVMDataSorter(CConfig* config, CGeometry* geometry, const vector<string>& valFieldNames)
+    : CParallelDataSorter(config, valFieldNames) {
   nDim = geometry->GetnDim();
 
   std::vector<unsigned long> globalID;
 
   nGlobalPointBeforeSort = geometry->GetGlobalNPointDomain();
-  nLocalPointsBeforeSort  = geometry->GetnPointDomain();
+  nLocalPointsBeforeSort = geometry->GetnPointDomain();
 
   localHalo.resize(geometry->GetnPoint());
 
-  for (unsigned long iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++){
-
+  for (unsigned long iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
     /*--- Store the global IDs ---*/
 
     globalID.push_back(geometry->nodes->GetGlobalIndex(iPoint));
 
     localHalo[iPoint] = !geometry->nodes->GetDomain(iPoint);
   }
-
 
   /*--- Search all send/recv boundaries on this partition for halo cells. In
    particular, consider only the recv conditions (these are the true halo
@@ -65,11 +62,9 @@ CFVMDataSorter::CFVMDataSorter(CConfig *config, CGeometry *geometry, const vecto
   /*--- Prepare the send buffers ---*/
 
   PrepareSendBuffers(globalID);
-
 }
 
-void CFVMDataSorter::SetHaloPoints(CGeometry *geometry, CConfig *config){
-
+void CFVMDataSorter::SetHaloPoints(CGeometry* geometry, CConfig* config) {
   unsigned long iPoint, iVertex;
   unsigned short iMarker;
   int sendRecv, recvFrom;
@@ -78,7 +73,7 @@ void CFVMDataSorter::SetHaloPoints(CGeometry *geometry, CConfig *config){
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
     if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) {
       sendRecv = config->GetMarkerAllSendRecv(iMarker);
-      recvFrom = abs(sendRecv)-1;
+      recvFrom = abs(sendRecv) - 1;
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -97,38 +92,33 @@ void CFVMDataSorter::SetHaloPoints(CGeometry *geometry, CConfig *config){
   }
 }
 
-void CFVMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) {
-
+void CFVMDataSorter::SortConnectivity(CConfig* config, CGeometry* geometry, bool valSort) {
   /*--- Sort connectivity for each type of element (excluding halos). Note
    In these routines, we sort the connectivity into a linear partitioning
    across all processors based on the global index of the grid nodes. ---*/
 
   nElemPerType.fill(0);
 
-  SortVolumetricConnectivity(config, geometry, TRIANGLE,      valSort);
+  SortVolumetricConnectivity(config, geometry, TRIANGLE, valSort);
   SortVolumetricConnectivity(config, geometry, QUADRILATERAL, valSort);
-  SortVolumetricConnectivity(config, geometry, TETRAHEDRON,   valSort);
-  SortVolumetricConnectivity(config, geometry, HEXAHEDRON,    valSort);
-  SortVolumetricConnectivity(config, geometry, PRISM,         valSort);
-  SortVolumetricConnectivity(config, geometry, PYRAMID,       valSort);
+  SortVolumetricConnectivity(config, geometry, TETRAHEDRON, valSort);
+  SortVolumetricConnectivity(config, geometry, HEXAHEDRON, valSort);
+  SortVolumetricConnectivity(config, geometry, PRISM, valSort);
+  SortVolumetricConnectivity(config, geometry, PYRAMID, valSort);
 
   SetTotalElements();
 
   connectivitySorted = true;
-
 }
 
-void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
-                                         CGeometry *geometry,
-                                         unsigned short elemType,
-                                         bool valSort) {
-
+void CFVMDataSorter::SortVolumetricConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType,
+                                                bool valSort) {
   unsigned long iProcessor;
   unsigned short nodesPerElement = 0;
   unsigned long iPoint, jPoint;
   unsigned long nElemTotal = 0, globalIndex;
 
-  int *connElem  = nullptr;
+  int* connElem = nullptr;
 
 #ifdef HAVE_MPI
   SU2_MPI::Request *sendReq, *recvReq;
@@ -171,19 +161,19 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
    nodes, i.e., rank 0 holds the first nPoint()/nProcessors nodes.
    First, initialize a counter and flag. ---*/
 
-  int *nElemFlag = new int[size]();
+  int* nElemFlag = new int[size]();
 
-  for (int ii=0; ii < size; ii++) {
+  for (int ii = 0; ii < size; ii++) {
     nElemSend[ii] = 0;
     nElemCum[ii] = 0;
-    nElemFlag[ii]= -1;
+    nElemFlag[ii] = -1;
   }
-  nElemSend[size] = 0; nElemCum[size] = 0;
+  nElemSend[size] = 0;
+  nElemCum[size] = 0;
 
-  for (int ii = 0; ii < (int)geometry->GetnElem(); ii++ ) {
+  for (int ii = 0; ii < (int)geometry->GetnElem(); ii++) {
     if (geometry->elem[ii]->GetVTKType() == elemType) {
-      for ( int jj = 0; jj < nodesPerElement; jj++ ) {
-
+      for (int jj = 0; jj < nodesPerElement; jj++) {
         /*--- Get the valIndex of the current point. ---*/
 
         iPoint = geometry->elem[ii]->GetNode(jj);
@@ -210,15 +200,13 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
           iProcessor = rank;
         }
 
-
         /*--- If we have not visited this element yet, increment our
          number of elements that must be sent to a particular proc. ---*/
 
         if ((nElemFlag[iProcessor] != ii)) {
           nElemFlag[iProcessor] = ii;
-          nElemSend[iProcessor+1]++;
+          nElemSend[iProcessor + 1]++;
         }
-
       }
     }
   }
@@ -227,8 +215,7 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElemSend[1]), 1, MPI_INT,
-                    &(nElemCum[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nElemSend[1]), 1, MPI_INT, &(nElemCum[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -236,20 +223,20 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (int ii=0; ii < size; ii++) nElemFlag[ii] = -1;
+  for (int ii = 0; ii < size; ii++) nElemFlag[ii] = -1;
 
   for (int ii = 0; ii < size; ii++) {
-    if ((ii != rank) && (nElemSend[ii+1] > 0)) nSends++;
-    if ((ii != rank) && (nElemCum[ii+1] > 0)) nRecvs++;
+    if ((ii != rank) && (nElemSend[ii + 1] > 0)) nSends++;
+    if ((ii != rank) && (nElemCum[ii + 1] > 0)) nRecvs++;
 
-    nElemSend[ii+1] += nElemSend[ii];
-    nElemCum[ii+1] += nElemCum[ii];
+    nElemSend[ii + 1] += nElemSend[ii];
+    nElemCum[ii + 1] += nElemCum[ii];
   }
 
   /*--- Allocate memory to hold the connectivity that we are
    sending. ---*/
 
-  auto connSend = new unsigned long[nodesPerElement*nElemSend[size]]();
+  auto connSend = new unsigned long[nodesPerElement * nElemSend[size]]();
 
   /*--- Allocate arrays for storing halo flags. ---*/
 
@@ -258,19 +245,18 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
   /*--- Create an valIndex variable to keep track of our valIndex
    position as we load up the send buffer. ---*/
 
-  auto *valIndex = new unsigned long[size]();
-  for (int ii=0; ii < size; ii++) valIndex[ii] = nodesPerElement*nElemSend[ii];
+  auto* valIndex = new unsigned long[size]();
+  for (int ii = 0; ii < size; ii++) valIndex[ii] = nodesPerElement * nElemSend[ii];
 
-  auto *haloIndex = new unsigned long[size]();
-  for (int ii=0; ii < size; ii++) haloIndex[ii] = nElemSend[ii];
+  auto* haloIndex = new unsigned long[size]();
+  for (int ii = 0; ii < size; ii++) haloIndex[ii] = nElemSend[ii];
 
   /*--- Loop through our elements and load the elems and their
    additional data that we will send to the other procs. ---*/
 
   for (int ii = 0; ii < (int)geometry->GetnElem(); ii++) {
     if (geometry->elem[ii]->GetVTKType() == elemType) {
-      for ( int jj = 0; jj < nodesPerElement; jj++ ) {
-
+      for (int jj = 0; jj < nodesPerElement; jj++) {
         /*--- Get the valIndex of the current point. ---*/
 
         iPoint = geometry->elem[ii]->GetNode(jj);
@@ -300,7 +286,6 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
         /*--- Load connectivity into the buffer for sending ---*/
 
         if (nElemFlag[iProcessor] != ii) {
-
           nElemFlag[iProcessor] = ii;
           unsigned long nn = valIndex[iProcessor];
           unsigned long mm = haloIndex[iProcessor];
@@ -309,7 +294,8 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
 
           for (int kk = 0; kk < nodesPerElement; kk++) {
             iPoint = geometry->elem[ii]->GetNode(kk);
-            connSend[nn] = geometry->nodes->GetGlobalIndex(iPoint); nn++;
+            connSend[nn] = geometry->nodes->GetGlobalIndex(iPoint);
+            nn++;
 
             /*--- Check if this is a halo node. If so, flag this element
              as a halo cell. We will use this later to sort and remove
@@ -322,9 +308,8 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
 
           /*--- Increment the valIndex by the message length ---*/
 
-          valIndex[iProcessor]    += nodesPerElement;
+          valIndex[iProcessor] += nodesPerElement;
           haloIndex[iProcessor]++;
-
         }
       }
     }
@@ -332,35 +317,34 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
 
   /*--- Free memory after loading up the send buffer. ---*/
 
-  delete [] valIndex;
-  delete [] haloIndex;
+  delete[] valIndex;
+  delete[] haloIndex;
 
   /*--- Allocate the memory that we need for receiving the conn
    values and then cue up the non-blocking receives. Note that
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  auto connRecv = new unsigned long[nodesPerElement*nElemCum[size]]();
+  auto connRecv = new unsigned long[nodesPerElement * nElemCum[size]]();
 
   auto haloRecv = new unsigned short[nElemCum[size]]();
 
 #ifdef HAVE_MPI
 
-  sendReq = new SU2_MPI::Request[2*nSends];
-  recvReq = new SU2_MPI::Request[2*nRecvs];
+  sendReq = new SU2_MPI::Request[2 * nSends];
+  recvReq = new SU2_MPI::Request[2 * nRecvs];
 
   /*--- Launch the non-blocking recv's for the connectivity. ---*/
 
   unsigned long iMessage = 0;
-  for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElemCum[ii+1] > nElemCum[ii])) {
-      int ll     = nodesPerElement*nElemCum[ii];
-      int kk     = nElemCum[ii+1] - nElemCum[ii];
-      int count  = nodesPerElement*kk;
+  for (int ii = 0; ii < size; ii++) {
+    if ((ii != rank) && (nElemCum[ii + 1] > nElemCum[ii])) {
+      int ll = nodesPerElement * nElemCum[ii];
+      int kk = nElemCum[ii + 1] - nElemCum[ii];
+      int count = nodesPerElement * kk;
       int source = ii;
-      int tag    = ii + 1;
-      SU2_MPI::Irecv(&(connRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(recvReq[iMessage]));
+      int tag = ii + 1;
+      SU2_MPI::Irecv(&(connRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag, SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -368,15 +352,14 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
   /*--- Launch the non-blocking sends of the connectivity. ---*/
 
   iMessage = 0;
-  for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElemSend[ii+1] > nElemSend[ii])) {
-      int ll = nodesPerElement*nElemSend[ii];
-      int kk = nElemSend[ii+1] - nElemSend[ii];
-      int count  = nodesPerElement*kk;
+  for (int ii = 0; ii < size; ii++) {
+    if ((ii != rank) && (nElemSend[ii + 1] > nElemSend[ii])) {
+      int ll = nodesPerElement * nElemSend[ii];
+      int kk = nElemSend[ii + 1] - nElemSend[ii];
+      int count = nodesPerElement * kk;
       int dest = ii;
-      int tag    = rank + 1;
-      SU2_MPI::Isend(&(connSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(sendReq[iMessage]));
+      int tag = rank + 1;
+      SU2_MPI::Isend(&(connSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag, SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -384,15 +367,15 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
   /*--- Repeat the process to communicate the halo flags. ---*/
 
   iMessage = 0;
-  for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElemCum[ii+1] > nElemCum[ii])) {
-      int ll     = nElemCum[ii];
-      int kk     = nElemCum[ii+1] - nElemCum[ii];
-      int count  = kk;
+  for (int ii = 0; ii < size; ii++) {
+    if ((ii != rank) && (nElemCum[ii + 1] > nElemCum[ii])) {
+      int ll = nElemCum[ii];
+      int kk = nElemCum[ii + 1] - nElemCum[ii];
+      int count = kk;
       int source = ii;
-      int tag    = ii + 1;
-      SU2_MPI::Irecv(&(haloRecv[ll]), count, MPI_UNSIGNED_SHORT, source, tag,
-                     SU2_MPI::GetComm(), &(recvReq[iMessage+nRecvs]));
+      int tag = ii + 1;
+      SU2_MPI::Irecv(&(haloRecv[ll]), count, MPI_UNSIGNED_SHORT, source, tag, SU2_MPI::GetComm(),
+                     &(recvReq[iMessage + nRecvs]));
       iMessage++;
     }
   }
@@ -400,15 +383,15 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
   /*--- Launch the non-blocking sends of the halo flags. ---*/
 
   iMessage = 0;
-  for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElemSend[ii+1] > nElemSend[ii])) {
+  for (int ii = 0; ii < size; ii++) {
+    if ((ii != rank) && (nElemSend[ii + 1] > nElemSend[ii])) {
       int ll = nElemSend[ii];
-      int kk = nElemSend[ii+1] - nElemSend[ii];
-      int count  = kk;
-      int dest   = ii;
-      int tag    = rank + 1;
-      SU2_MPI::Isend(&(haloSend[ll]), count, MPI_UNSIGNED_SHORT, dest, tag,
-                     SU2_MPI::GetComm(), &(sendReq[iMessage+nSends]));
+      int kk = nElemSend[ii + 1] - nElemSend[ii];
+      int count = kk;
+      int dest = ii;
+      int tag = rank + 1;
+      SU2_MPI::Isend(&(haloSend[ll]), count, MPI_UNSIGNED_SHORT, dest, tag, SU2_MPI::GetComm(),
+                     &(sendReq[iMessage + nSends]));
       iMessage++;
     }
   }
@@ -416,31 +399,29 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  int mm = nodesPerElement*nElemCum[rank];
-  int ll = nodesPerElement*nElemSend[rank];
-  int kk = nodesPerElement*nElemSend[rank+1];
+  int mm = nodesPerElement * nElemCum[rank];
+  int ll = nodesPerElement * nElemSend[rank];
+  int kk = nodesPerElement * nElemSend[rank + 1];
 
-  for (int nn=ll; nn<kk; nn++, mm++) connRecv[mm] = connSend[nn];
+  for (int nn = ll; nn < kk; nn++, mm++) connRecv[mm] = connSend[nn];
 
   mm = nElemCum[rank];
   ll = nElemSend[rank];
-  kk = nElemSend[rank+1];
+  kk = nElemSend[rank + 1];
 
-  for (int nn=ll; nn<kk; nn++, mm++) haloRecv[mm] = haloSend[nn];
+  for (int nn = ll; nn < kk; nn++, mm++) haloRecv[mm] = haloSend[nn];
 
-  /*--- Wait for the non-blocking sends and recvs to complete. ---*/
+    /*--- Wait for the non-blocking sends and recvs to complete. ---*/
 
 #ifdef HAVE_MPI
-  int number = 2*nSends;
-  for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, sendReq, &ind, &status);
+  int number = 2 * nSends;
+  for (int ii = 0; ii < number; ii++) SU2_MPI::Waitany(number, sendReq, &ind, &status);
 
-  number = 2*nRecvs;
-  for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, recvReq, &ind, &status);
+  number = 2 * nRecvs;
+  for (int ii = 0; ii < number; ii++) SU2_MPI::Waitany(number, recvReq, &ind, &status);
 
-  delete [] sendReq;
-  delete [] recvReq;
+  delete[] sendReq;
+  delete[] recvReq;
 #endif
 
   /*--- Store the connectivity for this rank in the proper data
@@ -448,13 +429,14 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
    to the connectivity for vizualization packages. First, allocate
    appropriate amount of memory for this section. ---*/
 
-  if (nElemCum[size] > 0) connElem = new int[nodesPerElement*nElemCum[size]]();
-  int count = 0; nElemTotal = 0;
+  if (nElemCum[size] > 0) connElem = new int[nodesPerElement * nElemCum[size]]();
+  int count = 0;
+  nElemTotal = 0;
   for (int ii = 0; ii < nElemCum[size]; ii++) {
     if (!haloRecv[ii]) {
       nElemTotal++;
       for (int jj = 0; jj < nodesPerElement; jj++) {
-        connElem[count] = (int)connRecv[ii*nodesPerElement+jj] + 1;
+        connElem[count] = (int)connRecv[ii * nodesPerElement + jj] + 1;
         count++;
       }
     }
@@ -467,27 +449,27 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
 
   switch (elemType) {
     case TRIANGLE:
-      delete [] connTriaPar;
+      delete[] connTriaPar;
       connTriaPar = connElem;
       break;
     case QUADRILATERAL:
-      delete [] connQuadPar;
+      delete[] connQuadPar;
       connQuadPar = connElem;
       break;
     case TETRAHEDRON:
-      delete [] connTetrPar;
+      delete[] connTetrPar;
       connTetrPar = connElem;
       break;
     case HEXAHEDRON:
-      delete [] connHexaPar;
+      delete[] connHexaPar;
       connHexaPar = connElem;
       break;
     case PRISM:
-      delete [] connPrisPar;
+      delete[] connPrisPar;
       connPrisPar = connElem;
       break;
     case PYRAMID:
-      delete [] connPyraPar;
+      delete[] connPyraPar;
       connPyraPar = connElem;
       break;
     default:
@@ -497,10 +479,9 @@ void CFVMDataSorter::SortVolumetricConnectivity(CConfig *config,
 
   /*--- Free temporary memory from communications ---*/
 
-  delete [] connSend;
-  delete [] connRecv;
-  delete [] haloSend;
-  delete [] haloRecv;
-  delete [] nElemFlag;
-
+  delete[] connSend;
+  delete[] connRecv;
+  delete[] haloSend;
+  delete[] haloRecv;
+  delete[] nElemFlag;
 }

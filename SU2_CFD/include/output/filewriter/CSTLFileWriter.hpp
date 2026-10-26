@@ -35,41 +35,49 @@
  * \author T. Kattmann, T. Albring
  * \version 8.5.0 "Harrier"
  */
-class CSTLFileWriter final : public CFileWriter{
-private:
-
+class CSTLFileWriter final : public CFileWriter {
+ private:
   /*--- Variables for reprocessing element connectivity. ---*/
 
-  vector<unsigned long> haloNodes; /*!< \brief Set of global renumbered node numbers which the current rank refers to via an element, but does not own. Happens on process borders.
-                                                Only one process has the 'border' element so that it is not printed twice. */
-  unsigned long numHaloNodes; /*!< \brief Total number of halo nodes this process should receive, i.e. number it needs to acces but doesn't know the data of. */
-  /*--- Fields for the first MPI::Alltoallv: Afterwards each process knows the global renumbered node ID's it has to send and to which proc to send. ---*/
-  vector<unsigned long> sortedHaloNodes; /*!< \brief Holds same data as `halo_nodes` but as a vector instead of a set. */
+  vector<unsigned long> haloNodes; /*!< \brief Set of global renumbered node numbers which the current rank refers to
+                                      via an element, but does not own. Happens on process borders. Only one process has
+                                      the 'border' element so that it is not printed twice. */
+  unsigned long numHaloNodes; /*!< \brief Total number of halo nodes this process should receive, i.e. number it needs
+                                 to acces but doesn't know the data of. */
+  /*--- Fields for the first MPI::Alltoallv: Afterwards each process knows the global renumbered node ID's it has to
+   * send and to which proc to send. ---*/
+  vector<unsigned long>
+      sortedHaloNodes;           /*!< \brief Holds same data as `halo_nodes` but as a vector instead of a set. */
   vector<int> numNodesToReceive; /*!< \brief Number of points to receive from each process. */
   vector<int> nodesToReceiveDisplacements; /*!< \brief Displacements vector for MPI::AlltoAllv command. */
-  vector<unsigned long> nodesToSend; /*!< \brief Vector of global renumbered node numbers which the current rank owns, and another rank needs for connectivity. */
-  vector<int> numNodesToSend; /*!< \brief Number of points to to send to each process. */
+  vector<unsigned long> nodesToSend; /*!< \brief Vector of global renumbered node numbers which the current rank owns,
+                                        and another rank needs for connectivity. */
+  vector<int> numNodesToSend;        /*!< \brief Number of points to to send to each process. */
   vector<int> nodesToSendDisplacements; /*!< \brief Displacements vector for MPI::AlltoAllv command. */
-  /*--- Fields for the second MPI::Alltoallv: Afterwards, `halo_var_data` holds the correct coordinate data of halo points of this process. ---*/
-  vector<passivedouble> dataToSend; /*!< \brief Holds the halo-point coordinates for other ranks which are owned by this rank. These are communicated. */
-  vector<int> numValuesToSend; /*!< \brief Number of Coord values to send to each process. */
+  /*--- Fields for the second MPI::Alltoallv: Afterwards, `halo_var_data` holds the correct coordinate data of halo
+   * points of this process. ---*/
+  vector<passivedouble> dataToSend; /*!< \brief Holds the halo-point coordinates for other ranks which are owned by this
+                                       rank. These are communicated. */
+  vector<int> numValuesToSend;      /*!< \brief Number of Coord values to send to each process. */
   vector<int> valuesToSendDisplacements; /*!< \brief Displacements vector for MPI::AlltoAllv command. */
-  vector<passivedouble> haloVarData; /*!< \brief Holds the halo-point coordinates for this rank received from other ranks. */
-  vector<int> numValuesToReceive; /*!< \brief Number of Coord values to receive from each process. */
+  vector<passivedouble>
+      haloVarData; /*!< \brief Holds the halo-point coordinates for this rank received from other ranks. */
+  vector<int> numValuesToReceive;           /*!< \brief Number of Coord values to receive from each process. */
   vector<int> valuesToReceiveDisplacements; /*!< \brief Displacements vector for MPI::AlltoAllv command. */
 
   /*--- Variables for gathering the triangle data in one array. ---*/
-  unsigned long *buffRecvTriaCount = nullptr; /*!< \brief Array with number of triangles which each processor has. (Note: Quads are split into two Tris)  */
-  unsigned long maxNLocalTriaAll; /*!< \brief Largest Tri count of all processors. */
-  su2double *buffSendCoords = nullptr; /*!< \brief Array holding Coordinate data of one processor. 3 consecutive doubles make a point and 3 consecutive points make a Tri. */
-  su2double *buffRecvCoords = nullptr; /*!< \brief Array holding Coordinate data of all processors. 3 consecutive doubles make a point and 3 consecutive points make a Tri. */
+  unsigned long* buffRecvTriaCount = nullptr; /*!< \brief Array with number of triangles which each processor has.
+                                                 (Note: Quads are split into two Tris)  */
+  unsigned long maxNLocalTriaAll;             /*!< \brief Largest Tri count of all processors. */
+  su2double* buffSendCoords = nullptr; /*!< \brief Array holding Coordinate data of one processor. 3 consecutive doubles
+                                          make a point and 3 consecutive points make a Tri. */
+  su2double* buffRecvCoords = nullptr; /*!< \brief Array holding Coordinate data of all processors. 3 consecutive
+                                          doubles make a point and 3 consecutive points make a Tri. */
 
-public:
-
+ public:
   const static string FILE_EXT; /*!< \brief File extension ".stl". */
 
-private:
-
+ private:
   /*!
    * \brief Recompute Tri/Quad element connectivity between processor borders.
    */
@@ -81,14 +89,11 @@ private:
   void GatherCoordData();
 
   /*!
-   * \brief Write element coordinate data into a send-buffer in 'triangle order' (i.e. 3 points with 3 coords consecutively).
-   * \param[in] elemType - Either TRIANGLE or QUADRILATERAL
-   * \param[in] nLocalElements - number of elements of elemType
-   * \param[in] startIndex - index to start writing into buffSendCoords
+   * \brief Write element coordinate data into a send-buffer in 'triangle order' (i.e. 3 points with 3 coords
+   * consecutively). \param[in] elemType - Either TRIANGLE or QUADRILATERAL \param[in] nLocalElements - number of
+   * elements of elemType \param[in] startIndex - index to start writing into buffSendCoords
    */
-  void StoreCoordData(enum GeoType elemType,
-                      unsigned long nLocalElements,
-                      unsigned long startIndex);
+  void StoreCoordData(enum GeoType elemType, unsigned long nLocalElements, unsigned long startIndex);
 
   /*!
    * \brief Get the halo-node value of a global renumbered Point for a specific variable.
@@ -98,8 +103,7 @@ private:
    */
   passivedouble GetHaloNodeValue(unsigned long globalNodeNumber, unsigned short iVar);
 
-public:
-
+ public:
   /*!
    * \brief Construct a file writer using field name and the data sorter.
    * \param[in] valDataSorter - The parallel sorted data to write
@@ -115,7 +119,5 @@ public:
    * \brief Write sorted data to file in STL file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };
-

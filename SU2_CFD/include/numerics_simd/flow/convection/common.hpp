@@ -48,19 +48,13 @@
  * \param[out] nonPhysical - Signals that the edge is treated as non-physical.
  * \return Pair of primitive variables.
  */
-template<class ReconVarType, class PrimVarType, size_t nDim, class VariableType>
-FORCEINLINE CPair<ReconVarType> ReconstructPrimitives(const Int& iEdge,
-                                                      const Int& iPoint, const Int& jPoint,
-                                                      const su2double& gamma,
-                                                      const su2double& gasConst,
-                                                      const bool muscl,
-                                                      const su2double& kappa,
-                                                      const su2double& umusclRamp,
-                                                      const LIMITER limiterType,
-                                                      const CPair<PrimVarType>& v1st,
-                                                      const VectorDbl<nDim>& vectorIj,
-                                                      const VariableType& solution,
-                                                      Double& nonPhysical) {
+template <class ReconVarType, class PrimVarType, size_t nDim, class VariableType>
+FORCEINLINE CPair<ReconVarType> ReconstructPrimitives(const Int& iEdge, const Int& iPoint, const Int& jPoint,
+                                                      const su2double& gamma, const su2double& gasConst,
+                                                      const bool muscl, const su2double& kappa,
+                                                      const su2double& umusclRamp, const LIMITER limiterType,
+                                                      const CPair<PrimVarType>& v1st, const VectorDbl<nDim>& vectorIj,
+                                                      const VariableType& solution, Double& nonPhysical) {
   static_assert(ReconVarType::N_VAR <= PrimVarType::N_VAR);
 
   const auto& gradients = solution.GetGradientReconstruction();
@@ -96,32 +90,31 @@ FORCEINLINE CPair<ReconVarType> ReconstructPrimitives(const Int& iEdge,
     }
 
     /*--- Detect a non-physical reconstruction based on negative pressure or density. ---*/
-    const Double negPOrRho = fmax(fmin(v.i.Pressure(), v.j.Pressure()) < 0.0,
-                                     fmin(v.i.Density(), v.j.Density()) < 0.0);
+    const Double negPOrRho = fmax(fmin(v.i.Pressure(), v.j.Pressure()) < 0.0, fmin(v.i.Density(), v.j.Density()) < 0.0);
     /*--- Test the sign of the Roe-averaged speed of sound. ---*/
     const Double r = sqrt(abs(v.j.Density() / v.i.Density()));
     /*--- Delay dividing by r+1 until comparing enthalpy and velocity magnitude. ---*/
-    const Double enthalpy = r*v.j.Enthalpy() + v.i.Enthalpy();
+    const Double enthalpy = r * v.j.Enthalpy() + v.i.Enthalpy();
     Double vSquared = 0.0;
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      vSquared += pow(r*v.j.Velocity(iDim) + v.i.Velocity(iDim), 2);
+      vSquared += pow(r * v.j.Velocity(iDim) + v.i.Velocity(iDim), 2);
     }
     /*--- Multiply enthalpy by r+1 since v^2 was not divided by (r+1)^2.
      * Note: a = sqrt((gamma-1) * (H - 0.5 * v^2)) ---*/
-    const Double negSoundSpeed = enthalpy * (r+1) < 0.5 * vSquared;
+    const Double negSoundSpeed = enthalpy * (r + 1) < 0.5 * vSquared;
 
     /*--- Revert to first order if the state is non-physical. ---*/
     nonPhysical = fmax(negPOrRho, negSoundSpeed);
     /*--- Handle SIMD dimensions 1 by 1. ---*/
     for (size_t k = 0; k < Double::SIZE; ++k) {
       nonPhysical[k] = solution.UpdateNonPhysicalEdgeCounter(iEdge[k], nonPhysical[k]);
-      nonPhysical[k] = fmax(nonPhysical[k],
-          fmax(solution.outlierMitigation(iPoint[k]),
-               solution.outlierMitigation(jPoint[k])) / VariableType::MAX_OUTLIER_MITIGATION);
+      nonPhysical[k] =
+          fmax(nonPhysical[k], fmax(solution.outlierMitigation(iPoint[k]), solution.outlierMitigation(jPoint[k])) /
+                                   VariableType::MAX_OUTLIER_MITIGATION);
     }
     for (size_t iVar = 0; iVar < ReconVarType::N_VAR; ++iVar) {
-      v.i.all(iVar) = nonPhysical * v1st.i.all(iVar) + (1-nonPhysical) * v.i.all(iVar);
-      v.j.all(iVar) = nonPhysical * v1st.j.all(iVar) + (1-nonPhysical) * v.j.all(iVar);
+      v.i.all(iVar) = nonPhysical * v1st.i.all(iVar) + (1 - nonPhysical) * v.i.all(iVar);
+      v.j.all(iVar) = nonPhysical * v1st.j.all(iVar) + (1 - nonPhysical) * v.j.all(iVar);
     }
   } else {
     nonPhysical = 0;
@@ -132,61 +125,61 @@ FORCEINLINE CPair<ReconVarType> ReconstructPrimitives(const Int& iEdge,
 /*!
  * \brief Compute and return the P tensor (compressible flow, ideal gas).
  */
-template<size_t nDim, class RandomAccessIterator>
-FORCEINLINE MatrixDbl<nDim+2> PMatrix(const Double& gamma, const Double& density, const RandomAccessIterator& velocity,
-                                      const Double& projVel, const Double& speedSound, const VectorDbl<nDim>& normal) {
-  MatrixDbl<nDim+2> pMat;
-  const Double vel2 = 0.5*SquaredNorm<nDim>(velocity);
+template <size_t nDim, class RandomAccessIterator>
+FORCEINLINE MatrixDbl<nDim + 2> PMatrix(const Double& gamma, const Double& density,
+                                        const RandomAccessIterator& velocity, const Double& projVel,
+                                        const Double& speedSound, const VectorDbl<nDim>& normal) {
+  MatrixDbl<nDim + 2> pMat;
+  const Double vel2 = 0.5 * SquaredNorm<nDim>(velocity);
 
   if (nDim == 2) {
-    pMat(0,0) = 1.0;
-    pMat(0,1) = 0.0;
+    pMat(0, 0) = 1.0;
+    pMat(0, 1) = 0.0;
 
-    pMat(1,0) = velocity[0];
-    pMat(1,1) = density*normal(1);
+    pMat(1, 0) = velocity[0];
+    pMat(1, 1) = density * normal(1);
 
-    pMat(2,0) = velocity[1];
-    pMat(2,1) = -density*normal(0);
+    pMat(2, 0) = velocity[1];
+    pMat(2, 1) = -density * normal(0);
 
-    pMat(3,0) = vel2;
-    pMat(3,1) = density*(velocity[0]*normal(1) - velocity[1]*normal(0));
-  }
-  else {
-    pMat(0,0) = normal(0);
-    pMat(0,1) = normal(1);
-    pMat(0,2) = normal(2);
+    pMat(3, 0) = vel2;
+    pMat(3, 1) = density * (velocity[0] * normal(1) - velocity[1] * normal(0));
+  } else {
+    pMat(0, 0) = normal(0);
+    pMat(0, 1) = normal(1);
+    pMat(0, 2) = normal(2);
 
-    pMat(1,0) = velocity[0]*normal(0);
-    pMat(1,1) = velocity[0]*normal(1) - density*normal(2);
-    pMat(1,2) = velocity[0]*normal(2) + density*normal(1);
+    pMat(1, 0) = velocity[0] * normal(0);
+    pMat(1, 1) = velocity[0] * normal(1) - density * normal(2);
+    pMat(1, 2) = velocity[0] * normal(2) + density * normal(1);
 
-    pMat(2,0) = velocity[1]*normal(0) + density*normal(2);
-    pMat(2,1) = velocity[1]*normal(1);
-    pMat(2,2) = velocity[1]*normal(2) - density*normal(0);
+    pMat(2, 0) = velocity[1] * normal(0) + density * normal(2);
+    pMat(2, 1) = velocity[1] * normal(1);
+    pMat(2, 2) = velocity[1] * normal(2) - density * normal(0);
 
-    pMat(3,0) = velocity[2]*normal(0) - density*normal(1);
-    pMat(3,1) = velocity[2]*normal(1) + density*normal(0);
-    pMat(3,2) = velocity[2]*normal(2);
+    pMat(3, 0) = velocity[2] * normal(0) - density * normal(1);
+    pMat(3, 1) = velocity[2] * normal(1) + density * normal(0);
+    pMat(3, 2) = velocity[2] * normal(2);
 
-    pMat(4,0) = vel2*normal(0) + density*(velocity[1]*normal(2) - velocity[2]*normal(1));
-    pMat(4,1) = vel2*normal(1) - density*(velocity[0]*normal(2) - velocity[2]*normal(0));
-    pMat(4,2) = vel2*normal(2) + density*(velocity[0]*normal(1) - velocity[1]*normal(0));
+    pMat(4, 0) = vel2 * normal(0) + density * (velocity[1] * normal(2) - velocity[2] * normal(1));
+    pMat(4, 1) = vel2 * normal(1) - density * (velocity[0] * normal(2) - velocity[2] * normal(0));
+    pMat(4, 2) = vel2 * normal(2) + density * (velocity[0] * normal(1) - velocity[1] * normal(0));
   }
 
   /*--- Last two columns. ---*/
 
-  const Double rhoOn2 = 0.5*density;
+  const Double rhoOn2 = 0.5 * density;
   const Double rhoOnTwoC = rhoOn2 / speedSound;
-  pMat(0,nDim) = rhoOnTwoC;
-  pMat(0,nDim+1) = rhoOnTwoC;
+  pMat(0, nDim) = rhoOnTwoC;
+  pMat(0, nDim + 1) = rhoOnTwoC;
 
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    pMat(iDim+1,nDim) = rhoOnTwoC * velocity[iDim] + rhoOn2 * normal(iDim);
-    pMat(iDim+1,nDim+1) = rhoOnTwoC * velocity[iDim] - rhoOn2 * normal(iDim);
+    pMat(iDim + 1, nDim) = rhoOnTwoC * velocity[iDim] + rhoOn2 * normal(iDim);
+    pMat(iDim + 1, nDim + 1) = rhoOnTwoC * velocity[iDim] - rhoOn2 * normal(iDim);
   }
 
-  pMat(nDim+1,nDim) = rhoOnTwoC * vel2 + rhoOn2 * (projVel + speedSound/(gamma-1));
-  pMat(nDim+1,nDim+1) = rhoOnTwoC * vel2 - rhoOn2 * (projVel - speedSound/(gamma-1));
+  pMat(nDim + 1, nDim) = rhoOnTwoC * vel2 + rhoOn2 * (projVel + speedSound / (gamma - 1));
+  pMat(nDim + 1, nDim + 1) = rhoOnTwoC * vel2 - rhoOn2 * (projVel - speedSound / (gamma - 1));
 
   return pMat;
 }
@@ -194,62 +187,61 @@ FORCEINLINE MatrixDbl<nDim+2> PMatrix(const Double& gamma, const Double& density
 /*!
  * \brief Compute and return the inverse P tensor (compressible flow, ideal gas).
  */
-template<size_t nDim, class RandomAccessIterator>
-FORCEINLINE MatrixDbl<nDim+2> PMatrixInv(const Double& gamma, const Double& density,
-                                         const RandomAccessIterator& velocity, const Double& projVel,
-                                         const Double& speedSound, const VectorDbl<nDim>& normal) {
-  MatrixDbl<nDim+2> pMatInv;
+template <size_t nDim, class RandomAccessIterator>
+FORCEINLINE MatrixDbl<nDim + 2> PMatrixInv(const Double& gamma, const Double& density,
+                                           const RandomAccessIterator& velocity, const Double& projVel,
+                                           const Double& speedSound, const VectorDbl<nDim>& normal) {
+  MatrixDbl<nDim + 2> pMatInv;
 
-  const Double c2 = pow(speedSound,2);
-  const Double vel2 = 0.5*SquaredNorm<nDim>(velocity);
+  const Double c2 = pow(speedSound, 2);
+  const Double vel2 = 0.5 * SquaredNorm<nDim>(velocity);
   const Double oneOnRho = 1 / density;
 
   if (nDim == 2) {
-    Double tmp = (gamma-1)/c2;
-    pMatInv(0,0) = 1.0 - tmp*vel2;
-    pMatInv(0,1) = tmp*velocity[0];
-    pMatInv(0,2) = tmp*velocity[1];
-    pMatInv(0,3) = -tmp;
+    Double tmp = (gamma - 1) / c2;
+    pMatInv(0, 0) = 1.0 - tmp * vel2;
+    pMatInv(0, 1) = tmp * velocity[0];
+    pMatInv(0, 2) = tmp * velocity[1];
+    pMatInv(0, 3) = -tmp;
 
-    pMatInv(1,0) = (normal(0)*velocity[1]-normal(1)*velocity[0])*oneOnRho;
-    pMatInv(1,1) = normal(1)*oneOnRho;
-    pMatInv(1,2) = -normal(0)*oneOnRho;
-    pMatInv(1,3) = 0.0;
-  }
-  else {
-    Double tmp = (gamma-1)/c2 * normal(0);
-    pMatInv(0,0) = normal(0) - tmp*vel2 - (normal(2)*velocity[1]-normal(1)*velocity[2])*oneOnRho;
-    pMatInv(0,1) = tmp*velocity[0];
-    pMatInv(0,2) = tmp*velocity[1] + normal(2)*oneOnRho;
-    pMatInv(0,3) = tmp*velocity[2] - normal(1)*oneOnRho;
-    pMatInv(0,4) = -tmp;
+    pMatInv(1, 0) = (normal(0) * velocity[1] - normal(1) * velocity[0]) * oneOnRho;
+    pMatInv(1, 1) = normal(1) * oneOnRho;
+    pMatInv(1, 2) = -normal(0) * oneOnRho;
+    pMatInv(1, 3) = 0.0;
+  } else {
+    Double tmp = (gamma - 1) / c2 * normal(0);
+    pMatInv(0, 0) = normal(0) - tmp * vel2 - (normal(2) * velocity[1] - normal(1) * velocity[2]) * oneOnRho;
+    pMatInv(0, 1) = tmp * velocity[0];
+    pMatInv(0, 2) = tmp * velocity[1] + normal(2) * oneOnRho;
+    pMatInv(0, 3) = tmp * velocity[2] - normal(1) * oneOnRho;
+    pMatInv(0, 4) = -tmp;
 
-    tmp = (gamma-1)/c2 * normal(1);
-    pMatInv(1,0) = normal(1) - tmp*vel2 + (normal(2)*velocity[0]-normal(0)*velocity[2])*oneOnRho;
-    pMatInv(1,1) = tmp*velocity[0] - normal(2)*oneOnRho;
-    pMatInv(1,2) = tmp*velocity[1];
-    pMatInv(1,3) = tmp*velocity[2] + normal(0)*oneOnRho;
-    pMatInv(1,4) = -tmp;
+    tmp = (gamma - 1) / c2 * normal(1);
+    pMatInv(1, 0) = normal(1) - tmp * vel2 + (normal(2) * velocity[0] - normal(0) * velocity[2]) * oneOnRho;
+    pMatInv(1, 1) = tmp * velocity[0] - normal(2) * oneOnRho;
+    pMatInv(1, 2) = tmp * velocity[1];
+    pMatInv(1, 3) = tmp * velocity[2] + normal(0) * oneOnRho;
+    pMatInv(1, 4) = -tmp;
 
-    tmp = (gamma-1)/c2 * normal(2);
-    pMatInv(2,0) = normal(2) - tmp*vel2 - (normal(1)*velocity[0]-normal(0)*velocity[1])*oneOnRho;
-    pMatInv(2,1) = tmp*velocity[0] + normal(1)*oneOnRho;
-    pMatInv(2,2) = tmp*velocity[1] - normal(0)*oneOnRho;
-    pMatInv(2,3) = tmp*velocity[2];
-    pMatInv(2,4) = -tmp;
+    tmp = (gamma - 1) / c2 * normal(2);
+    pMatInv(2, 0) = normal(2) - tmp * vel2 - (normal(1) * velocity[0] - normal(0) * velocity[1]) * oneOnRho;
+    pMatInv(2, 1) = tmp * velocity[0] + normal(1) * oneOnRho;
+    pMatInv(2, 2) = tmp * velocity[1] - normal(0) * oneOnRho;
+    pMatInv(2, 3) = tmp * velocity[2];
+    pMatInv(2, 4) = -tmp;
   }
 
   /*--- Last two rows. ---*/
 
-  const Double gammaMinus1OnRhoTimesC = (gamma-1) / (density*speedSound);
+  const Double gammaMinus1OnRhoTimesC = (gamma - 1) / (density * speedSound);
 
-  for (size_t iVar = nDim; iVar < nDim+2; ++iVar) {
-    Double sign = (iVar==nDim)? 1 : -1;
-    pMatInv(iVar,0) = -sign*projVel*oneOnRho + gammaMinus1OnRhoTimesC * vel2;
+  for (size_t iVar = nDim; iVar < nDim + 2; ++iVar) {
+    Double sign = (iVar == nDim) ? 1 : -1;
+    pMatInv(iVar, 0) = -sign * projVel * oneOnRho + gammaMinus1OnRhoTimesC * vel2;
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      pMatInv(iVar,iDim+1) = sign*normal(iDim)*oneOnRho - gammaMinus1OnRhoTimesC * velocity[iDim];
+      pMatInv(iVar, iDim + 1) = sign * normal(iDim) * oneOnRho - gammaMinus1OnRhoTimesC * velocity[iDim];
     }
-    pMatInv(iVar,nDim+1) = gammaMinus1OnRhoTimesC;
+    pMatInv(iVar, nDim + 1) = gammaMinus1OnRhoTimesC;
   }
 
   return pMatInv;
@@ -258,55 +250,54 @@ FORCEINLINE MatrixDbl<nDim+2> PMatrixInv(const Double& gamma, const Double& dens
 /*!
  * \brief Convective projected (onto normal) flux (compressible flow).
  */
-template<class PrimVarType, class ConsVarType, size_t nDim>
-FORCEINLINE VectorDbl<nDim+2> InviscidProjFlux(const PrimVarType& v,
-                                               const ConsVarType& u,
-                                               const VectorDbl<nDim>& normal) {
-  static_assert(ConsVarType::N_VAR == nDim+2);
+template <class PrimVarType, class ConsVarType, size_t nDim>
+FORCEINLINE VectorDbl<nDim + 2> InviscidProjFlux(const PrimVarType& v, const ConsVarType& u,
+                                                 const VectorDbl<nDim>& normal) {
+  static_assert(ConsVarType::N_VAR == nDim + 2);
   Double mdot = Dot(u.Momentum(), normal);
-  VectorDbl<nDim+2> flux;
+  VectorDbl<nDim + 2> flux;
   flux(0) = mdot;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    flux(iDim+1) = mdot*v.Velocity(iDim) + normal(iDim)*v.Pressure();
+    flux(iDim + 1) = mdot * v.Velocity(iDim) + normal(iDim) * v.Pressure();
   }
-  flux(nDim+1) = mdot*v.Enthalpy();
+  flux(nDim + 1) = mdot * v.Enthalpy();
   return flux;
 }
 
 /*!
  * \brief Jacobian of the convective flux (compressible flow, ideal gas).
  */
-template<size_t nDim, class RandomAccessIterator>
-FORCEINLINE MatrixDbl<nDim+2> InviscidProjJac(const Double& gamma, RandomAccessIterator velocity,
-                                              const Double& energy, const VectorDbl<nDim>& normal,
-                                              const Double& scale) {
-  MatrixDbl<nDim+2> jac;
+template <size_t nDim, class RandomAccessIterator>
+FORCEINLINE MatrixDbl<nDim + 2> InviscidProjJac(const Double& gamma, RandomAccessIterator velocity,
+                                                const Double& energy, const VectorDbl<nDim>& normal,
+                                                const Double& scale) {
+  MatrixDbl<nDim + 2> jac;
 
   Double projVel = Dot(velocity, normal);
-  Double gammaM1 = gamma-1;
-  Double phi = 0.5*gammaM1*SquaredNorm<nDim>(velocity);
-  Double a1 = gamma*energy - phi;
+  Double gammaM1 = gamma - 1;
+  Double phi = 0.5 * gammaM1 * SquaredNorm<nDim>(velocity);
+  Double a1 = gamma * energy - phi;
 
-  jac(0,0) = 0.0;
+  jac(0, 0) = 0.0;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    jac(0,iDim+1) = scale * normal(iDim);
+    jac(0, iDim + 1) = scale * normal(iDim);
   }
-  jac(0,nDim+1) = 0.0;
+  jac(0, nDim + 1) = 0.0;
 
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    jac(iDim+1,0) = scale * (normal(iDim)*phi - velocity[iDim]*projVel);
+    jac(iDim + 1, 0) = scale * (normal(iDim) * phi - velocity[iDim] * projVel);
     for (size_t jDim = 0; jDim < nDim; ++jDim) {
-      jac(iDim+1,jDim+1) = scale * (normal(jDim)*velocity[iDim] - gammaM1*normal(iDim)*velocity[jDim]);
+      jac(iDim + 1, jDim + 1) = scale * (normal(jDim) * velocity[iDim] - gammaM1 * normal(iDim) * velocity[jDim]);
     }
-    jac(iDim+1,iDim+1) += scale * projVel;
-    jac(iDim+1,nDim+1) = scale * gammaM1 * normal(iDim);
+    jac(iDim + 1, iDim + 1) += scale * projVel;
+    jac(iDim + 1, nDim + 1) = scale * gammaM1 * normal(iDim);
   }
 
-  jac(nDim+1,0) = scale * projVel * (phi-a1);
+  jac(nDim + 1, 0) = scale * projVel * (phi - a1);
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    jac(nDim+1,iDim+1) = scale * (normal(iDim)*a1 - gammaM1*velocity[iDim]*projVel);
+    jac(nDim + 1, iDim + 1) = scale * (normal(iDim) * a1 - gammaM1 * velocity[iDim] * projVel);
   }
-  jac(nDim+1,nDim+1) = scale * gamma * projVel;
+  jac(nDim + 1, nDim + 1) = scale * gamma * projVel;
 
   return jac;
 }
@@ -314,10 +305,8 @@ FORCEINLINE MatrixDbl<nDim+2> InviscidProjJac(const Double& gamma, RandomAccessI
 /*!
  * \brief (Low) Dissipation coefficient for Roe schemes.
  */
-template<class VariableType>
-FORCEINLINE Double RoeDissipation(const Int& iPoint,
-                                  const Int& jPoint,
-                                  const EnumRoelowdiss type,
+template <class VariableType>
+FORCEINLINE Double RoeDissipation(const Int& iPoint, const Int& jPoint, const EnumRoelowdiss type,
                                   const VariableType& solution) {
   if (type == NO_ROELOWDISS) {
     return 1.0;
@@ -345,7 +334,7 @@ FORCEINLINE Double RoeDissipation(const Int& iPoint,
 
       if (type == FD_DUCROS) {
         /*--- See Jonhsen et al. JCP 229 (2010) pag. 1234 ---*/
-        d = fmax(d, 0.05 + 0.95*(avgSensor > 0.65));
+        d = fmax(d, 0.05 + 0.95 * (avgSensor > 0.65));
       }
       return d;
     }
@@ -355,7 +344,7 @@ FORCEINLINE Double RoeDissipation(const Int& iPoint,
     case NTS_DUCROS:
       /*--- See Xiao et al. INT J HEAT FLUID FL 51 (2015) pag. 141
        * https://doi.org/10.1016/j.ijheatfluidflow.2014.10.007 ---*/
-      return fmax(minDissip, avgSensor+avgDissip - avgSensor*avgDissip);
+      return fmax(minDissip, avgSensor + avgDissip - avgSensor * avgDissip);
 
     default:
       assert(false);
@@ -366,40 +355,34 @@ FORCEINLINE Double RoeDissipation(const Int& iPoint,
 /*!
  * \brief Correct spectral radius (avgLambda) for stretching.
  */
-template<class VariableType, class T>
-FORCEINLINE Double CorrectedSpectralRadius(const Int& iPoint,
-                                           const Int& jPoint,
-                                           const Double& avgLambda,
-                                           const T& stretchParam,
-                                           const VariableType& solution) {
-
+template <class VariableType, class T>
+FORCEINLINE Double CorrectedSpectralRadius(const Int& iPoint, const Int& jPoint, const Double& avgLambda,
+                                           const T& stretchParam, const VariableType& solution) {
   const auto lambdaI = GatherVariables(iPoint, solution.GetLambda());
-  const Double phiI = pow(0.25*lambdaI/avgLambda, stretchParam);
+  const Double phiI = pow(0.25 * lambdaI / avgLambda, stretchParam);
 
   const auto lambdaJ = GatherVariables(jPoint, solution.GetLambda());
-  const Double phiJ = pow(0.25*lambdaJ/avgLambda, stretchParam);
+  const Double phiJ = pow(0.25 * lambdaJ / avgLambda, stretchParam);
 
-  return 4*phiI*phiJ / (phiI + phiJ) * avgLambda;
+  return 4 * phiI * phiJ / (phiI + phiJ) * avgLambda;
 }
 
 /*!
  * \brief Update of a flux Jacobian due to a scalar dissipation term.
  */
-template<class VariableType, size_t nVar>
-FORCEINLINE void ScalarDissipationJacobian(const VariableType& v,
-                                           const Double& gamma,
-                                           Double dissipConst,
+template <class VariableType, size_t nVar>
+FORCEINLINE void ScalarDissipationJacobian(const VariableType& v, const Double& gamma, Double dissipConst,
                                            MatrixDbl<nVar>& jac) {
   /*--- Diagonal entries. ---*/
-  for (size_t iVar = 0; iVar < nVar-1; ++iVar) {
-    jac(iVar,iVar) += dissipConst;
+  for (size_t iVar = 0; iVar < nVar - 1; ++iVar) {
+    jac(iVar, iVar) += dissipConst;
   }
-  jac(nVar-1,nVar-1) += dissipConst * gamma;
+  jac(nVar - 1, nVar - 1) += dissipConst * gamma;
 
   /*--- N-1 columns of last row. ---*/
-  dissipConst *= gamma-1.0;
+  dissipConst *= gamma - 1.0;
   for (size_t iDim = 0; iDim < VariableType::N_DIM; ++iDim) {
-    jac(nVar-1,iDim+1) -= dissipConst * v.Velocity(iDim);
-    jac(nVar-1,0) += dissipConst * pow(v.Velocity(iDim), 2);
+    jac(nVar - 1, iDim + 1) -= dissipConst * v.Velocity(iDim);
+    jac(nVar - 1, 0) += dissipConst * pow(v.Velocity(iDim), 2);
   }
 }

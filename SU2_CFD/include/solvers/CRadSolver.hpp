@@ -31,20 +31,18 @@
 #include "../variables/CRadVariable.hpp"
 
 class CRadSolver : public CSolver {
-protected:
+ protected:
+  su2double absorptionCoeff; /*!< \brief Absorption coefficient. */
+  su2double scatteringCoeff; /*!< \brief Scattering coefficient. */
 
-  su2double absorptionCoeff;  /*!< \brief Absorption coefficient. */
-  su2double scatteringCoeff;  /*!< \brief Scattering coefficient. */
-
-  CRadVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
+  CRadVariable* nodes = nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
    */
   inline CVariable* GetBaseClassPointerToNodes() override { return nodes; }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -60,14 +58,14 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CRadSolver(CGeometry* geometry, CConfig *config);
+  CRadSolver(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Set the volumetric heat source
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumetricHeatSource(CGeometry *geometry, CConfig *config) override;
+  void SetVolumetricHeatSource(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -77,7 +75,5 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config,
-                   int iter, bool updateGeo) override;
-
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 };

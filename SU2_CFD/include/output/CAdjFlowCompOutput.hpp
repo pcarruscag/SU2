@@ -34,14 +34,13 @@
  *  \author R. Sanchez, T. Albring.
  *  \date June 5, 2018.
  */
-class CAdjFlowCompOutput final: public CAdjFlowOutput {
-public:
-
+class CAdjFlowCompOutput final : public CAdjFlowOutput {
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CAdjFlowCompOutput(CConfig *config, unsigned short nDim);
+  CAdjFlowCompOutput(CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Destructor of the class.
@@ -52,19 +51,19 @@ public:
    * \brief Load the history output field values
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
   /*!
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutputFields(CConfig *config) override;
+  void SetHistoryOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -73,7 +72,7 @@ public:
    * \param[in] solver - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) override;
+  void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) override;
 
   /*!
    * \brief Set the values of the volume output fields for a surface point.
@@ -84,14 +83,13 @@ public:
    * \param[in] iMarker - Index of the surface marker.
    * \param[in] iVertex - Index of the vertex on the marker.
    */
-  void LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver,
-                       unsigned long iPoint, unsigned short iMarker, unsigned long iVertex) override;
+  void LoadSurfaceData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint,
+                       unsigned short iMarker, unsigned long iVertex) override;
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if the residuals should be initialized.
    */
-  bool SetInitResiduals(const CConfig *config) override ;
-
+  bool SetInitResiduals(const CConfig* config) override;
 };

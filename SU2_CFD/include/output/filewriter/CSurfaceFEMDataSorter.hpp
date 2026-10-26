@@ -29,21 +29,19 @@
 #include "CParallelDataSorter.hpp"
 #include "CFEMDataSorter.hpp"
 
-class CSurfaceFEMDataSorter final: public CParallelDataSorter{
+class CSurfaceFEMDataSorter final : public CParallelDataSorter {
+  const CFEMDataSorter* volumeSorter;         //!< Pointer to the volume sorter instance
+  vector<unsigned long> globalSurfaceDOFIDs;  //!< Structure to map the local sorted point ID to the global point ID
+  vector<unsigned long> nSurfaceDOFsRanks;    //!< Number of points on each rank
 
-  const CFEMDataSorter* volumeSorter;            //!< Pointer to the volume sorter instance
-  vector<unsigned long> globalSurfaceDOFIDs;     //!< Structure to map the local sorted point ID to the global point ID
-  vector<unsigned long> nSurfaceDOFsRanks;       //!< Number of points on each rank
-
-public:
-
+ public:
   /*!
    * \brief Construct a file writer using field names and the data sorter.
    * \param[in] config - Pointer to the current config structure
    * \param[in] geometry - Pointer to the current geometry
    * \param[in] valVolumeSorter - The datasorter containing the volume data
    */
-  CSurfaceFEMDataSorter(CConfig *config, CGeometry *geometry, const CFEMDataSorter* valVolumeSorter);
+  CSurfaceFEMDataSorter(CConfig* config, CGeometry* geometry, const CFEMDataSorter* valVolumeSorter);
 
   /*!
    * \brief Sort the output data for each grid node into a linear partitioning across all processors.
@@ -59,7 +57,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] valSort - boolean controlling whether surface <TRUE> or volume connectivity <FALSE> should be sorted.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
+  void SortConnectivity(CConfig* config, CGeometry* geometry, bool valSort) override;
 
   /*!
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
@@ -68,55 +66,50 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] markerList - List of markers to sort.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, const vector<string> &markerList) override;
+  void SortConnectivity(CConfig* config, CGeometry* geometry, const vector<string>& markerList) override;
 
   /*!
    * \brief Get the global index of a point.
    * \input iPoint - the point ID.
    * \return Global index of a specific point.
    */
-  unsigned long GetGlobalIndex(unsigned long iPoint) const override {
-    return globalSurfaceDOFIDs[iPoint];
+  unsigned long GetGlobalIndex(unsigned long iPoint) const override { return globalSurfaceDOFIDs[iPoint]; }
+
+  /*!
+   * \brief Get the beginning global renumbered node ID of the linear partition owned by a specific processor.
+   * \param[in] rank - the processor rank.
+   * \return The beginning global renumbered node ID.
+   */
+  unsigned long GetNodeBegin(unsigned short rank) const override {
+    unsigned long offsetSurfaceDOFs = 0;
+    for (int i = 0; i < rank; ++i) offsetSurfaceDOFs += nSurfaceDOFsRanks[i];
+    return offsetSurfaceDOFs;
   }
 
   /*!
-    * \brief Get the beginning global renumbered node ID of the linear partition owned by a specific processor.
-    * \param[in] rank - the processor rank.
-    * \return The beginning global renumbered node ID.
-    */
-   unsigned long GetNodeBegin(unsigned short rank) const override {
-     unsigned long offsetSurfaceDOFs = 0;
-     for(int i=0; i<rank; ++i) offsetSurfaceDOFs += nSurfaceDOFsRanks[i];
-     return offsetSurfaceDOFs;
-   }
+   * \brief Get the Processor ID a Point belongs to.
+   * \param[in] iPoint - global renumbered ID of the point
+   * \return The rank/processor number.
+   */
+  unsigned short FindProcessor(unsigned long iPoint) const override {
+    unsigned long offsetSurfaceDOFs = nSurfaceDOFsRanks[0];
+    for (unsigned short iRank = 1; iRank < size; iRank++) {
+      if (offsetSurfaceDOFs > iPoint) {
+        return iRank - 1;
+      }
+      offsetSurfaceDOFs += nSurfaceDOFsRanks[iRank];
+    }
+    return size - 1;
+  }
 
-   /*!
-    * \brief Get the Processor ID a Point belongs to.
-    * \param[in] iPoint - global renumbered ID of the point
-    * \return The rank/processor number.
-    */
-   unsigned short FindProcessor(unsigned long iPoint) const override {
-     unsigned long offsetSurfaceDOFs = nSurfaceDOFsRanks[0];
-     for (unsigned short iRank = 1; iRank < size; iRank++){
-       if (offsetSurfaceDOFs > iPoint){
-         return iRank - 1;
-       }
-       offsetSurfaceDOFs += nSurfaceDOFsRanks[iRank];
-     }
-     return size-1;
-   }
+  /*!
+   * \brief Get the cumulated number of points
+   * \param[in] rank - the processor rank.
+   * \return The cumulated number of points up to certain processor rank.
+   */
+  unsigned long GetnPointCumulative(unsigned short rank) const override { return GetNodeBegin(rank); }
 
-   /*!
-    * \brief Get the cumulated number of points
-    * \param[in] rank - the processor rank.
-    * \return The cumulated number of points up to certain processor rank.
-    */
-   unsigned long GetnPointCumulative(unsigned short rank) const override {
-     return GetNodeBegin(rank);
-   }
-
-private:
-
+ private:
   /*!
    * \brief Sort the connectivity for a single surface element type into a linear partitioning across all processors.
    * \param[in] config - Definition of the particular problem.
@@ -124,7 +117,6 @@ private:
    * \param[in] elemType - VTK index of the element type being merged.
    * \param[in] markerList - List of markers to sort
    */
-  void SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType,
-                               const vector<string> &markerList);
-
+  void SortSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType,
+                               const vector<string>& markerList);
 };

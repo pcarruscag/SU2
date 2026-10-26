@@ -96,8 +96,8 @@ CFluidCantera::CFluidCantera(su2double value_pressure_operating, const CConfig* 
       const string name = config->GetChemical_GasComposition(iVar);
       const size_t index = thermo.speciesIndex(name);
       if (index == npos) {
-        SU2_MPI::Error("Species '" + name + "' of CANTERA_SPECIES_NAMES is not part of phase '" + Phase_Name +
-                           "' in " + Chemical_MechanismFile + ".",
+        SU2_MPI::Error("Species '" + name + "' of CANTERA_SPECIES_NAMES is not part of phase '" + Phase_Name + "' in " +
+                           Chemical_MechanismFile + ".",
                        CURRENT_FUNCTION);
       }
       if (std::find(speciesIndices.begin(), speciesIndices.begin() + iVar, index) != speciesIndices.begin() + iVar) {

@@ -37,26 +37,24 @@
  * \version 8.5.0 "Harrier"
  */
 class CUpwRoeNEMO : public CNEMONumerics {
-private:
-    su2double *diffU;
-    su2double *roeU, *roeV;
-    su2double *projFluxI, *projFluxJ;
-    su2double *lambda, *epsilon;
-    su2double **pTensor, **invPTensor;
-    su2double projModJacTensorIj;
-    su2double *roedPdU;
+ private:
+  su2double* diffU;
+  su2double *roeU, *roeV;
+  su2double *projFluxI, *projFluxJ;
+  su2double *lambda, *epsilon;
+  su2double **pTensor, **invPTensor;
+  su2double projModJacTensorIj;
+  su2double* roedPdU;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwRoeNEMO(unsigned short valNDim, unsigned short valNVar,
-             unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
-             CConfig *config);
+  CUpwRoeNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+              unsigned short valNPrimVarGrad, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -68,5 +66,4 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
   ResidualType<> ComputeResidual(const CConfig* config) final;
-
 };

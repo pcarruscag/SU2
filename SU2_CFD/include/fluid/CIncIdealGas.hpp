@@ -55,7 +55,7 @@ class CIncIdealGas final : public CFluidModel {
    * \brief Set the Dimensionless State using Temperature.
    * \param[in] t - Temperature value at the point.
    */
-  void SetTDStateT(su2double t, const su2double *scalars = nullptr) override {
+  void SetTDStateT(su2double t, const su2double* scalars = nullptr) override {
     /*--- The EoS only depends upon temperature. ---*/
     temperature = t;
     density = pressure / (temperature * gasConstant);
@@ -73,7 +73,7 @@ class CIncIdealGas final : public CFluidModel {
   }
 
  private:
-  su2double gasConstant{0.0}; /*!< \brief Gas Constant. */
+  su2double gasConstant{0.0};  /*!< \brief Gas Constant. */
   su2double gamma{0.0};        /*!< \brief Heat Capacity Ratio. */
   su2double stdRefTempND{0.0}; /*!< \brief Nondimensional standard reference temperature for enthalpy. */
 };

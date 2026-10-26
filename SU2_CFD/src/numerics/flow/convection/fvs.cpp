@@ -28,11 +28,8 @@
 #include "../../../../include/numerics/flow/convection/fvs.hpp"
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CUpwMSWFlow::CUpwMSWFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
-  CNumerics(valNDim, valNVar, config),
-  alpha(config->GetMSWAlpha()),
-  dynamicGrid(config->GetDynamicGrid()) {
-
+CUpwMSWFlow::CUpwMSWFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config)
+    : CNumerics(valNDim, valNVar, config), alpha(config->GetMSWAlpha()), dynamicGrid(config->GetDynamicGrid()) {
   /*--- Allocate arrays ---*/
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
     jacobianI[iVar] = &bufJacobianI[iVar * MAXNVAR];
@@ -41,7 +38,6 @@ CUpwMSWFlow::CUpwMSWFlow(unsigned short valNDim, unsigned short valNVar, const C
 }
 
 CNumerics::ResidualType<> CUpwMSWFlow::ComputeResidual(const CConfig* config) {
-
   AD::StartPreacc();
   AD::SetPreaccIn(vI, nDim + 4);
   AD::SetPreaccIn(vJ, nDim + 4);
@@ -97,7 +93,7 @@ CNumerics::ResidualType<> CUpwMSWFlow::ComputeResidual(const CConfig* config) {
    * Aerothermodynamics". The 0.06 constant is to match our default alpha (5) to the threshold
    * of 0.3 in the paper. ---*/
   const su2double dp = fmax(sensorI, sensorJ) - alpha * 0.06;
-  const su2double w = 0.25 * (1 - (dp > 0 ? 1 : -1) * (1 - exp(-100 *fabs(dp))));
+  const su2double w = 0.25 * (1 - (dp > 0 ? 1 : -1) * (1 - exp(-100 * fabs(dp))));
   const su2double onemw = 1 - w;
 
   /*--- Calculate weighted state vector (*) for i & j ---*/
@@ -178,5 +174,4 @@ CNumerics::ResidualType<> CUpwMSWFlow::ComputeResidual(const CConfig* config) {
   AD::EndPreacc();
 
   return ResidualType<>(fc, jacobianI, jacobianJ);
-
 }

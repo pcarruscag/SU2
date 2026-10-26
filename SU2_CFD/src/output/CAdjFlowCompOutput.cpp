@@ -25,14 +25,12 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/output/CAdjFlowCompOutput.hpp"
 
 #include "../../../Common/include/geometry/CGeometry.hpp"
 #include "../../include/solvers/CSolver.hpp"
 
-CAdjFlowCompOutput::CAdjFlowCompOutput(CConfig *config, unsigned short nDim) : CAdjFlowOutput(config, nDim) {
-
+CAdjFlowCompOutput::CAdjFlowCompOutput(CConfig* config, unsigned short nDim) : CAdjFlowOutput(config, nDim) {
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0) {
@@ -59,7 +57,8 @@ CAdjFlowCompOutput::CAdjFlowCompOutput(CConfig *config, unsigned short nDim) : C
     nRequestedVolumeFields = requestedVolumeFields.size();
   }
 
-  if (find(requestedVolumeFields.begin(), requestedVolumeFields.end(), string("SENSITIVITY")) == requestedVolumeFields.end()) {
+  if (find(requestedVolumeFields.begin(), requestedVolumeFields.end(), string("SENSITIVITY")) ==
+      requestedVolumeFields.end()) {
     requestedVolumeFields.emplace_back("SENSITIVITY");
     nRequestedVolumeFields++;
   }
@@ -86,94 +85,120 @@ CAdjFlowCompOutput::CAdjFlowCompOutput(CConfig *config, unsigned short nDim) : C
 
   /*--- Set the default convergence field --- */
 
-  if (convFields.empty() ) convFields.emplace_back("RMS_ADJ_DENSITY");
-
+  if (convFields.empty()) convFields.emplace_back("RMS_ADJ_DENSITY");
 }
 
 CAdjFlowCompOutput::~CAdjFlowCompOutput() = default;
 
-void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig *config) {
-
+void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig* config) {
   /// BEGIN_GROUP: RMS_RES, DESCRIPTION: The root-mean-square residuals of the SOLUTION variables.
   /// DESCRIPTION: Root-mean square residual of the adjoint density.
-  AddHistoryOutput("RMS_ADJ_DENSITY",    "rms[A_Rho]",  ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint density.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("RMS_ADJ_DENSITY", "rms[A_Rho]", ScreenOutputFormat::FIXED, "RMS_RES",
+                   "Root-mean square residual of the adjoint density.", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: Root-mean square residual of the adjoint momentum x-component.
-  AddHistoryOutput("RMS_ADJ_MOMENTUM-X", "rms[A_RhoU]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint momentum x-component.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("RMS_ADJ_MOMENTUM-X", "rms[A_RhoU]", ScreenOutputFormat::FIXED, "RMS_RES",
+                   "Root-mean square residual of the adjoint momentum x-component.", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: Root-mean square residual of the adjoint momentum y-component.
-  AddHistoryOutput("RMS_ADJ_MOMENTUM-Y", "rms[A_RhoV]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint momentum y-component.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("RMS_ADJ_MOMENTUM-Y", "rms[A_RhoV]", ScreenOutputFormat::FIXED, "RMS_RES",
+                   "Root-mean square residual of the adjoint momentum y-component.", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: Root-mean square residual of the adjoint momentum z-component.
   if (nDim == 3) {
-    AddHistoryOutput("RMS_ADJ_MOMENTUM-Z", "rms[A_RhoW]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint momentum z-component.", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_ADJ_MOMENTUM-Z", "rms[A_RhoW]", ScreenOutputFormat::FIXED, "RMS_RES",
+                     "Root-mean square residual of the adjoint momentum z-component.", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: Root-mean square residual of the adjoint energy.
-  AddHistoryOutput("RMS_ADJ_ENERGY",     "rms[A_E]",    ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
-
+  AddHistoryOutput("RMS_ADJ_ENERGY", "rms[A_E]", ScreenOutputFormat::FIXED, "RMS_RES",
+                   "Root-mean square residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
 
   AddHistoryOutputFieldsAdjScalarRMSRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: MAX_RES, DESCRIPTION: The maximum residuals of the SOLUTION variables.
   /// DESCRIPTION: Maximum residual of the adjoint density.
-  AddHistoryOutput("MAX_ADJ_DENSITY",    "max[A_Rho]",  ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint density.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("MAX_ADJ_DENSITY", "max[A_Rho]", ScreenOutputFormat::FIXED, "MAX_RES",
+                   "Maximum residual of the adjoint density.", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: Maximum residual of the adjoint momentum x-component
-  AddHistoryOutput("MAX_ADJ_MOMENTUM-X", "max[A_RhoU]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint momentum x-component", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("MAX_ADJ_MOMENTUM-X", "max[A_RhoU]", ScreenOutputFormat::FIXED, "MAX_RES",
+                   "Maximum residual of the adjoint momentum x-component", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: Maximum residual of the adjoint momentum y-component
-  AddHistoryOutput("MAX_ADJ_MOMENTUM-Y", "max[A_RhoV]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint momentum y-component", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("MAX_ADJ_MOMENTUM-Y", "max[A_RhoV]", ScreenOutputFormat::FIXED, "MAX_RES",
+                   "Maximum residual of the adjoint momentum y-component", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: Maximum residual of the adjoint momentum z-component
   if (nDim == 3) {
-    AddHistoryOutput("MAX_ADJ_MOMENTUM-Z", "max[A_RhoW]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint momentum z-component", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("MAX_ADJ_MOMENTUM-Z", "max[A_RhoW]", ScreenOutputFormat::FIXED, "MAX_RES",
+                     "Maximum residual of the adjoint momentum z-component", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: Maximum residual of the adjoint energy.
-  AddHistoryOutput("MAX_ADJ_ENERGY",     "max[A_E]",    ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("MAX_ADJ_ENERGY", "max[A_E]", ScreenOutputFormat::FIXED, "MAX_RES",
+                   "Maximum residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
 
   AddHistoryOutputFieldsAdjScalarMAXRES(config);
   /// END_GROUP
 
-
   ///  /// BEGIN_GROUP: BGS_RES, DESCRIPTION: The Block Gauss Seidel residuals of the SOLUTION variables.
   /// DESCRIPTION: BGS residual of the adjoint density.
-  AddHistoryOutput("BGS_ADJ_DENSITY",    "bgs[A_Rho]",  ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint density.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("BGS_ADJ_DENSITY", "bgs[A_Rho]", ScreenOutputFormat::FIXED, "BGS_RES",
+                   "BGS residual of the adjoint density.", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: BGS residual of the adjoint momentum x-component
-  AddHistoryOutput("BGS_ADJ_MOMENTUM-X", "bgs[A_RhoU]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint momentum x-component", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("BGS_ADJ_MOMENTUM-X", "bgs[A_RhoU]", ScreenOutputFormat::FIXED, "BGS_RES",
+                   "BGS residual of the adjoint momentum x-component", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: BGS residual of the adjoint momentum y-component
-  AddHistoryOutput("BGS_ADJ_MOMENTUM-Y", "bgs[A_RhoV]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint momentum y-component", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("BGS_ADJ_MOMENTUM-Y", "bgs[A_RhoV]", ScreenOutputFormat::FIXED, "BGS_RES",
+                   "BGS residual of the adjoint momentum y-component", HistoryFieldType::RESIDUAL);
   /// DESCRIPTION: BGS residual of the adjoint momentum z-component
   if (nDim == 3) {
-    AddHistoryOutput("BGS_ADJ_MOMENTUM-Z", "bgs[A_RhoW]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint momentum z-component", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("BGS_ADJ_MOMENTUM-Z", "bgs[A_RhoW]", ScreenOutputFormat::FIXED, "BGS_RES",
+                     "BGS residual of the adjoint momentum z-component", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: BGS residual of the adjoint energy.
-  AddHistoryOutput("BGS_ADJ_ENERGY",     "bgs[A_E]",    ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
+  AddHistoryOutput("BGS_ADJ_ENERGY", "bgs[A_E]", ScreenOutputFormat::FIXED, "BGS_RES",
+                   "BGS residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
 
   AddHistoryOutputFieldsAdjScalarBGSRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: SENSITIVITY, DESCRIPTION: Sensitivities of different geometrical or boundary values.
   /// DESCRIPTION: Sum of the geometrical sensitivities on all markers set in MARKER_MONITORING.
-  AddHistoryOutput("SENS_GEO",   "Sens_Geo",   ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "Sum of the geometrical sensitivities on all markers set in MARKER_MONITORING.", HistoryFieldType::COEFFICIENT);
-  /// DESCRIPTION: Sensitivity of the objective function with respect to the angle of attack (only for compressible solver).
-  AddHistoryOutput("SENS_AOA",   "Sens_AoA",   ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "Sensitivity of the objective function with respect to the angle of attack (only for compressible solver).", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("SENS_GEO", "Sens_Geo", ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+                   "Sum of the geometrical sensitivities on all markers set in MARKER_MONITORING.",
+                   HistoryFieldType::COEFFICIENT);
+  /// DESCRIPTION: Sensitivity of the objective function with respect to the angle of attack (only for compressible
+  /// solver).
+  AddHistoryOutput(
+      "SENS_AOA", "Sens_AoA", ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+      "Sensitivity of the objective function with respect to the angle of attack (only for compressible solver).",
+      HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Sensitivity of the objective function with respect to the Mach number (only of compressible solver).
-  AddHistoryOutput("SENS_MACH",  "Sens_Mach",  ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "Sensitivity of the objective function with respect to the Mach number (only of compressible solver).", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput(
+      "SENS_MACH", "Sens_Mach", ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+      "Sensitivity of the objective function with respect to the Mach number (only of compressible solver).",
+      HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Sensitivity of the objective function with respect to the far-field pressure.
-  AddHistoryOutput("SENS_PRESS", "Sens_Press", ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "Sensitivity of the objective function with respect to the far-field pressure.", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("SENS_PRESS", "Sens_Press", ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+                   "Sensitivity of the objective function with respect to the far-field pressure.",
+                   HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Sensitivity of the objective function with respect to the far-field temperature.
-  AddHistoryOutput("SENS_TEMP",  "Sens_Temp",  ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY", "Sensitivity of the objective function with respect to the far-field temperature.", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("SENS_TEMP", "Sens_Temp", ScreenOutputFormat::SCIENTIFIC, "SENSITIVITY",
+                   "Sensitivity of the objective function with respect to the far-field temperature.",
+                   HistoryFieldType::COEFFICIENT);
   /// END_GROUP
 
-  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
-  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
+  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL",
+                   "Number of iterations of the linear solver.");
+  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL",
+                   "Residual of the linear solver.");
 
   AddHistoryOutputFieldsAdjScalarLinsol(config);
 
   if (config->GetDeformMesh()) {
-    AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM", "Linear solver iterations for the mesh deformation");
-    AddHistoryOutput("DEFORM_RESIDUAL", "DeformRes", ScreenOutputFormat::FIXED, "DEFORM", "Residual of the linear solver for the mesh deformation");
+    AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM",
+                     "Linear solver iterations for the mesh deformation");
+    AddHistoryOutput("DEFORM_RESIDUAL", "DeformRes", ScreenOutputFormat::FIXED, "DEFORM",
+                     "Residual of the linear solver for the mesh deformation");
   }
-
 }
 
-void CAdjFlowCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
-
+void CAdjFlowCompOutput::LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) {
   CSolver* adjflowSolver = solver[ADJFLOW_SOL];
   CSolver* meshSolver = solver[MESH_SOL];
 
@@ -228,17 +253,15 @@ void CAdjFlowCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, C
   ComputeSimpleCustomOutputs(config);
 }
 
-void CAdjFlowCompOutput::SetVolumeOutputFields(CConfig *config) {
-
+void CAdjFlowCompOutput::SetVolumeOutputFields(CConfig* config) {
   // Grid coordinates
   AddVolumeOutput("COORD-X", "x", "COORDINATES", "x-component of the coordinate vector");
   AddVolumeOutput("COORD-Y", "y", "COORDINATES", "y-component of the coordinate vector");
-  if (nDim == 3)
-    AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
+  if (nDim == 3) AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
 
   /// BEGIN_GROUP: SOLUTION, DESCRIPTION: The SOLUTION variables of the adjoint solver.
   /// DESCRIPTION: Adjoint density.
-  AddVolumeOutput("ADJ_DENSITY",    "Adjoint_Density",    "SOLUTION", "Adjoint density");
+  AddVolumeOutput("ADJ_DENSITY", "Adjoint_Density", "SOLUTION", "Adjoint density");
   /// DESCRIPTION: Adjoint momentum x-component.
   AddVolumeOutput("ADJ_MOMENTUM-X", "Adjoint_Momentum_x", "SOLUTION", "x-component of the adjoint momentum vector");
   /// DESCRIPTION: Adjoint momentum y-component.
@@ -254,14 +277,17 @@ void CAdjFlowCompOutput::SetVolumeOutputFields(CConfig *config) {
 
   /// BEGIN_GROUP: RESIDUAL, DESCRIPTION: Residuals of the SOLUTION variables.
   /// DESCRIPTION: Residual of the adjoint density.
-  AddVolumeOutput("RES_ADJ_DENSITY",    "Residual_Adjoint_Density",    "RESIDUAL", "Residual of the adjoint density");
+  AddVolumeOutput("RES_ADJ_DENSITY", "Residual_Adjoint_Density", "RESIDUAL", "Residual of the adjoint density");
   /// DESCRIPTION: Residual of the adjoint momentum x-component.
-  AddVolumeOutput("RES_ADJ_MOMENTUM-X", "Residual_Adjoint_Momentum_x", "RESIDUAL", "Residual of the adjoint x-momentum");
+  AddVolumeOutput("RES_ADJ_MOMENTUM-X", "Residual_Adjoint_Momentum_x", "RESIDUAL",
+                  "Residual of the adjoint x-momentum");
   /// DESCRIPTION: Residual of the adjoint momentum y-component.
-  AddVolumeOutput("RES_ADJ_MOMENTUM-Y", "Residual_Adjoint_Momentum_y", "RESIDUAL", "Residual of the adjoint y-momentum");
+  AddVolumeOutput("RES_ADJ_MOMENTUM-Y", "Residual_Adjoint_Momentum_y", "RESIDUAL",
+                  "Residual of the adjoint y-momentum");
   if (nDim == 3)
     /// DESCRIPTION: Residual of the adjoint momentum z-component.
-    AddVolumeOutput("RES_ADJ_MOMENTUM-Z", "Residual_Adjoint_Momentum_z", "RESIDUAL", "Residual of the adjoint z-momentum");
+    AddVolumeOutput("RES_ADJ_MOMENTUM-Z", "Residual_Adjoint_Momentum_z", "RESIDUAL",
+                    "Residual of the adjoint z-momentum");
   /// DESCRIPTION: Residual of the adjoint energy.
   AddVolumeOutput("RES_ADJ_ENERGY", "Residual_Adjoint_Energy", "RESIDUAL", "Residual of the adjoint energy");
 
@@ -279,58 +305,56 @@ void CAdjFlowCompOutput::SetVolumeOutputFields(CConfig *config) {
   /// DESCRIPTION: Sensitivity in normal direction.
   AddVolumeOutput("SENSITIVITY", "Surface_Sensitivity", "SENSITIVITY", "sensitivity in normal direction");
   /// END_GROUP
-
 }
 
-void CAdjFlowCompOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) {
-
+void CAdjFlowCompOutput::LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) {
   CVariable* nodeAdjFlow = solver[ADJFLOW_SOL]->GetNodes();
-  CPoint*    nodeGeo     = geometry->nodes;
+  CPoint* nodeGeo = geometry->nodes;
 
-  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
+  SetVolumeOutputValue("COORD-X", iPoint, nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint, nodeGeo->GetCoord(iPoint, 1));
+  if (nDim == 3) SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
 
-  SetVolumeOutputValue("ADJ_DENSITY",    iPoint, nodeAdjFlow->GetSolution(iPoint, 0));
+  SetVolumeOutputValue("ADJ_DENSITY", iPoint, nodeAdjFlow->GetSolution(iPoint, 0));
   SetVolumeOutputValue("ADJ_MOMENTUM-X", iPoint, nodeAdjFlow->GetSolution(iPoint, 1));
   SetVolumeOutputValue("ADJ_MOMENTUM-Y", iPoint, nodeAdjFlow->GetSolution(iPoint, 2));
   if (nDim == 3) {
     SetVolumeOutputValue("ADJ_MOMENTUM-Z", iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
-    SetVolumeOutputValue("ADJ_ENERGY",     iPoint, nodeAdjFlow->GetSolution(iPoint, 4));
+    SetVolumeOutputValue("ADJ_ENERGY", iPoint, nodeAdjFlow->GetSolution(iPoint, 4));
   } else {
-    SetVolumeOutputValue("ADJ_ENERGY",     iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
+    SetVolumeOutputValue("ADJ_ENERGY", iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
   }
 
   // Residuals
-  SetVolumeOutputValue("RES_ADJ_DENSITY",    iPoint, nodeAdjFlow->GetSolution(iPoint, 0) - nodeAdjFlow->GetSolutionOld(iPoint, 0));
-  SetVolumeOutputValue("RES_ADJ_MOMENTUM-X", iPoint, nodeAdjFlow->GetSolution(iPoint, 1) - nodeAdjFlow->GetSolutionOld(iPoint, 1));
-  SetVolumeOutputValue("RES_ADJ_MOMENTUM-Y", iPoint, nodeAdjFlow->GetSolution(iPoint, 2) - nodeAdjFlow->GetSolutionOld(iPoint, 2));
+  SetVolumeOutputValue("RES_ADJ_DENSITY", iPoint,
+                       nodeAdjFlow->GetSolution(iPoint, 0) - nodeAdjFlow->GetSolutionOld(iPoint, 0));
+  SetVolumeOutputValue("RES_ADJ_MOMENTUM-X", iPoint,
+                       nodeAdjFlow->GetSolution(iPoint, 1) - nodeAdjFlow->GetSolutionOld(iPoint, 1));
+  SetVolumeOutputValue("RES_ADJ_MOMENTUM-Y", iPoint,
+                       nodeAdjFlow->GetSolution(iPoint, 2) - nodeAdjFlow->GetSolutionOld(iPoint, 2));
   if (nDim == 3) {
-    SetVolumeOutputValue("RES_ADJ_MOMENTUM-Z", iPoint, nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
-    SetVolumeOutputValue("RES_ADJ_ENERGY",     iPoint, nodeAdjFlow->GetSolution(iPoint, 4) - nodeAdjFlow->GetSolutionOld(iPoint, 4));
+    SetVolumeOutputValue("RES_ADJ_MOMENTUM-Z", iPoint,
+                         nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
+    SetVolumeOutputValue("RES_ADJ_ENERGY", iPoint,
+                         nodeAdjFlow->GetSolution(iPoint, 4) - nodeAdjFlow->GetSolutionOld(iPoint, 4));
   } else {
-    SetVolumeOutputValue("RES_ADJ_ENERGY", iPoint, nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
+    SetVolumeOutputValue("RES_ADJ_ENERGY", iPoint,
+                         nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
   }
 
   SetVolumeOutputValue("SENSITIVITY-X", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 0));
   SetVolumeOutputValue("SENSITIVITY-Y", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 2));
+  if (nDim == 3) SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 2));
 
   LoadVolumeDataAdjScalar(config, solver, iPoint);
 }
 
-void CAdjFlowCompOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint, unsigned short iMarker, unsigned long iVertex) {
-
+void CAdjFlowCompOutput::LoadSurfaceData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint,
+                                         unsigned short iMarker, unsigned long iVertex) {
   SetVolumeOutputValue("SENSITIVITY", iPoint, solver[ADJFLOW_SOL]->GetCSensitivity(iMarker, iVertex));
-
 }
 
-
-bool CAdjFlowCompOutput::SetInitResiduals(const CConfig *config) {
-
+bool CAdjFlowCompOutput::SetInitResiduals(const CConfig* config) {
   return ((config->GetTimeMarching() != TimeMarching::STEADY) && (curInnerIter == 0)) ||
          ((config->GetTimeMarching() == TimeMarching::STEADY) && (curInnerIter < 2));
-
 }

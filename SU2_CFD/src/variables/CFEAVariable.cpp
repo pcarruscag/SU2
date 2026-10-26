@@ -27,10 +27,9 @@
 
 #include "../../include/variables/CFEAVariable.hpp"
 
-CFEAVariable::CFEAVariable(const su2double *fea, unsigned long npoint, unsigned long ndim,
-                           unsigned long nvar, CConfig *config) :
-  CVariable(npoint, ndim, config->GetTimeDomain()? 3*nvar : nvar, config) {
-
+CFEAVariable::CFEAVariable(const su2double* fea, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                           CConfig* config)
+    : CVariable(npoint, ndim, config->GetTimeDomain() ? 3 * nvar : nvar, config) {
   /*--- In time domain CVariable::nVar is mult. by 3 ^^^ (for vel. and accel.)
    * and the original value then restored (below). ---*/
   nVar = nvar;
@@ -45,13 +44,13 @@ CFEAVariable::CFEAVariable(const su2double *fea, unsigned long npoint, unsigned 
    * the nVar member (which is manipulated above, so that CVariable::SetSolution, etc.
    * still work as expected for the primal solver). ---*/
 
-  const bool dynamicAnalysis   = config->GetTimeDomain();
-  const bool bodyForces        = config->GetGravityForce() || config->GetBodyForce() || config->GetCentrifugalForce();
-  const bool prestretchFem     = config->GetPrestretch();  // Structure is prestretched
-  const bool discreteAdjoint   = config->GetDiscreteAdjoint();
-  const bool refgeom            = config->GetRefGeom(); // Reference geometry needs to be stored
-  const bool multizone          = config->GetMultizoneProblem();
-  const bool fsiAnalysis       = config->GetFSISimulation() || multizone;
+  const bool dynamicAnalysis = config->GetTimeDomain();
+  const bool bodyForces = config->GetGravityForce() || config->GetBodyForce() || config->GetCentrifugalForce();
+  const bool prestretchFem = config->GetPrestretch();  // Structure is prestretched
+  const bool discreteAdjoint = config->GetDiscreteAdjoint();
+  const bool refgeom = config->GetRefGeom();  // Reference geometry needs to be stored
+  const bool multizone = config->GetMultizoneProblem();
+  const bool fsiAnalysis = config->GetFSISimulation() || multizone;
 
   vonMisesStress.resize(nPoint) = su2double(0.0);
   /*--- For completeness we also output sigma_zz in 2D. ---*/
@@ -59,26 +58,25 @@ CFEAVariable::CFEAVariable(const su2double *fea, unsigned long npoint, unsigned 
 
   /*--- Initialization of variables ---*/
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      solution(iPoint,iVar) = fea[iVar];
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) = fea[iVar];
 
   if (fsiAnalysis) {
-    solutionPred.resize(nPoint,nVar);
-    solutionPredOld.resize(nPoint,nVar);
+    solutionPred.resize(nPoint, nVar);
+    solutionPredOld.resize(nPoint, nVar);
 
     for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
       for (unsigned long iVar = 0; iVar < nVar; iVar++)
-        solutionPred(iPoint,iVar) = solutionPredOld(iPoint,iVar) = fea[iVar];
+        solutionPred(iPoint, iVar) = solutionPredOld(iPoint, iVar) = fea[iVar];
   }
 
   if (dynamicAnalysis) {
-    if (fsiAnalysis) solutionVelPred.resize(nPoint,nVar);
+    if (fsiAnalysis) solutionVelPred.resize(nPoint, nVar);
 
     for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
       for (unsigned long iVar = 0; iVar < nVar; iVar++) {
-        SolutionVelTimeN(iPoint,iVar) = SolutionVel(iPoint,iVar) = fea[iVar+nVar];
-        SolutionAccelTimeN(iPoint,iVar) = SolutionAccel(iPoint,iVar) = fea[iVar+2*nVar];
-        if (fsiAnalysis) solutionVelPred(iPoint,iVar) = fea[iVar+nVar];
+        SolutionVelTimeN(iPoint, iVar) = SolutionVel(iPoint, iVar) = fea[iVar + nVar];
+        SolutionAccelTimeN(iPoint, iVar) = SolutionAccel(iPoint, iVar) = fea[iVar + 2 * nVar];
+        if (fsiAnalysis) solutionVelPred(iPoint, iVar) = fea[iVar + nVar];
       }
     }
   }
@@ -86,11 +84,11 @@ CFEAVariable::CFEAVariable(const su2double *fea, unsigned long npoint, unsigned 
   if (discreteAdjoint && fsiAnalysis) solutionOld = solution;
 
   /*--- Body residual ---*/
-  if (bodyForces) residualExtBody.resize(nPoint,nVar) = su2double(0.0);
+  if (bodyForces) residualExtBody.resize(nPoint, nVar) = su2double(0.0);
 
-  if (refgeom) referenceGeometry.resize(nPoint,nVar);
+  if (refgeom) referenceGeometry.resize(nPoint, nVar);
 
-  if (prestretchFem) prestretch.resize(nPoint,nVar);
+  if (prestretchFem) prestretch.resize(nPoint, nVar);
 
   if (multizone) SetBGSSolutionK();
 

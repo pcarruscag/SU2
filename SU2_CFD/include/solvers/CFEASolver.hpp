@@ -36,49 +36,49 @@
  * \author R. Sanchez.
  */
 class CFEASolver : public CFEASolverBase {
-protected:
+ protected:
+  unsigned long omp_chunk_size; /*!< \brief Chunk size used in light point loops. */
 
-  unsigned long omp_chunk_size;     /*!< \brief Chunk size used in light point loops. */
+  su2double totalCFEA; /*!< \brief Total FEA coefficient for all the boundaries. */
 
-  su2double totalCFEA;             /*!< \brief Total FEA coefficient for all the boundaries. */
+  unsigned short* iElemIDe = nullptr; /*!< \brief For DE cases, ID of the region considered for each iElem. */
 
-  unsigned short *iElemIDe = nullptr; /*!< \brief For DE cases, ID of the region considered for each iElem. */
+  su2double aDt[9]; /*!< \brief Time integration constants. */
 
-  su2double aDt[9];                /*!< \brief Time integration constants. */
+  su2double convCheck[3]; /*!< \brief Current values for convergence check: UTOL, RTOL, ETOL. */
+  su2double fsiConv[2];   /*!< \brief Values to check the convergence of the FSI problem. */
 
-  su2double convCheck[3];          /*!< \brief Current values for convergence check: UTOL, RTOL, ETOL. */
-  su2double fsiConv[2];            /*!< \brief Values to check the convergence of the FSI problem. */
+  unsigned long idxIncrement = 0; /*!< \brief Index of the current load increment */
+  su2double loadIncrement = 1.0;  /*!< \brief Coefficient that determines the amount of load which is applied. */
 
-  unsigned long idxIncrement = 0;   /*!< \brief Index of the current load increment */
-  su2double loadIncrement = 1.0;    /*!< \brief Coefficient that determines the amount of load which is applied. */
+  su2double wAitkenDyn;    /*!< \brief Aitken's dynamic coefficient. */
+  su2double wAitkenDynTn1; /*!< \brief Aitken's dynamic coefficient in the previous iteration. */
 
-  su2double wAitkenDyn;            /*!< \brief Aitken's dynamic coefficient. */
-  su2double wAitkenDynTn1;        /*!< \brief Aitken's dynamic coefficient in the previous iteration. */
+  su2double penaltyValue; /*!< \brief Penalty value to maintain total stiffness constant. */
 
-  su2double penaltyValue;           /*!< \brief Penalty value to maintain total stiffness constant. */
+  su2double totalOFRefGeom;       /*!< \brief Total Objective Function: Reference Geometry. */
+  su2double totalOFRefNode;       /*!< \brief Total Objective Function: Reference Node. */
+  su2double totalOFVolFrac;       /*!< \brief Total Objective Function: Volume fraction (topology optimization). */
+  su2double totalOFDiscreteness;  /*!< \brief Total Objective Function: Discreteness (topology optimization). */
+  su2double totalOFCompliance;    /*!< \brief Total Objective Function: Compliance (topology optimization). */
+  su2double totalOFStressPenalty; /*!< \brief Total Objective Function: Stress penalty. */
 
-  su2double totalOFRefGeom;        /*!< \brief Total Objective Function: Reference Geometry. */
-  su2double totalOFRefNode;        /*!< \brief Total Objective Function: Reference Node. */
-  su2double totalOFVolFrac;        /*!< \brief Total Objective Function: Volume fraction (topology optimization). */
-  su2double totalOFDiscreteness;   /*!< \brief Total Objective Function: Discreteness (topology optimization). */
-  su2double totalOFCompliance;     /*!< \brief Total Objective Function: Compliance (topology optimization). */
-  su2double totalOFStressPenalty;  /*!< \brief Total Objective Function: Stress penalty. */
+  su2double globalOFRefGeom; /*!< \brief Global Objective Function (added over time steps): Reference Geometry. */
+  su2double globalOFRefNode; /*!< \brief Global Objective Function (added over time steps): Reference Node. */
 
-  su2double globalOFRefGeom;       /*!< \brief Global Objective Function (added over time steps): Reference Geometry. */
-  su2double globalOFRefNode;       /*!< \brief Global Objective Function (added over time steps): Reference Node. */
+  su2double totalForwardGradient; /*!< \brief Vector of the total forward gradient. */
 
-  su2double totalForwardGradient;  /*!< \brief Vector of the total forward gradient. */
+  su2double forceCoeff;  /*!< \brief Load transfer coefficient . */
+  su2double relaxCoeff;  /*!< \brief Relaxation coefficient . */
+  su2double fsiResidual; /*!< \brief FSI residual. */
 
-  su2double forceCoeff;             /*!< \brief Load transfer coefficient . */
-  su2double relaxCoeff;             /*!< \brief Relaxation coefficient . */
-  su2double fsiResidual;           /*!< \brief FSI residual. */
-
-  CSysVector<su2double> timeResAux;  /*!< \brief Auxiliary vector for adding mass and damping contributions to the residual. */
-  CSysVector<su2double> timeRes;      /*!< \brief Vector for adding mass and damping contributions to the residual */
-  CSysVector<su2double> linSysReact;  /*!< \brief Vector to store the residual before applying the BCs */
+  CSysVector<su2double>
+      timeResAux; /*!< \brief Auxiliary vector for adding mass and damping contributions to the residual. */
+  CSysVector<su2double> timeRes;     /*!< \brief Vector for adding mass and damping contributions to the residual */
+  CSysVector<su2double> linSysReact; /*!< \brief Vector to store the residual before applying the BCs */
 
 #ifndef CODI_FORWARD_TYPE
-  CSysMatrix<su2mixedfloat> massMatrix;   /*!< \brief Sparse structure for storing the mass matrix. */
+  CSysMatrix<su2mixedfloat> massMatrix; /*!< \brief Sparse structure for storing the mass matrix. */
 #else
   CSysMatrix<su2double> massMatrix;
 #endif
@@ -86,19 +86,20 @@ protected:
   CProperty** elementProperties = nullptr; /*!< \brief Vector which stores the properties of each element */
 
 #ifdef HAVE_OMP
-  vector<GridColor<> > elemColoring;   /*!< \brief Element colors. */
-  bool lockStrategy = false;           /*!< \brief Whether to use an OpenMP lock to guard updates of the Jacobian. */
-  vector<omp_lock_t> updateLocks;      /*!< \brief Locks that may be used to protect accesses to CSysMatrix/Vector in element loops. */
+  vector<GridColor<> > elemColoring; /*!< \brief Element colors. */
+  bool lockStrategy = false;         /*!< \brief Whether to use an OpenMP lock to guard updates of the Jacobian. */
+  vector<omp_lock_t>
+      updateLocks; /*!< \brief Locks that may be used to protect accesses to CSysMatrix/Vector in element loops. */
 #else
-  array<DummyGridColor<>,1> elemColoring;      /*--- Behaves like a normal integer type. ---*/
+  array<DummyGridColor<>, 1> elemColoring;     /*--- Behaves like a normal integer type. ---*/
   static constexpr bool lockStrategy = false;  // NOLINT(readability-identifier-naming): never needed for MPI-only
   DummyVectorOfLocks updateLocks;
 #endif
 
-  bool elementBased;          /*!< \brief Bool to determine if an element-based file is used. */
-  bool topolFilterApplied;   /*!< \brief True if density filtering has been performed. */
-  bool initialCalc = true;    /*!< \brief Becomes false after first call to Preprocessing. */
-  bool bodyForces = false;    /*!< \brief Whether any body force is active. */
+  bool elementBased;       /*!< \brief Bool to determine if an element-based file is used. */
+  bool topolFilterApplied; /*!< \brief True if density filtering has been performed. */
+  bool initialCalc = true; /*!< \brief Becomes false after first call to Preprocessing. */
+  bool bodyForces = false; /*!< \brief Whether any body force is active. */
 
   /*!
    * \brief Pointer to the heat solver nodes to access temperature for coupled simulations.
@@ -124,13 +125,35 @@ protected:
    */
   static void GetElemKindAndNumNodes(unsigned short vtkType, int& elKind, unsigned short& nNodes) {
     switch (vtkType) {
-      case TRIANGLE:      nNodes = 3; elKind = EL_TRIA;  break;
-      case QUADRILATERAL: nNodes = 4; elKind = EL_QUAD;  break;
-      case TETRAHEDRON:   nNodes = 4; elKind = EL_TETRA; break;
-      case PYRAMID:       nNodes = 5; elKind = EL_PYRAM; break;
-      case PRISM:         nNodes = 6; elKind = EL_PRISM; break;
-      case HEXAHEDRON:    nNodes = 8; elKind = EL_HEXA;  break;
-      default: assert(false); nNodes = 0; elKind = -(1<<30); break;
+      case TRIANGLE:
+        nNodes = 3;
+        elKind = EL_TRIA;
+        break;
+      case QUADRILATERAL:
+        nNodes = 4;
+        elKind = EL_QUAD;
+        break;
+      case TETRAHEDRON:
+        nNodes = 4;
+        elKind = EL_TETRA;
+        break;
+      case PYRAMID:
+        nNodes = 5;
+        elKind = EL_PYRAM;
+        break;
+      case PRISM:
+        nNodes = 6;
+        elKind = EL_PRISM;
+        break;
+      case HEXAHEDRON:
+        nNodes = 8;
+        elKind = EL_HEXA;
+        break;
+      default:
+        assert(false);
+        nNodes = 0;
+        elKind = -(1 << 30);
+        break;
     }
   }
 
@@ -145,21 +168,21 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetElementProperties(CGeometry *geometry, CConfig *config);
+  void SetElementProperties(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Set a reference geometry for .
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetReferenceGeometry(CGeometry *geometry, CConfig *config);
+  void SetReferenceGeometry(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Set a reference geometry for prestretched conditions.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetPrestretch(CGeometry *geometry, CConfig *config);
+  void SetPrestretch(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Mitigation for an issue with Dirichlet boundary conditions and MPI,
@@ -168,13 +191,13 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] markers - List of essential BC markers.
    */
-  void SetVertexEliminationSchedule(CGeometry *geometry, const vector<unsigned short>& markers);
+  void SetVertexEliminationSchedule(CGeometry* geometry, const vector<unsigned short>& markers);
 
   /*!
    * \brief Compute constants for time integration.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeIntegrationConstants(const CConfig *config);
+  void ComputeIntegrationConstants(const CConfig* config);
 
   /*!
    * \brief Write the forward mode gradient to file.
@@ -185,11 +208,7 @@ protected:
    * \param[in] der - Value of the derivative.
    * \param[in] derAvg - Time-averaged value of the derivative.
    */
-  void OutputForwardModeGradient(const CConfig *config,
-                                 bool newFile,
-                                 su2double fun,
-                                 su2double funAvg,
-                                 su2double der,
+  void OutputForwardModeGradient(const CConfig* config, bool newFile, su2double fun, su2double funAvg, su2double der,
                                  su2double derAvg) const;
 
   /*!
@@ -197,30 +216,30 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeOFRefGeom(CGeometry *geometry, const CConfig *config);
+  void ComputeOFRefGeom(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the objective function for a reference node
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeOFRefNode(CGeometry *geometry, const CConfig *config);
+  void ComputeOFRefNode(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the objective function for a volume fraction
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeOFVolFrac(CGeometry *geometry, const CConfig *config);
+  void ComputeOFVolFrac(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the compliance objective function
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeOFCompliance(CGeometry *geometry, const CConfig *config);
+  void ComputeOFCompliance(CGeometry* geometry, const CConfig* config);
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -231,7 +250,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEASolver(CGeometry *geometry, CConfig *config);
+  CFEASolver(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -246,13 +265,8 @@ public:
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Preprocessing(CGeometry *geometry,
-                     CSolver **solverContainer,
-                     CConfig *config,
-                     CNumerics **numerics,
-                     unsigned short iMesh,
-                     unsigned long iteration,
-                     unsigned short runTimeEqSystem,
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, CNumerics** numerics,
+                     unsigned short iMesh, unsigned long iteration, unsigned short runTimeEqSystem,
                      bool output) override;
 
   /*!
@@ -262,9 +276,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - External iteration.
    */
-  void SetInitialCondition(CGeometry **geometry,
-                           CSolver ***solverContainer,
-                           CConfig *config,
+  void SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
                            unsigned long timeIter) override;
 
   /*!
@@ -273,9 +285,7 @@ public:
    * \param[in] indexNode - Index of the node.
    * \param[in] iDim - Dimension required.
    */
-  inline virtual su2double GetValCoord(const CGeometry *geometry,
-                                        unsigned long indexNode,
-                                        unsigned short iDim) const {
+  inline virtual su2double GetValCoord(const CGeometry* geometry, unsigned long indexNode, unsigned short iDim) const {
     return geometry->nodes->GetCoord(indexNode, iDim);
   }
 
@@ -285,9 +295,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeStiffMatrix(CGeometry *geometry,
-                           CNumerics **numerics,
-                           const CConfig *config) final;
+  void ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Compute the stiffness matrix of the problem and the nodal stress terms at the same time.
@@ -296,9 +304,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeStiffMatrixNodalStressRes(CGeometry *geometry,
-                                          CNumerics **numerics,
-                                          const CConfig *config) final;
+  void ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Compute the mass matrix of the problem.
@@ -306,9 +312,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeMassMatrix(const CGeometry *geometry,
-                          CNumerics **numerics,
-                          const CConfig *config) final;
+  void ComputeMassMatrix(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Compute the mass residual of the problem.
@@ -316,9 +320,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeMassRes(const CGeometry *geometry,
-                       CNumerics **numerics,
-                       const CConfig *config) final;
+  void ComputeMassRes(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Compute the nodal stress terms and add them to the residual.
@@ -326,9 +328,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeNodalStressRes(CGeometry *geometry,
-                              CNumerics **numerics,
-                              const CConfig *config) final;
+  void ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Compute the stress at the nodes for output purposes.
@@ -336,9 +336,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeNodalStress(CGeometry *geometry,
-                           CNumerics **numerics,
-                           const CConfig *config);
+  void ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, const CConfig* config);
 
   /*!
    * \brief Compute the inertial loads.
@@ -346,9 +344,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeBodyForces(CGeometry *geometry,
-                            CNumerics **numerics,
-                            const CConfig *config) final;
+  void ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Clamped boundary conditions.
@@ -356,9 +352,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCClamped(CGeometry *geometry,
-                  const CConfig *config,
-                  unsigned short marker) final;
+  void BCClamped(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Enforce the solution to be 0 in the clamped nodes - Avoids accumulation of numerical error.
@@ -366,9 +360,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCClampedPost(CGeometry *geometry,
-                       const CConfig *config,
-                       unsigned short marker) final;
+  void BCClampedPost(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Symmetry boundary conditions.
@@ -376,9 +368,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSymPlane(CGeometry *geometry,
-                    const CConfig *config,
-                    unsigned short marker) final;
+  void BCSymPlane(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief A virtual member.
@@ -386,9 +376,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCDispDir(CGeometry *geometry,
-                  const CConfig *config,
-                  unsigned short marker) final;
+  void BCDispDir(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a load boundary condition normal to the boundary.
@@ -397,9 +385,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCNormalLoad(CGeometry *geometry,
-                      const CConfig *config,
-                      unsigned short marker) final;
+  void BCNormalLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a load boundary condition in cartesian coordinates.
@@ -407,9 +393,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCDirLoad(CGeometry *geometry,
-                   const CConfig *config,
-                   unsigned short marker) final;
+  void BCDirLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose a sine-wave load boundary condition in cartesian coordinates.
@@ -417,9 +401,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  inline void BCSineLoad(CGeometry *geometry,
-                           const CConfig *config,
-                           unsigned short marker) final { }
+  inline void BCSineLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) final {}
 
   /*!
    * \brief Impose a damping load.
@@ -427,9 +409,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCDamper(CGeometry *geometry,
-                 const CConfig *config,
-                 unsigned short marker) final;
+  void BCDamper(CGeometry* geometry, const CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Iterate using an implicit Newmark solver.
@@ -437,23 +417,21 @@ public:
    * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitNewmarkIteration(const CGeometry *geometry,
-                                 CNumerics **numerics,
-                                 const CConfig *config) final;
+  void ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Update the solution using an implicit Newmark solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitNewmarkUpdate(const CGeometry *geometry, const CConfig *config) final;
+  void ImplicitNewmarkUpdate(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitNewmarkRelaxation(const CGeometry *geometry, const CConfig *config) final;
+  void ImplicitNewmarkRelaxation(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Iterate using an implicit Generalized Alpha solver.
@@ -461,30 +439,28 @@ public:
    * \param[in] numerics - Numerical methods.
    * \param[in] config - Definition of the particular problem.
    */
-  void GeneralizedAlphaIteration(const CGeometry *geometry,
-                                  CNumerics **numerics,
-                                  const CConfig *config) final;
+  void GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) final;
 
   /*!
    * \brief Update the solution using an implicit Generalized Alpha solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void GeneralizedAlphaUpdateDisp(const CGeometry *geometry, const CConfig *config) final;
+  void GeneralizedAlphaUpdateDisp(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Update the solution using an implicit Generalized Alpha solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void GeneralizedAlphaUpdateSolution(const CGeometry *geometry, const CConfig *config) final;
+  void GeneralizedAlphaUpdateSolution(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Update the solution using an implicit Generalized Alpha solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void GeneralizedAlphaUpdateLoads(const CGeometry *geometry, const CConfig *config) final;
+  void GeneralizedAlphaUpdateLoads(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Postprocessing.
@@ -493,7 +469,7 @@ public:
    * \param[in] numerics - Implementation of numerical method.
    * \param[in] ofCompMode - Mode to compute just the objective function.
    */
-  void Postprocessing(CGeometry *geometry, CConfig *config, CNumerics **numerics, bool ofCompMode) final;
+  void Postprocessing(CGeometry* geometry, CConfig* config, CNumerics** numerics, bool ofCompMode) final;
 
   /*!
    * \brief Routine to solve the Jacobian-Residual linearized system.
@@ -501,7 +477,7 @@ public:
    * \param[in] solver_container - Container vector with the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SolveSystem(CGeometry *geometry, CConfig *config) final;
+  void SolveSystem(CGeometry* geometry, CConfig* config) final;
 
   /*!
    * \brief Get the residual for FEM structural analysis.
@@ -550,7 +526,7 @@ public:
    * \param[in] config - Definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  void EvaluateObjFunc(const CConfig *config, CSolver** solver) final {
+  void EvaluateObjFunc(const CConfig* config, CSolver** solver) final {
     totalComboObj = 0.0;
     switch (config->GetKindObjFunc()) {
       case REFERENCE_GEOMETRY:
@@ -649,7 +625,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Configuration of the problem.
    */
-  void PredictStructDisplacement(CGeometry *geometry, const CConfig *config) final;
+  void PredictStructDisplacement(CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Computation of Aitken's coefficient.
@@ -657,16 +633,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iOuterIter - Current outer iteration.
    */
-  void ComputeAitkenCoefficient(CGeometry *geometry,
-                                 const CConfig *config,
-                                 unsigned long iOuterIter) final;
+  void ComputeAitkenCoefficient(CGeometry* geometry, const CConfig* config, unsigned long iOuterIter) final;
 
   /*!
    * \brief Aitken's relaxation of the solution.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetAitkenRelaxation(CGeometry *geometry, const CConfig *config) final;
+  void SetAitkenRelaxation(CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Compute the penalty due to the stiffness increase
@@ -674,9 +648,7 @@ public:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void StiffnessPenalty(CGeometry *geometry,
-                         CNumerics **numericsContainer,
-                         CConfig *config);
+  void StiffnessPenalty(CGeometry* geometry, CNumerics** numericsContainer, CConfig* config);
 
   /*!
    * \brief Get the value of the FSI convergence.
@@ -726,20 +698,14 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 
   /*!
    * \brief Get multiplier for loads.
    * \param[in] currentTime - Current time step.
    * \param[in] config - Definition of the particular problem.
    */
-  su2double ComputeLoadCoefficient(su2double currentTime,
-                                    su2double rampTime,
-                                    const CConfig *config) final;
+  su2double ComputeLoadCoefficient(su2double currentTime, su2double rampTime, const CConfig* config) final;
 
   /*!
    * \brief A virtual member.
@@ -747,22 +713,19 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reset - Not used by this class ATM.
    */
-  void RegisterVariables(CGeometry *geometry,
-                         CConfig *config,
-                         bool reset) override;
+  void RegisterVariables(CGeometry* geometry, CConfig* config, bool reset) override;
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) override;
+  void ExtractAdjointVariables(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Filter the density field for topology optimization applications
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void FilterElementDensities(CGeometry *geometry, const CConfig *config);
-
+  void FilterElementDensities(CGeometry* geometry, const CConfig* config);
 };

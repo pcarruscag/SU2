@@ -37,23 +37,22 @@
  * \version 8.5.0 "Harrier"
  */
 class CDiscAdjSinglezoneDriver : public CSinglezoneDriver {
-protected:
+ protected:
+  unsigned long nAdjointIter;   /*!< \brief The number of adjoint iterations that are run on the fixed-point solver.*/
+  RECORDING recordingState;     /*!< \brief The kind of recording the tape currently holds.*/
+  RECORDING mainVariables;      /*!< \brief The kind of recording linked to the main variables of the problem.*/
+  RECORDING secondaryVariables; /*!< \brief The kind of recording linked to the secondary variables of the problem.*/
+  int mainSolver;               /*!< \brief Index of the main adjoint solver. */
+  su2double objFunc;            /*!< \brief The value of the objective function.*/
+  CIteration* directIteration;  /*!< \brief A pointer to the direct iteration.*/
 
-  unsigned long nAdjointIter;                  /*!< \brief The number of adjoint iterations that are run on the fixed-point solver.*/
-  RECORDING recordingState;                     /*!< \brief The kind of recording the tape currently holds.*/
-  RECORDING mainVariables;                      /*!< \brief The kind of recording linked to the main variables of the problem.*/
-  RECORDING secondaryVariables;                 /*!< \brief The kind of recording linked to the secondary variables of the problem.*/
-  int mainSolver;                               /*!< \brief Index of the main adjoint solver. */
-  su2double objFunc;                            /*!< \brief The value of the objective function.*/
-  CIteration* directIteration;                 /*!< \brief A pointer to the direct iteration.*/
-
-  CConfig *config;                              /*!< \brief Definition of the particular problem. */
-  CIteration *iteration;                        /*!< \brief Container vector with all the iteration methods. */
-  CIntegration **integration;                   /*!< \brief Container vector with all the integration methods. */
-  CGeometry *geometry;                          /*!< \brief Geometrical definition of the problem. */
-  CSolver **solver;                             /*!< \brief Container vector with all the solutions. */
-  COutput *directOutput;
-  CNumerics ***numerics;                        /*!< \brief Container vector with all the numerics. */
+  CConfig* config;            /*!< \brief Definition of the particular problem. */
+  CIteration* iteration;      /*!< \brief Container vector with all the iteration methods. */
+  CIntegration** integration; /*!< \brief Container vector with all the integration methods. */
+  CGeometry* geometry;        /*!< \brief Geometrical definition of the problem. */
+  CSolver** solver;           /*!< \brief Container vector with all the solutions. */
+  COutput* directOutput;
+  CNumerics*** numerics; /*!< \brief Container vector with all the numerics. */
 
   /*!
    * \brief Returns true if the objective function does not depend on the main variables. In which case,
@@ -101,8 +100,7 @@ protected:
    */
   inline bool GetTimeConvergence() const override { return false; }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
@@ -110,9 +108,7 @@ public:
    * \param[in] val_nDim - Total number of dimensions.
    * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CDiscAdjSinglezoneDriver(char* confFile,
-             unsigned short valNZone,
-             SU2_Comm mpiCommunicator);
+  CDiscAdjSinglezoneDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.

@@ -29,18 +29,17 @@
 #include "../../../../Common/include/fem/fem_geometry_structure.hpp"
 #include <numeric>
 
-CFEMDataSorter::CFEMDataSorter(CConfig *config, CGeometry *geometry, const vector<string> &valFieldNames) :
-  CParallelDataSorter(config, valFieldNames){
-
+CFEMDataSorter::CFEMDataSorter(CConfig* config, CGeometry* geometry, const vector<string>& valFieldNames)
+    : CParallelDataSorter(config, valFieldNames) {
   nDim = geometry->GetnDim();
 
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
    geometrical information for the FEM DG solver. ---*/
 
-  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
+  auto* dgGeometry = dynamic_cast<CMeshFEMDG*>(geometry);
 
   unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
-  CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
+  CVolumeElementFEM* volElem = dgGeometry->GetVolElem();
 
   /*--- Create the map from the global DOF ID to the local index. ---*/
 
@@ -48,12 +47,10 @@ CFEMDataSorter::CFEMDataSorter(CConfig *config, CGeometry *geometry, const vecto
 
   /*--- Update the solution by looping over the owned volume elements. ---*/
 
-  for(unsigned long l=0; l<nVolElemOwned; ++l) {
-
+  for (unsigned long l = 0; l < nVolElemOwned; ++l) {
     /* Count up the number of local points we have for allocating storage. */
 
-    for(unsigned short j=0; j<volElem[l].nDOFsSol; ++j) {
-
+    for (unsigned short j = 0; j < volElem[l].nDOFsSol; ++j) {
       const unsigned long globalIndex = volElem[l].offsetDOFsSolGlobal + j;
       globalID.push_back(globalIndex);
 
@@ -61,8 +58,8 @@ CFEMDataSorter::CFEMDataSorter(CConfig *config, CGeometry *geometry, const vecto
     }
   }
 
-  SU2_MPI::Allreduce(&nLocalPointsBeforeSort, &nGlobalPointBeforeSort, 1,
-                     MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nLocalPointsBeforeSort, &nGlobalPointBeforeSort, 1, MPI_UNSIGNED_LONG, MPI_SUM,
+                     SU2_MPI::GetComm());
 
   /*--- Create a linear partition --- */
 
@@ -71,11 +68,9 @@ CFEMDataSorter::CFEMDataSorter(CConfig *config, CGeometry *geometry, const vecto
   /*--- Prepare the send buffers ---*/
 
   PrepareSendBuffers(globalID);
-
 }
 
-void CFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) {
-
+void CFEMDataSorter::SortConnectivity(CConfig* config, CGeometry* geometry, bool valSort) {
   /*--- Sort connectivity for each type of element (excluding halos). Note
    In these routines, we sort the connectivity into a linear partitioning
    across all processors based on the global index of the grid nodes. ---*/
@@ -84,21 +79,19 @@ void CFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool
 
   nElemPerType.fill(0);
 
-  SortVolumetricConnectivity(config, geometry, TRIANGLE     );
+  SortVolumetricConnectivity(config, geometry, TRIANGLE);
   SortVolumetricConnectivity(config, geometry, QUADRILATERAL);
-  SortVolumetricConnectivity(config, geometry, TETRAHEDRON  );
-  SortVolumetricConnectivity(config, geometry, HEXAHEDRON   );
-  SortVolumetricConnectivity(config, geometry, PRISM        );
-  SortVolumetricConnectivity(config, geometry, PYRAMID      );
+  SortVolumetricConnectivity(config, geometry, TETRAHEDRON);
+  SortVolumetricConnectivity(config, geometry, HEXAHEDRON);
+  SortVolumetricConnectivity(config, geometry, PRISM);
+  SortVolumetricConnectivity(config, geometry, PYRAMID);
 
   SetTotalElements();
 
   connectivitySorted = true;
-
 }
 
-void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType) {
-
+void CFEMDataSorter::SortVolumetricConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType) {
   /* Determine the number of nodes for this element type. */
   unsigned short nodesPerElement = 0;
   switch (elemType) {
@@ -126,70 +119,66 @@ void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geom
 
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
         geometrical information for the FEM DG solver. ---*/
-  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
+  auto* dgGeometry = dynamic_cast<CMeshFEMDG*>(geometry);
 
   unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
-  CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
+  CVolumeElementFEM* volElem = dgGeometry->GetVolElem();
 
-  const CFEMStandardElement *standardElementsSol = dgGeometry->GetStandardElementsSol();
+  const CFEMStandardElement* standardElementsSol = dgGeometry->GetStandardElementsSol();
 
   /*--- Determine the number of sub-elements on this rank. ---*/
   unsigned long nSubElemLocal = 0;
-  for(unsigned long i=0; i<nVolElemOwned; ++i) {
-
+  for (unsigned long i = 0; i < nVolElemOwned; ++i) {
     /* Determine the necessary data from the corresponding standard elem. */
-    const unsigned short ind       = volElem[i].indStandardElement;
+    const unsigned short ind = volElem[i].indStandardElement;
     const unsigned short vtkType1 = standardElementsSol[ind].GetVTKType1();
     const unsigned short vtkType2 = standardElementsSol[ind].GetVTKType2();
 
-     /* Only store the linear sub elements if they are of
-        the current type that we are storing. */
-     if(elemType == vtkType1) nSubElemLocal += standardElementsSol[ind].GetNSubElemsType1();
-     if(elemType == vtkType2) nSubElemLocal += standardElementsSol[ind].GetNSubElemsType2();
+    /* Only store the linear sub elements if they are of
+       the current type that we are storing. */
+    if (elemType == vtkType1) nSubElemLocal += standardElementsSol[ind].GetNSubElemsType1();
+    if (elemType == vtkType2) nSubElemLocal += standardElementsSol[ind].GetNSubElemsType2();
   }
 
   /* Allocate the memory to store the connectivity if the size is
      larger than zero. */
-  int *connSubElem = nullptr;
-  if(nSubElemLocal > 0) connSubElem = new int[nSubElemLocal*nodesPerElement];
+  int* connSubElem = nullptr;
+  if (nSubElemLocal > 0) connSubElem = new int[nSubElemLocal * nodesPerElement];
 
   /*--- Loop again over the local volume elements and store the global
         connectivities of the sub-elements. Note one is added to the
         index value, because visualization softwares typically use
         1-based indexing. ---*/
   unsigned long kNode = 0;
-  for(unsigned long i=0; i<nVolElemOwned; ++i) {
-
+  for (unsigned long i = 0; i < nVolElemOwned; ++i) {
     /* Determine the necessary data from the corresponding standard elem. */
-    const unsigned short ind       = volElem[i].indStandardElement;
+    const unsigned short ind = volElem[i].indStandardElement;
     const unsigned short vtkType1 = standardElementsSol[ind].GetVTKType1();
     const unsigned short vtkType2 = standardElementsSol[ind].GetVTKType2();
 
     /* Check if the first sub-element is of the required type. */
-    if(elemType == vtkType1) {
-
+    if (elemType == vtkType1) {
       /* Get the number of sub-elements and the local connectivity of
          the sub-elements. */
-      const unsigned short nSubElems     = standardElementsSol[ind].GetNSubElemsType1();
-      const unsigned short *connSubElems = standardElementsSol[ind].GetSubConnType1();
+      const unsigned short nSubElems = standardElementsSol[ind].GetNSubElemsType1();
+      const unsigned short* connSubElems = standardElementsSol[ind].GetSubConnType1();
 
       /* Store the global connectivities. */
-      const unsigned short kk = nodesPerElement*nSubElems;
-      for(unsigned short k=0; k<kk; ++k, ++kNode)
+      const unsigned short kk = nodesPerElement * nSubElems;
+      for (unsigned short k = 0; k < kk; ++k, ++kNode)
         connSubElem[kNode] = connSubElems[k] + volElem[i].offsetDOFsSolGlobal + 1;
     }
 
     /* Check if the second sub-element is of the required type. */
-    if(elemType == vtkType2) {
-
+    if (elemType == vtkType2) {
       /* Get the number of sub-elements and the local connectivity of
          the sub-elements. */
-      const unsigned short nSubElems     = standardElementsSol[ind].GetNSubElemsType2();
-      const unsigned short *connSubElems = standardElementsSol[ind].GetSubConnType2();
+      const unsigned short nSubElems = standardElementsSol[ind].GetNSubElemsType2();
+      const unsigned short* connSubElems = standardElementsSol[ind].GetSubConnType2();
 
       /* Store the global connectivities. */
-      const unsigned short kk = nodesPerElement*nSubElems;
-      for(unsigned short k=0; k<kk; ++k, ++kNode)
+      const unsigned short kk = nodesPerElement * nSubElems;
+      for (unsigned short k = 0; k < kk; ++k, ++kNode)
         connSubElem[kNode] = connSubElems[k] + volElem[i].offsetDOFsSolGlobal + 1;
     }
   }
@@ -200,27 +189,27 @@ void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geom
         and set the class data pointer to the connectivity array. ---*/
   switch (elemType) {
     case TRIANGLE:
-      delete [] connTriaPar;
+      delete[] connTriaPar;
       connTriaPar = connSubElem;
       break;
     case QUADRILATERAL:
-      delete [] connQuadPar;
+      delete[] connQuadPar;
       connQuadPar = connSubElem;
       break;
     case TETRAHEDRON:
-      delete [] connTetrPar;
+      delete[] connTetrPar;
       connTetrPar = connSubElem;
       break;
     case HEXAHEDRON:
-      delete [] connHexaPar;
+      delete[] connHexaPar;
       connHexaPar = connSubElem;
       break;
     case PRISM:
-      delete [] connPrisPar;
+      delete[] connPrisPar;
       connPrisPar = connSubElem;
       break;
     case PYRAMID:
-      delete [] connPyraPar;
+      delete[] connPyraPar;
       connPyraPar = connSubElem;
       break;
     default:

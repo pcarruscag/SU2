@@ -35,7 +35,7 @@ class CConfig;
  * \brief Factory for integration classes.
  * \ingroup Drivers
  */
-class CIntegrationFactory{
+class CIntegrationFactory {
  public:
   /*!
    * \brief Deleted constructor to avoid creating instances of this class
@@ -48,7 +48,7 @@ class CIntegrationFactory{
    * \param[in] solverContainer - The solver container
    * \return                  - Pointer to the allocated integration container
    */
-  static CIntegration** CreateIntegrationContainer(MainSolver kindSolver, const CSolver * const *solverContainer);
+  static CIntegration** CreateIntegrationContainer(MainSolver kindSolver, const CSolver* const* solverContainer);
 
   /*!
    * \brief Create a new integration instance based on the current sub solver
@@ -56,5 +56,4 @@ class CIntegrationFactory{
    * \return                     - Pointer to the allocated integration instance
    */
   static CIntegration* CreateIntegration(IntegrationType integrationType);
-
 };

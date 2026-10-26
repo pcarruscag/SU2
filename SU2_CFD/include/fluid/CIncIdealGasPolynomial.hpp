@@ -70,7 +70,7 @@ class CIncIdealGasPolynomial final : public CFluidModel {
    * \brief Set the Dimensionless State using Temperature.
    * \param[in] t - Temperature value at the point.
    */
-  void SetTDStateT(su2double t, const su2double *scalars = nullptr) override {
+  void SetTDStateT(su2double t, const su2double* scalars = nullptr) override {
     /* The EoS only depends upon temperature. */
     temperature = t;
     density = pressure / (temperature * gasConstant);
@@ -141,9 +141,9 @@ class CIncIdealGasPolynomial final : public CFluidModel {
   }
 
  private:
-  su2double gasConstant{0.0}; /*!< \brief Specific Gas Constant. */
+  su2double gasConstant{0.0};  /*!< \brief Specific Gas Constant. */
   su2double gamma{0.0};        /*!< \brief Ratio of specific heats. */
   su2double stdRefTempND{0.0}; /*!< \brief Nondimensional standard reference temperature for enthalpy. */
-  array<su2double, N> coeffs; /*!< \brief Polynomial coefficients for heat capacity as a function of temperature. */
-  su2double temperatureMin;   /*!< \brief Minimum temperature value allowed in Newton-Raphson iterations. */
+  array<su2double, N> coeffs;  /*!< \brief Polynomial coefficients for heat capacity as a function of temperature. */
+  su2double temperatureMin;    /*!< \brief Minimum temperature value allowed in Newton-Raphson iterations. */
 };

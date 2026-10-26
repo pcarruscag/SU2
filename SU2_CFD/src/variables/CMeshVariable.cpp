@@ -25,26 +25,22 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CMeshVariable.hpp"
 
-CMeshVariable::CMeshVariable(unsigned long npoint, unsigned long ndim, CConfig *config) :
-  CVariable(npoint, ndim, config) {
-
+CMeshVariable::CMeshVariable(unsigned long npoint, unsigned long ndim, CConfig* config)
+    : CVariable(npoint, ndim, config) {
   /*--- Store the dimensionality of the problem ---*/
   nDim = ndim;
 
   /*--- Initialize the variables that will always be there in a problem with moving mesh ---*/
-  meshCoord.resize(nPoint,nDim) = su2double(0.0);
+  meshCoord.resize(nPoint, nDim) = su2double(0.0);
   wallDistance.resize(nPoint) = su2double(1e-9);
 
   /*--- Initialize the variables necessary when the problem is time domain ---*/
   if (config->GetTimeDomain()) {
-    solutionTimeN.resize(nPoint,nDim) = su2double(0.0);
-    solutionTimeN1.resize(nPoint,nDim) = su2double(0.0);
+    solutionTimeN.resize(nPoint, nDim) = su2double(0.0);
+    solutionTimeN1.resize(nPoint, nDim) = su2double(0.0);
   }
 }
 
-void CMeshVariable::RegisterMeshCoord() {
-  RegisterContainer(true, meshCoord);
-}
+void CMeshVariable::RegisterMeshCoord() { RegisterContainer(true, meshCoord); }

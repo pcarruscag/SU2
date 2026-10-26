@@ -35,7 +35,8 @@ CTurbomachineryPrimitiveState::CTurbomachineryPrimitiveState(vector<su2double> t
 }
 
 CTurbomachineryCombinedPrimitiveStates::CTurbomachineryCombinedPrimitiveStates(
-    const CTurbomachineryPrimitiveState& valInletPrimitiveState, const CTurbomachineryPrimitiveState& valOutletPrimitiveState)
+    const CTurbomachineryPrimitiveState& valInletPrimitiveState,
+    const CTurbomachineryPrimitiveState& valOutletPrimitiveState)
     : inletPrimitiveState(valInletPrimitiveState), outletPrimitiveState(valOutletPrimitiveState) {}
 
 CTurbomachineryState::CTurbomachineryState() {
@@ -121,15 +122,16 @@ void CTurbineBladePerformance::ComputePerformance(const CTurbomachineryCombinedP
   su2double relVelOutIs2 = 2 * (outletState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
 
   /*--- Compute performance ---*/
-  entropyGen = (outletState.GetEntropy() - inletState.GetEntropy()); 
+  entropyGen = (outletState.GetEntropy() - inletState.GetEntropy());
   eulerianWork = inletState.GetTotalEnthalpy() - outletState.GetTotalEnthalpy();
   totalPressureLoss = (inletState.GetTotalRelPressure() - outletState.GetTotalRelPressure()) /
                       (outletState.GetTotalRelPressure() - outletState.GetPressure());
   kineticEnergyLoss = 2 * (outletState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
 }
 
-CCompressorBladePerformance::CCompressorBladePerformance(CFluidModel& valFluidModel, unsigned short nDim, su2double areaIn,
-                                                         su2double radiusIn, su2double areaOut, su2double radiusOut)
+CCompressorBladePerformance::CCompressorBladePerformance(CFluidModel& valFluidModel, unsigned short nDim,
+                                                         su2double areaIn, su2double radiusIn, su2double areaOut,
+                                                         su2double radiusOut)
     : CTurbomachineryBladePerformance(valFluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
 
 void CCompressorBladePerformance::ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) {
@@ -151,15 +153,17 @@ void CCompressorBladePerformance::ComputePerformance(const CTurbomachineryCombin
   kineticEnergyLoss = 2 * (outletState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
 }
 
-CPropellorBladePerformance::CPropellorBladePerformance(CFluidModel& valFluidModel, unsigned short nDim, su2double areaIn,
-                                                       su2double radiusIn, su2double areaOut, su2double radiusOut)
+CPropellorBladePerformance::CPropellorBladePerformance(CFluidModel& valFluidModel, unsigned short nDim,
+                                                       su2double areaIn, su2double radiusIn, su2double areaOut,
+                                                       su2double radiusOut)
     : CTurbomachineryBladePerformance(valFluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
 
 void CPropellorBladePerformance::ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) {
   // TODO: to be implemented
 }
 
-CTurboOutput::CTurboOutput(CConfig** config, const CGeometry& geometry, CFluidModel& fluidModel, unsigned short iBladeRow) {
+CTurboOutput::CTurboOutput(CConfig** config, const CGeometry& geometry, CFluidModel& fluidModel,
+                           unsigned short iBladeRow) {
   unsigned short nDim = geometry.GetnDim();
 
   vector<shared_ptr<CTurbomachineryBladePerformance>> bladeSpanPerformances;
@@ -222,17 +226,22 @@ su2double CTurboOutput::GetObjectiveValue(unsigned short kind) const {
    *    selects the representative blade performance for objective function evaluation. ---*/
   const auto& perf = bladesPerformances.back();
   switch (kind) {
-    case ENTROPY_GENERATION:  return perf->GetEntropyGen();
-    case TOTAL_PRESSURE_LOSS: return perf->GetTotalPressureLoss();
-    case KINETIC_ENERGY_LOSS: return perf->GetKineticEnergyLoss();
-    default:                  return 0.0;
+    case ENTROPY_GENERATION:
+      return perf->GetEntropyGen();
+    case TOTAL_PRESSURE_LOSS:
+      return perf->GetTotalPressureLoss();
+    case KINETIC_ENERGY_LOSS:
+      return perf->GetKineticEnergyLoss();
+    default:
+      return 0.0;
   }
 }
 
 CTurbomachineryStagePerformance::CTurbomachineryStagePerformance(CFluidModel& fluid) : fluidModel(fluid) {}
 
 void CTurbomachineryStagePerformance::ComputePerformanceStage(const CTurbomachineryState& inState,
-                                                              const CTurbomachineryState& outState, const CConfig* config) {
+                                                              const CTurbomachineryState& outState,
+                                                              const CConfig* config) {
   switch (config->GetKindTurboPerf(ZONE_0)) {
     case TurboPerfKind::TURBINE:
       ComputeTurbineStagePerformance(inState, outState);

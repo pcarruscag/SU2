@@ -35,7 +35,6 @@ using namespace std;
 
 CDriverBase::CDriverBase(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator)
     : configFileName(confFile), startTime(0.0), stopTime(0.0), usedTime(0.0), timeIter(0), nZone(valNZone) {
-
   /*--- Some initializations are placed here so that they are also seen by the python wrapper. Note that the python
    * wrapper instantiates a driver directly. ---*/
 
@@ -392,8 +391,10 @@ vector<passivedouble> CDriverBase::GetMarkerVertexNormals(unsigned short iMarker
 }
 
 void CDriverBase::CommunicateMeshDisplacements() {
-  solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->InitiateComms(mainGeometry, mainConfig, MpiQuantities::MESH_DISPLACEMENTS);
-  solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->CompleteComms(mainGeometry, mainConfig, MpiQuantities::MESH_DISPLACEMENTS);
+  solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->InitiateComms(mainGeometry, mainConfig,
+                                                                         MpiQuantities::MESH_DISPLACEMENTS);
+  solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->CompleteComms(mainGeometry, mainConfig,
+                                                                         MpiQuantities::MESH_DISPLACEMENTS);
 }
 
 map<string, unsigned short> CDriverBase::GetSolverIndices() const {
@@ -433,7 +434,7 @@ map<string, unsigned short> CDriverBase::GetPrimitiveIndices() const {
   if (solverContainer[selectedZone][INST_0][MESH_0][FLOW_SOL] == nullptr) {
     SU2_MPI::Error("The flow solver does not exist.", CURRENT_FUNCTION);
   }
-  return PrimitiveNameToIndexMap(CPrimitiveIndices<unsigned short>(
-      mainConfig->GetKindRegime() == EnumRegime::INCOMPRESSIBLE,
-      mainConfig->GetNEMOProblem(), nDim, mainConfig->GetnSpecies()));
+  return PrimitiveNameToIndexMap(
+      CPrimitiveIndices<unsigned short>(mainConfig->GetKindRegime() == EnumRegime::INCOMPRESSIBLE,
+                                        mainConfig->GetNEMOProblem(), nDim, mainConfig->GetnSpecies()));
 }

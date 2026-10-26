@@ -58,10 +58,8 @@ class CIncNSSolver final : public CIncEulerSolver {
   /*!
    * \brief Generic implementation of the isothermal, heatflux and heat-transfer/convection walls.
    */
-  void BCWallGeneric(const CGeometry *geometry,
-                       const CConfig *config,
-                       unsigned short marker,
-                       unsigned short kindBoundary);
+  void BCWallGeneric(const CGeometry* geometry, const CConfig* config, unsigned short marker,
+                     unsigned short kindBoundary);
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
@@ -69,8 +67,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \return - The number of non-physical points.
    */
-  unsigned long SetPrimitiveVariables(CSolver **solverContainer,
-                                       const CConfig *config) override;
+  unsigned long SetPrimitiveVariables(CSolver** solverContainer, const CConfig* config) override;
 
   /*!
    * \brief Compute the viscous contribution for a particular edge.
@@ -81,18 +78,16 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \return The viscous Jacobians, to be applied by the caller together with the convective part.
    */
-  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry *geometry, CSolver **solverContainer,
-                                             CNumerics *numerics, CConfig *config) override;
+  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
+                                             CNumerics* numerics, CConfig* config) override;
 
-/*!
+  /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetTauWallWF(CGeometry *geometry,
-                     CSolver** solverContainer,
-                     const CConfig* config);
+  void SetTauWallWF(CGeometry* geometry, CSolver** solverContainer, const CConfig* config);
 
   /*!
    * \brief Compute necessary quantities (massflow, integrated heatflux, avg density)
@@ -101,9 +96,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - current mesh level for the multigrid.
    */
-  void GetStreamwisePeriodicProperties(const CGeometry *geometry,
-                                         CConfig *config,
-                                         const unsigned short iMesh);
+  void GetStreamwisePeriodicProperties(const CGeometry* geometry, CConfig* config, const unsigned short iMesh);
 
   /*!
    * \brief Compute recovered pressure/temperature for streamwise periodic flow and store in CVariable.
@@ -111,8 +104,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] iMesh - current mesh level for the multigrid.
    */
-  void ComputeStreamwisePeriodicRecoveredValues(CConfig *config, const CGeometry *geometry,
-                                                    const unsigned short iMesh);
+  void ComputeStreamwisePeriodicRecoveredValues(CConfig* config, const CGeometry* geometry, const unsigned short iMesh);
   /*!
    * \brief Compute the enthalpy due to species diffusion contribution for multicomponent and reacting flows.
    * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
@@ -123,7 +115,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] implicit - Boolean for implicit iterations.
    */
   void ComputeEnthalpyDiffusion(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
-                                  CNumerics* numerics, const int nSpecies, const bool implicit);
+                                CNumerics* numerics, const int nSpecies, const bool implicit);
 
  public:
   /*!
@@ -131,7 +123,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CIncNSSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
+  CIncNSSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Restart residual and compute gradients.
@@ -142,13 +134,8 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Impose a no-slip condition.
@@ -159,12 +146,8 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose an isothermal temperature condition at the wall.
@@ -175,12 +158,8 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry *geometry,
-                          CSolver **solverContainer,
-                          CNumerics *convNumerics,
-                          CNumerics *viscNumerics,
-                          CConfig *config,
-                          unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
@@ -188,9 +167,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatTransferWall(const CGeometry *geometry,
-                            const CConfig *config,
-                            const unsigned short marker) override;
+  void BCHeatTransferWall(const CGeometry* geometry, const CConfig* config, const unsigned short marker) override;
 
   /*!
    * \brief Impose the (received) conjugate heat variables.
@@ -200,10 +177,6 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCConjugateHeatInterface(CGeometry *geometry,
-                                  CSolver **solverContainer,
-                                  CNumerics *numerics,
-                                  CConfig *config,
-                                  unsigned short marker) override;
-
+  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+                                unsigned short marker) override;
 };

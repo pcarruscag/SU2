@@ -34,18 +34,14 @@
  */
 class TransLMCorrelations {
  private:
-
   LMParsedOptions options;
 
  public:
-
   /*!
    * \brief Set LM options.
    * \param[in] valOptions - LM options structure.
    */
-  void SetOptions(const LMParsedOptions valOptions){
-    options = valOptions;
-  }
+  void SetOptions(const LMParsedOptions valOptions) { options = valOptions; }
 
   /*!
    * \brief Compute Re_theta_c from correlations.
@@ -54,7 +50,6 @@ class TransLMCorrelations {
    * \param[out] rethetac - Corrected value for Re_theta.
    */
   su2double ReThetaCCorrelations(const su2double tu, const su2double reThetaT) const {
-
     su2double rethetac = 0.0;
 
     switch (options.correlation) {
@@ -168,12 +163,10 @@ class TransLMCorrelations {
 
       case TurbTransCorrelation::MENTER_LANGTRY: {
         if (reThetaT < 400) {
-          fLength1 = 39.8189 + (-119.270 * pow(10, -4)) * reThetaT +
-                      (-132.567 * pow(10, -6)) * reThetaT * reThetaT;
+          fLength1 = 39.8189 + (-119.270 * pow(10, -4)) * reThetaT + (-132.567 * pow(10, -6)) * reThetaT * reThetaT;
         } else if (reThetaT < 596) {
-          fLength1 = 263.404 + (-123.939 * pow(10, -2)) * reThetaT +
-                      (194.548 * pow(10, -5)) * pow(reThetaT, 2) +
-                      (-101.695 * pow(10, -8)) * pow(reThetaT, 3);
+          fLength1 = 263.404 + (-123.939 * pow(10, -2)) * reThetaT + (194.548 * pow(10, -5)) * pow(reThetaT, 2) +
+                     (-101.695 * pow(10, -8)) * pow(reThetaT, 3);
         } else if (reThetaT < 1200) {
           fLength1 = 0.5 - (3.0 * pow(10, -4)) * (reThetaT - 596.0);
         } else {

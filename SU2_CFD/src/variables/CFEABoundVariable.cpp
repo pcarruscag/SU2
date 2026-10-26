@@ -25,19 +25,16 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CFEABoundVariable.hpp"
 
-
-CFEABoundVariable::CFEABoundVariable(const su2double *fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-  : CFEAVariable(fea, npoint, ndim, nvar, config) {
-
+CFEABoundVariable::CFEABoundVariable(const su2double* fea, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                                     CConfig* config)
+    : CFEAVariable(fea, npoint, ndim, nvar, config) {
   vertexMap.Reset(nPoint);
 }
 
-void CFEABoundVariable::AllocateBoundaryVariables(CConfig *config) {
-
-  if (vertexMap.GetIsValid()) return; // nothing to do
+void CFEABoundVariable::AllocateBoundaryVariables(CConfig* config) {
+  if (vertexMap.GetIsValid()) return;  // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
@@ -48,16 +45,16 @@ void CFEABoundVariable::AllocateBoundaryVariables(CConfig *config) {
   fsiAnalysis = config->GetFSISimulation();
 
   /*--- Surface residual ---*/
-  residualExtSurf.resize(nBoundPt,nVar) = su2double(0.0);
+  residualExtSurf.resize(nBoundPt, nVar) = su2double(0.0);
 
   /*--- Flow traction ---*/
-  if (fsiAnalysis) flowTraction.resize(nBoundPt,nVar) = su2double(0.0);
+  if (fsiAnalysis) flowTraction.resize(nBoundPt, nVar) = su2double(0.0);
 
   /*--- Generalized alpha integration method requires storing the old residuals ---*/
   if (config->GetKindTimeIntSchemeFEA() == StructTimeInt::GENERALIZED_ALPHA) {
-    residualExtSurfN.resize(nBoundPt,nVar) = su2double(0.0);
+    residualExtSurfN.resize(nBoundPt, nVar) = su2double(0.0);
 
-    if (fsiAnalysis) flowTractionN.resize(nBoundPt,nVar) = su2double(0.0);
+    if (fsiAnalysis) flowTractionN.resize(nBoundPt, nVar) = su2double(0.0);
   }
 }
 
@@ -71,6 +68,8 @@ void CFEABoundVariable::RegisterFlowTraction(bool reset) {
   if (!fsiAnalysis) return;
   for (unsigned long iVertex = 0; iVertex < flowTraction.rows(); iVertex++)
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      if (reset) AD::ResetInput(flowTraction(iVertex,iVar));
-      else AD::RegisterInput(flowTraction(iVertex,iVar));
+      if (reset)
+        AD::ResetInput(flowTraction(iVertex, iVar));
+      else
+        AD::RegisterInput(flowTraction(iVertex, iVar));
 }

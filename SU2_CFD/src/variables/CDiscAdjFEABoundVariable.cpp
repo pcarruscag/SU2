@@ -27,16 +27,14 @@
 
 #include "../../include/variables/CDiscAdjFEABoundVariable.hpp"
 
-CDiscAdjFEABoundVariable::CDiscAdjFEABoundVariable(const su2double *sol, unsigned long npoint, unsigned long ndim,
-                                                   unsigned long nvar, CConfig *config) :
-  CDiscAdjVariable(sol, npoint, ndim, nvar, config) {
-
+CDiscAdjFEABoundVariable::CDiscAdjFEABoundVariable(const su2double* sol, unsigned long npoint, unsigned long ndim,
+                                                   unsigned long nvar, CConfig* config)
+    : CDiscAdjVariable(sol, npoint, ndim, nvar, config) {
   vertexMap.Reset(nPoint);
 }
 
-void CDiscAdjFEABoundVariable::AllocateBoundaryVariables(CConfig *config) {
-
-  if (vertexMap.GetIsValid()) return; // nothing to do
+void CDiscAdjFEABoundVariable::AllocateBoundaryVariables(CConfig* config) {
+  if (vertexMap.GetIsValid()) return;  // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
@@ -44,8 +42,7 @@ void CDiscAdjFEABoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
   /*--- Allocate ---*/
 
-  flowTractionSens.resize(nBoundPt,nDim) = su2double(0.0);
-  sourceTermDispAdjoint.resize(nBoundPt,nDim) = su2double(0.0);
-  sourceTermVelAdjoint.resize(nBoundPt,nDim) = su2double(0.0);
-
+  flowTractionSens.resize(nBoundPt, nDim) = su2double(0.0);
+  sourceTermDispAdjoint.resize(nBoundPt, nDim) = su2double(0.0);
+  sourceTermVelAdjoint.resize(nBoundPt, nDim) = su2double(0.0);
 }

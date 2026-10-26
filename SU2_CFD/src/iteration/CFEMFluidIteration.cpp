@@ -38,8 +38,8 @@ void CFEMFluidIteration::Preprocess(COutput* output, CIntegration**** integratio
 
   /*--- Set the initial condition if this is not a restart. ---*/
   if (timeIter == 0 && !restart)
-    solver[iZone][iInst][MESH_0][FLOW_SOL]->SetInitialCondition(
-        geometry[iZone][iInst], solver[iZone][iInst], config[iZone], timeIter);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->SetInitialCondition(geometry[iZone][iInst], solver[iZone][iInst],
+                                                                config[iZone], timeIter);
 }
 
 void CFEMFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry,
@@ -66,8 +66,8 @@ void CFEMFluidIteration::Iterate(COutput* output, CIntegration**** integration, 
 
   /*--- Solve the Euler, Navier-Stokes, RANS or LES equations (one iteration) ---*/
 
-  integration[iZone][iInst][FLOW_SOL]->SingleGridIteration(geometry, solver, numerics, config,
-                                                                    RUNTIME_FLOW_SYS, iZone, iInst);
+  integration[iZone][iInst][FLOW_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS, iZone,
+                                                           iInst);
 }
 
 void CFEMFluidIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry,

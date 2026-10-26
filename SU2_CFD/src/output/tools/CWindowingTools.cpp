@@ -28,62 +28,65 @@
 #include "../../../include/output/tools/CWindowingTools.hpp"
 #include <cassert>
 
-//WindowingTools
+// WindowingTools
 su2double CWindowingTools::GetWndWeight(WindowFunction windowId, unsigned long curTimeIter, unsigned long endTimeIter) {
   switch (windowId) {
-    case WindowFunction::HANN:        return HannWindow(curTimeIter, endTimeIter);
-    case WindowFunction::HANN_SQUARE: return HannSquaredWindow(curTimeIter, endTimeIter);
-    case WindowFunction::BUMP:        return BumpWindow(curTimeIter, endTimeIter);
-    case WindowFunction::SQUARE:      return 1.0;
+    case WindowFunction::HANN:
+      return HannWindow(curTimeIter, endTimeIter);
+    case WindowFunction::HANN_SQUARE:
+      return HannSquaredWindow(curTimeIter, endTimeIter);
+    case WindowFunction::BUMP:
+      return BumpWindow(curTimeIter, endTimeIter);
+    case WindowFunction::SQUARE:
+      return 1.0;
   }
   return 1.0;
 }
 
 su2double CWindowingTools::HannWindow(unsigned long curTimeIter, unsigned long endTimeIter) {
   auto currTimeDouble = static_cast<su2double>(curTimeIter);
-  if(endTimeIter==0) return 0; //Catch div by zero error, if window length is zero
+  if (endTimeIter == 0) return 0;  // Catch div by zero error, if window length is zero
   auto endTimeDouble = static_cast<su2double>(endTimeIter);
-  su2double tau = currTimeDouble/endTimeDouble;
-  return 1.0-cos(2*PI_NUMBER*tau);
+  su2double tau = currTimeDouble / endTimeDouble;
+  return 1.0 - cos(2 * PI_NUMBER * tau);
 }
 
 su2double CWindowingTools::HannSquaredWindow(unsigned long curTimeIter, unsigned long endTimeIter) {
   auto currTimeDouble = static_cast<su2double>(curTimeIter);
-  if(endTimeIter==0) return 0; //Catch div by zero error, if window length is zero
+  if (endTimeIter == 0) return 0;  // Catch div by zero error, if window length is zero
   auto endTimeDouble = static_cast<su2double>(endTimeIter);
-  su2double tau = currTimeDouble/endTimeDouble;
-  return 2.0/3.0*(1-cos(2*PI_NUMBER*tau))*(1-cos(2*PI_NUMBER*tau));
+  su2double tau = currTimeDouble / endTimeDouble;
+  return 2.0 / 3.0 * (1 - cos(2 * PI_NUMBER * tau)) * (1 - cos(2 * PI_NUMBER * tau));
 }
 
 su2double CWindowingTools::BumpWindow(unsigned long curTimeIter, unsigned long endTimeIter) {
-  if(curTimeIter==0) return 0;
-  if(curTimeIter==endTimeIter) return 0;
+  if (curTimeIter == 0) return 0;
+  if (curTimeIter == endTimeIter) return 0;
   auto currTimeDouble = static_cast<su2double>(curTimeIter);
   auto endTimeDouble = static_cast<su2double>(endTimeIter);
-  su2double tau = currTimeDouble/endTimeDouble;
-  return 1.0/0.00702986*(exp(-1/(tau-tau*tau)));
+  su2double tau = currTimeDouble / endTimeDouble;
+  return 1.0 / 0.00702986 * (exp(-1 / (tau - tau * tau)));
   /* 0.00702986 equals the integral of exp(-1/(tau-tau*tau)) from 0 to 1,
    * and it acts as a normalization constant */
 }
 
-void CWindowedAverage::AddValue(su2double in, unsigned long curTimeIter,unsigned long startIter){
-  if (curTimeIter < startIter) return;  // Averaging not yet started.
+void CWindowedAverage::AddValue(su2double in, unsigned long curTimeIter, unsigned long startIter) {
+  if (curTimeIter < startIter) return;                            // Averaging not yet started.
   const unsigned long windowWidth = curTimeIter - startIter + 1;  // Calculate total width of window for this iteration
-  if (curTimeIter != lastTimeIter) {           // Handle new timestep
-    if (curTimeIter > startIter) {  // Only update sum over previous timesteps, if there are any
-      cachedSum = UpdateCachedSum(windowWidth-1);  // Save weighted sum up to last time step for later use
+  if (curTimeIter != lastTimeIter) {                              // Handle new timestep
+    if (curTimeIter > startIter) {                   // Only update sum over previous timesteps, if there are any
+      cachedSum = UpdateCachedSum(windowWidth - 1);  // Save weighted sum up to last time step for later use
     }
-    lastTimeIter = curTimeIter;                // New time iteration step, update iteration number.
+    lastTimeIter = curTimeIter;  // New time iteration step, update iteration number.
     // Add new sample
     if (windowingFunctionId != WindowFunction::SQUARE) {
       values.push_back(in);  // Add new sample to list for non-trivial windows
     }
-  }
-  else {  // We are within the same timestep. Update the last sample
+  } else {  // We are within the same timestep. Update the last sample
     values.back() = in;
   }
   // Update the windowed-average from the weighted sum of previous samples and the latest sample
-  const su2double totalSum = cachedSum + in*GetWndWeight(windowingFunctionId, windowWidth-1, windowWidth-1);
+  const su2double totalSum = cachedSum + in * GetWndWeight(windowingFunctionId, windowWidth - 1, windowWidth - 1);
   val = totalSum / static_cast<su2double>(windowWidth);
 }
 
@@ -99,5 +102,3 @@ su2double CWindowedAverage::UpdateCachedSum(unsigned long windowWidth) const {
   }
   return weightedSum;
 }
-
-

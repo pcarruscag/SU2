@@ -42,7 +42,7 @@ class CTurboIteration : public CFluidIteration {
    * \brief Constructor of the class.
    * \param[in] config - Definition of the particular problem.
    */
-  explicit CTurboIteration(const CConfig *config) : CFluidIteration(config) {}
+  explicit CTurboIteration(const CConfig* config) : CFluidIteration(config) {}
 
   /*!
    * \brief Preprocessing to prepare for an iteration of the physics.
@@ -67,6 +67,5 @@ class CTurboIteration : public CFluidIteration {
   /*!
    * \brief Initialises turboperformance classes.
    */
-  void InitTurboPerformance(CGeometry *geometry, CConfig** config, CFluidModel *fluid);
-
+  void InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid);
 };

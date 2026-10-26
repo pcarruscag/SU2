@@ -36,7 +36,7 @@
  * \version 8.5.0 "Harrier"
  */
 class CHeatVariable final : public CScalarVariable {
-public:
+ public:
   static constexpr size_t MAXNVAR = 1; /*!< \brief Max number of variables, for static arrays. */
 
   /*!
@@ -47,12 +47,11 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CHeatVariable(su2double heat, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CHeatVariable(su2double heat, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Get the temperature of the point.
    * \return Value of the temperature of the point.
    */
   inline su2double GetTemperature(unsigned long iPoint) const final { return solution(iPoint, 0); }
-
 };

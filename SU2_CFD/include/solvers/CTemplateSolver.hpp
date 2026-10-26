@@ -36,17 +36,15 @@
  * \author F. Palacios
  */
 class CTemplateSolver final : public CSolver {
-private:
-
-  CVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
+ private:
+  CVariable* nodes = nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
    */
   inline CVariable* GetBaseClassPointerToNodes() override { return nodes; }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -57,7 +55,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CTemplateSolver(CGeometry *geometry, CConfig *config);
+  CTemplateSolver(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -74,13 +72,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                     CSolver **solverContainer,
-                     CConfig *config,
-                     unsigned short iMesh,
-                     unsigned short iRKStep,
-                     unsigned short runTimeEqSystem,
-                     bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Compute the time step for solving the Euler equations.
@@ -90,11 +83,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Index of the current iteration.
    */
-  void SetTimeStep(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned long iteration) override;
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) override;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
@@ -105,12 +95,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void CenteredResidual(CGeometry *geometry,
-                         CSolver **solverContainer,
-                         CNumerics **numericsContainer,
-                         CConfig *config,
-                         unsigned short iMesh,
-                         unsigned short iRKStep) override;
+  void CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                        unsigned short iMesh, unsigned short iRKStep) override;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
@@ -120,11 +106,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics **numericsContainer,
-                       CConfig *config,
-                       unsigned short iMesh) override;
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Source term integration.
@@ -134,11 +117,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics **numericsContainer,
-                       CConfig *config,
-                       unsigned short iMesh) override;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Source term integration.
@@ -148,11 +128,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceTemplate(CGeometry *geometry,
-                       CSolver **solverContainer,
-                       CNumerics *numerics,
-                       CConfig *config,
-                       unsigned short iMesh) override;
+  void SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief Impose via the residual the Euler wall boundary condition.
@@ -162,12 +139,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCEulerWall(CGeometry      *geometry,
-                     CSolver        **solverContainer,
-                     CNumerics      *convNumerics,
-                     CNumerics      *viscNumerics,
-                     CConfig        *config,
-                     unsigned short marker) override;
+  void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                   CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
@@ -178,12 +151,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the far-field boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -193,12 +162,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CNumerics *convNumerics,
-                    CNumerics *viscNumerics,
-                    CConfig *config,
-                    unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -209,12 +174,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -224,12 +185,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry *geometry,
-                 CSolver **solverContainer,
-                 CNumerics *convNumerics,
-                 CNumerics *viscNumerics,
-                 CConfig *config,
-                 unsigned short marker) override;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the symmetry plane boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -239,12 +196,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCSymPlane(CGeometry      *geometry,
-                    CSolver        **solverContainer,
-                    CNumerics      *convNumerics,
-                    CNumerics      *viscNumerics,
-                    CConfig        *config,
-                    unsigned short marker) override;
+  void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a custom or verification boundary condition.
@@ -255,12 +208,8 @@ public:
    * \param[in] config           - Definition of the particular problem.
    * \param[in] marker       - Surface marker where the boundary condition is applied.
    */
-  void BCCustom(CGeometry *geometry,
-                 CSolver **solverContainer,
-                 CNumerics *convNumerics,
-                 CNumerics *viscNumerics,
-                 CConfig *config,
-                 unsigned short marker) override;
+  void BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Update the solution using a Runge-Kutta scheme.
@@ -269,10 +218,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ExplicitRKIteration(CGeometry *geometry,
-                            CSolver **solverContainer,
-                            CConfig *config,
-                            unsigned short iRKStep) override;
+  void ExplicitRKIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                           unsigned short iRKStep) override;
 
   /*!
    * \brief Update the solution using a explicit Euler scheme.
@@ -280,9 +227,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExplicitEulerIteration(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CConfig *config) override;
+  void ExplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) override;
 
   /*!
    * \brief Update the solution using an implicit solver.
@@ -290,8 +235,5 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitEulerIteration(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CConfig *config) override;
-
+  void ImplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) override;
 };

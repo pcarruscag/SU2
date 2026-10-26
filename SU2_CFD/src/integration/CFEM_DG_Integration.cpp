@@ -27,16 +27,12 @@
 
 #include "../../include/integration/CFEM_DG_Integration.hpp"
 
+CFEMDGIntegration::CFEMDGIntegration() : CIntegration() {}
 
-CFEMDGIntegration::CFEMDGIntegration() : CIntegration() { }
-
-void CFEMDGIntegration::SingleGridIteration(CGeometry ****geometry,
-                                               CSolver *****solverContainer,
-                                               CNumerics ******numericsContainer,
-                                               CConfig **config,
-                                               unsigned short runTimeEqSystem,
-                                               unsigned short iZone,
-                                               unsigned short iInst) {
+void CFEMDGIntegration::SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer,
+                                            CNumerics****** numericsContainer, CConfig** config,
+                                            unsigned short runTimeEqSystem, unsigned short iZone,
+                                            unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   unsigned short iMesh, iStep;
@@ -49,9 +45,9 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry ****geometry,
   /*--- Check if only the Jacobian of the spatial discretization must
         be computed. If so, call the appropriate function and return. ---*/
   if (config[iZone]->GetJacobianSpatialDiscretizationOnly()) {
-    solverContainer[iZone][iInst][iMesh][solContainerPosition]->ComputeSpatialJacobian(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                                                                                         numericsContainer[iZone][iInst][iMesh][solContainerPosition],
-                                                                                         config[iZone], iMesh, runTimeEqSystem);
+    solverContainer[iZone][iInst][iMesh][solContainerPosition]->ComputeSpatialJacobian(
+        geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
+        numericsContainer[iZone][iInst][iMesh][solContainerPosition], config[iZone], iMesh, runTimeEqSystem);
     return;
   }
 
@@ -63,34 +59,31 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry ****geometry,
         the classical RK4 scheme. ---*/
   unsigned short iLimit = config[iZone]->GetnRKStep();
 
-
   /*--- In case an unsteady simulation is carried out, it is possible that a
         synchronization time step is specified. If so, set the boolean
         TimeSynSpecified to true, which leads to an outer loop in the
         algorithm below. ---*/
-  bool timeSyncSpecified   = false;
-  const su2double timeSync = config[iZone]->GetTimeStep()/config[iZone]->GetTimeRef();
-  if(config[iZone]->GetTimeMarching() == TimeMarching::TIME_STEPPING &&
-     config[iZone]->GetUnstCFL()            != 0.0           &&
-     timeSync                                != 0.0) timeSyncSpecified = true;
+  bool timeSyncSpecified = false;
+  const su2double timeSync = config[iZone]->GetTimeStep() / config[iZone]->GetTimeRef();
+  if (config[iZone]->GetTimeMarching() == TimeMarching::TIME_STEPPING && config[iZone]->GetUnstCFL() != 0.0 &&
+      timeSync != 0.0)
+    timeSyncSpecified = true;
 
   /*--- Outer loop, which is only active when a synchronization time has been
         specified for an unsteady simulation. ---*/
   bool syncTimeReached = false;
   su2double timeEvolved = 0.0;
-  while( !syncTimeReached ) {
-
+  while (!syncTimeReached) {
     /* Compute the time step for stability. */
-    solverContainer[iZone][iInst][iMesh][solContainerPosition]->SetTimeStep(geometry[iZone][iInst][iMesh],
-                                                                               solverContainer[iZone][iInst][iMesh],
-                                                                               config[iZone], iMesh, config[iZone]->GetTimeIter());
+    solverContainer[iZone][iInst][iMesh][solContainerPosition]->SetTimeStep(
+        geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iMesh,
+        config[iZone]->GetTimeIter());
     /* Possibly overrule the specified time step when a synchronization time was
        specified and determine whether or not the time loop must be continued.
        When timeSyncSpecified is false, the loop is always terminated. */
-    if( timeSyncSpecified )
-      solverContainer[iZone][iInst][iMesh][solContainerPosition]->CheckTimeSynchronization(config[iZone],
-                                                                                             timeSync, timeEvolved,
-                                                                                             syncTimeReached);
+    if (timeSyncSpecified)
+      solverContainer[iZone][iInst][iMesh][solContainerPosition]->CheckTimeSynchronization(
+          config[iZone], timeSync, timeEvolved, syncTimeReached);
     else
       syncTimeReached = true;
 
@@ -98,52 +91,49 @@ void CFEMDGIntegration::SingleGridIteration(CGeometry ****geometry,
           space and time integration are tightly coupled and cannot be treated
           segregatedly. Therefore a different function is called for ADER to
           carry out the space and time integration. ---*/
-    if( config[iZone]->GetKindTimeIntScheme() == ADER_DG ) {
-      solverContainer[iZone][iInst][iMesh][solContainerPosition]->ADERSpaceTimeIntegration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                                                                                              numericsContainer[iZone][iInst][iMesh][solContainerPosition],
-                                                                                              config[iZone], iMesh, runTimeEqSystem);
-    }
-    else {
-
+    if (config[iZone]->GetKindTimeIntScheme() == ADER_DG) {
+      solverContainer[iZone][iInst][iMesh][solContainerPosition]->ADERSpaceTimeIntegration(
+          geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
+          numericsContainer[iZone][iInst][iMesh][solContainerPosition], config[iZone], iMesh, runTimeEqSystem);
+    } else {
       /*--- Time and space integration can be decoupled. ---*/
       for (iStep = 0; iStep < iLimit; iStep++) {
-
         /*--- Preprocessing ---*/
-        solverContainer[iZone][iInst][iMesh][solContainerPosition]->Preprocessing(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                                                                                    config[iZone], iMesh, iStep, runTimeEqSystem, false);
+        solverContainer[iZone][iInst][iMesh][solContainerPosition]->Preprocessing(
+            geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iMesh, iStep,
+            runTimeEqSystem, false);
 
         /*--- Space integration ---*/
         Space_Integration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                          numericsContainer[iZone][iInst][iMesh][solContainerPosition],
-                          config[iZone], iMesh, iStep, runTimeEqSystem);
+                          numericsContainer[iZone][iInst][iMesh][solContainerPosition], config[iZone], iMesh, iStep,
+                          runTimeEqSystem);
 
         /*--- Time integration, update solution using the old solution plus the solution increment ---*/
-        Time_Integration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                         config[iZone], iStep, runTimeEqSystem);
+        Time_Integration(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iStep,
+                         runTimeEqSystem);
 
         /*--- Postprocessing ---*/
-        solverContainer[iZone][iInst][iMesh][solContainerPosition]->Postprocessing(geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh],
-                                                                                     config[iZone], iMesh);
+        solverContainer[iZone][iInst][iMesh][solContainerPosition]->Postprocessing(
+            geometry[iZone][iInst][iMesh], solverContainer[iZone][iInst][iMesh], config[iZone], iMesh);
       }
     }
   }
 
   /*--- Calculate the inviscid and viscous forces ---*/
-  solverContainer[iZone][iInst][finestMesh][solContainerPosition]->PressureForces(geometry[iZone][iInst][iMesh], config[iZone]);
+  solverContainer[iZone][iInst][finestMesh][solContainerPosition]->PressureForces(geometry[iZone][iInst][iMesh],
+                                                                                  config[iZone]);
 
-  solverContainer[iZone][iInst][finestMesh][solContainerPosition]->FrictionForces(geometry[iZone][iInst][iMesh], config[iZone]);
+  solverContainer[iZone][iInst][finestMesh][solContainerPosition]->FrictionForces(geometry[iZone][iInst][iMesh],
+                                                                                  config[iZone]);
 
   /*--- Convergence strategy ---*/
 
-  //Convergence_Monitoring(geometry[iZone][iInst][finestMesh], config[iZone], Iteration, monitor, finestMesh);
+  // Convergence_Monitoring(geometry[iZone][iInst][finestMesh], config[iZone], Iteration, monitor, finestMesh);
 }
 
-void CFEMDGIntegration::Space_Integration(CGeometry *geometry,
-                                            CSolver **solverContainer,
-                                            CNumerics **numerics,
-                                            CConfig *config, unsigned short iMesh,
-                                            unsigned short iStep,
-                                            unsigned short runTimeEqSystem) {
+void CFEMDGIntegration::Space_Integration(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics,
+                                          CConfig* config, unsigned short iMesh, unsigned short iStep,
+                                          unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   unsigned short mainSolver = config->GetContainerPosition(runTimeEqSystem);
@@ -163,8 +153,8 @@ void CFEMDGIntegration::Space_Integration(CGeometry *geometry,
   solverContainer[mainSolver]->ProcessTaskListDG(geometry, solverContainer, numerics, config, iMesh);
 }
 
-void CFEMDGIntegration::Time_Integration(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iStep,
-                                    unsigned short runTimeEqSystem) {
+void CFEMDGIntegration::Time_Integration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                         unsigned short iStep, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   unsigned short mainSolver = config->GetContainerPosition(runTimeEqSystem);

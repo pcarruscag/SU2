@@ -30,15 +30,14 @@
 #include "../../../Common/include/geometry/CGeometry.hpp"
 #include "../../include/solvers/CSolver.hpp"
 
-CElasticityOutput::CElasticityOutput(CConfig *config, unsigned short nDim) : COutput(config, nDim, false) {
-
+CElasticityOutput::CElasticityOutput(CConfig* config, unsigned short nDim) : COutput(config, nDim, false) {
   linearAnalysis = config->GetGeometricConditions() == StructDeformation::SMALL;
   nonlinearAnalysis = config->GetGeometricConditions() == StructDeformation::LARGE;
   coupledHeat = config->GetWeaklyCoupledHeat();
   dynamic = config->GetTimeDomain();
 
   /*--- Default fields for screen output ---*/
-  if (nRequestedHistoryFields == 0){
+  if (nRequestedHistoryFields == 0) {
     RequestCommonHistory(dynamic);
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
@@ -64,7 +63,7 @@ CElasticityOutput::CElasticityOutput(CConfig *config, unsigned short nDim) : COu
   }
 
   /*--- Default fields for volume output ---*/
-  if (nRequestedVolumeFields == 0){
+  if (nRequestedVolumeFields == 0) {
     requestedVolumeFields.emplace_back("COORDINATES");
     requestedVolumeFields.emplace_back("SOLUTION");
     requestedVolumeFields.emplace_back("STRESS");
@@ -97,8 +96,7 @@ CElasticityOutput::CElasticityOutput(CConfig *config, unsigned short nDim) : COu
   }
 }
 
-void CElasticityOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver)  {
-
+void CElasticityOutput::LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) {
   CSolver* feaSolver = solver[FEA_SOL];
   CSolver* heatSolver = solver[HEAT_SOL];
 
@@ -106,26 +104,26 @@ void CElasticityOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CS
   /*--- Linear analysis: RMS of the displacements in the nDim coordinates ---*/
   /*--- Nonlinear analysis: UTOL, RTOL and DTOL (defined in the Postprocessing function) ---*/
 
-  if (linearAnalysis){
+  if (linearAnalysis) {
     SetHistoryOutputValue("RMS_DISP_X", log10(feaSolver->GetResFEM(0)));
     SetHistoryOutputValue("RMS_DISP_Y", log10(feaSolver->GetResFEM(1)));
-    if (nDim == 3){
+    if (nDim == 3) {
       SetHistoryOutputValue("RMS_DISP_Z", log10(feaSolver->GetResFEM(2)));
     }
-  } else if (nonlinearAnalysis){
+  } else if (nonlinearAnalysis) {
     SetHistoryOutputValue("RMS_UTOL", log10(feaSolver->GetResFEM(0)));
     SetHistoryOutputValue("RMS_RTOL", log10(feaSolver->GetResFEM(1)));
     SetHistoryOutputValue("RMS_ETOL", log10(feaSolver->GetResFEM(2)));
   }
 
-  if (multiZone){
+  if (multiZone) {
     SetHistoryOutputValue("BGS_DISP_X", log10(feaSolver->GetResBGS(0)));
     SetHistoryOutputValue("BGS_DISP_Y", log10(feaSolver->GetResBGS(1)));
     if (nDim == 3) SetHistoryOutputValue("BGS_DISP_Z", log10(feaSolver->GetResBGS(2)));
   }
 
   SetHistoryOutputValue("VMS", feaSolver->GetTotalCFEA());
-  SetHistoryOutputValue("LOAD_INCREMENT", feaSolver->GetLoadIncrement()*100);
+  SetHistoryOutputValue("LOAD_INCREMENT", feaSolver->GetLoadIncrement() * 100);
   SetHistoryOutputValue("LOAD_RAMP", feaSolver->GetForceCoeff());
 
   SetHistoryOutputValue("LINSOL_ITER", feaSolver->GetIterLinSolver());
@@ -153,66 +151,83 @@ void CElasticityOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CS
 
   /*--- Keep this as last, since it uses the history values that were set. ---*/
   SetCustomAndComboObjectives(FEA_SOL, config, solver);
-
 }
 
-void CElasticityOutput::SetHistoryOutputFields(CConfig *config) {
-
-  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
-  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
+void CElasticityOutput::SetHistoryOutputFields(CConfig* config) {
+  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL",
+                   "Number of iterations of the linear solver.");
+  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL",
+                   "Residual of the linear solver.");
 
   if (nonlinearAnalysis) {
-    AddHistoryOutput("RMS_UTOL", "rms[U]", ScreenOutputFormat::FIXED, "RMS_RES", "Norm of displacement increment", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("RMS_RTOL", "rms[R]", ScreenOutputFormat::FIXED, "RMS_RES", "Norm of residual", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("RMS_ETOL", "rms[E]", ScreenOutputFormat::FIXED, "RMS_RES", "Norm of energy/work increment", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_UTOL", "rms[U]", ScreenOutputFormat::FIXED, "RMS_RES", "Norm of displacement increment",
+                     HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_RTOL", "rms[R]", ScreenOutputFormat::FIXED, "RMS_RES", "Norm of residual",
+                     HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_ETOL", "rms[E]", ScreenOutputFormat::FIXED, "RMS_RES", "Norm of energy/work increment",
+                     HistoryFieldType::RESIDUAL);
   } else if (linearAnalysis) {
-    AddHistoryOutput("RMS_DISP_X", "rms[DispX]", ScreenOutputFormat::FIXED, "RMS_RES", "Residual of X displacement", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("RMS_DISP_Y", "rms[DispY]", ScreenOutputFormat::FIXED, "RMS_RES", "Residual of Y displacement", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("RMS_DISP_Z", "rms[DispZ]", ScreenOutputFormat::FIXED, "RMS_RES", "Residual of Z displacement", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_DISP_X", "rms[DispX]", ScreenOutputFormat::FIXED, "RMS_RES", "Residual of X displacement",
+                     HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_DISP_Y", "rms[DispY]", ScreenOutputFormat::FIXED, "RMS_RES", "Residual of Y displacement",
+                     HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("RMS_DISP_Z", "rms[DispZ]", ScreenOutputFormat::FIXED, "RMS_RES", "Residual of Z displacement",
+                     HistoryFieldType::RESIDUAL);
   }
   if (multiZone) {
-    AddHistoryOutput("BGS_DISP_X", "bgs[DispX]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of X displacement", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("BGS_DISP_Y", "bgs[DispY]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of Y displacement", HistoryFieldType::RESIDUAL);
-    AddHistoryOutput("BGS_DISP_Z", "bgs[DispZ]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of Z displacement", HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("BGS_DISP_X", "bgs[DispX]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of X displacement",
+                     HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("BGS_DISP_Y", "bgs[DispY]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of Y displacement",
+                     HistoryFieldType::RESIDUAL);
+    AddHistoryOutput("BGS_DISP_Z", "bgs[DispZ]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of Z displacement",
+                     HistoryFieldType::RESIDUAL);
   }
   AddHistoryOutput("VMS", "VonMises", ScreenOutputFormat::SCIENTIFIC, "Maximum Von-Misses stress", "VMS");
   AddHistoryOutput("LOAD_RAMP", "Load_Ramp", ScreenOutputFormat::FIXED, "Fraction of total load (ramped)", "LOAD_RAMP");
-  AddHistoryOutput("LOAD_INCREMENT", "Load[%]", ScreenOutputFormat::PERCENT, "Percent of total load (incremental)", "LOAD_INCREMENT");
+  AddHistoryOutput("LOAD_INCREMENT", "Load[%]", ScreenOutputFormat::PERCENT, "Percent of total load (incremental)",
+                   "LOAD_INCREMENT");
 
-  AddHistoryOutput("REFERENCE_NODE", "RefNode", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF", "Distance to reference node", HistoryFieldType::COEFFICIENT);
-  AddHistoryOutput("TOPOL_COMPLIANCE", "TopComp", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF", "Structural compliance", HistoryFieldType::COEFFICIENT);
-  AddHistoryOutput("STRESS_PENALTY", "StressPen", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF", "Aggregate stress penalty", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("REFERENCE_NODE", "RefNode", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF",
+                   "Distance to reference node", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("TOPOL_COMPLIANCE", "TopComp", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF",
+                   "Structural compliance", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("STRESS_PENALTY", "StressPen", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF",
+                   "Aggregate stress penalty", HistoryFieldType::COEFFICIENT);
   if (config->GetRefGeom()) {
-    AddHistoryOutput("REFERENCE_GEOMETRY", "RefGeom", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF", "L2 norm of difference wrt reference geometry", HistoryFieldType::COEFFICIENT);
+    AddHistoryOutput("REFERENCE_GEOMETRY", "RefGeom", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF",
+                     "L2 norm of difference wrt reference geometry", HistoryFieldType::COEFFICIENT);
   }
   if (config->GetTopologyOptimization()) {
-    AddHistoryOutput("VOLUME_FRACTION", "VolFrac", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF", "Fraction of solid material", HistoryFieldType::COEFFICIENT);
-    AddHistoryOutput("TOPOL_DISCRETENESS", "TopDisc", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF", "Discreteness of the material distribution", HistoryFieldType::COEFFICIENT);
+    AddHistoryOutput("VOLUME_FRACTION", "VolFrac", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF",
+                     "Fraction of solid material", HistoryFieldType::COEFFICIENT);
+    AddHistoryOutput("TOPOL_DISCRETENESS", "TopDisc", ScreenOutputFormat::SCIENTIFIC, "STRUCT_COEFF",
+                     "Discreteness of the material distribution", HistoryFieldType::COEFFICIENT);
   }
-  AddHistoryOutput("COMBO", "ComboObj", ScreenOutputFormat::SCIENTIFIC, "COMBO", "Combined obj. function value.", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("COMBO", "ComboObj", ScreenOutputFormat::SCIENTIFIC, "COMBO", "Combined obj. function value.",
+                   HistoryFieldType::COEFFICIENT);
 
   if (coupledHeat) {
     CHeatOutput::SetHistoryOutputFieldsImpl(config, this);
-    AddHistoryOutput("LINSOL_ITER_HEAT", "LinSolIterHeat", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
-    AddHistoryOutput("LINSOL_RESIDUAL_HEAT", "LinSolResHeat", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
+    AddHistoryOutput("LINSOL_ITER_HEAT", "LinSolIterHeat", ScreenOutputFormat::INTEGER, "LINSOL",
+                     "Number of iterations of the linear solver.");
+    AddHistoryOutput("LINSOL_RESIDUAL_HEAT", "LinSolResHeat", ScreenOutputFormat::FIXED, "LINSOL",
+                     "Residual of the linear solver.");
   }
 }
 
-void CElasticityOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
-
+void CElasticityOutput::LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) {
   CVariable* nodeStruc = solver[FEA_SOL]->GetNodes();
-  CPoint*    nodeGeo  = geometry->nodes;
+  CPoint* nodeGeo = geometry->nodes;
 
-  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
-  if (nDim == 3)
-    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
+  SetVolumeOutputValue("COORD-X", iPoint, nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint, nodeGeo->GetCoord(iPoint, 1));
+  if (nDim == 3) SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
 
   SetVolumeOutputValue("DISPLACEMENT-X", iPoint, nodeStruc->GetSolution(iPoint, 0));
   SetVolumeOutputValue("DISPLACEMENT-Y", iPoint, nodeStruc->GetSolution(iPoint, 1));
   if (nDim == 3) SetVolumeOutputValue("DISPLACEMENT-Z", iPoint, nodeStruc->GetSolution(iPoint, 2));
 
-  if(dynamic){
+  if (dynamic) {
     SetVolumeOutputValue("VELOCITY-X", iPoint, nodeStruc->GetSolutionVel(iPoint, 0));
     SetVolumeOutputValue("VELOCITY-Y", iPoint, nodeStruc->GetSolutionVel(iPoint, 1));
     if (nDim == 3) SetVolumeOutputValue("VELOCITY-Z", iPoint, nodeStruc->GetSolutionVel(iPoint, 2));
@@ -246,11 +261,9 @@ void CElasticityOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSo
     SetVolumeOutputValue("TEMPERATURE", iPoint, nodeHeat->GetSolution(iPoint, 0));
     SetVolumeOutputValue("RES_TEMPERATURE", iPoint, heatSolver->linSysRes(iPoint, 0));
   }
-
 }
 
-void CElasticityOutput::SetVolumeOutputFields(CConfig *config){
-
+void CElasticityOutput::SetVolumeOutputFields(CConfig* config) {
   // Grid coordinates
   AddVolumeOutput("COORD-X", "x", "COORDINATES", "x-component of the coordinate vector");
   AddVolumeOutput("COORD-Y", "y", "COORDINATES", "y-component of the coordinate vector");
@@ -258,7 +271,8 @@ void CElasticityOutput::SetVolumeOutputFields(CConfig *config){
 
   AddVolumeOutput("DISPLACEMENT-X", "Displacement_x", "SOLUTION", "x-component of the displacement vector");
   AddVolumeOutput("DISPLACEMENT-Y", "Displacement_y", "SOLUTION", "y-component of the displacement vector");
-  if (nDim == 3) AddVolumeOutput("DISPLACEMENT-Z", "Displacement_z", "SOLUTION", "z-component of the displacement vector");
+  if (nDim == 3)
+    AddVolumeOutput("DISPLACEMENT-Z", "Displacement_z", "SOLUTION", "z-component of the displacement vector");
 
   if (dynamic) {
     AddVolumeOutput("VELOCITY-X", "Velocity_x", "SOLUTION", "x-component of the velocity vector");
@@ -267,7 +281,8 @@ void CElasticityOutput::SetVolumeOutputFields(CConfig *config){
 
     AddVolumeOutput("ACCELERATION-X", "Acceleration_x", "SOLUTION", "x-component of the acceleration vector");
     AddVolumeOutput("ACCELERATION-Y", "Acceleration_y", "SOLUTION", "y-component of the acceleration vector");
-    if (nDim == 3) AddVolumeOutput("ACCELERATION-Z", "Acceleration_z", "SOLUTION", "z-component of the acceleration vector");
+    if (nDim == 3)
+      AddVolumeOutput("ACCELERATION-Z", "Acceleration_z", "SOLUTION", "z-component of the acceleration vector");
   }
 
   if (coupledHeat) {
@@ -293,20 +308,16 @@ void CElasticityOutput::SetVolumeOutputFields(CConfig *config){
     AddVolumeOutput("HEAT_FLUX", "Heat_Flux", "PRIMITIVE", "Heatflux");
     AddVolumeOutput("RES_TEMPERATURE", "Residual_Temperature", "RESIDUAL", "Residual of the temperature");
   }
-
 }
 
-bool CElasticityOutput::SetInitResiduals(const CConfig *config){
-
-  return (config->GetTimeDomain() == NO && (curInnerIter  == 0));
-
+bool CElasticityOutput::SetInitResiduals(const CConfig* config) {
+  return (config->GetTimeDomain() == NO && (curInnerIter == 0));
 }
 
-void CElasticityOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint,
+void CElasticityOutput::LoadSurfaceData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint,
                                         unsigned short iMarker, unsigned long iVertex) {
   if (!coupledHeat || !config->GetViscousWall(iMarker)) return;
 
   /* Heat flux value at each surface grid node. */
   SetVolumeOutputValue("HEAT_FLUX", iPoint, solver[HEAT_SOL]->GetHeatFlux(iMarker, iVertex));
-
 }

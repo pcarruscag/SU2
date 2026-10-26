@@ -25,16 +25,15 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CTransLMVariable.hpp"
 
-CTransLMVariable::CTransLMVariable(su2double valIntermittency, su2double reThetaT, su2double gammaSep, su2double gammaEff, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-  : CTurbVariable(npoint, ndim, nvar, config) {
-
-  for(unsigned long iPoint=0; iPoint<nPoint; ++iPoint)
-  {
-    solution(iPoint,0) = valIntermittency;
-    solution(iPoint,1) = reThetaT;
+CTransLMVariable::CTransLMVariable(su2double valIntermittency, su2double reThetaT, su2double gammaSep,
+                                   su2double gammaEff, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                                   CConfig* config)
+    : CTurbVariable(npoint, ndim, nvar, config) {
+  for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
+    solution(iPoint, 0) = valIntermittency;
+    solution(iPoint, 1) = reThetaT;
   }
 
   solutionOld = solution;
@@ -42,14 +41,11 @@ CTransLMVariable::CTransLMVariable(su2double valIntermittency, su2double reTheta
   /*--- Setting CTransLMVariable of intermittency_Eff---*/
   intermittencyEff.resize(nPoint) = gammaEff;
   intermittencySep.resize(nPoint) = gammaSep;
-
 }
 
 void CTransLMVariable::SetIntermittencyEff(unsigned long iPoint, su2double valIntermittencySep) {
-
   /*--- Effective intermittency ---*/
-  intermittencyEff(iPoint) = max(solution(iPoint,0), valIntermittencySep);
-
+  intermittencyEff(iPoint) = max(solution(iPoint, 0), valIntermittencySep);
 }
 
 void CTransLMVariable::SetIntermittencySep(unsigned long iPoint, su2double valIntermittencySep) {

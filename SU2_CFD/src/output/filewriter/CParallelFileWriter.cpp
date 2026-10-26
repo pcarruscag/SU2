@@ -31,34 +31,27 @@
 
 #include "../../../include/output/filewriter/CFileWriter.hpp"
 
-CFileWriter::CFileWriter(CParallelDataSorter *valDataSorter, string valFileExt):
-  fileExt(std::move(valFileExt)),
-  dataSorter(valDataSorter){
-
+CFileWriter::CFileWriter(CParallelDataSorter* valDataSorter, string valFileExt)
+    : fileExt(std::move(valFileExt)), dataSorter(valDataSorter) {
   rank = SU2_MPI::GetRank();
   size = SU2_MPI::GetSize();
 
   fileSize = 0.0;
   bandwidth = 0.0;
-
 }
 
-CFileWriter::CFileWriter(string valFileExt):
-  fileExt(std::move(valFileExt)){
-
+CFileWriter::CFileWriter(string valFileExt) : fileExt(std::move(valFileExt)) {
   rank = SU2_MPI::GetRank();
   size = SU2_MPI::GetSize();
 
   fileSize = 0.0;
   bandwidth = 0.0;
-
 }
 
-CFileWriter::~CFileWriter()= default;
+CFileWriter::~CFileWriter() = default;
 
-bool CFileWriter::WriteMPIBinaryDataAll(const void *data, unsigned long sizeInBytes,
-                                        unsigned long totalSizeInBytes, unsigned long offsetInBytes){
-
+bool CFileWriter::WriteMPIBinaryDataAll(const void* data, unsigned long sizeInBytes, unsigned long totalSizeInBytes,
+                                        unsigned long offsetInBytes) {
 #ifdef HAVE_MPI
 
   startTime = SU2_MPI::Wtime();
@@ -81,8 +74,7 @@ bool CFileWriter::WriteMPIBinaryDataAll(const void *data, unsigned long sizeInBy
  location in the file that this rank "sees" for writing its
  piece of the file. The data is contiguous so a byte view is enough. ---*/
 
-  MPI_File_set_view(fhw, disp + offsetInBytes, MPI_BYTE, MPI_BYTE,
-                    (char*)"native", MPI_INFO_NULL);
+  MPI_File_set_view(fhw, disp + offsetInBytes, MPI_BYTE, MPI_BYTE, (char*)"native", MPI_INFO_NULL);
 
   /*--- Collective call for all ranks to write simultaneously. ---*/
 
@@ -91,8 +83,8 @@ bool CFileWriter::WriteMPIBinaryDataAll(const void *data, unsigned long sizeInBy
   MPI_Type_free(&datatype);
   MPI_Type_free(&blocktype);
 
-  disp      += totalSizeInBytes;
-  fileSize  += sizeInBytes;
+  disp += totalSizeInBytes;
+  fileSize += sizeInBytes;
 
   stopTime = SU2_MPI::Wtime();
 
@@ -116,11 +108,9 @@ bool CFileWriter::WriteMPIBinaryDataAll(const void *data, unsigned long sizeInBy
 
   return (bytesWritten == sizeInBytes);
 #endif
-
 }
 
-bool CFileWriter::WriteMPIBinaryData(const void *data, unsigned long sizeInBytes, unsigned short processor){
-
+bool CFileWriter::WriteMPIBinaryData(const void* data, unsigned long sizeInBytes, unsigned short processor) {
 #ifdef HAVE_MPI
 
   startTime = SU2_MPI::Wtime();
@@ -129,13 +119,11 @@ bool CFileWriter::WriteMPIBinaryData(const void *data, unsigned long sizeInBytes
 
   /*--- Reset the file view. ---*/
 
-  MPI_File_set_view(fhw, 0, MPI_BYTE, MPI_BYTE,
-                    (char*)"native", MPI_INFO_NULL);
+  MPI_File_set_view(fhw, 0, MPI_BYTE, MPI_BYTE, (char*)"native", MPI_INFO_NULL);
 
-  if (rank == processor)
-    ierr = MPI_File_write_at(fhw, disp, data, int(sizeInBytes), MPI_BYTE, MPI_STATUS_IGNORE);
+  if (rank == processor) ierr = MPI_File_write_at(fhw, disp, data, int(sizeInBytes), MPI_BYTE, MPI_STATUS_IGNORE);
 
-  disp     += sizeInBytes;
+  disp += sizeInBytes;
   fileSize += sizeInBytes;
 
   stopTime = SU2_MPI::Wtime();
@@ -160,11 +148,9 @@ bool CFileWriter::WriteMPIBinaryData(const void *data, unsigned long sizeInBytes
   return (bytesWritten == sizeInBytes);
 
 #endif
-
 }
 
-bool CFileWriter::WriteMPIString(const string &str, unsigned short processor){
-
+bool CFileWriter::WriteMPIString(const string& str, unsigned short processor) {
 #ifdef HAVE_MPI
 
   startTime = SU2_MPI::Wtime();
@@ -173,15 +159,13 @@ bool CFileWriter::WriteMPIString(const string &str, unsigned short processor){
 
   /*--- Reset the file view. ---*/
 
-  MPI_File_set_view(fhw, 0, MPI_BYTE, MPI_BYTE,
-                    (char*)"native", MPI_INFO_NULL);
+  MPI_File_set_view(fhw, 0, MPI_BYTE, MPI_BYTE, (char*)"native", MPI_INFO_NULL);
 
   if (SU2_MPI::GetRank() == processor)
-    ierr = MPI_File_write_at(fhw, disp, str.c_str(), str.size(),
-                      MPI_CHAR, MPI_STATUS_IGNORE);
+    ierr = MPI_File_write_at(fhw, disp, str.c_str(), str.size(), MPI_CHAR, MPI_STATUS_IGNORE);
 
-  disp += str.size()*sizeof(char);
-  fileSize += sizeof(char)*str.size();
+  disp += str.size() * sizeof(char);
+  fileSize += sizeof(char) * str.size();
 
   stopTime = SU2_MPI::Wtime();
 
@@ -202,28 +186,25 @@ bool CFileWriter::WriteMPIString(const string &str, unsigned short processor){
 
   usedTime += stopTime - startTime;
 
-  return (bytesWritten == str.size()*sizeof(char));
+  return (bytesWritten == str.size() * sizeof(char));
 
 #endif
-
 }
 
-bool CFileWriter::OpenMPIFile(string filename, bool append){
-
+bool CFileWriter::OpenMPIFile(string filename, bool append) {
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
   filename.append(fileExt);
 
 #ifdef HAVE_MPI
   int ierr;
-  disp     = 0.0;
+  disp = 0.0;
 
   /*--- Continue writing at the end of a file that exists, e.g. to add a zone to a multizone mesh file. ---*/
 
   if (append) {
     /*--- The file is created if it does not exist yet, for example for the first zone written to a file of its
      own, and the writing starts at its end. ---*/
-    ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(), MPI_MODE_CREATE|MPI_MODE_WRONLY, MPI_INFO_NULL,
-                         &fhw);
+    ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(), MPI_MODE_CREATE | MPI_MODE_WRONLY, MPI_INFO_NULL, &fhw);
     if (ierr != MPI_SUCCESS) {
       SU2_MPI::Error(string("Unable to open file ") + filename, CURRENT_FUNCTION);
     }
@@ -242,31 +223,26 @@ bool CFileWriter::OpenMPIFile(string filename, bool append){
    to write a fresh output file, so we delete any existing files and create
    a new one. ---*/
 
-  ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(),
-                       MPI_MODE_CREATE|MPI_MODE_EXCL|MPI_MODE_WRONLY,
+  ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(), MPI_MODE_CREATE | MPI_MODE_EXCL | MPI_MODE_WRONLY,
                        MPI_INFO_NULL, &fhw);
-  if (ierr != MPI_SUCCESS)  {
+  if (ierr != MPI_SUCCESS) {
     /*--- The file exists: the failed open gives no valid handle to close, the file is deleted and created again. ---*/
-    if (rank == 0)
-      MPI_File_delete(filename.c_str(), MPI_INFO_NULL);
-    ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(),
-                         MPI_MODE_CREATE|MPI_MODE_EXCL|MPI_MODE_WRONLY,
+    if (rank == 0) MPI_File_delete(filename.c_str(), MPI_INFO_NULL);
+    ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(), MPI_MODE_CREATE | MPI_MODE_EXCL | MPI_MODE_WRONLY,
                          MPI_INFO_NULL, &fhw);
   }
 
   /*--- Error check opening the file. ---*/
 
   if (ierr) {
-    SU2_MPI::Error(string("Unable to open file ") +
-                   filename, CURRENT_FUNCTION);
+    SU2_MPI::Error(string("Unable to open file ") + filename, CURRENT_FUNCTION);
   }
 #else
   fhw = fopen(filename.c_str(), append ? "ab" : "wb");
   /*--- Error check for opening the file. ---*/
 
   if (!fhw) {
-    SU2_MPI::Error(string("Unable to open file ") +
-                   filename, CURRENT_FUNCTION);
+    SU2_MPI::Error(string("Unable to open file ") + filename, CURRENT_FUNCTION);
   }
 #endif
 
@@ -285,8 +261,7 @@ std::pair<unsigned long, unsigned long> CFileWriter::GetRankOffset(unsigned long
                         std::accumulate(counts.begin(), counts.end(), 0ul));
 }
 
-bool CFileWriter::WriteMPIStringAll(const string &str){
-
+bool CFileWriter::WriteMPIStringAll(const string& str) {
   /*--- Each rank writes its own text at the position that follows the text of the ranks before it. ---*/
 
   const unsigned long sizeInBytes = str.size();
@@ -295,8 +270,7 @@ bool CFileWriter::WriteMPIStringAll(const string &str){
   return WriteMPIBinaryDataAll(str.data(), sizeInBytes, offsetAndTotal.second, offsetAndTotal.first);
 }
 
-bool CFileWriter::CloseMPIFile(){
-
+bool CFileWriter::CloseMPIFile() {
 #ifdef HAVE_MPI
   /*--- All ranks close the file after writing. ---*/
 
@@ -308,13 +282,11 @@ bool CFileWriter::CloseMPIFile(){
   /*--- Communicate the total file size for the restart ---*/
 
   su2double myFileSize = fileSize;
-  SU2_MPI::Allreduce(&myFileSize, &fileSize, 1,
-                     MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&myFileSize, &fileSize, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Compute and store the bandwidth ---*/
 
-  bandwidth = fileSize/(1.0e6)/usedTime;
+  bandwidth = fileSize / (1.0e6) / usedTime;
 
   return true;
 }
-

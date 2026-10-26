@@ -27,38 +27,25 @@
 
 #include "../../include/numerics/template.hpp"
 
-CConvectiveTemplate::CConvectiveTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
-                      CNumerics(valNDim, valNVar, config) {
-
-}
+CConvectiveTemplate::CConvectiveTemplate(unsigned short valNDim, unsigned short valNVar, CConfig* config)
+    : CNumerics(valNDim, valNVar, config) {}
 
 CConvectiveTemplate::~CConvectiveTemplate() = default;
 
-void CConvectiveTemplate::ComputeResidual(su2double *residual, su2double **jacobianI,
-                                           su2double **jacobianJ, CConfig *config) {
+void CConvectiveTemplate::ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ,
+                                          CConfig* config) {}
 
-}
-
-CViscousTemplate::CViscousTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
-                   CNumerics(valNDim, valNVar, config) {
-
-}
+CViscousTemplate::CViscousTemplate(unsigned short valNDim, unsigned short valNVar, CConfig* config)
+    : CNumerics(valNDim, valNVar, config) {}
 
 CViscousTemplate::~CViscousTemplate() = default;
 
-void CViscousTemplate::ComputeResidual(su2double *residual, su2double **jacobianI,
-                                        su2double **jacobianJ, CConfig *config) {
+void CViscousTemplate::ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ,
+                                       CConfig* config) {}
 
-}
-
-
-CSourceTemplate::CSourceTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
-                  CNumerics(valNDim, valNVar, config) {
-
-}
+CSourceTemplate::CSourceTemplate(unsigned short valNDim, unsigned short valNVar, CConfig* config)
+    : CNumerics(valNDim, valNVar, config) {}
 
 CSourceTemplate::~CSourceTemplate() = default;
 
-void CSourceTemplate::ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) {
-
-}
+void CSourceTemplate::ComputeResidual(su2double* residual, su2double** jacobianI, CConfig* config) {}

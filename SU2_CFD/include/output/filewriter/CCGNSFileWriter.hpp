@@ -112,7 +112,7 @@ class CCGNSFileWriter final : public CFileWriter {
    * \brief Write sorted data to file in CGNS file format.
    * \param[in] filename - The name of the file.
    */
-  void WriteData(string filename) override ;
+  void WriteData(string filename) override;
 
   /*!
    * \brief Add the boundaries to a volume file: one boundary section, BC and family per marker, named as the marker.

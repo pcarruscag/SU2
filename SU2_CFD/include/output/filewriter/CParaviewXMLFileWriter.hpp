@@ -29,20 +29,12 @@
 
 #include "CFileWriter.hpp"
 
-class CParaviewXMLFileWriter final: public CFileWriter{
-
-private:
-
+class CParaviewXMLFileWriter final : public CFileWriter {
+ private:
   /*!
    * \brief Enum that defines the VTK datatypes
    */
-  enum class VTKDatatype {
-    FLOAT32,
-    FLOAT64,
-    INT32,
-    INT64,
-    UINT8
-  };
+  enum class VTKDatatype { FLOAT32, FLOAT64, INT32, INT64, UINT8 };
 
   /*!
    * \brief Boolean storing whether we are on a big or little endian machine
@@ -59,8 +51,7 @@ private:
    */
   unsigned long dataOffset;
 
-public:
-
+ public:
   /*!
    * \brief File extension
    */
@@ -87,10 +78,9 @@ public:
   /*!
    * \brief Write sorted data to file in paraview binary file format
    */
-  void WriteData(string filename) override ;
+  void WriteData(string filename) override;
 
-private:
-
+ private:
   /*!
    * \brief Add a new data array definition to the vtu file.
    * \param[in] type - The vtk datatype
@@ -99,7 +89,8 @@ private:
    * \param[in] size        - The total size of the array
    * \param[in] globalSize  - The global size of the array over all processors
    */
-  void AddDataArray(VTKDatatype type, string name, unsigned short nComponents, unsigned long size, unsigned long globalSize);
+  void AddDataArray(VTKDatatype type, string name, unsigned short nComponents, unsigned long size,
+                    unsigned long globalSize);
 
   /*!
    * \brief Write an array that has previously been defined with ::AddDataArray to the vtu file in binary format
@@ -131,7 +122,7 @@ private:
    * \param[out] typeStr - The string name of the type
    * \param[out] typeSize - The size in bytes of the type
    */
-  inline void GetTypeInfo(const VTKDatatype type, string &typeStr, unsigned long &typeSize) const {
+  inline void GetTypeInfo(const VTKDatatype type, string& typeStr, unsigned long& typeSize) const {
     switch (type) {
       case VTKDatatype::FLOAT64:
         typeStr = "\"Float64\"";
@@ -159,4 +150,3 @@ private:
     }
   }
 };
-

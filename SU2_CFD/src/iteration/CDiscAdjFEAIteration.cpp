@@ -31,7 +31,7 @@
 #include "../../include/solvers/CFEASolver.hpp"
 #include "../../include/output/COutput.hpp"
 
-CDiscAdjFEAIteration::CDiscAdjFEAIteration(const CConfig *config) : CIteration(config), currentRecording(NONE) {
+CDiscAdjFEAIteration::CDiscAdjFEAIteration(const CConfig* config) : CIteration(config), currentRecording(NONE) {
   SU2_ZONE_SCOPED
   if (config->GetWeaklyCoupledHeat()) {
     discAdjHeatIteration = new CDiscAdjHeatIteration(config);
@@ -107,8 +107,7 @@ void CDiscAdjFEAIteration::Preprocess(COutput* output, CIntegration**** integrat
 }
 
 void CDiscAdjFEAIteration::LoadDynamicSolution(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                                                unsigned short iZone, unsigned short iInst,
-                                                int directIter) {
+                                               unsigned short iZone, unsigned short iInst, int directIter) {
   SU2_ZONE_SCOPED
   /*--- Set to false to prevent updating Solution_time_n when loading primal solutions of unsteady cases. ---*/
   const bool updateGeo = false;
@@ -179,88 +178,85 @@ void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** ge
   const bool deEffects = config[iZone]->GetDEEffects() && nonlinear;
   const bool elementBased = dirSolver->IsElementBased() && nonlinear;
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
+    const int thread = omp_get_thread_num();
+    const int offset = thread * MAX_TERMS;
+    const int feaTerm = FEA_TERM + offset;
+    const int matNhcomp = MAT_NHCOMP + offset;
+    const int matIdealde = MAT_IDEALDE + offset;
+    const int matKnowles = MAT_KNOWLES + offset;
+    const int deTerm = DE_TERM + offset;
 
-  const int thread = omp_get_thread_num();
-  const int offset = thread*MAX_TERMS;
-  const int feaTerm = FEA_TERM+offset;
-  const int matNhcomp = MAT_NHCOMP+offset;
-  const int matIdealde = MAT_IDEALDE+offset;
-  const int matKnowles = MAT_KNOWLES+offset;
-  const int deTerm = DE_TERM+offset;
+    for (unsigned short iProp = 0; iProp < config[iZone]->GetnElasticityMat(); iProp++) {
+      su2double e = adjSolver->GetValYoung(iProp);
+      su2double nu = adjSolver->GetValPoisson(iProp);
+      su2double rho = adjSolver->GetValRho(iProp);
+      su2double rhoDL = adjSolver->GetValRhoDL(iProp);
 
-  for (unsigned short iProp = 0; iProp < config[iZone]->GetnElasticityMat(); iProp++) {
-    su2double e = adjSolver->GetValYoung(iProp);
-    su2double nu = adjSolver->GetValPoisson(iProp);
-    su2double rho = adjSolver->GetValRho(iProp);
-    su2double rhoDL = adjSolver->GetValRhoDL(iProp);
+      /*--- Add dependencies for E and Nu ---*/
 
-    /*--- Add dependencies for E and Nu ---*/
+      structuralNumerics[feaTerm]->SetMaterialProperties(iProp, e, nu);
 
-    structuralNumerics[feaTerm]->SetMaterialProperties(iProp, e, nu);
+      /*--- Add dependencies for Rho and Rho_DL ---*/
 
-    /*--- Add dependencies for Rho and Rho_DL ---*/
+      structuralNumerics[feaTerm]->SetMaterialDensity(iProp, rho, rhoDL);
 
-    structuralNumerics[feaTerm]->SetMaterialDensity(iProp, rho, rhoDL);
+      /*--- Add dependencies for element-based simulations. ---*/
+
+      if (elementBased) {
+        /*--- Neo Hookean Compressible ---*/
+        structuralNumerics[matNhcomp]->SetMaterialProperties(iProp, e, nu);
+        structuralNumerics[matNhcomp]->SetMaterialDensity(iProp, rho, rhoDL);
+
+        /*--- Ideal DE ---*/
+        structuralNumerics[matIdealde]->SetMaterialProperties(iProp, e, nu);
+        structuralNumerics[matIdealde]->SetMaterialDensity(iProp, rho, rhoDL);
+
+        /*--- Knowles ---*/
+        structuralNumerics[matKnowles]->SetMaterialProperties(iProp, e, nu);
+        structuralNumerics[matKnowles]->SetMaterialDensity(iProp, rho, rhoDL);
+      }
+    }
+
+    if (deEffects) {
+      for (unsigned short iEField = 0; iEField < adjSolver->GetnEField(); iEField++) {
+        structuralNumerics[feaTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
+        structuralNumerics[deTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
+      }
+    }
 
     /*--- Add dependencies for element-based simulations. ---*/
 
-    if (elementBased) {
-      /*--- Neo Hookean Compressible ---*/
-      structuralNumerics[matNhcomp]->SetMaterialProperties(iProp, e, nu);
-      structuralNumerics[matNhcomp]->SetMaterialDensity(iProp, rho, rhoDL);
+    switch (config[iZone]->GetDVFEA()) {
+      case YOUNG_MODULUS:
+      case POISSON_RATIO:
+      case DENSITY_VAL:
+      case DEAD_WEIGHT:
+      case ELECTRIC_FIELD:
 
-      /*--- Ideal DE ---*/
-      structuralNumerics[matIdealde]->SetMaterialProperties(iProp, e, nu);
-      structuralNumerics[matIdealde]->SetMaterialDensity(iProp, rho, rhoDL);
+        for (unsigned short iDV = 0; iDV < adjSolver->GetnDVFEA(); iDV++) {
+          su2double dvfea = adjSolver->GetValDVFEA(iDV);
 
-      /*--- Knowles ---*/
-      structuralNumerics[matKnowles]->SetMaterialProperties(iProp, e, nu);
-      structuralNumerics[matKnowles]->SetMaterialDensity(iProp, rho, rhoDL);
-    }
-  }
+          structuralNumerics[feaTerm]->SetDVVal(iDV, dvfea);
 
-  if (deEffects) {
-    for (unsigned short iEField = 0; iEField < adjSolver->GetnEField(); iEField++) {
-      structuralNumerics[feaTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
-      structuralNumerics[deTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
-    }
-  }
+          if (deEffects) structuralNumerics[deTerm]->SetDVVal(iDV, dvfea);
 
-  /*--- Add dependencies for element-based simulations. ---*/
-
-  switch (config[iZone]->GetDVFEA()) {
-    case YOUNG_MODULUS:
-    case POISSON_RATIO:
-    case DENSITY_VAL:
-    case DEAD_WEIGHT:
-    case ELECTRIC_FIELD:
-
-      for (unsigned short iDV = 0; iDV < adjSolver->GetnDVFEA(); iDV++) {
-        su2double dvfea = adjSolver->GetValDVFEA(iDV);
-
-        structuralNumerics[feaTerm]->SetDVVal(iDV, dvfea);
-
-        if (deEffects) structuralNumerics[deTerm]->SetDVVal(iDV, dvfea);
-
-        if (elementBased) {
-          structuralNumerics[matNhcomp]->SetDVVal(iDV, dvfea);
-          structuralNumerics[matIdealde]->SetDVVal(iDV, dvfea);
-          structuralNumerics[matKnowles]->SetDVVal(iDV, dvfea);
+          if (elementBased) {
+            structuralNumerics[matNhcomp]->SetDVVal(iDV, dvfea);
+            structuralNumerics[matIdealde]->SetDVVal(iDV, dvfea);
+            structuralNumerics[matKnowles]->SetDVVal(iDV, dvfea);
+          }
         }
-      }
-      break;
-  }
+        break;
+    }
 
-  /*--- MPI dependencies. ---*/
+    /*--- MPI dependencies. ---*/
 
-  dirSolver->InitiateComms(structuralGeometry, config[iZone], MpiQuantities::SOLUTION_FEA);
-  dirSolver->CompleteComms(structuralGeometry, config[iZone], MpiQuantities::SOLUTION_FEA);
+    dirSolver->InitiateComms(structuralGeometry, config[iZone], MpiQuantities::SOLUTION_FEA);
+    dirSolver->CompleteComms(structuralGeometry, config[iZone], MpiQuantities::SOLUTION_FEA);
 
-  structuralGeometry->InitiateComms(structuralGeometry, config[iZone], MpiQuantities::COORDINATES);
-  structuralGeometry->CompleteComms(structuralGeometry, config[iZone], MpiQuantities::COORDINATES);
-
+    structuralGeometry->InitiateComms(structuralGeometry, config[iZone], MpiQuantities::COORDINATES);
+    structuralGeometry->CompleteComms(structuralGeometry, config[iZone], MpiQuantities::COORDINATES);
   }
   END_SU2_OMP_PARALLEL
 
@@ -280,7 +276,6 @@ void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** ge
     ///       making it a virtual method of CSolver does not feel "right" as its purpose could be confused.
     static_cast<CFEASolver*>(dirSolver)->FilterElementDensities(structuralGeometry, config[iZone]);
   }
-
 }
 
 void CDiscAdjFEAIteration::RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
@@ -317,8 +312,7 @@ bool CDiscAdjFEAIteration::Monitor(COutput* output, CIntegration**** integration
   /*--- Write the convergence history (only screen output) ---*/
 
   output->SetHistoryOutput(geometry[iZone][INST_0][MESH_0], solver[iZone][INST_0][MESH_0], config[iZone],
-                           config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(),
-                           config[iZone]->GetInnerIter());
+                           config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(), config[iZone]->GetInnerIter());
 
   return output->GetConvergence();
 }

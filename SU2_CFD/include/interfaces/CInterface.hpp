@@ -58,27 +58,26 @@ using namespace std;
  */
 
 class CInterface {
-protected:
+ protected:
+  const int rank; /*!< \brief MPI Rank. */
+  const int size; /*!< \brief MPI Size. */
 
-  const int rank;   /*!< \brief MPI Rank. */
-  const int size;   /*!< \brief MPI Size. */
-
-  su2double *physicalConstants = nullptr;
-  su2double *donorVariable = nullptr;
-  su2double *targetVariable = nullptr;
+  su2double* physicalConstants = nullptr;
+  su2double* donorVariable = nullptr;
+  su2double* targetVariable = nullptr;
   bool valAggregated = false;
 
   unsigned short interfaceType; /*!< \brief The type of interface. */
 
   /*--- Mixing Plane interface variable ---*/
-  su2double *spanValueCoeffTarget = nullptr;
-  unsigned short *spanLevelDonor = nullptr;
+  su2double* spanValueCoeffTarget = nullptr;
+  unsigned short* spanLevelDonor = nullptr;
   unsigned short nSpanMaxAllZones = 0;
 
   unsigned short nVar = 0;
-  static constexpr size_t MAXNDIM = 3;  /*!< \brief Max number of space dimensions, used in some static arrays. */
+  static constexpr size_t MAXNDIM = 3; /*!< \brief Max number of space dimensions, used in some static arrays. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -106,18 +105,17 @@ public:
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void BroadcastData(const CInterpolator& interpolator,
-                     CSolver *donorSolution, CSolver *targetSolution,
-                     CGeometry *donorGeometry, CGeometry *targetGeometry,
-                     const CConfig *donorConfig, const CConfig *targetConfig);
+  void BroadcastData(const CInterpolator& interpolator, CSolver* donorSolution, CSolver* targetSolution,
+                     CGeometry* donorGeometry, CGeometry* targetGeometry, const CConfig* donorConfig,
+                     const CConfig* targetConfig);
 
-protected:
+ protected:
   /*!
    * \brief A virtual member.
    */
-  inline virtual void GetPhysicalConstants(CSolver *donorSolution, CSolver *targetSolution,
-                                            CGeometry *donorGeometry, CGeometry *targetGeometry,
-                                            const CConfig *donorConfig, const CConfig *targetConfig) { }
+  inline virtual void GetPhysicalConstants(CSolver* donorSolution, CSolver* targetSolution, CGeometry* donorGeometry,
+                                           CGeometry* targetGeometry, const CConfig* donorConfig,
+                                           const CConfig* targetConfig) {}
   /*!
    * \brief A virtual member.
    * \param[in] donorSolution - Solution from the donor mesh.
@@ -126,9 +124,8 @@ protected:
    * \param[in] markerDonor - Index of the donor marker.
    * \param[in] vertexDonor - Index of the donor vertex.
    */
-  virtual void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry,
-                                 const CConfig *donorConfig, unsigned long markerDonor,
-                                 unsigned long vertexDonor, unsigned long pointDonor) = 0;
+  virtual void GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry, const CConfig* donorConfig,
+                                unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) = 0;
 
   /*!
    * \brief A virtual member.
@@ -137,8 +134,8 @@ protected:
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    * \param[in] targetGeometry - Geometry of the target mesh.
    */
-  inline virtual void GetDonorVelocityRotatingFrame(const CConfig *donorConfig, CGeometry *donorGeometry,
-                                 const CConfig *targetConfig, CGeometry *targetGeometry) {}
+  inline virtual void GetDonorVelocityRotatingFrame(const CConfig* donorConfig, CGeometry* donorGeometry,
+                                                    const CConfig* targetConfig, CGeometry* targetGeometry) {}
 
   /*!
    * \brief Initializes the target variable.
@@ -147,8 +144,8 @@ protected:
    * \param[in] vertexTarget - Index of the target vertex.
    * \param[in] nDonorPoints - Number of donor points.
    */
-  inline virtual void InitializeTargetVariable(CSolver *targetSolution, unsigned long markerTarget,
-                                                unsigned long vertexTarget, unsigned short nDonorPoints){
+  inline virtual void InitializeTargetVariable(CSolver* targetSolution, unsigned long markerTarget,
+                                               unsigned long vertexTarget, unsigned short nDonorPoints) {
     for (unsigned short iVar = 0; iVar < nVar; iVar++) targetVariable[iVar] = 0.0;
   }
 
@@ -157,24 +154,23 @@ protected:
    * \param[in] bcastVariable - Broadcast variable.
    * \param[in] donorCoeff - value of the donor coefficient.
    */
-  inline virtual void RecoverTargetVariable(const su2double *bcastVariable, su2double donorCoeff) {
+  inline virtual void RecoverTargetVariable(const su2double* bcastVariable, su2double donorCoeff) {
     for (auto iVar = 0u; iVar < nVar; iVar++) targetVariable[iVar] += donorCoeff * bcastVariable[iVar];
   }
 
   /*!
-   * \brief Recovers the target variable at the endwall from the buffer of su2doubles that was broadcast for mixing plane interfaces.
-   * \param[in] bcastVariable - Broadcast variable.
-   * \param[in] idx - Index of the target point.
+   * \brief Recovers the target variable at the endwall from the buffer of su2doubles that was broadcast for mixing
+   * plane interfaces. \param[in] bcastVariable - Broadcast variable. \param[in] idx - Index of the target point.
    */
-  inline virtual void RecoverTargetSpanEndwall(const su2activevector &bcastVariable, unsigned long idx) { }
+  inline virtual void RecoverTargetSpanEndwall(const su2activevector& bcastVariable, unsigned long idx) {}
 
   /*!
-   * \brief Recovers the target variable at the span from the buffer of su2doubles that was broadcast for mixing plane interfaces.
-   * \param[in] bcastVariable - Broadcast variable.
-   * \param[in] idx - Index of the target point.
-   * \param[in] donorCoeff - value of the donor coefficient.
+   * \brief Recovers the target variable at the span from the buffer of su2doubles that was broadcast for mixing plane
+   * interfaces. \param[in] bcastVariable - Broadcast variable. \param[in] idx - Index of the target point. \param[in]
+   * donorCoeff - value of the donor coefficient.
    */
-  inline virtual void RecoverTargetSpan(const su2activevector &bcastVariable, unsigned long idx, su2double donorCoeff) { }
+  inline virtual void RecoverTargetSpan(const su2activevector& bcastVariable, unsigned long idx, su2double donorCoeff) {
+  }
 
   /*!
    * \brief A virtual member.
@@ -185,9 +181,8 @@ protected:
    * \param[in] vertexTarget - Index of the target vertex.
    * \param[in] pointTarget - Index of the target point.
    */
-  virtual void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry,
-                                  const CConfig *targetConfig, unsigned long markerTarget,
-                                  unsigned long vertexTarget, unsigned long pointTarget) = 0;
+  virtual void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
+                                 unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) = 0;
 
   /*!
    * \brief A virtual member.
@@ -195,16 +190,16 @@ protected:
    * \param[in] targetGeometry - Geometry of the target mesh.
    * \param[in] donorZone - Index of the donorZone.
    */
-  inline virtual void SetAverageTurboGeoValues(CGeometry *donorGeometry, CGeometry *targetGeometry,
-                                               unsigned short donorZone) { }
+  inline virtual void SetAverageTurboGeoValues(CGeometry* donorGeometry, CGeometry* targetGeometry,
+                                               unsigned short donorZone) {}
 
-public:
+ public:
   /*!
    * \brief A virtual member.
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  inline virtual void SetSpanWiseLevels(const CConfig *donorConfig, const CConfig *targetConfig) { }
+  inline virtual void SetSpanWiseLevels(const CConfig* donorConfig, const CConfig* targetConfig) {}
 
   /*!
    * \brief Interpolate data and broadcast it into all processors, for nonmatching meshes.
@@ -216,17 +211,16 @@ public:
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  inline virtual void BroadcastDataMixingPlane(const CInterpolator& interpolator,
-                     CSolver *donorSolution, CSolver *targetSolution,
-                     CGeometry *donorGeometry, CGeometry *targetGeometry,
-                     const CConfig *donorConfig, const CConfig *targetConfig) { };
-
+  inline virtual void BroadcastDataMixingPlane(const CInterpolator& interpolator, CSolver* donorSolution,
+                                               CSolver* targetSolution, CGeometry* donorGeometry,
+                                               CGeometry* targetGeometry, const CConfig* donorConfig,
+                                               const CConfig* targetConfig){};
 
   /*!
    * \brief Set the contact resistance value for the solid-to-solid heat transfer interface.
    * \param[in] contactResistance - Contact resistance value in m^2/W
    */
-  inline virtual void SetContactResistance(su2double contactResistance) {};
+  inline virtual void SetContactResistance(su2double contactResistance){};
 
   /*!
    * \brief Set the type of an interface

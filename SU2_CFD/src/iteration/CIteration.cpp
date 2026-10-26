@@ -31,8 +31,8 @@
 #include "../../include/solvers/CFEASolver.hpp"
 
 void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surfaceMovement,
-                                  CVolumetricMovement* gridMovement, CSolver*** solver, CConfig* config,
-                                  unsigned long intIter, unsigned long timeIter) {
+                                 CVolumetricMovement* gridMovement, CSolver*** solver, CConfig* config,
+                                 unsigned long intIter, unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
   unsigned short kindGridMovement = config->GetKindGridMovement();
@@ -84,7 +84,7 @@ void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surface
       /*--- Set the grid velocities on all multigrid levels for a steadily
          rotating reference frame. ---*/
 
-      for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++){
+      for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
         geometry[iMGlevel]->SetRotationalVelocity(config, iMGlevel == 0);
         geometry[iMGlevel]->SetShroudVelocity(config);
       }
@@ -92,11 +92,11 @@ void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surface
       break;
   }
 
-  if (config->GetSurfaceMovement(AEROELASTIC) || config->GetSurfaceMovement(AEROELASTIC_RIGID_MOTION) || config->GetSurfaceMovement(MOVING_WALL)) {
+  if (config->GetSurfaceMovement(AEROELASTIC) || config->GetSurfaceMovement(AEROELASTIC_RIGID_MOTION) ||
+      config->GetSurfaceMovement(MOVING_WALL)) {
     /*--- Apply rigid mesh transformation to entire grid first, if necessary ---*/
 
     if (intIter == 0) {
-
       if (kindGridMovement == AEROELASTIC_RIGID_MOTION) {
         if (rank == MASTER_NODE) cout << endl << " Performing rigid mesh transformation." << endl;
 
@@ -182,7 +182,7 @@ void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surface
 }
 
 void CIteration::SetMeshDeformation(CGeometry** geometry, CSolver** solver, CNumerics*** numerics, CConfig* config,
-                                     RECORDING kindRecording) {
+                                    RECORDING kindRecording) {
   SU2_ZONE_SCOPED
   if (!config->GetDeformMesh()) return;
 
@@ -210,15 +210,15 @@ void CIteration::SetMeshDeformation(CGeometry** geometry, CSolver** solver, CNum
 void CIteration::Output(COutput* output, CGeometry**** geometry, CSolver***** solver, CConfig** config,
                         unsigned long innerIter, bool stopCalc, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
-  output->SetResultFiles(geometry[iZone][INST_0][MESH_0], config[iZone], solver[iZone][INST_0][MESH_0],
-                          innerIter);
+  output->SetResultFiles(geometry[iZone][INST_0][MESH_0], config[iZone], solver[iZone][INST_0][MESH_0], innerIter);
 }
 
 void CIteration::InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid, unsigned short iZone) {
   turbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
 }
 
-void CIteration::ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometryContainer, CConfig** configContainer) {
+void CIteration::ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometryContainer,
+                                         CConfig** configContainer) {
   // Computes the turboperformance per blade in zone iBlade
   const auto nZone = configContainer[ZONE_0]->GetnZone();
 
@@ -227,9 +227,9 @@ void CIteration::ComputeTurboPerformance(CSolver***** solver, CGeometry**** geom
 
     auto nSpan = configContainer[ZONE_0]->GetnSpanWiseSections();
     auto inState = turbomachineryBladePerformances[ZONE_0]->GetBladesPerformances().at(nSpan)->GetInletState();
-    nSpan = configContainer[nZone-1]->GetnSpanWiseSections();
-    auto outState =  turbomachineryBladePerformances[nZone-1]->GetBladesPerformances().at(nSpan)->GetOutletState();
-    
-    turbomachineryStagePerformance->ComputePerformanceStage(inState, outState, configContainer[nZone-1]);
+    nSpan = configContainer[nZone - 1]->GetnSpanWiseSections();
+    auto outState = turbomachineryBladePerformances[nZone - 1]->GetBladesPerformances().at(nSpan)->GetOutletState();
+
+    turbomachineryStagePerformance->ComputePerformanceStage(inState, outState, configContainer[nZone - 1]);
   }
 }

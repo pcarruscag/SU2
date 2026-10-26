@@ -40,8 +40,7 @@
  * \author S. R. Copeland, F. Palacios, W. Maier.
  */
 class CNEMONSSolver final : public CNEMOEulerSolver {
-private:
-
+ private:
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -49,8 +48,7 @@ private:
    * \param[in] output - boolean to determine whether to print output.
    * \return - The number of non-physical points.
    */
-  unsigned long SetPrimitiveVariables(CSolver **solverContainer,
-                                       CConfig *config, bool output) override;
+  unsigned long SetPrimitiveVariables(CSolver** solverContainer, CConfig* config, bool output) override;
 
   /*!
    * \brief Compute the viscous residuals.
@@ -61,8 +59,8 @@ private:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ViscousResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                        CConfig *config, unsigned short iMesh, unsigned short iRKStep) override;
+  void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                       unsigned short iMesh, unsigned short iRKStep) override;
 
   /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
@@ -70,10 +68,9 @@ private:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetTauWallWF(CGeometry *geometry, CSolver** solverContainer, const CConfig* config);
+  void SetTauWallWF(CGeometry* geometry, CSolver** solverContainer, const CConfig* config);
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -84,7 +81,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNEMONSSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
+  CNEMONSSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -98,9 +95,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reconstruction - indicator that the gradient being computed is for upwind reconstruction.
    */
-  void SetPrimitiveGradientGG(CGeometry *geometry,
-                                const CConfig *config,
-                                bool reconstruction = false) override;
+  void SetPrimitiveGradientGG(CGeometry* geometry, const CConfig* config, bool reconstruction = false) override;
 
   /*!
    * \brief Restart residual and compute gradients.
@@ -111,13 +106,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -128,8 +118,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                        CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -140,11 +130,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxCatalyticWall(CGeometry *geometry,
-                                 CSolver **solverContainer,
-                                 CNumerics *convNumerics,
-                                 CNumerics *viscNumerics,
-                                 CConfig *config, unsigned short marker);
+  void BCHeatFluxCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker);
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -155,11 +142,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxNonCatalyticWall(CGeometry *geometry,
-                                    CSolver **solverContainer,
-                                    CNumerics *convNumerics,
-                                    CNumerics *viscNumerics,
-                                    CConfig *config, unsigned short marker);
+  void BCHeatFluxNonCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker);
 
   /*!
    * \brief Generic implementation of the isothermal wall.
@@ -170,8 +154,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                          CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
@@ -182,8 +166,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalNonCatalyticWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                      CNumerics *viscNumerics, CConfig *config, unsigned short marker);
+  void BCIsothermalNonCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                    CNumerics* viscNumerics, CConfig* config, unsigned short marker);
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
@@ -194,11 +178,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalCatalyticWall(CGeometry *geometry,
-                                   CSolver **solverContainer,
-                                   CNumerics *convNumerics,
-                                   CNumerics *viscNumerics,
-                                   CConfig *config, unsigned short marker);
+  void BCIsothermalCatalyticWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker);
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
@@ -208,11 +189,7 @@ public:
    * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
-  */
-  void BCSmoluchowskiMaxwell(CGeometry *geometry,
-                               CSolver **solverContainer,
-                               CNumerics *convNumerics,
-                               CNumerics *viscNumerics,
-                               CConfig *config,
-                               unsigned short marker) override;
+   */
+  void BCSmoluchowskiMaxwell(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                             CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 };

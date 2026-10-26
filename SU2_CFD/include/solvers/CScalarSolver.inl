@@ -33,9 +33,11 @@ template <class VariableType>
 CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver,
                                            bool valConservative, bool valBoundedScalar,
                                            LinearSolverMode linearSolverMode)
-    : CSolver(linearSolverMode), conservative(valConservative), boundedScalar(valBoundedScalar),
-      primIdx(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE,
-               config->GetNEMOProblem(), geometry->GetnDim(), config->GetnSpecies()) {
+    : CSolver(linearSolverMode),
+      conservative(valConservative),
+      boundedScalar(valBoundedScalar),
+      primIdx(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE, config->GetNEMOProblem(), geometry->GetnDim(),
+              config->GetnSpecies()) {
   SU2_ZONE_SCOPED
 
   nDim = geometry->GetnDim();
@@ -55,7 +57,7 @@ CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config,
   /*--- For the discrete adjoint, the reducer strategy is costly. Prefer coloring, possibly with reduced edge color
    *    group size. Find the maximum edge color group size that yields an efficient coloring. Also, allow larger numbers
    *    of colors. ---*/
-  const bool relax =  config->GetEdgeColoringRelaxDiscAdj();
+  const bool relax = config->GetEdgeColoringRelaxDiscAdj();
   const auto& coloring = geometry->GetEdgeColoring(&parallelEff, relax);
 #else
   const auto& coloring = geometry->GetEdgeColoring(&parallelEff);
@@ -97,8 +99,7 @@ CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config,
     for (auto iMarker = 0u; iMarker < nMarker; ++iMarker) maxMarkerVertices = max(maxMarkerVertices, nVertex[iMarker]);
 
     ghostFlowNodes = make_unique<CGhostFlowVariable>(maxMarkerVertices, nDim, flowSolver->GetnVar(),
-                                                     flowSolver->GetnPrimVar(), flowSolver->GetnPrimVarGrad(),
-                                                     config);
+                                                     flowSolver->GetnPrimVar(), flowSolver->GetnPrimVarGrad(), config);
     ghostNormal.resize(maxMarkerVertices, nDim);
     ghostCoord.resize(maxMarkerVertices, nDim);
     ghostSkip.resize(maxMarkerVertices);
@@ -111,15 +112,15 @@ CScalarSolver<VariableType>::~CScalarSolver() {
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::CommonPreprocessing(CGeometry *geometry, const CConfig *config, const bool Output) {
+void CScalarSolver<VariableType>::CommonPreprocessing(CGeometry* geometry, const CConfig* config, const bool Output) {
   SU2_ZONE_SCOPED
 
   /*--- Define booleans that are solver specific through CConfig's GlobalParams which have to be set in CFluidIteration
    * before calling these solver functions. ---*/
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const bool muscl = config->GetMUSCL();
-  const bool limiter = (config->GetKindSlopeLimit() != LIMITER::NONE) &&
-                       (config->GetInnerIter() <= config->GetLimiterIter());
+  const bool limiter =
+      (config->GetKindSlopeLimit() != LIMITER::NONE) && (config->GetInnerIter() <= config->GetLimiterIter());
 
   /*--- Clear residual and system matrix, not needed for
    * reducer strategy as we write over the entire matrix. ---*/
@@ -135,16 +136,26 @@ void CScalarSolver<VariableType>::CommonPreprocessing(CGeometry *geometry, const
   /*--- Upwind second order reconstruction and gradients ---*/
 
   if (config->GetReconstructionGradientRequired()) {
-    switch(config->GetKindGradientMethodRecon()) {
-      case GREEN_GAUSS: SetSolutionGradientGG(geometry, config, -1, true); break;
-      case LEAST_SQUARES: SetSolutionGradientLS(geometry, config, -1, true); break;
-      case WEIGHTED_LEAST_SQUARES: SetSolutionGradientLS(geometry, config, -1, true); break;
+    switch (config->GetKindGradientMethodRecon()) {
+      case GREEN_GAUSS:
+        SetSolutionGradientGG(geometry, config, -1, true);
+        break;
+      case LEAST_SQUARES:
+        SetSolutionGradientLS(geometry, config, -1, true);
+        break;
+      case WEIGHTED_LEAST_SQUARES:
+        SetSolutionGradientLS(geometry, config, -1, true);
+        break;
     }
   }
 
-  switch(config->GetKindGradientMethod()) {
-    case GREEN_GAUSS: SetSolutionGradientGG(geometry, config, -1); break;
-    case WEIGHTED_LEAST_SQUARES: SetSolutionGradientLS(geometry, config, -1); break;
+  switch (config->GetKindGradientMethod()) {
+    case GREEN_GAUSS:
+      SetSolutionGradientGG(geometry, config, -1);
+      break;
+    case WEIGHTED_LEAST_SQUARES:
+      SetSolutionGradientLS(geometry, config, -1);
+      break;
   }
 
   if (limiter && muscl) SetSolutionLimiter(geometry, config);
@@ -174,7 +185,7 @@ void CScalarSolver<VariableType>::SumEdgeFluxes(const CGeometry* geometry) {
 template <class VariableType>
 template <class Scheme>
 void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CSolver** solverContainer,
-                                                    const CConfig* config, const ScalarFluxOptions& opt) {
+                                                   const CConfig* config, const ScalarFluxOptions& opt) {
   SU2_ZONE_SCOPED
 
   using Double = typename Scheme::Double;
@@ -187,9 +198,9 @@ void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CS
   auto* flowNodes = flowSolver ? su2staticcast_p<CFlowVariable*>(flowSolver->GetNodes()) : nullptr;
   const auto* edgeMassFluxes = flowSolver ? flowSolver->GetEdgeMassFluxes() : nullptr;
 
-  const EdgeSide<VariableType> side{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
-                                    dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
-                                                 : CMatrixView<const su2double>()};
+  const EdgeSide<VariableType> side{
+      *nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
+      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel()) : CMatrixView<const su2double>()};
 
   const auto updateType = reducerStrategy ? UpdateType::REDUCTION : UpdateType::COLORING;
   auto& target = reducerStrategy ? edgeFluxes : linSysRes;
@@ -198,8 +209,10 @@ void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CS
    * preaccumulation is paused; under coloring they are, and the faster adjoint evaluation
    * mode applies. ---*/
   bool pausePreacc = false;
-  if (reducerStrategy) pausePreacc = AD::PausePreaccumulation();
-  else AD::StartNoSharedReading();
+  if (reducerStrategy)
+    pausePreacc = AD::PausePreaccumulation();
+  else
+    AD::StartNoSharedReading();
 
   for (auto color : edgeColoring) {
     SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
@@ -266,12 +279,12 @@ void CScalarSolver<VariableType>::BoundaryFluxResidual(const CGeometry* geometry
 
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
 
-  const EdgeSide<VariableType> sideI{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
-                                      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
-                                                   : CMatrixView<const su2double>()};
+  const EdgeSide<VariableType> sideI{
+      *nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
+      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel()) : CMatrixView<const su2double>()};
 
   const EdgeSide<VariableType> sideJ{*ghostNodes, ghostFlowNodes.get(), CMatrixView<const su2double>(ghostCoord),
-                                      sideI.gridVel};
+                                     sideI.gridVel};
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (unsigned long iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
@@ -309,11 +322,11 @@ void CScalarSolver<VariableType>::FluidInterfaceFluxResidual(const CGeometry* ge
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(flowSolver->GetNodes());
   const auto nPrimVar = flowSolver->GetnPrimVar();
 
-  const EdgeSide<VariableType> sideI{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
-                                      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
-                                                   : CMatrixView<const su2double>()};
+  const EdgeSide<VariableType> sideI{
+      *nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
+      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel()) : CMatrixView<const su2double>()};
   const EdgeSide<VariableType> sideJ{*ghostNodes, ghostFlowNodes.get(), CMatrixView<const su2double>(ghostCoord),
-                                      sideI.gridVel};
+                                     sideI.gridVel};
 
   su2activevector primVarJ(nPrimVar);
 
@@ -368,26 +381,29 @@ void CScalarSolver<VariableType>::FluidInterfaceFluxResidual(const CGeometry* ge
   }
 }
 
-template<class VariableType>
-void CScalarSolver<VariableType>::BCRiemann(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short valMarker) {
+template <class VariableType>
+void CScalarSolver<VariableType>::BCRiemann(CGeometry* geometry, CSolver** solver_container, CNumerics* conv_numerics,
+                                            CNumerics* visc_numerics, CConfig* config, unsigned short valMarker) {
   SU2_ZONE_SCOPED
 
-  string markerTag         = config->GetMarkerAllTagBound(valMarker);
+  string markerTag = config->GetMarkerAllTagBound(valMarker);
 
-  switch(config->GetKindDataRiemann(markerTag))
-  {
-  case TOTAL_CONDITIONS_PT: case STATIC_SUPERSONIC_INFLOW_PT: case STATIC_SUPERSONIC_INFLOW_PD: case DENSITY_VELOCITY:
-    BCInlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
-    break;
-  case STATIC_PRESSURE:
-    BCOutlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
-    break;
+  switch (config->GetKindDataRiemann(markerTag)) {
+    case TOTAL_CONDITIONS_PT:
+    case STATIC_SUPERSONIC_INFLOW_PT:
+    case STATIC_SUPERSONIC_INFLOW_PD:
+    case DENSITY_VELOCITY:
+      BCInlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
+      break;
+    case STATIC_PRESSURE:
+      BCOutlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
+      break;
   }
 }
 
 template <class VariableType>
 void CScalarSolver<VariableType>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                              CConfig* config) {
+                                             CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Complete residuals for periodic boundary conditions. We loop over
    the periodic BCs in matching pairs so that, in the event that there are
@@ -402,21 +418,18 @@ void CScalarSolver<VariableType>::BCPeriodic(CGeometry* geometry, CSolver** solv
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solverContainer,
-                                               CNumerics* convNumerics, CNumerics*, CConfig *config,
-                                               unsigned short marker) {
+void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                             CNumerics*, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
   for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- Allocate the value at the infinity ---*/
 
       auto vInfty = solverContainer[FLOW_SOL]->GetCharacPrimVar(marker, iVertex);
@@ -439,8 +452,7 @@ void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solv
       /*--- Set Normal (it is necessary to change the sign) ---*/
 
       su2double normal[MAXNDIM] = {0.0};
-      for (auto iDim = 0u; iDim < nDim; iDim++)
-        normal[iDim] = -geometry->vertex[marker][iVertex]->GetNormal(iDim);
+      for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -geometry->vertex[marker][iVertex]->GetNormal(iDim);
       convNumerics->SetNormal(normal);
 
       if (convNumerics->GetBoundedScalar()) {
@@ -463,8 +475,8 @@ void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solv
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::SetTimeStep(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                                               unsigned short iMesh, unsigned long iteration) {
+void CScalarSolver<VariableType>::SetTimeStep(CGeometry* geometry, CSolver** solver_container, CConfig* config,
+                                              unsigned short iMesh, unsigned long iteration) {
   SU2_ZONE_SCOPED
 
   const auto flowNodes = solver_container[FLOW_SOL]->GetNodes();
@@ -539,8 +551,8 @@ void CScalarSolver<VariableType>::CompleteImplicitIteration(CGeometry* geometry,
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
         /*--- Multiply the Solution var with density to get the conservative transported quantity, if necessary. ---*/
-        /* Note that for consistency with residual and jacobian calaulcations, use of current density for conservative variables
-        * of the old solution is used. see pull request https://github.com/su2code/SU2/pull/2458*/
+        /* Note that for consistency with residual and jacobian calaulcations, use of current density for conservative
+         * variables of the old solution is used. see pull request https://github.com/su2code/SU2/pull/2458*/
         const su2double density = flowNodes->GetDensity(iPoint);
 
         for (unsigned short iVar = 0; iVar < nVar; iVar++) {
@@ -572,7 +584,7 @@ void CScalarSolver<VariableType>::CompleteImplicitIteration(CGeometry* geometry,
 
 template <class VariableType>
 void CScalarSolver<VariableType>::ImplicitEulerIteration(CGeometry* geometry, CSolver** solver_container,
-                                                          CConfig* config) {
+                                                         CConfig* config) {
   SU2_ZONE_SCOPED
 
   PrepareImplicitIteration(geometry, solver_container, config);
@@ -599,7 +611,7 @@ void CScalarSolver<VariableType>::ImplicitEulerIteration(CGeometry* geometry, CS
 
 template <class VariableType>
 void CScalarSolver<VariableType>::ExplicitEulerIteration(CGeometry* geometry, CSolver** solver_container,
-                                                          CConfig* config) {
+                                                         CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Local residual variables for current thread ---*/
@@ -629,8 +641,8 @@ void CScalarSolver<VariableType>::ExplicitEulerIteration(CGeometry* geometry, CS
 
 template <class VariableType>
 void CScalarSolver<VariableType>::SetResidualDualTime(CGeometry* geometry, CSolver** solver_container, CConfig* config,
-                                                       unsigned short iRKStep, unsigned short iMesh,
-                                                       unsigned short runTimeEqSystem) {
+                                                      unsigned short iRKStep, unsigned short iMesh,
+                                                      unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -691,16 +703,17 @@ void CScalarSolver<VariableType>::SetResidualDualTime(CGeometry* geometry, CSolv
 
       for (iVar = 0; iVar < nVar; iVar++) {
         su2double unsteadyTerm = 0.0;
-        if (firstOrder)
-          unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * volumeNP1 / timeStep;
+        if (firstOrder) unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * volumeNP1 / timeStep;
         if (secondOrder)
-          unsteadyTerm = (3.0 * densityNP1 * uTimeNP1[iVar] - 4.0 * densityN * uTimeN[iVar] +
-                                      1.0 * densityNM1 * uTimeNM1[iVar]) *
-                                     volumeNP1 / (2.0 * timeStep);
+          unsteadyTerm =
+              (3.0 * densityNP1 * uTimeNP1[iVar] - 4.0 * densityN * uTimeN[iVar] + 1.0 * densityNM1 * uTimeNM1[iVar]) *
+              volumeNP1 / (2.0 * timeStep);
 
         if (valBoundedScalar) {
           if (firstOrder) unsteadyTerm -= uTimeNP1[iVar] * (densityNP1 - densityN) * volumeNP1 / timeStep;
-          if (secondOrder) unsteadyTerm -= uTimeNP1[iVar] * (3.0 * densityNP1 - 4.0 * densityN + 1.0 * densityNM1) * volumeNP1 / (2.0 * timeStep);
+          if (secondOrder)
+            unsteadyTerm -=
+                uTimeNP1[iVar] * (3.0 * densityNP1 - 4.0 * densityN + 1.0 * densityNM1) * volumeNP1 / (2.0 * timeStep);
         }
 
         linSysRes(iPoint, iVar) += unsteadyTerm;
@@ -828,16 +841,17 @@ void CScalarSolver<VariableType>::SetResidualDualTime(CGeometry* geometry, CSolv
 
       for (iVar = 0; iVar < nVar; iVar++) {
         su2double unsteadyTerm = 0.0;
-        if (firstOrder)
-          unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * (volumeNP1 / timeStep);
+        if (firstOrder) unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * (volumeNP1 / timeStep);
         if (secondOrder)
-          unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
+          unsteadyTerm =
+              (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
               (densityNM1 * uTimeNM1[iVar] - densityN * uTimeN[iVar]) * (volumeNM1 / (2.0 * timeStep));
 
         if (valBoundedScalar) {
           if (firstOrder) unsteadyTerm -= uTimeNP1[iVar] * (densityNP1 - densityN) * (volumeNP1 / timeStep);
-          if (secondOrder) unsteadyTerm -= uTimeNP1[iVar] * ((densityNP1 - densityN) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
-                                                                 (densityNM1 - densityN) * (volumeNM1 / (2.0 * timeStep)));
+          if (secondOrder)
+            unsteadyTerm -= uTimeNP1[iVar] * ((densityNP1 - densityN) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
+                                              (densityNM1 - densityN) * (volumeNM1 / (2.0 * timeStep)));
         }
 
         linSysRes(iPoint, iVar) += unsteadyTerm;
@@ -848,13 +862,13 @@ void CScalarSolver<VariableType>::SetResidualDualTime(CGeometry* geometry, CSolv
         su2double diagFactor = 1.0;
         if (conservative) {
           if (valBoundedScalar) {
-            if (firstOrder)  diagFactor = densityN;
+            if (firstOrder) diagFactor = densityN;
             if (secondOrder) diagFactor = (4.0 * densityN - densityNM1) / 3.0;
           } else {
             diagFactor = densityNP1;
           }
         }
-        if (firstOrder)  jacobian.AddVal2Diag(iPoint, diagFactor * volumeNP1 / timeStep);
+        if (firstOrder) jacobian.AddVal2Diag(iPoint, diagFactor * volumeNP1 / timeStep);
         if (secondOrder) jacobian.AddVal2Diag(iPoint, diagFactor * 3.0 * volumeNP1 / (2.0 * timeStep));
       }
     }
@@ -865,14 +879,13 @@ void CScalarSolver<VariableType>::SetResidualDualTime(CGeometry* geometry, CSolv
   }  // end dynamic grid
 }
 
-
 template <class VariableType>
-void CScalarSolver<VariableType>::PushSolutionBackInTime(unsigned long timeIter, bool
-                                                         restart,CSolver*** solverContainer,
-                                                         CGeometry** geometry, CConfig* config) {
+void CScalarSolver<VariableType>::PushSolutionBackInTime(unsigned long timeIter, bool restart,
+                                                         CSolver*** solverContainer, CGeometry** geometry,
+                                                         CConfig* config) {
   SU2_ZONE_SCOPED
   const bool dualTime = config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST ||
-                         config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND;
+                        config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND;
   const bool isRestartIter = restart && timeIter == config->GetRestartIter();
 
   /*--- The value of the solution for the first iteration of the dual time. ---*/
@@ -887,7 +900,7 @@ void CScalarSolver<VariableType>::PushSolutionBackInTime(unsigned long timeIter,
     if (isRestartIter && config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
       /*--- Load an additional restart file for a 2nd-order restart ---*/
 
-      LoadRestart(geometry, solverContainer, config, SU2_TYPE::Int(config->GetRestartIter()-1), true);
+      LoadRestart(geometry, solverContainer, config, SU2_TYPE::Int(config->GetRestartIter() - 1), true);
 
       /*--- Push back this new solution to time level N. ---*/
 

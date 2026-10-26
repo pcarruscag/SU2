@@ -36,18 +36,16 @@ class CVariable;
  *  \author R. Sanchez, T. Albring.
  *  \date May 30, 2018.
  */
-class CFlowCompFEMOutput final: public CFlowOutput {
-private:
+class CFlowCompFEMOutput final : public CFlowOutput {
+ private:
+  TurbModel turbModel;  //!< Kind of turbulence model
 
-  TurbModel turbModel; //!< Kind of turbulence model
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CFlowCompFEMOutput(CConfig *config, unsigned short nDim);
+  CFlowCompFEMOutput(CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Destructor of the class.
@@ -58,13 +56,13 @@ public:
    * \brief Load the history output field values
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -75,20 +73,19 @@ public:
    * \param[in] index - Index of the value.
    * \param[in] dof - Index of the local degree of freedom.
    */
-  void LoadVolumeDataFEM(CConfig *config, CGeometry *geometry, CSolver **solver,
-                         unsigned long iElem, unsigned long index, unsigned short dof) override;
+  void LoadVolumeDataFEM(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iElem,
+                         unsigned long index, unsigned short dof) override;
 
   /*!
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutputFields(CConfig *config) override;
+  void SetHistoryOutputFields(CConfig* config) override;
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if the residuals should be initialized.
    */
-  bool SetInitResiduals(const CConfig *config) override ;
-
+  bool SetInitResiduals(const CConfig* config) override;
 };

@@ -36,14 +36,14 @@
  * \ingroup Interfaces
  */
 class CDiscAdjFlowTractionInterface : public CFlowTractionInterface {
-public:
+ public:
   /*!
    * \overload
    * \param[in] valNVar - Number of variables that need to be transferred.
    * \param[in] config - Definition of the particular problem.
    */
-  CDiscAdjFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
-                                const CConfig *config, bool conservative);
+  CDiscAdjFlowTractionInterface(unsigned short valNVar, unsigned short nConst, const CConfig* config,
+                                bool conservative);
 
   /*!
    * \brief Retrieve some constants needed for the calculations.
@@ -54,8 +54,7 @@ public:
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void GetPhysicalConstants(CSolver *donorSolution, CSolver *targetSolution,
-                             CGeometry *donorGeometry, CGeometry *targetGeometry,
-                             const CConfig *donorConfig, const CConfig *targetConfig) override;
-
+  void GetPhysicalConstants(CSolver* donorSolution, CSolver* targetSolution, CGeometry* donorGeometry,
+                            CGeometry* targetGeometry, const CConfig* donorConfig,
+                            const CConfig* targetConfig) override;
 };

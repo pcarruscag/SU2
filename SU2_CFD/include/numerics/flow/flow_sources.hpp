@@ -37,7 +37,7 @@
  * \ingroup SourceDiscr
  */
 class CSourceBaseFlow : public CNumerics {
-protected:
+ protected:
   su2double* residual = nullptr;
   su2double** jacobian = nullptr;
   struct StreamwisePeriodicValues sPvals;
@@ -50,7 +50,7 @@ protected:
    */
   CSourceBaseFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
-public:
+ public:
   /*!
    * \brief Destructor of the class.
    */
@@ -61,7 +61,6 @@ public:
    * \param[in] solverSPvals - Struct holding the values.
    */
   void SetStreamwisePeriodicValues(const StreamwisePeriodicValues solverSPvals) final { sPvals = solverSPvals; }
-
 };
 
 /*!
@@ -71,16 +70,16 @@ public:
  * \author F. Palacios
  */
 class CSourceAxisymmetricFlow : public CSourceBaseFlow {
-protected:
-    bool implicit, viscous, rans;
-    su2double yinv{0.0};
+ protected:
+  bool implicit, viscous, rans;
+  su2double yinv{0.0};
 
   /*!
-  * \brief Diffusion residual of the axisymmetric source term.
-  */
+   * \brief Diffusion residual of the axisymmetric source term.
+   */
   void ResidualDiffusion();
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -95,7 +94,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -105,8 +103,7 @@ public:
  * \author F. Dittmann
  */
 class CSourceGeneralAxisymmetricFlow final : public CSourceAxisymmetricFlow {
-public:
-
+ public:
   using CSourceAxisymmetricFlow::CSourceAxisymmetricFlow;
   /*!
    * \brief Residual of the general axisymmetric source term.
@@ -114,7 +111,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -124,12 +120,12 @@ public:
  * \author T. Economon
  */
 class CSourceIncAxisymmetricFlow final : public CSourceBaseFlow {
-  bool implicit, /*!< \brief Implicit calculation. */
-  viscous,       /*!< \brief Viscous incompressible flows. */
-  energy,        /*!< \brief computation with the energy equation. */
-  multicomponent; /*!< \brief multicomponent incompressible flows. */
+  bool implicit,      /*!< \brief Implicit calculation. */
+      viscous,        /*!< \brief Viscous incompressible flows. */
+      energy,         /*!< \brief computation with the energy equation. */
+      multicomponent; /*!< \brief multicomponent incompressible flows. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -144,7 +140,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -156,7 +151,7 @@ public:
 class CSourceBodyForce final : public CSourceBaseFlow {
   su2double bodyForceVector[3];
 
-public:
+ public:
   /*!
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
@@ -170,7 +165,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -183,7 +177,7 @@ public:
 class CSourceIncBodyForce final : public CSourceBaseFlow {
   su2double bodyForceVector[3];
 
-public:
+ public:
   /*!
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
@@ -197,7 +191,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -210,7 +203,7 @@ public:
 class CSourceBoussinesq final : public CSourceBaseFlow {
   su2double gravityVector[3];
 
-public:
+ public:
   /*!
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
@@ -224,7 +217,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -236,7 +228,7 @@ public:
 class CSourceGravity final : public CSourceBaseFlow {
   su2double forceRef;
 
-public:
+ public:
   /*!
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
@@ -250,7 +242,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -260,7 +251,7 @@ public:
  * \author F. Palacios, T. Economon.
  */
 class CSourceRotatingFrameFlow final : public CSourceBaseFlow {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -275,7 +266,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -284,12 +274,11 @@ public:
  * \ingroup SourceDiscr
  */
 class CSourceIncRotatingFrameFlow final : public CSourceBaseFlow {
+ private:
+  su2double omega[3]; /*!< \brief Angular velocity */
+  bool implicit;      /*!< \brief Implicit calculation. */
 
-private:
-  su2double omega[3];  /*!< \brief Angular velocity */
-  bool implicit; /*!< \brief Implicit calculation. */
-
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -304,7 +293,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -338,7 +326,7 @@ public:
  * N. Butsuntorn and A. Jameson, Time Spectral Method for Rotorcraft Flow, 2008.
  */
 class CSourceVorticityConfinement final : public CSourceBaseFlow {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -362,7 +350,7 @@ public:
  * \author S. Padrón
  */
 class CSourceWindGust final : public CSourceBaseFlow {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -377,7 +365,6 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -387,35 +374,31 @@ public:
  * \author T. Kattmann
  */
 class CSourceIncStreamwisePeriodic final : public CSourceBaseFlow {
-private:
-
-  bool turbulent; /*!< \brief Turbulence model used. */
-  bool energy;    /*!< \brief Energy equation on. */
+ private:
+  bool turbulent;                     /*!< \brief Turbulence model used. */
+  bool energy;                        /*!< \brief Energy equation on. */
   bool streamwisePeriodicTemperature; /*!< \brief Periodicity in energy equation */
-  su2double streamwiseCoordVector[MAXNDIM] = {0.0}; /*!< \brief Translation vector between streamwise periodic surfaces. */
+  su2double streamwiseCoordVector[MAXNDIM] = {
+      0.0}; /*!< \brief Translation vector between streamwise periodic surfaces. */
 
   su2double norm2Translation, /*!< \brief Square of distance between the 2 periodic surfaces. */
-            dotProduct, /*!< \brief Container for various dot-products. */
-            scalarFactor; /*!< \brief Holds scalar factors to simplify final equations. */
+      dotProduct,             /*!< \brief Container for various dot-products. */
+      scalarFactor;           /*!< \brief Holds scalar factors to simplify final equations. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncStreamwisePeriodic(unsigned short valNDim,
-                                unsigned short valNVar,
-                                CConfig        *config);
+  CSourceIncStreamwisePeriodic(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Source term integration for a body force.
    * \param[in] config - Definition of the particular problem.
    */
-  ResidualType<> ComputeResidual(const CConfig *config) override;
-
+  ResidualType<> ComputeResidual(const CConfig* config) override;
 };
 
 /*!
@@ -425,26 +408,21 @@ public:
  * \author T. Kattmann
  */
 class CSourceIncStreamwisePeriodicOutlet : public CSourceBaseFlow {
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncStreamwisePeriodicOutlet(unsigned short valNDim,
-                                      unsigned short valNVar,
-                                      CConfig        *config);
+  CSourceIncStreamwisePeriodicOutlet(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Source term integration for boundary heat sink.
    * \param[in] config - Definition of the particular problem.
    */
-  ResidualType<> ComputeResidual(const CConfig *config) override;
-
+  ResidualType<> ComputeResidual(const CConfig* config) override;
 };
-
 
 /*!
  * \class CSourceRadiation
@@ -453,12 +431,11 @@ public:
  * \author Ruben Sanchez
  */
 class CSourceRadiation : public CSourceBaseFlow {
-private:
+ private:
   bool implicit;
 
-public:
-
-  CSourceRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+ public:
+  CSourceRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Source term integration for a radiation source.
@@ -466,5 +443,4 @@ public:
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };

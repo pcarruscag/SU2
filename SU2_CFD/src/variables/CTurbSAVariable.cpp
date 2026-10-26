@@ -25,13 +25,11 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CTurbSAVariable.hpp"
 
-CTurbSAVariable::CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned long npoint,
-                                 unsigned long ndim, unsigned long nvar, CConfig *config) :
-                 CTurbVariable(npoint, ndim, nvar, config) {
-
+CTurbSAVariable::CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned long npoint, unsigned long ndim,
+                                 unsigned long nvar, CConfig* config)
+    : CTurbVariable(npoint, ndim, nvar, config) {
   /*--- Initialize solution (check if the Stochastic Backscatter Model is active) ---*/
   bool backscatter = config->GetSBSParam().stochasticBackscatter;
   if (!(backscatter && config->GetSBSParam().sbsCtau > 0.0)) {
@@ -49,10 +47,10 @@ CTurbSAVariable::CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned l
 
   /*--- Allocate and initialize solution for the dual time strategy ---*/
   bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                   (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   if (dualTime) {
-    solutionTimeN  = solution;
+    solutionTimeN = solution;
     solutionTimeN1 = solution;
   }
 
@@ -68,17 +66,15 @@ CTurbSAVariable::CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned l
       besselIntegral.resize(nPoint) = su2double(0.0);
     }
   }
-
 }
 
 void CTurbSAVariable::SetVortexTilting(unsigned long iPoint, CMatrixView<const su2double> primGradFlow,
-                                        const su2double* vorticity, su2double laminarViscosity) {
-
-  su2double strain[3][3] = {{0,0,0}, {0,0,0}, {0,0,0}}, omega, strainDotVort[3], numVecVort[3];
+                                       const su2double* vorticity, su2double laminarViscosity) {
+  su2double strain[3][3] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}, omega, strainDotVort[3], numVecVort[3];
   su2double numerator, trace0, trace1, denominator;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(primGradFlow, nDim+1, nDim);
+  AD::SetPreaccIn(primGradFlow, nDim + 1, nDim);
   AD::SetPreaccIn(vorticity, 3);
   /*--- Eddy viscosity ---*/
   AD::SetPreaccIn(muT(iPoint));
@@ -86,33 +82,34 @@ void CTurbSAVariable::SetVortexTilting(unsigned long iPoint, CMatrixView<const s
   AD::SetPreaccIn(laminarViscosity);
 
   strain[0][0] = primGradFlow[1][0];
-  strain[1][0] = 0.5*(primGradFlow[2][0] + primGradFlow[1][1]);
-  strain[0][1] = 0.5*(primGradFlow[1][1] + primGradFlow[2][0]);
+  strain[1][0] = 0.5 * (primGradFlow[2][0] + primGradFlow[1][1]);
+  strain[0][1] = 0.5 * (primGradFlow[1][1] + primGradFlow[2][0]);
   strain[1][1] = primGradFlow[2][1];
-  if (nDim == 3){
-    strain[0][2] = 0.5*(primGradFlow[3][0] + primGradFlow[1][2]);
-    strain[1][2] = 0.5*(primGradFlow[3][1] + primGradFlow[2][2]);
-    strain[2][0] = 0.5*(primGradFlow[1][2] + primGradFlow[3][0]);
-    strain[2][1] = 0.5*(primGradFlow[2][2] + primGradFlow[3][1]);
+  if (nDim == 3) {
+    strain[0][2] = 0.5 * (primGradFlow[3][0] + primGradFlow[1][2]);
+    strain[1][2] = 0.5 * (primGradFlow[3][1] + primGradFlow[2][2]);
+    strain[2][0] = 0.5 * (primGradFlow[1][2] + primGradFlow[3][0]);
+    strain[2][1] = 0.5 * (primGradFlow[2][2] + primGradFlow[3][1]);
     strain[2][2] = primGradFlow[3][2];
   }
 
-  omega = sqrt(vorticity[0]*vorticity[0] + vorticity[1]*vorticity[1]+ vorticity[2]*vorticity[2]);
+  omega = sqrt(vorticity[0] * vorticity[0] + vorticity[1] * vorticity[1] + vorticity[2] * vorticity[2]);
 
-  strainDotVort[0] = strain[0][0]*vorticity[0]+strain[0][1]*vorticity[1]+strain[0][2]*vorticity[2];
-  strainDotVort[1] = strain[1][0]*vorticity[0]+strain[1][1]*vorticity[1]+strain[1][2]*vorticity[2];
-  strainDotVort[2] = strain[2][0]*vorticity[0]+strain[2][1]*vorticity[1]+strain[2][2]*vorticity[2];
+  strainDotVort[0] = strain[0][0] * vorticity[0] + strain[0][1] * vorticity[1] + strain[0][2] * vorticity[2];
+  strainDotVort[1] = strain[1][0] * vorticity[0] + strain[1][1] * vorticity[1] + strain[1][2] * vorticity[2];
+  strainDotVort[2] = strain[2][0] * vorticity[0] + strain[2][1] * vorticity[1] + strain[2][2] * vorticity[2];
 
-  numVecVort[0] = strainDotVort[1]*vorticity[2] - strainDotVort[2]*vorticity[1];
-  numVecVort[1] = strainDotVort[2]*vorticity[0] - strainDotVort[0]*vorticity[2];
-  numVecVort[2] = strainDotVort[0]*vorticity[1] - strainDotVort[1]*vorticity[0];
+  numVecVort[0] = strainDotVort[1] * vorticity[2] - strainDotVort[2] * vorticity[1];
+  numVecVort[1] = strainDotVort[2] * vorticity[0] - strainDotVort[0] * vorticity[2];
+  numVecVort[2] = strainDotVort[0] * vorticity[1] - strainDotVort[1] * vorticity[0];
 
-  numerator = sqrt(6.0) * sqrt(numVecVort[0]*numVecVort[0] + numVecVort[1]*numVecVort[1] + numVecVort[2]*numVecVort[2]);
-  trace0 = 3.0*(pow(strain[0][0],2.0) + pow(strain[1][1],2.0) + pow(strain[2][2],2.0));
-  trace1 = pow(strain[0][0] + strain[1][1] + strain[2][2],2.0);
-  denominator = pow(omega, 2.0) * sqrt(trace0-trace1);
+  numerator =
+      sqrt(6.0) * sqrt(numVecVort[0] * numVecVort[0] + numVecVort[1] * numVecVort[1] + numVecVort[2] * numVecVort[2]);
+  trace0 = 3.0 * (pow(strain[0][0], 2.0) + pow(strain[1][1], 2.0) + pow(strain[2][2], 2.0));
+  trace1 = pow(strain[0][0] + strain[1][1] + strain[2][2], 2.0);
+  denominator = pow(omega, 2.0) * sqrt(trace0 - trace1);
 
-  vortexTilting(iPoint) = (numerator/denominator) * max(1.0,0.2*laminarViscosity/muT(iPoint));
+  vortexTilting(iPoint) = (numerator / denominator) * max(1.0, 0.2 * laminarViscosity / muT(iPoint));
 
   AD::SetPreaccOut(vortexTilting(iPoint));
   AD::EndPreacc();

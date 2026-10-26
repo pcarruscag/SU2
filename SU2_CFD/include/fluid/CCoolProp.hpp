@@ -42,13 +42,13 @@ class AbstractState;
  */
 class CCoolProp final : public CFluidModel {
  private:
-  su2double gamma{1.4};                /*!< \brief Ratio of Specific Heats. */
+  su2double gamma{1.4};               /*!< \brief Ratio of Specific Heats. */
   su2double gasConstant{297};         /*!< \brief specific Gas Constant. */
   su2double pressureCritical{0.0};    /*!< \brief critical pressure */
   su2double temperatureCritical{0.0}; /*!< \brief critical temperature */
   su2double acentricFactor{0.0};      /*!< \brief acentric factor */
-  const su2double dp{0.01};            /*!< threshold for pressure */
-  const su2double dt{0.01};            /*!< threshold for temperature */
+  const su2double dp{0.01};           /*!< threshold for pressure */
+  const su2double dt{0.01};           /*!< threshold for temperature */
 #ifdef USE_COOLPROP
   std::unique_ptr<CoolProp::AbstractState> fluidEntity; /*!< \brief fluid entity */
 #endif

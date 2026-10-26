@@ -27,14 +27,12 @@
 #pragma once
 #include "CFileWriter.hpp"
 
-class CSU2MeshBinaryFileWriter final: public CFileWriter{
+class CSU2MeshBinaryFileWriter final : public CFileWriter {
+ private:
+  unsigned short iZone,  //!< Index of the current zone
+      nZone;             //!< Number of zones
 
-private:
-  unsigned short iZone, //!< Index of the current zone
-  nZone;                //!< Number of zones
-
-public:
-
+ public:
   /*!
    * \brief File extension
    */
@@ -46,14 +44,11 @@ public:
    * \param[in] valiZone - The index of the current zone
    * \param[in] valnZone - The total number of zones
    */
-  CSU2MeshBinaryFileWriter(CParallelDataSorter* valDataSorter,
-                           unsigned short valiZone, unsigned short valnZone);
+  CSU2MeshBinaryFileWriter(CParallelDataSorter* valDataSorter, unsigned short valiZone, unsigned short valnZone);
 
   /*!
    * \brief Write sorted data to file in SU2 mesh file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };
-

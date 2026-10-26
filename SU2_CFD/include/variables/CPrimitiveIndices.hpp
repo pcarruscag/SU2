@@ -61,13 +61,13 @@ struct CPrimitiveIndices {
    * concrete type using the same logic used during construction. ---*/
 #define GET_INDEX_IMPL(NAME)                                                                            \
   inline IndexType NAME() const {                                                                       \
-    switch (type) {                                                                                    \
-     case 0:                                                                                            \
-      return reinterpret_cast<const CIncEulerVariable::template CIndices<IndexType>*>(data)->NAME();   \
-     case 1:                                                                                            \
-      return reinterpret_cast<const CNEMOEulerVariable::template CIndices<IndexType>*>(data)->NAME();  \
-     default:                                                                                           \
-      return reinterpret_cast<const CEulerVariable::template CIndices<IndexType>*>(data)->NAME();      \
+    switch (type) {                                                                                     \
+      case 0:                                                                                           \
+        return reinterpret_cast<const CIncEulerVariable::template CIndices<IndexType>*>(data)->NAME();  \
+      case 1:                                                                                           \
+        return reinterpret_cast<const CNEMOEulerVariable::template CIndices<IndexType>*>(data)->NAME(); \
+      default:                                                                                          \
+        return reinterpret_cast<const CEulerVariable::template CIndices<IndexType>*>(data)->NAME();     \
     }                                                                                                   \
   }
   GET_INDEX_IMPL(NDim)
@@ -91,10 +91,10 @@ struct CPrimitiveIndices {
   void Construct(IndexType nDim, IndexType nSpecies) {
     /*--- Build the indices object in the static buffer owned by this class. ---*/
     static_assert(sizeof(ConcreteIndices) <= 2 * sizeof(IndexType));
-    new(data) ConcreteIndices(nDim, nSpecies);
+    new (data) ConcreteIndices(nDim, nSpecies);
   }
 
-  alignas(sizeof(IndexType)) char data[2 * sizeof(IndexType)]{};  /*!< \brief Space for the largest CIndices class. */
+  alignas(sizeof(IndexType)) char data[2 * sizeof(IndexType)]{}; /*!< \brief Space for the largest CIndices class. */
   uint8_t type;
 };
 

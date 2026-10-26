@@ -32,14 +32,12 @@
 #include "../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 #include "../../../include/solvers/CSolver.hpp"
 
-CConjugateHeatInterface::CConjugateHeatInterface(unsigned short valNVar, unsigned short nConst) :
-  CInterface(valNVar, nConst) {
-}
+CConjugateHeatInterface::CConjugateHeatInterface(unsigned short valNVar, unsigned short nConst)
+    : CInterface(valNVar, nConst) {}
 
-void CConjugateHeatInterface::GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry,
-                                                const CConfig *donorConfig, unsigned long markerDonor,
-                                                unsigned long vertexDonor, unsigned long pointDonor) {
-
+void CConjugateHeatInterface::GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry,
+                                               const CConfig* donorConfig, unsigned long markerDonor,
+                                               unsigned long vertexDonor, unsigned long pointDonor) {
   /*--- Compute distance of donor point to pointNormal for T-gradient/heatflux computation ---*/
   const auto nDim = donorGeometry->GetnDim();
   const auto coord = donorGeometry->nodes->GetCoord(pointDonor);
@@ -52,10 +50,10 @@ void CConjugateHeatInterface::GetDonorVariable(CSolver *donorSolution, CGeometry
 
   /*--- Retrieve temperature solution and its gradient ---*/
 
-  const su2double twall   = donorSolution->GetNodes()->GetTemperature(pointDonor);
+  const su2double twall = donorSolution->GetNodes()->GetTemperature(pointDonor);
   const su2double tnormal = donorSolution->GetNodes()->GetTemperature(pointNormal);
 
-  const su2double dTdn = (twall - tnormal)/dist;
+  const su2double dTdn = (twall - tnormal) / dist;
   // TODO: Check if these improve accuracy, if needed at all
   //    const auto Normal = donorGeometry->vertex[markerDonor][vertexDonor]->GetNormal();
   //    su2double Area = GeometryToolbox::Norm(nDim, Normal);
@@ -70,100 +68,87 @@ void CConjugateHeatInterface::GetDonorVariable(CSolver *donorSolution, CGeometry
   su2double conductivityOverDist = 0.0;
 
   const bool compressibleFlow = (donorConfig->GetKindRegime() == EnumRegime::COMPRESSIBLE);
-  const bool incompressibleFlow = (donorConfig->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
-                                   (donorConfig->GetEnergyEquation() || (donorConfig->GetKindFluidModel() == EnumFluidmodel::FLUID_FLAMELET));
+  const bool incompressibleFlow =
+      (donorConfig->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
+      (donorConfig->GetEnergyEquation() || (donorConfig->GetKindFluidModel() == EnumFluidmodel::FLUID_FLAMELET));
 
   if (compressibleFlow) {
-
     const su2double thermalConductivityND = donorSolution->GetNodes()->GetThermalConductivity(pointDonor);
-    heatFluxDensity = thermalConductivityND*dTdn;
+    heatFluxDensity = thermalConductivityND * dTdn;
 
     if ((donorConfig->GetKindCHTCoupling() == ChtCoupling::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
         (donorConfig->GetKindCHTCoupling() == ChtCoupling::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
-
-      thermalConductivity   = thermalConductivityND*donorConfig->GetViscosityRef();
-      conductivityOverDist = thermalConductivity/dist;
+      thermalConductivity = thermalConductivityND * donorConfig->GetViscosityRef();
+      conductivityOverDist = thermalConductivity / dist;
     }
-  }
-  else if (incompressibleFlow) {
-
+  } else if (incompressibleFlow) {
     const auto iPoint = donorGeometry->vertex[markerDonor][vertexDonor]->GetNode();
 
-    const su2double thermalConductivityND  = donorSolution->GetNodes()->GetThermalConductivity(iPoint);
-    heatFluxDensity       = thermalConductivityND*dTdn;
+    const su2double thermalConductivityND = donorSolution->GetNodes()->GetThermalConductivity(iPoint);
+    heatFluxDensity = thermalConductivityND * dTdn;
 
     if ((donorConfig->GetKindCHTCoupling() == ChtCoupling::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
         (donorConfig->GetKindCHTCoupling() == ChtCoupling::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
-
       switch (donorConfig->GetKindConductivityModel()) {
-
         case CONDUCTIVITYMODEL::CONSTANT:
         case CONDUCTIVITYMODEL::FLAMELET:
         case CONDUCTIVITYMODEL::CANTERA:
         case CONDUCTIVITYMODEL::COOLPROP:
-          thermalConductivity = thermalConductivityND*donorConfig->GetThermalConductivityRef();
+          thermalConductivity = thermalConductivityND * donorConfig->GetThermalConductivityRef();
           break;
         case CONDUCTIVITYMODEL::CONSTANT_PRANDTL:
-          thermalConductivity = thermalConductivityND*donorConfig->GetGasConstantRef()
-                                 *donorConfig->GetViscosityRef();
+          thermalConductivity =
+              thermalConductivityND * donorConfig->GetGasConstantRef() * donorConfig->GetViscosityRef();
           break;
         case CONDUCTIVITYMODEL::POLYNOMIAL:
           SU2_MPI::Error("Polynomial Conductivity model not implemented for CHT interface.", CURRENT_FUNCTION);
           break;
       }
 
-      conductivityOverDist  = thermalConductivity/dist;
+      conductivityOverDist = thermalConductivity / dist;
     }
-  }
-  else if (donorConfig->GetHeatProblem()) {
-
+  } else if (donorConfig->GetHeatProblem()) {
     /*--- Heat solver stand-alone case ---*/
 
     const su2double thermalDiffusivity = donorConfig->GetThermalDiffusivity();
-    heatFluxDensity = thermalDiffusivity*dTdn;
-
+    heatFluxDensity = thermalDiffusivity * dTdn;
 
     if ((donorConfig->GetKindCHTCoupling() == ChtCoupling::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
         (donorConfig->GetKindCHTCoupling() == ChtCoupling::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
-
       /*--- Apply contact resistance to solid-to-solid heat transfer boundary ---*/
-      const su2double rhoCpSolid = donorConfig->GetSpecificHeatCp()*donorConfig->GetMaterialDensity(0);
+      const su2double rhoCpSolid = donorConfig->GetSpecificHeatCp() * donorConfig->GetMaterialDensity(0);
       thermalConductivity = thermalDiffusivity * rhoCpSolid;
-      conductivityOverDist  = thermalConductivity/(dist + thermalConductivity * contactResistance);
+      conductivityOverDist = thermalConductivity / (dist + thermalConductivity * contactResistance);
     }
   }
 
   /*--- Set the conjugate heat variables that are transferred by default ---*/
 
-  donorVariable[0] = twall*donorConfig->GetTemperatureRef();
-  donorVariable[1] = heatFluxDensity*donorConfig->GetHeatFluxRef();
+  donorVariable[0] = twall * donorConfig->GetTemperatureRef();
+  donorVariable[1] = heatFluxDensity * donorConfig->GetHeatFluxRef();
 
   /*--- We only need these for the Robin BC option ---*/
 
   if ((donorConfig->GetKindCHTCoupling() == ChtCoupling::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
       (donorConfig->GetKindCHTCoupling() == ChtCoupling::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
-
     donorVariable[2] = conductivityOverDist;
-    donorVariable[3] = tnormal*donorConfig->GetTemperatureRef();
+    donorVariable[3] = tnormal * donorConfig->GetTemperatureRef();
   }
-
 }
 
-void CConjugateHeatInterface::SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry,
-                                                 const CConfig *targetConfig, unsigned long markerTarget,
-                                                 unsigned long vertexTarget, unsigned long pointTarget) {
-
-  targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 0,
-                                            targetConfig->GetRelaxationFactorCHT(), targetVariable[0]);
-  targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 1,
-                                            targetConfig->GetRelaxationFactorCHT(), targetVariable[1]);
+void CConjugateHeatInterface::SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry,
+                                                const CConfig* targetConfig, unsigned long markerTarget,
+                                                unsigned long vertexTarget, unsigned long pointTarget) {
+  targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 0, targetConfig->GetRelaxationFactorCHT(),
+                                           targetVariable[0]);
+  targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 1, targetConfig->GetRelaxationFactorCHT(),
+                                           targetVariable[1]);
 
   if ((targetConfig->GetKindCHTCoupling() == ChtCoupling::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
       (targetConfig->GetKindCHTCoupling() == ChtCoupling::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
-
-    targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 2,
-                                              targetConfig->GetRelaxationFactorCHT(), targetVariable[2]);
-    targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 3,
-                                              targetConfig->GetRelaxationFactorCHT(), targetVariable[3]);
+    targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 2, targetConfig->GetRelaxationFactorCHT(),
+                                             targetVariable[2]);
+    targetSolution->SetConjugateHeatVariable(markerTarget, vertexTarget, 3, targetConfig->GetRelaxationFactorCHT(),
+                                             targetVariable[3]);
   }
 }

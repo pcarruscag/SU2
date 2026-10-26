@@ -37,7 +37,7 @@
  * \version 8.5.0 "Harrier"
  */
 class CHeatSolver final : public CScalarSolver<CHeatVariable> {
-protected:
+ protected:
   static constexpr size_t MAXNDIM = 3; /*!< \brief Max number of space dimensions, used in some static arrays. */
   static constexpr size_t MAXNVAR = 1; /*!< \brief Max number of variables, for static arrays. */
 
@@ -60,9 +60,8 @@ protected:
   /*!
    * \brief Applies an isothermal condition to a vertex of a marker.
    */
-  void IsothermalBoundaryCondition(CGeometry *geometry, CSolver *flowSolver, const CConfig *config,
+  void IsothermalBoundaryCondition(CGeometry* geometry, CSolver* flowSolver, const CConfig* config,
                                    unsigned short iMarker, unsigned long iVertex, const su2double& temperature) {
-
     const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
     if (!geometry->nodes->GetDomain(iPoint)) return;
 
@@ -93,12 +92,11 @@ protected:
     }
   }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
-  CHeatSolver(CGeometry *geometry, CConfig *config, const CSolver* flowSolver, unsigned short iMesh);
+  CHeatSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, unsigned short iMesh);
 
   /*!
    * \brief Restart residual and compute gradients.
@@ -110,13 +108,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -126,11 +119,7 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
@@ -140,10 +129,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void UpwindResidual(CGeometry *geometry,
-                      CSolver **solverContainer,
-                      CNumerics **numericsContainer,
-                      CConfig *config,
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
                       unsigned short iMesh) override;
 
   /*!
@@ -158,14 +144,10 @@ public:
    * \brief Diffusion for solid conduction, called unconditionally unlike Upwind_Residual. A no-op
    *        for a fluid zone, where diffusion was already computed together with convection.
    */
-  void ViscousResidual(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics **numericsContainer,
-                        CConfig *config,
-                        unsigned short iMesh,
-                        unsigned short iRKStep) override;
+  void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                       unsigned short iMesh, unsigned short iRKStep) override;
 
- /*!
+  /*!
    * \brief Source term computation.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -173,11 +155,10 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry *geometry, CSolver **solverContainer,  CNumerics **numericsContainer,
-                       CConfig *config, unsigned short iMesh) override ;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
-
-  void SetHeatfluxAreas(CGeometry *geometry, CConfig *config) override;
+  void SetHeatfluxAreas(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
@@ -188,12 +169,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCIsothermalWall(CGeometry *geometry,
-                          CSolver **solverContainer,
-                          CNumerics *convNumerics,
-                          CNumerics *viscNumerics,
-                          CConfig *config,
-                          unsigned short marker) override;
+  void BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -204,12 +181,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) override;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -220,12 +193,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -235,12 +204,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry *geometry,
-                 CSolver **solverContainer,
-                 CNumerics *convNumerics,
-                 CNumerics *viscNumerics,
-                 CConfig *config,
-                 unsigned short marker) override;
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the far-field boundary condition.
@@ -251,12 +216,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CNumerics *convNumerics,
-                    CNumerics *viscNumerics,
-                    CConfig *config,
-                    unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the fluid interface (sliding mesh) boundary condition, via the
@@ -267,8 +228,8 @@ public:
    * \param[in] viscNumerics - Unused, kept only for the boundary condition dispatch.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                          CNumerics *viscNumerics, CConfig *config) override;
+  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config) override;
 
   /*!
    * \brief Impose the (received) conjugate heat variables.
@@ -278,11 +239,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCConjugateHeatInterface(CGeometry *geometry,
-                                  CSolver **solverContainer,
-                                  CNumerics *numerics,
-                                  CConfig *config,
-                                  unsigned short marker) override;
+  void BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics, CConfig* config,
+                                unsigned short marker) override;
 
   /*!
    * \brief Set the conjugate heat variables.
@@ -290,8 +248,7 @@ public:
    * \param[in] vertex        - vertex index
    * \param[in] posVar           - variable position (in vector of all conjugate heat variables)
    */
-  inline su2double GetConjugateHeatVariable(unsigned short marker,
-                                            unsigned long vertex,
+  inline su2double GetConjugateHeatVariable(unsigned short marker, unsigned long vertex,
                                             unsigned short posVar) const override {
     return conjugateVar[marker][vertex][posVar];
   }
@@ -304,14 +261,11 @@ public:
    * \param[in] relaxation factor - relaxation factor for the change of the variables
    * \param[in] var           - value of the variable
    */
-  inline void SetConjugateHeatVariable(unsigned short marker,
-                                       unsigned long vertex,
-                                       unsigned short posVar,
-                                       su2double relaxationFactor,
-                                       su2double var) override {
-    conjugateVar[marker][vertex][posVar] = relaxationFactor*var + (1.0-relaxationFactor)*conjugateVar[marker][vertex][posVar];
+  inline void SetConjugateHeatVariable(unsigned short marker, unsigned long vertex, unsigned short posVar,
+                                       su2double relaxationFactor, su2double var) override {
+    conjugateVar[marker][vertex][posVar] =
+        relaxationFactor * var + (1.0 - relaxationFactor) * conjugateVar[marker][vertex][posVar];
   }
-
 
   /*!
    * \brief Evaluate heat-flux related objectives.
@@ -319,9 +273,7 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void HeatFluxes(CGeometry *geometry,
-                   CSolver **solverContainer,
-                   CConfig *config) override;
+  void HeatFluxes(CGeometry* geometry, CSolver** solverContainer, CConfig* config) override;
 
   /*!
    * \brief Get value of the heat load (integrated heat flux).
@@ -340,7 +292,7 @@ public:
    * \param[in] config - Definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  void EvaluateObjFunc(const CConfig *config, CSolver**) override {
+  void EvaluateObjFunc(const CConfig* config, CSolver**) override {
     const auto weight = config->GetWeightObjFunc(0);
 
     switch (config->GetKindObjFunc()) {
@@ -366,11 +318,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Index of the current iteration.
    */
-  void SetTimeStep(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned long iteration) override;
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) override;
 
   /*!
    * \brief Set the initial condition for the FEM structural problem.
@@ -379,9 +328,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - External iteration.
    */
-  void SetInitialCondition(CGeometry **geometry,
-                           CSolver ***solverContainer,
-                           CConfig *config,
+  void SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
                            unsigned long timeIter) override;
 
   /*!
@@ -393,12 +340,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SetResidualDualTime(CGeometry *geometry,
-                            CSolver **solverContainer,
-                            CConfig *config,
-                            unsigned short iRKStep,
-                            unsigned short iMesh,
-                            unsigned short runTimeEqSystem) override;
+  void SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iRKStep,
+                           unsigned short iMesh, unsigned short runTimeEqSystem) override;
 
   /*!
    * \brief Get the heat flux.

@@ -35,7 +35,7 @@
  * \ingroup Interfaces
  */
 class CConservativeVarsInterface : public CInterface {
-public:
+ public:
   /*!
    * \overload
    * \param[in] valNVar - Number of variables that need to be transferred.
@@ -51,8 +51,8 @@ public:
    * \param[in] vertexDonor - Index of the donor vertex.
    * \param[in] pointDonor - Index of the donor point.
    */
-  void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry, const CConfig *donorConfig,
-                         unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
+  void GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry, const CConfig* donorConfig,
+                        unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
@@ -63,9 +63,6 @@ public:
    * \param[in] vertexTarget - Index of the target vertex.
    * \param[in] pointTarget - Index of the target point.
    */
-  void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry, const CConfig *targetConfig,
-                          unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
-
-
+  void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
+                         unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
 };
-

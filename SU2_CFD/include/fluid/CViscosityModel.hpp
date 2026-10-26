@@ -64,7 +64,7 @@ class CViscosityModel {
   virtual void SetViscosity(su2double t, su2double rho) = 0;
 
  protected:
-  su2double mu{0.0};        /*!< \brief Dynamic viscosity. */
+  su2double mu{0.0};       /*!< \brief Dynamic viscosity. */
   su2double dmudrhoT{0.0}; /*!< \brief DmuDrho_T. */
   su2double dmudtRho{0.0}; /*!< \brief DmuDT_rho. */
 };

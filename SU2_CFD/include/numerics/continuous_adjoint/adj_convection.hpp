@@ -37,24 +37,23 @@
  * \author F. Palacios
  */
 class CCentLaxAdjFlow : public CNumerics {
-private:
-  su2double *diffPsi;
+ private:
+  su2double* diffPsi;
   su2double *velocityI, *velocityJ;
-  su2double *meanPhi;
+  su2double* meanPhi;
   unsigned short iDim, jDim, iVar, jVar;
-  su2double residual, projVelocityI, projVelocityJ, projPhi, projPhiVel, sqVel, phis1, phis2,
-  meanPsiRho, meanPsiE, paramP, paramKappa0, localLambdaI, localLambdaJ, meanLambda,
-  phiI, phiJ, sc2, stretchingFactor, epsilon0;
+  su2double residual, projVelocityI, projVelocityJ, projPhi, projPhiVel, sqVel, phis1, phis2, meanPsiRho, meanPsiE,
+      paramP, paramKappa0, localLambdaI, localLambdaJ, meanLambda, phiI, phiJ, sc2, stretchingFactor, epsilon0;
   bool implicit, gridMovement;
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CCentLaxAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CCentLaxAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -73,11 +72,9 @@ public:
    * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual (su2double *resconvI, su2double *resviscI,
-                        su2double *resconvJ, su2double *resviscJ,
-                        su2double **jacobianIi, su2double **jacobianIj,
-                        su2double **jacobianJi, su2double **jacobianJj,
-                        CConfig *config) override;
+  void ComputeResidual(su2double* resconvI, su2double* resviscI, su2double* resconvJ, su2double* resviscJ,
+                       su2double** jacobianIi, su2double** jacobianIj, su2double** jacobianJi, su2double** jacobianJj,
+                       CConfig* config) override;
 };
 
 /*!
@@ -87,24 +84,24 @@ public:
  * \author F. Palacios
  */
 class CCentJSTAdjFlow : public CNumerics {
-private:
+ private:
   su2double *diffPsi, *diffLapl;
   su2double *velocityI, *velocityJ;
-  su2double *meanPhi;
+  su2double* meanPhi;
   unsigned short iDim, jDim, iVar, jVar;
   su2double residual, projVelocityI, projVelocityJ, projPhi, projPhiVel, sqVel, phis1, phis2;
   su2double meanPsiRho, meanPsiE, paramP, paramKappa4, paramKappa2, localLambdaI, localLambdaJ, meanLambda;
   su2double phiI, phiJ, sc4, stretchingFactor, epsilon4, epsilon2;
   bool implicit, gridMovement;
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CCentJSTAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CCentJSTAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -123,11 +120,9 @@ public:
    * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual (su2double *resconvI, su2double *resviscI,
-                        su2double *resconvJ, su2double *resviscJ,
-                        su2double **jacobianIi, su2double **jacobianIj,
-                        su2double **jacobianJi, su2double **jacobianJj,
-                        CConfig *config) override;
+  void ComputeResidual(su2double* resconvI, su2double* resviscI, su2double* resconvJ, su2double* resviscJ,
+                       su2double** jacobianIi, su2double** jacobianIj, su2double** jacobianJi, su2double** jacobianJj,
+                       CConfig* config) override;
 };
 
 /*!
@@ -138,27 +133,26 @@ public:
  * \author F. Palacios
  */
 class CUpwRoeAdjFlow : public CNumerics {
-private:
-  su2double *residualRoe;
-  su2double area, sx, sy, sz, rarea, nx, ny, nz, rhoL, uL, vL, wL, hL, rhoR,
-  uR, vR, wR, hR, psi1, psi2, psi3, psi4, psi5;
-  su2double h, u, v, w, c, psi1L, psi2L, psi3L, psi4L, psi5L,
-  psi1R, psi2R, psi3R, psi4R, psi5R, qL, qR, projVelL, projVelR, vn,
-  rrhoL, weight, rweight1, cc;
+ private:
+  su2double* residualRoe;
+  su2double area, sx, sy, sz, rarea, nx, ny, nz, rhoL, uL, vL, wL, hL, rhoR, uR, vR, wR, hR, psi1, psi2, psi3, psi4,
+      psi5;
+  su2double h, u, v, w, c, psi1L, psi2L, psi3L, psi4L, psi5L, psi1R, psi2R, psi3R, psi4R, psi5R, qL, qR, projVelL,
+      projVelR, vn, rrhoL, weight, rweight1, cc;
   su2double l1psi, l2psi, absQ, absQp, absQm, q2, alpha, betaU, betaV, betaW, q, l1l2p, l1l2m, eta;
   su2double roeDensity, roeSoundSpeed, *roeVelocity, *lambda, *velocityI, *velocityJ, **projFluxI, **projFluxJ,
-  projModJacTensorIj, **projModJacTensor, energyI, energyJ, **pTensor, **invPTensor;
+      projModJacTensorIj, **projModJacTensor, energyI, energyJ, **pTensor, **invPTensor;
   unsigned short iDim, iVar, jVar, kVar;
   bool implicit, gridMovement;
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwRoeAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CUpwRoeAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -175,9 +169,8 @@ public:
    * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residualI, su2double *residualJ,
-                       su2double **jacobianIi, su2double **jacobianIj,
-                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
+  void ComputeResidual(su2double* residualI, su2double* residualJ, su2double** jacobianIi, su2double** jacobianIj,
+                       su2double** jacobianJi, su2double** jacobianJj, CConfig* config) override;
 };
 
 /*!
@@ -187,17 +180,17 @@ public:
  * \author A. Bueno.
  */
 class CUpwLinAdjTurb : public CNumerics {
-private:
-  su2double *velocityI;
+ private:
+  su2double* velocityI;
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwLinAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CUpwLinAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -211,7 +204,7 @@ public:
    * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual (su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
+  void ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ, CConfig* config) override;
 };
 
 /*!
@@ -221,18 +214,17 @@ public:
  * \author A. Bueno.
  */
 class CUpwScaAdjTurb : public CNumerics {
-private:
+ private:
   su2double *velocityI, *velocityJ;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwScaAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CUpwScaAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -248,7 +240,6 @@ public:
    * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residualI, su2double *residualJ,
-                       su2double **jacobianIi, su2double **jacobianIj,
-                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
+  void ComputeResidual(su2double* residualI, su2double* residualJ, su2double** jacobianIi, su2double** jacobianIj,
+                       su2double** jacobianJi, su2double** jacobianJj, CConfig* config) override;
 };

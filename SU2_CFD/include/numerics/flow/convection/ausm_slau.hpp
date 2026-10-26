@@ -37,7 +37,7 @@
  * \author Amit Sachdeva, P. Gomes
  */
 class CUpwAUSMPLUSSLAUBaseFlow : public CNumerics {
-protected:
+ protected:
   bool implicit;
   bool useAccurateJacobian;
   bool hasAnalyticalDerivatives;
@@ -52,7 +52,7 @@ protected:
   su2double *lambda = nullptr, *epsilon = nullptr, roeVelocity[MAXNDIM] = {0.0};
   su2double **pTensor = nullptr, **invPTensor = nullptr;
 
-  su2double* flux = nullptr;        /*!< \brief The flux accross the face. */
+  su2double* flux = nullptr;       /*!< \brief The flux accross the face. */
   su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
@@ -63,25 +63,24 @@ protected:
    * \param[out] mdot - The mass flux.
    * \param[out] pressure - The pressure at the control volume face.
    */
-  virtual void ComputeMassAndPressureFluxes(const CConfig* config, su2double &mdot, su2double &pressure) = 0;
+  virtual void ComputeMassAndPressureFluxes(const CConfig* config, su2double& mdot, su2double& pressure) = 0;
 
-private:
+ private:
   /*!
    * \brief Compute the flux Jacobians of the Roe scheme to use as an approximation.
    * \param[out] valJacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[out] valJacobianJ - Jacobian of the numerical method at node j (implicit computation).
    */
-  void ApproximateJacobian(su2double **valJacobianI, su2double **valJacobianJ);
+  void ApproximateJacobian(su2double** valJacobianI, su2double** valJacobianJ);
 
   /*!
    * \brief Compute the flux Jacobians using a mix of finite differences and manual differentiation.
    * \param[out] valJacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[out] valJacobianJ - Jacobian of the numerical method at node j (implicit computation).
    */
-  void AccurateJacobian(const CConfig* config, su2double **valJacobianI, su2double **valJacobianJ);
+  void AccurateJacobian(const CConfig* config, su2double** valJacobianI, su2double** valJacobianJ);
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -101,7 +100,6 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) final;
-
 };
 
 /*!
@@ -111,7 +109,7 @@ public:
  * \author Amit Sachdeva, P. Gomes
  */
 class CUpwAUSMPLUSUPFlow final : public CUpwAUSMPLUSSLAUBaseFlow {
-private:
+ private:
   su2double kp, ku, sigma;
 
   /*!
@@ -120,10 +118,9 @@ private:
    * \param[out] mdot - The mass flux.
    * \param[out] pressure - The pressure at the control volume face.
    */
-  void ComputeMassAndPressureFluxes(const CConfig* config, su2double &mdot, su2double &pressure) override;
+  void ComputeMassAndPressureFluxes(const CConfig* config, su2double& mdot, su2double& pressure) override;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -131,7 +128,6 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMPLUSUPFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
-
 };
 
 /*!
@@ -141,7 +137,7 @@ public:
  * \author Amit Sachdeva, P. Gomes
  */
 class CUpwAUSMPLUSUP2Flow final : public CUpwAUSMPLUSSLAUBaseFlow {
-private:
+ private:
   su2double kp, sigma;
 
   /*!
@@ -150,10 +146,9 @@ private:
    * \param[out] mdot - The mass flux.
    * \param[out] pressure - The pressure at the control volume face.
    */
-  void ComputeMassAndPressureFluxes(const CConfig* config, su2double &mdot, su2double &pressure) override;
+  void ComputeMassAndPressureFluxes(const CConfig* config, su2double& mdot, su2double& pressure) override;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -161,7 +156,6 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMPLUSUP2Flow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
-
 };
 
 /*!
@@ -171,7 +165,7 @@ public:
  * \author E. Molina, P. Gomes
  */
 class CUpwSLAUFlow : public CUpwAUSMPLUSSLAUBaseFlow {
-protected:
+ protected:
   bool slauLowDiss;
   bool slau2;
 
@@ -181,10 +175,9 @@ protected:
    * \param[out] mdot - The mass flux.
    * \param[out] pressure - The pressure at the control volume face.
    */
-  void ComputeMassAndPressureFluxes(const CConfig* config, su2double &mdot, su2double &pressure) final;
+  void ComputeMassAndPressureFluxes(const CConfig* config, su2double& mdot, su2double& pressure) final;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -192,7 +185,6 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
   CUpwSLAUFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config, bool lowDissipation);
-
 };
 
 /*!
@@ -202,7 +194,7 @@ public:
  * \author E. Molina, P. Gomes
  */
 class CUpwSLAU2Flow final : public CUpwSLAUFlow {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -210,7 +202,6 @@ public:
    * \param[in] config - Definition of the particular problem.
    */
   CUpwSLAU2Flow(unsigned short valNDim, unsigned short valNVar, const CConfig* config, bool lowDissipation);
-
 };
 
 /*!
@@ -220,25 +211,24 @@ public:
  * \author F. Palacios
  */
 class CUpwAUSMFlow final : public CNumerics {
-private:
+ private:
   bool implicit;
-  su2double *diffU;
+  su2double* diffU;
   su2double velocityI[MAXNDIM], velocityJ[MAXNDIM], roeVelocity[MAXNDIM];
   su2double *projFluxI, *projFluxJ;
-  su2double *deltaWave;
+  su2double* deltaWave;
   su2double *lambda, *epsilon;
   su2double **pTensor, **invPTensor;
-  su2double sqVel, projModJacTensorIj, densityI, energyI, soundSpeedI, pressureI, enthalpyI,
-  densityJ, energyJ, soundSpeedJ, pressureJ, enthalpyJ, r, roeDensity, roeEnthalpy, roeSoundSpeed,
-  projVelocity, projVelocityI, projVelocityJ;
+  su2double sqVel, projModJacTensorIj, densityI, energyI, soundSpeedI, pressureI, enthalpyI, densityJ, energyJ,
+      soundSpeedJ, pressureJ, enthalpyJ, r, roeDensity, roeEnthalpy, roeSoundSpeed, projVelocity, projVelocityI,
+      projVelocityJ;
   unsigned short iDim, iVar, jVar, kVar;
   su2double mL, mR, mLP, mRM, mF, pLP, pRM, pF, phi;
 
-  su2double* flux;        /*!< \brief The flux accross the face. */
+  su2double* flux;       /*!< \brief The flux accross the face. */
   su2double** jacobianI; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ; /*!< \brief The Jacobian w.r.t. point j after computation. */
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -258,5 +248,4 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };

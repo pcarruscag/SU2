@@ -28,26 +28,21 @@
 #pragma once
 
 inline CTaskDefinition::CTaskDefinition(void) {
-  task                = NO_TASK;
-  timeLevel           = 0;
+  task = NO_TASK;
+  timeLevel = 0;
   nIndMustBeCompleted = 0;
-  for(int i=0; i<5; ++i) indMustBeCompleted[i] = -1;
+  for (int i = 0; i < 5; ++i) indMustBeCompleted[i] = -1;
 
   intPointADER = 0;
   secondPartTimeIntADER = false;
 }
 
-inline CTaskDefinition::CTaskDefinition(SolverTask    valTask,
-                                        unsigned short valTimeLevel,
-                                        int            ind0MustBeCompleted,
-                                        int            ind1MustBeCompleted,
-                                        int            ind2MustBeCompleted,
-                                        int            ind3MustBeCompleted,
-                                        int            ind4MustBeCompleted) {
-
+inline CTaskDefinition::CTaskDefinition(SolverTask valTask, unsigned short valTimeLevel, int ind0MustBeCompleted,
+                                        int ind1MustBeCompleted, int ind2MustBeCompleted, int ind3MustBeCompleted,
+                                        int ind4MustBeCompleted) {
   /* Copy the data from the arguments. */
-  task                  = valTask;
-  timeLevel             = valTimeLevel;
+  task = valTask;
+  timeLevel = valTimeLevel;
   indMustBeCompleted[0] = ind0MustBeCompleted;
   indMustBeCompleted[1] = ind1MustBeCompleted;
   indMustBeCompleted[2] = ind2MustBeCompleted;
@@ -55,11 +50,11 @@ inline CTaskDefinition::CTaskDefinition(SolverTask    valTask,
   indMustBeCompleted[4] = ind4MustBeCompleted;
 
   /* Make sure that the -1 values are numbered last. */
-  sort(indMustBeCompleted, indMustBeCompleted+5, greater<int>());
+  sort(indMustBeCompleted, indMustBeCompleted + 5, greater<int>());
 
   /* Determine the actual number of tasks that must be completed. */
-  for(nIndMustBeCompleted=0; nIndMustBeCompleted<5; ++nIndMustBeCompleted) {
-    if(indMustBeCompleted[nIndMustBeCompleted] < 0) break;
+  for (nIndMustBeCompleted = 0; nIndMustBeCompleted < 5; ++nIndMustBeCompleted) {
+    if (indMustBeCompleted[nIndMustBeCompleted] < 0) break;
   }
 
   /* Initialize the other member variables to their default values. */
@@ -69,17 +64,19 @@ inline CTaskDefinition::CTaskDefinition(SolverTask    valTask,
 
 inline CTaskDefinition::~CTaskDefinition(void) {}
 
-inline CTaskDefinition::CTaskDefinition(const CTaskDefinition &other){Copy(other);}
+inline CTaskDefinition::CTaskDefinition(const CTaskDefinition& other) { Copy(other); }
 
-inline CTaskDefinition& CTaskDefinition::operator=(const CTaskDefinition &other){Copy(other); return (*this);}
+inline CTaskDefinition& CTaskDefinition::operator=(const CTaskDefinition& other) {
+  Copy(other);
+  return (*this);
+}
 
-inline void CTaskDefinition::Copy(const CTaskDefinition &other) {
-  task                  = other.task;
-  timeLevel             = other.timeLevel;
-  intPointADER          = other.intPointADER;
+inline void CTaskDefinition::Copy(const CTaskDefinition& other) {
+  task = other.task;
+  timeLevel = other.timeLevel;
+  intPointADER = other.intPointADER;
   secondPartTimeIntADER = other.secondPartTimeIntADER;
-  nIndMustBeCompleted   = other.nIndMustBeCompleted;
+  nIndMustBeCompleted = other.nIndMustBeCompleted;
 
-  for(int i=0; i<5; ++i)
-    indMustBeCompleted[i] = other.indMustBeCompleted[i];
+  for (int i = 0; i < 5; ++i) indMustBeCompleted[i] = other.indMustBeCompleted[i];
 }

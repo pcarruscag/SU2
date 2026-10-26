@@ -30,39 +30,35 @@
 #include "../../../include/output/filewriter/CParaviewVTMFileWriter.hpp"
 #include "../../../include/output/filewriter/CParaviewXMLFileWriter.hpp"
 #include "../../../../Common/include/toolboxes/printing_toolbox.hpp"
-#if defined(_WIN32) || defined(_WIN64) || defined (__WINDOWS__)
+#if defined(_WIN32) || defined(_WIN64) || defined(__WINDOWS__)
 #include <direct.h>
 #endif
 
 const string CParaviewVTMFileWriter::FILE_EXT = ".vtm";
 
-CParaviewVTMFileWriter::CParaviewVTMFileWriter(su2double time,
-                                               unsigned short valiZone, unsigned short valnZone)
-  : CFileWriter(FILE_EXT), iZone(valiZone), nZone(valnZone), curTime(time){
-
+CParaviewVTMFileWriter::CParaviewVTMFileWriter(su2double time, unsigned short valiZone, unsigned short valnZone)
+    : CFileWriter(FILE_EXT), iZone(valiZone), nZone(valnZone), curTime(time) {
   nWrittenDatasets = 0;
   accumulatedBandwidth = 0;
 }
 
+CParaviewVTMFileWriter::~CParaviewVTMFileWriter() = default;
 
-CParaviewVTMFileWriter::~CParaviewVTMFileWriter()= default;
-
-void CParaviewVTMFileWriter::WriteData(string filename){
-
+void CParaviewVTMFileWriter::WriteData(string filename) {
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
   filename.append(FILE_EXT);
 
   /*--- If we are in the first zone, create new file and write the file header,
    * otherwise append to already existing file ---*/
 
-  if (rank == MASTER_NODE){
-   ofstream multiBlockFile;
+  if (rank == MASTER_NODE) {
+    ofstream multiBlockFile;
     if (iZone == 0)
-      multiBlockFile.open (filename.c_str());
+      multiBlockFile.open(filename.c_str());
     else
       multiBlockFile.open(filename.c_str(), ios::app);
 
-    if (iZone == 0){
+    if (iZone == 0) {
       multiBlockFile << R"(<VTKFile type="vtkMultiBlockDataSet" version="1.0">)" << endl;
       multiBlockFile << "<vtkMultiBlockDataSet>" << endl;
     }
@@ -73,7 +69,7 @@ void CParaviewVTMFileWriter::WriteData(string filename){
 
     /*--- If we are in the last zone, write the additional data and close all blocks ---*/
 
-    if (iZone == nZone-1){
+    if (iZone == nZone - 1) {
       multiBlockFile << "</vtkMultiBlockDataSet>" << endl;
       multiBlockFile << "<FieldData>" << endl;
       multiBlockFile << "<DataArray type='Float32' Name='TimeValue'>" << endl;
@@ -84,12 +80,10 @@ void CParaviewVTMFileWriter::WriteData(string filename){
     }
     multiBlockFile.close();
   }
-
 }
 
 void CParaviewVTMFileWriter::AddDataset(const string& foldername, string name, const string& file,
-                                        CParallelDataSorter* dataSorter, bool doublePrecision){
-
+                                        CParallelDataSorter* dataSorter, bool doublePrecision) {
   /*--- Construct the full file name incl. folder ---*/
   /*--- Note that the folder name is simply the filename ---*/
 
@@ -110,29 +104,24 @@ void CParaviewVTMFileWriter::AddDataset(const string& foldername, string name, c
 
   accumulatedBandwidth += xmlWriter.GetBandwidth();
 
-  bandwidth = accumulatedBandwidth/nWrittenDatasets;
+  bandwidth = accumulatedBandwidth / nWrittenDatasets;
 }
 
-
-
-void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *config,
-                                             string multiZoneHeaderString,
+void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig* config, string multiZoneHeaderString,
                                              CParallelDataSorter* volumeDataSorter,
-                                             CParallelDataSorter* surfaceDataSorter,
-                                             CGeometry *geometry){
-
-  if (rank == MASTER_NODE){
-#if defined(_WIN32) || defined(_WIN64) || defined (__WINDOWS__)
+                                             CParallelDataSorter* surfaceDataSorter, CGeometry* geometry) {
+  if (rank == MASTER_NODE) {
+#if defined(_WIN32) || defined(_WIN64) || defined(__WINDOWS__)
     _mkdir(foldername.c_str());
     _mkdir((foldername + "/zone_" + to_string(iZone)).c_str());
 #else
     mkdir(foldername.c_str(), 0777);
-    //mkdir((this->folderName + "/zone_" + to_string(valiZone)).c_str(), 0777);
+    // mkdir((this->folderName + "/zone_" + to_string(valiZone)).c_str(), 0777);
     mkdir((foldername + "/zone_" + to_string(iZone)).c_str(), 0777);
 #endif
   }
 
-   /*--- Open a block for the zone ---*/
+  /*--- Open a block for the zone ---*/
 
   StartBlock(std::move(multiZoneHeaderString));
 
@@ -146,8 +135,7 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
 
   /*--- Loop over all markers used in the config file ---*/
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerCfgFile(); iMarker++){
-
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerCfgFile(); iMarker++) {
     /*--- Get the name of the marker ---*/
 
     string markerTag = config->GetMarkerCfgFileTagBound(iMarker);
@@ -157,14 +145,12 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
      * one marker at a time, i.e. ::marker always contains one item. ---*/
 
     vector<string> marker;
-    for (unsigned short jMarker = 0; jMarker < config->GetnMarkerAll(); jMarker++){
-
+    for (unsigned short jMarker = 0; jMarker < config->GetnMarkerAll(); jMarker++) {
       /*--- We want to write all markers except send-receive markers ---*/
 
-      if (config->GetMarkerAllTagBound(jMarker) == markerTag &&
-        config->GetMarkerAllKindBC(jMarker) != SEND_RECEIVE){
-          marker.push_back(markerTag);
-        }
+      if (config->GetMarkerAllTagBound(jMarker) == markerTag && config->GetMarkerAllKindBC(jMarker) != SEND_RECEIVE) {
+        marker.push_back(markerTag);
+      }
     }
 
     /*--- Only sort if there is at least one processor that has this marker ---*/
@@ -172,8 +158,7 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
     int globalMarkerSize = 0, localMarkerSize = marker.size();
     SU2_MPI::Allreduce(&localMarkerSize, &globalMarkerSize, 1, MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
-    if (globalMarkerSize > 0){
-
+    if (globalMarkerSize > 0) {
       /*--- Sort connectivity of the current marker ---*/
 
       surfaceDataSorter->SortConnectivity(config, geometry, marker);
@@ -182,7 +167,6 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
       /*--- Add the dataset ---*/
 
       AddDataset(foldername, markerTag, markerTag, surfaceDataSorter, config->GetVolumeOutputDoublePrecision());
-
     }
   }
 
@@ -190,6 +174,4 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
   EndBlock();
   /*--- End "Zone" block ---*/
   EndBlock();
-
-
 }

@@ -39,19 +39,23 @@
  */
 class CGradientSmoothingSolver final : public CFEASolverBase {
  private:
-  unsigned int curDim;                       /*!< \brief If we separate dimensions this tells us in what dimension we currently are. */
+  unsigned int curDim; /*!< \brief If we separate dimensions this tells us in what dimension we currently are. */
 
-  CSysVector<su2double> activeCoord;         /*!< \brief Auxiliar vector to keep the indeces of geometry->vertex->Coord */
+  CSysVector<su2double> activeCoord; /*!< \brief Auxiliar vector to keep the indeces of geometry->vertex->Coord */
 
-  CSysVector<su2mixedfloat> helperVecIn;   /*!< \brief Helper vectors for projection and matrix vector product (must be su2mixedfloat) */
-  CSysVector<su2mixedfloat> helperVecOut;  /*!< \brief Helper vectors for projection and matrix vector product (must be su2mixedfloat) */
-  CSysVector<su2mixedfloat> helperVecAux;  /*!< \brief Helper vectors for matrix vector product if working on surface (smaller dim) */
+  CSysVector<su2mixedfloat>
+      helperVecIn; /*!< \brief Helper vectors for projection and matrix vector product (must be su2mixedfloat) */
+  CSysVector<su2mixedfloat>
+      helperVecOut; /*!< \brief Helper vectors for projection and matrix vector product (must be su2mixedfloat) */
+  CSysVector<su2mixedfloat>
+      helperVecAux; /*!< \brief Helper vectors for matrix vector product if working on surface (smaller dim) */
 
-  std::vector<su2double> deltaP;             /*!< \brief The smoothed gradient with respect to the design variables. */
+  std::vector<su2double> deltaP; /*!< \brief The smoothed gradient with respect to the design variables. */
 
-  CSquareMatrixCM hessian;                   /*!< \brief The approximated Hessian with respect to the design variables. */
+  CSquareMatrixCM hessian; /*!< \brief The approximated Hessian with respect to the design variables. */
 
-  std::vector<bool> visited;                 /*! <\brief Stores already visited points for surface applications with multiple markers. */
+  std::vector<bool>
+      visited; /*! <\brief Stores already visited points for surface applications with multiple markers. */
 
   /*!
    * \brief The highest level in the variable hierarchy all derived solvers can safely use,
@@ -68,8 +72,7 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief Constructor of the class.
    */
-  CGradientSmoothingSolver(CGeometry *geometry,
-                           CConfig *config);
+  CGradientSmoothingSolver(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -90,15 +93,10 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief All steps required for smoothing the whole system on DV level in an iterative way
    */
-  void ApplyGradientSmoothingDV(CGeometry *geometry,
-                                CNumerics *numerics,
-                                CSurfaceMovement *surfaceMovement,
-                                CVolumetricMovement *gridMovement,
-                                CConfig *config,
-                                su2double** gradient) override;
+  void ApplyGradientSmoothingDV(CGeometry* geometry, CNumerics* numerics, CSurfaceMovement* surfaceMovement,
+                                CVolumetricMovement* gridMovement, CConfig* config, su2double** gradient) override;
 
  private:
-
   /*!
    * \brief Assemble the stiffness matrix
    */
@@ -107,8 +105,8 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief Compute the stiffness matrix of the surface mesh
    */
-  void ComputeSurfaceStiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config,
-                                   unsigned long marker, unsigned int nSurfDim = 1);
+  void ComputeSurfaceStiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config, unsigned long marker,
+                                 unsigned int nSurfDim = 1);
 
   /*!
    * \brief Calculate the RHS of the PDE
@@ -151,18 +149,14 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief calculate the original DV gradient similar to SU2_DOT_AD
    */
-  void CalculateOriginalGradient(CGeometry *geometry,
-                                 CVolumetricMovement* gridMovement,
-                                 CConfig *config,
-                                 su2double **gradient);
+  void CalculateOriginalGradient(CGeometry* geometry, CVolumetricMovement* gridMovement, CConfig* config,
+                                 su2double** gradient);
 
   /*!
    * \brief Return the original gradient for application in OneShot.
    */
-  void RecordTapeAndCalculateOriginalGradient(CGeometry *geometry,
-                                              CSurfaceMovement *surfaceMovement,
-                                              CVolumetricMovement *gridMovement,
-                                              CConfig *config,
+  void RecordTapeAndCalculateOriginalGradient(CGeometry* geometry, CSurfaceMovement* surfaceMovement,
+                                              CVolumetricMovement* gridMovement, CConfig* config,
                                               su2double** gradient) override;
 
   /*!
@@ -177,28 +171,20 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \param registeredCoord - Indexes of the affected coordinates.
    * \param config - Definition of the particular problem.
    */
-  void RecordParameterizationJacobian(CGeometry *geometry,
-                                      CSurfaceMovement *surfaceMovement,
-                                      CSysVector<su2double> &registeredCoord,
-                                      CConfig *config);
+  void RecordParameterizationJacobian(CGeometry* geometry, CSurfaceMovement* surfaceMovement,
+                                      CSysVector<su2double>& registeredCoord, CConfig* config);
 
   /*!
    * \brief Forward evaluate parameterization Jacobian.
    */
-  void ProjectDVtoMesh(CGeometry *geometry,
-                       std::vector<su2double>& seeding,
-                       CSysVector<su2mixedfloat>& result,
-                       CSysVector<su2double>& registeredCoord,
-                       CConfig *config);
+  void ProjectDVtoMesh(CGeometry* geometry, std::vector<su2double>& seeding, CSysVector<su2mixedfloat>& result,
+                       CSysVector<su2double>& registeredCoord, CConfig* config);
 
   /*!
    * \brief Reverse evaluate parameterization Jacobian.
    */
-  void ProjectMeshToDV(CGeometry *geometry,
-                       CSysVector<su2mixedfloat>& sensitivity,
-                       std::vector<su2double>& output,
-                       CSysVector<su2double> &registeredCoord,
-                       CConfig *config);
+  void ProjectMeshToDV(CGeometry* geometry, CSysVector<su2mixedfloat>& sensitivity, std::vector<su2double>& output,
+                       CSysVector<su2double>& registeredCoord, CConfig* config);
 
   /*!
    * \brief Write the content of sensitivity in the nodes to the sensitivity in the geometry
@@ -210,7 +196,7 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \brief Read the sensitivity for the geometry into the nodes
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  void ReadSensFromGeometry(const CGeometry *geometry) override;
+  void ReadSensFromGeometry(const CGeometry* geometry) override;
 
   /*!
    * \brief Write the solution of the linear solver into the sensitivities of the nodes
@@ -223,9 +209,7 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \param[in] indexNode - Index of the node.
    * \param[in] iDim - Dimension required.
    */
-  inline su2double GetValCoord(CGeometry *geometry,
-                                unsigned long indexNode,
-                                unsigned int iDim)  {
+  inline su2double GetValCoord(CGeometry* geometry, unsigned long indexNode, unsigned int iDim) {
     return geometry->nodes->GetCoord(indexNode, iDim);
   }
 
@@ -249,14 +233,39 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   static void GetElemKindAndNumNodes(unsigned short vtkType, int& elKind, unsigned int& nNodes) {
     /*--- if we need higher order quadrature rules overide some of the element kinds ---*/
     switch (vtkType) {
-      case LINE:          nNodes = 2; elKind = EL_LINE;  break;
-      case TRIANGLE:      nNodes = 3; elKind = EL_TRIA2;  break;
-      case QUADRILATERAL: nNodes = 4; elKind = EL_QUAD;  break;
-      case TETRAHEDRON:   nNodes = 4; elKind = EL_TETRA2; break;
-      case PYRAMID:       nNodes = 5; elKind = EL_PYRAM2; break;
-      case PRISM:         nNodes = 6; elKind = EL_PRISM; break;
-      case HEXAHEDRON:    nNodes = 8; elKind = EL_HEXA;  break;
-      default: assert(false); nNodes = 0; elKind = -(1<<30); break;
+      case LINE:
+        nNodes = 2;
+        elKind = EL_LINE;
+        break;
+      case TRIANGLE:
+        nNodes = 3;
+        elKind = EL_TRIA2;
+        break;
+      case QUADRILATERAL:
+        nNodes = 4;
+        elKind = EL_QUAD;
+        break;
+      case TETRAHEDRON:
+        nNodes = 4;
+        elKind = EL_TETRA2;
+        break;
+      case PYRAMID:
+        nNodes = 5;
+        elKind = EL_PYRAM2;
+        break;
+      case PRISM:
+        nNodes = 6;
+        elKind = EL_PRISM;
+        break;
+      case HEXAHEDRON:
+        nNodes = 8;
+        elKind = EL_HEXA;
+        break;
+      default:
+        assert(false);
+        nNodes = 0;
+        elKind = -(1 << 30);
+        break;
     }
   }
 
@@ -264,15 +273,10 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \brief Set the current working dimension, if the separate dimension option is set.
    * \param[in] iDim - the dimension we are currently working in.
    */
-  inline void SetCurrentDim(unsigned int iDim) {
-    curDim=iDim;
-  }
+  inline void SetCurrentDim(unsigned int iDim) { curDim = iDim; }
 
   /*!
    * \brief Return the current working dimension.
    */
-  inline unsigned int GetCurrentDim() const {
-    return curDim;
-  }
-
+  inline unsigned int GetCurrentDim() const { return curDim; }
 };

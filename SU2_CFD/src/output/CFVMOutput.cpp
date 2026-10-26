@@ -28,25 +28,21 @@
 #include "../../include/output/CFVMOutput.hpp"
 #include "../../../Common/include/geometry/CGeometry.hpp"
 
-
-CFVMOutput::CFVMOutput(const CConfig *config, unsigned short nDim, bool valFemOutput) : COutput (config, nDim, valFemOutput){ }
+CFVMOutput::CFVMOutput(const CConfig* config, unsigned short nDim, bool valFemOutput)
+    : COutput(config, nDim, valFemOutput) {}
 
 void CFVMOutput::AddCoordinates() {
-
   // Grid coordinates
   AddVolumeOutput("COORD-X", "x", "COORDINATES", "x-component of the coordinate vector");
   AddVolumeOutput("COORD-Y", "y", "COORDINATES", "y-component of the coordinate vector");
-  if (nDim == 3)
-    AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
+  if (nDim == 3) AddVolumeOutput("COORD-Z", "z", "COORDINATES", "z-component of the coordinate vector");
 }
 
-
-void CFVMOutput::AddCommonFVMOutputs(const CConfig *config) {
-
+void CFVMOutput::AddCommonFVMOutputs(const CConfig* config) {
   // Mesh quality metrics
   AddVolumeOutput("ORTHOGONALITY", "Orthogonality", "MESH_QUALITY", "Orthogonality Angle (deg.)");
-  AddVolumeOutput("ASPECT_RATIO",  "Aspect_Ratio",  "MESH_QUALITY", "CV Face Area Aspect Ratio");
-  AddVolumeOutput("VOLUME_RATIO",  "Volume_Ratio",  "MESH_QUALITY", "CV Sub-Volume Ratio");
+  AddVolumeOutput("ASPECT_RATIO", "Aspect_Ratio", "MESH_QUALITY", "CV Face Area Aspect Ratio");
+  AddVolumeOutput("VOLUME_RATIO", "Volume_Ratio", "MESH_QUALITY", "CV Sub-Volume Ratio");
 
   AddVolumeOutput("RANK", "rank", "MPI", "Rank of the MPI-partition");
 
@@ -63,12 +59,11 @@ void CFVMOutput::AddCommonFVMOutputs(const CConfig *config) {
 }
 
 void CFVMOutput::LoadCommonFVMOutputs(const CConfig* config, const CGeometry* geometry, unsigned long iPoint) {
-
   // Mesh quality metrics, computed in CPhysicalGeometry::ComputeMeshQualityStatistics.
   if (config->GetWrtMeshQuality()) {
     SetVolumeOutputValue("ORTHOGONALITY", iPoint, geometry->orthogonality[iPoint]);
-    SetVolumeOutputValue("ASPECT_RATIO",  iPoint, geometry->aspectRatio[iPoint]);
-    SetVolumeOutputValue("VOLUME_RATIO",  iPoint, geometry->volumeRatio[iPoint]);
+    SetVolumeOutputValue("ASPECT_RATIO", iPoint, geometry->aspectRatio[iPoint]);
+    SetVolumeOutputValue("VOLUME_RATIO", iPoint, geometry->volumeRatio[iPoint]);
   }
 
   SetVolumeOutputValue("RANK", iPoint, rank);
@@ -77,7 +72,7 @@ void CFVMOutput::LoadCommonFVMOutputs(const CConfig* config, const CGeometry* ge
     for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); ++iMesh) {
       stringstream key;
       key << "MG_" << iMesh;
-      SetVolumeOutputValue(key.str(), iPoint, geometry->coarseGridColor(iPoint,iMesh-1));
+      SetVolumeOutputValue(key.str(), iPoint, geometry->coarseGridColor(iPoint, iMesh - 1));
     }
   }
 

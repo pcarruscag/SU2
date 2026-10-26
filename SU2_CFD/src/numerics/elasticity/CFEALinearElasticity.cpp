@@ -27,17 +27,15 @@
 
 #include "../../../include/numerics/elasticity/CFEALinearElasticity.hpp"
 
-
-CFEALinearElasticity::CFEALinearElasticity(unsigned short valNDim, unsigned short valNVar,
-                                           const CConfig *config) : CFEAElasticity(valNDim, valNVar, config) {
+CFEALinearElasticity::CFEALinearElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig* config)
+    : CFEAElasticity(valNDim, valNVar, config) {
   if (nDim == 2)
-    nodalDisplacement.resize(NNODES_2D,nDim);
+    nodalDisplacement.resize(NNODES_2D, nDim);
   else
-    nodalDisplacement.resize(NNODES_3D,nDim);
+    nodalDisplacement.resize(NNODES_3D, nDim);
 }
 
-void CFEALinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig *config) {
-
+void CFEALinearElasticity::ComputeTangentMatrix(CElement* element, const CConfig* config) {
   unsigned short iVar, jVar, kVar;
   unsigned short iGauss;
   unsigned short iNode, jNode;
@@ -68,7 +66,6 @@ void CFEALinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig
   const auto bDim = (nDim == 2) ? DIM_STRAIN_2D : DIM_STRAIN_3D;
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
-
     const su2double weight = element->GetWeight(iGauss);
     const su2double jacX = element->GetJacRef(iGauss);
 
@@ -77,14 +74,13 @@ void CFEALinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig
     su2double gradNiRefMat[NNODES_3D][MAXNDIM] = {};
     for (iNode = 0; iNode < nNode; iNode++) {
       for (iDim = 0; iDim < nDim; iDim++) {
-        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode,iGauss,iDim);
+        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode, iGauss, iDim);
       }
     }
 
     const su2double thermalStress = thermalStressTerm * (element->GetTemperature(iGauss) - referenceTemperature);
 
     for (iNode = 0; iNode < nNode; iNode++) {
-
       su2double kAuxTA[MAXNDIM] = {};
       for (iVar = 0; iVar < nDim; iVar++) {
         kAuxTA[iVar] += weight * thermalStress * gradNiRefMat[iNode][iVar] * jacX;
@@ -99,7 +95,7 @@ void CFEALinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig
         for (jVar = 0; jVar < bDim; jVar++) {
           auxMatrix[iVar][jVar] = 0.0;
           for (kVar = 0; kVar < bDim; kVar++) {
-            auxMatrix[iVar][jVar] += baMat[kVar][iVar]*dMat[kVar][jVar];
+            auxMatrix[iVar][jVar] += baMat[kVar][iVar] * dMat[kVar][jVar];
           }
         }
       }
@@ -122,23 +118,20 @@ void CFEALinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig
         if (iNode != jNode) {
           element->AddKabT(jNode, iNode, kAuxAb);
         }
-
       }
-
     }
-
   }
 
   /*--- Compute residual ---*/
-  for (iNode = 0; iNode<nNode; ++iNode) {
-    for (jNode = 0; jNode<nNode; ++jNode) {
-      const su2double *kab = element->GetKab(iNode,jNode);
+  for (iNode = 0; iNode < nNode; ++iNode) {
+    for (jNode = 0; jNode < nNode; ++jNode) {
+      const su2double* kab = element->GetKab(iNode, jNode);
 
       su2double resAux[MAXNDIM] = {};
       for (iVar = 0; iVar < nVar; iVar++) {
         for (jVar = 0; jVar < nVar; jVar++) {
-          resAux[iVar] += kab[iVar*nVar+jVar] *
-              (element->GetCurrCoord(jNode,jVar) - element->GetRefCoord(jNode,jVar));
+          resAux[iVar] +=
+              kab[iVar * nVar + jVar] * (element->GetCurrCoord(jNode, jVar) - element->GetRefCoord(jNode, jVar));
         }
       }
       element->AddKtA(iNode, resAux);
@@ -150,38 +143,75 @@ void CFEALinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig
   AD::EndPreacc();
 }
 
-
-void CFEALinearElasticity::ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) {
-
+void CFEALinearElasticity::ComputeConstitutiveMatrix(CElement* elementContainer, const CConfig* config) {
   /*--- Compute the d Matrix (for plane stress and 2-d)---*/
 
   if (nDim == 2) {
     if (planeStress) {
       su2double d = e / (1 - nu * nu);
-      dMat[0][0] = d;        dMat[0][1] = nu * d;  dMat[0][2] = 0.0;
-      dMat[1][0] = nu * d;   dMat[1][1] = d;       dMat[1][2] = 0.0;
-      dMat[2][0] = 0.0;      dMat[2][1] = 0.0;     dMat[2][2] = (1 - nu) * d / 2;
+      dMat[0][0] = d;
+      dMat[0][1] = nu * d;
+      dMat[0][2] = 0.0;
+      dMat[1][0] = nu * d;
+      dMat[1][1] = d;
+      dMat[1][2] = 0.0;
+      dMat[2][0] = 0.0;
+      dMat[2][1] = 0.0;
+      dMat[2][2] = (1 - nu) * d / 2;
     } else {
-      dMat[0][0] = lambda + 2.0*mu;  dMat[0][1] = lambda;           dMat[0][2] = 0.0;
-      dMat[1][0] = lambda;           dMat[1][1] = lambda + 2.0*mu;  dMat[1][2] = 0.0;
-      dMat[2][0] = 0.0;              dMat[2][1] = 0.0;              dMat[2][2] = mu;
+      dMat[0][0] = lambda + 2.0 * mu;
+      dMat[0][1] = lambda;
+      dMat[0][2] = 0.0;
+      dMat[1][0] = lambda;
+      dMat[1][1] = lambda + 2.0 * mu;
+      dMat[1][2] = 0.0;
+      dMat[2][0] = 0.0;
+      dMat[2][1] = 0.0;
+      dMat[2][2] = mu;
     }
   } else {
-    su2double lbda2Mu = lambda + 2.0*mu;
+    su2double lbda2Mu = lambda + 2.0 * mu;
 
-    dMat[0][0] = lbda2Mu;  dMat[0][1] = lambda;    dMat[0][2] = lambda;    dMat[0][3] = 0.0;  dMat[0][4] = 0.0;  dMat[0][5] = 0.0;
-    dMat[1][0] = lambda;    dMat[1][1] = lbda2Mu;  dMat[1][2] = lambda;    dMat[1][3] = 0.0;  dMat[1][4] = 0.0;  dMat[1][5] = 0.0;
-    dMat[2][0] = lambda;    dMat[2][1] = lambda;    dMat[2][2] = lbda2Mu;  dMat[2][3] = 0.0;  dMat[2][4] = 0.0;  dMat[2][5] = 0.0;
-    dMat[3][0] = 0.0;       dMat[3][1] = 0.0;       dMat[3][2] = 0.0;       dMat[3][3] = mu;   dMat[3][4] = 0.0;  dMat[3][5] = 0.0;
-    dMat[4][0] = 0.0;       dMat[4][1] = 0.0;       dMat[4][2] = 0.0;       dMat[4][3] = 0.0;  dMat[4][4] = mu;   dMat[4][5] = 0.0;
-    dMat[5][0] = 0.0;       dMat[5][1] = 0.0;       dMat[5][2] = 0.0;       dMat[5][3] = 0.0;  dMat[5][4] = 0.0;  dMat[5][5] = mu;
+    dMat[0][0] = lbda2Mu;
+    dMat[0][1] = lambda;
+    dMat[0][2] = lambda;
+    dMat[0][3] = 0.0;
+    dMat[0][4] = 0.0;
+    dMat[0][5] = 0.0;
+    dMat[1][0] = lambda;
+    dMat[1][1] = lbda2Mu;
+    dMat[1][2] = lambda;
+    dMat[1][3] = 0.0;
+    dMat[1][4] = 0.0;
+    dMat[1][5] = 0.0;
+    dMat[2][0] = lambda;
+    dMat[2][1] = lambda;
+    dMat[2][2] = lbda2Mu;
+    dMat[2][3] = 0.0;
+    dMat[2][4] = 0.0;
+    dMat[2][5] = 0.0;
+    dMat[3][0] = 0.0;
+    dMat[3][1] = 0.0;
+    dMat[3][2] = 0.0;
+    dMat[3][3] = mu;
+    dMat[3][4] = 0.0;
+    dMat[3][5] = 0.0;
+    dMat[4][0] = 0.0;
+    dMat[4][1] = 0.0;
+    dMat[4][2] = 0.0;
+    dMat[4][3] = 0.0;
+    dMat[4][4] = mu;
+    dMat[4][5] = 0.0;
+    dMat[5][0] = 0.0;
+    dMat[5][1] = 0.0;
+    dMat[5][2] = 0.0;
+    dMat[5][3] = 0.0;
+    dMat[5][4] = 0.0;
+    dMat[5][5] = mu;
   }
-
 }
 
-
-su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement *element, const CConfig *config) {
-
+su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement* element, const CConfig* config) {
   unsigned short iVar, jVar;
   unsigned short iGauss;
   unsigned short iNode;
@@ -213,13 +243,12 @@ su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement *element, co
   const auto bDim = (nDim == 2) ? DIM_STRAIN_2D : DIM_STRAIN_3D;
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
-
     /*--- Retrieve the values of the gradients of the shape functions for each node ---*/
     /*--- This avoids repeated operations ---*/
     su2double gradNiRefMat[NNODES_3D][MAXNDIM] = {};
     for (iNode = 0; iNode < nNode; iNode++) {
       for (iDim = 0; iDim < nDim; iDim++) {
-        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode,iGauss,iDim);
+        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode, iGauss, iDim);
         nodalDisplacement[iNode][iDim] = element->GetCurrCoord(iNode, iDim) - element->GetRefCoord(iNode, iDim);
       }
     }
@@ -232,7 +261,7 @@ su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement *element, co
 
       for (iVar = 0; iVar < bDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          strain[iVar] += baMat[iVar][jVar]*nodalDisplacement[iNode][jVar];
+          strain[iVar] += baMat[iVar][jVar] * nodalDisplacement[iNode][jVar];
         }
       }
     }
@@ -245,7 +274,7 @@ su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement *element, co
 
     for (iVar = 0; iVar < bDim; iVar++) {
       for (jVar = 0; jVar < bDim; jVar++) {
-        stress[iVar] += dMat[iVar][jVar]*strain[jVar];
+        stress[iVar] += dMat[iVar][jVar] * strain[jVar];
       }
       if (iVar < nDim) stress[iVar] += thermalStress;
       avgStress[iVar] += stress[iVar] / nGauss;
@@ -266,7 +295,6 @@ su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement *element, co
         element->AddNodalStress(iNode, iVar, stress[iVar] * niExtrap);
       }
     }
-
   }
 
   /*--- See note regarding output order above. ---*/
@@ -281,10 +309,9 @@ su2double CFEALinearElasticity::ComputeAveragedNodalStress(CElement *element, co
   return elStress;
 }
 
-
-CFEAMeshElasticity::CFEAMeshElasticity(unsigned short valNDim, unsigned short valNVar,
-                                       unsigned long nElem, const CConfig *config) :
-                                       CFEALinearElasticity() {
+CFEAMeshElasticity::CFEAMeshElasticity(unsigned short valNDim, unsigned short valNVar, unsigned long nElem,
+                                       const CConfig* config)
+    : CFEALinearElasticity() {
   nDim = valNDim;
   nVar = valNVar;
 
@@ -293,20 +320,19 @@ CFEAMeshElasticity::CFEAMeshElasticity(unsigned short valNDim, unsigned short va
   ComputeLameParameters();
 
   switch (config->GetDeformStiffnessType()) {
-  case INVERSE_VOLUME:
-  case SOLID_WALL_DISTANCE:
-    elementBased = true;
-    break;
-  case CONSTANT_STIFFNESS:
-    elementBased = false;
-    break;
+    case INVERSE_VOLUME:
+    case SOLID_WALL_DISTANCE:
+      elementBased = true;
+      break;
+    case CONSTANT_STIFFNESS:
+      elementBased = false;
+      break;
   }
 
-  if (elementBased){
+  if (elementBased) {
     eI.reset(new su2double[nElem]);
-    for (unsigned long iVar = 0; iVar < nElem; iVar++){
+    for (unsigned long iVar = 0; iVar < nElem; iVar++) {
       eI[iVar] = e;
     }
   }
-
 }

@@ -34,7 +34,7 @@
  * \author A. Bueno.
  */
 class CSingleGridIntegration final : public CIntegration {
-private:
+ private:
   /*!
    * \brief Restrict solution from fine grid to a coarse grid.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
@@ -46,8 +46,8 @@ private:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] InclSharedDomain - Include the shared domain in the interpolation.
    */
-  void SetRestrictedSolution(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                              CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config);
+  void SetRestrictedSolution(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine,
+                             CGeometry* geoCoarse, CConfig* config);
 
   /*!
    * \brief Restrict solution from fine grid to a coarse grid.
@@ -60,10 +60,10 @@ private:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] InclSharedDomain - Include the shared domain in the interpolation.
    */
-  void SetRestrictedEddyVisc(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                              CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config);
+  void SetRestrictedEddyVisc(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine,
+                             CGeometry* geoCoarse, CConfig* config);
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -77,8 +77,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SingleGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                            CNumerics ******numericsContainer, CConfig **config,
-                            unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
-
+  void SingleGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
+                           CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
+                           unsigned short iInst) override;
 };

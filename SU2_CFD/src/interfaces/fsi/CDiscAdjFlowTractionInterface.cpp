@@ -32,15 +32,14 @@
 #include "../../../include/solvers/CSolver.hpp"
 
 CDiscAdjFlowTractionInterface::CDiscAdjFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
-                                                             const CConfig *config, bool valConservative) :
-  CFlowTractionInterface(valNVar, nConst, config, valConservative) {
+                                                             const CConfig* config, bool valConservative)
+    : CFlowTractionInterface(valNVar, nConst, config, valConservative) {
   interfaceType = EnumTransfer::FLOW_TRACTION;
 }
 
-void CDiscAdjFlowTractionInterface::GetPhysicalConstants(CSolver *flowSolution, CSolver *structSolution,
-                                                          CGeometry *flowGeometry, CGeometry *structGeometry,
-                                                          const CConfig *flowConfig, const CConfig *structConfig){
-
+void CDiscAdjFlowTractionInterface::GetPhysicalConstants(CSolver* flowSolution, CSolver* structSolution,
+                                                         CGeometry* flowGeometry, CGeometry* structGeometry,
+                                                         const CConfig* flowConfig, const CConfig* structConfig) {
   Preprocess(flowConfig, structConfig, structGeometry, structSolution);
 
   if (!conservative) ComputeVertexAreas(structConfig, structGeometry, structSolution);

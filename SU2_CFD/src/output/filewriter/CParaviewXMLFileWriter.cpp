@@ -33,21 +33,19 @@
 
 const string CParaviewXMLFileWriter::FILE_EXT = ".vtu";
 
-CParaviewXMLFileWriter::CParaviewXMLFileWriter(CParallelDataSorter *valDataSorter, bool valDoublePrecision) :
-  CFileWriter(valDataSorter, FILE_EXT), doublePrecision(valDoublePrecision){
-
+CParaviewXMLFileWriter::CParaviewXMLFileWriter(CParallelDataSorter* valDataSorter, bool valDoublePrecision)
+    : CFileWriter(valDataSorter, FILE_EXT), doublePrecision(valDoublePrecision) {
   /* Check for big endian. We have to swap bytes otherwise.
    * Since size of character is 1 byte when the character pointer
    *  is de-referenced it will contain only first byte of integer. ---*/
 
   bigEndian = false;
   unsigned int i = 1;
-  char *c = (char*)&i;
+  char* c = (char*)&i;
   bigEndian = *c == 0;
-
 }
 
-CParaviewXMLFileWriter::~CParaviewXMLFileWriter()= default;
+CParaviewXMLFileWriter::~CParaviewXMLFileWriter() = default;
 
 template <class T, class U>
 void CParaviewXMLFileWriter::WriteDataArrayOfType(const vector<U>& buffer, VTKDatatype type, unsigned long size,
@@ -60,9 +58,8 @@ void CParaviewXMLFileWriter::WriteDataArrayOfType(const vector<U>& buffer, VTKDa
   }
 }
 
-void CParaviewXMLFileWriter::WriteData(string filename){
-
-  if (!dataSorter->GetConnectivitySorted()){
+void CParaviewXMLFileWriter::WriteData(string filename) {
+  if (!dataSorter->GetConnectivitySorted()) {
     SU2_MPI::Error("Connectivity must be sorted.", CURRENT_FUNCTION);
   }
 
@@ -87,24 +84,21 @@ void CParaviewXMLFileWriter::WriteData(string filename){
   unsigned long myPoint, globalPoint;
 
   globalPoint = dataSorter->GetnPointsGlobal();
-  myPoint     = dataSorter->GetnPoints();
+  myPoint = dataSorter->GetnPoints();
 
   /*--- Compute our local number of elements, the required storage,
    and reduce the total number of elements and storage globally. ---*/
 
   unsigned long myElem, myElemStorage, globalElem, globalElemStorage;
 
-  unsigned long nParallelLine = dataSorter->GetnElem(LINE),
-                nParallelTria = dataSorter->GetnElem(TRIANGLE),
-                nParallelQuad = dataSorter->GetnElem(QUADRILATERAL),
-                nParallelTetr = dataSorter->GetnElem(TETRAHEDRON),
-                nParallelHexa = dataSorter->GetnElem(HEXAHEDRON),
-                nParallelPris = dataSorter->GetnElem(PRISM),
+  unsigned long nParallelLine = dataSorter->GetnElem(LINE), nParallelTria = dataSorter->GetnElem(TRIANGLE),
+                nParallelQuad = dataSorter->GetnElem(QUADRILATERAL), nParallelTetr = dataSorter->GetnElem(TETRAHEDRON),
+                nParallelHexa = dataSorter->GetnElem(HEXAHEDRON), nParallelPris = dataSorter->GetnElem(PRISM),
                 nParallelPyra = dataSorter->GetnElem(PYRAMID);
 
-  myElem            = dataSorter->GetnElem();
-  myElemStorage     = dataSorter->GetnConn();
-  globalElem        = dataSorter->GetnElemGlobal();
+  myElem = dataSorter->GetnElem();
+  myElemStorage = dataSorter->GetnConn();
+  globalElem = dataSorter->GetnElemGlobal();
   globalElemStorage = dataSorter->GetnConnGlobal();
 
   /*--- The offsets into the connectivity array go up to globalElemStorage, use 64-bit
@@ -118,21 +112,26 @@ void CParaviewXMLFileWriter::WriteData(string filename){
   const auto realType = doublePrecision ? VTKDatatype::FLOAT64 : VTKDatatype::FLOAT32;
 
   /* Write the ASCII XML header. Note that we use the appended format for the data,
-  * which means that all data is appended at the end of the file in one binary blob.
-  */
+   * which means that all data is appended at the end of the file in one binary blob.
+   */
 
-  if (!bigEndian){
-    WriteMPIString("<VTKFile type=\"UnstructuredGrid\" version=\"1.0\" byte_order=\"LittleEndian\" header_type=\"UInt64\">\n", MASTER_NODE);
+  if (!bigEndian) {
+    WriteMPIString(
+        "<VTKFile type=\"UnstructuredGrid\" version=\"1.0\" byte_order=\"LittleEndian\" header_type=\"UInt64\">\n",
+        MASTER_NODE);
   } else {
-    WriteMPIString("<VTKFile type=\"UnstructuredGrid\" version=\"1.0\" byte_order=\"BigEndian\" header_type=\"UInt64\">\n", MASTER_NODE);
+    WriteMPIString(
+        "<VTKFile type=\"UnstructuredGrid\" version=\"1.0\" byte_order=\"BigEndian\" header_type=\"UInt64\">\n",
+        MASTER_NODE);
   }
 
   WriteMPIString("<UnstructuredGrid>\n", MASTER_NODE);
 
   WriteMPIString("<Piece NumberOfPoints=\"" + std::to_string(globalPoint) + "\" NumberOfCells=\"" +
-                 std::to_string(globalElem) + "\">\n", MASTER_NODE);
+                     std::to_string(globalElem) + "\">\n",
+                 MASTER_NODE);
   WriteMPIString("<Points>\n", MASTER_NODE);
-  AddDataArray(realType, "", ncoords, myPoint*ncoords, globalPoint*ncoords);
+  AddDataArray(realType, "", ncoords, myPoint * ncoords, globalPoint * ncoords);
   WriteMPIString("</Points>\n", MASTER_NODE);
   WriteMPIString("<Cells>\n", MASTER_NODE);
   AddDataArray(connType, "connectivity", 1, myElemStorage, globalElemStorage);
@@ -151,27 +150,25 @@ void CParaviewXMLFileWriter::WriteData(string filename){
 
   unsigned short varCounter = varStart;
   for (unsigned long iField = varStart; iField < fieldNames.size(); iField++) {
-
     string fieldname = fieldNames[iField];
-    fieldname.erase(remove(fieldname.begin(), fieldname.end(), '"'),
-                    fieldname.end());
+    fieldname.erase(remove(fieldname.begin(), fieldname.end(), '"'), fieldname.end());
 
     /*--- Check whether this field is a vector or scalar. ---*/
 
     bool outputVariable = true, isVector = false;
     size_t found = fieldNames[iField].find("_x");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       outputVariable = true;
-      isVector        = true;
+      isVector = true;
     }
     found = fieldNames[iField].find("_y");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       /*--- We have found a vector, so skip the Y component. ---*/
       outputVariable = false;
       varCounter++;
     }
     found = fieldNames[iField].find("_z");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       /*--- We have found a vector, so skip the Z component. ---*/
       outputVariable = false;
       varCounter++;
@@ -180,19 +177,15 @@ void CParaviewXMLFileWriter::WriteData(string filename){
     /*--- Write the point data as an <X,Y,Z> vector or a scalar. ---*/
 
     if (outputVariable && isVector) {
-
       /*--- Adjust the string name to remove the leading "X-" ---*/
 
-      fieldname.erase(fieldname.end()-2,fieldname.end());
+      fieldname.erase(fieldname.end() - 2, fieldname.end());
 
-      AddDataArray(realType, fieldname, ncoords, myPoint*ncoords, globalPoint*ncoords);
+      AddDataArray(realType, fieldname, ncoords, myPoint * ncoords, globalPoint * ncoords);
 
     } else if (outputVariable) {
-
       AddDataArray(realType, fieldname, 1, myPoint, globalPoint);
-
     }
-
   }
   WriteMPIString("</PointData>\n", MASTER_NODE);
   WriteMPIString("</Piece>\n", MASTER_NODE);
@@ -205,7 +198,7 @@ void CParaviewXMLFileWriter::WriteData(string filename){
   /*--- Load/write the 1D buffer of point coordinates. Note that we
    always have 3 coordinate dimensions, even for 2D problems. ---*/
 
-  vector<double> dataBuffer(myPoint*ncoords);
+  vector<double> dataBuffer(myPoint * ncoords);
 
   /*--- Write the staged point data with the precision requested by the user. ---*/
 
@@ -220,14 +213,14 @@ void CParaviewXMLFileWriter::WriteData(string filename){
   for (auto iPoint = 0ul; iPoint < myPoint; iPoint++) {
     for (unsigned short iDim = 0; iDim < ncoords; iDim++) {
       if (nDim == 2 && iDim == 2) {
-        dataBuffer[iPoint*ncoords + iDim] = 0.0;
+        dataBuffer[iPoint * ncoords + iDim] = 0.0;
       } else {
-        dataBuffer[iPoint*ncoords + iDim] = SU2_TYPE::GetValue(dataSorter->GetData(iDim, iPoint));
+        dataBuffer[iPoint * ncoords + iDim] = SU2_TYPE::GetValue(dataSorter->GetData(iDim, iPoint));
       }
     }
   }
 
-  writeRealArray(ncoords*myPoint, globalPoint*ncoords, dataSorter->GetnPointCumulative(rank)*ncoords);
+  writeRealArray(ncoords * myPoint, globalPoint * ncoords, dataSorter->GetnPointCumulative(rank) * ncoords);
 
   /*--- Load/write 1D buffers for the connectivity of each element type. ---*/
 
@@ -235,23 +228,23 @@ void CParaviewXMLFileWriter::WriteData(string filename){
   vector<int64_t> offsetBuf(myElem);
   unsigned long iStorage = 0, iElemID = 0;
 
-  auto copyToBuffer = [&](GeoType type, unsigned long nElem, unsigned short nPoints){
+  auto copyToBuffer = [&](GeoType type, unsigned long nElem, unsigned short nPoints) {
     for (auto iElem = 0ul; iElem < nElem; iElem++) {
-      for (unsigned short iNode = 0; iNode < nPoints; iNode++){
-        connBuf[iStorage+iNode] = static_cast<int64_t>(dataSorter->GetElemConnectivity(type, iElem, iNode)) - 1;
+      for (unsigned short iNode = 0; iNode < nPoints; iNode++) {
+        connBuf[iStorage + iNode] = static_cast<int64_t>(dataSorter->GetElemConnectivity(type, iElem, iNode)) - 1;
       }
       iStorage += nPoints;
       offsetBuf[iElemID++] = static_cast<int64_t>(iStorage + dataSorter->GetnElemConnCumulative(rank));
     }
   };
 
-  copyToBuffer(LINE,          nParallelLine, N_POINTS_LINE);
-  copyToBuffer(TRIANGLE,      nParallelTria, N_POINTS_TRIANGLE);
+  copyToBuffer(LINE, nParallelLine, N_POINTS_LINE);
+  copyToBuffer(TRIANGLE, nParallelTria, N_POINTS_TRIANGLE);
   copyToBuffer(QUADRILATERAL, nParallelQuad, N_POINTS_QUADRILATERAL);
-  copyToBuffer(TETRAHEDRON,   nParallelTetr, N_POINTS_TETRAHEDRON);
-  copyToBuffer(HEXAHEDRON,    nParallelHexa, N_POINTS_HEXAHEDRON);
-  copyToBuffer(PRISM,         nParallelPris, N_POINTS_PRISM);
-  copyToBuffer(PYRAMID,       nParallelPyra, N_POINTS_PYRAMID);
+  copyToBuffer(TETRAHEDRON, nParallelTetr, N_POINTS_TETRAHEDRON);
+  copyToBuffer(HEXAHEDRON, nParallelHexa, N_POINTS_HEXAHEDRON);
+  copyToBuffer(PRISM, nParallelPris, N_POINTS_PRISM);
+  copyToBuffer(PYRAMID, nParallelPyra, N_POINTS_PYRAMID);
 
   if (connInt64) {
     WriteDataArrayOfType<int64_t>(connBuf, connType, myElemStorage, globalElemStorage,
@@ -268,13 +261,20 @@ void CParaviewXMLFileWriter::WriteData(string filename){
   vector<uint8_t> typeBuf(myElem);
   auto typeIter = typeBuf.begin();
 
-  std::fill(typeIter, typeIter+nParallelLine, LINE);          typeIter += nParallelLine;
-  std::fill(typeIter, typeIter+nParallelTria, TRIANGLE);      typeIter += nParallelTria;
-  std::fill(typeIter, typeIter+nParallelQuad, QUADRILATERAL); typeIter += nParallelQuad;
-  std::fill(typeIter, typeIter+nParallelTetr, TETRAHEDRON);   typeIter += nParallelTetr;
-  std::fill(typeIter, typeIter+nParallelHexa, HEXAHEDRON);    typeIter += nParallelHexa;
-  std::fill(typeIter, typeIter+nParallelPris, PRISM);         typeIter += nParallelPris;
-  std::fill(typeIter, typeIter+nParallelPyra, PYRAMID);       typeIter += nParallelPyra;
+  std::fill(typeIter, typeIter + nParallelLine, LINE);
+  typeIter += nParallelLine;
+  std::fill(typeIter, typeIter + nParallelTria, TRIANGLE);
+  typeIter += nParallelTria;
+  std::fill(typeIter, typeIter + nParallelQuad, QUADRILATERAL);
+  typeIter += nParallelQuad;
+  std::fill(typeIter, typeIter + nParallelTetr, TETRAHEDRON);
+  typeIter += nParallelTetr;
+  std::fill(typeIter, typeIter + nParallelHexa, HEXAHEDRON);
+  typeIter += nParallelHexa;
+  std::fill(typeIter, typeIter + nParallelPris, PRISM);
+  typeIter += nParallelPris;
+  std::fill(typeIter, typeIter + nParallelPyra, PYRAMID);
+  typeIter += nParallelPyra;
 
   WriteDataArray(typeBuf.data(), VTKDatatype::UINT8, myElem, globalElem, dataSorter->GetnElemCumulative(rank));
 
@@ -282,23 +282,22 @@ void CParaviewXMLFileWriter::WriteData(string filename){
 
   varCounter = varStart;
   for (unsigned long iField = varStart; iField < fieldNames.size(); iField++) {
-
     /*--- Check whether this field is a vector or scalar. ---*/
 
     bool outputVariable = true, isVector = false;
     size_t found = fieldNames[iField].find("_x");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       outputVariable = true;
-      isVector        = true;
+      isVector = true;
     }
     found = fieldNames[iField].find("_y");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       /*--- We have found a vector, so skip the Y component. ---*/
       outputVariable = false;
       varCounter++;
     }
     found = fieldNames[iField].find("_z");
-    if (found!=string::npos) {
+    if (found != string::npos) {
       /*--- We have found a vector, so skip the Z component. ---*/
       outputVariable = false;
       varCounter++;
@@ -307,50 +306,44 @@ void CParaviewXMLFileWriter::WriteData(string filename){
     /*--- Write the point data as an <X,Y,Z> vector or a scalar. ---*/
 
     if (outputVariable && isVector) {
-
       /*--- Load up the buffer for writing this rank's vector data. ---*/
 
       for (auto iPoint = 0ul; iPoint < myPoint; iPoint++) {
         for (unsigned short iDim = 0; iDim < ncoords; iDim++) {
           if (nDim == 2 && iDim == 2) {
-            dataBuffer[iPoint*ncoords + iDim] = 0.0;
+            dataBuffer[iPoint * ncoords + iDim] = 0.0;
           } else {
-            dataBuffer[iPoint*ncoords + iDim] = SU2_TYPE::GetValue(dataSorter->GetData(varCounter+iDim,iPoint));
+            dataBuffer[iPoint * ncoords + iDim] = SU2_TYPE::GetValue(dataSorter->GetData(varCounter + iDim, iPoint));
           }
         }
       }
 
-      writeRealArray(myPoint*ncoords, globalPoint*ncoords, dataSorter->GetnPointCumulative(rank)*ncoords);
+      writeRealArray(myPoint * ncoords, globalPoint * ncoords, dataSorter->GetnPointCumulative(rank) * ncoords);
 
       varCounter++;
 
     } else if (outputVariable) {
-
-
       /*--- For now, create a temp 1D buffer to load up the data for writing.
        This will be replaced with a derived data type most likely. ---*/
 
       for (auto iPoint = 0ul; iPoint < myPoint; iPoint++) {
-        dataBuffer[iPoint] = SU2_TYPE::GetValue(dataSorter->GetData(varCounter,iPoint));
+        dataBuffer[iPoint] = SU2_TYPE::GetValue(dataSorter->GetData(varCounter, iPoint));
       }
 
       writeRealArray(myPoint, globalPoint, dataSorter->GetnPointCumulative(rank));
 
       varCounter++;
     }
-
   }
 
   WriteMPIString("</AppendedData>\n", MASTER_NODE);
   WriteMPIString("</VTKFile>\n", MASTER_NODE);
 
   CloseMPIFile();
-
 }
 
 void CParaviewXMLFileWriter::WriteDataArray(const void* data, VTKDatatype type, unsigned long arraySize,
-                                            unsigned long globalSize, unsigned long offset){
-
+                                            unsigned long globalSize, unsigned long offset) {
   std::string typeStr;
   unsigned long typeSize = 0;
 
@@ -358,38 +351,38 @@ void CParaviewXMLFileWriter::WriteDataArray(const void* data, VTKDatatype type, 
 
   /*--- Compute the size of the data to write in bytes ---*/
 
-  size_t byteSize = arraySize*typeSize;
+  size_t byteSize = arraySize * typeSize;
 
   /*--- The total data size ---*/
-  size_t totalByteSize = globalSize*typeSize;
+  size_t totalByteSize = globalSize * typeSize;
 
   /*--- Only the master node writes the total size in bytes as unsigned long in front of the array data ---*/
 
-  if (!WriteMPIBinaryData(&totalByteSize, sizeof(size_t), MASTER_NODE)){
+  if (!WriteMPIBinaryData(&totalByteSize, sizeof(size_t), MASTER_NODE)) {
     SU2_MPI::Error("Writing array size failed", CURRENT_FUNCTION);
   }
 
   /*--- Collectively write all the data ---*/
 
-  if (!WriteMPIBinaryDataAll(data, byteSize, totalByteSize, offset*typeSize)){
+  if (!WriteMPIBinaryDataAll(data, byteSize, totalByteSize, offset * typeSize)) {
     SU2_MPI::Error("Writing data array failed", CURRENT_FUNCTION);
   }
 }
 
-void CParaviewXMLFileWriter::AddDataArray(VTKDatatype type, string name,
-                                          unsigned short nComponents, unsigned long arraySize, unsigned long globalSize){
-
+void CParaviewXMLFileWriter::AddDataArray(VTKDatatype type, string name, unsigned short nComponents,
+                                          unsigned long arraySize, unsigned long globalSize) {
   /*--- Add quotation marks around the arguments ---*/
 
   name = "\"" + name + "\"";
 
-  string nComp ="\"" + PrintingToolbox::to_string(nComponents) + "\"";
+  string nComp = "\"" + PrintingToolbox::to_string(nComponents) + "\"";
 
   /*--- Full precision ASCII output of offset for 32 bit integer ---*/
 
   stringstream ss;
-  ss.precision(10); ss.setf(std::ios::fixed, std::ios::floatfield);
-  ss <<  "\"" << dataOffset <<  "\"";
+  ss.precision(10);
+  ss.setf(std::ios::fixed, std::ios::floatfield);
+  ss << "\"" << dataOffset << "\"";
   string offsetStr = ss.str();
 
   std::string typeStr;
@@ -399,16 +392,13 @@ void CParaviewXMLFileWriter::AddDataArray(VTKDatatype type, string name,
 
   /*--- Total data size ---*/
 
-  size_t totalByteSize = globalSize*typeSize;
+  size_t totalByteSize = globalSize * typeSize;
 
   /*--- Write the ASCII XML header information for this array ---*/
 
-  WriteMPIString(string("<DataArray type=") + typeStr +
-                 string(" Name=") + name +
-                 string(" NumberOfComponents= ") + nComp +
-                 string(" offset=") + offsetStr +
-                 string(" format=\"appended\"/>\n"), MASTER_NODE);
+  WriteMPIString(string("<DataArray type=") + typeStr + string(" Name=") + name + string(" NumberOfComponents= ") +
+                     nComp + string(" offset=") + offsetStr + string(" format=\"appended\"/>\n"),
+                 MASTER_NODE);
 
   dataOffset += totalByteSize + sizeof(size_t);
-
 }

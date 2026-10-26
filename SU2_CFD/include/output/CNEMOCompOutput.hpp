@@ -35,28 +35,28 @@ class CVariable;
  *  \brief Output class for NEMO compressible flow problems.
  *  \author R. Sanchez, T. Albring.
  */
-class CNEMOCompOutput final: public CFlowOutput {
-private:
-  TurbModel turbModel;   /*!< \brief Kind of turbulence model */
+class CNEMOCompOutput final : public CFlowOutput {
+ private:
+  TurbModel turbModel;     /*!< \brief Kind of turbulence model */
   unsigned short nSpecies; /*!< \brief Number of species */
-public:
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CNEMOCompOutput(const CConfig *config, unsigned short nDim);
+  CNEMOCompOutput(const CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Load the history output field values
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) override;
+  void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) override;
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -65,30 +65,30 @@ public:
    * \param[in] solver - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) override;
+  void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) override;
 
   /*!
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutputFields(CConfig *config) override;
+  void SetHistoryOutputFields(CConfig* config) override;
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if the residuals should be initialized.
    */
-  bool SetInitResiduals(const CConfig *config) override ;
+  bool SetInitResiduals(const CConfig* config) override;
 
   /*!
    * \brief Write any additional output defined for the current solver.
    * \param[in] config - Definition of the particular problem per zone.
    */
-  void SetAdditionalScreenOutput(const CConfig *config) override;
+  void SetAdditionalScreenOutput(const CConfig* config) override;
 
   /*!
    * \brief Determines if the history file output.
    * \param[in] config - Definition of the particular problem.
    */
-  bool WriteHistoryFileOutput(const CConfig *config) override ;
+  bool WriteHistoryFileOutput(const CConfig* config) override;
 };

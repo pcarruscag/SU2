@@ -55,8 +55,7 @@ CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double valuePressureOperating
   scalarsVector.resize(nScalars);
 
   tableScalarNames.resize(nScalars);
-  for (auto iCV = 0u; iCV < nControlVars; iCV++)
-    tableScalarNames[iCV] = flameletOptions.controllingVariableNames[iCV];
+  for (auto iCV = 0u; iCV < nControlVars; iCV++) tableScalarNames[iCV] = flameletOptions.controllingVariableNames[iCV];
 
   /*--- auxiliary species transport equations---*/
   for (auto iAux = 0u; iAux < nUserScalars; iAux++) {
@@ -68,8 +67,7 @@ CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double valuePressureOperating
     controllingVariableNames[iCV] = flameletOptions.controllingVariableNames[iCV];
 
   passiveSpecieNames.resize(nUserScalars);
-  for (auto iAux = 0u; iAux < nUserScalars; iAux++)
-    passiveSpecieNames[iAux] = flameletOptions.userScalarNames[iAux];
+  for (auto iAux = 0u; iAux < nUserScalars; iAux++) passiveSpecieNames[iAux] = flameletOptions.userScalarNames[iAux];
 
   switch (kindDataDrivenMethod) {
     case EnumDatadrivenMethod::LUT:
@@ -79,7 +77,7 @@ CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double valuePressureOperating
         cout << "*****************************************" << endl;
       }
       lookUpTable = new CLookUpTable(datadrivenFluidOptions.datadrivenFilenames[0], tableScalarNames[I_PROGVAR],
-                                       tableScalarNames[I_ENTH]);
+                                     tableScalarNames[I_ENTH]);
       break;
 
     default:
@@ -89,8 +87,8 @@ CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double valuePressureOperating
         cout << "***********************************************" << endl;
       }
 #ifdef USE_MLPCPP
-      lookupMlp = new MLPToolbox::CLookUp_ANN(datadrivenFluidOptions.nFilenames,
-                                               datadrivenFluidOptions.datadrivenFilenames);
+      lookupMlp =
+          new MLPToolbox::CLookUp_ANN(datadrivenFluidOptions.nFilenames, datadrivenFluidOptions.datadrivenFilenames);
       if ((rank == MASTER_NODE)) lookupMlp->DisplayNetworkInfo();
 #else
       SU2_MPI::Error("SU2 was not compiled with MLPCpp enabled (-Denable-mlpcpp=true).", CURRENT_FUNCTION);
@@ -238,8 +236,7 @@ void CFluidFlamelet::PreprocessLookUp(CConfig* config) {
     iomapLookUp = new MLPToolbox::CIOMap(controllingVariableNames, varnamesLookUp);
     lookupMlp->PairVariableswithMLPs(*iomapTD);
     lookupMlp->PairVariableswithMLPs(*iomapSources);
-    if (valNLookups > 1)
-      lookupMlp->PairVariableswithMLPs(*iomapLookUp);
+    if (valNLookups > 1) lookupMlp->PairVariableswithMLPs(*iomapLookUp);
     if (preferentialDiffusion) {
       iomapPD = new MLPToolbox::CIOMap(controllingVariableNames, varnamesPD);
       lookupMlp->PairVariableswithMLPs(*iomapPD);
@@ -330,14 +327,16 @@ unsigned long CFluidFlamelet::EvaluateDataSet(const vector<su2double>& inputScal
       refsVars.resize(outputRefs.size());
       for (auto iVar = 0u; iVar < outputRefs.size(); iVar++) refsVars[iVar] = &outputRefs[iVar];
 #ifdef USE_MLPCPP
-      inside=lookupMlp->Predict(*iomapCurrent, inputScalar, refsVars);
+      inside = lookupMlp->Predict(*iomapCurrent, inputScalar, refsVars);
 #endif
       break;
     default:
       break;
   }
-  if (inside) extrapolation = 0;
-      else extrapolation = 1;
+  if (inside)
+    extrapolation = 0;
+  else
+    extrapolation = 1;
   for (auto iVar = 0u; iVar < outputRefs.size(); iVar++) AD::SetPreaccOut(outputRefs[iVar]);
   AD::EndPreacc();
   return extrapolation;

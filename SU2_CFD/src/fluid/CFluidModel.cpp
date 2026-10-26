@@ -54,9 +54,8 @@ unique_ptr<CViscosityModel> CFluidModel::MakeLaminarViscosityModel(const CConfig
     case VISCOSITYMODEL::COOLPROP:
       return unique_ptr<CCoolPropViscosity>(new CCoolPropViscosity(config->GetFluidName()));
     case VISCOSITYMODEL::SUTHERLAND:
-      return unique_ptr<CSutherland>(new CSutherland(config->GetMuRefND(iSpecies),
-                                                     config->GetMuTemperatureRefND(iSpecies),
-                                                     config->GetMuSND(iSpecies)));
+      return unique_ptr<CSutherland>(new CSutherland(
+          config->GetMuRefND(iSpecies), config->GetMuTemperatureRefND(iSpecies), config->GetMuSND(iSpecies)));
     case VISCOSITYMODEL::POLYNOMIAL:
       return unique_ptr<CPolynomialViscosity<N_POLY_COEFFS>>(
           new CPolynomialViscosity<N_POLY_COEFFS>(config->GetMuPolyCoeffND()));
@@ -81,9 +80,8 @@ unique_ptr<CConductivityModel> CFluidModel::MakeThermalConductivityModel(const C
   switch (config->GetKindConductivityModel()) {
     case CONDUCTIVITYMODEL::CONSTANT:
       if (config->GetKindConductivityModelTurb() == ConductivitymodelTurb::CONSTANT_PRANDTL) {
-        return unique_ptr<CConstantConductivityRANS>(
-            new CConstantConductivityRANS(config->GetThermalConductivityConstantND(iSpecies),
-                                          config->GetPrandtlTurb(iSpecies)));
+        return unique_ptr<CConstantConductivityRANS>(new CConstantConductivityRANS(
+            config->GetThermalConductivityConstantND(iSpecies), config->GetPrandtlTurb(iSpecies)));
       } else {
         return unique_ptr<CConstantConductivity>(
             new CConstantConductivity(config->GetThermalConductivityConstantND(iSpecies)));
@@ -91,12 +89,10 @@ unique_ptr<CConductivityModel> CFluidModel::MakeThermalConductivityModel(const C
       break;
     case CONDUCTIVITYMODEL::COOLPROP:
       if (config->GetKindConductivityModelTurb() == ConductivitymodelTurb::CONSTANT_PRANDTL) {
-        return unique_ptr<CConstantConductivityRANS>(
-            new CConstantConductivityRANS(config->GetThermalConductivityConstantND(iSpecies),
-                                          config->GetPrandtlTurb(iSpecies)));
+        return unique_ptr<CConstantConductivityRANS>(new CConstantConductivityRANS(
+            config->GetThermalConductivityConstantND(iSpecies), config->GetPrandtlTurb(iSpecies)));
       } else {
-        return unique_ptr<CCoolPropConductivity>(
-            new CCoolPropConductivity(config->GetFluidName()));
+        return unique_ptr<CCoolPropConductivity>(new CCoolPropConductivity(config->GetFluidName()));
       }
       break;
     case CONDUCTIVITYMODEL::CONSTANT_PRANDTL:

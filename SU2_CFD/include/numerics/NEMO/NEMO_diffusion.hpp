@@ -37,28 +37,20 @@
  * \version 8.5.0 "Harrier"
  */
 class CAvgGradNEMO : public CNEMONumerics {
-private:
+ private:
+  su2double *meanPrimVar, /*!< \brief Mean primitive variables. */
+      *meanU, **meanGU, *meanDTdU, *meanDTvedU, *meanDPdU, *meanEve, *meanCvve, *primVarI,
+      *primVarJ,                 /*!< \brief Primitives variables at point i and 1. */
+      **meanGradPrimVar,         /*!< \brief Mean value of the gradient. */
+      *meanDiffusionCoeff,       /*!< \brief Mean value of the species diffusion coefficient. */
+      meanLaminarViscosity,      /*!< \brief Mean value of the laminar viscosity. */
+      meanEddyViscosity,         /*!< \brief Mean value of the eddy viscosity. */
+      meanThermalConductivity,   /*!< \brief Mean value of the thermal conductivity. */
+      meanThermalConductivityVe, /*!< \brief Mean value of the vib-el. thermal conductivity. */
+      *projFlux,                 /*!< \brief Projection of the viscous fluxes. */
+      distIj;                    /*!< \brief Length of the edge and face. */
 
-  su2double *meanPrimVar,    /*!< \brief Mean primitive variables. */
-  *meanU,
-  **meanGU,
-  *meanDTdU,
-  *meanDTvedU,
-  *meanDPdU,
-  *meanEve,
-  *meanCvve,
-  *primVarI, *primVarJ,       /*!< \brief Primitives variables at point i and 1. */
-  **meanGradPrimVar,           /*!< \brief Mean value of the gradient. */
-  *meanDiffusionCoeff,        /*!< \brief Mean value of the species diffusion coefficient. */
-  meanLaminarViscosity,       /*!< \brief Mean value of the laminar viscosity. */
-  meanEddyViscosity,          /*!< \brief Mean value of the eddy viscosity. */
-  meanThermalConductivity,    /*!< \brief Mean value of the thermal conductivity. */
-  meanThermalConductivityVe, /*!< \brief Mean value of the vib-el. thermal conductivity. */
-  *projFlux,                    /*!< \brief Projection of the viscous fluxes. */
-  distIj;                      /*!< \brief Length of the edge and face. */
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
@@ -67,11 +59,8 @@ public:
    * \param[in] valNPrimVarGrad - Number of variables in the primitive variable gradient.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradNEMO(unsigned short valNDim,
-                unsigned short valNVar,
-                unsigned short valNPrimVar,
-                unsigned short valNPrimVarGrad,
-                CConfig *config);
+  CAvgGradNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+               unsigned short valNPrimVarGrad, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -93,29 +82,26 @@ public:
  * \version 8.5.0 "Harrier"
  */
 class CAvgGradCorrectedNEMO : public CNEMONumerics {
-private:
-  unsigned short
-  nPrimVar, nPrimVarGrad;       /*!< \brief Iterators in dimension an variable. */
-  su2double
-  *meanPrimVar,                /*!< \brief Mean primitive variables. */
-  *primVarI, *primVarJ,       /*!< \brief Primitives variables at point i and 1. */
-  **meanGradPrimVar,           /*!< \brief Mean value of the gradient. */
-  *meanEve,                    /*!< \brief Mean value of eve. */
-  *meanCvve,                   /*!< \brief Mean value of cvve. */
-  edgeVector[MAXNDIM]={0.0},   /*!< \brief Vector from point i to point j. */
-  *meanDiffusionCoeff,        /*!< \brief Mean value of the species diffusion coefficient. */
-  meanLaminarViscosity,       /*!< \brief Mean value of the viscosity. */
-  meanEddyViscosity,          /*!< \brief Mean value of the eddy viscosity. */
-  meanThermalConductivity,    /*!< \brief Mean value of the thermal conductivity. */
-  meanThermalConductivityVe, /*!< \brief Mean value of the vib-el. thermal conductivity. */
-  *projFlux,                    /*!< \brief Projection of the viscous fluxes. */
-  distIj;                      /*!< \brief Length of the edge and face. */
-  bool implicit;                /*!< \brief Implicit calculus. */
+ private:
+  unsigned short nPrimVar, nPrimVarGrad; /*!< \brief Iterators in dimension an variable. */
+  su2double *meanPrimVar,                /*!< \brief Mean primitive variables. */
+      *primVarI, *primVarJ,              /*!< \brief Primitives variables at point i and 1. */
+      **meanGradPrimVar,                 /*!< \brief Mean value of the gradient. */
+      *meanEve,                          /*!< \brief Mean value of eve. */
+      *meanCvve,                         /*!< \brief Mean value of cvve. */
+      edgeVector[MAXNDIM] = {0.0},       /*!< \brief Vector from point i to point j. */
+      *meanDiffusionCoeff,               /*!< \brief Mean value of the species diffusion coefficient. */
+      meanLaminarViscosity,              /*!< \brief Mean value of the viscosity. */
+      meanEddyViscosity,                 /*!< \brief Mean value of the eddy viscosity. */
+      meanThermalConductivity,           /*!< \brief Mean value of the thermal conductivity. */
+      meanThermalConductivityVe,         /*!< \brief Mean value of the vib-el. thermal conductivity. */
+      *projFlux,                         /*!< \brief Projection of the viscous fluxes. */
+      distIj;                            /*!< \brief Length of the edge and face. */
+  bool implicit;                         /*!< \brief Implicit calculus. */
 
-  su2double* flux = nullptr;    /*!< \brief The flux / residual across the edge. */
+  su2double* flux = nullptr; /*!< \brief The flux / residual across the edge. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
@@ -124,21 +110,17 @@ public:
    * \param[in] valNPrimVarGrad - Number of variables in the primitive variable gradient.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrectedNEMO(unsigned short valNDim,
-                unsigned short valNVar,
-                unsigned short valNPrimVar,
-                unsigned short valNPrimVarGrad,
-                CConfig *config);
+  CAvgGradCorrectedNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                        unsigned short valNPrimVarGrad, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
   ~CAvgGradCorrectedNEMO(void) override;
 
-    /*!
+  /*!
    * \brief Compute the viscous flow residual using an average of gradients.
    * \param[in] config - Definition of the particular problem.
    */
   ResidualType<> ComputeResidual(const CConfig* config) final;
-
 };

@@ -34,7 +34,7 @@
  * \author F. Palacios
  */
 class CMultiGridIntegration final : public CIntegration {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -49,23 +49,22 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void MultiGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                           CNumerics ******numericsContainer, CConfig **config,
-                           unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
+  void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
+                          CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
+                          unsigned short iInst) override;
 
   /*!
    * \brief Record CONV_FIELD on the active Full-MG level and decide whether it is done.
    * \param[in] convFields - Name and log10 value of each monitored residual field.
    * \param[in] config - Definition of the particular problem.
    */
-  void MonitorFullMGStartup(const vector<pair<string, passivedouble> >& convFields,
-                             const CConfig *config) override;
+  void MonitorFullMGStartup(const vector<pair<string, passivedouble> >& convFields, const CConfig* config) override;
 
   bool GetFullMGCFLRamp() const override { return mgRampMesh0Active; }
 
   unsigned long GetLevelStartIter() const override { return mgRampLevelStartIter; }
 
-private:
+ private:
   /*!
    * \brief Perform a Full-Approximation Storage (FAS) Multigrid.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -77,10 +76,9 @@ private:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void MultiGridCycle(CGeometry ****geometry, CSolver *****solverContainer,
-                       CNumerics ******numericsContainer, CConfig **config,
-                       unsigned short iMesh, unsigned short mu, unsigned short runTimeEqSystem,
-                       unsigned short iZone, unsigned short iInst);
+  void MultiGridCycle(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
+                      CConfig** config, unsigned short iMesh, unsigned short mu, unsigned short runTimeEqSystem,
+                      unsigned short iZone, unsigned short iInst);
 
   /*!
    * \brief Compute the forcing term.
@@ -90,15 +88,15 @@ private:
    * \param[in] geoCoarse - Geometrical definition of the coarse grid.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetForcingTerm(CSolver *solFine, CSolver *solCoarse, CGeometry *geoFine,
-                       CGeometry *geoCoarse, CConfig *config, unsigned short iMesh);
+  void SetForcingTerm(CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine, CGeometry* geoCoarse, CConfig* config,
+                      unsigned short iMesh);
 
   /*!
    * \brief Add the truncation error to the residual.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] flow - Flow solution.
    */
-  void SetResidualTerm(CGeometry *geometry, CSolver *flow);
+  void SetResidualTerm(CGeometry* geometry, CSolver* flow);
 
   /*!
    * \brief Set the value of the corrected fine grid solution.
@@ -106,7 +104,7 @@ private:
    * \param[in] geoFine - Geometrical definition of the fine grid.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetProlongatedCorrection(CSolver *solFine, CGeometry *geoFine, CConfig *config, unsigned short iMesh);
+  void SetProlongatedCorrection(CSolver* solFine, CGeometry* geoFine, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Compute the gradient in coarse grid using the fine grid information.
@@ -117,8 +115,8 @@ private:
    * \param[in] geoCoarse - Geometrical definition of the coarse grid.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetRestrictedGradient(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                              CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config);
+  void SetRestrictedGradient(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine,
+                             CGeometry* geoCoarse, CConfig* config);
 
   /*!
    * \brief Compute the non-dimensional parameters.
@@ -129,9 +127,9 @@ private:
    * \param[in] Iteration - Current iteration.
    * \param[in] monitor - value of the non-dimensional parameters for monitoring the convergence.
    */
-  void NonDimensionalParameters(CGeometry **geometry, CSolver ***solverContainer, CNumerics ****numericsContainer,
-                                 CConfig *config, unsigned short finestMesh, unsigned short runTimeEqSystem,
-                                 su2double *monitor);
+  void NonDimensionalParameters(CGeometry** geometry, CSolver*** solverContainer, CNumerics**** numericsContainer,
+                                CConfig* config, unsigned short finestMesh, unsigned short runTimeEqSystem,
+                                su2double* monitor);
 
   /*!
    * \brief Compute the fine solution from a coarse solution.
@@ -142,9 +140,8 @@ private:
    * \param[in] geoCoarse - Geometrical definition of the coarse grid.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetProlongatedSolution(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                               CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config);
-
+  void SetProlongatedSolution(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine,
+                              CGeometry* geoCoarse, CConfig* config);
 
   /*!
    * \brief Apply post-smoothing iterations on the fine grid after prolongation.
@@ -158,8 +155,8 @@ private:
    * \param[in] iRKLimit - Number of Runge-Kutta steps.
    */
   void PostSmoothing(unsigned short runTimeEqSystem, CSolver* solverFine, CNumerics** numericsFine,
-                     CGeometry* geometryFine, CSolver** solverContainerFine, CConfig *config,
-                     unsigned short iMesh, unsigned short iRKLimit);
+                     CGeometry* geometryFine, CSolver** solverContainerFine, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKLimit);
 
   /*!
    * \brief Apply pre-smoothing iterations on the fine grid before restriction.
@@ -177,9 +174,9 @@ private:
    * \param[in] iRKLimit - Number of Runge-Kutta steps.
    */
   void PreSmoothing(unsigned short runTimeEqSystem, CGeometry**** geometry, CSolver***** solverContainer,
-                    CConfig **configContainer, CSolver* solverFine, CNumerics** numericsFine,
-                    CGeometry* geometryFine, CSolver** solverContainerFine, CConfig *config,
-                    unsigned short iMesh, unsigned short iZone, unsigned short iRKLimit);
+                    CConfig** configContainer, CSolver* solverFine, CNumerics** numericsFine, CGeometry* geometryFine,
+                    CSolver** solverContainerFine, CConfig* config, unsigned short iMesh, unsigned short iZone,
+                    unsigned short iRKLimit);
 
   /*!
    * \brief Compute the fine grid correction from the coarse solution.
@@ -189,8 +186,8 @@ private:
    * \param[in] geoCoarse - Geometrical definition of the coarse grid.
    * \param[in] config - Definition of the particular problem.
    */
-  void GetProlongatedCorrection(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                                 CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config);
+  void GetProlongatedCorrection(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse,
+                                CGeometry* geoFine, CGeometry* geoCoarse, CConfig* config);
 
   /*!
    * \brief Do an implicit smoothing of the prolongated correction.
@@ -201,9 +198,9 @@ private:
    * \param[in] smoothCoeff - Relaxation factor.
    * \param[in] config - Definition of the particular problem.
    */
-  void SmoothProlongatedCorrection(unsigned short runTimeEqSystem, CSolver *solver, CGeometry *geometry,
-                                    unsigned short nSmooth, su2double smoothCoeff, CConfig *config,
-                                    unsigned short iMesh);
+  void SmoothProlongatedCorrection(unsigned short runTimeEqSystem, CSolver* solver, CGeometry* geometry,
+                                   unsigned short nSmooth, su2double smoothCoeff, CConfig* config,
+                                   unsigned short iMesh);
 
   /*!
    * \brief Restrict solution from fine grid to a coarse grid.
@@ -214,8 +211,8 @@ private:
    * \param[in] geoCoarse - Geometrical definition of the coarse grid.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetRestrictedSolution(unsigned short runTimeEqSystem, CSolver *solFine, CSolver *solCoarse,
-                              CGeometry *geoFine, CGeometry *geoCoarse, CConfig *config);
+  void SetRestrictedSolution(unsigned short runTimeEqSystem, CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine,
+                             CGeometry* geoCoarse, CConfig* config);
 
   /*!
    * \brief Initialize the adjoint solution using the primal problem.
@@ -225,8 +222,8 @@ private:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] iteration - Current iteration.
    */
-  void AdjointSetup(CGeometry ****geometry, CSolver *****solverContainer, CConfig **config,
-                     unsigned short runTimeEqSystem, unsigned long iteration, unsigned short iZone);
+  void AdjointSetup(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                    unsigned short runTimeEqSystem, unsigned long iteration, unsigned short iZone);
 
   /*!
    * \brief Adapt both restriction and prolongation damping factors from the global-trend signal.
@@ -249,7 +246,7 @@ private:
    * \param[in]     fullMG           - Whether the Full-MG cycle is active.
    * \param[in]     mesh0RampWindow - Result of FullMG_Mesh0RampWindow, computed by the caller.
    */
-  void SetCoarseGridCFL(CGeometry ****geometry, CSolver *****solverContainer, CConfig **config,
+  void SetCoarseGridCFL(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
                         unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst,
                         unsigned short finestMesh, bool fullMG, bool mesh0RampWindow);
 
@@ -260,8 +257,7 @@ private:
    * \param[in] fullMG     - Whether the Full-MG cycle is active.
    */
   bool FullMGMesh0HasRamp(const CConfig* config, unsigned short finestMesh, bool fullMG) const {
-    return fullMG && (finestMesh == MESH_0) && (config->GetMGOptions().mgStartupIter > 0) &&
-           (mgRampCflStart > 0.0);
+    return fullMG && (finestMesh == MESH_0) && (config->GetMGOptions().mgStartupIter > 0) && (mgRampCflStart > 0.0);
   }
 
   /*!
@@ -284,8 +280,7 @@ private:
    * \brief Whether the startup owns the level-0 CFL this iteration.
    */
   bool FullMGMesh0RampWindow(const CConfig* config, unsigned short finestMesh, bool fullMG) const {
-    return FullMGMesh0Ramping(config, finestMesh, fullMG) ||
-           FullMGMesh0RampRestore(config, finestMesh, fullMG);
+    return FullMGMesh0Ramping(config, finestMesh, fullMG) || FullMGMesh0RampRestore(config, finestMesh, fullMG);
   }
 
   /*!
@@ -297,8 +292,8 @@ private:
    * \param[in]     config         - Definition of the particular problem.
    * \param[in]     eddyViscosity - Carry the eddy viscosity across as well.
    */
-  void SetProlongatedScalarSolution(CSolver *solFine, CSolver *solCoarse, CGeometry *geoFine,
-                                     CGeometry *geoCoarse, CConfig *config, bool eddyViscosity);
+  void SetProlongatedScalarSolution(CSolver* solFine, CSolver* solCoarse, CGeometry* geoFine, CGeometry* geoCoarse,
+                                    CConfig* config, bool eddyViscosity);
 
   /*!
    * \brief Helper function for early-exit logic during pre/post-smoothing.
@@ -313,10 +308,8 @@ private:
    * \param[out] worstStepRatio - Worst step-to-step ratio seen.
    * \param[out] worstStep - Iteration number of worst step.
    */
-  void PrePostEarlyExit(unsigned short iSmooth, unsigned short iMesh,
-                        passivedouble defect, const CMGOptions& mgOpts,
-                        passivedouble stagTol, bool earlyExit,
-                        passivedouble lastRMS[2], char& exitReason,
+  void PrePostEarlyExit(unsigned short iSmooth, unsigned short iMesh, passivedouble defect, const CMGOptions& mgOpts,
+                        passivedouble stagTol, bool earlyExit, passivedouble lastRMS[2], char& exitReason,
                         passivedouble& worstStepRatio, unsigned short& worstStep);
 
   static constexpr int MAX_MG_LEVELS = 10;
@@ -325,41 +318,45 @@ private:
    *    independently of the CSysMatrix limit of the same name. ---*/
   static constexpr unsigned short MAXNVAR = 25;
   static constexpr unsigned short MAXNDIM = 3;
-  static_assert(MAXNVAR >= MAX_TRANSPORTED_SPECIES, "MAXNVAR (size of the multigrid transfer buffers) must be at least MAX_TRANSPORTED_SPECIES.");
+  static_assert(MAXNVAR >= MAX_TRANSPORTED_SPECIES,
+                "MAXNVAR (size of the multigrid transfer buffers) must be at least MAX_TRANSPORTED_SPECIES.");
 
   /*--- Early-exit smoothing state (shared across OMP threads via master write + barrier). ---*/
   bool mgEarlyExitFlag = false;           /*!< \brief Shared flag for early exit across OMP threads. */
   passivedouble mgInitialSmoothRms = 0.0; /*!< \brief Initial RMS residual before current smoothing phase (FAS). */
-  passivedouble mgPrevSmoothRms = 0.0;    /*!< \brief RMS residual from previous smoothing step; used for stagnation detection. */
-  passivedouble mgFineRmsEma = 0.0;       /*!< \brief EMA of fine-grid pre-smooth RMS across cycles; cross-cycle trend signal. */
-  passivedouble lastCrossCycleRatio = 1.0;  /*!< \brief crossCycleRatio from the most recent cycle; stored for display only. */
+  passivedouble mgPrevSmoothRms =
+      0.0; /*!< \brief RMS residual from previous smoothing step; used for stagnation detection. */
+  passivedouble mgFineRmsEma =
+      0.0; /*!< \brief EMA of fine-grid pre-smooth RMS across cycles; cross-cycle trend signal. */
+  passivedouble lastCrossCycleRatio =
+      1.0; /*!< \brief crossCycleRatio from the most recent cycle; stored for display only. */
 
   /*--- Actual iteration counts per MG level, filled each cycle for the compact output summary. ---*/
-  unsigned short lastPreSmoothIters[MAX_MG_LEVELS+1] = {};
-  unsigned short lastPostSmoothIters[MAX_MG_LEVELS+1] = {};
-  unsigned short lastCorrecSmoothIters[MAX_MG_LEVELS+1] = {};
+  unsigned short lastPreSmoothIters[MAX_MG_LEVELS + 1] = {};
+  unsigned short lastPostSmoothIters[MAX_MG_LEVELS + 1] = {};
+  unsigned short lastCorrecSmoothIters[MAX_MG_LEVELS + 1] = {};
   /*--- Early-exit reason per level: 'T'=threshold, 'S'=stagnation, ' '=ran to completion. ---*/
-  char lastPreSmoothExitReason[MAX_MG_LEVELS+1]  = {};
-  char lastPostSmoothExitReason[MAX_MG_LEVELS+1] = {};
+  char lastPreSmoothExitReason[MAX_MG_LEVELS + 1] = {};
+  char lastPostSmoothExitReason[MAX_MG_LEVELS + 1] = {};
 
   /*--- Per-level start/end RMS residual for adaptive damping. ---*/
-  passivedouble lastPreSmoothRMS[MAX_MG_LEVELS+1][2] = {};
-  passivedouble lastPostSmoothRMS[MAX_MG_LEVELS+1][2] = {};
-  passivedouble lastCorrecSmoothRMS[MAX_MG_LEVELS+1][2] = {};
+  passivedouble lastPreSmoothRMS[MAX_MG_LEVELS + 1][2] = {};
+  passivedouble lastPostSmoothRMS[MAX_MG_LEVELS + 1][2] = {};
+  passivedouble lastCorrecSmoothRMS[MAX_MG_LEVELS + 1][2] = {};
 
   /*--- Per-level worst step-to-step amplification seen inside a smoothing phase.
    *    step==0 means no intra-smoother ratio was available (fewer than 2 sweeps). ---*/
-  passivedouble lastPreSmoothWorstStepRatio[MAX_MG_LEVELS+1] = {};
-  passivedouble lastPostSmoothWorstStepRatio[MAX_MG_LEVELS+1] = {};
-  unsigned short lastPreSmoothWorstStep[MAX_MG_LEVELS+1] = {};
-  unsigned short lastPostSmoothWorstStep[MAX_MG_LEVELS+1] = {};
+  passivedouble lastPreSmoothWorstStepRatio[MAX_MG_LEVELS + 1] = {};
+  passivedouble lastPostSmoothWorstStepRatio[MAX_MG_LEVELS + 1] = {};
+  unsigned short lastPreSmoothWorstStep[MAX_MG_LEVELS + 1] = {};
+  unsigned short lastPostSmoothWorstStep[MAX_MG_LEVELS + 1] = {};
 
   /*! \brief FinestMesh observed on the previous call; 0 also serves as the sentinel forcing a
    *  reset on the first call, since a FULL cycle starts at FinestMesh == nMGLevels > 0. */
   unsigned short mgRampLastFinestMesh = 0;
   unsigned long mgRampLevelStartIter = 0; /*!< \brief InnerIter the active FMG level became active at. */
-  passivedouble mgRampCflStart = 0.0;      /*!< \brief CFL the level below handed over; 0 before a promotion. */
-  bool mgRampMesh0Active = false;          /*!< \brief Whether the level-0 CFL ramp is still climbing. */
+  passivedouble mgRampCflStart = 0.0;     /*!< \brief CFL the level below handed over; 0 before a promotion. */
+  bool mgRampMesh0Active = false;         /*!< \brief Whether the level-0 CFL ramp is still climbing. */
 
   su2double mgDampRestricInitial = -1.0; /*!< \brief MG_DAMP_RESTRICTION as configured; negative if not captured. */
   su2double mgDampProlongInitial = 0.0;  /*!< \brief MG_DAMP_PROLONGATION as configured. */
@@ -371,5 +368,4 @@ private:
   vector<passivedouble> mgStartupConvStart; /*!< \brief Field values when the active level became active. */
   vector<passivedouble> mgStartupConvPrev;  /*!< \brief Field values on the previous iteration. */
   unsigned long mgStartupStallCount = 0;    /*!< \brief Consecutive iterations without useful reduction. */
-
 };

@@ -42,7 +42,7 @@ class CAdjFluidIteration : public CFluidIteration {
    * \brief Constructor of the class.
    * \param[in] config - Definition of the particular problem.
    */
-  explicit CAdjFluidIteration(const CConfig *config) : CFluidIteration(config) {}
+  explicit CAdjFluidIteration(const CConfig* config) : CFluidIteration(config) {}
 
   /*!
    * \brief Preprocessing to prepare for an iteration of the physics.
@@ -79,4 +79,3 @@ class CAdjFluidIteration : public CFluidIteration {
               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
               unsigned short iInst) override;
 };
-

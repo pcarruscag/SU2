@@ -27,9 +27,9 @@
 
 #include "../../include/variables/CPoissonVariable.hpp"
 
-CPoissonVariable::CPoissonVariable(su2double value, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-  : CScalarVariable(npoint, ndim, nvar, config) {
-
+CPoissonVariable::CPoissonVariable(su2double value, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                                   CConfig* config)
+    : CScalarVariable(npoint, ndim, nvar, config) {
   /*--- Initialization ---*/
 
   solution = value;
@@ -53,5 +53,4 @@ CPoissonVariable::CPoissonVariable(su2double value, unsigned long npoint, unsign
   momCoeff.resize(nPoint) = su2double(0.0);
   momentumCorrection.resize(nPoint, nDim) = su2double(0.0);
   hbyACorrection.resize(nPoint, nDim) = su2double(0.0);
-
 }

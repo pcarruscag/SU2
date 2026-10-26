@@ -33,9 +33,9 @@
 
 #ifdef HAVE_OMP
 #ifdef HAVE_OMP_SIMD
-#define CNEWTON_PARFOR SU2_OMP_FOR_(simd schedule(static,omp_chunk_size) SU2_NOWAIT)
+#define CNEWTON_PARFOR SU2_OMP_FOR_(simd schedule(static, omp_chunk_size) SU2_NOWAIT)
 #else
-#define CNEWTON_PARFOR SU2_OMP_FOR_(schedule(static,omp_chunk_size) SU2_NOWAIT)
+#define CNEWTON_PARFOR SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
 #endif
 #define END_CNEWTON_PARFOR END_SU2_OMP_FOR
 #else
@@ -51,7 +51,7 @@
  * \author P. Gomes
  */
 class CNewtonIntegration final : public CIntegration {
-public:
+ public:
 #ifdef CODI_FORWARD_TYPE
   using Scalar = su2double;
   using MixedScalar = su2double;
@@ -62,9 +62,9 @@ public:
   using MixedScalar = su2mixedfloat;
 #endif
 
-private:
+ private:
   /*--- Residual evaluation modes, explicit for products, default to allow preconditioners to be built. ---*/
-  enum class ResEvalType {EXPLICIT, DEFAULT};
+  enum class ResEvalType { EXPLICIT, DEFAULT };
 
   bool setup = false;
   bool autoRelaxation = false;
@@ -106,19 +106,21 @@ private:
   /*--- If possible the solution vector of the solver is re-used, otherwise this temporary is used. ---*/
   CSysVector<Scalar> linSysSol;
 
-  template<class T, su2enable_if<std::is_same<T,Scalar>::value> = 0>
-  inline CSysVector<Scalar>& GetSolutionVec(CSysVector<T>& x) { return x; }
+  template <class T, su2enable_if<std::is_same<T, Scalar>::value> = 0>
+  inline CSysVector<Scalar>& GetSolutionVec(CSysVector<T>& x) {
+    return x;
+  }
 
-  template<class T, su2enable_if<std::is_same<T,Scalar>::value> = 0>
-  inline void SetSolutionResult(CSysVector<T>&) const { }
+  template <class T, su2enable_if<std::is_same<T, Scalar>::value> = 0>
+  inline void SetSolutionResult(CSysVector<T>&) const {}
 
-  template<class T, su2enable_if<!std::is_same<T,Scalar>::value> = 0>
+  template <class T, su2enable_if<!std::is_same<T, Scalar>::value> = 0>
   inline CSysVector<Scalar>& GetSolutionVec(CSysVector<T>&) {
     linSysSol = Scalar(0.0);
     return linSysSol;
   }
 
-  template<class T, su2enable_if<!std::is_same<T,Scalar>::value> = 0>
+  template <class T, su2enable_if<!std::is_same<T, Scalar>::value> = 0>
   inline void SetSolutionResult(CSysVector<T>& x) const {
     CNEWTON_PARFOR
     for (auto i = 0ul; i < x.GetLocSize(); ++i) x[i] = linSysSol[i];
@@ -131,9 +133,9 @@ private:
   /*--- If mixed precision is used, these temporaries are used to interface with the preconditioner. ---*/
   mutable CSysVector<MixedScalar> precondIn, precondOut;
 
-  template<class T, su2enable_if<!std::is_same<T,MixedScalar>::value> = 0>
-  inline unsigned long PreconditionerImpl(const CSysVector<T>& u, CSysVector<T>& v,
-                                           unsigned long iters, Scalar& eps) const {
+  template <class T, su2enable_if<!std::is_same<T, MixedScalar>::value> = 0>
+  inline unsigned long PreconditionerImpl(const CSysVector<T>& u, CSysVector<T>& v, unsigned long iters,
+                                          Scalar& eps) const {
     CNEWTON_PARFOR
     for (auto i = 0ul; i < u.GetLocSize(); ++i) precondIn[i] = u[i];
     END_CNEWTON_PARFOR
@@ -149,9 +151,9 @@ private:
   }
 
   /*--- Otherwise they are not needed. ---*/
-  template<class T, su2enable_if<std::is_same<T,MixedScalar>::value> = 0>
-  inline unsigned long PreconditionerImpl(const CSysVector<T>& u, CSysVector<T>& v,
-                                           unsigned long iters, Scalar& eps) const {
+  template <class T, su2enable_if<std::is_same<T, MixedScalar>::value> = 0>
+  inline unsigned long PreconditionerImpl(const CSysVector<T>& u, CSysVector<T>& v, unsigned long iters,
+                                          Scalar& eps) const {
     /*--- Unlike the matrix-free outer product this is a CSysMatrix operation, it can run on the
      * device. The outer Krylov vectors are host resident, hence the transfers. ---*/
     unsigned long nIters = 0;
@@ -175,13 +177,16 @@ private:
     MixedScalar epsT = eps;
     switch (innerSolver) {
       case LinearSolverInner::NONE:
-        iters = solvers[FLOW_SOL]->system.FGMRESLinSolver(u, v, product, *preconditioner, eps, iters, epsT, false, config);
+        iters =
+            solvers[FLOW_SOL]->system.FGMRESLinSolver(u, v, product, *preconditioner, eps, iters, epsT, false, config);
         break;
       case LinearSolverInner::BCGSTAB:
-        iters = solvers[FLOW_SOL]->system.BCGSTABLinSolver(u, v, product, *preconditioner, eps, iters, epsT, false, config);
+        iters =
+            solvers[FLOW_SOL]->system.BCGSTABLinSolver(u, v, product, *preconditioner, eps, iters, epsT, false, config);
         break;
       case LinearSolverInner::SMOOTHER:
-        iters = solvers[FLOW_SOL]->system.SmootherLinSolver(u, v, product, *preconditioner, 0, iters, epsT, false, config);
+        iters =
+            solvers[FLOW_SOL]->system.SmootherLinSolver(u, v, product, *preconditioner, 0, iters, epsT, false, config);
         break;
     }
     eps = epsT;
@@ -209,7 +214,7 @@ private:
    */
   void ComputeFinDiffStep();
 
-public:
+ public:
   /*!
    * \brief Constructor.
    */
@@ -230,9 +235,9 @@ public:
    * \param[in] iZone - Current zone.
    * \param[in] iInst - Current instance.
    */
-  void MultiGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                           CNumerics ******numericsContainer, CConfig **config,
-                           unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
+  void MultiGridIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
+                          CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
+                          unsigned short iInst) override;
 
   /*!
    * \brief Implementation of matrix-vector product with the real Jacobian of the nonlinear residuals.
@@ -243,7 +248,6 @@ public:
    * \brief Wrapper for the preconditioner.
    */
   void Preconditioner(const CSysVector<Scalar>& u, CSysVector<Scalar>& v) const;
-
 };
 
 #undef CNEWTON_PARFOR

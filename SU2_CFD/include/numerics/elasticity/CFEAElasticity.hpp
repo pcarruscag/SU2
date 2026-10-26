@@ -42,43 +42,45 @@
  * \version 8.5.0 "Harrier"
  */
 class CFEAElasticity : public CNumerics {
+ protected:
+  enum : unsigned short {
+    DIM_STRAIN_2D = 3, /*!< \brief Exx, Eyy, Gxy. */
+    DIM_STRAIN_3D = 6
+  }; /*!< \brief Exx, Eyy, Ezz, Gxy, Gxz, Gyz. */
 
-protected:
+  enum : unsigned short {
+    NNODES_2D = 4, /*!< \brief Maximum number of nodes for 2D problems. */
+    NNODES_3D = 8
+  }; /*!< \brief Maximum number of nodes for 3D problems. */
 
-  enum : unsigned short {DIM_STRAIN_2D = 3,   /*!< \brief Exx, Eyy, Gxy. */
-                         DIM_STRAIN_3D = 6};  /*!< \brief Exx, Eyy, Ezz, Gxy, Gxz, Gyz. */
+  su2double e = 1.0;      /*!< \brief Aux. variable, Young's modulus of elasticity. */
+  su2double nu = 0.0;     /*!< \brief Aux. variable, Poisson's ratio. */
+  su2double rhoS = 0.0;   /*!< \brief Aux. variable, Structural density. */
+  su2double rhoSDL = 0.0; /*!< \brief Aux. variable, Structural density (for dead loads). */
+  su2double alpha = 0.0;  /*!< \brief Aux. variable, thermal expansion coefficient. */
 
-  enum : unsigned short {NNODES_2D = 4,   /*!< \brief Maximum number of nodes for 2D problems. */
-                         NNODES_3D = 8};  /*!< \brief Maximum number of nodes for 3D problems. */
+  su2double mu = 0.0;                /*!< \brief Aux. variable, Lame's coeficient. */
+  su2double lambda = 0.0;            /*!< \brief Aux. variable, Lame's coeficient. */
+  su2double kappa = 0.0;             /*!< \brief Aux. variable, Compressibility constant. */
+  su2double thermalStressTerm = 0.0; /*!< \brief Aux. variable, Relationship between stress and delta T. */
 
-  su2double e         = 1.0;              /*!< \brief Aux. variable, Young's modulus of elasticity. */
-  su2double nu        = 0.0;              /*!< \brief Aux. variable, Poisson's ratio. */
-  su2double rhoS     = 0.0;              /*!< \brief Aux. variable, Structural density. */
-  su2double rhoSDL  = 0.0;              /*!< \brief Aux. variable, Structural density (for dead loads). */
-  su2double alpha     = 0.0;              /*!< \brief Aux. variable, thermal expansion coefficient. */
-
-  su2double mu        = 0.0;              /*!< \brief Aux. variable, Lame's coeficient. */
-  su2double lambda    = 0.0;              /*!< \brief Aux. variable, Lame's coeficient. */
-  su2double kappa     = 0.0;              /*!< \brief Aux. variable, Compressibility constant. */
-  su2double thermalStressTerm = 0.0;      /*!< \brief Aux. variable, Relationship between stress and delta T. */
-
-  std::unique_ptr<su2double[]> eI;        /*!< \brief Young's modulus of elasticity. */
-  std::unique_ptr<su2double[]> nuI;       /*!< \brief Poisson's ratio. */
-  std::unique_ptr<su2double[]> rhoSI;    /*!< \brief Structural density. */
+  std::unique_ptr<su2double[]> eI;      /*!< \brief Young's modulus of elasticity. */
+  std::unique_ptr<su2double[]> nuI;     /*!< \brief Poisson's ratio. */
+  std::unique_ptr<su2double[]> rhoSI;   /*!< \brief Structural density. */
   std::unique_ptr<su2double[]> rhoSDLI; /*!< \brief Structural density (for dead loads). */
-  std::unique_ptr<su2double[]> alphaI;    /*!< \brief Thermal expansion coefficient. */
+  std::unique_ptr<su2double[]> alphaI;  /*!< \brief Thermal expansion coefficient. */
 
-  su2double referenceTemperature = 0.0;   /*!< \brief Reference temperature for thermal expansion. */
+  su2double referenceTemperature = 0.0; /*!< \brief Reference temperature for thermal expansion. */
 
-  su2double dMat[DIM_STRAIN_3D][DIM_STRAIN_3D];  /*!< \brief Constitutive matrix - Auxiliary. */
+  su2double dMat[DIM_STRAIN_3D][DIM_STRAIN_3D]; /*!< \brief Constitutive matrix - Auxiliary. */
 
-  std::unique_ptr<su2double[]> dvVal;    /*!< \brief For optimization cases, value of the design variables. */
-  unsigned short nDV = 0;                /*!< \brief For optimization cases, number of design variables. */
+  std::unique_ptr<su2double[]> dvVal; /*!< \brief For optimization cases, value of the design variables. */
+  unsigned short nDV = 0;             /*!< \brief For optimization cases, number of design variables. */
 
-  bool planeStress = false;              /*!< \brief Checks if we are solving a plane stress case. */
-  bool linear = false;                    /*!< \brief Checks if we are solving a linear elasticity case. */
+  bool planeStress = false; /*!< \brief Checks if we are solving a plane stress case. */
+  bool linear = false;      /*!< \brief Checks if we are solving a linear elasticity case. */
 
-public:
+ public:
   /*!
    * \brief Default constructor
    */
@@ -90,7 +92,7 @@ public:
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEAElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+  CFEAElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Set elasticity modulus and Poisson ratio.
@@ -119,14 +121,14 @@ public:
    * \param[in] iDV - Index of the variable.
    * \param[in] eField - Value of the field.
    */
-  inline void SetElectricField(unsigned short iDV, su2double eField) override { }
+  inline void SetElectricField(unsigned short iDV, su2double eField) override {}
 
   /*!
    * \brief Set the element-based local Young's modulus in mesh problems
    * \param[in] iElem - Element index.
    * \param[in] valE - Value of elasticity modulus.
    */
-  inline void SetMeshElasticProperties(unsigned long iElem, su2double valE) override { }
+  inline void SetMeshElasticProperties(unsigned long iElem, su2double valE) override {}
 
   /*!
    * \brief Set the value of a design variable.
@@ -147,28 +149,28 @@ public:
    * \param[in,out] elementContainer - Element whose mass matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeMassMatrix(CElement *elementContainer, const CConfig *config) final;
+  void ComputeMassMatrix(CElement* elementContainer, const CConfig* config) final;
 
   /*!
    * \brief Compute the nodal inertial loads for an element.
    * \param[in,out] elementContainer - The element for which the inertial loads are computed.
    * \param[in] config - Definition of the problem.
    */
-  void ComputeBodyForces(CElement *elementContainer, const CConfig *config) final;
+  void ComputeBodyForces(CElement* elementContainer, const CConfig* config) final;
 
   /*!
    * \brief Build the tangent stiffness matrix of an element.
    * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  inline void ComputeTangentMatrix(CElement *elementContainer, const CConfig *config) override { };
+  inline void ComputeTangentMatrix(CElement* elementContainer, const CConfig* config) override{};
 
   /*!
    * \brief Compute averaged nodal stresses (for post processing).
    * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  inline su2double ComputeAveragedNodalStress(CElement *elementContainer, const CConfig *config) override { return 0; };
+  inline su2double ComputeAveragedNodalStress(CElement* elementContainer, const CConfig* config) override { return 0; };
 
   /*!
    * \brief Compute VonMises stress from components Sxx Syy Sxy Szz Sxz Syz.
@@ -186,37 +188,38 @@ public:
       sxz = stress[4];
       syz = stress[5];
     }
-    return sqrt(0.5 * (pow(sxx - syy, 2) + pow(syy - szz, 2) + pow(szz - sxx, 2) + 6 * (sxy * sxy + sxz * sxz + syz * syz)));
+    return sqrt(0.5 *
+                (pow(sxx - syy, 2) + pow(syy - szz, 2) + pow(szz - sxx, 2) + 6 * (sxy * sxy + sxz * sxz + syz * syz)));
   }
 
-protected:
+ protected:
   /*!
    * \brief Compute the constitutive matrix, must be implemented by derived classes.
    * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  virtual void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) = 0;
+  virtual void ComputeConstitutiveMatrix(CElement* elementContainer, const CConfig* config) = 0;
 
   /*!
    * \brief Set element material properties.
    * \param[in] elementContainer - Element defining the properties.
    * \param[in] config - Definition of the problem.
    */
-  virtual void SetElementProperties(const CElement *elementContainer, const CConfig *config);
+  virtual void SetElementProperties(const CElement* elementContainer, const CConfig* config);
 
   /*!
    * \brief Read design variables from file.
    * \param[in] config - Definition of the problem.
    */
-  void ReadDV(const CConfig *config);
+  void ReadDV(const CConfig* config);
 
   /*!
    * \brief Update the Lame parameters (required in AD to account for all dependencies).
    */
   inline void ComputeLameParameters(void) {
-    mu     = e / (2.0*(1.0 + nu));
-    lambda = nu*e/((1.0+nu)*(1.0-2.0*nu));
-    kappa  = lambda + (2/3)*mu;
+    mu = e / (2.0 * (1.0 + nu));
+    lambda = nu * e / ((1.0 + nu) * (1.0 - 2.0 * nu));
+    kappa = lambda + (2 / 3) * mu;
     /*--- https://solidmechanics.org/Text/Chapter3_2/Chapter3_2.php
      * The stress tensor for nonlinear problems is still 3x3 and plane stress is imposed
      * by determining the deformation that makes sigma_33 = 0, hence this denominator is
@@ -242,8 +245,7 @@ protected:
       bMat[1][1] = gradNiMat[iNode][1];
       bMat[2][0] = gradNiMat[iNode][1];
       bMat[2][1] = gradNiMat[iNode][0];
-    }
-    else {
+    } else {
       bMat[0][0] = gradNiMat[iNode][0];
       bMat[1][1] = gradNiMat[iNode][1];
       bMat[2][2] = gradNiMat[iNode][2];
@@ -255,5 +257,4 @@ protected:
       bMat[5][2] = gradNiMat[iNode][1];
     }
   }
-
 };

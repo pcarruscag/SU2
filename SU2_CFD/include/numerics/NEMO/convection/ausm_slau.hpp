@@ -50,7 +50,7 @@ class CUpwAUSMSLAUBaseNEMO : public CNEMONumerics {
   su2double* daL = nullptr;
   su2double* daR = nullptr;
 
-  su2double* flux = nullptr;        /*!< \brief The flux accross the face. */
+  su2double* flux = nullptr;       /*!< \brief The flux accross the face. */
   su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
@@ -82,7 +82,7 @@ class CUpwAUSMSLAUBaseNEMO : public CNEMONumerics {
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMSLAUBaseNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
-                          unsigned short valNPrimVarGrad, const CConfig* config);
+                       unsigned short valNPrimVarGrad, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -113,7 +113,7 @@ class CUpwAUSMNEMO final : public CUpwAUSMSLAUBaseNEMO {
    * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
   void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
-                                          su2double* interfaceSoundspeed) override;
+                                  su2double* interfaceSoundspeed) override;
 
  public:
   /*!
@@ -125,7 +125,7 @@ class CUpwAUSMNEMO final : public CUpwAUSMSLAUBaseNEMO {
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
-                unsigned short valNPrimVarGrad, const CConfig* config);
+               unsigned short valNPrimVarGrad, const CConfig* config);
 };
 
 /*!
@@ -145,7 +145,7 @@ class CUpwAUSMPLUSMNEMO final : public CUpwAUSMSLAUBaseNEMO {
    * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
   void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
-                                          su2double* interfaceSoundspeed) override;
+                                  su2double* interfaceSoundspeed) override;
 
  public:
   /*!
@@ -157,7 +157,7 @@ class CUpwAUSMPLUSMNEMO final : public CUpwAUSMSLAUBaseNEMO {
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMPLUSMNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
-                     unsigned short valNPrimVarGrad, const CConfig* config);
+                    unsigned short valNPrimVarGrad, const CConfig* config);
 };
 
 /*!
@@ -177,7 +177,7 @@ class CUpwAUSMPLUSUP2NEMO final : public CUpwAUSMSLAUBaseNEMO {
    * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
   void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
-                                          su2double* interfaceSoundspeed) override;
+                                  su2double* interfaceSoundspeed) override;
 
  public:
   /*!
@@ -189,7 +189,7 @@ class CUpwAUSMPLUSUP2NEMO final : public CUpwAUSMSLAUBaseNEMO {
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMPLUSUP2NEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
-                       unsigned short valNPrimVarGrad, const CConfig* config);
+                      unsigned short valNPrimVarGrad, const CConfig* config);
 };
 
 /*!
@@ -210,7 +210,7 @@ class CUpwAUSMPWplusNEMO : public CUpwAUSMSLAUBaseNEMO {
    * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
   void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
-                                          su2double* interfaceSoundspeed) override;
+                                  su2double* interfaceSoundspeed) override;
 
  public:
   /*!
@@ -222,5 +222,5 @@ class CUpwAUSMPWplusNEMO : public CUpwAUSMSLAUBaseNEMO {
    * \param[in] config - Definition of the particular problem.
    */
   CUpwAUSMPWplusNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
-                      unsigned short valNPrimVarGrad, const CConfig* config);
+                     unsigned short valNPrimVarGrad, const CConfig* config);
 };

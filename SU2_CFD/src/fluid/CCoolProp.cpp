@@ -31,7 +31,7 @@
 #include "AbstractState.h"
 #include "CoolProp.h"
 
-CCoolProp::CCoolProp(const string &fluidname) : CFluidModel() {
+CCoolProp::CCoolProp(const string& fluidname) : CFluidModel() {
   fluidEntity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
   gasConstant = fluidEntity->gas_constant() / fluidEntity->molar_mass();
   pressureCritical = fluidEntity->p_critical();

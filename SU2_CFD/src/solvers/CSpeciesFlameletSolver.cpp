@@ -72,23 +72,22 @@ CSpeciesFlameletSolver::CSpeciesFlameletSolver(CGeometry* geometry, CConfig* con
   /*--- Add the solver name. ---*/
   solverName = "FLAMELET";
 
-  if (calcFlameThickness && rank==MASTER_NODE) {
+  if (calcFlameThickness && rank == MASTER_NODE) {
     cout << "Applying thickened flame source and diffusion correction." << endl;
   }
 }
 
 void CSpeciesFlameletSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
-                                           unsigned short iMesh, unsigned short iRKStep,
-                                           unsigned short runTimeEqSystem, bool output) {
+                                           unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                           bool output) {
   SU2_ZONE_SCOPED
   unsigned long nNotInDomainGlobal = 0;
   vector<su2double> scalarsVector(nVar);
-  
+
   const bool ignition = SparkActive(config);
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
 
-  SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKindSolver(), runTimeEqSystem);
-                            nNotInDomainLocal = 0;)
+  SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKindSolver(), runTimeEqSystem); nNotInDomainLocal = 0;)
 
   /* Update global flame thickness value. */
   if (calcFlameThickness) {
@@ -103,7 +102,7 @@ void CSpeciesFlameletSolver::Preprocessing(CGeometry* geometry, CSolver** solver
       if (testThickness < globalFlameThickness) {
         globalFlameThickness = testThickness;
       } else {
-        globalFlameThickness = 0.95*globalFlameThickness + 0.05*testThickness;
+        globalFlameThickness = 0.95 * globalFlameThickness + 0.05 * testThickness;
       }
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -135,7 +134,8 @@ void CSpeciesFlameletSolver::Preprocessing(CGeometry* geometry, CSolver** solver
         /*--- Add spark reaction rates to the sources that were just set by SetScalarSources ---*/
         const su2double* currentSources = nodes->GetScalarSources(iPoint);
         for (auto iVar = 0u; iVar < nVar; iVar++) {
-          nodes->SetScalarSource(iPoint, iVar, currentSources[iVar] + fSource * flameletConfigOptions.sparkReactionRates[iVar]);
+          nodes->SetScalarSource(iPoint, iVar,
+                                 currentSources[iVar] + fSource * flameletConfigOptions.sparkReactionRates[iVar]);
         }
       }
     }
@@ -149,7 +149,8 @@ void CSpeciesFlameletSolver::Preprocessing(CGeometry* geometry, CSolver** solver
     /*--- Set mass diffusivity based on thermodynamic state. ---*/
     auto t = flowNodes->GetTemperature(iPoint);
     fluidModelLocal->SetTDStateT(t, scalars);
-    /*--- set the diffusivity in the fluid model to the diffusivity obtained from the lookup table, multiplied by flame thickness correction factor ---*/
+    /*--- set the diffusivity in the fluid model to the diffusivity obtained from the lookup table, multiplied by flame
+     * thickness correction factor ---*/
     for (auto iScalar = 0u; iScalar < nVar; ++iScalar) {
       nodes->SetDiffusivity(iPoint, f * (fluidModelLocal->GetMassDiffusivity(iScalar)), iScalar);
     }
@@ -162,11 +163,10 @@ void CSpeciesFlameletSolver::Preprocessing(CGeometry* geometry, CSolver** solver
   }
   END_SU2_OMP_FOR
   /* --- Sum up some global counters over processes. --- */
-  SU2_OMP_SAFE_GLOBAL_ACCESS(
-      SU2_MPI::Reduce(&nNotInDomainLocal, &nNotInDomainGlobal, 1, MPI_UNSIGNED_LONG, MPI_SUM, MASTER_NODE,
-                      SU2_MPI::GetComm());
-      if ((rank == MASTER_NODE) && (nNotInDomainGlobal > 0))
-        cout << "Number of points outside manifold domain: " << nNotInDomainGlobal << endl;)
+  SU2_OMP_SAFE_GLOBAL_ACCESS(SU2_MPI::Reduce(&nNotInDomainLocal, &nNotInDomainGlobal, 1, MPI_UNSIGNED_LONG, MPI_SUM,
+                                             MASTER_NODE, SU2_MPI::GetComm());
+                             if ((rank == MASTER_NODE) && (nNotInDomainGlobal > 0)) cout
+                             << "Number of points outside manifold domain: " << nNotInDomainGlobal << endl;)
 
   /*--- Compute preferential diffusion scalar gradients. ---*/
   if (flameletConfigOptions.preferentialDiffusion) {
@@ -217,7 +217,7 @@ void CSpeciesFlameletSolver::SetInitialCondition(CGeometry** geometry, CSolver**
     su2double enthInlet = config->GetSpeciesInit()[I_ENTH];
 
     su2double progBurnt = 0, progUnburnt, pointLoc;
-    su2double scalarInit[MAXNVAR]= {0.0};
+    su2double scalarInit[MAXNVAR] = {0.0};
 
     if (rank == MASTER_NODE) {
       cout << "initial condition: T = " << tempInlet << endl;
@@ -230,7 +230,7 @@ void CSpeciesFlameletSolver::SetInitialCondition(CGeometry** geometry, CSolver**
           cout << "Ignition with a straight flame front" << endl;
           break;
         case FlameletInitType::SPARK:
-          cout << "Ignition with an artificial spark at iteration "<< flameletConfigOptions.sparkInit[4]
+          cout << "Ignition with an artificial spark at iteration " << flameletConfigOptions.sparkInit[4]
                << " for a duration of " << flameletConfigOptions.sparkInit[5] << " iterations." << endl;
           break;
         case FlameletInitType::NONE:
@@ -239,14 +239,13 @@ void CSpeciesFlameletSolver::SetInitialCondition(CGeometry** geometry, CSolver**
         default:
           break;
       }
-
     }
 
     CFluidModel* fluidModelLocal;
 
-    unsigned long nNotIteratedLocal = 0, valNNotInDomainLocal = 0, nPointsUnburntLocal = 0,
-                  nPointsBurntLocal = 0, nPointsFlameLocal = 0, nNotIteratedGlobal, nNotInDomainGlobal,
-                  nPointsBurntGlobal, nPointsFlameGlobal, nPointsUnburntGlobal;
+    unsigned long nNotIteratedLocal = 0, valNNotInDomainLocal = 0, nPointsUnburntLocal = 0, nPointsBurntLocal = 0,
+                  nPointsFlameLocal = 0, nNotIteratedGlobal, nNotInDomainGlobal, nPointsBurntGlobal, nPointsFlameGlobal,
+                  nPointsUnburntGlobal;
 
     for (unsigned long iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
       fluidModelLocal = solverContainer[iMesh][FLOW_SOL]->GetFluidModel();
@@ -256,7 +255,8 @@ void CSpeciesFlameletSolver::SetInitialCondition(CGeometry** geometry, CSolver**
       nNotIteratedLocal += GetEnthFromTemp(fluidModelLocal, tempInlet, config->GetSpeciesInit(), &enthInlet);
       scalarInit[I_ENTH] = enthInlet;
 
-      if (flameFrontIgnition) progBurnt = GetBurntProgressVariable(fluidModelLocal, scalarInit, flameletConfigOptions.flameTIgnition);
+      if (flameFrontIgnition)
+        progBurnt = GetBurntProgressVariable(fluidModelLocal, scalarInit, flameletConfigOptions.flameTIgnition);
 
       progUnburnt = config->GetSpeciesInit()[I_PROGVAR];
       const auto nPointIMesh = geometry[iMesh]->GetnPoint();
@@ -318,7 +318,7 @@ void CSpeciesFlameletSolver::SetInitialCondition(CGeometry** geometry, CSolver**
       solverContainer[iMesh][FLOW_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
 
       solverContainer[iMesh][FLOW_SOL]->Preprocessing(geometry[iMesh], solverContainer[iMesh], config, iMesh,
-                                                        NO_RK_ITER, RUNTIME_FLOW_SYS, true);
+                                                      NO_RK_ITER, RUNTIME_FLOW_SYS, true);
     }
 
     /* --- Sum up some global counters over processes. --- */
@@ -347,8 +347,8 @@ void CSpeciesFlameletSolver::SetInitialCondition(CGeometry** geometry, CSolver**
              << endl;
 
       if (nNotIteratedGlobal > 0)
-        cout << " Initial condition: Number of points in which enthalpy could not be iterated: "
-             << nNotIteratedGlobal << " !!!" << endl;
+        cout << " Initial condition: Number of points in which enthalpy could not be iterated: " << nNotIteratedGlobal
+             << " !!!" << endl;
     }
   }
 
@@ -420,7 +420,7 @@ void CSpeciesFlameletSolver::SetPreconditioner(CGeometry* geometry, CSolver** so
 }
 
 void CSpeciesFlameletSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer,
-                                             CNumerics** numericsContainer, CConfig* config, unsigned short iMesh) {
+                                            CNumerics** numericsContainer, CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -451,12 +451,10 @@ void CSpeciesFlameletSolver::SourceResidual(CGeometry* geometry, CSolver** solve
 
   /*--- call the species solver for the shared sources (axisymmetric and custom python source term) ---*/
   CSpeciesSolver::SourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
-
 }
 
-void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer,
-                                               CNumerics* convNumerics, CNumerics* viscNumerics,
-                                               CConfig* config, unsigned short marker) {
+void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                            CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- In FLOW_MARKERS mode: read MARKER_HEATFLUX.
@@ -473,8 +471,7 @@ void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solve
   su2double wallHeatFlux = config->GetWallHeatFlux(markerTag);
   /*--- Integrated heat flux requires area normalization only when using the config value.
    When pyCustom is active the per-vertex flux density is set directly by the Python wrapper. ---*/
-  if (config->GetIntegratedHeatFlux() && !pyCustom)
-    wallHeatFlux /= geometry->GetSurfaceArea(config, marker);
+  if (config->GetIntegratedHeatFlux() && !pyCustom) wallHeatFlux /= geometry->GetSurfaceArea(config, marker);
 
   SU2_OMP_FOR_DYN(OMP_MIN_SIZE)
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
@@ -485,8 +482,7 @@ void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solve
     const su2double area = GeometryToolbox::Norm(nDim, normal);
 
     /*--- Override with the per-vertex value set by driver.SetMarkerCustomNormalHeatFlux(). ---*/
-    if (pyCustom)
-      wallHeatFlux = geometry->GetCustomBoundaryHeatFlux(marker, iVertex);
+    if (pyCustom) wallHeatFlux = geometry->GetCustomBoundaryHeatFlux(marker, iVertex);
 
     /*--- Neumann condition: q_wall is the prescribed heat flux (W/m^2, positive into domain).
      This adds a source term dH/dn * lambda = q_wall to the enthalpy residual. ---*/
@@ -496,7 +492,7 @@ void CSpeciesFlameletSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solve
 }
 
 void CSpeciesFlameletSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   string markerTag = config->GetMarkerAllTagBound(marker);
 
@@ -506,8 +502,8 @@ void CSpeciesFlameletSolver::BCInlet(CGeometry* geometry, CSolver** solverContai
      This ensures the enthalpy is thermodynamically consistent with the prescribed temperature,
      regardless of the value given in MARKER_INLET_SPECIES. ---*/
     su2double tempInlet = config->GetInletTtotal(markerTag);
-    GetEnthFromTemp(solverContainer[FLOW_SOL]->GetFluidModel(), tempInlet,
-                    config->GetInletSpeciesVal(markerTag), &enthInlet);
+    GetEnthFromTemp(solverContainer[FLOW_SOL]->GetFluidModel(), tempInlet, config->GetInletSpeciesVal(markerTag),
+                    &enthInlet);
   } else {
     /*--- Use the enthalpy value directly from MARKER_INLET_SPECIES (default).
      The user is responsible for providing a thermodynamically consistent value. ---*/
@@ -525,8 +521,8 @@ void CSpeciesFlameletSolver::BCInlet(CGeometry* geometry, CSolver** solverContai
 }
 
 void CSpeciesFlameletSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolver** solverContainer,
-                                                        CNumerics* convNumerics, CNumerics* viscNumerics,
-                                                        CConfig* config, unsigned short marker, bool chtMode) {
+                                                     CNumerics* convNumerics, CNumerics* viscNumerics, CConfig* config,
+                                                     unsigned short marker, bool chtMode) {
   SU2_ZONE_SCOPED
   const bool implicit = config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT;
   const string markerTag = config->GetMarkerAllTagBound(marker);
@@ -587,7 +583,7 @@ void CSpeciesFlameletSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolve
         su2double distIj = sqrt(distIj2);
 
         /*--- Compute the normal gradient in temperature using Twall. ---*/
-        ///TODO: Account for preferential diffusion in computation of the heat flux
+        /// TODO: Account for preferential diffusion in computation of the heat flux
         su2double dTdn = -(flowNodes->GetTemperature(pointNormal) - tempWall) / distIj;
 
         /*--- Get thermal conductivity. ---*/
@@ -609,9 +605,8 @@ void CSpeciesFlameletSolver::BCIsothermalWallGeneric(CGeometry* geometry, CSolve
   }
 }
 
-void CSpeciesFlameletSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer,
-                                                CNumerics* convNumerics, CNumerics* viscNumerics, CConfig* config,
-                                                unsigned short marker) {
+void CSpeciesFlameletSolver::BCIsothermalWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- In FLOW_MARKERS mode: temperature comes from MARKER_ISOTHERMAL and is
@@ -628,14 +623,14 @@ void CSpeciesFlameletSolver::BCIsothermalWall(CGeometry* geometry, CSolver** sol
 }
 
 void CSpeciesFlameletSolver::BCConjugateHeatInterface(CGeometry* geometry, CSolver** solverContainer,
-                                                        CNumerics* convNumerics, CConfig* config,
-                                                        unsigned short marker) {
+                                                      CNumerics* convNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   BCIsothermalWallGeneric(geometry, solverContainer, convNumerics, nullptr, config, marker, true);
 }
 
 unsigned long CSpeciesFlameletSolver::SetScalarSources(const CConfig* config, CFluidModel* fluidModelLocal,
-                                                       unsigned long iPoint, const vector<su2double>& scalars, const su2double f) {
+                                                       unsigned long iPoint, const vector<su2double>& scalars,
+                                                       const su2double f) {
   SU2_ZONE_SCOPED
   /*--- Compute total source terms from the production and consumption. ---*/
 
@@ -661,13 +656,12 @@ unsigned long CSpeciesFlameletSolver::SetScalarSources(const CConfig* config, CF
     static_cast<CSpeciesFlameletVariable*>(nodes)->SetAuxSourceCons(iPoint, iAux, sourceCons);
   }
   /*--- Source term is divided by flame thickness correction factor to improve stability on coarse grids. ---*/
-  for (auto iScalar = 0u; iScalar < nVar; iScalar++)
-    nodes->SetScalarSource(iPoint, iScalar,  f*sourceScalar[iScalar]);
+  for (auto iScalar = 0u; iScalar < nVar; iScalar++) nodes->SetScalarSource(iPoint, iScalar, f * sourceScalar[iScalar]);
   return misses;
 }
 
-unsigned long CSpeciesFlameletSolver::SetScalarLookUps(CFluidModel* fluidModelLocal,
-                                                       unsigned long iPoint, const vector<su2double>& scalars) {
+unsigned long CSpeciesFlameletSolver::SetScalarLookUps(CFluidModel* fluidModelLocal, unsigned long iPoint,
+                                                       const vector<su2double>& scalars) {
   SU2_ZONE_SCOPED
   /*--- Retrieve the passive look-up variables from the manifold. ---*/
   unsigned long misses{0};
@@ -700,7 +694,7 @@ unsigned long CSpeciesFlameletSolver::SetPreferentialDiffusionScalars(CFluidMode
 }
 
 void CSpeciesFlameletSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**,
-                                             CConfig* config, unsigned short iMesh) {
+                                            CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   const auto opt = ScalarFluxOptions::Interior(*config, config->GetBoundedSpecies());
@@ -741,7 +735,6 @@ unsigned long CSpeciesFlameletSolver::GetEnthFromTemp(CFluidModel* fluidModel, s
     deltaEnth = relaxAlpha * cp * deltaTempIter;
 
     enthIter += deltaEnth;
-
   }
 
   *valEnth = enthIter;
@@ -753,7 +746,8 @@ unsigned long CSpeciesFlameletSolver::GetEnthFromTemp(CFluidModel* fluidModel, s
   return exitCode;
 }
 
-su2double CSpeciesFlameletSolver::GetBurntProgressVariable(CFluidModel* fluidModel, const su2double* scalarSolution, const su2double tIgnition) {
+su2double CSpeciesFlameletSolver::GetBurntProgressVariable(CFluidModel* fluidModel, const su2double* scalarSolution,
+                                                           const su2double tIgnition) {
   SU2_ZONE_SCOPED
   su2double scalars[MAXNVAR], delta = 1e-3;
   for (auto iVar = 0u; iVar < nVar; iVar++) scalars[iVar] = scalarSolution[iVar];
@@ -773,7 +767,6 @@ su2double CSpeciesFlameletSolver::GetBurntProgressVariable(CFluidModel* fluidMod
   return pvBurnt;
 }
 
-
 su2double CSpeciesFlameletSolver::ThickenedFlameCorrection(const CGeometry* geometry, unsigned long iPoint) const {
   su2double f{1.0};
   if (fabs(globalFlameThickness - defaultFlameThickness) > EPS * max(1.0, fabs(defaultFlameThickness))) {
@@ -789,7 +782,7 @@ su2double CSpeciesFlameletSolver::GetOverallFlameThickness(CGeometry* geometry, 
   const CFlowVariable* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
   su2double pvmaxLocal{-1e3}, pvminLocal{1e3}, gradpvLocal{0.0}, tmaxLocal{-1e6};
 
-  static su2double pvmaxGlobal,pvminGlobal,gradpvGlobal,tmaxGlobal;
+  static su2double pvmaxGlobal, pvminGlobal, gradpvGlobal, tmaxGlobal;
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     pvmaxGlobal = -1e3;
     pvminGlobal = 1e3;
@@ -798,42 +791,42 @@ su2double CSpeciesFlameletSolver::GetOverallFlameThickness(CGeometry* geometry, 
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
-  SU2_OMP_FOR_(schedule(static,omp_chunk_size) SU2_NOWAIT)
+  SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
   for (auto iPoint = 0u; iPoint < nPointDomain; iPoint++) {
-      su2double pvLocal = nodes->GetSolution(iPoint, I_PROGVAR);
-      su2double tLocal = solverContainer[FLOW_SOL]->GetNodes()->GetTemperature(iPoint);
-      
-      /* Parallel projection of progress variable gradient against velocity */
-      su2double projGradPvU[MAXNDIM]={0};
-      for (auto iDim=0u; iDim < nDim; iDim++) {
-        su2double gradpv = nodes->GetGradient(iPoint, I_PROGVAR, iDim);
-        su2double valU = flowNodes->GetVelocity(iPoint, iDim);
-        projGradPvU[iDim] = gradpv * valU * valU / (flowNodes->GetVelocity2(iPoint) + EPS);
-      }
+    su2double pvLocal = nodes->GetSolution(iPoint, I_PROGVAR);
+    su2double tLocal = solverContainer[FLOW_SOL]->GetNodes()->GetTemperature(iPoint);
 
-      /* Parallel projection of temperature gradient against projected progress variable gradient */
-      su2double gradT[MAXNDIM]={0};
-      for (auto iDim=0u; iDim < nDim; iDim++) 
-        gradT[iDim] = flowNodes->GetGradientPrimitive(iPoint, primIdx.Temperature(), iDim);
-      
-      su2double projGradTU = GeometryToolbox::DotProduct(nDim, gradT, projGradPvU);
-      su2double magGradT = GeometryToolbox::Norm(nDim, gradT);
-      
-      projGradTU /= max(magGradT,  EPS);
+    /* Parallel projection of progress variable gradient against velocity */
+    su2double projGradPvU[MAXNDIM] = {0};
+    for (auto iDim = 0u; iDim < nDim; iDim++) {
+      su2double gradpv = nodes->GetGradient(iPoint, I_PROGVAR, iDim);
+      su2double valU = flowNodes->GetVelocity(iPoint, iDim);
+      projGradPvU[iDim] = gradpv * valU * valU / (flowNodes->GetVelocity2(iPoint) + EPS);
+    }
 
-      /* Update minimum and maximum values. */
-      gradpvLocal = max(gradpvLocal, projGradTU);
-      pvmaxLocal = max(pvmaxLocal, pvLocal);
-      pvminLocal = min(pvminLocal, pvLocal);
-      tmaxLocal = max(tmaxLocal, tLocal);
+    /* Parallel projection of temperature gradient against projected progress variable gradient */
+    su2double gradT[MAXNDIM] = {0};
+    for (auto iDim = 0u; iDim < nDim; iDim++)
+      gradT[iDim] = flowNodes->GetGradientPrimitive(iPoint, primIdx.Temperature(), iDim);
+
+    su2double projGradTU = GeometryToolbox::DotProduct(nDim, gradT, projGradPvU);
+    su2double magGradT = GeometryToolbox::Norm(nDim, gradT);
+
+    projGradTU /= max(magGradT, EPS);
+
+    /* Update minimum and maximum values. */
+    gradpvLocal = max(gradpvLocal, projGradTU);
+    pvmaxLocal = max(pvmaxLocal, pvLocal);
+    pvminLocal = min(pvminLocal, pvLocal);
+    tmaxLocal = max(tmaxLocal, tLocal);
   }
   END_SU2_OMP_FOR
 
   AtomicMax(pvmaxLocal, pvmaxGlobal);
   AtomicMax(tmaxLocal, tmaxGlobal);
   AtomicMin(pvminLocal, pvminGlobal);
-  
-  su2double myFlameThickness[3]={}, totalFlameThickness[3]={}; 
+
+  su2double myFlameThickness[3] = {}, totalFlameThickness[3] = {};
   myFlameThickness[0] = gradpvLocal;
   myFlameThickness[1] = pvmaxLocal;
   myFlameThickness[2] = tmaxLocal;
@@ -847,10 +840,10 @@ su2double CSpeciesFlameletSolver::GetOverallFlameThickness(CGeometry* geometry, 
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
-
   /* Update flame thickness value. */
   su2double flameThickness{defaultFlameThickness};
-  if (tmaxGlobal > flameletConfigOptions.flameTIgnition) flameThickness = (pvmaxGlobal - pvminGlobal) / (gradpvGlobal+EPS);
+  if (tmaxGlobal > flameletConfigOptions.flameTIgnition)
+    flameThickness = (pvmaxGlobal - pvminGlobal) / (gradpvGlobal + EPS);
 
   return flameThickness;
 }

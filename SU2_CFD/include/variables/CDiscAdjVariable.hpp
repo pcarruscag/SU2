@@ -36,13 +36,17 @@
  * \author T. Albring.
  */
 class CDiscAdjVariable : public CVariable {
-private:
-  MatrixType sensitivity; /*!< \brief Vector holding the derivative of target functional with respect to the coordinates at this node. */
-  MatrixType solutionDirect; /*!< \brief Stores the primal solution of the current timestep in order to be able to reset. */
-  MatrixType dualTimeDerivative; /*!< \brief Container holding all/sum-of dual time contributions to the adjoint variable. */
-  MatrixType dualTimeDerivativeN; /*!< \brief Container holding dual time contributions to the adjoint variable used in the next timestep. */
+ private:
+  MatrixType sensitivity; /*!< \brief Vector holding the derivative of target functional with respect to the coordinates
+                             at this node. */
+  MatrixType
+      solutionDirect; /*!< \brief Stores the primal solution of the current timestep in order to be able to reset. */
+  MatrixType
+      dualTimeDerivative; /*!< \brief Container holding all/sum-of dual time contributions to the adjoint variable. */
+  MatrixType dualTimeDerivativeN; /*!< \brief Container holding dual time contributions to the adjoint variable used in
+                                     the next timestep. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] sol - Pointer to the adjoint value (initialization value).
@@ -51,7 +55,7 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CDiscAdjVariable(const su2double* sol, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CDiscAdjVariable(const su2double* sol, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Allocate extra adjoint variables.
@@ -63,14 +67,14 @@ public:
    * \brief Set the sensitivity at the node
    */
   inline void SetSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) final {
-    sensitivity(iPoint,iDim) = val;
+    sensitivity(iPoint, iDim) = val;
   }
 
   /*!
    * \brief Get the Sensitivity at the node
    */
   inline su2double GetSensitivity(unsigned long iPoint, unsigned long iDim) const final {
-    return sensitivity(iPoint,iDim);
+    return sensitivity(iPoint, iDim);
   }
   inline const MatrixType& GetSensitivity() const final { return sensitivity; }
 
@@ -79,14 +83,14 @@ public:
    *        Contains sum of contributions from 2 timesteps for dual time 2nd order.
    */
   inline void SetDualTimeDerivative(unsigned long iPoint, unsigned long iVar, su2double der) {
-    dualTimeDerivative(iPoint,iVar) = der;
+    dualTimeDerivative(iPoint, iVar) = der;
   }
 
   /*!
    * \brief Set/store the dual time contributions to the adjoint variable for upcoming timestep.
    */
   inline void SetDualTimeDerivativeN(unsigned long iPoint, unsigned long iVar, su2double der) {
-    dualTimeDerivativeN(iPoint,iVar) = der;
+    dualTimeDerivativeN(iPoint, iVar) = der;
   }
 
   /*!
@@ -94,34 +98,30 @@ public:
    *        Contains sum of contributions from 2 timesteps for dual time 2nd order.
    */
   inline su2double GetDualTimeDerivative(unsigned long iPoint, unsigned long iVar) const {
-    return dualTimeDerivative(iPoint,iVar);
+    return dualTimeDerivative(iPoint, iVar);
   }
 
   /*!
    * \brief Return the dual time contributions to the adjoint variable for upcoming timestep.
    */
   inline su2double GetDualTimeDerivativeN(unsigned long iPoint, unsigned long iVar) const {
-    return dualTimeDerivativeN(iPoint,iVar);
+    return dualTimeDerivativeN(iPoint, iVar);
   }
 
   /*!
    * \brief Set/store the primal solution for all variables of one point.
    */
-  inline void SetSolutionDirect(unsigned long iPoint, const su2double *valSolutionDirect) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      solutionDirect(iPoint,iVar) = valSolutionDirect[iVar];
+  inline void SetSolutionDirect(unsigned long iPoint, const su2double* valSolutionDirect) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solutionDirect(iPoint, iVar) = valSolutionDirect[iVar];
   }
 
   /*!
    * \brief Returns the primal solution for all variables of one point.
    */
-  inline su2double* GetSolutionDirect(unsigned long iPoint) final {
-    return solutionDirect[iPoint];
-  }
+  inline su2double* GetSolutionDirect(unsigned long iPoint) final { return solutionDirect[iPoint]; }
 
   /*!
    * \brief Set Dual-time derivative contributions to the external.
    */
   void SetExternalToDualTimeDer() final;
-
 };

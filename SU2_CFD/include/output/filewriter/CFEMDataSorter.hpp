@@ -29,17 +29,15 @@
 
 #include "CParallelDataSorter.hpp"
 
-class CFEMDataSorter final: public CParallelDataSorter{
-
-public:
-
+class CFEMDataSorter final : public CParallelDataSorter {
+ public:
   /*!
    * \brief Constructor
    * \param[in] config - Pointer to the current config structure
    * \param[in] geometry - Pointer to the current geometry
    * \param[in] valFieldNames - Vector containing the field names
    */
-  CFEMDataSorter(CConfig *config, CGeometry *geometry, const vector<string> &valFieldNames);
+  CFEMDataSorter(CConfig* config, CGeometry* geometry, const vector<string>& valFieldNames);
 
   /*!
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
@@ -47,26 +45,23 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
+  void SortConnectivity(CConfig* config, CGeometry* geometry, bool valSort) override;
 
   /*!
    * \brief Get the global index of a point.
    * \input iPoint - the point ID.
    * \return Global index of a specific point.
    */
-  unsigned long GetGlobalIndex(unsigned long iPoint) const override{
+  unsigned long GetGlobalIndex(unsigned long iPoint) const override {
     return linearPartitioner.GetFirstIndexOnRank(rank) + iPoint;
   }
 
-private:
-
-
+ private:
   /*!
    * \brief Sort the connectivity for a single volume element type into a linear partitioning across all processors.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] elemType - VTK index of the element type being merged.
    */
-  void SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType);
-
+  void SortVolumetricConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType);
 };

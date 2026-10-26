@@ -36,7 +36,7 @@
  * \ingroup Interfaces
  */
 class CFlowTractionInterface : public CInterface {
-protected:
+ protected:
   const bool conservative;
   std::unordered_map<unsigned long, su2double> vertexArea;
 
@@ -47,7 +47,7 @@ protected:
    * \param[in] geometry - FEA geometry.
    * \param[in] solution - FEA solver.
    */
-  void Preprocess(const CConfig *flowConfig, const CConfig *structConfig, CGeometry *geometry, CSolver *solution);
+  void Preprocess(const CConfig* flowConfig, const CConfig* structConfig, CGeometry* geometry, CSolver* solution);
 
   /*!
    * \brief Computes vertex areas (FEA side) for when tractions need to be integrated.
@@ -55,9 +55,9 @@ protected:
    * \param[in] geometry - FEA geometry.
    * \param[in] solution - FEA solver.
    */
-  void ComputeVertexAreas(const CConfig *config, CGeometry *geometry, CSolver *solution);
+  void ComputeVertexAreas(const CConfig* config, CGeometry* geometry, CSolver* solution);
 
-public:
+ public:
   /*!
    * \overload
    * \param[in] valNVar - Number of variables that need to be transferred.
@@ -66,8 +66,7 @@ public:
    * \param[in] integrateTractions - Whether to integrate the fluid tractions
    *            (to transfer forces when using conservative interpolation).
    */
-  CFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
-                         const CConfig *config, bool integrateTractions);
+  CFlowTractionInterface(unsigned short valNVar, unsigned short nConst, const CConfig* config, bool integrateTractions);
 
   /*!
    * \brief Retrieve some constants needed for the calculations.
@@ -78,9 +77,9 @@ public:
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void GetPhysicalConstants(CSolver *donorSolution, CSolver *targetSolution,
-                             CGeometry *donorGeometry, CGeometry *targetGeometry,
-                             const CConfig *donorConfig, const CConfig *targetConfig) override;
+  void GetPhysicalConstants(CSolver* donorSolution, CSolver* targetSolution, CGeometry* donorGeometry,
+                            CGeometry* targetGeometry, const CConfig* donorConfig,
+                            const CConfig* targetConfig) override;
 
   /*!
    * \brief Retrieve the variable that will be sent from donor mesh to target mesh.
@@ -90,8 +89,8 @@ public:
    * \param[in] Marker_Donor - Index of the donor marker.
    * \param[in] Vertex_Donor - Index of the donor vertex.
    */
-  void GetDonorVariable(CSolver *flowSolution, CGeometry *flowGeometry, const CConfig *flowConfig,
-                         unsigned long markerFlow, unsigned long vertexFlow, unsigned long pointFlow) override;
+  void GetDonorVariable(CSolver* flowSolution, CGeometry* flowGeometry, const CConfig* flowConfig,
+                        unsigned long markerFlow, unsigned long vertexFlow, unsigned long pointFlow) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
@@ -102,8 +101,6 @@ public:
    * \param[in] Vertex_Target - Index of the target vertex.
    * \param[in] Point_Target - Index of the target point.
    */
-  void SetTargetVariable(CSolver *feaSolution, CGeometry *feaGeometry,
-                          const CConfig *feaConfig, unsigned long markerStruct,
-                          unsigned long vertexStruct, unsigned long pointStruct) override;
-
+  void SetTargetVariable(CSolver* feaSolution, CGeometry* feaGeometry, const CConfig* feaConfig,
+                         unsigned long markerStruct, unsigned long vertexStruct, unsigned long pointStruct) override;
 };

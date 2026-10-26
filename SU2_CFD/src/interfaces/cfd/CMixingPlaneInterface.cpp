@@ -32,46 +32,42 @@
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 #include "../../../include/solvers/CSolver.hpp"
 
-CMixingPlaneInterface::CMixingPlaneInterface(unsigned short valNVar, unsigned short nConst){
-  nVar = valNVar; // Solver vars
-  nMixingVars = 8; // 8 solver vars in turbo MP
-  donorVariable     = new su2double[nMixingVars]();
-  targetVariable    = new su2double[nMixingVars]();
-  interfaceType      = EnumTransfer::MIXING_PLANE;
+CMixingPlaneInterface::CMixingPlaneInterface(unsigned short valNVar, unsigned short nConst) {
+  nVar = valNVar;   // Solver vars
+  nMixingVars = 8;  // 8 solver vars in turbo MP
+  donorVariable = new su2double[nMixingVars]();
+  targetVariable = new su2double[nMixingVars]();
+  interfaceType = EnumTransfer::MIXING_PLANE;
 }
 
-void CMixingPlaneInterface::SetSpanWiseLevels(const CConfig *donorConfig, const CConfig *targetConfig){
-
+void CMixingPlaneInterface::SetSpanWiseLevels(const CConfig* donorConfig, const CConfig* targetConfig) {
   unsigned short iSpan;
   nSpanMaxAllZones = donorConfig->GetnSpanMaxAllZones();
 
-
   spanValueCoeffTarget = new su2double[targetConfig->GetnSpanWiseSections() + 1];
-  spanLevelDonor       = new unsigned short[targetConfig->GetnSpanWiseSections() + 1];
+  spanLevelDonor = new unsigned short[targetConfig->GetnSpanWiseSections() + 1];
 
-
-  for (iSpan = 0; iSpan < targetConfig->GetnSpanWiseSections() + 1;iSpan++){
+  for (iSpan = 0; iSpan < targetConfig->GetnSpanWiseSections() + 1; iSpan++) {
     spanValueCoeffTarget[iSpan] = 0.0;
-    spanLevelDonor[iSpan]       = 1;
+    spanLevelDonor[iSpan] = 1;
   }
 }
 
-void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interpolator,
-                               CSolver *donorSolution, CSolver *targetSolution,
-                               CGeometry *donorGeometry, CGeometry *targetGeometry,
-                               const CConfig *donorConfig, const CConfig *targetConfig) {
-  static_assert(su2activematrix::STORAGE == StorageType::RowMajor,"");
+void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interpolator, CSolver* donorSolution,
+                                                     CSolver* targetSolution, CGeometry* donorGeometry,
+                                                     CGeometry* targetGeometry, const CConfig* donorConfig,
+                                                     const CConfig* targetConfig) {
+  static_assert(su2activematrix::STORAGE == StorageType::RowMajor, "");
 
   /*--- Loop over interface markers. ---*/
   const auto nMarkerInt = donorConfig->GetnMarkerMixingPlaneInterface() / 2;
   for (auto iMarkerInt = 1; iMarkerInt < nMarkerInt + 1; iMarkerInt++) {
-
     /*--- Find the markers containing the interface ---*/
     short markDonor = donorConfig->FindMixingPlaneInterfaceMarker(donorGeometry->GetnMarker(), iMarkerInt);
-    short markTarget= targetConfig->FindMixingPlaneInterfaceMarker(targetGeometry->GetnMarker(), iMarkerInt);
+    short markTarget = targetConfig->FindMixingPlaneInterfaceMarker(targetGeometry->GetnMarker(), iMarkerInt);
 
     /*--- Check if this interface connects the two zones, if not continue. ---*/
-    if(!CInterpolator::CheckInterfaceBoundary(markDonor, markTarget)) continue;
+    if (!CInterpolator::CheckInterfaceBoundary(markDonor, markTarget)) continue;
 
     // The number of spans is available on every rank
     const auto nSpanDonor = donorConfig->GetnSpanWiseSections();
@@ -79,7 +75,7 @@ void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interp
     /*--- Fill send buffers. ---*/
 
     su2vector<short> sendDonorMarker(nSpanDonor + 1);
-    sendDonorMarker.setConstant(-1); // Initialize to -1 to identify ranks that do not have the marker
+    sendDonorMarker.setConstant(-1);  // Initialize to -1 to identify ranks that do not have the marker
     su2activevector sendDonorVar(static_cast<size_t>(nSpanDonor + 1) * nMixingVars);
 
     if (markDonor != -1) {
@@ -91,28 +87,29 @@ void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interp
     }
 #ifdef HAVE_MPI
     /*--- Gather data. ---*/
-    const size_t nTotalDonors = static_cast<size_t>(nSpanDonor + 1) * size; // Number of donor spans across all ranks
-    const size_t nSpanDonorVars = static_cast<size_t>(nSpanDonor + 1) * nMixingVars; // Number of variables to be transferred on each rank
+    const size_t nTotalDonors = static_cast<size_t>(nSpanDonor + 1) * size;  // Number of donor spans across all ranks
+    const size_t nSpanDonorVars =
+        static_cast<size_t>(nSpanDonor + 1) * nMixingVars;  // Number of variables to be transferred on each rank
     su2vector<short> buffDonorMarker(nTotalDonors);
-    su2activevector buffDonorVar(static_cast<unsigned long>(nTotalDonors) * nMixingVars); // Total number of variables to be transferred on all ranks
+    su2activevector buffDonorVar(static_cast<unsigned long>(nTotalDonors) *
+                                 nMixingVars);  // Total number of variables to be transferred on all ranks
 
-    SU2_MPI::Allgather(sendDonorMarker.data(), nSpanDonor + 1, MPI_SHORT,
-                      buffDonorMarker.data(), nSpanDonor + 1, MPI_SHORT,
-                      SU2_MPI::GetComm());
+    SU2_MPI::Allgather(sendDonorMarker.data(), nSpanDonor + 1, MPI_SHORT, buffDonorMarker.data(), nSpanDonor + 1,
+                       MPI_SHORT, SU2_MPI::GetComm());
 
-    SU2_MPI::Allgather(sendDonorVar.data(), nSpanDonorVars, MPI_DOUBLE,
-                      buffDonorVar.data(), nSpanDonorVars, MPI_DOUBLE,
-                      SU2_MPI::GetComm());
+    SU2_MPI::Allgather(sendDonorVar.data(), nSpanDonorVars, MPI_DOUBLE, buffDonorVar.data(), nSpanDonorVars, MPI_DOUBLE,
+                       SU2_MPI::GetComm());
 
-    for (auto iSize = 0; iSize < size; iSize++){
+    for (auto iSize = 0; iSize < size; iSize++) {
       if (buffDonorMarker[static_cast<size_t>(iSize) * static_cast<unsigned long>(nSpanDonor + 1)] != -1) {
-        for (auto iSpan = 0; iSpan < nSpanDonor + 1; iSpan++){
+        for (auto iSpan = 0; iSpan < nSpanDonor + 1; iSpan++) {
           const size_t spanOffset = static_cast<size_t>(iSpan) * nMixingVars;
           const size_t donorOffset = static_cast<size_t>(iSize) * nSpanDonorVars;
-          for (size_t iVar = 0u; iVar < nMixingVars; iVar++) sendDonorVar[spanOffset + iVar] = buffDonorVar[donorOffset + spanOffset + iVar];
+          for (size_t iVar = 0u; iVar < nMixingVars; iVar++)
+            sendDonorVar[spanOffset + iVar] = buffDonorVar[donorOffset + spanOffset + iVar];
         }
         markDonor = buffDonorMarker[static_cast<unsigned long>(iSize) * static_cast<unsigned long>(nSpanDonor + 1)];
-        break; // Avoid overwriting
+        break;  // Avoid overwriting
       }
     }
 #endif
@@ -124,7 +121,6 @@ void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interp
     unsigned long nTargetSpan = targetConfig->GetnSpanWiseSections() + 1;
 
     for (auto iTargetSpan = 0ul; iTargetSpan < nTargetSpan; iTargetSpan++) {
-
       auto& targetSpan = interpolator.targetSpans[iMarkerInt][iTargetSpan];
 
       /*--- Get the global index of the donor span. ---*/
@@ -135,8 +131,7 @@ void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interp
         RecoverTargetSpanEndwall(sendDonorVar, donorSpan);
 
         SetTargetVariable(targetSolution, targetGeometry, targetConfig, markTarget, iTargetSpan, 0);
-      }
-      else {
+      } else {
         /*--- Get the global index of interpolation coefficient. ---*/
         const auto donorCoeff = targetSpan.coefficient;
 
@@ -149,37 +144,34 @@ void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interp
   }
 }
 
-void CMixingPlaneInterface::GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry,
-                                          const CConfig *donorConfig, unsigned long markerDonor,
-                                          unsigned long spanDonor, unsigned long pointDonor) {
-
+void CMixingPlaneInterface::GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry,
+                                             const CConfig* donorConfig, unsigned long markerDonor,
+                                             unsigned long spanDonor, unsigned long pointDonor) {
   donorVariable[0] = donorSolution->GetAverageDensity(markerDonor, spanDonor);
   donorVariable[1] = donorSolution->GetAveragePressure(markerDonor, spanDonor);
   donorVariable[2] = donorSolution->GetAverageTurboVelocity(markerDonor, spanDonor)[0];
   donorVariable[3] = donorSolution->GetAverageTurboVelocity(markerDonor, spanDonor)[1];
 
-  if(donorGeometry->GetnDim() == 3){
+  if (donorGeometry->GetnDim() == 3) {
     donorVariable[4] = donorSolution->GetAverageTurboVelocity(markerDonor, spanDonor)[2];
-  }
-  else{
+  } else {
     donorVariable[4] = -1.0;
   }
 
-  if(donorConfig->GetKindTurbModel() != TurbModel::NONE){
+  if (donorConfig->GetKindTurbModel() != TurbModel::NONE) {
     donorVariable[5] = donorSolution->GetAverageNu(markerDonor, spanDonor);
     donorVariable[6] = donorSolution->GetAverageKine(markerDonor, spanDonor);
     donorVariable[7] = donorSolution->GetAverageOmega(markerDonor, spanDonor);
-  }
-  else{
+  } else {
     donorVariable[5] = -1.0;
     donorVariable[6] = -1.0;
     donorVariable[7] = -1.0;
   }
 }
 
-void CMixingPlaneInterface::SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry,
-                                           const CConfig *targetConfig, unsigned long markerTarget,
-                                           unsigned long spanTarget, unsigned long pointTarget) {
+void CMixingPlaneInterface::SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry,
+                                              const CConfig* targetConfig, unsigned long markerTarget,
+                                              unsigned long spanTarget, unsigned long pointTarget) {
   /*--- Set the mixing plane solution with the value of the Target Variable ---*/
   for (unsigned short iVar = 0; iVar < nMixingVars; iVar++) {
     targetSolution->SetMixingState(markerTarget, spanTarget, iVar, targetVariable[iVar]);

@@ -36,7 +36,7 @@
  */
 class CConjugateHeatInterface : public CInterface {
   su2double contactResistance = 0; /*!<\brief Contact resistance value of the current inerface. */
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -57,8 +57,8 @@ public:
    * \param[in] vertexDonor - Index of the donor vertex.
    * \param[in] pointDonor - Index of the donor point.
    */
-  void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry, const CConfig *donorConfig,
-                         unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
+  void GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry, const CConfig* donorConfig,
+                        unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
@@ -69,9 +69,9 @@ public:
    * \param[in] vertexTarget - Index of the target vertex.
    * \param[in] pointTarget - Index of the target point.
    */
-  void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry, const CConfig *targetConfig,
-                          unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
-  
+  void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
+                         unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
+
   /*!
    * \brief Set the contact resistance value for the solid-to-solid heat transfer interface.
    * \param[in] valContactResistance - Contact resistance value in m^2/W

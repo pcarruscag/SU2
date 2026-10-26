@@ -33,102 +33,95 @@
 #include "../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
 CSlidingInterface::CSlidingInterface(unsigned short valNVar, unsigned short nConst) : CInterface() {
+  physicalConstants = new su2double[nConst]();
+  donorVariable = new su2double[valNVar]();
+  targetVariable = new su2double[valNVar + 1]();
 
-  physicalConstants = new su2double[nConst] ();
-  donorVariable     = new su2double[valNVar] ();
-  targetVariable    = new su2double[valNVar+1] ();
-
-  valAggregated      = false;
+  valAggregated = false;
 
   nVar = valNVar;
   interfaceType = EnumTransfer::SLIDING_INTERFACE;
-
 }
 
-void CSlidingInterface::GetDonorVelocityRotatingFrame(const CConfig *donorConfig, CGeometry *donorGeometry,
-                                 const CConfig *targetConfig, CGeometry *targetGeometry){
-
+void CSlidingInterface::GetDonorVelocityRotatingFrame(const CConfig* donorConfig, CGeometry* donorGeometry,
+                                                      const CConfig* targetConfig, CGeometry* targetGeometry) {
   /*--- Rotate the velocity for rotating frame. ---*/
-  if (donorConfig->GetRotatingFrame()==YES){
-
+  if (donorConfig->GetRotatingFrame() == YES) {
     unsigned short nDim = donorGeometry->GetnDim();
 
     su2double theta, phi, psi;
     su2double oriVel[3] = {0.0, 0.0, 0.0};
     su2double rotVel[3] = {0.0, 0.0, 0.0};
-    su2double rotMatrix[3][3] = {{1.0,0.0,0.0},{0.0,1.0,0.0},{0.0,0.0,1.0}};
+    su2double rotMatrix[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
     su2double omega[3] = {0.0, 0.0, 0.0};
     const su2double zeros[3] = {0.0};
     su2double dt = donorConfig->GetDeltaUnstTimeND();
     unsigned long timeIter = donorConfig->GetTimeIter();
-    for (unsigned short iDim=0; iDim<3; iDim++){
-      omega[iDim] = donorConfig->GetRotationRate(iDim)/donorConfig->GetOmegaRef();
+    for (unsigned short iDim = 0; iDim < 3; iDim++) {
+      omega[iDim] = donorConfig->GetRotationRate(iDim) / donorConfig->GetOmegaRef();
     }
 
     /*--- Compute the rotation matrix. Note that the implicit
      ordering is rotation about the x-axis, y-axis, then z-axis. ---*/
-    theta    = omega[0]*dt*timeIter;      phi = omega[1]*dt*timeIter;     psi = omega[2]*dt*timeIter;
+    theta = omega[0] * dt * timeIter;
+    phi = omega[1] * dt * timeIter;
+    psi = omega[2] * dt * timeIter;
     GeometryToolbox::RotationMatrix(theta, phi, psi, rotMatrix);
 
     /*--- Velocities before rotating. ---*/
-    for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-      oriVel[iDim] = donorVariable[iDim+1];
+    for (unsigned short iDim = 0; iDim < nDim; ++iDim) oriVel[iDim] = donorVariable[iDim + 1];
 
     /*--- Compute transformed velocities. ---*/
     GeometryToolbox::Rotate(rotMatrix, zeros, oriVel, rotVel);
 
     /*--- Set the rotated velocity. ---*/
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      donorVariable[iDim+1] = rotVel[iDim];
+      donorVariable[iDim + 1] = rotVel[iDim];
     }
-
   }
 
-  if (targetConfig->GetRotatingFrame()==YES){
-
+  if (targetConfig->GetRotatingFrame() == YES) {
     unsigned short nDim = targetGeometry->GetnDim();
 
     su2double theta, phi, psi;
     su2double oriVel[3] = {0.0, 0.0, 0.0};
     su2double rotVel[3] = {0.0, 0.0, 0.0};
-    su2double rotMatrix[3][3] = {{1.0,0.0,0.0},{0.0,1.0,0.0},{0.0,0.0,1.0}};
+    su2double rotMatrix[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
     su2double omega[3] = {0.0, 0.0, 0.0};
     const su2double zeros[3] = {0.0};
     su2double dt = targetConfig->GetDeltaUnstTimeND();
     unsigned long timeIter = targetConfig->GetTimeIter();
-    for (unsigned short iDim=0; iDim<3; iDim++){
-      omega[iDim] = -targetConfig->GetRotationRate(iDim)/targetConfig->GetOmegaRef();
+    for (unsigned short iDim = 0; iDim < 3; iDim++) {
+      omega[iDim] = -targetConfig->GetRotationRate(iDim) / targetConfig->GetOmegaRef();
     }
 
     /*--- Compute the rotation matrix. Note that the implicit
      ordering is rotation about the x-axis, y-axis, then z-axis. ---*/
-    theta    = omega[0]*dt*timeIter;      phi = omega[1]*dt*timeIter;     psi = omega[2]*dt*timeIter;
+    theta = omega[0] * dt * timeIter;
+    phi = omega[1] * dt * timeIter;
+    psi = omega[2] * dt * timeIter;
     GeometryToolbox::RotationMatrix(theta, phi, psi, rotMatrix);
 
     /*--- Velocities before rotating. ---*/
-    for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-      oriVel[iDim] = donorVariable[iDim+1];
+    for (unsigned short iDim = 0; iDim < nDim; ++iDim) oriVel[iDim] = donorVariable[iDim + 1];
 
     /*--- Compute transformed velocities. ---*/
     GeometryToolbox::Rotate(rotMatrix, zeros, oriVel, rotVel);
 
     /*--- Set the rotated velocity. ---*/
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      donorVariable[iDim+1] = rotVel[iDim];
+      donorVariable[iDim + 1] = rotVel[iDim];
     }
-
   }
-
 }
 
-void CSlidingInterface::GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry,
-                                          const CConfig *donorConfig, unsigned long markerDonor,
-                                          unsigned long vertexDonor, unsigned long pointDonor) {
-
+void CSlidingInterface::GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry, const CConfig* donorConfig,
+                                         unsigned long markerDonor, unsigned long vertexDonor,
+                                         unsigned long pointDonor) {
   const auto nDonorVar = donorSolution->GetnPrimVar();
   /// TODO: Replace with approach compatible with any number of variables (e.g. encapsulate in a "solver info" object).
   const bool turbulent = nDonorVar <= 2;
-  if (turbulent){
+  if (turbulent) {
     /*---  For turbulent solver retrieve solution variables and set then as the donor variables. ---*/
     for (unsigned short iVar = 0; iVar < nDonorVar; iVar++) {
       donorVariable[iVar] = donorSolution->GetNodes()->GetSolution(pointDonor, iVar);
@@ -141,27 +134,24 @@ void CSlidingInterface::GetDonorVariable(CSolver *donorSolution, CGeometry *dono
   }
 }
 
-void CSlidingInterface::InitializeTargetVariable(CSolver *targetSolution, unsigned long markerTarget,
-                                                  unsigned long vertexTarget, unsigned short nDonorPoints) {
-
-  targetSolution->SetnSlidingStates(markerTarget, vertexTarget, nDonorPoints); // This is to allocate
+void CSlidingInterface::InitializeTargetVariable(CSolver* targetSolution, unsigned long markerTarget,
+                                                 unsigned long vertexTarget, unsigned short nDonorPoints) {
+  targetSolution->SetnSlidingStates(markerTarget, vertexTarget, nDonorPoints);  // This is to allocate
   targetSolution->SetSlidingStateStructure(markerTarget, vertexTarget);
-  targetSolution->SetnSlidingStates(markerTarget, vertexTarget, 0); // Reset counter to 0
-
+  targetSolution->SetnSlidingStates(markerTarget, vertexTarget, 0);  // Reset counter to 0
 }
 
-void CSlidingInterface::SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry,
-                                           const CConfig *targetConfig, unsigned long markerTarget,
-                                           unsigned long vertexTarget, unsigned long pointTarget) {
-
+void CSlidingInterface::SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry,
+                                          const CConfig* targetConfig, unsigned long markerTarget,
+                                          unsigned long vertexTarget, unsigned long pointTarget) {
   unsigned short iVar, iDonorVertex, nTargetVar;
   nTargetVar = targetSolution->GetnPrimVar();
   /*--- Set the Sliding solution with the value of the Target Variable ---*/
 
   iDonorVertex = targetSolution->GetnSlidingStates(markerTarget, vertexTarget);
 
-  for (iVar = 0; iVar < nTargetVar+1; iVar++)
+  for (iVar = 0; iVar < nTargetVar + 1; iVar++)
     targetSolution->SetSlidingState(markerTarget, vertexTarget, iVar, iDonorVertex, targetVariable[iVar]);
 
-  targetSolution->SetnSlidingStates( markerTarget, vertexTarget, iDonorVertex + 1 );
+  targetSolution->SetnSlidingStates(markerTarget, vertexTarget, iDonorVertex + 1);
 }

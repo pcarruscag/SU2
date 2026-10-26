@@ -27,11 +27,11 @@
 
 #include "../../include/variables/CHeatVariable.hpp"
 
-CHeatVariable::CHeatVariable(su2double heat, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-  : CScalarVariable(npoint, ndim, nvar, config) {
-
+CHeatVariable::CHeatVariable(su2double heat, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                             CConfig* config)
+    : CScalarVariable(npoint, ndim, nvar, config) {
   const bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                          (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   /*--- Initialization of heat variable ---*/
 
@@ -54,12 +54,11 @@ CHeatVariable::CHeatVariable(su2double heat, unsigned long npoint, unsigned long
 
   /*--- Allocate and initialize solution for dual time strategy ---*/
   if (dualTime) {
-    solutionTimeN  = heat;
+    solutionTimeN = heat;
     solutionTimeN1 = heat;
   }
 
   maxLambdaVisc.resize(nPoint);
 
-  if (config->GetMultizoneProblem())
-    SetBGSSolutionK();
+  if (config->GetMultizoneProblem()) SetBGSSolutionK();
 }

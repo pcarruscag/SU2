@@ -37,42 +37,39 @@
  * \version 8.5.0 "Harrier"
  */
 class CUpwMSWNEMO : public CNEMONumerics {
-private:
-    const su2double alpha;
+ private:
+  const su2double alpha;
 
-    su2double *diffU;
-    su2double *velStI, *velStJ;
-    su2double *fcI, *fcJ;
-    su2double *lambdaI, *lambdaJ;
-    su2double *rhosstI, *rhosstJ;
-    su2double projVelI, projVelJ;
-    su2double *ustI, *ustJ, *vstI, *vstJ;
-    su2double *dPdUstI, *dPdUstJ;
-    su2double **pTensor, **invPTensor;
+  su2double* diffU;
+  su2double *velStI, *velStJ;
+  su2double *fcI, *fcJ;
+  su2double *lambdaI, *lambdaJ;
+  su2double *rhosstI, *rhosstJ;
+  su2double projVelI, projVelJ;
+  su2double *ustI, *ustJ, *vstI, *vstJ;
+  su2double *dPdUstI, *dPdUstJ;
+  su2double **pTensor, **invPTensor;
 
-public:
+ public:
+  /*!
+   * \brief Constructor of the class.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem.
+   * \param[in] valNPrimVarGrad - Number primitive grad. variables of the problem.
+   * \param[in] config - Definition of the particular problem.
+   */
+  CUpwMSWNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+              unsigned short valNPrimVarGrad, CConfig* config);
 
-    /*!
-     * \brief Constructor of the class.
-     * \param[in] valNDim - Number of dimensions of the problem.
-     * \param[in] valNVar - Number of variables of the problem.
-     * \param[in] valNPrimVar - Number of primitive variables of the problem.
-     * \param[in] valNPrimVarGrad - Number primitive grad. variables of the problem.
-     * \param[in] config - Definition of the particular problem.
-     */
-    CUpwMSWNEMO(unsigned short valNDim, unsigned short valNVar,
-               unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
-               CConfig *config);
+  /*!
+   * \brief Destructor of the class.
+   */
+  ~CUpwMSWNEMO(void) override;
 
-    /*!
-     * \brief Destructor of the class.
-     */
-    ~CUpwMSWNEMO(void) override;
-
-    /*!
-     * \brief Compute the Roe's flux between two nodes i and j.
-     * \param[in] config - Definition of the particular problem.
-     */
-    ResidualType<> ComputeResidual(const CConfig* config) final;
-
+  /*!
+   * \brief Compute the Roe's flux between two nodes i and j.
+   * \param[in] config - Definition of the particular problem.
+   */
+  ResidualType<> ComputeResidual(const CConfig* config) final;
 };

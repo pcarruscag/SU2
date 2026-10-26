@@ -38,19 +38,16 @@
  * \author:  C. Garbacz
  */
 class CMutationTCLib : public CNEMOGas {
-
-private:
-
+ private:
   std::unique_ptr<Mutation::Mixture> mix; /*!< \brief Pointer to object Mixture from Mutation++ library. */
 
-  vector<su2double> cvKs,                /*!< \brief Species specific heats at constant volume. */
-  es,                                     /*!< \brief Species energies. */
-  omegaVec;                              /*!< \brief Dummy vector for vibrational energy source term. */
+  vector<su2double> cvKs, /*!< \brief Species specific heats at constant volume. */
+      es,                 /*!< \brief Species energies. */
+      omegaVec;           /*!< \brief Dummy vector for vibrational energy source term. */
 
-  su2double tref;                         /*!< \brief Reference temperature. */
+  su2double tref; /*!< \brief Reference temperature. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -92,9 +89,9 @@ public:
   /*!
    * \brief Compute species net production rates.
    */
-  vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double *v, const su2double* eve,
+  vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double* v, const su2double* eve,
                                                const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                               su2double **jacobian) final;
+                                               su2double** jacobian) final;
 
   /*!
    * \brief Compute vibrational energy source term.
@@ -104,7 +101,7 @@ public:
   /*!
    * \brief Compute species enthalpies.
    */
-  vector<su2double>& ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double *valEves) final;
+  vector<su2double>& ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double* valEves) final;
 
   /*!
    * \brief Get species diffusion coefficients.
@@ -116,7 +113,6 @@ public:
    */
   su2double GetViscosity() final;
 
-
   /*!
    * \brief Get T-R and V-E thermal conductivities vector.
    */
@@ -125,7 +121,8 @@ public:
   /*!
    * \brief Compute translational and vibrational temperatures vector.
    */
-  vector<su2double>& ComputeTemperatures(vector<su2double>& valRhos, su2double rhoE, su2double rhoEve, su2double rhoEvel, su2double tveOld) final;
+  vector<su2double>& ComputeTemperatures(vector<su2double>& valRhos, su2double rhoE, su2double rhoEve,
+                                         su2double rhoEvel, su2double tveOld) final;
 
   /*!
    * \brief Get species molar mass.
@@ -141,6 +138,5 @@ public:
    * \brief Get species formation enthalpy.
    */
   vector<su2double>& GetSpeciesFormationEnthalpy() final;
-
 };
 #endif

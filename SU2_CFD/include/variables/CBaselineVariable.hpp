@@ -35,18 +35,17 @@
  * \author F. Palacios, T. Economon.
  */
 class CBaselineVariable final : public CVariable {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CBaselineVariable(unsigned long npoint, unsigned long nvar, CConfig *config);
+  CBaselineVariable(unsigned long npoint, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
   ~CBaselineVariable() override = default;
-
 };

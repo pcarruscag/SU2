@@ -46,7 +46,6 @@ namespace detail {
 template <size_t nDim, class Matrix, class Scalar>
 inline void CorrectGradient(const size_t varBegin, const size_t varEnd, const int idxVel, const Scalar* n,
                             Matrix&& gradients) {
-
   /*--- First we correct the part that involves velocities. ---*/
 
   if (idxVel >= static_cast<int>(varBegin) && idxVel + nDim <= varEnd) {
@@ -87,7 +86,7 @@ inline void CorrectGradient(const size_t varBegin, const size_t varEnd, const in
     }
   }
 }
-}
+}  // namespace detail
 
 /*!
  * \brief Correct gradients on symmetry and Euler (slip) markers to respect the conditions:
@@ -104,14 +103,12 @@ inline void CorrectGradient(const size_t varBegin, const size_t varEnd, const in
  * \param[in,out] gradient - Generic object implementing operator (iPoint, iVar, iDim).
  */
 template <size_t nDim, class GradientType>
-void CorrectGradientsSymmetry(CGeometry& geometry, const CConfig& config, const size_t varBegin,
-                              const size_t varEnd, const int idxVel, GradientType& gradient) {
-
+void CorrectGradientsSymmetry(CGeometry& geometry, const CConfig& config, const size_t varBegin, const size_t varEnd,
+                              const int idxVel, GradientType& gradient) {
   /*--- Check how many symmetry planes there are. ---*/
   std::vector<unsigned short> symMarkers;
   for (auto iMarker = 0u; iMarker < geometry.GetnMarker(); ++iMarker) {
-    if (config.GetMarkerAllKindBC(iMarker) == SYMMETRY_PLANE ||
-        config.GetMarkerAllKindBC(iMarker) == EULER_WALL) {
+    if (config.GetMarkerAllKindBC(iMarker) == SYMMETRY_PLANE || config.GetMarkerAllKindBC(iMarker) == EULER_WALL) {
       symMarkers.push_back(iMarker);
     }
   }
@@ -119,7 +116,6 @@ void CorrectGradientsSymmetry(CGeometry& geometry, const CConfig& config, const 
   for (const auto iMarker : symMarkers) {
     SU2_OMP_FOR_STAT(32)
     for (size_t iVertex = 0; iVertex < geometry.GetnVertex(iMarker); ++iVertex) {
-
       const auto iPoint = geometry.vertex[iMarker][iVertex]->GetNode();
 
       /*--- Get the normal of the current symmetry. This may be the original normal of the vertex
@@ -138,9 +134,7 @@ void CorrectGradientsSymmetry(CGeometry& geometry, const CConfig& config, const 
 
       detail::CorrectGradient<nDim>(varBegin, varEnd, idxVel, unitNormal, gradient[iPoint]);
 
-    } // loop over vertices
+    }  // loop over vertices
     END_SU2_OMP_FOR
-  } // markers
-
+  }  // markers
 }
-

@@ -27,19 +27,18 @@
 
 #include "../../include/variables/CRadVariable.hpp"
 
-CRadVariable::CRadVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-: CVariable(npoint, ndim, nvar, config) {
-
+CRadVariable::CRadVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config)
+    : CVariable(npoint, ndim, nvar, config) {
   /*--- The first term is the source term */
   /*--- The second term is the Jacobian   */
-  radiativeSourceTerm.resize(nPoint,2) = su2double(0.0);
+  radiativeSourceTerm.resize(nPoint, 2) = su2double(0.0);
 
   /*--- We need to initialize some containers */
   /*--- Gradient related fields ---*/
-  gradient.resize(nPoint,nVar,nDim,0.0);
+  gradient.resize(nPoint, nVar, nDim, 0.0);
 
   if (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES) {
-    rmatrix.resize(nPoint,nDim,nDim,0.0);
+    rmatrix.resize(nPoint, nDim, nDim, 0.0);
   }
 
   maxLambdaVisc.resize(nPoint);
@@ -47,5 +46,4 @@ CRadVariable::CRadVariable(unsigned long npoint, unsigned long ndim, unsigned lo
 
   /* Volumetric heat source boolean initialization. */
   volHeatSource.resize(nPoint) = false;
-
 }

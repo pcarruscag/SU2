@@ -34,15 +34,13 @@
  *  \author R. Sanchez, T. Albring.
  *  \date June 5, 2018.
  */
-class CMeshOutput final: public COutput {
-
-public:
-
+class CMeshOutput final : public COutput {
+ public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CMeshOutput(CConfig *config, unsigned short nDim);
+  CMeshOutput(CConfig* config, unsigned short nDim);
 
   /*!
    * \brief Destructor of the class.
@@ -53,7 +51,7 @@ public:
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVolumeOutputFields(CConfig *config) override;
+  void SetVolumeOutputFields(CConfig* config) override;
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -62,6 +60,5 @@ public:
    * \param[in] solver - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) override;
-
+  void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) override;
 };

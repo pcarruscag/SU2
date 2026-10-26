@@ -25,14 +25,11 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CMeshElement.hpp"
 
-CMeshElement::CMeshElement(){
+CMeshElement::CMeshElement() {
+  refVolume = 1.0;  /*!< \brief Store the reference volume of the element. */
+  currVolume = 1.0; /*!< \brief Store the current volume of the element. */
 
-  refVolume = 1.0;           /*!< \brief Store the reference volume of the element. */
-  currVolume = 1.0;          /*!< \brief Store the current volume of the element. */
-
-  wallDistance = 0.0;         /*!< \brief Store the reference distance to the nearest wall of the element. */
-
+  wallDistance = 0.0; /*!< \brief Store the reference distance to the nearest wall of the element. */
 }

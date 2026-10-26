@@ -39,7 +39,6 @@ CCGNSFileWriter::CCGNSFileWriter(CParallelDataSorter* valDataSorter, bool isSurf
     : CFileWriter(valDataSorter, FILE_EXT), isSurface(isSurf), doublePrecisionFields(doublePrecision) {}
 
 void CCGNSFileWriter::WriteData(string filename) {
-
 #ifdef HAVE_CGNS
 
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
@@ -233,8 +232,8 @@ vector<string> CCGNSFileWriter::GetUniqueNames(const vector<string>& tags, vecto
       name = tag.substr(0, MAX_NAME_LENGTH - suffix.size()) + suffix;
     }
     if (rank == MASTER_NODE && name != tag.substr(0, MAX_NAME_LENGTH)) {
-      cout << "CGNS output: the marker " << tag << " is written as " << name << " (names have at most " << MAX_NAME_LENGTH
-           << " characters and must differ from the other names of the file)." << endl;
+      cout << "CGNS output: the marker " << tag << " is written as " << name << " (names have at most "
+           << MAX_NAME_LENGTH << " characters and must differ from the other names of the file)." << endl;
     }
     taken.push_back(name);
     names.push_back(name);
@@ -462,11 +461,10 @@ void CCGNSFileWriter::WriteFieldOfType(int iField, const string& FieldName, Data
     int fieldNumber;
 #ifdef HAVE_MPI
     CallCGNS(cgp_field_write(cgnsFileID, cgnsBase, cgnsZone, cgnsFields, dataType, FieldName.c_str(), &fieldNumber));
-    CallCGNS(
-        cgp_field_write_data(cgnsFileID, cgnsBase, cgnsZone, cgnsFields, fieldNumber, &nodeBegin, &nodeEnd, data));
+    CallCGNS(cgp_field_write_data(cgnsFileID, cgnsBase, cgnsZone, cgnsFields, fieldNumber, &nodeBegin, &nodeEnd, data));
 #else
-    CallCGNS(cg_field_partial_write(cgnsFileID, cgnsBase, cgnsZone, cgnsFields, dataType, FieldName.c_str(),
-                                    &nodeBegin, &nodeEnd, data, &fieldNumber));
+    CallCGNS(cg_field_partial_write(cgnsFileID, cgnsBase, cgnsZone, cgnsFields, dataType, FieldName.c_str(), &nodeBegin,
+                                    &nodeEnd, data, &fieldNumber));
 #endif
   }
 }
@@ -517,7 +515,8 @@ void CCGNSFileWriter::WriteConnectivity(GeoType type, const string& sectionName)
     const auto lo = std::max(firstElem, sectionBegin(iSec));
     const auto hi = std::min(endElem, sectionEnd(iSec));
     const bool empty = (nLocalElem == 0) || (lo > hi);
-    CallCGNS(ElementsWriteData(cgnsSections[iSec], lo, hi, empty ? nullptr : &connectivity[(lo - firstElem) * nPointsElem]));
+    CallCGNS(
+        ElementsWriteData(cgnsSections[iSec], lo, hi, empty ? nullptr : &connectivity[(lo - firstElem) * nPointsElem]));
   }
 
   cumulative += nTotElemCG;

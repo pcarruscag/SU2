@@ -161,7 +161,7 @@ void CAdjFlowOutput::AddHistoryOutputFieldsAdjScalarLinsol(const CConfig* config
     AddHistoryOutput("LINSOL_ITER_SPECIES", "LinSolIterSpecies", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for species solver.");
     AddHistoryOutput("LINSOL_RESIDUAL_SPECIES", "LinSolResSpecies", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for species solver.");
   }
-  
+
   if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
     AddHistoryOutput("LINSOL_ITER_FLAMELET", "LinSolIterScalar", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for scalar solver.");
     AddHistoryOutput("LINSOL_RESIDUAL_FLAMELET", "LinSolResScalar", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for scalar solver.");
@@ -204,10 +204,13 @@ void CAdjFlowOutput::LoadHistoryDataAdjScalar(const CConfig* config, const CSolv
 
   if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      SetHistoryOutputValue("RMS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), log10(adjspeciesSolver->GetResRMS(iVar)));
-      SetHistoryOutputValue("MAX_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), log10(adjspeciesSolver->GetResMax(iVar)));
+      SetHistoryOutputValue("RMS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar),
+                            log10(adjspeciesSolver->GetResRMS(iVar)));
+      SetHistoryOutputValue("MAX_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar),
+                            log10(adjspeciesSolver->GetResMax(iVar)));
       if (multiZone) {
-        SetHistoryOutputValue("BGS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), log10(adjspeciesSolver->GetResBGS(iVar)));
+        SetHistoryOutputValue("BGS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar),
+                              log10(adjspeciesSolver->GetResBGS(iVar)));
       }
     }
 
@@ -217,12 +220,11 @@ void CAdjFlowOutput::LoadHistoryDataAdjScalar(const CConfig* config, const CSolv
 
   if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
     const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+    for (auto iCV = 0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
       const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
-      SetHistoryOutputValue("RMS_ADJ_"+cvName, log10(adjspeciesSolver->GetResRMS(iCV)));
-      SetHistoryOutputValue("MAX_ADJ_"+cvName, log10(adjspeciesSolver->GetResMax(iCV)));
-      if (multiZone)
-        SetHistoryOutputValue("BGS_ADJ_" + cvName, log10(adjspeciesSolver->GetResBGS(iCV)));
+      SetHistoryOutputValue("RMS_ADJ_" + cvName, log10(adjspeciesSolver->GetResRMS(iCV)));
+      SetHistoryOutputValue("MAX_ADJ_" + cvName, log10(adjspeciesSolver->GetResMax(iCV)));
+      if (multiZone) SetHistoryOutputValue("BGS_ADJ_" + cvName, log10(adjspeciesSolver->GetResBGS(iCV)));
     }
 
     for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
@@ -268,9 +270,10 @@ void CAdjFlowOutput::SetVolumeOutputFieldsAdjScalarSolution(const CConfig* confi
 
   if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
     const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+    for (auto iCV = 0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
       const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
-      AddVolumeOutput("ADJ_" + cvName, "Adjoint_" + cvName, "SOLUTION", "Adjoint of the " + cvName + " controlling variable.");
+      AddVolumeOutput("ADJ_" + cvName, "Adjoint_" + cvName, "SOLUTION",
+                      "Adjoint of the " + cvName + " controlling variable.");
     }
 
     for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
@@ -310,21 +313,22 @@ void CAdjFlowOutput::SetVolumeOutputFieldsAdjScalarResidual(const CConfig* confi
 
   if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
     const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
-    for(auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+    for (auto iCV = 0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
       const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
-      AddVolumeOutput("RES_ADJ_" + cvName, "Residual_Adjoint_" + cvName, "RESIDUAL", "Residual of the adjoint of " + cvName);
+      AddVolumeOutput("RES_ADJ_" + cvName, "Residual_Adjoint_" + cvName, "RESIDUAL",
+                      "Residual of the adjoint of " + cvName);
     }
     for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
       const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
-      AddVolumeOutput("RES_ADJ_" + scalarName, "Residual_Adjoint_" + scalarName, "RESIDUAL", "Residual of the adjoint of " + scalarName);
+      AddVolumeOutput("RES_ADJ_" + scalarName, "Residual_Adjoint_" + scalarName, "RESIDUAL",
+                      "Residual of the adjoint of " + scalarName);
     }
   }
 }
 
 void CAdjFlowOutput::LoadVolumeDataAdjScalar(const CConfig* config, const CSolver* const* solver,
-                                              const unsigned long iPoint) {
-  const auto nodeAdjTurb =
-      ((turbModel != TurbModel::NONE) && !frozenVisc) ? solver[ADJTURB_SOL]->GetNodes() : nullptr;
+                                             const unsigned long iPoint) {
+  const auto nodeAdjTurb = ((turbModel != TurbModel::NONE) && !frozenVisc) ? solver[ADJTURB_SOL]->GetNodes() : nullptr;
   const auto nodeAdjSpecies =
       (config->GetKindSpeciesModel() != SpeciesModel::NONE) ? solver[ADJSPECIES_SOL]->GetNodes() : nullptr;
 
@@ -358,16 +362,19 @@ void CAdjFlowOutput::LoadVolumeDataAdjScalar(const CConfig* config, const CSolve
 
   if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
     const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+    for (auto iCV = 0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
       const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
       SetVolumeOutputValue("ADJ_" + cvName, iPoint, nodeAdjSpecies->GetSolution(iPoint, iCV));
-      SetVolumeOutputValue("RES_ADJ_" + cvName, iPoint, nodeAdjSpecies->GetSolution(iPoint, iCV) - nodeAdjSpecies->GetSolutionOld(iPoint, iCV));
+      SetVolumeOutputValue("RES_ADJ_" + cvName, iPoint,
+                           nodeAdjSpecies->GetSolution(iPoint, iCV) - nodeAdjSpecies->GetSolutionOld(iPoint, iCV));
     }
     for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
       const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
-      SetVolumeOutputValue("ADJ_" + scalarName, iPoint, nodeAdjSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar));
-      SetVolumeOutputValue("RES_ADJ_" + scalarName, iPoint, nodeAdjSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar) - nodeAdjSpecies->GetSolutionOld(iPoint, flameletConfigOptions.nControlVars + iScalar));
+      SetVolumeOutputValue("ADJ_" + scalarName, iPoint,
+                           nodeAdjSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar));
+      SetVolumeOutputValue("RES_ADJ_" + scalarName, iPoint,
+                           nodeAdjSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar) -
+                               nodeAdjSpecies->GetSolutionOld(iPoint, flameletConfigOptions.nControlVars + iScalar));
     }
   }
-
 }

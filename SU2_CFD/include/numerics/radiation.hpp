@@ -31,32 +31,32 @@
 #include "CNumerics.hpp"
 
 class CNumericsRadiation : public CNumerics {
-protected:
+ protected:
   bool implicit, incompressible;
-  const su2double *radVarI;              /*!< \brief Vector of radiation variables at point i. */
-  const su2double *radVarJ;              /*!< \brief Vector of radiation variables at point j. */
-  CMatrixView<const su2double> radVarGradI;  /*!< \brief Gradient of turbulent variables at point i. */
-  CMatrixView<const su2double> radVarGradJ;  /*!< \brief Gradient of turbulent variables at point j. */
-  su2double absorptionCoeff;             /*!< \brief Absorption coefficient. */
-  su2double scatteringCoeff;             /*!< \brief Scattering coefficient. */
+  const su2double* radVarI;                 /*!< \brief Vector of radiation variables at point i. */
+  const su2double* radVarJ;                 /*!< \brief Vector of radiation variables at point j. */
+  CMatrixView<const su2double> radVarGradI; /*!< \brief Gradient of turbulent variables at point i. */
+  CMatrixView<const su2double> radVarGradJ; /*!< \brief Gradient of turbulent variables at point j. */
+  su2double absorptionCoeff;                /*!< \brief Absorption coefficient. */
+  su2double scatteringCoeff;                /*!< \brief Scattering coefficient. */
 
-  su2double temperatureRef;  /*!< \brief Reference temperature for redimensionalization of P1 solver. */
+  su2double temperatureRef; /*!< \brief Reference temperature for redimensionalization of P1 solver. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNumericsRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+  CNumericsRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Set the value of the radiation variable.
    * \param[in] radvarI - Value of the turbulent variable at point i.
    * \param[in] radvarJ - Value of the turbulent variable at point j.
    */
-  inline void SetRadVar(const su2double *radvarI, const su2double *radvarJ) final {
+  inline void SetRadVar(const su2double* radvarI, const su2double* radvarJ) final {
     radVarI = radvarI;
     radVarJ = radvarJ;
   }
@@ -71,22 +71,20 @@ public:
     radVarGradI = radvarGradI;
     radVarGradJ = radvarGradJ;
   }
-
 };
 
-
 class CSourceP1 final : public CNumericsRadiation {
-private:
+ private:
   su2double blackBodyIntensity;
   su2double energyI, temperatureI;
 
-public:
+ public:
   /*!
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceP1(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+  CSourceP1(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Source term integration of the P1 model.
@@ -94,13 +92,12 @@ public:
    * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) override;
-
+  void ComputeResidual(su2double* residual, su2double** jacobianI, CConfig* config) override;
 };
 
 class CAvgGradCorrectedP1 final : public CNumericsRadiation {
  private:
-  su2double gammaP1;  /*!< \brief P1 parameter */
+  su2double gammaP1; /*!< \brief P1 parameter */
 
  public:
   /*!
@@ -109,7 +106,7 @@ class CAvgGradCorrectedP1 final : public CNumericsRadiation {
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrectedP1(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+  CAvgGradCorrectedP1(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Compute the viscous residual of the P1 equation.
@@ -118,7 +115,5 @@ class CAvgGradCorrectedP1 final : public CNumericsRadiation {
    * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *residual, su2double **jacobianI,
-                       su2double **jacobianJ, CConfig *config) override;
-
+  void ComputeResidual(su2double* residual, su2double** jacobianI, su2double** jacobianJ, CConfig* config) override;
 };

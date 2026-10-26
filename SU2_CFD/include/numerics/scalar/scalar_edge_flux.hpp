@@ -153,10 +153,9 @@ class CAvgGradScalarBase {
    */
   template <class VariableType>
   FORCEINLINE void DiffusionTerms(const FlowIndices& idx, const ScalarFluxOptions& opt, Int iPoint,
-                                  const EdgeSide<VariableType>& sideI, Int jPoint,
-                                  const EdgeSide<VariableType>& sideJ, const CPair<Double>& rho,
-                                  const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vectorIj,
-                                  EdgeResidual<Double, nVar>& res) const {
+                                  const EdgeSide<VariableType>& sideI, Int jPoint, const EdgeSide<VariableType>& sideJ,
+                                  const CPair<Double>& rho, const Vector<Double, nDim>& normal,
+                                  const Vector<Double, nDim>& vectorIj, EdgeResidual<Double, nVar>& res) const {
     if (!opt.viscous) return;
 
     constexpr size_t size = EdgeResidual<Double, nVar>::SIZE;
@@ -374,19 +373,22 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
         kappaFlow(config.GetMUSCLKappaFlow()),
         limiterType(config.GetInnerIter() <= config.GetLimiterIter() ? config.GetKindSlopeLimit() : LIMITER::NONE),
         limiterTypeFlow(config.GetKindSlopeLimitFlow() != LIMITER::VAN_ALBADA_EDGE ? config.GetKindSlopeLimitFlow()
-                                                                                     : LIMITER::NONE),
+                                                                                   : LIMITER::NONE),
         musclFlow(config.GetMUSCLFlow() && config.GetKindConvNumSchemeFlow() == SPACE_UPWIND) {
     if (nEqn > SIZE) {
-      SU2_MPI::Error("The number of equations exceeds MAX_TRANSPORTED_SPECIES, the size of the static arrays. Increase it\n"
-                     "in Common/include/option_structure.hpp and recompile.", CURRENT_FUNCTION);
+      SU2_MPI::Error(
+          "The number of equations exceeds MAX_TRANSPORTED_SPECIES, the size of the static arrays. Increase it\n"
+          "in Common/include/option_structure.hpp and recompile.",
+          CURRENT_FUNCTION);
     }
   }
 
   template <class VariableType>
   FORCEINLINE EdgeResidual<Double, N_VAR> ComputeFlux(const ScalarFluxOptions& opt, Int iPoint,
-                                                     const EdgeSide<VariableType>& sideI, Int jPoint,
-                                                     const EdgeSide<VariableType>& sideJ,
-                                                     const Vector<Double, N_DIM>& normal, const Double& massFlux) const {
+                                                      const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                      const EdgeSide<VariableType>& sideJ,
+                                                      const Vector<Double, N_DIM>& normal,
+                                                      const Double& massFlux) const {
     /*--- Inputs are registered as they are read, by each of the two terms. ---*/
     AD::StartPreacc();
     AD::SetPreaccIn(normal, N_DIM);
@@ -425,8 +427,8 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
 
         if (opt.muscl && musclFlow) {
           Reconstruct<N_DIM>(iPoint, jPoint, vectorIj, sideI.flowNodes->GetGradientReconstruction(),
-                            sideI.flowNodes->GetLimiterPrimitive(), limiterTypeFlow, idx.Velocity(), u, kappaFlow,
-                            umusclRamp);
+                             sideI.flowNodes->GetLimiterPrimitive(), limiterTypeFlow, idx.Velocity(), u, kappaFlow,
+                             umusclRamp);
 
           if constexpr (Derived::CONSERVATIVE) {
             /*--- Density is not adjacent to the velocity in the primitive row, so it is a second
@@ -476,7 +478,7 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
       if (opt.muscl) {
         if constexpr (N_VAR != DYNAMIC) {
           Reconstruct<N_VAR>(iPoint, jPoint, vectorIj, sideI.scalarNodes.GetGradientReconstruction(),
-                            sideI.scalarNodes.GetLimiter(), limiterType, 0, phi, kappa, umusclRamp);
+                             sideI.scalarNodes.GetLimiter(), limiterType, 0, phi, kappa, umusclRamp);
         } else {
           /*--- A dynamic model's equation count is only known at runtime, so the reconstructed
            * width is passed as an argument instead of a template parameter. ---*/
@@ -502,10 +504,10 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
    * \brief Compute the flux of an edge and write it to the linear system.
    */
   template <class VariableType>
-  FORCEINLINE void ComputeFlux(const ScalarFluxOptions& opt, Int iEdge, Int iPoint,
-                               const EdgeSide<VariableType>& sideI, Int jPoint, const EdgeSide<VariableType>& sideJ,
-                               const Vector<Double, N_DIM>& normal, const Double& massFlux, UpdateType updateType,
-                               Double updateMask, CSysVector<su2double>& vector, CSysVector<su2double>& vectorDiff,
+  FORCEINLINE void ComputeFlux(const ScalarFluxOptions& opt, Int iEdge, Int iPoint, const EdgeSide<VariableType>& sideI,
+                               Int jPoint, const EdgeSide<VariableType>& sideJ, const Vector<Double, N_DIM>& normal,
+                               const Double& massFlux, UpdateType updateType, Double updateMask,
+                               CSysVector<su2double>& vector, CSysVector<su2double>& vectorDiff,
                                SparseMatrixType& matrix) const {
     const auto res = ComputeFlux(opt, iPoint, sideI, jPoint, sideJ, normal, massFlux);
 

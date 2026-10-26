@@ -25,7 +25,6 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/solvers/CSolver.hpp"
 
 #include <limits>
@@ -52,7 +51,6 @@
 #include "../../../Common/include/adt/CADTPointsOnlyClass.hpp"
 #include "../../include/CMarkerProfileReaderFVM.hpp"
 
-
 CSolver::CSolver(LinearSolverMode linearSolverMode) : system(linearSolverMode) {
   SU2_ZONE_SCOPED
 
@@ -68,42 +66,42 @@ CSolver::CSolver(LinearSolverMode linearSolverMode) : system(linearSolverMode) {
   /*--- Array initialization ---*/
 
   outputHeadingNames = nullptr;
-  residual           = nullptr;
-  residualI         = nullptr;
-  residualJ         = nullptr;
-  solution           = nullptr;
-  solutionI         = nullptr;
-  solutionJ         = nullptr;
-  auxVector             = nullptr;
-  vectorI           = nullptr;
-  vectorJ           = nullptr;
-  resConv           = nullptr;
-  resVisc           = nullptr;
-  resSour           = nullptr;
-  resConvI         = nullptr;
-  resViscI         = nullptr;
-  resConvJ         = nullptr;
-  resViscJ         = nullptr;
-  jacobianI         = nullptr;
-  jacobianJ         = nullptr;
-  jacobianIi        = nullptr;
-  jacobianIj        = nullptr;
-  jacobianJi        = nullptr;
-  jacobianJj        = nullptr;
-  baseNodes         = nullptr;
-  nOutputVariables   = 0;
-  resLinSolver       = EPS;
+  residual = nullptr;
+  residualI = nullptr;
+  residualJ = nullptr;
+  solution = nullptr;
+  solutionI = nullptr;
+  solutionJ = nullptr;
+  auxVector = nullptr;
+  vectorI = nullptr;
+  vectorJ = nullptr;
+  resConv = nullptr;
+  resVisc = nullptr;
+  resSour = nullptr;
+  resConvI = nullptr;
+  resViscI = nullptr;
+  resConvJ = nullptr;
+  resViscJ = nullptr;
+  jacobianI = nullptr;
+  jacobianJ = nullptr;
+  jacobianIi = nullptr;
+  jacobianIj = nullptr;
+  jacobianJi = nullptr;
+  jacobianJj = nullptr;
+  baseNodes = nullptr;
+  nOutputVariables = 0;
+  resLinSolver = EPS;
 
   /*--- Variable initialization to avoid valgrid warnings when not used. ---*/
 
   iterLinSolver = 0;
 
   /*--- Initialize pointer for any verification solution. ---*/
-  verificationSolution  = nullptr;
+  verificationSolution = nullptr;
 
   /*--- Flags for the periodic BC communications. ---*/
 
-  rotatePeriodic   = false;
+  rotatePeriodic = false;
   implicitPeriodic = false;
 
   /*--- Containers to store the markers. ---*/
@@ -119,8 +117,7 @@ CSolver::CSolver(LinearSolverMode linearSolverMode) : system(linearSolverMode) {
   nonLinResCounter = 0;
 
   nPrimVarGrad = 0;
-  nPrimVar     = 0;
-
+  nPrimVar = 0;
 }
 
 CSolver::~CSolver() {
@@ -130,61 +127,55 @@ CSolver::~CSolver() {
 
   /*--- Public variables, may be accessible outside ---*/
 
-  delete [] outputHeadingNames;
+  delete[] outputHeadingNames;
 
   /*--- Private ---*/
 
-  delete [] residual;
-  delete [] residualI;
-  delete [] residualJ;
-  delete [] solution;
-  delete [] solutionI;
-  delete [] solutionJ;
-  delete [] auxVector;
-  delete [] vectorI;
-  delete [] vectorJ;
-  delete [] resConv;
-  delete [] resVisc;
-  delete [] resSour;
-  delete [] resConvI;
-  delete [] resConvJ;
-  delete [] resViscI;
-  delete [] resViscJ;
+  delete[] residual;
+  delete[] residualI;
+  delete[] residualJ;
+  delete[] solution;
+  delete[] solutionI;
+  delete[] solutionJ;
+  delete[] auxVector;
+  delete[] vectorI;
+  delete[] vectorJ;
+  delete[] resConv;
+  delete[] resVisc;
+  delete[] resSour;
+  delete[] resConvI;
+  delete[] resConvJ;
+  delete[] resViscI;
+  delete[] resViscJ;
 
   if (jacobianI != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] jacobianI[iVar];
-    delete [] jacobianI;
+    for (iVar = 0; iVar < nVar; iVar++) delete[] jacobianI[iVar];
+    delete[] jacobianI;
   }
 
   if (jacobianJ != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] jacobianJ[iVar];
-    delete [] jacobianJ;
+    for (iVar = 0; iVar < nVar; iVar++) delete[] jacobianJ[iVar];
+    delete[] jacobianJ;
   }
 
   if (jacobianIi != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] jacobianIi[iVar];
-    delete [] jacobianIi;
+    for (iVar = 0; iVar < nVar; iVar++) delete[] jacobianIi[iVar];
+    delete[] jacobianIi;
   }
 
   if (jacobianIj != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] jacobianIj[iVar];
-    delete [] jacobianIj;
+    for (iVar = 0; iVar < nVar; iVar++) delete[] jacobianIj[iVar];
+    delete[] jacobianIj;
   }
 
   if (jacobianJi != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] jacobianJi[iVar];
-    delete [] jacobianJi;
+    for (iVar = 0; iVar < nVar; iVar++) delete[] jacobianJi[iVar];
+    delete[] jacobianJi;
   }
 
   if (jacobianJj != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] jacobianJj[iVar];
-    delete [] jacobianJj;
+    for (iVar = 0; iVar < nVar; iVar++) delete[] jacobianJj[iVar];
+    delete[] jacobianJj;
   }
 
   restartVars = decltype(restartVars){};
@@ -193,151 +184,146 @@ CSolver::~CSolver() {
   delete verificationSolution;
 }
 
-void CSolver::GetPeriodicCommCountAndType(const CConfig* config,
-                                          unsigned short commType,
-                                          unsigned short &countPerPoint,
-                                          CommType &mpiType,
-                                          unsigned short &icount,
-                                          unsigned short &jcount) const {
+void CSolver::GetPeriodicCommCountAndType(const CConfig* config, unsigned short commType, unsigned short& countPerPoint,
+                                          CommType& mpiType, unsigned short& icount, unsigned short& jcount) const {
   SU2_ZONE_SCOPED
   switch (commType) {
     case PERIODIC_VOLUME:
-      countPerPoint  = 1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = 1;
+      mpiType = CommType::DOUBLE;
       break;
     case PERIODIC_NEIGHBORS:
-      countPerPoint  = 1;
-      mpiType         = CommType::UNSIGNED_SHORT;
+      countPerPoint = 1;
+      mpiType = CommType::UNSIGNED_SHORT;
       break;
     case PERIODIC_RESIDUAL:
-      countPerPoint  = nVar + nVar*nVar + 1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar + nVar * nVar + 1;
+      mpiType = CommType::DOUBLE;
       break;
     case PERIODIC_IMPLICIT:
-      countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
       break;
     case PERIODIC_LAPLACIAN:
-      countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
       break;
     case PERIODIC_MAX_EIG:
-      countPerPoint  = 1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = 1;
+      mpiType = CommType::DOUBLE;
       break;
     case PERIODIC_SENSOR:
-      countPerPoint  = 2;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = 2;
+      mpiType = CommType::DOUBLE;
       break;
     case PERIODIC_SOL_GG:
     case PERIODIC_SOL_GG_R:
-      countPerPoint  = nVar*nDim;
-      mpiType         = CommType::DOUBLE;
-      icount           = nVar;
-      jcount           = nDim;
+      countPerPoint = nVar * nDim;
+      mpiType = CommType::DOUBLE;
+      icount = nVar;
+      jcount = nDim;
       break;
     case PERIODIC_PRIM_GG:
     case PERIODIC_PRIM_GG_R:
-      countPerPoint  = nPrimVarGrad*nDim;
-      mpiType         = CommType::DOUBLE;
-      icount           = nPrimVarGrad;
-      jcount           = nDim;
+      countPerPoint = nPrimVarGrad * nDim;
+      mpiType = CommType::DOUBLE;
+      icount = nPrimVarGrad;
+      jcount = nDim;
       break;
     case PERIODIC_SOL_LS:
     case PERIODIC_SOL_ULS:
     case PERIODIC_SOL_LS_R:
     case PERIODIC_SOL_ULS_R:
-      countPerPoint  = nDim*nDim + nVar*nDim;
-      mpiType         = CommType::DOUBLE;
-      icount           = nVar;
-      jcount           = nDim;
+      countPerPoint = nDim * nDim + nVar * nDim;
+      mpiType = CommType::DOUBLE;
+      icount = nVar;
+      jcount = nDim;
       break;
     case PERIODIC_PRIM_LS:
     case PERIODIC_PRIM_ULS:
     case PERIODIC_PRIM_LS_R:
     case PERIODIC_PRIM_ULS_R:
-      countPerPoint  = nDim*nDim + nPrimVarGrad*nDim;
-      mpiType         = CommType::DOUBLE;
-      icount           = nPrimVarGrad;
-      jcount           = nDim;
+      countPerPoint = nDim * nDim + nPrimVarGrad * nDim;
+      mpiType = CommType::DOUBLE;
+      icount = nPrimVarGrad;
+      jcount = nDim;
       break;
     case PERIODIC_LIM_PRIM_1:
       /*--- Min and max of the solution, min and max of the reconstruction increments. ---*/
-      countPerPoint  = nPrimVarGrad * (HasPeriodicRotation(*config) ? 4 : 2);
-      mpiType         = CommType::DOUBLE;
-      icount           = nPrimVarGrad;
+      countPerPoint = nPrimVarGrad * (HasPeriodicRotation(*config) ? 4 : 2);
+      mpiType = CommType::DOUBLE;
+      icount = nPrimVarGrad;
       break;
     case PERIODIC_LIM_PRIM_2:
-      countPerPoint  = nPrimVarGrad;
-      mpiType         = CommType::DOUBLE;
-      icount           = nPrimVarGrad;
+      countPerPoint = nPrimVarGrad;
+      mpiType = CommType::DOUBLE;
+      icount = nPrimVarGrad;
       break;
     case PERIODIC_LIM_SOL_1:
-      countPerPoint  = nVar*2;
-      mpiType         = CommType::DOUBLE;
-      icount           = nVar;
+      countPerPoint = nVar * 2;
+      mpiType = CommType::DOUBLE;
+      icount = nVar;
       break;
     case PERIODIC_LIM_SOL_2:
-      countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
-      icount           = nVar;
+      countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
+      icount = nVar;
       break;
     default:
-      SU2_MPI::Error("Unrecognized quantity for periodic communication.",
-                     CURRENT_FUNCTION);
+      SU2_MPI::Error("Unrecognized quantity for periodic communication.", CURRENT_FUNCTION);
       break;
   }
 }
 
 namespace PeriodicCommHelpers {
-  CVectorOfMatrix& SelectGradient(CVariable* nodes, unsigned short commType) {
-    switch(commType) {
-      case PERIODIC_PRIM_GG:
-      case PERIODIC_PRIM_LS:
-      case PERIODIC_PRIM_ULS:
-        return nodes->GetGradientPrimitive();
-        break;
-      case PERIODIC_SOL_GG:
-      case PERIODIC_SOL_LS:
-      case PERIODIC_SOL_ULS:
-        return nodes->GetGradient();
-        break;
-      default:
-        return nodes->GetGradientReconstruction();
-        break;
-    }
-  }
-
-  const su2activematrix& SelectField(CVariable* nodes, unsigned short commType) {
-    switch(commType) {
-      case PERIODIC_PRIM_GG:
-      case PERIODIC_PRIM_LS:
-      case PERIODIC_PRIM_ULS:
-      case PERIODIC_PRIM_GG_R:
-      case PERIODIC_PRIM_LS_R:
-      case PERIODIC_PRIM_ULS_R:
-      case PERIODIC_LIM_PRIM_1:
-      case PERIODIC_LIM_PRIM_2:
-        return nodes->GetPrimitive();
-        break;
-      default:
-        return nodes->GetSolution();
-        break;
-    }
-  }
-
-  su2activematrix& SelectLimiter(CVariable* nodes, unsigned short commType) {
-    switch(commType) {
-      case PERIODIC_LIM_PRIM_1:
-      case PERIODIC_LIM_PRIM_2:
-        return nodes->GetLimiterPrimitive();
-        break;
-      default:
-        return nodes->GetLimiter();
-        break;
-    }
+CVectorOfMatrix& SelectGradient(CVariable* nodes, unsigned short commType) {
+  switch (commType) {
+    case PERIODIC_PRIM_GG:
+    case PERIODIC_PRIM_LS:
+    case PERIODIC_PRIM_ULS:
+      return nodes->GetGradientPrimitive();
+      break;
+    case PERIODIC_SOL_GG:
+    case PERIODIC_SOL_LS:
+    case PERIODIC_SOL_ULS:
+      return nodes->GetGradient();
+      break;
+    default:
+      return nodes->GetGradientReconstruction();
+      break;
   }
 }
+
+const su2activematrix& SelectField(CVariable* nodes, unsigned short commType) {
+  switch (commType) {
+    case PERIODIC_PRIM_GG:
+    case PERIODIC_PRIM_LS:
+    case PERIODIC_PRIM_ULS:
+    case PERIODIC_PRIM_GG_R:
+    case PERIODIC_PRIM_LS_R:
+    case PERIODIC_PRIM_ULS_R:
+    case PERIODIC_LIM_PRIM_1:
+    case PERIODIC_LIM_PRIM_2:
+      return nodes->GetPrimitive();
+      break;
+    default:
+      return nodes->GetSolution();
+      break;
+  }
+}
+
+su2activematrix& SelectLimiter(CVariable* nodes, unsigned short commType) {
+  switch (commType) {
+    case PERIODIC_LIM_PRIM_1:
+    case PERIODIC_LIM_PRIM_2:
+      return nodes->GetLimiterPrimitive();
+      break;
+    default:
+      return nodes->GetLimiter();
+      break;
+  }
+}
+}  // namespace PeriodicCommHelpers
 
 bool CSolver::HasPeriodicRotation(const CConfig& config) const {
   if (!rotatePeriodic) return false;
@@ -349,15 +335,13 @@ bool CSolver::HasPeriodicRotation(const CConfig& config) const {
 }
 
 su2activematrix* CSolver::GetPeriodicProjections(const CGeometry& geometry, const CConfig& config) {
-
   if (!HasPeriodicRotation(config)) return nullptr;
 
-  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-  {
+  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     if (periodicProj.empty() && geometry.nPeriodicRecv > 0) {
       for (auto iRecv = 0; iRecv < geometry.nPointPeriodicRecv[geometry.nPeriodicRecv]; ++iRecv)
         periodicProjIndex.emplace(geometry.localPointPeriodicRecv[iRecv], periodicProjIndex.size());
-      periodicProj.resize(periodicProjIndex.size(), 2*nPrimVarGrad);
+      periodicProj.resize(periodicProjIndex.size(), 2 * nPrimVarGrad);
     }
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -365,9 +349,7 @@ su2activematrix* CSolver::GetPeriodicProjections(const CGeometry& geometry, cons
   return &periodicProj;
 }
 
-void CSolver::InitiatePeriodicComms(CGeometry *geometry,
-                                    const CConfig *config,
-                                    unsigned short periodicIndex,
+void CSolver::InitiatePeriodicComms(CGeometry* geometry, const CConfig* config, unsigned short periodicIndex,
                                     unsigned short commType) {
   SU2_ZONE_SCOPED
 
@@ -385,44 +367,48 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
   bool weighted = true;
 
   unsigned short iVar, jVar, iDim;
-  unsigned short nNeighbor       = 0;
+  unsigned short nNeighbor = 0;
   unsigned short countPerPoint = 0;
   CommType mpiType{};
-  unsigned short icount          = nVar;
-  unsigned short jcount          = nVar;
+  unsigned short icount = nVar;
+  unsigned short jcount = nVar;
 
   int iMessage, iSend, nSend;
 
   unsigned long iPoint, msgOffset, bufOffset, iPeriodic;
 
-  auto *diff      = new su2double[nVar];
-  auto *undLapl  = new su2double[nVar];
-  auto *Sol_Min   = new su2double[std::max(nVar, nPrimVarGrad)];
-  auto *Sol_Max   = new su2double[std::max(nVar, nPrimVarGrad)];
-  auto *rotPrimI = new su2double[std::max(nVar, nPrimVar)];
-  auto *rotPrim_j = new su2double[std::max(nVar, nPrimVar)];
+  auto* diff = new su2double[nVar];
+  auto* undLapl = new su2double[nVar];
+  auto* Sol_Min = new su2double[std::max(nVar, nPrimVarGrad)];
+  auto* Sol_Max = new su2double[std::max(nVar, nPrimVarGrad)];
+  auto* rotPrimI = new su2double[std::max(nVar, nPrimVar)];
+  auto* rotPrim_j = new su2double[std::max(nVar, nPrimVar)];
 
   su2double sensorI = 0.0, sensorJ = 0.0, pressureI, pressureJ;
   const su2double *coordI, *coordJ;
   su2double r11, r12, r13, r22, r23A, r23B, r33, weight;
   const su2double *center, *angles, *trans;
-  su2double rotMatrix2D[2][2] = {{1.0,0.0},{0.0,1.0}};
-  su2double rotMatrix3D[3][3] = {{1.0,0.0,0.0},{0.0,1.0,0.0},{0.0,0.0,1.0}};
+  su2double rotMatrix2D[2][2] = {{1.0, 0.0}, {0.0, 1.0}};
+  su2double rotMatrix3D[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
   su2double rotCoordI[3] = {0.0}, rotCoordJ[3] = {0.0};
   su2double translation[3] = {0.0}, distance[3] = {0.0};
   const su2double zeros[3] = {0.0};
   su2activematrix cvector;
 
   auto Rotate = [&](const su2double* origin, const su2double* direction, su2double* rotated) {
-    if(nDim==2) GeometryToolbox::Rotate(rotMatrix2D, origin, direction, rotated);
-    else GeometryToolbox::Rotate(rotMatrix3D, origin, direction, rotated);
+    if (nDim == 2)
+      GeometryToolbox::Rotate(rotMatrix2D, origin, direction, rotated);
+    else
+      GeometryToolbox::Rotate(rotMatrix3D, origin, direction, rotated);
   };
 
   /*--- Rotates, in place, the range [vMin, vMax] of each component of a vector: each term
    of the product with the rotation matrix takes its smallest and its largest value. ---*/
   auto rotateBox = [&](su2double* vMin, su2double* vMax) {
-    if (nDim == 2) GeometryToolbox::RotateBox(rotMatrix2D, vMin, vMax);
-    else GeometryToolbox::RotateBox(rotMatrix3D, vMin, vMax);
+    if (nDim == 2)
+      GeometryToolbox::RotateBox(rotMatrix2D, vMin, vMax);
+    else
+      GeometryToolbox::RotateBox(rotMatrix3D, vMin, vMax);
   };
 
   string markerTag;
@@ -433,8 +419,8 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
   /*--- Allocate buffers for matrices that need rotation. ---*/
 
-  su2activematrix jacBlock(icount,jcount);
-  su2activematrix rotBlock(icount,jcount);
+  su2activematrix jacBlock(icount, jcount);
+  su2activematrix rotBlock(icount, jcount);
 
   /*--- Check to make sure we have created a large enough buffer
    for these comms during preprocessing. It will be reallocated whenever
@@ -445,9 +431,9 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
   /*--- Set some local pointers to make access simpler. ---*/
 
-  su2double *bufDSend = geometry->bufDPeriodicSend;
+  su2double* bufDSend = geometry->bufDPeriodicSend;
 
-  unsigned short *bufSSend = geometry->bufSPeriodicSend;
+  unsigned short* bufSSend = geometry->bufSPeriodicSend;
 
   /*--- Handle the different types of gradient and limiter. ---*/
 
@@ -481,8 +467,8 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
       distIj[iCoordinate] = 0.5 * (capCoordJ[iCoordinate] - capCoordI[iCoordinate]);
 
     for (auto iField = 0u; iField < icount; iField++) {
-      increments[iField] = LimiterHelpers<>::ReconstructionIncrement(nDim, distIj,
-                           gradient[pointI][iField], field(pointI, iField), field(pointJ, iField), kappa);
+      increments[iField] = LimiterHelpers<>::ReconstructionIncrement(
+          nDim, distIj, gradient[pointI][iField], field(pointI, iField), field(pointJ, iField), kappa);
     }
   };
 
@@ -490,13 +476,11 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
    communication buffer in the geometry class. ---*/
 
   if (geometry->nPeriodicSend > 0) {
-
     /*--- Post all non-blocking recvs first before sends. ---*/
 
     geometry->PostPeriodicRecvs(geometry, config, mpiType, countPerPoint);
 
     for (iMessage = 0; iMessage < geometry->nPeriodicSend; iMessage++) {
-
       /*--- Get the offset in the buffer for the start of this message. ---*/
 
       msgOffset = geometry->nPointPeriodicSend[iMessage];
@@ -504,24 +488,22 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
       /*--- Get the number of periodic points we need to
        communicate on the current periodic marker. ---*/
 
-      nSend = (geometry->nPointPeriodicSend[iMessage+1] -
-               geometry->nPointPeriodicSend[iMessage]);
+      nSend = (geometry->nPointPeriodicSend[iMessage + 1] - geometry->nPointPeriodicSend[iMessage]);
 
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (iSend = 0; iSend < nSend; iSend++) {
-
         /*--- Get the local index for this communicated data. We need
          both the node and periodic face index (for rotations). ---*/
 
-        iPoint    = geometry->localPointPeriodicSend[msgOffset  + iSend];
+        iPoint = geometry->localPointPeriodicSend[msgOffset + iSend];
         iPeriodic = geometry->localMarkerPeriodicSend[msgOffset + iSend];
 
         /*--- Retrieve the supplied periodic information. ---*/
 
         markerTag = config->GetMarkerAllTagBound(iPeriodic);
-        center     = config->GetPeriodicRotCenter(markerTag);
-        angles     = config->GetPeriodicRotAngles(markerTag);
-        trans      = config->GetPeriodicTranslation(markerTag);
+        center = config->GetPeriodicRotCenter(markerTag);
+        angles = config->GetPeriodicRotAngles(markerTag);
+        trans = config->GetPeriodicTranslation(markerTag);
 
         /*--- Store (center+trans) as it is constant and will be added. ---*/
 
@@ -538,7 +520,7 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
         /*--- Compute the rotation matrix. Note that the implicit
          ordering is rotation about the x-axis, y-axis, then z-axis. ---*/
 
-        if (nDim==2) {
+        if (nDim == 2) {
           GeometryToolbox::RotationMatrix(psi, rotMatrix2D);
         } else {
           GeometryToolbox::RotationMatrix(theta, phi, psi, rotMatrix3D);
@@ -550,21 +532,19 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
         /*--- Compute the offset in the recv buffer for this point. ---*/
 
-        bufOffset = (msgOffset + iSend)*countPerPoint;
+        bufOffset = (msgOffset + iSend) * countPerPoint;
 
         /*--- Load the send buffers depending on the particular value
          that has been requested for communication. ---*/
 
         switch (commType) {
-
           case PERIODIC_VOLUME:
 
             /*--- Load the volume of the current periodic CV so that
              we can accumulate the total control volume size on all
              periodic faces. ---*/
 
-            bufDSend[bufOffset] = geometry->nodes->GetVolume(iPoint) +
-            geometry->nodes->GetPeriodicVolume(iPoint);
+            bufDSend[bufOffset] = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
 
             break;
 
@@ -572,13 +552,11 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
             nNeighbor = 0;
             for (auto jPoint : geometry->nodes->GetPoints(iPoint)) {
-
               /*--- Check if this neighbor lies on the periodic face so
                that we avoid double counting neighbors on both sides. If
                not, increment the count of neighbors for the donor. ---*/
 
-              if (!geometry->nodes->GetPeriodicBoundary(jPoint))
-                nNeighbor++;
+              if (!geometry->nodes->GetPeriodicBoundary(jPoint)) nNeighbor++;
             }
 
             /*--- Store the number of neighbors in bufffer. ---*/
@@ -593,13 +571,13 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              volume to the other side of the periodic face. ---*/
 
             for (iVar = 0; iVar < nVar; iVar++) {
-              bufDSend[bufOffset+iVar] = linSysRes(iPoint, iVar);
+              bufDSend[bufOffset + iVar] = linSysRes(iPoint, iVar);
             }
 
             /*--- Rotate the momentum components of the residual array. ---*/
 
             if (rotatePeriodic) {
-              Rotate(zeros, &linSysRes(iPoint,1), &bufDSend[bufOffset+1]);
+              Rotate(zeros, &linSysRes(iPoint, 1), &bufDSend[bufOffset + 1]);
             }
             bufOffset += nVar;
 
@@ -613,7 +591,6 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              impact of the point upon itself, J_ii. ---*/
 
             if (implicitPeriodic) {
-
               const auto block = jacobian.GetBlockView(iPoint, iPoint);
 
               for (iVar = 0; iVar < nVar; iVar++) {
@@ -628,15 +605,15 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
               if (rotatePeriodic) {
                 for (iVar = 0; iVar < nVar; iVar++) {
                   if (nDim == 2) {
-                    jacBlock[1][iVar] = rotMatrix2D[0][0]*block(1, iVar) + rotMatrix2D[0][1]*block(2, iVar);
-                    jacBlock[2][iVar] = rotMatrix2D[1][0]*block(1, iVar) + rotMatrix2D[1][1]*block(2, iVar);
+                    jacBlock[1][iVar] = rotMatrix2D[0][0] * block(1, iVar) + rotMatrix2D[0][1] * block(2, iVar);
+                    jacBlock[2][iVar] = rotMatrix2D[1][0] * block(1, iVar) + rotMatrix2D[1][1] * block(2, iVar);
                   } else {
-                    jacBlock[1][iVar] = rotMatrix3D[0][0]*block(1, iVar) + rotMatrix3D[0][1]*block(2, iVar) +
-                                        rotMatrix3D[0][2]*block(3, iVar);
-                    jacBlock[2][iVar] = rotMatrix3D[1][0]*block(1, iVar) + rotMatrix3D[1][1]*block(2, iVar) +
-                                        rotMatrix3D[1][2]*block(3, iVar);
-                    jacBlock[3][iVar] = rotMatrix3D[2][0]*block(1, iVar) + rotMatrix3D[2][1]*block(2, iVar) +
-                                        rotMatrix3D[2][2]*block(3, iVar);
+                    jacBlock[1][iVar] = rotMatrix3D[0][0] * block(1, iVar) + rotMatrix3D[0][1] * block(2, iVar) +
+                                        rotMatrix3D[0][2] * block(3, iVar);
+                    jacBlock[2][iVar] = rotMatrix3D[1][0] * block(1, iVar) + rotMatrix3D[1][1] * block(2, iVar) +
+                                        rotMatrix3D[1][2] * block(3, iVar);
+                    jacBlock[3][iVar] = rotMatrix3D[2][0] * block(1, iVar) + rotMatrix3D[2][1] * block(2, iVar) +
+                                        rotMatrix3D[2][2] * block(3, iVar);
                   }
                 }
 
@@ -645,7 +622,7 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
                 for (auto iRow = 0u; iRow < nVar; iRow++) {
                   su2double rotated[3] = {0.0};
                   Rotate(zeros, &jacBlock[iRow][1], rotated);
-                  for (auto jDim = 0u; jDim < nDim; jDim++) jacBlock[iRow][1+jDim] = rotated[jDim];
+                  for (auto jDim = 0u; jDim < nDim; jDim++) jacBlock[iRow][1 + jDim] = rotated[jDim];
                 }
               }
 
@@ -670,13 +647,13 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              linear solve. ---*/
 
             for (iVar = 0; iVar < nVar; iVar++) {
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolution(iPoint, iVar);
+              bufDSend[bufOffset + iVar] = baseNodes->GetSolution(iPoint, iVar);
             }
 
             /*--- Rotate the momentum components of the solution array. ---*/
 
             if (rotatePeriodic) {
-              Rotate(zeros, &baseNodes->GetSolution(iPoint)[1], &bufDSend[bufOffset+1]);
+              Rotate(zeros, &baseNodes->GetSolution(iPoint)[1], &bufDSend[bufOffset + 1]);
             }
 
             break;
@@ -687,29 +664,25 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              consistently by using the complete control volume info
              from both sides of the periodic face. ---*/
 
-            for (iVar = 0; iVar < nVar; iVar++)
-              undLapl[iVar] = 0.0;
+            for (iVar = 0; iVar < nVar; iVar++) undLapl[iVar] = 0.0;
 
             for (auto jPoint : geometry->nodes->GetPoints(iPoint)) {
-
               /*--- Avoid periodic boundary points so that we do not
                duplicate edges on both sides of the periodic BC. ---*/
 
               if (!geometry->nodes->GetPeriodicBoundary(jPoint)) {
-
                 /*--- Solution differences ---*/
 
                 for (iVar = 0; iVar < nVar; iVar++)
-                diff[iVar] = (baseNodes->GetSolution(iPoint, iVar) -
-                              baseNodes->GetSolution(jPoint,iVar));
+                  diff[iVar] = (baseNodes->GetSolution(iPoint, iVar) - baseNodes->GetSolution(jPoint, iVar));
 
                 /*--- Correction for compressible flows (use enthalpy) ---*/
 
                 if (!(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE)) {
-                  pressureI   = baseNodes->GetPressure(iPoint);
-                  pressureJ   = baseNodes->GetPressure(jPoint);
-                  diff[nVar-1] = ((baseNodes->GetSolution(iPoint,nVar-1) + pressureI) -
-                                  (baseNodes->GetSolution(jPoint,nVar-1) + pressureJ));
+                  pressureI = baseNodes->GetPressure(iPoint);
+                  pressureJ = baseNodes->GetPressure(jPoint);
+                  diff[nVar - 1] = ((baseNodes->GetSolution(iPoint, nVar - 1) + pressureI) -
+                                    (baseNodes->GetSolution(jPoint, nVar - 1) + pressureJ));
                 }
 
                 boundaryI = geometry->nodes->GetPhysicalBoundary(iPoint);
@@ -719,9 +692,8 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
                 /*--- iPoint inside the domain, jPoint on the boundary ---*/
 
                 if (!boundaryI || boundaryJ) {
-                  if (geometry->nodes->GetDomain(iPoint)){
-                    for (iVar = 0; iVar< nVar; iVar++)
-                    undLapl[iVar] -= diff[iVar];
+                  if (geometry->nodes->GetDomain(iPoint)) {
+                    for (iVar = 0; iVar < nVar; iVar++) undLapl[iVar] -= diff[iVar];
                   }
                 }
               }
@@ -729,13 +701,12 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
             /*--- Store the components to be communicated in the buffer. ---*/
 
-            for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = undLapl[iVar];
+            for (iVar = 0; iVar < nVar; iVar++) bufDSend[bufOffset + iVar] = undLapl[iVar];
 
             /*--- Rotate the momentum components of the Laplacian. ---*/
 
             if (rotatePeriodic) {
-              Rotate(zeros, &undLapl[1], &bufDSend[bufOffset+1]);
+              Rotate(zeros, &undLapl[1], &bufDSend[bufOffset + 1]);
             }
 
             break;
@@ -755,9 +726,9 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              consistently using info from the entire control volume
              on both sides of the periodic face. ---*/
 
-            sensorI = 0; sensorJ = 0;
+            sensorI = 0;
+            sensorJ = 0;
             for (auto jPoint : geometry->nodes->GetPoints(iPoint)) {
-
               /*--- Avoid halos and boundary points so that we don't
                duplicate edges on both sides of the periodic BC. ---*/
 
@@ -787,7 +758,6 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
                   sensorJ += (pressureI + pressureJ);
                 }
               }
-
             }
 
             /*--- Store the sensor increments to buffer. After summing
@@ -825,13 +795,13 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
             if (rotatePeriodic) {
               for (iDim = 0; iDim < nDim; iDim++) {
                 su2double dDiDim[3] = {0.0};
-                for (iVar = 1; iVar < 1+nDim; ++iVar) {
-                  dDiDim[iVar-1] = rotBlock(iVar, iDim);
+                for (iVar = 1; iVar < 1 + nDim; ++iVar) {
+                  dDiDim[iVar - 1] = rotBlock(iVar, iDim);
                 }
                 su2double rotated[3] = {0.0};
                 Rotate(zeros, dDiDim, rotated);
-                for (iVar = 1; iVar < 1+nDim; ++iVar) {
-                  rotBlock(iVar, iDim) = rotated[iVar-1];
+                for (iVar = 1; iVar < 1 + nDim; ++iVar) {
+                  rotBlock(iVar, iDim) = rotated[iVar - 1];
                 }
               }
             }
@@ -840,16 +810,20 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
             for (iVar = 0; iVar < icount; iVar++) {
               for (iDim = 0; iDim < nDim; iDim++) {
-                bufDSend[bufOffset+iVar*nDim+iDim] = rotBlock[iVar][iDim];
+                bufDSend[bufOffset + iVar * nDim + iDim] = rotBlock[iVar][iDim];
               }
             }
 
             break;
 
-          case PERIODIC_SOL_LS: case PERIODIC_SOL_ULS:
-          case PERIODIC_SOL_LS_R: case PERIODIC_SOL_ULS_R:
-          case PERIODIC_PRIM_LS: case PERIODIC_PRIM_ULS:
-          case PERIODIC_PRIM_LS_R: case PERIODIC_PRIM_ULS_R:
+          case PERIODIC_SOL_LS:
+          case PERIODIC_SOL_ULS:
+          case PERIODIC_SOL_LS_R:
+          case PERIODIC_SOL_ULS_R:
+          case PERIODIC_PRIM_LS:
+          case PERIODIC_PRIM_ULS:
+          case PERIODIC_PRIM_LS_R:
+          case PERIODIC_PRIM_ULS_R:
 
             /*--- For L-S gradient calculations with rotational periodicity,
              we will need to rotate the x,y,z components. To make the process
@@ -859,7 +833,7 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
             /*--- Set a flag for unweighted or weighted least-squares. ---*/
 
-            switch(commType) {
+            switch (commType) {
               case PERIODIC_SOL_ULS:
               case PERIODIC_SOL_ULS_R:
               case PERIODIC_PRIM_ULS:
@@ -885,27 +859,29 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
             /*--- Get conservative solution and rotate if necessary. ---*/
 
-            for (iVar = 0; iVar < icount; iVar++)
-              rotPrimI[iVar] = field(iPoint, iVar);
+            for (iVar = 0; iVar < icount; iVar++) rotPrimI[iVar] = field(iPoint, iVar);
 
             if (rotatePeriodic) {
-              Rotate(zeros, &field(iPoint,1), &rotPrimI[1]);
+              Rotate(zeros, &field(iPoint, 1), &rotPrimI[1]);
             }
 
             /*--- Inizialization of variables ---*/
 
-            cvector.resize(icount,nDim) = su2double(0.0);
+            cvector.resize(icount, nDim) = su2double(0.0);
 
-            r11 = 0.0;   r12 = 0.0;   r22 = 0.0;
-            r13 = 0.0; r23A = 0.0; r23B = 0.0;  r33 = 0.0;
+            r11 = 0.0;
+            r12 = 0.0;
+            r22 = 0.0;
+            r13 = 0.0;
+            r23A = 0.0;
+            r23B = 0.0;
+            r33 = 0.0;
 
             for (auto jPoint : geometry->nodes->GetPoints(iPoint)) {
-
               /*--- Avoid periodic boundary points so that we do not
                duplicate edges on both sides of the periodic BC. ---*/
 
               if (!geometry->nodes->GetPeriodicBoundary(jPoint)) {
-
                 /*--- Get coordinates for the neighbor point. ---*/
 
                 coordJ = geometry->nodes->GetCoord(jPoint);
@@ -920,11 +896,10 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
                 /*--- Get conservative solution and rotate if necessary. ---*/
 
-                for (iVar = 0; iVar < icount; iVar++)
-                  rotPrim_j[iVar] = field(jPoint,iVar);
+                for (iVar = 0; iVar < icount; iVar++) rotPrim_j[iVar] = field(jPoint, iVar);
 
                 if (rotatePeriodic) {
-                  Rotate(zeros, &field(jPoint,1), &rotPrim_j[1]);
+                  Rotate(zeros, &field(jPoint, 1), &rotPrim_j[1]);
                 }
 
                 if (weighted) {
@@ -936,32 +911,23 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
                 /*--- Sumations for entries of upper triangular matrix R ---*/
 
                 if (weight != 0.0) {
-
-                  r11 += ((rotCoordJ[0]-rotCoordI[0])*
-                          (rotCoordJ[0]-rotCoordI[0])/weight);
-                  r12 += ((rotCoordJ[0]-rotCoordI[0])*
-                          (rotCoordJ[1]-rotCoordI[1])/weight);
-                  r22 += ((rotCoordJ[1]-rotCoordI[1])*
-                          (rotCoordJ[1]-rotCoordI[1])/weight);
+                  r11 += ((rotCoordJ[0] - rotCoordI[0]) * (rotCoordJ[0] - rotCoordI[0]) / weight);
+                  r12 += ((rotCoordJ[0] - rotCoordI[0]) * (rotCoordJ[1] - rotCoordI[1]) / weight);
+                  r22 += ((rotCoordJ[1] - rotCoordI[1]) * (rotCoordJ[1] - rotCoordI[1]) / weight);
 
                   if (nDim == 3) {
-                    r13   += ((rotCoordJ[0]-rotCoordI[0])*
-                              (rotCoordJ[2]-rotCoordI[2])/weight);
-                    r23A += ((rotCoordJ[1]-rotCoordI[1])*
-                              (rotCoordJ[2]-rotCoordI[2])/weight);
-                    r23B += ((rotCoordJ[0]-rotCoordI[0])*
-                              (rotCoordJ[2]-rotCoordI[2])/weight);
-                    r33   += ((rotCoordJ[2]-rotCoordI[2])*
-                              (rotCoordJ[2]-rotCoordI[2])/weight);
+                    r13 += ((rotCoordJ[0] - rotCoordI[0]) * (rotCoordJ[2] - rotCoordI[2]) / weight);
+                    r23A += ((rotCoordJ[1] - rotCoordI[1]) * (rotCoordJ[2] - rotCoordI[2]) / weight);
+                    r23B += ((rotCoordJ[0] - rotCoordI[0]) * (rotCoordJ[2] - rotCoordI[2]) / weight);
+                    r33 += ((rotCoordJ[2] - rotCoordI[2]) * (rotCoordJ[2] - rotCoordI[2]) / weight);
                   }
 
                   /*--- Entries of c:= transpose(A)*b ---*/
 
                   for (iVar = 0; iVar < icount; iVar++)
-                  for (iDim = 0; iDim < nDim; iDim++)
-                  cvector(iVar,iDim) += ((rotCoordJ[iDim]-rotCoordI[iDim])*
-                                          (rotPrim_j[iVar]-rotPrimI[iVar])/weight);
-
+                    for (iDim = 0; iDim < nDim; iDim++)
+                      cvector(iVar, iDim) +=
+                          ((rotCoordJ[iDim] - rotCoordI[iDim]) * (rotPrim_j[iVar] - rotPrimI[iVar]) / weight);
                 }
               }
             }
@@ -972,28 +938,41 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              calculation for each periodic point. ---*/
 
             if (nDim == 2) {
-              bufDSend[bufOffset] = r11;   bufOffset++;
-              bufDSend[bufOffset] = r12;   bufOffset++;
-              bufDSend[bufOffset] = 0.0;   bufOffset++;
-              bufDSend[bufOffset] = r22;   bufOffset++;
+              bufDSend[bufOffset] = r11;
+              bufOffset++;
+              bufDSend[bufOffset] = r12;
+              bufOffset++;
+              bufDSend[bufOffset] = 0.0;
+              bufOffset++;
+              bufDSend[bufOffset] = r22;
+              bufOffset++;
             }
             if (nDim == 3) {
-              bufDSend[bufOffset] = r11;   bufOffset++;
-              bufDSend[bufOffset] = r12;   bufOffset++;
-              bufDSend[bufOffset] = r13;   bufOffset++;
+              bufDSend[bufOffset] = r11;
+              bufOffset++;
+              bufDSend[bufOffset] = r12;
+              bufOffset++;
+              bufDSend[bufOffset] = r13;
+              bufOffset++;
 
-              bufDSend[bufOffset] = 0.0;   bufOffset++;
-              bufDSend[bufOffset] = r22;   bufOffset++;
-              bufDSend[bufOffset] = r23A; bufOffset++;
+              bufDSend[bufOffset] = 0.0;
+              bufOffset++;
+              bufDSend[bufOffset] = r22;
+              bufOffset++;
+              bufDSend[bufOffset] = r23A;
+              bufOffset++;
 
-              bufDSend[bufOffset] = 0.0;   bufOffset++;
-              bufDSend[bufOffset] = r23B; bufOffset++;
-              bufDSend[bufOffset] = r33;   bufOffset++;
+              bufDSend[bufOffset] = 0.0;
+              bufOffset++;
+              bufDSend[bufOffset] = r23B;
+              bufOffset++;
+              bufDSend[bufOffset] = r33;
+              bufOffset++;
             }
 
             for (iVar = 0; iVar < icount; iVar++) {
               for (iDim = 0; iDim < nDim; iDim++) {
-                bufDSend[bufOffset] = cvector(iVar,iDim);
+                bufDSend[bufOffset] = cvector(iVar, iDim);
                 bufOffset++;
               }
             }
@@ -1026,14 +1005,14 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
             }
 
             for (iVar = 0; iVar < icount; iVar++) {
-              bufDSend[bufOffset+iVar]        = Sol_Min[iVar];
-              bufDSend[bufOffset+icount+iVar] = Sol_Max[iVar];
+              bufDSend[bufOffset + iVar] = Sol_Min[iVar];
+              bufDSend[bufOffset + icount + iVar] = Sol_Max[iVar];
             }
 
             /*--- Preserve the original arithmetic for translational periodicity, including its AD recording. ---*/
             if (rotatePeriodic && !rotation) {
-              Rotate(zeros, &Sol_Min[1], &bufDSend[bufOffset+1]);
-              Rotate(zeros, &Sol_Max[1], &bufDSend[bufOffset+icount+1]);
+              Rotate(zeros, &Sol_Min[1], &bufDSend[bufOffset + 1]);
+              Rotate(zeros, &Sol_Max[1], &bufDSend[bufOffset + icount + 1]);
             }
 
             /*--- The limiters of the velocity components cannot be compared across a rotation
@@ -1042,10 +1021,8 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              part rotated, the periodic match then computes its limiters with the complete
              stencil. Without rotation these are zero, i.e. they have no effect. ---*/
 
-            if ((commType == PERIODIC_LIM_PRIM_1) && (countPerPoint == 4*icount)) {
-
-              for (auto iField = 0u; iField < icount; iField++)
-                Sol_Min[iField] = Sol_Max[iField] = 0.0;
+            if ((commType == PERIODIC_LIM_PRIM_1) && (countPerPoint == 4 * icount)) {
+              for (auto iField = 0u; iField < icount; iField++) Sol_Min[iField] = Sol_Max[iField] = 0.0;
 
               if (rotation) {
                 for (auto jPoint : geometry->nodes->GetPoints(iPoint)) {
@@ -1055,8 +1032,8 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
               }
 
               for (auto iField = 0u; iField < icount; iField++) {
-                bufDSend[bufOffset+2*icount+iField] = Sol_Min[iField];
-                bufDSend[bufOffset+3*icount+iField] = Sol_Max[iField];
+                bufDSend[bufOffset + 2 * icount + iField] = Sol_Min[iField];
+                bufDSend[bufOffset + 3 * icount + iField] = Sol_Max[iField];
               }
             }
 
@@ -1070,7 +1047,7 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
              found for a node on a periodic face and stores it. ---*/
 
             for (iVar = 0; iVar < icount; iVar++) {
-              bufDSend[bufOffset+iVar] = limiter(iPoint, iVar);
+              bufDSend[bufOffset + iVar] = limiter(iPoint, iVar);
             }
 
             /*--- The limiters of the velocity components cannot be compared across a rotation,
@@ -1079,16 +1056,15 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
 
             if (rotation) {
               for (auto iCoordinate = 0u; iCoordinate < nDim; iCoordinate++)
-                bufDSend[bufOffset+1+iCoordinate] = std::numeric_limits<passivedouble>::max();
+                bufDSend[bufOffset + 1 + iCoordinate] = std::numeric_limits<passivedouble>::max();
             } else if (rotatePeriodic) {
-              Rotate(zeros, &limiter(iPoint,1), &bufDSend[bufOffset+1]);
+              Rotate(zeros, &limiter(iPoint, 1), &bufDSend[bufOffset + 1]);
             }
 
             break;
 
           default:
-            SU2_MPI::Error("Unrecognized quantity for periodic communication.",
-                           CURRENT_FUNCTION);
+            SU2_MPI::Error("Unrecognized quantity for periodic communication.", CURRENT_FUNCTION);
             break;
         }
       }
@@ -1097,22 +1073,18 @@ void CSolver::InitiatePeriodicComms(CGeometry *geometry,
       /*--- Launch the point-to-point MPI send for this message. ---*/
 
       geometry->PostPeriodicSends(geometry, config, mpiType, countPerPoint, iMessage);
-
     }
   }
 
-  delete [] diff;
-  delete [] undLapl;
-  delete [] Sol_Min;
-  delete [] Sol_Max;
-  delete [] rotPrimI;
-  delete [] rotPrim_j;
-
+  delete[] diff;
+  delete[] undLapl;
+  delete[] Sol_Min;
+  delete[] Sol_Max;
+  delete[] rotPrimI;
+  delete[] rotPrim_j;
 }
 
-void CSolver::CompletePeriodicComms(CGeometry *geometry,
-                                    const CConfig *config,
-                                    unsigned short periodicIndex,
+void CSolver::CompletePeriodicComms(CGeometry* geometry, const CConfig* config, unsigned short periodicIndex,
                                     unsigned short commType) {
   SU2_ZONE_SCOPED
 
@@ -1138,22 +1110,21 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
   /*--- Status is global so all threads can see the result of Waitany. ---*/
   static SU2_MPI::Status status;
 
-  auto *diff = new su2double[nVar];
+  auto* diff = new su2double[nVar];
 
   su2double timeStep, volume;
 
-  su2double **valJacobianI = nullptr;
+  su2double** valJacobianI = nullptr;
   if ((commType == PERIODIC_RESIDUAL) && implicitPeriodic) {
-    valJacobianI = new su2double* [nVar];
-    for (iVar = 0; iVar < nVar; iVar++)
-      valJacobianI[iVar] = new su2double [nVar];
+    valJacobianI = new su2double*[nVar];
+    for (iVar = 0; iVar < nVar; iVar++) valJacobianI[iVar] = new su2double[nVar];
   }
 
   /*--- Set some local pointers to make access simpler. ---*/
 
-  const su2double *bufDRecv = geometry->bufDPeriodicRecv;
+  const su2double* bufDRecv = geometry->bufDPeriodicRecv;
 
-  const unsigned short *bufSRecv = geometry->bufSPeriodicRecv;
+  const unsigned short* bufSRecv = geometry->bufSPeriodicRecv;
 
   /*--- Handle the different types of gradient and limiter. ---*/
 
@@ -1164,9 +1135,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
    location within the local class data structures. ---*/
 
   if (geometry->nPeriodicRecv > 0) {
-
     for (iMessage = 0; iMessage < geometry->nPeriodicRecv; iMessage++) {
-
       /*--- For efficiency, recv the messages dynamically based on
        the order they arrive. ---*/
 
@@ -1191,15 +1160,13 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 
       /*--- Get the number of packets to be received in this message. ---*/
 
-      nRecv = (geometry->nPointPeriodicRecv[jRecv+1] -
-               geometry->nPointPeriodicRecv[jRecv]);
+      nRecv = (geometry->nPointPeriodicRecv[jRecv + 1] - geometry->nPointPeriodicRecv[jRecv]);
 
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (iRecv = 0; iRecv < nRecv; iRecv++) {
-
         /*--- Get the local index for this communicated data. ---*/
 
-        iPoint    = geometry->localPointPeriodicRecv[msgOffset  + iRecv];
+        iPoint = geometry->localPointPeriodicRecv[msgOffset + iRecv];
         iPeriodic = geometry->localMarkerPeriodicRecv[msgOffset + iRecv];
 
         /*--- While all periodic face data was accumulated, we only store
@@ -1207,24 +1174,20 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
          inefficient when we have multiple pairs of periodic faces, but
          it simplifies the communications. ---*/
 
-        if ((iPeriodic == periodicIndex) ||
-            (iPeriodic == periodicIndex + nPeriodic/2)) {
-
+        if ((iPeriodic == periodicIndex) || (iPeriodic == periodicIndex + nPeriodic / 2)) {
           /*--- Compute the offset in the recv buffer for this point. ---*/
 
-          bufOffset = (msgOffset + iRecv)*countPerPoint;
+          bufOffset = (msgOffset + iRecv) * countPerPoint;
 
           /*--- Store the data correctly depending on the quantity. ---*/
 
           switch (commType) {
-
             case PERIODIC_VOLUME:
 
               /*--- The periodic points need to keep track of their
                total volume spread across the periodic faces. ---*/
 
-              volume = (bufDRecv[bufOffset] +
-                        geometry->nodes->GetPeriodicVolume(iPoint));
+              volume = (bufDRecv[bufOffset] + geometry->nodes->GetPeriodicVolume(iPoint));
               geometry->nodes->SetPeriodicVolume(iPoint, volume);
 
               break;
@@ -1233,8 +1196,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 
               /*--- Store the extra neighbors on the periodic face. ---*/
 
-              nNeighbor = (geometry->nodes->GetnNeighbor(iPoint) +
-                           bufSRecv[bufOffset]);
+              nNeighbor = (geometry->nodes->GetnNeighbor(iPoint) + bufSRecv[bufOffset]);
               geometry->nodes->SetnNeighbor(iPoint, nNeighbor);
 
               break;
@@ -1250,8 +1212,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
                value and keep the minimum in order to be conservative. ---*/
 
               timeStep = baseNodes->GetDeltaTime(iPoint);
-              if (bufDRecv[bufOffset] < timeStep)
-                baseNodes->SetDeltaTime(iPoint,bufDRecv[bufOffset]);
+              if (bufDRecv[bufOffset] < timeStep) baseNodes->SetDeltaTime(iPoint, bufDRecv[bufOffset]);
               bufOffset++;
 
               /*--- For implicit integration, we choose the first
@@ -1263,7 +1224,6 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
                the linear solve. ---*/
 
               if (implicitPeriodic) {
-
                 for (iVar = 0; iVar < nVar; iVar++) {
                   for (jVar = 0; jVar < nVar; jVar++) {
                     valJacobianI[iVar][jVar] = bufDRecv[bufOffset];
@@ -1273,13 +1233,12 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 
                 jacobian.AddBlock2Diag(iPoint, valJacobianI);
 
-                if (iPeriodic == periodicIndex + nPeriodic/2) {
+                if (iPeriodic == periodicIndex + nPeriodic / 2) {
                   for (iVar = 0; iVar < nVar; iVar++) {
                     linSysRes(iPoint, iVar) = 0.0;
                     jacobian.DeleteValsRowi(iPoint, iVar);
                   }
                 }
-
               }
 
               break;
@@ -1293,9 +1252,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
                we are updating the solution at the passive nodes
                using the new solution from the master. ---*/
 
-              if ((implicitPeriodic) &&
-                  (iPeriodic == periodicIndex + nPeriodic/2)) {
-
+              if ((implicitPeriodic) && (iPeriodic == periodicIndex + nPeriodic / 2)) {
                 /*--- Directly set the solution on the passive periodic
                  face that is provided from the master. ---*/
 
@@ -1304,7 +1261,6 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
                   baseNodes->SetSolutionOld(iPoint, iVar, bufDRecv[bufOffset]);
                   bufOffset++;
                 }
-
               }
 
               break;
@@ -1314,8 +1270,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
               /*--- Adjust the undivided Laplacian. The accumulation was
                with a subtraction before communicating, so now just add. ---*/
 
-              for (iVar = 0; iVar < nVar; iVar++)
-                baseNodes->AddUndLapl(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+              for (iVar = 0; iVar < nVar; iVar++) baseNodes->AddUndLapl(iPoint, iVar, bufDRecv[bufOffset + iVar]);
 
               break;
 
@@ -1323,7 +1278,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 
               /*--- Simple accumulation of the max eig on periodic faces. ---*/
 
-              baseNodes->AddLambda(iPoint,bufDRecv[bufOffset]);
+              baseNodes->AddLambda(iPoint, bufDRecv[bufOffset]);
 
               break;
 
@@ -1351,14 +1306,18 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 
               for (iVar = 0; iVar < icount; iVar++)
                 for (iDim = 0; iDim < nDim; iDim++)
-                  gradient(iPoint, iVar, iDim) += bufDRecv[bufOffset+iVar*nDim+iDim];
+                  gradient(iPoint, iVar, iDim) += bufDRecv[bufOffset + iVar * nDim + iDim];
 
               break;
 
-            case PERIODIC_SOL_LS: case PERIODIC_SOL_ULS:
-            case PERIODIC_SOL_LS_R: case PERIODIC_SOL_ULS_R:
-            case PERIODIC_PRIM_LS: case PERIODIC_PRIM_ULS:
-            case PERIODIC_PRIM_LS_R: case PERIODIC_PRIM_ULS_R:
+            case PERIODIC_SOL_LS:
+            case PERIODIC_SOL_ULS:
+            case PERIODIC_SOL_LS_R:
+            case PERIODIC_SOL_ULS_R:
+            case PERIODIC_PRIM_LS:
+            case PERIODIC_PRIM_ULS:
+            case PERIODIC_PRIM_LS_R:
+            case PERIODIC_PRIM_ULS_R:
 
               /*--- For L-S, we build the upper triangular matrix and the
                r.h.s. vector by accumulating from all periodic partial
@@ -1366,7 +1325,7 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 
               for (iDim = 0; iDim < nDim; iDim++) {
                 for (jDim = 0; jDim < nDim; jDim++) {
-                  baseNodes->AddRmatrix(iPoint, iDim,jDim,bufDRecv[bufOffset]);
+                  baseNodes->AddRmatrix(iPoint, iDim, jDim, bufDRecv[bufOffset]);
                   bufOffset++;
                 }
               }
@@ -1387,30 +1346,28 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
                be concluded on "our" side to account for "our" neighbors. ---*/
 
               for (iVar = 0; iVar < icount; iVar++) {
-
                 /*--- Solution minimum. ---*/
 
-                su2double solutionMin = min(baseNodes->GetSolutionMin()(iPoint, iVar),
-                                             bufDRecv[bufOffset+iVar]);
+                su2double solutionMin = min(baseNodes->GetSolutionMin()(iPoint, iVar), bufDRecv[bufOffset + iVar]);
                 baseNodes->GetSolutionMin()(iPoint, iVar) = solutionMin;
 
                 /*--- Solution maximum. ---*/
 
-                su2double solutionMax = max(baseNodes->GetSolutionMax()(iPoint, iVar),
-                                             bufDRecv[bufOffset+icount+iVar]);
+                su2double solutionMax =
+                    max(baseNodes->GetSolutionMax()(iPoint, iVar), bufDRecv[bufOffset + icount + iVar]);
                 baseNodes->GetSolutionMax()(iPoint, iVar) = solutionMax;
               }
 
               /*--- Min/max reconstruction increments over the edges of the periodic match,
                used to start the search over "our" edges (only with rotation). ---*/
 
-              if ((commType == PERIODIC_LIM_PRIM_1) && (countPerPoint == 4*icount) && !periodicProj.empty()) {
+              if ((commType == PERIODIC_LIM_PRIM_1) && (countPerPoint == 4 * icount) && !periodicProj.empty()) {
                 auto* projections = GetPeriodicProjection(iPoint);
                 assert(projections != nullptr);
                 for (auto iField = 0u; iField < icount; iField++) {
-                  projections[iField] = min(projections[iField], bufDRecv[bufOffset+2*icount+iField]);
-                  projections[icount+iField] = max(projections[icount+iField],
-                                                   bufDRecv[bufOffset+3*icount+iField]);
+                  projections[iField] = min(projections[iField], bufDRecv[bufOffset + 2 * icount + iField]);
+                  projections[icount + iField] =
+                      max(projections[icount + iField], bufDRecv[bufOffset + 3 * icount + iField]);
                 }
               }
 
@@ -1423,16 +1380,14 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
                faces for the limiter, and store the proper min value. ---*/
 
               for (iVar = 0; iVar < icount; iVar++)
-                limiter(iPoint, iVar) = min(limiter(iPoint, iVar), bufDRecv[bufOffset+iVar]);
+                limiter(iPoint, iVar) = min(limiter(iPoint, iVar), bufDRecv[bufOffset + iVar]);
 
               break;
 
             default:
 
-              SU2_MPI::Error("Unrecognized quantity for periodic communication.",
-                             CURRENT_FUNCTION);
+              SU2_MPI::Error("Unrecognized quantity for periodic communication.", CURRENT_FUNCTION);
               break;
-
           }
         }
       }
@@ -1448,121 +1403,119 @@ void CSolver::CompletePeriodicComms(CGeometry *geometry,
 #endif
   }
 
-  delete [] diff;
+  delete[] diff;
 
   if (valJacobianI)
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete [] valJacobianI[iVar];
-  delete [] valJacobianI;
-
+    for (iVar = 0; iVar < nVar; iVar++) delete[] valJacobianI[iVar];
+  delete[] valJacobianI;
 }
 
-void CSolver::GetCommCountAndType(const CConfig* config,
-                                  MpiQuantities commType,
-                                  unsigned short &countPerPoint,
-                                  CommType &mpiType) const {
+void CSolver::GetCommCountAndType(const CConfig* config, MpiQuantities commType, unsigned short& countPerPoint,
+                                  CommType& mpiType) const {
   SU2_ZONE_SCOPED
   switch (commType) {
     case MpiQuantities::SOLUTION:
     case MpiQuantities::SOLUTION_OLD:
     case MpiQuantities::UNDIVIDED_LAPLACIAN:
     case MpiQuantities::SOLUTION_LIMITER:
-      countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::MAX_EIGENVALUE:
     case MpiQuantities::SENSOR:
-      countPerPoint  = 1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = 1;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::SOLUTION_GRADIENT:
     case MpiQuantities::SOLUTION_GRAD_REC:
-      countPerPoint  = nVar*nDim;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar * nDim;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::PRIMITIVE_GRADIENT:
     case MpiQuantities::PRIMITIVE_GRAD_REC:
-      countPerPoint  = nPrimVarGrad*nDim;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nPrimVarGrad * nDim;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::PRIMITIVE_LIMITER:
-      countPerPoint  = nPrimVarGrad;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nPrimVarGrad;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::SOLUTION_EDDY:
-      countPerPoint  = nVar+1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar + 1;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::STOCH_SOURCE_LANG:
-      countPerPoint  = nDim;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nDim;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::DES_LENGTHSCALE:
-      countPerPoint  = 1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = 1;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::SOLUTION_FEA:
       if (config->GetTimeDomain())
-        countPerPoint  = nVar*3;
+        countPerPoint = nVar * 3;
       else
-        countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
+        countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::AUXVAR_GRADIENT:
-      countPerPoint  = nDim*baseNodes->GetnAuxVar();
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nDim * baseNodes->GetnAuxVar();
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::MESH_DISPLACEMENTS:
-      countPerPoint  = nDim;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nDim;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::SOLUTION_TIME_N:
-      countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::SOLUTION_TIME_N1:
-      countPerPoint  = nVar;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nVar;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::MOM_COEFF:
-      countPerPoint  = 1;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = 1;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::MOM_CORRECTION:
-      countPerPoint  = nDim;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nDim;
+      mpiType = CommType::DOUBLE;
       break;
     case MpiQuantities::HBYA_CORRECTION:
-      countPerPoint  = nDim;
-      mpiType         = CommType::DOUBLE;
+      countPerPoint = nDim;
+      mpiType = CommType::DOUBLE;
       break;
     default:
-      SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.",
-                     CURRENT_FUNCTION);
+      SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.", CURRENT_FUNCTION);
       break;
   }
 }
 
 namespace CommHelpers {
-  CVectorOfMatrix& SelectGradient(CVariable* nodes, MpiQuantities commType) {
-    switch(commType) {
-      case MpiQuantities::SOLUTION_GRAD_REC: return nodes->GetGradientReconstruction();
-      case MpiQuantities::PRIMITIVE_GRADIENT: return nodes->GetGradientPrimitive();
-      case MpiQuantities::PRIMITIVE_GRAD_REC: return nodes->GetGradientReconstruction();
-      case MpiQuantities::AUXVAR_GRADIENT: return nodes->GetAuxVarGradient();
-      default: return nodes->GetGradient();
-    }
-  }
-
-  su2activematrix& SelectLimiter(CVariable* nodes, MpiQuantities commType) {
-    if (commType == MpiQuantities::PRIMITIVE_LIMITER) return nodes->GetLimiterPrimitive();
-    return nodes->GetLimiter();
+CVectorOfMatrix& SelectGradient(CVariable* nodes, MpiQuantities commType) {
+  switch (commType) {
+    case MpiQuantities::SOLUTION_GRAD_REC:
+      return nodes->GetGradientReconstruction();
+    case MpiQuantities::PRIMITIVE_GRADIENT:
+      return nodes->GetGradientPrimitive();
+    case MpiQuantities::PRIMITIVE_GRAD_REC:
+      return nodes->GetGradientReconstruction();
+    case MpiQuantities::AUXVAR_GRADIENT:
+      return nodes->GetAuxVarGradient();
+    default:
+      return nodes->GetGradient();
   }
 }
 
-void CSolver::InitiateComms(CGeometry *geometry,
-                            const CConfig *config,
-                            MpiQuantities commType) {
+su2activematrix& SelectLimiter(CVariable* nodes, MpiQuantities commType) {
+  if (commType == MpiQuantities::PRIMITIVE_LIMITER) return nodes->GetLimiterPrimitive();
+  return nodes->GetLimiter();
+}
+}  // namespace CommHelpers
+
+void CSolver::InitiateComms(CGeometry* geometry, const CConfig* config, MpiQuantities commType) {
   SU2_ZONE_SCOPED
 
   /*--- Local variables ---*/
@@ -1588,7 +1541,7 @@ void CSolver::InitiateComms(CGeometry *geometry,
 
   /*--- Set some local pointers to make access simpler. ---*/
 
-  su2double *bufDSend = geometry->bufDP2PSend;
+  su2double* bufDSend = geometry->bufDP2PSend;
 
   /*--- Handle the different types of gradient and limiter. ---*/
 
@@ -1600,62 +1553,54 @@ void CSolver::InitiateComms(CGeometry *geometry,
    communication buffer in the geometry class. ---*/
 
   if (geometry->nP2PSend > 0) {
-
     /*--- Post all non-blocking recvs first before sends. ---*/
 
     geometry->PostP2PRecvs(geometry, config, mpiType, countPerPoint, false);
 
     for (iMessage = 0; iMessage < geometry->nP2PSend; iMessage++) {
-
       /*--- Get the offset in the buffer for the start of this message. ---*/
 
       msgOffset = geometry->nPointP2PSend[iMessage];
 
       /*--- Total count can include multiple pieces of data per element. ---*/
 
-      nSend = (geometry->nPointP2PSend[iMessage+1] -
-               geometry->nPointP2PSend[iMessage]);
+      nSend = (geometry->nPointP2PSend[iMessage + 1] - geometry->nPointP2PSend[iMessage]);
 
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (iSend = 0; iSend < nSend; iSend++) {
-
         /*--- Get the local index for this communicated data. ---*/
 
         iPoint = geometry->localPointP2PSend[msgOffset + iSend];
 
         /*--- Compute the offset in the recv buffer for this point. ---*/
 
-        bufOffset = (msgOffset + iSend)*countPerPoint;
+        bufOffset = (msgOffset + iSend) * countPerPoint;
 
         switch (commType) {
           case MpiQuantities::SOLUTION:
-            for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolution(iPoint, iVar);
+            for (iVar = 0; iVar < nVar; iVar++) bufDSend[bufOffset + iVar] = baseNodes->GetSolution(iPoint, iVar);
             break;
           case MpiQuantities::SOLUTION_OLD:
-            for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolutionOld(iPoint, iVar);
+            for (iVar = 0; iVar < nVar; iVar++) bufDSend[bufOffset + iVar] = baseNodes->GetSolutionOld(iPoint, iVar);
             break;
           case MpiQuantities::SOLUTION_EDDY:
-            for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolution(iPoint, iVar);
-            bufDSend[bufOffset+nVar]   = baseNodes->GetmuT(iPoint);
+            for (iVar = 0; iVar < nVar; iVar++) bufDSend[bufOffset + iVar] = baseNodes->GetSolution(iPoint, iVar);
+            bufDSend[bufOffset + nVar] = baseNodes->GetmuT(iPoint);
             break;
           case MpiQuantities::STOCH_SOURCE_LANG:
             for (iDim = 0; iDim < nDim; iDim++)
-              bufDSend[bufOffset+iDim] = baseNodes->GetLangevinSourceTerms(iPoint, iDim);
+              bufDSend[bufOffset + iDim] = baseNodes->GetLangevinSourceTerms(iPoint, iDim);
             break;
           case MpiQuantities::DES_LENGTHSCALE:
             bufDSend[bufOffset] = baseNodes->GetDESLengthScale(iPoint);
             break;
           case MpiQuantities::UNDIVIDED_LAPLACIAN:
             for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = baseNodes->GetUndividedLaplacian(iPoint, iVar);
+              bufDSend[bufOffset + iVar] = baseNodes->GetUndividedLaplacian(iPoint, iVar);
             break;
           case MpiQuantities::SOLUTION_LIMITER:
           case MpiQuantities::PRIMITIVE_LIMITER:
-            for (iVar = 0; iVar < countPerPoint; iVar++)
-              bufDSend[bufOffset+iVar] = limiter(iPoint, iVar);
+            for (iVar = 0; iVar < countPerPoint; iVar++) bufDSend[bufOffset + iVar] = limiter(iPoint, iVar);
             break;
           case MpiQuantities::MAX_EIGENVALUE:
             bufDSend[bufOffset] = baseNodes->GetLambda(iPoint);
@@ -1670,43 +1615,38 @@ void CSolver::InitiateComms(CGeometry *geometry,
           case MpiQuantities::AUXVAR_GRADIENT:
             for (iVar = 0; iVar < nVarGrad; iVar++)
               for (iDim = 0; iDim < nDim; iDim++)
-                bufDSend[bufOffset+iVar*nDim+iDim] = gradient(iPoint, iVar, iDim);
+                bufDSend[bufOffset + iVar * nDim + iDim] = gradient(iPoint, iVar, iDim);
             break;
           case MpiQuantities::SOLUTION_FEA:
             for (iVar = 0; iVar < nVar; iVar++) {
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolution(iPoint, iVar);
+              bufDSend[bufOffset + iVar] = baseNodes->GetSolution(iPoint, iVar);
               if (config->GetTimeDomain()) {
-                bufDSend[bufOffset+nVar+iVar]   = baseNodes->GetSolutionVel(iPoint, iVar);
-                bufDSend[bufOffset+nVar*2+iVar] = baseNodes->GetSolutionAccel(iPoint, iVar);
+                bufDSend[bufOffset + nVar + iVar] = baseNodes->GetSolutionVel(iPoint, iVar);
+                bufDSend[bufOffset + nVar * 2 + iVar] = baseNodes->GetSolutionAccel(iPoint, iVar);
               }
             }
             break;
           case MpiQuantities::MESH_DISPLACEMENTS:
-            for (iDim = 0; iDim < nDim; iDim++)
-              bufDSend[bufOffset+iDim] = baseNodes->GetBoundDisp(iPoint, iDim);
+            for (iDim = 0; iDim < nDim; iDim++) bufDSend[bufOffset + iDim] = baseNodes->GetBoundDisp(iPoint, iDim);
             break;
           case MpiQuantities::SOLUTION_TIME_N:
-            for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolutionTimeN(iPoint, iVar);
+            for (iVar = 0; iVar < nVar; iVar++) bufDSend[bufOffset + iVar] = baseNodes->GetSolutionTimeN(iPoint, iVar);
             break;
           case MpiQuantities::SOLUTION_TIME_N1:
-            for (iVar = 0; iVar < nVar; iVar++)
-              bufDSend[bufOffset+iVar] = baseNodes->GetSolutionTimeN1(iPoint, iVar);
+            for (iVar = 0; iVar < nVar; iVar++) bufDSend[bufOffset + iVar] = baseNodes->GetSolutionTimeN1(iPoint, iVar);
             break;
           case MpiQuantities::MOM_COEFF:
             bufDSend[bufOffset] = baseNodes->GetMomCoeff(iPoint);
             break;
           case MpiQuantities::MOM_CORRECTION:
             for (iDim = 0; iDim < nDim; iDim++)
-              bufDSend[bufOffset+iDim] = baseNodes->GetMomentumCorrection(iPoint, iDim);
-            break; 
+              bufDSend[bufOffset + iDim] = baseNodes->GetMomentumCorrection(iPoint, iDim);
+            break;
           case MpiQuantities::HBYA_CORRECTION:
-            for (iDim = 0; iDim < nDim; iDim++)
-              bufDSend[bufOffset+iDim] = baseNodes->GetHbyACorrection(iPoint, iDim);
-            break; 
+            for (iDim = 0; iDim < nDim; iDim++) bufDSend[bufOffset + iDim] = baseNodes->GetHbyACorrection(iPoint, iDim);
+            break;
           default:
-            SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.",
-                           CURRENT_FUNCTION);
+            SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.", CURRENT_FUNCTION);
             break;
         }
       }
@@ -1715,15 +1655,11 @@ void CSolver::InitiateComms(CGeometry *geometry,
       /*--- Launch the point-to-point MPI send for this message. ---*/
 
       geometry->PostP2PSends(geometry, config, mpiType, countPerPoint, iMessage, false);
-
     }
   }
-
 }
 
-void CSolver::CompleteComms(CGeometry *geometry,
-                            const CConfig *config,
-                            MpiQuantities commType) {
+void CSolver::CompleteComms(CGeometry* geometry, const CConfig* config, MpiQuantities commType) {
   SU2_ZONE_SCOPED
 
   /*--- Local variables ---*/
@@ -1744,7 +1680,7 @@ void CSolver::CompleteComms(CGeometry *geometry,
 
   /*--- Set some local pointers to make access simpler. ---*/
 
-  const su2double *bufDRecv = geometry->bufDP2PRecv;
+  const su2double* bufDRecv = geometry->bufDP2PRecv;
 
   /*--- Handle the different types of gradient and limiter. ---*/
 
@@ -1756,9 +1692,7 @@ void CSolver::CompleteComms(CGeometry *geometry,
    location within the local class data structures. ---*/
 
   if (geometry->nP2PRecv > 0) {
-
     for (iMessage = 0; iMessage < geometry->nP2PRecv; iMessage++) {
-
       /*--- For efficiency, recv the messages dynamically based on
        the order they arrive. ---*/
 
@@ -1778,57 +1712,50 @@ void CSolver::CompleteComms(CGeometry *geometry,
 
       /*--- Get the number of packets to be received in this message. ---*/
 
-      nRecv = (geometry->nPointP2PRecv[jRecv+1] -
-               geometry->nPointP2PRecv[jRecv]);
+      nRecv = (geometry->nPointP2PRecv[jRecv + 1] - geometry->nPointP2PRecv[jRecv]);
 
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (iRecv = 0; iRecv < nRecv; iRecv++) {
-
         /*--- Get the local index for this communicated data. ---*/
 
         iPoint = geometry->localPointP2PRecv[msgOffset + iRecv];
 
         /*--- Compute the offset in the recv buffer for this point. ---*/
 
-        bufOffset = (msgOffset + iRecv)*countPerPoint;
+        bufOffset = (msgOffset + iRecv) * countPerPoint;
 
         /*--- Store the data correctly depending on the quantity. ---*/
 
         switch (commType) {
           case MpiQuantities::SOLUTION:
-            for (iVar = 0; iVar < nVar; iVar++)
-              baseNodes->SetSolution(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+            for (iVar = 0; iVar < nVar; iVar++) baseNodes->SetSolution(iPoint, iVar, bufDRecv[bufOffset + iVar]);
             break;
           case MpiQuantities::SOLUTION_OLD:
-            for (iVar = 0; iVar < nVar; iVar++)
-              baseNodes->SetSolutionOld(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+            for (iVar = 0; iVar < nVar; iVar++) baseNodes->SetSolutionOld(iPoint, iVar, bufDRecv[bufOffset + iVar]);
             break;
           case MpiQuantities::SOLUTION_EDDY:
-            for (iVar = 0; iVar < nVar; iVar++)
-              baseNodes->SetSolution(iPoint, iVar, bufDRecv[bufOffset+iVar]);
-            baseNodes->SetmuT(iPoint,bufDRecv[bufOffset+nVar]);
+            for (iVar = 0; iVar < nVar; iVar++) baseNodes->SetSolution(iPoint, iVar, bufDRecv[bufOffset + iVar]);
+            baseNodes->SetmuT(iPoint, bufDRecv[bufOffset + nVar]);
             break;
           case MpiQuantities::STOCH_SOURCE_LANG:
             for (iDim = 0; iDim < nDim; iDim++)
-              baseNodes->SetLangevinSourceTerms(iPoint, iDim, bufDRecv[bufOffset+iDim]);
+              baseNodes->SetLangevinSourceTerms(iPoint, iDim, bufDRecv[bufOffset + iDim]);
             break;
           case MpiQuantities::DES_LENGTHSCALE:
             baseNodes->SetDESLengthScale(iPoint, bufDRecv[bufOffset]);
             break;
           case MpiQuantities::UNDIVIDED_LAPLACIAN:
-            for (iVar = 0; iVar < nVar; iVar++)
-              baseNodes->SetUndLapl(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+            for (iVar = 0; iVar < nVar; iVar++) baseNodes->SetUndLapl(iPoint, iVar, bufDRecv[bufOffset + iVar]);
             break;
           case MpiQuantities::SOLUTION_LIMITER:
           case MpiQuantities::PRIMITIVE_LIMITER:
-            for (iVar = 0; iVar < countPerPoint; iVar++)
-              limiter(iPoint,iVar) = bufDRecv[bufOffset+iVar];
+            for (iVar = 0; iVar < countPerPoint; iVar++) limiter(iPoint, iVar) = bufDRecv[bufOffset + iVar];
             break;
           case MpiQuantities::MAX_EIGENVALUE:
-            baseNodes->SetLambda(iPoint,bufDRecv[bufOffset]);
+            baseNodes->SetLambda(iPoint, bufDRecv[bufOffset]);
             break;
           case MpiQuantities::SENSOR:
-            baseNodes->SetSensor(iPoint,bufDRecv[bufOffset]);
+            baseNodes->SetSensor(iPoint, bufDRecv[bufOffset]);
             break;
           case MpiQuantities::SOLUTION_GRADIENT:
           case MpiQuantities::PRIMITIVE_GRADIENT:
@@ -1837,43 +1764,38 @@ void CSolver::CompleteComms(CGeometry *geometry,
           case MpiQuantities::AUXVAR_GRADIENT:
             for (iVar = 0; iVar < nVarGrad; iVar++)
               for (iDim = 0; iDim < nDim; iDim++)
-                gradient(iPoint,iVar,iDim) = bufDRecv[bufOffset+iVar*nDim+iDim];
+                gradient(iPoint, iVar, iDim) = bufDRecv[bufOffset + iVar * nDim + iDim];
             break;
           case MpiQuantities::SOLUTION_FEA:
             for (iVar = 0; iVar < nVar; iVar++) {
-              baseNodes->SetSolution(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+              baseNodes->SetSolution(iPoint, iVar, bufDRecv[bufOffset + iVar]);
               if (config->GetTimeDomain()) {
-                baseNodes->SetSolutionVel(iPoint, iVar, bufDRecv[bufOffset+nVar+iVar]);
-                baseNodes->SetSolutionAccel(iPoint, iVar, bufDRecv[bufOffset+nVar*2+iVar]);
+                baseNodes->SetSolutionVel(iPoint, iVar, bufDRecv[bufOffset + nVar + iVar]);
+                baseNodes->SetSolutionAccel(iPoint, iVar, bufDRecv[bufOffset + nVar * 2 + iVar]);
               }
             }
             break;
           case MpiQuantities::MESH_DISPLACEMENTS:
-            for (iDim = 0; iDim < nDim; iDim++)
-              baseNodes->SetBoundDisp(iPoint, iDim, bufDRecv[bufOffset+iDim]);
+            for (iDim = 0; iDim < nDim; iDim++) baseNodes->SetBoundDisp(iPoint, iDim, bufDRecv[bufOffset + iDim]);
             break;
           case MpiQuantities::SOLUTION_TIME_N:
-            for (iVar = 0; iVar < nVar; iVar++)
-              baseNodes->SetSolutionTimeN(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+            for (iVar = 0; iVar < nVar; iVar++) baseNodes->SetSolutionTimeN(iPoint, iVar, bufDRecv[bufOffset + iVar]);
             break;
           case MpiQuantities::SOLUTION_TIME_N1:
-            for (iVar = 0; iVar < nVar; iVar++)
-              baseNodes->SetSolutionTimeN1(iPoint, iVar, bufDRecv[bufOffset+iVar]);
+            for (iVar = 0; iVar < nVar; iVar++) baseNodes->SetSolutionTimeN1(iPoint, iVar, bufDRecv[bufOffset + iVar]);
             break;
           case MpiQuantities::MOM_COEFF:
             baseNodes->SetMomCoeff(iPoint, bufDRecv[bufOffset]);
             break;
           case MpiQuantities::MOM_CORRECTION:
             for (iDim = 0; iDim < nDim; iDim++)
-              baseNodes->SetMomentumCorrection(iPoint, iDim, bufDRecv[bufOffset+iDim]);
+              baseNodes->SetMomentumCorrection(iPoint, iDim, bufDRecv[bufOffset + iDim]);
             break;
           case MpiQuantities::HBYA_CORRECTION:
-            for (iDim = 0; iDim < nDim; iDim++)
-              baseNodes->SetHbyACorrection(iPoint, iDim, bufDRecv[bufOffset+iDim]);
+            for (iDim = 0; iDim < nDim; iDim++) baseNodes->SetHbyACorrection(iPoint, iDim, bufDRecv[bufOffset + iDim]);
             break;
           default:
-            SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.",
-                           CURRENT_FUNCTION);
+            SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.", CURRENT_FUNCTION);
             break;
         }
       }
@@ -1888,7 +1810,6 @@ void CSolver::CompleteComms(CGeometry *geometry,
     SU2_OMP_SAFE_GLOBAL_ACCESS(SU2_MPI::Waitall(geometry->nP2PSend, geometry->reqP2PSend, MPI_STATUS_IGNORE);)
 #endif
   }
-
 }
 
 void CSolver::ResetCFLAdapt() {
@@ -1899,10 +1820,7 @@ void CSolver::ResetCFLAdapt() {
   nonLinResCounter = 0;
 }
 
-
-void CSolver::AdaptCFLNumber(CGeometry **geometry,
-                             CSolver   ***solverContainer,
-                             CConfig   *config) {
+void CSolver::AdaptCFLNumber(CGeometry** geometry, CSolver*** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (config->GetCFLAdapt() != YES) return;
@@ -1910,35 +1828,34 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
   /* Adapt the CFL number on all multigrid levels using an
    exponential progression with under-relaxation approach. */
 
-  vector<su2double> mgFactor(config->GetnMGLevels()+1,1.0);
+  vector<su2double> mgFactor(config->GetnMGLevels() + 1, 1.0);
   const su2double cflFactorDecrease = config->GetCFLAdaptParam(0);
   const su2double cflFactorIncrease = config->GetCFLAdaptParam(1);
-  const su2double cflMin            = config->GetCFLAdaptParam(2);
-  const su2double cflMax            = config->GetCFLAdaptParam(3);
-  const su2double acceptableLinTol  = config->GetCFLAdaptParam(4);
-  const su2double startingIter      = config->GetCFLAdaptParam(5);
-  const bool fullComms              = (config->GetCommLevel() == COMM_FULL);
+  const su2double cflMin = config->GetCFLAdaptParam(2);
+  const su2double cflMax = config->GetCFLAdaptParam(3);
+  const su2double acceptableLinTol = config->GetCFLAdaptParam(4);
+  const su2double startingIter = config->GetCFLAdaptParam(5);
+  const bool fullComms = (config->GetCommLevel() == COMM_FULL);
 
   /* Number of iterations considered to check for stagnation. */
-  const auto resCount = min(100ul, config->GetnInnerIter()-1);
+  const auto resCount = min(100ul, config->GetnInnerIter() - 1);
 
   static bool reduceCFL, resetCFL, canIncrease;
 
   for (unsigned short iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-
     /* Store the mean flow, and turbulence solvers more clearly. */
 
-    CSolver *solverFlow = solverContainer[iMesh][FLOW_SOL];
-    CSolver *solverTurb = solverContainer[iMesh][TURB_SOL];
-    CSolver *solverSpecies = solverContainer[iMesh][SPECIES_SOL];
+    CSolver* solverFlow = solverContainer[iMesh][FLOW_SOL];
+    CSolver* solverTurb = solverContainer[iMesh][TURB_SOL];
+    CSolver* solverSpecies = solverContainer[iMesh][SPECIES_SOL];
 
     /* Compute the reduction factor for CFLs on the coarse levels. */
 
     if (iMesh == MESH_0) {
       mgFactor[iMesh] = 1.0;
     } else {
-      const su2double cflRatio = config->GetCFL(iMesh)/config->GetCFL(iMesh-1);
-      mgFactor[iMesh] = mgFactor[iMesh-1]*cflRatio;
+      const su2double cflRatio = config->GetCFL(iMesh) / config->GetCFL(iMesh - 1);
+      mgFactor[iMesh] = mgFactor[iMesh - 1] * cflRatio;
     }
 
     /* Check whether we achieved the requested reduction in the linear
@@ -1959,82 +1876,81 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
      over time so that we do not get stuck in limit cycles, this is done
      on the fine grid and applied to all others. */
 
-    BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-    { /* Only the master thread updates the shared variables. */
+    BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS { /* Only the master thread updates the shared variables. */
 
-    /* Check if we should decrease or if we can increase, the 20% is to avoid flip-flopping. */
-    resetCFL = linRes > 0.99;
-    unsigned long iter = config->GetMultizoneProblem() ? config->GetOuterIter() : config->GetInnerIter();
+      /* Check if we should decrease or if we can increase, the 20% is to avoid flip-flopping. */
+      resetCFL = linRes > 0.99;
+      unsigned long iter = config->GetMultizoneProblem() ? config->GetOuterIter() : config->GetInnerIter();
 
-    /* only change CFL number when larger than starting iteration */
-    reduceCFL = (linRes > 1.2*linTol) && (iter >= startingIter);
+      /* only change CFL number when larger than starting iteration */
+      reduceCFL = (linRes > 1.2 * linTol) && (iter >= startingIter);
 
-    canIncrease = (linRes < linTol) && (iter >= startingIter);
+      canIncrease = (linRes < linTol) && (iter >= startingIter);
 
-    /* Do not use the residual flip-flop criteria when we are mitigating outliers
-     * because the former was never very reliable for large cases where monotonic
-     * residual reduction is impossible to achieve. */
-    if (!config->OptionIsSet("OUTLIER_MITIGATION_PARAM") && iMesh == MESH_0 && resCount > 0) {
-      oldFunc = newFunc;
-      if (nonLinResSeries.empty()) nonLinResSeries.resize(resCount,0.0);
-
-      /* Sum the RMS residuals for all equations. */
-
-      newFunc = 0.0;
-      unsigned short totalVars = 0;
-      for (unsigned short iVar = 0; iVar < solverFlow->GetnVar(); iVar++) {
-        newFunc += log10(solverFlow->GetResRMS(iVar));
-        ++totalVars;
-      }
-      if ((iMesh == MESH_0) && solverTurb) {
-        for (unsigned short iVar = 0; iVar < solverTurb->GetnVar(); iVar++) {
-          newFunc += log10(solverTurb->GetResRMS(iVar));
-          ++totalVars;
-        }
-      }
-      if ((iMesh == MESH_0) && solverSpecies) {
-        for (unsigned short iVar = 0; iVar < solverSpecies->GetnVar(); iVar++) {
-          newFunc += log10(solverSpecies->GetResRMS(iVar));
-          ++totalVars;
-        }
-      }
-      newFunc /= totalVars;
-
-      /* Compute the difference in the nonlinear residuals between the
-       current and previous iterations, taking care with very low initial
-       residuals (due to initialization). */
-
-      if ((config->GetInnerIter() == 1) && (newFunc - oldFunc > 10)) {
+      /* Do not use the residual flip-flop criteria when we are mitigating outliers
+       * because the former was never very reliable for large cases where monotonic
+       * residual reduction is impossible to achieve. */
+      if (!config->OptionIsSet("OUTLIER_MITIGATION_PARAM") && iMesh == MESH_0 && resCount > 0) {
         oldFunc = newFunc;
-      }
-      nonLinResSeries[nonLinResCounter] = newFunc - oldFunc;
+        if (nonLinResSeries.empty()) nonLinResSeries.resize(resCount, 0.0);
 
-      /* Increment the counter, if we hit the max size, then start over. */
+        /* Sum the RMS residuals for all equations. */
 
-      nonLinResCounter++;
-      if (nonLinResCounter == resCount) nonLinResCounter = 0;
-
-      /* Detect flip-flop convergence to reduce CFL and large increases
-       to reset to minimum value, in that case clear the history. */
-
-      if (config->GetInnerIter() >= resCount) {
-        unsigned long signChanges = 0;
-        su2double totalChange = 0.0;
-        auto prev = nonLinResSeries.front();
-        for (const auto& val : nonLinResSeries) {
-          totalChange += val;
-          signChanges += (prev > 0) ^ (val > 0);
-          prev = val;
+        newFunc = 0.0;
+        unsigned short totalVars = 0;
+        for (unsigned short iVar = 0; iVar < solverFlow->GetnVar(); iVar++) {
+          newFunc += log10(solverFlow->GetResRMS(iVar));
+          ++totalVars;
         }
-        reduceCFL |= (signChanges > resCount/4) && (totalChange > -0.5);
+        if ((iMesh == MESH_0) && solverTurb) {
+          for (unsigned short iVar = 0; iVar < solverTurb->GetnVar(); iVar++) {
+            newFunc += log10(solverTurb->GetResRMS(iVar));
+            ++totalVars;
+          }
+        }
+        if ((iMesh == MESH_0) && solverSpecies) {
+          for (unsigned short iVar = 0; iVar < solverSpecies->GetnVar(); iVar++) {
+            newFunc += log10(solverSpecies->GetResRMS(iVar));
+            ++totalVars;
+          }
+        }
+        newFunc /= totalVars;
 
-        if (totalChange > 2.0) { // orders of magnitude
-          resetCFL = true;
-          nonLinResCounter = 0;
-          for (auto& val : nonLinResSeries) val = 0.0;
+        /* Compute the difference in the nonlinear residuals between the
+         current and previous iterations, taking care with very low initial
+         residuals (due to initialization). */
+
+        if ((config->GetInnerIter() == 1) && (newFunc - oldFunc > 10)) {
+          oldFunc = newFunc;
+        }
+        nonLinResSeries[nonLinResCounter] = newFunc - oldFunc;
+
+        /* Increment the counter, if we hit the max size, then start over. */
+
+        nonLinResCounter++;
+        if (nonLinResCounter == resCount) nonLinResCounter = 0;
+
+        /* Detect flip-flop convergence to reduce CFL and large increases
+         to reset to minimum value, in that case clear the history. */
+
+        if (config->GetInnerIter() >= resCount) {
+          unsigned long signChanges = 0;
+          su2double totalChange = 0.0;
+          auto prev = nonLinResSeries.front();
+          for (const auto& val : nonLinResSeries) {
+            totalChange += val;
+            signChanges += (prev > 0) ^ (val > 0);
+            prev = val;
+          }
+          reduceCFL |= (signChanges > resCount / 4) && (totalChange > -0.5);
+
+          if (totalChange > 2.0) {  // orders of magnitude
+            resetCFL = true;
+            nonLinResCounter = 0;
+            for (auto& val : nonLinResSeries) val = 0.0;
+          }
         }
       }
-    }
     } /* End safe global access, now all threads update the CFL number. */
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
@@ -2052,9 +1968,8 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
     }
     END_SU2_OMP_MASTER
 
-    SU2_OMP_FOR_STAT(roundUpDiv(geometry[iMesh]->GetnPointDomain(),omp_get_max_threads()))
+    SU2_OMP_FOR_STAT(roundUpDiv(geometry[iMesh]->GetnPointDomain(), omp_get_max_threads()))
     for (unsigned long iPoint = 0; iPoint < geometry[iMesh]->GetnPointDomain(); iPoint++) {
-
       /* Get the current local flow CFL number at this point. */
 
       su2double cfl = solverFlow->GetNodes()->GetLocalCFL(iPoint);
@@ -2066,9 +1981,8 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
 
       su2double underRelaxationFlow = solverFlow->GetNodes()->GetUnderRelaxation(iPoint);
       su2double underRelaxationTurb = 1.0;
-      if ((iMesh == MESH_0) && solverTurb)
-        underRelaxationTurb = solverTurb->GetNodes()->GetUnderRelaxation(iPoint);
-      const su2double underRelaxation = min(underRelaxationFlow,underRelaxationTurb);
+      if ((iMesh == MESH_0) && solverTurb) underRelaxationTurb = solverTurb->GetNodes()->GetUnderRelaxation(iPoint);
+      const su2double underRelaxation = min(underRelaxationFlow, underRelaxationTurb);
 
       /* If we apply a small under-relaxation parameter for stability,
        then we should reduce the CFL before the next iteration. If we
@@ -2086,11 +2000,11 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
 
       /* Check if we are hitting the min or max and adjust. */
 
-      if (cfl*cflFactor <= cflMin) {
-        cfl       = cflMin;
+      if (cfl * cflFactor <= cflMin) {
+        cfl = cflMin;
         cflFactor = mgFactor[iMesh];
-      } else if (cfl*cflFactor >= cflMax) {
-        cfl       = cflMax;
+      } else if (cfl * cflFactor >= cflMax) {
+        cfl = cflMax;
         cflFactor = mgFactor[iMesh];
       }
 
@@ -2098,7 +2012,7 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
        for all points to the minimum temporarily to restart the ramp. */
 
       if (resetCFL) {
-        cfl       = cflMin;
+        cfl = cflMin;
         cflFactor = mgFactor[iMesh];
       }
 
@@ -2116,11 +2030,10 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
       /* Store min and max CFL for reporting on the fine grid. */
 
       if ((iMesh == MESH_0) && fullComms) {
-        myCFLMin = min(cfl,myCFLMin);
-        myCFLMax = max(cfl,myCFLMax);
+        myCFLMin = min(cfl, myCFLMin);
+        myCFLMax = max(cfl, myCFLMax);
         myCFLSum += cfl;
       }
-
     }
     END_SU2_OMP_FOR
 
@@ -2131,9 +2044,10 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
       AtomicMax(myCFLMax, maxCFLLocal);
       AtomicAdd(myCFLSum, avgCFLLocal);
 
-      BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-      { /* MPI reduction. */
-        myCFLMin = minCFLLocal; myCFLMax = maxCFLLocal; myCFLSum = avgCFLLocal;
+      BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS { /* MPI reduction. */
+        myCFLMin = minCFLLocal;
+        myCFLMax = maxCFLLocal;
+        myCFLSum = avgCFLLocal;
         SU2_MPI::Allreduce(&myCFLMin, &minCFLLocal, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
         SU2_MPI::Allreduce(&myCFLMax, &maxCFLLocal, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
         SU2_MPI::Allreduce(&myCFLSum, &avgCFLLocal, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
@@ -2141,12 +2055,10 @@ void CSolver::AdaptCFLNumber(CGeometry **geometry,
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
     }
-
   }
-
 }
 
-void CSolver::SetResidualRMS(const CGeometry *geometry, const CConfig *config, bool force) {
+void CSolver::SetResidualRMS(const CGeometry* geometry, const CConfig* config, bool force) {
   SU2_ZONE_SCOPED
 
   /*--- On coarse levels the reduction is skipped for performance, unless MG_Smooth_EarlyExit
@@ -2154,125 +2066,119 @@ void CSolver::SetResidualRMS(const CGeometry *geometry, const CConfig *config, b
   if (!force && geometry->GetMGLevel() != MESH_0 && !config->GetMGOptions().mgSmoothEarlyExit) return;
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- Set the L2 Norm valResidual in all the processors. ---*/
 
-  /*--- Set the L2 Norm valResidual in all the processors. ---*/
+    vector<su2double> rbufRes(nVar * nDim);
+    unsigned long globalNPointDomain = 0;
 
-  vector<su2double> rbufRes(nVar * nDim);
-  unsigned long globalNPointDomain = 0;
+    if (config->GetCommLevel() == COMM_FULL) {
+      SU2_MPI::Allreduce(residualRMS.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      globalNPointDomain = geometry->GetGlobalNPointDomain();
+    } else {
+      /*--- Reduced MPI comms have been requested. Use a local valResidual only. ---*/
 
-  if (config->GetCommLevel() == COMM_FULL) {
-
-    SU2_MPI::Allreduce(residualRMS.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    globalNPointDomain = geometry->GetGlobalNPointDomain();
-  }
-  else {
-    /*--- Reduced MPI comms have been requested. Use a local valResidual only. ---*/
-
-    for (unsigned short iVar = 0; iVar < nVar; iVar++) rbufRes[iVar] = residualRMS[iVar];
-    globalNPointDomain = geometry->GetnPointDomain();
-  }
-
-  for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-
-    if (std::isnan(SU2_TYPE::GetValue(rbufRes[iVar]))) {
-      SU2_MPI::Error("SU2 has diverged (NaN detected).", CURRENT_FUNCTION);
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) rbufRes[iVar] = residualRMS[iVar];
+      globalNPointDomain = geometry->GetnPointDomain();
     }
 
-    residualRMS[iVar] = max(EPS*EPS, sqrt(rbufRes[iVar]/globalNPointDomain));
-
-    if (log10(GetResRMS(iVar)) > 20.0) {
-      SU2_MPI::Error("SU2 has diverged (Residual > 10^20 detected).", CURRENT_FUNCTION);
-    }
-  }
-
-  /*--- Set the Maximum valResidual in all the processors. ---*/
-
-  if (config->GetCommLevel() == COMM_FULL) {
-    SU2_MPI::Allreduce(residualMax.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      if (residualMax[iVar] < rbufRes[iVar]) {
-        pointMax[iVar] = 0;
-        for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-          pointMaxCoord(iVar, iDim) = std::numeric_limits<su2double>::lowest();
-        }
+      if (std::isnan(SU2_TYPE::GetValue(rbufRes[iVar]))) {
+        SU2_MPI::Error("SU2 has diverged (NaN detected).", CURRENT_FUNCTION);
       }
-      residualMax[iVar] = rbufRes[iVar];
+
+      residualRMS[iVar] = max(EPS * EPS, sqrt(rbufRes[iVar] / globalNPointDomain));
+
+      if (log10(GetResRMS(iVar)) > 20.0) {
+        SU2_MPI::Error("SU2 has diverged (Residual > 10^20 detected).", CURRENT_FUNCTION);
+      }
     }
-    vector<unsigned long> rbufPoint(nVar);
-    SU2_MPI::Allreduce(pointMax.data(), rbufPoint.data(), nVar, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(pointMaxCoord.data(), rbufRes.data(), nVar*nDim, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-    pointMax = std::move(rbufPoint);
-    for (unsigned short iVar = 0; iVar < nVar * nDim; iVar++) {
-      pointMaxCoord.data()[iVar] = rbufRes[iVar];
+
+    /*--- Set the Maximum valResidual in all the processors. ---*/
+
+    if (config->GetCommLevel() == COMM_FULL) {
+      SU2_MPI::Allreduce(residualMax.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+        if (residualMax[iVar] < rbufRes[iVar]) {
+          pointMax[iVar] = 0;
+          for (unsigned short iDim = 0; iDim < nDim; iDim++) {
+            pointMaxCoord(iVar, iDim) = std::numeric_limits<su2double>::lowest();
+          }
+        }
+        residualMax[iVar] = rbufRes[iVar];
+      }
+      vector<unsigned long> rbufPoint(nVar);
+      SU2_MPI::Allreduce(pointMax.data(), rbufPoint.data(), nVar, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(pointMaxCoord.data(), rbufRes.data(), nVar * nDim, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+      pointMax = std::move(rbufPoint);
+      for (unsigned short iVar = 0; iVar < nVar * nDim; iVar++) {
+        pointMaxCoord.data()[iVar] = rbufRes[iVar];
+      }
     }
-  }
 
-  /*--- Floor the maximum valResidual like the RMS valResidual above, so an
-   *    exactly-zero valResidual (e.g. an inert species at a cold start)
-   *    cannot become a nonfinite log10 in screen or history output. ---*/
+    /*--- Floor the maximum valResidual like the RMS valResidual above, so an
+     *    exactly-zero valResidual (e.g. an inert species at a cold start)
+     *    cannot become a nonfinite log10 in screen or history output. ---*/
 
-  for (auto& valResidual : residualMax) valResidual = max(EPS*EPS, valResidual);
-
+    for (auto& valResidual : residualMax) valResidual = max(EPS * EPS, valResidual);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CSolver::SetResidualBGS(const CGeometry *geometry, const CConfig *config) {
+void CSolver::SetResidualBGS(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (geometry->GetMGLevel() != MESH_0) return;
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- Set the L2 Norm residual in all the processors. ---*/
 
-  /*--- Set the L2 Norm residual in all the processors. ---*/
+    vector<su2double> rbufRes(nVar);
 
-  vector<su2double> rbufRes(nVar);
-
-  SU2_MPI::Allreduce(residualBGS.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  const auto globalNPointDomain = geometry->GetGlobalNPointDomain();
-
-  for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    residualBGS[iVar] = max(EPS*EPS, sqrt(rbufRes[iVar]/globalNPointDomain));
-  }
-
-  if (config->GetCommLevel() == COMM_FULL) {
-
-    /*--- Set the Maximum residual in all the processors. ---*/
-
-    const unsigned long nProcessor = size;
-
-    su2activematrix rbufResidual(nProcessor,nVar);
-    su2matrix<unsigned long> rbufPoint(nProcessor,nVar);
-    su2activematrix rbufCoord(nProcessor*nVar, nDim);
-
-    SU2_MPI::Allgather(residualMaxBGS.data(), nVar, MPI_DOUBLE, rbufResidual.data(), nVar, MPI_DOUBLE, SU2_MPI::GetComm());
-    SU2_MPI::Allgather(pointMaxBGS.data(), nVar, MPI_UNSIGNED_LONG, rbufPoint.data(), nVar, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
-    SU2_MPI::Allgather(pointMaxCoordBGS.data(), nVar*nDim, MPI_DOUBLE, rbufCoord.data(), nVar*nDim, MPI_DOUBLE, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(residualBGS.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    const auto globalNPointDomain = geometry->GetGlobalNPointDomain();
 
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      for (auto iProcessor = 0ul; iProcessor < nProcessor; iProcessor++) {
-        AddResMaxBGS(iVar, rbufResidual(iProcessor,iVar), rbufPoint(iProcessor,iVar), rbufCoord[iProcessor*nVar+iVar]);
+      residualBGS[iVar] = max(EPS * EPS, sqrt(rbufRes[iVar] / globalNPointDomain));
+    }
+
+    if (config->GetCommLevel() == COMM_FULL) {
+      /*--- Set the Maximum residual in all the processors. ---*/
+
+      const unsigned long nProcessor = size;
+
+      su2activematrix rbufResidual(nProcessor, nVar);
+      su2matrix<unsigned long> rbufPoint(nProcessor, nVar);
+      su2activematrix rbufCoord(nProcessor * nVar, nDim);
+
+      SU2_MPI::Allgather(residualMaxBGS.data(), nVar, MPI_DOUBLE, rbufResidual.data(), nVar, MPI_DOUBLE,
+                         SU2_MPI::GetComm());
+      SU2_MPI::Allgather(pointMaxBGS.data(), nVar, MPI_UNSIGNED_LONG, rbufPoint.data(), nVar, MPI_UNSIGNED_LONG,
+                         SU2_MPI::GetComm());
+      SU2_MPI::Allgather(pointMaxCoordBGS.data(), nVar * nDim, MPI_DOUBLE, rbufCoord.data(), nVar * nDim, MPI_DOUBLE,
+                         SU2_MPI::GetComm());
+
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+        for (auto iProcessor = 0ul; iProcessor < nProcessor; iProcessor++) {
+          AddResMaxBGS(iVar, rbufResidual(iProcessor, iVar), rbufPoint(iProcessor, iVar),
+                       rbufCoord[iProcessor * nVar + iVar]);
+        }
       }
     }
-  }
-
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CSolver::SetRotatingFrameGCL(CGeometry *geometry, const CConfig *config) {
+void CSolver::SetRotatingFrameGCL(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Loop interior points ---*/
 
-  SU2_OMP_FOR_STAT(roundUpDiv(nPointDomain,2*omp_get_max_threads()))
+  SU2_OMP_FOR_STAT(roundUpDiv(nPointDomain, 2 * omp_get_max_threads()))
   for (auto iPoint = 0ul; iPoint < nPointDomain; ++iPoint) {
-
     const su2double* gridVelI = geometry->nodes->GetGridVel(iPoint);
     const su2double* valSolutionI = baseNodes->GetSolution(iPoint);
 
     for (auto iNeigh = 0u; iNeigh < geometry->nodes->GetnPoint(iPoint); iNeigh++) {
-
       const auto iEdge = geometry->nodes->GetEdge(iPoint, iNeigh);
       const su2double* normal = geometry->edges->GetNormal(iEdge);
 
@@ -2280,14 +2186,12 @@ void CSolver::SetRotatingFrameGCL(CGeometry *geometry, const CConfig *config) {
       const su2double* gridVelJ = geometry->nodes->GetGridVel(jPoint);
 
       /*--- Determine whether to consider the normal outward or inward. ---*/
-      su2double dir = (iPoint < jPoint)? 0.5 : -0.5;
+      su2double dir = (iPoint < jPoint) ? 0.5 : -0.5;
 
       su2double flux = 0.0;
-      for (auto iDim = 0u; iDim < nDim; iDim++)
-        flux += dir*(gridVelI[iDim]+gridVelJ[iDim])*normal[iDim];
+      for (auto iDim = 0u; iDim < nDim; iDim++) flux += dir * (gridVelI[iDim] + gridVelJ[iDim]) * normal[iDim];
 
-      for (auto iVar = 0u; iVar < nVar; iVar++)
-        linSysRes(iPoint,iVar) += flux * valSolutionI[iVar];
+      for (auto iVar = 0u; iVar < nVar; iVar++) linSysRes(iPoint, iVar) += flux * valSolutionI[iVar];
     }
   }
   END_SU2_OMP_FOR
@@ -2298,10 +2202,8 @@ void CSolver::SetRotatingFrameGCL(CGeometry *geometry, const CConfig *config) {
     if ((config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
         (config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) &&
         (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)) {
-
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (auto iVertex = 0u; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
-
         const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
         /*--- Grid Velocity at each edge point ---*/
@@ -2315,47 +2217,46 @@ void CSolver::SetRotatingFrameGCL(CGeometry *geometry, const CConfig *config) {
         su2double flux = GeometryToolbox::DotProduct(nDim, normal, gridVel);
 
         for (auto iVar = 0u; iVar < nVar; iVar++)
-          linSysRes(iPoint,iVar) -= flux * baseNodes->GetSolution(iPoint,iVar);
+          linSysRes(iPoint, iVar) -= flux * baseNodes->GetSolution(iPoint, iVar);
       }
       END_SU2_OMP_FOR
     }
   }
-
 }
 
-void CSolver::SetAuxVarGradientGG(CGeometry *geometry, const CConfig *config) {
+void CSolver::SetAuxVarGradientGG(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const auto& valSolution = baseNodes->GetAuxVar();
   auto& gradient = baseNodes->GetAuxVarGradient();
 
-  ComputeGradientsGreenGauss(this, MpiQuantities::AUXVAR_GRADIENT, PERIODIC_NONE, *geometry,
-                             *config, valSolution, 0, baseNodes->GetnAuxVar(), -1, gradient);
+  ComputeGradientsGreenGauss(this, MpiQuantities::AUXVAR_GRADIENT, PERIODIC_NONE, *geometry, *config, valSolution, 0,
+                             baseNodes->GetnAuxVar(), -1, gradient);
 }
 
-void CSolver::SetAuxVarGradientLS(CGeometry *geometry, const CConfig *config) {
+void CSolver::SetAuxVarGradientLS(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   bool weighted = true;
   const auto& valSolution = baseNodes->GetAuxVar();
   auto& gradient = baseNodes->GetAuxVarGradient();
-  auto& rmatrix  = baseNodes->GetRmatrix();
+  auto& rmatrix = baseNodes->GetRmatrix();
 
-  ComputeGradientsLeastSquares(this, MpiQuantities::AUXVAR_GRADIENT, PERIODIC_NONE, *geometry, *config,
-                               weighted, valSolution, 0, baseNodes->GetnAuxVar(), -1, gradient, rmatrix);
+  ComputeGradientsLeastSquares(this, MpiQuantities::AUXVAR_GRADIENT, PERIODIC_NONE, *geometry, *config, weighted,
+                               valSolution, 0, baseNodes->GetnAuxVar(), -1, gradient, rmatrix);
 }
 
-void CSolver::SetSolutionGradientGG(CGeometry *geometry, const CConfig *config, short idxVel, bool reconstruction) {
+void CSolver::SetSolutionGradientGG(CGeometry* geometry, const CConfig* config, short idxVel, bool reconstruction) {
   SU2_ZONE_SCOPED
 
   const auto& valSolution = baseNodes->GetSolution();
-  auto& gradient = reconstruction? baseNodes->GetGradientReconstruction() : baseNodes->GetGradient();
-  const auto comm = reconstruction? MpiQuantities::SOLUTION_GRAD_REC : MpiQuantities::SOLUTION_GRADIENT;
-  const auto commPer = reconstruction? PERIODIC_SOL_GG_R : PERIODIC_SOL_GG;
+  auto& gradient = reconstruction ? baseNodes->GetGradientReconstruction() : baseNodes->GetGradient();
+  const auto comm = reconstruction ? MpiQuantities::SOLUTION_GRAD_REC : MpiQuantities::SOLUTION_GRADIENT;
+  const auto commPer = reconstruction ? PERIODIC_SOL_GG_R : PERIODIC_SOL_GG;
   ComputeGradientsGreenGauss(this, comm, commPer, *geometry, *config, valSolution, 0, nVar, idxVel, gradient);
 }
 
-void CSolver::SetSolutionGradientLS(CGeometry *geometry, const CConfig *config, short idxVel, bool reconstruction) {
+void CSolver::SetSolutionGradientLS(CGeometry* geometry, const CConfig* config, short idxVel, bool reconstruction) {
   SU2_ZONE_SCOPED
 
   /*--- Set a flag for unweighted or weighted least-squares. ---*/
@@ -2364,38 +2265,35 @@ void CSolver::SetSolutionGradientLS(CGeometry *geometry, const CConfig *config, 
 
   if (reconstruction) {
     weighted = (config->GetKindGradientMethodRecon() == WEIGHTED_LEAST_SQUARES);
-    commPer = weighted? PERIODIC_SOL_LS_R : PERIODIC_SOL_ULS_R;
-  }
-  else {
+    commPer = weighted ? PERIODIC_SOL_LS_R : PERIODIC_SOL_ULS_R;
+  } else {
     weighted = (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES);
-    commPer = weighted? PERIODIC_SOL_LS : PERIODIC_SOL_ULS;
+    commPer = weighted ? PERIODIC_SOL_LS : PERIODIC_SOL_ULS;
   }
 
   const auto& valSolution = baseNodes->GetSolution();
   auto& rmatrix = baseNodes->GetRmatrix();
-  auto& gradient = reconstruction? baseNodes->GetGradientReconstruction() : baseNodes->GetGradient();
-  const auto comm = reconstruction? MpiQuantities::SOLUTION_GRAD_REC : MpiQuantities::SOLUTION_GRADIENT;
+  auto& gradient = reconstruction ? baseNodes->GetGradientReconstruction() : baseNodes->GetGradient();
+  const auto comm = reconstruction ? MpiQuantities::SOLUTION_GRAD_REC : MpiQuantities::SOLUTION_GRADIENT;
 
-  ComputeGradientsLeastSquares(this, comm, commPer, *geometry, *config, weighted, valSolution, 0, nVar, idxVel, gradient, rmatrix);
+  ComputeGradientsLeastSquares(this, comm, commPer, *geometry, *config, weighted, valSolution, 0, nVar, idxVel,
+                               gradient, rmatrix);
 }
 
-void CSolver::SetUndividedLaplacian(CGeometry *geometry, const CConfig *config) {
+void CSolver::SetUndividedLaplacian(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Loop domain points. ---*/
 
   SU2_OMP_FOR_DYN(256)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; ++iPoint) {
-
     const bool boundaryI = geometry->nodes->GetPhysicalBoundary(iPoint);
 
     /*--- Initialize. ---*/
-    for (unsigned short iVar = 0; iVar < nVar; iVar++)
-      baseNodes->SetUndLapl(iPoint, iVar, 0.0);
+    for (unsigned short iVar = 0; iVar < nVar; iVar++) baseNodes->SetUndLapl(iPoint, iVar, 0.0);
 
     /*--- Loop over the neighbors of point i. ---*/
     for (auto jPoint : geometry->nodes->GetPoints(iPoint)) {
-
       bool boundaryJ = geometry->nodes->GetPhysicalBoundary(jPoint);
 
       /*--- If iPoint is boundary it only takes contributions from other boundary points. ---*/
@@ -2404,7 +2302,7 @@ void CSolver::SetUndividedLaplacian(CGeometry *geometry, const CConfig *config) 
       /*--- Add solution differences, with correction for compressible flows which use the enthalpy. ---*/
 
       for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-        su2double delta = baseNodes->GetSolution(jPoint,iVar)-baseNodes->GetSolution(iPoint,iVar);
+        su2double delta = baseNodes->GetSolution(jPoint, iVar) - baseNodes->GetSolution(iPoint, iVar);
         baseNodes->AddUndLapl(iPoint, iVar, delta);
       }
     }
@@ -2413,7 +2311,7 @@ void CSolver::SetUndividedLaplacian(CGeometry *geometry, const CConfig *config) 
 
   /*--- Correct the Laplacian across any periodic boundaries. ---*/
 
-  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic()/2; iPeriodic++) {
+  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_LAPLACIAN);
     CompletePeriodicComms(geometry, config, iPeriodic, PERIODIC_LAPLACIAN);
   }
@@ -2422,7 +2320,6 @@ void CSolver::SetUndividedLaplacian(CGeometry *geometry, const CConfig *config) 
 
   InitiateComms(geometry, config, MpiQuantities::UNDIVIDED_LAPLACIAN);
   CompleteComms(geometry, config, MpiQuantities::UNDIVIDED_LAPLACIAN);
-
 }
 
 void CSolver::AddExternalToSolution() {
@@ -2443,7 +2340,7 @@ void CSolver::AddSolutionToExternal() {
   baseNodes->SetExternalExtraToSolutionExtra();
 }
 
-void CSolver::UpdateCrossTerm(CConfig *config, su2passivematrix &crossTerm) {
+void CSolver::UpdateCrossTerm(CConfig* config, su2passivematrix& crossTerm) {
   SU2_ZONE_SCOPED
 
   /*--- This method is for discrete adjoint solvers and it is used in multi-physics
@@ -2458,11 +2355,10 @@ void CSolver::UpdateCrossTerm(CConfig *config, su2passivematrix &crossTerm) {
 
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      passivedouble
-      newVal = SU2_TYPE::GetValue(baseNodes->GetSolution(iPoint,iVar)),
-      delta = alpha * (newVal - crossTerm(iPoint,iVar));
+      passivedouble newVal = SU2_TYPE::GetValue(baseNodes->GetSolution(iPoint, iVar)),
+                    delta = alpha * (newVal - crossTerm(iPoint, iVar));
       /*--- Update cross term. ---*/
-      crossTerm(iPoint,iVar) += delta;
+      crossTerm(iPoint, iVar) += delta;
       valSolution[iVar] = delta;
     }
     /*--- Update the sum of all cross-terms. ---*/
@@ -2470,20 +2366,20 @@ void CSolver::UpdateCrossTerm(CConfig *config, su2passivematrix &crossTerm) {
   }
 }
 
-void CSolver::SetGridVelGradient(CGeometry *geometry, const CConfig *config) const {
+void CSolver::SetGridVelGradient(CGeometry* geometry, const CConfig* config) const {
   SU2_ZONE_SCOPED
 
   /// TODO: No comms needed for this gradient? The Rmatrix should be allocated somewhere.
 
   const auto& gridVel = geometry->nodes->GetGridVel();
   auto& gridVelGrad = geometry->nodes->GetGridVelGrad();
-  auto rmatrix = CVectorOfMatrix(nPoint,nDim,nDim);
+  auto rmatrix = CVectorOfMatrix(nPoint, nDim, nDim);
 
-  ComputeGradientsLeastSquares(nullptr, MpiQuantities::GRID_VELOCITY, PERIODIC_NONE, *geometry, *config,
-                               true, gridVel, 0, nDim, 0, gridVelGrad, rmatrix);
+  ComputeGradientsLeastSquares(nullptr, MpiQuantities::GRID_VELOCITY, PERIODIC_NONE, *geometry, *config, true, gridVel,
+                               0, nDim, 0, gridVelGrad, rmatrix);
 }
 
-void CSolver::SetSolutionLimiter(CGeometry *geometry, const CConfig *config) {
+void CSolver::SetSolutionLimiter(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const auto kindLimiter = config->GetKindSlopeLimit();
@@ -2494,8 +2390,8 @@ void CSolver::SetSolutionLimiter(CGeometry *geometry, const CConfig *config) {
   auto& solMax = baseNodes->GetSolutionMax();
   auto& limiter = baseNodes->GetLimiter();
 
-  ComputeLimiters(kindLimiter, this, MpiQuantities::SOLUTION_LIMITER, PERIODIC_LIM_SOL_1, PERIODIC_LIM_SOL_2,
-                  *geometry, *config, 0, nVar, umusclKappa, valSolution, gradient, solMin, solMax, limiter);
+  ComputeLimiters(kindLimiter, this, MpiQuantities::SOLUTION_LIMITER, PERIODIC_LIM_SOL_1, PERIODIC_LIM_SOL_2, *geometry,
+                  *config, 0, nVar, umusclKappa, valSolution, gradient, solMin, solMax, limiter);
 }
 
 void CSolver::GaussElimination(su2double** a, su2double* rhs, unsigned short nVar) {
@@ -2507,40 +2403,38 @@ void CSolver::GaussElimination(su2double** a, su2double* rhs, unsigned short nVa
   if (nVar == 1)
     rhs[0] /= a[0][0];
   else {
-
     /*--- Transform system in Upper Matrix ---*/
 
     for (iVar = 1; iVar < (short)nVar; iVar++) {
       for (jVar = 0; jVar < iVar; jVar++) {
-        weight = a[iVar][jVar]/a[jVar][jVar];
-        for (kVar = jVar; kVar < (short)nVar; kVar++)
-          a[iVar][kVar] -= weight*a[jVar][kVar];
-        rhs[iVar] -= weight*rhs[jVar];
+        weight = a[iVar][jVar] / a[jVar][jVar];
+        for (kVar = jVar; kVar < (short)nVar; kVar++) a[iVar][kVar] -= weight * a[jVar][kVar];
+        rhs[iVar] -= weight * rhs[jVar];
       }
     }
 
     /*--- Backwards substitution ---*/
 
-    rhs[nVar-1] = rhs[nVar-1]/a[nVar-1][nVar-1];
-    for (iVar = (short)nVar-2; iVar >= 0; iVar--) {
+    rhs[nVar - 1] = rhs[nVar - 1] / a[nVar - 1][nVar - 1];
+    for (iVar = (short)nVar - 2; iVar >= 0; iVar--) {
       aux = 0;
-      for (jVar = iVar+1; jVar < (short)nVar; jVar++)
-        aux += a[iVar][jVar]*rhs[jVar];
-      rhs[iVar] = (rhs[iVar]-aux)/a[iVar][iVar];
+      for (jVar = iVar + 1; jVar < (short)nVar; jVar++) aux += a[iVar][jVar] * rhs[jVar];
+      rhs[iVar] = (rhs[iVar] - aux) / a[iVar][iVar];
       if (iVar == 0) break;
     }
   }
-
 }
 
-void CSolver::Aeroelastic(CSurfaceMovement *surfaceMovement, CGeometry *geometry, CConfig *config, unsigned long timeIter) {
+void CSolver::Aeroelastic(CSurfaceMovement* surfaceMovement, CGeometry* geometry, CConfig* config,
+                          unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
   /*--- Variables used for Aeroelastic case ---*/
 
   su2double cl, cd, cn, ct, cm, cnRot;
-  su2double alpha = config->GetAoA()*PI_NUMBER/180.0;
-  vector<su2double> structuralSolution(4,0.0); //contains solution(displacements and rates) of typical section wing model.
+  su2double alpha = config->GetAoA() * PI_NUMBER / 180.0;
+  vector<su2double> structuralSolution(
+      4, 0.0);  // contains solution(displacements and rates) of typical section wing model.
 
   unsigned short iMarker, iMarkerMonitoring, monitoring;
   string markerTag, monitoringTag;
@@ -2550,20 +2444,19 @@ void CSolver::Aeroelastic(CSurfaceMovement *surfaceMovement, CGeometry *geometry
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
     monitoring = config->GetMarkerAllMonitoring(iMarker);
     if (monitoring == YES) {
-
       /*--- Find the particular marker being monitored and get the forces acting on it. ---*/
 
       for (iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
         monitoringTag = config->GetMarkerMonitoringTagBound(iMarkerMonitoring);
         markerTag = config->GetMarkerAllTagBound(iMarker);
         if (markerTag == monitoringTag) {
-
           cl = GetSurfaceCL(iMarkerMonitoring);
           cd = GetSurfaceCD(iMarkerMonitoring);
 
-          /*--- For typical section wing model want the force normal to the airfoil (in the direction of the spring) ---*/
-          cn = cl*cos(alpha) + cd*sin(alpha);
-          ct = -cl*sin(alpha) + cd*cos(alpha);
+          /*--- For typical section wing model want the force normal to the airfoil (in the direction of the spring)
+           * ---*/
+          cn = cl * cos(alpha) + cd * sin(alpha);
+          ct = -cl * sin(alpha) + cd * cos(alpha);
 
           cm = GetSurfaceCMz(iMarkerMonitoring);
 
@@ -2575,25 +2468,23 @@ void CSolver::Aeroelastic(CSurfaceMovement *surfaceMovement, CGeometry *geometry
           if (config->GetKindGridMovement() == AEROELASTIC_RIGID_MOTION) {
             su2double omega, dt, psi;
             dt = config->GetDeltaUnstTimeND();
-            omega  = (config->GetRotationRate(2)/config->GetOmegaRef());
-            psi = omega*(dt*timeIter);
+            omega = (config->GetRotationRate(2) / config->GetOmegaRef());
+            psi = omega * (dt * timeIter);
 
             /*--- Correct for the airfoil starting position (This is hardcoded in here) ---*/
             if (monitoringTag == "Airfoil1") {
               psi = psi + 0.0;
-            }
-            else if (monitoringTag == "Airfoil2") {
-              psi = psi + 2.0/3.0*PI_NUMBER;
-            }
-            else if (monitoringTag == "Airfoil3") {
-              psi = psi + 4.0/3.0*PI_NUMBER;
-            }
-            else
-              cout << "WARNING: There is a marker that we are monitoring that doesn't match the values hardcoded above!" << endl;
+            } else if (monitoringTag == "Airfoil2") {
+              psi = psi + 2.0 / 3.0 * PI_NUMBER;
+            } else if (monitoringTag == "Airfoil3") {
+              psi = psi + 4.0 / 3.0 * PI_NUMBER;
+            } else
+              cout << "WARNING: There is a marker that we are monitoring that doesn't match the values hardcoded above!"
+                   << endl;
 
-            cout << monitoringTag << " position " << psi*180.0/PI_NUMBER << " degrees. " << endl;
+            cout << monitoringTag << " position " << psi * 180.0 / PI_NUMBER << " degrees. " << endl;
 
-            cnRot = cn*cos(psi) - ct*sin(psi); //Note the signs are different for accounting for the AOA.
+            cnRot = cn * cos(psi) - ct * sin(psi);  // Note the signs are different for accounting for the AOA.
             cn = cnRot;
           }
 
@@ -2607,14 +2498,11 @@ void CSolver::Aeroelastic(CSurfaceMovement *surfaceMovement, CGeometry *geometry
 
       /*--- Compute the new surface node locations ---*/
       surfaceMovement->AeroelasticDeform(geometry, config, timeIter, iMarker, iMarkerMonitoring, structuralSolution);
-
     }
-
   }
-
 }
 
-void CSolver::SetUpTypicalSectionWingModel(vector<vector<su2double> >& phi, vector<su2double>& omega, CConfig *config) {
+void CSolver::SetUpTypicalSectionWingModel(vector<vector<su2double> >& phi, vector<su2double>& omega, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Retrieve values from the config file ---*/
@@ -2622,14 +2510,14 @@ void CSolver::SetUpTypicalSectionWingModel(vector<vector<su2double> >& phi, vect
   su2double wA = config->GetAeroelasticFrequencyPitch();
   su2double xA = config->GetAeroelasticCGLocation();
   su2double rA = sqrt(config->GetAeroelasticRadiusGyrationSquared());
-  su2double w = wH/wA;
+  su2double w = wH / wA;
 
   // Mass Matrix
-  vector<vector<su2double> > m(2,vector<su2double>(2,0.0));
+  vector<vector<su2double> > m(2, vector<su2double>(2, 0.0));
   m[0][0] = 1;
   m[0][1] = xA;
   m[1][0] = xA;
-  m[1][1] = rA*rA;
+  m[1][1] = rA * rA;
 
   // Stiffness Matrix
   //  vector<vector<su2double> > K(2,vector<su2double>(2,0.0));
@@ -2640,60 +2528,60 @@ void CSolver::SetUpTypicalSectionWingModel(vector<vector<su2double> >& phi, vect
 
   /* Eigenvector and Eigenvalue Matrices of the Generalized EigenValue Problem. */
 
-  vector<vector<su2double> > omega2(2,vector<su2double>(2,0.0));
-  su2double aux; // auxiliary variable
-  aux = sqrt(pow(rA,2)*pow(w,4) - 2*pow(rA,2)*pow(w,2) + pow(rA,2) + 4*pow(xA,2)*pow(w,2));
-  phi[0][0] = (rA * (rA - rA*pow(w,2) + aux)) / (2*xA*pow(w, 2));
-  phi[0][1] = (rA * (rA - rA*pow(w,2) - aux)) / (2*xA*pow(w, 2));
+  vector<vector<su2double> > omega2(2, vector<su2double>(2, 0.0));
+  su2double aux;  // auxiliary variable
+  aux = sqrt(pow(rA, 2) * pow(w, 4) - 2 * pow(rA, 2) * pow(w, 2) + pow(rA, 2) + 4 * pow(xA, 2) * pow(w, 2));
+  phi[0][0] = (rA * (rA - rA * pow(w, 2) + aux)) / (2 * xA * pow(w, 2));
+  phi[0][1] = (rA * (rA - rA * pow(w, 2) - aux)) / (2 * xA * pow(w, 2));
   phi[1][0] = 1.0;
   phi[1][1] = 1.0;
 
-  omega2[0][0] = (rA * (rA + rA*pow(w,2) - aux)) / (2*(pow(rA, 2) - pow(xA, 2)));
+  omega2[0][0] = (rA * (rA + rA * pow(w, 2) - aux)) / (2 * (pow(rA, 2) - pow(xA, 2)));
   omega2[0][1] = 0;
   omega2[1][0] = 0;
-  omega2[1][1] = (rA * (rA + rA*pow(w,2) + aux)) / (2*(pow(rA, 2) - pow(xA, 2)));
+  omega2[1][1] = (rA * (rA + rA * pow(w, 2) + aux)) / (2 * (pow(rA, 2) - pow(xA, 2)));
 
   /* Nondimesionalize the Eigenvectors such that phi'*M*Phi = I and PHI'*K*PHI = Omega */
   // phi'*m*phi = d
   // d^(-1/2)*phi'*m*phi*d^(-1/2) = d^(-1/2)*d^(1/2)*d^(1/2)*d^(-1/2) = I,  d^(-1/2) = inv(sqrt(d))
   // phi = phi*d^(-1/2)
 
-  vector<vector<su2double> > capAux(2,vector<su2double>(2,0.0));
-  vector<vector<su2double> > d(2,vector<su2double>(2,0.0));
+  vector<vector<su2double> > capAux(2, vector<su2double>(2, 0.0));
+  vector<vector<su2double> > d(2, vector<su2double>(2, 0.0));
   // capAux = m*phi
-  for (int i=0; i<2; i++) {
-    for (int j=0; j<2; j++) {
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 2; j++) {
       capAux[i][j] = 0;
-      for (int k=0; k<2; k++) {
-        capAux[i][j] += m[i][k]*phi[k][j];
+      for (int k = 0; k < 2; k++) {
+        capAux[i][j] += m[i][k] * phi[k][j];
       }
     }
   }
 
   // d = phi'*capAux
-  for (int i=0; i<2; i++) {
-    for (int j=0; j<2; j++) {
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 2; j++) {
       d[i][j] = 0;
-      for (int k=0; k<2; k++) {
-        d[i][j] += phi[k][i]*capAux[k][j]; //PHI transpose
+      for (int k = 0; k < 2; k++) {
+        d[i][j] += phi[k][i] * capAux[k][j];  // PHI transpose
       }
     }
   }
 
-  //Modify the first column
-  phi[0][0] = phi[0][0] * 1/sqrt(d[0][0]);
-  phi[1][0] = phi[1][0] * 1/sqrt(d[0][0]);
-  //Modify the second column
-  phi[0][1] = phi[0][1] * 1/sqrt(d[1][1]);
-  phi[1][1] = phi[1][1] * 1/sqrt(d[1][1]);
+  // Modify the first column
+  phi[0][0] = phi[0][0] * 1 / sqrt(d[0][0]);
+  phi[1][0] = phi[1][0] * 1 / sqrt(d[0][0]);
+  // Modify the second column
+  phi[0][1] = phi[0][1] * 1 / sqrt(d[1][1]);
+  phi[1][1] = phi[1][1] * 1 / sqrt(d[1][1]);
 
   // Sqrt of the eigenvalues (frequency of vibration of the modes)
   omega[0] = sqrt(omega2[0][0]);
   omega[1] = sqrt(omega2[1][1]);
-
 }
 
-void CSolver::SolveTypicalSectionWingModel(CGeometry *geometry, su2double cl, su2double cm, CConfig *config, unsigned short iMarker, vector<su2double>& displacements) {
+void CSolver::SolveTypicalSectionWingModel(CGeometry* geometry, su2double cl, su2double cm, CConfig* config,
+                                           unsigned short iMarker, vector<su2double>& displacements) {
   SU2_ZONE_SCOPED
 
   /*--- The aeroelastic model solved in this routine is the typical section wing model
@@ -2702,23 +2590,23 @@ void CSolver::SolveTypicalSectionWingModel(CGeometry *geometry, su2double cl, su
 
   /*--- Retrieve values from the config file ---*/
   su2double wAlpha = config->GetAeroelasticFrequencyPitch();
-  su2double vf      = config->GetAeroelasticFlutterSpeedIndex();
-  su2double b       = config->GetLengthReynolds()/2.0; // airfoil semichord, Reynolds length is by defaul 1.0
-  su2double dt      = config->GetDeltaUnstTimeND();
-  dt = dt*wAlpha; //Non-dimensionalize the structural time.
+  su2double vf = config->GetAeroelasticFlutterSpeedIndex();
+  su2double b = config->GetLengthReynolds() / 2.0;  // airfoil semichord, Reynolds length is by defaul 1.0
+  su2double dt = config->GetDeltaUnstTimeND();
+  dt = dt * wAlpha;  // Non-dimensionalize the structural time.
 
   /*--- Structural Equation damping ---*/
-  vector<su2double> xi(2,0.0);
+  vector<su2double> xi(2, 0.0);
 
   /*--- Eigenvectors and Eigenvalues of the Generalized EigenValue Problem. ---*/
-  vector<vector<su2double> > phi(2,vector<su2double>(2,0.0));   // generalized eigenvectors.
-  vector<su2double> w(2,0.0);        // sqrt of the generalized eigenvalues (frequency of vibration of the modes).
+  vector<vector<su2double> > phi(2, vector<su2double>(2, 0.0));  // generalized eigenvectors.
+  vector<su2double> w(2, 0.0);  // sqrt of the generalized eigenvalues (frequency of vibration of the modes).
   SetUpTypicalSectionWingModel(phi, w, config);
 
   /*--- Solving the Decoupled Aeroelastic Problem with second order time discretization Eq (9) ---*/
 
   /*--- Solution variables description. //x[j][i], j-entry, i-equation. // Time (n+1)->np1, n->n, (n-1)->n1 ---*/
-  vector<vector<su2double> > xNp1(2,vector<su2double>(2,0.0));
+  vector<vector<su2double> > xNp1(2, vector<su2double>(2, 0.0));
 
   /*--- Values from previous movement of spring at true time step n+1
    We use this values because we are solving for delta changes not absolute changes ---*/
@@ -2729,70 +2617,71 @@ void CSolver::SolveTypicalSectionWingModel(CGeometry *geometry, su2double cl, su
   vector<vector<su2double> > xN1 = config->GetAeroelasticN1(iMarker);
 
   /*--- Set up of variables used to solve the structural problem. ---*/
-  vector<su2double> fTilde(2,0.0);
-  vector<vector<su2double> > aInv(2,vector<su2double>(2,0.0));
+  vector<su2double> fTilde(2, 0.0);
+  vector<vector<su2double> > aInv(2, vector<su2double>(2, 0.0));
   su2double detA;
   su2double s1, s2;
-  vector<su2double> rhs(2,0.0); //right hand side
-  vector<su2double> eta(2,0.0);
-  vector<su2double> etaDot(2,0.0);
+  vector<su2double> rhs(2, 0.0);  // right hand side
+  vector<su2double> eta(2, 0.0);
+  vector<su2double> etaDot(2, 0.0);
 
   /*--- Forcing Term ---*/
-  su2double cons = vf*vf/PI_NUMBER;
-  vector<su2double> f(2,0.0);
-  f[0] = cons*(-cl);
-  f[1] = cons*(2*-cm);
+  su2double cons = vf * vf / PI_NUMBER;
+  vector<su2double> f(2, 0.0);
+  f[0] = cons * (-cl);
+  f[1] = cons * (2 * -cm);
 
-  //fTilde = phi'*f
-  for (int i=0; i<2; i++) {
+  // fTilde = phi'*f
+  for (int i = 0; i < 2; i++) {
     fTilde[i] = 0;
-    for (int k=0; k<2; k++) {
-      fTilde[i] += phi[k][i]*f[k]; //PHI transpose
+    for (int k = 0; k < 2; k++) {
+      fTilde[i] += phi[k][i] * f[k];  // PHI transpose
     }
   }
 
   /*--- solve each decoupled equation (The inverse of the 2x2 matrix is provided) ---*/
-  for (int i=0; i<2; i++) {
+  for (int i = 0; i < 2; i++) {
     /* Matrix Inverse */
-    detA = 9.0/(4.0*dt*dt) + 3*w[i]*xi[i]/(dt) + w[i]*w[i];
-    aInv[0][0] = 1/detA * (3/(2.0*dt) + 2*xi[i]*w[i]);
-    aInv[0][1] = 1/detA * 1;
-    aInv[1][0] = 1/detA * -w[i]*w[i];
-    aInv[1][1] = 1/detA * 3/(2.0*dt);
+    detA = 9.0 / (4.0 * dt * dt) + 3 * w[i] * xi[i] / (dt) + w[i] * w[i];
+    aInv[0][0] = 1 / detA * (3 / (2.0 * dt) + 2 * xi[i] * w[i]);
+    aInv[0][1] = 1 / detA * 1;
+    aInv[1][0] = 1 / detA * -w[i] * w[i];
+    aInv[1][1] = 1 / detA * 3 / (2.0 * dt);
 
     /* Source Terms from previous iterations */
-    s1 = (-4*xN[0][i] + xN1[0][i])/(2.0*dt);
-    s2 = (-4*xN[1][i] + xN1[1][i])/(2.0*dt);
+    s1 = (-4 * xN[0][i] + xN1[0][i]) / (2.0 * dt);
+    s2 = (-4 * xN[1][i] + xN1[1][i]) / (2.0 * dt);
 
     /* Problem Right Hand Side */
     rhs[0] = -s1;
-    rhs[1] = fTilde[i]-s2;
+    rhs[1] = fTilde[i] - s2;
 
     /* Solve the equations */
-    xNp1[0][i] = aInv[0][0]*rhs[0] + aInv[0][1]*rhs[1];
-    xNp1[1][i] = aInv[1][0]*rhs[0] + aInv[1][1]*rhs[1];
+    xNp1[0][i] = aInv[0][0] * rhs[0] + aInv[0][1] * rhs[1];
+    xNp1[1][i] = aInv[1][0] * rhs[0] + aInv[1][1] * rhs[1];
 
-    eta[i] = xNp1[0][i]-xNp1Old[0][i];  // For displacements, the change(deltas) is used.
-    etaDot[i] = xNp1[1][i]; // For velocities, absolute values are used.
+    eta[i] = xNp1[0][i] - xNp1Old[0][i];  // For displacements, the change(deltas) is used.
+    etaDot[i] = xNp1[1][i];               // For velocities, absolute values are used.
   }
 
-  /*--- Transform back from the generalized coordinates to get the actual displacements in plunge and pitch  q = phi*eta ---*/
-  vector<su2double> q(2,0.0);
-  vector<su2double> qDot(2,0.0);
-  for (int i=0; i<2; i++) {
+  /*--- Transform back from the generalized coordinates to get the actual displacements in plunge and pitch  q = phi*eta
+   * ---*/
+  vector<su2double> q(2, 0.0);
+  vector<su2double> qDot(2, 0.0);
+  for (int i = 0; i < 2; i++) {
     q[i] = 0;
     qDot[i] = 0;
-    for (int k=0; k<2; k++) {
-      q[i] += phi[i][k]*eta[k];
-      qDot[i] += phi[i][k]*etaDot[k];
+    for (int k = 0; k < 2; k++) {
+      q[i] += phi[i][k] * eta[k];
+      qDot[i] += phi[i][k] * etaDot[k];
     }
   }
 
-  su2double dh = b*q[0];
+  su2double dh = b * q[0];
   su2double dalpha = q[1];
 
-  su2double hDot = wAlpha*b*qDot[0];  //The w_a brings it back to actual time.
-  su2double alphaDot = wAlpha*qDot[1];
+  su2double hDot = wAlpha * b * qDot[0];  // The w_a brings it back to actual time.
+  su2double alphaDot = wAlpha * qDot[1];
 
   /*--- Set the solution of the structural equations ---*/
   displacements[0] = dh;
@@ -2800,136 +2689,71 @@ void CSolver::SolveTypicalSectionWingModel(CGeometry *geometry, su2double cl, su
   displacements[2] = hDot;
   displacements[3] = alphaDot;
 
-  /*--- Calculate the total plunge and total pitch displacements for the unsteady step by summing the displacement at each sudo time step ---*/
+  /*--- Calculate the total plunge and total pitch displacements for the unsteady step by summing the displacement at
+   * each sudo time step ---*/
   su2double pitch, plunge;
   pitch = config->GetAeroelasticPitch(iMarker);
   plunge = config->GetAeroelasticPlunge(iMarker);
 
-  config->SetAeroelasticPitch(iMarker , pitch+dalpha);
-  config->SetAeroelasticPlunge(iMarker , plunge+dh/b);
+  config->SetAeroelasticPitch(iMarker, pitch + dalpha);
+  config->SetAeroelasticPlunge(iMarker, plunge + dh / b);
 
   /*--- Set the Aeroelastic solution at time n+1. This gets update every sudo time step
    and after convering the sudo time step the solution at n+1 get moved to the solution at n
    in SetDualTime_Solver method ---*/
 
   config->SetAeroelasticNp1(iMarker, xNp1);
-
 }
 
-void CSolver::RestartOldGeometry(CGeometry *geometry, CConfig *config) const {
+void CSolver::RestartOldGeometry(CGeometry* geometry, CConfig* config) const {
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- This function is intended for dual time simulations ---*/
 
-  /*--- This function is intended for dual time simulations ---*/
+    int unstRestartIter;
+    ifstream restartFileN;
 
-  int unstRestartIter;
-  ifstream restartFileN;
+    string filename = config->GetSolutionFileName();
+    string filenameN;
 
-  string filename = config->GetSolutionFileName();
-  string filenameN;
+    /*--- Auxiliary vector for storing the coordinates ---*/
+    su2double coord[3] = {0.0};
 
-  /*--- Auxiliary vector for storing the coordinates ---*/
-  su2double coord[3] = {0.0};
+    /*--- Variables for reading the restart files ---*/
+    string textLine;
+    long iPointLocal;
+    unsigned long iPointGlobalLocal = 0, iPointGlobal = 0;
 
-  /*--- Variables for reading the restart files ---*/
-  string textLine;
-  long iPointLocal;
-  unsigned long iPointGlobalLocal = 0, iPointGlobal = 0;
+    /*--- First, we load the restart file for time n ---*/
 
-  /*--- First, we load the restart file for time n ---*/
-
-  /*-------------------------------------------------------------------------------------------*/
-
-  /*--- Modify file name for an unsteady restart ---*/
-  if (config->GetRestart()) unstRestartIter = SU2_TYPE::Int(config->GetRestartIter())-1;
-  else unstRestartIter = SU2_TYPE::Int(config->GetUnstAdjointIter())-1;
-  filenameN = config->GetFilename(filename, ".csv", unstRestartIter);
-
-  /*--- Open the restart file, throw an error if this fails. ---*/
-
-  restartFileN.open(filenameN.data(), ios::in);
-  if (restartFileN.fail()) {
-    SU2_MPI::Error(string("There is no flow restart file ") + filenameN, CURRENT_FUNCTION);
-  }
-
-  /*--- First, set all indices to a negative value by default, and Global n indices to 0 ---*/
-  iPointGlobalLocal = 0; iPointGlobal = 0;
-
-  /*--- Read all lines in the restart file ---*/
-  /*--- The first line is the header ---*/
-
-  getline (restartFileN, textLine);
-
-  for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++ ) {
-
-    getline (restartFileN, textLine);
-
-    vector<string> pointLine = PrintingToolbox::Split(textLine, ',');
-
-    /*--- Retrieve local index. If this node from the restart file lives
-     on the current processor, we will load and instantiate the vars. ---*/
-
-    iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
-
-    if (iPointLocal > -1) {
-
-      coord[0] = PrintingToolbox::stod(pointLine[1]);
-      coord[1] = PrintingToolbox::stod(pointLine[2]);
-      if (nDim == 3){
-        coord[2] = PrintingToolbox::stod(pointLine[3]);
-      }
-      geometry->nodes->SetCoordN(iPointLocal, coord);
-
-      iPointGlobalLocal++;
-    }
-  }
-
-  /*--- Detect a wrong solution file ---*/
-
-  if (iPointGlobalLocal < geometry->GetnPointDomain()) {
-    SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
-                   string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
-  }
-
-  /*--- Close the restart file ---*/
-
-  restartFileN.close();
-
-  /*-------------------------------------------------------------------------------------------*/
-  /*-------------------------------------------------------------------------------------------*/
-
-  /*--- Now, we load the restart file for time n-1, if the simulation is 2nd Order ---*/
-
-  if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
-
-    ifstream restartFileN1;
-    string filenameN1;
+    /*-------------------------------------------------------------------------------------------*/
 
     /*--- Modify file name for an unsteady restart ---*/
-    if (config->GetRestart()) unstRestartIter = SU2_TYPE::Int(config->GetRestartIter())-2;
-    else unstRestartIter = SU2_TYPE::Int(config->GetUnstAdjointIter())-2;
-    filenameN1 = config->GetFilename(filename, ".csv", unstRestartIter);
+    if (config->GetRestart())
+      unstRestartIter = SU2_TYPE::Int(config->GetRestartIter()) - 1;
+    else
+      unstRestartIter = SU2_TYPE::Int(config->GetUnstAdjointIter()) - 1;
+    filenameN = config->GetFilename(filename, ".csv", unstRestartIter);
 
     /*--- Open the restart file, throw an error if this fails. ---*/
 
-    restartFileN1.open(filenameN1.data(), ios::in);
-    if (restartFileN1.fail()) {
-        SU2_MPI::Error(string("There is no flow restart file ") + filenameN1, CURRENT_FUNCTION);
-
+    restartFileN.open(filenameN.data(), ios::in);
+    if (restartFileN.fail()) {
+      SU2_MPI::Error(string("There is no flow restart file ") + filenameN, CURRENT_FUNCTION);
     }
 
     /*--- First, set all indices to a negative value by default, and Global n indices to 0 ---*/
-    iPointGlobalLocal = 0; iPointGlobal = 0;
+    iPointGlobalLocal = 0;
+    iPointGlobal = 0;
 
     /*--- Read all lines in the restart file ---*/
     /*--- The first line is the header ---*/
 
-    getline (restartFileN1, textLine);
+    getline(restartFileN, textLine);
 
-    for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++ ) {
-
-      getline (restartFileN1, textLine);
+    for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++) {
+      getline(restartFileN, textLine);
 
       vector<string> pointLine = PrintingToolbox::Split(textLine, ',');
 
@@ -2939,33 +2763,96 @@ void CSolver::RestartOldGeometry(CGeometry *geometry, CConfig *config) const {
       iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
       if (iPointLocal > -1) {
-
         coord[0] = PrintingToolbox::stod(pointLine[1]);
         coord[1] = PrintingToolbox::stod(pointLine[2]);
-        if (nDim == 3){
+        if (nDim == 3) {
           coord[2] = PrintingToolbox::stod(pointLine[3]);
         }
-
-        geometry->nodes->SetCoordN1(iPointLocal, coord);
+        geometry->nodes->SetCoordN(iPointLocal, coord);
 
         iPointGlobalLocal++;
       }
-
     }
 
     /*--- Detect a wrong solution file ---*/
 
     if (iPointGlobalLocal < geometry->GetnPointDomain()) {
       SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
-                     string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
+                         string("It could be empty lines at the end of the file."),
+                     CURRENT_FUNCTION);
     }
 
     /*--- Close the restart file ---*/
 
-    restartFileN1.close();
+    restartFileN.close();
 
-  }
+    /*-------------------------------------------------------------------------------------------*/
+    /*-------------------------------------------------------------------------------------------*/
 
+    /*--- Now, we load the restart file for time n-1, if the simulation is 2nd Order ---*/
+
+    if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
+      ifstream restartFileN1;
+      string filenameN1;
+
+      /*--- Modify file name for an unsteady restart ---*/
+      if (config->GetRestart())
+        unstRestartIter = SU2_TYPE::Int(config->GetRestartIter()) - 2;
+      else
+        unstRestartIter = SU2_TYPE::Int(config->GetUnstAdjointIter()) - 2;
+      filenameN1 = config->GetFilename(filename, ".csv", unstRestartIter);
+
+      /*--- Open the restart file, throw an error if this fails. ---*/
+
+      restartFileN1.open(filenameN1.data(), ios::in);
+      if (restartFileN1.fail()) {
+        SU2_MPI::Error(string("There is no flow restart file ") + filenameN1, CURRENT_FUNCTION);
+      }
+
+      /*--- First, set all indices to a negative value by default, and Global n indices to 0 ---*/
+      iPointGlobalLocal = 0;
+      iPointGlobal = 0;
+
+      /*--- Read all lines in the restart file ---*/
+      /*--- The first line is the header ---*/
+
+      getline(restartFileN1, textLine);
+
+      for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++) {
+        getline(restartFileN1, textLine);
+
+        vector<string> pointLine = PrintingToolbox::Split(textLine, ',');
+
+        /*--- Retrieve local index. If this node from the restart file lives
+         on the current processor, we will load and instantiate the vars. ---*/
+
+        iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
+
+        if (iPointLocal > -1) {
+          coord[0] = PrintingToolbox::stod(pointLine[1]);
+          coord[1] = PrintingToolbox::stod(pointLine[2]);
+          if (nDim == 3) {
+            coord[2] = PrintingToolbox::stod(pointLine[3]);
+          }
+
+          geometry->nodes->SetCoordN1(iPointLocal, coord);
+
+          iPointGlobalLocal++;
+        }
+      }
+
+      /*--- Detect a wrong solution file ---*/
+
+      if (iPointGlobalLocal < geometry->GetnPointDomain()) {
+        SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
+                           string("It could be empty lines at the end of the file."),
+                       CURRENT_FUNCTION);
+      }
+
+      /*--- Close the restart file ---*/
+
+      restartFileN1.close();
+    }
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
@@ -2973,23 +2860,24 @@ void CSolver::RestartOldGeometry(CGeometry *geometry, CConfig *config) const {
 
   geometry->InitiateComms(geometry, config, MpiQuantities::COORDINATES_OLD);
   geometry->CompleteComms(geometry, config, MpiQuantities::COORDINATES_OLD);
-
 }
 
-void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, string filename) {
+void CSolver::ReadSU2RestartASCII(CGeometry* geometry, const CConfig* config, string filename) {
   SU2_ZONE_SCOPED
 
   ifstream restartFile;
   string textLine, tag;
   unsigned short iVar;
-  long iPointLocal = 0; unsigned long iPointGlobal = 0;
+  long iPointLocal = 0;
+  unsigned long iPointGlobal = 0;
   int counter = 0;
   fields.clear();
 
   restartVars.resize(5);
 
-  string errorString = "Note: ASCII restart files must be in CSV format since v7.0.\n"
-                        "Check https://su2code.github.io/docs/Guide-to-v7 for more information.";
+  string errorString =
+      "Note: ASCII restart files must be in CSV format since v7.0.\n"
+      "Check https://su2code.github.io/docs/Guide-to-v7 for more information.";
 
   /*--- First, check that this is not a binary restart file. ---*/
 
@@ -3001,8 +2889,8 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
 
   /*--- Serial binary input. ---*/
 
-  FILE *fhw;
-  fhw = fopen(fname,"rb");
+  FILE* fhw;
+  fhw = fopen(fname, "rb");
   size_t ret;
 
   /*--- Error check for opening the file. ---*/
@@ -3023,9 +2911,10 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
 
   if (magicNumber == SU2_RESTART_MAGIC_NUMBER) {
     SU2_MPI::Error(string("File ") + string(fname) + string(" is a binary SU2 restart file, expected ASCII.\n") +
-                   string("SU2 reads/writes binary restart files by default.\n") +
-                   string("Note that backward compatibility for ASCII restart files is\n") +
-                   string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                       string("SU2 reads/writes binary restart files by default.\n") +
+                       string("Note that backward compatibility for ASCII restart files is\n") +
+                       string("possible with the READ_BINARY_RESTART option."),
+                   CURRENT_FUNCTION);
   }
 
   fclose(fhw);
@@ -3050,8 +2939,7 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
 
   /*--- Have the master attempt to read the magic number. ---*/
 
-  if (rank == MASTER_NODE)
-    MPI_File_read(fhw, &magicNumber, 1, MPI_INT, MPI_STATUS_IGNORE);
+  if (rank == MASTER_NODE) MPI_File_read(fhw, &magicNumber, 1, MPI_INT, MPI_STATUS_IGNORE);
 
   /*--- Broadcast the number of variables to all procs and store clearly. ---*/
 
@@ -3062,9 +2950,10 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
 
   if (magicNumber == SU2_RESTART_MAGIC_NUMBER) {
     SU2_MPI::Error(string("File ") + string(fname) + string(" is a binary SU2 restart file, expected ASCII.\n") +
-                   string("SU2 reads/writes binary restart files by default.\n") +
-                   string("Note that backward compatibility for ASCII restart files is\n") +
-                   string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                       string("SU2 reads/writes binary restart files by default.\n") +
+                       string("Note that backward compatibility for ASCII restart files is\n") +
+                       string("possible with the READ_BINARY_RESTART option."),
+                   CURRENT_FUNCTION);
   }
 
   MPI_File_close(&fhw);
@@ -3084,7 +2973,7 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
 
   /*--- Identify the number of fields (and names) in the restart file ---*/
 
-  getline (restartFile, textLine);
+  getline(restartFile, textLine);
 
   char delimiter = ',';
   fields = PrintingToolbox::Split(textLine, delimiter);
@@ -3093,7 +2982,7 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
     SU2_MPI::Error(string("Restart file does not seem to be a CSV file.\n") + errorString, CURRENT_FUNCTION);
   }
 
-  for (unsigned short iField = 0; iField < fields.size(); iField++){
+  for (unsigned short iField = 0; iField < fields.size(); iField++) {
     PrintingToolbox::Trim(fields[iField]);
   }
 
@@ -3104,13 +2993,12 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
 
   /*--- Allocate memory for the restart data. ---*/
 
-  restartData.resize(restartVars[1]*geometry->GetnPointDomain());
+  restartData.resize(restartVars[1] * geometry->GetnPointDomain());
 
   /*--- Read all lines in the restart file and extract data. ---*/
 
   for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++) {
-
-    if (!getline (restartFile, textLine)) break;
+    if (!getline(restartFile, textLine)) break;
 
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
@@ -3118,28 +3006,25 @@ void CSolver::ReadSU2RestartASCII(CGeometry *geometry, const CConfig *config, st
     iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
     if (iPointLocal > -1) {
-
       vector<string> pointLine = PrintingToolbox::Split(textLine, delimiter);
 
       /*--- Store the solution (starting with node coordinates) --*/
 
       for (iVar = 0; iVar < restartVars[1]; iVar++)
-        restartData[counter*restartVars[1] + iVar] = SU2_TYPE::GetValue(PrintingToolbox::stod(pointLine[iVar+1]));
+        restartData[counter * restartVars[1] + iVar] = SU2_TYPE::GetValue(PrintingToolbox::stod(pointLine[iVar + 1]));
 
       /*--- Increment our local point counter. ---*/
 
       counter++;
-
     }
   }
 
   if (iPointGlobal != geometry->GetGlobalNPointDomain())
     SU2_MPI::Error("The solution file does not match the mesh, currently only binary files can be interpolated.",
                    CURRENT_FUNCTION);
-
 }
 
-void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, string filename) {
+void CSolver::ReadSU2RestartBinary(CGeometry* geometry, const CConfig* config, string filename) {
   SU2_ZONE_SCOPED
 
   char strBuf[CGNS_STRING_SIZE], fname[100];
@@ -3152,8 +3037,8 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
 
   /*--- Serial binary input. ---*/
 
-  FILE *fhw;
-  fhw = fopen(fname,"rb");
+  FILE* fhw;
+  fhw = fopen(fname, "rb");
   size_t ret;
 
   /*--- Error check for opening the file. ---*/
@@ -3174,9 +3059,10 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
 
   if (restartVars[0] != SU2_RESTART_MAGIC_NUMBER) {
     SU2_MPI::Error(string("File ") + string(fname) + string(" is not a binary SU2 restart file.\n") +
-                   string("SU2 reads/writes binary restart files by default.\n") +
-                   string("Note that backward compatibility for ASCII restart files is\n") +
-                   string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                       string("SU2 reads/writes binary restart files by default.\n") +
+                       string("Note that backward compatibility for ASCII restart files is\n") +
+                       string("possible with the READ_BINARY_RESTART option."),
+                   CURRENT_FUNCTION);
   }
 
   /*--- Store the number of fields and points to be read for clarity. The file may
@@ -3203,18 +3089,18 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
 
   /*--- For now, create a temp 1D buffer to read the data from file. ---*/
 
-  restartData.resize(nFields*nPointFile);
+  restartData.resize(nFields * nPointFile);
 
   /*--- Read in the data for the restart at all local points. ---*/
 
   if (scalarSize == static_cast<int>(sizeof(passivedouble))) {
-    ret = fread(restartData.data(), scalarSize, nFields*nPointFile, fhw);
+    ret = fread(restartData.data(), scalarSize, nFields * nPointFile, fhw);
   } else {
-    vector<char> buffer(nFields*nPointFile*scalarSize);
-    ret = fread(buffer.data(), scalarSize, nFields*nPointFile, fhw);
-    SU2BinaryDataToPassive(buffer.data(), scalarSize, nFields*nPointFile, restartData.data());
+    vector<char> buffer(nFields * nPointFile * scalarSize);
+    ret = fread(buffer.data(), scalarSize, nFields * nPointFile, fhw);
+    SU2BinaryDataToPassive(buffer.data(), scalarSize, nFields * nPointFile, restartData.data());
   }
-  if (ret != nFields*nPointFile) {
+  if (ret != nFields * nPointFile) {
     SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
   }
 
@@ -3241,8 +3127,7 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
    which we will need in order to read the file later. Also, read the
    variable string names here. Only the master rank reads the header. ---*/
 
-  if (rank == MASTER_NODE)
-    MPI_File_read(fhw, restartVars.data(), nRestartVars, MPI_INT, MPI_STATUS_IGNORE);
+  if (rank == MASTER_NODE) MPI_File_read(fhw, restartVars.data(), nRestartVars, MPI_INT, MPI_STATUS_IGNORE);
 
   /*--- Broadcast the number of variables to all procs and store clearly. ---*/
 
@@ -3253,9 +3138,10 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
 
   if (restartVars[0] != SU2_RESTART_MAGIC_NUMBER) {
     SU2_MPI::Error(string("File ") + string(fname) + string(" is not a binary SU2 restart file.\n") +
-                   string("SU2 reads/writes binary restart files by default.\n") +
-                   string("Note that backward compatibility for ASCII restart files is\n") +
-                   string("possible with the READ_BINARY_RESTART option."), CURRENT_FUNCTION);
+                       string("SU2 reads/writes binary restart files by default.\n") +
+                       string("Note that backward compatibility for ASCII restart files is\n") +
+                       string("possible with the READ_BINARY_RESTART option."),
+                   CURRENT_FUNCTION);
   }
 
   /*--- Store the number of fields and points to be read for clarity. The file may
@@ -3270,24 +3156,22 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
    fixed length of 33 for the string length to match with CGNS. This is
    needed for when we read the strings later. ---*/
 
-  char *mpiStrBuf = new char[nFields*CGNS_STRING_SIZE];
+  char* mpiStrBuf = new char[nFields * CGNS_STRING_SIZE];
   if (rank == MASTER_NODE) {
-    disp = nRestartVars*sizeof(int);
-    MPI_File_read_at(fhw, disp, mpiStrBuf, nFields*CGNS_STRING_SIZE,
-                     MPI_CHAR, MPI_STATUS_IGNORE);
+    disp = nRestartVars * sizeof(int);
+    MPI_File_read_at(fhw, disp, mpiStrBuf, nFields * CGNS_STRING_SIZE, MPI_CHAR, MPI_STATUS_IGNORE);
   }
 
   /*--- Broadcast the string names of the variables. ---*/
 
-  SU2_MPI::Bcast(mpiStrBuf, nFields*CGNS_STRING_SIZE, MPI_CHAR,
-                 MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(mpiStrBuf, nFields * CGNS_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- Now parse the string names and load into the config class in case
    we need them for writing visualization files (SU2_SOL). ---*/
 
   fields.emplace_back("Point_ID");
   for (auto iVar = 0u; iVar < nFields; iVar++) {
-    const auto index = iVar*CGNS_STRING_SIZE;
+    const auto index = iVar * CGNS_STRING_SIZE;
     string fieldBuf("\"");
     for (int iChar = 0; iChar < CGNS_STRING_SIZE; iChar++) {
       strBuf[iChar] = mpiStrBuf[index + iChar];
@@ -3299,7 +3183,7 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
 
   /*--- Free string buffer memory. ---*/
 
-  delete [] mpiStrBuf;
+  delete[] mpiStrBuf;
 
   /*--- The data portion of the file holds scalars of the precision recorded in the
    header, which is not necessarily that of this build. Describe them as opaque
@@ -3311,18 +3195,17 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
   /*--- We need to ignore the 4 ints describing the nVar_Restart and nPoints,
    along with the string names of the variables. ---*/
 
-  disp = nRestartVars*sizeof(int) + CGNS_STRING_SIZE*nFields*sizeof(char);
+  disp = nRestartVars * sizeof(int) + CGNS_STRING_SIZE * nFields * sizeof(char);
 
   /*--- Define a derived datatype for this rank's set of non-contiguous data
    that will be placed in the restart. Here, we are collecting each one of the
    points which are distributed throughout the file in blocks of nVar_Restart data. ---*/
 
   int nBlock;
-  int *blocklen = nullptr;
-  MPI_Aint *displace = nullptr;
+  int* blocklen = nullptr;
+  MPI_Aint* displace = nullptr;
 
-  if (nPointFile == geometry->GetGlobalNPointDomain() ||
-      config->GetKindSU2() == Su2Component::SU2_SOL) {
+  if (nPointFile == geometry->GetGlobalNPointDomain() || config->GetKindSU2() == Su2Component::SU2_SOL) {
     /*--- No interpolation, each rank reads the indices it needs. ---*/
     nBlock = geometry->GetnPointDomain();
 
@@ -3332,22 +3215,21 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
     for (auto iPointGlobal = 0ul; iPointGlobal < geometry->GetGlobalNPointDomain(); ++iPointGlobal) {
       if (geometry->GetGlobalToLocalPoint(iPointGlobal) > -1) {
         blocklen[counter] = nFields;
-        displace[counter] = iPointGlobal*nFields*scalarSize;
+        displace[counter] = iPointGlobal * nFields * scalarSize;
         counter++;
       }
     }
-  }
-  else {
+  } else {
     /*--- Interpolation required, read large blocks of data. ---*/
     nBlock = 1;
 
     blocklen = new int[nBlock];
     displace = new MPI_Aint[nBlock];
 
-    const auto partitioner = CLinearPartitioner(nPointFile,0);
+    const auto partitioner = CLinearPartitioner(nPointFile, 0);
 
-    blocklen[0] = nFields*partitioner.GetSizeOnRank(rank);
-    displace[0] = nFields*partitioner.GetFirstIndexOnRank(rank)*scalarSize;
+    blocklen[0] = nFields * partitioner.GetSizeOnRank(rank);
+    displace[0] = nFields * partitioner.GetFirstIndexOnRank(rank) * scalarSize;
   }
 
   MPI_Type_create_hindexed(nBlock, blocklen, displace, etype, &filetype);
@@ -3360,7 +3242,7 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
 
   /*--- For now, create a temp 1D buffer to read the data from file. ---*/
 
-  const int bufSize = nBlock*blocklen[0];
+  const int bufSize = nBlock * blocklen[0];
   restartData.resize(bufSize);
 
   /*--- Collective call for all ranks to read from their view simultaneously,
@@ -3369,7 +3251,7 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
   if (scalarSize == static_cast<int>(sizeof(passivedouble))) {
     MPI_File_read_all(fhw, restartData.data(), bufSize, etype, &status);
   } else {
-    vector<char> buffer(static_cast<unsigned long>(bufSize)*scalarSize);
+    vector<char> buffer(static_cast<unsigned long>(bufSize) * scalarSize);
     MPI_File_read_all(fhw, buffer.data(), bufSize, etype, &status);
     SU2BinaryDataToPassive(buffer.data(), scalarSize, bufSize, restartData.data());
   }
@@ -3383,27 +3265,24 @@ void CSolver::ReadSU2RestartBinary(CGeometry *geometry, const CConfig *config, s
   MPI_Type_free(&filetype);
   MPI_Type_free(&etype);
 
-  delete [] blocklen;
-  delete [] displace;
+  delete[] blocklen;
+  delete[] displace;
 
 #endif
 
-  if (nPointFile != geometry->GetGlobalNPointDomain() &&
-      config->GetKindSU2() != Su2Component::SU2_SOL) {
+  if (nPointFile != geometry->GetGlobalNPointDomain() && config->GetKindSU2() != Su2Component::SU2_SOL) {
     InterpolateRestartData(geometry, config);
   }
 }
 
-void CSolver::InterpolateRestartData(const CGeometry *geometry, const CConfig *config) {
+void CSolver::InterpolateRestartData(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (geometry->GetGlobalNPointDomain() == 0) return;
 
-  if (size != SINGLE_NODE && size % 2)
-    SU2_MPI::Error("Number of ranks must be multiple of 2.", CURRENT_FUNCTION);
+  if (size != SINGLE_NODE && size % 2) SU2_MPI::Error("Number of ranks must be multiple of 2.", CURRENT_FUNCTION);
 
-  if (config->GetFEMSolver())
-    SU2_MPI::Error("Cannot interpolate the restart file for FEM problems.", CURRENT_FUNCTION);
+  if (config->GetFEMSolver()) SU2_MPI::Error("Cannot interpolate the restart file for FEM problems.", CURRENT_FUNCTION);
 
   /* Challenges:
    *  - Do not use too much memory by gathering the restart data in all ranks.
@@ -3422,76 +3301,81 @@ void CSolver::InterpolateRestartData(const CGeometry *geometry, const CConfig *c
   const int maxNRecurse = 128;
 
   if (rank == MASTER_NODE) {
-    cout << "\nThe number of points in the restart file (" << nPointFile << ") does not match "
-            "the mesh (" << geometry->GetGlobalNPointDomain() << ").\n"
-            "A recursive nearest neighbor interpolation will be performed." << endl;
+    cout << "\nThe number of points in the restart file (" << nPointFile
+         << ") does not match "
+            "the mesh ("
+         << geometry->GetGlobalNPointDomain()
+         << ").\n"
+            "A recursive nearest neighbor interpolation will be performed."
+         << endl;
   }
 
   su2activematrix localVars(nPointDomain, nFields);
   localVars = su2double(0.0);
   {
-  su2vector<uint8_t> isMapped(nPoint);
-  isMapped = false;
+    su2vector<uint8_t> isMapped(nPoint);
+    isMapped = false;
 
-  /*--- ADT of local target points. ---*/
-  {
-  const auto& coord = geometry->nodes->GetCoord();
-  vector<unsigned long> index(nPointDomain);
-  iota(index.begin(), index.end(), 0ul);
+    /*--- ADT of local target points. ---*/
+    {
+      const auto& coord = geometry->nodes->GetCoord();
+      vector<unsigned long> index(nPointDomain);
+      iota(index.begin(), index.end(), 0ul);
 
-  CADTPointsOnlyClass adt(nDim, nPointDomain, coord.data(), index.data(), false);
-  vector<unsigned long>().swap(index);
+      CADTPointsOnlyClass adt(nDim, nPointDomain, coord.data(), index.data(), false);
+      vector<unsigned long>().swap(index);
 
-  /*--- Copy local donor restart data, which will circulate over all ranks. ---*/
+      /*--- Copy local donor restart data, which will circulate over all ranks. ---*/
 
-  const auto partitioner = CLinearPartitioner(nPointFile,0);
+      const auto partitioner = CLinearPartitioner(nPointFile, 0);
 
-  unsigned long nPointDonorMax = 0;
-  for (int i=0; i<size; ++i)
-    nPointDonorMax = max(nPointDonorMax, partitioner.GetSizeOnRank(i));
+      unsigned long nPointDonorMax = 0;
+      for (int i = 0; i < size; ++i) nPointDonorMax = max(nPointDonorMax, partitioner.GetSizeOnRank(i));
 
-  su2activematrix sendBuf(nPointDonorMax, nFields);
+      su2activematrix sendBuf(nPointDonorMax, nFields);
 
-  for (auto iPoint = 0ul; iPoint < nPointDonorMax; ++iPoint) {
-    const auto iPointDonor = min(iPoint,partitioner.GetSizeOnRank(rank)-1ul);
-    for (auto iVar = 0ul; iVar < nFields; ++iVar)
-      sendBuf(iPoint,iVar) = restartData[iPointDonor*nFields+iVar];
-  }
+      for (auto iPoint = 0ul; iPoint < nPointDonorMax; ++iPoint) {
+        const auto iPointDonor = min(iPoint, partitioner.GetSizeOnRank(rank) - 1ul);
+        for (auto iVar = 0ul; iVar < nFields; ++iVar) sendBuf(iPoint, iVar) = restartData[iPointDonor * nFields + iVar];
+      }
 
-  restartData = decltype(restartData){};
+      restartData = decltype(restartData){};
 
-  /*--- Make room to receive donor data from other ranks, and to map it to target points. ---*/
+      /*--- Make room to receive donor data from other ranks, and to map it to target points. ---*/
 
-  su2activematrix donorVars(nPointDonorMax, nFields);
-  vector<su2double> donorDist(nPointDomain, 1e12);
+      su2activematrix donorVars(nPointDonorMax, nFields);
+      vector<su2double> donorDist(nPointDomain, 1e12);
 
-  /*--- Circle over all ranks. ---*/
+      /*--- Circle over all ranks. ---*/
 
-  const int dst = (rank+1) % size; // send to next
-  const int src = (rank-1+size) % size; // receive from prev.
-  const int count = sendBuf.size();
+      const int dst = (rank + 1) % size;         // send to next
+      const int src = (rank - 1 + size) % size;  // receive from prev.
+      const int count = sendBuf.size();
 
-  for (int iStep = 0; iStep < size; ++iStep) {
+      for (int iStep = 0; iStep < size; ++iStep) {
+        swap(sendBuf, donorVars);
 
-    swap(sendBuf, donorVars);
+        if (iStep) {
+          /*--- Odd ranks send and then receive, and vice versa. ---*/
+          if (rank % 2)
+            SU2_MPI::Send(sendBuf.data(), count, MPI_DOUBLE, dst, 0, SU2_MPI::GetComm());
+          else
+            SU2_MPI::Recv(donorVars.data(), count, MPI_DOUBLE, src, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
 
-    if (iStep) {
-      /*--- Odd ranks send and then receive, and vice versa. ---*/
-      if (rank%2) SU2_MPI::Send(sendBuf.data(), count, MPI_DOUBLE, dst, 0, SU2_MPI::GetComm());
-      else SU2_MPI::Recv(donorVars.data(), count, MPI_DOUBLE, src, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+          if (rank % 2 == 0)
+            SU2_MPI::Send(sendBuf.data(), count, MPI_DOUBLE, dst, 0, SU2_MPI::GetComm());
+          else
+            SU2_MPI::Recv(donorVars.data(), count, MPI_DOUBLE, src, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+        }
 
-      if (rank%2==0) SU2_MPI::Send(sendBuf.data(), count, MPI_DOUBLE, dst, 0, SU2_MPI::GetComm());
-      else SU2_MPI::Recv(donorVars.data(), count, MPI_DOUBLE, src, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-    }
+        /*--- Find the closest target for each donor. ---*/
 
-    /*--- Find the closest target for each donor. ---*/
-
-    vector<su2double> targetDist(donorVars.rows());
-    vector<unsigned long> iTarget(donorVars.rows());
+        vector<su2double> targetDist(donorVars.rows());
+        vector<unsigned long> iTarget(donorVars.rows());
 
     SU2_OMP_PARALLEL_(for schedule(dynamic,4*OMP_MIN_SIZE))
     for (auto iDonor = 0ul; iDonor < donorVars.rows(); ++iDonor) {
-      int r=0;
+      int r = 0;
       adt.DetermineNearestNode(donorVars[iDonor], targetDist[iDonor], iTarget[iDonor], r);
     }
     END_SU2_OMP_PARALLEL
@@ -3505,80 +3389,78 @@ void CSolver::InterpolateRestartData(const CGeometry *geometry, const CConfig *c
       if (dist < donorDist[iPoint]) {
         donorDist[iPoint] = dist;
         isMapped[iPoint] = true;
-        for (auto iVar = 0ul; iVar < donorVars.cols(); ++iVar)
-          localVars(iPoint,iVar) = donorVars(iDonor,iVar);
+        for (auto iVar = 0ul; iVar < donorVars.cols(); ++iVar) localVars(iPoint, iVar) = donorVars(iDonor, iVar);
       }
     }
-  }
-  } // everything goes out of scope except "localVars" and "isMapped"
-
-  /*--- Recursively diffuse the nearest neighbor data. ---*/
-
-  auto nDonor = isMapped;
-  bool done = false;
-
-  SU2_OMP_PARALLEL
-  while (!done && nRecurse < maxNRecurse) {
-    SU2_OMP_FOR_DYN(roundUpDiv(nPointDomain,2*omp_get_num_threads()))
-    for (auto iPoint = 0ul; iPoint < nPointDomain; ++iPoint) {
-      /*--- Do not change points that are already interpolated. ---*/
-      if (isMapped[iPoint]) continue;
-
-      /*--- Boundaries to boundaries and domain to domain. ---*/
-      const bool boundaryI = geometry->nodes->GetSolidBoundary(iPoint);
-
-      for (const auto jPoint : geometry->nodes->GetPoints(iPoint)) {
-        if (!isMapped[jPoint]) continue;
-        /*--- Take data from anywhere if we are looping too many times. ---*/
-        if (boundaryI != geometry->nodes->GetSolidBoundary(jPoint) && nRecurse < 8) continue;
-
-        nDonor[iPoint]++;
-
-        for (auto iVar = 0ul; iVar < localVars.cols(); ++iVar)
-          localVars(iPoint,iVar) += localVars(jPoint,iVar);
       }
+    }  // everything goes out of scope except "localVars" and "isMapped"
 
-      if (nDonor[iPoint] > 0) {
-        for (auto iVar = 0ul; iVar < localVars.cols(); ++iVar)
-          localVars(iPoint,iVar) /= nDonor[iPoint];
-        nDonor[iPoint] = true;
+    /*--- Recursively diffuse the nearest neighbor data. ---*/
+
+    auto nDonor = isMapped;
+    bool done = false;
+
+    SU2_OMP_PARALLEL
+    while (!done && nRecurse < maxNRecurse) {
+      SU2_OMP_FOR_DYN(roundUpDiv(nPointDomain, 2 * omp_get_num_threads()))
+      for (auto iPoint = 0ul; iPoint < nPointDomain; ++iPoint) {
+    /*--- Do not change points that are already interpolated. ---*/
+    if (isMapped[iPoint]) continue;
+
+    /*--- Boundaries to boundaries and domain to domain. ---*/
+    const bool boundaryI = geometry->nodes->GetSolidBoundary(iPoint);
+
+    for (const auto jPoint : geometry->nodes->GetPoints(iPoint)) {
+      if (!isMapped[jPoint]) continue;
+      /*--- Take data from anywhere if we are looping too many times. ---*/
+      if (boundaryI != geometry->nodes->GetSolidBoundary(jPoint) && nRecurse < 8) continue;
+
+      nDonor[iPoint]++;
+
+      for (auto iVar = 0ul; iVar < localVars.cols(); ++iVar) localVars(iPoint, iVar) += localVars(jPoint, iVar);
+    }
+
+    if (nDonor[iPoint] > 0) {
+      for (auto iVar = 0ul; iVar < localVars.cols(); ++iVar) localVars(iPoint, iVar) /= nDonor[iPoint];
+      nDonor[iPoint] = true;
+    }
       }
+      END_SU2_OMP_FOR
+
+      /*--- Repeat while all points are not mapped. ---*/
+
+      SU2_OMP_MASTER {
+    done = true;
+    ++nRecurse;
+      }
+      END_SU2_OMP_MASTER
+
+      bool myDone = true;
+
+      SU2_OMP_FOR_STAT(16 * OMP_MIN_SIZE)
+      for (auto iPoint = 0ul; iPoint < nPointDomain; ++iPoint) {
+    isMapped[iPoint] = nDonor[iPoint];
+    myDone &= nDonor[iPoint];
+      }
+      END_SU2_OMP_FOR
+
+      SU2_OMP_ATOMIC
+      done &= myDone;
+
+      SU2_OMP_BARRIER
     }
-    END_SU2_OMP_FOR
+    END_SU2_OMP_PARALLEL
 
-    /*--- Repeat while all points are not mapped. ---*/
-
-    SU2_OMP_MASTER {
-      done = true;
-      ++nRecurse;
-    }
-    END_SU2_OMP_MASTER
-
-    bool myDone = true;
-
-    SU2_OMP_FOR_STAT(16*OMP_MIN_SIZE)
-    for (auto iPoint = 0ul; iPoint < nPointDomain; ++iPoint) {
-      isMapped[iPoint] = nDonor[iPoint];
-      myDone &= nDonor[iPoint];
-    }
-    END_SU2_OMP_FOR
-
-    SU2_OMP_ATOMIC
-    done &= myDone;
-
-    SU2_OMP_BARRIER
-  }
-  END_SU2_OMP_PARALLEL
-
-  } // everything goes out of scope except "localVars"
+  }  // everything goes out of scope except "localVars"
 
   if (nRecurse == maxNRecurse) {
     SU2_MPI::Error("Limit number of recursions reached, the meshes may be too different.", CURRENT_FUNCTION);
   }
 
-  /*--- Move to Restart_Data in ascending order of global index, which is how a matching restart would have been read. ---*/
+  /*--- Move to Restart_Data in ascending order of global index, which is how a matching restart would have been read.
+   * ---*/
 
-  restartData.resize(nPointDomain*nFields);
+  restartData.resize(nPointDomain * nFields);
   restartVars[2] = nPointDomain;
 
   int counter = 0;
@@ -3586,7 +3468,7 @@ void CSolver::InterpolateRestartData(const CGeometry *geometry, const CConfig *c
     const auto iPoint = geometry->GetGlobalToLocalPoint(iPointGlobal);
     if (iPoint >= 0) {
       for (auto iVar = 0ul; iVar < nFields; ++iVar)
-        restartData[counter*nFields+iVar] = SU2_TYPE::GetValue(localVars(iPoint,iVar));
+    restartData[counter * nFields + iVar] = SU2_TYPE::GetValue(localVars(iPoint, iVar));
       counter++;
     }
   }
@@ -3594,12 +3476,15 @@ void CSolver::InterpolateRestartData(const CGeometry *geometry, const CConfig *c
   SU2_MPI::Reduce(&nRecurse, &nRecurseMax, 1, MPI_INT, MPI_MAX, MASTER_NODE, SU2_MPI::GetComm());
 
   if (rank == MASTER_NODE) {
-    cout << "Number of recursions: " << nRecurseMax << ".\n"
-            "Elapsed time: " << SU2_MPI::Wtime()-t0 << "s.\n" << endl;
+    cout << "Number of recursions: " << nRecurseMax
+         << ".\n"
+            "Elapsed time: "
+         << SU2_MPI::Wtime() - t0 << "s.\n"
+         << endl;
   }
 }
 
-void CSolver::ReadSU2RestartMetadata(CGeometry *geometry, CConfig *config, bool adjoint, const string& filename) const {
+void CSolver::ReadSU2RestartMetadata(CGeometry* geometry, CConfig* config, bool adjoint, const string& filename) const {
   SU2_ZONE_SCOPED
 
   su2double aoA = config->GetAoA();
@@ -3619,91 +3504,94 @@ void CSolver::ReadSU2RestartMetadata(CGeometry *geometry, CConfig *config, bool 
   restartFile.open(filename.data(), ios::in);
   if (restartFile.fail()) {
     if (rank == MASTER_NODE) {
-      cout << " Warning: There is no restart file (" << filename.data() << ")."<< endl;
+      cout << " Warning: There is no restart file (" << filename.data() << ")." << endl;
       cout << " Computation will continue without updating metadata parameters." << endl;
     }
-  }
-  else {
-
+  } else {
     string textLine;
 
     /*--- Space for extra info (if any) ---*/
 
-    while (getline (restartFile, textLine)) {
-
+    while (getline(restartFile, textLine)) {
       /*--- External iteration ---*/
 
-      position = textLine.find ("ITER=",0);
+      position = textLine.find("ITER=", 0);
       if (position != string::npos) {
-       // TODO: 'ITER=' has 5 chars, not 9!
-        textLine.erase (0,9); innerIter = atoi(textLine.c_str());
+    // TODO: 'ITER=' has 5 chars, not 9!
+    textLine.erase(0, 9);
+    innerIter = atoi(textLine.c_str());
       }
 
       /*--- Angle of attack ---*/
 
-      position = textLine.find ("AOA=",0);
+      position = textLine.find("AOA=", 0);
       if (position != string::npos) {
-        textLine.erase (0,4); aoA = atof(textLine.c_str());
+    textLine.erase(0, 4);
+    aoA = atof(textLine.c_str());
       }
 
       /*--- Sideslip angle ---*/
 
-      position = textLine.find ("SIDESLIP_ANGLE=",0);
+      position = textLine.find("SIDESLIP_ANGLE=", 0);
       if (position != string::npos) {
-        textLine.erase (0,15); aoS = atof(textLine.c_str());
+    textLine.erase(0, 15);
+    aoS = atof(textLine.c_str());
       }
 
       /*--- BCThrust angle ---*/
 
-      position = textLine.find ("INITIAL_BCTHRUST=",0);
+      position = textLine.find("INITIAL_BCTHRUST=", 0);
       if (position != string::npos) {
-        textLine.erase (0,17); bcThrust = atof(textLine.c_str());
+    textLine.erase(0, 17);
+    bcThrust = atof(textLine.c_str());
       }
 
       /*--- dCD_dCL coefficient ---*/
 
-      position = textLine.find ("DCD_DCL_VALUE=",0);
+      position = textLine.find("DCD_DCL_VALUE=", 0);
       if (position != string::npos) {
-        textLine.erase (0,14); dCDDCL = atof(textLine.c_str());
+    textLine.erase(0, 14);
+    dCDDCL = atof(textLine.c_str());
       }
 
       /*--- dCMx_dCL coefficient ---*/
 
-      position = textLine.find ("DCMX_DCL_VALUE=",0);
+      position = textLine.find("DCMX_DCL_VALUE=", 0);
       if (position != string::npos) {
-        textLine.erase (0,15); dCMxDCL = atof(textLine.c_str());
+    textLine.erase(0, 15);
+    dCMxDCL = atof(textLine.c_str());
       }
 
       /*--- dCMy_dCL coefficient ---*/
 
-      position = textLine.find ("DCMY_DCL_VALUE=",0);
+      position = textLine.find("DCMY_DCL_VALUE=", 0);
       if (position != string::npos) {
-        textLine.erase (0,15); dCMyDCL = atof(textLine.c_str());
+    textLine.erase(0, 15);
+    dCMyDCL = atof(textLine.c_str());
       }
 
       /*--- dCMz_dCL coefficient ---*/
 
-      position = textLine.find ("DCMZ_DCL_VALUE=",0);
+      position = textLine.find("DCMZ_DCL_VALUE=", 0);
       if (position != string::npos) {
-        textLine.erase (0,15); dCMzDCL = atof(textLine.c_str());
+    textLine.erase(0, 15);
+    dCMzDCL = atof(textLine.c_str());
       }
 
       /*--- Streamwise periodic pressure drop for prescribed massflow cases. ---*/
 
-      position = textLine.find ("STREAMWISE_PERIODIC_PRESSURE_DROP=",0);
+      position = textLine.find("STREAMWISE_PERIODIC_PRESSURE_DROP=", 0);
       if (position != string::npos) {
-        // Erase the name from the line, 'STREAMWISE_PERIODIC_PRESSURE_DROP=' has 34 chars.
-        textLine.erase (0,34); spPressureDrop = atof(textLine.c_str());
+    // Erase the name from the line, 'STREAMWISE_PERIODIC_PRESSURE_DROP=' has 34 chars.
+    textLine.erase(0, 34);
+    spPressureDrop = atof(textLine.c_str());
       }
-
     }
 
     /*--- Close the restart meta file. ---*/
 
     restartFile.close();
-
   }
-
 
   /*--- Load the metadata. ---*/
 
@@ -3712,15 +3600,16 @@ void CSolver::ReadSU2RestartMetadata(CGeometry *geometry, CConfig *config, bool 
   if (!config->GetDiscardInFiles()) {
     if ((config->GetAoA() != aoA) && (rank == MASTER_NODE)) {
       cout.precision(6);
-      cout <<"WARNING: AoA in the solution file (" << aoA << " deg.) +" << endl;
-      cout << "         AoA offset in mesh file (" << config->GetAoAOffset() << " deg.) = " << aoA + config->GetAoAOffset() << " deg." << endl;
+      cout << "WARNING: AoA in the solution file (" << aoA << " deg.) +" << endl;
+      cout << "         AoA offset in mesh file (" << config->GetAoAOffset()
+           << " deg.) = " << aoA + config->GetAoAOffset() << " deg." << endl;
     }
     config->SetAoA(aoA + config->GetAoAOffset());
   }
 
   else {
     if ((config->GetAoA() != aoA) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the AoA in the solution file." << endl;
+      cout << "WARNING: Discarding the AoA in the solution file." << endl;
   }
 
   /*--- Sideslip angle ---*/
@@ -3728,88 +3617,79 @@ void CSolver::ReadSU2RestartMetadata(CGeometry *geometry, CConfig *config, bool 
   if (!config->GetDiscardInFiles()) {
     if ((config->GetAoS() != aoS) && (rank == MASTER_NODE)) {
       cout.precision(6);
-      cout <<"WARNING: AoS in the solution file (" << aoS << " deg.) +" << endl;
-      cout << "         AoS offset in mesh file (" << config->GetAoSOffset() << " deg.) = " << aoS + config->GetAoSOffset() << " deg." << endl;
+      cout << "WARNING: AoS in the solution file (" << aoS << " deg.) +" << endl;
+      cout << "         AoS offset in mesh file (" << config->GetAoSOffset()
+           << " deg.) = " << aoS + config->GetAoSOffset() << " deg." << endl;
     }
     config->SetAoS(aoS + config->GetAoSOffset());
-  }
-  else {
+  } else {
     if ((config->GetAoS() != aoS) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the AoS in the solution file." << endl;
+      cout << "WARNING: Discarding the AoS in the solution file." << endl;
   }
 
   /*--- BCThrust ---*/
 
   if (!config->GetDiscardInFiles()) {
     if ((config->GetInitialBCThrust() != bcThrust) && (rank == MASTER_NODE))
-      cout <<"WARNING: SU2 will use the initial BC Thrust provided in the solution file: " << bcThrust << " lbs." << endl;
+      cout << "WARNING: SU2 will use the initial BC Thrust provided in the solution file: " << bcThrust << " lbs."
+           << endl;
     config->SetInitialBCThrust(bcThrust);
-  }
-  else {
+  } else {
     if ((config->GetInitialBCThrust() != bcThrust) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the BC Thrust in the solution file." << endl;
+      cout << "WARNING: Discarding the BC Thrust in the solution file." << endl;
   }
-
 
   if (!config->GetDiscardInFiles()) {
-
     if ((config->GetdCDDCL() != dCDDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: SU2 will use the dCD/dCL provided in the direct solution file: " << dCDDCL << "." << endl;
+      cout << "WARNING: SU2 will use the dCD/dCL provided in the direct solution file: " << dCDDCL << "." << endl;
     config->SetdCDDCL(dCDDCL);
 
     if ((config->GetdCMxDCL() != dCMxDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: SU2 will use the dCMx/dCL provided in the direct solution file: " << dCMxDCL << "." << endl;
+      cout << "WARNING: SU2 will use the dCMx/dCL provided in the direct solution file: " << dCMxDCL << "." << endl;
     config->SetdCMxDCL(dCMxDCL);
 
     if ((config->GetdCMyDCL() != dCMyDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: SU2 will use the dCMy/dCL provided in the direct solution file: " << dCMyDCL << "." << endl;
+      cout << "WARNING: SU2 will use the dCMy/dCL provided in the direct solution file: " << dCMyDCL << "." << endl;
     config->SetdCMyDCL(dCMyDCL);
 
     if ((config->GetdCMzDCL() != dCMzDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: SU2 will use the dCMz/dCL provided in the direct solution file: " << dCMzDCL << "." << endl;
+      cout << "WARNING: SU2 will use the dCMz/dCL provided in the direct solution file: " << dCMzDCL << "." << endl;
     config->SetdCMzDCL(dCMzDCL);
 
   }
 
   else {
-
     if ((config->GetdCDDCL() != dCDDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the dCD/dCL in the direct solution file." << endl;
+      cout << "WARNING: Discarding the dCD/dCL in the direct solution file." << endl;
 
     if ((config->GetdCMxDCL() != dCMxDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the dCMx/dCL in the direct solution file." << endl;
+      cout << "WARNING: Discarding the dCMx/dCL in the direct solution file." << endl;
 
     if ((config->GetdCMyDCL() != dCMyDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the dCMy/dCL in the direct solution file." << endl;
+      cout << "WARNING: Discarding the dCMy/dCL in the direct solution file." << endl;
 
     if ((config->GetdCMzDCL() != dCMzDCL) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the dCMz/dCL in the direct solution file." << endl;
-
+      cout << "WARNING: Discarding the dCMz/dCL in the direct solution file." << endl;
   }
 
   if (!config->GetDiscardInFiles()) {
     if ((config->GetStreamwisePeriodicPressureDrop() != spPressureDrop) && (rank == MASTER_NODE))
-      cout <<"WARNING: SU2 will use the STREAMWISE_PERIODIC_PRESSURE_DROP provided in the direct solution file: " << std::setprecision(16) << spPressureDrop << endl;
+      cout << "WARNING: SU2 will use the STREAMWISE_PERIODIC_PRESSURE_DROP provided in the direct solution file: "
+           << std::setprecision(16) << spPressureDrop << endl;
     config->SetStreamwisePeriodicPressureDrop(spPressureDrop);
-  }
-  else {
+  } else {
     if ((config->GetStreamwisePeriodicPressureDrop() != spPressureDrop) && (rank == MASTER_NODE))
-      cout <<"WARNING: Discarding the STREAMWISE_PERIODIC_PRESSURE_DROP in the direct solution file." << endl;
+      cout << "WARNING: Discarding the STREAMWISE_PERIODIC_PRESSURE_DROP in the direct solution file." << endl;
   }
 
   /*--- External iteration ---*/
 
   if ((!config->GetDiscardInFiles()) && (!adjoint || (adjoint && config->GetRestart())))
     config->SetExtIterOffSet(innerIter);
-
 }
 
-void CSolver::LoadInletProfile(CGeometry **geometry,
-                               CSolver ***solver,
-                               CConfig *config,
-                               int iter,
-                               unsigned short valKindSolver,
-                               unsigned short valKindMarker) const {
+void CSolver::LoadInletProfile(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
+                               unsigned short valKindSolver, unsigned short valKindMarker) const {
   SU2_ZONE_SCOPED
 
   /*-- First, set the solver and marker kind for the particular problem at
@@ -3818,7 +3698,6 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
 
   const auto kindSolver = valKindSolver;
   const auto kindMarker = valKindMarker;
-
 
   auto profileFilename = config->GetInletFileName();
 
@@ -3844,18 +3723,17 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
   /*--- for incompressible flow, we can switch the energy equation off ---*/
   /*--- for now, we write the temperature even if we are not using it ---*/
   /*--- because a number of routines depend on the presence of the temperature field ---*/
-  //if (config->GetEnergy_Equation() ==false)
-  //nColInletFile = nColInletFile -1;
+  // if (config->GetEnergy_Equation() ==false)
+  // nColInletFile = nColInletFile -1;
 
   // create vector of column names
   for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-
     /*--- Skip if this is the wrong type of marker. ---*/
     if (config->GetMarkerAllKindBC(iMarker) != kindMarker) continue;
 
     const string markerTag = config->GetMarkerAllTagBound(iMarker);
 
-    std::stringstream columnName,columnValue;
+    std::stringstream columnName, columnValue;
     columnValue << setprecision(15);
     columnValue << std::scientific;
 
@@ -3889,29 +3767,29 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
       columnName << left << setw(24) << "TEMPERATURE" << left << setw(24) << "PRESSURE";
     } else if (config->GetKindRegime() == EnumRegime::COMPRESSIBLE) {
       switch (config->GetKindInlet()) {
-        /*--- compressible conditions ---*/
-        case InletType::TOTAL_CONDITIONS:
-          columnName << left << setw(24) << "TOTAL_TEMPERATURE" << left << setw(24) << "TOTAL_PRESSURE";
-          break;
-        case InletType::MASS_FLOW:
-          columnName << left << setw(24) << "DENSITY" << left << setw(24) << "VELOCITY";
-          break;
-        default:
-          SU2_MPI::Error("Unsupported INLET_TYPE.", CURRENT_FUNCTION);
-          break;
+    /*--- compressible conditions ---*/
+    case InletType::TOTAL_CONDITIONS:
+      columnName << left << setw(24) << "TOTAL_TEMPERATURE" << left << setw(24) << "TOTAL_PRESSURE";
+      break;
+    case InletType::MASS_FLOW:
+      columnName << left << setw(24) << "DENSITY" << left << setw(24) << "VELOCITY";
+      break;
+    default:
+      SU2_MPI::Error("Unsupported INLET_TYPE.", CURRENT_FUNCTION);
+      break;
       }
     } else {
       switch (config->GetKindIncInlet(markerTag)) {
-        /*--- incompressible conditions ---*/
-        case InletType::VELOCITY_INLET:
-          columnName << left << setw(24) << "TEMPERATURE " << left << setw(24) << "VELOCITY";
-          break;
-        case InletType::PRESSURE_INLET:
-          columnName << left << setw(24) << "TEMPERATURE" << left << setw(24) << "PRESSURE";
-          break;
-        default:
-          SU2_MPI::Error("Unsupported INC_INLET_TYPE.", CURRENT_FUNCTION);
-          break;
+    /*--- incompressible conditions ---*/
+    case InletType::VELOCITY_INLET:
+      columnName << left << setw(24) << "TEMPERATURE " << left << setw(24) << "VELOCITY";
+      break;
+    case InletType::PRESSURE_INLET:
+      columnName << left << setw(24) << "TEMPERATURE" << left << setw(24) << "PRESSURE";
+      break;
+    default:
+      SU2_MPI::Error("Unsupported INC_INLET_TYPE.", CURRENT_FUNCTION);
+      break;
       }
     }
 
@@ -3925,44 +3803,45 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
 
     switch (TurbModelFamily(config->GetKindTurbModel())) {
       case TurbFamily::NONE:
-        break;
+    break;
       case TurbFamily::SA:
-        /*--- 1-equation turbulence model: SA ---*/
-        columnName << left << setw(24) << "NU_TILDE";
-        columnValue << config->GetNuFactorFreeStream() * config->GetViscosityFreeStream() / config->GetDensityFreeStream() <<"\t";
-        break;
+    /*--- 1-equation turbulence model: SA ---*/
+    columnName << left << setw(24) << "NU_TILDE";
+    columnValue << config->GetNuFactorFreeStream() * config->GetViscosityFreeStream() / config->GetDensityFreeStream()
+                << "\t";
+    break;
       case TurbFamily::KW:
-        /*--- 2-equation turbulence model (SST) ---*/
-        columnName << left << setw(24) << "TKE" << left << setw(24) << "DISSIPATION";
-        columnValue << config->GetTkeFreeStream() << "\t" << config->GetOmegaFreeStream() <<"\t";
-        break;
+    /*--- 2-equation turbulence model (SST) ---*/
+    columnName << left << setw(24) << "TKE" << left << setw(24) << "DISSIPATION";
+    columnValue << config->GetTkeFreeStream() << "\t" << config->GetOmegaFreeStream() << "\t";
+    break;
     }
 
     switch (config->GetKindSpeciesModel()) {
-      case SpeciesModel::NONE: break;
+      case SpeciesModel::NONE:
+    break;
       case SpeciesModel::SPECIES_TRANSPORT:
-        for (unsigned short iVar = 0; iVar < nVarSpecies; iVar++) {
-          columnName << left << setw(24) << "SPECIES_" + std::to_string(iVar);
-          columnValue << config->GetInletSpeciesVal(markerTag)[iVar] << "\t";
-        }
-        break;
+    for (unsigned short iVar = 0; iVar < nVarSpecies; iVar++) {
+      columnName << left << setw(24) << "SPECIES_" + std::to_string(iVar);
+      columnValue << config->GetInletSpeciesVal(markerTag)[iVar] << "\t";
+    }
+    break;
       case SpeciesModel::FLAMELET: {
-        const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
-        /*--- 2-equation flamelet model ---*/
-        columnName << left << setw(24) << "PROGRESSVAR" << left << setw(24) << "ENTHALPYTOT";
-        columnValue << config->GetInletSpeciesVal(markerTag)[0] << "\t" << config->GetInletSpeciesVal(markerTag)[1] <<"\t";
-        /*--- auxiliary species transport equations ---*/
-        for (unsigned short iReactant = 0; iReactant < flameletConfigOptions.nUserScalars; iReactant++) {
-          columnName << left << setw(24) << flameletConfigOptions.userScalarNames[iReactant];
-          columnValue << config->GetInletSpeciesVal(markerTag)[flameletConfigOptions.nControlVars + iReactant] << "\t";
-        }
-        break;
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    /*--- 2-equation flamelet model ---*/
+    columnName << left << setw(24) << "PROGRESSVAR" << left << setw(24) << "ENTHALPYTOT";
+    columnValue << config->GetInletSpeciesVal(markerTag)[0] << "\t" << config->GetInletSpeciesVal(markerTag)[1] << "\t";
+    /*--- auxiliary species transport equations ---*/
+    for (unsigned short iReactant = 0; iReactant < flameletConfigOptions.nUserScalars; iReactant++) {
+      columnName << left << setw(24) << flameletConfigOptions.userScalarNames[iReactant];
+      columnValue << config->GetInletSpeciesVal(markerTag)[flameletConfigOptions.nControlVars + iReactant] << "\t";
+    }
+    break;
       }
     }
 
     columnNames.push_back(columnName.str());
     columnValues.push_back(columnValue.str());
-
   }
 
   /*--- There are no markers of this type. ---*/
@@ -3974,7 +3853,8 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
 
   /*--- Read the profile data from an ASCII file. ---*/
 
-  CMarkerProfileReaderFVM profileReader(geometry[MESH_0], config, profileFilename, kindMarker, nColInletFile, columnNames, columnValues);
+  CMarkerProfileReaderFVM profileReader(geometry[MESH_0], config, profileFilename, kindMarker, nColInletFile,
+                                        columnNames, columnValues);
 
   /*--- Load data from the restart into correct containers. ---*/
 
@@ -3984,7 +3864,6 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
   const su2double tolerance = config->GetInletProfileMatchingTolerance();
 
   for (auto iMarker = 0ul; iMarker < config->GetnMarkerAll(); iMarker++) {
-
     /*--- Skip if this is the wrong type of marker. ---*/
 
     if (config->GetMarkerAllKindBC(iMarker) != kindMarker) continue;
@@ -3994,7 +3873,6 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
     const auto markerTag = config->GetMarkerAllTagBound(iMarker);
 
     for (auto jMarker = 0ul; jMarker < profileReader.GetNumberOfProfiles(); jMarker++) {
-
       /*--- If we have not found the matching marker string, continue to next marker. ---*/
 
       if (profileReader.GetTagForProfile(jMarker) != markerTag) continue;
@@ -4007,192 +3885,182 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
 
       const vector<passivedouble>& inletData = profileReader.GetDataForProfile(jMarker);
       const auto nColumns = profileReader.GetNumberOfColumnsInProfile(jMarker);
-      vector<su2double> inletDataInterpolated ((nColInletFile+nDim)*geometry[MESH_0]->nVertex[iMarker]);
+      vector<su2double> inletDataInterpolated((nColInletFile + nDim) * geometry[MESH_0]->nVertex[iMarker]);
 
       /*--- Define Inlet Values vectors before and after interpolation (if needed) ---*/
-      vector<su2double> inletValues(nColInletFile+nDim);
+      vector<su2double> inletValues(nColInletFile + nDim);
       vector<su2double> inletInterpolated(nColumns);
 
       const auto nRows = profileReader.GetNumberOfRowsInProfile(jMarker);
 
       /*--- Pointer to call Set and Evaluate functions. ---*/
-      vector<C1DInterpolation*> interpolator(nColumns,nullptr);
+      vector<C1DInterpolation*> interpolator(nColumns, nullptr);
       string interpolationFunction, interpolationType;
 
       /*--- Define the reference for interpolation. ---*/
-      unsigned short radiusIndex=0;
+      unsigned short radiusIndex = 0;
       vector<su2double> inletRadii = profileReader.GetColumnForProfile(jMarker, radiusIndex);
-      vector<su2double> interpolationColumn (nRows);
+      vector<su2double> interpolationColumn(nRows);
 
       bool interpolate = true;
 
-      switch(config->GetKindInletInterpolationFunction()){
+      switch (config->GetKindInletInterpolationFunction()) {
+    case (InletSpanwiseInterp::NONE):
+      interpolate = false;
+      break;
 
-        case (InletSpanwiseInterp::NONE):
-          interpolate = false;
-          break;
+    case (InletSpanwiseInterp::AKIMA_1D):
+      for (auto iCol = 0ul; iCol < nColumns; iCol++) {
+        interpolationColumn = profileReader.GetColumnForProfile(jMarker, iCol);
+        interpolator[iCol] = new CAkimaInterpolation(inletRadii, interpolationColumn);
+      }
+      interpolationFunction = "AKIMA";
+      break;
 
-        case (InletSpanwiseInterp::AKIMA_1D):
-          for (auto iCol=0ul; iCol < nColumns; iCol++){
-            interpolationColumn = profileReader.GetColumnForProfile(jMarker, iCol);
-            interpolator[iCol] = new CAkimaInterpolation(inletRadii,interpolationColumn);
-          }
-          interpolationFunction = "AKIMA";
-          break;
+    case (InletSpanwiseInterp::LINEAR_1D):
+      for (auto iCol = 0ul; iCol < nColumns; iCol++) {
+        interpolationColumn = profileReader.GetColumnForProfile(jMarker, iCol);
+        interpolator[iCol] = new CLinearInterpolation(inletRadii, interpolationColumn);
+      }
+      interpolationFunction = "LINEAR";
+      break;
 
-        case (InletSpanwiseInterp::LINEAR_1D):
-          for (auto iCol=0ul; iCol < nColumns; iCol++){
-            interpolationColumn = profileReader.GetColumnForProfile(jMarker, iCol);
-            interpolator[iCol] = new CLinearInterpolation(inletRadii,interpolationColumn);
-          }
-          interpolationFunction = "LINEAR";
-          break;
+    case (InletSpanwiseInterp::CUBIC_1D):
+      for (auto iCol = 0ul; iCol < nColumns; iCol++) {
+        interpolationColumn = profileReader.GetColumnForProfile(jMarker, iCol);
+        interpolator[iCol] = new CCubicSpline(inletRadii, interpolationColumn);
+      }
+      interpolationFunction = "CUBIC";
+      break;
 
-        case (InletSpanwiseInterp::CUBIC_1D):
-          for (auto iCol=0ul; iCol < nColumns; iCol++){
-            interpolationColumn = profileReader.GetColumnForProfile(jMarker, iCol);
-            interpolator[iCol] = new CCubicSpline(inletRadii,interpolationColumn);
-          }
-          interpolationFunction = "CUBIC";
-          break;
-
-        default:
-          SU2_MPI::Error("Unknown type of interpolation function for inlets.\n",CURRENT_FUNCTION);
-          break;
+    default:
+      SU2_MPI::Error("Unknown type of interpolation function for inlets.\n", CURRENT_FUNCTION);
+      break;
       }
 
-      if (interpolate){
-        switch(config->GetKindInletInterpolationType()){
-          case(InletInterpType::VR_VTHETA):
-            interpolationType="VR_VTHETA";
-            break;
-          case(InletInterpType::ALPHA_PHI):
-            interpolationType="ALPHA_PHI";
-            break;
-        }
-        cout<<"Inlet Interpolation being done using "<<interpolationFunction
-            <<" function and type "<<interpolationType<<" for "<< markerTag<<endl;
-        if(nDim == 3)
-          cout<<"Ensure the flow direction is in z direction"<<endl;
-        else if (nDim == 2)
-          cout<<"Ensure the flow direction is in x direction"<<endl;
-      }
-      else {
-        cout<<"No Inlet Interpolation being used"<<endl;
+      if (interpolate) {
+    switch (config->GetKindInletInterpolationType()) {
+      case (InletInterpType::VR_VTHETA):
+        interpolationType = "VR_VTHETA";
+        break;
+      case (InletInterpType::ALPHA_PHI):
+        interpolationType = "ALPHA_PHI";
+        break;
+    }
+    cout << "Inlet Interpolation being done using " << interpolationFunction << " function and type "
+         << interpolationType << " for " << markerTag << endl;
+    if (nDim == 3)
+      cout << "Ensure the flow direction is in z direction" << endl;
+    else if (nDim == 2)
+      cout << "Ensure the flow direction is in x direction" << endl;
+      } else {
+    cout << "No Inlet Interpolation being used" << endl;
       }
 
       /*--- Loop through the nodes on this marker. ---*/
 
       for (auto iVertex = 0ul; iVertex < geometry[MESH_0]->nVertex[iMarker]; iVertex++) {
+    const auto iPoint = geometry[MESH_0]->vertex[iMarker][iVertex]->GetNode();
+    const auto coord = geometry[MESH_0]->nodes->GetCoord(iPoint);
 
-        const auto iPoint = geometry[MESH_0]->vertex[iMarker][iVertex]->GetNode();
-        const auto coord = geometry[MESH_0]->nodes->GetCoord(iPoint);
+    if (!interpolate) {
+      su2double minDist = 1e16;
 
-        if (!interpolate) {
+      /*--- Find the distance to the closest point in our inlet profile data. ---*/
 
-          su2double minDist = 1e16;
+      for (auto iRow = 0ul; iRow < nRows; iRow++) {
+        /*--- Get the coords for this data point. ---*/
 
-          /*--- Find the distance to the closest point in our inlet profile data. ---*/
+        const auto index = iRow * nColumns;
 
-          for (auto iRow = 0ul; iRow < nRows; iRow++) {
+        const auto dist = GeometryToolbox::Distance(nDim, coord, &inletData[index]);
 
-            /*--- Get the coords for this data point. ---*/
+        /*--- Check is this is the closest point and store data if so. ---*/
 
-            const auto index = iRow*nColumns;
-
-            const auto dist = GeometryToolbox::Distance(nDim, coord, &inletData[index]);
-
-            /*--- Check is this is the closest point and store data if so. ---*/
-
-            if (dist < minDist) {
-              minDist = dist;
-              for (auto iVar = 0ul; iVar < nColumns; iVar++)
-                inletValues[iVar] = inletData[index+iVar];
-            }
-
-          }
-
-          /*--- If the diff is less than the tolerance, match the two.
-          We could modify this to simply use the nearest neighbor, or
-          eventually add something more elaborate here for interpolation. ---*/
-
-          if (minDist < tolerance) {
-
-            solver[MESH_0][kindSolver]->SetInletAtVertex(inletValues.data(), iMarker, iVertex);
-
-          } else {
-
-            unsigned long globalIndex = geometry[MESH_0]->nodes->GetGlobalIndex(iPoint);
-            cout << "WARNING: Did not find a match between the points in the inlet file\n";
-            cout << "and point " << globalIndex;
-            cout << std::scientific;
-            cout << " at location: [" << coord[0] << ", " << coord[1];
-            if (nDim==3) cout << ", " << coord[2];
-            cout << "]\n";
-            cout << "Distance to closest point: " << minDist << "\n";
-            cout << "Current tolerance:         " << tolerance << "\n\n";
-            cout << "You can increase the tolerance for point matching by changing the value\n";
-            cout << "of the option INLET_MATCHING_TOLERANCE in your *.cfg file." << endl;
-            localFailure++;
-            break;
-          }
-
+        if (dist < minDist) {
+          minDist = dist;
+          for (auto iVar = 0ul; iVar < nColumns; iVar++) inletValues[iVar] = inletData[index + iVar];
         }
-        else { // interpolate
+      }
 
-          /* --- Calculating the radius and angle of the vertex ---*/
-          /* --- Flow should be in z direction for 3D cases ---*/
-          /* --- Or in x direction for 2D cases ---*/
-          const su2double interpRadius = sqrt(pow(coord[0],2)+ pow(coord[1],2));
-          const su2double theta = atan2(coord[1],coord[0]);
+      /*--- If the diff is less than the tolerance, match the two.
+      We could modify this to simply use the nearest neighbor, or
+      eventually add something more elaborate here for interpolation. ---*/
 
-          /* --- Evaluating and saving the final spline data ---*/
-          for (auto iVar=0ul; iVar < nColumns; iVar++){
+      if (minDist < tolerance) {
+        solver[MESH_0][kindSolver]->SetInletAtVertex(inletValues.data(), iMarker, iVertex);
 
-            /*---Evaluate spline will get the respective value of the Data set (column) specified
-            for that interpolator[iVar], cycling through all columns to get all the
-            data for that vertex ---*/
-            inletInterpolated[iVar]=interpolator[iVar]->EvaluateSpline(interpRadius);
-            if (interpRadius < inletRadii.front() || interpRadius > inletRadii.back()) {
-              cout << "WARNING: Did not find a match between the radius in the inlet file " ;
-              cout << std::scientific;
-              cout << "at location: [" << coord[0] << ", " << coord[1];
-              if (nDim == 3) {cout << ", " << coord[2];}
-              cout << "]";
-              cout << " with Radius: "<< interpRadius << endl;
-              cout << "You can add a row for Radius: " << interpRadius <<" in the inlet file ";
-              cout << "to eliminate this issue or give proper data" << endl;
-              localFailure++;
-              break;
-            }
+      } else {
+        unsigned long globalIndex = geometry[MESH_0]->nodes->GetGlobalIndex(iPoint);
+        cout << "WARNING: Did not find a match between the points in the inlet file\n";
+        cout << "and point " << globalIndex;
+        cout << std::scientific;
+        cout << " at location: [" << coord[0] << ", " << coord[1];
+        if (nDim == 3) cout << ", " << coord[2];
+        cout << "]\n";
+        cout << "Distance to closest point: " << minDist << "\n";
+        cout << "Current tolerance:         " << tolerance << "\n\n";
+        cout << "You can increase the tolerance for point matching by changing the value\n";
+        cout << "of the option INLET_MATCHING_TOLERANCE in your *.cfg file." << endl;
+        localFailure++;
+        break;
+      }
+
+    } else {  // interpolate
+
+      /* --- Calculating the radius and angle of the vertex ---*/
+      /* --- Flow should be in z direction for 3D cases ---*/
+      /* --- Or in x direction for 2D cases ---*/
+      const su2double interpRadius = sqrt(pow(coord[0], 2) + pow(coord[1], 2));
+      const su2double theta = atan2(coord[1], coord[0]);
+
+      /* --- Evaluating and saving the final spline data ---*/
+      for (auto iVar = 0ul; iVar < nColumns; iVar++) {
+        /*---Evaluate spline will get the respective value of the Data set (column) specified
+        for that interpolator[iVar], cycling through all columns to get all the
+        data for that vertex ---*/
+        inletInterpolated[iVar] = interpolator[iVar]->EvaluateSpline(interpRadius);
+        if (interpRadius < inletRadii.front() || interpRadius > inletRadii.back()) {
+          cout << "WARNING: Did not find a match between the radius in the inlet file ";
+          cout << std::scientific;
+          cout << "at location: [" << coord[0] << ", " << coord[1];
+          if (nDim == 3) {
+            cout << ", " << coord[2];
           }
-
-          /*--- Correcting for Interpolation Type ---*/
-
-          inletValues = CorrectedInletValues(inletInterpolated, theta, nDim, coord,
-                                              nVarTurb, config->GetKindInletInterpolationType());
-
-          solver[MESH_0][kindSolver]->SetInletAtVertex(inletValues.data(), iMarker, iVertex);
-
-          for (unsigned short iVar=0; iVar < (nColInletFile+nDim); iVar++)
-            inletDataInterpolated[iVertex*(nColInletFile+nDim)+iVar] = inletValues[iVar];
-
+          cout << "]";
+          cout << " with Radius: " << interpRadius << endl;
+          cout << "You can add a row for Radius: " << interpRadius << " in the inlet file ";
+          cout << "to eliminate this issue or give proper data" << endl;
+          localFailure++;
+          break;
         }
+      }
 
-      } // end iVertex loop
+      /*--- Correcting for Interpolation Type ---*/
+
+      inletValues = CorrectedInletValues(inletInterpolated, theta, nDim, coord, nVarTurb,
+                                         config->GetKindInletInterpolationType());
+
+      solver[MESH_0][kindSolver]->SetInletAtVertex(inletValues.data(), iMarker, iVertex);
+
+      for (unsigned short iVar = 0; iVar < (nColInletFile + nDim); iVar++)
+        inletDataInterpolated[iVertex * (nColInletFile + nDim) + iVar] = inletValues[iVar];
+    }
+
+      }  // end iVertex loop
 
       if (config->GetPrintInletInterpolatedData()) {
-        PrintInletInterpolatedData(inletDataInterpolated, profileReader.GetTagForProfile(jMarker),
-                                   geometry[MESH_0]->nVertex[iMarker], nDim, nColInletFile+nDim);
+    PrintInletInterpolatedData(inletDataInterpolated, profileReader.GetTagForProfile(jMarker),
+                               geometry[MESH_0]->nVertex[iMarker], nDim, nColInletFile + nDim);
       }
 
       for (auto& interp : interpolator) delete interp;
 
-    } // end jMarker loop
+    }  // end jMarker loop
 
     if (localFailure > 0) break;
 
-  } // end iMarker loop
+  }  // end iMarker loop
 
   unsigned short globalFailure;
   SU2_MPI::Allreduce(&localFailure, &globalFailure, 1, MPI_UNSIGNED_SHORT, MPI_SUM, SU2_MPI::GetComm());
@@ -4207,75 +4075,67 @@ void CSolver::LoadInletProfile(CGeometry **geometry,
   for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); iMesh++) {
     for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
       if (config->GetMarkerAllKindBC(iMarker) == kindMarker) {
+    const auto markerTag = config->GetMarkerAllTagBound(iMarker);
 
-        const auto markerTag = config->GetMarkerAllTagBound(iMarker);
+    /*--- Check the number of columns and allocate temp array. ---*/
 
-        /*--- Check the number of columns and allocate temp array. ---*/
+    unsigned short nColumns = 0;
+    for (auto jMarker = 0ul; jMarker < profileReader.GetNumberOfProfiles(); jMarker++) {
+      if (profileReader.GetTagForProfile(jMarker) == markerTag) {
+        nColumns = profileReader.GetNumberOfColumnsInProfile(jMarker);
+        break;
+      }
+    }
+    vector<su2double> inletValues(nColumns);
+    vector<su2double> inletFine(nColumns);
 
-        unsigned short nColumns = 0;
-        for (auto jMarker = 0ul; jMarker < profileReader.GetNumberOfProfiles(); jMarker++) {
-          if (profileReader.GetTagForProfile(jMarker) == markerTag) {
-            nColumns = profileReader.GetNumberOfColumnsInProfile(jMarker);
-            break;
-          }
-        }
-        vector<su2double> inletValues(nColumns);
-        vector<su2double> inletFine(nColumns);
+    /*--- Loop through the nodes on this marker. ---*/
 
-        /*--- Loop through the nodes on this marker. ---*/
+    for (auto iVertex = 0ul; iVertex < geometry[iMesh]->nVertex[iMarker]; iVertex++) {
+      /*--- Get the coarse mesh point and compute the boundary area. ---*/
 
-        for (auto iVertex = 0ul; iVertex < geometry[iMesh]->nVertex[iMarker]; iVertex++) {
+      const auto iPoint = geometry[iMesh]->vertex[iMarker][iVertex]->GetNode();
+      const auto normal = geometry[iMesh]->vertex[iMarker][iVertex]->GetNormal();
+      const su2double areaParent = GeometryToolbox::Norm(nDim, normal);
 
-          /*--- Get the coarse mesh point and compute the boundary area. ---*/
+      /*--- Reset the values for the coarse point. ---*/
 
-          const auto iPoint = geometry[iMesh]->vertex[iMarker][iVertex]->GetNode();
-          const auto normal = geometry[iMesh]->vertex[iMarker][iVertex]->GetNormal();
-          const su2double areaParent = GeometryToolbox::Norm(nDim, normal);
+      for (auto& v : inletValues) v = 0.0;
 
-          /*--- Reset the values for the coarse point. ---*/
+      /*-- Loop through the children and extract the inlet values
+       from those nodes that lie on the boundary as well as their
+       boundary area. We build a face area-averaged value for the
+       coarse point values from the fine grid points. Note that
+       children from the interior volume will not be included in
+       the averaging. ---*/
 
-          for (auto& v : inletValues) v = 0.0;
+      for (auto iChildren = 0u; iChildren < geometry[iMesh]->nodes->GetnChildrenCV(iPoint); iChildren++) {
+        const auto areaChildren =
+            solver[iMesh - 1][kindSolver]->GetInletAtVertex(iMarker, iVertex, geometry[iMesh - 1], inletFine.data());
+        for (auto iVar = 0u; iVar < nColumns; iVar++) inletValues[iVar] += inletFine[iVar] * areaChildren / areaParent;
+      }
 
-          /*-- Loop through the children and extract the inlet values
-           from those nodes that lie on the boundary as well as their
-           boundary area. We build a face area-averaged value for the
-           coarse point values from the fine grid points. Note that
-           children from the interior volume will not be included in
-           the averaging. ---*/
+      /*--- Set the boundary area-averaged inlet values for the coarse point. ---*/
 
-          for (auto iChildren = 0u; iChildren < geometry[iMesh]->nodes->GetnChildrenCV(iPoint); iChildren++) {
-            const auto areaChildren =
-                solver[iMesh-1][kindSolver]->GetInletAtVertex(iMarker, iVertex, geometry[iMesh-1], inletFine.data());
-            for (auto iVar = 0u; iVar < nColumns; iVar++)
-              inletValues[iVar] += inletFine[iVar] * areaChildren / areaParent;
-          }
-
-          /*--- Set the boundary area-averaged inlet values for the coarse point. ---*/
-
-          solver[iMesh][kindSolver]->SetInletAtVertex(inletValues.data(), iMarker, iVertex);
-
-        }
+      solver[iMesh][kindSolver]->SetInletAtVertex(inletValues.data(), iMarker, iVertex);
+    }
       }
     }
   }
-
 }
 
-
-void CSolver::ComputeVertexTractions(CGeometry *geometry, const CConfig *config){
+void CSolver::ComputeVertexTractions(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool viscousFlow = config->GetViscous();
   const su2double pressureInf = config->GetPressureFreeStreamND();
 
   for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
-
     /*--- If this is defined as a wall ---*/
     if (!config->GetSolidWall(iMarker)) continue;
 
     // Loop over the vertices
     for (auto iVertex = 0ul; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
       // Recover the point index
       const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
@@ -4283,38 +4143,35 @@ void CSolver::ComputeVertexTractions(CGeometry *geometry, const CConfig *config)
 
       // Check if the node belongs to the domain (i.e, not a halo node).
       if (geometry->nodes->GetDomain(iPoint)) {
+    // Get the normal at the vertex: this normal goes inside the fluid domain.
+    const su2double* normal = geometry->vertex[iMarker][iVertex]->GetNormal();
 
-        // Get the normal at the vertex: this normal goes inside the fluid domain.
-        const su2double* normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+    // Retrieve the values of pressure
+    const su2double pn = baseNodes->GetPressure(iPoint);
 
-        // Retrieve the values of pressure
-        const su2double pn = baseNodes->GetPressure(iPoint);
+    // Calculate tn in the fluid nodes for the inviscid term --> Units of force (non-dimensional).
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) auxForce[iDim] = -(pn - pressureInf) * normal[iDim];
 
-        // Calculate tn in the fluid nodes for the inviscid term --> Units of force (non-dimensional).
-        for (unsigned short iDim = 0; iDim < nDim; iDim++)
-          auxForce[iDim] = -(pn-pressureInf)*normal[iDim];
-
-        // Calculate tn in the fluid nodes for the viscous term
-        if (viscousFlow) {
-          const su2double viscosity = baseNodes->GetLaminarViscosity(iPoint);
-          su2double tau[3][3] = {{}};
-          CNumerics::ComputeStressTensor(nDim, tau, baseNodes->GetVelocityGradient(iPoint), viscosity);
-          for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            auxForce[iDim] += GeometryToolbox::DotProduct(nDim, tau[iDim], normal);
-          }
-        }
+    // Calculate tn in the fluid nodes for the viscous term
+    if (viscousFlow) {
+      const su2double viscosity = baseNodes->GetLaminarViscosity(iPoint);
+      su2double tau[3][3] = {{}};
+      CNumerics::ComputeStressTensor(nDim, tau, baseNodes->GetVelocityGradient(iPoint), viscosity);
+      for (unsigned short iDim = 0; iDim < nDim; iDim++) {
+        auxForce[iDim] += GeometryToolbox::DotProduct(nDim, tau[iDim], normal);
+      }
+    }
       }
 
       // Redimensionalize the forces (Lref is 1, thus only Pref is needed).
       for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-        vertexTraction[iMarker][iVertex][iDim] = config->GetPressureRef() * auxForce[iDim];
+    vertexTraction[iMarker][iVertex][iDim] = config->GetPressureRef() * auxForce[iDim];
       }
     }
   }
-
 }
 
-void CSolver::RegisterVertexTractions(CGeometry *geometry, const CConfig *config){
+void CSolver::RegisterVertexTractions(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned short iMarker, iDim;
@@ -4322,14 +4179,12 @@ void CSolver::RegisterVertexTractions(CGeometry *geometry, const CConfig *config
 
   /*--- Loop over all the markers ---*/
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-
     /*--- If this is defined as a wall ---*/
     if (!config->GetSolidWall(iMarker)) continue;
 
     /*--- Loop over the vertices ---*/
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
     for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
       /*--- Recover the point index ---*/
       iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
@@ -4338,15 +4193,14 @@ void CSolver::RegisterVertexTractions(CGeometry *geometry, const CConfig *config
 
       /*--- Register the vertex traction as output ---*/
       for (iDim = 0; iDim < nDim; iDim++) {
-        AD::RegisterOutput(vertexTraction[iMarker][iVertex][iDim]);
+    AD::RegisterOutput(vertexTraction[iMarker][iVertex][iDim]);
       }
     }
     END_SU2_OMP_FOR
   }
-
 }
 
-void CSolver::SetVertexTractionsAdjoint(CGeometry *geometry, const CConfig *config){
+void CSolver::SetVertexTractionsAdjoint(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned short iMarker, iDim;
@@ -4355,14 +4209,12 @@ void CSolver::SetVertexTractionsAdjoint(CGeometry *geometry, const CConfig *conf
 
   /*--- Loop over all the markers ---*/
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-
     /*--- If this is defined as a wall ---*/
     if (!config->GetSolidWall(iMarker)) continue;
 
     /*--- Loop over the vertices ---*/
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
     for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
       /*--- Recover the point index ---*/
       iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
@@ -4371,136 +4223,140 @@ void CSolver::SetVertexTractionsAdjoint(CGeometry *geometry, const CConfig *conf
 
       /*--- Set the adjoint of the vertex traction from the value received ---*/
       for (iDim = 0; iDim < nDim; iDim++) {
-        AD::SetIndex(index, vertexTraction[iMarker][iVertex][iDim]);
-        AD::SetDerivative(index, SU2_TYPE::GetValue(vertexTractionAdjoint[iMarker][iVertex][iDim]));
+    AD::SetIndex(index, vertexTraction[iMarker][iVertex][iDim]);
+    AD::SetDerivative(index, SU2_TYPE::GetValue(vertexTractionAdjoint[iMarker][iVertex][iDim]));
       }
     }
     END_SU2_OMP_FOR
   }
-
 }
 
-
-void CSolver::SetVerificationSolution(unsigned short nDim,
-                                      unsigned short nVar,
-                                      CConfig        *config) {
+void CSolver::SetVerificationSolution(unsigned short nDim, unsigned short nVar, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Determine the verification solution to be set and
         allocate memory for the corresponding class. ---*/
-  switch( config->GetVerificationSolution() ) {
-
+  switch (config->GetVerificationSolution()) {
     case VerificationSolution::NONE:
-      verificationSolution = nullptr; break;
+      verificationSolution = nullptr;
+      break;
     case VerificationSolution::INVISCID_VORTEX:
-      verificationSolution = new CInviscidVortexSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CInviscidVortexSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::RINGLEB:
-      verificationSolution = new CRinglebSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CRinglebSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::NS_UNIT_QUAD:
-      verificationSolution = new CNSUnitQuadSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CNSUnitQuadSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::TAYLOR_GREEN_VORTEX:
-      verificationSolution = new CTGVSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CTGVSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::INC_TAYLOR_GREEN_VORTEX:
-      verificationSolution = new CIncTGVSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CIncTGVSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::MMS_NS_UNIT_QUAD:
-      verificationSolution = new CMMSNSUnitQuadSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CMMSNSUnitQuadSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::MMS_NS_UNIT_QUAD_WALL_BC:
-      verificationSolution = new CMMSNSUnitQuadSolutionWallBC(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CMMSNSUnitQuadSolutionWallBC(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::MMS_NS_TWO_HALF_CIRCLES:
-      verificationSolution = new CMMSNSTwoHalfCirclesSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CMMSNSTwoHalfCirclesSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::MMS_NS_TWO_HALF_SPHERES:
-      verificationSolution = new CMMSNSTwoHalfSpheresSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CMMSNSTwoHalfSpheresSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::MMS_INC_EULER:
-      verificationSolution = new CMMSIncEulerSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CMMSIncEulerSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::MMS_INC_NS:
-      verificationSolution = new CMMSIncNSSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CMMSIncNSSolution(nDim, nVar, mgLevel, config);
+      break;
     case VerificationSolution::USER_DEFINED_SOLUTION:
-      verificationSolution = new CUserDefinedSolution(nDim, nVar, mgLevel, config); break;
+      verificationSolution = new CUserDefinedSolution(nDim, nVar, mgLevel, config);
+      break;
   }
 }
 
-void CSolver::ComputeResidualMultizone(const CGeometry *geometry, const CConfig *config){
+void CSolver::ComputeResidualMultizone(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   SU2_OMP_PARALLEL {
-
-  /*--- Set Residuals to zero ---*/
-  SU2_OMP_MASTER
-  for (unsigned short iVar = 0; iVar < nVar; iVar++){
-    residualBGS[iVar] = 0.0;
-    residualMaxBGS[iVar] = 0.0;
-  }
-  END_SU2_OMP_MASTER
-
-  vector<su2double> resMax(nVar,0.0), resRMS(nVar,0.0);
-  vector<const su2double*> coordMax(nVar,nullptr);
-  vector<unsigned long> idxMax(nVar,0);
-
-  /*--- Set the residuals and BGSSolution_k to solution for next multizone outer iteration. ---*/
-  SU2_OMP_FOR_STAT(roundUpDiv(nPoint,2*omp_get_num_threads()))
-  for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
-    const su2double domain = (iPoint < nPointDomain);
+    /*--- Set Residuals to zero ---*/
+    SU2_OMP_MASTER
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      const su2double res = (baseNodes->GetBGSSolution(iPoint,iVar) - baseNodes->GetBGSSolutionK(iPoint,iVar))*domain;
+      residualBGS[iVar] = 0.0;
+      residualMaxBGS[iVar] = 0.0;
+    }
+    END_SU2_OMP_MASTER
 
-      /*--- Update residual information for current thread. ---*/
-      resRMS[iVar] += res*res;
-      if (fabs(res) > resMax[iVar]) {
-        resMax[iVar] = fabs(res);
-        idxMax[iVar] = iPoint;
-        coordMax[iVar] = geometry->nodes->GetCoord(iPoint);
+    vector<su2double> resMax(nVar, 0.0), resRMS(nVar, 0.0);
+    vector<const su2double*> coordMax(nVar, nullptr);
+    vector<unsigned long> idxMax(nVar, 0);
+
+    /*--- Set the residuals and BGSSolution_k to solution for next multizone outer iteration. ---*/
+    SU2_OMP_FOR_STAT(roundUpDiv(nPoint, 2 * omp_get_num_threads()))
+    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
+      const su2double domain = (iPoint < nPointDomain);
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+    const su2double res = (baseNodes->GetBGSSolution(iPoint, iVar) - baseNodes->GetBGSSolutionK(iPoint, iVar)) * domain;
+
+    /*--- Update residual information for current thread. ---*/
+    resRMS[iVar] += res * res;
+    if (fabs(res) > resMax[iVar]) {
+      resMax[iVar] = fabs(res);
+      idxMax[iVar] = iPoint;
+      coordMax[iVar] = geometry->nodes->GetCoord(iPoint);
+    }
       }
     }
-  }
-  END_SU2_OMP_FOR
+    END_SU2_OMP_FOR
 
-  /*--- Reduce residual information over all threads in this rank. ---*/
-  SU2_OMP_CRITICAL
-  for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    residualBGS[iVar] += resRMS[iVar];
-    AddResMaxBGS(iVar, resMax[iVar], geometry->nodes->GetGlobalIndex(idxMax[iVar]), coordMax[iVar]);
-  }
-  END_SU2_OMP_CRITICAL
-  SU2_OMP_BARRIER
+    /*--- Reduce residual information over all threads in this rank. ---*/
+    SU2_OMP_CRITICAL
+    for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+      residualBGS[iVar] += resRMS[iVar];
+      AddResMaxBGS(iVar, resMax[iVar], geometry->nodes->GetGlobalIndex(idxMax[iVar]), coordMax[iVar]);
+    }
+    END_SU2_OMP_CRITICAL
+    SU2_OMP_BARRIER
 
-  SetResidualBGS(geometry, config);
-
+    SetResidualBGS(geometry, config);
   }
   END_SU2_OMP_PARALLEL
 }
 
-void CSolver::BasicLoadRestart(CGeometry *geometry, const CConfig *config, const string& filename, unsigned long skipVars) {
+void CSolver::BasicLoadRestart(CGeometry* geometry, const CConfig* config, const string& filename,
+                               unsigned long skipVars) {
   SU2_ZONE_SCOPED
 
   /*--- Read and store the restart metadata. ---*/
 
-//  Read_SU2_Restart_Metadata(geometry[MESH_0], config, true, filename);
+  //  Read_SU2_Restart_Metadata(geometry[MESH_0], config, true, filename);
 
   /*--- Load data from the restart into correct containers. ---*/
 
   unsigned long iPointGlobalLocal = 0;
 
-  for (auto iPointGlobal = 0ul; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++ ) {
-
+  for (auto iPointGlobal = 0ul; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++) {
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
     const auto iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
     if (iPointLocal > -1) {
-
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      const auto index = iPointGlobalLocal*restartVars[1] + skipVars;
+      const auto index = iPointGlobalLocal * restartVars[1] + skipVars;
 
       for (auto iVar = 0u; iVar < nVar; iVar++) {
-        baseNodes->SetSolution(iPointLocal, iVar, restartData[index+iVar]);
+    baseNodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
       }
 
       iPointGlobalLocal++;
     }
-
   }
 
   /*--- Delete the class memory that is used to load the restart. ---*/
@@ -4512,80 +4368,77 @@ void CSolver::BasicLoadRestart(CGeometry *geometry, const CConfig *config, const
 
   if (iPointGlobalLocal != nPointDomain) {
     SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
-                   string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
+                       string("It could be empty lines at the end of the file."),
+                   CURRENT_FUNCTION);
   }
 }
 
-void CSolver::SavelibROM(CGeometry *geometry, CConfig *config, bool converged) {
+void CSolver::SavelibROM(CGeometry* geometry, CConfig* config, bool converged) {
   SU2_ZONE_SCOPED
 
 #if defined(HAVE_LIBROM) && !defined(CODI_FORWARD_TYPE) && !defined(CODI_REVERSE_TYPE)
-  const bool unsteady            = config->GetTime_Domain();
-  const string filename          = config->GetlibROMbase_FileName();
-  const unsigned long TimeIter   = config->GetTimeIter();
-  const unsigned long nTimeIter  = config->GetnTime_Iter();
-  const int maxBasisDim          = config->GetMax_BasisDim();
-  const int save_freq            = config->GetRom_SaveFreq();
+  const bool unsteady = config->GetTime_Domain();
+  const string filename = config->GetlibROMbase_FileName();
+  const unsigned long TimeIter = config->GetTimeIter();
+  const unsigned long nTimeIter = config->GetnTime_Iter();
+  const int maxBasisDim = config->GetMax_BasisDim();
+  const int save_freq = config->GetRom_SaveFreq();
   int dim = int(nPointDomain * nVar);
   bool incremental = false;
 
   if (!u_basis_generator) {
-
     /*--- Define SVD basis generator ---*/
     auto timesteps = static_cast<int>(nTimeIter - TimeIter);
-    CAROM::Options svd_options = CAROM::Options(dim, timesteps, -1,
-                                                false, true).setMaxBasisDimension(int(maxBasisDim));
+    CAROM::Options svd_options = CAROM::Options(dim, timesteps, -1, false, true).setMaxBasisDimension(int(maxBasisDim));
 
     if (config->GetKind_PODBasis() == POD_KIND::STATIC) {
       if (rank == MASTER_NODE) std::cout << "Creating static basis generator." << std::endl;
 
       if (unsteady) {
-        if (rank == MASTER_NODE) std::cout << "Incremental basis generator recommended for unsteady simulations." << std::endl;
+    if (rank == MASTER_NODE)
+      std::cout << "Incremental basis generator recommended for unsteady simulations." << std::endl;
       }
-    }
-    else {
+    } else {
       if (rank == MASTER_NODE) std::cout << "Creating incremental basis generator." << std::endl;
 
-      svd_options.setIncrementalSVD(1.0e-3, config->GetDelta_UnstTime(),
-                                    1.0e-2, config->GetDelta_UnstTime()*nTimeIter, true).setDebugMode(false);
+      svd_options
+          .setIncrementalSVD(1.0e-3, config->GetDelta_UnstTime(), 1.0e-2, config->GetDelta_UnstTime() * nTimeIter, true)
+          .setDebugMode(false);
       incremental = true;
     }
 
-    u_basis_generator.reset(new CAROM::BasisGenerator(
-      svd_options, incremental,
-      filename));
+    u_basis_generator.reset(new CAROM::BasisGenerator(svd_options, incremental, filename));
 
     // Save mesh ordering
     std::ofstream f;
     f.open(filename + "_mesh_" + to_string(rank) + ".csv");
-      for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-        unsigned long globalPoint = geometry->nodes->GetGlobalIndex(iPoint);
-        auto Coord = geometry->nodes->GetCoord(iPoint);
+    for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+      unsigned long globalPoint = geometry->nodes->GetGlobalIndex(iPoint);
+      auto Coord = geometry->nodes->GetCoord(iPoint);
 
-        for (unsigned long iDim; iDim < nDim; iDim++) {
-          f << Coord[iDim] << ", ";
-        }
-        f << globalPoint << "\n";
+      for (unsigned long iDim; iDim < nDim; iDim++) {
+    f << Coord[iDim] << ", ";
       }
+      f << globalPoint << "\n";
+    }
     f.close();
   }
 
   if (unsteady && (TimeIter % save_freq == 0)) {
     // give solution and time steps to libROM:
     su2double dt = config->GetDelta_UnstTime();
-    su2double t =  config->GetCurrent_UnstTime();
+    su2double t = config->GetCurrent_UnstTime();
     u_basis_generator->takeSample(const_cast<su2double*>(base_nodes->GetSolution().data()), t, dt);
   }
 
   /*--- End collection of data and save POD ---*/
 
   if (converged) {
-
     if (!unsteady) {
-       // dt is different for each node, so just use a placeholder dt
-       su2double dt = base_nodes->GetDelta_Time(0);
-       su2double t = dt*TimeIter;
-       u_basis_generator->takeSample(const_cast<su2double*>(base_nodes->GetSolution().data()), t, dt);
+      // dt is different for each node, so just use a placeholder dt
+      su2double dt = base_nodes->GetDelta_Time(0);
+      su2double t = dt * TimeIter;
+      u_basis_generator->takeSample(const_cast<su2double*>(base_nodes->GetSolution().data()), t, dt);
     }
 
     if (config->GetKind_PODBasis() == POD_KIND::STATIC) {
@@ -4604,5 +4457,4 @@ void CSolver::SavelibROM(CGeometry *geometry, CConfig *config, bool converged) {
 #else
   SU2_MPI::Error("SU2 was not compiled with libROM support.", CURRENT_FUNCTION);
 #endif
-
 }

@@ -29,11 +29,9 @@
 
 const string CSU2FileWriter::FILE_EXT = ".csv";
 
-CSU2FileWriter::CSU2FileWriter(CParallelDataSorter *valDataSorter) :
-  CFileWriter(valDataSorter, FILE_EXT){}
+CSU2FileWriter::CSU2FileWriter(CParallelDataSorter* valDataSorter) : CFileWriter(valDataSorter, FILE_EXT) {}
 
-void CSU2FileWriter::WriteData(string filename){
-
+void CSU2FileWriter::WriteData(string filename) {
   const vector<string> fieldNames = dataSorter->GetRequiredFieldNames();
 
   OpenMPIFile(filename);
@@ -53,7 +51,6 @@ void CSU2FileWriter::WriteData(string filename){
   data.precision(15);
 
   for (auto iPoint = 0ul; iPoint < dataSorter->GetnPoints(); iPoint++) {
-
     /*--- Write global index of the current point. ---*/
 
     data << dataSorter->GetGlobalIndex(iPoint);

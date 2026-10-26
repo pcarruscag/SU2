@@ -35,86 +35,64 @@
  *        of "CLimiterDetails". See corresponding hpp files for further details.
  * \ingroup FvmAlgos
  */
-template<class FieldType, class GradientType>
-void ComputeLimiters(LIMITER limiterKind,
-                     CSolver* solver,
-                     MpiQuantities kindMpiComm,
-                     PeriodicQuantities kindPeriodicComm1,
-                     PeriodicQuantities kindPeriodicComm2,
-                     CGeometry& geometry,
-                     const CConfig& config,
-                     size_t varBegin,
-                     size_t varEnd,
-                     su2double umusclKappa,
-                     const FieldType& field,
-                     const GradientType& gradient,
-                     FieldType& fieldMin,
-                     FieldType& fieldMax,
-                     FieldType& limiter)
-{
+template <class FieldType, class GradientType>
+void ComputeLimiters(LIMITER limiterKind, CSolver* solver, MpiQuantities kindMpiComm,
+                     PeriodicQuantities kindPeriodicComm1, PeriodicQuantities kindPeriodicComm2, CGeometry& geometry,
+                     const CConfig& config, size_t varBegin, size_t varEnd, su2double umusclKappa,
+                     const FieldType& field, const GradientType& gradient, FieldType& fieldMin, FieldType& fieldMax,
+                     FieldType& limiter) {
   if (geometry.GetnDim() != 2 && geometry.GetnDim() != 3)
     SU2_MPI::Error("Too many dimensions to compute limiters.", CURRENT_FUNCTION);
 
-#define INSTANTIATE(KIND)\
-if (geometry.GetnDim() == 2) {\
-  computeLimiters_impl<2,KIND>(solver, kindMpiComm, kindPeriodicComm1, kindPeriodicComm2, geometry,\
-                               config, varBegin, varEnd, umusclKappa, field, gradient, fieldMin, fieldMax, limiter);\
-} else {\
-  computeLimiters_impl<3,KIND>(solver, kindMpiComm, kindPeriodicComm1, kindPeriodicComm2, geometry,\
-                               config, varBegin, varEnd, umusclKappa, field, gradient, fieldMin, fieldMax, limiter);\
-}
+#define INSTANTIATE(KIND)                                                                                       \
+  if (geometry.GetnDim() == 2) {                                                                                \
+    computeLimiters_impl<2, KIND>(solver, kindMpiComm, kindPeriodicComm1, kindPeriodicComm2, geometry, config,  \
+                                  varBegin, varEnd, umusclKappa, field, gradient, fieldMin, fieldMax, limiter); \
+  } else {                                                                                                      \
+    computeLimiters_impl<3, KIND>(solver, kindMpiComm, kindPeriodicComm1, kindPeriodicComm2, geometry, config,  \
+                                  varBegin, varEnd, umusclKappa, field, gradient, fieldMin, fieldMax, limiter); \
+  }
   switch (limiterKind) {
-    case LIMITER::NONE:
-    {
+    case LIMITER::NONE: {
       SU2_OMP_FOR_STAT(512)
-      for(size_t iPoint = 0; iPoint < geometry.GetnPoint(); ++iPoint)
-        for(size_t iVar = varBegin; iVar < varEnd; ++iVar)
-         limiter(iPoint, iVar) = 1.0;
+      for (size_t iPoint = 0; iPoint < geometry.GetnPoint(); ++iPoint)
+        for (size_t iVar = varBegin; iVar < varEnd; ++iVar) limiter(iPoint, iVar) = 1.0;
       END_SU2_OMP_FOR
       break;
     }
-    case LIMITER::BARTH_JESPERSEN:
-    {
+    case LIMITER::BARTH_JESPERSEN: {
       INSTANTIATE(LIMITER::BARTH_JESPERSEN);
       break;
     }
-    case LIMITER::VENKATAKRISHNAN:
-    {
+    case LIMITER::VENKATAKRISHNAN: {
       INSTANTIATE(LIMITER::VENKATAKRISHNAN);
       break;
     }
-    case LIMITER::NISHIKAWA_R3:
-    {
+    case LIMITER::NISHIKAWA_R3: {
       INSTANTIATE(LIMITER::NISHIKAWA_R3);
       break;
     }
-    case LIMITER::NISHIKAWA_R4:
-    {
+    case LIMITER::NISHIKAWA_R4: {
       INSTANTIATE(LIMITER::NISHIKAWA_R4);
       break;
     }
-    case LIMITER::NISHIKAWA_R5:
-    {
+    case LIMITER::NISHIKAWA_R5: {
       INSTANTIATE(LIMITER::NISHIKAWA_R5);
       break;
     }
-    case LIMITER::VENKATAKRISHNAN_WANG:
-    {
+    case LIMITER::VENKATAKRISHNAN_WANG: {
       INSTANTIATE(LIMITER::VENKATAKRISHNAN_WANG);
       break;
     }
-    case LIMITER::WALL_DISTANCE:
-    {
+    case LIMITER::WALL_DISTANCE: {
       INSTANTIATE(LIMITER::WALL_DISTANCE);
       break;
     }
-    case LIMITER::SHARP_EDGES:
-    {
+    case LIMITER::SHARP_EDGES: {
       INSTANTIATE(LIMITER::SHARP_EDGES);
       break;
     }
-    default:
-    {
+    default: {
       SU2_MPI::Error("Unknown limiter type.", CURRENT_FUNCTION);
       break;
     }

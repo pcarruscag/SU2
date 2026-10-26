@@ -73,7 +73,7 @@ class CSourcePieceWiseTransLM final : public CNumerics {
    * \param[in] config - Definition of the particular problem.
    */
   CSourcePieceWiseTransLM(unsigned short valNDim, unsigned short valNVar, const CConfig* config)
-      : CNumerics(valNDim, 2, config), idx(valNDim, config->GetnSpecies()), options(config->GetLMParsedOptions()){
+      : CNumerics(valNDim, 2, config), idx(valNDim, config->GetnSpecies()), options(config->GetLMParsedOptions()) {
     /*--- "Allocate" the Jacobian using the static buffer. ---*/
     jacobianI[0] = jacobianBuffer;
     jacobianI[1] = jacobianBuffer + 2;
@@ -83,7 +83,6 @@ class CSourcePieceWiseTransLM final : public CNumerics {
     hRoughness = config->GethRoughness();
 
     transCorrelations.SetOptions(options);
-
   }
 
   /*!
@@ -177,9 +176,8 @@ class CSourcePieceWiseTransLM final : public CNumerics {
 
       su2double dUDz = 0.0;
       if (nDim == 3)
-        dUDz =
-            0.5 / velocityMag *
-            (2. * velU * primVarGradI[1][2] + 2. * velV * primVarGradI[2][2] + 2. * velW * primVarGradI[3][2]);
+        dUDz = 0.5 / velocityMag *
+               (2. * velU * primVarGradI[1][2] + 2. * velV * primVarGradI[2][2] + 2. * velW * primVarGradI[3][2]);
 
       su2double duDs = velU / velocityMag * dUDx + velV / velocityMag * dUDy;
       if (nDim == 3) duDs += velW / velocityMag * dUDz;
@@ -187,8 +185,8 @@ class CSourcePieceWiseTransLM final : public CNumerics {
       /*-- Calculate blending function fTheta --*/
       su2double timeScale = 500.0 * laminarViscosityI / densityI / velocityMag / velocityMag;
       if (options.lm2015)
-        timeScale = min(timeScale,
-                         densityI * localGridLengthI * localGridLengthI / (laminarViscosityI + eddyViscosityI));
+        timeScale =
+            min(timeScale, densityI * localGridLengthI * localGridLengthI / (laminarViscosityI + eddyViscosityI));
       const su2double thetaBl = transVarI[1] * laminarViscosityI / densityI / velocityMag;
       const su2double deltaBl = 7.5 * thetaBl;
       const su2double delta = 50.0 * vorticityMag * distI / velocityMag * deltaBl + 1e-20;
@@ -206,8 +204,7 @@ class CSourcePieceWiseTransLM final : public CNumerics {
       const su2double fTurb = exp(-pow(rT / 4, 4));
 
       su2double fTheta2 = 0.0;
-      if (options.lm2015)
-        fTheta2 = min(fWake * exp(-pow(distI / delta, 4.0)), 1.0);
+      if (options.lm2015) fTheta2 = min(fWake * exp(-pow(distI / delta, 4.0)), 1.0);
 
       /*--- corrRet correlation*/
       const su2double corrRetLim = 20.0;
@@ -224,7 +221,7 @@ class CSourcePieceWiseTransLM final : public CNumerics {
 
         if (lambda <= 0.0) {
           fLambda = 1. - (-12.986 * lambda - 123.66 * lambda * lambda - 405.689 * lambda * lambda * lambda) *
-                              exp(-pow(tu / 1.5, 1.5));
+                             exp(-pow(tu / 1.5, 1.5));
         } else {
           fLambda = 1. + 0.275 * (1. - exp(-35. * lambda)) * exp(-tu / 0.5);
         }
@@ -307,9 +304,9 @@ class CSourcePieceWiseTransLM final : public CNumerics {
 
       /*--- Implicit part ---*/
       jacobianI[0][0] = (fLength * cA1 * strainMagI * sqrt(fOnset) *
-                              (0.5 * pow(transVarI[0], -0.5) - 1.5 * cE1 * pow(transVarI[0], 0.5)) -
-                          cA2 * vorticityMag * fTurb * (2.0 * cE2 * transVarI[0] - 1.0)) *
-                         volume;
+                             (0.5 * pow(transVarI[0], -0.5) - 1.5 * cE1 * pow(transVarI[0], 0.5)) -
+                         cA2 * vorticityMag * fTurb * (2.0 * cE2 * transVarI[0] - 1.0)) *
+                        volume;
       jacobianI[0][1] = 0.0;
       jacobianI[1][0] = 0.0;
       jacobianI[1][1] = -cTheta / timeScale * (1.0 - fTheta) * volume;

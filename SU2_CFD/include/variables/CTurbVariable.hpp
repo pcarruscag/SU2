@@ -36,13 +36,13 @@
  * \author A. Bueno.
  */
 class CTurbVariable : public CScalarVariable {
-protected:
+ protected:
   VectorType muT; /*!< \brief Eddy viscosity. */
 
-public:
+ public:
   static constexpr size_t MAXNVAR = 4;
   VectorType turbIndex;
-  VectorType intermittency;         /*!< \brief Value of the intermittency for the trans. model. */
+  VectorType intermittency; /*!< \brief Value of the intermittency for the trans. model. */
 
   /*!
    * \brief Constructor of the class.
@@ -51,7 +51,7 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CTurbVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CTurbVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -73,7 +73,7 @@ public:
   inline void SetmuT(unsigned long iPoint, su2double valMuT) final { muT(iPoint) = valMuT; }
 
   /*!
-    * \brief Set the value of the turbulence index.
+   * \brief Set the value of the turbulence index.
    * \param[in] iPoint - Point index.
    * \param[in] valTurbIndex - Value of the turbulence index.
    */
@@ -98,7 +98,9 @@ public:
    * \param[in] iPoint - Point index.
    * \param[in] valIntermittency - New value of the intermittency.
    */
-  inline void SetIntermittency(unsigned long iPoint, su2double valIntermittency) final { intermittency(iPoint) = valIntermittency; }
+  inline void SetIntermittency(unsigned long iPoint, su2double valIntermittency) final {
+    intermittency(iPoint) = valIntermittency;
+  }
 
   /*!
    * \brief Set the Diffusion Coefficients of TKE and omega equations.
@@ -112,7 +114,7 @@ public:
    */
   void RegisterEddyViscosity(bool input);
 
-    /*!
+  /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.

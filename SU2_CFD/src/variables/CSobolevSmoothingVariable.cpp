@@ -27,13 +27,12 @@
 
 #include "../../include/variables/CSobolevSmoothingVariable.hpp"
 
-CSobolevSmoothingVariable::CSobolevSmoothingVariable(unsigned long npoint, unsigned long ndim, const CConfig *config) :
-  CVariable(npoint, ndim, config) {
-
+CSobolevSmoothingVariable::CSobolevSmoothingVariable(unsigned long npoint, unsigned long ndim, const CConfig* config)
+    : CVariable(npoint, ndim, config) {
   nDim = ndim;
   nPoint = npoint;
 
-  sensitivity.resize(nPoint,nDim) = su2double(0.0);
+  sensitivity.resize(nPoint, nDim) = su2double(0.0);
 
   boundaryVertexMap.Reset(nPoint);
 }

@@ -39,9 +39,7 @@ class CConstantConductivity final : public CConductivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantConductivity(su2double ktConst) {
-    kt = ktConst;
-  }
+  CConstantConductivity(su2double ktConst) { kt = ktConst; }
 
   /*!
    * \brief Set thermal conductivity.

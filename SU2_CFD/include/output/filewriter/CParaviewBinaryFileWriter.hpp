@@ -31,9 +31,8 @@
 
 #include "CFileWriter.hpp"
 
-class CParaviewBinaryFileWriter final: public CFileWriter{
-  private:
-
+class CParaviewBinaryFileWriter final : public CFileWriter {
+ private:
   /*!
    * \brief Boolean storing whether we are on a big or little endian machine
    */
@@ -86,8 +85,7 @@ class CParaviewBinaryFileWriter final: public CFileWriter{
    */
   void WritePointArray(vector<float>& buffer, unsigned short nComponents);
 
-public:
-
+ public:
   /*!
    * \brief File extension
    */
@@ -108,6 +106,5 @@ public:
    * \brief Write sorted data to file in paraview binary file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
+  void WriteData(string filename) override;
 };
-

@@ -30,20 +30,18 @@
 #include "CParallelDataSorter.hpp"
 #include <vector>
 
-class CFVMDataSorter final: public CParallelDataSorter{
+class CFVMDataSorter final : public CParallelDataSorter {
+ private:
+  vector<int> localHalo;  //!< Array containing the flag whether a point is a halo node
 
-private:
-
-  vector<int> localHalo; //!< Array containing the flag whether a point is a halo node
-
-public:
+ public:
   /*!
    * \brief Constructor
    * \param[in] config - Pointer to the current config structure
    * \param[in] geometry - Pointer to the current geometry
    * \param[in] valFieldNames - Vector containing the field names
    */
-  CFVMDataSorter(CConfig *config, CGeometry *geometry, const vector<string> &valFieldNames);
+  CFVMDataSorter(CConfig* config, CGeometry* geometry, const vector<string>& valFieldNames);
 
   /*!
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
@@ -51,7 +49,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
+  void SortConnectivity(CConfig* config, CGeometry* geometry, bool valSort) override;
 
   /*!
    * \brief Get the global index of a point.
@@ -67,16 +65,15 @@ public:
    * \param[in] iPoint - ID of the point
    * \return <TRUE> if the point is a halo node.
    */
-  bool GetHalo(unsigned long iPoint) const {return localHalo[iPoint];}
+  bool GetHalo(unsigned long iPoint) const { return localHalo[iPoint]; }
 
-private:
-
+ private:
   /*!
    * \brief Initialize the halo point flags
    * \param[in] geometry - Pointer to the current geometry
    * \param[in] config - Pointer to the current config structure
    */
-  void SetHaloPoints(CGeometry *geometry, CConfig *config);
+  void SetHaloPoints(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Sort the connectivity for a single volume element type into a linear partitioning across all processors.
@@ -85,6 +82,5 @@ private:
    * \param[in] elemType - VTK index of the element type being merged.
    * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  void SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType, bool valSort);
-
+  void SortVolumetricConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType, bool valSort);
 };

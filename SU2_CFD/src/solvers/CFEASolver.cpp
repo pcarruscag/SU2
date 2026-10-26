@@ -35,7 +35,6 @@
 
 using namespace GeometryToolbox;
 
-
 CFEASolver::CFEASolver(LinearSolverMode meshDeformMode) : CFEASolverBase(meshDeformMode) {
   SU2_ZONE_SCOPED
 
@@ -46,10 +45,9 @@ CFEASolver::CFEASolver(LinearSolverMode meshDeformMode) : CFEASolverBase(meshDef
   topolFilterApplied = false;
   elementBased = false;
   initialCalc = true;
-
 }
 
-CFEASolver::CFEASolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(geometry, config) {
+CFEASolver::CFEASolver(CGeometry* geometry, CConfig* config) : CFEASolverBase(geometry, config) {
   SU2_ZONE_SCOPED
 
   bool dynamic = config->GetTimeDomain();
@@ -66,39 +64,37 @@ CFEASolver::CFEASolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(ge
 
   /*--- Here is where we assign the kind of each element ---*/
 
-  SU2_OMP_PARALLEL
-  {
-    const int offset = omp_get_thread_num()*MAX_FE_KINDS;
+  SU2_OMP_PARALLEL {
+    const int offset = omp_get_thread_num() * MAX_FE_KINDS;
 
     if (nDim == 2) {
       /*--- Basic terms ---*/
-      elementContainer[FEA_TERM][EL_TRIA+offset] = new CTRIA1();
-      elementContainer[FEA_TERM][EL_QUAD+offset] = new CQUAD4();
+      elementContainer[FEA_TERM][EL_TRIA + offset] = new CTRIA1();
+      elementContainer[FEA_TERM][EL_QUAD + offset] = new CQUAD4();
 
       /*--- Initialize temperature ---*/
-      elementContainer[FEA_TERM][EL_TRIA+offset]->SetTemperature(config->GetTemperatureFreeStream());
-      elementContainer[FEA_TERM][EL_QUAD+offset]->SetTemperature(config->GetTemperatureFreeStream());
+      elementContainer[FEA_TERM][EL_TRIA + offset]->SetTemperature(config->GetTemperatureFreeStream());
+      elementContainer[FEA_TERM][EL_QUAD + offset]->SetTemperature(config->GetTemperatureFreeStream());
 
       if (deEffects) {
-        elementContainer[DE_TERM][EL_TRIA+offset] = new CTRIA1();
-        elementContainer[DE_TERM][EL_QUAD+offset] = new CQUAD4();
+        elementContainer[DE_TERM][EL_TRIA + offset] = new CTRIA1();
+        elementContainer[DE_TERM][EL_QUAD + offset] = new CQUAD4();
       }
-    }
-    else {
-      elementContainer[FEA_TERM][EL_TETRA+offset] = new CTETRA1();
-      elementContainer[FEA_TERM][EL_HEXA +offset] = new CHEXA8 ();
-      elementContainer[FEA_TERM][EL_PYRAM+offset] = new CPYRAM5();
-      elementContainer[FEA_TERM][EL_PRISM+offset] = new CPRISM6();
+    } else {
+      elementContainer[FEA_TERM][EL_TETRA + offset] = new CTETRA1();
+      elementContainer[FEA_TERM][EL_HEXA + offset] = new CHEXA8();
+      elementContainer[FEA_TERM][EL_PYRAM + offset] = new CPYRAM5();
+      elementContainer[FEA_TERM][EL_PRISM + offset] = new CPRISM6();
 
       for (const auto el : {EL_TETRA, EL_HEXA, EL_PYRAM, EL_PRISM}) {
-        elementContainer[FEA_TERM][el+offset]->SetTemperature(config->GetTemperatureFreeStream());
+        elementContainer[FEA_TERM][el + offset]->SetTemperature(config->GetTemperatureFreeStream());
       }
 
       if (deEffects) {
-        elementContainer[DE_TERM][EL_TETRA+offset] = new CTETRA1();
-        elementContainer[DE_TERM][EL_HEXA +offset] = new CHEXA8 ();
-        elementContainer[DE_TERM][EL_PYRAM+offset] = new CPYRAM5();
-        elementContainer[DE_TERM][EL_PRISM+offset] = new CPRISM6();
+        elementContainer[DE_TERM][EL_TETRA + offset] = new CTETRA1();
+        elementContainer[DE_TERM][EL_HEXA + offset] = new CHEXA8();
+        elementContainer[DE_TERM][EL_PYRAM + offset] = new CPYRAM5();
+        elementContainer[DE_TERM][EL_PRISM + offset] = new CPRISM6();
       }
     }
   }
@@ -107,21 +103,21 @@ CFEASolver::CFEASolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(ge
   /*--- Set element properties ---*/
   SetElementProperties(geometry, config);
 
-  totalCFEA        = 0.0;
-  wAitkenDyn       = 0.0;
-  wAitkenDynTn1   = 0.0;
+  totalCFEA = 0.0;
+  wAitkenDyn = 0.0;
+  wAitkenDynTn1 = 0.0;
 
-  SetFSIConvValue(0,0.0);
-  SetFSIConvValue(1,0.0);
+  SetFSIConvValue(0, 0.0);
+  SetFSIConvValue(1, 0.0);
 
   nVar = nDim;
 
   /*--- Define some auxiliary vectors related to the residual ---*/
 
-  residualRMS.resize(nVar,0.0);
-  residualMax.resize(nVar,0.0);
-  pointMax.resize(nVar,0);
-  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar, 0.0);
+  residualMax.resize(nVar, 0.0);
+  pointMax.resize(nVar, 0);
+  pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
   /*--- The length of the solution vector depends on whether the problem is static or dynamic ---*/
 
@@ -140,12 +136,11 @@ CFEASolver::CFEASolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(ge
     for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
       long iVertex = geometry->nodes->GetVertex(iPoint, iMarker);
       if (iVertex >= 0) {
-        nodes->SetIsVertex(iPoint,true);
+        nodes->SetIsVertex(iPoint, true);
         break;
       }
     }
   static_cast<CFEABoundVariable*>(nodes)->AllocateBoundaryVariables(config);
-
 
   if (config->GetRefGeom()) SetReferenceGeometry(geometry, config);
   if (config->GetPrestretch()) SetPrestretch(geometry, config);
@@ -186,31 +181,28 @@ CFEASolver::CFEASolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(ge
   OutputForwardModeGradient(config, true, 0.0, 0.0, 0.0, 0.0);
 
   /*--- Initialize the BGS residuals in FSI problems. ---*/
-  if (config->GetMultizoneResidual()){
+  if (config->GetMultizoneResidual()) {
+    fsiResidual = 0.0;
+    relaxCoeff = 1.0;
+    forceCoeff = 1.0;
 
-    fsiResidual      = 0.0;
-    relaxCoeff        = 1.0;
-    forceCoeff        = 1.0;
-
-    residualBGS.resize(nVar,1.0);
-    residualMaxBGS.resize(nVar,1.0);
-    pointMaxBGS.resize(nVar,0);
-    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
-  }
-  else {
+    residualBGS.resize(nVar, 1.0);
+    residualMaxBGS.resize(nVar, 1.0);
+    pointMaxBGS.resize(nVar, 0);
+    pointMaxCoordBGS.resize(nVar, nDim) = su2double(0.0);
+  } else {
     forceCoeff = 1.0;
   }
 
-  /*--- Penalty value - to maintain constant the stiffness in optimization problems - TODO: this has to be improved ---*/
+  /*--- Penalty value - to maintain constant the stiffness in optimization problems - TODO: this has to be improved
+   * ---*/
   penaltyValue = 0.0;
 
   if (size != SINGLE_NODE) {
     vector<unsigned short> essentialMarkers;
     for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
       const auto kindBnd = config->GetMarkerAllKindBC(iMarker);
-      if ((kindBnd == CLAMPED_BOUNDARY) ||
-          (kindBnd == DISP_DIR_BOUNDARY) ||
-          (kindBnd == DISPLACEMENT_BOUNDARY)) {
+      if ((kindBnd == CLAMPED_BOUNDARY) || (kindBnd == DISP_DIR_BOUNDARY) || (kindBnd == DISPLACEMENT_BOUNDARY)) {
         essentialMarkers.push_back(iMarker);
       }
     }
@@ -225,16 +217,14 @@ CFEASolver::~CFEASolver() {
   SU2_ZONE_SCOPED
 
   if (elementProperties != nullptr) {
-    for (unsigned long iElem = 0; iElem < nElement; iElem++)
-      delete elementProperties[iElem];
-    delete [] elementProperties;
+    for (unsigned long iElem = 0; iElem < nElement; iElem++) delete elementProperties[iElem];
+    delete[] elementProperties;
   }
 
-  delete [] iElemIDe;
+  delete[] iElemIDe;
 
   if (lockStrategy) {
-    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
-      omp_destroy_lock(&updateLocks[iPoint]);
+    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) omp_destroy_lock(&updateLocks[iPoint]);
   }
 
   delete nodes;
@@ -253,8 +243,7 @@ void CFEASolver::HybridParallelInitialization(CGeometry* geometry) {
   lockStrategy = parallelEff < COLORING_EFF_THRESH;
 
   /*--- When using locks force a single color to reduce the color loop overhead. ---*/
-  if (lockStrategy && (coloring.GetOuterSize()>1))
-    geometry->SetNaturalElementColoring();
+  if (lockStrategy && (coloring.GetOuterSize() > 1)) geometry->SetNaturalElementColoring();
 
   if (!coloring.empty()) {
     /*--- We are not constrained by the color group size when using locks. ---*/
@@ -262,7 +251,7 @@ void CFEASolver::HybridParallelInitialization(CGeometry* geometry) {
     auto nColor = coloring.GetOuterSize();
     elemColoring.reserve(nColor);
 
-    for(auto iColor = 0ul; iColor < nColor; ++iColor)
+    for (auto iColor = 0ul; iColor < nColor; ++iColor)
       elemColoring.emplace_back(coloring.InnerIdx(iColor), coloring.GetNumNonZeros(iColor), groupSize);
   }
 
@@ -276,8 +265,7 @@ void CFEASolver::HybridParallelInitialization(CGeometry* geometry) {
 
   if (lockStrategy) {
     updateLocks.resize(nPoint);
-    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
-      omp_init_lock(&updateLocks[iPoint]);
+    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) omp_init_lock(&updateLocks[iPoint]);
   }
 
   omp_chunk_size = ComputeStaticChunkSize(nPointDomain, omp_get_max_threads(), OMP_MAX_SIZE);
@@ -286,7 +274,7 @@ void CFEASolver::HybridParallelInitialization(CGeometry* geometry) {
 #endif
 }
 
-void CFEASolver::SetElementProperties(CGeometry *geometry, CConfig *config) {
+void CFEASolver::SetElementProperties(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -297,7 +285,6 @@ void CFEASolver::SetElementProperties(CGeometry *geometry, CConfig *config) {
 
   auto filename = config->GetFEAFileName();
 
-
   if (rank == MASTER_NODE) cout << "Filename: " << filename << "." << endl;
 
   ifstream propertiesFile;
@@ -306,43 +293,39 @@ void CFEASolver::SetElementProperties(CGeometry *geometry, CConfig *config) {
   /*--- In case there is no file, all elements get the same property (0) ---*/
 
   if (propertiesFile.fail()) {
-    if (rank == MASTER_NODE){
+    if (rank == MASTER_NODE) {
       cout << "There is no element-based properties file." << endl;
       cout << "The structural domain has uniform properties." << endl;
 
-      if (topologyMode)
-        SU2_MPI::Error("Topology mode requires an element-based properties file.",CURRENT_FUNCTION);
+      if (topologyMode) SU2_MPI::Error("Topology mode requires an element-based properties file.", CURRENT_FUNCTION);
     }
 
-    for (auto iElem = 0ul; iElem < nElement; iElem++){
+    for (auto iElem = 0ul; iElem < nElement; iElem++) {
       elementProperties[iElem] = new CElementProperty(FEA_TERM, 0, 0, 0);
     }
 
     elementBased = false;
 
-  }
-  else{
-
+  } else {
     elementBased = true;
 
     /*--- In case this is a parallel simulation, we need to perform the global2Local index transformation first. ---*/
 
     unordered_map<unsigned long, unsigned long> global2Local;
 
-    for (auto iElem = 0ul; iElem < nElement; iElem++)
-      global2Local[geometry->elem[iElem]->GetGlobalIndex()] = iElem;
+    for (auto iElem = 0ul; iElem < nElement; iElem++) global2Local[geometry->elem[iElem]->GetGlobalIndex()] = iElem;
 
     /*--- Read all lines in the restart file ---*/
 
-    unsigned long iElemGlobalLocal = 0, iElemGlobal = 0; string textLine;
+    unsigned long iElemGlobalLocal = 0, iElemGlobal = 0;
+    string textLine;
 
     /*--- The first line is the header ---*/
 
-    getline (propertiesFile, textLine);
+    getline(propertiesFile, textLine);
 
-    for (iElemGlobal = 0; iElemGlobal < geometry->GetGlobalNElemDomain(); iElemGlobal++ ) {
-
-      getline (propertiesFile, textLine);
+    for (iElemGlobal = 0; iElemGlobal < geometry->GetGlobalNElemDomain(); iElemGlobal++) {
+      getline(propertiesFile, textLine);
 
       istringstream pointLine(textLine);
 
@@ -354,21 +337,18 @@ void CFEASolver::SetElementProperties(CGeometry *geometry, CConfig *config) {
       auto it = global2Local.find(iElemGlobal);
 
       if (it != global2Local.end()) {
-
         auto iElemLocal = it->second;
 
         unsigned long elProperties[4], index;
 
-        if (config->GetAdvancedFEAElementBased() || topologyMode){
+        if (config->GetAdvancedFEAElementBased() || topologyMode) {
           pointLine >> index >> elProperties[0] >> elProperties[1] >> elProperties[2] >> elProperties[3];
-          elementProperties[iElemLocal] = new CElementProperty(
-            elProperties[0], elProperties[1], elProperties[2], elProperties[3]);
-        }
-        else{
+          elementProperties[iElemLocal] =
+              new CElementProperty(elProperties[0], elProperties[1], elProperties[2], elProperties[3]);
+        } else {
           pointLine >> index >> elProperties[0];
           elementProperties[iElemLocal] = new CElementProperty(0, elProperties[0], 0, 0);
         }
-
 
         /*--- For backwards compatibility we only read a fifth column in topology mode ---*/
         if (topologyMode) {
@@ -379,21 +359,20 @@ void CFEASolver::SetElementProperties(CGeometry *geometry, CConfig *config) {
 
         iElemGlobalLocal++;
       }
-
     }
 
     /*--- Detect a wrong solution file ---*/
 
     if (iElemGlobalLocal != nElement) {
-      SU2_MPI::Error("The properties file " + filename + " doesn't match with the mesh file!\n"
-                     "It could be empty lines at the end of the file.", CURRENT_FUNCTION);
+      SU2_MPI::Error("The properties file " + filename +
+                         " doesn't match with the mesh file!\n"
+                         "It could be empty lines at the end of the file.",
+                     CURRENT_FUNCTION);
     }
-
   }
-
 }
 
-void CFEASolver::SetPrestretch(CGeometry *geometry, CConfig *config) {
+void CFEASolver::SetPrestretch(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   const auto iZone = config->GetiZone();
@@ -404,8 +383,7 @@ void CFEASolver::SetPrestretch(CGeometry *geometry, CConfig *config) {
   auto filename = config->GetPrestretchFEMFileName();
 
   /*--- If multizone, append zone name ---*/
-  if (nZone > 1)
-    filename = config->GetMultizoneFileName(filename, iZone, ".dat");
+  if (nZone > 1) filename = config->GetMultizoneFileName(filename, iZone, ".dat");
 
   if (rank == MASTER_NODE) cout << "Filename: " << filename << "." << endl;
 
@@ -422,18 +400,18 @@ void CFEASolver::SetPrestretch(CGeometry *geometry, CConfig *config) {
 
   unordered_map<unsigned long, unsigned long> global2Local;
 
-  for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
-    global2Local[geometry->nodes->GetGlobalIndex(iPoint)] = iPoint;
+  for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) global2Local[geometry->nodes->GetGlobalIndex(iPoint)] = iPoint;
 
   /*--- Read all lines in the restart file ---*/
 
-  unsigned long iPointGlobalLocal = 0, iPointGlobal = 0; string textLine;
+  unsigned long iPointGlobalLocal = 0, iPointGlobal = 0;
+  string textLine;
 
   /*--- The first line is the header ---*/
 
-  getline (prestretchFile, textLine);
+  getline(prestretchFile, textLine);
 
-  while (getline (prestretchFile, textLine)) {
+  while (getline(prestretchFile, textLine)) {
     istringstream pointLine(textLine);
 
     /*--- Retrieve local index. If this node from the restart file lives
@@ -442,7 +420,6 @@ void CFEASolver::SetPrestretch(CGeometry *geometry, CConfig *config) {
     auto it = global2Local.find(iPointGlobal);
 
     if (it != global2Local.end()) {
-
       auto iPointLocal = it->second;
 
       su2double sol[MAXNVAR] = {0.0};
@@ -451,8 +428,7 @@ void CFEASolver::SetPrestretch(CGeometry *geometry, CConfig *config) {
       if (nDim == 2) pointLine >> sol[0] >> sol[1] >> index;
       if (nDim == 3) pointLine >> sol[0] >> sol[1] >> sol[2] >> index;
 
-      for (unsigned short iVar = 0; iVar < nVar; iVar++)
-        nodes->SetPrestretch(iPointLocal, iVar, sol[iVar]);
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) nodes->SetPrestretch(iPointLocal, iVar, sol[iVar]);
 
       iPointGlobalLocal++;
     }
@@ -463,12 +439,12 @@ void CFEASolver::SetPrestretch(CGeometry *geometry, CConfig *config) {
 
   if (iPointGlobalLocal != nPoint) {
     SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
-                   string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
+                       string("It could be empty lines at the end of the file."),
+                   CURRENT_FUNCTION);
   }
-
 }
 
-void CFEASolver::SetReferenceGeometry(CGeometry *geometry, CConfig *config) {
+void CFEASolver::SetReferenceGeometry(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   const auto iZone = config->GetiZone();
@@ -488,21 +464,21 @@ void CFEASolver::SetReferenceGeometry(CGeometry *geometry, CConfig *config) {
   /*--- In case there is no file ---*/
 
   if (referenceFile.fail()) {
-    SU2_MPI::Error( "There is no FEM reference geometry file!!", CURRENT_FUNCTION);
+    SU2_MPI::Error("There is no FEM reference geometry file!!", CURRENT_FUNCTION);
   }
 
   if (rank == MASTER_NODE) cout << "Filename: " << filename << " and format " << fileFormat << "." << endl;
 
   /*--- Read all lines in the restart file ---*/
 
-  unsigned long iPointGlobalLocal = 0, iPointGlobal = 0; string textLine;
+  unsigned long iPointGlobalLocal = 0, iPointGlobal = 0;
+  string textLine;
 
   /*--- The first line is the header ---*/
 
-  getline (referenceFile, textLine);
+  getline(referenceFile, textLine);
 
-  while (getline (referenceFile, textLine)) {
-
+  while (getline(referenceFile, textLine)) {
     vector<string> pointLine = PrintingToolbox::Split(textLine, ',');
 
     /*--- Retrieve local index. If this node from the restart file lives
@@ -513,10 +489,9 @@ void CFEASolver::SetReferenceGeometry(CGeometry *geometry, CConfig *config) {
     auto iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
     if (iPointLocal >= 0) {
-
       su2double sol[MAXNVAR] = {0.0};
 
-      if (nDim == 2){
+      if (nDim == 2) {
         sol[0] = PrintingToolbox::stod(pointLine[3]);
         sol[1] = PrintingToolbox::stod(pointLine[4]);
       } else {
@@ -525,8 +500,7 @@ void CFEASolver::SetReferenceGeometry(CGeometry *geometry, CConfig *config) {
         sol[2] = PrintingToolbox::stod(pointLine[6]);
       }
 
-      for (unsigned short iVar = 0; iVar < nVar; iVar++)
-        nodes->SetReferenceGeometry(iPointLocal, iVar, sol[iVar]);
+      for (unsigned short iVar = 0; iVar < nVar; iVar++) nodes->SetReferenceGeometry(iPointLocal, iVar, sol[iVar]);
 
       iPointGlobalLocal++;
     }
@@ -536,13 +510,13 @@ void CFEASolver::SetReferenceGeometry(CGeometry *geometry, CConfig *config) {
   /*--- Detect a wrong solution file ---*/
 
   if (iPointGlobalLocal != nPointDomain) {
-    SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n")  +
-                   string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
+    SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
+                       string("It could be empty lines at the end of the file."),
+                   CURRENT_FUNCTION);
   }
-
 }
 
-void CFEASolver::SetVertexEliminationSchedule(CGeometry *geometry, const vector<unsigned short>& markers) {
+void CFEASolver::SetVertexEliminationSchedule(CGeometry* geometry, const vector<unsigned short>& markers) {
   SU2_ZONE_SCOPED
 
   /*--- Store global point indices of essential BC markers. ---*/
@@ -556,11 +530,11 @@ void CFEASolver::SetVertexEliminationSchedule(CGeometry *geometry, const vector<
   }
 
   CommunicateExtraEliminationVertices(geometry, myPoints);
-
 }
 
-void CFEASolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, CNumerics **numerics,
-                               unsigned short iMesh, unsigned long iteration, unsigned short runTimeEqSystem, bool output) {
+void CFEASolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, CNumerics** numerics,
+                               unsigned short iMesh, unsigned long iteration, unsigned short runTimeEqSystem,
+                               bool output) {
   SU2_ZONE_SCOPED
 
   const bool dynamic = config->GetTimeDomain();
@@ -603,14 +577,10 @@ void CFEASolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, C
    *
    * Only initialized once, at the first iteration of the first time step.
    */
-  if (bodyForces && (initialCalc || discAdjFem))
-    ComputeBodyForces(geometry, numerics, config);
+  if (bodyForces && (initialCalc || discAdjFem)) ComputeBodyForces(geometry, numerics, config);
 
   /*--- Clear the linear system solution. ---*/
-  SU2_OMP_PARALLEL
-  {
-    linSysSol.SetValZero();
-  }
+  SU2_OMP_PARALLEL { linSysSol.SetValZero(); }
   END_SU2_OMP_PARALLEL
 
   /*--- Clear external forces. ---*/
@@ -618,40 +588,36 @@ void CFEASolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, C
 
   /*--- Next call to Preprocessing will not be "initial_calc" and linear operations will not be repeated. ---*/
   initialCalc = false;
-
 }
 
-void CFEASolver::SetInitialCondition(CGeometry **geometry, CSolver ***solverContainer, CConfig *config, unsigned long timeIter) {
+void CFEASolver::SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
+                                     unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
-  SU2_OMP_PARALLEL
-  {
-  su2double zeros[MAXNVAR] = {0.0};
-  if (!config->GetPrestretch()) {
-    SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
-      nodes->SetSolution(iPoint, zeros);
-    END_SU2_OMP_FOR
-  }
-  else {
-    SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
-      nodes->SetSolution(iPoint, nodes->GetPrestretch(iPoint));
-    END_SU2_OMP_FOR
-  }
-  if (config->GetTimeDomain()) {
-    SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-      nodes->SetSolutionVel(iPoint, zeros);
-      nodes->SetSolutionAccel(iPoint, zeros);
+  SU2_OMP_PARALLEL {
+    su2double zeros[MAXNVAR] = {0.0};
+    if (!config->GetPrestretch()) {
+      SU2_OMP_FOR_STAT(omp_chunk_size)
+      for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) nodes->SetSolution(iPoint, zeros);
+      END_SU2_OMP_FOR
+    } else {
+      SU2_OMP_FOR_STAT(omp_chunk_size)
+      for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) nodes->SetSolution(iPoint, nodes->GetPrestretch(iPoint));
+      END_SU2_OMP_FOR
     }
-    END_SU2_OMP_FOR
-  }
+    if (config->GetTimeDomain()) {
+      SU2_OMP_FOR_STAT(omp_chunk_size)
+      for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
+        nodes->SetSolutionVel(iPoint, zeros);
+        nodes->SetSolutionAccel(iPoint, zeros);
+      }
+      END_SU2_OMP_FOR
+    }
   }
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::ComputeStiffMatrix(CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeStiffMatrix(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -661,18 +627,15 @@ void CFEASolver::ComputeStiffMatrix(CGeometry *geometry, CNumerics **numerics, c
 
   /*--- Start OpenMP parallel region. ---*/
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Clear vector and matrix before calculation. ---*/
     linSysRes.SetValZero();
     jacobian.SetValZero();
 
-    for(auto color : elemColoring) {
-
+    for (auto color : elemColoring) {
       /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
       SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-      for(auto k = 0ul; k < color.size; ++k) {
-
+      for (auto k = 0ul; k < color.size; ++k) {
         auto iElem = color.indices[k];
 
         unsigned short iNode, jNode, iDim, iVar;
@@ -685,18 +648,17 @@ void CFEASolver::ComputeStiffMatrix(CGeometry *geometry, CNumerics **numerics, c
         GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
         /*--- Each thread needs a dedicated element. ---*/
-        CElement* element = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
+        CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
         /*--- For the number of nodes, get the coordinates and cache the point indices. ---*/
         unsigned long indexNode[MAXNNODE_3D];
 
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
 
           for (iDim = 0; iDim < nDim; iDim++) {
             su2double valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
-            su2double valSol = nodes->GetSolution(indexNode[iNode],iDim) + valCoord;
+            su2double valSol = nodes->GetSolution(indexNode[iNode], iDim) + valCoord;
             element->SetRefCoord(iNode, iDim, valCoord);
             element->SetCurrCoord(iNode, iDim, valSol);
           }
@@ -709,25 +671,23 @@ void CFEASolver::ComputeStiffMatrix(CGeometry *geometry, CNumerics **numerics, c
         su2double simpPenalty = 1.0;
         if (topologyMode) {
           su2double density = elementProperties[iElem]->GetPhysicalDensity();
-          simpPenalty = simpMinstiff+(1.0-simpMinstiff)*pow(density,simpExponent);
+          simpPenalty = simpMinstiff + (1.0 - simpMinstiff) * pow(density, simpExponent);
         }
 
         /*--- Set the properties of the element ---*/
         element->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the components of the jacobian and the stress term, one numerics per thread. ---*/
-        int numTerm = thread*MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
 
         numerics[numTerm]->ComputeTangentMatrix(element, config);
 
         /*--- Update residual and stiffness matrix with contributions from the element. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
 
           auto ta = element->GetKtA(iNode);
-          for (iVar = 0; iVar < nVar; iVar++)
-            linSysRes(indexNode[iNode], iVar) -= simpPenalty*ta[iVar];
+          for (iVar = 0; iVar < nVar; iVar++) linSysRes(indexNode[iNode], iVar) -= simpPenalty * ta[iVar];
 
           for (jNode = 0; jNode < nNodes; jNode++) {
             auto kab = element->GetKab(iNode, jNode);
@@ -737,17 +697,15 @@ void CFEASolver::ComputeStiffMatrix(CGeometry *geometry, CNumerics **numerics, c
           if (lockStrategy) omp_unset_lock(&updateLocks[indexNode[iNode]]);
         }
 
-      } // end iElem loop
+      }  // end iElem loop
       END_SU2_OMP_FOR
 
-    } // end color loop
-
+    }  // end color loop
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool prestretchFem = config->GetPrestretch();
@@ -760,18 +718,15 @@ void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry *geometry, CNumerics
 
   /*--- Start OpenMP parallel region. ---*/
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Clear vector and matrix before calculation. ---*/
     linSysRes.SetValZero();
     jacobian.SetValZero();
 
-    for(auto color : elemColoring) {
-
+    for (auto color : elemColoring) {
       /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
       SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-      for(auto k = 0ul; k < color.size; ++k) {
-
+      for (auto k = 0ul; k < color.size; ++k) {
         auto iElem = color.indices[k];
 
         unsigned short iNode, jNode, iDim, iVar;
@@ -784,24 +739,22 @@ void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry *geometry, CNumerics
         GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
         /*--- Each thread needs a dedicated element. ---*/
-        CElement* feaElem = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
-        CElement* deElem = elementContainer[DE_TERM][elKind+thread*MAX_FE_KINDS];
+        CElement* feaElem = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
+        CElement* deElem = elementContainer[DE_TERM][elKind + thread * MAX_FE_KINDS];
 
         /*--- For the number of nodes, we get the coordinates from the connectivity matrix ---*/
         unsigned long indexNode[MAXNNODE_3D];
 
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
 
           for (iDim = 0; iDim < nDim; iDim++) {
             /*--- Compute current coordinate. ---*/
             su2double valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
-            su2double valSol = nodes->GetSolution(indexNode[iNode],iDim) + valCoord;
+            su2double valSol = nodes->GetSolution(indexNode[iNode], iDim) + valCoord;
 
             /*--- If pre-stretched the reference coordinate is stored in the nodes. ---*/
-            if (prestretchFem)
-              valCoord = nodes->GetPrestretch(indexNode[iNode],iDim);
+            if (prestretchFem) valCoord = nodes->GetPrestretch(indexNode[iNode], iDim);
 
             /*--- Set coordinates. ---*/
             feaElem->SetCurrCoord(iNode, iDim, valSol);
@@ -821,41 +774,35 @@ void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry *geometry, CNumerics
         su2double simpPenalty = 1.0;
         if (topologyMode) {
           su2double density = elementProperties[iElem]->GetPhysicalDensity();
-          simpPenalty = simpMinstiff+(1.0-simpMinstiff)*pow(density,simpExponent);
+          simpPenalty = simpMinstiff + (1.0 - simpMinstiff) * pow(density, simpExponent);
         }
 
         /*--- Set the properties of the element. ---*/
         feaElem->SetElProperties(elementProperties[iElem]);
-        if (deEffects)
-          deElem->SetElProperties(elementProperties[iElem]);
+        if (deEffects) deElem->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the components of the Jacobian and the stress term for the material. ---*/
-        int numTerm = thread*MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
 
         numerics[numTerm]->ComputeTangentMatrix(feaElem, config);
 
         /*--- Compute the electric component of the Jacobian and the stress term. ---*/
-        if (deEffects)
-          numerics[DE_TERM + thread*MAX_TERMS]->ComputeTangentMatrix(deElem, config);
+        if (deEffects) numerics[DE_TERM + thread * MAX_TERMS]->ComputeTangentMatrix(deElem, config);
 
         /*--- Update residual and stiffness matrix with contributions from the element. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
 
           auto ta = feaElem->GetKtA(iNode);
-          for (iVar = 0; iVar < nVar; iVar++)
-            linSysRes(indexNode[iNode], iVar) -= simpPenalty*ta[iVar];
+          for (iVar = 0; iVar < nVar; iVar++) linSysRes(indexNode[iNode], iVar) -= simpPenalty * ta[iVar];
 
           /*--- Retrieve the electric contribution to the residual. ---*/
           if (deEffects) {
             auto taDE = deElem->GetKtA(iNode);
-            for (iVar = 0; iVar < nVar; iVar++)
-              linSysRes(indexNode[iNode], iVar) -= simpPenalty*taDE[iVar];
+            for (iVar = 0; iVar < nVar; iVar++) linSysRes(indexNode[iNode], iVar) -= simpPenalty * taDE[iVar];
           }
 
           for (jNode = 0; jNode < nNodes; jNode++) {
-
             /*--- Get a pointer to the matrix block to perform the update. ---*/
             auto kij = jacobian.GetBlock(indexNode[iNode], indexNode[jNode]);
 
@@ -864,37 +811,32 @@ void CFEASolver::ComputeStiffMatrixNodalStressRes(CGeometry *geometry, CNumerics
             su2double ksAb = feaElem->GetKsAb(iNode, jNode);
 
             /*--- Full block. ---*/
-            for (iVar = 0; iVar < nVar*nVar; iVar++)
-              kij[iVar] += SU2_TYPE::GetValue(simpPenalty*kab[iVar]);
+            for (iVar = 0; iVar < nVar * nVar; iVar++) kij[iVar] += SU2_TYPE::GetValue(simpPenalty * kab[iVar]);
 
             /*--- Only the block's diagonal. ---*/
-            for (iVar = 0; iVar < nVar; iVar++)
-              kij[iVar*(nVar+1)] += SU2_TYPE::GetValue(simpPenalty*ksAb);
+            for (iVar = 0; iVar < nVar; iVar++) kij[iVar * (nVar + 1)] += SU2_TYPE::GetValue(simpPenalty * ksAb);
 
             /*--- Retrieve the electric contribution to the Jacobian ---*/
             if (deEffects) {
-              //auto Kab_DE = de_elem->Get_Kab(iNode, jNode);
+              // auto Kab_DE = de_elem->Get_Kab(iNode, jNode);
               su2double ksAbDE = deElem->GetKsAb(iNode, jNode);
 
-              for (iVar = 0; iVar < nVar; iVar++)
-                kij[iVar*(nVar+1)] += SU2_TYPE::GetValue(simpPenalty*ksAbDE);
+              for (iVar = 0; iVar < nVar; iVar++) kij[iVar * (nVar + 1)] += SU2_TYPE::GetValue(simpPenalty * ksAbDE);
             }
           }
 
           if (lockStrategy) omp_unset_lock(&updateLocks[indexNode[iNode]]);
         }
 
-      } // end iElem loop
+      }  // end iElem loop
       END_SU2_OMP_FOR
 
-    } // end color loop
-
+    }  // end color loop
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::ComputeMassMatrix(const CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeMassMatrix(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -906,17 +848,14 @@ void CFEASolver::ComputeMassMatrix(const CGeometry *geometry, CNumerics **numeri
 
   /*--- Start OpenMP parallel region. ---*/
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Clear matrix before calculation. ---*/
     massMatrix.SetValZero();
 
-    for(auto color : elemColoring) {
-
+    for (auto color : elemColoring) {
       /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
       SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-      for(auto k = 0ul; k < color.size; ++k) {
-
+      for (auto k = 0ul; k < color.size; ++k) {
         auto iElem = color.indices[k];
 
         unsigned short iNode, jNode, iDim, iVar;
@@ -929,7 +868,7 @@ void CFEASolver::ComputeMassMatrix(const CGeometry *geometry, CNumerics **numeri
         GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
         /*--- Each thread needs a dedicated element. ---*/
-        CElement* element = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
+        CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
         /*--- For the number of nodes, get the coordinates and cache the point indices. ---*/
         unsigned long indexNode[MAXNNODE_3D];
@@ -949,44 +888,39 @@ void CFEASolver::ComputeMassMatrix(const CGeometry *geometry, CNumerics **numeri
          *    linear function of the physical density. ---*/
         su2double simpPenalty = 1.0;
         if (topologyMode) {
-          simpPenalty = simpMinstiff+(1.0-simpMinstiff)*elementProperties[iElem]->GetPhysicalDensity();
+          simpPenalty = simpMinstiff + (1.0 - simpMinstiff) * elementProperties[iElem]->GetPhysicalDensity();
         }
 
         /*--- Set the properties of the element and compute its mass matrix. ---*/
         element->SetElProperties(elementProperties[iElem]);
 
-        numerics[FEA_TERM + thread*MAX_TERMS]->ComputeMassMatrix(element, config);
+        numerics[FEA_TERM + thread * MAX_TERMS]->ComputeMassMatrix(element, config);
 
         /*--- Add contributions of this element to the mass matrix. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
 
           for (jNode = 0; jNode < nNodes; jNode++) {
-
             auto mij = massMatrix.GetBlock(indexNode[iNode], indexNode[jNode]);
             su2double mab = simpPenalty * element->GetMab(iNode, jNode);
 
-            for (iVar = 0; iVar < nVar; iVar++)
-              mij[iVar*(nVar+1)] += SU2_TYPE::GetValue(mab);
+            for (iVar = 0; iVar < nVar; iVar++) mij[iVar * (nVar + 1)] += SU2_TYPE::GetValue(mab);
           }
 
           if (lockStrategy) omp_unset_lock(&updateLocks[indexNode[iNode]]);
         }
 
-      } // end iElem loop
+      }  // end iElem loop
       END_SU2_OMP_FOR
 
-    } // end color loop
-
+    }  // end color loop
   }
   END_SU2_OMP_PARALLEL
 
   AD::EndPassive(wasActive);
-
 }
 
-void CFEASolver::ComputeMassRes(const CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeMassRes(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool topologyMode = config->GetTopologyOptimization();
@@ -997,12 +931,10 @@ void CFEASolver::ComputeMassRes(const CGeometry *geometry, CNumerics **numerics,
   timeRes.SetValZero();
   SU2_OMP_BARRIER
 
-  for(auto color : elemColoring) {
-
+  for (auto color : elemColoring) {
     /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
     SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-    for(auto k = 0ul; k < color.size; ++k) {
-
+    for (auto k = 0ul; k < color.size; ++k) {
       auto iElem = color.indices[k];
 
       unsigned short iNode, jNode, iDim, iVar;
@@ -1015,7 +947,7 @@ void CFEASolver::ComputeMassRes(const CGeometry *geometry, CNumerics **numerics,
       GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
       /*--- Each thread needs a dedicated element. ---*/
-      CElement* element = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
+      CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
       /*--- For the number of nodes, get the coordinates and cache the point indices. ---*/
       unsigned long indexNode[MAXNNODE_3D];
@@ -1035,22 +967,20 @@ void CFEASolver::ComputeMassRes(const CGeometry *geometry, CNumerics **numerics,
        *    linear function of the physical density. ---*/
       su2double simpPenalty = 1.0;
       if (topologyMode) {
-        simpPenalty = simpMinstiff+(1.0-simpMinstiff)*elementProperties[iElem]->GetPhysicalDensity();
+        simpPenalty = simpMinstiff + (1.0 - simpMinstiff) * elementProperties[iElem]->GetPhysicalDensity();
       }
 
       /*--- Set the properties of the element and compute its mass matrix. ---*/
       element->SetElProperties(elementProperties[iElem]);
 
-      numerics[FEA_TERM + thread*MAX_TERMS]->ComputeMassMatrix(element, config);
+      numerics[FEA_TERM + thread * MAX_TERMS]->ComputeMassMatrix(element, config);
 
       /*--- Add contributions of this element to the mass residual.
        *    Equiv. to a matrix vector product with the mass matrix. ---*/
       for (iNode = 0; iNode < nNodes; iNode++) {
-
         if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
 
         for (jNode = 0; jNode < nNodes; jNode++) {
-
           su2double mab = simpPenalty * element->GetMab(iNode, jNode);
 
           for (iVar = 0; iVar < nVar; iVar++)
@@ -1060,14 +990,13 @@ void CFEASolver::ComputeMassRes(const CGeometry *geometry, CNumerics **numerics,
         if (lockStrategy) omp_unset_lock(&updateLocks[indexNode[iNode]]);
       }
 
-    } // end iElem loop
+    }  // end iElem loop
     END_SU2_OMP_FOR
 
-  } // end color loop
-
+  }  // end color loop
 }
 
-void CFEASolver::ComputeNodalStressRes(CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeNodalStressRes(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool prestretchFem = config->GetPrestretch();
@@ -1079,18 +1008,15 @@ void CFEASolver::ComputeNodalStressRes(CGeometry *geometry, CNumerics **numerics
 
   /*--- Start OpenMP parallel region. ---*/
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Clear vector before calculation. ---*/
     linSysRes.SetValZero();
     SU2_OMP_BARRIER
 
-    for(auto color : elemColoring) {
-
+    for (auto color : elemColoring) {
       /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
       SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-      for(auto k = 0ul; k < color.size; ++k) {
-
+      for (auto k = 0ul; k < color.size; ++k) {
         auto iElem = color.indices[k];
 
         unsigned short iNode, iDim, iVar;
@@ -1103,23 +1029,21 @@ void CFEASolver::ComputeNodalStressRes(CGeometry *geometry, CNumerics **numerics
         GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
         /*--- Each thread needs a dedicated element. ---*/
-        CElement* element = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
+        CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
         /*--- For the number of nodes, we get the coordinates from the connectivity matrix ---*/
         unsigned long indexNode[MAXNNODE_3D];
 
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
 
           for (iDim = 0; iDim < nDim; iDim++) {
             /*--- Compute current coordinate. ---*/
             su2double valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
-            su2double valSol = nodes->GetSolution(indexNode[iNode],iDim) + valCoord;
+            su2double valSol = nodes->GetSolution(indexNode[iNode], iDim) + valCoord;
 
             /*--- If pre-stretched the reference coordinate is stored in the nodes. ---*/
-            if (prestretchFem)
-              valCoord = nodes->GetPrestretch(indexNode[iNode],iDim);
+            if (prestretchFem) valCoord = nodes->GetPrestretch(indexNode[iNode], iDim);
 
             /*--- Set coordinates. ---*/
             element->SetCurrCoord(iNode, iDim, valSol);
@@ -1134,14 +1058,14 @@ void CFEASolver::ComputeNodalStressRes(CGeometry *geometry, CNumerics **numerics
         su2double simpPenalty = 1.0;
         if (topologyMode) {
           su2double density = elementProperties[iElem]->GetPhysicalDensity();
-          simpPenalty = simpMinstiff+(1.0-simpMinstiff)*pow(density,simpExponent);
+          simpPenalty = simpMinstiff + (1.0 - simpMinstiff) * pow(density, simpExponent);
         }
 
         /*--- Set the properties of the element. ---*/
         element->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the components of the Jacobian and the stress term for the material. ---*/
-        int numTerm = thread*MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
 
         numerics[numTerm]->ComputeNodalStressTerm(element, config);
 
@@ -1149,23 +1073,20 @@ void CFEASolver::ComputeNodalStressRes(CGeometry *geometry, CNumerics **numerics
           if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
 
           auto ta = element->GetKtA(iNode);
-          for (iVar = 0; iVar < nVar; iVar++)
-            linSysRes(indexNode[iNode], iVar) -= simpPenalty*ta[iVar];
+          for (iVar = 0; iVar < nVar; iVar++) linSysRes(indexNode[iNode], iVar) -= simpPenalty * ta[iVar];
 
           if (lockStrategy) omp_unset_lock(&updateLocks[indexNode[iNode]]);
         }
 
-      } // end iElem loop
+      }  // end iElem loop
       END_SU2_OMP_FOR
 
-    } // end color loop
-
+    }  // end color loop
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeNodalStress(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool prestretchFem = config->GetPrestretch();
@@ -1186,8 +1107,7 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
 
   /*--- Start OpenMP parallel region. ---*/
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Some parts are not recorded, atm only stressPenalty is differentiated to save memory. ---*/
     bool wasActive = AD::BeginPassive();
 
@@ -1198,20 +1118,18 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
       for (unsigned short iStress = 0; iStress < nStress; iStress++) {
-        nodes->SetStressFEM(iPoint,iStress, 0.0);
+        nodes->SetStressFEM(iPoint, iStress, 0.0);
       }
     }
     END_SU2_OMP_FOR
     AD::EndPassive(wasActive);
 
-    for(auto color : elemColoring) {
-
+    for (auto color : elemColoring) {
       su2double stressPen = 0.0;
 
       /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
       SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-      for(auto k = 0ul; k < color.size; ++k) {
-
+      for (auto k = 0ul; k < color.size; ++k) {
         auto iElem = color.indices[k];
 
         unsigned short iNode, iDim, iVar, iStress;
@@ -1224,23 +1142,21 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
         GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
         /*--- Each thread needs a dedicated element. ---*/
-        CElement* element = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
+        CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
         /*--- For the number of nodes, we get the coordinates from the connectivity matrix ---*/
         unsigned long indexNode[MAXNNODE_3D];
 
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
 
           for (iDim = 0; iDim < nDim; iDim++) {
             /*--- Compute current coordinate. ---*/
-            su2double valCoord = geometry->nodes->GetCoord(indexNode[iNode],iDim);
-            su2double valSol = nodes->GetSolution(indexNode[iNode],iDim) + valCoord;
+            su2double valCoord = geometry->nodes->GetCoord(indexNode[iNode], iDim);
+            su2double valSol = nodes->GetSolution(indexNode[iNode], iDim) + valCoord;
 
             /*--- If pre-stretched the reference coordinate is stored in the nodes. ---*/
-            if (prestretchFem)
-              valCoord = nodes->GetPrestretch(indexNode[iNode],iDim);
+            if (prestretchFem) valCoord = nodes->GetPrestretch(indexNode[iNode], iDim);
 
             /*--- Set coordinates. ---*/
             element->SetCurrCoord(iNode, iDim, valSol);
@@ -1255,56 +1171,53 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
         su2double simpPenalty = 1.0;
         if (topologyMode) {
           su2double density = elementProperties[iElem]->GetPhysicalDensity();
-          simpPenalty = simpMinstiff+(1.0-simpMinstiff)*pow(density,simpExponent);
+          simpPenalty = simpMinstiff + (1.0 - simpMinstiff) * pow(density, simpExponent);
         }
 
         /*--- Set the properties of the element. ---*/
         element->SetElProperties(elementProperties[iElem]);
 
         /*--- Compute the averaged nodal stresses. ---*/
-        int numTerm = thread*MAX_TERMS + elementProperties[iElem]->GetMatMod();
+        int numTerm = thread * MAX_TERMS + elementProperties[iElem]->GetMatMod();
 
         auto elStress = numerics[numTerm]->ComputeAveragedNodalStress(element, config);
 
-        stressPen += exp(ksMult * elStress*simpPenalty*stressScale);
+        stressPen += exp(ksMult * elStress * simpPenalty * stressScale);
 
         wasActive = AD::BeginPassive();
 
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           auto iPoint = indexNode[iNode];
 
           if (lockStrategy) omp_set_lock(&updateLocks[iPoint]);
 
           auto ta = element->GetKtA(iNode);
-          for (iVar = 0; iVar < nVar; iVar++)
-            linSysReact(iPoint,iVar) += simpPenalty*ta[iVar];
+          for (iVar = 0; iVar < nVar; iVar++) linSysReact(iPoint, iVar) += simpPenalty * ta[iVar];
 
           /*--- Divide the nodal stress by the number of elements that will contribute to this point. ---*/
           su2double weight = simpPenalty / geometry->nodes->GetnElem(iPoint);
 
           for (iStress = 0; iStress < nStress; iStress++)
-            nodes->AddStressFEM(iPoint,iStress, weight*element->GetNodalStress(iNode,iStress));
+            nodes->AddStressFEM(iPoint, iStress, weight * element->GetNodalStress(iNode, iStress));
 
           if (lockStrategy) omp_unset_lock(&updateLocks[iPoint]);
         }
 
         AD::EndPassive(wasActive);
 
-      } // end iElem loop
+      }  // end iElem loop
       END_SU2_OMP_FOR
       AtomicAdd(stressPen, stressPenalty);
 
-    } // end color loop
+    }  // end color loop
 
     wasActive = AD::BeginPassive();
 
     /*--- Compute the von Misses stress at each point, and the maximum for the domain. ---*/
     su2double maxVonMises = 0.0;
 
-    SU2_OMP_FOR_(schedule(static,omp_chunk_size) SU2_NOWAIT)
+    SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-
       const auto vms = CFEAElasticity::VonMisesStress(nDim, nodes->GetStressFEM(iPoint));
 
       nodes->SetVonMisesStress(iPoint, vms);
@@ -1315,7 +1228,6 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
     AtomicMax(maxVonMises, maxVonMisesStress);
 
     AD::EndPassive(wasActive);
-
   }
   END_SU2_OMP_PARALLEL
 
@@ -1324,16 +1236,15 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
 
   /*--- Reduce the stress penalty over all ranks ---*/
   SU2_MPI::Allreduce(&stressPenalty, &totalOFStressPenalty, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  totalOFStressPenalty = log(totalOFStressPenalty)/ksMult - 1.0;
+  totalOFStressPenalty = log(totalOFStressPenalty) / ksMult - 1.0;
 
   bool outputReactions = false;
 
   if (outputReactions) {
-
     const bool dynamic = config->GetTimeDomain();
 
     ofstream myfile;
-    myfile.open ("Reactions.txt");
+    myfile.open("Reactions.txt");
 
     unsigned short iMarker, iDim, iVar;
     unsigned long iPoint, iVertex;
@@ -1341,9 +1252,7 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
 
     if (!dynamic) {
       /*--- Loop over all the markers  ---*/
-      for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++)
-        switch (config->GetMarkerAllKindBC(iMarker)) {
-
+      for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) switch (config->GetMarkerAllKindBC(iMarker)) {
             /*--- If it corresponds to a clamped boundary  ---*/
 
           case CLAMPED_BOUNDARY:
@@ -1352,22 +1261,22 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
 
             /*--- Loop over all the vertices  ---*/
             for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
               /*--- Get node index ---*/
               iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
-              myfile << "Node " << iPoint << "." << " \t ";
+              myfile << "Node " << iPoint << "."
+                     << " \t ";
 
               for (iDim = 0; iDim < nDim; iDim++) {
                 /*--- Retrieve coordinate ---*/
                 valCoord = geometry->nodes->GetCoord(iPoint, iDim);
-                myfile << "X" << iDim + 1 << ": " << valCoord << " \t " ;
+                myfile << "X" << iDim + 1 << ": " << valCoord << " \t ";
               }
 
               for (iVar = 0; iVar < nVar; iVar++) {
                 /*--- Retrieve reaction ---*/
                 valReaction = linSysReact(iPoint, iVar);
-                myfile << "F" << iVar + 1 << ": " << valReaction << " \t " ;
+                myfile << "F" << iVar + 1 << ": " << valReaction << " \t ";
               }
 
               myfile << endl;
@@ -1375,20 +1284,17 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
             myfile << endl;
             break;
         }
-    }
-    else if (dynamic) {
-
+    } else if (dynamic) {
       switch (config->GetKindTimeIntSchemeFEA()) {
         case (StructTimeInt::NEWMARK_IMPLICIT):
 
           /*--- Loop over all points, and set aux vector TimeRes_Aux = a0*U+a2*U'+a3*U'' ---*/
           for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
             for (iVar = 0; iVar < nVar; iVar++) {
-              timeResAux(iPoint,iVar) =
-                aDt[0]*nodes->GetSolutionTimeN(iPoint,iVar) -      // a0*U(t)
-                aDt[0]*nodes->GetSolution(iPoint,iVar) +             // a0*U(t+dt)(k-1)
-                aDt[2]*nodes->GetSolutionVelTimeN(iPoint,iVar) +  // a2*U'(t)
-                aDt[3]*nodes->GetSolutionAccelTimeN(iPoint,iVar); // a3*U''(t)
+              timeResAux(iPoint, iVar) = aDt[0] * nodes->GetSolutionTimeN(iPoint, iVar) -      // a0*U(t)
+                                         aDt[0] * nodes->GetSolution(iPoint, iVar) +           // a0*U(t+dt)(k-1)
+                                         aDt[2] * nodes->GetSolutionVelTimeN(iPoint, iVar) +   // a2*U'(t)
+                                         aDt[3] * nodes->GetSolutionAccelTimeN(iPoint, iVar);  // a3*U''(t)
             }
           }
 
@@ -1396,10 +1302,8 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
           ComputeMassRes(geometry, numerics, config);
 
           /*--- Loop over all the markers  ---*/
-          for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++)
-            switch (config->GetMarkerAllKindBC(iMarker)) {
-
-              /*--- If it corresponds to a clamped boundary  ---*/
+          for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) switch (config->GetMarkerAllKindBC(iMarker)) {
+                /*--- If it corresponds to a clamped boundary  ---*/
 
               case CLAMPED_BOUNDARY:
 
@@ -1407,22 +1311,22 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
 
                 /*--- Loop over all the vertices  ---*/
                 for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
                   /*--- Get node index ---*/
                   iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
-                  myfile << "Node " << iPoint << "." << " \t ";
+                  myfile << "Node " << iPoint << "."
+                         << " \t ";
 
                   for (iDim = 0; iDim < nDim; iDim++) {
                     /*--- Retrieve coordinate ---*/
                     valCoord = geometry->nodes->GetCoord(iPoint, iDim);
-                    myfile << "X" << iDim + 1 << ": " << valCoord << " \t " ;
+                    myfile << "X" << iDim + 1 << ": " << valCoord << " \t ";
                   }
 
                   for (iVar = 0; iVar < nVar; iVar++) {
                     /*--- Retrieve the time contribution and reaction. ---*/
                     valReaction = linSysReact(iPoint, iVar) + timeRes(iPoint, iVar);
-                    myfile << "F" << iVar + 1 << ": " << valReaction << " \t " ;
+                    myfile << "F" << iVar + 1 << ": " << valReaction << " \t ";
                   }
 
                   myfile << endl;
@@ -1431,42 +1335,34 @@ void CFEASolver::ComputeNodalStress(CGeometry *geometry, CNumerics **numerics, c
                 break;
             }
 
-
           break;
         case (StructTimeInt::GENERALIZED_ALPHA):
           cout << "NOT IMPLEMENTED YET" << endl;
           break;
       }
-
     }
 
     myfile.close();
-
   }
-
 }
 
-void CFEASolver::ComputeBodyForces(CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ComputeBodyForces(CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const su2double tRef = config->GetTemperatureRef();
 
   /*--- Start OpenMP parallel region. ---*/
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Clear integrated body forces before calculation. ---*/
     SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
-      nodes->ClearBodyForcesRes(iPoint);
+    for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) nodes->ClearBodyForcesRes(iPoint);
     END_SU2_OMP_FOR
 
-    for(auto color : elemColoring) {
-
+    for (auto color : elemColoring) {
       /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
       SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-      for(auto k = 0ul; k < color.size; ++k) {
-
+      for (auto k = 0ul; k < color.size; ++k) {
         auto iElem = color.indices[k];
 
         unsigned short iNode, iDim, iVar;
@@ -1479,7 +1375,7 @@ void CFEASolver::ComputeBodyForces(CGeometry *geometry, CNumerics **numerics, co
         GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
         /*--- Each thread needs a dedicated element. ---*/
-        CElement* element = elementContainer[FEA_TERM][elKind+thread*MAX_FE_KINDS];
+        CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
         /*--- For the number of nodes, get the coordinates and cache the point indices. ---*/
         unsigned long indexNode[MAXNNODE_3D];
@@ -1502,38 +1398,33 @@ void CFEASolver::ComputeBodyForces(CGeometry *geometry, CNumerics **numerics, co
         /*--- Set the properties of the element and compute its mass matrix. ---*/
         element->SetElProperties(elementProperties[iElem]);
 
-        numerics[FEA_TERM + thread*MAX_TERMS]->ComputeBodyForces(element, config);
+        numerics[FEA_TERM + thread * MAX_TERMS]->ComputeBodyForces(element, config);
 
         /*--- Add contributions of this element to the mass matrix. ---*/
         for (iNode = 0; iNode < nNodes; iNode++) {
-
           if (lockStrategy) omp_set_lock(&updateLocks[indexNode[iNode]]);
 
           auto deadLoad = element->GetFDLA(iNode);
 
           su2double auxDeadLoad[MAXNVAR];
-          for (iVar = 0; iVar < nVar; iVar++)
-            auxDeadLoad[iVar] = simpPenalty*deadLoad[iVar];
+          for (iVar = 0; iVar < nVar; iVar++) auxDeadLoad[iVar] = simpPenalty * deadLoad[iVar];
 
           nodes->AddBodyForcesRes(indexNode[iNode], auxDeadLoad);
 
           if (lockStrategy) omp_unset_lock(&updateLocks[indexNode[iNode]]);
         }
-
       }
       END_SU2_OMP_FOR
 
-    } // end color loop
-
+    }  // end color loop
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::ComputeIntegrationConstants(const CConfig *config) {
+void CFEASolver::ComputeIntegrationConstants(const CConfig* config) {
   SU2_ZONE_SCOPED
 
-  su2double deltaT= config->GetDeltaUnstTime();
+  su2double deltaT = config->GetDeltaUnstTime();
 
   su2double gamma = config->GetNewmarkGamma(), beta = config->GetNewmarkBeta();
 
@@ -1542,15 +1433,15 @@ void CFEASolver::ComputeIntegrationConstants(const CConfig *config) {
 
       /*--- Integration constants for Newmark scheme ---*/
 
-      aDt[0]= 1 / (beta*pow(deltaT,2.0));
-      aDt[1]= gamma / (beta*deltaT);
-      aDt[2]= 1 / (beta*deltaT);
-      aDt[3]= 1 /(2*beta) - 1;
-      aDt[4]= gamma/beta - 1;
-      aDt[5]= (deltaT/2) * (gamma/beta - 2);
-      aDt[6]= deltaT * (1-gamma);
-      aDt[7]= gamma * deltaT;
-      aDt[8]= 0.0;
+      aDt[0] = 1 / (beta * pow(deltaT, 2.0));
+      aDt[1] = gamma / (beta * deltaT);
+      aDt[2] = 1 / (beta * deltaT);
+      aDt[3] = 1 / (2 * beta) - 1;
+      aDt[4] = gamma / beta - 1;
+      aDt[5] = (deltaT / 2) * (gamma / beta - 2);
+      aDt[6] = deltaT * (1 - gamma);
+      aDt[7] = gamma * deltaT;
+      aDt[8] = 0.0;
 
       break;
 
@@ -1575,18 +1466,15 @@ void CFEASolver::ComputeIntegrationConstants(const CConfig *config) {
 
       break;
   }
-
 }
 
-
-void CFEASolver::BCClamped(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCClamped(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const bool dynamic = config->GetTimeDomain();
   const su2double zeros[MAXNVAR] = {0.0};
 
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     /*--- Get node index ---*/
     auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
@@ -1607,12 +1495,10 @@ void CFEASolver::BCClamped(CGeometry *geometry, const CConfig *config, unsigned 
     linSysSol.SetBlock(iPoint, zeros);
     if (linSysReact.GetLocSize() > 0) linSysReact.SetBlock(iPoint, zeros);
     jacobian.EnforceSolutionAtNode(iPoint, zeros, linSysRes);
-
   }
-
 }
 
-void CFEASolver::BCClampedPost(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCClampedPost(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   bool dynamic = config->GetTimeDomain();
@@ -1620,7 +1506,6 @@ void CFEASolver::BCClampedPost(CGeometry *geometry, const CConfig *config, unsig
   su2double zeros[MAXNVAR] = {0.0};
 
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     /*--- Get node index ---*/
     auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
@@ -1630,9 +1515,7 @@ void CFEASolver::BCClampedPost(CGeometry *geometry, const CConfig *config, unsig
       nodes->SetSolutionVel(iPoint, zeros);
       nodes->SetSolutionAccel(iPoint, zeros);
     }
-
   }
-
 }
 
 namespace {
@@ -1647,9 +1530,9 @@ void SubtractProjection(unsigned short nDim, const su2double* n, const Read& rea
     write(iDim, tmp[iDim]);
   }
 }
-}
+}  // namespace
 
-void CFEASolver::BCSymPlane(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCSymPlane(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   if (geometry->GetnElemBound(marker) == 0) return;
@@ -1659,7 +1542,7 @@ void CFEASolver::BCSymPlane(CGeometry *geometry, const CConfig *config, unsigned
   const su2double* nodeCoord[MAXNNODE_2D] = {nullptr};
 
   const bool quad = (geometry->bound[marker][0]->GetVTKType() == QUADRILATERAL);
-  const unsigned short nNodes = quad? 4 : nDim;
+  const unsigned short nNodes = quad ? 4 : nDim;
 
   for (auto iNode = 0u; iNode < nNodes; iNode++) {
     auto iPoint = geometry->bound[marker][0]->GetNode(iNode);
@@ -1668,9 +1551,15 @@ void CFEASolver::BCSymPlane(CGeometry *geometry, const CConfig *config, unsigned
   su2double normal[MAXNDIM] = {0.0};
 
   switch (nNodes) {
-    case 2: LineNormal(nodeCoord, normal); break;
-    case 3: TriangleNormal(nodeCoord, normal); break;
-    case 4: QuadrilateralNormal(nodeCoord, normal); break;
+    case 2:
+      LineNormal(nodeCoord, normal);
+      break;
+    case 3:
+      TriangleNormal(nodeCoord, normal);
+      break;
+    case 4:
+      QuadrilateralNormal(nodeCoord, normal);
+      break;
   }
   const su2double area = Norm(int(MAXNDIM), normal);
   for (auto iDim = 0u; iDim < MAXNDIM; ++iDim) normal[iDim] /= area;
@@ -1678,14 +1567,14 @@ void CFEASolver::BCSymPlane(CGeometry *geometry, const CConfig *config, unsigned
   /*--- Impose zero displacement perpendicular to the symmetry plane. ---*/
 
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     /*--- Get node index ---*/
     const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Set and enforce solution at current and previous time-step ---*/
-#define SUBTRACT_PROJECTION(READ, WRITE)                                                                \
-    SubtractProjection(nDim, normal, [&](unsigned short iDim) { return nodes->READ(iPoint, iDim); },    \
-                       [&](unsigned short iDim, const su2double& x) { nodes->WRITE(iPoint, iDim, x); });
+#define SUBTRACT_PROJECTION(READ, WRITE)                                            \
+  SubtractProjection(                                                               \
+      nDim, normal, [&](unsigned short iDim) { return nodes->READ(iPoint, iDim); }, \
+      [&](unsigned short iDim, const su2double& x) { nodes->WRITE(iPoint, iDim, x); });
     SUBTRACT_PROJECTION(GetSolution, SetSolution)
     if (dynamic) {
       SUBTRACT_PROJECTION(GetSolutionVel, SetSolutionVel)
@@ -1699,19 +1588,19 @@ void CFEASolver::BCSymPlane(CGeometry *geometry, const CConfig *config, unsigned
     SUBTRACT_PROJECTION(GetBoundDisp, SetBoundDisp)
 #undef SUBTRACT_PROJECTION
 
-    SubtractProjection(nDim, normal, [&](unsigned short iDim) { return linSysSol(iPoint, iDim); },
-                       [&](unsigned short iDim, const su2double& x) { linSysSol(iPoint, iDim) = x; });
+    SubtractProjection(
+        nDim, normal, [&](unsigned short iDim) { return linSysSol(iPoint, iDim); },
+        [&](unsigned short iDim, const su2double& x) { linSysSol(iPoint, iDim) = x; });
     if (linSysReact.GetLocSize() > 0) {
-      SubtractProjection(nDim, normal, [&](unsigned short iDim) { return linSysReact(iPoint, iDim); },
-                         [&](unsigned short iDim, const su2double& x) { linSysReact(iPoint, iDim) = x; });
+      SubtractProjection(
+          nDim, normal, [&](unsigned short iDim) { return linSysReact(iPoint, iDim); },
+          [&](unsigned short iDim, const su2double& x) { linSysReact(iPoint, iDim) = x; });
     }
     jacobian.EnforceZeroProjection(iPoint, normal, linSysRes);
-
   }
-
 }
 
-void CFEASolver::BCDispDir(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCDispDir(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iDim;
@@ -1719,7 +1608,7 @@ void CFEASolver::BCDispDir(CGeometry *geometry, const CConfig *config, unsigned 
   auto tagBound = config->GetMarkerAllTagBound(marker);
   su2double dispDirVal = config->GetDispDirValue(tagBound);
   su2double dispDirMult = config->GetDispDirMultiplier(tagBound);
-  const su2double *dispDirLocal = config->GetDispDir(tagBound);
+  const su2double* dispDirLocal = config->GetDispDir(tagBound);
   su2double dispDirMod = Norm(nDim, dispDirLocal);
 
   su2double currentTime = config->GetCurrentUnstTime();
@@ -1729,39 +1618,31 @@ void CFEASolver::BCDispDir(CGeometry *geometry, const CConfig *config, unsigned 
   su2double totalDisp = modAmpl * dispDirVal * dispDirMult / dispDirMod;
 
   su2double dispDir[MAXNVAR] = {0.0};
-  for (iDim = 0; iDim < nDim; iDim++)
-    dispDir[iDim] = totalDisp * dispDirLocal[iDim];
+  for (iDim = 0; iDim < nDim; iDim++) dispDir[iDim] = totalDisp * dispDirLocal[iDim];
 
   for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     /*--- Get node index. ---*/
     auto iNode = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- The solution is incremental so we need to
      *    subtract the current displacement. ---*/
-    for (iDim = 0; iDim < nDim; iDim++)
-      linSysSol(iNode,iDim) = dispDir[iDim] - nodes->GetSolution(iNode,iDim);
+    for (iDim = 0; iDim < nDim; iDim++) linSysSol(iNode, iDim) = dispDir[iDim] - nodes->GetSolution(iNode, iDim);
 
     /*--- Enforce the solution. ---*/
     jacobian.EnforceSolutionAtNode(iNode, linSysSol.GetBlock(iNode), linSysRes);
   }
-
 }
 
-template<class T, class U, su2enable_if<is_same<T,U>::value> = 0>
-CSysVector<T> ComputeLinearResidual(const CSysMatrix<T>& a,
-                                    const CSysVector<U>& x,
-                                    const CSysVector<U>& b) {
+template <class T, class U, su2enable_if<is_same<T, U>::value> = 0>
+CSysVector<T> ComputeLinearResidual(const CSysMatrix<T>& a, const CSysVector<U>& x, const CSysVector<U>& b) {
   CSysVector<T> r(x.GetNBlk(), x.GetNBlkDomain(), x.GetNVar(), nullptr);
   SU2_OMP_PARALLEL { a.ComputeResidual(x, b, r); }
   END_SU2_OMP_PARALLEL
   return r;
 }
 
-template<class T, class U, su2enable_if<!is_same<T,U>::value> = 0>
-CSysVector<T> ComputeLinearResidual(const CSysMatrix<T>& a,
-                                    const CSysVector<U>& x,
-                                    const CSysVector<U>& b) {
+template <class T, class U, su2enable_if<!is_same<T, U>::value> = 0>
+CSysVector<T> ComputeLinearResidual(const CSysMatrix<T>& a, const CSysVector<U>& x, const CSysVector<U>& b) {
   /*--- Different types of a and x/b, use temporaries to interface with a. ---*/
   const auto nVar = x.GetNVar();
   const auto nBlk = x.GetNBlk();
@@ -1778,7 +1659,7 @@ CSysVector<T> ComputeLinearResidual(const CSysMatrix<T>& a,
   return r;
 }
 
-void CFEASolver::Postprocessing(CGeometry *geometry, CConfig *config, CNumerics **numerics, bool ofCompMode) {
+void CFEASolver::Postprocessing(CGeometry* geometry, CConfig* config, CNumerics** numerics, bool ofCompMode) {
   SU2_ZONE_SCOPED
 
   /*--- Compute the objective function. ---*/
@@ -1802,11 +1683,21 @@ void CFEASolver::Postprocessing(CGeometry *geometry, CConfig *config, CNumerics 
     if (penalty) StiffnessPenalty(geometry, numerics, config);
 
     switch (kindObjFunc) {
-      case REFERENCE_GEOMETRY: ComputeOFRefGeom(geometry, config); break;
-      case REFERENCE_NODE:     ComputeOFRefNode(geometry, config); break;
-      case VOLUME_FRACTION:    ComputeOFVolFrac(geometry, config); break;
-      case TOPOL_DISCRETENESS: ComputeOFVolFrac(geometry, config); break;
-      case TOPOL_COMPLIANCE:   ComputeOFCompliance(geometry, config); break;
+      case REFERENCE_GEOMETRY:
+        ComputeOFRefGeom(geometry, config);
+        break;
+      case REFERENCE_NODE:
+        ComputeOFRefNode(geometry, config);
+        break;
+      case VOLUME_FRACTION:
+        ComputeOFVolFrac(geometry, config);
+        break;
+      case TOPOL_DISCRETENESS:
+        ComputeOFVolFrac(geometry, config);
+        break;
+      case TOPOL_COMPLIANCE:
+        ComputeOFCompliance(geometry, config);
+        break;
       case STRESS_PENALTY:
         ComputeNodalStress(geometry, numerics, config);
         break;
@@ -1827,66 +1718,59 @@ void CFEASolver::Postprocessing(CGeometry *geometry, CConfig *config, CNumerics 
   if (config->GetDiscreteAdjoint() && AD::TapeActive()) return;
 
   if (config->GetGeometricConditions() == StructDeformation::LARGE) {
-
     /*--- For nonlinear analysis we have 3 convergence criteria: ---*/
     /*--- UTOL = norm(Delta_U(k)): ABSOLUTE, norm of the incremental displacements ---*/
     /*--- RTOL = norm(Residual(k): ABSOLUTE, norm of the residual (T-F) ---*/
     /*--- ETOL = Delta_U(k) * Residual(k): ABSOLUTE, energy norm ---*/
 
     SU2_OMP_PARALLEL {
+      su2double utol = linSysSol.norm();
+      su2double rtol = linSysRes.norm();
+      su2double etol = fabs(linSysSol.dot(linSysRes));
 
-    su2double utol = linSysSol.norm();
-    su2double rtol = linSysRes.norm();
-    su2double etol = fabs(linSysSol.dot(linSysRes));
-
-    SU2_OMP_MASTER {
-      convCheck[0] = utol;
-      convCheck[1] = rtol;
-      convCheck[2] = etol;
-    }
-    END_SU2_OMP_MASTER
+      SU2_OMP_MASTER {
+        convCheck[0] = utol;
+        convCheck[1] = rtol;
+        convCheck[2] = etol;
+      }
+      END_SU2_OMP_MASTER
     }
     END_SU2_OMP_PARALLEL
-  }
-  else {
-
+  } else {
     /*--- If the problem is linear, the only check we do is the RMS of the residuals. ---*/
     /*---  Compute the residual Ax-f ---*/
 
     const auto residualAux = ComputeLinearResidual(jacobian, linSysSol, linSysRes);
 
     SU2_OMP_PARALLEL {
+      /*--- Compute the residual. ---*/
+      su2double resMax[MAXNVAR] = {0.0}, resRMS[MAXNVAR] = {0.0};
+      unsigned long idxMax[MAXNVAR] = {0};
 
-    /*--- Compute the residual. ---*/
-    su2double resMax[MAXNVAR] = {0.0}, resRMS[MAXNVAR] = {0.0};
-    unsigned long idxMax[MAXNVAR] = {0};
-
-    SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-      for (auto iVar = 0ul; iVar < nVar; iVar++) {
-        /*--- "Add" residual at (iPoint,iVar) to local residual variables. ---*/
-        ResidualReductionsPerThread(iPoint, iVar, residualAux(iPoint, iVar), resRMS, resMax, idxMax);
+      SU2_OMP_FOR_STAT(omp_chunk_size)
+      for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
+        for (auto iVar = 0ul; iVar < nVar; iVar++) {
+          /*--- "Add" residual at (iPoint,iVar) to local residual variables. ---*/
+          ResidualReductionsPerThread(iPoint, iVar, residualAux(iPoint, iVar), resRMS, resMax, idxMax);
+        }
       }
-    }
-    END_SU2_OMP_FOR
+      END_SU2_OMP_FOR
 
-    /*--- "Add" residuals from all threads to global residual variables. ---*/
-    ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
+      /*--- "Add" residuals from all threads to global residual variables. ---*/
+      ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
 
-    SU2_OMP_MASTER {
-      convCheck[0] = residualRMS[0];
-      convCheck[1] = residualRMS[1];
-      convCheck[2] = nDim == 3 ? residualRMS[2] : 0;
-    }
-    END_SU2_OMP_MASTER
+      SU2_OMP_MASTER {
+        convCheck[0] = residualRMS[0];
+        convCheck[1] = residualRMS[1];
+        convCheck[2] = nDim == 3 ? residualRMS[2] : 0;
+      }
+      END_SU2_OMP_MASTER
     }
     END_SU2_OMP_PARALLEL
-
   }
-
 }
 
-void CFEASolver::BCNormalLoad(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCNormalLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   /*--- Determine whether the load conditions are applied in the reference or in the current configuration. ---*/
@@ -1906,9 +1790,7 @@ void CFEASolver::BCNormalLoad(CGeometry *geometry, const CConfig *config, unsign
 
   if (totalLoad == 0.0) return;
 
-
   for (unsigned long iElem = 0; iElem < geometry->GetnElemBound(marker); iElem++) {
-
     unsigned short iNode, iDim;
     unsigned long indexNode[MAXNNODE_2D] = {0};
     su2double nodeCoordRef[MAXNNODE_2D][MAXNDIM] = {{0.0}};
@@ -1917,12 +1799,11 @@ void CFEASolver::BCNormalLoad(CGeometry *geometry, const CConfig *config, unsign
     /*--- Identify the kind of boundary element. ---*/
 
     bool quad = (geometry->bound[marker][iElem]->GetVTKType() == QUADRILATERAL);
-    unsigned short nNodes = quad? 4 : nDim;
+    unsigned short nNodes = quad ? 4 : nDim;
 
     /*--- Retrieve the boundary reference and current coordinates. ---*/
 
     for (iNode = 0; iNode < nNodes; iNode++) {
-
       indexNode[iNode] = geometry->bound[marker][iElem]->GetNode(iNode);
 
       for (iDim = 0; iDim < nDim; iDim++) {
@@ -1930,7 +1811,7 @@ void CFEASolver::BCNormalLoad(CGeometry *geometry, const CConfig *config, unsign
         nodeCoordRef[iNode][iDim] = valCoord;
 
         if (nonlinearAnalysis) {
-          valCoord += nodes->GetSolution(indexNode[iNode],iDim);
+          valCoord += nodes->GetSolution(indexNode[iNode], iDim);
           nodeCoordCurr[iNode][iDim] = valCoord;
         }
       }
@@ -1942,16 +1823,28 @@ void CFEASolver::BCNormalLoad(CGeometry *geometry, const CConfig *config, unsign
     su2double normalCurr[MAXNDIM] = {0.0};
 
     switch (nNodes) {
-      case 2: LineNormal(nodeCoordRef, normalRef); break;
-      case 3: TriangleNormal(nodeCoordRef, normalRef); break;
-      case 4: QuadrilateralNormal(nodeCoordRef, normalRef); break;
+      case 2:
+        LineNormal(nodeCoordRef, normalRef);
+        break;
+      case 3:
+        TriangleNormal(nodeCoordRef, normalRef);
+        break;
+      case 4:
+        QuadrilateralNormal(nodeCoordRef, normalRef);
+        break;
     }
 
     if (nonlinearAnalysis) {
       switch (nNodes) {
-        case 2: LineNormal(nodeCoordCurr, normalCurr); break;
-        case 3: TriangleNormal(nodeCoordCurr, normalCurr); break;
-        case 4: QuadrilateralNormal(nodeCoordCurr, normalCurr); break;
+        case 2:
+          LineNormal(nodeCoordCurr, normalCurr);
+          break;
+        case 3:
+          TriangleNormal(nodeCoordCurr, normalCurr);
+          break;
+        case 4:
+          QuadrilateralNormal(nodeCoordCurr, normalCurr);
+          break;
       }
     }
 
@@ -1961,27 +1854,23 @@ void CFEASolver::BCNormalLoad(CGeometry *geometry, const CConfig *config, unsign
     const su2double* referenceNormal = geometry->vertex[marker][referenceVertex]->GetNormal();
 
     su2double dot = 0.0;
-    for (iDim = 0; iDim < nDim; iDim++)
-      dot += normalRef[iDim] * referenceNormal[iDim];
+    for (iDim = 0; iDim < nDim; iDim++) dot += normalRef[iDim] * referenceNormal[iDim];
 
-    su2double sign = (dot < 0.0)? -1.0 : 1.0;
+    su2double sign = (dot < 0.0) ? -1.0 : 1.0;
 
     /*--- Compute the load vector (overwrites one of the normals). ---*/
 
-    su2double* load = nonlinearAnalysis? normalCurr : normalRef;
+    su2double* load = nonlinearAnalysis ? normalCurr : normalRef;
 
-    for (iDim = 0; iDim < nDim; iDim++)
-      load[iDim] *= sign * totalLoad / su2double(nNodes);
+    for (iDim = 0; iDim < nDim; iDim++) load[iDim] *= sign * totalLoad / su2double(nNodes);
 
     /*--- Update surface load for each node of the boundary element. ---*/
 
-    for (iNode = 0; iNode < nNodes; iNode++)
-      nodes->AddSurfaceLoadRes(indexNode[iNode], load);
+    for (iNode = 0; iNode < nNodes; iNode++) nodes->AddSurfaceLoadRes(indexNode[iNode], load);
   }
-
 }
 
-void CFEASolver::BCDirLoad(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCDirLoad(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   auto tagBound = config->GetMarkerAllTagBound(marker);
@@ -1992,15 +1881,13 @@ void CFEASolver::BCDirLoad(CGeometry *geometry, const CConfig *config, unsigned 
   /*--- Compute the norm of the vector that was passed in the config file. ---*/
   su2double loadNorm = Norm(nDim, loadDirLocal);
 
-  su2double currentTime=config->GetCurrentUnstTime();
+  su2double currentTime = config->GetCurrentUnstTime();
   su2double rampTime = config->GetRampTime();
   su2double modAmpl = ComputeLoadCoefficient(currentTime, rampTime, config);
 
   const su2double totalLoad = modAmpl * loadDirVal * loadDirMult / loadNorm;
 
-
   for (unsigned long iElem = 0; iElem < geometry->GetnElemBound(marker); iElem++) {
-
     unsigned short iNode, iDim;
     unsigned long indexNode[MAXNNODE_2D] = {0};
 
@@ -2009,7 +1896,7 @@ void CFEASolver::BCDirLoad(CGeometry *geometry, const CConfig *config, unsigned 
     /*--- Identify the kind of boundary element. ---*/
 
     bool quad = (geometry->bound[marker][iElem]->GetVTKType() == QUADRILATERAL);
-    unsigned short nNodes = quad? 4 : nDim;
+    unsigned short nNodes = quad ? 4 : nDim;
 
     /*--- Retrieve the boundary reference coordinates. ---*/
 
@@ -2023,50 +1910,51 @@ void CFEASolver::BCDirLoad(CGeometry *geometry, const CConfig *config, unsigned 
     su2double normal[MAXNDIM] = {0.0};
 
     switch (nNodes) {
-      case 2: LineNormal(nodeCoord, normal); break;
-      case 3: TriangleNormal(nodeCoord, normal); break;
-      case 4: QuadrilateralNormal(nodeCoord, normal); break;
+      case 2:
+        LineNormal(nodeCoord, normal);
+        break;
+      case 3:
+        TriangleNormal(nodeCoord, normal);
+        break;
+      case 4:
+        QuadrilateralNormal(nodeCoord, normal);
+        break;
     }
 
-    su2double area = Norm(int(MAXNDIM),normal);
+    su2double area = Norm(int(MAXNDIM), normal);
 
     /*--- Compute load vector and update surface load for each node of the boundary element. ---*/
 
     su2double* load = normal;
 
-    for (iDim = 0; iDim < nDim; ++iDim)
-      load[iDim] = loadDirLocal[iDim] * totalLoad * area / su2double(nNodes);
+    for (iDim = 0; iDim < nDim; ++iDim) load[iDim] = loadDirLocal[iDim] * totalLoad * area / su2double(nNodes);
 
-    for (iNode = 0; iNode < nNodes; iNode++)
-      nodes->AddSurfaceLoadRes(indexNode[iNode], load);
+    for (iNode = 0; iNode < nNodes; iNode++) nodes->AddSurfaceLoadRes(indexNode[iNode], load);
   }
-
 }
 
-void CFEASolver::BCDamper(CGeometry *geometry, const CConfig *config, unsigned short marker) {
+void CFEASolver::BCDamper(CGeometry* geometry, const CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   const su2double dampConst = config->GetDamperConstant(config->GetMarkerAllTagBound(marker));
 
   for (auto iElem = 0ul; iElem < geometry->GetnElemBound(marker); iElem++) {
-
     unsigned short iNode, iDim;
     unsigned long indexNode[MAXNNODE_2D] = {0};
 
     su2double nodeCoord[MAXNNODE_2D][MAXNDIM] = {{0.0}};
 
     bool quad = (geometry->bound[marker][iElem]->GetVTKType() == QUADRILATERAL);
-    unsigned short nNodes = quad? 4 : nDim;
+    unsigned short nNodes = quad ? 4 : nDim;
 
     /*--- Retrieve the boundary current coordinates. ---*/
 
     for (iNode = 0; iNode < nNodes; iNode++) {
-
       auto iPoint = geometry->bound[marker][iElem]->GetNode(iNode);
       indexNode[iNode] = iPoint;
 
       for (iDim = 0; iDim < nVar; iDim++)
-        nodeCoord[iNode][iDim] = geometry->nodes->GetCoord(iPoint, iDim) + nodes->GetSolution(iPoint,iDim);
+        nodeCoord[iNode][iDim] = geometry->nodes->GetCoord(iPoint, iDim) + nodes->GetSolution(iPoint, iDim);
     }
 
     /*--- Compute the area of the surface element. ---*/
@@ -2074,34 +1962,36 @@ void CFEASolver::BCDamper(CGeometry *geometry, const CConfig *config, unsigned s
     su2double normal[MAXNDIM] = {0.0};
 
     switch (nNodes) {
-      case 2: LineNormal(nodeCoord, normal); break;
-      case 3: TriangleNormal(nodeCoord, normal); break;
-      case 4: QuadrilateralNormal(nodeCoord, normal); break;
+      case 2:
+        LineNormal(nodeCoord, normal);
+        break;
+      case 3:
+        TriangleNormal(nodeCoord, normal);
+        break;
+      case 4:
+        QuadrilateralNormal(nodeCoord, normal);
+        break;
     }
 
-    su2double area = Norm(int(MAXNDIM),normal);
+    su2double area = Norm(int(MAXNDIM), normal);
 
     /*--- Compute damping forces. ---*/
 
     su2double dampCoeff = -1.0 * area * dampConst / su2double(nNodes);
 
-    for(iNode = 0; iNode < nNodes; ++iNode) {
-
+    for (iNode = 0; iNode < nNodes; ++iNode) {
       auto iPoint = indexNode[iNode];
 
       /*--- Writing over the normal. --*/
       su2double* force = normal;
-      for (iDim = 0; iDim < nVar; iDim++)
-        force[iDim] = dampCoeff * nodes->GetSolutionVel(iPoint, iDim);
+      for (iDim = 0; iDim < nVar; iDim++) force[iDim] = dampCoeff * nodes->GetSolutionVel(iPoint, iDim);
 
       nodes->AddSurfaceLoadRes(iPoint, force);
     }
-
   }
-
 }
 
-su2double CFEASolver::ComputeLoadCoefficient(su2double currentTime, su2double rampTime, const CConfig *config){
+su2double CFEASolver::ComputeLoadCoefficient(su2double currentTime, su2double rampTime, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   su2double loadCoeff = 1.0;
@@ -2110,60 +2000,57 @@ su2double CFEASolver::ComputeLoadCoefficient(su2double currentTime, su2double ra
   bool sineLoad = config->GetSineLoad();
   bool rampAndRelease = config->GetRampAndReleaseLoad();
 
-  bool restart = config->GetRestart(); // Restart analysis
+  bool restart = config->GetRestart();  // Restart analysis
   bool fsi = config->GetFSISimulation();
   bool statFsi = !config->GetTimeDomain();
 
   /*--- This offset introduces the ramp load in dynamic cases starting from the restart point. ---*/
   bool offset = (restart && fsi && (!statFsi));
   su2double deltaT = config->GetDeltaUnstTime();
-  su2double offsetTime = offset? deltaT * (config->GetRestartIter()-1) : su2double(0.0);
+  su2double offsetTime = offset ? deltaT * (config->GetRestartIter() - 1) : su2double(0.0);
 
   /*--- Polynomial functions from https://en.wikipedia.org/wiki/Smoothstep ---*/
 
   if ((rampLoad) && (rampTime > 0.0)) {
-
     su2double transferTime = (currentTime - offsetTime) / rampTime;
 
     switch (config->GetDynamicLoadTransfer()) {
-    case INSTANTANEOUS:
-      loadCoeff = 1.0;
-      break;
-    case POL_ORDER_1:
-      loadCoeff = transferTime;
-      break;
-    case POL_ORDER_3:
-      loadCoeff = -2.0 * pow(transferTime,3.0) + 3.0 * pow(transferTime,2.0);
-      break;
-    case POL_ORDER_5:
-      loadCoeff = 6.0 * pow(transferTime, 5.0) - 15.0 * pow(transferTime, 4.0) + 10 * pow(transferTime, 3.0);
-      break;
-    case SIGMOID_10:
-      loadCoeff = (1 / (1+exp(-1.0 * 10.0 * (transferTime - 0.5)) ) );
-      break;
-    case SIGMOID_20:
-      loadCoeff = (1 / (1+exp(-1.0 * 20.0 * (transferTime - 0.5)) ) );
-      break;
+      case INSTANTANEOUS:
+        loadCoeff = 1.0;
+        break;
+      case POL_ORDER_1:
+        loadCoeff = transferTime;
+        break;
+      case POL_ORDER_3:
+        loadCoeff = -2.0 * pow(transferTime, 3.0) + 3.0 * pow(transferTime, 2.0);
+        break;
+      case POL_ORDER_5:
+        loadCoeff = 6.0 * pow(transferTime, 5.0) - 15.0 * pow(transferTime, 4.0) + 10 * pow(transferTime, 3.0);
+        break;
+      case SIGMOID_10:
+        loadCoeff = (1 / (1 + exp(-1.0 * 10.0 * (transferTime - 0.5))));
+        break;
+      case SIGMOID_20:
+        loadCoeff = (1 / (1 + exp(-1.0 * 20.0 * (transferTime - 0.5))));
+        break;
     }
 
     if (transferTime > 1.0) loadCoeff = 1.0;
 
-    loadCoeff = max(loadCoeff,0.0);
-    loadCoeff = min(loadCoeff,1.0);
+    loadCoeff = max(loadCoeff, 0.0);
+    loadCoeff = min(loadCoeff, 1.0);
 
-  }
-  else if (sineLoad){
-
+  } else if (sineLoad) {
     /*--- Retrieve amplitude, frequency (Hz) and phase (rad) ---*/
-    su2double sineAmp   = config->GetLoadSine()[0];
-    su2double sineFreq  = config->GetLoadSine()[1];
+    su2double sineAmp = config->GetLoadSine()[0];
+    su2double sineFreq = config->GetLoadSine()[1];
     su2double sinePhase = config->GetLoadSine()[2];
 
-    loadCoeff = sineAmp * sin(2*PI_NUMBER*sineFreq*currentTime + sinePhase);
+    loadCoeff = sineAmp * sin(2 * PI_NUMBER * sineFreq * currentTime + sinePhase);
   }
 
   /*--- Add possibility to release the load after the ramp---*/
-  if ((rampAndRelease) && (currentTime >  rampTime)){
+  if ((rampAndRelease) && (currentTime > rampTime)) {
     loadCoeff = 0.0;
   }
 
@@ -2172,10 +2059,9 @@ su2double CFEASolver::ComputeLoadCoefficient(su2double currentTime, su2double ra
   SetForceCoeff(loadCoeff);
 
   return loadCoeff;
-
 }
 
-void CFEASolver::ImplicitNewmarkIteration(const CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::ImplicitNewmarkIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool firstIter = (config->GetInnerIter() == 0);
@@ -2185,10 +2071,9 @@ void CFEASolver::ImplicitNewmarkIteration(const CGeometry *geometry, CNumerics *
   const bool newtonRaphson = (config->GetKindSpaceIteSchemeFEA() == StructSpaceIte::NEWTON);
 
   /*--- For simplicity, no incremental loading is handled with increment of 1. ---*/
-  const su2double loadIncr = config->GetIncrementalLoad()? loadIncrement : su2double(1.0);
+  const su2double loadIncr = config->GetIncrementalLoad() ? loadIncrement : su2double(1.0);
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     unsigned long iPoint;
     unsigned short iVar;
 
@@ -2196,34 +2081,31 @@ void CFEASolver::ImplicitNewmarkIteration(const CGeometry *geometry, CNumerics *
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPoint; iPoint++) {
-
       /*--- External surface load contribution. ---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        linSysRes(iPoint,iVar) += loadIncr * nodes->GetSurfaceLoadRes(iPoint,iVar);
+        linSysRes(iPoint, iVar) += loadIncr * nodes->GetSurfaceLoadRes(iPoint, iVar);
       }
 
       /*--- Body forces contribution (dead load). ---*/
 
       if (bodyForces) {
         for (iVar = 0; iVar < nVar; iVar++) {
-          linSysRes(iPoint,iVar) += loadIncr * nodes->GetBodyForcesRes(iPoint,iVar);
+          linSysRes(iPoint, iVar) += loadIncr * nodes->GetBodyForcesRes(iPoint, iVar);
         }
       }
 
       /*--- FSI contribution (flow loads). ---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        linSysRes(iPoint,iVar) += loadIncr * nodes->GetFlowTraction(iPoint,iVar);
+        linSysRes(iPoint, iVar) += loadIncr * nodes->GetFlowTraction(iPoint, iVar);
       }
-
     }
     END_SU2_OMP_FOR
 
     /*--- Dynamic contribution. ---*/
 
     if (dynamic) {
-
       /*--- Add the mass matrix contribution to the Jacobian. ---*/
 
       /*
@@ -2243,11 +2125,10 @@ void CFEASolver::ImplicitNewmarkIteration(const CGeometry *geometry, CNumerics *
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (iPoint = 0; iPoint < nPoint; iPoint++) {
         for (iVar = 0; iVar < nVar; iVar++) {
-          timeResAux(iPoint,iVar) =
-            aDt[0]*nodes->GetSolutionTimeN(iPoint,iVar) -      // a0*U(t)
-            aDt[0]*nodes->GetSolution(iPoint,iVar) +             // a0*U(t+dt)(k-1)
-            aDt[2]*nodes->GetSolutionVelTimeN(iPoint,iVar) +  // a2*U'(t)
-            aDt[3]*nodes->GetSolutionAccelTimeN(iPoint,iVar); // a3*U''(t)
+          timeResAux(iPoint, iVar) = aDt[0] * nodes->GetSolutionTimeN(iPoint, iVar) -      // a0*U(t)
+                                     aDt[0] * nodes->GetSolution(iPoint, iVar) +           // a0*U(t+dt)(k-1)
+                                     aDt[2] * nodes->GetSolutionVelTimeN(iPoint, iVar) +   // a2*U'(t)
+                                     aDt[3] * nodes->GetSolutionAccelTimeN(iPoint, iVar);  // a3*U''(t)
         }
       }
       END_SU2_OMP_FOR
@@ -2256,19 +2137,16 @@ void CFEASolver::ImplicitNewmarkIteration(const CGeometry *geometry, CNumerics *
       ComputeMassRes(geometry, numerics, config);
       linSysRes += timeRes;
     }
-
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::ImplicitNewmarkUpdate(const CGeometry *geometry, const CConfig *config) {
+void CFEASolver::ImplicitNewmarkUpdate(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool dynamic = (config->GetTimeDomain());
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     unsigned long iPoint;
     unsigned short iVar;
 
@@ -2277,8 +2155,7 @@ void CFEASolver::ImplicitNewmarkUpdate(const CGeometry *geometry, const CConfig 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPoint; iPoint++) {
       /*--- Displacement component of the solution. ---*/
-      for (iVar = 0; iVar < nVar; iVar++)
-        nodes->AddDeltaSolution(iPoint, iVar, linSysSol(iPoint,iVar));
+      for (iVar = 0; iVar < nVar; iVar++) nodes->AddDeltaSolution(iPoint, iVar, linSysSol(iPoint, iVar));
     }
     END_SU2_OMP_FOR
 
@@ -2286,23 +2163,20 @@ void CFEASolver::ImplicitNewmarkUpdate(const CGeometry *geometry, const CConfig 
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (iPoint = 0; iPoint < nPoint; iPoint++) {
         for (iVar = 0; iVar < nVar; iVar++) {
-
           /*--- Acceleration component of the solution. ---*/
           /*--- U''(t+dt) = a0*(U(t+dt)-U(t))+a2*(U'(t))+a3*(U''(t)) ---*/
 
-          su2double sol = aDt[0]*(nodes->GetSolution(iPoint,iVar) -
-                                   nodes->GetSolutionTimeN(iPoint,iVar)) -
-                          aDt[2]* nodes->GetSolutionVelTimeN(iPoint,iVar) -
-                          aDt[3]* nodes->GetSolutionAccelTimeN(iPoint,iVar);
+          su2double sol = aDt[0] * (nodes->GetSolution(iPoint, iVar) - nodes->GetSolutionTimeN(iPoint, iVar)) -
+                          aDt[2] * nodes->GetSolutionVelTimeN(iPoint, iVar) -
+                          aDt[3] * nodes->GetSolutionAccelTimeN(iPoint, iVar);
 
           nodes->SetSolutionAccel(iPoint, iVar, sol);
 
           /*--- Velocity component of the solution. ---*/
           /*--- U'(t+dt) = U'(t)+ a6*(U''(t)) + a7*(U''(t+dt)) ---*/
 
-          sol = nodes->GetSolutionVelTimeN(iPoint,iVar)+
-                aDt[6]* nodes->GetSolutionAccelTimeN(iPoint,iVar) +
-                aDt[7]* nodes->GetSolutionAccel(iPoint,iVar);
+          sol = nodes->GetSolutionVelTimeN(iPoint, iVar) + aDt[6] * nodes->GetSolutionAccelTimeN(iPoint, iVar) +
+                aDt[7] * nodes->GetSolutionAccel(iPoint, iVar);
 
           nodes->SetSolutionVel(iPoint, iVar, sol);
         }
@@ -2313,19 +2187,18 @@ void CFEASolver::ImplicitNewmarkUpdate(const CGeometry *geometry, const CConfig 
   END_SU2_OMP_PARALLEL
 }
 
-void CFEASolver::ImplicitNewmarkRelaxation(const CGeometry *geometry, const CConfig *config) {
+void CFEASolver::ImplicitNewmarkRelaxation(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool dynamic = (config->GetTimeDomain());
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     unsigned long iPoint;
     unsigned short iVar;
 
     /*--- Update solution and set it to be the solution after applying relaxation. ---*/
     SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (iPoint=0; iPoint < nPoint; iPoint++) {
+    for (iPoint = 0; iPoint < nPoint; iPoint++) {
       nodes->SetSolution(iPoint, nodes->GetSolutionPred(iPoint));
       nodes->SetSolutionPredOld(iPoint, nodes->GetSolution(iPoint));
     }
@@ -2335,37 +2208,31 @@ void CFEASolver::ImplicitNewmarkRelaxation(const CGeometry *geometry, const CCon
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (iPoint = 0; iPoint < nPoint; iPoint++) {
         for (iVar = 0; iVar < nVar; iVar++) {
-
           /*--- Acceleration component of the solution ---*/
           /*--- U''(t+dt) = a0*(U(t+dt)-U(t))+a2*(U'(t))+a3*(U''(t)) ---*/
 
-          su2double sol = aDt[0]*(nodes->GetSolution(iPoint,iVar) -
-                                   nodes->GetSolutionTimeN(iPoint,iVar)) -
-                          aDt[2]* nodes->GetSolutionVelTimeN(iPoint,iVar) -
-                          aDt[3]* nodes->GetSolutionAccelTimeN(iPoint,iVar);
+          su2double sol = aDt[0] * (nodes->GetSolution(iPoint, iVar) - nodes->GetSolutionTimeN(iPoint, iVar)) -
+                          aDt[2] * nodes->GetSolutionVelTimeN(iPoint, iVar) -
+                          aDt[3] * nodes->GetSolutionAccelTimeN(iPoint, iVar);
 
           nodes->SetSolutionAccel(iPoint, iVar, sol);
 
           /*--- Velocity component of the solution ---*/
           /*--- U'(t+dt) = U'(t)+ a6*(U''(t)) + a7*(U''(t+dt)) ---*/
 
-          sol = nodes->GetSolutionVelTimeN(iPoint,iVar)+
-                aDt[6]* nodes->GetSolutionAccelTimeN(iPoint,iVar) +
-                aDt[7]* nodes->GetSolutionAccel(iPoint,iVar);
+          sol = nodes->GetSolutionVelTimeN(iPoint, iVar) + aDt[6] * nodes->GetSolutionAccelTimeN(iPoint, iVar) +
+                aDt[7] * nodes->GetSolutionAccel(iPoint, iVar);
 
           nodes->SetSolutionVel(iPoint, iVar, sol);
         }
       }
       END_SU2_OMP_FOR
     }
-
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-
-void CFEASolver::GeneralizedAlphaIteration(const CGeometry *geometry, CNumerics **numerics, const CConfig *config) {
+void CFEASolver::GeneralizedAlphaIteration(const CGeometry* geometry, CNumerics** numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool firstIter = (config->GetInnerIter() == 0);
@@ -2378,38 +2245,35 @@ void CFEASolver::GeneralizedAlphaIteration(const CGeometry *geometry, CNumerics 
   const su2double alphaF = config->GetIntCoeffs(2);
 
   /*--- For simplicity, no incremental loading is handled with increment of 1. ---*/
-  const su2double loadIncr = config->GetIncrementalLoad()? loadIncrement : su2double(1.0);
+  const su2double loadIncr = config->GetIncrementalLoad() ? loadIncrement : su2double(1.0);
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     unsigned long iPoint;
     unsigned short iVar;
 
     /*--- Loads for static problems. ---*/
-    if(!dynamic) {
+    if (!dynamic) {
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (iPoint = 0; iPoint < nPoint; iPoint++) {
-
         /*--- External surface load contribution. ---*/
 
         for (iVar = 0; iVar < nVar; iVar++) {
-          linSysRes(iPoint,iVar) += loadIncr * nodes->GetSurfaceLoadRes(iPoint,iVar);
+          linSysRes(iPoint, iVar) += loadIncr * nodes->GetSurfaceLoadRes(iPoint, iVar);
         }
 
         /*--- Body forces contribution (dead load). ---*/
 
         if (bodyForces) {
           for (iVar = 0; iVar < nVar; iVar++) {
-            linSysRes(iPoint,iVar) += loadIncr * nodes->GetBodyForcesRes(iPoint,iVar);
+            linSysRes(iPoint, iVar) += loadIncr * nodes->GetBodyForcesRes(iPoint, iVar);
           }
         }
 
         /*--- FSI contribution (flow loads). ---*/
 
         for (iVar = 0; iVar < nVar; iVar++) {
-          linSysRes(iPoint,iVar) += loadIncr * nodes->GetFlowTraction(iPoint,iVar);
+          linSysRes(iPoint, iVar) += loadIncr * nodes->GetFlowTraction(iPoint, iVar);
         }
-
       }
       END_SU2_OMP_FOR
     }
@@ -2417,7 +2281,6 @@ void CFEASolver::GeneralizedAlphaIteration(const CGeometry *geometry, CNumerics 
     /*--- Loads for dynamic problems. ---*/
 
     if (dynamic) {
-
       /*--- Add the mass matrix contribution to the Jacobian. ---*/
 
       /*--- See notes on logic in ImplicitNewmark_Iteration(). ---*/
@@ -2429,11 +2292,10 @@ void CFEASolver::GeneralizedAlphaIteration(const CGeometry *geometry, CNumerics 
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (iPoint = 0; iPoint < nPoint; iPoint++) {
         for (iVar = 0; iVar < nVar; iVar++) {
-          timeResAux(iPoint,iVar) =
-            aDt[0]*nodes->GetSolutionTimeN(iPoint,iVar) -      // a0*U(t)
-            aDt[0]*nodes->GetSolution(iPoint,iVar) +             // a0*U(t+dt)(k-1)
-            aDt[2]*nodes->GetSolutionVelTimeN(iPoint,iVar) +  // a2*U'(t)
-            aDt[3]*nodes->GetSolutionAccelTimeN(iPoint,iVar); // a3*U''(t)
+          timeResAux(iPoint, iVar) = aDt[0] * nodes->GetSolutionTimeN(iPoint, iVar) -      // a0*U(t)
+                                     aDt[0] * nodes->GetSolution(iPoint, iVar) +           // a0*U(t+dt)(k-1)
+                                     aDt[2] * nodes->GetSolutionVelTimeN(iPoint, iVar) +   // a2*U'(t)
+                                     aDt[3] * nodes->GetSolutionAccelTimeN(iPoint, iVar);  // a3*U''(t)
         }
       }
       END_SU2_OMP_FOR
@@ -2445,12 +2307,11 @@ void CFEASolver::GeneralizedAlphaIteration(const CGeometry *geometry, CNumerics 
 
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (iPoint = 0; iPoint < nPoint; iPoint++) {
-
         /*--- External surface load contribution ---*/
 
         for (iVar = 0; iVar < nVar; iVar++) {
-          linSysRes(iPoint,iVar) += loadIncr * ( (1-alphaF) * nodes->GetSurfaceLoadRes(iPoint,iVar) +
-                                                    alphaF  * nodes->GetSurfaceLoadResN(iPoint,iVar) );
+          linSysRes(iPoint, iVar) += loadIncr * ((1 - alphaF) * nodes->GetSurfaceLoadRes(iPoint, iVar) +
+                                                 alphaF * nodes->GetSurfaceLoadResN(iPoint, iVar));
         }
 
         /*--- Add the contribution to the residual due to body forces.
@@ -2458,39 +2319,35 @@ void CFEASolver::GeneralizedAlphaIteration(const CGeometry *geometry, CNumerics 
 
         if (bodyForces) {
           for (iVar = 0; iVar < nVar; iVar++) {
-            linSysRes(iPoint,iVar) += loadIncr * nodes->GetBodyForcesRes(iPoint,iVar);
+            linSysRes(iPoint, iVar) += loadIncr * nodes->GetBodyForcesRes(iPoint, iVar);
           }
         }
 
         /*--- Add FSI contribution. ---*/
 
         for (iVar = 0; iVar < nVar; iVar++) {
-          linSysRes(iPoint,iVar) += loadIncr * ( (1-alphaF) * nodes->GetFlowTraction(iPoint,iVar) +
-                                                    alphaF  * nodes->GetFlowTractionN(iPoint,iVar) );
+          linSysRes(iPoint, iVar) += loadIncr * ((1 - alphaF) * nodes->GetFlowTraction(iPoint, iVar) +
+                                                 alphaF * nodes->GetFlowTractionN(iPoint, iVar));
         }
       }
       END_SU2_OMP_FOR
     }
-
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::GeneralizedAlphaUpdateDisp(const CGeometry *geometry, const CConfig *config) {
+void CFEASolver::GeneralizedAlphaUpdateDisp(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Update displacement components of the solution. ---*/
 
   SU2_OMP_PARALLEL_(for schedule(static,omp_chunk_size))
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
-    for (unsigned short iVar = 0; iVar < nVar; iVar++)
-      nodes->AddDeltaSolution(iPoint, iVar, linSysSol(iPoint,iVar));
+    for (unsigned short iVar = 0; iVar < nVar; iVar++) nodes->AddDeltaSolution(iPoint, iVar, linSysSol(iPoint, iVar));
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::GeneralizedAlphaUpdateSolution(const CGeometry *geometry, const CConfig *config) {
+void CFEASolver::GeneralizedAlphaUpdateSolution(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const su2double alphaF = config->GetIntCoeffs(2);
@@ -2500,62 +2357,54 @@ void CFEASolver::GeneralizedAlphaUpdateSolution(const CGeometry *geometry, const
 
   SU2_OMP_PARALLEL_(for schedule(static,omp_chunk_size))
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
-
     unsigned short iVar;
 
     for (iVar = 0; iVar < nVar; iVar++) {
-
       /*--- Compute the solution from the previous time step and the solution computed at t+1-alphaF ---*/
       /*--- U(t+dt) = 1/alphaF*(U(t+1-alphaF)-alphaF*U(t)) ---*/
 
-      su2double sol = (1/(1-alphaF)) * (nodes->GetSolution(iPoint,iVar) -
-                                         alphaF * nodes->GetSolutionTimeN(iPoint,iVar));
+      su2double sol =
+          (1 / (1 - alphaF)) * (nodes->GetSolution(iPoint, iVar) - alphaF * nodes->GetSolutionTimeN(iPoint, iVar));
 
       nodes->SetSolution(iPoint, iVar, sol);
     }
 
     for (iVar = 0; iVar < nVar; iVar++) {
-
       /*--- Acceleration component of the solution ---*/
       /*--- U''(t+dt-alphaM) = a8*(U(t+dt)-U(t))+a2*(U'(t))+a3*(U''(t)) ---*/
 
-      su2double tmp = aDt[8]*(nodes->GetSolution(iPoint,iVar) -
-                               nodes->GetSolutionTimeN(iPoint,iVar)) -
-                      aDt[2]* nodes->GetSolutionVelTimeN(iPoint,iVar) -
-                      aDt[3]* nodes->GetSolutionAccelTimeN(iPoint,iVar);
+      su2double tmp = aDt[8] * (nodes->GetSolution(iPoint, iVar) - nodes->GetSolutionTimeN(iPoint, iVar)) -
+                      aDt[2] * nodes->GetSolutionVelTimeN(iPoint, iVar) -
+                      aDt[3] * nodes->GetSolutionAccelTimeN(iPoint, iVar);
 
       /*--- Compute the solution from the previous time step and the solution computed at t+1-alphaF ---*/
       /*--- U''(t+dt) = 1/alphaM*(U''(t+1-alphaM)-alphaM*U''(t)) ---*/
 
-      su2double sol = (1/(1-alphaM)) * (tmp - alphaM*nodes->GetSolutionAccelTimeN(iPoint,iVar));
+      su2double sol = (1 / (1 - alphaM)) * (tmp - alphaM * nodes->GetSolutionAccelTimeN(iPoint, iVar));
 
       nodes->SetSolutionAccel(iPoint, iVar, sol);
 
       /*--- Velocity component of the solution ---*/
       /*--- U'(t+dt) = U'(t)+ a6*(U''(t)) + a7*(U''(t+dt)) ---*/
 
-      sol = nodes->GetSolutionVelTimeN(iPoint,iVar)+
-            aDt[6]* nodes->GetSolutionAccelTimeN(iPoint,iVar) +
-            aDt[7]* nodes->GetSolutionAccel(iPoint,iVar);
+      sol = nodes->GetSolutionVelTimeN(iPoint, iVar) + aDt[6] * nodes->GetSolutionAccelTimeN(iPoint, iVar) +
+            aDt[7] * nodes->GetSolutionAccel(iPoint, iVar);
 
       nodes->SetSolutionVel(iPoint, iVar, sol);
     }
-
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::GeneralizedAlphaUpdateLoads(const CGeometry *geometry, const CConfig *config) {
+void CFEASolver::GeneralizedAlphaUpdateLoads(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Set the load conditions of the time step n+1 as the load conditions for time step n ---*/
   nodes->SetSurfaceLoadResN();
   nodes->SetFlowTractionN();
-
 }
 
-void CFEASolver::SolveSystem(CGeometry *geometry, CConfig *config) {
+void CFEASolver::SolveSystem(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Enforce solution at some halo points possibly not covered by essential BC markers. ---*/
@@ -2566,44 +2415,39 @@ void CFEASolver::SolveSystem(CGeometry *geometry, CConfig *config) {
     jacobian.EnforceSolutionAtNode(iPoint, linSysSol.GetBlock(iPoint), linSysRes);
   }
 
-  SU2_OMP_PARALLEL
-  {
-  /*--- This is required for the discrete adjoint. ---*/
-  SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto i = nPointDomain*nVar; i < nPoint*nVar; ++i) linSysRes[i] = 0.0;
-  END_SU2_OMP_FOR
+  SU2_OMP_PARALLEL {
+    /*--- This is required for the discrete adjoint. ---*/
+    SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
+    for (auto i = nPointDomain * nVar; i < nPoint * nVar; ++i) linSysRes[i] = 0.0;
+    END_SU2_OMP_FOR
 
-  /*--- Solve or smooth the linear system. ---*/
+    /*--- Solve or smooth the linear system. ---*/
 
-  auto iter = system.Solve(jacobian, linSysRes, linSysSol, geometry, config);
+    auto iter = system.Solve(jacobian, linSysRes, linSysSol, geometry, config);
 
-  SU2_OMP_MASTER
-  {
-    SetIterLinSolver(iter);
-    SetResLinSolver(system.GetResidual());
-  }
-  END_SU2_OMP_MASTER
-  //SU2_OMP_BARRIER
+    SU2_OMP_MASTER {
+      SetIterLinSolver(iter);
+      SetResLinSolver(system.GetResidual());
+    }
+    END_SU2_OMP_MASTER
+    // SU2_OMP_BARRIER
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-
-void CFEASolver::PredictStructDisplacement(CGeometry *geometry, const CConfig *config) {
+void CFEASolver::PredictStructDisplacement(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const unsigned short predOrder = config->GetPredictorOrder();
   const su2double deltaT = config->GetDeltaUnstTime();
   const bool dynamic = config->GetTimeDomain();
 
-  if(predOrder > 2 && rank == MASTER_NODE)
+  if (predOrder > 2 && rank == MASTER_NODE)
     cout << "Higher order predictor not implemented. Solving with order 0." << endl;
 
   /*--- To nPoint to avoid communication. ---*/
   SU2_OMP_PARALLEL_(for schedule(static,omp_chunk_size))
-  for (unsigned long iPoint=0; iPoint < nPoint; iPoint++) {
-
+  for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
     unsigned short iDim;
 
     switch (predOrder) {
@@ -2612,8 +2456,7 @@ void CFEASolver::PredictStructDisplacement(CGeometry *geometry, const CConfig *c
         const su2double* solVel = nodes->GetSolutionVel(iPoint);
         su2double valPred[MAXNVAR] = {0.0};
 
-        for (iDim=0; iDim < nDim; iDim++)
-          valPred[iDim] = solDisp[iDim] + deltaT*solVel[iDim];
+        for (iDim = 0; iDim < nDim; iDim++) valPred[iDim] = solDisp[iDim] + deltaT * solVel[iDim];
 
         nodes->SetSolutionPred(iPoint, valPred);
       } break;
@@ -2624,8 +2467,8 @@ void CFEASolver::PredictStructDisplacement(CGeometry *geometry, const CConfig *c
         const su2double* solVelTn = nodes->GetSolutionVelTimeN(iPoint);
         su2double valPred[MAXNVAR] = {0.0};
 
-        for (iDim=0; iDim < nDim; iDim++)
-          valPred[iDim] = solDisp[iDim] + 0.5*deltaT*(3*solVel[iDim]-solVelTn[iDim]);
+        for (iDim = 0; iDim < nDim; iDim++)
+          valPred[iDim] = solDisp[iDim] + 0.5 * deltaT * (3 * solVel[iDim] - solVelTn[iDim]);
 
         nodes->SetSolutionPred(iPoint, valPred);
       } break;
@@ -2636,45 +2479,38 @@ void CFEASolver::PredictStructDisplacement(CGeometry *geometry, const CConfig *c
     }
 
     if (dynamic) nodes->SetSolutionVelPred(iPoint, nodes->GetSolutionVel(iPoint));
-
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::ComputeAitkenCoefficient(CGeometry *geometry, const CConfig *config, unsigned long iOuterIter) {
+void CFEASolver::ComputeAitkenCoefficient(CGeometry* geometry, const CConfig* config, unsigned long iOuterIter) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint, iDim;
   su2double rbufNumAitk = 0, sbufNumAitk = 0;
   su2double rbufDenAitk = 0, sbufDenAitk = 0;
 
-  const su2double *dispPred = nullptr;
-  const su2double *dispCalc = nullptr;
-  const su2double *dispPredOld = nullptr;
-  const su2double *dispCalcOld = nullptr;
+  const su2double* dispPred = nullptr;
+  const su2double* dispCalc = nullptr;
+  const su2double* dispPredOld = nullptr;
+  const su2double* dispCalcOld = nullptr;
   su2double deltaU[MAXNVAR] = {0.0}, deltaUP1[MAXNVAR] = {0.0};
   su2double deltaDeltaU[MAXNVAR] = {0.0};
   su2double wAitkDynTn1, wAitkDynMax, wAitkDynMin, wAitkDyn;
 
   const auto relaxMethodFSI = config->GetRelaxationMethodBGS();
 
-  /*--- Only when there is movement, and a dynamic coefficient is requested, it makes sense to compute the Aitken's coefficient ---*/
+  /*--- Only when there is movement, and a dynamic coefficient is requested, it makes sense to compute the Aitken's
+   * coefficient ---*/
 
   if (relaxMethodFSI == BgsRelaxation::NONE) {
-
     wAitkenDyn = 1.0;
 
-  }
-  else if (relaxMethodFSI == BgsRelaxation::FIXED) {
-
+  } else if (relaxMethodFSI == BgsRelaxation::FIXED) {
     wAitkenDyn = config->GetAitkenStatRelax();
 
-  }
-  else if (relaxMethodFSI == BgsRelaxation::AITKEN) {
-
+  } else if (relaxMethodFSI == BgsRelaxation::AITKEN) {
     if (iOuterIter == 0) {
-
       wAitkDynTn1 = wAitkenDynTn1;
       wAitkDynMax = config->GetAitkenDynMaxInit();
       wAitkDynMin = config->GetAitkenDynMinInit();
@@ -2684,17 +2520,14 @@ void CFEASolver::ComputeAitkenCoefficient(CGeometry *geometry, const CConfig *co
 
       wAitkenDyn = wAitkDyn;
 
-    }
-    else {
+    } else {
       for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
-        dispPred     = nodes->GetSolutionPred(iPoint);
+        dispPred = nodes->GetSolutionPred(iPoint);
         dispPredOld = nodes->GetSolutionPredOld(iPoint);
-        dispCalc     = nodes->GetSolution(iPoint);
+        dispCalc = nodes->GetSolution(iPoint);
         dispCalcOld = nodes->GetSolutionOld(iPoint);
 
         for (iDim = 0; iDim < nDim; iDim++) {
-
           /*--- Compute the deltaU and deltaU_n+1 ---*/
           deltaU[iDim] = dispCalcOld[iDim] - dispPredOld[iDim];
           deltaUP1[iDim] = dispCalc[iDim] - dispPred[iDim];
@@ -2705,9 +2538,7 @@ void CFEASolver::ComputeAitkenCoefficient(CGeometry *geometry, const CConfig *co
           /*--- Add numerator and denominator ---*/
           sbufNumAitk += deltaU[iDim] * deltaDeltaU[iDim];
           sbufDenAitk += deltaDeltaU[iDim] * deltaDeltaU[iDim];
-
         }
-
       }
 
       SU2_MPI::Allreduce(&sbufNumAitk, &rbufNumAitk, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
@@ -2716,24 +2547,21 @@ void CFEASolver::ComputeAitkenCoefficient(CGeometry *geometry, const CConfig *co
       wAitkDyn = wAitkenDyn;
 
       if (rbufDenAitk > EPS) {
-        wAitkDyn = - 1.0 * wAitkDyn * rbufNumAitk / rbufDenAitk ;
+        wAitkDyn = -1.0 * wAitkDyn * rbufNumAitk / rbufDenAitk;
       }
 
       wAitkDyn = max(wAitkDyn, 0.1);
       wAitkDyn = min(wAitkDyn, 1.0);
 
       wAitkenDyn = wAitkDyn;
-
     }
 
-  }
-  else {
+  } else {
     if (rank == MASTER_NODE) cout << "No relaxation method used. " << endl;
   }
-
 }
 
-void CFEASolver::SetAitkenRelaxation(CGeometry *geometry, const CConfig *config) {
+void CFEASolver::SetAitkenRelaxation(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   const su2double wAitken = wAitkenDyn;
@@ -2741,8 +2569,7 @@ void CFEASolver::SetAitkenRelaxation(CGeometry *geometry, const CConfig *config)
 
   /*--- To nPoint to avoid communication. ---*/
   SU2_OMP_PARALLEL_(for schedule(static,omp_chunk_size))
-  for (unsigned long iPoint=0; iPoint < nPoint; iPoint++) {
-
+  for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
     /*--- Retrieve pointers to the predicted and calculated solutions ---*/
     const su2double* dispPred = nodes->GetSolutionPred(iPoint);
     const su2double* dispCalc = nodes->GetSolution(iPoint);
@@ -2755,8 +2582,8 @@ void CFEASolver::SetAitkenRelaxation(CGeometry *geometry, const CConfig *config)
 
     /*--- Apply the Aitken relaxation ---*/
     su2double newDispPred[MAXNVAR] = {0.0};
-    for (unsigned short iDim=0; iDim < nDim; iDim++)
-      newDispPred[iDim] = (1.0 - wAitken)*dispPred[iDim] + wAitken*dispCalc[iDim];
+    for (unsigned short iDim = 0; iDim < nDim; iDim++)
+      newDispPred[iDim] = (1.0 - wAitken) * dispPred[iDim] + wAitken * dispCalc[iDim];
 
     nodes->SetSolutionPred(iPoint, newDispPred);
 
@@ -2765,17 +2592,15 @@ void CFEASolver::SetAitkenRelaxation(CGeometry *geometry, const CConfig *config)
       su2double newVelPred[MAXNVAR] = {0.0};
       const su2double* velPred = nodes->GetSolutionVelPred(iPoint);
       const su2double* velCalc = nodes->GetSolutionVel(iPoint);
-      for (unsigned short iDim=0; iDim < nDim; iDim++)
-        newVelPred[iDim] = (1.0 - wAitken)*velPred[iDim] + wAitken*velCalc[iDim];
+      for (unsigned short iDim = 0; iDim < nDim; iDim++)
+        newVelPred[iDim] = (1.0 - wAitken) * velPred[iDim] + wAitken * velCalc[iDim];
       nodes->SetSolutionVelPred(iPoint, newVelPred);
     }
   }
   END_SU2_OMP_PARALLEL
-
 }
 
-void CFEASolver::OutputForwardModeGradient(const CConfig *config, bool newFile,
-                                           su2double fun, su2double funAvg,
+void CFEASolver::OutputForwardModeGradient(const CConfig* config, bool newFile, su2double fun, su2double funAvg,
                                            su2double der, su2double derAvg) const {
   SU2_ZONE_SCOPED
   if (rank != MASTER_NODE) return;
@@ -2821,31 +2646,32 @@ void CFEASolver::OutputForwardModeGradient(const CConfig *config, bool newFile,
   ofstream myfileRes;
 
   if (newFile) {
-    myfileRes.open(string("Output_Direct_Diff_")+fileSuffix+string(".txt"));
+    myfileRes.open(string("Output_Direct_Diff_") + fileSuffix + string(".txt"));
 
-    myfileRes << "Objective Function" << "\t";
+    myfileRes << "Objective Function"
+              << "\t";
     if (dynamic)
-      myfileRes << "O. Function Averaged" << "\t";
-    myfileRes << "Sensitivity Local" << "\t";
+      myfileRes << "O. Function Averaged"
+                << "\t";
+    myfileRes << "Sensitivity Local"
+              << "\t";
     myfileRes << "Sensitivity Averaged" << endl;
     return;
   }
 
-  myfileRes.open(string("Output_Direct_Diff_")+fileSuffix+string(".txt"), ios::app);
+  myfileRes.open(string("Output_Direct_Diff_") + fileSuffix + string(".txt"), ios::app);
   myfileRes.precision(15);
 
   myfileRes << scientific << fun << "\t";
-  if (dynamic)
-    myfileRes << scientific << funAvg << "\t";
+  if (dynamic) myfileRes << scientific << funAvg << "\t";
   myfileRes << scientific << der << "\t";
   myfileRes << scientific << derAvg << endl;
 
-  cout << "Objective function: " << fun << ". Global derivative of the "
-       << varName << ": " << totalForwardGradient << "." << endl;
-
+  cout << "Objective function: " << fun << ". Global derivative of the " << varName << ": " << totalForwardGradient
+       << "." << endl;
 }
 
-void CFEASolver::ComputeOFRefGeom(CGeometry *geometry, const CConfig *config){
+void CFEASolver::ComputeOFRefGeom(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   bool fsi = config->GetFSISimulation();
@@ -2854,38 +2680,36 @@ void CFEASolver::ComputeOFRefGeom(CGeometry *geometry, const CConfig *config){
   su2double objectiveFunction = 0.0;
   unsigned long nSurfPoints = 0;
 
-  SU2_OMP_PARALLEL
-  {
-  su2double objFunLocal = 0.0;
-  unsigned long nSurfLocal = 0;
+  SU2_OMP_PARALLEL {
+    su2double objFunLocal = 0.0;
+    unsigned long nSurfLocal = 0;
 
-  if (!config->GetRefGeomSurf()) {
-    SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-      objFunLocal += SquaredDistance(nVar, nodes->GetReferenceGeometry(iPoint), nodes->GetSolution(iPoint));
-    }
-    END_SU2_OMP_FOR
-  }
-  else {
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-      if ((config->GetMarkerAllKindBC(iMarker) == LOAD_BOUNDARY) ||
-          (config->GetMarkerAllKindBC(iMarker) == LOAD_DIR_BOUNDARY) ||
-          (config->GetMarkerAllKindBC(iMarker) == FLOWLOAD_BOUNDARY)) {
-        SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-        for (unsigned long iVertex = 0; iVertex < geometry->GetnVertex(iMarker); ++iVertex) {
-          auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
+    if (!config->GetRefGeomSurf()) {
+      SU2_OMP_FOR_STAT(omp_chunk_size)
+      for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+        objFunLocal += SquaredDistance(nVar, nodes->GetReferenceGeometry(iPoint), nodes->GetSolution(iPoint));
+      }
+      END_SU2_OMP_FOR
+    } else {
+      for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+        if ((config->GetMarkerAllKindBC(iMarker) == LOAD_BOUNDARY) ||
+            (config->GetMarkerAllKindBC(iMarker) == LOAD_DIR_BOUNDARY) ||
+            (config->GetMarkerAllKindBC(iMarker) == FLOWLOAD_BOUNDARY)) {
+          SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
+          for (unsigned long iVertex = 0; iVertex < geometry->GetnVertex(iMarker); ++iVertex) {
+            auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
-          nSurfLocal += geometry->nodes->GetDomain(iPoint);
+            nSurfLocal += geometry->nodes->GetDomain(iPoint);
 
-          if (geometry->nodes->GetDomain(iPoint))
-            objFunLocal += SquaredDistance(nVar, nodes->GetReferenceGeometry(iPoint), nodes->GetSolution(iPoint));
+            if (geometry->nodes->GetDomain(iPoint))
+              objFunLocal += SquaredDistance(nVar, nodes->GetReferenceGeometry(iPoint), nodes->GetSolution(iPoint));
+          }
+          END_SU2_OMP_FOR
         }
-        END_SU2_OMP_FOR
       }
     }
-  }
-  AtomicAdd(objFunLocal, objectiveFunction);
-  AtomicAdd(nSurfLocal, nSurfPoints);
+    AtomicAdd(objFunLocal, objectiveFunction);
+    AtomicAdd(nSurfLocal, nSurfPoints);
   }
   END_SU2_OMP_PARALLEL
   SU2_MPI::Allreduce(&objectiveFunction, &totalOFRefGeom, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
@@ -2901,24 +2725,24 @@ void CFEASolver::ComputeOFRefGeom(CGeometry *geometry, const CConfig *config){
   /// TODO: Temporary output files for the direct mode.
 
   if ((rank == MASTER_NODE) && (config->GetDirectDiff() != NO_DERIVATIVE)) {
-
     /*--- Forward mode AD results. ---*/
 
     su2double localForwardGradient = SU2_TYPE::GetDerivative(totalOFRefGeom);
     su2double objectiveFunctionAveraged = globalOFRefGeom / (timeIter + 1.0 + EPS);
 
-    if (fsi) totalForwardGradient  = localForwardGradient;
-    else     totalForwardGradient += localForwardGradient;
+    if (fsi)
+      totalForwardGradient = localForwardGradient;
+    else
+      totalForwardGradient += localForwardGradient;
 
     su2double averagedGradient = totalForwardGradient / (timeIter + 1.0);
 
-    OutputForwardModeGradient(config, false, totalOFRefGeom, objectiveFunctionAveraged,
-                              localForwardGradient, averagedGradient);
+    OutputForwardModeGradient(config, false, totalOFRefGeom, objectiveFunctionAveraged, localForwardGradient,
+                              averagedGradient);
   }
-
 }
 
-void CFEASolver::ComputeOFRefNode(CGeometry *geometry, const CConfig *config){
+void CFEASolver::ComputeOFRefNode(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   bool fsi = config->GetFSISimulation();
@@ -2932,81 +2756,77 @@ void CFEASolver::ComputeOFRefNode(CGeometry *geometry, const CConfig *config){
   if (iPoint >= 0) {
     if (geometry->nodes->GetDomain(iPoint)) {
       for (unsigned short iVar = 0; iVar < nVar; ++iVar)
-        dist[iVar] = nodes->GetSolution(iPoint,iVar) - config->GetRefNodeDisplacement(iVar);
+        dist[iVar] = nodes->GetSolution(iPoint, iVar) - config->GetRefNodeDisplacement(iVar);
     }
   }
 
   SU2_MPI::Allreduce(dist, distReduce, MAXNVAR, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  totalOFRefNode = config->GetRefNodePenalty() * Norm(int(MAXNVAR),distReduce) + penaltyValue;
+  totalOFRefNode = config->GetRefNodePenalty() * Norm(int(MAXNVAR), distReduce) + penaltyValue;
 
   globalOFRefNode += totalOFRefNode;
 
   /// TODO: Temporary output files for the direct mode.
 
   if ((rank == MASTER_NODE) && (config->GetDirectDiff() != NO_DERIVATIVE)) {
-
     /*--- Forward mode AD results. ---*/
 
     su2double localForwardGradient = SU2_TYPE::GetDerivative(totalOFRefNode);
     su2double objectiveFunctionAveraged = globalOFRefNode / (timeIter + 1.0 + EPS);
 
-    if (fsi) totalForwardGradient  = localForwardGradient;
-    else     totalForwardGradient += localForwardGradient;
+    if (fsi)
+      totalForwardGradient = localForwardGradient;
+    else
+      totalForwardGradient += localForwardGradient;
 
     su2double averagedGradient = totalForwardGradient / (timeIter + 1.0);
 
-    OutputForwardModeGradient(config, false, totalOFRefNode, objectiveFunctionAveraged,
-                              localForwardGradient, averagedGradient);
+    OutputForwardModeGradient(config, false, totalOFRefNode, objectiveFunctionAveraged, localForwardGradient,
+                              averagedGradient);
   }
-
 }
 
-void CFEASolver::ComputeOFVolFrac(CGeometry *geometry, const CConfig *config)
-{
+void CFEASolver::ComputeOFVolFrac(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Perform a volume average of the physical density of the elements for topology optimization ---*/
 
   su2double totalVolume = 0.0, integral = 0.0, discreteness = 0.0;
 
-  SU2_OMP_PARALLEL
-  {
-  su2double totVolLoc = 0.0, integralLoc = 0.0, discreteLoc = 0.0;
+  SU2_OMP_PARALLEL {
+    su2double totVolLoc = 0.0, integralLoc = 0.0, discreteLoc = 0.0;
 
-  SU2_OMP_FOR_STAT(omp_chunk_size)
-  for (unsigned long iElem = 0; iElem < nElement; ++iElem) {
-    /*--- count only elements that belong to the partition ---*/
-    if (geometry->nodes->GetDomain(geometry->elem[iElem]->GetNode(0))) {
-      su2double volume = geometry->elem[iElem]->GetVolume();
-      su2double rho = elementProperties[iElem]->GetPhysicalDensity();
-      totVolLoc += volume;
-      integralLoc += volume*rho;
-      discreteLoc += volume*4.0*rho*(1.0-rho);
+    SU2_OMP_FOR_STAT(omp_chunk_size)
+    for (unsigned long iElem = 0; iElem < nElement; ++iElem) {
+      /*--- count only elements that belong to the partition ---*/
+      if (geometry->nodes->GetDomain(geometry->elem[iElem]->GetNode(0))) {
+        su2double volume = geometry->elem[iElem]->GetVolume();
+        su2double rho = elementProperties[iElem]->GetPhysicalDensity();
+        totVolLoc += volume;
+        integralLoc += volume * rho;
+        discreteLoc += volume * 4.0 * rho * (1.0 - rho);
+      }
     }
-  }
-  END_SU2_OMP_FOR
+    END_SU2_OMP_FOR
 
-  AtomicAdd(totVolLoc, totalVolume);
-  AtomicAdd(integralLoc, integral);
-  AtomicAdd(discreteLoc, discreteness);
+    AtomicAdd(totVolLoc, totalVolume);
+    AtomicAdd(integralLoc, integral);
+    AtomicAdd(discreteLoc, discreteness);
   }
   END_SU2_OMP_PARALLEL
 
   su2double tmp;
-  SU2_MPI::Allreduce(&totalVolume,&tmp,1,MPI_DOUBLE,MPI_SUM,SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&totalVolume, &tmp, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   totalVolume = tmp;
-  SU2_MPI::Allreduce(&integral,&tmp,1,MPI_DOUBLE,MPI_SUM,SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&integral, &tmp, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   integral = tmp;
-  SU2_MPI::Allreduce(&discreteness,&tmp,1,MPI_DOUBLE,MPI_SUM,SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&discreteness, &tmp, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   discreteness = tmp;
 
-  totalOFDiscreteness = discreteness/totalVolume;
-  totalOFVolFrac = integral/totalVolume;
-
+  totalOFDiscreteness = discreteness / totalVolume;
+  totalOFVolFrac = integral / totalVolume;
 }
 
-void CFEASolver::ComputeOFCompliance(CGeometry *geometry, const CConfig *config)
-{
+void CFEASolver::ComputeOFCompliance(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- If the loads are being applied incrementaly ---*/
   const bool incrementalLoad = config->GetIncrementalLoad();
@@ -3016,49 +2836,41 @@ void CFEASolver::ComputeOFCompliance(CGeometry *geometry, const CConfig *config)
 
   su2double compliance = 0.0;
 
-  SU2_OMP_PARALLEL
-  {
-  su2double compLocal = 0.0;
+  SU2_OMP_PARALLEL {
+    su2double compLocal = 0.0;
 
-  SU2_OMP_FOR_STAT(omp_chunk_size)
-  for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+    SU2_OMP_FOR_STAT(omp_chunk_size)
+    for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+      unsigned short iVar;
+      su2double nodalForce[MAXNVAR];
 
-    unsigned short iVar;
-    su2double nodalForce[MAXNVAR];
+      /*--- Initialize with loads speficied through config ---*/
+      for (iVar = 0; iVar < nVar; iVar++) nodalForce[iVar] = nodes->GetSurfaceLoadRes(iPoint, iVar);
 
-    /*--- Initialize with loads speficied through config ---*/
-    for (iVar = 0; iVar < nVar; iVar++)
-      nodalForce[iVar] = nodes->GetSurfaceLoadRes(iPoint,iVar);
+      /*--- Add contributions due to body forces ---*/
+      if (bodyForces)
+        for (iVar = 0; iVar < nVar; iVar++) nodalForce[iVar] += nodes->GetBodyForcesRes(iPoint, iVar);
 
-    /*--- Add contributions due to body forces ---*/
-    if (bodyForces)
-      for (iVar = 0; iVar < nVar; iVar++)
-        nodalForce[iVar] += nodes->GetBodyForcesRes(iPoint,iVar);
+      /*--- Add contributions due to fluid loads---*/
+      for (iVar = 0; iVar < nVar; iVar++) nodalForce[iVar] += nodes->GetFlowTraction(iPoint, iVar);
 
-    /*--- Add contributions due to fluid loads---*/
-    for (iVar = 0; iVar < nVar; iVar++)
-      nodalForce[iVar] += nodes->GetFlowTraction(iPoint,iVar);
+      /*--- Correct for incremental loading ---*/
+      if (incrementalLoad)
+        for (iVar = 0; iVar < nVar; iVar++) nodalForce[iVar] *= loadIncrement;
 
-    /*--- Correct for incremental loading ---*/
-    if (incrementalLoad)
-      for (iVar = 0; iVar < nVar; iVar++)
-        nodalForce[iVar] *= loadIncrement;
+      /*--- Add work contribution from this node ---*/
+      for (iVar = 0; iVar < nVar; iVar++) compLocal += nodalForce[iVar] * nodes->GetSolution(iPoint, iVar);
+    }
+    END_SU2_OMP_FOR
 
-    /*--- Add work contribution from this node ---*/
-    for (iVar = 0; iVar < nVar; iVar++)
-      compLocal += nodalForce[iVar]*nodes->GetSolution(iPoint,iVar);
-  }
-  END_SU2_OMP_FOR
-
-  AtomicAdd(compLocal, compliance);
+    AtomicAdd(compLocal, compliance);
   }
   END_SU2_OMP_PARALLEL
 
-  SU2_MPI::Allreduce(&compliance, &totalOFCompliance, 1,MPI_DOUBLE,MPI_SUM,SU2_MPI::GetComm());
-
+  SU2_MPI::Allreduce(&compliance, &totalOFCompliance, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 }
 
-void CFEASolver::StiffnessPenalty(CGeometry *geometry, CNumerics **numerics, CConfig *config){
+void CFEASolver::StiffnessPenalty(CGeometry* geometry, CNumerics** numerics, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (config->GetTotalDVPenalty() == 0.0) {
@@ -3074,62 +2886,58 @@ void CFEASolver::StiffnessPenalty(CGeometry *geometry, CNumerics **numerics, CCo
   su2double totalVolumeReduce = 0.0;
 
   /*--- Loop over the elements in the domain. ---*/
-  SU2_OMP_PARALLEL
-  {
-  su2double weightedLoc = 0.0, totalVolLoc = 0.0;
+  SU2_OMP_PARALLEL {
+    su2double weightedLoc = 0.0, totalVolLoc = 0.0;
 
-  SU2_OMP_FOR_DYN(omp_chunk_size)
-  for (unsigned long iElem = 0; iElem < nElement; iElem++) {
+    SU2_OMP_FOR_DYN(omp_chunk_size)
+    for (unsigned long iElem = 0; iElem < nElement; iElem++) {
+      int thread = omp_get_thread_num();
 
-    int thread = omp_get_thread_num();
+      int elKind;
+      unsigned short iNode, nNodes, iDim;
+      unsigned long indexNode[MAXNNODE_3D];
 
-    int elKind;
-    unsigned short iNode, nNodes, iDim;
-    unsigned long indexNode[MAXNNODE_3D];
+      GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
-    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
+      CElement* element = elementContainer[FEA_TERM][elKind + thread * MAX_FE_KINDS];
 
-    CElement* element = elementContainer[FEA_TERM][elKind + thread*MAX_FE_KINDS];
-
-    /*--- For the number of nodes, we get the coordinates from the connectivity matrix ---*/
-    for (iNode = 0; iNode < nNodes; iNode++) {
-      indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
-      for (iDim = 0; iDim < nDim; iDim++) {
-        su2double valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
-        element->SetRefCoord(iNode, iDim, valCoord);
+      /*--- For the number of nodes, we get the coordinates from the connectivity matrix ---*/
+      for (iNode = 0; iNode < nNodes; iNode++) {
+        indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
+        for (iDim = 0; iDim < nDim; iDim++) {
+          su2double valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
+          element->SetRefCoord(iNode, iDim, valCoord);
+        }
+        if (heatNodes) {
+          element->SetTemperature(iNode, heatNodes->GetSolution(indexNode[iNode], 0) * tRef);
+        }
       }
-      if (heatNodes) {
-        element->SetTemperature(iNode, heatNodes->GetSolution(indexNode[iNode], 0) * tRef);
+
+      // Avoid double-counting elements:
+      // Only add the value if the first node is in the domain
+      if (geometry->nodes->GetDomain(indexNode[0])) {
+        // Compute the area/volume of the element
+        su2double elementVolume;
+
+        if (nDim == 2)
+          elementVolume = element->ComputeArea();
+        else
+          elementVolume = element->ComputeVolume();
+
+        // Compute the total volume
+        totalVolLoc += elementVolume;
+
+        // Retrieve the value of the design variable
+        su2double dvValue = numerics[FEA_TERM]->GetDVVal(elementProperties[iElem]->GetDV());
+
+        // Add the weighted sum of the value of the design variable
+        weightedLoc += dvValue * elementVolume;
       }
     }
+    END_SU2_OMP_FOR
 
-    // Avoid double-counting elements:
-    // Only add the value if the first node is in the domain
-    if (geometry->nodes->GetDomain(indexNode[0])) {
-
-      // Compute the area/volume of the element
-      su2double elementVolume;
-
-      if (nDim == 2)
-        elementVolume = element->ComputeArea();
-      else
-        elementVolume = element->ComputeVolume();
-
-      // Compute the total volume
-      totalVolLoc += elementVolume;
-
-      // Retrieve the value of the design variable
-      su2double dvValue = numerics[FEA_TERM]->GetDVVal(elementProperties[iElem]->GetDV());
-
-      // Add the weighted sum of the value of the design variable
-      weightedLoc += dvValue * elementVolume;
-
-    }
-  }
-  END_SU2_OMP_FOR
-
-  AtomicAdd(totalVolLoc, totalVolume);
-  AtomicAdd(weightedLoc, weightedValue);
+    AtomicAdd(totalVolLoc, totalVolume);
+    AtomicAdd(weightedLoc, weightedValue);
   }
   END_SU2_OMP_PARALLEL
 
@@ -3138,13 +2946,12 @@ void CFEASolver::StiffnessPenalty(CGeometry *geometry, CNumerics **numerics, CCo
   SU2_MPI::Allreduce(&weightedValue, &weightedValueReduce, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   SU2_MPI::Allreduce(&totalVolume, &totalVolumeReduce, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  su2double ratio = 1.0 - weightedValueReduce/totalVolumeReduce;
+  su2double ratio = 1.0 - weightedValueReduce / totalVolumeReduce;
 
   penaltyValue = config->GetTotalDVPenalty() * ratio * ratio;
-
 }
 
-void CFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
+void CFEASolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   const bool dynamic = config->GetTimeDomain();
@@ -3172,27 +2979,25 @@ void CFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
   unsigned long iPointGlobal, counter = 0;
 
   for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
-
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
     auto iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
     if (iPointLocal >= 0) {
-
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      const auto index = counter*restartVars[1] + skipVars;
+      const auto index = counter * restartVars[1] + skipVars;
       const passivedouble* sol = &restartData[index];
 
       for (unsigned short iVar = 0; iVar < nVar; iVar++) {
         nodes->SetSolution(iPointLocal, iVar, sol[iVar]);
         if (dynamic) {
-          nodes->SetSolutionVel(iPointLocal, iVar, sol[iVar+nVar]);
-          nodes->SetSolutionAccel(iPointLocal, iVar, sol[iVar+2*nVar]);
+          nodes->SetSolutionVel(iPointLocal, iVar, sol[iVar + nVar]);
+          nodes->SetSolutionAccel(iPointLocal, iVar, sol[iVar + 2 * nVar]);
         }
-        if (fluidStructure && discreteAdjoint){
+        if (fluidStructure && discreteAdjoint) {
           nodes->SetSolutionOld(iPointLocal, iVar, sol[iVar]);
         }
       }
@@ -3200,14 +3005,15 @@ void CFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
       /*--- Increment the overall counter for how many points have been loaded. ---*/
       counter++;
     }
-
   }
 
   /*--- Detect a wrong solution file. ---*/
 
   if (counter != nPointDomain) {
-    SU2_MPI::Error("The solution file " + filename + " doesn't match with the mesh file!\n"
-                   "It could be empty lines at the end of the file.", CURRENT_FUNCTION);
+    SU2_MPI::Error("The solution file " + filename +
+                       " doesn't match with the mesh file!\n"
+                       "It could be empty lines at the end of the file.",
+                   CURRENT_FUNCTION);
   }
 
   /*--- MPI. If dynamic, we also need to communicate the old solution. ---*/
@@ -3231,8 +3037,7 @@ void CFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
     }
 
     if (discreteAdjoint) {
-      for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
-        nodes->SetSolutionOld(iPoint, nodes->GetSolution(iPoint));
+      for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) nodes->SetSolutionOld(iPoint, nodes->GetSolution(iPoint));
     }
   }
 
@@ -3242,37 +3047,32 @@ void CFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
   restartData = decltype(restartData){};
 }
 
-void CFEASolver::RegisterVariables(CGeometry *geometry, CConfig *config, bool reset)
-{
+void CFEASolver::RegisterVariables(CGeometry* geometry, CConfig* config, bool reset) {
   SU2_ZONE_SCOPED
   /*--- Register the element density to get the derivatives required for
   material-based topology optimization, this is done here because element_properties
   is a member of CFEASolver only. ---*/
   if (!config->GetTopologyOptimization()) return;
 
-  for (unsigned long iElem = 0; iElem < geometry->GetnElem(); iElem++)
-    elementProperties[iElem]->RegisterDensity();
+  for (unsigned long iElem = 0; iElem < geometry->GetnElem(); iElem++) elementProperties[iElem]->RegisterDensity();
 }
 
-void CFEASolver::ExtractAdjointVariables(CGeometry *geometry, CConfig *config)
-{
+void CFEASolver::ExtractAdjointVariables(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Extract and output derivatives for topology optimization, this is done
   here because element_properties is a member of CFEASolver only and the output
   structure only supports nodal values (these are elemental). ---*/
   if (!config->GetTopologyOptimization()) return;
 
-  unsigned long iElem,
-                nElem = geometry->GetnElem(),
-                nElemDomain = geometry->GetGlobalNElemDomain();
+  unsigned long iElem, nElem = geometry->GetnElem(), nElemDomain = geometry->GetGlobalNElemDomain();
 
   /*--- Allocate and initialize an array onto which the derivatives of every partition
   will be reduced, this is to output results in the correct order, it is not a very
   memory efficient solution... single precision is enough for output. ---*/
   float *sendBuf = new float[nElemDomain], *recBuf = nullptr;
-  for(iElem=0; iElem<nElemDomain; ++iElem) sendBuf[iElem] = 0.0;
+  for (iElem = 0; iElem < nElemDomain; ++iElem) sendBuf[iElem] = 0.0;
 
-  for(iElem=0; iElem<nElem; ++iElem) {
+  for (iElem = 0; iElem < nElem; ++iElem) {
     unsigned long iElemGlobal = geometry->elem[iElem]->GetGlobalIndex();
     sendBuf[iElemGlobal] = SU2_TYPE::GetValue(elementProperties[iElem]->GetAdjointDensity());
   }
@@ -3280,7 +3080,7 @@ void CFEASolver::ExtractAdjointVariables(CGeometry *geometry, CConfig *config)
 #ifdef HAVE_MPI
   if (rank == MASTER_NODE) recBuf = new float[nElemDomain];
   /*--- Need to use this version of Reduce instead of the wrapped one because we use float ---*/
-  MPI_Reduce(sendBuf,recBuf,nElemDomain,MPI_FLOAT,MPI_SUM,MASTER_NODE,SU2_MPI::GetComm());
+  MPI_Reduce(sendBuf, recBuf, nElemDomain, MPI_FLOAT, MPI_SUM, MASTER_NODE, SU2_MPI::GetComm());
 #else
   recBuf = sendBuf;
 #endif
@@ -3290,18 +3090,16 @@ void CFEASolver::ExtractAdjointVariables(CGeometry *geometry, CConfig *config)
     string filename = config->GetTopologyOptimFileName();
     ofstream file;
     file.open(filename);
-    for(iElem=0; iElem<nElemDomain; ++iElem) file << recBuf[iElem] << "\n";
+    for (iElem = 0; iElem < nElemDomain; ++iElem) file << recBuf[iElem] << "\n";
   }
 
-  delete [] sendBuf;
+  delete[] sendBuf;
 #ifdef HAVE_MPI
-  if (rank == MASTER_NODE) delete [] recBuf;
+  if (rank == MASTER_NODE) delete[] recBuf;
 #endif
-
 }
 
-void CFEASolver::FilterElementDensities(CGeometry *geometry, const CConfig *config)
-{
+void CFEASolver::FilterElementDensities(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Apply a filter to the design densities of the elements to generate the
   physical densities which are the ones used to penalize their stiffness. ---*/
@@ -3310,83 +3108,88 @@ void CFEASolver::FilterElementDensities(CGeometry *geometry, const CConfig *conf
   unsigned short searchLim;
   su2double param, radius;
 
-  vector<pair<EnumFilterKernel,su2double> > kernels;
+  vector<pair<EnumFilterKernel, su2double> > kernels;
   vector<su2double> filterRadius;
-  for (unsigned short iKernel=0; iKernel<config->GetTopologyOptimNumKernels(); ++iKernel)
-  {
+  for (unsigned short iKernel = 0; iKernel < config->GetTopologyOptimNumKernels(); ++iKernel) {
     EnumFilterKernel type;
-    config->GetTopologyOptimKernel(iKernel,type,param,radius);
-    kernels.emplace_back(type,param);
+    config->GetTopologyOptimKernel(iKernel, type, param, radius);
+    kernels.emplace_back(type, param);
     filterRadius.push_back(radius);
   }
   searchLim = config->GetTopologySearchLimit();
-  config->GetTopologyOptimProjection(type,param);
+  config->GetTopologyOptimProjection(type, param);
 
-  auto *physicalRho = new su2double [nElement];
+  auto* physicalRho = new su2double[nElement];
 
   /*--- "Rectify" the input, initialize the physical density with
   the design density (the filter function works in-place). ---*/
   SU2_OMP_PARALLEL_(for schedule(static,omp_chunk_size))
-  for (auto iElem=0ul; iElem<nElement; ++iElem) {
+  for (auto iElem = 0ul; iElem < nElement; ++iElem) {
     su2double rho = elementProperties[iElem]->GetDesignDensity();
-    if      (rho > 1.0) physicalRho[iElem] = 1.0;
-    else if (rho < 0.0) physicalRho[iElem] = 0.0;
-    else                physicalRho[iElem] = rho;
+    if (rho > 1.0)
+      physicalRho[iElem] = 1.0;
+    else if (rho < 0.0)
+      physicalRho[iElem] = 0.0;
+    else
+      physicalRho[iElem] = rho;
   }
   END_SU2_OMP_PARALLEL
 
   geometry->FilterValuesAtElementCG(filterRadius, kernels, searchLim, physicalRho);
 
-  SU2_OMP_PARALLEL
-  {
+  SU2_OMP_PARALLEL {
     /*--- Apply projection. ---*/
     switch (type) {
-      case EnumProjectionFunction::NONE: break;
+      case EnumProjectionFunction::NONE:
+        break;
       case EnumProjectionFunction::HEAVISIDE_UP:
         SU2_OMP_FOR_STAT(omp_chunk_size)
-        for (auto iElem=0ul; iElem<nElement; ++iElem)
-          physicalRho[iElem] = 1.0-exp(-param*physicalRho[iElem])+physicalRho[iElem]*exp(-param);
+        for (auto iElem = 0ul; iElem < nElement; ++iElem)
+          physicalRho[iElem] = 1.0 - exp(-param * physicalRho[iElem]) + physicalRho[iElem] * exp(-param);
         END_SU2_OMP_FOR
         break;
       case EnumProjectionFunction::HEAVISIDE_DOWN:
         SU2_OMP_FOR_STAT(omp_chunk_size)
-        for (auto iElem=0ul; iElem<nElement; ++iElem)
-          physicalRho[iElem] = exp(-param*(1.0-physicalRho[iElem]))-(1.0-physicalRho[iElem])*exp(-param);
+        for (auto iElem = 0ul; iElem < nElement; ++iElem)
+          physicalRho[iElem] = exp(-param * (1.0 - physicalRho[iElem])) - (1.0 - physicalRho[iElem]) * exp(-param);
         END_SU2_OMP_FOR
         break;
       default:
         SU2_OMP_MASTER
-        SU2_MPI::Error("Unknown type of projection function",CURRENT_FUNCTION);
+        SU2_MPI::Error("Unknown type of projection function", CURRENT_FUNCTION);
         END_SU2_OMP_MASTER
     }
 
     /*--- If input was out of bounds use the bound instead of the filtered
      value, useful to enforce solid or void regions (e.g. a skin). ---*/
     SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (auto iElem=0ul; iElem<nElement; ++iElem) {
+    for (auto iElem = 0ul; iElem < nElement; ++iElem) {
       su2double rho = elementProperties[iElem]->GetDesignDensity();
-      if      (rho > 1.0) elementProperties[iElem]->SetPhysicalDensity(1.0);
-      else if (rho < 0.0) elementProperties[iElem]->SetPhysicalDensity(0.0);
-      else elementProperties[iElem]->SetPhysicalDensity(physicalRho[iElem]);
+      if (rho > 1.0)
+        elementProperties[iElem]->SetPhysicalDensity(1.0);
+      else if (rho < 0.0)
+        elementProperties[iElem]->SetPhysicalDensity(0.0);
+      else
+        elementProperties[iElem]->SetPhysicalDensity(physicalRho[iElem]);
     }
     END_SU2_OMP_FOR
 
     /*--- Compute nodal averages for output. ---*/
     SU2_OMP_FOR_STAT(omp_chunk_size)
-    for (auto iPoint=0ul; iPoint<nPoint; ++iPoint) {
+    for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
       su2double sum = 0, vol = 0;
       for (auto iElem : geometry->nodes->GetElems(iPoint)) {
         su2double w = geometry->nodes->GetVolume(iPoint);
         sum += w * elementProperties[iElem]->GetPhysicalDensity();
         vol += w;
       }
-      nodes->SetAuxVar(iPoint, 0, sum/vol);
+      nodes->SetAuxVar(iPoint, 0, sum / vol);
     }
     END_SU2_OMP_FOR
   }
   END_SU2_OMP_PARALLEL
 
-  delete [] physicalRho;
+  delete[] physicalRho;
 
   /*--- For when this method is called directly, e.g. by the adjoint solver. ---*/
   topolFilterApplied = true;

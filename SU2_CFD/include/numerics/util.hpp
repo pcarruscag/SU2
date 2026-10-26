@@ -322,10 +322,14 @@ struct Is3D<Container, std::void_t<decltype(std::declval<const Container&>()(0ul
 /*--- One lane of an index or of a gathered value, the whole thing when there are no lanes. ---*/
 FORCEINLINE unsigned long Lane(unsigned long iPoint, size_t) { return iPoint; }
 template <size_t N>
-FORCEINLINE unsigned long Lane(const simd::Array<unsigned long, N>& iPoint, size_t k) { return iPoint[k]; }
+FORCEINLINE unsigned long Lane(const simd::Array<unsigned long, N>& iPoint, size_t k) {
+  return iPoint[k];
+}
 FORCEINLINE su2double& Lane(su2double& x, size_t) { return x; }
 template <class T, size_t N>
-FORCEINLINE T& Lane(simd::Array<T, N>& x, size_t k) { return x[k]; }
+FORCEINLINE T& Lane(simd::Array<T, N>& x, size_t k) {
+  return x[k];
+}
 
 /*--- Register one source element as a preaccumulation input, passing it through for the copy.
  * The registration has to happen here, on the reference into the container's own storage: a
@@ -551,10 +555,9 @@ FORCEINLINE void Muscl(typename CLaneTraits<Double>::Int iPoint, typename CLaneT
  */
 template <size_t nVarGrad_ = 0, size_t nDim, class Double, class VarType, class Limiter_t, class Gradient_t>
 FORCEINLINE void Reconstruct(typename CLaneTraits<Double>::Int iPoint, typename CLaneTraits<Double>::Int jPoint,
-                             const Vector<Double, nDim>& vectorIj, const Gradient_t& gradient,
-                             const Limiter_t& limiter, LIMITER limiterType, size_t iRow, CPair<VarType>& v,
-                             const CNonDeduced<Double>& kappa, const CNonDeduced<Double>& umusclRamp,
-                             size_t nVarGradRuntime = 0) {
+                             const Vector<Double, nDim>& vectorIj, const Gradient_t& gradient, const Limiter_t& limiter,
+                             LIMITER limiterType, size_t iRow, CPair<VarType>& v, const CNonDeduced<Double>& kappa,
+                             const CNonDeduced<Double>& umusclRamp, size_t nVarGradRuntime = 0) {
   switch (limiterType) {
     case LIMITER::NONE:
       Muscl<MusclLimiter::NONE, nVarGrad_>(iPoint, jPoint, vectorIj, gradient, limiter, iRow, v, kappa, umusclRamp,

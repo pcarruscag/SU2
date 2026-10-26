@@ -81,9 +81,9 @@ class CScalarFluxFlamelet final
       const auto iBeta = BetaIndex(iScalar);
 
       const Double phiI = GatherVariables(iPoint, sideI.scalarNodes.GetAuxVar(), iBeta) -
-                           GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), iScalar);
+                          GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), iScalar);
       const Double phiJ = GatherVariables(jPoint, sideJ.scalarNodes.GetAuxVar(), iBeta) -
-                           GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), iScalar);
+                          GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), iScalar);
 
       auto gradI = GatherVariables<nDim>(iPoint, sideI.scalarNodes.GetAuxVarGradient(), iBeta);
       auto gradJ = GatherVariables<nDim>(jPoint, sideJ.scalarNodes.GetAuxVarGradient(), iBeta);
@@ -123,9 +123,9 @@ class CScalarFluxFlamelet final
     const auto gradTJ = GatherVariables<nDim>(jPoint, sideJ.flowNodes->GetGradientPrimitive(), idx.Temperature());
 
     const Double dthI = GatherVariables(iPoint, sideI.scalarNodes.GetAuxVar(), I_BETA_ENTH_THERMAL) *
-                         GatherVariables(iPoint, sideI.scalarNodes.GetDiffusivity(), I_ENTH);
+                        GatherVariables(iPoint, sideI.scalarNodes.GetDiffusivity(), I_ENTH);
     const Double dthJ = GatherVariables(jPoint, sideJ.scalarNodes.GetAuxVar(), I_BETA_ENTH_THERMAL) *
-                         GatherVariables(jPoint, sideJ.scalarNodes.GetDiffusivity(), I_ENTH);
+                        GatherVariables(jPoint, sideJ.scalarNodes.GetDiffusivity(), I_ENTH);
     const Double dth = 0.5 * (rho.i * dthI + rho.j * dthJ) + diffTurb;
 
     const Double projGradT = ProjectedGradient(opt, gradTI, gradTJ, tI, tJ, normal, vectorIj, dist2Ij);

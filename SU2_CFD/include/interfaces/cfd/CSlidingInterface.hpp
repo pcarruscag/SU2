@@ -35,7 +35,7 @@
  * \ingroup Interfaces
  */
 class CSlidingInterface : public CInterface {
-public:
+ public:
   /*!
    * \overload
    * \param[in] valNVar - Number of variables that need to be transferred.
@@ -51,18 +51,18 @@ public:
    * \param[in] vertexDonor - Index of the donor vertex.
    * \param[in] pointDonor - Index of the donor point.
    */
-  void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry, const CConfig *donorConfig,
-                         unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
+  void GetDonorVariable(CSolver* donorSolution, CGeometry* donorGeometry, const CConfig* donorConfig,
+                        unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
 
   /*!
-  * \brief Rotate the velocity if rotating frame is applied.
+   * \brief Rotate the velocity if rotating frame is applied.
    * \param[in] donorConfig - Definition of the problem at the donor mesh.
    * \param[in] donorGeometry - Geometry of the donor mesh.
    * \param[in] targetConfig - Definition of the problem at the target mesh.
    * \param[in] targetGeometry - Geometry of the target mesh.
    */
-  void GetDonorVelocityRotatingFrame(const CConfig *donorConfig, CGeometry *donorGeometry,
-                                 const CConfig *targetConfig, CGeometry *targetGeometry) override;
+  void GetDonorVelocityRotatingFrame(const CConfig* donorConfig, CGeometry* donorGeometry, const CConfig* targetConfig,
+                                     CGeometry* targetGeometry) override;
 
   /*!
    * \brief A virtual member, initializes the target variable for sliding mesh.
@@ -71,15 +71,15 @@ public:
    * \param[in] vertexTarget - Index of the target vertex.
    * \param[in] nDonorPoints - Number of donor points.
    */
-  void InitializeTargetVariable(CSolver *targetSolution, unsigned long markerTarget,
-                                 unsigned long vertexTarget, unsigned short nDonorPoints) override;
+  void InitializeTargetVariable(CSolver* targetSolution, unsigned long markerTarget, unsigned long vertexTarget,
+                                unsigned short nDonorPoints) override;
 
   /*!
    * \brief Recovers the target variable from the buffer of su2doubles that was broadcasted.
    * \param[in] bcastVariable - Broadcast variable.
    * \param[in] donorCoeff - value of the donor coefficient.
    */
-  inline void RecoverTargetVariable(const su2double *bcastVariable, su2double donorCoeff) override {
+  inline void RecoverTargetVariable(const su2double* bcastVariable, su2double donorCoeff) override {
     for (auto iVar = 0u; iVar < nVar; iVar++) targetVariable[iVar] = bcastVariable[iVar];
     targetVariable[nVar] = donorCoeff;
   }
@@ -93,7 +93,6 @@ public:
    * \param[in] vertexTarget - Index of the target vertex.
    * \param[in] pointTarget - Index of the target point.
    */
-  void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry, const CConfig *targetConfig,
-                          unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
-
+  void SetTargetVariable(CSolver* targetSolution, CGeometry* targetGeometry, const CConfig* targetConfig,
+                         unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
 };

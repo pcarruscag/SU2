@@ -57,8 +57,8 @@
 
 map<const CSolver*, SolverMetaData> CSolverFactory::allocatedSolvers;
 
-CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConfig *config, CGeometry *geometry, int iMGLevel){
-
+CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConfig* config, CGeometry* geometry,
+                                                int iMGLevel) {
   CSolver** solver;
 
   solver = new CSolver*[MAX_SOLS]();
@@ -69,7 +69,7 @@ CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConf
       break;
     case MainSolver::INC_EULER:
       solver[FLOW_SOL] = CreateSubSolver(SubSolverType::INC_EULER, solver, geometry, config, iMGLevel);
-      solver[RAD_SOL]  = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
+      solver[RAD_SOL] = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
       solver[POISSON_SOL] = CreateSubSolver(SubSolverType::POISSON, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::EULER:
@@ -81,7 +81,7 @@ CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConf
     case MainSolver::INC_NAVIER_STOKES:
       solver[FLOW_SOL] = CreateSubSolver(SubSolverType::INC_NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[HEAT_SOL] = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
-      solver[RAD_SOL]  = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
+      solver[RAD_SOL] = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
       solver[SPECIES_SOL] = CreateSubSolver(SubSolverType::SPECIES, solver, geometry, config, iMGLevel);
       solver[POISSON_SOL] = CreateSubSolver(SubSolverType::POISSON, solver, geometry, config, iMGLevel);
       break;
@@ -105,77 +105,77 @@ CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConf
       solver[SPECIES_SOL] = CreateSubSolver(SubSolverType::SPECIES, solver, geometry, config, iMGLevel);
       solver[TURB_SOL] = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
       solver[TRANS_SOL] = CreateSubSolver(SubSolverType::TRANSITION, solver, geometry, config, iMGLevel);
-      solver[RAD_SOL]  = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
+      solver[RAD_SOL] = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
       solver[POISSON_SOL] = CreateSubSolver(SubSolverType::POISSON, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::HEAT_EQUATION:
       solver[HEAT_SOL] = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::ADJ_EULER:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::EULER, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::EULER, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_EULER, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::ADJ_NAVIER_STOKES:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_NAVIER_STOKES, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::ADJ_RANS:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_NAVIER_STOKES, solver, geometry, config, iMGLevel);
-      solver[TURB_SOL]    = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
+      solver[TURB_SOL] = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
       solver[ADJTURB_SOL] = CreateSubSolver(SubSolverType::CONT_ADJ_TURB, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_EULER:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::EULER, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::EULER, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_NAVIER_STOKES:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
       solver[SPECIES_SOL] = CreateSubSolver(SubSolverType::SPECIES, solver, geometry, config, iMGLevel);
       solver[ADJSPECIES_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_SPECIES, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_RANS:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
-      solver[TURB_SOL]    = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
+      solver[TURB_SOL] = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
       solver[ADJTURB_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_TURB, solver, geometry, config, iMGLevel);
       solver[SPECIES_SOL] = CreateSubSolver(SubSolverType::SPECIES, solver, geometry, config, iMGLevel);
       solver[ADJSPECIES_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_SPECIES, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_INC_EULER:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::INC_EULER, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::INC_EULER, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
-      solver[RAD_SOL]     = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
-      solver[ADJRAD_SOL]  = CreateSubSolver(SubSolverType::DISC_ADJ_RADIATION, solver, geometry, config, iMGLevel);
+      solver[RAD_SOL] = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
+      solver[ADJRAD_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_RADIATION, solver, geometry, config, iMGLevel);
       solver[POISSON_SOL] = CreateSubSolver(SubSolverType::POISSON, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::INC_NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::INC_NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
-      solver[HEAT_SOL]    = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
+      solver[HEAT_SOL] = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
       solver[ADJHEAT_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_HEAT, solver, geometry, config, iMGLevel);
-      solver[RAD_SOL]     = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
-      solver[ADJRAD_SOL]  = CreateSubSolver(SubSolverType::DISC_ADJ_RADIATION, solver, geometry, config, iMGLevel);
+      solver[RAD_SOL] = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
+      solver[ADJRAD_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_RADIATION, solver, geometry, config, iMGLevel);
       solver[SPECIES_SOL] = CreateSubSolver(SubSolverType::SPECIES, solver, geometry, config, iMGLevel);
       solver[ADJSPECIES_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_SPECIES, solver, geometry, config, iMGLevel);
       solver[POISSON_SOL] = CreateSubSolver(SubSolverType::POISSON, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_INC_RANS:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::INC_NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::INC_NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
-      solver[HEAT_SOL]    = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
+      solver[HEAT_SOL] = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
       solver[ADJHEAT_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_HEAT, solver, geometry, config, iMGLevel);
       solver[SPECIES_SOL] = CreateSubSolver(SubSolverType::SPECIES, solver, geometry, config, iMGLevel);
       solver[ADJSPECIES_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_SPECIES, solver, geometry, config, iMGLevel);
-      solver[TURB_SOL]    = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
+      solver[TURB_SOL] = CreateSubSolver(SubSolverType::TURB, solver, geometry, config, iMGLevel);
       solver[ADJTURB_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_TURB, solver, geometry, config, iMGLevel);
-      solver[RAD_SOL]     = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
-      solver[ADJRAD_SOL]  = CreateSubSolver(SubSolverType::DISC_ADJ_RADIATION, solver, geometry, config, iMGLevel);
+      solver[RAD_SOL] = CreateSubSolver(SubSolverType::RADIATION, solver, geometry, config, iMGLevel);
+      solver[ADJRAD_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_RADIATION, solver, geometry, config, iMGLevel);
       solver[POISSON_SOL] = CreateSubSolver(SubSolverType::POISSON, solver, geometry, config, iMGLevel);
-    break;
+      break;
     case MainSolver::DISC_ADJ_HEAT:
-      solver[HEAT_SOL]    = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
+      solver[HEAT_SOL] = CreateSubSolver(SubSolverType::HEAT, solver, geometry, config, iMGLevel);
       solver[ADJHEAT_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_HEAT, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::FEM_ELASTICITY:
@@ -195,37 +195,37 @@ CSolver** CSolverFactory::CreateSolverContainer(MainSolver kindMainSolver, CConf
     case MainSolver::FEM_EULER:
       solver[FLOW_SOL] = CreateSubSolver(SubSolverType::DG_EULER, solver, geometry, config, iMGLevel);
       break;
-    case MainSolver::FEM_NAVIER_STOKES: case MainSolver::FEM_LES:
+    case MainSolver::FEM_NAVIER_STOKES:
+    case MainSolver::FEM_LES:
       solver[FLOW_SOL] = CreateSubSolver(SubSolverType::DG_NAVIER_STOKES, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::FEM_RANS:
       SU2_MPI::Error("FEM RANS not available", CURRENT_FUNCTION);
       break;
     case MainSolver::DISC_ADJ_FEM_EULER:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::DG_EULER, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::DG_EULER, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_FEM_NS:
-      solver[FLOW_SOL]    = CreateSubSolver(SubSolverType::DG_NAVIER_STOKES, solver, geometry, config, iMGLevel);
+      solver[FLOW_SOL] = CreateSubSolver(SubSolverType::DG_NAVIER_STOKES, solver, geometry, config, iMGLevel);
       solver[ADJFLOW_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_FLOW, solver, geometry, config, iMGLevel);
       break;
     case MainSolver::DISC_ADJ_FEM_RANS:
       SU2_MPI::Error("Adjoint FEM RANS not available", CURRENT_FUNCTION);
       break;
-     default:
+    default:
       solver = nullptr;
   }
 
-  solver[MESH_SOL]    = CreateSubSolver(SubSolverType::MESH, solver, geometry, config, iMGLevel);
+  solver[MESH_SOL] = CreateSubSolver(SubSolverType::MESH, solver, geometry, config, iMGLevel);
   solver[ADJMESH_SOL] = CreateSubSolver(SubSolverType::DISC_ADJ_MESH, solver, geometry, config, iMGLevel);
 
   return solver;
-
 }
 
-CSolver* CSolverFactory::CreateSubSolver(SubSolverType kindSolver, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel){
-
-  CSolver *genericSolver = nullptr;
+CSolver* CSolverFactory::CreateSubSolver(SubSolverType kindSolver, CSolver** solver, CGeometry* geometry,
+                                         CConfig* config, int iMGLevel) {
+  CSolver* genericSolver = nullptr;
 
   TurbModel kindTurbModel = config->GetKindTurbModel();
   TurbTransModel kindTransModel = config->GetKindTransModel();
@@ -327,13 +327,13 @@ CSolver* CSolverFactory::CreateSubSolver(SubSolverType kindSolver, CSolver **sol
       metaData.integrationType = IntegrationType::SINGLEGRID;
       break;
     case SubSolverType::RADIATION:
-      if (config->AddRadiation()){
+      if (config->AddRadiation()) {
         genericSolver = new CRadP1Solver(geometry, config);
       }
       metaData.integrationType = IntegrationType::SINGLEGRID;
       break;
     case SubSolverType::DISC_ADJ_RADIATION:
-      if (config->AddRadiation()){
+      if (config->AddRadiation()) {
         genericSolver = new CDiscAdjSolver(geometry, config, solver[RAD_SOL], RUNTIME_RADIATION_SYS, iMGLevel);
       }
       metaData.integrationType = IntegrationType::DEFAULT;
@@ -349,18 +349,16 @@ CSolver* CSolverFactory::CreateSubSolver(SubSolverType kindSolver, CSolver **sol
       break;
   }
 
-  if (genericSolver != nullptr)
-    allocatedSolvers[genericSolver] = metaData;
+  if (genericSolver != nullptr) allocatedSolvers[genericSolver] = metaData;
 
   return genericSolver;
-
 }
 
-CSolver* CSolverFactory::CreateTurbSolver(TurbModel kindTurbModel, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, int adjoint){
+CSolver* CSolverFactory::CreateTurbSolver(TurbModel kindTurbModel, CSolver** solver, CGeometry* geometry,
+                                          CConfig* config, int iMGLevel, int adjoint) {
+  CSolver* turbSolver = nullptr;
 
-  CSolver *turbSolver = nullptr;
-
-  if (!adjoint){
+  if (!adjoint) {
     switch (TurbModelFamily(kindTurbModel)) {
       case TurbFamily::SA:
         turbSolver = new CTurbSASolver(geometry, config, solver[FLOW_SOL], iMGLevel, solver[FLOW_SOL]->GetFluidModel());
@@ -378,26 +376,24 @@ CSolver* CSolverFactory::CreateTurbSolver(TurbModel kindTurbModel, CSolver **sol
         break;
     }
   } else {
-
-    if (config->GetDiscreteAdjoint()){
+    if (config->GetDiscreteAdjoint()) {
       if (!config->GetFrozenViscDisc())
         turbSolver = new CDiscAdjSolver(geometry, config, solver[TURB_SOL], RUNTIME_TURB_SYS, iMGLevel);
     } else {
-      if (!config->GetFrozenViscCont())
-        turbSolver = new CAdjTurbSolver(geometry, config, iMGLevel);
+      if (!config->GetFrozenViscCont()) turbSolver = new CAdjTurbSolver(geometry, config, iMGLevel);
     }
   }
 
   return turbSolver;
 }
 
-CSolver* CSolverFactory::CreateTransSolver(TurbTransModel kindTransModel, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, int adjoint){
-
-  CSolver *transSolver = nullptr;
+CSolver* CSolverFactory::CreateTransSolver(TurbTransModel kindTransModel, CSolver** solver, CGeometry* geometry,
+                                           CConfig* config, int iMGLevel, int adjoint) {
+  CSolver* transSolver = nullptr;
 
   if (config->GetKindTransModel() != TurbTransModel::NONE) {
     switch (kindTransModel) {
-      case TurbTransModel::LM :
+      case TurbTransModel::LM:
         transSolver = new CTransLMSolver(geometry, config, solver[FLOW_SOL], iMGLevel);
         solver[FLOW_SOL]->Preprocessing(geometry, solver, config, iMGLevel, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
         transSolver->Postprocessing(geometry, solver, config, iMGLevel);
@@ -411,12 +407,12 @@ CSolver* CSolverFactory::CreateTransSolver(TurbTransModel kindTransModel, CSolve
   return transSolver;
 }
 
-CSolver* CSolverFactory::CreateSpeciesSolver(CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, bool adjoint){
-
-  CSolver *speciesSolver = nullptr;
+CSolver* CSolverFactory::CreateSpeciesSolver(CSolver** solver, CGeometry* geometry, CConfig* config, int iMGLevel,
+                                             bool adjoint) {
+  CSolver* speciesSolver = nullptr;
 
   if (config->GetKindSpeciesModel() != SpeciesModel::NONE) {
-    if (adjoint){
+    if (adjoint) {
       speciesSolver = new CDiscAdjSolver(geometry, config, solver[SPECIES_SOL], RUNTIME_SPECIES_SYS, iMGLevel);
     } else {
       if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT)
@@ -428,9 +424,9 @@ CSolver* CSolverFactory::CreateSpeciesSolver(CSolver **solver, CGeometry *geomet
   return speciesSolver;
 }
 
-CSolver* CSolverFactory::CreateHeatSolver(CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, bool adjoint){
-
-  CSolver *heatSolver = nullptr;
+CSolver* CSolverFactory::CreateHeatSolver(CSolver** solver, CGeometry* geometry, CConfig* config, int iMGLevel,
+                                          bool adjoint) {
+  CSolver* heatSolver = nullptr;
 
   /*--- Only allocate a heat solver if it should run standalone
    * or if the weakly coupled heat solver is enabled and no energy equation is included ---*/
@@ -439,12 +435,10 @@ CSolver* CSolverFactory::CreateHeatSolver(CSolver **solver, CGeometry *geometry,
     if (adjoint) {
       if (config->GetDiscreteAdjoint()) {
         heatSolver = new CDiscAdjSolver(geometry, config, solver[HEAT_SOL], RUNTIME_HEAT_SYS, iMGLevel);
-      }
-      else {
+      } else {
         SU2_MPI::Error("No continuous adjoint heat solver available.", CURRENT_FUNCTION);
       }
-    }
-    else {
+    } else {
       heatSolver = new CHeatSolver(geometry, config, solver[FLOW_SOL], iMGLevel);
     }
   }
@@ -452,9 +446,9 @@ CSolver* CSolverFactory::CreateHeatSolver(CSolver **solver, CGeometry *geometry,
   return heatSolver;
 }
 
-CSolver* CSolverFactory::CreateMeshSolver(CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, bool adjoint){
-
-  CSolver *meshSolver = nullptr;
+CSolver* CSolverFactory::CreateMeshSolver(CSolver** solver, CGeometry* geometry, CConfig* config, int iMGLevel,
+                                          bool adjoint) {
+  CSolver* meshSolver = nullptr;
 
   if (config->GetDeformMesh() && iMGLevel == MESH_0) {
     if (!adjoint) {
@@ -468,13 +462,13 @@ CSolver* CSolverFactory::CreateMeshSolver(CSolver **solver, CGeometry *geometry,
   return meshSolver;
 }
 
-CSolver* CSolverFactory::CreateDGSolver(SubSolverType kindDGSolver, CGeometry *geometry, CConfig *config, int iMGLevel){
-
-  CSolver *dgSolver = nullptr;
+CSolver* CSolverFactory::CreateDGSolver(SubSolverType kindDGSolver, CGeometry* geometry, CConfig* config,
+                                        int iMGLevel) {
+  CSolver* dgSolver = nullptr;
 
   switch (kindDGSolver) {
     case SubSolverType::DG_EULER:
-      if (config->GetKindFEMDGShock() == FemShockCapturingDg::PERSSON){
+      if (config->GetKindFEMDGShock() == FemShockCapturingDg::PERSSON) {
         dgSolver = new CFEMDGNSSolver(geometry, config, iMGLevel);
       } else {
         dgSolver = new CFEMDGEulerSolver(geometry, config, iMGLevel);
@@ -491,9 +485,9 @@ CSolver* CSolverFactory::CreateDGSolver(SubSolverType kindDGSolver, CGeometry *g
   return dgSolver;
 }
 
-CSolver* CSolverFactory::CreateFlowSolver(SubSolverType kindFlowSolver, CSolver **solver,  CGeometry *geometry, CConfig *config, int iMGLevel){
-
-  CSolver *flowSolver = nullptr;
+CSolver* CSolverFactory::CreateFlowSolver(SubSolverType kindFlowSolver, CSolver** solver, CGeometry* geometry,
+                                          CConfig* config, int iMGLevel) {
+  CSolver* flowSolver = nullptr;
 
   switch (kindFlowSolver) {
     case SubSolverType::EULER:

@@ -38,7 +38,8 @@ class CSpeciesFlameletVariable final : public CSpeciesVariable {
   MatrixType sourceScalar; /*!< \brief Vector of the source terms from the lookup table for each scalar equation */
   MatrixType lookupScalar; /*!< \brief Vector of the source terms from the lookup table for each scalar equation */
   su2vector<unsigned short> tableMisses; /*!< \brief Vector of lookup table misses. */
-  MatrixType sourceConsJac; /*!< \brief Consumption-rate Jacobian dS_aux_i/dY_aux_i = source_cons_i, one column per user scalar. */
+  MatrixType sourceConsJac; /*!< \brief Consumption-rate Jacobian dS_aux_i/dY_aux_i = source_cons_i, one column per user
+                               scalar. */
 
  public:
   /*!

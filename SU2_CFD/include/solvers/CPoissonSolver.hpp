@@ -37,18 +37,17 @@
  * \version 8.5.0 "Harrier"
  */
 class CPoissonSolver final : public CScalarSolver<CPoissonVariable> {
-protected:
+ protected:
   static constexpr size_t MAXNDIM = 3; /*!< \brief Max number of space dimensions, used in some static arrays. */
   static constexpr size_t MAXNVAR = 1; /*!< \brief Max number of variables, for static arrays. */
 
-public:
-
+ public:
   /*
    * \overload
    * \param[in] geometry - Geometrical definition of the problem
    * \param[in] config - Definition of the particular problem
    */
-  CPoissonSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
+  CPoissonSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Restart residual and compute gradients.
@@ -60,13 +59,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Correct the pressure and velocities for the flow solution
@@ -75,10 +69,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Postprocessing(CGeometry *geometry,
-                                     CSolver **solverContainer,
-                                     CConfig *config,
-                                     unsigned short iMesh) final;
+  void Postprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
 
   /*!
    * \brief Compute the diffusion of the pressure correction, through the CScalarFlux_Poisson
@@ -89,14 +80,10 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ViscousResidual(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics **numericsContainer,
-                        CConfig *config,
-                        unsigned short iMesh,
-                        unsigned short iRKStep) override;
+  void ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                       unsigned short iMesh, unsigned short iRKStep) override;
 
- /*!
+  /*!
    * \brief Source term computation.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
@@ -104,14 +91,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SourceResidual(CGeometry *geometry, CSolver **solverContainer,  CNumerics **numericsContainer,
-                       CConfig *config, unsigned short iMesh) override;
+  void SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override;
 
   /*!
    * \brief No upwind residual for poisson equation.
    */
-  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
-                       CConfig* config, unsigned short iMesh) override {}                   
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer, CConfig* config,
+                      unsigned short iMesh) override {}
 
   /*!
    * \brief Update the solution using an implicit solver.
@@ -119,16 +106,13 @@ public:
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) override;
+  void ImplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) override;
 
   /*!
    * \brief No time step as it is a stationary problem
    */
-  void SetTimeStep(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned long iteration) override {}
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) override {}
 
   /*!
    * \brief Add the change of density in time to the mass balance (variable density only).
@@ -140,14 +124,13 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
   void SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iRKStep,
-                            unsigned short iMesh, unsigned short runTimeEqSystem) override;
+                           unsigned short iMesh, unsigned short runTimeEqSystem) override;
 
   /*!
    * \brief The pressure correction is reset to zero every iteration (see Preprocessing), so it
    *        carries no state that a restart file needs to provide.
    */
-  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
-                   bool updateGeo) override {}
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override {}
 
   /*!
    * \brief Compute the coefficients for the pressure correction equation based
@@ -158,18 +141,18 @@ public:
    * \param[in] periodic - Flag for periodic boundary conditions.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void SetMomCoeff(CGeometry *geometry, CSolver **solverContainer, CConfig *config, bool periodic, unsigned short iMesh) final;
-
+  void SetMomCoeff(CGeometry* geometry, CSolver** solverContainer, CConfig* config, bool periodic,
+                   unsigned short iMesh) final;
 
   /*!
-   * \brief Compute the HbyA based on the momentum correction to be used in second PISO 
+   * \brief Compute the HbyA based on the momentum correction to be used in second PISO
    *        correction equation.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void ComputeHbyA(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh) final;
+  void ComputeHbyA(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh) final;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -180,12 +163,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCHeatFluxWall(CGeometry *geometry,
-                        CSolver **solverContainer,
-                        CNumerics *convNumerics,
-                        CNumerics *viscNumerics,
-                        CConfig *config,
-                        unsigned short marker) final;
+  void BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                      CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief A virtual member.
@@ -196,8 +175,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config,
-                            unsigned short marker) final;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) final;
 
   /*!
    * \brief Impose the inlet boundary condition.
@@ -208,12 +187,8 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCInlet(CGeometry *geometry,
-                CSolver **solverContainer,
-                CNumerics *convNumerics,
-                CNumerics *viscNumerics,
-                CConfig *config,
-                unsigned short marker) override;
+  void BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+               CConfig* config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -223,11 +198,6 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCOutlet(CGeometry *geometry,
-                 CSolver **solverContainer,
-                 CNumerics *convNumerics,
-                 CNumerics *viscNumerics,
-                 CConfig *config,
-                 unsigned short marker) override;
-
+  void BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                CConfig* config, unsigned short marker) override;
 };

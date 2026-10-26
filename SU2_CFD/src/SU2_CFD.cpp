@@ -30,12 +30,11 @@
 #include "Eigen/src/Core/products/Parallelizer.h"
 
 /* Include file, needed for the runtime NaN catching. You also have to include feenableexcept(...) below. */
-//#include <fenv.h>
+// #include <fenv.h>
 
 using namespace std;
 
-int main(int argc, char *argv[]) {
-
+int main(int argc, char* argv[]) {
   char configFileName[MAX_STRING_SIZE];
   bool dryRun = false;
   int numThreads = omp_get_max_threads();
@@ -45,8 +44,9 @@ int main(int argc, char *argv[]) {
   /*--- Command line parsing ---*/
 
   CLI::App app{"SU2 v8.5.0 \"Harrier\", The Open-Source CFD Code"};
-  app.add_flag("-d,--dryrun", dryRun, "Enable dry run mode.\n"
-                                       "Only execute preprocessing steps using a dummy geometry.");
+  app.add_flag("-d,--dryrun", dryRun,
+               "Enable dry run mode.\n"
+               "Only execute preprocessing steps using a dummy geometry.");
   app.add_option("-t,--threads", numThreads, "Number of OpenMP threads per MPI rank.");
   app.add_flag("--thread_multiple", useThreadMult, "Request MPI_THREAD_MULTIPLE thread support.");
   app.add_option("configfile", filename, "A config file.")->check(CLI::ExistingFile);
@@ -61,7 +61,7 @@ int main(int argc, char *argv[]) {
   /*--- MPI initialization, and buffer setting ---*/
 
 #if defined(HAVE_OMP) && defined(HAVE_MPI)
-  int required = useThreadMult? MPI_THREAD_MULTIPLE : MPI_THREAD_FUNNELED;
+  int required = useThreadMult ? MPI_THREAD_MULTIPLE : MPI_THREAD_FUNNELED;
   int provided;
   SU2_MPI::InitThread(&argc, &argv, required, &provided);
 #else
@@ -100,42 +100,32 @@ int main(int argc, char *argv[]) {
 
   BEGIN_SU2_ZONE_N("Preprocessing")
   if (dryRun) {
-
     /*--- Dry Run. ---*/
     driver = new CDummyDriver(configFileName, nZone, mpiCommunicator);
 
-  }
-  else if (!multizone && !harmonicBalance) {
-
+  } else if (!multizone && !harmonicBalance) {
     /*--- Generic single zone problem: instantiate the single zone driver class. ---*/
-    if (nZone != 1)
-      SU2_MPI::Error("The required solver doesn't support multizone simulations", CURRENT_FUNCTION);
+    if (nZone != 1) SU2_MPI::Error("The required solver doesn't support multizone simulations", CURRENT_FUNCTION);
 
     if (discAdj) {
       driver = new CDiscAdjSinglezoneDriver(configFileName, nZone, mpiCommunicator);
-    }
-    else {
+    } else {
       driver = new CSinglezoneDriver(configFileName, nZone, mpiCommunicator);
     }
 
-  }
-  else if (multizone) {
-
+  } else if (multizone) {
     /*--- Generic multizone problems. ---*/
     if (discAdj) {
       driver = new CDiscAdjMultizoneDriver(configFileName, nZone, mpiCommunicator);
-    }
-    else {
+    } else {
       driver = new CMultizoneDriver(configFileName, nZone, mpiCommunicator);
     }
 
-  }
-  else {
+  } else {
     assert(harmonicBalance);
 
     /*--- Harmonic balance problem: instantiate the Harmonic Balance driver class. ---*/
     driver = new CHBDriver(configFileName, nZone, mpiCommunicator);
-
   }
   END_SU2_ZONE
 
@@ -159,5 +149,4 @@ int main(int argc, char *argv[]) {
   omp_finalize();
 
   return EXIT_SUCCESS;
-
 }

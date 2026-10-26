@@ -46,13 +46,13 @@ class CLookUpTable;
  */
 class CFluidModel {
  protected:
-  su2double staticEnergy{0.0};     /*!< \brief Internal Energy. */
-  su2double enthalpy{0.0};         /*!<*\brief Enthalpy. */
-  su2double entropy{0.0};          /*!< \brief Entropy. */
-  su2double density{0.0};          /*!< \brief Density. */
-  su2double pressure{0.0};         /*!< \brief Pressure. */
-  su2double soundSpeed2{0.0};      /*!< \brief SpeedSound. */
-  su2double temperature{0.0};      /*!< \brief Temperature. */
+  su2double staticEnergy{0.0};    /*!< \brief Internal Energy. */
+  su2double enthalpy{0.0};        /*!<*\brief Enthalpy. */
+  su2double entropy{0.0};         /*!< \brief Entropy. */
+  su2double density{0.0};         /*!< \brief Density. */
+  su2double pressure{0.0};        /*!< \brief Pressure. */
+  su2double soundSpeed2{0.0};     /*!< \brief SpeedSound. */
+  su2double temperature{0.0};     /*!< \brief Temperature. */
   su2double dPdrhoE{0.0};         /*!< \brief DpDd_e. */
   su2double dPdeRho{0.0};         /*!< \brief DpDe_d. */
   su2double dTdrhoE{0.0};         /*!< \brief DTDd_e. */
@@ -61,13 +61,13 @@ class CFluidModel {
   su2double dhdPRho{0.0};         /*!< \brief DhDp_rho. */
   su2double dsdrhoP{0.0};         /*!< \brief DsDrho_p. */
   su2double dsdPRho{0.0};         /*!< \brief DsDp_rho. */
-  su2double cp{0.0};               /*!< \brief Specific Heat Capacity at constant pressure. */
-  su2double cv{0.0};               /*!< \brief Specific Heat Capacity at constant volume. */
-  su2double mu{0.0};               /*!< \brief Laminar viscosity. */
+  su2double cp{0.0};              /*!< \brief Specific Heat Capacity at constant pressure. */
+  su2double cv{0.0};              /*!< \brief Specific Heat Capacity at constant volume. */
+  su2double mu{0.0};              /*!< \brief Laminar viscosity. */
   su2double muTurb{0.0};          /*!< \brief Eddy viscosity provided by a turbulence model. */
   su2double dmudrhoT{0.0};        /*!< \brief Partial derivative of viscosity w.r.t. density. */
   su2double dmudTRho{0.0};        /*!< \brief Partial derivative of viscosity w.r.t. temperature. */
-  su2double kt{0.0};               /*!< \brief Thermal conductivity. */
+  su2double kt{0.0};              /*!< \brief Thermal conductivity. */
   su2double dktdrhoT{0.0};        /*!< \brief Partial derivative of conductivity w.r.t. density. */
   su2double dktdTRho{0.0};        /*!< \brief Partial derivative of conductivity w.r.t. temperature. */
   su2double massDiffusivity{0.0}; /*!< \brief Mass Diffusivity */
@@ -195,7 +195,7 @@ class CFluidModel {
   /*!
    * \brief Compute chemical source term for species.
    */
-  virtual void ComputeChemicalSourceTerm() {};
+  virtual void ComputeChemicalSourceTerm(){};
 
   /*!
    * \brief Get Chemical source term species.

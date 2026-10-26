@@ -25,7 +25,6 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #pragma once
 
 #include "CFEM_DG_EulerSolver.hpp"
@@ -38,57 +37,53 @@
  * \version 8.5.0 "Harrier"
  */
 class CFEMDGNSSolver final : public CFEMDGEulerSolver {
-private:
+ private:
   su2double viscosityInf; /*!< \brief Viscosity at the infinity. */
   su2double tkeInf;       /*!< \brief Turbulent kinetic energy at the infinity. */
   su2double prandtlLam,   /*!< \brief Laminar Prandtl number. */
-  prandtlTurb;            /*!< \brief Turbulent Prandtl number. */
+      prandtlTurb;        /*!< \brief Turbulent Prandtl number. */
 
-  CSGSModel *sgsModel;     /*!< \brief LES Subgrid Scale model. */
-  bool sgsModelUsed;       /*!< \brief Whether or not an LES Subgrid Scale model is used. */
+  CSGSModel* sgsModel; /*!< \brief LES Subgrid Scale model. */
+  bool sgsModelUsed;   /*!< \brief Whether or not an LES Subgrid Scale model is used. */
 
-  su2double
-  *clVisc,                 /*!< \brief Lift coefficient (viscous contribution) for each boundary. */
-  *cdVisc,                 /*!< \brief Drag coefficient (viscous contribution) for each boundary. */
-  *csfVisc,                /*!< \brief Side force coefficient (viscous contribution) for each boundary. */
-  *cMxVisc,                /*!< \brief Moment x coefficient (viscous contribution) for each boundary. */
-  *cMyVisc,                /*!< \brief Moment y coefficient (viscous contribution) for each boundary. */
-  *cMzVisc,                /*!< \brief Moment z coefficient (viscous contribution) for each boundary. */
-  *cFxVisc,                /*!< \brief Force x coefficient (viscous contribution) for each boundary. */
-  *cFyVisc,                /*!< \brief Force y coefficient (viscous contribution) for each boundary. */
-  *cFzVisc,                /*!< \brief Force z coefficient (viscous contribution) for each boundary. */
-  *cEffVisc,               /*!< \brief Efficiency (Cl/Cd) (Viscous contribution) for each boundary. */
-  *surfaceCLVisc,         /*!< \brief Lift coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCDVisc,         /*!< \brief Drag coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCSFVisc,        /*!< \brief Side-force coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCEffVisc,       /*!< \brief Side-force coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCFxVisc,        /*!< \brief Force x coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCFyVisc,        /*!< \brief Force y coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCFzVisc,        /*!< \brief Force z coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCMxVisc,        /*!< \brief Moment x coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCMyVisc,        /*!< \brief Moment y coefficient (viscous contribution) for each monitoring surface. */
-  *surfaceCMzVisc,        /*!< \brief Moment z coefficient (viscous contribution) for each monitoring surface. */
-  *heatVisc,               /*!< \brief Heat load (viscous contribution) for each boundary. */
-  *maxHeatFluxVisc;        /*!< \brief Maximum heat flux (viscous contribution) for each boundary. */
+  su2double *clVisc,    /*!< \brief Lift coefficient (viscous contribution) for each boundary. */
+      *cdVisc,          /*!< \brief Drag coefficient (viscous contribution) for each boundary. */
+      *csfVisc,         /*!< \brief Side force coefficient (viscous contribution) for each boundary. */
+      *cMxVisc,         /*!< \brief Moment x coefficient (viscous contribution) for each boundary. */
+      *cMyVisc,         /*!< \brief Moment y coefficient (viscous contribution) for each boundary. */
+      *cMzVisc,         /*!< \brief Moment z coefficient (viscous contribution) for each boundary. */
+      *cFxVisc,         /*!< \brief Force x coefficient (viscous contribution) for each boundary. */
+      *cFyVisc,         /*!< \brief Force y coefficient (viscous contribution) for each boundary. */
+      *cFzVisc,         /*!< \brief Force z coefficient (viscous contribution) for each boundary. */
+      *cEffVisc,        /*!< \brief Efficiency (Cl/Cd) (Viscous contribution) for each boundary. */
+      *surfaceCLVisc,   /*!< \brief Lift coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCDVisc,   /*!< \brief Drag coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCSFVisc,  /*!< \brief Side-force coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCEffVisc, /*!< \brief Side-force coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCFxVisc,  /*!< \brief Force x coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCFyVisc,  /*!< \brief Force y coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCFzVisc,  /*!< \brief Force z coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCMxVisc,  /*!< \brief Moment x coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCMyVisc,  /*!< \brief Moment y coefficient (viscous contribution) for each monitoring surface. */
+      *surfaceCMzVisc,  /*!< \brief Moment z coefficient (viscous contribution) for each monitoring surface. */
+      *heatVisc,        /*!< \brief Heat load (viscous contribution) for each boundary. */
+      *maxHeatFluxVisc; /*!< \brief Maximum heat flux (viscous contribution) for each boundary. */
 
-  su2double
-  allBoundCDVisc,         /*!< \brief Drag coefficient (viscous contribution) for all the boundaries. */
-  allBoundCLVisc,         /*!< \brief Lift coefficient (viscous contribution) for all the boundaries. */
-  allBoundCSFVisc,        /*!< \brief Sideforce coefficient (viscous contribution) for all the boundaries. */
-  allBoundCMxVisc,        /*!< \brief Moment x coefficient (inviscid contribution) for all the boundaries. */
-  allBoundCMyVisc,        /*!< \brief Moment y coefficient (inviscid contribution) for all the boundaries. */
-  allBoundCMzVisc,        /*!< \brief Moment z coefficient (inviscid contribution) for all the boundaries. */
-  allBoundCEffVisc,       /*!< \brief Efficient coefficient (Viscous contribution) for all the boundaries. */
-  allBoundCFxVisc,        /*!< \brief Force x coefficient (inviscid contribution) for all the boundaries. */
-  allBoundCFyVisc,        /*!< \brief Force y coefficient (inviscid contribution) for all the boundaries. */
-  allBoundCFzVisc,        /*!< \brief Force z coefficient (inviscid contribution) for all the boundaries. */
-  allBoundHeatFluxVisc,     /*!< \brief Heat load (viscous contribution) for all the boundaries. */
-  allBoundMaxHeatFluxVisc;  /*!< \brief Maximum heat flux (viscous contribution) for all boundaries. */
-  su2double strainMagMax,
-  omegaMax;                  /*!< \brief Maximum Strain Rate magnitude and Omega. */
+  su2double allBoundCDVisc,         /*!< \brief Drag coefficient (viscous contribution) for all the boundaries. */
+      allBoundCLVisc,               /*!< \brief Lift coefficient (viscous contribution) for all the boundaries. */
+      allBoundCSFVisc,              /*!< \brief Sideforce coefficient (viscous contribution) for all the boundaries. */
+      allBoundCMxVisc,              /*!< \brief Moment x coefficient (inviscid contribution) for all the boundaries. */
+      allBoundCMyVisc,              /*!< \brief Moment y coefficient (inviscid contribution) for all the boundaries. */
+      allBoundCMzVisc,              /*!< \brief Moment z coefficient (inviscid contribution) for all the boundaries. */
+      allBoundCEffVisc,             /*!< \brief Efficient coefficient (Viscous contribution) for all the boundaries. */
+      allBoundCFxVisc,              /*!< \brief Force x coefficient (inviscid contribution) for all the boundaries. */
+      allBoundCFyVisc,              /*!< \brief Force y coefficient (inviscid contribution) for all the boundaries. */
+      allBoundCFzVisc,              /*!< \brief Force z coefficient (inviscid contribution) for all the boundaries. */
+      allBoundHeatFluxVisc,         /*!< \brief Heat load (viscous contribution) for all the boundaries. */
+      allBoundMaxHeatFluxVisc;      /*!< \brief Maximum heat flux (viscous contribution) for all boundaries. */
+  su2double strainMagMax, omegaMax; /*!< \brief Maximum Strain Rate magnitude and Omega. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -99,7 +94,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEMDGNSSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
+  CFEMDGNSSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -114,11 +109,8 @@ public:
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Value of the current iteration.
    */
-  void SetTimeStep(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned long iteration) override;
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) override;
 
   /*!
    * \brief Compute the artificial viscosity for shock capturing in DG.
@@ -127,10 +119,8 @@ public:
    * \param[in]  elemEnd   - End index (not included) of the element range to be computed.
    * \param[out] workArray - Work array.
    */
-  void ShockCapturingDG(CConfig             *config,
-                          const unsigned long elemBeg,
-                          const unsigned long elemEnd,
-                          su2double           *workArray) override;
+  void ShockCapturingDG(CConfig* config, const unsigned long elemBeg, const unsigned long elemEnd,
+                        su2double* workArray) override;
 
   /*!
    * \brief Per-Olof Persson's method for capturing shock in DG
@@ -138,9 +128,7 @@ public:
    * \param[in]  elemEnd   - End index (not included) of the element range to be computed.
    * \param[out] workArray - Work array.
    */
-  void ShockCapturingDGPersson(const unsigned long elemBeg,
-                                  const unsigned long elemEnd,
-                                  su2double           *workArray);
+  void ShockCapturingDGPersson(const unsigned long elemBeg, const unsigned long elemEnd, su2double* workArray);
 
   /*!
    * \brief Compute the volume contributions to the spatial residual.
@@ -149,10 +137,8 @@ public:
    * \param[in]  elemEnd   - End index (not included) of the element range to be computed.
    * \param[out] workArray - Work array.
    */
-  void VolumeResidual(CConfig             *config,
-                       const unsigned long elemBeg,
-                       const unsigned long elemEnd,
-                       su2double           *workArray) override;
+  void VolumeResidual(CConfig* config, const unsigned long elemBeg, const unsigned long elemEnd,
+                      su2double* workArray) override;
 
   /*!
    * \brief Compute the spatial residual for the given range of faces.
@@ -164,12 +150,8 @@ public:
    * \param[in]     numerics    - Description of the numerical method.
    * \param[out]    workArray   - Work array.
    */
-  void ResidualFaces(CConfig             *config,
-                     const unsigned long indFaceBeg,
-                     const unsigned long indFaceEnd,
-                     unsigned long       &indResFaces,
-                     CNumerics           *numerics,
-                     su2double           *workArray) override;
+  void ResidualFaces(CConfig* config, const unsigned long indFaceBeg, const unsigned long indFaceEnd,
+                     unsigned long& indResFaces, CNumerics* numerics, su2double* workArray) override;
 
   /*!
    * \brief Impose via the residual the Euler wall boundary condition.
@@ -183,13 +165,9 @@ public:
    * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray - Work array.
    */
-  void BC_Euler_Wall(CConfig                  *config,
-                     const unsigned long      surfElemBeg,
-                     const unsigned long      surfElemEnd,
-                     const CSurfaceElementFEM *surfElem,
-                     su2double                *resFaces,
-                     CNumerics                *convNumerics,
-                     su2double                *workArray) override;
+  void BC_Euler_Wall(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                     const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                     su2double* workArray) override;
 
   /*!
    * \brief Impose the far-field boundary condition.
@@ -203,13 +181,9 @@ public:
    * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
-  void BC_Far_Field(CConfig                  *config,
-                    const unsigned long      surfElemBeg,
-                    const unsigned long      surfElemEnd,
-                    const CSurfaceElementFEM *surfElem,
-                    su2double                *resFaces,
-                    CNumerics                *convNumerics,
-                    su2double                *workArray) override;
+  void BC_Far_Field(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                    const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                    su2double* workArray) override;
 
   /*!
    * \brief Impose the symmetry boundary condition using the residual.
@@ -223,33 +197,25 @@ public:
    * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
-  void BC_Sym_Plane(CConfig                  *config,
-                    const unsigned long      surfElemBeg,
-                    const unsigned long      surfElemEnd,
-                    const CSurfaceElementFEM *surfElem,
-                    su2double                *resFaces,
-                    CNumerics                *convNumerics,
-                    su2double                *workArray) override;
+  void BC_Sym_Plane(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                    const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                    su2double* workArray) override;
 
- /*!
-   * \brief Impose the supersonic outlet boundary condition.
-   * \param[in]  config        - Definition of the particular problem.
-   * \param[in]  surfElemBeg   - Start index in the list of surface elements.
-   * \param[in]  surfElemEnd   - End index (not included) in the list of surface elements.
-   * \param[in]  surfElem      - Array of surface elements for which the boundary
-                                 conditions must be imposed.
-   * \param[out] resFaces      - Array where the residual contribution from the
-                                 surface elements must be stored.
-   * \param[in]  convNumerics - Description of the numerical method.
-   * \param[out] workArray     - Work array.
-   */
-  void BC_Supersonic_Outlet(CConfig                  *config,
-                            const unsigned long      surfElemBeg,
-                            const unsigned long      surfElemEnd,
-                            const CSurfaceElementFEM *surfElem,
-                            su2double                *resFaces,
-                            CNumerics                *convNumerics,
-                            su2double                *workArray) override;
+  /*!
+    * \brief Impose the supersonic outlet boundary condition.
+    * \param[in]  config        - Definition of the particular problem.
+    * \param[in]  surfElemBeg   - Start index in the list of surface elements.
+    * \param[in]  surfElemEnd   - End index (not included) in the list of surface elements.
+    * \param[in]  surfElem      - Array of surface elements for which the boundary
+                                  conditions must be imposed.
+    * \param[out] resFaces      - Array where the residual contribution from the
+                                  surface elements must be stored.
+    * \param[in]  convNumerics - Description of the numerical method.
+    * \param[out] workArray     - Work array.
+    */
+  void BC_Supersonic_Outlet(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                            const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                            su2double* workArray) override;
 
   /*!
    * \brief Impose the subsonic inlet boundary condition.
@@ -264,14 +230,9 @@ public:
    * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
-  void BC_Inlet(CConfig                  *config,
-                const unsigned long      surfElemBeg,
-                const unsigned long      surfElemEnd,
-                const CSurfaceElementFEM *surfElem,
-                su2double                *resFaces,
-                CNumerics                *convNumerics,
-                unsigned short           marker,
-                su2double                *workArray) override;
+  void BC_Inlet(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics, unsigned short marker,
+                su2double* workArray) override;
 
   /*!
    * \brief Impose the outlet boundary condition.
@@ -286,14 +247,9 @@ public:
    * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
-  void BC_Outlet(CConfig                  *config,
-                 const unsigned long      surfElemBeg,
-                 const unsigned long      surfElemEnd,
-                 const CSurfaceElementFEM *surfElem,
-                 su2double                *resFaces,
-                 CNumerics                *convNumerics,
-                 unsigned short           marker,
-                 su2double                *workArray) override;
+  void BC_Outlet(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                 const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                 unsigned short marker, su2double* workArray) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
@@ -308,14 +264,9 @@ public:
    * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
-  void BC_HeatFlux_Wall(CConfig                  *config,
-                        const unsigned long      surfElemBeg,
-                        const unsigned long      surfElemEnd,
-                        const CSurfaceElementFEM *surfElem,
-                        su2double                *resFaces,
-                        CNumerics                *convNumerics,
-                        unsigned short           marker,
-                        su2double                *workArray) override;
+  void BC_HeatFlux_Wall(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                        const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                        unsigned short marker, su2double* workArray) override;
 
   /*!
    * \brief Impose an isothermal condition at the wall.
@@ -330,14 +281,9 @@ public:
    * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
-  void BC_Isothermal_Wall(CConfig                  *config,
-                          const unsigned long      surfElemBeg,
-                          const unsigned long      surfElemEnd,
-                          const CSurfaceElementFEM *surfElem,
-                          su2double                *resFaces,
-                          CNumerics                *convNumerics,
-                          unsigned short           marker,
-                          su2double                *workArray) override;
+  void BC_Isothermal_Wall(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                          const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                          unsigned short marker, su2double* workArray) override;
 
   /*!
    * \brief Impose the boundary condition using characteristic reconstruction.
@@ -352,14 +298,9 @@ public:
    * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
-  void BC_Riemann(CConfig                  *config,
-                  const unsigned long      surfElemBeg,
-                  const unsigned long      surfElemEnd,
-                  const CSurfaceElementFEM *surfElem,
-                  su2double                *resFaces,
-                  CNumerics                *convNumerics,
-                  unsigned short           marker,
-                  su2double                *workArray) override;
+  void BC_Riemann(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                  const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                  unsigned short marker, su2double* workArray) override;
 
   /*!
    * \brief Impose the user customized boundary condition.
@@ -373,13 +314,9 @@ public:
    * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
-  void BC_Custom(CConfig                  *config,
-                 const unsigned long      surfElemBeg,
-                 const unsigned long      surfElemEnd,
-                 const CSurfaceElementFEM *surfElem,
-                 su2double                *resFaces,
-                 CNumerics                *convNumerics,
-                 su2double                *workArray) override;
+  void BC_Custom(CConfig* config, const unsigned long surfElemBeg, const unsigned long surfElemEnd,
+                 const CSurfaceElementFEM* surfElem, su2double* resFaces, CNumerics* convNumerics,
+                 su2double* workArray) override;
 
   /*!
    * \brief Compute the viscosity at the infinity.
@@ -451,8 +388,7 @@ public:
    */
   inline su2double GetStrainMagMax(void) const override { return strainMagMax; }
 
-private:
-
+ private:
   /*!
    * \brief Function, which computes the spatial residual of the ADER-DG
             predictor step for the given volume element and solution using an
@@ -470,38 +406,30 @@ private:
                            function.
    * \param[out] work    - Work array.
    */
-  void ADERDGAliasedPredictorResidual2D(CConfig              *config,
-                                           CVolumeElementFEM    *elem,
-                                           const su2double      *sol,
-                                           const unsigned short nSimul,
-                                           const unsigned short nPad,
-                                           su2double            *res,
-                                           su2double            *work) override;
+  void ADERDGAliasedPredictorResidual2D(CConfig* config, CVolumeElementFEM* elem, const su2double* sol,
+                                        const unsigned short nSimul, const unsigned short nPad, su2double* res,
+                                        su2double* work) override;
 
-/*!
-   * \brief Function, which computes the spatial residual of the ADER-DG
-            predictor step for the given volume element and solution using an
-            aliased discretization in 3D.
-   * \param[in]  config  - Definition of the particular problem.
-   * \param[in]  elem    - Volume element for which the spatial residual of the
-                           predictor step must be computed.
-   * \param[in]  sol     - Solution for which the residual must be computed.
-   * \param[in]  nSimul  - Number of entities (typically time integration points)
-                           that are treated simultaneously.
-   * \param[in]  nPad    - Padded N value in the matrix multiplications to
-                           obtain better performance. The solution sol is stored
-                           with this padded value to avoid a memcpy.
-   * \param[out] res     - Residual of the spatial DOFs to be computed by this
-                           function.
-   * \param[out] work    - Work array.
-   */
-  void ADERDGAliasedPredictorResidual3D(CConfig              *config,
-                                           CVolumeElementFEM    *elem,
-                                           const su2double      *sol,
-                                           const unsigned short nSimul,
-                                           const unsigned short nPad,
-                                           su2double            *res,
-                                           su2double            *work) override;
+  /*!
+     * \brief Function, which computes the spatial residual of the ADER-DG
+              predictor step for the given volume element and solution using an
+              aliased discretization in 3D.
+     * \param[in]  config  - Definition of the particular problem.
+     * \param[in]  elem    - Volume element for which the spatial residual of the
+                             predictor step must be computed.
+     * \param[in]  sol     - Solution for which the residual must be computed.
+     * \param[in]  nSimul  - Number of entities (typically time integration points)
+                             that are treated simultaneously.
+     * \param[in]  nPad    - Padded N value in the matrix multiplications to
+                             obtain better performance. The solution sol is stored
+                             with this padded value to avoid a memcpy.
+     * \param[out] res     - Residual of the spatial DOFs to be computed by this
+                             function.
+     * \param[out] work    - Work array.
+     */
+  void ADERDGAliasedPredictorResidual3D(CConfig* config, CVolumeElementFEM* elem, const su2double* sol,
+                                        const unsigned short nSimul, const unsigned short nPad, su2double* res,
+                                        su2double* work) override;
   /*!
    * \brief Function, which computes the spatial residual of the ADER-DG
             predictor step for the given volume element and solution using a
@@ -519,13 +447,9 @@ private:
                            function.
    * \param[out] work    - Work array.
    */
-  void ADERDGNonAliasedPredictorResidual2D(CConfig              *config,
-                                              CVolumeElementFEM    *elem,
-                                              const su2double      *sol,
-                                              const unsigned short nSimul,
-                                              const unsigned short nPad,
-                                              su2double            *res,
-                                              su2double            *work) override;
+  void ADERDGNonAliasedPredictorResidual2D(CConfig* config, CVolumeElementFEM* elem, const su2double* sol,
+                                           const unsigned short nSimul, const unsigned short nPad, su2double* res,
+                                           su2double* work) override;
 
   /*!
    * \brief Function, which computes the spatial residual of the ADER-DG
@@ -544,13 +468,9 @@ private:
                            function.
    * \param[out] work    - Work array.
    */
-  void ADERDGNonAliasedPredictorResidual3D(CConfig              *config,
-                                              CVolumeElementFEM    *elem,
-                                              const su2double      *sol,
-                                              const unsigned short nSimul,
-                                              const unsigned short nPad,
-                                              su2double            *res,
-                                              su2double            *work) override;
+  void ADERDGNonAliasedPredictorResidual3D(CConfig* config, CVolumeElementFEM* elem, const su2double* sol,
+                                           const unsigned short nSimul, const unsigned short nPad, su2double* res,
+                                           su2double* work) override;
   /*!
    * \brief Function to compute the penalty terms in the integration
             points of a face.
@@ -573,20 +493,11 @@ private:
                                        contain the normals.
    * \param[out] penaltyFluxes       - Penalty fluxes in the integration points.
    */
-  void PenaltyTermsFluxFace(const unsigned short indFaceChunk,
-                            const unsigned short nInt,
-                            const unsigned short nPad,
-                            const su2double      *solInt0,
-                            const su2double      *solInt1,
-                            const su2double      *viscosityInt0,
-                            const su2double      *viscosityInt1,
-                            const su2double      *kOverCvInt0,
-                            const su2double      *kOverCvInt1,
-                            const su2double      constPenFace,
-                            const su2double      lenScale0,
-                            const su2double      lenScale1,
-                            const su2double      *metricNormalsFace,
-                                  su2double      *penaltyFluxes);
+  void PenaltyTermsFluxFace(const unsigned short indFaceChunk, const unsigned short nInt, const unsigned short nPad,
+                            const su2double* solInt0, const su2double* solInt1, const su2double* viscosityInt0,
+                            const su2double* viscosityInt1, const su2double* kOverCvInt0, const su2double* kOverCvInt1,
+                            const su2double constPenFace, const su2double lenScale0, const su2double lenScale1,
+                            const su2double* metricNormalsFace, su2double* penaltyFluxes);
 
   /*!
    * \brief Function, which performs the treatment of the boundary faces for
@@ -615,21 +526,12 @@ private:
    * \param[in,out] wallModel              - Possible pointer to the wall model treatment.
                                              NULL pointer indicates no wall model treatment.
    */
-  void ViscousBoundaryFacesBCTreatment(CConfig                  *config,
-                                       CNumerics                *convNumerics,
-                                       const unsigned short     nFaceSimul,
-                                       const unsigned short     nPad,
-                                       const su2double          wallHeatFlux,
-                                       const bool               heatFluxPrescribed,
-                                       const su2double          wallTemperature,
-                                       const bool               temperaturePrescribed,
-                                       const CSurfaceElementFEM *surfElem,
-                                       const su2double          *solIntL,
-                                       const su2double          *solIntR,
-                                             su2double          *workArray,
-                                             su2double          *resFaces,
-                                             unsigned long      &indResFaces,
-                                             CWallModel         *wallModel);
+  void ViscousBoundaryFacesBCTreatment(CConfig* config, CNumerics* convNumerics, const unsigned short nFaceSimul,
+                                       const unsigned short nPad, const su2double wallHeatFlux,
+                                       const bool heatFluxPrescribed, const su2double wallTemperature,
+                                       const bool temperaturePrescribed, const CSurfaceElementFEM* surfElem,
+                                       const su2double* solIntL, const su2double* solIntR, su2double* workArray,
+                                       su2double* resFaces, unsigned long& indResFaces, CWallModel* wallModel);
 
   /*!
    * \brief Function, which computes the viscous fluxes in the integration
@@ -661,21 +563,12 @@ private:
    * \param[out] kOverCvInt           - To be computed thermal conductivity in the
                                         integration points.
    */
-  void ComputeViscousFluxesBoundaryFaces(CConfig                  *config,
-                                         const unsigned short     nFaceSimul,
-                                         const unsigned short     nPad,
-                                         const unsigned short     nInt,
-                                         const unsigned short     nDOFsElem,
-                                         const su2double          wallHeatFlux,
-                                         const bool               heatFluxPrescribed,
-                                         const su2double          *derBasisElem,
-                                         const CSurfaceElementFEM *surfElem,
-                                         const su2double          *solIntL,
-                                               su2double          *solElem,
-                                               su2double          *gradSolInt,
-                                               su2double          *viscFluxes,
-                                               su2double          *viscosityInt,
-                                               su2double          *kOverCvInt);
+  void ComputeViscousFluxesBoundaryFaces(CConfig* config, const unsigned short nFaceSimul, const unsigned short nPad,
+                                         const unsigned short nInt, const unsigned short nDOFsElem,
+                                         const su2double wallHeatFlux, const bool heatFluxPrescribed,
+                                         const su2double* derBasisElem, const CSurfaceElementFEM* surfElem,
+                                         const su2double* solIntL, su2double* solElem, su2double* gradSolInt,
+                                         su2double* viscFluxes, su2double* viscosityInt, su2double* kOverCvInt);
 
   /*!
    * \brief Function, which computes the viscous fluxes in the integration
@@ -704,21 +597,12 @@ private:
                                           integration points.
    * \param[in,out] wallModel           - Pointer to the wall model treatment.
    */
-  void WallTreatmentViscousFluxes(CConfig                  *config,
-                                  const unsigned short     nFaceSimul,
-                                  const unsigned short     nPad,
-                                  const unsigned short     nInt,
-                                  const su2double          wallHeatFlux,
-                                  const bool               heatFluxPrescribed,
-                                  const su2double          wallTemperature,
-                                  const bool               temperaturePrescribed,
-                                  const CSurfaceElementFEM *surfElem,
-                                  const su2double          *solIntL,
-                                        su2double          *workArray,
-                                        su2double          *viscFluxes,
-                                        su2double          *viscosityInt,
-                                        su2double          *kOverCvInt,
-                                        CWallModel         *wallModel);
+  void WallTreatmentViscousFluxes(CConfig* config, const unsigned short nFaceSimul, const unsigned short nPad,
+                                  const unsigned short nInt, const su2double wallHeatFlux,
+                                  const bool heatFluxPrescribed, const su2double wallTemperature,
+                                  const bool temperaturePrescribed, const CSurfaceElementFEM* surfElem,
+                                  const su2double* solIntL, su2double* workArray, su2double* viscFluxes,
+                                  su2double* viscosityInt, su2double* kOverCvInt, CWallModel* wallModel);
 
   /*!
    * \brief Function, which computes the residual contribution from a boundary
@@ -749,20 +633,11 @@ private:
                                     should be stored. It is updated in the function
                                     for the next boundary element.
    */
-  void ResidualViscousBoundaryFace(CConfig                  *config,
-                                   CNumerics                *convNumerics,
-                                   const unsigned short     nFaceSimul,
-                                   const unsigned short     nPad,
-                                   const CSurfaceElementFEM *surfElem,
-                                   const su2double          *solInt0,
-                                   const su2double          *solInt1,
-                                   su2double                *paramFluxes,
-                                   su2double                *fluxes,
-                                   su2double                *viscFluxes,
-                                   const su2double          *viscosityInt,
-                                   const su2double          *kOverCvInt,
-                                   su2double                *resFaces,
-                                   unsigned long            &indResFaces);
+  void ResidualViscousBoundaryFace(CConfig* config, CNumerics* convNumerics, const unsigned short nFaceSimul,
+                                   const unsigned short nPad, const CSurfaceElementFEM* surfElem,
+                                   const su2double* solInt0, const su2double* solInt1, su2double* paramFluxes,
+                                   su2double* fluxes, su2double* viscFluxes, const su2double* viscosityInt,
+                                   const su2double* kOverCvInt, su2double* resFaces, unsigned long& indResFaces);
 
   /*!
    * \brief Function to compute the symmetrizing terms in the integration
@@ -783,17 +658,10 @@ private:
                                      contain the normals.
    * \param[out] symmFluxes        - Symmetrizing fluxes in the integration points.
    */
-  void SymmetrizingFluxesFace(const unsigned short indFaceChunk,
-                              const unsigned short nInt,
-                              const unsigned short nPad,
-                              const su2double      *solInt0,
-                              const su2double      *solInt1,
-                              const su2double      *viscosityInt0,
-                              const su2double      *viscosityInt1,
-                              const su2double      *kOverCvInt0,
-                              const su2double      *kOverCvInt1,
-                              const su2double      *metricNormalsFace,
-                                    su2double      *symmFluxes);
+  void SymmetrizingFluxesFace(const unsigned short indFaceChunk, const unsigned short nInt, const unsigned short nPad,
+                              const su2double* solInt0, const su2double* solInt1, const su2double* viscosityInt0,
+                              const su2double* viscosityInt1, const su2double* kOverCvInt0,
+                              const su2double* kOverCvInt1, const su2double* metricNormalsFace, su2double* symmFluxes);
 
   /*!
    * \brief Function, which transforms the symmetrizing fluxes in the integration points
@@ -812,14 +680,9 @@ private:
                                   the face.
    * \param[out] paramFluxes    - Parametric fluxes in the integration points.
    */
-  void TransformSymmetrizingFluxes(const unsigned short indFaceChunk,
-                                   const unsigned short nInt,
-                                   const unsigned short nPad,
-                                   const su2double      halfTheta,
-                                   const su2double      *symmFluxes,
-                                   const su2double      *weights,
-                                   const su2double      *metricCoorFace,
-                                         su2double      *paramFluxes);
+  void TransformSymmetrizingFluxes(const unsigned short indFaceChunk, const unsigned short nInt,
+                                   const unsigned short nPad, const su2double halfTheta, const su2double* symmFluxes,
+                                   const su2double* weights, const su2double* metricCoorFace, su2double* paramFluxes);
 
   /*!
    * \brief Function to compute the viscous normal fluxes in the integration points of a face.
@@ -846,20 +709,12 @@ private:
    * \param[out]  kOverCvInt          - Thermal conductivity over Cv in the integration points,
                                         which is needed for other terms in the discretization.
    */
-  void ViscousNormalFluxFace(const CVolumeElementFEM *adjVolElem,
-                             const unsigned short    indFaceChunk,
-                             const unsigned short    nInt,
-                             const unsigned short    nPad,
-                             const su2double         wallHeatFlux,
-                             const bool              heatFluxPrescribed,
-                             const su2double         *solInt,
-                             const su2double         *gradSolInt,
-                             const su2double         *metricCoorDerivFace,
-                             const su2double         *metricNormalsFace,
-                             const su2double         *wallDistanceInt,
-                                   su2double         *viscNormFluxes,
-                                   su2double         *viscosityInt,
-                                   su2double         *kOverCvInt);
+  void ViscousNormalFluxFace(const CVolumeElementFEM* adjVolElem, const unsigned short indFaceChunk,
+                             const unsigned short nInt, const unsigned short nPad, const su2double wallHeatFlux,
+                             const bool heatFluxPrescribed, const su2double* solInt, const su2double* gradSolInt,
+                             const su2double* metricCoorDerivFace, const su2double* metricNormalsFace,
+                             const su2double* wallDistanceInt, su2double* viscNormFluxes, su2double* viscosityInt,
+                             su2double* kOverCvInt);
 
   /*!
    * \brief Function to compute the viscous normal flux in one integration point for a
@@ -878,16 +733,11 @@ private:
    * \param[out] kOverCv       - Total thermal conductivity over Cv, to be computed.
    * \param[out] normalFlux    - Viscous normal flux, to be computed.
    */
-  void ViscousNormalFluxIntegrationPoint2D(const su2double *sol,
-                                            const su2double solGradCart[4][2],
-                                            const su2double *normal,
-                                            const su2double heatFlux,
-                                            const su2double factHeatFlux,
-                                            const su2double wallDist,
-                                            const su2double lenScaleLES,
-                                                  su2double &viscosity,
-                                                  su2double &kOverCv,
-                                                  su2double *normalFlux);
+  void ViscousNormalFluxIntegrationPoint2D(const su2double* sol, const su2double solGradCart[4][2],
+                                           const su2double* normal, const su2double heatFlux,
+                                           const su2double factHeatFlux, const su2double wallDist,
+                                           const su2double lenScaleLES, su2double& viscosity, su2double& kOverCv,
+                                           su2double* normalFlux);
 
   /*!
    * \brief Function to compute the viscous normal flux in one integration point for a
@@ -906,14 +756,9 @@ private:
    * \param[out] kOverCv       - Total thermal conductivity over Cv, to be computed.
    * \param[out] normalFlux    - Viscous normal flux, to be computed.
    */
-  void ViscousNormalFluxIntegrationPoint3D(const su2double *sol,
-                                            const su2double solGradCart[5][3],
-                                            const su2double *normal,
-                                            const su2double heatFlux,
-                                            const su2double factHeatFlux,
-                                            const su2double wallDist,
-                                            const su2double lenScaleLES,
-                                                  su2double &viscosity,
-                                                  su2double &kOverCv,
-                                                  su2double *normalFlux);
+  void ViscousNormalFluxIntegrationPoint3D(const su2double* sol, const su2double solGradCart[5][3],
+                                           const su2double* normal, const su2double heatFlux,
+                                           const su2double factHeatFlux, const su2double wallDist,
+                                           const su2double lenScaleLES, su2double& viscosity, su2double& kOverCv,
+                                           su2double* normalFlux);
 };

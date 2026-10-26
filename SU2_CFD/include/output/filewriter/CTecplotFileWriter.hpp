@@ -28,13 +28,11 @@
 #pragma once
 #include "CFileWriter.hpp"
 
-class CTecplotFileWriter final: public CFileWriter{
-
+class CTecplotFileWriter final : public CFileWriter {
   unsigned long timeIter;  //!< Current value of the time iteration
-  su2double timeStep;       //!< Current value of the time step
+  su2double timeStep;      //!< Current value of the time step
 
-public:
-
+ public:
   /*!
    * \brief File extension
    */
@@ -46,8 +44,7 @@ public:
    * \param[in] valTimeIter - The current time iteration
    * \param[in] valTimeStep - The current physical time step value
    */
-  CTecplotFileWriter(CParallelDataSorter* valDataSorter,
-                     unsigned long valTimeIter, su2double valTimeStep);
+  CTecplotFileWriter(CParallelDataSorter* valDataSorter, unsigned long valTimeIter, su2double valTimeStep);
 
   /*!
    * \brief Destructor
@@ -58,7 +55,5 @@ public:
    * \brief Write sorted data to file in tecplot ASCII file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };
-

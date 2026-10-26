@@ -43,11 +43,9 @@
 /*--- AD workaround for a cmath function not defined in CoDi. ---*/
 namespace mel {
 namespace internal {
-inline su2double hypot(const su2double& a, const su2double& b) {
-  return sqrt(a*a + b*b);
-}
-}
-}
+inline su2double hypot(const su2double& a, const su2double& b) { return sqrt(a * a + b * b); }
+}  // namespace internal
+}  // namespace mel
 #include "mel.hpp"
 
 class CGeometry;
@@ -66,47 +64,48 @@ using namespace std;
  * \ingroup Output
  */
 class COutput {
-protected:
+ protected:
   friend class CHeatOutput;
   friend class CAdjHeatOutput;
 
   /*----------------------------- General ----------------------------*/
 
-  const int rank;     /*!< \brief MPI Rank. */
-  const int size;     /*!< \brief MPI Size. */
+  const int rank; /*!< \brief MPI Rank. */
+  const int size; /*!< \brief MPI Size. */
 
-  const unsigned short nDim;   /*!< \brief Physical Dimension */
+  const unsigned short nDim; /*!< \brief Physical Dimension */
 
-  const bool multiZone;     /*!< \brief Boolean to store whether we are running a multizone problem */
-  const bool gridMovement;  /*!< \brief Boolean to store whether we have grid movement enabled */
-  const bool femOutput;     /*!< \brief Boolean to store whether we should use the FEM routines */
+  const bool multiZone;    /*!< \brief Boolean to store whether we are running a multizone problem */
+  const bool gridMovement; /*!< \brief Boolean to store whether we have grid movement enabled */
+  const bool femOutput;    /*!< \brief Boolean to store whether we should use the FEM routines */
   const bool siUnits;
   const bool usUnits;
 
   /*----------------------------- Screen and history output ----------------------------*/
 
   const unsigned short fieldWidth = 12; /*!< \brief Width of each column for the screen output (hardcoded for now) */
-  string historySep;              /*!< \brief Character which separates values in the history file */
-  bool noWriting;                 /*!< \brief Boolean indicating whether a screen/history output should be written */
-  unsigned long curTimeIter,      /*!< \brief Current value of the time iteration index */
-  curAbsTimeIter,                 /*!< \brief Current value of the time iteration index */
-  curOuterIter,                   /*!< \brief Current value of the outer iteration index */
-  curInnerIter;                   /*!< \brief Current value of the inner iteration index */
+  string historySep;                    /*!< \brief Character which separates values in the history file */
+  bool noWriting;            /*!< \brief Boolean indicating whether a screen/history output should be written */
+  unsigned long curTimeIter, /*!< \brief Current value of the time iteration index */
+      curAbsTimeIter,        /*!< \brief Current value of the time iteration index */
+      curOuterIter,          /*!< \brief Current value of the outer iteration index */
+      curInnerIter;          /*!< \brief Current value of the inner iteration index */
 
-  su2double prevStopTime;         /*!< \brief Previous stop time for iteration timing. */
+  su2double prevStopTime; /*!< \brief Previous stop time for iteration timing. */
 
-  string historyFilename;   /*!< \brief The history filename*/
-  ofstream histFile;        /*!< \brief Output file stream for the history */
+  string historyFilename; /*!< \brief The history filename*/
+  ofstream histFile;      /*!< \brief Output file stream for the history */
 
-  bool cauchyTimeConverged; /*! \brief: Flag indicating that solver is already converged. Needed for writing restart files. */
+  bool cauchyTimeConverged; /*! \brief: Flag indicating that solver is already converged. Needed for writing restart
+                               files. */
   bool maxTimeDelayActive;  /*! \brief: Flag for delaying stop at max_time with 2nd order time stepping. */
 
   /** \brief Enum to identify the screen output format. */
   enum class ScreenOutputFormat {
-    INTEGER,         /*!< \brief Integer format. Example: 34 */
-    FIXED,           /*!< \brief Format with fixed precision for floating point values. Example: 344.54  */
-    SCIENTIFIC,      /*!< \brief Scientific format for floating point values. Example: 3.4454E02 */
-    PERCENT          /*!< \brief Format with fixed precision for floating point values with a % signs. Example: 99.52% */
+    INTEGER,    /*!< \brief Integer format. Example: 34 */
+    FIXED,      /*!< \brief Format with fixed precision for floating point values. Example: 344.54  */
+    SCIENTIFIC, /*!< \brief Scientific format for floating point values. Example: 3.4454E02 */
+    PERCENT     /*!< \brief Format with fixed precision for floating point values with a % signs. Example: 99.52% */
   };
 
   /** \brief Enum to identify the screen/history field type. */
@@ -125,34 +124,38 @@ protected:
    */
   struct HistoryOutputField {
     /*! \brief The name of the field, i.e. the name that is printed in the screen or file header.*/
-    string              fieldName = "";
+    string fieldName = "";
     /*! \brief The value of the field. */
-    su2double           value = 0.0;
+    su2double value = 0.0;
     /*! \brief The format that is used to print this value to screen. */
-    ScreenOutputFormat  screenFormat = ScreenOutputFormat::FIXED;
+    ScreenOutputFormat screenFormat = ScreenOutputFormat::FIXED;
     /*! \brief The group this field belongs to. */
-    string              outputGroup  ="";
+    string outputGroup = "";
     /*! \brief The field type*/
-    HistoryFieldType     fieldType = HistoryFieldType::DEFAULT;
+    HistoryFieldType fieldType = HistoryFieldType::DEFAULT;
     /*! \brief String containing the description of the field */
-    string              description = "";
+    string description = "";
     /*! \brief Default constructor. */
     HistoryOutputField() {}
     /*! \brief Constructor to initialize all members. */
     HistoryOutputField(string valFieldName, ScreenOutputFormat valScreenFormat, string valOutputGroup,
-                       HistoryFieldType valFieldType, string valDescription):
-      fieldName(std::move(valFieldName)), value(0.0), screenFormat(valScreenFormat),
-      outputGroup(std::move(valOutputGroup)), fieldType(valFieldType), description(std::move(valDescription)){}
+                       HistoryFieldType valFieldType, string valDescription)
+        : fieldName(std::move(valFieldName)),
+          value(0.0),
+          screenFormat(valScreenFormat),
+          outputGroup(std::move(valOutputGroup)),
+          fieldType(valFieldType),
+          description(std::move(valDescription)) {}
   };
 
   /*! \brief Associative map to access data stored in the history output fields by a string identifier. */
-  std::map<string, HistoryOutputField >         historyOutputMap;
+  std::map<string, HistoryOutputField> historyOutputMap;
   /*! \brief Vector that contains the keys of the ::historyOutput_Map in the order of their insertion. */
-  std::vector<string>                           historyOutputList;
+  std::vector<string> historyOutputList;
   /*! \brief Associative map to access data stored in the history per surface output fields by a string identifier. */
-  std::map<string, vector<HistoryOutputField> > historyOutputPerSurfaceMap;
+  std::map<string, vector<HistoryOutputField>> historyOutputPerSurfaceMap;
   /*! \brief Vector that contains the keys of the ::historyOutputPerSurface_Map in the order of their insertion. */
-  std::vector<string>                           historyOutputPerSurfaceList;
+  std::vector<string> historyOutputPerSurfaceList;
 
   /*! \brief Requested history field names in the config file. */
   std::vector<string> requestedHistoryFields;
@@ -167,12 +170,12 @@ protected:
   std::vector<const su2double*> requestedHistoryFieldCache;
   std::vector<const HistoryOutputField*> requestedScreenFieldCache;
 
-  PrintingToolbox::CTablePrinter* convergenceTable;     //!< Convergence  output table structure
-  PrintingToolbox::CTablePrinter* multiZoneHeaderTable; //!< Multizone header output structure
-  PrintingToolbox::CTablePrinter* historyFileTable;     //!< Table structure for writing to history file
-  PrintingToolbox::CTablePrinter* fileWritingTable;     //!< File writing header
-  std::string multiZoneHeaderString;                    //!< Multizone header string
-  bool headerNeeded;                                    //!< Boolean that stores whether a screen header is needed
+  PrintingToolbox::CTablePrinter* convergenceTable;      //!< Convergence  output table structure
+  PrintingToolbox::CTablePrinter* multiZoneHeaderTable;  //!< Multizone header output structure
+  PrintingToolbox::CTablePrinter* historyFileTable;      //!< Table structure for writing to history file
+  PrintingToolbox::CTablePrinter* fileWritingTable;      //!< File writing header
+  std::string multiZoneHeaderString;                     //!< Multizone header string
+  bool headerNeeded;                                     //!< Boolean that stores whether a screen header is needed
 
   //! Structure to store the value of the running averages
   map<string, CWindowedAverage> windowedTimeAverages;
@@ -188,11 +191,11 @@ protected:
     bool ready = false;
 
     su2double Eval() const {
-      return mel::Eval<su2double>(expression, [&](int i) {return *symbolValues[i];});
+      return mel::Eval<su2double>(expression, [&](int i) { return *symbolValues[i]; });
     }
   };
 
-  CustomHistoryOutput customObjFunc;  /*!< \brief User-defined expression for a custom objective. */
+  CustomHistoryOutput customObjFunc; /*!< \brief User-defined expression for a custom objective. */
 
   /*! \brief Type of operation for custom outputs. */
   enum class OperationType { MACRO, FUNCTION, AREA_AVG, AREA_INT, MASSFLOW_AVG, MASSFLOW_INT, PROBE };
@@ -240,24 +243,24 @@ protected:
      with primitive indices. ---*/
     template <class Variables>
     su2double Eval(const Variables& vars) const {
-      return mel::Eval<su2double>(expression, [&](int iSymbol) {return vars(varIndices[iSymbol]);});
+      return mel::Eval<su2double>(expression, [&](int iSymbol) { return vars(varIndices[iSymbol]); });
     }
   };
 
-  std::vector<CustomOutput> customOutputs;  /*!< \brief User-defined outputs. */
+  std::vector<CustomOutput> customOutputs; /*!< \brief User-defined outputs. */
 
   /*----------------------------- Volume output ----------------------------*/
 
-  CParallelDataSorter* volumeDataSorter;        //!< Volume data sorter.
-  CParallelDataSorter* volumeDataSorterCompact; //!< Volume data sorter for compact files.
-  CParallelDataSorter* surfaceDataSorter;       //!< Surface data sorter.
+  CParallelDataSorter* volumeDataSorter;         //!< Volume data sorter.
+  CParallelDataSorter* volumeDataSorterCompact;  //!< Volume data sorter for compact files.
+  CParallelDataSorter* surfaceDataSorter;        //!< Surface data sorter.
 
   vector<string> volumeFieldNames;          //!< Vector containing the volume field names.
   vector<string> requiredVolumeFieldNames;  //!< Vector containing the minimum required volume field names.
 
-  string volumeFilename,               //!< Volume output filename.
-  surfaceFilename,                     //!< Surface output filename.
-  restartFilename;                     //!< Restart output filename.
+  string volumeFilename,  //!< Volume output filename.
+      surfaceFilename,    //!< Surface output filename.
+      restartFilename;    //!< Restart output filename.
 
   /** \brief Structure to store information for a volume output field.
    *
@@ -277,14 +280,14 @@ protected:
     /*! \brief Default constructor. */
     VolumeOutputField() = default;
     /*! \brief Constructor to initialize all members. */
-    VolumeOutputField(string valFieldName, string volumeOutputGroup, string valDescription):
-      fieldName(std::move(valFieldName)),
-      outputGroup(std::move(volumeOutputGroup)),
-      description(std::move(valDescription)) {}
+    VolumeOutputField(string valFieldName, string volumeOutputGroup, string valDescription)
+        : fieldName(std::move(valFieldName)),
+          outputGroup(std::move(volumeOutputGroup)),
+          description(std::move(valDescription)) {}
   };
 
   /*! \brief Associative map to access data stored in the volume output fields by a string identifier. */
-  std::map<string, VolumeOutputField > volumeOutputMap;
+  std::map<string, VolumeOutputField> volumeOutputMap;
   /*! \brief Vector that contains the keys of the ::volumeOutput_Map in the order of their insertion. */
   std::vector<string> volumeOutputList;
 
@@ -311,51 +314,53 @@ protected:
 
   /*----------------------------- Convergence monitoring ----------------------------*/
 
-  su2double cauchyValue,         /*!< \brief Summed value of the convergence indicator. */
-  cauchyFunc;                    /*!< \brief Current value of the convergence indicator at one iteration. */
-  unsigned short cauchyCounter; /*!< \brief Number of elements of the Cauchy serial. */
-  vector<vector<su2double> > cauchySerie;        /*!< \brief Complete Cauchy serial. */
-  unsigned long nCauchyElems;   /*!< \brief Total number of cauchy elems to monitor */
-  su2double cauchyEps;           /*!< \brief Defines the threshold when to stop the solver. */
-  su2double minLogResidual;      /*!< \brief Minimum value of the residual to reach */
-  vector<su2double> oldFunc,     /*!< \brief Old value of the coefficient. */
-  newFunc;                       /*!< \brief Current value of the coefficient. */
-  bool convergence;              /*!< \brief To indicate if the solver has converged or not. */
-  bool convergenceInterrupted;   /*!< \brief To indicate that the exit was forced by an interrupt signal instead of the convergence criteria. */
-  su2double initResidual;        /*!< \brief Initial value of the residual to evaluate the convergence level. */
-  vector<string> convFields;     /*!< \brief Name of the field to be monitored for convergence. */
+  su2double cauchyValue,                 /*!< \brief Summed value of the convergence indicator. */
+      cauchyFunc;                        /*!< \brief Current value of the convergence indicator at one iteration. */
+  unsigned short cauchyCounter;          /*!< \brief Number of elements of the Cauchy serial. */
+  vector<vector<su2double>> cauchySerie; /*!< \brief Complete Cauchy serial. */
+  unsigned long nCauchyElems;            /*!< \brief Total number of cauchy elems to monitor */
+  su2double cauchyEps;                   /*!< \brief Defines the threshold when to stop the solver. */
+  su2double minLogResidual;              /*!< \brief Minimum value of the residual to reach */
+  vector<su2double> oldFunc,             /*!< \brief Old value of the coefficient. */
+      newFunc;                           /*!< \brief Current value of the coefficient. */
+  bool convergence;                      /*!< \brief To indicate if the solver has converged or not. */
+  bool convergenceInterrupted; /*!< \brief To indicate that the exit was forced by an interrupt signal instead of the
+                                  convergence criteria. */
+  su2double initResidual;      /*!< \brief Initial value of the residual to evaluate the convergence level. */
+  vector<string> convFields;   /*!< \brief Name of the field to be monitored for convergence. */
   unsigned long convergenceStartIter = 0; /*!< \brief Iteration the convergence history is counted from. */
 
   /*----------------------------- Adaptive CFL ----------------------------*/
 
-  su2double rhoResNew,    /*!< New value of the residual for adaptive CFL routine. */
-  rhoResOld;              /*!< Old value of the residual for adaptive CFL routine. */
+  su2double rhoResNew, /*!< New value of the residual for adaptive CFL routine. */
+      rhoResOld;       /*!< Old value of the residual for adaptive CFL routine. */
 
   /*----------------------------- Time Convergence monitoring ----------------------------*/
-  vector<string> wndConvFields;                /*!< \brief Name of the field to be monitored for convergence. */
-  vector<vector<su2double> > wndCauchySerie;  /*!< \brief Complete Cauchy serial. */
-  unsigned long nWndCauchyElems;              /*!< \brief Total number of cauchy elems to monitor */
-  su2double wndCauchyEps;                      /*!< \brief Defines the threshold when to stop the solver. */
+  vector<string> wndConvFields;             /*!< \brief Name of the field to be monitored for convergence. */
+  vector<vector<su2double>> wndCauchySerie; /*!< \brief Complete Cauchy serial. */
+  unsigned long nWndCauchyElems;            /*!< \brief Total number of cauchy elems to monitor */
+  su2double wndCauchyEps;                   /*!< \brief Defines the threshold when to stop the solver. */
 
-  vector<su2double> wndOldFunc;  /*!< \brief Old value of the objective function (the function which is monitored). */
-  vector<su2double> wndNewFunc;  /*!< \brief Current value of the objective function (the function which is monitored). */
-  su2double wndCauchyFunc;       /*!< \brief Current value of the convergence indicator at one iteration. */
-  su2double wndCauchyValue;      /*!< \brief Summed value of the convergence indicator. */
-  bool timeConvergence;   /*!< \brief To indicate, if the windowed time average of the time loop has converged*/
+  vector<su2double> wndOldFunc; /*!< \brief Old value of the objective function (the function which is monitored). */
+  vector<su2double>
+      wndNewFunc;           /*!< \brief Current value of the objective function (the function which is monitored). */
+  su2double wndCauchyFunc;  /*!< \brief Current value of the convergence indicator at one iteration. */
+  su2double wndCauchyValue; /*!< \brief Summed value of the convergence indicator. */
+  bool timeConvergence;     /*!< \brief To indicate, if the windowed time average of the time loop has converged*/
 
-public:
+ public:
   /*----------------------------- Public member functions ----------------------------*/
 
   /*!
    * \brief Constructor of the class.
    */
-  COutput(const CConfig *config, unsigned short nDim, bool femOutput);
+  COutput(const CConfig* config, unsigned short nDim, bool femOutput);
 
   /*!
    * \brief Preprocess the volume output by setting the requested volume output fields.
    * \param[in] config - Definition of the particular problem.
    */
-  void PreprocessVolumeOutput(CConfig *config);
+  void PreprocessVolumeOutput(CConfig* config);
 
   /*!
    * \brief Load the data from the solvers into the data sorters and sort it for the linear partitioning.
@@ -364,14 +369,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] solverContainer - The container holding all solution data.
    */
-  void LoadData(CGeometry *geometry, CConfig *config, CSolver **solverContainer);
+  void LoadData(CGeometry* geometry, CConfig* config, CSolver** solverContainer);
 
   /*!
    * \brief Preprocess the history output by setting the history fields and opening the history file.
    * \param[in] config - Definition of the particular problem.
    * \param[in] wrt - If <TRUE> prepares history file for writing.
    */
-  void PreprocessHistoryOutput(CConfig *config, bool wrt = true);
+  void PreprocessHistoryOutput(CConfig* config, bool wrt = true);
 
   /*!
    * \brief Preprocess the history output by setting the history fields and opening the history file.
@@ -380,7 +385,7 @@ public:
    * \param[in] driverConfig - Base definition of the particular problem.
    * \param[in] wrt - If <TRUE> prepares history file for writing.
    */
-  void PreprocessMultizoneHistoryOutput(COutput **output, CConfig **config, CConfig *driverConfig, bool wrt = true);
+  void PreprocessMultizoneHistoryOutput(COutput** output, CConfig** config, CConfig* driverConfig, bool wrt = true);
 
   /*!
    * \brief Collects history data from the solvers, monitors the convergence and writes to screen and history file.
@@ -391,15 +396,15 @@ public:
    * \param[in] outerIter - Value of outer iteration index
    * \param[in] innerIter - Value of the inner iteration index
    */
-  void SetHistoryOutput(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-                         unsigned long timeIter, unsigned long outerIter, unsigned long innerIter);
+  void SetHistoryOutput(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned long timeIter,
+                        unsigned long outerIter, unsigned long innerIter);
   /*!
    * \brief Collects history data from the solvers and monitors the convergence. Does not write to screen or file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryOutput(CGeometry *geometry, CSolver **solverContainer, CConfig *config);
+  void SetHistoryOutput(CGeometry* geometry, CSolver** solverContainer, CConfig* config);
 
   /*!
    * \brief Collects history data from the solvers, monitors the convergence and writes to screen and history file.
@@ -411,10 +416,10 @@ public:
    * \param[in] innerIter - Value of the inner iteration index
    * \param[in] iInst - Index of the instance layer
    */
-  void SetHistoryOutput(CGeometry ****geometry, CSolver *****solverContainer, CConfig **config,
-                         std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf,
-                         su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, unsigned short iZone,
-                         unsigned long timeIter, unsigned long outerIter, unsigned long innerIter, unsigned short iInst);
+  void SetHistoryOutput(CGeometry**** geometry, CSolver***** solverContainer, CConfig** config,
+                        std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf,
+                        su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, unsigned short iZone,
+                        unsigned long timeIter, unsigned long outerIter, unsigned long innerIter, unsigned short iInst);
 
   /*!
    *  Collects history data from the individual output per zone,
@@ -425,53 +430,53 @@ public:
    * \param[in] timeIter - Value of the time iteration index
    * \param[in] outerIter - Value of outer iteration index
    */
-  void SetMultizoneHistoryOutput(COutput** output, CConfig **config, CConfig *driverConfig,
-                                  unsigned long timeIter, unsigned long outerIter);
+  void SetMultizoneHistoryOutput(COutput** output, CConfig** config, CConfig* driverConfig, unsigned long timeIter,
+                                 unsigned long outerIter);
 
   /*!
    * \brief Evaluates objective functions in the (multiphysics) discrete adjoint solver.
-   * \note Uses the same subroutines for objective function evaluation as SetHistoryOutput, but omits unnecessary evaluations (e.g. residuals, convergence data) to avoid AD complications.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solverContainer - Container vector with all the solutions.
-   * \param[in] config - Definition of the particular problem.
+   * \note Uses the same subroutines for objective function evaluation as SetHistoryOutput, but omits unnecessary
+   * evaluations (e.g. residuals, convergence data) to avoid AD complications. \param[in] geometry - Geometrical
+   * definition of the problem. \param[in] solverContainer - Container vector with all the solutions. \param[in] config
+   * - Definition of the particular problem.
    */
-  void SetObjectiveFunctionValues(CGeometry *geometry, CSolver **solverContainer, CConfig *config);
+  void SetObjectiveFunctionValues(CGeometry* geometry, CSolver** solverContainer, CConfig* config);
 
   /*!
    * \brief Sets the volume output filename
    * \param[in] filename - the new filename
    */
-  inline void SetVolumeFilename(string filename) {volumeFilename = filename;}
+  inline void SetVolumeFilename(string filename) { volumeFilename = filename; }
 
   /*!
    * \brief Sets the surface output filename
    * \param[in] filename - the new filename
    */
-  inline void SetSurfaceFilename(string filename) {surfaceFilename = filename;}
+  inline void SetSurfaceFilename(string filename) { surfaceFilename = filename; }
 
   /*!
    * \brief Returns the current volume filename
    * \return - The current volume filename
    */
-  inline string GetVolumeFilename() {return volumeFilename;}
+  inline string GetVolumeFilename() { return volumeFilename; }
 
   /*!
    * \brief Returns the current surface filename
    * \return - The current surface filename
    */
-  inline string GetSurfaceFilename() {return surfaceFilename;}
+  inline string GetSurfaceFilename() { return surfaceFilename; }
 
   /*!
    * \brief Sets the restart filename
    * \param[in] filename - the new filename
    */
-  inline void SetRestartFilename(string filename) {restartFilename = filename;}
+  inline void SetRestartFilename(string filename) { restartFilename = filename; }
 
   /*!
    * \brief Returns the current restart filename
    * \return - The current restart filename
    */
-  inline string GetRestartFilename() {return restartFilename;}
+  inline string GetRestartFilename() { return restartFilename; }
 
   /*!
    * \brief Set the current iteration indices
@@ -479,8 +484,8 @@ public:
    * \param[in] outerIter - Outer iteration index
    * \param[in] innerIter - Inner iteration index
    */
-  inline void SetIteration(unsigned long timeIter, unsigned long outerIter, unsigned long innerIter){
-    curTimeIter  = timeIter;
+  inline void SetIteration(unsigned long timeIter, unsigned long outerIter, unsigned long innerIter) {
+    curTimeIter = timeIter;
     curOuterIter = outerIter;
     curInnerIter = innerIter;
   }
@@ -513,18 +518,19 @@ public:
       const auto it = historyOutputMap.find(name);
       if (it == historyOutputMap.end()) continue;
       if ((it->second.fieldType != HistoryFieldType::RESIDUAL) &&
-          (it->second.fieldType != HistoryFieldType::AUTO_RESIDUAL)) continue;
+          (it->second.fieldType != HistoryFieldType::AUTO_RESIDUAL))
+        continue;
       fields.emplace_back(name, SU2_TYPE::GetValue(it->second.value));
     }
     return fields;
   }
 
- /*!
-  * \brief Get the value of particular surface history output field
-  * \param[in] field - Name of the field
-  * \param[in] iMarker - Index of the surface marker
-  * \return Value of the field
-  */
+  /*!
+   * \brief Get the value of particular surface history output field
+   * \param[in] field - Name of the field
+   * \param[in] iMarker - Index of the surface marker
+   * \return Value of the field
+   */
   su2double GetHistoryFieldValuePerSurface(const string& name, unsigned short iMarker) const {
     auto it = historyOutputPerSurfaceMap.find(name);
     if (it != historyOutputPerSurfaceMap.end()) return it->second[iMarker].value;
@@ -537,10 +543,10 @@ public:
    * \param groupname - Name of the history group
    * \return Vector containing all output fields of a group
    */
-  vector<HistoryOutputField> GetHistoryGroup(string groupname){
+  vector<HistoryOutputField> GetHistoryGroup(string groupname) {
     vector<HistoryOutputField> historyGroup;
-    for (unsigned short iField = 0; iField < historyOutputMap.size(); iField++){
-      if (historyOutputMap.at(historyOutputList[iField]).outputGroup == groupname){
+    for (unsigned short iField = 0; iField < historyOutputMap.size(); iField++) {
+      if (historyOutputMap.at(historyOutputList[iField]).outputGroup == groupname) {
         historyGroup.push_back((historyOutputMap[historyOutputList[iField]]));
       }
     }
@@ -551,25 +557,19 @@ public:
    * \brief Get the list of all output fields
    * \return Vector container all output fields
    */
-  const vector<string>& GetHistoryOutputList() const {
-    return historyOutputList;
-  }
+  const vector<string>& GetHistoryOutputList() const { return historyOutputList; }
 
   /*!
    * \brief Get the list of all per-surface fields
    * \return Vector container all output per-surface fields
    */
-  const vector<string>& GetHistoryOutputPerSurfaceList() const {
-    return historyOutputPerSurfaceList;
-  }
+  const vector<string>& GetHistoryOutputPerSurfaceList() const { return historyOutputPerSurfaceList; }
 
   /*!
    * \brief Get the map containing all output fields
    * \return Map containing all output fields
    */
-  const map<string, HistoryOutputField>& GetHistoryFields() const {
-    return historyOutputMap;
-  }
+  const map<string, HistoryOutputField>& GetHistoryFields() const { return historyOutputMap; }
 
   /*!
    * \brief Get the map containing all output per-surface fields
@@ -585,7 +585,7 @@ public:
    * \param[in] iteration - Index of the current iteration.
    * \return Boolean indicating whether the problem is converged.
    */
-  bool ConvergenceMonitoring(CConfig *config, unsigned long iteration);
+  bool ConvergenceMonitoring(CConfig* config, unsigned long iteration);
 
   /*!
    * \brief Print a summary of the convergence to screen.
@@ -596,19 +596,19 @@ public:
    * \brief Get convergence of the problem.
    * \return Boolean indicating whether the problem is converged.
    */
-  bool GetConvergence() const {return convergence;}
+  bool GetConvergence() const { return convergence; }
 
   /*!
    * \brief Get whether the exit was forced by an interrupt signal (e.g. SIGTERM) instead of the convergence criteria.
    * \return Boolean indicating whether an interrupt signal forced the exit.
    */
-  bool GetConvergenceInterrupted() const {return convergenceInterrupted;}
+  bool GetConvergenceInterrupted() const { return convergenceInterrupted; }
 
   /*!
    * \brief Set the value of the convergence flag.
    * \param[in] conv - New value of the convergence flag.
    */
-  void SetConvergence(const bool conv) {convergence = conv;}
+  void SetConvergence(const bool conv) { convergence = conv; }
 
   /*!
    * \brief  Monitor the time convergence of the specified windowed-time-averaged ouput
@@ -616,7 +616,7 @@ public:
    * \param[in] iteration - Index of the current iteration.
    * \return Boolean indicating whether the problem is converged.
    */
-  bool MonitorTimeConvergence(CConfig *config, unsigned long iteration);
+  bool MonitorTimeConvergence(CConfig* config, unsigned long iteration);
 
   /*!
    * \brief Print a list of all history output fields to screen.
@@ -637,8 +637,8 @@ public:
    * \param[in] forceWriting - If <TRUE>, writing of output files is forced without checking the output frequency.
    * \return <TRUE> if output files have been written to disk.
    */
-  bool SetResultFiles(CGeometry *geometry, CConfig *config, CSolver** solverContainer,
-                       unsigned long iter, bool forceWriting = false);
+  bool SetResultFiles(CGeometry* geometry, CConfig* config, CSolver** solverContainer, unsigned long iter,
+                      bool forceWriting = false);
 
   /*!
    * \brief Get convergence time convergence of the specified windowed-time-averaged ouput of the problem.
@@ -647,7 +647,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if Solver has converged and has run another iteration.
    */
-  bool GetCauchyCorrectedTimeConvergence(const CConfig *config);
+  bool GetCauchyCorrectedTimeConvergence(const CConfig* config);
 
   /*!
    * \brief Allocates the appropriate file writer based on the chosen format and writes sorted data to file.
@@ -656,35 +656,34 @@ public:
    * \param[in] format - The output format.
    * \param[in] fileName - The file name. If empty, the filenames are automatically determined.
    */
-  void WriteToFile(CConfig *config, CGeometry *geometry, OutputType format, string fileName = "");
+  void WriteToFile(CConfig* config, CGeometry* geometry, OutputType format, string fileName = "");
 
-protected:
-
+ protected:
   /*----------------------------- Protected member functions ----------------------------*/
 
   /*!
    * \brief Set the history file header
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryFileHeader(const CConfig *config);
+  void SetHistoryFileHeader(const CConfig* config);
 
   /*!
    * \brief Write the history file output
    * \param[in] config - Definition of the particular problem.
    */
-  void SetHistoryFileOutput(const CConfig *config);
+  void SetHistoryFileOutput(const CConfig* config);
 
   /*!
    * \brief Write the screen header.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetScreenHeader(const CConfig *config);
+  void SetScreenHeader(const CConfig* config);
 
   /*!
    * \brief Write the screen output.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetScreenOutput(const CConfig *config);
+  void SetScreenOutput(const CConfig* config);
 
   /*!
    * \brief Add a new field to the history output.
@@ -695,9 +694,8 @@ protected:
    * \param[in] description - A description of the field.
    * \param[in] fieldType - The type of the field (::HistoryFieldType).
    */
-  inline void AddHistoryOutput(string name, string fieldName, ScreenOutputFormat format,
-                               string groupname, string description,
-                               HistoryFieldType fieldType = HistoryFieldType::DEFAULT) {
+  inline void AddHistoryOutput(string name, string fieldName, ScreenOutputFormat format, string groupname,
+                               string description, HistoryFieldType fieldType = HistoryFieldType::DEFAULT) {
     historyOutputMap[name] = HistoryOutputField(fieldName, format, groupname, fieldType, description);
     historyOutputList.push_back(name);
   }
@@ -707,9 +705,9 @@ protected:
    * \param[in] name - Name of the field.
    * \param[in] value - The new value of this field.
    */
-  inline void SetHistoryOutputValue(string name, su2double value){
+  inline void SetHistoryOutputValue(string name, su2double value) {
     auto it = historyOutputMap.find(name);
-    if (it != historyOutputMap.end()){
+    if (it != historyOutputMap.end()) {
       it->second.value = value;
     } else {
       SU2_MPI::Error("Cannot find output field with name " + name, CURRENT_FUNCTION);
@@ -722,18 +720,18 @@ protected:
    * \param[in] fieldName - Header that is printed on screen and in the history file.
    * \param[in] format - The screen printing format (::ScreenOutputFormat).
    * \param[in] groupname - The name of the group this field belongs to.
-   * \param[in] markerNames - A list of markers. For every marker in this list a new field is created with "field_name + _marker_names[i]".
-   * \param[in] fieldType - The type of the field (::HistoryFieldType).
+   * \param[in] markerNames - A list of markers. For every marker in this list a new field is created with "field_name +
+   * _marker_names[i]". \param[in] fieldType - The type of the field (::HistoryFieldType).
    */
-  inline void AddHistoryOutputPerSurface(string name, string fieldName, ScreenOutputFormat format,
-                                         string groupname, const vector<string>& markerNames,
+  inline void AddHistoryOutputPerSurface(string name, string fieldName, ScreenOutputFormat format, string groupname,
+                                         const vector<string>& markerNames,
                                          HistoryFieldType fieldType = HistoryFieldType::DEFAULT) {
     if (!markerNames.empty()) {
       historyOutputPerSurfaceList.push_back(name);
       vector<HistoryOutputField> fields;
       fields.reserve(markerNames.size());
       for (const auto& marker : markerNames) {
-        fields.push_back(HistoryOutputField(fieldName+"("+marker+")", format, groupname, fieldType, ""));
+        fields.push_back(HistoryOutputField(fieldName + "(" + marker + ")", format, groupname, fieldType, ""));
       }
       historyOutputPerSurfaceMap[name] = std::move(fields);
     }
@@ -768,7 +766,7 @@ protected:
         ptr = &(it->second.value);
       }
     } else {
-      const auto idx = std::stoi(std::string(name.begin()+pos+1, name.end()-1));
+      const auto idx = std::stoi(std::string(name.begin() + pos + 1, name.end() - 1));
       const auto it = historyOutputPerSurfaceMap.find(std::string(name, 0, pos));
       if (it != historyOutputPerSurfaceMap.end()) {
         ptr = &(it->second[idx].value);
@@ -791,8 +789,8 @@ protected:
    * \param[in] groupname - The name of the group this field belongs to.
    * \param[in] description - Description of the volume field.
    */
-  inline void AddVolumeOutput(const string& name, const string& fieldName,
-                              const string& groupName, const string& description) {
+  inline void AddVolumeOutput(const string& name, const string& fieldName, const string& groupName,
+                              const string& description) {
     volumeOutputMap[name] = VolumeOutputField(fieldName, groupName, description);
     volumeOutputList.push_back(name);
   }
@@ -829,13 +827,13 @@ protected:
    * \brief Check that the Full-MG startup has a criterion left to promote the active level on.
    * \param[in] config - Definition of the particular problem.
    */
-  void CheckFullMGStartup(const CConfig *config) const;
+  void CheckFullMGStartup(const CConfig* config) const;
 
   /*!
    * \brief Open the history file and write the header.
    * \param[in] config - Definition of the particular problem.
    */
-  void PrepareHistoryFile(CConfig *config);
+  void PrepareHistoryFile(CConfig* config);
 
   /*!
    * \brief Load up the values of the requested volume fields into ::Local_Data array.
@@ -849,13 +847,13 @@ protected:
    * \brief Postprocess_HistoryData
    * \param[in] config - Definition of the particular problem.
    */
-  void PostprocessHistoryData(CConfig *config);
+  void PostprocessHistoryData(CConfig* config);
 
   /*!
    * \brief Postprocess_HistoryFields
    * \param[in] config - Definition of the particular problem.
    */
-  void PostprocessHistoryFields(CConfig *config);
+  void PostprocessHistoryFields(CConfig* config);
 
   /*!
    * \brief Check whether we should print output.
@@ -863,7 +861,7 @@ protected:
    * \param[in] iFreq - Frequency of output printing.
    */
   inline bool PrintOutput(unsigned long iIter, unsigned long iFreq) {
-    if (iFreq == 0){
+    if (iFreq == 0) {
       return false;
     }
 
@@ -874,7 +872,7 @@ protected:
    * \brief Write screen and history output.
    * \param[in] config - Definition of the particular problem.
    */
-  void OutputScreenAndHistory(CConfig *config);
+  void OutputScreenAndHistory(CConfig* config);
 
   /*!
    * \brief Set the history fields common for all solvers.
@@ -889,7 +887,7 @@ protected:
   /*!
    * \brief Parses user-defined outputs.
    */
-  void SetCustomOutputs(const CConfig *config);
+  void SetCustomOutputs(const CConfig* config);
 
   /*!
    * \brief Evaluates function-type custom outputs.
@@ -897,20 +895,20 @@ protected:
    * do not implement surface averages. This should be called just before evaluating the
    * custom objective function.
    */
-  void ComputeSimpleCustomOutputs(const CConfig *config);
+  void ComputeSimpleCustomOutputs(const CConfig* config);
 
   /*!
    * \brief Load values of the history fields common for all solvers.
    * \param[in] config - Definition of the particular problem.
    */
-  void LoadCommonHistoryData(const CConfig *config);
+  void LoadCommonHistoryData(const CConfig* config);
 
   /*!
    * \brief Allocates the data sorters if necessary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  void AllocateDataSorters(CConfig *config, CGeometry *geometry);
+  void AllocateDataSorters(CConfig* config, CGeometry* geometry);
 
   /*!
    * \brief Computes the custom and combo objectives.
@@ -919,35 +917,33 @@ protected:
    * \param[in] config - Definition of the particular problem.
    * \param[in] solver - The container holding all solution data.
    */
-  void SetCustomAndComboObjectives(int idxSol, const CConfig *config, CSolver **solver);
+  void SetCustomAndComboObjectives(int idxSol, const CConfig* config, CSolver** solver);
 
   /*--------------------------------- Virtual functions ---------------------------------------- */
-public:
-
+ public:
   /*!
    * \brief Destructor of the class.
    */
   virtual ~COutput(void);
 
-protected:
-
+ protected:
   /*!
    * \brief Determines if the history file output.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual bool WriteHistoryFileOutput(const CConfig *config);
+  virtual bool WriteHistoryFileOutput(const CConfig* config);
 
   /*!
    * \brief Determines if the screen header should be written.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual bool WriteScreenHeader(const CConfig *config);
+  virtual bool WriteScreenHeader(const CConfig* config);
 
   /*!
    * \brief Determines if the screen header should be written.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual bool WriteScreenOutput(const CConfig *config);
+  virtual bool WriteScreenOutput(const CConfig* config);
 
   /*!
    * \brief Determines if the the volume output should be written.
@@ -956,7 +952,7 @@ protected:
    * \param[in] forceWriting - boolean that forces writing of volume output
    * \param[in] iFile - index to the file that we need to consider for volume output
    */
-  virtual bool WriteVolumeOutput(CConfig *config, unsigned long iter, bool forceWriting, unsigned short iFile);
+  virtual bool WriteVolumeOutput(CConfig* config, unsigned long iter, bool forceWriting, unsigned short iFile);
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -965,7 +961,7 @@ protected:
    * \param[in] solver - The container holding all solution data.
    * \param[in] iPoint - Index of the point.
    */
-  inline virtual void LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){}
+  inline virtual void LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) {}
 
   /*!
    * \brief Set the values of the volume output fields for a point.
@@ -976,15 +972,15 @@ protected:
    * \param[in] index - Index of the value.
    * \param[in] dof - Index of the local degree of freedom.
    */
-  inline virtual void LoadVolumeDataFEM(CConfig *config, CGeometry *geometry, CSolver **solver,
-                                        unsigned long iElem, unsigned long index, unsigned short dof){}
+  inline virtual void LoadVolumeDataFEM(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iElem,
+                                        unsigned long index, unsigned short dof) {}
 
   /*!
    * \brief Check whether the base values for relative residuals should be initialized
    * \param[in] config - Definition of the particular problem.
    * \return <TRUE> if the residuals should be initialized.
    */
-  inline virtual bool SetInitResiduals(const CConfig *config) {return false;}
+  inline virtual bool SetInitResiduals(const CConfig* config) { return false; }
 
   /*!
    * \brief Set the values of the volume output fields for a surface point.
@@ -995,14 +991,14 @@ protected:
    * \param[in] iMarker - Index of the surface marker.
    * \param[in] iVertex - Index of the vertex on the marker.
    */
-  inline virtual void LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver,
-                                      unsigned long iPoint, unsigned short iMarker, unsigned long iVertex){}
+  inline virtual void LoadSurfaceData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint,
+                                      unsigned short iMarker, unsigned long iVertex) {}
 
   /*!
    * \brief Set the available volume output fields
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetVolumeOutputFields(CConfig *config){}
+  inline virtual void SetVolumeOutputFields(CConfig* config) {}
 
   /*!
    * \brief Load the history output field values
@@ -1010,16 +1006,16 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - The container holding all solution data.
    */
-  inline virtual void LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {}
+  inline virtual void LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) {}
 
   /*!
-   * \brief Recompute history output field values that can be used as objective functions in the (multiphysics) discrete adjoint solver.
-   * \param[in] config - Definition of the particular problem.
-   * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver - The container holding all solution data.
+   * \brief Recompute history output field values that can be used as objective functions in the (multiphysics) discrete
+   * adjoint solver. \param[in] config - Definition of the particular problem. \param[in] geometry - Geometrical
+   * definition of the problem. \param[in] solver - The container holding all solution data.
    */
-  inline virtual void LoadCustomAndComboObjectiveFunctions(CConfig *config, CGeometry *geometry, CSolver **solver) {
-    /*--- Unless LoadCustomAndComboObjectiveFunctions is implemented in a derived output class, we use LoadHistoryData (not ideal for AD). ---*/
+  inline virtual void LoadCustomAndComboObjectiveFunctions(CConfig* config, CGeometry* geometry, CSolver** solver) {
+    /*--- Unless LoadCustomAndComboObjectiveFunctions is implemented in a derived output class, we use LoadHistoryData
+     * (not ideal for AD). ---*/
     LoadHistoryData(config, geometry, solver);
   }
 
@@ -1038,7 +1034,9 @@ protected:
    * \param[in] outerIter - Index of current outer iteration
    * \param[in] innerIter - Index of current inner iteration
    */
-  inline virtual void SetTurboPerformanceOutput(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config, unsigned long timeIter, unsigned long outerIter, unsigned long innerIter) {}
+  inline virtual void SetTurboPerformanceOutput(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs,
+                                                CConfig* config, unsigned long timeIter, unsigned long outerIter,
+                                                unsigned long innerIter) {}
 
   /*!
    * \brief Sets the multizone turboperformacne screen output
@@ -1046,7 +1044,9 @@ protected:
    * \param[in] turboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    */
-  inline virtual void SetTurboMultiZonePerformanceOutput(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboPerf, CConfig *config) {}
+  inline virtual void SetTurboMultiZonePerformanceOutput(
+      std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf,
+      su2vector<std::shared_ptr<CTurboOutput>> turboPerf, CConfig* config) {}
 
   /*!
    * \brief Loads the turboperformacne history data
@@ -1054,7 +1054,8 @@ protected:
    * \param[in] turboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    */
-  inline virtual void LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboPerf, CConfig *config) {}
+  inline virtual void LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf,
+                                           su2vector<std::shared_ptr<CTurboOutput>> turboPerf, CConfig* config) {}
 
   /*!
    * \brief Write the kinematic and thermodynamic variables at each spanwise division
@@ -1062,15 +1063,15 @@ protected:
    * \param[in] geometry - Geometrical definiton of the problem
    * \param[in] config - Descripiton of the particular problem
    * \param[in] iZone - Idientifier of current zone
-  */
-  inline virtual void WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CGeometry *geometry, CConfig **config,
-                                       unsigned short iZone) {};
+   */
+  inline virtual void WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs,
+                                                    CGeometry* geometry, CConfig** config, unsigned short iZone){};
 
   /*!
    * \brief Set the available history output fields
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void SetHistoryOutputFields(CConfig *config) {}
+  inline virtual void SetHistoryOutputFields(CConfig* config) {}
 
   /*!
    * \brief Set the available multizone history output fields
@@ -1084,12 +1085,11 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solverContainer - The container holding all solution data.
    */
-  inline virtual void WriteAdditionalFiles(CConfig *config, CGeometry* geometry, CSolver** solverContainer){}
+  inline virtual void WriteAdditionalFiles(CConfig* config, CGeometry* geometry, CSolver** solverContainer) {}
 
   /*!
    * \brief Write any additional output defined for the current solver.
    * \param[in] config - Definition of the particular problem per zone.
    */
-  inline virtual void SetAdditionalScreenOutput(const CConfig *config){}
-
+  inline virtual void SetAdditionalScreenOutput(const CConfig* config) {}
 };

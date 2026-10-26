@@ -37,24 +37,24 @@
  * \author R. Sanchez
  */
 class CDiscAdjFEASolver final : public CSolver {
-private:
-  static constexpr size_t MAXNVAR = 9;  /*!< \brief Max number of variables, for static arrays. */
+ private:
+  static constexpr size_t MAXNVAR = 9; /*!< \brief Max number of variables, for static arrays. */
   unsigned short kindDirectSolver = 0;
-  CSolver *directSolver = nullptr;
+  CSolver* directSolver = nullptr;
 
   /*!
    * \brief A type to manage sensitivities of design variables.
    */
   struct SensData {
     unsigned short size = 0;
-    su2double* val = nullptr;         /*!< \brief Value of the variable. */
-    su2double* localSens = nullptr;   /*!< \brief Local sensitivity (domain). */
-    su2double* globalSens = nullptr;  /*!< \brief Global sensitivity (mpi). */
-    su2double* oldSens = nullptr;     /*!< \brief Previous global sensitivity, used to update the total. */
-    su2double* totalSens = nullptr;   /*!< \brief Total sensitivity (integrated over time). */
+    su2double* val = nullptr;        /*!< \brief Value of the variable. */
+    su2double* localSens = nullptr;  /*!< \brief Local sensitivity (domain). */
+    su2double* globalSens = nullptr; /*!< \brief Global sensitivity (mpi). */
+    su2double* oldSens = nullptr;    /*!< \brief Previous global sensitivity, used to update the total. */
+    su2double* totalSens = nullptr;  /*!< \brief Total sensitivity (integrated over time). */
 
-    su2double& operator[] (unsigned short i) { return val[i]; }
-    const su2double& operator[] (unsigned short i) const { return val[i]; }
+    su2double& operator[](unsigned short i) { return val[i]; }
+    const su2double& operator[](unsigned short i) const { return val[i]; }
 
     void resize(unsigned short n) {
       clear();
@@ -68,11 +68,11 @@ private:
 
     void clear() {
       size = 0;
-      delete [] val;
-      delete [] localSens;
-      delete [] globalSens;
-      delete [] oldSens;
-      delete [] totalSens;
+      delete[] val;
+      delete[] localSens;
+      delete[] globalSens;
+      delete[] oldSens;
+      delete[] totalSens;
     }
 
     void Register() {
@@ -101,21 +101,22 @@ private:
     ~SensData() { clear(); }
   };
 
-  unsigned short nMPROP = 0;  /*!< \brief Number of material properties */
-  SensData e;                 /*!< \brief Values of the Young's Modulus. */
-  SensData nu;                /*!< \brief Values of the Poisson's ratio. */
-  SensData rho;               /*!< \brief Values of the density (for inertial effects). */
+  unsigned short nMPROP = 0; /*!< \brief Number of material properties */
+  SensData e;                /*!< \brief Values of the Young's Modulus. */
+  SensData nu;               /*!< \brief Values of the Poisson's ratio. */
+  SensData rho;              /*!< \brief Values of the density (for inertial effects). */
   SensData rhoDL;            /*!< \brief Values of the density (for volume loading). */
 
-  bool deEffects = false;    /*!< \brief Determines if DE effects are considered. */
+  bool deEffects = false;     /*!< \brief Determines if DE effects are considered. */
   unsigned short nEField = 0; /*!< \brief Number of electric field areas in the problem. */
   SensData eField;            /*!< \brief Array that stores the electric field as design variables. */
 
-  bool feaDv = false;        /*!< \brief Determines if the design variable we study is a FEA parameter. */
-  unsigned short nDV = 0;     /*!< \brief Number of design variables in the problem. */
-  SensData dv;                /*!< \brief Values of the design variables. */
+  bool feaDv = false;     /*!< \brief Determines if the design variable we study is a FEA parameter. */
+  unsigned short nDV = 0; /*!< \brief Number of design variables in the problem. */
+  SensData dv;            /*!< \brief Values of the design variables. */
 
-  CDiscAdjFEABoundVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
+  CDiscAdjFEABoundVariable* nodes =
+      nullptr; /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
@@ -125,10 +126,9 @@ private:
   /*!
    * \brief Read the design variables for the adjoint solver
    */
-  void ReadDV(const CConfig *config);
+  void ReadDV(const CConfig* config);
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -141,7 +141,8 @@ public:
    * \param[in] valDirectSolver - Initialize the discrete adjoint solver with the corresponding direct solver.
    * \param[in] kindSolver - The kind of direct solver.
    */
-  CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolver* valDirectSolver, unsigned short kindSolver, unsigned short iMesh);
+  CDiscAdjFEASolver(CGeometry* geometry, CConfig* config, CSolver* valDirectSolver, unsigned short kindSolver,
+                    unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -154,7 +155,7 @@ public:
    * \param[in] geometry_container - The geometry container holding all grid levels.
    * \param[in] config_container - The particular config.
    */
-  void RegisterSolution(CGeometry *geometry, CConfig *config) override;
+  void RegisterSolution(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Performs the preprocessing of the adjoint AD-based solver.
@@ -163,7 +164,7 @@ public:
    * \param[in] geometry_container - The geometry container holding all grid levels.
    * \param[in] config_container - The particular config.
    */
-  void RegisterOutput(CGeometry *geometry, CConfig *config) override;
+  void RegisterOutput(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Sets the adjoint values of the output of the flow (+turb.) iteration
@@ -171,7 +172,7 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void SetAdjointOutput(CGeometry *geometry, CConfig *config) override;
+  void SetAdjointOutput(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Sets the adjoint values of the input variables of the flow (+turb.) iteration
@@ -179,14 +180,14 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) override;
+  void ExtractAdjointSolution(CGeometry* geometry, CConfig* config, bool crossTerm) override;
 
   /*!
    * \brief Extract and set the geometrical sensitivity.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSensitivity(CGeometry *geometry, CConfig *config, CSolver*) override;
+  void SetSensitivity(CGeometry* geometry, CConfig* config, CSolver*) override;
 
   /*!
    * \brief Provide the total Young's modulus sensitivity
@@ -277,7 +278,7 @@ public:
    * \brief Prepare the solver for a new recording.
    * \param[in] kind_recording - Kind of AD recording.
    */
-  void SetRecording(CGeometry *geometry, CConfig *config) override ;
+  void SetRecording(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief A virtual member.
@@ -285,16 +286,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reset - If true reset variables to their initial values.
    */
-  void RegisterVariables(CGeometry *geometry,
-                         CConfig *config,
-                         bool reset = false) override;
+  void RegisterVariables(CGeometry* geometry, CConfig* config, bool reset = false) override;
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) override;
+  void ExtractAdjointVariables(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Update the dual-time derivatives.
@@ -306,13 +305,8 @@ public:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] output - boolean to determine whether to print output.
    */
-  void Preprocessing(CGeometry *geometry,
-                    CSolver **solverContainer,
-                    CConfig *config,
-                    unsigned short iMesh,
-                    unsigned short iRKStep,
-                    unsigned short runTimeEqSystem,
-                    bool output) override;
+  void Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -322,10 +316,5 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
-
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 };

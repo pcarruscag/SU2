@@ -30,7 +30,6 @@
 
 #include "../../CNumerics.hpp"
 
-
 /*!
  * \class CPBConvection_Base
  * \brief Class for computing a linear centered scheme.
@@ -38,16 +37,15 @@
  * \author T. Aalbers
  */
 class CPBConvectionBase : public CNumerics {
-protected:
-
+ protected:
   bool implicit, dynamicGrid, energy, variableDensity;
 
   unsigned short iDim, jDim, iVar, jVar;
 
   su2double *advectedVelocity = nullptr, advectedEnthalpy;
-  su2double *flux = nullptr;
-  su2double **jacobianI = nullptr;
-  su2double **jacobianJ = nullptr;
+  su2double* flux = nullptr;
+  su2double** jacobianI = nullptr;
+  su2double** jacobianJ = nullptr;
 
   su2double meanDensity;
   su2double dRhodhI, dRhodhJ, temperatureI, temperatureJ;
@@ -67,19 +65,17 @@ protected:
   /*!
    * \brief Function which defines the Jacobian
    */
-  void ComputeJacobian(su2double density, const su2double *velocity,
-                       su2double enthalpy, su2double dRhodh,
-                       su2double scale, su2double **projJacTensor);
+  void ComputeJacobian(su2double density, const su2double* velocity, su2double enthalpy, su2double dRhodh,
+                       su2double scale, su2double** projJacTensor);
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CPBConvectionBase(unsigned short valNDim, unsigned short valNVar, CConfig *config);
+  CPBConvectionBase(unsigned short valNDim, unsigned short valNVar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -103,17 +99,15 @@ public:
  * \author T. Aalbers
  */
 class CPBConvectionCentral : public CPBConvectionBase {
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CPBConvectionCentral(unsigned short valNDim, unsigned short valNVar, CConfig *config)
-    : CPBConvectionBase(valNDim, valNVar, config) {}
+  CPBConvectionCentral(unsigned short valNDim, unsigned short valNVar, CConfig* config)
+      : CPBConvectionBase(valNDim, valNVar, config) {}
 
   /*!
    * \brief Function which defines the advected quantities
@@ -124,9 +118,7 @@ public:
    * \brief Function which defines jacobian weights
    */
   void ComputeJacobianWeights(void) final;
-
 };
-
 
 /*!
  * \class CPBConvection_Upwind
@@ -135,17 +127,15 @@ public:
  * \author T. Aalbers
  */
 class CPBConvectionUpwind : public CPBConvectionBase {
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimension of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CPBConvectionUpwind(unsigned short valNDim, unsigned short valNVar, CConfig *config)
-    : CPBConvectionBase(valNDim, valNVar, config) {}
+  CPBConvectionUpwind(unsigned short valNDim, unsigned short valNVar, CConfig* config)
+      : CPBConvectionBase(valNDim, valNVar, config) {}
 
   /*!
    * \brief Function which defines the advected quantities
@@ -156,5 +146,4 @@ public:
    * \brief Function which defines jacobian weights
    */
   void ComputeJacobianWeights(void) final;
-
 };

@@ -38,25 +38,24 @@
  * \author R. Sanchez
  */
 class CDiscAdjMeshSolver final : public CSolver {
-private:
-  static constexpr size_t MAXNDIM = 3;  /*!< \brief Max number of space dimensions, used in some static arrays. */
-  static constexpr size_t MAXNVAR = 3;  /*!< \brief Max number of variables, for static arrays. */
+ private:
+  static constexpr size_t MAXNDIM = 3; /*!< \brief Max number of space dimensions, used in some static arrays. */
+  static constexpr size_t MAXNVAR = 3; /*!< \brief Max number of variables, for static arrays. */
 
   static constexpr size_t OMP_MAX_SIZE = 1024; /*!< \brief Max chunk size for light point loops. */
 
   unsigned long omp_chunk_size; /*!< \brief Chunk size used in light point loops. */
 
-  CSolver *directSolver = nullptr;
+  CSolver* directSolver = nullptr;
 
-  CDiscAdjMeshBoundVariable* nodes = nullptr;   /*!< \brief Variables of the discrete adjoint mesh solver. */
+  CDiscAdjMeshBoundVariable* nodes = nullptr; /*!< \brief Variables of the discrete adjoint mesh solver. */
 
   /*!
    * \brief Return nodes to allow CSolver::base_nodes to be set.
    */
   inline CVariable* GetBaseClassPointerToNodes() override { return nodes; }
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -68,7 +67,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] valDirectSolver - Initialize the discrete adjoint solver with the corresponding direct solver.
    */
-  CDiscAdjMeshSolver(CGeometry *geometry, CConfig *config, CSolver* valDirectSolver);
+  CDiscAdjMeshSolver(CGeometry* geometry, CConfig* config, CSolver* valDirectSolver);
 
   /*!
    * \brief Destructor of the class.
@@ -81,7 +80,7 @@ public:
    * \param[in] geometry_container - The geometry container holding all grid levels.
    * \param[in] config_container - The particular config.
    */
-  void RegisterSolution(CGeometry *geometry, CConfig *config) override;
+  void RegisterSolution(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Sets the adjoint values of the input variables of the flow (+turb.) iteration
@@ -89,7 +88,7 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) override;
+  void ExtractAdjointSolution(CGeometry* geometry, CConfig* config, bool crossTerm) override;
 
   /*!
    * \brief Extract and set the geometrical sensitivity.
@@ -97,13 +96,13 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] targetSolver - The target solver to store the sensitivities.
    */
-  void SetSensitivity(CGeometry *geometry, CConfig *config, CSolver* targetSolver) override;
+  void SetSensitivity(CGeometry* geometry, CConfig* config, CSolver* targetSolver) override;
 
   /*!
    * \brief Prepare the solver for a new recording.
    * \param[in] kind_recording - Kind of AD recording.
    */
-  void SetRecording(CGeometry *geometry, CConfig *config) override;
+  void SetRecording(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief A virtual member.
@@ -111,16 +110,14 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reset - If true reset variables to their initial values.
    */
-  void RegisterVariables(CGeometry *geometry,
-                         CConfig *config,
-                         bool reset = false) override;
+  void RegisterVariables(CGeometry* geometry, CConfig* config, bool reset = false) override;
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) override;
+  void ExtractAdjointVariables(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -130,10 +127,5 @@ public:
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry **geometry,
-                   CSolver ***solver,
-                   CConfig *config,
-                   int iter,
-                   bool updateGeo) override;
-
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 };

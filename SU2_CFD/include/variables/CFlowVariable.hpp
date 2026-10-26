@@ -38,14 +38,14 @@
 class CFlowVariable : public CVariable {
  protected:
   /*--- Primitive variable definition. ---*/
-  MatrixType primitive;                     /*!< \brief Primitive variables. */
+  MatrixType primitive;                    /*!< \brief Primitive variables. */
   CVectorOfMatrix gradientPrimitive;       /*!< \brief Gradient of the primitive variables. */
   CVectorOfMatrix& gradientReconstruction; /*!< \brief Reference to the gradient of the primitive variables for MUSCL
                                                reconstruction for the convective term */
   CVectorOfMatrix
       gradientAux; /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
   MatrixType limiterPrimitive; /*!< \brief Limiter of the primitive variables. */
-  VectorType velocity2;         /*!< \brief Squared norm of velocity. */
+  VectorType velocity2;        /*!< \brief Squared norm of velocity. */
 
   MatrixType solutionNew; /*!< \brief New solution container for Classical RK4. */
   MatrixType hbSource;    /*!< \brief harmonic balance source term. */
@@ -69,7 +69,7 @@ class CFlowVariable : public CVariable {
                 unsigned long nprimvargrad, const CConfig* config);
 
  public:
-  mutable su2vector<int8_t> nonPhysicalEdgeCounter;  /*!< \brief Non-physical reconstruction counter for each edge. */
+  mutable su2vector<int8_t> nonPhysicalEdgeCounter; /*!< \brief Non-physical reconstruction counter for each edge. */
   /*!
    * \brief Updates the non-physical counter of an edge.
    * \param[in] iEdge - Edge index.

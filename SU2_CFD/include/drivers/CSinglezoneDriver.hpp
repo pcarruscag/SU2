@@ -37,27 +37,23 @@
  * \version 8.5.0 "Harrier"
  */
 class CSinglezoneDriver : public CDriver {
-protected:
-
+ protected:
   unsigned long timeIter;
 
   /*!
-     * \brief  Returns whether all specified windowed-time-averaged ouputs have been converged
-     * \return Boolean indicating whether the problem is converged.
-     */
+   * \brief  Returns whether all specified windowed-time-averaged ouputs have been converged
+   * \return Boolean indicating whether the problem is converged.
+   */
   virtual bool GetTimeConvergence() const;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
    * \param[in] valNZone - Total number of zones.
    * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CSinglezoneDriver(char* confFile,
-             unsigned short valNZone,
-             SU2_Comm mpiCommunicator);
+  CSinglezoneDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
@@ -95,7 +91,8 @@ public:
   void Output(unsigned long timeIter) override;
 
   /*!
-   * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multigrid structure.
+   * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multigrid
+   * structure.
    */
   void DynamicMeshUpdate(unsigned long timeIter) override;
 
@@ -109,5 +106,4 @@ public:
    * \param ExtIter
    */
   bool Monitor(unsigned long timeIter) override;
-
 };

@@ -25,26 +25,24 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/output/CHeatOutput.hpp"
 #include "../../../Common/include/geometry/CGeometry.hpp"
 #include "../../include/solvers/CSolver.hpp"
 
-CHeatOutput::CHeatOutput(CConfig *config, unsigned short nDim) : CFVMOutput(config, nDim, false) {
-
+CHeatOutput::CHeatOutput(CConfig* config, unsigned short nDim) : CFVMOutput(config, nDim, false) {
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
-  if (nRequestedHistoryFields == 0){
+  if (nRequestedHistoryFields == 0) {
     RequestCommonHistory(config->GetTimeDomain());
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
-  if (nRequestedScreenFields == 0){
+  if (nRequestedScreenFields == 0) {
     requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     requestedScreenFields.emplace_back("RMS_TEMPERATURE");
     nRequestedScreenFields = requestedScreenFields.size();
   }
-  if (nRequestedVolumeFields == 0){
+  if (nRequestedVolumeFields == 0) {
     requestedVolumeFields.emplace_back("COORDINATES");
     requestedVolumeFields.emplace_back("SOLUTION");
     nRequestedVolumeFields = requestedVolumeFields.size();
@@ -68,12 +66,10 @@ CHeatOutput::CHeatOutput(CConfig *config, unsigned short nDim) : CFVMOutput(conf
 
   /*--- Set the default convergence field --- */
 
-  if (convFields.empty() ) convFields.emplace_back("RMS_TEMPERATURE");
-
+  if (convFields.empty()) convFields.emplace_back("RMS_TEMPERATURE");
 }
 
-void CHeatOutput::LoadHistoryDataImpl(CConfig *config, CGeometry *geometry, CSolver **solver, COutput* output) {
-
+void CHeatOutput::LoadHistoryDataImpl(CConfig* config, CGeometry* geometry, CSolver** solver, COutput* output) {
   CSolver* heatSolver = solver[HEAT_SOL];
 
   output->SetHistoryOutputValue("TOTAL_HEATFLUX", heatSolver->GetTotalHeatFlux());
@@ -86,8 +82,7 @@ void CHeatOutput::LoadHistoryDataImpl(CConfig *config, CGeometry *geometry, CSol
   output->SetHistoryOutputValue("CFL_NUMBER", config->GetCFL(MESH_0));
 }
 
-void CHeatOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
-
+void CHeatOutput::LoadHistoryData(CConfig* config, CGeometry* geometry, CSolver** solver) {
   CSolver* heatSolver = solver[HEAT_SOL];
 
   LoadHistoryDataImpl(config, geometry, solver, this);
@@ -101,30 +96,37 @@ void CHeatOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver 
   SetCustomAndComboObjectives(HEAT_SOL, config, solver);
 }
 
-void CHeatOutput::SetHistoryOutputFieldsImpl(CConfig *config, COutput* output) {
+void CHeatOutput::SetHistoryOutputFieldsImpl(CConfig* config, COutput* output) {
+  output->AddHistoryOutput("RMS_TEMPERATURE", "rms[T]", ScreenOutputFormat::FIXED, "RMS_RES",
+                           "Root mean square residual of the temperature", HistoryFieldType::RESIDUAL);
+  output->AddHistoryOutput("MAX_TEMPERATURE", "max[T]", ScreenOutputFormat::FIXED, "MAX_RES",
+                           "Maximum residual of the temperature", HistoryFieldType::RESIDUAL);
+  output->AddHistoryOutput("BGS_TEMPERATURE", "bgs[T]", ScreenOutputFormat::FIXED, "BGS_RES",
+                           "Block-Gauss-Seidel residual of the temperature", HistoryFieldType::RESIDUAL);
 
-  output->AddHistoryOutput("RMS_TEMPERATURE", "rms[T]", ScreenOutputFormat::FIXED, "RMS_RES", "Root mean square residual of the temperature", HistoryFieldType::RESIDUAL);
-  output->AddHistoryOutput("MAX_TEMPERATURE", "max[T]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the temperature", HistoryFieldType::RESIDUAL);
-  output->AddHistoryOutput("BGS_TEMPERATURE", "bgs[T]", ScreenOutputFormat::FIXED, "BGS_RES", "Block-Gauss-Seidel residual of the temperature", HistoryFieldType::RESIDUAL);
-
-  output->AddHistoryOutput("TOTAL_HEATFLUX", "HF", ScreenOutputFormat::SCIENTIFIC, "HEAT", "Total heatflux on all surfaces defined in MARKER_MONITORING", HistoryFieldType::COEFFICIENT);
-  output->AddHistoryOutput("AVG_TEMPERATURE", "AvgTemp", ScreenOutputFormat::SCIENTIFIC, "HEAT", "Average temperature on all surfaces defined in MARKER_MONITORING", HistoryFieldType::COEFFICIENT);
-  output->AddHistoryOutput("CFL_NUMBER", "CFL number", ScreenOutputFormat::SCIENTIFIC, "CFL_NUMBER", "Current value of the CFL number");
+  output->AddHistoryOutput("TOTAL_HEATFLUX", "HF", ScreenOutputFormat::SCIENTIFIC, "HEAT",
+                           "Total heatflux on all surfaces defined in MARKER_MONITORING",
+                           HistoryFieldType::COEFFICIENT);
+  output->AddHistoryOutput("AVG_TEMPERATURE", "AvgTemp", ScreenOutputFormat::SCIENTIFIC, "HEAT",
+                           "Average temperature on all surfaces defined in MARKER_MONITORING",
+                           HistoryFieldType::COEFFICIENT);
+  output->AddHistoryOutput("CFL_NUMBER", "CFL number", ScreenOutputFormat::SCIENTIFIC, "CFL_NUMBER",
+                           "Current value of the CFL number");
 }
 
-void CHeatOutput::SetHistoryOutputFields(CConfig *config) {
-
+void CHeatOutput::SetHistoryOutputFields(CConfig* config) {
   SetHistoryOutputFieldsImpl(config, this);
 
-  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
-  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
+  AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL",
+                   "Number of iterations of the linear solver.");
+  AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL",
+                   "Residual of the linear solver.");
 
-  AddHistoryOutput("COMBO", "ComboObj", ScreenOutputFormat::SCIENTIFIC, "COMBO", "Combined obj. function value.", HistoryFieldType::COEFFICIENT);
+  AddHistoryOutput("COMBO", "ComboObj", ScreenOutputFormat::SCIENTIFIC, "COMBO", "Combined obj. function value.",
+                   HistoryFieldType::COEFFICIENT);
 }
 
-
-void CHeatOutput::SetVolumeOutputFields(CConfig *config){
-
+void CHeatOutput::SetVolumeOutputFields(CConfig* config) {
   // Grid coordinates
   AddCoordinates();
 
@@ -140,11 +142,9 @@ void CHeatOutput::SetVolumeOutputFields(CConfig *config){
   AddCommonFVMOutputs(config);
 }
 
-
-void CHeatOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
-
+void CHeatOutput::LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) {
   CVariable* nodeHeat = solver[HEAT_SOL]->GetNodes();
-  const auto nodeGeo  = geometry->nodes;
+  const auto nodeGeo = geometry->nodes;
 
   // Grid coordinates
   LoadCoordinates(nodeGeo->GetCoord(iPoint), iPoint);
@@ -158,12 +158,10 @@ void CHeatOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver *
   LoadCommonFVMOutputs(config, geometry, iPoint);
 }
 
-void CHeatOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint, unsigned short iMarker, unsigned long iVertex){
-
+void CHeatOutput::LoadSurfaceData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint,
+                                  unsigned short iMarker, unsigned long iVertex) {
   if (!config->GetViscousWall(iMarker)) return;
 
   /* Heat flux value at each surface grid node. */
   SetVolumeOutputValue("HEAT_FLUX", iPoint, solver[HEAT_SOL]->GetHeatFlux(iMarker, iVertex));
-
 }
-

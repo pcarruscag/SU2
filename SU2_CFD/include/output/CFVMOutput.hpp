@@ -29,12 +29,12 @@
 
 #include "COutput.hpp"
 
-class CFVMOutput : public COutput{
+class CFVMOutput : public COutput {
  protected:
   /*!
    * \brief Constructor of the class
    */
-  CFVMOutput(const CConfig *config, unsigned short nDim, bool femOutput);
+  CFVMOutput(const CConfig* config, unsigned short nDim, bool femOutput);
 
   /*!
    * \brief Add Coordinates to output.
@@ -44,12 +44,11 @@ class CFVMOutput : public COutput{
   /*!
    * \brief Load the coordinates.
    */
-  template<class T>
+  template <class T>
   inline void LoadCoordinates(const T& coord, const unsigned long iPoint) {
     SetVolumeOutputValue("COORD-X", iPoint, coord[0]);
     SetVolumeOutputValue("COORD-Y", iPoint, coord[1]);
-    if (nDim == 3)
-      SetVolumeOutputValue("COORD-Z", iPoint, coord[2]);
+    if (nDim == 3) SetVolumeOutputValue("COORD-Z", iPoint, coord[2]);
   }
 
   /*!

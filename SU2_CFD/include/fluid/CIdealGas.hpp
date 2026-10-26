@@ -36,10 +36,10 @@
  */
 class CIdealGas : public CFluidModel {
  protected:
-  su2double gamma{0.0};           /*!< \brief Ratio of Specific Heats. */
+  su2double gamma{0.0};         /*!< \brief Ratio of Specific Heats. */
   su2double gammaMinusOne{0.0}; /*!< \brief Ratio of Specific Heats Minus One. */
-  su2double gasConstant{0.0};    /*!< \brief Gas Constant. */
-  bool computeEntropy{true};      /*!< \brief Whether or not to compute entropy. */
+  su2double gasConstant{0.0};   /*!< \brief Gas Constant. */
+  bool computeEntropy{true};    /*!< \brief Whether or not to compute entropy. */
 
  public:
   /*!

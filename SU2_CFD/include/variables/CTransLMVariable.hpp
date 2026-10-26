@@ -37,11 +37,11 @@
  */
 
 class CTransLMVariable final : public CTurbVariable {
-protected:
+ protected:
   VectorType intermittencyEff;
   VectorType intermittencySep;
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] intermittency - intermittency(gamma) (initialization value).
@@ -53,7 +53,8 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CTransLMVariable(su2double intermittency, su2double reThetaT, su2double gammaSep, su2double gammaEff, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CTransLMVariable(su2double intermittency, su2double reThetaT, su2double gammaSep, su2double gammaEff,
+                   unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -79,5 +80,4 @@ public:
    * \brief Value of separation intermittency.
    */
   inline su2double GetIntermittencySep(unsigned long iPoint) const override { return intermittencySep(iPoint); }
-
 };

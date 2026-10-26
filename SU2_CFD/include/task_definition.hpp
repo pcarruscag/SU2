@@ -40,44 +40,57 @@ using namespace std;
  * \version 8.5.0 "Harrier"
  */
 class CTaskDefinition {
-
-public:
-
+ public:
   /*!
    * \brief Enumerated type, which defines the tasks to be carried out.
    */
   enum SolverTask {
-    NO_TASK                                           =  0,   /*!< \brief Default value used for checking. */
-    ADER_PREDICTOR_STEP_COMM_ELEMENTS                 =  1,   /*!< \brief ADER predictor step for elements whose solution must be communicated. */
-    ADER_PREDICTOR_STEP_INTERNAL_ELEMENTS             =  2,   /*!< \brief ADER predictor step for internal elements. */
-    INITIATE_MPI_COMMUNICATION                        =  3,   /*!< \brief Start the communication of the conserved variables. */
-    COMPLETE_MPI_COMMUNICATION                        =  4,   /*!< \brief Complete the communication of the conserved variables. */
-    INITIATE_REVERSE_MPI_COMMUNICATION                =  5,   /*!< \brief Start the communication of the residuals. */
-    COMPLETE_REVERSE_MPI_COMMUNICATION                =  6,   /*!< \brief Complete the communication of the residuals. */
-    ADER_TIME_INTERPOLATE_OWNED_ELEMENTS              =  7,   /*!< \brief Carry out a time interpolation to an integration point for the owned elements. */
-    ADER_TIME_INTERPOLATE_HALO_ELEMENTS               =  8,   /*!< \brief Carry out a time interpolation to an integration point for the halo elements. */
-    SHOCK_CAPTURING_VISCOSITY_OWNED_ELEMENTS          =  9,   /*!< \brief Compute the shock capturing artificial viscosity for the owned elements, if needed. */
-    SHOCK_CAPTURING_VISCOSITY_HALO_ELEMENTS           = 10,   /*!< \brief Compute the shock capturing artificial viscosity for the halo elements, if needed. */
-    VOLUME_RESIDUAL                                   = 11,   /*!< \brief Compute the contribution to the residual from the volume integral. */
-    SURFACE_RESIDUAL_OWNED_ELEMENTS                   = 12,   /*!< \brief Compute the contribution to the residual from the interior surface integral between owned elements. */
-    SURFACE_RESIDUAL_HALO_ELEMENTS                    = 13,   /*!< \brief Compute the contribution to the residual from the interior surface integral between an owned and halo element. */
-    BOUNDARY_CONDITIONS_DEPEND_ON_OWNED               = 14,   /*!< \brief Compute the contribution to the residual from the boundary conditions that only depend on owned elements. */
-    BOUNDARY_CONDITIONS_DEPEND_ON_HALO                = 15,   /*!< \brief Compute the contribution to the residual from the boundary conditions that depend on halo elements. */
-    SUM_UP_RESIDUAL_CONTRIBUTIONS_OWNED_ELEMENTS      = 16,   /*!< \brief Sum up all contributions to the residual for the owned elements. */
-    SUM_UP_RESIDUAL_CONTRIBUTIONS_HALO_ELEMENTS       = 17,   /*!< \brief Sum up all contributions to the residual for the halo elements. */
-    ADER_ACCUMULATE_SPACETIME_RESIDUAL_OWNED_ELEMENTS = 18,   /*!< \brief Accumlate the ADER space time residual for the owned elements. */
-    ADER_ACCUMULATE_SPACETIME_RESIDUAL_HALO_ELEMENTS  = 19,   /*!< \brief Accumlate the ADER space time residual for the halo elements. */
-    MULTIPLY_INVERSE_MASS_MATRIX                      = 20,   /*!< \brief Multiply the accumulated residual with the inverse of the mass matrix. */
-    ADER_UPDATE_SOLUTION                              = 21    /*!< \brief Update the solution for the ADER scheme. */
+    NO_TASK = 0, /*!< \brief Default value used for checking. */
+    ADER_PREDICTOR_STEP_COMM_ELEMENTS =
+        1, /*!< \brief ADER predictor step for elements whose solution must be communicated. */
+    ADER_PREDICTOR_STEP_INTERNAL_ELEMENTS = 2, /*!< \brief ADER predictor step for internal elements. */
+    INITIATE_MPI_COMMUNICATION = 3,            /*!< \brief Start the communication of the conserved variables. */
+    COMPLETE_MPI_COMMUNICATION = 4,            /*!< \brief Complete the communication of the conserved variables. */
+    INITIATE_REVERSE_MPI_COMMUNICATION = 5,    /*!< \brief Start the communication of the residuals. */
+    COMPLETE_REVERSE_MPI_COMMUNICATION = 6,    /*!< \brief Complete the communication of the residuals. */
+    ADER_TIME_INTERPOLATE_OWNED_ELEMENTS =
+        7, /*!< \brief Carry out a time interpolation to an integration point for the owned elements. */
+    ADER_TIME_INTERPOLATE_HALO_ELEMENTS =
+        8, /*!< \brief Carry out a time interpolation to an integration point for the halo elements. */
+    SHOCK_CAPTURING_VISCOSITY_OWNED_ELEMENTS =
+        9, /*!< \brief Compute the shock capturing artificial viscosity for the owned elements, if needed. */
+    SHOCK_CAPTURING_VISCOSITY_HALO_ELEMENTS =
+        10, /*!< \brief Compute the shock capturing artificial viscosity for the halo elements, if needed. */
+    VOLUME_RESIDUAL = 11, /*!< \brief Compute the contribution to the residual from the volume integral. */
+    SURFACE_RESIDUAL_OWNED_ELEMENTS = 12, /*!< \brief Compute the contribution to the residual from the interior surface
+                                             integral between owned elements. */
+    SURFACE_RESIDUAL_HALO_ELEMENTS = 13,  /*!< \brief Compute the contribution to the residual from the interior surface
+                                             integral between an owned and halo element. */
+    BOUNDARY_CONDITIONS_DEPEND_ON_OWNED = 14, /*!< \brief Compute the contribution to the residual from the boundary
+                                                 conditions that only depend on owned elements. */
+    BOUNDARY_CONDITIONS_DEPEND_ON_HALO = 15,  /*!< \brief Compute the contribution to the residual from the boundary
+                                                 conditions that depend on halo elements. */
+    SUM_UP_RESIDUAL_CONTRIBUTIONS_OWNED_ELEMENTS =
+        16, /*!< \brief Sum up all contributions to the residual for the owned elements. */
+    SUM_UP_RESIDUAL_CONTRIBUTIONS_HALO_ELEMENTS =
+        17, /*!< \brief Sum up all contributions to the residual for the halo elements. */
+    ADER_ACCUMULATE_SPACETIME_RESIDUAL_OWNED_ELEMENTS =
+        18, /*!< \brief Accumlate the ADER space time residual for the owned elements. */
+    ADER_ACCUMULATE_SPACETIME_RESIDUAL_HALO_ELEMENTS =
+        19, /*!< \brief Accumlate the ADER space time residual for the halo elements. */
+    MULTIPLY_INVERSE_MASS_MATRIX =
+        20,                   /*!< \brief Multiply the accumulated residual with the inverse of the mass matrix. */
+    ADER_UPDATE_SOLUTION = 21 /*!< \brief Update the solution for the ADER scheme. */
   };
 
-  SolverTask    task;                  /*!< \brief Task to be carried out. */
-  unsigned short timeLevel;             /*!< \brief Time level of the task to be carried out. */
-  unsigned short intPointADER;          /*!< \brief Time integration point for ADER, if relevant for the task. */
-  bool           secondPartTimeIntADER; /*!< \brief Whether or not this is the second part of the time interval for elements
-                                                    adjacent to a lower time level. */
-  unsigned short nIndMustBeCompleted;   /*!< \brief Number of relevant indices in indMustBeCompleted. */
-  int            indMustBeCompleted[5]; /*!< \brief Indices in the list of tasks that must be completed before this task can be carried out. */
+  SolverTask task;             /*!< \brief Task to be carried out. */
+  unsigned short timeLevel;    /*!< \brief Time level of the task to be carried out. */
+  unsigned short intPointADER; /*!< \brief Time integration point for ADER, if relevant for the task. */
+  bool secondPartTimeIntADER;  /*!< \brief Whether or not this is the second part of the time interval for elements
+                                           adjacent to a lower time level. */
+  unsigned short nIndMustBeCompleted; /*!< \brief Number of relevant indices in indMustBeCompleted. */
+  int indMustBeCompleted[5]; /*!< \brief Indices in the list of tasks that must be completed before this task can be
+                                carried out. */
 
   /*!
    * \brief Constructor of the class.
@@ -95,13 +108,9 @@ public:
    * \param[in] ind3MustBeCompleted - Completed index to be set, defaulted to -1.
    * \param[in] ind4MustBeCompleted - Completed index to be set, defaulted to -1.
    */
-  CTaskDefinition(SolverTask    valTask,
-                  unsigned short valTimeLevel,
-                  int            ind0MustBeCompleted = -1,
-                  int            ind1MustBeCompleted = -1,
-                  int            ind2MustBeCompleted = -1,
-                  int            ind3MustBeCompleted = -1,
-                  int            ind4MustBeCompleted = -1);
+  CTaskDefinition(SolverTask valTask, unsigned short valTimeLevel, int ind0MustBeCompleted = -1,
+                  int ind1MustBeCompleted = -1, int ind2MustBeCompleted = -1, int ind3MustBeCompleted = -1,
+                  int ind4MustBeCompleted = -1);
 
   /*!
    * \brief Destructor of the class.
@@ -111,19 +120,19 @@ public:
   /*!
    * \brief Copy constructor of the class.
    */
-  CTaskDefinition(const CTaskDefinition &other);
+  CTaskDefinition(const CTaskDefinition& other);
 
   /*!
    * \brief Assignment operator.
    */
-  CTaskDefinition& operator=(const CTaskDefinition &other);
+  CTaskDefinition& operator=(const CTaskDefinition& other);
 
-private:
+ private:
   /*!
    * \brief Function that copies the data from other into the member variables.
    * \param[in] other - Object from which the data must be copied.
    */
-  void Copy(const CTaskDefinition &other);
+  void Copy(const CTaskDefinition& other);
 };
 
 #include "task_definition.inl"

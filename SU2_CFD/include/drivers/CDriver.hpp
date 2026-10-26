@@ -67,9 +67,9 @@ class CDriver : public CDriverBase {
   bool stopCalc,   /*!< \brief Stop computation flag.*/
       mixingplane, /*!< \brief mixing-plane simulation flag.*/
       fsi,         /*!< \brief FSI simulation flag.*/
-      femSolver;  /*!< \brief FEM fluid solver simulation flag. */
+      femSolver;   /*!< \brief FEM fluid solver simulation flag. */
 
-  CFreeFormDefBox*** ffdBox;            /*!< \brief FFD FFDBoxes of the problem. */
+  CFreeFormDefBox*** ffdBox; /*!< \brief FFD FFDBoxes of the problem. */
 
   CIteration*** iterationContainer;      /*!< \brief Container vector with all the iteration methods. */
   CIntegration**** integrationContainer; /*!< \brief Container vector with all the integration methods. */
@@ -191,8 +191,7 @@ class CDriver : public CDriverBase {
    * \param[in] config - Definition of the particular problem.
    * \param[in] valIInst - Current solver instance.
    */
-  void FinalizeIntegration(CIntegration*** integration, CGeometry** geometry, CConfig* config,
-                                  unsigned short valIInst);
+  void FinalizeIntegration(CIntegration*** integration, CGeometry** geometry, CConfig* config, unsigned short valIInst);
 
   /*!
    * \brief Definition and allocation of all interface classes.
@@ -204,8 +203,8 @@ class CDriver : public CDriverBase {
    * \param[in] interpolation -  Object defining the interpolation.
    */
   void InitializeInterface(CConfig** config, CSolver***** solver, CGeometry**** geometry,
-                              unsigned short** interfaceTypes, CInterface*** interface,
-                              vector<vector<unique_ptr<CInterpolator>>>& interpolation);
+                           unsigned short** interfaceTypes, CInterface*** interface,
+                           vector<vector<unique_ptr<CInterpolator>>>& interpolation);
 
   /*!
    * \brief Definition and allocation of all solver classes.
@@ -245,7 +244,7 @@ class CDriver : public CDriverBase {
    * \param[in] valIInst - Current solver instance.
    */
   void FinalizeNumerics(CNumerics***** numerics, CSolver*** solver, CGeometry** geometry, CConfig* config,
-                               unsigned short valIInst);
+                        unsigned short valIInst);
 
   /*!
    * \brief GridMovement_Preprocessing
@@ -257,7 +256,7 @@ class CDriver : public CDriverBase {
    * \param[in] surfaceMovement - Surface movement classes of the problem.
    */
   void PreprocessDynamicMesh(CConfig* config, CGeometry** geometry, CSolver*** solver, CIteration* iteration,
-                                 CVolumetricMovement*& gridMovement, CSurfaceMovement*& surfaceMovement) const;
+                             CVolumetricMovement*& gridMovement, CSurfaceMovement*& surfaceMovement) const;
 
   /*!
    * \brief Initialize Python interface functionalities. When using multigrid,
@@ -275,8 +274,7 @@ class CDriver : public CDriverBase {
    * \param[in] outputContainer - Container vector with all the outputs.
    * \param[in] driverOutput - Definition of the driver output.
    */
-  void PreprocessOutput(CConfig** config, CConfig* driverConfig, COutput**& outputContainer,
-                            COutput*& driverOutput);
+  void PreprocessOutput(CConfig** config, CConfig* driverConfig, COutput**& outputContainer, COutput*& driverOutput);
 
   /*!
    * \brief Initiate value for static mesh movement such as the gridVel for the ROTATING frame.
@@ -294,11 +292,11 @@ class CDriver : public CDriverBase {
    * \param[in] iteration - Class defining the iteration strcuture.
    * \param[in] dummy - Definition of dummy driver
    */
-  void PreprocessTurbomachinery(CConfig** config, CGeometry**** geometry, CSolver***** solver,
-                                    CInterface*** interface, CIteration*** iteration, bool dummy);
+  void PreprocessTurbomachinery(CConfig** config, CGeometry**** geometry, CSolver***** solver, CInterface*** interface,
+                                CIteration*** iteration, bool dummy);
 
-  void PreprocessTurboVertex(CConfig** config, CGeometry**** geometry, CSolver***** solver,
-                                    CInterface*** interface, CIteration*** iteration, bool dummy);
+  void PreprocessTurboVertex(CConfig** config, CGeometry**** geometry, CSolver***** solver, CInterface*** interface,
+                             CIteration*** iteration, bool dummy);
 
   /*!
    * \brief A virtual member.
@@ -459,8 +457,8 @@ class CDriver : public CDriverBase {
    */
   virtual void SetInitialMesh() {}
 
-/// \addtogroup PySU2
-/// \{
+  /// \addtogroup PySU2
+  /// \{
 
   /*!
    * \brief Process the boundary conditions and update the multi-grid structure.
@@ -565,8 +563,7 @@ class CDriver : public CDriverBase {
    */
   passivedouble GetForceRef() const;
 
-
-/// \}
+  /// \}
 };
 
 /*!

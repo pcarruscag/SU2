@@ -37,36 +37,35 @@
  * \author F. Palacios, T. Economon
  */
 class CUpwFDSIncFlow final : public CNumerics {
-private:
-  bool implicit,     /*!< \brief Implicit calculation. */
-  dynamicGrid,      /*!< \brief Modification for grid movement. */
-  variableDensity,  /*!< \brief Variable density incompressible flows. */
-  energy;            /*!< \brief computation with the energy equation. */
-  su2double *diffV;
+ private:
+  bool implicit,       /*!< \brief Implicit calculation. */
+      dynamicGrid,     /*!< \brief Modification for grid movement. */
+      variableDensity, /*!< \brief Variable density incompressible flows. */
+      energy;          /*!< \brief computation with the energy equation. */
+  su2double* diffV;
   su2double *velocityI, *velocityJ, *meanVelocity;
   su2double *projFluxI, *projFluxJ;
   su2double *lambda, *epsilon;
   su2double **precon, **invPreconA;
-  su2double projModJacTensorIj, pressureI,
-  pressureJ, projVelocity,
-  meandRhodh, dRhodhI, dRhodhJ, /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
-  temperatureI, temperatureJ,   /*!< \brief Temperature at node 0 and 1. */
-  meanDensity, meanPressure, meanSoundSpeed, meanBetaInc2, meanEnthalpy, meanCp, meanTemperature; /*!< \brief Mean values of primitive variables. */
+  su2double projModJacTensorIj, pressureI, pressureJ, projVelocity, meandRhodh, dRhodhI,
+      dRhodhJ,                    /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
+      temperatureI, temperatureJ, /*!< \brief Temperature at node 0 and 1. */
+      meanDensity, meanPressure, meanSoundSpeed, meanBetaInc2, meanEnthalpy, meanCp,
+      meanTemperature; /*!< \brief Mean values of primitive variables. */
   unsigned short iDim, iVar, jVar, kVar;
 
-  su2double* flux = nullptr;        /*!< \brief The flux / residual across the edge. */
+  su2double* flux = nullptr;       /*!< \brief The flux / residual across the edge. */
   su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwFDSIncFlow(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
+  CUpwFDSIncFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -79,5 +78,4 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };

@@ -25,61 +25,57 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/solvers/CTemplateSolver.hpp"
 
-CTemplateSolver::CTemplateSolver() : CSolver() { }
+CTemplateSolver::CTemplateSolver() : CSolver() {}
 
-CTemplateSolver::CTemplateSolver(CGeometry *geometry, CConfig *config) : CSolver() { }
+CTemplateSolver::CTemplateSolver(CGeometry* geometry, CConfig* config) : CSolver() {}
 
 CTemplateSolver::~CTemplateSolver() = default;
 
-void CTemplateSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) { }
+void CTemplateSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                    bool output) {}
 
-void CTemplateSolver::SetTimeStep(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh, unsigned long iteration) { }
+void CTemplateSolver::SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                                  unsigned long iteration) {}
 
-void CTemplateSolver::CenteredResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                                         CConfig *config, unsigned short iMesh, unsigned short iRKStep) { }
+void CTemplateSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                       CConfig* config, unsigned short iMesh, unsigned short iRKStep) {}
 
-void CTemplateSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                                        CConfig *config, unsigned short iMesh) { }
+void CTemplateSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                     CConfig* config, unsigned short iMesh) {}
 
-void CTemplateSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer,
-                                      CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) { }
+void CTemplateSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                     CConfig* config, unsigned short iMesh) {}
 
-void CTemplateSolver::SourceTemplate(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics,
-                                                 CConfig *config, unsigned short iMesh) { }
+void CTemplateSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                     CConfig* config, unsigned short iMesh) {}
 
-void CTemplateSolver::BCEulerWall(CGeometry      *geometry,
-                                    CSolver        **solverContainer,
-                                    CNumerics      *convNumerics,
-                                    CNumerics      *viscNumerics,
-                                    CConfig        *config,
-                                    unsigned short marker) { }
+void CTemplateSolver::BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) { }
+void CTemplateSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config,
-                                     unsigned short marker) { }
+void CTemplateSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config,
-                                 unsigned short marker) { }
+void CTemplateSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config,
-                                  unsigned short marker) { }
+void CTemplateSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::BCSymPlane(CGeometry      *geometry,
-                                   CSolver        **solverContainer,
-                                   CNumerics      *convNumerics,
-                                   CNumerics      *viscNumerics,
-                                   CConfig        *config,
-                                   unsigned short marker) { }
+void CTemplateSolver::BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::BCCustom(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) { }
+void CTemplateSolver::BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {}
 
-void CTemplateSolver::ExplicitRKIteration(CGeometry *geometry, CSolver **solverContainer,
-                                             CConfig *config, unsigned short iRKStep) { }
+void CTemplateSolver::ExplicitRKIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iRKStep) {}
 
-void CTemplateSolver::ExplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) { }
+void CTemplateSolver::ExplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}
 
-void CTemplateSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) { }
+void CTemplateSolver::ImplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {}

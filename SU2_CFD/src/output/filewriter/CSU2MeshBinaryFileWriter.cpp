@@ -37,9 +37,9 @@
 
 const string CSU2MeshBinaryFileWriter::FILE_EXT = ".su2b";
 
-CSU2MeshBinaryFileWriter::CSU2MeshBinaryFileWriter(CParallelDataSorter *valDataSorter,
-                                                   unsigned short valiZone, unsigned short valnZone) :
-   CFileWriter(valDataSorter, FILE_EXT), iZone(valiZone), nZone(valnZone) {}
+CSU2MeshBinaryFileWriter::CSU2MeshBinaryFileWriter(CParallelDataSorter* valDataSorter, unsigned short valiZone,
+                                                   unsigned short valnZone)
+    : CFileWriter(valDataSorter, FILE_EXT), iZone(valiZone), nZone(valnZone) {}
 
 namespace {
 
@@ -53,8 +53,7 @@ constexpr int32_t SU2B_CONN_TYPE_SIZE = static_cast<int32_t>(sizeof(conn_t));
 /*--- Elements are always visited in this fixed order, matching CSU2MeshFileWriter
       (the ASCII writer) so that the two formats produce numerically identical
       meshes for the same input. ---*/
-constexpr std::array<GeoType, 6> ELEM_TYPES = {TRIANGLE, QUADRILATERAL, TETRAHEDRON,
-                                                HEXAHEDRON, PRISM, PYRAMID};
+constexpr std::array<GeoType, 6> ELEM_TYPES = {TRIANGLE, QUADRILATERAL, TETRAHEDRON, HEXAHEDRON, PRISM, PYRAMID};
 
 /*--- fopen() creates new files with permissive default permissions (typically
       0666 before umask, i.e. potentially world-writable). Explicitly restrict
@@ -76,7 +75,6 @@ void AppendBytes(string& buffer, const T& value) {
 }  // namespace
 
 void CSU2MeshBinaryFileWriter::WriteData(string filename) {
-
   /*--- For multizone cases all zones are written into one file, the zones after the first are appended. ---*/
 
   OpenMPIFile(filename, iZone != 0);
@@ -181,7 +179,6 @@ void CSU2MeshBinaryFileWriter::WriteData(string filename) {
   buffer.clear();
 
   if (rank == MASTER_NODE) {
-
     string str = "boundary";
     if (nZone > 1) str += "_" + PrintingToolbox::to_string(iZone);
     str += ".dat";
@@ -191,7 +188,6 @@ void CSU2MeshBinaryFileWriter::WriteData(string filename) {
 
     string textLine;
     while (getline(inputFile, textLine)) {
-
       auto position = textLine.find("NMARK=", 0);
       if (position == string::npos) continue;
 
@@ -200,7 +196,6 @@ void CSU2MeshBinaryFileWriter::WriteData(string filename) {
       AppendBytes(buffer, nMarker);
 
       for (int iMarker = 0; iMarker < nMarker; iMarker++) {
-
         getline(inputFile, textLine);
         textLine.erase(0, 11);
         for (int iChar = 0; iChar < 20; iChar++) {

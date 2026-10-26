@@ -27,22 +27,18 @@
 
 #include "../../include/variables/CDiscAdjVariable.hpp"
 
-CDiscAdjVariable::CDiscAdjVariable(const su2double* sol, unsigned long npoint, unsigned long ndim,
-                                   unsigned long nvar, CConfig *config) :
-  CVariable(npoint, ndim, nvar, config, true) {
+CDiscAdjVariable::CDiscAdjVariable(const su2double* sol, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+                                   CConfig* config)
+    : CVariable(npoint, ndim, nvar, config, true) {
+  if (config->GetTimeDomain()) dualTimeDerivative.resize(nPoint, nVar) = su2double(0.0);
 
-  if (config->GetTimeDomain())
-    dualTimeDerivative.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeMarching() != TimeMarching::STEADY) dualTimeDerivativeN.resize(nPoint, nVar) = su2double(0.0);
 
-  if (config->GetTimeMarching() != TimeMarching::STEADY)
-    dualTimeDerivativeN.resize(nPoint,nVar) = su2double(0.0);
-
-  solutionDirect.resize(nPoint,nVar);
-  sensitivity.resize(nPoint,nDim) = su2double(0.0);
+  solutionDirect.resize(nPoint, nVar);
+  sensitivity.resize(nPoint, nDim) = su2double(0.0);
 
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
-    for (unsigned long iVar = 0; iVar < nVar; ++iVar)
-      solution(iPoint,iVar) = sol[iVar];
+    for (unsigned long iVar = 0; iVar < nVar; ++iVar) solution(iPoint, iVar) = sol[iVar];
 }
 
 void CDiscAdjVariable::SetExternalToDualTimeDer() {

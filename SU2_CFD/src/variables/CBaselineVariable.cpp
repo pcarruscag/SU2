@@ -25,11 +25,7 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CBaselineVariable.hpp"
 
-
-CBaselineVariable::CBaselineVariable(unsigned long npoint, unsigned long nvar, CConfig *config)
-  : CVariable(npoint,nvar,config) {
-
-}
+CBaselineVariable::CBaselineVariable(unsigned long npoint, unsigned long nvar, CConfig* config)
+    : CVariable(npoint, nvar, config) {}

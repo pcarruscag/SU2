@@ -58,7 +58,7 @@ struct CTypeTag {
 template <class VariableType>
 class CScalarSolver : public CSolver {
  protected:
-  enum : size_t { MAXNDIM = 3 };      /*!< \brief Max number of space dimensions, used in some static arrays. */
+  enum : size_t { MAXNDIM = 3 }; /*!< \brief Max number of space dimensions, used in some static arrays. */
   static constexpr size_t MAXNVAR = VariableType::MAXNVAR; /*!< \brief Max number of variables, for static arrays. */
   enum : size_t { MAXNVARFLOW = 12 }; /*!< \brief Max number of flow variables, used in some static arrays. */
 
@@ -72,38 +72,42 @@ class CScalarSolver : public CSolver {
 
   su2double solutionInf[MAXNVAR]; /*!< \brief Far-field solution. */
 
-  const bool conservative; /*!< \brief Transported Variable is conservative. Solution has to be multiplied with rho. */
+  const bool conservative;  /*!< \brief Transported Variable is conservative. Solution has to be multiplied with rho. */
   const bool boundedScalar; /*!< \brief Whether the derived solver uses the bounded-scalar convective scheme. */
 
   const CPrimitiveIndices<unsigned short> primIdx; /*!< \brief Indices of the primitive flow variables. */
 
-  vector<su2matrix<su2double*> > slidingState; // vector of matrix of pointers... inner dim alloc'd elsewhere (welcome, to the twilight zone)
-  vector<vector<int> > slidingStateNodes;
+  vector<su2matrix<su2double*>>
+      slidingState;  // vector of matrix of pointers... inner dim alloc'd elsewhere (welcome, to the twilight zone)
+  vector<vector<int>> slidingStateNodes;
 
   /*--- Shallow copy of grid coloring for OpenMP parallelization. ---*/
 
 #ifdef HAVE_OMP
-  vector<GridColor<> > edgeColoring; /*!< \brief Edge colors. */
-  bool reducerStrategy = false;      /*!< \brief If the reducer strategy is in use. */
+  vector<GridColor<>> edgeColoring; /*!< \brief Edge colors. */
+  bool reducerStrategy = false;     /*!< \brief If the reducer strategy is in use. */
 #else
   array<DummyGridColor<>, 1> edgeColoring;
   /*--- Never use the reducer strategy if compiling for MPI-only. ---*/
-  static constexpr bool reducerStrategy = false;  // NOLINT(readability-identifier-naming): same name as the OpenMP member
+  static constexpr bool reducerStrategy =
+      false;  // NOLINT(readability-identifier-naming): same name as the OpenMP member
 #endif
 
   /*--- Edge fluxes for reducer strategy (see the notes in CEulerSolver.hpp). ---*/
   CSysVector<su2double> edgeFluxes; /*!< \brief Flux across each edge. */
-  CSysVector<su2double> edgeFluxesDiff; /*!< \brief Flux difference between ij and ji for non-conservative discretisation. */
+  CSysVector<su2double>
+      edgeFluxesDiff; /*!< \brief Flux difference between ij and ji for non-conservative discretisation. */
 
   /*--- Ghost states of the marker currently being processed by a boundary, indexed by vertex
    * and sized to the largest marker; same container types as the interior ones, so the flux
    * kernels read a boundary through the same accessors as an interior edge. Boundary loops run
    * one marker at a time, parallel over its vertices, so the buffers are written and consumed
    * before the next marker reaches them (see BoundaryFluxResidual). ---*/
-  unique_ptr<VariableType> ghostNodes;         /*!< \brief Allocated by the derived solver, whose VariableType constructor it alone knows how to call. */
+  unique_ptr<VariableType> ghostNodes; /*!< \brief Allocated by the derived solver, whose VariableType constructor it
+                                          alone knows how to call. */
   unique_ptr<CGhostFlowVariable> ghostFlowNodes; /*!< \brief Sized from the flow solver, see the constructor. */
-  su2activematrix ghostNormal; /*!< \brief Outward normals, sign flipped from the vertex normals. */
-  su2activematrix ghostCoord;  /*!< \brief Reflected coordinates, read by the diffusion sites. */
+  su2activematrix ghostNormal;                   /*!< \brief Outward normals, sign flipped from the vertex normals. */
+  su2activematrix ghostCoord;                    /*!< \brief Reflected coordinates, read by the diffusion sites. */
   su2vector<uint8_t> ghostSkip; /*!< \brief Whether a vertex contributes no flux, set by the fill pass. */
 
   /*!
@@ -127,9 +131,9 @@ class CScalarSolver : public CSolver {
    * \param[in] config - Definition of the particular problem.
    */
   template <class SolverSpecificNumericsFunc>
-  void BCFluidInterfaceImpl(const SolverSpecificNumericsFunc& solverSpecificNumerics, CGeometry *geometry,
-                               CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics,
-                               CConfig *config) {
+  void BCFluidInterfaceImpl(const SolverSpecificNumericsFunc& solverSpecificNumerics, CGeometry* geometry,
+                            CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                            CConfig* config) {
     if (solverContainer[FLOW_SOL] == nullptr) return;
 
     const auto nPrimVar = solverContainer[FLOW_SOL]->GetnPrimVar();
@@ -137,22 +141,19 @@ class CScalarSolver : public CSolver {
     su2double valSolutionJ[MAXNVAR] = {0.0};
 
     for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
-
       if (config->GetMarkerAllKindBC(iMarker) != FLUID_INTERFACE) continue;
 
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (auto iVertex = 0u; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
         const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
         if (!geometry->nodes->GetDomain(iPoint)) continue;
 
         const auto pointNormal = geometry->vertex[iMarker][iVertex]->GetNormalNeighbor();
-        const auto nDonorVertex = GetnSlidingStates(iMarker,iVertex);
+        const auto nDonorVertex = GetnSlidingStates(iMarker, iVertex);
 
         su2double normal[MAXNDIM] = {0.0};
-        for (auto iDim = 0u; iDim < nDim; iDim++)
-          normal[iDim] = -geometry->vertex[iMarker][iVertex]->GetNormal()[iDim];
+        for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -geometry->vertex[iMarker][iVertex]->GetNormal()[iDim];
 
         su2double* primVarI = solverContainer[FLOW_SOL]->GetNodes()->GetPrimitive(iPoint);
 
@@ -161,7 +162,6 @@ class CScalarSolver : public CSolver {
         /*--- Loop over the nDonorVertexes and compute the averaged flux ---*/
 
         for (auto jVertex = 0; jVertex < nDonorVertex; jVertex++) {
-
           for (auto iVar = 0u; iVar < nPrimVar; iVar++)
             primVarJ[iVar] = solverContainer[FLOW_SOL]->GetSlidingState(iMarker, iVertex, iVar, jVertex);
 
@@ -171,7 +171,7 @@ class CScalarSolver : public CSolver {
 
           /*--- Set primitive variables ---*/
 
-          convNumerics->SetPrimitive( primVarI, primVarJ.data() );
+          convNumerics->SetPrimitive(primVarI, primVarJ.data());
 
           /*--- Set the scalar variable states ---*/
 
@@ -198,9 +198,9 @@ class CScalarSolver : public CSolver {
           /*--- Accumulate the residuals to compute the average ---*/
 
           for (auto iVar = 0u; iVar < nVar; iVar++) {
-            linSysRes(iPoint,iVar) += weight*valResidual[iVar];
+            linSysRes(iPoint, iVar) += weight * valResidual[iVar];
             for (auto jVar = 0u; jVar < nVar; jVar++)
-              valJacobianI[iVar*nVar+jVar] += SU2_TYPE::GetValue(weight*valResidual.jacobianI[iVar][jVar]);
+              valJacobianI[iVar * nVar + jVar] += SU2_TYPE::GetValue(weight * valResidual.jacobianI[iVar][jVar]);
           }
         }
 
@@ -209,7 +209,7 @@ class CScalarSolver : public CSolver {
         viscNumerics->SetNormal(normal);
         su2double coordReflected[MAXNDIM];
         GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                geometry->nodes->GetCoord(iPoint), coordReflected);
+                                           geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
 
         /*--- Primitive variables ---*/
@@ -234,7 +234,6 @@ class CScalarSolver : public CSolver {
         /*--- Jacobian contribution for implicit integration ---*/
 
         jacobian.SubtractBlock2Diag(iPoint, valResidual.jacobianI);
-
       }
       END_SU2_OMP_FOR
     }
@@ -257,8 +256,8 @@ class CScalarSolver : public CSolver {
   /*!
    * \brief Move solution to previous time levels (for restarts).
    */
-  void PushSolutionBackInTime(unsigned long timeIter, bool restart, CSolver*** solverContainer,
-                              CGeometry** geometry, CConfig* config);
+  void PushSolutionBackInTime(unsigned long timeIter, bool restart, CSolver*** solverContainer, CGeometry** geometry,
+                              CConfig* config);
 
   /*!
    * \brief Gradient and Limiter computation.
@@ -266,7 +265,7 @@ class CScalarSolver : public CSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] output - boolean to determine whether the residual+jacobian should be zeroed.
    */
-  void CommonPreprocessing(CGeometry *geometry, const CConfig *config, const bool output);
+  void CommonPreprocessing(CGeometry* geometry, const CConfig* config, const bool output);
 
   /*!
    * \brief Sum the edge fluxes for each cell to populate the residual vector, only used on coarse grids.
@@ -401,8 +400,8 @@ class CScalarSolver : public CSolver {
     SU2_MPI::Error("The equation count of this model has no instantiation.", CURRENT_FUNCTION);
   }
 
-  template <template <class, class, int, size_t> class Model, class Indices, int nDim_, size_t nVar_,
-            size_t... others, class F>
+  template <template <class, class, int, size_t> class Model, class Indices, int nDim_, size_t nVar_, size_t... others,
+            class F>
   void DispatchEqnCount(F&& f) {
     if (nVar_ == DYNAMIC || nVar_ == nVar) {
       f(CTypeTag<Model<su2double, Indices, nDim_, nVar_>>{});
@@ -431,8 +430,8 @@ class CScalarSolver : public CSolver {
    * \param[in] flowSolver - Flow solver the boundary ghost states mirror, null for a solver that
    *            has no flow to read (the heat equation on a solid zone).
    */
-  CScalarSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, bool conservative,
-                bool boundedScalar, LinearSolverMode linearSolverMode = LinearSolverMode::STANDARD);
+  CScalarSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver, bool conservative, bool boundedScalar,
+                LinearSolverMode linearSolverMode = LinearSolverMode::STANDARD);
 
   /*!
    * \brief Impose the Far Field boundary condition.
@@ -443,8 +442,8 @@ class CScalarSolver : public CSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                    CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
+  void BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                  CConfig* config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Symmetry Plane boundary condition.
@@ -456,7 +455,7 @@ class CScalarSolver : public CSolver {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   inline void BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                           CNumerics* viscNumerics, CConfig* config, unsigned short marker) override {
+                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) override {
     /*--- Convective and viscous fluxes across symmetry plane are equal to zero. ---*/
   }
 
@@ -470,7 +469,7 @@ class CScalarSolver : public CSolver {
    * \param[in] marker - Surface marker where the boundary condition is applied.
    */
   inline void BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                            CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
+                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
     /*--- Convective fluxes across euler wall are equal to zero. ---*/
   }
 
@@ -482,27 +481,22 @@ class CScalarSolver : public CSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] valMarker - Surface marker where the boundary condition is applied.
    */
-  void BCRiemann(CGeometry *geometry,
-                  CSolver **solverContainer,
-                  CNumerics *convNumerics,
-                  CNumerics *viscNumerics,
-                  CConfig *config,
-                  unsigned short valMarker) final;
-
+  void BCRiemann(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics, CNumerics* viscNumerics,
+                 CConfig* config, unsigned short valMarker) final;
 
   /*!
    * \brief Impose the supersonic inlet boundary condition (same as inlet, see BC_Inlet).
    */
-  void BCSupersonicInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                           CNumerics *viscNumerics, CConfig *config, unsigned short marker) final {
+  void BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
     BCInlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
   }
 
   /*!
    * \brief Impose the supersonic outlet boundary condition (same as outlet, see BC_Outlet).
    */
-  void BCSupersonicOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                            CNumerics *viscNumerics, CConfig *config, unsigned short marker) final {
+  void BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                          CNumerics* viscNumerics, CConfig* config, unsigned short marker) final {
     BCOutlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
   }
 
@@ -523,10 +517,10 @@ class CScalarSolver : public CSolver {
    * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                          CNumerics *viscNumerics, CConfig *config) override {
+  void BCFluidInterface(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                        CNumerics* viscNumerics, CConfig* config) override {
     /*--- By default instantiate the generic implementation w/o extra variables, derived solvers can override. ---*/
-    BCFluidInterfaceImpl([](unsigned long){}, geometry, solverContainer, convNumerics, viscNumerics, config);
+    BCFluidInterfaceImpl([](unsigned long) {}, geometry, solverContainer, convNumerics, viscNumerics, config);
   }
 
   /*!
@@ -549,8 +543,8 @@ class CScalarSolver : public CSolver {
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iteration - Index of the current iteration.
    */
-  void SetTimeStep(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-                    unsigned short iMesh, unsigned long iteration) override;
+  void SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                   unsigned long iteration) override;
 
   /*!
    * \brief Prepare an implicit iteration.
@@ -594,7 +588,7 @@ class CScalarSolver : public CSolver {
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
   void SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iRKStep,
-                            unsigned short iMesh, unsigned short runTimeEqSystem) override;
+                           unsigned short iMesh, unsigned short runTimeEqSystem) override;
 
   /*!
    * \brief Load a solution from a restart file.
@@ -604,8 +598,7 @@ class CScalarSolver : public CSolver {
    * \param[in] iter - Current external iteration number.
    * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
-                           bool updateGeo) override = 0;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override = 0;
 
   /*!
    * \brief Scalar solvers support OpenMP+MPI.
@@ -613,34 +606,31 @@ class CScalarSolver : public CSolver {
   inline bool GetHasHybridParallel() const override { return true; }
 
   /*!
-  * \brief Get the outer state for fluid interface nodes.
-  * \param[in] marker - marker index
-  * \param[in] vertex - vertex index
-  * \param[in] state  - requested state component
-  * \param[in] donorIndex- index of the donor node to get
-  */
-  inline su2double GetSlidingState(unsigned short marker,
-                                   unsigned long vertex,
-                                   unsigned short state,
+   * \brief Get the outer state for fluid interface nodes.
+   * \param[in] marker - marker index
+   * \param[in] vertex - vertex index
+   * \param[in] state  - requested state component
+   * \param[in] donorIndex- index of the donor node to get
+   */
+  inline su2double GetSlidingState(unsigned short marker, unsigned long vertex, unsigned short state,
                                    unsigned long donorIndex) const final {
     return slidingState[marker][vertex][state][donorIndex];
   }
 
   /*!
-   * \brief Allocates the final pointer of SlidingState depending on how many donor vertex donate to it. That number is stored in SlidingStateNodes[val_marker][val_vertex].
-   * \param[in] marker   - marker index
-   * \param[in] vertex   - vertex index
+   * \brief Allocates the final pointer of SlidingState depending on how many donor vertex donate to it. That number is
+   * stored in SlidingStateNodes[val_marker][val_vertex]. \param[in] marker   - marker index \param[in] vertex   -
+   * vertex index
    */
   inline void SetSlidingStateStructure(unsigned short marker, unsigned long vertex) final {
     int iVar;
 
-    for( iVar = 0; iVar < nVar+1; iVar++){
-      if( slidingState[marker][vertex][iVar] != nullptr )
-        delete [] slidingState[marker][vertex][iVar];
+    for (iVar = 0; iVar < nVar + 1; iVar++) {
+      if (slidingState[marker][vertex][iVar] != nullptr) delete[] slidingState[marker][vertex][iVar];
     }
 
-    for( iVar = 0; iVar < nVar+1; iVar++)
-      slidingState[marker][vertex][iVar] = new su2double[ GetnSlidingStates(marker, vertex) ];
+    for (iVar = 0; iVar < nVar + 1; iVar++)
+      slidingState[marker][vertex][iVar] = new su2double[GetnSlidingStates(marker, vertex)];
   }
 
   /*!
@@ -651,11 +641,8 @@ class CScalarSolver : public CSolver {
    * \param[in] donorIndex  - index of the donor node to set
    * \param[in] component    - set value
    */
-  inline void SetSlidingState(unsigned short marker,
-                              unsigned long vertex,
-                              unsigned short state,
-                              unsigned long donorIndex,
-                              su2double component) final {
+  inline void SetSlidingState(unsigned short marker, unsigned long vertex, unsigned short state,
+                              unsigned long donorIndex, su2double component) final {
     slidingState[marker][vertex][state][donorIndex] = component;
   }
 
@@ -665,9 +652,9 @@ class CScalarSolver : public CSolver {
    * \param[in] vertex - vertex index
    * \param[in] value - number of outer states
    */
-  inline void SetnSlidingStates(unsigned short marker,
-                                unsigned long vertex,
-                                int value) final { slidingStateNodes[marker][vertex] = value; }
+  inline void SetnSlidingStates(unsigned short marker, unsigned long vertex, int value) final {
+    slidingStateNodes[marker][vertex] = value;
+  }
 
   /*!
    * \brief Get the number of outer state for fluid interface nodes.
@@ -677,5 +664,4 @@ class CScalarSolver : public CSolver {
   inline int GetnSlidingStates(unsigned short marker, unsigned long vertex) const final {
     return slidingStateNodes[marker][vertex];
   }
-
 };

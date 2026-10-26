@@ -39,9 +39,8 @@
 
 using namespace std;
 
-class CFileWriter{
-protected:
-
+class CFileWriter {
+ protected:
   /*!
    * \brief The MPI rank
    */
@@ -58,20 +57,20 @@ protected:
   std::string fileExt;
 
   su2double startTime, /*!< \brief Start time for time measurement  */
-            stopTime , /*!< \brief Stop time for time measurement  */
-            usedTime , /*!< \brief Used time for time measurement  */
-            bandwidth, /*!< \brief Used bandwidth  */
-            fileSize; /*!< \brief Size of the last written file  */
+      stopTime,        /*!< \brief Stop time for time measurement  */
+      usedTime,        /*!< \brief Used time for time measurement  */
+      bandwidth,       /*!< \brief Used bandwidth  */
+      fileSize;        /*!< \brief Size of the last written file  */
 
   /*!
    * \brief Determine the file size
    * \param[in] filename - Name of the file.
    * \return
    */
-  inline unsigned long DetermineFilesize(std::string filename){
-      struct stat statBuf;
-      int rc = stat(filename.c_str(), &statBuf);
-      return rc == 0 ? statBuf.st_size : -1;
+  inline unsigned long DetermineFilesize(std::string filename) {
+    struct stat statBuf;
+    int rc = stat(filename.c_str(), &statBuf);
+    return rc == 0 ? statBuf.st_size : -1;
   }
 
   /*!
@@ -97,7 +96,7 @@ protected:
   FILE* fhw;
 #endif
 
-public:
+ public:
   /*!
    * \brief Construct a file writer using field names, the data sorter and the file extension.
    * \param[in] valDataSorter - The parallel sorted data to write
@@ -120,26 +119,25 @@ public:
    * \brief Write sorted data to file
    * \param[in] filename - The name of the file
    */
-  virtual void WriteData(string filename){}
+  virtual void WriteData(string filename) {}
 
   /*!
    * \brief Get the bandwith used for the last writing
    */
-  su2double GetBandwidth() const {return bandwidth;}
+  su2double GetBandwidth() const { return bandwidth; }
 
   /*!
    * \brief Get the filesize of the last written file.
    */
-  su2double GetFilesize() const {return fileSize;}
+  su2double GetFilesize() const { return fileSize; }
 
   /*!
    * \brief Get the used time of the last file writing.
    * \return The time used to write to file.
    */
-  su2double GetUsedTime() const {return usedTime;}
+  su2double GetUsedTime() const { return usedTime; }
 
-protected:
-
+ protected:
   /*!
    * \brief Collectively write a binary data array distributed over all processors to file using MPI I/O.
    * \param[in] data - Pointer to the data to write.
@@ -148,17 +146,17 @@ protected:
    * \param offset - The offset in bytes of the chunk of data the current processor owns within the global array.
    * \return Boolean indicating whether the writing was successful.
    */
-  bool WriteMPIBinaryDataAll(const void *data, unsigned long sizeInBytes, unsigned long totalSizeInBytes, unsigned long offset);
+  bool WriteMPIBinaryDataAll(const void* data, unsigned long sizeInBytes, unsigned long totalSizeInBytes,
+                             unsigned long offset);
 
   /*!
-   * \brief Write a binary data array to a currently opened file using MPI I/O. Note: routine must be called collectively,
-   * although only one processor writes its data.
-   * \param[in] data - Pointer to the beginning of the data. Can be NULL for all processors that do not write.
-   * \param[in] sizeInBytes - The size of the data in bytes.
+   * \brief Write a binary data array to a currently opened file using MPI I/O. Note: routine must be called
+   * collectively, although only one processor writes its data. \param[in] data - Pointer to the beginning of the data.
+   * Can be NULL for all processors that do not write. \param[in] sizeInBytes - The size of the data in bytes.
    * \param[in] processor - Rank of the processor that should write its data.
    * \return Boolean indicating whether the writing was successful.
    */
-  bool WriteMPIBinaryData(const void *data, unsigned long sizeInBytes, unsigned short processor);
+  bool WriteMPIBinaryData(const void* data, unsigned long sizeInBytes, unsigned short processor);
 
   /*!
    * \brief Write a string to a currently opened file using MPI I/O. Note: routine must be called collectively,
@@ -196,6 +194,4 @@ protected:
    * \return Boolean indicating whether the closing was successful.
    */
   bool CloseMPIFile();
-
 };
-

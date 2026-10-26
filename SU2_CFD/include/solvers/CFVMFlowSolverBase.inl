@@ -80,10 +80,10 @@ void CFVMFlowSolverBase<V, R>::Allocate(const CConfig& config) {
 
   /*--- Define some auxiliar vector related with the residual ---*/
 
-  residualRMS.resize(nVar,0.0);
-  residualMax.resize(nVar,0.0);
-  pointMax.resize(nVar,0);
-  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar, 0.0);
+  residualMax.resize(nVar, 0.0);
+  pointMax.resize(nVar, 0);
+  pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
   /*--- Define some auxiliar vector related with the undivided lapalacian computation ---*/
 
@@ -136,15 +136,15 @@ void CFVMFlowSolverBase<V, R>::Allocate(const CConfig& config) {
 
   /*--- Heat flux coefficients. ---*/
 
-  hfVisc.resize(nMarker,0.0);
-  maxHFVisc.resize(nMarker,0.0);
+  hfVisc.resize(nMarker, 0.0);
+  maxHFVisc.resize(nMarker, 0.0);
 
   surfaceHFVisc.resize(config.GetnMarkerMonitoring());
   surfaceMaxHFVisc.resize(config.GetnMarkerMonitoring());
 
   /*--- Supersonic coefficients ---*/
 
-  cNearFieldOFInv.resize(nMarker,0.0);
+  cNearFieldOFInv.resize(nMarker, 0.0);
 
   /*--- Initializate quantities for SlidingMesh Interface ---*/
 
@@ -153,8 +153,8 @@ void CFVMFlowSolverBase<V, R>::Allocate(const CConfig& config) {
 
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
     if (config.GetMarkerAllKindBC(iMarker) == FLUID_INTERFACE) {
-      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar+1) = nullptr;
-      slidingStateNodes[iMarker].resize(nVertex[iMarker],0);
+      slidingState[iMarker].resize(nVertex[iMarker], nPrimVar + 1) = nullptr;
+      slidingStateNodes[iMarker].resize(nVertex[iMarker], 0);
     }
   }
 
@@ -191,8 +191,7 @@ void CFVMFlowSolverBase<V, R>::Allocate(const CConfig& config) {
   if (mgLevel == MESH_0) {
     auto nSolidVertex = nVertex;
     for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++)
-      if (!config.GetSolidWall(iMarker))
-        nSolidVertex[iMarker] = 0;
+      if (!config.GetSolidWall(iMarker)) nSolidVertex[iMarker] = 0;
 
     AllocVectorOfMatrices(nSolidVertex, nDim, vertexTraction);
 
@@ -201,10 +200,10 @@ void CFVMFlowSolverBase<V, R>::Allocate(const CConfig& config) {
 
   /*--- Initialize the BGS residuals in FSI problems. ---*/
   if (config.GetMultizoneResidual()) {
-    residualBGS.resize(nVar,1.0);
-    residualMaxBGS.resize(nVar,1.0);
-    pointMaxBGS.resize(nVar,0);
-    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
+    residualBGS.resize(nVar, 1.0);
+    residualMaxBGS.resize(nVar, 1.0);
+    pointMaxBGS.resize(nVar, 0);
+    pointMaxCoordBGS.resize(nVar, nDim) = su2double(0.0);
   }
 }
 
@@ -294,7 +293,7 @@ void CFVMFlowSolverBase<V, R>::HybridParallelInitialization(const CConfig& confi
   /*--- For the discrete adjoint, the reducer strategy is costly. Prefer coloring, possibly with reduced edge color
    *    group size. Find the maximum edge color group size that yields an efficient coloring. Also, allow larger numbers
    *    of colors. ---*/
-  const bool relax =  config.GetEdgeColoringRelaxDiscAdj();
+  const bool relax = config.GetEdgeColoringRelaxDiscAdj();
   const auto& coloring = geometry.GetEdgeColoring(&parallelEff, relax);
 #else
   const auto& coloring = geometry.GetEdgeColoring(&parallelEff);
@@ -342,15 +341,18 @@ void CFVMFlowSolverBase<V, R>::HybridParallelInitialization(const CConfig& confi
 
     const su2double coloredParallelEff = reducerStrategy ? 1.0 : parallelEff;
     su2double minColoredParallelEff = 1.0;
-    SU2_MPI::Reduce(&coloredParallelEff, &minColoredParallelEff, 1, MPI_DOUBLE, MPI_MIN, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Reduce(&coloredParallelEff, &minColoredParallelEff, 1, MPI_DOUBLE, MPI_MIN, MASTER_NODE,
+                    SU2_MPI::GetComm());
 
     const unsigned long coloredNumColors = reducerStrategy ? 0 : coloring.GetOuterSize();
     unsigned long maxColoredNumColors = 0;
-    SU2_MPI::Reduce(&coloredNumColors, &maxColoredNumColors, 1, MPI_UNSIGNED_LONG, MPI_MAX, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Reduce(&coloredNumColors, &maxColoredNumColors, 1, MPI_UNSIGNED_LONG, MPI_MAX, MASTER_NODE,
+                    SU2_MPI::GetComm());
 
     const unsigned long coloredEdgeColorGroupSize = reducerStrategy ? 1 << 30 : geometry.GetEdgeColorGroupSize();
     unsigned long minColoredEdgeColorGroupSize = 1 << 30;
-    SU2_MPI::Reduce(&coloredEdgeColorGroupSize, &minColoredEdgeColorGroupSize, 1, MPI_UNSIGNED_LONG, MPI_MIN, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Reduce(&coloredEdgeColorGroupSize, &minColoredEdgeColorGroupSize, 1, MPI_UNSIGNED_LONG, MPI_MIN,
+                    MASTER_NODE, SU2_MPI::GetComm());
 
     if (SU2_MPI::GetRank() == MASTER_NODE && numRanksUsingReducer != SU2_MPI::GetSize()) {
       cout << "Among the ranks that use edge coloring,\n"
@@ -373,7 +375,7 @@ CFVMFlowSolverBase<V, R>::~CFVMFlowSolverBase() {
   SU2_ZONE_SCOPED
 
   for (auto& mat : slidingState) {
-    for (auto ptr : mat) delete [] ptr;
+    for (auto ptr : mat) delete[] ptr;
   }
 
   delete nodes;
@@ -381,21 +383,20 @@ CFVMFlowSolverBase<V, R>::~CFVMFlowSolverBase() {
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::SetPrimitiveGradientGG(CGeometry* geometry, const CConfig* config,
-                                                        bool reconstruction) {
+void CFVMFlowSolverBase<V, R>::SetPrimitiveGradientGG(CGeometry* geometry, const CConfig* config, bool reconstruction) {
   SU2_ZONE_SCOPED
 
   const auto& primitives = nodes->GetPrimitive();
   auto& gradient = reconstruction ? nodes->GetGradientReconstruction() : nodes->GetGradientPrimitive();
-  const auto comm = reconstruction? MpiQuantities::PRIMITIVE_GRAD_REC : MpiQuantities::PRIMITIVE_GRADIENT;
-  const auto commPer = reconstruction? PERIODIC_PRIM_GG_R : PERIODIC_PRIM_GG;
+  const auto comm = reconstruction ? MpiQuantities::PRIMITIVE_GRAD_REC : MpiQuantities::PRIMITIVE_GRADIENT;
+  const auto commPer = reconstruction ? PERIODIC_PRIM_GG_R : PERIODIC_PRIM_GG;
 
-  ComputeGradientsGreenGauss(this, comm, commPer, *geometry, *config, primitives, 0, nPrimVarGrad, primIdx.Velocity(), gradient);
+  ComputeGradientsGreenGauss(this, comm, commPer, *geometry, *config, primitives, 0, nPrimVarGrad, primIdx.Velocity(),
+                             gradient);
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::SetPrimitiveGradientLS(CGeometry* geometry, const CConfig* config,
-                                                        bool reconstruction) {
+void CFVMFlowSolverBase<V, R>::SetPrimitiveGradientLS(CGeometry* geometry, const CConfig* config, bool reconstruction) {
   SU2_ZONE_SCOPED
 
   /*--- Set a flag for unweighted or weighted least-squares. ---*/
@@ -404,20 +405,19 @@ void CFVMFlowSolverBase<V, R>::SetPrimitiveGradientLS(CGeometry* geometry, const
 
   if (reconstruction) {
     weighted = (config->GetKindGradientMethodRecon() == WEIGHTED_LEAST_SQUARES);
-    commPer = weighted? PERIODIC_PRIM_LS_R : PERIODIC_PRIM_ULS_R;
-  }
-  else {
+    commPer = weighted ? PERIODIC_PRIM_LS_R : PERIODIC_PRIM_ULS_R;
+  } else {
     weighted = (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES);
-    commPer = weighted? PERIODIC_PRIM_LS : PERIODIC_PRIM_ULS;
+    commPer = weighted ? PERIODIC_PRIM_LS : PERIODIC_PRIM_ULS;
   }
 
   const auto& primitives = nodes->GetPrimitive();
   auto& rmatrix = nodes->GetRmatrix();
   auto& gradient = reconstruction ? nodes->GetGradientReconstruction() : nodes->GetGradientPrimitive();
-  const auto comm = reconstruction? MpiQuantities::PRIMITIVE_GRAD_REC : MpiQuantities::PRIMITIVE_GRADIENT;
+  const auto comm = reconstruction ? MpiQuantities::PRIMITIVE_GRAD_REC : MpiQuantities::PRIMITIVE_GRADIENT;
 
-  ComputeGradientsLeastSquares(this, comm, commPer, *geometry, *config, weighted,
-                               primitives, 0, nPrimVarGrad, primIdx.Velocity(), gradient, rmatrix);
+  ComputeGradientsLeastSquares(this, comm, commPer, *geometry, *config, weighted, primitives, 0, nPrimVarGrad,
+                               primIdx.Velocity(), gradient, rmatrix);
 }
 
 template <class V, EnumRegime R>
@@ -437,59 +437,51 @@ void CFVMFlowSolverBase<V, R>::SetPrimitiveLimiter(CGeometry* geometry, const CC
 }
 
 template <class V, EnumRegime R>
-CNumerics::ResidualType<> CFVMFlowSolverBase<V, R>::ViscousResidualImpl(unsigned long iEdge, CGeometry *geometry,
-                                                                          CSolver **solver_container,
-                                                                          CNumerics *numerics, CConfig *config) {
+CNumerics::ResidualType<> CFVMFlowSolverBase<V, R>::ViscousResidualImpl(unsigned long iEdge, CGeometry* geometry,
+                                                                        CSolver** solver_container, CNumerics* numerics,
+                                                                        CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool tkeNeeded = (config->GetKindTurbModel() == TurbModel::SST);
   const bool backscatter = config->GetSBSParam().stochasticBackscatter;
-  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) ||
-                         (config->GetKindFluidModel() == IDEAL_GAS);
+  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
 
   CVariable* turbNodes = nullptr;
   if (tkeNeeded || backscatter) turbNodes = solver_container[TURB_SOL]->GetNodes();
 
   /*--- Points, coordinates and normal vector in edge ---*/
 
-  auto iPoint = geometry->edges->GetNode(iEdge,0);
-  auto jPoint = geometry->edges->GetNode(iEdge,1);
+  auto iPoint = geometry->edges->GetNode(iEdge, 0);
+  auto jPoint = geometry->edges->GetNode(iEdge, 1);
 
-  numerics->SetCoord(geometry->nodes->GetCoord(iPoint),
-                     geometry->nodes->GetCoord(jPoint));
+  numerics->SetCoord(geometry->nodes->GetCoord(iPoint), geometry->nodes->GetCoord(jPoint));
 
   numerics->SetNormal(geometry->edges->GetNormal(iEdge));
 
   /*--- Primitive and secondary variables. ---*/
 
-  numerics->SetPrimitive(nodes->GetPrimitive(iPoint),
-                         nodes->GetPrimitive(jPoint));
+  numerics->SetPrimitive(nodes->GetPrimitive(iPoint), nodes->GetPrimitive(jPoint));
   if (!idealGas) {
-    numerics->SetSecondary(nodes->GetSecondary(iPoint),
-                           nodes->GetSecondary(jPoint));
+    numerics->SetSecondary(nodes->GetSecondary(iPoint), nodes->GetSecondary(jPoint));
   }
   /*--- Gradients. ---*/
 
-  numerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint),
-                               nodes->GetGradientPrimitive(jPoint));
+  numerics->SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(jPoint));
 
   /*--- Turbulent kinetic energy. ---*/
 
-  if (tkeNeeded)
-    numerics->SetTurbKineticEnergy(turbNodes->GetSolution(iPoint,0),
-                                   turbNodes->GetSolution(jPoint,0));
+  if (tkeNeeded) numerics->SetTurbKineticEnergy(turbNodes->GetSolution(iPoint, 0), turbNodes->GetSolution(jPoint, 0));
 
   /*--- Stochastic variables from Langevin equations (Stochastic Backscatter Model). ---*/
 
   if (backscatter) {
     if (config->GetSBSParam().sbsCtau > 0.0) {
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        numerics->SetStochVar(iDim, turbNodes->GetSolution(iPoint, iDim+1),
-                                    turbNodes->GetSolution(jPoint, iDim+1));
+        numerics->SetStochVar(iDim, turbNodes->GetSolution(iPoint, iDim + 1), turbNodes->GetSolution(jPoint, iDim + 1));
     } else {
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
         numerics->SetStochVar(iDim, turbNodes->GetLangevinSourceTerms(iPoint, iDim),
-                                    turbNodes->GetLangevinSourceTerms(jPoint, iDim));
+                              turbNodes->GetLangevinSourceTerms(jPoint, iDim));
     }
     su2double desLengthI = max(turbNodes->GetDESLengthScale(iPoint), 1e-10);
     su2double desLengthJ = max(turbNodes->GetDESLengthScale(jPoint), 1e-10);
@@ -501,8 +493,7 @@ CNumerics::ResidualType<> CFVMFlowSolverBase<V, R>::ViscousResidualImpl(unsigned
 
   /*--- Wall shear stress values (wall functions) ---*/
 
-  numerics->SetTauWall(nodes->GetTauWall(iPoint),
-                        nodes->GetTauWall(jPoint));
+  numerics->SetTauWall(nodes->GetTauWall(iPoint), nodes->GetTauWall(jPoint));
 
   /*--- Compute and update valResidual ---*/
 
@@ -510,8 +501,7 @@ CNumerics::ResidualType<> CFVMFlowSolverBase<V, R>::ViscousResidualImpl(unsigned
 
   if (reducerStrategy) {
     edgeFluxes.SubtractBlock(iEdge, valResidual);
-  }
-  else {
+  } else {
     linSysRes.SubtractBlock(iPoint, valResidual);
     linSysRes.AddBlock(jPoint, valResidual);
   }
@@ -539,53 +529,51 @@ void CFVMFlowSolverBase<V, R>::ComputeVerificationError(CGeometry* geometry, CCo
   if (!writeHeads) return;
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- Check if there actually is an exact solution for this
+          verification case, if computed at all. ---*/
+    if (verificationSolution && verificationSolution->ExactSolutionKnown()) {
+      /*--- Get the physical time if necessary. ---*/
+      su2double time = 0.0;
+      if (config->GetTimeMarching() != TimeMarching::STEADY) time = config->GetPhysicalTime();
 
-  /*--- Check if there actually is an exact solution for this
-        verification case, if computed at all. ---*/
-  if (verificationSolution && verificationSolution->ExactSolutionKnown()) {
-    /*--- Get the physical time if necessary. ---*/
-    su2double time = 0.0;
-    if (config->GetTimeMarching() != TimeMarching::STEADY) time = config->GetPhysicalTime();
-
-    /*--- Reset the global error measures to zero. ---*/
-    for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      verificationSolution->SetErrorRMS(iVar, 0.0);
-      verificationSolution->SetErrorMax(iVar, 0.0, 0);
-    }
-
-    /*--- Loop over all owned points. ---*/
-    for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-      /* Set the pointers to the coordinates and solution of this DOF. */
-      const su2double* coor = geometry->nodes->GetCoord(iPoint);
-      su2double* solDOF = nodes->GetSolution(iPoint);
-
-      /* Get local error from the verification solution class. */
-      vector<su2double> error(nVar, 0.0);
-      verificationSolution->GetLocalError(coor, time, solDOF, error.data());
-
-      /* Increment the global error measures */
+      /*--- Reset the global error measures to zero. ---*/
       for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-        verificationSolution->AddErrorRMS(iVar, error[iVar] * error[iVar]);
-        verificationSolution->AddErrorMax(iVar, fabs(error[iVar]), geometry->nodes->GetGlobalIndex(iPoint),
-                                           geometry->nodes->GetCoord(iPoint));
+        verificationSolution->SetErrorRMS(iVar, 0.0);
+        verificationSolution->SetErrorMax(iVar, 0.0, 0);
       }
+
+      /*--- Loop over all owned points. ---*/
+      for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
+        /* Set the pointers to the coordinates and solution of this DOF. */
+        const su2double* coor = geometry->nodes->GetCoord(iPoint);
+        su2double* solDOF = nodes->GetSolution(iPoint);
+
+        /* Get local error from the verification solution class. */
+        vector<su2double> error(nVar, 0.0);
+        verificationSolution->GetLocalError(coor, time, solDOF, error.data());
+
+        /* Increment the global error measures */
+        for (unsigned short iVar = 0; iVar < nVar; iVar++) {
+          verificationSolution->AddErrorRMS(iVar, error[iVar] * error[iVar]);
+          verificationSolution->AddErrorMax(iVar, fabs(error[iVar]), geometry->nodes->GetGlobalIndex(iPoint),
+                                            geometry->nodes->GetCoord(iPoint));
+        }
+      }
+
+      /* Finalize the calculation of the global error measures. */
+      verificationSolution->SetVerificationError(geometry->GetGlobalNPointDomain(), config);
+
+      /*--- Screen output of the error metrics. This can be improved
+       once the new output classes are in place. ---*/
+
+      PrintVerificationError(config);
     }
-
-    /* Finalize the calculation of the global error measures. */
-    verificationSolution->SetVerificationError(geometry->GetGlobalNPointDomain(), config);
-
-    /*--- Screen output of the error metrics. This can be improved
-     once the new output classes are in place. ---*/
-
-    PrintVerificationError(config);
-  }
-
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::CompleteImplicitIteration(CGeometry *geometry, CSolver**, CConfig *config) {
+void CFVMFlowSolverBase<V, R>::CompleteImplicitIteration(CGeometry* geometry, CSolver**, CConfig* config) {
   SU2_ZONE_SCOPED
 
   if constexpr (R == EnumRegime::COMPRESSIBLE) ComputeUnderRelaxationFactor(config);
@@ -602,7 +590,7 @@ void CFVMFlowSolverBase<V, R>::CompleteImplicitIteration(CGeometry *geometry, CS
     END_SU2_OMP_FOR
   }
 
-  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic()/2; iPeriodic++) {
+  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
     CompletePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
   }
@@ -615,14 +603,14 @@ void CFVMFlowSolverBase<V, R>::CompleteImplicitIteration(CGeometry *geometry, CS
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::ImplicitEulerIteration(CGeometry *geometry, CSolver**, CConfig *config) {
+void CFVMFlowSolverBase<V, R>::ImplicitEulerIteration(CGeometry* geometry, CSolver**, CConfig* config) {
   SU2_ZONE_SCOPED
 
   PrepareImplicitIteration(geometry, nullptr, config);
 
   /*--- Solve or smooth the linear system. ---*/
 
-  SU2_OMP_FOR_(schedule(static,OMP_MIN_SIZE) SU2_NOWAIT)
+  SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
   for (unsigned long iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
     linSysRes.SetBlockZero(iPoint);
     linSysSol.SetBlockZero(iPoint);
@@ -641,18 +629,18 @@ void CFVMFlowSolverBase<V, R>::ImplicitEulerIteration(CGeometry *geometry, CSolv
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::ComputeVorticityAndStrainMag(const CConfig& config, const CGeometry *geometry, unsigned short iMesh) {
+void CFVMFlowSolverBase<V, R>::ComputeVorticityAndStrainMag(const CConfig& config, const CGeometry* geometry,
+                                                            unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   auto& strainMag = nodes->GetStrainMag();
 
-  OmpMasterAssignBarrier(strainMagMax,0.0, omegaMax,0.0);
+  OmpMasterAssignBarrier(strainMagMax, 0.0, omegaMax, 0.0);
 
   su2double strainMax = 0.0, valOmegaMax = 0.0;
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
-
     const auto velocityGradient = nodes->GetVelocityGradient(iPoint);
     auto vorticity = nodes->GetVorticity(iPoint);
 
@@ -660,11 +648,11 @@ void CFVMFlowSolverBase<V, R>::ComputeVorticityAndStrainMag(const CConfig& confi
 
     vorticity[0] = 0.0;
     vorticity[1] = 0.0;
-    vorticity[2] = velocityGradient(1,0)-velocityGradient(0,1);
+    vorticity[2] = velocityGradient(1, 0) - velocityGradient(0, 1);
 
     if (nDim == 3) {
-      vorticity[0] = velocityGradient(2,1)-velocityGradient(1,2);
-      vorticity[1] = -(velocityGradient(2,0)-velocityGradient(0,2));
+      vorticity[0] = velocityGradient(2, 1) - velocityGradient(1, 2);
+      vorticity[1] = -(velocityGradient(2, 0) - velocityGradient(0, 2));
     }
 
     /*--- Strain Magnitude ---*/
@@ -688,14 +676,14 @@ void CFVMFlowSolverBase<V, R>::ComputeVorticityAndStrainMag(const CConfig& confi
 
     /*--- Add off diagonals ---*/
 
-    strainMag(iPoint) += 2.0*pow(0.5*(velocityGradient(0,1) + velocityGradient(1,0)), 2);
+    strainMag(iPoint) += 2.0 * pow(0.5 * (velocityGradient(0, 1) + velocityGradient(1, 0)), 2);
 
     if (nDim == 3) {
-      strainMag(iPoint) += 2.0*pow(0.5*(velocityGradient(0,2) + velocityGradient(2,0)), 2);
-      strainMag(iPoint) += 2.0*pow(0.5*(velocityGradient(1,2) + velocityGradient(2,1)), 2);
+      strainMag(iPoint) += 2.0 * pow(0.5 * (velocityGradient(0, 2) + velocityGradient(2, 0)), 2);
+      strainMag(iPoint) += 2.0 * pow(0.5 * (velocityGradient(1, 2) + velocityGradient(2, 1)), 2);
     }
 
-    strainMag(iPoint) = sqrt(2.0*strainMag(iPoint));
+    strainMag(iPoint) = sqrt(2.0 * strainMag(iPoint));
     AD::SetPreaccOut(strainMag(iPoint));
     AD::EndPreacc();
 
@@ -711,8 +699,7 @@ void CFVMFlowSolverBase<V, R>::ComputeVorticityAndStrainMag(const CConfig& confi
     AtomicMax(strainMax, strainMagMax);
     AtomicMax(valOmegaMax, omegaMax);
 
-    BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-    {
+    BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       su2double myOmegaMax = omegaMax;
       su2double myStrainMagMax = strainMagMax;
 
@@ -721,7 +708,6 @@ void CFVMFlowSolverBase<V, R>::ComputeVorticityAndStrainMag(const CConfig& confi
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
-
 }
 
 template <class V, EnumRegime R>
@@ -736,7 +722,6 @@ void CFVMFlowSolverBase<V, R>::SetInletAtVertex(const su2double* valInlet, unsig
   unsigned short flowDirPosition = nDim + 2;
 
   /*--- Note that it is not necessary anymore to use normalized normals for the inlet velocity ---*/
-
 
   /*--- Store the values in our inlet data structures. ---*/
 
@@ -806,8 +791,8 @@ void CFVMFlowSolverBase<V, R>::SetUniformInlet(const CConfig* config, unsigned s
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::UpdateCustomBoundaryConditions(
-    CGeometry** geometry_container, CSolver*** solver_container, CConfig *config) {
+void CFVMFlowSolverBase<V, R>::UpdateCustomBoundaryConditions(CGeometry** geometry_container,
+                                                              CSolver*** solver_container, CConfig* config) {
   SU2_ZONE_SCOPED
 
   struct {
@@ -851,9 +836,9 @@ void CFVMFlowSolverBase<V, R>::UpdateCustomBoundaryConditions(
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter,
-                                                bool update_geo, su2double* SolutionRestart,
-                                                unsigned short nVar_Restart) {
+void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
+                                               bool update_geo, su2double* SolutionRestart,
+                                               unsigned short nVar_Restart) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/
@@ -863,7 +848,6 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
 
   /*--- To make this routine safe to call in parallel most of it can only be executed by one thread. ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-
     if (nVar_Restart == 0) nVar_Restart = nVar;
 
     /*--- Skip coordinates ---*/
@@ -893,14 +877,12 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
 
     unsigned long counter = 0;
     for (auto iPointGlobal = 0ul; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
-
       /*--- Retrieve local index. If this node from the restart file lives
       on the current processor, we will load and instantiate the vars. ---*/
 
       const auto iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
       if (iPointLocal > -1) {
-
         /*--- We need to store this point's data, so jump to the correct
         offset in the buffer of data from the restart file and load it. ---*/
 
@@ -908,12 +890,10 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
 
         if (SolutionRestart == nullptr) {
           for (auto iVar = 0u; iVar < nVar_Restart; iVar++)
-            nodes->SetSolution(iPointLocal, iVar, restartData[index+iVar]);
-        }
-        else {
+            nodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
+        } else {
           /*--- Used as buffer, allows defaults for nVar > nVar_Restart. ---*/
-          for (auto iVar = 0u; iVar < nVar_Restart; iVar++)
-            SolutionRestart[iVar] = restartData[index + iVar];
+          for (auto iVar = 0u; iVar < nVar_Restart; iVar++) SolutionRestart[iVar] = restartData[index + iVar];
           nodes->SetSolution(iPointLocal, SolutionRestart);
         }
 
@@ -921,7 +901,6 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
         grid coordinates and grid velocities for each node. ---*/
 
         if (dynamicGrid && update_geo) {
-
           /*--- Read in the next 2 or 3 variables which are the grid velocities ---*/
           /*--- If we are restarting the solution from a previously computed static calculation (no grid movement) ---*/
           /*--- the grid velocities are set to 0. This is useful for FSI computations ---*/
@@ -934,7 +913,9 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
           if (!steadyRestart) {
             /*--- Move the index forward to get the grid velocities. ---*/
             index += skipVars + nVar_Restart + config->GetnTurbVar();
-            for (auto iDim = 0u; iDim < nDim; iDim++) { gridVel[iDim] = restartData[index+iDim]; }
+            for (auto iDim = 0u; iDim < nDim; iDim++) {
+              gridVel[iDim] = restartData[index + iDim];
+            }
           }
 
           for (auto iDim = 0u; iDim < nDim; iDim++) {
@@ -947,8 +928,8 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
         grid coordinates for each node (but not the grid velocities, as there are none). ---*/
 
         if (staticFsi && update_geo) {
-        /*--- Rewind the index to retrieve the Coords. ---*/
-          index = counter*restartVars[1];
+          /*--- Rewind the index to retrieve the Coords. ---*/
+          index = counter * restartVars[1];
           const auto* coord = &restartData[index];
 
           for (auto iDim = 0u; iDim < nDim; iDim++) {
@@ -965,7 +946,8 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
 
     if (counter != nPointDomain) {
       SU2_MPI::Error(string("The solution file ") + restartFilename + string(" does not match with the mesh file.\n") +
-                     string("This can be caused by empty lines at the end of the file."), CURRENT_FUNCTION);
+                         string("This can be caused by empty lines at the end of the file."),
+                     CURRENT_FUNCTION);
     }
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -973,14 +955,13 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
   /*--- Update the geometry for flows on deforming meshes. ---*/
 
   if ((dynamicGrid || staticFsi) && update_geo) {
-
     CGeometry::UpdateGeometry(geometry, config);
 
     if (dynamicGrid) {
       for (auto iMesh = 0u; iMesh <= config->GetnMGLevels(); iMesh++) {
-
         /*--- Compute the grid velocities on the coarser levels. ---*/
-        if (iMesh) geometry[iMesh]->SetRestrictedGridVelocity(geometry[iMesh - 1]);
+        if (iMesh)
+          geometry[iMesh]->SetRestrictedGridVelocity(geometry[iMesh - 1]);
         else {
           geometry[MESH_0]->InitiateComms(geometry[MESH_0], config, MpiQuantities::GRID_VELOCITY);
           geometry[MESH_0]->CompleteComms(geometry[MESH_0], config, MpiQuantities::GRID_VELOCITY);
@@ -1000,37 +981,36 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
   /*--- For turbulent/species simulations the flow preprocessing is done by the turbulence/species solver
    *    after it loads its variables (they are needed to compute flow primitives). In case turbulence and species, the
    *    species solver does all the Pre-/Postprocessing. ---*/
-  if (config->GetKindTurbModel() == TurbModel::NONE &&
-      config->GetKindSpeciesModel() == SpeciesModel::NONE) {
-    solver[MESH_0][FLOW_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
+  if (config->GetKindTurbModel() == TurbModel::NONE && config->GetKindSpeciesModel() == SpeciesModel::NONE) {
+    solver[MESH_0][FLOW_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER,
+                                            RUNTIME_FLOW_SYS, true);
   }
 
   /*--- Interpolate the solution down to the coarse multigrid levels ---*/
 
   for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); iMesh++) {
-    MultigridRestriction(*geometry[iMesh - 1], solver[iMesh - 1][FLOW_SOL]->GetNodes()->GetSolution(),
-                         *geometry[iMesh], solver[iMesh][FLOW_SOL]->GetNodes()->GetSolution());
+    MultigridRestriction(*geometry[iMesh - 1], solver[iMesh - 1][FLOW_SOL]->GetNodes()->GetSolution(), *geometry[iMesh],
+                         solver[iMesh][FLOW_SOL]->GetNodes()->GetSolution());
     solver[iMesh][FLOW_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
     solver[iMesh][FLOW_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
 
-    if (config->GetKindTurbModel() == TurbModel::NONE &&
-        config->GetKindSpeciesModel() == SpeciesModel::NONE) {
-      solver[iMesh][FLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
+    if (config->GetKindTurbModel() == TurbModel::NONE && config->GetKindSpeciesModel() == SpeciesModel::NONE) {
+      solver[iMesh][FLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER,
+                                             RUNTIME_FLOW_SYS, true);
     }
   }
 
   /*--- Update the old geometry (coordinates n and n-1) in dual time-stepping strategy. ---*/
   const bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                          (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
   if (dualTime && config->GetGridMovement() && !config->GetDeformMesh() &&
       (config->GetKindGridMovement() != RIGID_MOTION)) {
     RestartOldGeometry(geometry[MESH_0], config);
   }
 
   /*--- Go back to single threaded execution. ---*/
-  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-  {
-  /*--- Delete the class memory that is used to load the restart. ---*/
+  BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
+    /*--- Delete the class memory that is used to load the restart. ---*/
 
     restartVars = decltype(restartVars){};
     restartData = decltype(restartData){};
@@ -1039,61 +1019,55 @@ void CFVMFlowSolverBase<V, R>::LoadRestartImpl(CGeometry **geometry, CSolver ***
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::LoadRestart(CGeometry **geometry, CSolver ***solver,
-                                           CConfig *config, int iter, bool update_geo) {
+void CFVMFlowSolverBase<V, R>::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
+                                           bool update_geo) {
   SU2_ZONE_SCOPED
   LoadRestartImpl(geometry, solver, config, iter, update_geo);
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::SetInitialCondition(CGeometry **geometry, CSolver ***solver_container,
-                                                   CConfig *config, unsigned long timeIter) {
+void CFVMFlowSolverBase<V, R>::SetInitialCondition(CGeometry** geometry, CSolver*** solver_container, CConfig* config,
+                                                   unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
   const bool restart = (config->GetRestart() || config->GetRestartFlow());
   const bool rans = (config->GetKindTurbModel() != TurbModel::NONE);
   const bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                          (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   /*--- Start OpenMP parallel region. ---*/
 
   SU2_OMP_PARALLEL {
+    unsigned long iPoint;
+    unsigned short iMesh;
 
-  unsigned long iPoint;
-  unsigned short iMesh;
+    /*--- Check if a verification solution is to be computed. ---*/
+    if ((verificationSolution) && (timeIter == 0) && !restart) {
+      /*--- Loop over the multigrid levels. ---*/
+      for (iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
+        /*--- Loop over all grid points. ---*/
+        SU2_OMP_FOR_STAT(omp_chunk_size)
+        for (iPoint = 0; iPoint < geometry[iMesh]->GetnPoint(); iPoint++) {
+          /* Set the pointers to the coordinates and solution of this DOF. */
+          const su2double* coor = geometry[iMesh]->nodes->GetCoord(iPoint);
+          su2double* solDOF = solver_container[iMesh][FLOW_SOL]->GetNodes()->GetSolution(iPoint);
 
-  /*--- Check if a verification solution is to be computed. ---*/
-  if ((verificationSolution) && (timeIter == 0) && !restart) {
-
-    /*--- Loop over the multigrid levels. ---*/
-    for (iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-
-      /*--- Loop over all grid points. ---*/
-      SU2_OMP_FOR_STAT(omp_chunk_size)
-      for (iPoint = 0; iPoint < geometry[iMesh]->GetnPoint(); iPoint++) {
-
-        /* Set the pointers to the coordinates and solution of this DOF. */
-        const su2double *coor = geometry[iMesh]->nodes->GetCoord(iPoint);
-        su2double *solDOF     = solver_container[iMesh][FLOW_SOL]->GetNodes()->GetSolution(iPoint);
-
-        /* Set the solution in this DOF to the initial condition provided by
-           the verification solution class. This can be the exact solution,
-           but this is not necessary. */
-        verificationSolution->GetInitialCondition(coor, solDOF);
+          /* Set the solution in this DOF to the initial condition provided by
+             the verification solution class. This can be the exact solution,
+             but this is not necessary. */
+          verificationSolution->GetInitialCondition(coor, solDOF);
+        }
+        END_SU2_OMP_FOR
       }
-      END_SU2_OMP_FOR
+    }
+
+    /*--- The value of the solution for the first iteration of the dual time ---*/
+
+    if (dualTime && timeIter == config->GetRestartIter()) {
+      PushSolutionBackInTime(timeIter, restart, rans, solver_container, geometry, config);
     }
   }
-
-  /*--- The value of the solution for the first iteration of the dual time ---*/
-
-  if (dualTime && timeIter == config->GetRestartIter()) {
-    PushSolutionBackInTime(timeIter, restart, rans, solver_container, geometry, config);
-  }
-
-  }
   END_SU2_OMP_PARALLEL
-
 }
 
 template <class V, EnumRegime R>
@@ -1125,14 +1099,12 @@ void CFVMFlowSolverBase<V, R>::PushSolutionBackInTime(unsigned long TimeIter, bo
   }
 
   if (restart && (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) {
-
     /*--- Load an additional restart file for a 2nd-order restart. ---*/
 
-    solver_container[MESH_0][FLOW_SOL]->LoadRestart(geometry, solver_container, config, TimeIter-1, true);
+    solver_container[MESH_0][FLOW_SOL]->LoadRestart(geometry, solver_container, config, TimeIter - 1, true);
 
     /*--- Load an additional restart file for the turbulence model. ---*/
-    if (rans)
-      solver_container[MESH_0][TURB_SOL]->LoadRestart(geometry, solver_container, config, TimeIter-1, false);
+    if (rans) solver_container[MESH_0][TURB_SOL]->LoadRestart(geometry, solver_container, config, TimeIter - 1, false);
 
     /*--- Push back this new solution to time level N. ---*/
 
@@ -1147,13 +1119,13 @@ void CFVMFlowSolverBase<V, R>::PushSolutionBackInTime(unsigned long TimeIter, bo
 }
 
 template <class V, EnumRegime FlowRegime>
-void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* conv_numerics,
-                                                     CNumerics* viscNumerics, CConfig* config, unsigned short valMarker) {
+void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver** solverContainer,
+                                                   CNumerics* conv_numerics, CNumerics* viscNumerics, CConfig* config,
+                                                   unsigned short valMarker) {
   SU2_ZONE_SCOPED
 
   const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) ||
-                         (config->GetKindFluidModel() == IDEAL_GAS);
+  const bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
   const auto iVel = primIdx.Velocity();
 
   /*--- Blazek chapter 8.:
@@ -1188,15 +1160,13 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
     if (dynamicGrid) {
       su2double* vReflected = GetCharacPrimVar(valMarker, iVertex);
 
-      conv_numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint),
-                                geometry->nodes->GetGridVel(iPoint));
+      conv_numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
       /*--- Normal vector for this vertex (negate for outward convention). ---*/
       for (auto iDim = 0u; iDim < nDim; iDim++) normal[iDim] = -normal[iDim];
       conv_numerics->SetNormal(normal);
 
-      for (auto iVar = 0u; iVar < nPrimVar; iVar++)
-        vReflected[iVar] = nodes->GetPrimitive(iPoint, iVar);
+      for (auto iVar = 0u; iVar < nPrimVar; iVar++) vReflected[iVar] = nodes->GetPrimitive(iPoint, iVar);
 
       su2double projVelocityI = nodes->GetProjVel(iPoint, unitNormal);
       /*--- Adjustment to v.n due to grid movement. ---*/
@@ -1248,7 +1218,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
         gridVel[iDim] = geometry->nodes->GetGridVel(iPoint)[iDim];
       }
       if (FlowRegime == EnumRegime::COMPRESSIBLE) {
-        for(auto iDim = 0u; iDim < nDim; iDim++) {
+        for (auto iDim = 0u; iDim < nDim; iDim++) {
           /*--- Multiply by density since we are correcting conservative variables. ---*/
           gridVel[iDim] *= nodes->GetDensity(iPoint);
         }
@@ -1277,8 +1247,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
        * J_new = (I - n * n^T) * J where n = {0, nx, ny, nz, 0, ...} ---*/
       su2double mat[MAXNVAR * MAXNVAR] = {};
 
-      for (auto iVar = 0u; iVar < nVar; iVar++)
-        mat[iVar * nVar + iVar] = 1;
+      for (auto iVar = 0u; iVar < nVar; iVar++) mat[iVar * nVar + iVar] = 1;
       for (auto iDim = 0u; iDim < nDim; iDim++)
         for (auto jDim = 0u; jDim < nDim; jDim++)
           mat[(iDim + iVel) * nVar + jDim + iVel] -= unitNormal[iDim] * unitNormal[jDim];
@@ -1311,12 +1280,11 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCSymPlane(CGeometry* geometry, CSolver*
     }
   }
   END_SU2_OMP_FOR
-
 }
 
 template <class V, EnumRegime R>
 void CFVMFlowSolverBase<V, R>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
-                                           CConfig* config) {
+                                          CConfig* config) {
   SU2_ZONE_SCOPED
 
   /*--- Complete residuals for periodic boundary conditions. We loop over
@@ -1333,8 +1301,8 @@ void CFVMFlowSolverBase<V, R>::BCPeriodic(CGeometry* geometry, CSolver** solverC
 
 template <class V, EnumRegime FlowRegime>
 void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CSolver** solver_container,
-                                                           CNumerics* conv_numerics, CNumerics* visc_numerics,
-                                                           CConfig* config) {
+                                                         CNumerics* conv_numerics, CNumerics* visc_numerics,
+                                                         CConfig* config) {
   SU2_ZONE_SCOPED
 
   const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR || config->GetKindFluidModel() == IDEAL_GAS;
@@ -1419,7 +1387,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CS
 
             for (iVar = 0; iVar < nVar; iVar++) {
               valResidual[iVar] += weight * valResidual2[iVar];
-              for (jVar = 0; jVar < nVar; jVar++) valJacobianI[iVar][jVar] += weight * valResidual2.jacobianI[iVar][jVar];
+              for (jVar = 0; jVar < nVar; jVar++)
+                valJacobianI[iVar][jVar] += weight * valResidual2.jacobianI[iVar][jVar];
             }
           }
 
@@ -1452,7 +1421,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CS
               visc_numerics->SetNormal(normal);
               su2double coordReflected[MAXNDIM];
               GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                        geometry->nodes->GetCoord(iPoint), coordReflected);
+                                                 geometry->nodes->GetCoord(iPoint), coordReflected);
               visc_numerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
 
               /*--- Primitive variables, and gradient ---*/
@@ -1475,7 +1444,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CS
 
               for (iVar = 0; iVar < nVar; iVar++) {
                 valResidual[iVar] += weight * valResidual2[iVar];
-                for (jVar = 0; jVar < nVar; jVar++) valJacobianI[iVar][jVar] += weight * valResidual2.jacobianI[iVar][jVar];
+                for (jVar = 0; jVar < nVar; jVar++)
+                  valJacobianI[iVar][jVar] += weight * valResidual2.jacobianI[iVar][jVar];
               }
             }
 
@@ -1497,7 +1467,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::BCFluidInterface(CGeometry* geometry, CS
 
 template <class V, EnumRegime R>
 void CFVMFlowSolverBase<V, R>::BCCustom(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
-                                         CNumerics* viscNumerics, CConfig* config, unsigned short valMarker) {
+                                        CNumerics* viscNumerics, CConfig* config, unsigned short valMarker) {
   SU2_ZONE_SCOPED
 
   /* Check for a verification solution. */
@@ -1560,16 +1530,16 @@ void CFVMFlowSolverBase<V, R>::BCCustom(CGeometry* geometry, CSolver** solverCon
 }
 
 template <class V, EnumRegime R>
-void CFVMFlowSolverBase<V, R>::EdgeFluxResidual(const CGeometry *geometry,
-                                                const CSolver* const* solvers,
-                                                CConfig *config) {
+void CFVMFlowSolverBase<V, R>::EdgeFluxResidual(const CGeometry* geometry, const CSolver* const* solvers,
+                                                CConfig* config) {
   SU2_ZONE_SCOPED
 
   if (!edgeNumerics) {
-    if (!reducerStrategy && (omp_get_max_threads() > 1) &&
-        (config->GetEdgeColoringGroupSize() % Double::SIZE != 0)) {
-      SU2_MPI::Error("When using vectorization, the EDGE_COLORING_GROUP_SIZE must be divisible "
-                     "by the SIMD length (2, 4, or 8).", CURRENT_FUNCTION);
+    if (!reducerStrategy && (omp_get_max_threads() > 1) && (config->GetEdgeColoringGroupSize() % Double::SIZE != 0)) {
+      SU2_MPI::Error(
+          "When using vectorization, the EDGE_COLORING_GROUP_SIZE must be divisible "
+          "by the SIMD length (2, 4, or 8).",
+          CURRENT_FUNCTION);
     }
     InstantiateEdgeNumerics(solvers, config);
 
@@ -1588,32 +1558,35 @@ void CFVMFlowSolverBase<V, R>::EdgeFluxResidual(const CGeometry *geometry,
   su2activevector* massFluxes = config->GetBoundedScalar() ? &edgeMassFluxes : nullptr;
 
   /*--- For hybrid parallel AD, pause preaccumulation if there is shared reading of
-  * variables, otherwise switch to the faster adjoint evaluation mode. ---*/
+   * variables, otherwise switch to the faster adjoint evaluation mode. ---*/
   bool pausePreacc = false;
-  if (reducerStrategy) pausePreacc = AD::PausePreaccumulation();
-  else AD::StartNoSharedReading();
+  if (reducerStrategy)
+    pausePreacc = AD::PausePreaccumulation();
+  else
+    AD::StartNoSharedReading();
 
   /*--- Loop over edge colors. ---*/
   for (auto color : edgeColoring) {
     /*--- Chunk size is at least OMP_MIN_SIZE and a multiple of the color group size. ---*/
     SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
-    for(auto k = 0ul; k < color.size; k += Double::SIZE) {
+    for (auto k = 0ul; k < color.size; k += Double::SIZE) {
       Int iEdge;
       Double mask;
       for (auto j = 0ul; j < Double::SIZE; ++j) {
-        bool in = (k+j < color.size);
+        bool in = (k + j < color.size);
         mask[j] = in;
-        iEdge[j] = color.indices[k+j*in];
+        iEdge[j] = color.indices[k + j * in];
       }
 
       if (reducerStrategy) {
-        edgeNumerics->ComputeFlux(iEdge, *config, *geometry, *nodes, UpdateType::REDUCTION, mask, edgeFluxes, jacobian, massFluxes);
+        edgeNumerics->ComputeFlux(iEdge, *config, *geometry, *nodes, UpdateType::REDUCTION, mask, edgeFluxes, jacobian,
+                                  massFluxes);
       } else {
-        edgeNumerics->ComputeFlux(iEdge, *config, *geometry, *nodes, UpdateType::COLORING, mask, linSysRes, jacobian, massFluxes);
+        edgeNumerics->ComputeFlux(iEdge, *config, *geometry, *nodes, UpdateType::COLORING, mask, linSysRes, jacobian,
+                                  massFluxes);
       }
       if (mgLevel == MESH_0) {
-        for (auto j = 0ul; j < Double::SIZE; ++j)
-          counterLocal += (nodes->nonPhysicalEdgeCounter[iEdge[j]] > 0);
+        for (auto j = 0ul; j < Double::SIZE; ++j) counterLocal += (nodes->nonPhysicalEdgeCounter[iEdge[j]] > 0);
       }
     }
     END_SU2_OMP_FOR
@@ -1628,11 +1601,10 @@ void CFVMFlowSolverBase<V, R>::SumEdgeFluxes(const CGeometry* geometry) {
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
-
     linSysRes.SetBlockZero(iPoint);
 
     for (auto iEdge : geometry->nodes->GetEdges(iPoint)) {
-      if (iPoint == geometry->edges->GetNode(iEdge,0))
+      if (iPoint == geometry->edges->GetNode(iEdge, 0))
         linSysRes.AddBlock(iPoint, edgeFluxes.GetBlock(iEdge));
       else
         linSysRes.SubtractBlock(iPoint, edgeFluxes.GetBlock(iEdge));
@@ -1642,9 +1614,9 @@ void CFVMFlowSolverBase<V, R>::SumEdgeFluxes(const CGeometry* geometry) {
 }
 
 template <class V, EnumRegime FlowRegime>
-void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry, CSolver **solverContainer,
-                                                             CConfig *config, unsigned short iRKStep, unsigned short iMesh,
-                                                             unsigned short runTimeEqSystem) {
+void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer,
+                                                            CConfig* config, unsigned short iRKStep,
+                                                            unsigned short iMesh, unsigned short runTimeEqSystem) {
   /*--- Local variables ---*/
 
   unsigned short iVar, iMarker, iDim, iNeigh;
@@ -1666,20 +1638,18 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
   /*--- Compute the dual time-stepping source term for static meshes ---*/
 
   if (!dynamicGrid) {
-
     /*--- Loop over all nodes (excluding halos) ---*/
 
     AD::StartNoSharedReading();
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       /*--- Retrieve the solution at time levels n-1, n, and n+1. Note that
        we are currently iterating on U^n+1 and that U^n & U^n-1 are fixed,
        previous solutions that are stored in memory. ---*/
 
       uTimeNM1 = nodes->GetSolutionTimeN1(iPoint);
-      uTimeN   = nodes->GetSolutionTimeN(iPoint);
+      uTimeN = nodes->GetSolutionTimeN(iPoint);
       uTimeNP1 = nodes->GetSolution(iPoint);
 
       /*--- CV volume at time n+1. As we are on a static mesh, the volume
@@ -1691,17 +1661,16 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
        time discretization scheme (1st- or 2nd-order).---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        if (firstOrder)
-          linSysRes(iPoint,iVar) += (uTimeNP1[iVar] - uTimeN[iVar])*volumeNP1 / timeStep;
+        if (firstOrder) linSysRes(iPoint, iVar) += (uTimeNP1[iVar] - uTimeN[iVar]) * volumeNP1 / timeStep;
         if (secondOrder)
-          linSysRes(iPoint,iVar) += ( 3.0*uTimeNP1[iVar] - 4.0*uTimeN[iVar]
-                                     +1.0*uTimeNM1[iVar])*volumeNP1 / (2.0*timeStep);
+          linSysRes(iPoint, iVar) +=
+              (3.0 * uTimeNP1[iVar] - 4.0 * uTimeN[iVar] + 1.0 * uTimeNM1[iVar]) * volumeNP1 / (2.0 * timeStep);
       }
 
       /*--- Compute the Jacobian contribution due to the dual time source term. ---*/
       if (implicit) {
-        if (firstOrder) jacobian.AddVal2Diag(iPoint, volumeNP1/timeStep);
-        if (secondOrder) jacobian.AddVal2Diag(iPoint, (volumeNP1*3.0)/(2.0*timeStep));
+        if (firstOrder) jacobian.AddVal2Diag(iPoint, volumeNP1 / timeStep);
+        if (secondOrder) jacobian.AddVal2Diag(iPoint, (volumeNP1 * 3.0) / (2.0 * timeStep));
       }
     }
     END_SU2_OMP_FOR
@@ -1711,7 +1680,6 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
   }
 
   else {
-
     /*--- For unsteady flows on dynamic meshes (rigidly transforming or
      dynamically deforming), the Geometric Conservation Law (GCL) should be
      satisfied in conjunction with the ALE formulation of the governing
@@ -1722,12 +1690,10 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPointDomain; ++iPoint) {
-
       gridVelI = geometry->nodes->GetGridVel(iPoint);
       uTimeN = nodes->GetSolutionTimeN(iPoint);
 
       for (iNeigh = 0; iNeigh < geometry->nodes->GetnPoint(iPoint); iNeigh++) {
-
         iEdge = geometry->nodes->GetEdge(iPoint, iNeigh);
         normal = geometry->edges->GetNormal(iEdge);
 
@@ -1735,14 +1701,12 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
         gridVelJ = geometry->nodes->GetGridVel(jPoint);
 
         /*--- Determine whether to consider the normal outward or inward. ---*/
-        su2double dir = (iPoint < jPoint)? 0.5 : -0.5;
+        su2double dir = (iPoint < jPoint) ? 0.5 : -0.5;
 
         residualGCL = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++)
-          residualGCL += dir*(gridVelI[iDim]+gridVelJ[iDim])*normal[iDim];
+        for (iDim = 0; iDim < nDim; iDim++) residualGCL += dir * (gridVelI[iDim] + gridVelJ[iDim]) * normal[iDim];
 
-        for (iVar = 0; iVar < nVar; iVar++)
-          linSysRes(iPoint,iVar) += uTimeN[iVar]*residualGCL;
+        for (iVar = 0; iVar < nVar; iVar++) linSysRes(iPoint, iVar) += uTimeN[iVar] * residualGCL;
       }
     }
     END_SU2_OMP_FOR
@@ -1753,10 +1717,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
       if ((config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
           (config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) &&
           (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)) {
-
         SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
         for (iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
-
           /*--- Get the index for node i plus the boundary face normal ---*/
 
           iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -1770,14 +1732,12 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
            normal. The normal is negated to match the boundary convention. ---*/
 
           residualGCL = 0.0;
-          for (iDim = 0; iDim < nDim; iDim++)
-            residualGCL -= 0.5*(gridVelI[iDim]+gridVelI[iDim])*normal[iDim];
+          for (iDim = 0; iDim < nDim; iDim++) residualGCL -= 0.5 * (gridVelI[iDim] + gridVelI[iDim]) * normal[iDim];
 
           /*--- Compute the GCL component of the source term for node i ---*/
 
           uTimeN = nodes->GetSolutionTimeN(iPoint);
-          for (iVar = 0; iVar < nVar; iVar++)
-            linSysRes(iPoint,iVar) += uTimeN[iVar]*residualGCL;
+          for (iVar = 0; iVar < nVar; iVar++) linSysRes(iPoint, iVar) += uTimeN[iVar] * residualGCL;
         }
         END_SU2_OMP_FOR
       }
@@ -1790,13 +1750,12 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       /*--- Retrieve the solution at time levels n-1, n, and n+1. Note that
        we are currently iterating on U^n+1 and that U^n & U^n-1 are fixed,
        previous solutions that are stored in memory. ---*/
 
       uTimeNM1 = nodes->GetSolutionTimeN1(iPoint);
-      uTimeN   = nodes->GetSolutionTimeN(iPoint);
+      uTimeN = nodes->GetSolutionTimeN(iPoint);
       uTimeNP1 = nodes->GetSolution(iPoint);
 
       /*--- CV volume at time n-1 and n+1. In the case of dynamically deforming
@@ -1811,24 +1770,22 @@ void CFVMFlowSolverBase<V, FlowRegime>::SetResidualDualTime(CGeometry *geometry,
        due to the time discretization has a new form.---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        if (firstOrder)
-          linSysRes(iPoint,iVar) += (uTimeNP1[iVar] - uTimeN[iVar])*(volumeNP1/timeStep);
+        if (firstOrder) linSysRes(iPoint, iVar) += (uTimeNP1[iVar] - uTimeN[iVar]) * (volumeNP1 / timeStep);
         if (secondOrder)
-          linSysRes(iPoint,iVar) += (uTimeNP1[iVar] - uTimeN[iVar])*(3.0*volumeNP1/(2.0*timeStep))
-                                     + (uTimeNM1[iVar] - uTimeN[iVar])*(volumeNM1/(2.0*timeStep));
+          linSysRes(iPoint, iVar) += (uTimeNP1[iVar] - uTimeN[iVar]) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
+                                     (uTimeNM1[iVar] - uTimeN[iVar]) * (volumeNM1 / (2.0 * timeStep));
       }
 
       /*--- Compute the Jacobian contribution due to the dual time source term. ---*/
       if (implicit) {
-        if (firstOrder) jacobian.AddVal2Diag(iPoint, volumeNP1/timeStep);
-        if (secondOrder) jacobian.AddVal2Diag(iPoint, (volumeNP1*3.0)/(2.0*timeStep));
+        if (firstOrder) jacobian.AddVal2Diag(iPoint, volumeNP1 / timeStep);
+        if (secondOrder) jacobian.AddVal2Diag(iPoint, (volumeNP1 * 3.0) / (2.0 * timeStep));
       }
     }
     END_SU2_OMP_FOR
 
     AD::EndNoSharedReading();
   }
-
 }
 
 /*--- Helpers shared by Pressure_Forces, Momentum_Forces and Friction_Forces. Free function
@@ -1954,9 +1911,9 @@ void AddCoeffContribution(unsigned long iMarker, int iMarkerMonitoring, const Ae
  */
 template <class AeroCoeffsT>
 AeroCoeffsT ComputeAeroCoeffsFromForceMoment(unsigned short nDim, su2double cosAlpha, su2double sinAlpha,
-                                              su2double cosBeta, su2double sinBeta, const su2double* force,
-                                              const su2double* moment, const su2double* momentXForce,
-                                              const su2double* momentYForce, const su2double* momentZForce) {
+                                             su2double cosBeta, su2double sinBeta, const su2double* force,
+                                             const su2double* moment, const su2double* momentXForce,
+                                             const su2double* momentYForce, const su2double* momentZForce) {
   AeroCoeffsT c;
 
   if (nDim == 2) {
@@ -2089,11 +2046,13 @@ void ReduceCoeffsMPI(const CConfig* config, AeroCoeffsT& allBoundCoeff, AeroCoef
  */
 template <class AeroCoeffsT, class AeroCoeffsArrayT>
 void AccumulateTotalCoeffs(const CConfig* config, const AeroCoeffsT& allBoundCoeff,
-                            const AeroCoeffsArrayT& surfaceCoeff, AeroCoeffsT& total, AeroCoeffsArrayT& surfaceTotal,
-                            bool overwrite) {
+                           const AeroCoeffsArrayT& surfaceCoeff, AeroCoeffsT& total, AeroCoeffsArrayT& surfaceTotal,
+                           bool overwrite) {
   auto update = [overwrite](su2double& dst, su2double src) {
-    if (overwrite) dst = src;
-    else dst += src;
+    if (overwrite)
+      dst = src;
+    else
+      dst += src;
   };
 
   update(total.cd, allBoundCoeff.cd);
@@ -2115,8 +2074,7 @@ void AccumulateTotalCoeffs(const CConfig* config, const AeroCoeffsT& allBoundCoe
 
   /*--- update the total coefficients per surface (note that all the nodes have the same value)---*/
 
-  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring();
-       iMarkerMonitoring++) {
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
     update(surfaceTotal.cl[iMarkerMonitoring], surfaceCoeff.cl[iMarkerMonitoring]);
     update(surfaceTotal.cd[iMarkerMonitoring], surfaceCoeff.cd[iMarkerMonitoring]);
     update(surfaceTotal.csf[iMarkerMonitoring], surfaceCoeff.csf[iMarkerMonitoring]);
@@ -2142,9 +2100,9 @@ void AccumulateTotalCoeffs(const CConfig* config, const AeroCoeffsT& allBoundCoe
  * \param[in,out] momentXForce, MomentY_Force, MomentZ_Force - Running moment-of-force sums about
  *                the coordinate axes, used for the center-of-pressure coordinates.
  */
-void AccumulateMoment(unsigned short nDim, su2double refLength, const su2double* force,
-                      const su2double* momentDist, const su2double* coord, su2double* moment,
-                      su2double* momentXForce, su2double* momentYForce, su2double* momentZForce) {
+void AccumulateMoment(unsigned short nDim, su2double refLength, const su2double* force, const su2double* momentDist,
+                      const su2double* coord, su2double* moment, su2double* momentXForce, su2double* momentYForce,
+                      su2double* momentZForce) {
   if (nDim == 3) {
     moment[0] += (force[2] * momentDist[1] - force[1] * momentDist[2]) / refLength;
     momentXForce[1] += (-force[1] * coord[2]);
@@ -2159,7 +2117,7 @@ void AccumulateMoment(unsigned short nDim, su2double refLength, const su2double*
   momentZForce[1] += (force[1] * coord[0]);
 }
 
-} // namespace
+}  // namespace
 
 template <class V, EnumRegime FlowRegime>
 void CFVMFlowSolverBase<V, FlowRegime>::PressureForces(const CGeometry* geometry, const CConfig* config) {
@@ -2215,7 +2173,6 @@ void CFVMFlowSolverBase<V, FlowRegime>::PressureForces(const CGeometry* geometry
     const auto boundary = config->GetMarkerAllKindBC(iMarker);
 
     if (config->GetSolidWall(iMarker) || (boundary == NEARFIELD_BOUNDARY) || IsMomentumBoundary(boundary)) {
-
       /*--- Obtain the origin for the moment computation for a particular marker ---*/
 
       const auto monitoring = config->GetMarkerAllMonitoring(iMarker);
@@ -2253,7 +2210,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::PressureForces(const CGeometry* geometry
 
           /*--- Axisymmetric simulations ---*/
 
-          const su2double axiFactor = axisymmetric ? su2double(2.0 * PI_NUMBER * geometry->nodes->GetCoord(iPoint, 1)) : su2double(1.0);
+          const su2double axiFactor =
+              axisymmetric ? su2double(2.0 * PI_NUMBER * geometry->nodes->GetCoord(iPoint, 1)) : su2double(1.0);
 
           /*--- Force computation, note the minus sign due to the
            orientation of the normal (outward) ---*/
@@ -2274,9 +2232,9 @@ void CFVMFlowSolverBase<V, FlowRegime>::PressureForces(const CGeometry* geometry
 
       if (monitoring == YES) {
         if (boundary != NEARFIELD_BOUNDARY) {
-          const auto partial = ComputeAeroCoeffsFromForceMoment<AeroCoeffs>(
-              nDim, cosAlpha, sinAlpha, cosBeta, sinBeta, forceInviscid, momentInviscid, momentXForce, momentYForce,
-              momentZForce);
+          const auto partial =
+              ComputeAeroCoeffsFromForceMoment<AeroCoeffs>(nDim, cosAlpha, sinAlpha, cosBeta, sinBeta, forceInviscid,
+                                                           momentInviscid, momentXForce, momentYForce, momentZForce);
 
           AddCoeffContribution(iMarker, iMarkerMonitoring, partial, invCoeff, allBoundInvCoeff, surfaceInvCoeff);
         } else {
@@ -2310,8 +2268,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::PressureForces(const CGeometry* geometry
   END_SU2_OMP_FOR
 
   SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
-  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring();
-       iMarkerMonitoring++) {
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
     surfaceInvCoeff.cEff[iMarkerMonitoring] =
         surfaceInvCoeff.cl[iMarkerMonitoring] / (surfaceInvCoeff.cd[iMarkerMonitoring] + EPS);
   }
@@ -2368,7 +2325,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::MomentumForces(const CGeometry* geometry
     su2double momentXForce[3] = {0.0}, momentYForce[3] = {0.0}, momentZForce[3] = {0.0};
 
     /*--- Loop over the vertices to compute the forces (work-shared across threads, see
-      *    Pressure_Forces for why the chunk size is computed and the barrier skipped). ---*/
+     *    Pressure_Forces for why the chunk size is computed and the barrier skipped). ---*/
 
     SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
     for (unsigned long iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
@@ -2391,7 +2348,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::MomentumForces(const CGeometry* geometry
 
         /*--- Axisymmetric simulations ---*/
 
-        const su2double axiFactor = axisymmetric ? su2double(2.0 * PI_NUMBER * geometry->nodes->GetCoord(iPoint, 1)) : su2double(1.0);
+        const su2double axiFactor =
+            axisymmetric ? su2double(2.0 * PI_NUMBER * geometry->nodes->GetCoord(iPoint, 1)) : su2double(1.0);
 
         /*--- Force computation, note the minus sign due to the
           orientation of the normal (outward) ---*/
@@ -2411,9 +2369,9 @@ void CFVMFlowSolverBase<V, FlowRegime>::MomentumForces(const CGeometry* geometry
     END_SU2_OMP_FOR
 
     if (monitoring == YES) {
-      const auto partial = ComputeAeroCoeffsFromForceMoment<AeroCoeffs>(
-          nDim, cosAlpha, sinAlpha, cosBeta, sinBeta, forceMomentum, momentMomentum, momentXForce, momentYForce,
-          momentZForce);
+      const auto partial =
+          ComputeAeroCoeffsFromForceMoment<AeroCoeffs>(nDim, cosAlpha, sinAlpha, cosBeta, sinBeta, forceMomentum,
+                                                       momentMomentum, momentXForce, momentYForce, momentZForce);
 
       AddCoeffContribution(iMarker, iMarkerMonitoring, partial, mntCoeff, allBoundMntCoeff, surfaceMntCoeff);
     }
@@ -2435,8 +2393,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::MomentumForces(const CGeometry* geometry
   END_SU2_OMP_FOR
 
   SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
-  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring();
-       iMarkerMonitoring++) {
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
     surfaceMntCoeff.cEff[iMarkerMonitoring] =
         surfaceMntCoeff.cl[iMarkerMonitoring] / (surfaceMntCoeff.cd[iMarkerMonitoring] + EPS);
   }
@@ -2489,8 +2446,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
   surfaceViscCoeff.setZero();
 
   SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
-  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring();
-       iMarkerMonitoring++) {
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
     surfaceHFVisc[iMarkerMonitoring] = 0.0;
     surfaceMaxHFVisc[iMarkerMonitoring] = 0.0;
   }
@@ -2510,7 +2466,6 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
    *    part (stress-tensor and heat-flux evaluations) and is work-shared across threads. ---*/
 
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) {
-
     if (!config->GetViscousWall(iMarker)) continue;
     const auto markerTag = config->GetMarkerAllTagBound(iMarker);
     const auto monitoring = config->GetMarkerAllMonitoring(iMarker);
@@ -2612,7 +2567,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
       wallShearStress[iMarker][iVertex] = GeometryToolbox::Norm(int(MAXNDIM), tauTangent);
 
       /*--- For wall functions, the wall stresses need to be scaled by the wallfunction stress Tau_Wall---*/
-      if (wallfunctions && (yPlus[iMarker][iVertex] > minYPlus)){
+      if (wallfunctions && (yPlus[iMarker][iVertex] > minYPlus)) {
         const su2double tauWall = nodes->GetTauWall(iPoint);
         const su2double scale = tauWall / wallShearStress[iMarker][iVertex];
         for (unsigned short iDim = 0; iDim < nDim; iDim++) {
@@ -2624,7 +2579,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
       }
 
       for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-        cSkinFriction[iMarker](iVertex,iDim) = tauTangent[iDim] * factorFric;
+        cSkinFriction[iMarker](iVertex, iDim) = tauTangent[iDim] * factorFric;
       }
 
       /*--- Compute non-dimensional velocity and y+ ---*/
@@ -2662,7 +2617,6 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
           heatFlux[iMarker][iVertex] = thermalConductivity * dTdn * refHeatFlux;
         }
       } else {
-
         const auto& thermalConductivityTr = nodes->GetThermalConductivity(iPoint);
         const auto& thermalConductivityVe = nodes->GetThermalConductivityVe(iPoint);
 
@@ -2670,11 +2624,10 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
         const su2double dTvedn = -GeometryToolbox::DotProduct(nDim, gradTempVe, unitNormal);
 
         /*--- Surface energy balance: trans-rot heat flux, vib-el heat flux ---*/
-        heatFlux[iMarker][iVertex] = -(thermalConductivityTr*dTdn + thermalConductivityVe*dTvedn);
+        heatFlux[iMarker][iVertex] = -(thermalConductivityTr * dTdn + thermalConductivityVe * dTvedn);
 
         /*--- Compute enthalpy transport to surface due to mass diffusion ---*/
         if (catalytic) {
-
           const auto nSpecies = config->GetnSpecies();
           const auto& gradPrimVar = nodes->GetGradientPrimitive(iPoint);
           const auto& primVar = nodes->GetPrimitive(iPoint);
@@ -2685,13 +2638,14 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
           su2double sumJhs = 0.0;
           for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++) {
             for (auto iDim = 0u; iDim < nDim; iDim++) {
-              su2double dYdn = 1.0/rho*(gradPrimVar[iSpecies][iDim] - primVar[iSpecies]*gradPrimVar[primIdx.Density()][iDim]/rho);
-              sumJhs += rho*ds[iSpecies]*hs[iSpecies]*dYdn*unitNormal[iDim];
+              su2double dYdn =
+                  1.0 / rho *
+                  (gradPrimVar[iSpecies][iDim] - primVar[iSpecies] * gradPrimVar[primIdx.Density()][iDim] / rho);
+              sumJhs += rho * ds[iSpecies] * hs[iSpecies] * dYdn * unitNormal[iDim];
             }
           }
           /*--- Surface energy balance: mass diffusion ---*/
           heatFlux[iMarker][iVertex] += sumJhs;
-
         }
       }
 
@@ -2701,7 +2655,8 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
       if ((geometry->nodes->GetDomain(iPoint)) && (monitoring == YES)) {
         /*--- Axisymmetric simulations ---*/
 
-        const su2double axiFactor = axisymmetric ? su2double(2.0 * PI_NUMBER * geometry->nodes->GetCoord(iPoint, 1)) : su2double(1.0);
+        const su2double axiFactor =
+            axisymmetric ? su2double(2.0 * PI_NUMBER * geometry->nodes->GetCoord(iPoint, 1)) : su2double(1.0);
 
         /*--- Force computation ---*/
 
@@ -2728,9 +2683,9 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
      *    which is equivalent since pow(x^(1/n), n) == x. ---*/
 
     if (monitoring == YES) {
-      const auto partial = ComputeAeroCoeffsFromForceMoment<AeroCoeffs>(
-          nDim, cosAlpha, sinAlpha, cosBeta, sinBeta, forceViscous, momentViscous, momentXForce, momentYForce,
-          momentZForce);
+      const auto partial =
+          ComputeAeroCoeffsFromForceMoment<AeroCoeffs>(nDim, cosAlpha, sinAlpha, cosBeta, sinBeta, forceViscous,
+                                                       momentViscous, momentXForce, momentYForce, momentZForce);
 
       AddCoeffContribution(iMarker, iMarkerMonitoring, partial, viscCoeff, allBoundViscCoeff, surfaceViscCoeff);
 
@@ -2769,8 +2724,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
   END_SU2_OMP_FOR
 
   SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
-  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring();
-       iMarkerMonitoring++) {
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
     surfaceViscCoeff.cEff[iMarkerMonitoring] =
         surfaceViscCoeff.cl[iMarkerMonitoring] / (surfaceViscCoeff.cd[iMarkerMonitoring] + EPS);
   }
@@ -2807,15 +2761,13 @@ void CFVMFlowSolverBase<V, FlowRegime>::FrictionForces(const CGeometry* geometry
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-template<class V, EnumRegime R>
-su2double CFVMFlowSolverBase<V,R>::EvaluateCommonObjFunc(const CConfig& config) const {
-
+template <class V, EnumRegime R>
+su2double CFVMFlowSolverBase<V, R>::EvaluateCommonObjFunc(const CConfig& config) const {
   su2double objFun = 0.0;
 
   /*--- Loop over all monitored markers, add to the 'combo' objective ---*/
 
   for (auto iMarker = 0u; iMarker < config.GetnMarkerMonitoring(); iMarker++) {
-
     const auto weight = config.GetWeightObjFunc(iMarker);
 
     switch (config.GetKindObjFunc(iMarker)) {
@@ -2875,7 +2827,7 @@ su2double CFVMFlowSolverBase<V,R>::EvaluateCommonObjFunc(const CConfig& config) 
       objFun += weight * totalHeatFluxDiff;
       break;
     case EQUIVALENT_AREA:
-      objFun += weight*totalCEquivArea;
+      objFun += weight * totalCEquivArea;
       break;
     case THRUST_COEFFICIENT:
       objFun += weight * totalCoeff.ct;
@@ -2930,31 +2882,30 @@ su2double CFVMFlowSolverBase<V,R>::EvaluateCommonObjFunc(const CConfig& config) 
 }
 
 template <class V, EnumRegime FlowRegime>
-void CFVMFlowSolverBase<V, FlowRegime>::ComputeAxisymmetricAuxGradients(CGeometry *geometry, const CConfig* config) {
-
+void CFVMFlowSolverBase<V, FlowRegime>::ComputeAxisymmetricAuxGradients(CGeometry* geometry, const CConfig* config) {
   const bool nemo = config->GetNEMOProblem();
   /*--- Loop through all points to set the auxvargrad --*/
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    su2double yCoord          = geometry->nodes->GetCoord(iPoint, 1);
-    su2double yVelocity       = nodes->GetVelocity(iPoint,1);
-    su2double xVelocity       = nodes->GetVelocity(iPoint,0);
+    su2double yCoord = geometry->nodes->GetCoord(iPoint, 1);
+    su2double yVelocity = nodes->GetVelocity(iPoint, 1);
+    su2double xVelocity = nodes->GetVelocity(iPoint, 0);
     su2double totalViscosity = nodes->GetLaminarViscosity(iPoint) + nodes->GetEddyViscosity(iPoint);
     const auto velocityGradient = nodes->GetVelocityGradient(iPoint);
 
     if (yCoord > EPS) {
-      su2double nuVOnY = totalViscosity*yVelocity/yCoord;
+      su2double nuVOnY = totalViscosity * yVelocity / yCoord;
       nodes->SetAuxVar(iPoint, 0, nuVOnY);
-      nodes->SetAuxVar(iPoint, 1, nuVOnY*yVelocity);
-      nodes->SetAuxVar(iPoint, 2, nuVOnY*xVelocity);
+      nodes->SetAuxVar(iPoint, 1, nuVOnY * yVelocity);
+      nodes->SetAuxVar(iPoint, 2, nuVOnY * xVelocity);
     } else {
       if (!nemo) {
         /*--- At the axis of symmetry, use L'Hôpital's rule instead of setting each to zero: lim(v/r) = dv/dr ---*/
-        su2double dvDr = velocityGradient(1,1);  // ∂v/∂r
+        su2double dvDr = velocityGradient(1, 1);  // ∂v/∂r
         su2double nuDvDr = totalViscosity * dvDr;
-        nodes->SetAuxVar(iPoint, 0, nuDvDr);           // μ(∂v/∂r)
-        nodes->SetAuxVar(iPoint, 1, 0.0);                // μv(∂v/∂r) = 0 since v=0 at axis
-        nodes->SetAuxVar(iPoint, 2, nuDvDr*xVelocity); // μu(∂v/∂r)
+        nodes->SetAuxVar(iPoint, 0, nuDvDr);              // μ(∂v/∂r)
+        nodes->SetAuxVar(iPoint, 1, 0.0);                 // μv(∂v/∂r) = 0 since v=0 at axis
+        nodes->SetAuxVar(iPoint, 2, nuDvDr * xVelocity);  // μu(∂v/∂r)
       }
     }
   }
@@ -2971,7 +2922,7 @@ void CFVMFlowSolverBase<V, FlowRegime>::ComputeAxisymmetricAuxGradients(CGeometr
 
 template <class V, EnumRegime FlowRegime>
 void CFVMFlowSolverBase<V, FlowRegime>::MultigridProjectEulerWall(CGeometry* geometry, const CConfig* config,
-                                                                   bool use_solution_old) {
+                                                                  bool use_solution_old) {
   const auto iVel = primIdx.Velocity();
   const auto nDim = geometry->GetnDim();
 
@@ -3005,17 +2956,14 @@ void CFVMFlowSolverBase<V, FlowRegime>::MultigridProjectEulerWall(CGeometry* geo
        *    multiplying by density for compressible flow (conservative variables). ---*/
       su2double gridVel[MAXNDIM] = {};
       if (dynamicGrid && !use_solution_old) {
-        for (auto iDim = 0u; iDim < nDim; iDim++)
-          gridVel[iDim] = geometry->nodes->GetGridVel(iPoint)[iDim];
+        for (auto iDim = 0u; iDim < nDim; iDim++) gridVel[iDim] = geometry->nodes->GetGridVel(iPoint)[iDim];
         if constexpr (FlowRegime == EnumRegime::COMPRESSIBLE) {
-          for (auto iDim = 0u; iDim < nDim; iDim++)
-            gridVel[iDim] *= nodes->GetDensity(iPoint);
+          for (auto iDim = 0u; iDim < nDim; iDim++) gridVel[iDim] *= nodes->GetDensity(iPoint);
         }
       }
 
       su2double momentumN = 0.0;
-      for (auto iDim = 0u; iDim < nDim; iDim++)
-        momentumN += (sol[iVel + iDim] - gridVel[iDim]) * unitNormal[iDim];
+      for (auto iDim = 0u; iDim < nDim; iDim++) momentumN += (sol[iVel + iDim] - gridVel[iDim]) * unitNormal[iDim];
 
       /*--- Project to tangent plane. ---*/
       for (auto iDim = 0u; iDim < nDim; iDim++) sol[iVel + iDim] -= momentumN * unitNormal[iDim];

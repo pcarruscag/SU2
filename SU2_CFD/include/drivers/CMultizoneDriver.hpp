@@ -38,27 +38,24 @@
  * \version 8.5.0 "Harrier"
  */
 class CMultizoneDriver : public CDriver {
-protected:
-
+ protected:
   bool fsi;
   bool cht;
 
   unsigned long timeIter;
 
-  unsigned short *nVarZone;
-  su2double **initRes,      /*!< \brief Stores the initial residual. */
-            **residual,      /*!< \brief Stores the current residual. */
-            **residualRel;  /*!< \brief Stores the residual relative to the initial. */
+  unsigned short* nVarZone;
+  su2double **initRes, /*!< \brief Stores the initial residual. */
+      **residual,      /*!< \brief Stores the current residual. */
+      **residualRel;   /*!< \brief Stores the residual relative to the initial. */
 
-  su2double flowCriteria,
-            flowCriteriaRel,
-            structureCriteria,
-            structureCriteriaRel;
+  su2double flowCriteria, flowCriteriaRel, structureCriteria, structureCriteriaRel;
 
-  bool *prefixedMotion;     /*!< \brief Determines if a fixed motion is imposed in the config file. */
+  bool* prefixedMotion; /*!< \brief Determines if a fixed motion is imposed in the config file. */
 
   /*!
-   * \brief Perform a dynamic mesh deformation, including grid velocity computation and update of the multigrid structure.
+   * \brief Perform a dynamic mesh deformation, including grid velocity computation and update of the multigrid
+   * structure.
    */
   void DynamicMeshUpdate(unsigned short valIZone, unsigned long timeIter);
 
@@ -94,17 +91,14 @@ protected:
    */
   virtual bool GetTimeConvergence() const;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
    * \param[in] valNZone - Total number of zones.
    * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CMultizoneDriver(char* confFile,
-             unsigned short valNZone,
-             SU2_Comm mpiCommunicator);
+  CMultizoneDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
@@ -125,9 +119,13 @@ public:
    * \brief Solves one time iteration.
    */
   void Run() override {
-    switch (driverConfig->GetKindMZSolver()){
-      case EnumMultizone::MZ_BLOCK_GAUSS_SEIDEL: RunGaussSeidel(); break;  // Block Gauss-Seidel iteration
-      case EnumMultizone::MZ_BLOCK_JACOBI: RunJacobi(); break;             // Block-Jacobi iteration
+    switch (driverConfig->GetKindMZSolver()) {
+      case EnumMultizone::MZ_BLOCK_GAUSS_SEIDEL:
+        RunGaussSeidel();
+        break;  // Block Gauss-Seidel iteration
+      case EnumMultizone::MZ_BLOCK_JACOBI:
+        RunJacobi();
+        break;  // Block-Jacobi iteration
     }
   }
 
@@ -148,7 +146,8 @@ public:
   void Output(unsigned long timeIter) override;
 
   /*!
-   * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multigrid structure (multiple zone).
+   * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multigrid
+   * structure (multiple zone).
    */
   void DynamicMeshUpdate(unsigned long timeIter) override;
 

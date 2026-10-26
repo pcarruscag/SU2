@@ -49,10 +49,10 @@ class CFluidFlamelet final : public CFluidModel {
   int rank;
 
   bool includeMixtureFraction = false, /*!< \brief include mixture fraction in controlling variables. */
-       preferentialDiffusion = false;     /*!< \brief use preferential diffusion physics. */
+      preferentialDiffusion = false;   /*!< \brief use preferential diffusion physics. */
 
   unsigned short nScalars, nLookups, nUserScalars, /*!< \brief number of passive reactant species. */
-      nControlVars;                                  /*!< \brief number of controlling variables. */
+      nControlVars;                                /*!< \brief number of controlling variables. */
 
   unsigned long extrapolation;
 
@@ -65,10 +65,7 @@ class CFluidFlamelet final : public CFluidModel {
 
   CLookUpTable* lookUpTable;
 
-  vector<unsigned long> lutIdxTD,
-                        lutIdxSources,
-                        lutIdxLookUp,
-                        lutIdxPD;
+  vector<unsigned long> lutIdxTD, lutIdxSources, lutIdxLookUp, lutIdxPD;
 
   /*--- Class variables for the multi-layer perceptron method ---*/
 #ifdef USE_MLPCPP
@@ -106,6 +103,7 @@ class CFluidFlamelet final : public CFluidModel {
       return false;
     }
   }
+
  public:
   CFluidFlamelet(CConfig* config, su2double valuePressureOperating);
 
@@ -133,7 +131,7 @@ class CFluidFlamelet final : public CFluidModel {
    * \param[out] Extrapolation - query data is within manifold bounds (0) or out of bounds (1).
    */
   unsigned long EvaluateDataSet(const vector<su2double>& inputScalar, unsigned short lookupType,
-                                       vector<su2double>& outputRefs) override;
+                                vector<su2double>& outputRefs) override;
 
   /*!
    * \brief Check for out-of-bounds condition for data set interpolation.

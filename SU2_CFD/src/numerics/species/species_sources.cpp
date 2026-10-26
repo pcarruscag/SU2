@@ -56,15 +56,14 @@ CSourceBaseSpecies::~CSourceBaseSpecies() {
 
 template <class T>
 CSourceAxisymmetricSpecies<T>::CSourceAxisymmetricSpecies(unsigned short valNDim, unsigned short valNVar,
-                                                         const CConfig* config)
+                                                          const CConfig* config)
     : CSourceBaseSpecies(valNDim, valNVar, config),
       idx(valNDim, config->GetnSpecies()),
-    implicit(config->GetKindTimeIntSchemeSpecies() == EULER_IMPLICIT),
-    viscous(config->GetViscous()),
-    turbulence(config->GetKindTurbModel() != TurbModel::NONE),
-    incompressible(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE),
-    scT(config->GetSchmidtNumberTurbulent()) {
-}
+      implicit(config->GetKindTimeIntSchemeSpecies() == EULER_IMPLICIT),
+      viscous(config->GetViscous()),
+      turbulence(config->GetKindTurbModel() != TurbModel::NONE),
+      incompressible(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE),
+      scT(config->GetSchmidtNumberTurbulent()) {}
 
 template <class T>
 CNumerics::ResidualType<> CSourceAxisymmetricSpecies<T>::ComputeResidual(const CConfig* config) {
@@ -74,10 +73,9 @@ CNumerics::ResidualType<> CSourceAxisymmetricSpecies<T>::ComputeResidual(const C
   AD::SetPreaccIn(volume);
 
   if (incompressible) {
-    AD::SetPreaccIn(vI, nDim+6);
-  }
-  else {
-    AD::SetPreaccIn(vI, nDim+7);
+    AD::SetPreaccIn(vI, nDim + 6);
+  } else {
+    AD::SetPreaccIn(vI, nDim + 7);
   }
 
   /*--- Initialization. ---*/
@@ -99,8 +97,7 @@ CNumerics::ResidualType<> CSourceAxisymmetricSpecies<T>::ComputeResidual(const C
     const su2double valDensityI = vI[idx.Density()];
 
     su2double velocityI[3];
-    for (auto iDim = 0u; iDim < nDim; iDim++)
-      velocityI[iDim] = vI[idx.Velocity() + iDim];
+    for (auto iDim = 0u; iDim < nDim; iDim++) velocityI[iDim] = vI[idx.Velocity() + iDim];
 
     /*--- Inviscid component of the source term. When div(v)=0, this term does not occur ---*/
 
@@ -119,14 +116,13 @@ CNumerics::ResidualType<> CSourceAxisymmetricSpecies<T>::ComputeResidual(const C
 
     if (config->GetViscous()) {
       su2double massDiffusivityTur = 0.0;
-      if (turbulence)
-        massDiffusivityTur = vI[idx.EddyViscosity()] / scT;
+      if (turbulence) massDiffusivityTur = vI[idx.EddyViscosity()] / scT;
 
       for (auto iVar = 0u; iVar < nVar; iVar++) {
-        residual[iVar] += yinv * volume * (valDensityI * diffusionCoeffI[iVar] + massDiffusivityTur) * scalarVarGradI[iVar][1];
+        residual[iVar] +=
+            yinv * volume * (valDensityI * diffusionCoeffI[iVar] + massDiffusivityTur) * scalarVarGradI[iVar][1];
       }
     }
-
   }
 
   AD::SetPreaccOut(residual, nVar);
@@ -136,10 +132,9 @@ CNumerics::ResidualType<> CSourceAxisymmetricSpecies<T>::ComputeResidual(const C
 }
 
 CSourceCombustionSpecies::CSourceCombustionSpecies(unsigned short valNDim, unsigned short valNVar,
-                                                     const CConfig* config)
+                                                   const CConfig* config)
     : CSourceBaseSpecies(valNDim, valNVar, config),
-      chemicalJacobian(config->GetKindTimeIntSchemeSpecies() == EULER_IMPLICIT &&
-                        config->GetChemicalSourceJacobian()) {
+      chemicalJacobian(config->GetKindTimeIntSchemeSpecies() == EULER_IMPLICIT && config->GetChemicalSourceJacobian()) {
   chemicalSourceTermI = nullptr;
   chemicalSourceJacobianI = nullptr;
 }

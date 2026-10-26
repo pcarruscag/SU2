@@ -32,7 +32,8 @@
 
 class CSobolevSmoothingVariable final : public CVariable {
  public:
-  MatrixType sensitivity;  /*!< Vector holding the derivative of target functional with respect to the coordinates at this node */
+  MatrixType sensitivity; /*!< Vector holding the derivative of target functional with respect to the coordinates at
+                             this node */
 
   CVertexMap<unsigned> boundaryVertexMap; /*!< \brief Stores if a point belongs to the boundary of a boundary. */
 
@@ -42,21 +43,25 @@ class CSobolevSmoothingVariable final : public CVariable {
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSobolevSmoothingVariable(unsigned long npoint, unsigned long ndim, const CConfig *config);
+  CSobolevSmoothingVariable(unsigned long npoint, unsigned long ndim, const CConfig* config);
 
   /*!
    * \brief Set the sensitivity at the node
    * \param[in] iDim - spacial component
    * \param[in] val - value of the Sensitivity
    */
-  inline void SetSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) override { sensitivity(iPoint,iDim) = val;}
+  inline void SetSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) override {
+    sensitivity(iPoint, iDim) = val;
+  }
 
   /*!
    * \brief Get the Sensitivity at the node
    * \param[in] iDim - spacial component
    * \return value of the Sensitivity
    */
-  inline su2double GetSensitivity(unsigned long iPoint, unsigned long iDim) const override { return sensitivity(iPoint,iDim); }
+  inline su2double GetSensitivity(unsigned long iPoint, unsigned long iDim) const override {
+    return sensitivity(iPoint, iDim);
+  }
 
   /*!
    * \brief Mark a point as boundary of a boundary

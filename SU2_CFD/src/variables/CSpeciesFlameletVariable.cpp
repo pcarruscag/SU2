@@ -37,7 +37,7 @@ CSpeciesFlameletVariable::CSpeciesFlameletVariable(const su2double* speciesInf, 
 
   /*--- Allocate and initialize solution for the dual time strategy ---*/
   bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                   (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   if (dualTime) {
     solutionTimeN = solution;

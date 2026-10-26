@@ -92,7 +92,6 @@ void CFluidScalar::ComputeMassDiffusivity() {
 }
 
 void CFluidScalar::MassToMoleFractions(const su2double* scalars) {
-
   su2double valScalarsSum{0.0};
   for (int iScalar = 0; iScalar < nSpeciesMixture - 1; iScalar++) {
     massFractions[iScalar] = scalars[iScalar];
@@ -111,7 +110,6 @@ void CFluidScalar::MassToMoleFractions(const su2double* scalars) {
 }
 
 su2double CFluidScalar::WilkeViscosity(const su2double* scalars) {
-
   /* Fill laminarViscosity with n_species_mixture viscosity values. */
   for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
     laminarViscosityPointers[iVar]->SetViscosity(temperature, density);
@@ -169,7 +167,6 @@ su2double CFluidScalar::DavidsonViscosity(const su2double* scalars) {
 }
 
 su2double CFluidScalar::WilkeConductivity(const su2double* scalars) {
-
   for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
     thermalConductivityPointers[iVar]->SetConductivity(temperature, density, mu, 0.0, cp, 0.0, 0.0);
     laminarThermalConductivity[iVar] = thermalConductivityPointers[iVar]->GetConductivity();
@@ -215,7 +212,7 @@ su2double CFluidScalar::ComputeMeanSpecificHeatCp(const su2double* scalars) {
   return meanCp;
 }
 
-su2double CFluidScalar::ComputeEnthalpyFromT(const su2double valTemperature, const su2double* scalars){
+su2double CFluidScalar::ComputeEnthalpyFromT(const su2double valTemperature, const su2double* scalars) {
   /* In future implementations, enthalpy should be computed using numerical integration. For now, as Cp does not
    * depend on temperature, but it does depend on mixture composition, enthalpy is directly computed from
    * the expression h_s = Cp(T - T_ref).
@@ -228,17 +225,16 @@ void CFluidScalar::GetEnthalpyDiffusivity(su2double* enthalpyDiffusions) const {
   const su2double enthalpySpeciesN = specificHeat[nSpeciesMixture - 1] * (temperature - stdRefTempND);
   for (int iVar = 0; iVar < nSpeciesMixture - 1; iVar++) {
     const su2double enthalpySpeciesI = specificHeat[iVar] * (temperature - stdRefTempND);
-    enthalpyDiffusions[iVar] = density * (enthalpySpeciesI * massDiffusivity[iVar] -
-                                           enthalpySpeciesN * massDiffusivity[nSpeciesMixture - 1]);
+    enthalpyDiffusions[iVar] =
+        density * (enthalpySpeciesI * massDiffusivity[iVar] - enthalpySpeciesN * massDiffusivity[nSpeciesMixture - 1]);
     enthalpyDiffusions[iVar] += muTurb * (enthalpySpeciesI - enthalpySpeciesN) / schmidtTurbNumber;
   }
 }
 
 void CFluidScalar::GetGradEnthalpyDiffusivity(su2double* gradEnthalpyDiffusions) const {
   for (int iVar = 0; iVar < nSpeciesMixture - 1; iVar++) {
-    gradEnthalpyDiffusions[iVar] = density *
-                               (specificHeat[iVar] * massDiffusivity[iVar] -
-                                specificHeat[nSpeciesMixture - 1] * massDiffusivity[nSpeciesMixture - 1]);
+    gradEnthalpyDiffusions[iVar] = density * (specificHeat[iVar] * massDiffusivity[iVar] -
+                                              specificHeat[nSpeciesMixture - 1] * massDiffusivity[nSpeciesMixture - 1]);
     gradEnthalpyDiffusions[iVar] +=
         muTurb * (specificHeat[iVar] - specificHeat[nSpeciesMixture - 1]) / schmidtTurbNumber;
   }

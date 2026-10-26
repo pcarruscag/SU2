@@ -45,40 +45,44 @@ using namespace std;
  * \author: T. Economon
  */
 class CMarkerProfileReaderFVM {
+ protected:
+  int rank; /*!< \brief MPI Rank. */
+  int size; /*!< \brief MPI Size. */
 
-protected:
+  CConfig* config; /*!< \brief Local pointer to the config parameter object. */
 
-  int rank;  /*!< \brief MPI Rank. */
-  int size;  /*!< \brief MPI Size. */
-
-  CConfig *config;  /*!< \brief Local pointer to the config parameter object. */
-
-  CGeometry *geometry;  /*!< \brief Local pointer to the geometry object. */
+  CGeometry* geometry; /*!< \brief Local pointer to the geometry object. */
 
   unsigned short dimension;  /*!< \brief Dimension of the problem (2 or 3). */
-  unsigned short markerType;  /*!< \brief Type of marker where the profiles are being applied. */
+  unsigned short markerType; /*!< \brief Type of marker where the profiles are being applied. */
 
-  unsigned short numberOfVars;  /*!< \brief Number of variables added to the number of coordinates to write each line in the template profile file. */
+  unsigned short numberOfVars; /*!< \brief Number of variables added to the number of coordinates to write each line in
+                                  the template profile file. */
 
-  unsigned long numberOfProfiles;  /*!< \brief Auxiliary structure for holding the number of markers in a profile file. */
+  unsigned long
+      numberOfProfiles; /*!< \brief Auxiliary structure for holding the number of markers in a profile file. */
 
-  string filename;  /*!< \brief File name of the marker profile file. */
+  string filename; /*!< \brief File name of the marker profile file. */
 
-  vector<string> columnNames; /*!< \brief string containing all the names of the columns, one for each marker */
+  vector<string> columnNames;  /*!< \brief string containing all the names of the columns, one for each marker */
   vector<string> columnValues; /*!< \brief initial values for the profile, in string format */
 
-  vector<string> profileTags;  /*!< \brief Auxiliary structure for holding the string names of the markers in a profile file. */
+  vector<string>
+      profileTags; /*!< \brief Auxiliary structure for holding the string names of the markers in a profile file. */
 
-  vector<unsigned long> numberOfRowsInProfile;  /*!< \brief Auxiliary structure for holding the number of rows for a particular marker in a profile file. */
-  vector<unsigned long> numberOfColumnsInProfile;  /*!< \brief Auxiliary structure for holding the number of columns for a particular marker in a profile file. */
-  vector<string> totalColumnNames; /*!< \brief Names of the columns for the profile, one for each inlet marker. */
+  vector<unsigned long> numberOfRowsInProfile;    /*!< \brief Auxiliary structure for holding the number of rows for a
+                                                     particular marker in a profile file. */
+  vector<unsigned long> numberOfColumnsInProfile; /*!< \brief Auxiliary structure for holding the number of columns for
+                                                     a particular marker in a profile file. */
+  vector<string> totalColumnNames;  /*!< \brief Names of the columns for the profile, one for each inlet marker. */
   vector<string> totalColumnValues; /*!< \brief Initial values for the profile, constructed from MARKER_INLET. */
 
-  vector<vector<passivedouble> > profileData;  /*!< \brief Auxiliary structure for holding the data values from a profile file. */
-  vector<vector<vector<su2double> > > profileCoords;  /*!< \brief Data structure for holding the merged inlet boundary coordinates from all ranks. */
+  vector<vector<passivedouble> >
+      profileData; /*!< \brief Auxiliary structure for holding the data values from a profile file. */
+  vector<vector<vector<su2double> > >
+      profileCoords; /*!< \brief Data structure for holding the merged inlet boundary coordinates from all ranks. */
 
-private:
-
+ private:
   /*!
    * \brief Read a native SU2 marker profile file in ASCII format.
    */
@@ -94,8 +98,7 @@ private:
    */
   void WriteMarkerProfileTemplate();
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the CMarkerProfileReaderFVM class.
    * \param[in] valGeometry    - Pointer to the current geometry
@@ -104,13 +107,8 @@ public:
    * \param[in] kindMarker - Type of marker where profile will be applied
    * \param[in] numberVars - Number of columns of profile data to be written to template file (excluding coordinates)
    */
-  CMarkerProfileReaderFVM(CGeometry      *valGeometry,
-                          CConfig        *valConfig,
-                          string         valFilename,
-                          unsigned short kindMarker,
-                          unsigned short numberVars,
-                          vector<string> valColumnNames,
-                          vector<string> valColumnValues);
+  CMarkerProfileReaderFVM(CGeometry* valGeometry, CConfig* valConfig, string valFilename, unsigned short kindMarker,
+                          unsigned short numberVars, vector<string> valColumnNames, vector<string> valColumnValues);
 
   /*!
    * \brief Destructor of the CMeshReaderFVM class.
@@ -121,47 +119,37 @@ public:
    * \brief Get the number of profiles found within the input file.
    * \returns Number of profiles found within the input file.
    */
-  inline unsigned long GetNumberOfProfiles() const {
-    return numberOfProfiles;
-  }
+  inline unsigned long GetNumberOfProfiles() const { return numberOfProfiles; }
 
   /*!
    * \brief Get the string tag for the marker where the profile is applied.
    * \param[in] iProfile - current profile index.
    * \returns String tag for the marker where the profile is applied.
    */
-  inline const string &GetTagForProfile(int iProfile) const {
-    return profileTags[iProfile];
-  }
+  inline const string& GetTagForProfile(int iProfile) const { return profileTags[iProfile]; }
 
   /*!
    * \brief Get the number of rows of data in a profile.
    * \param[in] iProfile - current profile index.
    * \returns Number of rows of data in a profile.
    */
-  inline unsigned long GetNumberOfRowsInProfile(int iProfile) {
-    return numberOfRowsInProfile[iProfile];
-  }
+  inline unsigned long GetNumberOfRowsInProfile(int iProfile) { return numberOfRowsInProfile[iProfile]; }
 
   /*!
    * \brief Get the number of columns of data in a profile.
    * \param[in] iProfile - current profile index.
    * \returns Number of columns of data in a profile.
    */
-  inline unsigned long GetNumberOfColumnsInProfile(int iProfile) {
-    return numberOfColumnsInProfile[iProfile];
-  }
+  inline unsigned long GetNumberOfColumnsInProfile(int iProfile) { return numberOfColumnsInProfile[iProfile]; }
 
   /*!
    * \brief Get the 1D vector of data for a profile from the input file.
    * \param[in] iProfile - current profile index.
    * \returns 1D vector of data for a profile from the input file.
    */
-  inline const vector<passivedouble> &GetDataForProfile(int iProfile) const {
-    return profileData[iProfile];
-  }
+  inline const vector<passivedouble>& GetDataForProfile(int iProfile) const { return profileData[iProfile]; }
 
-   /*!
+  /*!
    * \brief Get the data for the specific column if interpolation being done.
    * \param[in] iProfile - current profile index.
    * \param[in] iCol - the column whose data is required
@@ -171,8 +159,7 @@ public:
     auto nRow = numberOfRowsInProfile[iProfile];
     auto nCol = numberOfColumnsInProfile[iProfile];
     vector<su2double> columnData(nRow);
-    for (unsigned long iRow = 0; iRow < nRow; iRow++)
-      columnData[iRow]=profileData[iProfile][iRow*nCol+iCol];
+    for (unsigned long iRow = 0; iRow < nRow; iRow++) columnData[iRow] = profileData[iProfile][iRow * nCol + iCol];
     return columnData;
   }
 };

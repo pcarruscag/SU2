@@ -31,9 +31,8 @@
 #include "CVariable.hpp"
 
 class CMeshVariable : public CVariable {
-protected:
-
-  VectorType wallDistance;  /*!< \brief Store the wall distance in reference coordinates. */
+ protected:
+  VectorType wallDistance; /*!< \brief Store the wall distance in reference coordinates. */
   MatrixType meshCoord;    /*!< \brief Store the reference coordinates of the mesh. */
 
   /*!
@@ -42,9 +41,9 @@ protected:
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CMeshVariable(unsigned long npoint, unsigned long ndim, CConfig *config);
+  CMeshVariable(unsigned long npoint, unsigned long ndim, CConfig* config);
 
-public:
+ public:
   /*!
    * \brief Destructor of the class.
    */
@@ -55,13 +54,15 @@ public:
    * \param[in] iDim - Index of Mesh_Coord[nDim]
    * \return Value of the original coordinate iDim.
    */
-  inline su2double GetMeshCoord(unsigned long iPoint, unsigned long iDim) const final { return meshCoord(iPoint,iDim); }
+  inline su2double GetMeshCoord(unsigned long iPoint, unsigned long iDim) const final {
+    return meshCoord(iPoint, iDim);
+  }
 
   /*!
    * \brief Get the undeformed coordinates.
    * \return Pointer to the reference coordinates.
    */
-  inline const su2double *GetMeshCoord(unsigned long iPoint) const final { return meshCoord[iPoint]; }
+  inline const su2double* GetMeshCoord(unsigned long iPoint) const final { return meshCoord[iPoint]; }
 
   /*!
    * \brief Get the undeformed coordinates for the entire domain.
@@ -74,7 +75,7 @@ public:
    * \param[in] coord - Value of Mesh_Coord[nDim]
    */
   inline void SetMeshCoord(unsigned long iPoint, unsigned long iDim, su2double coord) final {
-    meshCoord(iPoint,iDim) = coord;
+    meshCoord(iPoint, iDim) = coord;
   }
 
   /*!
@@ -98,11 +99,10 @@ public:
   /*!
    * \brief Recover the value of the adjoint of the mesh coordinates.
    */
-  inline void GetAdjointMeshCoord(unsigned long iPoint, su2double *adjMesh) final {
+  inline void GetAdjointMeshCoord(unsigned long iPoint, su2double* adjMesh) final {
     for (unsigned long iDim = 0; iDim < nDim; iDim++) {
-      adjMesh[iDim] = SU2_TYPE::GetDerivative(meshCoord(iPoint,iDim));
-      AD::ResetInput(meshCoord(iPoint,iDim));
+      adjMesh[iDim] = SU2_TYPE::GetDerivative(meshCoord(iPoint, iDim));
+      AD::ResetInput(meshCoord(iPoint, iDim));
     }
   }
-
 };

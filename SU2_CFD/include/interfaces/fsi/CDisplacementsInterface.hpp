@@ -35,7 +35,7 @@
  * \ingroup Interfaces
  */
 class CDisplacementsInterface : public CInterface {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNVar - Number of variables that need to be transferred.
@@ -50,8 +50,8 @@ public:
    * \param[in] Marker_Donor - Index of the donor marker.
    * \param[in] Vertex_Donor - Index of the donor vertex.
    */
-  void GetDonorVariable(CSolver *structSolution, CGeometry *structGeometry, const CConfig *structConfig,
-                         unsigned long markerStruct, unsigned long vertexStruct, unsigned long pointStruct) override;
+  void GetDonorVariable(CSolver* structSolution, CGeometry* structGeometry, const CConfig* structConfig,
+                        unsigned long markerStruct, unsigned long vertexStruct, unsigned long pointStruct) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
@@ -62,8 +62,6 @@ public:
    * \param[in] Vertex_Target - Index of the target vertex.
    * \param[in] Point_Target - Index of the target point.
    */
-  void SetTargetVariable(CSolver *meshSolver, CGeometry *flowGeometry,
-                          const CConfig *flowConfig, unsigned long markerFlow,
-                          unsigned long vertexFlow, unsigned long pointMesh) override;
-
+  void SetTargetVariable(CSolver* meshSolver, CGeometry* flowGeometry, const CConfig* flowConfig,
+                         unsigned long markerFlow, unsigned long vertexFlow, unsigned long pointMesh) override;
 };

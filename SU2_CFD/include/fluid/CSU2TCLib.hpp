@@ -35,42 +35,39 @@
  * \author: C. Garbacz, W. Maier, S. R. Copeland
  */
 class CSU2TCLib : public CNEMOGas {
-
-private:
-
-  unsigned short nReactions,        /*!< \brief Number of reactions in chemical model. */
-  iEl;                              /*!< \brief Common iteration counter for electrons */
+ private:
+  unsigned short nReactions, /*!< \brief Number of reactions in chemical model. */
+      iEl;                   /*!< \brief Common iteration counter for electrons */
 
   vector<unsigned short> nElStates; /*!< \brief Number of electron states. */
 
-  C3DIntMatrix reactions;           /*!</brief reaction map for chemically reacting flows */
+  C3DIntMatrix reactions; /*!</brief reaction map for chemically reacting flows */
 
-  vector<su2double>
-  arrheniusCoefficient,             /*!< \brief Arrhenius reaction coefficient */
-  arrheniusEta,                     /*!< \brief Arrhenius reaction temperature exponent */
-  arrheniusTheta,                   /*!< \brief Arrhenius reaction characteristic temperature */
-  charVibTemp,                      /*!< \brief Characteristic vibrational temperature for e_vib */
-  rotationModes,                  /*!< \brief Rotational modes of energy storage */
-  tcfA,                          /*!< \brief Rate controlling temperature exponent (fwd) */
-  tcfB,                          /*!< \brief Rate controlling temperature exponent (fwd) */
-  tcbA,                          /*!< \brief Rate controlling temperature exponent (bkw) */
-  tcbB,                          /*!< \brief Rate controlling temperature exponent (bkw) */
-  taus,                           /*!< \brief Relaxtion time scales */
-  diss,                           /*!< \brief Dissociation potential. */
-  massFracFreeStream,            /*!< \brief Mixture mass fractions of the fluid. */
-  wallCatalycity,                /*!< \brief Specified wall species mass-fractions for catalytic boundaries. */
-  particleMass,                  /*!< \brief Mass of all particles present in the plasma */
-  molarFracWBE,                   /*!< \brief Molar fractions to be used in Wilke/Blottner/Eucken model */
-  phis, mus,                      /*!< \brief Auxiliary vectors to be used in Wilke/Blottner/Eucken model */
-  a;                              /*!< \brief Auxiliary vector to be used in net production rate computation */
+  vector<su2double> arrheniusCoefficient, /*!< \brief Arrhenius reaction coefficient */
+      arrheniusEta,                       /*!< \brief Arrhenius reaction temperature exponent */
+      arrheniusTheta,                     /*!< \brief Arrhenius reaction characteristic temperature */
+      charVibTemp,                        /*!< \brief Characteristic vibrational temperature for e_vib */
+      rotationModes,                      /*!< \brief Rotational modes of energy storage */
+      tcfA,                               /*!< \brief Rate controlling temperature exponent (fwd) */
+      tcfB,                               /*!< \brief Rate controlling temperature exponent (fwd) */
+      tcbA,                               /*!< \brief Rate controlling temperature exponent (bkw) */
+      tcbB,                               /*!< \brief Rate controlling temperature exponent (bkw) */
+      taus,                               /*!< \brief Relaxtion time scales */
+      diss,                               /*!< \brief Dissociation potential. */
+      massFracFreeStream,                 /*!< \brief Mixture mass fractions of the fluid. */
+      wallCatalycity,                     /*!< \brief Specified wall species mass-fractions for catalytic boundaries. */
+      particleMass,                       /*!< \brief Mass of all particles present in the plasma */
+      molarFracWBE,                       /*!< \brief Molar fractions to be used in Wilke/Blottner/Eucken model */
+      phis, mus,                          /*!< \brief Auxiliary vectors to be used in Wilke/Blottner/Eucken model */
+      a;                                  /*!< \brief Auxiliary vector to be used in net production rate computation */
 
-  std::array<su2double,1> muRef; /*!< \brief Vector containing reference viscosity for Sutherland's law */
-  std::array<su2double,1> kRef;  /*!< \brief Vector containing reference thermal conducivities for Sutherland's law */
-  std::array<su2double,1> smRef; /*!< \brief Vector containing Sutherland's constant for viscosity */
-  std::array<su2double,1> skRef; /*!< \brief Vector containing Sutherland's constant for thermal conductivities */
+  std::array<su2double, 1> muRef; /*!< \brief Vector containing reference viscosity for Sutherland's law */
+  std::array<su2double, 1> kRef;  /*!< \brief Vector containing reference thermal conducivities for Sutherland's law */
+  std::array<su2double, 1> smRef; /*!< \brief Vector containing Sutherland's constant for viscosity */
+  std::array<su2double, 1> skRef; /*!< \brief Vector containing Sutherland's constant for thermal conductivities */
 
   const su2double tRefSuth = 273.15; /*!<\brief Reference temperature for Sutherland's model [K] */
-  
+
   // Coulomb potential constant values source: Scalabrin, NUMERICAL SIMULATION OF WEAKLY IONIZED HYPERSONIC
   // FLOW OVER REENTRY CAPSULES, 2007.
   /*--- Attractive Coulombic potential constants ---*/
@@ -89,36 +86,28 @@ private:
   const su2double C2_r = 0.157;
   const su2double c2_r = 0.0274;
 
-  su2activematrix charElTemp,    /*!< \brief Characteristic temperature of electron states. */
-  elDegeneracy,                  /*!< \brief Degeneracy of electron states. */
-  rxnConstantTable,              /*!< \brief Table of chemical equiibrium reaction constants */
-  blottner,                      /*!< \brief Blottner viscosity coefficients */
-  dij;                           /*!< \brief Binary diffusion coefficients. */
+  su2activematrix charElTemp, /*!< \brief Characteristic temperature of electron states. */
+      elDegeneracy,           /*!< \brief Degeneracy of electron states. */
+      rxnConstantTable,       /*!< \brief Table of chemical equiibrium reaction constants */
+      blottner,               /*!< \brief Blottner viscosity coefficients */
+      dij;                    /*!< \brief Binary diffusion coefficients. */
 
-  C3DDoubleMatrix omega11,       /*!< \brief Collision integrals (Omega^(1,1)) */
-  omega22;                       /*!< \brief Collision integrals (Omega^(2,2)) */
+  C3DDoubleMatrix omega11, /*!< \brief Collision integrals (Omega^(1,1)) */
+      omega22;             /*!< \brief Collision integrals (Omega^(2,2)) */
 
   /*--- Implicit variables ---*/
-  su2double                     /*!< \brief Derivatives w.r.t. conservative variables */
-  *dPdU, *dTdU, *dTvedU;
+  su2double /*!< \brief Derivatives w.r.t. conservative variables */
+      *dPdU,
+      *dTdU, *dTvedU;
 
-  su2double fwdRxn, bkwRxn,
-  kf,kfb,kb,
-  coeff, eta, epsilon, tMin,
-  trxnf, trxnb,
-  thf, thb, dThf, dThb,
-  theta, af, bf, ab, bb;
+  su2double fwdRxn, bkwRxn, kf, kfb, kb, coeff, eta, epsilon, tMin, trxnf, trxnb, thf, thb, dThf, dThb, theta, af, bf,
+      ab, bb;
 
-  vector<su2double>
-  dkf, dkb,
-  dRfok, dRbok,
-  eve, eveEq, cvve, cvveEq;
+  vector<su2double> dkf, dkb, dRfok, dRbok, eve, eveEq, cvve, cvveEq;
 
-  vector<int>
-  alphak, betak;
+  vector<int> alphak, betak;
 
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -165,16 +154,15 @@ public:
   /*!
    * \brief Compute species net production rates.
    */
-  vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double *v, const su2double* eve,
+  vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double* v, const su2double* eve,
                                                const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                               su2double **jacobian) final;
+                                               su2double** jacobian) final;
 
   /*!
    * \brief Compute chemical source term jacobian.
    */
-  void ChemistryJacobian(unsigned short iReaction, const su2double *v, const su2double* eve,
-                         const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                         su2double **jacobian) final;
+  void ChemistryJacobian(unsigned short iReaction, const su2double* v, const su2double* eve, const su2double* cvve,
+                         const su2double* dTdU, const su2double* dTvedU, su2double** jacobian) final;
 
   /*!
    * \brief Compute vibrational energy source term.
@@ -184,14 +172,13 @@ public:
   /*!
    * \brief Compute relaxation source term jacobian.
    */
-  void GetEveSourceTermJacobian(const su2double *v, const su2double *eve, const su2double *cvve,
-                                const su2double *dTdU, const su2double* dTvedU,
-                                su2double **jacobian) final;
+  void GetEveSourceTermJacobian(const su2double* v, const su2double* eve, const su2double* cvve, const su2double* dTdU,
+                                const su2double* dTvedU, su2double** jacobian) final;
 
   /*!
    * \brief Compute species enthalpies.
    */
-  vector<su2double>& ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double *valEves) final;
+  vector<su2double>& ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double* valEves) final;
 
   /*!
    * \brief Get species diffusion coefficients.
@@ -211,13 +198,13 @@ public:
   /*!
    * \brief Compute translational and vibrational temperatures vector.
    */
-  vector<su2double>& ComputeTemperatures(vector<su2double>& valRhos, su2double rhoEmix, su2double rhoEve, su2double rhoEvel, su2double tveOld) final;
+  vector<su2double>& ComputeTemperatures(vector<su2double>& valRhos, su2double rhoEmix, su2double rhoEve,
+                                         su2double rhoEvel, su2double tveOld) final;
 
-  private:
-
+ private:
   /*!
-  * \brief Set equilibrium reaction constants for finite-rate chemistry
-  */
+   * \brief Set equilibrium reaction constants for finite-rate chemistry
+   */
   void GetChemistryEquilConstants(unsigned short iReaction);
 
   /*!
@@ -277,8 +264,9 @@ public:
    *\param[in] d1 - Whether delta_1 or delta_2 is computed
    *\param[out] Delta_1 or Delta_2 - Collision term between species i and j
    */
-  su2double ComputeCollisionDelta(unsigned iSpecies, unsigned jSpecies, su2double mi, su2double mj, su2double t, bool d1);
-  
+  su2double ComputeCollisionDelta(unsigned iSpecies, unsigned jSpecies, su2double mi, su2double mj, su2double t,
+                                  bool d1);
+
   /*!
    *\brief Compute the collision cross section
    *\param[in] iSpecies - Species of gas
@@ -299,6 +287,4 @@ public:
    * \brief Get species formation enthalpy.
    */
   vector<su2double>& GetSpeciesFormationEnthalpy() final { return enthalpyFormation; }
-
-  };
-
+};

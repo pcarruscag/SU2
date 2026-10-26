@@ -32,25 +32,22 @@
 
 const string CParaviewBinaryFileWriter::FILE_EXT = ".vtk";
 
-CParaviewBinaryFileWriter::CParaviewBinaryFileWriter(CParallelDataSorter *valDataSorter) :
-  CFileWriter(valDataSorter, FILE_EXT){
-
+CParaviewBinaryFileWriter::CParaviewBinaryFileWriter(CParallelDataSorter* valDataSorter)
+    : CFileWriter(valDataSorter, FILE_EXT) {
   /* Check for big endian. We have to swap bytes otherwise.
    * Since size of character is 1 byte when the character pointer
    *  is de-referenced it will contain only first byte of integer. ---*/
 
   bigEndian = false;
   unsigned int i = 1;
-  char *c = (char*)&i;
+  char* c = (char*)&i;
   bigEndian = *c == 0;
 }
 
+CParaviewBinaryFileWriter::~CParaviewBinaryFileWriter() = default;
 
-CParaviewBinaryFileWriter::~CParaviewBinaryFileWriter()= default;
-
-void CParaviewBinaryFileWriter::WriteData(string filename){
-
-  if (!dataSorter->GetConnectivitySorted()){
+void CParaviewBinaryFileWriter::WriteData(string filename) {
+  if (!dataSorter->GetConnectivitySorted()) {
     SU2_MPI::Error("Connectivity must be sorted.", CURRENT_FUNCTION);
   }
 
@@ -62,7 +59,8 @@ void CParaviewBinaryFileWriter::WriteData(string filename){
   const unsigned long globalCellStorage = dataSorter->GetnConnGlobal() + dataSorter->GetnElemGlobal();
   const bool cellsInt64 = globalCellStorage > static_cast<unsigned long>(std::numeric_limits<int32_t>::max());
 
-  string header = string("# vtk DataFile Version ") + (cellsInt64 ? "5.1" : "3.0") + "\n"
+  string header = string("# vtk DataFile Version ") + (cellsInt64 ? "5.1" : "3.0") +
+                  "\n"
                   "vtk output\n"
                   "BINARY\n"
                   "DATASET UNSTRUCTURED_GRID\n";
@@ -85,30 +83,29 @@ void CParaviewBinaryFileWriter::WriteData(string filename){
 }
 
 void CParaviewBinaryFileWriter::WritePointArray(vector<float>& buffer, unsigned short nComponents) {
-
   const unsigned long myPoint = dataSorter->GetnPoints();
 
-  if (!bigEndian) SwapBytes((char *)buffer.data(), sizeof(float), myPoint*nComponents);
+  if (!bigEndian) SwapBytes((char*)buffer.data(), sizeof(float), myPoint * nComponents);
 
-  const unsigned long sizeInBytesPerPoint = sizeof(float)*nComponents;
-  WriteMPIBinaryDataAll(buffer.data(), sizeInBytesPerPoint*myPoint, sizeInBytesPerPoint*dataSorter->GetnPointsGlobal(),
-                        sizeInBytesPerPoint*dataSorter->GetnPointCumulative(rank));
+  const unsigned long sizeInBytesPerPoint = sizeof(float) * nComponents;
+  WriteMPIBinaryDataAll(buffer.data(), sizeInBytesPerPoint * myPoint,
+                        sizeInBytesPerPoint * dataSorter->GetnPointsGlobal(),
+                        sizeInBytesPerPoint * dataSorter->GetnPointCumulative(rank));
 }
 
 void CParaviewBinaryFileWriter::WriteVectorArray(unsigned short firstVar) {
-
   /*--- There are always 3 components, the third one is 0 in 2D. ---*/
 
   const unsigned short nDim = dataSorter->GetnDim();
   const unsigned long myPoint = dataSorter->GetnPoints();
 
-  vector<float> buffer(myPoint*NCOORDS);
+  vector<float> buffer(myPoint * NCOORDS);
   for (auto iPoint = 0ul; iPoint < myPoint; iPoint++) {
     for (unsigned short iDim = 0; iDim < NCOORDS; iDim++) {
       if (nDim == 2 && iDim == 2) {
-        buffer[iPoint*NCOORDS + iDim] = 0.0;
+        buffer[iPoint * NCOORDS + iDim] = 0.0;
       } else {
-        buffer[iPoint*NCOORDS + iDim] = (float)dataSorter->GetData(firstVar+iDim, iPoint);
+        buffer[iPoint * NCOORDS + iDim] = (float)dataSorter->GetData(firstVar + iDim, iPoint);
       }
     }
   }
@@ -116,7 +113,6 @@ void CParaviewBinaryFileWriter::WriteVectorArray(unsigned short firstVar) {
 }
 
 void CParaviewBinaryFileWriter::WritePoints() {
-
   WriteMPIString("POINTS " + std::to_string(dataSorter->GetnPointsGlobal()) + " float\n", MASTER_NODE);
 
   /*--- The coordinates are the first fields of the data sorter. ---*/
@@ -125,12 +121,12 @@ void CParaviewBinaryFileWriter::WritePoints() {
 }
 
 void CParaviewBinaryFileWriter::WriteCellsInt32(unsigned long globalCellStorage) {
-
   const unsigned long myElem = dataSorter->GetnElem();
   const unsigned long myElemStorage = dataSorter->GetnConn();
 
-  WriteMPIString("\nCELLS " + std::to_string(dataSorter->GetnElemGlobal()) + " " + std::to_string(globalCellStorage) +
-                 "\n", MASTER_NODE);
+  WriteMPIString(
+      "\nCELLS " + std::to_string(dataSorter->GetnElemGlobal()) + " " + std::to_string(globalCellStorage) + "\n",
+      MASTER_NODE);
 
   /*--- Load/write the 1D buffer of the number of nodes followed by the node ids of each cell. ---*/
 
@@ -146,15 +142,14 @@ void CParaviewBinaryFileWriter::WriteCellsInt32(unsigned long globalCellStorage)
     }
   }
 
-  if (!bigEndian) SwapBytes((char *)connBuf.data(), sizeof(int32_t), myElemStorage+myElem);
+  if (!bigEndian) SwapBytes((char*)connBuf.data(), sizeof(int32_t), myElemStorage + myElem);
 
-  WriteMPIBinaryDataAll(connBuf.data(), sizeof(int32_t)*(myElemStorage + myElem), sizeof(int32_t)*globalCellStorage,
-                        sizeof(int32_t)*(dataSorter->GetnElemConnCumulative(rank) +
-                                         dataSorter->GetnElemCumulative(rank)));
+  WriteMPIBinaryDataAll(
+      connBuf.data(), sizeof(int32_t) * (myElemStorage + myElem), sizeof(int32_t) * globalCellStorage,
+      sizeof(int32_t) * (dataSorter->GetnElemConnCumulative(rank) + dataSorter->GetnElemCumulative(rank)));
 }
 
 void CParaviewBinaryFileWriter::WriteCellsInt64() {
-
   const unsigned long myElem = dataSorter->GetnElem();
   const unsigned long myElemStorage = dataSorter->GetnConn();
   const unsigned long globalElem = dataSorter->GetnElemGlobal();
@@ -178,8 +173,8 @@ void CParaviewBinaryFileWriter::WriteCellsInt64() {
   }
 
   if (!bigEndian) {
-    SwapBytes((char *)offsetBuf.data(), sizeof(int64_t), myElem);
-    SwapBytes((char *)connBuf.data(), sizeof(int64_t), myElemStorage);
+    SwapBytes((char*)offsetBuf.data(), sizeof(int64_t), myElem);
+    SwapBytes((char*)connBuf.data(), sizeof(int64_t), myElemStorage);
   }
 
   /*--- The offsets start with a 0, written by the master node. ---*/
@@ -187,16 +182,15 @@ void CParaviewBinaryFileWriter::WriteCellsInt64() {
   WriteMPIString("OFFSETS vtktypeint64\n", MASTER_NODE);
   const int64_t firstOffset = 0;
   WriteMPIBinaryData(&firstOffset, sizeof(int64_t), MASTER_NODE);
-  WriteMPIBinaryDataAll(offsetBuf.data(), sizeof(int64_t)*myElem, sizeof(int64_t)*globalElem,
-                        sizeof(int64_t)*dataSorter->GetnElemCumulative(rank));
+  WriteMPIBinaryDataAll(offsetBuf.data(), sizeof(int64_t) * myElem, sizeof(int64_t) * globalElem,
+                        sizeof(int64_t) * dataSorter->GetnElemCumulative(rank));
 
   WriteMPIString("\nCONNECTIVITY vtktypeint64\n", MASTER_NODE);
-  WriteMPIBinaryDataAll(connBuf.data(), sizeof(int64_t)*myElemStorage, sizeof(int64_t)*globalElemStorage,
-                        sizeof(int64_t)*dataSorter->GetnElemConnCumulative(rank));
+  WriteMPIBinaryDataAll(connBuf.data(), sizeof(int64_t) * myElemStorage, sizeof(int64_t) * globalElemStorage,
+                        sizeof(int64_t) * dataSorter->GetnElemConnCumulative(rank));
 }
 
 void CParaviewBinaryFileWriter::WriteCellTypes() {
-
   const unsigned long myElem = dataSorter->GetnElem();
   const unsigned long globalElem = dataSorter->GetnElemGlobal();
 
@@ -208,18 +202,17 @@ void CParaviewBinaryFileWriter::WriteCellTypes() {
   auto typeIter = typeBuf.begin();
   for (auto type : ELEM_TYPES) {
     const auto nElem = dataSorter->GetnElem(type);
-    std::fill(typeIter, typeIter+nElem, type);
+    std::fill(typeIter, typeIter + nElem, type);
     typeIter += nElem;
   }
 
-  if (!bigEndian) SwapBytes((char *)typeBuf.data(), sizeof(int), myElem);
+  if (!bigEndian) SwapBytes((char*)typeBuf.data(), sizeof(int), myElem);
 
-  WriteMPIBinaryDataAll(typeBuf.data(), sizeof(int)*myElem, sizeof(int)*globalElem,
-                        sizeof(int)*dataSorter->GetnElemCumulative(rank));
+  WriteMPIBinaryDataAll(typeBuf.data(), sizeof(int) * myElem, sizeof(int) * globalElem,
+                        sizeof(int) * dataSorter->GetnElemCumulative(rank));
 }
 
 void CParaviewBinaryFileWriter::WritePointData() {
-
   const vector<string>& fieldNames = dataSorter->GetFieldNames();
   const unsigned long myPoint = dataSorter->GetnPoints();
 
@@ -234,7 +227,6 @@ void CParaviewBinaryFileWriter::WritePointData() {
 
   unsigned short varCounter = varStart;
   for (unsigned long iField = varStart; iField < fieldNames.size(); iField++) {
-
     string fieldname = fieldNames[iField];
     fieldname.erase(remove(fieldname.begin(), fieldname.end(), '"'), fieldname.end());
 
@@ -245,21 +237,20 @@ void CParaviewBinaryFileWriter::WritePointData() {
     if (isY || isZ) {
       varCounter += isY + isZ;
     } else if (isVector) {
-
       /*--- Remove the "_x" from the name. ---*/
 
-      fieldname.erase(fieldname.end()-2, fieldname.end());
+      fieldname.erase(fieldname.end() - 2, fieldname.end());
       WriteMPIString("\nVECTORS " + fieldname + " float\n", MASTER_NODE);
       WriteVectorArray(varCounter);
       varCounter++;
 
     } else {
-
       WriteMPIString("\nSCALARS " + fieldname + " float 1\n", MASTER_NODE);
       WriteMPIString("LOOKUP_TABLE default\n", MASTER_NODE);
 
       vector<float> buffer(myPoint);
-      for (auto iPoint = 0ul; iPoint < myPoint; iPoint++) buffer[iPoint] = (float)dataSorter->GetData(varCounter, iPoint);
+      for (auto iPoint = 0ul; iPoint < myPoint; iPoint++)
+        buffer[iPoint] = (float)dataSorter->GetData(varCounter, iPoint);
       WritePointArray(buffer, 1);
       varCounter++;
     }

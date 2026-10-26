@@ -36,7 +36,7 @@
  * \author T. Aalbers
  */
 class CPBFluidIteration : public CFluidIteration {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] config - Definition of the particular problem.
@@ -61,6 +61,4 @@ public:
                CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
                CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
                unsigned short iInst) override;
-
- };
-
+};

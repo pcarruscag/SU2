@@ -37,14 +37,15 @@
  * \author F. Palacios, T. Economon, T. Albring
  */
 class CIncNSVariable final : public CIncEulerVariable {
-private:
-  VectorType tauWall;        /*!< \brief Magnitude of the wall shear stress from a wall function. */
-  VectorType desLengthScale; /*!< \brief DES Length Scale. */
-  VectorType lesMode;        /*!< \brief Sensor for local simulation mode (0=RANS, 1=LES).*/
+ private:
+  VectorType tauWall;         /*!< \brief Magnitude of the wall shear stress from a wall function. */
+  VectorType desLengthScale;  /*!< \brief DES Length Scale. */
+  VectorType lesMode;         /*!< \brief Sensor for local simulation mode (0=RANS, 1=LES).*/
   const bool energy;          /*!< \brief Flag for Energy equation in incompressible flows. */
-  MatrixType massDiffusivity; /*!< \brief (nPoint, nSpecies+1) laminar mass diffusivities, evaluated by the fluid model (Cantera). */
+  MatrixType massDiffusivity; /*!< \brief (nPoint, nSpecies+1) laminar mass diffusivities, evaluated by the fluid model
+                                 (Cantera). */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] pressure - value of the pressure.
@@ -55,8 +56,8 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CIncNSVariable(su2double pressure, const su2double *velocity, su2double temperature,
-                 unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config);
+  CIncNSVariable(su2double pressure, const su2double* velocity, su2double temperature, unsigned long npoint,
+                 unsigned long ndim, unsigned long nvar, const CConfig* config);
 
   /*!
    * \brief Store the laminar mass diffusivity of a species, which the species solver reads.
@@ -124,7 +125,8 @@ public:
   /*!
    * \brief Set all the primitive variables for incompressible flows
    */
-  bool SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel, const su2double *scalar = nullptr);
+  bool SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel* fluidModel,
+                  const su2double* scalar = nullptr);
   using CVariable::SetPrimVar;
 
   /*!
@@ -155,14 +157,11 @@ public:
   /*!
    * \brief Set the LES sensor.
    */
-  inline void SetLESMode(unsigned long iPoint, su2double valLesMode) override {
-    lesMode(iPoint) = valLesMode;
-  }
+  inline void SetLESMode(unsigned long iPoint, su2double valLesMode) override { lesMode(iPoint) = valLesMode; }
 
   /*!
    * \brief Get the LES sensor.
    * \return Value of the LES sensor.
    */
   inline su2double GetLESMode(unsigned long iPoint) const override { return lesMode(iPoint); }
-
 };

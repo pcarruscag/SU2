@@ -34,7 +34,7 @@
  * \author R. Sanchez.
  */
 class CStructuralIntegration final : public CIntegration {
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    */
@@ -48,9 +48,9 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void StructuralIteration(CGeometry ****geometry, CSolver *****solverContainer,
-                            CNumerics ******numericsContainer, CConfig **config,
-                            unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
+  void StructuralIteration(CGeometry**** geometry, CSolver***** solverContainer, CNumerics****** numericsContainer,
+                           CConfig** config, unsigned short runTimeEqSystem, unsigned short iZone,
+                           unsigned short iInst) override;
 
   /*!
    * \brief Save the solution at different time steps, and reset certain fields for the next timestep.
@@ -58,9 +58,10 @@ public:
    * \param[in] solver - Structural solver.
    * \param[in] config - Definition of the problem.
    */
-  void SetDualTimeSolver(const CGeometry *geometry, CSolver *solver, const CConfig *config, unsigned short iMesh) override;
+  void SetDualTimeSolver(const CGeometry* geometry, CSolver* solver, const CConfig* config,
+                         unsigned short iMesh) override;
 
-private:
+ private:
   /*!
    * \brief Do the space integration of the numerical system on a FEM framework.
    * \param[in] geometry - Geometrical definition of the problem.
@@ -69,8 +70,8 @@ private:
    * \param[in] config - Definition of the particular problem.
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SpaceIntegrationFEM(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
-                             CConfig *config, unsigned short runTimeEqSystem);
+  void SpaceIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
+                           unsigned short runTimeEqSystem);
 
   /*!
    * \brief Do the time integration (explicit or implicit) of the numerical system on a FEM framework.
@@ -80,6 +81,6 @@ private:
    * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void TimeIntegrationFEM(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
-                            CConfig *config, unsigned short runTimeEqSystem);
+  void TimeIntegrationFEM(CGeometry* geometry, CSolver** solverContainer, CNumerics** numerics, CConfig* config,
+                          unsigned short runTimeEqSystem);
 };

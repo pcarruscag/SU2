@@ -6,10 +6,6 @@ repos:
       - id: clang-format
         exclude: |
             (?x)^(
-            ^Common/include/CConfig.hpp|
-            ^Common/include/option_structure.hpp|
-            ^Common/src/CConfig.cpp|
-            ^SU2_CFD|
             ^externals|
             ^subprojects|
             ^TestCases|
@@ -23,7 +19,6 @@ repos:
       - id: black
         exclude: |
             (?x)^(
-            ^SU2_CFD|
             ^externals|
             ^subprojects|
             ^TestCases|
@@ -36,7 +31,6 @@ repos:
       - id: mixed-line-ending
         exclude: |
             (?x)^(
-            ^SU2_CFD|
             ^externals|
             ^subprojects|
             ^TestCases|
@@ -45,7 +39,6 @@ repos:
       - id: trailing-whitespace
         exclude: |
             (?x)^(
-            ^SU2_CFD|
             ^externals|
             ^subprojects|
             ^TestCases|
@@ -54,7 +47,6 @@ repos:
       - id: end-of-file-fixer
         exclude: |
             (?x)^(
-            ^SU2_CFD|
             ^externals|
             ^subprojects|
             ^TestCases|

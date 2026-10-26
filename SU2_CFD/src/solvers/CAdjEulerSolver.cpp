@@ -25,7 +25,6 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/solvers/CAdjEulerSolver.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
@@ -44,10 +43,9 @@ CAdjEulerSolver::CAdjEulerSolver() : CSolver() {
   cSensitivity = nullptr;
   flowPrimVarI = nullptr;
   flowPrimVarJ = nullptr;
-
 }
 
-CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh) : CSolver() {
+CAdjEulerSolver::CAdjEulerSolver(CGeometry* geometry, CConfig* config, unsigned short iMesh) : CSolver() {
   SU2_ZONE_SCOPED
   unsigned long iPoint, iVertex, iMarker, jMarker;
   string textLine, meshFilename;
@@ -58,19 +56,19 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
 
   adjoint = true;
 
-  bool restart  = config->GetRestart();
+  bool restart = config->GetRestart();
 
   bool axisymmetric = config->GetAxisymmetric();
 
-  su2double refArea    = config->GetRefArea();
-  su2double refDensity  = config->GetDensityFreeStreamND();
-  su2double gasConstant    = config->GetGasConstantND();
-  su2double machMotion     = config->GetMachMotion();
+  su2double refArea = config->GetRefArea();
+  su2double refDensity = config->GetDensityFreeStreamND();
+  su2double gasConstant = config->GetGasConstantND();
+  su2double machMotion = config->GetMachMotion();
   su2double refVel2, mach2Vel, weightObjFunc, factor;
-  su2double *velocityInf;
+  su2double* velocityInf;
   string markerTag, monitoringTag;
   unsigned short iMarkerMonitoring, objFunc;
-  bool gridMovement  = config->GetGridMovement();
+  bool gridMovement = config->GetGridMovement();
 
   /*--- Array initialization ---*/
 
@@ -102,33 +100,46 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
 
   nVarGrad = nVar;
 
-  residualRMS.resize(nVar,0.0);
-  residualMax.resize(nVar,0.0);
-  pointMax.resize(nVar,0);
-  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar, 0.0);
+  residualMax.resize(nVar, 0.0);
+  pointMax.resize(nVar, 0);
+  pointMaxCoord.resize(nVar, nDim) = su2double(0.0);
 
   /*--- Define some auxiliary vectors related to the residual ---*/
-  residual = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) residual[iVar]      = 0.0;
-  residualI = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) residualI[iVar]    = 0.0;
-  residualJ = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) residualJ[iVar]    = 0.0;
-  resConvI = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) resConvI[iVar]    = 0.0;
-  resViscI = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) resViscI[iVar]    = 0.0;
-  resConvJ = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) resConvJ[iVar]    = 0.0;
-  resViscJ = new su2double[nVar]; for (iVar = 0; iVar < nVar; iVar++) resViscJ[iVar]    = 0.0;
+  residual = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) residual[iVar] = 0.0;
+  residualI = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) residualI[iVar] = 0.0;
+  residualJ = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) residualJ[iVar] = 0.0;
+  resConvI = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) resConvI[iVar] = 0.0;
+  resViscI = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) resViscI[iVar] = 0.0;
+  resConvJ = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) resConvJ[iVar] = 0.0;
+  resViscJ = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) resViscJ[iVar] = 0.0;
 
   /*--- Define some auxiliary vectors related to the solution ---*/
-  solution   = new su2double[nVar];  for (iVar = 0; iVar < nVar; iVar++) solution[iVar]   = 0.0;
-  solutionI = new su2double[nVar];  for (iVar = 0; iVar < nVar; iVar++) solutionI[iVar]   = 0.0;
-  solutionJ = new su2double[nVar];  for (iVar = 0; iVar < nVar; iVar++) solutionJ[iVar]   = 0.0;
+  solution = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) solution[iVar] = 0.0;
+  solutionI = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) solutionI[iVar] = 0.0;
+  solutionJ = new su2double[nVar];
+  for (iVar = 0; iVar < nVar; iVar++) solutionJ[iVar] = 0.0;
 
   /*--- Define some auxiliary arrays related to the flow solution ---*/
-  flowPrimVarI = new su2double[nDim+7]();
-  flowPrimVarJ = new su2double[nDim+7]();
+  flowPrimVarI = new su2double[nDim + 7]();
+  flowPrimVarJ = new su2double[nDim + 7]();
 
   /*--- Define some auxiliary vectors related to the geometry ---*/
-  auxVector   = new su2double[nDim]; for (iDim = 0; iDim < nDim; iDim++) auxVector[iDim]   = 0.0;
-  vectorI = new su2double[nDim]; for (iDim = 0; iDim < nDim; iDim++) vectorI[iDim] = 0.0;
-  vectorJ = new su2double[nDim]; for (iDim = 0; iDim < nDim; iDim++) vectorJ[iDim] = 0.0;
+  auxVector = new su2double[nDim];
+  for (iDim = 0; iDim < nDim; iDim++) auxVector[iDim] = 0.0;
+  vectorI = new su2double[nDim];
+  for (iDim = 0; iDim < nDim; iDim++) vectorI[iDim] = 0.0;
+  vectorJ = new su2double[nDim];
+  for (iDim = 0; iDim < nDim; iDim++) vectorJ[iDim] = 0.0;
 
   /*--- Define some auxiliary vectors related to the undivided lapalacian ---*/
   if (config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED) {
@@ -138,11 +149,11 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
 
   /*--- Point to point Jacobians. These are always defined because
    they are also used for sensitivity calculations. ---*/
-  jacobianI = new su2double* [nVar];
-  jacobianJ = new su2double* [nVar];
+  jacobianI = new su2double*[nVar];
+  jacobianJ = new su2double*[nVar];
   for (iVar = 0; iVar < nVar; iVar++) {
-    jacobianI[iVar] = new su2double [nVar];
-    jacobianJ[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double[nVar];
+    jacobianJ[iVar] = new su2double[nVar];
   }
 
   linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
@@ -150,35 +161,34 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
 
   /*--- Jacobians and vector structures for implicit computations ---*/
   if (config->GetKindTimeIntSchemeAdjFlow() == EULER_IMPLICIT) {
-    jacobianIi = new su2double* [nVar];
-    jacobianIj = new su2double* [nVar];
-    jacobianJi = new su2double* [nVar];
-    jacobianJj = new su2double* [nVar];
+    jacobianIi = new su2double*[nVar];
+    jacobianIj = new su2double*[nVar];
+    jacobianJi = new su2double*[nVar];
+    jacobianJj = new su2double*[nVar];
     for (iVar = 0; iVar < nVar; iVar++) {
-      jacobianIi[iVar] = new su2double [nVar];
-      jacobianIj[iVar] = new su2double [nVar];
-      jacobianJi[iVar] = new su2double [nVar];
-      jacobianJj[iVar] = new su2double [nVar];
+      jacobianIi[iVar] = new su2double[nVar];
+      jacobianIj[iVar] = new su2double[nVar];
+      jacobianJi[iVar] = new su2double[nVar];
+      jacobianJj[iVar] = new su2double[nVar];
     }
 
     if (rank == MASTER_NODE)
-      cout << "Initialize Jacobian structure (Adjoint Euler). MG level: " << iMesh <<"." << endl;
+      cout << "Initialize Jacobian structure (Adjoint Euler). MG level: " << iMesh << "." << endl;
     jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config);
 
     if (axisymmetric) {
-      jacobianAxisymmetric = new su2double* [nVar];
-      for (iVar = 0; iVar < nVar; iVar++)
-        jacobianAxisymmetric[iVar] = new su2double [nVar];
+      jacobianAxisymmetric = new su2double*[nVar];
+      for (iVar = 0; iVar < nVar; iVar++) jacobianAxisymmetric[iVar] = new su2double[nVar];
     }
   } else {
     if (rank == MASTER_NODE)
-      cout << "Explicit scheme. No Jacobian structure (Adjoint Euler). MG level: " << iMesh <<"." << endl;
+      cout << "Explicit scheme. No Jacobian structure (Adjoint Euler). MG level: " << iMesh << "." << endl;
   }
 
   /*--- Sensitivity definition and coefficient in all the markers ---*/
-  cSensitivity = new su2double* [nMarker];
+  cSensitivity = new su2double*[nMarker];
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    cSensitivity[iMarker] = new su2double [geometry->nVertex[iMarker]];
+    cSensitivity[iMarker] = new su2double[geometry->nVertex[iMarker]];
   }
 
   /*--- Store the value of the characteristic primitive variables at the boundaries ---*/
@@ -195,54 +205,53 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
 
   donorGlobalIndex.resize(nMarker);
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    donorGlobalIndex[iMarker].resize(geometry->nVertex[iMarker],0);
+    donorGlobalIndex[iMarker].resize(geometry->nVertex[iMarker], 0);
   }
 
-  sensGeo  = new su2double[nMarker];
+  sensGeo = new su2double[nMarker];
   sensMach = new su2double[nMarker];
-  sensAoA  = new su2double[nMarker];
+  sensAoA = new su2double[nMarker];
   sensPress = new su2double[nMarker];
-  sensTemp  = new su2double[nMarker];
+  sensTemp = new su2double[nMarker];
   sensBPress = new su2double[nMarker];
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    sensGeo[iMarker]  = 0.0;
+    sensGeo[iMarker] = 0.0;
     sensMach[iMarker] = 0.0;
-    sensAoA[iMarker]  = 0.0;
+    sensAoA[iMarker] = 0.0;
     sensPress[iMarker] = 0.0;
-    sensTemp[iMarker]  = 0.0;
+    sensTemp[iMarker] = 0.0;
     sensBPress[iMarker] = 0.0;
-    for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++)
-      cSensitivity[iMarker][iVertex] = 0.0;
+    for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) cSensitivity[iMarker][iVertex] = 0.0;
   }
 
   /*--- Adjoint flow at the inifinity, initialization stuff ---*/
-  psiRhoInf = 0.0; psiEInf   = 0.0;
-  phiInf    = new su2double [nDim];
-  phiInf[0] = 0.0; phiInf[1] = 0.0;
+  psiRhoInf = 0.0;
+  psiEInf = 0.0;
+  phiInf = new su2double[nDim];
+  phiInf[0] = 0.0;
+  phiInf[1] = 0.0;
   if (nDim == 3) phiInf[2] = 0.0;
 
   /*--- If outflow objective, nonzero initialization ---*/
   if ((config->GetKindObjFunc() == SURFACE_TOTAL_PRESSURE)) {
-    su2double soundSpeed,*velInf,r,vel2,vel;
+    su2double soundSpeed, *velInf, r, vel2, vel;
     r = config->GetGasConstantND();
     velInf = config->GetVelocityFreeStreamND();
-    vel2=0;
-    for (iDim=0; iDim<nDim; iDim++)
-      vel2 +=velInf[iDim]*velInf[iDim];
-    vel = pow(vel2,0.5);
-    soundSpeed= pow(gamma*config->GetTemperatureFreeStreamND()*r, 0.5);
-    psiEInf = gammaMinusOne*vel2/(vel2-pow(soundSpeed,2.0))*0.5/vel;
-    psiRhoInf += psiEInf*(2*soundSpeed*soundSpeed+vel2*gammaMinusOne)/(2.0*gammaMinusOne);
+    vel2 = 0;
+    for (iDim = 0; iDim < nDim; iDim++) vel2 += velInf[iDim] * velInf[iDim];
+    vel = pow(vel2, 0.5);
+    soundSpeed = pow(gamma * config->GetTemperatureFreeStreamND() * r, 0.5);
+    psiEInf = gammaMinusOne * vel2 / (vel2 - pow(soundSpeed, 2.0)) * 0.5 / vel;
+    psiRhoInf += psiEInf * (2 * soundSpeed * soundSpeed + vel2 * gammaMinusOne) / (2.0 * gammaMinusOne);
     // Assumes +x flow direction
     // Assume v.n = |v|, n = -v/|v|
 
-    for (iDim=0; iDim<nDim; iDim++) {
-      phiInf[iDim] +=psiEInf*(soundSpeed*soundSpeed/gammaMinusOne/vel2-1)*velInf[iDim];
+    for (iDim = 0; iDim < nDim; iDim++) {
+      phiInf[iDim] += psiEInf * (soundSpeed * soundSpeed / gammaMinusOne / vel2 - 1) * velInf[iDim];
       // Assumes n in direction of v
-      phiInf[iDim]+=velInf[iDim]/vel*(0.5);
+      phiInf[iDim] += velInf[iDim] / vel * (0.5);
     }
-
   }
 
   /*--- Initialize the solution with the far-field state everywhere. ---*/
@@ -254,26 +263,24 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
 
   if (restart && (iMesh == MESH_0)) {
     meshFilename = config->GetSolutionAdjFileName();
-    filename      = config->GetObjFuncExtension(meshFilename);
-//    Read_SU2_Restart_Metadata(geometry, config, true, filename);
+    filename = config->GetObjFuncExtension(meshFilename);
+    //    Read_SU2_Restart_Metadata(geometry, config, true, filename);
   }
 
   /*--- Define solver parameters needed for execution of destructor ---*/
 
   spaceCentered = config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED;
 
-
   /*--- Calculate area monitored for area-averaged-outflow-quantity-based objectives ---*/
 
   myAreaMonitored = 0.0;
   for (iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
-    if (config->GetKindObjFunc(iMarkerMonitoring)==SURFACE_TOTAL_PRESSURE ||
-        config->GetKindObjFunc(iMarkerMonitoring)==SURFACE_STATIC_PRESSURE) {
-
+    if (config->GetKindObjFunc(iMarkerMonitoring) == SURFACE_TOTAL_PRESSURE ||
+        config->GetKindObjFunc(iMarkerMonitoring) == SURFACE_STATIC_PRESSURE) {
       monitoringTag = config->GetMarkerMonitoringTagBound(iMarkerMonitoring);
       /*-- Find the marker index ---*/
       iMarker = 0;
-      for (jMarker= 0; jMarker < config->GetnMarkerAll(); jMarker++) {
+      for (jMarker = 0; jMarker < config->GetnMarkerAll(); jMarker++) {
         markerTag = config->GetMarkerAllTagBound(jMarker);
         if (markerTag == monitoringTag) {
           iMarker = jMarker;
@@ -297,34 +304,31 @@ CAdjEulerSolver::CAdjEulerSolver(CGeometry *geometry, CConfig *config, unsigned 
   areaMonitored = myAreaMonitored;
 #endif
 
-  if (config->GetnObj() > 1 && iMesh==MESH_0) {
+  if (config->GetnObj() > 1 && iMesh == MESH_0) {
     if (gridMovement) {
-      mach2Vel = sqrt(gamma*gasConstant*config->GetTemperatureFreeStreamND());
-      refVel2 = (machMotion*mach2Vel)*(machMotion*mach2Vel);
-    }
-    else {
+      mach2Vel = sqrt(gamma * gasConstant * config->GetTemperatureFreeStreamND());
+      refVel2 = (machMotion * mach2Vel) * (machMotion * mach2Vel);
+    } else {
       velocityInf = config->GetVelocityFreeStreamND();
       refVel2 = 0.0;
-      for (iDim = 0; iDim < nDim; iDim++)
-        refVel2  += velocityInf[iDim]*velocityInf[iDim];
+      for (iDim = 0; iDim < nDim; iDim++) refVel2 += velocityInf[iDim] * velocityInf[iDim];
     }
 
     /*--- Objective scaling: a factor must be applied to certain objectives ---*/
     for (iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
-        weightObjFunc = config->GetWeightObjFunc(iMarkerMonitoring);
+      weightObjFunc = config->GetWeightObjFunc(iMarkerMonitoring);
 
-        factor = 1.0/(0.5*refDensity*refArea*refVel2);
+      factor = 1.0 / (0.5 * refDensity * refArea * refVel2);
 
-        objFunc = config->GetKindObjFunc(iMarkerMonitoring);
-        if ((objFunc == INVERSE_DESIGN_HEATFLUX) ||
-            (objFunc == TOTAL_HEATFLUX) || (objFunc == MAXIMUM_HEATFLUX) ||
-            (objFunc == SURFACE_MASSFLOW) ) factor = 1.0;
+      objFunc = config->GetKindObjFunc(iMarkerMonitoring);
+      if ((objFunc == INVERSE_DESIGN_HEATFLUX) || (objFunc == TOTAL_HEATFLUX) || (objFunc == MAXIMUM_HEATFLUX) ||
+          (objFunc == SURFACE_MASSFLOW))
+        factor = 1.0;
 
-       if ((objFunc == SURFACE_TOTAL_PRESSURE) || (objFunc == SURFACE_STATIC_PRESSURE))
-         factor = 1.0/areaMonitored;
+      if ((objFunc == SURFACE_TOTAL_PRESSURE) || (objFunc == SURFACE_STATIC_PRESSURE)) factor = 1.0 / areaMonitored;
 
-       weightObjFunc = weightObjFunc*factor;
-       config->SetWeightObjFunc(iMarkerMonitoring, weightObjFunc);
+      weightObjFunc = weightObjFunc * factor;
+      config->SetWeightObjFunc(iMarkerMonitoring, weightObjFunc);
     }
   }
 
@@ -340,33 +344,31 @@ CAdjEulerSolver::~CAdjEulerSolver() {
   SU2_ZONE_SCOPED
   unsigned short iVar, iMarker;
 
-  delete [] phiInf;
-  delete [] sensMach;
-  delete [] sensAoA;
-  delete [] sensGeo;
-  delete [] sensPress;
-  delete [] sensTemp;
-  delete [] sensBPress;
-  delete [] flowPrimVarI;
-  delete [] flowPrimVarJ;
+  delete[] phiInf;
+  delete[] sensMach;
+  delete[] sensAoA;
+  delete[] sensGeo;
+  delete[] sensPress;
+  delete[] sensTemp;
+  delete[] sensBPress;
+  delete[] flowPrimVarI;
+  delete[] flowPrimVarJ;
 
   if (jacobianAxisymmetric != nullptr) {
-    for (iVar = 0; iVar < nVar; iVar++)
-      delete jacobianAxisymmetric[iVar];
-    delete [] jacobianAxisymmetric;
+    for (iVar = 0; iVar < nVar; iVar++) delete jacobianAxisymmetric[iVar];
+    delete[] jacobianAxisymmetric;
   }
 
   if (cSensitivity != nullptr) {
-    for (iMarker = 0; iMarker < nMarker; iMarker++)
-      delete [] cSensitivity[iMarker];
-    delete [] cSensitivity;
+    for (iMarker = 0; iMarker < nMarker; iMarker++) delete[] cSensitivity[iMarker];
+    delete[] cSensitivity;
   }
 
   delete nodes;
 }
 
-void CAdjEulerSolver::SetTimeStep(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
-                            unsigned short iMesh, unsigned long iteration) {
+void CAdjEulerSolver::SetTimeStep(CGeometry* geometry, CSolver** solverContainer, CConfig* config, unsigned short iMesh,
+                                  unsigned long iteration) {
   SU2_ZONE_SCOPED
 
   /*--- Use the flow solution to update the time step
@@ -375,11 +377,10 @@ void CAdjEulerSolver::SetTimeStep(CGeometry *geometry, CSolver **solverContainer
   solverContainer[FLOW_SOL]->SetTimeStep(geometry, solverContainer, config, iMesh, iteration);
 }
 
-void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geometry, CConfig *config) {
+void CAdjEulerSolver::SetMPIActDisk(CSolver** solverContainer, CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
-  unsigned long iter,  iPoint, iVertex, jVertex, iPointTotal,
-  bufferSendNPointTotal = 0, iGlobalIndex, iGlobal;
+  unsigned long iter, iPoint, iVertex, jVertex, iPointTotal, bufferSendNPointTotal = 0, iGlobalIndex, iGlobal;
   unsigned short iVar, iMarker, jMarker;
   long nDomain = 0, iDomain, jDomain;
 
@@ -390,18 +391,18 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
 
   /*--- Define buffer vector interior domain ---*/
 
-  su2double        *bufferSendAdjVar          = nullptr;
-  auto        *iAdjVar          = new su2double [nVar];
+  su2double* bufferSendAdjVar = nullptr;
+  auto* iAdjVar = new su2double[nVar];
 
-  auto *nPointTotalS = new unsigned long[size];
-  auto *nPointTotalR = new unsigned long[size];
+  auto* nPointTotalS = new unsigned long[size];
+  auto* nPointTotalR = new unsigned long[size];
 
-  unsigned long bufferSizeAdjVar          = 0;
+  unsigned long bufferSizeAdjVar = 0;
   unsigned long pointTotalCounter = 0;
 
   /*--- Allocate the memory that we only need if we have MPI support ---*/
 
-  su2double        *bufferReceiveAdjVar          = nullptr;
+  su2double* bufferReceiveAdjVar = nullptr;
 
   /*--- Basic dimensionalization ---*/
 
@@ -411,7 +412,6 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
    rank to send to each other rank. ---*/
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-
     /*--- Loop over the markers to perform the dimensionalizaton
      of the domain variables ---*/
 
@@ -439,34 +439,29 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
 
     /*--- Total counts for allocating send buffers below ---*/
 
-    bufferSizeAdjVar          += nPointTotalS[iDomain]*(nVar+3);
-
+    bufferSizeAdjVar += nPointTotalS[iDomain] * (nVar + 3);
   }
 
   /*--- Allocate the buffer vectors in the appropiate domain (master, iDomain) ---*/
 
-  bufferSendAdjVar          = new su2double[bufferSizeAdjVar];
+  bufferSendAdjVar = new su2double[bufferSizeAdjVar];
 
   /*--- Now that we know the sizes of the point, we can
    allocate and send the information in large chunks to all processors. ---*/
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-
     /*--- A rank does not communicate with itself through MPI ---*/
 
     if (rank != iDomain) {
-
       /*--- Communicate the counts to iDomain with non-blocking sends ---*/
 
       SU2_MPI::Isend(&nPointTotalS[iDomain], 1, MPI_UNSIGNED_LONG, iDomain, iDomain, SU2_MPI::GetComm(), &req);
       SU2_MPI::RequestFree(&req);
 
     } else {
-
       /*--- If iDomain = rank, we simply copy values into place in memory ---*/
 
       nPointTotalR[iDomain] = nPointTotalS[iDomain];
-
     }
 
     /*--- Receive the counts. All processors are sending their counters to
@@ -474,21 +469,16 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
      all other ranks. ---*/
 
     if (rank == iDomain) {
-
       for (jDomain = 0; jDomain < size; jDomain++) {
-
         /*--- A rank does not communicate with itself through MPI ---*/
 
         if (rank != jDomain) {
-
           /*--- Recv the data by probing for the current sender, jDomain,
            first and then receiving the values from it. ---*/
 
           SU2_MPI::Recv(&nPointTotalR[jDomain], 1, MPI_UNSIGNED_LONG, jDomain, rank, SU2_MPI::GetComm(), &status);
-
         }
       }
-
     }
   }
 
@@ -498,10 +488,9 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
 
   /*--- Initialize the counters for the larger send buffers (by domain) ---*/
 
-  pointTotalCounter  = 0;
+  pointTotalCounter = 0;
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-
     /*--- Set the value of the interior geometry. Initialize counters. ---*/
 
     iPointTotal = 0;
@@ -509,85 +498,70 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
     /*--- Load up the actual values into the buffers for sending. ---*/
 
     for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-
       if ((config->GetMarkerAllKindBC(iMarker) == ACTDISK_INLET) ||
           (config->GetMarkerAllKindBC(iMarker) == ACTDISK_OUTLET)) {
-
         for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
           iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
           jDomain = geometry->vertex[iMarker][iVertex]->GetDonorProcessor();
           if ((iDomain == jDomain) && (geometry->nodes->GetDomain(iPoint))) {
-
             iGlobalIndex = geometry->nodes->GetGlobalIndex(iPoint);
             jVertex = geometry->vertex[iMarker][iVertex]->GetDonorVertex();
             jMarker = geometry->vertex[iMarker][iVertex]->GetDonorMarker();
 
             for (iVar = 0; iVar < nVar; iVar++) {
-              bufferSendAdjVar[(nVar+3)*(pointTotalCounter+iPointTotal)+iVar] = nodes->GetSolution(iPoint,iVar);
+              bufferSendAdjVar[(nVar + 3) * (pointTotalCounter + iPointTotal) + iVar] =
+                  nodes->GetSolution(iPoint, iVar);
             }
-            bufferSendAdjVar[(nVar+3)*(pointTotalCounter+iPointTotal)+(nVar+0)]  = su2double(iGlobalIndex);
-            bufferSendAdjVar[(nVar+3)*(pointTotalCounter+iPointTotal)+(nVar+1)] = su2double(jVertex);
-            bufferSendAdjVar[(nVar+3)*(pointTotalCounter+iPointTotal)+(nVar+2)]  = su2double(jMarker);
+            bufferSendAdjVar[(nVar + 3) * (pointTotalCounter + iPointTotal) + (nVar + 0)] = su2double(iGlobalIndex);
+            bufferSendAdjVar[(nVar + 3) * (pointTotalCounter + iPointTotal) + (nVar + 1)] = su2double(jVertex);
+            bufferSendAdjVar[(nVar + 3) * (pointTotalCounter + iPointTotal) + (nVar + 2)] = su2double(jMarker);
 
             iPointTotal++;
-
           }
-
         }
-
       }
-
     }
 
     /*--- Send the buffers with the geometrical information ---*/
 
     if (iDomain != rank) {
-
       /*--- Communicate the coordinates, global index, colors, and element
        date to iDomain with non-blocking sends. ---*/
 
-      SU2_MPI::Isend(&bufferSendAdjVar[pointTotalCounter*(nVar+3)],
-                     nPointTotalS[iDomain]*(nVar+3), MPI_DOUBLE, iDomain,
-                     iDomain,  SU2_MPI::GetComm(), &req);
+      SU2_MPI::Isend(&bufferSendAdjVar[pointTotalCounter * (nVar + 3)], nPointTotalS[iDomain] * (nVar + 3), MPI_DOUBLE,
+                     iDomain, iDomain, SU2_MPI::GetComm(), &req);
       SU2_MPI::RequestFree(&req);
     }
 
     else {
-
       /*--- Allocate local memory for the local recv of the elements ---*/
 
-      bufferReceiveAdjVar            = new su2double[nPointTotalS[iDomain]*(nVar+3)];
+      bufferReceiveAdjVar = new su2double[nPointTotalS[iDomain] * (nVar + 3)];
 
-      for (iter = 0; iter < nPointTotalS[iDomain]*(nVar+3); iter++)
-        bufferReceiveAdjVar[iter] = bufferSendAdjVar[pointTotalCounter*(nVar+3)+iter];
+      for (iter = 0; iter < nPointTotalS[iDomain] * (nVar + 3); iter++)
+        bufferReceiveAdjVar[iter] = bufferSendAdjVar[pointTotalCounter * (nVar + 3) + iter];
 
       /*--- Recv the point data from ourselves (same procedure as above) ---*/
 
       for (iPoint = 0; iPoint < nPointTotalR[iDomain]; iPoint++) {
+        iGlobal = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint * (nVar + 3) + (nVar + 0)]);
+        iVertex = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint * (nVar + 3) + (nVar + 1)]);
+        iMarker = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint * (nVar + 3) + (nVar + 2)]);
+        for (iVar = 0; iVar < nVar; iVar++) iAdjVar[iVar] = bufferReceiveAdjVar[iPoint * (nVar + 3) + iVar];
 
-        iGlobal       =  SU2_TYPE::Int(bufferReceiveAdjVar[iPoint*(nVar+3)+(nVar+0)]);
-        iVertex      = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint*(nVar+3)+(nVar+1)]);
-        iMarker      = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint*(nVar+3)+(nVar+2)]);
-        for (iVar = 0; iVar < nVar; iVar++)
-          iAdjVar[iVar] = bufferReceiveAdjVar[iPoint*(nVar+3)+iVar];
-
-        for (iVar = 0; iVar < nVar; iVar++)
-          SetDonorAdjVar(iMarker, iVertex, iVar, iAdjVar[iVar]);
+        for (iVar = 0; iVar < nVar; iVar++) SetDonorAdjVar(iMarker, iVertex, iVar, iAdjVar[iVar]);
 
         SetDonorGlobalIndex(iMarker, iVertex, iGlobal);
-
       }
 
       /*--- Delete memory for recv the point stuff ---*/
 
-      delete [] bufferReceiveAdjVar;
-
+      delete[] bufferReceiveAdjVar;
     }
 
     /*--- Increment the counters for the send buffers (iDomain loop) ---*/
 
     pointTotalCounter += iPointTotal;
-
   }
 
   /*--- Wait for the non-blocking sends to complete. ---*/
@@ -599,47 +573,39 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
    the points on this rank. First, we recv all of the point data ---*/
 
   for (iDomain = 0; iDomain < size; iDomain++) {
-
     if (rank != iDomain) {
-
 #ifdef HAVE_MPI
 
       /*--- Allocate the receive buffer vector. Send the colors so that we
        know whether what we recv is an owned or halo node. ---*/
 
-      bufferReceiveAdjVar            = new su2double [nPointTotalR[iDomain]*nVar];
+      bufferReceiveAdjVar = new su2double[nPointTotalR[iDomain] * nVar];
 
       /*--- Receive the buffers with the coords, global index, and colors ---*/
 
-      SU2_MPI::Recv(bufferReceiveAdjVar, nPointTotalR[iDomain]*(nVar+3) , MPI_DOUBLE,
-                    iDomain, rank, SU2_MPI::GetComm(), &status);
+      SU2_MPI::Recv(bufferReceiveAdjVar, nPointTotalR[iDomain] * (nVar + 3), MPI_DOUBLE, iDomain, rank,
+                    SU2_MPI::GetComm(), &status);
 
       /*--- Loop over all of the points that we have recv'd and store the
        coords, global index vertex and markers ---*/
 
       for (iPoint = 0; iPoint < nPointTotalR[iDomain]; iPoint++) {
+        iGlobal = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint * (nVar + 3) + (nVar + 0)]);
+        iVertex = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint * (nVar + 3) + (nVar + 1)]);
+        iMarker = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint * (nVar + 3) + (nVar + 2)]);
+        for (iVar = 0; iVar < nVar; iVar++) iAdjVar[iVar] = bufferReceiveAdjVar[iPoint * (nVar + 3) + iVar];
 
-        iGlobal      = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint*(nVar+3)+(nVar+0)]);
-        iVertex      = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint*(nVar+3)+(nVar+1)]);
-        iMarker      = SU2_TYPE::Int(bufferReceiveAdjVar[iPoint*(nVar+3)+(nVar+2)]);
-        for (iVar = 0; iVar < nVar; iVar++)
-          iAdjVar[iVar] = bufferReceiveAdjVar[iPoint*(nVar+3)+iVar];
-
-        for (iVar = 0; iVar < nVar; iVar++)
-          SetDonorAdjVar(iMarker, iVertex, iVar, iAdjVar[iVar]);
+        for (iVar = 0; iVar < nVar; iVar++) SetDonorAdjVar(iMarker, iVertex, iVar, iAdjVar[iVar]);
 
         SetDonorGlobalIndex(iMarker, iVertex, iGlobal);
-
       }
 
       /*--- Delete memory for recv the point stuff ---*/
 
-      delete [] bufferReceiveAdjVar;
+      delete[] bufferReceiveAdjVar;
 
 #endif
-
     }
-
   }
 
   /*--- Wait for the non-blocking sends to complete. ---*/
@@ -652,32 +618,31 @@ void CAdjEulerSolver::SetMPIActDisk(CSolver **solverContainer, CGeometry *geomet
 
   /*--- Release all of the temporary memory ---*/
 
-  delete [] nPointTotalS;
-  delete [] nPointTotalR;
-  delete [] iAdjVar;
-
+  delete[] nPointTotalS;
+  delete[] nPointTotalR;
+  delete[] iAdjVar;
 }
 
-void CAdjEulerSolver::SetForceProjVector(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
+void CAdjEulerSolver::SetForceProjVector(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
-  su2double *forceProjVector, x = 0.0, y = 0.0, z = 0.0, *normal, cd, cl, cp, cpTarget,
-  ct, cq, xOrigin, yOrigin, zOrigin, wDrag, area, invCD, clcd2, invCQ, ctrcq2;
-  unsigned short iMarker,jMarker,iMarkerMonitoring, iDim;
+  su2double *forceProjVector, x = 0.0, y = 0.0, z = 0.0, *normal, cd, cl, cp, cpTarget, ct, cq, xOrigin, yOrigin,
+                              zOrigin, wDrag, area, invCD, clcd2, invCQ, ctrcq2;
+  unsigned short iMarker, jMarker, iMarkerMonitoring, iDim;
   unsigned long iVertex, iPoint;
   string markerTag, monitoringTag;
-  su2double weightObjFunc=1.0;
-  su2double *forceProjVector2;
+  su2double weightObjFunc = 1.0;
+  su2double* forceProjVector2;
 
-  su2double alpha            = (config->GetAoA()*PI_NUMBER)/180.0;
-  su2double beta             = (config->GetAoS()*PI_NUMBER)/180.0;
-  su2double refLength  = config->GetRefLength();
+  su2double alpha = (config->GetAoA() * PI_NUMBER) / 180.0;
+  su2double beta = (config->GetAoS() * PI_NUMBER) / 180.0;
+  su2double refLength = config->GetRefLength();
   const auto refOriginMoment = config->GetRefOriginMoment(0);
-  su2double dCDDCL          = config->GetdCDDCL();
-  su2double dCMxDCL         = config->GetdCMxDCL();
-  su2double dCMyDCL         = config->GetdCMyDCL();
-  su2double dCMzDCL         = config->GetdCMzDCL();
-  bool fixedCL              = config->GetFixedCLMode();
+  su2double dCDDCL = config->GetdCDDCL();
+  su2double dCMxDCL = config->GetdCMxDCL();
+  su2double dCMyDCL = config->GetdCMyDCL();
+  su2double dCMzDCL = config->GetdCMzDCL();
+  bool fixedCL = config->GetFixedCLMode();
 
   forceProjVector = new su2double[nDim];
 
@@ -687,22 +652,24 @@ void CAdjEulerSolver::SetForceProjVector(CGeometry *geometry, CSolver **solverCo
   cl = solverContainer[FLOW_SOL]->GetTotalCL();
   ct = solverContainer[FLOW_SOL]->GetTotalCT();
   cq = solverContainer[FLOW_SOL]->GetTotalCQ();
-  invCD  = 1.0/cd; clcd2  = cl/(cd*cd);
-  invCQ  = 1.0/cq; ctrcq2 = ct/(refLength*cq*cq);
+  invCD = 1.0 / cd;
+  clcd2 = cl / (cd * cd);
+  invCQ = 1.0 / cq;
+  ctrcq2 = ct / (refLength * cq * cq);
 
-  xOrigin = refOriginMoment[0]; yOrigin = refOriginMoment[1]; zOrigin = refOriginMoment[2];
+  xOrigin = refOriginMoment[0];
+  yOrigin = refOriginMoment[1];
+  zOrigin = refOriginMoment[2];
 
   /*--- Evaluate the boundary condition coefficients,
    Since there may be more than one objective per marker, first we have to set all Force projection vectors to 0 ---*/
 
-  for (iMarker = 0; iMarker<nMarker; iMarker++) {
-    if ((config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) &&
-           (config->GetMarkerAllMonitoring(iMarker) == YES))
+  for (iMarker = 0; iMarker < nMarker; iMarker++) {
+    if ((config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) && (config->GetMarkerAllMonitoring(iMarker) == YES))
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-        for (iDim=0; iDim<nDim; iDim++)
-          forceProjVector[iDim]=0.0;
+        for (iDim = 0; iDim < nDim; iDim++) forceProjVector[iDim] = 0.0;
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-        nodes->SetForceProjVector(iPoint,forceProjVector);
+        nodes->SetForceProjVector(iPoint, forceProjVector);
       }
   }
 
@@ -711,17 +678,14 @@ void CAdjEulerSolver::SetForceProjVector(CGeometry *geometry, CSolver **solverCo
   for (iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
     weightObjFunc = config->GetWeightObjFunc(iMarkerMonitoring);
     monitoringTag = config->GetMarkerMonitoringTagBound(iMarkerMonitoring);
-    for (jMarker=0; jMarker<nMarker; jMarker++) {
+    for (jMarker = 0; jMarker < nMarker; jMarker++) {
       markerTag = config->GetMarkerAllTagBound(jMarker);
-      if (monitoringTag==markerTag)
-        iMarker = jMarker;
+      if (monitoringTag == markerTag) iMarker = jMarker;
     }
 
-
-    if ((iMarker<nMarker) && (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) &&
+    if ((iMarker < nMarker) && (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) &&
         (config->GetMarkerAllMonitoring(iMarker) == YES)) {
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
-
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
         x = geometry->nodes->GetCoord(iPoint, 0);
@@ -730,164 +694,246 @@ void CAdjEulerSolver::SetForceProjVector(CGeometry *geometry, CSolver **solverCo
 
         normal = geometry->vertex[iMarker][iVertex]->GetNormal();
         forceProjVector2 = nodes->GetForceProjVector(iPoint);
-        for (iDim=0; iDim<nDim;iDim++)
-          forceProjVector[iDim]=forceProjVector2[iDim];
+        for (iDim = 0; iDim < nDim; iDim++) forceProjVector[iDim] = forceProjVector2[iDim];
 
         switch (config->GetKindObjFunc(iMarkerMonitoring)) {
-          case DRAG_COEFFICIENT :
+          case DRAG_COEFFICIENT:
             if (nDim == 2) {
-
-              forceProjVector[0] += weightObjFunc*cos(alpha);
-              forceProjVector[1] += weightObjFunc*sin(alpha);
+              forceProjVector[0] += weightObjFunc * cos(alpha);
+              forceProjVector[1] += weightObjFunc * sin(alpha);
 
               /*--- Modification to run at a fixed cl and CM value ---*/
 
-              if (fixedCL) { forceProjVector[0] += dCDDCL*weightObjFunc*sin(alpha); forceProjVector[1] -= dCDDCL*weightObjFunc*cos(alpha); }
-
+              if (fixedCL) {
+                forceProjVector[0] += dCDDCL * weightObjFunc * sin(alpha);
+                forceProjVector[1] -= dCDDCL * weightObjFunc * cos(alpha);
+              }
             }
             if (nDim == 3) {
-
-              forceProjVector[0] += weightObjFunc*cos(alpha)*cos(beta);
-              forceProjVector[1] += weightObjFunc*sin(beta);
-              forceProjVector[2] += weightObjFunc*sin(alpha)*cos(beta);
+              forceProjVector[0] += weightObjFunc * cos(alpha) * cos(beta);
+              forceProjVector[1] += weightObjFunc * sin(beta);
+              forceProjVector[2] += weightObjFunc * sin(alpha) * cos(beta);
 
               /*--- Modification to run at a fixed cl value ---*/
 
-              if (fixedCL) { forceProjVector[0] += dCDDCL*weightObjFunc*sin(alpha); forceProjVector[1] -= 0.0; forceProjVector[2] -= dCDDCL*weightObjFunc*cos(alpha); }
-
+              if (fixedCL) {
+                forceProjVector[0] += dCDDCL * weightObjFunc * sin(alpha);
+                forceProjVector[1] -= 0.0;
+                forceProjVector[2] -= dCDDCL * weightObjFunc * cos(alpha);
+              }
             }
             break;
-          case LIFT_COEFFICIENT :
-            if (nDim == 2) { forceProjVector[0] += -weightObjFunc*sin(alpha); forceProjVector[1] += weightObjFunc*cos(alpha); }
-            if (nDim == 3) { forceProjVector[0] += -weightObjFunc*sin(alpha); forceProjVector[1] = 0.0; forceProjVector[2] += weightObjFunc*cos(alpha); }
+          case LIFT_COEFFICIENT:
+            if (nDim == 2) {
+              forceProjVector[0] += -weightObjFunc * sin(alpha);
+              forceProjVector[1] += weightObjFunc * cos(alpha);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += -weightObjFunc * sin(alpha);
+              forceProjVector[1] = 0.0;
+              forceProjVector[2] += weightObjFunc * cos(alpha);
+            }
             break;
-          case SIDEFORCE_COEFFICIENT :
-            if (nDim == 2) { SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);}
-            if (nDim == 3) { forceProjVector[0] += -weightObjFunc*sin(beta) * cos(alpha); forceProjVector[1] += weightObjFunc*cos(beta); forceProjVector[2] += -weightObjFunc*sin(beta) * sin(alpha); }
+          case SIDEFORCE_COEFFICIENT:
+            if (nDim == 2) {
+              SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += -weightObjFunc * sin(beta) * cos(alpha);
+              forceProjVector[1] += weightObjFunc * cos(beta);
+              forceProjVector[2] += -weightObjFunc * sin(beta) * sin(alpha);
+            }
             break;
-          case INVERSE_DESIGN_PRESSURE :
+          case INVERSE_DESIGN_PRESSURE:
             cp = solverContainer[FLOW_SOL]->GetCPressure(iMarker, iVertex);
             cpTarget = solverContainer[FLOW_SOL]->GetCPressureTarget(iMarker, iVertex);
-            area = sqrt(normal[0]*normal[0] + normal[1]*normal[1]);
-            if (nDim == 3) area = sqrt(normal[0]*normal[0] + normal[1]*normal[1] + normal[2]*normal[2]);
-            forceProjVector[0] += -weightObjFunc*2.0*(cp-cpTarget)*normal[0]/area; forceProjVector[1] += -weightObjFunc*2.0*(cp-cpTarget)*normal[1]/area;
-            if (nDim == 3) forceProjVector[2] += -weightObjFunc*2.0*(cp-cpTarget)*normal[2]/area;
+            area = sqrt(normal[0] * normal[0] + normal[1] * normal[1]);
+            if (nDim == 3) area = sqrt(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
+            forceProjVector[0] += -weightObjFunc * 2.0 * (cp - cpTarget) * normal[0] / area;
+            forceProjVector[1] += -weightObjFunc * 2.0 * (cp - cpTarget) * normal[1] / area;
+            if (nDim == 3) forceProjVector[2] += -weightObjFunc * 2.0 * (cp - cpTarget) * normal[2] / area;
             break;
-          case MOMENT_X_COEFFICIENT :
-            if (nDim == 2) { SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);}
-            if (nDim == 3) {
-
-              forceProjVector[0] += 0.0;
-              forceProjVector[1] += -weightObjFunc*(z - zOrigin)/refLength;
-              forceProjVector[2] += weightObjFunc*(y - yOrigin)/refLength;
-
-              /*--- Modification to run at a fixed cl value ---*/
-
-              if (fixedCL) { forceProjVector[0] += dCMxDCL*weightObjFunc*sin(alpha); forceProjVector[1] -= 0.0; forceProjVector[2] -= dCMxDCL*weightObjFunc*cos(alpha); }
-
-            }
-            break;
-          case MOMENT_Y_COEFFICIENT :
-            if (nDim == 2) { SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);}
-            if (nDim == 3) {
-
-              forceProjVector[0] += weightObjFunc*(z - zOrigin)/refLength;
-              forceProjVector[1] += 0.0;
-              forceProjVector[2] += -weightObjFunc*(x - xOrigin)/refLength;
-
-              /*--- Modification to run at a fixed cl value ---*/
-
-              if (fixedCL) { forceProjVector[0] += dCMyDCL*weightObjFunc*sin(alpha); forceProjVector[1] -= 0.0; forceProjVector[2] -= dCMyDCL*weightObjFunc*cos(alpha); }
-
-            }
-            break;
-          case MOMENT_Z_COEFFICIENT :
+          case MOMENT_X_COEFFICIENT:
             if (nDim == 2) {
+              SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += 0.0;
+              forceProjVector[1] += -weightObjFunc * (z - zOrigin) / refLength;
+              forceProjVector[2] += weightObjFunc * (y - yOrigin) / refLength;
 
-              forceProjVector[0] += -weightObjFunc*(y - yOrigin)/refLength;
-              forceProjVector[1] += weightObjFunc*(x - xOrigin)/refLength;
+              /*--- Modification to run at a fixed cl value ---*/
+
+              if (fixedCL) {
+                forceProjVector[0] += dCMxDCL * weightObjFunc * sin(alpha);
+                forceProjVector[1] -= 0.0;
+                forceProjVector[2] -= dCMxDCL * weightObjFunc * cos(alpha);
+              }
+            }
+            break;
+          case MOMENT_Y_COEFFICIENT:
+            if (nDim == 2) {
+              SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += weightObjFunc * (z - zOrigin) / refLength;
+              forceProjVector[1] += 0.0;
+              forceProjVector[2] += -weightObjFunc * (x - xOrigin) / refLength;
+
+              /*--- Modification to run at a fixed cl value ---*/
+
+              if (fixedCL) {
+                forceProjVector[0] += dCMyDCL * weightObjFunc * sin(alpha);
+                forceProjVector[1] -= 0.0;
+                forceProjVector[2] -= dCMyDCL * weightObjFunc * cos(alpha);
+              }
+            }
+            break;
+          case MOMENT_Z_COEFFICIENT:
+            if (nDim == 2) {
+              forceProjVector[0] += -weightObjFunc * (y - yOrigin) / refLength;
+              forceProjVector[1] += weightObjFunc * (x - xOrigin) / refLength;
 
               /*--- Modification to run at a fixed cl and CM value ---*/
 
-              if (fixedCL) { forceProjVector[0] += dCMzDCL*weightObjFunc*sin(alpha); forceProjVector[1] -= dCMzDCL*weightObjFunc*cos(alpha); }
-
+              if (fixedCL) {
+                forceProjVector[0] += dCMzDCL * weightObjFunc * sin(alpha);
+                forceProjVector[1] -= dCMzDCL * weightObjFunc * cos(alpha);
+              }
             }
             if (nDim == 3) {
-
-              forceProjVector[0] += -weightObjFunc*(y - yOrigin)/refLength;
-              forceProjVector[1] += weightObjFunc*(x - xOrigin)/refLength;
+              forceProjVector[0] += -weightObjFunc * (y - yOrigin) / refLength;
+              forceProjVector[1] += weightObjFunc * (x - xOrigin) / refLength;
               forceProjVector[2] += 0;
 
               /*--- Modification to run at a fixed cl value ---*/
 
-              if (fixedCL) { forceProjVector[0] += dCMzDCL*weightObjFunc*sin(alpha); forceProjVector[1] -= 0.0; forceProjVector[2] -= dCMzDCL*weightObjFunc*cos(alpha); }
-
+              if (fixedCL) {
+                forceProjVector[0] += dCMzDCL * weightObjFunc * sin(alpha);
+                forceProjVector[1] -= 0.0;
+                forceProjVector[2] -= dCMzDCL * weightObjFunc * cos(alpha);
+              }
             }
             break;
-          case EFFICIENCY :
-            if (nDim == 2) { forceProjVector[0] += -weightObjFunc*(invCD*sin(alpha)+clcd2*cos(alpha)); forceProjVector[1] += weightObjFunc*(invCD*cos(alpha)-clcd2*sin(alpha)); }
-            if (nDim == 3) { forceProjVector[0] += -weightObjFunc*(invCD*sin(alpha)+clcd2*cos(alpha)*cos(beta)); forceProjVector[1] += -weightObjFunc*clcd2*sin(beta); forceProjVector[2] += weightObjFunc*(invCD*cos(alpha)-clcd2*sin(alpha)*cos(beta)); }
-            break;
-          case EQUIVALENT_AREA :
-            wDrag = weightObjFunc*config->GetWeightCd();
-            if (nDim == 2) { forceProjVector[0] = cos(alpha)*wDrag; forceProjVector[1] = sin(alpha)*wDrag; }
-            if (nDim == 3) { forceProjVector[0] = cos(alpha)*cos(beta)*wDrag; forceProjVector[1] = sin(beta)*wDrag; forceProjVector[2] = sin(alpha)*cos(beta)*wDrag; }
-            break;
-          case NEARFIELD_PRESSURE :
-            wDrag = weightObjFunc*config->GetWeightCd();
-            if (nDim == 2) { forceProjVector[0] = cos(alpha)*wDrag; forceProjVector[1] = sin(alpha)*wDrag; }
-            if (nDim == 3) { forceProjVector[0] = cos(alpha)*cos(beta)*wDrag; forceProjVector[1] = sin(beta)*wDrag; forceProjVector[2] = sin(alpha)*cos(beta)*wDrag; }
-            break;
-          case FORCE_X_COEFFICIENT :
-            if (nDim == 2) { forceProjVector[0] += weightObjFunc*1.0; forceProjVector[1] += 0.0; }
-            if (nDim == 3) { forceProjVector[0] += weightObjFunc*1.0; forceProjVector[1] += 0.0; forceProjVector[2] += 0.0; }
-            break;
-          case FORCE_Y_COEFFICIENT :
-            if (nDim == 2) { forceProjVector[0] += 0.0; forceProjVector[1] += weightObjFunc*1.0; }
-            if (nDim == 3) { forceProjVector[0] += 0.0; forceProjVector[1] += weightObjFunc*1.0; forceProjVector[2] += 0.0; }
-            break;
-          case FORCE_Z_COEFFICIENT :
-            if (nDim == 2) { SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);}
-            if (nDim == 3) { forceProjVector[0] += 0.0; forceProjVector[1] += 0.0; forceProjVector[2] += weightObjFunc*1.0; }
-            break;
-          case THRUST_COEFFICIENT :
-            if (nDim == 2) { SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);}
-            if (nDim == 3) { forceProjVector[0] += 0.0; forceProjVector[1] += 0.0; forceProjVector[2] += weightObjFunc*1.0; }
-            break;
-          case TORQUE_COEFFICIENT :
-            if (nDim == 2) {  forceProjVector[0] += weightObjFunc*(y - yOrigin)/refLength; forceProjVector[1] += -weightObjFunc*(x - xOrigin)/refLength; }
-            if (nDim == 3) { forceProjVector[0] += weightObjFunc*(y - yOrigin)/refLength; forceProjVector[1] += -weightObjFunc*(x - xOrigin)/refLength; forceProjVector[2] += 0; }
-            break;
-          case FIGURE_OF_MERIT :
-            if (nDim == 2) { SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);}
+          case EFFICIENCY:
+            if (nDim == 2) {
+              forceProjVector[0] += -weightObjFunc * (invCD * sin(alpha) + clcd2 * cos(alpha));
+              forceProjVector[1] += weightObjFunc * (invCD * cos(alpha) - clcd2 * sin(alpha));
+            }
             if (nDim == 3) {
-              forceProjVector[0] += -weightObjFunc*invCQ;
-              forceProjVector[1] += -weightObjFunc*ctrcq2*(z - zOrigin);
-              forceProjVector[2] +=  weightObjFunc*ctrcq2*(y - yOrigin);
+              forceProjVector[0] += -weightObjFunc * (invCD * sin(alpha) + clcd2 * cos(alpha) * cos(beta));
+              forceProjVector[1] += -weightObjFunc * clcd2 * sin(beta);
+              forceProjVector[2] += weightObjFunc * (invCD * cos(alpha) - clcd2 * sin(alpha) * cos(beta));
+            }
+            break;
+          case EQUIVALENT_AREA:
+            wDrag = weightObjFunc * config->GetWeightCd();
+            if (nDim == 2) {
+              forceProjVector[0] = cos(alpha) * wDrag;
+              forceProjVector[1] = sin(alpha) * wDrag;
+            }
+            if (nDim == 3) {
+              forceProjVector[0] = cos(alpha) * cos(beta) * wDrag;
+              forceProjVector[1] = sin(beta) * wDrag;
+              forceProjVector[2] = sin(alpha) * cos(beta) * wDrag;
+            }
+            break;
+          case NEARFIELD_PRESSURE:
+            wDrag = weightObjFunc * config->GetWeightCd();
+            if (nDim == 2) {
+              forceProjVector[0] = cos(alpha) * wDrag;
+              forceProjVector[1] = sin(alpha) * wDrag;
+            }
+            if (nDim == 3) {
+              forceProjVector[0] = cos(alpha) * cos(beta) * wDrag;
+              forceProjVector[1] = sin(beta) * wDrag;
+              forceProjVector[2] = sin(alpha) * cos(beta) * wDrag;
+            }
+            break;
+          case FORCE_X_COEFFICIENT:
+            if (nDim == 2) {
+              forceProjVector[0] += weightObjFunc * 1.0;
+              forceProjVector[1] += 0.0;
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += weightObjFunc * 1.0;
+              forceProjVector[1] += 0.0;
+              forceProjVector[2] += 0.0;
+            }
+            break;
+          case FORCE_Y_COEFFICIENT:
+            if (nDim == 2) {
+              forceProjVector[0] += 0.0;
+              forceProjVector[1] += weightObjFunc * 1.0;
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += 0.0;
+              forceProjVector[1] += weightObjFunc * 1.0;
+              forceProjVector[2] += 0.0;
+            }
+            break;
+          case FORCE_Z_COEFFICIENT:
+            if (nDim == 2) {
+              SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += 0.0;
+              forceProjVector[1] += 0.0;
+              forceProjVector[2] += weightObjFunc * 1.0;
+            }
+            break;
+          case THRUST_COEFFICIENT:
+            if (nDim == 2) {
+              SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += 0.0;
+              forceProjVector[1] += 0.0;
+              forceProjVector[2] += weightObjFunc * 1.0;
+            }
+            break;
+          case TORQUE_COEFFICIENT:
+            if (nDim == 2) {
+              forceProjVector[0] += weightObjFunc * (y - yOrigin) / refLength;
+              forceProjVector[1] += -weightObjFunc * (x - xOrigin) / refLength;
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += weightObjFunc * (y - yOrigin) / refLength;
+              forceProjVector[1] += -weightObjFunc * (x - xOrigin) / refLength;
+              forceProjVector[2] += 0;
+            }
+            break;
+          case FIGURE_OF_MERIT:
+            if (nDim == 2) {
+              SU2_MPI::Error("This functional is not possible in 2D!!", CURRENT_FUNCTION);
+            }
+            if (nDim == 3) {
+              forceProjVector[0] += -weightObjFunc * invCQ;
+              forceProjVector[1] += -weightObjFunc * ctrcq2 * (z - zOrigin);
+              forceProjVector[2] += weightObjFunc * ctrcq2 * (y - yOrigin);
             }
             break;
 
-          default :
+          default:
             break;
         }
 
         /*--- Store the force projection vector at this node ---*/
 
-        nodes->SetForceProjVector(iPoint,forceProjVector);
-
+        nodes->SetForceProjVector(iPoint, forceProjVector);
       }
     }
   }
-  delete [] forceProjVector;
-
+  delete[] forceProjVector;
 }
 
-void CAdjEulerSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solverContainer, CConfig *config, unsigned long timeIter) {
+void CAdjEulerSolver::SetInitialCondition(CGeometry** geometry, CSolver*** solverContainer, CConfig* config,
+                                          unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
   const bool restart = config->GetRestart();
   const bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
-                          (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
+                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   /*--- If restart solution, then interpolate the flow solution to
    all the multigrid levels, this is important with the dual time strategy ---*/
@@ -907,10 +953,11 @@ void CAdjEulerSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solve
       solverContainer[iMesh][ADJFLOW_SOL]->GetNodes()->SetSolutionTimeN1();
     }
   }
-
 }
 
-void CAdjEulerSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
+void CAdjEulerSolver::Preprocessing(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                    unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem,
+                                    bool output) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint, nonPhysicalPoints = 0;
@@ -920,22 +967,23 @@ void CAdjEulerSolver::Preprocessing(CGeometry *geometry, CSolver **solverContain
   /*--- Retrieve information about the spatial and temporal integration for the
    adjoint equations (note that the flow problem may use different methods). ---*/
 
-  bool implicit       = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  bool muscl          = config->GetMUSCLAdjFlow();
-  bool limiter        = (config->GetKindSlopeLimitAdjFlow() != LIMITER::NONE);
-  bool center         = (config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED);
-  bool centerJst     = (config->GetKindCenteredAdjFlow() == CENTERED::JST);
-  bool fixedCl       = config->GetFixedCLMode();
-  bool evalDofDcx   = config->GetEvalDOFDCX();
+  bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
+  bool muscl = config->GetMUSCLAdjFlow();
+  bool limiter = (config->GetKindSlopeLimitAdjFlow() != LIMITER::NONE);
+  bool center = (config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED);
+  bool centerJst = (config->GetKindCenteredAdjFlow() == CENTERED::JST);
+  bool fixedCl = config->GetFixedCLMode();
+  bool evalDofDcx = config->GetEvalDOFDCX();
 
   /*--- Update the objective function coefficient to guarantee zero gradient. ---*/
 
-  if (fixedCl && evalDofDcx) { SetFarfieldAoA(geometry, solverContainer, config, iMesh, output); }
+  if (fixedCl && evalDofDcx) {
+    SetFarfieldAoA(geometry, solverContainer, config, iMesh, output);
+  }
 
   /*--- Residual initialization ---*/
 
-  for (iPoint = 0; iPoint < nPoint; iPoint ++) {
-
+  for (iPoint = 0; iPoint < nPoint; iPoint++) {
     /*--- Get the distance form a sharp edge ---*/
 
     sharpEdgeDistance = geometry->nodes->GetSharpEdgeDistance(iPoint);
@@ -943,7 +991,7 @@ void CAdjEulerSolver::Preprocessing(CGeometry *geometry, CSolver **solverContain
     /*--- Set the primitive variables compressible
      adjoint variables ---*/
 
-    physical = nodes->SetPrimVar(iPoint,sharpEdgeDistance, false, config);
+    physical = nodes->SetPrimVar(iPoint, sharpEdgeDistance, false, config);
 
     /* Check for non-realizable states for reporting. */
 
@@ -952,24 +1000,19 @@ void CAdjEulerSolver::Preprocessing(CGeometry *geometry, CSolver **solverContain
     /*--- Initialize the convective residual vector ---*/
 
     if (!output) linSysRes.SetBlockZero(iPoint);
-
   }
 
   if ((muscl) && (iMesh == MESH_0)) {
-
     /*--- Gradient computation for MUSCL reconstruction. ---*/
 
-    if (config->GetKindGradientMethodRecon() == GREEN_GAUSS)
-      SetSolutionGradientGG(geometry, config, 1, true);
-    if (config->GetKindGradientMethodRecon() == LEAST_SQUARES)
-      SetSolutionGradientLS(geometry, config, 1, true);
+    if (config->GetKindGradientMethodRecon() == GREEN_GAUSS) SetSolutionGradientGG(geometry, config, 1, true);
+    if (config->GetKindGradientMethodRecon() == LEAST_SQUARES) SetSolutionGradientLS(geometry, config, 1, true);
     if (config->GetKindGradientMethodRecon() == WEIGHTED_LEAST_SQUARES)
       SetSolutionGradientLS(geometry, config, 1, true);
 
     /*--- Limiter computation ---*/
 
     if (limiter && !output) SetSolutionLimiter(geometry, config);
-
   }
 
   /*--- Artificial dissipation for centered schemes ---*/
@@ -991,16 +1034,16 @@ void CAdjEulerSolver::Preprocessing(CGeometry *geometry, CSolver **solverContain
 
   if (config->GetCommLevel() == COMM_FULL) {
 #ifdef HAVE_MPI
-    unsigned long myErrorCounter = nonPhysicalPoints; nonPhysicalPoints = 0;
+    unsigned long myErrorCounter = nonPhysicalPoints;
+    nonPhysicalPoints = 0;
     SU2_MPI::Allreduce(&myErrorCounter, &nonPhysicalPoints, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 #endif
     if (iMesh == MESH_0) config->SetNonphysicalPoints(nonPhysicalPoints);
   }
-
 }
 
-void CAdjEulerSolver::CenteredResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
-                                        CConfig *config, unsigned short iMesh, unsigned short iRKStep) {
+void CAdjEulerSolver::CenteredResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                       CConfig* config, unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
   CNumerics* numerics = numericsContainer[CONV_TERM];
@@ -1009,14 +1052,13 @@ void CAdjEulerSolver::CenteredResidual(CGeometry *geometry, CSolver **solverCont
 
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   bool jstScheme = ((config->GetKindCenteredAdjFlow() == CENTERED::JST) && (iMesh == MESH_0));
-  bool gridMovement  = config->GetGridMovement();
+  bool gridMovement = config->GetGridMovement();
 
   for (iEdge = 0; iEdge < geometry->GetnEdge(); iEdge++) {
-
     /*--- Points in edge, normal, and neighbors---*/
 
-    iPoint = geometry->edges->GetNode(iEdge,0);
-    jPoint = geometry->edges->GetNode(iEdge,1);
+    iPoint = geometry->edges->GetNode(iEdge, 0);
+    jPoint = geometry->edges->GetNode(iEdge, 1);
     numerics->SetNormal(geometry->edges->GetNormal(iEdge));
     numerics->SetNeighbor(geometry->nodes->GetnNeighbor(iPoint), geometry->nodes->GetnNeighbor(jPoint));
 
@@ -1034,7 +1076,6 @@ void CAdjEulerSolver::CenteredResidual(CGeometry *geometry, CSolver **solverCont
     numerics->SetEnthalpy(solverContainer[FLOW_SOL]->GetNodes()->GetEnthalpy(iPoint),
                           solverContainer[FLOW_SOL]->GetNodes()->GetEnthalpy(jPoint));
 
-
     numerics->SetLambda(solverContainer[FLOW_SOL]->GetNodes()->GetLambda(iPoint),
                         solverContainer[FLOW_SOL]->GetNodes()->GetLambda(jPoint));
 
@@ -1051,8 +1092,8 @@ void CAdjEulerSolver::CenteredResidual(CGeometry *geometry, CSolver **solverCont
 
     /*--- Compute residuals ---*/
 
-    numerics->ComputeResidual(resConvI, resViscI, resConvJ, resViscJ,
-                              jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
+    numerics->ComputeResidual(resConvI, resViscI, resConvJ, resViscJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj,
+                              config);
 
     /*--- Update convective and artificial dissipation residuals ---*/
 
@@ -1069,33 +1110,30 @@ void CAdjEulerSolver::CenteredResidual(CGeometry *geometry, CSolver **solverCont
       jacobian.SubtractBlock(jPoint, iPoint, jacobianJi);
       jacobian.SubtractBlock2Diag(jPoint, jacobianJj);
     }
-
   }
 }
 
-
-void CAdjEulerSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContainer,
-                                      CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
+void CAdjEulerSolver::UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                     CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   CNumerics* numerics = numericsContainer[CONV_TERM];
 
-  su2double projectGradI, projectGradJ, *limiterI = nullptr,
-  *limiterJ = nullptr, *psiI = nullptr, *psiJ = nullptr, *vI, *vJ;
+  su2double projectGradI, projectGradJ, *limiterI = nullptr, *limiterJ = nullptr, *psiI = nullptr, *psiJ = nullptr, *vI,
+                                        *vJ;
   unsigned long iEdge, iPoint, jPoint, counterLocal = 0, counterGlobal = 0;
   unsigned short iDim, iVar;
 
-  bool implicit         = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  bool muscl            = (config->GetMUSCLAdjFlow() && (iMesh == MESH_0));
-  bool limiter          = (config->GetKindSlopeLimitAdjFlow() != LIMITER::NONE);
-  bool gridMovement    = config->GetGridMovement();
+  bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
+  bool muscl = (config->GetMUSCLAdjFlow() && (iMesh == MESH_0));
+  bool limiter = (config->GetKindSlopeLimitAdjFlow() != LIMITER::NONE);
+  bool gridMovement = config->GetGridMovement();
 
   for (iEdge = 0; iEdge < geometry->GetnEdge(); iEdge++) {
-
     /*--- Points in edge and normal vectors ---*/
 
-    iPoint = geometry->edges->GetNode(iEdge,0);
-    jPoint = geometry->edges->GetNode(iEdge,1);
+    iPoint = geometry->edges->GetNode(iEdge, 0);
+    jPoint = geometry->edges->GetNode(iEdge, 1);
     numerics->SetNormal(geometry->edges->GetNormal(iEdge));
 
     /*--- Adjoint variables w/o reconstruction ---*/
@@ -1119,10 +1157,9 @@ void CAdjEulerSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContai
     /*--- High order reconstruction using MUSCL strategy ---*/
 
     if (muscl) {
-
       for (iDim = 0; iDim < nDim; iDim++) {
-        vectorI[iDim] = 0.5*(geometry->nodes->GetCoord(jPoint, iDim) - geometry->nodes->GetCoord(iPoint, iDim));
-        vectorJ[iDim] = 0.5*(geometry->nodes->GetCoord(iPoint, iDim) - geometry->nodes->GetCoord(jPoint, iDim));
+        vectorI[iDim] = 0.5 * (geometry->nodes->GetCoord(jPoint, iDim) - geometry->nodes->GetCoord(iPoint, iDim));
+        vectorJ[iDim] = 0.5 * (geometry->nodes->GetCoord(iPoint, iDim) - geometry->nodes->GetCoord(jPoint, iDim));
       }
 
       /*--- Adjoint variables using gradient reconstruction and limiters ---*/
@@ -1136,16 +1173,16 @@ void CAdjEulerSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContai
       }
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        projectGradI = 0; projectGradJ = 0;
+        projectGradI = 0;
+        projectGradJ = 0;
         for (iDim = 0; iDim < nDim; iDim++) {
-          projectGradI += vectorI[iDim]*gradientI[iVar][iDim];
-          projectGradJ += vectorJ[iDim]*gradientJ[iVar][iDim];
+          projectGradI += vectorI[iDim] * gradientI[iVar][iDim];
+          projectGradJ += vectorJ[iDim] * gradientJ[iVar][iDim];
         }
         if (limiter) {
-          solutionI[iVar] = psiI[iVar] + projectGradI*limiterI[iDim];
-          solutionJ[iVar] = psiJ[iVar] + projectGradJ*limiterJ[iDim];
-        }
-        else {
+          solutionI[iVar] = psiI[iVar] + projectGradI * limiterI[iDim];
+          solutionJ[iVar] = psiJ[iVar] + projectGradJ * limiterJ[iDim];
+        } else {
           solutionI[iVar] = psiI[iVar] + projectGradI;
           solutionJ[iVar] = psiJ[iVar] + projectGradJ;
         }
@@ -1158,28 +1195,29 @@ void CAdjEulerSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContai
       bool phiBoundI = (fabs(solutionI[0]) > adjLimit);
       bool phiBoundJ = (fabs(solutionJ[0]) > adjLimit);
 
-      if (phiBoundI) nodes->SetNonPhysical(iPoint, true);
-      else             nodes->SetNonPhysical(iPoint, false);
+      if (phiBoundI)
+        nodes->SetNonPhysical(iPoint, true);
+      else
+        nodes->SetNonPhysical(iPoint, false);
 
-      if (phiBoundJ) nodes->SetNonPhysical(jPoint, true);
-      else             nodes->SetNonPhysical(jPoint, false);
+      if (phiBoundJ)
+        nodes->SetNonPhysical(jPoint, true);
+      else
+        nodes->SetNonPhysical(jPoint, false);
 
       /* Lastly, check for existing first-order points still active
        from previous iterations. */
 
       if (nodes->GetNonPhysical(iPoint)) {
         counterLocal++;
-        for (iVar = 0; iVar < nVar; iVar++)
-          solutionI[iVar] = psiI[iVar];
+        for (iVar = 0; iVar < nVar; iVar++) solutionI[iVar] = psiI[iVar];
       }
       if (nodes->GetNonPhysical(jPoint)) {
         counterLocal++;
-        for (iVar = 0; iVar < nVar; iVar++)
-          solutionJ[iVar] = psiJ[iVar];
+        for (iVar = 0; iVar < nVar; iVar++) solutionJ[iVar] = psiJ[iVar];
       }
 
       numerics->SetAdjointVar(solutionI, solutionJ);
-
     }
 
     /*--- Compute the residual---*/
@@ -1199,7 +1237,6 @@ void CAdjEulerSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContai
       jacobian.SubtractBlock(jPoint, iPoint, jacobianJi);
       jacobian.SubtractBlock2Diag(jPoint, jacobianJj);
     }
-
   }
 
   /*--- Warning message about non-physical reconstructions. ---*/
@@ -1212,11 +1249,10 @@ void CAdjEulerSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContai
 #endif
     if (iMesh == MESH_0) config->SetNonphysicalReconstr(counterGlobal);
   }
-
 }
 
-void CAdjEulerSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer,
-                                      CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
+void CAdjEulerSolver::SourceResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
+                                     CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM];
@@ -1225,21 +1261,18 @@ void CAdjEulerSolver::SourceResidual(CGeometry *geometry, CSolver **solverContai
   unsigned long iPoint;
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   bool rotatingFrame = config->GetRotatingFrame();
-  bool axisymmetric   = config->GetAxisymmetric();
+  bool axisymmetric = config->GetAxisymmetric();
   //  bool gravity        = (config->GetGravityForce() == YES);
-  bool harmonicBalance  = (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
+  bool harmonicBalance = (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
 
   /*--- Initialize the source residual to zero ---*/
   for (iVar = 0; iVar < nVar; iVar++) residual[iVar] = 0.0;
 
   if (rotatingFrame) {
-
     /*--- Loop over all points ---*/
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       /*--- Load the adjoint variables ---*/
-      numerics->SetAdjointVar(nodes->GetSolution(iPoint),
-                              nodes->GetSolution(iPoint));
+      numerics->SetAdjointVar(nodes->GetSolution(iPoint), nodes->GetSolution(iPoint));
 
       /*--- Load the volume of the dual mesh cell ---*/
       numerics->SetVolume(geometry->nodes->GetVolume(iPoint));
@@ -1252,46 +1285,40 @@ void CAdjEulerSolver::SourceResidual(CGeometry *geometry, CSolver **solverContai
 
       /*--- Add the implicit Jacobian contribution ---*/
       if (implicit) jacobian.AddBlock2Diag(iPoint, jacobianI);
-
     }
   }
 
   if (harmonicBalance) {
-
     su2double volume, source;
 
     /*--- loop over points ---*/
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       /*--- Get control volume ---*/
       volume = geometry->nodes->GetVolume(iPoint);
 
       /*--- Get stored harmonic balance source term ---*/
       for (iVar = 0; iVar < nVar; iVar++) {
-        source = nodes->GetHarmonicBalanceSource(iPoint,iVar);
-        residual[iVar] = source*volume;
+        source = nodes->GetHarmonicBalanceSource(iPoint, iVar);
+        residual[iVar] = source * volume;
       }
 
       /*--- Add Residual ---*/
       linSysRes.AddBlock(iPoint, residual);
-
     }
   }
 
   if (axisymmetric) {
-
     /*--- Zero out Jacobian structure ---*/
     if (implicit) {
-      for (iVar = 0; iVar < nVar; iVar ++)
-        for (unsigned short jVar = 0; jVar < nVar; jVar ++)
-          jacobianI[iVar][jVar] = 0.0;
+      for (iVar = 0; iVar < nVar; iVar++)
+        for (unsigned short jVar = 0; jVar < nVar; jVar++) jacobianI[iVar][jVar] = 0.0;
     }
 
     /*--- loop over points ---*/
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
       /*--- Set solution ---*/
-      numerics->SetConservative(solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint), solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint));
+      numerics->SetConservative(solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint),
+                                solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint));
 
       /*--- Set adjoint variables ---*/
       numerics->SetAdjointVar(nodes->GetSolution(iPoint), nodes->GetSolution(iPoint));
@@ -1309,60 +1336,58 @@ void CAdjEulerSolver::SourceResidual(CGeometry *geometry, CSolver **solverContai
       linSysRes.AddBlock(iPoint, residual);
 
       /*--- Implicit part ---*/
-      if (implicit)
-        jacobian.AddBlock2Diag(iPoint, jacobianI);
-
+      if (implicit) jacobian.AddBlock2Diag(iPoint, jacobianI);
     }
   }
 
   //  if (gravity) {
   //
   //  }
-
 }
 
-void CAdjEulerSolver::SourceTemplate(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics,
-                                      CConfig *config, unsigned short iMesh) {
+void CAdjEulerSolver::SourceTemplate(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                     CConfig* config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 }
 
-void CAdjEulerSolver::SetCenteredDissipationSensor(CGeometry *geometry, CConfig *config) {
+void CAdjEulerSolver::SetCenteredDissipationSensor(CGeometry* geometry, CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint;
   su2double sharpEdgeDistance, eps, ds, scale, sensor, paramKappa2, paramKappa4;
 
-  eps = config->GetVenkatLimiterCoeff()*config->GetRefElemLength();
+  eps = config->GetVenkatLimiterCoeff() * config->GetRefElemLength();
   paramKappa2 = config->GetKappa2ndAdjFlow();
   paramKappa4 = config->GetKappa4thAdjFlow();
 
-  if (paramKappa2 != 0.0) scale = 2.0 * paramKappa4 / paramKappa2;
-  else scale = 0.0;
+  if (paramKappa2 != 0.0)
+    scale = 2.0 * paramKappa4 / paramKappa2;
+  else
+    scale = 0.0;
 
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
-
-    sharpEdgeDistance = (geometry->nodes->GetSharpEdgeDistance(iPoint) - config->GetAdjSharpLimiterCoeff()*eps);
+    sharpEdgeDistance = (geometry->nodes->GetSharpEdgeDistance(iPoint) - config->GetAdjSharpLimiterCoeff() * eps);
 
     ds = 0.0;
     if (sharpEdgeDistance < -eps) ds = 1.0;
-    if (fabs(sharpEdgeDistance) <= eps) ds = 1.0 - (0.5*(1.0+(sharpEdgeDistance/eps)+(1.0/PI_NUMBER)*sin(PI_NUMBER*sharpEdgeDistance/eps)));
+    if (fabs(sharpEdgeDistance) <= eps)
+      ds = 1.0 -
+           (0.5 * (1.0 + (sharpEdgeDistance / eps) + (1.0 / PI_NUMBER) * sin(PI_NUMBER * sharpEdgeDistance / eps)));
     if (sharpEdgeDistance > eps) ds = 0.0;
 
     sensor = scale * ds;
 
-    nodes->SetSensor(iPoint,sensor);
-
+    nodes->SetSensor(iPoint, sensor);
   }
 
   /*--- MPI parallelization ---*/
 
   InitiateComms(geometry, config, MpiQuantities::SENSOR);
   CompleteComms(geometry, config, MpiQuantities::SENSOR);
-
 }
 
-void CAdjEulerSolver::ExplicitRKIteration(CGeometry *geometry, CSolver **solverContainer,
-                                           CConfig *config, unsigned short iRKStep) {
+void CAdjEulerSolver::ExplicitRKIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iRKStep) {
   SU2_ZONE_SCOPED
   su2double *valResidual, *resTruncError, vol, delta, res;
   unsigned short iVar;
@@ -1382,11 +1407,10 @@ void CAdjEulerSolver::ExplicitRKIteration(CGeometry *geometry, CSolver **solverC
 
     for (iVar = 0; iVar < nVar; iVar++) {
       res = valResidual[iVar] + resTruncError[iVar];
-      nodes->AddSolution(iPoint,iVar, -res*delta*rkAlphaCoeff);
-      residualRMS[iVar] += res*res;
+      nodes->AddSolution(iPoint, iVar, -res * delta * rkAlphaCoeff);
+      residualRMS[iVar] += res * res;
       AddResMax(iVar, fabs(res), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
     }
-
   }
 
   /*--- MPI solution ---*/
@@ -1396,10 +1420,9 @@ void CAdjEulerSolver::ExplicitRKIteration(CGeometry *geometry, CSolver **solverC
 
   /*--- Compute the root mean square residual ---*/
   SetResidualRMS(geometry, config);
-
 }
 
-void CAdjEulerSolver::ExplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
+void CAdjEulerSolver::ExplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
   su2double *localResidual, *localResTruncError, vol, delta, res;
   unsigned short iVar;
@@ -1417,11 +1440,10 @@ void CAdjEulerSolver::ExplicitEulerIteration(CGeometry *geometry, CSolver **solv
 
     for (iVar = 0; iVar < nVar; iVar++) {
       res = localResidual[iVar] + localResTruncError[iVar];
-      nodes->AddSolution(iPoint,iVar, -res*delta);
-      residualRMS[iVar] += res*res;
+      nodes->AddSolution(iPoint, iVar, -res * delta);
+      residualRMS[iVar] += res * res;
       AddResMax(iVar, fabs(res), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
     }
-
   }
 
   /*--- MPI solution ---*/
@@ -1431,10 +1453,9 @@ void CAdjEulerSolver::ExplicitEulerIteration(CGeometry *geometry, CSolver **solv
 
   /*--- Compute the root mean square residual ---*/
   SetResidualRMS(geometry, config);
-
 }
 
-void CAdjEulerSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
+void CAdjEulerSolver::ImplicitEulerIteration(CGeometry* geometry, CSolver** solverContainer, CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar;
@@ -1448,7 +1469,6 @@ void CAdjEulerSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solv
   /*--- Build implicit system ---*/
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
     /*--- Read the residual ---*/
 
     localResTruncError = nodes->GetResTruncError(iPoint);
@@ -1462,8 +1482,7 @@ void CAdjEulerSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solv
     if (solverContainer[FLOW_SOL]->GetNodes()->GetDeltaTime(iPoint) != 0.0) {
       delta = vol / solverContainer[FLOW_SOL]->GetNodes()->GetDeltaTime(iPoint);
       jacobian.AddVal2Diag(iPoint, delta);
-    }
-    else {
+    } else {
       jacobian.SetVal2Diag(iPoint, 1.0);
       for (iVar = 0; iVar < nVar; iVar++) {
         linSysRes(iPoint, iVar) = 0.0;
@@ -1476,10 +1495,10 @@ void CAdjEulerSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solv
     for (iVar = 0; iVar < nVar; iVar++) {
       linSysRes(iPoint, iVar) = -(linSysRes(iPoint, iVar) + localResTruncError[iVar]);
       linSysSol(iPoint, iVar) = 0.0;
-      residualRMS[iVar] += linSysRes(iPoint, iVar)*linSysRes(iPoint, iVar);
-      AddResMax(iVar, fabs(linSysRes(iPoint, iVar)), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
+      residualRMS[iVar] += linSysRes(iPoint, iVar) * linSysRes(iPoint, iVar);
+      AddResMax(iVar, fabs(linSysRes(iPoint, iVar)), geometry->nodes->GetGlobalIndex(iPoint),
+                geometry->nodes->GetCoord(iPoint));
     }
-
   }
 
   /*--- Initialize residual and solution at the ghost points ---*/
@@ -1499,7 +1518,7 @@ void CAdjEulerSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solv
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++)
     for (iVar = 0; iVar < nVar; iVar++) {
-      nodes->AddSolution(iPoint,iVar, config->GetRelaxationFactorAdjoint()*linSysSol[iPoint*nVar+iVar]);
+      nodes->AddSolution(iPoint, iVar, config->GetRelaxationFactorAdjoint() * linSysSol[iPoint * nVar + iVar]);
     }
 
   /*--- MPI solution ---*/
@@ -1510,34 +1529,35 @@ void CAdjEulerSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solv
   /*--- Compute the root mean square residual ---*/
 
   SetResidualRMS(geometry, config);
-
 }
 
-void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics, CConfig *config) {
+void CAdjEulerSolver::InviscidSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                          CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, iPoint, neigh;
   unsigned short iPos, jPos;
   unsigned short iDim, iMarker, iNeigh;
-  su2double *d = nullptr, *normal = nullptr, *psi = nullptr, *u = nullptr, enthalpy, conspsi = 0.0, machInf,
-  area, *consPsiGrad = nullptr,
-  consPsi, dPress, gradV, vGradconspsi, unitNormal[3], *gridVel = nullptr,
-  eps, r, ru, rv, rw, rE, p, t, dpDr, dpDru, dpDrv,
-  dpDrw, dpDrE, dHDr, dHDru, dHDrv, dHDrw, dHDrE, h, *uSens, capD[3][3], dd[3], scale = 1.0;
+  su2double *d = nullptr, *normal = nullptr, *psi = nullptr, *u = nullptr, enthalpy, conspsi = 0.0, machInf, area,
+            *consPsiGrad = nullptr, consPsi, dPress, gradV, vGradconspsi, unitNormal[3], *gridVel = nullptr, eps, r, ru,
+            rv, rw, rE, p, t, dpDr, dpDru, dpDrv, dpDrw, dpDrE, dHDr, dHDru, dHDrv, dHDrw, dHDrE, h, *uSens, capD[3][3],
+            dd[3], scale = 1.0;
   su2double refVel2, refDensity, mach2Vel, *velocityInf, factor;
   su2double vn, soundSpeed, *velocity;
 
   uSens = new su2double[nVar];
   velocity = new su2double[nDim];
 
-  su2double gasConstant    = config->GetGasConstantND();
-  bool gridMovement     = config->GetGridMovement();
-  su2double refArea    = config->GetRefArea();
-  su2double machMotion     = config->GetMachMotion();
+  su2double gasConstant = config->GetGasConstantND();
+  bool gridMovement = config->GetGridMovement();
+  su2double refArea = config->GetRefArea();
+  su2double machMotion = config->GetMachMotion();
   unsigned short objFunc = config->GetKindObjFunc();
 
-  if (config->GetSystemMeasurements() == US) scale = 1.0/12.0;
-  else scale = 1.0;
+  if (config->GetSystemMeasurements() == US)
+    scale = 1.0 / 12.0;
+  else
+    scale = 1.0;
 
   /*--- Compute non-dimensional factor. For dynamic meshes, use the motion Mach
    number as a reference value for computing the force coefficients.
@@ -1545,29 +1565,25 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
    which is the standard convention. ---*/
 
   if (gridMovement) {
-    mach2Vel = sqrt(gamma*gasConstant*config->GetTemperatureFreeStreamND());
-    refVel2 = (machMotion*mach2Vel)*(machMotion*mach2Vel);
-  }
-  else {
+    mach2Vel = sqrt(gamma * gasConstant * config->GetTemperatureFreeStreamND());
+    refVel2 = (machMotion * mach2Vel) * (machMotion * mach2Vel);
+  } else {
     velocityInf = config->GetVelocityFreeStreamND();
     refVel2 = 0.0;
-    for (iDim = 0; iDim < nDim; iDim++)
-      refVel2  += velocityInf[iDim]*velocityInf[iDim];
+    for (iDim = 0; iDim < nDim; iDim++) refVel2 += velocityInf[iDim] * velocityInf[iDim];
   }
 
-  refDensity  = config->GetDensityFreeStreamND();
+  refDensity = config->GetDensityFreeStreamND();
 
   factor = 1.0;
   /*-- For multi-objective problems these scaling factors are applied before solution ---*/
-  if (config->GetnObj()==1) {
-    factor = 1.0/(0.5*refDensity*refArea*refVel2);
-    if ((objFunc == INVERSE_DESIGN_HEATFLUX)  ||
-        (objFunc == TOTAL_HEATFLUX) || (objFunc == MAXIMUM_HEATFLUX) ||
-  (objFunc == SURFACE_MASSFLOW) )
+  if (config->GetnObj() == 1) {
+    factor = 1.0 / (0.5 * refDensity * refArea * refVel2);
+    if ((objFunc == INVERSE_DESIGN_HEATFLUX) || (objFunc == TOTAL_HEATFLUX) || (objFunc == MAXIMUM_HEATFLUX) ||
+        (objFunc == SURFACE_MASSFLOW))
       factor = 1.0;
 
-    if ((objFunc == SURFACE_TOTAL_PRESSURE) || (objFunc == SURFACE_STATIC_PRESSURE)) factor = 1.0/areaMonitored;
-
+    if ((objFunc == SURFACE_TOTAL_PRESSURE) || (objFunc == SURFACE_STATIC_PRESSURE)) factor = 1.0 / areaMonitored;
   }
 
   /*--- Initialize sensitivities to zero ---*/
@@ -1585,7 +1601,7 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
 
     if (config->GetMarkerAllKindBC(iMarker) == EULER_WALL)
 
-    /*--- Loop over points on the surface to store the auxiliary variable ---*/
+      /*--- Loop over points on the surface to store the auxiliary variable ---*/
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -1593,10 +1609,10 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
           psi = nodes->GetSolution(iPoint);
           u = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
           enthalpy = solverContainer[FLOW_SOL]->GetNodes()->GetEnthalpy(iPoint);
-          conspsi = u[0]*psi[0] + u[0]*enthalpy*psi[nDim+1];
-          for (iDim = 0; iDim < nDim; iDim++) conspsi += u[iDim+1]*psi[iDim+1];
+          conspsi = u[0] * psi[0] + u[0] * enthalpy * psi[nDim + 1];
+          for (iDim = 0; iDim < nDim; iDim++) conspsi += u[iDim + 1] * psi[iDim + 1];
 
-          nodes->SetAuxVar(iPoint,0,conspsi);
+          nodes->SetAuxVar(iPoint, 0, conspsi);
 
           /*--- Also load the auxiliary variable for first neighbors ---*/
 
@@ -1605,9 +1621,9 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
             psi = nodes->GetSolution(neigh);
             u = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(neigh);
             enthalpy = solverContainer[FLOW_SOL]->GetNodes()->GetEnthalpy(neigh);
-            conspsi = u[0]*psi[0] + u[0]*enthalpy*psi[nDim+1];
-            for (iDim = 0; iDim < nDim; iDim++) conspsi += u[iDim+1]*psi[iDim+1];
-            nodes->SetAuxVar(neigh,0,conspsi);
+            conspsi = u[0] * psi[0] + u[0] * enthalpy * psi[nDim + 1];
+            for (iDim = 0; iDim < nDim; iDim++) conspsi += u[iDim + 1] * psi[iDim + 1];
+            nodes->SetAuxVar(neigh, 0, conspsi);
           }
         }
       }
@@ -1625,7 +1641,6 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
         if (geometry->nodes->GetDomain(iPoint)) {
-
           d = nodes->GetForceProjVector(iPoint);
           normal = geometry->vertex[iMarker][iVertex]->GetNormal();
           area = GeometryToolbox::Norm(nDim, normal);
@@ -1634,16 +1649,17 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
           consPsiGrad = nodes->GetAuxVarGradient(iPoint)[0];
           consPsi = nodes->GetAuxVar(iPoint);
 
-          dPress = 0.0; gradV = 0.0; vGradconspsi = 0.0;
+          dPress = 0.0;
+          gradV = 0.0;
+          vGradconspsi = 0.0;
           for (iDim = 0; iDim < nDim; iDim++) {
-
             /*-- Retrieve the value of the pressure gradient ---*/
 
-            dPress += d[iDim]*primVarGrad[nDim+1][iDim];
+            dPress += d[iDim] * primVarGrad[nDim + 1][iDim];
 
             /*-- Retrieve the value of the velocity gradient ---*/
 
-            gradV += primVarGrad[iDim+1][iDim]*consPsi;
+            gradV += primVarGrad[iDim + 1][iDim] * consPsi;
 
             /*-- Retrieve the value of the theta gradient ---*/
 
@@ -1655,7 +1671,6 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
               gridVel = geometry->nodes->GetGridVel(iPoint);
               vGradconspsi -= gridVel[iDim] * consPsiGrad[iDim];
             }
-
           }
 
           /*--- Compute sensitivity for each surface point ---*/
@@ -1665,29 +1680,24 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
           /*--- If sharp edge, set the sensitivity to 0 on that region ---*/
 
           if (config->GetSensRemoveSharp()) {
-            eps = config->GetVenkatLimiterCoeff()*config->GetRefElemLength();
-            if ( geometry->nodes->GetSharpEdgeDistance(iPoint) < config->GetAdjSharpLimiterCoeff()*eps )
+            eps = config->GetVenkatLimiterCoeff() * config->GetRefElemLength();
+            if (geometry->nodes->GetSharpEdgeDistance(iPoint) < config->GetAdjSharpLimiterCoeff() * eps)
               cSensitivity[iMarker][iVertex] = 0.0;
           }
 
           sensGeo[iMarker] -= cSensitivity[iMarker][iVertex];
-
         }
       }
 
       totalSensGeo += sensGeo[iMarker];
-
     }
   }
 
-
   /*--- Farfield Sensitivity (Mach, AoA, Press, Temp), only for compressible flows ---*/
-
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
     sensBPress[iMarker] = 0.0;
-      if (config->GetMarkerAllKindBC(iMarker) == OUTLET_FLOW) {
-
+    if (config->GetMarkerAllKindBC(iMarker) == OUTLET_FLOW) {
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
@@ -1696,43 +1706,42 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
           u = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
           normal = geometry->vertex[iMarker][iVertex]->GetNormal();
 
-          machInf   = config->GetMach();
+          machInf = config->GetMach();
           if (gridMovement) machInf = config->GetMachMotion();
 
           area = GeometryToolbox::Norm(nDim, normal);
 
-          for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim]/area;
+          for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim] / area;
 
           vn = 0.0;
           for (iDim = 0; iDim < nDim; iDim++) {
-            velocity[iDim] = u[iDim+1]/u[0];
-            vn += unitNormal[iDim]*velocity[iDim];
+            velocity[iDim] = u[iDim + 1] / u[0];
+            vn += unitNormal[iDim] * velocity[iDim];
           }
 
           soundSpeed = solverContainer[FLOW_SOL]->GetNodes()->GetSoundSpeed(iPoint);
-            if (vn<soundSpeed && vn>0) {
-              /*TODO: MDO compatible*/
-            sensBPress[iMarker]+=psi[nDim+1]*(soundSpeed*soundSpeed-vn*vn)/(vn*gammaMinusOne);
-            if (config->GetKindObjFunc()==SURFACE_STATIC_PRESSURE)
-              sensBPress[iMarker]+=1;
-            if (config->GetKindObjFunc()==SURFACE_TOTAL_PRESSURE) {
-              for (iDim=0; iDim<nDim; iDim++)
-                sensBPress[iMarker]+=0.5*velocity[iDim]*velocity[iDim]/(vn*vn);
+          if (vn < soundSpeed && vn > 0) {
+            /*TODO: MDO compatible*/
+            sensBPress[iMarker] += psi[nDim + 1] * (soundSpeed * soundSpeed - vn * vn) / (vn * gammaMinusOne);
+            if (config->GetKindObjFunc() == SURFACE_STATIC_PRESSURE) sensBPress[iMarker] += 1;
+            if (config->GetKindObjFunc() == SURFACE_TOTAL_PRESSURE) {
+              for (iDim = 0; iDim < nDim; iDim++)
+                sensBPress[iMarker] += 0.5 * velocity[iDim] * velocity[iDim] / (vn * vn);
             }
           }
         }
-        totalSensBPress+= sensBPress[iMarker] * scale * factor;
+        totalSensBPress += sensBPress[iMarker] * scale * factor;
       }
     }
 
-    if (config->GetMarkerAllKindBC(iMarker) == FAR_FIELD || config->GetMarkerAllKindBC(iMarker) == INLET_FLOW
-        || config->GetMarkerAllKindBC(iMarker) == SUPERSONIC_INLET || config->GetMarkerAllKindBC(iMarker) == SUPERSONIC_OUTLET
-        || config->GetMarkerAllKindBC(iMarker) == ENGINE_INFLOW  ) {
-
-      sensMach[iMarker]  = 0.0;
-      sensAoA[iMarker]   = 0.0;
+    if (config->GetMarkerAllKindBC(iMarker) == FAR_FIELD || config->GetMarkerAllKindBC(iMarker) == INLET_FLOW ||
+        config->GetMarkerAllKindBC(iMarker) == SUPERSONIC_INLET ||
+        config->GetMarkerAllKindBC(iMarker) == SUPERSONIC_OUTLET ||
+        config->GetMarkerAllKindBC(iMarker) == ENGINE_INFLOW) {
+      sensMach[iMarker] = 0.0;
+      sensAoA[iMarker] = 0.0;
       sensPress[iMarker] = 0.0;
-      sensTemp[iMarker]  = 0.0;
+      sensTemp[iMarker] = 0.0;
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -1742,232 +1751,292 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
           u = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
           normal = geometry->vertex[iMarker][iVertex]->GetNormal();
 
-          machInf   = config->GetMach();
+          machInf = config->GetMach();
           if (gridMovement) machInf = config->GetMachMotion();
 
-          r = u[0]; ru = u[1]; rv = u[2];
-          if (nDim == 2) { rw = 0.0; rE = u[3]; }
-          else { rw = u[3]; rE = u[4]; }
-          p = gammaMinusOne*(rE-(ru*ru + rv*rv + rw*rw)/(2*r));
+          r = u[0];
+          ru = u[1];
+          rv = u[2];
+          if (nDim == 2) {
+            rw = 0.0;
+            rE = u[3];
+          } else {
+            rw = u[3];
+            rE = u[4];
+          }
+          p = gammaMinusOne * (rE - (ru * ru + rv * rv + rw * rw) / (2 * r));
 
           area = GeometryToolbox::Norm(nDim, normal);
-          for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim]/area;
+          for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim] / area;
 
-          h = (rE + p)/r;
+          h = (rE + p) / r;
 
-          dpDr = gammaMinusOne*(ru*ru + rv*rv + rw*rw)/(2*r*r);
-          dpDru = -gammaMinusOne*ru/r;
-          dpDrv = -gammaMinusOne*rv/r;
-          if (nDim == 2) { dpDrw = 0.0; dpDrE = gammaMinusOne; }
-          else { dpDrw = -gammaMinusOne*rw/r; dpDrE = gammaMinusOne; }
+          dpDr = gammaMinusOne * (ru * ru + rv * rv + rw * rw) / (2 * r * r);
+          dpDru = -gammaMinusOne * ru / r;
+          dpDrv = -gammaMinusOne * rv / r;
+          if (nDim == 2) {
+            dpDrw = 0.0;
+            dpDrE = gammaMinusOne;
+          } else {
+            dpDrw = -gammaMinusOne * rw / r;
+            dpDrE = gammaMinusOne;
+          }
 
-          dHDr = (-h + dpDr)/r; dHDru = dpDru/r; dHDrv = dpDrv/r;
-          if (nDim == 2) { dHDrw = 0.0; dHDrE = (1 + dpDrE)/r; }
-          else { dHDrw = dpDrw/r; dHDrE = (1 + dpDrE)/r; }
+          dHDr = (-h + dpDr) / r;
+          dHDru = dpDru / r;
+          dHDrv = dpDrv / r;
+          if (nDim == 2) {
+            dHDrw = 0.0;
+            dHDrE = (1 + dpDrE) / r;
+          } else {
+            dHDrw = dpDrw / r;
+            dHDrE = (1 + dpDrE) / r;
+          }
 
           if (nDim == 2) {
             jacobianJ[0][0] = 0.0;
-            jacobianJ[1][0] = area*unitNormal[0];
-            jacobianJ[2][0] = area*unitNormal[1];
+            jacobianJ[1][0] = area * unitNormal[0];
+            jacobianJ[2][0] = area * unitNormal[1];
             jacobianJ[3][0] = 0.0;
 
-            jacobianJ[0][1] = (-(ru*ru)/(r*r) + dpDr)*area*unitNormal[0] + (-(ru*rv)/(r*r))*area*unitNormal[1];
-            jacobianJ[1][1] = (2*ru/r + dpDru)*area*unitNormal[0] + (rv/r)*area*unitNormal[1];
-            jacobianJ[2][1] = (dpDrv)*area*unitNormal[0] + (ru/r)*area*unitNormal[1];
-            jacobianJ[3][1] = (dpDrE)*area*unitNormal[0];
+            jacobianJ[0][1] =
+                (-(ru * ru) / (r * r) + dpDr) * area * unitNormal[0] + (-(ru * rv) / (r * r)) * area * unitNormal[1];
+            jacobianJ[1][1] = (2 * ru / r + dpDru) * area * unitNormal[0] + (rv / r) * area * unitNormal[1];
+            jacobianJ[2][1] = (dpDrv)*area * unitNormal[0] + (ru / r) * area * unitNormal[1];
+            jacobianJ[3][1] = (dpDrE)*area * unitNormal[0];
 
-            jacobianJ[0][2] = (-(ru*rv)/(r*r))*area*unitNormal[0] + (-(rv*rv)/(r*r) + dpDr)*area*unitNormal[1];
-            jacobianJ[1][2] = (rv/r)*area*unitNormal[0] + (dpDru)*area*unitNormal[1];
-            jacobianJ[2][2] = (ru/r)*area*unitNormal[0] + (2*rv/r + dpDrv)*area*unitNormal[1];
-            jacobianJ[3][2] = (dpDrE)*area*unitNormal[1];
+            jacobianJ[0][2] =
+                (-(ru * rv) / (r * r)) * area * unitNormal[0] + (-(rv * rv) / (r * r) + dpDr) * area * unitNormal[1];
+            jacobianJ[1][2] = (rv / r) * area * unitNormal[0] + (dpDru)*area * unitNormal[1];
+            jacobianJ[2][2] = (ru / r) * area * unitNormal[0] + (2 * rv / r + dpDrv) * area * unitNormal[1];
+            jacobianJ[3][2] = (dpDrE)*area * unitNormal[1];
 
-            jacobianJ[0][3] = (ru*dHDr)*area*unitNormal[0] + (rv*dHDr)*area*unitNormal[1];
-            jacobianJ[1][3] = (h + ru*dHDru)*area*unitNormal[0] + (rv*dHDru)*area*unitNormal[1];
-            jacobianJ[2][3] = (ru*dHDrv)*area*unitNormal[0] + (h + rv*dHDrv)*area*unitNormal[1];
-            jacobianJ[3][3] = (ru*dHDrE)*area*unitNormal[0] + (rv*dHDrE)*area*unitNormal[1];
-          }
-          else {
+            jacobianJ[0][3] = (ru * dHDr) * area * unitNormal[0] + (rv * dHDr) * area * unitNormal[1];
+            jacobianJ[1][3] = (h + ru * dHDru) * area * unitNormal[0] + (rv * dHDru) * area * unitNormal[1];
+            jacobianJ[2][3] = (ru * dHDrv) * area * unitNormal[0] + (h + rv * dHDrv) * area * unitNormal[1];
+            jacobianJ[3][3] = (ru * dHDrE) * area * unitNormal[0] + (rv * dHDrE) * area * unitNormal[1];
+          } else {
             jacobianJ[0][0] = 0.0;
-            jacobianJ[1][0] = area*unitNormal[0];
-            jacobianJ[2][0] = area*unitNormal[1];
-            jacobianJ[3][0] = area*unitNormal[2];
+            jacobianJ[1][0] = area * unitNormal[0];
+            jacobianJ[2][0] = area * unitNormal[1];
+            jacobianJ[3][0] = area * unitNormal[2];
             jacobianJ[4][0] = 0.0;
 
-            jacobianJ[0][1] = (-(ru*ru)/(r*r) + dpDr)*area*unitNormal[0] + (-(ru*rv)/(r*r))*area*unitNormal[1] + (-(ru*rw)/(r*r))*area*unitNormal[2];
-            jacobianJ[1][1] = (2*ru/r + dpDru)*area*unitNormal[0] + (rv/r)*area*unitNormal[1] + (rw/r)*area*unitNormal[2];
-            jacobianJ[2][1] = (dpDrv)*area*unitNormal[0] + (ru/r)*area*unitNormal[1];
-            jacobianJ[3][1] = (dpDrw)*area*unitNormal[0] + (ru/r)*area*unitNormal[2];
-            jacobianJ[4][1] = (dpDrE)*area*unitNormal[0];
+            jacobianJ[0][1] = (-(ru * ru) / (r * r) + dpDr) * area * unitNormal[0] +
+                              (-(ru * rv) / (r * r)) * area * unitNormal[1] +
+                              (-(ru * rw) / (r * r)) * area * unitNormal[2];
+            jacobianJ[1][1] = (2 * ru / r + dpDru) * area * unitNormal[0] + (rv / r) * area * unitNormal[1] +
+                              (rw / r) * area * unitNormal[2];
+            jacobianJ[2][1] = (dpDrv)*area * unitNormal[0] + (ru / r) * area * unitNormal[1];
+            jacobianJ[3][1] = (dpDrw)*area * unitNormal[0] + (ru / r) * area * unitNormal[2];
+            jacobianJ[4][1] = (dpDrE)*area * unitNormal[0];
 
-            jacobianJ[0][2] = (-(ru*rv)/(r*r))*area*unitNormal[0] + (-(rv*rv)/(r*r) + dpDr)*area*unitNormal[1] + (-(rv*rw)/(r*r))*area*unitNormal[2];
-            jacobianJ[1][2] = (rv/r)*area*unitNormal[0] + (dpDru)*area*unitNormal[1];
-            jacobianJ[2][2] = (ru/r)*area*unitNormal[0] + (2*rv/r + dpDrv)*area*unitNormal[1] + (rw/r)*area*unitNormal[2];
-            jacobianJ[3][2] = (dpDrw)*area*unitNormal[1] + (rv/r)*area*unitNormal[2];
-            jacobianJ[4][2] = (dpDrE)*area*unitNormal[1];
+            jacobianJ[0][2] = (-(ru * rv) / (r * r)) * area * unitNormal[0] +
+                              (-(rv * rv) / (r * r) + dpDr) * area * unitNormal[1] +
+                              (-(rv * rw) / (r * r)) * area * unitNormal[2];
+            jacobianJ[1][2] = (rv / r) * area * unitNormal[0] + (dpDru)*area * unitNormal[1];
+            jacobianJ[2][2] = (ru / r) * area * unitNormal[0] + (2 * rv / r + dpDrv) * area * unitNormal[1] +
+                              (rw / r) * area * unitNormal[2];
+            jacobianJ[3][2] = (dpDrw)*area * unitNormal[1] + (rv / r) * area * unitNormal[2];
+            jacobianJ[4][2] = (dpDrE)*area * unitNormal[1];
 
-            jacobianJ[0][3] = (-(ru*rw)/(r*r))*area*unitNormal[0] + (-(rv*rw)/(r*r))*area*unitNormal[1] + (-(rw*rw)/(r*r) + dpDr)*area*unitNormal[2];
-            jacobianJ[1][3] = (rw/r)*area*unitNormal[0] + (dpDru)*area*unitNormal[2];
-            jacobianJ[2][3] = (rw/r)*area*unitNormal[1] + (dpDrv)*area*unitNormal[2];
-            jacobianJ[3][3] = (ru/r)*area*unitNormal[0] + (rv/r)*area*unitNormal[1] + (2*rw/r + dpDrw)*area*unitNormal[2];
-            jacobianJ[4][3] = (dpDrE)*area*unitNormal[2];
+            jacobianJ[0][3] = (-(ru * rw) / (r * r)) * area * unitNormal[0] +
+                              (-(rv * rw) / (r * r)) * area * unitNormal[1] +
+                              (-(rw * rw) / (r * r) + dpDr) * area * unitNormal[2];
+            jacobianJ[1][3] = (rw / r) * area * unitNormal[0] + (dpDru)*area * unitNormal[2];
+            jacobianJ[2][3] = (rw / r) * area * unitNormal[1] + (dpDrv)*area * unitNormal[2];
+            jacobianJ[3][3] = (ru / r) * area * unitNormal[0] + (rv / r) * area * unitNormal[1] +
+                              (2 * rw / r + dpDrw) * area * unitNormal[2];
+            jacobianJ[4][3] = (dpDrE)*area * unitNormal[2];
 
-            jacobianJ[0][4] = (ru*dHDr)*area*unitNormal[0] + (rv*dHDr)*area*unitNormal[1] + (rw*dHDr)*area*unitNormal[2];
-            jacobianJ[1][4] = (h + ru*dHDru)*area*unitNormal[0] + (rv*dHDru)*area*unitNormal[1] + (rw*dHDru)*area*unitNormal[2];
-            jacobianJ[2][4] = (ru*dHDrv)*area*unitNormal[0] + (h + rv*dHDrv)*area*unitNormal[1] + (rw*dHDrv)*area*unitNormal[2];
-            jacobianJ[3][4] = (ru*dHDrw)*area*unitNormal[0] + (rv*dHDrw)*area*unitNormal[1] + (h + rw*dHDrw)*area*unitNormal[2];
-            jacobianJ[4][4] = (ru*dHDrE)*area*unitNormal[0] + (rv*dHDrE)*area*unitNormal[1] + (rw*dHDrE)*area*unitNormal[2];
+            jacobianJ[0][4] = (ru * dHDr) * area * unitNormal[0] + (rv * dHDr) * area * unitNormal[1] +
+                              (rw * dHDr) * area * unitNormal[2];
+            jacobianJ[1][4] = (h + ru * dHDru) * area * unitNormal[0] + (rv * dHDru) * area * unitNormal[1] +
+                              (rw * dHDru) * area * unitNormal[2];
+            jacobianJ[2][4] = (ru * dHDrv) * area * unitNormal[0] + (h + rv * dHDrv) * area * unitNormal[1] +
+                              (rw * dHDrv) * area * unitNormal[2];
+            jacobianJ[3][4] = (ru * dHDrw) * area * unitNormal[0] + (rv * dHDrw) * area * unitNormal[1] +
+                              (h + rw * dHDrw) * area * unitNormal[2];
+            jacobianJ[4][4] = (ru * dHDrE) * area * unitNormal[0] + (rv * dHDrE) * area * unitNormal[1] +
+                              (rw * dHDrE) * area * unitNormal[2];
           }
 
           /*--- Mach number sensitivity ---*/
 
-          uSens[0] = 0.0; uSens[1] = ru/machInf; uSens[2] = rv/machInf;
-          if (nDim == 2) { uSens[3] = gamma*machInf*p; }
-          else { uSens[3] = rw/machInf; uSens[4] = gamma*machInf*p; }
+          uSens[0] = 0.0;
+          uSens[1] = ru / machInf;
+          uSens[2] = rv / machInf;
+          if (nDim == 2) {
+            uSens[3] = gamma * machInf * p;
+          } else {
+            uSens[3] = rw / machInf;
+            uSens[4] = gamma * machInf * p;
+          }
           for (iPos = 0; iPos < nVar; iPos++) {
             for (jPos = 0; jPos < nVar; jPos++) {
-              sensMach[iMarker] += psi[iPos]*jacobianJ[jPos][iPos]*uSens[jPos];
+              sensMach[iMarker] += psi[iPos] * jacobianJ[jPos][iPos] * uSens[jPos];
             }
           }
 
           /*--- AoA sensitivity ---*/
 
           uSens[0] = 0.0;
-          if (nDim == 2) { uSens[1] = -rv; uSens[2] = ru; uSens[3] = 0.0; }
-          else { uSens[1] = -rw; uSens[2] = 0.0; uSens[3] = ru; uSens[4] = 0.0; }
+          if (nDim == 2) {
+            uSens[1] = -rv;
+            uSens[2] = ru;
+            uSens[3] = 0.0;
+          } else {
+            uSens[1] = -rw;
+            uSens[2] = 0.0;
+            uSens[3] = ru;
+            uSens[4] = 0.0;
+          }
           for (iPos = 0; iPos < nVar; iPos++) {
             for (jPos = 0; jPos < nVar; jPos++) {
-              sensAoA[iMarker] += psi[iPos]*jacobianJ[jPos][iPos]*uSens[jPos];
+              sensAoA[iMarker] += psi[iPos] * jacobianJ[jPos][iPos] * uSens[jPos];
             }
           }
 
           /*--- Pressure sensitivity ---*/
 
-          uSens[0] = r/p; uSens[1] = ru/p; uSens[2] = rv/p;
-          if (nDim == 2) { uSens[3] = rE/p; }
-          else { uSens[3] = rw/p; uSens[4] = rE/p; }
+          uSens[0] = r / p;
+          uSens[1] = ru / p;
+          uSens[2] = rv / p;
+          if (nDim == 2) {
+            uSens[3] = rE / p;
+          } else {
+            uSens[3] = rw / p;
+            uSens[4] = rE / p;
+          }
           for (iPos = 0; iPos < nVar; iPos++) {
             for (jPos = 0; jPos < nVar; jPos++) {
-              sensPress[iMarker] += psi[iPos]*jacobianJ[jPos][iPos]*uSens[jPos];
+              sensPress[iMarker] += psi[iPos] * jacobianJ[jPos][iPos] * uSens[jPos];
             }
           }
 
           /*--- Temperature sensitivity ---*/
 
-          t = p/(r*gasConstant);
-          uSens[0] = -r/t; uSens[1] = 0.5*ru/t; uSens[2] = 0.5*rv/t;
-          if (nDim == 2) { uSens[3] = (ru*ru + rv*rv + rw*rw)/(r*t); }
-          else { uSens[3] = 0.5*rw/t; uSens[4] = (ru*ru + rv*rv + rw*rw)/(r*t); }
+          t = p / (r * gasConstant);
+          uSens[0] = -r / t;
+          uSens[1] = 0.5 * ru / t;
+          uSens[2] = 0.5 * rv / t;
+          if (nDim == 2) {
+            uSens[3] = (ru * ru + rv * rv + rw * rw) / (r * t);
+          } else {
+            uSens[3] = 0.5 * rw / t;
+            uSens[4] = (ru * ru + rv * rv + rw * rw) / (r * t);
+          }
           for (iPos = 0; iPos < nVar; iPos++) {
             for (jPos = 0; jPos < nVar; jPos++) {
-              sensTemp[iMarker] += psi[iPos]*jacobianJ[jPos][iPos]*uSens[jPos];
+              sensTemp[iMarker] += psi[iPos] * jacobianJ[jPos][iPos] * uSens[jPos];
             }
           }
         }
       }
 
-      totalSensMach  -= sensMach[iMarker] * scale * factor;
-      totalSensAoA   -= sensAoA[iMarker] * scale * factor;
+      totalSensMach -= sensMach[iMarker] * scale * factor;
+      totalSensAoA -= sensAoA[iMarker] * scale * factor;
       totalSensPress -= sensPress[iMarker] * scale * factor;
-      totalSensTemp  -= sensTemp[iMarker] * scale * factor;
-
+      totalSensTemp -= sensTemp[iMarker] * scale * factor;
     }
   }
 
   /*--- Explicit contribution from objective function quantity ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-
     if (config->GetMarkerAllKindBC(iMarker) == EULER_WALL) {
-
-      sensMach[iMarker]  = 0.0;
-      sensAoA[iMarker]   = 0.0;
+      sensMach[iMarker] = 0.0;
+      sensAoA[iMarker] = 0.0;
       sensPress[iMarker] = 0.0;
-      sensTemp[iMarker]  = 0.0;
+      sensTemp[iMarker] = 0.0;
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
         if (geometry->nodes->GetDomain(iPoint)) {
-
           normal = geometry->vertex[iMarker][iVertex]->GetNormal();
           p = solverContainer[FLOW_SOL]->GetNodes()->GetPressure(iPoint);
 
-          machInf   = config->GetMach();
+          machInf = config->GetMach();
           if (gridMovement) machInf = config->GetMachMotion();
 
           d = nodes->GetForceProjVector(iPoint);
           area = GeometryToolbox::Norm(nDim, normal);
-          for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim]/area;
+          for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim] / area;
 
           /*--- Mach number sensitivity ---*/
 
-          for (iPos = 0; iPos < nDim; iPos++) dd[iPos] = -(2.0/machInf)*d[iPos];
-          for (iPos = 0; iPos < nDim; iPos++) sensMach[iMarker] += p*dd[iPos]*area*unitNormal[iPos];
+          for (iPos = 0; iPos < nDim; iPos++) dd[iPos] = -(2.0 / machInf) * d[iPos];
+          for (iPos = 0; iPos < nDim; iPos++) sensMach[iMarker] += p * dd[iPos] * area * unitNormal[iPos];
 
           /*--- AoA sensitivity ---*/
 
-          if (config->GetKindObjFunc() == DRAG_COEFFICIENT ||
-              config->GetKindObjFunc() == LIFT_COEFFICIENT ||
-              config->GetKindObjFunc() == SIDEFORCE_COEFFICIENT ||
-              config->GetKindObjFunc() == EQUIVALENT_AREA ||
+          if (config->GetKindObjFunc() == DRAG_COEFFICIENT || config->GetKindObjFunc() == LIFT_COEFFICIENT ||
+              config->GetKindObjFunc() == SIDEFORCE_COEFFICIENT || config->GetKindObjFunc() == EQUIVALENT_AREA ||
               config->GetKindObjFunc() == NEARFIELD_PRESSURE) {
             if (nDim == 2) {
-              capD[0][0] = 0.0; capD[0][1] = -1.0;
-              capD[1][0] = 1.0; capD[1][1] = 0.0;
-            }
-            else {
-              capD[0][0] = 0.0; capD[0][1] = 0.0; capD[0][2] = -1.0;
-              capD[1][0] = 0.0; capD[1][1] = 0.0; capD[1][2] = 0.0;
-              capD[2][0] = 1.0; capD[2][1] = 0.0; capD[2][2] = 0.0;
+              capD[0][0] = 0.0;
+              capD[0][1] = -1.0;
+              capD[1][0] = 1.0;
+              capD[1][1] = 0.0;
+            } else {
+              capD[0][0] = 0.0;
+              capD[0][1] = 0.0;
+              capD[0][2] = -1.0;
+              capD[1][0] = 0.0;
+              capD[1][1] = 0.0;
+              capD[1][2] = 0.0;
+              capD[2][0] = 1.0;
+              capD[2][1] = 0.0;
+              capD[2][2] = 0.0;
             }
             for (iPos = 0; iPos < nDim; iPos++) dd[iPos] = 0.0;
             for (iPos = 0; iPos < nDim; iPos++) {
-              for (jPos = 0; jPos < nDim; jPos++)
-                dd[iPos] += capD[iPos][jPos]*d[jPos];
+              for (jPos = 0; jPos < nDim; jPos++) dd[iPos] += capD[iPos][jPos] * d[jPos];
             }
           }
 
           /*--- Coefficients with no explicit AoA dependece ---*/
 
           else {
-            for (iPos = 0; iPos<nDim; iPos++) dd[iPos] = 0.0;
+            for (iPos = 0; iPos < nDim; iPos++) dd[iPos] = 0.0;
           }
 
-          for (iPos = 0; iPos < nDim; iPos++)
-            sensAoA[iMarker] += p*dd[iPos]*area*unitNormal[iPos];
+          for (iPos = 0; iPos < nDim; iPos++) sensAoA[iMarker] += p * dd[iPos] * area * unitNormal[iPos];
 
           /*--- Pressure sensitivity ---*/
 
-          for (iPos = 0; iPos<nDim; iPos++) dd[iPos] = -(1/p)*d[iPos];
-          for (iPos = 0; iPos<nDim; iPos++)
-            sensPress[iMarker] += p*dd[iPos]*area*unitNormal[iPos];
+          for (iPos = 0; iPos < nDim; iPos++) dd[iPos] = -(1 / p) * d[iPos];
+          for (iPos = 0; iPos < nDim; iPos++) sensPress[iMarker] += p * dd[iPos] * area * unitNormal[iPos];
 
           /*--- Temperature sensitivity ---*/
 
-          for (iPos = 0; iPos<nDim; iPos++) dd[iPos] = 0.0;
-          for (iPos = 0; iPos<nDim; iPos++)
-            sensTemp[iMarker] += p*dd[iPos]*area*unitNormal[iPos];
-
+          for (iPos = 0; iPos < nDim; iPos++) dd[iPos] = 0.0;
+          for (iPos = 0; iPos < nDim; iPos++) sensTemp[iMarker] += p * dd[iPos] * area * unitNormal[iPos];
         }
       }
 
-      totalSensMach  += sensMach[iMarker] * scale * factor;
-      totalSensAoA   += sensAoA[iMarker] * scale * factor;
+      totalSensMach += sensMach[iMarker] * scale * factor;
+      totalSensAoA += sensAoA[iMarker] * scale * factor;
       totalSensPress += sensPress[iMarker] * scale * factor;
-      totalSensTemp  += sensTemp[iMarker] * scale * factor;
-
+      totalSensTemp += sensTemp[iMarker] * scale * factor;
     }
   }
 
-
 #ifdef HAVE_MPI
 
-  su2double myTotalSensGeo   = totalSensGeo;     totalSensGeo = 0.0;
-  su2double myTotalSensMach  = totalSensMach;    totalSensMach = 0.0;
-  su2double myTotalSensAoA   = totalSensAoA;     totalSensAoA = 0.0;
-  su2double myTotalSensPress = totalSensPress;   totalSensPress = 0.0;
-  su2double myTotalSensTemp  = totalSensTemp;    totalSensTemp = 0.0;
-  su2double myTotalSensBPress  = totalSensBPress;    totalSensBPress = 0.0;
+  su2double myTotalSensGeo = totalSensGeo;
+  totalSensGeo = 0.0;
+  su2double myTotalSensMach = totalSensMach;
+  totalSensMach = 0.0;
+  su2double myTotalSensAoA = totalSensAoA;
+  totalSensAoA = 0.0;
+  su2double myTotalSensPress = totalSensPress;
+  totalSensPress = 0.0;
+  su2double myTotalSensTemp = totalSensTemp;
+  totalSensTemp = 0.0;
+  su2double myTotalSensBPress = totalSensBPress;
+  totalSensBPress = 0.0;
 
   SU2_MPI::Allreduce(&myTotalSensGeo, &totalSensGeo, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   SU2_MPI::Allreduce(&myTotalSensMach, &totalSensMach, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
@@ -1978,12 +2047,12 @@ void CAdjEulerSolver::InviscidSensitivity(CGeometry *geometry, CSolver **solverC
 
 #endif
 
-  delete [] uSens;
-  delete [] velocity;
-
+  delete[] uSens;
+  delete[] velocity;
 }
 
-void CAdjEulerSolver::SmoothSensitivity(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics, CConfig *config) {
+void CAdjEulerSolver::SmoothSensitivity(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
+                                        CConfig* config) {
   SU2_ZONE_SCOPED
   unsigned short iMarker;
   unsigned long iVertex, jVertex, nVertex, iPoint;
@@ -1995,51 +2064,56 @@ void CAdjEulerSolver::SmoothSensitivity(CGeometry *geometry, CSolver **solverCon
 
       /*--- Allocate the linear system ---*/
 
-      a = new su2double* [nVertex];
-      b = new su2double [nVertex];
-      archLength = new su2double [nVertex];
+      a = new su2double*[nVertex];
+      b = new su2double[nVertex];
+      archLength = new su2double[nVertex];
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
-        a[iVertex] = new su2double [nVertex];
+        a[iVertex] = new su2double[nVertex];
       }
 
       /*--- Initialization ---*/
 
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
-        b[iVertex] = 0.0; archLength[iVertex] = 0.0;
-        for (jVertex = 0; jVertex < nVertex; jVertex++)
-          a[iVertex][jVertex] = 0.0;
+        b[iVertex] = 0.0;
+        archLength[iVertex] = 0.0;
+        for (jVertex = 0; jVertex < nVertex; jVertex++) a[iVertex][jVertex] = 0.0;
       }
 
       /*--- Set the arch length ---*/
 
       archLength[0] = 0.0;
       for (iVertex = 1; iVertex < nVertex; iVertex++) {
-        iPoint = geometry->vertex[iMarker][iVertex-1]->GetNode();
+        iPoint = geometry->vertex[iMarker][iVertex - 1]->GetNode();
         coordBegin = geometry->nodes->GetCoord(iPoint);
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
         coordEnd = geometry->nodes->GetCoord(iPoint);
-        dist = sqrt (pow( coordEnd[0]-coordBegin[0], 2.0) + pow( coordEnd[1]-coordBegin[1], 2.0));
-        archLength[iVertex] = archLength[iVertex-1] + dist;
+        dist = sqrt(pow(coordEnd[0] - coordBegin[0], 2.0) + pow(coordEnd[1] - coordBegin[1], 2.0));
+        archLength[iVertex] = archLength[iVertex - 1] + dist;
       }
 
       /*--- Remove the trailing edge effect ---*/
 
-      su2double minPosSens = 0.0; su2double minNegSens = 0.0;
+      su2double minPosSens = 0.0;
+      su2double minNegSens = 0.0;
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
         sens = cSensitivity[iMarker][iVertex];
-        if (archLength[iVertex] > archLength[nVertex-1]*0.01) { minNegSens = sens; break; }
+        if (archLength[iVertex] > archLength[nVertex - 1] * 0.01) {
+          minNegSens = sens;
+          break;
+        }
       }
 
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
         sens = cSensitivity[iMarker][iVertex];
-        if (archLength[iVertex] > archLength[nVertex-1]*0.99) { minPosSens = sens; break; }
+        if (archLength[iVertex] > archLength[nVertex - 1] * 0.99) {
+          minPosSens = sens;
+          break;
+        }
       }
 
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
-        if (archLength[iVertex] < archLength[nVertex-1]*0.01)
-          cSensitivity[iMarker][iVertex] = minNegSens;
-        if (archLength[iVertex] > archLength[nVertex-1]*0.99)
-          cSensitivity[iMarker][iVertex] = minPosSens;
+        if (archLength[iVertex] < archLength[nVertex - 1] * 0.01) cSensitivity[iMarker][iVertex] = minNegSens;
+        if (archLength[iVertex] > archLength[nVertex - 1] * 0.99) cSensitivity[iMarker][iVertex] = minPosSens;
       }
 
       /*--- Set the right hand side of the system ---*/
@@ -2053,84 +2127,79 @@ void CAdjEulerSolver::SmoothSensitivity(CGeometry *geometry, CSolver **solverCon
       su2double coeff = 0.0, backDiff = 0.0, forwDiff = 0.0, centDiff = 0.0;
       su2double epsilon = 5E-5;
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
-
-        if ((iVertex != nVertex-1) && (iVertex != 0)) {
-          backDiff = (archLength[iVertex]-archLength[iVertex-1]);
-          forwDiff = (archLength[iVertex+1]-archLength[iVertex]);
-          centDiff = (archLength[iVertex+1]-archLength[iVertex-1]);
+        if ((iVertex != nVertex - 1) && (iVertex != 0)) {
+          backDiff = (archLength[iVertex] - archLength[iVertex - 1]);
+          forwDiff = (archLength[iVertex + 1] - archLength[iVertex]);
+          centDiff = (archLength[iVertex + 1] - archLength[iVertex - 1]);
         }
-        if (iVertex == nVertex-1) {
-          backDiff = (archLength[nVertex-1]-archLength[nVertex-2]);
-          forwDiff = (archLength[0]-archLength[nVertex-1]);
-          centDiff = (archLength[0]-archLength[nVertex-2]);
+        if (iVertex == nVertex - 1) {
+          backDiff = (archLength[nVertex - 1] - archLength[nVertex - 2]);
+          forwDiff = (archLength[0] - archLength[nVertex - 1]);
+          centDiff = (archLength[0] - archLength[nVertex - 2]);
         }
         if (iVertex == 0) {
-          backDiff = (archLength[0]-archLength[nVertex-1]);
-          forwDiff = (archLength[1]-archLength[0]);
-          centDiff = (archLength[1]-archLength[nVertex-1]);
+          backDiff = (archLength[0] - archLength[nVertex - 1]);
+          forwDiff = (archLength[1] - archLength[0]);
+          centDiff = (archLength[1] - archLength[nVertex - 1]);
         }
 
-        coeff = epsilon*2.0/(backDiff*forwDiff*centDiff);
+        coeff = epsilon * 2.0 / (backDiff * forwDiff * centDiff);
 
-        a[iVertex][iVertex] = coeff*centDiff;
+        a[iVertex][iVertex] = coeff * centDiff;
 
-        if (iVertex != 0) a[iVertex][iVertex-1] = -coeff*forwDiff;
-        else a[iVertex][nVertex-1] = -coeff*forwDiff;
+        if (iVertex != 0)
+          a[iVertex][iVertex - 1] = -coeff * forwDiff;
+        else
+          a[iVertex][nVertex - 1] = -coeff * forwDiff;
 
-        if (iVertex != nVertex-1) a[iVertex][iVertex+1] = -coeff*backDiff;
-        else a[iVertex][0] = -coeff*backDiff;
-
+        if (iVertex != nVertex - 1)
+          a[iVertex][iVertex + 1] = -coeff * backDiff;
+        else
+          a[iVertex][0] = -coeff * backDiff;
       }
 
       /*--- Add the gradient value in the main diagonal ---*/
 
-      for (iVertex = 0; iVertex < nVertex; iVertex++)
-        a[iVertex][iVertex] += 1.0;
+      for (iVertex = 0; iVertex < nVertex; iVertex++) a[iVertex][iVertex] += 1.0;
 
       /*--- Dirichlet boundary condition ---*/
 
-      unsigned long iVertex = SU2_TYPE::Int(nVertex/2);
+      unsigned long iVertex = SU2_TYPE::Int(nVertex / 2);
       a[iVertex][iVertex] = 1.0;
-      a[iVertex][iVertex+1] = 0.0;
-      a[iVertex][iVertex-1] = 0.0;
+      a[iVertex][iVertex + 1] = 0.0;
+      a[iVertex][iVertex - 1] = 0.0;
 
       GaussElimination(a, b, (unsigned short)nVertex);
 
       /*--- Set the new value of the sensitiviy ---*/
 
-      for (iVertex = 0; iVertex < nVertex; iVertex++)
-        cSensitivity[iMarker][iVertex] = b[iVertex];
+      for (iVertex = 0; iVertex < nVertex; iVertex++) cSensitivity[iMarker][iVertex] = b[iVertex];
 
       /*--- Deallocate the linear system ---*/
 
-      for (iVertex = 0; iVertex < nVertex; iVertex++)
-        delete [] a[iVertex];
-      delete [] a;
-      delete [] b;
-      delete [] archLength;
-
+      for (iVertex = 0; iVertex < nVertex; iVertex++) delete[] a[iVertex];
+      delete[] a;
+      delete[] b;
+      delete[] archLength;
     }
   }
-
-
 }
 
-void CAdjEulerSolver::SetFarfieldAoA(CGeometry *geometry, CSolver **solverContainer,
-                                      CConfig *config, unsigned short iMesh, bool output) {
+void CAdjEulerSolver::SetFarfieldAoA(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                     unsigned short iMesh, bool output) {
   SU2_ZONE_SCOPED
 
   unsigned long iterFixedCL = config->GetUpdateAoAIterLimit();
-  unsigned long innerIter       = config->GetInnerIter();
-  bool updateAoA             = false;
-  su2double dCLDAlpha        = config->GetdCLDAlpha()*180.0/PI_NUMBER;
-  //unsigned long Update_Alpha  = config->GetUpdate_Alpha();
+  unsigned long innerIter = config->GetInnerIter();
+  bool updateAoA = false;
+  su2double dCLDAlpha = config->GetdCLDAlpha() * 180.0 / PI_NUMBER;
+  // unsigned long Update_Alpha  = config->GetUpdate_Alpha();
 
-  //if (ExtIter == 0) AoA_Counter = 0;
+  // if (ExtIter == 0) AoA_Counter = 0;
 
   /*--- Only the fine mesh level should check the convergence criteria ---*/
 
   if ((iMesh == MESH_0) && output) {
-
     /*--- Initialize the update flag to false ---*/
 
     updateAoA = false;
@@ -2139,8 +2208,8 @@ void CAdjEulerSolver::SetFarfieldAoA(CGeometry *geometry, CSolver **solverContai
      at a fix number of iterations ---*/
 
     if ((innerIter % iterFixedCL == 0) && (innerIter != 0)) {
-      //AoA_Counter++;
-      //if ((AoA_Counter <= Update_Alpha)) updateAoA = true;
+      // AoA_Counter++;
+      // if ((AoA_Counter <= Update_Alpha)) updateAoA = true;
       updateAoA = true;
     }
 
@@ -2159,47 +2228,65 @@ void CAdjEulerSolver::SetFarfieldAoA(CGeometry *geometry, CSolver **solverContai
    on the AoA in order to match the specified fixed lift coefficient. ---*/
 
   if (updateAoA && output) {
-
     /*--- Retrieve the old ACoeff ---*/
 
-    if (config->GetKindObjFunc() == DRAG_COEFFICIENT) aCoeffOld = config->GetdCDDCL();
-    else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT) aCoeffOld = config->GetdCMxDCL();
-    else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT) aCoeffOld = config->GetdCMyDCL();
-    else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT) aCoeffOld = config->GetdCMzDCL();
-    else aCoeffOld = 0.0;
+    if (config->GetKindObjFunc() == DRAG_COEFFICIENT)
+      aCoeffOld = config->GetdCDDCL();
+    else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT)
+      aCoeffOld = config->GetdCMxDCL();
+    else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT)
+      aCoeffOld = config->GetdCMyDCL();
+    else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT)
+      aCoeffOld = config->GetdCMzDCL();
+    else
+      aCoeffOld = 0.0;
 
     /*--- Estimate the increment in the A coeff, (note that the slope is negative, a decrease in
      *   the CL derivative requires an increase in the A coeff ---*/
 
     /*--- A good estimation to d(dOF/dalpha)/dA_coeff is dCLDAlpha ---*/
 
-    aCoeffInc =  (1.0/dCLDAlpha)*totalSensAoA;
+    aCoeffInc = (1.0 / dCLDAlpha) * totalSensAoA;
 
     /*--- Compute a new value for the A coeff based on the fine mesh only (radians)---*/
 
-    if (iMesh == MESH_0) { aCoeff = aCoeffOld + aCoeffInc; }
-    else {
-      if (config->GetKindObjFunc() == DRAG_COEFFICIENT) aCoeff = config->GetdCDDCL();
-      else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT) aCoeff = config->GetdCMxDCL();
-      else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT) aCoeff = config->GetdCMyDCL();
-      else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT) aCoeff = config->GetdCMzDCL();
-      else aCoeff = 0.0;
+    if (iMesh == MESH_0) {
+      aCoeff = aCoeffOld + aCoeffInc;
+    } else {
+      if (config->GetKindObjFunc() == DRAG_COEFFICIENT)
+        aCoeff = config->GetdCDDCL();
+      else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT)
+        aCoeff = config->GetdCMxDCL();
+      else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT)
+        aCoeff = config->GetdCMyDCL();
+      else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT)
+        aCoeff = config->GetdCMzDCL();
+      else
+        aCoeff = 0.0;
     }
 
     /*--- Only the fine mesh stores the updated values for ACoeff in config ---*/
 
     if (iMesh == MESH_0) {
-      if (config->GetKindObjFunc() == DRAG_COEFFICIENT)  config->SetdCDDCL(aCoeff);
-      else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT) config->SetdCMxDCL(aCoeff);
-      else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT) config->SetdCMyDCL(aCoeff);
-      else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT) config->SetdCMzDCL(aCoeff);
-      else { config->SetdCDDCL(0.0); config->SetdCMxDCL(0.0); config->SetdCMyDCL(0.0); config->SetdCMzDCL(0.0); }
+      if (config->GetKindObjFunc() == DRAG_COEFFICIENT)
+        config->SetdCDDCL(aCoeff);
+      else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT)
+        config->SetdCMxDCL(aCoeff);
+      else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT)
+        config->SetdCMyDCL(aCoeff);
+      else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT)
+        config->SetdCMzDCL(aCoeff);
+      else {
+        config->SetdCDDCL(0.0);
+        config->SetdCMxDCL(0.0);
+        config->SetdCMyDCL(0.0);
+        config->SetdCMzDCL(0.0);
+      }
     }
 
     /*--- Compute the adjoint boundary condition ---*/
 
     SetForceProjVector(geometry, solverContainer, config);
-
   }
 
   /*--- output some information to the console with the headers ---*/
@@ -2209,25 +2296,23 @@ void CAdjEulerSolver::SetFarfieldAoA(CGeometry *geometry, CSolver **solverContai
     cout.precision(7);
     cout.setf(ios::fixed, ios::floatfield);
     cout << endl << "-------------------------- Adjoint Fixed CL Mode -------------------------" << endl;
-    cout << "Target dCL/dAlpha: 0.0 (1/deg), current dCL/dAlpha: " << totalSensAoA*PI_NUMBER/180;
-    if (config->GetKindObjFunc() == DRAG_COEFFICIENT)  cout << " (1/deg), current dCD/dCL: " << config->GetdCDDCL() <<" "<< endl;
-    else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT) cout << " (1/deg), current dCMx/dCL: " << config->GetdCMxDCL() <<" "<< endl;
-    else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT) cout << " (1/deg), current dCMy/dCL: " << config->GetdCMyDCL() <<" "<< endl;
-    else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT) cout << " (1/deg), current dCMz/dCL: " << config->GetdCMzDCL() <<" "<< endl;
-    else cout << endl;
+    cout << "Target dCL/dAlpha: 0.0 (1/deg), current dCL/dAlpha: " << totalSensAoA * PI_NUMBER / 180;
+    if (config->GetKindObjFunc() == DRAG_COEFFICIENT)
+      cout << " (1/deg), current dCD/dCL: " << config->GetdCDDCL() << " " << endl;
+    else if (config->GetKindObjFunc() == MOMENT_X_COEFFICIENT)
+      cout << " (1/deg), current dCMx/dCL: " << config->GetdCMxDCL() << " " << endl;
+    else if (config->GetKindObjFunc() == MOMENT_Y_COEFFICIENT)
+      cout << " (1/deg), current dCMy/dCL: " << config->GetdCMyDCL() << " " << endl;
+    else if (config->GetKindObjFunc() == MOMENT_Z_COEFFICIENT)
+      cout << " (1/deg), current dCMz/dCL: " << config->GetdCMzDCL() << " " << endl;
+    else
+      cout << endl;
     cout << "-------------------------------------------------------------------------" << endl << endl;
   }
-
-
 }
 
-
-void CAdjEulerSolver::BCEulerWall(CGeometry      *geometry,
-                                    CSolver        **solverContainer,
-                                    CNumerics      *convNumerics,
-                                    CNumerics      *viscNumerics,
-                                    CConfig        *config,
-                                    unsigned short marker) {
+void CAdjEulerSolver::BCEulerWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                  CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, iPoint;
@@ -2240,7 +2325,7 @@ void CAdjEulerSolver::BCEulerWall(CGeometry      *geometry,
 
   unitNormal = new su2double[nDim];
   velocity = new su2double[nDim];
-  psi      = new su2double[nVar];
+  psi = new su2double[nVar];
 
   for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
@@ -2260,120 +2345,112 @@ void CAdjEulerSolver::BCEulerWall(CGeometry      *geometry,
 
       /*--- normal vector computation ---*/
       area = GeometryToolbox::Norm(nDim, normal);
-      for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim]/area;
+      for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim] / area;
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        velocity[iDim] = u[iDim+1] / u[0];
+      for (iDim = 0; iDim < nDim; iDim++) velocity[iDim] = u[iDim + 1] / u[0];
 
       enthalpy = solverContainer[FLOW_SOL]->GetNodes()->GetEnthalpy(iPoint);
-      sqVel   = 0.5*solverContainer[FLOW_SOL]->GetNodes()->GetVelocity2(iPoint);
+      sqVel = 0.5 * solverContainer[FLOW_SOL]->GetNodes()->GetVelocity2(iPoint);
 
       /*--- Compute projections ---*/
-      projVel = 0.0; bcn = 0.0; vn = 0.0; phin = 0.0;
+      projVel = 0.0;
+      bcn = 0.0;
+      vn = 0.0;
+      phin = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        projVel -= velocity[iDim]*normal[iDim];
-        bcn     += d[iDim]*unitNormal[iDim];
-        vn      += velocity[iDim]*unitNormal[iDim];
-        phin    += psi[iDim+1]*unitNormal[iDim];
+        projVel -= velocity[iDim] * normal[iDim];
+        bcn += d[iDim] * unitNormal[iDim];
+        vn += velocity[iDim] * unitNormal[iDim];
+        phin += psi[iDim + 1] * unitNormal[iDim];
       }
 
       /*--- Extra boundary term for grid movement ---*/
       if (gridMovement) {
         su2double projGridVel = 0.0;
-        su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-        for (iDim = 0; iDim < nDim; iDim++)
-          projGridVel += gridVel[iDim]*unitNormal[iDim];
-        phin -= psi[nVar-1]*projGridVel;
+        su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+        for (iDim = 0; iDim < nDim; iDim++) projGridVel += gridVel[iDim] * unitNormal[iDim];
+        phin -= psi[nVar - 1] * projGridVel;
       }
 
       /*--- Introduce the boundary condition ---*/
-      for (iDim = 0; iDim < nDim; iDim++)
-        psi[iDim+1] -= ( phin - bcn ) * unitNormal[iDim];
+      for (iDim = 0; iDim < nDim; iDim++) psi[iDim + 1] -= (phin - bcn) * unitNormal[iDim];
 
       /*--- Inner products after introducing BC (psi has changed) ---*/
-      phis1 = 0.0; phis2 = psi[0] + enthalpy * psi[nVar-1];
+      phis1 = 0.0;
+      phis2 = psi[0] + enthalpy * psi[nVar - 1];
       for (iDim = 0; iDim < nDim; iDim++) {
-        phis1 -= normal[iDim]*psi[iDim+1];
-        phis2 += velocity[iDim]*psi[iDim+1];
+        phis1 -= normal[iDim] * psi[iDim + 1];
+        phis2 += velocity[iDim] * psi[iDim + 1];
       }
 
       /*--- Flux of the Euler wall ---*/
       residual[0] = projVel * psi[0] - phis2 * projVel + phis1 * gammaMinusOne * sqVel;
       for (iDim = 0; iDim < nDim; iDim++)
-        residual[iDim+1] = projVel * psi[iDim+1] - phis2 * normal[iDim] - phis1 * gammaMinusOne * velocity[iDim];
-      residual[nVar-1] = projVel * psi[nVar-1] + phis1 * gammaMinusOne;
+        residual[iDim + 1] = projVel * psi[iDim + 1] - phis2 * normal[iDim] - phis1 * gammaMinusOne * velocity[iDim];
+      residual[nVar - 1] = projVel * psi[nVar - 1] + phis1 * gammaMinusOne;
 
       /*--- Flux adjustment for grid movement ---*/
       if (gridMovement) {
         su2double projGridVel = 0.0;
-        su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-        for (iDim = 0; iDim < nDim; iDim++)
-          projGridVel -= gridVel[iDim]*normal[iDim];
-        residual[0] -= projGridVel*psi[0];
-        for (iDim = 0; iDim < nDim; iDim++)
-          residual[iDim+1] -= projGridVel*psi[iDim+1];
-        residual[nVar-1] -= projGridVel*psi[nVar-1];
+        su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+        for (iDim = 0; iDim < nDim; iDim++) projGridVel -= gridVel[iDim] * normal[iDim];
+        residual[0] -= projGridVel * psi[0];
+        for (iDim = 0; iDim < nDim; iDim++) residual[iDim + 1] -= projGridVel * psi[iDim + 1];
+        residual[nVar - 1] -= projGridVel * psi[nVar - 1];
       }
 
       if (implicit) {
-
         /*--- Adjoint density ---*/
         jacobianIi[0][0] = 0.0;
         for (iDim = 0; iDim < nDim; iDim++)
-          jacobianIi[0][iDim+1] = -projVel * (velocity[iDim] - unitNormal[iDim] * vn);
-        jacobianIi[0][nVar-1] = -projVel * enthalpy;
+          jacobianIi[0][iDim + 1] = -projVel * (velocity[iDim] - unitNormal[iDim] * vn);
+        jacobianIi[0][nVar - 1] = -projVel * enthalpy;
 
         /*--- Adjoint velocities ---*/
         for (iDim = 0; iDim < nDim; iDim++) {
-          jacobianIi[iDim+1][0] = -normal[iDim];
+          jacobianIi[iDim + 1][0] = -normal[iDim];
           for (jDim = 0; jDim < nDim; jDim++)
-            jacobianIi[iDim+1][jDim+1] = -projVel*(unitNormal[jDim]*unitNormal[iDim] - normal[iDim] * (velocity[jDim] - unitNormal[jDim] * vn));
-          jacobianIi[iDim+1][iDim+1] += projVel;
-          jacobianIi[iDim+1][nVar-1] = -normal[iDim] * enthalpy;
+            jacobianIi[iDim + 1][jDim + 1] = -projVel * (unitNormal[jDim] * unitNormal[iDim] -
+                                                         normal[iDim] * (velocity[jDim] - unitNormal[jDim] * vn));
+          jacobianIi[iDim + 1][iDim + 1] += projVel;
+          jacobianIi[iDim + 1][nVar - 1] = -normal[iDim] * enthalpy;
         }
 
         /*--- Adjoint energy ---*/
-        jacobianIi[nVar-1][0] = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++)
-          jacobianIi[nVar-1][iDim+1] = 0.0;
-        jacobianIi[nVar-1][nVar-1] = projVel;
+        jacobianIi[nVar - 1][0] = 0.0;
+        for (iDim = 0; iDim < nDim; iDim++) jacobianIi[nVar - 1][iDim + 1] = 0.0;
+        jacobianIi[nVar - 1][nVar - 1] = projVel;
 
         /*--- Jacobian contribution due to grid movement ---*/
         if (gridMovement) {
           su2double projGridVel = 0.0;
-          su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-          for (iDim = 0; iDim < nDim; iDim++)
-            projGridVel -= gridVel[iDim]*normal[iDim];
+          su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+          for (iDim = 0; iDim < nDim; iDim++) projGridVel -= gridVel[iDim] * normal[iDim];
           jacobianIi[0][0] -= projGridVel;
-          for (iDim = 0; iDim < nDim; iDim++)
-            jacobianIi[iDim+1][iDim+1] -= projGridVel;
-          jacobianIi[nVar-1][nVar-1] -= projGridVel;
+          for (iDim = 0; iDim < nDim; iDim++) jacobianIi[iDim + 1][iDim + 1] -= projGridVel;
+          jacobianIi[nVar - 1][nVar - 1] -= projGridVel;
         }
 
         jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
       }
 
       /*--- Update residual ---*/
       linSysRes.SubtractBlock(iPoint, residual);
-
     }
   }
 
-  delete [] velocity;
-  delete [] unitNormal;
-  delete [] psi;
-
+  delete[] velocity;
+  delete[] unitNormal;
+  delete[] psi;
 }
 
-void CAdjEulerSolver::BCSymPlane(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics,
-                                   CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCSymPlane(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, iPoint;
-  su2double *normal, projVel = 0.0, vn = 0.0, area, *unitNormal,
-  *psiDomain, *psiSym, *velocity, enthalpy = 0.0,
-  sqVel, phin, phis1, phis2;
+  su2double *normal, projVel = 0.0, vn = 0.0, area, *unitNormal, *psiDomain, *psiSym, *velocity, enthalpy = 0.0, sqVel,
+                     phin, phis1, phis2;
   unsigned short iDim, iVar, jDim;
 
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
@@ -2386,21 +2463,18 @@ void CAdjEulerSolver::BCSymPlane(CGeometry *geometry, CSolver **solverContainer,
   psiSym = new su2double[nVar];
 
   for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       geometry->vertex[marker][iVertex]->GetNormal(normal);
 
       area = GeometryToolbox::Norm(nDim, normal);
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        unitNormal[iDim]   = -normal[iDim]/area;
+      for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = -normal[iDim] / area;
 
       /*--- Create a copy of the adjoint solution ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Retrieve flow variables ---*/
 
@@ -2408,59 +2482,60 @@ void CAdjEulerSolver::BCSymPlane(CGeometry *geometry, CSolver **solverContainer,
         velocity[iDim] = solverContainer[FLOW_SOL]->GetNodes()->GetVelocity(iPoint, iDim);
 
       enthalpy = solverContainer[FLOW_SOL]->GetNodes()->GetEnthalpy(iPoint);
-      sqVel   = 0.5*solverContainer[FLOW_SOL]->GetNodes()->GetVelocity2(iPoint);
+      sqVel = 0.5 * solverContainer[FLOW_SOL]->GetNodes()->GetVelocity2(iPoint);
 
       /*--- Compute projections ---*/
 
-      projVel = 0.0; vn = 0.0; phin = 0.0;
+      projVel = 0.0;
+      vn = 0.0;
+      phin = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        projVel -= velocity[iDim]*normal[iDim];
-        vn      += velocity[iDim]*unitNormal[iDim];
-        phin    += psiDomain[iDim+1]*unitNormal[iDim];
+        projVel -= velocity[iDim] * normal[iDim];
+        vn += velocity[iDim] * unitNormal[iDim];
+        phin += psiDomain[iDim + 1] * unitNormal[iDim];
       }
 
       /*--- Grid Movement ---*/
 
       if (gridMovement) {
         su2double projGridVel = 0.0;
-        su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
+        su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
         for (iDim = 0; iDim < nDim; iDim++) {
-          projGridVel += gridVel[iDim]*unitNormal[iDim];
+          projGridVel += gridVel[iDim] * unitNormal[iDim];
         }
-        phin -= psiDomain[nVar-1]*projGridVel;
+        phin -= psiDomain[nVar - 1] * projGridVel;
       }
 
       /*--- Introduce the boundary condition ---*/
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        psiDomain[iDim+1] -= phin * unitNormal[iDim];
+      for (iDim = 0; iDim < nDim; iDim++) psiDomain[iDim + 1] -= phin * unitNormal[iDim];
 
       /*--- Inner products after introducing BC (Psi has changed) ---*/
 
-      phis1 = 0.0; phis2 = psiDomain[0] + enthalpy * psiDomain[nVar-1];
+      phis1 = 0.0;
+      phis2 = psiDomain[0] + enthalpy * psiDomain[nVar - 1];
       for (iDim = 0; iDim < nDim; iDim++) {
-        phis1 -= normal[iDim]*psiDomain[iDim+1];
-        phis2 += velocity[iDim]*psiDomain[iDim+1];
+        phis1 -= normal[iDim] * psiDomain[iDim + 1];
+        phis2 += velocity[iDim] * psiDomain[iDim + 1];
       }
 
       /*--- Flux of the Euler wall ---*/
 
       residualI[0] = projVel * psiDomain[0] - phis2 * projVel + phis1 * gammaMinusOne * sqVel;
       for (iDim = 0; iDim < nDim; iDim++)
-        residualI[iDim+1] = projVel * psiDomain[iDim+1] - phis2 * normal[iDim] - phis1 * gammaMinusOne * velocity[iDim];
-      residualI[nVar-1] = projVel * psiDomain[nVar-1] + phis1 * gammaMinusOne;
+        residualI[iDim + 1] =
+            projVel * psiDomain[iDim + 1] - phis2 * normal[iDim] - phis1 * gammaMinusOne * velocity[iDim];
+      residualI[nVar - 1] = projVel * psiDomain[nVar - 1] + phis1 * gammaMinusOne;
 
       /*--- Grid Movement ---*/
 
       if (gridMovement) {
         su2double projGridVel = 0.0;
-        su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-        for (iDim = 0; iDim < nDim; iDim++)
-          projGridVel -= gridVel[iDim]*normal[iDim];
-        residualI[0] -= projGridVel*psiDomain[0];
-        for (iDim = 0; iDim < nDim; iDim++)
-          residualI[iDim+1] -= projGridVel*psiDomain[iDim+1];
-        residualI[nVar-1] -= projGridVel*psiDomain[nVar-1];
+        su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+        for (iDim = 0; iDim < nDim; iDim++) projGridVel -= gridVel[iDim] * normal[iDim];
+        residualI[0] -= projGridVel * psiDomain[0];
+        for (iDim = 0; iDim < nDim; iDim++) residualI[iDim + 1] -= projGridVel * psiDomain[iDim + 1];
+        residualI[nVar - 1] -= projGridVel * psiDomain[nVar - 1];
       }
 
       /*--- Update residual ---*/
@@ -2470,73 +2545,69 @@ void CAdjEulerSolver::BCSymPlane(CGeometry *geometry, CSolver **solverContainer,
       /*--- Implicit stuff ---*/
 
       if (implicit) {
-
         /*--- Adjoint density ---*/
 
         jacobianIi[0][0] = 0.0;
         for (iDim = 0; iDim < nDim; iDim++)
-          jacobianIi[0][iDim+1] = -projVel * (velocity[iDim] - unitNormal[iDim] * vn);
-        jacobianIi[0][nVar-1] = -projVel * enthalpy;
+          jacobianIi[0][iDim + 1] = -projVel * (velocity[iDim] - unitNormal[iDim] * vn);
+        jacobianIi[0][nVar - 1] = -projVel * enthalpy;
 
         /*--- Adjoint velocities ---*/
 
         for (iDim = 0; iDim < nDim; iDim++) {
-          jacobianIi[iDim+1][0] = -normal[iDim];
+          jacobianIi[iDim + 1][0] = -normal[iDim];
           for (jDim = 0; jDim < nDim; jDim++)
-            jacobianIi[iDim+1][jDim+1] = -projVel*(unitNormal[jDim]*unitNormal[iDim] - normal[iDim] * (velocity[jDim] - unitNormal[jDim] * vn));
-          jacobianIi[iDim+1][iDim+1] += projVel;
-          jacobianIi[iDim+1][nVar-1] = -normal[iDim] * enthalpy;
+            jacobianIi[iDim + 1][jDim + 1] = -projVel * (unitNormal[jDim] * unitNormal[iDim] -
+                                                         normal[iDim] * (velocity[jDim] - unitNormal[jDim] * vn));
+          jacobianIi[iDim + 1][iDim + 1] += projVel;
+          jacobianIi[iDim + 1][nVar - 1] = -normal[iDim] * enthalpy;
         }
 
         /*--- Adjoint energy ---*/
 
-        jacobianIi[nVar-1][0] = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++)
-          jacobianIi[nVar-1][iDim+1] = 0.0;
-        jacobianIi[nVar-1][nVar-1] = projVel;
+        jacobianIi[nVar - 1][0] = 0.0;
+        for (iDim = 0; iDim < nDim; iDim++) jacobianIi[nVar - 1][iDim + 1] = 0.0;
+        jacobianIi[nVar - 1][nVar - 1] = projVel;
 
         /*--- Contribution from grid movement ---*/
 
         if (gridMovement) {
           su2double projGridVel = 0.0;
-          su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-          for (iDim = 0; iDim < nDim; iDim++)
-            projGridVel -= gridVel[iDim]*normal[iDim];
+          su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+          for (iDim = 0; iDim < nDim; iDim++) projGridVel -= gridVel[iDim] * normal[iDim];
           jacobianIi[0][0] -= projGridVel;
-          for (iDim = 0; iDim < nDim; iDim++)
-            jacobianIi[iDim+1][iDim+1] -= projGridVel;
-          jacobianIi[nVar-1][nVar-1] -= projGridVel;
+          for (iDim = 0; iDim < nDim; iDim++) jacobianIi[iDim + 1][iDim + 1] -= projGridVel;
+          jacobianIi[nVar - 1][nVar - 1] -= projGridVel;
         }
 
-         /*--- Update jacobian ---*/
+        /*--- Update jacobian ---*/
 
         jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
       }
-
     }
   }
 
-  delete [] velocity;
-  delete [] psiDomain;
-  delete [] psiSym;
-  delete [] normal;
-  delete [] unitNormal;
-
+  delete[] velocity;
+  delete[] psiDomain;
+  delete[] psiSym;
+  delete[] normal;
+  delete[] unitNormal;
 }
 
-void CAdjEulerSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCFarField(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                 CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, iPoint, pointNormal;
   unsigned short iVar, iDim;
   su2double *normal, *vDomain, *vInfty, *psiDomain, *psiInfty;
 
-  bool implicit       = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  bool gridMovement  = config->GetGridMovement();
+  bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
+  bool gridMovement = config->GetGridMovement();
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiInfty = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiInfty = new su2double[nVar];
 
   /*--- Loop over all the vertices ---*/
 
@@ -2546,7 +2617,6 @@ void CAdjEulerSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer,
     /*--- If the node belongs to the domain ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- Index of the closest interior node ---*/
 
       pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
@@ -2570,7 +2640,7 @@ void CAdjEulerSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer,
       /*--- Adjoint flow solution at the wall ---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+        psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
         psiInfty[iVar] = 0.0;
       }
       convNumerics->SetAdjointVar(psiDomain, psiInfty);
@@ -2590,17 +2660,15 @@ void CAdjEulerSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer,
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
 
       /*--- Viscous residual contribution, it doesn't work ---*/
 
       if (config->GetViscous()) {
-
         /*--- Points in edge, coordinates and normal vector---*/
         su2double coordReflected[3];
         GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                 geometry->nodes->GetCoord(iPoint), coordReflected);
+                                           geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetNormal(normal);
 
@@ -2621,20 +2689,18 @@ void CAdjEulerSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer,
 
         linSysRes.SubtractBlock(iPoint, residualI);
 
-        if (implicit)
-          jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+        if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
       }
-
     }
   }
 
-  delete [] normal;
-  delete [] psiDomain; delete [] psiInfty;
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiInfty;
 }
 
-void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverContainer,
-    CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCSupersonicInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                        CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint, pointNormal;
@@ -2645,7 +2711,8 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
   string markerTag = config->GetMarkerAllTagBound(marker);
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiInlet = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiInlet = new su2double[nVar];
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -2655,7 +2722,6 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
     /*--- Check that the node belongs to the domain (i.e., not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -2672,13 +2738,11 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
 
       /*--- Adjoint flow solution at the boundary ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Construct the flow & adjoint states at the inlet ---*/
       /*--- Supersonic Inlet: All characteristic are exiting: using nearest neighbor to set value ---*/
-      for (iVar = 0; iVar < nVar; iVar++)
-        psiInlet[iVar] = psiDomain[iVar];
+      for (iVar = 0; iVar < nVar; iVar++) psiInlet[iVar] = psiDomain[iVar];
 
       /*--- Set the flow and adjoint states in the solver ---*/
 
@@ -2688,13 +2752,11 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
       /*--- Grid Movement ---*/
 
       if (gridMovement)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint),
-                                  geometry->nodes->GetGridVel(iPoint));
+        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
       /*--- Compute the residual using an upwind scheme ---*/
 
-      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj,
-                                     jacobianJi, jacobianJj, config);
+      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
       /*--- Add and Subtract Residual ---*/
 
@@ -2702,13 +2764,11 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
 
       /*--- Viscous residual contribution, it doesn't work ---*/
 
       if (config->GetViscous()) {
-
         /*--- Index of the closest interior node ---*/
 
         pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
@@ -2717,7 +2777,7 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
 
         su2double coordReflected[3];
         GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                 geometry->nodes->GetCoord(iPoint), coordReflected);
+                                           geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetNormal(normal);
 
@@ -2738,22 +2798,20 @@ void CAdjEulerSolver::BCSupersonicInlet(CGeometry *geometry, CSolver **solverCon
 
         linSysRes.SubtractBlock(iPoint, residualI);
 
-        if (implicit)
-          jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+        if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
       }
     }
   }
 
   /*--- Free locally allocated memory ---*/
 
-  delete [] normal;
-  delete [] psiDomain; delete [] psiInlet;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiInlet;
 }
 
-void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverContainer,
-                                          CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCSupersonicOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                         CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint, pointNormal;
@@ -2764,7 +2822,8 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
   string markerTag = config->GetMarkerAllTagBound(marker);
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiOutlet = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiOutlet = new su2double[nVar];
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -2774,7 +2833,6 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
     /*--- Check that the node belongs to the domain (i.e., not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -2791,13 +2849,11 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
 
       /*--- Adjoint flow solution at the boundary ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-      psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Construct the flow & adjoint states at the inlet ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-      psiOutlet[iVar] = 0.0;
+      for (iVar = 0; iVar < nVar; iVar++) psiOutlet[iVar] = 0.0;
 
       /*--- Set the flow and adjoint states in the solver ---*/
 
@@ -2807,13 +2863,11 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
       /*--- Grid Movement ---*/
 
       if (gridMovement)
-      convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint),
-                                geometry->nodes->GetGridVel(iPoint));
+        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
       /*--- Compute the residual using an upwind scheme ---*/
 
-      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj,
-                                     jacobianJi, jacobianJj, config);
+      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
       /*--- Add and Subtract Residual ---*/
 
@@ -2821,13 +2875,11 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-      jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
 
       /*--- Viscous residual contribution (check again, pointNormal was not being initialized before) ---*/
 
       if (config->GetViscous()) {
-
         /*--- Index of the closest interior node ---*/
 
         pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
@@ -2836,7 +2888,7 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
 
         su2double coordReflected[3];
         GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                 geometry->nodes->GetCoord(iPoint), coordReflected);
+                                           geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetNormal(normal);
 
@@ -2857,27 +2909,25 @@ void CAdjEulerSolver::BCSupersonicOutlet(CGeometry *geometry, CSolver **solverCo
 
         linSysRes.SubtractBlock(iPoint, residualI);
 
-        if (implicit)
-          jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+        if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
       }
     }
   }
 
   /*--- Free locally allocated memory ---*/
 
-  delete [] normal;
-  delete [] psiDomain; delete [] psiOutlet;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiOutlet;
 }
 
-void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                              CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint, pointNormal;
-  su2double velocity[3], bcn, phin, area, unitNormal[3],
-  projGridVel, *gridVel;
+  su2double velocity[3], bcn, phin, area, unitNormal[3], projGridVel, *gridVel;
   su2double *vInlet, *vDomain, *normal, *psiDomain, *psiInlet;
 
   InletType kindInlet = config->GetKindInlet();
@@ -2886,7 +2936,8 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
   string markerTag = config->GetMarkerAllTagBound(marker);
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiInlet = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiInlet = new su2double[nVar];
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -2896,7 +2947,6 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
     /*--- Check that the node belongs to the domain (i.e., not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -2905,8 +2955,7 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
 
       area = GeometryToolbox::Norm(nDim, normal);
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        unitNormal[iDim] = normal[iDim]/area;
+      for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
 
       /*--- Allocate the value at the inlet ---*/
 
@@ -2918,8 +2967,7 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
 
       /*--- Adjoint flow solution at the boundary ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Construct the flow & adjoint states at the inlet ---*/
 
@@ -2930,55 +2978,51 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
          depends on whether total conditions or mass flow are specified. ---*/
 
       switch (kindInlet) {
+        /*--- Total properties have been specified at the inlet. ---*/
+        case InletType::TOTAL_CONDITIONS:
 
-      /*--- Total properties have been specified at the inlet. ---*/
-      case InletType::TOTAL_CONDITIONS:
+          /*--- Adjoint solution at the inlet. Set to zero for now
+               but should be replaced with derived expression for this type of
+               inlet. ---*/
+          for (iVar = 0; iVar < nVar; iVar++) psiInlet[iVar] = 0.0;
 
-        /*--- Adjoint solution at the inlet. Set to zero for now
-             but should be replaced with derived expression for this type of
-             inlet. ---*/
-        for (iVar = 0; iVar < nVar; iVar++)
-          psiInlet[iVar] = 0.0;
+          break;
 
-        break;
+          /*--- Mass flow has been specified at the inlet. ---*/
+        case InletType::MASS_FLOW:
 
-        /*--- Mass flow has been specified at the inlet. ---*/
-      case InletType::MASS_FLOW:
-
-        /*--- Get primitives from current inlet state. ---*/
-        for (iDim = 0; iDim < nDim; iDim++)
-          velocity[iDim] = solverContainer[FLOW_SOL]->GetNodes()->GetVelocity(iPoint, iDim);
-
-        /*--- Retrieve current adjoint solution values at the boundary ---*/
-        for (iVar = 0; iVar < nVar; iVar++)
-          psiInlet[iVar] = nodes->GetSolution(iPoint,iVar);
-
-        /*--- Some terms needed for the adjoint BC ---*/
-        bcn = 0.0; phin = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++) {
-          bcn  -= (gamma/gammaMinusOne)*velocity[iDim]*unitNormal[iDim];
-          phin += psiDomain[iDim+1]*unitNormal[iDim];
-        }
-
-        /*--- Extra boundary term for grid movement ---*/
-        if (gridMovement) {
-          projGridVel = 0.0;
-          gridVel = geometry->nodes->GetGridVel(iPoint);
+          /*--- Get primitives from current inlet state. ---*/
           for (iDim = 0; iDim < nDim; iDim++)
-            projGridVel += gridVel[iDim]*unitNormal[iDim];
-          bcn -= (1.0/gammaMinusOne)*projGridVel;
-        }
+            velocity[iDim] = solverContainer[FLOW_SOL]->GetNodes()->GetVelocity(iPoint, iDim);
 
-        /*--- Impose value for PsiE based on hand-derived expression. ---*/
-        psiInlet[nVar-1] = -phin*(1.0/bcn);
+          /*--- Retrieve current adjoint solution values at the boundary ---*/
+          for (iVar = 0; iVar < nVar; iVar++) psiInlet[iVar] = nodes->GetSolution(iPoint, iVar);
 
-        break;
+          /*--- Some terms needed for the adjoint BC ---*/
+          bcn = 0.0;
+          phin = 0.0;
+          for (iDim = 0; iDim < nDim; iDim++) {
+            bcn -= (gamma / gammaMinusOne) * velocity[iDim] * unitNormal[iDim];
+            phin += psiDomain[iDim + 1] * unitNormal[iDim];
+          }
 
-      default:
-        SU2_MPI::Error("Unsupported INLET_TYPE.", CURRENT_FUNCTION);
-        break;
+          /*--- Extra boundary term for grid movement ---*/
+          if (gridMovement) {
+            projGridVel = 0.0;
+            gridVel = geometry->nodes->GetGridVel(iPoint);
+            for (iDim = 0; iDim < nDim; iDim++) projGridVel += gridVel[iDim] * unitNormal[iDim];
+            bcn -= (1.0 / gammaMinusOne) * projGridVel;
+          }
+
+          /*--- Impose value for PsiE based on hand-derived expression. ---*/
+          psiInlet[nVar - 1] = -phin * (1.0 / bcn);
+
+          break;
+
+        default:
+          SU2_MPI::Error("Unsupported INLET_TYPE.", CURRENT_FUNCTION);
+          break;
       }
-
 
       /*--- Set the flow and adjoint states in the solver ---*/
 
@@ -2988,13 +3032,11 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
       /*--- Grid Movement ---*/
 
       if (gridMovement)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint),
-                                  geometry->nodes->GetGridVel(iPoint));
+        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
       /*--- Compute the residual using an upwind scheme ---*/
 
-      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj,
-                                     jacobianJi, jacobianJj, config);
+      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
       /*--- Add and Subtract Residual ---*/
 
@@ -3002,8 +3044,7 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
 
       /*--- Viscous residual contribution, it doesn't work ---*/
 
@@ -3016,7 +3057,7 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
 
         su2double coordReflected[3];
         GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                 geometry->nodes->GetCoord(iPoint), coordReflected);
+                                           geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetNormal(normal);
 
@@ -3037,49 +3078,47 @@ void CAdjEulerSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CN
 
         linSysRes.SubtractBlock(iPoint, residualI);
 
-        if (implicit)
-          jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+        if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
       }
     }
   }
 
   /*--- Free locally allocated memory ---*/
 
-  delete [] normal;
-  delete [] psiDomain; delete [] psiInlet;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiInlet;
 }
 
-void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                               CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint, pointNormal;
-  su2double pressure=0.0, pExit=0.0,  velocity2 = 0.0, area=0.0, density=0.0,
-      vn = 0.0, soundSpeed = 0.0, vnExit=0.0, projGridVel = 0.0,
-      riemann=0.0, entropy=0.0, vnRel=0.0;
+  su2double pressure = 0.0, pExit = 0.0, velocity2 = 0.0, area = 0.0, density = 0.0, vn = 0.0, soundSpeed = 0.0,
+            vnExit = 0.0, projGridVel = 0.0, riemann = 0.0, entropy = 0.0, vnRel = 0.0;
   su2double velocity[3], unitNormal[3];
   su2double *vOutlet, *vDomain, *psiDomain, *psiOutlet, *normal;
-  su2double a1=0.0, a2=0.0; /*Placeholder terms to simplify expressions/ repeated terms*/
+  su2double a1 = 0.0, a2 = 0.0; /*Placeholder terms to simplify expressions/ repeated terms*/
   /*Gradient terms for the generalized boundary */
-  su2double densityGradient=0.0, pressureGradient=0.0, velocityGradient=0.0;
+  su2double densityGradient = 0.0, pressureGradient = 0.0, velocityGradient = 0.0;
 
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
-  bool gridMovement  = config->GetGridMovement();
+  bool gridMovement = config->GetGridMovement();
   su2double weightObjFunc = 1.0;
   string markerTag = config->GetMarkerAllTagBound(marker);
   string monitoringTag;
-  unsigned short jMarker=0, iMarkerMonitoring=0;
+  unsigned short jMarker = 0, iMarkerMonitoring = 0;
 
-  psiDomain = new su2double [nVar]; psiOutlet = new su2double [nVar];
+  psiDomain = new su2double[nVar];
+  psiOutlet = new su2double[nVar];
   normal = new su2double[nDim];
 
   /*--- Identify marker monitoring index ---*/
   for (jMarker = 0; jMarker < config->GetnMarkerMonitoring(); jMarker++) {
     monitoringTag = config->GetMarkerMonitoringTagBound(jMarker);
-    if (monitoringTag==markerTag)
-      iMarkerMonitoring = jMarker;
+    if (monitoringTag == markerTag) iMarkerMonitoring = jMarker;
   }
 
   weightObjFunc = config->GetWeightObjFunc(iMarkerMonitoring);
@@ -3092,7 +3131,6 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
     /*--- If the node belong to the domain ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -3101,8 +3139,7 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
 
       area = GeometryToolbox::Norm(nDim, normal);
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        unitNormal[iDim] = normal[iDim]/area;
+      for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
 
       /*--- Set the normal point ---*/
 
@@ -3110,7 +3147,7 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
 
       su2double coordReflected[3];
       GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                               geometry->nodes->GetCoord(iPoint), coordReflected);
+                                         geometry->nodes->GetCoord(iPoint), coordReflected);
       convNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
 
       /*--- Allocate the value at the outlet ---*/
@@ -3123,35 +3160,34 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
 
       /*--- Adjoint flow solution at the boundary ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Construct the flow & adjoint states at the outlet ---*/
 
       /*--- Retrieve the specified back pressure for this outlet, Non-dim. the inputs if necessary. ---*/
 
       pExit = config->GetOutletPressure(markerTag);
-      pExit = pExit/config->GetPressureRef();
+      pExit = pExit / config->GetPressureRef();
 
       /*--- Check whether the flow is supersonic at the exit. The type
          of boundary update depends on this. ---*/
 
-      density = vDomain[nDim+2];
-      velocity2 = 0.0; vn = 0.0;
+      density = vDomain[nDim + 2];
+      velocity2 = 0.0;
+      vn = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        velocity[iDim] = vDomain[iDim+1];
-        velocity2 += velocity[iDim]*velocity[iDim];
-        vn += velocity[iDim]*unitNormal[iDim];
+        velocity[iDim] = vDomain[iDim + 1];
+        velocity2 += velocity[iDim] * velocity[iDim];
+        vn += velocity[iDim] * unitNormal[iDim];
       }
       /*--- Extra boundary term for grid movement ---*/
       if (gridMovement) {
-        su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-        for (iDim = 0; iDim < nDim; iDim++)
-          projGridVel += gridVel[iDim]*unitNormal[iDim];
+        su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+        for (iDim = 0; iDim < nDim; iDim++) projGridVel += gridVel[iDim] * unitNormal[iDim];
       }
 
-      pressure = vDomain[nDim+1];
-      soundSpeed = sqrt(pressure*gamma/density);
+      pressure = vDomain[nDim + 1];
+      soundSpeed = sqrt(pressure * gamma / density);
 
       /*--- Set Adjoint variables to 0 initially ---*/
       for (iVar = 0; iVar < nVar; iVar++) {
@@ -3161,111 +3197,113 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
       if (vn > soundSpeed) {
         /*--- Objective-dependent additions to energy term ---*/
         vnExit = vn; /* vnExit comes from Reiman conditions in subsonic case*/
-        vnRel = vnExit-projGridVel;
+        vnRel = vnExit - projGridVel;
         /* Repeated term */
-        a1 = gammaMinusOne/(vnRel*vnRel-soundSpeed*soundSpeed);
+        a1 = gammaMinusOne / (vnRel * vnRel - soundSpeed * soundSpeed);
 
         switch (config->GetKindObjFunc(iMarkerMonitoring)) {
-        case SURFACE_TOTAL_PRESSURE:
-          /*--- Total pressure term. NOTE: this is AREA averaged
-           * Additional terms are added later (as they are common between subsonic,
-           * supersonic equations) ---*/
-          velocity2  = 0.0;
-          for (iDim = 0; iDim < nDim; iDim++) {
-            velocity2 += velocity[iDim]*velocity[iDim];
-          }
-          a2 = pressure*(gamma/gammaMinusOne)*pow((1.0+gammaMinusOne*density*velocity2/(2.0*gamma*pressure)),1.0/gammaMinusOne);
-          densityGradient = a2*(gammaMinusOne*velocity2/(2.0*gamma*pressure));
-          velocityGradient = 0.0;
-          for (iDim=0; iDim<nDim; iDim++)
-            velocityGradient+=a2*gammaMinusOne*density/(gamma*pressure)*velocity[iDim]*unitNormal[iDim];
-          pressureGradient = a2*(-gammaMinusOne*density*velocity2/(2.0*gamma*pow(pressure,2.0)))+pow((1.0+gammaMinusOne*density*velocity2/(2.0*gamma*pressure)),(gamma/gammaMinusOne));
-          psiOutlet[nDim+1]+=weightObjFunc*a1*(densityGradient/vnRel+pressureGradient*vnRel-velocityGradient/density);
-          break;
-        case SURFACE_STATIC_PRESSURE:
-          /*area averaged static pressure*/
-          /*--- Note: further terms are NOT added later for this case, only energy term is modified ---*/
-          psiOutlet[nDim+1]+=weightObjFunc*(a1*vnExit);
-          break;
-        default:
-          break;
+          case SURFACE_TOTAL_PRESSURE:
+            /*--- Total pressure term. NOTE: this is AREA averaged
+             * Additional terms are added later (as they are common between subsonic,
+             * supersonic equations) ---*/
+            velocity2 = 0.0;
+            for (iDim = 0; iDim < nDim; iDim++) {
+              velocity2 += velocity[iDim] * velocity[iDim];
+            }
+            a2 = pressure * (gamma / gammaMinusOne) *
+                 pow((1.0 + gammaMinusOne * density * velocity2 / (2.0 * gamma * pressure)), 1.0 / gammaMinusOne);
+            densityGradient = a2 * (gammaMinusOne * velocity2 / (2.0 * gamma * pressure));
+            velocityGradient = 0.0;
+            for (iDim = 0; iDim < nDim; iDim++)
+              velocityGradient += a2 * gammaMinusOne * density / (gamma * pressure) * velocity[iDim] * unitNormal[iDim];
+            pressureGradient =
+                a2 * (-gammaMinusOne * density * velocity2 / (2.0 * gamma * pow(pressure, 2.0))) +
+                pow((1.0 + gammaMinusOne * density * velocity2 / (2.0 * gamma * pressure)), (gamma / gammaMinusOne));
+            psiOutlet[nDim + 1] +=
+                weightObjFunc * a1 * (densityGradient / vnRel + pressureGradient * vnRel - velocityGradient / density);
+            break;
+          case SURFACE_STATIC_PRESSURE:
+            /*area averaged static pressure*/
+            /*--- Note: further terms are NOT added later for this case, only energy term is modified ---*/
+            psiOutlet[nDim + 1] += weightObjFunc * (a1 * vnExit);
+            break;
+          default:
+            break;
         }
       } else {
         /*---Subsonic Case: Psi-rho E term from volume, objective-specific terms which are common
-           * between subsonic and supersonic cases are added later  ---*/
+         * between subsonic and supersonic cases are added later  ---*/
         /*--- Compute riemann constant ---*/
-        entropy = pressure*pow(1.0/density, gamma);
-        riemann = vn + 2.0*soundSpeed/gammaMinusOne;
+        entropy = pressure * pow(1.0 / density, gamma);
+        riemann = vn + 2.0 * soundSpeed / gammaMinusOne;
 
         /*--- Compute the new fictious state at the outlet ---*/
-        density    = pow(pExit/entropy,1.0/gamma);
-        soundSpeed = sqrt(gamma*pExit/density);
-        vnExit    = riemann - 2.0*soundSpeed/gammaMinusOne;
+        density = pow(pExit / entropy, 1.0 / gamma);
+        soundSpeed = sqrt(gamma * pExit / density);
+        vnExit = riemann - 2.0 * soundSpeed / gammaMinusOne;
         /*--- Update velocity terms ---*/
-        vnRel  = vnExit-projGridVel;
+        vnRel = vnExit - projGridVel;
 
-        velocity2  = 0.0;
+        velocity2 = 0.0;
         for (iDim = 0; iDim < nDim; iDim++) {
-          velocity[iDim] = velocity[iDim] + (vnExit-vn)*unitNormal[iDim];
-          velocity2 += velocity[iDim]*velocity[iDim];
+          velocity[iDim] = velocity[iDim] + (vnExit - vn) * unitNormal[iDim];
+          velocity2 += velocity[iDim] * velocity[iDim];
         }
 
         /*--- Extra boundary term for grid movement ---*/
 
         if (gridMovement) {
           projGridVel = 0.0;
-          su2double *gridVel = geometry->nodes->GetGridVel(iPoint);
-          for (iDim = 0; iDim < nDim; iDim++)
-            projGridVel += gridVel[iDim]*unitNormal[iDim];
+          su2double* gridVel = geometry->nodes->GetGridVel(iPoint);
+          for (iDim = 0; iDim < nDim; iDim++) projGridVel += gridVel[iDim] * unitNormal[iDim];
         }
 
         /*--- Impose values for PsiRho & Phi using PsiE from domain. ---*/
 
-        psiOutlet[nVar-1] = psiDomain[nVar-1];
-
+        psiOutlet[nVar - 1] = psiDomain[nVar - 1];
       }
 
-        /*--- When psiOutlet[nVar-1] is not 0, the other terms of psiOutlet must be updated
-    This occurs when subsonic, or for certain objective functions ---*/
-        if ( psiOutlet[nVar-1] !=0.0 ) {
-          /*--- Shorthand for repeated term in the boundary conditions ---*/
-          a1 = 0.0;
-          if (vn!=0.0)
-            a1 = soundSpeed*soundSpeed/gammaMinusOne/vn;
-          psiOutlet[0] += psiOutlet[nVar-1]*(velocity2*0.5+vnRel*a1);
-          for (iDim = 0; iDim < nDim; iDim++) {
-            psiOutlet[iDim+1] += -psiOutlet[nVar-1]*(a1*unitNormal[iDim] + velocity[iDim]);
-          }
+      /*--- When psiOutlet[nVar-1] is not 0, the other terms of psiOutlet must be updated
+  This occurs when subsonic, or for certain objective functions ---*/
+      if (psiOutlet[nVar - 1] != 0.0) {
+        /*--- Shorthand for repeated term in the boundary conditions ---*/
+        a1 = 0.0;
+        if (vn != 0.0) a1 = soundSpeed * soundSpeed / gammaMinusOne / vn;
+        psiOutlet[0] += psiOutlet[nVar - 1] * (velocity2 * 0.5 + vnRel * a1);
+        for (iDim = 0; iDim < nDim; iDim++) {
+          psiOutlet[iDim + 1] += -psiOutlet[nVar - 1] * (a1 * unitNormal[iDim] + velocity[iDim]);
         }
-
+      }
 
       /*--- Add terms for objective functions where additions are needed outside the energy term
        *     Terms which are added to the energy term are taken care of in the supersonic section above ---*/
       switch (config->GetKindObjFunc(iMarkerMonitoring)) {
-      case SURFACE_MASSFLOW:
-        psiOutlet[0]+=weightObjFunc;
-        break;
-      case SURFACE_TOTAL_PRESSURE:
-        /*--- For total pressure objective function. NOTE: this is AREA averaged term---*/
-        velocity2  = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++)
-          velocity2 += velocity[iDim]*velocity[iDim];
-        if (vnExit !=0.0) {
-          a2 = pressure*(gamma/gammaMinusOne)*pow((1.0+gammaMinusOne*density*velocity2/(2.0*gamma*pressure)),1.0/(gammaMinusOne));
-          densityGradient = a2*(gammaMinusOne*velocity2/(2.0*gamma*pressure));
-          velocityGradient=a2*gammaMinusOne*density/(gamma*pressure); // re-using variable as the constant multiplying V[i] for dj/dvi
-          psiOutlet[0]+=weightObjFunc*(densityGradient*2.0/vnExit);
-          for (iDim=0; iDim<nDim; iDim++) {
-            psiOutlet[0]-=weightObjFunc*(velocityGradient*velocity[iDim]*velocity[iDim]/(density*vnExit));
-            psiOutlet[iDim+1] += weightObjFunc*(velocityGradient*velocity[iDim]/(density*vnExit) - unitNormal[iDim]*densityGradient/(vnExit*vnExit));
+        case SURFACE_MASSFLOW:
+          psiOutlet[0] += weightObjFunc;
+          break;
+        case SURFACE_TOTAL_PRESSURE:
+          /*--- For total pressure objective function. NOTE: this is AREA averaged term---*/
+          velocity2 = 0.0;
+          for (iDim = 0; iDim < nDim; iDim++) velocity2 += velocity[iDim] * velocity[iDim];
+          if (vnExit != 0.0) {
+            a2 = pressure * (gamma / gammaMinusOne) *
+                 pow((1.0 + gammaMinusOne * density * velocity2 / (2.0 * gamma * pressure)), 1.0 / (gammaMinusOne));
+            densityGradient = a2 * (gammaMinusOne * velocity2 / (2.0 * gamma * pressure));
+            velocityGradient = a2 * gammaMinusOne * density /
+                               (gamma * pressure);  // re-using variable as the constant multiplying V[i] for dj/dvi
+            psiOutlet[0] += weightObjFunc * (densityGradient * 2.0 / vnExit);
+            for (iDim = 0; iDim < nDim; iDim++) {
+              psiOutlet[0] -= weightObjFunc * (velocityGradient * velocity[iDim] * velocity[iDim] / (density * vnExit));
+              psiOutlet[iDim + 1] += weightObjFunc * (velocityGradient * velocity[iDim] / (density * vnExit) -
+                                                      unitNormal[iDim] * densityGradient / (vnExit * vnExit));
+            }
           }
-        }
-        break;
-      case SURFACE_STATIC_PRESSURE:
-        /*0.0*/
-        break;
-      default:
-        break;
+          break;
+        case SURFACE_STATIC_PRESSURE:
+          /*0.0*/
+          break;
+        default:
+          break;
       }
 
       /*--- Set the flow and adjoint states in the solver ---*/
@@ -3276,11 +3314,9 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
       /*--- Grid Movement ---*/
 
       if (gridMovement)
-        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint),
-            geometry->nodes->GetGridVel(iPoint));
+        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
-      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj,
-          jacobianJi, jacobianJj, config);
+      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
       /*--- Add and Subtract Residual ---*/
 
@@ -3288,22 +3324,20 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
 
       /*--- Viscous residual contribution, it doesn't work ---*/
 
       if (config->GetViscous()) {
-
         /*--- Set laminar and eddy viscosity at the infinity ---*/
-        vOutlet[nDim+5] = solverContainer[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
-        vOutlet[nDim+6] = solverContainer[FLOW_SOL]->GetNodes()->GetEddyViscosity(iPoint);
+        vOutlet[nDim + 5] = solverContainer[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint);
+        vOutlet[nDim + 6] = solverContainer[FLOW_SOL]->GetNodes()->GetEddyViscosity(iPoint);
 
         /*--- Points in edge, coordinates and normal vector---*/
         viscNumerics->SetNormal(normal);
         su2double coordReflected[3];
         GeometryToolbox::PointPointReflect(nDim, geometry->nodes->GetCoord(pointNormal),
-                                                 geometry->nodes->GetCoord(iPoint), coordReflected);
+                                           geometry->nodes->GetCoord(iPoint), coordReflected);
         viscNumerics->SetCoord(geometry->nodes->GetCoord(iPoint), coordReflected);
 
         /*--- Conservative variables w/o reconstruction and adjoint variables w/o reconstruction---*/
@@ -3314,7 +3348,8 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
         /*--- Turbulent kinetic energy ---*/
 
         if (config->GetKindTurbModel() == TurbModel::SST)
-          viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint,0), solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint,0));
+          viscNumerics->SetTurbKineticEnergy(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0),
+                                             solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint, 0));
 
         /*--- Gradient and limiter of Adjoint Variables ---*/
 
@@ -3328,25 +3363,24 @@ void CAdjEulerSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer, C
 
         linSysRes.SubtractBlock(iPoint, residualI);
 
-        if (implicit)
-          jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+        if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
       }
     }
   }
 
   /*--- Free locally allocated memory ---*/
 
-  delete [] normal;
-  delete [] psiDomain; delete [] psiOutlet;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiOutlet;
 }
 
-void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCEngineInflow(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  su2double *normal, *vDomain, *vInflow, *psiDomain, *psiInflow, pFan, velocity[3],
-  velocity2, density, vn, unitNormal[3], area, a1;
+  su2double *normal, *vDomain, *vInflow, *psiDomain, *psiInflow, pFan, velocity[3], velocity2, density, vn,
+      unitNormal[3], area, a1;
   unsigned short iVar, iDim;
   unsigned long iVertex, iPoint;
 
@@ -3354,18 +3388,17 @@ void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContai
   string markerTag = config->GetMarkerAllTagBound(marker);
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiInflow = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiInflow = new su2double[nVar];
 
   /*--- Loop over all the vertices ---*/
 
   for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- If the node belong to the domain ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -3374,8 +3407,7 @@ void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContai
 
       area = GeometryToolbox::Norm(nDim, normal);
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        unitNormal[iDim] = normal[iDim]/area;
+      for (iDim = 0; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
 
       /*--- Allocate the value at the inflow ---*/
 
@@ -3387,19 +3419,19 @@ void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContai
 
       /*--- Adjoint flow solution at the boundary ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Subsonic flow is assumed, note that there is no non-dimensionalization. ---*/
 
       pFan = config->GetInflowPressure(markerTag);
 
-      density = vDomain[nDim+2];
-      velocity2 = 0.0; vn = 0.0;
+      density = vDomain[nDim + 2];
+      velocity2 = 0.0;
+      vn = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        velocity[iDim] = vDomain[iDim+1];
-        velocity2 += velocity[iDim]*velocity[iDim];
-        vn += velocity[iDim]*unitNormal[iDim];
+        velocity[iDim] = vDomain[iDim + 1];
+        velocity2 += velocity[iDim] * velocity[iDim];
+        vn += velocity[iDim] * unitNormal[iDim];
       }
 
       /*---Subsonic Case(s) using Riemann invariants ---*/
@@ -3424,15 +3456,15 @@ void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContai
 
       /*--- Shorthand for repeated term in the boundary conditions ---*/
 
-      a1 = sqrt(gamma*pFan/density)/(gammaMinusOne);
+      a1 = sqrt(gamma * pFan / density) / (gammaMinusOne);
 
       /*--- Impose values for PsiRho & Phi using PsiE from domain. ---*/
 
-      psiInflow[nVar-1] = psiDomain[nVar-1];
-      psiInflow[0] = 0.5*psiInflow[nVar-1]*velocity2;
+      psiInflow[nVar - 1] = psiDomain[nVar - 1];
+      psiInflow[0] = 0.5 * psiInflow[nVar - 1] * velocity2;
       for (iDim = 0; iDim < nDim; iDim++) {
-        psiInflow[0]   += psiInflow[nVar-1]*a1*velocity[iDim]*unitNormal[iDim];
-        psiInflow[iDim+1] = -psiInflow[nVar-1]*(a1*unitNormal[iDim] + velocity[iDim]);
+        psiInflow[0] += psiInflow[nVar - 1] * a1 * velocity[iDim] * unitNormal[iDim];
+        psiInflow[iDim + 1] = -psiInflow[nVar - 1] * (a1 * unitNormal[iDim] + velocity[iDim]);
       }
 
       /*--- Set the flow and adjoint states in the solver ---*/
@@ -3442,8 +3474,7 @@ void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContai
 
       /*--- Compute the residual ---*/
 
-      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj,
-                                     jacobianJi, jacobianJj, config);
+      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
       /*--- Add and Subtract Residual ---*/
 
@@ -3451,21 +3482,19 @@ void CAdjEulerSolver::BCEngineInflow(CGeometry *geometry, CSolver **solverContai
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
     }
   }
 
   /*--- Free locally allocated memory ---*/
 
-  delete [] normal;
-  delete [] psiDomain;
-  delete [] psiInflow;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiInflow;
 }
 
-void CAdjEulerSolver::BCEngineExhaust(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCEngineExhaust(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, iPoint, pointNormal;
@@ -3476,7 +3505,8 @@ void CAdjEulerSolver::BCEngineExhaust(CGeometry *geometry, CSolver **solverConta
   string markerTag = config->GetMarkerAllTagBound(marker);
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiExhaust = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiExhaust = new su2double[nVar];
 
   /*--- Loop over all the vertices on this boundary marker ---*/
 
@@ -3486,7 +3516,6 @@ void CAdjEulerSolver::BCEngineExhaust(CGeometry *geometry, CSolver **solverConta
     /*--- Check that the node belongs to the domain (i.e., not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -3507,15 +3536,13 @@ void CAdjEulerSolver::BCEngineExhaust(CGeometry *geometry, CSolver **solverConta
 
       /*--- Adjoint flow solution at the boundary ---*/
 
-      for (iVar = 0; iVar < nVar; iVar++)
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
+      for (iVar = 0; iVar < nVar; iVar++) psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
 
       /*--- Adjoint flow solution at the exhaust (this should be improved using characteristics bc) ---*/
 
       psiExhaust[0] = 0.0;
-      for (iDim = 0; iDim < nDim; iDim++)
-        psiExhaust[iDim+1] = nodes->GetSolution(pointNormal,iDim+1);
-      psiExhaust[nDim+1] = 0.0;
+      for (iDim = 0; iDim < nDim; iDim++) psiExhaust[iDim + 1] = nodes->GetSolution(pointNormal, iDim + 1);
+      psiExhaust[nDim + 1] = 0.0;
 
       /*--- Set the flow and adjoint states in the solver ---*/
 
@@ -3532,18 +3559,17 @@ void CAdjEulerSolver::BCEngineExhaust(CGeometry *geometry, CSolver **solverConta
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
     }
   }
 
-  delete [] normal;
-  delete [] psiDomain; delete [] psiExhaust;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiExhaust;
 }
 
-void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCActDiskInlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                     CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   su2double *normal, *vDomain, *vInlet, *psiDomain, *psiInlet;
@@ -3553,12 +3579,12 @@ void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContai
   bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   normal = new su2double[nDim];
-  psiDomain = new su2double[nVar]; psiInlet = new su2double[nVar];
+  psiDomain = new su2double[nVar];
+  psiInlet = new su2double[nVar];
 
   /*--- Loop over all the vertices ---*/
 
   for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     globalIndexInlet = solverContainer[FLOW_SOL]->GetDonorGlobalIndex(marker, iVertex);
 
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
@@ -3567,7 +3593,6 @@ void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContai
     /*--- If the node belong to the domain ---*/
 
     if ((geometry->nodes->GetDomain(iPoint)) && (globalIndex != globalIndexInlet)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -3585,8 +3610,8 @@ void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContai
       /*--- Adjoint flow solution at the boundary ---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
-        psiInlet[iVar] =  0.0;// nodes->GetSolution(iPoint,iVar);
+        psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
+        psiInlet[iVar] = 0.0;  // nodes->GetSolution(iPoint,iVar);
       }
 
 #ifdef CHECK
@@ -3594,52 +3619,52 @@ void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContai
 
       Area = GeometryToolbox::Norm(nDim, normal);
 
-      for (iDim = 0; iDim < nDim; iDim++)
-        UnitNormal[iDim] = normal[iDim]/Area;
+      for (iDim = 0; iDim < nDim; iDim++) UnitNormal[iDim] = normal[iDim] / Area;
 
       /*--- Subsonic flow is assumed, note that there is no non-dimensionalization. ---*/
 
-      P_Fan = vDomain[nDim+1] ;
+      P_Fan = vDomain[nDim + 1];
 
-      Density = vDomain[nDim+2];
-      Velocity2 = 0.0; Vn = 0.0;
+      Density = vDomain[nDim + 2];
+      Velocity2 = 0.0;
+      Vn = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        Velocity[iDim] = vDomain[iDim+1];
-        Velocity2 += Velocity[iDim]*Velocity[iDim];
-        Vn += Velocity[iDim]*UnitNormal[iDim];
+        Velocity[iDim] = vDomain[iDim + 1];
+        Velocity2 += Velocity[iDim] * Velocity[iDim];
+        Vn += Velocity[iDim] * UnitNormal[iDim];
       }
 
       /*---Subsonic Case(s) using Riemann invariants ---*/
 
-      Pressure = vDomain[nDim+1];
-      SoundSpeed = sqrt(Pressure*Gamma/Density);
+      Pressure = vDomain[nDim + 1];
+      SoundSpeed = sqrt(Pressure * Gamma / Density);
 
-      Entropy = Pressure*pow(1.0/Density, Gamma);
-      Riemann = Vn + 2.0*SoundSpeed/Gamma_Minus_One;
+      Entropy = Pressure * pow(1.0 / Density, Gamma);
+      Riemann = Vn + 2.0 * SoundSpeed / Gamma_Minus_One;
 
       /*--- Compute (Vn - Ubn).n term for use in the BC.
        Compute the new fictious state at the outlet ---*/
 
-      Density    = pow(P_Fan/Entropy,1.0/Gamma);
-      SoundSpeed = sqrt(Gamma*P_Fan/Density);
-      Vn_Fan    = Riemann - 2.0*SoundSpeed/Gamma_Minus_One;
+      Density = pow(P_Fan / Entropy, 1.0 / Gamma);
+      SoundSpeed = sqrt(Gamma * P_Fan / Density);
+      Vn_Fan = Riemann - 2.0 * SoundSpeed / Gamma_Minus_One;
 
-      Velocity2  = 0.0;
+      Velocity2 = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        Velocity[iDim] = Velocity[iDim] + (Vn_Fan-Vn)*UnitNormal[iDim];
-        Velocity2 += Velocity[iDim]*Velocity[iDim];
+        Velocity[iDim] = Velocity[iDim] + (Vn_Fan - Vn) * UnitNormal[iDim];
+        Velocity2 += Velocity[iDim] * Velocity[iDim];
       }
 
       /*--- Impose values for PsiRho & Phi using PsiE from domain. ---*/
 
-      psiInlet[nVar-1] = psiDomain[nVar-1];
+      psiInlet[nVar - 1] = psiDomain[nVar - 1];
 
-      a1 = SoundSpeed*SoundSpeed/Gamma_Minus_One/Vn;
+      a1 = SoundSpeed * SoundSpeed / Gamma_Minus_One / Vn;
 
-      psiInlet[0] = psiInlet[nVar-1]*(Velocity2*0.5+Vn_Fan*a1);
-      psiInlet[iDim+1] = 0.0;
+      psiInlet[0] = psiInlet[nVar - 1] * (Velocity2 * 0.5 + Vn_Fan * a1);
+      psiInlet[iDim + 1] = 0.0;
       for (iDim = 0; iDim < nDim; iDim++) {
-        psiInlet[iDim+1] += -psiInlet[nVar-1]*(a1*UnitNormal[iDim] + Velocity[iDim]);
+        psiInlet[iDim + 1] += -psiInlet[nVar - 1] * (a1 * UnitNormal[iDim] + Velocity[iDim]);
       }
 
 #endif
@@ -3651,8 +3676,7 @@ void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContai
 
       /*--- Compute the residual ---*/
 
-      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj,
-                                     jacobianJi, jacobianJj, config);
+      convNumerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
       /*--- Add and Subtract Residual ---*/
 
@@ -3660,21 +3684,19 @@ void CAdjEulerSolver::BCActDiskInlet(CGeometry *geometry, CSolver **solverContai
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
     }
   }
 
   /*--- Free locally allocated memory ---*/
 
-  delete [] normal;
-  delete [] psiDomain;
-  delete [] psiInlet;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiInlet;
 }
 
-void CAdjEulerSolver::BCActDiskOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
+void CAdjEulerSolver::BCActDiskOutlet(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                      CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iVertex, iPoint, globalIndexInlet, globalIndex;
@@ -3690,7 +3712,6 @@ void CAdjEulerSolver::BCActDiskOutlet(CGeometry *geometry, CSolver **solverConta
   /*--- Loop over all the vertices on this boundary marker ---*/
 
   for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
-
     globalIndexInlet = solverContainer[FLOW_SOL]->GetDonorGlobalIndex(marker, iVertex);
 
     iPoint = geometry->vertex[marker][iVertex]->GetNode();
@@ -3699,7 +3720,6 @@ void CAdjEulerSolver::BCActDiskOutlet(CGeometry *geometry, CSolver **solverConta
     /*--- Check that the node belongs to the domain (i.e., not a halo node) and to discard the perimeter ---*/
 
     if ((geometry->nodes->GetDomain(iPoint)) && (globalIndex != globalIndexInlet)) {
-
       /*--- normal vector for this vertex (negate for outward convention) ---*/
 
       geometry->vertex[marker][iVertex]->GetNormal(normal);
@@ -3717,8 +3737,8 @@ void CAdjEulerSolver::BCActDiskOutlet(CGeometry *geometry, CSolver **solverConta
       /*--- Adjoint flow solution at the boundary ---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        psiDomain[iVar] = nodes->GetSolution(iPoint,iVar);
-        psiOutlet[iVar] = 0.0; //nodes->GetSolution(iPoint,iVar);
+        psiDomain[iVar] = nodes->GetSolution(iPoint, iVar);
+        psiOutlet[iVar] = 0.0;  // nodes->GetSolution(iPoint,iVar);
       }
 
 #ifdef CHECK
@@ -3730,9 +3750,8 @@ void CAdjEulerSolver::BCActDiskOutlet(CGeometry *geometry, CSolver **solverConta
       /*--- Adjoint flow solution at the outlet (this should be improved using characteristics bc) ---*/
 
       psiOutlet[0] = 0.0;
-      for (iDim = 0; iDim < nDim; iDim++)
-        psiOutlet[iDim+1] = nodes->GetSolution(Point_Normal,iDim+1);
-      psiOutlet[nDim+1] = 0.0;
+      for (iDim = 0; iDim < nDim; iDim++) psiOutlet[iDim + 1] = nodes->GetSolution(Point_Normal, iDim + 1);
+      psiOutlet[nDim + 1] = 0.0;
 
 #endif
 
@@ -3751,27 +3770,23 @@ void CAdjEulerSolver::BCActDiskOutlet(CGeometry *geometry, CSolver **solverConta
 
       /*--- Implicit contribution to the residual ---*/
 
-      if (implicit)
-        jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
-
+      if (implicit) jacobian.SubtractBlock2Diag(iPoint, jacobianIi);
     }
-
   }
 
-  delete [] normal;
-  delete [] psiDomain;
-  delete [] psiOutlet;
-
+  delete[] normal;
+  delete[] psiDomain;
+  delete[] psiOutlet;
 }
 
-void CAdjEulerSolver::BCActDisk(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
-                                 CNumerics *viscNumerics, CConfig *config, unsigned short marker, bool inletSurface) {
+void CAdjEulerSolver::BCActDisk(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                CNumerics* viscNumerics, CConfig* config, unsigned short marker, bool inletSurface) {
   SU2_ZONE_SCOPED
-
 }
 
-void CAdjEulerSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iRKStep,
-                                           unsigned short iMesh, unsigned short runTimeEqSystem) {
+void CAdjEulerSolver::SetResidualDualTime(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                                          unsigned short iRKStep, unsigned short iMesh,
+                                          unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
   unsigned short iVar, jVar;
   unsigned long iPoint;
@@ -3782,10 +3797,9 @@ void CAdjEulerSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverC
 
   /*--- loop over points ---*/
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-
     /*--- Solution at time n-1, n and n+1 ---*/
     uTimeNM1 = nodes->GetSolutionTimeN1(iPoint);
-    uTimeN   = nodes->GetSolutionTimeN(iPoint);
+    uTimeN = nodes->GetSolutionTimeN(iPoint);
     uTimeNP1 = nodes->GetSolution(iPoint);
 
     /*--- Volume at time n-1 and n ---*/
@@ -3793,8 +3807,7 @@ void CAdjEulerSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverC
       volumeNM1 = geometry->nodes->GetVolumeNM1(iPoint);
       volumeN = geometry->nodes->GetVolumeN(iPoint);
       volumeNP1 = geometry->nodes->GetVolume(iPoint);
-    }
-    else {
+    } else {
       volumeNM1 = geometry->nodes->GetVolume(iPoint);
       volumeN = geometry->nodes->GetVolume(iPoint);
       volumeNP1 = geometry->nodes->GetVolume(iPoint);
@@ -3806,10 +3819,11 @@ void CAdjEulerSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverC
     /*--- Compute Residual ---*/
     for (iVar = 0; iVar < nVar; iVar++) {
       if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST)
-        residual[iVar] = ( uTimeNP1[iVar]*volumeNP1 - uTimeN[iVar]*volumeN ) / timeStep;
+        residual[iVar] = (uTimeNP1[iVar] * volumeNP1 - uTimeN[iVar] * volumeN) / timeStep;
       if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)
-        residual[iVar] = ( 3.0*uTimeNP1[iVar]*volumeNP1 - 4.0*uTimeN[iVar]*volumeN
-                          +  1.0*uTimeNM1[iVar]*volumeNM1 ) / (2.0*timeStep);
+        residual[iVar] =
+            (3.0 * uTimeNP1[iVar] * volumeNP1 - 4.0 * uTimeN[iVar] * volumeN + 1.0 * uTimeNM1[iVar] * volumeNM1) /
+            (2.0 * timeStep);
     }
 
     /*--- Add Residual ---*/
@@ -3817,37 +3831,33 @@ void CAdjEulerSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverC
 
     if (implicit) {
       for (iVar = 0; iVar < nVar; iVar++) {
-        for (jVar = 0; jVar < nVar; jVar++)
-          jacobianI[iVar][jVar] = 0.0;
+        for (jVar = 0; jVar < nVar; jVar++) jacobianI[iVar][jVar] = 0.0;
 
-        if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST)
-          jacobianI[iVar][iVar] = volumeNP1 / timeStep;
+        if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) jacobianI[iVar][iVar] = volumeNP1 / timeStep;
         if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)
-          jacobianI[iVar][iVar] = (volumeNP1*3.0)/(2.0*timeStep);
+          jacobianI[iVar][iVar] = (volumeNP1 * 3.0) / (2.0 * timeStep);
       }
       jacobian.AddBlock2Diag(iPoint, jacobianI);
     }
   }
-
 }
 
-void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
+void CAdjEulerSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/
   unsigned short iDim, iVar, iMesh;
   unsigned long index;
-  su2double *coord;
+  su2double* coord;
   string filename, restartFilename;
 
   /*--- Restart the solution from file information ---*/
 
-  filename         = config->GetSolutionAdjFileName();
+  filename = config->GetSolutionAdjFileName();
   restartFilename = config->GetObjFuncExtension(filename);
 
-  coord = new su2double [nDim];
-  for (iDim = 0; iDim < nDim; iDim++)
-    coord[iDim] = 0.0;
+  coord = new su2double[nDim];
+  for (iDim = 0; iDim < nDim; iDim++) coord[iDim] = 0.0;
 
   /*--- Skip coordinates ---*/
 
@@ -3866,26 +3876,25 @@ void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConf
   /*--- Load data from the restart into correct containers. ---*/
 
   int counter = 0;
-  long iPointLocal = 0; unsigned long iPointGlobal = 0;
+  long iPointLocal = 0;
+  unsigned long iPointGlobal = 0;
   unsigned long iPointGlobalLocal = 0;
   unsigned short rbufNotMatching = 0, sbufNotMatching = 0;
 
-  for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++ ) {
-
+  for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
     iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
     if (iPointLocal > -1) {
-
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      index = counter*restartVars[1] + skipVars;
-      for (iVar = 0; iVar < nVar; iVar++) solution[iVar] = restartData[index+iVar];
+      index = counter * restartVars[1] + skipVars;
+      for (iVar = 0; iVar < nVar; iVar++) solution[iVar] = restartData[index + iVar];
 
-      nodes->SetSolution(iPointLocal,solution);
+      nodes->SetSolution(iPointLocal, solution);
       iPointGlobalLocal++;
 
       /*--- Increment the overall counter for how many points have been loaded. ---*/
@@ -3895,7 +3904,9 @@ void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConf
 
   /*--- Detect a wrong solution file ---*/
 
-  if (iPointGlobalLocal < nPointDomain) { sbufNotMatching = 1; }
+  if (iPointGlobalLocal < nPointDomain) {
+    sbufNotMatching = 1;
+  }
 
 #ifndef HAVE_MPI
   rbufNotMatching = sbufNotMatching;
@@ -3904,7 +3915,8 @@ void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConf
 #endif
   if (rbufNotMatching != 0) {
     SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
-                   string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
+                       string("It could be empty lines at the end of the file."),
+                   CURRENT_FUNCTION);
   }
 
   /*--- Communicate the loaded solution on the fine grid before we transfer
@@ -3913,7 +3925,8 @@ void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConf
 
   solver[MESH_0][ADJFLOW_SOL]->InitiateComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
   solver[MESH_0][ADJFLOW_SOL]->CompleteComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
-  solver[MESH_0][ADJFLOW_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, false);
+  solver[MESH_0][ADJFLOW_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER,
+                                             RUNTIME_FLOW_SYS, false);
 
   /*--- Interpolate the solution down to the coarse multigrid levels ---*/
 
@@ -3922,10 +3935,11 @@ void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConf
                          *geometry[iMesh], solver[iMesh][ADJFLOW_SOL]->GetNodes()->GetSolution());
     solver[iMesh][ADJFLOW_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
     solver[iMesh][ADJFLOW_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
-    solver[iMesh][ADJFLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER, RUNTIME_FLOW_SYS, false);
+    solver[iMesh][ADJFLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER,
+                                              RUNTIME_FLOW_SYS, false);
   }
 
-  delete [] coord;
+  delete[] coord;
 
   /*--- Delete the class memory that is used to load the restart. ---*/
 
@@ -3933,7 +3947,7 @@ void CAdjEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConf
   restartData = decltype(restartData){};
 }
 
-void CAdjEulerSolver::SetAuxVarSurfaceGradient(CGeometry *geometry, const CConfig *config) {
+void CAdjEulerSolver::SetAuxVarSurfaceGradient(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   unsigned short iDim, jDim, iNeigh, iMarker;
@@ -3942,17 +3956,13 @@ void CAdjEulerSolver::SetAuxVarSurfaceGradient(CGeometry *geometry, const CConfi
   su2double *coordI, *coordJ, auxVarI, auxVarJ;
   su2double **smatrix, *cvector;
 
-  smatrix = new su2double* [nDim];
-  cvector = new su2double [nDim];
-  for (iDim = 0; iDim < nDim; iDim++)
-    smatrix[iDim] = new su2double [nDim];
-
+  smatrix = new su2double*[nDim];
+  cvector = new su2double[nDim];
+  for (iDim = 0; iDim < nDim; iDim++) smatrix[iDim] = new su2double[nDim];
 
   /*--- Loop over boundary markers to select those for Euler or NS walls ---*/
   for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
-
     if (config->GetSolidWall(iMarker)) {
-
       /*--- Loop over points on the surface (Least-Squares approximation) ---*/
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -3961,8 +3971,7 @@ void CAdjEulerSolver::SetAuxVarSurfaceGradient(CGeometry *geometry, const CConfi
           auxVarI = nodes->GetAuxVar(iPoint);
 
           /*--- Inizialization of variables ---*/
-          for (iDim = 0; iDim < nDim; iDim++)
-            cvector[iDim] = 0.0;
+          for (iDim = 0; iDim < nDim; iDim++) cvector[iDim] = 0.0;
           su2double r11 = 0.0, r12 = 0.0, r13 = 0.0, r22 = 0.0, r23 = 0.0, r23A = 0.0, r23B = 0.0, r33 = 0.0;
 
           for (iNeigh = 0; iNeigh < geometry->nodes->GetnPoint(iPoint); iNeigh++) {
@@ -3971,67 +3980,64 @@ void CAdjEulerSolver::SetAuxVarSurfaceGradient(CGeometry *geometry, const CConfi
             auxVarJ = nodes->GetAuxVar(jPoint);
 
             su2double weight = 0;
-            for (iDim = 0; iDim < nDim; iDim++)
-              weight += (coordJ[iDim]-coordI[iDim])*(coordJ[iDim]-coordI[iDim]);
+            for (iDim = 0; iDim < nDim; iDim++) weight += (coordJ[iDim] - coordI[iDim]) * (coordJ[iDim] - coordI[iDim]);
 
             /*--- Sumations for entries of upper triangular matrix R ---*/
-            r11 += (coordJ[0]-coordI[0])*(coordJ[0]-coordI[0])/weight;
-            r12 += (coordJ[0]-coordI[0])*(coordJ[1]-coordI[1])/weight;
-            r22 += (coordJ[1]-coordI[1])*(coordJ[1]-coordI[1])/weight;
+            r11 += (coordJ[0] - coordI[0]) * (coordJ[0] - coordI[0]) / weight;
+            r12 += (coordJ[0] - coordI[0]) * (coordJ[1] - coordI[1]) / weight;
+            r22 += (coordJ[1] - coordI[1]) * (coordJ[1] - coordI[1]) / weight;
             if (nDim == 3) {
-              r13 += (coordJ[0]-coordI[0])*(coordJ[2]-coordI[2])/weight;
-              r23A += (coordJ[1]-coordI[1])*(coordJ[2]-coordI[2])/weight;
-              r23B += (coordJ[0]-coordI[0])*(coordJ[2]-coordI[2])/weight;
-              r33 += (coordJ[2]-coordI[2])*(coordJ[2]-coordI[2])/weight;
+              r13 += (coordJ[0] - coordI[0]) * (coordJ[2] - coordI[2]) / weight;
+              r23A += (coordJ[1] - coordI[1]) * (coordJ[2] - coordI[2]) / weight;
+              r23B += (coordJ[0] - coordI[0]) * (coordJ[2] - coordI[2]) / weight;
+              r33 += (coordJ[2] - coordI[2]) * (coordJ[2] - coordI[2]) / weight;
             }
 
             /*--- Entries of c:= transpose(A)*b ---*/
             for (iDim = 0; iDim < nDim; iDim++)
-              cvector[iDim] += (coordJ[iDim]-coordI[iDim])*(auxVarJ-auxVarI)/weight;
+              cvector[iDim] += (coordJ[iDim] - coordI[iDim]) * (auxVarJ - auxVarI) / weight;
           }
 
           /*--- Entries of upper triangular matrix R ---*/
           r11 = sqrt(r11);
-          r12 = r12/r11;
-          r22 = sqrt(r22-r12*r12);
+          r12 = r12 / r11;
+          r22 = sqrt(r22 - r12 * r12);
           if (nDim == 3) {
-            r13 = r13/r11;
-            r23 = r23A/r22 - r23B*r12/(r11*r22);
-            r33 = sqrt(r33-r23*r23-r13*r13);
+            r13 = r13 / r11;
+            r23 = r23A / r22 - r23B * r12 / (r11 * r22);
+            r33 = sqrt(r33 - r23 * r23 - r13 * r13);
           }
           /*--- S matrix := inv(R)*traspose(inv(R)) ---*/
           if (nDim == 2) {
-            su2double detR2 = (r11*r22)*(r11*r22);
-            smatrix[0][0] = (r12*r12+r22*r22)/detR2;
-            smatrix[0][1] = -r11*r12/detR2;
+            su2double detR2 = (r11 * r22) * (r11 * r22);
+            smatrix[0][0] = (r12 * r12 + r22 * r22) / detR2;
+            smatrix[0][1] = -r11 * r12 / detR2;
             smatrix[1][0] = smatrix[0][1];
-            smatrix[1][1] = r11*r11/detR2;
-          }
-          else {
-            su2double detR2 = (r11*r22*r33)*(r11*r22*r33);
-            su2double z11, z12, z13, z22, z23, z33; // aux vars
-            z11 = r22*r33;
-            z12 = -r12*r33;
-            z13 = r12*r23-r13*r22;
-            z22 = r11*r33;
-            z23 = -r11*r23;
-            z33 = r11*r22;
-            smatrix[0][0] = (z11*z11+z12*z12+z13*z13)/detR2;
-            smatrix[0][1] = (z12*z22+z13*z23)/detR2;
-            smatrix[0][2] = (z13*z33)/detR2;
+            smatrix[1][1] = r11 * r11 / detR2;
+          } else {
+            su2double detR2 = (r11 * r22 * r33) * (r11 * r22 * r33);
+            su2double z11, z12, z13, z22, z23, z33;  // aux vars
+            z11 = r22 * r33;
+            z12 = -r12 * r33;
+            z13 = r12 * r23 - r13 * r22;
+            z22 = r11 * r33;
+            z23 = -r11 * r23;
+            z33 = r11 * r22;
+            smatrix[0][0] = (z11 * z11 + z12 * z12 + z13 * z13) / detR2;
+            smatrix[0][1] = (z12 * z22 + z13 * z23) / detR2;
+            smatrix[0][2] = (z13 * z33) / detR2;
             smatrix[1][0] = smatrix[0][1];
-            smatrix[1][1] = (z22*z22+z23*z23)/detR2;
-            smatrix[1][2] = (z23*z33)/detR2;
+            smatrix[1][1] = (z22 * z22 + z23 * z23) / detR2;
+            smatrix[1][2] = (z23 * z33) / detR2;
             smatrix[2][0] = smatrix[0][2];
             smatrix[2][1] = smatrix[1][2];
-            smatrix[2][2] = (z33*z33)/detR2;
+            smatrix[2][2] = (z33 * z33) / detR2;
           }
           /*--- Computation of the gradient: S*c ---*/
           su2double product;
           for (iDim = 0; iDim < nDim; iDim++) {
             product = 0.0;
-            for (jDim = 0; jDim < nDim; jDim++)
-              product += smatrix[iDim][jDim]*cvector[jDim];
+            for (jDim = 0; jDim < nDim; jDim++) product += smatrix[iDim][jDim] * cvector[jDim];
             nodes->SetAuxVarGradient(iPoint, 0, iDim, product);
           }
         }
@@ -4040,8 +4046,7 @@ void CAdjEulerSolver::SetAuxVarSurfaceGradient(CGeometry *geometry, const CConfi
   }
 
   /*--- Memory deallocation ---*/
-  for (iDim = 0; iDim < nDim; iDim++)
-    delete [] smatrix[iDim];
-  delete [] cvector;
-  delete [] smatrix;
+  for (iDim = 0; iDim < nDim; iDim++) delete[] smatrix[iDim];
+  delete[] cvector;
+  delete[] smatrix;
 }

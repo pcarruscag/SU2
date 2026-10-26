@@ -25,15 +25,12 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
-
 #include "../../include/output/CBaselineOutput.hpp"
 
 #include "../../../Common/include/geometry/CGeometry.hpp"
 #include "../../include/solvers/CSolver.hpp"
 
-CBaselineOutput::CBaselineOutput(CConfig *config, unsigned short nDim, CSolver* solver) : COutput(config, nDim, false) {
-
+CBaselineOutput::CBaselineOutput(CConfig* config, unsigned short nDim, CSolver* solver) : COutput(config, nDim, false) {
   /*--- Set the requested volume fields to all fields in the solver ---*/
 
   requestedVolumeFields.clear();
@@ -53,7 +50,7 @@ CBaselineOutput::CBaselineOutput(CConfig *config, unsigned short nDim, CSolver* 
 
   /*--- Remove first and last character of the strings (the quotation marks) ---*/
 
-  for (unsigned short iField = 0; iField < fields.size(); iField++){
+  for (unsigned short iField = 0; iField < fields.size(); iField++) {
     fields[iField] = fields[iField].substr(1, fields[iField].size() - 2);
   }
 
@@ -64,22 +61,20 @@ CBaselineOutput::CBaselineOutput(CConfig *config, unsigned short nDim, CSolver* 
   /*--- Set the surface filename ---*/
 
   surfaceFilename = "surface_baseline";
-
 }
 
 CBaselineOutput::~CBaselineOutput() = default;
 
-void CBaselineOutput::SetVolumeOutputFields(CConfig *config){
-
+void CBaselineOutput::SetVolumeOutputFields(CConfig* config) {
   unsigned short iField = 0;
 
   /*--- The first three fields should be the coordinates, if not, something is wrong ---*/
 
-  if (fields[0] != "x" || fields[1] != "y"){
+  if (fields[0] != "x" || fields[1] != "y") {
     SU2_MPI::Error("No coordinates found in the restart file!!", CURRENT_FUNCTION);
   }
-  if (nDim == 3){
-    if (fields[2] != "z"){
+  if (nDim == 3) {
+    if (fields[2] != "z") {
       SU2_MPI::Error("No coordinates found in the restart file!!", CURRENT_FUNCTION);
     }
   }
@@ -87,31 +82,27 @@ void CBaselineOutput::SetVolumeOutputFields(CConfig *config){
   // Grid coordinates
   AddVolumeOutput(fields[0], fields[0], "COORDINATES", "x-component of the coordinate vector");
   AddVolumeOutput(fields[1], fields[1], "COORDINATES", "y-component of the coordinate vector");
-  if (nDim == 3)
-    AddVolumeOutput(fields[2], fields[2], "COORDINATES", "z-component of the coordinate vector");
+  if (nDim == 3) AddVolumeOutput(fields[2], fields[2], "COORDINATES", "z-component of the coordinate vector");
 
   // Add all the remaining fields
 
-  for (iField = nDim; iField < fields.size(); iField++){
-    AddVolumeOutput(fields[iField], fields[iField], "SOLUTION","");
+  for (iField = nDim; iField < fields.size(); iField++) {
+    AddVolumeOutput(fields[iField], fields[iField], "SOLUTION", "");
   }
-
 }
 
-void CBaselineOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
-
+void CBaselineOutput::LoadVolumeData(CConfig* config, CGeometry* geometry, CSolver** solver, unsigned long iPoint) {
   unsigned short iField = 0;
 
-  if ( fields.size() != solver[0]->GetnVar()){
+  if (fields.size() != solver[0]->GetnVar()) {
     SU2_MPI::Error("Number of requested fields and number of variables do not match.", CURRENT_FUNCTION);
   }
 
   /*--- Take the solver at index 0 --- */
 
-  CVariable* nodeSol  = solver[0]->GetNodes();
+  CVariable* nodeSol = solver[0]->GetNodes();
 
-  for (iField = 0; iField < fields.size(); iField++){
+  for (iField = 0; iField < fields.size(); iField++) {
     SetVolumeOutputValue(fields[iField], iPoint, nodeSol->GetSolution(iPoint, iField));
   }
-
 }

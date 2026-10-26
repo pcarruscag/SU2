@@ -40,19 +40,20 @@
  */
 class CFEASolverBase : public CSolver {
  public:
-  enum : size_t {MAXNNODE_2D = 4};
-  enum : size_t {MAXNNODE_3D = 8};
-  enum : size_t {MAXNDIM = 3};
-  enum : size_t {MAXNVAR = 3};
-  enum : size_t {OMP_MIN_SIZE = 32};
-  enum : size_t {OMP_MAX_SIZE = 512};
+  enum : size_t { MAXNNODE_2D = 4 };
+  enum : size_t { MAXNNODE_3D = 8 };
+  enum : size_t { MAXNDIM = 3 };
+  enum : size_t { MAXNVAR = 3 };
+  enum : size_t { OMP_MIN_SIZE = 32 };
+  enum : size_t { OMP_MAX_SIZE = 512 };
 
  protected:
+  CElement*** elementContainer =
+      nullptr;            /*!< \brief Vector which the define the finite element structure for each problem. */
+  unsigned long nElement; /*!< \brief Number of elements. */
 
-  CElement*** elementContainer = nullptr;  /*!< \brief Vector which the define the finite element structure for each problem. */
-  unsigned long nElement;                   /*!< \brief Number of elements. */
-
-  vector<unsigned long> extraVerticesToEliminate; /*!< Extra vertices for row/column elimination, see CommunicateExtraEliminationVertices. */
+  vector<unsigned long> extraVerticesToEliminate; /*!< Extra vertices for row/column elimination, see
+                                                     CommunicateExtraEliminationVertices. */
 
  public:
   /*!
@@ -67,7 +68,7 @@ class CFEASolverBase : public CSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] meshDeformMode - mode of operation for the linear solver.
    */
-  CFEASolverBase(CGeometry *geometry, CConfig *config, LinearSolverMode meshDeformMode = LinearSolverMode::STANDARD);
+  CFEASolverBase(CGeometry* geometry, CConfig* config, LinearSolverMode meshDeformMode = LinearSolverMode::STANDARD);
 
   /*!
    * \brief Destructor of the class.
@@ -81,5 +82,4 @@ class CFEASolverBase : public CSolver {
    * \param[in] val_coord - Location (x, y, z) of the max residual point.
    */
   void CommunicateExtraEliminationVertices(const CGeometry* geometry, vector<unsigned long>& myPoints);
-
 };

@@ -28,10 +28,8 @@
 #pragma once
 #include "CFileWriter.hpp"
 
-class CCSVFileWriter final: public CFileWriter{
-
-public:
-
+class CCSVFileWriter final : public CFileWriter {
+ public:
   /*!
    * \brief Construct a file writer using field name and the data sorter.
    * \param[in] filename - The name of the file
@@ -54,7 +52,5 @@ public:
    * \brief Write sorted data to file in CSV file format
    * \param[in] filename - The name of the file
    */
-  void WriteData(string filename) override ;
-
+  void WriteData(string filename) override;
 };
-

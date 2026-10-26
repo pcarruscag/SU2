@@ -67,7 +67,7 @@ class CSourceBaseSpecies : public CNumerics {
 template <class FlowIndices>
 class CSourceAxisymmetricSpecies : public CSourceBaseSpecies {
  protected:
-  const FlowIndices idx;  /*!< \brief Object to manage the access to the flow primitives. */
+  const FlowIndices idx; /*!< \brief Object to manage the access to the flow primitives. */
   const bool implicit;
   const bool viscous;
   const bool turbulence;
@@ -89,7 +89,6 @@ class CSourceAxisymmetricSpecies : public CSourceBaseSpecies {
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -116,5 +115,4 @@ class CSourceCombustionSpecies : public CSourceBaseSpecies {
    * \return Lightweight const-view of residual and Jacobian.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };

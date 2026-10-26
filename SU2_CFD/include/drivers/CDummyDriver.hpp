@@ -34,27 +34,22 @@
  * \ingroup Drivers
  */
 class CDummyDriver : public CDriver {
-
-public:
-
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
    * \param[in] valNZone - Total number of zones.
    * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CDummyDriver (char* confFile,
-               unsigned short valNZone,
-               SU2_Comm mpiCommunicator);
+  CDummyDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CDummyDriver() override{}
+  ~CDummyDriver() override {}
 
   /*!
    * \brief Does nothing except printing the information that no solver is running.
    */
   void StartSolver() override;
-
 };

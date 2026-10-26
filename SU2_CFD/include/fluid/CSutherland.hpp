@@ -56,7 +56,7 @@ class CSutherland final : public CViscosityModel {
   }
 
  private:
-  const su2double muRef{0.0};    /*!< \brief Internal Energy. */
-  const su2double tRef{0.0};     /*!< \brief DpDd_e. */
-  const su2double s{0.0};         /*!< \brief DpDe_d. */
+  const su2double muRef{0.0}; /*!< \brief Internal Energy. */
+  const su2double tRef{0.0};  /*!< \brief DpDd_e. */
+  const su2double s{0.0};     /*!< \brief DpDe_d. */
 };

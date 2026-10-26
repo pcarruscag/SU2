@@ -25,25 +25,21 @@
  * License along with SU2. If not, see <http://www.gnu.org/licenses/>.
  */
 
-
 #include "../../include/variables/CDiscAdjMeshBoundVariable.hpp"
 
-
-CDiscAdjMeshBoundVariable::CDiscAdjMeshBoundVariable(unsigned long npoint, unsigned long ndim, CConfig *config) {
-
+CDiscAdjMeshBoundVariable::CDiscAdjMeshBoundVariable(unsigned long npoint, unsigned long ndim, CConfig* config) {
   nPoint = npoint;
   nVar = ndim;
   nDim = ndim;
 
   /*--- Allocate the solution array. ---*/
-  solution.resize(nPoint,nVar) = su2double(0.0);
+  solution.resize(nPoint, nVar) = su2double(0.0);
 
   vertexMap.Reset(nPoint);
 }
 
-void CDiscAdjMeshBoundVariable::AllocateBoundaryVariables(CConfig *config) {
-
-  if (vertexMap.GetIsValid()) return; // nothing to do
+void CDiscAdjMeshBoundVariable::AllocateBoundaryVariables(CConfig* config) {
+  if (vertexMap.GetIsValid()) return;  // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
@@ -55,19 +51,14 @@ void CDiscAdjMeshBoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
   /*--- Initialize Boundary Displacement container to 0.0 ---*/
 
-  boundDispSens.resize(nBoundPt,nDim) = su2double(0.0);
-  boundDispDirect.resize(nBoundPt,nDim) = su2double(0.0);
+  boundDispSens.resize(nBoundPt, nDim) = su2double(0.0);
+  boundDispDirect.resize(nBoundPt, nDim) = su2double(0.0);
 
   /*--- Container for the BGS solution at the previous iteration ---*/
 
-  if (fsi) solutionBGSK.resize(nBoundPt,nDim) = su2double(0.0);
-
+  if (fsi) solutionBGSK.resize(nBoundPt, nDim) = su2double(0.0);
 }
 
-void CDiscAdjMeshBoundVariable::SetBGSSolutionK() {
-  solutionBGSK = boundDispSens;
-}
+void CDiscAdjMeshBoundVariable::SetBGSSolutionK() { solutionBGSK = boundDispSens; }
 
-void CDiscAdjMeshBoundVariable::RestoreBGSSolutionK() {
-  boundDispSens = solutionBGSK;
-}
+void CDiscAdjMeshBoundVariable::RestoreBGSSolutionK() { boundDispSens = solutionBGSK; }

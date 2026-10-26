@@ -36,34 +36,32 @@ namespace detail {
  * \brief Prepare Smatrix for 2D.
  * \ingroup FvmAlgos
  */
-FORCEINLINE void computeSmatrix(su2double r11, su2double r12, su2double r13,
-                                su2double r22, su2double r23, su2double r33,
-                                su2double detR2, su2double smatrix[][2]) {
-  smatrix[0][0] = (r12*r12+r22*r22)/detR2;
-  smatrix[0][1] = -r11*r12/detR2;
-  smatrix[1][1] = r11*r11/detR2;
+FORCEINLINE void computeSmatrix(su2double r11, su2double r12, su2double r13, su2double r22, su2double r23,
+                                su2double r33, su2double detR2, su2double smatrix[][2]) {
+  smatrix[0][0] = (r12 * r12 + r22 * r22) / detR2;
+  smatrix[0][1] = -r11 * r12 / detR2;
+  smatrix[1][1] = r11 * r11 / detR2;
 }
 
 /*!
  * \brief Prepare Smatrix for 3D.
  * \ingroup FvmAlgos
  */
-FORCEINLINE void computeSmatrix(su2double r11, su2double r12, su2double r13,
-                                su2double r22, su2double r23, su2double r33,
-                                su2double detR2, su2double smatrix[][3]) {
-  su2double z11 = r22*r33;
-  su2double z12 =-r12*r33;
-  su2double z13 = r12*r23-r13*r22;
-  su2double z22 = r11*r33;
-  su2double z23 =-r11*r23;
-  su2double z33 = r11*r22;
+FORCEINLINE void computeSmatrix(su2double r11, su2double r12, su2double r13, su2double r22, su2double r23,
+                                su2double r33, su2double detR2, su2double smatrix[][3]) {
+  su2double z11 = r22 * r33;
+  su2double z12 = -r12 * r33;
+  su2double z13 = r12 * r23 - r13 * r22;
+  su2double z22 = r11 * r33;
+  su2double z23 = -r11 * r23;
+  su2double z33 = r11 * r22;
 
-  smatrix[0][0] = (z11*z11+z12*z12+z13*z13)/detR2;
-  smatrix[0][1] = (z12*z22+z13*z23)/detR2;
-  smatrix[0][2] = (z13*z33)/detR2;
-  smatrix[1][1] = (z22*z22+z23*z23)/detR2;
-  smatrix[1][2] = (z23*z33)/detR2;
-  smatrix[2][2] = (z33*z33)/detR2;
+  smatrix[0][0] = (z11 * z11 + z12 * z12 + z13 * z13) / detR2;
+  smatrix[0][1] = (z12 * z22 + z13 * z23) / detR2;
+  smatrix[0][2] = (z13 * z33) / detR2;
+  smatrix[1][1] = (z22 * z22 + z23 * z23) / detR2;
+  smatrix[1][2] = (z23 * z33) / detR2;
+  smatrix[2][2] = (z33 * z33) / detR2;
 }
 
 /*!
@@ -72,54 +70,50 @@ FORCEINLINE void computeSmatrix(su2double r11, su2double r12, su2double r13,
  * \note See detail::computeGradientsLeastSquares for the
  *       purpose of template "nDim" and "periodic".
  */
-template<size_t nDim, bool periodic, class GradientType, class RMatrixType>
-FORCEINLINE void SolveLeastSquares(size_t iPoint,
-                                   size_t varBegin,
-                                   size_t varEnd,
-                                   const RMatrixType& rmatrix,
-                                   GradientType& gradient)
-{
-  const auto eps = pow(std::numeric_limits<passivedouble>::epsilon(),2);
+template <size_t nDim, bool periodic, class GradientType, class RMatrixType>
+FORCEINLINE void SolveLeastSquares(size_t iPoint, size_t varBegin, size_t varEnd, const RMatrixType& rmatrix,
+                                   GradientType& gradient) {
+  const auto eps = pow(std::numeric_limits<passivedouble>::epsilon(), 2);
 
   /*--- Entries of upper triangular matrix R. ---*/
 
   if (periodic) {
     AD::StartPreacc();
-    AD::SetPreaccIn(rmatrix(iPoint,0,0));
-    AD::SetPreaccIn(rmatrix(iPoint,0,1));
-    AD::SetPreaccIn(rmatrix(iPoint,1,1));
+    AD::SetPreaccIn(rmatrix(iPoint, 0, 0));
+    AD::SetPreaccIn(rmatrix(iPoint, 0, 1));
+    AD::SetPreaccIn(rmatrix(iPoint, 1, 1));
   }
 
-  su2double r11 = rmatrix(iPoint,0,0);
-  su2double r12 = rmatrix(iPoint,0,1);
-  su2double r22 = rmatrix(iPoint,1,1);
+  su2double r11 = rmatrix(iPoint, 0, 0);
+  su2double r12 = rmatrix(iPoint, 0, 1);
+  su2double r22 = rmatrix(iPoint, 1, 1);
   su2double r13 = 0.0, r23 = 0.0, r33 = 1.0;
 
   r11 = sqrt(max(r11, eps));
   r12 /= r11;
-  r22 = sqrt(max(r22 - r12*r12, eps));
+  r22 = sqrt(max(r22 - r12 * r12, eps));
 
   if (nDim == 3) {
     if (periodic) {
-      AD::SetPreaccIn(rmatrix(iPoint,0,2));
-      AD::SetPreaccIn(rmatrix(iPoint,1,2));
-      AD::SetPreaccIn(rmatrix(iPoint,2,1));
-      AD::SetPreaccIn(rmatrix(iPoint,2,2));
+      AD::SetPreaccIn(rmatrix(iPoint, 0, 2));
+      AD::SetPreaccIn(rmatrix(iPoint, 1, 2));
+      AD::SetPreaccIn(rmatrix(iPoint, 2, 1));
+      AD::SetPreaccIn(rmatrix(iPoint, 2, 2));
     }
 
-    r13 = rmatrix(iPoint,0,2);
-    r33 = rmatrix(iPoint,2,2);
-    const auto r23A = rmatrix(iPoint,1,2);
-    const auto r23B = rmatrix(iPoint,2,1);
+    r13 = rmatrix(iPoint, 0, 2);
+    r33 = rmatrix(iPoint, 2, 2);
+    const auto r23A = rmatrix(iPoint, 1, 2);
+    const auto r23B = rmatrix(iPoint, 2, 1);
 
     r13 /= r11;
-    r23 = r23A/r22 - r23B*r12/(r11*r22);
-    r33 = sqrt(max(r33 - r23*r23 - r13*r13, eps));
+    r23 = r23A / r22 - r23B * r12 / (r11 * r22);
+    r33 = sqrt(max(r33 - r23 * r23 - r13 * r13, eps));
   }
 
   /*--- Compute determinant ---*/
 
-  const su2double detR2 = pow(r11*r22*r33, 2);
+  const su2double detR2 = pow(r11 * r22 * r33, 2);
 
   /*--- S matrix := inv(R)*traspose(inv(R)) ---*/
 
@@ -134,30 +128,26 @@ FORCEINLINE void SolveLeastSquares(size_t iPoint,
   if (periodic) {
     /*--- Stop preacc here as gradient is in/out. ---*/
     for (size_t iDim = 0; iDim < nDim; ++iDim)
-      for (size_t jDim = iDim; jDim < nDim; ++jDim)
-        AD::SetPreaccOut(smatrix[iDim][jDim]);
+      for (size_t jDim = iDim; jDim < nDim; ++jDim) AD::SetPreaccOut(smatrix[iDim][jDim]);
     AD::EndPreacc();
   }
 
   /*--- Computation of the gradient: S*c ---*/
 
-  for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
-  {
+  for (size_t iVar = varBegin; iVar < varEnd; ++iVar) {
     su2double cvector[nDim] = {0.0};
 
     for (size_t iDim = 0; iDim < nDim; ++iDim)
       for (size_t jDim = 0; jDim < nDim; ++jDim)
-        cvector[iDim] += smatrix[min(iDim,jDim)][max(iDim,jDim)] * gradient(iPoint, iVar, jDim);
+        cvector[iDim] += smatrix[min(iDim, jDim)][max(iDim, jDim)] * gradient(iPoint, iVar, jDim);
 
-    for (size_t iDim = 0; iDim < nDim; ++iDim)
-      gradient(iPoint, iVar, iDim) = cvector[iDim];
+    for (size_t iDim = 0; iDim < nDim; ++iDim) gradient(iPoint, iVar, iDim) = cvector[iDim];
   }
 
   if (!periodic) {
     /*--- Stop preacc here instead as gradient is only out. ---*/
     for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
-      for (size_t iDim = 0; iDim < nDim; ++iDim)
-        AD::SetPreaccOut(gradient(iPoint, iVar, iDim));
+      for (size_t iDim = 0; iDim < nDim; ++iDim) AD::SetPreaccOut(gradient(iPoint, iVar, iDim));
     AD::EndPreacc();
   }
 }
@@ -180,20 +170,11 @@ FORCEINLINE void SolveLeastSquares(size_t iPoint,
  * \param[out] gradient - Generic object implementing operator (iPoint, iVar, iDim).
  * \param[out] rmatrix - Generic object implementing operator (iPoint, iDim, iDim).
  */
-template<size_t nDim, class FieldType, class GradientType, class RMatrixType>
-void ComputeGradientsLeastSquares(CSolver* solver,
-                                  MpiQuantities kindMpiComm,
-                                  PeriodicQuantities kindPeriodicComm,
-                                  CGeometry& geometry,
-                                  const CConfig& config,
-                                  bool weighted,
-                                  const FieldType& field,
-                                  const size_t varBegin,
-                                  const size_t varEnd,
-                                  const int idxVel,
-                                  GradientType& gradient,
-                                  RMatrixType& rmatrix)
-{
+template <size_t nDim, class FieldType, class GradientType, class RMatrixType>
+void ComputeGradientsLeastSquares(CSolver* solver, MpiQuantities kindMpiComm, PeriodicQuantities kindPeriodicComm,
+                                  CGeometry& geometry, const CConfig& config, bool weighted, const FieldType& field,
+                                  const size_t varBegin, const size_t varEnd, const int idxVel, GradientType& gradient,
+                                  RMatrixType& rmatrix) {
   const bool periodic = (solver != nullptr) && (config.GetnMarkerPeriodic() > 0);
 
   const size_t nPointDomain = geometry.GetnPointDomain();
@@ -201,15 +182,13 @@ void ComputeGradientsLeastSquares(CSolver* solver,
 #ifdef HAVE_OMP
   constexpr size_t ompMaxChunk = 512;
 
-  size_t chunkSize = ComputeStaticChunkSize(nPointDomain,
-                     omp_get_max_threads(), ompMaxChunk);
+  size_t chunkSize = ComputeStaticChunkSize(nPointDomain, omp_get_max_threads(), ompMaxChunk);
 #endif
 
   /*--- First loop over non-halo points of the grid. ---*/
 
   SU2_OMP_FOR_DYN(chunkSize)
-  for (size_t iPoint = 0; iPoint < nPointDomain; ++iPoint)
-  {
+  for (size_t iPoint = 0; iPoint < nPointDomain; ++iPoint) {
     auto nodes = geometry.nodes;
     const auto coordI = nodes->GetCoord(iPoint);
 
@@ -217,79 +196,64 @@ void ComputeGradientsLeastSquares(CSolver* solver,
     if (omp_get_num_threads() == 1) AD::StartPreacc();
     AD::SetPreaccIn(coordI, nDim);
 
-    for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
-      AD::SetPreaccIn(field(iPoint,iVar));
+    for (size_t iVar = varBegin; iVar < varEnd; ++iVar) AD::SetPreaccIn(field(iPoint, iVar));
 
     /*--- Clear gradient and rmatrix. ---*/
 
     for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
-      for (size_t iDim = 0; iDim < nDim; ++iDim)
-        gradient(iPoint, iVar, iDim) = 0.0;
+      for (size_t iDim = 0; iDim < nDim; ++iDim) gradient(iPoint, iVar, iDim) = 0.0;
 
     for (size_t iDim = 0; iDim < nDim; ++iDim)
-      for (size_t jDim = 0; jDim < nDim; ++jDim)
-        rmatrix(iPoint, iDim, jDim) = 0.0;
+      for (size_t jDim = 0; jDim < nDim; ++jDim) rmatrix(iPoint, iDim, jDim) = 0.0;
 
-
-    for (auto jPoint : nodes->GetPoints(iPoint))
-    {
+    for (auto jPoint : nodes->GetPoints(iPoint)) {
       const auto coordJ = geometry.nodes->GetCoord(jPoint);
       AD::SetPreaccIn(coordJ, nDim);
-
 
       /*--- Distance vector from iPoint to jPoint ---*/
 
       su2double distIj[nDim] = {0.0};
       GeometryToolbox::Distance(nDim, coordJ, coordI, distIj);
 
-
       /*--- Compute inverse weight, default 1 (unweighted). ---*/
 
       su2double weight = 1.0;
-      if(weighted) weight = GeometryToolbox::SquaredNorm(nDim, distIj);
+      if (weighted) weight = GeometryToolbox::SquaredNorm(nDim, distIj);
 
       /*--- Summations for entries of upper triangular matrix R. ---*/
 
-      if (weight > 0.0)
-      {
+      if (weight > 0.0) {
         weight = 1.0 / weight;
 
         for (size_t iDim = 0; iDim < nDim; ++iDim)
           for (size_t jDim = iDim; jDim < nDim; ++jDim)
-            rmatrix(iPoint,iDim,jDim) += distIj[iDim]*distIj[jDim]*weight;
+            rmatrix(iPoint, iDim, jDim) += distIj[iDim] * distIj[jDim] * weight;
 
-        if (nDim == 3)
-          rmatrix(iPoint,2,1) += distIj[0]*distIj[nDim-1]*weight;
+        if (nDim == 3) rmatrix(iPoint, 2, 1) += distIj[0] * distIj[nDim - 1] * weight;
 
         /*--- Entries of c:= transpose(A)*b ---*/
 
-        for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
-        {
-          AD::SetPreaccIn(field(jPoint,iVar));
+        for (size_t iVar = varBegin; iVar < varEnd; ++iVar) {
+          AD::SetPreaccIn(field(jPoint, iVar));
 
-          su2double deltaIj = weight * (field(jPoint,iVar) - field(iPoint,iVar));
+          su2double deltaIj = weight * (field(jPoint, iVar) - field(iPoint, iVar));
 
-          for (size_t iDim = 0; iDim < nDim; ++iDim)
-            gradient(iPoint, iVar, iDim) += distIj[iDim] * deltaIj;
+          for (size_t iDim = 0; iDim < nDim; ++iDim) gradient(iPoint, iVar, iDim) += distIj[iDim] * deltaIj;
         }
       }
     }
 
-    if (periodic)
-    {
+    if (periodic) {
       /*--- A second loop is required after periodic comms, checkpoint the preacc. ---*/
 
       for (size_t iDim = 0; iDim < nDim; ++iDim)
-        for (size_t jDim = 0; jDim < nDim; ++jDim)
-          AD::SetPreaccOut(rmatrix(iPoint, iDim, jDim));
+        for (size_t jDim = 0; jDim < nDim; ++jDim) AD::SetPreaccOut(rmatrix(iPoint, iDim, jDim));
 
       for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
-        for (size_t iDim = 0; iDim < nDim; ++iDim)
-          AD::SetPreaccOut(gradient(iPoint, iVar, iDim));
+        for (size_t iDim = 0; iDim < nDim; ++iDim) AD::SetPreaccOut(gradient(iPoint, iVar, iDim));
 
       AD::EndPreacc();
-    }
-    else {
+    } else {
       /*--- Periodic comms are not needed, solve the LS problem for iPoint. ---*/
 
       SolveLeastSquares<nDim, false>(iPoint, varBegin, varEnd, rmatrix, gradient);
@@ -299,10 +263,8 @@ void ComputeGradientsLeastSquares(CSolver* solver,
 
   /*--- Correct the gradient values across any periodic boundaries. ---*/
 
-  if (periodic)
-  {
-    for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarkerPeriodic()/2; ++iPeriodic)
-    {
+  if (periodic) {
+    for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarkerPeriodic() / 2; ++iPeriodic) {
       solver->InitiatePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm);
       solver->CompletePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm);
     }
@@ -321,45 +283,35 @@ void ComputeGradientsLeastSquares(CSolver* solver,
 
   /*--- If no solver was provided we do not communicate ---*/
 
-  if (solver != nullptr)
-  {
+  if (solver != nullptr) {
     /*--- Obtain the gradients at halo points from the MPI ranks that own them. ---*/
 
     solver->InitiateComms(&geometry, &config, kindMpiComm);
     solver->CompleteComms(&geometry, &config, kindMpiComm);
   }
-
 }
-} // end namespace
+}  // namespace detail
 
 /*!
  * \brief Instantiations for 2D and 3D.
  * \ingroup FvmAlgos
  */
-template<class FieldType, class GradientType, class RMatrixType>
-void ComputeGradientsLeastSquares(CSolver* solver,
-                                  MpiQuantities kindMpiComm,
-                                  PeriodicQuantities kindPeriodicComm,
-                                  CGeometry& geometry,
-                                  const CConfig& config,
-                                  bool weighted,
-                                  const FieldType& field,
-                                  const size_t varBegin,
-                                  const size_t varEnd,
-                                  const int idxVel,
-                                  GradientType& gradient,
+template <class FieldType, class GradientType, class RMatrixType>
+void ComputeGradientsLeastSquares(CSolver* solver, MpiQuantities kindMpiComm, PeriodicQuantities kindPeriodicComm,
+                                  CGeometry& geometry, const CConfig& config, bool weighted, const FieldType& field,
+                                  const size_t varBegin, const size_t varEnd, const int idxVel, GradientType& gradient,
                                   RMatrixType& rmatrix) {
   switch (geometry.GetnDim()) {
-  case 2:
-    detail::ComputeGradientsLeastSquares<2>(solver, kindMpiComm, kindPeriodicComm, geometry, config,
-                                            weighted, field, varBegin, varEnd, idxVel, gradient, rmatrix);
-    break;
-  case 3:
-    detail::ComputeGradientsLeastSquares<3>(solver, kindMpiComm, kindPeriodicComm, geometry, config,
-                                            weighted, field, varBegin, varEnd, idxVel, gradient, rmatrix);
-    break;
-  default:
-    SU2_MPI::Error("Too many dimensions to compute gradients.", CURRENT_FUNCTION);
-    break;
+    case 2:
+      detail::ComputeGradientsLeastSquares<2>(solver, kindMpiComm, kindPeriodicComm, geometry, config, weighted, field,
+                                              varBegin, varEnd, idxVel, gradient, rmatrix);
+      break;
+    case 3:
+      detail::ComputeGradientsLeastSquares<3>(solver, kindMpiComm, kindPeriodicComm, geometry, config, weighted, field,
+                                              varBegin, varEnd, idxVel, gradient, rmatrix);
+      break;
+    default:
+      SU2_MPI::Error("Too many dimensions to compute gradients.", CURRENT_FUNCTION);
+      break;
   }
 }

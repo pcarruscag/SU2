@@ -85,8 +85,8 @@ class CFluidIteration : public CIteration {
    * \param[in] frozenVisc - Flag for frozen viscosity.
    */
   void CommonAuxiliarySolvers(CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, unsigned short iZone,
-               unsigned short iInst, MainSolver mainSolver, bool frozenVisc);
+                              CNumerics****** numerics, CConfig** config, unsigned short iZone, unsigned short iInst,
+                              MainSolver mainSolver, bool frozenVisc);
 
   /*!
    * \brief Iterate the fluid system for a number of Inner_Iter iterations.
@@ -131,7 +131,8 @@ class CFluidIteration : public CIteration {
    * \param[in] iZone - The current zone
    * \param[in] rampFlag - Flag indicating type of ramp (grid or boundary)
    */
-  void UpdateRamps(CGeometry**** geometryContainer, CConfig** configContainer, unsigned long iter, unsigned short iZone, RampType rampFlag);
+  void UpdateRamps(CGeometry**** geometryContainer, CConfig** configContainer, unsigned long iter, unsigned short iZone,
+                   RampType rampFlag);
 
   /*!
    * \brief Postprocesses the fluid system before heading to another physics system or the next iteration.
@@ -145,7 +146,6 @@ class CFluidIteration : public CIteration {
                    unsigned short iInst) override;
 
  private:
-
   /*!
    * \brief Imposes a gust via the grid velocities.
    * \author S. Padron
@@ -183,5 +183,4 @@ class CFluidIteration : public CIteration {
    * \param[in,out] config - Definition of the particular problem.
    */
   void SetDualTimeAeroelastic(CConfig* config) const;
-
 };

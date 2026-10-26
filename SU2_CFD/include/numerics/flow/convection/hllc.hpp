@@ -37,11 +37,11 @@
  * \version 8.5.0 "Harrier"
  */
 class CUpwHLLCFlow final : public CNumerics {
-private:
+ private:
   bool implicit, dynamicGrid;
   unsigned short iDim, jDim, iVar, jVar;
 
-  su2double *intermediateState;
+  su2double* intermediateState;
   su2double *velocityI, *velocityJ, *roeVelocity;
 
   su2double sqVelI, densityI, energyI, soundSpeedI, pressureI, enthalpyI, projVelocityI;
@@ -54,11 +54,11 @@ private:
   su2double omega, rho, omegaSM;
   su2double *dSmDU, *dPIDU, *drhoStarDU, *dpStarDU, *dEStarDU;
 
-  su2double* flux;        /*!< \brief The flux accross the face. */
+  su2double* flux;       /*!< \brief The flux accross the face. */
   su2double** jacobianI; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
@@ -78,7 +78,6 @@ public:
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override;
-
 };
 
 /*!
@@ -89,11 +88,11 @@ public:
  * \version 8.5.0 "Harrier"
  */
 class CUpwGeneralHLLCFlow final : public CNumerics {
-private:
+ private:
   bool implicit, dynamicGrid;
   unsigned short iDim, jDim, iVar, jVar;
 
-  su2double *intermediateState;
+  su2double* intermediateState;
   su2double *velocityI, *velocityJ, *roeVelocity;
 
   su2double sqVelI, densityI, energyI, soundSpeedI, pressureI, enthalpyI, projVelocityI, staticEnthalpyI, staticEnergyI;
@@ -107,11 +106,11 @@ private:
   su2double omega, rho, omegaSM;
   su2double *dSmDU, *dPIDU, *drhoStarDU, *dpStarDU, *dEStarDU;
 
-  su2double* flux;        /*!< \brief The flux accross the face. */
+  su2double* flux;       /*!< \brief The flux accross the face. */
   su2double** jacobianI; /*!< \brief The Jacobian w.r.t. point i after computation. */
   su2double** jacobianJ; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
-public:
+ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] valNDim - Number of dimensions of the problem.
