@@ -28,20 +28,20 @@
 #include "../../../include/geometry/primal_grid/CPyramid.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CPyramidConnectivity::nNodesFace[5];
-constexpr unsigned short CPyramidConnectivity::Faces[5][4];
-constexpr unsigned short CPyramidConnectivity::nNeighbor_Nodes[5];
-constexpr unsigned short CPyramidConnectivity::Neighbor_Nodes[5][4];
+constexpr unsigned short CPyramidConnectivity::N_NODES_FACE[5];
+constexpr unsigned short CPyramidConnectivity::FACES[5][4];
+constexpr unsigned short CPyramidConnectivity::N_NEIGHBOR_NODES[5];
+constexpr unsigned short CPyramidConnectivity::NEIGHBOR_NODES[5][4];
 
-CPyramid::CPyramid(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2,
-                   unsigned long val_point_3, unsigned long val_point_4)
+CPyramid::CPyramid(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3,
+                   unsigned long point4)
     : CPrimalGridWithConnectivity<CPyramidConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
-  Nodes[2] = val_point_2;
-  Nodes[3] = val_point_3;
-  Nodes[4] = val_point_4;
+  nodes[0] = point0;
+  nodes[1] = point1;
+  nodes[2] = point2;
+  nodes[3] = point3;
+  nodes[4] = point4;
 }
 
-void CPyramid::Change_Orientation() { std::swap(Nodes[1], Nodes[3]); }
+void CPyramid::ChangeOrientation() { std::swap(nodes[1], nodes[3]); }

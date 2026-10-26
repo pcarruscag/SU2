@@ -34,58 +34,58 @@
 #include "../../../Common/include/interface_interpolation/CInterpolator.hpp"
 #include <unordered_set>
 
-CFlowTractionInterface::CFlowTractionInterface(unsigned short val_nVar, unsigned short val_nConst,
-                                               const CConfig *config, bool conservative_) :
-  CInterface(val_nVar, val_nConst),
-  conservative(conservative_) {
-  InterfaceType = ENUM_TRANSFER::FLOW_TRACTION;
+CFlowTractionInterface::CFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
+                                               const CConfig *config, bool valConservative) :
+  CInterface(valNVar, nConst),
+  conservative(valConservative) {
+  interfaceType = EnumTransfer::FLOW_TRACTION;
 }
 
-void CFlowTractionInterface::Preprocess(const CConfig *flow_config, const CConfig *struct_config,
-                                        CGeometry *struct_geometry, CSolver *struct_solution) {
+void CFlowTractionInterface::Preprocess(const CConfig *flowConfig, const CConfig *structConfig,
+                                        CGeometry *structGeometry, CSolver *structSolution) {
 
   /*--- Clear the tractions only on the markers involved in interface, fluid tractions
    * on other markers can be specified via e.g. the python wrapper. ---*/
 
-  for (auto iMarkerInt = 0u; iMarkerInt < struct_config->GetMarker_n_ZoneInterface()/2; iMarkerInt++) {
-    const auto markDonor = flow_config->FindInterfaceMarker(iMarkerInt);
-    const auto markTarget = struct_config->FindInterfaceMarker(iMarkerInt);
+  for (auto iMarkerInt = 0u; iMarkerInt < structConfig->GetMarkerNZoneInterface()/2; iMarkerInt++) {
+    const auto markDonor = flowConfig->FindInterfaceMarker(iMarkerInt);
+    const auto markTarget = structConfig->FindInterfaceMarker(iMarkerInt);
 
     if(!CInterpolator::CheckInterfaceBoundary(markDonor, markTarget)) continue;
     if (markTarget < 0) continue;
 
-    for (auto iVertex = 0ul; iVertex < struct_geometry->GetnVertex(markTarget); iVertex++) {
-      const auto iPoint = struct_geometry->vertex[markTarget][iVertex]->GetNode();
-      if (!struct_geometry->nodes->GetDomain(iPoint)) continue;
+    for (auto iVertex = 0ul; iVertex < structGeometry->GetnVertex(markTarget); iVertex++) {
+      const auto iPoint = structGeometry->vertex[markTarget][iVertex]->GetNode();
+      if (!structGeometry->nodes->GetDomain(iPoint)) continue;
       su2double zeros[3] = {};
-      struct_solution->GetNodes()->Set_FlowTraction(iPoint, zeros);
+      structSolution->GetNodes()->SetFlowTraction(iPoint, zeros);
     }
   }
 
   /*--- Compute the constant factor to dimensionalize pressure and shear stress. ---*/
-  const su2double *Velocity_ND, *Velocity_Real;
-  su2double Density_ND,  Density_Real, Velocity2_Real, Velocity2_ND;
+  const su2double *velocityND, *velocityReal;
+  su2double densityND,  densityReal, velocity2Real, velocity2ND;
 
-  Velocity_Real = flow_config->GetVelocity_FreeStream();
-  Density_Real  = flow_config->GetDensity_FreeStream();
+  velocityReal = flowConfig->GetVelocityFreeStream();
+  densityReal  = flowConfig->GetDensityFreeStream();
 
-  Velocity_ND = flow_config->GetVelocity_FreeStreamND();
-  Density_ND  = flow_config->GetDensity_FreeStreamND();
+  velocityND = flowConfig->GetVelocityFreeStreamND();
+  densityND  = flowConfig->GetDensityFreeStreamND();
 
-  Velocity2_Real = 0.0;
-  Velocity2_ND   = 0.0;
+  velocity2Real = 0.0;
+  velocity2ND   = 0.0;
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    Velocity2_Real += Velocity_Real[iVar]*Velocity_Real[iVar];
-    Velocity2_ND   += Velocity_ND[iVar]*Velocity_ND[iVar];
+    velocity2Real += velocityReal[iVar]*velocityReal[iVar];
+    velocity2ND   += velocityND[iVar]*velocityND[iVar];
   }
 
-  Physical_Constants[0] = Density_Real * Velocity2_Real / ( Density_ND * Velocity2_ND );
+  physicalConstants[0] = densityReal * velocity2Real / ( densityND * velocity2ND );
 }
 
 void CFlowTractionInterface::ComputeVertexAreas(const CConfig *config,
                                                 CGeometry *geometry,
                                                 CSolver *solution) {
-  constexpr size_t MAXNDIM = 3;
+  constexpr size_t maxndim = 3;
   const auto nodes = solution->GetNodes();
   const auto nDim = nVar;
 
@@ -94,18 +94,18 @@ void CFlowTractionInterface::ComputeVertexAreas(const CConfig *config,
   vertexArea.clear();
   unordered_set<short> processedMarkers({-1});
 
-  for (auto iMarkerInt = 0; iMarkerInt < config->GetMarker_n_ZoneInterface()/2; ++iMarkerInt) {
+  for (auto iMarkerInt = 0; iMarkerInt < config->GetMarkerNZoneInterface()/2; ++iMarkerInt) {
     /*--- Find the marker index associated with the pair. ---*/
     const auto iMarker = config->FindInterfaceMarker(iMarkerInt);
     /*--- The current mpi rank may not have this marker, or it may have been processed already. ---*/
     if (processedMarkers.count(iMarker) > 0) continue;
     processedMarkers.insert(iMarker);
 
-    for (auto iElem = 0u; iElem < geometry->GetnElem_Bound(iMarker); ++iElem) {
+    for (auto iElem = 0u; iElem < geometry->GetnElemBound(iMarker); ++iElem) {
       /*--- Define the boundary element. ---*/
       unsigned long nodeList[N_POINTS_MAXIMUM] = {0};
-      su2double coords[N_POINTS_MAXIMUM][MAXNDIM] = {{0.0}};
-      bool quad = geometry->bound[iMarker][iElem]->GetVTK_Type() == QUADRILATERAL;
+      su2double coords[N_POINTS_MAXIMUM][maxndim] = {{0.0}};
+      bool quad = geometry->bound[iMarker][iElem]->GetVTKType() == QUADRILATERAL;
       auto nNode = quad? 4u : nDim;
 
       for (auto iNode = 0u; iNode < nNode; ++iNode) {
@@ -116,7 +116,7 @@ void CFlowTractionInterface::ComputeVertexAreas(const CConfig *config,
       }
 
       /*--- Compute the area contribution to each node. ---*/
-      su2double normal[MAXNDIM] = {0.0};
+      su2double normal[maxndim] = {0.0};
 
       switch (nNode) {
         case 2: GeometryToolbox::LineNormal(coords, normal); break;
@@ -124,7 +124,7 @@ void CFlowTractionInterface::ComputeVertexAreas(const CConfig *config,
         case 4: GeometryToolbox::QuadrilateralNormal(coords, normal); break;
       }
 
-      su2double area = GeometryToolbox::Norm(MAXNDIM, normal) / nNode;
+      su2double area = GeometryToolbox::Norm(maxndim, normal) / nNode;
 
       /*--- Update area of nodes. ---*/
       for (auto iNode = 0u; iNode < nNode; ++iNode) {
@@ -138,79 +138,79 @@ void CFlowTractionInterface::ComputeVertexAreas(const CConfig *config,
   }
 }
 
-void CFlowTractionInterface::GetPhysical_Constants(CSolver *flow_solution, CSolver *struct_solution,
-                                                   CGeometry *flow_geometry, CGeometry *struct_geometry,
-                                                   const CConfig *flow_config, const CConfig *struct_config) {
+void CFlowTractionInterface::GetPhysicalConstants(CSolver *flowSolution, CSolver *structSolution,
+                                                   CGeometry *flowGeometry, CGeometry *structGeometry,
+                                                   const CConfig *flowConfig, const CConfig *structConfig) {
 
-  Preprocess(flow_config, struct_config, struct_geometry, struct_solution);
+  Preprocess(flowConfig, structConfig, structGeometry, structSolution);
 
-  if (!conservative) ComputeVertexAreas(struct_config, struct_geometry, struct_solution);
+  if (!conservative) ComputeVertexAreas(structConfig, structGeometry, structSolution);
 
   /*--- Apply a ramp to the transfer of the fluid loads ---*/
 
-  su2double ModAmpl = 0.0;
-  su2double CurrentTime = struct_config->GetCurrent_UnstTime();
+  su2double modAmpl = 0.0;
+  su2double currentTime = structConfig->GetCurrentUnstTime();
 
-  bool Ramp_Load = struct_config->GetRamp_Load();
-  su2double Ramp_Time = struct_config->GetRamp_Time();
+  bool rampLoad = structConfig->GetRampLoad();
+  su2double rampTime = structConfig->GetRampTime();
 
-  ModAmpl = struct_solution->Compute_LoadCoefficient(CurrentTime, Ramp_Time, struct_config);
+  modAmpl = structSolution->ComputeLoadCoefficient(currentTime, rampTime, structConfig);
 
-  Physical_Constants[1] = ModAmpl;
+  physicalConstants[1] = modAmpl;
 
   /*--- For static FSI, we cannot apply the ramp like this ---*/
-  if (!flow_config->GetTime_Domain()) {
-    Physical_Constants[1] = 1.0;
-    if (Ramp_Load) {
-      CurrentTime = static_cast<su2double>(struct_config->GetOuterIter());
-      Ramp_Time = static_cast<su2double>(struct_config->GetnIterFSI_Ramp() - 1);
+  if (!flowConfig->GetTimeDomain()) {
+    physicalConstants[1] = 1.0;
+    if (rampLoad) {
+      currentTime = static_cast<su2double>(structConfig->GetOuterIter());
+      rampTime = static_cast<su2double>(structConfig->GetnIterFSIRamp() - 1);
 
-      ModAmpl = struct_solution->Compute_LoadCoefficient(CurrentTime, Ramp_Time, struct_config);
-      Physical_Constants[1] = ModAmpl;
+      modAmpl = structSolution->ComputeLoadCoefficient(currentTime, rampTime, structConfig);
+      physicalConstants[1] = modAmpl;
     }
   }
 
   /*--- Store the force coefficient ---*/
-  struct_solution->SetForceCoeff(Physical_Constants[1]);
+  structSolution->SetForceCoeff(physicalConstants[1]);
 
 }
 
-void CFlowTractionInterface::GetDonor_Variable(CSolver *flow_solution, CGeometry *flow_geometry,
-                                               const CConfig *flow_config, unsigned long Marker_Flow,
-                                               unsigned long Vertex_Flow, unsigned long Point_Struct) {
+void CFlowTractionInterface::GetDonorVariable(CSolver *flowSolution, CGeometry *flowGeometry,
+                                               const CConfig *flowConfig, unsigned long markerFlow,
+                                               unsigned long vertexFlow, unsigned long pointStruct) {
 
-  const auto Point_Flow = flow_geometry->vertex[Marker_Flow][Vertex_Flow]->GetNode();
+  const auto pointFlow = flowGeometry->vertex[markerFlow][vertexFlow]->GetNode();
 
   // Get the normal at the vertex: this normal goes inside the fluid domain.
-  const su2double* Normal_Flow = flow_geometry->vertex[Marker_Flow][Vertex_Flow]->GetNormal();
+  const su2double* normalFlow = flowGeometry->vertex[markerFlow][vertexFlow]->GetNormal();
 
   // If we do not want integrated tractions, i.e. forces, we will need to divide by area.
   su2double oneOnArea = 1.0;
-  if (!conservative) oneOnArea = 1.0 / GeometryToolbox::Norm(nVar, Normal_Flow);
+  if (!conservative) oneOnArea = 1.0 / GeometryToolbox::Norm(nVar, normalFlow);
 
   // Retrieve the values of pressure
 
-  CVariable* flow_nodes = flow_solution->GetNodes();
-  su2double Pinf = flow_solution->GetPressure_Inf();
-  su2double Pn = flow_nodes->GetPressure(Point_Flow);
+  CVariable* flowNodes = flowSolution->GetNodes();
+  su2double pinf = flowSolution->GetPressureInf();
+  su2double pn = flowNodes->GetPressure(pointFlow);
 
   // Calculate tn in the fluid nodes for the inviscid term --> Units of force (non-dimensional).
 
   for (auto iVar = 0u; iVar < nVar; iVar++)
-    Donor_Variable[iVar] = -(Pn-Pinf)*Normal_Flow[iVar];
+    donorVariable[iVar] = -(pn-pinf)*normalFlow[iVar];
 
   // Calculate tn in the fluid nodes for the viscous term
 
-  if (flow_config->GetViscous()) {
+  if (flowConfig->GetViscous()) {
 
-    su2double Viscosity = flow_nodes->GetLaminarViscosity(Point_Flow);
+    su2double viscosity = flowNodes->GetLaminarViscosity(pointFlow);
 
     su2double tau[3][3];
-    CNumerics::ComputeStressTensor(nVar, tau, flow_nodes->GetVelocityGradient(Point_Flow), Viscosity);
+    CNumerics::ComputeStressTensor(nVar, tau, flowNodes->GetVelocityGradient(pointFlow), viscosity);
     for (auto iVar = 0u; iVar < nVar; iVar++) {
       for (auto jVar = 0u; jVar < nVar; jVar++) {
         // Viscous component in the tn vector --> Units of force (non-dimensional).
-        Donor_Variable[iVar] += tau[iVar][jVar] * Normal_Flow[jVar];
+        donorVariable[iVar] += tau[iVar][jVar] * normalFlow[jVar];
       }
     }
 
@@ -218,21 +218,21 @@ void CFlowTractionInterface::GetDonor_Variable(CSolver *flow_solution, CGeometry
 
   // Redimensionalize and take into account ramp transfer of the loads
   for (auto iVar = 0u; iVar < nVar; iVar++) {
-    Donor_Variable[iVar] *= Physical_Constants[0] * Physical_Constants[1] * oneOnArea;
+    donorVariable[iVar] *= physicalConstants[0] * physicalConstants[1] * oneOnArea;
   }
 
 }
 
-void CFlowTractionInterface::SetTarget_Variable(CSolver *fea_solution, CGeometry *fea_geometry,
-                                                const CConfig *fea_config, unsigned long Marker_Struct,
-                                                unsigned long Vertex_Struct, unsigned long Point_Struct) {
+void CFlowTractionInterface::SetTargetVariable(CSolver *feaSolution, CGeometry *feaGeometry,
+                                                const CConfig *feaConfig, unsigned long markerStruct,
+                                                unsigned long vertexStruct, unsigned long pointStruct) {
 
   /*--- Add the Flow traction, if consistent interpolation is in use the traction needs to be integrated. ---*/
   if (!conservative) {
-    assert(vertexArea.count(Point_Struct));
-    const auto area = vertexArea.at(Point_Struct);
-    for (auto iVar = 0u; iVar < nVar; ++iVar) Target_Variable[iVar] *= area;
+    assert(vertexArea.count(pointStruct));
+    const auto area = vertexArea.at(pointStruct);
+    for (auto iVar = 0u; iVar < nVar; ++iVar) targetVariable[iVar] *= area;
   }
 
-  fea_solution->GetNodes()->Add_FlowTraction(Point_Struct, Target_Variable);
+  feaSolution->GetNodes()->AddFlowTraction(pointStruct, targetVariable);
 }

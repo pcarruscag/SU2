@@ -66,20 +66,20 @@ class C1DInterpolation {
 
   /*!
    * \brief Virtual method for setting the coefficients of the respective spline.
-   * \param[in] X - the x values.
-   * \param[in] Data - the f(x) values.
+   * \param[in] x - the x values.
+   * \param[in] data - the f(x) values.
    */
-  virtual void SetSpline(const std::vector<su2double>& X, const std::vector<su2double>& Data) {
-    assert(X.size() == Data.size());
-    x = X;
-    y = Data;
+  virtual void SetSpline(const std::vector<su2double>& valX, const std::vector<su2double>& data) {
+    assert(valX.size() == data.size());
+    x = valX;
+    y = data;
   }
 
   /*!
    * \brief Evaluate the value of the spline at a point.
    */
-  virtual su2double EvaluateSpline(su2double Point_Interp) const = 0;
-  inline su2double operator()(su2double Point_Interp) const { return EvaluateSpline(Point_Interp); }
+  virtual su2double EvaluateSpline(su2double pointInterp) const = 0;
+  inline su2double operator()(su2double pointInterp) const { return EvaluateSpline(pointInterp); }
 };
 
 /*!
@@ -95,22 +95,22 @@ class CAkimaInterpolation : public C1DInterpolation {
 
   /*!
    * \brief Constructor of the CAkimaInterpolation class.
-   * \param[in] X - the x values (sorted low to high).
-   * \param[in] Data - the f(x) values.
+   * \param[in] x - the x values (sorted low to high).
+   * \param[in] data - the f(x) values.
    */
-  CAkimaInterpolation(const std::vector<su2double>& X, const std::vector<su2double>& Data) {
-    CAkimaInterpolation::SetSpline(X, Data);
+  CAkimaInterpolation(const std::vector<su2double>& valX, const std::vector<su2double>& data) {
+    CAkimaInterpolation::SetSpline(valX, data);
   }
 
   /*!
    * \brief Build the spline.
    */
-  void SetSpline(const std::vector<su2double>& X, const std::vector<su2double>& Data) override;
+  void SetSpline(const std::vector<su2double>& x, const std::vector<su2double>& data) override;
 
   /*!
    * \brief Evaluate the value of the spline at a point.
    */
-  su2double EvaluateSpline(su2double Point_Interp) const final;
+  su2double EvaluateSpline(su2double pointInterp) const final;
 };
 
 /*!
@@ -119,34 +119,34 @@ class CAkimaInterpolation : public C1DInterpolation {
  */
 class CCubicSpline final : public CAkimaInterpolation {
  public:
-  enum END_TYPE { SECOND, FIRST };
+  enum EndType { SECOND, FIRST };
 
  private:
   const su2double startVal, endVal; /*!< \brief "boundary" values. */
-  const END_TYPE startDer, endDer;  /*!< \brief 1st or 2nd derivative "boundary" conditions. */
+  const EndType startDer, endDer;   /*!< \brief 1st or 2nd derivative "boundary" conditions. */
 
  public:
   CCubicSpline() = default;
 
   /*!
    * \brief Constructor of the CCubicSpline class (defaults to natural spline).
-   * \param[in] X - the x values (sorted low to high).
-   * \param[in] Data - the f(x) values.
+   * \param[in] x - the x values (sorted low to high).
+   * \param[in] data - the f(x) values.
    * \param[in] startCondition - 1st or 2nd derivative imposed at the start.
    * \param[in] startValue - value of the derivative imposed at the start.
    * \param[in] endCondition - 1st or 2nd derivative imposed at the end.
    * \param[in] endValue - value of the derivative imposed at the end.
    */
-  CCubicSpline(const std::vector<su2double>& X, const std::vector<su2double>& Data, END_TYPE startCondition = SECOND,
-               su2double startValue = 0.0, END_TYPE endCondition = SECOND, su2double endValue = 0.0)
+  CCubicSpline(const std::vector<su2double>& valX, const std::vector<su2double>& data, EndType startCondition = SECOND,
+               su2double startValue = 0.0, EndType endCondition = SECOND, su2double endValue = 0.0)
       : startVal(startValue), endVal(endValue), startDer(startCondition), endDer(endCondition) {
-    SetSpline(X, Data);
+    SetSpline(valX, data);
   }
 
   /*!
    * \brief Build the spline.
    */
-  void SetSpline(const std::vector<su2double>& X, const std::vector<su2double>& Data) override;
+  void SetSpline(const std::vector<su2double>& x, const std::vector<su2double>& data) override;
 };
 
 /*!
@@ -159,38 +159,40 @@ class CLinearInterpolation final : public C1DInterpolation {
 
   /*!
    * \brief Constructor of the CLinearInterpolation class.
-   * \param[in] X - the x values (sorted low to high).
-   * \param[in] Data - the f(x) values.
+   * \param[in] x - the x values (sorted low to high).
+   * \param[in] data - the f(x) values.
    */
-  CLinearInterpolation(const std::vector<su2double>& X, const std::vector<su2double>& Data) { SetSpline(X, Data); }
+  CLinearInterpolation(const std::vector<su2double>& valX, const std::vector<su2double>& data) {
+    SetSpline(valX, data);
+  }
 
   /*!
    * \brief Evaluate the value of the spline at a point.
    */
-  su2double EvaluateSpline(su2double Point_Interp) const override;
+  su2double EvaluateSpline(su2double pointInterp) const override;
 };
 
 /*!
  * \brief Corrects for interpolation type.
- * \param[in] Inlet_Interpolated - the interpolated data after spline evaluation.
- * \param[in] Theta - the angle of the vertex (in xy plane).
+ * \param[in] inletInterpolated - the interpolated data after spline evaluation.
+ * \param[in] theta - the angle of the vertex (in xy plane).
  * \param[in] nDim - the dimensions of the case.
- * \param[in] Coord - the coordinates of the vertex.
- * \param[in] nVar_Turb - the number of turbulence variables as defined by turbulence model
+ * \param[in] coord - the coordinates of the vertex.
+ * \param[in] nVarTurb - the number of turbulence variables as defined by turbulence model
  * \param[in] ENUM_INLET_INTERPOLATIONTYPE - enum of the interpolation type to be done
  * \returns the corrected Inlet Interpolated Data.
  */
-std::vector<su2double> CorrectedInletValues(const std::vector<su2double>& Inlet_Interpolated, su2double Theta,
-                                            unsigned short nDim, const su2double* Coord, unsigned short nVar_Turb,
-                                            INLET_INTERP_TYPE Interpolation_Type);
+std::vector<su2double> CorrectedInletValues(const std::vector<su2double>& inletInterpolated, su2double theta,
+                                            unsigned short nDim, const su2double* coord, unsigned short nVarTurb,
+                                            InletInterpType interpolationType);
 
 /*!
  * \brief Prints the Inlet Interpolated Data
  * \param[in] Inlet_Interpolated_Interpolated - the final std::vector for the interpolated data
- * \param[in] Marker - name of the inlet marker
+ * \param[in] marker - name of the inlet marker
  * \param[in] nVertex - total number of vertexes.
  * \param[in] nDim - the dimensions of the problem.
  * \param[in] nColumns - the number of columns in the final interpolated data
  */
-void PrintInletInterpolatedData(const std::vector<su2double>& Inlet_Data_Interpolated, const std::string& Marker,
+void PrintInletInterpolatedData(const std::vector<su2double>& inletDataInterpolated, const std::string& marker,
                                 unsigned long nVertex, unsigned short nDim, unsigned short nColumns);

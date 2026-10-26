@@ -40,25 +40,25 @@
  *       advected with a centered flux, unlike the plain upwind SA equation itself.
  */
 template <class Double, class FlowIndices, int nDim, size_t nVar>
-class CScalarFlux_SA
-    : public CUpwScalarBase<Double, CScalarFlux_SA<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
+class CScalarFluxSA
+    : public CUpwScalarBase<Double, CScalarFluxSA<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
  public:
-  static constexpr bool Conservative = false;
-  static constexpr bool DiagonalDiffusion = true;
-  static constexpr bool DiffusionReadsDensity = true; /*!< \brief The kinematic viscosities below. */
+  static constexpr bool CONSERVATIVE = false;
+  static constexpr bool DIAGONAL_DIFFUSION = true;
+  static constexpr bool DIFFUSION_READS_DENSITY = true; /*!< \brief The kinematic viscosities below. */
 
-  using Base = CUpwScalarBase<Double, CScalarFlux_SA, FlowIndices, nDim, nVar>;
+  using Base = CUpwScalarBase<Double, CScalarFluxSA, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
 
-  explicit CScalarFlux_SA(const CConfig& config)
+  explicit CScalarFluxSA(const CConfig& config)
       : Base(config),
-        negativeSA(config.GetSAParsedOptions().version == SA_OPTIONS::NEG),
-        accurateJacobians(config.GetUse_Accurate_Turb_Jacobians()) {}
+        negativeSA(config.GetSAParsedOptions().version == SaOptions::NEG),
+        accurateJacobians(config.GetUseAccurateTurbJacobians()) {}
 
  private:
-  static constexpr passivedouble sigma = 2.0 / 3.0; /*!< \brief Constant of the diffusion term. */
-  static constexpr passivedouble cb2 = 0.622;       /*!< \brief Constant of the diffusion term. */
-  static constexpr passivedouble cn1 = 16.0;        /*!< \brief Constant of the SA-neg diffusion correction. */
+  static constexpr passivedouble SIGMA = 2.0 / 3.0; /*!< \brief Constant of the diffusion term. */
+  static constexpr passivedouble CB2 = 0.622;       /*!< \brief Constant of the diffusion term. */
+  static constexpr passivedouble CN1 = 16.0;        /*!< \brief Constant of the SA-neg diffusion correction. */
 
   /*!< \brief Whether nu_tilde may go negative (SA_OPTIONS= NEGATIVE), which needs the fn-corrected
    *          diffusion coefficient below to keep the diffusion term from turning anti-diffusive. */
@@ -70,21 +70,21 @@ class CScalarFlux_SA
    * \brief SA convection, plus the centered advection of the backscatter equations when nVar > 1.
    */
   template <class VariableType, size_t Size>
-  FORCEINLINE void finalizeFlux(const FlowIndices&, const ScalarFluxOptions& opt, Int, const EdgeSide<VariableType>&,
+  FORCEINLINE void FinalizeFlux(const FlowIndices&, const ScalarFluxOptions& opt, Int, const EdgeSide<VariableType>&,
                                 Int, const EdgeSide<VariableType>&, const Double& a0, const Double& a1,
                                 const CPair<Double>&, const CPair<CScalarValues<Double, Size>>& phi,
                                 EdgeResidual<Double, nVar>& res) const {
     const Double flux = a0 * phi.i.all(0) + a1 * phi.j.all(0);
 
-    res.flux_i(0) += flux;
-    if (!opt.oneSided) res.flux_j(0) -= flux;
+    res.fluxI(0) += flux;
+    if (!opt.oneSided) res.fluxJ(0) -= flux;
 
     if (opt.implicit) {
-      res.jac_ii(0, 0) += a0;
+      res.jacIi(0, 0) += a0;
       if (!opt.oneSided) {
-        res.jac_ij(0, 0) += a1;
-        res.jac_ji(0, 0) -= a0;
-        res.jac_jj(0, 0) -= a1;
+        res.jacIj(0, 0) += a1;
+        res.jacJi(0, 0) -= a0;
+        res.jacJj(0, 0) -= a1;
       }
     }
 
@@ -92,17 +92,17 @@ class CScalarFlux_SA
      * upwinding weights and with no diffusion. ---*/
     const Double avg = 0.5 * (a0 + a1);
     for (size_t iVar = 1; iVar < res.nVar; ++iVar) {
-      const Double flux_bs = avg * (phi.i.all(iVar) + phi.j.all(iVar));
+      const Double fluxBs = avg * (phi.i.all(iVar) + phi.j.all(iVar));
 
-      res.flux_i(iVar) += flux_bs;
-      if (!opt.oneSided) res.flux_j(iVar) -= flux_bs;
+      res.fluxI(iVar) += fluxBs;
+      if (!opt.oneSided) res.fluxJ(iVar) -= fluxBs;
 
       if (opt.implicit) {
-        res.jac_ii(iVar, iVar) += avg;
+        res.jacIi(iVar, iVar) += avg;
         if (!opt.oneSided) {
-          res.jac_ij(iVar, iVar) += avg;
-          res.jac_ji(iVar, iVar) -= avg;
-          res.jac_jj(iVar, iVar) -= avg;
+          res.jacIj(iVar, iVar) += avg;
+          res.jacJi(iVar, iVar) -= avg;
+          res.jacJj(iVar, iVar) -= avg;
         }
       }
     }
@@ -112,10 +112,10 @@ class CScalarFlux_SA
    * \brief fn, the positivity-preserving correction to the SA-neg diffusion coefficient
    *        (Allmaras, Johnson & Spalart), 1 when nu_tilde is not negative enough to need it.
    */
-  FORCEINLINE Double fn(const Double& zeta) const {
+  FORCEINLINE Double Fn(const Double& zeta) const {
     if (!negativeSA || zeta >= 0.0) return 1.0;
     const Double zeta3 = zeta * zeta * zeta;
-    return (cn1 + zeta3) / (cn1 - zeta3);
+    return (CN1 + zeta3) / (CN1 - zeta3);
   }
 
   /*!
@@ -125,33 +125,33 @@ class CScalarFlux_SA
    *       Coefficients past index 0 are left at zero, the backscatter equations have no diffusion.
    */
   template <class VariableType>
-  FORCEINLINE CPair<Vector<Double, nVar>> coefficients(const FlowIndices& idx, Int iPoint,
-                                                       const EdgeSide<VariableType>& side_i, Int jPoint,
-                                                       const EdgeSide<VariableType>& side_j,
+  FORCEINLINE CPair<Vector<Double, nVar>> Coefficients(const FlowIndices& idx, Int iPoint,
+                                                       const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                       const EdgeSide<VariableType>& sideJ,
                                                        const CPair<Double>& rho) const {
-    const Double nu_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.LaminarViscosity()) / rho.i;
-    const Double nu_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.LaminarViscosity()) / rho.j;
+    const Double nuI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.LaminarViscosity()) / rho.i;
+    const Double nuJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.LaminarViscosity()) / rho.j;
 
-    const Double nuTilde_i = gatherVariables(iPoint, side_i.scalarNodes.GetSolution(), 0);
-    const Double nuTilde_j = gatherVariables(jPoint, side_j.scalarNodes.GetSolution(), 0);
+    const Double nuTildeI = GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), 0);
+    const Double nuTildeJ = GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), 0);
 
-    const Double nu_ij = 0.5 * (nu_i + nu_j);
-    const Double nuTilde_ij = 0.5 * (nuTilde_i + nuTilde_j);
+    const Double nuIj = 0.5 * (nuI + nuJ);
+    const Double nuTildeIj = 0.5 * (nuTildeI + nuTildeJ);
 
     /*--- fn is only ever != 1 under SA_OPTIONS= NEGATIVE, and then only where the row's own
      * nu_tilde pulls the coefficient negative; without it (nu + nu_tilde going anti-diffusive)
      * the equation diverges, see Allmaras, Johnson & Spalart's negative SA modification. ---*/
-    const Double fn_i = fn(((1.0 + cb2) * nuTilde_ij - cb2 * nuTilde_i) / nu_ij);
-    const Double fn_j = fn(((1.0 + cb2) * nuTilde_ij - cb2 * nuTilde_j) / nu_ij);
+    const Double fnI = Fn(((1.0 + CB2) * nuTildeIj - CB2 * nuTildeI) / nuIj);
+    const Double fnJ = Fn(((1.0 + CB2) * nuTildeIj - CB2 * nuTildeJ) / nuIj);
 
-    Vector<Double, nVar> D_i, D_j;
-    D_i(0) = (nu_ij + (1.0 + cb2) * nuTilde_ij * fn_i - cb2 * nuTilde_i * fn_i) / sigma;
-    D_j(0) = (nu_ij + (1.0 + cb2) * nuTilde_ij * fn_j - cb2 * nuTilde_j * fn_j) / sigma;
+    Vector<Double, nVar> dI, dJ;
+    dI(0) = (nuIj + (1.0 + CB2) * nuTildeIj * fnI - CB2 * nuTildeI * fnI) / SIGMA;
+    dJ(0) = (nuIj + (1.0 + CB2) * nuTildeIj * fnJ - CB2 * nuTildeJ * fnJ) / SIGMA;
     for (size_t iVar = 1; iVar < nVar; ++iVar) {
-      D_i(iVar) = 0.0;
-      D_j(iVar) = 0.0;
+      dI(iVar) = 0.0;
+      dJ(iVar) = 0.0;
     }
-    return {D_i, D_j};
+    return {dI, dJ};
   }
 
   /*!
@@ -162,7 +162,7 @@ class CScalarFlux_SA
    *       pre-migration default of using frozen Jacobians there as well.
    */
   template <class Coefficients, size_t Size>
-  FORCEINLINE void coefficientJacobians(const ScalarFluxOptions& opt, const Coefficients&,
+  FORCEINLINE void CoefficientJacobians(const ScalarFluxOptions& opt, const Coefficients&,
                                         const Vector<Double, Size>& projGrad, EdgeResidual<Double, nVar>& res) const {
     if (negativeSA || !accurateJacobians) return;
 
@@ -170,14 +170,14 @@ class CScalarFlux_SA
      * the coefficient of j is the same expression with i and j swapped, so the same two
      * derivatives apply to both orientations. Both are per-edge constants, so the coefficients
      * themselves are not read here. ---*/
-    const Double dDC_dNuTilde_i = ((1.0 + cb2) * 0.5 - cb2) / sigma;
-    const Double dDC_dNuTilde_j = (1.0 + cb2) * 0.5 / sigma;
+    const Double dDCDNuTildeI = ((1.0 + CB2) * 0.5 - CB2) / SIGMA;
+    const Double dDCDNuTildeJ = (1.0 + CB2) * 0.5 / SIGMA;
 
-    res.jac_ii(0, 0) -= dDC_dNuTilde_i * projGrad(0);
+    res.jacIi(0, 0) -= dDCDNuTildeI * projGrad(0);
     if (opt.oneSided) return;
 
-    res.jac_ij(0, 0) -= dDC_dNuTilde_j * projGrad(0);
-    res.jac_ji(0, 0) += dDC_dNuTilde_j * projGrad(0);
-    res.jac_jj(0, 0) += dDC_dNuTilde_i * projGrad(0);
+    res.jacIj(0, 0) -= dDCDNuTildeJ * projGrad(0);
+    res.jacJi(0, 0) += dDCDNuTildeJ * projGrad(0);
+    res.jacJj(0, 0) += dDCDNuTildeI * projGrad(0);
   }
 };

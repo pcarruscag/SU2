@@ -40,65 +40,65 @@ public:
   unsigned short nMixingVars;
   /*!
    * \overload
-   * \param[in] val_nVar - Number of variables that need to be transferred.
+   * \param[in] valNVar - Number of variables that need to be transferred.
    */
-  CMixingPlaneInterface(unsigned short val_nVar, unsigned short val_nConst);
+  CMixingPlaneInterface(unsigned short valNVar, unsigned short nConst);
 
   /*!
    * \brief Initialize quantities for spanwise sections for interpolation.
-   * \param[in] donor_config - Definition of the problem at the donor mesh.
-   * \param[in] target_config - Definition of the problem at the target mesh.
+   * \param[in] donorConfig - Definition of the problem at the donor mesh.
+   * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void SetSpanWiseLevels(const CConfig *donor_config, const CConfig *target_config) override;
+  void SetSpanWiseLevels(const CConfig *donorConfig, const CConfig *targetConfig) override;
 
   /*!
    * \brief Interpolate data and broadcast it into all processors, for nonmatching meshes.
    * \param[in] interpolator - Object defining the interpolation.
-   * \param[in] donor_solution - Solution from the donor mesh.
-   * \param[in] target_solution - Solution from the target mesh.
-   * \param[in] donor_geometry - Geometry of the donor mesh.
-   * \param[in] target_geometry - Geometry of the target mesh.
-   * \param[in] donor_config - Definition of the problem at the donor mesh.
-   * \param[in] target_config - Definition of the problem at the target mesh.
+   * \param[in] donorSolution - Solution from the donor mesh.
+   * \param[in] targetSolution - Solution from the target mesh.
+   * \param[in] donorGeometry - Geometry of the donor mesh.
+   * \param[in] targetGeometry - Geometry of the target mesh.
+   * \param[in] donorConfig - Definition of the problem at the donor mesh.
+   * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void BroadcastData_MixingPlane(const CInterpolator& interpolator,
-                     CSolver *donor_solution, CSolver *target_solution,
-                     CGeometry *donor_geometry, CGeometry *target_geometry,
-                     const CConfig *donor_config, const CConfig *target_config) override;
+  void BroadcastDataMixingPlane(const CInterpolator& interpolator,
+                     CSolver *donorSolution, CSolver *targetSolution,
+                     CGeometry *donorGeometry, CGeometry *targetGeometry,
+                     const CConfig *donorConfig, const CConfig *targetConfig) override;
 
   /*!
    * \brief Retrieve the variable that will be sent from donor mesh to target mesh.
-   * \param[in] donor_solution - Solution from the donor mesh.
-   * \param[in] donor_geometry - Geometry of the donor mesh.
-   * \param[in] donor_config - Definition of the problem at the donor mesh.
-   * \param[in] Marker_Donor - Index of the donor marker.
+   * \param[in] donorSolution - Solution from the donor mesh.
+   * \param[in] donorGeometry - Geometry of the donor mesh.
+   * \param[in] donorConfig - Definition of the problem at the donor mesh.
+   * \param[in] markerDonor - Index of the donor marker.
    * \param[in] Vertex_Donor - Index of the donor vertex.
-   * \param[in] Point_Donor - Index of the donor point.
+   * \param[in] pointDonor - Index of the donor point.
    */
-  void GetDonor_Variable(CSolver *donor_solution, CGeometry *donor_geometry, const CConfig *donor_config,
-                         unsigned long Marker_Donor, unsigned long val_Span, unsigned long Point_Donor) override;
+  void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry, const CConfig *donorConfig,
+                         unsigned long markerDonor, unsigned long valSpan, unsigned long pointDonor) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
-   * \param[in] target_solution - Solution from the target mesh.
-   * \param[in] target_geometry - Geometry of the target mesh.
-   * \param[in] target_config - Definition of the problem at the target mesh.
-   * \param[in] Marker_Target - Index of the target marker.
+   * \param[in] targetSolution - Solution from the target mesh.
+   * \param[in] targetGeometry - Geometry of the target mesh.
+   * \param[in] targetConfig - Definition of the problem at the target mesh.
+   * \param[in] markerTarget - Index of the target marker.
    * \param[in] Vertex_Target - Index of the target vertex.
-   * \param[in] Point_Target - Index of the target point.
+   * \param[in] pointTarget - Index of the target point.
    */
-  void SetTarget_Variable(CSolver *target_solution, CGeometry *target_geometry, const CConfig *target_config,
-                          unsigned long Marker_Target, unsigned long val_Span, unsigned long Point_Target) override;
+  void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry, const CConfig *targetConfig,
+                          unsigned long markerTarget, unsigned long valSpan, unsigned long pointTarget) override;
 
-  inline void RecoverTarget_SpanEndwall(const su2activevector &bcastVariable, unsigned long iSpan) override {
+  inline void RecoverTargetSpanEndwall(const su2activevector &bcastVariable, unsigned long iSpan) override {
     for (auto iVar = 0u; iVar < nMixingVars; iVar++) {
-      Target_Variable[iVar] = bcastVariable[iSpan * nMixingVars + iVar];
+      targetVariable[iVar] = bcastVariable[iSpan * nMixingVars + iVar];
     }
   }
 
-  inline void RecoverTarget_Span(const su2activevector &bcastVariable, unsigned long iSpan, su2double donorCoeff) override {
+  inline void RecoverTargetSpan(const su2activevector &bcastVariable, unsigned long iSpan, su2double donorCoeff) override {
     for (auto iVar = 0u; iVar < nMixingVars; iVar++) {
-      Target_Variable[iVar] = (1 - donorCoeff)*bcastVariable[iSpan * nMixingVars + iVar] + donorCoeff * bcastVariable[(iSpan + 1) * nMixingVars + iVar];
+      targetVariable[iVar] = (1 - donorCoeff)*bcastVariable[iSpan * nMixingVars + iVar] + donorCoeff * bcastVariable[(iSpan + 1) * nMixingVars + iVar];
     }
   }
 };

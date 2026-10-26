@@ -36,7 +36,7 @@ CAdjHeatOutput::CAdjHeatOutput(CConfig *config, unsigned short nDim) : COutput(c
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0){
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     requestedHistoryFields.emplace_back("SENSITIVITY");
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
@@ -67,19 +67,19 @@ CAdjHeatOutput::CAdjHeatOutput(CConfig *config, unsigned short nDim) : COutput(c
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetAdj_FileName();
+  volumeFilename = config->GetAdjFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfAdjCoeff_FileName();
+  surfaceFilename = config->GetSurfAdjCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_AdjFileName();
+  restartFilename = config->GetRestartAdjFileName();
 
   /*--- Add the obj. function extension --- */
 
-  restartFilename = config->GetObjFunc_Extension(restartFilename);
+  restartFilename = config->GetObjFuncExtension(restartFilename);
 
   /*--- Set the default convergence field --- */
 
@@ -117,7 +117,7 @@ void CAdjHeatOutput::SetHistoryOutputFields(CConfig *config){
   AddHistoryOutput("LINSOL_ITER", "LinSolIter", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver.");
   AddHistoryOutput("LINSOL_RESIDUAL", "LinSolRes", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver.");
 
-  if (config->GetDeform_Mesh()){
+  if (config->GetDeformMesh()){
     AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM", "Linear solver iterations for the mesh deformation");
     AddHistoryOutput("DEFORM_RESIDUAL", "DeformRes", ScreenOutputFormat::FIXED, "DEFORM", "Residual of the linear solver for the mesh deformation");
   }
@@ -126,28 +126,28 @@ void CAdjHeatOutput::SetHistoryOutputFields(CConfig *config){
 
 void CAdjHeatOutput::LoadHistoryDataImpl(CConfig *config, CGeometry *geometry, CSolver **solver, COutput* output) {
 
-  CSolver* adjheat_solver = solver[ADJHEAT_SOL];
+  CSolver* adjheatSolver = solver[ADJHEAT_SOL];
 
-  output->SetHistoryOutputValue("RMS_ADJ_TEMPERATURE", log10(adjheat_solver->GetRes_RMS(0)));
-  output->SetHistoryOutputValue("MAX_ADJ_TEMPERATURE", log10(adjheat_solver->GetRes_Max(0)));
-  if (config->GetMultizone_Problem()) {
-    output->SetHistoryOutputValue("BGS_ADJ_TEMPERATURE", log10(adjheat_solver->GetRes_BGS(0)));
+  output->SetHistoryOutputValue("RMS_ADJ_TEMPERATURE", log10(adjheatSolver->GetResRMS(0)));
+  output->SetHistoryOutputValue("MAX_ADJ_TEMPERATURE", log10(adjheatSolver->GetResMax(0)));
+  if (config->GetMultizoneProblem()) {
+    output->SetHistoryOutputValue("BGS_ADJ_TEMPERATURE", log10(adjheatSolver->GetResBGS(0)));
   }
-  output->SetHistoryOutputValue("SENS_GEO", adjheat_solver->GetTotal_Sens_Geo());
+  output->SetHistoryOutputValue("SENS_GEO", adjheatSolver->GetTotalSensGeo());
 }
 
 void CAdjHeatOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
 
-  CSolver* adjheat_solver = solver[ADJHEAT_SOL];
+  CSolver* adjheatSolver = solver[ADJHEAT_SOL];
 
   LoadHistoryDataImpl(config, geometry, solver, this);
 
-  SetHistoryOutputValue("LINSOL_ITER", adjheat_solver->GetIterLinSolver());
-  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(adjheat_solver->GetResLinSolver()));
+  SetHistoryOutputValue("LINSOL_ITER", adjheatSolver->GetIterLinSolver());
+  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(adjheatSolver->GetResLinSolver()));
 
-  if (config->GetDeform_Mesh()) {
-    SetHistoryOutputValue("DEFORM_ITER", solver[MESH_SOL]->System.GetIterations());
-    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(solver[MESH_SOL]->System.GetResidual()));
+  if (config->GetDeformMesh()) {
+    SetHistoryOutputValue("DEFORM_ITER", solver[MESH_SOL]->system.GetIterations());
+    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(solver[MESH_SOL]->system.GetResidual()));
   }
 
   ComputeSimpleCustomOutputs(config);
@@ -185,42 +185,42 @@ void CAdjHeatOutput::SetVolumeOutputFields(CConfig *config){
   AddVolumeOutput("SENSITIVITY", "Surface_Sensitivity", "SENSITIVITY", "sensitivity in normal direction");
   /// END_GROUP
 
-  if (!config->GetTime_Domain()) return;
+  if (!config->GetTimeDomain()) return;
 
   /*--- Sensitivities with respect to initial conditions. ---*/
 
   AddVolumeOutput("SENS_TEMP_N", "SensitivityTempN", "SENSITIVITY_N", "sensitivity to the previous temperature");
-  if (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND) {
+  if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
     AddVolumeOutput("SENS_TEMP_N1", "SensitivityTempN1", "SENSITIVITY_N", "sensitivity to the previous-1 temperature");
   }
 }
 
 void CAdjHeatOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
 
-  CVariable* Node_AdjHeat = solver[ADJHEAT_SOL]->GetNodes();
-  CPoint*    Node_Geo     = geometry->nodes;
+  CVariable* nodeAdjHeat = solver[ADJHEAT_SOL]->GetNodes();
+  CPoint*    nodeGeo     = geometry->nodes;
 
 
-  SetVolumeOutputValue("COORD-X", iPoint,  Node_Geo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  Node_Geo->GetCoord(iPoint, 1));
+  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
   if (nDim == 3)
-    SetVolumeOutputValue("COORD-Z", iPoint, Node_Geo->GetCoord(iPoint, 2));
+    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
 
-  SetVolumeOutputValue("ADJ_TEMPERATURE", iPoint, Node_AdjHeat->GetSolution(iPoint, 0));
+  SetVolumeOutputValue("ADJ_TEMPERATURE", iPoint, nodeAdjHeat->GetSolution(iPoint, 0));
 
   // Residuals
-  SetVolumeOutputValue("RES_ADJ_TEMPERATURE", iPoint, Node_AdjHeat->GetSolution(iPoint, 0) - Node_AdjHeat->GetSolution_Old(iPoint, 0));
+  SetVolumeOutputValue("RES_ADJ_TEMPERATURE", iPoint, nodeAdjHeat->GetSolution(iPoint, 0) - nodeAdjHeat->GetSolutionOld(iPoint, 0));
 
-  SetVolumeOutputValue("SENSITIVITY-X", iPoint, Node_AdjHeat->GetSensitivity(iPoint, 0));
-  SetVolumeOutputValue("SENSITIVITY-Y", iPoint, Node_AdjHeat->GetSensitivity(iPoint, 1));
+  SetVolumeOutputValue("SENSITIVITY-X", iPoint, nodeAdjHeat->GetSensitivity(iPoint, 0));
+  SetVolumeOutputValue("SENSITIVITY-Y", iPoint, nodeAdjHeat->GetSensitivity(iPoint, 1));
   if (nDim == 3)
-    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, Node_AdjHeat->GetSensitivity(iPoint, 2));
+    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeAdjHeat->GetSensitivity(iPoint, 2));
 
-  if (!config->GetTime_Domain()) return;
+  if (!config->GetTimeDomain()) return;
 
-  SetVolumeOutputValue("SENS_TEMP_N", iPoint, Node_AdjHeat->GetSolution_time_n(iPoint, 0));
-  if (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND) {
-    SetVolumeOutputValue("SENS_TEMP_N1", iPoint, Node_AdjHeat->GetSolution_time_n1(iPoint, 0));
+  SetVolumeOutputValue("SENS_TEMP_N", iPoint, nodeAdjHeat->GetSolutionTimeN(iPoint, 0));
+  if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
+    SetVolumeOutputValue("SENS_TEMP_N1", iPoint, nodeAdjHeat->GetSolutionTimeN1(iPoint, 0));
   }
 
 }

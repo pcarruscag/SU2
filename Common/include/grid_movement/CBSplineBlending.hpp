@@ -40,15 +40,15 @@ using namespace std;
  */
 class CBSplineBlending : public CFreeFormBlending {
  private:
-  vector<su2double> U;          /*!< \brief The knot vector for uniform BSplines on the interval [0,1]. */
-  vector<vector<su2double> > N; /*!< \brief The temporary matrix holding the j+p basis functions up to order p. */
-  unsigned short KnotSize;      /*!< \brief The size of the knot vector. */
+  vector<su2double> u;          /*!< \brief The knot vector for uniform BSplines on the interval [0,1]. */
+  vector<vector<su2double> > n; /*!< \brief The temporary matrix holding the j+p basis functions up to order p. */
+  unsigned short knotSize;      /*!< \brief The size of the knot vector. */
 
  public:
   /*!
    * \brief Constructor of the class.
    */
-  CBSplineBlending(short val_order, short n_controlpoints);
+  CBSplineBlending(short valOrder, short nControlpoints);
 
   /*!
    * \brief Destructor of the class.
@@ -57,23 +57,23 @@ class CBSplineBlending : public CFreeFormBlending {
 
   /*!
    * \brief Returns the value of the i-th basis function and stores the values of the i+p basis functions in the matrix
-   * N. \param[in] val_i - index of the basis function. \param[in] val_t - Point at which we want to evaluate the i-th
+   * N. \param[in] i - index of the basis function. \param[in] t - Point at which we want to evaluate the i-th
    * basis.
    */
-  su2double GetBasis(short val_i, su2double val_t) override;
+  su2double GetBasis(short i, su2double t) override;
 
   /*!
    * \brief Returns the value of the derivative of the i-th basis function.
-   * \param[in] val_i - index of the basis function.
-   * \param[in] val_t - Point at which we want to evaluate the derivative of the i-th basis.
+   * \param[in] i - index of the basis function.
+   * \param[in] t - Point at which we want to evaluate the derivative of the i-th basis.
    * \param[in] val_order - Order of the derivative.
    */
-  su2double GetDerivative(short val_i, su2double val_t, short val_order_der) override;
+  su2double GetDerivative(short i, su2double t, short orderDer) override;
 
   /*!
    * \brief Set the order and number of control points.
-   * \param[in] val_order - The new order of the function.
-   * \param[in] n_controlpoints - the new number of control points.
+   * \param[in] valOrder - The new order of the function.
+   * \param[in] nControlpoints - the new number of control points.
    */
-  void SetOrder(short val_order, short n_controlpoints) override;
+  void SetOrder(short valOrder, short nControlpoints) override;
 };

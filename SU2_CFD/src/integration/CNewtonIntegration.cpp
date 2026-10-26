@@ -85,25 +85,25 @@ void CNewtonIntegration::Setup() {
   const auto nPoint = geometry->GetnPoint();
   const auto nPointDomain = geometry->GetnPointDomain();
 
-  omp_chunk_size = computeStaticChunkSize(nPoint, omp_get_max_threads(), 1024);
+  omp_chunk_size = ComputeStaticChunkSize(nPoint, omp_get_max_threads(), 1024);
 
-  LinSolver.SetxIsZero(true);
+  linSolver.SetxIsZero(true);
 
-  LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
   if (autoRelaxation || nkRelaxation < 1) {
-    LinSysResRelax.Initialize(nPoint, nPointDomain, nVar, 0.0);
+    linSysResRelax.Initialize(nPoint, nPointDomain, nVar, 0.0);
   }
 
   if (!std::is_same<Scalar,su2double>::value) {
-    LinSysSol.Initialize(nPoint, nPointDomain, nVar, nullptr);
+    linSysSol.Initialize(nPoint, nPointDomain, nVar, nullptr);
   }
 
   /*--- Check if the solver is able to provide a linear preconditioner. ---*/
-  if (config->GetKind_TimeIntScheme() != EULER_IMPLICIT) return;
+  if (config->GetKindTimeIntScheme() != EULER_IMPLICIT) return;
 
-  const auto kindPrec = static_cast<ENUM_LINEAR_SOLVER_PREC>(config->GetKind_Linear_Solver_Prec());
+  const auto kindPrec = static_cast<EnumLinearSolverPrec>(config->GetKindLinearSolverPrec());
 
-  preconditioner = CPreconditioner<MixedScalar>::Create(kindPrec, solvers[FLOW_SOL]->Jacobian, geometry, config);
+  preconditioner = CPreconditioner<MixedScalar>::Create(kindPrec, solvers[FLOW_SOL]->jacobian, geometry, config);
 
   if (!std::is_same<Scalar,MixedScalar>::value) {
     precondIn.Initialize(nPoint, nPointDomain, nVar, nullptr);
@@ -131,22 +131,22 @@ void CNewtonIntegration::ComputeResiduals(ResEvalType type) {
   SU2_ZONE_SCOPED
 
   /*--- Save the default integration scheme, and force to explicit if required. ---*/
-  auto TimeIntScheme = config->GetKind_TimeIntScheme();
+  auto timeIntScheme = config->GetKindTimeIntScheme();
   if (type == ResEvalType::EXPLICIT) {
-    SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetKind_TimeIntScheme(EULER_EXPLICIT);)
+    SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetKindTimeIntScheme(EULER_EXPLICIT);)
   }
 
   solvers[FLOW_SOL]->Preprocessing(geometry, solvers, config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, false);
 
   if (type == ResEvalType::DEFAULT) {
-    solvers[FLOW_SOL]->SetTime_Step(geometry, solvers, config, MESH_0, config->GetTimeIter());
+    solvers[FLOW_SOL]->SetTimeStep(geometry, solvers, config, MESH_0, config->GetTimeIter());
   }
 
-  Space_Integration(geometry, solvers, numerics[FLOW_SOL], config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS);
+  SpaceIntegration(geometry, solvers, numerics[FLOW_SOL], config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS);
 
   /*--- Restore default. ---*/
   if (type == ResEvalType::EXPLICIT) {
-    SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetKind_TimeIntScheme(TimeIntScheme);)
+    SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetKindTimeIntScheme(timeIntScheme);)
   }
 
 }
@@ -155,7 +155,7 @@ void CNewtonIntegration::ComputeFinDiffStep() {
   SU2_ZONE_SCOPED
 
   static su2double rmsSol;
-  su2double rmsSol_loc = 0.0;
+  su2double rmsSolLoc = 0.0;
 
   SU2_OMP_MASTER
   rmsSol = 0.0;
@@ -164,29 +164,29 @@ void CNewtonIntegration::ComputeFinDiffStep() {
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < geometry->GetnPointDomain(); ++iPoint)
     for (auto iVar = 0ul; iVar < solvers[FLOW_SOL]->GetnVar(); ++iVar)
-      rmsSol_loc += pow(solvers[FLOW_SOL]->GetNodes()->GetSolution(iPoint,iVar), 2);
+      rmsSolLoc += pow(solvers[FLOW_SOL]->GetNodes()->GetSolution(iPoint,iVar), 2);
   END_SU2_OMP_FOR
 
-  atomicAdd(rmsSol_loc, rmsSol);
+  AtomicAdd(rmsSolLoc, rmsSol);
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
   {
     su2double t = rmsSol;
     SU2_MPI::Allreduce(&t, &rmsSol, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    finDiffStep = finDiffStepND * max(1.0, sqrt(SU2_TYPE::GetValue(rmsSol) / geometry->GetGlobal_nPointDomain()));
+    finDiffStep = finDiffStepND * max(1.0, sqrt(SU2_TYPE::GetValue(rmsSol) / geometry->GetGlobalNPointDomain()));
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CNewtonIntegration::MultiGrid_Iteration(CGeometry ****geometry_, CSolver *****solvers_, CNumerics ******numerics_,
-                                             CConfig **config_, unsigned short EqSystem, unsigned short iZone,
+void CNewtonIntegration::MultiGridIteration(CGeometry ****valGeometry, CSolver *****valSolvers, CNumerics ******valNumerics,
+                                             CConfig **valConfig, unsigned short eqSystem, unsigned short iZone,
                                              unsigned short iInst) {
   SU2_ZONE_SCOPED
 
-  config = config_[iZone];
-  solvers = solvers_[iZone][iInst][MESH_0];
-  geometry = geometry_[iZone][iInst][MESH_0];
-  numerics = numerics_[iZone][iInst][MESH_0];
+  config = valConfig[iZone];
+  solvers = valSolvers[iZone][iInst][MESH_0];
+  geometry = valGeometry[iZone][iInst][MESH_0];
+  numerics = valNumerics[iZone][iInst][MESH_0];
 
   if (!setup) { Setup(); setup = true; }
 
@@ -195,13 +195,13 @@ void CNewtonIntegration::MultiGrid_Iteration(CGeometry ****geometry_, CSolver **
 
   /*--- When using NK relaxation (not fully 2nd order Jacobian products) we need an additional
    * residual evaluation that is used as the reference for finite differences. ---*/
-  LinSysRes0 = (!startupPeriod && nkRelaxation < 1) ? &LinSysResRelax : &LinSysRes;
+  linSysRes0 = (!startupPeriod && nkRelaxation < 1) ? &linSysResRelax : &linSysRes;
 
   SU2_OMP_PARALLEL_(if(solvers[FLOW_SOL]->GetHasHybridParallel())) {
 
   /*--- Save the current solution to be able to perturb it. ---*/
 
-  solvers[FLOW_SOL]->Set_OldSolution();
+  solvers[FLOW_SOL]->SetOldSolution();
 
   /*--- Current residual. ---*/
 
@@ -224,24 +224,24 @@ void CNewtonIntegration::MultiGrid_Iteration(CGeometry ****geometry_, CSolver **
     preconditioner->Build();
   }
 
-  auto CopyLinSysRes = [&](int sign, auto& dst) {
+  auto copyLinSysRes = [&](int sign, auto& dst) {
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto i = 0ul; i < dst.GetNElmDomain(); ++i)
-      dst[i] = sign * SU2_TYPE::GetValue(solvers[FLOW_SOL]->LinSysRes[i]);
+      dst[i] = sign * SU2_TYPE::GetValue(solvers[FLOW_SOL]->linSysRes[i]);
     END_SU2_OMP_FOR
   };
-  CopyLinSysRes(1, LinSysRes);
+  copyLinSysRes(1, linSysRes);
 
   if (!startupPeriod && nkRelaxation < 1) {
     SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetNewtonKrylovRelaxation(nkRelaxation);)
     ComputeResiduals(ResEvalType::EXPLICIT);
     // Here the sign was not flipped by PrepareImplicitIteration.
-    CopyLinSysRes(-1, LinSysResRelax);
+    copyLinSysRes(-1, linSysResRelax);
   }
 
   su2double residual = 0.0;
-  for (auto iVar = 0ul; iVar < LinSysRes.GetNVar(); ++iVar)
-    residual += log10(solvers[FLOW_SOL]->GetRes_RMS(iVar)) / LinSysRes.GetNVar();
+  for (auto iVar = 0ul; iVar < linSysRes.GetNVar(); ++iVar)
+    residual += log10(solvers[FLOW_SOL]->GetResRMS(iVar)) / linSysRes.GetNVar();
 
   /*--- Check if startup period should end after this iteration. ---*/
 
@@ -268,38 +268,38 @@ void CNewtonIntegration::MultiGrid_Iteration(CGeometry ****geometry_, CSolver **
 
   /*--- Solve for the solution update. ---*/
 
-  auto iter = config->GetLinear_Solver_Iter();
-  Scalar eps = SU2_TYPE::GetValue(config->GetLinear_Solver_Error());
+  auto iter = config->GetLinearSolverIter();
+  Scalar eps = SU2_TYPE::GetValue(config->GetLinearSolverError());
 
-  auto& linSysSol = GetSolutionVec(solvers[FLOW_SOL]->LinSysSol);
+  auto& valLinSysSol = GetSolutionVec(solvers[FLOW_SOL]->linSysSol);
 
   if (startupPeriod) {
-    iter = Preconditioner_impl(LinSysRes, linSysSol, iter, eps);
+    iter = PreconditionerImpl(linSysRes, valLinSysSol, iter, eps);
   } else {
     ComputeFinDiffStep();
 
     eps *= toleranceFactor;
     if (useDeflation) {
-      iter = LinSolver.FGCRODR_LinSolver(LinSysRes, linSysSol, CMatrixFreeProductWrapper(this),
+      iter = linSolver.FGCRODRLinSolver(linSysRes, valLinSysSol, CMatrixFreeProductWrapper(this),
                                          CPreconditionerWrapper(this), eps, iter, eps, false, config);
     } else {
-      iter = LinSolver.FGMRES_LinSolver(LinSysRes, linSysSol, CMatrixFreeProductWrapper(this),
+      iter = linSolver.FGMRESLinSolver(linSysRes, valLinSysSol, CMatrixFreeProductWrapper(this),
                                         CPreconditionerWrapper(this), eps, iter, eps, false, config);
     }
     /*--- Scale back the residual to trick the CFL adaptation. ---*/
     eps /= toleranceFactor;
   }
-  SetSolutionResult(solvers[FLOW_SOL]->LinSysSol);
+  SetSolutionResult(solvers[FLOW_SOL]->linSysSol);
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     solvers[FLOW_SOL]->SetIterLinSolver(iter);
     solvers[FLOW_SOL]->SetResLinSolver(eps);
 
     if (!startupPeriod && autoRelaxation) {
-      const su2double adaptTol = config->GetCFL_Adapt() ? config->GetCFL_AdaptParam(4) : 0;
-      if (eps > fmax(config->GetLinear_Solver_Error(), adaptTol)) {
+      const su2double adaptTol = config->GetCFLAdapt() ? config->GetCFLAdaptParam(4) : 0;
+      if (eps > fmax(config->GetLinearSolverError(), adaptTol)) {
         nkRelaxation *= 0.9;
-      } else if (eps < 0.9 * fmax(config->GetLinear_Solver_Error(), adaptTol)) {
+      } else if (eps < 0.9 * fmax(config->GetLinearSolverError(), adaptTol)) {
         nkRelaxation = fmin(fmax(nkRelaxation * 1.05, 0.05), 1);
       }
     }
@@ -318,9 +318,9 @@ void CNewtonIntegration::MultiGrid_Iteration(CGeometry ****geometry_, CSolver **
 
   solvers[FLOW_SOL]->Postprocessing(geometry, solvers, config, MESH_0);
 
-  solvers[FLOW_SOL]->Pressure_Forces(geometry, config);
-  solvers[FLOW_SOL]->Momentum_Forces(geometry, config);
-  solvers[FLOW_SOL]->Friction_Forces(geometry, config);
+  solvers[FLOW_SOL]->PressureForces(geometry, config);
+  solvers[FLOW_SOL]->MomentumForces(geometry, config);
+  solvers[FLOW_SOL]->FrictionForces(geometry, config);
 
   /*--- At the end of the startup period the CFL is reset to the initial value. ---*/
 
@@ -356,13 +356,13 @@ void CNewtonIntegration::MatrixFreeProduct(const CSysVector<Scalar>& u, CSysVect
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < geometry->GetnPointDomain(); ++iPoint) {
     su2double delta = (geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint)) /
-                      max(EPS, solvers[FLOW_SOL]->GetNodes()->GetDelta_Time(iPoint));
+                      max(EPS, solvers[FLOW_SOL]->GetNodes()->GetDeltaTime(iPoint));
     SU2_OMP_SIMD
-    for (auto iVar = 0ul; iVar < LinSysRes0->GetNVar(); ++iVar) {
-      Scalar perturbRes = SU2_TYPE::GetValue(solvers[FLOW_SOL]->LinSysRes(iPoint,iVar));
+    for (auto iVar = 0ul; iVar < linSysRes0->GetNVar(); ++iVar) {
+      Scalar perturbRes = SU2_TYPE::GetValue(solvers[FLOW_SOL]->linSysRes(iPoint,iVar));
 
       /*--- The global residual had its sign flipped, so we add to get the difference. ---*/
-      v(iPoint,iVar) = (perturbRes + (*LinSysRes0)(iPoint,iVar)) * factor;
+      v(iPoint,iVar) = (perturbRes + (*linSysRes0)(iPoint,iVar)) * factor;
 
       /*--- Pseudotime term of the true Jacobian. ---*/
       v(iPoint,iVar) += SU2_TYPE::GetValue(delta) * u(iPoint,iVar);
@@ -379,18 +379,18 @@ void CNewtonIntegration::Preconditioner(const CSysVector<Scalar>& u, CSysVector<
 
   if (preconditioner) {
     Scalar eps = SU2_TYPE::GetValue(precondTol);
-    Preconditioner_impl(u, v, precondIters, eps);
+    PreconditionerImpl(u, v, precondIters, eps);
   }
   else {
     /*--- Approximate diagonal preconditioner. ---*/
 
-    const bool dt1st = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST);
-    const bool dt2nd = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
-    const su2double dt = config->GetDelta_UnstTimeND() * (dt1st + 1.5 * dt2nd);
+    const bool dt1st = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST);
+    const bool dt2nd = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+    const su2double dt = config->GetDeltaUnstTimeND() * (dt1st + 1.5 * dt2nd);
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < geometry->GetnPointDomain(); ++iPoint) {
-      su2double delta = (solvers[FLOW_SOL]->GetNodes()->GetDelta_Time(iPoint) + dt) /
+      su2double delta = (solvers[FLOW_SOL]->GetNodes()->GetDeltaTime(iPoint) + dt) /
                         (geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint));
       SU2_OMP_SIMD
       for (auto iVar = 0ul; iVar < u.GetNVar(); ++iVar)

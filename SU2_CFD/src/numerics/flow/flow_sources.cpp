@@ -29,15 +29,15 @@
 #include "../../../include/numerics/flow/flow_sources.hpp"
 #include "../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CSourceBase_Flow::CSourceBase_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                                   CNumerics(val_nDim, val_nVar, config) {
+CSourceBaseFlow::CSourceBaseFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                                   CNumerics(valNDim, valNVar, config) {
   residual = new su2double [nVar]();
   jacobian = new su2double* [nVar];
   for(unsigned short iVar = 0; iVar < nVar; ++iVar)
     jacobian[iVar] = new su2double [nVar]();
 }
 
-CSourceBase_Flow::~CSourceBase_Flow() {
+CSourceBaseFlow::~CSourceBaseFlow() {
   delete [] residual;
   if(jacobian) {
     for(unsigned short iVar = 0; iVar < nVar; ++iVar)
@@ -46,76 +46,76 @@ CSourceBase_Flow::~CSourceBase_Flow() {
   }
 }
 
-CSourceAxisymmetric_Flow::CSourceAxisymmetric_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                          CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceAxisymmetricFlow::CSourceAxisymmetricFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                          CSourceBaseFlow(valNDim, valNVar, config) {
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
   viscous = config->GetViscous();
-  rans = (config->GetKind_Turb_Model() != TURB_MODEL::NONE);
+  rans = (config->GetKindTurbModel() != TurbModel::NONE);
 
 }
 
-CNumerics::ResidualType<> CSourceAxisymmetric_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CSourceAxisymmetricFlow::ComputeResidual(const CConfig* config) {
 
-  su2double Pressure_i, Enthalpy_i, Velocity_i, sq_vel;
+  su2double valPressureI, valEnthalpyI, velocityI, sqVel;
   unsigned short iDim, iVar, jVar;
 
   /*--- Common calculations for both branches ---*/
-  su2double rho = U_i[0];                     // density
-  su2double u = U_i[1]/U_i[0];                // u-velocity
-  su2double r = Coord_i[1];                   // radial coordinate
-  su2double dv_dr = PrimVar_Grad_i[2][1];     // ∂v/∂r (radial velocity gradient)
+  su2double rho = uI[0];                     // density
+  su2double u = uI[1]/uI[0];                // u-velocity
+  su2double r = coordI[1];                   // radial coordinate
+  su2double dvDr = primVarGradI[2][1];     // ∂v/∂r (radial velocity gradient)
 
-  sq_vel = 0.0;
+  sqVel = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i = U_i[iDim+1] / U_i[0];
-    sq_vel += Velocity_i * Velocity_i;
+    velocityI = uI[iDim+1] / uI[0];
+    sqVel += velocityI * velocityI;
   }
-  Pressure_i = Gamma_Minus_One*U_i[0]*(U_i[nDim+1]/U_i[0]-0.5*sq_vel);
-  Enthalpy_i = (U_i[nDim+1] + Pressure_i) / U_i[0];
+  valPressureI = gammaMinusOne*uI[0]*(uI[nDim+1]/uI[0]-0.5*sqVel);
+  valEnthalpyI = (uI[nDim+1] + valPressureI) / uI[0];
 
   /*--- Smooth blending between gradient formulation and standard formulation ---*/
-  su2double transition_width = 50.0 * EPS;  // Smooth transition over 50×EPS (much wider)
+  su2double transitionWidth = 50.0 * EPS;  // Smooth transition over 50×EPS (much wider)
   su2double alpha = 0.0;  // Blending factor: 0=gradient_form, 1=standard_form
 
-  if (r > transition_width) {
+  if (r > transitionWidth) {
     alpha = 1.0;  // Far from axis: use standard v/r formulation
   } else if (r > EPS) {
     // Smooth transition zone: blend between formulations (gentler slope)
-    alpha = 0.5 * (1.0 + tanh(2.0 * (r - 0.5*(EPS + transition_width))/(transition_width - EPS)));
+    alpha = 0.5 * (1.0 + tanh(2.0 * (r - 0.5*(EPS + transitionWidth))/(transitionWidth - EPS)));
   } else {
     alpha = 0.0;  // Near axis: use gradient formulation
   }
 
   /*--- Standard formulation (v/r) ---*/
-  su2double std_res[4];
+  su2double stdRes[4];
   yinv = 0.0;
   if (r > EPS) {
     yinv = 1.0/r;
-    std_res[0] = yinv*Volume*U_i[2];                    // ρv/r
-    std_res[1] = yinv*Volume*U_i[1]*U_i[2]/U_i[0];     // ρuv/r
-    std_res[2] = yinv*Volume*(U_i[2]*U_i[2]/U_i[0]);   // ρv²/r
-    std_res[3] = yinv*Volume*Enthalpy_i*U_i[2];        // ρHv/r
+    stdRes[0] = yinv*volume*uI[2];                    // ρv/r
+    stdRes[1] = yinv*volume*uI[1]*uI[2]/uI[0];     // ρuv/r
+    stdRes[2] = yinv*volume*(uI[2]*uI[2]/uI[0]);   // ρv²/r
+    stdRes[3] = yinv*volume*valEnthalpyI*uI[2];        // ρHv/r
   } else {
     // Avoid division by zero, set to zero (will be blended out anyway)
-    std_res[0] = std_res[1] = std_res[2] = std_res[3] = 0.0;
+    stdRes[0] = stdRes[1] = stdRes[2] = stdRes[3] = 0.0;
   }
 
   /*--- Gradient formulation (∂v/∂r) ---*/
-  su2double grad_res[4];
-  grad_res[0] = Volume * rho * dv_dr;              // ρ(∂v/∂r)
-  grad_res[1] = Volume * rho * u * dv_dr;          // ρu(∂v/∂r)
-  grad_res[2] = 0.0;                               // ρv(∂v/∂r) = 0 since v→0 as r→0
-  grad_res[3] = Volume * rho * Enthalpy_i * dv_dr; // ρH(∂v/∂r)
+  su2double gradRes[4];
+  gradRes[0] = volume * rho * dvDr;              // ρ(∂v/∂r)
+  gradRes[1] = volume * rho * u * dvDr;          // ρu(∂v/∂r)
+  gradRes[2] = 0.0;                               // ρv(∂v/∂r) = 0 since v→0 as r→0
+  gradRes[3] = volume * rho * valEnthalpyI * dvDr; // ρH(∂v/∂r)
 
   /*--- Blend the two formulations ---*/
-  residual[0] = (1.0 - alpha) * grad_res[0] + alpha * std_res[0];
-  residual[1] = (1.0 - alpha) * grad_res[1] + alpha * std_res[1];
-  residual[2] = (1.0 - alpha) * grad_res[2] + alpha * std_res[2];
-  residual[3] = (1.0 - alpha) * grad_res[3] + alpha * std_res[3];
+  residual[0] = (1.0 - alpha) * gradRes[0] + alpha * stdRes[0];
+  residual[1] = (1.0 - alpha) * gradRes[1] + alpha * stdRes[1];
+  residual[2] = (1.0 - alpha) * gradRes[2] + alpha * stdRes[2];
+  residual[3] = (1.0 - alpha) * gradRes[3] + alpha * stdRes[3];
 
   /*--- Jacobian calculation ---*/
   if (implicit) {
@@ -126,24 +126,24 @@ CNumerics::ResidualType<> CSourceAxisymmetric_Flow::ComputeResidual(const CConfi
       jacobian[0][2] = 1.0;
       jacobian[0][3] = 0.0;
 
-      jacobian[1][0] = -U_i[1]*U_i[2]/(U_i[0]*U_i[0]);
-      jacobian[1][1] = U_i[2]/U_i[0];
-      jacobian[1][2] = U_i[1]/U_i[0];
+      jacobian[1][0] = -uI[1]*uI[2]/(uI[0]*uI[0]);
+      jacobian[1][1] = uI[2]/uI[0];
+      jacobian[1][2] = uI[1]/uI[0];
       jacobian[1][3] = 0.0;
 
-      jacobian[2][0] = -U_i[2]*U_i[2]/(U_i[0]*U_i[0]);
+      jacobian[2][0] = -uI[2]*uI[2]/(uI[0]*uI[0]);
       jacobian[2][1] = 0.0;
-      jacobian[2][2] = 2*U_i[2]/U_i[0];
+      jacobian[2][2] = 2*uI[2]/uI[0];
       jacobian[2][3] = 0.0;
 
-      jacobian[3][0] = -Gamma*U_i[2]*U_i[3]/(U_i[0]*U_i[0]) + (Gamma-1)*U_i[2]*(U_i[1]*U_i[1]+U_i[2]*U_i[2])/(U_i[0]*U_i[0]*U_i[0]);
-      jacobian[3][1] = -(Gamma-1)*U_i[2]*U_i[1]/(U_i[0]*U_i[0]);
-      jacobian[3][2] = Gamma*U_i[3]/U_i[0] - 1/2*(Gamma-1)*( (U_i[1]*U_i[1]+U_i[2]*U_i[2])/(U_i[0]*U_i[0]) + 2*U_i[2]*U_i[2]/(U_i[0]*U_i[0]) );
-      jacobian[3][3] = Gamma*U_i[2]/U_i[0];
+      jacobian[3][0] = -gamma*uI[2]*uI[3]/(uI[0]*uI[0]) + (gamma-1)*uI[2]*(uI[1]*uI[1]+uI[2]*uI[2])/(uI[0]*uI[0]*uI[0]);
+      jacobian[3][1] = -(gamma-1)*uI[2]*uI[1]/(uI[0]*uI[0]);
+      jacobian[3][2] = gamma*uI[3]/uI[0] - 1/2*(gamma-1)*( (uI[1]*uI[1]+uI[2]*uI[2])/(uI[0]*uI[0]) + 2*uI[2]*uI[2]/(uI[0]*uI[0]) );
+      jacobian[3][3] = gamma*uI[2]/uI[0];
 
       for (iVar=0; iVar < nVar; iVar++)
         for (jVar=0; jVar < nVar; jVar++)
-          jacobian[iVar][jVar] *= yinv*Volume;
+          jacobian[iVar][jVar] *= yinv*volume;
     } else {
       // Near axis: set Jacobian to zero (gradient formulation is more complex)
       for (iVar=0; iVar < nVar; iVar++) {
@@ -159,86 +159,86 @@ CNumerics::ResidualType<> CSourceAxisymmetric_Flow::ComputeResidual(const CConfi
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-void CSourceAxisymmetric_Flow::ResidualDiffusion(){
+void CSourceAxisymmetricFlow::ResidualDiffusion(){
 
-  if (!rans){ turb_ke_i = 0.0; }
+  if (!rans){ turbKeI = 0.0; }
 
-  su2double laminar_viscosity_i    = V_i[nDim+5];
-  su2double eddy_viscosity_i       = V_i[nDim+6];
-  su2double thermal_conductivity_i = V_i[nDim+7];
-  su2double heat_capacity_cp_i     = V_i[nDim+8];
+  su2double valLaminarViscosityI    = vI[nDim+5];
+  su2double valEddyViscosityI       = vI[nDim+6];
+  su2double valThermalConductivityI = vI[nDim+7];
+  su2double heatCapacityCpI     = vI[nDim+8];
 
-  su2double total_viscosity_i = laminar_viscosity_i + eddy_viscosity_i;
-  su2double total_conductivity_i = thermal_conductivity_i + heat_capacity_cp_i*eddy_viscosity_i/Prandtl_Turb;
+  su2double totalViscosityI = valLaminarViscosityI + valEddyViscosityI;
+  su2double totalConductivityI = valThermalConductivityI + heatCapacityCpI*valEddyViscosityI/prandtlTurb;
 
-  su2double u = U_i[1]/U_i[0];
-  su2double v = U_i[2]/U_i[0];
+  su2double u = uI[1]/uI[0];
+  su2double v = uI[2]/uI[0];
 
   residual[0] -= 0.0;
-  residual[1] -= Volume*(yinv*total_viscosity_i*(PrimVar_Grad_i[1][1]+PrimVar_Grad_i[2][0])
-                         -TWO3*AuxVar_Grad_i[0][0]);
-  residual[2] -= Volume*(yinv*total_viscosity_i*2*(PrimVar_Grad_i[2][1]-v*yinv)
-                         -TWO3*AuxVar_Grad_i[0][1]);
-  residual[3] -= Volume*(yinv*(total_viscosity_i*(u*(PrimVar_Grad_i[2][0]+PrimVar_Grad_i[1][1])
-                                                 +v*TWO3*(2*PrimVar_Grad_i[2][1]-PrimVar_Grad_i[1][0]
-                                                 -v*yinv+U_i[0]*turb_ke_i))
-                                                 +total_conductivity_i*PrimVar_Grad_i[0][1])
-                                                 -TWO3*(AuxVar_Grad_i[1][1]+AuxVar_Grad_i[2][0]));
+  residual[1] -= volume*(yinv*totalViscosityI*(primVarGradI[1][1]+primVarGradI[2][0])
+                         -TWO3*auxVarGradI[0][0]);
+  residual[2] -= volume*(yinv*totalViscosityI*2*(primVarGradI[2][1]-v*yinv)
+                         -TWO3*auxVarGradI[0][1]);
+  residual[3] -= volume*(yinv*(totalViscosityI*(u*(primVarGradI[2][0]+primVarGradI[1][1])
+                                                 +v*TWO3*(2*primVarGradI[2][1]-primVarGradI[1][0]
+                                                 -v*yinv+uI[0]*turbKeI))
+                                                 +totalConductivityI*primVarGradI[0][1])
+                                                 -TWO3*(auxVarGradI[1][1]+auxVarGradI[2][0]));
 }
 
 
-CNumerics::ResidualType<> CSourceGeneralAxisymmetric_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CSourceGeneralAxisymmetricFlow::ComputeResidual(const CConfig* config) {
   unsigned short iVar, jVar;
 
-  if (Coord_i[1] > EPS) {
+  if (coordI[1] > EPS) {
 
-    yinv = 1.0/Coord_i[1];
+    yinv = 1.0/coordI[1];
 
-    su2double Density_i = U_i[0];
-    su2double Velocity1_i = U_i[1]/U_i[0];
-    su2double Velocity2_i = U_i[2]/U_i[0];
-    su2double Energy_i = U_i[3]/U_i[0];
+    su2double valDensityI = uI[0];
+    su2double velocity1I = uI[1]/uI[0];
+    su2double velocity2I = uI[2]/uI[0];
+    su2double energyI = uI[3]/uI[0];
 
-    su2double Pressure_i = V_j[3];
-    su2double Enthalpy_i = Energy_i + Pressure_i/Density_i;
+    su2double valPressureI = vJ[3];
+    su2double valEnthalpyI = energyI + valPressureI/valDensityI;
 
     /*--- Inviscid component of the source term. ---*/
 
-    residual[0] = yinv*Volume*U_i[2];
-    residual[1] = yinv*Volume*U_i[1]*Velocity2_i;
-    residual[2] = yinv*Volume*U_i[2]*Velocity2_i;
-    residual[3] = yinv*Volume*U_i[2]*Enthalpy_i;
+    residual[0] = yinv*volume*uI[2];
+    residual[1] = yinv*volume*uI[1]*velocity2I;
+    residual[2] = yinv*volume*uI[2]*velocity2I;
+    residual[3] = yinv*volume*uI[2]*valEnthalpyI;
 
     if (implicit) {
 
-      su2double dPdrho_e_i = S_i[0];
-      su2double dPde_rho_i = S_i[1];
+      su2double dPdrhoEI = sI[0];
+      su2double dPdeRhoI = sI[1];
 
       jacobian[0][0] = 0.0;
       jacobian[0][1] = 0.0;
       jacobian[0][2] = 1.0;
       jacobian[0][3] = 0.0;
 
-      jacobian[1][0] = -Velocity1_i*Velocity2_i;
-      jacobian[1][1] = Velocity2_i;
-      jacobian[1][2] = Velocity1_i;
+      jacobian[1][0] = -velocity1I*velocity2I;
+      jacobian[1][1] = velocity2I;
+      jacobian[1][2] = velocity1I;
       jacobian[1][3] = 0.0;
 
-      jacobian[2][0] = -Velocity2_i*Velocity2_i;
+      jacobian[2][0] = -velocity2I*velocity2I;
       jacobian[2][1] = 0.0;
-      jacobian[2][2] = 2*Velocity2_i;
+      jacobian[2][2] = 2*velocity2I;
       jacobian[2][3] = 0.0;
 
-      jacobian[3][0] = Velocity2_i*(dPdrho_e_i + dPde_rho_i/Density_i*(Velocity1_i*Velocity1_i
-                                                                        + Velocity2_i*Velocity2_i
-                                                                        - Energy_i) - Enthalpy_i);
-      jacobian[3][1] = -Velocity1_i*Velocity2_i/Density_i *dPde_rho_i;
-      jacobian[3][2] = Enthalpy_i - Velocity2_i*Velocity2_i/Density_i *dPde_rho_i;
-      jacobian[3][3] = Velocity2_i + Velocity2_i/Density_i *dPde_rho_i;
+      jacobian[3][0] = velocity2I*(dPdrhoEI + dPdeRhoI/valDensityI*(velocity1I*velocity1I
+                                                                        + velocity2I*velocity2I
+                                                                        - energyI) - valEnthalpyI);
+      jacobian[3][1] = -velocity1I*velocity2I/valDensityI *dPdeRhoI;
+      jacobian[3][2] = valEnthalpyI - velocity2I*velocity2I/valDensityI *dPdeRhoI;
+      jacobian[3][3] = velocity2I + velocity2I/valDensityI *dPdeRhoI;
 
       for (iVar=0; iVar < nVar; iVar++)
         for (jVar=0; jVar < nVar; jVar++)
-          jacobian[iVar][jVar] *= yinv*Volume;
+          jacobian[iVar][jVar] *= yinv*volume;
 
     }
 
@@ -250,21 +250,21 @@ CNumerics::ResidualType<> CSourceGeneralAxisymmetric_Flow::ComputeResidual(const
 
   else {
     /*--- At the axis of symmetry, use L'Hôpital's rule: lim(v/r) = dv/dr ---*/
-    const su2double dv_dr = PrimVar_Grad_i[2][1];  // ∂v/∂r (radial velocity gradient)
-    const su2double u = U_i[1]/U_i[0];            // axial velocity u
-    const su2double rho = U_i[0];                 // density
+    const su2double dvDr = primVarGradI[2][1];  // ∂v/∂r (radial velocity gradient)
+    const su2double u = uI[1]/uI[0];            // axial velocity u
+    const su2double rho = uI[0];                 // density
 
     /* Compute pressure and enthalpy consistently with the general-gas formulation. */
-    const su2double Density_i = rho;
-    const su2double Energy_i  = U_i[3]/U_i[0];
-    const su2double Pressure_i = V_j[3];
-    const su2double Enthalpy_i = Energy_i + Pressure_i/Density_i;
+    const su2double valDensityI = rho;
+    const su2double energyI  = uI[3]/uI[0];
+    const su2double valPressureI = vJ[3];
+    const su2double valEnthalpyI = energyI + valPressureI/valDensityI;
 
     /*--- Apply L'Hôpital's rule to axisymmetric source terms ---*/
-    residual[0] = Volume * rho * dv_dr;               // ρ(∂v/∂r)
-    residual[1] = Volume * rho * u * dv_dr;           // ρu(∂v/∂r)
+    residual[0] = volume * rho * dvDr;               // ρ(∂v/∂r)
+    residual[1] = volume * rho * u * dvDr;           // ρu(∂v/∂r)
     residual[2] = 0.0;                                // ρv(∂v/∂r) = 0 since v=0 at axis
-    residual[3] = Volume * rho * Enthalpy_i * dv_dr;  // ρH(∂v/∂r)
+    residual[3] = volume * rho * valEnthalpyI * dvDr;  // ρH(∂v/∂r)
 
     if (implicit) {
       /* For now, set Jacobian to zero at axis (can be improved later to help with convergence). */
@@ -282,41 +282,41 @@ CNumerics::ResidualType<> CSourceGeneralAxisymmetric_Flow::ComputeResidual(const
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceIncAxisymmetric_Flow::CSourceIncAxisymmetric_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                             CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceIncAxisymmetricFlow::CSourceIncAxisymmetricFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                             CSourceBaseFlow(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
-  energy   = config->GetEnergy_Equation();
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
+  energy   = config->GetEnergyEquation();
   viscous  = config->GetViscous();
   multicomponent = config->GetMulticomponentFluid();
 }
 
-CNumerics::ResidualType<> CSourceIncAxisymmetric_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CSourceIncAxisymmetricFlow::ComputeResidual(const CConfig* config) {
 
-  su2double yinv, Velocity_i[3];
+  su2double yinv, velocityI[3];
   unsigned short iDim, iVar, jVar;
 
-  if (Coord_i[1] > EPS) {
+  if (coordI[1] > EPS) {
 
-    yinv = 1.0/Coord_i[1];
+    yinv = 1.0/coordI[1];
 
     /*--- Set primitive variables at points iPoint. ---*/
 
-    Pressure_i    = V_i[0];
-    DensityInc_i  = V_i[nDim+2];
-    BetaInc2_i    = V_i[nDim+4];
-    Cp_i          = V_i[nDim+8];
-    Enthalpy_i    = V_i[nDim+3];
+    pressureI    = vI[0];
+    densityIncI  = vI[nDim+2];
+    betaInc2I    = vI[nDim+4];
+    cpI          = vI[nDim+8];
+    enthalpyI    = vI[nDim+3];
 
     for (iDim = 0; iDim < nDim; iDim++)
-      Velocity_i[iDim] = V_i[iDim+1];
+      velocityI[iDim] = vI[iDim+1];
 
     /*--- Inviscid component of the source term. ---*/
 
-    residual[0] = yinv*Volume*DensityInc_i*Velocity_i[1];
-    residual[1] = yinv*Volume*DensityInc_i*Velocity_i[0]*Velocity_i[1];
-    residual[2] = yinv*Volume*DensityInc_i*Velocity_i[1]*Velocity_i[1];
-    residual[3] = yinv*Volume*DensityInc_i*Enthalpy_i*Velocity_i[1];
+    residual[0] = yinv*volume*densityIncI*velocityI[1];
+    residual[1] = yinv*volume*densityIncI*velocityI[0]*velocityI[1];
+    residual[2] = yinv*volume*densityIncI*velocityI[1]*velocityI[1];
+    residual[3] = yinv*volume*densityIncI*enthalpyI*velocityI[1];
 
     if (implicit) {
 
@@ -326,23 +326,23 @@ CNumerics::ResidualType<> CSourceIncAxisymmetric_Flow::ComputeResidual(const CCo
       jacobian[0][3] = 0.0;
 
       jacobian[1][0] = 0.0;
-      jacobian[1][1] = Velocity_i[1];
-      jacobian[1][2] = Velocity_i[0];
+      jacobian[1][1] = velocityI[1];
+      jacobian[1][2] = velocityI[0];
       jacobian[1][3] = 0.0;
 
       jacobian[2][0] = 0.0;
       jacobian[2][1] = 0.0;
-      jacobian[2][2] = 2.0*Velocity_i[1];
+      jacobian[2][2] = 2.0*velocityI[1];
       jacobian[2][3] = 0.0;
 
       jacobian[3][0] = 0.0;
       jacobian[3][1] = 0.0;
-      jacobian[3][2] = Enthalpy_i;
-      jacobian[3][3] = Velocity_i[1];
+      jacobian[3][2] = enthalpyI;
+      jacobian[3][3] = velocityI[1];
 
       for (iVar=0; iVar < nVar; iVar++)
         for (jVar=0; jVar < nVar; jVar++)
-          jacobian[iVar][jVar] *= yinv*Volume*DensityInc_i;
+          jacobian[iVar][jVar] *= yinv*volume*densityIncI;
 
     }
 
@@ -350,28 +350,28 @@ CNumerics::ResidualType<> CSourceIncAxisymmetric_Flow::ComputeResidual(const CCo
 
     if (viscous) {
 
-      Laminar_Viscosity_i    = V_i[nDim+5];
-      Eddy_Viscosity_i       = V_i[nDim+6];
-      Thermal_Conductivity_i = V_i[nDim+7];
+      laminarViscosityI    = vI[nDim+5];
+      eddyViscosityI       = vI[nDim+6];
+      thermalConductivityI = vI[nDim+7];
 
-      su2double total_viscosity;
+      su2double totalViscosity;
 
-      total_viscosity = (Laminar_Viscosity_i + Eddy_Viscosity_i);
+      totalViscosity = (laminarViscosityI + eddyViscosityI);
 
       /*--- The full stress tensor is needed for variable density ---*/
-      ComputeStressTensor(nDim, tau, PrimVar_Grad_i+1, total_viscosity);
+      ComputeStressTensor(nDim, tau, primVarGradI+1, totalViscosity);
 
       /*--- Viscous terms. ---*/
 
       residual[0] -= 0.0;
-      residual[1] -= Volume*(yinv*tau[0][1] - TWO3*AuxVar_Grad_i[0][0]);
-      residual[2] -= Volume*(yinv*2.0*total_viscosity*PrimVar_Grad_i[2][1] -
-                             yinv* yinv*2.0*total_viscosity*Velocity_i[1] -
-                             TWO3*AuxVar_Grad_i[0][1]);
-      residual[3] -= Volume * yinv * Thermal_Conductivity_i * PrimVar_Grad_i[nDim + 1][1];
+      residual[1] -= volume*(yinv*tau[0][1] - TWO3*auxVarGradI[0][0]);
+      residual[2] -= volume*(yinv*2.0*totalViscosity*primVarGradI[2][1] -
+                             yinv* yinv*2.0*totalViscosity*velocityI[1] -
+                             TWO3*auxVarGradI[0][1]);
+      residual[3] -= volume * yinv * thermalConductivityI * primVarGradI[nDim + 1][1];
       if (multicomponent && energy) {
-        residual[3] -= Volume * yinv * HeatFluxDiffusion;
-        if (implicit) jacobian[3][3] -= Volume * yinv * JacHeatFluxDiffusion / Cp_i;
+        residual[3] -= volume * yinv * heatFluxDiffusion;
+        if (implicit) jacobian[3][3] -= volume * yinv * jacHeatFluxDiffusion / cpI;
       }
     }
 
@@ -402,20 +402,20 @@ CNumerics::ResidualType<> CSourceIncAxisymmetric_Flow::ComputeResidual(const CCo
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceBodyForce::CSourceBodyForce(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                  CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceBodyForce::CSourceBodyForce(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                  CSourceBaseFlow(valNDim, valNVar, config) {
 
   /*--- Store the pointer to the constant body force vector. ---*/
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    Body_Force_Vector[iDim] = config->GetBody_Force_Vector()[iDim];
+    bodyForceVector[iDim] = config->GetBodyForceVector()[iDim];
 
 }
 
 CNumerics::ResidualType<> CSourceBodyForce::ComputeResidual(const CConfig* config) {
 
   unsigned short iDim;
-  su2double Force_Ref = config->GetForce_Ref();
+  su2double forceRef = config->GetForceRef();
 
   /*--- Zero the continuity contribution ---*/
 
@@ -424,38 +424,38 @@ CNumerics::ResidualType<> CSourceBodyForce::ComputeResidual(const CConfig* confi
   /*--- Momentum contribution ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    residual[iDim+1] = -Volume * U_i[0] * Body_Force_Vector[iDim] / Force_Ref;
+    residual[iDim+1] = -volume * uI[0] * bodyForceVector[iDim] / forceRef;
 
   /*--- Energy contribution ---*/
 
   residual[nDim+1] = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    residual[nDim+1] += -Volume * U_i[iDim+1] * Body_Force_Vector[iDim] / Force_Ref;
+    residual[nDim+1] += -volume * uI[iDim+1] * bodyForceVector[iDim] / forceRef;
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceIncBodyForce::CSourceIncBodyForce(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                     CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceIncBodyForce::CSourceIncBodyForce(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                     CSourceBaseFlow(valNDim, valNVar, config) {
 
   /*--- Store the pointer to the constant body force vector. ---*/
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    Body_Force_Vector[iDim] = config->GetBody_Force_Vector()[iDim];
+    bodyForceVector[iDim] = config->GetBodyForceVector()[iDim];
 
 }
 
 CNumerics::ResidualType<> CSourceIncBodyForce::ComputeResidual(const CConfig* config) {
 
   unsigned short iDim;
-  su2double DensityInc_0 = 0.0;
-  su2double Force_Ref    = config->GetForce_Ref();
-  bool variable_density  = (config->GetVariable_Density_Model());
+  su2double densityInc0 = 0.0;
+  su2double forceRef    = config->GetForceRef();
+  bool variableDensity  = (config->GetVariableDensityModel());
 
   /*--- Check for variable density. If we have a variable density
    problem, we should subtract out the hydrostatic pressure component. ---*/
 
-  if (variable_density) DensityInc_0 = config->GetDensity_FreeStreamND();
+  if (variableDensity) densityInc0 = config->GetDensityFreeStreamND();
 
   /*--- Zero the continuity contribution ---*/
 
@@ -466,7 +466,7 @@ CNumerics::ResidualType<> CSourceIncBodyForce::ComputeResidual(const CConfig* co
    hydrostatic pressure component (important for pressure BCs). ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    residual[iDim+1] = -Volume * (DensityInc_i - DensityInc_0) * Body_Force_Vector[iDim] / Force_Ref;
+    residual[iDim+1] = -volume * (densityIncI - densityInc0) * bodyForceVector[iDim] / forceRef;
 
   /*--- Zero the temperature contribution ---*/
 
@@ -475,26 +475,26 @@ CNumerics::ResidualType<> CSourceIncBodyForce::ComputeResidual(const CConfig* co
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceBoussinesq::CSourceBoussinesq(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                   CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceBoussinesq::CSourceBoussinesq(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                   CSourceBaseFlow(valNDim, valNVar, config) {
 
   /*--- Store the pointer to the constant body force vector. ---*/
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    Gravity_Vector[iDim] = 0.0;
+    gravityVector[iDim] = 0.0;
 
   /*--- Gravity is downward in y-dir for 2D and downward z-dir for 3D. ---*/
 
-  Gravity_Vector[nDim-1] = -STANDARD_GRAVITY;
+  gravityVector[nDim-1] = -STANDARD_GRAVITY;
 
 }
 
 CNumerics::ResidualType<> CSourceBoussinesq::ComputeResidual(const CConfig* config) {
 
   unsigned short iDim;
-  su2double Force_Ref = config->GetForce_Ref();
-  su2double T0        = config->GetTemperature_FreeStreamND();
-  su2double Beta      = config->GetThermal_Expansion_CoeffND();
+  su2double forceRef = config->GetForceRef();
+  su2double t0        = config->GetTemperatureFreeStreamND();
+  su2double beta      = config->GetThermalExpansionCoeffND();
 
   /*--- Zero the continuity contribution ---*/
 
@@ -505,7 +505,7 @@ CNumerics::ResidualType<> CSourceBoussinesq::ComputeResidual(const CConfig* conf
    hydrostatic pressure component (important for pressure BCs). ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    residual[iDim+1] = Volume * DensityInc_i * ( Beta * (U_i[nDim+1] - T0)) * Gravity_Vector[iDim] / Force_Ref;
+    residual[iDim+1] = volume * densityIncI * ( beta * (uI[nDim+1] - t0)) * gravityVector[iDim] / forceRef;
 
   /*--- Zero the energy contribution ---*/
 
@@ -514,9 +514,9 @@ CNumerics::ResidualType<> CSourceBoussinesq::ComputeResidual(const CConfig* conf
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceGravity::CSourceGravity(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                CSourceBase_Flow(val_nDim, val_nVar, config) {
-                  Force_Ref = config->GetForce_Ref();
+CSourceGravity::CSourceGravity(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                CSourceBaseFlow(valNDim, valNVar, config) {
+                  forceRef = config->GetForceRef();
                 }
 
 CNumerics::ResidualType<> CSourceGravity::ComputeResidual(const CConfig* config) {
@@ -527,45 +527,45 @@ CNumerics::ResidualType<> CSourceGravity::ComputeResidual(const CConfig* config)
     residual[iVar] = 0.0;
 
   /*--- Evaluate the source term  ---*/
-  residual[nDim] = Volume * U_i[0] * STANDARD_GRAVITY / Force_Ref;
+  residual[nDim] = volume * uI[0] * STANDARD_GRAVITY / forceRef;
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceRotatingFrame_Flow::CSourceRotatingFrame_Flow(unsigned short val_nDim, unsigned short val_nVar,
+CSourceRotatingFrameFlow::CSourceRotatingFrameFlow(unsigned short valNDim, unsigned short valNVar,
                                                      const CConfig* config)
-    : CSourceBase_Flow(val_nDim, val_nVar, config) {}
+    : CSourceBaseFlow(valNDim, valNVar, config) {}
 
-CNumerics::ResidualType<> CSourceRotatingFrame_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CSourceRotatingFrameFlow::ComputeResidual(const CConfig* config) {
 
   unsigned short iDim, iVar, jVar;
-  su2double Omega[MAXNDIM] = {0}, Momentum[MAXNDIM] = {0};
+  su2double omega[MAXNDIM] = {0}, momentum[MAXNDIM] = {0};
 
-  bool implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /*--- Retrieve the angular velocity vector from config. ---*/
 
   for (iDim = 0; iDim < 3; iDim++){
-    Omega[iDim] = config->GetRotation_Rate(iDim)/config->GetOmega_Ref();
+    omega[iDim] = config->GetRotationRate(iDim)/config->GetOmegaRef();
   }
 
   /*--- Get the momentum vector at the current node. ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    Momentum[iDim] = U_i[iDim+1];
+    momentum[iDim] = uI[iDim+1];
 
-  /*--- Calculate rotating frame source term as ( Omega X Rho-U ) ---*/
+  /*--- Calculate rotating frame source term as ( omega X Rho-U ) ---*/
 
   if (nDim == 2) {
     residual[0] = 0.0;
-    residual[1] = (Omega[1]*Momentum[2] - Omega[2]*Momentum[1])*Volume;
-    residual[2] = (Omega[2]*Momentum[0] - Omega[0]*Momentum[2])*Volume;
+    residual[1] = (omega[1]*momentum[2] - omega[2]*momentum[1])*volume;
+    residual[2] = (omega[2]*momentum[0] - omega[0]*momentum[2])*volume;
     residual[3] = 0.0;
   } else {
     residual[0] = 0.0;
-    residual[1] = (Omega[1]*Momentum[2] - Omega[2]*Momentum[1])*Volume;
-    residual[2] = (Omega[2]*Momentum[0] - Omega[0]*Momentum[2])*Volume;
-    residual[3] = (Omega[0]*Momentum[1] - Omega[1]*Momentum[0])*Volume;
+    residual[1] = (omega[1]*momentum[2] - omega[2]*momentum[1])*volume;
+    residual[2] = (omega[2]*momentum[0] - omega[0]*momentum[2])*volume;
+    residual[3] = (omega[0]*momentum[1] - omega[1]*momentum[0])*volume;
     residual[4] = 0.0;
   }
 
@@ -576,59 +576,59 @@ CNumerics::ResidualType<> CSourceRotatingFrame_Flow::ComputeResidual(const CConf
       for (jVar = 0; jVar < nVar; jVar++)
         jacobian[iVar][jVar] = 0.0;
     if (nDim == 2) {
-      jacobian[1][2] = -Omega[2]*Volume;
-      jacobian[2][1] =  Omega[2]*Volume;
+      jacobian[1][2] = -omega[2]*volume;
+      jacobian[2][1] =  omega[2]*volume;
     } else {
-      jacobian[1][2] = -Omega[2]*Volume;
-      jacobian[1][3] =  Omega[1]*Volume;
-      jacobian[2][1] =  Omega[2]*Volume;
-      jacobian[2][3] = -Omega[0]*Volume;
-      jacobian[3][1] = -Omega[1]*Volume;
-      jacobian[3][2] =  Omega[0]*Volume;
+      jacobian[1][2] = -omega[2]*volume;
+      jacobian[1][3] =  omega[1]*volume;
+      jacobian[2][1] =  omega[2]*volume;
+      jacobian[2][3] = -omega[0]*volume;
+      jacobian[3][1] = -omega[1]*volume;
+      jacobian[3][2] =  omega[0]*volume;
     }
   }
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceIncRotatingFrame_Flow::CSourceIncRotatingFrame_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-                              CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceIncRotatingFrameFlow::CSourceIncRotatingFrameFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+                              CSourceBaseFlow(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /*--- Retrieve the angular velocity vector from config. ---*/
   for (unsigned short iDim = 0; iDim < 3; iDim++)
-    Omega[iDim] = config->GetRotation_Rate(iDim)/config->GetOmega_Ref();
+    omega[iDim] = config->GetRotationRate(iDim)/config->GetOmegaRef();
 
 }
 
-CNumerics::ResidualType<> CSourceIncRotatingFrame_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CSourceIncRotatingFrameFlow::ComputeResidual(const CConfig* config) {
 
   unsigned short iDim, iVar, jVar;
-  su2double Momentum[MAXNDIM] = {0},
-            Velocity_i[MAXNDIM] = {0};
+  su2double momentum[MAXNDIM] = {0},
+            velocityI[MAXNDIM] = {0};
 
   /*--- Primitive variables plus momentum at the node (point i) ---*/
 
-  DensityInc_i  = V_i[nDim+2];
+  densityIncI  = vI[nDim+2];
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim] = V_i[iDim+1];
-    Momentum[iDim] = DensityInc_i*Velocity_i[iDim];
+    velocityI[iDim] = vI[iDim+1];
+    momentum[iDim] = densityIncI*velocityI[iDim];
   }
 
   /*--- Calculate rotating frame source term residual as ( Omega X Rho-U ) ---*/
 
   if (nDim == 2) {
     residual[0] = 0.0;
-    residual[1] = (Omega[1]*Momentum[2] - Omega[2]*Momentum[1])*Volume;
-    residual[2] = (Omega[2]*Momentum[0] - Omega[0]*Momentum[2])*Volume;
+    residual[1] = (omega[1]*momentum[2] - omega[2]*momentum[1])*volume;
+    residual[2] = (omega[2]*momentum[0] - omega[0]*momentum[2])*volume;
     residual[3] = 0.0;
   } else {
     residual[0] = 0.0;
-    residual[1] = (Omega[1]*Momentum[2] - Omega[2]*Momentum[1])*Volume;
-    residual[2] = (Omega[2]*Momentum[0] - Omega[0]*Momentum[2])*Volume;
-    residual[3] = (Omega[0]*Momentum[1] - Omega[1]*Momentum[0])*Volume;
+    residual[1] = (omega[1]*momentum[2] - omega[2]*momentum[1])*volume;
+    residual[2] = (omega[2]*momentum[0] - omega[0]*momentum[2])*volume;
+    residual[3] = (omega[0]*momentum[1] - omega[1]*momentum[0])*volume;
     residual[4] = 0.0;
   }
 
@@ -639,93 +639,93 @@ CNumerics::ResidualType<> CSourceIncRotatingFrame_Flow::ComputeResidual(const CC
       for (jVar = 0; jVar < nVar; jVar++)
         jacobian[iVar][jVar] = 0.0;
     if (nDim == 2) {
-      jacobian[1][2] = -DensityInc_i*Omega[2]*Volume;
-      jacobian[2][1] =  DensityInc_i*Omega[2]*Volume;
+      jacobian[1][2] = -densityIncI*omega[2]*volume;
+      jacobian[2][1] =  densityIncI*omega[2]*volume;
     } else {
-      jacobian[1][2] = -DensityInc_i*Omega[2]*Volume;
-      jacobian[1][3] =  DensityInc_i*Omega[1]*Volume;
-      jacobian[2][1] =  DensityInc_i*Omega[2]*Volume;
-      jacobian[2][3] = -DensityInc_i*Omega[0]*Volume;
-      jacobian[3][1] = -DensityInc_i*Omega[1]*Volume;
-      jacobian[3][2] =  DensityInc_i*Omega[0]*Volume;
+      jacobian[1][2] = -densityIncI*omega[2]*volume;
+      jacobian[1][3] =  densityIncI*omega[1]*volume;
+      jacobian[2][1] =  densityIncI*omega[2]*volume;
+      jacobian[2][3] = -densityIncI*omega[0]*volume;
+      jacobian[3][1] = -densityIncI*omega[1]*volume;
+      jacobian[3][2] =  densityIncI*omega[0]*volume;
     }
   }
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceVorticityConfinement::CSourceVorticityConfinement(unsigned short val_nDim, unsigned short val_nVar,
+CSourceVorticityConfinement::CSourceVorticityConfinement(unsigned short valNDim, unsigned short valNVar,
                                                          const CConfig* config)
-    : CSourceBase_Flow(val_nDim, val_nVar, config) {}
+    : CSourceBaseFlow(valNDim, valNVar, config) {}
 
 CNumerics::ResidualType<> CSourceVorticityConfinement::ComputeResidual(const CConfig* config) {
   /*--- density, \rho ---*/
-  const su2double rho = V_i[nDim + 2];
+  const su2double rho = vI[nDim + 2];
 
-  /*--- velocity, U = (u, v, w) ---*/
-  su2double U[3] = {V_i[1], V_i[2], 0.0};
-  if (nDim == 3) U[2] = V_i[3];
-  const su2double U_abs = max(GeometryToolbox::Norm(3, U), 1e-12);
+  /*--- velocity, u = (u, v, w) ---*/
+  su2double u[3] = {vI[1], vI[2], 0.0};
+  if (nDim == 3) u[2] = vI[3];
+  const su2double uAbs = max(GeometryToolbox::Norm(3, u), 1e-12);
 
   /*--- vorticity, \omega ---*/
-  const su2double omega[3] = {Vorticity_i[0], Vorticity_i[1], Vorticity_i[2]};
+  const su2double omega[3] = {vorticityI[0], vorticityI[1], vorticityI[2]};
 
   /*--- grad of the mag of vorticity, \nabla|\omega| = AuxVar_Grad_i[0] ---*/
-  const su2double omega_abs_grad_abs = max(GeometryToolbox::Norm(3, AuxVar_Grad_i[0]), 1e-12);
+  const su2double omegaAbsGradAbs = max(GeometryToolbox::Norm(3, auxVarGradI[0]), 1e-12);
 
   /*--- unit vector, n along \nabla|\omega| ---*/
   const su2double n[3] = {
-      AuxVar_Grad_i[0][0] / omega_abs_grad_abs,
-      AuxVar_Grad_i[0][1] / omega_abs_grad_abs,
-      AuxVar_Grad_i[0][2] / omega_abs_grad_abs,
+      auxVarGradI[0][0] / omegaAbsGradAbs,
+      auxVarGradI[0][1] / omegaAbsGradAbs,
+      auxVarGradI[0][2] / omegaAbsGradAbs,
   };
 
   /*--- n \cross \omega ---*/
   su2double nXomega[3] = {0.0, 0.0, 0.0};
   GeometryToolbox::CrossProduct(n, omega, nXomega);
-  const su2double nXomega_U = GeometryToolbox::DotProduct(3, nXomega, U);
+  const su2double nXomegaU = GeometryToolbox::DotProduct(3, nXomega, u);
 
   /*--- vorticity confinement parameter ---*/
-  const su2double vc_config = config->GetConfinement_Param();
-  su2double vc = vc_config * (1 + log10(pow((1 + (Volume / AvgVolume)), 1.0 / 3.0)));
+  const su2double vcConfig = config->GetConfinementParam();
+  su2double vc = vcConfig * (1 + log10(pow((1 + (volume / avgVolume)), 1.0 / 3.0)));
 
   /*--- correction to vc near viscous wall ---*/
   const bool viscous = config->GetViscous();
   if (viscous) {
-    su2double U_infty[3] = {config->GetVelocity_FreeStreamND()[0], config->GetVelocity_FreeStreamND()[1], 0.0};
-    if (nDim == 3) U_infty[2] = config->GetVelocity_FreeStreamND()[2];
-    const su2double U_infty_abs = max(GeometryToolbox::Norm(3, U_infty), 1e-12);
-    const su2double L = config->GetLength_Reynolds();
-    const su2double mu = V_i[nDim + 5];                   // viscosity
-    const su2double mu_t = V_i[nDim + 6];                 // turbulent or eddy viscosity
-    const su2double mu_eff = mu + mu_t;                   // effective or total viscosity
-    const su2double Re = rho * U_infty_abs * L / mu_eff;  // Reynolds number
-    const su2double delta = 5 * L / sqrt(Re);             // boundary layer thickness
+    su2double uInfty[3] = {config->GetVelocityFreeStreamND()[0], config->GetVelocityFreeStreamND()[1], 0.0};
+    if (nDim == 3) uInfty[2] = config->GetVelocityFreeStreamND()[2];
+    const su2double uInftyAbs = max(GeometryToolbox::Norm(3, uInfty), 1e-12);
+    const su2double l = config->GetLengthReynolds();
+    const su2double mu = vI[nDim + 5];                   // viscosity
+    const su2double muT = vI[nDim + 6];                 // turbulent or eddy viscosity
+    const su2double muEff = mu + muT;                   // effective or total viscosity
+    const su2double re = rho * uInftyAbs * l / muEff;  // Reynolds number
+    const su2double delta = 5 * l / sqrt(re);             // boundary layer thickness
 
-    if (dist_i <= 4 * delta) {
+    if (distI <= 4 * delta) {
       vc *= 0.0;
     }
   }
 
   /*--- source terms: S / rho ---*/
-  const su2double vc_Uabs_Volume = vc * U_abs * Volume;
-  const su2double S_u_rho = -nXomega[0] * vc_Uabs_Volume;
-  const su2double S_v_rho = -nXomega[1] * vc_Uabs_Volume;
-  const su2double S_w_rho = -nXomega[2] * vc_Uabs_Volume;
-  const su2double S_E_rho = -nXomega_U * vc_Uabs_Volume;
+  const su2double vcUabsVolume = vc * uAbs * volume;
+  const su2double sURho = -nXomega[0] * vcUabsVolume;
+  const su2double sVRho = -nXomega[1] * vcUabsVolume;
+  const su2double sWRho = -nXomega[2] * vcUabsVolume;
+  const su2double sERho = -nXomegaU * vcUabsVolume;
 
   residual[0] = 0.0;
-  residual[1] = rho * S_u_rho;
-  residual[2] = rho * S_v_rho;
+  residual[1] = rho * sURho;
+  residual[2] = rho * sVRho;
   if (nDim == 2) {
-    residual[3] = rho * S_E_rho;
+    residual[3] = rho * sERho;
   }
   if (nDim == 3) {
-    residual[3] = rho * S_w_rho;
-    residual[4] = rho * S_E_rho;
+    residual[3] = rho * sWRho;
+    residual[4] = rho * sERho;
   }
 
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   if (implicit) {
     for (unsigned iVar = 0; iVar < nVar; iVar++) {
       for (unsigned jVar = 0; jVar < nVar; jVar++) {
@@ -733,114 +733,114 @@ CNumerics::ResidualType<> CSourceVorticityConfinement::ComputeResidual(const CCo
       }
     }
 
-    jacobian[1][0] = S_u_rho;
-    jacobian[2][0] = S_v_rho;
+    jacobian[1][0] = sURho;
+    jacobian[2][0] = sVRho;
     if (nDim == 2) {
-      jacobian[3][1] = S_u_rho;
-      jacobian[3][2] = S_v_rho;
+      jacobian[3][1] = sURho;
+      jacobian[3][2] = sVRho;
     }
     if (nDim == 3) {
-      jacobian[3][0] = S_w_rho;
-      jacobian[4][1] = S_u_rho;
-      jacobian[4][2] = S_v_rho;
-      jacobian[4][3] = S_w_rho;
+      jacobian[3][0] = sWRho;
+      jacobian[4][1] = sURho;
+      jacobian[4][2] = sVRho;
+      jacobian[4][3] = sWRho;
     }
   }
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceIncStreamwise_Periodic::CSourceIncStreamwise_Periodic(unsigned short val_nDim,
-                                                             unsigned short val_nVar,
+CSourceIncStreamwisePeriodic::CSourceIncStreamwisePeriodic(unsigned short valNDim,
+                                                             unsigned short valNVar,
                                                              CConfig        *config) :
-                               CSourceBase_Flow(val_nDim, val_nVar, config) {
+                               CSourceBaseFlow(valNDim, valNVar, config) {
 
-  turbulent = (config->GetKind_Turb_Model() != TURB_MODEL::NONE);
-  energy    = config->GetEnergy_Equation();
-  streamwisePeriodic_temperature = config->GetStreamwise_Periodic_Temperature();
+  turbulent = (config->GetKindTurbModel() != TurbModel::NONE);
+  energy    = config->GetEnergyEquation();
+  streamwisePeriodicTemperature = config->GetStreamwisePeriodicTemperature();
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    Streamwise_Coord_Vector[iDim] = config->GetPeriodic_Translation(0)[iDim];
+    streamwiseCoordVector[iDim] = config->GetPeriodicTranslation(0)[iDim];
 
   /*--- Compute square of the distance between the 2 periodic surfaces via inner product with itself:
         dot_prod(t*t) = (|t|_2)^2  ---*/
-  norm2_translation = GeometryToolbox::SquaredNorm(nDim, Streamwise_Coord_Vector);
+  norm2Translation = GeometryToolbox::SquaredNorm(nDim, streamwiseCoordVector);
 
 }
 
-CNumerics::ResidualType<> CSourceIncStreamwise_Periodic::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CSourceIncStreamwisePeriodic::ComputeResidual(const CConfig *config) {
 
   /* Value of prescribed pressure drop which results in an artificial body force vector. */
-  const su2double delta_p = SPvals.Streamwise_Periodic_PressureDrop;
+  const su2double deltaP = sPvals.streamwisePeriodicPressureDrop;
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++) residual[iVar] = 0.0;
 
   /*--- Compute the momentum equation source based on the prescribed (or computed if massflow) delta pressure ---*/
   for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-    scalar_factor = delta_p / norm2_translation * Streamwise_Coord_Vector[iDim];
-    residual[iDim+1] = -Volume * scalar_factor;
+    scalarFactor = deltaP / norm2Translation * streamwiseCoordVector[iDim];
+    residual[iDim+1] = -volume * scalarFactor;
   }
 
   /*--- Compute the periodic temperature contribution to the energy equation, if energy equation is considered ---*/
-  if (energy && streamwisePeriodic_temperature) {
+  if (energy && streamwisePeriodicTemperature) {
 
-    scalar_factor = SPvals.Streamwise_Periodic_IntegratedHeatFlow * DensityInc_i / (SPvals.Streamwise_Periodic_MassFlow * norm2_translation);
+    scalarFactor = sPvals.streamwisePeriodicIntegratedHeatFlow * densityIncI / (sPvals.streamwisePeriodicMassFlow * norm2Translation);
 
     /*--- Compute scalar-product dot_prod(v*t) ---*/
-    dot_product = GeometryToolbox::DotProduct(nDim, Streamwise_Coord_Vector, &V_i[1]);
+    dotProduct = GeometryToolbox::DotProduct(nDim, streamwiseCoordVector, &vI[1]);
 
-    residual[nDim+1] = Volume * scalar_factor * dot_product;
+    residual[nDim+1] = volume * scalarFactor * dotProduct;
 
     /*--- If a RANS turbulence model is used, an additional source term, based on the eddy viscosity gradient is added. ---*/
     if(turbulent) {
 
       /*--- Compute a scalar factor ---*/
-      scalar_factor = SPvals.Streamwise_Periodic_IntegratedHeatFlow / (SPvals.Streamwise_Periodic_MassFlow * sqrt(norm2_translation) * Prandtl_Turb);
+      scalarFactor = sPvals.streamwisePeriodicIntegratedHeatFlow / (sPvals.streamwisePeriodicMassFlow * sqrt(norm2Translation) * prandtlTurb);
 
       /*--- Compute scalar product between periodic translation vector and eddy viscosity gradient. ---*/
-      dot_product = GeometryToolbox::DotProduct(nDim, Streamwise_Coord_Vector, AuxVar_Grad_i[0]);
+      dotProduct = GeometryToolbox::DotProduct(nDim, streamwiseCoordVector, auxVarGradI[0]);
 
-      residual[nDim+1] -= Volume * scalar_factor * dot_product;
+      residual[nDim+1] -= volume * scalarFactor * dotProduct;
     } // if turbulent
   } // if energy
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceIncStreamwisePeriodic_Outlet::CSourceIncStreamwisePeriodic_Outlet(unsigned short val_nDim,
-                                                                         unsigned short val_nVar,
+CSourceIncStreamwisePeriodicOutlet::CSourceIncStreamwisePeriodicOutlet(unsigned short valNDim,
+                                                                         unsigned short valNVar,
                                                                          CConfig        *config) :
-                                     CSourceBase_Flow(val_nDim, val_nVar, config) { }
+                                     CSourceBaseFlow(valNDim, valNVar, config) { }
 
-CNumerics::ResidualType<> CSourceIncStreamwisePeriodic_Outlet::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CSourceIncStreamwisePeriodicOutlet::ComputeResidual(const CConfig *config) {
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++) residual[iVar] = 0.0;
 
   /*--- m_dot_local = rho * dot_prod(n_A*v), with n_A beeing the area-normal ---*/
-  const su2double local_Massflow = DensityInc_i * GeometryToolbox::DotProduct(nDim, Normal, &V_i[1]);
+  const su2double localMassflow = densityIncI * GeometryToolbox::DotProduct(nDim, normal, &vI[1]);
 
   // Massflow weighted heat sink, which takes out
   // a) the integrated amount over the Heatflux marker
   // b) a user provided quantity, especially the case for CHT cases
   su2double factor;
-  if (config->GetStreamwise_Periodic_OutletHeat() == 0.0)
-    factor = SPvals.Streamwise_Periodic_IntegratedHeatFlow;
+  if (config->GetStreamwisePeriodicOutletHeat() == 0.0)
+    factor = sPvals.streamwisePeriodicIntegratedHeatFlow;
   else
-    factor = config->GetStreamwise_Periodic_OutletHeat() / config->GetHeat_Flux_Ref();
+    factor = config->GetStreamwisePeriodicOutletHeat() / config->GetHeatFluxRef();
 
-  residual[nDim+1] -= abs(local_Massflow/SPvals.Streamwise_Periodic_MassFlow) * factor;
+  residual[nDim+1] -= abs(localMassflow/sPvals.streamwisePeriodicMassFlow) * factor;
 
   /*--- Force the area avg inlet Temp to match the Inc_Temperature_Init with additional residual contribution ---*/
-  const su2double delta_T = SPvals.Streamwise_Periodic_InletTemperature - config->GetInc_Temperature_Init()/config->GetTemperature_Ref();
-  residual[nDim+1] += 0.5 * abs(local_Massflow) * Cp_i * delta_T;
+  const su2double deltaT = sPvals.streamwisePeriodicInletTemperature - config->GetIncTemperatureInit()/config->GetTemperatureRef();
+  residual[nDim+1] += 0.5 * abs(localMassflow) * cpI * deltaT;
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CSourceRadiation::CSourceRadiation(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config) :
-                  CSourceBase_Flow(val_nDim, val_nVar, config) {
+CSourceRadiation::CSourceRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig *config) :
+                  CSourceBaseFlow(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 }
 
 CNumerics::ResidualType<> CSourceRadiation::ComputeResidual(const CConfig *config) {
@@ -858,7 +858,7 @@ CNumerics::ResidualType<> CSourceRadiation::ComputeResidual(const CConfig *confi
 
   /*--- Set the energy contribution ---*/
 
-  residual[nDim+1] = -RadVar_Source[0]*Volume;
+  residual[nDim+1] = -radVarSource[0]*volume;
 
   /*--- Set the energy contribution to the Jacobian. ---*/
 
@@ -866,7 +866,7 @@ CNumerics::ResidualType<> CSourceRadiation::ComputeResidual(const CConfig *confi
 
     /*--- Jacobian is set to zero on initialization. ---*/
 
-    jacobian[nDim + 1][nDim + 1] = -RadVar_Source[1] * Volume / Cp_i;
+    jacobian[nDim + 1][nDim + 1] = -radVarSource[1] * volume / cpI;
   }
 
   return ResidualType<>(residual, jacobian, nullptr);

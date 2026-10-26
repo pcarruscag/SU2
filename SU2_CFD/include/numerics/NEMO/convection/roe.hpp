@@ -36,32 +36,32 @@
  * \author S. R. Copeland, W. Maier, C. Garbacz
  * \version 8.5.0 "Harrier"
  */
-class CUpwRoe_NEMO : public CNEMONumerics {
+class CUpwRoeNEMO : public CNEMONumerics {
 private:
-    su2double *Diff_U;
-    su2double *RoeU, *RoeV;
-    su2double *ProjFlux_i, *ProjFlux_j;
-    su2double *Lambda, *Epsilon;
-    su2double **P_Tensor, **invP_Tensor;
-    su2double Proj_ModJac_Tensor_ij;
-    su2double *RoedPdU;
+    su2double *diffU;
+    su2double *roeU, *roeV;
+    su2double *projFluxI, *projFluxJ;
+    su2double *lambda, *epsilon;
+    su2double **pTensor, **invPTensor;
+    su2double projModJacTensorIj;
+    su2double *roedPdU;
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwRoe_NEMO(unsigned short val_nDim, unsigned short val_nVar,
-             unsigned short val_nPrimVar, unsigned short val_nPrimVarGrad,
+  CUpwRoeNEMO(unsigned short valNDim, unsigned short valNVar,
+             unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
              CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwRoe_NEMO(void) override;
+  ~CUpwRoeNEMO(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.

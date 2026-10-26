@@ -27,149 +27,149 @@
 
 #include "../../../include/numerics/continuous_adjoint/adj_sources.hpp"
 
-CSourceAxisymmetric_AdjFlow::CSourceAxisymmetric_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) { }
+CSourceAxisymmetricAdjFlow::CSourceAxisymmetricAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) { }
 
-CSourceAxisymmetric_AdjFlow::~CSourceAxisymmetric_AdjFlow() = default;
+CSourceAxisymmetricAdjFlow::~CSourceAxisymmetricAdjFlow() = default;
 
-void CSourceAxisymmetric_AdjFlow::ComputeResidual(su2double *val_residual, su2double **Jacobian_ii, CConfig *config) {
+void CSourceAxisymmetricAdjFlow::ComputeResidual(su2double *residual, su2double **jacobianIi, CConfig *config) {
 
   su2double yinv;
-  su2double Jacobian_Axisymmetric[4][4];
+  su2double jacobianAxisymmetric[4][4];
 
-  if (Coord_i[1] > 0.0) yinv = 1.0/Coord_i[1];
+  if (coordI[1] > 0.0) yinv = 1.0/coordI[1];
   else yinv = 0.0;
 
-  Jacobian_Axisymmetric[0][0] = 0;
-  Jacobian_Axisymmetric[0][1] = 0;
-  Jacobian_Axisymmetric[0][2] = 1.;
-  Jacobian_Axisymmetric[0][3] = 0;
+  jacobianAxisymmetric[0][0] = 0;
+  jacobianAxisymmetric[0][1] = 0;
+  jacobianAxisymmetric[0][2] = 1.;
+  jacobianAxisymmetric[0][3] = 0;
 
-  Jacobian_Axisymmetric[1][0] = -U_i[1]*U_i[2]/(U_i[0]*U_i[0]);
-  Jacobian_Axisymmetric[1][1] = U_i[2]/U_i[0];
-  Jacobian_Axisymmetric[1][2] = U_i[1]/U_i[0];
-  Jacobian_Axisymmetric[1][3] = 0;
+  jacobianAxisymmetric[1][0] = -uI[1]*uI[2]/(uI[0]*uI[0]);
+  jacobianAxisymmetric[1][1] = uI[2]/uI[0];
+  jacobianAxisymmetric[1][2] = uI[1]/uI[0];
+  jacobianAxisymmetric[1][3] = 0;
 
-  Jacobian_Axisymmetric[2][0] = -U_i[2]*U_i[2]/(U_i[0]*U_i[0]);
-  Jacobian_Axisymmetric[2][1] = 0;
-  Jacobian_Axisymmetric[2][2] = 2*U_i[2]/U_i[0];
-  Jacobian_Axisymmetric[2][3] = 0;
+  jacobianAxisymmetric[2][0] = -uI[2]*uI[2]/(uI[0]*uI[0]);
+  jacobianAxisymmetric[2][1] = 0;
+  jacobianAxisymmetric[2][2] = 2*uI[2]/uI[0];
+  jacobianAxisymmetric[2][3] = 0;
 
-  Jacobian_Axisymmetric[3][0] = -Gamma*U_i[2]*U_i[3]/(U_i[0]*U_i[0]) + (Gamma-1)*U_i[2]*(U_i[1]*U_i[1]+U_i[2]*U_i[2])/(U_i[0]*U_i[0]*U_i[0]);
-  Jacobian_Axisymmetric[3][1] = -(Gamma-1)*U_i[2]*U_i[1]/(U_i[0]*U_i[0]);
-  Jacobian_Axisymmetric[3][2] = Gamma*U_i[3]/U_i[0] - 1/2*(Gamma-1)*( (U_i[1]*U_i[1]+U_i[2]*U_i[2])/(U_i[0]*U_i[0]) + 2*U_i[2]*U_i[2]/(U_i[0]*U_i[0]) );
-  Jacobian_Axisymmetric[3][3] = Gamma*U_i[2]/U_i[0];
+  jacobianAxisymmetric[3][0] = -gamma*uI[2]*uI[3]/(uI[0]*uI[0]) + (gamma-1)*uI[2]*(uI[1]*uI[1]+uI[2]*uI[2])/(uI[0]*uI[0]*uI[0]);
+  jacobianAxisymmetric[3][1] = -(gamma-1)*uI[2]*uI[1]/(uI[0]*uI[0]);
+  jacobianAxisymmetric[3][2] = gamma*uI[3]/uI[0] - 1/2*(gamma-1)*( (uI[1]*uI[1]+uI[2]*uI[2])/(uI[0]*uI[0]) + 2*uI[2]*uI[2]/(uI[0]*uI[0]) );
+  jacobianAxisymmetric[3][3] = gamma*uI[2]/uI[0];
 
   for (int iVar=0; iVar<4; iVar++)
     for (int jVar=0; jVar<4; jVar++)
-      Jacobian_Axisymmetric[iVar][jVar] *= yinv*Volume;
+      jacobianAxisymmetric[iVar][jVar] *= yinv*volume;
 
   /* -- Residual = transpose(Jacobian) * psi --*/
   for (int iVar = 0; iVar < nVar; iVar++) {
-    val_residual[iVar] = 0.0;
+    residual[iVar] = 0.0;
     for (int jVar = 0; jVar < nVar; jVar++) {
-      val_residual[iVar] += Jacobian_Axisymmetric[jVar][iVar]*Psi_i[jVar];
-      Jacobian_ii[iVar][jVar] = Jacobian_Axisymmetric[jVar][iVar];
+      residual[iVar] += jacobianAxisymmetric[jVar][iVar]*psiI[jVar];
+      jacobianIi[iVar][jVar] = jacobianAxisymmetric[jVar][iVar];
     }
   }
 }
 
-CSourceConservative_AdjFlow::CSourceConservative_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CSourceConservativeAdjFlow::CSourceConservativeAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
-  Velocity = new su2double [nDim];
-  Residual_i = new su2double [nVar];
-  Residual_j = new su2double [nVar];
-  Mean_Residual = new su2double [nVar];
+  velocity = new su2double [nDim];
+  residualI = new su2double [nVar];
+  residualJ = new su2double [nVar];
+  meanResidual = new su2double [nVar];
 
-  Mean_PrimVar_Grad = new su2double* [nVar];
+  meanPrimVarGrad = new su2double* [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    Mean_PrimVar_Grad[iVar] = new su2double [nDim];
+    meanPrimVarGrad[iVar] = new su2double [nDim];
 }
 
-CSourceConservative_AdjFlow::~CSourceConservative_AdjFlow() {
-  delete [] Mean_Residual;
-  delete [] Residual_j;
-  delete [] Residual_i;
-  delete [] Velocity;
+CSourceConservativeAdjFlow::~CSourceConservativeAdjFlow() {
+  delete [] meanResidual;
+  delete [] residualJ;
+  delete [] residualI;
+  delete [] velocity;
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    delete [] Mean_PrimVar_Grad[iVar];
-  delete [] Mean_PrimVar_Grad;
+    delete [] meanPrimVarGrad[iVar];
+  delete [] meanPrimVarGrad;
 }
 
-void CSourceConservative_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *config) {
+void CSourceConservativeAdjFlow::ComputeResidual (su2double *residual, CConfig *config) {
   unsigned short iDim, jDim, iVar;
-  su2double rho, nu, Ji, fv1, fv2, Omega, Shat, dist_sq, Ji_2, Ji_3, one_o_oneplusJifv1;
-  su2double r, g, g_6, glim, dfw_g, dg_r, dr_nuhat, dr_Shat, Ms_coeff, invOmega;
+  su2double rho, nu, ji, fv1, fv2, omega, shat, distSq, ji2, ji3, oneOOneplusJifv1;
+  su2double r, g, g6, glim, dfwG, dgR, drNuhat, drShat, msCoeff, invOmega;
 
-  su2double cv1_3 = 7.1*7.1*7.1;
+  su2double cv13 = 7.1*7.1*7.1;
   su2double k2 = 0.41*0.41;
   su2double cb1 = 0.1355;
   su2double cw2 = 0.3;
-  su2double cw3_6 = pow(2.0,6.0);
+  su2double cw36 = pow(2.0,6.0);
   su2double sigma = 2./3.;
   su2double cb2 = 0.622;
   su2double cw1 = cb1/k2+(1+cb2)/sigma;
 
   for (iVar = 0; iVar < nVar; iVar++) {
-    Residual_i[iVar] = 0.0;
-    Residual_j[iVar] = 0.0;
+    residualI[iVar] = 0.0;
+    residualJ[iVar] = 0.0;
   }
 
   /*--- iPoint ---*/
 
   /*--- Density and velocities ---*/
 
-  rho = U_i[0];
+  rho = uI[0];
   for (iDim = 0; iDim < nDim; iDim++)
-    Velocity[iDim] = U_i[iDim+1]/rho;
+    velocity[iDim] = uI[iDim+1]/rho;
 
   /*--- Vorticity ---*/
 
-  Omega = (PrimVar_Grad_i[1][1]-PrimVar_Grad_i[2][0])*(PrimVar_Grad_i[1][1]-PrimVar_Grad_i[2][0]);
-  if (nDim == 3) Omega += (PrimVar_Grad_i[1][2]-PrimVar_Grad_i[3][0])*(PrimVar_Grad_i[1][2]-PrimVar_Grad_i[3][0]) +
-    (PrimVar_Grad_i[2][2]-PrimVar_Grad_i[3][1])*(PrimVar_Grad_i[2][2]-PrimVar_Grad_i[3][1]);
-  Omega = sqrt(Omega);
-  invOmega = 1.0/(Omega + TURB_EPS);
+  omega = (primVarGradI[1][1]-primVarGradI[2][0])*(primVarGradI[1][1]-primVarGradI[2][0]);
+  if (nDim == 3) omega += (primVarGradI[1][2]-primVarGradI[3][0])*(primVarGradI[1][2]-primVarGradI[3][0]) +
+    (primVarGradI[2][2]-primVarGradI[3][1])*(primVarGradI[2][2]-primVarGradI[3][1]);
+  omega = sqrt(omega);
+  invOmega = 1.0/(omega + TURB_EPS);
 
-  /*--- Compute Ms_coeff -> coming from partial derivatives ---*/
+  /*--- Compute msCoeff -> coming from partial derivatives ---*/
 
-  Ms_coeff = 0.0;
-  if (dist_i > 0) {
-    dist_sq = dist_i*dist_i;
-    nu = Laminar_Viscosity_i/rho;
-    Ji = ScalarVar_i[0]/nu;
-    Ji_2 = Ji*Ji;
-    Ji_3 = Ji_2*Ji;
-    fv1 = Ji_3/(Ji_3+cv1_3);
-    one_o_oneplusJifv1 = 1.0/(1.0+Ji*fv1);
-    fv2 = 1.0 - Ji*one_o_oneplusJifv1;
-    Shat = max(Omega + ScalarVar_i[0]*fv2/(k2*dist_sq), TURB_EPS);
+  msCoeff = 0.0;
+  if (distI > 0) {
+    distSq = distI*distI;
+    nu = laminarViscosityI/rho;
+    ji = scalarVarI[0]/nu;
+    ji2 = ji*ji;
+    ji3 = ji2*ji;
+    fv1 = ji3/(ji3+cv13);
+    oneOOneplusJifv1 = 1.0/(1.0+ji*fv1);
+    fv2 = 1.0 - ji*oneOOneplusJifv1;
+    shat = max(omega + scalarVarI[0]*fv2/(k2*distSq), TURB_EPS);
 
-    r = min(ScalarVar_i[0]/(Shat*k2*dist_sq),10.);
+    r = min(scalarVarI[0]/(shat*k2*distSq),10.);
     g = r + cw2*(pow(r,6.)-r);
-    g_6 = pow(g,6.);
-    glim = pow((1+cw3_6)/(g_6+cw3_6),1./6.);
+    g6 = pow(g,6.);
+    glim = pow((1+cw36)/(g6+cw36),1./6.);
 
-    dfw_g  = glim*cw3_6/(g_6+cw3_6);
-    dg_r = 1.0 + cw2*(6.0*pow(r,5.0)-1.0);
-    dr_nuhat = 1.0/(Shat*k2*dist_sq);
-    dr_Shat = -dr_nuhat*ScalarVar_i[0]/Shat;
+    dfwG  = glim*cw36/(g6+cw36);
+    dgR = 1.0 + cw2*(6.0*pow(r,5.0)-1.0);
+    drNuhat = 1.0/(shat*k2*distSq);
+    drShat = -drNuhat*scalarVarI[0]/shat;
 
-    Ms_coeff = (cb1*ScalarVar_i[0]-cw1*ScalarVar_i[0]*ScalarVar_i[0]/dist_sq*dfw_g*dg_r*dr_Shat);
+    msCoeff = (cb1*scalarVarI[0]-cw1*scalarVarI[0]*scalarVarI[0]/distSq*dfwG*dgR*drShat);
   }
-  Ms_coeff *= TurbPsi_i[0]*invOmega/rho;
+  msCoeff *= turbPsiI[0]*invOmega/rho;
 
   /*--- Compute residual of iPoint ---*/
 
   for (iDim = 0; iDim < nDim; iDim++) {
     for (jDim = 0; jDim < nDim; jDim++) {
-      Residual_i[0] -= Ms_coeff*(Velocity[jDim]*PrimVar_Grad_i[jDim+1][iDim]*Normal[iDim] -
-                                 Velocity[jDim]*PrimVar_Grad_i[iDim+1][jDim]*Normal[iDim]);
-      Residual_i[iDim+1] += Ms_coeff*(PrimVar_Grad_i[iDim+1][jDim]*Normal[jDim] -
-                                      PrimVar_Grad_i[jDim+1][iDim]*Normal[jDim]);
+      residualI[0] -= msCoeff*(velocity[jDim]*primVarGradI[jDim+1][iDim]*normal[iDim] -
+                                 velocity[jDim]*primVarGradI[iDim+1][jDim]*normal[iDim]);
+      residualI[iDim+1] += msCoeff*(primVarGradI[iDim+1][jDim]*normal[jDim] -
+                                      primVarGradI[jDim+1][iDim]*normal[jDim]);
     }
   }
 
@@ -177,100 +177,100 @@ void CSourceConservative_AdjFlow::ComputeResidual (su2double *val_residual, CCon
 
   /*--- Density and velocities ---*/
 
-  rho = U_j[0];
+  rho = uJ[0];
   for (iDim = 0; iDim < nDim; iDim++)
-    Velocity[iDim] = U_j[iDim+1]/rho;
+    velocity[iDim] = uJ[iDim+1]/rho;
 
   /*--- Vorticity ---*/
 
-  Omega = (PrimVar_Grad_j[1][1]-PrimVar_Grad_j[2][0])*(PrimVar_Grad_j[1][1]-PrimVar_Grad_j[2][0]);
-  if (nDim == 3) Omega += (PrimVar_Grad_j[1][2]-PrimVar_Grad_j[3][0])*(PrimVar_Grad_j[1][2]-PrimVar_Grad_j[3][0]) +
-    (PrimVar_Grad_j[2][2]-PrimVar_Grad_j[3][1])*(PrimVar_Grad_j[2][2]-PrimVar_Grad_j[3][1]);
-  Omega = sqrt(Omega);
-  invOmega = 1.0/(Omega + TURB_EPS);
+  omega = (primVarGradJ[1][1]-primVarGradJ[2][0])*(primVarGradJ[1][1]-primVarGradJ[2][0]);
+  if (nDim == 3) omega += (primVarGradJ[1][2]-primVarGradJ[3][0])*(primVarGradJ[1][2]-primVarGradJ[3][0]) +
+    (primVarGradJ[2][2]-primVarGradJ[3][1])*(primVarGradJ[2][2]-primVarGradJ[3][1]);
+  omega = sqrt(omega);
+  invOmega = 1.0/(omega + TURB_EPS);
 
-  /*--- Compute Ms_coeff -> coming from partial derivatives ---*/
+  /*--- Compute msCoeff -> coming from partial derivatives ---*/
 
-  Ms_coeff = 0.0;
-  if (dist_j > 0) {
-    dist_sq = dist_j*dist_j;
-    nu = Laminar_Viscosity_j/rho;
-    Ji = ScalarVar_j[0]/nu;
-    Ji_2 = Ji*Ji;
-    Ji_3 = Ji_2*Ji;
-    fv1 = Ji_3/(Ji_3+cv1_3);
-    one_o_oneplusJifv1 = 1.0/(1.0+Ji*fv1);
-    fv2 = 1.0 - Ji*one_o_oneplusJifv1;
-    Shat = max(Omega + ScalarVar_j[0]*fv2/(k2*dist_sq), TURB_EPS);
+  msCoeff = 0.0;
+  if (distJ > 0) {
+    distSq = distJ*distJ;
+    nu = laminarViscosityJ/rho;
+    ji = scalarVarJ[0]/nu;
+    ji2 = ji*ji;
+    ji3 = ji2*ji;
+    fv1 = ji3/(ji3+cv13);
+    oneOOneplusJifv1 = 1.0/(1.0+ji*fv1);
+    fv2 = 1.0 - ji*oneOOneplusJifv1;
+    shat = max(omega + scalarVarJ[0]*fv2/(k2*distSq), TURB_EPS);
 
-    r = min(ScalarVar_j[0]/(Shat*k2*dist_sq),10.);
+    r = min(scalarVarJ[0]/(shat*k2*distSq),10.);
     g = r + cw2*(pow(r,6.)-r);
-    g_6 = pow(g,6.);
-    glim = pow((1+cw3_6)/(g_6+cw3_6),1./6.);
+    g6 = pow(g,6.);
+    glim = pow((1+cw36)/(g6+cw36),1./6.);
 
-    dfw_g  = glim*cw3_6/(g_6+cw3_6);
-    dg_r = 1.0 + cw2*(6.0*pow(r,5.0)-1.0);
-    dr_nuhat = 1.0/(Shat*k2*dist_sq);
-    dr_Shat = -dr_nuhat*ScalarVar_j[0]/Shat;
+    dfwG  = glim*cw36/(g6+cw36);
+    dgR = 1.0 + cw2*(6.0*pow(r,5.0)-1.0);
+    drNuhat = 1.0/(shat*k2*distSq);
+    drShat = -drNuhat*scalarVarJ[0]/shat;
 
-    Ms_coeff = (cb1*ScalarVar_j[0]-cw1*ScalarVar_j[0]*ScalarVar_j[0]/dist_sq*dfw_g*dg_r*dr_Shat);
+    msCoeff = (cb1*scalarVarJ[0]-cw1*scalarVarJ[0]*scalarVarJ[0]/distSq*dfwG*dgR*drShat);
   }
-  Ms_coeff *= TurbPsi_j[0]*invOmega/rho;
+  msCoeff *= turbPsiJ[0]*invOmega/rho;
 
   /*--- Compute residual of jPoint ---*/
 
   for (iDim = 0; iDim < nDim; iDim++) {
     for (jDim = 0; jDim < nDim; jDim++) {
-      Residual_j[0] -= Ms_coeff*(Velocity[jDim]*PrimVar_Grad_j[jDim+1][iDim]*Normal[iDim] -
-                                 Velocity[jDim]*PrimVar_Grad_j[iDim+1][jDim]*Normal[iDim]);
-      Residual_j[iDim+1] += Ms_coeff*(PrimVar_Grad_j[iDim+1][jDim]*Normal[jDim] -
-                                      PrimVar_Grad_j[jDim+1][iDim]*Normal[jDim]);
+      residualJ[0] -= msCoeff*(velocity[jDim]*primVarGradJ[jDim+1][iDim]*normal[iDim] -
+                                 velocity[jDim]*primVarGradJ[iDim+1][jDim]*normal[iDim]);
+      residualJ[iDim+1] += msCoeff*(primVarGradJ[iDim+1][jDim]*normal[jDim] -
+                                      primVarGradJ[jDim+1][iDim]*normal[jDim]);
     }
   }
 
   /*--- Compute the mean residual ---*/
 
   for (iVar = 0; iVar < nVar; iVar++)
-    val_residual[iVar] = 0.5*(Residual_i[iVar] + Residual_j[iVar]);
+    residual[iVar] = 0.5*(residualI[iVar] + residualJ[iVar]);
 
 }
 
-CSourceRotatingFrame_AdjFlow::CSourceRotatingFrame_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) :
-                              CNumerics(val_nDim, val_nVar, config) { }
+CSourceRotatingFrameAdjFlow::CSourceRotatingFrameAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
+                              CNumerics(valNDim, valNVar, config) { }
 
-CSourceRotatingFrame_AdjFlow::~CSourceRotatingFrame_AdjFlow() = default;
+CSourceRotatingFrameAdjFlow::~CSourceRotatingFrameAdjFlow() = default;
 
-void CSourceRotatingFrame_AdjFlow::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, CConfig *config) {
+void CSourceRotatingFrameAdjFlow::ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) {
 
   unsigned short iDim, iVar, jVar;
-  su2double Omega[3] = {0,0,0}, Phi[3] = {0,0,0};
-  bool implicit = (config->GetKind_TimeIntScheme_AdjFlow() == EULER_IMPLICIT);
+  su2double omega[3] = {0,0,0}, phi[3] = {0,0,0};
+  bool implicit = (config->GetKindTimeIntSchemeAdjFlow() == EULER_IMPLICIT);
 
   /*--- Retrieve the angular velocity vector from config. ---*/
 
   for (iDim = 0; iDim < 3; iDim++){
-    Omega[iDim] = config->GetRotation_Rate(iDim)/config->GetOmega_Ref();
+    omega[iDim] = config->GetRotationRate(iDim)/config->GetOmegaRef();
   }
 
   /*--- Get the adjoint velocity vector at the current node. ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    Phi[iDim] = Psi_i[iDim+1];
+    phi[iDim] = psiI[iDim+1];
 
   /*--- Compute the source term as the Jacobian of the rotating frame
    source term multiplied by the adjoint state and the dual cell volume. ---*/
 
   if (nDim == 2) {
-    val_residual[0] = 0.0;
-    val_residual[1] =  Omega[2]*Phi[1]*Volume;
-    val_residual[2] = -Omega[2]*Phi[0]*Volume;
-    val_residual[3] = 0.0;
+    residual[0] = 0.0;
+    residual[1] =  omega[2]*phi[1]*volume;
+    residual[2] = -omega[2]*phi[0]*volume;
+    residual[3] = 0.0;
   } else {
-    val_residual[0] = 0.0;
-    val_residual[1] = (Omega[2]*Phi[1] - Omega[1]*Phi[2])*Volume;
-    val_residual[2] = (Omega[0]*Phi[2] - Omega[2]*Phi[0])*Volume;
-    val_residual[3] = (Omega[1]*Phi[0] - Omega[0]*Phi[1])*Volume;
-    val_residual[4] = 0.0;
+    residual[0] = 0.0;
+    residual[1] = (omega[2]*phi[1] - omega[1]*phi[2])*volume;
+    residual[2] = (omega[0]*phi[2] - omega[2]*phi[0])*volume;
+    residual[3] = (omega[1]*phi[0] - omega[0]*phi[1])*volume;
+    residual[4] = 0.0;
   }
 
   /*--- Calculate the source term Jacobian ---*/
@@ -278,100 +278,100 @@ void CSourceRotatingFrame_AdjFlow::ComputeResidual(su2double *val_residual, su2d
   if (implicit) {
     for (iVar = 0; iVar < nVar; iVar++)
       for (jVar = 0; jVar < nVar; jVar++)
-        val_Jacobian_i[iVar][jVar] = 0.0;
+        jacobianI[iVar][jVar] = 0.0;
     if (nDim == 2) {
-      val_Jacobian_i[1][2] =  Omega[2]*Volume;
-      val_Jacobian_i[2][1] = -Omega[2]*Volume;
+      jacobianI[1][2] =  omega[2]*volume;
+      jacobianI[2][1] = -omega[2]*volume;
     } else {
-      val_Jacobian_i[1][2] =  Omega[2]*Volume;
-      val_Jacobian_i[1][3] = -Omega[1]*Volume;
-      val_Jacobian_i[2][1] = -Omega[2]*Volume;
-      val_Jacobian_i[2][3] =  Omega[0]*Volume;
-      val_Jacobian_i[3][1] =  Omega[1]*Volume;
-      val_Jacobian_i[3][2] = -Omega[0]*Volume;
+      jacobianI[1][2] =  omega[2]*volume;
+      jacobianI[1][3] = -omega[1]*volume;
+      jacobianI[2][1] = -omega[2]*volume;
+      jacobianI[2][3] =  omega[0]*volume;
+      jacobianI[3][1] =  omega[1]*volume;
+      jacobianI[3][2] = -omega[0]*volume;
     }
   }
 
 }
 
-CSourceViscous_AdjFlow::CSourceViscous_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) :
-                        CNumerics(val_nDim, val_nVar, config) {
+CSourceViscousAdjFlow::CSourceViscousAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
+                        CNumerics(valNDim, valNVar, config) {
   unsigned short iDim;
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
-  Velocity = new su2double [nVar];
-  GradDensity = new su2double [nDim];
-  GradInvDensity = new su2double [nDim];
+  velocity = new su2double [nVar];
+  gradDensity = new su2double [nDim];
+  gradInvDensity = new su2double [nDim];
   dPoDensity2 = new su2double [nDim];
   alpha = new su2double [nDim];
   beta = new su2double [nDim];
-  Sigma_5_vec = new su2double [nDim];
+  sigma5Vec = new su2double [nDim];
 
-  GradVel_o_Rho = new su2double* [nDim];
+  gradVelORho = new su2double* [nDim];
   sigma = new su2double* [nDim];
-  Sigma_phi = new su2double* [nDim];
-  Sigma_5_Tensor = new su2double* [nDim];
-  Sigma = new su2double* [nDim];
+  sigmaPhi = new su2double* [nDim];
+  sigma5Tensor = new su2double* [nDim];
+  sigmaAdj = new su2double* [nDim];
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    GradVel_o_Rho[iDim] = new su2double [nDim];
+    gradVelORho[iDim] = new su2double [nDim];
     sigma[iDim] = new su2double [nDim];
-    Sigma_phi[iDim] = new su2double [nDim];
-    Sigma_5_Tensor[iDim] = new su2double [nDim];
-    Sigma[iDim] = new su2double [nDim];
+    sigmaPhi[iDim] = new su2double [nDim];
+    sigma5Tensor[iDim] = new su2double [nDim];
+    sigmaAdj[iDim] = new su2double [nDim];
   }
 
 }
 
-CSourceViscous_AdjFlow::~CSourceViscous_AdjFlow() {
+CSourceViscousAdjFlow::~CSourceViscousAdjFlow() {
   unsigned short iDim;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    delete [] GradVel_o_Rho[iDim];
+    delete [] gradVelORho[iDim];
     delete [] sigma[iDim];
-    delete [] Sigma_phi[iDim];
-    delete [] Sigma_5_Tensor[iDim];
-    delete [] Sigma[iDim];
+    delete [] sigmaPhi[iDim];
+    delete [] sigma5Tensor[iDim];
+    delete [] sigmaAdj[iDim];
   }
 
-  delete [] GradVel_o_Rho;
+  delete [] gradVelORho;
   delete [] sigma;
-  delete [] Sigma_phi;
-  delete [] Sigma_5_Tensor;
-  delete [] Sigma;
+  delete [] sigmaPhi;
+  delete [] sigma5Tensor;
+  delete [] sigmaAdj;
 
-  delete [] Velocity;
-  delete [] GradDensity;
-  delete [] GradInvDensity;
+  delete [] velocity;
+  delete [] gradDensity;
+  delete [] gradInvDensity;
   delete [] dPoDensity2;
   delete [] alpha;
   delete [] beta;
-  delete [] Sigma_5_vec;
+  delete [] sigma5Vec;
 
 }
 
-void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *config) {
+void CSourceViscousAdjFlow::ComputeResidual (su2double *residual, CConfig *config) {
 
   unsigned short iDim, jDim;
 
 //  su2double Temperature = V_i[0];
-  su2double Pressure = V_i[nDim+1];
-  su2double Density = V_i[nDim+2];
+  su2double pressure = vI[nDim+1];
+  su2double density = vI[nDim+2];
 //  su2double Enthalpy = V_i[nDim+3];
-  su2double Laminar_Viscosity = V_i[nDim+5];
-  su2double Eddy_Viscosity = V_i[nDim+6];
-  su2double Thermal_Conductivity = V_i[nDim+7];
-  su2double Cp = V_i[nDim+8];
+  su2double laminarViscosity = vI[nDim+5];
+  su2double eddyViscosity = vI[nDim+6];
+  su2double thermalConductivity = vI[nDim+7];
+  su2double cp = vI[nDim+8];
 
-//  su2double Energy = Enthalpy - Pressure/Density;
-  su2double invDensity     = 1.0/Density;
+//  su2double Energy = Enthalpy - pressure/density;
+  su2double invDensity     = 1.0/density;
   su2double invDensitysq   = invDensity*invDensity;
   su2double invDensitycube = invDensitysq*invDensity;
-  su2double Prandtl_Turb     = config->GetPrandtl_Turb();
-  su2double mu_tot_1 = Laminar_Viscosity + Eddy_Viscosity;
-  su2double mu_tot_2 = Thermal_Conductivity/Cp + Eddy_Viscosity/Prandtl_Turb;
+  su2double valPrandtlTurb     = config->GetPrandtlTurb();
+  su2double muTot1 = laminarViscosity + eddyViscosity;
+  su2double muTot2 = thermalConductivity/cp + eddyViscosity/valPrandtlTurb;
 //  su2double Gas_Constant = config->GetGas_ConstantND();
 
   /*--- Required gradients of the flow variables, point j ---*/
@@ -380,96 +380,96 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 
     /*--- Gradient density ---*/
 
-    GradDensity[iDim] = PrimVar_Grad_i[nDim+2][iDim];
+    gradDensity[iDim] = primVarGradI[nDim+2][iDim];
 
     /*--- Gradient (1/rho) ---*/
 
-    GradInvDensity[iDim] = -GradDensity[iDim]*invDensitysq;
+    gradInvDensity[iDim] = -gradDensity[iDim]*invDensitysq;
 
-    /*--- Computation of the derivatives of P/(Density^2) ---*/
+    /*--- Computation of the derivatives of P/(density^2) ---*/
 
-    dPoDensity2[iDim] = (PrimVar_Grad_i[nVar-1][iDim]*Density - 2.0*GradDensity[iDim]*Pressure)*invDensitycube;
+    dPoDensity2[iDim] = (primVarGradI[nVar-1][iDim]*density - 2.0*gradDensity[iDim]*pressure)*invDensitycube;
 
     /*--- Abbreviations: alpha, beta, sigma_5_vec ---*/
 
-    alpha[iDim] = Gamma*mu_tot_2*GradInvDensity[iDim];
-    beta[iDim] = Gamma*mu_tot_2*dPoDensity2[iDim]/Gamma_Minus_One;
-    Sigma_5_vec[iDim] = Gamma*mu_tot_2*PsiVar_Grad_i[nVar-1][iDim];
+    alpha[iDim] = gamma*muTot2*gradInvDensity[iDim];
+    beta[iDim] = gamma*muTot2*dPoDensity2[iDim]/gammaMinusOne;
+    sigma5Vec[iDim] = gamma*muTot2*psiVarGradI[nVar-1][iDim];
 
   }
 
   /*--- Definition of tensors and derivatives of velocity over density ---*/
 
-  su2double div_vel = 0.0, div_phi = 0.0, vel_gradpsi5 = 0.0;
+  su2double divVel = 0.0, divPhi = 0.0, velGradpsi5 = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    div_vel += PrimVar_Grad_i[iDim+1][iDim];
-    div_phi += PsiVar_Grad_i[iDim+1][iDim];
-    vel_gradpsi5 += V_i[iDim+1]*PsiVar_Grad_i[nVar-1][iDim];
+    divVel += primVarGradI[iDim+1][iDim];
+    divPhi += psiVarGradI[iDim+1][iDim];
+    velGradpsi5 += vI[iDim+1]*psiVarGradI[nVar-1][iDim];
     for (jDim = 0; jDim < nDim; jDim++) {
-      sigma[iDim][jDim] = mu_tot_1*(PrimVar_Grad_i[iDim+1][jDim]+PrimVar_Grad_i[jDim+1][iDim]);
-      Sigma_phi[iDim][jDim] = mu_tot_1*(PsiVar_Grad_i[iDim+1][jDim]+PsiVar_Grad_i[jDim+1][iDim]);
-      Sigma_5_Tensor[iDim][jDim] = mu_tot_1*(V_i[jDim+1]*PsiVar_Grad_i[nVar-1][iDim]+V_i[iDim+1]*PsiVar_Grad_i[nVar-1][jDim]);
-      GradVel_o_Rho[iDim][jDim] = (PrimVar_Grad_i[iDim+1][jDim]*Density - V_i[iDim+1]*GradDensity[jDim])*invDensitysq;
+      sigma[iDim][jDim] = muTot1*(primVarGradI[iDim+1][jDim]+primVarGradI[jDim+1][iDim]);
+      sigmaPhi[iDim][jDim] = muTot1*(psiVarGradI[iDim+1][jDim]+psiVarGradI[jDim+1][iDim]);
+      sigma5Tensor[iDim][jDim] = muTot1*(vI[jDim+1]*psiVarGradI[nVar-1][iDim]+vI[iDim+1]*psiVarGradI[nVar-1][jDim]);
+      gradVelORho[iDim][jDim] = (primVarGradI[iDim+1][jDim]*density - vI[iDim+1]*gradDensity[jDim])*invDensitysq;
     }
   }
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    sigma[iDim][iDim] -= TWO3*mu_tot_1*div_vel;
-    Sigma_phi[iDim][iDim] -= TWO3*mu_tot_1*div_phi;
-    Sigma_5_Tensor[iDim][iDim] -= TWO3*mu_tot_1*vel_gradpsi5;
+    sigma[iDim][iDim] -= TWO3*muTot1*divVel;
+    sigmaPhi[iDim][iDim] -= TWO3*muTot1*divPhi;
+    sigma5Tensor[iDim][iDim] -= TWO3*muTot1*velGradpsi5;
   }
 
   for (iDim = 0; iDim < nDim; iDim++) {
     for (jDim = 0; jDim < nDim; jDim++) {
-      Sigma[iDim][jDim] = Sigma_phi[iDim][jDim] + Sigma_5_Tensor[iDim][jDim];
+      sigmaAdj[iDim][jDim] = sigmaPhi[iDim][jDim] + sigma5Tensor[iDim][jDim];
     }
   }
 
   /*--- Vector-Tensors products ---*/
 
-  su2double gradT_gradpsi5 = 0.0, sigma_gradpsi = 0.0, vel_sigma_gradpsi5 = 0.0;
+  su2double gradTGradpsi5 = 0.0, sigmaGradpsi = 0.0, velSigmaGradpsi5 = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    gradT_gradpsi5 += PrimVar_Grad_i[0][iDim]*PsiVar_Grad_i[nVar-1][iDim];
+    gradTGradpsi5 += primVarGradI[0][iDim]*psiVarGradI[nVar-1][iDim];
     for (jDim = 0; jDim < nDim; jDim++) {
-      sigma_gradpsi += sigma[iDim][jDim]*PsiVar_Grad_i[jDim+1][iDim];
-      vel_sigma_gradpsi5 += V_i[iDim+1]*sigma[iDim][jDim]*PsiVar_Grad_i[nVar-1][jDim];
+      sigmaGradpsi += sigma[iDim][jDim]*psiVarGradI[jDim+1][iDim];
+      velSigmaGradpsi5 += vI[iDim+1]*sigma[iDim][jDim]*psiVarGradI[nVar-1][jDim];
     }
   }
 
   /*--- Residuals ---*/
 
-  su2double alpha_gradpsi5 = 0.0, beta_gradpsi5 = 0.0, Sigma_gradvel_o_rho = 0.0, Sigma5_vel_gradvel = 0.0, sq_vel = 0.0;
+  su2double alphaGradpsi5 = 0.0, betaGradpsi5 = 0.0, sigmaGradvelORho = 0.0, sigma5VelGradvel = 0.0, sqVel = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    alpha_gradpsi5 += alpha[iDim]*PsiVar_Grad_i[nVar-1][iDim];
-    beta_gradpsi5 += beta[iDim]*PsiVar_Grad_i[nVar-1][iDim];
+    alphaGradpsi5 += alpha[iDim]*psiVarGradI[nVar-1][iDim];
+    betaGradpsi5 += beta[iDim]*psiVarGradI[nVar-1][iDim];
     for (jDim = 0; jDim < nDim; jDim++) {
-      Sigma_gradvel_o_rho += Sigma[iDim][jDim]*GradVel_o_Rho[iDim][jDim];
-      Sigma5_vel_gradvel += Sigma_5_vec[iDim]*(V_i[jDim+1]*PrimVar_Grad_i[jDim+1][iDim]);
+      sigmaGradvelORho += sigmaAdj[iDim][jDim]*gradVelORho[iDim][jDim];
+      sigma5VelGradvel += sigma5Vec[iDim]*(vI[jDim+1]*primVarGradI[jDim+1][iDim]);
     }
-    sq_vel += V_i[iDim+1]*V_i[iDim+1];
+    sqVel += vI[iDim+1]*vI[iDim+1];
   }
 
-  val_residual[0] = (-vel_sigma_gradpsi5*invDensity + 0.5*sq_vel*alpha_gradpsi5 -
-                     beta_gradpsi5) * Volume;
+  residual[0] = (-velSigmaGradpsi5*invDensity + 0.5*sqVel*alphaGradpsi5 -
+                     betaGradpsi5) * volume;
   for (iDim = 0; iDim < nDim; iDim++) {
-    val_residual[iDim+1] = 0.0;
+    residual[iDim+1] = 0.0;
     for (jDim = 0; jDim < nDim; jDim++) {
-      val_residual[iDim+1] += (sigma[iDim][jDim]*PsiVar_Grad_i[nVar-1][jDim]*invDensity - V_i[iDim+1]*alpha[jDim]*PsiVar_Grad_i[nVar-1][jDim]) * Volume;
+      residual[iDim+1] += (sigma[iDim][jDim]*psiVarGradI[nVar-1][jDim]*invDensity - vI[iDim+1]*alpha[jDim]*psiVarGradI[nVar-1][jDim]) * volume;
     }
   }
-  val_residual[nVar-1] = alpha_gradpsi5 * Volume;
+  residual[nVar-1] = alphaGradpsi5 * volume;
 
-//  val_residual[0] += (Sigma5_vel_gradvel*invDensity - Sigma_gradvel_o_rho) * Volume;
+//  residual[0] += (sigma5VelGradvel*invDensity - sigmaGradvelORho) * Volume;
 //  for (iDim = 0; iDim < nDim; iDim++) {
 //    for (jDim = 0; jDim < nDim; jDim++) {
-//      val_residual[iDim+1] += (Sigma[iDim][jDim]*GradInvDensity[jDim] -
+//      residual[iDim+1] += (Sigma[iDim][jDim]*GradInvDensity[jDim] -
 //                              Sigma_5_vec[jDim]*PrimVar_Grad_i[iDim+1][jDim]*invDensity) * Volume;
 //    }
 //  }
 
   /*--- Laminar viscosity sensitivity for NS ---*/
 
-  if (config->GetKind_Solver() != MAIN_SOLVER::ADJ_RANS) {
+  if (config->GetKindSolver() != MainSolver::ADJ_RANS) {
 
 //    su2double Temperature_Ref = config->GetTemperature_Ref();
 //    su2double Temperature_Dim = Temperature*Temperature_Ref;
@@ -477,16 +477,16 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 //    su2double S = 0.0;
 //    if (config->GetSystemMeasurements() == SI) { S = 110.4; }
 //    if (config->GetSystemMeasurements() == US) { S = 198.72; }
-//    su2double dVisc_T = ((Laminar_Viscosity)/(2.0*Temperature_Dim*(Temperature_Dim + S)))*(Temperature_Dim + 3.0*S)*Temperature_Ref;
+//    su2double dVisc_T = ((laminarViscosity)/(2.0*Temperature_Dim*(Temperature_Dim + S)))*(Temperature_Dim + 3.0*S)*Temperature_Ref;
 //
-//    su2double Cp = (Gamma/Gamma_Minus_One)*Gas_Constant;
-//    su2double kappa_psi = (sigma_gradpsi + vel_sigma_gradpsi5)/mu_tot_1;
-//    su2double theta = (kappa_psi + Cp/Prandtl_Lam*gradT_gradpsi5)*dVisc_T*Gamma_Minus_One/(Gas_Constant*Density);
+//    su2double cp = (Gamma/Gamma_Minus_One)*Gas_Constant;
+//    su2double kappa_psi = (sigmaGradpsi + velSigmaGradpsi5)/muTot1;
+//    su2double theta = (kappa_psi + cp/Prandtl_Lam*gradTGradpsi5)*dVisc_T*Gamma_Minus_One/(Gas_Constant*density);
 //
-//    val_residual[0] += (theta*(sq_vel-Energy))*Volume;
+//    residual[0] += (theta*(sqVel-Energy))*Volume;
 //    for (iDim = 0; iDim < nDim; iDim++)
-//      val_residual[iDim+1] -= theta*V_i[iDim+1]*Volume;
-//    val_residual[nVar-1] += theta*Volume;
+//      residual[iDim+1] -= theta*V_i[iDim+1]*Volume;
+//    residual[nVar-1] += theta*Volume;
 
   }
 
@@ -506,7 +506,7 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 //    su2double cw1 = cb1/k2+(1+cb2)/sigma;
 //
 //    su2double nu, Ji, Ji_2, Ji_3, fv1;
-//    nu = Laminar_Viscosity/Density;
+//    nu = laminarViscosity/density;
 //    Ji = ScalarVar_i[0]/nu;
 //    Ji_2 = Ji*Ji;
 //    Ji_3 = Ji_2*Ji;
@@ -520,19 +520,19 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 //    su2double S = 0.0;
 //    if (config->GetSystemMeasurements() == SI) { S = 110.4; }
 //    if (config->GetSystemMeasurements() == US) { S = 198.72; }
-//    su2double dVisc_T = ((Laminar_Viscosity)/(2.0*Temperature_Dim*(Temperature_Dim + S)))*(Temperature_Dim + 3.0*S)*Temperature_Ref;
+//    su2double dVisc_T = ((laminarViscosity)/(2.0*Temperature_Dim*(Temperature_Dim + S)))*(Temperature_Dim + 3.0*S)*Temperature_Ref;
 //
-//    su2double Cp = (Gamma/Gamma_Minus_One)*Gas_Constant;
-//    su2double kappa_psi = (sigma_gradpsi + vel_sigma_gradpsi5)/mu_tot_1 + Cp/Prandtl_Turb*gradT_gradpsi5;
+//    su2double cp = (Gamma/Gamma_Minus_One)*Gas_Constant;
+//    su2double kappa_psi = (sigmaGradpsi + velSigmaGradpsi5)/muTot1 + cp/valPrandtlTurb*gradTGradpsi5;
 //    su2double cv1_const = 3.0*cv1_3/(Ji_3+cv1_3);
-//    su2double theta = (kappa_psi*(1.0-Eddy_Viscosity/Laminar_Viscosity*cv1_const) -
-//                    Cp/Prandtl_Turb*gradT_gradpsi5*(1.0-Prandtl_Turb/Prandtl_Lam))*dVisc_T*Gamma_Minus_One/(Gas_Constant*Density);
-//    su2double xi = kappa_psi*(1.0+cv1_const)*Eddy_Viscosity/Density;
+//    su2double theta = (kappa_psi*(1.0-eddyViscosity/laminarViscosity*cv1_const) -
+//                    cp/valPrandtlTurb*gradTGradpsi5*(1.0-valPrandtlTurb/Prandtl_Lam))*dVisc_T*Gamma_Minus_One/(Gas_Constant*density);
+//    su2double xi = kappa_psi*(1.0+cv1_const)*eddyViscosity/density;
 //
-//    val_residual[0] += (theta*(sq_vel-Energy) + xi)*Volume;
+//    residual[0] += (theta*(sqVel-Energy) + xi)*Volume;
 //    for (iDim = 0; iDim < nDim; iDim++)
-//      val_residual[iDim+1] -= theta*V_i[iDim+1]*Volume;
-//    val_residual[nVar-1] += theta*Volume;
+//      residual[iDim+1] -= theta*V_i[iDim+1]*Volume;
+//    residual[nVar-1] += theta*Volume;
 //
 //    /*--- Coupling residuals ---*/
 //
@@ -579,16 +579,16 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 //        vel_gradTurbPsi += V_i[iDim+1]*TurbPsi_Grad_i[0][iDim];
 //      }
 //
-//      su2double alpha_coeff = Gamma_Minus_One/(Gas_Constant*Density)*dVisc_T;
-//      su2double beta_coeff = alpha_coeff*(sq_vel-Energy)-Laminar_Viscosity_i/Density;
+//      su2double alpha_coeff = Gamma_Minus_One/(Gas_Constant*density)*dVisc_T;
+//      su2double beta_coeff = alpha_coeff*(sqVel-Energy)-Laminar_Viscosity_i/density;
 //      su2double Fs_coeff = TurbPsi_i[0]*(cb1*ScalarVar_i[0]-cw1*ScalarVar_i[0]*ScalarVar_i[0]/dist_0_2*dfw_g*dg_r*dr_Shat)*
 //      dShat_fv2*(dfv2_Ji+dfv2_fv1*dfv1_Ji)*dJi_nu;
 //      su2double Gamma = Fs_coeff - gradTurbVar_gradTurbPsi/sigma;
 //
-//      val_residual[0] -= (Gamma*beta_coeff - ScalarVar_i[0]*vel_gradTurbPsi)/Density*Volume;
+//      residual[0] -= (Gamma*beta_coeff - ScalarVar_i[0]*vel_gradTurbPsi)/density*Volume;
 //      for (iDim = 0; iDim < nDim; iDim++)
-//        val_residual[iDim+1] += (Gamma*alpha_coeff*V_i[iDim+1] - ScalarVar_i[0]*TurbPsi_Grad_i[0][iDim])/Density*Volume;
-//      val_residual[nVar-1] -= (Gamma*alpha_coeff)/Density*Volume;
+//        residual[iDim+1] += (Gamma*alpha_coeff*V_i[iDim+1] - ScalarVar_i[0]*TurbPsi_Grad_i[0][iDim])/density*Volume;
+//      residual[nVar-1] -= (Gamma*alpha_coeff)/density*Volume;
 //
 //      // this should improve stability (when commented):
 //      /*--- Terms 3: -partial{T^s}_GradVel x GradN ---*/
@@ -597,9 +597,9 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 //      //
 //      //      for (iDim = 0; iDim < nDim; iDim++) {
 //      //        for (jDim = 0; jDim < nDim; jDim++) {
-//      //          val_residual[0] += Ms_coeff*(PrimVar_Grad_i[iDim+1][jDim]-PrimVar_Grad_i[jDim+1][iDim])*
+//      //          residual[0] += Ms_coeff*(PrimVar_Grad_i[iDim+1][jDim]-PrimVar_Grad_i[jDim+1][iDim])*
 //      //          GradVel_o_Rho[iDim][jDim]*dV;
-//      //          val_residual[iDim+1] -= Ms_coeff*(PrimVar_Grad_i[iDim+1][jDim]-PrimVar_Grad_i[jDim+1][iDim])*
+//      //          residual[iDim+1] -= Ms_coeff*(PrimVar_Grad_i[iDim+1][jDim]-PrimVar_Grad_i[jDim+1][iDim])*
 //      //          GradInvDensity[jDim]*dV;
 //      //        }
 //      //      }
@@ -609,174 +609,174 @@ void CSourceViscous_AdjFlow::ComputeResidual (su2double *val_residual, CConfig *
 
 }
 
-CSourceConservative_AdjTurb::CSourceConservative_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CSourceConservativeAdjTurb::CSourceConservativeAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
 }
 
-CSourceConservative_AdjTurb::~CSourceConservative_AdjTurb() = default;
+CSourceConservativeAdjTurb::~CSourceConservativeAdjTurb() = default;
 
-void CSourceConservative_AdjTurb::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) {
+void CSourceConservativeAdjTurb::ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) {
 
   /*--- SOURCE term  -->  \nabla ( \psi_\mu \B7 E^{s} )
    E^{s} = 2 c_{b2}/\sigma \nabla \hat{nu} ---*/
 
   unsigned short iDim;
-  bool implicit = (config->GetKind_TimeIntScheme_AdjTurb() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeAdjTurb() == EULER_IMPLICIT);
 
   su2double cb2 = 0.622;
   su2double sigma = 2./3.;
   su2double coeff = 2.0*cb2/sigma;
-  su2double E_ij, proj_TurbVar_Grad_i, proj_TurbVar_Grad_j;
+  su2double eIj, projTurbVarGradI, projTurbVarGradJ;
 
-  E_ij = 0.0;  proj_TurbVar_Grad_i = 0.0; proj_TurbVar_Grad_j = 0.0;
+  eIj = 0.0;  projTurbVarGradI = 0.0; projTurbVarGradJ = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    proj_TurbVar_Grad_i += coeff*ScalarVar_Grad_i[0][iDim]*Normal[iDim];
-    proj_TurbVar_Grad_j += coeff*ScalarVar_Grad_j[0][iDim]*Normal[iDim];
-    E_ij += 0.5*(TurbPsi_i[0]*proj_TurbVar_Grad_i + TurbPsi_j[0]*proj_TurbVar_Grad_j);
+    projTurbVarGradI += coeff*scalarVarGradI[0][iDim]*normal[iDim];
+    projTurbVarGradJ += coeff*scalarVarGradJ[0][iDim]*normal[iDim];
+    eIj += 0.5*(turbPsiI[0]*projTurbVarGradI + turbPsiJ[0]*projTurbVarGradJ);
   }
 
-  val_residual[0] = E_ij;
+  residual[0] = eIj;
 
   if (implicit) {
-    val_Jacobian_i[0][0] = 0.5*proj_TurbVar_Grad_i;
-    val_Jacobian_j[0][0] = 0.5*proj_TurbVar_Grad_j;
+    jacobianI[0][0] = 0.5*projTurbVarGradI;
+    jacobianJ[0][0] = 0.5*projTurbVarGradJ;
   }
 }
 
 
-CSourcePieceWise_AdjTurb::CSourcePieceWise_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CSourcePieceWiseAdjTurb::CSourcePieceWiseAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
-  Velocity = new su2double [nDim];
+  velocity = new su2double [nDim];
   tau = new su2double* [nDim];
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
     tau[iDim] = new su2double [nDim];
 }
 
-CSourcePieceWise_AdjTurb::~CSourcePieceWise_AdjTurb() {
-  delete [] Velocity;
+CSourcePieceWiseAdjTurb::~CSourcePieceWiseAdjTurb() {
+  delete [] velocity;
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
     delete [] tau[iDim];
   delete [] tau;
 }
 
-void CSourcePieceWise_AdjTurb::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) {
+void CSourcePieceWiseAdjTurb::ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) {
   unsigned short iDim, jDim;
 
-  bool implicit = (config->GetKind_TimeIntScheme_AdjTurb() == EULER_IMPLICIT);
-  su2double Prandtl_Turb = config->GetPrandtl_Turb();
+  bool implicit = (config->GetKindTimeIntSchemeAdjTurb() == EULER_IMPLICIT);
+  su2double valPrandtlTurb = config->GetPrandtlTurb();
 
-  val_residual[0] = 0.0;
+  residual[0] = 0.0;
   if (implicit)
-    val_Jacobian_i[0][0] = 0.0;
+    jacobianI[0][0] = 0.0;
 
-  if (dist_i > 0.0) {
+  if (distI > 0.0) {
 
-    /*--- Computation of Vorticity and Divergence of velocity ---*/
-    su2double div_vel = 0;
+    /*--- Computation of vorticity and Divergence of velocity ---*/
+    su2double divVel = 0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      Velocity[iDim] = U_i[iDim+1]/U_i[0];
-      div_vel += PrimVar_Grad_i[iDim+1][iDim];
+      velocity[iDim] = uI[iDim+1]/uI[0];
+      divVel += primVarGradI[iDim+1][iDim];
     }
 
-    su2double Vorticity = (PrimVar_Grad_i[2][0]-PrimVar_Grad_i[1][1])*(PrimVar_Grad_i[2][0]-PrimVar_Grad_i[1][1]);
+    su2double vorticity = (primVarGradI[2][0]-primVarGradI[1][1])*(primVarGradI[2][0]-primVarGradI[1][1]);
     if (nDim == 3)
-      Vorticity += ( (PrimVar_Grad_i[3][1]-PrimVar_Grad_i[2][2])*(PrimVar_Grad_i[3][1]-PrimVar_Grad_i[2][2]) +
-                    (PrimVar_Grad_i[1][2]-PrimVar_Grad_i[3][0])*(PrimVar_Grad_i[1][2]-PrimVar_Grad_i[3][0]) );
-    Vorticity = sqrt(Vorticity);
+      vorticity += ( (primVarGradI[3][1]-primVarGradI[2][2])*(primVarGradI[3][1]-primVarGradI[2][2]) +
+                    (primVarGradI[1][2]-primVarGradI[3][0])*(primVarGradI[1][2]-primVarGradI[3][0]) );
+    vorticity = sqrt(vorticity);
 
-    /*--- FIRST PART: -Bs*TurbPsi_i ---*/
+    /*--- FIRST PART: -bs*TurbPsi_i ---*/
     /*--- CLOUSURE CONSTANTS ---*/
     su2double cv1 = 7.1;
-    su2double cv1_3 = cv1*cv1*cv1;
+    su2double cv13 = cv1*cv1*cv1;
     su2double k = 0.41;
     su2double k2 = k*k;
     su2double cb1 = 0.1355;
     su2double cw2 = 0.3;
-    su2double cw3_6 = pow(2.0,6.0);
+    su2double cw36 = pow(2.0,6.0);
     su2double sigma = 2./3.;
     su2double cb2 = 0.622;
     su2double cw1 = cb1/k2+(1+cb2)/sigma;
 
-    su2double nu, Ji, fv1, fv2, Shat, dist_0_2, Ji_2, Ji_3, one_o_oneplusJifv1;
-    su2double r, g, g_6, glim, fw;
-    su2double dTs_nuhat, dTs_Shat, dShat_nuhat, dTs_fw, dfw_g, dg_r, dr_nuhat, dr_Shat;
-    su2double dShat_fv2, dfv2_fv1, dfv1_Ji, dJi_nuhat, dfv2_Ji;
-    su2double Bs;
+    su2double nu, ji, fv1, fv2, shat, dist02, ji2, ji3, oneOOneplusJifv1;
+    su2double r, g, g6, glim, fw;
+    su2double dTsNuhat, dTsShat, dShatNuhat, dTsFw, dfwG, dgR, drNuhat, drShat;
+    su2double dShatFv2, dfv2Fv1, dfv1Ji, dJiNuhat, dfv2Ji;
+    su2double bs;
 
-    dist_0_2 = dist_i*dist_i;
-    nu = Laminar_Viscosity_i/U_i[0];
-    Ji = ScalarVar_i[0]/nu;
-    Ji_2 = Ji*Ji;
-    Ji_3 = Ji_2*Ji;
-    fv1 = Ji_3/(Ji_3+cv1_3);
-    one_o_oneplusJifv1 = 1.0/(1.0+Ji*fv1);
-    fv2 = 1.0 - Ji*one_o_oneplusJifv1;
-    Shat = max(Vorticity + ScalarVar_i[0]*fv2/(k2*dist_0_2), TURB_EPS);
+    dist02 = distI*distI;
+    nu = laminarViscosityI/uI[0];
+    ji = scalarVarI[0]/nu;
+    ji2 = ji*ji;
+    ji3 = ji2*ji;
+    fv1 = ji3/(ji3+cv13);
+    oneOOneplusJifv1 = 1.0/(1.0+ji*fv1);
+    fv2 = 1.0 - ji*oneOOneplusJifv1;
+    shat = max(vorticity + scalarVarI[0]*fv2/(k2*dist02), TURB_EPS);
 
-    //    r = ScalarVar_i[0]/(Shat*k2*dist_0_2);
-    r = min(ScalarVar_i[0]/(Shat*k2*dist_0_2),10.);
+    //    r = ScalarVar_i[0]/(shat*k2*dist_0_2);
+    r = min(scalarVarI[0]/(shat*k2*dist02),10.);
     g = r + cw2*(pow(r,6.)-r);
-    g_6 = pow(g,6.);
-    glim = pow((1+cw3_6)/(g_6+cw3_6),1./6.);
+    g6 = pow(g,6.);
+    glim = pow((1+cw36)/(g6+cw36),1./6.);
     fw = g*glim;
 
-    dTs_nuhat = cb1*Shat-2.0*cw1*fw*ScalarVar_i[0]/dist_0_2;
-    dTs_Shat = cb1*ScalarVar_i[0];
-    dTs_fw = -cw1*ScalarVar_i[0]*ScalarVar_i[0]/dist_0_2;
-    dfw_g  = glim*cw3_6/(g_6+cw3_6);
-    dg_r = 1.0 + cw2*(6.0*pow(r,5.0)-1.0);
-    dr_nuhat = 1.0/(Shat*k2*dist_0_2);
-    dr_Shat = -dr_nuhat*ScalarVar_i[0]/Shat;
+    dTsNuhat = cb1*shat-2.0*cw1*fw*scalarVarI[0]/dist02;
+    dTsShat = cb1*scalarVarI[0];
+    dTsFw = -cw1*scalarVarI[0]*scalarVarI[0]/dist02;
+    dfwG  = glim*cw36/(g6+cw36);
+    dgR = 1.0 + cw2*(6.0*pow(r,5.0)-1.0);
+    drNuhat = 1.0/(shat*k2*dist02);
+    drShat = -drNuhat*scalarVarI[0]/shat;
 
-    dShat_nuhat = fv2/(k2*dist_0_2);
-    dShat_fv2 = ScalarVar_i[0]/(k2*dist_0_2);
-    dfv2_fv1 = Ji_2*one_o_oneplusJifv1*one_o_oneplusJifv1;
-    dfv1_Ji = 3.0*cv1_3*Ji_2/((Ji_3+cv1_3)*(Ji_3+cv1_3));
-    dJi_nuhat = 1.0/nu;
-    dfv2_Ji = -one_o_oneplusJifv1*one_o_oneplusJifv1;
-    dShat_nuhat += dShat_fv2*(dfv2_fv1*dfv1_Ji+dfv2_Ji)*dJi_nuhat;
+    dShatNuhat = fv2/(k2*dist02);
+    dShatFv2 = scalarVarI[0]/(k2*dist02);
+    dfv2Fv1 = ji2*oneOOneplusJifv1*oneOOneplusJifv1;
+    dfv1Ji = 3.0*cv13*ji2/((ji3+cv13)*(ji3+cv13));
+    dJiNuhat = 1.0/nu;
+    dfv2Ji = -oneOOneplusJifv1*oneOOneplusJifv1;
+    dShatNuhat += dShatFv2*(dfv2Fv1*dfv1Ji+dfv2Ji)*dJiNuhat;
 
-    Bs = dTs_nuhat;                       // nu_hat term
-    Bs += dTs_Shat*dShat_nuhat;                 // S_hat term
-    Bs += dTs_fw*dfw_g*dg_r*(dr_nuhat+dr_Shat*dShat_nuhat);   // fw terms
+    bs = dTsNuhat;                       // nu_hat term
+    bs += dTsShat*dShatNuhat;                 // S_hat term
+    bs += dTsFw*dfwG*dgR*(drNuhat+drShat*dShatNuhat);   // fw terms
 
-    val_residual[0] = -Bs*TurbPsi_i[0]*Volume;
+    residual[0] = -bs*turbPsiI[0]*volume;
 
     if (implicit)
-      val_Jacobian_i[0][0] = -Bs*Volume;
+      jacobianI[0][0] = -bs*volume;
 
     /*---SECOND PART: \partial_nu_hat mu^k F^{vk} cdot \grad Psi ---*/
-    su2double dEddyVisc_nuhat;
-    if (!config->GetFrozen_Visc_Cont())
-      dEddyVisc_nuhat = U_i[0]*fv1*(1.0 + 3.0*cv1_3/(Ji_3+cv1_3));
+    su2double dEddyViscNuhat;
+    if (!config->GetFrozenViscCont())
+      dEddyViscNuhat = uI[0]*fv1*(1.0 + 3.0*cv13/(ji3+cv13));
     else
-      dEddyVisc_nuhat = 0;
+      dEddyViscNuhat = 0;
 
     for (iDim = 0; iDim < nDim; iDim++) {
       for (jDim = 0; jDim < nDim; jDim++)
-        tau[iDim][jDim] = PrimVar_Grad_i[iDim+1][jDim] + PrimVar_Grad_i[jDim+1][iDim];
-      tau[iDim][iDim] -= TWO3*div_vel;
+        tau[iDim][jDim] = primVarGradI[iDim+1][jDim] + primVarGradI[jDim+1][iDim];
+      tau[iDim][iDim] -= TWO3*divVel;
     }
 
-    su2double Gas_Constant = config->GetGas_ConstantND();
-    su2double Cp = (Gamma/Gamma_Minus_One)*Gas_Constant;
-    su2double tau_gradphi = 0.0, vel_tau_gradpsi5 = 0.0, gradT_gradpsi5 = 0.0;
+    su2double valGasConstant = config->GetGasConstantND();
+    su2double cp = (gamma/gammaMinusOne)*valGasConstant;
+    su2double tauGradphi = 0.0, velTauGradpsi5 = 0.0, gradTGradpsi5 = 0.0;
 
     for (iDim = 0; iDim < nDim; iDim++) {
-      gradT_gradpsi5 += PrimVar_Grad_i[0][iDim]*PsiVar_Grad_i[nVar-1][iDim];
+      gradTGradpsi5 += primVarGradI[0][iDim]*psiVarGradI[nVar-1][iDim];
       for (jDim = 0; jDim < nDim; jDim++) {
-        tau_gradphi += tau[iDim][jDim]*PsiVar_Grad_i[iDim+1][jDim];
-        vel_tau_gradpsi5 += Velocity[iDim]*tau[iDim][jDim]*PsiVar_Grad_i[nVar-1][jDim];
+        tauGradphi += tau[iDim][jDim]*psiVarGradI[iDim+1][jDim];
+        velTauGradpsi5 += velocity[iDim]*tau[iDim][jDim]*psiVarGradI[nVar-1][jDim];
       }
     }
-    val_residual[0] += (tau_gradphi + vel_tau_gradpsi5 + Cp/Prandtl_Turb*gradT_gradpsi5)*dEddyVisc_nuhat*Volume;
+    residual[0] += (tauGradphi + velTauGradpsi5 + cp/valPrandtlTurb*gradTGradpsi5)*dEddyViscNuhat*volume;
 
   }
 }

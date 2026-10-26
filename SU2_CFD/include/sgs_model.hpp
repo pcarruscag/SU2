@@ -65,7 +65,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity. For the base class 0 is returned.
    */
-  virtual su2double ComputeEddyViscosity_2D(const su2double rho,
+  virtual su2double ComputeEddyViscosity2D(const su2double rho,
                                             const su2double dudx,
                                             const su2double dudy,
                                             const su2double dvdx,
@@ -90,7 +90,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity. For the base class 0 is returned.
    */
-  virtual su2double ComputeEddyViscosity_3D(const su2double rho,
+  virtual su2double ComputeEddyViscosity3D(const su2double rho,
                                             const su2double dudx,
                                             const su2double dudy,
                                             const su2double dudz,
@@ -124,7 +124,7 @@ public:
    * \param[out] dMuTdx     - x-derivative of the turbulent viscosity.
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    */
-  virtual void ComputeGradEddyViscosity_2D(const su2double rho,
+  virtual void ComputeGradEddyViscosity2D(const su2double rho,
                                            const su2double drhodx,
                                            const su2double drhody,
                                            const su2double dudx,
@@ -182,7 +182,7 @@ public:
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    * \param[out] dMuTdz     - z-derivative of the turbulent viscosity.
    */
-  virtual void ComputeGradEddyViscosity_3D(const su2double rho,
+  virtual void ComputeGradEddyViscosity3D(const su2double rho,
                                            const su2double drhodx,
                                            const su2double drhody,
                                            const su2double drhodz,
@@ -230,8 +230,8 @@ class CSmagorinskyModel : public CSGSModel {
 
 public:
 
-  su2double const_smag;  /*!< \brief Smagorinsky Constant C_s.  */
-  su2double filter_mult; /*!< \brief Multiplier to get filter width from grid length scale. */
+  su2double constSmag;  /*!< \brief Smagorinsky Constant C_s.  */
+  su2double filterMult; /*!< \brief Multiplier to get filter width from grid length scale. */
   /*!
    * \brief Constructor of the class.
    */
@@ -254,7 +254,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity for the Smagorinsky model.
    */
-  su2double ComputeEddyViscosity_2D(const su2double rho,
+  su2double ComputeEddyViscosity2D(const su2double rho,
                                     const su2double dudx,
                                     const su2double dudy,
                                     const su2double dvdx,
@@ -279,7 +279,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity for the Smagorinsky model.
    */
-  su2double ComputeEddyViscosity_3D(const su2double rho,
+  su2double ComputeEddyViscosity3D(const su2double rho,
                                     const su2double dudx,
                                     const su2double dudy,
                                     const su2double dudz,
@@ -313,7 +313,7 @@ public:
    * \param[out] dMuTdx     - x-derivative of the turbulent viscosity.
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    */
-  void ComputeGradEddyViscosity_2D(const su2double rho,
+  void ComputeGradEddyViscosity2D(const su2double rho,
                                    const su2double drhodx,
                                    const su2double drhody,
                                    const su2double dudx,
@@ -371,7 +371,7 @@ public:
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    * \param[out] dMuTdz     - z-derivative of the turbulent viscosity.
    */
-  void ComputeGradEddyViscosity_3D(const su2double rho,
+  void ComputeGradEddyViscosity3D(const su2double rho,
                                    const su2double drhodx,
                                    const su2double drhody,
                                    const su2double drhodz,
@@ -418,7 +418,7 @@ public:
 class CWALEModel : public CSGSModel {
 
 public:
-  su2double const_WALE; /*!< \brief WALE Constant Cw.  */
+  su2double constWALE; /*!< \brief WALE Constant Cw.  */
 
   /*!
    * \brief Constructor of the class.
@@ -442,7 +442,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity for the WALE model.
    */
-  su2double ComputeEddyViscosity_2D(const su2double rho,
+  su2double ComputeEddyViscosity2D(const su2double rho,
                                     const su2double dudx,
                                     const su2double dudy,
                                     const su2double dvdx,
@@ -467,7 +467,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity for the WALE model.
    */
-  su2double ComputeEddyViscosity_3D(const su2double rho,
+  su2double ComputeEddyViscosity3D(const su2double rho,
                                     const su2double dudx,
                                     const su2double dudy,
                                     const su2double dudz,
@@ -501,7 +501,7 @@ public:
    * \param[out] dMuTdx     - x-derivative of the turbulent viscosity.
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    */
-  void ComputeGradEddyViscosity_2D(const su2double rho,
+  void ComputeGradEddyViscosity2D(const su2double rho,
                                    const su2double drhodx,
                                    const su2double drhody,
                                    const su2double dudx,
@@ -559,7 +559,7 @@ public:
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    * \param[out] dMuTdz     - z-derivative of the turbulent viscosity.
    */
-  void ComputeGradEddyViscosity_3D(const su2double rho,
+  void ComputeGradEddyViscosity3D(const su2double rho,
                                    const su2double drhodx,
                                    const su2double drhody,
                                    const su2double drhodz,
@@ -606,7 +606,7 @@ public:
 class CVremanModel : public CSGSModel {
 
 public:
-  su2double const_Vreman; /*!< \brief Vreman Constant c=2.5*Cs*Cs.  */
+  su2double constVreman; /*!< \brief Vreman Constant c=2.5*Cs*Cs.  */
 
   /*!
    * \brief Constructor of the class.
@@ -630,7 +630,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity for the WALE model.
    */
-  su2double ComputeEddyViscosity_2D(const su2double rho,
+  su2double ComputeEddyViscosity2D(const su2double rho,
                                     const su2double dudx,
                                     const su2double dudy,
                                     const su2double dvdx,
@@ -655,7 +655,7 @@ public:
    * \param[in] distToWall - Distance to the nearest wall.
    * \return Value of the dynamic eddy viscosity for the WALE model.
    */
-  su2double ComputeEddyViscosity_3D(const su2double rho,
+  su2double ComputeEddyViscosity3D(const su2double rho,
                                     const su2double dudx,
                                     const su2double dudy,
                                     const su2double dudz,
@@ -689,7 +689,7 @@ public:
    * \param[out] dMuTdx     - x-derivative of the turbulent viscosity.
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    */
-  void ComputeGradEddyViscosity_2D(const su2double rho,
+  void ComputeGradEddyViscosity2D(const su2double rho,
                                    const su2double drhodx,
                                    const su2double drhody,
                                    const su2double dudx,
@@ -747,7 +747,7 @@ public:
    * \param[out] dMuTdy     - y-derivative of the turbulent viscosity.
    * \param[out] dMuTdz     - z-derivative of the turbulent viscosity.
    */
-  void ComputeGradEddyViscosity_3D(const su2double rho,
+  void ComputeGradEddyViscosity3D(const su2double rho,
                                    const su2double drhodx,
                                    const su2double drhody,
                                    const su2double drhodz,

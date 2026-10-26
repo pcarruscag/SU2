@@ -30,7 +30,7 @@
 inline CSGSModel::CSGSModel(void){}
 inline CSGSModel::~CSGSModel(void){}
 
-inline su2double CSGSModel::ComputeEddyViscosity_2D(const su2double rho,
+inline su2double CSGSModel::ComputeEddyViscosity2D(const su2double rho,
                                                     const su2double dudx,
                                                     const su2double dudy,
                                                     const su2double dvdx,
@@ -40,7 +40,7 @@ inline su2double CSGSModel::ComputeEddyViscosity_2D(const su2double rho,
   return 0.0;
 }
 
-inline su2double CSGSModel::ComputeEddyViscosity_3D(const su2double rho,
+inline su2double CSGSModel::ComputeEddyViscosity3D(const su2double rho,
                                                     const su2double dudx,
                                                     const su2double dudy,
                                                     const su2double dudz,
@@ -55,7 +55,7 @@ inline su2double CSGSModel::ComputeEddyViscosity_3D(const su2double rho,
   return 0.0;
 }
 
-inline void CSGSModel::ComputeGradEddyViscosity_2D(const su2double rho,
+inline void CSGSModel::ComputeGradEddyViscosity2D(const su2double rho,
                                                    const su2double drhodx,
                                                    const su2double drhody,
                                                    const su2double dudx,
@@ -75,7 +75,7 @@ inline void CSGSModel::ComputeGradEddyViscosity_2D(const su2double rho,
   dMuTdx = dMuTdy = 0.0;
 }
 
-inline void CSGSModel::ComputeGradEddyViscosity_3D(const su2double rho,
+inline void CSGSModel::ComputeGradEddyViscosity3D(const su2double rho,
                                                    const su2double drhodx,
                                                    const su2double drhody,
                                                    const su2double drhodz,
@@ -115,13 +115,13 @@ inline void CSGSModel::ComputeGradEddyViscosity_3D(const su2double rho,
 }
 
 inline CSmagorinskyModel::CSmagorinskyModel(void) : CSGSModel() {
-  const_smag  = 0.1;
-  filter_mult = 2.0;
+  constSmag  = 0.1;
+  filterMult = 2.0;
 }
 
 inline CSmagorinskyModel::~CSmagorinskyModel(void){}
 
-inline su2double CSmagorinskyModel::ComputeEddyViscosity_2D(const su2double rho,
+inline su2double CSmagorinskyModel::ComputeEddyViscosity2D(const su2double rho,
                                                             const su2double dudx,
                                                             const su2double dudy,
                                                             const su2double dvdx,
@@ -134,16 +134,16 @@ inline su2double CSmagorinskyModel::ComputeEddyViscosity_2D(const su2double rho,
    * L_c = Filter width
    * S(x,t) = Rate of Strain Tensor ( 1/2 [ du_i/dx_j + du_j/dx_i] )
    */
-  const su2double C_s_filter_width = const_smag*filter_mult*lenScale;
+  const su2double cSFilterWidth = constSmag*filterMult*lenScale;
 
-  const su2double S12          = 0.5*(dudy + dvdx);
-  const su2double strain_rate2 = 2.0*(dudx*dudx + dvdy*dvdy + 2.0*S12*S12);
+  const su2double s12          = 0.5*(dudy + dvdx);
+  const su2double strainRate2 = 2.0*(dudx*dudx + dvdy*dvdy + 2.0*s12*s12);
 
   /* Return the SGS dynamic viscosity. */
-  return rho*C_s_filter_width*C_s_filter_width*sqrt(strain_rate2);
+  return rho*cSFilterWidth*cSFilterWidth*sqrt(strainRate2);
 }
 
-inline su2double CSmagorinskyModel::ComputeEddyViscosity_3D(const su2double rho,
+inline su2double CSmagorinskyModel::ComputeEddyViscosity3D(const su2double rho,
                                                             const su2double dudx,
                                                             const su2double dudy,
                                                             const su2double dudz,
@@ -161,20 +161,20 @@ inline su2double CSmagorinskyModel::ComputeEddyViscosity_3D(const su2double rho,
    * L_c = Filter width
    * S(x,t) = Rate of Strain Tensor ( 1/2 [ du_i/dx_j + du_j/dx_i] )
    */
-  const su2double C_s_filter_width = const_smag*filter_mult*lenScale;
+  const su2double cSFilterWidth = constSmag*filterMult*lenScale;
 
-  const su2double S12 = 0.5*(dudy + dvdx);
-  const su2double S13 = 0.5*(dudz + dwdx);
-  const su2double S23 = 0.5*(dvdz + dwdy);
+  const su2double s12 = 0.5*(dudy + dvdx);
+  const su2double s13 = 0.5*(dudz + dwdx);
+  const su2double s23 = 0.5*(dvdz + dwdy);
 
-  const su2double strain_rate2 = 2.0*(dudx*dudx + dvdy*dvdy + dwdz*dwdz
-                               +      2.0*(S12*S12 + S13*S13 + S23*S23));
+  const su2double strainRate2 = 2.0*(dudx*dudx + dvdy*dvdy + dwdz*dwdz
+                               +      2.0*(s12*s12 + s13*s13 + s23*s23));
 
   /* Return the SGS dynamic viscosity. */
-  return rho*C_s_filter_width*C_s_filter_width*sqrt(strain_rate2);
+  return rho*cSFilterWidth*cSFilterWidth*sqrt(strainRate2);
 }
 
-inline void CSmagorinskyModel::ComputeGradEddyViscosity_2D(const su2double rho,
+inline void CSmagorinskyModel::ComputeGradEddyViscosity2D(const su2double rho,
                                                            const su2double drhodx,
                                                            const su2double drhody,
                                                            const su2double dudx,
@@ -194,7 +194,7 @@ inline void CSmagorinskyModel::ComputeGradEddyViscosity_2D(const su2double rho,
   SU2_MPI::Error("Not implemented yet", CURRENT_FUNCTION);
 }
 
-inline void CSmagorinskyModel::ComputeGradEddyViscosity_3D(const su2double rho,
+inline void CSmagorinskyModel::ComputeGradEddyViscosity3D(const su2double rho,
                                                            const su2double drhodx,
                                                            const su2double drhody,
                                                            const su2double drhodz,
@@ -234,12 +234,12 @@ inline void CSmagorinskyModel::ComputeGradEddyViscosity_3D(const su2double rho,
 }
 
 inline CWALEModel::CWALEModel(void) : CSGSModel() {
-  const_WALE = 0.325;
+  constWALE = 0.325;
 }
 
 inline CWALEModel::~CWALEModel(void){}
 
-inline su2double CWALEModel::ComputeEddyViscosity_2D(const su2double rho,
+inline su2double CWALEModel::ComputeEddyViscosity2D(const su2double rho,
                                                      const su2double dudx,
                                                      const su2double dudy,
                                                      const su2double dvdx,
@@ -247,44 +247,44 @@ inline su2double CWALEModel::ComputeEddyViscosity_2D(const su2double rho,
                                                      const su2double lenScale,
                                                      const su2double distToWall) {
   /* Compute the length scale in WALE. */
-  const su2double lenScaleWale = const_WALE*lenScale;
+  const su2double lenScaleWale = constWALE*lenScale;
 
   /* Compute the strain rate tensor, which is symmetric. */
-  const su2double S11 = dudx, S22 = dvdy;
-  const su2double S12 = 0.5*(dudy + dvdx);
+  const su2double s11 = dudx, s22 = dvdy;
+  const su2double s12 = 0.5*(dudy + dvdx);
 
   /* Compute the values of the Sd tensor. First without the trace
      correction of the diagonal terms. */
-  su2double Sd11 = dudx*dudx + dudy*dvdx;
-  su2double Sd22 = dvdx*dudy + dvdy*dvdy;
+  su2double sd11 = dudx*dudx + dudy*dvdx;
+  su2double sd22 = dvdx*dudy + dvdy*dvdy;
 
-  const su2double Sd12 = 0.5*(dudx*dudy + dudy*dvdy + dvdx*dudx + dvdy*dvdx);
+  const su2double sd12 = 0.5*(dudx*dudy + dudy*dvdy + dvdx*dudx + dvdy*dvdx);
 
   /* Correct the diagonal elements, such that the trace of the Sd tensor is zero
      Note that this comes from the 3D formulation. */
-  const su2double thirdTrace = (Sd11 + Sd22)/3.0;
+  const su2double thirdTrace = (sd11 + sd22)/3.0;
 
-  Sd11 -= thirdTrace;
-  Sd22 -= thirdTrace;
+  sd11 -= thirdTrace;
+  sd22 -= thirdTrace;
 
   /* Compute the summation of both tensors. */
-  const su2double sumS  = S11 *S11  + S22 *S22  + 2.0*S12 *S12;
-  const su2double sumSd = Sd11*Sd11 + Sd22*Sd22 + 2.0*Sd12*Sd12;
+  const su2double sumS  = s11 *s11  + s22 *s22  + 2.0*s12 *s12;
+  const su2double sumSd = sd11*sd11 + sd22*sd22 + 2.0*sd12*sd12;
 
   /* Compute the kinematic eddy viscosity. */
-  const su2double sumSdPow3_2 = sumSd*sqrt(sumSd);
-  const su2double sumSdPow5_4 = sqrt(sumSdPow3_2*sumSd);
-  const su2double sumSPow5_2  = sumS*sumS*sqrt(sumS);
-  const su2double denom       = sumSPow5_2 + sumSdPow5_4;
+  const su2double sumSdPow32 = sumSd*sqrt(sumSd);
+  const su2double sumSdPow54 = sqrt(sumSdPow32*sumSd);
+  const su2double sumSPow52  = sumS*sumS*sqrt(sumS);
+  const su2double denom       = sumSPow52 + sumSdPow54;
 
-  const su2double nuEddy = lenScaleWale*lenScaleWale*sumSdPow3_2
+  const su2double nuEddy = lenScaleWale*lenScaleWale*sumSdPow32
                          / max(denom, 1.e-20);
 
   /* Return the SGS dynamic viscosity. */
   return rho*nuEddy;
 }
 
-inline su2double CWALEModel::ComputeEddyViscosity_3D(const su2double rho,
+inline su2double CWALEModel::ComputeEddyViscosity3D(const su2double rho,
                                                      const su2double dudx,
                                                      const su2double dudy,
                                                      const su2double dudz,
@@ -297,54 +297,54 @@ inline su2double CWALEModel::ComputeEddyViscosity_3D(const su2double rho,
                                                      const su2double lenScale,
                                                      const su2double distToWall) {
   /* Compute the length scale in WALE. */
-  const su2double lenScaleWale = const_WALE*lenScale;
+  const su2double lenScaleWale = constWALE*lenScale;
 
   /* Compute the strain rate tensor, which is symmetric. */
-  const su2double S11 = dudx, S22 = dvdy, S33 = dwdz;
-  const su2double S12 = 0.5*(dudy + dvdx);
-  const su2double S13 = 0.5*(dudz + dwdx);
-  const su2double S23 = 0.5*(dvdz + dwdy);
+  const su2double s11 = dudx, s22 = dvdy, s33 = dwdz;
+  const su2double s12 = 0.5*(dudy + dvdx);
+  const su2double s13 = 0.5*(dudz + dwdx);
+  const su2double s23 = 0.5*(dvdz + dwdy);
 
   /* Compute the values of the Sd tensor. First without the trace
      correction of the diagonal terms. */
-  su2double Sd11 = dudx*dudx + dudy*dvdx + dudz*dwdx;
-  su2double Sd22 = dvdx*dudy + dvdy*dvdy + dvdz*dwdy;
-  su2double Sd33 = dwdx*dudz + dwdy*dvdz + dwdz*dwdz;
+  su2double sd11 = dudx*dudx + dudy*dvdx + dudz*dwdx;
+  su2double sd22 = dvdx*dudy + dvdy*dvdy + dvdz*dwdy;
+  su2double sd33 = dwdx*dudz + dwdy*dvdz + dwdz*dwdz;
 
-  const su2double Sd12 = 0.5*(dudx*dudy + dudy*dvdy + dudz*dwdy
+  const su2double sd12 = 0.5*(dudx*dudy + dudy*dvdy + dudz*dwdy
                        +      dvdx*dudx + dvdy*dvdx + dvdz*dwdx);
-  const su2double Sd13 = 0.5*(dudx*dudz + dudy*dvdz + dudz*dwdz
+  const su2double sd13 = 0.5*(dudx*dudz + dudy*dvdz + dudz*dwdz
                        +      dwdx*dudx + dwdy*dvdx + dwdz*dwdx);
-  const su2double Sd23 = 0.5*(dvdx*dudz + dvdy*dvdz + dvdz*dwdz
+  const su2double sd23 = 0.5*(dvdx*dudz + dvdy*dvdz + dvdz*dwdz
                        +      dwdx*dudy + dwdy*dvdy + dwdz*dwdy);
 
   /* Correct the diagonal elements, such that the trace of the Sd tensor is zero. */
-  const su2double thirdTrace = (Sd11 + Sd22 + Sd33)/3.0;
+  const su2double thirdTrace = (sd11 + sd22 + sd33)/3.0;
 
-  Sd11 -= thirdTrace;
-  Sd22 -= thirdTrace;
-  Sd33 -= thirdTrace;
+  sd11 -= thirdTrace;
+  sd22 -= thirdTrace;
+  sd33 -= thirdTrace;
 
   /* Compute the summation of both tensors. */
-  const su2double sumS  = S11*S11 + S22*S22 + S33*S33
-                        + 2.0*(S12*S12 + S13*S13 + S23*S23);
-  const su2double sumSd = Sd11*Sd11 + Sd22*Sd22 + Sd33*Sd33
-                        + 2.0*(Sd12*Sd12 + Sd13*Sd13 + Sd23*Sd23);
+  const su2double sumS  = s11*s11 + s22*s22 + s33*s33
+                        + 2.0*(s12*s12 + s13*s13 + s23*s23);
+  const su2double sumSd = sd11*sd11 + sd22*sd22 + sd33*sd33
+                        + 2.0*(sd12*sd12 + sd13*sd13 + sd23*sd23);
 
   /* Compute the kinematic eddy viscosity. */
-  const su2double sumSdPow3_2 = sumSd*sqrt(sumSd);
-  const su2double sumSdPow5_4 = sqrt(sumSdPow3_2*sumSd);
-  const su2double sumSPow5_2  = sumS*sumS*sqrt(sumS);
-  const su2double denom       = sumSPow5_2 + sumSdPow5_4;
+  const su2double sumSdPow32 = sumSd*sqrt(sumSd);
+  const su2double sumSdPow54 = sqrt(sumSdPow32*sumSd);
+  const su2double sumSPow52  = sumS*sumS*sqrt(sumS);
+  const su2double denom       = sumSPow52 + sumSdPow54;
 
-  const su2double nuEddy = lenScaleWale*lenScaleWale*sumSdPow3_2
+  const su2double nuEddy = lenScaleWale*lenScaleWale*sumSdPow32
                          / max(denom, 1.e-20);
 
   /* Return the SGS dynamic viscosity. */
   return rho*nuEddy;
 }
 
-inline void CWALEModel::ComputeGradEddyViscosity_2D(const su2double rho,
+inline void CWALEModel::ComputeGradEddyViscosity2D(const su2double rho,
                                                     const su2double drhodx,
                                                     const su2double drhody,
                                                     const su2double dudx,
@@ -364,7 +364,7 @@ inline void CWALEModel::ComputeGradEddyViscosity_2D(const su2double rho,
   SU2_MPI::Error("Not implemented yet", CURRENT_FUNCTION);
 }
 
-inline void CWALEModel::ComputeGradEddyViscosity_3D(const su2double rho,
+inline void CWALEModel::ComputeGradEddyViscosity3D(const su2double rho,
                                                     const su2double drhodx,
                                                     const su2double drhody,
                                                     const su2double drhodz,
@@ -406,12 +406,12 @@ inline void CWALEModel::ComputeGradEddyViscosity_3D(const su2double rho,
 inline CVremanModel::CVremanModel(void) : CSGSModel() {
 
   /* const_Vreman = 2.5*Cs*Cs where Cs is the Smagorinsky constant */
-  const_Vreman = 0.07;
+  constVreman = 0.07;
 }
 
 inline CVremanModel::~CVremanModel(void){}
 
-inline su2double CVremanModel::ComputeEddyViscosity_2D(const su2double rho,
+inline su2double CVremanModel::ComputeEddyViscosity2D(const su2double rho,
                                                      const su2double dudx,
                                                      const su2double dudy,
                                                      const su2double dvdx,
@@ -422,7 +422,7 @@ inline su2double CVremanModel::ComputeEddyViscosity_2D(const su2double rho,
   return 0;
 }
 
-inline su2double CVremanModel::ComputeEddyViscosity_3D(const su2double rho,
+inline su2double CVremanModel::ComputeEddyViscosity3D(const su2double rho,
                                                      const su2double dudx,
                                                      const su2double dudy,
                                                      const su2double dudz,
@@ -461,20 +461,20 @@ inline su2double CVremanModel::ComputeEddyViscosity_3D(const su2double rho,
   const su2double beta23  = lenScale2*alpha21*alpha31 + lenScale2*alpha22*alpha32 + lenScale2*alpha23*alpha33 ;
   const su2double beta33  = lenScale2*alpha31*alpha31 + lenScale2*alpha32*alpha32 + lenScale2*alpha33*alpha33 ;
 
-  su2double B = beta11*beta22-beta12*beta12+beta11*beta33-beta13*beta13+beta22*beta33-beta23*beta23;
-            B = (B + fabs(B))*0.5;
+  su2double b = beta11*beta22-beta12*beta12+beta11*beta33-beta13*beta13+beta22*beta33-beta23*beta23;
+            b = (b + fabs(b))*0.5;
   const su2double denon    = alpha11*alpha11+alpha22*alpha22+alpha33*alpha33 +
                             alpha12*alpha12+alpha13*alpha13+alpha23*alpha23 +
                             alpha21*alpha21+alpha31*alpha31+alpha32*alpha32;
 
-  const su2double nuEddy_Vreman = sqrt(B/(denon+1.0E-20));
+  const su2double nuEddyVreman = sqrt(b/(denon+1.0E-20));
 
  /* Return the SGS dynamic viscosity. */
- return rho*const_Vreman*nuEddy_Vreman;
+ return rho*constVreman*nuEddyVreman;
 
 }
 
-inline void CVremanModel::ComputeGradEddyViscosity_2D(const su2double rho,
+inline void CVremanModel::ComputeGradEddyViscosity2D(const su2double rho,
                                                     const su2double drhodx,
                                                     const su2double drhody,
                                                     const su2double dudx,
@@ -494,7 +494,7 @@ inline void CVremanModel::ComputeGradEddyViscosity_2D(const su2double rho,
   SU2_MPI::Error("Not implemented yet", CURRENT_FUNCTION);
 }
 
-inline void CVremanModel::ComputeGradEddyViscosity_3D(const su2double rho,
+inline void CVremanModel::ComputeGradEddyViscosity3D(const su2double rho,
                                                     const su2double drhodx,
                                                     const su2double drhody,
                                                     const su2double drhodz,

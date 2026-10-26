@@ -39,41 +39,41 @@ class CIncIdealGas final : public CFluidModel {
   /*!
    * \brief Constructor of the class.
    */
-  CIncIdealGas(su2double val_Cp, su2double val_gas_constant, su2double val_operating_pressure, su2double val_Std_Ref_Temp_ND) {
+  CIncIdealGas(su2double valCp, su2double valGasConstant, su2double operatingPressure, su2double valStdRefTempND) {
     /*--- In the incompressible ideal gas model, the thermodynamic pressure
   is decoupled from the governing equations and held constant. The
   density is therefore only a function of temperature variations. ---*/
-    Gas_Constant = val_gas_constant;
-    Pressure = val_operating_pressure;
-    Gamma = 1.0;
-    Cp = val_Cp;
-    Cv = Cp;
-    Std_Ref_Temp_ND = val_Std_Ref_Temp_ND;
+    gasConstant = valGasConstant;
+    pressure = operatingPressure;
+    gamma = 1.0;
+    cp = valCp;
+    cv = cp;
+    stdRefTempND = valStdRefTempND;
   }
 
   /*!
    * \brief Set the Dimensionless State using Temperature.
    * \param[in] t - Temperature value at the point.
    */
-  void SetTDState_T(su2double t, const su2double *val_scalars = nullptr) override {
+  void SetTDStateT(su2double t, const su2double *scalars = nullptr) override {
     /*--- The EoS only depends upon temperature. ---*/
-    Temperature = t;
-    Density = Pressure / (Temperature * Gas_Constant);
-    Enthalpy = Cp * (Temperature - Std_Ref_Temp_ND);  // Sensible enthalpy relative to REF_TEMP
+    temperature = t;
+    density = pressure / (temperature * gasConstant);
+    enthalpy = cp * (temperature - stdRefTempND);  // Sensible enthalpy relative to REF_TEMP
   }
 
   /*!
    * \brief Set the Dimensionless State using Enthalpy.
-   * \param[in] val_enthalpy - Enthalpy value at the point.
+   * \param[in] valEnthalpy - Enthalpy value at the point.
    */
-  void SetTDState_h(su2double val_enthalpy, const su2double* val_scalars = nullptr) override {
-    Enthalpy = val_enthalpy;
-    Temperature = Enthalpy / Cp + Std_Ref_Temp_ND;  // Temperature from sensible enthalpy
-    Density = Pressure / (Temperature * Gas_Constant);
+  void SetTDStateH(su2double valEnthalpy, const su2double* scalars = nullptr) override {
+    enthalpy = valEnthalpy;
+    temperature = enthalpy / cp + stdRefTempND;  // Temperature from sensible enthalpy
+    density = pressure / (temperature * gasConstant);
   }
 
  private:
-  su2double Gas_Constant{0.0}; /*!< \brief Gas Constant. */
-  su2double Gamma{0.0};        /*!< \brief Heat Capacity Ratio. */
-  su2double Std_Ref_Temp_ND{0.0}; /*!< \brief Nondimensional standard reference temperature for enthalpy. */
+  su2double gasConstant{0.0}; /*!< \brief Gas Constant. */
+  su2double gamma{0.0};        /*!< \brief Heat Capacity Ratio. */
+  su2double stdRefTempND{0.0}; /*!< \brief Nondimensional standard reference temperature for enthalpy. */
 };

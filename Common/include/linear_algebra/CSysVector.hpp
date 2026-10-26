@@ -61,7 +61,7 @@ template <class ScalarType>
 inline constexpr bool su2_gpu_capable_v = std::is_floating_point_v<ScalarType>;
 #else
 template <class ScalarType>
-inline constexpr bool su2_gpu_capable_v = false;
+inline constexpr bool SU2_GPU_CAPABLE_V = false;
 #endif
 
 /*!
@@ -103,7 +103,7 @@ inline constexpr bool su2_gpu_capable_v = false;
 
 namespace VecExpr {
 
-enum class DeviceAssignOp { Assign, Add, Subtract, Multiply, Divide };
+enum class DeviceAssignOp { ASSIGN, ADD, SUBTRACT, MULTIPLY, DIVIDE };
 
 /*!
  * \brief Whether vector expressions are currently evaluated on the device.
@@ -135,7 +135,7 @@ class CVectorView : public CVecExpr<CVectorView<Scalar>, Scalar> {
   const Scalar* data = nullptr;
 
  public:
-  static constexpr bool StoreAsRef = false;
+  static constexpr bool STORE_AS_REF = false;
 
   CVectorView(const CSysVector<Scalar>& vector);
 
@@ -143,12 +143,12 @@ class CVectorView : public CVecExpr<CVectorView<Scalar>, Scalar> {
 };
 
 template <class Scalar>
-struct store_type<CSysVector<Scalar>> {
+struct StoreType<CSysVector<Scalar>> {
   using type = CVectorView<Scalar>;
 };
 
 template <class Scalar>
-struct store_type<const CSysVector<Scalar>> {
+struct StoreType<const CSysVector<Scalar>> {
   using type = CVectorView<Scalar>;
 };
 
@@ -203,13 +203,13 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   unsigned long nElmDomain = 0; /*!< \brief Total number of elements without Ghost cells. */
   unsigned long nVar = 1;       /*!< \brief Number of elements in a block. */
 
-  ScalarType* d_vec_val = nullptr; /*!< \brief Device Pointer to store the vector values on the GPU. */
+  ScalarType* dVecVal = nullptr; /*!< \brief Device Pointer to store the vector values on the GPU. */
 
 #ifdef HAVE_OMP
   mutable std::unique_ptr<ScalarType[]>
-      dot_scratch; /*!< \brief Stores partial sums for ordered reduction over OMP threads. */
+      dotScratch; /*!< \brief Stores partial sums for ordered reduction over OMP threads. */
 #else
-  mutable std::array<ScalarType, 1> dot_scratch;
+  mutable std::array<ScalarType, 1> dotScratch;
 #endif
 
   /*!
@@ -219,18 +219,18 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
    * \param[in] numBlkDomain - Number of blocks locally (without ghost cells).
    * \param[in] numVar - Number of variables in each block.
    * \param[in] val - Default value for elements.
-   * \param[in] valIsArray - If true val is treated as array.
+   * \param[in] isArray - If true val is treated as array.
    * \param[in] errorIfParallel - Throw error if within parallel region (all ctors except the default one do this).
    */
   void Initialize(unsigned long numBlk, unsigned long numBlkDomain, unsigned long numVar, const ScalarType* val,
-                  bool valIsArray, bool errorIfParallel = true);
+                  bool isArray, bool errorIfParallel = true);
 
   /*!
    * \brief Helper to unpack (transpose) a SIMD input block.
    */
   template <size_t N, size_t nVar, class VecTypeSIMD, class F>
   FORCEINLINE static void UnpackBlock(const VecTypeSIMD& in, simd::Array<F, N> mask, ScalarType out[][nVar]) {
-    static_assert(VecTypeSIMD::StaticSize, "This method requires static size vectors.");
+    static_assert(VecTypeSIMD::STATIC_SIZE, "This method requires static size vectors.");
     for (size_t i = 0; i < nVar; ++i) {
       SU2_OMP_SIMD_IF_NOT_AD
       for (size_t k = 0; k < N; ++k) out[k][i] = mask[k] * in[i][k];
@@ -271,16 +271,16 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   /*!
    * \brief GPU helper for `dot`.
    */
-  ScalarType dotGPU(const CSysVector& other) const;
+  ScalarType DotGPU(const CSysVector& other) const;
 
   /*!
    * \brief GPU helper for multiDot.
    */
-  static su2matrix<ScalarType> multiDotGPU(const std::vector<CSysVector<ScalarType>>& V, size_t i0, size_t n,
-                                           const std::vector<CSysVector<ScalarType>>& W, size_t m);
+  static su2matrix<ScalarType> MultiDotGPU(const std::vector<CSysVector<ScalarType>>& v, size_t i0, size_t n,
+                                           const std::vector<CSysVector<ScalarType>>& w, size_t m);
 
  public:
-  static constexpr bool StoreAsRef = true; /*! \brief Required by CVecExpr. */
+  static constexpr bool STORE_AS_REF = true; /*! \brief Required by CVecExpr. */
 
   /*!
    * \brief Default constructor of the class.
@@ -313,19 +313,19 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   /*!
    * \brief Construct from array.
    * \param[in] size - Number of elements locally.
-   * \param[in] u_array - Vector stored as array being copied.
+   * \param[in] uArray - Vector stored as array being copied.
    */
-  CSysVector(unsigned long size, const ScalarType* u_array) { Initialize(size, size, 1, u_array, true); }
+  CSysVector(unsigned long size, const ScalarType* uArray) { Initialize(size, size, 1, uArray, true); }
 
   /*!
    * \brief Constructor from array (block version).
    * \param[in] numBlk - number of blocks locally
    * \param[in] numBlkDomain - number of blocks locally (without g cells)
    * \param[in] numVar - number of variables in each block
-   * \param[in] u_array - vector stored as array being copied
+   * \param[in] uArray - vector stored as array being copied
    */
-  CSysVector(unsigned long numBlk, unsigned long numBlkDomain, unsigned long numVar, const ScalarType* u_array) {
-    Initialize(numBlk, numBlkDomain, numVar, u_array, true);
+  CSysVector(unsigned long numBlk, unsigned long numBlkDomain, unsigned long numVar, const ScalarType* uArray) {
+    Initialize(numBlk, numBlkDomain, numVar, uArray, true);
   }
 
   /*!
@@ -341,11 +341,11 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   void swap(CSysVector& other) {
     std::swap(omp_chunk_size, other.omp_chunk_size);
     std::swap(vec_val, other.vec_val);
-    std::swap(d_vec_val, other.d_vec_val);
+    std::swap(dVecVal, other.dVecVal);
     std::swap(nElm, other.nElm);
     std::swap(nElmDomain, other.nElmDomain);
     std::swap(nVar, other.nVar);
-    std::swap(dot_scratch, other.dot_scratch);
+    std::swap(dotScratch, other.dotScratch);
   }
 
   /*!
@@ -406,7 +406,7 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   /*!
    * \brief return device pointer that points to the CSysVector values in GPU memory
    */
-  inline ScalarType* GetDevicePointer() const { return d_vec_val; }
+  inline ScalarType* GetDevicePointer() const { return dVecVal; }
 
   /*!
    * \brief return host pointer that points to the CSysVector values, counterpart of
@@ -487,7 +487,7 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
    */
 #define MAKE_COMPOUND(OP, ASSIGN_OP)                                             \
   CSysVector& operator OP(ScalarType val) {                                      \
-    if constexpr (su2_gpu_capable_v<ScalarType>) {                               \
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {                               \
       if (VecExpr::UseDeviceExpressions()) return AssignDevice<ASSIGN_OP>(val);  \
     }                                                                            \
     CSYSVEC_PARFOR                                                               \
@@ -497,7 +497,7 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   }                                                                              \
   template <class T>                                                             \
   CSysVector& operator OP(const VecExpr::CVecExpr<T, ScalarType>& expr) {        \
-    if constexpr (su2_gpu_capable_v<ScalarType>) {                               \
+    if constexpr (SU2_GPU_CAPABLE_V<ScalarType>) {                               \
       if (VecExpr::UseDeviceExpressions()) return AssignDevice<ASSIGN_OP>(expr); \
     }                                                                            \
     CSYSVEC_PARFOR                                                               \
@@ -505,11 +505,11 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
     END_CSYSVEC_PARFOR                                                           \
     return *this;                                                                \
   }
-  MAKE_COMPOUND(=, VecExpr::DeviceAssignOp::Assign)
-  MAKE_COMPOUND(+=, VecExpr::DeviceAssignOp::Add)
-  MAKE_COMPOUND(-=, VecExpr::DeviceAssignOp::Subtract)
-  MAKE_COMPOUND(*=, VecExpr::DeviceAssignOp::Multiply)
-  MAKE_COMPOUND(/=, VecExpr::DeviceAssignOp::Divide)
+  MAKE_COMPOUND(=, VecExpr::DeviceAssignOp::ASSIGN)
+  MAKE_COMPOUND(+=, VecExpr::DeviceAssignOp::ADD)
+  MAKE_COMPOUND(-=, VecExpr::DeviceAssignOp::SUBTRACT)
+  MAKE_COMPOUND(*=, VecExpr::DeviceAssignOp::MULTIPLY)
+  MAKE_COMPOUND(/=, VecExpr::DeviceAssignOp::DIVIDE)
 #undef MAKE_COMPOUND
 
   /*!
@@ -534,8 +534,8 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
       if (VecExpr::UseDeviceExpressions()) {
         /*--- dotGPU reduces over MPI, which has to happen once for the team, so the result
          * is published through the same scratch slot the host reduction below uses. ---*/
-        SU2_DEVICE_REGION(dot_scratch[0] = dotGPU(expr.derived());)
-        return dot_scratch[0];
+        SU2_DEVICE_REGION(dotScratch[0] = DotGPU(expr.derived());)
+        return dotScratch[0];
       }
     }
 #endif
@@ -552,33 +552,33 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
     }
     END_CSYSVEC_PARFOR
 
-    dot_scratch[omp_get_thread_num()] = sum;
+    dotScratch[omp_get_thread_num()] = sum;
 
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       /*--- Reduce over all threads in an ordered way to ensure a deterministic result. ---*/
-      for (int i = 1; i < omp_get_num_threads(); ++i) sum += dot_scratch[i];
+      for (int i = 1; i < omp_get_num_threads(); ++i) sum += dotScratch[i];
 
       /*--- Reduce across all mpi ranks, only the master thread communicates. ---*/
-      const auto mpi_type = (sizeof(ScalarType) < sizeof(double)) ? MPI_FLOAT : MPI_DOUBLE;
-      SelectMPIWrapper<ScalarType>::W::Allreduce(&sum, &dot_scratch[0], 1, mpi_type, MPI_SUM, SU2_MPI::GetComm());
+      const auto mpiType = (sizeof(ScalarType) < sizeof(double)) ? MPI_FLOAT : MPI_DOUBLE;
+      SelectMPIWrapper<ScalarType>::W::Allreduce(&sum, &dotScratch[0], 1, mpiType, MPI_SUM, SU2_MPI::GetComm());
     }
     /*--- Make view of result consistent across threads. ---*/
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
-    return dot_scratch[0];
+    return dotScratch[0];
   }
 
   /*!
    * \brief Computes the product of V^T W efficiencly, where V and W are tall matrices stored as vectors of CSysVector.
-   * \param[in] V - Tall matrix.
+   * \param[in] v - Tall matrix.
    * \param[in] i0 - First column of V to consider.
    * \param[in] n - Number of columns to consider from V starting at i0.
-   * \param[in] W - Tall matrix.
+   * \param[in] w - Tall matrix.
    * \param[in] m - Number of columns to consider from W.
    * \return n by m matrix with the result of the product.
    */
-  static const su2matrix<ScalarType>& multiDot(const std::vector<CSysVector>& V, size_t i0, size_t n,
-                                               const std::vector<CSysVector>& W, size_t m);
+  static const su2matrix<ScalarType>& MultiDot(const std::vector<CSysVector>& v, size_t i0, size_t n,
+                                               const std::vector<CSysVector>& w, size_t m);
 
   /*!
    * \brief Squared L2 norm of the vector (via dot with self).
@@ -604,7 +604,7 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
    * \brief Set the values to zero for one block.
    * \param[in] iPoint - Index of the block being set to zero.
    */
-  inline void SetBlock_Zero(unsigned long iPoint) {
+  inline void SetBlockZero(unsigned long iPoint) {
     for (auto iVar = 0ul; iVar < nVar; iVar++) vec_val[iPoint * nVar + iVar] = 0.0;
   }
 
@@ -660,7 +660,7 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   template <size_t N, class T, class VecTypeSIMD, class F = ScalarType>
   FORCEINLINE void SetBlock(simd::Array<T, N> iPoint, const VecTypeSIMD& vector, simd::Array<F, N> mask = 1) {
     /*--- "Transpose" and scale input vector. ---*/
-    constexpr size_t nVar = VecTypeSIMD::StaticSize;
+    constexpr size_t nVar = VecTypeSIMD::STATIC_SIZE;
     assert(nVar == this->nVar);
     ScalarType vec[N][nVar];
     UnpackBlock(vector, mask, vec);
@@ -681,7 +681,7 @@ class CSysVector : public VecExpr::CVecExpr<CSysVector<ScalarType>, ScalarType> 
   FORCEINLINE void UpdateBlocks(simd::Array<T, N> iPoint, simd::Array<T, N> jPoint, const VecTypeSIMD& vector,
                                 simd::Array<F, N> mask = 1) {
     /*--- "Transpose" and scale input vector. ---*/
-    constexpr size_t nVar = VecTypeSIMD::StaticSize;
+    constexpr size_t nVar = VecTypeSIMD::STATIC_SIZE;
     assert(nVar == this->nVar);
     ScalarType vec[N][nVar];
     UnpackBlock(vector, mask, vec);

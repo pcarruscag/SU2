@@ -33,8 +33,8 @@
 
 using namespace std;
 
-CDriverBase::CDriverBase(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator)
-    : config_file_name(confFile), StartTime(0.0), StopTime(0.0), UsedTime(0.0), TimeIter(0), nZone(val_nZone) {
+CDriverBase::CDriverBase(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator)
+    : configFileName(confFile), startTime(0.0), stopTime(0.0), usedTime(0.0), timeIter(0), nZone(valNZone) {
 
   /*--- Some initializations are placed here so that they are also seen by the python wrapper. Note that the python
    * wrapper instantiates a driver directly. ---*/
@@ -45,12 +45,12 @@ CDriverBase::CDriverBase(char* confFile, unsigned short val_nZone, SU2_Comm MPIC
   /*--- Initialize MeDiPack ---*/
 #ifdef HAVE_MPI
 #if defined(CODI_REVERSE_TYPE) || defined(CODI_FORWARD_TYPE)
-  SU2_MPI::Init_AMPI();
+  SU2_MPI::InitAMPI();
 #endif
 #endif
 
   /*--- Set up MPI ---*/
-  SU2_MPI::SetComm(MPICommunicator);
+  SU2_MPI::SetComm(mpiCommunicator);
 
   rank = SU2_MPI::GetRank();
   size = SU2_MPI::GetSize();
@@ -69,13 +69,13 @@ void CDriverBase::InitializeContainers() {
    * down a hierarchy over all zones, multi-grid levels, equation sets, and equation terms as described in the comments
    * below. ---*/
 
-  config_container = new CConfig*[nZone]();
-  output_container = new COutput*[nZone]();
-  geometry_container = new CGeometry***[nZone]();
-  solver_container = new CSolver****[nZone]();
-  numerics_container = new CNumerics*****[nZone]();
-  surface_movement = new CSurfaceMovement*[nZone]();
-  grid_movement = new CVolumetricMovement**[nZone]();
+  configContainer = new CConfig*[nZone]();
+  outputContainer = new COutput*[nZone]();
+  geometryContainer = new CGeometry***[nZone]();
+  solverContainer = new CSolver****[nZone]();
+  numericsContainer = new CNumerics*****[nZone]();
+  surfaceMovement = new CSurfaceMovement*[nZone]();
+  gridMovement = new CVolumetricMovement**[nZone]();
 
   nInst = new unsigned short[nZone];
 
@@ -87,133 +87,133 @@ void CDriverBase::InitializeContainers() {
 void CDriverBase::CommonFinalize() {
   SU2_ZONE_SCOPED
 
-  if (numerics_container != nullptr) {
+  if (numericsContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      delete[] numerics_container[iZone];
+      delete[] numericsContainer[iZone];
     }
-    delete[] numerics_container;
+    delete[] numericsContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted CNumerics container." << endl;
 
-  if (solver_container != nullptr) {
+  if (solverContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      delete[] solver_container[iZone];
+      delete[] solverContainer[iZone];
     }
-    delete[] solver_container;
+    delete[] solverContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted CSolver container." << endl;
 
-  if (geometry_container != nullptr) {
+  if (geometryContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (geometry_container[iZone] != nullptr) {
+      if (geometryContainer[iZone] != nullptr) {
         for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-          delete geometry_container[iZone][iInst][MESH_0];
-          delete[] geometry_container[iZone][iInst];
+          delete geometryContainer[iZone][iInst][MESH_0];
+          delete[] geometryContainer[iZone][iInst];
         }
-        delete[] geometry_container[iZone];
+        delete[] geometryContainer[iZone];
       }
     }
-    delete[] geometry_container;
+    delete[] geometryContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted CGeometry container." << endl;
 
-  if (surface_movement != nullptr) {
+  if (surfaceMovement != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      delete surface_movement[iZone];
+      delete surfaceMovement[iZone];
     }
-    delete[] surface_movement;
+    delete[] surfaceMovement;
   }
   if (rank == MASTER_NODE) cout << "Deleted CSurfaceMovement class." << endl;
 
-  if (grid_movement != nullptr) {
+  if (gridMovement != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (grid_movement[iZone] != nullptr) {
+      if (gridMovement[iZone] != nullptr) {
         for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-          delete grid_movement[iZone][iInst];
+          delete gridMovement[iZone][iInst];
         }
-        delete[] grid_movement[iZone];
+        delete[] gridMovement[iZone];
       }
     }
-    delete[] grid_movement;
+    delete[] gridMovement;
   }
   if (rank == MASTER_NODE) cout << "Deleted CVolumetricMovement class." << endl;
 
-  if (config_container != nullptr) {
+  if (configContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      delete config_container[iZone];
+      delete configContainer[iZone];
     }
-    delete[] config_container;
+    delete[] configContainer;
   }
-  delete driver_config;
+  delete driverConfig;
   if (rank == MASTER_NODE) cout << "Deleted CConfig container." << endl;
 
-  if (output_container != nullptr) {
+  if (outputContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      delete output_container[iZone];
+      delete outputContainer[iZone];
     }
-    delete[] output_container;
+    delete[] outputContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted COutput class." << endl;
 
   delete[] nInst;
 }
 
-unsigned short CDriverBase::GetNumberDesignVariables() const { return main_config->GetnDV(); }
+unsigned short CDriverBase::GetNumberDesignVariables() const { return mainConfig->GetnDV(); }
 
-unsigned short CDriverBase::GetNumberFFDBoxes() const { return main_config->GetnFFDBox(); }
+unsigned short CDriverBase::GetNumberFFDBoxes() const { return mainConfig->GetnFFDBox(); }
 
-unsigned long CDriverBase::GetNumberDimensions() const { return main_geometry->GetnDim(); }
+unsigned long CDriverBase::GetNumberDimensions() const { return mainGeometry->GetnDim(); }
 
-unsigned long CDriverBase::GetNumberElements() const { return main_geometry->GetnElem(); }
+unsigned long CDriverBase::GetNumberElements() const { return mainGeometry->GetnElem(); }
 
 unsigned long CDriverBase::GetElementGlobalIndex(unsigned long iElem) const {
   if (iElem >= GetNumberElements()) {
     SU2_MPI::Error("Element index exceeds size.", CURRENT_FUNCTION);
   }
-  return main_geometry->elem[iElem]->GetGlobalIndex();
+  return mainGeometry->elem[iElem]->GetGlobalIndex();
 }
 
 vector<unsigned long> CDriverBase::GetElementNodes(unsigned long iElem) const {
   if (iElem >= GetNumberElements()) {
     SU2_MPI::Error("Element index exceeds size.", CURRENT_FUNCTION);
   }
-  const auto nNode = main_geometry->elem[iElem]->GetnNodes();
+  const auto nNode = mainGeometry->elem[iElem]->GetnNodes();
   vector<unsigned long> values(nNode);
 
   for (auto iNode = 0u; iNode < nNode; iNode++) {
-    values[iNode] = main_geometry->elem[iElem]->GetNode(iNode);
+    values[iNode] = mainGeometry->elem[iElem]->GetNode(iNode);
   }
   return values;
 }
 
-unsigned long CDriverBase::GetNumberNodes() const { return main_geometry->GetnPoint(); }
+unsigned long CDriverBase::GetNumberNodes() const { return mainGeometry->GetnPoint(); }
 
 unsigned long CDriverBase::GetNumberHaloNodes() const {
-  return main_geometry->GetnPoint() - main_geometry->GetnPointDomain();
+  return mainGeometry->GetnPoint() - mainGeometry->GetnPointDomain();
 }
 
 unsigned long CDriverBase::GetNodeGlobalIndex(unsigned long iPoint) const {
   if (iPoint >= GetNumberNodes()) {
     SU2_MPI::Error("Node index exceeds mesh size.", CURRENT_FUNCTION);
   }
-  return main_geometry->nodes->GetGlobalIndex(iPoint);
+  return mainGeometry->nodes->GetGlobalIndex(iPoint);
 }
 
 bool CDriverBase::GetNodeDomain(unsigned long iPoint) const {
   if (iPoint >= GetNumberNodes()) {
     SU2_MPI::Error("Node index exceeds mesh size.", CURRENT_FUNCTION);
   }
-  return main_geometry->nodes->GetDomain(iPoint);
+  return mainGeometry->nodes->GetDomain(iPoint);
 }
 
-unsigned short CDriverBase::GetNumberMarkers() const { return main_config->GetnMarker_All(); }
+unsigned short CDriverBase::GetNumberMarkers() const { return mainConfig->GetnMarkerAll(); }
 
 map<string, unsigned short> CDriverBase::GetMarkerIndices() const {
-  const auto nMarker = main_config->GetnMarker_All();
+  const auto nMarker = mainConfig->GetnMarkerAll();
   map<string, unsigned short> indexMap;
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    indexMap[main_config->GetMarker_All_TagBound(iMarker)] = iMarker;
+    indexMap[mainConfig->GetMarkerAllTagBound(iMarker)] = iMarker;
   }
   return indexMap;
 }
@@ -222,9 +222,9 @@ map<string, string> CDriverBase::GetMarkerTypes() const {
   map<string, string> typeMap;
   string type;
 
-  for (auto iMarker = 0u; iMarker < main_config->GetnMarker_All(); iMarker++) {
-    auto tag = main_config->GetMarker_All_TagBound(iMarker);
-    auto kindBC = main_config->GetMarker_All_KindBC(iMarker);
+  for (auto iMarker = 0u; iMarker < mainConfig->GetnMarkerAll(); iMarker++) {
+    auto tag = mainConfig->GetMarkerAllTagBound(iMarker);
+    auto kindBC = mainConfig->GetMarkerAllKindBC(iMarker);
 
     switch (kindBC) {
       case EULER_WALL:
@@ -285,35 +285,35 @@ map<string, string> CDriverBase::GetMarkerTypes() const {
 }
 
 vector<string> CDriverBase::GetMarkerTags() const {
-  const auto nMarker = main_config->GetnMarker_All();
+  const auto nMarker = mainConfig->GetnMarkerAll();
   vector<string> tags(nMarker);
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    tags[iMarker] = main_config->GetMarker_All_TagBound(iMarker);
+    tags[iMarker] = mainConfig->GetMarkerAllTagBound(iMarker);
   }
   return tags;
 }
 
 vector<string> CDriverBase::GetDeformableMarkerTags() const {
-  const auto nMarker = main_config->GetnMarker_Deform_Mesh();
+  const auto nMarker = mainConfig->GetnMarkerDeformMesh();
   vector<string> tags(nMarker);
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    tags[iMarker] = main_config->GetMarker_Deform_Mesh_TagBound(iMarker);
+    tags[iMarker] = mainConfig->GetMarkerDeformMeshTagBound(iMarker);
   }
   return tags;
 }
 
 vector<string> CDriverBase::GetCHTMarkerTags() const {
   vector<string> tags;
-  const auto nMarker = main_config->GetnMarker_All();
+  const auto nMarker = mainConfig->GetnMarkerAll();
 
   // The CHT markers can be identified as the markers that are customizable with a BC type HEAT_FLUX or ISOTHERMAL.
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    if ((main_config->GetMarker_All_KindBC(iMarker) == HEAT_FLUX ||
-         main_config->GetMarker_All_KindBC(iMarker) == ISOTHERMAL) &&
-        main_config->GetMarker_All_PyCustom(iMarker)) {
-      tags.push_back(main_config->GetMarker_All_TagBound(iMarker));
+    if ((mainConfig->GetMarkerAllKindBC(iMarker) == HEAT_FLUX ||
+         mainConfig->GetMarkerAllKindBC(iMarker) == ISOTHERMAL) &&
+        mainConfig->GetMarkerAllPyCustom(iMarker)) {
+      tags.push_back(mainConfig->GetMarkerAllTagBound(iMarker));
     }
   }
   return tags;
@@ -321,14 +321,14 @@ vector<string> CDriverBase::GetCHTMarkerTags() const {
 
 vector<string> CDriverBase::GetInletMarkerTags() const {
   vector<string> tags;
-  const auto nMarker = main_config->GetnMarker_All();
+  const auto nMarker = mainConfig->GetnMarkerAll();
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    bool isCustomizable = main_config->GetMarker_All_PyCustom(iMarker);
-    bool isInlet = (main_config->GetMarker_All_KindBC(iMarker) == INLET_FLOW);
+    bool isCustomizable = mainConfig->GetMarkerAllPyCustom(iMarker);
+    bool isInlet = (mainConfig->GetMarkerAllKindBC(iMarker) == INLET_FLOW);
 
     if (isCustomizable && isInlet) {
-      tags.push_back(main_config->GetMarker_All_TagBound(iMarker));
+      tags.push_back(mainConfig->GetMarkerAllTagBound(iMarker));
     }
   }
   return tags;
@@ -338,25 +338,25 @@ unsigned long CDriverBase::GetNumberMarkerElements(unsigned short iMarker) const
   if (iMarker >= GetNumberMarkers()) {
     SU2_MPI::Error("Marker index exceeds size.", CURRENT_FUNCTION);
   }
-  return main_geometry->GetnElem_Bound(iMarker);
+  return mainGeometry->GetnElemBound(iMarker);
 }
 
 unsigned long CDriverBase::GetMarkerElementGlobalIndex(unsigned short iMarker, unsigned long iElem) const {
   if (iElem >= GetNumberMarkerElements(iMarker)) {
     SU2_MPI::Error("Marker element index exceeds size.", CURRENT_FUNCTION);
   }
-  return main_geometry->bound[iMarker][iElem]->GetGlobalIndex();
+  return mainGeometry->bound[iMarker][iElem]->GetGlobalIndex();
 }
 
 vector<unsigned long> CDriverBase::GetMarkerElementNodes(unsigned short iMarker, unsigned long iElem) const {
   if (iElem >= GetNumberMarkerElements(iMarker)) {
     SU2_MPI::Error("Marker element index exceeds size.", CURRENT_FUNCTION);
   }
-  unsigned short nNode = main_geometry->bound[iMarker][iElem]->GetnNodes();
+  unsigned short nNode = mainGeometry->bound[iMarker][iElem]->GetnNodes();
   vector<unsigned long> values(nNode);
 
   for (auto iNode = 0u; iNode < nNode; iNode++) {
-    values[iNode] = main_geometry->bound[iMarker][iElem]->GetNode(iNode);
+    values[iNode] = mainGeometry->bound[iMarker][iElem]->GetNode(iNode);
   }
   return values;
 }
@@ -365,14 +365,14 @@ unsigned long CDriverBase::GetNumberMarkerNodes(unsigned short iMarker) const {
   if (iMarker >= GetNumberMarkers()) {
     SU2_MPI::Error("Marker index exceeds size.", CURRENT_FUNCTION);
   }
-  return main_geometry->GetnVertex(iMarker);
+  return mainGeometry->GetnVertex(iMarker);
 }
 
 unsigned long CDriverBase::GetMarkerNode(unsigned short iMarker, unsigned long iVertex) const {
   if (iVertex >= GetNumberMarkerNodes(iMarker)) {
     SU2_MPI::Error("Vertex index exceeds marker size.", CURRENT_FUNCTION);
   }
-  return main_geometry->vertex[iMarker][iVertex]->GetNode();
+  return mainGeometry->vertex[iMarker][iVertex]->GetNode();
 }
 
 vector<passivedouble> CDriverBase::GetMarkerVertexNormals(unsigned short iMarker, unsigned long iVertex,
@@ -380,7 +380,7 @@ vector<passivedouble> CDriverBase::GetMarkerVertexNormals(unsigned short iMarker
   if (iVertex >= GetNumberMarkerNodes(iMarker)) {
     SU2_MPI::Error("Vertex index exceeds marker size.", CURRENT_FUNCTION);
   }
-  const auto* normal = main_geometry->vertex[iMarker][iVertex]->GetNormal();
+  const auto* normal = mainGeometry->vertex[iMarker][iVertex]->GetNormal();
   const su2double area = normalize ? GeometryToolbox::Norm(nDim, normal) : 1.0;
 
   vector<passivedouble> values(nDim, 0.0);
@@ -392,14 +392,14 @@ vector<passivedouble> CDriverBase::GetMarkerVertexNormals(unsigned short iMarker
 }
 
 void CDriverBase::CommunicateMeshDisplacements() {
-  solver_container[selected_zone][INST_0][MESH_0][MESH_SOL]->InitiateComms(main_geometry, main_config, MPI_QUANTITIES::MESH_DISPLACEMENTS);
-  solver_container[selected_zone][INST_0][MESH_0][MESH_SOL]->CompleteComms(main_geometry, main_config, MPI_QUANTITIES::MESH_DISPLACEMENTS);
+  solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->InitiateComms(mainGeometry, mainConfig, MpiQuantities::MESH_DISPLACEMENTS);
+  solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->CompleteComms(mainGeometry, mainConfig, MpiQuantities::MESH_DISPLACEMENTS);
 }
 
 map<string, unsigned short> CDriverBase::GetSolverIndices() const {
   map<string, unsigned short> indexMap;
   for (auto iSol = 0u; iSol < MAX_SOLS; iSol++) {
-    const auto* solver = solver_container[selected_zone][INST_0][MESH_0][iSol];
+    const auto* solver = solverContainer[selectedZone][INST_0][MESH_0][iSol];
     if (solver != nullptr) {
       if (solver->GetSolverName().empty()) SU2_MPI::Error("Solver name was not defined.", CURRENT_FUNCTION);
       indexMap[solver->GetSolverName()] = iSol;
@@ -409,16 +409,16 @@ map<string, unsigned short> CDriverBase::GetSolverIndices() const {
 }
 
 std::map<string, unsigned short> CDriverBase::GetFEASolutionIndices() const {
-  if (solver_container[selected_zone][INST_0][MESH_0][FEA_SOL] == nullptr) {
+  if (solverContainer[selectedZone][INST_0][MESH_0][FEA_SOL] == nullptr) {
     SU2_MPI::Error("The FEA solver does not exist.", CURRENT_FUNCTION);
   }
-  const auto nDim = main_geometry->GetnDim();
+  const auto nDim = mainGeometry->GetnDim();
   std::map<string, unsigned short> names;
   names["DISPLACEMENT_X"] = 0;
   names["DISPLACEMENT_Y"] = 1;
   if (nDim == 3) names["DISPLACEMENT_Z"] = 2;
 
-  if (main_config->GetTime_Domain()) {
+  if (mainConfig->GetTimeDomain()) {
     names["VELOCITY_X"] = nDim;
     names["VELOCITY_Y"] = nDim + 1;
     if (nDim == 3) names["VELOCITY_Z"] = nDim + 2;
@@ -430,10 +430,10 @@ std::map<string, unsigned short> CDriverBase::GetFEASolutionIndices() const {
 }
 
 map<string, unsigned short> CDriverBase::GetPrimitiveIndices() const {
-  if (solver_container[selected_zone][INST_0][MESH_0][FLOW_SOL] == nullptr) {
+  if (solverContainer[selectedZone][INST_0][MESH_0][FLOW_SOL] == nullptr) {
     SU2_MPI::Error("The flow solver does not exist.", CURRENT_FUNCTION);
   }
   return PrimitiveNameToIndexMap(CPrimitiveIndices<unsigned short>(
-      main_config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE,
-      main_config->GetNEMOProblem(), nDim, main_config->GetnSpecies()));
+      mainConfig->GetKindRegime() == EnumRegime::INCOMPRESSIBLE,
+      mainConfig->GetNEMOProblem(), nDim, mainConfig->GetnSpecies()));
 }

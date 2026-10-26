@@ -36,44 +36,44 @@
  */
 class CIdealGas : public CFluidModel {
  protected:
-  su2double Gamma{0.0};           /*!< \brief Ratio of Specific Heats. */
-  su2double Gamma_Minus_One{0.0}; /*!< \brief Ratio of Specific Heats Minus One. */
-  su2double Gas_Constant{0.0};    /*!< \brief Gas Constant. */
-  bool ComputeEntropy{true};      /*!< \brief Whether or not to compute entropy. */
+  su2double gamma{0.0};           /*!< \brief Ratio of Specific Heats. */
+  su2double gammaMinusOne{0.0}; /*!< \brief Ratio of Specific Heats Minus One. */
+  su2double gasConstant{0.0};    /*!< \brief Gas Constant. */
+  bool computeEntropy{true};      /*!< \brief Whether or not to compute entropy. */
 
  public:
   /*!
    * \brief Constructor of the class.
    */
-  CIdealGas(su2double gamma, su2double R, bool CompEntropy = true);
+  CIdealGas(su2double gamma, su2double r, bool compEntropy = true);
 
   /*!
    * \brief Set the Dimensionless State using Density and Internal Energy
    * \param[in] rho - first thermodynamic variable.
    * \param[in] e - second thermodynamic variable.
    */
-  void SetTDState_rhoe(su2double rho, su2double e) override;
+  void SetTDStateRhoe(su2double rho, su2double e) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure  and Temperature
-   * \param[in] P - first thermodynamic variable.
-   * \param[in] T - second thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
+   * \param[in] t - second thermodynamic variable.
    */
-  void SetTDState_PT(su2double P, su2double T) override;
+  void SetTDStatePT(su2double p, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetTDState_Prho(su2double P, su2double rho) override;
+  void SetTDStatePrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless Internal Energy using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetEnergy_Prho(su2double P, su2double rho) override;
+  void SetEnergyPrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless State using Enthalpy and Entropy
@@ -81,7 +81,7 @@ class CIdealGas : public CFluidModel {
    * \param[in] th2 - second thermodynamic variable (s).
    *
    */
-  void SetTDState_hs(su2double h, su2double s) override;
+  void SetTDStateHs(su2double h, su2double s) override;
 
   /*!
    * \brief Set the Dimensionless State using Density and Temperature
@@ -89,14 +89,14 @@ class CIdealGas : public CFluidModel {
    * \param[in] th2 - second thermodynamic variable (T).
    *
    */
-  void SetTDState_rhoT(su2double rho, su2double T) override;
+  void SetTDStateRhoT(su2double rho, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Entropy
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (s).
    */
-  void SetTDState_Ps(su2double P, su2double s) override;
+  void SetTDStatePs(su2double p, su2double s) override;
 
   /*!
    * \brief compute some derivatives of enthalpy and entropy needed for subsonic inflow BC
@@ -105,5 +105,5 @@ class CIdealGas : public CFluidModel {
    * \param[in] th2 - second thermodynamic variable (v).
    *
    */
-  void ComputeDerivativeNRBC_Prho(su2double P, su2double rho) override;
+  void ComputeDerivativeNRBCPrho(su2double p, su2double rho) override;
 };

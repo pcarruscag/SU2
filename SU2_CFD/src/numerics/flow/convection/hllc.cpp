@@ -28,154 +28,154 @@
 #include "../../../../include/numerics/flow/convection/hllc.hpp"
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CUpwHLLC_Flow::CUpwHLLC_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) : CNumerics(val_nDim, val_nVar, config) {
+CUpwHLLCFlow::CUpwHLLCFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) : CNumerics(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /* A grid is defined as dynamic if there's rigid grid movement or grid deformation AND the problem is time domain */
-  dynamic_grid = config->GetDynamic_Grid();
+  dynamicGrid = config->GetDynamicGrid();
 
-  Gamma = config->GetGamma();
+  gamma = config->GetGamma();
 
-  Gamma_Minus_One = Gamma - 1.0;
+  gammaMinusOne = gamma - 1.0;
 
-  IntermediateState = new su2double [nVar];
-  dSm_dU            = new su2double [nVar];
-  dPI_dU            = new su2double [nVar];
-  drhoStar_dU       = new su2double [nVar];
-  dpStar_dU         = new su2double [nVar];
-  dEStar_dU         = new su2double [nVar];
+  intermediateState = new su2double [nVar];
+  dSmDU            = new su2double [nVar];
+  dPIDU            = new su2double [nVar];
+  drhoStarDU       = new su2double [nVar];
+  dpStarDU         = new su2double [nVar];
+  dEStarDU         = new su2double [nVar];
 
-  Velocity_i        = new su2double [nDim];
-  Velocity_j        = new su2double [nDim];
-  RoeVelocity       = new su2double [nDim];
+  velocityI        = new su2double [nDim];
+  velocityJ        = new su2double [nDim];
+  roeVelocity       = new su2double [nDim];
 
-  Flux = new su2double [nVar];
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  flux = new su2double [nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 }
 
-CUpwHLLC_Flow::~CUpwHLLC_Flow() {
+CUpwHLLCFlow::~CUpwHLLCFlow() {
 
-  delete [] IntermediateState;
-  delete [] dSm_dU;
-  delete [] dPI_dU;
-  delete [] drhoStar_dU;
-  delete [] dpStar_dU;
-  delete [] dEStar_dU;
+  delete [] intermediateState;
+  delete [] dSmDU;
+  delete [] dPIDU;
+  delete [] drhoStarDU;
+  delete [] dpStarDU;
+  delete [] dEStarDU;
 
-  delete [] Velocity_i;
-  delete [] Velocity_j;
-  delete [] RoeVelocity;
+  delete [] velocityI;
+  delete [] velocityJ;
+  delete [] roeVelocity;
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    delete [] Jacobian_i[iVar];
-    delete [] Jacobian_j[iVar];
+    delete [] jacobianI[iVar];
+    delete [] jacobianJ[iVar];
   }
-  delete [] Flux;
-  delete [] Jacobian_i;
-  delete [] Jacobian_j;
+  delete [] flux;
+  delete [] jacobianI;
+  delete [] jacobianJ;
 
 }
 
-CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CUpwHLLCFlow::ComputeResidual(const CConfig* config) {
 
-  implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Face area (norm or the normal vector) ---*/
 
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
   /*-- Unit Normal ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    UnitNormal[iDim] = Normal[iDim] / Area;
+    unitNormal[iDim] = normal[iDim] / area;
 
   /*-- Fluid velocity at node i,j ---*/
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim]  = V_i[iDim+1];
-    Velocity_j[iDim]  = V_j[iDim+1];
+    velocityI[iDim]  = vI[iDim+1];
+    velocityJ[iDim]  = vJ[iDim+1];
   }
 
   /*--- Primitive variables at point i ---*/
 
-  Pressure_i = V_i[nDim+1];
-  Density_i  = V_i[nDim+2];
-  Enthalpy_i = V_i[nDim+3];
+  pressureI = vI[nDim+1];
+  densityI  = vI[nDim+2];
+  enthalpyI = vI[nDim+3];
 
   /*--- Primitive variables at point j ---*/
 
-  Pressure_j = V_j[nDim+1];
-  Density_j  = V_j[nDim+2];
-  Enthalpy_j = V_j[nDim+3];
+  pressureJ = vJ[nDim+1];
+  densityJ  = vJ[nDim+2];
+  enthalpyJ = vJ[nDim+3];
 
-  sq_vel_i = GeometryToolbox::SquaredNorm(nDim, Velocity_i);
-  sq_vel_j = GeometryToolbox::SquaredNorm(nDim, Velocity_j);
+  sqVelI = GeometryToolbox::SquaredNorm(nDim, velocityI);
+  sqVelJ = GeometryToolbox::SquaredNorm(nDim, velocityJ);
 
-  Energy_i = Enthalpy_i - Pressure_i / Density_i;
-  Energy_j = Enthalpy_j - Pressure_j / Density_j;
+  energyI = enthalpyI - pressureI / densityI;
+  energyJ = enthalpyJ - pressureJ / densityJ;
 
-  SoundSpeed_i = sqrt((Enthalpy_i - 0.5 * sq_vel_i) * Gamma_Minus_One);
-  SoundSpeed_j = sqrt((Enthalpy_j - 0.5 * sq_vel_j) * Gamma_Minus_One);
+  soundSpeedI = sqrt((enthalpyI - 0.5 * sqVelI) * gammaMinusOne);
+  soundSpeedJ = sqrt((enthalpyJ - 0.5 * sqVelJ) * gammaMinusOne);
 
   /*--- Projected velocities ---*/
 
-  ProjVelocity_i = GeometryToolbox::DotProduct(nDim, Velocity_i, UnitNormal);
-  ProjVelocity_j = GeometryToolbox::DotProduct(nDim, Velocity_j, UnitNormal);
+  projVelocityI = GeometryToolbox::DotProduct(nDim, velocityI, unitNormal);
+  projVelocityJ = GeometryToolbox::DotProduct(nDim, velocityJ, unitNormal);
 
   /*--- Projected Grid Velocity ---*/
 
-  ProjInterfaceVel = 0;
+  projInterfaceVel = 0;
 
-  if (dynamic_grid) {
+  if (dynamicGrid) {
 
     for (iDim = 0; iDim < nDim; iDim++)
-      ProjInterfaceVel += 0.5 * (GridVel_i[iDim] + GridVel_j[iDim]) * UnitNormal[iDim];
+      projInterfaceVel += 0.5 * (gridVelI[iDim] + gridVelJ[iDim]) * unitNormal[iDim];
 
-    SoundSpeed_i -= ProjInterfaceVel;
-    SoundSpeed_j += ProjInterfaceVel;
+    soundSpeedI -= projInterfaceVel;
+    soundSpeedJ += projInterfaceVel;
 
-    ProjVelocity_i -= ProjInterfaceVel;
-    ProjVelocity_j -= ProjInterfaceVel;
+    projVelocityI -= projInterfaceVel;
+    projVelocityJ -= projInterfaceVel;
   }
 
   /*--- Roe's averaging ---*/
 
-  Rrho = ( sqrt(Density_i) + sqrt(Density_j) );
+  rrho = ( sqrt(densityI) + sqrt(densityJ) );
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    RoeVelocity[iDim] = ( Velocity_i[iDim] * sqrt(Density_i) + Velocity_j[iDim] * sqrt(Density_j) ) / Rrho;
+    roeVelocity[iDim] = ( velocityI[iDim] * sqrt(densityI) + velocityJ[iDim] * sqrt(densityJ) ) / rrho;
   }
-  sq_velRoe = GeometryToolbox::SquaredNorm(nDim, RoeVelocity);
-  RoeProjVelocity = GeometryToolbox::DotProduct(nDim, RoeVelocity, UnitNormal) - ProjInterfaceVel;
+  sqVelRoe = GeometryToolbox::SquaredNorm(nDim, roeVelocity);
+  roeProjVelocity = GeometryToolbox::DotProduct(nDim, roeVelocity, unitNormal) - projInterfaceVel;
 
   /*--- Mean Roe variables iPoint and jPoint ---*/
 
-  RoeDensity = sqrt( Density_i * Density_j );
-  RoeEnthalpy = ( sqrt(Density_j) * Enthalpy_j + sqrt(Density_i) * Enthalpy_i) / Rrho;
+  roeDensity = sqrt( densityI * densityJ );
+  roeEnthalpy = ( sqrt(densityJ) * enthalpyJ + sqrt(densityI) * enthalpyI) / rrho;
 
   /*--- Roe-averaged speed of sound ---*/
 
-  RoeSoundSpeed  = sqrt( Gamma_Minus_One * ( RoeEnthalpy - 0.5 * sq_velRoe  ) ) - ProjInterfaceVel;
+  roeSoundSpeed  = sqrt( gammaMinusOne * ( roeEnthalpy - 0.5 * sqVelRoe  ) ) - projInterfaceVel;
 
   /*--- Speed of sound at L and R ---*/
 
-  sL = min( RoeProjVelocity - RoeSoundSpeed, ProjVelocity_i - SoundSpeed_i);
-  sR = max( RoeProjVelocity + RoeSoundSpeed, ProjVelocity_j + SoundSpeed_j);
+  sL = min( roeProjVelocity - roeSoundSpeed, projVelocityI - soundSpeedI);
+  sR = max( roeProjVelocity + roeSoundSpeed, projVelocityJ + soundSpeedJ);
 
   /*--- speed of contact surface ---*/
 
-  RHO = Density_j * (sR - ProjVelocity_j) - Density_i * (sL - ProjVelocity_i);
-  sM = ( Pressure_i - Pressure_j - Density_i * ProjVelocity_i * ( sL - ProjVelocity_i ) + Density_j * ProjVelocity_j * ( sR - ProjVelocity_j ) ) / RHO;
+  rho = densityJ * (sR - projVelocityJ) - densityI * (sL - projVelocityI);
+  sM = ( pressureI - pressureJ - densityI * projVelocityI * ( sL - projVelocityI ) + densityJ * projVelocityJ * ( sR - projVelocityJ ) ) / rho;
 
   /*--- Pressure at right and left (Pressure_j=Pressure_i) side of contact surface ---*/
 
-  pStar = Density_j * ( ProjVelocity_j - sR ) * ( ProjVelocity_j - sM ) + Pressure_j;
+  pStar = densityJ * ( projVelocityJ - sR ) * ( projVelocityJ - sM ) + pressureJ;
 
 
   if (sM > 0.0) {
@@ -184,28 +184,28 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       /*--- Compute Left Flux ---*/
 
-      Flux[0] = Density_i * ProjVelocity_i;
+      flux[0] = densityI * projVelocityI;
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = Density_i * Velocity_i[iDim] * ProjVelocity_i + Pressure_i * UnitNormal[iDim];
-      Flux[nVar-1] = Enthalpy_i * Density_i * ProjVelocity_i;
+        flux[iDim+1] = densityI * velocityI[iDim] * projVelocityI + pressureI * unitNormal[iDim];
+      flux[nVar-1] = enthalpyI * densityI * projVelocityI;
 
     }
     else {
 
       /*--- Compute Flux Left Star from Left Star State ---*/
 
-      rhoSL = ( sL - ProjVelocity_i ) / ( sL - sM );
+      rhoSL = ( sL - projVelocityI ) / ( sL - sM );
 
-      IntermediateState[0] = rhoSL * Density_i;
+      intermediateState[0] = rhoSL * densityI;
       for (iDim = 0; iDim < nDim; iDim++)
-        IntermediateState[iDim+1] = rhoSL * Density_i * Velocity_i[iDim] + (pStar - Pressure_i) * UnitNormal[iDim] / (sL - sM);
-      IntermediateState[nVar-1] = rhoSL * Density_i * Energy_i - (Pressure_i * ProjVelocity_i - pStar * sM) / (sL - sM);
+        intermediateState[iDim+1] = rhoSL * densityI * velocityI[iDim] + (pStar - pressureI) * unitNormal[iDim] / (sL - sM);
+      intermediateState[nVar-1] = rhoSL * densityI * energyI - (pressureI * projVelocityI - pStar * sM) / (sL - sM);
 
 
-      Flux[0] = sM * IntermediateState[0];
+      flux[0] = sM * intermediateState[0];
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = sM * IntermediateState[iDim+1] + pStar * UnitNormal[iDim];
-      Flux[nVar-1] = sM * ( IntermediateState[nVar-1] + pStar ) + pStar * ProjInterfaceVel;
+        flux[iDim+1] = sM * intermediateState[iDim+1] + pStar * unitNormal[iDim];
+      flux[nVar-1] = sM * ( intermediateState[nVar-1] + pStar ) + pStar * projInterfaceVel;
     }
   }
   else {
@@ -214,35 +214,35 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       /*--- Compute Right Flux ---*/
 
-      Flux[0] = Density_j * ProjVelocity_j;
+      flux[0] = densityJ * projVelocityJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = Density_j * Velocity_j[iDim] * ProjVelocity_j + Pressure_j * UnitNormal[iDim];
-      Flux[nVar-1] = Enthalpy_j * Density_j * ProjVelocity_j;
+        flux[iDim+1] = densityJ * velocityJ[iDim] * projVelocityJ + pressureJ * unitNormal[iDim];
+      flux[nVar-1] = enthalpyJ * densityJ * projVelocityJ;
     }
     else {
 
       /*--- Compute Flux Right Star from Right Star State ---*/
 
-      rhoSR = ( sR - ProjVelocity_j ) / ( sR - sM );
+      rhoSR = ( sR - projVelocityJ ) / ( sR - sM );
 
-      IntermediateState[0] = rhoSR * Density_j;
+      intermediateState[0] = rhoSR * densityJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        IntermediateState[iDim+1] = rhoSR * Density_j * Velocity_j[iDim] + (pStar - Pressure_j) * UnitNormal[iDim] / (sR - sM);
-      IntermediateState[nVar-1] = rhoSR * Density_j * Energy_j - (Pressure_j * ProjVelocity_j - pStar * sM) / (sR - sM);
+        intermediateState[iDim+1] = rhoSR * densityJ * velocityJ[iDim] + (pStar - pressureJ) * unitNormal[iDim] / (sR - sM);
+      intermediateState[nVar-1] = rhoSR * densityJ * energyJ - (pressureJ * projVelocityJ - pStar * sM) / (sR - sM);
 
 
-      Flux[0] = sM * IntermediateState[0];
+      flux[0] = sM * intermediateState[0];
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = sM * IntermediateState[iDim+1] + pStar * UnitNormal[iDim];
-      Flux[nVar-1] = sM * (IntermediateState[nVar-1] + pStar ) + pStar * ProjInterfaceVel;
+        flux[iDim+1] = sM * intermediateState[iDim+1] + pStar * unitNormal[iDim];
+      flux[nVar-1] = sM * (intermediateState[nVar-1] + pStar ) + pStar * projInterfaceVel;
     }
   }
 
-  for (iVar = 0; iVar < nVar; iVar++) Flux[iVar] *= Area;
+  for (iVar = 0; iVar < nVar; iVar++) flux[iVar] *= area;
 
   /*--- Return early if the Jacobians do not need to be computed. ---*/
 
-  if (!implicit) return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  if (!implicit) return ResidualType<>(flux, jacobianI, jacobianJ);
 
   if (sM > 0.0) {
 
@@ -252,17 +252,17 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          Jacobian_j[iVar][jVar] = 0;
+          jacobianJ[iVar][jVar] = 0;
 
-      GetInviscidProjJac(Velocity_i, &Energy_i, UnitNormal, 1.0, Jacobian_i);
+      GetInviscidProjJac(velocityI, &energyI, unitNormal, 1.0, jacobianI);
 
     }
     else {
       /*--- Compute Jacobian based on Left Star State ---*/
 
-      EStar = IntermediateState[nVar-1];
-      Omega = 1/(sL-sM);
-      OmegaSM = Omega * sM;
+      eStar = intermediateState[nVar-1];
+      omega = 1/(sL-sM);
+      omegaSM = omega * sM;
 
 
       /*--------- Left Jacobian ---------*/
@@ -270,72 +270,72 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       /*--- Computing pressure derivatives d/dU_L (PI) ---*/
 
-      dPI_dU[0] = 0.5 * Gamma_Minus_One * sq_vel_i;
+      dPIDU[0] = 0.5 * gammaMinusOne * sqVelI;
       for (iDim = 0; iDim < nDim; iDim++)
-        dPI_dU[iDim+1] = - Gamma_Minus_One * Velocity_i[iDim];
-      dPI_dU[nVar-1] = Gamma_Minus_One;
+        dPIDU[iDim+1] = - gammaMinusOne * velocityI[iDim];
+      dPIDU[nVar-1] = gammaMinusOne;
 
 
       /*--- Computing d/dU_L (Sm) ---*/
 
-      dSm_dU[0] = ( - ProjVelocity_i * ProjVelocity_i + sM * sL + dPI_dU[0] ) / RHO;
+      dSmDU[0] = ( - projVelocityI * projVelocityI + sM * sL + dPIDU[0] ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = ( UnitNormal[iDim] * ( 2 * ProjVelocity_i - sL - sM ) + dPI_dU[iDim+1] ) / RHO;
-      dSm_dU[nVar-1] = dPI_dU[nVar-1] / RHO;
+        dSmDU[iDim+1] = ( unitNormal[iDim] * ( 2 * projVelocityI - sL - sM ) + dPIDU[iDim+1] ) / rho;
+      dSmDU[nVar-1] = dPIDU[nVar-1] / rho;
 
 
       /*--- Computing d/dU_L (rhoStar) ---*/
 
-      drhoStar_dU[0] = Omega * ( sL + IntermediateState[0] * dSm_dU[0] );
+      drhoStarDU[0] = omega * ( sL + intermediateState[0] * dSmDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        drhoStar_dU[iDim+1] = Omega * ( - UnitNormal[iDim] + IntermediateState[0] * dSm_dU[iDim+1] );
-      drhoStar_dU[nVar-1] = Omega * IntermediateState[0] * dSm_dU[nVar-1];
+        drhoStarDU[iDim+1] = omega * ( - unitNormal[iDim] + intermediateState[0] * dSmDU[iDim+1] );
+      drhoStarDU[nVar-1] = omega * intermediateState[0] * dSmDU[nVar-1];
 
 
       /*--- Computing d/dU_L (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_i * (sR - ProjVelocity_j) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityI * (sR - projVelocityJ) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_L (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
-      dEStar_dU[0] += Omega * ProjVelocity_i * ( Enthalpy_i - dPI_dU[0] );
+      dEStarDU[0] += omega * projVelocityI * ( enthalpyI - dPIDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        dEStar_dU[iDim+1] += Omega * ( - UnitNormal[iDim] * Enthalpy_i - ProjVelocity_i * dPI_dU[iDim+1] );
-      dEStar_dU[nVar-1] += Omega * ( sL - ProjVelocity_i - ProjVelocity_i * dPI_dU[nVar-1] );
+        dEStarDU[iDim+1] += omega * ( - unitNormal[iDim] * enthalpyI - projVelocityI * dPIDU[iDim+1] );
+      dEStarDU[nVar-1] += omega * ( sL - projVelocityI - projVelocityI * dPIDU[nVar-1] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[0][iVar] = sM * drhoStar_dU[iVar] + IntermediateState[0] * dSm_dU[iVar];
+        jacobianI[0][iVar] = sM * drhoStarDU[iVar] + intermediateState[0] * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (jDim = 0; jDim < nDim; jDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_i[jDim+1][iVar] = ( OmegaSM + 1 ) * ( UnitNormal[jDim] * dpStar_dU[iVar] + IntermediateState[jDim+1] * dSm_dU[iVar] );
+          jacobianI[jDim+1][iVar] = ( omegaSM + 1 ) * ( unitNormal[jDim] * dpStarDU[iVar] + intermediateState[jDim+1] * dSmDU[iVar] );
 
-        Jacobian_i[jDim+1][0] += OmegaSM * Velocity_i[jDim] * ProjVelocity_i;
+        jacobianI[jDim+1][0] += omegaSM * velocityI[jDim] * projVelocityI;
 
-        Jacobian_i[jDim+1][jDim+1] += OmegaSM * (sL - ProjVelocity_i);
+        jacobianI[jDim+1][jDim+1] += omegaSM * (sL - projVelocityI);
 
         for (iDim = 0; iDim < nDim; iDim++)
-          Jacobian_i[jDim+1][iDim+1] -= OmegaSM * Velocity_i[jDim] * UnitNormal[iDim];
+          jacobianI[jDim+1][iDim+1] -= omegaSM * velocityI[jDim] * unitNormal[iDim];
 
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_i[jDim+1][iVar] -= OmegaSM * dPI_dU[iVar] * UnitNormal[jDim];
+          jacobianI[jDim+1][iVar] -= omegaSM * dPIDU[iVar] * unitNormal[jDim];
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[nVar-1][iVar] = sM * ( dEStar_dU[iVar] + dpStar_dU[iVar] ) + ( EStar + pStar ) * dSm_dU[iVar];
+        jacobianI[nVar-1][iVar] = sM * ( dEStarDU[iVar] + dpStarDU[iVar] ) + ( eStar + pStar ) * dSmDU[iVar];
 
 
       /*--------- Right Jacobian ---------*/
@@ -343,41 +343,41 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       /*--- Computing d/dU_R (Sm) ---*/
 
-      dSm_dU[0] = ( ProjVelocity_j * ProjVelocity_j - sM * sR - 0.5 * Gamma_Minus_One * sq_vel_j ) / RHO;
+      dSmDU[0] = ( projVelocityJ * projVelocityJ - sM * sR - 0.5 * gammaMinusOne * sqVelJ ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = - ( UnitNormal[iDim] * ( 2 * ProjVelocity_j - sR - sM) - Gamma_Minus_One * Velocity_j[iDim] ) / RHO;
-      dSm_dU[nVar-1]  = - Gamma_Minus_One / RHO;
+        dSmDU[iDim+1] = - ( unitNormal[iDim] * ( 2 * projVelocityJ - sR - sM) - gammaMinusOne * velocityJ[iDim] ) / rho;
+      dSmDU[nVar-1]  = - gammaMinusOne / rho;
 
 
       /*--- Computing d/dU_R (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_j * (sL - ProjVelocity_i) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityJ * (sL - projVelocityI) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_R (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[0][iVar] = IntermediateState[0] * ( OmegaSM + 1 ) * dSm_dU[iVar];
+        jacobianJ[0][iVar] = intermediateState[0] * ( omegaSM + 1 ) * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (iDim = 0; iDim < nDim; iDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_j[iDim+1][iVar] = ( OmegaSM + 1 ) * ( IntermediateState[iDim+1] * dSm_dU[iVar] + UnitNormal[iDim] * dpStar_dU[iVar] );
+          jacobianJ[iDim+1][iVar] = ( omegaSM + 1 ) * ( intermediateState[iDim+1] * dSmDU[iVar] + unitNormal[iDim] * dpStarDU[iVar] );
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[nVar-1][iVar] = sM * (dEStar_dU[iVar] + dpStar_dU[iVar]) + (EStar + pStar) * dSm_dU[iVar];
+        jacobianJ[nVar-1][iVar] = sM * (dEStarDU[iVar] + dpStarDU[iVar]) + (eStar + pStar) * dSmDU[iVar];
     }
   }
   else {
@@ -387,17 +387,17 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          Jacobian_i[iVar][jVar] = 0;
+          jacobianI[iVar][jVar] = 0;
 
-      GetInviscidProjJac(Velocity_j, &Energy_j, UnitNormal, 1.0, Jacobian_j);
+      GetInviscidProjJac(velocityJ, &energyJ, unitNormal, 1.0, jacobianJ);
 
     }
     else {
       /*--- Compute Jacobian based on Right Star State ---*/
 
-      EStar = IntermediateState[nVar-1];
-      Omega = 1/(sR-sM);
-      OmegaSM = Omega * sM;
+      eStar = intermediateState[nVar-1];
+      omega = 1/(sR-sM);
+      omegaSM = omega * sM;
 
 
       /*--------- Left Jacobian ---------*/
@@ -405,41 +405,41 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       /*--- Computing d/dU_L (Sm) ---*/
 
-      dSm_dU[0] = ( - ProjVelocity_i * ProjVelocity_i + sM * sL + 0.5 * Gamma_Minus_One * sq_vel_i ) / RHO;
+      dSmDU[0] = ( - projVelocityI * projVelocityI + sM * sL + 0.5 * gammaMinusOne * sqVelI ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = ( UnitNormal[iDim] * ( 2 * ProjVelocity_i - sL - sM ) - Gamma_Minus_One * Velocity_i[iDim] ) / RHO;
-      dSm_dU[nVar-1] = Gamma_Minus_One / RHO;
+        dSmDU[iDim+1] = ( unitNormal[iDim] * ( 2 * projVelocityI - sL - sM ) - gammaMinusOne * velocityI[iDim] ) / rho;
+      dSmDU[nVar-1] = gammaMinusOne / rho;
 
 
       /*--- Computing d/dU_L (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_i * (sR - ProjVelocity_j) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityI * (sR - projVelocityJ) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_L (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[0][iVar] = IntermediateState[0] * ( OmegaSM + 1 ) * dSm_dU[iVar];
+        jacobianI[0][iVar] = intermediateState[0] * ( omegaSM + 1 ) * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (iDim = 0; iDim < nDim; iDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_i[iDim+1][iVar] = (OmegaSM + 1) * ( IntermediateState[iDim+1] * dSm_dU[iVar] + UnitNormal[iDim] * dpStar_dU[iVar] );
+          jacobianI[iDim+1][iVar] = (omegaSM + 1) * ( intermediateState[iDim+1] * dSmDU[iVar] + unitNormal[iDim] * dpStarDU[iVar] );
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[nVar-1][iVar] = sM * (dEStar_dU[iVar] + dpStar_dU[iVar]) + (EStar + pStar) * dSm_dU[iVar];
+        jacobianI[nVar-1][iVar] = sM * (dEStarDU[iVar] + dpStarDU[iVar]) + (eStar + pStar) * dSmDU[iVar];
 
 
 
@@ -448,73 +448,73 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
 
       /*--- Computing pressure derivatives d/dU_R (PI) ---*/
 
-      dPI_dU[0] = 0.5 * Gamma_Minus_One * sq_vel_j;
+      dPIDU[0] = 0.5 * gammaMinusOne * sqVelJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        dPI_dU[iDim+1] = - Gamma_Minus_One * Velocity_j[iDim];
-      dPI_dU[nVar-1] = Gamma_Minus_One;
+        dPIDU[iDim+1] = - gammaMinusOne * velocityJ[iDim];
+      dPIDU[nVar-1] = gammaMinusOne;
 
 
 
       /*--- Computing d/dU_R (Sm) ---*/
 
-      dSm_dU[0] = - ( - ProjVelocity_j * ProjVelocity_j + sM * sR + dPI_dU[0] ) / RHO;
+      dSmDU[0] = - ( - projVelocityJ * projVelocityJ + sM * sR + dPIDU[0] ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = - ( UnitNormal[iDim] * ( 2 * ProjVelocity_j - sR - sM) + dPI_dU[iDim+1] ) / RHO;
-      dSm_dU[nVar-1]  = - dPI_dU[nVar-1] / RHO;
+        dSmDU[iDim+1] = - ( unitNormal[iDim] * ( 2 * projVelocityJ - sR - sM) + dPIDU[iDim+1] ) / rho;
+      dSmDU[nVar-1]  = - dPIDU[nVar-1] / rho;
 
 
       /*--- Computing d/dU_R (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_j * (sL - ProjVelocity_i) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityJ * (sL - projVelocityI) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_R (rhoStar) ---*/
 
-      drhoStar_dU[0] = Omega * ( sR + IntermediateState[0] * dSm_dU[0] );
+      drhoStarDU[0] = omega * ( sR + intermediateState[0] * dSmDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        drhoStar_dU[iDim+1] = Omega * ( - UnitNormal[iDim] + IntermediateState[0] * dSm_dU[iDim+1] );
-      drhoStar_dU[nVar-1] = Omega * IntermediateState[0] * dSm_dU[nVar-1];
+        drhoStarDU[iDim+1] = omega * ( - unitNormal[iDim] + intermediateState[0] * dSmDU[iDim+1] );
+      drhoStarDU[nVar-1] = omega * intermediateState[0] * dSmDU[nVar-1];
 
 
       /*--- Computing d/dU_R (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
-      dEStar_dU[0] += Omega * ProjVelocity_j * ( Enthalpy_j - dPI_dU[0] );
+      dEStarDU[0] += omega * projVelocityJ * ( enthalpyJ - dPIDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        dEStar_dU[iDim+1] += Omega * ( - UnitNormal[iDim] * Enthalpy_j - ProjVelocity_j * dPI_dU[iDim+1] );
-      dEStar_dU[nVar-1] += Omega * ( sR - ProjVelocity_j - ProjVelocity_j * dPI_dU[nVar-1] );
+        dEStarDU[iDim+1] += omega * ( - unitNormal[iDim] * enthalpyJ - projVelocityJ * dPIDU[iDim+1] );
+      dEStarDU[nVar-1] += omega * ( sR - projVelocityJ - projVelocityJ * dPIDU[nVar-1] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[0][iVar] = sM * drhoStar_dU[iVar] + IntermediateState[0] * dSm_dU[iVar];
+        jacobianJ[0][iVar] = sM * drhoStarDU[iVar] + intermediateState[0] * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (jDim = 0; jDim < nDim; jDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_j[jDim+1][iVar] = ( OmegaSM + 1 ) * ( UnitNormal[jDim] * dpStar_dU[iVar] + IntermediateState[jDim+1] * dSm_dU[iVar] );
+          jacobianJ[jDim+1][iVar] = ( omegaSM + 1 ) * ( unitNormal[jDim] * dpStarDU[iVar] + intermediateState[jDim+1] * dSmDU[iVar] );
 
-        Jacobian_j[jDim+1][0] += OmegaSM * Velocity_j[jDim] * ProjVelocity_j;
+        jacobianJ[jDim+1][0] += omegaSM * velocityJ[jDim] * projVelocityJ;
 
-        Jacobian_j[jDim+1][jDim+1] += OmegaSM * (sR - ProjVelocity_j);
+        jacobianJ[jDim+1][jDim+1] += omegaSM * (sR - projVelocityJ);
 
         for (iDim = 0; iDim < nDim; iDim++)
-          Jacobian_j[jDim+1][iDim+1] -= OmegaSM * Velocity_j[jDim] * UnitNormal[iDim];
+          jacobianJ[jDim+1][iDim+1] -= omegaSM * velocityJ[jDim] * unitNormal[iDim];
 
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_j[jDim+1][iVar] -= OmegaSM * dPI_dU[iVar] * UnitNormal[jDim];
+          jacobianJ[jDim+1][iVar] -= omegaSM * dPIDU[iVar] * unitNormal[jDim];
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[nVar-1][iVar] = sM * ( dEStar_dU[iVar] + dpStar_dU[iVar] ) + ( EStar + pStar ) * dSm_dU[iVar];
+        jacobianJ[nVar-1][iVar] = sM * ( dEStarDU[iVar] + dpStarDU[iVar] ) + ( eStar + pStar ) * dSmDU[iVar];
 
     }
   }
@@ -522,190 +522,190 @@ CNumerics::ResidualType<> CUpwHLLC_Flow::ComputeResidual(const CConfig* config) 
   /*--- Scale Jacobians by area (from Flux *= Area). ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
     for (jVar = 0; jVar < nVar; jVar++) {
-      Jacobian_i[iVar][jVar] *= Area;
-      Jacobian_j[iVar][jVar] *= Area;
+      jacobianI[iVar][jVar] *= area;
+      jacobianJ[iVar][jVar] *= area;
     }
   }
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 }
 
-CUpwGeneralHLLC_Flow::CUpwGeneralHLLC_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) : CNumerics(val_nDim, val_nVar, config) {
+CUpwGeneralHLLCFlow::CUpwGeneralHLLCFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) : CNumerics(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /* A grid is defined as dynamic if there's rigid grid movement or grid deformation AND the problem is time domain */
-  dynamic_grid = config->GetDynamic_Grid();
+  dynamicGrid = config->GetDynamicGrid();
 
-  Gamma = config->GetGamma();
+  gamma = config->GetGamma();
 
-  IntermediateState = new su2double [nVar];
-  dSm_dU            = new su2double [nVar];
-  dPI_dU            = new su2double [nVar];
-  drhoStar_dU       = new su2double [nVar];
-  dpStar_dU         = new su2double [nVar];
-  dEStar_dU         = new su2double [nVar];
+  intermediateState = new su2double [nVar];
+  dSmDU            = new su2double [nVar];
+  dPIDU            = new su2double [nVar];
+  drhoStarDU       = new su2double [nVar];
+  dpStarDU         = new su2double [nVar];
+  dEStarDU         = new su2double [nVar];
 
-  Velocity_i        = new su2double [nDim];
-  Velocity_j        = new su2double [nDim];
-  RoeVelocity       = new su2double [nDim];
+  velocityI        = new su2double [nDim];
+  velocityJ        = new su2double [nDim];
+  roeVelocity       = new su2double [nDim];
 
-  Flux = new su2double [nVar];
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  flux = new su2double [nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 }
 
-CUpwGeneralHLLC_Flow::~CUpwGeneralHLLC_Flow() {
+CUpwGeneralHLLCFlow::~CUpwGeneralHLLCFlow() {
 
-  delete [] IntermediateState;
-  delete [] dSm_dU;
-  delete [] dPI_dU;
-  delete [] drhoStar_dU;
-  delete [] dpStar_dU;
-  delete [] dEStar_dU;
+  delete [] intermediateState;
+  delete [] dSmDU;
+  delete [] dPIDU;
+  delete [] drhoStarDU;
+  delete [] dpStarDU;
+  delete [] dEStarDU;
 
-  delete [] Velocity_i;
-  delete [] Velocity_j;
-  delete [] RoeVelocity;
+  delete [] velocityI;
+  delete [] velocityJ;
+  delete [] roeVelocity;
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    delete [] Jacobian_i[iVar];
-    delete [] Jacobian_j[iVar];
+    delete [] jacobianI[iVar];
+    delete [] jacobianJ[iVar];
   }
-  delete [] Flux;
-  delete [] Jacobian_i;
-  delete [] Jacobian_j;
+  delete [] flux;
+  delete [] jacobianI;
+  delete [] jacobianJ;
 
 }
 
-CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CUpwGeneralHLLCFlow::ComputeResidual(const CConfig* config) {
 
-  implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Face area (norm or the normal vector) ---*/
 
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
   /*-- Unit Normal ---*/
 
   for (iDim = 0; iDim < nDim; iDim++)
-    UnitNormal[iDim] = Normal[iDim] / Area;
+    unitNormal[iDim] = normal[iDim] / area;
 
   /*-- Fluid velocity at node i,j ---*/
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim]  = V_i[iDim+1];
-    Velocity_j[iDim]  = V_j[iDim+1];
+    velocityI[iDim]  = vI[iDim+1];
+    velocityJ[iDim]  = vJ[iDim+1];
   }
 
   /*--- Primitive variables at point i ---*/
 
-  Pressure_i = V_i[nDim+1];
-  Density_i  = V_i[nDim+2];
-  Enthalpy_i = V_i[nDim+3];
+  pressureI = vI[nDim+1];
+  densityI  = vI[nDim+2];
+  enthalpyI = vI[nDim+3];
 
   /*--- Primitive variables at point j ---*/
 
-  Pressure_j = V_j[nDim+1];
-  Density_j  = V_j[nDim+2];
-  Enthalpy_j = V_j[nDim+3];
+  pressureJ = vJ[nDim+1];
+  densityJ  = vJ[nDim+2];
+  enthalpyJ = vJ[nDim+3];
 
 
-  sq_vel_i = 0.0;
-  sq_vel_j = 0.0;
+  sqVelI = 0.0;
+  sqVelJ = 0.0;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    sq_vel_i += Velocity_i[iDim] * Velocity_i[iDim];
-    sq_vel_j += Velocity_j[iDim] * Velocity_j[iDim];
+    sqVelI += velocityI[iDim] * velocityI[iDim];
+    sqVelJ += velocityJ[iDim] * velocityJ[iDim];
   }
 
-  Energy_i         = Enthalpy_i - Pressure_i / Density_i;
-  StaticEnthalpy_i = Enthalpy_i - 0.5 * sq_vel_i;
-  StaticEnergy_i   = Energy_i - 0.5 * sq_vel_i;
+  energyI         = enthalpyI - pressureI / densityI;
+  staticEnthalpyI = enthalpyI - 0.5 * sqVelI;
+  staticEnergyI   = energyI - 0.5 * sqVelI;
 
-  Kappa_i = S_i[1] / Density_i;
-  Chi_i   = S_i[0] - Kappa_i * StaticEnergy_i;
-  SoundSpeed_i = sqrt(Chi_i + StaticEnthalpy_i * Kappa_i);
+  kappaI = sI[1] / densityI;
+  chiI   = sI[0] - kappaI * staticEnergyI;
+  soundSpeedI = sqrt(chiI + staticEnthalpyI * kappaI);
 
 
-  Energy_j         = Enthalpy_j - Pressure_j / Density_j;
-  StaticEnthalpy_j = Enthalpy_j - 0.5 * sq_vel_j;
-  StaticEnergy_j   = Energy_j - 0.5 * sq_vel_j;
+  energyJ         = enthalpyJ - pressureJ / densityJ;
+  staticEnthalpyJ = enthalpyJ - 0.5 * sqVelJ;
+  staticEnergyJ   = energyJ - 0.5 * sqVelJ;
 
-  Kappa_j = S_j[1] / Density_j;
-  Chi_j   = S_j[0] - Kappa_j * StaticEnergy_j;
-  SoundSpeed_j = sqrt(Chi_j + StaticEnthalpy_j * Kappa_j);
+  kappaJ = sJ[1] / densityJ;
+  chiJ   = sJ[0] - kappaJ * staticEnergyJ;
+  soundSpeedJ = sqrt(chiJ + staticEnthalpyJ * kappaJ);
 
   /*--- Projected velocities ---*/
 
-  ProjVelocity_i = 0.0;
-  ProjVelocity_j = 0.0;
+  projVelocityI = 0.0;
+  projVelocityJ = 0.0;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    ProjVelocity_i += Velocity_i[iDim] * UnitNormal[iDim];
-    ProjVelocity_j += Velocity_j[iDim] * UnitNormal[iDim];
+    projVelocityI += velocityI[iDim] * unitNormal[iDim];
+    projVelocityJ += velocityJ[iDim] * unitNormal[iDim];
   }
 
 
   /*--- Projected Grid Velocity ---*/
 
-  ProjInterfaceVel = 0;
+  projInterfaceVel = 0;
 
-  if (dynamic_grid) {
+  if (dynamicGrid) {
 
     for (iDim = 0; iDim < nDim; iDim++)
-      ProjInterfaceVel += 0.5 * ( GridVel_i[iDim] + GridVel_j[iDim] )*UnitNormal[iDim];
+      projInterfaceVel += 0.5 * ( gridVelI[iDim] + gridVelJ[iDim] )*unitNormal[iDim];
 
-    SoundSpeed_i -= ProjInterfaceVel;
-    SoundSpeed_j += ProjInterfaceVel;
+    soundSpeedI -= projInterfaceVel;
+    soundSpeedJ += projInterfaceVel;
 
-    ProjVelocity_i -= ProjInterfaceVel;
-    ProjVelocity_j -= ProjInterfaceVel;
+    projVelocityI -= projInterfaceVel;
+    projVelocityJ -= projInterfaceVel;
   }
 
   /*--- Roe's averaging ---*/
 
-  Rrho = ( sqrt(Density_i) + sqrt(Density_j) );
+  rrho = ( sqrt(densityI) + sqrt(densityJ) );
 
-  sq_velRoe        = 0.0;
-  RoeProjVelocity  = - ProjInterfaceVel;
+  sqVelRoe        = 0.0;
+  roeProjVelocity  = - projInterfaceVel;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    RoeVelocity[iDim] = ( Velocity_i[iDim] * sqrt(Density_i) + Velocity_j[iDim] * sqrt(Density_j) ) / Rrho;
-    sq_velRoe        +=  RoeVelocity[iDim] * RoeVelocity[iDim];
-    RoeProjVelocity  +=  RoeVelocity[iDim] * UnitNormal[iDim];
+    roeVelocity[iDim] = ( velocityI[iDim] * sqrt(densityI) + velocityJ[iDim] * sqrt(densityJ) ) / rrho;
+    sqVelRoe        +=  roeVelocity[iDim] * roeVelocity[iDim];
+    roeProjVelocity  +=  roeVelocity[iDim] * unitNormal[iDim];
   }
 
   /*--- Mean Roe variables iPoint and jPoint ---*/
 
-  RoeKappa = 0.5 * ( Kappa_i + Kappa_j );
-  RoeChi   = 0.5 * ( Chi_i + Chi_j );
-  RoeDensity = sqrt( Density_i * Density_j );
-  RoeEnthalpy = ( sqrt(Density_j) * Enthalpy_j + sqrt(Density_i) * Enthalpy_i) / Rrho;
+  roeKappa = 0.5 * ( kappaI + kappaJ );
+  roeChi   = 0.5 * ( chiI + chiJ );
+  roeDensity = sqrt( densityI * densityJ );
+  roeEnthalpy = ( sqrt(densityJ) * enthalpyJ + sqrt(densityI) * enthalpyI) / rrho;
 
   VinokurMontagne();
 
   /*--- Roe-averaged speed of sound ---*/
 
   //RoeSoundSpeed2 = RoeChi + RoeKappa * ( RoeEnthalpy - 0.5 * sq_velRoe );
-  RoeSoundSpeed  = sqrt( RoeChi + RoeKappa * ( RoeEnthalpy - 0.5 * sq_velRoe ) ) - ProjInterfaceVel;
+  roeSoundSpeed  = sqrt( roeChi + roeKappa * ( roeEnthalpy - 0.5 * sqVelRoe ) ) - projInterfaceVel;
 
   /*--- Speed of sound at L and R ---*/
 
-  sL = min( RoeProjVelocity - RoeSoundSpeed, ProjVelocity_i - SoundSpeed_i );
-  sR = max( RoeProjVelocity + RoeSoundSpeed, ProjVelocity_j + SoundSpeed_j );
+  sL = min( roeProjVelocity - roeSoundSpeed, projVelocityI - soundSpeedI );
+  sR = max( roeProjVelocity + roeSoundSpeed, projVelocityJ + soundSpeedJ );
 
   /*--- speed of contact surface ---*/
 
-  RHO = Density_j * (sR - ProjVelocity_j) - Density_i * (sL - ProjVelocity_i);
-  sM = ( Pressure_i - Pressure_j - Density_i * ProjVelocity_i * ( sL - ProjVelocity_i ) + Density_j * ProjVelocity_j * ( sR - ProjVelocity_j ) ) / RHO;
+  rho = densityJ * (sR - projVelocityJ) - densityI * (sL - projVelocityI);
+  sM = ( pressureI - pressureJ - densityI * projVelocityI * ( sL - projVelocityI ) + densityJ * projVelocityJ * ( sR - projVelocityJ ) ) / rho;
 
   /*--- Pressure at right and left (Pressure_j=Pressure_i) side of contact surface ---*/
 
-  pStar = Density_j * ( ProjVelocity_j - sR ) * ( ProjVelocity_j - sM ) + Pressure_j;
+  pStar = densityJ * ( projVelocityJ - sR ) * ( projVelocityJ - sM ) + pressureJ;
 
 
   if (sM > 0.0) {
@@ -714,27 +714,27 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       /*--- Compute Left Flux ---*/
 
-      Flux[0] = Density_i * ProjVelocity_i;
+      flux[0] = densityI * projVelocityI;
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = Density_i * Velocity_i[iDim] * ProjVelocity_i + Pressure_i * UnitNormal[iDim];
-      Flux[nVar-1] = Enthalpy_i * Density_i * ProjVelocity_i;
+        flux[iDim+1] = densityI * velocityI[iDim] * projVelocityI + pressureI * unitNormal[iDim];
+      flux[nVar-1] = enthalpyI * densityI * projVelocityI;
     }
     else {
 
       /*--- Compute Flux Left Star from Left Star State ---*/
 
-      rhoSL = ( sL - ProjVelocity_i ) / ( sL - sM );
+      rhoSL = ( sL - projVelocityI ) / ( sL - sM );
 
-      IntermediateState[0] = rhoSL * Density_i;
+      intermediateState[0] = rhoSL * densityI;
       for (iDim = 0; iDim < nDim; iDim++)
-        IntermediateState[iDim+1] = rhoSL * ( Density_i * Velocity_i[iDim] + ( pStar - Pressure_i ) / ( sL - ProjVelocity_i ) * UnitNormal[iDim] ) ;
-      IntermediateState[nVar-1] = rhoSL * ( Density_i * Energy_i - ( Pressure_i * ProjVelocity_i - pStar * sM) / ( sL - ProjVelocity_i ) );
+        intermediateState[iDim+1] = rhoSL * ( densityI * velocityI[iDim] + ( pStar - pressureI ) / ( sL - projVelocityI ) * unitNormal[iDim] ) ;
+      intermediateState[nVar-1] = rhoSL * ( densityI * energyI - ( pressureI * projVelocityI - pStar * sM) / ( sL - projVelocityI ) );
 
 
-      Flux[0] = sM * IntermediateState[0];
+      flux[0] = sM * intermediateState[0];
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = sM * IntermediateState[iDim+1] + pStar * UnitNormal[iDim];
-      Flux[nVar-1] = sM * ( IntermediateState[nVar-1] + pStar )  + pStar * ProjInterfaceVel;
+        flux[iDim+1] = sM * intermediateState[iDim+1] + pStar * unitNormal[iDim];
+      flux[nVar-1] = sM * ( intermediateState[nVar-1] + pStar )  + pStar * projInterfaceVel;
     }
   }
   else {
@@ -743,35 +743,35 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       /*--- Compute Right Flux ---*/
 
-      Flux[0] = Density_j * ProjVelocity_j;
+      flux[0] = densityJ * projVelocityJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = Density_j * Velocity_j[iDim] * ProjVelocity_j + Pressure_j * UnitNormal[iDim];
-      Flux[nVar-1] = Enthalpy_j * Density_j * ProjVelocity_j;
+        flux[iDim+1] = densityJ * velocityJ[iDim] * projVelocityJ + pressureJ * unitNormal[iDim];
+      flux[nVar-1] = enthalpyJ * densityJ * projVelocityJ;
     }
     else {
 
       /*--- Compute Flux Right Star from Right Star State ---*/
 
-      rhoSR = ( sR - ProjVelocity_j ) / ( sR - sM );
+      rhoSR = ( sR - projVelocityJ ) / ( sR - sM );
 
-      IntermediateState[0] = rhoSR * Density_j;
+      intermediateState[0] = rhoSR * densityJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        IntermediateState[iDim+1] = rhoSR * ( Density_j * Velocity_j[iDim] + ( pStar - Pressure_j ) / ( sR - ProjVelocity_j ) * UnitNormal[iDim] ) ;
-      IntermediateState[nVar-1] = rhoSR * ( Density_j * Energy_j - ( Pressure_j * ProjVelocity_j - pStar * sM ) / ( sR - ProjVelocity_j ) );
+        intermediateState[iDim+1] = rhoSR * ( densityJ * velocityJ[iDim] + ( pStar - pressureJ ) / ( sR - projVelocityJ ) * unitNormal[iDim] ) ;
+      intermediateState[nVar-1] = rhoSR * ( densityJ * energyJ - ( pressureJ * projVelocityJ - pStar * sM ) / ( sR - projVelocityJ ) );
 
 
-      Flux[0] = sM * IntermediateState[0];
+      flux[0] = sM * intermediateState[0];
       for (iDim = 0; iDim < nDim; iDim++)
-        Flux[iDim+1] = sM * IntermediateState[iDim+1] + pStar * UnitNormal[iDim];
-      Flux[nVar-1] = sM * (IntermediateState[nVar-1] + pStar )  + pStar * ProjInterfaceVel;
+        flux[iDim+1] = sM * intermediateState[iDim+1] + pStar * unitNormal[iDim];
+      flux[nVar-1] = sM * (intermediateState[nVar-1] + pStar )  + pStar * projInterfaceVel;
     }
   }
 
-  for (iVar = 0; iVar < nVar; iVar++) Flux[iVar] *= Area;
+  for (iVar = 0; iVar < nVar; iVar++) flux[iVar] *= area;
 
   /*--- Return early if the Jacobians do not need to be computed. ---*/
 
-  if (!implicit) return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  if (!implicit) return ResidualType<>(flux, jacobianI, jacobianJ);
 
   if (sM > 0.0) {
 
@@ -781,18 +781,18 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          Jacobian_j[iVar][jVar] = 0;
+          jacobianJ[iVar][jVar] = 0;
 
 
-      GetInviscidProjJac(Velocity_i, &Enthalpy_i, &Chi_i, &Kappa_i, UnitNormal, 1.0, Jacobian_i);
+      GetInviscidProjJac(velocityI, &enthalpyI, &chiI, &kappaI, unitNormal, 1.0, jacobianI);
 
     }
     else {
       /*--- Compute Jacobian based on Left Star State ---*/
 
-      EStar = IntermediateState[nVar-1];
-      Omega = 1/(sL-sM);
-      OmegaSM = Omega * sM;
+      eStar = intermediateState[nVar-1];
+      omega = 1/(sL-sM);
+      omegaSM = omega * sM;
 
 
       /*--------- Left Jacobian ---------*/
@@ -800,73 +800,73 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       /*--- Computing pressure derivatives d/dU_L (PI) ---*/
 
-      dPI_dU[0] = Chi_i - 0.5 * Kappa_i * sq_vel_i;
+      dPIDU[0] = chiI - 0.5 * kappaI * sqVelI;
       for (iDim = 0; iDim < nDim; iDim++)
-        dPI_dU[iDim+1] = - Kappa_i * Velocity_i[iDim];
-      dPI_dU[nVar-1] = Kappa_i;
+        dPIDU[iDim+1] = - kappaI * velocityI[iDim];
+      dPIDU[nVar-1] = kappaI;
 
 
       /*--- Computing d/dU_L (Sm) ---*/
 
-      dSm_dU[0] = ( - ProjVelocity_i * ProjVelocity_i + sM * sL + dPI_dU[0] ) / RHO;
+      dSmDU[0] = ( - projVelocityI * projVelocityI + sM * sL + dPIDU[0] ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = ( UnitNormal[iDim] * ( 2 * ProjVelocity_i - sL - sM ) + dPI_dU[iDim+1] ) / RHO;
-      dSm_dU[nVar-1] = dPI_dU[nVar-1] / RHO;
+        dSmDU[iDim+1] = ( unitNormal[iDim] * ( 2 * projVelocityI - sL - sM ) + dPIDU[iDim+1] ) / rho;
+      dSmDU[nVar-1] = dPIDU[nVar-1] / rho;
 
 
       /*--- Computing d/dU_L (rhoStar) ---*/
 
-      drhoStar_dU[0] = Omega * ( sL + IntermediateState[0] * dSm_dU[0] );
+      drhoStarDU[0] = omega * ( sL + intermediateState[0] * dSmDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        drhoStar_dU[iDim+1] = Omega * ( - UnitNormal[iDim] + IntermediateState[0] * dSm_dU[iDim+1] );
-      drhoStar_dU[nVar-1] = Omega * IntermediateState[0] * dSm_dU[nVar-1];
+        drhoStarDU[iDim+1] = omega * ( - unitNormal[iDim] + intermediateState[0] * dSmDU[iDim+1] );
+      drhoStarDU[nVar-1] = omega * intermediateState[0] * dSmDU[nVar-1];
 
 
       /*--- Computing d/dU_L (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_i * (sR - ProjVelocity_j) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityI * (sR - projVelocityJ) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_L (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
-      dEStar_dU[0] += Omega * ProjVelocity_i * ( Enthalpy_i - dPI_dU[0] );
+      dEStarDU[0] += omega * projVelocityI * ( enthalpyI - dPIDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        dEStar_dU[iDim+1] += Omega * ( - UnitNormal[iDim] * Enthalpy_i - ProjVelocity_i * dPI_dU[iDim+1] );
-      dEStar_dU[nVar-1] += Omega * ( sL - ProjVelocity_i - ProjVelocity_i * dPI_dU[nVar-1] );
+        dEStarDU[iDim+1] += omega * ( - unitNormal[iDim] * enthalpyI - projVelocityI * dPIDU[iDim+1] );
+      dEStarDU[nVar-1] += omega * ( sL - projVelocityI - projVelocityI * dPIDU[nVar-1] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[0][iVar] = sM * drhoStar_dU[iVar] + IntermediateState[0] * dSm_dU[iVar];
+        jacobianI[0][iVar] = sM * drhoStarDU[iVar] + intermediateState[0] * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (jDim = 0; jDim < nDim; jDim++) {
 
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_i[jDim+1][iVar] = ( OmegaSM + 1 ) * ( UnitNormal[jDim] * dpStar_dU[iVar] + IntermediateState[jDim+1] * dSm_dU[iVar] );
+          jacobianI[jDim+1][iVar] = ( omegaSM + 1 ) * ( unitNormal[jDim] * dpStarDU[iVar] + intermediateState[jDim+1] * dSmDU[iVar] );
 
-        Jacobian_i[jDim+1][0] += OmegaSM * Velocity_i[jDim] * ProjVelocity_i;
+        jacobianI[jDim+1][0] += omegaSM * velocityI[jDim] * projVelocityI;
 
-        Jacobian_i[jDim+1][jDim+1] += OmegaSM * (sL - ProjVelocity_i);
+        jacobianI[jDim+1][jDim+1] += omegaSM * (sL - projVelocityI);
 
         for (iDim = 0; iDim < nDim; iDim++)
-          Jacobian_i[jDim+1][iDim+1] -= OmegaSM * Velocity_i[jDim] * UnitNormal[iDim];
+          jacobianI[jDim+1][iDim+1] -= omegaSM * velocityI[jDim] * unitNormal[iDim];
 
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_i[jDim+1][iVar] -= OmegaSM * dPI_dU[iVar] * UnitNormal[jDim];
+          jacobianI[jDim+1][iVar] -= omegaSM * dPIDU[iVar] * unitNormal[jDim];
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[nVar-1][iVar] = sM * ( dEStar_dU[iVar] + dpStar_dU[iVar] ) + ( EStar + pStar ) * dSm_dU[iVar];
+        jacobianI[nVar-1][iVar] = sM * ( dEStarDU[iVar] + dpStarDU[iVar] ) + ( eStar + pStar ) * dSmDU[iVar];
 
 
       /*--------- Right Jacobian ---------*/
@@ -874,49 +874,49 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       /*--- Computing pressure derivatives d/dU_R (PI) ---*/
 
-      dPI_dU[0] = Chi_j - 0.5 * Kappa_j * sq_vel_j;
+      dPIDU[0] = chiJ - 0.5 * kappaJ * sqVelJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        dPI_dU[iDim+1] = - Kappa_j * Velocity_j[iDim];
-      dPI_dU[nVar-1] = Kappa_j;
+        dPIDU[iDim+1] = - kappaJ * velocityJ[iDim];
+      dPIDU[nVar-1] = kappaJ;
 
 
       /*--- Computing d/dU_R (Sm) ---*/
 
-      dSm_dU[0] = ( ProjVelocity_j * ProjVelocity_j - sM * sR - dPI_dU[0] ) / RHO;
+      dSmDU[0] = ( projVelocityJ * projVelocityJ - sM * sR - dPIDU[0] ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = - ( UnitNormal[iDim] * ( 2 * ProjVelocity_j - sR - sM) + dPI_dU[iDim+1] ) / RHO;
-      dSm_dU[nVar-1]  = - dPI_dU[nVar-1] / RHO;
+        dSmDU[iDim+1] = - ( unitNormal[iDim] * ( 2 * projVelocityJ - sR - sM) + dPIDU[iDim+1] ) / rho;
+      dSmDU[nVar-1]  = - dPIDU[nVar-1] / rho;
 
 
       /*--- Computing d/dU_R (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_j * (sL - ProjVelocity_i) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityJ * (sL - projVelocityI) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_R (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[0][iVar] = IntermediateState[0] * ( OmegaSM + 1 ) * dSm_dU[iVar];
+        jacobianJ[0][iVar] = intermediateState[0] * ( omegaSM + 1 ) * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (iDim = 0; iDim < nDim; iDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_j[iDim+1][iVar] = ( OmegaSM + 1 ) * ( IntermediateState[iDim+1] * dSm_dU[iVar] + UnitNormal[iDim] * dpStar_dU[iVar] );
+          jacobianJ[iDim+1][iVar] = ( omegaSM + 1 ) * ( intermediateState[iDim+1] * dSmDU[iVar] + unitNormal[iDim] * dpStarDU[iVar] );
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[nVar-1][iVar] = sM * (dEStar_dU[iVar] + dpStar_dU[iVar]) + (EStar + pStar) * dSm_dU[iVar];
+        jacobianJ[nVar-1][iVar] = sM * (dEStarDU[iVar] + dpStarDU[iVar]) + (eStar + pStar) * dSmDU[iVar];
     }
   }
   else {
@@ -926,17 +926,17 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          Jacobian_i[iVar][jVar] = 0;
+          jacobianI[iVar][jVar] = 0;
 
-      GetInviscidProjJac(Velocity_j, &Enthalpy_j, &Chi_j, &Kappa_j, UnitNormal, 1.0, Jacobian_j);
+      GetInviscidProjJac(velocityJ, &enthalpyJ, &chiJ, &kappaJ, unitNormal, 1.0, jacobianJ);
 
     }
     else {
       /*--- Compute Jacobian based on Right Star State ---*/
 
-      EStar = IntermediateState[nVar-1];
-      Omega = 1/(sR-sM);
-      OmegaSM = Omega * sM;
+      eStar = intermediateState[nVar-1];
+      omega = 1/(sR-sM);
+      omegaSM = omega * sM;
 
 
       /*--------- Left Jacobian ---------*/
@@ -944,49 +944,49 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       /*--- Computing pressure derivatives d/dU_L (PI) ---*/
 
-      dPI_dU[0] = Chi_i - 0.5 * Kappa_i * sq_vel_i;
+      dPIDU[0] = chiI - 0.5 * kappaI * sqVelI;
       for (iDim = 0; iDim < nDim; iDim++)
-        dPI_dU[iDim+1] = - Kappa_i * Velocity_i[iDim];
-      dPI_dU[nVar-1] = Kappa_i;
+        dPIDU[iDim+1] = - kappaI * velocityI[iDim];
+      dPIDU[nVar-1] = kappaI;
 
 
       /*--- Computing d/dU_L (Sm) ---*/
 
-      dSm_dU[0] = ( - ProjVelocity_i * ProjVelocity_i + sM * sL + dPI_dU[0] ) / RHO;
+      dSmDU[0] = ( - projVelocityI * projVelocityI + sM * sL + dPIDU[0] ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = ( UnitNormal[iDim] * ( 2 * ProjVelocity_i - sL - sM ) + dPI_dU[iDim+1] ) / RHO;
-      dSm_dU[nVar-1] = dPI_dU[nVar-1] / RHO;
+        dSmDU[iDim+1] = ( unitNormal[iDim] * ( 2 * projVelocityI - sL - sM ) + dPIDU[iDim+1] ) / rho;
+      dSmDU[nVar-1] = dPIDU[nVar-1] / rho;
 
 
       /*--- Computing d/dU_L (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_i * (sR - ProjVelocity_j) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityI * (sR - projVelocityJ) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_L (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[0][iVar] = IntermediateState[0] * ( OmegaSM + 1 ) * dSm_dU[iVar];
+        jacobianI[0][iVar] = intermediateState[0] * ( omegaSM + 1 ) * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (iDim = 0; iDim < nDim; iDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_i[iDim+1][iVar] = (OmegaSM + 1) * ( IntermediateState[iDim+1] * dSm_dU[iVar] + UnitNormal[iDim] * dpStar_dU[iVar] );
+          jacobianI[iDim+1][iVar] = (omegaSM + 1) * ( intermediateState[iDim+1] * dSmDU[iVar] + unitNormal[iDim] * dpStarDU[iVar] );
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_i[nVar-1][iVar] = sM * (dEStar_dU[iVar] + dpStar_dU[iVar]) + (EStar + pStar) * dSm_dU[iVar];
+        jacobianI[nVar-1][iVar] = sM * (dEStarDU[iVar] + dpStarDU[iVar]) + (eStar + pStar) * dSmDU[iVar];
 
 
 
@@ -995,106 +995,106 @@ CNumerics::ResidualType<> CUpwGeneralHLLC_Flow::ComputeResidual(const CConfig* c
 
       /*--- Computing pressure derivatives d/dU_R (PI) ---*/
 
-      dPI_dU[0] = Chi_j - 0.5 * Kappa_j * sq_vel_j;
+      dPIDU[0] = chiJ - 0.5 * kappaJ * sqVelJ;
       for (iDim = 0; iDim < nDim; iDim++)
-        dPI_dU[iDim+1] = - Kappa_j * Velocity_j[iDim];
-      dPI_dU[nVar-1] = Kappa_j;
+        dPIDU[iDim+1] = - kappaJ * velocityJ[iDim];
+      dPIDU[nVar-1] = kappaJ;
 
 
       /*--- Computing d/dU_R (Sm) ---*/
 
-      dSm_dU[0] = - ( - ProjVelocity_j * ProjVelocity_j + sM * sR + dPI_dU[0] ) / RHO;
+      dSmDU[0] = - ( - projVelocityJ * projVelocityJ + sM * sR + dPIDU[0] ) / rho;
       for (iDim = 0; iDim < nDim; iDim++)
-        dSm_dU[iDim+1] = - ( UnitNormal[iDim] * ( 2 * ProjVelocity_j - sR - sM) + dPI_dU[iDim+1] ) / RHO;
-      dSm_dU[nVar-1]  = - dPI_dU[nVar-1] / RHO;
+        dSmDU[iDim+1] = - ( unitNormal[iDim] * ( 2 * projVelocityJ - sR - sM) + dPIDU[iDim+1] ) / rho;
+      dSmDU[nVar-1]  = - dPIDU[nVar-1] / rho;
 
 
       /*--- Computing d/dU_R (pStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dpStar_dU[iVar] = Density_j * (sL - ProjVelocity_i) * dSm_dU[iVar];
+        dpStarDU[iVar] = densityJ * (sL - projVelocityI) * dSmDU[iVar];
 
 
       /*--- Computing d/dU_R (rhoStar) ---*/
 
-      drhoStar_dU[0] = Omega * ( sR + IntermediateState[0] * dSm_dU[0] );
+      drhoStarDU[0] = omega * ( sR + intermediateState[0] * dSmDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        drhoStar_dU[iDim+1] = Omega * ( - UnitNormal[iDim] + IntermediateState[0] * dSm_dU[iDim+1] );
-      drhoStar_dU[nVar-1] = Omega * IntermediateState[0] * dSm_dU[nVar-1];
+        drhoStarDU[iDim+1] = omega * ( - unitNormal[iDim] + intermediateState[0] * dSmDU[iDim+1] );
+      drhoStarDU[nVar-1] = omega * intermediateState[0] * dSmDU[nVar-1];
 
 
       /*--- Computing d/dU_R (EStar) ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        dEStar_dU[iVar] = Omega * ( sM * dpStar_dU[iVar] + ( EStar + pStar ) * dSm_dU[iVar] );
+        dEStarDU[iVar] = omega * ( sM * dpStarDU[iVar] + ( eStar + pStar ) * dSmDU[iVar] );
 
-      dEStar_dU[0] += Omega * ProjVelocity_j * ( Enthalpy_j - dPI_dU[0] );
+      dEStarDU[0] += omega * projVelocityJ * ( enthalpyJ - dPIDU[0] );
       for (iDim = 0; iDim < nDim; iDim++)
-        dEStar_dU[iDim+1] += Omega * ( - UnitNormal[iDim] * Enthalpy_j - ProjVelocity_j * dPI_dU[iDim+1] );
-      dEStar_dU[nVar-1] += Omega * ( sR - ProjVelocity_j - ProjVelocity_j * dPI_dU[nVar-1] );
+        dEStarDU[iDim+1] += omega * ( - unitNormal[iDim] * enthalpyJ - projVelocityJ * dPIDU[iDim+1] );
+      dEStarDU[nVar-1] += omega * ( sR - projVelocityJ - projVelocityJ * dPIDU[nVar-1] );
 
 
 
       /*--- Jacobian First Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[0][iVar] = sM * drhoStar_dU[iVar] + IntermediateState[0] * dSm_dU[iVar];
+        jacobianJ[0][iVar] = sM * drhoStarDU[iVar] + intermediateState[0] * dSmDU[iVar];
 
       /*--- Jacobian Middle Rows ---*/
 
       for (jDim = 0; jDim < nDim; jDim++) {
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_j[jDim+1][iVar] = ( OmegaSM + 1 ) * ( UnitNormal[jDim] * dpStar_dU[iVar] + IntermediateState[jDim+1] * dSm_dU[iVar] );
+          jacobianJ[jDim+1][iVar] = ( omegaSM + 1 ) * ( unitNormal[jDim] * dpStarDU[iVar] + intermediateState[jDim+1] * dSmDU[iVar] );
 
-        Jacobian_j[jDim+1][0] += OmegaSM * Velocity_j[jDim] * ProjVelocity_j;
+        jacobianJ[jDim+1][0] += omegaSM * velocityJ[jDim] * projVelocityJ;
 
-        Jacobian_j[jDim+1][jDim+1] += OmegaSM * (sR - ProjVelocity_j);
+        jacobianJ[jDim+1][jDim+1] += omegaSM * (sR - projVelocityJ);
 
         for (iDim = 0; iDim < nDim; iDim++)
-          Jacobian_j[jDim+1][iDim+1] -= OmegaSM * Velocity_j[jDim] * UnitNormal[iDim];
+          jacobianJ[jDim+1][iDim+1] -= omegaSM * velocityJ[jDim] * unitNormal[iDim];
 
         for (iVar = 0; iVar < nVar; iVar++)
-          Jacobian_j[jDim+1][iVar] -= OmegaSM * dPI_dU[iVar] * UnitNormal[jDim];
+          jacobianJ[jDim+1][iVar] -= omegaSM * dPIDU[iVar] * unitNormal[jDim];
       }
 
       /*--- Jacobian Last Row ---*/
 
       for (iVar = 0; iVar < nVar; iVar++)
-        Jacobian_j[nVar-1][iVar] = sM * ( dEStar_dU[iVar] + dpStar_dU[iVar] ) + ( EStar + pStar ) * dSm_dU[iVar];
+        jacobianJ[nVar-1][iVar] = sM * ( dEStarDU[iVar] + dpStarDU[iVar] ) + ( eStar + pStar ) * dSmDU[iVar];
     }
   }
 
   /*--- Scale Jacobians by area (from Flux *= Area). ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
     for (jVar = 0; jVar < nVar; jVar++) {
-      Jacobian_i[iVar][jVar] *= Area;
-      Jacobian_j[iVar][jVar] *= Area;
+      jacobianI[iVar][jVar] *= area;
+      jacobianJ[iVar][jVar] *= area;
     }
   }
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 }
 
-void CUpwGeneralHLLC_Flow::VinokurMontagne() {
+void CUpwGeneralHLLCFlow::VinokurMontagne() {
 
-  su2double delta_rhoStaticEnergy, delta_rho, delta_p, err_P, s, D;
+  su2double deltaRhoStaticEnergy, deltaRho, deltaP, errP, s, d;
 
-  delta_rho = Density_j - Density_i;
-  delta_p   = Pressure_j - Pressure_i;
+  deltaRho = densityJ - densityI;
+  deltaP   = pressureJ - pressureI;
 
-  RoeKappaStaticEnthalpy = 0.5 * ( StaticEnthalpy_i * Kappa_i + StaticEnthalpy_j * Kappa_j );
+  roeKappaStaticEnthalpy = 0.5 * ( staticEnthalpyI * kappaI + staticEnthalpyJ * kappaJ );
 
-  s = RoeChi + RoeKappaStaticEnthalpy;
+  s = roeChi + roeKappaStaticEnthalpy;
 
-  D = s*s * delta_rho * delta_rho + delta_p * delta_p;
+  d = s*s * deltaRho * deltaRho + deltaP * deltaP;
 
-  delta_rhoStaticEnergy = Density_j * StaticEnergy_j - Density_i * StaticEnergy_i;
+  deltaRhoStaticEnergy = densityJ * staticEnergyJ - densityI * staticEnergyI;
 
-  err_P = delta_p - RoeChi * delta_rho - RoeKappa * delta_rhoStaticEnergy;
+  errP = deltaP - roeChi * deltaRho - roeKappa * deltaRhoStaticEnergy;
 
-  if (abs((D - delta_p*err_P)/Density_i) > 1e-3 && abs(delta_rho/Density_i) > 1e-3 && s/Density_i > 1e-3) {
+  if (abs((d - deltaP*errP)/densityI) > 1e-3 && abs(deltaRho/densityI) > 1e-3 && s/densityI > 1e-3) {
 
-    RoeKappa = ( D * RoeKappa ) / ( D - delta_p * err_P );
-    RoeChi   = ( D * RoeChi+ s*s * delta_rho * err_P ) / ( D - delta_p * err_P );
+    roeKappa = ( d * roeKappa ) / ( d - deltaP * errP );
+    roeChi   = ( d * roeChi+ s*s * deltaRho * errP ) / ( d - deltaP * errP );
 
   }
 }

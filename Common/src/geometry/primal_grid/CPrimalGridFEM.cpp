@@ -29,24 +29,24 @@
 #include "../../../include/fem/fem_standard_element.hpp"
 
 CPrimalGridFEM::CPrimalGridFEM(const unsigned long* dataElem, unsigned long& offsetSolDOFs)
-    : CPrimalGrid(true, dataElem[3], nFacesOfElementType(dataElem[0])) {
+    : CPrimalGrid(true, dataElem[3], NFacesOfElementType(dataElem[0])) {
   /*--- Store the meta data for this element. ---*/
-  VTK_Type = static_cast<unsigned short>(dataElem[0]);
+  vtkType = static_cast<unsigned short>(dataElem[0]);
   nPolyGrid = static_cast<unsigned short>(dataElem[1]);
   nPolySol = static_cast<unsigned short>(dataElem[2]);
   nDOFsGrid = static_cast<unsigned short>(dataElem[3]);
-  nDOFsSol = CFEMStandardElementBase::GetNDOFsStatic(VTK_Type, nPolySol);
+  nDOFsSol = CFEMStandardElementBase::GetNDOFsStatic(vtkType, nPolySol);
   elemIDGlobal = dataElem[4];
 
   offsetDOFsSolGlobal = offsetSolDOFs;
   offsetSolDOFs += nDOFsSol;
 
-  nFaces = nFacesOfElementType(VTK_Type);
+  nFaces = NFacesOfElementType(vtkType);
 
   /*--- Allocate the memory for the global nodes of the element to define
         the geometry and copy the data from dataElem. ---*/
 
-  for (unsigned short i = 0; i < nDOFsGrid; ++i) Nodes[i] = dataElem[i + 5];
+  for (unsigned short i = 0; i < nDOFsGrid; ++i) nodes[i] = dataElem[i + 5];
 }
 
 void CPrimalGridFEM::GetLocalCornerPointsAllFaces(unsigned short elementType, unsigned short nPoly,
@@ -55,7 +55,7 @@ void CPrimalGridFEM::GetLocalCornerPointsAllFaces(unsigned short elementType, un
   /*--- Determine the element type and set the face data accordingly.
         The faceConn values are local to the element.                 ---*/
 
-  numFaces = nFacesOfElementType(elementType);
+  numFaces = NFacesOfElementType(elementType);
   unsigned short nn2, nn3, nn4;
   switch (elementType) {
     case TRIANGLE:
@@ -205,14 +205,14 @@ void CPrimalGridFEM::GetCornerPointsAllFaces(unsigned short& numFaces, unsigned 
                                              unsigned long faceConn[6][4]) const {
   /*--- Get the corner points of the faces local to the element. ---*/
 
-  GetLocalCornerPointsAllFaces(VTK_Type, nPolyGrid, nDOFsGrid, numFaces, nPointsPerFace, faceConn);
+  GetLocalCornerPointsAllFaces(vtkType, nPolyGrid, nDOFsGrid, numFaces, nPointsPerFace, faceConn);
 
   /*--- Convert the local values of faceConn to global values. ---*/
 
   for (unsigned short i = 0; i < numFaces; ++i) {
     for (unsigned short j = 0; j < nPointsPerFace[i]; ++j) {
       unsigned long nn = faceConn[i][j];
-      faceConn[i][j] = Nodes[nn];
+      faceConn[i][j] = nodes[nn];
     }
   }
 }

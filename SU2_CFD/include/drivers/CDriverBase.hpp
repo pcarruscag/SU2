@@ -44,17 +44,17 @@ class CDriverBase {
  protected:
   int rank,               /*!< \brief MPI Rank. */
       size;               /*!< \brief MPI Size. */
-  char* config_file_name; /*!< \brief Configuration file name of the problem. */
+  char* configFileName; /*!< \brief Configuration file name of the problem. */
 
-  su2double StartTime, /*!< \brief Start point of the timer for performance benchmarking. */
-      StopTime,        /*!< \brief Stop point of the timer for performance benchmarking. */
-      UsedTimePreproc, /*!< \brief Elapsed time between Start and Stop point of the timer for tracking preprocessing
+  su2double startTime, /*!< \brief Start point of the timer for performance benchmarking. */
+      stopTime,        /*!< \brief Stop point of the timer for performance benchmarking. */
+      usedTimePreproc, /*!< \brief Elapsed time between Start and Stop point of the timer for tracking preprocessing
                                     phase. */
-      UsedTimeCompute, /*!< \brief Elapsed time between Start and Stop point of the timer for tracking compute phase. */
-      UsedTime;        /*!< \brief Elapsed time between Start and Stop point of the timer. */
+      usedTimeCompute, /*!< \brief Elapsed time between Start and Stop point of the timer for tracking compute phase. */
+      usedTime;        /*!< \brief Elapsed time between Start and Stop point of the timer. */
 
-  unsigned long TimeIter;
-  unsigned short selected_zone = ZONE_0; /*!< \brief Selected zone for the driver. Defaults to ZONE_0 */
+  unsigned long timeIter;
+  unsigned short selectedZone = ZONE_0; /*!< \brief Selected zone for the driver. Defaults to ZONE_0 */
   unsigned short iMesh,  /*!< \brief Iterator on mesh levels. */
       iZone,             /*!< \brief Iterator on zones. */
       nZone,             /*!< \brief Total number of zones in the problem. */
@@ -62,29 +62,29 @@ class CDriverBase {
       iInst,             /*!< \brief Iterator on instance levels. */
       *nInst;            /*!< \brief Total number of instances in the problem (per zone). */
 
-  CConfig* driver_config = nullptr; /*!< \brief Definition of the driver configuration. */
-  COutput* driver_output = nullptr; /*!< \brief Definition of the driver output. */
+  CConfig* driverConfig = nullptr; /*!< \brief Definition of the driver configuration. */
+  COutput* driverOutput = nullptr; /*!< \brief Definition of the driver output. */
 
-  CConfig** config_container;           /*!< \brief Definition of the particular problem. */
-  COutput** output_container;           /*!< \brief Pointer to the COutput class. */
-  CGeometry**** geometry_container;     /*!< \brief Geometrical definition of the problem. */
-  CSolver***** solver_container;        /*!< \brief Container vector with all the solutions. */
-  CNumerics****** numerics_container;   /*!< \brief Description of the numerical method (the way in which the equations
+  CConfig** configContainer;           /*!< \brief Definition of the particular problem. */
+  COutput** outputContainer;           /*!< \brief Pointer to the COutput class. */
+  CGeometry**** geometryContainer;     /*!< \brief Geometrical definition of the problem. */
+  CSolver***** solverContainer;        /*!< \brief Container vector with all the solutions. */
+  CNumerics****** numericsContainer;   /*!< \brief Description of the numerical method (the way in which the equations
                                            are solved). */
-  CSurfaceMovement** surface_movement;  /*!< \brief Surface movement classes of the problem. */
-  CVolumetricMovement*** grid_movement; /*!< \brief Volume grid movement classes of the problem. */
+  CSurfaceMovement** surfaceMovement;  /*!< \brief Surface movement classes of the problem. */
+  CVolumetricMovement*** gridMovement; /*!< \brief Volume grid movement classes of the problem. */
 
-  CConfig* main_config = nullptr;     /*!< \brief Reference to base (i.e. ZONE 0) configuration (used in driver API). */
-  CGeometry* main_geometry = nullptr; /*!< \brief Reference to base (i.e. ZONE, INST, MESH 0) geometry (used in driver API). */
+  CConfig* mainConfig = nullptr;     /*!< \brief Reference to base (i.e. ZONE 0) configuration (used in driver API). */
+  CGeometry* mainGeometry = nullptr; /*!< \brief Reference to base (i.e. ZONE, INST, MESH 0) geometry (used in driver API). */
 
  public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CDriverBase(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator);
+  CDriverBase(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
@@ -108,14 +108,14 @@ class CDriverBase {
    * \brief Get the list of available outputs.
    * \return List of output names.
    */
-  inline vector<string> GetOutputNames() const { return output_container[MESH_0]->GetHistoryOutputList(); }
+  inline vector<string> GetOutputNames() const { return outputContainer[MESH_0]->GetHistoryOutputList(); }
 
   /*!
    * \brief Get the value of one of the available history outputs.
    * \return Value of the output.
    */
-  inline passivedouble GetOutputValue(const std::string& output_name) const {
-    return SU2_TYPE::GetValue(output_container[MESH_0]->GetHistoryFieldValue(output_name));
+  inline passivedouble GetOutputValue(const std::string& outputName) const {
+    return SU2_TYPE::GetValue(outputContainer[MESH_0]->GetHistoryFieldValue(outputName));
   }
 
   /*!
@@ -123,20 +123,20 @@ class CDriverBase {
    * \return List of surface output names.
    */
   inline vector<string> GetMarkerOutputNames() const {
-    return output_container[MESH_0]->GetHistoryOutputPerSurfaceList();
+    return outputContainer[MESH_0]->GetHistoryOutputPerSurfaceList();
   }
 
   /*!
    * \brief Get the value of one of the available surface outputs at a given MARKER_MONITORING.
    * \return Value of the output.
    */
-  inline passivedouble GetMarkerMonitoringOutputValue(const std::string& output_name,
-                                                      const std::string& marker_monitoring) const {
-    for (auto iMarker = 0u; iMarker < main_config->GetnMarker_Monitoring(); ++iMarker) {
-      if (marker_monitoring == main_config->GetMarker_Monitoring_TagBound(iMarker))
-        return SU2_TYPE::GetValue(output_container[MESH_0]->GetHistoryFieldValuePerSurface(output_name, iMarker));
+  inline passivedouble GetMarkerMonitoringOutputValue(const std::string& outputName,
+                                                      const std::string& markerMonitoring) const {
+    for (auto iMarker = 0u; iMarker < mainConfig->GetnMarkerMonitoring(); ++iMarker) {
+      if (markerMonitoring == mainConfig->GetMarkerMonitoringTagBound(iMarker))
+        return SU2_TYPE::GetValue(outputContainer[MESH_0]->GetHistoryFieldValuePerSurface(outputName, iMarker));
     }
-    SU2_MPI::Error(marker_monitoring + " is not in MARKER_MONITORING.", CURRENT_FUNCTION);
+    SU2_MPI::Error(markerMonitoring + " is not in MARKER_MONITORING.", CURRENT_FUNCTION);
     return 0;
   }
 
@@ -144,13 +144,13 @@ class CDriverBase {
    * \brief Get the value of one of the available surface outputs at a given MARKER_ANALYZE.
    * \return Value of the output.
    */
-  inline passivedouble GetMarkerAnalyzeOutputValue(const std::string& output_name,
-                                                   const std::string& marker_analyze) const {
-    for (auto iMarker = 0u; iMarker < main_config->GetnMarker_Analyze(); ++iMarker) {
-      if (marker_analyze == main_config->GetMarker_Analyze_TagBound(iMarker))
-        return SU2_TYPE::GetValue(output_container[MESH_0]->GetHistoryFieldValuePerSurface(output_name, iMarker));
+  inline passivedouble GetMarkerAnalyzeOutputValue(const std::string& outputName,
+                                                   const std::string& markerAnalyze) const {
+    for (auto iMarker = 0u; iMarker < mainConfig->GetnMarkerAnalyze(); ++iMarker) {
+      if (markerAnalyze == mainConfig->GetMarkerAnalyzeTagBound(iMarker))
+        return SU2_TYPE::GetValue(outputContainer[MESH_0]->GetHistoryFieldValuePerSurface(outputName, iMarker));
     }
-    SU2_MPI::Error(marker_analyze + " is not in MARKER_ANALYZE.", CURRENT_FUNCTION);
+    SU2_MPI::Error(markerAnalyze + " is not in MARKER_ANALYZE.", CURRENT_FUNCTION);
     return 0;
   }
 
@@ -222,11 +222,11 @@ class CDriverBase {
    * \brief Get a read-only view of the initial (undeformed) coordinates of all mesh nodes.
    */
   inline CPyWrapperMatrixView InitialCoordinates() const {
-    if (!main_config->GetDeform_Mesh()) {
+    if (!mainConfig->GetDeformMesh()) {
       SU2_MPI::Error("Initial coordinates are only available with DEFORM_MESH= YES", CURRENT_FUNCTION);
     }
     auto* coords =
-        const_cast<su2activematrix*>(solver_container[selected_zone][INST_0][MESH_0][MESH_SOL]->GetNodes()->GetMesh_Coord());
+        const_cast<su2activematrix*>(solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->GetNodes()->GetMeshCoord());
     return CPyWrapperMatrixView(*coords, "InitialCoordinates", true);
   }
 
@@ -234,14 +234,14 @@ class CDriverBase {
    * \brief Get a read-only view of the initial (undeformed) coordinates of the mesh nodes of a marker.
    */
   inline CPyWrapperMarkerMatrixView MarkerInitialCoordinates(unsigned short iMarker) const {
-    if (!main_config->GetDeform_Mesh()) {
+    if (!mainConfig->GetDeformMesh()) {
       SU2_MPI::Error("Initial coordinates are only available with DEFORM_MESH= YES", CURRENT_FUNCTION);
     }
     if (iMarker >= GetNumberMarkers()) SU2_MPI::Error("Marker index exceeds size.", CURRENT_FUNCTION);
 
     auto* coords =
-        const_cast<su2activematrix*>(solver_container[selected_zone][INST_0][MESH_0][MESH_SOL]->GetNodes()->GetMesh_Coord());
-    return CPyWrapperMarkerMatrixView(*coords, main_geometry->vertex[iMarker], main_geometry->GetnVertex(iMarker),
+        const_cast<su2activematrix*>(solverContainer[selectedZone][INST_0][MESH_0][MESH_SOL]->GetNodes()->GetMeshCoord());
+    return CPyWrapperMarkerMatrixView(*coords, mainGeometry->vertex[iMarker], mainGeometry->GetnVertex(iMarker),
                                       "MarkerInitialCoordinates", true);
   }
 
@@ -249,7 +249,7 @@ class CDriverBase {
    * \brief Get a read/write view of the current coordinates of all mesh nodes.
    */
   inline CPyWrapperMatrixView Coordinates() {
-    auto& coords = const_cast<su2activematrix&>(main_geometry->nodes->GetCoord());
+    auto& coords = const_cast<su2activematrix&>(mainGeometry->nodes->GetCoord());
     return CPyWrapperMatrixView(coords, "Coordinates", false);
   }
 
@@ -258,8 +258,8 @@ class CDriverBase {
    */
   inline CPyWrapperMarkerMatrixView MarkerCoordinates(unsigned short iMarker) {
     if (iMarker >= GetNumberMarkers()) SU2_MPI::Error("Marker index exceeds size.", CURRENT_FUNCTION);
-    auto& coords = const_cast<su2activematrix&>(main_geometry->nodes->GetCoord());
-    return CPyWrapperMarkerMatrixView(coords, main_geometry->vertex[iMarker], main_geometry->GetnVertex(iMarker),
+    auto& coords = const_cast<su2activematrix&>(mainGeometry->nodes->GetCoord());
+    return CPyWrapperMarkerMatrixView(coords, mainGeometry->vertex[iMarker], mainGeometry->GetnVertex(iMarker),
                                       "MarkerCoordinates", false);
   }
 
@@ -365,7 +365,7 @@ class CDriverBase {
     auto* nodes = GetSolverAndCheckMarker(MESH_SOL)->GetNodes();
 
     for (auto iDim = 0u; iDim < GetNumberDimensions(); ++iDim) {
-      disp[iDim] = SU2_TYPE::GetValue(nodes->GetBound_Disp(iPoint, iDim));
+      disp[iDim] = SU2_TYPE::GetValue(nodes->GetBoundDisp(iPoint, iDim));
     }
     return disp;
   }
@@ -382,7 +382,7 @@ class CDriverBase {
     auto* nodes = GetSolverAndCheckMarker(MESH_SOL)->GetNodes();
 
     for (auto iDim = 0u; iDim < GetNumberDimensions(); iDim++) {
-      nodes->SetBound_Disp(iPoint, iDim, values[iDim]);
+      nodes->SetBoundDisp(iPoint, iDim, values[iDim]);
     }
   }
 
@@ -398,7 +398,7 @@ class CDriverBase {
     auto* nodes = GetSolverAndCheckMarker(MESH_SOL)->GetNodes();
 
     for (auto iDim = 0u; iDim < GetNumberDimensions(); ++iDim) {
-      vel[iDim] = SU2_TYPE::GetValue(nodes->GetBound_Vel(iPoint, iDim));
+      vel[iDim] = SU2_TYPE::GetValue(nodes->GetBoundVel(iPoint, iDim));
     }
     return vel;
   }
@@ -415,7 +415,7 @@ class CDriverBase {
     auto* nodes = GetSolverAndCheckMarker(MESH_SOL)->GetNodes();
 
     for (auto iDim = 0u; iDim < GetNumberDimensions(); iDim++) {
-      nodes->SetBound_Vel(iPoint, iDim, values[iDim]);
+      nodes->SetBoundVel(iPoint, iDim, values[iDim]);
     }
   }
 
@@ -466,7 +466,7 @@ class CDriverBase {
   inline CPyWrapperMarkerMatrixView MarkerSolution(unsigned short iSolver, unsigned short iMarker) {
     auto* solver = GetSolverAndCheckMarker(iSolver, iMarker);
     return CPyWrapperMarkerMatrixView(
-        solver->GetNodes()->GetSolution(), main_geometry->vertex[iMarker], main_geometry->GetnVertex(iMarker),
+        solver->GetNodes()->GetSolution(), mainGeometry->vertex[iMarker], mainGeometry->GetnVertex(iMarker),
         "MarkerSolution of " + solver->GetSolverName(), false);
   }
 
@@ -476,7 +476,7 @@ class CDriverBase {
   inline CPyWrapperMatrixView SolutionTimeN(unsigned short iSolver) {
     auto* solver = GetSolverAndCheckMarker(iSolver);
     return CPyWrapperMatrixView(
-        solver->GetNodes()->GetSolution_time_n(), "SolutionTimeN of " + solver->GetSolverName(), false);
+        solver->GetNodes()->GetSolutionTimeN(), "SolutionTimeN of " + solver->GetSolverName(), false);
   }
 
   /*!
@@ -485,7 +485,7 @@ class CDriverBase {
   inline CPyWrapperMarkerMatrixView MarkerSolutionTimeN(unsigned short iSolver, unsigned short iMarker) {
     auto* solver = GetSolverAndCheckMarker(iSolver, iMarker);
     return CPyWrapperMarkerMatrixView(
-        solver->GetNodes()->GetSolution_time_n(), main_geometry->vertex[iMarker], main_geometry->GetnVertex(iMarker),
+        solver->GetNodes()->GetSolutionTimeN(), mainGeometry->vertex[iMarker], mainGeometry->GetnVertex(iMarker),
         "MarkerSolutionTimeN of " + solver->GetSolverName(), false);
   }
 
@@ -495,7 +495,7 @@ class CDriverBase {
   inline CPyWrapperMatrixView SolutionTimeN1(unsigned short iSolver) {
     auto* solver = GetSolverAndCheckMarker(iSolver);
     return CPyWrapperMatrixView(
-        solver->GetNodes()->GetSolution_time_n1(), "SolutionTimeN1 of " + solver->GetSolverName(), false);
+        solver->GetNodes()->GetSolutionTimeN1(), "SolutionTimeN1 of " + solver->GetSolverName(), false);
   }
 
   /*!
@@ -504,7 +504,7 @@ class CDriverBase {
   inline CPyWrapperMarkerMatrixView MarkerSolutionTimeN1(unsigned short iSolver, unsigned short iMarker) {
     auto* solver = GetSolverAndCheckMarker(iSolver, iMarker);
     return CPyWrapperMarkerMatrixView(
-        solver->GetNodes()->GetSolution_time_n1(), main_geometry->vertex[iMarker], main_geometry->GetnVertex(iMarker),
+        solver->GetNodes()->GetSolutionTimeN1(), mainGeometry->vertex[iMarker], mainGeometry->GetnVertex(iMarker),
         "MarkerSolutionTimeN1 of " + solver->GetSolverName(), false);
   }
 
@@ -530,8 +530,8 @@ class CDriverBase {
   inline CPyWrapperMarkerMatrixView MarkerPrimitives(unsigned short iMarker) {
     auto* solver = GetSolverAndCheckMarker(FLOW_SOL, iMarker);
     return CPyWrapperMarkerMatrixView(
-        const_cast<su2activematrix&>(solver->GetNodes()->GetPrimitive()), main_geometry->vertex[iMarker],
-        main_geometry->GetnVertex(iMarker), "MarkerPrimitives", false);
+        const_cast<su2activematrix&>(solver->GetNodes()->GetPrimitive()), mainGeometry->vertex[iMarker],
+        mainGeometry->GetnVertex(iMarker), "MarkerPrimitives", false);
   }
 
   /*!
@@ -548,10 +548,10 @@ class CDriverBase {
    * \note This can be the input of a heat or flow solver in a CHT setting.
    * \param[in] iMarker - Marker identifier.
    * \param[in] iVertex - Vertex identifier.
-   * \param[in] WallTemp - Value of the temperature.
+   * \param[in] wallTemp - Value of the temperature.
    */
-  inline void SetMarkerCustomTemperature(unsigned short iMarker, unsigned long iVertex, passivedouble WallTemp)  {
-    main_geometry->SetCustomBoundaryTemperature(iMarker, iVertex, WallTemp);
+  inline void SetMarkerCustomTemperature(unsigned short iMarker, unsigned long iVertex, passivedouble wallTemp)  {
+    mainGeometry->SetCustomBoundaryTemperature(iMarker, iVertex, wallTemp);
   }
 
   /*!
@@ -559,10 +559,10 @@ class CDriverBase {
    * \note This can be the input of a heat or flow solver in a CHT setting.
    * \param[in] iMarker - Marker identifier.
    * \param[in] iVertex - Vertex identifier.
-   * \param[in] WallHeatFlux - Value of the normal heat flux.
+   * \param[in] wallHeatFlux - Value of the normal heat flux.
    */
-  inline void SetMarkerCustomNormalHeatFlux(unsigned short iMarker, unsigned long iVertex, passivedouble WallHeatFlux) {
-    main_geometry->SetCustomBoundaryHeatFlux(iMarker, iVertex, WallHeatFlux);
+  inline void SetMarkerCustomNormalHeatFlux(unsigned short iMarker, unsigned long iVertex, passivedouble wallHeatFlux) {
+    mainGeometry->SetCustomBoundaryHeatFlux(iMarker, iVertex, wallHeatFlux);
   }
 
     /*!
@@ -570,11 +570,11 @@ class CDriverBase {
    * \note This can be the input of a scalar transport equation.
    * \param[in] iMarker - Marker identifier.
    * \param[in] iVertex - Vertex identifier.
-   * \param[in] WallScalar - Value of the normal heat flux.
+   * \param[in] wallScalar - Value of the normal heat flux.
    */
-   inline void SetMarkerCustomScalar(unsigned short iMarker, unsigned long iVertex, vector<passivedouble> WallScalar) {
-    auto* solver = solver_container[selected_zone][INST_0][MESH_0][SPECIES_SOL];
-    solver->SetCustomBoundaryScalar(iMarker, iVertex, WallScalar);
+   inline void SetMarkerCustomScalar(unsigned short iMarker, unsigned long iVertex, vector<passivedouble> wallScalar) {
+    auto* solver = solverContainer[selectedZone][INST_0][MESH_0][SPECIES_SOL];
+    solver->SetCustomBoundaryScalar(iMarker, iVertex, wallScalar);
   }
 
   /*!
@@ -583,15 +583,15 @@ class CDriverBase {
    */
   inline void SelectZone(unsigned short iZone) {
     if (iZone >= nZone) SU2_MPI::Error("Zone index out of range", CURRENT_FUNCTION);
-    selected_zone = iZone;
-    main_geometry = geometry_container[selected_zone][INST_0][MESH_0];
-    main_config = config_container[selected_zone];
+    selectedZone = iZone;
+    mainGeometry = geometryContainer[selectedZone][INST_0][MESH_0];
+    mainConfig = configContainer[selectedZone];
   }
 
   /*!
    * \brief Returns the index of the zone selected for python driver operations.
    */
-  inline unsigned short SelectedZone() const { return selected_zone; }
+  inline unsigned short SelectedZone() const { return selectedZone; }
 
   /*!
    * \brief Get the wall normal heat flux at a vertex on a specified marker of the flow or heat solver.
@@ -620,7 +620,7 @@ class CDriverBase {
     std::array<su2double, 3> load{};
     for (auto iDim = 0u; iDim < GetNumberDimensions(); ++iDim) load[iDim] = force[iDim];
     const auto iPoint = GetMarkerNode(iMarker, iVertex);
-    solver->GetNodes()->Set_FlowTraction(iPoint, load.data());
+    solver->GetNodes()->SetFlowTraction(iPoint, load.data());
   }
 
   /*!
@@ -631,15 +631,15 @@ class CDriverBase {
    * \return Vector of loads.
    */
   inline vector<passivedouble> GetMarkerFlowLoad(unsigned short iMarker, unsigned long iVertex) const {
-    vector<passivedouble> FlowLoad(GetNumberDimensions(), 0.0);
+    vector<passivedouble> flowLoad(GetNumberDimensions(), 0.0);
     const auto* solver = GetSolverAndCheckMarker(FLOW_SOL, iMarker);
 
-    if (main_config->GetSolid_Wall(iMarker)) {
+    if (mainConfig->GetSolidWall(iMarker)) {
       for (auto iDim = 0u; iDim < GetNumberDimensions(); ++iDim) {
-        FlowLoad[iDim] = SU2_TYPE::GetValue(solver->GetVertexTractions(iMarker, iVertex, iDim));
+        flowLoad[iDim] = SU2_TYPE::GetValue(solver->GetVertexTractions(iMarker, iVertex, iDim));
       }
     }
-    return FlowLoad;
+    return flowLoad;
   }
 
   /*!
@@ -671,7 +671,7 @@ class CDriverBase {
 
     vector<passivedouble> sens(nDim, 0.0);
     for (auto iDim = 0u; iDim < nDim; ++iDim) {
-      sens[iDim] = SU2_TYPE::GetValue(nodes->GetBoundDisp_Sens(iPoint, iDim));
+      sens[iDim] = SU2_TYPE::GetValue(nodes->GetBoundDispSens(iPoint, iDim));
     }
     return sens;
   }
@@ -708,7 +708,7 @@ class CDriverBase {
     auto* nodes = GetSolverAndCheckMarker(ADJFEA_SOL)->GetNodes();
 
     for (auto iDim = 0u; iDim < GetNumberDimensions(); ++iDim) {
-      nodes->SetSourceTerm_DispAdjoint(iPoint, iDim, adjointDisplacement[iDim]);
+      nodes->SetSourceTermDispAdjoint(iPoint, iDim, adjointDisplacement[iDim]);
     }
   }
 
@@ -725,7 +725,7 @@ class CDriverBase {
     auto* nodes = GetSolverAndCheckMarker(ADJFEA_SOL)->GetNodes();
 
     for (auto iDim = 0u; iDim < GetNumberDimensions(); ++iDim) {
-      nodes->SetSourceTerm_VelAdjoint(iPoint, iDim, adjointVelocity[iDim]);
+      nodes->SetSourceTermVelAdjoint(iPoint, iDim, adjointVelocity[iDim]);
     }
   }
 
@@ -773,7 +773,7 @@ class CDriverBase {
     if (iMarker < std::numeric_limits<unsigned short>::max() && iMarker > GetNumberMarkers()) {
       SU2_MPI::Error("Marker index exceeds size.", CURRENT_FUNCTION);
     }
-    auto* solver = solver_container[selected_zone][INST_0][MESH_0][iSolver];
+    auto* solver = solverContainer[selectedZone][INST_0][MESH_0][iSolver];
     if (solver == nullptr) SU2_MPI::Error("The selected solver does not exist.", CURRENT_FUNCTION);
     return solver;
   }
@@ -791,9 +791,9 @@ class CDriverBase {
   /*!
    * \brief Read in the config and mesh files.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] driver_config - Definition of the driver configuration.
+   * \param[in] driverConfig - Definition of the driver configuration.
    */
-  void InputPreprocessing(CConfig**& config, CConfig*& driver_config);
+  void InputPreprocessing(CConfig**& config, CConfig*& driverConfig);
 
   /*!
    * \brief Construction of the edge-based data structure and the multi-grid structure.
@@ -823,10 +823,10 @@ class CDriverBase {
   /*!
    * \brief Preprocess the output container.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] driver_config - Definition of the driver configuration.
-   * \param[in] output_container - Container vector with all the outputs.
-   * \param[in] driver_output - Definition of the driver output.
+   * \param[in] driverConfig - Definition of the driver configuration.
+   * \param[in] outputContainer - Container vector with all the outputs.
+   * \param[in] driverOutput - Definition of the driver output.
    */
-  void OutputPreprocessing(CConfig** config, CConfig* driver_config, COutput**& output_container,
-                            COutput*& driver_output);
+  void OutputPreprocessing(CConfig** config, CConfig* driverConfig, COutput**& outputContainer,
+                            COutput*& driverOutput);
 };

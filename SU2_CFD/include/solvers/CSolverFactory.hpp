@@ -32,7 +32,7 @@
  * \brief Enum of different sub solvers the main solver can use. There is not a 1-to-1 correspondence between the actual classes
  * and the types of sub solvers, as one class can be used for several sub solvers.
  */
-enum class SUB_SOLVER_TYPE {
+enum class SubSolverType {
   CONT_ADJ_EULER,          /*!< \brief Continuous Adjoint Euler solver  */
   CONT_ADJ_NAVIER_STOKES,  /*!< \brief Continuous Adjoint Navier Stokes solver  */
   CONT_ADJ_TURB,           /*!< \brief Continuous Adjoint Turbulent solver  */
@@ -67,7 +67,7 @@ enum class SUB_SOLVER_TYPE {
   NONE
 };
 
-enum class INTEGRATION_TYPE{
+enum class IntegrationType{
   MULTIGRID,
   NEWTON,
   SINGLEGRID,
@@ -78,8 +78,8 @@ enum class INTEGRATION_TYPE{
 };
 
 struct SolverMetaData{
-  SUB_SOLVER_TYPE  solverType        = SUB_SOLVER_TYPE::NONE;
-  INTEGRATION_TYPE integrationType   = INTEGRATION_TYPE::NONE;
+  SubSolverType  solverType        = SubSolverType::NONE;
+  IntegrationType integrationType   = IntegrationType::NONE;
 };
 
 class CSolver;
@@ -102,7 +102,7 @@ private:
    * \param[in] adjoint       - Boolean indicating whether a primal or adjoint solver should be allocated
    * \return                  - A pointer to the allocated turbulent solver
    */
-  static CSolver* CreateTurbSolver(TURB_MODEL kindTurbModel, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, int adjoint);
+  static CSolver* CreateTurbSolver(TurbModel kindTurbModel, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, int adjoint);
 
   /*!
    * \brief Create a transition solver
@@ -114,7 +114,7 @@ private:
    * \param[in] adjoint       - Boolean indicating whether a primal or adjoint solver should be allocated
    * \return                  - A pointer to the allocated transition solver
    */
-  static CSolver* CreateTransSolver(TURB_TRANS_MODEL kindTransModel , CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, int adjoint);
+  static CSolver* CreateTransSolver(TurbTransModel kindTransModel , CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel, int adjoint);
 
   /*!
    * \brief Create a species solver
@@ -157,7 +157,7 @@ private:
    * \param[in] iMGLevel      - The multigrid level
    * \return                  - A pointer to the allocated DG solver
    */
-  static CSolver* CreateDGSolver(SUB_SOLVER_TYPE kindDGSolver, CGeometry *geometry, CConfig *config, int iMGLevel);
+  static CSolver* CreateDGSolver(SubSolverType kindDGSolver, CGeometry *geometry, CConfig *config, int iMGLevel);
 
   /*!
    * \brief Create a flow solver
@@ -168,7 +168,7 @@ private:
    * \param[in] iMGLevel       - The multigrid level
    * \return                   - A pointer to the allocated flow solver
    */
-  static CSolver* CreateFlowSolver(SUB_SOLVER_TYPE kindFlowSolver, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel);
+  static CSolver* CreateFlowSolver(SubSolverType kindFlowSolver, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel);
 
   /*!
    * \brief Generic routine to create a solver
@@ -179,7 +179,7 @@ private:
    * \param[in] iMGLevel      - The multigrid level
    * \return                  - A pointer to the allocated solver
    */
-  static CSolver* CreateSubSolver(SUB_SOLVER_TYPE kindSolver, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel);
+  static CSolver* CreateSubSolver(SubSolverType kindSolver, CSolver **solver, CGeometry *geometry, CConfig *config, int iMGLevel);
 
 public:
 
@@ -197,7 +197,7 @@ public:
    * \param[in] iMGLevel      - The multigrid level
    * \return                  - Pointer to the allocated solver array
    */
-  static CSolver** CreateSolverContainer(MAIN_SOLVER kindSolver, CConfig *config, CGeometry *geometry, int iMGLevel);
+  static CSolver** CreateSolverContainer(MainSolver kindSolver, CConfig *config, CGeometry *geometry, int iMGLevel);
 
 
   /*!

@@ -29,48 +29,48 @@
 #include "../../include/variables/CFEABoundVariable.hpp"
 
 
-CFEABoundVariable::CFEABoundVariable(const su2double *val_fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
-  : CFEAVariable(val_fea, npoint, ndim, nvar, config) {
+CFEABoundVariable::CFEABoundVariable(const su2double *fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
+  : CFEAVariable(fea, npoint, ndim, nvar, config) {
 
-  VertexMap.Reset(nPoint);
+  vertexMap.Reset(nPoint);
 }
 
 void CFEABoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
-  if (VertexMap.GetIsValid()) return; // nothing to do
+  if (vertexMap.GetIsValid()) return; // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
-  unsigned long nBoundPt = VertexMap.Build();
+  unsigned long nBoundPt = vertexMap.Build();
 
   /*--- Allocate ---*/
 
-  fsi_analysis = config->GetFSI_Simulation();
+  fsiAnalysis = config->GetFSISimulation();
 
   /*--- Surface residual ---*/
-  Residual_Ext_Surf.resize(nBoundPt,nVar) = su2double(0.0);
+  residualExtSurf.resize(nBoundPt,nVar) = su2double(0.0);
 
   /*--- Flow traction ---*/
-  if (fsi_analysis) FlowTraction.resize(nBoundPt,nVar) = su2double(0.0);
+  if (fsiAnalysis) flowTraction.resize(nBoundPt,nVar) = su2double(0.0);
 
   /*--- Generalized alpha integration method requires storing the old residuals ---*/
-  if (config->GetKind_TimeIntScheme_FEA() == STRUCT_TIME_INT::GENERALIZED_ALPHA) {
-    Residual_Ext_Surf_n.resize(nBoundPt,nVar) = su2double(0.0);
+  if (config->GetKindTimeIntSchemeFEA() == StructTimeInt::GENERALIZED_ALPHA) {
+    residualExtSurfN.resize(nBoundPt,nVar) = su2double(0.0);
 
-    if (fsi_analysis) FlowTraction_n.resize(nBoundPt,nVar) = su2double(0.0);
+    if (fsiAnalysis) flowTractionN.resize(nBoundPt,nVar) = su2double(0.0);
   }
 }
 
-void CFEABoundVariable::Set_FlowTraction_n() { FlowTraction_n = FlowTraction; }
+void CFEABoundVariable::SetFlowTractionN() { flowTractionN = flowTraction; }
 
-void CFEABoundVariable::Set_SurfaceLoad_Res_n() { Residual_Ext_Surf_n = Residual_Ext_Surf; }
+void CFEABoundVariable::SetSurfaceLoadResN() { residualExtSurfN = residualExtSurf; }
 
-void CFEABoundVariable::Clear_SurfaceLoad_Res() { Residual_Ext_Surf.setConstant(0.0); }
+void CFEABoundVariable::ClearSurfaceLoadRes() { residualExtSurf.setConstant(0.0); }
 
 void CFEABoundVariable::RegisterFlowTraction(bool reset) {
-  if (!fsi_analysis) return;
-  for (unsigned long iVertex = 0; iVertex < FlowTraction.rows(); iVertex++)
+  if (!fsiAnalysis) return;
+  for (unsigned long iVertex = 0; iVertex < flowTraction.rows(); iVertex++)
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      if (reset) AD::ResetInput(FlowTraction(iVertex,iVar));
-      else AD::RegisterInput(FlowTraction(iVertex,iVar));
+      if (reset) AD::ResetInput(flowTraction(iVertex,iVar));
+      else AD::RegisterInput(flowTraction(iVertex,iVar));
 }

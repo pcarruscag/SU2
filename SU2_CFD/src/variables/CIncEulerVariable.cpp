@@ -32,54 +32,54 @@
 CIncEulerVariable::CIncEulerVariable(su2double pressure, const su2double *velocity, su2double enthalpy,
                                      unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config)
   : CFlowVariable(npoint, ndim, nvar, ndim + 10,
-                  ndim + (config->GetKind_ConvNumScheme_Flow() == SPACE_CENTERED ? 2 : 4), config),
+                  ndim + (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED ? 2 : 4), config),
     indices(ndim, 0) {
 
-  const bool dual_time = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                         (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
-  const bool classical_rk4 = (config->GetKind_TimeIntScheme_Flow() == CLASSICAL_RK4_EXPLICIT);
-  TemperatureLimits[0]= config->GetTemperatureLimits(0);
-  TemperatureLimits[1]= config->GetTemperatureLimits(1);
+  const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+  const bool classicalRk4 = (config->GetKindTimeIntSchemeFlow() == CLASSICAL_RK4_EXPLICIT);
+  temperatureLimits[0]= config->GetTemperatureLimits(0);
+  temperatureLimits[1]= config->GetTemperatureLimits(1);
 
   /*--- Solution initialization ---*/
 
-  su2double val_solution[5] = {pressure, velocity[0], velocity[1], enthalpy, enthalpy};
-  if(nDim==3) val_solution[3] = velocity[2];
+  su2double valSolution[5] = {pressure, velocity[0], velocity[1], enthalpy, enthalpy};
+  if(nDim==3) valSolution[3] = velocity[2];
 
   for(unsigned long iPoint=0; iPoint<nPoint; ++iPoint)
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution(iPoint,iVar) = val_solution[iVar];
+      solution(iPoint,iVar) = valSolution[iVar];
 
-  Solution_Old = Solution;
+  solutionOld = solution;
 
-  if (classical_rk4) Solution_New = Solution;
+  if (classicalRk4) solutionNew = solution;
 
   /*--- Allocate and initialize solution for dual time strategy ---*/
 
-  if (dual_time) {
-    Solution_time_n = Solution;
-    Solution_time_n1 = Solution;
+  if (dualTime) {
+    solutionTimeN = solution;
+    solutionTimeN1 = solution;
 
-    if (config->GetKind_DensityModel() != INC_DENSITYMODEL::CONSTANT) {
-      Density_time_n.resize(nPoint) = su2double(0.0);
-      Density_time_n1.resize(nPoint) = su2double(0.0);
+    if (config->GetKindDensityModel() != IncDensitymodel::CONSTANT) {
+      densityTimeN.resize(nPoint) = su2double(0.0);
+      densityTimeN1.resize(nPoint) = su2double(0.0);
     }
   }
 
-  if (config->GetKind_Streamwise_Periodic() != ENUM_STREAMWISE_PERIODIC::NONE) {
-    Streamwise_Periodic_RecoveredPressure.resize(nPoint) = su2double(0.0);
-    if (config->GetStreamwise_Periodic_Temperature())
-      Streamwise_Periodic_RecoveredTemperature.resize(nPoint) = su2double(0.0);
+  if (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE) {
+    streamwisePeriodicRecoveredPressure.resize(nPoint) = su2double(0.0);
+    if (config->GetStreamwisePeriodicTemperature())
+      streamwisePeriodicRecoveredTemperature.resize(nPoint) = su2double(0.0);
   }
 
   /*--- Allocate strong BC vector for pressure-based solver ---*/
 
-  if (config->GetKind_Incomp_System() == INCOMP_SYSTEM::PRESSURE_BASED) {
+  if (config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) {
     strongBC.resize(nPoint) = false;
   }
 }
 
-bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel) {
+bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) {
 
   bool physical = true;
 
@@ -87,11 +87,11 @@ bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel
 
   SetPressure(iPoint);
 
-  su2double Enthalpy = Solution(iPoint, nDim +1);
-  FluidModel->SetTDState_h(Enthalpy);
-  su2double Temperature = FluidModel->GetTemperature();
+  su2double enthalpy = solution(iPoint, nDim +1);
+  fluidModel->SetTDStateH(enthalpy);
+  su2double temperature = fluidModel->GetTemperature();
 
-  const auto check_temp = SetTemperature(iPoint, Temperature, TemperatureLimits);
+  const auto checkTemp = SetTemperature(iPoint, temperature, temperatureLimits);
 
   /*--- Use the fluid model to compute the new value of density.
   Note that the thermodynamic pressure is constant and decoupled
@@ -99,23 +99,23 @@ bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel
 
   /*--- Set the value of the density ---*/
 
-  const auto check_dens = SetDensity(iPoint, FluidModel->GetDensity());
+  const auto checkDens = SetDensity(iPoint, fluidModel->GetDensity());
 
   /*--- Non-physical solution found. Revert to old values. ---*/
 
-  if (check_dens || check_temp) {
+  if (checkDens || checkTemp) {
 
     /*--- Copy the old solution ---*/
 
     for (auto iVar = 0ul; iVar < nVar; iVar++)
-      Solution(iPoint, iVar) = Solution_Old(iPoint, iVar);
+      solution(iPoint, iVar) = solutionOld(iPoint, iVar);
 
     /*--- Recompute the primitive variables ---*/
 
-    Enthalpy = Solution(iPoint, nDim+1);
-    FluidModel->SetTDState_h(Enthalpy);
-    SetTemperature(iPoint, FluidModel->GetTemperature(), TemperatureLimits);
-    SetDensity(iPoint, FluidModel->GetDensity());
+    enthalpy = solution(iPoint, nDim+1);
+    fluidModel->SetTDStateH(enthalpy);
+    SetTemperature(iPoint, fluidModel->GetTemperature(), temperatureLimits);
+    SetDensity(iPoint, fluidModel->GetDensity());
 
     /*--- Flag this point as non-physical. ---*/
 
@@ -129,12 +129,12 @@ bool CIncEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel
 
   /*--- Set specific heats ---*/
 
-  SetSpecificHeatCp(iPoint, FluidModel->GetCp());
-  SetSpecificHeatCv(iPoint, FluidModel->GetCv());
+  SetSpecificHeatCp(iPoint, fluidModel->GetCp());
+  SetSpecificHeatCv(iPoint, fluidModel->GetCv());
 
   /*--- Set enthalpy ---*/
 
-  SetEnthalpy(iPoint, FluidModel->GetEnthalpy());
+  SetEnthalpy(iPoint, fluidModel->GetEnthalpy());
 
   return physical;
 

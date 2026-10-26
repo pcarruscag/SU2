@@ -27,29 +27,29 @@
 
 #include "../../include/variables/CSpeciesVariable.hpp"
 
-CSpeciesVariable::CSpeciesVariable(const su2double* species_inf, unsigned long npoint, unsigned long ndim,
+CSpeciesVariable::CSpeciesVariable(const su2double* speciesInf, unsigned long npoint, unsigned long ndim,
                                    unsigned long nvar, const CConfig* config)
     : CScalarVariable(npoint, ndim, nvar, config) {
   /*--- Allocate space for the mass diffusivity and chemical source term. ---*/
-  Diffusivity.resize(nPoint, nVar + 1) = su2double(0.0);
+  diffusivity.resize(nPoint, nVar + 1) = su2double(0.0);
   if (config->GetCanteraCombustion()) {
-    SpeciesSourceTerm.resize(nPoint, nVar + 1) = su2double(0.0);
-    SpeciesSourceJacobian.resize(nPoint, nVar + 1) = su2double(0.0);
-    HeatRelease.resize(nPoint) = su2double(0.0);
+    speciesSourceTerm.resize(nPoint, nVar + 1) = su2double(0.0);
+    speciesSourceJacobian.resize(nPoint, nVar + 1) = su2double(0.0);
+    heatRelease.resize(nPoint) = su2double(0.0);
   }
 
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution(iPoint, iVar) = species_inf[iVar];
+      solution(iPoint, iVar) = speciesInf[iVar];
 
-  Solution_Old = Solution;
+  solutionOld = solution;
 
   /*--- Allocate and initialize solution for the dual time strategy ---*/
-  bool dual_time = ((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                    (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND));
+  bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
-  if (dual_time) {
-    Solution_time_n = Solution;
-    Solution_time_n1 = Solution;
+  if (dualTime) {
+    solutionTimeN = solution;
+    solutionTimeN1 = solution;
   }
 }

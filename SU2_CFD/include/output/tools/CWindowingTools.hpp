@@ -39,7 +39,7 @@ public:
    * \param endTimeIter - Number of time steps to average over
    * \return Value of the window-weight-function at time curTimeIter with time-frame endTimeIter
    */
-  static su2double GetWndWeight(WINDOW_FUNCTION windowId, unsigned long curTimeIter, unsigned long endTimeIter);
+  static su2double GetWndWeight(WindowFunction windowId, unsigned long curTimeIter, unsigned long endTimeIter);
 
 protected:
   // Long time windows
@@ -71,15 +71,15 @@ private:
   su2double cachedSum = 0.0;           /*!< \brief Cached sum of windowWeight*value over all previous iterations. */
   std::vector<su2double> values;       /*!< \brief Vector of instantatneous output values from starting time to the current time iteration.*/
   unsigned long lastTimeIter = std::numeric_limits<unsigned long>::max();
-  const WINDOW_FUNCTION windowingFunctionId; /*!< \brief ID of the windowing function to use.*/
+  const WindowFunction windowingFunctionId; /*!< \brief ID of the windowing function to use.*/
 
  public:
 
   /*!
    * \brief Creates a new CWindowedAverage with the specified windowing function
    */
-  inline explicit CWindowedAverage(WINDOW_FUNCTION windowId) : windowingFunctionId(windowId)  {
-    if (windowId==WINDOW_FUNCTION::SQUARE) {
+  inline explicit CWindowedAverage(WindowFunction windowId) : windowingFunctionId(windowId)  {
+    if (windowId==WindowFunction::SQUARE) {
       values.push_back(0.);
     }
   }
@@ -101,11 +101,11 @@ private:
 
   /*!
    * \brief Adds the instantaneous output of the current iteration to the values-vector, if the current iteration is greater or equal to the starting iteration.
-   * \param valIn - value of the instantaneous output, that should be added
+   * \param in - value of the instantaneous output, that should be added
    * \param currentIter - current time Iteration
    * \param startIter - iteration to start the windowed-time average.
    */
-  void AddValue(su2double valIn, unsigned long curTimeIter,unsigned long startIter = 0);
+  void AddValue(su2double in, unsigned long curTimeIter,unsigned long startIter = 0);
 
 private:
   /*!

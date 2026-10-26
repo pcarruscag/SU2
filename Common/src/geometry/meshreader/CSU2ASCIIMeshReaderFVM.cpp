@@ -28,17 +28,17 @@
 
 #include "../../../include/geometry/meshreader/CSU2ASCIIMeshReaderFVM.hpp"
 
-CSU2ASCIIMeshReaderFVM::CSU2ASCIIMeshReaderFVM(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CSU2ASCIIMeshReaderBase(val_config, val_iZone, val_nZone) {
-  actuator_disk = (((config->GetnMarker_ActDiskInlet() != 0) || (config->GetnMarker_ActDiskOutlet() != 0)) &&
-                   ((config->GetKind_SU2() == SU2_COMPONENT::SU2_CFD) ||
-                    ((config->GetKind_SU2() == SU2_COMPONENT::SU2_DEF) && (config->GetActDisk_SU2_DEF()))));
-  if (config->GetActDisk_DoubleSurface()) actuator_disk = false;
+CSU2ASCIIMeshReaderFVM::CSU2ASCIIMeshReaderFVM(CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CSU2ASCIIMeshReaderBase(valConfig, iZone, nZone) {
+  actuatorDisk = (((config->GetnMarkerActDiskInlet() != 0) || (config->GetnMarkerActDiskOutlet() != 0)) &&
+                  ((config->GetKindSU2() == Su2Component::SU2_CFD) ||
+                   ((config->GetKindSU2() == Su2Component::SU2_DEF) && (config->GetActDiskSU2DEF()))));
+  if (config->GetActDiskDoubleSurface()) actuatorDisk = false;
 
   /* Read the basic metadata and perform some basic error checks. */
-  const auto try_single_pass = !actuator_disk;
+  const auto trySinglePass = !actuatorDisk;
 
-  if (ReadMetadata(try_single_pass, val_config)) {
+  if (ReadMetadata(trySinglePass, valConfig)) {
     /* The file contents were read together with the metadata. */
     return;
   }
@@ -46,16 +46,16 @@ CSU2ASCIIMeshReaderFVM::CSU2ASCIIMeshReaderFVM(CConfig* val_config, unsigned sho
   /* If the mesh contains an actuator disk as a single surface,
    we need to first split the surface into repeated points and update
    the connectivity for each element touching the surface. */
-  if (actuator_disk) SplitActuatorDiskSurface();
+  if (actuatorDisk) SplitActuatorDiskSurface();
 
   /* Read and store the points, interior elements, and surface elements.
    We store only the points and interior elements on our rank's linear
    partition, but the master stores the entire set of surface connectivity. */
 
-  mesh_file.open(meshFilename);
+  meshFile.open(meshFilename);
   FastForwardToMyZone();
 
-  for (auto section : SectionOrder) {
+  for (auto section : sectionOrder) {
     switch (section) {
       case FileSection::ELEMENTS:
         ReadVolumeElementConnectivity();
@@ -68,10 +68,10 @@ CSU2ASCIIMeshReaderFVM::CSU2ASCIIMeshReaderFVM(CConfig* val_config, unsigned sho
         break;
     }
   }
-  mesh_file.close();
+  meshFile.close();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 }
 
 CSU2ASCIIMeshReaderFVM::~CSU2ASCIIMeshReaderFVM() = default;
@@ -79,29 +79,29 @@ CSU2ASCIIMeshReaderFVM::~CSU2ASCIIMeshReaderFVM() = default;
 void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
   /*--- Actuator disk preprocesing ---*/
 
-  bool InElem, Perimeter;
-  unsigned long Counter = 0;
-  Xloc = 0.0;
-  Yloc = 0.0;
-  Zloc = 0.0;
-  unsigned long nElem_Bound_;
+  bool inElem, perimeter;
+  unsigned long counter = 0;
+  xloc = 0.0;
+  yloc = 0.0;
+  zloc = 0.0;
+  unsigned long nElemBound;
 
-  vector<unsigned long long> EdgeBegin, EdgeEnd;
+  vector<unsigned long long> edgeBegin, edgeEnd;
 
-  unsigned long AuxEdge, iEdge, jEdge, nEdges, nPointVolume;
-  unsigned long long FirstEdgeIndex, SecondEdgeIndex;
+  unsigned long auxEdge, iEdge, jEdge, nEdges, nPointVolume;
+  unsigned long long firstEdgeIndex, secondEdgeIndex;
 
   vector<unsigned long> connectivity(N_POINTS_HEXAHEDRON, 0);
-  vector<unsigned long> ActDiskPoint_Front_Inv(numberOfGlobalPoints);
-  vector<unsigned long> ActDiskPoint_Front;
-  vector<unsigned long> VolumePoint;
-  vector<unsigned long> PerimeterPoint;
+  vector<unsigned long> actDiskPointFrontInv(numberOfGlobalPoints);
+  vector<unsigned long> actDiskPointFront;
+  vector<unsigned long> volumePoint;
+  vector<unsigned long> perimeterPoint;
 
-  ActDiskNewPoints = 0;
+  actDiskNewPoints = 0;
 
   /* Note this routine is hard-coded to split for only one actuator disk
    boundary. Throw an error otherwise. */
-  if (config->GetnMarker_ActDiskInlet() > 1) {
+  if (config->GetnMarkerActDiskInlet() > 1) {
     SU2_MPI::Error(string("Current implementation can only split a single actuator disk.") +
                        string(" \n Remove disks or re-export your mesh with double surfaces (repeated points)."),
                    CURRENT_FUNCTION);
@@ -109,98 +109,98 @@ void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
 
   /*--- Open grid file ---*/
 
-  mesh_file.open(meshFilename);
+  meshFile.open(meshFilename);
   FastForwardToMyZone();
 
   /*--- Read grid file with format SU2 ---*/
 
-  string text_line;
+  string textLine;
   string::size_type position;
-  while (getline(mesh_file, text_line)) {
-    position = text_line.find("NMARK=", 0);
+  while (getline(meshFile, textLine)) {
+    position = textLine.find("NMARK=", 0);
     if (position != string::npos) {
       for (unsigned short iMarker = 0; iMarker < numberOfMarkers; iMarker++) {
-        getline(mesh_file, text_line);
-        text_line.erase(0, 11);
+        getline(meshFile, textLine);
+        textLine.erase(0, 11);
         string::size_type position;
         for (unsigned short iChar = 0; iChar < 20; iChar++) {
-          position = text_line.find(' ', 0);
-          if (position != string::npos) text_line.erase(position, 1);
-          position = text_line.find('\r', 0);
-          if (position != string::npos) text_line.erase(position, 1);
-          position = text_line.find('\n', 0);
-          if (position != string::npos) text_line.erase(position, 1);
+          position = textLine.find(' ', 0);
+          if (position != string::npos) textLine.erase(position, 1);
+          position = textLine.find('\r', 0);
+          if (position != string::npos) textLine.erase(position, 1);
+          position = textLine.find('\n', 0);
+          if (position != string::npos) textLine.erase(position, 1);
         }
-        string Marker_Tag = text_line;
+        string markerTag = textLine;
 
-        getline(mesh_file, text_line);
-        text_line.erase(0, 13);
-        nElem_Bound_ = atoi(text_line.c_str());
+        getline(meshFile, textLine);
+        textLine.erase(0, 13);
+        nElemBound = atoi(textLine.c_str());
 
-        if (Marker_Tag != config->GetMarker_ActDiskInlet_TagBound(0)) {
-          for (unsigned long iElem_Bound = 0; iElem_Bound < nElem_Bound_; iElem_Bound++) {
-            getline(mesh_file, text_line);
+        if (markerTag != config->GetMarkerActDiskInletTagBound(0)) {
+          for (unsigned long iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
+            getline(meshFile, textLine);
           }
         } else {
           if (rank == MASTER_NODE)
-            cout << "Splitting the surface " << Marker_Tag << "( " << nElem_Bound_ << " boundary elements )." << endl;
+            cout << "Splitting the surface " << markerTag << "( " << nElemBound << " boundary elements )." << endl;
 
           /*--- Create a list of edges ---*/
 
-          for (unsigned long iElem_Bound = 0; iElem_Bound < nElem_Bound_; iElem_Bound++) {
-            getline(mesh_file, text_line);
+          for (unsigned long iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
+            getline(meshFile, textLine);
 
-            unsigned short VTK_Type;
-            istringstream bound_line(text_line);
-            bound_line >> VTK_Type;
+            unsigned short vtkType;
+            istringstream boundLine(textLine);
+            boundLine >> vtkType;
 
-            switch (VTK_Type) {
+            switch (vtkType) {
               case LINE:
-                bound_line >> connectivity[0];
-                bound_line >> connectivity[1];
+                boundLine >> connectivity[0];
+                boundLine >> connectivity[1];
 
-                EdgeBegin.push_back(connectivity[0]);
-                EdgeEnd.push_back(connectivity[1]);
+                edgeBegin.push_back(connectivity[0]);
+                edgeEnd.push_back(connectivity[1]);
                 break;
               case TRIANGLE:
-                bound_line >> connectivity[0];
-                bound_line >> connectivity[1];
-                bound_line >> connectivity[2];
-                EdgeBegin.push_back(connectivity[0]);
-                EdgeEnd.push_back(connectivity[1]);
-                EdgeBegin.push_back(connectivity[1]);
-                EdgeEnd.push_back(connectivity[2]);
-                EdgeBegin.push_back(connectivity[2]);
-                EdgeEnd.push_back(connectivity[0]);
+                boundLine >> connectivity[0];
+                boundLine >> connectivity[1];
+                boundLine >> connectivity[2];
+                edgeBegin.push_back(connectivity[0]);
+                edgeEnd.push_back(connectivity[1]);
+                edgeBegin.push_back(connectivity[1]);
+                edgeEnd.push_back(connectivity[2]);
+                edgeBegin.push_back(connectivity[2]);
+                edgeEnd.push_back(connectivity[0]);
                 break;
               case QUADRILATERAL:
-                bound_line >> connectivity[0];
-                bound_line >> connectivity[1];
-                bound_line >> connectivity[2];
-                bound_line >> connectivity[3];
-                EdgeBegin.push_back(connectivity[0]);
-                EdgeEnd.push_back(connectivity[1]);
-                EdgeBegin.push_back(connectivity[1]);
-                EdgeEnd.push_back(connectivity[2]);
-                EdgeBegin.push_back(connectivity[2]);
-                EdgeEnd.push_back(connectivity[3]);
-                EdgeBegin.push_back(connectivity[3]);
-                EdgeEnd.push_back(connectivity[0]);
+                boundLine >> connectivity[0];
+                boundLine >> connectivity[1];
+                boundLine >> connectivity[2];
+                boundLine >> connectivity[3];
+                edgeBegin.push_back(connectivity[0]);
+                edgeEnd.push_back(connectivity[1]);
+                edgeBegin.push_back(connectivity[1]);
+                edgeEnd.push_back(connectivity[2]);
+                edgeBegin.push_back(connectivity[2]);
+                edgeEnd.push_back(connectivity[3]);
+                edgeBegin.push_back(connectivity[3]);
+                edgeEnd.push_back(connectivity[0]);
                 break;
             }
           }
 
           /*--- Set the total number of edges ---*/
 
-          nEdges = EdgeBegin.size();
+          nEdges = edgeBegin.size();
 
           /*--- Sort edges based on local point index, first index is always the largest ---*/
 
           for (iEdge = 0; iEdge < nEdges; iEdge++) {
-            if (EdgeEnd[iEdge] < EdgeBegin[iEdge]) {
-              AuxEdge = EdgeEnd[iEdge];
-              EdgeEnd[iEdge] = EdgeBegin[iEdge];
-              EdgeBegin[iEdge] = AuxEdge;
+            if (edgeEnd[iEdge] < edgeBegin[iEdge]) {
+              auxEdge = edgeEnd[iEdge];
+              edgeEnd[iEdge] = edgeBegin[iEdge];
+              edgeBegin[iEdge] = auxEdge;
             }
           }
 
@@ -208,19 +208,19 @@ void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
 
           for (iEdge = 0; iEdge < nEdges; iEdge++) {
             for (jEdge = iEdge + 1; jEdge < nEdges; jEdge++) {
-              FirstEdgeIndex = EdgeBegin[jEdge] << 31;
-              FirstEdgeIndex += EdgeEnd[jEdge];
+              firstEdgeIndex = edgeBegin[jEdge] << 31;
+              firstEdgeIndex += edgeEnd[jEdge];
 
-              SecondEdgeIndex = EdgeBegin[iEdge] << 31;
-              SecondEdgeIndex += EdgeEnd[iEdge];
+              secondEdgeIndex = edgeBegin[iEdge] << 31;
+              secondEdgeIndex += edgeEnd[iEdge];
 
-              if (FirstEdgeIndex <= SecondEdgeIndex) {
-                AuxEdge = EdgeBegin[iEdge];
-                EdgeBegin[iEdge] = EdgeBegin[jEdge];
-                EdgeBegin[jEdge] = AuxEdge;
-                AuxEdge = EdgeEnd[iEdge];
-                EdgeEnd[iEdge] = EdgeEnd[jEdge];
-                EdgeEnd[jEdge] = AuxEdge;
+              if (firstEdgeIndex <= secondEdgeIndex) {
+                auxEdge = edgeBegin[iEdge];
+                edgeBegin[iEdge] = edgeBegin[jEdge];
+                edgeBegin[jEdge] = auxEdge;
+                auxEdge = edgeEnd[iEdge];
+                edgeEnd[iEdge] = edgeEnd[jEdge];
+                edgeEnd[jEdge] = auxEdge;
               }
             }
           }
@@ -228,115 +228,115 @@ void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
           if (dimension == 3) {
             /*--- Check the begning of the list ---*/
 
-            if ((EdgeBegin[0] != EdgeBegin[1]) || (EdgeEnd[0] != EdgeEnd[1])) {
-              PerimeterPoint.push_back(EdgeBegin[0]);
-              PerimeterPoint.push_back(EdgeEnd[0]);
+            if ((edgeBegin[0] != edgeBegin[1]) || (edgeEnd[0] != edgeEnd[1])) {
+              perimeterPoint.push_back(edgeBegin[0]);
+              perimeterPoint.push_back(edgeEnd[0]);
             }
 
             for (iEdge = 1; iEdge < nEdges - 1; iEdge++) {
-              bool Check_1 = (EdgeBegin[iEdge] != EdgeBegin[iEdge - 1]) || (EdgeEnd[iEdge] != EdgeEnd[iEdge - 1]);
-              bool Check_2 = (EdgeBegin[iEdge] != EdgeBegin[iEdge + 1]) || (EdgeEnd[iEdge] != EdgeEnd[iEdge + 1]);
-              if ((Check_1 && Check_2)) {
-                PerimeterPoint.push_back(EdgeBegin[iEdge]);
-                PerimeterPoint.push_back(EdgeEnd[iEdge]);
+              bool check1 = (edgeBegin[iEdge] != edgeBegin[iEdge - 1]) || (edgeEnd[iEdge] != edgeEnd[iEdge - 1]);
+              bool check2 = (edgeBegin[iEdge] != edgeBegin[iEdge + 1]) || (edgeEnd[iEdge] != edgeEnd[iEdge + 1]);
+              if ((check1 && check2)) {
+                perimeterPoint.push_back(edgeBegin[iEdge]);
+                perimeterPoint.push_back(edgeEnd[iEdge]);
               }
             }
 
             /*--- Check the  end of the list ---*/
 
-            if ((EdgeBegin[nEdges - 1] != EdgeBegin[nEdges - 2]) || (EdgeEnd[nEdges - 1] != EdgeEnd[nEdges - 2])) {
-              PerimeterPoint.push_back(EdgeBegin[nEdges - 1]);
-              PerimeterPoint.push_back(EdgeEnd[nEdges - 1]);
+            if ((edgeBegin[nEdges - 1] != edgeBegin[nEdges - 2]) || (edgeEnd[nEdges - 1] != edgeEnd[nEdges - 2])) {
+              perimeterPoint.push_back(edgeBegin[nEdges - 1]);
+              perimeterPoint.push_back(edgeEnd[nEdges - 1]);
             }
 
           } else {
             /*--- Create a list with all the points ---*/
 
             for (iEdge = 0; iEdge < nEdges; iEdge++) {
-              ActDiskPoint_Front.push_back(EdgeBegin[iEdge]);
-              ActDiskPoint_Front.push_back(EdgeEnd[iEdge]);
+              actDiskPointFront.push_back(edgeBegin[iEdge]);
+              actDiskPointFront.push_back(edgeEnd[iEdge]);
             }
 
-            sort(ActDiskPoint_Front.begin(), ActDiskPoint_Front.end());
-            auto it = unique(ActDiskPoint_Front.begin(), ActDiskPoint_Front.end());
-            ActDiskPoint_Front.resize(it - ActDiskPoint_Front.begin());
+            sort(actDiskPointFront.begin(), actDiskPointFront.end());
+            auto it = unique(actDiskPointFront.begin(), actDiskPointFront.end());
+            actDiskPointFront.resize(it - actDiskPointFront.begin());
 
             /*--- Check the begning of the list ---*/
 
-            if (!(ActDiskPoint_Front[0] == ActDiskPoint_Front[1])) {
-              PerimeterPoint.push_back(ActDiskPoint_Front[0]);
+            if (!(actDiskPointFront[0] == actDiskPointFront[1])) {
+              perimeterPoint.push_back(actDiskPointFront[0]);
             }
 
-            for (unsigned long iPoint = 1; iPoint < ActDiskPoint_Front.size() - 1; iPoint++) {
-              bool Check_1 = !((ActDiskPoint_Front[iPoint] == ActDiskPoint_Front[iPoint - 1]));
-              bool Check_2 = !((ActDiskPoint_Front[iPoint] == ActDiskPoint_Front[iPoint + 1]));
-              if ((Check_1 && Check_2)) {
-                PerimeterPoint.push_back(ActDiskPoint_Front[iEdge]);
+            for (unsigned long iPoint = 1; iPoint < actDiskPointFront.size() - 1; iPoint++) {
+              bool check1 = !((actDiskPointFront[iPoint] == actDiskPointFront[iPoint - 1]));
+              bool check2 = !((actDiskPointFront[iPoint] == actDiskPointFront[iPoint + 1]));
+              if ((check1 && check2)) {
+                perimeterPoint.push_back(actDiskPointFront[iEdge]);
               }
             }
 
             /*--- Check the  end of the list ---*/
 
-            if (!((EdgeBegin[ActDiskPoint_Front.size() - 1] == EdgeBegin[ActDiskPoint_Front.size() - 2]))) {
-              PerimeterPoint.push_back(ActDiskPoint_Front[ActDiskPoint_Front.size() - 1]);
+            if (!((edgeBegin[actDiskPointFront.size() - 1] == edgeBegin[actDiskPointFront.size() - 2]))) {
+              perimeterPoint.push_back(actDiskPointFront[actDiskPointFront.size() - 1]);
             }
 
-            ActDiskPoint_Front.clear();
+            actDiskPointFront.clear();
           }
 
           vector<unsigned long>::iterator it;
-          sort(PerimeterPoint.begin(), PerimeterPoint.end());
-          it = unique(PerimeterPoint.begin(), PerimeterPoint.end());
-          PerimeterPoint.resize(it - PerimeterPoint.begin());
+          sort(perimeterPoint.begin(), perimeterPoint.end());
+          it = unique(perimeterPoint.begin(), perimeterPoint.end());
+          perimeterPoint.resize(it - perimeterPoint.begin());
 
           for (iEdge = 0; iEdge < nEdges; iEdge++) {
-            Perimeter = false;
-            for (unsigned long iPoint = 0; iPoint < PerimeterPoint.size(); iPoint++) {
-              if (EdgeBegin[iEdge] == PerimeterPoint[iPoint]) {
-                Perimeter = true;
+            perimeter = false;
+            for (unsigned long iPoint = 0; iPoint < perimeterPoint.size(); iPoint++) {
+              if (edgeBegin[iEdge] == perimeterPoint[iPoint]) {
+                perimeter = true;
                 break;
               }
             }
 
-            if (!Perimeter) ActDiskPoint_Front.push_back(EdgeBegin[iEdge]);
+            if (!perimeter) actDiskPointFront.push_back(edgeBegin[iEdge]);
 
-            Perimeter = false;
-            for (unsigned long iPoint = 0; iPoint < PerimeterPoint.size(); iPoint++) {
-              if (EdgeEnd[iEdge] == PerimeterPoint[iPoint]) {
-                Perimeter = true;
+            perimeter = false;
+            for (unsigned long iPoint = 0; iPoint < perimeterPoint.size(); iPoint++) {
+              if (edgeEnd[iEdge] == perimeterPoint[iPoint]) {
+                perimeter = true;
                 break;
               }
             }
 
-            if (!Perimeter) ActDiskPoint_Front.push_back(EdgeEnd[iEdge]);
+            if (!perimeter) actDiskPointFront.push_back(edgeEnd[iEdge]);
           }
 
           /*--- Sort, and remove repeated points from the disk list of points ---*/
 
-          sort(ActDiskPoint_Front.begin(), ActDiskPoint_Front.end());
-          it = unique(ActDiskPoint_Front.begin(), ActDiskPoint_Front.end());
-          ActDiskPoint_Front.resize(it - ActDiskPoint_Front.begin());
-          ActDiskNewPoints = ActDiskPoint_Front.size();
+          sort(actDiskPointFront.begin(), actDiskPointFront.end());
+          it = unique(actDiskPointFront.begin(), actDiskPointFront.end());
+          actDiskPointFront.resize(it - actDiskPointFront.begin());
+          actDiskNewPoints = actDiskPointFront.size();
 
           if (rank == MASTER_NODE)
-            cout << "Splitting the surface " << Marker_Tag << "( " << ActDiskPoint_Front.size() << " internal points )."
+            cout << "Splitting the surface " << markerTag << "( " << actDiskPointFront.size() << " internal points )."
                  << endl;
 
           /*--- Create a map from original point to the new ones (back plane) ---*/
 
-          ActDiskPoint_Back.resize(numberOfGlobalPoints);
-          ActDisk_Bool.resize(numberOfGlobalPoints);
+          actDiskPointBack.resize(numberOfGlobalPoints);
+          actDiskBool.resize(numberOfGlobalPoints);
 
           for (unsigned long iPoint = 0; iPoint < numberOfGlobalPoints; iPoint++) {
-            ActDisk_Bool[iPoint] = false;
-            ActDiskPoint_Back[iPoint] = 0;
+            actDiskBool[iPoint] = false;
+            actDiskPointBack[iPoint] = 0;
           }
 
           unsigned long kPoint = numberOfGlobalPoints;
-          for (unsigned long iPoint = 0; iPoint < ActDiskPoint_Front.size(); iPoint++) {
-            ActDiskPoint_Front_Inv[ActDiskPoint_Front[iPoint]] = iPoint;
-            ActDisk_Bool[ActDiskPoint_Front[iPoint]] = true;
-            ActDiskPoint_Back[ActDiskPoint_Front[iPoint]] = kPoint;
+          for (unsigned long iPoint = 0; iPoint < actDiskPointFront.size(); iPoint++) {
+            actDiskPointFrontInv[actDiskPointFront[iPoint]] = iPoint;
+            actDiskBool[actDiskPointFront[iPoint]] = true;
+            actDiskPointBack[actDiskPointFront[iPoint]] = kPoint;
             kPoint++;
           }
         }
@@ -345,175 +345,175 @@ void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
     }
   }
 
-  mesh_file.close();
+  meshFile.close();
 
   /*--- Store the coordinates of the new points ---*/
 
-  CoordXActDisk.resize(ActDiskNewPoints);
-  CoordYActDisk.resize(ActDiskNewPoints);
-  CoordZActDisk.resize(ActDiskNewPoints);
+  coordXActDisk.resize(actDiskNewPoints);
+  coordYActDisk.resize(actDiskNewPoints);
+  coordZActDisk.resize(actDiskNewPoints);
 
   /* Open the mesh file again to read the coordinates of the new points. */
 
-  mesh_file.open(meshFilename);
+  meshFile.open(meshFilename);
   FastForwardToMyZone();
 
-  while (getline(mesh_file, text_line)) {
-    position = text_line.find("NPOIN=", 0);
+  while (getline(meshFile, textLine)) {
+    position = textLine.find("NPOIN=", 0);
     if (position != string::npos) {
       for (unsigned long iPoint = 0; iPoint < numberOfGlobalPoints; iPoint++) {
-        getline(mesh_file, text_line);
-        istringstream point_line(text_line);
+        getline(meshFile, textLine);
+        istringstream pointLine(textLine);
 
-        su2double Coords[3] = {0.0, 0.0, 0.0};
+        su2double coords[3] = {0.0, 0.0, 0.0};
         if (dimension == 2) {
-          point_line >> Coords[0];
-          point_line >> Coords[1];
+          pointLine >> coords[0];
+          pointLine >> coords[1];
         } else {
-          point_line >> Coords[0];
-          point_line >> Coords[1];
-          point_line >> Coords[2];
+          pointLine >> coords[0];
+          pointLine >> coords[1];
+          pointLine >> coords[2];
         }
 
         /*--- Compute the CG of the actuator disk surface ---*/
 
-        if (ActDisk_Bool[iPoint]) {
-          CoordXActDisk[ActDiskPoint_Front_Inv[iPoint]] = Coords[0];
-          CoordYActDisk[ActDiskPoint_Front_Inv[iPoint]] = Coords[1];
-          Xloc += Coords[0];
-          Yloc += Coords[1];
+        if (actDiskBool[iPoint]) {
+          coordXActDisk[actDiskPointFrontInv[iPoint]] = coords[0];
+          coordYActDisk[actDiskPointFrontInv[iPoint]] = coords[1];
+          xloc += coords[0];
+          yloc += coords[1];
           if (dimension == 3) {
-            CoordZActDisk[ActDiskPoint_Front_Inv[iPoint]] = Coords[2];
-            Zloc += Coords[2];
+            coordZActDisk[actDiskPointFrontInv[iPoint]] = coords[2];
+            zloc += coords[2];
           }
-          Counter++;
+          counter++;
         }
       }
     }
 
     /*--- Locate and tag points that touch the actuator disk surface. ---*/
 
-    position = text_line.find("NELEM=", 0);
+    position = textLine.find("NELEM=", 0);
     if (position != string::npos) {
       for (unsigned long iElem = 0; iElem < numberOfGlobalElements; iElem++) {
-        getline(mesh_file, text_line);
-        istringstream elem_line(text_line);
+        getline(meshFile, textLine);
+        istringstream elemLine(textLine);
 
-        unsigned short VTK_Type;
-        elem_line >> VTK_Type;
+        unsigned short vtkType;
+        elemLine >> vtkType;
 
-        switch (VTK_Type) {
+        switch (vtkType) {
           case TRIANGLE:
-            elem_line >> connectivity[0];
-            elem_line >> connectivity[1];
-            elem_line >> connectivity[2];
-            InElem = false;
+            elemLine >> connectivity[0];
+            elemLine >> connectivity[1];
+            elemLine >> connectivity[2];
+            inElem = false;
             for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_TRIANGLE); i++) {
-              if (ActDisk_Bool[connectivity[i]]) {
-                InElem = true;
+              if (actDiskBool[connectivity[i]]) {
+                inElem = true;
                 break;
               }
             }
-            if (InElem) {
+            if (inElem) {
               for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_TRIANGLE); i++) {
-                VolumePoint.push_back(connectivity[i]);
+                volumePoint.push_back(connectivity[i]);
               }
             }
             break;
           case QUADRILATERAL:
-            elem_line >> connectivity[0];
-            elem_line >> connectivity[1];
-            elem_line >> connectivity[2];
-            elem_line >> connectivity[3];
-            InElem = false;
+            elemLine >> connectivity[0];
+            elemLine >> connectivity[1];
+            elemLine >> connectivity[2];
+            elemLine >> connectivity[3];
+            inElem = false;
             for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_QUADRILATERAL); i++) {
-              if (ActDisk_Bool[connectivity[i]]) {
-                InElem = true;
+              if (actDiskBool[connectivity[i]]) {
+                inElem = true;
                 break;
               }
             }
-            if (InElem) {
+            if (inElem) {
               for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_QUADRILATERAL); i++) {
-                VolumePoint.push_back(connectivity[i]);
+                volumePoint.push_back(connectivity[i]);
               }
             }
             break;
           case TETRAHEDRON:
-            elem_line >> connectivity[0];
-            elem_line >> connectivity[1];
-            elem_line >> connectivity[2];
-            elem_line >> connectivity[3];
-            InElem = false;
+            elemLine >> connectivity[0];
+            elemLine >> connectivity[1];
+            elemLine >> connectivity[2];
+            elemLine >> connectivity[3];
+            inElem = false;
             for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_TETRAHEDRON); i++) {
-              if (ActDisk_Bool[connectivity[i]]) {
-                InElem = true;
+              if (actDiskBool[connectivity[i]]) {
+                inElem = true;
                 break;
               }
             }
-            if (InElem) {
+            if (inElem) {
               for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_TETRAHEDRON); i++) {
-                VolumePoint.push_back(connectivity[i]);
+                volumePoint.push_back(connectivity[i]);
               }
             }
             break;
           case HEXAHEDRON:
-            elem_line >> connectivity[0];
-            elem_line >> connectivity[1];
-            elem_line >> connectivity[2];
-            elem_line >> connectivity[3];
-            elem_line >> connectivity[4];
-            elem_line >> connectivity[5];
-            elem_line >> connectivity[6];
-            elem_line >> connectivity[7];
-            InElem = false;
+            elemLine >> connectivity[0];
+            elemLine >> connectivity[1];
+            elemLine >> connectivity[2];
+            elemLine >> connectivity[3];
+            elemLine >> connectivity[4];
+            elemLine >> connectivity[5];
+            elemLine >> connectivity[6];
+            elemLine >> connectivity[7];
+            inElem = false;
             for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_HEXAHEDRON); i++) {
-              if (ActDisk_Bool[connectivity[i]]) {
-                InElem = true;
+              if (actDiskBool[connectivity[i]]) {
+                inElem = true;
                 break;
               }
             }
-            if (InElem) {
+            if (inElem) {
               for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_HEXAHEDRON); i++) {
-                VolumePoint.push_back(connectivity[i]);
+                volumePoint.push_back(connectivity[i]);
               }
             }
             break;
           case PRISM:
-            elem_line >> connectivity[0];
-            elem_line >> connectivity[1];
-            elem_line >> connectivity[2];
-            elem_line >> connectivity[3];
-            elem_line >> connectivity[4];
-            elem_line >> connectivity[5];
-            InElem = false;
+            elemLine >> connectivity[0];
+            elemLine >> connectivity[1];
+            elemLine >> connectivity[2];
+            elemLine >> connectivity[3];
+            elemLine >> connectivity[4];
+            elemLine >> connectivity[5];
+            inElem = false;
             for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_PRISM); i++) {
-              if (ActDisk_Bool[connectivity[i]]) {
-                InElem = true;
+              if (actDiskBool[connectivity[i]]) {
+                inElem = true;
                 break;
               }
             }
-            if (InElem) {
+            if (inElem) {
               for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_PRISM); i++) {
-                VolumePoint.push_back(connectivity[i]);
+                volumePoint.push_back(connectivity[i]);
               }
             }
             break;
           case PYRAMID:
-            elem_line >> connectivity[0];
-            elem_line >> connectivity[1];
-            elem_line >> connectivity[2];
-            elem_line >> connectivity[3];
-            elem_line >> connectivity[4];
-            InElem = false;
+            elemLine >> connectivity[0];
+            elemLine >> connectivity[1];
+            elemLine >> connectivity[2];
+            elemLine >> connectivity[3];
+            elemLine >> connectivity[4];
+            inElem = false;
             for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_PYRAMID); i++) {
-              if (ActDisk_Bool[connectivity[i]]) {
-                InElem = true;
+              if (actDiskBool[connectivity[i]]) {
+                inElem = true;
                 break;
               }
             }
-            if (InElem) {
+            if (inElem) {
               for (unsigned long i = 0; i < static_cast<unsigned long>(N_POINTS_PYRAMID); i++) {
-                VolumePoint.push_back(connectivity[i]);
+                volumePoint.push_back(connectivity[i]);
               }
             }
             break;
@@ -522,66 +522,66 @@ void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
     }
   }
 
-  mesh_file.close();
+  meshFile.close();
 
   /*--- Compute the CG of the surface ---*/
 
-  Xloc /= su2double(Counter);
-  Yloc /= su2double(Counter);
-  Zloc /= su2double(Counter);
+  xloc /= su2double(counter);
+  yloc /= su2double(counter);
+  zloc /= su2double(counter);
 
   /*--- Sort and remove repeated points from the disk list of points. ---*/
 
   vector<unsigned long>::iterator it;
-  sort(VolumePoint.begin(), VolumePoint.end());
-  it = unique(VolumePoint.begin(), VolumePoint.end());
-  VolumePoint.resize(it - VolumePoint.begin());
-  nPointVolume = VolumePoint.size();
+  sort(volumePoint.begin(), volumePoint.end());
+  it = unique(volumePoint.begin(), volumePoint.end());
+  volumePoint.resize(it - volumePoint.begin());
+  nPointVolume = volumePoint.size();
 
   /*--- Prepare some class data vectors for storage. ---*/
 
-  CoordXVolumePoint.resize(nPointVolume);
-  CoordYVolumePoint.resize(nPointVolume);
-  CoordZVolumePoint.resize(nPointVolume);
-  VolumePoint_Inv.resize(numberOfGlobalPoints);
+  coordXVolumePoint.resize(nPointVolume);
+  coordYVolumePoint.resize(nPointVolume);
+  coordZVolumePoint.resize(nPointVolume);
+  volumePointInv.resize(numberOfGlobalPoints);
 
-  vector<bool> MapVolumePointBool(numberOfGlobalPoints);
+  vector<bool> mapVolumePointBool(numberOfGlobalPoints);
   for (unsigned long iPoint = 0; iPoint < numberOfGlobalPoints; iPoint++) {
-    MapVolumePointBool[iPoint] = false;
+    mapVolumePointBool[iPoint] = false;
   }
 
   for (unsigned long iPoint = 0; iPoint < nPointVolume; iPoint++) {
-    MapVolumePointBool[VolumePoint[iPoint]] = true;
-    VolumePoint_Inv[VolumePoint[iPoint]] = iPoint;
+    mapVolumePointBool[volumePoint[iPoint]] = true;
+    volumePointInv[volumePoint[iPoint]] = iPoint;
   }
 
   /*--- Store the coordinates of all the surface and volume
    points that touch the actuator disk ---*/
 
-  mesh_file.open(meshFilename);
+  meshFile.open(meshFilename);
   FastForwardToMyZone();
 
-  while (getline(mesh_file, text_line)) {
-    position = text_line.find("NPOIN=", 0);
+  while (getline(meshFile, textLine)) {
+    position = textLine.find("NPOIN=", 0);
     if (position != string::npos) {
       for (unsigned long iPoint = 0; iPoint < numberOfGlobalPoints; iPoint++) {
-        getline(mesh_file, text_line);
-        istringstream point_line(text_line);
-        su2double Coords[3] = {0.0, 0.0, 0.0};
+        getline(meshFile, textLine);
+        istringstream pointLine(textLine);
+        su2double coords[3] = {0.0, 0.0, 0.0};
         if (dimension == 2) {
-          point_line >> Coords[0];
-          point_line >> Coords[1];
+          pointLine >> coords[0];
+          pointLine >> coords[1];
         } else {
-          point_line >> Coords[0];
-          point_line >> Coords[1];
-          point_line >> Coords[2];
+          pointLine >> coords[0];
+          pointLine >> coords[1];
+          pointLine >> coords[2];
         }
 
-        if (MapVolumePointBool[iPoint]) {
-          CoordXVolumePoint[VolumePoint_Inv[iPoint]] = Coords[0];
-          CoordYVolumePoint[VolumePoint_Inv[iPoint]] = Coords[1];
+        if (mapVolumePointBool[iPoint]) {
+          coordXVolumePoint[volumePointInv[iPoint]] = coords[0];
+          coordYVolumePoint[volumePointInv[iPoint]] = coords[1];
           if (dimension == 3) {
-            CoordZVolumePoint[VolumePoint_Inv[iPoint]] = Coords[2];
+            coordZVolumePoint[volumePointInv[iPoint]] = coords[2];
           }
         }
       }
@@ -592,8 +592,8 @@ void CSU2ASCIIMeshReaderFVM::SplitActuatorDiskSurface() {
   /* Lastly, increment the total number of points in order to add the
    new repeated points on the actuator disk. We also increment the
    number of markers by one. */
-  numberOfGlobalPoints += ActDiskNewPoints;
+  numberOfGlobalPoints += actDiskNewPoints;
   numberOfMarkers++;
 
-  mesh_file.close();
+  meshFile.close();
 }

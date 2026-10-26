@@ -44,11 +44,11 @@ class CADTElemClass : public CADTBaseClass {
 
   vector<su2double> coorPoints; /*!< \brief Vector, which contains the coordinates
                                             of the points in the ADT. */
-  vector<su2double> BBoxCoor;   /*!< \brief Vector, which contains the coordinates
+  vector<su2double> bBoxCoor;   /*!< \brief Vector, which contains the coordinates
                                             of the bounding boxes of the elements. */
 
-  vector<unsigned short> elemVTK_Type; /*!< \brief Vector, which the type of the elements
-                                                   using the VTK convention. */
+  vector<unsigned short> elemVTKType;  /*!< \brief Vector, which the type of the elements
+                                                    using the VTK convention. */
   vector<unsigned long> nDOFsPerElem;  /*!< \brief Vector, which contains the number of DOFs
                                                    of the elements in the ADT in cumulative
                                                    storage format. */
@@ -61,28 +61,28 @@ class CADTElemClass : public CADTBaseClass {
   vector<int> ranksOfElems;            /*!< \brief Vector, which contains the ranks
                                                    of the elements in the ADT. */
 #ifdef HAVE_OMP
-  vector<vector<CBBoxTargetClass> > BBoxTargets; /*!< \brief Vector, used to store possible bounding box
+  vector<vector<CBBoxTargetClass> > bBoxTargets; /*!< \brief Vector, used to store possible bounding box
                                                              candidates during the nearest element search. */
 #else
-  array<vector<CBBoxTargetClass>, 1> BBoxTargets;
+  array<vector<CBBoxTargetClass>, 1> bBoxTargets;
 #endif
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in]     val_nDim     Number of spatial dimensions of the problem.
-   * \param[in]     val_coor     Coordinates of the local points to be stored in the ADT.
-   * \param[in,out] val_connElem Local connectivity of the elements to be stored in the ADT.
+   * \param[in]     valNDim     Number of spatial dimensions of the problem.
+   * \param[in]     coor     Coordinates of the local points to be stored in the ADT.
+   * \param[in,out] connElem Local connectivity of the elements to be stored in the ADT.
                                  In parallel mode the connectivities are corrected for the
                                  offset in node numbers of the rank.
-   * \param[in]     val_VTKElem  Type of the elements using the VTK convention.
-   * \param[in]     val_markerID Markers of the local elements.
-   * \param[in]     val_elemID   Local element IDs of the elements.
+   * \param[in]     vtkElem  Type of the elements using the VTK convention.
+   * \param[in]     markerID Markers of the local elements.
+   * \param[in]     elemID   Local element IDs of the elements.
    * \param[in]     globalTree   Whether or not a global tree must be built. If false
                                  a local ADT is built.
    */
-  CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coor, vector<unsigned long>& val_connElem,
-                vector<unsigned short>& val_VTKElem, vector<unsigned short>& val_markerID,
-                vector<unsigned long>& val_elemID, const bool globalTree);
+  CADTElemClass(unsigned short valNDim, vector<su2double>& coor, vector<unsigned long>& connElem,
+                vector<unsigned short>& vtkElem, vector<unsigned short>& markerID, vector<unsigned long>& elemID,
+                const bool globalTree);
 
   /*!
    * \brief Function, which determines the element that contains the given coordinate.
@@ -101,8 +101,8 @@ class CADTElemClass : public CADTBaseClass {
   inline bool DetermineContainingElement(const su2double* coor, unsigned short& markerID, unsigned long& elemID,
                                          int& rankID, su2double* parCoor, su2double* weightsInterpol) {
     const auto iThread = omp_get_thread_num();
-    return DetermineContainingElement_impl(FrontLeaves[iThread], FrontLeavesNew[iThread], coor, markerID, elemID,
-                                           rankID, parCoor, weightsInterpol);
+    return DetermineContainingElementImpl(frontLeaves[iThread], frontLeavesNew[iThread], coor, markerID, elemID, rankID,
+                                          parCoor, weightsInterpol);
   }
 
   /*!
@@ -118,8 +118,8 @@ class CADTElemClass : public CADTBaseClass {
   inline void DetermineNearestElement(const su2double* coor, su2double& dist, unsigned short& markerID,
                                       unsigned long& elemID, int& rankID) {
     const auto iThread = omp_get_thread_num();
-    DetermineNearestElement_impl(BBoxTargets[iThread], FrontLeaves[iThread], FrontLeavesNew[iThread], coor, dist,
-                                 markerID, elemID, rankID);
+    DetermineNearestElementImpl(bBoxTargets[iThread], frontLeaves[iThread], frontLeavesNew[iThread], coor, dist,
+                                markerID, elemID, rankID);
   }
 
  private:
@@ -127,17 +127,17 @@ class CADTElemClass : public CADTBaseClass {
    * \brief Implementation of DetermineContainingElement.
    * \note Working variables (first two) passed explicitly for thread safety.
    */
-  bool DetermineContainingElement_impl(vector<unsigned long>& frontLeaves, vector<unsigned long>& frontLeavesNew,
-                                       const su2double* coor, unsigned short& markerID, unsigned long& elemID,
-                                       int& rankID, su2double* parCoor, su2double* weightsInterpol) const;
+  bool DetermineContainingElementImpl(vector<unsigned long>& frontLeaves, vector<unsigned long>& frontLeavesNew,
+                                      const su2double* coor, unsigned short& markerID, unsigned long& elemID,
+                                      int& rankID, su2double* parCoor, su2double* weightsInterpol) const;
 
   /*!
    * \brief Implementation of DetermineNearestElement.
    * \note Working variables (first three) passed explicitly for thread safety.
    */
-  void DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxTargets, vector<unsigned long>& frontLeaves,
-                                    vector<unsigned long>& frontLeavesNew, const su2double* coor, su2double& dist,
-                                    unsigned short& markerID, unsigned long& elemID, int& rankID) const;
+  void DetermineNearestElementImpl(vector<CBBoxTargetClass>& bBoxTargets, vector<unsigned long>& frontLeaves,
+                                   vector<unsigned long>& frontLeavesNew, const su2double* coor, su2double& dist,
+                                   unsigned short& markerID, unsigned long& elemID, int& rankID) const;
 
   /*!
    * \brief Function, which checks whether or not the given coordinate is

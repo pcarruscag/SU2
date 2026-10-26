@@ -36,27 +36,27 @@
  * \ingroup ConvDiscr
  * \author S. Copeland
  */
-class CUpwMSW_Flow final : public CNumerics {
+class CUpwMSWFlow final : public CNumerics {
 private:
   static constexpr auto MAXNVAR = MAXNDIM + 2;
 
   const su2double alpha;
-  const bool dynamic_grid;
+  const bool dynamicGrid;
 
-  su2double buf_Jacobian_i[MAXNVAR * MAXNVAR], buf_Jacobian_j[MAXNVAR * MAXNVAR];
-  su2double* Jacobian_i[MAXNVAR]; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double* Jacobian_j[MAXNVAR]; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double bufJacobianI[MAXNVAR * MAXNVAR], bufJacobianJ[MAXNVAR * MAXNVAR];
+  su2double* jacobianI[MAXNVAR]; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double* jacobianJ[MAXNVAR]; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
-  su2double Fc[MAXNVAR];
+  su2double fc[MAXNVAR];
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwMSW_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwMSWFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.

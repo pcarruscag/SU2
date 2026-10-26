@@ -31,118 +31,118 @@
 #include "../../include/solvers/CFEASolver.hpp"
 #include "../../include/output/COutput.hpp"
 
-CDiscAdjFEAIteration::CDiscAdjFEAIteration(const CConfig *config) : CIteration(config), CurrentRecording(NONE) {
+CDiscAdjFEAIteration::CDiscAdjFEAIteration(const CConfig *config) : CIteration(config), currentRecording(NONE) {
   SU2_ZONE_SCOPED
-  if (config->GetWeakly_Coupled_Heat()) {
-    DiscAdjHeatIteration = new CDiscAdjHeatIteration(config);
+  if (config->GetWeaklyCoupledHeat()) {
+    discAdjHeatIteration = new CDiscAdjHeatIteration(config);
   }
 }
 
 CDiscAdjFEAIteration::~CDiscAdjFEAIteration() {
   SU2_ZONE_SCOPED
-  delete DiscAdjHeatIteration;
+  delete discAdjHeatIteration;
 }
 
 void CDiscAdjFEAIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                       CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                      CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                      CFreeFormDefBox*** FFDBox, unsigned short iZone, unsigned short iInst) {
+                                      CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                      CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   auto solvers0 = solver[iZone][iInst][MESH_0];
   auto geometry0 = geometry[iZone][iInst][MESH_0];
   auto dirNodes = solvers0[FEA_SOL]->GetNodes();
   auto adjNodes = solvers0[ADJFEA_SOL]->GetNodes();
 
-  auto StoreDirectSolution = [&]() {
+  auto storeDirectSolution = [&]() {
     for (auto iPoint = 0ul; iPoint < geometry0->GetnPoint(); iPoint++) {
-      adjNodes->SetSolution_Direct(iPoint, dirNodes->GetSolution(iPoint));
+      adjNodes->SetSolutionDirect(iPoint, dirNodes->GetSolution(iPoint));
     }
   };
 
   /*--- For the dynamic adjoint, load direct solutions from restart files.
    * For steady, store the direct solution to be able to reset it later. ---*/
 
-  if (config[iZone]->GetTime_Domain()) {
-    const int TimeIter = config[iZone]->GetTimeIter();
-    const int Direct_Iter = SU2_TYPE::Int(config[iZone]->GetUnst_AdjointIter()) - TimeIter - 1;
+  if (config[iZone]->GetTimeDomain()) {
+    const int timeIter = config[iZone]->GetTimeIter();
+    const int directIter = SU2_TYPE::Int(config[iZone]->GetUnstAdjointIter()) - timeIter - 1;
 
     /*--- We need the already converged solution at timesteps n and n-1. On the first
      * adjoint time step we load both, then n-1 becomes "n" and we only load n-2. ---*/
 
-    if (TimeIter > 0) {
+    if (timeIter > 0) {
       /*--- Save n-1 to become n. ---*/
       for (auto iPoint = 0ul; iPoint < geometry0->GetnPoint(); iPoint++) {
-        adjNodes->SetSolution_Direct(iPoint, dirNodes->GetSolution_time_n(iPoint));
+        adjNodes->SetSolutionDirect(iPoint, dirNodes->GetSolutionTimeN(iPoint));
       }
     }
 
     /*--- Load solution at timestep n-1 and push back to correct array. ---*/
 
-    LoadDynamic_Solution(geometry, solver, config, iZone, iInst, Direct_Iter - 1);
-    dirNodes->Set_Solution_time_n();
+    LoadDynamicSolution(geometry, solver, config, iZone, iInst, directIter - 1);
+    dirNodes->SetSolutionTimeN();
 
     /*--- Load or set solution at timestep n. ---*/
 
-    if (TimeIter == 0) {
-      LoadDynamic_Solution(geometry, solver, config, iZone, iInst, Direct_Iter);
-      StoreDirectSolution();
+    if (timeIter == 0) {
+      LoadDynamicSolution(geometry, solver, config, iZone, iInst, directIter);
+      storeDirectSolution();
     } else {
       /*--- Set n-1 as n. ---*/
       for (auto iPoint = 0ul; iPoint < geometry0->GetnPoint(); iPoint++)
         for (auto iVar = 0u; iVar < solvers0[ADJFEA_SOL]->GetnVar(); iVar++)
-          dirNodes->SetSolution(iPoint, iVar, adjNodes->GetSolution_Direct(iPoint)[iVar]);
+          dirNodes->SetSolution(iPoint, iVar, adjNodes->GetSolutionDirect(iPoint)[iVar]);
     }
 
   } else {
     /*--- Steady. ---*/
-    StoreDirectSolution();
+    storeDirectSolution();
   }
 
   solvers0[ADJFEA_SOL]->Preprocessing(geometry0, solvers0, config[iZone], MESH_0, 0, RUNTIME_ADJFEA_SYS, false);
 
-  if (DiscAdjHeatIteration) {
-    DiscAdjHeatIteration->Preprocess(output, integration, geometry, solver, numerics, config, surface_movement,
-                                     grid_movement, FFDBox, iZone, iInst);
+  if (discAdjHeatIteration) {
+    discAdjHeatIteration->Preprocess(output, integration, geometry, solver, numerics, config, surfaceMovement,
+                                     gridMovement, ffdBox, iZone, iInst);
   }
 }
 
-void CDiscAdjFEAIteration::LoadDynamic_Solution(CGeometry**** geometry, CSolver***** solver, CConfig** config,
+void CDiscAdjFEAIteration::LoadDynamicSolution(CGeometry**** geometry, CSolver***** solver, CConfig** config,
                                                 unsigned short iZone, unsigned short iInst,
-                                                int val_DirectIter) {
+                                                int directIter) {
   SU2_ZONE_SCOPED
   /*--- Set to false to prevent updating Solution_time_n when loading primal solutions of unsteady cases. ---*/
-  const bool update_geo = false;
+  const bool updateGeo = false;
   auto*** solvers = solver[iZone][iInst];
 
-  if (val_DirectIter >= 0) {
+  if (directIter >= 0) {
     if (rank == MASTER_NODE && iZone == ZONE_0)
-      cout << " Loading FEA solution from direct iteration " << val_DirectIter << ".\n";
-    solvers[MESH_0][FEA_SOL]->LoadRestart(geometry[iZone][iInst], solvers, config[iZone], val_DirectIter, update_geo);
+      cout << " Loading FEA solution from direct iteration " << directIter << ".\n";
+    solvers[MESH_0][FEA_SOL]->LoadRestart(geometry[iZone][iInst], solvers, config[iZone], directIter, updateGeo);
   } else {
     /*--- If there is no solution file we set the initial conditions. ---*/
     if (rank == MASTER_NODE && iZone == ZONE_0)
-      cout << " Setting static conditions at direct iteration " << val_DirectIter << ".\n";
-    solvers[MESH_0][FEA_SOL]->SetInitialCondition(geometry[iZone][iInst], solvers, config[iZone], val_DirectIter);
+      cout << " Setting static conditions at direct iteration " << directIter << ".\n";
+    solvers[MESH_0][FEA_SOL]->SetInitialCondition(geometry[iZone][iInst], solvers, config[iZone], directIter);
   }
 }
 
 void CDiscAdjFEAIteration::IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                                          unsigned short iZone, unsigned short iInst, bool CrossTerm) {
+                                          unsigned short iZone, unsigned short iInst, bool crossTerm) {
   SU2_ZONE_SCOPED
 
   /*--- Extract the adjoints of the conservative input variables and store them for the next iteration ---*/
   for (const auto iSol : {ADJFEA_SOL, ADJHEAT_SOL}) {
     if (auto* sol = solver[iZone][iInst][MESH_0][iSol]; sol != nullptr) {
-      sol->ExtractAdjoint_Solution(geometry[iZone][iInst][MESH_0], config[iZone], CrossTerm);
-      sol->ExtractAdjoint_Variables(geometry[iZone][iInst][MESH_0], config[iZone]);
+      sol->ExtractAdjointSolution(geometry[iZone][iInst][MESH_0], config[iZone], crossTerm);
+      sol->ExtractAdjointVariables(geometry[iZone][iInst][MESH_0], config[iZone]);
     }
   }
 }
 
 void CDiscAdjFEAIteration::RegisterInput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
-                                         unsigned short iZone, unsigned short iInst, RECORDING kind_recording) {
+                                         unsigned short iZone, unsigned short iInst, RECORDING kindRecording) {
   SU2_ZONE_SCOPED
-  if (kind_recording != RECORDING::MESH_COORDS) {
+  if (kindRecording != RECORDING::MESH_COORDS) {
     for (const auto iSol : {ADJFEA_SOL, ADJHEAT_SOL}) {
       if (auto* sol = solver[iZone][iInst][MESH_0][iSol]; sol != nullptr) {
         sol->RegisterSolution(geometry[iZone][iInst][MESH_0], config[iZone]);
@@ -162,92 +162,92 @@ void CDiscAdjFEAIteration::RegisterInput(CSolver***** solver, CGeometry**** geom
 
 void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics,
                                            CConfig** config, unsigned short iZone, unsigned short iInst,
-                                           RECORDING kind_recording) {
+                                           RECORDING kindRecording) {
   SU2_ZONE_SCOPED
-  if (DiscAdjHeatIteration) {
-    DiscAdjHeatIteration->SetDependencies(solver, geometry, numerics, config, iZone, iInst, kind_recording);
+  if (discAdjHeatIteration) {
+    discAdjHeatIteration->SetDependencies(solver, geometry, numerics, config, iZone, iInst, kindRecording);
   }
 
-  auto dir_solver = solver[iZone][iInst][MESH_0][FEA_SOL];
-  auto adj_solver = solver[iZone][iInst][MESH_0][ADJFEA_SOL];
-  auto structural_geometry = geometry[iZone][iInst][MESH_0];
-  auto structural_numerics = numerics[iZone][iInst][MESH_0][FEA_SOL];
+  auto dirSolver = solver[iZone][iInst][MESH_0][FEA_SOL];
+  auto adjSolver = solver[iZone][iInst][MESH_0][ADJFEA_SOL];
+  auto structuralGeometry = geometry[iZone][iInst][MESH_0];
+  auto structuralNumerics = numerics[iZone][iInst][MESH_0][FEA_SOL];
 
   /*--- Some numerics are only instanciated under these conditions ---*/
-  const bool fsi = config[iZone]->GetFSI_Simulation() || config[iZone]->GetMultizone_Problem();
-  const bool nonlinear = config[iZone]->GetGeometricConditions() == STRUCT_DEFORMATION::LARGE;
-  const bool de_effects = config[iZone]->GetDE_Effects() && nonlinear;
-  const bool element_based = dir_solver->IsElementBased() && nonlinear;
+  const bool fsi = config[iZone]->GetFSISimulation() || config[iZone]->GetMultizoneProblem();
+  const bool nonlinear = config[iZone]->GetGeometricConditions() == StructDeformation::LARGE;
+  const bool deEffects = config[iZone]->GetDEEffects() && nonlinear;
+  const bool elementBased = dirSolver->IsElementBased() && nonlinear;
 
   SU2_OMP_PARALLEL
   {
 
   const int thread = omp_get_thread_num();
   const int offset = thread*MAX_TERMS;
-  const int fea_term = FEA_TERM+offset;
-  const int mat_nhcomp = MAT_NHCOMP+offset;
-  const int mat_idealde = MAT_IDEALDE+offset;
-  const int mat_knowles = MAT_KNOWLES+offset;
-  const int de_term = DE_TERM+offset;
+  const int feaTerm = FEA_TERM+offset;
+  const int matNhcomp = MAT_NHCOMP+offset;
+  const int matIdealde = MAT_IDEALDE+offset;
+  const int matKnowles = MAT_KNOWLES+offset;
+  const int deTerm = DE_TERM+offset;
 
   for (unsigned short iProp = 0; iProp < config[iZone]->GetnElasticityMat(); iProp++) {
-    su2double E = adj_solver->GetVal_Young(iProp);
-    su2double nu = adj_solver->GetVal_Poisson(iProp);
-    su2double rho = adj_solver->GetVal_Rho(iProp);
-    su2double rhoDL = adj_solver->GetVal_Rho_DL(iProp);
+    su2double e = adjSolver->GetValYoung(iProp);
+    su2double nu = adjSolver->GetValPoisson(iProp);
+    su2double rho = adjSolver->GetValRho(iProp);
+    su2double rhoDL = adjSolver->GetValRhoDL(iProp);
 
     /*--- Add dependencies for E and Nu ---*/
 
-    structural_numerics[fea_term]->SetMaterial_Properties(iProp, E, nu);
+    structuralNumerics[feaTerm]->SetMaterialProperties(iProp, e, nu);
 
     /*--- Add dependencies for Rho and Rho_DL ---*/
 
-    structural_numerics[fea_term]->SetMaterial_Density(iProp, rho, rhoDL);
+    structuralNumerics[feaTerm]->SetMaterialDensity(iProp, rho, rhoDL);
 
     /*--- Add dependencies for element-based simulations. ---*/
 
-    if (element_based) {
+    if (elementBased) {
       /*--- Neo Hookean Compressible ---*/
-      structural_numerics[mat_nhcomp]->SetMaterial_Properties(iProp, E, nu);
-      structural_numerics[mat_nhcomp]->SetMaterial_Density(iProp, rho, rhoDL);
+      structuralNumerics[matNhcomp]->SetMaterialProperties(iProp, e, nu);
+      structuralNumerics[matNhcomp]->SetMaterialDensity(iProp, rho, rhoDL);
 
       /*--- Ideal DE ---*/
-      structural_numerics[mat_idealde]->SetMaterial_Properties(iProp, E, nu);
-      structural_numerics[mat_idealde]->SetMaterial_Density(iProp, rho, rhoDL);
+      structuralNumerics[matIdealde]->SetMaterialProperties(iProp, e, nu);
+      structuralNumerics[matIdealde]->SetMaterialDensity(iProp, rho, rhoDL);
 
       /*--- Knowles ---*/
-      structural_numerics[mat_knowles]->SetMaterial_Properties(iProp, E, nu);
-      structural_numerics[mat_knowles]->SetMaterial_Density(iProp, rho, rhoDL);
+      structuralNumerics[matKnowles]->SetMaterialProperties(iProp, e, nu);
+      structuralNumerics[matKnowles]->SetMaterialDensity(iProp, rho, rhoDL);
     }
   }
 
-  if (de_effects) {
-    for (unsigned short iEField = 0; iEField < adj_solver->GetnEField(); iEField++) {
-      structural_numerics[fea_term]->Set_ElectricField(iEField, adj_solver->GetVal_EField(iEField));
-      structural_numerics[de_term]->Set_ElectricField(iEField, adj_solver->GetVal_EField(iEField));
+  if (deEffects) {
+    for (unsigned short iEField = 0; iEField < adjSolver->GetnEField(); iEField++) {
+      structuralNumerics[feaTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
+      structuralNumerics[deTerm]->SetElectricField(iEField, adjSolver->GetValEField(iEField));
     }
   }
 
   /*--- Add dependencies for element-based simulations. ---*/
 
-  switch (config[iZone]->GetDV_FEA()) {
+  switch (config[iZone]->GetDVFEA()) {
     case YOUNG_MODULUS:
     case POISSON_RATIO:
     case DENSITY_VAL:
     case DEAD_WEIGHT:
     case ELECTRIC_FIELD:
 
-      for (unsigned short iDV = 0; iDV < adj_solver->GetnDVFEA(); iDV++) {
-        su2double dvfea = adj_solver->GetVal_DVFEA(iDV);
+      for (unsigned short iDV = 0; iDV < adjSolver->GetnDVFEA(); iDV++) {
+        su2double dvfea = adjSolver->GetValDVFEA(iDV);
 
-        structural_numerics[fea_term]->Set_DV_Val(iDV, dvfea);
+        structuralNumerics[feaTerm]->SetDVVal(iDV, dvfea);
 
-        if (de_effects) structural_numerics[de_term]->Set_DV_Val(iDV, dvfea);
+        if (deEffects) structuralNumerics[deTerm]->SetDVVal(iDV, dvfea);
 
-        if (element_based) {
-          structural_numerics[mat_nhcomp]->Set_DV_Val(iDV, dvfea);
-          structural_numerics[mat_idealde]->Set_DV_Val(iDV, dvfea);
-          structural_numerics[mat_knowles]->Set_DV_Val(iDV, dvfea);
+        if (elementBased) {
+          structuralNumerics[matNhcomp]->SetDVVal(iDV, dvfea);
+          structuralNumerics[matIdealde]->SetDVVal(iDV, dvfea);
+          structuralNumerics[matKnowles]->SetDVVal(iDV, dvfea);
         }
       }
       break;
@@ -255,11 +255,11 @@ void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** ge
 
   /*--- MPI dependencies. ---*/
 
-  dir_solver->InitiateComms(structural_geometry, config[iZone], MPI_QUANTITIES::SOLUTION_FEA);
-  dir_solver->CompleteComms(structural_geometry, config[iZone], MPI_QUANTITIES::SOLUTION_FEA);
+  dirSolver->InitiateComms(structuralGeometry, config[iZone], MpiQuantities::SOLUTION_FEA);
+  dirSolver->CompleteComms(structuralGeometry, config[iZone], MpiQuantities::SOLUTION_FEA);
 
-  structural_geometry->InitiateComms(structural_geometry, config[iZone], MPI_QUANTITIES::COORDINATES);
-  structural_geometry->CompleteComms(structural_geometry, config[iZone], MPI_QUANTITIES::COORDINATES);
+  structuralGeometry->InitiateComms(structuralGeometry, config[iZone], MpiQuantities::COORDINATES);
+  structuralGeometry->CompleteComms(structuralGeometry, config[iZone], MpiQuantities::COORDINATES);
 
   }
   END_SU2_OMP_PARALLEL
@@ -267,18 +267,18 @@ void CDiscAdjFEAIteration::SetDependencies(CSolver***** solver, CGeometry**** ge
   /*--- FSI specific dependencies. ---*/
   if (fsi) {
     /*--- Set relation between solution and predicted displacements, which are the transferred ones. ---*/
-    dir_solver->PredictStruct_Displacement(structural_geometry, config[iZone]);
+    dirSolver->PredictStructDisplacement(structuralGeometry, config[iZone]);
   }
 
   /*--- Topology optimization dependencies. ---*/
 
   /*--- We only differentiate wrt to this variable in the adjoint secondary recording. ---*/
-  if (config[iZone]->GetTopology_Optimization() && (kind_recording == RECORDING::MESH_COORDS)) {
+  if (config[iZone]->GetTopologyOptimization() && (kindRecording == RECORDING::MESH_COORDS)) {
     /*--- The filter may require the volumes of the elements. ---*/
-    structural_geometry->SetElemVolume();
+    structuralGeometry->SetElemVolume();
     /// TODO: Ideally there would be a way to capture this dependency without the `static_cast`, but
     ///       making it a virtual method of CSolver does not feel "right" as its purpose could be confused.
-    static_cast<CFEASolver*>(dir_solver)->FilterElementDensities(structural_geometry, config[iZone]);
+    static_cast<CFEASolver*>(dirSolver)->FilterElementDensities(structuralGeometry, config[iZone]);
   }
 
 }
@@ -303,7 +303,7 @@ void CDiscAdjFEAIteration::InitializeAdjoint(CSolver***** solver, CGeometry**** 
   AD::BeginUseAdjoints();
   for (const auto iSol : {ADJFEA_SOL, ADJHEAT_SOL}) {
     if (auto* sol = solver[iZone][iInst][MESH_0][iSol]; sol != nullptr) {
-      sol->SetAdjoint_Output(geometry[iZone][iInst][MESH_0], config[iZone]);
+      sol->SetAdjointOutput(geometry[iZone][iInst][MESH_0], config[iZone]);
     }
   }
   AD::EndUseAdjoints();
@@ -311,8 +311,8 @@ void CDiscAdjFEAIteration::InitializeAdjoint(CSolver***** solver, CGeometry**** 
 
 bool CDiscAdjFEAIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                    CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                   CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                   CFreeFormDefBox*** FFDBox, unsigned short iZone, unsigned short iInst) {
+                                   CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                   CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   /*--- Write the convergence history (only screen output) ---*/
 
@@ -325,30 +325,30 @@ bool CDiscAdjFEAIteration::Monitor(COutput* output, CIntegration**** integration
 
 void CDiscAdjFEAIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                        CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                       CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                       CFreeFormDefBox*** FFDBox, unsigned short iZone, unsigned short iInst) {
+                                       CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                       CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   auto solvers0 = solver[iZone][iInst][MESH_0];
 
   // TEST: for implementation of python framework in standalone structural problems
-  if (config[iZone]->GetAdvanced_FEAElementBased() && (rank == MASTER_NODE)) {
+  if (config[iZone]->GetAdvancedFEAElementBased() && (rank == MASTER_NODE)) {
     /*--- Header of the temporary output file ---*/
-    ofstream myfile_res;
+    ofstream myfileRes;
     bool outputDVFEA = true;
 
-    switch (config[iZone]->GetDV_FEA()) {
+    switch (config[iZone]->GetDVFEA()) {
       case YOUNG_MODULUS:
-        myfile_res.open("grad_young.opt");
+        myfileRes.open("grad_young.opt");
         break;
       case POISSON_RATIO:
-        myfile_res.open("grad_poisson.opt");
+        myfileRes.open("grad_poisson.opt");
         break;
       case DENSITY_VAL:
       case DEAD_WEIGHT:
-        myfile_res.open("grad_density.opt");
+        myfileRes.open("grad_density.opt");
         break;
       case ELECTRIC_FIELD:
-        myfile_res.open("grad_efield.opt");
+        myfileRes.open("grad_efield.opt");
         break;
       default:
         outputDVFEA = false;
@@ -357,12 +357,12 @@ void CDiscAdjFEAIteration::Postprocess(COutput* output, CIntegration**** integra
 
     if (outputDVFEA) {
       const auto nDV = solvers0[ADJFEA_SOL]->GetnDVFEA();
-      myfile_res << "INDEX\tGRAD\n";
-      myfile_res.precision(15);
+      myfileRes << "INDEX\tGRAD\n";
+      myfileRes.precision(15);
 
       for (auto iDV = 0u; iDV < nDV; iDV++) {
-        myfile_res << iDV << "\t";
-        myfile_res << scientific << solvers0[ADJFEA_SOL]->GetTotal_Sens_DVFEA(iDV) << "\n";
+        myfileRes << iDV << "\t";
+        myfileRes << scientific << solvers0[ADJFEA_SOL]->GetTotalSensDVFEA(iDV) << "\n";
       }
     }
   }

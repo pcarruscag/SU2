@@ -60,7 +60,7 @@ bool CPointFEM::operator==(const CPointFEM& other) const {
 void CVolumeElementFEM::GetCornerPointsAllFaces(unsigned short& numFaces, unsigned short nPointsPerFace[],
                                                 unsigned long faceConn[6][4]) {
   /*--- Get the corner connectivities of the faces, local to the element. ---*/
-  CPrimalGridFEM::GetLocalCornerPointsAllFaces(VTK_Type, nPolyGrid, nDOFsGrid, numFaces, nPointsPerFace, faceConn);
+  CPrimalGridFEM::GetLocalCornerPointsAllFaces(vtkType, nPolyGrid, nDOFsGrid, numFaces, nPointsPerFace, faceConn);
 
   /*--- Convert the local values of faceConn to global values. ---*/
   for (unsigned short i = 0; i < numFaces; ++i) {
@@ -85,7 +85,7 @@ bool CInternalFaceElementFEM::operator<(const CInternalFaceElementFEM& other) co
 
 void CSurfaceElementFEM::GetCornerPointsFace(unsigned short& nPointsPerFace, unsigned long faceConn[]) {
   /*--- Get the corner connectivities of the face, local to the element. ---*/
-  CPrimalGridBoundFEM::GetLocalCornerPointsFace(VTK_Type, nPolyGrid, nDOFsGrid, nPointsPerFace, faceConn);
+  CPrimalGridBoundFEM::GetLocalCornerPointsFace(vtkType, nPolyGrid, nDOFsGrid, nPointsPerFace, faceConn);
 
   /*--- Convert the local values of faceConn to global values. ---*/
   for (unsigned short j = 0; j < nPointsPerFace; ++j) {
@@ -99,8 +99,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
   blasFunctions = new CBlasStructure;
 
   /*--- Define the linear partitioning of the elements. ---*/
-  Global_nElem = geometry->GetGlobal_nElem();
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  globalNElem = geometry->GetGlobalNElem();
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /*--- The new FEM mesh class has the same problem dimension/zone. ---*/
   nDim = geometry->GetnDim();
@@ -111,10 +111,9 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
   /*--- and must be generalized later. As this number is also needed   ---*/
   /*--- in the solver, it is worthwhile to create a separate function  ---*/
   /*--- for this purpose.                                              ---*/
-  MAIN_SOLVER Kind_Solver = config->GetKind_Solver();
-  const bool compressible = (Kind_Solver == MAIN_SOLVER::FEM_EULER) ||
-                            (Kind_Solver == MAIN_SOLVER::FEM_NAVIER_STOKES) || (Kind_Solver == MAIN_SOLVER::FEM_RANS) ||
-                            (Kind_Solver == MAIN_SOLVER::FEM_LES);
+  MainSolver kindSolver = config->GetKindSolver();
+  const bool compressible = (kindSolver == MainSolver::FEM_EULER) || (kindSolver == MainSolver::FEM_NAVIER_STOKES) ||
+                            (kindSolver == MainSolver::FEM_RANS) || (kindSolver == MainSolver::FEM_LES);
 
   unsigned short nVar;
   if (compressible)
@@ -165,18 +164,18 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 #ifdef HAVE_MPI
   vector<int> sizeRecv(size, 1);
 
-  SU2_MPI::Reduce_scatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 #endif
 
   /*--- Loop over the local elements to fill the communication buffers with element data. ---*/
   for (unsigned long i = 0; i < geometry->GetnElem(); ++i) {
     int ind = static_cast<int>(geometry->elem[i]->GetColor());
-    map<int, int>::const_iterator MI = rankToIndCommBuf.find(ind);
-    ind = MI->second;
+    map<int, int>::const_iterator mi = rankToIndCommBuf.find(ind);
+    ind = mi->second;
 
     ++longSendBuf[ind][0]; /* The number of elements in the buffers must be incremented. */
 
-    shortSendBuf[ind].push_back(geometry->elem[i]->GetVTK_Type());
+    shortSendBuf[ind].push_back(geometry->elem[i]->GetVTKType());
     shortSendBuf[ind].push_back(geometry->elem[i]->GetNPolyGrid());
     shortSendBuf[ind].push_back(geometry->elem[i]->GetNPolySol());
     shortSendBuf[ind].push_back(geometry->elem[i]->GetNDOFsGrid());
@@ -192,7 +191,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       longSendBuf[ind].push_back(geometry->elem[i]->GetNode(j));
 
     for (unsigned short j = 0; j < geometry->elem[i]->GetnFaces(); ++j)
-      longSendBuf[ind].push_back(geometry->elem[i]->GetNeighbor_Elements(j));
+      longSendBuf[ind].push_back(geometry->elem[i]->GetNeighborElements(j));
 
     for (unsigned short j = 0; j < geometry->elem[i]->GetnFaces(); ++j) {
       shortSendBuf[ind].push_back(geometry->elem[i]->GetPeriodicIndex(j));
@@ -231,12 +230,12 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
     /*--- Copy the coordinates to doubleSendBuf. ---*/
     for (unsigned long j = 0; j < nodeIDs.size(); ++j) {
-      map<unsigned long, unsigned long>::const_iterator LMI;
-      LMI = globalPointIDToLocalInd.find(nodeIDs[j]);
+      map<unsigned long, unsigned long>::const_iterator lmi;
+      lmi = globalPointIDToLocalInd.find(nodeIDs[j]);
 
-      if (LMI == globalPointIDToLocalInd.end()) SU2_MPI::Error("Entry not found in map", CURRENT_FUNCTION);
+      if (lmi == globalPointIDToLocalInd.end()) SU2_MPI::Error("Entry not found in map", CURRENT_FUNCTION);
 
-      unsigned long ind = LMI->second;
+      unsigned long ind = lmi->second;
       for (unsigned short l = 0; l < nDim; ++l) doubleSendBuf[i].push_back(geometry->nodes->GetCoord(ind, l));
     }
   }
@@ -253,7 +252,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     }
 
     /* Loop over the local boundary elements in geometry for this marker. */
-    for (unsigned long i = 0; i < geometry->GetnElem_Bound(iMarker); ++i) {
+    for (unsigned long i = 0; i < geometry->GetnElemBound(iMarker); ++i) {
       /* Determine the local ID of the corresponding domain element. */
       unsigned long elemID =
           geometry->bound[iMarker][i]->GetDomainElement() - elemPartitioner.GetFirstIndexOnRank(rank);
@@ -262,8 +261,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
          That is the same as its corresponding domain element.
          Update the corresponding index in longSendBuf. */
       int ind = static_cast<int>(geometry->elem[elemID]->GetColor());
-      const auto MI = rankToIndCommBuf.find(ind);
-      ind = MI->second;
+      const auto mi = rankToIndCommBuf.find(ind);
+      ind = mi->second;
 
       ++longSendBuf[ind][indLongBuf[ind]];
 
@@ -272,7 +271,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       const unsigned long* donors = geometry->bound[iMarker][i]->GetDonorsWallFunctions();
 
       /* Store the data for this boundary element in the communication buffers. */
-      shortSendBuf[ind].push_back(geometry->bound[iMarker][i]->GetVTK_Type());
+      shortSendBuf[ind].push_back(geometry->bound[iMarker][i]->GetVTKType());
       shortSendBuf[ind].push_back(geometry->bound[iMarker][i]->GetNPolyGrid());
       shortSendBuf[ind].push_back(geometry->bound[iMarker][i]->GetNDOFsGrid());
       shortSendBuf[ind].push_back(nDonors);
@@ -295,16 +294,16 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
   /*--- Communicate the data to the correct ranks. Make a distinction
         between parallel and sequential mode.    ---*/
-  map<int, int>::const_iterator MI;
+  map<int, int>::const_iterator mi;
 
 #ifdef HAVE_MPI
 
   /*--- Parallel mode. Send all the data using non-blocking sends. ---*/
   vector<SU2_MPI::Request> commReqs(3 * nRankSend);
-  MI = rankToIndCommBuf.begin();
+  mi = rankToIndCommBuf.begin();
 
-  for (int i = 0; i < nRankSend; ++i, ++MI) {
-    int dest = MI->first;
+  for (int i = 0; i < nRankSend; ++i, ++mi) {
+    int dest = mi->first;
     SU2_MPI::Isend(shortSendBuf[i].data(), shortSendBuf[i].size(), MPI_SHORT, dest, dest, SU2_MPI::GetComm(),
                    &commReqs[3 * i]);
     SU2_MPI::Isend(longSendBuf[i].data(), longSendBuf[i].size(), MPI_LONG, dest, dest + 1, SU2_MPI::GetComm(),
@@ -322,7 +321,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_SHORT, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_SHORT, &sizeMess);
 
     /* Allocate the memory for the short receive buffer and receive the message. */
     shortRecvBuf[i].resize(sizeMess);
@@ -331,14 +330,14 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     /* Block until the corresponding message with longs arrives, determine
        its size, allocate the memory and receive the message. */
     SU2_MPI::Probe(source, rank + 1, SU2_MPI::GetComm(), &status);
-    SU2_MPI::Get_count(&status, MPI_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_LONG, &sizeMess);
     longRecvBuf[i].resize(sizeMess);
 
     SU2_MPI::Recv(longRecvBuf[i].data(), sizeMess, MPI_LONG, source, rank + 1, SU2_MPI::GetComm(), &status);
 
     /* Idem for the message with doubles. */
     SU2_MPI::Probe(source, rank + 2, SU2_MPI::GetComm(), &status);
-    SU2_MPI::Get_count(&status, MPI_DOUBLE, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_DOUBLE, &sizeMess);
     doubleRecvBuf[i].resize(sizeMess);
 
     SU2_MPI::Recv(doubleRecvBuf[i].data(), sizeMess, MPI_DOUBLE, source, rank + 2, SU2_MPI::GetComm(), &status);
@@ -370,8 +369,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
   /*--- Allocate the memory for the number of elements for every boundary
         marker and initialize them to zero.     ---*/
-  nElem_Bound = new unsigned long[nMarker];
-  for (unsigned short i = 0; i < nMarker; ++i) nElem_Bound[i] = 0;
+  nElemBound = new unsigned long[nMarker];
+  for (unsigned short i = 0; i < nMarker; ++i) nElemBound[i] = 0;
 
   /*--- Determine the global element ID's of the elements stored on this rank.
         Sort them in increasing order, such that an easy search can be done.
@@ -401,7 +400,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     for (unsigned iMarker = 0; iMarker < nMarker; ++iMarker) {
       long nBoundElemThisRank = longRecvBuf[i][indL];
       ++indL;
-      nElem_Bound[iMarker] += nBoundElemThisRank;
+      nElemBound[iMarker] += nBoundElemThisRank;
 
       for (long j = 0; j < nBoundElemThisRank; ++j) {
         short nDOFsBoundElem = shortRecvBuf[i][indS + 2];
@@ -429,24 +428,23 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     unsigned long indL = 1, indS = 0;
     for (long j = 0; j < longRecvBuf[i][0]; ++j) {
       unsigned long globalID = longRecvBuf[i][indL];
-      unsigned short VTK_Type = shortRecvBuf[i][indS];
+      unsigned short vtkType = shortRecvBuf[i][indS];
       unsigned short nPolySol = shortRecvBuf[i][indS + 2];
       unsigned short nDOFsGrid = shortRecvBuf[i][indS + 3];
       unsigned short nFaces = shortRecvBuf[i][indS + 5];
       unsigned short timeLevel = shortRecvBuf[i][indS + 6];
-      bool JacConstant = (bool)shortRecvBuf[i][indS + 7];
+      bool jacConstant = (bool)shortRecvBuf[i][indS + 7];
       bool commSol = false;
 
       /* If the integration rule for constant and non-constant Jacobian
-         elements is the same, simply set JacConstant to false, such that
+         elements is the same, simply set jacConstant to false, such that
          the elements with constant and non-constant Jacobians are
          considered the same. */
-      if (JacConstant) {
+      if (jacConstant) {
         const auto orderExactStraight =
-            static_cast<unsigned short>(ceil(nPolySol * config->GetQuadrature_Factor_Straight()));
-        const auto orderExactCurved =
-            static_cast<unsigned short>(ceil(nPolySol * config->GetQuadrature_Factor_Curved()));
-        if (orderExactStraight == orderExactCurved) JacConstant = false;
+            static_cast<unsigned short>(ceil(nPolySol * config->GetQuadratureFactorStraight()));
+        const auto orderExactCurved = static_cast<unsigned short>(ceil(nPolySol * config->GetQuadratureFactorCurved()));
+        if (orderExactStraight == orderExactCurved) jacConstant = false;
       }
 
       /* Update the local value of the maximum time level. */
@@ -487,7 +485,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       }
 
       /* Store the required data for this element in ownedElements. */
-      ownedElements.emplace_back(globalID, timeLevel, commSol, VTK_Type, nPolySol, JacConstant);
+      ownedElements.emplace_back(globalID, timeLevel, commSol, vtkType, nPolySol, jacConstant);
     }
 
     /* Skip the part with the node numbers. */
@@ -531,7 +529,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 #endif
 
   const unsigned short nTimeLevels = maxTimeLevelGlob + 1;
-  config->SetnLevels_TimeAccurateLTS(nTimeLevels);
+  config->SetnLevelsTimeAccurateLTS(nTimeLevels);
 
   /*----------------------------------------------------------------------------*/
   /*--- Step 2: Find out on which rank the halo elements are stored.         ---*/
@@ -583,7 +581,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
   nRankRecv = nRankSend;
 
 #ifdef HAVE_MPI
-  SU2_MPI::Reduce_scatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 #endif
 
   /* Loop over the local halo elements to fill the communication buffers. */
@@ -595,8 +593,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     if (*low > haloElements[i].long0) --ind;
 
     /* Convert this rank to the index in the send buffer. */
-    MI = rankToIndCommBuf.find(static_cast<int>(ind));
-    ind = MI->second;
+    mi = rankToIndCommBuf.find(static_cast<int>(ind));
+    ind = mi->second;
 
     /* Store the global element ID and the periodic index in the long buffer.
        The subtraction of 1 is there to obtain the correct periodic index.
@@ -621,10 +619,10 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
   /* Parallel mode. Send all the data using non-blocking sends. */
   commReqs.resize(nRankSend);
-  MI = rankToIndCommBuf.begin();
+  mi = rankToIndCommBuf.begin();
 
-  for (int i = 0; i < nRankSend; ++i, ++MI) {
-    int dest = MI->first;
+  for (int i = 0; i < nRankSend; ++i, ++mi) {
+    int dest = mi->first;
     SU2_MPI::Isend(longSendBuf[i].data(), longSendBuf[i].size(), MPI_LONG, dest, dest, SU2_MPI::GetComm(),
                    &commReqs[i]);
   }
@@ -638,7 +636,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     sourceRank[i] = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_LONG, &sizeMess);
 
     longSecondRecvBuf[i].resize(sizeMess);
     SU2_MPI::Recv(longSecondRecvBuf[i].data(), sizeMess, MPI_LONG, sourceRank[i], rank, SU2_MPI::GetComm(), &status);
@@ -729,7 +727,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_LONG, &sizeMess);
 
     /* Allocate the memory for the long receive buffer and receive the message. */
     longSecondRecvBuf[i].resize(sizeMess);
@@ -803,15 +801,15 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
   nRankRecv = nRankSend;
 
 #ifdef HAVE_MPI
-  SU2_MPI::Reduce_scatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 #endif
 
   /* Copy the data to be sent to the send buffers. */
   longSendBuf.resize(nRankSend);
-  MI = rankToIndCommBuf.begin();
+  mi = rankToIndCommBuf.begin();
 
-  for (int i = 0; i < nRankSend; ++i, ++MI) {
-    int dest = MI->first;
+  for (int i = 0; i < nRankSend; ++i, ++mi) {
+    int dest = mi->first;
     for (unsigned long j = nHaloElemPerRank[dest]; j < nHaloElemPerRank[dest + 1]; ++j) {
       const unsigned long jj = j - nVolElemOwned;
       longSendBuf[i].push_back(haloData[jj].long1);
@@ -828,10 +826,10 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
   /* Parallel mode. Send all the data using non-blocking sends. */
   commReqs.resize(nRankSend);
-  MI = rankToIndCommBuf.begin();
+  mi = rankToIndCommBuf.begin();
 
-  for (int i = 0; i < nRankSend; ++i, ++MI) {
-    int dest = MI->first;
+  for (int i = 0; i < nRankSend; ++i, ++mi) {
+    int dest = mi->first;
     SU2_MPI::Isend(longSendBuf[i].data(), longSendBuf[i].size(), MPI_LONG, dest, dest, SU2_MPI::GetComm(),
                    &commReqs[i]);
   }
@@ -848,7 +846,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     sourceRank[i] = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_LONG, &sizeMess);
 
     longSecondRecvBuf[i].resize(sizeMess);
     SU2_MPI::Recv(longSecondRecvBuf[i].data(), sizeMess, MPI_LONG, sourceRank[i], rank, SU2_MPI::GetComm(), &status);
@@ -882,11 +880,11 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     for (unsigned long j = 0; j < nElemBuf; ++j) {
       const unsigned long elemID = longSecondRecvBuf[i][2 * j];
 
-      auto MMI = mapGlobalElemIDToInd.find(elemID);
-      if (MMI == mapGlobalElemIDToInd.end())
+      auto mmi = mapGlobalElemIDToInd.find(elemID);
+      if (mmi == mapGlobalElemIDToInd.end())
         SU2_MPI::Error("Entry not found in mapGlobalElemIDToInd", CURRENT_FUNCTION);
 
-      ownedElements[MMI->second].SetCommSolution(true);
+      ownedElements[mmi->second].SetCommSolution(true);
     }
   }
 
@@ -924,8 +922,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
   /* Determine the number of different element types present. */
   map<unsigned short, unsigned short> mapElemTypeToInd;
-  for (auto OEI = ownedElements.begin(); OEI != ownedElements.end(); ++OEI) {
-    const unsigned short elType = OEI->GetElemType();
+  for (auto oei = ownedElements.begin(); oei != ownedElements.end(); ++oei) {
+    const unsigned short elType = oei->GetElemType();
 
     if (mapElemTypeToInd.find(elType) == mapElemTypeToInd.end()) {
       const unsigned short ind = mapElemTypeToInd.size();
@@ -947,36 +945,36 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     }
   }
 
-  for (auto OEI = ownedElements.begin(); OEI != ownedElements.end(); ++OEI) {
-    const unsigned short elType = OEI->GetElemType();
-    map<unsigned short, unsigned short>::const_iterator MI = mapElemTypeToInd.find(elType);
-    unsigned short ind = MI->second + 1;
+  for (auto oei = ownedElements.begin(); oei != ownedElements.end(); ++oei) {
+    const unsigned short elType = oei->GetElemType();
+    map<unsigned short, unsigned short>::const_iterator mi = mapElemTypeToInd.find(elType);
+    unsigned short ind = mi->second + 1;
 
-    if (OEI->GetCommSolution())
-      ++nCommElem[OEI->GetTimeLevel()][ind];
+    if (oei->GetCommSolution())
+      ++nCommElem[oei->GetTimeLevel()][ind];
     else
-      ++nInternalElem[OEI->GetTimeLevel()][ind];
+      ++nInternalElem[oei->GetTimeLevel()][ind];
   }
 
   /* Loop again over the owned elements and check if elements, which do not
      have to send their solution, should be flagged as such in order to improve
      the gemm performance. */
-  for (auto OEI = ownedElements.begin(); OEI != ownedElements.end(); ++OEI) {
+  for (auto oei = ownedElements.begin(); oei != ownedElements.end(); ++oei) {
     /* Check for an internal element, i.e. an element for which the solution
        does not need to be communicated. */
-    if (!OEI->GetCommSolution()) {
+    if (!oei->GetCommSolution()) {
       /* Determine the time level and the index of the element type. */
-      const unsigned short tLev = OEI->GetTimeLevel();
+      const unsigned short tLev = oei->GetTimeLevel();
 
-      const unsigned short elType = OEI->GetElemType();
-      map<unsigned short, unsigned short>::const_iterator MI = mapElemTypeToInd.find(elType);
-      const unsigned short ind = MI->second + 1;
+      const unsigned short elType = oei->GetElemType();
+      map<unsigned short, unsigned short>::const_iterator mi = mapElemTypeToInd.find(elType);
+      const unsigned short ind = mi->second + 1;
 
       /* Determine whether or not this element must be moved from internal to
          comm elements to improve performance. Change the appropriate data
          when this must happen. */
       if (nInternalElem[tLev][ind] % nElemSimul && nCommElem[tLev][ind] % nElemSimul) {
-        OEI->SetCommSolution(true);
+        oei->SetCommSolution(true);
         --nInternalElem[tLev][ind];
         ++nCommElem[tLev][ind];
       }
@@ -1065,16 +1063,16 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       unsigned short nDOFsGrid = shortRecvBuf[i][indS + 3];
       unsigned short nFaces = shortRecvBuf[i][indS + 5];
 
-      auto MMI = mapGlobalElemIDToInd.find(globalID);
-      unsigned long ind = MMI->second;
+      auto mmi = mapGlobalElemIDToInd.find(globalID);
+      unsigned long ind = mmi->second;
 
       indS += 8;
       indL += nDOFsGrid + 2;
       for (unsigned short k = 0; k < nFaces; ++k, indS += 3, ++indL) {
         if ((longRecvBuf[i][indL] != -1) && (shortRecvBuf[i][indS] == -1)) {  // Check for internal owned node.
 
-          MMI = mapGlobalElemIDToInd.find(longRecvBuf[i][indL]);
-          if (MMI != mapGlobalElemIDToInd.end()) neighElem[ind].push_back(MMI->second);
+          mmi = mapGlobalElemIDToInd.find(longRecvBuf[i][indL]);
+          if (mmi != mapGlobalElemIDToInd.end()) neighElem[ind].push_back(mmi->second);
         }
       }
     }
@@ -1104,8 +1102,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     unsigned short timeLevel = ownedElements[indBeg].GetTimeLevel();
     unsigned short elType = ownedElements[indBeg].GetElemType();
 
-    map<unsigned short, unsigned short>::const_iterator MI = mapElemTypeToInd.find(elType);
-    unsigned short ind = MI->second;
+    map<unsigned short, unsigned short>::const_iterator mi = mapElemTypeToInd.find(elType);
+    unsigned short ind = mi->second;
 
     unsigned long indEnd;
     if (ownedElements[indBeg].GetCommSolution())
@@ -1133,8 +1131,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
         timeLevel = ownedElements[iFront].GetTimeLevel();
         elType = ownedElements[iFront].GetElemType();
-        MI = mapElemTypeToInd.find(elType);
-        ind = MI->second;
+        mi = mapElemTypeToInd.find(elType);
+        ind = mi->second;
 
         if (ownedElements[iFront].GetCommSolution())
           oldElemToNewElem[iFront] = nCommElem[timeLevel][ind]++;
@@ -1201,9 +1199,9 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
   boundaries.resize(nMarker);
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    boundaries[iMarker].markerTag = config->GetMarker_All_TagBound(iMarker);
-    boundaries[iMarker].periodicBoundary = config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY;
-    boundaries[iMarker].surfElem.reserve(nElem_Bound[iMarker]);
+    boundaries[iMarker].markerTag = config->GetMarkerAllTagBound(iMarker);
+    boundaries[iMarker].periodicBoundary = config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY;
+    boundaries[iMarker].surfElem.reserve(nElemBound[iMarker]);
   }
 
   /*--- Copy the data from the communication buffers. ---*/
@@ -1213,15 +1211,15 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     for (long j = 0; j < longRecvBuf[i][0]; ++j) {
       /* Determine the location in volElem where this data must be stored. */
       unsigned long elemID = longRecvBuf[i][indL++];
-      auto MMI = mapGlobalElemIDToInd.find(elemID);
-      unsigned long ind = MMI->second;
+      auto mmi = mapGlobalElemIDToInd.find(elemID);
+      unsigned long ind = mmi->second;
 
       /* Store the data. */
       volElem[ind].elemIsOwned = true;
       volElem[ind].rankOriginal = rank;
       volElem[ind].periodIndexToDonor = -1;
 
-      volElem[ind].VTK_Type = shortRecvBuf[i][indS++];
+      volElem[ind].vtkType = shortRecvBuf[i][indS++];
       volElem[ind].nPolyGrid = shortRecvBuf[i][indS++];
       volElem[ind].nPolySol = shortRecvBuf[i][indS++];
       volElem[ind].nDOFsGrid = shortRecvBuf[i][indS++];
@@ -1229,14 +1227,14 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       volElem[ind].nFaces = shortRecvBuf[i][indS++];
       volElem[ind].timeLevel = shortRecvBuf[i][indS++];
 
-      volElem[ind].JacIsConsideredConstant = (bool)shortRecvBuf[i][indS++];
+      volElem[ind].jacIsConsideredConstant = (bool)shortRecvBuf[i][indS++];
 
       volElem[ind].elemIDGlobal = elemID;
       volElem[ind].offsetDOFsSolGlobal = longRecvBuf[i][indL++];
 
       volElem[ind].nodeIDsGrid.resize(volElem[ind].nDOFsGrid);
-      volElem[ind].JacFacesIsConsideredConstant.resize(volElem[ind].nFaces);
-      volElem[ind].ElementOwnsFaces.resize(volElem[ind].nFaces);
+      volElem[ind].jacFacesIsConsideredConstant.resize(volElem[ind].nFaces);
+      volElem[ind].elementOwnsFaces.resize(volElem[ind].nFaces);
 
       for (unsigned short k = 0; k < volElem[ind].nDOFsGrid; ++k) volElem[ind].nodeIDsGrid[k] = longRecvBuf[i][indL++];
 
@@ -1245,10 +1243,10 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
         ++indS;  // At this location the periodic index of the face is stored in
                  // shortRecvBuf, which is not stored in volElem.
-        volElem[ind].JacFacesIsConsideredConstant[k] = (bool)shortRecvBuf[i][indS++];
-        volElem[ind].ElementOwnsFaces[k] = (bool)shortRecvBuf[i][indS++];
+        volElem[ind].jacFacesIsConsideredConstant[k] = (bool)shortRecvBuf[i][indS++];
+        volElem[ind].elementOwnsFaces[k] = (bool)shortRecvBuf[i][indS++];
 
-        if (neighBorID == -1) volElem[ind].ElementOwnsFaces[k] = true;  // Boundary faces are always owned.
+        if (neighBorID == -1) volElem[ind].elementOwnsFaces[k] = true;  // Boundary faces are always owned.
       }
 
       volElem[ind].lenScale = doubleRecvBuf[i][indD++];
@@ -1272,7 +1270,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       for (unsigned long j = 0; j < nElemThisRank; ++j) {
         CSurfaceElementFEM thisSurfElem;
 
-        thisSurfElem.VTK_Type = shortRecvBuf[i][indS++];
+        thisSurfElem.vtkType = shortRecvBuf[i][indS++];
         thisSurfElem.nPolyGrid = shortRecvBuf[i][indS++];
         thisSurfElem.nDOFsGrid = shortRecvBuf[i][indS++];
         const short nDonors = shortRecvBuf[i][indS++];
@@ -1288,9 +1286,9 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
         /* Convert the global volume element ID to the local one.
            It is essential to do this before the sorting. */
-        map<unsigned long, unsigned long>::iterator MMI;
-        MMI = mapGlobalElemIDToInd.find(thisSurfElem.volElemID);
-        thisSurfElem.volElemID = MMI->second;
+        map<unsigned long, unsigned long>::iterator mmi;
+        mmi = mapGlobalElemIDToInd.find(thisSurfElem.volElemID);
+        thisSurfElem.volElemID = mmi->second;
 
         /* Store the surface element in the data structure for this boundary. */
         boundaries[iMarker].surfElem.push_back(thisSurfElem);
@@ -1354,11 +1352,11 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       const unsigned long j2 = 2 * j;
 
       const unsigned long elemID = longSecondRecvBuf[i][j2];
-      auto MMI = mapGlobalElemIDToInd.find(elemID);
-      if (MMI == mapGlobalElemIDToInd.end())
+      auto mmi = mapGlobalElemIDToInd.find(elemID);
+      if (mmi == mapGlobalElemIDToInd.end())
         SU2_MPI::Error("Entry not found in mapGlobalElemIDToInd", CURRENT_FUNCTION);
 
-      elemBuf[j].long0 = MMI->second;
+      elemBuf[j].long0 = mmi->second;
       elemBuf[j].long1 = longSecondRecvBuf[i][j2 + 1] + 1;
     }
 
@@ -1392,7 +1390,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       /* Store the other relevant information of this element in the short
          and long communication buffers. Also store the node IDs and the
          periodic transformation in nodeIDs. */
-      shortSendBuf[i].push_back(volElem[indV].VTK_Type);
+      shortSendBuf[i].push_back(volElem[indV].vtkType);
       shortSendBuf[i].push_back(volElem[indV].nPolyGrid);
       shortSendBuf[i].push_back(volElem[indV].nPolySol);
       shortSendBuf[i].push_back(volElem[indV].nDOFsGrid);
@@ -1406,7 +1404,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       }
 
       for (unsigned short k = 0; k < volElem[indV].nFaces; ++k)
-        shortSendBuf[i].push_back((short)volElem[indV].JacFacesIsConsideredConstant[k]);
+        shortSendBuf[i].push_back((short)volElem[indV].jacFacesIsConsideredConstant[k]);
     }
 
     /* Sort nodeIDs in increasing order and remove the double entities. */
@@ -1426,12 +1424,12 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
     /*--- Copy the coordinates to doubleSendBuf. ---*/
     for (unsigned long j = 0; j < nodeIDs.size(); ++j) {
-      map<unsigned long, unsigned long>::const_iterator LMI;
-      LMI = globalPointIDToLocalInd.find(nodeIDs[j].long0);
+      map<unsigned long, unsigned long>::const_iterator lmi;
+      lmi = globalPointIDToLocalInd.find(nodeIDs[j].long0);
 
-      if (LMI == globalPointIDToLocalInd.end()) SU2_MPI::Error("Entry not found in map", CURRENT_FUNCTION);
+      if (lmi == globalPointIDToLocalInd.end()) SU2_MPI::Error("Entry not found in map", CURRENT_FUNCTION);
 
-      unsigned long ind = LMI->second;
+      unsigned long ind = lmi->second;
       for (unsigned short l = 0; l < nDim; ++l) doubleSendBuf[i].push_back(meshPoints[ind].coor[l]);
     }
 
@@ -1472,7 +1470,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     sourceRank[i] = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_SHORT, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_SHORT, &sizeMess);
 
     /* Allocate the memory for the short receive buffer and receive the message. */
     shortRecvBuf[i].resize(sizeMess);
@@ -1481,14 +1479,14 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     /* Block until the corresponding message with longs arrives, determine
        its size, allocate the memory and receive the message. */
     SU2_MPI::Probe(sourceRank[i], rank + 2, SU2_MPI::GetComm(), &status);
-    SU2_MPI::Get_count(&status, MPI_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_LONG, &sizeMess);
     longRecvBuf[i].resize(sizeMess);
 
     SU2_MPI::Recv(longRecvBuf[i].data(), sizeMess, MPI_LONG, sourceRank[i], rank + 2, SU2_MPI::GetComm(), &status);
 
     /* Idem for the message with doubles. */
     SU2_MPI::Probe(sourceRank[i], rank + 3, SU2_MPI::GetComm(), &status);
-    SU2_MPI::Get_count(&status, MPI_DOUBLE, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_DOUBLE, &sizeMess);
     doubleRecvBuf[i].resize(sizeMess);
 
     SU2_MPI::Recv(doubleRecvBuf[i].data(), sizeMess, MPI_DOUBLE, sourceRank[i], rank + 3, SU2_MPI::GetComm(), &status);
@@ -1569,7 +1567,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       volElem[indV].rankOriginal = sourceRank[i];
 
       volElem[indV].periodIndexToDonor = shortRecvBuf[i][indS++];
-      volElem[indV].VTK_Type = shortRecvBuf[i][indS++];
+      volElem[indV].vtkType = shortRecvBuf[i][indS++];
       volElem[indV].nPolyGrid = shortRecvBuf[i][indS++];
       volElem[indV].nPolySol = shortRecvBuf[i][indS++];
       volElem[indV].nDOFsGrid = shortRecvBuf[i][indS++];
@@ -1581,18 +1579,18 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       for (unsigned short k = 0; k < volElem[indV].nDOFsGrid; ++k)
         volElem[indV].nodeIDsGrid[k] = longRecvBuf[i][indL++];
 
-      volElem[indV].JacFacesIsConsideredConstant.resize(volElem[indV].nFaces);
+      volElem[indV].jacFacesIsConsideredConstant.resize(volElem[indV].nFaces);
       for (unsigned short k = 0; k < volElem[indV].nFaces; ++k)
-        volElem[indV].JacFacesIsConsideredConstant[k] = (bool)shortRecvBuf[i][indS++];
+        volElem[indV].jacFacesIsConsideredConstant[k] = (bool)shortRecvBuf[i][indS++];
 
       /* Give the member variables that are not obtained via communication their
          values. Some of these variables are not used for halo elements. */
       volElem[indV].elemIsOwned = false;
-      volElem[indV].JacIsConsideredConstant = false;
+      volElem[indV].jacIsConsideredConstant = false;
       volElem[indV].offsetDOFsSolGlobal = ULONG_MAX;
 
       /* Halo elements do not own a face per definition. */
-      volElem[indV].ElementOwnsFaces.assign(volElem[indV].nFaces, false);
+      volElem[indV].elementOwnsFaces.assign(volElem[indV].nFaces, false);
 
       /* Get the length scale from the double receive buffer.*/
       volElem[indV].lenScale = doubleRecvBuf[i][indD++];
@@ -1622,9 +1620,9 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
   haloPoints.erase(lastPoint, haloPoints.end());
 
   /* Initialization of some variables to sort the halo points. */
-  Global_nPoint = geometry->GetGlobal_nPoint();
-  unsigned long InvalidPointID = Global_nPoint + 10;
-  short InvalidPerInd = SHRT_MAX;
+  globalNPoint = geometry->GetGlobalNPoint();
+  unsigned long invalidPointID = globalNPoint + 10;
+  short invalidPerInd = SHRT_MAX;
 
   /*--- Search for the nonperiodic halo points in the local points to see
         if these points are already stored on this rank. If this is the
@@ -1635,8 +1633,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     if (haloPoints[i].periodIndexToDonor != -1) break;  // Test for nonperiodic.
 
     if (binary_search(meshPoints.begin(), meshPoints.end(), haloPoints[i])) {
-      haloPoints[i].globalID = InvalidPointID;
-      haloPoints[i].periodIndexToDonor = InvalidPerInd;
+      haloPoints[i].globalID = invalidPointID;
+      haloPoints[i].periodIndexToDonor = invalidPerInd;
       --nHaloPoints;
     }
   }
@@ -1675,9 +1673,9 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
          ID's no periodic transformation can be present. */
       for (unsigned short j = 0; j < boundaries[iMarker].surfElem[i].nDOFsGrid; ++j) {
         CUnsignedLong2T searchItem(boundaries[iMarker].surfElem[i].nodeIDsGrid[j], 0);
-        map<CUnsignedLong2T, unsigned long>::const_iterator LLMI;
-        LLMI = mapGlobalPointIDToInd.find(searchItem);
-        boundaries[iMarker].surfElem[i].nodeIDsGrid[j] = LLMI->second;
+        map<CUnsignedLong2T, unsigned long>::const_iterator llmi;
+        llmi = mapGlobalPointIDToInd.find(searchItem);
+        boundaries[iMarker].surfElem[i].nodeIDsGrid[j] = llmi->second;
       }
     }
   }
@@ -1703,7 +1701,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
             when it is checked whether or not a matching point is already
             stored in meshPoints. ---*/
       vector<long> indInPoints(meshPoints.size(), -1);
-      vector<unsigned long> IDsPoints;
+      vector<unsigned long> iDsPoints;
       vector<su2double> coordPoints;
       vector<su2double> tolPoints;
 
@@ -1719,8 +1717,8 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 
           if (indInPoints[nn] == -1) {
             /* Point is not stored yet in pointsBoundary. Do so now. */
-            indInPoints[nn] = IDsPoints.size();
-            IDsPoints.push_back(nn);
+            indInPoints[nn] = iDsPoints.size();
+            iDsPoints.push_back(nn);
             tolPoints.push_back(tolElem);
 
             for (unsigned short l = 0; l < nDim; ++l) coordPoints.push_back(meshPoints[nn].coor[l]);
@@ -1733,12 +1731,12 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
       }
 
       /* Create a local ADT of the points on the periodic boundary. */
-      CADTPointsOnlyClass periodicADT(nDim, IDsPoints.size(), coordPoints.data(), IDsPoints.data(), false);
+      CADTPointsOnlyClass periodicADT(nDim, iDsPoints.size(), coordPoints.data(), iDsPoints.data(), false);
 
       /* Get the data for the periodic transformation to the donor. */
-      auto center = config->GetPeriodicRotCenter(config->GetMarker_All_TagBound(perIndex));
-      auto angles = config->GetPeriodicRotAngles(config->GetMarker_All_TagBound(perIndex));
-      auto trans = config->GetPeriodicTranslation(config->GetMarker_All_TagBound(perIndex));
+      auto center = config->GetPeriodicRotCenter(config->GetMarkerAllTagBound(perIndex));
+      auto angles = config->GetPeriodicRotAngles(config->GetMarkerAllTagBound(perIndex));
+      auto trans = config->GetPeriodicTranslation(config->GetMarkerAllTagBound(perIndex));
 
       /*--- Compute the rotation matrix and translation vector for the
             transformation from the donor. This is the transpose of the
@@ -1829,9 +1827,9 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
     for (unsigned short j = 0; j < volElem[i].nDOFsGrid; ++j) {
       CUnsignedLong2T searchItem(volElem[i].nodeIDsGrid[j],
                                  volElem[i].periodIndexToDonor + 1);  // Again the +1.
-      map<CUnsignedLong2T, unsigned long>::const_iterator LLMI;
-      LLMI = mapGlobalPointIDToInd.find(searchItem);
-      volElem[i].nodeIDsGrid[j] = LLMI->second;
+      map<CUnsignedLong2T, unsigned long>::const_iterator llmi;
+      llmi = mapGlobalPointIDToInd.find(searchItem);
+      volElem[i].nodeIDsGrid[j] = llmi->second;
     }
 
     const unsigned short diffTimeLevel = nTimeLevels - 1 - volElem[i].timeLevel;
@@ -1848,7 +1846,7 @@ CMeshFEM::CMeshFEM(CGeometry* geometry, CConfig* config) {
 }
 
 void CMeshFEM::ComputeGradientsCoordinatesFace(const unsigned short nIntegration, const unsigned short nDOFs,
-                                               const su2double* matDerBasisInt, const unsigned long* DOFs,
+                                               const su2double* matDerBasisInt, const unsigned long* doFs,
                                                su2double* derivCoor, CConfig* config) {
   /* Allocate the memory to store the values of dxdr, dydr, etc. */
   vector<su2double> helpDxdrVec(nIntegration * nDim * nDim);
@@ -1856,7 +1854,7 @@ void CMeshFEM::ComputeGradientsCoordinatesFace(const unsigned short nIntegration
 
   /* Determine the gradients of the Cartesian coordinates w.r.t. the
      parametric coordinates. */
-  ComputeGradientsCoorWRTParam(nIntegration, nDOFs, matDerBasisInt, DOFs, dxdrVec, config);
+  ComputeGradientsCoorWRTParam(nIntegration, nDOFs, matDerBasisInt, doFs, dxdrVec, config);
 
   /* Make a distinction between 2D and 3D to compute the derivatives drdx,
      drdy, etc. */
@@ -1876,12 +1874,12 @@ void CMeshFEM::ComputeGradientsCoordinatesFace(const unsigned short nIntegration
         const su2double dxds = dxdrVec[jx + off], dyds = dxdrVec[jy + off];
 
         /* Compute the inverse relations drdx, drdy, dsdx, dsdy. */
-        const su2double Jinv = 1.0 / (dxdr * dyds - dxds * dydr);
+        const su2double jinv = 1.0 / (dxdr * dyds - dxds * dydr);
 
-        derivCoor[ii++] = dyds * Jinv;   // drdx
-        derivCoor[ii++] = -dxds * Jinv;  // drdy
-        derivCoor[ii++] = -dydr * Jinv;  // dsdx
-        derivCoor[ii++] = dxdr * Jinv;   // dsdy
+        derivCoor[ii++] = dyds * jinv;   // drdx
+        derivCoor[ii++] = -dxds * jinv;  // drdy
+        derivCoor[ii++] = -dydr * jinv;  // dsdx
+        derivCoor[ii++] = dxdr * jinv;   // dsdy
       }
       break;
     }
@@ -1903,20 +1901,20 @@ void CMeshFEM::ComputeGradientsCoordinatesFace(const unsigned short nIntegration
 
         /* Compute the inverse relations drdx, drdy, drdz, dsdx, dsdy, dsdz,
            dtdx, dtdy, dtdz. */
-        const su2double Jinv = 1.0 / (dxdr * (dyds * dzdt - dzds * dydt) - dxds * (dydr * dzdt - dzdr * dydt) +
+        const su2double jinv = 1.0 / (dxdr * (dyds * dzdt - dzds * dydt) - dxds * (dydr * dzdt - dzdr * dydt) +
                                       dxdt * (dydr * dzds - dzdr * dyds));
 
-        derivCoor[ii++] = (dyds * dzdt - dzds * dydt) * Jinv;  // drdx
-        derivCoor[ii++] = (dzds * dxdt - dxds * dzdt) * Jinv;  // drdy
-        derivCoor[ii++] = (dxds * dydt - dyds * dxdt) * Jinv;  // drdz
+        derivCoor[ii++] = (dyds * dzdt - dzds * dydt) * jinv;  // drdx
+        derivCoor[ii++] = (dzds * dxdt - dxds * dzdt) * jinv;  // drdy
+        derivCoor[ii++] = (dxds * dydt - dyds * dxdt) * jinv;  // drdz
 
-        derivCoor[ii++] = (dzdr * dydt - dydr * dzdt) * Jinv;  // dsdx
-        derivCoor[ii++] = (dxdr * dzdt - dzdr * dxdt) * Jinv;  // dsdy
-        derivCoor[ii++] = (dydr * dxdt - dxdr * dydt) * Jinv;  // dsdz
+        derivCoor[ii++] = (dzdr * dydt - dydr * dzdt) * jinv;  // dsdx
+        derivCoor[ii++] = (dxdr * dzdt - dzdr * dxdt) * jinv;  // dsdy
+        derivCoor[ii++] = (dydr * dxdt - dxdr * dydt) * jinv;  // dsdz
 
-        derivCoor[ii++] = (dydr * dzds - dzdr * dyds) * Jinv;  // dtdx
-        derivCoor[ii++] = (dzdr * dxds - dxdr * dzds) * Jinv;  // dtdy
-        derivCoor[ii++] = (dxdr * dyds - dydr * dxds) * Jinv;  // dtdz
+        derivCoor[ii++] = (dydr * dzds - dzdr * dyds) * jinv;  // dtdx
+        derivCoor[ii++] = (dzdr * dxds - dxdr * dzds) * jinv;  // dtdy
+        derivCoor[ii++] = (dxdr * dyds - dydr * dxds) * jinv;  // dtdz
       }
 
       break;
@@ -1925,26 +1923,26 @@ void CMeshFEM::ComputeGradientsCoordinatesFace(const unsigned short nIntegration
 }
 
 void CMeshFEM::ComputeGradientsCoorWRTParam(const unsigned short nIntegration, const unsigned short nDOFs,
-                                            const su2double* matDerBasisInt, const unsigned long* DOFs,
+                                            const su2double* matDerBasisInt, const unsigned long* doFs,
                                             su2double* derivCoor, CConfig* config) {
   /* Allocate the memory to store the coordinates as right hand side. */
   vector<su2double> vecRHS(nDOFs * nDim);
 
-  /* Loop over the grid DOFs of the element and copy the coordinates in
+  /* Loop over the grid doFs of the element and copy the coordinates in
      vecRHS in row major order. */
   unsigned long ic = 0;
   for (unsigned short j = 0; j < nDOFs; ++j) {
-    for (unsigned short k = 0; k < nDim; ++k, ++ic) vecRHS[ic] = meshPoints[DOFs[j]].coor[k];
+    for (unsigned short k = 0; k < nDim; ++k, ++ic) vecRHS[ic] = meshPoints[doFs[j]].coor[k];
   }
 
   /* Carry out the matrix matrix product The last argument is NULL, such
      that this gemm call is ignored in the profiling. Replace by config if
      if should be included. */
-  blasFunctions->gemm(nDim * nIntegration, nDim, nDOFs, matDerBasisInt, vecRHS.data(), derivCoor, nullptr);
+  blasFunctions->Gemm(nDim * nIntegration, nDim, nDOFs, matDerBasisInt, vecRHS.data(), derivCoor, nullptr);
 }
 
 void CMeshFEM::ComputeNormalsFace(const unsigned short nIntegration, const unsigned short nDOFs, const su2double* dr,
-                                  const su2double* ds, const unsigned long* DOFs, su2double* normals) {
+                                  const su2double* ds, const unsigned long* doFs, su2double* normals) {
   /* Initialize the counter ii to 0. ii is the index in normals where the
      information is stored. */
   unsigned int ii = 0;
@@ -1954,13 +1952,13 @@ void CMeshFEM::ComputeNormalsFace(const unsigned short nIntegration, const unsig
     case 2: {
       /* 2D computation. Loop over the integration points of the face. */
       for (unsigned short j = 0; j < nIntegration; ++j) {
-        /*--- Loop over the number of DOFs of the face to compute dxdr
+        /*--- Loop over the number of doFs of the face to compute dxdr
               and dydr. ---*/
         const su2double* drr = &dr[j * nDOFs];
         su2double dxdr = 0.0, dydr = 0.0;
         for (unsigned short k = 0; k < nDOFs; ++k) {
-          dxdr += drr[k] * meshPoints[DOFs[k]].coor[0];
-          dydr += drr[k] * meshPoints[DOFs[k]].coor[1];
+          dxdr += drr[k] * meshPoints[doFs[k]].coor[0];
+          dydr += drr[k] * meshPoints[doFs[k]].coor[1];
         }
 
         /* Determine the length of the tangential vector (dxdr, dydr), which
@@ -1984,18 +1982,18 @@ void CMeshFEM::ComputeNormalsFace(const unsigned short nIntegration, const unsig
     case 3: {
       /* 3D computation. Loop over the integration points of the face. */
       for (unsigned short j = 0; j < nIntegration; ++j) {
-        /*--- Loop over the number of DOFs of the face to compute dxdr,
+        /*--- Loop over the number of doFs of the face to compute dxdr,
               dxds, dydr, dyds, dzdr and dzds. ---*/
         const su2double *drr = &dr[j * nDOFs], *dss = &ds[j * nDOFs];
         su2double dxdr = 0.0, dydr = 0.0, dzdr = 0.0, dxds = 0.0, dyds = 0.0, dzds = 0.0;
         for (unsigned short k = 0; k < nDOFs; ++k) {
-          dxdr += drr[k] * meshPoints[DOFs[k]].coor[0];
-          dydr += drr[k] * meshPoints[DOFs[k]].coor[1];
-          dzdr += drr[k] * meshPoints[DOFs[k]].coor[2];
+          dxdr += drr[k] * meshPoints[doFs[k]].coor[0];
+          dydr += drr[k] * meshPoints[doFs[k]].coor[1];
+          dzdr += drr[k] * meshPoints[doFs[k]].coor[2];
 
-          dxds += dss[k] * meshPoints[DOFs[k]].coor[0];
-          dyds += dss[k] * meshPoints[DOFs[k]].coor[1];
-          dzds += dss[k] * meshPoints[DOFs[k]].coor[2];
+          dxds += dss[k] * meshPoints[doFs[k]].coor[0];
+          dyds += dss[k] * meshPoints[doFs[k]].coor[1];
+          dzds += dss[k] * meshPoints[doFs[k]].coor[2];
         }
 
         /* Compute the vector product dxdr X dxds, where x is the coordinate
@@ -2027,8 +2025,8 @@ void CMeshFEM::ComputeNormalsFace(const unsigned short nIntegration, const unsig
 
 void CMeshFEM::MetricTermsBoundaryFaces(CBoundaryFEM* boundary, CConfig* config) {
   /* Determine whether or not the viscous terms are needed. */
-  const bool viscousTerms = (config->GetKind_Solver() != MAIN_SOLVER::FEM_EULER &&
-                             config->GetKind_Solver() != MAIN_SOLVER::DISC_ADJ_FEM_EULER);
+  const bool viscousTerms =
+      (config->GetKindSolver() != MainSolver::FEM_EULER && config->GetKindSolver() != MainSolver::DISC_ADJ_FEM_EULER);
 
   /*--- Loop over the boundary faces stored on this rank. ---*/
   for (unsigned long i = 0; i < boundary->surfElem.size(); ++i) {
@@ -2065,7 +2063,7 @@ void CMeshFEM::MetricTermsBoundaryFaces(CBoundaryFEM* boundary, CConfig* config)
     const su2double* dr = standardBoundaryFacesGrid[ind].GetDrBasisFaceIntegration();
     const su2double* ds = standardBoundaryFacesGrid[ind].GetDsBasisFaceIntegration();
 
-    ComputeNormalsFace(nInt, nDOFs, dr, ds, boundary->surfElem[i].DOFsGridFace.data(),
+    ComputeNormalsFace(nInt, nDOFs, dr, ds, boundary->surfElem[i].doFsGridFace.data(),
                        boundary->surfElem[i].metricNormalsFace.data());
 
     /* Compute the derivatives of the parametric coordinates w.r.t. the
@@ -2075,27 +2073,27 @@ void CMeshFEM::MetricTermsBoundaryFaces(CBoundaryFEM* boundary, CConfig* config)
       nDOFs = standardBoundaryFacesGrid[ind].GetNDOFsElem();
       dr = standardBoundaryFacesGrid[ind].GetMatDerBasisElemIntegration();
 
-      ComputeGradientsCoordinatesFace(nInt, nDOFs, dr, boundary->surfElem[i].DOFsGridElement.data(),
+      ComputeGradientsCoordinatesFace(nInt, nDOFs, dr, boundary->surfElem[i].doFsGridElement.data(),
                                       boundary->surfElem[i].metricCoorDerivFace.data(), config);
     }
   }
 }
 
-void CMeshFEM::SetPositive_ZArea(CConfig* config) {
+void CMeshFEM::SetPositiveZArea(CConfig* config) {
   /*---------------------------------------------------------------------------*/
   /*--- Step 1: Determine the local contribution to the positive z area.    ---*/
   /*---------------------------------------------------------------------------*/
 
   /* Loop over the boundary markers. */
-  su2double PositiveZArea = 0.0;
+  su2double positiveZArea = 0.0;
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
     /* Determine whether or not this boundary contributes. */
-    const unsigned short Boundary = config->GetMarker_All_KindBC(iMarker);
-    const unsigned short Monitoring = config->GetMarker_All_Monitoring(iMarker);
+    const unsigned short boundary = config->GetMarkerAllKindBC(iMarker);
+    const unsigned short monitoring = config->GetMarkerAllMonitoring(iMarker);
 
-    if (((Boundary == EULER_WALL) || (Boundary == HEAT_FLUX) || (Boundary == ISOTHERMAL) ||
-         (Boundary == LOAD_BOUNDARY) || (Boundary == DISPLACEMENT_BOUNDARY)) &&
-        (Monitoring == YES)) {
+    if (((boundary == EULER_WALL) || (boundary == HEAT_FLUX) || (boundary == ISOTHERMAL) ||
+         (boundary == LOAD_BOUNDARY) || (boundary == DISPLACEMENT_BOUNDARY)) &&
+        (monitoring == YES)) {
       /* Easier storage of the surface elements for this marker. */
       const vector<CSurfaceElementFEM>& surfElem = boundaries[iMarker].surfElem;
 
@@ -2107,15 +2105,15 @@ void CMeshFEM::SetPositive_ZArea(CConfig* config) {
         const unsigned short nInt = standardBoundaryFacesGrid[ind].GetNIntegration();
         const su2double* weights = standardBoundaryFacesGrid[ind].GetWeightsIntegration();
 
-        /* Loop over the integration points for this element and update PositiveZArea
+        /* Loop over the integration points for this element and update positiveZArea
            if the normal has a negative z-component. In that case it will give a
-           positive contribution to PositiveZArea as this must take the normal pointing
+           positive contribution to positiveZArea as this must take the normal pointing
            into the element into account. */
         for (unsigned short j = 0; j < nInt; ++j) {
           /* Store the normal data for this integration point a bit easier and update
-             PositiveZArea, if needed. */
+             positiveZArea, if needed. */
           const su2double* normal = &surfElem[i].metricNormalsFace[j * (nDim + 1)];
-          if (normal[nDim - 1] < 0.0) PositiveZArea -= weights[j] * normal[nDim - 1] * normal[nDim];
+          if (normal[nDim - 1] < 0.0) positiveZArea -= weights[j] * normal[nDim - 1] * normal[nDim];
         }
       }
     }
@@ -2123,12 +2121,12 @@ void CMeshFEM::SetPositive_ZArea(CConfig* config) {
 
   /*---------------------------------------------------------------------------*/
   /*--- Step 2: Perform an Allreduce such that the global value of          ---*/
-  /*---         PositiveZArea is known on all ranks.                        ---*/
+  /*---         positiveZArea is known on all ranks.                        ---*/
   /*---------------------------------------------------------------------------*/
 
 #ifdef HAVE_MPI
-  su2double locArea = PositiveZArea;
-  SU2_MPI::Allreduce(&locArea, &PositiveZArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  su2double locArea = positiveZArea;
+  SU2_MPI::Allreduce(&locArea, &positiveZArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 #endif
 
   /*---------------------------------------------------------------------------*/
@@ -2136,29 +2134,29 @@ void CMeshFEM::SetPositive_ZArea(CConfig* config) {
   /*---         a message about the projected area if I am the master.      ---*/
   /*---------------------------------------------------------------------------*/
 
-  if (config->GetRefArea() == 0.0) config->SetRefArea(PositiveZArea);
+  if (config->GetRefArea() == 0.0) config->SetRefArea(positiveZArea);
 
   if (rank == MASTER_NODE) {
     if (nDim == 2)
-      cout << "Area projection in the y-plane = " << PositiveZArea << "." << endl;
+      cout << "Area projection in the y-plane = " << positiveZArea << "." << endl;
     else
-      cout << "Area projection in the z-plane = " << PositiveZArea << "." << endl;
+      cout << "Area projection in the z-plane = " << positiveZArea << "." << endl;
   }
 }
 
-CMeshFEM_DG::CMeshFEM_DG(CGeometry* geometry, CConfig* config) : CMeshFEM(geometry, config) {}
+CMeshFEMDG::CMeshFEMDG(CGeometry* geometry, CConfig* config) : CMeshFEM(geometry, config) {}
 
-void CMeshFEM_DG::SetGlobal_to_Local_Point() {
-  Global_to_Local_Point.clear();
+void CMeshFEMDG::SetGlobalToLocalPoint() {
+  globalToLocalPoint.clear();
   unsigned long ii = 0;
   for (unsigned long i = 0; i < nVolElemOwned; ++i) {
     for (unsigned short j = 0; j < volElem[i].nDOFsSol; ++j, ++ii) {
-      Global_to_Local_Point[volElem[i].offsetDOFsSolGlobal + j] = ii;
+      globalToLocalPoint[volElem[i].offsetDOFsSolGlobal + j] = ii;
     }
   }
 }
 
-void CMeshFEM_DG::CoordinatesIntegrationPoints() {
+void CMeshFEMDG::CoordinatesIntegrationPoints() {
   /*--------------------------------------------------------------------*/
   /*--- Step 1: The integration points of the owned volume elements. ---*/
   /*--------------------------------------------------------------------*/
@@ -2174,9 +2172,9 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
     /* Allocate the memory for the coordinates of the integration points. */
     volElem[l].coorIntegrationPoints.resize(nDim * nInt);
 
-    /* Store the grid DOFs of this element a bit easier. */
+    /* Store the grid doFs of this element a bit easier. */
     const unsigned short nDOFs = volElem[l].nDOFsGrid;
-    const unsigned long* DOFs = volElem[l].nodeIDsGrid.data();
+    const unsigned long* doFs = volElem[l].nodeIDsGrid.data();
 
     /*--- Loop over the integration points of this element and compute
           the coordinates of the integration points. */
@@ -2185,7 +2183,7 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
       const unsigned short jj = i * nDOFs;
       for (unsigned short j = 0; j < nDim; ++j) {
         coor[j] = 0.0;
-        for (unsigned short k = 0; k < nDOFs; ++k) coor[j] += lag[jj + k] * meshPoints[DOFs[k]].coor[j];
+        for (unsigned short k = 0; k < nDOFs; ++k) coor[j] += lag[jj + k] * meshPoints[doFs[k]].coor[j];
       }
     }
   }
@@ -2206,8 +2204,8 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
     /* Allocate the memory for the coordinates of the integration points. */
     matchingFaces[l].coorIntegrationPoints.resize(nDim * nInt);
 
-    /* Store the grid DOFs of this face a bit easier. */
-    const unsigned long* DOFs = matchingFaces[l].DOFsGridFaceSide0.data();
+    /* Store the grid doFs of this face a bit easier. */
+    const unsigned long* doFs = matchingFaces[l].doFsGridFaceSide0.data();
 
     /*--- Loop over the integration points of this face and compute
           the coordinates of the integration points. */
@@ -2216,7 +2214,7 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
       const unsigned short jj = i * nDOFs;
       for (unsigned short j = 0; j < nDim; ++j) {
         coor[j] = 0.0;
-        for (unsigned short k = 0; k < nDOFs; ++k) coor[j] += lag[jj + k] * meshPoints[DOFs[k]].coor[j];
+        for (unsigned short k = 0; k < nDOFs; ++k) coor[j] += lag[jj + k] * meshPoints[doFs[k]].coor[j];
       }
     }
   }
@@ -2244,8 +2242,8 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
         /* Allocate the memory for the coordinates of the integration points. */
         surfElem[l].coorIntegrationPoints.resize(nDim * nInt);
 
-        /* Store the grid DOFs of this face a bit easier. */
-        const unsigned long* DOFs = surfElem[l].DOFsGridFace.data();
+        /* Store the grid doFs of this face a bit easier. */
+        const unsigned long* doFs = surfElem[l].doFsGridFace.data();
 
         /*--- Loop over the integration points of this face and compute
               the coordinates of the integration points. */
@@ -2254,7 +2252,7 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
           const unsigned short jj = i * nDOFs;
           for (unsigned short j = 0; j < nDim; ++j) {
             coor[j] = 0.0;
-            for (unsigned short k = 0; k < nDOFs; ++k) coor[j] += lag[jj + k] * meshPoints[DOFs[k]].coor[j];
+            for (unsigned short k = 0; k < nDOFs; ++k) coor[j] += lag[jj + k] * meshPoints[doFs[k]].coor[j];
           }
         }
       }
@@ -2262,14 +2260,14 @@ void CMeshFEM_DG::CoordinatesIntegrationPoints() {
   }
 }
 
-void CMeshFEM_DG::CoordinatesSolDOFs() {
+void CMeshFEMDG::CoordinatesSolDOFs() {
   /*--- Loop over the owned elements to compute the coordinates
         of the solution DOFs. ---*/
   for (unsigned long l = 0; l < nVolElemOwned; ++l) {
     /* Store the grid DOFs and the number of solDOFS a bit easier. */
     const unsigned short nDOFsGrid = volElem[l].nDOFsGrid;
     const unsigned short nDOFsSol = volElem[l].nDOFsSol;
-    const unsigned long* DOFsGrid = volElem[l].nodeIDsGrid.data();
+    const unsigned long* doFsGrid = volElem[l].nodeIDsGrid.data();
 
     /* Get the required data from the corresponding standard element. */
     const unsigned short ind = volElem[l].indStandardElement;
@@ -2287,13 +2285,13 @@ void CMeshFEM_DG::CoordinatesSolDOFs() {
       const unsigned short jj = i * nDOFsGrid;
       for (unsigned short j = 0; j < nDim; ++j) {
         coor[j] = 0.0;
-        for (unsigned short k = 0; k < nDOFsGrid; ++k) coor[j] += lag[jj + k] * meshPoints[DOFsGrid[k]].coor[j];
+        for (unsigned short k = 0; k < nDOFsGrid; ++k) coor[j] += lag[jj + k] * meshPoints[doFsGrid[k]].coor[j];
       }
     }
   }
 }
 
-void CMeshFEM_DG::CreateFaces(CConfig* config) {
+void CMeshFEMDG::CreateFaces(CConfig* config) {
   /*---------------------------------------------------------------------------*/
   /*--- Step 1: Determine the faces of the locally stored part of the grid. ---*/
   /*---------------------------------------------------------------------------*/
@@ -2321,29 +2319,29 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
       thisFace.nPolyGrid0 = volElem[k].nPolyGrid;
       thisFace.nPolySol0 = volElem[k].nPolySol;
       thisFace.nDOFsElem0 = volElem[k].nDOFsSol;
-      thisFace.elemType0 = volElem[k].VTK_Type;
+      thisFace.elemType0 = volElem[k].vtkType;
       thisFace.faceID0 = i;
       thisFace.faceIndicator = -2;  // Initialized to an invalid face.
 
-      thisFace.JacFaceIsConsideredConstant = volElem[k].JacFacesIsConsideredConstant[i];
-      thisFace.elem0IsOwner = volElem[k].ElementOwnsFaces[i];
+      thisFace.jacFaceIsConsideredConstant = volElem[k].jacFacesIsConsideredConstant[i];
+      thisFace.elem0IsOwner = volElem[k].elementOwnsFaces[i];
 
       /* Determine whether or not the integration rule for straight and curved
          faces is the same. If that is the case, the value of JacFaceIsConsideredConstant
          is set to false. Hence it is only needed to carry out this check for faces
          with a constant Jacobian. This is done to reduce the number of standard elements. */
-      if (thisFace.JacFaceIsConsideredConstant) {
+      if (thisFace.jacFaceIsConsideredConstant) {
         auto orderExactStraight =
-            static_cast<unsigned short>(ceil(thisFace.nPolyGrid0 * config->GetQuadrature_Factor_Straight()));
+            static_cast<unsigned short>(ceil(thisFace.nPolyGrid0 * config->GetQuadratureFactorStraight()));
         auto orderExactCurved =
-            static_cast<unsigned short>(ceil(thisFace.nPolyGrid0 * config->GetQuadrature_Factor_Curved()));
+            static_cast<unsigned short>(ceil(thisFace.nPolyGrid0 * config->GetQuadratureFactorCurved()));
 
         if (orderExactStraight == orderExactCurved) {
           orderExactStraight =
-              static_cast<unsigned short>(ceil(thisFace.nPolySol0 * config->GetQuadrature_Factor_Straight()));
+              static_cast<unsigned short>(ceil(thisFace.nPolySol0 * config->GetQuadratureFactorStraight()));
           orderExactCurved =
-              static_cast<unsigned short>(ceil(thisFace.nPolySol0 * config->GetQuadrature_Factor_Curved()));
-          if (orderExactStraight == orderExactCurved) thisFace.JacFaceIsConsideredConstant = false;
+              static_cast<unsigned short>(ceil(thisFace.nPolySol0 * config->GetQuadratureFactorCurved()));
+          if (orderExactStraight == orderExactCurved) thisFace.jacFaceIsConsideredConstant = false;
         }
       }
 
@@ -2387,8 +2385,8 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
         /* Adapt the boolean to indicate whether or not the face has a constant
            Jacobian of the transformation, although in principle this info
            should be the same for both faces. */
-        if (!(localFaces[i - 1].JacFaceIsConsideredConstant && localFaces[i].JacFaceIsConsideredConstant)) {
-          localFaces[i - 1].JacFaceIsConsideredConstant = false;
+        if (!(localFaces[i - 1].jacFaceIsConsideredConstant && localFaces[i].jacFaceIsConsideredConstant)) {
+          localFaces[i - 1].jacFaceIsConsideredConstant = false;
         }
 
         /* Set this face indicator to -1 to indicate an internal face
@@ -2607,7 +2605,7 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
         For the matching faces, determine these numbers per time level
         and also make a distinction between internal faces and faces that
         involve a halo element. ---*/
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
   nMatchingFacesInternal.assign(nTimeLevels + 1, 0);
   nMatchingFacesWithHaloElem.assign(nTimeLevels + 1, 0);
 
@@ -2660,7 +2658,7 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
     nDOFsVolMax = max(nDOFsVolMax, volElem[i].nDOFsSol);
   }
 
-  vector<unsigned long> DOFsElem(nDOFsVolMax);
+  vector<unsigned long> doFsElem(nDOFsVolMax);
 
   /*--- Loop over localFaces to create the connectivity information, which
         is stored in matchingFaces. ---*/
@@ -2672,11 +2670,11 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
       unsigned short sizeDOFsGridFaceSide0 = 0, sizeDOFsGridFaceSide1 = 0;
       unsigned short sizeDOFsSolFaceSide0 = 0, sizeDOFsSolFaceSide1 = 0;
 
-      unsigned short VTK_Type = 0;  // To avoid a compiler warning.
+      unsigned short vtkType = 0;  // To avoid a compiler warning.
       switch (localFaces[i].nCornerPoints) {
         case 2:
           /* Face is a line. */
-          VTK_Type = LINE;
+          vtkType = LINE;
           sizeDOFsGridFaceSide0 = localFaces[i].nPolyGrid0 + 1;
           sizeDOFsGridFaceSide1 = localFaces[i].nPolyGrid1 + 1;
           sizeDOFsSolFaceSide0 = localFaces[i].nPolySol0 + 1;
@@ -2685,7 +2683,7 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
 
         case 3:
           /* Face is a triangle. */
-          VTK_Type = TRIANGLE;
+          vtkType = TRIANGLE;
           sizeDOFsGridFaceSide0 = (localFaces[i].nPolyGrid0 + 1) * (localFaces[i].nPolyGrid0 + 2) / 2;
           sizeDOFsGridFaceSide1 = (localFaces[i].nPolyGrid1 + 1) * (localFaces[i].nPolyGrid1 + 2) / 2;
           sizeDOFsSolFaceSide0 = (localFaces[i].nPolySol0 + 1) * (localFaces[i].nPolySol0 + 2) / 2;
@@ -2694,7 +2692,7 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
 
         case 4:
           /* Face is a quadrilateral. */
-          VTK_Type = QUADRILATERAL;
+          vtkType = QUADRILATERAL;
           sizeDOFsGridFaceSide0 = (localFaces[i].nPolyGrid0 + 1) * (localFaces[i].nPolyGrid0 + 1);
           sizeDOFsGridFaceSide1 = (localFaces[i].nPolyGrid1 + 1) * (localFaces[i].nPolyGrid1 + 1);
           sizeDOFsSolFaceSide0 = (localFaces[i].nPolySol0 + 1) * (localFaces[i].nPolySol0 + 1);
@@ -2710,48 +2708,48 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
       matchingFaces[ii].elemID1 = v1;
 
       /* Allocate the memory for the connectivities of the face. */
-      matchingFaces[ii].DOFsGridFaceSide0.resize(sizeDOFsGridFaceSide0);
-      matchingFaces[ii].DOFsGridFaceSide1.resize(sizeDOFsGridFaceSide1);
-      matchingFaces[ii].DOFsSolFaceSide0.resize(sizeDOFsSolFaceSide0);
-      matchingFaces[ii].DOFsSolFaceSide1.resize(sizeDOFsSolFaceSide1);
+      matchingFaces[ii].doFsGridFaceSide0.resize(sizeDOFsGridFaceSide0);
+      matchingFaces[ii].doFsGridFaceSide1.resize(sizeDOFsGridFaceSide1);
+      matchingFaces[ii].doFsSolFaceSide0.resize(sizeDOFsSolFaceSide0);
+      matchingFaces[ii].doFsSolFaceSide1.resize(sizeDOFsSolFaceSide1);
 
-      matchingFaces[ii].DOFsGridElementSide0.resize(volElem[v0].nDOFsGrid);
-      matchingFaces[ii].DOFsGridElementSide1.resize(volElem[v1].nDOFsGrid);
-      matchingFaces[ii].DOFsSolElementSide0.resize(volElem[v0].nDOFsSol);
-      matchingFaces[ii].DOFsSolElementSide1.resize(volElem[v1].nDOFsSol);
+      matchingFaces[ii].doFsGridElementSide0.resize(volElem[v0].nDOFsGrid);
+      matchingFaces[ii].doFsGridElementSide1.resize(volElem[v1].nDOFsGrid);
+      matchingFaces[ii].doFsSolElementSide0.resize(volElem[v0].nDOFsSol);
+      matchingFaces[ii].doFsSolElementSide1.resize(volElem[v1].nDOFsSol);
 
       /*--- Create the connectivities of the adjacent elements in the correct
             sequence as well as the connectivities of the face. The
             connectivities of both sides of the face are determined for the
             grid and solution. First for side 0.   ---*/
       bool swapFaceInElementSide0;
-      for (unsigned short j = 0; j < volElem[v0].nDOFsSol; ++j) DOFsElem[j] = volElem[v0].offsetDOFsSolLocal + j;
+      for (unsigned short j = 0; j < volElem[v0].nDOFsSol; ++j) doFsElem[j] = volElem[v0].offsetDOFsSolLocal + j;
 
-      CreateConnectivitiesFace(VTK_Type, localFaces[i].cornerPoints, volElem[v0].VTK_Type, volElem[v0].nPolyGrid,
-                               volElem[v0].nodeIDsGrid, volElem[v0].nPolySol, DOFsElem.data(), swapFaceInElementSide0,
-                               matchingFaces[ii].DOFsSolFaceSide0.data(), matchingFaces[ii].DOFsSolElementSide0.data());
+      CreateConnectivitiesFace(vtkType, localFaces[i].cornerPoints, volElem[v0].vtkType, volElem[v0].nPolyGrid,
+                               volElem[v0].nodeIDsGrid, volElem[v0].nPolySol, doFsElem.data(), swapFaceInElementSide0,
+                               matchingFaces[ii].doFsSolFaceSide0.data(), matchingFaces[ii].doFsSolElementSide0.data());
 
-      for (unsigned short j = 0; j < volElem[v0].nDOFsGrid; ++j) DOFsElem[j] = volElem[v0].nodeIDsGrid[j];
+      for (unsigned short j = 0; j < volElem[v0].nDOFsGrid; ++j) doFsElem[j] = volElem[v0].nodeIDsGrid[j];
 
-      CreateConnectivitiesFace(VTK_Type, localFaces[i].cornerPoints, volElem[v0].VTK_Type, volElem[v0].nPolyGrid,
-                               volElem[v0].nodeIDsGrid, volElem[v0].nPolyGrid, DOFsElem.data(), swapFaceInElementSide0,
-                               matchingFaces[ii].DOFsGridFaceSide0.data(),
-                               matchingFaces[ii].DOFsGridElementSide0.data());
+      CreateConnectivitiesFace(vtkType, localFaces[i].cornerPoints, volElem[v0].vtkType, volElem[v0].nPolyGrid,
+                               volElem[v0].nodeIDsGrid, volElem[v0].nPolyGrid, doFsElem.data(), swapFaceInElementSide0,
+                               matchingFaces[ii].doFsGridFaceSide0.data(),
+                               matchingFaces[ii].doFsGridElementSide0.data());
 
       /*--- And also for side 1 of the face. ---*/
       bool swapFaceInElementSide1;
-      for (unsigned short j = 0; j < volElem[v1].nDOFsSol; ++j) DOFsElem[j] = volElem[v1].offsetDOFsSolLocal + j;
+      for (unsigned short j = 0; j < volElem[v1].nDOFsSol; ++j) doFsElem[j] = volElem[v1].offsetDOFsSolLocal + j;
 
-      CreateConnectivitiesFace(VTK_Type, localFaces[i].cornerPoints, volElem[v1].VTK_Type, volElem[v1].nPolyGrid,
-                               volElem[v1].nodeIDsGrid, volElem[v1].nPolySol, DOFsElem.data(), swapFaceInElementSide1,
-                               matchingFaces[ii].DOFsSolFaceSide1.data(), matchingFaces[ii].DOFsSolElementSide1.data());
+      CreateConnectivitiesFace(vtkType, localFaces[i].cornerPoints, volElem[v1].vtkType, volElem[v1].nPolyGrid,
+                               volElem[v1].nodeIDsGrid, volElem[v1].nPolySol, doFsElem.data(), swapFaceInElementSide1,
+                               matchingFaces[ii].doFsSolFaceSide1.data(), matchingFaces[ii].doFsSolElementSide1.data());
 
-      for (unsigned short j = 0; j < volElem[v1].nDOFsGrid; ++j) DOFsElem[j] = volElem[v1].nodeIDsGrid[j];
+      for (unsigned short j = 0; j < volElem[v1].nDOFsGrid; ++j) doFsElem[j] = volElem[v1].nodeIDsGrid[j];
 
-      CreateConnectivitiesFace(VTK_Type, localFaces[i].cornerPoints, volElem[v1].VTK_Type, volElem[v1].nPolyGrid,
-                               volElem[v1].nodeIDsGrid, volElem[v1].nPolyGrid, DOFsElem.data(), swapFaceInElementSide1,
-                               matchingFaces[ii].DOFsGridFaceSide1.data(),
-                               matchingFaces[ii].DOFsGridElementSide1.data());
+      CreateConnectivitiesFace(vtkType, localFaces[i].cornerPoints, volElem[v1].vtkType, volElem[v1].nPolyGrid,
+                               volElem[v1].nodeIDsGrid, volElem[v1].nPolyGrid, doFsElem.data(), swapFaceInElementSide1,
+                               matchingFaces[ii].doFsGridFaceSide1.data(),
+                               matchingFaces[ii].doFsGridElementSide1.data());
 
       /*--- Search in the standard elements for faces for a matching
             standard element. If not found, create a new standard element.
@@ -2760,10 +2758,10 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
       unsigned long j;
       for (j = 0; j < standardMatchingFacesSol.size(); ++j) {
         if (standardMatchingFacesSol[j].SameStandardMatchingFace(
-                VTK_Type, localFaces[i].JacFaceIsConsideredConstant, localFaces[i].elemType0, localFaces[i].nPolySol0,
+                vtkType, localFaces[i].jacFaceIsConsideredConstant, localFaces[i].elemType0, localFaces[i].nPolySol0,
                 localFaces[i].elemType1, localFaces[i].nPolySol1, swapFaceInElementSide0, swapFaceInElementSide1) &&
             standardMatchingFacesGrid[j].SameStandardMatchingFace(
-                VTK_Type, localFaces[i].JacFaceIsConsideredConstant, localFaces[i].elemType0, localFaces[i].nPolyGrid0,
+                vtkType, localFaces[i].jacFaceIsConsideredConstant, localFaces[i].elemType0, localFaces[i].nPolyGrid0,
                 localFaces[i].elemType1, localFaces[i].nPolyGrid1, swapFaceInElementSide0, swapFaceInElementSide1)) {
           matchingFaces[ii].indStandardElement = j;
           break;
@@ -2772,14 +2770,13 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
 
       /* Create the new standard elements if no match was found. */
       if (j == standardMatchingFacesSol.size()) {
-        standardMatchingFacesSol.emplace_back(VTK_Type, localFaces[i].elemType0, localFaces[i].nPolySol0,
-                                              localFaces[i].elemType1, localFaces[i].nPolySol1,
-                                              localFaces[i].JacFaceIsConsideredConstant, swapFaceInElementSide0,
-                                              swapFaceInElementSide1, config);
+        standardMatchingFacesSol.emplace_back(
+            vtkType, localFaces[i].elemType0, localFaces[i].nPolySol0, localFaces[i].elemType1, localFaces[i].nPolySol1,
+            localFaces[i].jacFaceIsConsideredConstant, swapFaceInElementSide0, swapFaceInElementSide1, config);
 
         standardMatchingFacesGrid.emplace_back(
-            VTK_Type, localFaces[i].elemType0, localFaces[i].nPolyGrid0, localFaces[i].elemType1,
-            localFaces[i].nPolyGrid1, localFaces[i].JacFaceIsConsideredConstant, swapFaceInElementSide0,
+            vtkType, localFaces[i].elemType0, localFaces[i].nPolyGrid0, localFaces[i].elemType1,
+            localFaces[i].nPolyGrid1, localFaces[i].jacFaceIsConsideredConstant, swapFaceInElementSide0,
             swapFaceInElementSide1, config, standardMatchingFacesSol[j].GetOrderExact());
         matchingFaces[ii].indStandardElement = j;
       }
@@ -2887,25 +2884,25 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
               and solution. This value depends on the face type. ---*/
         unsigned short sizeDOFsGridFace = 0, sizeDOFsSolFace = 0;
 
-        unsigned short VTK_Type = 0;  // To avoid a compiler warning.
+        unsigned short vtkType = 0;  // To avoid a compiler warning.
         switch (localFaces[i].nCornerPoints) {
           case 2:
             /* Face is a line. */
-            VTK_Type = LINE;
+            vtkType = LINE;
             sizeDOFsGridFace = localFaces[i].nPolyGrid0 + 1;
             sizeDOFsSolFace = localFaces[i].nPolySol0 + 1;
             break;
 
           case 3:
             /* Face is a triangle. */
-            VTK_Type = TRIANGLE;
+            vtkType = TRIANGLE;
             sizeDOFsGridFace = (localFaces[i].nPolyGrid0 + 1) * (localFaces[i].nPolyGrid0 + 2) / 2;
             sizeDOFsSolFace = (localFaces[i].nPolySol0 + 1) * (localFaces[i].nPolySol0 + 2) / 2;
             break;
 
           case 4:
             /* Face is a quadrilateral. */
-            VTK_Type = QUADRILATERAL;
+            vtkType = QUADRILATERAL;
             sizeDOFsGridFace = (localFaces[i].nPolyGrid0 + 1) * (localFaces[i].nPolyGrid0 + 1);
             sizeDOFsSolFace = (localFaces[i].nPolySol0 + 1) * (localFaces[i].nPolySol0 + 1);
             break;
@@ -2915,27 +2912,27 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
         const unsigned long v0 = localFaces[i].elemID0;
 
         /* Allocate the memory for the connectivities of the face. */
-        surfElem[ii].DOFsGridFace.resize(sizeDOFsGridFace);
-        surfElem[ii].DOFsSolFace.resize(sizeDOFsSolFace);
+        surfElem[ii].doFsGridFace.resize(sizeDOFsGridFace);
+        surfElem[ii].doFsSolFace.resize(sizeDOFsSolFace);
 
-        surfElem[ii].DOFsGridElement.resize(volElem[v0].nDOFsGrid);
-        surfElem[ii].DOFsSolElement.resize(volElem[v0].nDOFsSol);
+        surfElem[ii].doFsGridElement.resize(volElem[v0].nDOFsGrid);
+        surfElem[ii].doFsSolElement.resize(volElem[v0].nDOFsSol);
 
         /*--- Create the connectivities of the adjacent element in the correct
               sequence as well as the connectivities of the face. The
               connectivities are determined for the grid and solution. ---*/
         bool swapFaceInElement;
-        for (unsigned short j = 0; j < volElem[v0].nDOFsSol; ++j) DOFsElem[j] = volElem[v0].offsetDOFsSolLocal + j;
+        for (unsigned short j = 0; j < volElem[v0].nDOFsSol; ++j) doFsElem[j] = volElem[v0].offsetDOFsSolLocal + j;
 
-        CreateConnectivitiesFace(VTK_Type, localFaces[i].cornerPoints, volElem[v0].VTK_Type, volElem[v0].nPolyGrid,
-                                 volElem[v0].nodeIDsGrid, volElem[v0].nPolySol, DOFsElem.data(), swapFaceInElement,
-                                 surfElem[ii].DOFsSolFace.data(), surfElem[ii].DOFsSolElement.data());
+        CreateConnectivitiesFace(vtkType, localFaces[i].cornerPoints, volElem[v0].vtkType, volElem[v0].nPolyGrid,
+                                 volElem[v0].nodeIDsGrid, volElem[v0].nPolySol, doFsElem.data(), swapFaceInElement,
+                                 surfElem[ii].doFsSolFace.data(), surfElem[ii].doFsSolElement.data());
 
-        for (unsigned short j = 0; j < volElem[v0].nDOFsGrid; ++j) DOFsElem[j] = volElem[v0].nodeIDsGrid[j];
+        for (unsigned short j = 0; j < volElem[v0].nDOFsGrid; ++j) doFsElem[j] = volElem[v0].nodeIDsGrid[j];
 
-        CreateConnectivitiesFace(VTK_Type, localFaces[i].cornerPoints, volElem[v0].VTK_Type, volElem[v0].nPolyGrid,
-                                 volElem[v0].nodeIDsGrid, volElem[v0].nPolyGrid, DOFsElem.data(), swapFaceInElement,
-                                 surfElem[ii].DOFsGridFace.data(), surfElem[ii].DOFsGridElement.data());
+        CreateConnectivitiesFace(vtkType, localFaces[i].cornerPoints, volElem[v0].vtkType, volElem[v0].nPolyGrid,
+                                 volElem[v0].nodeIDsGrid, volElem[v0].nPolyGrid, doFsElem.data(), swapFaceInElement,
+                                 surfElem[ii].doFsGridFace.data(), surfElem[ii].doFsGridElement.data());
 
         /*--- Search in the standard elements for boundary faces for a matching
               standard element. If not found, create a new standard element.
@@ -2943,10 +2940,10 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
               match with the standard element. ---*/
         unsigned long j;
         for (j = 0; j < standardBoundaryFacesSol.size(); ++j) {
-          if (standardBoundaryFacesSol[j].SameStandardBoundaryFace(VTK_Type, localFaces[i].JacFaceIsConsideredConstant,
+          if (standardBoundaryFacesSol[j].SameStandardBoundaryFace(vtkType, localFaces[i].jacFaceIsConsideredConstant,
                                                                    localFaces[i].elemType0, localFaces[i].nPolySol0,
                                                                    swapFaceInElement) &&
-              standardBoundaryFacesGrid[j].SameStandardBoundaryFace(VTK_Type, localFaces[i].JacFaceIsConsideredConstant,
+              standardBoundaryFacesGrid[j].SameStandardBoundaryFace(vtkType, localFaces[i].jacFaceIsConsideredConstant,
                                                                     localFaces[i].elemType0, localFaces[i].nPolyGrid0,
                                                                     swapFaceInElement)) {
             surfElem[ii].indStandardElement = j;
@@ -2956,11 +2953,11 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
 
         /* Create the new standard elements if no match was found. */
         if (j == standardBoundaryFacesSol.size()) {
-          standardBoundaryFacesSol.emplace_back(VTK_Type, localFaces[i].elemType0, localFaces[i].nPolySol0,
-                                                localFaces[i].JacFaceIsConsideredConstant, swapFaceInElement, config);
+          standardBoundaryFacesSol.emplace_back(vtkType, localFaces[i].elemType0, localFaces[i].nPolySol0,
+                                                localFaces[i].jacFaceIsConsideredConstant, swapFaceInElement, config);
 
-          standardBoundaryFacesGrid.emplace_back(VTK_Type, localFaces[i].elemType0, localFaces[i].nPolyGrid0,
-                                                 localFaces[i].JacFaceIsConsideredConstant, swapFaceInElement, config,
+          standardBoundaryFacesGrid.emplace_back(vtkType, localFaces[i].elemType0, localFaces[i].nPolyGrid0,
+                                                 localFaces[i].jacFaceIsConsideredConstant, swapFaceInElement, config,
                                                  standardBoundaryFacesSol[j].GetOrderExact());
           surfElem[ii].indStandardElement = j;
         }
@@ -2996,7 +2993,7 @@ void CMeshFEM_DG::CreateFaces(CConfig* config) {
   }
 }
 
-void CMeshFEM_DG::CreateStandardVolumeElements(CConfig* config) {
+void CMeshFEMDG::CreateStandardVolumeElements(CConfig* config) {
   /*--- Loop over the volume elements and create new standard elements if needed.
         Note that a new standard element is created when either the solution
         element or the grid element does not match. Note further that for the
@@ -3008,10 +3005,10 @@ void CMeshFEM_DG::CreateStandardVolumeElements(CConfig* config) {
     /* Check the existing standard elements in the list. */
     unsigned long j;
     for (j = 0; j < standardElementsSol.size(); ++j) {
-      if (standardElementsSol[j].SameStandardElement(volElem[i].VTK_Type, volElem[i].nPolySol,
-                                                     volElem[i].JacIsConsideredConstant) &&
-          standardElementsGrid[j].SameStandardElement(volElem[i].VTK_Type, volElem[i].nPolyGrid,
-                                                      volElem[i].JacIsConsideredConstant)) {
+      if (standardElementsSol[j].SameStandardElement(volElem[i].vtkType, volElem[i].nPolySol,
+                                                     volElem[i].jacIsConsideredConstant) &&
+          standardElementsGrid[j].SameStandardElement(volElem[i].vtkType, volElem[i].nPolyGrid,
+                                                      volElem[i].jacIsConsideredConstant)) {
         volElem[i].indStandardElement = j;
         break;
       }
@@ -3019,10 +3016,10 @@ void CMeshFEM_DG::CreateStandardVolumeElements(CConfig* config) {
 
     /* Create the new standard elements if no match was found. */
     if (j == standardElementsSol.size()) {
-      standardElementsSol.emplace_back(volElem[i].VTK_Type, volElem[i].nPolySol, volElem[i].JacIsConsideredConstant,
+      standardElementsSol.emplace_back(volElem[i].vtkType, volElem[i].nPolySol, volElem[i].jacIsConsideredConstant,
                                        config);
 
-      standardElementsGrid.emplace_back(volElem[i].VTK_Type, volElem[i].nPolyGrid, volElem[i].JacIsConsideredConstant,
+      standardElementsGrid.emplace_back(volElem[i].vtkType, volElem[i].nPolyGrid, volElem[i].jacIsConsideredConstant,
                                         config, standardElementsSol[j].GetOrderExact(),
                                         standardElementsSol[j].GetRDOFs(), standardElementsSol[j].GetSDOFs(),
                                         standardElementsSol[j].GetTDOFs());
@@ -3031,7 +3028,7 @@ void CMeshFEM_DG::CreateStandardVolumeElements(CConfig* config) {
   }
 }
 
-void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
+void CMeshFEMDG::SetSendReceive(const CConfig* config) {
   /*----------------------------------------------------------------------------*/
   /*--- Step 1: Determine the ranks from which this rank has to receive data ---*/
   /*---         during the actual communication of halo data, as well as the ---*/
@@ -3058,8 +3055,8 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
   }
 
   ranksRecv.resize(rankToIndRecvBuf.size());
-  map<int, int>::const_iterator MI = rankToIndRecvBuf.begin();
-  for (unsigned long i = 0; i < rankToIndRecvBuf.size(); ++i, ++MI) ranksRecv[i] = MI->first;
+  map<int, int>::const_iterator mi = rankToIndRecvBuf.begin();
+  for (unsigned long i = 0; i < rankToIndRecvBuf.size(); ++i, ++mi) ranksRecv[i] = mi->first;
 
   /* Define and determine the buffers to send the global indices of my halo
      elements to the appropriate ranks and the vectors which store the
@@ -3068,10 +3065,10 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
   entitiesRecv.resize(rankToIndRecvBuf.size());
 
   for (unsigned long i = nVolElemOwned; i < nVolElemTot; ++i) {
-    MI = rankToIndRecvBuf.find(volElem[i].rankOriginal);
-    longBuf[MI->second].push_back(volElem[i].elemIDGlobal);
+    mi = rankToIndRecvBuf.find(volElem[i].rankOriginal);
+    longBuf[mi->second].push_back(volElem[i].elemIDGlobal);
 
-    entitiesRecv[MI->second].push_back(i);
+    entitiesRecv[mi->second].push_back(i);
   }
 
   /* Determine the mapping from global element ID to local owned element ID. */
@@ -3085,7 +3082,7 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
   int nRankSend;
   vector<int> sizeReduce(size, 1);
 
-  SU2_MPI::Reduce_scatter(recvFromRank.data(), &nRankSend, sizeReduce.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(recvFromRank.data(), &nRankSend, sizeReduce.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
   /* Resize ranksSend and the first index of entitiesSend to the number of
      ranks to which this rank has to send data. */
@@ -3112,7 +3109,7 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
     /* Determine the size of the message, allocate the memory for the
        receive buffer and receive the message. */
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     entitiesSend[i].resize(sizeMess);
     SU2_MPI::Recv(entitiesSend[i].data(), sizeMess, MPI_UNSIGNED_LONG, ranksSend[i], rank, SU2_MPI::GetComm(), &status);
@@ -3120,12 +3117,12 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
     /* Convert the global indices currently stored in entitiesSend[i]
        to local indices. */
     for (int j = 0; j < sizeMess; ++j) {
-      map<unsigned long, unsigned long>::const_iterator LMI;
-      LMI = globalElemIDToLocalInd.find(entitiesSend[i][j]);
+      map<unsigned long, unsigned long>::const_iterator lmi;
+      lmi = globalElemIDToLocalInd.find(entitiesSend[i][j]);
 
-      if (LMI == globalElemIDToLocalInd.end()) SU2_MPI::Error("This should not happen", CURRENT_FUNCTION);
+      if (lmi == globalElemIDToLocalInd.end()) SU2_MPI::Error("This should not happen", CURRENT_FUNCTION);
 
-      entitiesSend[i][j] = LMI->second;
+      entitiesSend[i][j] = lmi->second;
     }
   }
 
@@ -3148,12 +3145,12 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
     entitiesSend[0].resize(longBuf[0].size());
 
     for (unsigned long i = 0; i < longBuf[0].size(); ++i) {
-      map<unsigned long, unsigned long>::const_iterator LMI;
-      LMI = globalElemIDToLocalInd.find(longBuf[0][i]);
+      map<unsigned long, unsigned long>::const_iterator lmi;
+      lmi = globalElemIDToLocalInd.find(longBuf[0][i]);
 
-      if (LMI == globalElemIDToLocalInd.end()) SU2_MPI::Error("This should not happen", CURRENT_FUNCTION);
+      if (lmi == globalElemIDToLocalInd.end()) SU2_MPI::Error("This should not happen", CURRENT_FUNCTION);
 
-      entitiesSend[0][i] = LMI->second;
+      entitiesSend[0][i] = lmi->second;
     }
   }
 
@@ -3170,8 +3167,8 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
   map<short, unsigned short> mapRotationalPeriodicToInd;
 
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    if (config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY) {
-      auto angles = config->GetPeriodicRotAngles(config->GetMarker_All_TagBound(iMarker));
+    if (config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY) {
+      auto angles = config->GetPeriodicRotAngles(config->GetMarkerAllTagBound(iMarker));
       if (fabs(angles[0]) > 1.e-5 || fabs(angles[1]) > 1.e-5 || fabs(angles[2]) > 1.e-5) {
         unsigned short curSize = mapRotationalPeriodicToInd.size();
         mapRotationalPeriodicToInd[iMarker] = curSize;
@@ -3181,8 +3178,8 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
 
   /* Store the rotationally periodic indices in rotPerMarkers. */
   rotPerMarkers.reserve(mapRotationalPeriodicToInd.size());
-  for (auto SMI = mapRotationalPeriodicToInd.begin(); SMI != mapRotationalPeriodicToInd.end(); ++SMI)
-    rotPerMarkers.push_back(SMI->first);
+  for (auto smi = mapRotationalPeriodicToInd.begin(); smi != mapRotationalPeriodicToInd.end(); ++smi)
+    rotPerMarkers.push_back(smi->first);
 
   /* Resize the first index of rotPerHalos to the correct size. */
   rotPerHalos.resize(mapRotationalPeriodicToInd.size());
@@ -3191,19 +3188,19 @@ void CMeshFEM_DG::SetSendReceive(const CConfig* config) {
         periodic halo elements in rotPerHalos.     ---*/
   for (unsigned long i = nVolElemOwned; i < nVolElemTot; ++i) {
     if (volElem[i].periodIndexToDonor > -1) {
-      map<short, unsigned short>::const_iterator SMI;
-      SMI = mapRotationalPeriodicToInd.find(volElem[i].periodIndexToDonor);
+      map<short, unsigned short>::const_iterator smi;
+      smi = mapRotationalPeriodicToInd.find(volElem[i].periodIndexToDonor);
 
-      if (SMI != mapRotationalPeriodicToInd.end()) rotPerHalos[SMI->second].push_back(i);
+      if (smi != mapRotationalPeriodicToInd.end()) rotPerHalos[smi->second].push_back(i);
     }
   }
 }
 
-void CMeshFEM_DG::CreateConnectivitiesFace(const unsigned short VTK_TypeFace, const unsigned long* cornerPointsFace,
-                                           const unsigned short VTK_TypeElem, const unsigned short nPolyGrid,
-                                           const vector<unsigned long>& elemNodeIDsGrid, const unsigned short nPolyConn,
-                                           const unsigned long* connElem, bool& swapFaceInElement,
-                                           unsigned long* modConnFace, unsigned long* modConnElem) {
+void CMeshFEMDG::CreateConnectivitiesFace(const unsigned short vtkTypeFace, const unsigned long* cornerPointsFace,
+                                          const unsigned short vtkTypeElem, const unsigned short nPolyGrid,
+                                          const vector<unsigned long>& elemNodeIDsGrid, const unsigned short nPolyConn,
+                                          const unsigned long* connElem, bool& swapFaceInElement,
+                                          unsigned long* modConnFace, unsigned long* modConnElem) {
   /*--- Set swapFaceInElement to false. This variable is only relevant for
         triangular faces of a pyramid and quadrilateral faces of a prism.
         Only for these situations this variable will be passed to the
@@ -3212,7 +3209,7 @@ void CMeshFEM_DG::CreateConnectivitiesFace(const unsigned short VTK_TypeFace, co
 
   /*--- Make a distinction between the types of the volume element and call
         the appropriate function to do the actual job. ---*/
-  switch (VTK_TypeElem) {
+  switch (vtkTypeElem) {
     case TRIANGLE:
       CreateConnectivitiesLineAdjacentTriangle(cornerPointsFace, nPolyGrid, elemNodeIDsGrid, nPolyConn, connElem,
                                                modConnFace, modConnElem);
@@ -3229,7 +3226,7 @@ void CMeshFEM_DG::CreateConnectivitiesFace(const unsigned short VTK_TypeFace, co
       break;
 
     case PYRAMID: {
-      switch (VTK_TypeFace) {
+      switch (vtkTypeFace) {
         case TRIANGLE:
           CreateConnectivitiesTriangleAdjacentPyramid(cornerPointsFace, nPolyGrid, elemNodeIDsGrid, nPolyConn, connElem,
                                                       swapFaceInElement, modConnFace, modConnElem);
@@ -3245,7 +3242,7 @@ void CMeshFEM_DG::CreateConnectivitiesFace(const unsigned short VTK_TypeFace, co
     }
 
     case PRISM: {
-      switch (VTK_TypeFace) {
+      switch (vtkTypeFace) {
         case TRIANGLE:
           CreateConnectivitiesTriangleAdjacentPrism(cornerPointsFace, nPolyGrid, elemNodeIDsGrid, nPolyConn, connElem,
                                                     modConnFace, modConnElem);
@@ -3267,10 +3264,12 @@ void CMeshFEM_DG::CreateConnectivitiesFace(const unsigned short VTK_TypeFace, co
   }
 }
 
-void CMeshFEM_DG::CreateConnectivitiesLineAdjacentQuadrilateral(
-    const unsigned long* cornerPointsLine, const unsigned short nPolyGrid, const vector<unsigned long>& quadNodeIDsGrid,
-    const unsigned short nPolyConn, const unsigned long* connQuad, unsigned long* modConnLine,
-    unsigned long* modConnQuad) {
+void CMeshFEMDG::CreateConnectivitiesLineAdjacentQuadrilateral(const unsigned long* cornerPointsLine,
+                                                               const unsigned short nPolyGrid,
+                                                               const vector<unsigned long>& quadNodeIDsGrid,
+                                                               const unsigned short nPolyConn,
+                                                               const unsigned long* connQuad,
+                                                               unsigned long* modConnLine, unsigned long* modConnQuad) {
   /* Determine the indices of the four corner points of the quadrilateral. */
   const unsigned short ind0 = 0;
   const unsigned short ind1 = nPolyGrid;
@@ -3401,12 +3400,11 @@ void CMeshFEM_DG::CreateConnectivitiesLineAdjacentQuadrilateral(
   for (unsigned short i = 0; i <= nPolyConn; ++i) modConnLine[i] = modConnQuad[i];
 }
 
-void CMeshFEM_DG::CreateConnectivitiesLineAdjacentTriangle(const unsigned long* cornerPointsLine,
-                                                           const unsigned short nPolyGrid,
-                                                           const vector<unsigned long>& triaNodeIDsGrid,
-                                                           const unsigned short nPolyConn,
-                                                           const unsigned long* connTria, unsigned long* modConnLine,
-                                                           unsigned long* modConnTria) {
+void CMeshFEMDG::CreateConnectivitiesLineAdjacentTriangle(const unsigned long* cornerPointsLine,
+                                                          const unsigned short nPolyGrid,
+                                                          const vector<unsigned long>& triaNodeIDsGrid,
+                                                          const unsigned short nPolyConn, const unsigned long* connTria,
+                                                          unsigned long* modConnLine, unsigned long* modConnTria) {
   /* Determine the indices of the 3 corner vertices of the triangle. */
   const unsigned short ind0 = 0;
   const unsigned short ind1 = nPolyGrid;
@@ -3531,7 +3529,7 @@ void CMeshFEM_DG::CreateConnectivitiesLineAdjacentTriangle(const unsigned long* 
   for (unsigned short i = 0; i <= nPolyConn; ++i) modConnLine[i] = modConnTria[i];
 }
 
-void CMeshFEM_DG::CreateConnectivitiesQuadrilateralAdjacentHexahedron(
+void CMeshFEMDG::CreateConnectivitiesQuadrilateralAdjacentHexahedron(
     const unsigned long* cornerPointsQuad, const unsigned short nPolyGrid, const vector<unsigned long>& hexaNodeIDsGrid,
     const unsigned short nPolyConn, const unsigned long* connHexa, unsigned long* modConnQuad,
     unsigned long* modConnHexa) {
@@ -3834,7 +3832,7 @@ void CMeshFEM_DG::CreateConnectivitiesQuadrilateralAdjacentHexahedron(
   for (unsigned short i = 0; i < nn2; ++i) modConnQuad[i] = modConnHexa[i];
 }
 
-void CMeshFEM_DG::CreateConnectivitiesQuadrilateralAdjacentPrism(
+void CMeshFEMDG::CreateConnectivitiesQuadrilateralAdjacentPrism(
     const unsigned long* cornerPointsQuad, const unsigned short nPolyGrid,
     const vector<unsigned long>& prismNodeIDsGrid, const unsigned short nPolyConn, const unsigned long* connPrism,
     bool& swapFaceInElement, unsigned long* modConnQuad, unsigned long* modConnPrism) {
@@ -4070,7 +4068,7 @@ void CMeshFEM_DG::CreateConnectivitiesQuadrilateralAdjacentPrism(
   }
 }
 
-void CMeshFEM_DG::CreateConnectivitiesQuadrilateralAdjacentPyramid(
+void CMeshFEMDG::CreateConnectivitiesQuadrilateralAdjacentPyramid(
     const unsigned long* cornerPointsQuad, const unsigned short nPolyGrid, const vector<unsigned long>& pyraNodeIDsGrid,
     const unsigned short nPolyConn, const unsigned long* connPyra, unsigned long* modConnQuad,
     unsigned long* modConnPyra) {
@@ -4190,12 +4188,12 @@ void CMeshFEM_DG::CreateConnectivitiesQuadrilateralAdjacentPyramid(
   for (unsigned short i = 0; i < nn2; ++i) modConnQuad[i] = modConnPyra[i];
 }
 
-void CMeshFEM_DG::CreateConnectivitiesTriangleAdjacentPrism(const unsigned long* cornerPointsTria,
-                                                            const unsigned short nPolyGrid,
-                                                            const vector<unsigned long>& prismNodeIDsGrid,
-                                                            const unsigned short nPolyConn,
-                                                            const unsigned long* connPrism, unsigned long* modConnTria,
-                                                            unsigned long* modConnPrism) {
+void CMeshFEMDG::CreateConnectivitiesTriangleAdjacentPrism(const unsigned long* cornerPointsTria,
+                                                           const unsigned short nPolyGrid,
+                                                           const vector<unsigned long>& prismNodeIDsGrid,
+                                                           const unsigned short nPolyConn,
+                                                           const unsigned long* connPrism, unsigned long* modConnTria,
+                                                           unsigned long* modConnPrism) {
   /* Determine the indices of the six corner points of the prism. */
   const unsigned short ind0 = 0;
   const unsigned short ind1 = nPolyGrid;
@@ -4324,12 +4322,12 @@ void CMeshFEM_DG::CreateConnectivitiesTriangleAdjacentPrism(const unsigned long*
   for (unsigned short i = 0; i < kOff; ++i) modConnTria[i] = modConnPrism[i];
 }
 
-void CMeshFEM_DG::CreateConnectivitiesTriangleAdjacentPyramid(const unsigned long* cornerPointsTria,
-                                                              const unsigned short nPolyGrid,
-                                                              const vector<unsigned long>& pyraNodeIDsGrid,
-                                                              const unsigned short nPolyConn,
-                                                              const unsigned long* connPyra, bool& swapFaceInElement,
-                                                              unsigned long* modConnTria, unsigned long* modConnPyra) {
+void CMeshFEMDG::CreateConnectivitiesTriangleAdjacentPyramid(const unsigned long* cornerPointsTria,
+                                                             const unsigned short nPolyGrid,
+                                                             const vector<unsigned long>& pyraNodeIDsGrid,
+                                                             const unsigned short nPolyConn,
+                                                             const unsigned long* connPyra, bool& swapFaceInElement,
+                                                             unsigned long* modConnTria, unsigned long* modConnPyra) {
   /* Determine the indices of the five corner points of the pyramid. */
   const unsigned short ind0 = 0;
   const unsigned short ind1 = nPolyGrid;
@@ -4472,7 +4470,7 @@ void CMeshFEM_DG::CreateConnectivitiesTriangleAdjacentPyramid(const unsigned lon
   }
 }
 
-void CMeshFEM_DG::CreateConnectivitiesTriangleAdjacentTetrahedron(
+void CMeshFEMDG::CreateConnectivitiesTriangleAdjacentTetrahedron(
     const unsigned long* cornerPointsTria, const unsigned short nPolyGrid, const vector<unsigned long>& tetNodeIDsGrid,
     const unsigned short nPolyConn, const unsigned long* connTet, unsigned long* modConnTria,
     unsigned long* modConnTet) {
@@ -4661,10 +4659,10 @@ void CMeshFEM_DG::CreateConnectivitiesTriangleAdjacentTetrahedron(
   for (unsigned short i = 0; i < nn2; ++i) modConnTria[i] = modConnTet[i];
 }
 
-void CMeshFEM_DG::MetricTermsMatchingFaces(CConfig* config) {
+void CMeshFEMDG::MetricTermsMatchingFaces(CConfig* config) {
   /* Determine whether or not the viscous terms are needed. */
-  bool viscousTerms = (config->GetKind_Solver() != MAIN_SOLVER::FEM_EULER &&
-                       config->GetKind_Solver() != MAIN_SOLVER::DISC_ADJ_FEM_EULER);
+  bool viscousTerms =
+      (config->GetKindSolver() != MainSolver::FEM_EULER && config->GetKindSolver() != MainSolver::DISC_ADJ_FEM_EULER);
 
   /* Loop over the internal matching faces. */
   for (unsigned long i = 0; i < matchingFaces.size(); ++i) {
@@ -4707,7 +4705,7 @@ void CMeshFEM_DG::MetricTermsMatchingFaces(CConfig* config) {
     const su2double* dr = standardMatchingFacesGrid[ind].GetDrBasisFaceIntegrationSide0();
     const su2double* ds = standardMatchingFacesGrid[ind].GetDsBasisFaceIntegrationSide0();
 
-    ComputeNormalsFace(nInt, nDOFs, dr, ds, matchingFaces[i].DOFsGridFaceSide0.data(),
+    ComputeNormalsFace(nInt, nDOFs, dr, ds, matchingFaces[i].doFsGridFaceSide0.data(),
                        matchingFaces[i].metricNormalsFace.data());
 
     /* Check whether the viscous terms are needed in the discretization. */
@@ -4718,7 +4716,7 @@ void CMeshFEM_DG::MetricTermsMatchingFaces(CConfig* config) {
       nDOFs = standardMatchingFacesGrid[ind].GetNDOFsElemSide0();
       dr = standardMatchingFacesGrid[ind].GetMatDerBasisElemIntegrationSide0();
 
-      ComputeGradientsCoordinatesFace(nInt, nDOFs, dr, matchingFaces[i].DOFsGridElementSide0.data(),
+      ComputeGradientsCoordinatesFace(nInt, nDOFs, dr, matchingFaces[i].doFsGridElementSide0.data(),
                                       matchingFaces[i].metricCoorDerivFace0.data(), config);
 
       /* Compute the derivatives of the parametric coordinates w.r.t. the
@@ -4727,13 +4725,13 @@ void CMeshFEM_DG::MetricTermsMatchingFaces(CConfig* config) {
       nDOFs = standardMatchingFacesGrid[ind].GetNDOFsElemSide1();
       dr = standardMatchingFacesGrid[ind].GetMatDerBasisElemIntegrationSide1();
 
-      ComputeGradientsCoordinatesFace(nInt, nDOFs, dr, matchingFaces[i].DOFsGridElementSide1.data(),
+      ComputeGradientsCoordinatesFace(nInt, nDOFs, dr, matchingFaces[i].doFsGridElementSide1.data(),
                                       matchingFaces[i].metricCoorDerivFace1.data(), config);
     }
   }
 }
 
-void CMeshFEM_DG::LengthScaleVolumeElements() {
+void CMeshFEMDG::LengthScaleVolumeElements() {
   /* Initialize the length scale of the elements to zero. */
   for (unsigned long i = 0; i < nVolElemTot; ++i) volElem[i].lenScale = 0.0;
 
@@ -4968,7 +4966,7 @@ void CMeshFEM_DG::LengthScaleVolumeElements() {
 #endif
 }
 
-void CMeshFEM_DG::MetricTermsSurfaceElements(CConfig* config) {
+void CMeshFEMDG::MetricTermsSurfaceElements(CConfig* config) {
   /*--- Compute the metric terms of the internal matching faces. ---*/
   MetricTermsMatchingFaces(config);
 
@@ -4979,7 +4977,7 @@ void CMeshFEM_DG::MetricTermsSurfaceElements(CConfig* config) {
   }
 }
 
-void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
+void CMeshFEMDG::MetricTermsVolumeElements(CConfig* config) {
   /* Find out whether or not the full, inverse of the full and the lumped mass
      matrices are needed. In principle always the full mass matrix is used,
      unless the user explicitly indices to use the lumped mass matrix for
@@ -4987,35 +4985,34 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
      is local to the elements. Finally, when the non-aliased predictor is used
      for ADER-DG for the Navier-Stokes equations, the derivatives of the
      metric terms are needed for the computation of the 2nd derivatives. */
-  const bool UseLumpedMassMatrix = config->GetUse_Lumped_MassMatrix_DGFEM();
+  const bool useLumpedMassMatrix = config->GetUseLumpedMassMatrixDGFEM();
 
-  bool FullMassMatrix = false, FullInverseMassMatrix = false;
-  bool LumpedMassMatrix = false, DerMetricTerms = false;
+  bool fullMassMatrix = false, fullInverseMassMatrix = false;
+  bool lumpedMassMatrix = false, derMetricTerms = false;
 
-  if (config->GetTime_Marching() == TIME_MARCHING::STEADY ||
-      config->GetTime_Marching() == TIME_MARCHING::ROTATIONAL_FRAME) {
-    if (UseLumpedMassMatrix)
-      LumpedMassMatrix = true;
+  if (config->GetTimeMarching() == TimeMarching::STEADY ||
+      config->GetTimeMarching() == TimeMarching::ROTATIONAL_FRAME) {
+    if (useLumpedMassMatrix)
+      lumpedMassMatrix = true;
     else
-      FullInverseMassMatrix = true;
-  } else if (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST ||
-             config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND ||
-             config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE) {
-    if (UseLumpedMassMatrix)
-      FullMassMatrix = LumpedMassMatrix = true;
+      fullInverseMassMatrix = true;
+  } else if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST ||
+             config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND ||
+             config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE) {
+    if (useLumpedMassMatrix)
+      fullMassMatrix = lumpedMassMatrix = true;
     else
-      FullInverseMassMatrix = true;
+      fullInverseMassMatrix = true;
   } else {
     /* Time accurate explicit time integration scheme. */
-    FullMassMatrix = LumpedMassMatrix = false;
-    FullInverseMassMatrix = true;
+    fullMassMatrix = lumpedMassMatrix = false;
+    fullInverseMassMatrix = true;
 
     /* For ADER-DG, check if the derivative of the metric terms are needed. */
-    if (config->GetKind_TimeIntScheme_Flow() == ADER_DG) {
-      MAIN_SOLVER solver = config->GetKind_Solver();
-      if (solver == MAIN_SOLVER::FEM_NAVIER_STOKES || solver == MAIN_SOLVER::FEM_RANS ||
-          solver == MAIN_SOLVER::FEM_LES) {
-        if (config->GetKind_ADER_Predictor() == ADER_NON_ALIASED_PREDICTOR) DerMetricTerms = true;
+    if (config->GetKindTimeIntSchemeFlow() == ADER_DG) {
+      MainSolver solver = config->GetKindSolver();
+      if (solver == MainSolver::FEM_NAVIER_STOKES || solver == MainSolver::FEM_RANS || solver == MainSolver::FEM_LES) {
+        if (config->GetKindADERPredictor() == ADER_NON_ALIASED_PREDICTOR) derMetricTerms = true;
       }
     }
   }
@@ -5103,7 +5100,7 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
   /*---         integration points, if needed.                             ---*/
   /*--------------------------------------------------------------------------*/
 
-  if (DerMetricTerms) {
+  if (derMetricTerms) {
     /* Loop over the owned volume elements. */
     for (unsigned long i = 0; i < nVolElemOwned; ++i) {
       /* Easier storage of the index of the corresponding standard element
@@ -5146,8 +5143,8 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
         su2double* metOld = metricGridDOFs.data() + j * nMetricPerPoint;
         su2double* metNew = metricGridDOFs.data() + j * (nMetricPerPoint - 1);
 
-        const su2double JacInv = 1.0 / metOld[0];
-        for (unsigned short k = 1; k < nMetricPerPoint; ++k) metNew[k - 1] = JacInv * metOld[k];
+        const su2double jacInv = 1.0 / metOld[0];
+        for (unsigned short k = 1; k < nMetricPerPoint; ++k) metNew[k - 1] = jacInv * metOld[k];
       }
 
       /* Compute the derivatives of the metric terms w.r.t. the
@@ -5159,7 +5156,7 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
       /* Carry out the matrix multiplication. The last argument is NULL, such
          that this gemm call is ignored in the profiling. Replace by config if
          it should be included. */
-      blasFunctions->gemm(nDim * nInt, nMetricPerPoint - 1, nDOFsGrid, matDerBasisInt, metricGridDOFs.data(),
+      blasFunctions->Gemm(nDim * nInt, nMetricPerPoint - 1, nDOFsGrid, matDerBasisInt, metricGridDOFs.data(),
                           vecDerMetrics, nullptr);
 
       /* Allocate the memory for the additional metric terms needed to
@@ -5183,27 +5180,27 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
 
             /* More readable abbreviations for the metric terms
                and its derivatives. */
-            const su2double JacInv = 1.0 / metric[0];
-            const su2double drdx = JacInv * metric[1], drdy = JacInv * metric[2];
-            const su2double dsdx = JacInv * metric[3], dsdy = JacInv * metric[4];
+            const su2double jacInv = 1.0 / metric[0];
+            const su2double drdx = jacInv * metric[1], drdy = jacInv * metric[2];
+            const su2double dsdx = jacInv * metric[3], dsdy = jacInv * metric[4];
 
-            const su2double ddrdx_dr = rDerMetric[0], ddrdy_dr = rDerMetric[1];
-            const su2double ddsdx_dr = rDerMetric[2], ddsdy_dr = rDerMetric[3];
+            const su2double ddrdxDr = rDerMetric[0], ddrdyDr = rDerMetric[1];
+            const su2double ddsdxDr = rDerMetric[2], ddsdyDr = rDerMetric[3];
 
-            const su2double ddrdx_ds = sDerMetric[0], ddrdy_ds = sDerMetric[1];
-            const su2double ddsdx_ds = sDerMetric[2], ddsdy_ds = sDerMetric[3];
+            const su2double ddrdxDs = sDerMetric[0], ddrdyDs = sDerMetric[1];
+            const su2double ddsdxDs = sDerMetric[2], ddsdyDs = sDerMetric[3];
 
             /* Compute the metric terms needed to compute the Cartesian 2nd
                derivatives. Note that for the cross derivatives an average of
                the two possibilities is taken. */
-            metric2ndDer[0] = drdx * ddrdx_dr + dsdx * ddrdx_ds;
-            metric2ndDer[1] = drdx * ddsdx_dr + dsdx * ddsdx_ds;
+            metric2ndDer[0] = drdx * ddrdxDr + dsdx * ddrdxDs;
+            metric2ndDer[1] = drdx * ddsdxDr + dsdx * ddsdxDs;
 
-            metric2ndDer[2] = 0.5 * (drdx * ddrdy_dr + dsdx * ddrdy_ds + drdy * ddrdx_dr + dsdy * ddrdx_ds);
-            metric2ndDer[3] = 0.5 * (drdx * ddsdy_dr + dsdx * ddsdy_ds + drdy * ddsdx_dr + dsdy * ddsdx_ds);
+            metric2ndDer[2] = 0.5 * (drdx * ddrdyDr + dsdx * ddrdyDs + drdy * ddrdxDr + dsdy * ddrdxDs);
+            metric2ndDer[3] = 0.5 * (drdx * ddsdyDr + dsdx * ddsdyDs + drdy * ddsdxDr + dsdy * ddsdxDs);
 
-            metric2ndDer[4] = drdy * ddrdy_dr + dsdy * ddrdy_ds;
-            metric2ndDer[5] = drdy * ddsdy_dr + dsdy * ddsdy_ds;
+            metric2ndDer[4] = drdy * ddrdyDr + dsdy * ddrdyDs;
+            metric2ndDer[5] = drdy * ddsdyDr + dsdy * ddsdyDs;
           }
 
           break;
@@ -5222,58 +5219,58 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
 
             /* More readable abbreviations for the metric terms
                and its derivatives. */
-            const su2double JacInv = 1.0 / metric[0];
-            const su2double drdx = JacInv * metric[1], drdy = JacInv * metric[2], drdz = JacInv * metric[3];
-            const su2double dsdx = JacInv * metric[4], dsdy = JacInv * metric[5], dsdz = JacInv * metric[6];
-            const su2double dtdx = JacInv * metric[7], dtdy = JacInv * metric[8], dtdz = JacInv * metric[9];
+            const su2double jacInv = 1.0 / metric[0];
+            const su2double drdx = jacInv * metric[1], drdy = jacInv * metric[2], drdz = jacInv * metric[3];
+            const su2double dsdx = jacInv * metric[4], dsdy = jacInv * metric[5], dsdz = jacInv * metric[6];
+            const su2double dtdx = jacInv * metric[7], dtdy = jacInv * metric[8], dtdz = jacInv * metric[9];
 
-            const su2double ddrdx_dr = rDerMetric[0], ddrdy_dr = rDerMetric[1], ddrdz_dr = rDerMetric[2];
-            const su2double ddsdx_dr = rDerMetric[3], ddsdy_dr = rDerMetric[4], ddsdz_dr = rDerMetric[5];
-            const su2double ddtdx_dr = rDerMetric[6], ddtdy_dr = rDerMetric[7], ddtdz_dr = rDerMetric[8];
+            const su2double ddrdxDr = rDerMetric[0], ddrdyDr = rDerMetric[1], ddrdzDr = rDerMetric[2];
+            const su2double ddsdxDr = rDerMetric[3], ddsdyDr = rDerMetric[4], ddsdzDr = rDerMetric[5];
+            const su2double ddtdxDr = rDerMetric[6], ddtdyDr = rDerMetric[7], ddtdzDr = rDerMetric[8];
 
-            const su2double ddrdx_ds = sDerMetric[0], ddrdy_ds = sDerMetric[1], ddrdz_ds = sDerMetric[2];
-            const su2double ddsdx_ds = sDerMetric[3], ddsdy_ds = sDerMetric[4], ddsdz_ds = sDerMetric[5];
-            const su2double ddtdx_ds = sDerMetric[6], ddtdy_ds = sDerMetric[7], ddtdz_ds = sDerMetric[8];
+            const su2double ddrdxDs = sDerMetric[0], ddrdyDs = sDerMetric[1], ddrdzDs = sDerMetric[2];
+            const su2double ddsdxDs = sDerMetric[3], ddsdyDs = sDerMetric[4], ddsdzDs = sDerMetric[5];
+            const su2double ddtdxDs = sDerMetric[6], ddtdyDs = sDerMetric[7], ddtdzDs = sDerMetric[8];
 
-            const su2double ddrdx_dt = tDerMetric[0], ddrdy_dt = tDerMetric[1], ddrdz_dt = tDerMetric[2];
-            const su2double ddsdx_dt = tDerMetric[3], ddsdy_dt = tDerMetric[4], ddsdz_dt = tDerMetric[5];
-            const su2double ddtdx_dt = tDerMetric[6], ddtdy_dt = tDerMetric[7], ddtdz_dt = tDerMetric[8];
+            const su2double ddrdxDt = tDerMetric[0], ddrdyDt = tDerMetric[1], ddrdzDt = tDerMetric[2];
+            const su2double ddsdxDt = tDerMetric[3], ddsdyDt = tDerMetric[4], ddsdzDt = tDerMetric[5];
+            const su2double ddtdxDt = tDerMetric[6], ddtdyDt = tDerMetric[7], ddtdzDt = tDerMetric[8];
 
             /* Compute the metric terms needed to compute the Cartesian 2nd
                derivatives. Note that for the cross derivatives an average of
                the two possibilities is taken. */
-            metric2ndDer[0] = drdx * ddrdx_dr + dsdx * ddrdx_ds + dtdx * ddrdx_dt;
-            metric2ndDer[1] = drdx * ddsdx_dr + dsdx * ddsdx_ds + dtdx * ddsdx_dt;
-            metric2ndDer[2] = drdx * ddtdx_dr + dsdx * ddtdx_ds + dtdx * ddtdx_dt;
+            metric2ndDer[0] = drdx * ddrdxDr + dsdx * ddrdxDs + dtdx * ddrdxDt;
+            metric2ndDer[1] = drdx * ddsdxDr + dsdx * ddsdxDs + dtdx * ddsdxDt;
+            metric2ndDer[2] = drdx * ddtdxDr + dsdx * ddtdxDs + dtdx * ddtdxDt;
 
-            metric2ndDer[3] = 0.5 * (drdx * ddrdy_dr + dsdx * ddrdy_ds + dtdx * ddrdy_dt + drdy * ddrdx_dr +
-                                     dsdy * ddrdx_ds + dtdy * ddrdx_dt);
-            metric2ndDer[4] = 0.5 * (drdx * ddsdy_dr + dsdx * ddsdy_ds + dtdx * ddsdy_dt + drdy * ddsdx_dr +
-                                     dsdy * ddsdx_ds + dtdy * ddsdx_dt);
-            metric2ndDer[5] = 0.5 * (drdx * ddtdy_dr + dsdx * ddtdy_ds + dtdx * ddtdy_dt + drdy * ddtdx_dr +
-                                     dsdy * ddtdx_ds + dtdy * ddtdx_dt);
+            metric2ndDer[3] = 0.5 * (drdx * ddrdyDr + dsdx * ddrdyDs + dtdx * ddrdyDt + drdy * ddrdxDr +
+                                     dsdy * ddrdxDs + dtdy * ddrdxDt);
+            metric2ndDer[4] = 0.5 * (drdx * ddsdyDr + dsdx * ddsdyDs + dtdx * ddsdyDt + drdy * ddsdxDr +
+                                     dsdy * ddsdxDs + dtdy * ddsdxDt);
+            metric2ndDer[5] = 0.5 * (drdx * ddtdyDr + dsdx * ddtdyDs + dtdx * ddtdyDt + drdy * ddtdxDr +
+                                     dsdy * ddtdxDs + dtdy * ddtdxDt);
 
-            metric2ndDer[6] = drdy * ddrdy_dr + dsdy * ddrdy_ds + dtdy * ddrdy_dt;
-            metric2ndDer[7] = drdy * ddsdy_dr + dsdy * ddsdy_ds + dtdy * ddsdy_dt;
-            metric2ndDer[8] = drdy * ddtdy_dr + dsdy * ddtdy_ds + dtdy * ddtdy_dt;
+            metric2ndDer[6] = drdy * ddrdyDr + dsdy * ddrdyDs + dtdy * ddrdyDt;
+            metric2ndDer[7] = drdy * ddsdyDr + dsdy * ddsdyDs + dtdy * ddsdyDt;
+            metric2ndDer[8] = drdy * ddtdyDr + dsdy * ddtdyDs + dtdy * ddtdyDt;
 
-            metric2ndDer[9] = 0.5 * (drdx * ddrdz_dr + dsdx * ddrdz_ds + dtdx * ddrdz_dt + drdz * ddrdx_dr +
-                                     dsdz * ddrdx_ds + dtdz * ddrdx_dt);
-            metric2ndDer[10] = 0.5 * (drdx * ddsdz_dr + dsdx * ddsdz_ds + dtdx * ddsdz_dt + drdz * ddsdx_dr +
-                                      dsdz * ddsdx_ds + dtdz * ddsdx_dt);
-            metric2ndDer[11] = 0.5 * (drdx * ddtdz_dr + dsdx * ddtdz_ds + dtdx * ddtdz_dt + drdz * ddtdx_dr +
-                                      dsdz * ddtdx_ds + dtdz * ddtdx_dt);
+            metric2ndDer[9] = 0.5 * (drdx * ddrdzDr + dsdx * ddrdzDs + dtdx * ddrdzDt + drdz * ddrdxDr +
+                                     dsdz * ddrdxDs + dtdz * ddrdxDt);
+            metric2ndDer[10] = 0.5 * (drdx * ddsdzDr + dsdx * ddsdzDs + dtdx * ddsdzDt + drdz * ddsdxDr +
+                                      dsdz * ddsdxDs + dtdz * ddsdxDt);
+            metric2ndDer[11] = 0.5 * (drdx * ddtdzDr + dsdx * ddtdzDs + dtdx * ddtdzDt + drdz * ddtdxDr +
+                                      dsdz * ddtdxDs + dtdz * ddtdxDt);
 
-            metric2ndDer[12] = 0.5 * (drdy * ddrdz_dr + dsdy * ddrdz_ds + dtdy * ddrdz_dt + drdz * ddrdy_dr +
-                                      dsdz * ddrdy_ds + dtdz * ddrdy_dt);
-            metric2ndDer[13] = 0.5 * (drdy * ddsdz_dr + dsdy * ddsdz_ds + dtdy * ddsdz_dt + drdz * ddsdy_dr +
-                                      dsdz * ddsdy_ds + dtdz * ddsdy_dt);
-            metric2ndDer[14] = 0.5 * (drdy * ddtdz_dr + dsdy * ddtdz_ds + dtdy * ddtdz_dt + drdz * ddtdy_dr +
-                                      dsdz * ddtdy_ds + dtdz * ddtdy_dt);
+            metric2ndDer[12] = 0.5 * (drdy * ddrdzDr + dsdy * ddrdzDs + dtdy * ddrdzDt + drdz * ddrdyDr +
+                                      dsdz * ddrdyDs + dtdz * ddrdyDt);
+            metric2ndDer[13] = 0.5 * (drdy * ddsdzDr + dsdy * ddsdzDs + dtdy * ddsdzDt + drdz * ddsdyDr +
+                                      dsdz * ddsdyDs + dtdz * ddsdyDt);
+            metric2ndDer[14] = 0.5 * (drdy * ddtdzDr + dsdy * ddtdzDs + dtdy * ddtdzDt + drdz * ddtdyDr +
+                                      dsdz * ddtdyDs + dtdz * ddtdyDt);
 
-            metric2ndDer[15] = drdz * ddrdz_dr + dsdz * ddrdz_ds + dtdz * ddrdz_dt;
-            metric2ndDer[16] = drdz * ddsdz_dr + dsdz * ddsdz_ds + dtdz * ddsdz_dt;
-            metric2ndDer[17] = drdz * ddtdz_dr + dsdz * ddtdz_ds + dtdz * ddtdz_dt;
+            metric2ndDer[15] = drdz * ddrdzDr + dsdz * ddrdzDs + dtdz * ddrdzDt;
+            metric2ndDer[16] = drdz * ddsdzDr + dsdz * ddsdzDs + dtdz * ddsdzDt;
+            metric2ndDer[17] = drdz * ddtdzDr + dsdz * ddtdzDs + dtdz * ddtdzDt;
           }
 
           break;
@@ -5289,7 +5286,7 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
 
   /* Determine the time coefficients in the iteration matrix of the ADER-DG
      predictor step. */
-  if (config->GetKind_TimeIntScheme_Flow() == ADER_DG) TimeCoefficientsPredictorADER_DG(config);
+  if (config->GetKindTimeIntSchemeFlow() == ADER_DG) TimeCoefficientsPredictorADERDG(config);
 
   /* Define the double vector to define the values of the mass matrix
      contributions of the standard element in the integration points. */
@@ -5328,23 +5325,23 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
 
     /* Copy the data of the Jacobian in the integration points in
        a separate vector. */
-    vector<su2double> JacVec(nInt);
-    su2double* Jac = JacVec.data();
+    vector<su2double> jacVec(nInt);
+    su2double* jac = jacVec.data();
 
-    for (unsigned short l = 0; l < nInt; ++l) Jac[l] = volElem[i].metricTerms[l * nMetricPerPoint];
+    for (unsigned short l = 0; l < nInt; ++l) jac[l] = volElem[i].metricTerms[l * nMetricPerPoint];
 
     /* Allocate the memory for working vector for the construction
        of the mass matrix. */
     vector<su2double> massMat(nDOFs2);
 
     /* Create the mass matrix, which is a BLAS gemv operation. */
-    blasFunctions->gemv(nDOFs2, nInt, valInt, Jac, massMat.data());
+    blasFunctions->Gemv(nDOFs2, nInt, valInt, jac, massMat.data());
 
     /* Store the full mass matrix in volElem[i], if needed. */
-    if (FullMassMatrix) volElem[i].massMatrix = massMat;
+    if (fullMassMatrix) volElem[i].massMatrix = massMat;
 
     /*--- Check if the lumped mass matrix is needed. ---*/
-    if (LumpedMassMatrix) {
+    if (lumpedMassMatrix) {
       /* Allocate the memory for the lumped mass matrix and initialize them to zero.. */
       volElem[i].lumpedMassMatrix.assign(nDOFs, 0.0);
 
@@ -5357,7 +5354,7 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
     }
 
     /*--- Check if the inverse of mass matrix is needed. ---*/
-    if (FullInverseMassMatrix) {
+    if (fullInverseMassMatrix) {
       /*--- Check if LAPACK/MKL can be used to compute the inverse. ---*/
 
 #if (defined(HAVE_MKL) || defined(HAVE_LAPACK)) && !(defined(CODI_REVERSE_TYPE) || defined(CODI_FORWARD_TYPE))
@@ -5367,8 +5364,8 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
          Cholesky decomposition is used, which is much more efficient
          than a standard inverse. */
       char uplo = 'L';
-      int NN = nDOFs, errorCode;
-      POTRF_IMPL(&uplo, &NN, massMat.data(), &NN, &errorCode);
+      int nn = nDOFs, errorCode;
+      POTRF_IMPL(&uplo, &nn, massMat.data(), &nn, &errorCode);
       if (errorCode != 0) {
         ostringstream message;
         if (errorCode < 0) {
@@ -5383,7 +5380,7 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
         SU2_MPI::Error(message.str(), CURRENT_FUNCTION);
       }
 
-      POTRI_IMPL(&uplo, &NN, massMat.data(), &NN, &errorCode);
+      POTRI_IMPL(&uplo, &nn, massMat.data(), &nn, &errorCode);
       if (errorCode != 0) {
         ostringstream message;
         if (errorCode < 0) {
@@ -5416,7 +5413,7 @@ void CMeshFEM_DG::MetricTermsVolumeElements(CConfig* config) {
   }
 }
 
-void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
+void CMeshFEMDG::TimeCoefficientsPredictorADERDG(CConfig* config) {
   /*--------------------------------------------------------------------------*/
   /*--- Determine the coefficients that appear in the iteration matrix of  ---*/
   /*--- the prediction step of ADER-DG.                                    ---*/
@@ -5424,31 +5421,31 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
 
   /* Determine the number of time DOFs in the predictor step of ADER as well
      as their location on the interval [-1..1]. */
-  const unsigned short nTimeDOFs = config->GetnTimeDOFsADER_DG();
-  const su2double* TimeDOFs = config->GetTimeDOFsADER_DG();
+  const unsigned short nTimeDOFs = config->GetnTimeDOFsADERDG();
+  const su2double* timeDOFs = config->GetTimeDOFsADERDG();
 
   /* Compute the Vandermonde matrix and its inverse in the time DOFs. */
   vector<su2double> rTimeDOFs(nTimeDOFs);
-  for (unsigned short i = 0; i < nTimeDOFs; ++i) rTimeDOFs[i] = TimeDOFs[i];
+  for (unsigned short i = 0; i < nTimeDOFs; ++i) rTimeDOFs[i] = timeDOFs[i];
 
-  vector<su2double> V(nTimeDOFs * nTimeDOFs);
+  vector<su2double> v(nTimeDOFs * nTimeDOFs);
   CFEMStandardElementBase timeElement;
-  timeElement.Vandermonde1D(nTimeDOFs, rTimeDOFs, V);
+  timeElement.Vandermonde1D(nTimeDOFs, rTimeDOFs, v);
 
-  vector<su2double> VInv = V;
-  timeElement.InverseMatrix(nTimeDOFs, VInv);
+  vector<su2double> vInv = v;
+  timeElement.InverseMatrix(nTimeDOFs, vInv);
 
   /* Compute the Vandermonde matrix for r = 1, i.e. the end of the interval. */
   vector<su2double> rEnd(1);
   rEnd[0] = 1.0;
-  vector<su2double> VEnd(nTimeDOFs);
-  timeElement.Vandermonde1D(nTimeDOFs, rEnd, VEnd);
+  vector<su2double> vEnd(nTimeDOFs);
+  timeElement.Vandermonde1D(nTimeDOFs, rEnd, vEnd);
 
-  /*--- Determine the matrix products VEnd*VInv to get the correct expression
+  /*--- Determine the matrix products vEnd*vInv to get the correct expression
         for the values of the Lagrangian interpolation functions for r = 1. ---*/
   vector<su2double> lEnd(nTimeDOFs, 0.0);
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
-    for (unsigned short k = 0; k < nTimeDOFs; ++k) lEnd[j] += VEnd[k] * VInv[j * nTimeDOFs + k];
+    for (unsigned short k = 0; k < nTimeDOFs; ++k) lEnd[j] += vEnd[k] * vInv[j * nTimeDOFs + k];
   }
 
   /*--- To reduce the error due to round off, make sure that the row sum is 1.
@@ -5462,53 +5459,53 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
   val = 1.0 / val;
   for (unsigned short j = 0; j < nTimeDOFs; ++j) lEnd[j] *= val;
 
-  /*--- Compute the mass matrix in time, which is the inverse of V^T V. Note that
+  /*--- Compute the mass matrix in time, which is the inverse of v^T v. Note that
         this definition is different from the one used in Hesthaven, because their
-        V is our V^T. Furthermore note that the mass matrix should be a diagonal
+        v is our v^T. Furthermore note that the mass matrix should be a diagonal
         matrix, due to the choice of the DOFs (Gauss Legendre points). ---*/
-  vector<su2double> MassTime(nTimeDOFs * nTimeDOFs, 0.0);
+  vector<su2double> massTime(nTimeDOFs * nTimeDOFs, 0.0);
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
     for (unsigned short i = 0; i < nTimeDOFs; ++i) {
       const unsigned short ji = j * nTimeDOFs + i;
-      for (unsigned short k = 0; k < nTimeDOFs; ++k) MassTime[ji] += V[k * nTimeDOFs + j] * V[k * nTimeDOFs + i];
+      for (unsigned short k = 0; k < nTimeDOFs; ++k) massTime[ji] += v[k * nTimeDOFs + j] * v[k * nTimeDOFs + i];
     }
   }
 
-  timeElement.InverseMatrix(nTimeDOFs, MassTime);
+  timeElement.InverseMatrix(nTimeDOFs, massTime);
 
   /* Compute the gradient of the Vandermonde matrix in the time DOFs. */
-  vector<su2double> VDr(nTimeDOFs * nTimeDOFs);
-  timeElement.GradVandermonde1D(nTimeDOFs, rTimeDOFs, VDr);
+  vector<su2double> vDr(nTimeDOFs * nTimeDOFs);
+  timeElement.GradVandermonde1D(nTimeDOFs, rTimeDOFs, vDr);
 
-  /* Compute the product VDr VInv. Store the result in V. Note that in both
+  /* Compute the product vDr vInv. Store the result in v. Note that in both
      matrices the transpose is stored compared to the definition of Hesthaven. */
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
     for (unsigned short i = 0; i < nTimeDOFs; ++i) {
       const unsigned short ji = j * nTimeDOFs + i;
-      V[ji] = 0.0;
-      for (unsigned short k = 0; k < nTimeDOFs; ++k) V[ji] += VDr[k * nTimeDOFs + j] * VInv[i * nTimeDOFs + k];
+      v[ji] = 0.0;
+      for (unsigned short k = 0; k < nTimeDOFs; ++k) v[ji] += vDr[k * nTimeDOFs + j] * vInv[i * nTimeDOFs + k];
     }
   }
 
-  /* Compute the time stiffness matrix S = M Dr. */
-  vector<su2double> S(nTimeDOFs * nTimeDOFs, 0.0);
+  /* Compute the time stiffness matrix s = M Dr. */
+  vector<su2double> s(nTimeDOFs * nTimeDOFs, 0.0);
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
     for (unsigned short i = 0; i < nTimeDOFs; ++i) {
       const unsigned short ji = j * nTimeDOFs + i;
-      for (unsigned short k = 0; k < nTimeDOFs; ++k) S[ji] += MassTime[j * nTimeDOFs + k] * V[k * nTimeDOFs + i];
+      for (unsigned short k = 0; k < nTimeDOFs; ++k) s[ji] += massTime[j * nTimeDOFs + k] * v[k * nTimeDOFs + i];
     }
   }
 
   /* Compute the time coefficients of the iteration matrix in the predictor step. */
-  timeCoefADER_DG.assign(nTimeDOFs * nTimeDOFs, 0.0);
+  timeCoefADERDG.assign(nTimeDOFs * nTimeDOFs, 0.0);
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
     for (unsigned short i = 0; i < nTimeDOFs; ++i)
-      timeCoefADER_DG[j * nTimeDOFs + i] = lEnd[j] * lEnd[i] - S[i * nTimeDOFs + j];
+      timeCoefADERDG[j * nTimeDOFs + i] = lEnd[j] * lEnd[i] - s[i * nTimeDOFs + j];
   }
 
   /* Determine the inverse of timeCoefADER_DG, because this is needed in the
      iteration matrix of the predictor step of ADER-DG. */
-  timeElement.InverseMatrix(nTimeDOFs, timeCoefADER_DG);
+  timeElement.InverseMatrix(nTimeDOFs, timeCoefADERDG);
 
   /*--------------------------------------------------------------------------*/
   /*--- Determine the interpolation matrix from the time DOFs of ADER-DG   ---*/
@@ -5519,23 +5516,23 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
 
   /* Determine the number of time integration points of ADER as well
      as their location on the interval [-1..1]. */
-  unsigned short nTimeIntegrationPoints = config->GetnTimeIntegrationADER_DG();
-  const su2double* TimeIntegrationPoints = config->GetTimeIntegrationADER_DG();
+  unsigned short nTimeIntegrationPoints = config->GetnTimeIntegrationADERDG();
+  const su2double* timeIntegrationPoints = config->GetTimeIntegrationADERDG();
 
   /* Compute the Vandermonde matrix for the time integration points. */
   vector<su2double> rTimeIntPoints(nTimeIntegrationPoints);
-  for (unsigned short i = 0; i < nTimeIntegrationPoints; ++i) rTimeIntPoints[i] = TimeIntegrationPoints[i];
+  for (unsigned short i = 0; i < nTimeIntegrationPoints; ++i) rTimeIntPoints[i] = timeIntegrationPoints[i];
 
-  V.resize(nTimeIntegrationPoints * nTimeDOFs);
-  timeElement.Vandermonde1D(nTimeDOFs, rTimeIntPoints, V);
+  v.resize(nTimeIntegrationPoints * nTimeDOFs);
+  timeElement.Vandermonde1D(nTimeDOFs, rTimeIntPoints, v);
 
   /* Allocate the memory for the time interpolation coefficients and initialize
      them to zero. */
-  timeInterpolDOFToIntegrationADER_DG.assign(nTimeIntegrationPoints * nTimeDOFs, 0.0);
+  timeInterpolDOFToIntegrationADERDG.assign(nTimeIntegrationPoints * nTimeDOFs, 0.0);
 
-  /* Determine the matrix products V*VInv to get the correct expression for
+  /* Determine the matrix products v*vInv to get the correct expression for
      mTimeInterpolDOFToIntegration. Note that from mathematical point of view the
-     transpose of V*VInv is stored, because in this way the interpolation data
+     transpose of v*vInv is stored, because in this way the interpolation data
      for a time integration point is contiguous in memory. */
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
     for (unsigned short i = 0; i < nTimeIntegrationPoints; ++i) {
@@ -5545,7 +5542,7 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
         const unsigned short indV = k * nTimeIntegrationPoints + i;
         const unsigned short indVInv = j * nTimeDOFs + k;
 
-        timeInterpolDOFToIntegrationADER_DG[ii] += V[indV] * VInv[indVInv];
+        timeInterpolDOFToIntegrationADERDG[ii] += v[indV] * vInv[indVInv];
       }
     }
   }
@@ -5557,12 +5554,12 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
     const unsigned short jj = j * nTimeDOFs;
 
     val = 0.0;
-    for (unsigned short i = 0; i < nTimeDOFs; ++i) val += timeInterpolDOFToIntegrationADER_DG[jj + i];
+    for (unsigned short i = 0; i < nTimeDOFs; ++i) val += timeInterpolDOFToIntegrationADERDG[jj + i];
 
     if (fabs(val - 1.0) > 1.e-6) SU2_MPI::Error("Difference is too large to be caused by roundoff", CURRENT_FUNCTION);
 
     val = 1.0 / val;
-    for (unsigned short i = 0; i < nTimeDOFs; ++i) timeInterpolDOFToIntegrationADER_DG[jj + i] *= val;
+    for (unsigned short i = 0; i < nTimeDOFs; ++i) timeInterpolDOFToIntegrationADERDG[jj + i] *= val;
   }
 
   /*--------------------------------------------------------------------------*/
@@ -5579,26 +5576,26 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
      -1 and 3. */
   rTimeIntPoints.resize(2 * nTimeIntegrationPoints);
   for (unsigned short i = 0; i < nTimeIntegrationPoints; ++i)
-    rTimeIntPoints[i] = 0.5 * (TimeIntegrationPoints[i] - 1.0);
+    rTimeIntPoints[i] = 0.5 * (timeIntegrationPoints[i] - 1.0);
 
   for (unsigned short i = 0; i < nTimeIntegrationPoints; ++i) {
     const unsigned short ii = i + nTimeIntegrationPoints;
-    rTimeIntPoints[ii] = 0.5 * (TimeIntegrationPoints[i] + 1.0);
+    rTimeIntPoints[ii] = 0.5 * (timeIntegrationPoints[i] + 1.0);
   }
 
   nTimeIntegrationPoints *= 2;
 
   /* Compute the Vandermonde matrix for these time integration points. */
-  V.resize(nTimeIntegrationPoints * nTimeDOFs);
-  timeElement.Vandermonde1D(nTimeDOFs, rTimeIntPoints, V);
+  v.resize(nTimeIntegrationPoints * nTimeDOFs);
+  timeElement.Vandermonde1D(nTimeDOFs, rTimeIntPoints, v);
 
   /* Allocate the memory for the time interpolation coefficients and initialize
      them to zero. */
-  timeInterpolAdjDOFToIntegrationADER_DG.assign(nTimeIntegrationPoints * nTimeDOFs, 0.0);
+  timeInterpolAdjDOFToIntegrationADERDG.assign(nTimeIntegrationPoints * nTimeDOFs, 0.0);
 
-  /* Determine the matrix products V*VInv to get the correct expression for
+  /* Determine the matrix products v*vInv to get the correct expression for
      mTimeInterpolAdjDOFToIntegration. Note that from mathematical point of view
-     the transpose of V*VInv is stored, because in this way the interpolation
+     the transpose of v*vInv is stored, because in this way the interpolation
      data for a time integration point is contiguous in memory. */
   for (unsigned short j = 0; j < nTimeDOFs; ++j) {
     for (unsigned short i = 0; i < nTimeIntegrationPoints; ++i) {
@@ -5608,7 +5605,7 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
         const unsigned short indV = k * nTimeIntegrationPoints + i;
         const unsigned short indVInv = j * nTimeDOFs + k;
 
-        timeInterpolAdjDOFToIntegrationADER_DG[ii] += V[indV] * VInv[indVInv];
+        timeInterpolAdjDOFToIntegrationADERDG[ii] += v[indV] * vInv[indVInv];
       }
     }
   }
@@ -5620,17 +5617,17 @@ void CMeshFEM_DG::TimeCoefficientsPredictorADER_DG(CConfig* config) {
     const unsigned short jj = j * nTimeDOFs;
 
     val = 0.0;
-    for (unsigned short i = 0; i < nTimeDOFs; ++i) val += timeInterpolAdjDOFToIntegrationADER_DG[jj + i];
+    for (unsigned short i = 0; i < nTimeDOFs; ++i) val += timeInterpolAdjDOFToIntegrationADERDG[jj + i];
 
     if (fabs(val - 1.0) > 1.e-6) SU2_MPI::Error("Difference is too large to be caused by roundoff", CURRENT_FUNCTION);
 
     val = 1.0 / val;
-    for (unsigned short i = 0; i < nTimeDOFs; ++i) timeInterpolAdjDOFToIntegrationADER_DG[jj + i] *= val;
+    for (unsigned short i = 0; i < nTimeDOFs; ++i) timeInterpolAdjDOFToIntegrationADERDG[jj + i] *= val;
   }
 }
 
-void CMeshFEM_DG::VolumeMetricTermsFromCoorGradients(const unsigned short nEntities, const su2double* gradCoor,
-                                                     vector<su2double>& metricTerms) {
+void CMeshFEMDG::VolumeMetricTermsFromCoorGradients(const unsigned short nEntities, const su2double* gradCoor,
+                                                    vector<su2double>& metricTerms) {
   /*--- Convert the dxdr, dydr, etc., stored in coorGradients, to the
         required metric terms. Make a distinction between 2D and 3D. ---*/
   switch (nDim) {
@@ -5690,18 +5687,18 @@ void CMeshFEM_DG::VolumeMetricTermsFromCoorGradients(const unsigned short nEntit
   }
 }
 
-void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
+void CMeshFEMDG::WallFunctionPreprocessing(CConfig* config) {
   /*--------------------------------------------------------------------------*/
   /*--- Step 1: Check whether wall functions are used at all.              ---*/
   /*--------------------------------------------------------------------------*/
 
   bool wallFunctions = false;
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    switch (config->GetMarker_All_KindBC(iMarker)) {
+    switch (config->GetMarkerAllKindBC(iMarker)) {
       case ISOTHERMAL:
       case HEAT_FLUX: {
-        const string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::NONE) wallFunctions = true;
+        const string markerTag = config->GetMarkerAllTagBound(iMarker);
+        if (config->GetWallFunctionTreatment(markerTag) != WallFunctions::NONE) wallFunctions = true;
         break;
       }
       default: /* Just to avoid a compiler warning. */
@@ -5727,7 +5724,7 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
      type and the connectivity of the subelements. */
   vector<unsigned long> parentElement;
   vector<unsigned short> subElementIDInParent;
-  vector<unsigned short> VTK_TypeElem;
+  vector<unsigned short> vtkTypeElem;
   vector<unsigned long> elemConn;
 
   /* Loop over the locally stored volume elements (including halo elements)
@@ -5736,25 +5733,25 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
     /* Determine the necessary data from the corresponding standard element. */
     const unsigned short ind = volElem[l].indStandardElement;
 
-    unsigned short VTK_Type[] = {standardElementsGrid[ind].GetVTK_Type1(), standardElementsGrid[ind].GetVTK_Type2()};
+    unsigned short vtkType[] = {standardElementsGrid[ind].GetVTKType1(), standardElementsGrid[ind].GetVTKType2()};
     unsigned short nSubElems[] = {0, 0};
     unsigned short nDOFsPerSubElem[] = {0, 0};
     const unsigned short* connSubElems[] = {nullptr, nullptr};
 
-    if (VTK_Type[0] != NONE) {
+    if (vtkType[0] != NONE) {
       nSubElems[0] = standardElementsGrid[ind].GetNSubElemsType1();
-      nDOFsPerSubElem[0] = standardElementsGrid[ind].GetNDOFsPerSubElem(VTK_Type[0]);
+      nDOFsPerSubElem[0] = standardElementsGrid[ind].GetNDOFsPerSubElem(vtkType[0]);
       connSubElems[0] = standardElementsGrid[ind].GetSubConnType1();
     }
 
-    if (VTK_Type[1] != NONE) {
+    if (vtkType[1] != NONE) {
       nSubElems[1] = standardElementsGrid[ind].GetNSubElemsType2();
-      nDOFsPerSubElem[1] = standardElementsGrid[ind].GetNDOFsPerSubElem(VTK_Type[1]);
+      nDOFsPerSubElem[1] = standardElementsGrid[ind].GetNDOFsPerSubElem(vtkType[1]);
       connSubElems[1] = standardElementsGrid[ind].GetSubConnType2();
     }
 
-    /* Abbreviate the grid DOFs of this element a bit easier. */
-    const unsigned long* DOFs = volElem[l].nodeIDsGrid.data();
+    /* Abbreviate the grid doFs of this element a bit easier. */
+    const unsigned long* doFs = volElem[l].nodeIDsGrid.data();
 
     /* Loop over the number of subelements and store the required data. */
     unsigned short jj = 0;
@@ -5763,9 +5760,9 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
       for (unsigned short j = 0; j < nSubElems[i]; ++j, ++jj) {
         parentElement.push_back(l);
         subElementIDInParent.push_back(jj);
-        VTK_TypeElem.push_back(VTK_Type[i]);
+        vtkTypeElem.push_back(vtkType[i]);
 
-        for (unsigned short k = 0; k < nDOFsPerSubElem[i]; ++k, ++kk) elemConn.push_back(DOFs[connSubElems[i][kk]]);
+        for (unsigned short k = 0; k < nDOFsPerSubElem[i]; ++k, ++kk) elemConn.push_back(doFs[connSubElems[i][kk]]);
       }
     }
   }
@@ -5779,12 +5776,12 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
   }
 
   /* Build the local ADT. */
-  CADTElemClass localVolumeADT(nDim, volCoor, elemConn, VTK_TypeElem, subElementIDInParent, parentElement, false);
+  CADTElemClass localVolumeADT(nDim, volCoor, elemConn, vtkTypeElem, subElementIDInParent, parentElement, false);
 
   /* Release the memory of the vectors used to build the ADT. To make sure
      that all the memory is deleted, the swap function is used. */
   vector<unsigned short>().swap(subElementIDInParent);
-  vector<unsigned short>().swap(VTK_TypeElem);
+  vector<unsigned short>().swap(vtkTypeElem);
   vector<unsigned long>().swap(parentElement);
   vector<unsigned long>().swap(elemConn);
   vector<su2double>().swap(volCoor);
@@ -5797,26 +5794,26 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
   /* Loop over the markers and select the ones for which a wall function
      treatment must be carried out. */
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    switch (config->GetMarker_All_KindBC(iMarker)) {
+    switch (config->GetMarkerAllKindBC(iMarker)) {
       case ISOTHERMAL:
       case HEAT_FLUX: {
-        const string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::NONE) {
+        const string markerTag = config->GetMarkerAllTagBound(iMarker);
+        if (config->GetWallFunctionTreatment(markerTag) != WallFunctions::NONE) {
           /* An LES wall model is used for this boundary marker. Determine
              which wall model and allocate the memory for the member variable. */
-          switch (config->GetWallFunction_Treatment(Marker_Tag)) {
-            case WALL_FUNCTIONS::EQUILIBRIUM_MODEL: {
-              if (rank == MASTER_NODE) cout << "Marker " << Marker_Tag << " uses an Equilibrium Wall Model." << endl;
+          switch (config->GetWallFunctionTreatment(markerTag)) {
+            case WallFunctions::EQUILIBRIUM_MODEL: {
+              if (rank == MASTER_NODE) cout << "Marker " << markerTag << " uses an Equilibrium Wall Model." << endl;
 
-              boundaries[iMarker].wallModel = new CWallModel1DEQ(config, Marker_Tag);
+              boundaries[iMarker].wallModel = new CWallModel1DEQ(config, markerTag);
               break;
             }
-            case WALL_FUNCTIONS::LOGARITHMIC_MODEL: {
+            case WallFunctions::LOGARITHMIC_MODEL: {
               if (rank == MASTER_NODE)
-                cout << "Marker " << Marker_Tag << " uses the Reichardt and Kader analytical laws for the Wall Model."
+                cout << "Marker " << markerTag << " uses the Reichardt and Kader analytical laws for the Wall Model."
                      << endl;
 
-              boundaries[iMarker].wallModel = new CWallModelLogLaw(config, Marker_Tag);
+              boundaries[iMarker].wallModel = new CWallModelLogLaw(config, markerTag);
               break;
             }
             default: {
@@ -5826,7 +5823,7 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
 
           /* Retrieve the double information for this wall model. The height
              of the exchange location is the first element of this array. */
-          const su2double* doubleInfo = config->GetWallFunction_DoubleInfo(Marker_Tag);
+          const su2double* doubleInfo = config->GetWallFunctionDoubleInfo(markerTag);
 
           /* Easier storage of the surface elements and loop over them. */
           vector<CSurfaceElementFEM>& surfElem = boundaries[iMarker].surfElem;
@@ -5848,13 +5845,13 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
               /* Easier storage of the normals and coordinates of this
                  integration point. */
               const su2double* normals = surfElem[l].metricNormalsFace.data() + i * (nDim + 1);
-              const su2double* Coord = surfElem[l].coorIntegrationPoints.data() + i * nDim;
+              const su2double* coord = surfElem[l].coorIntegrationPoints.data() + i * nDim;
 
               /* Determine the coordinates of the exchange location. Note that the normals
                  point out of the domain, so the normals must be subtracted. */
               su2double coorExchange[] = {0.0, 0.0, 0.0};  // To avoid a compiler warning.
               for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-                coorExchange[iDim] = Coord[iDim] - doubleInfo[0] * normals[iDim];
+                coorExchange[iDim] = coord[iDim] - doubleInfo[0] * normals[iDim];
 
               /* Search for the element, which contains the exchange location. */
               unsigned short subElem;
@@ -5917,7 +5914,7 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
               const unsigned long donor = surfElem[l].donorsWallFunction[j];
               vector<su2double>& matDonor = surfElem[l].matWallFunctionDonor[j];
 
-              /* Determine the number of DOFs in the donor element. Note that
+              /* Determine the number of doFs in the donor element. Note that
                  the standard element of the solution must be used for this
                  purpose. */
               const unsigned short ind = volElem[donor].indStandardElement;
@@ -5957,9 +5954,9 @@ void CMeshFEM_DG::WallFunctionPreprocessing(CConfig* config) {
   }
 }
 
-void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsigned long parElem,
-                                             const unsigned short subElem, const su2double* weightsSubElem,
-                                             su2double* parCoor) {
+void CMeshFEMDG::HighOrderContainmentSearch(const su2double* coor, const unsigned long parElem,
+                                            const unsigned short subElem, const su2double* weightsSubElem,
+                                            su2double* parCoor) {
   /* Definition of the maximum number of iterations in the Newton solver
      and the tolerance level. */
   const unsigned short maxIt = 50;
@@ -5973,7 +5970,7 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
   /* Abbreviate the index in the standard element a bit easier. */
   const unsigned short ind = volElem[parElem].indStandardElement;
 
-  /* Define the variables to store the number of DOFs and the connectivity
+  /* Define the variables to store the number of doFs and the connectivity
      of the sub element in which the given coordinate resides. */
   unsigned short nDOFsPerSubElem = 0;
   const unsigned short* connSubElems;
@@ -5982,7 +5979,7 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
   const unsigned short nSubElemType1 = standardElementsGrid[ind].GetNSubElemsType1();
   if (subElem < nSubElemType1) {
     /* Determine the element type and set nDOFsPerSubElem. */
-    switch (standardElementsGrid[ind].GetVTK_Type1()) {
+    switch (standardElementsGrid[ind].GetVTKType1()) {
       case TRIANGLE:
         nDOFsPerSubElem = 3;
         break;
@@ -6010,7 +6007,7 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
   } else {
     /* The sub-element is of the second sub-element type. Determine the
        element type and set nDOFsPerSubElem. */
-    switch (standardElementsGrid[ind].GetVTK_Type2()) {
+    switch (standardElementsGrid[ind].GetVTKType2()) {
       case TRIANGLE:
         nDOFsPerSubElem = 3;
         break;
@@ -6037,7 +6034,7 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
     connSubElems = standardElementsGrid[ind].GetSubConnType2() + (subElem - nSubElemType1) * nDOFsPerSubElem;
   }
 
-  /* Get the parametric coordinates of the DOFs from the standard element. */
+  /* Get the parametric coordinates of the doFs from the standard element. */
   const vector<su2double>* locDOFs[] = {standardElementsGrid[ind].GetRDOFs(), standardElementsGrid[ind].GetSDOFs(),
                                         standardElementsGrid[ind].GetTDOFs()};
 
@@ -6054,15 +6051,15 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
   /*         the high order element.                                          */
   /*--------------------------------------------------------------------------*/
 
-  /* Determine the number of DOFs of the standard element and allocate the
+  /* Determine the number of doFs of the standard element and allocate the
      memory to store the basis functions and its derivatives. */
   const unsigned short nDOFs = standardElementsGrid[ind].GetNDOFs();
 
   vector<su2double> lagBasis(nDOFs);
   vector<vector<su2double> > dLagBasis(nDim, vector<su2double>(nDOFs));
 
-  /* Abbreviate the grid DOFs of this element a bit easier. */
-  const unsigned long* DOFs = volElem[parElem].nodeIDsGrid.data();
+  /* Abbreviate the grid doFs of this element a bit easier. */
+  const unsigned long* doFs = volElem[parElem].nodeIDsGrid.data();
 
   /* Loop over the maximum number of iterations. */
   unsigned short itCount;
@@ -6081,8 +6078,8 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
         su2double f0 = coor[0], f1 = coor[1];
         su2double a00 = 0.0, a01 = 0.0, a10 = 0.0, a11 = 0.0;
         for (unsigned short i = 0; i < nDOFs; ++i) {
-          const su2double x = meshPoints[DOFs[i]].coor[0];
-          const su2double y = meshPoints[DOFs[i]].coor[1];
+          const su2double x = meshPoints[doFs[i]].coor[0];
+          const su2double y = meshPoints[doFs[i]].coor[1];
 
           f0 -= x * lagBasis[i];
           f1 -= y * lagBasis[i];
@@ -6116,9 +6113,9 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
         su2double a20 = 0.0, a21 = 0.0, a22 = 0.0;
 
         for (unsigned short i = 0; i < nDOFs; ++i) {
-          const su2double x = meshPoints[DOFs[i]].coor[0];
-          const su2double y = meshPoints[DOFs[i]].coor[1];
-          const su2double z = meshPoints[DOFs[i]].coor[2];
+          const su2double x = meshPoints[doFs[i]].coor[0];
+          const su2double y = meshPoints[doFs[i]].coor[1];
+          const su2double z = meshPoints[doFs[i]].coor[2];
 
           f0 -= x * lagBasis[i];
           f1 -= y * lagBasis[i];
@@ -6163,24 +6160,23 @@ void CMeshFEM_DG::HighOrderContainmentSearch(const su2double* coor, const unsign
   if (itCount == maxIt) SU2_MPI::Error("Newton did not converge", CURRENT_FUNCTION);
 }
 
-void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned short Kind_Grid_Movement,
-                                         const unsigned short iZone) {
+void CMeshFEMDG::InitStaticMeshMovement(const CConfig* config, const unsigned short kindGridMovement,
+                                        const unsigned short iZone) {
   /*--- Get the reference values for the non-dimensionalization of the
         prescribed velocities. ---*/
-  const su2double L_Ref = config->GetLength_Ref();
-  const su2double Omega_Ref = config->GetOmega_Ref();
-  const su2double Vel_Ref = config->GetVelocity_Ref();
+  const su2double lRef = config->GetLengthRef();
+  const su2double omegaRef = config->GetOmegaRef();
+  const su2double velRef = config->GetVelocityRef();
 
   /*--- Make a distinction between the possibilities. ---*/
-  switch (Kind_Grid_Movement) {
+  switch (kindGridMovement) {
       /*-------------------------------------------------------------------------------------*/
 
     case ROTATING_FRAME: {
       /* Get the rotation rate and rotation center from config. */
-      const su2double Center[] = {config->GetMotion_Origin(0), config->GetMotion_Origin(1),
-                                  config->GetMotion_Origin(2)};
-      const su2double Omega[] = {config->GetRotation_Rate(0) / Omega_Ref, config->GetRotation_Rate(1) / Omega_Ref,
-                                 config->GetRotation_Rate(2) / Omega_Ref};
+      const su2double center[] = {config->GetMotionOrigin(0), config->GetMotionOrigin(1), config->GetMotionOrigin(2)};
+      const su2double omega[] = {config->GetRotationRate(0) / omegaRef, config->GetRotationRate(1) / omegaRef,
+                                 config->GetRotationRate(2) / omegaRef};
 
       /* Array used to store the distance to the rotation center. */
       su2double dist[] = {0.0, 0.0, 0.0};
@@ -6197,11 +6193,11 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
           const su2double* coor = volElem[l].coorIntegrationPoints.data() + i * nDim;
           su2double* gridVel = volElem[l].gridVelocities.data() + i * nDim;
 
-          for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - Center[iDim]) / L_Ref;
+          for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - center[iDim]) / lRef;
 
-          gridVel[0] = Omega[1] * dist[2] - Omega[2] * dist[1];
-          gridVel[1] = Omega[2] * dist[0] - Omega[0] * dist[2];
-          if (nDim == 3) gridVel[2] = Omega[0] * dist[1] - Omega[1] * dist[0];
+          gridVel[0] = omega[1] * dist[2] - omega[2] * dist[1];
+          gridVel[1] = omega[2] * dist[0] - omega[0] * dist[2];
+          if (nDim == 3) gridVel[2] = omega[0] * dist[1] - omega[1] * dist[0];
         }
 
         /* Determine the grid velocities in the solution DOFs. */
@@ -6209,11 +6205,11 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
           const su2double* coor = volElem[l].coorSolDOFs.data() + i * nDim;
           su2double* gridVel = volElem[l].gridVelocitiesSolDOFs.data() + i * nDim;
 
-          for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - Center[iDim]) / L_Ref;
+          for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - center[iDim]) / lRef;
 
-          gridVel[0] = Omega[1] * dist[2] - Omega[2] * dist[1];
-          gridVel[1] = Omega[2] * dist[0] - Omega[0] * dist[2];
-          if (nDim == 3) gridVel[2] = Omega[0] * dist[1] - Omega[1] * dist[0];
+          gridVel[0] = omega[1] * dist[2] - omega[2] * dist[1];
+          gridVel[1] = omega[2] * dist[0] - omega[0] * dist[2];
+          if (nDim == 3) gridVel[2] = omega[0] * dist[1] - omega[1] * dist[0];
         }
       }
 
@@ -6228,11 +6224,11 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
           const su2double* coor = matchingFaces[l].coorIntegrationPoints.data() + i * nDim;
           su2double* gridVel = matchingFaces[l].gridVelocities.data() + i * nDim;
 
-          for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - Center[iDim]) / L_Ref;
+          for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - center[iDim]) / lRef;
 
-          gridVel[0] = Omega[1] * dist[2] - Omega[2] * dist[1];
-          gridVel[1] = Omega[2] * dist[0] - Omega[0] * dist[2];
-          if (nDim == 3) gridVel[2] = Omega[0] * dist[1] - Omega[1] * dist[0];
+          gridVel[0] = omega[1] * dist[2] - omega[2] * dist[1];
+          gridVel[1] = omega[2] * dist[0] - omega[0] * dist[2];
+          if (nDim == 3) gridVel[2] = omega[0] * dist[1] - omega[1] * dist[0];
         }
       }
 
@@ -6244,8 +6240,8 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
 
           /* Check if this is a shroud boundary. */
           bool shroudBoundary = false;
-          for (unsigned short iShroud = 0; iShroud < config->GetnMarker_Shroud(); ++iShroud) {
-            if (boundaries[iMarker].markerTag == config->GetMarker_Shroud(iShroud)) {
+          for (unsigned short iShroud = 0; iShroud < config->GetnMarkerShroud(); ++iShroud) {
+            if (boundaries[iMarker].markerTag == config->GetMarkerShroud(iShroud)) {
               shroudBoundary = true;
               break;
             }
@@ -6266,11 +6262,11 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
                 const su2double* coor = surfElem[l].coorIntegrationPoints.data() + i * nDim;
                 su2double* gridVel = surfElem[l].gridVelocities.data() + i * nDim;
 
-                for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - Center[iDim]) / L_Ref;
+                for (unsigned short iDim = 0; iDim < nDim; ++iDim) dist[iDim] = (coor[iDim] - center[iDim]) / lRef;
 
-                gridVel[0] = Omega[1] * dist[2] - Omega[2] * dist[1];
-                gridVel[1] = Omega[2] * dist[0] - Omega[0] * dist[2];
-                if (nDim == 3) gridVel[2] = Omega[0] * dist[1] - Omega[1] * dist[0];
+                gridVel[0] = omega[1] * dist[2] - omega[2] * dist[1];
+                gridVel[1] = omega[2] * dist[0] - omega[0] * dist[2];
+                if (nDim == 3) gridVel[2] = omega[0] * dist[1] - omega[1] * dist[0];
               }
             }
           }
@@ -6284,8 +6280,8 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
 
     case STEADY_TRANSLATION: {
       /* Get the translation velocity from config. */
-      const su2double vTrans[] = {config->GetTranslation_Rate(0) / Vel_Ref, config->GetTranslation_Rate(1) / Vel_Ref,
-                                  config->GetTranslation_Rate(2) / Vel_Ref};
+      const su2double vTrans[] = {config->GetTranslationRate(0) / velRef, config->GetTranslationRate(1) / velRef,
+                                  config->GetTranslationRate(2) / velRef};
 
       /* Loop over the owned volume elements. */
       for (unsigned long l = 0; l < nVolElemOwned; ++l) {
@@ -6350,21 +6346,20 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
       break;
   }
 
-  if (config->GetSurface_Movement(MOVING_WALL)) {
+  if (config->GetSurfaceMovement(MOVING_WALL)) {
     /*--- Loop over the physical boundaries. Skip the periodic boundaries. ---*/
     for (unsigned short i = 0; i < boundaries.size(); ++i) {
       if (!boundaries[i].periodicBoundary) {
         /* Check if for this boundary a motion has been specified. */
-        if (config->GetMarker_All_Moving(i) == YES) {
+        if (config->GetMarkerAllMoving(i) == YES) {
           /* Determine the prescribed translation velocity, rotation rate
                and rotation center. */
-          const su2double Center[] = {config->GetMotion_Origin(0), config->GetMotion_Origin(1),
-                                      config->GetMotion_Origin(2)};
-          const su2double Omega[] = {config->GetRotation_Rate(0) / Omega_Ref, config->GetRotation_Rate(1) / Omega_Ref,
-                                     config->GetRotation_Rate(2) / Omega_Ref};
-          const su2double vTrans[] = {config->GetTranslation_Rate(0) / Vel_Ref,
-                                      config->GetTranslation_Rate(1) / Vel_Ref,
-                                      config->GetTranslation_Rate(2) / Vel_Ref};
+          const su2double center[] = {config->GetMotionOrigin(0), config->GetMotionOrigin(1),
+                                      config->GetMotionOrigin(2)};
+          const su2double omega[] = {config->GetRotationRate(0) / omegaRef, config->GetRotationRate(1) / omegaRef,
+                                     config->GetRotationRate(2) / omegaRef};
+          const su2double vTrans[] = {config->GetTranslationRate(0) / velRef, config->GetTranslationRate(1) / velRef,
+                                      config->GetTranslationRate(2) / velRef};
 
           /* Easier storage of the surface elements and loop over them. */
           vector<CSurfaceElementFEM>& surfElem = boundaries[i].surfElem;
@@ -6380,20 +6375,20 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
             for (unsigned short j = 0; j < nInt; ++j) {
               /* Set the pointers for the coordinates and grid velocities
                    for this integration points. */
-              const su2double* Coord = surfElem[l].coorIntegrationPoints.data() + j * nDim;
+              const su2double* coord = surfElem[l].coorIntegrationPoints.data() + j * nDim;
               su2double* gridVel = surfElem[l].gridVelocities.data() + j * nDim;
 
               /* Calculate non-dim. position from rotation center. */
               su2double r[] = {0.0, 0.0, 0.0};
-              for (unsigned short iDim = 0; iDim < nDim; ++iDim) r[iDim] = (Coord[iDim] - Center[iDim]) / L_Ref;
+              for (unsigned short iDim = 0; iDim < nDim; ++iDim) r[iDim] = (coord[iDim] - center[iDim]) / lRef;
 
               /* Cross Product of angular velocity and distance from center to
                    get the rotational velocity. Note that we are adding on the
                    velocity due to pure translation as well. Note that for the
-                   2D case only Omega[2] can be non-zero. */
-              su2double velGrid[] = {vTrans[0] + Omega[1] * r[2] - Omega[2] * r[1],
-                                     vTrans[1] + Omega[2] * r[0] - Omega[0] * r[2],
-                                     vTrans[2] + Omega[0] * r[1] - Omega[1] * r[0]};
+                   2D case only omega[2] can be non-zero. */
+              su2double velGrid[] = {vTrans[0] + omega[1] * r[2] - omega[2] * r[1],
+                                     vTrans[1] + omega[2] * r[0] - omega[0] * r[2],
+                                     vTrans[2] + omega[0] * r[1] - omega[1] * r[0]};
 
               /* Store the grid velocities. */
               for (unsigned short iDim = 0; iDim < nDim; ++iDim) gridVel[iDim] = velGrid[iDim];
@@ -6405,21 +6400,21 @@ void CMeshFEM_DG::InitStaticMeshMovement(const CConfig* config, const unsigned s
   }
 }
 
-CDummyMeshFEM_DG::CDummyMeshFEM_DG(CConfig* config) : CMeshFEM_DG() {
+CDummyMeshFEMDG::CDummyMeshFEMDG(CConfig* config) : CMeshFEMDG() {
   nZone = config->GetnZone();
 
-  nPoint_P2PSend = new int[size]();
-  nPoint_P2PRecv = new int[size]();
+  nPointP2PSend = new int[size]();
+  nPointP2PRecv = new int[size]();
 
-  nVertex = new unsigned long[config->GetnMarker_All()]();
+  nVertex = new unsigned long[config->GetnMarkerAll()]();
 
-  Tag_to_Marker = new string[config->GetnMarker_All()];
+  tagToMarker = new string[config->GetnMarkerAll()];
 
-  for (unsigned short i = 0; i <= config->GetnLevels_TimeAccurateLTS(); i++) {
+  for (unsigned short i = 0; i <= config->GetnLevelsTimeAccurateLTS(); i++) {
     nMatchingFacesWithHaloElem.push_back(0);
   }
 
-  boundaries.resize(config->GetnMarker_All());
+  boundaries.resize(config->GetnMarkerAll());
 
-  nDim = CConfig::GetnDim(config->GetMesh_FileName(), config->GetMesh_FileFormat());
+  nDim = CConfig::GetnDim(config->GetMeshFileName(), config->GetMeshFileFormat());
 }

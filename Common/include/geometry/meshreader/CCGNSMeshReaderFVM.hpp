@@ -40,15 +40,15 @@ class CCGNSMeshReaderFVM final : public CCGNSMeshReaderBase {
 #ifdef HAVE_CGNS
   /*!
    * \brief Reads the interior volume elements from one section of a CGNS zone into linear partitions across all ranks.
-   * \param[in] val_section - CGNS section index.
+   * \param[in] section - CGNS section index.
    */
-  void ReadCGNSVolumeSection(int val_section);
+  void ReadCGNSVolumeSection(int section);
 
   /*!
    * \brief Reads the surface (boundary) elements from the CGNS zone. Only the master rank currently reads and stores
-   * the connectivity, which is linearly partitioned later. \param[in] val_section - CGNS section index.
+   * the connectivity, which is linearly partitioned later. \param[in] section - CGNS section index.
    */
-  void ReadCGNSSurfaceSection(int val_section);
+  void ReadCGNSSurfaceSection(int section);
 
   /*!
    * \brief Reformats the CGNS volume connectivity from file into the standard base class data structures.
@@ -76,7 +76,7 @@ class CCGNSMeshReaderFVM final : public CCGNSMeshReaderBase {
    */
   void InitiateCommsAll(void* bufSend, const int* nElemSend, SU2_MPI::Request* sendReq, void* bufRecv,
                         const int* nElemRecv, SU2_MPI::Request* recvReq, unsigned short countPerElem,
-                        COMM_TYPE commType);
+                        CommType commType);
 
   /*!
    * \brief Routine to complete the set of non-blocking communications launched with InitiateComms() with MPI_Waitany().
@@ -91,7 +91,7 @@ class CCGNSMeshReaderFVM final : public CCGNSMeshReaderBase {
   /*!
    * \brief Constructor of the CCGNSMeshReaderFVM class.
    */
-  CCGNSMeshReaderFVM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CCGNSMeshReaderFVM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CCGNSMeshReaderFVM class.

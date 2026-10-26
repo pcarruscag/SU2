@@ -36,10 +36,10 @@
  * \author C. Garbacz, W. Maier, S. Copeland.
  * \version 8.5.0 "Harrier"
  */
-class CSource_NEMO : public CNEMONumerics {
+class CSourceNEMO : public CNEMONumerics {
 private:
 
-  su2double *Y, **dYdr;                  // Mass fraction
+  su2double *y, **dYdr;                  // Mass fraction
 
   su2double*  residual = nullptr;        /*!< \brief The source residual. */
   su2double** jacobian = nullptr;
@@ -47,20 +47,20 @@ public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSource_NEMO(unsigned short val_nDim,
-               unsigned short val_nVar,
-               unsigned short val_nPrimVar,
-               unsigned short val_nPrimVarGrad,
+  CSourceNEMO(unsigned short valNDim,
+               unsigned short valNVar,
+               unsigned short valNPrimVar,
+               unsigned short valNPrimVarGrad,
                CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSource_NEMO(void) override;
+  ~CSourceNEMO(void) override;
 
   /*!
    * \brief Source residual of the chemistry.
@@ -70,11 +70,11 @@ public:
 
   /*!
   * \brief Calculates constants used for Keq correlation.
-  * \param[out] A - Pointer to coefficient array.
-  * \param[in] val_reaction - Reaction number indicator.
+  * \param[out] a - Pointer to coefficient array.
+  * \param[in] reaction - Reaction number indicator.
   * \param[in] config - Definition of the particular problem.
   */
-  void ComputeKeqConstants(su2double *A, unsigned short val_reaction, CConfig *config);
+  void ComputeKeqConstants(su2double *a, unsigned short reaction, CConfig *config);
 
   /*!
    * \brief Residual of the translational to vibrational energy.

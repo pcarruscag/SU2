@@ -46,7 +46,7 @@ private:
 
   unsigned long omp_chunk_size; /*!< \brief Chunk size used in light point loops. */
 
-  CSolver *direct_solver = nullptr;
+  CSolver *directSolver = nullptr;
 
   CDiscAdjMeshBoundVariable* nodes = nullptr;   /*!< \brief Variables of the discrete adjoint mesh solver. */
 
@@ -66,9 +66,9 @@ public:
    * \overload
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] solver - Initialize the discrete adjoint solver with the corresponding direct solver.
+   * \param[in] valDirectSolver - Initialize the discrete adjoint solver with the corresponding direct solver.
    */
-  CDiscAdjMeshSolver(CGeometry *geometry, CConfig *config, CSolver* solver);
+  CDiscAdjMeshSolver(CGeometry *geometry, CConfig *config, CSolver* valDirectSolver);
 
   /*!
    * \brief Destructor of the class.
@@ -89,15 +89,15 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void ExtractAdjoint_Solution(CGeometry *geometry, CConfig *config, bool CrossTerm) override;
+  void ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) override;
 
   /*!
    * \brief Extract and set the geometrical sensitivity.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] target_solver - The target solver to store the sensitivities.
+   * \param[in] targetSolver - The target solver to store the sensitivities.
    */
-  void SetSensitivity(CGeometry *geometry, CConfig *config, CSolver* target_solver) override;
+  void SetSensitivity(CGeometry *geometry, CConfig *config, CSolver* targetSolver) override;
 
   /*!
    * \brief Prepare the solver for a new recording.
@@ -120,20 +120,20 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExtractAdjoint_Variables(CGeometry *geometry, CConfig *config) override;
+  void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) override;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) override;
+                   int iter,
+                   bool updateGeo) override;
 
 };

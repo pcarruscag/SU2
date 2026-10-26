@@ -38,14 +38,14 @@
 
 class CTransLMVariable final : public CTurbVariable {
 protected:
-  VectorType Intermittency_Eff;
-  VectorType Intermittency_Sep;
+  VectorType intermittencyEff;
+  VectorType intermittencySep;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] Intermittency - intermittency(gamma) (initialization value).
-   * \param[in] ReThetaT - momentum thickness Reynolds number(ReThetaT)(initialization value).
+   * \param[in] intermittency - intermittency(gamma) (initialization value).
+   * \param[in] reThetaT - momentum thickness Reynolds number(ReThetaT)(initialization value).
    * \param[in] gammaSep - separation intermittency(gamma) (initialization value).
    * \param[in] gammaEff - effective intermittency(gamma) (initialization value).
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
@@ -53,7 +53,7 @@ public:
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CTransLMVariable(su2double Intermittency, su2double ReThetaT, su2double gammaSep, su2double gammaEff, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CTransLMVariable(su2double intermittency, su2double reThetaT, su2double gammaSep, su2double gammaEff, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
@@ -63,21 +63,21 @@ public:
   /*!
    * \brief Set Separation intermittency.
    */
-  void SetIntermittencySep(unsigned long iPoint, su2double val_Intermittency_sep) override;
+  void SetIntermittencySep(unsigned long iPoint, su2double valIntermittencySep) override;
 
   /*!
    * \brief Set Effective intermittency.
    */
-  void SetIntermittencyEff(unsigned long iPoint, su2double val_Intermittency_sep) override;
+  void SetIntermittencyEff(unsigned long iPoint, su2double valIntermittencySep) override;
 
   /*!
    * \brief Calculate effective intermittency.
    */
-  inline su2double GetIntermittencyEff(unsigned long iPoint) const override { return Intermittency_Eff(iPoint); }
+  inline su2double GetIntermittencyEff(unsigned long iPoint) const override { return intermittencyEff(iPoint); }
 
   /*!
    * \brief Value of separation intermittency.
    */
-  inline su2double GetIntermittencySep(unsigned long iPoint) const override { return Intermittency_Sep(iPoint); }
+  inline su2double GetIntermittencySep(unsigned long iPoint) const override { return intermittencySep(iPoint); }
 
 };

@@ -31,29 +31,29 @@ CDiscAdjVariable::CDiscAdjVariable(const su2double* sol, unsigned long npoint, u
                                    unsigned long nvar, CConfig *config) :
   CVariable(npoint, ndim, nvar, config, true) {
 
-  if (config->GetTime_Domain())
-    DualTime_Derivative.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeDomain())
+    dualTimeDerivative.resize(nPoint,nVar) = su2double(0.0);
 
-  if (config->GetTime_Marching() != TIME_MARCHING::STEADY)
-    DualTime_Derivative_n.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeMarching() != TimeMarching::STEADY)
+    dualTimeDerivativeN.resize(nPoint,nVar) = su2double(0.0);
 
-  Solution_Direct.resize(nPoint,nVar);
-  Sensitivity.resize(nPoint,nDim) = su2double(0.0);
+  solutionDirect.resize(nPoint,nVar);
+  sensitivity.resize(nPoint,nDim) = su2double(0.0);
 
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
     for (unsigned long iVar = 0; iVar < nVar; ++iVar)
-      Solution(iPoint,iVar) = sol[iVar];
+      solution(iPoint,iVar) = sol[iVar];
 }
 
-void CDiscAdjVariable::Set_External_To_DualTimeDer() {
-  assert(External.size() == DualTime_Derivative.size());
-  parallelCopy(External.size(), DualTime_Derivative.data(), External.data());
+void CDiscAdjVariable::SetExternalToDualTimeDer() {
+  assert(external.size() == dualTimeDerivative.size());
+  ParallelCopy(external.size(), dualTimeDerivative.data(), external.data());
 }
 
 void CDiscAdjVariable::AllocateAdjointSolutionExtra(unsigned long nVarExtra) {
   if (nVarExtra == 0) return;
-  SolutionExtra.resize(nVarExtra) = su2double(1e-16);
+  solutionExtra.resize(nVarExtra) = su2double(1e-16);
   /*--- These are only for multizone, but since nVarExtra is small we allocate by default. ---*/
-  SolutionExtra_BGS_k.resize(nVarExtra) = su2double(1e-16);
-  ExternalExtra.resize(nVarExtra) = su2double(0.0);
+  solutionExtraBGSK.resize(nVarExtra) = su2double(1e-16);
+  externalExtra.resize(nVarExtra) = su2double(0.0);
 }

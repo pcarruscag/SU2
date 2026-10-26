@@ -32,15 +32,15 @@
 #include "../../include/CConfig.hpp"
 #include "../../include/geometry/CGeometry.hpp"
 
-CInterpolator::CInterpolator(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone,
+CInterpolator::CInterpolator(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone,
                              unsigned int jZone)
     : rank(SU2_MPI::GetRank()),
       size(SU2_MPI::GetSize()),
       donorZone(iZone),
       targetZone(jZone),
-      Geometry(geometry_container),
-      donor_geometry(geometry_container[iZone][INST_0][MESH_0]),
-      target_geometry(geometry_container[jZone][INST_0][MESH_0]) {}
+      geometry(geometryContainer),
+      donorGeometry(geometryContainer[iZone][INST_0][MESH_0]),
+      targetGeometry(geometryContainer[jZone][INST_0][MESH_0]) {}
 
 bool CInterpolator::CheckInterfaceBoundary(int markDonor, int markTarget) {
   /*--- Determine whether the boundary is not on the rank because of
@@ -53,59 +53,58 @@ bool CInterpolator::CheckInterfaceBoundary(int markDonor, int markTarget) {
 
 bool CInterpolator::CheckZonesInterface(const CConfig* donor, const CConfig* target) {
   /*--- Loop over all interface markers to find if the 2 zones share any interface boundary. ---*/
-  for (auto iInter = 0; iInter < (donor->GetMarker_n_ZoneInterface() / 2); iInter++) {
+  for (auto iInter = 0; iInter < (donor->GetMarkerNZoneInterface() / 2); iInter++) {
     if (CheckInterfaceBoundary(donor->FindInterfaceMarker(iInter), target->FindInterfaceMarker(iInter))) return true;
   }
   return false;
 }
 
-void CInterpolator::Determine_ArraySize(int markDonor, int markTarget, unsigned long nVertexDonor,
-                                        unsigned short nDim) {
+void CInterpolator::DetermineArraySize(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim) {
   /*--- Count donor vertices. ---*/
-  auto nLocalVertex_Donor = 0ul;
+  auto valNLocalVertexDonor = 0ul;
   for (auto iVertex = 0ul; iVertex < nVertexDonor; iVertex++) {
-    auto iPointDonor = donor_geometry->vertex[markDonor][iVertex]->GetNode();
-    nLocalVertex_Donor += donor_geometry->nodes->GetDomain(iPointDonor);
+    auto iPointDonor = donorGeometry->vertex[markDonor][iVertex]->GetNode();
+    valNLocalVertexDonor += donorGeometry->nodes->GetDomain(iPointDonor);
   }
 
-  Buffer_Send_nVertex_Donor[0] = nLocalVertex_Donor;
+  bufferSendNVertexDonor[0] = valNLocalVertexDonor;
 
   /*--- Send Interface vertex information --*/
-  SU2_MPI::Allreduce(&nLocalVertex_Donor, &MaxLocalVertex_Donor, 1, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
-  SU2_MPI::Allgather(Buffer_Send_nVertex_Donor, 1, MPI_UNSIGNED_LONG, Buffer_Receive_nVertex_Donor, 1,
-                     MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&valNLocalVertexDonor, &maxLocalVertexDonor, 1, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Allgather(bufferSendNVertexDonor, 1, MPI_UNSIGNED_LONG, bufferReceiveNVertexDonor, 1, MPI_UNSIGNED_LONG,
+                     SU2_MPI::GetComm());
 }
 
-void CInterpolator::Collect_VertexInfo(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim) {
-  Buffer_Send_Coord.resize(MaxLocalVertex_Donor, nDim);
-  Buffer_Send_GlobalPoint.resize(MaxLocalVertex_Donor) = -1;
+void CInterpolator::CollectVertexInfo(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim) {
+  bufferSendCoord.resize(maxLocalVertexDonor, nDim);
+  bufferSendGlobalPoint.resize(maxLocalVertexDonor) = -1;
 
   /*--- Copy coordinates and point to the auxiliar vector --*/
   unsigned long iLocalVertexDonor = 0;
 
   for (unsigned long iVertex = 0; iVertex < nVertexDonor; iVertex++) {
-    auto iPointDonor = donor_geometry->vertex[markDonor][iVertex]->GetNode();
-    if (donor_geometry->nodes->GetDomain(iPointDonor)) {
-      Buffer_Send_GlobalPoint[iLocalVertexDonor] = donor_geometry->nodes->GetGlobalIndex(iPointDonor);
+    auto iPointDonor = donorGeometry->vertex[markDonor][iVertex]->GetNode();
+    if (donorGeometry->nodes->GetDomain(iPointDonor)) {
+      bufferSendGlobalPoint[iLocalVertexDonor] = donorGeometry->nodes->GetGlobalIndex(iPointDonor);
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        Buffer_Send_Coord(iLocalVertexDonor, iDim) = donor_geometry->nodes->GetCoord(iPointDonor, iDim);
+        bufferSendCoord(iLocalVertexDonor, iDim) = donorGeometry->nodes->GetCoord(iPointDonor, iDim);
       iLocalVertexDonor++;
     }
   }
 
-  SU2_MPI::Allgather(Buffer_Send_Coord.data(), MaxLocalVertex_Donor * nDim, MPI_DOUBLE, Buffer_Receive_Coord.data(),
-                     MaxLocalVertex_Donor * nDim, MPI_DOUBLE, SU2_MPI::GetComm());
-  SU2_MPI::Allgather(Buffer_Send_GlobalPoint.data(), MaxLocalVertex_Donor, MPI_UNSIGNED_LONG,
-                     Buffer_Receive_GlobalPoint.data(), MaxLocalVertex_Donor, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
+  SU2_MPI::Allgather(bufferSendCoord.data(), maxLocalVertexDonor * nDim, MPI_DOUBLE, bufferReceiveCoord.data(),
+                     maxLocalVertexDonor * nDim, MPI_DOUBLE, SU2_MPI::GetComm());
+  SU2_MPI::Allgather(bufferSendGlobalPoint.data(), maxLocalVertexDonor, MPI_UNSIGNED_LONG,
+                     bufferReceiveGlobalPoint.data(), maxLocalVertexDonor, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
 }
 
-unsigned long CInterpolator::Collect_ElementInfo(int markDonor, unsigned short nDim, bool compress,
-                                                 vector<unsigned long>& allNumElem, vector<unsigned short>& numNodes,
-                                                 su2matrix<long>& idxNodes) const {
+unsigned long CInterpolator::CollectElementInfo(int markDonor, unsigned short nDim, bool compress,
+                                                vector<unsigned long>& allNumElem, vector<unsigned short>& numNodes,
+                                                su2matrix<long>& idxNodes) const {
   const auto maxElemNodes = (nDim == 2u) ? 2u : 4u;  // line and quad respectively
 
   unsigned long nElemDonor = 0;
-  if (markDonor != -1) nElemDonor = donor_geometry->GetnElem_Bound(markDonor);
+  if (markDonor != -1) nElemDonor = donorGeometry->GetnElemBound(markDonor);
 
   allNumElem.resize(size);
   SU2_MPI::Allgather(&nElemDonor, 1, MPI_UNSIGNED_LONG, allNumElem.data(), 1, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
@@ -119,13 +118,13 @@ unsigned long CInterpolator::Collect_ElementInfo(int markDonor, unsigned short n
   idxNodes.resize(nMaxElemDonor * size, maxElemNodes);
 
   for (auto iElem = 0ul; iElem < nElemDonor; ++iElem) {
-    const auto nNode = donor_geometry->bound[markDonor][iElem]->GetnNodes();
+    const auto nNode = donorGeometry->bound[markDonor][iElem]->GetnNodes();
     bufferSendNum[iElem] = nNode;
     assert(nNode <= maxElemNodes && "Donor element has too many nodes.");
 
     for (auto iNode = 0u; iNode < nNode; ++iNode) {
-      auto iPoint = donor_geometry->bound[markDonor][iElem]->GetNode(iNode);
-      auto iPointGlobal = donor_geometry->nodes->GetGlobalIndex(iPoint);
+      auto iPoint = donorGeometry->bound[markDonor][iElem]->GetNode(iNode);
+      auto iPointGlobal = donorGeometry->nodes->GetGlobalIndex(iPoint);
       bufferSendIdx(iElem, iNode) = iPointGlobal;
     }
   }
@@ -152,16 +151,16 @@ unsigned long CInterpolator::Collect_ElementInfo(int markDonor, unsigned short n
   return dstIdx;
 }
 
-void CInterpolator::ReconstructBoundary(unsigned long val_zone, int val_marker) {
-  const CGeometry* geom = Geometry[val_zone][INST_0][MESH_0];
+void CInterpolator::ReconstructBoundary(unsigned long zone, int marker) {
+  const CGeometry* geom = geometry[zone][INST_0][MESH_0];
   const auto nDim = geom->GetnDim();
 
   /*--- If this zone has no parts of the marker, it will not participate
    * in the first part of this function (collection). ---*/
   unsigned long nVertex, nElems;
-  if (val_marker != -1) {
-    nVertex = geom->GetnVertex(val_marker);
-    nElems = geom->GetnElem_Bound(val_marker);
+  if (marker != -1) {
+    nVertex = geom->GetnVertex(marker);
+    nElems = geom->GetnElemBound(marker);
   } else {
     nVertex = 0;
     nElems = 0;
@@ -169,22 +168,22 @@ void CInterpolator::ReconstructBoundary(unsigned long val_zone, int val_marker) 
 
   /*--- Get the number of domain vertices on the marker, and a mapping
    * (iVertex) -> (iLocalVertex, non-domain points being ignored). ---*/
-  su2vector<unsigned long> iVertex_to_iLocalVertex(nVertex);
+  su2vector<unsigned long> iVertexToILocalVertex(nVertex);
   unsigned long nLocalVertex = 0;
   for (unsigned long iVertex = 0; iVertex < nVertex; iVertex++) {
-    const auto iPoint = geom->vertex[val_marker][iVertex]->GetNode();
+    const auto iPoint = geom->vertex[marker][iVertex]->GetNode();
     if (geom->nodes->GetDomain(iPoint)) {
-      iVertex_to_iLocalVertex[iVertex] = nLocalVertex;
+      iVertexToILocalVertex[iVertex] = nLocalVertex;
       nLocalVertex++;
     } else {
-      iVertex_to_iLocalVertex[iVertex] = numeric_limits<unsigned long>::max();
+      iVertexToILocalVertex[iVertex] = numeric_limits<unsigned long>::max();
     }
   }
 
   // coordinates of all domain vertices on the marker
-  su2activematrix Buffer_Send_Coord(nLocalVertex, nDim);
+  su2activematrix valBufferSendCoord(nLocalVertex, nDim);
   // global point IDs of all domain vertices on the marker
-  su2vector<unsigned long> Buffer_Send_GlobalPoint(nVertex);
+  su2vector<unsigned long> valBufferSendGlobalPoint(nVertex);
 
   /*--- Assign to each domain vertex on the marker, identified by local point ID,
    * a set of surface-neighbor vertices on the marker, identified by global point ID. ---*/
@@ -192,54 +191,54 @@ void CInterpolator::ReconstructBoundary(unsigned long val_zone, int val_marker) 
 
   /*--- Define or initialize them. ---*/
   for (unsigned long iVertex = 0; iVertex < nVertex; iVertex++) {
-    const auto iPoint = geom->vertex[val_marker][iVertex]->GetNode();
+    const auto iPoint = geom->vertex[marker][iVertex]->GetNode();
     if (geom->nodes->GetDomain(iPoint)) {
-      const auto iLocalVertex = iVertex_to_iLocalVertex[iVertex];
-      Buffer_Send_GlobalPoint[iLocalVertex] = geom->nodes->GetGlobalIndex(iPoint);
+      const auto iLocalVertex = iVertexToILocalVertex[iVertex];
+      valBufferSendGlobalPoint[iLocalVertex] = geom->nodes->GetGlobalIndex(iPoint);
       for (unsigned long iDim = 0; iDim < nDim; iDim++)
-        Buffer_Send_Coord(iLocalVertex, iDim) = geom->nodes->GetCoord(iPoint, iDim);
+        valBufferSendCoord(iLocalVertex, iDim) = geom->nodes->GetCoord(iPoint, iDim);
       neighbors.insert(pair<unsigned long, set<unsigned long> >(iPoint, set<unsigned long>()));
     }
   }
 
   /*--- Define the neighbors map. ---*/
   for (unsigned long iElem = 0; iElem < nElems; iElem++) {
-    const CPrimalGrid* elem = geom->bound[val_marker][iElem];
+    const CPrimalGrid* elem = geom->bound[marker][iElem];
     for (unsigned short iNode = 0; iNode < elem->GetnNodes(); iNode++) {
       const auto iPoint = elem->GetNode(iNode);
       if (geom->nodes->GetDomain(iPoint)) {
         set<unsigned long>& neighb = neighbors.at(iPoint);
-        for (unsigned short iNeighbor = 0; iNeighbor < elem->GetnNeighbor_Nodes(iNode); iNeighbor++) {
-          unsigned long jPoint = elem->GetNode(elem->GetNeighbor_Nodes(iNode, iNeighbor));
-          unsigned long jPoint_global = geom->nodes->GetGlobalIndex(jPoint);
-          neighb.insert(jPoint_global);
+        for (unsigned short iNeighbor = 0; iNeighbor < elem->GetnNeighborNodes(iNode); iNeighbor++) {
+          unsigned long jPoint = elem->GetNode(elem->GetNeighborNodes(iNode, iNeighbor));
+          unsigned long jPointGlobal = geom->nodes->GetGlobalIndex(jPoint);
+          neighb.insert(jPointGlobal);
         }
       }
     }
   }
 
   // numbers of surface-neighbors of all domain vertices on the marker
-  su2vector<unsigned long> Buffer_Send_nLinkedNodes(nLocalVertex);
-  // cumsum of Buffer_Send_nLinkedNodes
-  su2vector<unsigned long> Buffer_Send_StartLinkedNodes(nLocalVertex);
+  su2vector<unsigned long> bufferSendNLinkedNodes(nLocalVertex);
+  // cumsum of bufferSendNLinkedNodes
+  su2vector<unsigned long> bufferSendStartLinkedNodes(nLocalVertex);
   unsigned long nLocalLinkedNodes = 0;
   for (unsigned long iVertex = 0; iVertex < nVertex; iVertex++) {
-    const auto iPoint = geom->vertex[val_marker][iVertex]->GetNode();
+    const auto iPoint = geom->vertex[marker][iVertex]->GetNode();
     if (geom->nodes->GetDomain(iPoint)) {
-      const auto iLocalVertex = iVertex_to_iLocalVertex[iVertex];
-      Buffer_Send_nLinkedNodes[iLocalVertex] = neighbors.at(iPoint).size();
-      Buffer_Send_StartLinkedNodes[iLocalVertex] = nLocalLinkedNodes;
-      nLocalLinkedNodes += Buffer_Send_nLinkedNodes[iLocalVertex];
+      const auto iLocalVertex = iVertexToILocalVertex[iVertex];
+      bufferSendNLinkedNodes[iLocalVertex] = neighbors.at(iPoint).size();
+      bufferSendStartLinkedNodes[iLocalVertex] = nLocalLinkedNodes;
+      nLocalLinkedNodes += bufferSendNLinkedNodes[iLocalVertex];
     }
   }
   // global point IDs of surface-neighbors of all domain vertices on the marker
-  su2vector<unsigned long> Buffer_Send_LinkedNodes(nLocalLinkedNodes);
+  su2vector<unsigned long> bufferSendLinkedNodes(nLocalLinkedNodes);
   unsigned long index = 0;
   for (unsigned long iVertex = 0; iVertex < nVertex; iVertex++) {
-    const auto iPoint = geom->vertex[val_marker][iVertex]->GetNode();
+    const auto iPoint = geom->vertex[marker][iVertex]->GetNode();
     if (geom->nodes->GetDomain(iPoint)) {
-      for (unsigned long jPoint_global : neighbors.at(iPoint)) {
-        Buffer_Send_LinkedNodes[index] = jPoint_global;
+      for (unsigned long jPointGlobal : neighbors.at(iPoint)) {
+        bufferSendLinkedNodes[index] = jPointGlobal;
         index++;
       }
     }
@@ -255,102 +254,102 @@ void CInterpolator::ReconstructBoundary(unsigned long val_zone, int val_marker) 
   SU2_MPI::Allreduce(&nLocalVertex, &nGlobalVertex, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
   SU2_MPI::Allreduce(&nLocalLinkedNodes, &nGlobalLinkedNodes, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
-  Buffer_Receive_Coord.resize(nGlobalVertex, nDim);
-  Buffer_Receive_GlobalPoint.resize(nGlobalVertex);
-  Buffer_Receive_Proc.resize(nGlobalVertex);
+  bufferReceiveCoord.resize(nGlobalVertex, nDim);
+  bufferReceiveGlobalPoint.resize(nGlobalVertex);
+  bufferReceiveProc.resize(nGlobalVertex);
 
-  Buffer_Receive_nLinkedNodes.resize(nGlobalVertex);
-  Buffer_Receive_LinkedNodes.resize(nGlobalLinkedNodes);
-  Buffer_Receive_StartLinkedNodes.resize(nGlobalVertex);
+  bufferReceiveNLinkedNodes.resize(nGlobalVertex);
+  bufferReceiveLinkedNodes.resize(nGlobalLinkedNodes);
+  bufferReceiveStartLinkedNodes.resize(nGlobalVertex);
 
   /*--- Master process gathers data from all ranks ---*/
 #ifdef HAVE_MPI
   int nProcessor = size, iRank;
-  unsigned long received_nLocalLinkedNodes, received_nLocalVertex;
+  unsigned long receivedNLocalLinkedNodes, receivedNLocalVertex;
 
   if (rank == MASTER_NODE) {
     /*--- "Receive" from master process, i.e. copy. ---*/
     for (unsigned long iVertex = 0; iVertex < nLocalVertex; iVertex++)
       for (unsigned long iDim = 0; iDim < nDim; iDim++)
-        Buffer_Receive_Coord(iVertex, iDim) = Buffer_Send_Coord(iVertex, iDim);
+        bufferReceiveCoord(iVertex, iDim) = valBufferSendCoord(iVertex, iDim);
 
     for (unsigned long iVertex = 0; iVertex < nLocalVertex; iVertex++) {
-      Buffer_Receive_GlobalPoint[iVertex] = Buffer_Send_GlobalPoint[iVertex];
-      Buffer_Receive_Proc[iVertex] = MASTER_NODE;
-      Buffer_Receive_nLinkedNodes[iVertex] = Buffer_Send_nLinkedNodes[iVertex];
-      Buffer_Receive_StartLinkedNodes[iVertex] = Buffer_Send_StartLinkedNodes[iVertex];
+      bufferReceiveGlobalPoint[iVertex] = valBufferSendGlobalPoint[iVertex];
+      bufferReceiveProc[iVertex] = MASTER_NODE;
+      bufferReceiveNLinkedNodes[iVertex] = bufferSendNLinkedNodes[iVertex];
+      bufferReceiveStartLinkedNodes[iVertex] = bufferSendStartLinkedNodes[iVertex];
     }
 
     for (unsigned long iVertex = 0; iVertex < nLocalLinkedNodes; iVertex++)
-      Buffer_Receive_LinkedNodes[iVertex] = Buffer_Send_LinkedNodes[iVertex];
+      bufferReceiveLinkedNodes[iVertex] = bufferSendLinkedNodes[iVertex];
 
-    unsigned long received_nLocalVertex_sum = nLocalVertex;
-    unsigned long received_nLocalLinkedNodes_sum = nLocalLinkedNodes;
+    unsigned long receivedNLocalVertexSum = nLocalVertex;
+    unsigned long receivedNLocalLinkedNodesSum = nLocalLinkedNodes;
 
     /*--- Receive from other processes to the appropriate position in the buffers and shift StartLinkedNodes indices.
      * ---*/
     for (iRank = 1; iRank < nProcessor; iRank++) {
-      SU2_MPI::Recv(&received_nLocalLinkedNodes, 1, MPI_UNSIGNED_LONG, iRank, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-      SU2_MPI::Recv(&Buffer_Receive_LinkedNodes[received_nLocalLinkedNodes_sum], received_nLocalLinkedNodes,
+      SU2_MPI::Recv(&receivedNLocalLinkedNodes, 1, MPI_UNSIGNED_LONG, iRank, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+      SU2_MPI::Recv(&bufferReceiveLinkedNodes[receivedNLocalLinkedNodesSum], receivedNLocalLinkedNodes,
                     MPI_UNSIGNED_LONG, iRank, 1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
 
-      SU2_MPI::Recv(&received_nLocalVertex, 1, MPI_UNSIGNED_LONG, iRank, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-      SU2_MPI::Recv(Buffer_Receive_Coord[received_nLocalVertex_sum], nDim * received_nLocalVertex, MPI_DOUBLE, iRank, 1,
+      SU2_MPI::Recv(&receivedNLocalVertex, 1, MPI_UNSIGNED_LONG, iRank, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+      SU2_MPI::Recv(bufferReceiveCoord[receivedNLocalVertexSum], nDim * receivedNLocalVertex, MPI_DOUBLE, iRank, 1,
                     SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
 
-      SU2_MPI::Recv(&Buffer_Receive_GlobalPoint[received_nLocalVertex_sum], received_nLocalVertex, MPI_UNSIGNED_LONG,
+      SU2_MPI::Recv(&bufferReceiveGlobalPoint[receivedNLocalVertexSum], receivedNLocalVertex, MPI_UNSIGNED_LONG, iRank,
+                    1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+      SU2_MPI::Recv(&bufferReceiveNLinkedNodes[receivedNLocalVertexSum], receivedNLocalVertex, MPI_UNSIGNED_LONG, iRank,
+                    1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+      SU2_MPI::Recv(&bufferReceiveStartLinkedNodes[receivedNLocalVertexSum], receivedNLocalVertex, MPI_UNSIGNED_LONG,
                     iRank, 1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-      SU2_MPI::Recv(&Buffer_Receive_nLinkedNodes[received_nLocalVertex_sum], received_nLocalVertex, MPI_UNSIGNED_LONG,
-                    iRank, 1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-      SU2_MPI::Recv(&Buffer_Receive_StartLinkedNodes[received_nLocalVertex_sum], received_nLocalVertex,
-                    MPI_UNSIGNED_LONG, iRank, 1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
 
-      for (unsigned long iVertex = 0; iVertex < received_nLocalVertex; iVertex++) {
-        Buffer_Receive_Proc[received_nLocalVertex_sum + iVertex] = iRank;
-        Buffer_Receive_StartLinkedNodes[received_nLocalVertex_sum + iVertex] += received_nLocalLinkedNodes_sum;
+      for (unsigned long iVertex = 0; iVertex < receivedNLocalVertex; iVertex++) {
+        bufferReceiveProc[receivedNLocalVertexSum + iVertex] = iRank;
+        bufferReceiveStartLinkedNodes[receivedNLocalVertexSum + iVertex] += receivedNLocalLinkedNodesSum;
       }
 
-      received_nLocalVertex_sum += received_nLocalVertex;
-      received_nLocalLinkedNodes_sum += received_nLocalLinkedNodes;
+      receivedNLocalVertexSum += receivedNLocalVertex;
+      receivedNLocalLinkedNodesSum += receivedNLocalLinkedNodes;
     }
   } else {
     SU2_MPI::Send(&nLocalLinkedNodes, 1, MPI_UNSIGNED_LONG, 0, 0, SU2_MPI::GetComm());
-    SU2_MPI::Send(Buffer_Send_LinkedNodes.data(), nLocalLinkedNodes, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
+    SU2_MPI::Send(bufferSendLinkedNodes.data(), nLocalLinkedNodes, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
 
     SU2_MPI::Send(&nLocalVertex, 1, MPI_UNSIGNED_LONG, 0, 0, SU2_MPI::GetComm());
-    SU2_MPI::Send(Buffer_Send_Coord.data(), Buffer_Send_Coord.size(), MPI_DOUBLE, 0, 1, SU2_MPI::GetComm());
+    SU2_MPI::Send(valBufferSendCoord.data(), valBufferSendCoord.size(), MPI_DOUBLE, 0, 1, SU2_MPI::GetComm());
 
-    SU2_MPI::Send(Buffer_Send_GlobalPoint.data(), nLocalVertex, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
-    SU2_MPI::Send(Buffer_Send_nLinkedNodes.data(), nLocalVertex, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
-    SU2_MPI::Send(Buffer_Send_StartLinkedNodes.data(), nLocalVertex, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
+    SU2_MPI::Send(valBufferSendGlobalPoint.data(), nLocalVertex, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
+    SU2_MPI::Send(bufferSendNLinkedNodes.data(), nLocalVertex, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
+    SU2_MPI::Send(bufferSendStartLinkedNodes.data(), nLocalVertex, MPI_UNSIGNED_LONG, 0, 1, SU2_MPI::GetComm());
   }
 #else
   for (unsigned long iVertex = 0; iVertex < nLocalVertex; iVertex++)
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      Buffer_Receive_Coord(iVertex, iDim) = Buffer_Send_Coord(iVertex, iDim);
+      bufferReceiveCoord(iVertex, iDim) = valBufferSendCoord(iVertex, iDim);
 
   for (unsigned long iVertex = 0; iVertex < nGlobalVertex; iVertex++) {
-    Buffer_Receive_GlobalPoint[iVertex] = Buffer_Send_GlobalPoint[iVertex];
-    Buffer_Receive_Proc[iVertex] = MASTER_NODE;
-    Buffer_Receive_nLinkedNodes[iVertex] = Buffer_Send_nLinkedNodes[iVertex];
-    Buffer_Receive_StartLinkedNodes[iVertex] = Buffer_Send_StartLinkedNodes[iVertex];
+    bufferReceiveGlobalPoint[iVertex] = valBufferSendGlobalPoint[iVertex];
+    bufferReceiveProc[iVertex] = MASTER_NODE;
+    bufferReceiveNLinkedNodes[iVertex] = bufferSendNLinkedNodes[iVertex];
+    bufferReceiveStartLinkedNodes[iVertex] = bufferSendStartLinkedNodes[iVertex];
   }
 
   for (unsigned long iVertex = 0; iVertex < nGlobalLinkedNodes; iVertex++)
-    Buffer_Receive_LinkedNodes[iVertex] = Buffer_Send_LinkedNodes[iVertex];
+    bufferReceiveLinkedNodes[iVertex] = bufferSendLinkedNodes[iVertex];
 #endif
 
   /*--- Master process replaces global point indices in Buffer_Receive_LinkedNodes by their indices in
    * Buffer_Receive_GlobalPoint, Buffer_Receive_nLinkedNodes etc. ---*/
   if (rank == MASTER_NODE) {
     for (unsigned long iVertex = 0; iVertex < nGlobalVertex; iVertex++) {
-      unsigned long* uptr = &Buffer_Receive_LinkedNodes[Buffer_Receive_StartLinkedNodes[iVertex]];
+      unsigned long* uptr = &bufferReceiveLinkedNodes[bufferReceiveStartLinkedNodes[iVertex]];
 
-      for (unsigned long jLinkedNode = 0; jLinkedNode < Buffer_Receive_nLinkedNodes[iVertex]; jLinkedNode++) {
+      for (unsigned long jLinkedNode = 0; jLinkedNode < bufferReceiveNLinkedNodes[iVertex]; jLinkedNode++) {
         const auto jPoint = uptr[jLinkedNode];
         bool found = false;  // Global point index has been found
         for (unsigned long kVertex = 0; kVertex < nGlobalVertex; kVertex++) {
-          if (Buffer_Receive_GlobalPoint[kVertex] == jPoint) {
+          if (bufferReceiveGlobalPoint[kVertex] == jPoint) {
             uptr[jLinkedNode] = kVertex;
             found = true;
             break;
@@ -358,21 +357,21 @@ void CInterpolator::ReconstructBoundary(unsigned long val_zone, int val_marker) 
         }
 
         if (!found) {  // remove from list
-          for (unsigned long kVertex = jLinkedNode; kVertex < Buffer_Receive_nLinkedNodes[iVertex] - 1; kVertex++) {
+          for (unsigned long kVertex = jLinkedNode; kVertex < bufferReceiveNLinkedNodes[iVertex] - 1; kVertex++) {
             uptr[kVertex] = uptr[kVertex + 1];
           }
-          Buffer_Receive_nLinkedNodes[iVertex]--;
+          bufferReceiveNLinkedNodes[iVertex]--;
           jLinkedNode--;
         }
       }
     }
   }
 
-  SU2_MPI::Bcast(Buffer_Receive_GlobalPoint.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
-  SU2_MPI::Bcast(Buffer_Receive_Coord.data(), Buffer_Receive_Coord.size(), MPI_DOUBLE, 0, SU2_MPI::GetComm());
-  SU2_MPI::Bcast(Buffer_Receive_Proc.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(bufferReceiveGlobalPoint.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(bufferReceiveCoord.data(), bufferReceiveCoord.size(), MPI_DOUBLE, 0, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(bufferReceiveProc.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
 
-  SU2_MPI::Bcast(Buffer_Receive_nLinkedNodes.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
-  SU2_MPI::Bcast(Buffer_Receive_StartLinkedNodes.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
-  SU2_MPI::Bcast(Buffer_Receive_LinkedNodes.data(), nGlobalLinkedNodes, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(bufferReceiveNLinkedNodes.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(bufferReceiveStartLinkedNodes.data(), nGlobalVertex, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(bufferReceiveLinkedNodes.data(), nGlobalLinkedNodes, MPI_UNSIGNED_LONG, 0, SU2_MPI::GetComm());
 }

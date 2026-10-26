@@ -59,7 +59,7 @@ void CPhysicalGeometry::LoadLinearlyPartitionedPointsFEM(CConfig* config, CMeshR
 
 void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElementsFEM(CConfig* config, CMeshReaderBase* mesh) {
   /*--- Reset the global to local element mapping. ---*/
-  Global_to_Local_Elem.clear();
+  globalToLocalElem.clear();
 
   /*--- Get the volume connectivity from the mesh object. ---*/
   const auto& dataElems = mesh->GetLocalVolumeElementConnectivity();
@@ -77,7 +77,7 @@ void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElementsFEM(CConfig* config
     elem[jElem] = new CPrimalGridFEM(dataElem, offsetSolDOFs);
 
     /*--- Store the global to local mapping in Global_to_Local_Elem. ---*/
-    Global_to_Local_Elem[dataElem[4]] = jElem;
+    globalToLocalElem[dataElem[4]] = jElem;
 
     /*--- Update ind for the next element. ---*/
     ind += dataElem[3] + 5;
@@ -102,13 +102,13 @@ void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElementsFEM(CConfig* config
 void CPhysicalGeometry::LoadLinearlyPartitionedSurfaceElementsFEM(CConfig* config, CMeshReaderBase* mesh) {
   /*--- Store the number of markers and print to the screen. ---*/
   nMarker = mesh->GetNumberOfMarkers();
-  config->SetnMarker_All(nMarker);
+  config->SetnMarkerAll(nMarker);
   if (rank == MASTER_NODE) cout << nMarker << " surface markers." << endl;
 
   /*--- Create the data structure for boundary elements. ---*/
   bound = new CPrimalGrid**[nMarker];
-  nElem_Bound = new unsigned long[nMarker];
-  Tag_to_Marker = new string[config->GetnMarker_Max()];
+  nElemBound = new unsigned long[nMarker];
+  tagToMarker = new string[config->GetnMarkerMax()];
 
   /*--- Retrieve the name of the surface markers as well as
         the number of surface elements for every marker. ---*/
@@ -121,19 +121,19 @@ void CPhysicalGeometry::LoadLinearlyPartitionedSurfaceElementsFEM(CConfig* confi
   for (int iMarker = 0; iMarker < nMarker; ++iMarker) {
     /*--- Get the string name and set the number of surface elements
           for this marker. ---*/
-    string Marker_Tag = sectionNames[iMarker];
-    nElem_Bound[iMarker] = nSurfElemPerMarker[iMarker];
+    string markerTag = sectionNames[iMarker];
+    nElemBound[iMarker] = nSurfElemPerMarker[iMarker];
 
     /*--- Allocate the memory of the pointers for the surface
           elements for this marker. ---*/
-    bound[iMarker] = new CPrimalGrid*[nElem_Bound[iMarker]];
+    bound[iMarker] = new CPrimalGrid*[nElemBound[iMarker]];
 
     /*--- Retrieve the boundary element data for this marker. ---*/
     const auto& dataElems = mesh->GetSurfaceElementConnectivityForMarker(iMarker);
 
     /*--- Loop over the number of boundary elements for this marker. ---*/
     unsigned long ind = 0;
-    for (unsigned long jElem = 0; jElem < nElem_Bound[iMarker]; ++jElem) {
+    for (unsigned long jElem = 0; jElem < nElemBound[iMarker]; ++jElem) {
       /*--- Create a boundary FEM element from the data dataElems. ---*/
       const auto* dataElem = dataElems.data() + ind;
       bound[iMarker][jElem] = new CPrimalGridBoundFEM(dataElem);
@@ -144,29 +144,29 @@ void CPhysicalGeometry::LoadLinearlyPartitionedSurfaceElementsFEM(CConfig* confi
 
     /*--- Update config file lists in order to store the boundary
           information for this marker in the correct place. ---*/
-    Tag_to_Marker[config->GetMarker_CfgFile_TagBound(Marker_Tag)] = Marker_Tag;
-    config->SetMarker_All_TagBound(iMarker, Marker_Tag);
-    config->SetMarker_All_KindBC(iMarker, config->GetMarker_CfgFile_KindBC(Marker_Tag));
-    config->SetMarker_All_Monitoring(iMarker, config->GetMarker_CfgFile_Monitoring(Marker_Tag));
-    config->SetMarker_All_GeoEval(iMarker, config->GetMarker_CfgFile_GeoEval(Marker_Tag));
-    config->SetMarker_All_Designing(iMarker, config->GetMarker_CfgFile_Designing(Marker_Tag));
-    config->SetMarker_All_Plotting(iMarker, config->GetMarker_CfgFile_Plotting(Marker_Tag));
-    config->SetMarker_All_Analyze(iMarker, config->GetMarker_CfgFile_Analyze(Marker_Tag));
-    config->SetMarker_All_ZoneInterface(iMarker, config->GetMarker_CfgFile_ZoneInterface(Marker_Tag));
-    config->SetMarker_All_DV(iMarker, config->GetMarker_CfgFile_DV(Marker_Tag));
-    config->SetMarker_All_Moving(iMarker, config->GetMarker_CfgFile_Moving(Marker_Tag));
-    config->SetMarker_All_Deform_Mesh(iMarker, config->GetMarker_CfgFile_Deform_Mesh(Marker_Tag));
-    config->SetMarker_All_Fluid_Load(iMarker, config->GetMarker_CfgFile_Fluid_Load(Marker_Tag));
-    config->SetMarker_All_PyCustom(iMarker, config->GetMarker_CfgFile_PyCustom(Marker_Tag));
-    config->SetMarker_All_PerBound(iMarker, config->GetMarker_CfgFile_PerBound(Marker_Tag));
-    config->SetMarker_All_SendRecv(iMarker, NONE);
-    config->SetMarker_All_Turbomachinery(iMarker, config->GetMarker_CfgFile_Turbomachinery(Marker_Tag));
-    config->SetMarker_All_TurbomachineryFlag(iMarker, config->GetMarker_CfgFile_TurbomachineryFlag(Marker_Tag));
-    config->SetMarker_All_MixingPlaneInterface(iMarker, config->GetMarker_CfgFile_MixingPlaneInterface(Marker_Tag));
+    tagToMarker[config->GetMarkerCfgFileTagBound(markerTag)] = markerTag;
+    config->SetMarkerAllTagBound(iMarker, markerTag);
+    config->SetMarkerAllKindBC(iMarker, config->GetMarkerCfgFileKindBC(markerTag));
+    config->SetMarkerAllMonitoring(iMarker, config->GetMarkerCfgFileMonitoring(markerTag));
+    config->SetMarkerAllGeoEval(iMarker, config->GetMarkerCfgFileGeoEval(markerTag));
+    config->SetMarkerAllDesigning(iMarker, config->GetMarkerCfgFileDesigning(markerTag));
+    config->SetMarkerAllPlotting(iMarker, config->GetMarkerCfgFilePlotting(markerTag));
+    config->SetMarkerAllAnalyze(iMarker, config->GetMarkerCfgFileAnalyze(markerTag));
+    config->SetMarkerAllZoneInterface(iMarker, config->GetMarkerCfgFileZoneInterface(markerTag));
+    config->SetMarkerAllDV(iMarker, config->GetMarkerCfgFileDV(markerTag));
+    config->SetMarkerAllMoving(iMarker, config->GetMarkerCfgFileMoving(markerTag));
+    config->SetMarkerAllDeformMesh(iMarker, config->GetMarkerCfgFileDeformMesh(markerTag));
+    config->SetMarkerAllFluidLoad(iMarker, config->GetMarkerCfgFileFluidLoad(markerTag));
+    config->SetMarkerAllPyCustom(iMarker, config->GetMarkerCfgFilePyCustom(markerTag));
+    config->SetMarkerAllPerBound(iMarker, config->GetMarkerCfgFilePerBound(markerTag));
+    config->SetMarkerAllSendRecv(iMarker, NONE);
+    config->SetMarkerAllTurbomachinery(iMarker, config->GetMarkerCfgFileTurbomachinery(markerTag));
+    config->SetMarkerAllTurbomachineryFlag(iMarker, config->GetMarkerCfgFileTurbomachineryFlag(markerTag));
+    config->SetMarkerAllMixingPlaneInterface(iMarker, config->GetMarkerCfgFileMixingPlaneInterface(markerTag));
   }
 }
 
-void CPhysicalGeometry::SetColorFEMGrid_Parallel(CConfig* config) {
+void CPhysicalGeometry::SetColorFEMGridParallel(CConfig* config) {
   /*--- Initialize the color vector of the elements. ---*/
   for (unsigned long i = 0; i < nElem; ++i) elem[i]->SetColor(0);
 
@@ -243,24 +243,24 @@ void CPhysicalGeometry::SetColorFEMGrid_Parallel(CConfig* config) {
 void CPhysicalGeometry::DetermineGraphAdjacency(const vector<CFaceOfElement>& localFaces,
                                                 vector<vector<unsigned long> >& adjacency) {
   /*--- Define the linear partitioning of the elements. ---*/
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /*--- Allocate the memory for the first index of adjacency. ---*/
   adjacency.resize(nElem);
 
   /*--- Loop over the matching faces to create the adjacency coming from internal faces. ---*/
-  for (auto FI = localFaces.begin(); FI != localFaces.end(); ++FI) {
+  for (auto fi = localFaces.begin(); fi != localFaces.end(); ++fi) {
     /*--- Determine the local index of elem0, which is always stored locally,
           and add elemID1 to the adjacency list. ---*/
-    const unsigned long elem0 = FI->elemID0 - elemPartitioner.GetFirstIndexOnRank(rank);
-    adjacency[elem0].push_back(FI->elemID1);
+    const unsigned long elem0 = fi->elemID0 - elemPartitioner.GetFirstIndexOnRank(rank);
+    adjacency[elem0].push_back(fi->elemID1);
 
     /*--- Check if this is not a periodic face and if the second element is
           also a local element. If so, add elemID0 to the adjacency list ---*/
-    if (FI->periodicIndex == 0) {
-      if (elemPartitioner.GetRankContainingIndex(FI->elemID1) == static_cast<unsigned long>(rank)) {
-        const unsigned long elem1 = FI->elemID1 - elemPartitioner.GetFirstIndexOnRank(rank);
-        adjacency[elem1].push_back(FI->elemID0);
+    if (fi->periodicIndex == 0) {
+      if (elemPartitioner.GetRankContainingIndex(fi->elemID1) == static_cast<unsigned long>(rank)) {
+        const unsigned long elem1 = fi->elemID1 - elemPartitioner.GetFirstIndexOnRank(rank);
+        adjacency[elem1].push_back(fi->elemID0);
       }
     }
   }
@@ -298,7 +298,7 @@ void CPhysicalGeometry::DetermineGraphAdjacency(const vector<CFaceOfElement>& lo
   vector<unsigned long> additionalExternalEntriesGraph;
 
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    for (unsigned long l = 0; l < nElem_Bound[iMarker]; ++l) {
+    for (unsigned long l = 0; l < nElemBound[iMarker]; ++l) {
       /* Get the global and local element ID adjacent to this boundary face. */
       const unsigned long globalElemID = bound[iMarker][l]->GetDomainElement();
       const unsigned long elemID = globalElemID - elemPartitioner.GetFirstIndexOnRank(rank);
@@ -362,7 +362,7 @@ void CPhysicalGeometry::DetermineGraphAdjacency(const vector<CFaceOfElement>& lo
 
   int nRankRecv;
   vector<int> sizeSend(size, 1);
-  SU2_MPI::Reduce_scatter(sendToRank.data(), &nRankRecv, sizeSend.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(sendToRank.data(), &nRankRecv, sizeSend.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
   /* Send the data using non-blocking sends. */
   vector<SU2_MPI::Request> sendReqs(nRankSend);
@@ -382,7 +382,7 @@ void CPhysicalGeometry::DetermineGraphAdjacency(const vector<CFaceOfElement>& lo
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     /* Allocate the memory for the receive buffer and receive the message
        using a blocking receive. */
@@ -423,7 +423,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
       thisFace.elemID0 = elem[k]->GetGlobalElemID();
       thisFace.nPolySol0 = elem[k]->GetNPolySol();
       thisFace.nDOFsElem0 = elem[k]->GetNDOFsSol();
-      thisFace.elemType0 = elem[k]->GetVTK_Type();
+      thisFace.elemType0 = elem[k]->GetVTKType();
 
       thisFace.CreateUniqueNumbering();
       localFaces.push_back(thisFace);
@@ -439,8 +439,8 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
         dimensions of the variables used in the function call. Also note that
         the periodic boundaries are excluded, because they are not physical.  ---*/
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    if (config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY) {
-      for (unsigned long k = 0; k < nElem_Bound[iMarker]; ++k) {
+    if (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY) {
+      for (unsigned long k = 0; k < nElemBound[iMarker]; ++k) {
         unsigned short nFaces;
         unsigned short nPointsPerFace[6];
         unsigned long faceConn[6][4];
@@ -456,7 +456,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
         /*--- Store the corresponding element ID for the boundary element and
               invalidate the face by setting the element ID to an invalid value. ---*/
         bound[iMarker][k]->SetDomainElement(low->elemID0);
-        low->elemID0 = Global_nElem + 10;
+        low->elemID0 = globalNElem + 10;
       }
     }
   }
@@ -471,7 +471,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
       localFaces[i - 1].nPolySol1 = localFaces[i].nPolySol0;
       localFaces[i - 1].nDOFsElem1 = localFaces[i].nDOFsElem0;
       localFaces[i - 1].elemType1 = localFaces[i].elemType0;
-      localFaces[i].elemID0 = Global_nElem + 10;
+      localFaces[i].elemID0 = globalNElem + 10;
     }
   }
 
@@ -482,12 +482,12 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
         of CFaceOfElement.                                         ---*/
   unsigned long nFacesLocOr = nFacesLoc;
   for (unsigned long i = 0; i < nFacesLocOr; ++i) {
-    if (localFaces[i].elemID0 > Global_nElem) {
+    if (localFaces[i].elemID0 > globalNElem) {
       localFaces[i].nCornerPoints = 4;
-      localFaces[i].cornerPoints[0] = Global_nPoint;
-      localFaces[i].cornerPoints[1] = Global_nPoint;
-      localFaces[i].cornerPoints[2] = Global_nPoint;
-      localFaces[i].cornerPoints[3] = Global_nPoint;
+      localFaces[i].cornerPoints[0] = globalNPoint;
+      localFaces[i].cornerPoints[1] = globalNPoint;
+      localFaces[i].cornerPoints[2] = globalNPoint;
+      localFaces[i].cornerPoints[3] = globalNPoint;
       --nFacesLoc;
     }
   }
@@ -505,7 +505,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
         a different rank (unless there are non-matching interfaces).     ---*/
   vector<CFaceOfElement> localFacesComm;
   for (unsigned long i = 0; i < nFacesLoc; ++i)
-    if (localFaces[i].elemID1 > Global_nElem) localFacesComm.push_back(localFaces[i]);
+    if (localFaces[i].elemID1 > globalNElem) localFacesComm.push_back(localFaces[i]);
 
   /*--- Determine the maximum global point ID that occurs in localFacesComm
         of all ranks. Note that only the first point is taken into account,
@@ -522,14 +522,14 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
   /*--- Create a vector with a linear distribution over the ranks for
         the points that occur in the faces of localFacesComm.        ---*/
   vector<unsigned long> facePointsProc(size + 1, 0);
-  unsigned long total_point_accounted = 0;
+  unsigned long totalPointAccounted = 0;
   for (unsigned long i = 1; i <= static_cast<unsigned long>(size); ++i) {
     facePointsProc[i] = maxPointID / size;
-    total_point_accounted += facePointsProc[i];
+    totalPointAccounted += facePointsProc[i];
   }
 
-  unsigned long rem_point = maxPointID - total_point_accounted;
-  for (unsigned long i = 1; i <= rem_point; ++i) ++facePointsProc[i];
+  unsigned long remPoint = maxPointID - totalPointAccounted;
+  for (unsigned long i = 1; i <= remPoint; ++i) ++facePointsProc[i];
 
   for (unsigned long i = 0; i < static_cast<unsigned long>(size); ++i) facePointsProc[i + 1] += facePointsProc[i];
 
@@ -581,7 +581,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
   vector<int> sizeRecv(size, 1);
 
   unsigned long nMessRecv;
-  SU2_MPI::Reduce_scatter(counter.data(), &nMessRecv, sizeRecv.data(), MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(counter.data(), &nMessRecv, sizeRecv.data(), MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Send the data using nonblocking sends. ---*/
   vector<SU2_MPI::Request> commReqs(max(nMessSend, nMessRecv));
@@ -608,7 +608,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
     SU2_MPI::Probe(MPI_ANY_SOURCE, rank, SU2_MPI::GetComm(), &status);
     rankRecv[i] = status.MPI_SOURCE;
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     vector<unsigned long> recvBuf(sizeMess);
     SU2_MPI::Recv(recvBuf.data(), sizeMess, MPI_UNSIGNED_LONG, rankRecv[i], rank, SU2_MPI::GetComm(), &status);
@@ -645,10 +645,10 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
       localFacesComm[i - 1].elemType1 = localFacesComm[i].elemType0;
 
       localFacesComm[i].nCornerPoints = 4;
-      localFacesComm[i].cornerPoints[0] = Global_nPoint;
-      localFacesComm[i].cornerPoints[1] = Global_nPoint;
-      localFacesComm[i].cornerPoints[2] = Global_nPoint;
-      localFacesComm[i].cornerPoints[3] = Global_nPoint;
+      localFacesComm[i].cornerPoints[0] = globalNPoint;
+      localFacesComm[i].cornerPoints[1] = globalNPoint;
+      localFacesComm[i].cornerPoints[2] = globalNPoint;
+      localFacesComm[i].cornerPoints[3] = globalNPoint;
       --nFacesLocComm;
     }
   }
@@ -697,7 +697,7 @@ void CPhysicalGeometry::DetermineMatchingFacesFEMGrid(const CConfig* config, vec
     SU2_MPI::Status status;
     SU2_MPI::Probe(MPI_ANY_SOURCE, rank + 1, SU2_MPI::GetComm(), &status);
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     vector<unsigned long> recvBuf(sizeMess);
     SU2_MPI::Recv(recvBuf.data(), sizeMess, MPI_UNSIGNED_LONG, status.MPI_SOURCE, rank + 1, SU2_MPI::GetComm(),
@@ -741,14 +741,14 @@ void CPhysicalGeometry::DetermineNonMatchingFacesFEMGrid(const CConfig* config,
   /*--- Determine the total number of non-matching faces in the grid. ---*/
   unsigned long nFacesLoc = localMatchingFaces.size();
   for (unsigned long i = 0; i < localMatchingFaces.size(); ++i) {
-    if (localMatchingFaces[i].elemID1 > Global_nElem) {
+    if (localMatchingFaces[i].elemID1 > globalNElem) {
       singleFaces.push_back(localMatchingFaces[i]);
 
       localMatchingFaces[i].nCornerPoints = 4;
-      localMatchingFaces[i].cornerPoints[0] = Global_nPoint;
-      localMatchingFaces[i].cornerPoints[1] = Global_nPoint;
-      localMatchingFaces[i].cornerPoints[2] = Global_nPoint;
-      localMatchingFaces[i].cornerPoints[3] = Global_nPoint;
+      localMatchingFaces[i].cornerPoints[0] = globalNPoint;
+      localMatchingFaces[i].cornerPoints[1] = globalNPoint;
+      localMatchingFaces[i].cornerPoints[2] = globalNPoint;
+      localMatchingFaces[i].cornerPoints[3] = globalNPoint;
       --nFacesLoc;
     }
   }
@@ -776,27 +776,27 @@ void CPhysicalGeometry::DetermineNonMatchingFacesFEMGrid(const CConfig* config,
 void CPhysicalGeometry::DetermineOwnershipInternalFaces(
     vector<CFaceOfElement>& localFaces, map<unsigned long, CUnsignedShort2T>& mapExternalElemIDToTimeLevel) {
   /*--- Define the linear partitioning of the elements. ---*/
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /*--- Loop over the locally stored faces. ---*/
-  for (auto FI = localFaces.begin(); FI != localFaces.end(); ++FI) {
+  for (auto fi = localFaces.begin(); fi != localFaces.end(); ++fi) {
     /* Check for a matching face. */
-    if (FI->elemID1 < Global_nElem) {
+    if (fi->elemID1 < globalNElem) {
       /*--- Determine the time level of Elem0, which is always owned. ---*/
-      const unsigned long elemID0 = FI->elemID0 - elemPartitioner.GetFirstIndexOnRank(rank);
+      const unsigned long elemID0 = fi->elemID0 - elemPartitioner.GetFirstIndexOnRank(rank);
       const unsigned short timeLevel0 = elem[elemID0]->GetTimeLevel();
 
       /*--- Determine the time level of Elem1, which is either owned or
             external. Hence a distinction must be made. ---*/
       unsigned short timeLevel1;
-      if (elemPartitioner.GetRankContainingIndex(FI->elemID1) == static_cast<unsigned long>(rank)) {
-        const unsigned long elemID1 = FI->elemID1 - elemPartitioner.GetFirstIndexOnRank(rank);
+      if (elemPartitioner.GetRankContainingIndex(fi->elemID1) == static_cast<unsigned long>(rank)) {
+        const unsigned long elemID1 = fi->elemID1 - elemPartitioner.GetFirstIndexOnRank(rank);
         timeLevel1 = elem[elemID1]->GetTimeLevel();
       } else {
-        const auto MI = mapExternalElemIDToTimeLevel.find(FI->elemID1);
-        if (MI == mapExternalElemIDToTimeLevel.end())
+        const auto mi = mapExternalElemIDToTimeLevel.find(fi->elemID1);
+        if (mi == mapExternalElemIDToTimeLevel.end())
           SU2_MPI::Error("Entry not found in mapExternalElemIDToTimeLevel", CURRENT_FUNCTION);
-        timeLevel1 = MI->second.short0;
+        timeLevel1 = mi->second.short0;
       }
 
       /* Check if both elements have the same time level. */
@@ -804,27 +804,27 @@ void CPhysicalGeometry::DetermineOwnershipInternalFaces(
         /* Same time level, hence both elements can own the face. First check whether
            elemID0 == elemID1 (which happens for periodic problems with only one
            element in the periodic direction), because this is a special case. */
-        if (FI->elemID0 == FI->elemID1) {
+        if (fi->elemID0 == fi->elemID1) {
           /* This face occurs twice, but should be owned only once. Base this
              decision on the periodic index. */
-          FI->elem0IsOwner = FI->periodicIndex < FI->periodicIndexDonor;
+          fi->elem0IsOwner = fi->periodicIndex < fi->periodicIndexDonor;
         } else {
           /* Different elements on both sides of the face. The ownership decision
              below makes an attempt to spread the workload evenly. */
-          const unsigned long sumElemID = FI->elemID0 + FI->elemID1;
+          const unsigned long sumElemID = fi->elemID0 + fi->elemID1;
           if (sumElemID % 2)
-            FI->elem0IsOwner = FI->elemID0 < FI->elemID1;
+            fi->elem0IsOwner = fi->elemID0 < fi->elemID1;
           else
-            FI->elem0IsOwner = FI->elemID0 > FI->elemID1;
+            fi->elem0IsOwner = fi->elemID0 > fi->elemID1;
         }
       } else {
         /* The time level of both elements differ. The element with the smallest
            time level must be the owner of the element. */
-        FI->elem0IsOwner = timeLevel0 < timeLevel1;
+        fi->elem0IsOwner = timeLevel0 < timeLevel1;
       }
     } else {
       /* Non-matching face. Give the ownership to element 0. */
-      FI->elem0IsOwner = true;
+      fi->elem0IsOwner = true;
     }
   }
 }
@@ -838,15 +838,15 @@ void CPhysicalGeometry::DeterminePeriodicFacesFEMGrid(CConfig* config, vector<CF
   }
 
   /*--- Loop over the number of markers present in the grid and check for a periodic one. ---*/
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); ++iMarker) {
-    if (config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY) {
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); ++iMarker) {
+    if (config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY) {
       /*--- Determine the donor marker and the transformation from the
             current marker to the donor marker.    ---*/
-      unsigned short jMarker = config->GetMarker_Periodic_Donor(config->GetMarker_All_TagBound(iMarker));
+      unsigned short jMarker = config->GetMarkerPeriodicDonor(config->GetMarkerAllTagBound(iMarker));
 
-      auto center = config->GetPeriodicRotCenter(config->GetMarker_All_TagBound(iMarker));
-      auto angles = config->GetPeriodicRotAngles(config->GetMarker_All_TagBound(iMarker));
-      auto trans = config->GetPeriodicTranslation(config->GetMarker_All_TagBound(iMarker));
+      auto center = config->GetPeriodicRotCenter(config->GetMarkerAllTagBound(iMarker));
+      auto angles = config->GetPeriodicRotAngles(config->GetMarkerAllTagBound(iMarker));
+      auto trans = config->GetPeriodicTranslation(config->GetMarkerAllTagBound(iMarker));
 
       /*--- Store (center+trans) as it is constant and will be added on. ---*/
       su2double translation[] = {center[0] + trans[0], center[1] + trans[1], center[2] + trans[2]};
@@ -876,7 +876,7 @@ void CPhysicalGeometry::DeterminePeriodicFacesFEMGrid(CConfig* config, vector<CF
 
       /*--- Define the vector to store the faces of the donor. Initialize its
             size to the number of local donor faces.    ---*/
-      vector<CMatchingFace> facesDonor(nElem_Bound[jMarker]);
+      vector<CMatchingFace> facesDonor(nElemBound[jMarker]);
 
       /*------------------------------------------------------------------*/
       /*--- Step 1: Store the information of the local faces of the donor
@@ -884,7 +884,7 @@ void CPhysicalGeometry::DeterminePeriodicFacesFEMGrid(CConfig* config, vector<CF
       /*------------------------------------------------------------------*/
 
       /*--- Loop over the local elements of the donor marker. ---*/
-      for (unsigned long k = 0; k < nElem_Bound[jMarker]; ++k) {
+      for (unsigned long k = 0; k < nElemBound[jMarker]; ++k) {
         /*--- Get the connectivity of this face. The reason for the used
               function arguments for GetCornerPointsAllFaces, is that
               GetCornerPointsAllFaces is an overloaded function.   ---*/
@@ -910,8 +910,8 @@ void CPhysicalGeometry::DeterminePeriodicFacesFEMGrid(CConfig* config, vector<CF
         facesDonor[k].elemType = low->elemType0;
 
         for (unsigned short j = 0; j < nPointsPerFace[0]; ++j) {
-          const auto MI = globalPointIDToLocalInd.find(faceConn[0][j]);
-          unsigned long ind = MI->second;
+          const auto mi = globalPointIDToLocalInd.find(faceConn[0][j]);
+          unsigned long ind = mi->second;
 
           for (unsigned l = 0; l < nDim; ++l) facesDonor[k].cornerCoor[j][l] = nodes->GetCoord(ind, l);
         }
@@ -1052,7 +1052,7 @@ void CPhysicalGeometry::DeterminePeriodicFacesFEMGrid(CConfig* config, vector<CF
       /*------------------------------------------------------------------*/
 
       /*--- Loop over the local faces of this boundary marker. ---*/
-      for (unsigned long k = 0; k < nElem_Bound[iMarker]; ++k) {
+      for (unsigned long k = 0; k < nElemBound[iMarker]; ++k) {
         /*--- Get the connectivity of this face. The reason for the used
               function arguments for GetCornerPointsAllFaces, is that
               GetCornerPointsAllFaces is an overloaded function.   ---*/
@@ -1085,8 +1085,8 @@ void CPhysicalGeometry::DeterminePeriodicFacesFEMGrid(CConfig* config, vector<CF
         thisMatchingFace.elemType = low->elemType0;
 
         for (unsigned short j = 0; j < nPointsPerFace[0]; ++j) {
-          const auto MI = globalPointIDToLocalInd.find(faceConn[0][j]);
-          unsigned long ind = MI->second;
+          const auto mi = globalPointIDToLocalInd.find(faceConn[0][j]);
+          unsigned long ind = mi->second;
           const su2double* coor = nodes->GetCoord(ind);
 
           const su2double dx = coor[0] - center[0];
@@ -1130,7 +1130,7 @@ void CPhysicalGeometry::DetermineFEMColorsViaParMETIS(vector<vector<unsigned lon
   /*--- Only call ParMETIS if we have more than one rank to avoid errors ---*/
   if (size > SINGLE_NODE) {
     /*--- Define the linear partitioning of the elements. ---*/
-    CLinearPartitioner elemPartitioner(Global_nElem, 0);
+    CLinearPartitioner elemPartitioner(globalNElem, 0);
 
     /*--- The scalar variables and the options array for the call to ParMETIS. ---*/
     idx_t wgtflag = 3;              // Weights on both the vertices and edges.
@@ -1222,15 +1222,15 @@ void CPhysicalGeometry::DetermineFEMConstantJacobiansAndLenScale(CConfig* config
           exist yet, it will be created. Note that it suffices to indicate that
           the Jacobians are constant, because the only task here is to determine
           whether or not the Jacobians are constant. ---*/
-    unsigned short VTK_Type = elem[i]->GetVTK_Type();
+    unsigned short vtkType = elem[i]->GetVTKType();
     unsigned short nPolyGrid = elem[i]->GetNPolyGrid();
 
     unsigned long ii;
     for (ii = 0; ii < standardVolumeElements.size(); ++ii) {
-      if (standardVolumeElements[ii].SameStandardElement(VTK_Type, nPolyGrid, true)) break;
+      if (standardVolumeElements[ii].SameStandardElement(vtkType, nPolyGrid, true)) break;
     }
 
-    if (ii == standardVolumeElements.size()) standardVolumeElements.emplace_back(VTK_Type, nPolyGrid, true, config);
+    if (ii == standardVolumeElements.size()) standardVolumeElements.emplace_back(vtkType, nPolyGrid, true, config);
 
     /*--- Allocate the memory for some help vectors to carry out the matrix
           product to determine the derivatives of the coordinates w.r.t.
@@ -1248,8 +1248,8 @@ void CPhysicalGeometry::DetermineFEMConstantJacobiansAndLenScale(CConfig* config
     for (unsigned short j = 0; j < nDOFs; ++j) {
       unsigned long nodeID = elem[i]->GetNode(j);
 
-      const auto MI = globalPointIDToLocalInd.find(nodeID);
-      unsigned long ind = MI->second;
+      const auto mi = globalPointIDToLocalInd.find(nodeID);
+      unsigned long ind = mi->second;
       for (unsigned short k = 0; k < nDim; ++k, ++jj) vecRHS[jj] = nodes->GetCoord(ind, k);
     }
 
@@ -1263,7 +1263,7 @@ void CPhysicalGeometry::DetermineFEMConstantJacobiansAndLenScale(CConfig* config
     /* Carry out the matrix matrix product. The last argument is NULL, such
        that this gemm call is ignored in the profiling. Replace by config if
        if should be included. */
-    blasFunctions.gemm(nDim * nIntegration, nDim, nDOFs, matDerBasisInt, vecRHS.data(), vecResult.data(), nullptr);
+    blasFunctions.Gemm(nDim * nIntegration, nDim, nDOFs, matDerBasisInt, vecRHS.data(), vecResult.data(), nullptr);
 
     /*--- Compute the Jacobians in the integration points and determine
           the minimum and maximum values. Make a distinction between
@@ -1282,10 +1282,10 @@ void CPhysicalGeometry::DetermineFEMConstantJacobiansAndLenScale(CConfig* config
           const su2double dxdr = vecResult[jx], dydr = vecResult[jy];
           const su2double dxds = vecResult[jx + off], dyds = vecResult[jy + off];
 
-          const su2double Jac = dxdr * dyds - dxds * dydr;
+          const su2double jac = dxdr * dyds - dxds * dydr;
 
-          jacMin = min(jacMin, Jac);
-          jacMax = max(jacMax, Jac);
+          jacMin = min(jacMin, jac);
+          jacMax = max(jacMax, jac);
         }
 
         break;
@@ -1303,11 +1303,11 @@ void CPhysicalGeometry::DetermineFEMConstantJacobiansAndLenScale(CConfig* config
           const su2double dxds = vecResult[jx + offS], dyds = vecResult[jy + offS], dzds = vecResult[jz + offS];
           const su2double dxdt = vecResult[jx + offT], dydt = vecResult[jy + offT], dzdt = vecResult[jz + offT];
 
-          const su2double Jac = dxdr * (dyds * dzdt - dzds * dydt) - dxds * (dydr * dzdt - dzdr * dydt) +
+          const su2double jac = dxdr * (dyds * dzdt - dzds * dydt) - dxds * (dydr * dzdt - dzdr * dydt) +
                                 dxdt * (dydr * dzds - dzdr * dyds);
 
-          jacMin = min(jacMin, Jac);
-          jacMax = max(jacMax, Jac);
+          jacMin = min(jacMin, jac);
+          jacMax = max(jacMax, jac);
         }
 
         break;
@@ -1347,21 +1347,21 @@ void CPhysicalGeometry::DetermineFEMConstantJacobiansAndLenScale(CConfig* config
             If not present, create the standard element. ---*/
       switch (nPointsPerFace[j]) {
         case 2:
-          VTK_Type = LINE;
+          vtkType = LINE;
           break;
         case 3:
-          VTK_Type = TRIANGLE;
+          vtkType = TRIANGLE;
           break;
         case 4:
-          VTK_Type = QUADRILATERAL;
+          vtkType = QUADRILATERAL;
           break;
       }
 
       for (jj = 0; jj < standardFaceElements.size(); ++jj) {
-        if (standardFaceElements[jj].SameStandardElement(VTK_Type, nPolyGrid, true)) break;
+        if (standardFaceElements[jj].SameStandardElement(vtkType, nPolyGrid, true)) break;
       }
 
-      if (jj == standardFaceElements.size()) standardFaceElements.emplace_back(VTK_Type, nPolyGrid, true, config);
+      if (jj == standardFaceElements.size()) standardFaceElements.emplace_back(vtkType, nPolyGrid, true, config);
 
       /*--- Set the pointer to store the face connectivity of this face. ---*/
       unsigned short* connFace = nullptr;
@@ -1510,11 +1510,11 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
 
   bool wallFunctions = false;
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    switch (config->GetMarker_All_KindBC(iMarker)) {
+    switch (config->GetMarkerAllKindBC(iMarker)) {
       case ISOTHERMAL:
       case HEAT_FLUX: {
-        const string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::NONE) wallFunctions = true;
+        const string markerTag = config->GetMarkerAllTagBound(iMarker);
+        if (config->GetWallFunctionTreatment(markerTag) != WallFunctions::NONE) wallFunctions = true;
         break;
       }
       default: /* Just to avoid a compiler warning. */
@@ -1546,7 +1546,7 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
      type and the connectivity of the subelements. */
   vector<unsigned long> parentElement;
   vector<unsigned short> subElementIDInParent;
-  vector<unsigned short> VTK_TypeElem;
+  vector<unsigned short> vtkTypeElem;
   vector<unsigned long> elemConn;
 
   /* Loop over the local volume elements to create the connectivity of
@@ -1556,32 +1556,32 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
        exist yet, it will be created. Note that it suffices to create a
        standard element for a constant Jacobian, because the element is
        split into its linear sub-elements for the ADT. */
-    unsigned short VTK_Parent = elem[l]->GetVTK_Type();
+    unsigned short vtkParent = elem[l]->GetVTKType();
     unsigned short nPolyGrid = elem[l]->GetNPolyGrid();
 
     unsigned long ii;
     for (ii = 0; ii < standardVolumeElements.size(); ++ii) {
-      if (standardVolumeElements[ii].SameStandardElement(VTK_Parent, nPolyGrid, true)) break;
+      if (standardVolumeElements[ii].SameStandardElement(vtkParent, nPolyGrid, true)) break;
     }
 
-    if (ii == standardVolumeElements.size()) standardVolumeElements.emplace_back(VTK_Parent, nPolyGrid, true, config);
+    if (ii == standardVolumeElements.size()) standardVolumeElements.emplace_back(vtkParent, nPolyGrid, true, config);
 
     /* Determine the necessary data for splitting the element in its linear
        sub-elements. */
-    unsigned short VTK_Type[] = {standardVolumeElements[ii].GetVTK_Type1(), standardVolumeElements[ii].GetVTK_Type2()};
+    unsigned short vtkType[] = {standardVolumeElements[ii].GetVTKType1(), standardVolumeElements[ii].GetVTKType2()};
     unsigned short nSubElems[] = {0, 0};
     unsigned short nDOFsPerSubElem[] = {0, 0};
     const unsigned short* connSubElems[] = {nullptr, nullptr};
 
-    if (VTK_Type[0] != NONE) {
+    if (vtkType[0] != NONE) {
       nSubElems[0] = standardVolumeElements[ii].GetNSubElemsType1();
-      nDOFsPerSubElem[0] = standardVolumeElements[ii].GetNDOFsPerSubElem(VTK_Type[0]);
+      nDOFsPerSubElem[0] = standardVolumeElements[ii].GetNDOFsPerSubElem(vtkType[0]);
       connSubElems[0] = standardVolumeElements[ii].GetSubConnType1();
     }
 
-    if (VTK_Type[1] != NONE) {
+    if (vtkType[1] != NONE) {
       nSubElems[1] = standardVolumeElements[ii].GetNSubElemsType2();
-      nDOFsPerSubElem[1] = standardVolumeElements[ii].GetNDOFsPerSubElem(VTK_Type[1]);
+      nDOFsPerSubElem[1] = standardVolumeElements[ii].GetNDOFsPerSubElem(vtkType[1]);
       connSubElems[1] = standardVolumeElements[ii].GetSubConnType2();
     }
 
@@ -1593,13 +1593,13 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
       for (unsigned short j = 0; j < nSubElems[i]; ++j, ++jj) {
         parentElement.push_back(elem[l]->GetGlobalElemID());
         subElementIDInParent.push_back(jj);
-        VTK_TypeElem.push_back(VTK_Type[i]);
+        vtkTypeElem.push_back(vtkType[i]);
 
         for (unsigned short k = 0; k < nDOFsPerSubElem[i]; ++k, ++kk) {
           unsigned long nodeID = elem[l]->GetNode(connSubElems[i][kk]);
-          const auto MI = globalPointIDToLocalInd.find(nodeID);
+          const auto mi = globalPointIDToLocalInd.find(nodeID);
 
-          elemConn.push_back(MI->second);
+          elemConn.push_back(mi->second);
         }
       }
     }
@@ -1615,12 +1615,12 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
   }
 
   /* Build the local ADT. */
-  CADTElemClass localVolumeADT(nDim, volCoor, elemConn, VTK_TypeElem, subElementIDInParent, parentElement, false);
+  CADTElemClass localVolumeADT(nDim, volCoor, elemConn, vtkTypeElem, subElementIDInParent, parentElement, false);
 
   /* Release the memory of the vectors used to build the ADT. To make sure
      that all the memory is deleted, the swap function is used. */
   vector<unsigned short>().swap(subElementIDInParent);
-  vector<unsigned short>().swap(VTK_TypeElem);
+  vector<unsigned short>().swap(vtkTypeElem);
   vector<unsigned long>().swap(parentElement);
   vector<unsigned long>().swap(elemConn);
   vector<su2double>().swap(volCoor);
@@ -1631,7 +1631,7 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
   /*--------------------------------------------------------------------------*/
 
   /*--- Define the linear partitioning of the elements. ---*/
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /* Define the vectors, which store the boundary marker, boundary element ID
      and exchange coordinates for the integration points for which no donor
@@ -1646,25 +1646,25 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
   /* Loop over the markers and select the ones for which a wall function
      treatment must be carried out. */
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    switch (config->GetMarker_All_KindBC(iMarker)) {
+    switch (config->GetMarkerAllKindBC(iMarker)) {
       case ISOTHERMAL:
       case HEAT_FLUX: {
-        const string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::NONE) {
+        const string markerTag = config->GetMarkerAllTagBound(iMarker);
+        if (config->GetWallFunctionTreatment(markerTag) != WallFunctions::NONE) {
           /* Retrieve the floating point information for this boundary marker.
              The exchange location is the first element of this array. */
-          const su2double* doubleInfo = config->GetWallFunction_DoubleInfo(Marker_Tag);
+          const su2double* doubleInfo = config->GetWallFunctionDoubleInfo(markerTag);
 
           /* Loop over the local boundary elements for this marker. */
-          for (unsigned long l = 0; l < nElem_Bound[iMarker]; ++l) {
+          for (unsigned long l = 0; l < nElemBound[iMarker]; ++l) {
             /* Easier storage of the element type, the corresponding volume
                element and the polynomial degree for the solution and grid. */
-            const unsigned short VTK_Type = bound[iMarker][l]->GetVTK_Type();
+            const unsigned short vtkType = bound[iMarker][l]->GetVTKType();
             const unsigned long elemID =
                 bound[iMarker][l]->GetDomainElement() - elemPartitioner.GetFirstIndexOnRank(rank);
             const unsigned short nPolyGrid = bound[iMarker][l]->GetNPolyGrid();
             const unsigned short nPolySol = elem[elemID]->GetNPolySol();
-            const unsigned short VTK_Elem = elem[elemID]->GetVTK_Type();
+            const unsigned short vtkElem = elem[elemID]->GetVTKType();
 
             /* Get the corner points of the boundary element. Note that this
                is an overloaded function, hence the arguments that allow for
@@ -1728,16 +1728,14 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
                element must be created, make sure that the integration points
                of the solution element are used for the grid element. */
             for (ii = 0; ii < standardBoundaryFacesSol.size(); ++ii) {
-              if (standardBoundaryFacesSol[ii].SameStandardBoundaryFace(VTK_Type, constJac, VTK_Elem, nPolySol,
-                                                                        false) &&
-                  standardBoundaryFacesGrid[ii].SameStandardBoundaryFace(VTK_Type, constJac, VTK_Elem, nPolyGrid,
-                                                                         false))
+              if (standardBoundaryFacesSol[ii].SameStandardBoundaryFace(vtkType, constJac, vtkElem, nPolySol, false) &&
+                  standardBoundaryFacesGrid[ii].SameStandardBoundaryFace(vtkType, constJac, vtkElem, nPolyGrid, false))
                 break;
             }
 
             if (ii == standardBoundaryFacesSol.size()) {
-              standardBoundaryFacesSol.emplace_back(VTK_Type, VTK_Elem, nPolySol, constJac, false, config);
-              standardBoundaryFacesGrid.emplace_back(VTK_Type, VTK_Elem, nPolyGrid, constJac, false, config,
+              standardBoundaryFacesSol.emplace_back(vtkType, vtkElem, nPolySol, constJac, false, config);
+              standardBoundaryFacesGrid.emplace_back(vtkType, vtkElem, nPolyGrid, constJac, false, config,
                                                      standardBoundaryFacesSol[ii].GetOrderExact());
             }
 
@@ -1753,8 +1751,8 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
             ii = 0;
             for (unsigned short j = 0; j < nDOFs; ++j) {
               unsigned long nodeID = bound[iMarker][l]->GetNode(j);
-              const auto MI = globalPointIDToLocalInd.find(nodeID);
-              nodeID = MI->second;
+              const auto mi = globalPointIDToLocalInd.find(nodeID);
+              nodeID = mi->second;
               for (unsigned short k = 0; k < nDim; ++k, ++ii) coorBoundFace[ii] = nodes->GetCoord(nodeID, k);
             }
 
@@ -2003,7 +2001,7 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
     }
 
     int nRankRecv;
-    SU2_MPI::Reduce_scatter(recvCounts.data(), &nRankRecv, displs.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::ReduceScatter(recvCounts.data(), &nRankRecv, displs.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
     /* Send the data using nonblocking sends to avoid deadlock. */
     vector<SU2_MPI::Request> commReqs(3 * nRankSend);
@@ -2029,7 +2027,7 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
       int source = status.MPI_SOURCE;
 
       int sizeMess;
-      SU2_MPI::Get_count(&status, MPI_UNSIGNED_SHORT, &sizeMess);
+      SU2_MPI::GetCount(&status, MPI_UNSIGNED_SHORT, &sizeMess);
 
       /* Allocate the memory for the receive buffers. */
       vector<unsigned short> bufMarkerIDReturn(sizeMess);
@@ -2067,12 +2065,12 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
        function treatment must be used and make remove the multiple entries
        of the donor information. */
     for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-      switch (config->GetMarker_All_KindBC(iMarker)) {
+      switch (config->GetMarkerAllKindBC(iMarker)) {
         case ISOTHERMAL:
         case HEAT_FLUX: {
-          const string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-          if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::NONE) {
-            for (unsigned long l = 0; l < nElem_Bound[iMarker]; ++l)
+          const string markerTag = config->GetMarkerAllTagBound(iMarker);
+          if (config->GetWallFunctionTreatment(markerTag) != WallFunctions::NONE) {
+            for (unsigned long l = 0; l < nElemBound[iMarker]; ++l)
               bound[iMarker][l]->RemoveMultipleDonorsWallFunctions();
           }
 
@@ -2091,7 +2089,7 @@ void CPhysicalGeometry::DetermineDonorElementsWallFunctions(CConfig* config) {
 void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector<CFaceOfElement>& localFaces,
                                                    map<unsigned long, CUnsignedShort2T>& mapExternalElemIDToTimeLevel) {
   /*--- Define the linear partitioning of the elements. ---*/
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /*--------------------------------------------------------------------------*/
   /*--- Step 1: Initialize the map mapExternalElemIDToTimeLevel.           ---*/
@@ -2099,18 +2097,18 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
 
   /*--- Initialize the time level of external elements to zero.
         First the externals from the faces. ---*/
-  for (auto FI = localFaces.begin(); FI != localFaces.end(); ++FI) {
-    if (FI->elemID1 < Global_nElem) {  // Safeguard against non-matching faces.
+  for (auto fi = localFaces.begin(); fi != localFaces.end(); ++fi) {
+    if (fi->elemID1 < globalNElem) {  // Safeguard against non-matching faces.
 
       /*--- Check for external element. This is done by checking the
             local elements and if it is not found, it is an external. ---*/
-      const auto UMI = Global_to_Local_Elem.find(FI->elemID1);
-      if (UMI == Global_to_Local_Elem.end()) {
+      const auto umi = globalToLocalElem.find(fi->elemID1);
+      if (umi == globalToLocalElem.end()) {
         /* This element is an external element. Store it in the map
            mapExternalElemIDToTimeLevel if not already done so. */
-        auto MI = mapExternalElemIDToTimeLevel.find(FI->elemID1);
-        if (MI == mapExternalElemIDToTimeLevel.end())
-          mapExternalElemIDToTimeLevel[FI->elemID1] = CUnsignedShort2T(0, 0);
+        auto mi = mapExternalElemIDToTimeLevel.find(fi->elemID1);
+        if (mi == mapExternalElemIDToTimeLevel.end())
+          mapExternalElemIDToTimeLevel[fi->elemID1] = CUnsignedShort2T(0, 0);
       }
     }
   }
@@ -2125,7 +2123,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
   /*--- Add the externals from the wall function donors. Loop over the
         boundary elements of all markers. ---*/
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    for (unsigned long l = 0; l < nElem_Bound[iMarker]; ++l) {
+    for (unsigned long l = 0; l < nElemBound[iMarker]; ++l) {
       /* Get the number of donor elements for the wall function treatment
          and the pointer to the array which stores this info. */
       const unsigned short nDonors = bound[iMarker][l]->GetNDonorsWallFunctions();
@@ -2134,12 +2132,12 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
       /*--- Loop over the number of donors for this boundary element. ---*/
       for (unsigned short i = 0; i < nDonors; ++i) {
         /*--- Check if the donor element is an external element. ---*/
-        const auto UMI = Global_to_Local_Elem.find(donors[i]);
-        if (UMI == Global_to_Local_Elem.end()) {
+        const auto umi = globalToLocalElem.find(donors[i]);
+        if (umi == globalToLocalElem.end()) {
           /*--- Check if element is not already present in
                 mapExternalElemIDToTimeLevel. If not, add it. ---*/
-          const auto MI = mapExternalElemIDToTimeLevel.find(donors[i]);
-          if (MI == mapExternalElemIDToTimeLevel.end()) {
+          const auto mi = mapExternalElemIDToTimeLevel.find(donors[i]);
+          if (mi == mapExternalElemIDToTimeLevel.end()) {
             mapExternalElemIDToTimeLevel[donors[i]] = CUnsignedShort2T(0, 0);
           }
 
@@ -2161,7 +2159,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
      externals to be stored. */
   int nRankRecv;
   vector<int> sizeSend(size, 1);
-  SU2_MPI::Reduce_scatter(recvFromRank.data(), &nRankRecv, sizeSend.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(recvFromRank.data(), &nRankRecv, sizeSend.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
   /* Determine the number of messages this rank will send. */
   int nRankSend = 0;
@@ -2191,7 +2189,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
     vector<unsigned long> recvBuf(sizeMess);
 
     SU2_MPI::Recv(recvBuf.data(), sizeMess, MPI_UNSIGNED_LONG, source, rank, SU2_MPI::GetComm(), &status);
@@ -2199,8 +2197,8 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
     /* Loop over the entries of recvBuf and add them to
        mapExternalElemIDToTimeLevel, if not present already. */
     for (int j = 0; j < sizeMess; ++j) {
-      auto MI = mapExternalElemIDToTimeLevel.find(recvBuf[j]);
-      if (MI == mapExternalElemIDToTimeLevel.end()) mapExternalElemIDToTimeLevel[recvBuf[j]] = CUnsignedShort2T(0, 0);
+      auto mi = mapExternalElemIDToTimeLevel.find(recvBuf[j]);
+      if (mi == mapExternalElemIDToTimeLevel.end()) mapExternalElemIDToTimeLevel[recvBuf[j]] = CUnsignedShort2T(0, 0);
     }
   }
 
@@ -2217,7 +2215,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
 
   /*--- Get the number of time levels used and check whether or not
         time accurate local time stepping is used. ---*/
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
 
   if (nTimeLevels == 1) {
     /*--- No time accurate local time stepping. Set the time level of
@@ -2227,19 +2225,19 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
     /*--- Time accurate local time stepping is used. The estimate of the time
           step is based on free stream values at the moment, but this is easy
           to change, if needed. ---*/
-    const su2double Gamma = config->GetGamma();
+    const su2double gamma = config->GetGamma();
 
-    const su2double Density = config->GetDensity_FreeStreamND();
-    const su2double* Vel = config->GetVelocity_FreeStreamND();
-    const su2double Viscosity = config->GetViscosity_FreeStreamND();
-    const su2double Thermal_Conductivity = config->GetThermalConductivity_FreeStreamND();
-    const su2double Cp = config->GetSpecificHeatCp_FreeStreamND();
+    const su2double density = config->GetDensityFreeStreamND();
+    const su2double* vel = config->GetVelocityFreeStreamND();
+    const su2double viscosity = config->GetViscosityFreeStreamND();
+    const su2double thermalConductivity = config->GetThermalConductivityFreeStreamND();
+    const su2double cp = config->GetSpecificHeatCpFreeStreamND();
 
-    su2double VelMag = 0.0;
-    for (unsigned short iDim = 0; iDim < nDim; ++iDim) VelMag += Vel[iDim] * Vel[iDim];
-    VelMag = sqrt(VelMag);
+    su2double velMag = 0.0;
+    for (unsigned short iDim = 0; iDim < nDim; ++iDim) velMag += vel[iDim] * vel[iDim];
+    velMag = sqrt(velMag);
 
-    const su2double SoundSpeed = VelMag / config->GetMach();
+    const su2double soundSpeed = velMag / config->GetMach();
 
     /* In the estimate of the time step the spectral radius of the inviscid terms is
        needed. As the current estimate is based on the free stream, the value of this
@@ -2247,16 +2245,16 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
        conservative estimate. */
     su2double charVel2 = 0.0;
     for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
-      const su2double rad = fabs(Vel[iDim]) + SoundSpeed;
+      const su2double rad = fabs(vel[iDim]) + soundSpeed;
       charVel2 += rad * rad;
     }
 
     const su2double charVel = sqrt(charVel2);
 
     /* Also the viscous contribution to the time step is constant. Compute it. */
-    const su2double factHeatFlux = (Thermal_Conductivity * Gamma) / (Cp * Viscosity);
+    const su2double factHeatFlux = (thermalConductivity * gamma) / (cp * viscosity);
     const su2double lambdaOverMu = -TWO3;
-    const su2double radVisc = max(max(1.0, 2.0 + lambdaOverMu), factHeatFlux) * Viscosity / Density;
+    const su2double radVisc = max(max(1.0, 2.0 + lambdaOverMu), factHeatFlux) * viscosity / density;
 
     /*--- Allocate the memory for time step estimate of the local elements and
           determine the values. Also keep track of the minimum value. ---*/
@@ -2304,10 +2302,10 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
         the actual exchange. ---*/
   recvFromRank.assign(size, 0);
 
-  for (auto MI = mapExternalElemIDToTimeLevel.begin(); MI != mapExternalElemIDToTimeLevel.end(); ++MI) {
+  for (auto mi = mapExternalElemIDToTimeLevel.begin(); mi != mapExternalElemIDToTimeLevel.end(); ++mi) {
     /*--- Determine the rank where this external is stored and set
           the corresponding index of recvFromRank to 1. ---*/
-    const unsigned long rankElem = elemPartitioner.GetRankContainingIndex(MI->first);
+    const unsigned long rankElem = elemPartitioner.GetRankContainingIndex(mi->first);
     recvFromRank[rankElem] = 1;
   }
 
@@ -2322,32 +2320,32 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
   /* Determine the number of ranks from which I will receive data and to
      which I will send data. */
   nRankRecv = mapRankToIndRecv.size();
-  SU2_MPI::Reduce_scatter(recvFromRank.data(), &nRankSend, sizeSend.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(recvFromRank.data(), &nRankSend, sizeSend.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Create the vector of vectors of the global element ID's that
         will be received from other ranks. ---*/
   vector<vector<unsigned long> > recvElem(nRankRecv, vector<unsigned long>(0));
 
-  for (auto MI = mapExternalElemIDToTimeLevel.begin(); MI != mapExternalElemIDToTimeLevel.end(); ++MI) {
-    const unsigned long elemID = MI->first;
+  for (auto mi = mapExternalElemIDToTimeLevel.begin(); mi != mapExternalElemIDToTimeLevel.end(); ++mi) {
+    const unsigned long elemID = mi->first;
     const unsigned long rankElem = elemPartitioner.GetRankContainingIndex(elemID);
 
-    const auto MRI = mapRankToIndRecv.find(rankElem);
-    recvElem[MRI->second].push_back(elemID);
+    const auto mri = mapRankToIndRecv.find(rankElem);
+    recvElem[mri->second].push_back(elemID);
   }
 
   /*--- Loop over the ranks from which I receive data during the actual
         exchange and send over the global element ID's. In order to avoid
         unnecessary communication, multiple entries are filtered out. ---*/
   sendReqs.resize(nRankRecv);
-  auto MRI = mapRankToIndRecv.begin();
+  auto mri = mapRankToIndRecv.begin();
 
-  for (int i = 0; i < nRankRecv; ++i, ++MRI) {
+  for (int i = 0; i < nRankRecv; ++i, ++mri) {
     sort(recvElem[i].begin(), recvElem[i].end());
     auto lastElem = unique(recvElem[i].begin(), recvElem[i].end());
     recvElem[i].erase(lastElem, recvElem[i].end());
 
-    SU2_MPI::Isend(recvElem[i].data(), recvElem[i].size(), MPI_UNSIGNED_LONG, MRI->first, MRI->first,
+    SU2_MPI::Isend(recvElem[i].data(), recvElem[i].size(), MPI_UNSIGNED_LONG, mri->first, mri->first,
                    SU2_MPI::GetComm(), &sendReqs[i]);
   }
 
@@ -2363,7 +2361,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
     sendRank[i] = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
     sendElem[i].resize(sizeMess);
 
     SU2_MPI::Recv(sendElem[i].data(), sizeMess, MPI_UNSIGNED_LONG, sendRank[i], rank, SU2_MPI::GetComm(), &status);
@@ -2410,19 +2408,19 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
         blocking communication is used. The time level and the number of DOFs
         of the externals is stored in the second entry of the
         mapExternalElemIDToTimeLevel, which is set accordingly. ---*/
-  MRI = mapRankToIndRecv.begin();
-  for (int i = 0; i < nRankRecv; ++i, ++MRI) {
+  mri = mapRankToIndRecv.begin();
+  for (int i = 0; i < nRankRecv; ++i, ++mri) {
     returnBuf[i].resize(2 * recvElem[i].size());
     SU2_MPI::Status status;
-    SU2_MPI::Recv(returnBuf[i].data(), returnBuf[i].size(), MPI_UNSIGNED_SHORT, MRI->first, rank, SU2_MPI::GetComm(),
+    SU2_MPI::Recv(returnBuf[i].data(), returnBuf[i].size(), MPI_UNSIGNED_SHORT, mri->first, rank, SU2_MPI::GetComm(),
                   &status);
 
     for (unsigned long j = 0; j < recvElem[i].size(); ++j) {
-      auto MI = mapExternalElemIDToTimeLevel.find(recvElem[i][j]);
-      if (MI == mapExternalElemIDToTimeLevel.end())
+      auto mi = mapExternalElemIDToTimeLevel.find(recvElem[i][j]);
+      if (mi == mapExternalElemIDToTimeLevel.end())
         SU2_MPI::Error("Entry not found in mapExternalElemIDToTimeLevel", CURRENT_FUNCTION);
-      MI->second.short0 = returnBuf[i][2 * j];
-      MI->second.short1 = returnBuf[i][2 * j + 1];
+      mi->second.short0 = returnBuf[i][2 * j];
+      mi->second.short1 = returnBuf[i][2 * j + 1];
     }
   }
 
@@ -2457,7 +2455,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
             element is this adjacent element itself. Requiring it to be the
             same makes the implementation of the wall functions easier. ---*/
       for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-        for (unsigned long l = 0; l < nElem_Bound[iMarker]; ++l) {
+        for (unsigned long l = 0; l < nElemBound[iMarker]; ++l) {
           /* Determine the ID of the adjacent element. */
           const unsigned long elemID =
               bound[iMarker][l]->GetDomainElement() - elemPartitioner.GetFirstIndexOnRank(rank);
@@ -2495,10 +2493,10 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
                  Retrieve its time level from mapExternalElemIDToTimeLevel
                  and determine the minimum time level. */
               const unsigned short timeLevelB = elem[elemID]->GetTimeLevel();
-              auto MI = mapExternalElemIDToTimeLevel.find(donors[i]);
-              if (MI == mapExternalElemIDToTimeLevel.end())
+              auto mi = mapExternalElemIDToTimeLevel.find(donors[i]);
+              if (mi == mapExternalElemIDToTimeLevel.end())
                 SU2_MPI::Error("Entry not found in mapExternalElemIDToTimeLevel", CURRENT_FUNCTION);
-              const unsigned short timeLevel = min(timeLevelB, MI->second.short0);
+              const unsigned short timeLevel = min(timeLevelB, mi->second.short0);
 
               /* If the time level of either element is larger than timeLevel,
                  adapt the time levels and indicate that the local situation
@@ -2508,8 +2506,8 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
                 localSituationChanged = 1;
               }
 
-              if (MI->second.short0 > timeLevel) {
-                MI->second.short0 = timeLevel;
+              if (mi->second.short0 > timeLevel) {
+                mi->second.short0 = timeLevel;
                 localSituationChanged = 1;
               }
             }
@@ -2519,20 +2517,20 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
 
       /*--- Loop over the matching faces and update the time levels of the
             adjacent elements, if needed. ---*/
-      for (auto FI = localFaces.begin(); FI != localFaces.end(); ++FI) {
+      for (auto fi = localFaces.begin(); fi != localFaces.end(); ++fi) {
         /* Safeguard against non-matching faces. */
-        if (FI->elemID1 < Global_nElem) {
+        if (fi->elemID1 < globalNElem) {
           /* Local element ID of the first element. Per definition this is
              always a locally stored element. Also store its time level. */
-          const unsigned long elemID0 = FI->elemID0 - elemPartitioner.GetFirstIndexOnRank(rank);
+          const unsigned long elemID0 = fi->elemID0 - elemPartitioner.GetFirstIndexOnRank(rank);
           const unsigned short timeLevel0 = elem[elemID0]->GetTimeLevel();
 
           /* Determine the status of the second element. */
-          if (elemPartitioner.GetRankContainingIndex(FI->elemID1) == static_cast<unsigned long>(rank)) {
+          if (elemPartitioner.GetRankContainingIndex(fi->elemID1) == static_cast<unsigned long>(rank)) {
             /* Both elements are stored locally. Determine the local
                element of the second element and determine the minimum
                time level. */
-            const unsigned long elemID1 = FI->elemID1 - elemPartitioner.GetFirstIndexOnRank(rank);
+            const unsigned long elemID1 = fi->elemID1 - elemPartitioner.GetFirstIndexOnRank(rank);
             const unsigned short timeLevel1 = elem[elemID1]->GetTimeLevel();
             const unsigned short timeLevel = min(timeLevel0, timeLevel1);
 
@@ -2552,10 +2550,10 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
             /* The second element is stored on a different processor.
                Retrieve its time level from mapExternalElemIDToTimeLevel
                and determine the minimum time level. */
-            auto MI = mapExternalElemIDToTimeLevel.find(FI->elemID1);
-            if (MI == mapExternalElemIDToTimeLevel.end())
+            auto mi = mapExternalElemIDToTimeLevel.find(fi->elemID1);
+            if (mi == mapExternalElemIDToTimeLevel.end())
               SU2_MPI::Error("Entry not found in mapExternalElemIDToTimeLevel", CURRENT_FUNCTION);
-            const unsigned short timeLevel = min(timeLevel0, MI->second.short0);
+            const unsigned short timeLevel = min(timeLevel0, mi->second.short0);
 
             /* If the time level of either element is larger than timeLevel+1,
                adapt the time levels and indicate that the local situation
@@ -2565,8 +2563,8 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
               localSituationChanged = 1;
             }
 
-            if (MI->second.short0 > timeLevel + 1) {
-              MI->second.short0 = timeLevel + 1;
+            if (mi->second.short0 > timeLevel + 1) {
+              mi->second.short0 = timeLevel + 1;
               localSituationChanged = 1;
             }
           }
@@ -2606,21 +2604,21 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
             must be returned to the original rank. Also note that the size
             of recvElem is used and not returnBuf, because the latter is twice
             as large, see step 4. ---*/
-      MRI = mapRankToIndRecv.begin();
-      for (int i = 0; i < nRankRecv; ++i, ++MRI) {
+      mri = mapRankToIndRecv.begin();
+      for (int i = 0; i < nRankRecv; ++i, ++mri) {
         SU2_MPI::Status status;
-        SU2_MPI::Recv(returnBuf[i].data(), recvElem[i].size(), MPI_UNSIGNED_SHORT, MRI->first, rank, SU2_MPI::GetComm(),
+        SU2_MPI::Recv(returnBuf[i].data(), recvElem[i].size(), MPI_UNSIGNED_SHORT, mri->first, rank, SU2_MPI::GetComm(),
                       &status);
 
         for (unsigned long j = 0; j < recvElem[i].size(); ++j) {
-          auto MI = mapExternalElemIDToTimeLevel.find(recvElem[i][j]);
-          if (MI == mapExternalElemIDToTimeLevel.end())
+          auto mi = mapExternalElemIDToTimeLevel.find(recvElem[i][j]);
+          if (mi == mapExternalElemIDToTimeLevel.end())
             SU2_MPI::Error("Entry not found in mapExternalElemIDToTimeLevel", CURRENT_FUNCTION);
-          MI->second.short0 = min(returnBuf[i][j], MI->second.short0);
-          returnBuf[i][j] = MI->second.short0;
+          mi->second.short0 = min(returnBuf[i][j], mi->second.short0);
+          returnBuf[i][j] = mi->second.short0;
         }
 
-        SU2_MPI::Isend(returnBuf[i].data(), recvElem[i].size(), MPI_UNSIGNED_SHORT, MRI->first, MRI->first + 1,
+        SU2_MPI::Isend(returnBuf[i].data(), recvElem[i].size(), MPI_UNSIGNED_SHORT, mri->first, mri->first + 1,
                        SU2_MPI::GetComm(), &returnReqs[i]);
       }
 
@@ -2678,7 +2676,7 @@ void CPhysicalGeometry::DetermineTimeLevelElements(CConfig* config, const vector
 
 void CPhysicalGeometry::StoreFaceInfoInLocalElements(const vector<CFaceOfElement>& localFaces) {
   /*--- Define the linear partitioning of the elements. ---*/
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /*--- Loop over the locally stored elements. ---*/
   for (unsigned long k = 0; k < nElem; ++k) {
@@ -2710,10 +2708,10 @@ void CPhysicalGeometry::StoreFaceInfoInLocalElements(const vector<CFaceOfElement
       if (low != localFaces.end()) {
         if (!(thisFace < *low)) {
           if (low->elemID0 == thisFace.elemID0) {
-            elem[k]->SetNeighbor_Elements(low->elemID1, i);
+            elem[k]->SetNeighborElements(low->elemID1, i);
             elem[k]->SetOwnerFace(low->elem0IsOwner, i);
           } else {
-            elem[k]->SetNeighbor_Elements(low->elemID0, i);
+            elem[k]->SetNeighborElements(low->elemID0, i);
             elem[k]->SetOwnerFace(!(low->elem0IsOwner), i);
           }
 
@@ -2729,7 +2727,7 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
     const map<unsigned long, CUnsignedShort2T>& mapExternalElemIDToTimeLevel, vector<passivedouble>& vwgt,
     vector<vector<passivedouble> >& adjwgt) {
   /*--- Define the linear partitioning of the elements. ---*/
-  CLinearPartitioner elemPartitioner(Global_nElem, 0);
+  CLinearPartitioner elemPartitioner(globalNElem, 0);
 
   /*--- Determine the maximum time level that occurs in the grid. ---*/
   unsigned short maxTimeLevel = 0;
@@ -2777,16 +2775,16 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
 
     /*--- Determine the corresponding standard element for this volume element.
           Create it, if it does not exist. ---*/
-    unsigned short VTK_Type = elem[i]->GetVTK_Type();
+    unsigned short vtkType = elem[i]->GetVTKType();
     unsigned short nPolySol = elem[i]->GetNPolySol();
-    bool JacIsConstant = elem[i]->GetJacobianConsideredConstant();
+    bool jacIsConstant = elem[i]->GetJacobianConsideredConstant();
 
     unsigned long ii;
     for (ii = 0; ii < standardElements.size(); ++ii) {
-      if (standardElements[ii].SameStandardElement(VTK_Type, nPolySol, JacIsConstant)) break;
+      if (standardElements[ii].SameStandardElement(vtkType, nPolySol, jacIsConstant)) break;
     }
 
-    if (ii == standardElements.size()) standardElements.emplace_back(VTK_Type, nPolySol, JacIsConstant, config);
+    if (ii == standardElements.size()) standardElements.emplace_back(vtkType, nPolySol, jacIsConstant, config);
 
     /* Initialize the computational work for this element, which is stored
        in the 1st vertex weight. */
@@ -2810,21 +2808,21 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
     /*--- Loop over the number of faces of this element. ---*/
     for (unsigned short j = 0; j < nFaces; ++j) {
       /* Determine the VTK type of the face. */
-      unsigned short VTK_Type_Face = 0;
+      unsigned short vtkTypeFace = 0;
       switch (nPointsPerFace[j]) {
         case 2:
-          VTK_Type_Face = LINE;
+          vtkTypeFace = LINE;
           break;
         case 3:
-          VTK_Type_Face = TRIANGLE;
+          vtkTypeFace = TRIANGLE;
           break;
         case 4:
-          VTK_Type_Face = QUADRILATERAL;
+          vtkTypeFace = QUADRILATERAL;
           break;
       }
 
       /* Easier storage whether or not the Jacobian is constant. */
-      JacIsConstant = elem[i]->GetJacobianConstantFace(j);
+      jacIsConstant = elem[i]->GetJacobianConstantFace(j);
 
       /*--- Check if this is a matching internal face. ---*/
       CFaceOfElement thisFace;
@@ -2851,15 +2849,15 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
           /*--- Determine the index of the corresponding standard matching
                 face. If it does not exist, create it. ---*/
           for (ii = 0; ii < standardMatchingFaces.size(); ++ii) {
-            if (standardMatchingFaces[ii].SameStandardMatchingFace(VTK_Type_Face, JacIsConstant, low->elemType0,
+            if (standardMatchingFaces[ii].SameStandardMatchingFace(vtkTypeFace, jacIsConstant, low->elemType0,
                                                                    low->nPolySol0, low->elemType1, low->nPolySol1,
                                                                    false, false))
               break;
           }
 
           if (ii == standardMatchingFaces.size())
-            standardMatchingFaces.emplace_back(VTK_Type_Face, low->elemType0, low->nPolySol0, low->elemType1,
-                                               low->nPolySol1, JacIsConstant, false, false, config);
+            standardMatchingFaces.emplace_back(vtkTypeFace, low->elemType0, low->nPolySol0, low->elemType1,
+                                               low->nPolySol1, jacIsConstant, false, false, config);
 
           /* Update the computational work for this element, i.e. the 1st
              vertex weight. */
@@ -2870,13 +2868,12 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
               the index of the corresponding standard boundary face. If it
               does not exist, create it. ---*/
         for (ii = 0; ii < standardBoundaryFaces.size(); ++ii) {
-          if (standardBoundaryFaces[ii].SameStandardBoundaryFace(VTK_Type_Face, JacIsConstant, VTK_Type, nPolySol,
-                                                                 false))
+          if (standardBoundaryFaces[ii].SameStandardBoundaryFace(vtkTypeFace, jacIsConstant, vtkType, nPolySol, false))
             break;
         }
 
         if (ii == standardBoundaryFaces.size())
-          standardBoundaryFaces.emplace_back(VTK_Type_Face, VTK_Type, nPolySol, JacIsConstant, false, config);
+          standardBoundaryFaces.emplace_back(vtkTypeFace, vtkType, nPolySol, jacIsConstant, false, config);
 
         /* Update the computational work for this element, i.e. the 1st
            vertex weight. */
@@ -2898,36 +2895,36 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
   /* Loop over the markers and select the ones for which a wall function
      treatment must be carried out. */
   for (unsigned short iMarker = 0; iMarker < nMarker; ++iMarker) {
-    switch (config->GetMarker_All_KindBC(iMarker)) {
+    switch (config->GetMarkerAllKindBC(iMarker)) {
       case ISOTHERMAL:
       case HEAT_FLUX: {
-        const string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (config->GetWallFunction_Treatment(Marker_Tag) != WALL_FUNCTIONS::NONE) {
+        const string markerTag = config->GetMarkerAllTagBound(iMarker);
+        if (config->GetWallFunctionTreatment(markerTag) != WallFunctions::NONE) {
           /* Retrieve the integer information for this boundary marker.
              The number of points in normal direction for the wall function
              treatment is the first element of this array. */
-          const unsigned short* shortInfo = config->GetWallFunction_IntInfo(Marker_Tag);
+          const unsigned short* shortInfo = config->GetWallFunctionIntInfo(markerTag);
 
           /* Loop over the local boundary elements for this marker. */
-          for (unsigned long l = 0; l < nElem_Bound[iMarker]; ++l) {
+          for (unsigned long l = 0; l < nElemBound[iMarker]; ++l) {
             /* Get the required data to define the standard boundary element. */
 
             /* Easier storage of the element type, the corresponding volume
                element, the polynomial degree for the solution and whether or
                not the Jacobian can be considered constant. */
-            const unsigned short VTK_Type_Face = bound[iMarker][l]->GetVTK_Type();
+            const unsigned short vtkTypeFace = bound[iMarker][l]->GetVTKType();
             const unsigned long elemID =
                 bound[iMarker][l]->GetDomainElement() - elemPartitioner.GetFirstIndexOnRank(rank);
             const unsigned short nPolySol = elem[elemID]->GetNPolySol();
-            const unsigned short VTK_Type_Elem = elem[elemID]->GetVTK_Type();
-            const bool JacIsConstant = bound[iMarker][l]->GetJacobianConsideredConstant();
+            const unsigned short vtkTypeElem = elem[elemID]->GetVTKType();
+            const bool jacIsConstant = bound[iMarker][l]->GetJacobianConsideredConstant();
 
             /* Determine the corresponding entry in the standard elements for
                boundary faces. This entry must be found. */
             unsigned long ii;
             for (ii = 0; ii < standardBoundaryFaces.size(); ++ii) {
-              if (standardBoundaryFaces[ii].SameStandardBoundaryFace(VTK_Type_Face, JacIsConstant, VTK_Type_Elem,
-                                                                     nPolySol, false))
+              if (standardBoundaryFaces[ii].SameStandardBoundaryFace(vtkTypeFace, jacIsConstant, vtkTypeElem, nPolySol,
+                                                                     false))
                 break;
             }
 
@@ -3008,11 +3005,11 @@ void CPhysicalGeometry::DetermineFEMGraphWeights(
       } else {
         /* The neighbor is an external element. Find it in mapExternalElemIDToTimeLevel
            and set the time level and number of solution DOFs accordingly. */
-        const auto MI = mapExternalElemIDToTimeLevel.find(adjacency[i][j]);
-        if (MI == mapExternalElemIDToTimeLevel.end())
+        const auto mi = mapExternalElemIDToTimeLevel.find(adjacency[i][j]);
+        if (mi == mapExternalElemIDToTimeLevel.end())
           SU2_MPI::Error("Entry not found in mapExternalElemIDToTimeLevel", CURRENT_FUNCTION);
-        timeLevel1 = MI->second.short0;
-        nDOFs1 = MI->second.short1;
+        timeLevel1 = mi->second.short0;
+        nDOFs1 = mi->second.short1;
       }
 
       /* Determine the difference of the maximum time level that occurs and

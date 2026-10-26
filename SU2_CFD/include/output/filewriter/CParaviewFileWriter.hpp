@@ -35,7 +35,7 @@ public:
   /*!
    * \brief File extension
    */
-  const static string fileExt;
+  const static string FILE_EXT;
 
   /*!
    * \brief Construct a file writer using field names and the data sorter.
@@ -50,9 +50,9 @@ public:
 
   /*!
    * \brief Write sorted data to file in paraview file format
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    */
-  void WriteData(string val_filename) override ;
+  void WriteData(string filename) override ;
 
 };
 

@@ -30,7 +30,7 @@
 
 template <class ScalarType>
 void CSysVector<ScalarType>::Initialize(unsigned long numBlk, unsigned long numBlkDomain, unsigned long numVar,
-                                        const ScalarType* val, bool valIsArray, bool errorIfParallel) {
+                                        const ScalarType* val, bool isArray, bool errorIfParallel) {
   if (errorIfParallel && omp_in_parallel()) {
     assert(false);
     SU2_MPI::Error("If this class were constructed in parallel its operations would be incorrect.", CURRENT_FUNCTION);
@@ -40,7 +40,7 @@ void CSysVector<ScalarType>::Initialize(unsigned long numBlk, unsigned long numB
     SU2_MPI::Error("Only the master thread is allowed to initialize the vector.", CURRENT_FUNCTION);
 
   if (nElm != numBlk * numVar) {
-    MemoryAllocation::aligned_free(vec_val);
+    MemoryAllocation::AlignedFree(vec_val);
     vec_val = nullptr;
   }
 
@@ -48,21 +48,21 @@ void CSysVector<ScalarType>::Initialize(unsigned long numBlk, unsigned long numB
   nElmDomain = numBlkDomain * numVar;
   nVar = numVar;
 
-  omp_chunk_size = computeStaticChunkSize(nElm, omp_get_max_threads(), OMP_MAX_SIZE);
+  omp_chunk_size = ComputeStaticChunkSize(nElm, omp_get_max_threads(), OMP_MAX_SIZE);
 
-  if (vec_val == nullptr) vec_val = MemoryAllocation::aligned_alloc<ScalarType, true>(64, nElm * sizeof(ScalarType));
+  if (vec_val == nullptr) vec_val = MemoryAllocation::AlignedAlloc<ScalarType, true>(64, nElm * sizeof(ScalarType));
 
   /*--- Device storage mirrors the host allocation; free first so that re-initializing a
    * vector does not leak it. ---*/
-  GPUMemoryAllocation::gpu_free(d_vec_val);
-  d_vec_val = GPUMemoryAllocation::gpu_alloc<ScalarType, true>(nElm * sizeof(ScalarType));
+  GPUMemoryAllocation::GpuFree(dVecVal);
+  dVecVal = GPUMemoryAllocation::GpuAlloc<ScalarType, true>(nElm * sizeof(ScalarType));
 
 #ifdef HAVE_OMP
-  dot_scratch.reset(new ScalarType[omp_get_max_threads()]);
+  dotScratch.reset(new ScalarType[omp_get_max_threads()]);
 #endif
 
   if (val != nullptr) {
-    if (!valIsArray) {
+    if (!isArray) {
       for (auto i = 0ul; i < nElm; i++) vec_val[i] = *val;
     } else {
       for (auto i = 0ul; i < nElm; i++) vec_val[i] = val[i];
@@ -71,7 +71,7 @@ void CSysVector<ScalarType>::Initialize(unsigned long numBlk, unsigned long numB
 }
 
 template <class ScalarType>
-const su2matrix<ScalarType>& CSysVector<ScalarType>::multiDot(const std::vector<CSysVector<ScalarType>>& V,
+const su2matrix<ScalarType>& CSysVector<ScalarType>::MultiDot(const std::vector<CSysVector<ScalarType>>& V,
                                                               const size_t i0, const size_t n,
                                                               const std::vector<CSysVector<ScalarType>>& W,
                                                               const size_t m) {
@@ -99,7 +99,7 @@ const su2matrix<ScalarType>& CSysVector<ScalarType>::multiDot(const std::vector<
         CURRENT_FUNCTION);
 #endif
   } else {
-    static constexpr size_t BLOCK_SIZE = 1024;
+    static constexpr size_t blockSize = 1024;
 
     SU2_OMP_BARRIER
     const size_t size = V[0].nElmDomain;
@@ -108,8 +108,8 @@ const su2matrix<ScalarType>& CSysVector<ScalarType>::multiDot(const std::vector<
     local.setConstant(0);
 
     SU2_OMP_FOR_(schedule(static) SU2_NOWAIT)
-    for (size_t offset = 0; offset < size; offset += BLOCK_SIZE) {
-      const auto limit = std::min(offset + BLOCK_SIZE, size);
+    for (size_t offset = 0; offset < size; offset += blockSize) {
+      const auto limit = std::min(offset + blockSize, size);
       for (size_t i = 0; i < n; ++i) {
         const auto& vi = V[i0 + i];
         for (size_t j = 0; j < m; ++j) {
@@ -128,12 +128,12 @@ const su2matrix<ScalarType>& CSysVector<ScalarType>::multiDot(const std::vector<
     /*--- Reduce over all threads in an ordered way to ensure a deterministic result. ---*/
     for (size_t i = 0; i < n; ++i) {
       for (size_t j = 0; j < m; ++j) {
-        W[j].dot_scratch[omp_get_thread_num()] = local(i, j);
+        W[j].dotScratch[omp_get_thread_num()] = local(i, j);
       }
       BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
       for (size_t j = 0; j < m; ++j) {
         for (int t = 1; t < omp_get_num_threads(); ++t) {
-          local(i, j) += W[j].dot_scratch[t];
+          local(i, j) += W[j].dotScratch[t];
         }
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -143,8 +143,8 @@ const su2matrix<ScalarType>& CSysVector<ScalarType>::multiDot(const std::vector<
   SU2_OMP_MASTER {
     shared.resize(n, m);
 
-    const auto mpi_type = (sizeof(ScalarType) < sizeof(double)) ? MPI_FLOAT : MPI_DOUBLE;
-    SelectMPIWrapper<ScalarType>::W::Allreduce(local.data(), shared.data(), n * m, mpi_type, MPI_SUM,
+    const auto mpiType = (sizeof(ScalarType) < sizeof(double)) ? MPI_FLOAT : MPI_DOUBLE;
+    SelectMPIWrapper<ScalarType>::W::Allreduce(local.data(), shared.data(), n * m, mpiType, MPI_SUM,
                                                SU2_MPI::GetComm());
   }
   END_SU2_OMP_MASTER
@@ -160,9 +160,9 @@ CSysVector<ScalarType>::~CSysVector() {
   if constexpr (!std::is_trivial_v<ScalarType>) {
     for (auto i = 0ul; i < nElm; i++) vec_val[i].~ScalarType();
   }
-  MemoryAllocation::aligned_free(vec_val);
+  MemoryAllocation::AlignedFree(vec_val);
 
-  GPUMemoryAllocation::gpu_free(d_vec_val);
+  GPUMemoryAllocation::GpuFree(dVecVal);
 }
 
 /*--- Explicit instantiations ---*/

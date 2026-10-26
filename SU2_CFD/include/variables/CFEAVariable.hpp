@@ -39,58 +39,58 @@
 class CFEAVariable : public CVariable {
 protected:
 
-  MatrixType Stress;                /*!< \brief Stress tensor. */
+  MatrixType stress;                /*!< \brief Stress tensor. */
 
-  MatrixType Residual_Ext_Body;     /*!< \brief Term of the residual due to body forces */
+  MatrixType residualExtBody;     /*!< \brief Term of the residual due to body forces */
 
-  VectorType VonMises_Stress;       /*!< \brief Von Mises stress. */
+  VectorType vonMisesStress;       /*!< \brief Von Mises stress. */
 
-  MatrixType Solution_Pred;         /*!< \brief Predictor of the solution for FSI purposes */
-  MatrixType Solution_Pred_Old;     /*!< \brief Predictor of the solution at time n for FSI purposes */
-  MatrixType Solution_Vel_Pred;     /*!< \brief Predictor of the velocity solution for FSI purposes */
+  MatrixType solutionPred;         /*!< \brief Predictor of the solution for FSI purposes */
+  MatrixType solutionPredOld;     /*!< \brief Predictor of the solution at time n for FSI purposes */
+  MatrixType solutionVelPred;     /*!< \brief Predictor of the velocity solution for FSI purposes */
 
-  MatrixType Reference_Geometry;    /*!< \brief Reference solution for optimization problems */
+  MatrixType referenceGeometry;    /*!< \brief Reference solution for optimization problems */
 
-  MatrixType Prestretch;            /*!< \brief Prestretch geometry */
+  MatrixType prestretch;            /*!< \brief Prestretch geometry */
 
   /*!
    * \brief Wrappers to solution to access velocity and acceleration by name.
    */
-  FORCEINLINE su2double& Solution_Vel(unsigned long iPoint, unsigned long iVar) {
-    return Solution(iPoint,iVar+nVar);
+  FORCEINLINE su2double& SolutionVel(unsigned long iPoint, unsigned long iVar) {
+    return solution(iPoint,iVar+nVar);
   }
-  FORCEINLINE const su2double& Solution_Vel(unsigned long iPoint, unsigned long iVar) const {
-    return Solution(iPoint,iVar+nVar);
+  FORCEINLINE const su2double& SolutionVel(unsigned long iPoint, unsigned long iVar) const {
+    return solution(iPoint,iVar+nVar);
   }
-  FORCEINLINE su2double& Solution_Accel(unsigned long iPoint, unsigned long iVar) {
-    return Solution(iPoint,iVar+2*nVar);
+  FORCEINLINE su2double& SolutionAccel(unsigned long iPoint, unsigned long iVar) {
+    return solution(iPoint,iVar+2*nVar);
   }
-  FORCEINLINE const su2double& Solution_Accel(unsigned long iPoint, unsigned long iVar) const {
-    return Solution(iPoint,iVar+2*nVar);
+  FORCEINLINE const su2double& SolutionAccel(unsigned long iPoint, unsigned long iVar) const {
+    return solution(iPoint,iVar+2*nVar);
   }
-  FORCEINLINE su2double& Solution_Vel_time_n(unsigned long iPoint, unsigned long iVar) {
-    return Solution_time_n(iPoint,iVar+nVar);
+  FORCEINLINE su2double& SolutionVelTimeN(unsigned long iPoint, unsigned long iVar) {
+    return solutionTimeN(iPoint,iVar+nVar);
   }
-  FORCEINLINE const su2double& Solution_Vel_time_n(unsigned long iPoint, unsigned long iVar) const {
-    return Solution_time_n(iPoint,iVar+nVar);
+  FORCEINLINE const su2double& SolutionVelTimeN(unsigned long iPoint, unsigned long iVar) const {
+    return solutionTimeN(iPoint,iVar+nVar);
   }
-  FORCEINLINE su2double& Solution_Accel_time_n(unsigned long iPoint, unsigned long iVar) {
-    return Solution_time_n(iPoint,iVar+2*nVar);
+  FORCEINLINE su2double& SolutionAccelTimeN(unsigned long iPoint, unsigned long iVar) {
+    return solutionTimeN(iPoint,iVar+2*nVar);
   }
-  FORCEINLINE const su2double& Solution_Accel_time_n(unsigned long iPoint, unsigned long iVar) const {
-    return Solution_time_n(iPoint,iVar+2*nVar);
+  FORCEINLINE const su2double& SolutionAccelTimeN(unsigned long iPoint, unsigned long iVar) const {
+    return solutionTimeN(iPoint,iVar+2*nVar);
   }
 
   /*!
    * \brief Constructor of the class.
    * \note This class is not supposed to be instantiated, it is only a building block for CFEABoundVariable
-   * \param[in] val_fea - Values of the fea solution (initialization value).
+   * \param[in] fea - Values of the fea solution (initialization value).
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEAVariable(const su2double *val_fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CFEAVariable(const su2double *fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
 
 public:
   /*!
@@ -102,74 +102,74 @@ public:
    * \brief Get the value of the stress.
    * \return Value of the stress.
    */
-  inline const su2double *GetStress_FEM(unsigned long iPoint) const final { return Stress[iPoint]; }
+  inline const su2double *GetStressFEM(unsigned long iPoint) const final { return stress[iPoint]; }
 
   /*!
    * \brief Set the value of the stress at the node
    * \param[in] iVar - index of the stress term
-   * \param[in] val_stress - value of the stress
+   * \param[in] valStress - value of the stress
    */
-  inline void SetStress_FEM(unsigned long iPoint, unsigned long iVar, su2double val_stress) final { Stress(iPoint,iVar) = val_stress; }
+  inline void SetStressFEM(unsigned long iPoint, unsigned long iVar, su2double valStress) final { stress(iPoint,iVar) = valStress; }
 
   /*!
    * \brief Add a certain value to the value of the stress at the node
    * \param[in] iVar - index of the stress term
-   * \param[in] val_stress - value of the stress
+   * \param[in] valStress - value of the stress
    */
-  inline void AddStress_FEM(unsigned long iPoint, unsigned long iVar, su2double val_stress) final { Stress(iPoint,iVar) += val_stress; }
+  inline void AddStressFEM(unsigned long iPoint, unsigned long iVar, su2double valStress) final { stress(iPoint,iVar) += valStress; }
 
   /*!
    * \brief Add body forces to the residual term.
    */
-  inline void Add_BodyForces_Res(unsigned long iPoint, const su2double *val_bodyForce) final {
+  inline void AddBodyForcesRes(unsigned long iPoint, const su2double *bodyForce) final {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Residual_Ext_Body(iPoint,iVar) += val_bodyForce[iVar];
+      residualExtBody(iPoint,iVar) += bodyForce[iVar];
   }
 
   /*!
    * \brief Clear the surface load residual
    */
-  inline void Clear_BodyForces_Res(unsigned long iPoint) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Residual_Ext_Body(iPoint,iVar) = 0.0;
+  inline void ClearBodyForcesRes(unsigned long iPoint) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) residualExtBody(iPoint,iVar) = 0.0;
   }
 
   /*!
    * \brief Get the body forces.
    */
-  inline su2double Get_BodyForces_Res(unsigned long iPoint, unsigned long iVar) const final { return Residual_Ext_Body(iPoint,iVar); }
+  inline su2double GetBodyForcesRes(unsigned long iPoint, unsigned long iVar) const final { return residualExtBody(iPoint,iVar); }
 
   /*!
    * \brief Set the value of the velocity (Structural Analysis).
-   * \param[in] val_solution_vel - Solution of the problem (velocity).
+   * \param[in] solutionVel - Solution of the problem (velocity).
    */
-  inline void SetSolution_Vel(unsigned long iPoint, const su2double *val_solution_vel) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_Vel(iPoint,iVar) = val_solution_vel[iVar];
+  inline void SetSolutionVel(unsigned long iPoint, const su2double *solutionVel) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) SolutionVel(iPoint,iVar) = solutionVel[iVar];
   }
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_solution_vel - Value of the solution for the index <i>iVar</i>.
+   * \param[in] solutionVel - Value of the solution for the index <i>iVar</i>.
    */
-  inline void SetSolution_Vel(unsigned long iPoint, unsigned long iVar, su2double val_solution_vel) final {
-    Solution_Vel(iPoint,iVar) = val_solution_vel;
+  inline void SetSolutionVel(unsigned long iPoint, unsigned long iVar, su2double solutionVel) final {
+    SolutionVel(iPoint,iVar) = solutionVel;
   }
 
   /*!
    * \brief Set the value of the velocity (Structural Analysis) at time n.
-   * \param[in] val_solution_vel_time_n - Pointer to the residual vector.
+   * \param[in] solutionVelTimeN - Pointer to the residual vector.
    */
-  inline void SetSolution_Vel_time_n(unsigned long iPoint, const su2double *val_solution_vel_time_n) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_Vel_time_n(iPoint,iVar) = val_solution_vel_time_n[iVar];
+  inline void SetSolutionVelTimeN(unsigned long iPoint, const su2double *solutionVelTimeN) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) SolutionVelTimeN(iPoint,iVar) = solutionVelTimeN[iVar];
   }
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_solution_vel_time_n - Value of the old solution for the index <i>iVar</i>.
+   * \param[in] solutionVelTimeN - Value of the old solution for the index <i>iVar</i>.
    */
-  inline void SetSolution_Vel_time_n(unsigned long iPoint, unsigned long iVar, su2double val_solution_vel_time_n) final {
-    Solution_Vel_time_n(iPoint,iVar) = val_solution_vel_time_n;
+  inline void SetSolutionVelTimeN(unsigned long iPoint, unsigned long iVar, su2double solutionVelTimeN) final {
+    SolutionVelTimeN(iPoint,iVar) = solutionVelTimeN;
   }
 
   /*!
@@ -177,62 +177,62 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline su2double GetSolution_Vel(unsigned long iPoint, unsigned long iVar) const final { return Solution_Vel(iPoint,iVar); }
+  inline su2double GetSolutionVel(unsigned long iPoint, unsigned long iVar) const final { return SolutionVel(iPoint,iVar); }
 
   /*!
    * \brief Get the solution of the problem.
    * \return Pointer to the solution vector.
    */
-  inline su2double *GetSolution_Vel(unsigned long iPoint) final { return &Solution_Vel(iPoint,0); }
+  inline su2double *GetSolutionVel(unsigned long iPoint) final { return &SolutionVel(iPoint,0); }
 
   /*!
    * \brief Get the velocity of the nodes (Structural Analysis) at time n.
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline su2double GetSolution_Vel_time_n(unsigned long iPoint, unsigned long iVar) const final {
-    return Solution_Vel_time_n(iPoint,iVar);
+  inline su2double GetSolutionVelTimeN(unsigned long iPoint, unsigned long iVar) const final {
+    return SolutionVelTimeN(iPoint,iVar);
   }
 
   /*!
    * \brief Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline su2double *GetSolution_Vel_time_n(unsigned long iPoint) final { return &Solution_Vel_time_n(iPoint,0); }
+  inline su2double *GetSolutionVelTimeN(unsigned long iPoint) final { return &SolutionVelTimeN(iPoint,0); }
 
   /*!
    * \brief Set the value of the acceleration (Structural Analysis).
-   * \param[in] val_solution_accel - Solution of the problem (acceleration).
+   * \param[in] solutionAccel - Solution of the problem (acceleration).
    */
-  inline void SetSolution_Accel(unsigned long iPoint, const su2double *val_solution_accel) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_Accel(iPoint,iVar) = val_solution_accel[iVar];
+  inline void SetSolutionAccel(unsigned long iPoint, const su2double *solutionAccel) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) SolutionAccel(iPoint,iVar) = solutionAccel[iVar];
   }
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_solution_accel - Value of the solution for the index <i>iVar</i>.
+   * \param[in] solutionAccel - Value of the solution for the index <i>iVar</i>.
    */
-  inline void SetSolution_Accel(unsigned long iPoint, unsigned long iVar, su2double val_solution_accel) final {
-    Solution_Accel(iPoint,iVar) = val_solution_accel;
+  inline void SetSolutionAccel(unsigned long iPoint, unsigned long iVar, su2double solutionAccel) final {
+    SolutionAccel(iPoint,iVar) = solutionAccel;
   }
 
   /*!
    * \brief Set the value of the acceleration (Structural Analysis) at time n.
    * \param[in] val_solution_old - Pointer to the residual vector.
    */
-  inline void SetSolution_Accel_time_n(unsigned long iPoint, const su2double *val_solution_accel_time_n) final {
+  inline void SetSolutionAccelTimeN(unsigned long iPoint, const su2double *solutionAccelTimeN) final {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution_Accel_time_n(iPoint,iVar) = val_solution_accel_time_n[iVar];
+      SolutionAccelTimeN(iPoint,iVar) = solutionAccelTimeN[iVar];
   }
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_solution_accel_time_n - Value of the old solution for the index <i>iVar</i>.
+   * \param[in] solutionAccelTimeN - Value of the old solution for the index <i>iVar</i>.
    */
-  inline void SetSolution_Accel_time_n(unsigned long iPoint, unsigned long iVar, su2double val_solution_accel_time_n) final {
-    Solution_Accel_time_n(iPoint,iVar) = val_solution_accel_time_n;
+  inline void SetSolutionAccelTimeN(unsigned long iPoint, unsigned long iVar, su2double solutionAccelTimeN) final {
+    SolutionAccelTimeN(iPoint,iVar) = solutionAccelTimeN;
   }
 
   /*!
@@ -240,110 +240,110 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline su2double GetSolution_Accel(unsigned long iPoint, unsigned long iVar) const final { return Solution_Accel(iPoint,iVar); }
+  inline su2double GetSolutionAccel(unsigned long iPoint, unsigned long iVar) const final { return SolutionAccel(iPoint,iVar); }
 
   /*!
    * \brief Get the solution of the problem.
    * \return Pointer to the solution vector.
    */
-  inline su2double *GetSolution_Accel(unsigned long iPoint) final { return &Solution_Accel(iPoint,0); }
+  inline su2double *GetSolutionAccel(unsigned long iPoint) final { return &SolutionAccel(iPoint,0); }
 
   /*!
    * \brief Get the acceleration of the nodes (Structural Analysis) at time n.
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline su2double GetSolution_Accel_time_n(unsigned long iPoint, unsigned long iVar) const final {
-    return Solution_Accel_time_n(iPoint,iVar);
+  inline su2double GetSolutionAccelTimeN(unsigned long iPoint, unsigned long iVar) const final {
+    return SolutionAccelTimeN(iPoint,iVar);
   }
 
   /*!
    * \brief Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline su2double *GetSolution_Accel_time_n(unsigned long iPoint) final { return &Solution_Accel_time_n(iPoint,0); }
+  inline su2double *GetSolutionAccelTimeN(unsigned long iPoint) final { return &SolutionAccelTimeN(iPoint,0); }
 
   /*!
    * \brief Set the value of the solution velocity predictor.
    */
-  inline void SetSolution_Vel_Pred(unsigned long iPoint, const su2double *val_solution_pred) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_Vel_Pred(iPoint,iVar) = val_solution_pred[iVar];
+  inline void SetSolutionVelPred(unsigned long iPoint, const su2double *valSolutionPred) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solutionVelPred(iPoint,iVar) = valSolutionPred[iVar];
   }
 
   /*!
    * \brief Set the value of the old solution.
-   * \param[in] val_solution_pred - Pointer to the residual vector.
+   * \param[in] valSolutionPred - Pointer to the residual vector.
    */
-  inline void SetSolution_Pred(unsigned long iPoint, const su2double *val_solution_pred) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_Pred(iPoint,iVar) = val_solution_pred[iVar];
+  inline void SetSolutionPred(unsigned long iPoint, const su2double *valSolutionPred) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solutionPred(iPoint,iVar) = valSolutionPred[iVar];
   }
 
   /*!
    * \brief Get the velocity solution.
    * \return Pointer to velocity solution vector.
    */
-  inline const su2double *GetSolution_Vel_Pred(unsigned long iPoint) const final { return Solution_Vel_Pred[iPoint]; }
+  inline const su2double *GetSolutionVelPred(unsigned long iPoint) const final { return solutionVelPred[iPoint]; }
 
   /*!
    * \brief Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline const su2double *GetSolution_Pred(unsigned long iPoint) const final { return Solution_Pred[iPoint]; }
+  inline const su2double *GetSolutionPred(unsigned long iPoint) const final { return solutionPred[iPoint]; }
 
   /*!
    * \brief Set the value of the old solution.
-   * \param[in] val_solution_pred_old - Pointer to the residual vector.
+   * \param[in] valSolutionPredOld - Pointer to the residual vector.
    */
-  inline void SetSolution_Pred_Old(unsigned long iPoint, const su2double *val_solution_pred_old) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_Pred_Old(iPoint,iVar) = val_solution_pred_old[iVar];
+  inline void SetSolutionPredOld(unsigned long iPoint, const su2double *valSolutionPredOld) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solutionPredOld(iPoint,iVar) = valSolutionPredOld[iVar];
   }
 
   /*!
    * \brief Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline const su2double *GetSolution_Pred_Old(unsigned long iPoint) const final { return Solution_Pred_Old[iPoint]; }
+  inline const su2double *GetSolutionPredOld(unsigned long iPoint) const final { return solutionPredOld[iPoint]; }
 
   /*!
    * \brief A virtual member.
    */
-  inline void SetPrestretch(unsigned long iPoint, unsigned long iVar, su2double val_prestretch) final {
-    Prestretch(iPoint,iVar) = val_prestretch;
+  inline void SetPrestretch(unsigned long iPoint, unsigned long iVar, su2double valPrestretch) final {
+    prestretch(iPoint,iVar) = valPrestretch;
   }
 
   /*!
    * \brief A virtual member.
    */
-  inline const su2double *GetPrestretch(unsigned long iPoint) const final { return Prestretch[iPoint]; }
+  inline const su2double *GetPrestretch(unsigned long iPoint) const final { return prestretch[iPoint]; }
 
   /*!
    * \brief A virtual member.
    */
-  inline su2double GetPrestretch(unsigned long iPoint, unsigned long iVar) const final { return Prestretch(iPoint,iVar); }
+  inline su2double GetPrestretch(unsigned long iPoint, unsigned long iVar) const final { return prestretch(iPoint,iVar); }
 
   /*!
    * \brief Set the value of the Von Mises stress.
-   * \param[in] val_stress - Value of the Von Mises stress.
+   * \param[in] valStress - Value of the Von Mises stress.
    */
-  inline void SetVonMises_Stress(unsigned long iPoint, su2double val_stress) final { VonMises_Stress(iPoint) = val_stress; }
+  inline void SetVonMisesStress(unsigned long iPoint, su2double valStress) final { vonMisesStress(iPoint) = valStress; }
 
   /*!
    * \brief Get the value of the Von Mises stress.
    * \return Value of the Von Mises stress.
    */
-  inline su2double GetVonMises_Stress(unsigned long iPoint) const final { return VonMises_Stress(iPoint); }
+  inline su2double GetVonMisesStress(unsigned long iPoint) const final { return vonMisesStress(iPoint); }
 
   /*!
    * \brief Set the reference geometry.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline void SetReference_Geometry(unsigned long iPoint, unsigned long iVar, su2double ref_geometry) final {
-    Reference_Geometry(iPoint,iVar) = ref_geometry;
+  inline void SetReferenceGeometry(unsigned long iPoint, unsigned long iVar, su2double refGeometry) final {
+    referenceGeometry(iPoint,iVar) = refGeometry;
   }
 
   /*!
    * \brief Get the pointer to the reference geometry
    */
-  inline const su2double* GetReference_Geometry(unsigned long iPoint) const final { return Reference_Geometry[iPoint]; }
+  inline const su2double* GetReferenceGeometry(unsigned long iPoint) const final { return referenceGeometry[iPoint]; }
 
 };

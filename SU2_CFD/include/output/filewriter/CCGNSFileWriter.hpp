@@ -84,22 +84,22 @@ class CCGNSFileWriter final : public CFileWriter {
 
   unsigned short nDim;        /*!< \brief Problem dimension. */
   unsigned long nLocalPoints; /*!< \brief Local number of points. */
-  cgsize_t GlobalPoint;       /*!< \brief Total number of points. */
-  cgsize_t GlobalElem;        /*!< \brief Total number of elements. */
+  cgsize_t globalPoint;       /*!< \brief Total number of points. */
+  cgsize_t globalElem;        /*!< \brief Total number of elements. */
 
   cgsize_t cumulative; /*!< \brief Cumulative number of elements written. */
 
   /*--- Max connectivity entries per section, so that readers using 32-bit sizes can read it. ---*/
-  static constexpr cgsize_t maxSectionEntries = std::numeric_limits<int32_t>::max();
+  static constexpr cgsize_t MAX_SECTION_ENTRIES = std::numeric_limits<int32_t>::max();
 
   /*--- Max length of the names of the CGNS nodes (zones, sections, BCs, families). ---*/
-  static constexpr size_t maxNameLength = 32;
+  static constexpr size_t MAX_NAME_LENGTH = 32;
 #endif
  public:
   /*!
    * \brief File extension
    */
-  const static string fileExt;
+  const static string FILE_EXT;
 
   /*!
    * \brief Construct a file writer using field names and the data sorter.
@@ -110,9 +110,9 @@ class CCGNSFileWriter final : public CFileWriter {
 
   /*!
    * \brief Write sorted data to file in CGNS file format.
-   * \param[in] val_filename - The name of the file.
+   * \param[in] filename - The name of the file.
    */
-  void WriteData(string val_filename) override ;
+  void WriteData(string filename) override ;
 
   /*!
    * \brief Add the boundaries to a volume file: one boundary section, BC and family per marker, named as the marker.
@@ -134,9 +134,9 @@ class CCGNSFileWriter final : public CFileWriter {
 #ifdef HAVE_CGNS
   /*!
    * \brief Create the CGNS file and its base.
-   * \param[in] val_filename - The name of the file.
+   * \param[in] filename - The name of the file.
    */
-  void InitializeMeshFile(const string& val_filename);
+  void InitializeMeshFile(const string& filename);
 
   /*!
    * \brief Write a zone with the data currently held by the data sorter.
@@ -173,7 +173,7 @@ class CCGNSFileWriter final : public CFileWriter {
   /*!
    * \brief Number of sections the elements of a type are split into (see WriteConnectivity).
    */
-  cgsize_t SectionCount(GEO_TYPE type) const;
+  cgsize_t SectionCount(GeoType type) const;
 
   /*!
    * \brief Write the boundary sections, BCs and families of the markers set with SetBoundaryMarkers.
@@ -184,25 +184,25 @@ class CCGNSFileWriter final : public CFileWriter {
    * \brief Write i-th coordinate to file in CGNS file format. Coordinates are always written in double precision,
    *        the fields follow the precision requested by the user.
    * \param[in] iField - the output field ID.
-   * \param[in] FieldName - Field name in the CGNS.
+   * \param[in] fieldName - Field name in the CGNS.
    */
-  void WriteField(int iField, const string& FieldName);
+  void WriteField(int iField, const string& fieldName);
 
   /*!
    * \brief Write i-th coordinate or field to file with the given data type.
    * \param[in] iField - the output field ID.
-   * \param[in] FieldName - Field name in the CGNS.
+   * \param[in] fieldName - Field name in the CGNS.
    * \param[in] dataType - CGNS data type matching T, i.e. RealSingle for float and RealDouble for double.
    */
   template <class T>
-  void WriteFieldOfType(int iField, const string& FieldName, DataType_t dataType);
+  void WriteFieldOfType(int iField, const string& fieldName, DataType_t dataType);
 
   /*!
    * \brief Write connectivity to file for GEO_TYPE in CGNS file format.
    * \param[in] type - GEO_TYPE.
-   * \param[in] SectionName - Section name in the CGNS file.
+   * \param[in] sectionName - Section name in the CGNS file.
    */
-  void WriteConnectivity(GEO_TYPE type, const string& SectionName);
+  void WriteConnectivity(GeoType type, const string& sectionName);
 
   /*!
    * \brief Initialize flow solution in the CGNS file.

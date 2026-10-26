@@ -40,12 +40,12 @@ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
   CDummyDriver (char* confFile,
-               unsigned short val_nZone,
-               SU2_Comm MPICommunicator);
+               unsigned short valNZone,
+               SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.

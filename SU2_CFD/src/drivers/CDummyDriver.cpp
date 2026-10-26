@@ -29,10 +29,10 @@
 #include "../../include/output/COutput.hpp"
 
 CDummyDriver::CDummyDriver(char* confFile,
-                         unsigned short val_nZone,
-                         SU2_Comm MPICommunicator) : CDriver(confFile,
-                                                             val_nZone,
-                                                             MPICommunicator,
+                         unsigned short valNZone,
+                         SU2_Comm mpiCommunicator) : CDriver(confFile,
+                                                             valNZone,
+                                                             mpiCommunicator,
                                                              true) {
 }
 
@@ -48,7 +48,7 @@ void CDummyDriver::StartSolver(){
   }
 
   for (iZone = 0; iZone < nZone; iZone++){
-    output_container[iZone]->PrintVolumeFields();
-    output_container[iZone]->PrintHistoryFields();
+    outputContainer[iZone]->PrintVolumeFields();
+    outputContainer[iZone]->PrintHistoryFields();
   }
 }

@@ -29,14 +29,14 @@
 #include "../../include/fluid/CFluidModel.hpp"
 
 unsigned long EulerNPrimVarGrad(const CConfig *config, unsigned long ndim) {
-  if (config->GetContinuous_Adjoint()) return ndim + 4;
-  if (config->GetKind_ConvNumScheme_Flow() == SPACE_CENTERED) return ndim + 1;
+  if (config->GetContinuousAdjoint()) return ndim + 4;
+  if (config->GetKindConvNumSchemeFlow() == SPACE_CENTERED) return ndim + 1;
 
-  const bool ideal_gas = config->GetKind_FluidModel() == STANDARD_AIR ||
-                         config->GetKind_FluidModel() == IDEAL_GAS;
-  const bool low_mach = config->Low_Mach_Correction();
-  if (ideal_gas && !low_mach &&
-    (config->GetKind_Upwind_Flow() == UPWIND::ROE || config->GetKind_Upwind_Flow() == UPWIND::MSW)) {
+  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR ||
+                         config->GetKindFluidModel() == IDEAL_GAS;
+  const bool lowMach = config->LowMachCorrection();
+  if (idealGas && !lowMach &&
+    (config->GetKindUpwindFlow() == UPWIND::ROE || config->GetKindUpwindFlow() == UPWIND::MSW)) {
     // Based on CRoeBase (numerics_simd).
     return ndim + 2;
   }
@@ -44,9 +44,9 @@ unsigned long EulerNPrimVarGrad(const CConfig *config, unsigned long ndim) {
 }
 
 unsigned long EulerNSecVar(const CConfig *config) {
-  const bool ideal_gas = config->GetKind_FluidModel() == STANDARD_AIR ||
-                         config->GetKind_FluidModel() == IDEAL_GAS;
-  if (ideal_gas) return 0;
+  const bool idealGas = config->GetKindFluidModel() == STANDARD_AIR ||
+                         config->GetKindFluidModel() == IDEAL_GAS;
+  if (idealGas) return 0;
   return config->GetViscous() ? 8 : 2;
 }
 
@@ -55,120 +55,120 @@ CEulerVariable::CEulerVariable(su2double density, const su2double *velocity, su2
   : CFlowVariable(npoint, ndim, nvar, ndim + 9, EulerNPrimVarGrad(config, ndim), config),
     indices(ndim, 0) {
 
-  const bool dual_time = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                         (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
-  const bool classical_rk4 = (config->GetKind_TimeIntScheme_Flow() == CLASSICAL_RK4_EXPLICIT);
+  const bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                         (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+  const bool classicalRk4 = (config->GetKindTimeIntSchemeFlow() == CLASSICAL_RK4_EXPLICIT);
 
   nSecondaryVar = EulerNSecVar(config);
 
   /*--- Solution initialization ---*/
 
-  su2double val_solution[5] = {su2double(1.0), velocity[0], velocity[1], energy, energy};
-  if(nDim==3) val_solution[3] = velocity[2];
+  su2double valSolution[5] = {su2double(1.0), velocity[0], velocity[1], energy, energy};
+  if(nDim==3) valSolution[3] = velocity[2];
 
   for(unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
     for (unsigned long iVar = 0; iVar < nVar; ++iVar)
-      Solution(iPoint,iVar) = density*val_solution[iVar];
+      solution(iPoint,iVar) = density*valSolution[iVar];
 
-  Solution_Old = Solution;
+  solutionOld = solution;
 
-  if (classical_rk4) Solution_New = Solution;
+  if (classicalRk4) solutionNew = solution;
 
   /*--- Allocate and initializate solution for dual time strategy ---*/
 
-  if (dual_time) {
-    Solution_time_n = Solution;
-    Solution_time_n1 = Solution;
+  if (dualTime) {
+    solutionTimeN = solution;
+    solutionTimeN1 = solution;
   }
 
-  Secondary.resize(nPoint,nSecondaryVar) = su2double(0.0);
+  secondary.resize(nPoint,nSecondaryVar) = su2double(0.0);
 
   if (config->GetAxisymmetric()){
     nAuxVar = 3;
-    Grad_AuxVar.resize(nPoint,nAuxVar,nDim,0.0);
-    AuxVar.resize(nPoint,nAuxVar) = su2double(0.0);
+    gradAuxVar.resize(nPoint,nAuxVar,nDim,0.0);
+    auxVar.resize(nPoint,nAuxVar) = su2double(0.0);
   }
 
-  if (config->GetWind_Gust()) {
-    WindGust.resize(nPoint,nDim);
+  if (config->GetWindGust()) {
+    windGust.resize(nPoint,nDim);
   }
 
   if (config->GetVorticityConfinement()) {
     nAuxVar = 1;
-    Grad_AuxVar.resize(nPoint, nAuxVar, nDim, 0.0);
-    AuxVar.resize(nPoint, nAuxVar) = su2double(0.0);
+    gradAuxVar.resize(nPoint, nAuxVar, nDim, 0.0);
+    auxVar.resize(nPoint, nAuxVar) = su2double(0.0);
   }
 
-  if (config->GetKind_FluidModel() == ENUM_FLUIDMODEL::DATADRIVEN_FLUID){
-    DataDrivenFluid = true;
-    DatasetExtrapolation.resize(nPoint) = 0;
-    NIterNewtonsolver.resize(nPoint) = 0;
-    FluidEntropy.resize(nPoint) = su2double(0.0);
+  if (config->GetKindFluidModel() == EnumFluidmodel::DATADRIVEN_FLUID){
+    dataDrivenFluid = true;
+    datasetExtrapolation.resize(nPoint) = 0;
+    nIterNewtonsolver.resize(nPoint) = 0;
+    fluidEntropy.resize(nPoint) = su2double(0.0);
   }
 
-  OutlierMitigation.resize(nPoint) = 0;
+  outlierMitigation.resize(nPoint) = 0;
 }
 
-bool CEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel) {
+bool CEulerVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) {
 
-  bool RightVol = true;
+  bool rightVol = true;
 
   SetVelocity(iPoint);   // Computes velocity and velocity^2
   su2double density      = GetDensity(iPoint);
-  su2double staticEnergy = GetEnergy(iPoint)-0.5*Velocity2(iPoint);
+  su2double staticEnergy = GetEnergy(iPoint)-0.5*velocity2(iPoint);
 
   /*--- Check will be moved inside fluid model plus error description strings ---*/
 
-  FluidModel->SetTDState_rhoe(density, staticEnergy);
+  fluidModel->SetTDStateRhoe(density, staticEnergy);
 
-  bool check_dens  = SetDensity(iPoint);
-  bool check_press = SetPressure(iPoint, FluidModel->GetPressure());
-  bool check_sos   = SetSoundSpeed(iPoint, FluidModel->GetSoundSpeed2());
-  bool check_temp  = SetTemperature(iPoint, FluidModel->GetTemperature());
+  bool checkDens  = SetDensity(iPoint);
+  bool checkPress = SetPressure(iPoint, fluidModel->GetPressure());
+  bool checkSos   = SetSoundSpeed(iPoint, fluidModel->GetSoundSpeed2());
+  bool checkTemp  = SetTemperature(iPoint, fluidModel->GetTemperature());
 
   /*--- Check that the solution has a physical meaning ---*/
 
-  if (check_dens || check_press || check_sos || check_temp) {
+  if (checkDens || checkPress || checkSos || checkTemp) {
 
     /*--- Copy the old solution ---*/
 
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution(iPoint, iVar) = Solution_Old(iPoint, iVar);
+      solution(iPoint, iVar) = solutionOld(iPoint, iVar);
 
     /*--- Recompute the primitive variables ---*/
 
     SetVelocity(iPoint);   // Computes velocity and velocity^2
     su2double density = GetDensity(iPoint);
-    su2double staticEnergy = GetEnergy(iPoint)-0.5*Velocity2(iPoint);
+    su2double staticEnergy = GetEnergy(iPoint)-0.5*velocity2(iPoint);
     /* check will be moved inside fluid model plus error description strings*/
-    FluidModel->SetTDState_rhoe(density, staticEnergy);
+    fluidModel->SetTDStateRhoe(density, staticEnergy);
 
     SetDensity(iPoint);
-    SetPressure(iPoint, FluidModel->GetPressure());
-    SetSoundSpeed(iPoint, FluidModel->GetSoundSpeed2());
-    SetTemperature(iPoint, FluidModel->GetTemperature());
+    SetPressure(iPoint, fluidModel->GetPressure());
+    SetSoundSpeed(iPoint, fluidModel->GetSoundSpeed2());
+    SetTemperature(iPoint, fluidModel->GetTemperature());
 
-    RightVol = false;
+    rightVol = false;
 
   }
 
   SetEnthalpy(iPoint); // Requires pressure computation.
 
   /*--- Set look-up variables in case of data-driven fluid model ---*/
-  if (DataDrivenFluid) {
-    SetDataExtrapolation(iPoint, FluidModel->GetExtrapolation());
-    SetEntropy(iPoint, FluidModel->GetEntropy());
+  if (dataDrivenFluid) {
+    SetDataExtrapolation(iPoint, fluidModel->GetExtrapolation());
+    SetEntropy(iPoint, fluidModel->GetEntropy());
   }
 
-  return RightVol;
+  return rightVol;
 }
 
-void CEulerVariable::SetSecondaryVar(unsigned long iPoint, CFluidModel *FluidModel) {
+void CEulerVariable::SetSecondaryVar(unsigned long iPoint, CFluidModel *fluidModel) {
   if (nSecondaryVar == 0) return;
 
   /*--- Compute secondary thermo-physical properties (partial derivatives...) ---*/
 
-  SetdPdrho_e(iPoint, FluidModel->GetdPdrho_e());
-  SetdPde_rho(iPoint, FluidModel->GetdPde_rho());
+  SetdPdrhoE(iPoint, fluidModel->GetdPdrhoE());
+  SetdPdeRho(iPoint, fluidModel->GetdPdeRho());
 
 }

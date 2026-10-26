@@ -37,84 +37,84 @@
  * \author E. van der Weide, T. Economon, J. Alonso
  * \version 8.5.0 "Harrier"
  */
-class CFEM_DG_EulerSolver : public CSolver {
+class CFEMDGEulerSolver : public CSolver {
 protected:
 
-  su2double Gamma;           /*!< \brief Fluid's Gamma constant (ratio of specific heats). */
-  su2double Gamma_Minus_One; /*!< \brief Fluids's Gamma - 1.0  . */
+  su2double gamma;           /*!< \brief Fluid's Gamma constant (ratio of specific heats). */
+  su2double gammaMinusOne; /*!< \brief Fluids's Gamma - 1.0  . */
 
-  CFluidModel  *FluidModel; /*!< \brief fluid model used in the solver */
+  CFluidModel  *fluidModel; /*!< \brief fluid model used in the solver */
 
   su2double
-  Mach_Inf,         /*!< \brief Mach number at infinity. */
-  Density_Inf,      /*!< \brief Density at infinity. */
-  Energy_Inf,     /*!< \brief Energy at infinity. */
-  Temperature_Inf,  /*!< \brief Energy at infinity. */
-  Pressure_Inf,     /*!< \brief Pressure at infinity. */
-  *Velocity_Inf;    /*!< \brief Flow velocity vector at infinity. */
+  machInf,         /*!< \brief Mach number at infinity. */
+  densityInf,      /*!< \brief Density at infinity. */
+  energyInf,     /*!< \brief Energy at infinity. */
+  temperatureInf,  /*!< \brief Energy at infinity. */
+  pressureInf,     /*!< \brief Pressure at infinity. */
+  *velocityInf;    /*!< \brief Flow velocity vector at infinity. */
 
-  vector<su2double> ConsVarFreeStream; /*!< \brief Vector, which contains the free stream
+  vector<su2double> consVarFreeStream; /*!< \brief Vector, which contains the free stream
                                         conservative variables. */
   su2double
-  *CL_Inv,        /*!< \brief Lift coefficient (inviscid contribution) for each boundary. */
-  *CD_Inv,        /*!< \brief Drag coefficient (inviscid contribution) for each boundary. */
-  *CSF_Inv,       /*!< \brief Sideforce coefficient (inviscid contribution) for each boundary. */
-  *CFx_Inv,       /*!< \brief x Force coefficient (inviscid contribution) for each boundary. */
-  *CFy_Inv,       /*!< \brief y Force coefficient (inviscid contribution) for each boundary. */
-  *CFz_Inv,       /*!< \brief z Force coefficient (inviscid contribution) for each boundary. */
-  *CMx_Inv,       /*!< \brief x Moment coefficient (inviscid contribution) for each boundary. */
-  *CMy_Inv,       /*!< \brief y Moment coefficient (inviscid contribution) for each boundary. */
-  *CMz_Inv,       /*!< \brief z Moment coefficient (inviscid contribution) for each boundary. */
-  *CEff_Inv;      /*!< \brief Efficiency (Cl/Cd) (inviscid contribution) for each boundary. */
+  *clInv,        /*!< \brief Lift coefficient (inviscid contribution) for each boundary. */
+  *cdInv,        /*!< \brief Drag coefficient (inviscid contribution) for each boundary. */
+  *csfInv,       /*!< \brief Sideforce coefficient (inviscid contribution) for each boundary. */
+  *cFxInv,       /*!< \brief x Force coefficient (inviscid contribution) for each boundary. */
+  *cFyInv,       /*!< \brief y Force coefficient (inviscid contribution) for each boundary. */
+  *cFzInv,       /*!< \brief z Force coefficient (inviscid contribution) for each boundary. */
+  *cMxInv,       /*!< \brief x Moment coefficient (inviscid contribution) for each boundary. */
+  *cMyInv,       /*!< \brief y Moment coefficient (inviscid contribution) for each boundary. */
+  *cMzInv,       /*!< \brief z Moment coefficient (inviscid contribution) for each boundary. */
+  *cEffInv;      /*!< \brief Efficiency (Cl/Cd) (inviscid contribution) for each boundary. */
 
   su2double
-  *Surface_CL_Inv,    /*!< \brief Lift coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CD_Inv,    /*!< \brief Drag coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CSF_Inv,   /*!< \brief Side-force coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CFx_Inv,   /*!< \brief x Force coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CFy_Inv,   /*!< \brief y Force coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CFz_Inv,   /*!< \brief z Force coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CMx_Inv,   /*!< \brief x Moment coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CMy_Inv,   /*!< \brief y Moment coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CMz_Inv,   /*!< \brief z Moment coefficient (inviscid contribution) for each monitoring surface. */
-  *Surface_CEff_Inv;  /*!< \brief Efficiency (Cl/Cd) (inviscid contribution) for each monitoring surface. */
+  *surfaceCLInv,    /*!< \brief Lift coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCDInv,    /*!< \brief Drag coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCSFInv,   /*!< \brief Side-force coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCFxInv,   /*!< \brief x Force coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCFyInv,   /*!< \brief y Force coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCFzInv,   /*!< \brief z Force coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCMxInv,   /*!< \brief x Moment coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCMyInv,   /*!< \brief y Moment coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCMzInv,   /*!< \brief z Moment coefficient (inviscid contribution) for each monitoring surface. */
+  *surfaceCEffInv;  /*!< \brief Efficiency (Cl/Cd) (inviscid contribution) for each monitoring surface. */
 
   su2double
-  AllBound_CL_Inv,    /*!< \brief Total lift coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CD_Inv,    /*!< \brief Total drag coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CSF_Inv,   /*!< \brief Total sideforce coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CFx_Inv,   /*!< \brief Total x force coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CFy_Inv,   /*!< \brief Total y force coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CFz_Inv,   /*!< \brief Total z force coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CMx_Inv,   /*!< \brief Total x moment coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CMy_Inv,   /*!< \brief Total y moment coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CMz_Inv,   /*!< \brief Total z moment coefficient (inviscid contribution) for all the boundaries. */
-  AllBound_CEff_Inv;  /*!< \brief Total efficiency (Cl/Cd) (inviscid contribution) for all the boundaries. */
+  allBoundCLInv,    /*!< \brief Total lift coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCDInv,    /*!< \brief Total drag coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCSFInv,   /*!< \brief Total sideforce coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCFxInv,   /*!< \brief Total x force coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCFyInv,   /*!< \brief Total y force coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCFzInv,   /*!< \brief Total z force coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCMxInv,   /*!< \brief Total x moment coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCMyInv,   /*!< \brief Total y moment coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCMzInv,   /*!< \brief Total z moment coefficient (inviscid contribution) for all the boundaries. */
+  allBoundCEffInv;  /*!< \brief Total efficiency (Cl/Cd) (inviscid contribution) for all the boundaries. */
 
   su2double
-  AeroCoeffForceRef,   /*!< \brief Reference force for coefficients */
-  Total_CL,      /*!< \brief Total lift coefficient for all the boundaries. */
-  Total_CD,        /*!< \brief Total drag coefficient for all the boundaries. */
-  Total_CSF,       /*!< \brief Total sideforce coefficient for all the boundaries. */
-  Total_CFx,     /*!< \brief Total x force coefficient for all the boundaries. */
-  Total_CFy,     /*!< \brief Total y force coefficient for all the boundaries. */
-  Total_CFz,     /*!< \brief Total z force coefficient for all the boundaries. */
-  Total_CMx,     /*!< \brief Total x moment coefficient for all the boundaries. */
-  Total_CMy,     /*!< \brief Total y moment coefficient for all the boundaries. */
-  Total_CMz,     /*!< \brief Total z moment coefficient for all the boundaries. */
-  Total_CEff;      /*!< \brief Total efficiency coefficient for all the boundaries. */
+  aeroCoeffForceRef,   /*!< \brief Reference force for coefficients */
+  totalCL,      /*!< \brief Total lift coefficient for all the boundaries. */
+  totalCD,        /*!< \brief Total drag coefficient for all the boundaries. */
+  totalCSF,       /*!< \brief Total sideforce coefficient for all the boundaries. */
+  totalCFx,     /*!< \brief Total x force coefficient for all the boundaries. */
+  totalCFy,     /*!< \brief Total y force coefficient for all the boundaries. */
+  totalCFz,     /*!< \brief Total z force coefficient for all the boundaries. */
+  totalCMx,     /*!< \brief Total x moment coefficient for all the boundaries. */
+  totalCMy,     /*!< \brief Total y moment coefficient for all the boundaries. */
+  totalCMz,     /*!< \brief Total z moment coefficient for all the boundaries. */
+  totalCEff;      /*!< \brief Total efficiency coefficient for all the boundaries. */
 
   su2double
-  *Surface_CL,         /*!< \brief Lift coefficient for each monitoring surface. */
-  *Surface_CD,         /*!< \brief Drag coefficient for each monitoring surface. */
-  *Surface_CSF,        /*!< \brief Side-force coefficient for each monitoring surface. */
-  *Surface_CFx,        /*!< \brief x Force coefficient for each monitoring surface. */
-  *Surface_CFy,        /*!< \brief y Force coefficient for each monitoring surface. */
-  *Surface_CFz,        /*!< \brief z Force coefficient for each monitoring surface. */
-  *Surface_CMx,        /*!< \brief x Moment coefficient for each monitoring surface. */
-  *Surface_CMy,        /*!< \brief y Moment coefficient for each monitoring surface. */
-  *Surface_CMz,        /*!< \brief z Moment coefficient for each monitoring surface. */
-  *Surface_CEff;       /*!< \brief Efficiency (Cl/Cd) for each monitoring surface. */
+  *surfaceCL,         /*!< \brief Lift coefficient for each monitoring surface. */
+  *surfaceCD,         /*!< \brief Drag coefficient for each monitoring surface. */
+  *surfaceCSF,        /*!< \brief Side-force coefficient for each monitoring surface. */
+  *surfaceCFx,        /*!< \brief x Force coefficient for each monitoring surface. */
+  *surfaceCFy,        /*!< \brief y Force coefficient for each monitoring surface. */
+  *surfaceCFz,        /*!< \brief z Force coefficient for each monitoring surface. */
+  *surfaceCMx,        /*!< \brief x Moment coefficient for each monitoring surface. */
+  *surfaceCMy,        /*!< \brief y Moment coefficient for each monitoring surface. */
+  *surfaceCMz,        /*!< \brief z Moment coefficient for each monitoring surface. */
+  *surfaceCEff;       /*!< \brief Efficiency (Cl/Cd) for each monitoring surface. */
 
   unsigned long nDOFsLocTot;    /*!< \brief Total number of local DOFs, including halos. */
   unsigned long nDOFsLocOwned;  /*!< \brief Number of owned local DOFs. */
@@ -160,33 +160,33 @@ protected:
                                                                          internal faces used for the solution of
                                                                          the DG solver. */
 
-  const su2double *timeCoefADER_DG;                        /*!< \brief The time coefficients in the iteration matrix of
+  const su2double *timeCoefADERDG;                        /*!< \brief The time coefficients in the iteration matrix of
                                                                        the ADER-DG predictor step. */
-  const su2double *timeInterpolDOFToIntegrationADER_DG;    /*!< \brief The interpolation matrix between the time DOFs and
+  const su2double *timeInterpolDOFToIntegrationADERDG;    /*!< \brief The interpolation matrix between the time DOFs and
                                                                        the time integration points for ADER-DG. */
-  const su2double *timeInterpolAdjDOFToIntegrationADER_DG; /*!< \brief The interpolation matrix between the time DOFs of adjacent
+  const su2double *timeInterpolAdjDOFToIntegrationADERDG; /*!< \brief The interpolation matrix between the time DOFs of adjacent
                                                                        elements of a higher time level and the time integration
                                                                        points for ADER-DG. */
 
   unsigned int sizeWorkArray;     /*!< \brief The size of the work array needed. */
 
-  vector<su2double> TolSolADER;   /*!< \brief Vector, which stores the tolerances for the conserved
+  vector<su2double> tolSolADER;   /*!< \brief Vector, which stores the tolerances for the conserved
                                               variables in the ADER predictor step. */
 
-  vector<su2double> VecSolDOFs;    /*!< \brief Vector, which stores the solution variables in the owned DOFs. */
-  vector<su2double> VecSolDOFsNew; /*!< \brief Vector, which stores the new solution variables in the owned DOFs (needed for classical RK4 scheme). */
-  vector<su2double> VecDeltaTime;  /*!< \brief Vector, which stores the time steps of the owned volume elements. */
+  vector<su2double> vecSolDOFs;    /*!< \brief Vector, which stores the solution variables in the owned DOFs. */
+  vector<su2double> vecSolDOFsNew; /*!< \brief Vector, which stores the new solution variables in the owned DOFs (needed for classical RK4 scheme). */
+  vector<su2double> vecDeltaTime;  /*!< \brief Vector, which stores the time steps of the owned volume elements. */
 
-  vector<su2double> VecSolDOFsPredictorADER; /*!< \brief Vector, which stores the ADER predictor solution in the owned
+  vector<su2double> vecSolDOFsPredictorADER; /*!< \brief Vector, which stores the ADER predictor solution in the owned
                                                          DOFs. These are both space and time DOFs. */
 
-  vector<vector<su2double> > VecWorkSolDOFs; /*!< \brief Working double vector to store the conserved variables for
+  vector<vector<su2double> > vecWorkSolDOFs; /*!< \brief Working double vector to store the conserved variables for
                                                          the DOFs for the different time levels. */
 
-  vector<su2double> VecResDOFs;         /*!< \brief Vector, which stores the residuals in the owned DOFs. */
-  vector<su2double> VecResFaces;        /*!< \brief Vector, which stores the residuals of the DOFs that
+  vector<su2double> vecResDOFs;         /*!< \brief Vector, which stores the residuals in the owned DOFs. */
+  vector<su2double> vecResFaces;        /*!< \brief Vector, which stores the residuals of the DOFs that
                                                     come from the faces, both boundary and internal. */
-  vector<su2double> VecTotResDOFsADER;  /*!< \brief Vector, which stores the accumulated residuals of the
+  vector<su2double> vecTotResDOFsADER;  /*!< \brief Vector, which stores the accumulated residuals of the
                                                     owned DOFs for the ADER corrector step. */
 
 
@@ -275,15 +275,15 @@ public:
   /*!
    * \brief Constructor of the class.
    */
-  CFEM_DG_EulerSolver(void);
+  CFEMDGEulerSolver(void);
 
   /*!
    * \overload
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_nDim - Dimension of the problem (2D or 3D).
+   * \param[in] valNDim - Dimension of the problem (2D or 3D).
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  CFEM_DG_EulerSolver(CConfig *config, unsigned short val_nDim, unsigned short iMesh);
+  CFEMDGEulerSolver(CConfig *config, unsigned short valNDim, unsigned short iMesh);
 
   /*!
    * \overload
@@ -291,12 +291,12 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
+  CFEMDGEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CFEM_DG_EulerSolver(void) override;
+  ~CFEMDGEulerSolver(void) override;
 
   /*!
    * \brief Set the fluid solver nondimensionalization.
@@ -312,7 +312,7 @@ public:
    * \brief Get a pointer to the vector of the solution degrees of freedom.
    * \return Pointer to the vector of the solution degrees of freedom.
    */
-  inline su2double* GetVecSolDOFs(void) final { return VecSolDOFs.data(); }
+  inline su2double* GetVecSolDOFs(void) final { return vecSolDOFs.data(); }
 
   /*!
    * \brief Get the global number of solution degrees of freedom for the calculation.
@@ -324,23 +324,23 @@ public:
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
-  inline CFluidModel* GetFluidModel(void) const final { return FluidModel;}
+  inline CFluidModel* GetFluidModel(void) const final { return fluidModel;}
 
   /*!
    * \brief Compute the density at the infinity.
    * \return Value of the density at the infinity.
    */
-  inline su2double GetDensity_Inf(void) const final { return Density_Inf; }
+  inline su2double GetDensityInf(void) const final { return densityInf; }
 
   /*!
    * \brief Compute 2-norm of the velocity at the infinity.
    * \return Value of the 2-norm of the velocity at the infinity.
    */
-  inline su2double GetModVelocity_Inf(void) const final {
-    su2double Vel2 = 0;
+  inline su2double GetModVelocityInf(void) const final {
+    su2double vel2 = 0;
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      Vel2 += Velocity_Inf[iDim]*Velocity_Inf[iDim];
-    return sqrt(Vel2);
+      vel2 += velocityInf[iDim]*velocityInf[iDim];
+    return sqrt(vel2);
   }
 
 
@@ -348,87 +348,87 @@ public:
    * \brief Compute the density multiply by energy at the infinity.
    * \return Value of the density multiply by  energy at the infinity.
    */
-  inline su2double GetDensity_Energy_Inf(void) const final { return Density_Inf*Energy_Inf; }
+  inline su2double GetDensityEnergyInf(void) const final { return densityInf*energyInf; }
 
   /*!
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
-  inline su2double GetPressure_Inf(void) const final { return Pressure_Inf; }
+  inline su2double GetPressureInf(void) const final { return pressureInf; }
 
   /*!
    * \brief Get the velocity at the infinity.
-   * \param[in] val_dim - Index of the velocity vector.
+   * \param[in] dim - Index of the velocity vector.
    * \return Value of the velocity at the infinity.
    */
-  inline su2double GetVelocity_Inf(unsigned short val_dim) const final { return Velocity_Inf[val_dim]; }
+  inline su2double GetVelocityInf(unsigned short dim) const final { return velocityInf[dim]; }
 
   /*!
    * \brief Get the velocity at the infinity.
    * \return Value of the velocity at the infinity.
    */
-  inline su2double *GetVelocity_Inf(void) final { return Velocity_Inf; }
+  inline su2double *GetVelocityInf(void) final { return velocityInf; }
 
   /*!
    * \brief Set the freestream pressure.
    * \param[in] Value of freestream pressure.
    */
-  inline void SetPressure_Inf(su2double p_inf) final { Pressure_Inf = p_inf; }
+  inline void SetPressureInf(su2double pInf) final { pressureInf = pInf; }
 
   /*!
    * \brief Set the freestream temperature.
    * \param[in] Value of freestream temperature.
    */
-  inline void SetTemperature_Inf(su2double t_inf) final { Temperature_Inf = t_inf; }
+  inline void SetTemperatureInf(su2double tInf) final { temperatureInf = tInf; }
 
   /*!
    * \brief Set the initial condition for the Euler Equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container with all the solutions.
+   * \param[in] solverContainer - Container with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - External iteration.
    */
   void SetInitialCondition(CGeometry **geometry,
-                           CSolver ***solver_container,
+                           CSolver ***solverContainer,
                            CConfig *config,
-                           unsigned long TimeIter) final;
+                           unsigned long timeIter) final;
 
   /*!
    * \brief Set the working solution of the first time level to the current
    *        solution. Used for Runge-Kutta type schemes.
    */
-  void Set_OldSolution() final;
+  void SetOldSolution() final;
 
   /*!
    * \brief Set the new solution to the current solution for classical RK.
    */
-  void Set_NewSolution() final;
+  void SetNewSolution() final;
 
   /*!
    * \brief Function to compute the time step for solving the Euler equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
-   * \param[in] Iteration - Value of the current iteration.
+   * \param[in] iteration - Value of the current iteration.
    */
-  void SetTime_Step(CGeometry      *geometry,
-                    CSolver        **solver_container,
+  void SetTimeStep(CGeometry      *geometry,
+                    CSolver        **solverContainer,
                     CConfig        *config,
                     unsigned short iMesh,
-                    unsigned long  Iteration) override;
+                    unsigned long  iteration) override;
 
   /*!
    * \brief Function, which checks whether or not the time synchronization point is reached
             when explicit time stepping is used.
    * \param[in]     config          - Definition of the particular problem.
-   * \param[in]     TimeSync        - The synchronization time.
+   * \param[in]     timeSync        - The synchronization time.
    * \param[in,out] timeEvolved     - On input the time evolved before the time step,
                                       on output the time evolved after the time step.
    * \param[out]    syncTimeReached - Whether or not the synchronization time is reached.
    */
   void CheckTimeSynchronization(CConfig         *config,
-                                const su2double TimeSync,
+                                const su2double timeSync,
                                 su2double       &timeEvolved,
                                 bool            &syncTimeReached) final;
 
@@ -436,13 +436,13 @@ public:
    * \brief Function, which processes the list of tasks to be executed by
             the DG solver.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void ProcessTaskList_DG(CGeometry      *geometry,
-                          CSolver        **solver_container,
+  void ProcessTaskListDG(CGeometry      *geometry,
+                          CSolver        **solverContainer,
                           CNumerics      **numerics,
                           CConfig        *config,
                           unsigned short iMesh) final;
@@ -451,32 +451,32 @@ public:
    * \brief Function, to carry out the space time integration for ADER
             with time accurate local time stepping.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void ADER_SpaceTimeIntegration(CGeometry      *geometry,
-                                 CSolver        **solver_container,
+  void ADERSpaceTimeIntegration(CGeometry      *geometry,
+                                 CSolver        **solverContainer,
                                  CNumerics      **numerics,
                                  CConfig        *config,
                                  unsigned short iMesh,
-                                 unsigned short RunTime_EqSystem) final;
+                                 unsigned short runTimeEqSystem) final;
 
   /*!
    * \brief Function, which controls the computation of the spatial Jacobian.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void ComputeSpatialJacobian(CGeometry      *geometry,
-                              CSolver        **solver_container,
+                              CSolver        **solverContainer,
                               CNumerics      **numerics,
                               CConfig        *config,
                               unsigned short iMesh,
-                              unsigned short RunTime_EqSystem) final;
+                              unsigned short runTimeEqSystem) final;
 
   /*!
    * \brief Function, which determines the values of the tolerances in
@@ -492,7 +492,7 @@ public:
    * \param[in]  elemEnd   - End index (not included) of the element range to be computed.
    * \param[out] workArray - Work array.
    */
-  void ADER_DG_PredictorStep(CConfig             *config,
+  void ADERDGPredictorStep(CConfig             *config,
                              const unsigned long elemBeg,
                              const unsigned long elemEnd,
                              su2double           *workArray);
@@ -515,7 +515,7 @@ public:
    * \param[out] solTimeLevel      - Array in which the interpolated solution for the
                                      time level considered must be stored.
    */
-  void ADER_DG_TimeInterpolatePredictorSol(CConfig             *config,
+  void ADERDGTimeInterpolatePredictorSol(CConfig             *config,
                                            const unsigned short iTime,
                                            const unsigned long  elemBeg,
                                            const unsigned long  elemEnd,
@@ -532,7 +532,7 @@ public:
    * \param[in]  elemEnd   - End index (not included) of the element range to be computed.
    * \param[out] workArray - Work array.
    */
-  virtual void Shock_Capturing_DG(CConfig             *config,
+  virtual void ShockCapturingDG(CConfig             *config,
                                   const unsigned long elemBeg,
                                   const unsigned long elemEnd,
                                   su2double           *workArray);
@@ -545,7 +545,7 @@ public:
    * \param[in]  elemEnd   - End index (not included) of the element range to be computed.
    * \param[out] workArray - Work array.
    */
-  virtual void Volume_Residual(CConfig             *config,
+  virtual void VolumeResidual(CConfig             *config,
                                const unsigned long elemBeg,
                                const unsigned long elemEnd,
                                su2double           *workArray);
@@ -560,7 +560,7 @@ public:
                                        If false, treat boundaries for which only owned data is needed.
    * \param[out] workArray           - Work array.
    */
-  void Boundary_Conditions(const unsigned short timeLevel,
+  void BoundaryConditions(const unsigned short timeLevel,
                            CConfig              *config,
                            CNumerics            **numerics,
                            const bool           haloInfoNeededForBC,
@@ -611,29 +611,29 @@ public:
   /*!
    * \brief Compute primitive variables and their gradients.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iStep - Current step in the time accurate local time
                         stepping algorithm, if appropriate.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
   void Preprocessing(CGeometry     *geometry,
-                    CSolver        **solver_container,
+                    CSolver        **solverContainer,
                     CConfig        *config,
                     unsigned short iMesh,
                     unsigned short iRKStep,
-                    unsigned short RunTime_EqSystem,
-                    bool           Output) final;
+                    unsigned short runTimeEqSystem,
+                    bool           output) final;
 
   /*!
    * \brief
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void Postprocessing(CGeometry      *geometry,
-                      CSolver        **solver_container,
+                      CSolver        **solverContainer,
                       CConfig        *config,
                       unsigned short iMesh) final;
 
@@ -647,7 +647,7 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
+   * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Euler_Wall(CConfig                  *config,
@@ -655,9 +655,9 @@ public:
                              const unsigned long      surfElemEnd,
                              const CSurfaceElementFEM *surfElem,
                              su2double                *resFaces,
-                             CNumerics                *conv_numerics,
+                             CNumerics                *convNumerics,
                              su2double                *workArray);
-  using CSolver::BC_Euler_Wall;
+  using CSolver::BCEulerWall;
 
   /*!
    * \brief Impose the far-field boundary condition. It is a virtual
@@ -669,7 +669,7 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
+   * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Far_Field(CConfig                  *config,
@@ -677,9 +677,9 @@ public:
                             const unsigned long      surfElemEnd,
                             const CSurfaceElementFEM *surfElem,
                             su2double                *resFaces,
-                            CNumerics                *conv_numerics,
+                            CNumerics                *convNumerics,
                             su2double                *workArray);
-  using CSolver::BC_Far_Field;
+  using CSolver::BCFarField;
 
   /*!
    * \brief Impose the symmetry boundary condition. It is a virtual
@@ -691,7 +691,7 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
+   * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Sym_Plane(CConfig                  *config,
@@ -699,9 +699,9 @@ public:
                             const unsigned long      surfElemEnd,
                             const CSurfaceElementFEM *surfElem,
                             su2double                *resFaces,
-                            CNumerics                *conv_numerics,
+                            CNumerics                *convNumerics,
                             su2double                *workArray);
-  using CSolver::BC_Sym_Plane;
+  using CSolver::BCSymPlane;
 
   /*!
    * \brief Impose the supersonic outlet boundary condition. It is a virtual
@@ -713,7 +713,7 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
+   * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Supersonic_Outlet(CConfig                  *config,
@@ -721,9 +721,9 @@ public:
                                     const unsigned long      surfElemEnd,
                                     const CSurfaceElementFEM *surfElem,
                                     su2double                *resFaces,
-                                    CNumerics                *conv_numerics,
+                                    CNumerics                *convNumerics,
                                     su2double                *workArray);
-  using CSolver::BC_Supersonic_Outlet;
+  using CSolver::BCSupersonicOutlet;
 
   /*!
    * \brief Impose the subsonic inlet boundary condition. It is a virtual
@@ -735,8 +735,8 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
-   * \param[in]  val_marker    - Surface marker where the boundary condition is applied.
+   * \param[in]  convNumerics - Description of the numerical method.
+   * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Inlet(CConfig                  *config,
@@ -744,10 +744,10 @@ public:
                         const unsigned long      surfElemEnd,
                         const CSurfaceElementFEM *surfElem,
                         su2double                *resFaces,
-                        CNumerics                *conv_numerics,
-                        unsigned short           val_marker,
+                        CNumerics                *convNumerics,
+                        unsigned short           marker,
                         su2double                *workArray);
-  using CSolver::BC_Inlet;
+  using CSolver::BCInlet;
 
   /*!
    * \brief Impose the outlet boundary condition.It is a virtual
@@ -759,8 +759,8 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
-   * \param[in]  val_marker    - Surface marker where the boundary condition is applied.
+   * \param[in]  convNumerics - Description of the numerical method.
+   * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Outlet(CConfig                  *config,
@@ -768,10 +768,10 @@ public:
                          const unsigned long      surfElemEnd,
                          const CSurfaceElementFEM *surfElem,
                          su2double                *resFaces,
-                         CNumerics                *conv_numerics,
-                         unsigned short           val_marker,
+                         CNumerics                *convNumerics,
+                         unsigned short           marker,
                          su2double                *workArray);
-  using CSolver::BC_Outlet;
+  using CSolver::BCOutlet;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall. It is a virtual
@@ -783,8 +783,8 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
-   * \param[in]  val_marker    - Surface marker where the boundary condition is applied.
+   * \param[in]  convNumerics - Description of the numerical method.
+   * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
   inline virtual void BC_HeatFlux_Wall(CConfig *config,
@@ -792,10 +792,10 @@ public:
                                       const unsigned long      surfElemEnd,
                                       const CSurfaceElementFEM *surfElem,
                                       su2double                *resFaces,
-                                      CNumerics                *conv_numerics,
-                                      unsigned short           val_marker,
+                                      CNumerics                *convNumerics,
+                                      unsigned short           marker,
                                       su2double                *workArray) {}
-  using CSolver::BC_HeatFlux_Wall;
+  using CSolver::BCHeatFluxWall;
 
   /*!
    * \brief Impose an isothermal condition at the wall. It is a virtual
@@ -807,8 +807,8 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
-   * \param[in]  val_marker    - Surface marker where the boundary condition is applied.
+   * \param[in]  convNumerics - Description of the numerical method.
+   * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
   inline virtual void BC_Isothermal_Wall(CConfig *config,
@@ -816,10 +816,10 @@ public:
                                         const unsigned long      surfElemEnd,
                                         const CSurfaceElementFEM *surfElem,
                                         su2double                *resFaces,
-                                        CNumerics                *conv_numerics,
-                                        unsigned short           val_marker,
+                                        CNumerics                *convNumerics,
+                                        unsigned short           marker,
                                         su2double                *workArray) {}
-  using CSolver::BC_Isothermal_Wall;
+  using CSolver::BCIsothermalWall;
 
   /*!
    * \brief Impose the boundary condition using characteristic reconstruction. It is
@@ -831,8 +831,8 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
-   * \param[in]  val_marker    - Surface marker where the boundary condition is applied.
+   * \param[in]  convNumerics - Description of the numerical method.
+   * \param[in]  marker    - Surface marker where the boundary condition is applied.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Riemann(CConfig                  *config,
@@ -840,10 +840,10 @@ public:
                           const unsigned long      surfElemEnd,
                           const CSurfaceElementFEM *surfElem,
                           su2double                *resFaces,
-                          CNumerics                *conv_numerics,
-                          unsigned short           val_marker,
+                          CNumerics                *convNumerics,
+                          unsigned short           marker,
                           su2double                *workArray);
-  using CSolver::BC_Riemann;
+  using CSolver::BCRiemann;
 
   /*!
    * \brief Impose the user customized boundary condition. It is a virtual
@@ -855,7 +855,7 @@ public:
                                  conditions must be imposed.
    * \param[out] resFaces      - Array where the residual contribution from the
                                  surface elements must be stored.
-   * \param[in]  conv_numerics - Description of the numerical method.
+   * \param[in]  convNumerics - Description of the numerical method.
    * \param[out] workArray     - Work array.
    */
   virtual void BC_Custom(CConfig                  *config,
@@ -863,31 +863,31 @@ public:
                          const unsigned long      surfElemEnd,
                          const CSurfaceElementFEM *surfElem,
                          su2double                *resFaces,
-                         CNumerics                *conv_numerics,
+                         CNumerics                *convNumerics,
                          su2double                *workArray);
-  using CSolver::BC_Custom;
+  using CSolver::BCCustom;
 
   /*!
    * \brief Update the solution using a Runge-Kutta scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ExplicitRK_Iteration(CGeometry *geometry,
-                            CSolver **solver_container,
+  void ExplicitRKIteration(CGeometry *geometry,
+                            CSolver **solverContainer,
                             CConfig *config,
                             unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using the classical fourth-order Runge-Kutta scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ClassicalRK4_Iteration(CGeometry *geometry,
-                              CSolver **solver_container,
+  void ClassicalRK4Iteration(CGeometry *geometry,
+                              CSolver **solverContainer,
                               CConfig *config,
                               unsigned short iRKStep) final;
 
@@ -896,7 +896,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetResidual_RMS_FEM(CGeometry *geometry, CConfig *config);
+  void SetResidualRMSFEM(CGeometry *geometry, CConfig *config);
 
   /*!
    * \brief Compute the global error measures (L2, Linf) for verification cases.
@@ -911,7 +911,7 @@ public:
    * \param[in] elemBeg - Begin index of the element range to be computed.
    * \param[in] elemEnd - End index (not included) of the element range to be computed.
    */
-  void ADER_DG_Iteration(const unsigned long elemBeg,
+  void ADERDGIteration(const unsigned long elemBeg,
                          const unsigned long elemEnd);
 
   /*!
@@ -919,326 +919,326 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void Pressure_Forces(const CGeometry* geometry, const CConfig* config) final;
+  void PressureForces(const CGeometry* geometry, const CConfig* config) final;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) final;
+                   int iter,
+                   bool updateGeo) final;
 
   /*!
    * \brief Provide the non dimensional lift coefficient (inviscid contribution).
-   * \param val_marker Surface where the coefficient is going to be computed.
+   * \param marker Surface where the coefficient is going to be computed.
    * \return Value of the lift coefficient (inviscid contribution) on the surface <i>val_marker</i>.
    */
-  inline su2double GetCL_Inv(unsigned short val_marker) const final { return CL_Inv[val_marker]; }
+  inline su2double GetCLInv(unsigned short marker) const final { return clInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional lift coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the lift coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CL(unsigned short val_marker) const final { return Surface_CL[val_marker]; }
+  inline su2double GetSurfaceCL(unsigned short marker) const final { return surfaceCL[marker]; }
 
   /*!
    * \brief Provide the non dimensional drag coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the drag coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CD(unsigned short val_marker) const final { return Surface_CD[val_marker]; }
+  inline su2double GetSurfaceCD(unsigned short marker) const final { return surfaceCD[marker]; }
 
   /*!
    * \brief Provide the non dimensional side-force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the side-force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CSF(unsigned short val_marker) const final { return Surface_CSF[val_marker]; }
+  inline su2double GetSurfaceCSF(unsigned short marker) const final { return surfaceCSF[marker]; }
 
   /*!
    * \brief Provide the non dimensional side-force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the side-force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CEff(unsigned short val_marker) const final { return Surface_CEff[val_marker]; }
+  inline su2double GetSurfaceCEff(unsigned short marker) const final { return surfaceCEff[marker]; }
 
   /*!
    * \brief Provide the non dimensional x force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the x force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CFx(unsigned short val_marker) const final { return Surface_CFx[val_marker]; }
+  inline su2double GetSurfaceCFx(unsigned short marker) const final { return surfaceCFx[marker]; }
 
   /*!
    * \brief Provide the non dimensional y force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the y force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CFy(unsigned short val_marker) const final { return Surface_CFy[val_marker]; }
+  inline su2double GetSurfaceCFy(unsigned short marker) const final { return surfaceCFy[marker]; }
 
   /*!
    * \brief Provide the non dimensional z force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the z force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CFz(unsigned short val_marker) const final { return Surface_CFz[val_marker]; }
+  inline su2double GetSurfaceCFz(unsigned short marker) const final { return surfaceCFz[marker]; }
 
   /*!
    * \brief Provide the non dimensional x moment coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the x moment coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CMx(unsigned short val_marker) const final { return Surface_CMx[val_marker]; }
+  inline su2double GetSurfaceCMx(unsigned short marker) const final { return surfaceCMx[marker]; }
 
   /*!
    * \brief Provide the non dimensional y moment coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the y moment coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CMy(unsigned short val_marker) const final { return Surface_CMy[val_marker]; }
+  inline su2double GetSurfaceCMy(unsigned short marker) const final { return surfaceCMy[marker]; }
 
   /*!
    * \brief Provide the non dimensional z moment coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the z moment coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CMz(unsigned short val_marker) const final { return Surface_CMz[val_marker]; }
+  inline su2double GetSurfaceCMz(unsigned short marker) const final { return surfaceCMz[marker]; }
 
   /*!
    * \brief Provide the non dimensional lift coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the lift coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CL_Inv(unsigned short val_marker) const final { return Surface_CL_Inv[val_marker]; }
+  inline su2double GetSurfaceCLInv(unsigned short marker) const final { return surfaceCLInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional drag coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the drag coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CD_Inv(unsigned short val_marker) const final { return Surface_CD_Inv[val_marker]; }
+  inline su2double GetSurfaceCDInv(unsigned short marker) const final { return surfaceCDInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional side-force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the side-force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CSF_Inv(unsigned short val_marker) const final { return Surface_CSF_Inv[val_marker]; }
+  inline su2double GetSurfaceCSFInv(unsigned short marker) const final { return surfaceCSFInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional side-force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the side-force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CEff_Inv(unsigned short val_marker) const final { return Surface_CEff_Inv[val_marker]; }
+  inline su2double GetSurfaceCEffInv(unsigned short marker) const final { return surfaceCEffInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional x force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the x force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CFx_Inv(unsigned short val_marker) const final { return Surface_CFx_Inv[val_marker]; }
+  inline su2double GetSurfaceCFxInv(unsigned short marker) const final { return surfaceCFxInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional y force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the y force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CFy_Inv(unsigned short val_marker) const final { return Surface_CFy_Inv[val_marker]; }
+  inline su2double GetSurfaceCFyInv(unsigned short marker) const final { return surfaceCFyInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional z force coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the z force coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CFz_Inv(unsigned short val_marker) const final { return Surface_CFz_Inv[val_marker]; }
+  inline su2double GetSurfaceCFzInv(unsigned short marker) const final { return surfaceCFzInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional x moment coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the x moment coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CMx_Inv(unsigned short val_marker) const final { return Surface_CMx_Inv[val_marker]; }
+  inline su2double GetSurfaceCMxInv(unsigned short marker) const final { return surfaceCMxInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional y moment coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the y moment coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CMy_Inv(unsigned short val_marker) const final { return Surface_CMy_Inv[val_marker]; }
+  inline su2double GetSurfaceCMyInv(unsigned short marker) const final { return surfaceCMyInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional z moment coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
+   * \param[in] marker - Surface marker where the coefficient is computed.
    * \return Value of the z moment coefficient on the surface <i>val_marker</i>.
    */
-  inline su2double GetSurface_CMz_Inv(unsigned short val_marker) const final { return Surface_CMz_Inv[val_marker]; }
+  inline su2double GetSurfaceCMzInv(unsigned short marker) const final { return surfaceCMzInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional drag coefficient (inviscid contribution).
-   * \param val_marker Surface where the coeficient is going to be computed.
+   * \param marker Surface where the coeficient is going to be computed.
    * \return Value of the drag coefficient (inviscid contribution) on the surface <i>val_marker</i>.
    */
-  inline su2double GetCD_Inv(unsigned short val_marker) const final { return CD_Inv[val_marker]; }
+  inline su2double GetCDInv(unsigned short marker) const final { return cdInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional sideforce coefficient (inviscid contribution).
-   * \param val_marker Surface where the coeficient is going to be computed.
+   * \param marker Surface where the coeficient is going to be computed.
    * \return Value of the sideforce coefficient (inviscid contribution) on the surface <i>val_marker</i>.
    */
-  inline su2double GetCSF_Inv(unsigned short val_marker) const final { return CSF_Inv[val_marker]; }
+  inline su2double GetCSFInv(unsigned short marker) const final { return csfInv[marker]; }
 
   /*!
    * \brief Provide the non dimensional efficiency coefficient (inviscid contribution).
-   * \param val_marker Surface where the coeficient is going to be computed.
+   * \param marker Surface where the coeficient is going to be computed.
    * \return Value of the efficiency coefficient (inviscid contribution) on the surface <i>val_marker</i>.
    */
-  inline su2double GetCEff_Inv(unsigned short val_marker) const final { return CEff_Inv[val_marker]; }
+  inline su2double GetCEffInv(unsigned short marker) const final { return cEffInv[marker]; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional sideforce coefficient.
    * \return Value of the sideforce coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CSF() const final { return Total_CSF; }
+  inline su2double GetTotalCSF() const final { return totalCSF; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CEff() const final { return Total_CEff; }
+  inline su2double GetTotalCEff() const final { return totalCEff; }
 
   /*!
    * \brief Store the total (inviscid + viscous) non dimensional lift coefficient.
-   * \param[in] val_Total_CL - Value of the total lift coefficient.
+   * \param[in] valTotalCL - Value of the total lift coefficient.
    */
-  inline void SetTotal_CL(su2double val_Total_CL) final { Total_CL = val_Total_CL; }
+  inline void SetTotalCL(su2double valTotalCL) final { totalCL = valTotalCL; }
 
   /*!
    * \brief Get the reference force used to compute CL, CD, etc.
    */
-  inline su2double GetAeroCoeffsReferenceForce() const final { return AeroCoeffForceRef; }
+  inline su2double GetAeroCoeffsReferenceForce() const final { return aeroCoeffForceRef; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional lift coefficient.
    * \return Value of the lift coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CL() const final { return Total_CL; }
+  inline su2double GetTotalCL() const final { return totalCL; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional drag coefficient.
    * \return Value of the drag coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CD() const final { return Total_CD; }
+  inline su2double GetTotalCD() const final { return totalCD; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional x moment coefficient.
    * \return Value of the moment x coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CMx() const final { return Total_CMx; }
+  inline su2double GetTotalCMx() const final { return totalCMx; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional y moment coefficient.
    * \return Value of the moment y coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CMy() const final { return Total_CMy; }
+  inline su2double GetTotalCMy() const final { return totalCMy; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional z moment coefficient.
    * \return Value of the moment z coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CMz() const final { return Total_CMz; }
+  inline su2double GetTotalCMz() const final { return totalCMz; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional x force coefficient.
    * \return Value of the force x coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CFx() const final { return Total_CFx; }
+  inline su2double GetTotalCFx() const final { return totalCFx; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional y force coefficient.
    * \return Value of the force y coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CFy() const final { return Total_CFy; }
+  inline su2double GetTotalCFy() const final { return totalCFy; }
 
   /*!
    * \brief Provide the total (inviscid + viscous) non dimensional z force coefficient.
    * \return Value of the force z coefficient (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_CFz() const final { return Total_CFz; }
+  inline su2double GetTotalCFz() const final { return totalCFz; }
 
   /*!
    * \brief Store the total (inviscid + viscous) non dimensional drag coefficient.
-   * \param[in] val_Total_CD - Value of the total drag coefficient.
+   * \param[in] valTotalCD - Value of the total drag coefficient.
    */
-  inline void SetTotal_CD(su2double val_Total_CD) final { Total_CD = val_Total_CD; }
+  inline void SetTotalCD(su2double valTotalCD) final { totalCD = valTotalCD; }
 
   /*!
    * \brief Get the inviscid contribution to the lift coefficient.
    * \return Value of the lift coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CL_Inv() const final { return AllBound_CL_Inv; }
+  inline su2double GetAllBoundCLInv() const final { return allBoundCLInv; }
 
   /*!
    * \brief Get the inviscid contribution to the drag coefficient.
    * \return Value of the drag coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CD_Inv() const final { return AllBound_CD_Inv; }
+  inline su2double GetAllBoundCDInv() const final { return allBoundCDInv; }
 
   /*!
    * \brief Get the inviscid contribution to the sideforce coefficient.
    * \return Value of the sideforce coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CSF_Inv() const final { return AllBound_CSF_Inv; }
+  inline su2double GetAllBoundCSFInv() const final { return allBoundCSFInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CEff_Inv() const final { return AllBound_CEff_Inv; }
+  inline su2double GetAllBoundCEffInv() const final { return allBoundCEffInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CMx_Inv() const final { return AllBound_CMx_Inv; }
+  inline su2double GetAllBoundCMxInv() const final { return allBoundCMxInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CMy_Inv() const final { return AllBound_CMy_Inv; }
+  inline su2double GetAllBoundCMyInv() const final { return allBoundCMyInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CMz_Inv() const final { return AllBound_CMz_Inv; }
+  inline su2double GetAllBoundCMzInv() const final { return allBoundCMzInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CFx_Inv() const final { return AllBound_CFx_Inv; }
+  inline su2double GetAllBoundCFxInv() const final { return allBoundCFxInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CFy_Inv() const final { return AllBound_CFy_Inv; }
+  inline su2double GetAllBoundCFyInv() const final { return allBoundCFyInv; }
 
   /*!
    * \brief Get the inviscid contribution to the efficiency coefficient.
    * \return Value of the efficiency coefficient (inviscid contribution).
    */
-  inline su2double GetAllBound_CFz_Inv() const final { return AllBound_CFz_Inv; }
+  inline su2double GetAllBoundCFzInv() const final { return allBoundCFzInv; }
 
 protected:
 
@@ -1249,7 +1249,7 @@ protected:
    * \param[in] timeLevel - The time level for which the communication must be
                             initiated.
    */
-  void Initiate_MPI_Communication(CConfig *config,
+  void InitiateMPICommunication(CConfig *config,
                                   const unsigned short timeLevel);
 
   /*!
@@ -1259,7 +1259,7 @@ protected:
    * \param[in] timeLevel - The time level for which the reverse communication
                             must be initiated.
    */
-  void Initiate_MPI_ReverseCommunication(CConfig *config,
+  void InitiateMPIReverseCommunication(CConfig *config,
                                          const unsigned short timeLevel);
 
   /*!
@@ -1270,7 +1270,7 @@ protected:
    * \param[in] commMustBeCompleted - Whether or not the communication must be completed.
    * \return  Whether or not the communication has been completed.
    */
-  bool Complete_MPI_Communication(CConfig *config,
+  bool CompleteMPICommunication(CConfig *config,
                                   const unsigned short timeLevel,
                                   const bool commMustBeCompleted);
 
@@ -1283,7 +1283,7 @@ protected:
    * \param[in] commMustBeCompleted - Whether or not the communication must be completed.
    * \return  Whether or not the communication has been completed.
    */
-  bool Complete_MPI_ReverseCommunication(CConfig *config,
+  bool CompleteMPIReverseCommunication(CConfig *config,
                                          const unsigned short timeLevel,
                                          const bool commMustBeCompleted);
 
@@ -1292,7 +1292,7 @@ protected:
    * \param[in]  config       - Definition of the particular problem.
    * \param[in]  nFaceSimul   - Number of faces that are treated simultaneously
                                 to improve performance.
-   * \param[in]  NPad         - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad         - Value of the padding parameter to obtain optimal
                                 performance in the gemm computations.
    * \param[in]  nPoints      - Number of points per face for which the fluxes
                                 must be computed.
@@ -1305,7 +1305,7 @@ protected:
    */
   void ComputeInviscidFluxesFace(CConfig              *config,
                                  const unsigned short nFaceSimul,
-                                 const unsigned short NPad,
+                                 const unsigned short nPad,
                                  const unsigned long  nPoints,
                                  const su2double      *normalsFace[],
                                  const su2double      *gridVelsFace[],
@@ -1322,7 +1322,7 @@ protected:
                             the inviscid fluxes should be computed.
    * \param[in]  lEnd     - End index (not included) in matchingInternalFaces
                             for which the inviscid fluxes should be computed.
-   * \param[in]  NPad     - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad     - Value of the padding parameter to obtain optimal
                             performance in the gemm computations.
    * \param[out] solIntL  - Solution in the left state of the integration points.
    * \param[out] solIntR  - Solution in the right state of the integration points.
@@ -1332,7 +1332,7 @@ protected:
   void InviscidFluxesInternalMatchingFace(CConfig              *config,
                                           const unsigned long  lBeg,
                                           const unsigned long  lEnd,
-                                          const unsigned short NPad,
+                                          const unsigned short nPad,
                                           su2double            *solIntL,
                                           su2double            *solIntR,
                                           su2double            *fluxes,
@@ -1342,7 +1342,7 @@ protected:
    * \param[in]  config     - Definition of the particular problem.
    * \param[in]  nFaceSimul - Number of faces that are treated simultaneously
                               to improve performance.
-   * \param[in]  NPad       - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad       - Value of the padding parameter to obtain optimal
                               performance in the gemm computations.
    * \param[in]  surfElem   - Surface boundary elements for which the left state must be computed.
    * \param[out] solFace    - Temporary storage for the solution in the DOFs.
@@ -1350,7 +1350,7 @@ protected:
    */
   void LeftStatesIntegrationPointsBoundaryFace(CConfig                  *config,
                                                const unsigned short     nFaceSimul,
-                                               const unsigned short     NPad,
+                                               const unsigned short     nPad,
                                                const CSurfaceElementFEM *surfElem,
                                                su2double                *solFace,
                                                su2double                *solIntL);
@@ -1361,16 +1361,16 @@ protected:
    * \param[in]  config     - Definition of the particular problem.
    * \param[in]  nFaceSimul - Number of faces that are treated simultaneously
                               to improve performance.
-   * \param[in]  NPad       - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad       - Value of the padding parameter to obtain optimal
                               performance in the gemm computations.
    * \param[in]  surfElem   - Surface boundary elements for which the left state must
                               be computed.
    * \param[in]  solIntL    - Left states in the integration points of the face.
    * \param[out] solIntR    - Right states in the integration points of the face.
    */
-  void BoundaryStates_Euler_Wall(CConfig                  *config,
+  void BoundaryStatesEulerWall(CConfig                  *config,
                                  const unsigned short     nFaceSimul,
-                                 const unsigned short     NPad,
+                                 const unsigned short     nPad,
                                  const CSurfaceElementFEM *surfElem,
                                  const su2double          *solIntL,
                                  su2double                *solIntR);
@@ -1381,18 +1381,18 @@ protected:
    * \param[in]  config     - Definition of the particular problem.
    * \param[in]  nFaceSimul - Number of fused faces, i.e. the number of faces
                               that are treated simultaneously to improve performance.
-   * \param[in]  NPad       - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad       - Value of the padding parameter to obtain optimal
                               performance in the gemm computations.
    * \param[in]  surfElem   - Surface boundary element for which the left state must be computed.
-   * \param[in]  val_marker - Surface marker where the boundary condition is applied.
+   * \param[in]  marker - Surface marker where the boundary condition is applied.
    * \param[in]  solIntL    - Left states in the integration points of the face.
    * \param[out] solIntR    - Right states in the integration points of the face.
    */
-  void BoundaryStates_Inlet(CConfig                  *config,
+  void BoundaryStatesInlet(CConfig                  *config,
                             const unsigned short     nFaceSimul,
-                            const unsigned short     NPad,
+                            const unsigned short     nPad,
                             const CSurfaceElementFEM *surfElem,
-                            unsigned short           val_marker,
+                            unsigned short           marker,
                             const su2double          *solIntL,
                             su2double                *solIntR);
 
@@ -1402,18 +1402,18 @@ protected:
    * \param[in]  config     - Definition of the particular problem.
    * \param[in]  nFaceSimul - Number of fused faces, i.e. the number of faces
                               that are treated simultaneously to improve performance.
-   * \param[in]  NPad       - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad       - Value of the padding parameter to obtain optimal
                               performance in the gemm computations.
    * \param[in]  surfElem   - Surface boundary element for which the left state must be computed.
-   * \param[in]  val_marker - Surface marker where the boundary condition is applied.
+   * \param[in]  marker - Surface marker where the boundary condition is applied.
    * \param[in]  solIntL    - Left states in the integration points of the face.
    * \param[out] solIntR    - Right states in the integration points of the face.
    */
-  void BoundaryStates_Outlet(CConfig                  *config,
+  void BoundaryStatesOutlet(CConfig                  *config,
                              const unsigned short     nFaceSimul,
-                             const unsigned short     NPad,
+                             const unsigned short     nPad,
                              const CSurfaceElementFEM *surfElem,
-                             unsigned short           val_marker,
+                             unsigned short           marker,
                              const su2double          *solIntL,
                              su2double                *solIntR);
 
@@ -1423,18 +1423,18 @@ protected:
    * \param[in]  config     - Definition of the particular problem.
    * \param[in]  nFaceSimul - Number of fused faces, i.e. the number of faces
                               that are treated simultaneously to improve performance.
-   * \param[in]  NPad       - Value of the padding parameter to obtain optimal
+   * \param[in]  nPad       - Value of the padding parameter to obtain optimal
                               performance in the gemm computations.
    * \param[in]  surfElem   - Surface boundary element for which the left state must be computed.
-   * \param[in]  val_marker - Surface marker where the boundary condition is applied.
+   * \param[in]  marker - Surface marker where the boundary condition is applied.
    * \param[in]  solIntL    - Left states in the integration points of the face.
    * \param[out] solIntR    - Right states in the integration points of the face.
    */
-  void BoundaryStates_Riemann(CConfig                  *config,
+  void BoundaryStatesRiemann(CConfig                  *config,
                               const unsigned short     nFaceSimul,
-                              const unsigned short     NPad,
+                              const unsigned short     nPad,
                               const CSurfaceElementFEM *surfElem,
-                              unsigned short           val_marker,
+                              unsigned short           marker,
                               const su2double          *solIntL,
                               su2double                *solIntR);
 private:
@@ -1449,18 +1449,18 @@ private:
    * \param[in]  sol     - Solution for which the residual must be computed.
    * \param[in]  nSimul  - Number of entities (typically time integration points)
                            that are treated simultaneously.
-   * \param[in]  NPad    - Padded N value in the matrix multiplications to
+   * \param[in]  nPad    - Padded N value in the matrix multiplications to
                            obtain better performance. The solution sol is stored
                            with this padded value to avoid a memcpy.
    * \param[out] res     - Residual of the spatial DOFs to be computed by this
                            function.
    * \param[out] work    - Work array.
    */
-  virtual void ADER_DG_AliasedPredictorResidual_2D(CConfig              *config,
+  virtual void ADERDGAliasedPredictorResidual2D(CConfig              *config,
                                                    CVolumeElementFEM    *elem,
                                                    const su2double      *sol,
                                                    const unsigned short nSimul,
-                                                   const unsigned short NPad,
+                                                   const unsigned short nPad,
                                                    su2double            *res,
                                                    su2double            *work);
 
@@ -1474,18 +1474,18 @@ private:
    * \param[in]  sol     - Solution for which the residual must be computed.
    * \param[in]  nSimul  - Number of entities (typically time integration points)
                            that are treated simultaneously.
-   * \param[in]  NPad    - Padded N value in the matrix multiplications to
+   * \param[in]  nPad    - Padded N value in the matrix multiplications to
                            obtain better performance. The solution sol is stored
                            with this padded value to avoid a memcpy.
    * \param[out] res     - Residual of the spatial DOFs to be computed by this
                            function.
    * \param[out] work    - Work array.
    */
-  virtual void ADER_DG_AliasedPredictorResidual_3D(CConfig              *config,
+  virtual void ADERDGAliasedPredictorResidual3D(CConfig              *config,
                                                    CVolumeElementFEM    *elem,
                                                    const su2double      *sol,
                                                    const unsigned short nSimul,
-                                                   const unsigned short NPad,
+                                                   const unsigned short nPad,
                                                    su2double            *res,
                                                    su2double            *work);
 
@@ -1499,18 +1499,18 @@ private:
    * \param[in]  sol     - Solution for which the residual must be computed.
    * \param[in]  nSimul  - Number of entities (typically time integration points)
                            that are treated simultaneously.
-   * \param[in]  NPad    - Padded N value in the matrix multiplications to
+   * \param[in]  nPad    - Padded N value in the matrix multiplications to
                            obtain better performance. The solution sol is stored
                            with this padded value to avoid a memcpy.
    * \param[out] res     - Residual of the spatial DOFs to be computed by this
                            function.
    * \param[out] work    - Work array.
    */
-  virtual void ADER_DG_NonAliasedPredictorResidual_2D(CConfig              *config,
+  virtual void ADERDGNonAliasedPredictorResidual2D(CConfig              *config,
                                                       CVolumeElementFEM    *elem,
                                                       const su2double      *sol,
                                                       const unsigned short nSimul,
-                                                      const unsigned short NPad,
+                                                      const unsigned short nPad,
                                                       su2double            *res,
                                                       su2double            *work);
 
@@ -1524,18 +1524,18 @@ private:
    * \param[in]  sol     - Solution for which the residual must be computed.
    * \param[in]  nSimul  - Number of entities (typically time integration points)
                            that are treated simultaneously.
-   * \param[in]  NPad    - Padded N value in the matrix multiplications to
+   * \param[in]  nPad    - Padded N value in the matrix multiplications to
                            obtain better performance. The solution sol is stored
                            with this padded value to avoid a memcpy.
    * \param[out] res     - Residual of the spatial DOFs to be computed by this
                            function.
    * \param[out] work    - Work array.
    */
-  virtual void ADER_DG_NonAliasedPredictorResidual_3D(CConfig              *config,
+  virtual void ADERDGNonAliasedPredictorResidual3D(CConfig              *config,
                                                       CVolumeElementFEM    *elem,
                                                       const su2double      *sol,
                                                       const unsigned short nSimul,
-                                                      const unsigned short NPad,
+                                                      const unsigned short nPad,
                                                       su2double            *res,
                                                       su2double            *work);
 
@@ -1545,7 +1545,7 @@ private:
    * \param[in] DGGeometry - Geometrical definition of the DG problem.
    * \param[in] config     - Definition of the particular problem.
    */
-  void DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
+  void DetermineGraphDOFs(const CMeshFEM *femGeometry,
                           CConfig        *config);
 
   /*!
@@ -1554,7 +1554,7 @@ private:
    * \param[in] DGGeometry     - Geometrical definition of the DG problem.
    * \param[in] colorLocalDOFs - Color of the locally stored DOFs.
    */
-  void MetaDataJacobianComputation(const CMeshFEM    *FEMGeometry,
+  void MetaDataJacobianComputation(const CMeshFEM    *femGeometry,
                                    const vector<int> &colorLocalDOFs);
 
   /*!
@@ -1570,7 +1570,7 @@ private:
    * \param[in] DGGeometry - Geometrical definition of the DG problem.
    * \param[in] config     - Definition of the particular problem.
    */
-  void Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
+  void PrepareMPICommunication(const CMeshFEM *femGeometry,
                                  CConfig *config);
 
   /*!
@@ -1605,9 +1605,9 @@ private:
    * \param[in]     config        - Definition of the particular problem.
    * \param[in]     nFaceSimul    - Number of faces that are treated simultaneously
                                     to improve performance.
-   * \param[in]     NPad          - Value of the padding parameter to obtain optimal
+   * \param[in]     nPad          - Value of the padding parameter to obtain optimal
                                     performance in the gemm computations.
-   * \param[in]     conv_numerics - Description of the numerical method.
+   * \param[in]     convNumerics - Description of the numerical method.
    * \param[in]     surfElem      - Surface boundary element for which the
                                     contribution to the residual must be computed.
    * \param[in]     solInt0       - Solution in the integration points of side 0.
@@ -1623,8 +1623,8 @@ private:
    */
   void ResidualInviscidBoundaryFace(CConfig                  *config,
                                     const unsigned short     nFaceSimul,
-                                    const unsigned short     NPad,
-                                    CNumerics                *conv_numerics,
+                                    const unsigned short     nPad,
+                                    CNumerics                *convNumerics,
                                     const CSurfaceElementFEM *surfElem,
                                     su2double                *solInt0,
                                     su2double                *solInt1,
@@ -1651,7 +1651,7 @@ protected:
                               elements can be mapped.
    * \param[out] llEnd      - Actual number of elements/faces that are treated
                               simultaneously, llEnd = lEnd - l.
-   * \param[out] NPad       - Actual padded N value in the gemm computations for
+   * \param[out] nPad       - Actual padded N value in the gemm computations for
                               this chunk of elements.
    */
   template <class TElemType>
@@ -1663,7 +1663,7 @@ protected:
                            unsigned long        &lEnd,
                            unsigned short       &ind,
                            unsigned short       &llEnd,
-                           unsigned short       &NPad) {
+                           unsigned short       &nPad) {
 
     /* Determine the end index for this chunk of elements that must be
        treated simulaneously. The elements of this chunk must have the
@@ -1678,7 +1678,7 @@ protected:
     /* Store the number of elements that are treated simultaneously in this chunk
        in llEnd and determine the padded N value in the gemm computations. */
     llEnd = lEnd - l;
-    NPad  = llEnd*nVar;
-    if( NPad%nPadMin ) NPad += nPadMin - (NPad%nPadMin);
+    nPad  = llEnd*nVar;
+    if( nPad%nPadMin ) nPad += nPadMin - (nPad%nPadMin);
   }
 };

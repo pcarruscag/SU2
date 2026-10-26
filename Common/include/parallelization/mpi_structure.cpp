@@ -30,28 +30,28 @@
 
 /* Initialise the MPI Communicator Rank, Size, and default MPI Communicator */
 #ifdef HAVE_MPI
-int CBaseMPIWrapper::Rank = 0;
-int CBaseMPIWrapper::Size = 1;
+int CBaseMPIWrapper::rank = 0;
+int CBaseMPIWrapper::size = 1;
 CBaseMPIWrapper::Comm CBaseMPIWrapper::currentComm = MPI_COMM_WORLD;
 #else
 template <typename ScalarType>
-int CBaseMPIWrapper<ScalarType>::Rank = 0;
+int CBaseMPIWrapper<ScalarType>::rank = 0;
 
 template <typename ScalarType>
-int CBaseMPIWrapper<ScalarType>::Size = 1;
+int CBaseMPIWrapper<ScalarType>::size = 1;
 
 template <typename ScalarType>
 typename CBaseMPIWrapper<ScalarType>::Comm CBaseMPIWrapper<ScalarType>::currentComm = 0;  // dummy value
 #endif
 
 #ifdef HAVE_MPI
-int CBaseMPIWrapper::MinRankError;
+int CBaseMPIWrapper::minRankError;
 bool CBaseMPIWrapper::winMinRankErrorInUse = false;
 CBaseMPIWrapper::Win CBaseMPIWrapper::winMinRankError;
 
-void CBaseMPIWrapper::Error(const std::string& ErrorMsg, const std::string& FunctionName) {
+void CBaseMPIWrapper::Error(const std::string& errorMsg, const std::string& functionName) {
   /* Set MinRankError to Rank, as the error message is called on this rank. */
-  MinRankError = Rank;
+  minRankError = rank;
   int flag = 0;
 
 #if MPI_VERSION >= 3
@@ -81,40 +81,40 @@ void CBaseMPIWrapper::Error(const std::string& ErrorMsg, const std::string& Func
   if (flag) {
     /* The barrier is completed and hence the error call is collective.
        Set MinRankError to 0. */
-    MinRankError = 0;
+    minRankError = 0;
   } else {
     /* The error call is not collective and the minimum rank must be
        determined by one sided communication. Loop over the lower numbered
        ranks to check if they participate in the error message. */
-    for (int i = 0; i < Rank; ++i) {
-      int MinRankErrorOther;
+    for (int i = 0; i < rank; ++i) {
+      int minRankErrorOther;
       MPI_Win_lock(MPI_LOCK_SHARED, i, 0, winMinRankError);
-      MPI_Get(&MinRankErrorOther, 1, MPI_INT, i, 0, 1, MPI_INT, winMinRankError);
+      MPI_Get(&minRankErrorOther, 1, MPI_INT, i, 0, 1, MPI_INT, winMinRankError);
       MPI_Win_unlock(i, winMinRankError);
 
-      if (MinRankErrorOther < MinRankError) {
-        MinRankError = MinRankErrorOther;
+      if (minRankErrorOther < minRankError) {
+        minRankError = minRankErrorOther;
         break;
       }
     }
   }
 
   /* Check if this rank must write the error message and do so. */
-  if (Rank == MinRankError) {
+  if (rank == minRankError) {
     std::cout << std::endl << std::endl;
-    std::cout << "Error in \"" << FunctionName << "\": " << std::endl;
+    std::cout << "Error in \"" << functionName << "\": " << std::endl;
     std::cout << "-------------------------------------------------------------------------" << std::endl;
-    std::cout << ErrorMsg << std::endl;
+    std::cout << errorMsg << std::endl;
     std::cout << "------------------------------ Error Exit -------------------------------" << std::endl;
     std::cout << std::endl << std::endl;
   }
   Abort(currentComm, EXIT_FAILURE);
 }
 
-void CBaseMPIWrapper::CopyData(const void* sendbuf, void* recvbuf, int size, Datatype datatype, int recvshift,
+void CBaseMPIWrapper::CopyData(const void* sendbuf, void* recvbuf, int valSize, Datatype datatype, int recvshift,
                                int sendshift) {
   if (datatype == MPI_DOUBLE) {
-    for (int i = 0; i < size; i++) {
+    for (int i = 0; i < valSize; i++) {
       static_cast<su2double*>(recvbuf)[i + recvshift] = static_cast<const su2double*>(sendbuf)[i + sendshift];
     }
   } else {
@@ -122,14 +122,14 @@ void CBaseMPIWrapper::CopyData(const void* sendbuf, void* recvbuf, int size, Dat
     MPI_Type_size(datatype, &scalarsize);
     const char* src = static_cast<const char*>(sendbuf) + sendshift * static_cast<size_t>(scalarsize);
     char* dest = static_cast<char*>(recvbuf) + recvshift * static_cast<size_t>(scalarsize);
-    std::memcpy(static_cast<void*>(dest), static_cast<const void*>(src), size * static_cast<size_t>(scalarsize));
+    std::memcpy(static_cast<void*>(dest), static_cast<const void*>(src), valSize * static_cast<size_t>(scalarsize));
   }
 }
 #else  // HAVE_MPI
 
 template <typename ScalarType>
 void CBaseMPIWrapper<ScalarType>::Error(const std::string& ErrorMsg, const std::string& FunctionName) {
-  if (Rank == 0) {
+  if (rank == 0) {
     std::cout << std::endl << std::endl;
     std::cout << "Error in \"" << FunctionName << "\": " << std::endl;
     std::cout << "-------------------------------------------------------------------------" << std::endl;
@@ -141,42 +141,42 @@ void CBaseMPIWrapper<ScalarType>::Error(const std::string& ErrorMsg, const std::
 }
 
 template <typename ScalarType>
-void CBaseMPIWrapper<ScalarType>::CopyData(const void* sendbuf, void* recvbuf, int size, Datatype datatype,
+void CBaseMPIWrapper<ScalarType>::CopyData(const void* sendbuf, void* recvbuf, int valSize, Datatype datatype,
                                            int recvshift, int sendshift) {
   switch (datatype) {
     case MPI_DOUBLE:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<ScalarType*>(recvbuf)[i + recvshift] = static_cast<const ScalarType*>(sendbuf)[i + sendshift];
       }
       break;
     case MPI_UNSIGNED_LONG:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<unsigned long*>(recvbuf)[i + recvshift] = static_cast<const unsigned long*>(sendbuf)[i + sendshift];
       }
       break;
     case MPI_LONG:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<long*>(recvbuf)[i + recvshift] = static_cast<const long*>(sendbuf)[i + sendshift];
       }
       break;
     case MPI_UNSIGNED_SHORT:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<unsigned short*>(recvbuf)[i + recvshift] =
             static_cast<const unsigned short*>(sendbuf)[i + sendshift];
       }
       break;
     case MPI_CHAR:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<char*>(recvbuf)[i + recvshift] = static_cast<const char*>(sendbuf)[i + sendshift];
       }
       break;
     case MPI_SHORT:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<short*>(recvbuf)[i + recvshift] = static_cast<const short*>(sendbuf)[i + sendshift];
       }
       break;
     case MPI_INT:
-      for (int i = 0; i < size; i++) {
+      for (int i = 0; i < valSize; i++) {
         static_cast<int*>(recvbuf)[i + recvshift] = static_cast<const int*>(sendbuf)[i + sendshift];
       }
       break;

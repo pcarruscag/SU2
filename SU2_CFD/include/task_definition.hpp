@@ -46,7 +46,7 @@ public:
   /*!
    * \brief Enumerated type, which defines the tasks to be carried out.
    */
-  enum SOLVER_TASK {
+  enum SolverTask {
     NO_TASK                                           =  0,   /*!< \brief Default value used for checking. */
     ADER_PREDICTOR_STEP_COMM_ELEMENTS                 =  1,   /*!< \brief ADER predictor step for elements whose solution must be communicated. */
     ADER_PREDICTOR_STEP_INTERNAL_ELEMENTS             =  2,   /*!< \brief ADER predictor step for internal elements. */
@@ -71,7 +71,7 @@ public:
     ADER_UPDATE_SOLUTION                              = 21    /*!< \brief Update the solution for the ADER scheme. */
   };
 
-  SOLVER_TASK    task;                  /*!< \brief Task to be carried out. */
+  SolverTask    task;                  /*!< \brief Task to be carried out. */
   unsigned short timeLevel;             /*!< \brief Time level of the task to be carried out. */
   unsigned short intPointADER;          /*!< \brief Time integration point for ADER, if relevant for the task. */
   bool           secondPartTimeIntADER; /*!< \brief Whether or not this is the second part of the time interval for elements
@@ -87,21 +87,21 @@ public:
   /*!
    * \brief Alternative constructor of the class, which initializes the member
             variables to the given arguments.
-   * \param[in] val_task                - Task to be set.
-   * \param[in] val_timeLevel           - Time level to be set.
-   * \param[in] val_ind0MustBeCompleted - Completed index to be set, defaulted to -1.
-   * \param[in] val_ind1MustBeCompleted - Completed index to be set, defaulted to -1.
-   * \param[in] val_ind2MustBeCompleted - Completed index to be set, defaulted to -1.
-   * \param[in] val_ind3MustBeCompleted - Completed index to be set, defaulted to -1.
-   * \param[in] val_ind4MustBeCompleted - Completed index to be set, defaulted to -1.
+   * \param[in] valTask                - Task to be set.
+   * \param[in] valTimeLevel           - Time level to be set.
+   * \param[in] ind0MustBeCompleted - Completed index to be set, defaulted to -1.
+   * \param[in] ind1MustBeCompleted - Completed index to be set, defaulted to -1.
+   * \param[in] ind2MustBeCompleted - Completed index to be set, defaulted to -1.
+   * \param[in] ind3MustBeCompleted - Completed index to be set, defaulted to -1.
+   * \param[in] ind4MustBeCompleted - Completed index to be set, defaulted to -1.
    */
-  CTaskDefinition(SOLVER_TASK    val_task,
-                  unsigned short val_timeLevel,
-                  int            val_ind0MustBeCompleted = -1,
-                  int            val_ind1MustBeCompleted = -1,
-                  int            val_ind2MustBeCompleted = -1,
-                  int            val_ind3MustBeCompleted = -1,
-                  int            val_ind4MustBeCompleted = -1);
+  CTaskDefinition(SolverTask    valTask,
+                  unsigned short valTimeLevel,
+                  int            ind0MustBeCompleted = -1,
+                  int            ind1MustBeCompleted = -1,
+                  int            ind2MustBeCompleted = -1,
+                  int            ind3MustBeCompleted = -1,
+                  int            ind4MustBeCompleted = -1);
 
   /*!
    * \brief Destructor of the class.

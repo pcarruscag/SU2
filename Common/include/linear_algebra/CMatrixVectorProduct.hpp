@@ -76,13 +76,13 @@ class CSysMatrixVectorProduct final : public CMatrixVectorProduct<ScalarType> {
  public:
   /*!
    * \brief constructor of the class
-   * \param[in] matrix_ref - matrix reference that will be used to define the products
-   * \param[in] geometry_ref - geometry associated with the problem
-   * \param[in] config_ref - config of the problem
+   * \param[in] matrixRef - matrix reference that will be used to define the products
+   * \param[in] geometryRef - geometry associated with the problem
+   * \param[in] configRef - config of the problem
    */
-  inline CSysMatrixVectorProduct(const CSysMatrix<ScalarType>& matrix_ref, CGeometry* geometry_ref,
-                                 const CConfig* config_ref)
-      : matrix(matrix_ref), geometry(geometry_ref), config(config_ref) {
+  inline CSysMatrixVectorProduct(const CSysMatrix<ScalarType>& matrixRef, CGeometry* geometryRef,
+                                 const CConfig* configRef)
+      : matrix(matrixRef), geometry(geometryRef), config(configRef) {
     /*--- The matrix does not change while this object lives, so it crosses the bus once,
      * here. The vectors are uploaded by CSysSolve, see HandleTemporariesIn. ---*/
 #ifdef SU2_ENABLE_CUDA_KERNELS

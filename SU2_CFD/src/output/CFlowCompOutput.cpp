@@ -32,16 +32,16 @@
 
 CFlowCompOutput::CFlowCompOutput(const CConfig *config, unsigned short nDim) : CFlowOutput(config, nDim, false) {
 
-  turb_model = config->GetKind_Turb_Model();
+  turbModel = config->GetKindTurbModel();
 
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0){
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
   if (nRequestedScreenFields == 0){
-    if (config->GetTime_Domain()) requestedScreenFields.emplace_back("TIME_ITER");
+    if (config->GetTimeDomain()) requestedScreenFields.emplace_back("TIME_ITER");
     if (multiZone) requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     requestedScreenFields.emplace_back("RMS_DENSITY");
@@ -71,28 +71,28 @@ CFlowCompOutput::CFlowCompOutput(const CConfig *config, unsigned short nDim) : C
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetVolume_FileName();
+  volumeFilename = config->GetVolumeFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfCoeff_FileName();
+  surfaceFilename = config->GetSurfCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_FileName();
+  restartFilename = config->GetRestartFileName();
 
   /*--- Set the default convergence field --- */
 
   if (convFields.empty() ) convFields.emplace_back("RMS_DENSITY");
 
-  if (config->GetFixed_CL_Mode()) {
+  if (config->GetFixedCLMode()) {
     if (std::find(convFields.begin(), convFields.end(), "LIFT") != convFields.end()) {
       if (rank == MASTER_NODE)
         cout<<"  Fixed CL: Adding LIFT as Convergence Field to ensure convergence to target CL"<<endl;
       convFields.emplace_back("LIFT");
       newFunc.resize(convFields.size());
       oldFunc.resize(convFields.size());
-      cauchySerie.resize(convFields.size(), vector<su2double>(nCauchy_Elems, 0.0));
+      cauchySerie.resize(convFields.size(), vector<su2double>(nCauchyElems, 0.0));
     }
   }
 }
@@ -111,7 +111,7 @@ void CFlowCompOutput::SetHistoryOutputFields(CConfig *config){
   /// DESCRIPTION: Root-mean square residual of the energy.
   AddHistoryOutput("RMS_ENERGY",     "rms[RhoE]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the energy.", HistoryFieldType::RESIDUAL);
 
-  AddHistoryOutputFields_ScalarRMS_RES(config);
+  AddHistoryOutputFieldsScalarRMSRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: MAX_RES, DESCRIPTION: The maximum residuals of the SOLUTION variables.
@@ -126,7 +126,7 @@ void CFlowCompOutput::SetHistoryOutputFields(CConfig *config){
   /// DESCRIPTION: Maximum residual of the energy.
   AddHistoryOutput("MAX_ENERGY",     "max[RhoE]", ScreenOutputFormat::FIXED,   "MAX_RES", "Maximum residual of the energy.", HistoryFieldType::RESIDUAL);
 
-  AddHistoryOutputFields_ScalarMAX_RES(config);
+  AddHistoryOutputFieldsScalarMAXRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: BGS_RES, DESCRIPTION: The block Gauss Seidel residuals of the SOLUTION variables.
@@ -141,20 +141,20 @@ void CFlowCompOutput::SetHistoryOutputFields(CConfig *config){
   /// DESCRIPTION: Maximum residual of the energy.
   AddHistoryOutput("BGS_ENERGY",     "bgs[RhoE]", ScreenOutputFormat::FIXED,   "BGS_RES", "BGS residual of the energy.",  HistoryFieldType::RESIDUAL);
 
-  AddHistoryOutputFields_ScalarBGS_RES(config);
+  AddHistoryOutputFieldsScalarBGSRES(config);
   /// END_GROUP
 
-  vector<string> Marker_Monitoring;
-  for (unsigned short iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++){
-    Marker_Monitoring.push_back(config->GetMarker_Monitoring_TagBound(iMarker_Monitoring));
+  vector<string> markerMonitoring;
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++){
+    markerMonitoring.push_back(config->GetMarkerMonitoringTagBound(iMarkerMonitoring));
   }
 
-  if (config->GetAeroelastic_Simulation()) {
+  if (config->GetAeroelasticSimulation()) {
     /// BEGIN_GROUP: AEROELASTIC, DESCRIPTION: Aeroelastic plunge, pitch
     /// DESCRIPTION: Aeroelastic plunge
-    AddHistoryOutputPerSurface("PLUNGE", "plunge", ScreenOutputFormat::FIXED, "AEROELASTIC", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+    AddHistoryOutputPerSurface("PLUNGE", "plunge", ScreenOutputFormat::FIXED, "AEROELASTIC", markerMonitoring, HistoryFieldType::COEFFICIENT);
     /// DESCRIPTION: Aeroelastic pitch
-    AddHistoryOutputPerSurface("PITCH", "pitch", ScreenOutputFormat::FIXED, "AEROELASTIC", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+    AddHistoryOutputPerSurface("PITCH", "pitch", ScreenOutputFormat::FIXED, "AEROELASTIC", markerMonitoring, HistoryFieldType::COEFFICIENT);
     /// END_GROUP
   }
 
@@ -171,7 +171,7 @@ void CFlowCompOutput::SetHistoryOutputFields(CConfig *config){
   AddHistoryOutput("AVG_CFL", "Avg CFL", ScreenOutputFormat::SCIENTIFIC, "CFL_NUMBER", "Current average of the local CFL numbers");
 
   /// BEGIN_GROUP: FIXED_CL, DESCRIPTION: Relevant outputs for the Fixed CL mode
-  if (config->GetFixed_CL_Mode()){
+  if (config->GetFixedCLMode()){
     /// DESCRIPTION: Difference between current and target CL
     AddHistoryOutput("DELTA_CL", "Delta_CL", ScreenOutputFormat::SCIENTIFIC, "FIXED_CL", "Difference between Target CL and current CL", HistoryFieldType::COEFFICIENT);
     /// DESCRIPTION: Angle of attack before the most recent update
@@ -183,7 +183,7 @@ void CFlowCompOutput::SetHistoryOutputFields(CConfig *config){
   }
   /// END_GROUP
 
-  if (config->GetDeform_Mesh()){
+  if (config->GetDeformMesh()){
     AddHistoryOutput("DEFORM_MIN_VOLUME", "MinVolume", ScreenOutputFormat::SCIENTIFIC, "DEFORM", "Minimum volume in the mesh");
     AddHistoryOutput("DEFORM_MAX_VOLUME", "MaxVolume", ScreenOutputFormat::SCIENTIFIC, "DEFORM", "Maximum volume in the mesh");
     AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM", "Linear solver iterations for the mesh deformation");
@@ -246,7 +246,7 @@ void CFlowCompOutput::SetVolumeOutputFields(CConfig *config){
     AddVolumeOutput("VELOCITY-Z", "Velocity_z", "PRIMITIVE", "z-component of the velocity vector");
 
   // Datadriven fluid model
-  if(config->GetKind_FluidModel() == DATADRIVEN_FLUID){
+  if(config->GetKindFluidModel() == DATADRIVEN_FLUID){
     AddVolumeOutput("EXTRAPOLATION", "Extrapolation", "PRIMITIVE", "Density, energy outside data range");
     AddVolumeOutput("FLUIDMODEL_NEWTONITER", "nIter_Newton", "PRIMITIVE", "Number of iterations evaluated by the Newton solver");
     AddVolumeOutput("ENTROPY", "Entropy", "PRIMITIVE", "Fluid entropy value");
@@ -276,7 +276,7 @@ void CFlowCompOutput::SetVolumeOutputFields(CConfig *config){
 
   SetVolumeOutputFieldsScalarResidual(config);
 
-  if (config->GetKind_SlopeLimit_Flow() != LIMITER::NONE && config->GetKind_SlopeLimit_Flow() != LIMITER::VAN_ALBADA_EDGE) {
+  if (config->GetKindSlopeLimitFlow() != LIMITER::NONE && config->GetKindSlopeLimitFlow() != LIMITER::VAN_ALBADA_EDGE) {
     AddVolumeOutput("LIMITER_TEMPERATURE", "Limiter_Temperature", "LIMITER", "Limiter value of the temperature");
     AddVolumeOutput("LIMITER_VELOCITY-X", "Limiter_Velocity_x", "LIMITER", "Limiter value of the x-velocity");
     AddVolumeOutput("LIMITER_VELOCITY-Y", "Limiter_Velocity_y", "LIMITER", "Limiter value of the y-velocity");
@@ -288,7 +288,7 @@ void CFlowCompOutput::SetVolumeOutputFields(CConfig *config){
     AddVolumeOutput("LIMITER_ENTHALPY", "Limiter_Enthalpy", "LIMITER", "Limiter value of the enthalpy");
   }
 
-  if (config->GetKind_Upwind_Flow() == UPWIND::MSW) {
+  if (config->GetKindUpwindFlow() == UPWIND::MSW) {
     AddVolumeOutput("MSW_SENSOR", "MSW_Sensor", "LIMITER", "Value of sensor used to switch from SW to MSW");
   }
 
@@ -301,163 +301,163 @@ void CFlowCompOutput::SetVolumeOutputFields(CConfig *config){
   SetVolumeOutputFieldsScalarMisc(config);
 
   // Roe Low Dissipation
-  if (config->GetKind_RoeLowDiss() != NO_ROELOWDISS) {
+  if (config->GetKindRoeLowDiss() != NO_ROELOWDISS) {
     AddVolumeOutput("ROE_DISSIPATION", "Roe_Dissipation", "ROE_DISSIPATION", "Value of the Roe dissipation");
   }
 
   AddCommonFVMOutputs(config);
 
-  if (config->GetTime_Domain()) {
+  if (config->GetTimeDomain()) {
     SetTimeAveragedFields(config);
   }
 }
 
 void CFlowCompOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
 
-  const auto* Node_Flow = solver[FLOW_SOL]->GetNodes();
-  const CVariable* Node_Turb = nullptr;
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) Node_Turb = solver[TURB_SOL]->GetNodes();
-  auto* Node_Geo  = geometry->nodes;
+  const auto* nodeFlow = solver[FLOW_SOL]->GetNodes();
+  const CVariable* nodeTurb = nullptr;
+  if (config->GetKindTurbModel() != TurbModel::NONE) nodeTurb = solver[TURB_SOL]->GetNodes();
+  auto* nodeGeo  = geometry->nodes;
 
-  LoadCoordinates(Node_Geo->GetCoord(iPoint), iPoint);
+  LoadCoordinates(nodeGeo->GetCoord(iPoint), iPoint);
 
-  SetVolumeOutputValue("DENSITY",    iPoint, Node_Flow->GetSolution(iPoint, 0));
-  SetVolumeOutputValue("MOMENTUM-X", iPoint, Node_Flow->GetSolution(iPoint, 1));
-  SetVolumeOutputValue("MOMENTUM-Y", iPoint, Node_Flow->GetSolution(iPoint, 2));
+  SetVolumeOutputValue("DENSITY",    iPoint, nodeFlow->GetSolution(iPoint, 0));
+  SetVolumeOutputValue("MOMENTUM-X", iPoint, nodeFlow->GetSolution(iPoint, 1));
+  SetVolumeOutputValue("MOMENTUM-Y", iPoint, nodeFlow->GetSolution(iPoint, 2));
   if (nDim == 3){
-    SetVolumeOutputValue("MOMENTUM-Z", iPoint, Node_Flow->GetSolution(iPoint, 3));
-    SetVolumeOutputValue("ENERGY",     iPoint, Node_Flow->GetSolution(iPoint, 4));
+    SetVolumeOutputValue("MOMENTUM-Z", iPoint, nodeFlow->GetSolution(iPoint, 3));
+    SetVolumeOutputValue("ENERGY",     iPoint, nodeFlow->GetSolution(iPoint, 4));
   } else {
-    SetVolumeOutputValue("ENERGY",     iPoint, Node_Flow->GetSolution(iPoint, 3));
+    SetVolumeOutputValue("ENERGY",     iPoint, nodeFlow->GetSolution(iPoint, 3));
   }
 
   if (gridMovement){
-    SetVolumeOutputValue("GRID_VELOCITY-X", iPoint, Node_Geo->GetGridVel(iPoint)[0]);
-    SetVolumeOutputValue("GRID_VELOCITY-Y", iPoint, Node_Geo->GetGridVel(iPoint)[1]);
+    SetVolumeOutputValue("GRID_VELOCITY-X", iPoint, nodeGeo->GetGridVel(iPoint)[0]);
+    SetVolumeOutputValue("GRID_VELOCITY-Y", iPoint, nodeGeo->GetGridVel(iPoint)[1]);
     if (nDim == 3)
-      SetVolumeOutputValue("GRID_VELOCITY-Z", iPoint, Node_Geo->GetGridVel(iPoint)[2]);
+      SetVolumeOutputValue("GRID_VELOCITY-Z", iPoint, nodeGeo->GetGridVel(iPoint)[2]);
   }
 
-  SetVolumeOutputValue("PRESSURE", iPoint, Node_Flow->GetPressure(iPoint));
-  SetVolumeOutputValue("TEMPERATURE", iPoint, Node_Flow->GetTemperature(iPoint));
-  SetVolumeOutputValue("MACH", iPoint, sqrt(Node_Flow->GetVelocity2(iPoint))/Node_Flow->GetSoundSpeed(iPoint));
+  SetVolumeOutputValue("PRESSURE", iPoint, nodeFlow->GetPressure(iPoint));
+  SetVolumeOutputValue("TEMPERATURE", iPoint, nodeFlow->GetTemperature(iPoint));
+  SetVolumeOutputValue("MACH", iPoint, sqrt(nodeFlow->GetVelocity2(iPoint))/nodeFlow->GetSoundSpeed(iPoint));
 
   const su2double factor = solver[FLOW_SOL]->GetReferenceDynamicPressure();
-  SetVolumeOutputValue("PRESSURE_COEFF", iPoint, (Node_Flow->GetPressure(iPoint) - solver[FLOW_SOL]->GetPressure_Inf())/factor);
-  SetVolumeOutputValue("VELOCITY-X", iPoint, Node_Flow->GetVelocity(iPoint, 0));
-  SetVolumeOutputValue("VELOCITY-Y", iPoint, Node_Flow->GetVelocity(iPoint, 1));
+  SetVolumeOutputValue("PRESSURE_COEFF", iPoint, (nodeFlow->GetPressure(iPoint) - solver[FLOW_SOL]->GetPressureInf())/factor);
+  SetVolumeOutputValue("VELOCITY-X", iPoint, nodeFlow->GetVelocity(iPoint, 0));
+  SetVolumeOutputValue("VELOCITY-Y", iPoint, nodeFlow->GetVelocity(iPoint, 1));
   if (nDim == 3){
-    SetVolumeOutputValue("VELOCITY-Z", iPoint, Node_Flow->GetVelocity(iPoint, 2));
+    SetVolumeOutputValue("VELOCITY-Z", iPoint, nodeFlow->GetVelocity(iPoint, 2));
   }
 
-  if(config->GetKind_FluidModel() == DATADRIVEN_FLUID){
-    SetVolumeOutputValue("EXTRAPOLATION", iPoint, Node_Flow->GetDataExtrapolation(iPoint));
-    SetVolumeOutputValue("FLUIDMODEL_NEWTONITER", iPoint, Node_Flow->GetNewtonSolverIterations(iPoint));
-    SetVolumeOutputValue("ENTROPY", iPoint, Node_Flow->GetEntropy(iPoint));
+  if(config->GetKindFluidModel() == DATADRIVEN_FLUID){
+    SetVolumeOutputValue("EXTRAPOLATION", iPoint, nodeFlow->GetDataExtrapolation(iPoint));
+    SetVolumeOutputValue("FLUIDMODEL_NEWTONITER", iPoint, nodeFlow->GetNewtonSolverIterations(iPoint));
+    SetVolumeOutputValue("ENTROPY", iPoint, nodeFlow->GetEntropy(iPoint));
   }
 
-  if (config->GetKind_Solver() == MAIN_SOLVER::RANS || config->GetKind_Solver() == MAIN_SOLVER::NAVIER_STOKES){
-    SetVolumeOutputValue("LAMINAR_VISCOSITY", iPoint, Node_Flow->GetLaminarViscosity(iPoint));
+  if (config->GetKindSolver() == MainSolver::RANS || config->GetKindSolver() == MainSolver::NAVIER_STOKES){
+    SetVolumeOutputValue("LAMINAR_VISCOSITY", iPoint, nodeFlow->GetLaminarViscosity(iPoint));
   }
 
-  SetVolumeOutputValue("RES_DENSITY", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, 0));
-  SetVolumeOutputValue("RES_MOMENTUM-X", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, 1));
-  SetVolumeOutputValue("RES_MOMENTUM-Y", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, 2));
+  SetVolumeOutputValue("RES_DENSITY", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, 0));
+  SetVolumeOutputValue("RES_MOMENTUM-X", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, 1));
+  SetVolumeOutputValue("RES_MOMENTUM-Y", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, 2));
   if (nDim == 3){
-    SetVolumeOutputValue("RES_MOMENTUM-Z", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, 3));
-    SetVolumeOutputValue("RES_ENERGY", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, 4));
+    SetVolumeOutputValue("RES_MOMENTUM-Z", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, 3));
+    SetVolumeOutputValue("RES_ENERGY", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, 4));
   } else {
-    SetVolumeOutputValue("RES_ENERGY", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, 3));
+    SetVolumeOutputValue("RES_ENERGY", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, 3));
   }
 
-  if (config->GetKind_SlopeLimit_Flow() != LIMITER::NONE && config->GetKind_SlopeLimit_Flow() != LIMITER::VAN_ALBADA_EDGE) {
-    SetVolumeOutputValue("LIMITER_TEMPERATURE", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 0));
-    SetVolumeOutputValue("LIMITER_VELOCITY-X", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 1));
-    SetVolumeOutputValue("LIMITER_VELOCITY-Y", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 2));
+  if (config->GetKindSlopeLimitFlow() != LIMITER::NONE && config->GetKindSlopeLimitFlow() != LIMITER::VAN_ALBADA_EDGE) {
+    SetVolumeOutputValue("LIMITER_TEMPERATURE", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 0));
+    SetVolumeOutputValue("LIMITER_VELOCITY-X", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 1));
+    SetVolumeOutputValue("LIMITER_VELOCITY-Y", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 2));
     if (nDim == 3){
-      SetVolumeOutputValue("LIMITER_VELOCITY-Z", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 3));
+      SetVolumeOutputValue("LIMITER_VELOCITY-Z", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 3));
     }
-    SetVolumeOutputValue("LIMITER_PRESSURE", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, nDim+1));
+    SetVolumeOutputValue("LIMITER_PRESSURE", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, nDim+1));
     if (solver[FLOW_SOL]->GetnPrimVarGrad() > nDim + 2) {
-      SetVolumeOutputValue("LIMITER_DENSITY", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, nDim+2));
-      SetVolumeOutputValue("LIMITER_ENTHALPY", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, nDim+3));
+      SetVolumeOutputValue("LIMITER_DENSITY", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, nDim+2));
+      SetVolumeOutputValue("LIMITER_ENTHALPY", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, nDim+3));
     }
   }
 
-  if (config->GetKind_Upwind_Flow() == UPWIND::MSW) {
-    SetVolumeOutputValue("MSW_SENSOR", iPoint, Node_Flow->GetSensor(iPoint));
+  if (config->GetKindUpwindFlow() == UPWIND::MSW) {
+    SetVolumeOutputValue("MSW_SENSOR", iPoint, nodeFlow->GetSensor(iPoint));
   }
 
-  if (config->GetKind_RoeLowDiss() != NO_ROELOWDISS){
-    SetVolumeOutputValue("ROE_DISSIPATION", iPoint, Node_Flow->GetRoe_Dissipation(iPoint));
+  if (config->GetKindRoeLowDiss() != NO_ROELOWDISS){
+    SetVolumeOutputValue("ROE_DISSIPATION", iPoint, nodeFlow->GetRoeDissipation(iPoint));
   }
 
   LoadVolumeDataScalar(config, solver, geometry, iPoint);
 
   LoadCommonFVMOutputs(config, geometry, iPoint);
 
-  if (config->GetTime_Domain()) {
-    LoadTimeAveragedData(iPoint, Node_Flow, Node_Turb, config);
+  if (config->GetTimeDomain()) {
+    LoadTimeAveragedData(iPoint, nodeFlow, nodeTurb, config);
   }
 }
 
 void CFlowCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver)  {
 
-  CSolver* flow_solver = solver[FLOW_SOL];
-  CSolver* mesh_solver = solver[MESH_SOL];
+  CSolver* flowSolver = solver[FLOW_SOL];
+  CSolver* meshSolver = solver[MESH_SOL];
 
-  SetHistoryOutputValue("RMS_DENSITY", log10(flow_solver->GetRes_RMS(0)));
-  SetHistoryOutputValue("RMS_MOMENTUM-X", log10(flow_solver->GetRes_RMS(1)));
-  SetHistoryOutputValue("RMS_MOMENTUM-Y", log10(flow_solver->GetRes_RMS(2)));
+  SetHistoryOutputValue("RMS_DENSITY", log10(flowSolver->GetResRMS(0)));
+  SetHistoryOutputValue("RMS_MOMENTUM-X", log10(flowSolver->GetResRMS(1)));
+  SetHistoryOutputValue("RMS_MOMENTUM-Y", log10(flowSolver->GetResRMS(2)));
   if (nDim == 2)
-    SetHistoryOutputValue("RMS_ENERGY", log10(flow_solver->GetRes_RMS(3)));
+    SetHistoryOutputValue("RMS_ENERGY", log10(flowSolver->GetResRMS(3)));
   else {
-    SetHistoryOutputValue("RMS_MOMENTUM-Z", log10(flow_solver->GetRes_RMS(3)));
-    SetHistoryOutputValue("RMS_ENERGY", log10(flow_solver->GetRes_RMS(4)));
+    SetHistoryOutputValue("RMS_MOMENTUM-Z", log10(flowSolver->GetResRMS(3)));
+    SetHistoryOutputValue("RMS_ENERGY", log10(flowSolver->GetResRMS(4)));
   }
-  SetHistoryOutputValue("MAX_DENSITY", log10(flow_solver->GetRes_Max(0)));
-  SetHistoryOutputValue("MAX_MOMENTUM-X", log10(flow_solver->GetRes_Max(1)));
-  SetHistoryOutputValue("MAX_MOMENTUM-Y", log10(flow_solver->GetRes_Max(2)));
+  SetHistoryOutputValue("MAX_DENSITY", log10(flowSolver->GetResMax(0)));
+  SetHistoryOutputValue("MAX_MOMENTUM-X", log10(flowSolver->GetResMax(1)));
+  SetHistoryOutputValue("MAX_MOMENTUM-Y", log10(flowSolver->GetResMax(2)));
   if (nDim == 2)
-    SetHistoryOutputValue("MAX_ENERGY", log10(flow_solver->GetRes_Max(3)));
+    SetHistoryOutputValue("MAX_ENERGY", log10(flowSolver->GetResMax(3)));
   else {
-    SetHistoryOutputValue("MAX_MOMENTUM-Z", log10(flow_solver->GetRes_Max(3)));
-    SetHistoryOutputValue("MAX_ENERGY", log10(flow_solver->GetRes_Max(4)));
+    SetHistoryOutputValue("MAX_MOMENTUM-Z", log10(flowSolver->GetResMax(3)));
+    SetHistoryOutputValue("MAX_ENERGY", log10(flowSolver->GetResMax(4)));
   }
   if (multiZone){
-    SetHistoryOutputValue("BGS_DENSITY", log10(flow_solver->GetRes_BGS(0)));
-    SetHistoryOutputValue("BGS_MOMENTUM-X", log10(flow_solver->GetRes_BGS(1)));
-    SetHistoryOutputValue("BGS_MOMENTUM-Y", log10(flow_solver->GetRes_BGS(2)));
+    SetHistoryOutputValue("BGS_DENSITY", log10(flowSolver->GetResBGS(0)));
+    SetHistoryOutputValue("BGS_MOMENTUM-X", log10(flowSolver->GetResBGS(1)));
+    SetHistoryOutputValue("BGS_MOMENTUM-Y", log10(flowSolver->GetResBGS(2)));
     if (nDim == 2)
-      SetHistoryOutputValue("BGS_ENERGY", log10(flow_solver->GetRes_BGS(3)));
+      SetHistoryOutputValue("BGS_ENERGY", log10(flowSolver->GetResBGS(3)));
     else {
-      SetHistoryOutputValue("BGS_MOMENTUM-Z", log10(flow_solver->GetRes_BGS(3)));
-      SetHistoryOutputValue("BGS_ENERGY", log10(flow_solver->GetRes_BGS(4)));
+      SetHistoryOutputValue("BGS_MOMENTUM-Z", log10(flowSolver->GetResBGS(3)));
+      SetHistoryOutputValue("BGS_ENERGY", log10(flowSolver->GetResBGS(4)));
     }
   }
 
-  SetHistoryOutputValue("MIN_DELTA_TIME", flow_solver->GetMin_Delta_Time());
-  SetHistoryOutputValue("MAX_DELTA_TIME", flow_solver->GetMax_Delta_Time());
+  SetHistoryOutputValue("MIN_DELTA_TIME", flowSolver->GetMinDeltaTime());
+  SetHistoryOutputValue("MAX_DELTA_TIME", flowSolver->GetMaxDeltaTime());
 
-  SetHistoryOutputValue("MIN_CFL", flow_solver->GetMin_CFL_Local());
-  SetHistoryOutputValue("MAX_CFL", flow_solver->GetMax_CFL_Local());
-  SetHistoryOutputValue("AVG_CFL", flow_solver->GetAvg_CFL_Local());
+  SetHistoryOutputValue("MIN_CFL", flowSolver->GetMinCFLLocal());
+  SetHistoryOutputValue("MAX_CFL", flowSolver->GetMaxCFLLocal());
+  SetHistoryOutputValue("AVG_CFL", flowSolver->GetAvgCFLLocal());
 
-  SetHistoryOutputValue("LINSOL_ITER", flow_solver->GetIterLinSolver());
-  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(flow_solver->GetResLinSolver()));
+  SetHistoryOutputValue("LINSOL_ITER", flowSolver->GetIterLinSolver());
+  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(flowSolver->GetResLinSolver()));
 
-  if (config->GetDeform_Mesh()){
-    SetHistoryOutputValue("DEFORM_MIN_VOLUME", mesh_solver->GetMinimum_Volume());
-    SetHistoryOutputValue("DEFORM_MAX_VOLUME", mesh_solver->GetMaximum_Volume());
-    SetHistoryOutputValue("DEFORM_ITER", mesh_solver->GetIterLinSolver());
-    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(mesh_solver->GetResLinSolver()));
+  if (config->GetDeformMesh()){
+    SetHistoryOutputValue("DEFORM_MIN_VOLUME", meshSolver->GetMinimumVolume());
+    SetHistoryOutputValue("DEFORM_MAX_VOLUME", meshSolver->GetMaximumVolume());
+    SetHistoryOutputValue("DEFORM_ITER", meshSolver->GetIterLinSolver());
+    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(meshSolver->GetResLinSolver()));
   }
 
-  if(config->GetFixed_CL_Mode()){
-    SetHistoryOutputValue("DELTA_CL", fabs(flow_solver->GetTotal_CL() - config->GetTarget_CL()));
-    SetHistoryOutputValue("PREV_AOA", flow_solver->GetPrevious_AoA());
-    SetHistoryOutputValue("CHANGE_IN_AOA", config->GetAoA()-flow_solver->GetPrevious_AoA());
-    SetHistoryOutputValue("CL_DRIVER_COMMAND", flow_solver->GetAoA_inc());
+  if(config->GetFixedCLMode()){
+    SetHistoryOutputValue("DELTA_CL", fabs(flowSolver->GetTotalCL() - config->GetTargetCL()));
+    SetHistoryOutputValue("PREV_AOA", flowSolver->GetPreviousAoA());
+    SetHistoryOutputValue("CHANGE_IN_AOA", config->GetAoA()-flowSolver->GetPreviousAoA());
+    SetHistoryOutputValue("CL_DRIVER_COMMAND", flowSolver->GetAoAInc());
   }
 
   LoadHistoryDataScalar(config, solver);
@@ -468,25 +468,25 @@ void CFlowCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSol
 
   /*--- Set aerodynamic coefficients --- */
 
-  SetAerodynamicCoefficients(config, flow_solver);
+  SetAerodynamicCoefficients(config, flowSolver);
 
   if (config->GetViscous()) {
-    SetHistoryOutputValue("BUFFET", flow_solver->GetTotal_Buffet_Metric());
+    SetHistoryOutputValue("BUFFET", flowSolver->GetTotalBuffetMetric());
   }
 
-  SetHeatCoefficients(config, flow_solver);
+  SetHeatCoefficients(config, flowSolver);
 
   /*--- Set rotating frame coefficients --- */
 
-  SetRotatingFrameCoefficients(flow_solver);
+  SetRotatingFrameCoefficients(flowSolver);
 
   /*--- Set Cp diff fields ---*/
 
-  SetCpInverseDesign(flow_solver, geometry, config);
+  SetCpInverseDesign(flowSolver, geometry, config);
 
   /*--- Set nearfield diff fields ---*/
 
-  if (config->GetEquivArea()) SetNearfieldInverseDesign(flow_solver, geometry, config);
+  if (config->GetEquivArea()) SetNearfieldInverseDesign(flowSolver, geometry, config);
 
   /*--- Keep this as last, since it uses the history values that were set. ---*/
 
@@ -497,168 +497,168 @@ void CFlowCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSol
 
 bool CFlowCompOutput::SetInitResiduals(const CConfig *config){
 
-  return (config->GetTime_Marching() != TIME_MARCHING::STEADY && (curInnerIter == 0))||
-         (config->GetTime_Marching() == TIME_MARCHING::STEADY && (curInnerIter < 2));
+  return (config->GetTimeMarching() != TimeMarching::STEADY && (curInnerIter == 0))||
+         (config->GetTimeMarching() == TimeMarching::STEADY && (curInnerIter < 2));
 
 }
 
 void CFlowCompOutput::SetAdditionalScreenOutput(const CConfig *config){
 
-  if (config->GetFixed_CL_Mode()){
+  if (config->GetFixedCLMode()){
     SetFixedCLScreenOutput(config);
   }
 }
 
 bool CFlowCompOutput::WriteHistoryFileOutput(const CConfig *config) {
-  return !config->GetFinite_Difference_Mode() && COutput::WriteHistoryFileOutput(config);
+  return !config->GetFiniteDifferenceMode() && COutput::WriteHistoryFileOutput(config);
 }
 
-void CFlowCompOutput::SetTurboPerformance_Output(su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs,
+void CFlowCompOutput::SetTurboPerformanceOutput(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs,
                                   CConfig *config,
-                                  unsigned long TimeIter,
-                                  unsigned long OuterIter,
-                                  unsigned long InnerIter) {
+                                  unsigned long timeIter,
+                                  unsigned long outerIter,
+                                  unsigned long innerIter) {
 
-  curTimeIter  = TimeIter;
-  curAbsTimeIter = TimeIter - config->GetRestart_Iter();
-  curOuterIter = OuterIter;
-  curInnerIter = InnerIter;
-  stringstream TurboInOutTable, TurboPerfTable;
+  curTimeIter  = timeIter;
+  curAbsTimeIter = timeIter - config->GetRestartIter();
+  curOuterIter = outerIter;
+  curInnerIter = innerIter;
+  stringstream turboInOutTable, turboPerfTable;
 
   /*-- Table for Turbomachinery Performance Values --*/
-  PrintingToolbox::CTablePrinter TurboInOut(&TurboInOutTable);
+  PrintingToolbox::CTablePrinter turboInOut(&turboInOutTable);
 
-  TurboInOutTable<<"-- Turbomachinery inlet and outlet property Summary:"<<endl;
-  TurboInOut.AddColumn("Properties", 25);
-  TurboInOut.AddColumn("Inlet", 25);
-  TurboInOut.AddColumn("Outlet", 25);
-  TurboInOut.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
-  TurboInOut.PrintHeader();
+  turboInOutTable<<"-- Turbomachinery inlet and outlet property Summary:"<<endl;
+  turboInOut.AddColumn("Properties", 25);
+  turboInOut.AddColumn("Inlet", 25);
+  turboInOut.AddColumn("Outlet", 25);
+  turboInOut.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
+  turboInOut.PrintHeader();
 
   for (unsigned short iZone = 0; iZone <= config->GetnZone()-1; iZone++) {
-    auto nSpan = config->GetnSpan_iZones(iZone);
-    const auto& BladePerf = TurboBladePerfs[iZone]->GetBladesPerformances().at(nSpan);
+    auto nSpan = config->GetnSpanIZones(iZone);
+    const auto& bladePerf = turboBladePerfs[iZone]->GetBladesPerformances().at(nSpan);
 
-    TurboInOut<<" BLADE ROW INDEX "<<iZone <<"";
-    TurboInOut.PrintFooter();
+    turboInOut<<" BLADE ROW INDEX "<<iZone <<"";
+    turboInOut.PrintFooter();
     // TODO: Blade Wise Printing
-    TurboInOut << "Entropy " << BladePerf->GetInletState().GetEntropy() << BladePerf->GetOutletState().GetEntropy();
-    TurboInOut << "Total Enthalpy " << BladePerf->GetInletState().GetTotalEnthalpy() << BladePerf->GetOutletState().GetTotalEnthalpy();
-    TurboInOut << "Total Pressure " << BladePerf->GetInletState().GetTotalPressure() << BladePerf->GetOutletState().GetTotalPressure();
-    TurboInOut << "Pressure " << BladePerf->GetInletState().GetPressure() << BladePerf->GetOutletState().GetPressure();
-    TurboInOut << "Density " << BladePerf->GetInletState().GetDensity() << BladePerf->GetOutletState().GetDensity();
-    TurboInOut << "Normal Velocity " << BladePerf->GetInletState().GetVelocity()[0] << BladePerf->GetOutletState().GetVelocity()[0];
-    TurboInOut << "Tangential Velocity " << BladePerf->GetInletState().GetVelocity()[1] << BladePerf->GetOutletState().GetVelocity()[1];
-    TurboInOut << "Mass Flow " << BladePerf->GetInletState().GetMassFlow() << BladePerf->GetOutletState().GetMassFlow();
-    TurboInOut << "Mach " << BladePerf->GetInletState().GetMachValue() << BladePerf->GetOutletState().GetMachValue();
-    TurboInOut << "Abs Flow Angle " << BladePerf->GetInletState().GetAbsFlowAngle()*180/PI_NUMBER << BladePerf->GetOutletState().GetAbsFlowAngle()*180/PI_NUMBER;
-    TurboInOut << "Rel Flow Angle " << BladePerf->GetInletState().GetFlowAngle()*180/PI_NUMBER << BladePerf->GetOutletState().GetFlowAngle()*180/PI_NUMBER;
-    TurboInOut.PrintFooter();
+    turboInOut << "Entropy " << bladePerf->GetInletState().GetEntropy() << bladePerf->GetOutletState().GetEntropy();
+    turboInOut << "Total Enthalpy " << bladePerf->GetInletState().GetTotalEnthalpy() << bladePerf->GetOutletState().GetTotalEnthalpy();
+    turboInOut << "Total Pressure " << bladePerf->GetInletState().GetTotalPressure() << bladePerf->GetOutletState().GetTotalPressure();
+    turboInOut << "Pressure " << bladePerf->GetInletState().GetPressure() << bladePerf->GetOutletState().GetPressure();
+    turboInOut << "Density " << bladePerf->GetInletState().GetDensity() << bladePerf->GetOutletState().GetDensity();
+    turboInOut << "Normal Velocity " << bladePerf->GetInletState().GetVelocity()[0] << bladePerf->GetOutletState().GetVelocity()[0];
+    turboInOut << "Tangential Velocity " << bladePerf->GetInletState().GetVelocity()[1] << bladePerf->GetOutletState().GetVelocity()[1];
+    turboInOut << "Mass Flow " << bladePerf->GetInletState().GetMassFlow() << bladePerf->GetOutletState().GetMassFlow();
+    turboInOut << "Mach " << bladePerf->GetInletState().GetMachValue() << bladePerf->GetOutletState().GetMachValue();
+    turboInOut << "Abs Flow Angle " << bladePerf->GetInletState().GetAbsFlowAngle()*180/PI_NUMBER << bladePerf->GetOutletState().GetAbsFlowAngle()*180/PI_NUMBER;
+    turboInOut << "Rel Flow Angle " << bladePerf->GetInletState().GetFlowAngle()*180/PI_NUMBER << bladePerf->GetOutletState().GetFlowAngle()*180/PI_NUMBER;
+    turboInOut.PrintFooter();
   }
-  cout<<TurboInOutTable.str();
+  cout<<turboInOutTable.str();
 }
 
-void CFlowCompOutput::SetTurboMultiZonePerformance_Output(std::shared_ptr<CTurbomachineryStagePerformance> TurboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> TurboPerf, CConfig *config) {
+void CFlowCompOutput::SetTurboMultiZonePerformanceOutput(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboPerf, CConfig *config) {
 
-  stringstream TurboMZPerf;
+  stringstream turboMZPerf;
 
-  PrintingToolbox::CTablePrinter TurboInOut(&TurboMZPerf);
+  PrintingToolbox::CTablePrinter turboInOut(&turboMZPerf);
 
   /*--- Print header for the stage performance computation ---*/
-  TurboMZPerf<<"-- Turbomachinery Stage Performance --"<<endl;
-  TurboInOut.AddColumn("Index", 13);
-  TurboInOut.AddColumn(" Sgen    (%)", 13);
-  TurboInOut.AddColumn(" Work (J/kg)", 13);
-  TurboInOut.AddColumn(" Efi ts  (%)", 13);
-  TurboInOut.AddColumn(" Efi tt  (%)", 13);
-  TurboInOut.AddColumn(" PR ts   (-)", 13);
-  TurboInOut.AddColumn(" PR tt   (-)", 13);
-  TurboInOut.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
-  TurboInOut.PrintHeader();
+  turboMZPerf<<"-- Turbomachinery Stage Performance --"<<endl;
+  turboInOut.AddColumn("Index", 13);
+  turboInOut.AddColumn(" Sgen    (%)", 13);
+  turboInOut.AddColumn(" Work (J/kg)", 13);
+  turboInOut.AddColumn(" Efi ts  (%)", 13);
+  turboInOut.AddColumn(" Efi tt  (%)", 13);
+  turboInOut.AddColumn(" PR ts   (-)", 13);
+  turboInOut.AddColumn(" PR tt   (-)", 13);
+  turboInOut.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
+  turboInOut.PrintHeader();
 
   /*--- Print Machine Performance (In future also add if the performance is TURBINE or COMPRESSOR) ---*/
-  TurboInOut<<"MACHINE"<<TurboStagePerf->GetNormEntropyGen()*100
-                        <<TurboStagePerf->GetEulerianWork()
-                        <<TurboStagePerf->GetTotalStaticEfficiency()*100
-                        <<TurboStagePerf->GetTotalTotalEfficiency()*100
-                        <<TurboStagePerf->GetTotalStaticPressureRatio()
-                        <<TurboStagePerf->GetTotalTotalPressureRatio();
-  TurboInOut.PrintFooter();
-  cout<<TurboMZPerf.str();
+  turboInOut<<"MACHINE"<<turboStagePerf->GetNormEntropyGen()*100
+                        <<turboStagePerf->GetEulerianWork()
+                        <<turboStagePerf->GetTotalStaticEfficiency()*100
+                        <<turboStagePerf->GetTotalTotalEfficiency()*100
+                        <<turboStagePerf->GetTotalStaticPressureRatio()
+                        <<turboStagePerf->GetTotalTotalPressureRatio();
+  turboInOut.PrintFooter();
+  cout<<turboMZPerf.str();
 
 }
 
-void CFlowCompOutput::LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> TurboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, CConfig *config) {
+void CFlowCompOutput::LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config) {
   for (unsigned short iZone = 0; iZone <= config->GetnZone()-1; iZone++) {
-    auto nSpan = config->GetnSpan_iZones(iZone);
-    const auto& BladePerf = TurboBladePerfs[iZone]->GetBladesPerformances().at(nSpan);
+    auto nSpan = config->GetnSpanIZones(iZone);
+    const auto& bladePerf = turboBladePerfs[iZone]->GetBladesPerformances().at(nSpan);
 
     stringstream tag;
     tag << iZone + 1;
 
-    SetHistoryOutputValue("EntropyIn_" + tag.str(), BladePerf->GetInletState().GetEntropy());
-    SetHistoryOutputValue("EntropyOut_" + tag.str(), BladePerf->GetOutletState().GetEntropy());
-    SetHistoryOutputValue("TotalEntahalpyIn_" + tag.str(), BladePerf->GetInletState().GetTotalEnthalpy());
-    SetHistoryOutputValue("TotalEnthalpyOut_" + tag.str(), BladePerf->GetOutletState().GetTotalEnthalpy());
-    SetHistoryOutputValue("TotalPressureIn_" + tag.str(), BladePerf->GetInletState().GetTotalPressure());
-    SetHistoryOutputValue("TotalPressureOut_" + tag.str(), BladePerf->GetOutletState().GetTotalPressure());
-    SetHistoryOutputValue("PressureIn_" + tag.str(), BladePerf->GetInletState().GetPressure());
-    SetHistoryOutputValue("PressureOut_" + tag.str(), BladePerf->GetOutletState().GetPressure());
-    SetHistoryOutputValue("TotalTemperatureIn_" + tag.str(), BladePerf->GetInletState().GetTotalTemperature());
-    SetHistoryOutputValue("TotalTemperatureOut_" + tag.str(), BladePerf->GetOutletState().GetTotalTemperature());
-    SetHistoryOutputValue("TemperatureIn_" + tag.str(), BladePerf->GetInletState().GetTemperature());
-    SetHistoryOutputValue("TemperatureOut_" + tag.str(), BladePerf->GetOutletState().GetTemperature());
-    SetHistoryOutputValue("DensityIn_" + tag.str(), BladePerf->GetInletState().GetDensity());
-    SetHistoryOutputValue("DensityOut_" + tag.str(), BladePerf->GetOutletState().GetDensity());
-    SetHistoryOutputValue("NormalVelocityIn_" + tag.str(), BladePerf->GetInletState().GetVelocity()[0]);
-    SetHistoryOutputValue("NormalVelocityOut_" + tag.str(), BladePerf->GetOutletState().GetVelocity()[0]);
-    SetHistoryOutputValue("TangentialVelocityIn_" + tag.str(), BladePerf->GetInletState().GetVelocity()[1]);
-    SetHistoryOutputValue("TangentialVelocityOut_" + tag.str(), BladePerf->GetOutletState().GetVelocity()[1]);
-    SetHistoryOutputValue("MassFlowIn_" + tag.str(), BladePerf->GetInletState().GetMassFlow());
-    SetHistoryOutputValue("MassFlowOut_" + tag.str(), BladePerf->GetOutletState().GetMassFlow());
-    SetHistoryOutputValue("MachIn_" + tag.str(), BladePerf->GetInletState().GetMachValue());
-    SetHistoryOutputValue("MachOut_" + tag.str(), BladePerf->GetOutletState().GetMachValue());
-    SetHistoryOutputValue("AbsFlowAngleIn_" + tag.str(), BladePerf->GetInletState().GetAbsFlowAngle()*180/PI_NUMBER);
-    SetHistoryOutputValue("AbsFlowAngleOut_" + tag.str(), BladePerf->GetOutletState().GetAbsFlowAngle()*180/PI_NUMBER);
-    SetHistoryOutputValue("RelFlowAngleIn_" + tag.str(), BladePerf->GetInletState().GetFlowAngle()*180/PI_NUMBER);
-    SetHistoryOutputValue("RelFlowAngleOut_" + tag.str(), BladePerf->GetOutletState().GetFlowAngle()*180/PI_NUMBER);
-    SetHistoryOutputValue("KineticEnergyLoss_" + tag.str(), BladePerf->GetKineticEnergyLoss());
-    SetHistoryOutputValue("TotPressureLoss_" + tag.str(), BladePerf->GetTotalPressureLoss());
+    SetHistoryOutputValue("EntropyIn_" + tag.str(), bladePerf->GetInletState().GetEntropy());
+    SetHistoryOutputValue("EntropyOut_" + tag.str(), bladePerf->GetOutletState().GetEntropy());
+    SetHistoryOutputValue("TotalEntahalpyIn_" + tag.str(), bladePerf->GetInletState().GetTotalEnthalpy());
+    SetHistoryOutputValue("TotalEnthalpyOut_" + tag.str(), bladePerf->GetOutletState().GetTotalEnthalpy());
+    SetHistoryOutputValue("TotalPressureIn_" + tag.str(), bladePerf->GetInletState().GetTotalPressure());
+    SetHistoryOutputValue("TotalPressureOut_" + tag.str(), bladePerf->GetOutletState().GetTotalPressure());
+    SetHistoryOutputValue("PressureIn_" + tag.str(), bladePerf->GetInletState().GetPressure());
+    SetHistoryOutputValue("PressureOut_" + tag.str(), bladePerf->GetOutletState().GetPressure());
+    SetHistoryOutputValue("TotalTemperatureIn_" + tag.str(), bladePerf->GetInletState().GetTotalTemperature());
+    SetHistoryOutputValue("TotalTemperatureOut_" + tag.str(), bladePerf->GetOutletState().GetTotalTemperature());
+    SetHistoryOutputValue("TemperatureIn_" + tag.str(), bladePerf->GetInletState().GetTemperature());
+    SetHistoryOutputValue("TemperatureOut_" + tag.str(), bladePerf->GetOutletState().GetTemperature());
+    SetHistoryOutputValue("DensityIn_" + tag.str(), bladePerf->GetInletState().GetDensity());
+    SetHistoryOutputValue("DensityOut_" + tag.str(), bladePerf->GetOutletState().GetDensity());
+    SetHistoryOutputValue("NormalVelocityIn_" + tag.str(), bladePerf->GetInletState().GetVelocity()[0]);
+    SetHistoryOutputValue("NormalVelocityOut_" + tag.str(), bladePerf->GetOutletState().GetVelocity()[0]);
+    SetHistoryOutputValue("TangentialVelocityIn_" + tag.str(), bladePerf->GetInletState().GetVelocity()[1]);
+    SetHistoryOutputValue("TangentialVelocityOut_" + tag.str(), bladePerf->GetOutletState().GetVelocity()[1]);
+    SetHistoryOutputValue("MassFlowIn_" + tag.str(), bladePerf->GetInletState().GetMassFlow());
+    SetHistoryOutputValue("MassFlowOut_" + tag.str(), bladePerf->GetOutletState().GetMassFlow());
+    SetHistoryOutputValue("MachIn_" + tag.str(), bladePerf->GetInletState().GetMachValue());
+    SetHistoryOutputValue("MachOut_" + tag.str(), bladePerf->GetOutletState().GetMachValue());
+    SetHistoryOutputValue("AbsFlowAngleIn_" + tag.str(), bladePerf->GetInletState().GetAbsFlowAngle()*180/PI_NUMBER);
+    SetHistoryOutputValue("AbsFlowAngleOut_" + tag.str(), bladePerf->GetOutletState().GetAbsFlowAngle()*180/PI_NUMBER);
+    SetHistoryOutputValue("RelFlowAngleIn_" + tag.str(), bladePerf->GetInletState().GetFlowAngle()*180/PI_NUMBER);
+    SetHistoryOutputValue("RelFlowAngleOut_" + tag.str(), bladePerf->GetOutletState().GetFlowAngle()*180/PI_NUMBER);
+    SetHistoryOutputValue("KineticEnergyLoss_" + tag.str(), bladePerf->GetKineticEnergyLoss());
+    SetHistoryOutputValue("TotPressureLoss_" + tag.str(), bladePerf->GetTotalPressureLoss());
   }
-  SetHistoryOutputValue("EntropyGeneration", TurboStagePerf->GetNormEntropyGen()*100);
-  SetHistoryOutputValue("EulerianWork", TurboStagePerf->GetEulerianWork());
-  SetHistoryOutputValue("TotalStaticEfficiency", TurboStagePerf->GetTotalStaticEfficiency()*100);
-  SetHistoryOutputValue("TotalTotalEfficiency", TurboStagePerf->GetTotalTotalEfficiency()*100);
-  SetHistoryOutputValue("PressureRatioTS", TurboStagePerf->GetTotalStaticPressureRatio());
-  SetHistoryOutputValue("PressureRatioTT", TurboStagePerf->GetTotalTotalPressureRatio());
-  SetHistoryOutputValue("KineticEnergyLoss_Stage", TurboStagePerf->GetKineticEnergyLoss());
-  SetHistoryOutputValue("TotPressureLoss_Stage", TurboStagePerf->GetTotalPressureLoss());
+  SetHistoryOutputValue("EntropyGeneration", turboStagePerf->GetNormEntropyGen()*100);
+  SetHistoryOutputValue("EulerianWork", turboStagePerf->GetEulerianWork());
+  SetHistoryOutputValue("TotalStaticEfficiency", turboStagePerf->GetTotalStaticEfficiency()*100);
+  SetHistoryOutputValue("TotalTotalEfficiency", turboStagePerf->GetTotalTotalEfficiency()*100);
+  SetHistoryOutputValue("PressureRatioTS", turboStagePerf->GetTotalStaticPressureRatio());
+  SetHistoryOutputValue("PressureRatioTT", turboStagePerf->GetTotalTotalPressureRatio());
+  SetHistoryOutputValue("KineticEnergyLoss_Stage", turboStagePerf->GetKineticEnergyLoss());
+  SetHistoryOutputValue("TotPressureLoss_Stage", turboStagePerf->GetTotalPressureLoss());
 }
 
-void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, CGeometry *geometry, CConfig **config, unsigned short val_iZone) {
+void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CGeometry *geometry, CConfig **config, unsigned short iZone) {
 
-  string inMarker_Tag, outMarker_Tag, inMarkerTag_Mix;
-  unsigned short nZone       = config[val_iZone]->GetnZone();
+  string inMarkerTag, outMarkerTag, inMarkerTagMix;
+  unsigned short nZone       = config[iZone]->GetnZone();
 
   unsigned short iDim, iSpan;
 
-  unsigned long iExtIter = config[val_iZone]->GetOuterIter();
-  const su2double* SpanWiseValuesIn, *SpanWiseValuesOut;
+  unsigned long iExtIter = config[iZone]->GetOuterIter();
+  const su2double* spanWiseValuesIn, *spanWiseValuesOut;
   ofstream file;
-  string spanwise_performance_filename;
+  string spanwisePerformanceFilename;
 
   /*--- Start of write file turboperformance spanwise ---*/
-  SpanWiseValuesIn = geometry->GetSpanWiseValue(INFLOW);
-  SpanWiseValuesOut = geometry->GetSpanWiseValue(OUTFLOW);
+  spanWiseValuesIn = geometry->GetSpanWiseValue(INFLOW);
+  spanWiseValuesOut = geometry->GetSpanWiseValue(OUTFLOW);
 
   /*--- Writing Span wise inflow thermodynamic quantities. ---*/
-  spanwise_performance_filename = "TURBOMACHINERY/inflow_spanwise_thermodynamic_values";
+  spanwisePerformanceFilename = "TURBOMACHINERY/inflow_spanwise_thermodynamic_values";
   if (nZone > 1) {
-    spanwise_performance_filename.append("_" + std::to_string(val_iZone) + ".dat");
+    spanwisePerformanceFilename.append("_" + std::to_string(iZone) + ".dat");
   } else {
-    spanwise_performance_filename.append(".dat");
+    spanwisePerformanceFilename.append(".dat");
   }
-  file.open (spanwise_performance_filename.data(), ios::out | ios::trunc);
+  file.open (spanwisePerformanceFilename.data(), ios::out | ios::trunc);
   file.setf(ios::scientific);
   file.precision(12);
 
@@ -677,32 +677,32 @@ void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CT
   file.width(30); file << "\"Entropy[J/K]\"";
   file << endl;
 
-  for(iSpan = 0; iSpan < config[val_iZone]->GetnSpanWiseSections(); iSpan++){
-    const auto& BladePerf = TurboBladePerfs[val_iZone]->GetBladesPerformances().at(iSpan);
+  for(iSpan = 0; iSpan < config[iZone]->GetnSpanWiseSections(); iSpan++){
+    const auto& bladePerf = turboBladePerfs[iZone]->GetBladesPerformances().at(iSpan);
 
-    file.width(30); file << SpanWiseValuesIn[iSpan];
+    file.width(30); file << spanWiseValuesIn[iSpan];
     file.width(15); file << iSpan;
-    file.width(30); file << BladePerf->GetInletState().GetPressure()*config[ZONE_0]->GetPressure_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetTotalPressure()*config[ZONE_0]->GetPressure_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetTemperature()*config[ZONE_0]->GetTemperature_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetTotalTemperature()*config[ZONE_0]->GetTemperature_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetEnthalpy()*config[ZONE_0]->GetEnergy_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetTotalEnthalpy()*config[ZONE_0]->GetEnergy_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetDensity()*config[ZONE_0]->GetDensity_Ref();
-    file.width(30); file << BladePerf->GetInletState().GetEntropy()*config[ZONE_0]->GetEnergy_Ref()/config[ZONE_0]->GetTemperature_Ref();
+    file.width(30); file << bladePerf->GetInletState().GetPressure()*config[ZONE_0]->GetPressureRef();
+    file.width(30); file << bladePerf->GetInletState().GetTotalPressure()*config[ZONE_0]->GetPressureRef();
+    file.width(30); file << bladePerf->GetInletState().GetTemperature()*config[ZONE_0]->GetTemperatureRef();
+    file.width(30); file << bladePerf->GetInletState().GetTotalTemperature()*config[ZONE_0]->GetTemperatureRef();
+    file.width(30); file << bladePerf->GetInletState().GetEnthalpy()*config[ZONE_0]->GetEnergyRef();
+    file.width(30); file << bladePerf->GetInletState().GetTotalEnthalpy()*config[ZONE_0]->GetEnergyRef();
+    file.width(30); file << bladePerf->GetInletState().GetDensity()*config[ZONE_0]->GetDensityRef();
+    file.width(30); file << bladePerf->GetInletState().GetEntropy()*config[ZONE_0]->GetEnergyRef()/config[ZONE_0]->GetTemperatureRef();
     file << endl;
   }
 
   file.close();
 
   /*--- Writing Span wise outflow thermodynamic quantities. ---*/
-  spanwise_performance_filename = "TURBOMACHINERY/outflow_spanwise_thermodynamic_values";
+  spanwisePerformanceFilename = "TURBOMACHINERY/outflow_spanwise_thermodynamic_values";
   if (nZone > 1) {
-    spanwise_performance_filename.append("_" + std::to_string(val_iZone) + ".dat");
+    spanwisePerformanceFilename.append("_" + std::to_string(iZone) + ".dat");
   } else {
-    spanwise_performance_filename.append(".dat");
+    spanwisePerformanceFilename.append(".dat");
   }
-  file.open (spanwise_performance_filename.data(), ios::out | ios::trunc);
+  file.open (spanwisePerformanceFilename.data(), ios::out | ios::trunc);
   file.setf(ios::scientific);
   file.precision(12);
 
@@ -722,32 +722,32 @@ void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CT
   file << endl;
 
 
-  for(iSpan = 0; iSpan < config[val_iZone]->GetnSpanWiseSections(); iSpan++){
-    const auto& BladePerf = TurboBladePerfs[val_iZone]->GetBladesPerformances().at(iSpan);
+  for(iSpan = 0; iSpan < config[iZone]->GetnSpanWiseSections(); iSpan++){
+    const auto& bladePerf = turboBladePerfs[iZone]->GetBladesPerformances().at(iSpan);
 
-    file.width(30); file << SpanWiseValuesOut[iSpan];
+    file.width(30); file << spanWiseValuesOut[iSpan];
     file.width(15); file << iSpan;
-    file.width(30); file << BladePerf->GetOutletState().GetPressure()*config[ZONE_0]->GetPressure_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetTotalPressure()*config[ZONE_0]->GetPressure_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetTemperature()*config[ZONE_0]->GetTemperature_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetTotalTemperature()*config[ZONE_0]->GetTemperature_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetEnthalpy()*config[ZONE_0]->GetEnergy_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetTotalEnthalpy()*config[ZONE_0]->GetEnergy_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetDensity()*config[ZONE_0]->GetDensity_Ref();
-    file.width(30); file << BladePerf->GetOutletState().GetEntropy()*config[ZONE_0]->GetEnergy_Ref()/config[ZONE_0]->GetTemperature_Ref();
+    file.width(30); file << bladePerf->GetOutletState().GetPressure()*config[ZONE_0]->GetPressureRef();
+    file.width(30); file << bladePerf->GetOutletState().GetTotalPressure()*config[ZONE_0]->GetPressureRef();
+    file.width(30); file << bladePerf->GetOutletState().GetTemperature()*config[ZONE_0]->GetTemperatureRef();
+    file.width(30); file << bladePerf->GetOutletState().GetTotalTemperature()*config[ZONE_0]->GetTemperatureRef();
+    file.width(30); file << bladePerf->GetOutletState().GetEnthalpy()*config[ZONE_0]->GetEnergyRef();
+    file.width(30); file << bladePerf->GetOutletState().GetTotalEnthalpy()*config[ZONE_0]->GetEnergyRef();
+    file.width(30); file << bladePerf->GetOutletState().GetDensity()*config[ZONE_0]->GetDensityRef();
+    file.width(30); file << bladePerf->GetOutletState().GetEntropy()*config[ZONE_0]->GetEnergyRef()/config[ZONE_0]->GetTemperatureRef();
     file << endl;
   }
 
   file.close();
 
   /*--- Writing Span wise inflow kinematic quantities. ---*/
-  spanwise_performance_filename = "TURBOMACHINERY/inflow_spanwise_kinematic_values";
+  spanwisePerformanceFilename = "TURBOMACHINERY/inflow_spanwise_kinematic_values";
   if (nZone > 1) {
-    spanwise_performance_filename.append("_" + std::to_string(val_iZone) + ".dat");
+    spanwisePerformanceFilename.append("_" + std::to_string(iZone) + ".dat");
   } else {
-    spanwise_performance_filename.append(".dat");
+    spanwisePerformanceFilename.append(".dat");
   }
-  file.open (spanwise_performance_filename.data(), ios::out | ios::trunc);
+  file.open (spanwisePerformanceFilename.data(), ios::out | ios::trunc);
   file.setf(ios::scientific);
   file.precision(12);
 
@@ -773,31 +773,31 @@ void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CT
   file << endl;
 
 
-  for(iSpan = 0; iSpan < config[val_iZone]->GetnSpanWiseSections(); iSpan++){
-    const auto& BladePerf = TurboBladePerfs[val_iZone]->GetBladesPerformances().at(iSpan);
+  for(iSpan = 0; iSpan < config[iZone]->GetnSpanWiseSections(); iSpan++){
+    const auto& bladePerf = turboBladePerfs[iZone]->GetBladesPerformances().at(iSpan);
 
-    file.width(30); file << SpanWiseValuesIn[iSpan];
+    file.width(30); file << spanWiseValuesIn[iSpan];
     file.width(15); file << iSpan;
     for (iDim = 0; iDim < geometry->GetnDim(); iDim++){
-      file.width(30); file << BladePerf->GetInletState().GetMach()[iDim];
+      file.width(30); file << bladePerf->GetInletState().GetMach()[iDim];
     }
-    file.width(30); file << BladePerf->GetInletState().GetMachValue();
+    file.width(30); file << bladePerf->GetInletState().GetMachValue();
     for (iDim = 0; iDim < geometry->GetnDim(); iDim++){
-      file.width(30); file << BladePerf->GetInletState().GetVelocity()[iDim]*config[ZONE_0]->GetVelocity_Ref();
+      file.width(30); file << bladePerf->GetInletState().GetVelocity()[iDim]*config[ZONE_0]->GetVelocityRef();
     }
-    file.width(30); file << BladePerf->GetInletState().GetVelocityValue()*config[ZONE_0]->GetVelocity_Ref();
+    file.width(30); file << bladePerf->GetInletState().GetVelocityValue()*config[ZONE_0]->GetVelocityRef();
     // This captures NaNs
-    if(std::isnan(BladePerf->GetInletState().GetAbsFlowAngle())){
+    if(std::isnan(bladePerf->GetInletState().GetAbsFlowAngle())){
       file.width(30); file << "0.0000";
     }
     else {
-      file.width(30); file << BladePerf->GetInletState().GetAbsFlowAngle()*180.0/PI_NUMBER;
+      file.width(30); file << bladePerf->GetInletState().GetAbsFlowAngle()*180.0/PI_NUMBER;
     }
-    if(std::isnan(BladePerf->GetInletState().GetFlowAngle())){
+    if(std::isnan(bladePerf->GetInletState().GetFlowAngle())){
       file.width(30); file << "0.0000";
     }
     else{
-      file.width(30); file << BladePerf->GetInletState().GetFlowAngle()*180.0/PI_NUMBER;
+      file.width(30); file << bladePerf->GetInletState().GetFlowAngle()*180.0/PI_NUMBER;
     }
     file << endl;
   }
@@ -805,13 +805,13 @@ void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CT
   file.close();
 
   /*--- Writing Span wise outflow thermodynamic quantities. ---*/
-  spanwise_performance_filename = "TURBOMACHINERY/outflow_spanwise_kinematic_values";
+  spanwisePerformanceFilename = "TURBOMACHINERY/outflow_spanwise_kinematic_values";
   if (nZone > 1) {
-    spanwise_performance_filename.append("_" + std::to_string(val_iZone) + ".dat");
+    spanwisePerformanceFilename.append("_" + std::to_string(iZone) + ".dat");
   } else {
-    spanwise_performance_filename.append(".dat");
+    spanwisePerformanceFilename.append(".dat");
   }
-  file.open (spanwise_performance_filename.data(), ios::out | ios::trunc);
+  file.open (spanwisePerformanceFilename.data(), ios::out | ios::trunc);
   file.setf(ios::scientific);
   file.precision(12);
 
@@ -837,30 +837,30 @@ void CFlowCompOutput::WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CT
   file << endl;
 
 
-  for(iSpan = 0; iSpan < config[val_iZone]->GetnSpanWiseSections(); iSpan++){
-    const auto& BladePerf = TurboBladePerfs[val_iZone]->GetBladesPerformances().at(iSpan);
+  for(iSpan = 0; iSpan < config[iZone]->GetnSpanWiseSections(); iSpan++){
+    const auto& bladePerf = turboBladePerfs[iZone]->GetBladesPerformances().at(iSpan);
 
-    file.width(30); file << SpanWiseValuesOut[iSpan];
+    file.width(30); file << spanWiseValuesOut[iSpan];
     file.width(15); file << iSpan;
     for (iDim = 0; iDim < geometry->GetnDim(); iDim++){
-      file.width(30); file << BladePerf->GetOutletState().GetMach()[iDim];
+      file.width(30); file << bladePerf->GetOutletState().GetMach()[iDim];
     }
-    file.width(30); file << BladePerf->GetInletState().GetMachValue();
+    file.width(30); file << bladePerf->GetInletState().GetMachValue();
     for (iDim = 0; iDim < geometry->GetnDim(); iDim++){
-      file.width(30); file << BladePerf->GetOutletState().GetVelocity()[iDim]*config[ZONE_0]->GetVelocity_Ref();
+      file.width(30); file << bladePerf->GetOutletState().GetVelocity()[iDim]*config[ZONE_0]->GetVelocityRef();
     }
-    file.width(30); file << BladePerf->GetInletState().GetVelocityValue()*config[ZONE_0]->GetVelocity_Ref();
-    if(std::isnan(BladePerf->GetInletState().GetAbsFlowAngle())){
+    file.width(30); file << bladePerf->GetInletState().GetVelocityValue()*config[ZONE_0]->GetVelocityRef();
+    if(std::isnan(bladePerf->GetInletState().GetAbsFlowAngle())){
       file.width(30); file << "0.0000";
     }
     else {
-      file.width(30); file << BladePerf->GetOutletState().GetAbsFlowAngle()*180.0/PI_NUMBER;
+      file.width(30); file << bladePerf->GetOutletState().GetAbsFlowAngle()*180.0/PI_NUMBER;
     }
-    if(std::isnan(BladePerf->GetInletState().GetAbsFlowAngle())){
+    if(std::isnan(bladePerf->GetInletState().GetAbsFlowAngle())){
       file.width(30); file << "0.0000";
     }
     else{
-      file.width(30); file << BladePerf->GetOutletState().GetFlowAngle()*180.0/PI_NUMBER;
+      file.width(30); file << bladePerf->GetOutletState().GetFlowAngle()*180.0/PI_NUMBER;
     }
     file << endl;
   }

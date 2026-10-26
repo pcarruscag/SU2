@@ -46,35 +46,35 @@ class CLookUpTable;
  */
 class CFluidModel {
  protected:
-  su2double StaticEnergy{0.0};     /*!< \brief Internal Energy. */
-  su2double Enthalpy{0.0};         /*!<*\brief Enthalpy. */
-  su2double Entropy{0.0};          /*!< \brief Entropy. */
-  su2double Density{0.0};          /*!< \brief Density. */
-  su2double Pressure{0.0};         /*!< \brief Pressure. */
-  su2double SoundSpeed2{0.0};      /*!< \brief SpeedSound. */
-  su2double Temperature{0.0};      /*!< \brief Temperature. */
-  su2double dPdrho_e{0.0};         /*!< \brief DpDd_e. */
-  su2double dPde_rho{0.0};         /*!< \brief DpDe_d. */
-  su2double dTdrho_e{0.0};         /*!< \brief DTDd_e. */
-  su2double dTde_rho{0.0};         /*!< \brief DTDe_d. */
-  su2double dhdrho_P{0.0};         /*!< \brief DhDrho_p. */
-  su2double dhdP_rho{0.0};         /*!< \brief DhDp_rho. */
-  su2double dsdrho_P{0.0};         /*!< \brief DsDrho_p. */
-  su2double dsdP_rho{0.0};         /*!< \brief DsDp_rho. */
-  su2double Cp{0.0};               /*!< \brief Specific Heat Capacity at constant pressure. */
-  su2double Cv{0.0};               /*!< \brief Specific Heat Capacity at constant volume. */
-  su2double Mu{0.0};               /*!< \brief Laminar viscosity. */
-  su2double Mu_Turb{0.0};          /*!< \brief Eddy viscosity provided by a turbulence model. */
-  su2double dmudrho_T{0.0};        /*!< \brief Partial derivative of viscosity w.r.t. density. */
-  su2double dmudT_rho{0.0};        /*!< \brief Partial derivative of viscosity w.r.t. temperature. */
-  su2double Kt{0.0};               /*!< \brief Thermal conductivity. */
-  su2double dktdrho_T{0.0};        /*!< \brief Partial derivative of conductivity w.r.t. density. */
-  su2double dktdT_rho{0.0};        /*!< \brief Partial derivative of conductivity w.r.t. temperature. */
-  su2double mass_diffusivity{0.0}; /*!< \brief Mass Diffusivity */
+  su2double staticEnergy{0.0};     /*!< \brief Internal Energy. */
+  su2double enthalpy{0.0};         /*!<*\brief Enthalpy. */
+  su2double entropy{0.0};          /*!< \brief Entropy. */
+  su2double density{0.0};          /*!< \brief Density. */
+  su2double pressure{0.0};         /*!< \brief Pressure. */
+  su2double soundSpeed2{0.0};      /*!< \brief SpeedSound. */
+  su2double temperature{0.0};      /*!< \brief Temperature. */
+  su2double dPdrhoE{0.0};         /*!< \brief DpDd_e. */
+  su2double dPdeRho{0.0};         /*!< \brief DpDe_d. */
+  su2double dTdrhoE{0.0};         /*!< \brief DTDd_e. */
+  su2double dTdeRho{0.0};         /*!< \brief DTDe_d. */
+  su2double dhdrhoP{0.0};         /*!< \brief DhDrho_p. */
+  su2double dhdPRho{0.0};         /*!< \brief DhDp_rho. */
+  su2double dsdrhoP{0.0};         /*!< \brief DsDrho_p. */
+  su2double dsdPRho{0.0};         /*!< \brief DsDp_rho. */
+  su2double cp{0.0};               /*!< \brief Specific Heat Capacity at constant pressure. */
+  su2double cv{0.0};               /*!< \brief Specific Heat Capacity at constant volume. */
+  su2double mu{0.0};               /*!< \brief Laminar viscosity. */
+  su2double muTurb{0.0};          /*!< \brief Eddy viscosity provided by a turbulence model. */
+  su2double dmudrhoT{0.0};        /*!< \brief Partial derivative of viscosity w.r.t. density. */
+  su2double dmudTRho{0.0};        /*!< \brief Partial derivative of viscosity w.r.t. temperature. */
+  su2double kt{0.0};               /*!< \brief Thermal conductivity. */
+  su2double dktdrhoT{0.0};        /*!< \brief Partial derivative of conductivity w.r.t. density. */
+  su2double dktdTRho{0.0};        /*!< \brief Partial derivative of conductivity w.r.t. temperature. */
+  su2double massDiffusivity{0.0}; /*!< \brief Mass Diffusivity */
 
-  unique_ptr<CViscosityModel> LaminarViscosity;       /*!< \brief Laminar Viscosity Model */
-  unique_ptr<CConductivityModel> ThermalConductivity; /*!< \brief Thermal Conductivity Model */
-  unique_ptr<CDiffusivityModel> MassDiffusivity;      /*!< \brief Mass Diffusivity Model */
+  unique_ptr<CViscosityModel> laminarViscosityModel;       /*!< \brief Laminar Viscosity Model */
+  unique_ptr<CConductivityModel> thermalConductivityModel; /*!< \brief Thermal Conductivity Model */
+  unique_ptr<CDiffusivityModel> massDiffusivityModel;      /*!< \brief Mass Diffusivity Model */
 
   /*!
    * \brief Instantiate the right type of viscosity model based on config.
@@ -97,52 +97,52 @@ class CFluidModel {
   /*!
    * \brief Get fluid pressure.
    */
-  su2double GetPressure() const { return Pressure; }
+  su2double GetPressure() const { return pressure; }
 
   /*!
    * \brief Get fluid temperature.
    */
-  su2double GetTemperature() const { return Temperature; }
+  su2double GetTemperature() const { return temperature; }
 
   /*!
    * \brief Get fluid entropy.
    */
-  su2double GetEntropy() const { return Entropy; }
+  su2double GetEntropy() const { return entropy; }
 
   /*!
    * \brief Get fluid internal energy.
    */
-  su2double GetStaticEnergy() const { return StaticEnergy; }
+  su2double GetStaticEnergy() const { return staticEnergy; }
 
   /*!
    * \brief Get fluid enthalpy.
    */
-  su2double GetEnthalpy() const { return Enthalpy; }
+  su2double GetEnthalpy() const { return enthalpy; }
 
   /*!
    * \brief Get fluid density.
    */
-  su2double GetDensity() const { return Density; }
+  su2double GetDensity() const { return density; }
 
   /*!
    * \brief Get fluid speed of sound.
    */
-  su2double GetSoundSpeed() const { return sqrt(SoundSpeed2); }
+  su2double GetSoundSpeed() const { return sqrt(soundSpeed2); }
 
   /*!
    * \brief Get fluid speed of sound squared.
    */
-  su2double GetSoundSpeed2() const { return SoundSpeed2; }
+  su2double GetSoundSpeed2() const { return soundSpeed2; }
 
   /*!
    * \brief Get fluid specific heat at constant pressure.
    */
-  su2double GetCp() const { return Cp; }
+  su2double GetCp() const { return cp; }
 
   /*!
    * \brief Get fluid specific heat at constant volume.
    */
-  su2double GetCv() const { return Cv; }
+  su2double GetCv() const { return cv; }
 
   /*!
    * \brief Flamelet LUT - Get the number of transported scalars.
@@ -151,13 +151,13 @@ class CFluidModel {
 
   /*!
    * \brief Evaluate data-set for flamelet or data-driven fluid simulations.
-   * \param[in] input_scalar - data manifold query data.
-   * \param[in] lookup_type - look-up operation to be performed.
-   * \param[in] output_refs - output variables where interpolated results are stored.
+   * \param[in] inputScalar - data manifold query data.
+   * \param[in] lookupType - look-up operation to be performed.
+   * \param[in] outputRefs - output variables where interpolated results are stored.
    * \param[out] Extrapolation - query data is within manifold bounds (0) or out of bounds (1).
    */
-  virtual unsigned long EvaluateDataSet(const vector<su2double>& input_scalar, unsigned short lookup_type,
-                                        vector<su2double>& output_refs) {
+  virtual unsigned long EvaluateDataSet(const vector<su2double>& inputScalar, unsigned short lookupType,
+                                        vector<su2double>& outputRefs) {
     return 0;
   }
 
@@ -165,31 +165,31 @@ class CFluidModel {
    * \brief Get fluid dynamic viscosity.
    */
   inline virtual su2double GetLaminarViscosity() {
-    LaminarViscosity->SetViscosity(Temperature, Density);
-    Mu = LaminarViscosity->GetViscosity();
-    dmudrho_T = LaminarViscosity->Getdmudrho_T();
-    dmudT_rho = LaminarViscosity->GetdmudT_rho();
-    return Mu;
+    laminarViscosityModel->SetViscosity(temperature, density);
+    mu = laminarViscosityModel->GetViscosity();
+    dmudrhoT = laminarViscosityModel->GetdmudrhoT();
+    dmudTRho = laminarViscosityModel->GetdmudTRho();
+    return mu;
   }
 
   /*!
    * \brief Get fluid thermal conductivity.
    */
   inline virtual su2double GetThermalConductivity() {
-    ThermalConductivity->SetConductivity(Temperature, Density, Mu, Mu_Turb, Cp, dmudrho_T, dmudT_rho);
-    Kt = ThermalConductivity->GetConductivity();
-    dktdrho_T = ThermalConductivity->Getdktdrho_T();
-    dktdT_rho = ThermalConductivity->GetdktdT_rho();
-    return Kt;
+    thermalConductivityModel->SetConductivity(temperature, density, mu, muTurb, cp, dmudrhoT, dmudTRho);
+    kt = thermalConductivityModel->GetConductivity();
+    dktdrhoT = thermalConductivityModel->GetdktdrhoT();
+    dktdTRho = thermalConductivityModel->GetdktdTRho();
+    return kt;
   }
 
   /*!
    * \brief Get fluid mass diffusivity.
    */
   inline virtual su2double GetMassDiffusivity(int iVar) {
-    MassDiffusivity->SetDiffusivity(Density, Mu, Cp, Kt);
-    mass_diffusivity = MassDiffusivity->GetDiffusivity();
-    return mass_diffusivity;
+    massDiffusivityModel->SetDiffusivity(density, mu, cp, kt);
+    massDiffusivity = massDiffusivityModel->GetDiffusivity();
+    return massDiffusivity;
   }
 
   /*!
@@ -225,11 +225,11 @@ class CFluidModel {
    * This function computes and retrieves the enthalpy diffusion terms required in the energy equation
    * for multicomponent flows.
    *
-   * \param[in,out] enthalpy_diffusions - Array containing the enthalpy diffusion terms for all
+   * \param[in,out] enthalpyDiffusions - Array containing the enthalpy diffusion terms for all
    * species to be solved. The size of \p enthalpy_diffusions must be at least (n_species_mixture - 1),
    * corresponding to the number of species transport equations in the system.
    */
-  virtual void GetEnthalpyDiffusivity(su2double* enthalpy_diffusions = nullptr) const {}
+  virtual void GetEnthalpyDiffusivity(su2double* enthalpyDiffusions = nullptr) const {}
 
   /*!
    * \brief Get the gradient of enthalpy diffusivity terms for all species being solved.
@@ -237,76 +237,76 @@ class CFluidModel {
    * This function computes and retrieves the gradient of the enthalpy diffusion terms with respect to temperature.
    * These terms are required for implicit computations when solving the energy equation for multicomponent flows.
    *
-   * \param[in,out] grad_enthalpy_diffusions - Array containing the gradient of enthalpy diffusion terms for all
+   * \param[in,out] gradEnthalpyDiffusions - Array containing the gradient of enthalpy diffusion terms for all
    * species to be solved. The size of \p grad_enthalpy_diffusions must be at least (n_species_mixture - 1),
    * corresponding to the number of species transport equations in the system.
    */
-  virtual void GetGradEnthalpyDiffusivity(su2double* grad_enthalpy_diffusions = nullptr) const {}
+  virtual void GetGradEnthalpyDiffusivity(su2double* gradEnthalpyDiffusions = nullptr) const {}
 
   /*!
    * \brief Get fluid pressure partial derivative.
    */
-  su2double GetdPdrho_e() const { return dPdrho_e; }
+  su2double GetdPdrhoE() const { return dPdrhoE; }
 
   /*!
    * \brief Get fluid pressure partial derivative.
    */
-  su2double GetdPde_rho() const { return dPde_rho; }
+  su2double GetdPdeRho() const { return dPdeRho; }
 
   /*!
    * \brief Get fluid temperature partial derivative.
    */
-  su2double GetdTdrho_e() const { return dTdrho_e; }
+  su2double GetdTdrhoE() const { return dTdrhoE; }
 
   /*!
    * \brief Get fluid temperature partial derivative.
    */
-  su2double GetdTde_rho() const { return dTde_rho; }
+  su2double GetdTdeRho() const { return dTdeRho; }
 
   /*!
    * \brief Get fluid enthalpy partial derivative.
    */
-  su2double Getdhdrho_P() const { return dhdrho_P; }
+  su2double GetdhdrhoP() const { return dhdrhoP; }
 
   /*!
    * \brief Get fluid enthalpy partial derivative.
    */
-  su2double GetdhdP_rho() const { return dhdP_rho; }
+  su2double GetdhdPRho() const { return dhdPRho; }
 
   /*!
    * \brief Get fluid entropy partial derivative.
    */
-  su2double Getdsdrho_P() const { return dsdrho_P; }
+  su2double GetdsdrhoP() const { return dsdrhoP; }
 
   /*!
    * \brief Get fluid entropy partial derivative.
    */
-  su2double GetdsdP_rho() const { return dsdP_rho; }
+  su2double GetdsdPRho() const { return dsdPRho; }
 
   /*!
    * \brief Get fluid dynamic viscosity partial derivative.
    */
-  su2double Getdmudrho_T() { return LaminarViscosity->Getdmudrho_T(); }
+  su2double GetdmudrhoT() { return laminarViscosityModel->GetdmudrhoT(); }
 
   /*!
    * \brief Get fluid dynamic viscosity partial derivative.
    */
-  su2double GetdmudT_rho() { return LaminarViscosity->GetdmudT_rho(); }
+  su2double GetdmudTRho() { return laminarViscosityModel->GetdmudTRho(); }
 
   /*!
    * \brief Get fluid thermal conductivity partial derivative.
    */
-  su2double Getdktdrho_T() const { return dktdrho_T; }
+  su2double GetdktdrhoT() const { return dktdrhoT; }
 
   /*!
    * \brief Get fluid thermal conductivity partial derivative.
    */
-  su2double GetdktdT_rho() const { return dktdT_rho; }
+  su2double GetdktdTRho() const { return dktdTRho; }
 
   /*!
    * \brief Set specific heat Cp model.
    */
-  virtual void SetCpModel(const CConfig* config, su2double val_Temperature_Ref) {}
+  virtual void SetCpModel(const CConfig* config, su2double temperatureRef) {}
 
   /*!
    * \brief Set viscosity model.
@@ -329,7 +329,7 @@ class CFluidModel {
    * \param[in] rho - first thermodynamic variable.
    * \param[in] e - second thermodynamic variable.
    */
-  virtual void SetTDState_rhoe(su2double rho, su2double e) {}
+  virtual void SetTDStateRhoe(su2double rho, su2double e) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -337,7 +337,7 @@ class CFluidModel {
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (T).
    */
-  virtual void SetTDState_PT(su2double P, su2double T) {}
+  virtual void SetTDStatePT(su2double p, su2double t) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -345,7 +345,7 @@ class CFluidModel {
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (v).
    */
-  virtual void SetTDState_Prho(su2double P, su2double rho) {}
+  virtual void SetTDStatePrho(su2double p, su2double rho) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -354,7 +354,7 @@ class CFluidModel {
    * \param[in] th2 - second thermodynamic variable (v).
    *
    */
-  virtual void SetEnergy_Prho(su2double P, su2double rho) {}
+  virtual void SetEnergyPrho(su2double p, su2double rho) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -363,7 +363,7 @@ class CFluidModel {
    * \param[in] th2 - second thermodynamic variable (s).
    *
    */
-  virtual void SetTDState_hs(su2double h, su2double s) {}
+  virtual void SetTDStateHs(su2double h, su2double s) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -372,7 +372,7 @@ class CFluidModel {
    * \param[in] th2 - second thermodynamic variable (T).
    *
    */
-  virtual void SetTDState_rhoT(su2double rho, su2double T) {}
+  virtual void SetTDStateRhoT(su2double rho, su2double t) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -380,7 +380,7 @@ class CFluidModel {
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (s).
    */
-  virtual void SetTDState_Ps(su2double P, su2double s) {}
+  virtual void SetTDStatePs(su2double p, su2double s) {}
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -388,36 +388,36 @@ class CFluidModel {
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (v).
    */
-  virtual void ComputeDerivativeNRBC_Prho(su2double P, su2double rho) {}
+  virtual void ComputeDerivativeNRBCPrho(su2double p, su2double rho) {}
 
   /*!
    * \brief Virtual member.
    * \param[in] T - Temperature value at the point.
    */
-  virtual void SetTDState_T(su2double val_Temperature, const su2double* val_scalars = nullptr) {}
+  virtual void SetTDStateT(su2double valTemperature, const su2double* scalars = nullptr) {}
 
   /*!
    * \brief Virtual member.
-   * \param[in] val_enthalpy - Enthalpy value at the point.
-   * \param[in] val_scalars - Scalar mass fractions.
+   * \param[in] valEnthalpy - Enthalpy value at the point.
+   * \param[in] scalars - Scalar mass fractions.
    */
-  virtual void SetTDState_h(su2double val_enthalpy, const su2double* val_scalars = nullptr) {}
+  virtual void SetTDStateH(su2double valEnthalpy, const su2double* scalars = nullptr) {}
 
   /*!
    * \brief Virtual member. Initial temperature for the next iterative SetTDState_h call.
-   * \param[in] val_temperature - Temperature guess, e.g. the previous value at the point.
+   * \param[in] valTemperature - Temperature guess, e.g. the previous value at the point.
    */
-  virtual void SetTemperatureGuess(su2double val_temperature) {}
+  virtual void SetTemperatureGuess(su2double valTemperature) {}
 
   /*!
    * \brief Set fluid eddy viscosity provided by a turbulence model needed for computing effective thermal conductivity.
    */
-  void SetEddyViscosity(su2double val_Mu_Turb) { Mu_Turb = val_Mu_Turb; }
+  void SetEddyViscosity(su2double valMuTurb) { muTurb = valMuTurb; }
 
   /*!
    * \brief Set the thermodynamic pressure of the incompressible fluid models.
    */
-  void SetPressure(su2double val_pressure) { Pressure = val_pressure; }
+  void SetPressure(su2double valPressure) { pressure = valPressure; }
 
   /*!
    * \brief Get fluid model extrapolation instance
@@ -435,5 +435,5 @@ class CFluidModel {
    * \brief Get number of Newton solver iterations.
    * \return Newton solver iteration count at termination.
    */
-  virtual unsigned long GetnIter_Newton() { return 0; }
+  virtual unsigned long GetnIterNewton() { return 0; }
 };

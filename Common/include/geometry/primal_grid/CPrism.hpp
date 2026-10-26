@@ -35,14 +35,14 @@
  * See CPrimalGridWithConnectivity.
  */
 struct CPrismConnectivity {
-  enum { nNodes = N_POINTS_PRISM };
-  enum { nFaces = N_FACES_PRISM };
-  enum { maxNodesFace = N_POINTS_QUADRILATERAL };
-  enum { VTK_Type = PRISM };
-  static constexpr unsigned short nNodesFace[5] = {4, 4, 4, 3, 3};
-  static constexpr unsigned short Faces[5][4] = {{3, 4, 1, 0}, {5, 2, 1, 4}, {2, 5, 3, 0}, {0, 1, 2, 2}, {5, 4, 3, 3}};
-  static constexpr unsigned short nNeighbor_Nodes[6] = {3, 3, 3, 3, 3, 3};
-  static constexpr unsigned short Neighbor_Nodes[6][3] = {{1, 2, 3}, {0, 2, 4}, {1, 0, 5},
+  enum { N_NODES = N_POINTS_PRISM };
+  enum { N_FACES = N_FACES_PRISM };
+  enum { MAX_NODES_FACE = N_POINTS_QUADRILATERAL };
+  enum { VTK_TYPE = PRISM };
+  static constexpr unsigned short N_NODES_FACE[5] = {4, 4, 4, 3, 3};
+  static constexpr unsigned short FACES[5][4] = {{3, 4, 1, 0}, {5, 2, 1, 4}, {2, 5, 3, 0}, {0, 1, 2, 2}, {5, 4, 3, 3}};
+  static constexpr unsigned short N_NEIGHBOR_NODES[6] = {3, 3, 3, 3, 3, 3};
+  static constexpr unsigned short NEIGHBOR_NODES[6][3] = {{1, 2, 3}, {0, 2, 4}, {1, 0, 5},
                                                           {0, 4, 5}, {3, 5, 1}, {4, 3, 2}};
 };
 
@@ -55,18 +55,18 @@ class CPrism final : public CPrimalGridWithConnectivity<CPrismConnectivity> {
  public:
   /*!
    * \brief Constructor using the nodes and index.
-   * \param[in] val_point_0 - Index of the 1st point read from the grid file.
-   * \param[in] val_point_1 - Index of the 2nd point read from the grid file.
-   * \param[in] val_point_2 - Index of the 3th point read from the grid file.
-   * \param[in] val_point_3 - Index of the 4th point read from the grid file.
-   * \param[in] val_point_4 - Index of the 5th point read from the grid file.
-   * \param[in] val_point_5 - Index of the 6th point read from the grid file.
+   * \param[in] point0 - Index of the 1st point read from the grid file.
+   * \param[in] point1 - Index of the 2nd point read from the grid file.
+   * \param[in] point2 - Index of the 3th point read from the grid file.
+   * \param[in] point3 - Index of the 4th point read from the grid file.
+   * \param[in] point4 - Index of the 5th point read from the grid file.
+   * \param[in] point5 - Index of the 6th point read from the grid file.
    */
-  CPrism(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2, unsigned long val_point_3,
-         unsigned long val_point_4, unsigned long val_point_5);
+  CPrism(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3, unsigned long point4,
+         unsigned long point5);
 
   /*!
    * \brief Change the orientation of an element.
    */
-  void Change_Orientation() override;
+  void ChangeOrientation() override;
 };

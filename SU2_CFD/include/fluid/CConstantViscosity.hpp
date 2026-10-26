@@ -39,8 +39,8 @@ class CConstantViscosity final : public CViscosityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantViscosity(su2double mu_const) {
-    mu_ = mu_const;
+  CConstantViscosity(su2double muConst) {
+    mu = muConst;
   }
 
   /*!

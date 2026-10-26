@@ -31,138 +31,138 @@
 
 CAdjFlowOutput::CAdjFlowOutput(CConfig* config, unsigned short nDim)
     : COutput(config, nDim, false),
-      turb_model(config->GetKind_Turb_Model()),
-      cont_adj(config->GetContinuous_Adjoint()),
-      frozen_visc((config->GetFrozen_Visc_Disc() && !cont_adj) || (config->GetFrozen_Visc_Cont() && cont_adj)) {}
+      turbModel(config->GetKindTurbModel()),
+      contAdj(config->GetContinuousAdjoint()),
+      frozenVisc((config->GetFrozenViscDisc() && !contAdj) || (config->GetFrozenViscCont() && contAdj)) {}
 
 // The "AddHistoryOutput(" must not be split over multiple lines to ensure proper python parsing
 // clang-format off
-void CAdjFlowOutput::AddHistoryOutputFields_AdjScalarRMS_RES(const CConfig* config) {
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
+void CAdjFlowOutput::AddHistoryOutputFieldsAdjScalarRMSRES(const CConfig* config) {
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
         /// DESCRIPTION: Root-mean square residual of the adjoint nu tilde.
         AddHistoryOutput("RMS_ADJ_NU_TILDE", "rms[A_nu]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint nu tilde.", HistoryFieldType::RESIDUAL);
         break;
-      case TURB_FAMILY::KW:
+      case TurbFamily::KW:
         /// DESCRIPTION: Root-mean square residual of the adjoint kinetic energy.
         AddHistoryOutput("RMS_ADJ_TKE", "rms[A_k]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint kinetic energy.", HistoryFieldType::RESIDUAL);
         /// DESCRIPTION: Root-mean square residual of the adjoint dissipation.
         AddHistoryOutput("RMS_ADJ_DISSIPATION", "rms[A_w]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint dissipation.", HistoryFieldType::RESIDUAL);
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      AddHistoryOutput("RMS_ADJ_SPECIES_" + config->GetSpecies_Label(iVar), "rms[A_rho*Y_" + config->GetSpecies_Label(iVar) + "]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint transported species.", HistoryFieldType::RESIDUAL);
+      AddHistoryOutput("RMS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), "rms[A_rho*Y_" + config->GetSpeciesLabel(iVar) + "]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint transported species.", HistoryFieldType::RESIDUAL);
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      AddHistoryOutput("RMS_ADJ_"+cv_name, "rms[" + cv_name + "]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint " + cv_name, HistoryFieldType::RESIDUAL);
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      AddHistoryOutput("RMS_ADJ_"+cvName, "rms[" + cvName + "]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint " + cvName, HistoryFieldType::RESIDUAL);
     }
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      AddHistoryOutput("RMS_ADJ_" + scalar_name, "rms[" + scalar_name + "]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint of " + scalar_name + " .", HistoryFieldType::RESIDUAL);
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      AddHistoryOutput("RMS_ADJ_" + scalarName, "rms[" + scalarName + "]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint of " + scalarName + " .", HistoryFieldType::RESIDUAL);
     }
   }
 }
 
-void CAdjFlowOutput::AddHistoryOutputFields_AdjScalarMAX_RES(const CConfig* config) {
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
+void CAdjFlowOutput::AddHistoryOutputFieldsAdjScalarMAXRES(const CConfig* config) {
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
         /// DESCRIPTION: Maximum residual of the adjoint nu tilde.
         AddHistoryOutput("MAX_ADJ_NU_TILDE", "max[A_nu]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint nu tilde.", HistoryFieldType::RESIDUAL);
         break;
-      case TURB_FAMILY::KW:
+      case TurbFamily::KW:
         /// DESCRIPTION: Maximum residual of the adjoint kinetic energy.
         AddHistoryOutput("MAX_ADJ_TKE", "max[A_k]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint kinetic energy.", HistoryFieldType::RESIDUAL);
         /// DESCRIPTION: Maximum residual of the adjoint dissipation.
         AddHistoryOutput("MAX_ADJ_DISSIPATION", "max[A_w]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint dissipation.", HistoryFieldType::RESIDUAL);
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      AddHistoryOutput("MAX_ADJ_SPECIES_" + config->GetSpecies_Label(iVar), "max[A_rho*Y_" + config->GetSpecies_Label(iVar) + "]",ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint transported species.", HistoryFieldType::RESIDUAL);
+      AddHistoryOutput("MAX_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), "max[A_rho*Y_" + config->GetSpeciesLabel(iVar) + "]",ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint transported species.", HistoryFieldType::RESIDUAL);
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      AddHistoryOutput("MAX_ADJ_" + cv_name, "max["+cv_name +"]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint " + cv_name, HistoryFieldType::RESIDUAL);
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      AddHistoryOutput("MAX_ADJ_" + cvName, "max["+cvName +"]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint " + cvName, HistoryFieldType::RESIDUAL);
     }
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      AddHistoryOutput("MAX_ADJ_" + scalar_name, "max[scalar_" + scalar_name + "]",ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint of " + scalar_name + " .", HistoryFieldType::RESIDUAL);
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      AddHistoryOutput("MAX_ADJ_" + scalarName, "max[scalar_" + scalarName + "]",ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint of " + scalarName + " .", HistoryFieldType::RESIDUAL);
     }
   }
 }
 
-void CAdjFlowOutput::AddHistoryOutputFields_AdjScalarBGS_RES(const CConfig* config) {
+void CAdjFlowOutput::AddHistoryOutputFieldsAdjScalarBGSRES(const CConfig* config) {
   if (!multiZone) return;
 
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
         /// DESCRIPTION: BGS residual of the adjoint nu tilde.
         AddHistoryOutput("BGS_ADJ_NU_TILDE", "bgs[A_nu]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint nu tilde.", HistoryFieldType::RESIDUAL);
         break;
-      case TURB_FAMILY::KW:
+      case TurbFamily::KW:
         /// DESCRIPTION: BGS residual of the adjoint kinetic energy.
         AddHistoryOutput("BGS_ADJ_TKE", "bgs[A_k]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint kinetic energy.", HistoryFieldType::RESIDUAL);
         /// DESCRIPTION: BGS residual of the adjoint dissipation.
         AddHistoryOutput("BGS_ADJ_DISSIPATION", "bgs[A_w]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint dissipation.", HistoryFieldType::RESIDUAL);
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
       AddHistoryOutput("BGS_ADJ_SPECIES_" + std::to_string(iVar), "bgs[A_rho*Y_" + std::to_string(iVar) + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint transported species.", HistoryFieldType::RESIDUAL);
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      AddHistoryOutput("BGS_ADJ_" + cv_name, "bgs[" + cv_name + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint " + cv_name, HistoryFieldType::RESIDUAL);
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      AddHistoryOutput("BGS_ADJ_" + cvName, "bgs[" + cvName + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint " + cvName, HistoryFieldType::RESIDUAL);
     }
 
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      AddHistoryOutput("BGS_ADJ_" + scalar_name, "bgs[" + scalar_name + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint of " + scalar_name + " .", HistoryFieldType::RESIDUAL);
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      AddHistoryOutput("BGS_ADJ_" + scalarName, "bgs[" + scalarName + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint of " + scalarName + " .", HistoryFieldType::RESIDUAL);
     }
   }
 }
 
 void CAdjFlowOutput::AddHistoryOutputFieldsAdjScalarLinsol(const CConfig* config) {
-  if ((turb_model != TURB_MODEL::NONE) && !frozen_visc) {
+  if ((turbModel != TurbModel::NONE) && !frozenVisc) {
     AddHistoryOutput("LINSOL_ITER_TURB", "LinSolIterTurb", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for turbulence.");
     AddHistoryOutput("LINSOL_RESIDUAL_TURB", "LinSolResTurb", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for turbulence.");
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     AddHistoryOutput("LINSOL_ITER_SPECIES", "LinSolIterSpecies", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for species solver.");
     AddHistoryOutput("LINSOL_RESIDUAL_SPECIES", "LinSolResSpecies", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for species solver.");
   }
   
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
     AddHistoryOutput("LINSOL_ITER_FLAMELET", "LinSolIterScalar", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for scalar solver.");
     AddHistoryOutput("LINSOL_RESIDUAL_FLAMELET", "LinSolResScalar", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for scalar solver.");
   }
@@ -170,125 +170,125 @@ void CAdjFlowOutput::AddHistoryOutputFieldsAdjScalarLinsol(const CConfig* config
 // clang-format on
 
 void CAdjFlowOutput::LoadHistoryDataAdjScalar(const CConfig* config, const CSolver* const* solver) {
-  const auto adjturb_solver = solver[ADJTURB_SOL];
-  const auto adjspecies_solver = solver[ADJSPECIES_SOL];
+  const auto adjturbSolver = solver[ADJTURB_SOL];
+  const auto adjspeciesSolver = solver[ADJSPECIES_SOL];
 
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
-        SetHistoryOutputValue("RMS_ADJ_NU_TILDE", log10(adjturb_solver->GetRes_RMS(0)));
-        SetHistoryOutputValue("MAX_ADJ_NU_TILDE", log10(adjturb_solver->GetRes_Max(0)));
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
+        SetHistoryOutputValue("RMS_ADJ_NU_TILDE", log10(adjturbSolver->GetResRMS(0)));
+        SetHistoryOutputValue("MAX_ADJ_NU_TILDE", log10(adjturbSolver->GetResMax(0)));
         if (multiZone) {
-          SetHistoryOutputValue("BGS_ADJ_NU_TILDE", log10(adjturb_solver->GetRes_BGS(0)));
+          SetHistoryOutputValue("BGS_ADJ_NU_TILDE", log10(adjturbSolver->GetResBGS(0)));
         }
         break;
-      case TURB_FAMILY::KW:
-        SetHistoryOutputValue("RMS_ADJ_TKE", log10(adjturb_solver->GetRes_RMS(0)));
-        SetHistoryOutputValue("RMS_ADJ_DISSIPATION", log10(adjturb_solver->GetRes_RMS(1)));
-        SetHistoryOutputValue("MAX_ADJ_TKE", log10(adjturb_solver->GetRes_Max(0)));
-        SetHistoryOutputValue("MAX_ADJ_DISSIPATION", log10(adjturb_solver->GetRes_Max(1)));
+      case TurbFamily::KW:
+        SetHistoryOutputValue("RMS_ADJ_TKE", log10(adjturbSolver->GetResRMS(0)));
+        SetHistoryOutputValue("RMS_ADJ_DISSIPATION", log10(adjturbSolver->GetResRMS(1)));
+        SetHistoryOutputValue("MAX_ADJ_TKE", log10(adjturbSolver->GetResMax(0)));
+        SetHistoryOutputValue("MAX_ADJ_DISSIPATION", log10(adjturbSolver->GetResMax(1)));
         if (multiZone) {
-          SetHistoryOutputValue("BGS_ADJ_TKE", log10(adjturb_solver->GetRes_BGS(0)));
-          SetHistoryOutputValue("BGS_ADJ_DISSIPATION", log10(adjturb_solver->GetRes_BGS(1)));
+          SetHistoryOutputValue("BGS_ADJ_TKE", log10(adjturbSolver->GetResBGS(0)));
+          SetHistoryOutputValue("BGS_ADJ_DISSIPATION", log10(adjturbSolver->GetResBGS(1)));
         }
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
 
-    if (turb_model != TURB_MODEL::NONE) {
-      SetHistoryOutputValue("LINSOL_ITER_TURB", adjturb_solver->GetIterLinSolver());
-      SetHistoryOutputValue("LINSOL_RESIDUAL_TURB", log10(adjturb_solver->GetResLinSolver()));
+    if (turbModel != TurbModel::NONE) {
+      SetHistoryOutputValue("LINSOL_ITER_TURB", adjturbSolver->GetIterLinSolver());
+      SetHistoryOutputValue("LINSOL_RESIDUAL_TURB", log10(adjturbSolver->GetResLinSolver()));
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      SetHistoryOutputValue("RMS_ADJ_SPECIES_" + config->GetSpecies_Label(iVar), log10(adjspecies_solver->GetRes_RMS(iVar)));
-      SetHistoryOutputValue("MAX_ADJ_SPECIES_" + config->GetSpecies_Label(iVar), log10(adjspecies_solver->GetRes_Max(iVar)));
+      SetHistoryOutputValue("RMS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), log10(adjspeciesSolver->GetResRMS(iVar)));
+      SetHistoryOutputValue("MAX_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), log10(adjspeciesSolver->GetResMax(iVar)));
       if (multiZone) {
-        SetHistoryOutputValue("BGS_ADJ_SPECIES_" + config->GetSpecies_Label(iVar), log10(adjspecies_solver->GetRes_BGS(iVar)));
+        SetHistoryOutputValue("BGS_ADJ_SPECIES_" + config->GetSpeciesLabel(iVar), log10(adjspeciesSolver->GetResBGS(iVar)));
       }
     }
 
-    SetHistoryOutputValue("LINSOL_ITER_SPECIES", adjspecies_solver->GetIterLinSolver());
-    SetHistoryOutputValue("LINSOL_RESIDUAL_SPECIES", log10(adjspecies_solver->GetResLinSolver()));
+    SetHistoryOutputValue("LINSOL_ITER_SPECIES", adjspeciesSolver->GetIterLinSolver());
+    SetHistoryOutputValue("LINSOL_RESIDUAL_SPECIES", log10(adjspeciesSolver->GetResLinSolver()));
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      SetHistoryOutputValue("RMS_ADJ_"+cv_name, log10(adjspecies_solver->GetRes_RMS(iCV)));
-      SetHistoryOutputValue("MAX_ADJ_"+cv_name, log10(adjspecies_solver->GetRes_Max(iCV)));
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      SetHistoryOutputValue("RMS_ADJ_"+cvName, log10(adjspeciesSolver->GetResRMS(iCV)));
+      SetHistoryOutputValue("MAX_ADJ_"+cvName, log10(adjspeciesSolver->GetResMax(iCV)));
       if (multiZone)
-        SetHistoryOutputValue("BGS_ADJ_" + cv_name, log10(adjspecies_solver->GetRes_BGS(iCV)));
+        SetHistoryOutputValue("BGS_ADJ_" + cvName, log10(adjspeciesSolver->GetResBGS(iCV)));
     }
 
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      SetHistoryOutputValue("RMS_ADJ_" + scalar_name, log10(adjspecies_solver->GetRes_RMS(2 + i_scalar)));
-      SetHistoryOutputValue("MAX_ADJ_" + scalar_name, log10(adjspecies_solver->GetRes_Max(2 + i_scalar)));
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      SetHistoryOutputValue("RMS_ADJ_" + scalarName, log10(adjspeciesSolver->GetResRMS(2 + iScalar)));
+      SetHistoryOutputValue("MAX_ADJ_" + scalarName, log10(adjspeciesSolver->GetResMax(2 + iScalar)));
       if (multiZone) {
-        SetHistoryOutputValue("BGS_ADJ_" + scalar_name, log10(adjspecies_solver->GetRes_BGS(2 + i_scalar)));
+        SetHistoryOutputValue("BGS_ADJ_" + scalarName, log10(adjspeciesSolver->GetResBGS(2 + iScalar)));
       }
     }
 
-    SetHistoryOutputValue("LINSOL_ITER_FLAMELET", adjspecies_solver->GetIterLinSolver());
-    SetHistoryOutputValue("LINSOL_RESIDUAL_FLAMELET", log10(adjspecies_solver->GetResLinSolver()));
+    SetHistoryOutputValue("LINSOL_ITER_FLAMELET", adjspeciesSolver->GetIterLinSolver());
+    SetHistoryOutputValue("LINSOL_RESIDUAL_FLAMELET", log10(adjspeciesSolver->GetResLinSolver()));
   }
 
   ComputeSimpleCustomOutputs(config);
 }
 
 void CAdjFlowOutput::SetVolumeOutputFieldsAdjScalarSolution(const CConfig* config) {
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
         /// DESCRIPTION: Adjoint nu tilde.
         AddVolumeOutput("ADJ_NU_TILDE", "Adjoint_Nu_Tilde", "SOLUTION", "Adjoint Spalart-Allmaras variable");
         break;
-      case TURB_FAMILY::KW:
+      case TurbFamily::KW:
         /// DESCRIPTION: Adjoint kinetic energy.
         AddVolumeOutput("ADJ_TKE", "Adjoint_TKE", "SOLUTION", "Adjoint turbulent kinetic energy");
         /// DESCRIPTION: Adjoint dissipation.
         AddVolumeOutput("ADJ_DISSIPATION", "Adjoint_Omega", "SOLUTION", "Adjoint rate of dissipation");
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
       AddVolumeOutput("ADJ_SPECIES_" + std::to_string(iVar), "Adjoint_Species_" + std::to_string(iVar), "SOLUTION",
                       "Adjoint Species variable");
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      AddVolumeOutput("ADJ_" + cv_name, "Adjoint_" + cv_name, "SOLUTION", "Adjoint of the " + cv_name + " controlling variable.");
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      AddVolumeOutput("ADJ_" + cvName, "Adjoint_" + cvName, "SOLUTION", "Adjoint of the " + cvName + " controlling variable.");
     }
 
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      AddVolumeOutput("ADJ_" + scalar_name, "Adjoint_" + scalar_name, "SOLUTION", "Adjoint of " + scalar_name);
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      AddVolumeOutput("ADJ_" + scalarName, "Adjoint_" + scalarName, "SOLUTION", "Adjoint of " + scalarName);
     }
   }
 }
 
 void CAdjFlowOutput::SetVolumeOutputFieldsAdjScalarResidual(const CConfig* config) {
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
         /// DESCRIPTION: Residual of the nu tilde.
         AddVolumeOutput("RES_ADJ_NU_TILDE", "Residual_Adjoint_Nu_Tilde", "RESIDUAL",
                         "Residual of the adjoint Spalart-Allmaras variable");
         break;
-      case TURB_FAMILY::KW:
+      case TurbFamily::KW:
         /// DESCRIPTION: Residual of the adjoint kinetic energy.
         AddVolumeOutput("RES_ADJ_TKE", "Residual_Adjoint_TKE", "RESIDUAL",
                         "Residual of the adjoint turb. kinetic energy");
@@ -296,77 +296,77 @@ void CAdjFlowOutput::SetVolumeOutputFieldsAdjScalarResidual(const CConfig* confi
         AddVolumeOutput("RES_ADJ_DISSIPATION", "Residual_Adjoint_Omega", "RESIDUAL",
                         "Residual of adjoint rate of dissipation");
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
       AddVolumeOutput("RES_ADJ_SPECIES_" + std::to_string(iVar), "Residual_Adjoint_Species_" + std::to_string(iVar),
                       "RESIDUAL", "Residual of the adjoint Species variable");
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for(auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      AddVolumeOutput("RES_ADJ_" + cv_name, "Residual_Adjoint_" + cv_name, "RESIDUAL", "Residual of the adjoint of " + cv_name);
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for(auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      AddVolumeOutput("RES_ADJ_" + cvName, "Residual_Adjoint_" + cvName, "RESIDUAL", "Residual of the adjoint of " + cvName);
     }
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      AddVolumeOutput("RES_ADJ_" + scalar_name, "Residual_Adjoint_" + scalar_name, "RESIDUAL", "Residual of the adjoint of " + scalar_name);
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      AddVolumeOutput("RES_ADJ_" + scalarName, "Residual_Adjoint_" + scalarName, "RESIDUAL", "Residual of the adjoint of " + scalarName);
     }
   }
 }
 
 void CAdjFlowOutput::LoadVolumeDataAdjScalar(const CConfig* config, const CSolver* const* solver,
                                               const unsigned long iPoint) {
-  const auto Node_AdjTurb =
-      ((turb_model != TURB_MODEL::NONE) && !frozen_visc) ? solver[ADJTURB_SOL]->GetNodes() : nullptr;
-  const auto Node_AdjSpecies =
-      (config->GetKind_Species_Model() != SPECIES_MODEL::NONE) ? solver[ADJSPECIES_SOL]->GetNodes() : nullptr;
+  const auto nodeAdjTurb =
+      ((turbModel != TurbModel::NONE) && !frozenVisc) ? solver[ADJTURB_SOL]->GetNodes() : nullptr;
+  const auto nodeAdjSpecies =
+      (config->GetKindSpeciesModel() != SpeciesModel::NONE) ? solver[ADJSPECIES_SOL]->GetNodes() : nullptr;
 
-  if (!frozen_visc) {
-    switch (TurbModelFamily(turb_model)) {
-      case TURB_FAMILY::SA:
-        SetVolumeOutputValue("ADJ_NU_TILDE", iPoint, Node_AdjTurb->GetSolution(iPoint, 0));
+  if (!frozenVisc) {
+    switch (TurbModelFamily(turbModel)) {
+      case TurbFamily::SA:
+        SetVolumeOutputValue("ADJ_NU_TILDE", iPoint, nodeAdjTurb->GetSolution(iPoint, 0));
         SetVolumeOutputValue("RES_ADJ_NU_TILDE", iPoint,
-                             Node_AdjTurb->GetSolution(iPoint, 0) - Node_AdjTurb->GetSolution_Old(iPoint, 0));
+                             nodeAdjTurb->GetSolution(iPoint, 0) - nodeAdjTurb->GetSolutionOld(iPoint, 0));
         break;
-      case TURB_FAMILY::KW:
-        SetVolumeOutputValue("ADJ_TKE", iPoint, Node_AdjTurb->GetSolution(iPoint, 0));
-        SetVolumeOutputValue("ADJ_DISSIPATION", iPoint, Node_AdjTurb->GetSolution(iPoint, 1));
+      case TurbFamily::KW:
+        SetVolumeOutputValue("ADJ_TKE", iPoint, nodeAdjTurb->GetSolution(iPoint, 0));
+        SetVolumeOutputValue("ADJ_DISSIPATION", iPoint, nodeAdjTurb->GetSolution(iPoint, 1));
         SetVolumeOutputValue("RES_ADJ_TKE", iPoint,
-                             Node_AdjTurb->GetSolution(iPoint, 0) - Node_AdjTurb->GetSolution_Old(iPoint, 0));
+                             nodeAdjTurb->GetSolution(iPoint, 0) - nodeAdjTurb->GetSolutionOld(iPoint, 0));
         SetVolumeOutputValue("RES_ADJ_DISSIPATION", iPoint,
-                             Node_AdjTurb->GetSolution(iPoint, 1) - Node_AdjTurb->GetSolution_Old(iPoint, 1));
+                             nodeAdjTurb->GetSolution(iPoint, 1) - nodeAdjTurb->GetSolutionOld(iPoint, 1));
         break;
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      SetVolumeOutputValue("ADJ_SPECIES_" + std::to_string(iVar), iPoint, Node_AdjSpecies->GetSolution(iPoint, iVar));
+      SetVolumeOutputValue("ADJ_SPECIES_" + std::to_string(iVar), iPoint, nodeAdjSpecies->GetSolution(iPoint, iVar));
       SetVolumeOutputValue("RES_ADJ_SPECIES_" + std::to_string(iVar), iPoint,
-                           Node_AdjSpecies->GetSolution(iPoint, iVar) - Node_AdjSpecies->GetSolution_Old(iPoint, iVar));
+                           nodeAdjSpecies->GetSolution(iPoint, iVar) - nodeAdjSpecies->GetSolutionOld(iPoint, iVar));
     }
   }
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-      const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-      SetVolumeOutputValue("ADJ_" + cv_name, iPoint, Node_AdjSpecies->GetSolution(iPoint, iCV));
-      SetVolumeOutputValue("RES_ADJ_" + cv_name, iPoint, Node_AdjSpecies->GetSolution(iPoint, iCV) - Node_AdjSpecies->GetSolution_Old(iPoint, iCV));
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+      const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+      SetVolumeOutputValue("ADJ_" + cvName, iPoint, nodeAdjSpecies->GetSolution(iPoint, iCV));
+      SetVolumeOutputValue("RES_ADJ_" + cvName, iPoint, nodeAdjSpecies->GetSolution(iPoint, iCV) - nodeAdjSpecies->GetSolutionOld(iPoint, iCV));
     }
-    for (unsigned short i_scalar = 0; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++) {
-      const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-      SetVolumeOutputValue("ADJ_" + scalar_name, iPoint, Node_AdjSpecies->GetSolution(iPoint, flamelet_config_options.n_control_vars + i_scalar));
-      SetVolumeOutputValue("RES_ADJ_" + scalar_name, iPoint, Node_AdjSpecies->GetSolution(iPoint, flamelet_config_options.n_control_vars + i_scalar) - Node_AdjSpecies->GetSolution_Old(iPoint, flamelet_config_options.n_control_vars + i_scalar));
+    for (unsigned short iScalar = 0; iScalar < flameletConfigOptions.nUserScalars; iScalar++) {
+      const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+      SetVolumeOutputValue("ADJ_" + scalarName, iPoint, nodeAdjSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar));
+      SetVolumeOutputValue("RES_ADJ_" + scalarName, iPoint, nodeAdjSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar) - nodeAdjSpecies->GetSolutionOld(iPoint, flameletConfigOptions.nControlVars + iScalar));
     }
   }
 

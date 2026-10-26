@@ -35,15 +35,15 @@
  * See CPrimalGridWithConnectivity.
  */
 struct CHexahedronConnectivity {
-  enum { nNodes = N_POINTS_HEXAHEDRON };
-  enum { nFaces = N_FACES_HEXAHEDRON };
-  enum { maxNodesFace = N_POINTS_QUADRILATERAL };
-  enum { VTK_Type = HEXAHEDRON };
-  static constexpr unsigned short nNodesFace[6] = {4, 4, 4, 4, 4, 4};
-  static constexpr unsigned short Faces[6][4] = {{0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6},
+  enum { N_NODES = N_POINTS_HEXAHEDRON };
+  enum { N_FACES = N_FACES_HEXAHEDRON };
+  enum { MAX_NODES_FACE = N_POINTS_QUADRILATERAL };
+  enum { VTK_TYPE = HEXAHEDRON };
+  static constexpr unsigned short N_NODES_FACE[6] = {4, 4, 4, 4, 4, 4};
+  static constexpr unsigned short FACES[6][4] = {{0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6},
                                                  {3, 0, 4, 7}, {0, 3, 2, 1}, {4, 5, 6, 7}};
-  static constexpr unsigned short nNeighbor_Nodes[8] = {3, 3, 3, 3, 3, 3, 3, 3};
-  static constexpr unsigned short Neighbor_Nodes[8][3] = {{1, 3, 4}, {0, 2, 5}, {1, 3, 6}, {0, 2, 7},
+  static constexpr unsigned short N_NEIGHBOR_NODES[8] = {3, 3, 3, 3, 3, 3, 3, 3};
+  static constexpr unsigned short NEIGHBOR_NODES[8][3] = {{1, 3, 4}, {0, 2, 5}, {1, 3, 6}, {0, 2, 7},
                                                           {0, 5, 7}, {4, 6, 1}, {2, 5, 7}, {4, 3, 6}};
 };
 
@@ -56,21 +56,20 @@ class CHexahedron : public CPrimalGridWithConnectivity<CHexahedronConnectivity> 
  public:
   /*!
    * \brief Constructor using the nodes and index.
-   * \param[in] val_point_0 - Index of the 1st point read from the grid file.
-   * \param[in] val_point_1 - Index of the 2nd point read from the grid file.
-   * \param[in] val_point_2 - Index of the 3th point read from the grid file.
-   * \param[in] val_point_3 - Index of the 4th point read from the grid file.
-   * \param[in] val_point_4 - Index of the 5td point read from the grid file.
-   * \param[in] val_point_5 - Index of the 6th point read from the grid file.
-   * \param[in] val_point_6 - Index of the 7th point read from the grid file.
-   * \param[in] val_point_7 - Index of the 8th point read from the grid file.
+   * \param[in] point0 - Index of the 1st point read from the grid file.
+   * \param[in] point1 - Index of the 2nd point read from the grid file.
+   * \param[in] point2 - Index of the 3th point read from the grid file.
+   * \param[in] point3 - Index of the 4th point read from the grid file.
+   * \param[in] point4 - Index of the 5td point read from the grid file.
+   * \param[in] point5 - Index of the 6th point read from the grid file.
+   * \param[in] point6 - Index of the 7th point read from the grid file.
+   * \param[in] point7 - Index of the 8th point read from the grid file.
    */
-  CHexahedron(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2,
-              unsigned long val_point_3, unsigned long val_point_4, unsigned long val_point_5,
-              unsigned long val_point_6, unsigned long val_point_7);
+  CHexahedron(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3,
+              unsigned long point4, unsigned long point5, unsigned long point6, unsigned long point7);
 
   /*!
    * \brief Change the orientation of an element.
    */
-  void Change_Orientation() override;
+  void ChangeOrientation() override;
 };

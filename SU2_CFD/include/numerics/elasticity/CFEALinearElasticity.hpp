@@ -49,33 +49,33 @@ protected:
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEALinearElasticity(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CFEALinearElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Build the tangent stiffness matrix of an element.
-   * \param[in,out] element_container - Element whose tangent matrix is being built.
+   * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Tangent_Matrix(CElement *element_container, const CConfig *config) final;
+  void ComputeTangentMatrix(CElement *elementContainer, const CConfig *config) final;
 
   /*!
    * \brief Compute averaged nodal stresses (for post processing).
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  su2double Compute_Averaged_NodalStress(CElement *element_container, const CConfig *config) final;
+  su2double ComputeAveragedNodalStress(CElement *elementContainer, const CConfig *config) final;
 
 private:
   /*!
    * \brief Compute the constitutive matrix.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Constitutive_Matrix(CElement *element_container, const CConfig *config) final;
+  void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) final;
 
 };
 
@@ -89,7 +89,7 @@ private:
  */
 class CFEAMeshElasticity final : public CFEALinearElasticity {
 
-  bool element_based;
+  bool elementBased;
 
 public:
   /*!
@@ -99,19 +99,19 @@ public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEAMeshElasticity(unsigned short val_nDim, unsigned short val_nVar, unsigned long val_nElem, const CConfig *config);
+  CFEAMeshElasticity(unsigned short valNDim, unsigned short valNVar, unsigned long nElem, const CConfig *config);
 
   /*!
    * \brief Set the element-based local Young's modulus in mesh problems
    * \param[in] iElem - Element index.
-   * \param[in] val_E - Value of elasticity modulus.
+   * \param[in] valE - Value of elasticity modulus.
    */
-  inline void SetMeshElasticProperties(unsigned long iElem, su2double val_E) override {
-    if (element_based) E_i[iElem] = val_E;
+  inline void SetMeshElasticProperties(unsigned long iElem, su2double valE) override {
+    if (elementBased) eI[iElem] = valE;
   }
 
 private:
@@ -120,10 +120,10 @@ private:
    * \param[in] element_container - Element defining the properties.
    * \param[in] config - Definition of the problem.
    */
-  inline void SetElement_Properties(const CElement *element, const CConfig *config) override {
-    if (element_based) {
-      E = E_i[element->Get_iProp()];
-      Compute_Lame_Parameters();
+  inline void SetElementProperties(const CElement *element, const CConfig *config) override {
+    if (elementBased) {
+      e = eI[element->GetIProp()];
+      ComputeLameParameters();
     }
   }
 

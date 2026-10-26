@@ -34,164 +34,164 @@ CPRISM6::CPRISM6() : CElementWithKnownSizes<NGAUSS, NNODE, NDIM>() {
         that causes "negative" stiffness, the remedy is to use negative weights. ---*/
 
   su2double oneOnSqrt3 = 0.577350269189626;
-  GaussCoord[0][0] = -oneOnSqrt3;
-  GaussCoord[0][1] = 1.0 / 6.0;
-  GaussCoord[0][2] = 1.0 / 6.0;
-  GaussWeight(0) = -1.0 / 6.0;
-  GaussCoord[1][0] = -oneOnSqrt3;
-  GaussCoord[1][1] = 2.0 / 3.0;
-  GaussCoord[1][2] = 1.0 / 6.0;
-  GaussWeight(1) = -1.0 / 6.0;
-  GaussCoord[2][0] = -oneOnSqrt3;
-  GaussCoord[2][1] = 1.0 / 6.0;
-  GaussCoord[2][2] = 2.0 / 3.0;
-  GaussWeight(2) = -1.0 / 6.0;
-  GaussCoord[3][0] = oneOnSqrt3;
-  GaussCoord[3][1] = 1.0 / 6.0;
-  GaussCoord[3][2] = 1.0 / 6.0;
-  GaussWeight(3) = -1.0 / 6.0;
-  GaussCoord[4][0] = oneOnSqrt3;
-  GaussCoord[4][1] = 2.0 / 3.0;
-  GaussCoord[4][2] = 1.0 / 6.0;
-  GaussWeight(4) = -1.0 / 6.0;
-  GaussCoord[5][0] = oneOnSqrt3;
-  GaussCoord[5][1] = 1.0 / 6.0;
-  GaussCoord[5][2] = 2.0 / 3.0;
-  GaussWeight(5) = -1.0 / 6.0;
+  gaussCoord[0][0] = -oneOnSqrt3;
+  gaussCoord[0][1] = 1.0 / 6.0;
+  gaussCoord[0][2] = 1.0 / 6.0;
+  gaussWeight(0) = -1.0 / 6.0;
+  gaussCoord[1][0] = -oneOnSqrt3;
+  gaussCoord[1][1] = 2.0 / 3.0;
+  gaussCoord[1][2] = 1.0 / 6.0;
+  gaussWeight(1) = -1.0 / 6.0;
+  gaussCoord[2][0] = -oneOnSqrt3;
+  gaussCoord[2][1] = 1.0 / 6.0;
+  gaussCoord[2][2] = 2.0 / 3.0;
+  gaussWeight(2) = -1.0 / 6.0;
+  gaussCoord[3][0] = oneOnSqrt3;
+  gaussCoord[3][1] = 1.0 / 6.0;
+  gaussCoord[3][2] = 1.0 / 6.0;
+  gaussWeight(3) = -1.0 / 6.0;
+  gaussCoord[4][0] = oneOnSqrt3;
+  gaussCoord[4][1] = 2.0 / 3.0;
+  gaussCoord[4][2] = 1.0 / 6.0;
+  gaussWeight(4) = -1.0 / 6.0;
+  gaussCoord[5][0] = oneOnSqrt3;
+  gaussCoord[5][1] = 1.0 / 6.0;
+  gaussCoord[5][2] = 2.0 / 3.0;
+  gaussWeight(5) = -1.0 / 6.0;
 
   /*--- Store the values of the shape functions and their derivatives ---*/
 
   unsigned short iNode, iGauss;
-  su2double Xi, Eta, Zeta, val_Ni;
+  su2double xi, eta, zeta, valNi;
 
   for (iGauss = 0; iGauss < NGAUSS; iGauss++) {
-    Xi = GaussCoord[iGauss][0];
-    Eta = GaussCoord[iGauss][1];
-    Zeta = GaussCoord[iGauss][2];
+    xi = gaussCoord[iGauss][0];
+    eta = gaussCoord[iGauss][1];
+    zeta = gaussCoord[iGauss][2];
 
-    val_Ni = 0.5 * Eta * (1.0 - Xi);
-    GaussPoint[iGauss].SetNi(val_Ni, 0);
-    val_Ni = 0.5 * Zeta * (1.0 - Xi);
-    GaussPoint[iGauss].SetNi(val_Ni, 1);
-    val_Ni = 0.5 * (1.0 - Eta - Zeta) * (1.0 - Xi);
-    GaussPoint[iGauss].SetNi(val_Ni, 2);
-    val_Ni = 0.5 * Eta * (Xi + 1.0);
-    GaussPoint[iGauss].SetNi(val_Ni, 3);
-    val_Ni = 0.5 * Zeta * (Xi + 1.0);
-    GaussPoint[iGauss].SetNi(val_Ni, 4);
-    val_Ni = 0.5 * (1.0 - Eta - Zeta) * (Xi + 1.0);
-    GaussPoint[iGauss].SetNi(val_Ni, 5);
+    valNi = 0.5 * eta * (1.0 - xi);
+    gaussPoint[iGauss].SetNi(valNi, 0);
+    valNi = 0.5 * zeta * (1.0 - xi);
+    gaussPoint[iGauss].SetNi(valNi, 1);
+    valNi = 0.5 * (1.0 - eta - zeta) * (1.0 - xi);
+    gaussPoint[iGauss].SetNi(valNi, 2);
+    valNi = 0.5 * eta * (xi + 1.0);
+    gaussPoint[iGauss].SetNi(valNi, 3);
+    valNi = 0.5 * zeta * (xi + 1.0);
+    gaussPoint[iGauss].SetNi(valNi, 4);
+    valNi = 0.5 * (1.0 - eta - zeta) * (xi + 1.0);
+    gaussPoint[iGauss].SetNi(valNi, 5);
 
     /*--- dN/d xi ---*/
 
-    dNiXj[iGauss][0][0] = -0.5 * Eta;
-    dNiXj[iGauss][1][0] = -0.5 * Zeta;
-    dNiXj[iGauss][2][0] = -0.5 * (1.0 - Eta - Zeta);
-    dNiXj[iGauss][3][0] = 0.5 * Eta;
-    dNiXj[iGauss][4][0] = 0.5 * Zeta;
-    dNiXj[iGauss][5][0] = 0.5 * (1.0 - Eta - Zeta);
+    dNiXj[iGauss][0][0] = -0.5 * eta;
+    dNiXj[iGauss][1][0] = -0.5 * zeta;
+    dNiXj[iGauss][2][0] = -0.5 * (1.0 - eta - zeta);
+    dNiXj[iGauss][3][0] = 0.5 * eta;
+    dNiXj[iGauss][4][0] = 0.5 * zeta;
+    dNiXj[iGauss][5][0] = 0.5 * (1.0 - eta - zeta);
 
     /*--- dN/d eta ---*/
 
-    dNiXj[iGauss][0][1] = 0.5 * (1.0 - Xi);
+    dNiXj[iGauss][0][1] = 0.5 * (1.0 - xi);
     dNiXj[iGauss][1][1] = 0.0;
-    dNiXj[iGauss][2][1] = -0.5 * (1.0 - Xi);
-    dNiXj[iGauss][3][1] = 0.5 * (Xi + 1.0);
+    dNiXj[iGauss][2][1] = -0.5 * (1.0 - xi);
+    dNiXj[iGauss][3][1] = 0.5 * (xi + 1.0);
     dNiXj[iGauss][4][1] = 0.0;
-    dNiXj[iGauss][5][1] = -0.5 * (Xi + 1.0);
+    dNiXj[iGauss][5][1] = -0.5 * (xi + 1.0);
 
     /*--- dN/d mu ---*/
 
     dNiXj[iGauss][0][2] = 0.0;
-    dNiXj[iGauss][1][2] = 0.5 * (1.0 - Xi);
-    dNiXj[iGauss][2][2] = -0.5 * (1.0 - Xi);
+    dNiXj[iGauss][1][2] = 0.5 * (1.0 - xi);
+    dNiXj[iGauss][2][2] = -0.5 * (1.0 - xi);
     dNiXj[iGauss][3][2] = 0.0;
-    dNiXj[iGauss][4][2] = 0.5 * (Xi + 1.0);
-    dNiXj[iGauss][5][2] = -0.5 * (Xi + 1.0);
+    dNiXj[iGauss][4][2] = 0.5 * (xi + 1.0);
+    dNiXj[iGauss][5][2] = -0.5 * (xi + 1.0);
   }
 
   /*--- Store the extrapolation functions ---*/
 
-  su2double ExtrapCoord[6][3], sqrt3 = 1.732050807568877;
+  su2double extrapCoord[6][3], sqrt3 = 1.732050807568877;
 
-  ExtrapCoord[0][0] = -sqrt3;
-  ExtrapCoord[0][1] = -1.0 / 3.0;
-  ExtrapCoord[0][2] = -1.0 / 3.0;
-  ExtrapCoord[1][0] = -sqrt3;
-  ExtrapCoord[1][1] = 5.0 / 3.0;
-  ExtrapCoord[1][2] = -1.0 / 3.0;
-  ExtrapCoord[2][0] = -sqrt3;
-  ExtrapCoord[2][1] = -1.0 / 3.0;
-  ExtrapCoord[2][2] = 5.0 / 3.0;
-  ExtrapCoord[3][0] = sqrt3;
-  ExtrapCoord[3][1] = -1.0 / 3.0;
-  ExtrapCoord[3][2] = -1.0 / 3.0;
-  ExtrapCoord[4][0] = sqrt3;
-  ExtrapCoord[4][1] = 5.0 / 3.0;
-  ExtrapCoord[4][2] = -1.0 / 3.0;
-  ExtrapCoord[5][0] = sqrt3;
-  ExtrapCoord[5][1] = -1.0 / 3.0;
-  ExtrapCoord[5][2] = 5.0 / 3.0;
+  extrapCoord[0][0] = -sqrt3;
+  extrapCoord[0][1] = -1.0 / 3.0;
+  extrapCoord[0][2] = -1.0 / 3.0;
+  extrapCoord[1][0] = -sqrt3;
+  extrapCoord[1][1] = 5.0 / 3.0;
+  extrapCoord[1][2] = -1.0 / 3.0;
+  extrapCoord[2][0] = -sqrt3;
+  extrapCoord[2][1] = -1.0 / 3.0;
+  extrapCoord[2][2] = 5.0 / 3.0;
+  extrapCoord[3][0] = sqrt3;
+  extrapCoord[3][1] = -1.0 / 3.0;
+  extrapCoord[3][2] = -1.0 / 3.0;
+  extrapCoord[4][0] = sqrt3;
+  extrapCoord[4][1] = 5.0 / 3.0;
+  extrapCoord[4][2] = -1.0 / 3.0;
+  extrapCoord[5][0] = sqrt3;
+  extrapCoord[5][1] = -1.0 / 3.0;
+  extrapCoord[5][2] = 5.0 / 3.0;
 
   for (iNode = 0; iNode < NNODE; iNode++) {
-    Xi = ExtrapCoord[iNode][0];
-    Eta = ExtrapCoord[iNode][1];
-    Zeta = ExtrapCoord[iNode][2];
+    xi = extrapCoord[iNode][0];
+    eta = extrapCoord[iNode][1];
+    zeta = extrapCoord[iNode][2];
 
-    NodalExtrap[iNode][0] = 0.5 * Eta * (1.0 - Xi);
-    NodalExtrap[iNode][1] = 0.5 * Zeta * (1.0 - Xi);
-    NodalExtrap[iNode][2] = 0.5 * (1.0 - Eta - Zeta) * (1.0 - Xi);
-    NodalExtrap[iNode][3] = 0.5 * Eta * (Xi + 1.0);
-    NodalExtrap[iNode][4] = 0.5 * Zeta * (Xi + 1.0);
-    NodalExtrap[iNode][5] = 0.5 * (1.0 - Eta - Zeta) * (Xi + 1.0);
+    nodalExtrap[iNode][0] = 0.5 * eta * (1.0 - xi);
+    nodalExtrap[iNode][1] = 0.5 * zeta * (1.0 - xi);
+    nodalExtrap[iNode][2] = 0.5 * (1.0 - eta - zeta) * (1.0 - xi);
+    nodalExtrap[iNode][3] = 0.5 * eta * (xi + 1.0);
+    nodalExtrap[iNode][4] = 0.5 * zeta * (xi + 1.0);
+    nodalExtrap[iNode][5] = 0.5 * (1.0 - eta - zeta) * (xi + 1.0);
   }
 }
 
 su2double CPRISM6::ComputeVolume(const FrameType mode) const {
   unsigned short iDim;
   su2double r1[3] = {0.0, 0.0, 0.0}, r2[3] = {0.0, 0.0, 0.0}, r3[3] = {0.0, 0.0, 0.0},
-            CrossProduct[3] = {0.0, 0.0, 0.0};
-  su2double Volume = 0.0;
+            crossProduct[3] = {0.0, 0.0, 0.0};
+  su2double volume = 0.0;
 
   /*--- Select the appropriate source for the nodal coordinates depending on the frame requested
         for the gradient computation, REFERENCE (undeformed) or CURRENT (deformed)---*/
-  const su2activematrix& Coord = (mode == REFERENCE) ? RefCoord : CurrentCoord;
+  const su2activematrix& coord = (mode == REFERENCE) ? refCoord : currentCoord;
 
   for (iDim = 0; iDim < NDIM; iDim++) {
-    r1[iDim] = Coord[2][iDim] - Coord[0][iDim];
-    r2[iDim] = Coord[1][iDim] - Coord[0][iDim];
-    r3[iDim] = Coord[5][iDim] - Coord[0][iDim];
+    r1[iDim] = coord[2][iDim] - coord[0][iDim];
+    r2[iDim] = coord[1][iDim] - coord[0][iDim];
+    r3[iDim] = coord[5][iDim] - coord[0][iDim];
   }
 
-  CrossProduct[0] = (r1[1] * r2[2] - r1[2] * r2[1]) * r3[0];
-  CrossProduct[1] = (r1[2] * r2[0] - r1[0] * r2[2]) * r3[1];
-  CrossProduct[2] = (r1[0] * r2[1] - r1[1] * r2[0]) * r3[2];
+  crossProduct[0] = (r1[1] * r2[2] - r1[2] * r2[1]) * r3[0];
+  crossProduct[1] = (r1[2] * r2[0] - r1[0] * r2[2]) * r3[1];
+  crossProduct[2] = (r1[0] * r2[1] - r1[1] * r2[0]) * r3[2];
 
-  Volume = fabs(CrossProduct[0] + CrossProduct[1] + CrossProduct[2]) / 6.0;
+  volume = fabs(crossProduct[0] + crossProduct[1] + crossProduct[2]) / 6.0;
 
   for (iDim = 0; iDim < NDIM; iDim++) {
-    r1[iDim] = Coord[5][iDim] - Coord[0][iDim];
-    r2[iDim] = Coord[1][iDim] - Coord[0][iDim];
-    r3[iDim] = Coord[4][iDim] - Coord[0][iDim];
+    r1[iDim] = coord[5][iDim] - coord[0][iDim];
+    r2[iDim] = coord[1][iDim] - coord[0][iDim];
+    r3[iDim] = coord[4][iDim] - coord[0][iDim];
   }
 
-  CrossProduct[0] = (r1[1] * r2[2] - r1[2] * r2[1]) * r3[0];
-  CrossProduct[1] = (r1[2] * r2[0] - r1[0] * r2[2]) * r3[1];
-  CrossProduct[2] = (r1[0] * r2[1] - r1[1] * r2[0]) * r3[2];
+  crossProduct[0] = (r1[1] * r2[2] - r1[2] * r2[1]) * r3[0];
+  crossProduct[1] = (r1[2] * r2[0] - r1[0] * r2[2]) * r3[1];
+  crossProduct[2] = (r1[0] * r2[1] - r1[1] * r2[0]) * r3[2];
 
-  Volume += fabs(CrossProduct[0] + CrossProduct[1] + CrossProduct[2]) / 6.0;
+  volume += fabs(crossProduct[0] + crossProduct[1] + crossProduct[2]) / 6.0;
 
   for (iDim = 0; iDim < NDIM; iDim++) {
-    r1[iDim] = Coord[5][iDim] - Coord[0][iDim];
-    r2[iDim] = Coord[4][iDim] - Coord[0][iDim];
-    r3[iDim] = Coord[3][iDim] - Coord[0][iDim];
+    r1[iDim] = coord[5][iDim] - coord[0][iDim];
+    r2[iDim] = coord[4][iDim] - coord[0][iDim];
+    r3[iDim] = coord[3][iDim] - coord[0][iDim];
   }
 
-  CrossProduct[0] = (r1[1] * r2[2] - r1[2] * r2[1]) * r3[0];
-  CrossProduct[1] = (r1[2] * r2[0] - r1[0] * r2[2]) * r3[1];
-  CrossProduct[2] = (r1[0] * r2[1] - r1[1] * r2[0]) * r3[2];
+  crossProduct[0] = (r1[1] * r2[2] - r1[2] * r2[1]) * r3[0];
+  crossProduct[1] = (r1[2] * r2[0] - r1[0] * r2[2]) * r3[1];
+  crossProduct[2] = (r1[0] * r2[1] - r1[1] * r2[0]) * r3[2];
 
-  Volume += fabs(CrossProduct[0] + CrossProduct[1] + CrossProduct[2]) / 6.0;
+  volume += fabs(crossProduct[0] + crossProduct[1] + crossProduct[2]) / 6.0;
 
-  return Volume;
+  return volume;
 }

@@ -37,18 +37,18 @@
 #define TEC_ZONE_WRITE_VALUES tecZoneVarWriteDoubleValues
 #endif
 
-const string CTecplotBinaryFileWriter::fileExt = ".szplt";
+const string CTecplotBinaryFileWriter::FILE_EXT = ".szplt";
 
 CTecplotBinaryFileWriter::CTecplotBinaryFileWriter(CParallelDataSorter *valDataSorter,
                                                    unsigned long valTimeIter, su2double valTimeStep) :
-  CFileWriter(valDataSorter, fileExt), timeIter(valTimeIter), timeStep(valTimeStep){}
+  CFileWriter(valDataSorter, FILE_EXT), timeIter(valTimeIter), timeStep(valTimeStep){}
 
 CTecplotBinaryFileWriter::~CTecplotBinaryFileWriter()= default;
 
-void CTecplotBinaryFileWriter::WriteData(string val_filename){
+void CTecplotBinaryFileWriter::WriteData(string filename){
 
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
-  val_filename.append(fileExt);
+  filename.append(FILE_EXT);
 
   if (!dataSorter->GetConnectivitySorted()){
     SU2_MPI::Error("Connectivity must be sorted.", CURRENT_FUNCTION);
@@ -64,263 +64,263 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
   /*--- Reduce the total number of each element. ---*/
 
-  unsigned long nParallel_Tria = dataSorter->GetnElem(TRIANGLE),
-                nParallel_Quad = dataSorter->GetnElem(QUADRILATERAL),
-                nParallel_Tetr = dataSorter->GetnElem(TETRAHEDRON),
-                nParallel_Hexa = dataSorter->GetnElem(HEXAHEDRON),
-                nParallel_Pris = dataSorter->GetnElem(PRISM),
-                nParallel_Pyra = dataSorter->GetnElem(PYRAMID);
+  unsigned long nParallelTria = dataSorter->GetnElem(TRIANGLE),
+                nParallelQuad = dataSorter->GetnElem(QUADRILATERAL),
+                nParallelTetr = dataSorter->GetnElem(TETRAHEDRON),
+                nParallelHexa = dataSorter->GetnElem(HEXAHEDRON),
+                nParallelPris = dataSorter->GetnElem(PRISM),
+                nParallelPyra = dataSorter->GetnElem(PYRAMID);
 
-  unsigned long nTot_Line = dataSorter->GetnElemGlobal(LINE),
-                nTot_Tria = dataSorter->GetnElemGlobal(TRIANGLE),
-                nTot_Quad = dataSorter->GetnElemGlobal(QUADRILATERAL),
-                nTot_Tetr = dataSorter->GetnElemGlobal(TETRAHEDRON),
-                nTot_Hexa = dataSorter->GetnElemGlobal(HEXAHEDRON),
-                nTot_Pris = dataSorter->GetnElemGlobal(PRISM),
-                nTot_Pyra = dataSorter->GetnElemGlobal(PYRAMID);
+  unsigned long nTotLine = dataSorter->GetnElemGlobal(LINE),
+                nTotTria = dataSorter->GetnElemGlobal(TRIANGLE),
+                nTotQuad = dataSorter->GetnElemGlobal(QUADRILATERAL),
+                nTotTetr = dataSorter->GetnElemGlobal(TETRAHEDRON),
+                nTotHexa = dataSorter->GetnElemGlobal(HEXAHEDRON),
+                nTotPris = dataSorter->GetnElemGlobal(PRISM),
+                nTotPyra = dataSorter->GetnElemGlobal(PYRAMID);
 
-  string data_set_title = "Visualization of the solution";
+  string dataSetTitle = "Visualization of the solution";
 
-  ostringstream tecplot_variable_names;
+  ostringstream tecplotVariableNames;
   for (size_t iVar = 0; iVar < fieldNames.size()-1; ++iVar) {
-    tecplot_variable_names << fieldNames[iVar] << ",";
+    tecplotVariableNames << fieldNames[iVar] << ",";
   }
-  tecplot_variable_names << fieldNames[fieldNames.size()-1];
+  tecplotVariableNames << fieldNames[fieldNames.size()-1];
 
-  void* file_handle = nullptr;
-  int32_t err = tecFileWriterOpen(val_filename.c_str(), data_set_title.c_str(), tecplot_variable_names.str().c_str(),
-    FILEFORMAT_SZL, FILETYPE_FULL, (int32_t)FieldDataType_Double, nullptr, &file_handle);
-  if (err) cout << "Error opening Tecplot file '" << val_filename << "'" << endl;
+  void* fileHandle = nullptr;
+  int32_t err = tecFileWriterOpen(filename.c_str(), dataSetTitle.c_str(), tecplotVariableNames.str().c_str(),
+    FILEFORMAT_SZL, FILETYPE_FULL, (int32_t)FieldDataType_Double, nullptr, &fileHandle);
+  if (err) cout << "Error opening Tecplot file '" << filename << "'" << endl;
 
 #ifdef HAVE_MPI
-  err = tecMPIInitialize(file_handle, SU2_MPI::GetComm(), MASTER_NODE);
+  err = tecMPIInitialize(fileHandle, SU2_MPI::GetComm(), MASTER_NODE);
   if (err) cout << "Error initializing Tecplot parallel output." << endl;
 #endif
 
   /*--- Define the zone(s). For 2D, and for 3D surfaces, each rank outputs a separate zone. ---*/
 
-  int64_t num_nodes;
-  int64_t num_cells;
-  int32_t zone_type;
+  int64_t numNodes;
+  int64_t numCells;
+  int32_t zoneType;
 
 
-  num_nodes = static_cast<int64_t>(dataSorter->GetnPointsGlobal());
-  num_cells = static_cast<int64_t>(dataSorter->GetnElemGlobal());
+  numNodes = static_cast<int64_t>(dataSorter->GetnPointsGlobal());
+  numCells = static_cast<int64_t>(dataSorter->GetnElemGlobal());
   if (dataSorter->GetnDim() == 3){
-    if ((nTot_Quad > 0 || nTot_Tria > 0) && (nTot_Hexa + nTot_Pris + nTot_Pyra + nTot_Tetr == 0)){
-      zone_type = ZONETYPE_FEQUADRILATERAL;
+    if ((nTotQuad > 0 || nTotTria > 0) && (nTotHexa + nTotPris + nTotPyra + nTotTetr == 0)){
+      zoneType = ZONETYPE_FEQUADRILATERAL;
     }
     else {
-      zone_type = ZONETYPE_FEBRICK;
+      zoneType = ZONETYPE_FEBRICK;
     }
   }
   else {
-    if (nTot_Line > 0 && (nTot_Tria + nTot_Quad == 0)){
-      zone_type = ZONETYPE_FELINESEG;
+    if (nTotLine > 0 && (nTotTria + nTotQuad == 0)){
+      zoneType = ZONETYPE_FELINESEG;
 
     }
     else{
-      zone_type = ZONETYPE_FEQUADRILATERAL;
+      zoneType = ZONETYPE_FEQUADRILATERAL;
     }
   }
 
-  bool is_unsteady = false;
-  passivedouble solution_time = 0.0;
+  bool isUnsteady = false;
+  passivedouble solutionTime = 0.0;
 
   if (timeStep > 0.0){
-    is_unsteady = true;
-    solution_time = SU2_TYPE::GetValue(timeStep)*timeIter;
+    isUnsteady = true;
+    solutionTime = SU2_TYPE::GetValue(timeStep)*timeIter;
   }
 
   int32_t zone;
-  vector<int32_t> value_locations(fieldNames.size(), 1); /* Nodal variables. */
-  err = tecZoneCreateFE(file_handle, "Zone", zone_type, num_nodes, num_cells, nullptr, nullptr, value_locations.data(), nullptr, 0, 0, 0, &zone);
+  vector<int32_t> valueLocations(fieldNames.size(), 1); /* Nodal variables. */
+  err = tecZoneCreateFE(fileHandle, "Zone", zoneType, numNodes, numCells, nullptr, nullptr, valueLocations.data(), nullptr, 0, 0, 0, &zone);
   if (err) cout << rank << ": Error creating Tecplot zone." << endl;
-  if (is_unsteady) {
-    err = tecZoneSetUnsteadyOptions(file_handle, zone, solution_time, timeIter + 1);
+  if (isUnsteady) {
+    err = tecZoneSetUnsteadyOptions(fileHandle, zone, solutionTime, timeIter + 1);
     if (err) cout << rank << ": Error setting Tecplot zone unsteady options." << std::endl;
   }
 
 #ifdef HAVE_MPI
 
-  unsigned long nParallel_Line = dataSorter->GetnElem(LINE);
+  unsigned long nParallelLine = dataSorter->GetnElem(LINE);
 
   unsigned short iVar;
-  NodePartitioner node_partitioner(num_nodes, size);
-  std::set<unsigned long> halo_nodes;
+  NodePartitioner nodePartitioner(numNodes, size);
+  std::set<unsigned long> haloNodes;
   vector<unsigned long> sorted_halo_nodes;
-  vector<passivedouble> halo_var_data;
-  vector<int> num_nodes_to_receive(size, 0);
-  vector<int> values_to_receive_displacements(size);
+  vector<passivedouble> haloVarData;
+  vector<int> numNodesToReceive(size, 0);
+  vector<int> valuesToReceiveDisplacements(size);
 
-  if (zone_type == ZONETYPE_FEBRICK) {
+  if (zoneType == ZONETYPE_FEBRICK) {
 
     /* We output a single, partitioned zone where each rank outputs one partition. */
-    vector<int32_t> partition_owners;
-    partition_owners.reserve(size);
+    vector<int32_t> partitionOwners;
+    partitionOwners.reserve(size);
     for (int32_t iRank = 0; iRank < size; ++iRank)
-      partition_owners.push_back(iRank);
-    err = tecZoneMapPartitionsToMPIRanks(file_handle, zone, size, partition_owners.data());
+      partitionOwners.push_back(iRank);
+    err = tecZoneMapPartitionsToMPIRanks(fileHandle, zone, size, partitionOwners.data());
     if (err) cout << rank << ": Error assigning MPI ranks for Tecplot zone partitions." << endl;
 
     /* Gather a list of nodes we refer to but are not outputting. */
 
-    for (unsigned long i = 0; i < nParallel_Tria * N_POINTS_TRIANGLE; ++i)
+    for (unsigned long i = 0; i < nParallelTria * N_POINTS_TRIANGLE; ++i)
       if ((unsigned long)dataSorter->GetElemConnectivity(TRIANGLE, 0, i) <= dataSorter->GetNodeBegin(rank) ||
           dataSorter->GetNodeEnd(rank) < (unsigned long)dataSorter->GetElemConnectivity(TRIANGLE, 0, i))
-        halo_nodes.insert(dataSorter->GetElemConnectivity(TRIANGLE, 0, i));
+        haloNodes.insert(dataSorter->GetElemConnectivity(TRIANGLE, 0, i));
 
-    for (unsigned long i = 0; i < nParallel_Quad * N_POINTS_QUADRILATERAL; ++i)
+    for (unsigned long i = 0; i < nParallelQuad * N_POINTS_QUADRILATERAL; ++i)
       if ((unsigned long)dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i) <= dataSorter->GetNodeBegin(rank) ||
           dataSorter->GetNodeEnd(rank) < (unsigned long)dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i))
-        halo_nodes.insert(dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i));
+        haloNodes.insert(dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i));
 
-    for (unsigned long i = 0; i < nParallel_Tetr * N_POINTS_TETRAHEDRON; ++i)
+    for (unsigned long i = 0; i < nParallelTetr * N_POINTS_TETRAHEDRON; ++i)
       if ((unsigned long)dataSorter->GetElemConnectivity(TETRAHEDRON, 0, i) <= dataSorter->GetNodeBegin(rank) ||
           dataSorter->GetNodeEnd(rank) < (unsigned long)dataSorter->GetElemConnectivity(TETRAHEDRON, 0, i))
-        halo_nodes.insert(dataSorter->GetElemConnectivity(TETRAHEDRON, 0, i));
+        haloNodes.insert(dataSorter->GetElemConnectivity(TETRAHEDRON, 0, i));
 
-    for (unsigned long i = 0; i < nParallel_Hexa * N_POINTS_HEXAHEDRON; ++i)
+    for (unsigned long i = 0; i < nParallelHexa * N_POINTS_HEXAHEDRON; ++i)
       if ((unsigned long)dataSorter->GetElemConnectivity(HEXAHEDRON, 0, i) <= dataSorter->GetNodeBegin(rank) ||
           dataSorter->GetNodeEnd(rank) < (unsigned long)dataSorter->GetElemConnectivity(HEXAHEDRON, 0, i))
-        halo_nodes.insert(dataSorter->GetElemConnectivity(HEXAHEDRON, 0, i));
+        haloNodes.insert(dataSorter->GetElemConnectivity(HEXAHEDRON, 0, i));
 
-    for (unsigned long i = 0; i < nParallel_Pris * N_POINTS_PRISM; ++i)
+    for (unsigned long i = 0; i < nParallelPris * N_POINTS_PRISM; ++i)
       if ((unsigned long)dataSorter->GetElemConnectivity(PRISM, 0, i) <= dataSorter->GetNodeBegin(rank) ||
           dataSorter->GetNodeEnd(rank) < (unsigned long)dataSorter->GetElemConnectivity(PRISM, 0, i))
-        halo_nodes.insert(dataSorter->GetElemConnectivity(PRISM, 0, i));
+        haloNodes.insert(dataSorter->GetElemConnectivity(PRISM, 0, i));
 
-    for (unsigned long i = 0; i < nParallel_Pyra * N_POINTS_PYRAMID; ++i)
+    for (unsigned long i = 0; i < nParallelPyra * N_POINTS_PYRAMID; ++i)
       if ((unsigned long)dataSorter->GetElemConnectivity(PYRAMID, 0, i) <= dataSorter->GetNodeBegin(rank) ||
           dataSorter->GetNodeEnd(rank) < (unsigned long)dataSorter->GetElemConnectivity(PYRAMID, 0, i))
-        halo_nodes.insert(dataSorter->GetElemConnectivity(PYRAMID, 0, i));
+        haloNodes.insert(dataSorter->GetElemConnectivity(PYRAMID, 0, i));
 
     /* Sorted list of halo nodes for this MPI rank. */
-    sorted_halo_nodes.assign(halo_nodes.begin(), halo_nodes.end());
+    sorted_halo_nodes.assign(haloNodes.begin(), haloNodes.end());
 
     /* Have to include all nodes our cells refer to or TecIO will barf, so add the halo node count to the number of local nodes. */
-    int64_t partition_num_nodes = dataSorter->GetNodeEnd(rank) - dataSorter->GetNodeBegin(rank) + static_cast<int64_t>(halo_nodes.size());
-    int64_t partition_num_cells = nParallel_Tetr + nParallel_Hexa + nParallel_Pris + nParallel_Pyra;
+    int64_t partitionNumNodes = dataSorter->GetNodeEnd(rank) - dataSorter->GetNodeBegin(rank) + static_cast<int64_t>(haloNodes.size());
+    int64_t partitionNumCells = nParallelTetr + nParallelHexa + nParallelPris + nParallelPyra;
 
     /*--- We effectively tack the halo nodes onto the end of the node list for this partition.
       TecIO will later replace them with references to nodes in neighboring partitions. */
-    size_t num_halo_nodes = sorted_halo_nodes.size();
-    vector<int64_t> halo_node_local_numbers(max((size_t)1, num_halo_nodes)); /* Min size 1 to avoid crashes when we access these vectors below. */
-    vector<int32_t> neighbor_partitions(max((size_t)1, num_halo_nodes));
-    vector<int64_t> neighbor_nodes(max((size_t)1, num_halo_nodes));
-    for(int64_t i = 0; i < static_cast<int64_t>(num_halo_nodes); ++i) {
-      halo_node_local_numbers[i] = dataSorter->GetNodeEnd(rank) - dataSorter->GetNodeBegin(rank) + i + 1;
-      int owning_rank;
-      unsigned long node_number;
-      node_partitioner.GetOwningRankAndNodeNumber(sorted_halo_nodes[i], owning_rank, node_number);
-      neighbor_partitions[i] = owning_rank + 1; /* Partition numbers are 1-based. */
-      neighbor_nodes[i] = static_cast<int64_t>(node_number);
+    size_t numHaloNodes = sorted_halo_nodes.size();
+    vector<int64_t> haloNodeLocalNumbers(max((size_t)1, numHaloNodes)); /* Min size 1 to avoid crashes when we access these vectors below. */
+    vector<int32_t> neighborPartitions(max((size_t)1, numHaloNodes));
+    vector<int64_t> neighborNodes(max((size_t)1, numHaloNodes));
+    for(int64_t i = 0; i < static_cast<int64_t>(numHaloNodes); ++i) {
+      haloNodeLocalNumbers[i] = dataSorter->GetNodeEnd(rank) - dataSorter->GetNodeBegin(rank) + i + 1;
+      int owningRank;
+      unsigned long nodeNumber;
+      nodePartitioner.GetOwningRankAndNodeNumber(sorted_halo_nodes[i], owningRank, nodeNumber);
+      neighborPartitions[i] = owningRank + 1; /* Partition numbers are 1-based. */
+      neighborNodes[i] = static_cast<int64_t>(nodeNumber);
     }
-    err = tecFEPartitionCreate64(file_handle, zone, rank + 1, partition_num_nodes, partition_num_cells,
-      static_cast<int64_t>(num_halo_nodes), halo_node_local_numbers.data(), neighbor_partitions.data(), neighbor_nodes.data(), 0, nullptr);
+    err = tecFEPartitionCreate64(fileHandle, zone, rank + 1, partitionNumNodes, partitionNumCells,
+      static_cast<int64_t>(numHaloNodes), haloNodeLocalNumbers.data(), neighborPartitions.data(), neighborNodes.data(), 0, nullptr);
     if (err) cout << rank << ": Error creating Tecplot zone partition." << endl;
 
     /* Gather halo node data. First, tell each rank how many nodes' worth of data we need from them. */
-    for (size_t i = 0; i < num_halo_nodes; ++i)
-      ++num_nodes_to_receive[neighbor_partitions[i] - 1];
-    vector<int> num_nodes_to_send(size);
-    SU2_MPI::Alltoall(num_nodes_to_receive.data(), 1, MPI_INT, num_nodes_to_send.data(), 1, MPI_INT, SU2_MPI::GetComm());
+    for (size_t i = 0; i < numHaloNodes; ++i)
+      ++numNodesToReceive[neighborPartitions[i] - 1];
+    vector<int> numNodesToSend(size);
+    SU2_MPI::Alltoall(numNodesToReceive.data(), 1, MPI_INT, numNodesToSend.data(), 1, MPI_INT, SU2_MPI::GetComm());
 
     /* Now send the global node numbers whose data we need,
        and receive the same from all other ranks.
        Each rank has globally consecutive node numbers,
        so we can just parcel out sorted_halo_nodes for send. */
-    vector<int> nodes_to_send_displacements(size);
-    vector<int> nodes_to_receive_displacements(size);
-    nodes_to_send_displacements[0] = 0;
-    nodes_to_receive_displacements[0] = 0;
+    vector<int> nodesToSendDisplacements(size);
+    vector<int> nodesToReceiveDisplacements(size);
+    nodesToSendDisplacements[0] = 0;
+    nodesToReceiveDisplacements[0] = 0;
     for(int iRank = 1; iRank < size; ++iRank) {
-      nodes_to_send_displacements[iRank] = nodes_to_send_displacements[iRank - 1] + num_nodes_to_send[iRank - 1];
-      nodes_to_receive_displacements[iRank] = nodes_to_receive_displacements[iRank - 1] + num_nodes_to_receive[iRank - 1];
+      nodesToSendDisplacements[iRank] = nodesToSendDisplacements[iRank - 1] + numNodesToSend[iRank - 1];
+      nodesToReceiveDisplacements[iRank] = nodesToReceiveDisplacements[iRank - 1] + numNodesToReceive[iRank - 1];
     }
-    int total_num_nodes_to_send = nodes_to_send_displacements[size - 1] + num_nodes_to_send[size - 1];
-    vector<unsigned long> nodes_to_send(max(1, total_num_nodes_to_send));
+    int totalNumNodesToSend = nodesToSendDisplacements[size - 1] + numNodesToSend[size - 1];
+    vector<unsigned long> nodesToSend(max(1, totalNumNodesToSend));
 
     /* The terminology gets a bit confusing here. We're sending the node numbers
        (sorted_halo_nodes) whose data we need to receive, and receiving
        lists of nodes whose data we need to send. */
     if (sorted_halo_nodes.empty()) sorted_halo_nodes.resize(1); /* Avoid crash. */
-    SU2_MPI::Alltoallv(sorted_halo_nodes.data(), num_nodes_to_receive.data(), nodes_to_receive_displacements.data(), MPI_UNSIGNED_LONG,
-                       nodes_to_send.data(),     num_nodes_to_send.data(),    nodes_to_send_displacements.data(),    MPI_UNSIGNED_LONG,
+    SU2_MPI::Alltoallv(sorted_halo_nodes.data(), numNodesToReceive.data(), nodesToReceiveDisplacements.data(), MPI_UNSIGNED_LONG,
+                       nodesToSend.data(),     numNodesToSend.data(),    nodesToSendDisplacements.data(),    MPI_UNSIGNED_LONG,
                        SU2_MPI::GetComm());
 
     /* Now actually send and receive the data */
-    vector<passivedouble> data_to_send(max(1, total_num_nodes_to_send * (int)fieldNames.size()));
-    halo_var_data.resize(max((size_t)1, fieldNames.size() * num_halo_nodes));
-    vector<int> num_values_to_send(size);
-    vector<int> values_to_send_displacements(size);
-    vector<int> num_values_to_receive(size);
+    vector<passivedouble> dataToSend(max(1, totalNumNodesToSend * (int)fieldNames.size()));
+    haloVarData.resize(max((size_t)1, fieldNames.size() * numHaloNodes));
+    vector<int> numValuesToSend(size);
+    vector<int> valuesToSendDisplacements(size);
+    vector<int> numValuesToReceive(size);
     size_t index = 0;
     for(int iRank = 0; iRank < size; ++iRank) {
       /* We send and receive GlobalField_Counter values per node. */
-      num_values_to_send[iRank]              = num_nodes_to_send[iRank] * fieldNames.size();
-      values_to_send_displacements[iRank]    = nodes_to_send_displacements[iRank] * fieldNames.size();
-      num_values_to_receive[iRank]           = num_nodes_to_receive[iRank] * fieldNames.size();
-      values_to_receive_displacements[iRank] = nodes_to_receive_displacements[iRank] * fieldNames.size();
+      numValuesToSend[iRank]              = numNodesToSend[iRank] * fieldNames.size();
+      valuesToSendDisplacements[iRank]    = nodesToSendDisplacements[iRank] * fieldNames.size();
+      numValuesToReceive[iRank]           = numNodesToReceive[iRank] * fieldNames.size();
+      valuesToReceiveDisplacements[iRank] = nodesToReceiveDisplacements[iRank] * fieldNames.size();
       for(iVar = 0; iVar < fieldNames.size(); ++iVar)
-        for(int iNode = 0; iNode < num_nodes_to_send[iRank]; ++iNode) {
-          unsigned long node_offset = nodes_to_send[nodes_to_send_displacements[iRank] + iNode] - dataSorter->GetNodeBegin(rank) - 1;
-          data_to_send[index++] =dataSorter->GetData(iVar,node_offset);
+        for(int iNode = 0; iNode < numNodesToSend[iRank]; ++iNode) {
+          unsigned long nodeOffset = nodesToSend[nodesToSendDisplacements[iRank] + iNode] - dataSorter->GetNodeBegin(rank) - 1;
+          dataToSend[index++] =dataSorter->GetData(iVar,nodeOffset);
         }
     }
-    CBaseMPIWrapper::Alltoallv(data_to_send.data(),  num_values_to_send.data(),    values_to_send_displacements.data(),    MPI_DOUBLE,
-                       halo_var_data.data(), num_values_to_receive.data(), values_to_receive_displacements.data(), MPI_DOUBLE,
+    CBaseMPIWrapper::Alltoallv(dataToSend.data(),  numValuesToSend.data(),    valuesToSendDisplacements.data(),    MPI_DOUBLE,
+                       haloVarData.data(), numValuesToReceive.data(), valuesToReceiveDisplacements.data(), MPI_DOUBLE,
                        SU2_MPI::GetComm());
   }
   else {
     /* Zone will be gathered to and output by MASTER_NODE */
-    int32_t partition_owner = MASTER_NODE;
-    err = tecZoneMapPartitionsToMPIRanks(file_handle, zone, 1, &partition_owner);
+    int32_t partitionOwner = MASTER_NODE;
+    err = tecZoneMapPartitionsToMPIRanks(fileHandle, zone, 1, &partitionOwner);
   }
 
   /*--- Write surface and volumetric solution data. ---*/
 
-  if (zone_type == ZONETYPE_FEBRICK) {
-    std::vector<passivedouble> values_to_write(dataSorter->GetnPoints());
+  if (zoneType == ZONETYPE_FEBRICK) {
+    std::vector<passivedouble> valuesToWrite(dataSorter->GetnPoints());
     for (iVar = 0; err == 0 && iVar < fieldNames.size(); iVar++) {
       for(unsigned long i = 0; i < dataSorter->GetnPoints(); ++i)
-        values_to_write[i] = dataSorter->GetData(iVar, i);
-      err = TEC_ZONE_WRITE_VALUES(file_handle, zone, iVar + 1, rank + 1, dataSorter->GetnPoints(), values_to_write.data());
+        valuesToWrite[i] = dataSorter->GetData(iVar, i);
+      err = TEC_ZONE_WRITE_VALUES(fileHandle, zone, iVar + 1, rank + 1, dataSorter->GetnPoints(), valuesToWrite.data());
       if (err) cout << rank << ": Error outputting Tecplot variable values." << endl;
       for (int iRank = 0; err == 0 && iRank < size; ++iRank) {
-        if (num_nodes_to_receive[iRank] > 0) {
-          int var_data_offset = values_to_receive_displacements[iRank] + num_nodes_to_receive[iRank] * iVar;
-          err = TEC_ZONE_WRITE_VALUES(file_handle, zone, iVar + 1, rank + 1, static_cast<int64_t>(num_nodes_to_receive[iRank]), &halo_var_data[var_data_offset]);
+        if (numNodesToReceive[iRank] > 0) {
+          int varDataOffset = valuesToReceiveDisplacements[iRank] + numNodesToReceive[iRank] * iVar;
+          err = TEC_ZONE_WRITE_VALUES(fileHandle, zone, iVar + 1, rank + 1, static_cast<int64_t>(numNodesToReceive[iRank]), &haloVarData[varDataOffset]);
           if (err) cout << rank << ": Error outputting Tecplot halo values." << endl;
         }
       }
     }
   } else {
     if (rank == MASTER_NODE) {
-      vector<passivedouble> var_data;
+      vector<passivedouble> varData;
       unsigned long nPoint = dataSorter->GetnPoints();
-      vector<unsigned long> num_points(size);
-      SU2_MPI::Gather(&nPoint, 1, MPI_UNSIGNED_LONG, num_points.data(), 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+      vector<unsigned long> numPoints(size);
+      SU2_MPI::Gather(&nPoint, 1, MPI_UNSIGNED_LONG, numPoints.data(), 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
 
       for(int iRank = 0; iRank < size; ++iRank) {
-        int64_t rank_num_points = num_points[iRank];
+        int64_t rankNumPoints = numPoints[iRank];
 
-        if (rank_num_points > 0) {
+        if (rankNumPoints > 0) {
           if (iRank == rank) { /* Output local data. */
-            std::vector<passivedouble> values_to_write;
+            std::vector<passivedouble> valuesToWrite;
             for (iVar = 0; err == 0 && iVar < fieldNames.size(); iVar++) {
-              values_to_write.resize(rank_num_points);
-              for(unsigned long i = 0; i < (unsigned long)rank_num_points; ++i)
-                values_to_write[i] = dataSorter->GetData(iVar,i);
-              err = TEC_ZONE_WRITE_VALUES(file_handle, zone, iVar + 1, 0, rank_num_points, values_to_write.data());
+              valuesToWrite.resize(rankNumPoints);
+              for(unsigned long i = 0; i < (unsigned long)rankNumPoints; ++i)
+                valuesToWrite[i] = dataSorter->GetData(iVar,i);
+              err = TEC_ZONE_WRITE_VALUES(fileHandle, zone, iVar + 1, 0, rankNumPoints, valuesToWrite.data());
               if (err) cout << rank << ": Error outputting Tecplot variable values." << endl;
             }
           }
           else { /* Receive data from other rank. */
-            var_data.resize(max((int64_t)1, (int64_t)fieldNames.size() * rank_num_points));
-            CBaseMPIWrapper::Recv(var_data.data(), fieldNames.size() * rank_num_points, MPI_DOUBLE, iRank, iRank, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+            varData.resize(max((int64_t)1, (int64_t)fieldNames.size() * rankNumPoints));
+            CBaseMPIWrapper::Recv(varData.data(), fieldNames.size() * rankNumPoints, MPI_DOUBLE, iRank, iRank, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
             for (iVar = 0; err == 0 && iVar < fieldNames.size(); iVar++) {
-              err = TEC_ZONE_WRITE_VALUES(file_handle, zone, iVar + 1, 0, rank_num_points, &var_data[iVar * rank_num_points]);
+              err = TEC_ZONE_WRITE_VALUES(fileHandle, zone, iVar + 1, 0, rankNumPoints, &varData[iVar * rankNumPoints]);
               if (err) cout << rank << ": Error outputting Tecplot surface variable values." << endl;
             }
           }
@@ -332,15 +332,15 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
       SU2_MPI::Gather(&nPoint, 1, MPI_UNSIGNED_LONG, nullptr, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
 
-      vector<passivedouble> var_data;
-      size_t var_data_size = fieldNames.size() * dataSorter->GetnPoints();
-      var_data.reserve(var_data_size);
+      vector<passivedouble> varData;
+      size_t varDataSize = fieldNames.size() * dataSorter->GetnPoints();
+      varData.reserve(varDataSize);
       for (iVar = 0; err == 0 && iVar < fieldNames.size() ; iVar++)
           for(unsigned long i = 0; i < dataSorter->GetnPoints(); ++i)
-            var_data.push_back(dataSorter->GetData(iVar,i));
+            varData.push_back(dataSorter->GetData(iVar,i));
 
-      if (!var_data.empty())
-        CBaseMPIWrapper::Send(var_data.data(), static_cast<int>(var_data.size()), MPI_DOUBLE, MASTER_NODE, rank, SU2_MPI::GetComm());
+      if (!varData.empty())
+        CBaseMPIWrapper::Send(varData.data(), static_cast<int>(varData.size()), MPI_DOUBLE, MASTER_NODE, rank, SU2_MPI::GetComm());
     }
   }
 
@@ -348,15 +348,15 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
   unsigned short iVar;
 
-  vector<passivedouble> var_data;
-  size_t var_data_size = fieldNames.size() * dataSorter->GetnPoints();
-  var_data.reserve(var_data_size);
+  vector<passivedouble> varData;
+  size_t varDataSize = fieldNames.size() * dataSorter->GetnPoints();
+  varData.reserve(varDataSize);
 
 
   for (iVar = 0; err == 0 && iVar <  fieldNames.size(); iVar++) {
     for(unsigned long i = 0; i < dataSorter->GetnPoints(); ++i)
-      var_data.push_back(dataSorter->GetData(iVar,i));
-    err = TEC_ZONE_WRITE_VALUES(file_handle, zone, iVar + 1, 0, dataSorter->GetnPoints(), &var_data[iVar * dataSorter->GetnPoints()]);
+      varData.push_back(dataSorter->GetData(iVar,i));
+    err = TEC_ZONE_WRITE_VALUES(fileHandle, zone, iVar + 1, 0, dataSorter->GetnPoints(), &varData[iVar * dataSorter->GetnPoints()]);
     if (err) cout << rank << ": Error outputting Tecplot variable value." << endl;
   }
 
@@ -368,7 +368,7 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
   unsigned long iElem;
 
 #ifdef HAVE_MPI
-  if (zone_type == ZONETYPE_FEBRICK) {
+  if (zoneType == ZONETYPE_FEBRICK) {
 
     int64_t nodes[8];
 
@@ -381,7 +381,7 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
   ? (int64_t)((unsigned long)n - dataSorter->GetNodeBegin(rank)) \
   : GetHaloNodeNumber(n, dataSorter->GetNodeEnd(rank) - dataSorter->GetNodeBegin(rank), sorted_halo_nodes)
 
-    for (iElem = 0; err == 0 && iElem < nParallel_Tetr; iElem++) {
+    for (iElem = 0; err == 0 && iElem < nParallelTetr; iElem++) {
       nodes[0] = MAKE_LOCAL(dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 0));
       nodes[1] = MAKE_LOCAL(dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 1));
       nodes[2] = MAKE_LOCAL(dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 2));
@@ -390,11 +390,11 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
       nodes[5] = nodes[4];
       nodes[6] = nodes[4];
       nodes[7] = nodes[4];
-      err = tecZoneNodeMapWrite64(file_handle, zone, rank + 1, 1, 8, nodes);
+      err = tecZoneNodeMapWrite64(fileHandle, zone, rank + 1, 1, 8, nodes);
       if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
     }
 
-    for (iElem = 0; err == 0 && iElem < nParallel_Hexa; iElem++) {
+    for (iElem = 0; err == 0 && iElem < nParallelHexa; iElem++) {
       nodes[0] = MAKE_LOCAL(dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 0));
       nodes[1] = MAKE_LOCAL(dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 1));
       nodes[2] = MAKE_LOCAL(dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 2));
@@ -403,11 +403,11 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
       nodes[5] = MAKE_LOCAL(dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 5));
       nodes[6] = MAKE_LOCAL(dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 6));
       nodes[7] = MAKE_LOCAL(dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 7));
-      err = tecZoneNodeMapWrite64(file_handle, zone, rank + 1, 1, 8, nodes);
+      err = tecZoneNodeMapWrite64(fileHandle, zone, rank + 1, 1, 8, nodes);
       if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
     }
 
-    for (iElem = 0; err == 0 && iElem < nParallel_Pris; iElem++) {
+    for (iElem = 0; err == 0 && iElem < nParallelPris; iElem++) {
       nodes[0] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PRISM, iElem, 0));
       nodes[1] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PRISM, iElem, 1));
       nodes[2] = nodes[1];
@@ -416,11 +416,11 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
       nodes[5] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PRISM, iElem, 4));
       nodes[6] = nodes[5];
       nodes[7] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PRISM, iElem, 5));
-      err = tecZoneNodeMapWrite64(file_handle, zone, rank + 1, 1, 8, nodes);
+      err = tecZoneNodeMapWrite64(fileHandle, zone, rank + 1, 1, 8, nodes);
       if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
     }
 
-    for (iElem = 0; err == 0 && iElem < nParallel_Pyra; iElem++) {
+    for (iElem = 0; err == 0 && iElem < nParallelPyra; iElem++) {
       nodes[0] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PYRAMID, iElem, 0));
       nodes[1] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PYRAMID, iElem, 1));
       nodes[2] = MAKE_LOCAL(dataSorter->GetElemConnectivity(PYRAMID, iElem, 2));
@@ -429,7 +429,7 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
       nodes[5] = nodes[4];
       nodes[6] = nodes[4];
       nodes[7] = nodes[4];
-      err = tecZoneNodeMapWrite64(file_handle, zone, rank + 1, 1, 8, nodes);
+      err = tecZoneNodeMapWrite64(fileHandle, zone, rank + 1, 1, 8, nodes);
       if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
     }
   } else {
@@ -439,41 +439,41 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
       int64_t nodes[4];
 
-      vector<unsigned long> connectivity_sizes(size);
+      vector<unsigned long> connectivitySizes(size);
       unsigned long unused = 0;
-      SU2_MPI::Gather(&unused, 1, MPI_UNSIGNED_LONG, connectivity_sizes.data(), 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+      SU2_MPI::Gather(&unused, 1, MPI_UNSIGNED_LONG, connectivitySizes.data(), 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
       vector<int64_t> connectivity;
       for(int iRank = 0; iRank < size; ++iRank) {
         if (iRank == rank) {
-          for (iElem = 0; err == 0 && iElem < nParallel_Line; iElem++) {
+          for (iElem = 0; err == 0 && iElem < nParallelLine; iElem++) {
             nodes[0] = dataSorter->GetElemConnectivity(LINE, iElem, 0);
             nodes[1] = dataSorter->GetElemConnectivity(LINE, iElem, 1);
-            err = tecZoneNodeMapWrite64(file_handle, zone, 0, 1, 2, nodes);
+            err = tecZoneNodeMapWrite64(fileHandle, zone, 0, 1, 2, nodes);
             if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
           }
 
-          for (iElem = 0; err == 0 && iElem < nParallel_Tria; iElem++) {
+          for (iElem = 0; err == 0 && iElem < nParallelTria; iElem++) {
             nodes[0] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 0);
             nodes[1] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 1);
             nodes[2] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2);
             nodes[3] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2);
-            err = tecZoneNodeMapWrite64(file_handle, zone, 0, 1, 4, nodes);
+            err = tecZoneNodeMapWrite64(fileHandle, zone, 0, 1, 4, nodes);
             if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
           }
 
-          for (iElem = 0; err == 0 && iElem < nParallel_Quad; iElem++) {
+          for (iElem = 0; err == 0 && iElem < nParallelQuad; iElem++) {
             nodes[0] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 0);
             nodes[1] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 1);
             nodes[2] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 2);
             nodes[3] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 3);
-            err = tecZoneNodeMapWrite64(file_handle, zone, 0, 1, 4, nodes);
+            err = tecZoneNodeMapWrite64(fileHandle, zone, 0, 1, 4, nodes);
             if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
           }
 
         } else { /* Receive node map and write out. */
-          connectivity.resize(max((unsigned long)1, connectivity_sizes[iRank]));
-          SU2_MPI::Recv(connectivity.data(), connectivity_sizes[iRank], MPI_UNSIGNED_LONG, iRank, iRank, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-          err = tecZoneNodeMapWrite64(file_handle, zone, 0, 1, connectivity_sizes[iRank], connectivity.data());
+          connectivity.resize(max((unsigned long)1, connectivitySizes[iRank]));
+          SU2_MPI::Recv(connectivity.data(), connectivitySizes[iRank], MPI_UNSIGNED_LONG, iRank, iRank, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+          err = tecZoneNodeMapWrite64(fileHandle, zone, 0, 1, connectivitySizes[iRank], connectivity.data());
           if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
         }
       }
@@ -481,24 +481,24 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
       /* Non-hexahedral output by non-master node. Send what we've got to the master node. */
 
-      unsigned long connectivity_size;
-      connectivity_size = 2 * nParallel_Line + 4 * (nParallel_Tria + nParallel_Quad);
-      SU2_MPI::Gather(&connectivity_size, 1, MPI_UNSIGNED_LONG, nullptr, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+      unsigned long connectivitySize;
+      connectivitySize = 2 * nParallelLine + 4 * (nParallelTria + nParallelQuad);
+      SU2_MPI::Gather(&connectivitySize, 1, MPI_UNSIGNED_LONG, nullptr, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
       vector<int64_t> connectivity;
-      connectivity.reserve(connectivity_size);
-      for (iElem = 0; err == 0 && iElem < nParallel_Line; iElem++) {
+      connectivity.reserve(connectivitySize);
+      for (iElem = 0; err == 0 && iElem < nParallelLine; iElem++) {
         connectivity.push_back(dataSorter->GetElemConnectivity(LINE, iElem, 0));
         connectivity.push_back(dataSorter->GetElemConnectivity(LINE, iElem, 0));
       }
 
-      for (iElem = 0; err == 0 && iElem < nParallel_Tria; iElem++) {
+      for (iElem = 0; err == 0 && iElem < nParallelTria; iElem++) {
         connectivity.push_back(dataSorter->GetElemConnectivity(TRIANGLE, iElem, 0));
         connectivity.push_back(dataSorter->GetElemConnectivity(TRIANGLE, iElem, 1));
         connectivity.push_back(dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2));
         connectivity.push_back(dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2));
       }
 
-      for (iElem = 0; err == 0 && iElem < nParallel_Quad; iElem++) {
+      for (iElem = 0; err == 0 && iElem < nParallelQuad; iElem++) {
         connectivity.push_back(dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 0));
         connectivity.push_back(dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 1));
         connectivity.push_back(dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 2));
@@ -506,32 +506,32 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
       }
 
       if (connectivity.empty()) connectivity.resize(1); /* Avoid crash */
-      SU2_MPI::Send(connectivity.data(), connectivity_size, MPI_UNSIGNED_LONG, MASTER_NODE, rank, SU2_MPI::GetComm());
+      SU2_MPI::Send(connectivity.data(), connectivitySize, MPI_UNSIGNED_LONG, MASTER_NODE, rank, SU2_MPI::GetComm());
     }
   }
 #else
 
   int64_t nodes[8];
 
-  for (iElem = 0; err == 0 && iElem < nParallel_Tria; iElem++) {
+  for (iElem = 0; err == 0 && iElem < nParallelTria; iElem++) {
     nodes[0] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 0);
     nodes[1] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 1);
     nodes[2] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2);
     nodes[3] = dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2);
-    err = tecZoneNodeMapWrite64(file_handle, zone, rank, 1, 4, nodes);
+    err = tecZoneNodeMapWrite64(fileHandle, zone, rank, 1, 4, nodes);
     if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
   }
 
-  for (iElem = 0; err == 0 && iElem < nParallel_Quad; iElem++) {
+  for (iElem = 0; err == 0 && iElem < nParallelQuad; iElem++) {
     nodes[0] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 0);
     nodes[1] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 1);
     nodes[2] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 2);
     nodes[3] = dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 3);
-    err = tecZoneNodeMapWrite64(file_handle, zone, rank, 1, 4, nodes);
+    err = tecZoneNodeMapWrite64(fileHandle, zone, rank, 1, 4, nodes);
     if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
   }
 
-  for (iElem = 0; err == 0 && iElem < nParallel_Tetr; iElem++) {
+  for (iElem = 0; err == 0 && iElem < nParallelTetr; iElem++) {
     nodes[0] = dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 0);
     nodes[1] = dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 1);
     nodes[2] = dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 2);
@@ -540,11 +540,11 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
     nodes[5] = dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3);
     nodes[6] = dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3);
     nodes[7] = dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3);
-    err = tecZoneNodeMapWrite64(file_handle, zone, rank, 1, 8, nodes);
+    err = tecZoneNodeMapWrite64(fileHandle, zone, rank, 1, 8, nodes);
     if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
   }
 
-  for (iElem = 0; err == 0 && iElem < nParallel_Hexa; iElem++) {
+  for (iElem = 0; err == 0 && iElem < nParallelHexa; iElem++) {
     nodes[0] = dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 0);
     nodes[1] = dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 1);
     nodes[2] = dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 2);
@@ -553,11 +553,11 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
     nodes[5] = dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 5);
     nodes[6] = dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 6);
     nodes[7] = dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 7);
-    err = tecZoneNodeMapWrite64(file_handle, zone, rank, 1, 8, nodes);
+    err = tecZoneNodeMapWrite64(fileHandle, zone, rank, 1, 8, nodes);
     if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
   }
 
-  for (iElem = 0; err == 0 && iElem < nParallel_Pris; iElem++) {
+  for (iElem = 0; err == 0 && iElem < nParallelPris; iElem++) {
     nodes[0] = dataSorter->GetElemConnectivity(PRISM, iElem, 0);
     nodes[1] = dataSorter->GetElemConnectivity(PRISM, iElem, 1);
     nodes[2] = dataSorter->GetElemConnectivity(PRISM, iElem, 1);
@@ -566,11 +566,11 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
     nodes[5] = dataSorter->GetElemConnectivity(PRISM, iElem, 4);
     nodes[6] = dataSorter->GetElemConnectivity(PRISM, iElem, 4);
     nodes[7] = dataSorter->GetElemConnectivity(PRISM, iElem, 5);
-    err = tecZoneNodeMapWrite64(file_handle, zone, rank, 1, 8, nodes);
+    err = tecZoneNodeMapWrite64(fileHandle, zone, rank, 1, 8, nodes);
     if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
   }
 
-  for (iElem = 0; err == 0 && iElem < nParallel_Pyra; iElem++) {
+  for (iElem = 0; err == 0 && iElem < nParallelPyra; iElem++) {
     nodes[0] = dataSorter->GetElemConnectivity(PYRAMID, iElem, 0);
     nodes[1] = dataSorter->GetElemConnectivity(PYRAMID, iElem, 1);
     nodes[2] = dataSorter->GetElemConnectivity(PYRAMID, iElem, 2);
@@ -579,7 +579,7 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
     nodes[5] = dataSorter->GetElemConnectivity(PYRAMID, iElem, 4);
     nodes[6] = dataSorter->GetElemConnectivity(PYRAMID, iElem, 4);
     nodes[7] = dataSorter->GetElemConnectivity(PYRAMID, iElem, 4);
-    err = tecZoneNodeMapWrite64(file_handle, zone, rank, 1, 8, nodes);
+    err = tecZoneNodeMapWrite64(fileHandle, zone, rank, 1, 8, nodes);
     if (err) cout << rank << ": Error outputting Tecplot node values." << endl;
   }
 
@@ -587,7 +587,7 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
 #endif
 
-  err = tecFileWriterClose(&file_handle);
+  err = tecFileWriterClose(&fileHandle);
   if (err) cout << rank << ": Error finishing Tecplot file output." << endl;
 
 #endif /* HAVE_TECIO */
@@ -598,7 +598,7 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 
   usedTime = stopTime-startTime;
 
-  fileSize = DetermineFilesize(val_filename);
+  fileSize = DetermineFilesize(filename);
 
   /*--- Compute and store the bandwidth ---*/
 
@@ -606,14 +606,14 @@ void CTecplotBinaryFileWriter::WriteData(string val_filename){
 }
 
 
-int64_t CTecplotBinaryFileWriter::GetHaloNodeNumber(unsigned long global_node_number, unsigned long last_local_node, vector<unsigned long> const &halo_node_list)
+int64_t CTecplotBinaryFileWriter::GetHaloNodeNumber(unsigned long globalNodeNumber, unsigned long lastLocalNode, vector<unsigned long> const &haloNodeList)
 {
-  auto it = lower_bound(halo_node_list.begin(), halo_node_list.end(), global_node_number);
-  assert(it != halo_node_list.end());
-  assert(*it == global_node_number);
+  auto it = lower_bound(haloNodeList.begin(), haloNodeList.end(), globalNodeNumber);
+  assert(it != haloNodeList.end());
+  assert(*it == globalNodeNumber);
   /* When C++11 is universally available, replace the following mouthful with "auto" */
-  iterator_traits<vector<unsigned long>::const_iterator>::difference_type offset = distance(halo_node_list.begin(), it);
+  iterator_traits<vector<unsigned long>::const_iterator>::difference_type offset = distance(haloNodeList.begin(), it);
   assert(offset >= 0);
-  return (int64_t)(last_local_node + offset + 1);
+  return (int64_t)(lastLocalNode + offset + 1);
 }
 

@@ -31,44 +31,44 @@
 #include <vector>
 #include "../../../Common/include/toolboxes/C1DInterpolation.hpp"
 
-su2double myPoly(su2double x) { return 1 + x * (-1 + x * (-1 + x)); }
+su2double MyPoly(su2double x) { return 1 + x * (-1 + x * (-1 + x)); }
 
 TEST_CASE("C1DInterpolation", "[Toolboxes]") {
   std::vector<su2double> x{{-1.5, -1.0, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 2.0}}, y;
 
-  for (auto v : x) y.push_back(myPoly(v));
+  for (auto v : x) y.push_back(MyPoly(v));
 
   /*--- piece-wise linear ---*/
-  CLinearInterpolation L(x, y);
+  CLinearInterpolation l(x, y);
 
   /*--- natural spline ---*/
-  CCubicSpline S0(x, y);
+  CCubicSpline s0(x, y);
 
   /*--- analytical end conditions ---*/
-  CCubicSpline S1(x, y, CCubicSpline::SECOND, -11.0, CCubicSpline::FIRST, 7.0);
+  CCubicSpline s1(x, y, CCubicSpline::SECOND, -11.0, CCubicSpline::FIRST, 7.0);
 
-  CCubicSpline S2(x, y, CCubicSpline::FIRST, 8.75, CCubicSpline::SECOND, 10.0);
+  CCubicSpline s2(x, y, CCubicSpline::FIRST, 8.75, CCubicSpline::SECOND, 10.0);
 
   /*--- at the knots ---*/
   for (auto v : x) {
-    auto ref = myPoly(v);
-    CHECK(S0(v) == ref);
-    CHECK(S1(v) == ref);
-    CHECK(S2(v) == ref);
+    auto ref = MyPoly(v);
+    CHECK(s0(v) == ref);
+    CHECK(s1(v) == ref);
+    CHECK(s2(v) == ref);
   }
 
   /*--- away from the knots ---*/
   for (auto& v : x) v = std::min(v + 0.1, 2.0);
 
   for (auto v : x) {
-    auto ref = myPoly(v);
-    CHECK(S0(v) == Approx(ref).epsilon(0.1));
-    CHECK(S1(v) == Approx(ref));
-    CHECK(S2(v) == Approx(ref));
+    auto ref = MyPoly(v);
+    CHECK(s0(v) == Approx(ref).epsilon(0.1));
+    CHECK(s1(v) == Approx(ref));
+    CHECK(s2(v) == Approx(ref));
   }
 
   /*--- Checks that intervals are mapped correctly ---*/
   for (size_t i = 1; i < x.size() - 2; ++i) {
-    CHECK(L(x[i]) == Approx(0.5 * (y[i] + y[i + 1])));
+    CHECK(l(x[i]) == Approx(0.5 * (y[i] + y[i + 1])));
   }
 }

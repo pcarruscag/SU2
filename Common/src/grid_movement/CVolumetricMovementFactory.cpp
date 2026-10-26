@@ -33,16 +33,16 @@
 namespace CVolumetricMovementFactory {
 
 CVolumetricMovement* CreateCVolumetricMovement(CGeometry* geometry, CConfig* config) {
-  const auto type = config->GetDeform_Kind();
-  CVolumetricMovement* VolumetricMovement = nullptr;
+  const auto type = config->GetDeformKind();
+  CVolumetricMovement* volumetricMovement = nullptr;
   switch (type) {
-    case DEFORM_KIND::RBF:
-      VolumetricMovement = new CRadialBasisFunctionInterpolation(geometry, config);
+    case DeformKind::RBF:
+      volumetricMovement = new CRadialBasisFunctionInterpolation(geometry, config);
       break;
-    case DEFORM_KIND::ELASTIC:
-      VolumetricMovement = new CLinearElasticity(geometry, config);
+    case DeformKind::ELASTIC:
+      volumetricMovement = new CLinearElasticity(geometry, config);
   }
-  return VolumetricMovement;
+  return volumetricMovement;
 }
 
 }  // namespace CVolumetricMovementFactory

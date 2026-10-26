@@ -75,20 +75,20 @@ void CSquareMatrixCM::Invert() {
   if (info != 0) SU2_MPI::Error(string("Matrix inversion failed"), CURRENT_FUNCTION);
 
 #else
-  CBlasStructure::inverse(Size(), mat);
+  CBlasStructure::Inverse(Size(), mat);
 #endif
 }
 
-void CSquareMatrixCM::MatMatMult(const char side, const ColMajorMatrix<passivedouble>& mat_in,
-                                 ColMajorMatrix<passivedouble>& mat_out) const {
+void CSquareMatrixCM::MatMatMult(const char side, const ColMajorMatrix<passivedouble>& matIn,
+                                 ColMajorMatrix<passivedouble>& matOut) const {
   /*--- Check the type of multiplication to be carried out. ---*/
   if (side == 'L' || side == 'l') {
-    /*--- Left side: mat_out = this * mat_in. Set some sizes
-          and allocate the memory for mat_out. ---*/
-    const int M = Size(), N = mat_in.cols();
-    assert(M == static_cast<int>(mat_in.rows()));
+    /*--- Left side: matOut = this * matIn. Set some sizes
+          and allocate the memory for matOut. ---*/
+    const int m = Size(), n = matIn.cols();
+    assert(m == static_cast<int>(matIn.rows()));
 
-    mat_out.resize(M, N);
+    matOut.resize(m, n);
 
 #ifdef HAVE_LAPACK
 
@@ -97,24 +97,24 @@ void CSquareMatrixCM::MatMatMult(const char side, const ColMajorMatrix<passivedo
     passivedouble alpha = 1.0, beta = 0.0;
     char trans = 'N';
 
-    GEMM_IMPL(&trans, &trans, &M, &N, &M, &alpha, mat.data(), &M, mat_in.data(), &M, &beta, mat_out.data(), &M);
+    GEMM_IMPL(&trans, &trans, &m, &n, &m, &alpha, mat.data(), &m, matIn.data(), &m, &beta, matOut.data(), &m);
 #else
     /*--- Naive product. ---*/
-    for (int i = 0; i < M; ++i) {
-      for (int j = 0; j < N; ++j) {
-        mat_out(i, j) = 0.0;
-        for (int k = 0; k < M; ++k) mat_out(i, j) += mat(i, k) * mat_in(k, j);
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        matOut(i, j) = 0.0;
+        for (int k = 0; k < m; ++k) matOut(i, j) += mat(i, k) * matIn(k, j);
       }
     }
 #endif
 
   } else {
-    /*--- Right_side: mat_out = mat_in * this. Set some sizes
-          and allocate the memory for mat_out. ---*/
-    const int M = mat_in.rows(), N = Size();
-    assert(N == static_cast<int>(mat_in.cols()));
+    /*--- Right_side: matOut = matIn * this. Set some sizes
+          and allocate the memory for matOut. ---*/
+    const int m = matIn.rows(), n = Size();
+    assert(n == static_cast<int>(matIn.cols()));
 
-    mat_out.resize(M, N);
+    matOut.resize(m, n);
 
 #ifdef HAVE_LAPACK
 
@@ -123,13 +123,13 @@ void CSquareMatrixCM::MatMatMult(const char side, const ColMajorMatrix<passivedo
     passivedouble alpha = 1.0, beta = 0.0;
     char trans = 'N';
 
-    GEMM_IMPL(&trans, &trans, &M, &N, &N, &alpha, mat_in.data(), &M, mat.data(), &N, &beta, mat_out.data(), &M);
+    GEMM_IMPL(&trans, &trans, &m, &n, &n, &alpha, matIn.data(), &m, mat.data(), &n, &beta, matOut.data(), &m);
 #else
     /*--- Naive product. ---*/
-    for (int i = 0; i < M; ++i) {
-      for (int j = 0; j < N; ++j) {
-        mat_out(i, j) = 0.0;
-        for (int k = 0; k < N; ++k) mat_out(i, j) += mat_in(i, k) * mat(k, j);
+    for (int i = 0; i < m; ++i) {
+      for (int j = 0; j < n; ++j) {
+        matOut(i, j) = 0.0;
+        for (int k = 0; k < n; ++k) matOut(i, j) += matIn(i, k) * mat(k, j);
       }
     }
 #endif

@@ -50,10 +50,10 @@ TEST_CASE("SetBlocks and SetOffDiagBlocks assemble four independent blocks", "[L
   testCase.InitGeometry();
   testCase.InitSolver();
 
-  cout.rdbuf(testCase.orig_buf);
+  cout.rdbuf(testCase.origBuf);
 
   auto* solver = testCase.solver[FLOW_SOL];
-  auto& matrix = solver->Jacobian;
+  auto& matrix = solver->jacobian;
   const auto nVar = solver->GetnVar();
   REQUIRE(testCase.geometry->GetnEdge() > 0);
 
@@ -61,50 +61,50 @@ TEST_CASE("SetBlocks and SetOffDiagBlocks assemble four independent blocks", "[L
   const auto iPoint = testCase.geometry->edges->GetNode(iEdge, 0);
   const auto jPoint = testCase.geometry->edges->GetNode(iEdge, 1);
 
-  su2double jac_ii[8][8], jac_ij[8][8], jac_ji[8][8], jac_jj[8][8];
-  FillBlock(jac_ii, nVar, 1.0);
-  FillBlock(jac_ij, nVar, 2.0);
-  FillBlock(jac_ji, nVar, 3.0);
-  FillBlock(jac_jj, nVar, 4.0);
+  su2double jacIi[8][8], jacIj[8][8], jacJi[8][8], jacJj[8][8];
+  FillBlock(jacIi, nVar, 1.0);
+  FillBlock(jacIj, nVar, 2.0);
+  FillBlock(jacJi, nVar, 3.0);
+  FillBlock(jacJj, nVar, 4.0);
 
   SECTION("SetBlocks: diagonal accumulates, off-diagonal is set") {
     matrix.SetValZero();
 
-    matrix.SetBlocks(iEdge, iPoint, jPoint, jac_ii, jac_ij, jac_ji, jac_jj);
-    CheckBlock(matrix, iPoint, iPoint, nVar, jac_ii, 1e-6);
-    CheckBlock(matrix, jPoint, jPoint, nVar, jac_jj, 1e-6);
-    CheckBlock(matrix, iPoint, jPoint, nVar, jac_ij, 1e-6);
-    CheckBlock(matrix, jPoint, iPoint, nVar, jac_ji, 1e-6);
+    matrix.SetBlocks(iEdge, iPoint, jPoint, jacIi, jacIj, jacJi, jacJj);
+    CheckBlock(matrix, iPoint, iPoint, nVar, jacIi, 1e-6);
+    CheckBlock(matrix, jPoint, jPoint, nVar, jacJj, 1e-6);
+    CheckBlock(matrix, iPoint, jPoint, nVar, jacIj, 1e-6);
+    CheckBlock(matrix, jPoint, iPoint, nVar, jacJi, 1e-6);
 
     /*--- A second call must double the diagonal (accumulated) and leave the
      * off-diagonal exactly as set (overwritten, not doubled). ---*/
-    matrix.SetBlocks(iEdge, iPoint, jPoint, jac_ii, jac_ij, jac_ji, jac_jj);
+    matrix.SetBlocks(iEdge, iPoint, jPoint, jacIi, jacIj, jacJi, jacJj);
 
-    su2double jac_ii_2x[8][8], jac_jj_2x[8][8];
+    su2double jacIi2x[8][8], jacJj2x[8][8];
     for (auto i = 0u; i < nVar; ++i)
       for (auto j = 0u; j < nVar; ++j) {
-        jac_ii_2x[i][j] = 2 * jac_ii[i][j];
-        jac_jj_2x[i][j] = 2 * jac_jj[i][j];
+        jacIi2x[i][j] = 2 * jacIi[i][j];
+        jacJj2x[i][j] = 2 * jacJj[i][j];
       }
-    CheckBlock(matrix, iPoint, iPoint, nVar, jac_ii_2x, 1e-6);
-    CheckBlock(matrix, jPoint, jPoint, nVar, jac_jj_2x, 1e-6);
-    CheckBlock(matrix, iPoint, jPoint, nVar, jac_ij, 1e-6);
-    CheckBlock(matrix, jPoint, iPoint, nVar, jac_ji, 1e-6);
+    CheckBlock(matrix, iPoint, iPoint, nVar, jacIi2x, 1e-6);
+    CheckBlock(matrix, jPoint, jPoint, nVar, jacJj2x, 1e-6);
+    CheckBlock(matrix, iPoint, jPoint, nVar, jacIj, 1e-6);
+    CheckBlock(matrix, jPoint, iPoint, nVar, jacJi, 1e-6);
   }
 
   SECTION("SetOffDiagBlocks leaves the diagonal untouched") {
     matrix.SetValZero();
-    matrix.SetBlocks(iEdge, iPoint, jPoint, jac_ii, jac_ij, jac_ji, jac_jj);
+    matrix.SetBlocks(iEdge, iPoint, jPoint, jacIi, jacIj, jacJi, jacJj);
 
-    su2double jac_ij_new[8][8], jac_ji_new[8][8];
-    FillBlock(jac_ij_new, nVar, 5.0);
-    FillBlock(jac_ji_new, nVar, 6.0);
-    matrix.SetOffDiagBlocks(iEdge, jac_ij_new, jac_ji_new);
+    su2double jacIjNew[8][8], jacJiNew[8][8];
+    FillBlock(jacIjNew, nVar, 5.0);
+    FillBlock(jacJiNew, nVar, 6.0);
+    matrix.SetOffDiagBlocks(iEdge, jacIjNew, jacJiNew);
 
-    CheckBlock(matrix, iPoint, iPoint, nVar, jac_ii, 1e-6);
-    CheckBlock(matrix, jPoint, jPoint, nVar, jac_jj, 1e-6);
-    CheckBlock(matrix, iPoint, jPoint, nVar, jac_ij_new, 1e-6);
-    CheckBlock(matrix, jPoint, iPoint, nVar, jac_ji_new, 1e-6);
+    CheckBlock(matrix, iPoint, iPoint, nVar, jacIi, 1e-6);
+    CheckBlock(matrix, jPoint, jPoint, nVar, jacJj, 1e-6);
+    CheckBlock(matrix, iPoint, jPoint, nVar, jacIjNew, 1e-6);
+    CheckBlock(matrix, jPoint, iPoint, nVar, jacJiNew, 1e-6);
   }
 }
 
@@ -119,10 +119,10 @@ TEST_CASE("SetBlocks and SetOffDiagBlocks with quantized off-diagonal storage", 
   testCase.InitGeometry();
   testCase.InitSolver();
 
-  cout.rdbuf(testCase.orig_buf);
+  cout.rdbuf(testCase.origBuf);
 
   auto* solver = testCase.solver[FLOW_SOL];
-  auto& matrix = solver->Jacobian;
+  auto& matrix = solver->jacobian;
   const auto nVar = solver->GetnVar();
   REQUIRE(testCase.geometry->GetnEdge() > 0);
 
@@ -130,11 +130,11 @@ TEST_CASE("SetBlocks and SetOffDiagBlocks with quantized off-diagonal storage", 
   const auto iPoint = testCase.geometry->edges->GetNode(iEdge, 0);
   const auto jPoint = testCase.geometry->edges->GetNode(iEdge, 1);
 
-  su2double jac_ii[8][8], jac_ij[8][8], jac_ji[8][8], jac_jj[8][8];
-  FillBlock(jac_ii, nVar, 1.0);
-  FillBlock(jac_ij, nVar, 2.0);
-  FillBlock(jac_ji, nVar, 3.0);
-  FillBlock(jac_jj, nVar, 4.0);
+  su2double jacIi[8][8], jacIj[8][8], jacJi[8][8], jacJj[8][8];
+  FillBlock(jacIi, nVar, 1.0);
+  FillBlock(jacIj, nVar, 2.0);
+  FillBlock(jacJi, nVar, 3.0);
+  FillBlock(jacJj, nVar, 4.0);
 
   /*--- Int8 with a per-row exponent scale, so the off-diagonal blocks come back to within about
    * one part in a hundred of the largest entry of their row; the diagonal is full precision. ---*/
@@ -142,26 +142,26 @@ TEST_CASE("SetBlocks and SetOffDiagBlocks with quantized off-diagonal storage", 
 
   SECTION("SetBlocks") {
     matrix.SetValZero();
-    matrix.SetBlocks(iEdge, iPoint, jPoint, jac_ii, jac_ij, jac_ji, jac_jj);
+    matrix.SetBlocks(iEdge, iPoint, jPoint, jacIi, jacIj, jacJi, jacJj);
 
-    CheckBlock(matrix, iPoint, iPoint, nVar, jac_ii, 1e-6);
-    CheckBlock(matrix, jPoint, jPoint, nVar, jac_jj, 1e-6);
-    CheckBlock(matrix, iPoint, jPoint, nVar, jac_ij, quantTol);
-    CheckBlock(matrix, jPoint, iPoint, nVar, jac_ji, quantTol);
+    CheckBlock(matrix, iPoint, iPoint, nVar, jacIi, 1e-6);
+    CheckBlock(matrix, jPoint, jPoint, nVar, jacJj, 1e-6);
+    CheckBlock(matrix, iPoint, jPoint, nVar, jacIj, quantTol);
+    CheckBlock(matrix, jPoint, iPoint, nVar, jacJi, quantTol);
   }
 
   SECTION("SetOffDiagBlocks") {
     matrix.SetValZero();
-    matrix.SetBlocks(iEdge, iPoint, jPoint, jac_ii, jac_ij, jac_ji, jac_jj);
+    matrix.SetBlocks(iEdge, iPoint, jPoint, jacIi, jacIj, jacJi, jacJj);
 
-    su2double jac_ij_new[8][8], jac_ji_new[8][8];
-    FillBlock(jac_ij_new, nVar, 5.0);
-    FillBlock(jac_ji_new, nVar, 6.0);
-    matrix.SetOffDiagBlocks(iEdge, jac_ij_new, jac_ji_new);
+    su2double jacIjNew[8][8], jacJiNew[8][8];
+    FillBlock(jacIjNew, nVar, 5.0);
+    FillBlock(jacJiNew, nVar, 6.0);
+    matrix.SetOffDiagBlocks(iEdge, jacIjNew, jacJiNew);
 
-    CheckBlock(matrix, iPoint, iPoint, nVar, jac_ii, 1e-6);
-    CheckBlock(matrix, jPoint, jPoint, nVar, jac_jj, 1e-6);
-    CheckBlock(matrix, iPoint, jPoint, nVar, jac_ij_new, quantTol);
-    CheckBlock(matrix, jPoint, iPoint, nVar, jac_ji_new, quantTol);
+    CheckBlock(matrix, iPoint, iPoint, nVar, jacIi, 1e-6);
+    CheckBlock(matrix, jPoint, jPoint, nVar, jacJj, 1e-6);
+    CheckBlock(matrix, iPoint, jPoint, nVar, jacIjNew, quantTol);
+    CheckBlock(matrix, jPoint, iPoint, nVar, jacJiNew, quantTol);
   }
 }

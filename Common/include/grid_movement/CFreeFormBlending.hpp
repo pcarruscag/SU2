@@ -38,8 +38,8 @@
 
 class CFreeFormBlending {
  protected:
-  unsigned short Order, /*!< \brief Order of the polynomial basis. */
-      Degree,           /*!< \brief Degree (Order - 1) of the polynomial basis. */
+  unsigned short order, /*!< \brief Order of the polynomial basis. */
+      degree,           /*!< \brief Degree (Order - 1) of the polynomial basis. */
       nControl;         /*!< \brief Number of control points. */
 
  public:
@@ -55,33 +55,33 @@ class CFreeFormBlending {
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_i - index of the basis function.
-   * \param[in] val_t - Point at which we want to evaluate the i-th basis.
+   * \param[in] i - index of the basis function.
+   * \param[in] t - Point at which we want to evaluate the i-th basis.
    */
-  inline virtual su2double GetBasis(short val_i, su2double val_t) { return 0.0; }
+  inline virtual su2double GetBasis(short i, su2double t) { return 0.0; }
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_i - index of the basis function.
-   * \param[in] val_t - Point at which we want to evaluate the derivative of the i-th basis.
-   * \param[in] val_order - Order of the derivative.
+   * \param[in] i - index of the basis function.
+   * \param[in] t - Point at which we want to evaluate the derivative of the i-th basis.
+   * \param[in] valOrder - Order of the derivative.
    */
-  inline virtual su2double GetDerivative(short val_i, su2double val_t, short val_order) { return 0.0; }
+  inline virtual su2double GetDerivative(short i, su2double t, short valOrder) { return 0.0; }
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_order - The new order of the function.
-   * \param[in] n_controlpoints - the new number of control points.
+   * \param[in] valOrder - The new order of the function.
+   * \param[in] nControlpoints - the new number of control points.
    */
-  inline virtual void SetOrder(short val_order, short n_controlpoints) {}
+  inline virtual void SetOrder(short valOrder, short nControlpoints) {}
 
   /*!
    * \brief Returns the current order of the function.
    */
-  inline su2double GetOrder() const { return Order; }
+  inline su2double GetOrder() const { return order; }
 
   /*!
    * \brief Returns the current degree of the function.
    */
-  inline su2double GetDegree() const { return Degree; }
+  inline su2double GetDegree() const { return degree; }
 };

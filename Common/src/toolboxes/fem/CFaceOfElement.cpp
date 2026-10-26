@@ -40,11 +40,11 @@ CFaceOfElement::CFaceOfElement() {
   periodicIndex = periodicIndexDonor = 0;
   faceIndicator = 0;
 
-  JacFaceIsConsideredConstant = false;
+  jacFaceIsConsideredConstant = false;
   elem0IsOwner = false;
 }
 
-CFaceOfElement::CFaceOfElement(const unsigned short VTK_Type, const unsigned short nPoly, const unsigned long* Nodes) {
+CFaceOfElement::CFaceOfElement(const unsigned short vtkType, const unsigned short nPoly, const unsigned long* nodes) {
   /* Set the default values of the member variables. */
   nCornerPoints = 0;
   cornerPoints[0] = cornerPoints[1] = cornerPoints[2] = cornerPoints[3] = ULONG_MAX;
@@ -57,24 +57,24 @@ CFaceOfElement::CFaceOfElement(const unsigned short VTK_Type, const unsigned sho
   periodicIndex = periodicIndexDonor = 0;
   faceIndicator = 0;
 
-  JacFaceIsConsideredConstant = false;
+  jacFaceIsConsideredConstant = false;
   elem0IsOwner = false;
 
   /* Determine the face element type and set the corner points accordingly. */
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE: {
       nCornerPoints = 2;
-      cornerPoints[0] = Nodes[0];
-      cornerPoints[1] = Nodes[nPoly];
+      cornerPoints[0] = nodes[0];
+      cornerPoints[1] = nodes[nPoly];
       break;
     }
 
     case TRIANGLE: {
       const unsigned short ind2 = (nPoly + 1) * (nPoly + 2) / 2 - 1;
       nCornerPoints = 3;
-      cornerPoints[0] = Nodes[0];
-      cornerPoints[1] = Nodes[nPoly];
-      cornerPoints[2] = Nodes[ind2];
+      cornerPoints[0] = nodes[0];
+      cornerPoints[1] = nodes[nPoly];
+      cornerPoints[2] = nodes[ind2];
       break;
     }
 
@@ -82,16 +82,16 @@ CFaceOfElement::CFaceOfElement(const unsigned short VTK_Type, const unsigned sho
       const unsigned short ind2 = nPoly * (nPoly + 1);
       const unsigned short ind3 = (nPoly + 1) * (nPoly + 1) - 1;
       nCornerPoints = 4;
-      cornerPoints[0] = Nodes[0];
-      cornerPoints[1] = Nodes[nPoly];
-      cornerPoints[2] = Nodes[ind2];
-      cornerPoints[3] = Nodes[ind3];
+      cornerPoints[0] = nodes[0];
+      cornerPoints[1] = nodes[nPoly];
+      cornerPoints[2] = nodes[ind2];
+      cornerPoints[3] = nodes[ind3];
       break;
     }
 
     default: {
       std::ostringstream message;
-      message << "Unknown VTK surface element type, " << VTK_Type;
+      message << "Unknown VTK surface element type, " << vtkType;
       SU2_MPI::Error(message.str(), CURRENT_FUNCTION);
     }
   }
@@ -138,7 +138,7 @@ void CFaceOfElement::Copy(const CFaceOfElement& other) {
   periodicIndexDonor = other.periodicIndexDonor;
   faceIndicator = other.faceIndicator;
 
-  JacFaceIsConsideredConstant = other.JacFaceIsConsideredConstant;
+  jacFaceIsConsideredConstant = other.jacFaceIsConsideredConstant;
   elem0IsOwner = other.elem0IsOwner;
 }
 

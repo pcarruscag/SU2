@@ -41,10 +41,10 @@ CSurfaceFEMDataSorter::CSurfaceFEMDataSorter(CConfig *config, CGeometry *geometr
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
    geometrical information for the FEM DG solver. ---*/
 
-  auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-  unsigned long nVolElemOwned = DGGeometry->GetNVolElemOwned();
-  CVolumeElementFEM *volElem  = DGGeometry->GetVolElem();
+  unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
+  CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
 
   /*--- Update the solution by looping over the owned volume elements. ---*/
 
@@ -72,7 +72,7 @@ void CSurfaceFEMDataSorter::SortOutputData() {
     SU2_MPI::Error("Connectivity must be sorted before sorting output data", CURRENT_FUNCTION);
   }
 
-  const int VARS_PER_POINT = GlobalField_Counter;
+  const int varsPerPoint = globalFieldCounter;
 
   const unsigned long nElemLine = GetnElem(LINE);
   const unsigned long nElemTria = GetnElem(TRIANGLE);
@@ -92,17 +92,17 @@ void CSurfaceFEMDataSorter::SortOutputData() {
                               nElemQuad*N_POINTS_QUADRILATERAL);
 
   for(unsigned long i=0; i<nElemLine*N_POINTS_LINE; ++i) {
-    const unsigned long globalID = Conn_Line_Par[i]-1;
+    const unsigned long globalID = connLinePar[i]-1;
     globalSurfaceDOFIDs.push_back(globalID);
   }
 
   for(unsigned long i=0; i<nElemTria*N_POINTS_TRIANGLE; ++i) {
-    const unsigned long globalID = Conn_Tria_Par[i]-1;
+    const unsigned long globalID = connTriaPar[i]-1;
     globalSurfaceDOFIDs.push_back(globalID);
   }
 
   for(unsigned long i=0; i<nElemQuad*N_POINTS_QUADRILATERAL; ++i) {
-    const unsigned long globalID = Conn_Quad_Par[i]-1;
+    const unsigned long globalID = connQuadPar[i]-1;
     globalSurfaceDOFIDs.push_back(globalID);
   }
 
@@ -212,15 +212,15 @@ void CSurfaceFEMDataSorter::SortOutputData() {
   nPoints = globalSurfaceDOFIDs.size();
 
   delete [] dataBuffer;
-  dataBuffer = new passivedouble[nPoints*VARS_PER_POINT];
+  dataBuffer = new passivedouble[nPoints*varsPerPoint];
 
   /* Determine the local index of the global surface DOFs and
      copy the data into Parallel_Surf_Data. */
   for(unsigned long i=0; i<nPoints; ++i) {
     const unsigned long ii = globalSurfaceDOFIDs[i] - linearPartitioner.GetCumulativeSizeBeforeRank(rank);
 
-    for(int jj=0; jj<VARS_PER_POINT; jj++)
-      dataBuffer[i*VARS_PER_POINT+jj] = volumeSorter->GetData(jj,ii);
+    for(int jj=0; jj<varsPerPoint; jj++)
+      dataBuffer[i*varsPerPoint+jj] = volumeSorter->GetData(jj,ii);
   }
 
   /*--- Reduce the total number of surf points we have. This will be
@@ -310,22 +310,22 @@ void CSurfaceFEMDataSorter::SortOutputData() {
 
   /* Modify the locally stored surface connectivities. */
   for(unsigned long i=0; i<nElemLine*N_POINTS_LINE; ++i)
-    Conn_Line_Par[i] = mapGlobalVol2Surf.find(Conn_Line_Par[i])->second;
+    connLinePar[i] = mapGlobalVol2Surf.find(connLinePar[i])->second;
 
   for(unsigned long i=0; i<nElemTria*N_POINTS_TRIANGLE; ++i)
-    Conn_Tria_Par[i] = mapGlobalVol2Surf.find(Conn_Tria_Par[i])->second;
+    connTriaPar[i] = mapGlobalVol2Surf.find(connTriaPar[i])->second;
 
   for(unsigned long i=0; i<nElemQuad*N_POINTS_QUADRILATERAL; ++i)
-    Conn_Quad_Par[i] = mapGlobalVol2Surf.find(Conn_Quad_Par[i])->second;
+    connQuadPar[i] = mapGlobalVol2Surf.find(connQuadPar[i])->second;
 }
 
-void CSurfaceFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) {
+void CSurfaceFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) {
 
   std::vector<string> markerList;
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++){
-    if (config->GetMarker_All_Plotting(iMarker) == YES) {
-      markerList.push_back(config->GetMarker_All_TagBound(iMarker));
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++){
+    if (config->GetMarkerAllPlotting(iMarker) == YES) {
+      markerList.push_back(config->GetMarkerAllTagBound(iMarker));
     }
   }
 
@@ -350,20 +350,20 @@ void CSurfaceFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometr
 }
 
 
-void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type,
+void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType,
                                                     const vector<string> &markerList) {
 
   /* Determine the number of nodes for this element type. */
-    unsigned short NODES_PER_ELEMENT = 0;
-    switch (Elem_Type) {
+    unsigned short nodesPerElement = 0;
+    switch (elemType) {
       case LINE:
-        NODES_PER_ELEMENT = N_POINTS_LINE;
+        nodesPerElement = N_POINTS_LINE;
         break;
       case TRIANGLE:
-        NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
+        nodesPerElement = N_POINTS_TRIANGLE;
         break;
       case QUADRILATERAL:
-        NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
+        nodesPerElement = N_POINTS_QUADRILATERAL;
         break;
       default:
         SU2_MPI::Error("Unrecognized element type", CURRENT_FUNCTION);
@@ -371,13 +371,13 @@ void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
     /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
           geometrical information for the FEM DG solver. ---*/
-    auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+    auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-    unsigned long nVolElemOwned = DGGeometry->GetNVolElemOwned();
-    CVolumeElementFEM *volElem  = DGGeometry->GetVolElem();
+    unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
+    CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
 
-    const CBoundaryFEM *boundaries = DGGeometry->GetBoundaries();
-    const CFEMStandardBoundaryFace *standardBoundaryFacesSol = DGGeometry->GetStandardBoundaryFacesSol();
+    const CBoundaryFEM *boundaries = dgGeometry->GetBoundaries();
+    const CFEMStandardBoundaryFace *standardBoundaryFacesSol = dgGeometry->GetStandardBoundaryFacesSol();
 
     /*--- Create the map from the global DOF ID to the local index.
           Note one is added to the index value, because visualization
@@ -393,8 +393,8 @@ void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
     /*--- Determine the number of sub-elements on this rank by looping
           over the surface elements of the boundary markers that must
           be plotted. ---*/
-    unsigned long nSubElem_Local = 0;
-    for(unsigned short iMarker=0; iMarker < config->GetnMarker_All(); ++iMarker) {
+    unsigned long nSubElemLocal = 0;
+    for(unsigned short iMarker=0; iMarker < config->GetnMarkerAll(); ++iMarker) {
       if( !boundaries[iMarker].periodicBoundary ) {
         string markerTag = boundaries[iMarker].markerTag;
         auto it = std::find(markerList.begin(), markerList.end(), markerTag);
@@ -402,8 +402,8 @@ void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
           const vector<CSurfaceElementFEM> &surfElem = boundaries[iMarker].surfElem;
           for(unsigned long i=0; i<surfElem.size(); ++i) {
             const unsigned short ind      = surfElem[i].indStandardElement;
-            const unsigned short VTK_Type = standardBoundaryFacesSol[ind].GetVTK_Type();
-            if(Elem_Type == VTK_Type) nSubElem_Local += standardBoundaryFacesSol[ind].GetNSubFaces();
+            const unsigned short vtkType = standardBoundaryFacesSol[ind].GetVTKType();
+            if(elemType == vtkType) nSubElemLocal += standardBoundaryFacesSol[ind].GetNSubFaces();
           }
         }
       }
@@ -411,13 +411,13 @@ void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
     /* Allocate the memory to store the connectivity if the size is
        larger than zero. */
-    int *Conn_SubElem = nullptr;
-    if(nSubElem_Local > 0) Conn_SubElem = new int[nSubElem_Local*NODES_PER_ELEMENT]();
+    int *connSubElem = nullptr;
+    if(nSubElemLocal > 0) connSubElem = new int[nSubElemLocal*nodesPerElement]();
 
     /*--- Repeat the loop over the surface elements of the boundary markers
           that must be plotted, but now store the connectivity. ---*/
     unsigned long kNode = 0;
-    for(unsigned short iMarker=0; iMarker < config->GetnMarker_All(); ++iMarker) {
+    for(unsigned short iMarker=0; iMarker < config->GetnMarkerAll(); ++iMarker) {
       if( !boundaries[iMarker].periodicBoundary ) {
         string markerTag = boundaries[iMarker].markerTag;
         auto it = std::find(markerList.begin(), markerList.end(), markerTag);
@@ -429,8 +429,8 @@ void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
             /* Check if this is the element type to be stored. */
             const unsigned short ind      = surfElem[i].indStandardElement;
-            const unsigned short VTK_Type = standardBoundaryFacesSol[ind].GetVTK_Type();
-            if(Elem_Type == VTK_Type) {
+            const unsigned short vtkType = standardBoundaryFacesSol[ind].GetVTKType();
+            if(elemType == vtkType) {
 
               /* Get the number of sub-elements and the local connectivity of
                  the sub-elements. */
@@ -438,31 +438,31 @@ void CSurfaceFEMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
               const unsigned short *connSubFaces = standardBoundaryFacesSol[ind].GetSubFaceConn();
 
               /* Store the global connectivities. */
-              const unsigned short kk = NODES_PER_ELEMENT*nSubFaces;
+              const unsigned short kk = nodesPerElement*nSubFaces;
               for(unsigned short k=0; k<kk; ++k, ++kNode)
-                Conn_SubElem[kNode] = globalID[surfElem[i].DOFsSolFace[connSubFaces[k]]];
+                connSubElem[kNode] = globalID[surfElem[i].doFsSolFace[connSubFaces[k]]];
             }
           }
         }
       }
     }
 
-    nElemPerType[TypeMap.at(Elem_Type)] = nSubElem_Local;
+    nElemPerType[typeMap.at(elemType)] = nSubElemLocal;
 
     /*--- Store the particular global element count in the class data,
           and set the class data pointer to the connectivity array. ---*/
-    switch (Elem_Type) {
+    switch (elemType) {
       case LINE:
-        delete [] Conn_Line_Par;
-        Conn_Line_Par = Conn_SubElem;
+        delete [] connLinePar;
+        connLinePar = connSubElem;
         break;
       case TRIANGLE:
-        delete [] Conn_Tria_Par;
-        Conn_Tria_Par = Conn_SubElem;
+        delete [] connTriaPar;
+        connTriaPar = connSubElem;
         break;
       case QUADRILATERAL:
-        delete [] Conn_Quad_Par;
-        Conn_Quad_Par = Conn_SubElem;
+        delete [] connQuadPar;
+        connQuadPar = connSubElem;
         break;
       default:
         SU2_MPI::Error("Unrecognized element type", CURRENT_FUNCTION);

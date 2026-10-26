@@ -38,7 +38,7 @@
 #include "../../include/iteration/CHeatIteration.hpp"
 #include "../../include/iteration/CFEAIteration.hpp"
 
-CIteration* CIterationFactory::CreateIteration(MAIN_SOLVER kindSolver, const CConfig* config){
+CIteration* CIterationFactory::CreateIteration(MainSolver kindSolver, const CConfig* config){
   SU2_ZONE_SCOPED
 
   CIteration *iteration = nullptr;
@@ -49,16 +49,16 @@ CIteration* CIterationFactory::CreateIteration(MAIN_SOLVER kindSolver, const CCo
 
   switch (kindSolver) {
 
-    case MAIN_SOLVER::EULER: case MAIN_SOLVER::NAVIER_STOKES: case MAIN_SOLVER::RANS:
-    case MAIN_SOLVER::INC_EULER: case MAIN_SOLVER::INC_NAVIER_STOKES: case MAIN_SOLVER::INC_RANS:
-    case MAIN_SOLVER::NEMO_EULER: case MAIN_SOLVER::NEMO_NAVIER_STOKES:
+    case MainSolver::EULER: case MainSolver::NAVIER_STOKES: case MainSolver::RANS:
+    case MainSolver::INC_EULER: case MainSolver::INC_NAVIER_STOKES: case MainSolver::INC_RANS:
+    case MainSolver::NEMO_EULER: case MainSolver::NEMO_NAVIER_STOKES:
       if(config->GetBoolTurbomachinery()){
         if (rank == MASTER_NODE)
           cout << "Euler/Navier-Stokes/RANS turbomachinery fluid iteration." << endl;
         iteration = new CTurboIteration(config);
 
       }
-      else if (config->GetKind_Incomp_System() == INCOMP_SYSTEM::PRESSURE_BASED) {
+      else if (config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED) {
         if (rank == MASTER_NODE)
           cout << "Pressure based Euler/Navier-Stokes/RANS fluid iteration." << endl;
         iteration = new CPBFluidIteration(config);
@@ -70,56 +70,56 @@ CIteration* CIterationFactory::CreateIteration(MAIN_SOLVER kindSolver, const CCo
       }
       break;
 
-    case MAIN_SOLVER::FEM_EULER: case MAIN_SOLVER::FEM_NAVIER_STOKES: case MAIN_SOLVER::FEM_RANS: case MAIN_SOLVER::FEM_LES:
+    case MainSolver::FEM_EULER: case MainSolver::FEM_NAVIER_STOKES: case MainSolver::FEM_RANS: case MainSolver::FEM_LES:
       if (rank == MASTER_NODE)
         cout << "Finite element Euler/Navier-Stokes/RANS/LES flow iteration." << endl;
       iteration = new CFEMFluidIteration(config);
       break;
 
-    case MAIN_SOLVER::HEAT_EQUATION:
+    case MainSolver::HEAT_EQUATION:
       if (rank == MASTER_NODE)
         cout << "Heat iteration (finite volume method)." << endl;
       iteration = new CHeatIteration(config);
       break;
 
-    case MAIN_SOLVER::FEM_ELASTICITY:
+    case MainSolver::FEM_ELASTICITY:
       if (rank == MASTER_NODE)
         cout << "FEM iteration." << endl;
       iteration = new CFEAIteration(config);
       break;
 
-    case MAIN_SOLVER::ADJ_EULER: case MAIN_SOLVER::ADJ_NAVIER_STOKES: case MAIN_SOLVER::ADJ_RANS:
+    case MainSolver::ADJ_EULER: case MainSolver::ADJ_NAVIER_STOKES: case MainSolver::ADJ_RANS:
       if (rank == MASTER_NODE)
         cout << "Adjoint Euler/Navier-Stokes/RANS fluid iteration." << endl;
       iteration = new CAdjFluidIteration(config);
       break;
 
-    case MAIN_SOLVER::DISC_ADJ_EULER: case MAIN_SOLVER::DISC_ADJ_NAVIER_STOKES: case MAIN_SOLVER::DISC_ADJ_RANS:
-    case MAIN_SOLVER::DISC_ADJ_INC_EULER: case MAIN_SOLVER::DISC_ADJ_INC_NAVIER_STOKES: case MAIN_SOLVER::DISC_ADJ_INC_RANS:
+    case MainSolver::DISC_ADJ_EULER: case MainSolver::DISC_ADJ_NAVIER_STOKES: case MainSolver::DISC_ADJ_RANS:
+    case MainSolver::DISC_ADJ_INC_EULER: case MainSolver::DISC_ADJ_INC_NAVIER_STOKES: case MainSolver::DISC_ADJ_INC_RANS:
       if (rank == MASTER_NODE)
         cout << "Discrete adjoint Euler/Navier-Stokes/RANS fluid iteration." << endl;
       iteration = new CDiscAdjFluidIteration(config);
       break;
 
-    case MAIN_SOLVER::DISC_ADJ_FEM_EULER : case MAIN_SOLVER::DISC_ADJ_FEM_NS : case MAIN_SOLVER::DISC_ADJ_FEM_RANS :
+    case MainSolver::DISC_ADJ_FEM_EULER : case MainSolver::DISC_ADJ_FEM_NS : case MainSolver::DISC_ADJ_FEM_RANS :
       if (rank == MASTER_NODE)
         cout << "Discrete adjoint finite element Euler/Navier-Stokes/RANS fluid iteration." << endl;
       iteration = new CDiscAdjFluidIteration(config);
       break;
 
-    case MAIN_SOLVER::DISC_ADJ_FEM:
+    case MainSolver::DISC_ADJ_FEM:
       if (rank == MASTER_NODE)
         cout << "Discrete adjoint FEM structural iteration." << endl;
       iteration = new CDiscAdjFEAIteration(config);
       break;
 
-    case MAIN_SOLVER::DISC_ADJ_HEAT:
+    case MainSolver::DISC_ADJ_HEAT:
       if (rank == MASTER_NODE)
         cout << "Discrete adjoint heat iteration." << endl;
       iteration = new CDiscAdjHeatIteration(config);
       break;
 
-    case MAIN_SOLVER::NONE: case MAIN_SOLVER::TEMPLATE_SOLVER: case MAIN_SOLVER::MULTIPHYSICS: case MAIN_SOLVER::POISSON_EQUATION:
+    case MainSolver::NONE: case MainSolver::TEMPLATE_SOLVER: case MainSolver::MULTIPHYSICS: case MainSolver::POISSON_EQUATION:
       SU2_MPI::Error("No iteration found for specified solver.", CURRENT_FUNCTION);
       break;
   }

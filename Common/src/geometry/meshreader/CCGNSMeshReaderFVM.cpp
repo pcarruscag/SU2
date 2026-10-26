@@ -29,10 +29,10 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CCGNSMeshReaderFVM.hpp"
 
-CCGNSMeshReaderFVM::CCGNSMeshReaderFVM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CCGNSMeshReaderBase(val_config, val_iZone, val_nZone) {
+CCGNSMeshReaderFVM::CCGNSMeshReaderFVM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CCGNSMeshReaderBase(valConfig, iZone, nZone) {
 #ifdef HAVE_CGNS
-  OpenCGNSFile(config->GetMesh_FileName());
+  OpenCGNSFile(config->GetMeshFileName());
 
   /*--- Read the basic information about the database and zone(s). ---*/
   ReadCGNSDatabaseMetadata();
@@ -66,7 +66,7 @@ CCGNSMeshReaderFVM::CCGNSMeshReaderFVM(const CConfig* val_config, unsigned short
   ReformatCGNSSurfaceConnectivity();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 
 #else
   SU2_MPI::Error(string(" SU2 built without CGNS support. \n") + string(" To use CGNS, build SU2 accordingly."),
@@ -77,7 +77,7 @@ CCGNSMeshReaderFVM::CCGNSMeshReaderFVM(const CConfig* val_config, unsigned short
 CCGNSMeshReaderFVM::~CCGNSMeshReaderFVM() = default;
 
 #ifdef HAVE_CGNS
-void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
+void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int section) {
   /*--- In this routine, each rank will read a chunk of the element
    connectivity for a single specified section of the CGNS mesh file.
    All operations are executed in parallel here and the reading of the
@@ -88,7 +88,7 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    connectivity to match the linear partitioning of the grid points,
    not the elements, since the points control the overall partitioning. ---*/
 
-  int nbndry, parent_flag, npe, iProcessor;
+  int nbndry, parentFlag, npe, iProcessor;
   unsigned long iElem = 0, iPoint = 0, iNode = 0, jNode = 0;
   cgsize_t startE, endE;
   ElementType_t elemType;
@@ -98,34 +98,34 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    Store the total number of elements in this section
    to be used later for memory allocation. ---*/
 
-  if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
-                      &parent_flag))
+  if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
+                      &parentFlag))
     cg_error_exit();
 
   /*--- Compute element linear partitioning ---*/
 
-  unsigned long element_count = (endE - startE + 1);
-  CLinearPartitioner elementPartitioner(element_count, startE, true);
+  unsigned long elementCount = (endE - startE + 1);
+  CLinearPartitioner elementPartitioner(elementCount, startE, true);
 
   /*--- Store the number of elements that this rank is responsible for
    in the current section. ---*/
 
-  nElems[val_section] = elementPartitioner.GetSizeOnRank(rank);
+  nElems[section] = elementPartitioner.GetSizeOnRank(rank);
 
   /*--- Allocate some memory for the handling the connectivity
    and auxiliary data that we need to communicate. ---*/
 
-  vector<cgsize_t> elemTypes(nElems[val_section], 0);
-  vector<cgsize_t> nPoinPerElem(nElems[val_section], 0);
-  vector<cgsize_t> elemGlobalID(nElems[val_section], 0);
+  vector<cgsize_t> elemTypes(nElems[section], 0);
+  vector<cgsize_t> nPoinPerElem(nElems[section], 0);
+  vector<cgsize_t> elemGlobalID(nElems[section], 0);
 
   /*--- Determine the size of the vector needed to read the connectivity
    data from the CGNS file. Only call the CGNS API if we have a non-zero
    number of elements on this rank. ---*/
 
   cgsize_t sizeNeeded = 0, sizeOffset = 0;
-  if (nElems[val_section] > 0) {
-    if (cg_ElementPartialSize(cgnsFileID, cgnsBase, cgnsZone, val_section + 1,
+  if (nElems[section] > 0) {
+    if (cg_ElementPartialSize(cgnsFileID, cgnsBase, cgnsZone, section + 1,
                               (cgsize_t)elementPartitioner.GetFirstIndexOnRank(rank),
                               (cgsize_t)elementPartitioner.GetLastIndexOnRank(rank), &sizeNeeded) != CG_OK)
       cg_error_exit();
@@ -136,7 +136,7 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
 
   vector<cgsize_t> connElemCGNS(sizeNeeded, 0);
   if (elemType == MIXED || elemType == NFACE_n || elemType == NGON_n) {
-    sizeOffset = nElems[val_section] + 1;
+    sizeOffset = nElems[section] + 1;
   }
   vector<cgsize_t> connOffsetCGNS(sizeOffset, 0);
 
@@ -145,16 +145,16 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    partial read function in the CGNS API. Only call the CGNS API
    if we have a non-zero number of elements on this rank. ---*/
 
-  if (nElems[val_section] > 0) {
+  if (nElems[section] > 0) {
     if (elemType == MIXED || elemType == NFACE_n || elemType == NGON_n) {
-      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1,
+      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, section + 1,
                                         (cgsize_t)elementPartitioner.GetFirstIndexOnRank(rank),
                                         (cgsize_t)elementPartitioner.GetLastIndexOnRank(rank), connElemCGNS.data(),
                                         connOffsetCGNS.data(), nullptr) != CG_OK)
         cg_error_exit();
     } else {
       if (cg_elements_partial_read(
-              cgnsFileID, cgnsBase, cgnsZone, val_section + 1, (cgsize_t)elementPartitioner.GetFirstIndexOnRank(rank),
+              cgnsFileID, cgnsBase, cgnsZone, section + 1, (cgsize_t)elementPartitioner.GetFirstIndexOnRank(rank),
               (cgsize_t)elementPartitioner.GetLastIndexOnRank(rank), connElemCGNS.data(), nullptr) != CG_OK)
         cg_error_exit();
     }
@@ -185,7 +185,7 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    information and to decide whether it has interior elements. ---*/
 
   unsigned long counterCGNS = 0;
-  for (iElem = 0; iElem < nElems[val_section]; iElem++) {
+  for (iElem = 0; iElem < nElems[section]; iElem++) {
     ElementType_t iElemType = elemType;
 
     /*--- If we have a mixed element section, we need to check the elem
@@ -209,13 +209,13 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
      prior to this one, in order to keep the internal element global
      IDs indexed starting from zero. ---*/
 
-    elemGlobalID[iElem] = (elementPartitioner.GetFirstIndexOnRank(rank) + iElem - elemOffset[val_section]);
+    elemGlobalID[iElem] = (elementPartitioner.GetFirstIndexOnRank(rank) + iElem - elemOffset[section]);
 
     /* Get the VTK type for this element. */
 
-    int vtk_type;
-    string elem_name = GetCGNSElementType(iElemType, vtk_type);
-    elemTypes[iElem] = vtk_type;
+    int vtkType;
+    string elemName = GetCGNSElementType(iElemType, vtkType);
+    elemTypes[iElem] = vtkType;
   }
 
   /*--- Force free the memory for the conn offset from the CGNS file. ---*/
@@ -224,13 +224,13 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
 
   /*--- These are internal elems. Allocate memory on each proc. ---*/
 
-  vector<cgsize_t> connElemTemp(nElems[val_section] * SU2_CONN_SIZE, 0);
+  vector<cgsize_t> connElemTemp(nElems[section] * SU2_CONN_SIZE, 0);
 
   /*--- Copy the connectivity into the larger array with a standard
    format per element: [globalID vtkType n0 n1 n2 n3 n4 n5 n6 n7 n8]. ---*/
 
   counterCGNS = 0;
-  for (iElem = 0; iElem < nElems[val_section]; iElem++) {
+  for (iElem = 0; iElem < nElems[section]; iElem++) {
     /*--- Store the conn in chunks of SU2_CONN_SIZE for simplicity. ---*/
 
     unsigned long nn = iElem * SU2_CONN_SIZE;
@@ -265,25 +265,25 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    will appear on multiple ranks). First, initialize a counter
    and flag. ---*/
 
-  int* nElem_Send = new int[size + 1];
-  nElem_Send[0] = 0;
-  int* nElem_Recv = new int[size + 1];
-  nElem_Recv[0] = 0;
-  int* nElem_Flag = new int[size];
+  int* nElemSend = new int[size + 1];
+  nElemSend[0] = 0;
+  int* nElemRecv = new int[size + 1];
+  nElemRecv[0] = 0;
+  int* nElemFlag = new int[size];
 
   for (iProcessor = 0; iProcessor < size; iProcessor++) {
-    nElem_Send[iProcessor] = 0;
-    nElem_Recv[iProcessor] = 0;
-    nElem_Flag[iProcessor] = -1;
+    nElemSend[iProcessor] = 0;
+    nElemRecv[iProcessor] = 0;
+    nElemFlag[iProcessor] = -1;
   }
-  nElem_Send[size] = 0;
-  nElem_Recv[size] = 0;
+  nElemSend[size] = 0;
+  nElemRecv[size] = 0;
 
   /*--- Create a partitioner object to find the owning rank of points. ---*/
 
   CLinearPartitioner pointPartitioner(numberOfGlobalPoints, 0);
 
-  for (iElem = 0; iElem < nElems[val_section]; iElem++) {
+  for (iElem = 0; iElem < nElems[section]; iElem++) {
     for (iNode = 0; iNode < static_cast<unsigned long>(nPoinPerElem[iElem]); iNode++) {
       /*--- Get the index of the current point. ---*/
 
@@ -296,9 +296,9 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
       /*--- If we have not visited this element yet, increment our
        number of elements that must be sent to a particular proc. ---*/
 
-      if ((nElem_Flag[iProcessor] != static_cast<int>(iElem))) {
-        nElem_Flag[iProcessor] = iElem;
-        nElem_Send[iProcessor + 1]++;
+      if ((nElemFlag[iProcessor] != static_cast<int>(iElem))) {
+        nElemFlag[iProcessor] = iElem;
+        nElemSend[iProcessor + 1]++;
       }
     }
   }
@@ -307,7 +307,7 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT, &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nElemSend[1]), 1, MPI_INT, &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -315,14 +315,14 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    communications simpler. ---*/
 
   unsigned long nSends = 0, nRecvs = 0;
-  for (iProcessor = 0; iProcessor < size; iProcessor++) nElem_Flag[iProcessor] = -1;
+  for (iProcessor = 0; iProcessor < size; iProcessor++) nElemFlag[iProcessor] = -1;
 
   for (iProcessor = 0; iProcessor < size; iProcessor++) {
-    if ((iProcessor != rank) && (nElem_Send[iProcessor + 1] > 0)) nSends++;
-    if ((iProcessor != rank) && (nElem_Recv[iProcessor + 1] > 0)) nRecvs++;
+    if ((iProcessor != rank) && (nElemSend[iProcessor + 1] > 0)) nSends++;
+    if ((iProcessor != rank) && (nElemRecv[iProcessor + 1] > 0)) nRecvs++;
 
-    nElem_Send[iProcessor + 1] += nElem_Send[iProcessor];
-    nElem_Recv[iProcessor + 1] += nElem_Recv[iProcessor];
+    nElemSend[iProcessor + 1] += nElemSend[iProcessor];
+    nElemRecv[iProcessor + 1] += nElemRecv[iProcessor];
   }
 
   /*--- Allocate memory to hold the connectivity that we are
@@ -332,7 +332,7 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    + 2 extra values for the ID and VTK. ---*/
 
   unsigned long *connSend = nullptr, iSend = 0;
-  unsigned long sendSize = static_cast<unsigned long>(SU2_CONN_SIZE) * nElem_Send[size];
+  unsigned long sendSize = static_cast<unsigned long>(SU2_CONN_SIZE) * nElemSend[size];
   connSend = new unsigned long[sendSize];
   for (iSend = 0; iSend < sendSize; iSend++) connSend[iSend] = 0;
 
@@ -340,12 +340,12 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    position as we load up the send buffer. ---*/
 
   vector<unsigned long> index(size);
-  for (iProcessor = 0; iProcessor < size; iProcessor++) index[iProcessor] = SU2_CONN_SIZE * nElem_Send[iProcessor];
+  for (iProcessor = 0; iProcessor < size; iProcessor++) index[iProcessor] = SU2_CONN_SIZE * nElemSend[iProcessor];
 
   /*--- Loop through our elements and load the elems and their
    additional data that we will send to the other procs. ---*/
 
-  for (iElem = 0; iElem < static_cast<unsigned long>(nElems[val_section]); iElem++) {
+  for (iElem = 0; iElem < static_cast<unsigned long>(nElems[section]); iElem++) {
     for (iNode = 0; iNode < static_cast<unsigned long>(nPoinPerElem[iElem]); iNode++) {
       /*--- Get the index of the current point. ---*/
 
@@ -357,8 +357,8 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
 
       /*--- Load connectivity into the buffer for sending ---*/
 
-      if (nElem_Flag[iProcessor] != static_cast<int>(iElem)) {
-        nElem_Flag[iProcessor] = iElem;
+      if (nElemFlag[iProcessor] != static_cast<int>(iElem)) {
+        nElemFlag[iProcessor] = iElem;
         unsigned long nn = index[iProcessor];
 
         /*--- Load the VTK type first into the conn array,
@@ -391,7 +391,7 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    directly copy our own data later. ---*/
 
   unsigned long *connRecv = nullptr, iRecv = 0;
-  unsigned long recvSize = static_cast<unsigned long>(SU2_CONN_SIZE) * nElem_Recv[size];
+  unsigned long recvSize = static_cast<unsigned long>(SU2_CONN_SIZE) * nElemRecv[size];
   connRecv = new unsigned long[recvSize];
   for (iRecv = 0; iRecv < recvSize; iRecv++) connRecv[iRecv] = 0;
 
@@ -409,14 +409,14 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
 
   /*--- Launch the non-blocking sends and receives. ---*/
 
-  InitiateCommsAll(connSend, nElem_Send, connSendReq, connRecv, nElem_Recv, connRecvReq, SU2_CONN_SIZE,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(connSend, nElemSend, connSendReq, connRecv, nElemRecv, connRecvReq, SU2_CONN_SIZE,
+                   CommType::UNSIGNED_LONG);
 
   /*--- Copy the current rank's data into the recv buffer directly. ---*/
 
-  iRecv = SU2_CONN_SIZE * nElem_Recv[rank];
-  unsigned long myStart = SU2_CONN_SIZE * nElem_Send[rank];
-  unsigned long myFinal = SU2_CONN_SIZE * nElem_Send[rank + 1];
+  iRecv = SU2_CONN_SIZE * nElemRecv[rank];
+  unsigned long myStart = SU2_CONN_SIZE * nElemSend[rank];
+  unsigned long myFinal = SU2_CONN_SIZE * nElemSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     connRecv[iRecv] = connSend[iSend];
     iRecv++;
@@ -430,13 +430,13 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
    structure. First, allocate the appropriate amount of memory
    for this section, then write the recv'd values. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    connElems[val_section].resize(nElem_Recv[size] * SU2_CONN_SIZE, 0);
+  if (nElemRecv[size] > 0) {
+    connElems[section].resize(nElemRecv[size] * SU2_CONN_SIZE, 0);
     unsigned long count = 0;
-    for (iElem = 0; iElem < static_cast<unsigned long>(nElem_Recv[size]); iElem++) {
+    for (iElem = 0; iElem < static_cast<unsigned long>(nElemRecv[size]); iElem++) {
       for (iNode = 0; iNode < SU2_CONN_SIZE; iNode++) {
         unsigned long nn = iElem * SU2_CONN_SIZE + iNode;
-        connElems[val_section][count] = (cgsize_t)connRecv[nn];
+        connElems[section][count] = (cgsize_t)connRecv[nn];
         count++;
       }
     }
@@ -444,14 +444,14 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
     /*--- Store the total number of elements the current rank
      now has for the current section after completing the comms. ---*/
 
-    nElems[val_section] = nElem_Recv[size];
+    nElems[section] = nElemRecv[size];
 
   } else {
     /*--- The current rank did not recv any elements from this
      section. Set the count to zero and nullify the data structure. ---*/
 
-    nElems[val_section] = 0;
-    connElems[val_section].resize(0);
+    nElems[section] = 0;
+    connElems[section].resize(0);
   }
 
   /*--- Free temporary memory from communications ---*/
@@ -461,12 +461,12 @@ void CCGNSMeshReaderFVM::ReadCGNSVolumeSection(int val_section) {
 
   delete[] connSend;
   delete[] connRecv;
-  delete[] nElem_Recv;
-  delete[] nElem_Send;
-  delete[] nElem_Flag;
+  delete[] nElemRecv;
+  delete[] nElemSend;
+  delete[] nElemFlag;
 }
 
-void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
+void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int section) {
   /*--- In this routine, we access a CGNS surface section and have the
    master rank load all of the surface conn. This can help avoid issues
    where there are fewer elements than ranks on a surface. This is later
@@ -475,9 +475,9 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
    not been reached yet in practice. In that event, we can also read these
    surface sections with a linear partitioning. ---*/
 
-  int nbndry, parent_flag, npe;
+  int nbndry, parentFlag, npe;
   unsigned long iElem = 0, iNode = 0;
-  cgsize_t startE, endE, ElementDataSize;
+  cgsize_t startE, endE, elementDataSize;
   ElementType_t elemType;
   char sectionName[CGNS_STRING_SIZE];
 
@@ -485,15 +485,15 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
     /*--- Allocate some memory for the handling the connectivity
      and auxiliary data that we are need to communicate. ---*/
 
-    vector<cgsize_t> connElemCGNS(nElems[val_section] * SU2_CONN_SIZE, 0);
-    vector<unsigned short> elemTypes(nElems[val_section], 0);
-    vector<unsigned short> nPoinPerElem(nElems[val_section], 0);
-    vector<unsigned long> elemGlobalID(nElems[val_section], 0);
+    vector<cgsize_t> connElemCGNS(nElems[section] * SU2_CONN_SIZE, 0);
+    vector<unsigned short> elemTypes(nElems[section], 0);
+    vector<unsigned short> nPoinPerElem(nElems[section], 0);
+    vector<unsigned long> elemGlobalID(nElems[section], 0);
 
     /*--- Read the section info again ---*/
 
-    if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, sectionName, &elemType, &startE, &endE,
-                        &nbndry, &parent_flag))
+    if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
+                        &parentFlag))
       cg_error_exit();
 
     /*--- Print some information to the console. ---*/
@@ -503,12 +503,12 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
 
     /*--- Store the number of elems (all on the master). ---*/
 
-    nElems[val_section] = (endE - startE + 1);
+    nElems[section] = (endE - startE + 1);
 
     /*--- Read and store the total amount of data that will be
      listed when reading this section. ---*/
 
-    if (cg_ElementDataSize(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, &ElementDataSize)) cg_error_exit();
+    if (cg_ElementDataSize(cgnsFileID, cgnsBase, cgnsZone, section + 1, &elementDataSize)) cg_error_exit();
 
     /*--- Find the number of nodes required to represent
      this type of element. ---*/
@@ -527,27 +527,26 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
     /*--- Allocate memory for accessing the connectivity and to
      store it in the proper data structure for post-processing. ---*/
 
-    vector<cgsize_t> connElemTemp(ElementDataSize, 0);
+    vector<cgsize_t> connElemTemp(elementDataSize, 0);
 
     /*--- Retrieve the connectivity information and store. ---*/
 
     if (elemType == MIXED || elemType == NGON_n || elemType == NFACE_n) {
-      vector<cgsize_t> connOffsetTemp(nElems[val_section] + 1, 0);
-      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, startE, endE,
-                                        connElemTemp.data(), connOffsetTemp.data(), nullptr) != CG_OK)
+      vector<cgsize_t> connOffsetTemp(nElems[section] + 1, 0);
+      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, startE, endE, connElemTemp.data(),
+                                        connOffsetTemp.data(), nullptr) != CG_OK)
         cg_error_exit();
     } else {
-      if (cg_elements_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, connElemTemp.data(), nullptr))
-        cg_error_exit();
+      if (cg_elements_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, connElemTemp.data(), nullptr)) cg_error_exit();
     }
 
     /*--- Allocate the memory for the data structure used to carry
      the connectivity for this section. ---*/
 
-    connElems[val_section].resize(nElems[val_section] * SU2_CONN_SIZE, 0);
+    connElems[section].resize(nElems[section] * SU2_CONN_SIZE, 0);
 
     unsigned long counterCGNS = 0;
-    for (iElem = 0; iElem < nElems[val_section]; iElem++) {
+    for (iElem = 0; iElem < nElems[section]; iElem++) {
       ElementType_t iElemType = elemType;
 
       /*--- If we have a mixed element section, we need to check the elem
@@ -560,8 +559,8 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
 
       /*--- Get the VTK type for this element. ---*/
 
-      int vtk_type;
-      string elem_name = GetCGNSElementType(iElemType, vtk_type);
+      int vtkType;
+      string elemName = GetCGNSElementType(iElemType, vtkType);
 
       /*--- Get the number of nodes per element. ---*/
 
@@ -574,11 +573,11 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
        format as the interior elements. Note that we subtract 1 to
        move from the CGNS 1-based indexing to SU2's zero-based. ---*/
 
-      connElems[val_section][iElem * SU2_CONN_SIZE + 0] = 0;
-      connElems[val_section][iElem * SU2_CONN_SIZE + 1] = vtk_type;
+      connElems[section][iElem * SU2_CONN_SIZE + 0] = 0;
+      connElems[section][iElem * SU2_CONN_SIZE + 1] = vtkType;
       for (iNode = 0; iNode < static_cast<unsigned long>(npe); iNode++) {
         unsigned long nn = iElem * SU2_CONN_SIZE + SU2_CONN_SKIP + iNode;
-        connElems[val_section][nn] = connElemTemp[counterCGNS] - 1;
+        connElems[section][nn] = connElemTemp[counterCGNS] - 1;
         counterCGNS++;
       }
     }
@@ -586,8 +585,8 @@ void CCGNSMeshReaderFVM::ReadCGNSSurfaceSection(int val_section) {
   } else {
     /*--- We are not the master, so we resize to zero for safety. ---*/
 
-    nElems[val_section] = 0;
-    connElems[val_section].resize(0);
+    nElems[section] = 0;
+    connElems[section].resize(0);
   }
 }
 
@@ -631,9 +630,9 @@ void CCGNSMeshReaderFVM::ReformatCGNSSurfaceConnectivity() {
       /*--- Store the tag for this marker. Remove any whitespaces from
        the marker names found in the CGNS file to avoid any issues. ---*/
 
-      string Marker_Tag = string(sectionNames[s].data());
-      Marker_Tag.erase(remove(Marker_Tag.begin(), Marker_Tag.end(), ' '), Marker_Tag.end());
-      markerNames[markerCount] = Marker_Tag;
+      string markerTag = string(sectionNames[s].data());
+      markerTag.erase(remove(markerTag.begin(), markerTag.end(), ' '), markerTag.end());
+      markerNames[markerCount] = markerTag;
 
       /*--- The master node alone stores the connectivity. ---*/
 
@@ -657,7 +656,7 @@ void CCGNSMeshReaderFVM::ReformatCGNSSurfaceConnectivity() {
 
 void CCGNSMeshReaderFVM::InitiateCommsAll(void* bufSend, const int* nElemSend, SU2_MPI::Request* sendReq, void* bufRecv,
                                           const int* nElemRecv, SU2_MPI::Request* recvReq, unsigned short countPerElem,
-                                          COMM_TYPE commType) {
+                                          CommType commType) {
   /*--- Local variables ---*/
 
   int iMessage, iProc, offset, nElem, count, source, dest, tag;
@@ -690,31 +689,31 @@ void CCGNSMeshReaderFVM::InitiateCommsAll(void* bufSend, const int* nElemSend, S
       tag = iProc + 1;
 
       switch (commType) {
-        case COMM_TYPE::DOUBLE:
+        case CommType::DOUBLE:
           SU2_MPI::Irecv(&(static_cast<su2double*>(bufRecv)[offset]), count, MPI_DOUBLE, source, tag,
                          SU2_MPI::GetComm(), &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_LONG:
+        case CommType::UNSIGNED_LONG:
           SU2_MPI::Irecv(&(static_cast<unsigned long*>(bufRecv)[offset]), count, MPI_UNSIGNED_LONG, source, tag,
                          SU2_MPI::GetComm(), &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::LONG:
+        case CommType::LONG:
           SU2_MPI::Irecv(&(static_cast<long*>(bufRecv)[offset]), count, MPI_LONG, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_SHORT:
+        case CommType::UNSIGNED_SHORT:
           SU2_MPI::Irecv(&(static_cast<unsigned short*>(bufRecv)[offset]), count, MPI_UNSIGNED_SHORT, source, tag,
                          SU2_MPI::GetComm(), &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::CHAR:
+        case CommType::CHAR:
           SU2_MPI::Irecv(&(static_cast<char*>(bufRecv)[offset]), count, MPI_CHAR, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::SHORT:
+        case CommType::SHORT:
           SU2_MPI::Irecv(&(static_cast<short*>(bufRecv)[offset]), count, MPI_SHORT, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::INT:
+        case CommType::INT:
           SU2_MPI::Irecv(&(static_cast<int*>(bufRecv)[offset]), count, MPI_INT, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
@@ -756,31 +755,31 @@ void CCGNSMeshReaderFVM::InitiateCommsAll(void* bufSend, const int* nElemSend, S
       tag = rank + 1;
 
       switch (commType) {
-        case COMM_TYPE::DOUBLE:
+        case CommType::DOUBLE:
           SU2_MPI::Isend(&(static_cast<su2double*>(bufSend)[offset]), count, MPI_DOUBLE, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_LONG:
+        case CommType::UNSIGNED_LONG:
           SU2_MPI::Isend(&(static_cast<unsigned long*>(bufSend)[offset]), count, MPI_UNSIGNED_LONG, dest, tag,
                          SU2_MPI::GetComm(), &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::LONG:
+        case CommType::LONG:
           SU2_MPI::Isend(&(static_cast<long*>(bufSend)[offset]), count, MPI_LONG, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_SHORT:
+        case CommType::UNSIGNED_SHORT:
           SU2_MPI::Isend(&(static_cast<unsigned short*>(bufSend)[offset]), count, MPI_UNSIGNED_SHORT, dest, tag,
                          SU2_MPI::GetComm(), &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::CHAR:
+        case CommType::CHAR:
           SU2_MPI::Isend(&(static_cast<char*>(bufSend)[offset]), count, MPI_CHAR, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::SHORT:
+        case CommType::SHORT:
           SU2_MPI::Isend(&(static_cast<short*>(bufSend)[offset]), count, MPI_SHORT, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::INT:
+        case CommType::INT:
           SU2_MPI::Isend(&(static_cast<int*>(bufSend)[offset]), count, MPI_INT, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;

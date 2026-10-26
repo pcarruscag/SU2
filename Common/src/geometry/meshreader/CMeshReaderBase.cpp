@@ -28,8 +28,8 @@
 
 #include "../../../include/geometry/meshreader/CMeshReaderBase.hpp"
 
-CMeshReaderBase::CMeshReaderBase(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : rank(SU2_MPI::GetRank()), size(SU2_MPI::GetSize()), config(val_config) {}
+CMeshReaderBase::CMeshReaderBase(const CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : rank(SU2_MPI::GetRank()), size(SU2_MPI::GetSize()), config(valConfig) {}
 
 void CMeshReaderBase::DetermineFacesVolumeElements(vector<CFaceOfElement>& localFaces) {
   /*--- Loop over the locally stored volume elements. ---*/
@@ -76,14 +76,14 @@ void CMeshReaderBase::GetCornerPointsAllFaces(const unsigned long* elemInfo, uns
   /*--- Retrieve the element type, polynomial degree of the grid and
         number of DOFs for this element and set the pointer for the
         connectivity information. ---*/
-  const unsigned short VTK_Type = (const unsigned short)elemInfo[0];
+  const unsigned short vtkType = (const unsigned short)elemInfo[0];
   const unsigned short nPolyGrid = (const unsigned short)elemInfo[1];
   const unsigned short nDOFsGrid = (const unsigned short)elemInfo[3];
   const unsigned long* conn = elemInfo + 5;
 
   /*--- Call the static function GetLocalCornerPointsAllFaces of CPrimalGridFEM
         to determine the local numbering of the corner points of the faces. ---*/
-  CPrimalGridFEM::GetLocalCornerPointsAllFaces(VTK_Type, nPolyGrid, nDOFsGrid, numFaces, nPointsPerFace, faceConn);
+  CPrimalGridFEM::GetLocalCornerPointsAllFaces(vtkType, nPolyGrid, nDOFsGrid, numFaces, nPointsPerFace, faceConn);
 
   /*--- Convert the local values of faceConn to global values. ---*/
   for (unsigned short i = 0; i < numFaces; ++i) {

@@ -32,15 +32,15 @@
 #include "../../include/integration/CStructuralIntegration.hpp"
 #include "../../include/integration/CFEM_DG_Integration.hpp"
 
-CIntegration** CIntegrationFactory::CreateIntegrationContainer(MAIN_SOLVER kindMainSolver,
-                                                               const CSolver* const* solver_container){
+CIntegration** CIntegrationFactory::CreateIntegrationContainer(MainSolver kindMainSolver,
+                                                               const CSolver* const* solverContainer){
   SU2_ZONE_SCOPED
 
   auto **integration = new CIntegration* [MAX_SOLS]();
 
   for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++){
-    if (solver_container[iSol] != nullptr){
-      const SolverMetaData &solverInfo = CSolverFactory::GetSolverMeta(solver_container[iSol]);
+    if (solverContainer[iSol] != nullptr){
+      const SolverMetaData &solverInfo = CSolverFactory::GetSolverMeta(solverContainer[iSol]);
       integration[iSol] = CreateIntegration(solverInfo.integrationType);
     }
   }
@@ -48,31 +48,31 @@ CIntegration** CIntegrationFactory::CreateIntegrationContainer(MAIN_SOLVER kindM
   return integration;
 }
 
-CIntegration* CIntegrationFactory::CreateIntegration(INTEGRATION_TYPE integrationType){
+CIntegration* CIntegrationFactory::CreateIntegration(IntegrationType integrationType){
   SU2_ZONE_SCOPED
 
   CIntegration *integration = nullptr;
 
   switch(integrationType){
-    case INTEGRATION_TYPE::DEFAULT:
+    case IntegrationType::DEFAULT:
       integration = new CIntegration();
       break;
-    case INTEGRATION_TYPE::SINGLEGRID:
+    case IntegrationType::SINGLEGRID:
       integration = new CSingleGridIntegration();
       break;
-    case INTEGRATION_TYPE::MULTIGRID:
+    case IntegrationType::MULTIGRID:
       integration = new CMultiGridIntegration();
       break;
-    case INTEGRATION_TYPE::NEWTON:
+    case IntegrationType::NEWTON:
       integration = new CNewtonIntegration();
       break;
-    case INTEGRATION_TYPE::STRUCTURAL:
+    case IntegrationType::STRUCTURAL:
       integration = new CStructuralIntegration();
       break;
-    case INTEGRATION_TYPE::FEM_DG:
-      integration = new CFEM_DG_Integration();
+    case IntegrationType::FEM_DG:
+      integration = new CFEMDGIntegration();
       break;
-    case INTEGRATION_TYPE::NONE:
+    case IntegrationType::NONE:
       integration = nullptr;
       break;
   }

@@ -34,11 +34,11 @@
 #include <direct.h>
 #endif
 
-const string CParaviewVTMFileWriter::fileExt = ".vtm";
+const string CParaviewVTMFileWriter::FILE_EXT = ".vtm";
 
-CParaviewVTMFileWriter::CParaviewVTMFileWriter(su2double valTime,
+CParaviewVTMFileWriter::CParaviewVTMFileWriter(su2double time,
                                                unsigned short valiZone, unsigned short valnZone)
-  : CFileWriter(fileExt), iZone(valiZone), nZone(valnZone), curTime(valTime){
+  : CFileWriter(FILE_EXT), iZone(valiZone), nZone(valnZone), curTime(time){
 
   nWrittenDatasets = 0;
   accumulatedBandwidth = 0;
@@ -47,10 +47,10 @@ CParaviewVTMFileWriter::CParaviewVTMFileWriter(su2double valTime,
 
 CParaviewVTMFileWriter::~CParaviewVTMFileWriter()= default;
 
-void CParaviewVTMFileWriter::WriteData(string val_filename){
+void CParaviewVTMFileWriter::WriteData(string filename){
 
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
-  val_filename.append(fileExt);
+  filename.append(FILE_EXT);
 
   /*--- If we are in the first zone, create new file and write the file header,
    * otherwise append to already existing file ---*/
@@ -58,9 +58,9 @@ void CParaviewVTMFileWriter::WriteData(string val_filename){
   if (rank == MASTER_NODE){
    ofstream multiBlockFile;
     if (iZone == 0)
-      multiBlockFile.open (val_filename.c_str());
+      multiBlockFile.open (filename.c_str());
     else
-      multiBlockFile.open(val_filename.c_str(), ios::app);
+      multiBlockFile.open(filename.c_str(), ios::app);
 
     if (iZone == 0){
       multiBlockFile << R"(<VTKFile type="vtkMultiBlockDataSet" version="1.0">)" << endl;
@@ -97,18 +97,18 @@ void CParaviewVTMFileWriter::AddDataset(const string& foldername, string name, c
 
   /*--- Create an XML writer and dump data into file ---*/
 
-  CParaviewXMLFileWriter XMLWriter(dataSorter, doublePrecision);
-  XMLWriter.WriteData(fullFilename);
+  CParaviewXMLFileWriter xmlWriter(dataSorter, doublePrecision);
+  xmlWriter.WriteData(fullFilename);
 
   /*--- Add the dataset to the vtm file ---*/
 
-  AddDataset(std::move(name), fullFilename + CParaviewXMLFileWriter::fileExt);
+  AddDataset(std::move(name), fullFilename + CParaviewXMLFileWriter::FILE_EXT);
 
   /*--- Update the bandwidth ---*/
 
   nWrittenDatasets++;
 
-  accumulatedBandwidth += XMLWriter.GetBandwidth();
+  accumulatedBandwidth += xmlWriter.GetBandwidth();
 
   bandwidth = accumulatedBandwidth/nWrittenDatasets;
 }
@@ -137,7 +137,7 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
   StartBlock(std::move(multiZoneHeaderString));
 
   StartBlock("Internal");
-  AddDataset(foldername, "Internal", "Internal", volumeDataSorter, config->GetVolume_Output_Double_Precision());
+  AddDataset(foldername, "Internal", "Internal", volumeDataSorter, config->GetVolumeOutputDoublePrecision());
   EndBlock();
 
   /*--- Open a block for the boundary ---*/
@@ -146,23 +146,23 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
 
   /*--- Loop over all markers used in the config file ---*/
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_CfgFile(); iMarker++){
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerCfgFile(); iMarker++){
 
     /*--- Get the name of the marker ---*/
 
-    string markerTag = config->GetMarker_CfgFile_TagBound(iMarker);
+    string markerTag = config->GetMarkerCfgFileTagBound(iMarker);
 
     /*--- If the current marker can be found on this partition store its name.
      * Note that we have to provide a vector of markers to the sorter routine, although we only do
      * one marker at a time, i.e. ::marker always contains one item. ---*/
 
     vector<string> marker;
-    for (unsigned short jMarker = 0; jMarker < config->GetnMarker_All(); jMarker++){
+    for (unsigned short jMarker = 0; jMarker < config->GetnMarkerAll(); jMarker++){
 
       /*--- We want to write all markers except send-receive markers ---*/
 
-      if (config->GetMarker_All_TagBound(jMarker) == markerTag &&
-        config->GetMarker_All_KindBC(jMarker) != SEND_RECEIVE){
+      if (config->GetMarkerAllTagBound(jMarker) == markerTag &&
+        config->GetMarkerAllKindBC(jMarker) != SEND_RECEIVE){
           marker.push_back(markerTag);
         }
     }
@@ -181,7 +181,7 @@ void CParaviewVTMFileWriter::WriteFolderData(const string& foldername, CConfig *
 
       /*--- Add the dataset ---*/
 
-      AddDataset(foldername, markerTag, markerTag, surfaceDataSorter, config->GetVolume_Output_Double_Precision());
+      AddDataset(foldername, markerTag, markerTag, surfaceDataSorter, config->GetVolumeOutputDoublePrecision());
 
     }
   }

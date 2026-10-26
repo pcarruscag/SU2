@@ -36,18 +36,18 @@
  */
 class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
  protected:
-  vector<CRadialBasisFunctionNode*>* ControlNodes = nullptr; /*!< \brief Vector with control nodes*/
-  vector<CRadialBasisFunctionNode*> BoundNodes;              /*!< \brief Vector with boundary nodes.*/
+  vector<CRadialBasisFunctionNode*>* controlNodes = nullptr; /*!< \brief Vector with control nodes*/
+  vector<CRadialBasisFunctionNode*> boundNodes;              /*!< \brief Vector with boundary nodes.*/
   vector<CRadialBasisFunctionNode*>
-      ReducedControlNodes; /*!< \brief Vector with selected control nodes in data reduction algorithm. */
+      reducedControlNodes; /*!< \brief Vector with selected control nodes in data reduction algorithm. */
 
-  su2activematrix CtrlNodeDeformation; /*!< \brief Control Node Deformation.*/
-  su2activematrix InterpCoeff;         /*!< \brief Control node interpolation coefficients.*/
+  su2activematrix ctrlNodeDeformation; /*!< \brief Control Node Deformation.*/
+  su2activematrix interpCoeff;         /*!< \brief Control node interpolation coefficients.*/
 
   unsigned long nCtrlNodesGlobal{0}; /*!< \brief Total number of control nodes.*/
-  su2activematrix CtrlCoords;        /*!< \brief Coordinates of the control nodes.*/
+  su2activematrix ctrlCoords;        /*!< \brief Coordinates of the control nodes.*/
 
-  su2double MaxErrorGlobal{0.0}; /*!< \brief Maximum error data reduction algorithm.*/
+  su2double maxErrorGlobal{0.0}; /*!< \brief Maximum error data reduction algorithm.*/
 
  public:
   /*!
@@ -64,11 +64,11 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \brief Grid deformation using the spring analogy method.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
-   * \param[in] Derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
+   * \param[in] updateGeo - Update geometry.
+   * \param[in] derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
    */
-  void SetVolume_Deformation(CGeometry* geometry, CConfig* config, bool UpdateGeo, bool Derivative,
-                             bool ForwardProjectionDerivative) override;
+  void SetVolumeDeformation(CGeometry* geometry, CConfig* config, bool updateGeo, bool derivative,
+                            bool forwardProjectionDerivative) override;
 
  private:
   /*!
@@ -99,7 +99,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] type - Type of radial basis function.
    * \param[in] radius - Support radius of the radial basis function.
    */
-  void SolveRBFSystem(CGeometry* geometry, CConfig* config, const RADIAL_BASIS& type, su2double radius);
+  void SolveRBFSystem(CGeometry* geometry, CConfig* config, const RadialBasis& type, su2double radius);
 
   /*!
    * \brief Obtaining the interpolation coefficients of the control nodes.
@@ -108,7 +108,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] type - Type of radial basis function.
    * \param[in] radius - Support radius of the radial basis function.
    */
-  void GetInterpCoeffs(CGeometry* geometry, CConfig* config, const RADIAL_BASIS& type, su2double radius);
+  void GetInterpCoeffs(CGeometry* geometry, CConfig* config, const RadialBasis& type, su2double radius);
 
   /*!
    * \brief Gathering of all control node coordinates.
@@ -130,7 +130,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] radius - Support radius of the radial basis function.
    * \param[in] invInterpMat - Inverse of the interpolation matrix.
    */
-  void ComputeInterpolationMatrix(CGeometry* geometry, const RADIAL_BASIS& type, su2double radius,
+  void ComputeInterpolationMatrix(CGeometry* geometry, const RadialBasis& type, su2double radius,
                                   su2passivematrix& invInterpMat);
 
   /*!
@@ -169,7 +169,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] maxErrorNodeLocal - Local maximum error node.
    * \param[in] maxErrorLocal - Local maximum error.
    */
-  void GetInterpError(CGeometry* geometry, CConfig* config, const RADIAL_BASIS& type, su2double radius,
+  void GetInterpError(CGeometry* geometry, CConfig* config, const RadialBasis& type, su2double radius,
                       unsigned long& maxErrorNodeLocal, su2double& maxErrorLocal);
 
   /*!
@@ -181,7 +181,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] iNode - Local node in consideration.
    * \param[in] localError - Local error.
    */
-  void GetNodalError(CGeometry* geometry, CConfig* config, const RADIAL_BASIS& type, su2double radius,
+  void GetNodalError(CGeometry* geometry, CConfig* config, const RadialBasis& type, su2double radius,
                      unsigned long iNode, su2double* localError);
 
   /*!
@@ -192,7 +192,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] radius - Support radius of the radial basis function.
    * \param[in] internalNodes - Internal nodes.
    */
-  void UpdateGridCoord(CGeometry* geometry, CConfig* config, const RADIAL_BASIS& type, su2double radius,
+  void UpdateGridCoord(CGeometry* geometry, CConfig* config, const RadialBasis& type, su2double radius,
                        const vector<unsigned long>& internalNodes);
 
   /*!
@@ -202,7 +202,7 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] radius - Support radius of the radial basis function.
    * \param[in] internalNodes - Internal nodes.
    */
-  void UpdateInternalCoords(CGeometry* geometry, const RADIAL_BASIS& type, su2double radius,
+  void UpdateInternalCoords(CGeometry* geometry, const RadialBasis& type, su2double radius,
                             const vector<unsigned long>& internalNodes);
 
   /*!
@@ -212,5 +212,5 @@ class CRadialBasisFunctionInterpolation : public CVolumetricMovement {
    * \param[in] type - Type of radial basis function.
    * \param[in] radius - Support radius of the radial basis function.
    */
-  void UpdateBoundCoords(CGeometry* geometry, CConfig* config, const RADIAL_BASIS& type, su2double radius);
+  void UpdateBoundCoords(CGeometry* geometry, CConfig* config, const RadialBasis& type, su2double radius);
 };

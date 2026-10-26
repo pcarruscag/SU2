@@ -54,12 +54,12 @@ class CTGVSolution final : public CVerificationSolution {
 
   /*!
    * \overload
-   * \param[in] val_nDim  - Number of dimensions of the problem.
-   * \param[in] val_nvar  - Number of variables of the problem.
-   * \param[in] val_iMesh - Multigrid level of the solver.
+   * \param[in] valNDim  - Number of dimensions of the problem.
+   * \param[in] valNvar  - Number of variables of the problem.
+   * \param[in] iMesh - Multigrid level of the solver.
    * \param[in] config    - Configuration of the particular problem.
    */
-  CTGVSolution(unsigned short val_nDim, unsigned short val_nvar, unsigned short val_iMesh, CConfig* config);
+  CTGVSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -68,11 +68,11 @@ class CTGVSolution final : public CVerificationSolution {
 
   /*!
    * \brief Get the exact solution at the current position and time.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetSolution(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Whether or not the exact solution is known for this verification solution.

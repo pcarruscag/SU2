@@ -35,14 +35,14 @@
  * See CPrimalGridWithConnectivity.
  */
 struct CLineConnectivity {
-  enum { nNodes = N_POINTS_LINE };
-  enum { nFaces = N_FACES_LINE };
-  enum { maxNodesFace = N_POINTS_LINE };
-  enum { VTK_Type = LINE };
-  static constexpr unsigned short nNodesFace[1] = {2};
-  static constexpr unsigned short Faces[1][2] = {{0, 1}};
-  static constexpr unsigned short nNeighbor_Nodes[2] = {1, 1};
-  static constexpr unsigned short Neighbor_Nodes[2][1] = {{1}, {0}};
+  enum { N_NODES = N_POINTS_LINE };
+  enum { N_FACES = N_FACES_LINE };
+  enum { MAX_NODES_FACE = N_POINTS_LINE };
+  enum { VTK_TYPE = LINE };
+  static constexpr unsigned short N_NODES_FACE[1] = {2};
+  static constexpr unsigned short FACES[1][2] = {{0, 1}};
+  static constexpr unsigned short N_NEIGHBOR_NODES[2] = {1, 1};
+  static constexpr unsigned short NEIGHBOR_NODES[2][1] = {{1}, {0}};
 };
 
 /*!
@@ -54,13 +54,13 @@ class CLine final : public CPrimalGridWithConnectivity<CLineConnectivity> {
  public:
   /*!
    * \brief Constructor using the nodes and index.
-   * \param[in] val_point_0 - Index of the 1st triangle point read from the grid file.
-   * \param[in] val_point_1 - Index of the 2nd triangle point read from the grid file.
+   * \param[in] point0 - Index of the 1st triangle point read from the grid file.
+   * \param[in] point1 - Index of the 2nd triangle point read from the grid file.
    */
-  CLine(unsigned long val_point_0, unsigned long val_point_1);
+  CLine(unsigned long point0, unsigned long point1);
 
   /*!
    * \brief Change the orientation of an element.
    */
-  inline void Change_Orientation() override { std::swap(Nodes[0], Nodes[1]); }
+  inline void ChangeOrientation() override { std::swap(nodes[0], nodes[1]); }
 };

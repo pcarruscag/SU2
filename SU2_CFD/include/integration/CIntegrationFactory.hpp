@@ -45,16 +45,16 @@ class CIntegrationFactory{
   /*!
    * \brief Create the integration container based on the current main solver
    * \param[in] kindSolver       - The kind of main solver
-   * \param[in] solver_container - The solver container
+   * \param[in] solverContainer - The solver container
    * \return                  - Pointer to the allocated integration container
    */
-  static CIntegration** CreateIntegrationContainer(MAIN_SOLVER kindSolver, const CSolver * const *solver_container);
+  static CIntegration** CreateIntegrationContainer(MainSolver kindSolver, const CSolver * const *solverContainer);
 
   /*!
    * \brief Create a new integration instance based on the current sub solver
    * \param[in] integrationType  - The integration type
    * \return                     - Pointer to the allocated integration instance
    */
-  static CIntegration* CreateIntegration(INTEGRATION_TYPE integrationType);
+  static CIntegration* CreateIntegration(IntegrationType integrationType);
 
 };

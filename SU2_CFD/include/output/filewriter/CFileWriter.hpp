@@ -69,9 +69,9 @@ protected:
    * \return
    */
   inline unsigned long DetermineFilesize(std::string filename){
-      struct stat stat_buf;
-      int rc = stat(filename.c_str(), &stat_buf);
-      return rc == 0 ? stat_buf.st_size : -1;
+      struct stat statBuf;
+      int rc = stat(filename.c_str(), &statBuf);
+      return rc == 0 ? statBuf.st_size : -1;
   }
 
   /*!
@@ -118,9 +118,9 @@ public:
 
   /*!
    * \brief Write sorted data to file
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    */
-  virtual void WriteData(string val_filename){}
+  virtual void WriteData(string filename){}
 
   /*!
    * \brief Get the bandwith used for the last writing
@@ -186,10 +186,10 @@ protected:
 
   /*!
    * \brief Open a file to write using MPI I/O. Already existing file is deleted.
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    * \return Boolean indicating whether the opening was successful.
    */
-  bool OpenMPIFile(string val_filename, bool append = false);
+  bool OpenMPIFile(string filename, bool append = false);
 
   /*!
    * \brief Close a file using MPI I/O.

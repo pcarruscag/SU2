@@ -37,9 +37,9 @@
 class CAdjFlowIncOutput final: public CAdjFlowOutput {
 private:
 
-  RADIATION_MODEL rad_model; /*!< \brief The kind of radiation model */
+  RadiationModel radModel; /*!< \brief The kind of radiation model */
   bool heat;                 /*!< \brief Boolean indicating whether have a heat problem*/
-  bool weakly_coupled_heat;  /*!< \brief Boolean indicating whether have a weakly coupled heat equation*/
+  bool weaklyCoupledHeat;  /*!< \brief Boolean indicating whether have a weakly coupled heat equation*/
 
 public:
 

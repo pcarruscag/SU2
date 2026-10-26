@@ -32,49 +32,49 @@
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 #include "../../../include/solvers/CSolver.hpp"
 
-CMixingPlaneInterface::CMixingPlaneInterface(unsigned short val_nVar, unsigned short val_nConst){
-  nVar = val_nVar; // Solver vars
+CMixingPlaneInterface::CMixingPlaneInterface(unsigned short valNVar, unsigned short nConst){
+  nVar = valNVar; // Solver vars
   nMixingVars = 8; // 8 solver vars in turbo MP
-  Donor_Variable     = new su2double[nMixingVars]();
-  Target_Variable    = new su2double[nMixingVars]();
-  InterfaceType      = ENUM_TRANSFER::MIXING_PLANE;
+  donorVariable     = new su2double[nMixingVars]();
+  targetVariable    = new su2double[nMixingVars]();
+  interfaceType      = EnumTransfer::MIXING_PLANE;
 }
 
-void CMixingPlaneInterface::SetSpanWiseLevels(const CConfig *donor_config, const CConfig *target_config){
+void CMixingPlaneInterface::SetSpanWiseLevels(const CConfig *donorConfig, const CConfig *targetConfig){
 
   unsigned short iSpan;
-  nSpanMaxAllZones = donor_config->GetnSpanMaxAllZones();
+  nSpanMaxAllZones = donorConfig->GetnSpanMaxAllZones();
 
 
-  SpanValueCoeffTarget = new su2double[target_config->GetnSpanWiseSections() + 1];
-  SpanLevelDonor       = new unsigned short[target_config->GetnSpanWiseSections() + 1];
+  spanValueCoeffTarget = new su2double[targetConfig->GetnSpanWiseSections() + 1];
+  spanLevelDonor       = new unsigned short[targetConfig->GetnSpanWiseSections() + 1];
 
 
-  for (iSpan = 0; iSpan < target_config->GetnSpanWiseSections() + 1;iSpan++){
-    SpanValueCoeffTarget[iSpan] = 0.0;
-    SpanLevelDonor[iSpan]       = 1;
+  for (iSpan = 0; iSpan < targetConfig->GetnSpanWiseSections() + 1;iSpan++){
+    spanValueCoeffTarget[iSpan] = 0.0;
+    spanLevelDonor[iSpan]       = 1;
   }
 }
 
-void CMixingPlaneInterface::BroadcastData_MixingPlane(const CInterpolator& interpolator,
-                               CSolver *donor_solution, CSolver *target_solution,
-                               CGeometry *donor_geometry, CGeometry *target_geometry,
-                               const CConfig *donor_config, const CConfig *target_config) {
-  static_assert(su2activematrix::Storage == StorageType::RowMajor,"");
+void CMixingPlaneInterface::BroadcastDataMixingPlane(const CInterpolator& interpolator,
+                               CSolver *donorSolution, CSolver *targetSolution,
+                               CGeometry *donorGeometry, CGeometry *targetGeometry,
+                               const CConfig *donorConfig, const CConfig *targetConfig) {
+  static_assert(su2activematrix::STORAGE == StorageType::RowMajor,"");
 
   /*--- Loop over interface markers. ---*/
-  const auto nMarkerInt = donor_config->GetnMarker_MixingPlaneInterface() / 2;
+  const auto nMarkerInt = donorConfig->GetnMarkerMixingPlaneInterface() / 2;
   for (auto iMarkerInt = 1; iMarkerInt < nMarkerInt + 1; iMarkerInt++) {
 
     /*--- Find the markers containing the interface ---*/
-    short markDonor = donor_config->FindMixingPlaneInterfaceMarker(donor_geometry->GetnMarker(), iMarkerInt);
-    short markTarget= target_config->FindMixingPlaneInterfaceMarker(target_geometry->GetnMarker(), iMarkerInt);
+    short markDonor = donorConfig->FindMixingPlaneInterfaceMarker(donorGeometry->GetnMarker(), iMarkerInt);
+    short markTarget= targetConfig->FindMixingPlaneInterfaceMarker(targetGeometry->GetnMarker(), iMarkerInt);
 
     /*--- Check if this interface connects the two zones, if not continue. ---*/
     if(!CInterpolator::CheckInterfaceBoundary(markDonor, markTarget)) continue;
 
     // The number of spans is available on every rank
-    const auto nSpanDonor = donor_config->GetnSpanWiseSections();
+    const auto nSpanDonor = donorConfig->GetnSpanWiseSections();
 
     /*--- Fill send buffers. ---*/
 
@@ -84,8 +84,8 @@ void CMixingPlaneInterface::BroadcastData_MixingPlane(const CInterpolator& inter
 
     if (markDonor != -1) {
       for (auto iSpan = 0; iSpan < nSpanDonor + 1; iSpan++) {
-        GetDonor_Variable(donor_solution, donor_geometry, donor_config, markDonor, iSpan, 0);
-        for (auto iVar = 0u; iVar < nMixingVars; iVar++) sendDonorVar[iSpan * nMixingVars + iVar] = Donor_Variable[iVar];
+        GetDonorVariable(donorSolution, donorGeometry, donorConfig, markDonor, iSpan, 0);
+        for (auto iVar = 0u; iVar < nMixingVars; iVar++) sendDonorVar[iSpan * nMixingVars + iVar] = donorVariable[iVar];
         sendDonorMarker[iSpan] = markDonor;
       }
     }
@@ -121,7 +121,7 @@ void CMixingPlaneInterface::BroadcastData_MixingPlane(const CInterpolator& inter
     if (!(markTarget != -1 && markDonor != -1)) continue;
 
     /*--- Loop over target spans. ---*/
-    unsigned long nTargetSpan = target_config->GetnSpanWiseSections() + 1;
+    unsigned long nTargetSpan = targetConfig->GetnSpanWiseSections() + 1;
 
     for (auto iTargetSpan = 0ul; iTargetSpan < nTargetSpan; iTargetSpan++) {
 
@@ -132,56 +132,56 @@ void CMixingPlaneInterface::BroadcastData_MixingPlane(const CInterpolator& inter
 
       if ((iTargetSpan == 0) || (iTargetSpan == nTargetSpan) || (iTargetSpan == nTargetSpan - 1)) {
         /*--- Transfer values at hub, shroud and 1D values ---*/
-        RecoverTarget_SpanEndwall(sendDonorVar, donorSpan);
+        RecoverTargetSpanEndwall(sendDonorVar, donorSpan);
 
-        SetTarget_Variable(target_solution, target_geometry, target_config, markTarget, iTargetSpan, 0);
+        SetTargetVariable(targetSolution, targetGeometry, targetConfig, markTarget, iTargetSpan, 0);
       }
       else {
         /*--- Get the global index of interpolation coefficient. ---*/
         const auto donorCoeff = targetSpan.coefficient;
 
         /*--- Recover the Target_Variable from the buffer of variables. ---*/
-        RecoverTarget_Span(sendDonorVar, donorSpan, donorCoeff);
+        RecoverTargetSpan(sendDonorVar, donorSpan, donorCoeff);
 
-        SetTarget_Variable(target_solution, target_geometry, target_config, markTarget, iTargetSpan, 0);
+        SetTargetVariable(targetSolution, targetGeometry, targetConfig, markTarget, iTargetSpan, 0);
       }
     }
   }
 }
 
-void CMixingPlaneInterface::GetDonor_Variable(CSolver *donor_solution, CGeometry *donor_geometry,
-                                          const CConfig *donor_config, unsigned long Marker_Donor,
-                                          unsigned long Span_Donor, unsigned long Point_Donor) {
+void CMixingPlaneInterface::GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry,
+                                          const CConfig *donorConfig, unsigned long markerDonor,
+                                          unsigned long spanDonor, unsigned long pointDonor) {
 
-  Donor_Variable[0] = donor_solution->GetAverageDensity(Marker_Donor, Span_Donor);
-  Donor_Variable[1] = donor_solution->GetAveragePressure(Marker_Donor, Span_Donor);
-  Donor_Variable[2] = donor_solution->GetAverageTurboVelocity(Marker_Donor, Span_Donor)[0];
-  Donor_Variable[3] = donor_solution->GetAverageTurboVelocity(Marker_Donor, Span_Donor)[1];
+  donorVariable[0] = donorSolution->GetAverageDensity(markerDonor, spanDonor);
+  donorVariable[1] = donorSolution->GetAveragePressure(markerDonor, spanDonor);
+  donorVariable[2] = donorSolution->GetAverageTurboVelocity(markerDonor, spanDonor)[0];
+  donorVariable[3] = donorSolution->GetAverageTurboVelocity(markerDonor, spanDonor)[1];
 
-  if(donor_geometry->GetnDim() == 3){
-    Donor_Variable[4] = donor_solution->GetAverageTurboVelocity(Marker_Donor, Span_Donor)[2];
+  if(donorGeometry->GetnDim() == 3){
+    donorVariable[4] = donorSolution->GetAverageTurboVelocity(markerDonor, spanDonor)[2];
   }
   else{
-    Donor_Variable[4] = -1.0;
+    donorVariable[4] = -1.0;
   }
 
-  if(donor_config->GetKind_Turb_Model() != TURB_MODEL::NONE){
-    Donor_Variable[5] = donor_solution->GetAverageNu(Marker_Donor, Span_Donor);
-    Donor_Variable[6] = donor_solution->GetAverageKine(Marker_Donor, Span_Donor);
-    Donor_Variable[7] = donor_solution->GetAverageOmega(Marker_Donor, Span_Donor);
+  if(donorConfig->GetKindTurbModel() != TurbModel::NONE){
+    donorVariable[5] = donorSolution->GetAverageNu(markerDonor, spanDonor);
+    donorVariable[6] = donorSolution->GetAverageKine(markerDonor, spanDonor);
+    donorVariable[7] = donorSolution->GetAverageOmega(markerDonor, spanDonor);
   }
   else{
-    Donor_Variable[5] = -1.0;
-    Donor_Variable[6] = -1.0;
-    Donor_Variable[7] = -1.0;
+    donorVariable[5] = -1.0;
+    donorVariable[6] = -1.0;
+    donorVariable[7] = -1.0;
   }
 }
 
-void CMixingPlaneInterface::SetTarget_Variable(CSolver *target_solution, CGeometry *target_geometry,
-                                           const CConfig *target_config, unsigned long Marker_Target,
-                                           unsigned long Span_Target, unsigned long Point_Target) {
+void CMixingPlaneInterface::SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry,
+                                           const CConfig *targetConfig, unsigned long markerTarget,
+                                           unsigned long spanTarget, unsigned long pointTarget) {
   /*--- Set the mixing plane solution with the value of the Target Variable ---*/
   for (unsigned short iVar = 0; iVar < nMixingVars; iVar++) {
-    target_solution->SetMixingState(Marker_Target, Span_Target, iVar, Target_Variable[iVar]);
+    targetSolution->SetMixingState(markerTarget, spanTarget, iVar, targetVariable[iVar]);
   }
 }

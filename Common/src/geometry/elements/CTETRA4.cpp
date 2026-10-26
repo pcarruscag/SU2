@@ -33,41 +33,41 @@ CTETRA4::CTETRA4() : CElementWithKnownSizes<NGAUSS, NNODE, NDIM>() {
 
   su2double r = ((5.0 - sqrt(5.0)) / 20);
   su2double s = ((5.0 + 3 * sqrt(5.0)) / 20);
-  GaussCoord[0][0] = r;
-  GaussCoord[0][1] = r;
-  GaussCoord[0][2] = r;
-  GaussWeight(0) = 1.0 / 24.0;
-  GaussCoord[0][0] = s;
-  GaussCoord[0][1] = r;
-  GaussCoord[0][2] = r;
-  GaussWeight(1) = 1.0 / 24.0;
-  GaussCoord[0][0] = r;
-  GaussCoord[0][1] = s;
-  GaussCoord[0][2] = r;
-  GaussWeight(2) = 1.0 / 24.0;
-  GaussCoord[0][0] = r;
-  GaussCoord[0][1] = r;
-  GaussCoord[0][2] = s;
-  GaussWeight(3) = 1.0 / 24.0;
+  gaussCoord[0][0] = r;
+  gaussCoord[0][1] = r;
+  gaussCoord[0][2] = r;
+  gaussWeight(0) = 1.0 / 24.0;
+  gaussCoord[0][0] = s;
+  gaussCoord[0][1] = r;
+  gaussCoord[0][2] = r;
+  gaussWeight(1) = 1.0 / 24.0;
+  gaussCoord[0][0] = r;
+  gaussCoord[0][1] = s;
+  gaussCoord[0][2] = r;
+  gaussWeight(2) = 1.0 / 24.0;
+  gaussCoord[0][0] = r;
+  gaussCoord[0][1] = r;
+  gaussCoord[0][2] = s;
+  gaussWeight(3) = 1.0 / 24.0;
 
   /*--- Store the values of the shape functions and their derivatives ---*/
 
   unsigned short iGauss;
-  su2double Xi, Eta, Zeta, val_Ni;
+  su2double xi, eta, zeta, valNi;
 
   for (iGauss = 0; iGauss < nGaussPoints; iGauss++) {
-    Xi = GaussCoord[iGauss][0];
-    Eta = GaussCoord[iGauss][1];
-    Zeta = GaussCoord[iGauss][2];
+    xi = gaussCoord[iGauss][0];
+    eta = gaussCoord[iGauss][1];
+    zeta = gaussCoord[iGauss][2];
 
-    val_Ni = Xi;
-    GaussPoint[iGauss].SetNi(val_Ni, 0);
-    val_Ni = Eta;
-    GaussPoint[iGauss].SetNi(val_Ni, 1);
-    val_Ni = 1.0 - Xi - Eta - Zeta;
-    GaussPoint[iGauss].SetNi(val_Ni, 2);
-    val_Ni = Zeta;
-    GaussPoint[iGauss].SetNi(val_Ni, 3);
+    valNi = xi;
+    gaussPoint[iGauss].SetNi(valNi, 0);
+    valNi = eta;
+    gaussPoint[iGauss].SetNi(valNi, 1);
+    valNi = 1.0 - xi - eta - zeta;
+    gaussPoint[iGauss].SetNi(valNi, 2);
+    valNi = zeta;
+    gaussPoint[iGauss].SetNi(valNi, 3);
 
     /*--- dN/d xi, dN/d eta, dN/d zeta ---*/
 
@@ -88,30 +88,30 @@ CTETRA4::CTETRA4() : CElementWithKnownSizes<NGAUSS, NNODE, NDIM>() {
   /*--- Shape functions evaluated at the nodes for extrapolation of the stresses at the Gaussian Points ---*/
   /*--- TODO: Use correct extrapolation, currently assumes stress is constant similar to TETRA1 element ---*/
 
-  NodalExtrap[0][0] = 1.0;
-  NodalExtrap[1][0] = 1.0;
-  NodalExtrap[2][0] = 1.0;
-  NodalExtrap[3][0] = 1.0;
+  nodalExtrap[0][0] = 1.0;
+  nodalExtrap[1][0] = 1.0;
+  nodalExtrap[2][0] = 1.0;
+  nodalExtrap[3][0] = 1.0;
 }
 
 su2double CTETRA4::ComputeVolume(const FrameType mode) const {
   unsigned short iDim;
   su2double r1[3] = {0.0, 0.0, 0.0}, r2[3] = {0.0, 0.0, 0.0}, r3[3] = {0.0, 0.0, 0.0},
-            CrossProduct[3] = {0.0, 0.0, 0.0};
-  su2double Volume = 0.0;
+            crossProduct[3] = {0.0, 0.0, 0.0};
+  su2double volume = 0.0;
 
   /*--- Select the appropriate source for the nodal coordinates depending on the frame requested
         for the gradient computation, REFERENCE (undeformed) or CURRENT (deformed)---*/
-  const su2activematrix& Coord = (mode == REFERENCE) ? RefCoord : CurrentCoord;
+  const su2activematrix& coord = (mode == REFERENCE) ? refCoord : currentCoord;
 
   for (iDim = 0; iDim < NDIM; iDim++) {
-    r1[iDim] = Coord[1][iDim] - Coord[0][iDim];
-    r2[iDim] = Coord[2][iDim] - Coord[0][iDim];
-    r3[iDim] = Coord[3][iDim] - Coord[0][iDim];
+    r1[iDim] = coord[1][iDim] - coord[0][iDim];
+    r2[iDim] = coord[2][iDim] - coord[0][iDim];
+    r3[iDim] = coord[3][iDim] - coord[0][iDim];
   }
 
-  GeometryToolbox::CrossProduct(r1, r2, CrossProduct);
-  Volume = fabs(GeometryToolbox::DotProduct(3, CrossProduct, r3)) / 6.0;
+  GeometryToolbox::CrossProduct(r1, r2, crossProduct);
+  volume = fabs(GeometryToolbox::DotProduct(3, crossProduct, r3)) / 6.0;
 
-  return Volume;
+  return volume;
 }

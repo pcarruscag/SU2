@@ -28,140 +28,140 @@
 #include "../../../../include/numerics/NEMO/convection/lax.hpp"
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CCentLax_NEMO::CCentLax_NEMO(unsigned short val_nDim,
-                             unsigned short val_nVar,
-                             unsigned short val_nPrimVar,
-                             unsigned short val_nPrimVarGrad,
-                             CConfig *config) : CNEMONumerics(val_nDim, val_nVar,
-                                                              val_nPrimVar,
-                                                              val_nPrimVarGrad,
+CCentLaxNEMO::CCentLaxNEMO(unsigned short valNDim,
+                             unsigned short valNVar,
+                             unsigned short valNPrimVar,
+                             unsigned short valNPrimVarGrad,
+                             CConfig *config) : CNEMONumerics(valNDim, valNVar,
+                                                              valNPrimVar,
+                                                              valNPrimVarGrad,
                                                               config) {
 
   /*--- Artifical dissipation part ---*/
-  Param_p = 0.3;
-  Param_Kappa_0 = config->GetKappa_1st_Flow();
+  paramP = 0.3;
+  paramKappa0 = config->GetKappa1stFlow();
 
   /*--- Allocate some structures ---*/
-  Diff_U   = new su2double[nVar];
-  MeanU    = new su2double[nVar];
-  MeanV    = new su2double[nPrimVar];
-  MeandPdU = new su2double[nVar];
-  ProjFlux = new su2double[nVar];
-  Flux     = new su2double[nVar];
+  diffU   = new su2double[nVar];
+  meanU    = new su2double[nVar];
+  meanV    = new su2double[nPrimVar];
+  meandPdU = new su2double[nVar];
+  projFlux = new su2double[nVar];
+  flux     = new su2double[nVar];
 
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 }
 
-CCentLax_NEMO::~CCentLax_NEMO() {
+CCentLaxNEMO::~CCentLaxNEMO() {
 
-  delete [] Diff_U;
-  delete [] MeanU;
-  delete [] MeanV;
-  delete [] MeandPdU;
-  delete [] ProjFlux;
-  delete [] Flux;
+  delete [] diffU;
+  delete [] meanU;
+  delete [] meanV;
+  delete [] meandPdU;
+  delete [] projFlux;
+  delete [] flux;
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    delete [] Jacobian_i[iVar];
-    delete [] Jacobian_j[iVar];
+    delete [] jacobianI[iVar];
+    delete [] jacobianJ[iVar];
   }
-  delete [] Jacobian_i;
-  delete [] Jacobian_j;
+  delete [] jacobianI;
+  delete [] jacobianJ;
 }
 
-CNumerics::ResidualType<> CCentLax_NEMO::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CCentLaxNEMO::ComputeResidual(const CConfig *config) {
 
   /*--- Calculate geometrical quantities ---*/
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    UnitNormal[iDim] = Normal[iDim]/Area;
+    unitNormal[iDim] = normal[iDim]/area;
 
   /*--- Rename for convenience ---*/
-  Density_i = V_i[RHO_INDEX]; Density_j = V_j[RHO_INDEX];
-  Enthalpy_i = V_i[H_INDEX]; Enthalpy_j = V_j[H_INDEX];
-  SoundSpeed_i = V_i[A_INDEX]; SoundSpeed_j = V_j[A_INDEX];
+  densityI = vI[rhoIndex]; densityJ = vJ[rhoIndex];
+  enthalpyI = vI[hIndex]; enthalpyJ = vJ[hIndex];
+  soundSpeedI = vI[aIndex]; soundSpeedJ = vJ[aIndex];
 
   /*--- Compute mean quantities for the variables ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    MeanU[iVar] = 0.5*(U_i[iVar]+U_j[iVar]);
+    meanU[iVar] = 0.5*(uI[iVar]+uJ[iVar]);
   for (auto iVar = 0ul; iVar < nPrimVar; iVar++)
-    MeanV[iVar] = 0.5*(V_i[iVar]+V_j[iVar]);
+    meanV[iVar] = 0.5*(vI[iVar]+vJ[iVar]);
 
   /*--- Compute NonEq specific variables ---*/
-  const auto& mean_eves = fluidmodel->ComputeSpeciesEve(MeanV[TVE_INDEX]);
-  fluidmodel->ComputedPdU(MeanV, mean_eves, MeandPdU);
+  const auto& meanEves = fluidmodel->ComputeSpeciesEve(meanV[tveIndex]);
+  fluidmodel->ComputedPdU(meanV, meanEves, meandPdU);
 
   /*--- Get projected flux tensor ---*/
-  GetInviscidProjFlux(MeanU, MeanV, Normal, ProjFlux);
+  GetInviscidProjFlux(meanU, meanV, normal, projFlux);
 
   /*--- Jacobians of the inviscid flux, scale = 0.5 because val_res ~ 0.5*(fc_i+fc_j)*Normal ---*/
   if (implicit) {
-    GetInviscidProjJac(MeanU, MeanV, MeandPdU, Normal, 0.5, Jacobian_i);
+    GetInviscidProjJac(meanU, meanV, meandPdU, normal, 0.5, jacobianI);
 
     for (auto iVar = 0ul; iVar < nVar; iVar++)
       for (auto jVar = 0ul; jVar < nVar; jVar++)
-        Jacobian_j[iVar][jVar] = Jacobian_i[iVar][jVar];
+        jacobianJ[iVar][jVar] = jacobianI[iVar][jVar];
   }
 
   /*--- Compute the local spectral radius and the stretching factor ---*/
-  ProjVelocity_i = GeometryToolbox::DotProduct(nDim, &V_i[VEL_INDEX],Normal);
-  ProjVelocity_j = GeometryToolbox::DotProduct(nDim, &V_j[VEL_INDEX],Normal);
+  projVelocityI = GeometryToolbox::DotProduct(nDim, &vI[velIndex],normal);
+  projVelocityJ = GeometryToolbox::DotProduct(nDim, &vJ[velIndex],normal);
 
   /*--- Dissipation --*/
-  Local_Lambda_i = (fabs(ProjVelocity_i)+SoundSpeed_i*Area);
-  Local_Lambda_j = (fabs(ProjVelocity_j)+SoundSpeed_j*Area);
-  MeanLambda = 0.5*(Local_Lambda_i+Local_Lambda_j);
+  localLambdaI = (fabs(projVelocityI)+soundSpeedI*area);
+  localLambdaJ = (fabs(projVelocityJ)+soundSpeedJ*area);
+  meanLambda = 0.5*(localLambdaI+localLambdaJ);
 
-  Phi_i = pow(Lambda_i/(4.0*MeanLambda+EPS),Param_p);
-  Phi_j = pow(Lambda_j/(4.0*MeanLambda+EPS),Param_p);
-  StretchingFactor = 4.0*Phi_i*Phi_j/(Phi_i+Phi_j+EPS);
+  phiI = pow(lambdaI/(4.0*meanLambda+EPS),paramP);
+  phiJ = pow(lambdaJ/(4.0*meanLambda+EPS),paramP);
+  stretchingFactor = 4.0*phiI*phiJ/(phiI+phiJ+EPS);
 
   /*--- Computes differences btw. conservative variables ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    Diff_U[iVar] = U_i[iVar] - U_j[iVar];
-  Diff_U[nSpecies+nDim] = Density_i*Enthalpy_i - Density_j*Enthalpy_j;
+    diffU[iVar] = uI[iVar] - uJ[iVar];
+  diffU[nSpecies+nDim] = densityI*enthalpyI - densityJ*enthalpyJ;
 
   /*--- Compute dissipation coefficient ---*/
-  sc0 = 3.0*(su2double(Neighbor_i)+su2double(Neighbor_j))/(su2double(Neighbor_i)*su2double(Neighbor_j));
-  Epsilon_0 = Param_Kappa_0*sc0*su2double(nDim)/3.0;
+  sc0 = 3.0*(su2double(neighborI)+su2double(neighborJ))/(su2double(neighborI)*su2double(neighborJ));
+  epsilon0 = paramKappa0*sc0*su2double(nDim)/3.0;
 
   /*--- Compute viscous part of the residual ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Flux[iVar] = ProjFlux[iVar]+Epsilon_0*Diff_U[iVar]*StretchingFactor*MeanLambda;
+    flux[iVar] = projFlux[iVar]+epsilon0*diffU[iVar]*stretchingFactor*meanLambda;
   }
 
   if (implicit) {
 
-    cte = Epsilon_0*StretchingFactor*MeanLambda;
+    cte = epsilon0*stretchingFactor*meanLambda;
 
     for (auto iVar = 0u; iVar < nSpecies+nDim; iVar++) {
-      Jacobian_i[iVar][iVar] += cte;
-      Jacobian_j[iVar][iVar] -= cte;
+      jacobianI[iVar][iVar] += cte;
+      jacobianJ[iVar][iVar] -= cte;
     }
 
     /*--- Last rows: CAREFUL!! You have differences of \rho_Enthalpy, not differences of \rho_Energy ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      Jacobian_i[nSpecies+nDim][iSpecies] += cte*dPdU_i[iSpecies];
+      jacobianI[nSpecies+nDim][iSpecies] += cte*dPdUI[iSpecies];
     for (auto iDim = 0ul; iDim < nDim; iDim++)
-      Jacobian_i[nSpecies+nDim][nSpecies+iDim]   += cte*dPdU_i[nSpecies+iDim];
-    Jacobian_i[nSpecies+nDim][nSpecies+nDim]     += cte*(1+dPdU_i[nSpecies+nDim]);
-    Jacobian_i[nSpecies+nDim][nSpecies+nDim+1]   += cte*dPdU_i[nSpecies+nDim+1];
-    Jacobian_i[nSpecies+nDim+1][nSpecies+nDim+1] += cte;
+      jacobianI[nSpecies+nDim][nSpecies+iDim]   += cte*dPdUI[nSpecies+iDim];
+    jacobianI[nSpecies+nDim][nSpecies+nDim]     += cte*(1+dPdUI[nSpecies+nDim]);
+    jacobianI[nSpecies+nDim][nSpecies+nDim+1]   += cte*dPdUI[nSpecies+nDim+1];
+    jacobianI[nSpecies+nDim+1][nSpecies+nDim+1] += cte;
 
     /*--- Last row of Jacobian_j ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      Jacobian_j[nSpecies+nDim][iSpecies] -= cte*dPdU_j[iSpecies];
+      jacobianJ[nSpecies+nDim][iSpecies] -= cte*dPdUJ[iSpecies];
     for (auto iDim = 0ul; iDim < nDim; iDim++)
-      Jacobian_j[nSpecies+nDim][nSpecies+iDim]   -= cte*dPdU_j[nSpecies+nDim];
-    Jacobian_j[nSpecies+nDim][nSpecies+nDim]     -= cte*(1+dPdU_j[nSpecies+nDim]);
-    Jacobian_j[nSpecies+nDim][nSpecies+nDim+1]   -= cte*dPdU_j[nSpecies+nDim+1];
-    Jacobian_j[nSpecies+nDim+1][nSpecies+nDim+1] -= cte;
+      jacobianJ[nSpecies+nDim][nSpecies+iDim]   -= cte*dPdUJ[nSpecies+nDim];
+    jacobianJ[nSpecies+nDim][nSpecies+nDim]     -= cte*(1+dPdUJ[nSpecies+nDim]);
+    jacobianJ[nSpecies+nDim][nSpecies+nDim+1]   -= cte*dPdUJ[nSpecies+nDim+1];
+    jacobianJ[nSpecies+nDim+1][nSpecies+nDim+1] -= cte;
   }
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 
 }

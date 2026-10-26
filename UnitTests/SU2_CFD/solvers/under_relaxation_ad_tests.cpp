@@ -30,7 +30,7 @@
 
 TEST_CASE("Compressible under-relaxation owns its AD density values", "[UnderRelaxationAD]") {
   UnitQuadTestCase test;
-  test.config_options =
+  test.configOptions =
       "SOLVER= EULER\nMESH_FORMAT= RECTANGLE\nMESH_BOX_SIZE= 5,5,5\n"
       "MARKER_EULER= (x_minus,x_plus,y_minus,y_plus)\n"
       "TIME_DISCRE_FLOW= EULER_IMPLICIT\nMAX_UPDATE_FLOW= 0.01\n";
@@ -40,7 +40,7 @@ TEST_CASE("Compressible under-relaxation owns its AD density values", "[UnderRel
   auto* solver = static_cast<CEulerSolver*>(test.solver[FLOW_SOL]);
   auto* nodes = solver->GetNodes();
   for (auto p = 0ul; p < test.geometry->GetnPoint(); ++p)
-    for (auto v = 0u; v < 4; ++v) solver->LinSysSol(p, v) = 0.0;
+    for (auto v = 0u; v < 4; ++v) solver->linSysSol(p, v) = 0.0;
 
   for (const bool densityLimited : {true, false}) {
     su2double rho = 2.0;
@@ -54,9 +54,9 @@ TEST_CASE("Compressible under-relaxation owns its AD density values", "[UnderRel
     nodes->SetSolution(0, 1, 3.0);
     nodes->SetSolution(0, 2, 0.0);
     nodes->SetSolution(0, 3, 10.0);
-    solver->LinSysSol(0, 0) = densityLimited ? 0.1 : 0.0;
-    solver->LinSysSol(0, 1) = densityLimited ? 0.2 : 0.0;
-    solver->LinSysSol(0, 3) = densityLimited ? 0.4 : 4.0;
+    solver->linSysSol(0, 0) = densityLimited ? 0.1 : 0.0;
+    solver->linSysSol(0, 1) = densityLimited ? 0.2 : 0.0;
+    solver->linSysSol(0, 3) = densityLimited ? 0.4 : 4.0;
     solver->ComputeUnderRelaxationFactor(test.config.get());
     su2double factor = nodes->GetUnderRelaxation(0);
 #ifdef CODI_REVERSE_TYPE

@@ -46,14 +46,14 @@ public:
    * \param[in] nDim                - Number of physical dimensions
    * \return                     - Pointer to the allocated Output
    */
-  static COutput* CreateOutput(MAIN_SOLVER kindSolver, CConfig *config, int nDim);
+  static COutput* CreateOutput(MainSolver kindSolver, CConfig *config, int nDim);
 
   /*!
    * \brief Create a multizone output
    * \param driverConfig        - Pointer to the driver config
-   * \param config_container    - Pointer to the config container
+   * \param configContainer    - Pointer to the config container
    * \param nDim                - Number of physical dimensions
    * \return                    - Pointer to the allocated multizone output
    */
-  static COutput* CreateMultizoneOutput(CConfig *driverConfig, CConfig** config_container, int nDim);
+  static COutput* CreateMultizoneOutput(CConfig *driverConfig, CConfig** configContainer, int nDim);
 };

@@ -27,38 +27,38 @@
 
 #include "../../include/numerics/template.hpp"
 
-CConvective_Template::CConvective_Template(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) :
-                      CNumerics(val_nDim, val_nVar, config) {
+CConvectiveTemplate::CConvectiveTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
+                      CNumerics(valNDim, valNVar, config) {
 
 }
 
-CConvective_Template::~CConvective_Template() = default;
+CConvectiveTemplate::~CConvectiveTemplate() = default;
 
-void CConvective_Template::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                                           su2double **val_Jacobian_j, CConfig *config) {
-
-}
-
-CViscous_Template::CViscous_Template(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) :
-                   CNumerics(val_nDim, val_nVar, config) {
+void CConvectiveTemplate::ComputeResidual(su2double *residual, su2double **jacobianI,
+                                           su2double **jacobianJ, CConfig *config) {
 
 }
 
-CViscous_Template::~CViscous_Template() = default;
+CViscousTemplate::CViscousTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
+                   CNumerics(valNDim, valNVar, config) {
 
-void CViscous_Template::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                                        su2double **val_Jacobian_j, CConfig *config) {
+}
+
+CViscousTemplate::~CViscousTemplate() = default;
+
+void CViscousTemplate::ComputeResidual(su2double *residual, su2double **jacobianI,
+                                        su2double **jacobianJ, CConfig *config) {
 
 }
 
 
-CSource_Template::CSource_Template(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) :
-                  CNumerics(val_nDim, val_nVar, config) {
+CSourceTemplate::CSourceTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config) :
+                  CNumerics(valNDim, valNVar, config) {
 
 }
 
-CSource_Template::~CSource_Template() = default;
+CSourceTemplate::~CSourceTemplate() = default;
 
-void CSource_Template::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, CConfig *config) {
+void CSourceTemplate::ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) {
 
 }

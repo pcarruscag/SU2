@@ -44,20 +44,20 @@ class CBezierBlending : public CFreeFormBlending {
 
   /*!
    * \brief Returns the value of the i-th Bernstein polynomial of order n.
-   * \param[in] val_n - Order of the Bernstein polynomial.
-   * \param[in] val_i - index of the basis function.
-   * \param[in] val_t - Point at which we want to evaluate the i-th basis.
+   * \param[in] n - Order of the Bernstein polynomial.
+   * \param[in] i - index of the basis function.
+   * \param[in] t - Point at which we want to evaluate the i-th basis.
    */
-  su2double GetBernstein(short val_n, short val_i, su2double val_t);
+  su2double GetBernstein(short n, short i, su2double t);
 
   /*!
    * \brief Returns the value of the derivative of the i-th Bernstein polynomial of order n.
-   * \param[in] val_n - Order of the Bernstein polynomial.
-   * \param[in] val_i - index of the basis function.
-   * \param[in] val_t - Point at which we want to evaluate the i-th basis.
+   * \param[in] n - Order of the Bernstein polynomial.
+   * \param[in] i - index of the basis function.
+   * \param[in] t - Point at which we want to evaluate the i-th basis.
    * \param[in] val_order - Order of the derivative.
    */
-  su2double GetBernsteinDerivative(short val_n, short val_i, su2double val_t, short val_order_der);
+  su2double GetBernsteinDerivative(short n, short i, su2double t, short orderDer);
 
   /*!
    * \brief Get the binomial coefficient n over i, defined as n!/(m!(n-m)!)
@@ -71,10 +71,10 @@ class CBezierBlending : public CFreeFormBlending {
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_order - Max. order of the basis functions.
-   * \param[in] n_controlpoints - Not used here.
+   * \param[in] valOrder - Max. order of the basis functions.
+   * \param[in] nControlpoints - Not used here.
    */
-  CBezierBlending(short val_order, short n_controlpoints);
+  CBezierBlending(short valOrder, short nControlpoints);
 
   /*!
    * \brief Destructor of the class.
@@ -83,23 +83,23 @@ class CBezierBlending : public CFreeFormBlending {
 
   /*!
    * \brief Returns the value of the i-th basis function and stores the values of the i+p basis functions in the matrix
-   * N. \param[in] val_i - index of the basis function. \param[in] val_t - Point at which we want to evaluate the i-th
+   * N. \param[in] i - index of the basis function. \param[in] t - Point at which we want to evaluate the i-th
    * basis.
    */
-  su2double GetBasis(short val_i, su2double val_t) override;
+  su2double GetBasis(short i, su2double t) override;
 
   /*!
    * \brief Returns the value of the derivative of the i-th basis function.
-   * \param[in] val_i - index of the basis function.
-   * \param[in] val_t - Point at which we want to evaluate the derivative of the i-th basis.
+   * \param[in] i - index of the basis function.
+   * \param[in] t - Point at which we want to evaluate the derivative of the i-th basis.
    * \param[in] val_order - Order of the derivative.
    */
-  su2double GetDerivative(short val_i, su2double val_t, short val_order_der) override;
+  su2double GetDerivative(short i, su2double t, short orderDer) override;
 
   /*!
    * \brief Set the order and number of control points.
-   * \param[in] val_order - The new order of the function.
-   * \param[in] n_controlpoints - the new number of control points.
+   * \param[in] valOrder - The new order of the function.
+   * \param[in] nControlpoints - the new number of control points.
    */
-  void SetOrder(short val_order, short n_controlpoints) override;
+  void SetOrder(short valOrder, short nControlpoints) override;
 };

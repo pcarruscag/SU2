@@ -38,22 +38,22 @@
 class CFlowVariable : public CVariable {
  protected:
   /*--- Primitive variable definition. ---*/
-  MatrixType Primitive;                     /*!< \brief Primitive variables. */
-  CVectorOfMatrix Gradient_Primitive;       /*!< \brief Gradient of the primitive variables. */
-  CVectorOfMatrix& Gradient_Reconstruction; /*!< \brief Reference to the gradient of the primitive variables for MUSCL
+  MatrixType primitive;                     /*!< \brief Primitive variables. */
+  CVectorOfMatrix gradientPrimitive;       /*!< \brief Gradient of the primitive variables. */
+  CVectorOfMatrix& gradientReconstruction; /*!< \brief Reference to the gradient of the primitive variables for MUSCL
                                                reconstruction for the convective term */
   CVectorOfMatrix
-      Gradient_Aux; /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
-  MatrixType Limiter_Primitive; /*!< \brief Limiter of the primitive variables. */
-  VectorType Velocity2;         /*!< \brief Squared norm of velocity. */
+      gradientAux; /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
+  MatrixType limiterPrimitive; /*!< \brief Limiter of the primitive variables. */
+  VectorType velocity2;         /*!< \brief Squared norm of velocity. */
 
-  MatrixType Solution_New; /*!< \brief New solution container for Classical RK4. */
-  MatrixType HB_Source;    /*!< \brief harmonic balance source term. */
+  MatrixType solutionNew; /*!< \brief New solution container for Classical RK4. */
+  MatrixType hbSource;    /*!< \brief harmonic balance source term. */
 
   /*--- NS Variables declared here to make it easier to re-use code between compressible and incompressible solvers.
    * ---*/
-  MatrixType Vorticity; /*!< \brief Vorticity of the flow field. */
-  VectorType StrainMag; /*!< \brief Magnitude of rate of strain tensor. */
+  MatrixType vorticity; /*!< \brief Vorticity of the flow field. */
+  VectorType strainMag; /*!< \brief Magnitude of rate of strain tensor. */
 
   /*!
    * \brief Constructor of the class.
@@ -69,7 +69,7 @@ class CFlowVariable : public CVariable {
                 unsigned long nprimvargrad, const CConfig* config);
 
  public:
-  mutable su2vector<int8_t> NonPhysicalEdgeCounter;  /*!< \brief Non-physical reconstruction counter for each edge. */
+  mutable su2vector<int8_t> nonPhysicalEdgeCounter;  /*!< \brief Non-physical reconstruction counter for each edge. */
   /*!
    * \brief Updates the non-physical counter of an edge.
    * \param[in] iEdge - Edge index.
@@ -80,10 +80,10 @@ class CFlowVariable : public CVariable {
   inline T UpdateNonPhysicalEdgeCounter(unsigned long iEdge, const T& isNonPhys) const {
     if (isNonPhys != 0) {
       /*--- Force 1st order for this edge for at least 20 iterations. ---*/
-      NonPhysicalEdgeCounter[iEdge] = 21;
+      nonPhysicalEdgeCounter[iEdge] = 21;
     }
-    NonPhysicalEdgeCounter[iEdge] = std::max<int8_t>(0, NonPhysicalEdgeCounter[iEdge] - 1);
-    return static_cast<T>(NonPhysicalEdgeCounter[iEdge] > 0);
+    nonPhysicalEdgeCounter[iEdge] = std::max<int8_t>(0, nonPhysicalEdgeCounter[iEdge] - 1);
+    return static_cast<T>(nonPhysicalEdgeCounter[iEdge] > 0);
   }
 
   /*!
@@ -93,7 +93,7 @@ class CFlowVariable : public CVariable {
    * \return Value of the primitive variable for the index <i>iVar</i>.
    */
   inline su2double GetPrimitive(unsigned long iPoint, unsigned long iVar) const final {
-    return Primitive(iPoint, iVar);
+    return primitive(iPoint, iVar);
   }
 
   /*!
@@ -101,33 +101,33 @@ class CFlowVariable : public CVariable {
    * \param[in] iPoint - Point index.
    * \return Pointer to the primitive variable vector.
    */
-  inline su2double* GetPrimitive(unsigned long iPoint) final { return Primitive[iPoint]; }
+  inline su2double* GetPrimitive(unsigned long iPoint) final { return primitive[iPoint]; }
 
   /*!
    * \brief Get the primitive variables for all points.
    * \return Reference to primitives.
    */
-  inline const MatrixType& GetPrimitive() const final { return Primitive; }
+  inline const MatrixType& GetPrimitive() const final { return primitive; }
 
   /*!
    * \brief Set the value of the primitive variables.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_prim - Value of the variable.
+   * \param[in] prim - Value of the variable.
    * \return Set the value of the primitive variable for the index <i>iVar</i>.
    */
-  inline void SetPrimitive(unsigned long iPoint, unsigned long iVar, su2double val_prim) final {
-    Primitive(iPoint, iVar) = val_prim;
+  inline void SetPrimitive(unsigned long iPoint, unsigned long iVar, su2double prim) final {
+    primitive(iPoint, iVar) = prim;
   }
 
   /*!
    * \brief Set the value of the primitive variables.
    * \param[in] iPoint - Point index.
-   * \param[in] val_prim - Values of primitive variables.
+   * \param[in] prim - Values of primitive variables.
    * \return Set the value of the primitive variable for the index <i>iVar</i>.
    */
-  inline void SetPrimitive(unsigned long iPoint, const su2double* val_prim) final {
-    for (unsigned long iVar = 0; iVar < nPrimVar; iVar++) Primitive(iPoint, iVar) = val_prim[iVar];
+  inline void SetPrimitive(unsigned long iPoint, const su2double* prim) final {
+    for (unsigned long iVar = 0; iVar < nPrimVar; iVar++) primitive(iPoint, iVar) = prim[iVar];
   }
 
   /*!
@@ -135,7 +135,7 @@ class CFlowVariable : public CVariable {
    * \param[in] iPoint - Point index.
    * \return Squared norm of the velocity vector.
    */
-  inline su2double GetVelocity2(unsigned long iPoint) const final { return Velocity2(iPoint); }
+  inline su2double GetVelocity2(unsigned long iPoint) const final { return velocity2(iPoint); }
 
   /*!
    * \brief Get the value of the primitive variables gradient.
@@ -144,8 +144,8 @@ class CFlowVariable : public CVariable {
    * \param[in] iDim - Index of the dimension.
    * \return Value of the primitive variables gradient.
    */
-  inline su2double GetGradient_Primitive(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const final {
-    return Gradient_Primitive(iPoint, iVar, iDim);
+  inline su2double GetGradientPrimitive(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const final {
+    return gradientPrimitive(iPoint, iVar, iDim);
   }
 
   /*!
@@ -154,32 +154,32 @@ class CFlowVariable : public CVariable {
    * \param[in] iVarStart - Offset from which to start reading.
    * \return Value of the primitive variables gradient.
    */
-  inline CMatrixView<su2double> GetGradient_Primitive(unsigned long iPoint, unsigned long iVarStart = 0) final {
-    return Gradient_Primitive(iPoint, iVarStart);
+  inline CMatrixView<su2double> GetGradientPrimitive(unsigned long iPoint, unsigned long iVarStart = 0) final {
+    return gradientPrimitive(iPoint, iVarStart);
   }
 
   /*!
    * \brief Get the primitive variable gradients for all points.
    * \return Reference to primitive variable gradient.
    */
-  inline CVectorOfMatrix& GetGradient_Primitive() final { return Gradient_Primitive; }
-  inline const CVectorOfMatrix& GetGradient_Primitive() const final { return Gradient_Primitive; }
+  inline CVectorOfMatrix& GetGradientPrimitive() final { return gradientPrimitive; }
+  inline const CVectorOfMatrix& GetGradientPrimitive() const final { return gradientPrimitive; }
 
   /*!
    * \brief Get the array of the reconstruction variables gradient at a node.
    * \param[in] iPoint - Point index.
    * \return Array of the reconstruction variables gradient at a node.
    */
-  inline CMatrixView<su2double> GetGradient_Reconstruction(unsigned long iPoint) final {
-    return Gradient_Reconstruction[iPoint];
+  inline CMatrixView<su2double> GetGradientReconstruction(unsigned long iPoint) final {
+    return gradientReconstruction[iPoint];
   }
 
   /*!
    * \brief Get the reconstruction gradient for primitive variable at all points.
    * \return Reference to variable reconstruction gradient.
    */
-  inline CVectorOfMatrix& GetGradient_Reconstruction() final { return Gradient_Reconstruction; }
-  inline const CVectorOfMatrix& GetGradient_Reconstruction() const final { return Gradient_Reconstruction; }
+  inline CVectorOfMatrix& GetGradientReconstruction() final { return gradientReconstruction; }
+  inline const CVectorOfMatrix& GetGradientReconstruction() const final { return gradientReconstruction; }
 
   /*!
    * \brief Get the value of the primitive variables gradient.
@@ -187,8 +187,8 @@ class CFlowVariable : public CVariable {
    * \param[in] iVar - Index of the variable.
    * \return Value of the primitive variables gradient.
    */
-  inline su2double GetLimiter_Primitive(unsigned long iPoint, unsigned long iVar) const final {
-    return Limiter_Primitive(iPoint, iVar);
+  inline su2double GetLimiterPrimitive(unsigned long iPoint, unsigned long iVar) const final {
+    return limiterPrimitive(iPoint, iVar);
   }
 
   /*!
@@ -196,14 +196,14 @@ class CFlowVariable : public CVariable {
    * \param[in] iPoint - Point index.
    * \return Value of the primitive variables gradient.
    */
-  inline su2double* GetLimiter_Primitive(unsigned long iPoint) final { return Limiter_Primitive[iPoint]; }
+  inline su2double* GetLimiterPrimitive(unsigned long iPoint) final { return limiterPrimitive[iPoint]; }
 
   /*!
    * \brief Get the primitive variables limiter.
    * \return Primitive variables limiter for the entire domain.
    */
-  inline MatrixType& GetLimiter_Primitive() final { return Limiter_Primitive; }
-  inline const MatrixType& GetLimiter_Primitive() const final { return Limiter_Primitive; }
+  inline MatrixType& GetLimiterPrimitive() final { return limiterPrimitive; }
+  inline const MatrixType& GetLimiterPrimitive() const final { return limiterPrimitive; }
 
   /*!
    * \brief Number of primitive variables that have a gradient/limiter column, from the start of
@@ -218,24 +218,24 @@ class CFlowVariable : public CVariable {
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline su2double GetSolution_New(unsigned long iPoint, unsigned long iVar) const final {
-    return Solution_New(iPoint, iVar);
+  inline su2double GetSolutionNew(unsigned long iPoint, unsigned long iVar) const final {
+    return solutionNew(iPoint, iVar);
   }
 
   /*!
    * \brief Add a value to the new solution container for Classical RK4.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_solution - Value that we want to add to the new solution.
+   * \param[in] valSolution - Value that we want to add to the new solution.
    */
-  inline void AddSolution_New(unsigned long iPoint, unsigned long iVar, su2double val_solution) final {
-    Solution_New(iPoint, iVar) += val_solution;
+  inline void AddSolutionNew(unsigned long iPoint, unsigned long iVar, su2double valSolution) final {
+    solutionNew(iPoint, iVar) += valSolution;
   }
 
   /*!
    * \brief Set the new solution container for Classical RK4.
    */
-  void SetSolution_New() final;
+  void SetSolutionNew() final;
 
   /*!
    * \brief Get the harmonic balance source term.
@@ -243,8 +243,8 @@ class CFlowVariable : public CVariable {
    * \param[in] iVar - Index of the variable.
    * \return Value of the harmonic balance source term for the index <i>iVar</i>.
    */
-  inline su2double GetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar) const final {
-    return HB_Source(iPoint, iVar);
+  inline su2double GetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar) const final {
+    return hbSource(iPoint, iVar);
   }
 
   /*!
@@ -253,8 +253,8 @@ class CFlowVariable : public CVariable {
    * \param[in] iVar - Index of the variable.
    * \param[in] val_solution - Value of the harmonic balance source term. for the index <i>iVar</i>.
    */
-  inline void SetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar, su2double val_source) final {
-    HB_Source(iPoint, iVar) = val_source;
+  inline void SetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar, su2double source) final {
+    hbSource(iPoint, iVar) = source;
   }
 
   /*!
@@ -262,33 +262,33 @@ class CFlowVariable : public CVariable {
    * \param[in] iPoint - Point index.
    * \return Vorticity array.
    */
-  inline su2double* GetVorticity(unsigned long iPoint) final { return Vorticity[iPoint]; }
-  inline const su2double* GetVorticity(unsigned long iPoint) const final { return Vorticity[iPoint]; }
+  inline su2double* GetVorticity(unsigned long iPoint) final { return vorticity[iPoint]; }
+  inline const su2double* GetVorticity(unsigned long iPoint) const final { return vorticity[iPoint]; }
 
   /*!
    * \brief Get the magnitude of rate of strain.
    * \param[in] iPoint - Point index.
    * \return Value of magnitude.
    */
-  inline su2double GetStrainMag(unsigned long iPoint) const final { return StrainMag(iPoint); }
+  inline su2double GetStrainMag(unsigned long iPoint) const final { return strainMag(iPoint); }
 
   /*!
    * \brief Get the entire vector of the rate of strain magnitude.
    * \return Vector of magnitudes.
    */
-  inline su2activevector& GetStrainMag() { return StrainMag; }
+  inline su2activevector& GetStrainMag() { return strainMag; }
 
   /*!
    * \brief Get the density at time level n for dual-time stepping.
    * \param[in] iPoint - Point index.
    * \return Density at time level n.
    */
-  virtual su2double GetDensity_time_n(unsigned long iPoint) const = 0;
+  virtual su2double GetDensityTimeN(unsigned long iPoint) const = 0;
 
   /*!
    * \brief Get the density at time level n-1 for dual-time stepping.
    * \param[in] iPoint - Point index.
    * \return Density at time level n-1.
    */
-  virtual su2double GetDensity_time_n1(unsigned long iPoint) const = 0;
+  virtual su2double GetDensityTimeN1(unsigned long iPoint) const = 0;
 };

@@ -30,35 +30,35 @@
 
 void CFEMFluidIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                     CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                    CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                    CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                                    CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                    CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
-  unsigned long TimeIter = config[ZONE_0]->GetTimeIter();
-  const bool restart = (config[ZONE_0]->GetRestart() || config[ZONE_0]->GetRestart_Flow());
+  unsigned long timeIter = config[ZONE_0]->GetTimeIter();
+  const bool restart = (config[ZONE_0]->GetRestart() || config[ZONE_0]->GetRestartFlow());
 
   /*--- Set the initial condition if this is not a restart. ---*/
-  if (TimeIter == 0 && !restart)
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->SetInitialCondition(
-        geometry[val_iZone][val_iInst], solver[val_iZone][val_iInst], config[val_iZone], TimeIter);
+  if (timeIter == 0 && !restart)
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->SetInitialCondition(
+        geometry[iZone][iInst], solver[iZone][iInst], config[iZone], timeIter);
 }
 
 void CFEMFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                  CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                 CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                 CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                                 CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                 CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   /*--- Update global parameters ---*/
 
-  const auto kind_solver = config[val_iZone]->GetKind_Solver();
-  switch (kind_solver) {
-    case MAIN_SOLVER::FEM_EULER:
-    case MAIN_SOLVER::DISC_ADJ_FEM_EULER:
-    case MAIN_SOLVER::FEM_NAVIER_STOKES:
-    case MAIN_SOLVER::DISC_ADJ_FEM_NS:
-    case MAIN_SOLVER::FEM_RANS:
-    case MAIN_SOLVER::DISC_ADJ_FEM_RANS:
-    case MAIN_SOLVER::FEM_LES:
-      config[val_iZone]->SetGlobalParam(kind_solver, RUNTIME_FLOW_SYS);
+  const auto kindSolver = config[iZone]->GetKindSolver();
+  switch (kindSolver) {
+    case MainSolver::FEM_EULER:
+    case MainSolver::DISC_ADJ_FEM_EULER:
+    case MainSolver::FEM_NAVIER_STOKES:
+    case MainSolver::DISC_ADJ_FEM_NS:
+    case MainSolver::FEM_RANS:
+    case MainSolver::DISC_ADJ_FEM_RANS:
+    case MainSolver::FEM_LES:
+      config[iZone]->SetGlobalParam(kindSolver, RUNTIME_FLOW_SYS);
       break;
     default:
       break;
@@ -66,16 +66,16 @@ void CFEMFluidIteration::Iterate(COutput* output, CIntegration**** integration, 
 
   /*--- Solve the Euler, Navier-Stokes, RANS or LES equations (one iteration) ---*/
 
-  integration[val_iZone][val_iInst][FLOW_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                    RUNTIME_FLOW_SYS, val_iZone, val_iInst);
+  integration[iZone][iInst][FLOW_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                    RUNTIME_FLOW_SYS, iZone, iInst);
 }
 
 void CFEMFluidIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                 CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {}
+                                CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {}
 
 void CFEMFluidIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                      CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                     CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                     CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {}
+                                     CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                     CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {}

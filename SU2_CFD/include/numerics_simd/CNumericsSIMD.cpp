@@ -38,9 +38,9 @@ namespace {
  * \brief Upwind factory implementation for ideal gas.
  */
 template<class ViscousDecorator>
-CNumericsSIMD* createUpwindIdealNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
+CNumericsSIMD* CreateUpwindIdealNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
   CNumericsSIMD* obj = nullptr;
-  switch (config.GetKind_Upwind_Flow()) {
+  switch (config.GetKindUpwindFlow()) {
     case UPWIND::ROE:
       obj = new CRoeScheme<ViscousDecorator>(config, iMesh, turbVars);
       break;
@@ -57,7 +57,7 @@ CNumericsSIMD* createUpwindIdealNumerics(const CConfig& config, int iMesh, const
  * \brief Upwind factory implementation for real gas.
  */
 template<class ViscousDecorator>
-CNumericsSIMD* createUpwindGeneralNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
+CNumericsSIMD* CreateUpwindGeneralNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
   return nullptr;
 }
 
@@ -65,9 +65,9 @@ CNumericsSIMD* createUpwindGeneralNumerics(const CConfig& config, int iMesh, con
  * \brief Centered factory implementation.
  */
 template<class ViscousDecorator>
-CNumericsSIMD* createCenteredNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
+CNumericsSIMD* CreateCenteredNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
   CNumericsSIMD* obj = nullptr;
-  switch ((iMesh==MESH_0)? config.GetKind_Centered_Flow() : CENTERED::LAX) {
+  switch ((iMesh==MESH_0)? config.GetKindCenteredFlow() : CENTERED::LAX) {
     case CENTERED::NONE:
       break;
     case CENTERED::LAX:
@@ -93,36 +93,36 @@ CNumericsSIMD* createCenteredNumerics(const CConfig& config, int iMesh, const CV
  * \brief Generic factory implementation.
  */
 template<int nDim>
-CNumericsSIMD* createNumerics(const CConfig& config, int iMesh, const CVariable* turbVars) {
+CNumericsSIMD* CreateNumericsNDim(const CConfig& config, int iMesh, const CVariable* turbVars) {
   CNumericsSIMD* obj = nullptr;
-  const bool ideal_gas = (config.GetKind_FluidModel() == STANDARD_AIR) ||
-                         (config.GetKind_FluidModel() == IDEAL_GAS);
+  const bool idealGas = (config.GetKindFluidModel() == STANDARD_AIR) ||
+                         (config.GetKindFluidModel() == IDEAL_GAS);
 
-  switch (config.GetKind_ConvNumScheme_Flow()) {
+  switch (config.GetKindConvNumSchemeFlow()) {
     case SPACE_UPWIND:
       if (config.GetViscous()) {
-        if (ideal_gas)
-          obj = createUpwindIdealNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+        if (idealGas)
+          obj = CreateUpwindIdealNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
         else
-          obj = createUpwindGeneralNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateUpwindGeneralNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
       }
       else {
-        if (ideal_gas)
-          obj = createUpwindIdealNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
+        if (idealGas)
+          obj = CreateUpwindIdealNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
         else
-          obj = createUpwindGeneralNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateUpwindGeneralNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
       }
       break;
 
     case SPACE_CENTERED:
       if (config.GetViscous()) {
-        if (ideal_gas)
-          obj = createCenteredNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+        if (idealGas)
+          obj = CreateCenteredNumerics<CCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
         else
-          obj = createCenteredNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
+          obj = CreateCenteredNumerics<CGeneralCompressibleViscousFlux<nDim> >(config, iMesh, turbVars);
       }
       else {
-        obj = createCenteredNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
+        obj = CreateCenteredNumerics<CNoViscousFlux<nDim> >(config, iMesh, turbVars);
       }
       break;
     default:
@@ -136,18 +136,18 @@ CNumericsSIMD* createNumerics(const CConfig& config, int iMesh, const CVariable*
 
 /*!
  * \brief This function instantiates both 2D and 3D versions of the implementation in
- * createNumerics, which in turn instantiates the class templates of the different
+ * CreateNumericsNDim, which in turn instantiates the class templates of the different
  * numerical methods.
  */
 CNumericsSIMD* CNumericsSIMD::CreateNumerics(const CConfig& config, int nDim, int iMesh, const CVariable* turbVars) {
 #ifndef CODI_REVERSE_TYPE
-  if ((Double::Size < 4) && (SU2_MPI::GetRank() == MASTER_NODE)) {
+  if ((Double::SIZE < 4) && (SU2_MPI::GetRank() == MASTER_NODE)) {
     cout << "WARNING: SU2 was not compiled for an AVX-capable architecture. Performance could be better,\n"
             "         see https://su2code.github.io/docs_v7/Build-SU2-Linux-MacOS/#compiler-optimizations" << endl;
   }
 #endif
-  if (nDim == 2) return createNumerics<2>(config, iMesh, turbVars);
-  if (nDim == 3) return createNumerics<3>(config, iMesh, turbVars);
+  if (nDim == 2) return CreateNumericsNDim<2>(config, iMesh, turbVars);
+  if (nDim == 3) return CreateNumericsNDim<3>(config, iMesh, turbVars);
 
   return nullptr;
 }

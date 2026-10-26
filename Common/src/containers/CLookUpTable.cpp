@@ -34,17 +34,17 @@
 
 using namespace std;
 
-CLookUpTable::CLookUpTable(const string& var_file_name_lut, string name_CV1_in, string name_CV2_in)
-    : file_name_lut{var_file_name_lut}, name_CV1{std::move(name_CV1_in)}, name_CV2{std::move(name_CV2_in)} {
+CLookUpTable::CLookUpTable(const string& varFileNameLut, string nameCV1In, string nameCV2In)
+    : fileNameLut{varFileNameLut}, nameCV1{std::move(nameCV1In)}, nameCV2{std::move(nameCV2In)} {
   rank = SU2_MPI::GetRank();
 
-  LoadTableRaw(var_file_name_lut);
+  LoadTableRaw(varFileNameLut);
 
   /* Store indices of controlling variables. */
-  idx_CV1 = GetIndexOfVar(name_CV1);
-  idx_CV2 = GetIndexOfVar(name_CV2);
+  idxCV1 = GetIndexOfVar(nameCV1);
+  idxCV2 = GetIndexOfVar(nameCV2);
 
-  FindTableLimits(name_CV1, name_CV2);
+  FindTableLimits(nameCV1, nameCV2);
 
   if (rank == MASTER_NODE) cout << "Detecting all unique edges and setting edge to triangle connectivity ..." << endl;
 
@@ -55,53 +55,53 @@ CLookUpTable::CLookUpTable(const string& var_file_name_lut, string name_CV1_in, 
   PrintTableInfo();
 
   /* Add additional variable index which will always result in zero when looked up. */
-  idx_null = names_var.size();
+  idxNull = namesVar.size();
 
-  if (rank == MASTER_NODE) switch (table_dim) {
+  if (rank == MASTER_NODE) switch (tableDim) {
       case 2:
-        cout << "Building a trapezoidal map for the (" + name_CV1 + ", " + name_CV2 + ") space ..." << endl;
+        cout << "Building a trapezoidal map for the (" + nameCV1 + ", " + nameCV2 + ") space ..." << endl;
         break;
       case 3:
-        cout << "Building trapezoidal map stack for the (" + name_CV1 + ", " + name_CV2 + ") space ..." << endl;
+        cout << "Building trapezoidal map stack for the (" + nameCV1 + ", " + nameCV2 + ") space ..." << endl;
         break;
       default:
         break;
     }
 
-  trap_map_x_y.resize(n_table_levels);
+  trapMapXY.resize(nTableLevels);
   su2double startTime = SU2_MPI::Wtime();
-  double tmap_memory_footprint = 0;
+  double tmapMemoryFootprint = 0;
 
-  for (auto i_level = 0ul; i_level < n_table_levels; i_level++) {
-    const auto n_pts = n_points[i_level];
-    const auto n_tris = n_triangles[i_level];
+  for (auto iLevel = 0ul; iLevel < nTableLevels; iLevel++) {
+    const auto nPts = nPoints[iLevel];
+    const auto nTris = nTriangles[iLevel];
 
-    std::vector<su2double> x_coords(n_pts);
-    std::vector<su2double> y_coords(n_pts);
-    for (auto i_point = 0ul; i_point < n_pts; ++i_point) {
-      x_coords[i_point] = table_data[i_level][idx_CV1][i_point];
-      y_coords[i_point] = table_data[i_level][idx_CV2][i_point];
+    std::vector<su2double> xCoords(nPts);
+    std::vector<su2double> yCoords(nPts);
+    for (auto iPoint = 0ul; iPoint < nPts; ++iPoint) {
+      xCoords[iPoint] = tableData[iLevel][idxCV1][iPoint];
+      yCoords[iPoint] = tableData[iLevel][idxCV2][iPoint];
     }
 
-    std::vector<unsigned long> tri_conn(3 * n_tris);
-    for (auto i_tri = 0ul; i_tri < n_tris; ++i_tri) {
-      tri_conn[3 * i_tri + 0] = triangles[i_level][i_tri][0];
-      tri_conn[3 * i_tri + 1] = triangles[i_level][i_tri][1];
-      tri_conn[3 * i_tri + 2] = triangles[i_level][i_tri][2];
+    std::vector<unsigned long> triConn(3 * nTris);
+    for (auto iTri = 0ul; iTri < nTris; ++iTri) {
+      triConn[3 * iTri + 0] = triangles[iLevel][iTri][0];
+      triConn[3 * iTri + 1] = triangles[iLevel][iTri][1];
+      triConn[3 * iTri + 2] = triangles[iLevel][iTri][2];
     }
 
-    if (!trap_map_x_y[i_level].Build(n_pts, n_tris, x_coords.data(), y_coords.data(), tri_conn.data()))
+    if (!trapMapXY[iLevel].Build(nPts, nTris, xCoords.data(), yCoords.data(), triConn.data()))
       SU2_MPI::Error(
-          "Construction of trapezoidal map failed for level " + std::to_string(i_level) + " of table " + file_name_lut,
+          "Construction of trapezoidal map failed for level " + std::to_string(iLevel) + " of table " + fileNameLut,
           CURRENT_FUNCTION);
-    tmap_memory_footprint += trap_map_x_y[i_level].GetMemoryFootprint();
+    tmapMemoryFootprint += trapMapXY[iLevel].GetMemoryFootprint();
   }
   su2double stopTime = SU2_MPI::Wtime();
 
   if (rank == MASTER_NODE) {
     cout << "Construction of trapezoidal map took " << stopTime - startTime << " seconds\n";
-    cout << "Trapezoidal map memory footprint: " << tmap_memory_footprint << " MB\n";
-    cout << "Table data memory footprint: " << memory_footprint_data << " MB\n" << endl;
+    cout << "Trapezoidal map memory footprint: " << tmapMemoryFootprint << " MB\n";
+    cout << "Table data memory footprint: " << memoryFootprintData << " MB\n" << endl;
   }
 
   ComputeInterpCoeffs();
@@ -109,64 +109,64 @@ CLookUpTable::CLookUpTable(const string& var_file_name_lut, string name_CV1_in, 
   if (rank == MASTER_NODE) cout << "LUT fluid model ready for use" << endl;
 }
 
-void CLookUpTable::LoadTableRaw(const string& var_file_name_lut) {
-  CFileReaderLUT file_reader;
+void CLookUpTable::LoadTableRaw(const string& varFileNameLut) {
+  CFileReaderLUT fileReader;
 
-  if (rank == MASTER_NODE) cout << "Loading lookup table, filename = " << var_file_name_lut << " ..." << endl;
+  if (rank == MASTER_NODE) cout << "Loading lookup table, filename = " << varFileNameLut << " ..." << endl;
 
-  file_reader.ReadRawLUT(var_file_name_lut);
-  table_dim = file_reader.GetTableDim();
-  n_table_levels = file_reader.GetNLevels();
+  fileReader.ReadRawLUT(varFileNameLut);
+  tableDim = fileReader.GetTableDim();
+  nTableLevels = fileReader.GetNLevels();
 
-  n_points.resize(n_table_levels);
-  n_triangles.resize(n_table_levels);
-  n_hull_points.resize(n_table_levels);
-  table_data.resize(n_table_levels);
-  hull.resize(n_table_levels);
-  triangles.resize(n_table_levels);
-  interp_mat_inv_x_y.resize(n_table_levels);
-  edges.resize(n_table_levels);
-  edge_to_triangle.resize(n_table_levels);
+  nPoints.resize(nTableLevels);
+  nTriangles.resize(nTableLevels);
+  nHullPoints.resize(nTableLevels);
+  tableData.resize(nTableLevels);
+  hull.resize(nTableLevels);
+  triangles.resize(nTableLevels);
+  interpMatInvXY.resize(nTableLevels);
+  edges.resize(nTableLevels);
+  edgeToTriangle.resize(nTableLevels);
 
-  for (unsigned long i_level = 0; i_level < n_table_levels; i_level++) {
-    n_points[i_level] = file_reader.GetNPoints(i_level);
-    n_triangles[i_level] = file_reader.GetNTriangles(i_level);
-    n_hull_points[i_level] = file_reader.GetNHullPoints(i_level);
-    table_data[i_level] = file_reader.GetTableData(i_level);
-    triangles[i_level] = file_reader.GetTriangles(i_level);
-    hull[i_level] = file_reader.GetHull(i_level);
-    memory_footprint_data += n_points[i_level] * sizeof(su2double);
+  for (unsigned long iLevel = 0; iLevel < nTableLevels; iLevel++) {
+    nPoints[iLevel] = fileReader.GetNPoints(iLevel);
+    nTriangles[iLevel] = fileReader.GetNTriangles(iLevel);
+    nHullPoints[iLevel] = fileReader.GetNHullPoints(iLevel);
+    tableData[iLevel] = fileReader.GetTableData(iLevel);
+    triangles[iLevel] = fileReader.GetTriangles(iLevel);
+    hull[iLevel] = fileReader.GetHull(iLevel);
+    memoryFootprintData += nPoints[iLevel] * sizeof(su2double);
   }
-  memory_footprint_data /= 1e6;
+  memoryFootprintData /= 1e6;
 
-  n_variables = file_reader.GetNVariables();
-  version_lut = file_reader.GetVersionLUT();
-  version_reader = file_reader.GetVersionReader();
-  names_var = file_reader.GetNamesVar();
+  nVariables = fileReader.GetNVariables();
+  versionLut = fileReader.GetVersionLUT();
+  versionReader = fileReader.GetVersionReader();
+  namesVar = fileReader.GetNamesVar();
 
-  if (table_dim == 3) {
-    z_values_levels.resize(n_table_levels);
-    for (unsigned long i_level = 0; i_level < n_table_levels; i_level++) {
-      z_values_levels[i_level] = file_reader.GetTableLevel(i_level);
+  if (tableDim == 3) {
+    zValuesLevels.resize(nTableLevels);
+    for (unsigned long iLevel = 0; iLevel < nTableLevels; iLevel++) {
+      zValuesLevels[iLevel] = fileReader.GetTableLevel(iLevel);
     }
   }
   if (rank == MASTER_NODE) cout << " done." << endl;
 }
 
-void CLookUpTable::FindTableLimits(const string& name_cv1, const string& name_cv2) {
-  limits_table_x.resize(n_table_levels);
-  limits_table_y.resize(n_table_levels);
+void CLookUpTable::FindTableLimits(const string& nameCv1, const string& nameCv2) {
+  limitsTableX.resize(nTableLevels);
+  limitsTableY.resize(nTableLevels);
 
   /* we find the lowest and highest value of y and x in the table */
-  for (auto i_level = 0u; i_level < n_table_levels; i_level++) {
-    limits_table_y[i_level] =
-        minmax_element(table_data[i_level][idx_CV2], table_data[i_level][idx_CV2] + table_data[i_level].cols());
-    limits_table_x[i_level] =
-        minmax_element(table_data[i_level][idx_CV1], table_data[i_level][idx_CV1] + table_data[i_level].cols());
+  for (auto iLevel = 0u; iLevel < nTableLevels; iLevel++) {
+    limitsTableY[iLevel] =
+        minmax_element(tableData[iLevel][idxCV2], tableData[iLevel][idxCV2] + tableData[iLevel].cols());
+    limitsTableX[iLevel] =
+        minmax_element(tableData[iLevel][idxCV1], tableData[iLevel][idxCV1] + tableData[iLevel].cols());
   }
 
-  if (table_dim == 3) {
-    limits_table_z = minmax_element(z_values_levels.data(), z_values_levels.data() + z_values_levels.size());
+  if (tableDim == 3) {
+    limitsTableZ = minmax_element(zValuesLevels.data(), zValuesLevels.data() + zValuesLevels.size());
   }
 }
 
@@ -177,39 +177,39 @@ void CLookUpTable::PrintTableInfo() {
     cout << "+------------------------------------------------------------------+\n";
     cout << "|                     Look-Up-Table (LUT) info                     |\n";
     cout << "+------------------------------------------------------------------+" << endl;
-    cout << "| File name:" << setw(54) << right << file_name_lut << " |" << endl;
-    cout << "| Table version:" << setw(50) << right << version_lut << " |" << endl;
-    cout << "| Table reader version:" << setw(43) << right << version_reader << " |" << endl;
-    cout << "| Table dimension:" << setw(48) << right << table_dim << " |" << endl;
-    cout << "| Number of variables:" << setw(44) << right << n_variables << " |" << endl;
+    cout << "| File name:" << setw(54) << right << fileNameLut << " |" << endl;
+    cout << "| Table version:" << setw(50) << right << versionLut << " |" << endl;
+    cout << "| Table reader version:" << setw(43) << right << versionReader << " |" << endl;
+    cout << "| Table dimension:" << setw(48) << right << tableDim << " |" << endl;
+    cout << "| Number of variables:" << setw(44) << right << nVariables << " |" << endl;
 
-    su2double n_points_av = 0, n_tria_av = 0, n_edges_av = 0, min_x = 1 / EPS, max_x = -1 / EPS, min_y = 1 / EPS,
-              max_y = -1 / EPS;
-    for (auto i_level = 0ul; i_level < n_table_levels; i_level++) {
-      n_points_av += n_points[i_level] / n_table_levels;
-      n_tria_av += n_triangles[i_level] / n_table_levels;
-      n_edges_av += edges[i_level].size() / n_table_levels;
-      min_x = min(min_x, *limits_table_x[i_level].first);
-      min_y = min(min_y, *limits_table_y[i_level].first);
-      max_x = max(max_x, *limits_table_x[i_level].second);
-      max_y = max(max_y, *limits_table_y[i_level].second);
+    su2double nPointsAv = 0, nTriaAv = 0, nEdgesAv = 0, minX = 1 / EPS, maxX = -1 / EPS, minY = 1 / EPS,
+              maxY = -1 / EPS;
+    for (auto iLevel = 0ul; iLevel < nTableLevels; iLevel++) {
+      nPointsAv += nPoints[iLevel] / nTableLevels;
+      nTriaAv += nTriangles[iLevel] / nTableLevels;
+      nEdgesAv += edges[iLevel].size() / nTableLevels;
+      minX = min(minX, *limitsTableX[iLevel].first);
+      minY = min(minY, *limitsTableY[iLevel].first);
+      maxX = max(maxX, *limitsTableX[iLevel].second);
+      maxY = max(maxY, *limitsTableY[iLevel].second);
     }
-    switch (table_dim) {
+    switch (tableDim) {
       case 2:
-        cout << "| Number of points:" << setw(47) << right << n_points_av << " |" << endl;
-        cout << "| Number of triangles:" << setw(44) << right << n_tria_av << " |" << endl;
-        cout << "| Number of edges:" << setw(48) << right << n_edges_av << " |" << endl;
+        cout << "| Number of points:" << setw(47) << right << nPointsAv << " |" << endl;
+        cout << "| Number of triangles:" << setw(44) << right << nTriaAv << " |" << endl;
+        cout << "| Number of edges:" << setw(48) << right << nEdgesAv << " |" << endl;
         cout << "+------------------------------------------------------------------+" << endl;
-        cout << "| Minimum Y:" << setw(54) << right << min_y << " |" << endl;
-        cout << "| Maximum Y:" << setw(54) << right << max_y << " |" << endl;
-        cout << "| Minimum X:" << setw(54) << right << min_x << " |" << endl;
-        cout << "| Maximum X:" << setw(54) << right << max_x << " |" << endl;
+        cout << "| Minimum Y:" << setw(54) << right << minY << " |" << endl;
+        cout << "| Maximum Y:" << setw(54) << right << maxY << " |" << endl;
+        cout << "| Minimum X:" << setw(54) << right << minX << " |" << endl;
+        cout << "| Maximum X:" << setw(54) << right << maxX << " |" << endl;
         cout << "+------------------------------------------------------------------+" << endl;
         cout << "| Variable names:                                                  |" << endl;
         cout << "|                                                                  |" << endl;
 
-        for (auto i_var = 0u; i_var < names_var.size(); i_var++)
-          cout << "| " << right << setw(3) << i_var << ": " << left << setw(59) << names_var[i_var] << " |" << endl;
+        for (auto iVar = 0u; iVar < namesVar.size(); iVar++)
+          cout << "| " << right << setw(3) << iVar << ": " << left << setw(59) << namesVar[iVar] << " |" << endl;
 
         cout << "+------------------------------------------------------------------+" << endl;
 
@@ -217,23 +217,23 @@ void CLookUpTable::PrintTableInfo() {
         break;
       case 3:
 
-        cout << "| Number of table levels:" << setw(41) << right << n_table_levels << " |" << endl;
-        cout << "| Average number of points:" << setw(39) << right << floor(n_points_av) << " |" << endl;
-        cout << "| Average number of triangles:" << setw(36) << right << floor(n_tria_av) << " |" << endl;
-        cout << "| Average number of edges:" << setw(40) << right << floor(n_edges_av) << " |" << endl;
+        cout << "| Number of table levels:" << setw(41) << right << nTableLevels << " |" << endl;
+        cout << "| Average number of points:" << setw(39) << right << floor(nPointsAv) << " |" << endl;
+        cout << "| Average number of triangles:" << setw(36) << right << floor(nTriaAv) << " |" << endl;
+        cout << "| Average number of edges:" << setw(40) << right << floor(nEdgesAv) << " |" << endl;
         cout << "+------------------------------------------------------------------+" << endl;
-        cout << "| Minimum Z:" << setw(54) << right << *limits_table_z.first << " |" << endl;
-        cout << "| Maximum Z:" << setw(54) << right << *limits_table_z.second << " |" << endl;
-        cout << "| Minimum Y:" << setw(54) << right << min_y << " |" << endl;
-        cout << "| Maximum Y:" << setw(54) << right << max_y << " |" << endl;
-        cout << "| Minimum X:" << setw(54) << right << min_x << " |" << endl;
-        cout << "| Maximum X:" << setw(54) << right << max_x << " |" << endl;
+        cout << "| Minimum Z:" << setw(54) << right << *limitsTableZ.first << " |" << endl;
+        cout << "| Maximum Z:" << setw(54) << right << *limitsTableZ.second << " |" << endl;
+        cout << "| Minimum Y:" << setw(54) << right << minY << " |" << endl;
+        cout << "| Maximum Y:" << setw(54) << right << maxY << " |" << endl;
+        cout << "| Minimum X:" << setw(54) << right << minX << " |" << endl;
+        cout << "| Maximum X:" << setw(54) << right << maxX << " |" << endl;
         cout << "+------------------------------------------------------------------+" << endl;
         cout << "| Variable names:                                                  |" << endl;
         cout << "|                                                                  |" << endl;
 
-        for (auto i_var = 0u; i_var < names_var.size(); i_var++)
-          cout << "| " << right << setw(3) << i_var << ": " << left << setw(59) << names_var[i_var] << " |" << endl;
+        for (auto iVar = 0u; iVar < namesVar.size(); iVar++)
+          cout << "| " << right << setw(3) << iVar << ": " << left << setw(59) << namesVar[iVar] << " |" << endl;
 
         cout << "+------------------------------------------------------------------+" << endl;
         break;
@@ -244,27 +244,27 @@ void CLookUpTable::PrintTableInfo() {
 }
 
 void CLookUpTable::IdentifyUniqueEdges() {
-  for (auto i_level = 0u; i_level < n_table_levels; i_level++) {
+  for (auto iLevel = 0u; iLevel < nTableLevels; iLevel++) {
     /* loop through elements and store the vector of element IDs (neighbors)
        for each of the points in the table */
 
     vector<vector<unsigned long> > neighborElemsOfPoint;
 
-    neighborElemsOfPoint.resize(n_points[i_level]);
-    for (auto iElem = 0u; iElem < n_triangles[i_level]; iElem++) {
+    neighborElemsOfPoint.resize(nPoints[iLevel]);
+    for (auto iElem = 0u; iElem < nTriangles[iLevel]; iElem++) {
       /* loop over 3 points per triangle */
       for (auto iPoint = 0u; iPoint < N_POINTS_TRIANGLE; iPoint++) {
         /* get the global ID of the current point */
-        const auto GlobalIndex = triangles[i_level][iElem][iPoint];
+        const auto globalIndex = triangles[iLevel][iElem][iPoint];
 
         /* add the current element ID to the neighbor list for this point */
-        neighborElemsOfPoint[GlobalIndex].push_back(iElem);
+        neighborElemsOfPoint[globalIndex].push_back(iElem);
       }
     }
 
     /* remove duplicates from the neighboring element lists*/
     vector<unsigned long>::iterator vecIt;
-    for (auto iPoint = 0u; iPoint < n_points[i_level]; iPoint++) {
+    for (auto iPoint = 0u; iPoint < nPoints[iLevel]; iPoint++) {
       /* sort neighboring elements for each point */
       sort(neighborElemsOfPoint[iPoint].begin(), neighborElemsOfPoint[iPoint].end());
 
@@ -278,22 +278,22 @@ void CLookUpTable::IdentifyUniqueEdges() {
     /* loop through all neighboring elements of each point and store
        the point IDs that are neighboring points */
     vector<vector<unsigned long> > neighborPointsOfPoint;
-    neighborPointsOfPoint.resize(n_points[i_level]);
-    for (auto iPoint = 0u; iPoint < n_points[i_level]; iPoint++) {
+    neighborPointsOfPoint.resize(nPoints[iLevel]);
+    for (auto iPoint = 0u; iPoint < nPoints[iLevel]; iPoint++) {
       for (auto iElem = 0u; iElem < neighborElemsOfPoint[iPoint].size(); iElem++) {
         /* loop over element points */
         for (auto jPoint = 0u; jPoint < N_POINTS_TRIANGLE; jPoint++) {
           /* get the global ID of the current point */
-          const auto GlobalIndex = triangles[i_level][neighborElemsOfPoint[iPoint][iElem]][jPoint];
+          const auto globalIndex = triangles[iLevel][neighborElemsOfPoint[iPoint][iElem]][jPoint];
 
           /* add the current element ID to the neighbor list for this point */
-          if (GlobalIndex != iPoint) neighborPointsOfPoint[iPoint].push_back(GlobalIndex);
+          if (globalIndex != iPoint) neighborPointsOfPoint[iPoint].push_back(globalIndex);
         }
       }
     }
 
     /* remove duplicates from the neighboring points lists */
-    for (auto iPoint = 0u; iPoint < n_points[i_level]; iPoint++) {
+    for (auto iPoint = 0u; iPoint < nPoints[iLevel]; iPoint++) {
       /* sort neighboring points for each point */
       sort(neighborPointsOfPoint[iPoint].begin(), neighborPointsOfPoint[iPoint].end());
 
@@ -309,17 +309,17 @@ void CLookUpTable::IdentifyUniqueEdges() {
        that the smaller global index is in the first position and the larger
        is in the second to make for a unique set, so there's no need to
        remove duplicates. */
-    for (auto iPoint = 0u; iPoint < n_points[i_level]; iPoint++) {
+    for (auto iPoint = 0u; iPoint < nPoints[iLevel]; iPoint++) {
       for (auto jPoint = 0u; jPoint < neighborPointsOfPoint[iPoint].size(); jPoint++) {
         /* Store the neighbor index more clearly. */
-        const auto GlobalIndex = neighborPointsOfPoint[iPoint][jPoint];
+        const auto globalIndex = neighborPointsOfPoint[iPoint][jPoint];
 
         /* Store the edge so that the lower index of the pair is always first. */
-        if (iPoint < GlobalIndex) {
+        if (iPoint < globalIndex) {
           std::array<unsigned long, 2> edge;
           edge[0] = iPoint;
-          edge[1] = GlobalIndex;
-          edges[i_level].push_back(edge);
+          edge[1] = globalIndex;
+          edges[iLevel].push_back(edge);
         }
       }
     }
@@ -327,21 +327,21 @@ void CLookUpTable::IdentifyUniqueEdges() {
     /* Loop over our edges data structure. For the first point in each
      pair, loop through the neighboring elements and store the two
      elements that contain the second point in the edge ('left' and 'right' of the edge). */
-    edge_to_triangle[i_level].resize(edges[i_level].size());
-    for (auto iEdge = 0u; iEdge < edges[i_level].size(); iEdge++) {
+    edgeToTriangle[iLevel].resize(edges[iLevel].size());
+    for (auto iEdge = 0u; iEdge < edges[iLevel].size(); iEdge++) {
       /* Store the two points of the edge more clearly. */
-      const auto iPoint = edges[i_level][iEdge][0];
-      const auto jPoint = edges[i_level][iEdge][1];
+      const auto iPoint = edges[iLevel][iEdge][0];
+      const auto jPoint = edges[iLevel][iEdge][1];
 
       /* Loop over all neighboring elements to iPoint. */
       for (auto iElem = 0u; iElem < neighborElemsOfPoint[iPoint].size(); iElem++) {
         /* loop over 3 points per triangle */
         for (auto kPoint = 0u; kPoint < N_POINTS_TRIANGLE; kPoint++) {
           /* Get the global ID of the current point. */
-          const auto GlobalIndex = triangles[i_level][neighborElemsOfPoint[iPoint][iElem]][kPoint];
+          const auto globalIndex = triangles[iLevel][neighborElemsOfPoint[iPoint][iElem]][kPoint];
 
           /* Add the current element ID to the neighbor list for this point. */
-          if (GlobalIndex == jPoint) edge_to_triangle[i_level][iEdge].push_back(neighborElemsOfPoint[iPoint][iElem]);
+          if (globalIndex == jPoint) edgeToTriangle[iLevel][iEdge].push_back(neighborElemsOfPoint[iPoint][iElem]);
         }
       }
     }
@@ -349,423 +349,418 @@ void CLookUpTable::IdentifyUniqueEdges() {
 }
 
 void CLookUpTable::ComputeInterpCoeffs() {
-  for (auto i_level = 0ul; i_level < n_table_levels; i_level++) {
+  for (auto iLevel = 0ul; iLevel < nTableLevels; iLevel++) {
     /* build KD tree for y, x space */
 
-    std::array<unsigned long, 3> next_triangle;
+    std::array<unsigned long, 3> nextTriangle;
 
-    const su2double* val_CV1 = table_data[i_level][idx_CV1];
-    const su2double* val_CV2 = table_data[i_level][idx_CV2];
+    const su2double* valCV1 = tableData[iLevel][idxCV1];
+    const su2double* valCV2 = tableData[iLevel][idxCV2];
 
     /* calculate weights for each triangle (basically a distance function) and
      * build inverse interpolation matrices */
-    interp_mat_inv_x_y[i_level].resize(n_triangles[i_level]);
-    for (auto i_triangle = 0u; i_triangle < n_triangles[i_level]; i_triangle++) {
+    interpMatInvXY[iLevel].resize(nTriangles[iLevel]);
+    for (auto iTriangle = 0u; iTriangle < nTriangles[iLevel]; iTriangle++) {
       for (auto p = 0u; p < N_POINTS_TRIANGLE; p++) {
-        next_triangle[p] = triangles[i_level][i_triangle][p];
+        nextTriangle[p] = triangles[iLevel][iTriangle][p];
       }
 
-      su2activematrix x_interp_mat_inv(N_POINTS_TRIANGLE, N_POINTS_TRIANGLE);
-      GetInterpMatInv(val_CV1, val_CV2, next_triangle, x_interp_mat_inv);
-      interp_mat_inv_x_y[i_level][i_triangle] = x_interp_mat_inv;
+      su2activematrix xInterpMatInv(N_POINTS_TRIANGLE, N_POINTS_TRIANGLE);
+      GetInterpMatInv(valCV1, valCV2, nextTriangle, xInterpMatInv);
+      interpMatInvXY[iLevel][iTriangle] = xInterpMatInv;
     }
   }
 }
 
-void CLookUpTable::GetInterpMatInv(const su2double* vec_x, const su2double* vec_y,
-                                   std::array<unsigned long, 3>& point_ids, su2activematrix& interp_mat_inv) {
-  CSquareMatrixCM global_M(N_POINTS_TRIANGLE);
+void CLookUpTable::GetInterpMatInv(const su2double* vecX, const su2double* vecY, std::array<unsigned long, 3>& pointIds,
+                                   su2activematrix& interpMatInv) {
+  CSquareMatrixCM globalM(N_POINTS_TRIANGLE);
 
   /* setup LHM matrix for the interpolation */
-  for (auto i_vertex = 0u; i_vertex < N_POINTS_TRIANGLE; i_vertex++) {
-    su2double x = vec_x[point_ids[i_vertex]];
-    su2double y = vec_y[point_ids[i_vertex]];
+  for (auto iVertex = 0u; iVertex < N_POINTS_TRIANGLE; iVertex++) {
+    su2double x = vecX[pointIds[iVertex]];
+    su2double y = vecY[pointIds[iVertex]];
 
-    global_M(i_vertex, 0) = SU2_TYPE::GetValue(1.0);
-    global_M(i_vertex, 1) = SU2_TYPE::GetValue(x);
-    global_M(i_vertex, 2) = SU2_TYPE::GetValue(y);
+    globalM(iVertex, 0) = SU2_TYPE::GetValue(1.0);
+    globalM(iVertex, 1) = SU2_TYPE::GetValue(x);
+    globalM(iVertex, 2) = SU2_TYPE::GetValue(y);
   }
 
-  global_M.Invert();
-  global_M.Transpose();
+  globalM.Invert();
+  globalM.Transpose();
 
   for (auto i = 0u; i < N_POINTS_TRIANGLE; i++) {
     for (auto j = 0u; j < N_POINTS_TRIANGLE; j++) {
-      interp_mat_inv[i][j] = global_M(i, j);
+      interpMatInv[i][j] = globalM(i, j);
     }
   }
 }
 
-std::pair<unsigned long, unsigned long> CLookUpTable::FindInclusionLevels(const su2double val_CV3) {
-  /*--- Find the table levels with constant z-values directly below and above the query value val_CV3 ---*/
+std::pair<unsigned long, unsigned long> CLookUpTable::FindInclusionLevels(const su2double cv3) {
+  /*--- Find the table levels with constant z-values directly below and above the query value cv3 ---*/
 
-  su2double val_z = val_CV3;
-  unsigned long i_up{0}, i_low{0};
-  /* Check if val_CV3 lies outside table bounds */
-  if (val_z < z_values_levels.front()) {
-    val_z = z_values_levels.front();
-    return make_pair(i_low, i_up);
+  su2double valZ = cv3;
+  unsigned long iUp{0}, iLow{0};
+  /* Check if cv3 lies outside table bounds */
+  if (valZ < zValuesLevels.front()) {
+    valZ = zValuesLevels.front();
+    return make_pair(iLow, iUp);
   }
-  if (val_z > z_values_levels.back()) {
-    val_z = z_values_levels.back();
-    i_low = n_table_levels - 1;
-    i_up = n_table_levels - 1;
-    return make_pair(i_low, i_up);
+  if (valZ > zValuesLevels.back()) {
+    valZ = zValuesLevels.back();
+    iLow = nTableLevels - 1;
+    iUp = nTableLevels - 1;
+    return make_pair(iLow, iUp);
   }
   std::pair<std::vector<su2double>::iterator, std::vector<su2double>::iterator> bounds;
-  bounds = std::equal_range(z_values_levels.begin(), z_values_levels.end(), val_z);
+  bounds = std::equal_range(zValuesLevels.begin(), zValuesLevels.end(), valZ);
 
   /*--- if upper bound = 0, then use the range [0,1] ---*/
-  i_up = max<unsigned long>(1, bounds.first - z_values_levels.begin());
-  i_low = i_up - 1;
-  return make_pair(i_low, i_up);
+  iUp = max<unsigned long>(1, bounds.first - zValuesLevels.begin());
+  iLow = iUp - 1;
+  return make_pair(iLow, iUp);
 }
 
-bool CLookUpTable::LookUp_XYZ(const unsigned long idx_var, su2double* val_var, const su2double val_CV1,
-                              const su2double val_CV2, const su2double val_CV3) {
-  vector<unsigned long> vec_idx_var = {idx_var};
-  vector<su2double*> vec_val_var = {val_var};
-  return LookUp_XYZ(vec_idx_var, vec_val_var, val_CV1, val_CV2, val_CV3);
+bool CLookUpTable::LookUpXYZ(const unsigned long idxVar, su2double* var, const su2double cv1, const su2double cv2,
+                             const su2double cv3) {
+  vector<unsigned long> vecIdxVar = {idxVar};
+  vector<su2double*> vecValVar = {var};
+  return LookUpXYZ(vecIdxVar, vecValVar, cv1, cv2, cv3);
 }
 
-bool CLookUpTable::LookUp_XYZ(const std::vector<unsigned long>& idx_var, std::vector<su2double*>& val_vars,
-                              const su2double val_CV1, const su2double val_CV2, const su2double val_CV3) {
-  vector<su2double> var_vals_output;
-  var_vals_output.resize(val_vars.size());
-  bool inside = LookUp_XYZ(idx_var, var_vals_output, val_CV1, val_CV2, val_CV3);
-  for (auto iVar = 0u; iVar < val_vars.size(); iVar++) *val_vars[iVar] = var_vals_output[iVar];
+bool CLookUpTable::LookUpXYZ(const std::vector<unsigned long>& idxVar, std::vector<su2double*>& vars,
+                             const su2double cv1, const su2double cv2, const su2double cv3) {
+  vector<su2double> varValsOutput;
+  varValsOutput.resize(vars.size());
+  bool inside = LookUpXYZ(idxVar, varValsOutput, cv1, cv2, cv3);
+  for (auto iVar = 0u; iVar < vars.size(); iVar++) *vars[iVar] = varValsOutput[iVar];
 
   return inside;
 }
 
-bool CLookUpTable::LookUp_XYZ(const std::vector<unsigned long>& idx_var, std::vector<su2double>& val_vars,
-                              const su2double val_CV1, const su2double val_CV2, const su2double val_CV3) {
+bool CLookUpTable::LookUpXYZ(const std::vector<unsigned long>& idxVar, std::vector<su2double>& vars,
+                             const su2double cv1, const su2double cv2, const su2double cv3) {
   /*--- Perform quasi-3D interpolation for a vector of variables with names val_names_var
-        on a query point with coordinates val_CV1, val_CV2, and val_CV3 ---*/
+        on a query point with coordinates cv1, cv2, and cv3 ---*/
 
-  /* 1: Find table levels directly above and below the query point (the levels that sandwhich val_CV3) */
-  std::pair<unsigned long, unsigned long> inclusion_levels = FindInclusionLevels(val_CV3);
-  bool within_z_limits = (inclusion_levels.first != inclusion_levels.second);
+  /* 1: Find table levels directly above and below the query point (the levels that sandwhich cv3) */
+  std::pair<unsigned long, unsigned long> inclusionLevels = FindInclusionLevels(cv3);
+  bool withinZLimits = (inclusionLevels.first != inclusionLevels.second);
 
-  if (within_z_limits) {
-    /* 2: Determine val_CV1 and val_CV2 for the inclusion table levels. */
-    std::array<std::array<su2double, 2>, 2> lower_upper_CV1_2 =
-        ComputeNormalizedXY(inclusion_levels, val_CV1, val_CV2, val_CV3);
-    su2double val_CV1_lower = lower_upper_CV1_2[0][0], val_CV2_lower = lower_upper_CV1_2[0][1],
-              val_CV1_upper = lower_upper_CV1_2[1][0], val_CV2_upper = lower_upper_CV1_2[1][1];
+  if (withinZLimits) {
+    /* 2: Determine cv1 and cv2 for the inclusion table levels. */
+    std::array<std::array<su2double, 2>, 2> lowerUpperCV12 = ComputeNormalizedXY(inclusionLevels, cv1, cv2, cv3);
+    su2double valCV1Lower = lowerUpperCV12[0][0], valCV2Lower = lowerUpperCV12[0][1],
+              valCV1Upper = lowerUpperCV12[1][0], valCV2Upper = lowerUpperCV12[1][1];
 
     /* 3: Perform 2D interpolations on upper and lower inclusion levels */
-    unsigned long lower_level = inclusion_levels.first;
-    unsigned long upper_level = inclusion_levels.second;
+    unsigned long lowerLevel = inclusionLevels.first;
+    unsigned long upperLevel = inclusionLevels.second;
 
-    std::vector<su2double> val_vars_lower, val_vars_upper;
-    val_vars_lower.resize(val_vars.size());
-    val_vars_upper.resize(val_vars.size());
-    auto inside_lower = LookUp_XY(idx_var, val_vars_lower, val_CV1_lower, val_CV2_lower, lower_level);
-    auto inside_upper = LookUp_XY(idx_var, val_vars_upper, val_CV1_upper, val_CV2_upper, upper_level);
+    std::vector<su2double> valVarsLower, valVarsUpper;
+    valVarsLower.resize(vars.size());
+    valVarsUpper.resize(vars.size());
+    auto insideLower = LookUpXY(idxVar, valVarsLower, valCV1Lower, valCV2Lower, lowerLevel);
+    auto insideUpper = LookUpXY(idxVar, valVarsUpper, valCV1Upper, valCV2Upper, upperLevel);
 
     /* 4: Perform linear interpolation along the z-direction using the x-y interpolation results
              from upper and lower trapezoidal maps */
-    Linear_Interpolation(val_CV3, lower_level, upper_level, val_vars_lower, val_vars_upper, val_vars);
+    LinearInterpolation(cv3, lowerLevel, upperLevel, valVarsLower, valVarsUpper, vars);
 
-    return (inside_upper && inside_lower);
+    return (insideUpper && insideLower);
   } else {
-    /* Perform single, 2D interpolation when val_CV3 lies outside table bounds */
-    unsigned long bound_level = inclusion_levels.first;
-    LookUp_XY(idx_var, val_vars, val_CV1, val_CV2, bound_level);
+    /* Perform single, 2D interpolation when cv3 lies outside table bounds */
+    unsigned long boundLevel = inclusionLevels.first;
+    LookUpXY(idxVar, vars, cv1, cv2, boundLevel);
     return false;
   }
 }
 
-void CLookUpTable::Linear_Interpolation(const su2double val_CV3, const unsigned long lower_level,
-                                        const unsigned long upper_level, su2double& lower_value, su2double& upper_value,
-                                        su2double*& var_val) const {
+void CLookUpTable::LinearInterpolation(const su2double cv3, const unsigned long lowerLevel,
+                                       const unsigned long upperLevel, su2double& lowerValue, su2double& upperValue,
+                                       su2double*& varVal) const {
   /* Perform linear interpolation along the z-direction of the table for a single variable */
 
   /* Retrieve constant z-values of inclusion levels */
-  su2double val_z_lower = z_values_levels[lower_level];
-  su2double val_z_upper = z_values_levels[upper_level];
+  su2double valZLower = zValuesLevels[lowerLevel];
+  su2double valZUpper = zValuesLevels[upperLevel];
 
   /* Compute linear interpolation coefficients */
-  su2double factor_upper = (val_CV3 - val_z_lower) / (val_z_upper - val_z_lower);
-  su2double factor_lower = (val_z_upper - val_CV3) / (val_z_upper - val_z_lower);
+  su2double factorUpper = (cv3 - valZLower) / (valZUpper - valZLower);
+  su2double factorLower = (valZUpper - cv3) / (valZUpper - valZLower);
 
   /* Perform linear interpolation */
-  *var_val = lower_value * factor_lower + upper_value * factor_upper;
+  *varVal = lowerValue * factorLower + upperValue * factorUpper;
 }
 
-void CLookUpTable::Linear_Interpolation(const su2double val_CV3, const unsigned long lower_level,
-                                        const unsigned long upper_level, std::vector<su2double>& lower_values,
-                                        std::vector<su2double>& upper_values, std::vector<su2double>& var_vals) const {
+void CLookUpTable::LinearInterpolation(const su2double cv3, const unsigned long lowerLevel,
+                                       const unsigned long upperLevel, std::vector<su2double>& lowerValues,
+                                       std::vector<su2double>& upperValues, std::vector<su2double>& varVals) const {
   /* Perform linear interpolation along the z-direction of the table for multiple variables */
 
   /* Retrieve constant z-values of inclusion levels */
-  su2double val_z_lower = z_values_levels[lower_level];
-  su2double val_z_upper = z_values_levels[upper_level];
+  su2double valZLower = zValuesLevels[lowerLevel];
+  su2double valZUpper = zValuesLevels[upperLevel];
 
   /* Compute linear interpolation coefficients */
-  su2double factor_upper = (val_CV3 - val_z_lower) / (val_z_upper - val_z_lower);
-  su2double factor_lower = (val_z_upper - val_CV3) / (val_z_upper - val_z_lower);
+  su2double factorUpper = (cv3 - valZLower) / (valZUpper - valZLower);
+  su2double factorLower = (valZUpper - cv3) / (valZUpper - valZLower);
 
   /* Perform linear interpolation */
-  for (size_t iVar = 0; iVar < var_vals.size(); iVar++) {
-    var_vals[iVar] = lower_values[iVar] * factor_lower + upper_values[iVar] * factor_upper;
+  for (size_t iVar = 0; iVar < varVals.size(); iVar++) {
+    varVals[iVar] = lowerValues[iVar] * factorLower + upperValues[iVar] * factorUpper;
   }
 }
 
 std::array<std::array<su2double, 2>, 2> CLookUpTable::ComputeNormalizedXY(
-    std::pair<unsigned long, unsigned long>& inclusion_levels, const su2double val_CV1, const su2double val_CV2,
-    const su2double val_CV3) {
+    std::pair<unsigned long, unsigned long>& inclusionLevels, const su2double cv1, const su2double cv2,
+    const su2double cv3) {
   /* Determine the values of the controlling variables of the upper and lower table levels corresponding to the
      normalized query point coordinates. */
 
-  unsigned long lower_level = inclusion_levels.first;
-  unsigned long upper_level = inclusion_levels.second;
+  unsigned long lowerLevel = inclusionLevels.first;
+  unsigned long upperLevel = inclusionLevels.second;
 
   /* Get the upper and lower limits of the first and second controlling variables on the inclusion levels. */
-  su2double x_min_lower = *limits_table_x[lower_level].first, x_max_lower = *limits_table_x[lower_level].second;
-  su2double x_min_upper = *limits_table_x[upper_level].first, x_max_upper = *limits_table_x[upper_level].second;
-  su2double y_min_lower = *limits_table_y[lower_level].first, y_max_lower = *limits_table_y[lower_level].second;
-  su2double y_min_upper = *limits_table_y[upper_level].first, y_max_upper = *limits_table_y[upper_level].second;
+  su2double xMinLower = *limitsTableX[lowerLevel].first, xMaxLower = *limitsTableX[lowerLevel].second;
+  su2double xMinUpper = *limitsTableX[upperLevel].first, xMaxUpper = *limitsTableX[upperLevel].second;
+  su2double yMinLower = *limitsTableY[lowerLevel].first, yMaxLower = *limitsTableY[lowerLevel].second;
+  su2double yMinUpper = *limitsTableY[upperLevel].first, yMaxUpper = *limitsTableY[upperLevel].second;
 
   /* Interpolate the table limits to the query point coordinates. */
-  su2double x_min_q = x_min_lower + (x_min_upper - x_min_lower) * (val_CV3 - z_values_levels[lower_level]) /
-                                        (z_values_levels[upper_level] - z_values_levels[lower_level] + EPS);
-  su2double x_max_q = x_max_lower + (x_max_upper - x_max_lower) * (val_CV3 - z_values_levels[lower_level]) /
-                                        (z_values_levels[upper_level] - z_values_levels[lower_level] + EPS);
-  su2double y_min_q = y_min_lower + (y_min_upper - y_min_lower) * (val_CV3 - z_values_levels[lower_level]) /
-                                        (z_values_levels[upper_level] - z_values_levels[lower_level] + EPS);
-  su2double y_max_q = y_max_lower + (y_max_upper - y_max_lower) * (val_CV3 - z_values_levels[lower_level]) /
-                                        (z_values_levels[upper_level] - z_values_levels[lower_level] + EPS);
+  su2double xMinQ = xMinLower + (xMinUpper - xMinLower) * (cv3 - zValuesLevels[lowerLevel]) /
+                                    (zValuesLevels[upperLevel] - zValuesLevels[lowerLevel] + EPS);
+  su2double xMaxQ = xMaxLower + (xMaxUpper - xMaxLower) * (cv3 - zValuesLevels[lowerLevel]) /
+                                    (zValuesLevels[upperLevel] - zValuesLevels[lowerLevel] + EPS);
+  su2double yMinQ = yMinLower + (yMinUpper - yMinLower) * (cv3 - zValuesLevels[lowerLevel]) /
+                                    (zValuesLevels[upperLevel] - zValuesLevels[lowerLevel] + EPS);
+  su2double yMaxQ = yMaxLower + (yMaxUpper - yMaxLower) * (cv3 - zValuesLevels[lowerLevel]) /
+                                    (zValuesLevels[upperLevel] - zValuesLevels[lowerLevel] + EPS);
 
   /* Compute the normalized first and second controlling variable values. */
-  su2double x_norm_q = (val_CV1 - x_min_q) / (x_max_q - x_min_q);
-  su2double y_norm_q = (val_CV2 - y_min_q) / (y_max_q - y_min_q);
+  su2double xNormQ = (cv1 - xMinQ) / (xMaxQ - xMinQ);
+  su2double yNormQ = (cv2 - yMinQ) / (yMaxQ - yMinQ);
 
   /* De-normalize the normalized coordinates for the upper and lower table levels. */
-  su2double val_CV1_upper = x_min_upper + (x_max_upper - x_min_upper) * x_norm_q;
-  su2double val_CV2_upper = y_min_upper + (y_max_upper - y_min_upper) * y_norm_q;
-  su2double val_CV1_lower = x_min_lower + (x_max_lower - x_min_lower) * x_norm_q;
-  su2double val_CV2_lower = y_min_lower + (y_max_lower - y_min_lower) * y_norm_q;
+  su2double valCV1Upper = xMinUpper + (xMaxUpper - xMinUpper) * xNormQ;
+  su2double valCV2Upper = yMinUpper + (yMaxUpper - yMinUpper) * yNormQ;
+  su2double valCV1Lower = xMinLower + (xMaxLower - xMinLower) * xNormQ;
+  su2double valCV2Lower = yMinLower + (yMaxLower - yMinLower) * yNormQ;
 
   /* Store coordinates in output */
-  std::array<std::array<su2double, 2>, 2> lower_upper_CVs;
-  lower_upper_CVs[0][0] = val_CV1_lower;
-  lower_upper_CVs[0][1] = val_CV2_lower;
-  lower_upper_CVs[1][0] = val_CV1_upper;
-  lower_upper_CVs[1][1] = val_CV2_upper;
+  std::array<std::array<su2double, 2>, 2> lowerUpperCVs;
+  lowerUpperCVs[0][0] = valCV1Lower;
+  lowerUpperCVs[0][1] = valCV2Lower;
+  lowerUpperCVs[1][0] = valCV1Upper;
+  lowerUpperCVs[1][1] = valCV2Upper;
 
-  return lower_upper_CVs;
+  return lowerUpperCVs;
 }
 
-bool CLookUpTable::LookUp_XY(const vector<unsigned long>& idx_var, vector<su2double>& val_vars, const su2double val_CV1,
-                             const su2double val_CV2, unsigned long i_level) {
-  unsigned long id_triangle;
-  bool inside = FindInclusionTriangle(val_CV1, val_CV2, id_triangle, i_level);
+bool CLookUpTable::LookUpXY(const vector<unsigned long>& idxVar, vector<su2double>& vars, const su2double cv1,
+                            const su2double cv2, unsigned long iLevel) {
+  unsigned long idTriangle;
+  bool inside = FindInclusionTriangle(cv1, cv2, idTriangle, iLevel);
 
   /* loop over variable names and interpolate / get values */
   if (inside) {
-    std::array<su2double, 3> interp_coeffs{0};
+    std::array<su2double, 3> interpCoeffs{0};
     std::array<unsigned long, 3> triangle{0};
     for (auto iVertex = 0u; iVertex < N_POINTS_TRIANGLE; iVertex++)
-      triangle[iVertex] = triangles[i_level][id_triangle][iVertex];
+      triangle[iVertex] = triangles[iLevel][idTriangle][iVertex];
 
-    GetInterpCoeffs(val_CV1, val_CV2, interp_mat_inv_x_y[i_level][id_triangle], interp_coeffs);
+    GetInterpCoeffs(cv1, cv2, interpMatInvXY[iLevel][idTriangle], interpCoeffs);
 
-    for (auto iVar = 0u; iVar < idx_var.size(); iVar++) {
-      if (idx_var[iVar] == idx_null) {
-        val_vars[iVar] = 0;
+    for (auto iVar = 0u; iVar < idxVar.size(); iVar++) {
+      if (idxVar[iVar] == idxNull) {
+        vars[iVar] = 0;
       } else {
-        su2double interp_var = Interpolate(table_data[i_level][idx_var[iVar]], triangle, interp_coeffs);
-        val_vars[iVar] = interp_var;
+        su2double interpVar = Interpolate(tableData[iLevel][idxVar[iVar]], triangle, interpCoeffs);
+        vars[iVar] = interpVar;
       }
     }
   } else
-    InterpolateToNearestNeighbors(val_CV1, val_CV2, idx_var, val_vars, i_level);
+    InterpolateToNearestNeighbors(cv1, cv2, idxVar, vars, iLevel);
 
   return inside;
 }
 
-bool CLookUpTable::LookUp_XY(const unsigned long idx_var, su2double* val_var, const su2double val_CV1,
-                             const su2double val_CV2, const unsigned long i_level) {
-  vector<unsigned long> vec_idx_var = {idx_var};
-  vector<su2double*> val_vars = {val_var};
-  return LookUp_XY(vec_idx_var, val_vars, val_CV1, val_CV2, i_level);
+bool CLookUpTable::LookUpXY(const unsigned long idxVar, su2double* var, const su2double cv1, const su2double cv2,
+                            const unsigned long iLevel) {
+  vector<unsigned long> vecIdxVar = {idxVar};
+  vector<su2double*> valVars = {var};
+  return LookUpXY(vecIdxVar, valVars, cv1, cv2, iLevel);
 }
 
-bool CLookUpTable::LookUp_XY(const vector<unsigned long>& idx_var, vector<su2double*>& val_vars,
-                             const su2double val_CV1, const su2double val_CV2, const unsigned long i_level) {
-  vector<su2double> output_var_vals;
-  output_var_vals.resize(val_vars.size());
-  bool inside = LookUp_XY(idx_var, output_var_vals, val_CV1, val_CV2, i_level);
+bool CLookUpTable::LookUpXY(const vector<unsigned long>& idxVar, vector<su2double*>& vars, const su2double cv1,
+                            const su2double cv2, const unsigned long iLevel) {
+  vector<su2double> outputVarVals;
+  outputVarVals.resize(vars.size());
+  bool inside = LookUpXY(idxVar, outputVarVals, cv1, cv2, iLevel);
 
-  for (auto iVar = 0u; iVar < val_vars.size(); iVar++) *val_vars[iVar] = output_var_vals[iVar];
+  for (auto iVar = 0u; iVar < vars.size(); iVar++) *vars[iVar] = outputVarVals[iVar];
 
   return inside;
 }
 
-bool CLookUpTable::FindInclusionTriangle(const su2double val_CV1, const su2double val_CV2, unsigned long& id_triangle,
+bool CLookUpTable::FindInclusionTriangle(const su2double cv1, const su2double cv2, unsigned long& idTriangle,
                                          const unsigned long iLevel) {
-  std::array<su2double, 3> bary_coords;
-  return trap_map_x_y[iLevel].FindTriangle(val_CV1, val_CV2, id_triangle, bary_coords);
+  std::array<su2double, 3> baryCoords;
+  return trapMapXY[iLevel].FindTriangle(cv1, cv2, idTriangle, baryCoords);
 }
 
-void CLookUpTable::GetInterpCoeffs(su2double val_CV1, su2double val_CV2, const su2activematrix& interp_mat_inv,
-                                   std::array<su2double, N_POINTS_TRIANGLE>& interp_coeffs) const {
-  std::array<su2double, N_POINTS_TRIANGLE> query_vector = {1, val_CV1, val_CV2};
+void CLookUpTable::GetInterpCoeffs(su2double cv1, su2double cv2, const su2activematrix& interpMatInv,
+                                   std::array<su2double, N_POINTS_TRIANGLE>& interpCoeffs) const {
+  std::array<su2double, N_POINTS_TRIANGLE> queryVector = {1, cv1, cv2};
 
   su2double d;
   for (auto i = 0u; i < N_POINTS_TRIANGLE; i++) {
     d = 0;
     for (auto j = 0u; j < N_POINTS_TRIANGLE; j++) {
-      d = d + interp_mat_inv[i][j] * query_vector[j];
+      d = d + interpMatInv[i][j] * queryVector[j];
     }
-    interp_coeffs[i] = d;
+    interpCoeffs[i] = d;
   }
 }
 
-su2double CLookUpTable::Interpolate(const su2double* val_samples, std::array<unsigned long, 3>& val_triangle,
-                                    std::array<su2double, 3>& val_interp_coeffs) {
+su2double CLookUpTable::Interpolate(const su2double* samples, std::array<unsigned long, 3>& triangle,
+                                    std::array<su2double, 3>& interpCoeffs) {
   su2double result = 0;
   su2double z = 0;
 
-  for (auto i_point = 0u; i_point < N_POINTS_TRIANGLE; i_point++) {
-    z = val_samples[val_triangle[i_point]];
-    result += val_interp_coeffs[i_point] * z;
+  for (auto iPoint = 0u; iPoint < N_POINTS_TRIANGLE; iPoint++) {
+    z = samples[triangle[iPoint]];
+    result += interpCoeffs[iPoint] * z;
   }
 
   return result;
 }
 
-std::pair<unsigned long, unsigned long> CLookUpTable::FindNearestNeighbors(const su2double val_CV1,
-                                                                           const su2double val_CV2,
-                                                                           const unsigned long i_level) {
-  su2double min_distance = 1e99, second_distance = 1e99;
-  su2double norm_coeff_x = 1. / (*limits_table_x[i_level].second - *limits_table_x[i_level].first);
-  su2double norm_coeff_y = 1. / (*limits_table_y[i_level].second - *limits_table_y[i_level].first);
-  su2double val_CV1_norm = val_CV1 / (*limits_table_x[i_level].second - *limits_table_x[i_level].first);
-  su2double val_CV2_norm = val_CV2 / (*limits_table_y[i_level].second - *limits_table_y[i_level].first);
+std::pair<unsigned long, unsigned long> CLookUpTable::FindNearestNeighbors(const su2double cv1, const su2double cv2,
+                                                                           const unsigned long iLevel) {
+  su2double minDistance = 1e99, secondDistance = 1e99;
+  su2double normCoeffX = 1. / (*limitsTableX[iLevel].second - *limitsTableX[iLevel].first);
+  su2double normCoeffY = 1. / (*limitsTableY[iLevel].second - *limitsTableY[iLevel].first);
+  su2double valCV1Norm = cv1 / (*limitsTableX[iLevel].second - *limitsTableX[iLevel].first);
+  su2double valCV2Norm = cv2 / (*limitsTableY[iLevel].second - *limitsTableY[iLevel].first);
 
-  const su2double* x_table = table_data[i_level][idx_CV1];
-  const su2double* y_table = table_data[i_level][idx_CV2];
-  unsigned long i_nearest = 0, i_second_nearest = 0;
+  const su2double* xTable = tableData[iLevel][idxCV1];
+  const su2double* yTable = tableData[iLevel][idxCV2];
+  unsigned long iNearest = 0, iSecondNearest = 0;
 
-  for (unsigned long i_point = 0; i_point < n_hull_points[i_level]; ++i_point) {
-    su2double next_x_norm = x_table[hull[i_level][i_point]] * norm_coeff_x;
-    su2double next_y_norm = y_table[hull[i_level][i_point]] * norm_coeff_y;
+  for (unsigned long iPoint = 0; iPoint < nHullPoints[iLevel]; ++iPoint) {
+    su2double nextXNorm = xTable[hull[iLevel][iPoint]] * normCoeffX;
+    su2double nextYNorm = yTable[hull[iLevel][iPoint]] * normCoeffY;
 
-    su2double next_distance = pow(val_CV1_norm - next_x_norm, 2) + pow(val_CV2_norm - next_y_norm, 2);
+    su2double nextDistance = pow(valCV1Norm - nextXNorm, 2) + pow(valCV2Norm - nextYNorm, 2);
 
     /* Check if distance to node is lower than current nearest or second nearest node. */
-    if (next_distance < min_distance) {
-      second_distance = min_distance;
-      min_distance = next_distance;
+    if (nextDistance < minDistance) {
+      secondDistance = minDistance;
+      minDistance = nextDistance;
 
-      i_second_nearest = i_nearest;
-      i_nearest = hull[i_level][i_point];
-    } else if ((next_distance > min_distance) && (next_distance < second_distance)) {
-      i_second_nearest = hull[i_level][i_point];
+      iSecondNearest = iNearest;
+      iNearest = hull[iLevel][iPoint];
+    } else if ((nextDistance > minDistance) && (nextDistance < secondDistance)) {
+      iSecondNearest = hull[iLevel][iPoint];
 
-      second_distance = next_distance;
+      secondDistance = nextDistance;
     }
   }
-  return make_pair(i_nearest, i_second_nearest);
+  return make_pair(iNearest, iSecondNearest);
 }
 
-unsigned long CLookUpTable::FindNearestNeighborOnHull(su2double val_CV1, su2double val_CV2, unsigned long i_level) {
-  su2double min_distance = 1.e99;
-  su2double next_distance = 1.e99;
-  unsigned long neighbor_id = 0;
+unsigned long CLookUpTable::FindNearestNeighborOnHull(su2double cv1, su2double cv2, unsigned long iLevel) {
+  su2double minDistance = 1.e99;
+  su2double nextDistance = 1.e99;
+  unsigned long neighborId = 0;
 
-  const su2double* x_table = table_data[i_level][idx_CV1];
-  const su2double* y_table = table_data[i_level][idx_CV2];
+  const su2double* xTable = tableData[iLevel][idxCV1];
+  const su2double* yTable = tableData[iLevel][idxCV2];
 
-  su2double norm_coeff_x = 1. / (limits_table_x[i_level].second - limits_table_x[i_level].first);
-  su2double norm_coeff_y = 1. / (limits_table_y[i_level].second - limits_table_y[i_level].first);
-  su2double val_CV1_norm = val_CV1 / (limits_table_x[i_level].second - limits_table_x[i_level].first);
-  su2double val_CV2_norm = val_CV2 / (limits_table_y[i_level].second - limits_table_y[i_level].first);
+  su2double normCoeffX = 1. / (limitsTableX[iLevel].second - limitsTableX[iLevel].first);
+  su2double normCoeffY = 1. / (limitsTableY[iLevel].second - limitsTableY[iLevel].first);
+  su2double valCV1Norm = cv1 / (limitsTableX[iLevel].second - limitsTableX[iLevel].first);
+  su2double valCV2Norm = cv2 / (limitsTableY[iLevel].second - limitsTableY[iLevel].first);
 
-  for (auto i_point = 0u; i_point < n_hull_points[i_level]; ++i_point) {
-    su2double next_x_norm = x_table[hull[i_level][i_point]] * norm_coeff_x;
-    su2double next_y_norm = y_table[hull[i_level][i_point]] * norm_coeff_y;
+  for (auto iPoint = 0u; iPoint < nHullPoints[iLevel]; ++iPoint) {
+    su2double nextXNorm = xTable[hull[iLevel][iPoint]] * normCoeffX;
+    su2double nextYNorm = yTable[hull[iLevel][iPoint]] * normCoeffY;
 
-    next_distance = sqrt(pow(val_CV1_norm - next_x_norm, 2) + pow(val_CV2_norm - next_y_norm, 2));
+    nextDistance = sqrt(pow(valCV1Norm - nextXNorm, 2) + pow(valCV2Norm - nextYNorm, 2));
 
-    if (next_distance < min_distance) {
-      min_distance = next_distance;
-      neighbor_id = hull[i_level][i_point];
+    if (nextDistance < minDistance) {
+      minDistance = nextDistance;
+      neighborId = hull[iLevel][iPoint];
     }
   }
-  return neighbor_id;
+  return neighborId;
 }
 
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                                 const std::vector<unsigned long>& idx_var,
-                                                 std::vector<su2double>& var_vals, const unsigned long i_level) {
+void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2,
+                                                 const std::vector<unsigned long>& idxVar,
+                                                 std::vector<su2double>& varVals, const unsigned long iLevel) {
   /* Interpolate data using distance-weighted averaging on the two nearest table nodes. */
 
-  su2double norm_coeff_x = 1. / (*limits_table_x[i_level].second - *limits_table_x[i_level].first);
-  su2double norm_coeff_y = 1. / (*limits_table_y[i_level].second - *limits_table_y[i_level].first);
-  su2double val_CV1_norm = val_CV1 / (*limits_table_x[i_level].second - *limits_table_x[i_level].first);
-  su2double val_CV2_norm = val_CV2 / (*limits_table_y[i_level].second - *limits_table_y[i_level].first);
+  su2double normCoeffX = 1. / (*limitsTableX[iLevel].second - *limitsTableX[iLevel].first);
+  su2double normCoeffY = 1. / (*limitsTableY[iLevel].second - *limitsTableY[iLevel].first);
+  su2double valCV1Norm = cv1 / (*limitsTableX[iLevel].second - *limitsTableX[iLevel].first);
+  su2double valCV2Norm = cv2 / (*limitsTableY[iLevel].second - *limitsTableY[iLevel].first);
 
-  std::pair<unsigned long, unsigned long> nearest_IDs = FindNearestNeighbors(val_CV1, val_CV2, i_level);
-  unsigned long i_nearest = nearest_IDs.first, i_second_nearest = nearest_IDs.second;
-  su2double x_nearest = table_data[i_level][idx_CV1][nearest_IDs.first],
-            x_second_nearest = table_data[i_level][idx_CV1][nearest_IDs.second],
-            y_nearest = table_data[i_level][idx_CV2][nearest_IDs.first],
-            y_second_nearest = table_data[i_level][idx_CV2][nearest_IDs.second];
-  su2double min_distance =
-      pow(val_CV1_norm - x_nearest * norm_coeff_x, 2) + pow(val_CV2_norm - y_nearest * norm_coeff_y, 2);
-  su2double second_distance =
-      pow(val_CV1_norm - x_second_nearest * norm_coeff_x, 2) + pow(val_CV2_norm - y_second_nearest * norm_coeff_y, 2);
+  std::pair<unsigned long, unsigned long> nearestIDs = FindNearestNeighbors(cv1, cv2, iLevel);
+  unsigned long iNearest = nearestIDs.first, iSecondNearest = nearestIDs.second;
+  su2double xNearest = tableData[iLevel][idxCV1][nearestIDs.first],
+            xSecondNearest = tableData[iLevel][idxCV1][nearestIDs.second],
+            yNearest = tableData[iLevel][idxCV2][nearestIDs.first],
+            ySecondNearest = tableData[iLevel][idxCV2][nearestIDs.second];
+  su2double minDistance = pow(valCV1Norm - xNearest * normCoeffX, 2) + pow(valCV2Norm - yNearest * normCoeffY, 2);
+  su2double secondDistance =
+      pow(valCV1Norm - xSecondNearest * normCoeffX, 2) + pow(valCV2Norm - ySecondNearest * normCoeffY, 2);
 
-  min_distance = sqrt(min_distance);
-  second_distance = sqrt(second_distance);
+  minDistance = sqrt(minDistance);
+  secondDistance = sqrt(secondDistance);
 
   /* Interpolate data using distance-weighted averaging */
-  su2double delimiter = (1.0 / min_distance) + (1.0 / second_distance);
-  for (auto iVar = 0u; iVar < var_vals.size(); iVar++) {
-    if (idx_var[iVar] == idx_null) {
-      var_vals[iVar] = 0;
+  su2double delimiter = (1.0 / minDistance) + (1.0 / secondDistance);
+  for (auto iVar = 0u; iVar < varVals.size(); iVar++) {
+    if (idxVar[iVar] == idxNull) {
+      varVals[iVar] = 0;
     } else {
-      su2double data_nearest = table_data[i_level][idx_var[iVar]][i_nearest],
-                data_second_nearest = table_data[i_level][idx_var[iVar]][i_second_nearest];
-      var_vals[iVar] =
-          (data_nearest * (1.0 / min_distance) + data_second_nearest * (1.0 / second_distance)) / delimiter;
+      su2double dataNearest = tableData[iLevel][idxVar[iVar]][iNearest],
+                dataSecondNearest = tableData[iLevel][idxVar[iVar]][iSecondNearest];
+      varVals[iVar] = (dataNearest * (1.0 / minDistance) + dataSecondNearest * (1.0 / secondDistance)) / delimiter;
     }
   }
 }
 
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                                 const std::vector<std::string>& names_var,
-                                                 std::vector<su2double*>& var_vals, const unsigned long i_level) {
-  vector<unsigned long> idx_var;
-  idx_var.resize(names_var.size());
-  for (auto iVar = 0u; iVar < names_var.size(); iVar++) idx_var[iVar] = GetIndexOfVar(names_var[iVar]);
+void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2,
+                                                 const std::vector<std::string>& valNamesVar,
+                                                 std::vector<su2double*>& varVals, const unsigned long iLevel) {
+  vector<unsigned long> idxVar;
+  idxVar.resize(valNamesVar.size());
+  for (auto iVar = 0u; iVar < valNamesVar.size(); iVar++) idxVar[iVar] = GetIndexOfVar(valNamesVar[iVar]);
 }
 
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                                 const std::vector<unsigned long>& idx_var,
-                                                 std::vector<su2double*>& var_vals, const unsigned long i_level) {
-  vector<su2double> output_var_vals;
-  output_var_vals.resize(var_vals.size());
-  InterpolateToNearestNeighbors(val_CV1, val_CV2, idx_var, output_var_vals, i_level);
-  for (auto iVar = 0u; iVar < var_vals.size(); iVar++) *var_vals[iVar] = output_var_vals[iVar];
+void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2,
+                                                 const std::vector<unsigned long>& idxVar,
+                                                 std::vector<su2double*>& varVals, const unsigned long iLevel) {
+  vector<su2double> outputVarVals;
+  outputVarVals.resize(varVals.size());
+  InterpolateToNearestNeighbors(cv1, cv2, idxVar, outputVarVals, iLevel);
+  for (auto iVar = 0u; iVar < varVals.size(); iVar++) *varVals[iVar] = outputVarVals[iVar];
 }
 
-void CLookUpTable::InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                                 const std::string& name_var, su2double* var_vals,
-                                                 const unsigned long i_level) {
-  std::vector<std::string> names_var = {name_var};
-  std::vector<su2double*> val_names_var = {var_vals};
-  InterpolateToNearestNeighbors(val_CV1, val_CV2, names_var, val_names_var, i_level);
+void CLookUpTable::InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::string& nameVar,
+                                                 su2double* varVals, const unsigned long iLevel) {
+  std::vector<std::string> valNamesVar2 = {nameVar};
+  std::vector<su2double*> valNamesVar = {varVals};
+  InterpolateToNearestNeighbors(cv1, cv2, valNamesVar2, valNamesVar, iLevel);
 }
 
-bool CLookUpTable::CheckForVariables(const std::vector<std::string>& vars_to_check) const {
-  for (const string& var_to_check : vars_to_check) {
-    if (!std::any_of(names_var.begin(), names_var.end(),
-                     [var_to_check](const std::string& n) { return var_to_check == n; })) {
+bool CLookUpTable::CheckForVariables(const std::vector<std::string>& varsToCheck) const {
+  for (const string& varToCheck : varsToCheck) {
+    if (!std::any_of(namesVar.begin(), namesVar.end(),
+                     [varToCheck](const std::string& n) { return varToCheck == n; })) {
       return false;
     };
   }

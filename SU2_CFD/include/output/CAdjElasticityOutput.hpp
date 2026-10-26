@@ -36,8 +36,8 @@
  */
 class CAdjElasticityOutput final : public COutput {
 private:
-  bool coupled_heat; //!< Boolean indicating a thermoelastic analysis
-  unsigned short nVar_FEM; //!< Number of FEM variables
+  bool coupledHeat; //!< Boolean indicating a thermoelastic analysis
+  unsigned short nVarFEM; //!< Number of FEM variables
 
 public:
   /*!

@@ -53,9 +53,8 @@ class CReorderElements {
   /*!
    * \brief Constructor of the class, set the member variables to the arguments.
    */
-  CReorderElements(const unsigned long val_GlobalElemID, const unsigned short val_TimeLevel,
-                   const bool val_CommSolution, const unsigned short val_VTK_Type, const unsigned short val_nPolySol,
-                   const bool val_JacConstant);
+  CReorderElements(const unsigned long valGlobalElemID, const unsigned short valTimeLevel, const bool valCommSolution,
+                   const unsigned short vtkType, const unsigned short nPolySol, const bool jacConstant);
 
   /*!
    * \brief Default constructor of the class. Disabled.
@@ -94,7 +93,7 @@ class CReorderElements {
 
   /*!
    * \brief Function, which sets the value of commSolution.
-   * \param[in] val_CommSolution  - value to which commSolution must be set.
+   * \param[in] valCommSolution  - value to which commSolution must be set.
    */
-  inline void SetCommSolution(const bool val_CommSolution) { commSolution = val_CommSolution; }
+  inline void SetCommSolution(const bool valCommSolution) { commSolution = valCommSolution; }
 };

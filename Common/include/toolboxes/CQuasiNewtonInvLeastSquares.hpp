@@ -57,22 +57,22 @@ class CQuasiNewtonInvLeastSquares {
   using MPI_Wrapper = typename SelectMPIWrapper<Scalar>::W;
 
   enum : size_t { BLOCK_SIZE = 1024 };  /*!< \brief Loop tiling parameter. */
-  std::vector<su2matrix<Scalar> > X, R; /*!< \brief Input and residual history of the FP. */
+  std::vector<su2matrix<Scalar> > x, r; /*!< \brief Input and residual history of the FP. */
   su2matrix<Scalar> work;               /*!< \brief Work matrix (FP result, correction, and approx solution). */
   su2vector<Scalar> mat, rhs, sol;      /*!< \brief Matrix, rhs, and solution of the normal equations. */
   Index iSample = 0;                    /*!< \brief Current sample index. */
   Index nPtDomain = 0;                  /*!< \brief Local size of the history, considered in dot products. */
 
-  void shiftHistoryLeft() {
-    for (Index i = 1; i < X.size(); ++i) {
+  void ShiftHistoryLeft() {
+    for (Index i = 1; i < x.size(); ++i) {
       /*--- Swap instead of moving to re-use the memory of the first sample.
        * This is why X and R are not stored as contiguous blocks of mem. ---*/
-      std::swap(X[i - 1], X[i]);
-      std::swap(R[i - 1], R[i]);
+      std::swap(x[i - 1], x[i]);
+      std::swap(r[i - 1], r[i]);
     }
   }
 
-  void computeNormalEquations() {
+  void ComputeNormalEquations() {
     /*--- Size for the dot products. ---*/
     const auto end = std::min<Index>(nPtDomain, work.rows()) * work.cols();
 
@@ -82,13 +82,13 @@ class CQuasiNewtonInvLeastSquares {
     /*--- Tiled part of the loop. ---*/
     Index begin = 0;
     while (end - begin >= BLOCK_SIZE) {
-      computeNormalEquations<BLOCK_SIZE>(mat, rhs, begin);
+      ComputeNormalEquations<BLOCK_SIZE>(mat, rhs, begin);
       begin += BLOCK_SIZE;
     }
 
     /*--- Remainder of the loop. ---*/
     if (begin != end) {
-      computeNormalEquations<0>(mat, rhs, begin, end - begin);
+      ComputeNormalEquations<0>(mat, rhs, begin, end - begin);
     }
 
     /*--- MPI reduction of the dot products. ---*/
@@ -105,17 +105,17 @@ class CQuasiNewtonInvLeastSquares {
   }
 
   template <Index StaticSize>
-  void computeNormalEquations(su2vector<Scalar>& mat, su2vector<Scalar>& vec, Index start, Index dynSize = 0) const {
+  void ComputeNormalEquations(su2vector<Scalar>& mat, su2vector<Scalar>& vec, Index start, Index dynSize = 0) const {
     /*--- Select either the static or dynamic size, optimizes inner loop. ---*/
     const auto blkSize = StaticSize ? StaticSize : dynSize;
 
     for (Index i = 0; i < iSample; ++i) {
-      const auto ri1 = R[i + 1].data() + start;
-      const auto ri0 = R[i].data() + start;
+      const auto ri1 = r[i + 1].data() + start;
+      const auto ri0 = r[i].data() + start;
       /*--- Off-diagonal coefficients. ---*/
       for (Index j = 0; j < i; ++j) {
-        const auto rj1 = R[j + 1].data() + start;
-        const auto rj0 = R[j].data() + start;
+        const auto rj1 = r[j + 1].data() + start;
+        const auto rj0 = r[j].data() + start;
         /*--- Sum of partial sums to reduce trunc. error. ---*/
         Scalar sum = 0;
         SU2_OMP_SIMD
@@ -128,11 +128,11 @@ class CQuasiNewtonInvLeastSquares {
       }
       /*--- Diagonal coeff and residual fused. ---*/
       Scalar diag = 0, res = 0;
-      const auto r = R[iSample].data() + start;
+      const auto valR = r[iSample].data() + start;
       SU2_OMP_SIMD
       for (Index k = 0; k < blkSize; ++k) {
         diag += pow(ri1[k] - ri0[k], 2);
-        res += (ri1[k] - ri0[k]) * r[k];
+        res += (ri1[k] - ri0[k]) * valR[k];
       }
       mat(i * (i + 3) / 2) += diag;
       vec(i) -= res;
@@ -160,13 +160,13 @@ class CQuasiNewtonInvLeastSquares {
     iSample = 0;
     nPtDomain = nptdomain ? nptdomain : npt;
     work.resize(npt, nvar);
-    X.clear();
-    R.clear();
+    x.clear();
+    r.clear();
     for (Index i = 0; i < nsample; ++i) {
-      X.emplace_back(npt, nvar);
-      R.emplace_back(npt, nvar);
+      x.emplace_back(npt, nvar);
+      r.emplace_back(npt, nvar);
     }
-    X[0] = Scalar(0);
+    x[0] = Scalar(0);
     /*--- Lower triangular packed storage. ---*/
     mat.resize(nsample * (nsample - 1) / 2);
     rhs.resize(nsample - 1);
@@ -174,11 +174,11 @@ class CQuasiNewtonInvLeastSquares {
   }
 
   /*! \brief Size of the object, the number of samples. */
-  Index size() const { return X.size(); }
+  Index size() const { return x.size(); }
 
   /*! \brief Discard all history, keeping the current solution. */
-  void reset() {
-    std::swap(X[0], X[iSample]);
+  void Reset() {
+    std::swap(x[0], x[iSample]);
     iSample = 0;
   }
 
@@ -195,26 +195,26 @@ class CQuasiNewtonInvLeastSquares {
    * \brief Access the current solution approximation.
    * \note Use these, after calling compute, to GET the new FP solution estimate.
    */
-  su2matrix<Scalar>& solution() { return X[iSample]; }
-  const su2matrix<Scalar>& solution() const { return X[iSample]; }
-  Scalar& operator()(Index iPt, Index iVar) { return X[iSample](iPt, iVar); }
-  const Scalar& operator()(Index iPt, Index iVar) const { return X[iSample](iPt, iVar); }
+  su2matrix<Scalar>& Solution() { return x[iSample]; }
+  const su2matrix<Scalar>& Solution() const { return x[iSample]; }
+  Scalar& operator()(Index iPt, Index iVar) { return x[iSample](iPt, iVar); }
+  const Scalar& operator()(Index iPt, Index iVar) const { return x[iSample](iPt, iVar); }
 
   /*!
    * \brief Compute and return a new approximation.
    * \note To be used after storing the FP result.
    */
-  const su2matrix<Scalar>& compute() {
+  const su2matrix<Scalar>& Compute() {
     /*--- Compute FP residual, clear correction. ---*/
     SU2_OMP_SIMD
     for (Index i = 0; i < work.size(); ++i) {
-      R[iSample].data()[i] = work.data()[i] - X[iSample].data()[i];
+      r[iSample].data()[i] = work.data()[i] - x[iSample].data()[i];
       work.data()[i] = Scalar(0);
     }
 
     if (iSample > 0) {
       /*--- Solve the normal equations. ---*/
-      computeNormalEquations();
+      ComputeNormalEquations();
       CSymmetricMatrix pseudoInv(iSample);
       for (Index i = 0, k = 0; i < iSample; ++i)
         for (Index j = 0; j <= i; ++j) pseudoInv(i, j) = mat(k++);
@@ -223,10 +223,10 @@ class CQuasiNewtonInvLeastSquares {
 
       /*--- Compute correction, cleared before for less trunc. error. ---*/
       for (Index k = 0; k < iSample; ++k) {
-        const auto x1 = X[k + 1].data();
-        const auto r1 = R[k + 1].data();
-        const auto x0 = X[k].data();
-        const auto r0 = R[k].data();
+        const auto x1 = x[k + 1].data();
+        const auto r1 = r[k + 1].data();
+        const auto x0 = x[k].data();
+        const auto r0 = r[k].data();
         SU2_OMP_SIMD
         for (Index i = 0; i < work.size(); ++i) {
           Scalar dy = r1[i] - r0[i] + x1[i] - x0[i];
@@ -236,16 +236,16 @@ class CQuasiNewtonInvLeastSquares {
     }
 
     /*--- Check for need to shift left. ---*/
-    if (iSample + 1 == X.size()) {
-      shiftHistoryLeft();
+    if (iSample + 1 == x.size()) {
+      ShiftHistoryLeft();
       iSample--;
     }
 
     /*--- Set new solution. ---*/
     SU2_OMP_SIMD
-    for (Index i = 0; i < work.size(); ++i) work.data()[i] += R[iSample].data()[i] + X[iSample].data()[i];
-    std::swap(X[++iSample], work);
+    for (Index i = 0; i < work.size(); ++i) work.data()[i] += r[iSample].data()[i] + x[iSample].data()[i];
+    std::swap(x[++iSample], work);
 
-    return solution();
+    return Solution();
   }
 };

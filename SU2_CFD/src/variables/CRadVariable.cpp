@@ -32,20 +32,20 @@ CRadVariable::CRadVariable(unsigned long npoint, unsigned long ndim, unsigned lo
 
   /*--- The first term is the source term */
   /*--- The second term is the Jacobian   */
-  Radiative_SourceTerm.resize(nPoint,2) = su2double(0.0);
+  radiativeSourceTerm.resize(nPoint,2) = su2double(0.0);
 
   /*--- We need to initialize some containers */
   /*--- Gradient related fields ---*/
-  Gradient.resize(nPoint,nVar,nDim,0.0);
+  gradient.resize(nPoint,nVar,nDim,0.0);
 
-  if (config->GetKind_Gradient_Method() == WEIGHTED_LEAST_SQUARES) {
-    Rmatrix.resize(nPoint,nDim,nDim,0.0);
+  if (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES) {
+    rmatrix.resize(nPoint,nDim,nDim,0.0);
   }
 
-  Max_Lambda_Visc.resize(nPoint);
-  Delta_Time.resize(nPoint);
+  maxLambdaVisc.resize(nPoint);
+  deltaTime.resize(nPoint);
 
   /* Volumetric heat source boolean initialization. */
-  Vol_HeatSource.resize(nPoint) = false;
+  volHeatSource.resize(nPoint) = false;
 
 }

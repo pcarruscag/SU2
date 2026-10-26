@@ -34,9 +34,9 @@
 class CMeshBoundVariable final : public CMeshVariable {
 private:
 
-  MatrixType Boundary_Displacement;  /*!< \brief Store the reference coordinates of the mesh. */
-  MatrixType Boundary_Velocity;      /*!< \brief Store the boundary velocities of the mesh. */
-  CVertexMap<unsigned> VertexMap;    /*!< \brief Object that controls accesses to the variables of this class. */
+  MatrixType boundaryDisplacement;  /*!< \brief Store the reference coordinates of the mesh. */
+  MatrixType boundaryVelocity;      /*!< \brief Store the boundary velocities of the mesh. */
+  CVertexMap<unsigned> vertexMap;    /*!< \brief Object that controls accesses to the variables of this class. */
 
 public:
 
@@ -63,90 +63,90 @@ public:
    * \brief Get the value of the displacement imposed at the boundary.
    * \return Value of the boundary displacement.
    */
-  inline su2double GetBound_Disp(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Boundary_Displacement(iPoint,iDim);
+  inline su2double GetBoundDisp(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return boundaryDisplacement(iPoint,iDim);
   }
 
   /*!
    * \brief Set the boundary displacements.
-   * \param[in] val_BoundDisp - Pointer to the boundary displacements.
+   * \param[in] boundDisp - Pointer to the boundary displacements.
    */
-  inline void SetBound_Disp(unsigned long iPoint, const su2double *val_BoundDisp) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) Boundary_Displacement(iPoint,iDim) = val_BoundDisp[iDim];
+  inline void SetBoundDisp(unsigned long iPoint, const su2double *boundDisp) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) boundaryDisplacement(iPoint,iDim) = boundDisp[iDim];
   }
 
   /*!
    * \brief Set the boundary displacement.
    * \param[in] iDim - Index of the dimension of interest.
-   * \param[in] val_BoundDisp - Value of the boundary displacements.
+   * \param[in] boundDisp - Value of the boundary displacements.
    */
-  inline void SetBound_Disp(unsigned long iPoint, unsigned long iDim, su2double val_BoundDisp) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    Boundary_Displacement(iPoint,iDim) = val_BoundDisp;
+  inline void SetBoundDisp(unsigned long iPoint, unsigned long iDim, su2double boundDisp) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    boundaryDisplacement(iPoint,iDim) = boundDisp;
   }
 
   /*!
    * \brief Get the value of the displacement imposed at the boundary.
    * \return Value of the boundary velocity.
    */
-  inline su2double GetBound_Vel(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Boundary_Velocity(iPoint,iDim);
+  inline su2double GetBoundVel(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return boundaryVelocity(iPoint,iDim);
   }
 
     /*!
    * \brief Set the boundary displacements.
-   * \param[in] val_BoundVel - Pointer to the boundary velocities.
+   * \param[in] boundVel - Pointer to the boundary velocities.
    */
-  inline void SetBound_Vel(unsigned long iPoint, const su2double *val_BoundVel) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) Boundary_Velocity(iPoint,iDim) = val_BoundVel[iDim];
+  inline void SetBoundVel(unsigned long iPoint, const su2double *boundVel) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) boundaryVelocity(iPoint,iDim) = boundVel[iDim];
   }
 
   /*!
    * \brief Set the boundary velocity.
    * \param[in] iDim - Index of the dimension of interest.
-   * \param[in] val_BoundVel - Value of the boundary velocities.
+   * \param[in] boundVel - Value of the boundary velocities.
    */
-  inline void SetBound_Vel(unsigned long iPoint, unsigned long iDim, su2double val_BoundVel) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    Boundary_Velocity(iPoint,iDim) = val_BoundVel;
+  inline void SetBoundVel(unsigned long iPoint, unsigned long iDim, su2double boundVel) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    boundaryVelocity(iPoint,iDim) = boundVel;
   }
 
   /*!
    * \brief Register the boundary displacements of the mesh.
    */
-  void Register_BoundDisp() override;
+  void RegisterBoundDisp() override;
 
   /*!
    * \brief Recover the value of the adjoint of the boundary displacements.
    */
-  inline void GetAdjoint_BoundDisp(unsigned long iPoint, su2double *adj_disp) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
+  inline void GetAdjointBoundDisp(unsigned long iPoint, su2double *adjDisp) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
     for (unsigned long iVar = 0; iVar < nVar; iVar++) {
-        adj_disp[iVar] = SU2_TYPE::GetDerivative(Boundary_Displacement(iPoint,iVar));
+        adjDisp[iVar] = SU2_TYPE::GetDerivative(boundaryDisplacement(iPoint,iVar));
     }
   }
 
   /*!
    * \brief Get whether a node is on the boundary.
    */
-  inline bool Get_isVertex(unsigned long iPoint) const override {
-    return VertexMap.GetIsVertex(iPoint);
+  inline bool GetIsVertex(unsigned long iPoint) const override {
+    return vertexMap.GetIsVertex(iPoint);
   }
 
   /*!
    * \brief Set whether a node is on the boundary.
    */
-  inline void Set_isVertex(unsigned long iPoint, bool isVertex) override {
-    VertexMap.SetIsVertex(iPoint,isVertex);
+  inline void SetIsVertex(unsigned long iPoint, bool isVertex) override {
+    vertexMap.SetIsVertex(iPoint,isVertex);
   }
 
   /*!
    * \brief Get the vertex map used by this class.
    */
-  inline const CVertexMap<unsigned>& GetVertexMap() const { return VertexMap; }
+  inline const CVertexMap<unsigned>& GetVertexMap() const { return vertexMap; }
 
 };

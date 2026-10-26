@@ -42,26 +42,26 @@
 class CFEABoundVariable final : public CFEAVariable {
 protected:
 
-  MatrixType FlowTraction;         /*!< \brief Traction from the fluid field. */
-  MatrixType FlowTraction_n;       /*!< \brief Traction from the fluid field at time n. */
+  MatrixType flowTraction;         /*!< \brief Traction from the fluid field. */
+  MatrixType flowTractionN;       /*!< \brief Traction from the fluid field at time n. */
 
-  MatrixType Residual_Ext_Surf;    /*!< \brief Term of the residual due to external forces. */
-  MatrixType Residual_Ext_Surf_n;  /*!< \brief Term of the residual due to external forces at time n. */
+  MatrixType residualExtSurf;    /*!< \brief Term of the residual due to external forces. */
+  MatrixType residualExtSurfN;  /*!< \brief Term of the residual due to external forces at time n. */
 
-  CVertexMap<unsigned> VertexMap;  /*!< \brief Object that controls accesses to the variables of this class. */
+  CVertexMap<unsigned> vertexMap;  /*!< \brief Object that controls accesses to the variables of this class. */
 
-  bool fsi_analysis = false;       /*!< \brief If flow tractions are available. */
+  bool fsiAnalysis = false;       /*!< \brief If flow tractions are available. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_fea - Values of the fea solution (initialization value).
+   * \param[in] fea - Values of the fea solution (initialization value).
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEABoundVariable(const su2double *val_fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CFEABoundVariable(const su2double *fea, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
@@ -77,76 +77,76 @@ public:
   /*!
    * \brief Add surface load to the residual term
    */
-  inline void Add_SurfaceLoad_Res(unsigned long iPoint, const su2double *val_surfForce) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Residual_Ext_Surf(iPoint,iVar) += val_surfForce[iVar];
+  inline void AddSurfaceLoadRes(unsigned long iPoint, const su2double *surfForce) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) residualExtSurf(iPoint,iVar) += surfForce[iVar];
   }
 
   /*!
    * \brief Get the residual term due to surface load
    */
-  inline su2double Get_SurfaceLoad_Res(unsigned long iPoint, unsigned long iVar) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Residual_Ext_Surf(iPoint,iVar);
+  inline su2double GetSurfaceLoadRes(unsigned long iPoint, unsigned long iVar) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return residualExtSurf(iPoint,iVar);
   }
 
   /*!
    * \brief Clear the surface load residual
    */
-  inline void Clear_SurfaceLoad_Res() override;
+  inline void ClearSurfaceLoadRes() override;
 
   /*!
    * \brief Store the surface load as the load for the previous time step.
    */
-  void Set_SurfaceLoad_Res_n() override;
+  void SetSurfaceLoadResN() override;
 
   /*!
    * \brief Get the surface load from the previous time step.
    */
-  inline su2double Get_SurfaceLoad_Res_n(unsigned long iPoint, unsigned long iVar) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Residual_Ext_Surf_n(iPoint,iVar);
+  inline su2double GetSurfaceLoadResN(unsigned long iPoint, unsigned long iVar) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return residualExtSurfN(iPoint,iVar);
   }
 
   /*!
    * \brief Set the flow traction at a node on the structural side
    */
-  inline void Set_FlowTraction(unsigned long iPoint, const su2double *val_flowTraction) override {
-    if (!fsi_analysis) return;
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) FlowTraction(iPoint,iVar) = val_flowTraction[iVar];
+  inline void SetFlowTraction(unsigned long iPoint, const su2double *valFlowTraction) override {
+    if (!fsiAnalysis) return;
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) flowTraction(iPoint,iVar) = valFlowTraction[iVar];
   }
 
   /*!
    * \brief Add a value to the flow traction at a node on the structural side
    */
-  inline void Add_FlowTraction(unsigned long iPoint, const su2double *val_flowTraction) override {
-    if (!fsi_analysis) return;
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) FlowTraction(iPoint,iVar) += val_flowTraction[iVar];
+  inline void AddFlowTraction(unsigned long iPoint, const su2double *valFlowTraction) override {
+    if (!fsiAnalysis) return;
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) flowTraction(iPoint,iVar) += valFlowTraction[iVar];
   }
 
   /*!
    * \brief Get the residual term due to the flow traction
    */
-  inline su2double Get_FlowTraction(unsigned long iPoint, unsigned long iVar) const override {
-    if (!fsi_analysis) return 0.0;
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return FlowTraction(iPoint,iVar);
+  inline su2double GetFlowTraction(unsigned long iPoint, unsigned long iVar) const override {
+    if (!fsiAnalysis) return 0.0;
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return flowTraction(iPoint,iVar);
   }
 
   /*!
    * \brief Set the value of the flow traction at the previous time step.
    */
-  void Set_FlowTraction_n() override;
+  void SetFlowTractionN() override;
 
   /*!
    * \brief Retrieve the value of the flow traction from the previous time step.
    */
-  inline su2double Get_FlowTraction_n(unsigned long iPoint, unsigned long iVar) const override {
-    if (!fsi_analysis) return 0.0;
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return FlowTraction_n(iPoint,iVar);
+  inline su2double GetFlowTractionN(unsigned long iPoint, unsigned long iVar) const override {
+    if (!fsiAnalysis) return 0.0;
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return flowTractionN(iPoint,iVar);
   }
 
   /*!
@@ -158,23 +158,23 @@ public:
    * \brief Extract the flow traction derivatives.
    */
   inline su2double ExtractFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim) const override {
-    if (!fsi_analysis) return 0.0;
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return SU2_TYPE::GetDerivative(FlowTraction(iPoint,iDim));
+    if (!fsiAnalysis) return 0.0;
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return SU2_TYPE::GetDerivative(flowTraction(iPoint,iDim));
   }
 
   /*!
    * \brief Get whether a node is on the boundary
    */
-  inline bool Get_isVertex(unsigned long iPoint) const override {
-    return VertexMap.GetIsVertex(iPoint);
+  inline bool GetIsVertex(unsigned long iPoint) const override {
+    return vertexMap.GetIsVertex(iPoint);
   }
 
   /*!
    * \brief Set whether a node is on the boundary
    */
-  inline void Set_isVertex(unsigned long iPoint, bool isVertex) override {
-    VertexMap.SetIsVertex(iPoint,isVertex);
+  inline void SetIsVertex(unsigned long iPoint, bool isVertex) override {
+    vertexMap.SetIsVertex(iPoint,isVertex);
   }
 
 };

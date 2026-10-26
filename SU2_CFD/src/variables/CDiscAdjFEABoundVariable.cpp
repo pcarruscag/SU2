@@ -31,21 +31,21 @@ CDiscAdjFEABoundVariable::CDiscAdjFEABoundVariable(const su2double *sol, unsigne
                                                    unsigned long nvar, CConfig *config) :
   CDiscAdjVariable(sol, npoint, ndim, nvar, config) {
 
-  VertexMap.Reset(nPoint);
+  vertexMap.Reset(nPoint);
 }
 
 void CDiscAdjFEABoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
-  if (VertexMap.GetIsValid()) return; // nothing to do
+  if (vertexMap.GetIsValid()) return; // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
-  unsigned long nBoundPt = VertexMap.Build();
+  unsigned long nBoundPt = vertexMap.Build();
 
   /*--- Allocate ---*/
 
-  FlowTraction_Sens.resize(nBoundPt,nDim) = su2double(0.0);
-  SourceTerm_DispAdjoint.resize(nBoundPt,nDim) = su2double(0.0);
-  SourceTerm_VelAdjoint.resize(nBoundPt,nDim) = su2double(0.0);
+  flowTractionSens.resize(nBoundPt,nDim) = su2double(0.0);
+  sourceTermDispAdjoint.resize(nBoundPt,nDim) = su2double(0.0);
+  sourceTermVelAdjoint.resize(nBoundPt,nDim) = su2double(0.0);
 
 }

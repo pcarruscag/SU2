@@ -29,17 +29,17 @@
 
 #include "../../../../Common/include/toolboxes/printing_toolbox.hpp"
 
-const string CSU2MeshFileWriter::fileExt = ".su2";
+const string CSU2MeshFileWriter::FILE_EXT = ".su2";
 
 CSU2MeshFileWriter::CSU2MeshFileWriter(CParallelDataSorter *valDataSorter,
                                        unsigned short valiZone, unsigned short valnZone) :
-   CFileWriter(valDataSorter, fileExt), iZone(valiZone), nZone(valnZone) {}
+   CFileWriter(valDataSorter, FILE_EXT), iZone(valiZone), nZone(valnZone) {}
 
-void CSU2MeshFileWriter::WriteData(string val_filename) {
+void CSU2MeshFileWriter::WriteData(string filename) {
 
   /*--- For multizone cases all zones are written into one file, the zones after the first are appended. ---*/
 
-  OpenMPIFile(val_filename, iZone != 0);
+  OpenMPIFile(filename, iZone != 0);
 
   /*--- Write the header. ---*/
 
@@ -69,7 +69,7 @@ void CSU2MeshFileWriter::WriteData(string val_filename) {
 
   nElem = 0;
   for (auto type : {TRIANGLE, QUADRILATERAL, TETRAHEDRON, HEXAHEDRON, PRISM, PYRAMID}) {
-    const auto nPoints = nPointsOfElementType(type);
+    const auto nPoints = NPointsOfElementType(type);
     for (auto iElem = 0ul; iElem < dataSorter->GetnElem(type); iElem++) {
       data << type << "\t";
       for (auto iNode = 0u; iNode < nPoints; ++iNode)
@@ -119,81 +119,81 @@ void CSU2MeshFileWriter::WriteData(string val_filename) {
     if (nZone > 1) str += "_" + PrintingToolbox::to_string(iZone);
     str += ".dat";
 
-    ifstream input_file;
-    input_file.open(str);
+    ifstream inputFile;
+    inputFile.open(str);
 
-    if (!input_file.is_open()) {
+    if (!inputFile.is_open()) {
       SU2_MPI::Error(string("Cannot find ") + str, CURRENT_FUNCTION);
     }
 
     /*--- Read grid file with format SU2 ---*/
 
-    string text_line;
-    while (getline(input_file, text_line)) {
+    string textLine;
+    while (getline(inputFile, textLine)) {
 
       /*--- Write the physical boundaries ---*/
 
-      auto position = text_line.find("NMARK=",0);
+      auto position = textLine.find("NMARK=",0);
 
       if (position == string::npos) continue;
 
-      text_line.erase(0,6);
-      const auto nMarker_ = atoi(text_line.c_str());
-      boundaries << "NMARK= " << nMarker_ << endl;
+      textLine.erase(0,6);
+      const auto nMarker = atoi(textLine.c_str());
+      boundaries << "NMARK= " << nMarker << endl;
 
-      for (auto iMarker = 0; iMarker < nMarker_; iMarker++) {
+      for (auto iMarker = 0; iMarker < nMarker; iMarker++) {
 
-        getline(input_file, text_line);
-        text_line.erase(0,11);
+        getline(inputFile, textLine);
+        textLine.erase(0,11);
         for (int iChar = 0; iChar < 20; iChar++) {
-          position = text_line.find(' ', 0);
-          if (position != string::npos) text_line.erase(position,1);
-          position = text_line.find('\r', 0);
-          if (position != string::npos) text_line.erase(position,1);
-          position = text_line.find('\n', 0);
-          if (position != string::npos) text_line.erase(position,1);
+          position = textLine.find(' ', 0);
+          if (position != string::npos) textLine.erase(position,1);
+          position = textLine.find('\r', 0);
+          if (position != string::npos) textLine.erase(position,1);
+          position = textLine.find('\n', 0);
+          if (position != string::npos) textLine.erase(position,1);
         }
-        string Marker_Tag = text_line;
+        string markerTag = textLine;
 
         /*--- Standart physical boundary ---*/
 
-        getline (input_file, text_line);
+        getline (inputFile, textLine);
 
-        text_line.erase(0,13);
-        const auto nElem_Bound_ = atoi(text_line.c_str());
-        boundaries << "MARKER_TAG= " << Marker_Tag << endl;
-        boundaries << "MARKER_ELEMS= " << nElem_Bound_<< endl;
-        getline (input_file, text_line);
+        textLine.erase(0,13);
+        const auto nElemBound = atoi(textLine.c_str());
+        boundaries << "MARKER_TAG= " << markerTag << endl;
+        boundaries << "MARKER_ELEMS= " << nElemBound<< endl;
+        getline (inputFile, textLine);
 
-        text_line.erase(0,8);
-        const auto SendTo = atoi(text_line.c_str());
+        textLine.erase(0,8);
+        const auto sendTo = atoi(textLine.c_str());
 
-        if (Marker_Tag == "SEND_RECEIVE") {
-          boundaries << "SEND_TO= " << SendTo << endl;
+        if (markerTag == "SEND_RECEIVE") {
+          boundaries << "SEND_TO= " << sendTo << endl;
         }
 
-        for (auto iElem_Bound = 0; iElem_Bound < nElem_Bound_; iElem_Bound++) {
+        for (auto iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
 
-          getline(input_file, text_line);
-          istringstream bound_line(text_line);
+          getline(inputFile, textLine);
+          istringstream boundLine(textLine);
 
-          unsigned short VTK_Type;
-          bound_line >> VTK_Type;
-          boundaries << VTK_Type;
+          unsigned short vtkType;
+          boundLine >> vtkType;
+          boundaries << vtkType;
           unsigned long vnodes[4] = {0};
 
-          switch (VTK_Type) {
+          switch (vtkType) {
           case LINE:
           case VERTEX:
-            bound_line >> vnodes[0]; bound_line >> vnodes[1];
+            boundLine >> vnodes[0]; boundLine >> vnodes[1];
             boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\n";
             break;
           case TRIANGLE:
-            bound_line >> vnodes[0]; bound_line >> vnodes[1]; bound_line >> vnodes[2];
+            boundLine >> vnodes[0]; boundLine >> vnodes[1]; boundLine >> vnodes[2];
             boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\t" << vnodes[2] << "\n";
             break;
           case QUADRILATERAL:
-            bound_line >> vnodes[0]; bound_line >> vnodes[1]; bound_line >> vnodes[2]; bound_line >> vnodes[3];
+            boundLine >> vnodes[0]; boundLine >> vnodes[1]; boundLine >> vnodes[2]; boundLine >> vnodes[3];
             boundaries << "\t" << vnodes[0] << "\t" << vnodes[1] << "\t" << vnodes[2] << "\t" << vnodes[3] << "\n";
             break;
           }

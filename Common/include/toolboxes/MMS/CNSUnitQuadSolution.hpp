@@ -40,9 +40,9 @@
 class CNSUnitQuadSolution final : public CVerificationSolution {
  protected:
   /*--- Variables that define the soltion. ---*/
-  su2double Gm1;       /*!< \brief Gamma minus 1 */
+  su2double gm1;       /*!< \brief Gamma minus 1 */
   su2double flowAngle; /*!< \brief Angle of the velocity vector in radians. */
-  su2double Viscosity; /*!< \brief Viscosity, must be constant. */
+  su2double viscosity; /*!< \brief Viscosity, must be constant. */
 
  public:
   /*!
@@ -52,12 +52,12 @@ class CNSUnitQuadSolution final : public CVerificationSolution {
 
   /*!
    * \overload
-   * \param[in] val_nDim  - Number of dimensions of the problem.
-   * \param[in] val_nvar  - Number of variables of the problem.
-   * \param[in] val_iMesh - Multigrid level of the solver.
+   * \param[in] valNDim  - Number of dimensions of the problem.
+   * \param[in] valNvar  - Number of variables of the problem.
+   * \param[in] iMesh - Multigrid level of the solver.
    * \param[in] config    - Configuration of the particular problem.
    */
-  CNSUnitQuadSolution(unsigned short val_nDim, unsigned short val_nvar, unsigned short val_iMesh, CConfig* config);
+  CNSUnitQuadSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -66,17 +66,17 @@ class CNSUnitQuadSolution final : public CVerificationSolution {
 
   /*!
    * \brief Get the exact solution at the current position and time.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetSolution(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Get the boundary conditions state for an exact solution.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetBCState(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetBCState(const su2double* coords, const su2double t, su2double* solution) const override;
 };

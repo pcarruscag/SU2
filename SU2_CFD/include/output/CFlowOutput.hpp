@@ -82,29 +82,29 @@ protected:
    * \param[in] solver - The container holding all solution data.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in,out] config - Definition of the particular problem.
-   * \param[in] Surface_Species_Total - Avg mass fraction of each species on all Marker_Analyze
-   * \param[in] Surface_MassFlow_Abs_Total - Massflow on all Marker_Analyze
-   * \param[in] Surface_Area_Total - Area of all Marker_Analyze
+   * \param[in] surfaceSpeciesTotal - Avg mass fraction of each species on all Marker_Analyze
+   * \param[in] surfaceMassFlowAbsTotal - Massflow on all Marker_Analyze
+   * \param[in] surfaceAreaTotal - Area of all Marker_Analyze
    */
   void SetAnalyzeSurfaceSpeciesVariance(const CSolver* const*solver, const CGeometry *geometry, CConfig *config,
-                                         const su2activematrix& Surface_Species_Total,
-                                         const vector<su2double>& Surface_MassFlow_Abs_Total,
-                                         const vector<su2double>& Surface_Area_Total);
+                                         const su2activematrix& surfaceSpeciesTotal,
+                                         const vector<su2double>& surfaceMassFlowAbsTotal,
+                                         const vector<su2double>& surfaceAreaTotal);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the Residual RMS (FVMComp, FVMInc, FVMNEMO).
    */
-  void AddHistoryOutputFields_ScalarRMS_RES(const CConfig* config);
+  void AddHistoryOutputFieldsScalarRMSRES(const CConfig* config);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the max Residual (FVMComp, FVMInc, FVMNEMO).
    */
-  void AddHistoryOutputFields_ScalarMAX_RES(const CConfig* config);
+  void AddHistoryOutputFieldsScalarMAXRES(const CConfig* config);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the BGS Residual (FVMComp, FVMInc, FVMNEMO).
    */
-  void AddHistoryOutputFields_ScalarBGS_RES(const CConfig* config);
+  void AddHistoryOutputFieldsScalarBGSRES(const CConfig* config);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the linear solver (FVMComp, FVMInc, FVMNEMO).
@@ -187,9 +187,9 @@ protected:
   /*!
    * \brief  Set the value of the aerodynamic coefficients
    * \param[in] config - Definition of the particular problem.
-   * \param[in] flow_solver - The container holding all solution data.
+   * \param[in] flowSolver - The container holding all solution data.
    */
-  void SetAerodynamicCoefficients(const CConfig* config, const CSolver* flow_solver);
+  void SetAerodynamicCoefficients(const CConfig* config, const CSolver* flowSolver);
 
   /*!
    * \brief Add heat flux coefficients as output fields
@@ -200,9 +200,9 @@ protected:
   /*!
    * \brief  Set the value of the heat flux coefficients
    * \param[in] config - Definition of the particular problem.
-   * \param[in] flow_solver - The container holding all solution data.
+   * \param[in] flowSolver - The container holding all solution data.
    */
-  void SetHeatCoefficients(const CConfig* config, const CSolver* flow_solver);
+  void SetHeatCoefficients(const CConfig* config, const CSolver* flowSolver);
 
   /*!
    * \brief Add rotating frame coefficients as output fields.
@@ -211,9 +211,9 @@ protected:
 
   /*!
    * \brief Set the value of the rotating frame coefficients (CT, CQ and CMerit).
-   * \param[in] flow_solver - The container holding all solution data.
+   * \param[in] flowSolver - The container holding all solution data.
    */
-  void SetRotatingFrameCoefficients(const CSolver* flow_solver);
+  void SetRotatingFrameCoefficients(const CSolver* flowSolver);
 
   /*!
    * \brief Add CP inverse design output as history fields
@@ -258,41 +258,41 @@ protected:
 
   /*!
    * \brief Compute value of the Q criteration for vortex idenfitication
-   * \param[in] VelocityGradient - Velocity gradients
+   * \param[in] velocityGradient - Velocity gradients
    * \return Value of the Q criteration at the node
    */
   template<class T>
-  su2double GetQCriterion(const T& VelocityGradient) const {
+  su2double GetQCriterion(const T& velocityGradient) const {
 
     /*--- Make a 3D copy of the gradient so we do not have worry about nDim ---*/
 
-    su2double Grad_Vel[3][3] = {{0.0}};
+    su2double gradVel[3][3] = {{0.0}};
 
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
       for (unsigned short jDim = 0 ; jDim < nDim; jDim++)
-        Grad_Vel[iDim][jDim] = VelocityGradient[iDim][jDim];
+        gradVel[iDim][jDim] = velocityGradient[iDim][jDim];
 
-    /*--- Q Criterion Eq 1.2 of HALLER, G. (2005). An objective definition of a vortex.
+    /*--- q Criterion Eq 1.2 of HALLER, G. (2005). An objective definition of a vortex.
      Journal of Fluid Mechanics, 525, 1-26. doi:10.1017/S0022112004002526 ---*/
 
     /*--- Components of the strain rate tensor (symmetric) ---*/
-    su2double s11 = Grad_Vel[0][0];
-    su2double s12 = 0.5 * (Grad_Vel[0][1] + Grad_Vel[1][0]);
-    su2double s13 = 0.5 * (Grad_Vel[0][2] + Grad_Vel[2][0]);
-    su2double s22 = Grad_Vel[1][1];
-    su2double s23 = 0.5 * (Grad_Vel[1][2] + Grad_Vel[2][1]);
-    su2double s33 = Grad_Vel[2][2];
+    su2double s11 = gradVel[0][0];
+    su2double s12 = 0.5 * (gradVel[0][1] + gradVel[1][0]);
+    su2double s13 = 0.5 * (gradVel[0][2] + gradVel[2][0]);
+    su2double s22 = gradVel[1][1];
+    su2double s23 = 0.5 * (gradVel[1][2] + gradVel[2][1]);
+    su2double s33 = gradVel[2][2];
 
     /*--- Components of the spin tensor (skew-symmetric) ---*/
-    su2double omega12 = 0.5 * (Grad_Vel[0][1] - Grad_Vel[1][0]);
-    su2double omega13 = 0.5 * (Grad_Vel[0][2] - Grad_Vel[2][0]);
-    su2double omega23 = 0.5 * (Grad_Vel[1][2] - Grad_Vel[2][1]);
+    su2double omega12 = 0.5 * (gradVel[0][1] - gradVel[1][0]);
+    su2double omega13 = 0.5 * (gradVel[0][2] - gradVel[2][0]);
+    su2double omega23 = 0.5 * (gradVel[1][2] - gradVel[2][1]);
 
-    /*--- Q = ||Omega|| - ||Strain|| ---*/
-    su2double Q = 2*(pow(omega12,2) + pow(omega13,2) + pow(omega23,2)) -
+    /*--- q = ||Omega|| - ||Strain|| ---*/
+    su2double q = 2*(pow(omega12,2) + pow(omega13,2) + pow(omega23,2)) -
       (pow(s11,2) + pow(s22,2) + pow(s33,2) + 2*(pow(s12,2) + pow(s13,2) + pow(s23,2)));
 
-    return Q;
+    return q;
   }
 
   /*!
@@ -324,24 +324,24 @@ protected:
    * \brief Write any additional files defined for the current solver.
    * \param[in] config - Definition of the particular problem per zone.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - The container holding all solution data.
+   * \param[in] solverContainer - The container holding all solution data.
    */
-  void WriteAdditionalFiles(CConfig *config, CGeometry *geometry, CSolver **solver_container) override;
+  void WriteAdditionalFiles(CConfig *config, CGeometry *geometry, CSolver **solverContainer) override;
 
   /*!
    * \brief Determines if the the volume output should be written.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] Iter - Current iteration index.
-   * \param[in] force_writing - boolean that forces writing of volume output
+   * \param[in] iter - Current iteration index.
+   * \param[in] forceWriting - boolean that forces writing of volume output
    * \param[in] iFile - index to the file that we need to consider for volume output
    */
-  bool WriteVolumeOutput(CConfig *config, unsigned long Iter, bool force_writing, unsigned short iFile) override;
+  bool WriteVolumeOutput(CConfig *config, unsigned long iter, bool forceWriting, unsigned short iFile) override;
   /*!
    * \brief Write the forces breakdown file
    * \param[in] config - Definition of the particular problem per zone.
-   * \param[in] flow_solver - The container holding all solution data.
+   * \param[in] flowSolver - The container holding all solution data.
    */
-  void WriteForcesBreakdown(const CConfig *config, const CSolver *flow_solver) const;
+  void WriteForcesBreakdown(const CConfig *config, const CSolver *flowSolver) const;
 
   /*!
    * \brief Set the time averaged output fields.
@@ -352,11 +352,11 @@ protected:
   /*!
    * \brief Load the time averaged output fields.
    * \param iPoint
-   * \param node_flow
-   * \param node_turb
+   * \param nodeFlow
+   * \param nodeTurb
    * \param config - Definition of the particular problem per zone.
    */
-  void LoadTimeAveragedData(unsigned long iPoint, const CVariable *node_flow, const CVariable *node_turb, const CConfig *config);
+  void LoadTimeAveragedData(unsigned long iPoint, const CVariable *nodeFlow, const CVariable *nodeTurb, const CConfig *config);
 
   /*!
    * \brief Write additional output for fixed CL mode.
@@ -368,30 +368,30 @@ protected:
    * \brief Compute the ratio of the stochastic energy backscatter to the turbulent energy dissipation.
    * \param iPoint - Index of the point.
    * \param config - Definition of the particular problem.
-   * \param node_flow - Flow solver solution.
-   * \param node_turb - Turbulence-model solver solution.
+   * \param nodeFlow - Flow solver solution.
+   * \param nodeTurb - Turbulence-model solver solution.
    * \return Stochastic energy backscatter ratio.
    */
-  inline su2double GetEnergyBackscatterRatio(unsigned long iPoint, const CConfig *config, const CVariable *node_flow, const CVariable *node_turb) {
-    const su2double rho = node_flow->GetDensity(iPoint);
-    const su2double nu_t = node_flow->GetEddyViscosity(iPoint) / rho;
-    const su2double DES_lengthscale = max(node_flow->GetDES_LengthScale(iPoint), 1e-10);
-    const su2double lesSensor = node_flow->GetLES_Mode(iPoint);
-    const su2double mag = config->GetSBSParam().SBS_Cmag;
+  inline su2double GetEnergyBackscatterRatio(unsigned long iPoint, const CConfig *config, const CVariable *nodeFlow, const CVariable *nodeTurb) {
+    const su2double rho = nodeFlow->GetDensity(iPoint);
+    const su2double nuT = nodeFlow->GetEddyViscosity(iPoint) / rho;
+    const su2double desLengthscale = max(nodeFlow->GetDESLengthScale(iPoint), 1e-10);
+    const su2double lesSensor = nodeFlow->GetLESMode(iPoint);
+    const su2double mag = config->GetSBSParam().sbsCmag;
     const su2double threshold = config->GetSBSParam().stochFdThreshold;
-    su2double strainMag = node_flow->GetStrainMag(iPoint);
-    su2double tke_estim = 0.0;
-    if (lesSensor > threshold) tke_estim = pow(nu_t/DES_lengthscale, 2);
-    const su2double csi_x = node_turb->GetSolution(iPoint, 1);
-    const su2double csi_y = node_turb->GetSolution(iPoint, 2);
-    const su2double csi_z = node_turb->GetSolution(iPoint, 3);
-    const su2double R_xy = - mag * tke_estim * csi_z;
-    const su2double R_xz = + mag * tke_estim * csi_y;
-    const su2double R_yz = - mag * tke_estim * csi_x;
-    const su2double energy_res_to_mod = nu_t * strainMag * strainMag;
-    const auto vorticity = node_flow->GetVorticity(iPoint);
-    const su2double energy_backscatter = R_xy*vorticity[2] - R_xz*vorticity[1] + R_yz*vorticity[0];
-    const su2double energy_backscatter_ratio = energy_backscatter / (energy_res_to_mod + 1e-10);
-    return energy_backscatter_ratio;
+    su2double strainMag = nodeFlow->GetStrainMag(iPoint);
+    su2double tkeEstim = 0.0;
+    if (lesSensor > threshold) tkeEstim = pow(nuT/desLengthscale, 2);
+    const su2double csiX = nodeTurb->GetSolution(iPoint, 1);
+    const su2double csiY = nodeTurb->GetSolution(iPoint, 2);
+    const su2double csiZ = nodeTurb->GetSolution(iPoint, 3);
+    const su2double rXy = - mag * tkeEstim * csiZ;
+    const su2double rXz = + mag * tkeEstim * csiY;
+    const su2double rYz = - mag * tkeEstim * csiX;
+    const su2double energyResToMod = nuT * strainMag * strainMag;
+    const auto vorticity = nodeFlow->GetVorticity(iPoint);
+    const su2double energyBackscatter = rXy*vorticity[2] - rXz*vorticity[1] + rYz*vorticity[0];
+    const su2double energyBackscatterRatio = energyBackscatter / (energyResToMod + 1e-10);
+    return energyBackscatterRatio;
   }
 };

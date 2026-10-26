@@ -71,54 +71,54 @@ class CVolumetricMovement : public CGridMovement {
 
   /*!
    * \brief Compute the shape functions for hexahedron
-   * \param[in] CoordCorners - coordinates of the cornes of the hexahedron.
+   * \param[in] coordCorners - coordinates of the cornes of the hexahedron.
    */
-  su2double GetHexa_Volume(su2double CoordCorners[8][3]) const;
+  su2double GetHexaVolume(su2double coordCorners[8][3]) const;
 
   /*!
    * \brief Compute the shape functions for hexahedron
-   * \param[in] CoordCorners - coordinates of the cornes of the hexahedron.
+   * \param[in] coordCorners - coordinates of the cornes of the hexahedron.
    */
-  su2double GetTetra_Volume(su2double CoordCorners[8][3]) const;
+  su2double GetTetraVolume(su2double coordCorners[8][3]) const;
 
   /*!
    * \brief Compute the shape functions for hexahedron
-   * \param[in] CoordCorners - coordinates of the cornes of the hexahedron.
+   * \param[in] coordCorners - coordinates of the cornes of the hexahedron.
    */
-  su2double GetPrism_Volume(su2double CoordCorners[8][3]) const;
+  su2double GetPrismVolume(su2double coordCorners[8][3]) const;
 
   /*!
    * \brief Compute the shape functions for hexahedron
-   * \param[in] CoordCorners - coordinates of the cornes of the hexahedron.
+   * \param[in] coordCorners - coordinates of the cornes of the hexahedron.
    */
-  su2double GetPyram_Volume(su2double CoordCorners[8][3]) const;
+  su2double GetPyramVolume(su2double coordCorners[8][3]) const;
 
   /*!
    * \brief Compute the shape functions for hexahedron
-   * \param[in] CoordCorners - coordinates of the cornes of the hexahedron.
+   * \param[in] coordCorners - coordinates of the cornes of the hexahedron.
    */
-  su2double GetTriangle_Area(su2double CoordCorners[8][3]) const;
+  su2double GetTriangleArea(su2double coordCorners[8][3]) const;
 
   /*!
    * \brief Compute the shape functions for hexahedron
-   * \param[in] CoordCorners - coordinates of the cornes of the hexahedron.
+   * \param[in] coordCorners - coordinates of the cornes of the hexahedron.
    */
-  su2double GetQuadrilateral_Area(su2double CoordCorners[8][3]) const;
+  su2double GetQuadrilateralArea(su2double coordCorners[8][3]) const;
 
   /*!
    * \brief Check for negative volumes (all elements) after performing grid deformation.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Screen_Output - determines if text is written to screen
+   * \param[in] screenOutput - determines if text is written to screen
    */
-  void ComputeDeforming_Element_Volume(CGeometry* geometry, su2double& MinVolume, su2double& MaxVolume,
-                                       bool Screen_Output);
+  void ComputeDeformingElementVolume(CGeometry* geometry, su2double& minVolume, su2double& maxVolume,
+                                     bool screenOutput);
 
   /*!
    * \brief Compute amount of nonconvex elements
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Screen_Output - determines if text is written to screen
+   * \param[in] screenOutput - determines if text is written to screen
    */
-  void ComputenNonconvexElements(CGeometry* geometry, bool Screen_Output);
+  void ComputenNonconvexElements(CGeometry* geometry, bool screenOutput);
 
   /*!
    * \brief Unsteady grid movement using rigid mesh rotation.
@@ -127,7 +127,7 @@ class CVolumetricMovement : public CGridMovement {
    * \param[in] iZone - Zone number in the mesh.
    * \param[in] iter - Physical time iteration number.
    */
-  void Rigid_Rotation(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
+  void RigidRotation(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
 
   /*!
    * \brief Unsteady pitching grid movement using rigid mesh motion.
@@ -136,7 +136,7 @@ class CVolumetricMovement : public CGridMovement {
    * \param[in] iZone - Zone number in the mesh.
    * \param[in] iter - Physical time iteration number.
    */
-  void Rigid_Pitching(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
+  void RigidPitching(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
 
   /*!
    * \brief Unsteady plunging grid movement using rigid mesh motion.
@@ -145,7 +145,7 @@ class CVolumetricMovement : public CGridMovement {
    * \param[in] iZone - Zone number in the mesh.
    * \param[in] iter - Physical time iteration number.
    */
-  void Rigid_Plunging(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
+  void RigidPlunging(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
 
   /*!
    * \brief Unsteady translational grid movement using rigid mesh motion.
@@ -154,58 +154,58 @@ class CVolumetricMovement : public CGridMovement {
    * \param[in] iZone - Zone number in the mesh.
    * \param[in] iter - Physical time iteration number.
    */
-  void Rigid_Translation(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
+  void RigidTranslation(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
 
   /*!
    * \brief Scale the volume grid by a multiplicative factor.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
+   * \param[in] updateGeo - Update geometry.
    */
-  void SetVolume_Scaling(CGeometry* geometry, CConfig* config, bool UpdateGeo);
+  void SetVolumeScaling(CGeometry* geometry, CConfig* config, bool updateGeo);
 
   /*!
    * \brief Translate the volume grid by a specified displacement vector.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
+   * \param[in] updateGeo - Update geometry.
    */
-  void SetVolume_Translation(CGeometry* geometry, CConfig* config, bool UpdateGeo);
+  void SetVolumeTranslation(CGeometry* geometry, CConfig* config, bool updateGeo);
 
   /*!
    * \brief Rotate the volume grid around a specified axis and angle.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
+   * \param[in] updateGeo - Update geometry.
    */
-  void SetVolume_Rotation(CGeometry* geometry, CConfig* config, bool UpdateGeo);
+  void SetVolumeRotation(CGeometry* geometry, CConfig* config, bool updateGeo);
 
   /*!
    * \brief Grid deformation using the spring analogy method.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
-   * \param[in] Derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
+   * \param[in] updateGeo - Update geometry.
+   * \param[in] derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
    */
-  inline virtual void SetVolume_Deformation(CGeometry* geometry, CConfig* config, bool UpdateGeo,
-                                            bool Derivative = false, bool ForwardProjectionDerivative = false){};
+  inline virtual void SetVolumeDeformation(CGeometry* geometry, CConfig* config, bool updateGeo,
+                                           bool derivative = false, bool forwardProjectionDerivative = false){};
 
   /*!
    * \brief Grid deformation using the spring analogy method.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
-   * \param[in] Derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
+   * \param[in] updateGeo - Update geometry.
+   * \param[in] derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
    */
-  inline virtual void SetVolume_Deformation_Elas(CGeometry* geometry, CConfig* config, bool UpdateGeo,
-                                                 bool screen_output, bool Derivative = false) {}
+  inline virtual void SetVolumeDeformationElas(CGeometry* geometry, CConfig* config, bool updateGeo, bool screenOutput,
+                                               bool derivative = false) {}
 
   /*!
    * \brief Set the boundary dependencies in the mesh side of the problem
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  inline virtual void Boundary_Dependencies(CGeometry** geometry, CConfig* config) {}
+  inline virtual void BoundaryDependencies(CGeometry** geometry, CConfig* config) {}
 
   /*!
    * \brief Returns true if a marker should be deformed.
@@ -216,11 +216,11 @@ class CVolumetricMovement : public CGridMovement {
     /*--- Get the SU2 module. SU2_CFD will use this routine for dynamically
      deforming meshes (MARKER_MOVING), while SU2_DEF will use it for deforming
      meshes after imposing design variable surface deformations (DV_MARKER). ---*/
-    const auto KindSU2 = config->GetKind_SU2();
-    const bool cfd = KindSU2 == SU2_COMPONENT::SU2_CFD;
-    const bool defDot = KindSU2 == SU2_COMPONENT::SU2_DEF || KindSU2 == SU2_COMPONENT::SU2_DOT;
-    const bool dvMarker = config->GetMarker_All_DV(iMarker) == YES;
-    const bool moving = config->GetMarker_All_Moving(iMarker) == YES;
+    const auto kindSU2 = config->GetKindSU2();
+    const bool cfd = kindSU2 == Su2Component::SU2_CFD;
+    const bool defDot = kindSU2 == Su2Component::SU2_DEF || kindSU2 == Su2Component::SU2_DOT;
+    const bool dvMarker = config->GetMarkerAllDV(iMarker) == YES;
+    const bool moving = config->GetMarkerAllMoving(iMarker) == YES;
     return (cfd && ((config->GetDirectDiff() == D_DESIGN && dvMarker) || moving)) || (defDot && dvMarker);
   }
 };

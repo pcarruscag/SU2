@@ -40,7 +40,7 @@
 class CTurbSolver : public CScalarSolver<CTurbVariable> {
 protected:
 
-  vector<su2activematrix> Inlet_TurbVars;  /*!< \brief Turbulence variables at inlet profiles */
+  vector<su2activematrix> inletTurbVars;  /*!< \brief Turbulence variables at inlet profiles */
 
 public:
   /*!
@@ -52,79 +52,79 @@ public:
    * \brief Constructor of the class.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] flow_solver - Flow solver the boundary ghost states mirror.
+   * \param[in] flowSolver - Flow solver the boundary ghost states mirror.
    */
-  CTurbSolver(CGeometry* geometry, CConfig *config, const CSolver* flow_solver, bool conservative);
+  CTurbSolver(CGeometry* geometry, CConfig *config, const CSolver* flowSolver, bool conservative);
 
 
   /*!
    * \brief Impose via the residual the Euler wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_TurboRiemann(CGeometry *geometry,
-                       CSolver **solver_container,
-                       CNumerics *conv_numerics,
-                       CNumerics *visc_numerics,
+  void BCTurboRiemann(CGeometry *geometry,
+                       CSolver **solverContainer,
+                       CNumerics *convNumerics,
+                       CNumerics *viscNumerics,
                        CConfig *config,
-                       unsigned short val_marker) final;
+                       unsigned short marker) final;
 
   /*!
    * \brief Impose via the residual the Euler wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Giles(CGeometry *geometry,
-                CSolver **solver_container,
-                CNumerics *conv_numerics,
-                CNumerics *visc_numerics,
+  void BCGiles(CGeometry *geometry,
+                CSolver **solverContainer,
+                CNumerics *convNumerics,
+                CNumerics *viscNumerics,
                 CConfig *config,
-                unsigned short val_marker) final;
+                unsigned short marker) final;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int val_iter, bool val_update_geo) override;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) override;
 
   /*!
    * \brief Impose fixed values to turbulence quantities.
    * \details Turbulence quantities are set to far-field values in an upstream half-plane
    * in order to keep them from decaying.
    */
-  void Impose_Fixed_Values(const CGeometry *geometry, const CConfig *config) final;
+  void ImposeFixedValues(const CGeometry *geometry, const CConfig *config) final;
 
   /*!
    * \brief Set custom turbulence variables at the vertex of an inlet.
    * \param[in] iMarker - Marker identifier.
    * \param[in] iVertex - Vertex identifier.
    * \param[in] iDim - Index of the turbulence variable (i.e. k is 0 in SST)
-   * \param[in] val_turb_var - Value of the turbulence variable to be used.
+   * \param[in] turbVar - Value of the turbulence variable to be used.
    */
-  inline void SetInlet_TurbVar(unsigned short val_marker,
-                               unsigned long val_vertex,
-                               unsigned short val_dim,
-                               su2double val_turb_var) final {
+  inline void SetInletTurbVar(unsigned short marker,
+                               unsigned long vertex,
+                               unsigned short dim,
+                               su2double turbVar) final {
     /*--- Since this call can be accessed indirectly using python, do some error
      * checking to prevent segmentation faults ---*/
-    if (val_marker >= nMarker)
+    if (marker >= nMarker)
       SU2_MPI::Error("Out-of-bounds marker index used on inlet.", CURRENT_FUNCTION);
-    else if (val_vertex >= nVertex[val_marker])
+    else if (vertex >= nVertex[marker])
       SU2_MPI::Error("Out-of-bounds vertex index used on inlet.", CURRENT_FUNCTION);
-    else if (val_dim >= nVar)
+    else if (dim >= nVar)
       SU2_MPI::Error("Out-of-bounds index used for inlet turbulence variable.", CURRENT_FUNCTION);
     else
-      Inlet_TurbVars[val_marker][val_vertex][val_dim] = val_turb_var;
+      inletTurbVars[marker][vertex][dim] = turbVar;
   }
 
   /*!
@@ -140,5 +140,5 @@ public:
    * a nonlinear iteration for stability.
    * \param[in] allowableRatio - Maximum percentage update in variable per iteration.
    */
-  void ComputeUnderRelaxationFactorHelper(CSolver** solver_container, su2double allowableRatio);
+  void ComputeUnderRelaxationFactorHelper(CSolver** solverContainer, su2double allowableRatio);
 };

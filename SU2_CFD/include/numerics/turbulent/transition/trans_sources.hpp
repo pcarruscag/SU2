@@ -36,53 +36,53 @@
  * \author S. Kang.
  */
 template <class FlowIndices>
-class CSourcePieceWise_TransLM final : public CNumerics {
+class CSourcePieceWiseTransLM final : public CNumerics {
  private:
   const FlowIndices idx; /*!< \brief Object to manage the access to the flow primitives. */
 
-  const LM_ParsedOptions options;
+  const LMParsedOptions options;
 
   /*--- LM Closure constants ---*/
-  const su2double c_e1 = 1.0;
-  const su2double c_a1 = 2.0;
-  const su2double c_e2 = 50.0;
-  const su2double c_a2 = 0.06;
+  const su2double cE1 = 1.0;
+  const su2double cA1 = 2.0;
+  const su2double cE2 = 50.0;
+  const su2double cA2 = 0.06;
   const su2double sigmaf = 1.0;
   const su2double s1 = 2.0;
-  const su2double c_theta = 0.03;
-  const su2double c_CF = 0.6;
+  const su2double cTheta = 0.03;
+  const su2double cCF = 0.6;
   const su2double sigmat = 2.0;
 
-  TURB_FAMILY TurbFamily;
+  TurbFamily turbFamily;
   su2double hRoughness;
 
-  su2double IntermittencySep = 1.0;
-  su2double IntermittencyEff = 1.0;
+  su2double intermittencySep = 1.0;
+  su2double intermittencyEff = 1.0;
 
-  su2double Residual[2];
-  su2double* Jacobian_i[2];
-  su2double Jacobian_Buffer[4];  // Static storage for the Jacobian (which needs to be pointer for return type).
+  su2double residual[2];
+  su2double* jacobianI[2];
+  su2double jacobianBuffer[4];  // Static storage for the Jacobian (which needs to be pointer for return type).
 
-  TransLMCorrelations TransCorrelations;
+  TransLMCorrelations transCorrelations;
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourcePieceWise_TransLM(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config)
-      : CNumerics(val_nDim, 2, config), idx(val_nDim, config->GetnSpecies()), options(config->GetLMParsedOptions()){
+  CSourcePieceWiseTransLM(unsigned short valNDim, unsigned short valNVar, const CConfig* config)
+      : CNumerics(valNDim, 2, config), idx(valNDim, config->GetnSpecies()), options(config->GetLMParsedOptions()){
     /*--- "Allocate" the Jacobian using the static buffer. ---*/
-    Jacobian_i[0] = Jacobian_Buffer;
-    Jacobian_i[1] = Jacobian_Buffer + 2;
+    jacobianI[0] = jacobianBuffer;
+    jacobianI[1] = jacobianBuffer + 2;
 
-    TurbFamily = TurbModelFamily(config->GetKind_Turb_Model());
+    turbFamily = TurbModelFamily(config->GetKindTurbModel());
 
     hRoughness = config->GethRoughness();
 
-    TransCorrelations.SetOptions(options);
+    transCorrelations.SetOptions(options);
 
   }
 
@@ -95,231 +95,231 @@ class CSourcePieceWise_TransLM final : public CNumerics {
     /*--- ScalarVar[0] = k, ScalarVar[0] = w, TransVar[0] = gamma, and TransVar[0] = ReThetaT ---*/
     /*--- dU/dx = PrimVar_Grad[1][0] ---*/
     AD::StartPreacc();
-    AD::SetPreaccIn(StrainMag_i);
-    AD::SetPreaccIn(ScalarVar_i, nVar);
-    AD::SetPreaccIn(ScalarVar_Grad_i, nVar, nDim);
-    AD::SetPreaccIn(TransVar_i, nVar);
-    AD::SetPreaccIn(TransVar_Grad_i, nVar, nDim);
-    AD::SetPreaccIn(Volume);
-    AD::SetPreaccIn(dist_i);
-    AD::SetPreaccIn(&V_i[idx.Velocity()], nDim);
-    AD::SetPreaccIn(PrimVar_Grad_i, nDim + idx.Velocity(), nDim);
-    AD::SetPreaccIn(Vorticity_i, 3);
+    AD::SetPreaccIn(strainMagI);
+    AD::SetPreaccIn(scalarVarI, nVar);
+    AD::SetPreaccIn(scalarVarGradI, nVar, nDim);
+    AD::SetPreaccIn(transVarI, nVar);
+    AD::SetPreaccIn(transVarGradI, nVar, nDim);
+    AD::SetPreaccIn(volume);
+    AD::SetPreaccIn(distI);
+    AD::SetPreaccIn(&vI[idx.Velocity()], nDim);
+    AD::SetPreaccIn(primVarGradI, nDim + idx.Velocity(), nDim);
+    AD::SetPreaccIn(vorticityI, 3);
 
-    su2double VorticityMag =
-        sqrt(Vorticity_i[0] * Vorticity_i[0] + Vorticity_i[1] * Vorticity_i[1] + Vorticity_i[2] * Vorticity_i[2]);
+    su2double vorticityMag =
+        sqrt(vorticityI[0] * vorticityI[0] + vorticityI[1] * vorticityI[1] + vorticityI[2] * vorticityI[2]);
 
-    const su2double vel_u = V_i[idx.Velocity()];
-    const su2double vel_v = V_i[1 + idx.Velocity()];
-    const su2double vel_w = (nDim == 3) ? V_i[2 + idx.Velocity()] : 0.0;
+    const su2double velU = vI[idx.Velocity()];
+    const su2double velV = vI[1 + idx.Velocity()];
+    const su2double velW = (nDim == 3) ? vI[2 + idx.Velocity()] : 0.0;
 
-    const su2double Velocity_Mag = sqrt(vel_u * vel_u + vel_v * vel_v + vel_w * vel_w);
+    const su2double velocityMag = sqrt(velU * velU + velV * velV + velW * velW);
 
-    AD::SetPreaccIn(V_i[idx.Density()], V_i[idx.LaminarViscosity()], V_i[idx.EddyViscosity()]);
+    AD::SetPreaccIn(vI[idx.Density()], vI[idx.LaminarViscosity()], vI[idx.EddyViscosity()]);
 
-    Density_i = V_i[idx.Density()];
-    Laminar_Viscosity_i = V_i[idx.LaminarViscosity()];
-    Eddy_Viscosity_i = V_i[idx.EddyViscosity()];
+    densityI = vI[idx.Density()];
+    laminarViscosityI = vI[idx.LaminarViscosity()];
+    eddyViscosityI = vI[idx.EddyViscosity()];
 
-    Residual[0] = 0.0;
-    Residual[1] = 0.0;
-    Jacobian_i[0][0] = 0.0;
-    Jacobian_i[0][1] = 0.0;
-    Jacobian_i[1][0] = 0.0;
-    Jacobian_i[1][1] = 0.0;
+    residual[0] = 0.0;
+    residual[1] = 0.0;
+    jacobianI[0][0] = 0.0;
+    jacobianI[0][1] = 0.0;
+    jacobianI[1][0] = 0.0;
+    jacobianI[1][1] = 0.0;
 
-    if (dist_i > 1e-10) {
-      su2double Tu = 1.0;
-      if (TurbFamily == TURB_FAMILY::KW) Tu = max(100.0 * sqrt(2.0 * ScalarVar_i[0] / 3.0) / Velocity_Mag, 0.027);
-      if (TurbFamily == TURB_FAMILY::SA) Tu = config->GetTurbulenceIntensity_FreeStream() * 100;
+    if (distI > 1e-10) {
+      su2double tu = 1.0;
+      if (turbFamily == TurbFamily::KW) tu = max(100.0 * sqrt(2.0 * scalarVarI[0] / 3.0) / velocityMag, 0.027);
+      if (turbFamily == TurbFamily::SA) tu = config->GetTurbulenceIntensityFreeStream() * 100;
 
       /*--- Corr_RetC correlation*/
-      const su2double Corr_Rec = TransCorrelations.ReThetaC_Correlations(Tu, TransVar_i[1]);
+      const su2double corrRec = transCorrelations.ReThetaCCorrelations(tu, transVarI[1]);
 
-      /*--- F_length correlation*/
-      const su2double Corr_F_length = TransCorrelations.FLength_Correlations(Tu, TransVar_i[1]);
+      /*--- fLength correlation*/
+      const su2double corrFLength = transCorrelations.FLengthCorrelations(tu, transVarI[1]);
 
-      /*--- F_length ---*/
-      su2double F_length = 0.0;
-      if (TurbFamily == TURB_FAMILY::KW) {
-        const su2double r_omega = Density_i * dist_i * dist_i * ScalarVar_i[1] / Laminar_Viscosity_i;
-        const su2double f_sub = exp(-pow(r_omega / 200.0, 2));
-        F_length = Corr_F_length * (1. - f_sub) + 40.0 * f_sub;
+      /*--- fLength ---*/
+      su2double fLength = 0.0;
+      if (turbFamily == TurbFamily::KW) {
+        const su2double rOmega = densityI * distI * distI * scalarVarI[1] / laminarViscosityI;
+        const su2double fSub = exp(-pow(rOmega / 200.0, 2));
+        fLength = corrFLength * (1. - fSub) + 40.0 * fSub;
       }
-      if (TurbFamily == TURB_FAMILY::SA) F_length = Corr_F_length;
+      if (turbFamily == TurbFamily::SA) fLength = corrFLength;
 
-      /*--- F_onset ---*/
-      su2double R_t = 1.0;
-      if (TurbFamily == TURB_FAMILY::KW) R_t = Density_i * ScalarVar_i[0] / Laminar_Viscosity_i / ScalarVar_i[1];
-      if (TurbFamily == TURB_FAMILY::SA) R_t = Eddy_Viscosity_i / Laminar_Viscosity_i;
+      /*--- fOnset ---*/
+      su2double rT = 1.0;
+      if (turbFamily == TurbFamily::KW) rT = densityI * scalarVarI[0] / laminarViscosityI / scalarVarI[1];
+      if (turbFamily == TurbFamily::SA) rT = eddyViscosityI / laminarViscosityI;
 
-      const su2double Re_v = Density_i * dist_i * dist_i * StrainMag_i / Laminar_Viscosity_i;
-      const su2double F_onset1 = Re_v / (2.193 * Corr_Rec);
-      su2double F_onset2 = 1.0;
-      su2double F_onset3 = 1.0;
-      if (TurbFamily == TURB_FAMILY::KW) {
-        F_onset2 = min(max(F_onset1, pow(F_onset1, 4.0)), 2.0);
-        F_onset3 = max(1.0 - pow(R_t / 2.5, 3.0), 0.0);
+      const su2double reV = densityI * distI * distI * strainMagI / laminarViscosityI;
+      const su2double fOnset1 = reV / (2.193 * corrRec);
+      su2double fOnset2 = 1.0;
+      su2double fOnset3 = 1.0;
+      if (turbFamily == TurbFamily::KW) {
+        fOnset2 = min(max(fOnset1, pow(fOnset1, 4.0)), 2.0);
+        fOnset3 = max(1.0 - pow(rT / 2.5, 3.0), 0.0);
       }
-      if (TurbFamily == TURB_FAMILY::SA) {
-        F_onset2 = min(max(F_onset1, pow(F_onset1, 4.0)), 4.0);
-        F_onset3 = max(2.0 - pow(R_t / 2.5, 3.0), 0.0);
+      if (turbFamily == TurbFamily::SA) {
+        fOnset2 = min(max(fOnset1, pow(fOnset1, 4.0)), 4.0);
+        fOnset3 = max(2.0 - pow(rT / 2.5, 3.0), 0.0);
       }
-      const su2double F_onset = max(F_onset2 - F_onset3, 0.0);
+      const su2double fOnset = max(fOnset2 - fOnset3, 0.0);
 
       /*-- Gradient of velocity magnitude ---*/
 
-      su2double dU_dx = 0.5 / Velocity_Mag * (2. * vel_u * PrimVar_Grad_i[1][0] + 2. * vel_v * PrimVar_Grad_i[2][0]);
-      if (nDim == 3) dU_dx += 0.5 / Velocity_Mag * (2. * vel_w * PrimVar_Grad_i[3][0]);
+      su2double dUDx = 0.5 / velocityMag * (2. * velU * primVarGradI[1][0] + 2. * velV * primVarGradI[2][0]);
+      if (nDim == 3) dUDx += 0.5 / velocityMag * (2. * velW * primVarGradI[3][0]);
 
-      su2double dU_dy = 0.5 / Velocity_Mag * (2. * vel_u * PrimVar_Grad_i[1][1] + 2. * vel_v * PrimVar_Grad_i[2][1]);
-      if (nDim == 3) dU_dy += 0.5 / Velocity_Mag * (2. * vel_w * PrimVar_Grad_i[3][1]);
+      su2double dUDy = 0.5 / velocityMag * (2. * velU * primVarGradI[1][1] + 2. * velV * primVarGradI[2][1]);
+      if (nDim == 3) dUDy += 0.5 / velocityMag * (2. * velW * primVarGradI[3][1]);
 
-      su2double dU_dz = 0.0;
+      su2double dUDz = 0.0;
       if (nDim == 3)
-        dU_dz =
-            0.5 / Velocity_Mag *
-            (2. * vel_u * PrimVar_Grad_i[1][2] + 2. * vel_v * PrimVar_Grad_i[2][2] + 2. * vel_w * PrimVar_Grad_i[3][2]);
+        dUDz =
+            0.5 / velocityMag *
+            (2. * velU * primVarGradI[1][2] + 2. * velV * primVarGradI[2][2] + 2. * velW * primVarGradI[3][2]);
 
-      su2double du_ds = vel_u / Velocity_Mag * dU_dx + vel_v / Velocity_Mag * dU_dy;
-      if (nDim == 3) du_ds += vel_w / Velocity_Mag * dU_dz;
+      su2double duDs = velU / velocityMag * dUDx + velV / velocityMag * dUDy;
+      if (nDim == 3) duDs += velW / velocityMag * dUDz;
 
-      /*-- Calculate blending function f_theta --*/
-      su2double time_scale = 500.0 * Laminar_Viscosity_i / Density_i / Velocity_Mag / Velocity_Mag;
-      if (options.LM2015)
-        time_scale = min(time_scale,
-                         Density_i * LocalGridLength_i * LocalGridLength_i / (Laminar_Viscosity_i + Eddy_Viscosity_i));
-      const su2double theta_bl = TransVar_i[1] * Laminar_Viscosity_i / Density_i / Velocity_Mag;
-      const su2double delta_bl = 7.5 * theta_bl;
-      const su2double delta = 50.0 * VorticityMag * dist_i / Velocity_Mag * delta_bl + 1e-20;
+      /*-- Calculate blending function fTheta --*/
+      su2double timeScale = 500.0 * laminarViscosityI / densityI / velocityMag / velocityMag;
+      if (options.lm2015)
+        timeScale = min(timeScale,
+                         densityI * localGridLengthI * localGridLengthI / (laminarViscosityI + eddyViscosityI));
+      const su2double thetaBl = transVarI[1] * laminarViscosityI / densityI / velocityMag;
+      const su2double deltaBl = 7.5 * thetaBl;
+      const su2double delta = 50.0 * vorticityMag * distI / velocityMag * deltaBl + 1e-20;
 
-      su2double f_wake = 0.0;
-      if (TurbFamily == TURB_FAMILY::KW) {
-        const su2double re_omega = Density_i * ScalarVar_i[1] * dist_i * dist_i / Laminar_Viscosity_i;
-        f_wake = exp(-pow(re_omega / (1.0e+05), 2));
+      su2double fWake = 0.0;
+      if (turbFamily == TurbFamily::KW) {
+        const su2double reOmega = densityI * scalarVarI[1] * distI * distI / laminarViscosityI;
+        fWake = exp(-pow(reOmega / (1.0e+05), 2));
       }
-      if (TurbFamily == TURB_FAMILY::SA) f_wake = 1.0;
+      if (turbFamily == TurbFamily::SA) fWake = 1.0;
 
-      const su2double var1 = (TransVar_i[0] - 1.0 / c_e2) / (1.0 - 1.0 / c_e2);
+      const su2double var1 = (transVarI[0] - 1.0 / cE2) / (1.0 - 1.0 / cE2);
       const su2double var2 = 1.0 - pow(var1, 2.0);
-      const su2double f_theta = min(max(f_wake * exp(-pow(dist_i / delta, 4)), var2), 1.0);
-      const su2double f_turb = exp(-pow(R_t / 4, 4));
+      const su2double fTheta = min(max(fWake * exp(-pow(distI / delta, 4)), var2), 1.0);
+      const su2double fTurb = exp(-pow(rT / 4, 4));
 
-      su2double f_theta_2 = 0.0;
-      if (options.LM2015)
-        f_theta_2 = min(f_wake * exp(-pow(dist_i / delta, 4.0)), 1.0);
+      su2double fTheta2 = 0.0;
+      if (options.lm2015)
+        fTheta2 = min(fWake * exp(-pow(distI / delta, 4.0)), 1.0);
 
-      /*--- Corr_Ret correlation*/
-      const su2double Corr_Ret_lim = 20.0;
-      su2double f_lambda = 1.0;
+      /*--- corrRet correlation*/
+      const su2double corrRetLim = 20.0;
+      su2double fLambda = 1.0;
 
-      su2double Retheta_Error = 200.0, Retheta_old = 0.0;
+      su2double rethetaError = 200.0, rethetaOld = 0.0;
       su2double lambda = 0.0;
-      su2double Corr_Ret = 20.0;
+      su2double corrRet = 20.0;
 
       for (int iter = 0; iter < 100; iter++) {
-        su2double theta = Corr_Ret * Laminar_Viscosity_i / Density_i / Velocity_Mag;
-        lambda = Density_i * theta * theta / Laminar_Viscosity_i * du_ds;
+        su2double theta = corrRet * laminarViscosityI / densityI / velocityMag;
+        lambda = densityI * theta * theta / laminarViscosityI * duDs;
         lambda = min(max(-0.1, lambda), 0.1);
 
         if (lambda <= 0.0) {
-          f_lambda = 1. - (-12.986 * lambda - 123.66 * lambda * lambda - 405.689 * lambda * lambda * lambda) *
-                              exp(-pow(Tu / 1.5, 1.5));
+          fLambda = 1. - (-12.986 * lambda - 123.66 * lambda * lambda - 405.689 * lambda * lambda * lambda) *
+                              exp(-pow(tu / 1.5, 1.5));
         } else {
-          f_lambda = 1. + 0.275 * (1. - exp(-35. * lambda)) * exp(-Tu / 0.5);
+          fLambda = 1. + 0.275 * (1. - exp(-35. * lambda)) * exp(-tu / 0.5);
         }
 
-        if (Tu <= 1.3) {
-          Corr_Ret = f_lambda * (1173.51 - 589.428 * Tu + 0.2196 / Tu / Tu);
+        if (tu <= 1.3) {
+          corrRet = fLambda * (1173.51 - 589.428 * tu + 0.2196 / tu / tu);
         } else {
-          Corr_Ret = 331.5 * f_lambda * pow(Tu - 0.5658, -0.671);
+          corrRet = 331.5 * fLambda * pow(tu - 0.5658, -0.671);
         }
-        Corr_Ret = max(Corr_Ret, Corr_Ret_lim);
+        corrRet = max(corrRet, corrRetLim);
 
-        Retheta_Error = fabs(Retheta_old - Corr_Ret) / Retheta_old;
+        rethetaError = fabs(rethetaOld - corrRet) / rethetaOld;
 
-        if (Retheta_Error < 0.0000001) {
+        if (rethetaError < 0.0000001) {
           break;
         }
 
-        Retheta_old = Corr_Ret;
+        rethetaOld = corrRet;
       }
 
       /*-- Corr_RetT_SCF Correlations--*/
-      su2double ReThetat_SCF = 0.0;
-      if (options.LM2015) {
-        su2double VelocityNormalized[3];
-        VelocityNormalized[0] = vel_u / Velocity_Mag;
-        VelocityNormalized[1] = vel_v / Velocity_Mag;
-        if (nDim == 3) VelocityNormalized[2] = vel_w / Velocity_Mag;
+      su2double reThetatSCF = 0.0;
+      if (options.lm2015) {
+        su2double velocityNormalized[3];
+        velocityNormalized[0] = velU / velocityMag;
+        velocityNormalized[1] = velV / velocityMag;
+        if (nDim == 3) velocityNormalized[2] = velW / velocityMag;
 
-        su2double StreamwiseVort = 0.0;
+        su2double streamwiseVort = 0.0;
         for (auto iDim = 0u; iDim < nDim; iDim++) {
-          StreamwiseVort += VelocityNormalized[iDim] * Vorticity_i[iDim];
+          streamwiseVort += velocityNormalized[iDim] * vorticityI[iDim];
         }
-        StreamwiseVort = abs(StreamwiseVort);
+        streamwiseVort = abs(streamwiseVort);
 
-        const su2double H_CF = StreamwiseVort * dist_i / Velocity_Mag;
-        const su2double DeltaH_CF = H_CF * (1.0 + min(Eddy_Viscosity_i / Laminar_Viscosity_i, 0.4));
-        const su2double DeltaH_CF_Minus = max(-1.0 * (0.1066 - DeltaH_CF), 0.0);
-        const su2double DeltaH_CF_Plus = max(0.1066 - DeltaH_CF, 0.0);
-        const su2double fDeltaH_CF_Minus = 75.0 * tanh(DeltaH_CF_Minus / 0.0125);
-        const su2double fDeltaH_CF_Plus = 6200 * DeltaH_CF_Plus + 50000 * DeltaH_CF_Plus * DeltaH_CF_Plus;
+        const su2double hCf = streamwiseVort * distI / velocityMag;
+        const su2double deltaHCF = hCf * (1.0 + min(eddyViscosityI / laminarViscosityI, 0.4));
+        const su2double deltaHCFMinus = max(-1.0 * (0.1066 - deltaHCF), 0.0);
+        const su2double deltaHCFPlus = max(0.1066 - deltaHCF, 0.0);
+        const su2double fDeltaHCFMinus = 75.0 * tanh(deltaHCFMinus / 0.0125);
+        const su2double fDeltaHCFPlus = 6200 * deltaHCFPlus + 50000 * deltaHCFPlus * deltaHCFPlus;
 
         const su2double toll = 1e-5;
         su2double error = toll + 1.0;
-        su2double thetat_SCF = 0.0;
-        su2double rethetat_SCF_old = 20.0;
+        su2double thetatSCF = 0.0;
+        su2double rethetatSCFOld = 20.0;
         const int nMax = 100;
 
         int iter;
         for (iter = 0; iter < nMax && error > toll; iter++) {
-          thetat_SCF = rethetat_SCF_old * Laminar_Viscosity_i / (Density_i * (Velocity_Mag / 0.82));
-          thetat_SCF = max(1e-20, thetat_SCF);
+          thetatSCF = rethetatSCFOld * laminarViscosityI / (densityI * (velocityMag / 0.82));
+          thetatSCF = max(1e-20, thetatSCF);
 
-          ReThetat_SCF = -35.088 * log(hRoughness / thetat_SCF) + 319.51 + fDeltaH_CF_Plus - fDeltaH_CF_Minus;
+          reThetatSCF = -35.088 * log(hRoughness / thetatSCF) + 319.51 + fDeltaHCFPlus - fDeltaHCFMinus;
 
-          error = abs(ReThetat_SCF - rethetat_SCF_old) / rethetat_SCF_old;
+          error = abs(reThetatSCF - rethetatSCFOld) / rethetatSCFOld;
 
-          rethetat_SCF_old = ReThetat_SCF;
+          rethetatSCFOld = reThetatSCF;
         }
       }
 
       /*-- production term of Intermeittency(Gamma) --*/
-      const su2double Pg =
-          F_length * c_a1 * Density_i * StrainMag_i * sqrt(F_onset * TransVar_i[0]) * (1.0 - c_e1 * TransVar_i[0]);
+      const su2double pg =
+          fLength * cA1 * densityI * strainMagI * sqrt(fOnset * transVarI[0]) * (1.0 - cE1 * transVarI[0]);
 
       /*-- destruction term of Intermeittency(Gamma) --*/
-      const su2double Dg = c_a2 * Density_i * VorticityMag * TransVar_i[0] * f_turb * (c_e2 * TransVar_i[0] - 1.0);
+      const su2double dg = cA2 * densityI * vorticityMag * transVarI[0] * fTurb * (cE2 * transVarI[0] - 1.0);
 
       /*-- production term of ReThetaT --*/
-      const su2double PRethetat = c_theta * Density_i / time_scale * (Corr_Ret - TransVar_i[1]) * (1.0 - f_theta);
+      const su2double pRethetat = cTheta * densityI / timeScale * (corrRet - transVarI[1]) * (1.0 - fTheta);
 
       /*-- destruction term of ReThetaT --*/
       // It should not be with the minus sign but I put for consistency
-      su2double DRethetat = 0.0;
-      if (options.LM2015)
-        DRethetat = -c_theta * (Density_i / time_scale) * c_CF * min(ReThetat_SCF - TransVar_i[1], 0.0) * f_theta_2;
+      su2double dRethetat = 0.0;
+      if (options.lm2015)
+        dRethetat = -cTheta * (densityI / timeScale) * cCF * min(reThetatSCF - transVarI[1], 0.0) * fTheta2;
 
       /*--- Source ---*/
-      Residual[0] += (Pg - Dg) * Volume;
-      Residual[1] += (PRethetat - DRethetat) * Volume;
+      residual[0] += (pg - dg) * volume;
+      residual[1] += (pRethetat - dRethetat) * volume;
 
       /*--- Implicit part ---*/
-      Jacobian_i[0][0] = (F_length * c_a1 * StrainMag_i * sqrt(F_onset) *
-                              (0.5 * pow(TransVar_i[0], -0.5) - 1.5 * c_e1 * pow(TransVar_i[0], 0.5)) -
-                          c_a2 * VorticityMag * f_turb * (2.0 * c_e2 * TransVar_i[0] - 1.0)) *
-                         Volume;
-      Jacobian_i[0][1] = 0.0;
-      Jacobian_i[1][0] = 0.0;
-      Jacobian_i[1][1] = -c_theta / time_scale * (1.0 - f_theta) * Volume;
-      if (options.LM2015 && ReThetat_SCF - TransVar_i[1] < 0)
-        Jacobian_i[1][1] += (c_theta / time_scale) * c_CF * f_theta_2 * Volume;
+      jacobianI[0][0] = (fLength * cA1 * strainMagI * sqrt(fOnset) *
+                              (0.5 * pow(transVarI[0], -0.5) - 1.5 * cE1 * pow(transVarI[0], 0.5)) -
+                          cA2 * vorticityMag * fTurb * (2.0 * cE2 * transVarI[0] - 1.0)) *
+                         volume;
+      jacobianI[0][1] = 0.0;
+      jacobianI[1][0] = 0.0;
+      jacobianI[1][1] = -cTheta / timeScale * (1.0 - fTheta) * volume;
+      if (options.lm2015 && reThetatSCF - transVarI[1] < 0)
+        jacobianI[1][1] += (cTheta / timeScale) * cCF * fTheta2 * volume;
     }
 
-    AD::SetPreaccOut(Residual, nVar);
+    AD::SetPreaccOut(residual, nVar);
     AD::EndPreacc();
 
-    return ResidualType<>(Residual, Jacobian_i, nullptr);
+    return ResidualType<>(residual, jacobianI, nullptr);
   }
 };

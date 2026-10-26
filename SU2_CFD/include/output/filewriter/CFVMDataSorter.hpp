@@ -34,7 +34,7 @@ class CFVMDataSorter final: public CParallelDataSorter{
 
 private:
 
-  vector<int> Local_Halo; //!< Array containing the flag whether a point is a halo node
+  vector<int> localHalo; //!< Array containing the flag whether a point is a halo node
 
 public:
   /*!
@@ -49,9 +49,9 @@ public:
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] val_sort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
+   * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) override;
+  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
 
   /*!
    * \brief Get the global index of a point.
@@ -67,7 +67,7 @@ public:
    * \param[in] iPoint - ID of the point
    * \return <TRUE> if the point is a halo node.
    */
-  bool GetHalo(unsigned long iPoint) const {return Local_Halo[iPoint];}
+  bool GetHalo(unsigned long iPoint) const {return localHalo[iPoint];}
 
 private:
 
@@ -82,9 +82,9 @@ private:
    * \brief Sort the connectivity for a single volume element type into a linear partitioning across all processors.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Elem_Type - VTK index of the element type being merged.
-   * \param[in] val_sort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
+   * \param[in] elemType - VTK index of the element type being merged.
+   * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  void SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type, bool val_sort);
+  void SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType, bool valSort);
 
 };

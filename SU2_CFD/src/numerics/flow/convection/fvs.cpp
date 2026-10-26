@@ -28,155 +28,155 @@
 #include "../../../../include/numerics/flow/convection/fvs.hpp"
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CUpwMSW_Flow::CUpwMSW_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) :
-  CNumerics(val_nDim, val_nVar, config),
-  alpha(config->GetMSW_Alpha()),
-  dynamic_grid(config->GetDynamic_Grid()) {
+CUpwMSWFlow::CUpwMSWFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) :
+  CNumerics(valNDim, valNVar, config),
+  alpha(config->GetMSWAlpha()),
+  dynamicGrid(config->GetDynamicGrid()) {
 
   /*--- Allocate arrays ---*/
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = &buf_Jacobian_i[iVar * MAXNVAR];
-    Jacobian_j[iVar] = &buf_Jacobian_j[iVar * MAXNVAR];
+    jacobianI[iVar] = &bufJacobianI[iVar * MAXNVAR];
+    jacobianJ[iVar] = &bufJacobianJ[iVar * MAXNVAR];
   }
 }
 
-CNumerics::ResidualType<> CUpwMSW_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CUpwMSWFlow::ComputeResidual(const CConfig* config) {
 
   AD::StartPreacc();
-  AD::SetPreaccIn(V_i, nDim + 4);
-  AD::SetPreaccIn(V_j, nDim + 4);
-  AD::SetPreaccIn(Sensor_i, Sensor_j);
-  AD::SetPreaccIn(Normal, nDim);
-  if (dynamic_grid) {
-    AD::SetPreaccIn(GridVel_i, nDim);
-    AD::SetPreaccIn(GridVel_j, nDim);
+  AD::SetPreaccIn(vI, nDim + 4);
+  AD::SetPreaccIn(vJ, nDim + 4);
+  AD::SetPreaccIn(sensorI, sensorJ);
+  AD::SetPreaccIn(normal, nDim);
+  if (dynamicGrid) {
+    AD::SetPreaccIn(gridVelI, nDim);
+    AD::SetPreaccIn(gridVelJ, nDim);
   }
 
   /*--- Calculate supporting geometry parameters ---*/
 
-  const su2double Area = GeometryToolbox::Norm(nDim, Normal);
+  const su2double Area = GeometryToolbox::Norm(nDim, normal);
 
   for (auto iDim = 0u; iDim < nDim; ++iDim) {
-    UnitNormal[iDim] = Normal[iDim] / Area;
+    unitNormal[iDim] = normal[iDim] / Area;
   }
 
   /*--- Load variables from nodes i & j ---*/
 
-  const su2double P_i = V_i[nDim + 1];
-  const su2double P_j = V_j[nDim + 1];
-  const su2double rho_i = V_i[nDim + 2];
-  const su2double rho_j = V_j[nDim + 2];
-  const su2double H_i = V_i[nDim + 3];
-  const su2double H_j = V_j[nDim + 3];
+  const su2double pI = vI[nDim + 1];
+  const su2double pJ = vJ[nDim + 1];
+  const su2double rhoI = vI[nDim + 2];
+  const su2double rhoJ = vJ[nDim + 2];
+  const su2double hI = vI[nDim + 3];
+  const su2double hJ = vJ[nDim + 3];
   /*--- Recompute the speed of sound because it is not MUSCL-reconstructed. ---*/
-  const su2double sqvel_i = GeometryToolbox::SquaredNorm(nDim, V_i + 1);
-  const su2double sqvel_j = GeometryToolbox::SquaredNorm(nDim, V_j + 1);
-  const su2double c_i = sqrt(fmax((Gamma - 1) * (H_i - 0.5 * sqvel_i), EPS));
-  const su2double c_j = sqrt(fmax((Gamma - 1) * (H_j - 0.5 * sqvel_j), EPS));
+  const su2double sqvelI = GeometryToolbox::SquaredNorm(nDim, vI + 1);
+  const su2double sqvelJ = GeometryToolbox::SquaredNorm(nDim, vJ + 1);
+  const su2double cI = sqrt(fmax((gamma - 1) * (hI - 0.5 * sqvelI), EPS));
+  const su2double cJ = sqrt(fmax((gamma - 1) * (hJ - 0.5 * sqvelJ), EPS));
 
   /*--- Recompute conservatives ---*/
 
-  su2double U_i[MAXNVAR] = {}, U_j[MAXNVAR] = {};
-  U_i[0] = rho_i;
-  U_j[0] = rho_j;
+  su2double valUI[MAXNVAR] = {}, valUJ[MAXNVAR] = {};
+  valUI[0] = rhoI;
+  valUJ[0] = rhoJ;
   for (auto iDim = 0u; iDim < nDim; ++iDim) {
-    U_i[iDim + 1] = rho_i * V_i[iDim + 1];
-    U_j[iDim + 1] = rho_j * V_j[iDim + 1];
+    valUI[iDim + 1] = rhoI * vI[iDim + 1];
+    valUJ[iDim + 1] = rhoJ * vJ[iDim + 1];
   }
-  U_i[nDim + 1] = rho_i * H_i - P_i;
-  U_j[nDim + 1] = rho_j * H_j - P_j;
+  valUI[nDim + 1] = rhoI * hI - pI;
+  valUJ[nDim + 1] = rhoJ * hJ - pJ;
 
   /*--- Calculate the state weighting function ---*/
 
   /*--- For completeness, the original formulation for the switch to unmodified Steger-Warming is:
-   * dp = fabs(P_j - P_i) / fmin(P_j, P_i)
+   * dp = fabs(pJ - pI) / fmin(pJ, pI)
    * w = 0.5 * (1 / (pow(alpha * dp, 2) + 1))
    * where alpha is a tuning constant to make the scheme switch sooner (large alpha).
    * We're using a version of the switch based on the maximum "dp" over neighbors, from
    * "Development of an Unstructured Navier-Stokes Solver For Hypersonic Nonequilibrium
    * Aerothermodynamics". The 0.06 constant is to match our default alpha (5) to the threshold
    * of 0.3 in the paper. ---*/
-  const su2double dp = fmax(Sensor_i, Sensor_j) - alpha * 0.06;
+  const su2double dp = fmax(sensorI, sensorJ) - alpha * 0.06;
   const su2double w = 0.25 * (1 - (dp > 0 ? 1 : -1) * (1 - exp(-100 *fabs(dp))));
   const su2double onemw = 1 - w;
 
   /*--- Calculate weighted state vector (*) for i & j ---*/
 
-  su2double Vst_i[MAXNDIM + 5] = {}, Vst_j[MAXNDIM + 5] = {};
+  su2double vstI[MAXNDIM + 5] = {}, vstJ[MAXNDIM + 5] = {};
   for (auto iVar = 0; iVar < nDim + 4; ++iVar) {
-    Vst_i[iVar] = onemw * V_i[iVar] + w * V_j[iVar];
-    Vst_j[iVar] = onemw * V_j[iVar] + w * V_i[iVar];
+    vstI[iVar] = onemw * vI[iVar] + w * vJ[iVar];
+    vstJ[iVar] = onemw * vJ[iVar] + w * vI[iVar];
   }
-  Vst_i[nDim + 4] = onemw * c_i + w * c_j;
-  Vst_j[nDim + 4] = onemw * c_j + w * c_i;
+  vstI[nDim + 4] = onemw * cI + w * cJ;
+  vstJ[nDim + 4] = onemw * cJ + w * cI;
 
-  su2double Velst_i[MAXNDIM] = {}, Velst_j[MAXNDIM] = {};
-  su2double ProjVelst_i{}, ProjVelst_j{};
+  su2double velstI[MAXNDIM] = {}, velstJ[MAXNDIM] = {};
+  su2double projVelstI{}, projVelstJ{};
   for (auto iDim = 0u; iDim < nDim; ++iDim) {
-    Velst_i[iDim] = Vst_i[iDim + 1];
-    Velst_j[iDim] = Vst_j[iDim + 1];
+    velstI[iDim] = vstI[iDim + 1];
+    velstJ[iDim] = vstJ[iDim + 1];
 
-    ProjVelst_i += (Velst_i[iDim] - (dynamic_grid ? GridVel_i[iDim] : 0)) * UnitNormal[iDim];
-    ProjVelst_j += (Velst_j[iDim] - (dynamic_grid ? GridVel_j[iDim] : 0)) * UnitNormal[iDim];
+    projVelstI += (velstI[iDim] - (dynamicGrid ? gridVelI[iDim] : 0)) * unitNormal[iDim];
+    projVelstJ += (velstJ[iDim] - (dynamicGrid ? gridVelJ[iDim] : 0)) * unitNormal[iDim];
   }
 
-  /*--- Flow eigenvalues at i (Lambda+) ---*/
+  /*--- Flow eigenvalues at i (lambda+) ---*/
 
-  su2double Lambda[MAXNVAR] = {};
+  su2double lambda[MAXNVAR] = {};
   for (auto iDim = 0u; iDim < nDim; ++iDim) {
-    Lambda[iDim] = fmax(ProjVelst_i, 0);
+    lambda[iDim] = fmax(projVelstI, 0);
   }
-  Lambda[nDim] = fmax(ProjVelst_i + Vst_i[nDim + 4], 0);
-  Lambda[nDim + 1] = fmax(ProjVelst_i - Vst_i[nDim + 4], 0);
+  lambda[nDim] = fmax(projVelstI + vstI[nDim + 4], 0);
+  lambda[nDim + 1] = fmax(projVelstI - vstI[nDim + 4], 0);
 
-  /*--- Compute projected P, invP, and Lambda ---*/
+  /*--- Compute projected P, invP, and lambda ---*/
 
   su2double P_Tensor[MAXNVAR][MAXNVAR], invP_Tensor[MAXNVAR][MAXNVAR];
-  GetPMatrix(Vst_i[nDim + 2], Velst_i, Vst_i[nDim + 4], UnitNormal, P_Tensor);
-  GetPMatrix_inv(Vst_i[nDim + 2], Velst_i, Vst_i[nDim + 4], UnitNormal, invP_Tensor);
+  GetPMatrix(vstI[nDim + 2], velstI, vstI[nDim + 4], unitNormal, P_Tensor);
+  GetPMatrixInv(vstI[nDim + 2], velstI, vstI[nDim + 4], unitNormal, invP_Tensor);
 
   /*--- Projected flux (f+) at i ---*/
 
   for (auto iVar = 0u; iVar < MAXNVAR; ++iVar) {
-    Fc[iVar] = 0;
+    fc[iVar] = 0;
   }
-  auto UpdateFlux = [&](const auto* U, auto* Jacobian) {
+  auto updateFlux = [&](const auto* u, auto* jacobian) {
     for (auto iVar = 0u; iVar < nVar; ++iVar) {
       for (auto jVar = 0u; jVar < nVar; ++jVar) {
-        su2double Proj_ModJac_Tensor_i = 0.0;
+        su2double projModJacTensorI = 0.0;
 
-        /*--- Compute Proj_ModJac_Tensor = P x Lambda+ x inverse P ---*/
+        /*--- Compute Proj_ModJac_Tensor = P x lambda+ x inverse P ---*/
 
         for (auto kVar = 0u; kVar < nVar; ++kVar) {
-          Proj_ModJac_Tensor_i += P_Tensor[iVar][kVar] * Lambda[kVar] * invP_Tensor[kVar][jVar];
+          projModJacTensorI += P_Tensor[iVar][kVar] * lambda[kVar] * invP_Tensor[kVar][jVar];
         }
-        Fc[iVar] += Proj_ModJac_Tensor_i * Area * U[jVar];
-        Jacobian[iVar][jVar] = Proj_ModJac_Tensor_i * Area;
+        fc[iVar] += projModJacTensorI * Area * u[jVar];
+        jacobian[iVar][jVar] = projModJacTensorI * Area;
       }
     }
   };
-  UpdateFlux(U_i, Jacobian_i);
+  updateFlux(valUI, jacobianI);
 
-  /*--- Flow eigenvalues at j (Lambda-) ---*/
+  /*--- Flow eigenvalues at j (lambda-) ---*/
 
   for (auto iDim = 0u; iDim < nDim; ++iDim) {
-    Lambda[iDim] = fmin(ProjVelst_j, 0);
+    lambda[iDim] = fmin(projVelstJ, 0);
   }
-  Lambda[nDim] = fmin(ProjVelst_j + Vst_j[nDim + 4], 0);
-  Lambda[nDim + 1] = fmin(ProjVelst_j - Vst_j[nDim + 4], 0);
+  lambda[nDim] = fmin(projVelstJ + vstJ[nDim + 4], 0);
+  lambda[nDim + 1] = fmin(projVelstJ - vstJ[nDim + 4], 0);
 
-  /*--- Compute projected P, invP, and Lambda ---*/
+  /*--- Compute projected P, invP, and lambda ---*/
 
-  GetPMatrix(Vst_j[nDim + 2], Velst_j, Vst_j[nDim + 4], UnitNormal, P_Tensor);
-  GetPMatrix_inv(Vst_j[nDim + 2], Velst_j, Vst_j[nDim + 4], UnitNormal, invP_Tensor);
+  GetPMatrix(vstJ[nDim + 2], velstJ, vstJ[nDim + 4], unitNormal, P_Tensor);
+  GetPMatrixInv(vstJ[nDim + 2], velstJ, vstJ[nDim + 4], unitNormal, invP_Tensor);
 
   /*--- Projected flux (f-) ---*/
 
-  UpdateFlux(U_j, Jacobian_j);
+  updateFlux(valUJ, jacobianJ);
 
-  AD::SetPreaccOut(Fc, nVar);
+  AD::SetPreaccOut(fc, nVar);
   AD::EndPreacc();
 
-  return ResidualType<>(Fc, Jacobian_i, Jacobian_j);
+  return ResidualType<>(fc, jacobianI, jacobianJ);
 
 }

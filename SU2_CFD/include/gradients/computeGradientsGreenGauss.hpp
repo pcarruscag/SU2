@@ -58,18 +58,18 @@ namespace detail {
  * \param[out] gradient - Generic object implementing operator (iPoint, iVar, iDim).
  */
 template <size_t nDim, class FieldType, class GradientType>
-void computeGradientsGreenGauss(CSolver* solver, MPI_QUANTITIES kindMpiComm, PERIODIC_QUANTITIES kindPeriodicComm,
+void ComputeGradientsGreenGauss(CSolver* solver, MpiQuantities kindMpiComm, PeriodicQuantities kindPeriodicComm,
                                 CGeometry& geometry, const CConfig& config, const FieldType& field,
                                 const size_t varBegin, const size_t varEnd, const int idxVel, GradientType& gradient) {
   const size_t nPointDomain = geometry.GetnPointDomain();
 
 #ifdef HAVE_OMP
-  constexpr size_t OMP_MAX_CHUNK = 512;
+  constexpr size_t ompMaxChunk = 512;
 
-  const auto chunkSize = computeStaticChunkSize(nPointDomain, omp_get_max_threads(), OMP_MAX_CHUNK);
+  const auto chunkSize = ComputeStaticChunkSize(nPointDomain, omp_get_max_threads(), ompMaxChunk);
 #endif
 
-  static constexpr size_t MAXNVAR = 20;
+  static constexpr size_t maxnvar = 20;
 
   /*--- For each (non-halo) volume integrate over its faces (edges). ---*/
 
@@ -123,13 +123,13 @@ void computeGradientsGreenGauss(CSolver* solver, MPI_QUANTITIES kindMpiComm, PER
   }
   END_SU2_OMP_FOR
 
-  su2double flux[MAXNVAR] = {0.0};
+  su2double flux[maxnvar] = {0.0};
 
   /*--- Add edges of markers that contribute to the gradients ---*/
   for (size_t iMarker = 0; iMarker < geometry.GetnMarker(); ++iMarker) {
-    if ((config.GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY) &&
-        (config.GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY) &&
-        (config.GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY)) {
+    if ((config.GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
+        (config.GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) &&
+        (config.GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)) {
       /*--- Work is shared in inner loop as two markers
        *    may try to update the same point. ---*/
 
@@ -161,7 +161,7 @@ void computeGradientsGreenGauss(CSolver* solver, MPI_QUANTITIES kindMpiComm, PER
 
   /*--- Compute the corrections for symmetry planes and Euler walls. ---*/
 
-  correctGradientsSymmetry<nDim>(geometry, config, varBegin, varEnd, idxVel, gradient);
+  CorrectGradientsSymmetry<nDim>(geometry, config, varBegin, varEnd, idxVel, gradient);
 
   /*--- If no solver was provided we do not communicate ---*/
 
@@ -169,7 +169,7 @@ void computeGradientsGreenGauss(CSolver* solver, MPI_QUANTITIES kindMpiComm, PER
 
   /*--- Account for periodic contributions. ---*/
 
-  for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarker_Periodic() / 2; ++iPeriodic) {
+  for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarkerPeriodic() / 2; ++iPeriodic) {
     solver->InitiatePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm);
     solver->CompletePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm);
   }
@@ -188,16 +188,16 @@ void computeGradientsGreenGauss(CSolver* solver, MPI_QUANTITIES kindMpiComm, PER
  * \ingroup FvmAlgos
  */
 template <class FieldType, class GradientType>
-void computeGradientsGreenGauss(CSolver* solver, MPI_QUANTITIES kindMpiComm, PERIODIC_QUANTITIES kindPeriodicComm,
+void ComputeGradientsGreenGauss(CSolver* solver, MpiQuantities kindMpiComm, PeriodicQuantities kindPeriodicComm,
                                 CGeometry& geometry, const CConfig& config, const FieldType& field,
                                 const size_t varBegin, const size_t varEnd, const int idxVel, GradientType& gradient) {
   switch (geometry.GetnDim()) {
     case 2:
-      detail::computeGradientsGreenGauss<2>(solver, kindMpiComm, kindPeriodicComm, geometry, config, field, varBegin,
+      detail::ComputeGradientsGreenGauss<2>(solver, kindMpiComm, kindPeriodicComm, geometry, config, field, varBegin,
                                             varEnd, idxVel, gradient);
       break;
     case 3:
-      detail::computeGradientsGreenGauss<3>(solver, kindMpiComm, kindPeriodicComm, geometry, config, field, varBegin,
+      detail::ComputeGradientsGreenGauss<3>(solver, kindMpiComm, kindPeriodicComm, geometry, config, field, varBegin,
                                             varEnd, idxVel, gradient);
       break;
     default:

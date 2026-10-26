@@ -39,17 +39,17 @@ class CConstantPrandtlRANS final : public CConductivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantPrandtlRANS(su2double pr_lam, su2double pr_turb) : pr_lam_(pr_lam), pr_turb_(pr_turb) {}
+  CConstantPrandtlRANS(su2double valPrLam, su2double valPrTurb) : prLam(valPrLam), prTurb(valPrTurb) {}
 
   /*!
    * \brief Set thermal conductivity.
    */
-  void SetConductivity(su2double t, su2double rho, su2double mu_lam, su2double mu_turb, su2double cp,
+  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp,
                        su2double, su2double) override {
-    kt_ = cp * ((mu_lam / pr_lam_) + (mu_turb / pr_turb_));
+    kt = cp * ((muLam / prLam) + (muTurb / prTurb));
   }
 
  private:
-  const su2double pr_lam_{0.0};    /*!< \brief Laminar Prandtl number. */
-  const su2double pr_turb_{0.0};   /*!< \brief Turbulent Prandtl number. */
+  const su2double prLam{0.0};    /*!< \brief Laminar Prandtl number. */
+  const su2double prTurb{0.0};   /*!< \brief Turbulent Prandtl number. */
 };

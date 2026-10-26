@@ -34,50 +34,50 @@
  * \author E. van der Weide, T. Economon
  * \version 8.5.0 "Harrier"
  */
-class CFEM_DG_Integration final : public CIntegration {
+class CFEMDGIntegration final : public CIntegration {
 public:
   /*!
    * \brief Constructor of the class.
    */
-  CFEM_DG_Integration();
+  CFEMDGIntegration();
 
   /*!
    * \brief Do the numerical integration (implicit) of the turbulence solver.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method (the way in which the equations are solved).
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SingleGrid_Iteration(CGeometry ****geometry, CSolver *****solver_container,
-                            CNumerics ******numerics_container, CConfig **config,
-                            unsigned short RunTime_EqSystem, unsigned short iZone, unsigned short iInst) override;
+  void SingleGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
+                            CNumerics ******numericsContainer, CConfig **config,
+                            unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
 private:
   /*!
    * \brief Perform the spatial integration of the numerical system.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iStep - Current step of the Runge-Kutta iteration for the RK schemes
                         and the step in the local time stepping for ADER-DG.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Space_Integration(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics, CConfig *config,
-                         unsigned short iMesh, unsigned short iStep, unsigned short RunTime_EqSystem);
+  void Space_Integration(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics, CConfig *config,
+                         unsigned short iMesh, unsigned short iStep, unsigned short runTimeEqSystem);
 
   /*!
    * \brief Perform the time integration (explicit or implicit) of the numerical system.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iStep - Current step of the Runge-Kutta iteration for the RK schemes
                         and the step in the local time stepping for ADER-DG.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void Time_Integration(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                        unsigned short iStep, unsigned short RunTime_EqSystem);
+  void Time_Integration(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                        unsigned short iStep, unsigned short runTimeEqSystem);
 };

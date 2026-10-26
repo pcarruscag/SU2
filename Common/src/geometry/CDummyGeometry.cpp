@@ -30,14 +30,14 @@
 CDummyGeometry::CDummyGeometry(CConfig* config) : CGeometry() {
   nZone = config->GetnZone();
 
-  nPoint_P2PSend = new int[size]();
-  nPoint_P2PRecv = new int[size]();
+  nPointP2PSend = new int[size]();
+  nPointP2PRecv = new int[size]();
 
-  nVertex = new unsigned long[config->GetnMarker_All()]();
+  nVertex = new unsigned long[config->GetnMarkerAll()]();
 
-  Tag_to_Marker = new string[config->GetnMarker_All()];
+  tagToMarker = new string[config->GetnMarkerAll()];
 
-  nDim = CConfig::GetnDim(config->GetMesh_FileName(), config->GetMesh_FileFormat());
+  nDim = CConfig::GetnDim(config->GetMeshFileName(), config->GetMeshFileFormat());
 
   config->SetnSpanWiseSections(0);
 }

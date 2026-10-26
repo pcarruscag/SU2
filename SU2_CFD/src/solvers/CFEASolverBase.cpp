@@ -28,7 +28,7 @@
 #include "../../include/solvers/CFEASolverBase.hpp"
 #include <algorithm>
 
-CFEASolverBase::CFEASolverBase(LINEAR_SOLVER_MODE mesh_deform_mode) : CSolver(mesh_deform_mode) {
+CFEASolverBase::CFEASolverBase(LinearSolverMode meshDeformMode) : CSolver(meshDeformMode) {
   SU2_ZONE_SCOPED
 
   nElement = 0;
@@ -37,13 +37,13 @@ CFEASolverBase::CFEASolverBase(LINEAR_SOLVER_MODE mesh_deform_mode) : CSolver(me
   nPoint = 0;
   nPointDomain = 0;
 
-  element_container = new CElement** [MAX_TERMS]();
+  elementContainer = new CElement** [MAX_TERMS]();
   for (unsigned short iTerm = 0; iTerm < MAX_TERMS; iTerm++)
-    element_container[iTerm] = new CElement* [MAX_FE_KINDS*omp_get_max_threads()]();
+    elementContainer[iTerm] = new CElement* [MAX_FE_KINDS*omp_get_max_threads()]();
 
 }
 
-CFEASolverBase::CFEASolverBase(CGeometry *geometry, CConfig *config, LINEAR_SOLVER_MODE mesh_deform_mode) : CSolver(mesh_deform_mode) {
+CFEASolverBase::CFEASolverBase(CGeometry *geometry, CConfig *config, LinearSolverMode meshDeformMode) : CSolver(meshDeformMode) {
   SU2_ZONE_SCOPED
 
   nElement      = geometry->GetnElem();
@@ -53,23 +53,23 @@ CFEASolverBase::CFEASolverBase(CGeometry *geometry, CConfig *config, LINEAR_SOLV
   nPointDomain  = geometry->GetnPointDomain();
 
   /*--- Create the baseline element_container ---*/
-  element_container = new CElement** [MAX_TERMS]();
+  elementContainer = new CElement** [MAX_TERMS]();
   for (unsigned short iTerm = 0; iTerm < MAX_TERMS; iTerm++)
-    element_container[iTerm] = new CElement* [MAX_FE_KINDS*omp_get_max_threads()]();
+    elementContainer[iTerm] = new CElement* [MAX_FE_KINDS*omp_get_max_threads()]();
 
 }
 
 CFEASolverBase::~CFEASolverBase() {
   SU2_ZONE_SCOPED
 
-  if (element_container != nullptr) {
+  if (elementContainer != nullptr) {
     for (unsigned int iVar = 0; iVar < MAX_TERMS; iVar++) {
       for (unsigned int jVar = 0; jVar < MAX_FE_KINDS*omp_get_max_threads(); jVar++) {
-        delete element_container[iVar][jVar];
+        delete elementContainer[iVar][jVar];
       }
-      delete [] element_container[iVar];
+      delete [] elementContainer[iVar];
     }
-    delete [] element_container;
+    delete [] elementContainer;
   }
 
 }
@@ -86,13 +86,13 @@ void CFEASolverBase::CommunicateExtraEliminationVertices(const CGeometry* geomet
   SU2_MPI::Allgather(&num, 1, MPI_UNSIGNED_LONG, numPoints.data(), 1, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
 
   /*--- Global to local map for the halo points of the rank (not covered by the CGeometry map). ---*/
-  unordered_map<unsigned long, unsigned long> Global2Local;
+  unordered_map<unsigned long, unsigned long> global2Local;
   for (auto iPoint = nPointDomain; iPoint < nPoint; ++iPoint) {
-    Global2Local[geometry->nodes->GetGlobalIndex(iPoint)] = iPoint;
+    global2Local[geometry->nodes->GetGlobalIndex(iPoint)] = iPoint;
   }
 
   /*--- Populate elimination list. ---*/
-  ExtraVerticesToEliminate.clear();
+  extraVerticesToEliminate.clear();
 
   for (int i = 0; i < size; ++i) {
     /*--- Send our point list. ---*/
@@ -107,12 +107,12 @@ void CFEASolverBase::CommunicateExtraEliminationVertices(const CGeometry* geomet
 
     for (auto iPointGlobal : theirPoints) {
       /*--- Check if the rank has the point. ---*/
-      auto it = Global2Local.find(iPointGlobal);
-      if (it == Global2Local.end()) continue;
+      auto it = global2Local.find(iPointGlobal);
+      if (it == global2Local.end()) continue;
 
       /*--- If the point is not covered by this rank's markers, mark it for elimination. ---*/
       if (markerPoints.count(iPointGlobal) == 0)
-        ExtraVerticesToEliminate.push_back(it->second);
+        extraVerticesToEliminate.push_back(it->second);
     }
   }
 

@@ -41,13 +41,13 @@
  *       density, which is the model's whole convective term.
  */
 template <class Double, class FlowIndices, int nDim, size_t nVar = 2>
-class CScalarFlux_TransLM
-    : public CUpwScalarBase<Double, CScalarFlux_TransLM<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
+class CScalarFluxTransLM
+    : public CUpwScalarBase<Double, CScalarFluxTransLM<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
  public:
-  static constexpr bool Conservative = true;
-  static constexpr bool DiagonalDiffusion = true;
+  static constexpr bool CONSERVATIVE = true;
+  static constexpr bool DIAGONAL_DIFFUSION = true;
 
-  using Base = CUpwScalarBase<Double, CScalarFlux_TransLM, FlowIndices, nDim, nVar>;
+  using Base = CUpwScalarBase<Double, CScalarFluxTransLM, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
   using Base::Base;
 
@@ -56,23 +56,23 @@ class CScalarFlux_TransLM
    *        2*(mu+mu_t) for the momentum-thickness Reynolds number; identical for both edge sides.
    */
   template <class VariableType>
-  FORCEINLINE CPair<Vector<Double, nVar>> coefficients(const FlowIndices& idx, Int iPoint,
-                                                       const EdgeSide<VariableType>& side_i, Int jPoint,
-                                                       const EdgeSide<VariableType>& side_j,
+  FORCEINLINE CPair<Vector<Double, nVar>> Coefficients(const FlowIndices& idx, Int iPoint,
+                                                       const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                       const EdgeSide<VariableType>& sideJ,
                                                        const CPair<Double>&) const {
-    const Double mu_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.LaminarViscosity());
-    const Double mu_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.LaminarViscosity());
-    const Double muT_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.EddyViscosity());
-    const Double muT_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.EddyViscosity());
+    const Double muI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.LaminarViscosity());
+    const Double muJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.LaminarViscosity());
+    const Double muTI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.EddyViscosity());
+    const Double muTJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.EddyViscosity());
 
-    const Double diff_i_gamma = mu_i + muT_i;
-    const Double diff_j_gamma = mu_j + muT_j;
-    const Double diff_i_ReThetaT = 2.0 * (mu_i + muT_i);
-    const Double diff_j_ReThetaT = 2.0 * (mu_j + muT_j);
+    const Double diffIGamma = muI + muTI;
+    const Double diffJGamma = muJ + muTJ;
+    const Double diffIReThetaT = 2.0 * (muI + muTI);
+    const Double diffJReThetaT = 2.0 * (muJ + muTJ);
 
-    Vector<Double, nVar> D;
-    D(0) = 0.5 * (diff_i_gamma + diff_j_gamma);
-    D(1) = 0.5 * (diff_i_ReThetaT + diff_j_ReThetaT);
-    return {D, D};
+    Vector<Double, nVar> d;
+    d(0) = 0.5 * (diffIGamma + diffJGamma);
+    d(1) = 0.5 * (diffIReThetaT + diffJReThetaT);
+    return {d, d};
   }
 };

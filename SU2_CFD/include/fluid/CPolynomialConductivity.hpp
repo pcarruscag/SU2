@@ -40,26 +40,26 @@ class CPolynomialConductivity final : public CConductivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CPolynomialConductivity(const su2double* val_coeffs) {
+  CPolynomialConductivity(const su2double* valCoeffs) {
     for (int i = 0; i < N; ++i) {
-      coeffs_[i] = val_coeffs[i];
+      coeffs[i] = valCoeffs[i];
     }
   }
 
   /*!
    * \brief Set thermal conductivity.
    */
-  void SetConductivity(su2double t, su2double rho, su2double mu_lam, su2double mu_turb, su2double cp,
+  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp,
                        su2double, su2double) override {
     /* Evaluate the new kt from the coefficients and temperature. */
-    kt_ = coeffs_[0];
-    su2double t_i = 1.0;
+    kt = coeffs[0];
+    su2double tI = 1.0;
     for (int i = 1; i < N; ++i) {
-      t_i *= t;
-      kt_ += coeffs_[i] * t_i;
+      tI *= t;
+      kt += coeffs[i] * tI;
     }
   }
 
  private:
-  array<su2double, N> coeffs_; /*!< \brief Polynomial coefficients for conductivity as a function of temperature. */
+  array<su2double, N> coeffs; /*!< \brief Polynomial coefficients for conductivity as a function of temperature. */
 };

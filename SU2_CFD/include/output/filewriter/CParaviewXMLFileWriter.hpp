@@ -64,14 +64,14 @@ public:
   /*!
    * \brief File extension
    */
-  const static string fileExt;
+  const static string FILE_EXT;
 
   /*!
    * \brief Construct a file writer using field names and the data sorter.
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    * \param[in] valDataSorter - The parallel sorted data to write
    */
-  CParaviewXMLFileWriter(string val_filename, CParallelDataSorter* valDataSorter);
+  CParaviewXMLFileWriter(string filename, CParallelDataSorter* valDataSorter);
 
   /*!
    * \brief Construct a file writer using field names and the data sorter.
@@ -87,7 +87,7 @@ public:
   /*!
    * \brief Write sorted data to file in paraview binary file format
    */
-  void WriteData(string val_filename) override ;
+  void WriteData(string filename) override ;
 
 private:
 

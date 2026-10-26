@@ -209,10 +209,10 @@ inline void RotationMatrix(Scalar psi, Matrix& mat) {
 /*! \brief Apply a rotation matrix (R) about origin (O) to a point at
  *         distance (d) from it to obtain new coordinate (c). */
 template <class Scalar, int nDim>
-inline void Rotate(const Scalar R[][nDim], const Scalar* O, const Scalar* d, Scalar* c) {
+inline void Rotate(const Scalar r[][nDim], const Scalar* o, const Scalar* d, Scalar* c) {
   for (int iDim = 0; iDim < nDim; ++iDim) {
-    c[iDim] = O[iDim];
-    for (int k = 0; k < nDim; ++k) c[iDim] += R[iDim][k] * d[k];
+    c[iDim] = o[iDim];
+    for (int k = 0; k < nDim; ++k) c[iDim] += r[iDim][k] * d[k];
   }
 }
 
@@ -225,14 +225,14 @@ inline bool HasRotation(const Scalar* angles) {
 
 /*! \brief Rotate component bounds in place, enclosing the rotated box. */
 template <class Scalar, int nDim>
-inline void RotateBox(const Scalar R[][nDim], Scalar* vMin, Scalar* vMax) {
+inline void RotateBox(const Scalar r[][nDim], Scalar* vMin, Scalar* vMax) {
   using std::max;
   using std::min;
   Scalar rotMin[nDim] = {0.0}, rotMax[nDim] = {0.0};
   for (int iDim = 0; iDim < nDim; ++iDim) {
     for (int jDim = 0; jDim < nDim; ++jDim) {
-      const Scalar fromMin = R[iDim][jDim] * vMin[jDim];
-      const Scalar fromMax = R[iDim][jDim] * vMax[jDim];
+      const Scalar fromMin = r[iDim][jDim] * vMin[jDim];
+      const Scalar fromMax = r[iDim][jDim] * vMax[jDim];
       rotMin[iDim] += min(fromMin, fromMax);
       rotMax[iDim] += max(fromMin, fromMax);
     }

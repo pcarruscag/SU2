@@ -44,33 +44,33 @@ private:
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] output - boolean to determine whether to print output.
    * \return - The number of non-physical points.
    */
-  unsigned long SetPrimitive_Variables(CSolver **solver_container,
-                                       CConfig *config, bool Output) override;
+  unsigned long SetPrimitiveVariables(CSolver **solverContainer,
+                                       CConfig *config, bool output) override;
 
   /*!
    * \brief Compute the viscous residuals.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void Viscous_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+  void ViscousResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                         CConfig *config, unsigned short iMesh, unsigned short iRKStep) override;
 
   /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetTau_Wall_WF(CGeometry *geometry, CSolver** solver_container, const CConfig* config);
+  void SetTauWallWF(CGeometry *geometry, CSolver** solverContainer, const CConfig* config);
 
 public:
 
@@ -98,121 +98,121 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] reconstruction - indicator that the gradient being computed is for upwind reconstruction.
    */
-  void SetPrimitive_Gradient_GG(CGeometry *geometry,
+  void SetPrimitiveGradientGG(CGeometry *geometry,
                                 const CConfig *config,
                                 bool reconstruction = false) override;
 
   /*!
    * \brief Restart residual and compute gradients.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
   void Preprocessing(CGeometry *geometry,
-                    CSolver **solver_container,
+                    CSolver **solverContainer,
                     CConfig *config,
                     unsigned short iMesh,
                     unsigned short iRKStep,
-                    unsigned short RunTime_EqSystem,
-                    bool Output) override;
+                    unsigned short runTimeEqSystem,
+                    bool output) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                        CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) override;
+  void BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                        CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_HeatFluxCatalytic_Wall(CGeometry *geometry,
-                                 CSolver **solver_container,
-                                 CNumerics *conv_numerics,
-                                 CNumerics *visc_numerics,
-                                 CConfig *config, unsigned short val_marker);
+  void BCHeatFluxCatalyticWall(CGeometry *geometry,
+                                 CSolver **solverContainer,
+                                 CNumerics *convNumerics,
+                                 CNumerics *viscNumerics,
+                                 CConfig *config, unsigned short marker);
 
   /*!
    * \brief Impose a constant heat-flux condition at the wall.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_HeatFluxNonCatalytic_Wall(CGeometry *geometry,
-                                    CSolver **solver_container,
-                                    CNumerics *conv_numerics,
-                                    CNumerics *visc_numerics,
-                                    CConfig *config, unsigned short val_marker);
+  void BCHeatFluxNonCatalyticWall(CGeometry *geometry,
+                                    CSolver **solverContainer,
+                                    CNumerics *convNumerics,
+                                    CNumerics *viscNumerics,
+                                    CConfig *config, unsigned short marker);
 
   /*!
    * \brief Generic implementation of the isothermal wall.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                          CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) override;
+  void BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                          CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_IsothermalNonCatalytic_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                                      CNumerics *visc_numerics, CConfig *config, unsigned short val_marker);
+  void BCIsothermalNonCatalyticWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                                      CNumerics *viscNumerics, CConfig *config, unsigned short marker);
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_IsothermalCatalytic_Wall(CGeometry *geometry,
-                                   CSolver **solver_container,
-                                   CNumerics *conv_numerics,
-                                   CNumerics *visc_numerics,
-                                   CConfig *config, unsigned short val_marker);
+  void BCIsothermalCatalyticWall(CGeometry *geometry,
+                                   CSolver **solverContainer,
+                                   CNumerics *convNumerics,
+                                   CNumerics *viscNumerics,
+                                   CConfig *config, unsigned short marker);
 
   /*!
    * \brief Impose the Navier-Stokes boundary condition (strong).
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
   */
-  void BC_Smoluchowski_Maxwell(CGeometry *geometry,
-                               CSolver **solver_container,
-                               CNumerics *conv_numerics,
-                               CNumerics *visc_numerics,
+  void BCSmoluchowskiMaxwell(CGeometry *geometry,
+                               CSolver **solverContainer,
+                               CNumerics *convNumerics,
+                               CNumerics *viscNumerics,
                                CConfig *config,
-                               unsigned short val_marker) override;
+                               unsigned short marker) override;
 };

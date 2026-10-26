@@ -29,60 +29,60 @@
 
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CUpwAUSM_SLAU_Base_NEMO::CUpwAUSM_SLAU_Base_NEMO(unsigned short val_nDim, unsigned short val_nVar,
-                                                 unsigned short val_nPrimVar, unsigned short val_nPrimVarGrad,
+CUpwAUSMSLAUBaseNEMO::CUpwAUSMSLAUBaseNEMO(unsigned short valNDim, unsigned short valNVar,
+                                                 unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
                                                  const CConfig* config)
-    : CNEMONumerics(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad, config) {
-  if (config->GetDynamic_Grid() && (SU2_MPI::GetRank() == MASTER_NODE))
+    : CNEMONumerics(valNDim, valNVar, valNPrimVar, valNPrimVarGrad, config) {
+  if (config->GetDynamicGrid() && (SU2_MPI::GetRank() == MASTER_NODE))
     cout << "WARNING: Grid velocities are NOT yet considered in AUSM-type schemes." << endl;
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
-  rhos_i = new su2double[nSpecies];
-  rhos_j = new su2double[nSpecies];
+  rhosI = new su2double[nSpecies];
+  rhosJ = new su2double[nSpecies];
 
-  Fc_L = new su2double[nVar];
-  Fc_R = new su2double[nVar];
-  dM_LP = new su2double[nVar];
-  dM_RM = new su2double[nVar];
-  dP_LP = new su2double[nVar];
-  dP_RM = new su2double[nVar];
-  da_L = new su2double[nVar];
-  da_R = new su2double[nVar];
+  fcL = new su2double[nVar];
+  fcR = new su2double[nVar];
+  dMLP = new su2double[nVar];
+  dMRM = new su2double[nVar];
+  dPLP = new su2double[nVar];
+  dPRM = new su2double[nVar];
+  daL = new su2double[nVar];
+  daR = new su2double[nVar];
 
-  Flux = new su2double[nVar];
-  Jacobian_i = new su2double*[nVar];
-  Jacobian_j = new su2double*[nVar];
+  flux = new su2double[nVar];
+  jacobianI = new su2double*[nVar];
+  jacobianJ = new su2double*[nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double[nVar];
-    Jacobian_j[iVar] = new su2double[nVar];
+    jacobianI[iVar] = new su2double[nVar];
+    jacobianJ[iVar] = new su2double[nVar];
   }
 }
 
-CUpwAUSM_SLAU_Base_NEMO::~CUpwAUSM_SLAU_Base_NEMO() {
-  delete[] rhos_i;
-  delete[] rhos_j;
+CUpwAUSMSLAUBaseNEMO::~CUpwAUSMSLAUBaseNEMO() {
+  delete[] rhosI;
+  delete[] rhosJ;
 
-  delete[] Fc_L;
-  delete[] Fc_R;
-  delete[] dM_LP;
-  delete[] dM_RM;
-  delete[] dP_LP;
-  delete[] dP_RM;
-  delete[] da_L;
-  delete[] da_R;
+  delete[] fcL;
+  delete[] fcR;
+  delete[] dMLP;
+  delete[] dMRM;
+  delete[] dPLP;
+  delete[] dPRM;
+  delete[] daL;
+  delete[] daR;
 
-  delete[] Flux;
+  delete[] flux;
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    delete[] Jacobian_i[iVar];
-    delete[] Jacobian_j[iVar];
+    delete[] jacobianI[iVar];
+    delete[] jacobianJ[iVar];
   }
-  delete[] Jacobian_i;
-  delete[] Jacobian_j;
+  delete[] jacobianI;
+  delete[] jacobianJ;
 }
 
-void CUpwAUSM_SLAU_Base_NEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure,
-                                                         su2double& interface_mach, su2double* interface_soundspeed) {
+void CUpwAUSMSLAUBaseNEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure,
+                                                         su2double& interfaceMach, su2double* interfaceSoundspeed) {
   /*--- For schemes that fit in the general form of Advection Upstream Splitting Method (AUSM) schemes you can inherit
   from this class and implement only the specifics, which should be the face pressure flux(es), interface Mach number
   and the interface soundspeed(s). For implicit solution methods this class will use the analytic AUSM Jacobians, until
@@ -90,274 +90,274 @@ void CUpwAUSM_SLAU_Base_NEMO::ComputeInterfaceQuantities(const CConfig* config, 
   ---*/
 }
 
-void CUpwAUSM_SLAU_Base_NEMO::ComputeJacobian(su2double** val_Jacobian_i, su2double** val_Jacobian_j) {
-  const auto& Ms = fluidmodel->GetSpeciesMolarMass();
-  const auto& Cvtr = fluidmodel->GetSpeciesCvTraRot();
-  const su2double Ru = 1000.0 * UNIVERSAL_GAS_CONSTANT;
-  rhoCvtr_i = V_i[RHOCVTR_INDEX];
-  rhoCvtr_j = V_j[RHOCVTR_INDEX];
+void CUpwAUSMSLAUBaseNEMO::ComputeJacobian(su2double** valJacobianI, su2double** valJacobianJ) {
+  const auto& ms = fluidmodel->GetSpeciesMolarMass();
+  const auto& cvtr = fluidmodel->GetSpeciesCvTraRot();
+  const su2double ru = 1000.0 * UNIVERSAL_GAS_CONSTANT;
+  rhoCvtrI = vI[rhocvtrIndex];
+  rhoCvtrJ = vJ[rhocvtrIndex];
 
   /*--- Initialize the Jacobians ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
     for (auto jVar = 0ul; jVar < nVar; jVar++) {
-      Jacobian_i[iVar][jVar] = 0.0;
-      Jacobian_j[iVar][jVar] = 0.0;
+      jacobianI[iVar][jVar] = 0.0;
+      jacobianJ[iVar][jVar] = 0.0;
     }
   }
 
   /*--- Determine proper flux and soundspeed ---*/
-  if (M_F >= 0.0)
-    Fc_LR = Fc_L;
+  if (mF >= 0.0)
+    fcLR = fcL;
   else
-    Fc_LR = Fc_R;
+    fcLR = fcR;
 
-  su2double A_LR = 0;
-  if (M_F >= 0.0)
-    A_LR = A_F[0];
+  su2double aLr = 0;
+  if (mF >= 0.0)
+    aLr = aF[0];
   else
-    A_LR = A_F[1];
+    aLr = aF[1];
 
   /*--- Sound speed derivatives: Species density ---*/
 
   // Electrons only
   for (auto iSpecies = 0ul; iSpecies < nEl; iSpecies++) {
-    da_L[iSpecies] = 1.0 / (2.0 * SoundSpeed_i * Density_i) * (1 + dPdU_i[nSpecies + nDim]) *
-                     (dPdU_i[iSpecies] - Pressure_i / Density_i);
-    da_R[iSpecies] = 1.0 / (2.0 * SoundSpeed_j * Density_j) * (1 + dPdU_j[nSpecies + nDim]) *
-                     (dPdU_j[iSpecies] - Pressure_j / Density_j);
+    daL[iSpecies] = 1.0 / (2.0 * soundSpeedI * densityI) * (1 + dPdUI[nSpecies + nDim]) *
+                     (dPdUI[iSpecies] - pressureI / densityI);
+    daR[iSpecies] = 1.0 / (2.0 * soundSpeedJ * densityJ) * (1 + dPdUJ[nSpecies + nDim]) *
+                     (dPdUJ[iSpecies] - pressureJ / densityJ);
   }
 
   // Heavy species
   for (auto iSpecies = nEl; iSpecies < nSpecies; iSpecies++) {
-    da_L[iSpecies] =
-        1.0 / (2.0 * SoundSpeed_i) *
-        (1 / rhoCvtr_i * (Ru / Ms[iSpecies] - Cvtr[iSpecies] * dPdU_i[nSpecies + nDim]) * Pressure_i / Density_i +
-         1.0 / Density_i * (1.0 + dPdU_i[nSpecies + nDim]) * (dPdU_i[iSpecies] - Pressure_i / Density_i));
-    da_R[iSpecies] =
-        1.0 / (2.0 * SoundSpeed_j) *
-        (1 / rhoCvtr_j * (Ru / Ms[iSpecies] - Cvtr[iSpecies] * dPdU_j[nSpecies + nDim]) * Pressure_j / Density_j +
-         1.0 / Density_j * (1.0 + dPdU_j[nSpecies + nDim]) * (dPdU_j[iSpecies] - Pressure_j / Density_j));
+    daL[iSpecies] =
+        1.0 / (2.0 * soundSpeedI) *
+        (1 / rhoCvtrI * (ru / ms[iSpecies] - cvtr[iSpecies] * dPdUI[nSpecies + nDim]) * pressureI / densityI +
+         1.0 / densityI * (1.0 + dPdUI[nSpecies + nDim]) * (dPdUI[iSpecies] - pressureI / densityI));
+    daR[iSpecies] =
+        1.0 / (2.0 * soundSpeedJ) *
+        (1 / rhoCvtrJ * (ru / ms[iSpecies] - cvtr[iSpecies] * dPdUJ[nSpecies + nDim]) * pressureJ / densityJ +
+         1.0 / densityJ * (1.0 + dPdUJ[nSpecies + nDim]) * (dPdUJ[iSpecies] - pressureJ / densityJ));
   }
 
   /*--- Sound speed derivatives: Momentum ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    da_L[nSpecies + iDim] = -1.0 / (2.0 * Density_i * SoundSpeed_i) *
-                            ((1.0 + dPdU_i[nSpecies + nDim]) * dPdU_i[nSpecies + nDim]) * Velocity_i[iDim];
-    da_R[nSpecies + iDim] = -1.0 / (2.0 * Density_j * SoundSpeed_j) *
-                            ((1.0 + dPdU_j[nSpecies + nDim]) * dPdU_j[nSpecies + nDim]) * Velocity_j[iDim];
+    daL[nSpecies + iDim] = -1.0 / (2.0 * densityI * soundSpeedI) *
+                            ((1.0 + dPdUI[nSpecies + nDim]) * dPdUI[nSpecies + nDim]) * velocityI[iDim];
+    daR[nSpecies + iDim] = -1.0 / (2.0 * densityJ * soundSpeedJ) *
+                            ((1.0 + dPdUJ[nSpecies + nDim]) * dPdUJ[nSpecies + nDim]) * velocityJ[iDim];
   }
 
   /*--- Sound speed derivatives: Energy ---*/
-  da_L[nSpecies + nDim] =
-      1.0 / (2.0 * Density_i * SoundSpeed_i) * ((1.0 + dPdU_i[nSpecies + nDim]) * dPdU_i[nSpecies + nDim]);
-  da_R[nSpecies + nDim] =
-      1.0 / (2.0 * Density_j * SoundSpeed_j) * ((1.0 + dPdU_j[nSpecies + nDim]) * dPdU_j[nSpecies + nDim]);
+  daL[nSpecies + nDim] =
+      1.0 / (2.0 * densityI * soundSpeedI) * ((1.0 + dPdUI[nSpecies + nDim]) * dPdUI[nSpecies + nDim]);
+  daR[nSpecies + nDim] =
+      1.0 / (2.0 * densityJ * soundSpeedJ) * ((1.0 + dPdUJ[nSpecies + nDim]) * dPdUJ[nSpecies + nDim]);
 
   /*--- Sound speed derivatives: Vib-el energy ---*/
-  da_L[nSpecies + nDim + 1] =
-      1.0 / (2.0 * Density_i * SoundSpeed_i) * ((1.0 + dPdU_i[nSpecies + nDim]) * dPdU_i[nSpecies + nDim + 1]);
-  da_R[nSpecies + nDim + 1] =
-      1.0 / (2.0 * Density_j * SoundSpeed_j) * ((1.0 + dPdU_j[nSpecies + nDim]) * dPdU_j[nSpecies + nDim + 1]);
+  daL[nSpecies + nDim + 1] =
+      1.0 / (2.0 * densityI * soundSpeedI) * ((1.0 + dPdUI[nSpecies + nDim]) * dPdUI[nSpecies + nDim + 1]);
+  daR[nSpecies + nDim + 1] =
+      1.0 / (2.0 * densityJ * soundSpeedJ) * ((1.0 + dPdUJ[nSpecies + nDim]) * dPdUJ[nSpecies + nDim + 1]);
 
   /*--- Left state Jacobian ---*/
-  if (M_F >= 0) {
+  if (mF >= 0) {
     /*--- Jacobian contribution: dFc terms ---*/
     for (auto iVar = 0ul; iVar < nSpecies + nDim; iVar++) {
       for (auto jVar = 0ul; jVar < nVar; jVar++) {
-        Jacobian_i[iVar][jVar] += M_F * Fc_L[iVar] * da_L[jVar];
+        jacobianI[iVar][jVar] += mF * fcL[iVar] * daL[jVar];
       }
-      Jacobian_i[iVar][iVar] += M_F * SoundSpeed_i;
+      jacobianI[iVar][iVar] += mF * soundSpeedI;
     }
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-      Jacobian_i[nSpecies + nDim][iSpecies] +=
-          M_F * (dPdU_i[iSpecies] * SoundSpeed_i + Density_i * Enthalpy_i * da_L[iSpecies]);
+      jacobianI[nSpecies + nDim][iSpecies] +=
+          mF * (dPdUI[iSpecies] * soundSpeedI + densityI * enthalpyI * daL[iSpecies]);
     }
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Jacobian_i[nSpecies + nDim][nSpecies + iDim] +=
-          M_F *
-          (-dPdU_i[nSpecies + nDim] * Velocity_i[iDim] * SoundSpeed_i + Density_i * Enthalpy_i * da_L[nSpecies + iDim]);
+      jacobianI[nSpecies + nDim][nSpecies + iDim] +=
+          mF *
+          (-dPdUI[nSpecies + nDim] * velocityI[iDim] * soundSpeedI + densityI * enthalpyI * daL[nSpecies + iDim]);
     }
-    Jacobian_i[nSpecies + nDim][nSpecies + nDim] +=
-        M_F * ((1.0 + dPdU_i[nSpecies + nDim]) * SoundSpeed_i + Density_i * Enthalpy_i * da_L[nSpecies + nDim]);
-    Jacobian_i[nSpecies + nDim][nSpecies + nDim + 1] +=
-        M_F * (dPdU_i[nSpecies + nDim + 1] * SoundSpeed_i + Density_i * Enthalpy_i * da_L[nSpecies + nDim + 1]);
+    jacobianI[nSpecies + nDim][nSpecies + nDim] +=
+        mF * ((1.0 + dPdUI[nSpecies + nDim]) * soundSpeedI + densityI * enthalpyI * daL[nSpecies + nDim]);
+    jacobianI[nSpecies + nDim][nSpecies + nDim + 1] +=
+        mF * (dPdUI[nSpecies + nDim + 1] * soundSpeedI + densityI * enthalpyI * daL[nSpecies + nDim + 1]);
     for (auto jVar = 0ul; jVar < nVar; jVar++) {
-      Jacobian_i[nSpecies + nDim + 1][jVar] += M_F * Fc_L[nSpecies + nDim + 1] * da_L[jVar];
+      jacobianI[nSpecies + nDim + 1][jVar] += mF * fcL[nSpecies + nDim + 1] * daL[jVar];
     }
-    Jacobian_i[nSpecies + nDim + 1][nSpecies + nDim + 1] += M_F * SoundSpeed_i;
+    jacobianI[nSpecies + nDim + 1][nSpecies + nDim + 1] += mF * soundSpeedI;
   }
 
   /*--- Calculate derivatives of the split pressure flux ---*/
-  if ((M_F >= 0) || ((M_F < 0) && (fabs(M_F) <= 1.0))) {
-    if (fabs(M_L) <= 1.0) {
+  if ((mF >= 0) || ((mF < 0) && (fabs(mF) <= 1.0))) {
+    if (fabs(mL) <= 1.0) {
       /*--- Mach number ---*/
       for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-        dM_LP[iSpecies] =
-            0.5 * (M_L + 1.0) *
-            (-ProjVelocity_i / (Density_i * SoundSpeed_i) - ProjVelocity_i * da_L[iSpecies] / (pow(SoundSpeed_i, 2)));
+        dMLP[iSpecies] =
+            0.5 * (mL + 1.0) *
+            (-projVelocityI / (densityI * soundSpeedI) - projVelocityI * daL[iSpecies] / (pow(soundSpeedI, 2)));
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dM_LP[nSpecies + iDim] = 0.5 * (M_L + 1.0) *
-                                 (-ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + iDim] +
-                                  UnitNormal[iDim] / (Density_i * SoundSpeed_i));
-      dM_LP[nSpecies + nDim] = 0.5 * (M_L + 1.0) * (-ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + nDim]);
-      dM_LP[nSpecies + nDim + 1] =
-          0.5 * (M_L + 1.0) * (-ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + nDim + 1]);
+        dMLP[nSpecies + iDim] = 0.5 * (mL + 1.0) *
+                                 (-projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + iDim] +
+                                  unitNormal[iDim] / (densityI * soundSpeedI));
+      dMLP[nSpecies + nDim] = 0.5 * (mL + 1.0) * (-projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + nDim]);
+      dMLP[nSpecies + nDim + 1] =
+          0.5 * (mL + 1.0) * (-projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + nDim + 1]);
 
       /*--- Pressure ---*/
       for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-        dP_LP[iSpecies] = 0.25 * (M_L + 1.0) *
-                          (dPdU_i[iSpecies] * (M_L + 1.0) * (2.0 - M_L) +
-                           Pressure_i *
-                               (-ProjVelocity_i / (Density_i * SoundSpeed_i) -
-                                ProjVelocity_i * da_L[iSpecies] / (pow(SoundSpeed_i, 2))) *
-                               (3.0 - 3.0 * M_L));
+        dPLP[iSpecies] = 0.25 * (mL + 1.0) *
+                          (dPdUI[iSpecies] * (mL + 1.0) * (2.0 - mL) +
+                           pressureI *
+                               (-projVelocityI / (densityI * soundSpeedI) -
+                                projVelocityI * daL[iSpecies] / (pow(soundSpeedI, 2))) *
+                               (3.0 - 3.0 * mL));
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dP_LP[nSpecies + iDim] = 0.25 * (M_L + 1.0) *
-                                 (-Velocity_i[iDim] * dPdU_i[nSpecies + nDim] * (M_L + 1.0) * (2.0 - M_L) +
-                                  Pressure_i *
-                                      (-ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + iDim] +
-                                       UnitNormal[iDim] / (Density_i * SoundSpeed_i)) *
-                                      (3.0 - 3.0 * M_L));
-      dP_LP[nSpecies + nDim] =
-          0.25 * (M_L + 1.0) *
-          (dPdU_i[nSpecies + nDim] * (M_L + 1.0) * (2.0 - M_L) +
-           Pressure_i * (-ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + nDim]) * (3.0 - 3.0 * M_L));
-      dP_LP[nSpecies + nDim + 1] =
-          0.25 * (M_L + 1.0) *
-          (dPdU_i[nSpecies + nDim + 1] * (M_L + 1.0) * (2.0 - M_L) +
-           Pressure_i * (-ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + nDim + 1]) * (3.0 - 3.0 * M_L));
+        dPLP[nSpecies + iDim] = 0.25 * (mL + 1.0) *
+                                 (-velocityI[iDim] * dPdUI[nSpecies + nDim] * (mL + 1.0) * (2.0 - mL) +
+                                  pressureI *
+                                      (-projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + iDim] +
+                                       unitNormal[iDim] / (densityI * soundSpeedI)) *
+                                      (3.0 - 3.0 * mL));
+      dPLP[nSpecies + nDim] =
+          0.25 * (mL + 1.0) *
+          (dPdUI[nSpecies + nDim] * (mL + 1.0) * (2.0 - mL) +
+           pressureI * (-projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + nDim]) * (3.0 - 3.0 * mL));
+      dPLP[nSpecies + nDim + 1] =
+          0.25 * (mL + 1.0) *
+          (dPdUI[nSpecies + nDim + 1] * (mL + 1.0) * (2.0 - mL) +
+           pressureI * (-projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + nDim + 1]) * (3.0 - 3.0 * mL));
     } else {
       /*--- Mach number ---*/
       for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-        dM_LP[iSpecies] =
-            -ProjVelocity_i / (Density_i * SoundSpeed_i) - ProjVelocity_i * da_L[iSpecies] / (pow(SoundSpeed_i, 2));
+        dMLP[iSpecies] =
+            -projVelocityI / (densityI * soundSpeedI) - projVelocityI * daL[iSpecies] / (pow(soundSpeedI, 2));
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dM_LP[nSpecies + iDim] = -ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + iDim] +
-                                 UnitNormal[iDim] / (Density_i * SoundSpeed_i);
-      dM_LP[nSpecies + nDim] = -ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + nDim];
-      dM_LP[nSpecies + nDim + 1] = -ProjVelocity_i / (pow(SoundSpeed_i, 2)) * da_L[nSpecies + nDim + 1];
+        dMLP[nSpecies + iDim] = -projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + iDim] +
+                                 unitNormal[iDim] / (densityI * soundSpeedI);
+      dMLP[nSpecies + nDim] = -projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + nDim];
+      dMLP[nSpecies + nDim + 1] = -projVelocityI / (pow(soundSpeedI, 2)) * daL[nSpecies + nDim + 1];
 
       /*--- Pressure ---*/
-      for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) dP_LP[iSpecies] = dPdU_i[iSpecies];
+      for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) dPLP[iSpecies] = dPdUI[iSpecies];
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dP_LP[nSpecies + iDim] = (-Velocity_i[iDim] * dPdU_i[nSpecies + nDim]);
-      dP_LP[nSpecies + nDim] = dPdU_i[nSpecies + nDim];
-      dP_LP[nSpecies + nDim + 1] = dPdU_i[nSpecies + nDim + 1];
+        dPLP[nSpecies + iDim] = (-velocityI[iDim] * dPdUI[nSpecies + nDim]);
+      dPLP[nSpecies + nDim] = dPdUI[nSpecies + nDim];
+      dPLP[nSpecies + nDim + 1] = dPdUI[nSpecies + nDim + 1];
     }
 
     /*--- dM contribution ---*/
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
       for (auto jVar = 0ul; jVar < nVar; jVar++) {
-        Jacobian_i[iVar][jVar] += dM_LP[jVar] * Fc_LR[iVar] * A_LR;
+        jacobianI[iVar][jVar] += dMLP[jVar] * fcLR[iVar] * aLr;
       }
     }
 
     /*--- Jacobian contribution: dP terms ---*/
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
       for (auto iVar = 0ul; iVar < nVar; iVar++) {
-        Jacobian_i[nSpecies + iDim][iVar] += dP_LP[iVar] * UnitNormal[iDim];
+        jacobianI[nSpecies + iDim][iVar] += dPLP[iVar] * unitNormal[iDim];
       }
     }
   }
 
   /*--- Right state Jacobian ---*/
-  if (M_F < 0) {
+  if (mF < 0) {
     /*--- Jacobian contribution: dFc terms ---*/
     for (auto iVar = 0ul; iVar < nSpecies + nDim; iVar++) {
       for (auto jVar = 0ul; jVar < nVar; jVar++) {
-        Jacobian_j[iVar][jVar] += M_F * Fc_R[iVar] * da_R[jVar];
+        jacobianJ[iVar][jVar] += mF * fcR[iVar] * daR[jVar];
       }
-      Jacobian_j[iVar][iVar] += M_F * SoundSpeed_j;
+      jacobianJ[iVar][iVar] += mF * soundSpeedJ;
     }
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-      Jacobian_j[nSpecies + nDim][iSpecies] +=
-          M_F * (dPdU_j[iSpecies] * SoundSpeed_j + Density_j * Enthalpy_j * da_R[iSpecies]);
+      jacobianJ[nSpecies + nDim][iSpecies] +=
+          mF * (dPdUJ[iSpecies] * soundSpeedJ + densityJ * enthalpyJ * daR[iSpecies]);
     }
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Jacobian_j[nSpecies + nDim][nSpecies + iDim] +=
-          M_F *
-          (-dPdU_j[nSpecies + nDim] * Velocity_j[iDim] * SoundSpeed_j + Density_j * Enthalpy_j * da_R[nSpecies + iDim]);
+      jacobianJ[nSpecies + nDim][nSpecies + iDim] +=
+          mF *
+          (-dPdUJ[nSpecies + nDim] * velocityJ[iDim] * soundSpeedJ + densityJ * enthalpyJ * daR[nSpecies + iDim]);
     }
-    Jacobian_j[nSpecies + nDim][nSpecies + nDim] +=
-        M_F * ((1.0 + dPdU_j[nSpecies + nDim]) * SoundSpeed_j + Density_j * Enthalpy_j * da_R[nSpecies + nDim]);
-    Jacobian_j[nSpecies + nDim][nSpecies + nDim + 1] +=
-        M_F * (dPdU_j[nSpecies + nDim + 1] * SoundSpeed_j + Density_j * Enthalpy_j * da_R[nSpecies + nDim + 1]);
+    jacobianJ[nSpecies + nDim][nSpecies + nDim] +=
+        mF * ((1.0 + dPdUJ[nSpecies + nDim]) * soundSpeedJ + densityJ * enthalpyJ * daR[nSpecies + nDim]);
+    jacobianJ[nSpecies + nDim][nSpecies + nDim + 1] +=
+        mF * (dPdUJ[nSpecies + nDim + 1] * soundSpeedJ + densityJ * enthalpyJ * daR[nSpecies + nDim + 1]);
     for (auto jVar = 0ul; jVar < nVar; jVar++) {
-      Jacobian_j[nSpecies + nDim + 1][jVar] += M_F * Fc_R[nSpecies + nDim + 1] * da_R[jVar];
+      jacobianJ[nSpecies + nDim + 1][jVar] += mF * fcR[nSpecies + nDim + 1] * daR[jVar];
     }
-    Jacobian_j[nSpecies + nDim + 1][nSpecies + nDim + 1] += M_F * SoundSpeed_j;
+    jacobianJ[nSpecies + nDim + 1][nSpecies + nDim + 1] += mF * soundSpeedJ;
   }
 
   /*--- Calculate derivatives of the split pressure flux ---*/
-  if ((M_F < 0) || ((M_F >= 0) && (fabs(M_F) <= 1.0))) {
-    if (fabs(M_R) <= 1.0) {
+  if ((mF < 0) || ((mF >= 0) && (fabs(mF) <= 1.0))) {
+    if (fabs(mR) <= 1.0) {
       /*--- Mach ---*/
       for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-        dM_RM[iSpecies] =
-            -0.5 * (M_R - 1.0) *
-            (-ProjVelocity_j / (Density_j * SoundSpeed_j) - ProjVelocity_j * da_R[iSpecies] / (pow(SoundSpeed_j, 2)));
+        dMRM[iSpecies] =
+            -0.5 * (mR - 1.0) *
+            (-projVelocityJ / (densityJ * soundSpeedJ) - projVelocityJ * daR[iSpecies] / (pow(soundSpeedJ, 2)));
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dM_RM[nSpecies + iDim] = -0.5 * (M_R - 1.0) *
-                                 (-ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + iDim] +
-                                  UnitNormal[iDim] / (Density_j * SoundSpeed_j));
-      dM_RM[nSpecies + nDim] = -0.5 * (M_R - 1.0) * (-ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + nDim]);
-      dM_RM[nSpecies + nDim + 1] =
-          -0.5 * (M_R - 1.0) * (-ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + nDim + 1]);
+        dMRM[nSpecies + iDim] = -0.5 * (mR - 1.0) *
+                                 (-projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + iDim] +
+                                  unitNormal[iDim] / (densityJ * soundSpeedJ));
+      dMRM[nSpecies + nDim] = -0.5 * (mR - 1.0) * (-projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + nDim]);
+      dMRM[nSpecies + nDim + 1] =
+          -0.5 * (mR - 1.0) * (-projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + nDim + 1]);
 
       /*--- Pressure ---*/
       for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-        dP_RM[iSpecies] = 0.25 * (M_R - 1.0) *
-                          (dPdU_j[iSpecies] * (M_R - 1.0) * (2.0 + M_R) +
-                           Pressure_j *
-                               (-ProjVelocity_j / (Density_j * SoundSpeed_j) -
-                                ProjVelocity_j * da_R[iSpecies] / (pow(SoundSpeed_j, 2))) *
-                               (3.0 + 3.0 * M_R));
+        dPRM[iSpecies] = 0.25 * (mR - 1.0) *
+                          (dPdUJ[iSpecies] * (mR - 1.0) * (2.0 + mR) +
+                           pressureJ *
+                               (-projVelocityJ / (densityJ * soundSpeedJ) -
+                                projVelocityJ * daR[iSpecies] / (pow(soundSpeedJ, 2))) *
+                               (3.0 + 3.0 * mR));
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dP_RM[nSpecies + iDim] = 0.25 * (M_R - 1.0) *
-                                 ((-Velocity_j[iDim] * dPdU_j[nSpecies + nDim]) * (M_R - 1.0) * (2.0 + M_R) +
-                                  Pressure_j *
-                                      (-ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + iDim] +
-                                       UnitNormal[iDim] / (Density_j * SoundSpeed_j)) *
-                                      (3.0 + 3.0 * M_R));
-      dP_RM[nSpecies + nDim] =
-          0.25 * (M_R - 1.0) *
-          (dPdU_j[nSpecies + nDim] * (M_R - 1.0) * (2.0 + M_R) +
-           Pressure_j * (-ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + nDim]) * (3.0 + 3.0 * M_R));
-      dP_RM[nSpecies + nDim + 1] =
-          0.25 * (M_R - 1.0) *
-          (dPdU_j[nSpecies + nDim + 1] * (M_R - 1.0) * (2.0 + M_R) +
-           Pressure_j * (-ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + nDim + 1]) * (3.0 + 3.0 * M_R));
+        dPRM[nSpecies + iDim] = 0.25 * (mR - 1.0) *
+                                 ((-velocityJ[iDim] * dPdUJ[nSpecies + nDim]) * (mR - 1.0) * (2.0 + mR) +
+                                  pressureJ *
+                                      (-projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + iDim] +
+                                       unitNormal[iDim] / (densityJ * soundSpeedJ)) *
+                                      (3.0 + 3.0 * mR));
+      dPRM[nSpecies + nDim] =
+          0.25 * (mR - 1.0) *
+          (dPdUJ[nSpecies + nDim] * (mR - 1.0) * (2.0 + mR) +
+           pressureJ * (-projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + nDim]) * (3.0 + 3.0 * mR));
+      dPRM[nSpecies + nDim + 1] =
+          0.25 * (mR - 1.0) *
+          (dPdUJ[nSpecies + nDim + 1] * (mR - 1.0) * (2.0 + mR) +
+           pressureJ * (-projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + nDim + 1]) * (3.0 + 3.0 * mR));
 
     } else {
       /*--- Mach ---*/
       for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-        dM_RM[iSpecies] =
-            -ProjVelocity_j / (Density_j * SoundSpeed_j) - ProjVelocity_j * da_R[iSpecies] / (pow(SoundSpeed_j, 2));
+        dMRM[iSpecies] =
+            -projVelocityJ / (densityJ * soundSpeedJ) - projVelocityJ * daR[iSpecies] / (pow(soundSpeedJ, 2));
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dM_RM[nSpecies + iDim] = -ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + iDim] +
-                                 UnitNormal[iDim] / (Density_j * SoundSpeed_j);
-      dM_RM[nSpecies + nDim] = -ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + nDim];
-      dM_RM[nSpecies + nDim + 1] = -ProjVelocity_j / (pow(SoundSpeed_j, 2)) * da_R[nSpecies + nDim + 1];
+        dMRM[nSpecies + iDim] = -projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + iDim] +
+                                 unitNormal[iDim] / (densityJ * soundSpeedJ);
+      dMRM[nSpecies + nDim] = -projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + nDim];
+      dMRM[nSpecies + nDim + 1] = -projVelocityJ / (pow(soundSpeedJ, 2)) * daR[nSpecies + nDim + 1];
 
       /*--- Pressure ---*/
-      for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) dP_RM[iSpecies] = dPdU_j[iSpecies];
+      for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) dPRM[iSpecies] = dPdUJ[iSpecies];
       for (auto iDim = 0ul; iDim < nDim; iDim++)
-        dP_RM[nSpecies + iDim] = -Velocity_j[iDim] * dPdU_j[nSpecies + nDim];
-      dP_RM[nSpecies + nDim] = dPdU_j[nSpecies + nDim];
-      dP_RM[nSpecies + nDim + 1] = dPdU_j[nSpecies + nDim + 1];
+        dPRM[nSpecies + iDim] = -velocityJ[iDim] * dPdUJ[nSpecies + nDim];
+      dPRM[nSpecies + nDim] = dPdUJ[nSpecies + nDim];
+      dPRM[nSpecies + nDim + 1] = dPdUJ[nSpecies + nDim + 1];
     }
 
     /*--- Jacobian contribution: dM terms ---*/
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
       for (auto jVar = 0ul; jVar < nVar; jVar++) {
-        Jacobian_j[iVar][jVar] += dM_RM[jVar] * Fc_LR[iVar] * A_LR;
+        jacobianJ[iVar][jVar] += dMRM[jVar] * fcLR[iVar] * aLr;
       }
     }
 
     /*--- Jacobian contribution: dP terms ---*/
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
       for (auto iVar = 0ul; iVar < nVar; iVar++) {
-        Jacobian_j[nSpecies + iDim][iVar] += dP_RM[iVar] * UnitNormal[iDim];
+        jacobianJ[nSpecies + iDim][iVar] += dPRM[iVar] * unitNormal[iDim];
       }
     }
   }
@@ -365,286 +365,286 @@ void CUpwAUSM_SLAU_Base_NEMO::ComputeJacobian(su2double** val_Jacobian_i, su2dou
   /*--- Integrate over dual-face area ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
     for (auto jVar = 0ul; jVar < nVar; jVar++) {
-      Jacobian_i[iVar][jVar] *= Area;
-      Jacobian_j[iVar][jVar] *= Area;
+      jacobianI[iVar][jVar] *= area;
+      jacobianJ[iVar][jVar] *= area;
     }
   }
 }
 
-CNumerics::ResidualType<> CUpwAUSM_SLAU_Base_NEMO::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CUpwAUSMSLAUBaseNEMO::ComputeResidual(const CConfig* config) {
   /*--- Compute geometric quantities ---*/
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
-  for (auto iDim = 0ul; iDim < nDim; iDim++) UnitNormal[iDim] = Normal[iDim] / Area;
+  for (auto iDim = 0ul; iDim < nDim; iDim++) unitNormal[iDim] = normal[iDim] / area;
 
   /*--- Pull stored primitive variables ---*/
   // Primitives: [rho1,...,rhoNs, T, Tve, u, v, w, P, rho, h, a, c]
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    rhos_i[iSpecies] = V_i[RHOS_INDEX + iSpecies];
-    rhos_j[iSpecies] = V_j[RHOS_INDEX + iSpecies];
+    rhosI[iSpecies] = vI[rhosIndex + iSpecies];
+    rhosJ[iSpecies] = vJ[rhosIndex + iSpecies];
   }
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    Velocity_i[iDim] = V_i[VEL_INDEX + iDim];
-    Velocity_j[iDim] = V_j[VEL_INDEX + iDim];
+    velocityI[iDim] = vI[velIndex + iDim];
+    velocityJ[iDim] = vJ[velIndex + iDim];
   }
 
-  Pressure_i = V_i[P_INDEX];
-  Enthalpy_i = V_i[H_INDEX];
-  Density_i = V_i[RHO_INDEX];
-  SoundSpeed_i = V_i[A_INDEX];
+  pressureI = vI[pIndex];
+  enthalpyI = vI[hIndex];
+  densityI = vI[rhoIndex];
+  soundSpeedI = vI[aIndex];
 
-  Pressure_j = V_j[P_INDEX];
-  Enthalpy_j = V_j[H_INDEX];
-  Density_j = V_j[RHO_INDEX];
-  SoundSpeed_j = V_j[A_INDEX];
+  pressureJ = vJ[pIndex];
+  enthalpyJ = vJ[hIndex];
+  densityJ = vJ[rhoIndex];
+  soundSpeedJ = vJ[aIndex];
 
-  e_ve_i = e_ve_j = 0;
+  eVeI = eVeJ = 0;
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    e_ve_i += (V_i[RHOS_INDEX + iSpecies] * eve_i[iSpecies]) / Density_i;
-    e_ve_j += (V_j[RHOS_INDEX + iSpecies] * eve_j[iSpecies]) / Density_j;
+    eVeI += (vI[rhosIndex + iSpecies] * eveI[iSpecies]) / densityI;
+    eVeJ += (vJ[rhosIndex + iSpecies] * eveJ[iSpecies]) / densityJ;
   }
 
   /*--- Projected velocities ---*/
-  ProjVelocity_i = GeometryToolbox::DotProduct(nDim, Velocity_i, UnitNormal);
-  ProjVelocity_j = GeometryToolbox::DotProduct(nDim, Velocity_j, UnitNormal);
+  projVelocityI = GeometryToolbox::DotProduct(nDim, velocityI, unitNormal);
+  projVelocityJ = GeometryToolbox::DotProduct(nDim, velocityJ, unitNormal);
 
   /*--- Compute mass and pressure fluxes of specific scheme ---*/
-  ComputeInterfaceQuantities(config, PressureFlux, M_F, A_F);
+  ComputeInterfaceQuantities(config, pressureFlux, mF, aF);
 
-  const su2double MassFlux_i = M_F * A_F[0];
-  const su2double MassFlux_j = M_F * A_F[1];
+  const su2double massFluxI = mF * aF[0];
+  const su2double massFluxJ = mF * aF[1];
 
-  const su2double DissFlux_i = fabs(MassFlux_i);
-  const su2double DissFlux_j = fabs(MassFlux_j);
+  const su2double dissFluxI = fabs(massFluxI);
+  const su2double dissFluxJ = fabs(massFluxJ);
 
   /*--- Assign left & right convective flux vectors ---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    Fc_L[iSpecies] = rhos_i[iSpecies];
-    Fc_R[iSpecies] = rhos_j[iSpecies];
+    fcL[iSpecies] = rhosI[iSpecies];
+    fcR[iSpecies] = rhosJ[iSpecies];
   }
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    Fc_L[nSpecies + iDim] = Density_i * Velocity_i[iDim];
-    Fc_R[nSpecies + iDim] = Density_j * Velocity_j[iDim];
+    fcL[nSpecies + iDim] = densityI * velocityI[iDim];
+    fcR[nSpecies + iDim] = densityJ * velocityJ[iDim];
   }
-  Fc_L[nSpecies + nDim] = Density_i * Enthalpy_i;
-  Fc_R[nSpecies + nDim] = Density_j * Enthalpy_j;
-  Fc_L[nSpecies + nDim + 1] = Density_i * e_ve_i;
-  Fc_R[nSpecies + nDim + 1] = Density_j * e_ve_j;
+  fcL[nSpecies + nDim] = densityI * enthalpyI;
+  fcR[nSpecies + nDim] = densityJ * enthalpyJ;
+  fcL[nSpecies + nDim + 1] = densityI * eVeI;
+  fcR[nSpecies + nDim + 1] = densityJ * eVeJ;
 
   /*--- Compute numerical flux ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    Flux[iVar] = 0.5 * ((MassFlux_i + DissFlux_i) * Fc_L[iVar] + (MassFlux_j - DissFlux_j) * Fc_R[iVar]) * Area;
+    flux[iVar] = 0.5 * ((massFluxI + dissFluxI) * fcL[iVar] + (massFluxJ - dissFluxJ) * fcR[iVar]) * area;
 
-  for (auto iDim = 0ul; iDim < nDim; iDim++) Flux[nSpecies + iDim] += PressureFlux[iDim] * Area;
+  for (auto iDim = 0ul; iDim < nDim; iDim++) flux[nSpecies + iDim] += pressureFlux[iDim] * area;
 
   /*--- If required, compute Jacobians (approximated using AUSM) ---*/
-  if (implicit) ComputeJacobian(Jacobian_i, Jacobian_j);
+  if (implicit) ComputeJacobian(jacobianI, jacobianJ);
 
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 }
 
-CUpwAUSM_NEMO::CUpwAUSM_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                             unsigned short val_nPrimVarGrad, const CConfig* config)
-    : CUpwAUSM_SLAU_Base_NEMO(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad, config) {}
+CUpwAUSMNEMO::CUpwAUSMNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                             unsigned short valNPrimVarGrad, const CConfig* config)
+    : CUpwAUSMSLAUBaseNEMO(valNDim, valNVar, valNPrimVar, valNPrimVarGrad, config) {}
 
-void CUpwAUSM_NEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
-                                               su2double* interface_soundspeed) {
+void CUpwAUSMNEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
+                                               su2double* interfaceSoundspeed) {
   /*--- Calculate L/R Mach numbers ---*/
-  interface_soundspeed[0] = SoundSpeed_i;
-  interface_soundspeed[1] = SoundSpeed_j;
-  M_L = ProjVelocity_i / interface_soundspeed[0];
-  M_R = ProjVelocity_j / interface_soundspeed[1];
+  interfaceSoundspeed[0] = soundSpeedI;
+  interfaceSoundspeed[1] = soundSpeedJ;
+  mL = projVelocityI / interfaceSoundspeed[0];
+  mR = projVelocityJ / interfaceSoundspeed[1];
 
   /*--- Calculate split numerical fluxes ---*/
-  su2double M_LP, M_RM, P_LP, P_RM;
+  su2double mLp, mRm, pLp, pRm;
 
-  if (fabs(M_L) <= 1.0) {
-    M_LP = 0.25 * (M_L + 1.0) * (M_L + 1.0);
-    P_LP = 0.25 * Pressure_i * (M_L + 1.0) * (M_L + 1.0) * (2.0 - M_L);
+  if (fabs(mL) <= 1.0) {
+    mLp = 0.25 * (mL + 1.0) * (mL + 1.0);
+    pLp = 0.25 * pressureI * (mL + 1.0) * (mL + 1.0) * (2.0 - mL);
   } else {
-    M_LP = 0.5 * (M_L + fabs(M_L));
-    P_LP = 0.5 * Pressure_i * (M_L + fabs(M_L)) / M_L;
+    mLp = 0.5 * (mL + fabs(mL));
+    pLp = 0.5 * pressureI * (mL + fabs(mL)) / mL;
   }
 
-  if (fabs(M_R) <= 1.0) {
-    M_RM = -0.25 * (M_R - 1.0) * (M_R - 1.0);
-    P_RM = 0.25 * Pressure_j * (M_R - 1.0) * (M_R - 1.0) * (2.0 + M_R);
+  if (fabs(mR) <= 1.0) {
+    mRm = -0.25 * (mR - 1.0) * (mR - 1.0);
+    pRm = 0.25 * pressureJ * (mR - 1.0) * (mR - 1.0) * (2.0 + mR);
   } else {
-    M_RM = 0.5 * (M_R - fabs(M_R));
-    P_RM = 0.5 * Pressure_j * (M_R - fabs(M_R)) / M_R;
+    mRm = 0.5 * (mR - fabs(mR));
+    pRm = 0.5 * pressureJ * (mR - fabs(mR)) / mR;
   }
 
-  // M_Lnferface = M(1/2) = (M_LP + M_RM)
-  interface_mach = (M_LP + M_RM);
+  // M_Lnferface = M(1/2) = (mLp + mRm)
+  interfaceMach = (mLp + mRm);
 
   // Split pressure P(1/2)
   // Note: only a single pressure flux in AUSM
-  for (auto iDim = 0ul; iDim < nDim; iDim++) pressure[iDim] = (P_LP + P_RM) * UnitNormal[iDim];
+  for (auto iDim = 0ul; iDim < nDim; iDim++) pressure[iDim] = (pLp + pRm) * unitNormal[iDim];
 }
 
-CUpwAUSMPLUSUP2_NEMO::CUpwAUSMPLUSUP2_NEMO(unsigned short val_nDim, unsigned short val_nVar,
-                                           unsigned short val_nPrimVar, unsigned short val_nPrimVarGrad,
+CUpwAUSMPLUSUP2NEMO::CUpwAUSMPLUSUP2NEMO(unsigned short valNDim, unsigned short valNVar,
+                                           unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
                                            const CConfig* config)
-    : CUpwAUSM_SLAU_Base_NEMO(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad, config) {
-  Minf = config->GetMach();
-  Kp = 0.25;
+    : CUpwAUSMSLAUBaseNEMO(valNDim, valNVar, valNPrimVar, valNPrimVarGrad, config) {
+  minf = config->GetMach();
+  kp = 0.25;
   sigma = 1.0;
 
-  if (Minf < EPS)
+  if (minf < EPS)
     SU2_MPI::Error("AUSM+-Up2 requires a reference Mach number (\"MACH_NUMBER\") greater than 0.", CURRENT_FUNCTION);
 }
 
-void CUpwAUSMPLUSUP2_NEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure,
-                                                      su2double& interface_mach, su2double* interface_soundspeed) {
-  const su2double sq_veli = GeometryToolbox::SquaredNorm(nDim, Velocity_i);
-  const su2double sq_velj = GeometryToolbox::SquaredNorm(nDim, Velocity_j);
+void CUpwAUSMPLUSUP2NEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure,
+                                                      su2double& interfaceMach, su2double* interfaceSoundspeed) {
+  const su2double sqVeli = GeometryToolbox::SquaredNorm(nDim, velocityI);
+  const su2double sqVelj = GeometryToolbox::SquaredNorm(nDim, velocityJ);
 
   /*--- Compute C*  ---*/
-  const su2double CstarL = sqrt(2.0 * (Gamma_i - 1.0) / (Gamma_i + 1.0) * Enthalpy_i);
-  const su2double CstarR = sqrt(2.0 * (Gamma_j - 1.0) / (Gamma_j + 1.0) * Enthalpy_j);
+  const su2double cstarL = sqrt(2.0 * (gammaI - 1.0) / (gammaI + 1.0) * enthalpyI);
+  const su2double cstarR = sqrt(2.0 * (gammaJ - 1.0) / (gammaJ + 1.0) * enthalpyJ);
 
   /*--- Compute C^ ---*/
-  const su2double ChatL = CstarL * CstarL / max(CstarL, ProjVelocity_i);
-  const su2double ChatR = CstarR * CstarR / max(CstarR, -ProjVelocity_j);
+  const su2double chatL = cstarL * cstarL / max(cstarL, projVelocityI);
+  const su2double chatR = cstarR * cstarR / max(cstarR, -projVelocityJ);
 
   /*--- Interface speed of sound ---*/
-  const su2double aF = min(ChatL, ChatR);
-  interface_soundspeed[0] = interface_soundspeed[1] = aF;
+  const su2double valAF = min(chatL, chatR);
+  interfaceSoundspeed[0] = interfaceSoundspeed[1] = valAF;
 
-  const su2double M_L = ProjVelocity_i / aF;
-  const su2double M_R = ProjVelocity_j / aF;
+  const su2double valML = projVelocityI / valAF;
+  const su2double valMR = projVelocityJ / valAF;
 
-  const su2double rhoF = 0.5 * (Density_i + Density_j);
-  const su2double MFsq = 0.5 * (M_L * M_L + M_R * M_R);
+  const su2double rhoF = 0.5 * (densityI + densityJ);
+  const su2double mFsq = 0.5 * (valML * valML + valMR * valMR);
 
-  const su2double param1 = max(MFsq, Minf * Minf);
-  const su2double Mrefsq = (min(1.0, param1));
-  const su2double fa = 2.0 * sqrt(Mrefsq) - Mrefsq;
+  const su2double param1 = max(mFsq, minf * minf);
+  const su2double mrefsq = (min(1.0, param1));
+  const su2double fa = 2.0 * sqrt(mrefsq) - mrefsq;
 
   const su2double alpha = 3.0 / 16.0 * (-4.0 + 5.0 * fa * fa);
   const su2double beta = 1.0 / 8.0;
 
   /*--- Pressure diffusion term ---*/
-  const su2double Mp = -(Kp / fa) * max((1.0 - sigma * MFsq), 0.0) * (Pressure_j - Pressure_i) / (rhoF * aF * aF);
+  const su2double mp = -(kp / fa) * max((1.0 - sigma * mFsq), 0.0) * (pressureJ - pressureI) / (rhoF * valAF * valAF);
 
-  su2double M_LP, P_LP, M_RM, P_RM;
+  su2double mLp, pLp, mRm, pRm;
 
-  if (fabs(M_L) <= 1.0) {
-    M_LP = 0.25 * (M_L + 1.0) * (M_L + 1.0) + beta * (M_L * M_L - 1.0) * (M_L * M_L - 1.0);
-    P_LP = (0.25 * (M_L + 1.0) * (M_L + 1.0) * (2.0 - M_L) + alpha * M_L * (M_L * M_L - 1.0) * (M_L * M_L - 1.0));
+  if (fabs(valML) <= 1.0) {
+    mLp = 0.25 * (valML + 1.0) * (valML + 1.0) + beta * (valML * valML - 1.0) * (valML * valML - 1.0);
+    pLp = (0.25 * (valML + 1.0) * (valML + 1.0) * (2.0 - valML) + alpha * valML * (valML * valML - 1.0) * (valML * valML - 1.0));
   } else {
-    M_LP = 0.5 * (M_L + fabs(M_L));
-    P_LP = 0.5 * (M_L + fabs(M_L)) / M_L;
+    mLp = 0.5 * (valML + fabs(valML));
+    pLp = 0.5 * (valML + fabs(valML)) / valML;
   }
 
-  if (fabs(M_R) <= 1.0) {
-    M_RM = -0.25 * (M_R - 1.0) * (M_R - 1.0) - beta * (M_R * M_R - 1.0) * (M_R * M_R - 1.0);
-    P_RM = (0.25 * (M_R - 1.0) * (M_R - 1.0) * (2.0 + M_R) - alpha * M_R * (M_R * M_R - 1.0) * (M_R * M_R - 1.0));
+  if (fabs(valMR) <= 1.0) {
+    mRm = -0.25 * (valMR - 1.0) * (valMR - 1.0) - beta * (valMR * valMR - 1.0) * (valMR * valMR - 1.0);
+    pRm = (0.25 * (valMR - 1.0) * (valMR - 1.0) * (2.0 + valMR) - alpha * valMR * (valMR * valMR - 1.0) * (valMR * valMR - 1.0));
   } else {
-    M_RM = 0.5 * (M_R - fabs(M_R));
-    P_RM = 0.5 * (M_R - fabs(M_R)) / M_R;
+    mRm = 0.5 * (valMR - fabs(valMR));
+    pRm = 0.5 * (valMR - fabs(valMR)) / valMR;
   }
 
   /*--- Interface Mach number ---*/
-  interface_mach = (M_LP + M_RM + Mp);
+  interfaceMach = (mLp + mRm + mp);
 
   /*--- Modified pressure flux ---*/
-  const su2double pFi = sqrt(0.5 * (sq_veli + sq_velj)) * (P_LP + P_RM - 1.0) * 0.5 * (Density_j + Density_i) * aF;
+  const su2double pFi = sqrt(0.5 * (sqVeli + sqVelj)) * (pLp + pRm - 1.0) * 0.5 * (densityJ + densityI) * valAF;
 
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
     pressure[iDim] =
-        (0.5 * (Pressure_j + Pressure_i) + 0.5 * (P_LP - P_RM) * (Pressure_i - Pressure_j) + pFi) * UnitNormal[iDim];
+        (0.5 * (pressureJ + pressureI) + 0.5 * (pLp - pRm) * (pressureI - pressureJ) + pFi) * unitNormal[iDim];
   }
 }
 
-CUpwAUSMPLUSM_NEMO::CUpwAUSMPLUSM_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                                       unsigned short val_nPrimVarGrad, const CConfig* config)
-    : CUpwAUSM_SLAU_Base_NEMO(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad, config) {
-  Minf = config->GetMach();
+CUpwAUSMPLUSMNEMO::CUpwAUSMPLUSMNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                                       unsigned short valNPrimVarGrad, const CConfig* config)
+    : CUpwAUSMSLAUBaseNEMO(valNDim, valNVar, valNPrimVar, valNPrimVarGrad, config) {
+  minf = config->GetMach();
   beta = 1.0 / 8.0;
 
-  if (Minf < EPS)
+  if (minf < EPS)
     SU2_MPI::Error("AUSM+M requires a reference Mach number (\"MACH_NUMBER\") greater than 0.", CURRENT_FUNCTION);
 }
 
-void CUpwAUSMPLUSM_NEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure,
-                                                    su2double& interface_mach, su2double* interface_soundspeed) {
-  const su2double sq_veli = GeometryToolbox::SquaredNorm(nDim, Velocity_i);
-  const su2double sq_velj = GeometryToolbox::SquaredNorm(nDim, Velocity_j);
+void CUpwAUSMPLUSMNEMO::ComputeInterfaceQuantities(const CConfig* config, su2double* pressure,
+                                                    su2double& interfaceMach, su2double* interfaceSoundspeed) {
+  const su2double sqVeli = GeometryToolbox::SquaredNorm(nDim, velocityI);
+  const su2double sqVelj = GeometryToolbox::SquaredNorm(nDim, velocityJ);
 
   /*--- Calculate interface numerical gammas and speed of sound ---*/
-  const su2double Enthalpy_norm = 0.5 * (Enthalpy_i + Enthalpy_j);
-  const su2double Gamma_ij = 0.5 * (Gamma_i + Gamma_j);
-  const su2double A_s = sqrt(2.0 * Enthalpy_norm * (Gamma_ij - 1.0) / (Gamma_ij + 1.0));
+  const su2double enthalpyNorm = 0.5 * (enthalpyI + enthalpyJ);
+  const su2double gammaIj = 0.5 * (gammaI + gammaJ);
+  const su2double aS = sqrt(2.0 * enthalpyNorm * (gammaIj - 1.0) / (gammaIj + 1.0));
 
-  su2double A_F;
-  if (0.5 * (ProjVelocity_i + ProjVelocity_j) >= 0.0)
-    A_F = A_s * A_s / max(fabs(ProjVelocity_i), A_s);
+  su2double valAF;
+  if (0.5 * (projVelocityI + projVelocityJ) >= 0.0)
+    valAF = aS * aS / max(fabs(projVelocityI), aS);
   else
-    A_F = A_s * A_s / max(fabs(ProjVelocity_j), A_s);
+    valAF = aS * aS / max(fabs(projVelocityJ), aS);
 
   /*--- Compute L/R Mach numbers ---*/
-  interface_soundspeed[0] = interface_soundspeed[1] = A_F;
-  M_L = ProjVelocity_i / interface_soundspeed[0];
-  M_R = ProjVelocity_j / interface_soundspeed[1];
+  interfaceSoundspeed[0] = interfaceSoundspeed[1] = valAF;
+  mL = projVelocityI / interfaceSoundspeed[0];
+  mR = projVelocityJ / interfaceSoundspeed[1];
 
-  /*--- Interface mach number w/ pressure diffusion term (M_p)---*/
-  const su2double Density_F = 0.5 * (Density_i + Density_j);
-  const su2double MF_sq = 0.5 * (sq_veli + sq_velj) / (A_F * A_F);
+  /*--- Interface mach number w/ pressure diffusion term (mP)---*/
+  const su2double densityF = 0.5 * (densityI + densityJ);
+  const su2double mfSq = 0.5 * (sqVeli + sqVelj) / (valAF * valAF);
 
-  const su2double param1 = max(MF_sq, Minf * Minf);
-  const su2double Mrefsq = (min(1.0, param1));
-  const su2double fa = 2.0 * sqrt(Mrefsq) - Mrefsq;
+  const su2double param1 = max(mfSq, minf * minf);
+  const su2double mrefsq = (min(1.0, param1));
+  const su2double fa = 2.0 * sqrt(mrefsq) - mrefsq;
 
   const su2double alpha = 3.0 / 16.0 * (-4.0 + 5.0 * fa * fa);
-  const su2double f = 0.5 * (1 - cos(PI_NUMBER * min(1.0, max(abs(M_L), abs(M_R)))));
+  const su2double f = 0.5 * (1 - cos(PI_NUMBER * min(1.0, max(abs(mL), abs(mR)))));
 
   /*--- Pressure sensor terms ---*/
-  const su2double h = min(Sensor_i, Sensor_j);
+  const su2double h = min(sensorI, sensorJ);
   const su2double g = 0.5 * (1 + cos(PI_NUMBER * h));
-  const su2double f0 = min(1.0, max(f, Minf * Minf));
+  const su2double f0 = min(1.0, max(f, minf * minf));
 
   /*--- Pressure diffusion term ---*/
-  const su2double M_p = -0.5 * (1.0 - f) * (Pressure_j - Pressure_i) / (Density_F * A_F * A_F) * (1.0 - g);
+  const su2double mP = -0.5 * (1.0 - f) * (pressureJ - pressureI) / (densityF * valAF * valAF) * (1.0 - g);
 
   /*--- Compute base split mach and pressure fluxes ---*/
-  su2double M_LP, M_RM, P_LP, P_RM;
+  su2double mLp, mRm, pLp, pRm;
 
-  if (fabs(M_L) <= 1.0) {
-    M_LP = 0.25 * (M_L + 1.0) * (M_L + 1.0) + beta * (M_L * M_L - 1.0) * (M_L * M_L - 1.0);
-    P_LP = (0.25 * (M_L + 1.0) * (M_L + 1.0) * (2.0 - M_L) + alpha * M_L * (M_L * M_L - 1.0) * (M_L * M_L - 1.0));
+  if (fabs(mL) <= 1.0) {
+    mLp = 0.25 * (mL + 1.0) * (mL + 1.0) + beta * (mL * mL - 1.0) * (mL * mL - 1.0);
+    pLp = (0.25 * (mL + 1.0) * (mL + 1.0) * (2.0 - mL) + alpha * mL * (mL * mL - 1.0) * (mL * mL - 1.0));
   } else {
-    M_LP = 0.5 * (M_L + fabs(M_L));
-    P_LP = 0.5 * (M_L + fabs(M_L)) / M_L;
+    mLp = 0.5 * (mL + fabs(mL));
+    pLp = 0.5 * (mL + fabs(mL)) / mL;
   }
 
-  if (fabs(M_R) <= 1.0) {
-    M_RM = -0.25 * (M_R - 1.0) * (M_R - 1.0) - beta * (M_R * M_R - 1.0) * (M_R * M_R - 1.0);
-    P_RM = (0.25 * (M_R - 1.0) * (M_R - 1.0) * (2.0 + M_R) - alpha * M_R * (M_R * M_R - 1.0) * (M_R * M_R - 1.0));
+  if (fabs(mR) <= 1.0) {
+    mRm = -0.25 * (mR - 1.0) * (mR - 1.0) - beta * (mR * mR - 1.0) * (mR * mR - 1.0);
+    pRm = (0.25 * (mR - 1.0) * (mR - 1.0) * (2.0 + mR) - alpha * mR * (mR * mR - 1.0) * (mR * mR - 1.0));
   } else {
-    M_RM = 0.5 * (M_R - fabs(M_R));
-    P_RM = 0.5 * (M_R - fabs(M_R)) / M_R;
+    mRm = 0.5 * (mR - fabs(mR));
+    pRm = 0.5 * (mR - fabs(mR)) / mR;
   }
 
-  interface_mach = M_LP + M_RM + M_p;
+  interfaceMach = mLp + mRm + mP;
 
   /*--- Compute and add pressure sensor term to pressure flux ---*/
-  const su2double pFi = f0 * (P_LP + P_RM - 1.0) * 0.5 * (Pressure_i + Pressure_j);
+  const su2double pFi = f0 * (pLp + pRm - 1.0) * 0.5 * (pressureI + pressureJ);
 
   /*--- Velocity diffusion term---*/
-  su2double P_un[MAXNDIM] = {0.0};
+  su2double pUn[MAXNDIM] = {0.0};
 
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    su2double Vel_L = (Velocity_i[iDim] + ProjVelocity_i * UnitNormal[iDim]);
-    su2double Vel_R = (Velocity_j[iDim] - ProjVelocity_j * UnitNormal[iDim]);
+    su2double velL = (velocityI[iDim] + projVelocityI * unitNormal[iDim]);
+    su2double velR = (velocityJ[iDim] - projVelocityJ * unitNormal[iDim]);
 
-    P_un[iDim] = -g * Gamma_ij * 0.5 * (Pressure_i + Pressure_j) / A_F * P_LP * P_RM * (Vel_R - Vel_L);
+    pUn[iDim] = -g * gammaIj * 0.5 * (pressureI + pressureJ) / valAF * pLp * pRm * (velR - velL);
   }
 
   /*--- Pressure flux ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
     pressure[iDim] =
-        (0.5 * (Pressure_j + Pressure_i) + 0.5 * (P_LP - P_RM) * (Pressure_i - Pressure_j) + pFi) * UnitNormal[iDim] +
-        P_un[iDim];
+        (0.5 * (pressureJ + pressureI) + 0.5 * (pLp - pRm) * (pressureI - pressureJ) + pFi) * unitNormal[iDim] +
+        pUn[iDim];
   }
 }

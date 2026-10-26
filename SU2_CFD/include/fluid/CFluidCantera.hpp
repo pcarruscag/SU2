@@ -112,7 +112,7 @@ class CFluidCantera final : public CFluidModel {
   /*!
    * \brief Constructor of the class.
    */
-  CFluidCantera(su2double val_operating_pressure, const CConfig* config);
+  CFluidCantera(su2double valOperatingPressure, const CConfig* config);
 
 #ifdef HAVE_CANTERA
   /*!

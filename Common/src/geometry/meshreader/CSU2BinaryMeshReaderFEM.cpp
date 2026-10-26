@@ -30,16 +30,15 @@
 #include "../../../include/geometry/meshreader/CSU2BinaryMeshReaderFEM.hpp"
 #include "../../../include/fem/fem_standard_element.hpp"
 
-CSU2BinaryMeshReaderFEM::CSU2BinaryMeshReaderFEM(CConfig* val_config, unsigned short val_iZone,
-                                                 unsigned short val_nZone)
-    : CSU2BinaryMeshReaderBase(val_config, val_iZone, val_nZone) {
+CSU2BinaryMeshReaderFEM::CSU2BinaryMeshReaderFEM(CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CSU2BinaryMeshReaderBase(valConfig, iZone, nZone) {
   /* Read the basic metadata and perform some basic error checks. */
-  ReadMetadata(val_config);
+  ReadMetadata(valConfig);
 
   /*--- Open the file with the mesh and go to the place where the data
         of the current zone is stored. ---*/
-  mesh_file = fopen(meshFilename.c_str(), "rb");
-  if (!mesh_file)
+  meshFile = fopen(meshFilename.c_str(), "rb");
+  if (!meshFile)
     SU2_MPI::Error(
         string("Error opening SU2 binary grid file ") + meshFilename + string(". Check that the file exists"),
         CURRENT_FUNCTION);
@@ -57,7 +56,7 @@ CSU2BinaryMeshReaderFEM::CSU2BinaryMeshReaderFEM(CConfig* val_config, unsigned s
         corresponding volume element is stored on this MPI rank. ---*/
   ReadSurfaceElementConnectivity();
 
-  fclose(mesh_file);
+  fclose(meshFile);
 }
 
 CSU2BinaryMeshReaderFEM::~CSU2BinaryMeshReaderFEM() = default;

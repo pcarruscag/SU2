@@ -61,7 +61,7 @@ class CFaceOfElement {
   short faceIndicator;                   /*!< \brief The corresponding boundary marker if this face is on a
                                                      boundary. For an internal face the value is -1,
                                                      while an invalidated face has the value -2. */
-  bool JacFaceIsConsideredConstant;      /*!< \brief Whether or not the Jacobian of the transformation
+  bool jacFaceIsConsideredConstant;      /*!< \brief Whether or not the Jacobian of the transformation
                                                      to the standard element is considered constant. */
   bool elem0IsOwner;                     /*!< \brief Whether or not the neighboring element 0 is the owner
                                                      of the face. If false, element 1 is the owner. */
@@ -70,7 +70,7 @@ class CFaceOfElement {
   CFaceOfElement();
 
   /* Alternative constructor to set the corner points. */
-  CFaceOfElement(const unsigned short VTK_Type, const unsigned short nPoly, const unsigned long* Nodes);
+  CFaceOfElement(const unsigned short vtkType, const unsigned short nPoly, const unsigned long* nodes);
 
   /* Copy constructor and assignment operator. */
   inline CFaceOfElement(const CFaceOfElement& other) { Copy(other); }

@@ -53,15 +53,15 @@ class CMultizoneOutput final: public COutput {
 protected:
   unsigned short nZone; //!< Number of zones
 
-  string bgs_res_name; //!< Block-Gauss Seidel residual name
-  bool write_zone;     //!< Boolean indicating whether the individual zones write to screen
+  string bgsResName; //!< Block-Gauss Seidel residual name
+  bool writeZone;     //!< Boolean indicating whether the individual zones write to screen
 
 public:
 
   /*!
    * \brief Constructor of the class.
    */
-  CMultizoneOutput(const CConfig *driver_config, const CConfig* const* config, unsigned short nDim);
+  CMultizoneOutput(const CConfig *driverConfig, const CConfig* const* config, unsigned short nDim);
 
   /*!
    * \brief Load the multizone history output field values

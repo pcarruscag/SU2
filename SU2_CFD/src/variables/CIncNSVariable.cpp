@@ -31,27 +31,27 @@
 CIncNSVariable::CIncNSVariable(su2double pressure, const su2double *velocity, su2double enthalpy,
                                unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config) :
                                CIncEulerVariable(pressure, velocity, enthalpy, npoint, ndim, nvar, config),
-                               Energy(config->GetEnergy_Equation()) {
+                               energy(config->GetEnergyEquation()) {
 
-  Vorticity.resize(nPoint,3);
-  StrainMag.resize(nPoint);
-  Tau_Wall.resize(nPoint) = su2double(-1.0);
-  DES_LengthScale.resize(nPoint) = su2double(0.0);
+  vorticity.resize(nPoint,3);
+  strainMag.resize(nPoint);
+  tauWall.resize(nPoint) = su2double(-1.0);
+  desLengthScale.resize(nPoint) = su2double(0.0);
   lesMode.resize(nPoint) = su2double(0.0);
-  Max_Lambda_Visc.resize(nPoint);
-  if (config->GetKind_FluidModel() == FLUID_CANTERA) MassDiffusivity.resize(nPoint, config->GetnSpecies() + 1) = su2double(0.0);
+  maxLambdaVisc.resize(nPoint);
+  if (config->GetKindFluidModel() == FLUID_CANTERA) massDiffusivity.resize(nPoint, config->GetnSpecies() + 1) = su2double(0.0);
   /*--- Allocate memory for the AuxVar and its gradient. See e.g. CIncEulerSolver::Source_Residual:
    * Axisymmetric: total-viscosity * y-vel / y-coord
    * Streamwise Periodic: eddy viscosity (mu_t) ---*/
   if (config->GetAxisymmetric() ||
-      (config->GetStreamwise_Periodic_Temperature() && (config->GetKind_Turb_Model() != TURB_MODEL::NONE))) {
+      (config->GetStreamwisePeriodicTemperature() && (config->GetKindTurbModel() != TurbModel::NONE))) {
     nAuxVar = 1;
-    AuxVar.resize(nPoint,nAuxVar) = su2double(0.0);
-    Grad_AuxVar.resize(nPoint,nAuxVar,nDim);
+    auxVar.resize(nPoint,nAuxVar) = su2double(0.0);
+    gradAuxVar.resize(nPoint,nAuxVar,nDim);
   }
 }
 
-bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2double turb_ke, CFluidModel *FluidModel, const su2double *scalar) {
+bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel, const su2double *scalar) {
 
   bool physical = true;
 
@@ -59,13 +59,13 @@ bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2do
 
   SetPressure(iPoint);
 
-  su2double Enthalpy = Solution(iPoint, nDim + 1);
-  FluidModel->SetTemperatureGuess(GetTemperature(iPoint));
-  FluidModel->SetTDState_h(Enthalpy, scalar);
-  su2double Temperature = FluidModel->GetTemperature();
-  const bool temperature_failed = FluidModel->GetTemperatureIterationFailed();
+  su2double enthalpy = solution(iPoint, nDim + 1);
+  fluidModel->SetTemperatureGuess(GetTemperature(iPoint));
+  fluidModel->SetTDStateH(enthalpy, scalar);
+  su2double temperature = fluidModel->GetTemperature();
+  const bool temperatureFailed = fluidModel->GetTemperatureIterationFailed();
 
-  auto check_temp = SetTemperature(iPoint, Temperature, TemperatureLimits);
+  auto checkTemp = SetTemperature(iPoint, temperature, temperatureLimits);
 
   /*--- Use the fluid model to compute the new value of density.
   Note that the thermodynamic pressure is constant and decoupled
@@ -73,23 +73,23 @@ bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2do
 
   /*--- Set the value of the density ---*/
 
-  const auto check_dens = check_temp ? true: SetDensity(iPoint, FluidModel->GetDensity());
+  const auto checkDens = checkTemp ? true: SetDensity(iPoint, fluidModel->GetDensity());
 
   /*--- Non-physical solution found. Revert to old values. ---*/
 
-  if (check_dens || check_temp || temperature_failed) {
+  if (checkDens || checkTemp || temperatureFailed) {
 
     /*--- Copy the old solution ---*/
 
     for (auto iVar = 0ul; iVar < nVar; iVar++)
-      Solution(iPoint,iVar) = Solution_Old(iPoint,iVar);
+      solution(iPoint,iVar) = solutionOld(iPoint,iVar);
 
     /*--- Recompute the primitive variables ---*/
 
-    Enthalpy = Solution(iPoint, nDim + 1);
-    FluidModel->SetTDState_h(Enthalpy, scalar);
-    SetTemperature(iPoint, FluidModel->GetTemperature(), TemperatureLimits);
-    SetDensity(iPoint, FluidModel->GetDensity());
+    enthalpy = solution(iPoint, nDim + 1);
+    fluidModel->SetTDStateH(enthalpy, scalar);
+    SetTemperature(iPoint, fluidModel->GetTemperature(), temperatureLimits);
+    SetDensity(iPoint, fluidModel->GetDensity());
 
     /*--- Flag this point as non-physical. ---*/
 
@@ -103,25 +103,25 @@ bool CIncNSVariable::SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2do
 
   /*--- Set laminar viscosity ---*/
 
-  SetLaminarViscosity(iPoint, FluidModel->GetLaminarViscosity());
+  SetLaminarViscosity(iPoint, fluidModel->GetLaminarViscosity());
 
   /*--- Set eddy viscosity locally and in the fluid model. ---*/
 
-  SetEddyViscosity(iPoint, eddy_visc);
-  FluidModel->SetEddyViscosity(eddy_visc);
+  SetEddyViscosity(iPoint, eddyVisc);
+  fluidModel->SetEddyViscosity(eddyVisc);
 
   /*--- Set thermal conductivity (effective value if RANS). ---*/
 
-  SetThermalConductivity(iPoint, FluidModel->GetThermalConductivity());
+  SetThermalConductivity(iPoint, fluidModel->GetThermalConductivity());
 
   /*--- Set specific heats ---*/
 
-  SetSpecificHeatCp(iPoint, FluidModel->GetCp());
-  SetSpecificHeatCv(iPoint, FluidModel->GetCv());
+  SetSpecificHeatCp(iPoint, fluidModel->GetCp());
+  SetSpecificHeatCv(iPoint, fluidModel->GetCv());
 
   /*--- Set enthalpy ---*/
 
-  SetEnthalpy(iPoint, FluidModel->GetEnthalpy());
+  SetEnthalpy(iPoint, fluidModel->GetEnthalpy());
 
   return physical;
 

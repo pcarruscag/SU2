@@ -34,52 +34,52 @@
 #define USE_MLPCPP
 #endif
 
-CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double value_pressure_operating) : CFluidModel() {
+CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double valuePressureOperating) : CFluidModel() {
   rank = SU2_MPI::GetRank();
-  datadriven_fluid_options = config->GetDataDrivenParsedOptions();
-  flamelet_options = config->GetFlameletParsedOptions();
+  datadrivenFluidOptions = config->GetDataDrivenParsedOptions();
+  flameletOptions = config->GetFlameletParsedOptions();
 
-  Kind_DataDriven_Method = datadriven_fluid_options.interp_algorithm_type;
+  kindDataDrivenMethod = datadrivenFluidOptions.interpAlgorithmType;
 
   /* -- number of auxiliary species transport equations, e.g. 1=CO, 2=NOx  --- */
-  n_user_scalars = flamelet_options.n_user_scalars;
-  n_control_vars = flamelet_options.n_control_vars;
-  include_mixture_fraction = (n_control_vars == 3);
-  n_scalars = flamelet_options.n_scalars;
+  nUserScalars = flameletOptions.nUserScalars;
+  nControlVars = flameletOptions.nControlVars;
+  includeMixtureFraction = (nControlVars == 3);
+  nScalars = flameletOptions.nScalars;
 
   if (rank == MASTER_NODE) {
-    cout << "Number of scalars:           " << n_scalars << endl;
-    cout << "Number of user scalars:      " << n_user_scalars << endl;
-    cout << "Number of control variables: " << n_control_vars << endl;
+    cout << "Number of scalars:           " << nScalars << endl;
+    cout << "Number of user scalars:      " << nUserScalars << endl;
+    cout << "Number of control variables: " << nControlVars << endl;
   }
-  scalars_vector.resize(n_scalars);
+  scalarsVector.resize(nScalars);
 
-  table_scalar_names.resize(n_scalars);
-  for (auto iCV = 0u; iCV < n_control_vars; iCV++)
-    table_scalar_names[iCV] = flamelet_options.controlling_variable_names[iCV];
+  tableScalarNames.resize(nScalars);
+  for (auto iCV = 0u; iCV < nControlVars; iCV++)
+    tableScalarNames[iCV] = flameletOptions.controllingVariableNames[iCV];
 
   /*--- auxiliary species transport equations---*/
-  for (auto i_aux = 0u; i_aux < n_user_scalars; i_aux++) {
-    table_scalar_names[n_control_vars + i_aux] = flamelet_options.user_scalar_names[i_aux];
+  for (auto iAux = 0u; iAux < nUserScalars; iAux++) {
+    tableScalarNames[nControlVars + iAux] = flameletOptions.userScalarNames[iAux];
   }
 
-  controlling_variable_names.resize(n_control_vars);
-  for (auto iCV = 0u; iCV < n_control_vars; iCV++)
-    controlling_variable_names[iCV] = flamelet_options.controlling_variable_names[iCV];
+  controllingVariableNames.resize(nControlVars);
+  for (auto iCV = 0u; iCV < nControlVars; iCV++)
+    controllingVariableNames[iCV] = flameletOptions.controllingVariableNames[iCV];
 
-  passive_specie_names.resize(n_user_scalars);
-  for (auto i_aux = 0u; i_aux < n_user_scalars; i_aux++)
-    passive_specie_names[i_aux] = flamelet_options.user_scalar_names[i_aux];
+  passiveSpecieNames.resize(nUserScalars);
+  for (auto iAux = 0u; iAux < nUserScalars; iAux++)
+    passiveSpecieNames[iAux] = flameletOptions.userScalarNames[iAux];
 
-  switch (Kind_DataDriven_Method) {
-    case ENUM_DATADRIVEN_METHOD::LUT:
+  switch (kindDataDrivenMethod) {
+    case EnumDatadrivenMethod::LUT:
       if (rank == MASTER_NODE) {
         cout << "*****************************************" << endl;
         cout << "***   initializing the lookup table   ***" << endl;
         cout << "*****************************************" << endl;
       }
-      look_up_table = new CLookUpTable(datadriven_fluid_options.datadriven_filenames[0], table_scalar_names[I_PROGVAR],
-                                       table_scalar_names[I_ENTH]);
+      lookUpTable = new CLookUpTable(datadrivenFluidOptions.datadrivenFilenames[0], tableScalarNames[I_PROGVAR],
+                                       tableScalarNames[I_ENTH]);
       break;
 
     default:
@@ -89,225 +89,225 @@ CFluidFlamelet::CFluidFlamelet(CConfig* config, su2double value_pressure_operati
         cout << "***********************************************" << endl;
       }
 #ifdef USE_MLPCPP
-      lookup_mlp = new MLPToolbox::CLookUp_ANN(datadriven_fluid_options.n_filenames,
-                                               datadriven_fluid_options.datadriven_filenames);
-      if ((rank == MASTER_NODE)) lookup_mlp->DisplayNetworkInfo();
+      lookupMlp = new MLPToolbox::CLookUp_ANN(datadrivenFluidOptions.nFilenames,
+                                               datadrivenFluidOptions.datadrivenFilenames);
+      if ((rank == MASTER_NODE)) lookupMlp->DisplayNetworkInfo();
 #else
       SU2_MPI::Error("SU2 was not compiled with MLPCpp enabled (-Denable-mlpcpp=true).", CURRENT_FUNCTION);
 #endif
       break;
   }
 
-  Pressure = value_pressure_operating;
+  pressure = valuePressureOperating;
 
   PreprocessLookUp(config);
 
   if (rank == MASTER_NODE) {
-    cout << "Preferential diffusion: " << (preferential_diffusion ? "Enabled" : "Disabled") << endl;
+    cout << "Preferential diffusion: " << (preferentialDiffusion ? "Enabled" : "Disabled") << endl;
   }
 }
 
 CFluidFlamelet::~CFluidFlamelet() {
-  if (Kind_DataDriven_Method == ENUM_DATADRIVEN_METHOD::LUT) delete look_up_table;
+  if (kindDataDrivenMethod == EnumDatadrivenMethod::LUT) delete lookUpTable;
 #ifdef USE_MLPCPP
-  if (Kind_DataDriven_Method == ENUM_DATADRIVEN_METHOD::MLP) {
-    delete iomap_TD;
-    delete iomap_Sources;
-    delete iomap_LookUp;
-    delete lookup_mlp;
-    if (preferential_diffusion) delete iomap_PD;
+  if (kindDataDrivenMethod == EnumDatadrivenMethod::MLP) {
+    delete iomapTD;
+    delete iomapSources;
+    delete iomapLookUp;
+    delete lookupMlp;
+    if (preferentialDiffusion) delete iomapPD;
   }
 #endif
 }
 
-void CFluidFlamelet::SetTDState_h(su2double val_enthalpy, const su2double* val_scalars) {
+void CFluidFlamelet::SetTDStateH(su2double valEnthalpy, const su2double* scalars) {
   /*--- For the fluid flamelet model, the enthalpy (and the temperature) are passive scalars.
-  val_scalars contains the enthalpy as the second variable: val_scalars= (Progress_variable, enthalpy,...).
+  scalars contains the enthalpy as the second variable: scalars= (Progress_variable, enthalpy,...).
   Consequently, the energy equation is not solved when the fluid flamelet model is used; instead the energy equation for
   enthalpy is solved in the species flamelet solver, and the enthalpy solution is overwritten in the CIncEulerSolver.
   Likewise, The temperature is retrieved from the look up table. Then, the thermodynamics state is fully determined with
-  the val_scalars. This is the reason why enthalpy (or temperature) can be passed in either SetTDSTtate_T or
+  the scalars. This is the reason why enthalpy (or temperature) can be passed in either SetTDSTtate_T or
   SetTDState_h without affecting the solution.---*/
-  SetTDState_T(val_enthalpy, val_scalars);
+  SetTDStateT(valEnthalpy, scalars);
 }
 
-void CFluidFlamelet::SetTDState_T(su2double val_temperature, const su2double* val_scalars) {
-  for (auto iVar = 0u; iVar < n_scalars; iVar++) scalars_vector[iVar] = val_scalars[iVar];
+void CFluidFlamelet::SetTDStateT(su2double valTemperature, const su2double* scalars) {
+  for (auto iVar = 0u; iVar < nScalars; iVar++) scalarsVector[iVar] = scalars[iVar];
 
   /*--- Add all quantities and their names to the look up vectors. ---*/
-  EvaluateDataSet(scalars_vector, FLAMELET_LOOKUP_OPS::THERMO, val_vars_TD);
+  EvaluateDataSet(scalarsVector, FlameletLookupOps::THERMO, valVarsTD);
 
-  Enthalpy = scalars_vector[1];
-  Temperature = val_vars_TD[LOOKUP_TD::TEMPERATURE];
-  Cp = val_vars_TD[LOOKUP_TD::HEATCAPACITY];
-  Mu = val_vars_TD[LOOKUP_TD::VISCOSITY];
-  Kt = val_vars_TD[LOOKUP_TD::CONDUCTIVITY];
-  mass_diffusivity = val_vars_TD[LOOKUP_TD::DIFFUSIONCOEFFICIENT];
-  switch (density_model) {
-    case INC_DENSITYMODEL::FLAMELET:
-      Density = val_vars_TD[LOOKUP_TD::MOLARWEIGHT];
-      molar_weight = Pressure / (Density * UNIVERSAL_GAS_CONSTANT * Temperature);
+  enthalpy = scalarsVector[1];
+  temperature = valVarsTD[LookupTd::TEMPERATURE];
+  cp = valVarsTD[LookupTd::HEATCAPACITY];
+  mu = valVarsTD[LookupTd::VISCOSITY];
+  kt = valVarsTD[LookupTd::CONDUCTIVITY];
+  massDiffusivity = valVarsTD[LookupTd::DIFFUSIONCOEFFICIENT];
+  switch (densityModel) {
+    case IncDensitymodel::FLAMELET:
+      density = valVarsTD[LookupTd::MOLARWEIGHT];
+      molarWeight = pressure / (density * UNIVERSAL_GAS_CONSTANT * temperature);
       break;
-    case INC_DENSITYMODEL::VARIABLE:
-      molar_weight = val_vars_TD[LOOKUP_TD::MOLARWEIGHT];
-      Density = (molar_weight / 1000) * Pressure / (UNIVERSAL_GAS_CONSTANT * Temperature);
+    case IncDensitymodel::VARIABLE:
+      molarWeight = valVarsTD[LookupTd::MOLARWEIGHT];
+      density = (molarWeight / 1000) * pressure / (UNIVERSAL_GAS_CONSTANT * temperature);
       break;
     default:
       break;
   }
   /*--- Compute Cv from Cp and molar weight of the mixture (ideal gas). ---*/
-  Cv = Cp - UNIVERSAL_GAS_CONSTANT / molar_weight;
+  cv = cp - UNIVERSAL_GAS_CONSTANT / molarWeight;
 }
 
 void CFluidFlamelet::PreprocessLookUp(CConfig* config) {
-  density_model = config->GetKind_DensityModel();
+  densityModel = config->GetKindDensityModel();
   /*--- Thermodynamic state variables and names. ---*/
-  varnames_TD.resize(LOOKUP_TD::SIZE);
-  val_vars_TD.resize(LOOKUP_TD::SIZE);
+  varnamesTD.resize(LookupTd::SIZE);
+  valVarsTD.resize(LookupTd::SIZE);
 
   /*--- The string in varnames_TD as it appears in the LUT file. ---*/
-  varnames_TD[LOOKUP_TD::TEMPERATURE] = "Temperature";
-  varnames_TD[LOOKUP_TD::HEATCAPACITY] = "Cp";
-  varnames_TD[LOOKUP_TD::VISCOSITY] = "ViscosityDyn";
-  varnames_TD[LOOKUP_TD::CONDUCTIVITY] = "Conductivity";
-  varnames_TD[LOOKUP_TD::DIFFUSIONCOEFFICIENT] = "DiffusionCoefficient";
+  varnamesTD[LookupTd::TEMPERATURE] = "Temperature";
+  varnamesTD[LookupTd::HEATCAPACITY] = "Cp";
+  varnamesTD[LookupTd::VISCOSITY] = "ViscosityDyn";
+  varnamesTD[LookupTd::CONDUCTIVITY] = "Conductivity";
+  varnamesTD[LookupTd::DIFFUSIONCOEFFICIENT] = "DiffusionCoefficient";
 
   /*--- In case of FLAMELET density model, the density is directly interpolated from the manifold.---*/
-  switch (density_model) {
-    case INC_DENSITYMODEL::FLAMELET:
-      varnames_TD[LOOKUP_TD::MOLARWEIGHT] = "Density";
+  switch (densityModel) {
+    case IncDensitymodel::FLAMELET:
+      varnamesTD[LookupTd::MOLARWEIGHT] = "Density";
       break;
-    case INC_DENSITYMODEL::VARIABLE:
-      varnames_TD[LOOKUP_TD::MOLARWEIGHT] = "MolarWeightMix";
+    case IncDensitymodel::VARIABLE:
+      varnamesTD[LookupTd::MOLARWEIGHT] = "MolarWeightMix";
       break;
     default:
       break;
   }
   /*--- Scalar source term variables and names. ---*/
-  size_t n_sources = n_control_vars + 2 * n_user_scalars;
-  varnames_Sources.resize(n_sources);
-  val_vars_Sources.resize(n_sources);
-  for (auto iCV = 0u; iCV < n_control_vars; iCV++) varnames_Sources[iCV] = flamelet_options.cv_source_names[iCV];
+  size_t nSources = nControlVars + 2 * nUserScalars;
+  varnamesSources.resize(nSources);
+  valVarsSources.resize(nSources);
+  for (auto iCV = 0u; iCV < nControlVars; iCV++) varnamesSources[iCV] = flameletOptions.cvSourceNames[iCV];
   /*--- No source term for enthalpy ---*/
 
   /*--- For the auxiliary equations, we use a positive (production) and a negative (consumption) term:
         S_tot = S_PROD + S_CONS * Y ---*/
 
-  for (size_t i_aux = 0; i_aux < n_user_scalars; i_aux++) {
+  for (size_t iAux = 0; iAux < nUserScalars; iAux++) {
     /*--- Order of the source terms: S_prod_1, S_cons_1, S_prod_2, S_cons_2, ...---*/
-    varnames_Sources[n_control_vars + 2 * i_aux] = flamelet_options.user_source_names[2 * i_aux];
-    varnames_Sources[n_control_vars + 2 * i_aux + 1] = flamelet_options.user_source_names[2 * i_aux + 1];
+    varnamesSources[nControlVars + 2 * iAux] = flameletOptions.userSourceNames[2 * iAux];
+    varnamesSources[nControlVars + 2 * iAux + 1] = flameletOptions.userSourceNames[2 * iAux + 1];
   }
 
   /*--- Passive look-up terms ---*/
-  size_t n_lookups = flamelet_options.n_lookups;
-  if (n_lookups == 0) {
-    varnames_LookUp.resize(1);
-    val_vars_LookUp.resize(1);
-    varnames_LookUp[0] = "NULL";
+  size_t valNLookups = flameletOptions.nLookups;
+  if (valNLookups == 0) {
+    varnamesLookUp.resize(1);
+    valVarsLookUp.resize(1);
+    varnamesLookUp[0] = "NULL";
   } else {
-    varnames_LookUp.resize(n_lookups);
-    val_vars_LookUp.resize(n_lookups);
-    for (auto iLookup = 0u; iLookup < n_lookups; iLookup++)
-      varnames_LookUp[iLookup] = flamelet_options.lookup_names[iLookup];
+    varnamesLookUp.resize(valNLookups);
+    valVarsLookUp.resize(valNLookups);
+    for (auto iLookup = 0u; iLookup < valNLookups; iLookup++)
+      varnamesLookUp[iLookup] = flameletOptions.lookupNames[iLookup];
   }
 
   /*--- Preferential diffusion scalars ---*/
-  varnames_PD.resize(FLAMELET_PREF_DIFF_SCALARS::N_BETA_TERMS);
-  val_vars_PD.resize(FLAMELET_PREF_DIFF_SCALARS::N_BETA_TERMS);
+  varnamesPD.resize(FlameletPrefDiffScalars::N_BETA_TERMS);
+  valVarsPD.resize(FlameletPrefDiffScalars::N_BETA_TERMS);
 
-  varnames_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_PROGVAR] = "Beta_ProgVar";
-  varnames_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_ENTH_THERMAL] = "Beta_Enth_Thermal";
-  varnames_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_ENTH] = "Beta_Enth";
-  varnames_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_MIXFRAC] = "Beta_MixFrac";
+  varnamesPD[FlameletPrefDiffScalars::I_BETA_PROGVAR] = "Beta_ProgVar";
+  varnamesPD[FlameletPrefDiffScalars::I_BETA_ENTH_THERMAL] = "Beta_Enth_Thermal";
+  varnamesPD[FlameletPrefDiffScalars::I_BETA_ENTH] = "Beta_Enth";
+  varnamesPD[FlameletPrefDiffScalars::I_BETA_MIXFRAC] = "Beta_MixFrac";
 
-  val_vars_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_PROGVAR] = beta_progvar;
-  val_vars_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_ENTH_THERMAL] = beta_enth_thermal;
-  val_vars_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_ENTH] = beta_enth;
-  val_vars_PD[FLAMELET_PREF_DIFF_SCALARS::I_BETA_MIXFRAC] = beta_mixfrac;
+  valVarsPD[FlameletPrefDiffScalars::I_BETA_PROGVAR] = betaProgvar;
+  valVarsPD[FlameletPrefDiffScalars::I_BETA_ENTH_THERMAL] = betaEnthThermal;
+  valVarsPD[FlameletPrefDiffScalars::I_BETA_ENTH] = betaEnth;
+  valVarsPD[FlameletPrefDiffScalars::I_BETA_MIXFRAC] = betaMixfrac;
 
-  preferential_diffusion = flamelet_options.preferential_diffusion;
+  preferentialDiffusion = flameletOptions.preferentialDiffusion;
 
-  if (!preferential_diffusion && flamelet_options.preferential_diffusion)
+  if (!preferentialDiffusion && flameletOptions.preferentialDiffusion)
     SU2_MPI::Error("Preferential diffusion scalars not included in flamelet manifold.", CURRENT_FUNCTION);
 
-  if (Kind_DataDriven_Method == ENUM_DATADRIVEN_METHOD::MLP) {
+  if (kindDataDrivenMethod == EnumDatadrivenMethod::MLP) {
 #ifdef USE_MLPCPP
-    iomap_TD = new MLPToolbox::CIOMap(controlling_variable_names, varnames_TD);
-    iomap_Sources = new MLPToolbox::CIOMap(controlling_variable_names, varnames_Sources);
-    iomap_LookUp = new MLPToolbox::CIOMap(controlling_variable_names, varnames_LookUp);
-    lookup_mlp->PairVariableswithMLPs(*iomap_TD);
-    lookup_mlp->PairVariableswithMLPs(*iomap_Sources);
-    if (n_lookups > 1)
-      lookup_mlp->PairVariableswithMLPs(*iomap_LookUp);
-    if (preferential_diffusion) {
-      iomap_PD = new MLPToolbox::CIOMap(controlling_variable_names, varnames_PD);
-      lookup_mlp->PairVariableswithMLPs(*iomap_PD);
+    iomapTD = new MLPToolbox::CIOMap(controllingVariableNames, varnamesTD);
+    iomapSources = new MLPToolbox::CIOMap(controllingVariableNames, varnamesSources);
+    iomapLookUp = new MLPToolbox::CIOMap(controllingVariableNames, varnamesLookUp);
+    lookupMlp->PairVariableswithMLPs(*iomapTD);
+    lookupMlp->PairVariableswithMLPs(*iomapSources);
+    if (valNLookups > 1)
+      lookupMlp->PairVariableswithMLPs(*iomapLookUp);
+    if (preferentialDiffusion) {
+      iomapPD = new MLPToolbox::CIOMap(controllingVariableNames, varnamesPD);
+      lookupMlp->PairVariableswithMLPs(*iomapPD);
     }
 #endif
   } else {
-    for (auto iVar = 0u; iVar < varnames_TD.size(); iVar++) {
-      LUT_idx_TD.push_back(look_up_table->GetIndexOfVar(varnames_TD[iVar]));
+    for (auto iVar = 0u; iVar < varnamesTD.size(); iVar++) {
+      lutIdxTD.push_back(lookUpTable->GetIndexOfVar(varnamesTD[iVar]));
     }
-    for (auto iVar = 0u; iVar < varnames_Sources.size(); iVar++) {
-      unsigned long LUT_idx;
-      if (noSource(varnames_Sources[iVar])) {
-        LUT_idx = look_up_table->GetNullIndex();
+    for (auto iVar = 0u; iVar < varnamesSources.size(); iVar++) {
+      unsigned long lutIdx;
+      if (NoSource(varnamesSources[iVar])) {
+        lutIdx = lookUpTable->GetNullIndex();
       } else {
-        LUT_idx = look_up_table->GetIndexOfVar(varnames_Sources[iVar]);
+        lutIdx = lookUpTable->GetIndexOfVar(varnamesSources[iVar]);
       }
-      LUT_idx_Sources.push_back(LUT_idx);
+      lutIdxSources.push_back(lutIdx);
     }
-    for (auto iVar = 0u; iVar < varnames_LookUp.size(); iVar++) {
-      unsigned long LUT_idx;
-      if (noSource(varnames_LookUp[iVar]))
-        LUT_idx = look_up_table->GetNullIndex();
+    for (auto iVar = 0u; iVar < varnamesLookUp.size(); iVar++) {
+      unsigned long lutIdx;
+      if (NoSource(varnamesLookUp[iVar]))
+        lutIdx = lookUpTable->GetNullIndex();
       else
-        LUT_idx = look_up_table->GetIndexOfVar(varnames_LookUp[iVar]);
-      LUT_idx_LookUp.push_back(LUT_idx);
+        lutIdx = lookUpTable->GetIndexOfVar(varnamesLookUp[iVar]);
+      lutIdxLookUp.push_back(lutIdx);
     }
-    if (preferential_diffusion) {
-      for (auto iVar = 0u; iVar < varnames_PD.size(); iVar++) {
-        LUT_idx_PD.push_back(look_up_table->GetIndexOfVar(varnames_PD[iVar]));
+    if (preferentialDiffusion) {
+      for (auto iVar = 0u; iVar < varnamesPD.size(); iVar++) {
+        lutIdxPD.push_back(lookUpTable->GetIndexOfVar(varnamesPD[iVar]));
       }
     }
   }
 }
 
-unsigned long CFluidFlamelet::EvaluateDataSet(const vector<su2double>& input_scalar, unsigned short lookup_type,
-                                              vector<su2double>& output_refs) {
+unsigned long CFluidFlamelet::EvaluateDataSet(const vector<su2double>& inputScalar, unsigned short lookupType,
+                                              vector<su2double>& outputRefs) {
   AD::StartPreacc();
-  for (auto iVar = 0u; iVar < input_scalar.size(); iVar++) AD::SetPreaccIn(input_scalar[iVar]);
+  for (auto iVar = 0u; iVar < inputScalar.size(); iVar++) AD::SetPreaccIn(inputScalar[iVar]);
 
-  su2double val_enth = input_scalar[I_ENTH];
-  su2double val_prog = input_scalar[I_PROGVAR];
-  su2double val_mixfrac = include_mixture_fraction ? input_scalar[I_MIXFRAC] : 0.0;
-  vector<su2double> val_vars;
-  vector<su2double*> refs_vars;
-  vector<unsigned long> LUT_idx;
-  switch (lookup_type) {
-    case FLAMELET_LOOKUP_OPS::THERMO:
-      LUT_idx = LUT_idx_TD;
+  su2double valEnth = inputScalar[I_ENTH];
+  su2double valProg = inputScalar[I_PROGVAR];
+  su2double valMixfrac = includeMixtureFraction ? inputScalar[I_MIXFRAC] : 0.0;
+  vector<su2double> valVars;
+  vector<su2double*> refsVars;
+  vector<unsigned long> lutIdx;
+  switch (lookupType) {
+    case FlameletLookupOps::THERMO:
+      lutIdx = lutIdxTD;
 #ifdef USE_MLPCPP
-      iomap_Current = iomap_TD;
+      iomapCurrent = iomapTD;
 #endif
       break;
-    case FLAMELET_LOOKUP_OPS::PREFDIF:
-      LUT_idx = LUT_idx_PD;
+    case FlameletLookupOps::PREFDIF:
+      lutIdx = lutIdxPD;
 #ifdef USE_MLPCPP
-      iomap_Current = iomap_PD;
+      iomapCurrent = iomapPD;
 #endif
       break;
-    case FLAMELET_LOOKUP_OPS::SOURCES:
-      LUT_idx = LUT_idx_Sources;
+    case FlameletLookupOps::SOURCES:
+      lutIdx = lutIdxSources;
 #ifdef USE_MLPCPP
-      iomap_Current = iomap_Sources;
+      iomapCurrent = iomapSources;
 #endif
       break;
-    case FLAMELET_LOOKUP_OPS::LOOKUP:
-      LUT_idx = LUT_idx_LookUp;
+    case FlameletLookupOps::LOOKUP:
+      lutIdx = lutIdxLookUp;
 #ifdef USE_MLPCPP
-      iomap_Current = iomap_LookUp;
+      iomapCurrent = iomapLookUp;
 #endif
       break;
     default:
@@ -316,21 +316,21 @@ unsigned long CFluidFlamelet::EvaluateDataSet(const vector<su2double>& input_sca
 
   /*--- Add all quantities and their names to the look up vectors. ---*/
   bool inside{true};
-  switch (Kind_DataDriven_Method) {
-    case ENUM_DATADRIVEN_METHOD::LUT:
-      if (output_refs.size() != LUT_idx.size())
+  switch (kindDataDrivenMethod) {
+    case EnumDatadrivenMethod::LUT:
+      if (outputRefs.size() != lutIdx.size())
         SU2_MPI::Error(string("Output vector size incompatible with manifold lookup operation."), CURRENT_FUNCTION);
-      if (include_mixture_fraction) {
-        inside = look_up_table->LookUp_XYZ(LUT_idx, output_refs, val_prog, val_enth, val_mixfrac);
+      if (includeMixtureFraction) {
+        inside = lookUpTable->LookUpXYZ(lutIdx, outputRefs, valProg, valEnth, valMixfrac);
       } else {
-        inside = look_up_table->LookUp_XY(LUT_idx, output_refs, val_prog, val_enth);
+        inside = lookUpTable->LookUpXY(lutIdx, outputRefs, valProg, valEnth);
       }
       break;
-    case ENUM_DATADRIVEN_METHOD::MLP:
-      refs_vars.resize(output_refs.size());
-      for (auto iVar = 0u; iVar < output_refs.size(); iVar++) refs_vars[iVar] = &output_refs[iVar];
+    case EnumDatadrivenMethod::MLP:
+      refsVars.resize(outputRefs.size());
+      for (auto iVar = 0u; iVar < outputRefs.size(); iVar++) refsVars[iVar] = &outputRefs[iVar];
 #ifdef USE_MLPCPP
-      inside=lookup_mlp->Predict(*iomap_Current, input_scalar, refs_vars);
+      inside=lookupMlp->Predict(*iomapCurrent, inputScalar, refsVars);
 #endif
       break;
     default:
@@ -338,7 +338,7 @@ unsigned long CFluidFlamelet::EvaluateDataSet(const vector<su2double>& input_sca
   }
   if (inside) extrapolation = 0;
       else extrapolation = 1;
-  for (auto iVar = 0u; iVar < output_refs.size(); iVar++) AD::SetPreaccOut(output_refs[iVar]);
+  for (auto iVar = 0u; iVar < outputRefs.size(); iVar++) AD::SetPreaccOut(outputRefs[iVar]);
   AD::EndPreacc();
   return extrapolation;
 }

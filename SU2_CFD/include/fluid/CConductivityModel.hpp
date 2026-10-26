@@ -46,26 +46,26 @@ class CConductivityModel {
   /*!
    * \brief return conductivity value.
    */
-  inline su2double GetConductivity() const { return kt_; }
+  inline su2double GetConductivity() const { return kt; }
 
   /*!
    * \brief return conductivity partial derivative value.
    */
-  inline su2double Getdktdrho_T() const { return dktdrho_t_; }
+  inline su2double GetdktdrhoT() const { return dktdrhoT; }
 
   /*!
    * \brief return conductivity partial derivative value.
    */
-  inline su2double GetdktdT_rho() const { return dktdt_rho_; }
+  inline su2double GetdktdTRho() const { return dktdtRho; }
 
   /*!
    * \brief Set thermal conductivity.
    */
-  virtual void SetConductivity(su2double t, su2double rho, su2double mu_lam, su2double mu_turb, su2double cp,
-                               su2double dmudrho_t, su2double dmudt_rho) = 0;
+  virtual void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp,
+                               su2double dmudrhoT, su2double dmudtRho) = 0;
 
  protected:
-  su2double kt_{0.0};        /*!< \brief Thermal conductivity. */
-  su2double dktdrho_t_{0.0}; /*!< \brief DktDrho_T. */
-  su2double dktdt_rho_{0.0}; /*!< \brief DktDT_rho. */
+  su2double kt{0.0};        /*!< \brief Thermal conductivity. */
+  su2double dktdrhoT{0.0}; /*!< \brief DktDrho_T. */
+  su2double dktdtRho{0.0}; /*!< \brief DktDT_rho. */
 };

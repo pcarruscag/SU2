@@ -108,62 +108,62 @@ class CGaussJacobiQuadrature {
                               in the Gauss Jacobi rule.
    * \param[in]     a         Lower bound of the integration interval, usually -1.0.
    * \param[in]     b         Upper bound of the integration interval, usually  1.0.
-   * \param[in,out] GJPoints  Location of the Gauss-Jacobi integration points.
-   * \param[in,out] GJWeights Weights of the Gauss-Jacobi integration points.
+   * \param[in,out] gjPoints  Location of the Gauss-Jacobi integration points.
+   * \param[in,out] gjWeights Weights of the Gauss-Jacobi integration points.
    */
   void GetQuadraturePoints(const passivedouble alpha, const passivedouble beta, const passivedouble a,
-                           const passivedouble b, vector<passivedouble>& GJPoints, vector<passivedouble>& GJWeights);
+                           const passivedouble b, vector<passivedouble>& gjPoints, vector<passivedouble>& gjWeights);
 
  private:
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  void cdgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble t[], passivedouble wts[]);
+  void Cdgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble t[], passivedouble wts[]);
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  void cgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble a, passivedouble b,
+  void Cgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble a, passivedouble b,
             passivedouble t[], passivedouble wts[]);
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  passivedouble class_matrix(int kind, int m, passivedouble alpha, passivedouble beta, passivedouble aj[],
-                             passivedouble bj[]);
+  passivedouble ClassMatrix(int kind, int m, passivedouble alpha, passivedouble beta, passivedouble aj[],
+                            passivedouble bj[]);
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  void imtqlx(int n, passivedouble d[], passivedouble e[], passivedouble z[]);
+  void Imtqlx(int n, passivedouble d[], passivedouble e[], passivedouble z[]);
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  void parchk(int kind, int m, passivedouble alpha, passivedouble beta);
+  void Parchk(int kind, int m, passivedouble alpha, passivedouble beta);
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  passivedouble r8_epsilon();
+  passivedouble R8Epsilon();
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  passivedouble r8_sign(passivedouble x);
+  passivedouble R8Sign(passivedouble x);
 
   /*!
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  void scqf(int nt, const passivedouble t[], const int mlt[], const passivedouble wts[], int nwts, int ndx[],
+  void Scqf(int nt, const passivedouble t[], const int mlt[], const passivedouble wts[], int nwts, int ndx[],
             passivedouble swts[], passivedouble st[], int kind, passivedouble alpha, passivedouble beta,
             passivedouble a, passivedouble b);
 
@@ -171,6 +171,6 @@ class CGaussJacobiQuadrature {
    * \brief Function in the original implementation of John Burkardt to compute
             the integration points of the Gauss-Jacobi quadrature rule.
    */
-  void sgqf(int nt, const passivedouble aj[], passivedouble bj[], passivedouble zemu, passivedouble t[],
+  void Sgqf(int nt, const passivedouble aj[], passivedouble bj[], passivedouble zemu, passivedouble t[],
             passivedouble wts[]);
 };

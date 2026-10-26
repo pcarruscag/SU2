@@ -33,43 +33,43 @@ CNSVariable::CNSVariable(su2double density, const su2double *velocity, su2double
                          unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig *config) :
                          CEulerVariable(density,velocity,energy,npoint,ndim,nvar,config) {
 
-  inv_TimeScale = config->GetModVel_FreeStream() / config->GetRefLength();
+  invTimeScale = config->GetModVelFreeStream() / config->GetRefLength();
 
-  Vorticity.resize(nPoint,3) = su2double(0.0);
-  StrainMag.resize(nPoint) = su2double(0.0);
-  Tau_Wall.resize(nPoint) = su2double(-1.0);
-  DES_LengthScale.resize(nPoint) = su2double(0.0);
+  vorticity.resize(nPoint,3) = su2double(0.0);
+  strainMag.resize(nPoint) = su2double(0.0);
+  tauWall.resize(nPoint) = su2double(-1.0);
+  desLengthScale.resize(nPoint) = su2double(0.0);
   lesMode.resize(nPoint) = su2double(0.0);
-  Roe_Dissipation.resize(nPoint) = su2double(0.0);
-  Vortex_Tilting.resize(nPoint) = su2double(0.0);
-  Max_Lambda_Visc.resize(nPoint) = su2double(0.0);
+  roeDissipation.resize(nPoint) = su2double(0.0);
+  vortexTilting.resize(nPoint) = su2double(0.0);
+  maxLambdaVisc.resize(nPoint) = su2double(0.0);
 
 }
 
-void CNSVariable::SetRoe_Dissipation_NTS(unsigned long iPoint,
-                                         su2double val_delta,
-                                         su2double val_const_DES){
+void CNSVariable::SetRoeDissipationNTS(unsigned long iPoint,
+                                         su2double delta,
+                                         su2double constDES){
 
   const su2double cnu = pow(0.09, 1.5),
                   ch1 = 3.0,
                   ch2 = 1.0,
                   ch3 = 2.0,
-                  sigma_max = 1.0;
+                  sigmaMax = 1.0;
 
   unsigned long iDim;
-  su2double Omega, Omega_2 = 0.0, Baux, Gaux, Lturb, Kaux, Aaux;
+  su2double omega, omega2 = 0.0, baux, gaux, lturb, kaux, aaux;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(Vorticity[iPoint], 3);
-  AD::SetPreaccIn(StrainMag(iPoint));
-  AD::SetPreaccIn(val_delta);
-  AD::SetPreaccIn(val_const_DES);
+  AD::SetPreaccIn(vorticity[iPoint], 3);
+  AD::SetPreaccIn(strainMag(iPoint));
+  AD::SetPreaccIn(delta);
+  AD::SetPreaccIn(constDES);
   /*--- Density ---*/
-  AD::SetPreaccIn(Solution(iPoint,0));
+  AD::SetPreaccIn(solution(iPoint,0));
   /*--- Laminar viscosity --- */
-  AD::SetPreaccIn(Primitive(iPoint, indices.LaminarViscosity()));
+  AD::SetPreaccIn(primitive(iPoint, indices.LaminarViscosity()));
   /*--- Eddy viscosity ---*/
-  AD::SetPreaccIn(Primitive(iPoint, indices.EddyViscosity()));
+  AD::SetPreaccIn(primitive(iPoint, indices.EddyViscosity()));
 
   /*--- Central/upwind blending based on:
    * Zhixiang Xiao, Jian Liu, Jingbo Huang, and Song Fu.  "Numerical
@@ -79,105 +79,105 @@ void CNSVariable::SetRoe_Dissipation_NTS(unsigned long iPoint,
    * ---*/
 
   for (iDim = 0; iDim < 3; iDim++){
-    Omega_2 += pow(Vorticity(iPoint,iDim),2);
+    omega2 += pow(vorticity(iPoint,iDim),2);
   }
-  Omega = sqrt(Omega_2);
+  omega = sqrt(omega2);
 
-  Baux = (ch3 * Omega * max(StrainMag(iPoint), Omega)) /
-      max((pow(StrainMag(iPoint),2)+Omega_2)*0.5, 1E-20);
-  Gaux = tanh(pow(Baux,4.0));
+  baux = (ch3 * omega * max(strainMag(iPoint), omega)) /
+      max((pow(strainMag(iPoint),2)+omega2)*0.5, 1E-20);
+  gaux = tanh(pow(baux,4.0));
 
-  Kaux = max(sqrt((Omega_2 + pow(StrainMag(iPoint), 2))*0.5), 0.1 * inv_TimeScale);
+  kaux = max(sqrt((omega2 + pow(strainMag(iPoint), 2))*0.5), 0.1 * invTimeScale);
 
   const su2double nu = GetLaminarViscosity(iPoint)/GetDensity(iPoint);
-  const su2double nu_t = GetEddyViscosity(iPoint)/GetDensity(iPoint);
-  Lturb = sqrt((nu + nu_t)/(cnu*Kaux));
+  const su2double nuT = GetEddyViscosity(iPoint)/GetDensity(iPoint);
+  lturb = sqrt((nu + nuT)/(cnu*kaux));
 
-  Aaux = ch2*max((val_const_DES*val_delta/Lturb)/Gaux -  0.5, 0.0);
+  aaux = ch2*max((constDES*delta/lturb)/gaux -  0.5, 0.0);
 
-  Roe_Dissipation(iPoint) = sigma_max * tanh(pow(Aaux, ch1));
+  roeDissipation(iPoint) = sigmaMax * tanh(pow(aaux, ch1));
 
-  AD::SetPreaccOut(Roe_Dissipation(iPoint));
+  AD::SetPreaccOut(roeDissipation(iPoint));
   AD::EndPreacc();
 
 }
 
-void CNSVariable::SetRoe_Dissipation_FD(unsigned long iPoint, su2double val_wall_dist){
+void CNSVariable::SetRoeDissipationFD(unsigned long iPoint, su2double valWallDist){
 
   /*--- Constants for Roe Dissipation ---*/
 
   const passivedouble k2 = pow(0.41,2.0);
 
   AD::StartPreacc();
-  AD::SetPreaccIn(Gradient_Primitive[iPoint], nVar, nDim);
-  AD::SetPreaccIn(val_wall_dist);
+  AD::SetPreaccIn(gradientPrimitive[iPoint], nVar, nDim);
+  AD::SetPreaccIn(valWallDist);
   /*--- Eddy viscosity ---*/
-  AD::SetPreaccIn(Primitive(iPoint, indices.EddyViscosity()));
+  AD::SetPreaccIn(primitive(iPoint, indices.EddyViscosity()));
   /*--- Laminar viscosity --- */
-  AD::SetPreaccIn(Primitive(iPoint, indices.LaminarViscosity()));
+  AD::SetPreaccIn(primitive(iPoint, indices.LaminarViscosity()));
   /*--- Density; GetDensity reads from Solution (not Primitive) at index 0 ---*/
-  AD::SetPreaccIn(Solution(iPoint, 0));
+  AD::SetPreaccIn(solution(iPoint, 0));
 
   su2double uijuij = 0.0;
 
   for(unsigned long iDim = 0; iDim < nDim; ++iDim)
     for(unsigned long jDim = 0; jDim < nDim; ++jDim)
-      uijuij += pow(Gradient_Primitive(iPoint, indices.Velocity()+iDim, jDim),2);
+      uijuij += pow(gradientPrimitive(iPoint, indices.Velocity()+iDim, jDim),2);
 
   uijuij = max(sqrt(uijuij),1e-10);
 
   const su2double nu = GetLaminarViscosity(iPoint)/GetDensity(iPoint);
-  const su2double nu_t = GetEddyViscosity(iPoint)/GetDensity(iPoint);
-  const su2double r_d = (nu + nu_t)/(uijuij*k2*pow(val_wall_dist,2));
+  const su2double nuT = GetEddyViscosity(iPoint)/GetDensity(iPoint);
+  const su2double rD = (nu + nuT)/(uijuij*k2*pow(valWallDist,2));
 
-  Roe_Dissipation(iPoint) = 1.0-tanh(pow(8.0*r_d,3.0));
+  roeDissipation(iPoint) = 1.0-tanh(pow(8.0*rD,3.0));
 
-  AD::SetPreaccOut(Roe_Dissipation(iPoint));
+  AD::SetPreaccOut(roeDissipation(iPoint));
   AD::EndPreacc();
 }
 
-bool CNSVariable::SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2double turb_ke, CFluidModel *FluidModel) {
+bool CNSVariable::SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel) {
 
-  bool RightVol = true;
+  bool rightVol = true;
 
   SetVelocity(iPoint); // Computes velocity and velocity^2
   su2double density      = GetDensity(iPoint);
-  su2double staticEnergy = GetEnergy(iPoint)-0.5*Velocity2(iPoint) - turb_ke;
+  su2double staticEnergy = GetEnergy(iPoint)-0.5*velocity2(iPoint) - turbKe;
 
   /*--- Check will be moved inside fluid model plus error description strings ---*/
 
-  FluidModel->SetTDState_rhoe(density, staticEnergy);
+  fluidModel->SetTDStateRhoe(density, staticEnergy);
 
-  bool check_dens  = SetDensity(iPoint);
-  bool check_press = SetPressure(iPoint, FluidModel->GetPressure());
-  bool check_sos   = SetSoundSpeed(iPoint, FluidModel->GetSoundSpeed2());
-  bool check_temp  = SetTemperature(iPoint, FluidModel->GetTemperature());
+  bool checkDens  = SetDensity(iPoint);
+  bool checkPress = SetPressure(iPoint, fluidModel->GetPressure());
+  bool checkSos   = SetSoundSpeed(iPoint, fluidModel->GetSoundSpeed2());
+  bool checkTemp  = SetTemperature(iPoint, fluidModel->GetTemperature());
 
   /*--- Check that the solution has a physical meaning ---*/
 
-  if (check_dens || check_press || check_sos  || check_temp) {
+  if (checkDens || checkPress || checkSos  || checkTemp) {
 
     /*--- Copy the old solution ---*/
 
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution(iPoint,iVar) = Solution_Old(iPoint,iVar);
+      solution(iPoint,iVar) = solutionOld(iPoint,iVar);
 
     /*--- Recompute the primitive variables ---*/
 
     SetVelocity(iPoint); // Computes velocity and velocity^2
     density      = GetDensity(iPoint);
-    staticEnergy = GetEnergy(iPoint)-0.5*Velocity2(iPoint) - turb_ke;
+    staticEnergy = GetEnergy(iPoint)-0.5*velocity2(iPoint) - turbKe;
 
     /*--- Check will be moved inside fluid model plus error description strings ---*/
 
-    FluidModel->SetTDState_rhoe(density, staticEnergy);
+    fluidModel->SetTDStateRhoe(density, staticEnergy);
 
     SetDensity(iPoint);
-    SetPressure(iPoint, FluidModel->GetPressure());
-    SetSoundSpeed(iPoint, FluidModel->GetSoundSpeed2());
-    SetTemperature(iPoint, FluidModel->GetTemperature());
+    SetPressure(iPoint, fluidModel->GetPressure());
+    SetSoundSpeed(iPoint, fluidModel->GetSoundSpeed2());
+    SetTemperature(iPoint, fluidModel->GetTemperature());
 
-    RightVol = false;
+    rightVol = false;
 
   }
 
@@ -187,46 +187,46 @@ bool CNSVariable::SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2doubl
 
   /*--- Set laminar viscosity ---*/
 
-  SetLaminarViscosity(iPoint, FluidModel->GetLaminarViscosity());
+  SetLaminarViscosity(iPoint, fluidModel->GetLaminarViscosity());
 
   /*--- Set eddy viscosity ---*/
 
-  SetEddyViscosity(iPoint, eddy_visc);
+  SetEddyViscosity(iPoint, eddyVisc);
 
   /*--- Set thermal conductivity ---*/
 
-  SetThermalConductivity(iPoint, FluidModel->GetThermalConductivity());
+  SetThermalConductivity(iPoint, fluidModel->GetThermalConductivity());
 
   /*--- Set specific heat ---*/
 
-  SetSpecificHeatCp(iPoint, FluidModel->GetCp());
+  SetSpecificHeatCp(iPoint, fluidModel->GetCp());
 
   /*--- Set look-up variables in case of data-driven fluid model ---*/
-  if (DataDrivenFluid) {
-    SetDataExtrapolation(iPoint, FluidModel->GetExtrapolation());
-    SetEntropy(iPoint, FluidModel->GetEntropy());
+  if (dataDrivenFluid) {
+    SetDataExtrapolation(iPoint, fluidModel->GetExtrapolation());
+    SetEntropy(iPoint, fluidModel->GetEntropy());
   }
 
-  return RightVol;
+  return rightVol;
 }
 
-void CNSVariable::SetSecondaryVar(unsigned long iPoint, CFluidModel *FluidModel) {
+void CNSVariable::SetSecondaryVar(unsigned long iPoint, CFluidModel *fluidModel) {
   if (nSecondaryVar == 0) return;
 
   /*--- Compute secondary thermodynamic properties (partial derivatives...) ---*/
 
-  SetdPdrho_e( iPoint, FluidModel->GetdPdrho_e() );
-  SetdPde_rho( iPoint, FluidModel->GetdPde_rho() );
+  SetdPdrhoE( iPoint, fluidModel->GetdPdrhoE() );
+  SetdPdeRho( iPoint, fluidModel->GetdPdeRho() );
 
-  SetdTdrho_e( iPoint, FluidModel->GetdTdrho_e() );
-  SetdTde_rho( iPoint, FluidModel->GetdTde_rho() );
+  SetdTdrhoE( iPoint, fluidModel->GetdTdrhoE() );
+  SetdTdeRho( iPoint, fluidModel->GetdTdeRho() );
 
   /*--- Compute secondary thermo-physical properties (partial derivatives...) ---*/
 
-  Setdmudrho_T( iPoint, FluidModel->Getdmudrho_T() );
-  SetdmudT_rho( iPoint, FluidModel->GetdmudT_rho() );
+  SetdmudrhoT( iPoint, fluidModel->GetdmudrhoT() );
+  SetdmudTRho( iPoint, fluidModel->GetdmudTRho() );
 
-  Setdktdrho_T( iPoint, FluidModel->Getdktdrho_T() );
-  SetdktdT_rho( iPoint, FluidModel->GetdktdT_rho() );
+  SetdktdrhoT( iPoint, fluidModel->GetdktdrhoT() );
+  SetdktdTRho( iPoint, fluidModel->GetdktdTRho() );
 
 }

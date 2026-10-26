@@ -44,9 +44,9 @@ class CDeformationDriver : public CDriverBase {
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CDeformationDriver(char* confFile, SU2_Comm MPICommunicator);
+  CDeformationDriver(char* confFile, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Launch the driver computation.

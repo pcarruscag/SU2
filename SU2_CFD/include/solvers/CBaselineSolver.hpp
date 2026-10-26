@@ -62,9 +62,9 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] nVar - Number of variables.
-   * \param[in] field_names - Vector of variable names.
+   * \param[in] fieldNames - Vector of variable names.
    */
-  CBaselineSolver(CGeometry *geometry, CConfig *config, unsigned short val_nvar, vector<string> field_names);
+  CBaselineSolver(CGeometry *geometry, CConfig *config, unsigned short nvar, vector<string> fieldNames);
 
   /*!
    * \brief Destructor of the class.
@@ -76,23 +76,23 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) override;
+                   int iter,
+                   bool updateGeo) override;
 
   /*!
    * \brief Load a FSI solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
+   * \param[in] iter - Current external iteration number.
    */
-  void LoadRestart_FSI(CGeometry *geometry, CConfig *config, int val_iter) final;
+  void LoadRestartFSI(CGeometry *geometry, CConfig *config, int iter) final;
 
   /*!
    * \brief Set the number of variables and string names from the restart file.

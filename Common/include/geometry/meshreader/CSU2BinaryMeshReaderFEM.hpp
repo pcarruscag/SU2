@@ -57,7 +57,7 @@ class CSU2BinaryMeshReaderFEM : public CSU2BinaryMeshReaderBase {
   /*!
    * \brief Constructor of the CSU2BinaryMeshReaderFEM class.
    */
-  CSU2BinaryMeshReaderFEM(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CSU2BinaryMeshReaderFEM(CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CSU2BinaryMeshReaderFEM class.

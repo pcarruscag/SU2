@@ -41,45 +41,45 @@
 class CNEMONumerics : public CNumerics {
 public:
   bool implicit, ionization;
-  su2double *rhos_i, *rhos_j;
-  su2double Velocity_i[MAXNDIM] = {0.0}, Velocity_j[MAXNDIM] = {0.0};
-  su2double e_ve_i, e_ve_j;
-  su2double rhoCvtr_i, rhoCvtr_j;
-  su2double rhoCvve_i, rhoCvve_j;
-  su2double ProjVelocity_i, ProjVelocity_j;
+  su2double *rhosI, *rhosJ;
+  su2double velocityI[MAXNDIM] = {0.0}, velocityJ[MAXNDIM] = {0.0};
+  su2double eVeI, eVeJ;
+  su2double rhoCvtrI, rhoCvtrJ;
+  su2double rhoCvveI, rhoCvveJ;
+  su2double projVelocityI, projVelocityJ;
   unsigned short nPrimVar, nPrimVarGrad;
 
-  su2double* Flux = nullptr;            /*!< \brief The flux / residual across the edge. */
-  su2double** Jacobian_i = nullptr;
-  su2double** Jacobian_j = nullptr;
+  su2double* flux = nullptr;            /*!< \brief The flux / residual across the edge. */
+  su2double** jacobianI = nullptr;
+  su2double** jacobianJ = nullptr;
 
   unsigned short nSpecies, nHeavy, nEl; /*!< \brief Number of species present in plasma */
 
   /*--- Graidents w.r.t. conservative variables. ---*/
-  su2double *dPdU_i, *dPdU_j;
-  su2double *dTdU_i, *dTdU_j;
-  su2double *dTvedU_i, *dTvedU_j;
-  su2double Gamma_i, Gamma_j;
+  su2double *dPdUI, *dPdUJ;
+  su2double *dTdUI, *dTdUJ;
+  su2double *dTvedUI, *dTvedUJ;
+  su2double gammaI, gammaJ;
 
-  su2double *eve_i, *eve_j, *Cvve_i, *Cvve_j;
+  su2double *eveI, *eveJ, *cvveI, *cvveJ;
 
-  unsigned short RHOS_INDEX, T_INDEX, TVE_INDEX, VEL_INDEX, P_INDEX,
-  RHO_INDEX, H_INDEX, A_INDEX, RHOCVTR_INDEX, RHOCVVE_INDEX,
-  LAM_VISC_INDEX, EDDY_VISC_INDEX;
+  unsigned short rhosIndex, tIndex, tveIndex, velIndex, pIndex,
+  rhoIndex, hIndex, aIndex, rhocvtrIndex, rhocvveIndex,
+  lamViscIndex, eddyViscIndex;
 
   CNEMOGas *fluidmodel;
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables of the problem.
-   * \param[in] val_nPrimVarGrad - Number of primitive grad. variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem.
+   * \param[in] valNPrimVarGrad - Number of primitive grad. variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNEMONumerics(unsigned short val_nDim, unsigned short val_nVar,
-                unsigned short val_nPrimVar,
-                unsigned short val_nPrimVarGrad,
+  CNEMONumerics(unsigned short valNDim, unsigned short valNVar,
+                unsigned short valNPrimVar,
+                unsigned short valNPrimVarGrad,
                 const CConfig* config);
 
   /*!
@@ -90,93 +90,93 @@ public:
   /*!
    * \Overload
    * \brief Compute the projected inviscid flux vector.
-   * \param[in] val_U - Pointer to the conserved variables.
-   * \param[in] val_V - Pointer to the primitive variables.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
-   * \param[out] val_Proj_Flux - Pointer to the projected flux.
+   * \param[in] valU - Pointer to the conserved variables.
+   * \param[in] valV - Pointer to the primitive variables.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
+   * \param[out] projFlux - Pointer to the projected flux.
    */
-  void GetInviscidProjFlux(const su2double *val_U, const su2double *val_V,
-                           const su2double *val_normal, su2double *val_Proj_Flux);
+  void GetInviscidProjFlux(const su2double *valU, const su2double *valV,
+                           const su2double *valNormal, su2double *projFlux);
 
   /*!
    * \overload
    * \brief Compute the projection of the inviscid Jacobian matrices for the two-temperature model.
-   * \param[in] val_U - Vector conserved variables.
-   * \param[in] val_V - Vector of primitive variables.
-   * \param[in] val_dPdU - Vector of partial derivatives of pressure w.r.t. conserved vars.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] val_scale - Scale of the projection.
-   * \param[out] val_Proj_Jac_tensor - Pointer to the projected inviscid Jacobian.
+   * \param[in] valU - Vector conserved variables.
+   * \param[in] v - Vector of primitive variables.
+   * \param[in] dPdU - Vector of partial derivatives of pressure w.r.t. conserved vars.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] scale - Scale of the projection.
+   * \param[out] projJacTensor - Pointer to the projected inviscid Jacobian.
    */
-  void GetInviscidProjJac(const su2double *val_U, const su2double *val_V, const su2double *val_dPdU,
-                          const su2double *val_normal, const su2double val_scale,
-                          su2double **val_Proj_Jac_Tensor);
+  void GetInviscidProjJac(const su2double *valU, const su2double *v, const su2double *dPdU,
+                          const su2double *valNormal, const su2double scale,
+                          su2double **projJacTensor);
 
   /*!
    * \brief Compute the projection of the viscous fluxes into a direction.
-   * \param[in] val_primvar - Primitive variables.
-   * \param[in] val_gradprimvar - Gradient of Primitive Variables.
-   * \param[in] val_eve - Virbational-Electronical Energy.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] val_diffusioncoeff - Disffusion Coefficient.
-   * \param[in] val_lam_viscosity - Laminar Viscosity
-   * \param[in] val_eddy_viscosity - Eddy Viscosity
+   * \param[in] primvar - Primitive variables.
+   * \param[in] gradprimvar - Gradient of Primitive Variables.
+   * \param[in] eve - Virbational-Electronical Energy.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] diffusioncoeff - Disffusion Coefficient.
+   * \param[in] lamViscosity - Laminar Viscosity
+   * \param[in] eddyViscosity - Eddy Viscosity
    * \param[in] val_thermal_conductivity - Thermal conductivity.
    * \param[in] val_thermal_conductivity_ve - Thermal conductivity of Vibe-Elec modes.
    * \param[in] config - Definition of the particular problem.
    */
-  void GetViscousProjFlux(const su2double *val_primvar,
-                          const su2double* const* val_gradprimvar,
-                          su2double *val_eve,
-                          const su2double *val_normal,
-                          const su2double *val_diffusioncoeff,
-                          su2double val_lam_viscosity,
-                          su2double val_eddy_viscosity,
-                          su2double val_therm_conductivity,
-                          su2double val_therm_conductivity_ve,
+  void GetViscousProjFlux(const su2double *primvar,
+                          const su2double* const* gradprimvar,
+                          su2double *eve,
+                          const su2double *valNormal,
+                          const su2double *diffusioncoeff,
+                          su2double lamViscosity,
+                          su2double eddyViscosity,
+                          su2double thermConductivity,
+                          su2double thermConductivityVe,
                           const CConfig *config);
 
   /*!
    * \brief Staging function to compute viscous Jacobians.
-   * \param[in] val_Mean_PrimVar - Mean value of the primitive variables.
+   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
    * \param[in] val_Mean_SecVar - Mean value of the secondary variables.
-   * \param[in] val_laminar_viscosity - Value of the laminar viscosity.
-   * \param[in] val_eddy_viscosity - Value of the eddy viscosity.
-   * \param[in] val_thermal_conductivity - Value of the thermal conductivity.
+   * \param[in] valLaminarViscosity - Value of the laminar viscosity.
+   * \param[in] valEddyViscosity - Value of the eddy viscosity.
+   * \param[in] valThermalConductivity - Value of the thermal conductivity.
    * \param[in] val_heat_capacity_cp - Value of the specific heat at constant pressure.
-   * \param[in] val_dist_ij - Distance between the points.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] val_dS - Area of the face between two nodes.
+   * \param[in] valDistIj - Distance between the points.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] valDS - Area of the face between two nodes.
    * \param[in] val_Proj_Visc_Flux - Pointer to the projected viscous flux.
    * \param[out] val_Proj_Jac_Tensor_i - Pointer to the projected viscous Jacobian at point i.
    * \param[out] val_Proj_Jac_Tensor_j - Pointer to the projected viscous Jacobian at point j.
    */
-  void GetViscousProjJacs(const su2double *val_Mean_PrimVar,
-                          su2double *val_Mean_Eve, const su2double *val_Mean_Cvve,
-                          const su2double *val_diffusion_coeff, su2double val_laminar_viscosity,
-                          su2double val_eddy_viscosity, su2double val_thermal_conductivity,
-                          su2double val_thermal_conductivity_ve,
-                          su2double val_dist_ij,
-                          const su2double *val_normal,
-                          su2double val_dS, const su2double *val_Fv,
-                          su2double **val_Jac_i, su2double **val_Jac_j,
+  void GetViscousProjJacs(const su2double *valMeanPrimVar,
+                          su2double *valMeanEve, const su2double *valMeanCvve,
+                          const su2double *valDiffusionCoeff, su2double valLaminarViscosity,
+                          su2double valEddyViscosity, su2double valThermalConductivity,
+                          su2double valThermalConductivityVe,
+                          su2double valDistIj,
+                          const su2double *valNormal,
+                          su2double valDS, const su2double *valFv,
+                          su2double **valJacI, su2double **valJacJ,
                           const CConfig *config);
 
   /*!
    * \brief TSL-Approximation of Viscous NS Jacobians for arbitrary equations of state.
    */
   template <unsigned short NVAR, unsigned short NSPECIES>
-  void ComputeViscousJacs_impl(const su2double *val_Mean_PrimVar,
-                               su2double *val_Mean_Eve,
-                               const su2double *val_Mean_Cvve,
-                               const su2double *val_diffusion_coeff,
-                               su2double val_laminar_viscosity,
-                               su2double val_eddy_viscosity,
-                               su2double val_thermal_conductivity,
-                               su2double val_thermal_conductivity_ve,
-                               su2double val_dist_ij, const su2double *val_normal,
-                               su2double val_dS, const su2double *val_Fv,
-                               su2double **val_Jac_i, su2double **val_Jac_j,
+  void ComputeViscousJacsImpl(const su2double *meanPrimVar,
+                               su2double *meanEve,
+                               const su2double *meanCvve,
+                               const su2double *diffusionCoeff,
+                               su2double laminarViscosity,
+                               su2double eddyViscosity,
+                               su2double thermalConductivity,
+                               su2double thermalConductivityVe,
+                               su2double distIj, const su2double *valNormal,
+                               su2double dS, const su2double *fv,
+                               su2double **jacI, su2double **jacJ,
                                const CConfig *config){
 
     /*--- Initialize matrices ---*/
@@ -184,13 +184,13 @@ public:
 
     /*--- Need to avoid size of 1 otherwise the type becomes a vector (without [i][j]). ---*/
     constexpr unsigned short nSpeciesDummy = (NSPECIES == 1) ? 2 : NSPECIES;
-    Matrix<nSpeciesDummy, nSpeciesDummy> dJdr_i, dJdr_j;
-    Matrix<1,NSPECIES> Ys, Ys_i, Ys_j;
+    Matrix<nSpeciesDummy, nSpeciesDummy> dJdrI, dJdrJ;
+    Matrix<1,NSPECIES> ys, ysI, ysJ;
 
     /*--- Play tricks on the compiler, in static mode use NVAR from the template, in dynamic mode
           use nVar from the class or from the arguments. ---*/
-    const auto nVar = (NVAR != DynamicSize) ? NVAR : this->nVar;
-    const auto nSpecies = (NSPECIES != DynamicSize) ? NSPECIES : this->nSpecies;
+    const auto nVar = (NVAR != DYNAMIC_SIZE) ? NVAR : this->nVar;
+    const auto nSpecies = (NSPECIES != DYNAMIC_SIZE) ? NSPECIES : this->nSpecies;
 
     /*--- Deduce nDim from the other variables to allow the compiler to also unroll the loops over nDim. ---*/
     const auto nDim = nVar - nSpecies - 2;
@@ -200,82 +200,82 @@ public:
     dFdVj.resize(nVar, nVar) = su2double(0.0);
     dVdUi.resize(nVar, nVar) = su2double(0.0);
     dVdUj.resize(nVar, nVar) = su2double(0.0);
-    if (NSPECIES == DynamicSize) {
-      dJdr_i.resize(nSpecies,nSpecies) = su2double(0.0);
-      dJdr_j.resize(nSpecies,nSpecies) = su2double(0.0);
-      Ys.resize(1,nSpecies) = su2double(0.0);
-      Ys_i.resize(1,nSpecies) = su2double(0.0);
-      Ys_j.resize(1,nSpecies) = su2double(0.0);
+    if (NSPECIES == DYNAMIC_SIZE) {
+      dJdrI.resize(nSpecies,nSpecies) = su2double(0.0);
+      dJdrJ.resize(nSpecies,nSpecies) = su2double(0.0);
+      ys.resize(1,nSpecies) = su2double(0.0);
+      ysI.resize(1,nSpecies) = su2double(0.0);
+      ysJ.resize(1,nSpecies) = su2double(0.0);
     }
 
     /*--- Calculate preliminary geometric quantities ---*/
-    su2double dij = val_dist_ij;
-    su2double theta = GeometryToolbox::SquaredNorm(nDim, val_normal);
+    su2double dij = distIj;
+    su2double theta = GeometryToolbox::SquaredNorm(nDim, valNormal);
 
     /*--- Rename for convenience ---*/
-    su2double rho_i = V_i[RHO_INDEX];
-    su2double rho_j = V_j[RHO_INDEX];
-    su2double T   = val_Mean_PrimVar[T_INDEX];
-    su2double Tve = val_Mean_PrimVar[TVE_INDEX];
-    su2double mu  = val_laminar_viscosity;
-    su2double ktr = val_thermal_conductivity;
-    su2double kve = val_thermal_conductivity_ve;
-    su2double RuSI= UNIVERSAL_GAS_CONSTANT;
-    su2double Ru  = 1000.0*RuSI;
-    const auto& Ds  = val_diffusion_coeff;
-    const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(T, Tve, val_Mean_Eve);
-    const auto& Cvtr = fluidmodel->GetSpeciesCvTraRot();
-    const auto& Ms = fluidmodel->GetSpeciesMolarMass();
+    su2double rhoI = vI[rhoIndex];
+    su2double rhoJ = vJ[rhoIndex];
+    su2double t   = meanPrimVar[tIndex];
+    su2double tve = meanPrimVar[tveIndex];
+    su2double mu  = laminarViscosity;
+    su2double ktr = thermalConductivity;
+    su2double kve = thermalConductivityVe;
+    su2double ruSI= UNIVERSAL_GAS_CONSTANT;
+    su2double ru  = 1000.0*ruSI;
+    const auto& ds  = diffusionCoeff;
+    const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(t, tve, meanEve);
+    const auto& cvtr = fluidmodel->GetSpeciesCvTraRot();
+    const auto& ms = fluidmodel->GetSpeciesMolarMass();
 
     /*--- Calculate useful diffusion parameters ---*/
     // Mass fraction and summation of diffusion fluxes
     su2double sumY = 0.0;
-    su2double sumY_i = 0.0;
-    su2double sumY_j = 0.0;
+    su2double sumYI = 0.0;
+    su2double sumYJ = 0.0;
     for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-      Ys[iSpecies]   = val_Mean_PrimVar[RHOS_INDEX+iSpecies];
-      Ys_i[iSpecies] = V_i[RHOS_INDEX+iSpecies]/V_i[RHO_INDEX];
-      Ys_j[iSpecies] = V_j[RHOS_INDEX+iSpecies]/V_j[RHO_INDEX];
+      ys[iSpecies]   = meanPrimVar[rhosIndex+iSpecies];
+      ysI[iSpecies] = vI[rhosIndex+iSpecies]/vI[rhoIndex];
+      ysJ[iSpecies] = vJ[rhosIndex+iSpecies]/vJ[rhoIndex];
 
-      sumY_i += Ds[iSpecies]*theta/dij*Ys_i[iSpecies];
-      sumY_j += Ds[iSpecies]*theta/dij*Ys_j[iSpecies];
-      sumY   += Ds[iSpecies]*theta/dij*(Ys_j[iSpecies]-Ys_i[iSpecies]);
+      sumYI += ds[iSpecies]*theta/dij*ysI[iSpecies];
+      sumYJ += ds[iSpecies]*theta/dij*ysJ[iSpecies];
+      sumY   += ds[iSpecies]*theta/dij*(ysJ[iSpecies]-ysI[iSpecies]);
     }
 
     su2double vel[MAXNDIM];
     for (auto iDim = 0; iDim < nDim; iDim++)
-      vel[iDim] = val_Mean_PrimVar[VEL_INDEX+iDim];
+      vel[iDim] = meanPrimVar[velIndex+iDim];
 
     for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
       for (auto jSpecies  = 0; jSpecies < nSpecies; jSpecies++) {
 
         // first term
-        dJdr_j[iSpecies][jSpecies] +=  0.5*(Ds[iSpecies]*theta/dij *
-                                           (Ys_j[iSpecies]*rho_i/rho_j +
-                                            Ys_i[iSpecies]));
-        dJdr_i[iSpecies][jSpecies] += -0.5*(Ds[iSpecies]*theta/dij *
-                                           (Ys_j[iSpecies] +
-                                            Ys_i[iSpecies]*rho_j/rho_i));
+        dJdrJ[iSpecies][jSpecies] +=  0.5*(ds[iSpecies]*theta/dij *
+                                           (ysJ[iSpecies]*rhoI/rhoJ +
+                                            ysI[iSpecies]));
+        dJdrI[iSpecies][jSpecies] += -0.5*(ds[iSpecies]*theta/dij *
+                                           (ysJ[iSpecies] +
+                                            ysI[iSpecies]*rhoJ/rhoI));
 
         // second term
-        dJdr_j[iSpecies][jSpecies] +=
-              0.25*(Ys_i[iSpecies] - rho_i/rho_j*Ys_j[iSpecies])*sumY
-            + 0.25*(Ys_i[iSpecies]+Ys_j[iSpecies])*(rho_i+rho_j)*Ds[jSpecies]*theta/(dij*rho_j)
-            - 0.25*(Ys_i[iSpecies]+Ys_j[iSpecies])*(rho_i+rho_j)*sumY_j/rho_j;
+        dJdrJ[iSpecies][jSpecies] +=
+              0.25*(ysI[iSpecies] - rhoI/rhoJ*ysJ[iSpecies])*sumY
+            + 0.25*(ysI[iSpecies]+ysJ[iSpecies])*(rhoI+rhoJ)*ds[jSpecies]*theta/(dij*rhoJ)
+            - 0.25*(ysI[iSpecies]+ysJ[iSpecies])*(rhoI+rhoJ)*sumYJ/rhoJ;
 
-        dJdr_i[iSpecies][jSpecies] +=
-              0.25*(-rho_j/rho_i*Ys_i[iSpecies]+Ys_j[iSpecies])*sumY
-            - 0.25*(Ys_i[iSpecies]+Ys_j[iSpecies])*(rho_i+rho_j)*Ds[jSpecies]*theta/(dij*rho_i)
-            + 0.25*(Ys_i[iSpecies]+Ys_j[iSpecies])*(rho_i+rho_j)*sumY_i/rho_i;
+        dJdrI[iSpecies][jSpecies] +=
+              0.25*(-rhoJ/rhoI*ysI[iSpecies]+ysJ[iSpecies])*sumY
+            - 0.25*(ysI[iSpecies]+ysJ[iSpecies])*(rhoI+rhoJ)*ds[jSpecies]*theta/(dij*rhoI)
+            + 0.25*(ysI[iSpecies]+ysJ[iSpecies])*(rhoI+rhoJ)*sumYI/rhoI;
       }
 
       // first term
-      dJdr_j[iSpecies][iSpecies] += -0.5*Ds[iSpecies]*theta/dij*(1+rho_i/rho_j);
-      dJdr_i[iSpecies][iSpecies] +=  0.5*Ds[iSpecies]*theta/dij*(1+rho_j/rho_i);
+      dJdrJ[iSpecies][iSpecies] += -0.5*ds[iSpecies]*theta/dij*(1+rhoI/rhoJ);
+      dJdrI[iSpecies][iSpecies] +=  0.5*ds[iSpecies]*theta/dij*(1+rhoJ/rhoI);
 
       // second term
-      dJdr_j[iSpecies][iSpecies] += 0.25*(1.0+rho_i/rho_j)*sumY;
-      dJdr_i[iSpecies][iSpecies] += 0.25*(1.0+rho_j/rho_i)*sumY;
+      dJdrJ[iSpecies][iSpecies] += 0.25*(1.0+rhoI/rhoJ)*sumY;
+      dJdrI[iSpecies][iSpecies] += 0.25*(1.0+rhoJ/rhoI)*sumY;
     }
 
     /*--- Calculate transformation matrix ---*/
@@ -285,76 +285,76 @@ public:
     }
     for (auto iDim = 0; iDim < nDim; iDim++) {
       for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-        dVdUi[nSpecies+iDim][iSpecies] = -V_i[VEL_INDEX+iDim]/V_i[RHO_INDEX];
-        dVdUj[nSpecies+iDim][iSpecies] = -V_j[VEL_INDEX+iDim]/V_j[RHO_INDEX];
+        dVdUi[nSpecies+iDim][iSpecies] = -vI[velIndex+iDim]/vI[rhoIndex];
+        dVdUj[nSpecies+iDim][iSpecies] = -vJ[velIndex+iDim]/vJ[rhoIndex];
       }
-      dVdUi[nSpecies+iDim][nSpecies+iDim] = 1.0/V_i[RHO_INDEX];
-      dVdUj[nSpecies+iDim][nSpecies+iDim] = 1.0/V_j[RHO_INDEX];
+      dVdUi[nSpecies+iDim][nSpecies+iDim] = 1.0/vI[rhoIndex];
+      dVdUj[nSpecies+iDim][nSpecies+iDim] = 1.0/vJ[rhoIndex];
     }
     for (auto iVar = 0; iVar < nVar; iVar++) {
-      dVdUi[nSpecies+nDim][iVar]   = dTdU_i[iVar];
-      dVdUj[nSpecies+nDim][iVar]   = dTdU_j[iVar];
-      dVdUi[nSpecies+nDim+1][iVar] = dTvedU_i[iVar];
-      dVdUj[nSpecies+nDim+1][iVar] = dTvedU_j[iVar];
+      dVdUi[nSpecies+nDim][iVar]   = dTdUI[iVar];
+      dVdUj[nSpecies+nDim][iVar]   = dTdUJ[iVar];
+      dVdUi[nSpecies+nDim+1][iVar] = dTvedUI[iVar];
+      dVdUj[nSpecies+nDim+1][iVar] = dTvedUJ[iVar];
     }
 
     if (nDim == 2) {
 
       /*--- Geometry parameters ---*/
-      su2double thetax = theta + val_normal[0]*val_normal[0]/3.0;
-      su2double thetay = theta + val_normal[1]*val_normal[1]/3.0;
-      su2double etaz   = val_normal[0]*val_normal[1]/3.0;
+      su2double thetax = theta + valNormal[0]*valNormal[0]/3.0;
+      su2double thetay = theta + valNormal[1]*valNormal[1]/3.0;
+      su2double etaz   = valNormal[0]*valNormal[1]/3.0;
       su2double pix    = mu/dij * (thetax*vel[0] + etaz*vel[1]  );
       su2double piy    = mu/dij * (etaz*vel[0]   + thetay*vel[1]);
 
       /*--- Populate primitive Jacobian ---*/
 
       // X-momentum
-      dFdVj[nSpecies][nSpecies]     = mu*thetax/dij*val_dS;
-      dFdVj[nSpecies][nSpecies+1]   = mu*etaz/dij*val_dS;
+      dFdVj[nSpecies][nSpecies]     = mu*thetax/dij*dS;
+      dFdVj[nSpecies][nSpecies+1]   = mu*etaz/dij*dS;
 
       // Y-momentum
-      dFdVj[nSpecies+1][nSpecies]   = mu*etaz/dij*val_dS;
-      dFdVj[nSpecies+1][nSpecies+1] = mu*thetay/dij*val_dS;
+      dFdVj[nSpecies+1][nSpecies]   = mu*etaz/dij*dS;
+      dFdVj[nSpecies+1][nSpecies+1] = mu*thetay/dij*dS;
 
       // Energy
-      dFdVj[nSpecies+2][nSpecies]   = pix*val_dS;
-      dFdVj[nSpecies+2][nSpecies+1] = piy*val_dS;
-      dFdVj[nSpecies+2][nSpecies+2] = ktr*theta/dij*val_dS;
-      dFdVj[nSpecies+2][nSpecies+3] = kve*theta/dij*val_dS;
+      dFdVj[nSpecies+2][nSpecies]   = pix*dS;
+      dFdVj[nSpecies+2][nSpecies+1] = piy*dS;
+      dFdVj[nSpecies+2][nSpecies+2] = ktr*theta/dij*dS;
+      dFdVj[nSpecies+2][nSpecies+3] = kve*theta/dij*dS;
 
       // Vib-el Energy
-      dFdVj[nSpecies+3][nSpecies+3] = kve*theta/dij*val_dS;
+      dFdVj[nSpecies+3][nSpecies+3] = kve*theta/dij*dS;
 
       for (auto iVar = 0; iVar < nVar; iVar++)
         for (auto jVar = 0; jVar < nVar; jVar++)
           dFdVi[iVar][jVar] = -dFdVj[iVar][jVar];
 
       // Common terms
-      dFdVi[nSpecies+2][nSpecies]   += 0.5*val_Fv[nSpecies];
-      dFdVj[nSpecies+2][nSpecies]   += 0.5*val_Fv[nSpecies];
-      dFdVi[nSpecies+2][nSpecies+1] += 0.5*val_Fv[nSpecies+1];
-      dFdVj[nSpecies+2][nSpecies+1] += 0.5*val_Fv[nSpecies+1];
+      dFdVi[nSpecies+2][nSpecies]   += 0.5*fv[nSpecies];
+      dFdVj[nSpecies+2][nSpecies]   += 0.5*fv[nSpecies];
+      dFdVi[nSpecies+2][nSpecies+1] += 0.5*fv[nSpecies+1];
+      dFdVj[nSpecies+2][nSpecies+1] += 0.5*fv[nSpecies+1];
       for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-        dFdVi[nSpecies+2][nSpecies+2] += 0.5*val_Fv[iSpecies]*(Ru/Ms[iSpecies] +
-                                                               Cvtr[iSpecies]   );
-        dFdVj[nSpecies+2][nSpecies+2] += 0.5*val_Fv[iSpecies]*(Ru/Ms[iSpecies] +
-                                                               Cvtr[iSpecies]   );
-        dFdVi[nSpecies+2][nSpecies+3] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
-        dFdVj[nSpecies+2][nSpecies+3] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
-        dFdVi[nSpecies+3][nSpecies+3] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
-        dFdVj[nSpecies+3][nSpecies+3] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
+        dFdVi[nSpecies+2][nSpecies+2] += 0.5*fv[iSpecies]*(ru/ms[iSpecies] +
+                                                               cvtr[iSpecies]   );
+        dFdVj[nSpecies+2][nSpecies+2] += 0.5*fv[iSpecies]*(ru/ms[iSpecies] +
+                                                               cvtr[iSpecies]   );
+        dFdVi[nSpecies+2][nSpecies+3] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
+        dFdVj[nSpecies+2][nSpecies+3] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
+        dFdVi[nSpecies+3][nSpecies+3] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
+        dFdVj[nSpecies+3][nSpecies+3] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
       }
 
       // Unique terms
       for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
         for (auto jSpecies = 0; jSpecies < nSpecies; jSpecies++) {
-          dFdVj[iSpecies][jSpecies]   += -dJdr_j[iSpecies][jSpecies]*val_dS;
-          dFdVi[iSpecies][jSpecies]   += -dJdr_i[iSpecies][jSpecies]*val_dS;
-          dFdVj[nSpecies+2][iSpecies] += -dJdr_j[jSpecies][iSpecies]*hs[jSpecies]*val_dS;
-          dFdVi[nSpecies+2][iSpecies] += -dJdr_i[jSpecies][iSpecies]*hs[jSpecies]*val_dS;
-          dFdVj[nSpecies+3][iSpecies] += -dJdr_j[jSpecies][iSpecies]*val_Mean_Eve[jSpecies]*val_dS;
-          dFdVi[nSpecies+3][iSpecies] += -dJdr_i[jSpecies][iSpecies]*val_Mean_Eve[jSpecies]*val_dS;
+          dFdVj[iSpecies][jSpecies]   += -dJdrJ[iSpecies][jSpecies]*dS;
+          dFdVi[iSpecies][jSpecies]   += -dJdrI[iSpecies][jSpecies]*dS;
+          dFdVj[nSpecies+2][iSpecies] += -dJdrJ[jSpecies][iSpecies]*hs[jSpecies]*dS;
+          dFdVi[nSpecies+2][iSpecies] += -dJdrI[jSpecies][iSpecies]*hs[jSpecies]*dS;
+          dFdVj[nSpecies+3][iSpecies] += -dJdrJ[jSpecies][iSpecies]*meanEve[jSpecies]*dS;
+          dFdVi[nSpecies+3][iSpecies] += -dJdrI[jSpecies][iSpecies]*meanEve[jSpecies]*dS;
         }
       }
 
@@ -362,12 +362,12 @@ public:
     else {
 
       /*--- Geometry parameters ---*/
-      su2double thetax = theta + val_normal[0]*val_normal[0]/3.0;
-      su2double thetay = theta + val_normal[1]*val_normal[1]/3.0;
-      su2double thetaz = theta + val_normal[2]*val_normal[2]/3.0;
-      su2double etax   = val_normal[1]*val_normal[2]/3.0;
-      su2double etay   = val_normal[0]*val_normal[2]/3.0;
-      su2double etaz   = val_normal[0]*val_normal[1]/3.0;
+      su2double thetax = theta + valNormal[0]*valNormal[0]/3.0;
+      su2double thetay = theta + valNormal[1]*valNormal[1]/3.0;
+      su2double thetaz = theta + valNormal[2]*valNormal[2]/3.0;
+      su2double etax   = valNormal[1]*valNormal[2]/3.0;
+      su2double etay   = valNormal[0]*valNormal[2]/3.0;
+      su2double etaz   = valNormal[0]*valNormal[1]/3.0;
       su2double pix    = mu/dij * (thetax*vel[0] + etaz*vel[1]   + etay*vel[2]  );
       su2double piy    = mu/dij * (etaz*vel[0]   + thetay*vel[1] + etax*vel[2]  );
       su2double piz    = mu/dij * (etay*vel[0]   + etax*vel[1]   + thetaz*vel[2]);
@@ -375,29 +375,29 @@ public:
       /*--- Populate primitive Jacobian ---*/
 
       // X-momentum
-      dFdVj[nSpecies][nSpecies]     = mu*thetax/dij*val_dS;
-      dFdVj[nSpecies][nSpecies+1]   = mu*etaz/dij*val_dS;
-      dFdVj[nSpecies][nSpecies+2]   = mu*etay/dij*val_dS;
+      dFdVj[nSpecies][nSpecies]     = mu*thetax/dij*dS;
+      dFdVj[nSpecies][nSpecies+1]   = mu*etaz/dij*dS;
+      dFdVj[nSpecies][nSpecies+2]   = mu*etay/dij*dS;
 
       // Y-momentum
-      dFdVj[nSpecies+1][nSpecies]   = mu*etaz/dij*val_dS;
-      dFdVj[nSpecies+1][nSpecies+1] = mu*thetay/dij*val_dS;
-      dFdVj[nSpecies+1][nSpecies+2] = mu*etax/dij*val_dS;
+      dFdVj[nSpecies+1][nSpecies]   = mu*etaz/dij*dS;
+      dFdVj[nSpecies+1][nSpecies+1] = mu*thetay/dij*dS;
+      dFdVj[nSpecies+1][nSpecies+2] = mu*etax/dij*dS;
 
       // Z-momentum
-      dFdVj[nSpecies+2][nSpecies]   = mu*etay/dij*val_dS;
-      dFdVj[nSpecies+2][nSpecies+1] = mu*etax/dij*val_dS;
-      dFdVj[nSpecies+2][nSpecies+2] = mu*thetaz/dij*val_dS;
+      dFdVj[nSpecies+2][nSpecies]   = mu*etay/dij*dS;
+      dFdVj[nSpecies+2][nSpecies+1] = mu*etax/dij*dS;
+      dFdVj[nSpecies+2][nSpecies+2] = mu*thetaz/dij*dS;
 
       // Energy
-      dFdVj[nSpecies+3][nSpecies]   = pix*val_dS;
-      dFdVj[nSpecies+3][nSpecies+1] = piy*val_dS;
-      dFdVj[nSpecies+3][nSpecies+2] = piz*val_dS;
-      dFdVj[nSpecies+3][nSpecies+3] = ktr*theta/dij*val_dS;
-      dFdVj[nSpecies+3][nSpecies+4] = kve*theta/dij*val_dS;
+      dFdVj[nSpecies+3][nSpecies]   = pix*dS;
+      dFdVj[nSpecies+3][nSpecies+1] = piy*dS;
+      dFdVj[nSpecies+3][nSpecies+2] = piz*dS;
+      dFdVj[nSpecies+3][nSpecies+3] = ktr*theta/dij*dS;
+      dFdVj[nSpecies+3][nSpecies+4] = kve*theta/dij*dS;
 
       // Vib.-el energy
-      dFdVj[nSpecies+4][nSpecies+4] = kve*theta/dij*val_dS;
+      dFdVj[nSpecies+4][nSpecies+4] = kve*theta/dij*dS;
 
       for (auto iVar = 0; iVar < nVar; iVar++)
         for (auto jVar = 0; jVar < nVar; jVar++)
@@ -405,29 +405,29 @@ public:
 
       // Common terms
       for (auto iDim = 0; iDim < nDim; iDim++) {
-        dFdVi[nSpecies+3][nSpecies+iDim]   += 0.5*val_Fv[nSpecies+iDim];
-        dFdVj[nSpecies+3][nSpecies+iDim]   += 0.5*val_Fv[nSpecies+iDim];
+        dFdVi[nSpecies+3][nSpecies+iDim]   += 0.5*fv[nSpecies+iDim];
+        dFdVj[nSpecies+3][nSpecies+iDim]   += 0.5*fv[nSpecies+iDim];
       }
       for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-        dFdVi[nSpecies+3][nSpecies+3] += 0.5*val_Fv[iSpecies]*(Ru/Ms[iSpecies] +
-                                                               Cvtr[iSpecies]   );
-        dFdVj[nSpecies+3][nSpecies+3] += 0.5*val_Fv[iSpecies]*(Ru/Ms[iSpecies] +
-                                                               Cvtr[iSpecies]   );
-        dFdVi[nSpecies+3][nSpecies+4] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
-        dFdVj[nSpecies+3][nSpecies+4] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
-        dFdVi[nSpecies+4][nSpecies+4] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
-        dFdVj[nSpecies+4][nSpecies+4] += 0.5*val_Fv[iSpecies]*val_Mean_Cvve[iSpecies];
+        dFdVi[nSpecies+3][nSpecies+3] += 0.5*fv[iSpecies]*(ru/ms[iSpecies] +
+                                                               cvtr[iSpecies]   );
+        dFdVj[nSpecies+3][nSpecies+3] += 0.5*fv[iSpecies]*(ru/ms[iSpecies] +
+                                                               cvtr[iSpecies]   );
+        dFdVi[nSpecies+3][nSpecies+4] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
+        dFdVj[nSpecies+3][nSpecies+4] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
+        dFdVi[nSpecies+4][nSpecies+4] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
+        dFdVj[nSpecies+4][nSpecies+4] += 0.5*fv[iSpecies]*meanCvve[iSpecies];
       }
 
       // Unique terms
       for (auto iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
         for (auto jSpecies = 0; jSpecies < nSpecies; jSpecies++) {
-          dFdVj[iSpecies][jSpecies]   += -dJdr_j[iSpecies][jSpecies]*val_dS;
-          dFdVi[iSpecies][jSpecies]   += -dJdr_i[iSpecies][jSpecies]*val_dS;
-          dFdVj[nSpecies+3][iSpecies] += -dJdr_j[jSpecies][iSpecies]*hs[jSpecies]*val_dS;
-          dFdVi[nSpecies+3][iSpecies] += -dJdr_i[jSpecies][iSpecies]*hs[jSpecies]*val_dS;
-          dFdVj[nSpecies+4][iSpecies] += -dJdr_j[jSpecies][iSpecies]*val_Mean_Eve[jSpecies]*val_dS;
-          dFdVi[nSpecies+4][iSpecies] += -dJdr_i[jSpecies][iSpecies]*val_Mean_Eve[jSpecies]*val_dS;
+          dFdVj[iSpecies][jSpecies]   += -dJdrJ[iSpecies][jSpecies]*dS;
+          dFdVi[iSpecies][jSpecies]   += -dJdrI[iSpecies][jSpecies]*dS;
+          dFdVj[nSpecies+3][iSpecies] += -dJdrJ[jSpecies][iSpecies]*hs[jSpecies]*dS;
+          dFdVi[nSpecies+3][iSpecies] += -dJdrI[jSpecies][iSpecies]*hs[jSpecies]*dS;
+          dFdVj[nSpecies+4][iSpecies] += -dJdrJ[jSpecies][iSpecies]*meanEve[jSpecies]*dS;
+          dFdVi[nSpecies+4][iSpecies] += -dJdrI[jSpecies][iSpecies]*meanEve[jSpecies]*dS;
         }
       }
 
@@ -437,8 +437,8 @@ public:
     for (auto iVar = 0; iVar < nVar; iVar++)
       for (auto jVar = 0; jVar < nVar; jVar++)
         for (auto kVar = 0; kVar < nVar; kVar++) {
-          val_Jac_i[iVar][jVar] += dFdVi[iVar][kVar]*dVdUi[kVar][jVar];
-          val_Jac_j[iVar][jVar] += dFdVj[iVar][kVar]*dVdUj[kVar][jVar];
+          jacI[iVar][jVar] += dFdVi[iVar][kVar]*dVdUi[kVar][jVar];
+          jacJ[iVar][jVar] += dFdVj[iVar][kVar]*dVdUj[kVar][jVar];
         }
   }
   /*--- Template matrix creation for code optimization ---*/
@@ -449,75 +449,75 @@ public:
    * \overload
    * \brief Computation of the matrix P, this matrix diagonalizes the conservative Jacobians
    *        in the form $P^{-1}(A.Normal)P=Lambda$.
-   * \param[in] U - Vector of conserved variables (really only need rhoEve)
-   * \param[in] V - Vector of primitive variables
-   * \param[in] val_dPdU - Vector of derivatives of pressure w.r.t. conserved vars.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] u - Vector of conserved variables (really only need rhoEve)
+   * \param[in] v - Vector of primitive variables
+   * \param[in] dPdU - Vector of derivatives of pressure w.r.t. conserved vars.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
    * \param[in] l - Tangential vector to face.
    * \param[in] m - Tangential vector to face (mutually orthogonal to val_normal & l).
    * \param[out] val_invp_tensor - Pointer to inverse of the P matrix.
    */
-  void GetPMatrix(const su2double *U, const su2double *V, const su2double *val_dPdU,
-                  const su2double *val_normal, const su2double *l, const su2double *m,
-                  su2double **val_p_tensor) const;
+  void GetPMatrix(const su2double *u, const su2double *v, const su2double *dPdU,
+                  const su2double *valNormal, const su2double *l, const su2double *m,
+                  su2double **pTensor) const;
 
   /*!
    * \overload
    * \brief Computation of the matrix P^{-1}, this matrix diagonalizes the conservative Jacobians
    *        in the form $P^{-1}(A.Normal)P=Lambda$.
-   * \param[in] U - Vector of conserved variables.
-   * \param[in] V - Vector of primitive variables.
-   * \param[in] val_dPdU - Vector of derivatives of pressure w.r.t. conserved variables
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] u - Vector of conserved variables.
+   * \param[in] v - Vector of primitive variables.
+   * \param[in] dPdU - Vector of derivatives of pressure w.r.t. conserved variables
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
    * \param[in] l - Tangential vector to face.
    * \param[in] m - Tangential vector to face (mutually orthogonal to val_normal & l).
-   * \param[out] val_invp_tensor - Pointer to inverse of the P matrix.
+   * \param[out] invpTensor - Pointer to inverse of the P matrix.
    */
-  void GetPMatrix_inv(const su2double *U, const su2double *V, const su2double *val_dPdU,
-                      const su2double *val_normal, const su2double *l, const su2double *m,
-                      su2double **val_invp_tensor) const;
+  void GetPMatrix_inv(const su2double *u, const su2double *v, const su2double *dPdU,
+                      const su2double *valNormal, const su2double *l, const su2double *m,
+                      su2double **invpTensor) const;
 
 
   /*!
    * \brief Set the pressure derivatives.
-   * \param[in] val_dPdU_i - pressure derivatives at i.
-   * \param[in] val_dPdU_j - pressure derivatives at j.
+   * \param[in] valDPdUI - pressure derivatives at i.
+   * \param[in] valDPdUJ - pressure derivatives at j.
    */
-  inline void SetdPdU(su2double *val_dPdU_i, su2double *val_dPdU_j)       final { dPdU_i = val_dPdU_i; dPdU_j = val_dPdU_j; }
+  inline void SetdPdU(su2double *valDPdUI, su2double *valDPdUJ)       final { dPdUI = valDPdUI; dPdUJ = valDPdUJ; }
 
   /*!
    * \brief Set the temperature derivatives.
-   * \param[in] val_dTdU_i - temperature derivatives at i.
-   * \param[in] val_dTdU_j - temperature derivatives at j.
+   * \param[in] valDTdUI - temperature derivatives at i.
+   * \param[in] valDTdUJ - temperature derivatives at j.
    */
-  inline void SetdTdU(su2double *val_dTdU_i, su2double *val_dTdU_j)       final { dTdU_i = val_dTdU_i; dTdU_j = val_dTdU_j; }
+  inline void SetdTdU(su2double *valDTdUI, su2double *valDTdUJ)       final { dTdUI = valDTdUI; dTdUJ = valDTdUJ; }
 
   /*!
    * \brief Set the vib-el temperature derivatives.
-   * \param[in] val_dTvedU_i - t_ve derivatives at i.
-   * \param[in] val_dTvedU_j - t_ve derivatives at j.
+   * \param[in] valDTvedUI - t_ve derivatives at i.
+   * \param[in] valDTvedUJ - t_ve derivatives at j.
    */
-  inline void SetdTvedU(su2double *val_dTvedU_i, su2double *val_dTvedU_j) final { dTvedU_i = val_dTvedU_i; dTvedU_j = val_dTvedU_j; }
+  inline void SetdTvedU(su2double *valDTvedUI, su2double *valDTvedUJ) final { dTvedUI = valDTvedUI; dTvedUJ = valDTvedUJ; }
 
   /*!
    * \brief Set the vib-el energy.
-   * \param[in] val_Eve_i - vib-el energy at i.
-   * \param[in] val_Eve_j - vib-el energy at j.
+   * \param[in] valEveI - vib-el energy at i.
+   * \param[in] valEveJ - vib-el energy at j.
    */
-  inline void SetEve(su2double *val_Eve_i, su2double *val_Eve_j)          final {eve_i = val_Eve_i; eve_j = val_Eve_j; }
+  inline void SetEve(su2double *valEveI, su2double *valEveJ)          final {eveI = valEveI; eveJ = valEveJ; }
 
   /*!
    * \brief Set the Cvve.
-   * \param[in] val_Cvve_i - cvve at i.
-   * \param[in] val_Cvve_j - cvve at j.
+   * \param[in] valCvveI - cvve at i.
+   * \param[in] valCvveJ - cvve at j.
    */
-  inline void SetCvve(su2double *val_Cvve_i, su2double *val_Cvve_j)       final {Cvve_i = val_Cvve_i; Cvve_j = val_Cvve_j; }
+  inline void SetCvve(su2double *valCvveI, su2double *valCvveJ)       final {cvveI = valCvveI; cvveJ = valCvveJ; }
 
   /*!
    * \brief Set the ratio of specific heats.
-   * \param[in] val_Gamma_i - Gamma at i.
-   * \param[in] val_Gamma_j - Gamma at j.
+   * \param[in] valGammaI - Gamma at i.
+   * \param[in] valGammaJ - Gamma at j.
    */
-  inline void SetGamma(su2double val_Gamma_i, su2double val_Gamma_j)      final {Gamma_i = val_Gamma_i; Gamma_j = val_Gamma_j; }
+  inline void SetGamma(su2double valGammaI, su2double valGammaJ)      final {gammaI = valGammaI; gammaJ = valGammaJ; }
 
 };

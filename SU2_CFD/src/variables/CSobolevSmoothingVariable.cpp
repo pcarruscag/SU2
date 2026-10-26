@@ -33,22 +33,22 @@ CSobolevSmoothingVariable::CSobolevSmoothingVariable(unsigned long npoint, unsig
   nDim = ndim;
   nPoint = npoint;
 
-  Sensitivity.resize(nPoint,nDim) = su2double(0.0);
+  sensitivity.resize(nPoint,nDim) = su2double(0.0);
 
-  BoundaryVertexMap.Reset(nPoint);
+  boundaryVertexMap.Reset(nPoint);
 }
 
 void CSobolevSmoothingVariable::MarkAsBoundaryPoint(unsigned long iPoint) {
-  BoundaryVertexMap.SetIsVertex(iPoint, true);
+  boundaryVertexMap.SetIsVertex(iPoint, true);
 }
 
 bool CSobolevSmoothingVariable::GetIsBoundaryPoint(unsigned long iPoint) const {
-  return BoundaryVertexMap.GetIsVertex(iPoint);
+  return boundaryVertexMap.GetIsVertex(iPoint);
 }
 
 void CSobolevSmoothingVariable::AllocateBoundaryVariables() {
-  if (BoundaryVertexMap.GetIsValid()) return;  // nothing to do
+  if (boundaryVertexMap.GetIsValid()) return;  // nothing to do
 
   /*--- Build the map ---*/
-  BoundaryVertexMap.Build();
+  boundaryVertexMap.Build();
 }

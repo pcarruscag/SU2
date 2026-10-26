@@ -58,12 +58,12 @@ using SparseMatrixType = CSysMatrix<su2mixedfloat>;
  */
 template <class Type>
 struct CAlignTraits {
-  enum : size_t { Align = alignof(Type) };
+  enum : size_t { ALIGN = alignof(Type) };
 };
 
 template <class Scalar_t, size_t N>
 struct CAlignTraits<simd::Array<Scalar_t, N>> {
-  enum : size_t { Align = simd::Array<Scalar_t, N>::Align };
+  enum : size_t { ALIGN = simd::Array<Scalar_t, N>::ALIGN };
 };
 
 /*!
@@ -71,10 +71,10 @@ struct CAlignTraits<simd::Array<Scalar_t, N>> {
  * \note These should be used instead of C-style arrays.
  */
 template <class Type, size_t Size>
-using Vector = C2DContainer<unsigned long, Type, StorageType::ColumnMajor, CAlignTraits<Type>::Align, Size, 1>;
+using Vector = C2DContainer<unsigned long, Type, StorageType::COLUMN_MAJOR, CAlignTraits<Type>::ALIGN, Size, 1>;
 
 template <class Type, size_t Rows, size_t Cols>
-using Matrix = C2DContainer<unsigned long, Type, StorageType::RowMajor, CAlignTraits<Type>::Align, Rows, Cols>;
+using Matrix = C2DContainer<unsigned long, Type, StorageType::RowMajor, CAlignTraits<Type>::ALIGN, Rows, Cols>;
 
 /*!
  * \brief The flux value type and lane count that go with an index type.
@@ -89,13 +89,13 @@ struct CValueTraits;
 template <>
 struct CValueTraits<unsigned long> {
   using Double = su2double;
-  static constexpr size_t Size = 1;
+  static constexpr size_t SIZE = 1;
 };
 
 template <size_t N>
 struct CValueTraits<simd::Array<unsigned long, N>> {
   using Double = simd::Array<su2double, N>;
-  static constexpr size_t Size = N;
+  static constexpr size_t SIZE = N;
 };
 
 /*!
@@ -109,13 +109,13 @@ struct CLaneTraits;
 template <>
 struct CLaneTraits<su2double> {
   using Int = unsigned long;
-  static constexpr bool IsArray = false;
+  static constexpr bool IS_ARRAY = false;
 };
 
 template <class Scalar_t, size_t N>
 struct CLaneTraits<simd::Array<Scalar_t, N>> {
   using Int = simd::Array<unsigned long, N>;
-  static constexpr bool IsArray = true;
+  static constexpr bool IS_ARRAY = true;
 };
 
 /*!
@@ -149,14 +149,14 @@ using CNonDeduced = typename CIdentity<T>::type;
 /*!
  * \brief Equation count of a model whose value is only known at runtime.
  */
-constexpr size_t Dynamic = size_t(-1);
+constexpr size_t DYNAMIC = size_t(-1);
 
 /*!
  * \brief Backing size of the static arrays of a dynamic model.
  * \note The scalar numerics cap the equation count at this value and error above it, so a
  *       configuration that fits them fits these kernels.
  */
-constexpr size_t MaxScalarVar = MAX_TRANSPORTED_SPECIES;
+constexpr size_t MAX_SCALAR_VAR = MAX_TRANSPORTED_SPECIES;
 
 /*!
  * \brief Residual of one edge, accumulated by the convective and the diffusive terms.
@@ -171,10 +171,10 @@ struct EdgeResidual {
    *   to vector-only indexing in C2DContainer (its RowMajor, one-row specialization), so the
    *   backing is never smaller than 2; the unused padding row/column is simply never visited,
    *   every loop here and in the model bounds itself to nVar, not Size. */
-  static constexpr size_t Size = Max(2, (nVar_ == Dynamic) ? MaxScalarVar : nVar_);
+  static constexpr size_t SIZE = Max(2, (nVar_ == DYNAMIC) ? MAX_SCALAR_VAR : nVar_);
 
-  Vector<Double, Size> flux_i, flux_j;
-  Matrix<Double, Size, Size> jac_ii, jac_ij, jac_ji, jac_jj;
+  Vector<Double, SIZE> fluxI, fluxJ;
+  Matrix<Double, SIZE, SIZE> jacIi, jacIj, jacJi, jacJj;
   const size_t nVar;
 
   /*!
@@ -183,21 +183,21 @@ struct EdgeResidual {
    *       sized for the maximum, only pays for zeroing the leading nVar rows and columns.
    */
   FORCEINLINE explicit EdgeResidual(size_t nEqn)
-      : flux_i(C2DUninitialized{}),
-        flux_j(C2DUninitialized{}),
-        jac_ii(C2DUninitialized{}),
-        jac_ij(C2DUninitialized{}),
-        jac_ji(C2DUninitialized{}),
-        jac_jj(C2DUninitialized{}),
+      : fluxI(C2DUninitialized{}),
+        fluxJ(C2DUninitialized{}),
+        jacIi(C2DUninitialized{}),
+        jacIj(C2DUninitialized{}),
+        jacJi(C2DUninitialized{}),
+        jacJj(C2DUninitialized{}),
         nVar(nEqn) {
     for (size_t iVar = 0; iVar < nVar; ++iVar) {
-      flux_i(iVar) = 0.0;
-      flux_j(iVar) = 0.0;
+      fluxI(iVar) = 0.0;
+      fluxJ(iVar) = 0.0;
       for (size_t jVar = 0; jVar < nVar; ++jVar) {
-        jac_ii(iVar, jVar) = 0.0;
-        jac_ij(iVar, jVar) = 0.0;
-        jac_ji(iVar, jVar) = 0.0;
-        jac_jj(iVar, jVar) = 0.0;
+        jacIi(iVar, jVar) = 0.0;
+        jacIj(iVar, jVar) = 0.0;
+        jacJi(iVar, jVar) = 0.0;
+        jacJj(iVar, jVar) = 0.0;
       }
     }
   }
@@ -207,7 +207,7 @@ struct EdgeResidual {
  * \brief Dot product.
  */
 template <size_t nDim, class ForwardIterator, class T>
-FORCEINLINE auto dot(ForwardIterator iterator, const T* ptr) -> typename std::decay<decltype(*ptr)>::type {
+FORCEINLINE auto Dot(ForwardIterator iterator, const T* ptr) -> typename std::decay<decltype(*ptr)>::type {
   typename std::decay<decltype(*ptr)>::type sum = 0.0;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
     sum += *(iterator++) * ptr[iDim];
@@ -219,23 +219,23 @@ FORCEINLINE auto dot(ForwardIterator iterator, const T* ptr) -> typename std::de
  * \overload Dot product.
  */
 template <size_t nDim, class Double, class ForwardIterator>
-FORCEINLINE Double dot(ForwardIterator iterator, const Vector<Double, nDim>& vector) {
-  return dot<nDim>(iterator, vector.data());
+FORCEINLINE Double Dot(ForwardIterator iterator, const Vector<Double, nDim>& vector) {
+  return Dot<nDim>(iterator, vector.data());
 }
 
 /*!
  * \overload Dot product.
  */
 template <size_t nDim, class Double>
-FORCEINLINE Double dot(const Vector<Double, nDim>& a, const Vector<Double, nDim>& b) {
-  return dot<nDim>(a.data(), b.data());
+FORCEINLINE Double Dot(const Vector<Double, nDim>& a, const Vector<Double, nDim>& b) {
+  return Dot<nDim>(a.data(), b.data());
 }
 
 /*!
  * \brief Squared norm.
  */
 template <size_t nDim, class ForwardIterator>
-FORCEINLINE auto squaredNorm(ForwardIterator iterator) -> typename std::decay<decltype(*iterator)>::type {
+FORCEINLINE auto SquaredNorm(ForwardIterator iterator) -> typename std::decay<decltype(*iterator)>::type {
   typename std::decay<decltype(*iterator)>::type sum = 0.0;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
     sum += pow(*(iterator++), 2);
@@ -247,20 +247,20 @@ FORCEINLINE auto squaredNorm(ForwardIterator iterator) -> typename std::decay<de
  * \overload Squared norm.
  */
 template <size_t nDim, class Double>
-FORCEINLINE Double squaredNorm(const Vector<Double, nDim>& vector) {
-  return squaredNorm<nDim>(vector.data());
+FORCEINLINE Double SquaredNorm(const Vector<Double, nDim>& vector) {
+  return SquaredNorm<nDim>(vector.data());
 }
 
 /*!
  * \brief Tangential projection.
  */
 template <size_t nDim, class Double>
-FORCEINLINE Vector<Double, nDim> tangentProjection(const Matrix<Double, nDim, nDim>& tensor,
+FORCEINLINE Vector<Double, nDim> TangentProjection(const Matrix<Double, nDim, nDim>& tensor,
                                                    const Vector<Double, nDim>& unitVector) {
   Vector<Double, nDim> proj;
-  for (size_t iDim = 0; iDim < nDim; ++iDim) proj(iDim) = dot(tensor[iDim], unitVector);
+  for (size_t iDim = 0; iDim < nDim; ++iDim) proj(iDim) = Dot(tensor[iDim], unitVector);
 
-  Double normalProj = dot(proj, unitVector);
+  Double normalProj = Dot(proj, unitVector);
 
   for (size_t iDim = 0; iDim < nDim; ++iDim) proj(iDim) -= normalProj * unitVector(iDim);
 
@@ -271,8 +271,8 @@ FORCEINLINE Vector<Double, nDim> tangentProjection(const Matrix<Double, nDim, nD
  * \brief Vector norm.
  */
 template <size_t nDim, class Double>
-FORCEINLINE Double norm(const Vector<Double, nDim>& vector) {
-  return sqrt(squaredNorm(vector));
+FORCEINLINE Double Norm(const Vector<Double, nDim>& vector) {
+  return sqrt(SquaredNorm(vector));
 }
 
 #ifndef CODI_REVERSE_TYPE
@@ -281,7 +281,7 @@ FORCEINLINE Double norm(const Vector<Double, nDim>& vector) {
  *        2D container, or from index iPoint of a 1D container.
  */
 template <class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Double gatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
+FORCEINLINE Double GatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
   return vars.template get<Vector<Double, 1>>(iPoint, iVar)(0);
 }
 
@@ -290,7 +290,7 @@ FORCEINLINE Double gatherVariables(Int iPoint, const Container& vars, size_t iVa
  *        iPoint of a 2D container.
  */
 template <size_t nVar, class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Vector<Double, nVar> gatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
+FORCEINLINE Vector<Double, nVar> GatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
   return vars.template get<Vector<Double, nVar>>(iPoint, iVar);
 }
 
@@ -299,7 +299,7 @@ FORCEINLINE Vector<Double, nVar> gatherVariables(Int iPoint, const Container& va
  *        starting at middle index iRow.
  */
 template <size_t nRows, size_t nCols, class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Matrix<Double, nRows, nCols> gatherVariables(Int iPoint, const Container& vars, size_t iRow = 0) {
+FORCEINLINE Matrix<Double, nRows, nCols> GatherVariables(Int iPoint, const Container& vars, size_t iRow = 0) {
   return vars.template get<Matrix<Double, nRows, nCols>>(iPoint, iRow);
 }
 #else
@@ -320,56 +320,56 @@ template <class Container>
 struct Is3D<Container, std::void_t<decltype(std::declval<const Container&>()(0ul, 0ul, 0ul))>> : std::true_type {};
 
 /*--- One lane of an index or of a gathered value, the whole thing when there are no lanes. ---*/
-FORCEINLINE unsigned long lane(unsigned long iPoint, size_t) { return iPoint; }
+FORCEINLINE unsigned long Lane(unsigned long iPoint, size_t) { return iPoint; }
 template <size_t N>
-FORCEINLINE unsigned long lane(const simd::Array<unsigned long, N>& iPoint, size_t k) { return iPoint[k]; }
-FORCEINLINE su2double& lane(su2double& x, size_t) { return x; }
+FORCEINLINE unsigned long Lane(const simd::Array<unsigned long, N>& iPoint, size_t k) { return iPoint[k]; }
+FORCEINLINE su2double& Lane(su2double& x, size_t) { return x; }
 template <class T, size_t N>
-FORCEINLINE T& lane(simd::Array<T, N>& x, size_t k) { return x[k]; }
+FORCEINLINE T& Lane(simd::Array<T, N>& x, size_t k) { return x[k]; }
 
 /*--- Register one source element as a preaccumulation input, passing it through for the copy.
  * The registration has to happen here, on the reference into the container's own storage: a
  * copy has a fresh identifier of its own, and registering that instead would sever the source
  * from the statement EndPreacc() stores. ---*/
-FORCEINLINE const su2double& preaccIn(const su2double& value) {
+FORCEINLINE const su2double& PreaccIn(const su2double& value) {
   AD::SetPreaccIn(value);
   return value;
 }
 }  // namespace
 
 template <class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Double gatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
+FORCEINLINE Double GatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
   Double x;
-  for (size_t k = 0; k < CValueTraits<Int>::Size; ++k) {
+  for (size_t k = 0; k < CValueTraits<Int>::SIZE; ++k) {
     if constexpr (Is1D<Container>::value)
-      lane(x, k) = preaccIn(vars(lane(iPoint, k)));
+      Lane(x, k) = PreaccIn(vars(Lane(iPoint, k)));
     else
-      lane(x, k) = preaccIn(vars(lane(iPoint, k), iVar));
+      Lane(x, k) = PreaccIn(vars(Lane(iPoint, k), iVar));
   }
   return x;
 }
 
 template <size_t nVar, class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Vector<Double, nVar> gatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
+FORCEINLINE Vector<Double, nVar> GatherVariables(Int iPoint, const Container& vars, size_t iVar = 0) {
   Vector<Double, nVar> x;
   for (size_t i = 0; i < nVar; ++i) {
-    for (size_t k = 0; k < CValueTraits<Int>::Size; ++k) {
+    for (size_t k = 0; k < CValueTraits<Int>::SIZE; ++k) {
       if constexpr (Is3D<Container>::value)
-        lane(x(i), k) = preaccIn(vars(lane(iPoint, k), iVar, i));
+        Lane(x(i), k) = PreaccIn(vars(Lane(iPoint, k), iVar, i));
       else
-        lane(x(i), k) = preaccIn(vars(lane(iPoint, k), iVar + i));
+        Lane(x(i), k) = PreaccIn(vars(Lane(iPoint, k), iVar + i));
     }
   }
   return x;
 }
 
 template <size_t nRows, size_t nCols, class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Matrix<Double, nRows, nCols> gatherVariables(Int iPoint, const Container& vars, size_t iRow = 0) {
+FORCEINLINE Matrix<Double, nRows, nCols> GatherVariables(Int iPoint, const Container& vars, size_t iRow = 0) {
   Matrix<Double, nRows, nCols> x;
   for (size_t i = 0; i < nRows; ++i) {
     for (size_t j = 0; j < nCols; ++j) {
-      for (size_t k = 0; k < CValueTraits<Int>::Size; ++k) {
-        lane(x(i, j), k) = preaccIn(vars(lane(iPoint, k), iRow + i, j));
+      for (size_t k = 0; k < CValueTraits<Int>::SIZE; ++k) {
+        Lane(x(i, j), k) = PreaccIn(vars(Lane(iPoint, k), iRow + i, j));
       }
     }
   }
@@ -384,11 +384,11 @@ FORCEINLINE Matrix<Double, nRows, nCols> gatherVariables(Int iPoint, const Conta
  *       type it is bound to.
  */
 template <class Double, size_t Size>
-FORCEINLINE void setPreaccOut(Vector<Double, Size>& x, size_t nVar) {
-  if constexpr (!CLaneTraits<Double>::IsArray) {
+FORCEINLINE void SetPreaccOut(Vector<Double, Size>& x, size_t nVar) {
+  if constexpr (!CLaneTraits<Double>::IS_ARRAY) {
     AD::SetPreaccOut(x, static_cast<int>(nVar));
   } else {
-    AD::SetPreaccOut(x, static_cast<int>(nVar), Double::Size);
+    AD::SetPreaccOut(x, static_cast<int>(nVar), Double::SIZE);
   }
 }
 
@@ -396,8 +396,8 @@ FORCEINLINE void setPreaccOut(Vector<Double, Size>& x, size_t nVar) {
  * \brief Stop the AD preaccumulation.
  */
 template <class Double, size_t nVar>
-FORCEINLINE void stopPreacc(Vector<Double, nVar>& x) {
-  setPreaccOut(x, nVar);
+FORCEINLINE void StopPreacc(Vector<Double, nVar>& x) {
+  SetPreaccOut(x, nVar);
   AD::EndPreacc();
 }
 
@@ -405,8 +405,8 @@ FORCEINLINE void stopPreacc(Vector<Double, nVar>& x) {
  * \brief Distance vector, from point i to point j of one container.
  */
 template <size_t nDim, class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Vector<Double, nDim> distanceVector(Int iPoint, Int jPoint, const Container& coords) {
-  return distanceVector<nDim>(iPoint, coords, jPoint, coords);
+FORCEINLINE Vector<Double, nDim> DistanceVector(Int iPoint, Int jPoint, const Container& coords) {
+  return DistanceVector<nDim>(iPoint, coords, jPoint, coords);
 }
 
 /*!
@@ -415,15 +415,15 @@ FORCEINLINE Vector<Double, nDim> distanceVector(Int iPoint, Int jPoint, const Co
  *       and the marker's ghost one; the interior edge loop passes the same container twice.
  */
 template <size_t nDim, class Int, class Container, class Double = typename CValueTraits<Int>::Double>
-FORCEINLINE Vector<Double, nDim> distanceVector(Int iPoint, const Container& coords_i, Int jPoint,
-                                                const Container& coords_j) {
-  auto coord_i = gatherVariables<nDim>(iPoint, coords_i);
-  auto coord_j = gatherVariables<nDim>(jPoint, coords_j);
-  Vector<Double, nDim> vector_ij;
+FORCEINLINE Vector<Double, nDim> DistanceVector(Int iPoint, const Container& coordsI, Int jPoint,
+                                                const Container& coordsJ) {
+  auto coordI = GatherVariables<nDim>(iPoint, coordsI);
+  auto coordJ = GatherVariables<nDim>(jPoint, coordsJ);
+  Vector<Double, nDim> vectorIj;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    vector_ij(iDim) = coord_j(iDim) - coord_i(iDim);
+    vectorIj(iDim) = coordJ(iDim) - coordI(iDim);
   }
-  return vector_ij;
+  return vectorIj;
 }
 
 /*!
@@ -434,7 +434,7 @@ FORCEINLINE Vector<Double, nDim> distanceVector(Int iPoint, const Container& coo
  * \return Blended difference for reconstruction from point i.
  */
 template <class Double>
-FORCEINLINE Double umusclProjection(const Double& gradProj, const Double& delta, const CNonDeduced<Double>& kappa) {
+FORCEINLINE Double UmusclProjection(const Double& gradProj, const Double& delta, const CNonDeduced<Double>& kappa) {
   /*-------------------------------------------------------------------*/
   /*--- The MUSCL kappa-scheme reconstruction is typically written: ---*/
   /*---     V_L = V_i + 0.25 * dV_ij^kap, where                     ---*/
@@ -458,10 +458,10 @@ struct CGradientBlock {
   Matrix<Double, nVarGrad, nDim> rows;
 
   FORCEINLINE CGradientBlock(Int iPoint, const Gradient_t& gradient, size_t iRow)
-      : rows(gatherVariables<nVarGrad, nDim>(iPoint, gradient, iRow)) {}
+      : rows(GatherVariables<nVarGrad, nDim>(iPoint, gradient, iRow)) {}
 
-  FORCEINLINE Double project(size_t iVar, const Vector<Double, nDim>& vector_ij) const {
-    return dot<nDim>(rows[iVar], vector_ij);
+  FORCEINLINE Double Project(size_t iVar, const Vector<Double, nDim>& vectorIj) const {
+    return Dot<nDim>(rows[iVar], vectorIj);
   }
 };
 
@@ -479,8 +479,8 @@ struct CGradientRows {
   const Gradient_t& gradient;
   const size_t iRow;
 
-  FORCEINLINE Double project(size_t iVar, const Vector<Double, nDim>& vector_ij) const {
-    return dot(gatherVariables<nDim>(iPoint, gradient, iRow + iVar), vector_ij);
+  FORCEINLINE Double Project(size_t iVar, const Vector<Double, nDim>& vectorIj) const {
+    return Dot(GatherVariables<nDim>(iPoint, gradient, iRow + iVar), vectorIj);
   }
 };
 
@@ -488,7 +488,7 @@ struct CGradientRows {
  * \brief Gradient reader of one point, blocked or row by row according to nVarGrad_.
  */
 template <size_t nVarGrad_, size_t nDim, class Double, class Gradient_t>
-FORCEINLINE auto gradientReader(typename CLaneTraits<Double>::Int iPoint, const Gradient_t& gradient, size_t iRow) {
+FORCEINLINE auto GradientReader(typename CLaneTraits<Double>::Int iPoint, const Gradient_t& gradient, size_t iRow) {
   if constexpr (nVarGrad_ > 1) {
     return CGradientBlock<nVarGrad_, nDim, Double, Gradient_t>(iPoint, gradient, iRow);
   } else {
@@ -512,36 +512,36 @@ enum class MusclLimiter { NONE, EDGE, POINT };
  */
 template <MusclLimiter limiterKind, size_t nVarGrad_ = 0, size_t nDim, class Double, class VarType, class Limiter_t,
           class Gradient_t>
-FORCEINLINE void muscl(typename CLaneTraits<Double>::Int iPoint, typename CLaneTraits<Double>::Int jPoint,
-                       const Vector<Double, nDim>& vector_ij, const Gradient_t& gradient, const Limiter_t& limiter,
-                       size_t iRow, CPair<VarType>& V, const CNonDeduced<Double>& kappa,
+FORCEINLINE void Muscl(typename CLaneTraits<Double>::Int iPoint, typename CLaneTraits<Double>::Int jPoint,
+                       const Vector<Double, nDim>& vectorIj, const Gradient_t& gradient, const Limiter_t& limiter,
+                       size_t iRow, CPair<VarType>& v, const CNonDeduced<Double>& kappa,
                        const CNonDeduced<Double>& umusclRamp, size_t nVarGradRuntime) {
-  const size_t nVarGrad = nVarGrad_ > 0 ? nVarGrad_ : (nVarGradRuntime > 0 ? nVarGradRuntime : VarType::nVar);
+  const size_t nVarGrad = nVarGrad_ > 0 ? nVarGrad_ : (nVarGradRuntime > 0 ? nVarGradRuntime : VarType::N_VAR);
 
-  const auto grad_i = gradientReader<nVarGrad_, nDim, Double>(iPoint, gradient, iRow);
-  const auto grad_j = gradientReader<nVarGrad_, nDim, Double>(jPoint, gradient, iRow);
+  const auto gradI = GradientReader<nVarGrad_, nDim, Double>(iPoint, gradient, iRow);
+  const auto gradJ = GradientReader<nVarGrad_, nDim, Double>(jPoint, gradient, iRow);
 
   for (size_t iVar = 0; iVar < nVarGrad; ++iVar) {
     /*--- Centered difference, needed for the U-MUSCL projection and the edge limiter. ---*/
-    const Double delta_ij = V.j.all(iVar) - V.i.all(iVar);
+    const Double deltaIj = v.j.all(iVar) - v.i.all(iVar);
 
     /*--- U-MUSCL reconstructed differences, to be halved when applied. ---*/
-    const Double proj_i = umusclRamp * umusclProjection(grad_i.project(iVar, vector_ij), delta_ij, kappa);
-    const Double proj_j = umusclRamp * umusclProjection(grad_j.project(iVar, vector_ij), delta_ij, kappa);
+    const Double projI = umusclRamp * UmusclProjection(gradI.Project(iVar, vectorIj), deltaIj, kappa);
+    const Double projJ = umusclRamp * UmusclProjection(gradJ.Project(iVar, vectorIj), deltaIj, kappa);
 
-    Double lim_i = 1.0, lim_j = 1.0;
+    Double limI = 1.0, limJ = 1.0;
     if constexpr (limiterKind == MusclLimiter::EDGE) {
-      const Double delta_ij_2 = pow(delta_ij, 2) + 1e-6;
-      lim_i = (delta_ij_2 + proj_i * delta_ij) / (pow(proj_i, 2) + delta_ij_2);
-      lim_j = (delta_ij_2 + proj_j * delta_ij) / (pow(proj_j, 2) + delta_ij_2);
+      const Double deltaIj2 = pow(deltaIj, 2) + 1e-6;
+      limI = (deltaIj2 + projI * deltaIj) / (pow(projI, 2) + deltaIj2);
+      limJ = (deltaIj2 + projJ * deltaIj) / (pow(projJ, 2) + deltaIj2);
     } else if constexpr (limiterKind == MusclLimiter::POINT) {
-      lim_i = gatherVariables(iPoint, limiter, iRow + iVar);
-      lim_j = gatherVariables(jPoint, limiter, iRow + iVar);
+      limI = GatherVariables(iPoint, limiter, iRow + iVar);
+      limJ = GatherVariables(jPoint, limiter, iRow + iVar);
     }
 
     /*--- Apply reconstruction: V_L = V_i + 0.5 * lim * dV_ij^kap ---*/
-    V.i.all(iVar) += 0.5 * lim_i * proj_i;
-    V.j.all(iVar) -= 0.5 * lim_j * proj_j;
+    v.i.all(iVar) += 0.5 * limI * projI;
+    v.j.all(iVar) -= 0.5 * limJ * projJ;
   }
 }
 
@@ -550,22 +550,22 @@ FORCEINLINE void muscl(typename CLaneTraits<Double>::Int iPoint, typename CLaneT
  *        limiter type; shared by the flow and the scalar reconstructions so both call one body.
  */
 template <size_t nVarGrad_ = 0, size_t nDim, class Double, class VarType, class Limiter_t, class Gradient_t>
-FORCEINLINE void reconstruct(typename CLaneTraits<Double>::Int iPoint, typename CLaneTraits<Double>::Int jPoint,
-                             const Vector<Double, nDim>& vector_ij, const Gradient_t& gradient,
-                             const Limiter_t& limiter, LIMITER limiterType, size_t iRow, CPair<VarType>& V,
+FORCEINLINE void Reconstruct(typename CLaneTraits<Double>::Int iPoint, typename CLaneTraits<Double>::Int jPoint,
+                             const Vector<Double, nDim>& vectorIj, const Gradient_t& gradient,
+                             const Limiter_t& limiter, LIMITER limiterType, size_t iRow, CPair<VarType>& v,
                              const CNonDeduced<Double>& kappa, const CNonDeduced<Double>& umusclRamp,
                              size_t nVarGradRuntime = 0) {
   switch (limiterType) {
     case LIMITER::NONE:
-      muscl<MusclLimiter::NONE, nVarGrad_>(iPoint, jPoint, vector_ij, gradient, limiter, iRow, V, kappa, umusclRamp,
+      Muscl<MusclLimiter::NONE, nVarGrad_>(iPoint, jPoint, vectorIj, gradient, limiter, iRow, v, kappa, umusclRamp,
                                            nVarGradRuntime);
       break;
     case LIMITER::VAN_ALBADA_EDGE:
-      muscl<MusclLimiter::EDGE, nVarGrad_>(iPoint, jPoint, vector_ij, gradient, limiter, iRow, V, kappa, umusclRamp,
+      Muscl<MusclLimiter::EDGE, nVarGrad_>(iPoint, jPoint, vectorIj, gradient, limiter, iRow, v, kappa, umusclRamp,
                                            nVarGradRuntime);
       break;
     default:
-      muscl<MusclLimiter::POINT, nVarGrad_>(iPoint, jPoint, vector_ij, gradient, limiter, iRow, V, kappa, umusclRamp,
+      Muscl<MusclLimiter::POINT, nVarGrad_>(iPoint, jPoint, vectorIj, gradient, limiter, iRow, v, kappa, umusclRamp,
                                             nVarGradRuntime);
       break;
   }
@@ -575,22 +575,22 @@ FORCEINLINE void reconstruct(typename CLaneTraits<Double>::Int iPoint, typename 
  * \brief Update the matrix and right-hand-side of a linear system with one conservative flux.
  */
 template <size_t nVar, class Double, class Int = typename CLaneTraits<Double>::Int>
-FORCEINLINE void updateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool implicit, UpdateType updateType,
+FORCEINLINE void UpdateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool implicit, UpdateType updateType,
                                     Double updateMask, const Vector<Double, nVar>& flux,
-                                    const Matrix<Double, nVar, nVar>& jac_i, const Matrix<Double, nVar, nVar>& jac_j,
+                                    const Matrix<Double, nVar, nVar>& jacI, const Matrix<Double, nVar, nVar>& jacJ,
                                     CSysVector<su2double>& vector, SparseMatrixType& matrix) {
   if (updateType == UpdateType::COLORING) {
     vector.UpdateBlocks(iPoint, jPoint, flux, updateMask);
     if (implicit) {
       auto wasActive = AD::BeginPassive();
-      matrix.SetBlocks(iEdge, iPoint, jPoint, jac_i, jac_j, updateMask);
+      matrix.SetBlocks(iEdge, iPoint, jPoint, jacI, jacJ, updateMask);
       AD::EndPassive(wasActive);
     }
   } else {
     vector.SetBlock(iEdge, flux, updateMask);
     if (implicit) {
       auto wasActive = AD::BeginPassive();
-      matrix.SetBlocks(iEdge, jac_i, jac_j, updateMask);
+      matrix.SetBlocks(iEdge, jacI, jacJ, updateMask);
       AD::EndPassive(wasActive);
     }
   }
@@ -610,24 +610,24 @@ FORCEINLINE void updateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool impl
  *       slightly different path under the reducer, to the same solution.
  */
 template <size_t nVar, class Double, class Int = typename CLaneTraits<Double>::Int>
-FORCEINLINE void updateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool implicit, UpdateType updateType,
+FORCEINLINE void UpdateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool implicit, UpdateType updateType,
                                     Double updateMask, const EdgeResidual<Double, nVar>& res,
                                     CSysVector<su2double>& vector, CSysVector<su2double>& vectorDiff,
                                     SparseMatrixType& matrix) {
   if (updateType == UpdateType::COLORING) {
-    vector.AddBlock(iPoint, res.flux_i, updateMask);
-    vector.AddBlock(jPoint, res.flux_j, updateMask);
+    vector.AddBlock(iPoint, res.fluxI, updateMask);
+    vector.AddBlock(jPoint, res.fluxJ, updateMask);
     if (implicit) {
       auto wasActive = AD::BeginPassive();
-      matrix.SetBlocks(iEdge, iPoint, jPoint, res.jac_ii, res.jac_ij, res.jac_ji, res.jac_jj, updateMask);
+      matrix.SetBlocks(iEdge, iPoint, jPoint, res.jacIi, res.jacIj, res.jacJi, res.jacJj, updateMask);
       AD::EndPassive(wasActive);
     }
   } else {
-    vector.SetBlock(iEdge, res.flux_i, updateMask);
-    vectorDiff.SetBlock(iEdge, res.flux_j, updateMask);
+    vector.SetBlock(iEdge, res.fluxI, updateMask);
+    vectorDiff.SetBlock(iEdge, res.fluxJ, updateMask);
     if (implicit) {
       auto wasActive = AD::BeginPassive();
-      matrix.SetOffDiagBlocks(iEdge, res.jac_ij, res.jac_ji, updateMask);
+      matrix.SetOffDiagBlocks(iEdge, res.jacIj, res.jacJi, updateMask);
       AD::EndPassive(wasActive);
     }
   }
@@ -640,6 +640,6 @@ FORCEINLINE void updateLinearSystem(Int iEdge, Int iPoint, Int jPoint, bool impl
  * starting at iEdge[0], relying on "target" being padded to a multiple of the SIMD size.
  */
 template <class Double, class Int = typename CLaneTraits<Double>::Int>
-FORCEINLINE void updateEdgeMassFlux(Int iEdge, const Double& massFlux, su2activevector* target) {
+FORCEINLINE void UpdateEdgeMassFlux(Int iEdge, const Double& massFlux, su2activevector* target) {
   if (target) massFlux.store(&(*target)[iEdge[0]]);
 }

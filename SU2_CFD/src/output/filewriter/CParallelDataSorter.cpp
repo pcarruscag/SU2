@@ -35,17 +35,17 @@ CParallelDataSorter::CParallelDataSorter(CConfig *config, const vector<string> &
   fieldNames(valFieldNames),
   requiredFieldNames(valFieldNames) {
 
-  GlobalField_Counter = fieldNames.size();
+  globalFieldCounter = fieldNames.size();
 
-  Conn_Line_Par = nullptr;
-  Conn_Hexa_Par = nullptr;
-  Conn_Pris_Par = nullptr;
-  Conn_Quad_Par = nullptr;
-  Conn_Tetr_Par = nullptr;
-  Conn_Tria_Par = nullptr;
-  Conn_Pyra_Par = nullptr;
+  connLinePar = nullptr;
+  connHexaPar = nullptr;
+  connPrisPar = nullptr;
+  connQuadPar = nullptr;
+  connTetrPar = nullptr;
+  connTriaPar = nullptr;
+  connPyraPar = nullptr;
 
-  Index        = nullptr;
+  index        = nullptr;
   connSend     = nullptr;
   dataBuffer   = nullptr;
   idSend       = nullptr;
@@ -55,12 +55,12 @@ CParallelDataSorter::CParallelDataSorter(CConfig *config, const vector<string> &
   nLocalPointsBeforeSort  = 0;
   nGlobalPointBeforeSort = 0;
 
-  nPoint_Send = new int[size+1]();
-  nPoint_Recv = new int[size+1]();
-  nElem_Send  = new int[size+1]();
-  nElem_Cum  = new int[size+1]();
-  nElemConn_Send = new unsigned long[size+1]();
-  nElemConn_Cum = new unsigned long[size+1]();
+  nPointSend = new int[size+1]();
+  nPointRecv = new int[size+1]();
+  nElemSend  = new int[size+1]();
+  nElemCum  = new int[size+1]();
+  nElemConnSend = new unsigned long[size+1]();
+  nElemConnCum = new unsigned long[size+1]();
 
   nElemPerType.fill(0);
   nElemPerTypeGlobal.fill(0);
@@ -69,40 +69,40 @@ CParallelDataSorter::CParallelDataSorter(CConfig *config, const vector<string> &
 
 CParallelDataSorter::~CParallelDataSorter(){
 
-  delete [] nPoint_Send;
-  delete [] nPoint_Recv;
-  delete [] nElem_Send;
-  delete [] nElem_Cum;
-  delete [] nElemConn_Send;
-  delete [] nElemConn_Cum;
+  delete [] nPointSend;
+  delete [] nPointRecv;
+  delete [] nElemSend;
+  delete [] nElemCum;
+  delete [] nElemConnSend;
+  delete [] nElemConnCum;
 
   /*--- Deallocate memory for connectivity data on each processor. ---*/
 
-  delete [] Conn_Line_Par;
-  delete [] Conn_Tria_Par;
-  delete [] Conn_Quad_Par;
-  delete [] Conn_Tetr_Par;
-  delete [] Conn_Hexa_Par;
-  delete [] Conn_Pris_Par;
-  delete [] Conn_Pyra_Par;
+  delete [] connLinePar;
+  delete [] connTriaPar;
+  delete [] connQuadPar;
+  delete [] connTetrPar;
+  delete [] connHexaPar;
+  delete [] connPrisPar;
+  delete [] connPyraPar;
 
   delete [] connSend;
   delete [] dataBuffer;
-  delete [] Index;
+  delete [] index;
   delete [] idSend;
 
 }
 
 void CParallelDataSorter::SortOutputData() {
 
-  const size_t VARS_PER_POINT = GlobalField_Counter;
+  const size_t varsPerPoint = globalFieldCounter;
 
   /*--- Allocate the memory that we need for receiving the conn
    values and then cue up the non-blocking receives. Note that
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  vector<unsigned long> idRecv(nPoint_Recv[size], 0);
+  vector<unsigned long> idRecv(nPointRecv[size], 0);
 
 #ifdef HAVE_MPI
   /*--- NOTE: This function calls MPI routines directly, instead of via SU2_MPI::,
@@ -113,23 +113,23 @@ void CParallelDataSorter::SortOutputData() {
    of points and do not overflow when a rank sends or receives more than INT_MAX values. ---*/
 
   MPI_Datatype pointType;
-  MPI_Type_contiguous(GlobalField_Counter, MPI_DOUBLE, &pointType);
+  MPI_Type_contiguous(globalFieldCounter, MPI_DOUBLE, &pointType);
   MPI_Type_commit(&pointType);
 
   /*--- We need double the number of messages to send both the conn. and the global IDs. ---*/
 
-  auto send_req = new MPI_Request[2*nSends];
-  auto recv_req = new MPI_Request[2*nRecvs];
+  auto sendReq = new MPI_Request[2*nSends];
+  auto recvReq = new MPI_Request[2*nRecvs];
 
   unsigned long iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nPoint_Recv[ii+1] > nPoint_Recv[ii])) {
-      size_t ll  = VARS_PER_POINT*nPoint_Recv[ii];
-      int count  = nPoint_Recv[ii+1] - nPoint_Recv[ii];
+    if ((ii != rank) && (nPointRecv[ii+1] > nPointRecv[ii])) {
+      size_t ll  = varsPerPoint*nPointRecv[ii];
+      int count  = nPointRecv[ii+1] - nPointRecv[ii];
       int source = ii;
       int tag    = ii + 1;
       MPI_Irecv(&(dataBuffer[ll]), count, pointType, source, tag,
-                SU2_MPI::GetComm(), &(recv_req[iMessage]));
+                SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -138,13 +138,13 @@ void CParallelDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nPoint_Send[ii+1] > nPoint_Send[ii])) {
-      size_t ll  = VARS_PER_POINT*nPoint_Send[ii];
-      int count  = nPoint_Send[ii+1] - nPoint_Send[ii];
+    if ((ii != rank) && (nPointSend[ii+1] > nPointSend[ii])) {
+      size_t ll  = varsPerPoint*nPointSend[ii];
+      int count  = nPointSend[ii+1] - nPointSend[ii];
       int dest   = ii;
       int tag    = rank + 1;
       MPI_Isend(&(connSend[ll]), count, pointType, dest, tag,
-                SU2_MPI::GetComm(), &(send_req[iMessage]));
+                SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -153,14 +153,14 @@ void CParallelDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nPoint_Recv[ii+1] > nPoint_Recv[ii])) {
-      int ll     = nPoint_Recv[ii];
-      int kk     = nPoint_Recv[ii+1] - nPoint_Recv[ii];
+    if ((ii != rank) && (nPointRecv[ii+1] > nPointRecv[ii])) {
+      int ll     = nPointRecv[ii];
+      int kk     = nPointRecv[ii+1] - nPointRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = ii + 1;
       MPI_Irecv(&(idRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                SU2_MPI::GetComm(), &(recv_req[iMessage+nRecvs]));
+                SU2_MPI::GetComm(), &(recvReq[iMessage+nRecvs]));
       iMessage++;
     }
   }
@@ -169,14 +169,14 @@ void CParallelDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nPoint_Send[ii+1] > nPoint_Send[ii])) {
-      int ll = nPoint_Send[ii];
-      int kk = nPoint_Send[ii+1] - nPoint_Send[ii];
+    if ((ii != rank) && (nPointSend[ii+1] > nPointSend[ii])) {
+      int ll = nPointSend[ii];
+      int kk = nPointSend[ii+1] - nPointSend[ii];
       int count  = kk;
       int dest   = ii;
       int tag    = rank + 1;
       MPI_Isend(&(idSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                SU2_MPI::GetComm(), &(send_req[iMessage+nSends]));
+                SU2_MPI::GetComm(), &(sendReq[iMessage+nSends]));
       iMessage++;
     }
   }
@@ -184,15 +184,15 @@ void CParallelDataSorter::SortOutputData() {
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  size_t mm = VARS_PER_POINT*nPoint_Recv[rank];
-  size_t ll = VARS_PER_POINT*nPoint_Send[rank];
-  size_t kk = VARS_PER_POINT*nPoint_Send[rank+1];
+  size_t mm = varsPerPoint*nPointRecv[rank];
+  size_t ll = varsPerPoint*nPointSend[rank];
+  size_t kk = varsPerPoint*nPointSend[rank+1];
 
   for (size_t nn=ll; nn<kk; nn++, mm++) dataBuffer[mm] = connSend[nn];
 
-  mm = nPoint_Recv[rank];
-  ll = nPoint_Send[rank];
-  kk = nPoint_Send[rank+1];
+  mm = nPointRecv[rank];
+  ll = nPointSend[rank];
+  kk = nPointSend[rank+1];
 
   for (size_t nn=ll; nn<kk; nn++, mm++) idRecv[mm] = idSend[nn];
 
@@ -204,34 +204,34 @@ void CParallelDataSorter::SortOutputData() {
 
   int number = 2*nSends;
   for (int ii = 0; ii < number; ii++)
-    MPI_Waitany(number, send_req, &ind, &status);
+    MPI_Waitany(number, sendReq, &ind, &status);
 
   number = 2*nRecvs;
   for (int ii = 0; ii < number; ii++)
-    MPI_Waitany(number, recv_req, &ind, &status);
+    MPI_Waitany(number, recvReq, &ind, &status);
 
-  delete [] send_req;
-  delete [] recv_req;
+  delete [] sendReq;
+  delete [] recvReq;
   MPI_Type_free(&pointType);
 #endif
 
   /*--- Reorder the data in the buffer. ---*/
 
-  vector<passivedouble> tmpBuffer(nPoint_Recv[size]);
+  vector<passivedouble> tmpBuffer(nPointRecv[size]);
 
-  for (size_t jj = 0; jj < VARS_PER_POINT; jj++){
-    for (size_t ii = 0; ii < static_cast<size_t>(nPoint_Recv[size]); ii++){
-      tmpBuffer[idRecv[ii]] = dataBuffer[ii*VARS_PER_POINT+jj];
+  for (size_t jj = 0; jj < varsPerPoint; jj++){
+    for (size_t ii = 0; ii < static_cast<size_t>(nPointRecv[size]); ii++){
+      tmpBuffer[idRecv[ii]] = dataBuffer[ii*varsPerPoint+jj];
     }
-    for (size_t ii = 0; ii < static_cast<size_t>(nPoint_Recv[size]); ii++){
-      dataBuffer[ii*VARS_PER_POINT+jj] = tmpBuffer[ii];
+    for (size_t ii = 0; ii < static_cast<size_t>(nPointRecv[size]); ii++){
+      dataBuffer[ii*varsPerPoint+jj] = tmpBuffer[ii];
     }
   }
 
   /*--- Store the total number of local points my rank has for
    the current section after completing the communications. ---*/
 
-  nPoints = nPoint_Recv[size];
+  nPoints = nPointRecv[size];
 
   /*--- Reduce the total number of points we will write in the output files. ---*/
 
@@ -244,7 +244,7 @@ void CParallelDataSorter::PrepareSendBuffers(std::vector<unsigned long>& globalI
   unsigned long iPoint;
   unsigned short iProcessor;
 
-  const size_t VARS_PER_POINT = GlobalField_Counter;
+  const size_t varsPerPoint = globalFieldCounter;
 
   /*--- We start with the grid nodes distributed across all procs with
    no particular ordering assumed. We need to loop through our local partition
@@ -260,15 +260,15 @@ void CParallelDataSorter::PrepareSendBuffers(std::vector<unsigned long>& globalI
     /*--- If we have not visited this node yet, increment our
        number of elements that must be sent to a particular proc. ---*/
 
-    nPoint_Send[iProcessor+1]++;
+    nPointSend[iProcessor+1]++;
   }
 
   /*--- Communicate the number of nodes to be sent/recv'd amongst
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nPoint_Send[1]), 1, MPI_INT,
-                    &(nPoint_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nPointSend[1]), 1, MPI_INT,
+                    &(nPointRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send coordinates. First check how many
    messages we will be sending and receiving. Here we also put
@@ -278,38 +278,38 @@ void CParallelDataSorter::PrepareSendBuffers(std::vector<unsigned long>& globalI
   nSends = 0; nRecvs = 0;
 
   for (int ii = 0; ii < size; ii++) {
-    if ((ii != rank) && (nPoint_Send[ii+1] > 0)) nSends++;
-    if ((ii != rank) && (nPoint_Recv[ii+1] > 0)) nRecvs++;
+    if ((ii != rank) && (nPointSend[ii+1] > 0)) nSends++;
+    if ((ii != rank) && (nPointRecv[ii+1] > 0)) nRecvs++;
 
-    nPoint_Send[ii+1] += nPoint_Send[ii];
-    nPoint_Recv[ii+1] += nPoint_Recv[ii];
+    nPointSend[ii+1] += nPointSend[ii];
+    nPointRecv[ii+1] += nPointRecv[ii];
   }
 
   /*--- Allocate memory to hold the connectivity that we are
    sending. ---*/
 
-  connSend = new passivedouble[VARS_PER_POINT*nPoint_Send[size]] ();
+  connSend = new passivedouble[varsPerPoint*nPointSend[size]] ();
 
   /*--- Allocate the data buffer to hold the sorted data. We have to make it large enough
    * to hold passivedoubles and su2doubles ---*/
 
-  dataBuffer = new passivedouble[VARS_PER_POINT*nPoint_Recv[size]] ();
+  dataBuffer = new passivedouble[varsPerPoint*nPointRecv[size]] ();
 
   /*--- Allocate arrays for sending the global ID. ---*/
 
-  idSend = new unsigned long[nPoint_Send[size]]();
+  idSend = new unsigned long[nPointSend[size]]();
 
-  /*--- Create an index variable to keep track of our index
+  /*--- Create an valIndex variable to keep track of our valIndex
    positions as we load up the send buffer. ---*/
 
-  vector<unsigned long> index(size), idIndex(size);
+  vector<unsigned long> valIndex(size), idIndex(size);
 
   for (int ii=0; ii < size; ii++) {
-    index[ii] = VARS_PER_POINT*nPoint_Send[ii];
-    idIndex[ii] = nPoint_Send[ii];
+    valIndex[ii] = varsPerPoint*nPointSend[ii];
+    idIndex[ii] = nPointSend[ii];
   }
 
-  Index = new unsigned long[nLocalPointsBeforeSort]();
+  index = new unsigned long[nLocalPointsBeforeSort]();
 
   /*--- Loop through our elements and load the elems and their
    additional data that we will send to the other procs. ---*/
@@ -324,42 +324,42 @@ void CParallelDataSorter::PrepareSendBuffers(std::vector<unsigned long>& globalI
     unsigned long nn = idIndex[iProcessor];
     idSend[nn] = globalID[iPoint] - linearPartitioner.GetFirstIndexOnRank(iProcessor);
 
-    /*--- Store the index this point has in the send buffer ---*/
+    /*--- Store the valIndex this point has in the send buffer ---*/
 
-    Index[iPoint] = index[iProcessor];
+    index[iPoint] = valIndex[iProcessor];
 
-    /*--- Increment the index by the message length ---*/
+    /*--- Increment the valIndex by the message length ---*/
 
-    index[iProcessor]  += VARS_PER_POINT;
+    valIndex[iProcessor]  += varsPerPoint;
     idIndex[iProcessor]++;
 
   }
 
 }
 
-unsigned long CParallelDataSorter::GetElemConnectivity(GEO_TYPE type, unsigned long iElem, unsigned long iNode) const {
+unsigned long CParallelDataSorter::GetElemConnectivity(GeoType type, unsigned long iElem, unsigned long iNode) const {
 
   switch (type) {
     case LINE:
-      return Conn_Line_Par[iElem*N_POINTS_LINE + iNode];
+      return connLinePar[iElem*N_POINTS_LINE + iNode];
       break;
     case TRIANGLE:
-      return Conn_Tria_Par[iElem*N_POINTS_TRIANGLE + iNode];
+      return connTriaPar[iElem*N_POINTS_TRIANGLE + iNode];
       break;
     case QUADRILATERAL:
-      return Conn_Quad_Par[iElem*N_POINTS_QUADRILATERAL + iNode];
+      return connQuadPar[iElem*N_POINTS_QUADRILATERAL + iNode];
       break;
     case TETRAHEDRON:
-      return Conn_Tetr_Par[iElem*N_POINTS_TETRAHEDRON + iNode];
+      return connTetrPar[iElem*N_POINTS_TETRAHEDRON + iNode];
       break;
     case HEXAHEDRON:
-      return Conn_Hexa_Par[iElem*N_POINTS_HEXAHEDRON + iNode];
+      return connHexaPar[iElem*N_POINTS_HEXAHEDRON + iNode];
       break;
     case PRISM:
-      return Conn_Pris_Par[iElem*N_POINTS_PRISM + iNode];
+      return connPrisPar[iElem*N_POINTS_PRISM + iNode];
       break;
     case PYRAMID:
-      return Conn_Pyra_Par[iElem*N_POINTS_PYRAMID + iNode];
+      return connPyraPar[iElem*N_POINTS_PYRAMID + iNode];
       break;
     default:
       break;
@@ -381,7 +381,7 @@ void CParallelDataSorter::SetTotalElements(){
 
   nConn = 0;
   nConnGlobal   = 0;
-  auto addConnectivitySize = [this](GEO_TYPE elem, unsigned short nPoints){
+  auto addConnectivitySize = [this](GeoType elem, unsigned short nPoints){
     nConn    += GetnElem(elem)*nPoints;
     nConnGlobal   += GetnElemGlobal(elem)*nPoints;
   };
@@ -399,28 +399,28 @@ void CParallelDataSorter::SetTotalElements(){
    many cells will be written before its location in the file and the
    offsets can be correctly set. ---*/
 
-  nElem_Send[0] = 0; nElemConn_Send[0] = 0;
-  nElem_Cum[0] = 0; nElemConn_Cum[0] = 0;
+  nElemSend[0] = 0; nElemConnSend[0] = 0;
+  nElemCum[0] = 0; nElemConnCum[0] = 0;
   for (int ii=1; ii <= size; ii++) {
-    nElem_Send[ii]     = int(nElem);
-    nElemConn_Send[ii] = nConn;
-    nElem_Cum[ii] = 0;
-    nElemConn_Cum[ii] = 0;
+    nElemSend[ii]     = int(nElem);
+    nElemConnSend[ii] = nConn;
+    nElemCum[ii] = 0;
+    nElemConnCum[ii] = 0;
   }
 
   /*--- Communicate the local counts to all ranks for building offsets. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT,
-                    &(nElem_Cum[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nElemSend[1]), 1, MPI_INT,
+                    &(nElemCum[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
-  SU2_MPI::Alltoall(&(nElemConn_Send[1]), 1, MPI_UNSIGNED_LONG,
-                    &(nElemConn_Cum[1]), 1, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nElemConnSend[1]), 1, MPI_UNSIGNED_LONG,
+                    &(nElemConnCum[1]), 1, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
 
   /*--- Put the counters into cumulative storage format. ---*/
 
   for (int ii = 0; ii < size; ii++) {
-    nElem_Cum[ii+1]     += nElem_Cum[ii];
-    nElemConn_Cum[ii+1] += nElemConn_Cum[ii];
+    nElemCum[ii+1]     += nElemCum[ii];
+    nElemConnCum[ii+1] += nElemConnCum[ii];
   }
 
 }

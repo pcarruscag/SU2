@@ -29,38 +29,38 @@
 
 #include "../../include/fluid/CMutationTCLib.hpp"
 
-CMutationTCLib::CMutationTCLib(const CConfig* config, unsigned short val_nDim): CNEMOGas(config, val_nDim){
+CMutationTCLib::CMutationTCLib(const CConfig* config, unsigned short valNDim): CNEMOGas(config, valNDim){
 
-  Mutation::MixtureOptions opt(gas_model);
-  string transport_model;
+  Mutation::MixtureOptions opt(gasModel);
+  string transportModel;
 
   /* Allocating memory*/
-  Cv_ks.resize(nEnergyEq*nSpecies,0.0);
+  cvKs.resize(nEnergyEq*nSpecies,0.0);
   es.resize(nEnergyEq*nSpecies,0.0);
-  omega_vec.resize(1,0.0);
-  CatRecombTable.resize(nSpecies,2) = 0;
+  omegaVec.resize(1,0.0);
+  catRecombTable.resize(nSpecies,2) = 0;
 
   /*--- Set up inputs to define type of mixture in the Mutation++ library ---*/
 
   /*--- Define transport model ---*/
-  if(Kind_TransCoeffModel == TRANSCOEFFMODEL::WILKE)
-    transport_model = "Wilke";
-  else if (Kind_TransCoeffModel == TRANSCOEFFMODEL::GUPTAYOS)
-    transport_model = "Gupta-Yos";
-  else if (Kind_TransCoeffModel == TRANSCOEFFMODEL::CHAPMANN_ENSKOG)
-    transport_model = "Chapmann-Enskog_LDLT";
+  if(kindTransCoeffModel == TRANSCOEFFMODEL::WILKE)
+    transportModel = "Wilke";
+  else if (kindTransCoeffModel == TRANSCOEFFMODEL::GUPTAYOS)
+    transportModel = "Gupta-Yos";
+  else if (kindTransCoeffModel == TRANSCOEFFMODEL::CHAPMANN_ENSKOG)
+    transportModel = "Chapmann-Enskog_LDLT";
 
   opt.setStateModel("ChemNonEqTTv");
   if (frozen) opt.setMechanism("none");
-  opt.setViscosityAlgorithm(transport_model);
-  opt.setThermalConductivityAlgorithm(transport_model);
+  opt.setViscosityAlgorithm(transportModel);
+  opt.setThermalConductivityAlgorithm(transportModel);
 
   /* Initialize mixture object */
   mix.reset(new Mutation::Mixture(opt));
 
   // x1000 to have Molar Mass in kg/kmol
   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    MolarMass[iSpecies] = 1000* mix->speciesMw(iSpecies);
+    molarMass[iSpecies] = 1000* mix->speciesMw(iSpecies);
 
   if (mix->hasElectrons()) { nHeavy = nSpecies-1; nEl = 1; }
   else { nHeavy = nSpecies; nEl = 0; }
@@ -68,24 +68,24 @@ CMutationTCLib::CMutationTCLib(const CConfig* config, unsigned short val_nDim): 
   /*--- Set up catalytic recombination table. ---*/
   // Creation/Destruction (+1/-1), Index of monoatomic reactants
   // Monoatomic species (N,O) recombine into diaatomic (N2, O2) species
-  if (gas_model == "N2") {
-    CatRecombTable(0,0) =  1; CatRecombTable(0,1) = 1; // N2
-    CatRecombTable(1,0) = -1; CatRecombTable(1,1) = 1; // N
+  if (gasModel == "N2") {
+    catRecombTable(0,0) =  1; catRecombTable(0,1) = 1; // N2
+    catRecombTable(1,0) = -1; catRecombTable(1,1) = 1; // N
 
-  } else if (gas_model == "air_5"){
-    CatRecombTable(0,0) = -1; CatRecombTable(0,1) = 0; // N
-    CatRecombTable(1,0) = -1; CatRecombTable(1,1) = 1; // O
-    CatRecombTable(2,0) =  0; CatRecombTable(2,1) = 4; // NO
-    CatRecombTable(3,0) =  1; CatRecombTable(3,1) = 0; // N2
-    CatRecombTable(4,0) =  1; CatRecombTable(4,1) = 1; // O2
+  } else if (gasModel == "air_5"){
+    catRecombTable(0,0) = -1; catRecombTable(0,1) = 0; // N
+    catRecombTable(1,0) = -1; catRecombTable(1,1) = 1; // O
+    catRecombTable(2,0) =  0; catRecombTable(2,1) = 4; // NO
+    catRecombTable(3,0) =  1; catRecombTable(3,1) = 0; // N2
+    catRecombTable(4,0) =  1; catRecombTable(4,1) = 1; // O2
 
-  } else if (gas_model == "air_6") {
-    CatRecombTable(0,0) = -1; CatRecombTable(0,1) = 0; // N
-    CatRecombTable(1,0) = -1; CatRecombTable(1,1) = 1; // O
-    CatRecombTable(2,0) =  0; CatRecombTable(2,1) = 4; // NO
-    CatRecombTable(3,0) =  1; CatRecombTable(3,1) = 0; // N2
-    CatRecombTable(4,0) =  1; CatRecombTable(4,1) = 1; // O2
-    CatRecombTable(5,0) =  0; CatRecombTable(5,1) = 4; // Ar
+  } else if (gasModel == "air_6") {
+    catRecombTable(0,0) = -1; catRecombTable(0,1) = 0; // N
+    catRecombTable(1,0) = -1; catRecombTable(1,1) = 1; // O
+    catRecombTable(2,0) =  0; catRecombTable(2,1) = 4; // NO
+    catRecombTable(3,0) =  1; catRecombTable(3,1) = 0; // N2
+    catRecombTable(4,0) =  1; catRecombTable(4,1) = 1; // O2
+    catRecombTable(5,0) =  0; catRecombTable(5,1) = 4; // Ar
 
   } else {
     if (config->GetCatalytic())
@@ -96,21 +96,21 @@ CMutationTCLib::CMutationTCLib(const CConfig* config, unsigned short val_nDim): 
 
 CMutationTCLib::~CMutationTCLib(){}
 
-void CMutationTCLib::SetTDStateRhosTTv(vector<su2double>& val_rhos, su2double val_temperature, su2double val_temperature_ve){
+void CMutationTCLib::SetTDStateRhosTTv(vector<su2double>& valRhos, su2double valTemperature, su2double temperatureVe){
 
-  temperatures[0] = val_temperature;
-  temperatures[1] = val_temperature_ve;
+  temperatures[0] = valTemperature;
+  temperatures[1] = temperatureVe;
 
-  T   = temperatures[0];
-  Tve = temperatures[1];
+  t   = temperatures[0];
+  tve = temperatures[1];
 
-  rhos = val_rhos;
+  rhos = valRhos;
 
-  Density = 0.0;
+  density = 0.0;
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    Density += rhos[iSpecies];
+    density += rhos[iSpecies];
 
-  Pressure = ComputePressure();
+  pressure = ComputePressure();
 
   mix->setState(rhos.data(), temperatures.data(), 1);
 
@@ -118,42 +118,42 @@ void CMutationTCLib::SetTDStateRhosTTv(vector<su2double>& val_rhos, su2double va
 
 vector<su2double>& CMutationTCLib::GetSpeciesMolarMass(){
 
-   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++) MolarMass[iSpecies] = 1000* mix->speciesMw(iSpecies); // x1000 to have Molar Mass in kg/kmol
+   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++) molarMass[iSpecies] = 1000* mix->speciesMw(iSpecies); // x1000 to have Molar Mass in kg/kmol
 
-   return MolarMass;
+   return molarMass;
 }
 
 vector<su2double>& CMutationTCLib::GetSpeciesCvTraRot(){
 
-   mix->getCvsMass(Cv_ks.data());
+   mix->getCvsMass(cvKs.data());
 
-   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++) Cvtrs[iSpecies] = Cv_ks[iSpecies];
+   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++) cvtrs[iSpecies] = cvKs[iSpecies];
 
-   return Cvtrs;
+   return cvtrs;
 }
 
 
-vector<su2double>& CMutationTCLib::ComputeSpeciesCvVibEle(su2double val_T){
+vector<su2double>& CMutationTCLib::ComputeSpeciesCvVibEle(su2double valT){
 
-   mix->getCvsMass(Cv_ks.data());
+   mix->getCvsMass(cvKs.data());
 
-   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++) Cvves[iSpecies] = Cv_ks[nSpecies+iSpecies];
+   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++) cvves[iSpecies] = cvKs[nSpecies+iSpecies];
 
-   return Cvves;
+   return cvves;
 }
 
 vector<su2double>& CMutationTCLib::ComputeMixtureEnergies(){
 
-  SetTDStateRhosTTv(rhos, T, Tve);
+  SetTDStateRhosTTv(rhos, t, tve);
 
   mix->mixtureEnergies(energies.data());
 
   return energies;
 }
 
-vector<su2double>& CMutationTCLib::ComputeSpeciesEve(su2double val_T, bool vibe_only){
+vector<su2double>& CMutationTCLib::ComputeSpeciesEve(su2double valT, bool vibeOnly){
 
-  SetTDStateRhosTTv(rhos, T, val_T);
+  SetTDStateRhosTTv(rhos, t, valT);
 
   mix->getEnergiesMass(es.data());
 
@@ -162,9 +162,9 @@ vector<su2double>& CMutationTCLib::ComputeSpeciesEve(su2double val_T, bool vibe_
   return eves;
 }
 
-vector<su2double>& CMutationTCLib::ComputeNetProductionRates(bool implicit, const su2double *V, const su2double* eve,
+vector<su2double>& CMutationTCLib::ComputeNetProductionRates(bool implicit, const su2double *v, const su2double* eve,
                                                const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                               su2double **val_jacobian){
+                                               su2double **jacobian){
 
   mix->netProductionRates(ws.data());
 
@@ -173,14 +173,14 @@ vector<su2double>& CMutationTCLib::ComputeNetProductionRates(bool implicit, cons
 
 su2double CMutationTCLib::ComputeEveSourceTerm(){
 
-  mix->energyTransferSource(omega_vec.data());
+  mix->energyTransferSource(omegaVec.data());
 
-  omega = omega_vec[0];
+  omega = omegaVec[0];
 
   return omega;
 }
 
-vector<su2double>& CMutationTCLib::ComputeSpeciesEnthalpy(su2double val_T, su2double val_Tve, su2double *val_eves){
+vector<su2double>& CMutationTCLib::ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double *valEves){
 
   mix->getEnthalpiesMass(hs.data());
 
@@ -189,28 +189,28 @@ vector<su2double>& CMutationTCLib::ComputeSpeciesEnthalpy(su2double val_T, su2do
 
 vector<su2double>& CMutationTCLib::GetDiffusionCoeff(){
 
-  mix->averageDiffusionCoeffs(DiffusionCoeff.data());
+  mix->averageDiffusionCoeffs(diffusionCoeff.data());
 
-  return DiffusionCoeff;
+  return diffusionCoeff;
 }
 
 su2double CMutationTCLib::GetViscosity(){
 
-  Mu = mix->viscosity();
+  mu = mix->viscosity();
 
-  return Mu;
+  return mu;
 }
 
 vector<su2double>& CMutationTCLib::GetThermalConductivities(){
 
-  mix->frozenThermalConductivityVector(ThermalConductivities.data());
+  mix->frozenThermalConductivityVector(thermalConductivities.data());
 
-  return ThermalConductivities;
+  return thermalConductivities;
 }
 
-vector<su2double>& CMutationTCLib::ComputeTemperatures(vector<su2double>& val_rhos, su2double rhoE, su2double rhoEve, su2double rhoEvel, su2double Tve_old){
+vector<su2double>& CMutationTCLib::ComputeTemperatures(vector<su2double>& valRhos, su2double rhoE, su2double rhoEve, su2double rhoEvel, su2double tveOld){
 
-  rhos = val_rhos;
+  rhos = valRhos;
 
   energies[0] = rhoE - rhoEvel;
   energies[1] = rhoEve;
@@ -219,31 +219,31 @@ vector<su2double>& CMutationTCLib::ComputeTemperatures(vector<su2double>& val_rh
 
   mix->getTemperatures(temperatures.data());
 
-  T   = temperatures[0];
-  Tve = temperatures[1];
+  t   = temperatures[0];
+  tve = temperatures[1];
 
   return temperatures;
 }
 
 vector<su2double>& CMutationTCLib::GetRefTemperature() {
 
-  Tref = mix->standardStateT();
+  tref = mix->standardStateT();
 
-  for (iSpecies = 0; iSpecies < nSpecies; iSpecies++) Ref_Temperature[iSpecies] = Tref;
+  for (iSpecies = 0; iSpecies < nSpecies; iSpecies++) refTemperature[iSpecies] = tref;
 
-  return Ref_Temperature;
+  return refTemperature;
 }
 
 vector<su2double>& CMutationTCLib::GetSpeciesFormationEnthalpy() {
 
-   vector<su2double> hf_RT; hf_RT.resize(nSpecies,0.0);
+   vector<su2double> hfRT; hfRT.resize(nSpecies,0.0);
 
-   Tref = mix->standardStateT();
+   tref = mix->standardStateT();
 
-   mix->speciesHOverRT(Tref, Tref, Tref, Tref, Tref, NULL, NULL, NULL, NULL, NULL, hf_RT.data());
+   mix->speciesHOverRT(tref, tref, tref, tref, tref, NULL, NULL, NULL, NULL, NULL, hfRT.data());
 
-   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++) Enthalpy_Formation[iSpecies] = hf_RT[iSpecies]*(RuSI*Tref*1000.0)/MolarMass[iSpecies];
+   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++) enthalpyFormation[iSpecies] = hfRT[iSpecies]*(ruSI*tref*1000.0)/molarMass[iSpecies];
 
-   return Enthalpy_Formation;
+   return enthalpyFormation;
 }
 #endif

@@ -46,17 +46,17 @@
 template <class Double, class Derived, class FlowIndices, int nDim, size_t nVar>
 class CScalarFluxSpeciesBase : public CUpwScalarBase<Double, Derived, FlowIndices, nDim, nVar> {
  public:
-  static constexpr bool Conservative = true;
-  static constexpr bool DiagonalDiffusion = true;
+  static constexpr bool CONSERVATIVE = true;
+  static constexpr bool DIAGONAL_DIFFUSION = true;
 
   using Base = CUpwScalarBase<Double, Derived, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
 
   explicit CScalarFluxSpeciesBase(const CConfig& config)
       : Base(config, config.GetnSpecies()),
-        turbulence(config.GetKind_Turb_Model() != TURB_MODEL::NONE),
-        correctionVelocity(config.GetKind_FluidModel() == FLUID_CANTERA && config.GetCantera_Correction_Velocity()),
-        Sc_t(config.GetSchmidt_Number_Turbulent()) {}
+        turbulence(config.GetKindTurbModel() != TurbModel::NONE),
+        correctionVelocity(config.GetKindFluidModel() == FLUID_CANTERA && config.GetCanteraCorrectionVelocity()),
+        scT(config.GetSchmidtNumberTurbulent()) {}
 
   /*!
    * \brief Correction velocity of the diffusion fluxes of the transported species.
@@ -65,45 +65,45 @@ class CScalarFluxSpeciesBase : public CUpwScalarBase<Double, Derived, FlowIndice
    *       part is the same for all species and cancels. The mass fraction of the face is frozen in the Jacobian.
    */
   template <class VariableType>
-  FORCEINLINE void diffusionCorrection(const ScalarFluxOptions& opt, Int iPoint, const EdgeSide<VariableType>& side_i,
+  FORCEINLINE void DiffusionCorrection(const ScalarFluxOptions& opt, Int iPoint, const EdgeSide<VariableType>& side_i,
                                        Int jPoint, const EdgeSide<VariableType>& side_j, const CPair<Double>& rho,
-                                       const Vector<Double, Base::Size>& projGrad, const Double& proj_on_w_i,
-                                       const Double& proj_on_w_j, EdgeResidual<Double, nVar>& res) const {
+                                       const Vector<Double, Base::SIZE>& projGrad, const Double& projOnWI,
+                                       const Double& projOnWJ, EdgeResidual<Double, nVar>& res) const {
     if (!correctionVelocity) return;
 
     const size_t nEqn = this->nEqn;
     auto faceDiffusivity = [&](size_t iVar) {
-      const Double D_i = gatherVariables(iPoint, side_i.scalarNodes.GetDiffusivity(), iVar);
-      const Double D_j = gatherVariables(jPoint, side_j.scalarNodes.GetDiffusivity(), iVar);
-      return 0.5 * (rho.i * D_i + rho.j * D_j);
+      const Double dI = GatherVariables(iPoint, side_i.scalarNodes.GetDiffusivity(), iVar);
+      const Double dJ = GatherVariables(jPoint, side_j.scalarNodes.GetDiffusivity(), iVar);
+      return 0.5 * (rho.i * dI + rho.j * dJ);
     };
 
     /*--- Difference of each species to the remainder, and the face mass flux of the correction. ---*/
-    const Double D_last = faceDiffusivity(nEqn);
-    Vector<Double, Base::Size> c;
+    const Double dLast = faceDiffusivity(nEqn);
+    Vector<Double, Base::SIZE> c;
     Double massFlux = 0.0;
     for (size_t iVar = 0; iVar < nEqn; ++iVar) {
-      c(iVar) = faceDiffusivity(iVar) - D_last;
+      c(iVar) = faceDiffusivity(iVar) - dLast;
       massFlux += c(iVar) * projGrad(iVar);
     }
 
     for (size_t iVar = 0; iVar < nEqn; ++iVar) {
-      const Double Y_i = gatherVariables(iPoint, side_i.scalarNodes.GetSolution(), iVar);
-      const Double Y_j = gatherVariables(jPoint, side_j.scalarNodes.GetSolution(), iVar);
-      const Double Y_face = 0.5 * (Y_i + Y_j);
+      const Double yI = GatherVariables(iPoint, side_i.scalarNodes.GetSolution(), iVar);
+      const Double yJ = GatherVariables(jPoint, side_j.scalarNodes.GetSolution(), iVar);
+      const Double yFace = 0.5 * (yI + yJ);
 
-      const Double flux = Y_face * massFlux;
-      res.flux_i(iVar) += flux;
-      if (!opt.oneSided) res.flux_j(iVar) -= flux;
+      const Double flux = yFace * massFlux;
+      res.fluxI(iVar) += flux;
+      if (!opt.oneSided) res.fluxJ(iVar) -= flux;
 
       if (opt.implicit) {
         for (size_t jVar = 0; jVar < nEqn; ++jVar) {
-          const Double coeff = Y_face * c(jVar);
-          res.jac_ii(iVar, jVar) -= coeff * proj_on_w_i;
+          const Double coeff = yFace * c(jVar);
+          res.jacIi(iVar, jVar) -= coeff * projOnWI;
           if (!opt.oneSided) {
-            res.jac_ij(iVar, jVar) += coeff * proj_on_w_j;
-            res.jac_ji(iVar, jVar) += coeff * proj_on_w_i;
-            res.jac_jj(iVar, jVar) -= coeff * proj_on_w_j;
+            res.jacIj(iVar, jVar) += coeff * projOnWJ;
+            res.jacJi(iVar, jVar) += coeff * projOnWI;
+            res.jacJj(iVar, jVar) -= coeff * projOnWJ;
           }
         }
       }
@@ -116,19 +116,19 @@ class CScalarFluxSpeciesBase : public CUpwScalarBase<Double, Derived, FlowIndice
    *        active; identical for both edge sides.
    */
   template <class VariableType>
-  FORCEINLINE CPair<Vector<Double, Base::Size>> coefficients(const FlowIndices& idx, Int iPoint,
-                                                             const EdgeSide<VariableType>& side_i, Int jPoint,
-                                                             const EdgeSide<VariableType>& side_j,
+  FORCEINLINE CPair<Vector<Double, Base::SIZE>> Coefficients(const FlowIndices& idx, Int iPoint,
+                                                             const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                             const EdgeSide<VariableType>& sideJ,
                                                              const CPair<Double>& rho) const {
-    const Double diffTurb = turbulentDiffusivity(idx, iPoint, side_i, jPoint, side_j);
+    const Double diffTurb = TurbulentDiffusivity(idx, iPoint, sideI, jPoint, sideJ);
 
-    Vector<Double, Base::Size> D;
+    Vector<Double, Base::SIZE> d;
     for (size_t iVar = 0; iVar < this->nEqn; ++iVar) {
-      const Double D_lam_i = gatherVariables(iPoint, side_i.scalarNodes.GetDiffusivity(), iVar);
-      const Double D_lam_j = gatherVariables(jPoint, side_j.scalarNodes.GetDiffusivity(), iVar);
-      D(iVar) = 0.5 * (rho.i * D_lam_i + rho.j * D_lam_j) + diffTurb;
+      const Double dLamI = GatherVariables(iPoint, sideI.scalarNodes.GetDiffusivity(), iVar);
+      const Double dLamJ = GatherVariables(jPoint, sideJ.scalarNodes.GetDiffusivity(), iVar);
+      d(iVar) = 0.5 * (rho.i * dLamI + rho.j * dLamJ) + diffTurb;
     }
-    return {D, D};
+    return {d, d};
   }
 
  protected:
@@ -137,19 +137,19 @@ class CScalarFluxSpeciesBase : public CUpwScalarBase<Double, Derived, FlowIndice
    *        flamelet model, by the preferential diffusion terms.
    */
   template <class VariableType>
-  FORCEINLINE Double turbulentDiffusivity(const FlowIndices& idx, Int iPoint, const EdgeSide<VariableType>& side_i,
-                                          Int jPoint, const EdgeSide<VariableType>& side_j) const {
+  FORCEINLINE Double TurbulentDiffusivity(const FlowIndices& idx, Int iPoint, const EdgeSide<VariableType>& sideI,
+                                          Int jPoint, const EdgeSide<VariableType>& sideJ) const {
     if (!turbulence) return Double(0.0);
 
-    const Double muT_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.EddyViscosity());
-    const Double muT_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.EddyViscosity());
-    return 0.5 * (muT_i / Sc_t + muT_j / Sc_t);
+    const Double muTI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.EddyViscosity());
+    const Double muTJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.EddyViscosity());
+    return 0.5 * (muTI / scT + muTJ / scT);
   }
 
  private:
   const bool turbulence;
   const bool correctionVelocity;
-  const su2double Sc_t;
+  const su2double scT;
 };
 
 /*!
@@ -157,11 +157,11 @@ class CScalarFluxSpeciesBase : public CUpwScalarBase<Double, Derived, FlowIndice
  * \ingroup ViscDiscr
  * \brief Convection and diffusion of the species transport model.
  */
-template <class Double, class FlowIndices, int nDim, size_t nVar = Dynamic>
-class CScalarFlux_Species final
-    : public CScalarFluxSpeciesBase<Double, CScalarFlux_Species<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim,
+template <class Double, class FlowIndices, int nDim, size_t nVar = DYNAMIC>
+class CScalarFluxSpecies final
+    : public CScalarFluxSpeciesBase<Double, CScalarFluxSpecies<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim,
                                     nVar> {
  public:
-  using Base = CScalarFluxSpeciesBase<Double, CScalarFlux_Species, FlowIndices, nDim, nVar>;
+  using Base = CScalarFluxSpeciesBase<Double, CScalarFluxSpecies, FlowIndices, nDim, nVar>;
   using Base::Base;
 };

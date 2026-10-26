@@ -39,26 +39,26 @@
 class CTurbSAVariable final : public CTurbVariable {
 
 private:
-  VectorType DES_LengthScale;
+  VectorType desLengthScale;
   VectorType lesMode;
   su2vector<int8_t> sbsInBox;
   MatrixType stochSource;
   MatrixType stochSourceOld;
-  VectorType Vortex_Tilting;
+  VectorType vortexTilting;
   VectorType besselIntegral;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nu_tilde - Turbulent variable value (initialization value).
-   * \param[in] val_muT  - The eddy viscosity
+   * \param[in] nuTilde - Turbulent variable value (initialization value).
+   * \param[in] valMuT  - The eddy viscosity
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] constants -
    * \param[in] config - Definition of the particular problem.
    */
-  CTurbSAVariable(su2double val_nu_tilde, su2double val_muT, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
+  CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
@@ -70,13 +70,13 @@ public:
    * \param[in] iPoint - Point index.
    * \return Value of the DES length Scale.
    */
-  inline su2double GetDES_LengthScale(unsigned long iPoint) const override { return DES_LengthScale(iPoint); }
+  inline su2double GetDESLengthScale(unsigned long iPoint) const override { return desLengthScale(iPoint); }
 
   /*!
    * \brief Set the DES Length Scale.
    * \param[in] iPoint - Point index.
    */
-  inline void SetDES_LengthScale(unsigned long iPoint, su2double val_des_lengthscale) override { DES_LengthScale(iPoint) = val_des_lengthscale; }
+  inline void SetDESLengthScale(unsigned long iPoint, su2double desLengthscale) override { desLengthScale(iPoint) = desLengthscale; }
 
   /*!
    * \brief Get the source terms for the stochastic equations.
@@ -90,9 +90,9 @@ public:
    * \brief Set the source terms for the stochastic equations.
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.
-   * \param[in] val_stochSource - Value of the source term for the stochastic equations.
+   * \param[in] valStochSource - Value of the source term for the stochastic equations.
    */
-  inline void SetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim, su2double val_stochSource) override { stochSource(iPoint, iDim) = val_stochSource; }
+  inline void SetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim, su2double valStochSource) override { stochSource(iPoint, iDim) = valStochSource; }
 
   /*!
    * \brief Get the old value of the source terms for the stochastic equations.
@@ -106,9 +106,9 @@ public:
    * \brief Set the old value of source terms for the stochastic equations.
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.
-   * \param[in] val_stochSource_old - Old value of the source term for the stochastic equations.
+   * \param[in] valStochSourceOld - Old value of the source term for the stochastic equations.
    */
-  inline void SetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim, su2double val_stochSource_old) override { stochSourceOld(iPoint, iDim) = val_stochSource_old; }
+  inline void SetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim, su2double valStochSourceOld) override { stochSourceOld(iPoint, iDim) = valStochSourceOld; }
 
  /*!
    * \brief Get if the Stochastic Backscatter Model must be applied only in a confined box.
@@ -120,41 +120,41 @@ public:
   /*!
    * \brief Set if the Stochastic Backscatter Model must be applied only in a confined box.
    * \param[in] iPoint - Point index.
-   * \param[in] val_sbsInBox - 1.0 if the Stochastic Backscatter Model must be applied only in a confined box.
+   * \param[in] valSbsInBox - 1.0 if the Stochastic Backscatter Model must be applied only in a confined box.
    */
-  inline void SetSbsInBox(unsigned long iPoint, int8_t val_sbsInBox) override { sbsInBox(iPoint) = val_sbsInBox; }
+  inline void SetSbsInBox(unsigned long iPoint, int8_t valSbsInBox) override { sbsInBox(iPoint) = valSbsInBox; }
 
   /*!
    * \brief Set the LES sensor.
    */
-  inline void SetLES_Mode(unsigned long iPoint, su2double val_les_mode) override { lesMode(iPoint) = val_les_mode; }
+  inline void SetLESMode(unsigned long iPoint, su2double valLesMode) override { lesMode(iPoint) = valLesMode; }
 
   /*!
    * \brief Get the LES sensor.
    * \return Value of the LES sensor.
    */
-  inline su2double GetLES_Mode(unsigned long iPoint) const override { return lesMode(iPoint); }
+  inline su2double GetLESMode(unsigned long iPoint) const override { return lesMode(iPoint); }
 
   /*!
    * \brief Set the vortex tilting measure for computation of the EDDES length scale
    * \param[in] iPoint - Point index.
    */
-  void SetVortex_Tilting(unsigned long iPoint, CMatrixView<const su2double>,
-                         const su2double* Vorticity, su2double LaminarViscosity) override;
+  void SetVortexTilting(unsigned long iPoint, CMatrixView<const su2double>,
+                         const su2double* vorticity, su2double laminarViscosity) override;
 
   /*!
    * \brief Get the vortex tilting measure for computation of the EDDES length scale
    * \param[in] iPoint - Point index.
    * \return Value of the DES length Scale
    */
-  inline su2double GetVortex_Tilting(unsigned long iPoint) const override { return Vortex_Tilting(iPoint); }
+  inline su2double GetVortexTilting(unsigned long iPoint) const override { return vortexTilting(iPoint); }
 
   /*!
    * \brief Set the integral of the product of three Bessel functions appearing in Laplacian smoothing.
    * \param[in] iPoint - Point index.
-   * \param[in] val_integral - Value of the integral.
+   * \param[in] integral - Value of the integral.
    */
-  inline void SetBesselIntegral(unsigned long iPoint, su2double val_integral) override { besselIntegral(iPoint) = val_integral; }
+  inline void SetBesselIntegral(unsigned long iPoint, su2double integral) override { besselIntegral(iPoint) = integral; }
 
   /*!
    * \brief Get the the integral of the product of three Bessel functions appearing in Laplacian smoothing.

@@ -37,24 +37,24 @@
  */
 class CTurboVertex final : public CVertex {
  private:
-  su2double* TurboNormal; /*!< \brief Normal for computing correct turbomachinery quantities. */
-  su2double Area;         /*!< \brief Value of the face area associated to the vertex */
+  su2double* turboNormal; /*!< \brief Normal for computing correct turbomachinery quantities. */
+  su2double area;         /*!< \brief Value of the face area associated to the vertex */
   //  su2double PitchCoord;       /*!< \brief Value of the abscissa pitch wise */
-  su2double AngularCoord;      /*!< \brief Value of the angular coordinate  */
-  su2double DeltaAngularCoord; /*!< \brief Value of the angular coordinate w.r.t. the minimum pitch point  */
-  su2double RelAngularCoord;   /*!< \brief Value of the angular coordinate w.r.t. the minimum pitch point  */
+  su2double angularCoord;      /*!< \brief Value of the angular coordinate  */
+  su2double deltaAngularCoord; /*!< \brief Value of the angular coordinate w.r.t. the minimum pitch point  */
+  su2double relAngularCoord;   /*!< \brief Value of the angular coordinate w.r.t. the minimum pitch point  */
 
-  unsigned long OldVertex; /*!< \brief Value of the vertex numeration before the ordering */
-  int GlobalIndex;         /*!< \brief Value of the vertex numeration after the ordering and global with respect to MPI
+  unsigned long oldVertex; /*!< \brief Value of the vertex numeration before the ordering */
+  int globalIndex;         /*!< \brief Value of the vertex numeration after the ordering and global with respect to MPI
                               partinioning */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_point - Node of the vertex.
-   * \param[in] val_nDim - Number of dimensions of the problem.
+   * \param[in] point - Node of the vertex.
+   * \param[in] valNDim - Number of dimensions of the problem.
    */
-  CTurboVertex(unsigned long val_point, unsigned short val_nDim);
+  CTurboVertex(unsigned long point, unsigned short valNDim);
 
   /*!
    * \brief Destructor of the class.
@@ -63,86 +63,86 @@ class CTurboVertex final : public CVertex {
 
   /*!
    * \brief set Normal in the turbomachinery frame of reference.
-   * \param[in] val_normal - normal vector.
+   * \param[in] valNormal - normal vector.
    */
-  inline void SetTurboNormal(const su2double* val_normal) {
+  inline void SetTurboNormal(const su2double* valNormal) {
     unsigned short iDim;
-    for (iDim = 0; iDim < nDim; iDim++) TurboNormal[iDim] = val_normal[iDim];
+    for (iDim = 0; iDim < nDim; iDim++) turboNormal[iDim] = valNormal[iDim];
   }
 
   /*!
    * \brief set face Area.
-   * \param[in] val_area - value of the face area.
+   * \param[in] valArea - value of the face area.
    */
-  inline void SetArea(su2double val_area) { Area = val_area; }
+  inline void SetArea(su2double valArea) { area = valArea; }
 
   /*!
    * \brief get face Area associate to the vertex.
    */
-  inline su2double GetArea(void) const { return Area; }
+  inline su2double GetArea(void) const { return area; }
 
   /*!
    * \brief Copy the the turbo normal vector of a face.
-   * \param[in] val_normal - Vector where the subroutine is goint to copy the normal (dimensionaless).
+   * \param[in] valNormal - Vector where the subroutine is goint to copy the normal (dimensionaless).
    */
-  inline void GetTurboNormal(su2double* val_normal) const {
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) val_normal[iDim] = TurboNormal[iDim];
+  inline void GetTurboNormal(su2double* valNormal) const {
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) valNormal[iDim] = turboNormal[iDim];
   }
 
   /*!
    * \brief Get the turbo normal to a face where turboperformance are computed .
    * \return Dimensionaless normal vector, the modulus is the area of the face.
    */
-  inline su2double* GetTurboNormal(void) { return TurboNormal; }
+  inline su2double* GetTurboNormal(void) { return turboNormal; }
 
   /*!
    * \brief set vertex value not ordered.
-   * \param[in] val_vertex - value of the vertex before ordering.
+   * \param[in] vertex - value of the vertex before ordering.
    */
-  inline void SetOldVertex(unsigned long val_vertex) { OldVertex = val_vertex; }
+  inline void SetOldVertex(unsigned long vertex) { oldVertex = vertex; }
 
   /*!
    * \brief retrieve vertex value not ordered.
    */
-  inline unsigned long GetOldVertex(void) const { return OldVertex; }
+  inline unsigned long GetOldVertex(void) const { return oldVertex; }
 
   /*!
    * \brief set global index for ordered span-wise turbovertex.
    */
-  inline void SetGlobalVertexIndex(int globalindex) { GlobalIndex = globalindex; }
+  inline void SetGlobalVertexIndex(int globalindex) { globalIndex = globalindex; }
 
   /*!
    * \brief get global index for ordered span-wise turbovertex.
    */
-  inline int GetGlobalVertexIndex(void) const { return GlobalIndex; }
+  inline int GetGlobalVertexIndex(void) const { return globalIndex; }
 
   /*!
    * \brief set angular coord.
    */
-  inline void SetAngularCoord(su2double angCoord) { AngularCoord = angCoord; }
+  inline void SetAngularCoord(su2double angCoord) { angularCoord = angCoord; }
 
   /*!
    * \brief get angular coord.
    */
-  inline su2double GetAngularCoord(void) const { return AngularCoord; }
+  inline su2double GetAngularCoord(void) const { return angularCoord; }
 
   /*!
    * \brief set angular coord.
    */
-  inline void SetDeltaAngularCoord(su2double deltaAngCoord) { DeltaAngularCoord = deltaAngCoord; }
+  inline void SetDeltaAngularCoord(su2double deltaAngCoord) { deltaAngularCoord = deltaAngCoord; }
 
   /*!
    * \brief get angular coord.
    */
-  inline su2double GetDeltaAngularCoord(void) const { return DeltaAngularCoord; }
+  inline su2double GetDeltaAngularCoord(void) const { return deltaAngularCoord; }
 
   /*!
    * \brief set angular coord.
    */
-  inline void SetRelAngularCoord(su2double minAngCoord) { RelAngularCoord = AngularCoord - minAngCoord; }
+  inline void SetRelAngularCoord(su2double minAngCoord) { relAngularCoord = angularCoord - minAngCoord; }
 
   /*!
    * \brief get angular coord.
    */
-  inline su2double GetRelAngularCoord(void) const { return RelAngularCoord; }
+  inline su2double GetRelAngularCoord(void) const { return relAngularCoord; }
 };

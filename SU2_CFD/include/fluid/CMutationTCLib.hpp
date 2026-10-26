@@ -43,18 +43,18 @@ private:
 
   std::unique_ptr<Mutation::Mixture> mix; /*!< \brief Pointer to object Mixture from Mutation++ library. */
 
-  vector<su2double> Cv_ks,                /*!< \brief Species specific heats at constant volume. */
+  vector<su2double> cvKs,                /*!< \brief Species specific heats at constant volume. */
   es,                                     /*!< \brief Species energies. */
-  omega_vec;                              /*!< \brief Dummy vector for vibrational energy source term. */
+  omegaVec;                              /*!< \brief Dummy vector for vibrational energy source term. */
 
-  su2double Tref;                         /*!< \brief Reference temperature. */
+  su2double tref;                         /*!< \brief Reference temperature. */
 
 public:
 
   /*!
    * \brief Constructor of the class.
    */
-  CMutationTCLib(const CConfig* config, unsigned short val_nDim);
+  CMutationTCLib(const CConfig* config, unsigned short valNDim);
 
   /*!
    * \brief Destructor of the class.
@@ -67,7 +67,7 @@ public:
    * \param[in] T    - Translational/Rotational temperature.
    * \param[in] Tve  - Vibrational/Electronic temperature.
    */
-  void SetTDStateRhosTTv(vector<su2double>& val_rhos, su2double val_temperature, su2double val_temperature_ve) final;
+  void SetTDStateRhosTTv(vector<su2double>& valRhos, su2double valTemperature, su2double temperatureVe) final;
 
   /*!
    * \brief Get species T-R specific heats at constant volume.
@@ -77,7 +77,7 @@ public:
   /*!
    * \brief Compute species V-E specific heats at constant volume.
    */
-  vector<su2double>& ComputeSpeciesCvVibEle(su2double val_T) final;
+  vector<su2double>& ComputeSpeciesCvVibEle(su2double valT) final;
 
   /*!
    * \brief Compute mixture energies (total internal energy and vibrational energy).
@@ -87,14 +87,14 @@ public:
   /*!
    * \brief Compute vector of species V-E energy.
    */
-  vector<su2double>& ComputeSpeciesEve(su2double val_T, bool vibe_only = false) final;
+  vector<su2double>& ComputeSpeciesEve(su2double valT, bool vibeOnly = false) final;
 
   /*!
    * \brief Compute species net production rates.
    */
-  vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double *V, const su2double* eve,
+  vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double *v, const su2double* eve,
                                                const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                               su2double **val_jacobian) final;
+                                               su2double **jacobian) final;
 
   /*!
    * \brief Compute vibrational energy source term.
@@ -104,7 +104,7 @@ public:
   /*!
    * \brief Compute species enthalpies.
    */
-  vector<su2double>& ComputeSpeciesEnthalpy(su2double val_T, su2double val_Tve, su2double *val_eves) final;
+  vector<su2double>& ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double *valEves) final;
 
   /*!
    * \brief Get species diffusion coefficients.
@@ -125,7 +125,7 @@ public:
   /*!
    * \brief Compute translational and vibrational temperatures vector.
    */
-  vector<su2double>& ComputeTemperatures(vector<su2double>& val_rhos, su2double rhoE, su2double rhoEve, su2double rhoEvel, su2double Tve_old) final;
+  vector<su2double>& ComputeTemperatures(vector<su2double>& valRhos, su2double rhoE, su2double rhoEve, su2double rhoEvel, su2double tveOld) final;
 
   /*!
    * \brief Get species molar mass.

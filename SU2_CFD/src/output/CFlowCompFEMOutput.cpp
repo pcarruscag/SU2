@@ -33,16 +33,16 @@
 
 CFlowCompFEMOutput::CFlowCompFEMOutput(CConfig *config, unsigned short nDim) : CFlowOutput(config, nDim, true) {
 
-  turb_model = config->GetKind_Turb_Model();
+  turbModel = config->GetKindTurbModel();
 
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0){
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
   if (nRequestedScreenFields == 0){
-    if (config->GetTime_Domain()) requestedScreenFields.emplace_back("TIME_ITER");
+    if (config->GetTimeDomain()) requestedScreenFields.emplace_back("TIME_ITER");
     if (multiZone) requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     requestedScreenFields.emplace_back("RMS_DENSITY");
@@ -64,15 +64,15 @@ CFlowCompFEMOutput::CFlowCompFEMOutput(CConfig *config, unsigned short nDim) : C
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetVolume_FileName();
+  volumeFilename = config->GetVolumeFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfCoeff_FileName();
+  surfaceFilename = config->GetSurfCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_FileName();
+  restartFilename = config->GetRestartFileName();
 
   /*--- Set the default convergence field --- */
 
@@ -146,11 +146,11 @@ void CFlowCompFEMOutput::SetVolumeOutputFields(CConfig *config){
   AddVolumeOutput("MACH",        "Mach",                    "PRIMITIVE", "Mach number");
   AddVolumeOutput("PRESSURE_COEFF", "Pressure_Coefficient", "PRIMITIVE", "Pressure coefficient");
 
-  if (config->GetKind_Solver() == MAIN_SOLVER::FEM_NAVIER_STOKES){
+  if (config->GetKindSolver() == MainSolver::FEM_NAVIER_STOKES){
     AddVolumeOutput("LAMINAR_VISCOSITY", "Laminar_Viscosity", "PRIMITIVE", "Laminar viscosity");
   }
 
-  if (config->GetKind_Solver() == MAIN_SOLVER::FEM_LES && (config->GetKind_SGS_Model() != TURB_SGS_MODEL::IMPLICIT_LES)) {
+  if (config->GetKindSolver() == MainSolver::FEM_LES && (config->GetKindSGSModel() != TurbSgsModel::IMPLICIT_LES)) {
     AddVolumeOutput("EDDY_VISCOSITY", "Eddy_Viscosity", "PRIMITIVE", "Turbulent eddy viscosity");
   }
 }
@@ -164,14 +164,14 @@ void CFlowCompFEMOutput::LoadVolumeDataFEM(CConfig *config, CGeometry *geometry,
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
    geometrical information for the FEM DG solver. ---*/
 
-  auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-  CVolumeElementFEM *volElem  = DGGeometry->GetVolElem();
+  CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
 
   /*--- Get a pointer to the fluid model class from the DG-FEM solver
    so that we can access the states below. ---*/
 
-  CFluidModel *DGFluidModel = solver[FLOW_SOL]->GetFluidModel();
+  CFluidModel *dgFluidModel = solver[FLOW_SOL]->GetFluidModel();
 
   /* Set the pointers for the solution for this element. */
 
@@ -180,7 +180,7 @@ void CFlowCompFEMOutput::LoadVolumeDataFEM(CConfig *config, CGeometry *geometry,
 
   /*--- Get the conservative variables for this particular DOF. ---*/
 
-  const su2double *U = solDOFs+dof*nVar;
+  const su2double *u = solDOFs+dof*nVar;
 
   /*--- Load the coordinate values of the solution DOFs. ---*/
 
@@ -188,86 +188,86 @@ void CFlowCompFEMOutput::LoadVolumeDataFEM(CConfig *config, CGeometry *geometry,
 
   /*--- Prepare the primitive states. ---*/
 
-  const su2double DensityInv = 1.0/U[0];
-  su2double vel[3], Velocity2 = 0.0;
+  const su2double densityInv = 1.0/u[0];
+  su2double vel[3], velocity2 = 0.0;
   for(iDim=0; iDim<nDim; ++iDim) {
-    vel[iDim] = U[iDim+1]*DensityInv;
-    Velocity2 += vel[iDim]*vel[iDim];
+    vel[iDim] = u[iDim+1]*densityInv;
+    velocity2 += vel[iDim]*vel[iDim];
   }
-  su2double StaticEnergy = U[nDim+1]*DensityInv - 0.5*Velocity2;
-  DGFluidModel->SetTDState_rhoe(U[0], StaticEnergy);
+  su2double staticEnergy = u[nDim+1]*densityInv - 0.5*velocity2;
+  dgFluidModel->SetTDStateRhoe(u[0], staticEnergy);
 
 
   SetVolumeOutputValue("COORD-X",        index, coor[0]);
   SetVolumeOutputValue("COORD-Y",        index, coor[1]);
   if (nDim == 3)
     SetVolumeOutputValue("COORD-Z",      index, coor[2]);
-  SetVolumeOutputValue("DENSITY",        index, U[0]);
-  SetVolumeOutputValue("MOMENTUM-X",     index, U[1]);
-  SetVolumeOutputValue("MOMENTUM-Y",     index, U[2]);
+  SetVolumeOutputValue("DENSITY",        index, u[0]);
+  SetVolumeOutputValue("MOMENTUM-X",     index, u[1]);
+  SetVolumeOutputValue("MOMENTUM-Y",     index, u[2]);
   if (nDim == 3){
-    SetVolumeOutputValue("MOMENTUM-Z",   index,  U[3]);
-    SetVolumeOutputValue("ENERGY",       index,  U[4]);
+    SetVolumeOutputValue("MOMENTUM-Z",   index,  u[3]);
+    SetVolumeOutputValue("ENERGY",       index,  u[4]);
   } else {
-    SetVolumeOutputValue("ENERGY",       index,  U[3]);
+    SetVolumeOutputValue("ENERGY",       index,  u[3]);
   }
 
-  SetVolumeOutputValue("PRESSURE",       index, DGFluidModel->GetPressure());
-  SetVolumeOutputValue("TEMPERATURE",    index, DGFluidModel->GetTemperature());
-  SetVolumeOutputValue("MACH",           index, sqrt(Velocity2)/DGFluidModel->GetSoundSpeed());
-  SetVolumeOutputValue("PRESSURE_COEFF", index, DGFluidModel->GetCp());
+  SetVolumeOutputValue("PRESSURE",       index, dgFluidModel->GetPressure());
+  SetVolumeOutputValue("TEMPERATURE",    index, dgFluidModel->GetTemperature());
+  SetVolumeOutputValue("MACH",           index, sqrt(velocity2)/dgFluidModel->GetSoundSpeed());
+  SetVolumeOutputValue("PRESSURE_COEFF", index, dgFluidModel->GetCp());
 
-  if (config->GetKind_Solver() == MAIN_SOLVER::FEM_NAVIER_STOKES){
-    SetVolumeOutputValue("LAMINAR_VISCOSITY", index, DGFluidModel->GetLaminarViscosity());
+  if (config->GetKindSolver() == MainSolver::FEM_NAVIER_STOKES){
+    SetVolumeOutputValue("LAMINAR_VISCOSITY", index, dgFluidModel->GetLaminarViscosity());
   }
-  if ((config->GetKind_Solver()  == MAIN_SOLVER::FEM_LES) && (config->GetKind_SGS_Model() != TURB_SGS_MODEL::IMPLICIT_LES)){
+  if ((config->GetKindSolver()  == MainSolver::FEM_LES) && (config->GetKindSGSModel() != TurbSgsModel::IMPLICIT_LES)){
     // todo: Export Eddy instead of Laminar viscosity
-    SetVolumeOutputValue("EDDY_VISCOSITY", index, DGFluidModel->GetLaminarViscosity());
+    SetVolumeOutputValue("EDDY_VISCOSITY", index, dgFluidModel->GetLaminarViscosity());
   }
 }
 
 void CFlowCompFEMOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
 
-  CSolver* flow_solver = solver[FLOW_SOL];
+  CSolver* flowSolver = solver[FLOW_SOL];
 
-  SetHistoryOutputValue("RMS_DENSITY", log10(flow_solver->GetRes_RMS(0)));
-  SetHistoryOutputValue("RMS_MOMENTUM-X", log10(flow_solver->GetRes_RMS(1)));
-  SetHistoryOutputValue("RMS_MOMENTUM-Y", log10(flow_solver->GetRes_RMS(2)));
+  SetHistoryOutputValue("RMS_DENSITY", log10(flowSolver->GetResRMS(0)));
+  SetHistoryOutputValue("RMS_MOMENTUM-X", log10(flowSolver->GetResRMS(1)));
+  SetHistoryOutputValue("RMS_MOMENTUM-Y", log10(flowSolver->GetResRMS(2)));
   if (nDim == 2)
-    SetHistoryOutputValue("RMS_ENERGY", log10(flow_solver->GetRes_RMS(3)));
+    SetHistoryOutputValue("RMS_ENERGY", log10(flowSolver->GetResRMS(3)));
   else {
-    SetHistoryOutputValue("RMS_MOMENTUM-Z", log10(flow_solver->GetRes_RMS(3)));
-    SetHistoryOutputValue("RMS_ENERGY", log10(flow_solver->GetRes_RMS(4)));
+    SetHistoryOutputValue("RMS_MOMENTUM-Z", log10(flowSolver->GetResRMS(3)));
+    SetHistoryOutputValue("RMS_ENERGY", log10(flowSolver->GetResRMS(4)));
   }
 
 
-  SetHistoryOutputValue("MAX_DENSITY", log10(flow_solver->GetRes_Max(0)));
-  SetHistoryOutputValue("MAX_MOMENTUM-X", log10(flow_solver->GetRes_Max(1)));
-  SetHistoryOutputValue("MAX_MOMENTUM-Y", log10(flow_solver->GetRes_Max(2)));
+  SetHistoryOutputValue("MAX_DENSITY", log10(flowSolver->GetResMax(0)));
+  SetHistoryOutputValue("MAX_MOMENTUM-X", log10(flowSolver->GetResMax(1)));
+  SetHistoryOutputValue("MAX_MOMENTUM-Y", log10(flowSolver->GetResMax(2)));
   if (nDim == 2)
-    SetHistoryOutputValue("MAX_ENERGY", log10(flow_solver->GetRes_Max(3)));
+    SetHistoryOutputValue("MAX_ENERGY", log10(flowSolver->GetResMax(3)));
   else {
-    SetHistoryOutputValue("MAX_MOMENTUM-Z", log10(flow_solver->GetRes_Max(3)));
-    SetHistoryOutputValue("MAX_ENERGY", log10(flow_solver->GetRes_Max(4)));
+    SetHistoryOutputValue("MAX_MOMENTUM-Z", log10(flowSolver->GetResMax(3)));
+    SetHistoryOutputValue("MAX_ENERGY", log10(flowSolver->GetResMax(4)));
   }
 
   SetHistoryOutputValue("AOA", config->GetAoA());
   SetHistoryOutputValue("CFL_NUMBER", config->GetCFL(MESH_0));
 
-  if (config->GetnMarker_Analyze() > 0) {
+  if (config->GetnMarkerAnalyze() > 0) {
     SU2_MPI::Error("SetAnalyzeSurface is not implemented for FEM-DG solver.", CURRENT_FUNCTION);
   }
 
   /*--- Set aeroydnamic coefficients --- */
 
-  SetAerodynamicCoefficients(config, flow_solver);
+  SetAerodynamicCoefficients(config, flowSolver);
 
   ComputeSimpleCustomOutputs(config);
 }
 
 bool CFlowCompFEMOutput::SetInitResiduals(const CConfig *config){
 
-  return (config->GetTime_Marching() != TIME_MARCHING::STEADY && (curInnerIter == 0))||
-         (config->GetTime_Marching() == TIME_MARCHING::STEADY && (curTimeIter < 2));
+  return (config->GetTimeMarching() != TimeMarching::STEADY && (curInnerIter == 0))||
+         (config->GetTimeMarching() == TimeMarching::STEADY && (curTimeIter < 2));
 
 }

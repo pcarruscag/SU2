@@ -33,13 +33,13 @@
 #include "CSysMatrix.hpp"
 
 template <class ScalarType>
-FORCEINLINE ScalarType* CSysMatrix<ScalarType>::GetBlock_ILUMatrix(unsigned long block_i, unsigned long block_j) {
+FORCEINLINE ScalarType* CSysMatrix<ScalarType>::GetBlockILUMatrix(unsigned long block_i, unsigned long block_j) {
   if (block_i == block_j) return &ilu.d[block_i * nVar * nVar];
-  const auto* __restrict row_ptr = block_j < block_i ? ilu.row_ptr_l : ilu.row_ptr_u;
-  const auto* __restrict col_ind = block_j < block_i ? ilu.col_ind_l : ilu.col_ind_u;
+  const auto* __restrict rowPtr = block_j < block_i ? ilu.rowPtrL : ilu.rowPtrU;
+  const auto* __restrict colInd = block_j < block_i ? ilu.colIndL : ilu.colIndU;
   auto* __restrict vals = block_j < block_i ? ilu.l : ilu.u;
-  for (auto k = row_ptr[block_i]; k < row_ptr[block_i + 1]; ++k) {
-    if (col_ind[k] == block_j) return vals + k * nVar * nVar;
+  for (auto k = rowPtr[block_i]; k < rowPtr[block_i + 1]; ++k) {
+    if (colInd[k] == block_j) return vals + k * nVar * nVar;
   }
   return nullptr;
 }
@@ -47,7 +47,7 @@ FORCEINLINE ScalarType* CSysMatrix<ScalarType>::GetBlock_ILUMatrix(unsigned long
 namespace {
 
 template <class T, bool alpha, bool beta, bool transp>
-FORCEINLINE void gemv_impl(unsigned long n, unsigned long m, const T* a, const T* b, T* c) {
+FORCEINLINE void GemvImpl(unsigned long n, unsigned long m, const T* a, const T* b, T* c) {
   /*---
    This is a templated version of GEMV with the constants as boolean
    template parameters so that they can be optimized away at compilation.
@@ -67,7 +67,7 @@ FORCEINLINE void gemv_impl(unsigned long n, unsigned long m, const T* a, const T
 }
 
 template <class T>
-FORCEINLINE void gemm_impl(unsigned long n, const T* a, const T* b, T* c) {
+FORCEINLINE void GemmImpl(unsigned long n, const T* a, const T* b, T* c) {
   /*--- Same deal as for GEMV but here only the type is templated. ---*/
   unsigned long i, j, k;
   for (i = 0; i < n; i++) {
@@ -92,21 +92,21 @@ MATVECPROD_SIGNATURE(MatrixVectorProduct) {
    Without MKL (default) picture copying the body of gemv_impl
    here and resolving the conditionals at compilation.
   ---*/
-  gemv_impl<ScalarType, true, false, false>(nVar, nEqn, matrix, vector, product);
+  GemvImpl<ScalarType, true, false, false>(nVar, nEqn, matrix, vector, product);
 }
 
 MATVECPROD_SIGNATURE(MatrixVectorProductAdd) {
-  gemv_impl<ScalarType, true, true, false>(nVar, nEqn, matrix, vector, product);
+  GemvImpl<ScalarType, true, true, false>(nVar, nEqn, matrix, vector, product);
 }
 
 MATVECPROD_SIGNATURE(MatrixVectorProductSub) {
-  gemv_impl<ScalarType, false, true, false>(nVar, nEqn, matrix, vector, product);
+  GemvImpl<ScalarType, false, true, false>(nVar, nEqn, matrix, vector, product);
 }
 
 template <class ScalarType>
 FORCEINLINE void CSysMatrix<ScalarType>::MatrixMatrixProduct(const ScalarType* matrix_a, const ScalarType* matrix_b,
                                                              ScalarType* product) const {
-  gemm_impl<ScalarType>(nVar, matrix_a, matrix_b, product);
+  GemmImpl<ScalarType>(nVar, matrix_a, matrix_b, product);
 }
 #else
 MATVECPROD_SIGNATURE(MatrixVectorProduct) {
@@ -150,8 +150,8 @@ FORCEINLINE void CSysMatrix<ScalarType>::QuantizedGaussElimination(unsigned long
   const QuantScaleType* __restrict qs = &q_scale.d[block_i * nVar];
   const QuantType* __restrict qv = &q_blocks.d[block_i * nVar * nVar];
   for (auto r = 0ul; r < nVar; ++r) {
-    const float row_scale = DecodeQuantScale(qs[r]);
-    for (auto c = 0ul; c < nVar; ++c) block[r * nVar + c] = static_cast<ScalarType>(qv[r * nVar + c] * row_scale);
+    const float rowScale = DecodeQuantScale(qs[r]);
+    for (auto c = 0ul; c < nVar; ++c) block[r * nVar + c] = static_cast<ScalarType>(qv[r * nVar + c] * rowScale);
   }
   GaussElimination(block, rhs);
 }
@@ -168,11 +168,11 @@ FORCEINLINE void CSysMatrix<ScalarType>::InverseDiagonalBlock(unsigned long bloc
 template <class ScalarType>
 FORCEINLINE const ScalarType* CSysMatrix<ScalarType>::InvertDiagonalBlockILUMatrix(unsigned long block_i) {
   /*--- Copy block, as the algorithm modifies the matrix ---*/
-  auto* Uii = &ilu.d[block_i * nVar * nVar];
+  auto* uii = &ilu.d[block_i * nVar * nVar];
   ScalarType block[MAXNVAR * MAXNVAR];
-  MatrixCopy(Uii, block);
-  MatrixInverse(block, Uii);
-  return Uii;
+  MatrixCopy(uii, block);
+  MatrixInverse(block, uii);
+  return uii;
 }
 
 template <class ScalarType>
@@ -181,10 +181,10 @@ FORCEINLINE void CSysMatrix<ScalarType>::QuantizedMatVecAdd(const QuantScaleType
                                                             const ScalarType* __restrict vec,
                                                             ScalarType* __restrict prod) const {
   for (auto r = 0ul; r < nVar; ++r) {
-    const float row_scale = DecodeQuantScale(qs[r]);
+    const float rowScale = DecodeQuantScale(qs[r]);
     auto sum = ScalarType(0);
     for (auto c = 0ul; c < nVar; ++c) sum += qv[r * nVar + c] * vec[c];
-    prod[r] += row_scale * sum;
+    prod[r] += rowScale * sum;
   }
 }
 
@@ -193,13 +193,13 @@ FORCEINLINE void CSysMatrix<ScalarType>::RowProduct(const CSysVector<ScalarType>
                                                     ScalarType* prod) const {
   for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iVar] = 0.0;
 
-  for (auto k = mat.row_ptr_l[row_i]; k < mat.row_ptr_l[row_i + 1]; k++) {
-    MatrixVectorProductAdd(&mat.l[k * nVar * nEqn], &vec[mat.col_ind_l[k] * nEqn], prod);
+  for (auto k = mat.rowPtrL[row_i]; k < mat.rowPtrL[row_i + 1]; k++) {
+    MatrixVectorProductAdd(&mat.l[k * nVar * nEqn], &vec[mat.colIndL[k] * nEqn], prod);
   }
   MatrixVectorProductAdd(&mat.d[row_i * nVar * nEqn], &vec[row_i * nEqn], prod);
 
-  for (auto k = mat.row_ptr_u[row_i]; k < mat.row_ptr_u[row_i + 1]; k++) {
-    MatrixVectorProductAdd(&mat.u[k * nVar * nEqn], &vec[mat.col_ind_u[k] * nEqn], prod);
+  for (auto k = mat.rowPtrU[row_i]; k < mat.rowPtrU[row_i + 1]; k++) {
+    MatrixVectorProductAdd(&mat.u[k * nVar * nEqn], &vec[mat.colIndU[k] * nEqn], prod);
   }
 }
 
@@ -208,11 +208,11 @@ FORCEINLINE void CSysMatrix<ScalarType>::UpperProduct(const CSysVector<ScalarTyp
                                                       unsigned long col_ub, ScalarType* prod) const {
   for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iVar] = 0.0;
 
-  for (auto index = mat.row_ptr_u[row_i]; index < mat.row_ptr_u[row_i + 1]; index++) {
-    auto col_j = mat.col_ind_u[index];
+  for (auto index = mat.rowPtrU[row_i]; index < mat.rowPtrU[row_i + 1]; index++) {
+    auto colJ = mat.colIndU[index];
 
-    if (col_j < col_ub || col_j >= nPointDomain) {
-      MatrixVectorProductAdd(&mat.u[index * nVar * nEqn], &vec[col_j * nEqn], prod);
+    if (colJ < col_ub || colJ >= nPointDomain) {
+      MatrixVectorProductAdd(&mat.u[index * nVar * nEqn], &vec[colJ * nEqn], prod);
     }
   }
 }
@@ -222,10 +222,10 @@ FORCEINLINE void CSysMatrix<ScalarType>::LowerProduct(const CSysVector<ScalarTyp
                                                       unsigned long col_lb, ScalarType* prod) const {
   for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iVar] = 0.0;
 
-  for (auto index = mat.row_ptr_l[row_i]; index < mat.row_ptr_l[row_i + 1]; index++) {
-    auto col_j = mat.col_ind_l[index];
-    if (col_j >= col_lb) {
-      MatrixVectorProductAdd(&mat.l[index * nVar * nEqn], &vec[col_j * nEqn], prod);
+  for (auto index = mat.rowPtrL[row_i]; index < mat.rowPtrL[row_i + 1]; index++) {
+    auto colJ = mat.colIndL[index];
+    if (colJ >= col_lb) {
+      MatrixVectorProductAdd(&mat.l[index * nVar * nEqn], &vec[colJ * nEqn], prod);
     }
   }
 }
@@ -241,13 +241,13 @@ FORCEINLINE void CSysMatrix<ScalarType>::QuantizedRowProduct(const CSysVector<Sc
                                                              ScalarType* prod) const {
   for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iVar] = 0.0;
 
-  for (auto k = mat.row_ptr_l[row_i]; k < mat.row_ptr_l[row_i + 1]; k++) {
-    QuantizedMatVecAdd(&q_scale.l[k * nVar], &q_blocks.l[k * nVar * nEqn], &vec[mat.col_ind_l[k] * nEqn], prod);
+  for (auto k = mat.rowPtrL[row_i]; k < mat.rowPtrL[row_i + 1]; k++) {
+    QuantizedMatVecAdd(&q_scale.l[k * nVar], &q_blocks.l[k * nVar * nEqn], &vec[mat.colIndL[k] * nEqn], prod);
   }
   QuantizedMatVecAdd(&q_scale.d[row_i * nVar], &q_blocks.d[row_i * nVar * nEqn], &vec[row_i * nEqn], prod);
 
-  for (auto k = mat.row_ptr_u[row_i]; k < mat.row_ptr_u[row_i + 1]; k++) {
-    QuantizedMatVecAdd(&q_scale.u[k * nVar], &q_blocks.u[k * nVar * nEqn], &vec[mat.col_ind_u[k] * nEqn], prod);
+  for (auto k = mat.rowPtrU[row_i]; k < mat.rowPtrU[row_i + 1]; k++) {
+    QuantizedMatVecAdd(&q_scale.u[k * nVar], &q_blocks.u[k * nVar * nEqn], &vec[mat.colIndU[k] * nEqn], prod);
   }
 }
 
@@ -256,10 +256,10 @@ FORCEINLINE void CSysMatrix<ScalarType>::QuantizedUpperProduct(const CSysVector<
                                                                unsigned long col_ub, ScalarType* prod) const {
   for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iVar] = 0.0;
 
-  for (auto index = mat.row_ptr_u[row_i]; index < mat.row_ptr_u[row_i + 1]; index++) {
-    auto col_j = mat.col_ind_u[index];
-    if (col_j < col_ub || col_j >= nPointDomain) {
-      QuantizedMatVecAdd(&q_scale.u[index * nVar], &q_blocks.u[index * nVar * nEqn], &vec[col_j * nEqn], prod);
+  for (auto index = mat.rowPtrU[row_i]; index < mat.rowPtrU[row_i + 1]; index++) {
+    auto colJ = mat.colIndU[index];
+    if (colJ < col_ub || colJ >= nPointDomain) {
+      QuantizedMatVecAdd(&q_scale.u[index * nVar], &q_blocks.u[index * nVar * nEqn], &vec[colJ * nEqn], prod);
     }
   }
 }
@@ -269,10 +269,10 @@ FORCEINLINE void CSysMatrix<ScalarType>::QuantizedLowerProduct(const CSysVector<
                                                                unsigned long col_lb, ScalarType* prod) const {
   for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iVar] = 0.0;
 
-  for (auto index = mat.row_ptr_l[row_i]; index < mat.row_ptr_l[row_i + 1]; index++) {
-    auto col_j = mat.col_ind_l[index];
-    if (col_j >= col_lb) {
-      QuantizedMatVecAdd(&q_scale.l[index * nVar], &q_blocks.l[index * nVar * nEqn], &vec[col_j * nEqn], prod);
+  for (auto index = mat.rowPtrL[row_i]; index < mat.rowPtrL[row_i + 1]; index++) {
+    auto colJ = mat.colIndL[index];
+    if (colJ >= col_lb) {
+      QuantizedMatVecAdd(&q_scale.l[index * nVar], &q_blocks.l[index * nVar * nEqn], &vec[colJ * nEqn], prod);
     }
   }
 }

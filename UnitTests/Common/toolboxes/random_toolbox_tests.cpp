@@ -31,8 +31,8 @@
 
 TEST_CASE("HashToUniform", "[Toolboxes]") {
   /*--- Basic checks: no zero, no >1 ---*/
-  uint64_t simple_values[] = {0ULL, 1ULL, 123ULL, UINT64_MAX};
-  for (auto v : simple_values) {
+  uint64_t simpleValues[] = {0ULL, 1ULL, 123ULL, UINT64_MAX};
+  for (auto v : simpleValues) {
     auto u = RandomToolbox::HashToUniform(v);
     CHECK(u > 0.0);
     CHECK(u <= 1.0);

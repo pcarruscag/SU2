@@ -51,14 +51,14 @@ struct CBBoxTargetClass {
 
   /*!
    * \brief Constructor of the class, which initializes the member variables.
-   * \param[in] val_BBoxID    - ID of the bounding box to be stored.
-   * \param[in] val_posDist2  - Possible minimum distance squared to the target
+   * \param[in] bBoxID    - ID of the bounding box to be stored.
+   * \param[in] posDist2  - Possible minimum distance squared to the target
                                 for this bounding box.
-   * \param[in] val_guarDist2 - Guaranteed minimum distance squared to the target
+   * \param[in] guarDist2 - Guaranteed minimum distance squared to the target
                                 for this bounding box.
    */
-  inline CBBoxTargetClass(const unsigned long val_BBoxID, const su2double val_posDist2, const su2double val_guarDist2)
-      : boundingBoxID(val_BBoxID), possibleMinDist2(val_posDist2), guaranteedMinDist2(val_guarDist2) {}
+  inline CBBoxTargetClass(const unsigned long bBoxID, const su2double posDist2, const su2double guarDist2)
+      : boundingBoxID(bBoxID), possibleMinDist2(posDist2), guaranteedMinDist2(guarDist2) {}
 
   /*!
    * \brief Less than operator. Needed for the sorting of the candidates.

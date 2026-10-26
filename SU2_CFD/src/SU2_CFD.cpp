@@ -36,38 +36,38 @@ using namespace std;
 
 int main(int argc, char *argv[]) {
 
-  char config_file_name[MAX_STRING_SIZE];
-  bool dry_run = false;
-  int num_threads = omp_get_max_threads();
-  bool use_thread_mult = false;
+  char configFileName[MAX_STRING_SIZE];
+  bool dryRun = false;
+  int numThreads = omp_get_max_threads();
+  bool useThreadMult = false;
   std::string filename = "default.cfg";
 
   /*--- Command line parsing ---*/
 
   CLI::App app{"SU2 v8.5.0 \"Harrier\", The Open-Source CFD Code"};
-  app.add_flag("-d,--dryrun", dry_run, "Enable dry run mode.\n"
+  app.add_flag("-d,--dryrun", dryRun, "Enable dry run mode.\n"
                                        "Only execute preprocessing steps using a dummy geometry.");
-  app.add_option("-t,--threads", num_threads, "Number of OpenMP threads per MPI rank.");
-  app.add_flag("--thread_multiple", use_thread_mult, "Request MPI_THREAD_MULTIPLE thread support.");
+  app.add_option("-t,--threads", numThreads, "Number of OpenMP threads per MPI rank.");
+  app.add_flag("--thread_multiple", useThreadMult, "Request MPI_THREAD_MULTIPLE thread support.");
   app.add_option("configfile", filename, "A config file.")->check(CLI::ExistingFile);
 
   CLI11_PARSE(app, argc, argv)
 
   /*--- OpenMP setup ---*/
 
-  omp_set_num_threads(num_threads);
+  omp_set_num_threads(numThreads);
   Eigen::setNbThreads(1);
 
   /*--- MPI initialization, and buffer setting ---*/
 
 #if defined(HAVE_OMP) && defined(HAVE_MPI)
-  int required = use_thread_mult? MPI_THREAD_MULTIPLE : MPI_THREAD_FUNNELED;
+  int required = useThreadMult? MPI_THREAD_MULTIPLE : MPI_THREAD_FUNNELED;
   int provided;
-  SU2_MPI::Init_thread(&argc, &argv, required, &provided);
+  SU2_MPI::InitThread(&argc, &argv, required, &provided);
 #else
   SU2_MPI::Init(&argc, &argv);
 #endif
-  SU2_MPI::Comm MPICommunicator = SU2_MPI::GetComm();
+  SU2_MPI::Comm mpiCommunicator = SU2_MPI::GetComm();
 
   /*--- Further initializations are placed in the constructor of CDriverBase, to ensure that they are also seen by the
    python wrapper. */
@@ -81,60 +81,60 @@ int main(int argc, char *argv[]) {
 
   /*--- Load in the number of zones and spatial dimensions in the mesh file (If no config
    file is specified, default.cfg is used) ---*/
-  strcpy(config_file_name, filename.c_str());
+  strcpy(configFileName, filename.c_str());
 
   /*--- Read the name and format of the input mesh file to get from the mesh
    file the number of zones and dimensions from the numerical grid (required
    for variables allocation). ---*/
 
-  const CConfig config(config_file_name, SU2_COMPONENT::SU2_CFD);
+  const CConfig config(configFileName, Su2Component::SU2_CFD);
   const unsigned short nZone = config.GetnZone();
 
   /*--- First, given the basic information about the number of zones and the
    solver types from the config, instantiate the appropriate driver for the problem
    and perform all the preprocessing. ---*/
 
-  const bool disc_adj = config.GetDiscrete_Adjoint();
-  const bool multizone = config.GetMultizone_Problem();
-  const bool harmonic_balance = (config.GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE);
+  const bool discAdj = config.GetDiscreteAdjoint();
+  const bool multizone = config.GetMultizoneProblem();
+  const bool harmonicBalance = (config.GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
 
   BEGIN_SU2_ZONE_N("Preprocessing")
-  if (dry_run) {
+  if (dryRun) {
 
     /*--- Dry Run. ---*/
-    driver = new CDummyDriver(config_file_name, nZone, MPICommunicator);
+    driver = new CDummyDriver(configFileName, nZone, mpiCommunicator);
 
   }
-  else if (!multizone && !harmonic_balance) {
+  else if (!multizone && !harmonicBalance) {
 
     /*--- Generic single zone problem: instantiate the single zone driver class. ---*/
     if (nZone != 1)
       SU2_MPI::Error("The required solver doesn't support multizone simulations", CURRENT_FUNCTION);
 
-    if (disc_adj) {
-      driver = new CDiscAdjSinglezoneDriver(config_file_name, nZone, MPICommunicator);
+    if (discAdj) {
+      driver = new CDiscAdjSinglezoneDriver(configFileName, nZone, mpiCommunicator);
     }
     else {
-      driver = new CSinglezoneDriver(config_file_name, nZone, MPICommunicator);
+      driver = new CSinglezoneDriver(configFileName, nZone, mpiCommunicator);
     }
 
   }
   else if (multizone) {
 
     /*--- Generic multizone problems. ---*/
-    if (disc_adj) {
-      driver = new CDiscAdjMultizoneDriver(config_file_name, nZone, MPICommunicator);
+    if (discAdj) {
+      driver = new CDiscAdjMultizoneDriver(configFileName, nZone, mpiCommunicator);
     }
     else {
-      driver = new CMultizoneDriver(config_file_name, nZone, MPICommunicator);
+      driver = new CMultizoneDriver(configFileName, nZone, mpiCommunicator);
     }
 
   }
   else {
-    assert(harmonic_balance);
+    assert(harmonicBalance);
 
     /*--- Harmonic balance problem: instantiate the Harmonic Balance driver class. ---*/
-    driver = new CHBDriver(config_file_name, nZone, MPICommunicator);
+    driver = new CHBDriver(configFileName, nZone, mpiCommunicator);
 
   }
   END_SU2_ZONE

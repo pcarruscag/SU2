@@ -71,13 +71,13 @@ vector<unsigned long> MarkerSetClasses(unsigned long nEntity, vector<std::pair<u
 
 }  // namespace
 
-CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, unsigned short iMesh) : CGeometry() {
-  nDim = fine_grid->GetnDim();  // Write the number of dimensions of the coarse grid.
+CMultiGridGeometry::CMultiGridGeometry(CGeometry* fineGrid, CConfig* config, unsigned short iMesh) : CGeometry() {
+  nDim = fineGrid->GetnDim();  // Write the number of dimensions of the coarse grid.
 
   const short int maxAgglomSize = MaxAgglomSize(nDim);
 
   /*--- Inherit boundary properties from fine grid ---*/
-  boundIsStraight = fine_grid->boundIsStraight;
+  boundIsStraight = fineGrid->boundIsStraight;
 
   /*--- Agglomeration Scheme II (Nishikawa, Diskin, Thomas)
         Create a queue system to do the agglomeration
@@ -91,120 +91,120 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
    For other levels this information is propagated down during their construction. ---*/
 
   if (iMesh == MESH_1) {
-    for (auto iPoint = 0ul; iPoint < fine_grid->GetnPoint(); iPoint++)
-      fine_grid->nodes->SetAgglomerate_Indirect(iPoint, false);
+    for (auto iPoint = 0ul; iPoint < fineGrid->GetnPoint(); iPoint++)
+      fineGrid->nodes->SetAgglomerateIndirect(iPoint, false);
 
-    for (auto iElem = 0ul; iElem < fine_grid->GetnElem(); iElem++) {
-      if ((fine_grid->elem[iElem]->GetVTK_Type() == HEXAHEDRON) ||
-          (fine_grid->elem[iElem]->GetVTK_Type() == QUADRILATERAL)) {
-        for (auto iNode = 0u; iNode < fine_grid->elem[iElem]->GetnNodes(); iNode++) {
-          const auto iPoint = fine_grid->elem[iElem]->GetNode(iNode);
-          fine_grid->nodes->SetAgglomerate_Indirect(iPoint, true);
+    for (auto iElem = 0ul; iElem < fineGrid->GetnElem(); iElem++) {
+      if ((fineGrid->elem[iElem]->GetVTKType() == HEXAHEDRON) ||
+          (fineGrid->elem[iElem]->GetVTKType() == QUADRILATERAL)) {
+        for (auto iNode = 0u; iNode < fineGrid->elem[iElem]->GetnNodes(); iNode++) {
+          const auto iPoint = fineGrid->elem[iElem]->GetNode(iNode);
+          fineGrid->nodes->SetAgglomerateIndirect(iPoint, true);
         }
       }
     }
   }
 
   /*--- Index of a coarse CV that does not exist, and of a fine point with no parent yet. ---*/
-  constexpr auto NO_CV = std::numeric_limits<unsigned long>::max();
+  constexpr auto noCv = std::numeric_limits<unsigned long>::max();
 
   /*--- Clear the parents the halo points were given when this fine grid was itself agglomerated.
-   *    Everything below reads NO_CV as "not agglomerated on this rank". ---*/
-  for (auto iPoint = fine_grid->GetnPointDomain(); iPoint < fine_grid->GetnPoint(); iPoint++)
-    fine_grid->nodes->SetParent_CV(iPoint, NO_CV);
+   *    Everything below reads noCv as "not agglomerated on this rank". ---*/
+  for (auto iPoint = fineGrid->GetnPointDomain(); iPoint < fineGrid->GetnPoint(); iPoint++)
+    fineGrid->nodes->SetParentCV(iPoint, noCv);
 
   /*--- Create the coarse grid structure using as baseline the fine grid ---*/
 
-  CMultiGridQueue MGQueue_InnerCV(fine_grid->GetnPoint());
-  vector<unsigned long> Suitable_Indirect_Neighbors;
+  CMultiGridQueue MGQueue_InnerCV(fineGrid->GetnPoint());
+  vector<unsigned long> suitableIndirectNeighbors;
 
-  nodes = new CPoint(fine_grid->GetnPoint(), nDim, iMesh, config);
+  nodes = new CPoint(fineGrid->GetnPoint(), nDim, iMesh, config);
 
   unsigned long Index_CoarseCV = 0;
 
   /*--- Euler wall seeds taken and refused, per config file marker so the counts reduce over the
    *    ranks. A local marker index names a different boundary on each rank. ---*/
-  vector<unsigned long> eulerTaken(config->GetnMarker_CfgFile(), 0);
-  vector<unsigned long> eulerRefused(config->GetnMarker_CfgFile(), 0);
-  vector<unsigned short> cfgMarker(fine_grid->GetnMarker(), 0);
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++)
-    if (config->GetMarker_All_KindBC(iMarker) == EULER_WALL)
-      cfgMarker[iMarker] = config->GetMarker_CfgFile_TagBound(config->GetMarker_All_TagBound(iMarker));
+  vector<unsigned long> eulerTaken(config->GetnMarkerCfgFile(), 0);
+  vector<unsigned long> eulerRefused(config->GetnMarkerCfgFile(), 0);
+  vector<unsigned short> cfgMarker(fineGrid->GetnMarker(), 0);
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++)
+    if (config->GetMarkerAllKindBC(iMarker) == EULER_WALL)
+      cfgMarker[iMarker] = config->GetMarkerCfgFileTagBound(config->GetMarkerAllTagBound(iMarker));
 
   /*--- Points carrying a physical boundary condition. This does not include SEND_RECEIVE. ---*/
-  vector<char> onPhysBoundary(fine_grid->GetnPoint(), 0);
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) continue;
-    for (auto iVertex = 0ul; iVertex < fine_grid->GetnVertex(iMarker); iVertex++)
-      onPhysBoundary[fine_grid->vertex[iMarker][iVertex]->GetNode()] = 1;
+  vector<char> onPhysBoundary(fineGrid->GetnPoint(), 0);
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) continue;
+    for (auto iVertex = 0ul; iVertex < fineGrid->GetnVertex(iMarker); iVertex++)
+      onPhysBoundary[fineGrid->vertex[iMarker][iVertex]->GetNode()] = 1;
   }
   /*--- Nodes on a periodic marker. Periodic donor matching is rebuilt per level and pairs one
    *    coarse vertex per marker, so a coarse CV holding two of these would receive twice. ---*/
-  vector<char> onPeriodic(fine_grid->GetnPoint(), 0);
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY) continue;
-    for (auto iVertex = 0ul; iVertex < fine_grid->GetnVertex(iMarker); iVertex++)
-      onPeriodic[fine_grid->vertex[iMarker][iVertex]->GetNode()] = 1;
+  vector<char> onPeriodic(fineGrid->GetnPoint(), 0);
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY) continue;
+    for (auto iVertex = 0ul; iVertex < fineGrid->GetnVertex(iMarker); iVertex++)
+      onPeriodic[fineGrid->vertex[iMarker][iVertex]->GetNode()] = 1;
   }
 
   /*--- Nodes where two different boundary conditions meet.  ---*/
-  const auto mixedBC = FindMixedBoundaryNodes(fine_grid, config);
+  const auto mixedBC = FindMixedBoundaryNodes(fineGrid, config);
 
   /*--- STEP 0: pave the domain with advancing fronts rising from the boundaries. The coarse CVs it
    *    creates occupy [firstLineCV, endLineCV). ---*/
   const auto firstLineCV = Index_CoarseCV;
   vector<unsigned long> neverGrewCV;
-  if (config->GetMGOptions().MG_Implicit_Lines) {
+  if (config->GetMGOptions().mgImplicitLines) {
     levelReport =
-        PaveAdvancingFronts(Index_CoarseCV, fine_grid, config, iMesh, mixedBC, onPhysBoundary, onPeriodic, neverGrewCV);
+        PaveAdvancingFronts(Index_CoarseCV, fineGrid, config, iMesh, mixedBC, onPhysBoundary, onPeriodic, neverGrewCV);
   }
   const auto endLineCV = Index_CoarseCV;
 
   /*--- STEP 1: The first step is the boundary agglomeration. ---*/
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
     /*--- Skip periodic boundaries: do not agglomerate on periodic markers. ---*/
-    if (config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY) continue;
+    if (config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY) continue;
 
     /*--- Skip SEND_RECEIVE markers, those points are left to the domain pass. ---*/
-    if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) continue;
+    if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) continue;
 
-    for (auto iVertex = 0ul; iVertex < fine_grid->GetnVertex(iMarker); iVertex++) {
-      const auto iPoint = fine_grid->vertex[iMarker][iVertex]->GetNode();
+    for (auto iVertex = 0ul; iVertex < fineGrid->GetnVertex(iMarker); iVertex++) {
+      const auto iPoint = fineGrid->vertex[iMarker][iVertex]->GetNode();
 
       /*--- If the element has not been previously agglomerated and it
       belongs to this physical domain, and it meets the geometrical
       criteria, the agglomeration is studied. ---*/
-      vector<short> marker_seed;
+      vector<short> markerSeed;
 
-      if ((!fine_grid->nodes->GetAgglomerate(iPoint)) && (fine_grid->nodes->GetDomain(iPoint)) &&
-          (GeometricalCheck(iPoint, fine_grid, config))) {
+      if ((!fineGrid->nodes->GetAgglomerate(iPoint)) && (fineGrid->nodes->GetDomain(iPoint)) &&
+          (GeometricalCheck(iPoint, fineGrid, config))) {
         unsigned short nChildren = 1;
 
         /*--- We set an index for the parent control volume, this
          also marks it as agglomerated. ---*/
 
-        fine_grid->nodes->SetParent_CV(iPoint, Index_CoarseCV);
+        fineGrid->nodes->SetParentCV(iPoint, Index_CoarseCV);
 
         /*--- We add the seed point (child) to the parent control volume ---*/
 
-        nodes->SetChildren_CV(Index_CoarseCV, 0, iPoint);
-        bool agglomerate_seed = false;
+        nodes->SetChildrenCV(Index_CoarseCV, 0, iPoint);
+        bool agglomerateSeed = false;
         auto counter = 0;
-        unsigned short copy_marker[2] = {};
-        marker_seed.push_back(iMarker);
+        unsigned short copyMarker[2] = {};
+        markerSeed.push_back(iMarker);
 
         /*--- For a particular point in the fine grid we save all the physical markers that are in
          that point.  ---*/
 
-        for (auto jMarker = 0u; jMarker < fine_grid->GetnMarker(); jMarker++) {
-          if (config->GetMarker_All_KindBC(jMarker) == SEND_RECEIVE) continue;
-          if (fine_grid->nodes->GetVertex(iPoint, jMarker) != -1) {
+        for (auto jMarker = 0u; jMarker < fineGrid->GetnMarker(); jMarker++) {
+          if (config->GetMarkerAllKindBC(jMarker) == SEND_RECEIVE) continue;
+          if (fineGrid->nodes->GetVertex(iPoint, jMarker) != -1) {
             /*--- Count every physical marker, only the first two are read back. ---*/
-            if (counter < 2) copy_marker[counter] = jMarker;
+            if (counter < 2) copyMarker[counter] = jMarker;
             counter++;
 
             if (jMarker != iMarker) {
-              marker_seed.push_back(jMarker);
+              markerSeed.push_back(jMarker);
             }
           }
         }
@@ -219,23 +219,23 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
         if (counter == 1) {
           // The seed/parent is one valley, so we set this part to true
           // if the child is on the same valley, we set it to true as well.
-          agglomerate_seed = true;
+          agglomerateSeed = true;
 
           /*--- Euler walls: check curvature-based agglomeration criterion ---*/
-          if (config->GetMarker_All_KindBC(marker_seed[0]) == EULER_WALL) {
+          if (config->GetMarkerAllKindBC(markerSeed[0]) == EULER_WALL) {
             /*--- Allow agglomeration if marker is straight OR local curvature is small ---*/
-            if (!boundIsStraight[marker_seed[0]]) {
+            if (!boundIsStraight[markerSeed[0]]) {
               /*--- Compute local curvature at this point ---*/
-              su2double local_curvature = ComputeLocalCurvature(fine_grid, iPoint, marker_seed[0]);
-              if (local_curvature >= EULER_WALL_MAX_CURVATURE) {
-                agglomerate_seed = false;  // High curvature: do not agglomerate
-                eulerRefused[cfgMarker[marker_seed[0]]]++;
+              su2double localCurvature = ComputeLocalCurvature(fineGrid, iPoint, markerSeed[0]);
+              if (localCurvature >= EULER_WALL_MAX_CURVATURE) {
+                agglomerateSeed = false;  // High curvature: do not agglomerate
+                eulerRefused[cfgMarker[markerSeed[0]]]++;
               } else {
-                eulerTaken[cfgMarker[marker_seed[0]]]++;
+                eulerTaken[cfgMarker[markerSeed[0]]]++;
               }
             } else {
               /*--- Straight wall: agglomerate ---*/
-              eulerTaken[cfgMarker[marker_seed[0]]]++;
+              eulerTaken[cfgMarker[markerSeed[0]]]++;
             }
           }
         }
@@ -243,27 +243,27 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
         /*--- Two physical markers meet here. ---*/
         if (counter == 2) {
           /*--- In 2D that is a corner in the geometry, which is never agglomerated. ---*/
-          if (nDim == 2) agglomerate_seed = false;
+          if (nDim == 2) agglomerateSeed = false;
           /*--- In 3D, this is a ridge point (an edge where two surface markers meet). ---*/
-          if (nDim == 3) agglomerate_seed = true;
+          if (nDim == 3) agglomerateSeed = true;
 
           /*--- Euler walls: check curvature-based agglomeration criterion for both markers ---*/
           // only in 3d because in 2d it's a corner
-          bool euler_wall_rejected_here = false;
+          bool eulerWallRejectedHere = false;
           for (unsigned short i = 0; i < 2; i++) {
-            if ((nDim == 3) && (config->GetMarker_All_KindBC(copy_marker[i]) == EULER_WALL)) {
-              if (!boundIsStraight[copy_marker[i]]) {
+            if ((nDim == 3) && (config->GetMarkerAllKindBC(copyMarker[i]) == EULER_WALL)) {
+              if (!boundIsStraight[copyMarker[i]]) {
                 /*--- Compute local curvature at this point ---*/
-                su2double local_curvature = ComputeLocalCurvature(fine_grid, iPoint, copy_marker[i]);
-                if (local_curvature >= EULER_WALL_MAX_CURVATURE) {
-                  agglomerate_seed = false;  // High curvature: do not agglomerate
-                  eulerRefused[cfgMarker[copy_marker[i]]]++;
-                  euler_wall_rejected_here = true;
+                su2double localCurvature = ComputeLocalCurvature(fineGrid, iPoint, copyMarker[i]);
+                if (localCurvature >= EULER_WALL_MAX_CURVATURE) {
+                  agglomerateSeed = false;  // High curvature: do not agglomerate
+                  eulerRefused[cfgMarker[copyMarker[i]]]++;
+                  eulerWallRejectedHere = true;
                 }
               }
               /*--- Track agglomeration if not rejected ---*/
-              if (agglomerate_seed && !euler_wall_rejected_here) {
-                eulerTaken[cfgMarker[copy_marker[i]]]++;
+              if (agglomerateSeed && !eulerWallRejectedHere) {
+                eulerTaken[cfgMarker[copyMarker[i]]]++;
               }
             }
           }
@@ -271,28 +271,28 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
         /*--- If there are more than 2 markers, the aglomeration will be discarded ---*/
 
-        if (counter > 2) agglomerate_seed = false;
+        if (counter > 2) agglomerateSeed = false;
 
         /*--- ...and so is a node where two markers of different type meet, in any dimension. ---*/
-        if (mixedBC[iPoint]) agglomerate_seed = false;
+        if (mixedBC[iPoint]) agglomerateSeed = false;
 
         /*--- If the seed (parent) can be agglomerated, we try to agglomerate connected childs to the parent ---*/
         /*--- Note that in 2D we allow a maximum of 4 nodes to be agglomerated ---*/
 
-        if (agglomerate_seed) {
+        if (agglomerateSeed) {
           /*--- Now we do a sweep over all the nodes that surround the seed point ---*/
 
-          for (auto CVPoint : fine_grid->nodes->GetPoints(iPoint)) {
+          for (auto cvPoint : fineGrid->nodes->GetPoints(iPoint)) {
             /*--- The new point can be agglomerated ---*/
 
-            if (SetBoundAgglomeration(CVPoint, marker_seed, fine_grid, config, mixedBC)) {
+            if (SetBoundAgglomeration(cvPoint, markerSeed, fineGrid, config, mixedBC)) {
               /*--- We set the value of the parent ---*/
 
-              fine_grid->nodes->SetParent_CV(CVPoint, Index_CoarseCV);
+              fineGrid->nodes->SetParentCV(cvPoint, Index_CoarseCV);
 
               /*--- We set the value of the child ---*/
 
-              nodes->SetChildren_CV(Index_CoarseCV, nChildren, CVPoint);
+              nodes->SetChildrenCV(Index_CoarseCV, nChildren, cvPoint);
               nChildren++;
               /*--- In 2D, we agglomerate exactly 2 nodes if the nodes are on the line edge. ---*/
               if ((nDim == 2) && (counter == 1)) break;
@@ -305,30 +305,30 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
           /*--- Indirect neighbors only for 3D faces.  ---*/
           if ((nDim == 3) && (nChildren < maxAgglomSize)) {
-            Suitable_Indirect_Neighbors.clear();
+            suitableIndirectNeighbors.clear();
 
-            if (fine_grid->nodes->GetAgglomerate_Indirect(iPoint))
-              SetSuitableNeighbors(Suitable_Indirect_Neighbors, iPoint, fine_grid);
+            if (fineGrid->nodes->GetAgglomerateIndirect(iPoint))
+              SetSuitableNeighbors(suitableIndirectNeighbors, iPoint, fineGrid);
 
             /*--- Now we do a sweep over all the indirect nodes that can be added ---*/
 
-            for (auto CVPoint : Suitable_Indirect_Neighbors) {
+            for (auto cvPoint : suitableIndirectNeighbors) {
               /*--- The new point can be agglomerated ---*/
 
-              if (SetBoundAgglomeration(CVPoint, marker_seed, fine_grid, config, mixedBC)) {
+              if (SetBoundAgglomeration(cvPoint, markerSeed, fineGrid, config, mixedBC)) {
                 /*--- We set the value of the parent ---*/
 
-                fine_grid->nodes->SetParent_CV(CVPoint, Index_CoarseCV);
+                fineGrid->nodes->SetParentCV(cvPoint, Index_CoarseCV);
 
                 /*--- We set the indirect agglomeration information of the corse point
                 based on its children in the fine grid. ---*/
 
-                if (fine_grid->nodes->GetAgglomerate_Indirect(CVPoint))
-                  nodes->SetAgglomerate_Indirect(Index_CoarseCV, true);
+                if (fineGrid->nodes->GetAgglomerateIndirect(cvPoint))
+                  nodes->SetAgglomerateIndirect(Index_CoarseCV, true);
 
                 /*--- We set the value of the child ---*/
 
-                nodes->SetChildren_CV(Index_CoarseCV, nChildren, CVPoint);
+                nodes->SetChildrenCV(Index_CoarseCV, nChildren, cvPoint);
                 nChildren++;
                 /*--- Apply maxAgglomSize limit for 3D internal boundary face nodes. ---*/
                 if (nChildren >= maxAgglomSize) break;
@@ -339,7 +339,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
         /*--- Update the number of children of the coarse control volume. ---*/
 
-        nodes->SetnChildren_CV(Index_CoarseCV, nChildren);
+        nodes->SetnChildrenCV(Index_CoarseCV, nChildren);
         Index_CoarseCV++;
       }
     }
@@ -348,17 +348,17 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
   /*--- Do not agglomerate any leftover node with more than one physical boundary condition,
    i.e. make one coarse CV with a single child. ---*/
 
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
     /*--- As in STEP 1, a SEND_RECEIVE marker does not make a point a boundary point. ---*/
-    if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) continue;
+    if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) continue;
 
-    for (auto iVertex = 0ul; iVertex < fine_grid->GetnVertex(iMarker); iVertex++) {
-      const auto iPoint = fine_grid->vertex[iMarker][iVertex]->GetNode();
+    for (auto iVertex = 0ul; iVertex < fineGrid->GetnVertex(iMarker); iVertex++) {
+      const auto iPoint = fineGrid->vertex[iMarker][iVertex]->GetNode();
 
-      if ((!fine_grid->nodes->GetAgglomerate(iPoint)) && (fine_grid->nodes->GetDomain(iPoint))) {
-        fine_grid->nodes->SetParent_CV(iPoint, Index_CoarseCV);
-        nodes->SetChildren_CV(Index_CoarseCV, 0, iPoint);
-        nodes->SetnChildren_CV(Index_CoarseCV, 1);
+      if ((!fineGrid->nodes->GetAgglomerate(iPoint)) && (fineGrid->nodes->GetDomain(iPoint))) {
+        fineGrid->nodes->SetParentCV(iPoint, Index_CoarseCV);
+        nodes->SetChildrenCV(Index_CoarseCV, 0, iPoint);
+        nodes->SetnChildrenCV(Index_CoarseCV, 1);
         Index_CoarseCV++;
       }
     }
@@ -366,8 +366,8 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
   /*--- Update the queue with the results from the boundary agglomeration ---*/
 
-  for (auto iPoint = 0ul; iPoint < fine_grid->GetnPoint(); iPoint++) {
-    if (fine_grid->nodes->GetAgglomerate(iPoint)) {
+  for (auto iPoint = 0ul; iPoint < fineGrid->GetnPoint(); iPoint++) {
+    if (fineGrid->nodes->GetAgglomerate(iPoint)) {
       MGQueue_InnerCV.RemoveCV(iPoint);
 
     } else {
@@ -375,8 +375,8 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
        Points with more agglomerated neighbors are processed first. ---*/
 
       short priority = 0;
-      for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) {
-        priority += fine_grid->nodes->GetAgglomerate(jPoint);
+      for (auto jPoint : fineGrid->nodes->GetPoints(iPoint)) {
+        priority += fineGrid->nodes->GetAgglomerate(jPoint);
       }
       MGQueue_InnerCV.MoveCV(iPoint, priority);
     }
@@ -384,8 +384,8 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
   /*--- STEP 2: Agglomerate the domain points. A seed grows one node at a time, taking the candidate
    *    that shares the most edges with the current members. ---*/
-  vector<char> inCV(fine_grid->GetnPoint(), 0);
-  vector<char> isCandidate(fine_grid->GetnPoint(), 0);
+  vector<char> inCV(fineGrid->GetnPoint(), 0);
+  vector<char> isCandidate(fineGrid->GetnPoint(), 0);
   vector<unsigned long> members, candidates;
   members.reserve(maxAgglomSize);
 
@@ -396,37 +396,37 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
   vector<char> edgeUsed;
 
   auto iteration = 0ul;
-  while (!MGQueue_InnerCV.EmptyQueue() && (iteration < fine_grid->GetnPoint())) {
+  while (!MGQueue_InnerCV.EmptyQueue() && (iteration < fineGrid->GetnPoint())) {
     const auto iPoint = MGQueue_InnerCV.NextCV();
     iteration++;
 
     /*--- If the element has not been previously agglomerated, belongs to the physical domain,
      and satisfies several geometrical criteria then the seed CV is accepted for agglomeration. ---*/
 
-    if ((!fine_grid->nodes->GetAgglomerate(iPoint)) && (fine_grid->nodes->GetDomain(iPoint)) &&
-        (GeometricalCheck(iPoint, fine_grid, config))) {
+    if ((!fineGrid->nodes->GetAgglomerate(iPoint)) && (fineGrid->nodes->GetDomain(iPoint)) &&
+        (GeometricalCheck(iPoint, fineGrid, config))) {
       members.clear();
       candidates.clear();
       unsigned short nChildren = 0;
 
       /*--- Take a node into the CV and let the frontier grow with it. ---*/
-      auto addMember = [&](unsigned long CVPoint) {
-        fine_grid->nodes->SetParent_CV(CVPoint, Index_CoarseCV);
-        nodes->SetChildren_CV(Index_CoarseCV, nChildren, CVPoint);
+      auto addMember = [&](unsigned long cvPoint) {
+        fineGrid->nodes->SetParentCV(cvPoint, Index_CoarseCV);
+        nodes->SetChildrenCV(Index_CoarseCV, nChildren, cvPoint);
         nChildren++;
 
-        if (fine_grid->nodes->GetAgglomerate_Indirect(CVPoint)) nodes->SetAgglomerate_Indirect(Index_CoarseCV, true);
+        if (fineGrid->nodes->GetAgglomerateIndirect(cvPoint)) nodes->SetAgglomerateIndirect(Index_CoarseCV, true);
 
         /*--- Remove it from the queue and raise the priority of its neighbours. ---*/
-        MGQueue_InnerCV.Update(CVPoint, fine_grid);
+        MGQueue_InnerCV.Update(cvPoint, fineGrid);
 
-        members.push_back(CVPoint);
-        inCV[CVPoint] = 1;
+        members.push_back(cvPoint);
+        inCV[cvPoint] = 1;
 
-        for (auto jPoint : fine_grid->nodes->GetPoints(CVPoint)) {
+        for (auto jPoint : fineGrid->nodes->GetPoints(cvPoint)) {
           if (inCV[jPoint] || isCandidate[jPoint]) continue;
-          if (fine_grid->nodes->GetAgglomerate(jPoint) || !fine_grid->nodes->GetDomain(jPoint)) continue;
-          if (!GeometricalCheck(jPoint, fine_grid, config)) continue;
+          if (fineGrid->nodes->GetAgglomerate(jPoint) || !fineGrid->nodes->GetDomain(jPoint)) continue;
+          if (!GeometricalCheck(jPoint, fineGrid, config)) continue;
           isCandidate[jPoint] = 1;
           candidates.push_back(jPoint);
         }
@@ -437,9 +437,9 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
       edgeDir.clear();
       edgeLen.clear();
       su2double seedShortest = std::numeric_limits<su2double>::max();
-      for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) {
+      for (auto jPoint : fineGrid->nodes->GetPoints(iPoint)) {
         su2double e[MAXNDIM] = {0.0};
-        GeometryToolbox::Distance(nDim, fine_grid->nodes->GetCoord(jPoint), fine_grid->nodes->GetCoord(iPoint), e);
+        GeometryToolbox::Distance(nDim, fineGrid->nodes->GetCoord(jPoint), fineGrid->nodes->GetCoord(iPoint), e);
         const su2double len = GeometryToolbox::Norm(nDim, e);
         if (len <= 0.0) continue;
         std::array<su2double, MAXNDIM> u{};
@@ -489,24 +489,24 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
         /*--- Centroid of what the CV holds so far, used only to break ties. ---*/
         su2double centroid[MAXNDIM] = {0.0};
         for (auto jPoint : members) {
-          const auto* coord = fine_grid->nodes->GetCoord(jPoint);
+          const auto* coord = fineGrid->nodes->GetCoord(jPoint);
           for (auto iDim = 0u; iDim < nDim; iDim++) centroid[iDim] += coord[iDim] / su2double(members.size());
         }
 
-        unsigned long best = NO_CV;
-        unsigned short best_shared = 0;
-        su2double best_dist = std::numeric_limits<su2double>::max();
+        unsigned long best = noCv;
+        unsigned short bestShared = 0;
+        su2double bestDist = std::numeric_limits<su2double>::max();
 
-        for (auto CVPoint : candidates) {
-          if (inCV[CVPoint]) continue;
+        for (auto cvPoint : candidates) {
+          if (inCV[cvPoint]) continue;
 
           unsigned short shared = 0;
-          for (auto jPoint : fine_grid->nodes->GetPoints(CVPoint)) shared += inCV[jPoint];
+          for (auto jPoint : fineGrid->nodes->GetPoints(cvPoint)) shared += inCV[jPoint];
 
           /*--- Distance to the centroid in cells: the offset is scaled by the seed edge pointing
            *    most nearly along it. ---*/
           su2double off[MAXNDIM] = {0.0};
-          for (unsigned short d = 0; d < nDim; ++d) off[d] = fine_grid->nodes->GetCoord(CVPoint)[d] - centroid[d];
+          for (unsigned short d = 0; d < nDim; ++d) off[d] = fineGrid->nodes->GetCoord(cvPoint)[d] - centroid[d];
           const su2double offLen = GeometryToolbox::Norm(nDim, off);
 
           su2double dist = 0.0;
@@ -522,14 +522,14 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
             dist = r * r;
           }
 
-          if ((shared > best_shared) || ((shared == best_shared) && (dist < best_dist))) {
-            best = CVPoint;
-            best_shared = shared;
-            best_dist = dist;
+          if ((shared > bestShared) || ((shared == bestShared) && (dist < bestDist))) {
+            best = cvPoint;
+            bestShared = shared;
+            bestDist = dist;
           }
         }
 
-        if (best == NO_CV) break;
+        if (best == noCv) break;
         addMember(best);
       }
 
@@ -538,7 +538,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
       /*--- Update the number of control of childrens ---*/
 
-      nodes->SetnChildren_CV(Index_CoarseCV, nChildren);
+      nodes->SetnChildrenCV(Index_CoarseCV, nChildren);
       Index_CoarseCV++;
     } else {
       /*--- The seed point can not be agglomerated because of size, domain, streching, etc.
@@ -550,12 +550,12 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
   /*--- Convert any point that was not agglomerated into a coarse point. ---*/
 
-  for (auto iPoint = 0ul; iPoint < fine_grid->GetnPoint(); iPoint++) {
-    if ((!fine_grid->nodes->GetAgglomerate(iPoint)) && (fine_grid->nodes->GetDomain(iPoint))) {
-      fine_grid->nodes->SetParent_CV(iPoint, Index_CoarseCV);
-      if (fine_grid->nodes->GetAgglomerate_Indirect(iPoint)) nodes->SetAgglomerate_Indirect(Index_CoarseCV, true);
-      nodes->SetChildren_CV(Index_CoarseCV, 0, iPoint);
-      nodes->SetnChildren_CV(Index_CoarseCV, 1);
+  for (auto iPoint = 0ul; iPoint < fineGrid->GetnPoint(); iPoint++) {
+    if ((!fineGrid->nodes->GetAgglomerate(iPoint)) && (fineGrid->nodes->GetDomain(iPoint))) {
+      fineGrid->nodes->SetParentCV(iPoint, Index_CoarseCV);
+      if (fineGrid->nodes->GetAgglomerateIndirect(iPoint)) nodes->SetAgglomerateIndirect(Index_CoarseCV, true);
+      nodes->SetChildrenCV(Index_CoarseCV, 0, iPoint);
+      nodes->SetnChildrenCV(Index_CoarseCV, 1);
       Index_CoarseCV++;
     }
   }
@@ -565,15 +565,15 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
   /*--- Coarse neighbours, so the repair passes below can find a CV a merge can go to. ---*/
 
-  SetPoint_Connectivity(fine_grid);
+  SetPointConnectivity(fineGrid);
 
   /*--- Coarse CVs the repair passes must leave exactly as the agglomeration made them, and those
    *    holding a boundary node at all. ---*/
   vector<bool> mustStayAlone(nPointDomain, false);
   vector<bool> cvOnBoundary(nPointDomain, false);
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPointDomain; iCoarsePoint++)
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-      const auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+      const auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
       if (mixedBC[iFinePoint] || onPeriodic[iFinePoint]) mustStayAlone[iCoarsePoint] = true;
       if (onPhysBoundary[iFinePoint]) cvOnBoundary[iCoarsePoint] = true;
     }
@@ -581,10 +581,10 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
   /*--- Which physical boundaries each coarse CV sits on, as a marker-set class. Comparing classes
    *    keeps a merge inside one boundary. Halo points hold the parent sentinel and drop out. ---*/
   vector<std::pair<unsigned long, unsigned short>> cvMarker;
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) continue;
-    for (auto iVertex = 0ul; iVertex < fine_grid->nVertex[iMarker]; iVertex++) {
-      const auto iParent = fine_grid->nodes->GetParent_CV(fine_grid->vertex[iMarker][iVertex]->GetNode());
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) continue;
+    for (auto iVertex = 0ul; iVertex < fineGrid->nVertex[iMarker]; iVertex++) {
+      const auto iParent = fineGrid->nodes->GetParentCV(fineGrid->vertex[iMarker][iVertex]->GetNode());
       if (iParent < nPointDomain) cvMarker.push_back({iParent, static_cast<unsigned short>(iMarker)});
     }
   }
@@ -605,10 +605,10 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
    *    boundary can look isolated. ---*/
   vector<bool> touchesPartition(nPointDomain, false);
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPointDomain; iCoarsePoint++) {
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-      const auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-      for (auto iFinePoint_Neighbor : fine_grid->nodes->GetPoints(iFinePoint)) {
-        if (fine_grid->nodes->GetParent_CV(iFinePoint_Neighbor) == NO_CV) {
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+      const auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
+      for (auto iFinePointNeighbor : fineGrid->nodes->GetPoints(iFinePoint)) {
+        if (fineGrid->nodes->GetParentCV(iFinePointNeighbor) == noCv) {
           touchesPartition[iCoarsePoint] = true;
           break;
         }
@@ -625,30 +625,30 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
   /*--- Append one fine point to a coarse CV. ---*/
   auto giveChild = [&](unsigned long iFinePoint, unsigned long toCV) {
-    const auto nChildren = nodes->GetnChildren_CV(toCV);
-    nodes->SetChildren_CV(toCV, nChildren, iFinePoint);
-    nodes->SetnChildren_CV(toCV, nChildren + 1);
-    fine_grid->nodes->SetParent_CV(iFinePoint, toCV);
+    const auto nChildren = nodes->GetnChildrenCV(toCV);
+    nodes->SetChildrenCV(toCV, nChildren, iFinePoint);
+    nodes->SetnChildrenCV(toCV, nChildren + 1);
+    fineGrid->nodes->SetParentCV(iFinePoint, toCV);
   };
 
   /*--- Empty one coarse CV into another. ---*/
   auto mergeInto = [&](unsigned long fromCV, unsigned long toCV) {
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(fromCV); iChildren++)
-      giveChild(nodes->GetChildren_CV(fromCV, iChildren), toCV);
-    nodes->SetnChildren_CV(fromCV, 0);
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(fromCV); iChildren++)
+      giveChild(nodes->GetChildrenCV(fromCV, iChildren), toCV);
+    nodes->SetnChildrenCV(fromCV, 0);
   };
 
-  /*--- Neighbour with the fewest children that may take this CV, NO_CV if there is none. Neighbours
+  /*--- Neighbour with the fewest children that may take this CV, noCv if there is none. Neighbours
    *    an earlier merge in the same pass emptied are not revived. ---*/
   auto smallestPartner = [&](unsigned long iCV, unsigned short maxPartnerSize, bool keepOffPartition) {
-    auto best = NO_CV;
-    auto best_nChildren = std::numeric_limits<unsigned short>::max();
+    auto best = noCv;
+    auto bestNChildren = std::numeric_limits<unsigned short>::max();
     for (auto jCV : nodes->GetPoints(iCV)) {
-      const auto nChildren = nodes->GetnChildren_CV(jCV);
-      if ((nChildren == 0) || (nChildren > maxPartnerSize) || (nChildren >= best_nChildren)) continue;
+      const auto nChildren = nodes->GetnChildrenCV(jCV);
+      if ((nChildren == 0) || (nChildren > maxPartnerSize) || (nChildren >= bestNChildren)) continue;
       if (keepOffPartition && touchesPartition[jCV]) continue;
       if (!mayMerge(iCV, jCV)) continue;
-      best_nChildren = nChildren;
+      bestNChildren = nChildren;
       best = jCV;
     }
     return best;
@@ -664,21 +664,21 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
     if (isStackBase(iCoarsePoint) || !mayMerge(iCoarsePoint, iTarget)) continue;
     /*--- Two boundary rows that already hold more than one node each must never fuse into one
      *    oversized CV. A genuine singleton leftover may still be absorbed. ---*/
-    if (cvOnBoundary[iCoarsePoint] && cvOnBoundary[iTarget] && (nodes->GetnChildren_CV(iCoarsePoint) > 1)) continue;
+    if (cvOnBoundary[iCoarsePoint] && cvOnBoundary[iTarget] && (nodes->GetnChildrenCV(iCoarsePoint) > 1)) continue;
 
     /*--- Make room in the target by handing its last children to its other neighbours. The merge
      *    runs whether or not that succeeds, so the size limit can still be exceeded. ---*/
-    int nAfterMerge = nodes->GetnChildren_CV(iTarget) + nodes->GetnChildren_CV(iCoarsePoint);
+    int nAfterMerge = nodes->GetnChildrenCV(iTarget) + nodes->GetnChildrenCV(iCoarsePoint);
     for (auto jCoarsePoint : nodes->GetPoints(iTarget)) {
       if (nAfterMerge <= maxAgglomSize) break;
       /*--- The isolated CV hands anything it takes straight back below. ---*/
       if ((jCoarsePoint == iCoarsePoint) || !mayMerge(iTarget, jCoarsePoint)) continue;
 
-      while ((nAfterMerge > maxAgglomSize) && (nodes->GetnChildren_CV(jCoarsePoint) < maxAgglomSize)) {
-        const auto nChildren = nodes->GetnChildren_CV(iTarget);
+      while ((nAfterMerge > maxAgglomSize) && (nodes->GetnChildrenCV(jCoarsePoint) < maxAgglomSize)) {
+        const auto nChildren = nodes->GetnChildrenCV(iTarget);
         if (nChildren == 0) break;
-        giveChild(nodes->GetChildren_CV(iTarget, nChildren - 1), jCoarsePoint);
-        nodes->SetnChildren_CV(iTarget, nChildren - 1);
+        giveChild(nodes->GetChildrenCV(iTarget, nChildren - 1), jCoarsePoint);
+        nodes->SetnChildrenCV(iTarget, nChildren - 1);
         nAfterMerge--;
       }
     }
@@ -690,61 +690,61 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
    the neighbour one past maxAgglomSize. ---*/
 
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPointDomain; iCoarsePoint++) {
-    if (nodes->GetnChildren_CV(iCoarsePoint) != 1) continue;
+    if (nodes->GetnChildrenCV(iCoarsePoint) != 1) continue;
     if (mustStayAlone[iCoarsePoint] || isStackBase(iCoarsePoint)) continue;
     /*--- Already handled above, or truly islanded. ---*/
     if (nodes->GetnPoint(iCoarsePoint) <= 1) continue;
 
     const auto iTarget = smallestPartner(iCoarsePoint, std::numeric_limits<unsigned short>::max(), false);
-    if (iTarget != NO_CV) mergeInto(iCoarsePoint, iTarget);
+    if (iTarget != noCv) mergeInto(iCoarsePoint, iTarget);
   }
 
-  /*--- Merge a paved CV of at most SMALL_STACK_CV children into an equally small neighbour, which
+  /*--- Merge a paved CV of at most smallStackCv children into an equally small neighbour, which
    the two passes above do not reach. Two of them can never exceed maxAgglomSize together. ---*/
 
-  constexpr unsigned short SMALL_STACK_CV = 2; /*!< \brief The block size a narrow stack emits
+  constexpr unsigned short smallStackCv = 2; /*!< \brief The block size a narrow stack emits
                                                      between flushes; see BlockFor. */
 
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPointDomain; iCoarsePoint++) {
-    const auto nChildren = nodes->GetnChildren_CV(iCoarsePoint);
-    if ((nChildren == 0) || (nChildren > SMALL_STACK_CV)) continue;
+    const auto nChildren = nodes->GetnChildrenCV(iCoarsePoint);
+    if ((nChildren == 0) || (nChildren > smallStackCv)) continue;
     if (mustStayAlone[iCoarsePoint] || isStackBase(iCoarsePoint) || touchesPartition[iCoarsePoint]) continue;
     /*--- Interior stack fragments only, a boundary row keeps its footprint. ---*/
     if (cvOnBoundary[iCoarsePoint]) continue;
 
-    const auto iTarget = smallestPartner(iCoarsePoint, SMALL_STACK_CV, true);
-    if (iTarget != NO_CV) mergeInto(iCoarsePoint, iTarget);
+    const auto iTarget = smallestPartner(iCoarsePoint, smallStackCv, true);
+    if (iTarget != noCv) mergeInto(iCoarsePoint, iTarget);
   }
 
   /*--- Compact the coarse numbering, squeezing out the indices the repair passes emptied. The
    children lists, indirect-agglomeration flags and owned parent indices are remapped. ---*/
 
   {
-    vector<unsigned long> newIndex(nPointDomain, NO_CV);
+    vector<unsigned long> newIndex(nPointDomain, noCv);
     unsigned long nKept = 0;
     for (auto iCoarsePoint = 0ul; iCoarsePoint < nPointDomain; iCoarsePoint++)
-      if (nodes->GetnChildren_CV(iCoarsePoint) > 0) newIndex[iCoarsePoint] = nKept++;
+      if (nodes->GetnChildrenCV(iCoarsePoint) > 0) newIndex[iCoarsePoint] = nKept++;
 
     if (nKept < nPointDomain) {
       /*--- Move the survivors down. newIndex[i] <= i, so a forward sweep never lands on a CV that has
        not been moved yet. ---*/
       for (auto iCoarsePoint = 0ul; iCoarsePoint < nPointDomain; iCoarsePoint++) {
         const auto iNew = newIndex[iCoarsePoint];
-        if ((iNew == NO_CV) || (iNew == iCoarsePoint)) continue;
-        nodes->SetChildren_CV(iNew, nodes->GetChildren_CV(iCoarsePoint));
-        nodes->SetnChildren_CV(iNew, nodes->GetnChildren_CV(iCoarsePoint));
-        nodes->SetAgglomerate_Indirect(iNew, nodes->GetAgglomerate_Indirect(iCoarsePoint));
+        if ((iNew == noCv) || (iNew == iCoarsePoint)) continue;
+        nodes->SetChildrenCV(iNew, nodes->GetChildrenCV(iCoarsePoint));
+        nodes->SetnChildrenCV(iNew, nodes->GetnChildrenCV(iCoarsePoint));
+        nodes->SetAgglomerateIndirect(iNew, nodes->GetAgglomerateIndirect(iCoarsePoint));
       }
       for (auto iCoarsePoint = nKept; iCoarsePoint < nPointDomain; iCoarsePoint++)
-        nodes->SetnChildren_CV(iCoarsePoint, 0);
+        nodes->SetnChildrenCV(iCoarsePoint, 0);
 
-      for (auto iFinePoint = 0ul; iFinePoint < fine_grid->GetnPointDomain(); iFinePoint++) {
-        const auto iParent = fine_grid->nodes->GetParent_CV(iFinePoint);
-        if (iParent == NO_CV) continue;
+      for (auto iFinePoint = 0ul; iFinePoint < fineGrid->GetnPointDomain(); iFinePoint++) {
+        const auto iParent = fineGrid->nodes->GetParentCV(iFinePoint);
+        if (iParent == noCv) continue;
         /*--- A fine point may only reference a CV the compaction kept. ---*/
-        if ((iParent >= nPointDomain) || (newIndex[iParent] == NO_CV))
+        if ((iParent >= nPointDomain) || (newIndex[iParent] == noCv))
           SU2_MPI::Error("Multigrid compaction: a fine point still references an emptied coarse CV.", CURRENT_FUNCTION);
-        fine_grid->nodes->SetParent_CV(iFinePoint, newIndex[iParent]);
+        fineGrid->nodes->SetParentCV(iFinePoint, newIndex[iParent]);
       }
 
       nPointDomain = nKept;
@@ -763,75 +763,73 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
    (parent and children). The agglomerated halos of this rank are set according to the rank where
    they are domain points. ---*/
 
-  for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
-    if ((config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) && (config->GetMarker_All_SendRecv(iMarker) > 0)) {
-      const auto MarkerS = iMarker;      // sending marker
-      const auto MarkerR = iMarker + 1;  // receiving marker
+  for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if ((config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) && (config->GetMarkerAllSendRecv(iMarker) > 0)) {
+      const auto markerS = iMarker;      // sending marker
+      const auto markerR = iMarker + 1;  // receiving marker
 
-      const auto send_to = config->GetMarker_All_SendRecv(MarkerS) - 1;
-      const auto receive_from = abs(config->GetMarker_All_SendRecv(MarkerR)) - 1;
+      const auto sendTo = config->GetMarkerAllSendRecv(markerS) - 1;
+      const auto receiveFrom = abs(config->GetMarkerAllSendRecv(markerR)) - 1;
 
-      const auto nVertexS = fine_grid->nVertex[MarkerS];
-      const auto nVertexR = fine_grid->nVertex[MarkerR];
+      const auto nVertexS = fineGrid->nVertex[markerS];
+      const auto nVertexR = fineGrid->nVertex[markerR];
 
       /*--- Allocate Receive and Send buffers  ---*/
 
-      vector<unsigned long> Buffer_Receive_Children(nVertexR);
-      vector<unsigned long> Buffer_Send_Children(nVertexS);
+      vector<unsigned long> bufferReceiveChildren(nVertexR);
+      vector<unsigned long> bufferSendChildren(nVertexS);
 
-      vector<unsigned long> Buffer_Receive_Parent(nVertexR);
-      vector<unsigned long> Buffer_Send_Parent(nVertexS);
+      vector<unsigned long> bufferReceiveParent(nVertexR);
+      vector<unsigned long> bufferSendParent(nVertexS);
 
       /*--- Copy the information that should be sent, child and parent indices. ---*/
 
       for (auto iVertex = 0ul; iVertex < nVertexS; iVertex++) {
-        const auto iPoint = fine_grid->vertex[MarkerS][iVertex]->GetNode();
-        Buffer_Send_Children[iVertex] = iPoint;
-        Buffer_Send_Parent[iVertex] = fine_grid->nodes->GetParent_CV(iPoint);
+        const auto iPoint = fineGrid->vertex[markerS][iVertex]->GetNode();
+        bufferSendChildren[iVertex] = iPoint;
+        bufferSendParent[iVertex] = fineGrid->nodes->GetParentCV(iPoint);
       }
 
       /*--- Send/Receive information. ---*/
 
-      SU2_MPI::Sendrecv(Buffer_Send_Children.data(), nVertexS, MPI_UNSIGNED_LONG, send_to, 0,
-                        Buffer_Receive_Children.data(), nVertexR, MPI_UNSIGNED_LONG, receive_from, 0,
-                        SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
-      SU2_MPI::Sendrecv(Buffer_Send_Parent.data(), nVertexS, MPI_UNSIGNED_LONG, send_to, 1,
-                        Buffer_Receive_Parent.data(), nVertexR, MPI_UNSIGNED_LONG, receive_from, 1, SU2_MPI::GetComm(),
-                        MPI_STATUS_IGNORE);
+      SU2_MPI::Sendrecv(bufferSendChildren.data(), nVertexS, MPI_UNSIGNED_LONG, sendTo, 0, bufferReceiveChildren.data(),
+                        nVertexR, MPI_UNSIGNED_LONG, receiveFrom, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
+      SU2_MPI::Sendrecv(bufferSendParent.data(), nVertexS, MPI_UNSIGNED_LONG, sendTo, 1, bufferReceiveParent.data(),
+                        nVertexR, MPI_UNSIGNED_LONG, receiveFrom, 1, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
 
       /*--- Create a list of the parent nodes without duplicates. ---*/
 
-      auto Aux_Parent = Buffer_Receive_Parent;
+      auto auxParent = bufferReceiveParent;
 
-      sort(Aux_Parent.begin(), Aux_Parent.end());
-      auto it1 = unique(Aux_Parent.begin(), Aux_Parent.end());
-      Aux_Parent.resize(it1 - Aux_Parent.begin());
+      sort(auxParent.begin(), auxParent.end());
+      auto it1 = unique(auxParent.begin(), auxParent.end());
+      auxParent.resize(it1 - auxParent.begin());
 
       /*--- Create the local and remote vector for the parents and children CVs. ---*/
 
-      const auto& Parent_Remote = Buffer_Receive_Parent;
-      vector<unsigned long> Parent_Local(nVertexR);
-      vector<unsigned long> Children_Local(nVertexR);
+      const auto& parentRemote = bufferReceiveParent;
+      vector<unsigned long> parentLocal(nVertexR);
+      vector<unsigned long> childrenLocal(nVertexR);
 
       /*--- First pass: determine which parents will actually be used, i.e. have non-skipped
        children. ---*/
-      vector<bool> parent_used(Aux_Parent.size(), false);
-      vector<unsigned long> parent_local_index(Aux_Parent.size(), NO_CV);
+      vector<bool> parentUsed(auxParent.size(), false);
+      vector<unsigned long> parentLocalIndex(auxParent.size(), noCv);
 
       for (auto iVertex = 0ul; iVertex < nVertexR; iVertex++) {
-        const auto iPoint_Fine = fine_grid->vertex[MarkerR][iVertex]->GetNode();
-        auto existing_parent = fine_grid->nodes->GetParent_CV(iPoint_Fine);
+        const auto iPointFine = fineGrid->vertex[markerR][iVertex]->GetNode();
+        auto existingParent = fineGrid->nodes->GetParentCV(iPointFine);
 
         /*--- Skip if already agglomerated (first-wins policy) ---*/
-        if (existing_parent != NO_CV) continue;
+        if (existingParent != noCv) continue;
 
         /*--- Skip if received parent is invalid (sending rank didn't agglomerate this point) ---*/
-        if (Parent_Remote[iVertex] == NO_CV) continue;
+        if (parentRemote[iVertex] == noCv) continue;
 
         /*--- Find which parent this vertex maps to ---*/
-        for (auto jVertex = 0ul; jVertex < Aux_Parent.size(); jVertex++) {
-          if (Parent_Remote[iVertex] == Aux_Parent[jVertex]) {
-            parent_used[jVertex] = true;
+        for (auto jVertex = 0ul; jVertex < auxParent.size(); jVertex++) {
+          if (parentRemote[iVertex] == auxParent[jVertex]) {
+            parentUsed[jVertex] = true;
             break;
           }
         }
@@ -839,24 +837,24 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
       /*--- Assign local indices only to used parents ---*/
       unsigned long nUsedParents = 0;
-      for (auto jVertex = 0ul; jVertex < Aux_Parent.size(); jVertex++) {
-        if (parent_used[jVertex]) {
-          parent_local_index[jVertex] = Index_CoarseCV + nUsedParents;
+      for (auto jVertex = 0ul; jVertex < auxParent.size(); jVertex++) {
+        if (parentUsed[jVertex]) {
+          parentLocalIndex[jVertex] = Index_CoarseCV + nUsedParents;
           nUsedParents++;
         }
       }
 
       /*--- Now map each received vertex to its local parent ---*/
       for (auto iVertex = 0ul; iVertex < nVertexR; iVertex++) {
-        Parent_Local[iVertex] = NO_CV;
-        for (auto jVertex = 0ul; jVertex < Aux_Parent.size(); jVertex++) {
-          if (Parent_Remote[iVertex] == Aux_Parent[jVertex]) {
-            Parent_Local[iVertex] = parent_local_index[jVertex];
+        parentLocal[iVertex] = noCv;
+        for (auto jVertex = 0ul; jVertex < auxParent.size(); jVertex++) {
+          if (parentRemote[iVertex] == auxParent[jVertex]) {
+            parentLocal[iVertex] = parentLocalIndex[jVertex];
             break;
           }
         }
 
-        Children_Local[iVertex] = fine_grid->vertex[MarkerR][iVertex]->GetNode();
+        childrenLocal[iVertex] = fineGrid->vertex[markerR][iVertex]->GetNode();
       }
 
       /*--- Only increment by the number of parents that will actually be used ---*/
@@ -864,23 +862,23 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
 
       /*--- Create the final structure ---*/
       for (auto iVertex = 0ul; iVertex < nVertexR; iVertex++) {
-        const auto iPoint_Fine = Children_Local[iVertex];
+        const auto iPointFine = childrenLocal[iVertex];
 
         /*--- Skip if this halo point was already agglomerated (first-wins policy) ---*/
-        auto existing_parent = fine_grid->nodes->GetParent_CV(iPoint_Fine);
-        if (existing_parent != NO_CV) continue;
+        auto existingParent = fineGrid->nodes->GetParentCV(iPointFine);
+        if (existingParent != noCv) continue;
 
         /*--- Skip if parent mapping is invalid (sender didn't agglomerate) ---*/
-        const auto iPoint_Coarse = Parent_Local[iVertex];
-        if (iPoint_Coarse == NO_CV) continue;
+        const auto iPointCoarse = parentLocal[iVertex];
+        if (iPointCoarse == noCv) continue;
 
         /*--- Append to existing children, don't overwrite ---*/
-        auto existing_children_count = nodes->GetnChildren_CV(iPoint_Coarse);
+        auto existingChildrenCount = nodes->GetnChildrenCV(iPointCoarse);
 
-        fine_grid->nodes->SetParent_CV(iPoint_Fine, iPoint_Coarse);
-        nodes->SetChildren_CV(iPoint_Coarse, existing_children_count, iPoint_Fine);
-        nodes->SetnChildren_CV(iPoint_Coarse, existing_children_count + 1);
-        nodes->SetDomain(iPoint_Coarse, false);
+        fineGrid->nodes->SetParentCV(iPointFine, iPointCoarse);
+        nodes->SetChildrenCV(iPointCoarse, existingChildrenCount, iPointFine);
+        nodes->SetnChildrenCV(iPointCoarse, existingChildrenCount + 1);
+        nodes->SetDomain(iPointCoarse, false);
       }
     }
   }
@@ -895,56 +893,56 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
    *    carries a name its owner and the ranks that only see it agree on. ---*/
 
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPoint; iCoarsePoint++) {
-    auto globalIndex = NO_CV;
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++)
+    auto globalIndex = noCv;
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++)
       globalIndex =
-          std::min(globalIndex, fine_grid->nodes->GetGlobalIndex(nodes->GetChildren_CV(iCoarsePoint, iChildren)));
-    if (globalIndex != NO_CV) nodes->SetGlobalIndex(iCoarsePoint, globalIndex);
+          std::min(globalIndex, fineGrid->nodes->GetGlobalIndex(nodes->GetChildrenCV(iCoarsePoint, iChildren)));
+    if (globalIndex != noCv) nodes->SetGlobalIndex(iCoarsePoint, globalIndex);
   }
 
   /*--- Console output with the summary of the agglomeration ---*/
-  unsigned long nPointFine = fine_grid->GetnPointDomain();
-  unsigned long Global_nPointCoarse, Global_nPointFine;
+  unsigned long nPointFine = fineGrid->GetnPointDomain();
+  unsigned long globalNPointCoarse, globalNPointFine;
 
-  SU2_MPI::Allreduce(&nPointDomain, &Global_nPointCoarse, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&nPointFine, &Global_nPointFine, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nPointDomain, &globalNPointCoarse, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nPointFine, &globalNPointFine, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
-  SetGlobal_nPointDomain(Global_nPointCoarse);
+  SetGlobalNPointDomain(globalNPointCoarse);
 
   if (iMesh != MESH_0) {
     /*--- Seed the coarse-level CFL with the same per-level reduction CMultiGridIntegration
           applies after every cycle. ---*/
-    const su2double scale = max(su2double(1e-6), min(su2double(1.0), config->GetMGOptions().MG_CflScaling[iMesh - 1]));
+    const su2double scale = max(su2double(1e-6), min(su2double(1.0), config->GetMGOptions().mgCflScaling[iMesh - 1]));
     config->SetCFL(iMesh, config->GetCFL(iMesh - 1) * scale);
   }
 
-  const su2double ratio = su2double(Global_nPointFine) / su2double(Global_nPointCoarse);
+  const su2double ratio = su2double(globalNPointFine) / su2double(globalNPointCoarse);
 
   /*--- Stop coarsening on the size of the whole level, so the hierarchy a case gets does not
         depend on how many ranks it happens to run on. ---*/
-  if (Global_nPointCoarse < config->GetMGOptions().MG_Min_MeshSize) {
+  if (globalNPointCoarse < config->GetMGOptions().mgMinMeshSize) {
     if (rank == MASTER_NODE)
-      cout << "MG level " << iMesh << " has only " << Global_nPointCoarse
-           << " CVs (< MG_MIN_MESHSIZE=" << config->GetMGOptions().MG_Min_MeshSize << "). Reducing MG levels to "
+      cout << "MG level " << iMesh << " has only " << globalNPointCoarse
+           << " CVs (< MG_MIN_MESHSIZE=" << config->GetMGOptions().mgMinMeshSize << "). Reducing MG levels to "
            << iMesh - 1 << "." << endl;
     config->SetMGLevels(iMesh - 1);
   } else if (rank == MASTER_NODE) {
-    PrintingToolbox::CTablePrinter MGTable(&std::cout);
-    MGTable.AddColumn("MG Level", 10);
-    MGTable.AddColumn("CVs", 10);
-    MGTable.AddColumn("Aggl. Rate", 10);
-    MGTable.AddColumn("CFL", 10);
-    MGTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
+    PrintingToolbox::CTablePrinter mgTable(&std::cout);
+    mgTable.AddColumn("MG Level", 10);
+    mgTable.AddColumn("CVs", 10);
+    mgTable.AddColumn("Aggl. Rate", 10);
+    mgTable.AddColumn("CFL", 10);
+    mgTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
 
     if (iMesh == MESH_1) {
-      MGTable.PrintHeader();
-      MGTable << iMesh - 1 << Global_nPointFine << "1/1.00" << config->GetCFL(iMesh - 1);
+      mgTable.PrintHeader();
+      mgTable << iMesh - 1 << globalNPointFine << "1/1.00" << config->GetCFL(iMesh - 1);
     }
     stringstream ss;
     ss << "1/" << std::setprecision(3) << ratio;
-    MGTable << iMesh << Global_nPointCoarse << ss.str() << config->GetCFL(iMesh);
+    mgTable << iMesh << globalNPointCoarse << ss.str() << config->GetCFL(iMesh);
     if (iMesh == config->GetnMGLevels()) {
-      MGTable.PrintFooter();
+      mgTable.PrintFooter();
     }
   }
 
@@ -962,7 +960,7 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
     for (auto iMarker = 0u; iMarker < eulerTakenGlobal.size(); iMarker++) {
       const auto total = eulerTakenGlobal[iMarker] + eulerRefusedGlobal[iMarker];
       if (total == 0) continue;
-      euler << "  MG level " << iMesh << " Euler wall " << config->GetMarker_CfgFile_TagBound(iMarker) << ": "
+      euler << "  MG level " << iMesh << " Euler wall " << config->GetMarkerCfgFileTagBound(iMarker) << ": "
             << eulerTakenGlobal[iMarker] << " seeds agglomerated, " << eulerRefusedGlobal[iMarker] << " refused above "
             << EULER_WALL_MAX_CURVATURE << " degrees of curvature ("
             << 100.0 * passivedouble(eulerRefusedGlobal[iMarker]) / passivedouble(total) << "%)\n";
@@ -973,29 +971,29 @@ CMultiGridGeometry::CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, un
   edgeColorGroupSize = config->GetEdgeColoringGroupSize();
 }
 
-bool CMultiGridGeometry::GeometricalCheck(unsigned long iPoint, const CGeometry* fine_grid,
+bool CMultiGridGeometry::GeometricalCheck(unsigned long iPoint, const CGeometry* fineGrid,
                                           const CConfig* config) const {
-  /*--- A control volume whose edge exceeds MAX_DIMENSION times the domain's is not agglomerated.
+  /*--- A control volume whose edge exceeds maxDimension times the domain's is not agglomerated.
    *    Raising both sides to the power nDim gives the same test on volumes, without the roots. ---*/
-  constexpr passivedouble MAX_DIMENSION = 1.2;
-  su2double scale = MAX_DIMENSION * MAX_DIMENSION;
-  if (nDim == 3) scale *= MAX_DIMENSION;
+  constexpr passivedouble maxDimension = 1.2;
+  su2double scale = maxDimension * maxDimension;
+  if (nDim == 3) scale *= maxDimension;
 
-  return fine_grid->nodes->GetVolume(iPoint) * scale <= config->GetDomainVolume();
+  return fineGrid->nodes->GetVolume(iPoint) * scale <= config->GetDomainVolume();
 }
 
-vector<char> CMultiGridGeometry::FindMixedBoundaryNodes(const CGeometry* fine_grid, const CConfig* config) const {
-  vector<char> mixed(fine_grid->GetnPoint(), 0);
+vector<char> CMultiGridGeometry::FindMixedBoundaryNodes(const CGeometry* fineGrid, const CConfig* config) const {
+  vector<char> mixed(fineGrid->GetnPoint(), 0);
 
   /*--- The first physical condition seen at each node, -1 until one is. A second one of a different
    *    kind is what makes the node mixed. ---*/
-  vector<short> firstBC(fine_grid->GetnPoint(), -1);
+  vector<short> firstBC(fineGrid->GetnPoint(), -1);
 
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) continue;
-    const auto bc = static_cast<short>(config->GetMarker_All_KindBC(iMarker));
-    for (auto iVertex = 0ul; iVertex < fine_grid->GetnVertex(iMarker); iVertex++) {
-      const auto iPoint = fine_grid->vertex[iMarker][iVertex]->GetNode();
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) continue;
+    const auto bc = static_cast<short>(config->GetMarkerAllKindBC(iMarker));
+    for (auto iVertex = 0ul; iVertex < fineGrid->GetnVertex(iMarker); iVertex++) {
+      const auto iPoint = fineGrid->vertex[iMarker][iVertex]->GetNode();
       if (firstBC[iPoint] < 0)
         firstBC[iPoint] = bc;
       else if (firstBC[iPoint] != bc)
@@ -1005,32 +1003,32 @@ vector<char> CMultiGridGeometry::FindMixedBoundaryNodes(const CGeometry* fine_gr
   return mixed;
 }
 
-bool CMultiGridGeometry::SetBoundAgglomeration(unsigned long CVPoint, vector<short> marker_seed,
-                                               const CGeometry* fine_grid, const CConfig* config,
+bool CMultiGridGeometry::SetBoundAgglomeration(unsigned long cvPoint, vector<short> markerSeed,
+                                               const CGeometry* fineGrid, const CConfig* config,
                                                const vector<char>& mixedBC) const {
   /*--- A node where two boundary conditions of different type meet is never merged with anything. ---*/
-  if (mixedBC[CVPoint]) return false;
+  if (mixedBC[cvPoint]) return false;
 
-  bool agglomerate_CV = false;
+  bool agglomerateCV = false;
 
   /*--- Basic condition, the point has not been previously agglomerated, it belongs to the domain,
    and has passed some basic geometrical checks. ---*/
 
-  if ((!fine_grid->nodes->GetAgglomerate(CVPoint)) && (fine_grid->nodes->GetDomain(CVPoint)) &&
-      (GeometricalCheck(CVPoint, fine_grid, config))) {
+  if ((!fineGrid->nodes->GetAgglomerate(cvPoint)) && (fineGrid->nodes->GetDomain(cvPoint)) &&
+      (GeometricalCheck(cvPoint, fineGrid, config))) {
     /*--- If the point belongs to a boundary, its type must be compatible with the seed marker. ---*/
 
     int counter = 0;
-    unsigned short copy_marker[2] = {};
+    unsigned short copyMarker[2] = {};
 
-    if (fine_grid->nodes->GetBoundary(CVPoint)) {
+    if (fineGrid->nodes->GetBoundary(cvPoint)) {
       /*--- Identify the physical markers of the vertex that we want to agglomerate. A candidate whose
        markers are all SEND_RECEIVE ends up with counter == 0 and is rejected below. ---*/
 
-      for (auto jMarker = 0u; jMarker < fine_grid->GetnMarker(); jMarker++) {
-        if (config->GetMarker_All_KindBC(jMarker) == SEND_RECEIVE) continue;
-        if (fine_grid->nodes->GetVertex(CVPoint, jMarker) != -1) {
-          if (counter < 2) copy_marker[counter] = jMarker;
+      for (auto jMarker = 0u; jMarker < fineGrid->GetnMarker(); jMarker++) {
+        if (config->GetMarkerAllKindBC(jMarker) == SEND_RECEIVE) continue;
+        if (fineGrid->nodes->GetVertex(cvPoint, jMarker) != -1) {
+          if (counter < 2) copyMarker[counter] = jMarker;
           counter++;
         }
       }
@@ -1045,53 +1043,53 @@ bool CMultiGridGeometry::SetBoundAgglomeration(unsigned long CVPoint, vector<sho
         /*--- We agglomerate if there is only one marker and it is the same marker as the seed marker ---*/
         // So this is the case when in 2D we are on an edge, and in 3D we are in the interior of a surface.
         // note that this should be the same marker id, not just the same marker type.
-        if ((marker_seed.size() == 1) && (copy_marker[0] == marker_seed[0])) agglomerate_CV = true;
+        if ((markerSeed.size() == 1) && (copyMarker[0] == markerSeed[0])) agglomerateCV = true;
       }
 
       /*--- If there are two markers in the vertex that is going to be aglomerated ---*/
       if (counter == 2) {
         /*--- In 2D this is a corner and we do not agglomerate ---*/
         if (nDim == 2) {
-          agglomerate_CV = false;
+          agglomerateCV = false;
         }
         /*--- Both markers have to be the same. ---*/
-        else if (marker_seed.size() == 2) {
-          if (((copy_marker[0] == marker_seed[0]) && (copy_marker[1] == marker_seed[1])) ||
-              ((copy_marker[0] == marker_seed[1]) && (copy_marker[1] == marker_seed[0]))) {
-            agglomerate_CV = true;
+        else if (markerSeed.size() == 2) {
+          if (((copyMarker[0] == markerSeed[0]) && (copyMarker[1] == markerSeed[1])) ||
+              ((copyMarker[0] == markerSeed[1]) && (copyMarker[1] == markerSeed[0]))) {
+            agglomerateCV = true;
           }
         }
       }
     }
     /*--- If the element belongs to the domain, it is never agglomerated with a boundary node. ---*/
     else {
-      agglomerate_CV = false;
+      agglomerateCV = false;
     }
   }
 
-  return agglomerate_CV;
+  return agglomerateCV;
 }
 
-void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long>& Suitable_Indirect_Neighbors, unsigned long iPoint,
-                                              const CGeometry* fine_grid) const {
+void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long>& suitableIndirectNeighbors, unsigned long iPoint,
+                                              const CGeometry* fineGrid) const {
   /*--- Create a list with the first neighbors, including the seed. ---*/
 
-  vector<unsigned long> First_Neighbor_Points;
-  First_Neighbor_Points.push_back(iPoint);
-  for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) First_Neighbor_Points.push_back(jPoint);
+  vector<unsigned long> firstNeighborPoints;
+  firstNeighborPoints.push_back(iPoint);
+  for (auto jPoint : fineGrid->nodes->GetPoints(iPoint)) firstNeighborPoints.push_back(jPoint);
 
   /*--- Create a list with the second neighbors, without first, and seed neighbors. ---*/
 
-  vector<unsigned long> Second_Neighbor_Points, Second_Origin_Points;
+  vector<unsigned long> secondNeighborPoints, secondOriginPoints;
 
-  for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) {
-    for (auto kPoint : fine_grid->nodes->GetPoints(jPoint)) {
+  for (auto jPoint : fineGrid->nodes->GetPoints(iPoint)) {
+    for (auto kPoint : fineGrid->nodes->GetPoints(jPoint)) {
       /*--- Check that the second neighbor does not belong to the first neighbors or the seed. ---*/
 
-      auto end = First_Neighbor_Points.end();
-      if (find(First_Neighbor_Points.begin(), end, kPoint) == end) {
-        Second_Neighbor_Points.push_back(kPoint);  // neighbor of a neighbor, not connected to original ipoint
-        Second_Origin_Points.push_back(jPoint);    // the neighbor that is connected to ipoint
+      auto end = firstNeighborPoints.end();
+      if (find(firstNeighborPoints.begin(), end, kPoint) == end) {
+        secondNeighborPoints.push_back(kPoint);  // neighbor of a neighbor, not connected to original ipoint
+        secondOriginPoints.push_back(jPoint);    // the neighbor that is connected to ipoint
       }
     }
   }
@@ -1100,37 +1098,37 @@ void CMultiGridGeometry::SetSuitableNeighbors(vector<unsigned long>& Suitable_In
    For a mesh of quads this produces a 9-point stencil from the 5-point of direct
    neighbors, and for hexs it produces a 27-point stencil. ---*/
 
-  for (auto iNeighbor = 0ul; iNeighbor < Second_Neighbor_Points.size(); iNeighbor++) {
-    for (auto jNeighbor = iNeighbor + 1; jNeighbor < Second_Neighbor_Points.size(); jNeighbor++) {
+  for (auto iNeighbor = 0ul; iNeighbor < secondNeighborPoints.size(); iNeighbor++) {
+    for (auto jNeighbor = iNeighbor + 1; jNeighbor < secondNeighborPoints.size(); jNeighbor++) {
       /*--- Repeated second neighbor with different origin ---*/
 
-      if ((Second_Neighbor_Points[iNeighbor] == Second_Neighbor_Points[jNeighbor]) &&
-          (Second_Origin_Points[iNeighbor] != Second_Origin_Points[jNeighbor])) {
-        Suitable_Indirect_Neighbors.push_back(Second_Neighbor_Points[iNeighbor]);
+      if ((secondNeighborPoints[iNeighbor] == secondNeighborPoints[jNeighbor]) &&
+          (secondOriginPoints[iNeighbor] != secondOriginPoints[jNeighbor])) {
+        suitableIndirectNeighbors.push_back(secondNeighborPoints[iNeighbor]);
       }
     }
   }
 }
 
-void CMultiGridGeometry::SetPoint_Connectivity(const CGeometry* fine_grid) {
+void CMultiGridGeometry::SetPointConnectivity(const CGeometry* fineGrid) {
   /*--- Temporary, CPoint (nodes) then compresses this structure. ---*/
   vector<vector<unsigned long>> points(nPoint);
 
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPoint; iCoarsePoint++) {
     /*--- For each child CV (of the fine grid), ---*/
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-      const auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+      const auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
       /*--- loop over the parent CVs (coarse grid) of its (fine) neighbors. ---*/
-      for (auto iFinePoint_Neighbor : fine_grid->nodes->GetPoints(iFinePoint)) {
-        const auto iParent = fine_grid->nodes->GetParent_CV(iFinePoint_Neighbor);
+      for (auto iFinePointNeighbor : fineGrid->nodes->GetPoints(iFinePoint)) {
+        const auto iParent = fineGrid->nodes->GetParentCV(iFinePointNeighbor);
         /*--- Skip neighbors whose parent is not known yet, halo points still hold the sentinel until
          the MPI relay has run. ---*/
         if (iParent == std::numeric_limits<unsigned long>::max()) continue;
         /*--- If it is not the target coarse point, it is a coarse neighbor. ---*/
         if (iParent != iCoarsePoint) {
           /*--- Avoid duplicates. ---*/
-          auto End = points[iCoarsePoint].end();
-          if (find(points[iCoarsePoint].begin(), End, iParent) == End) points[iCoarsePoint].push_back(iParent);
+          auto end = points[iCoarsePoint].end();
+          if (find(points[iCoarsePoint].begin(), end, iParent) == end) points[iCoarsePoint].push_back(iParent);
         }
       }
     }
@@ -1146,16 +1144,16 @@ void CMultiGridGeometry::SetPoint_Connectivity(const CGeometry* fine_grid) {
   nodes->SetPoints(points);
 }
 
-void CMultiGridGeometry::SetVertex(const CGeometry* fine_grid, const CConfig* config) {
-  nMarker = fine_grid->GetnMarker();
-  unsigned short nMarker_Max = config->GetnMarker_Max();
+void CMultiGridGeometry::SetVertex(const CGeometry* fineGrid, const CConfig* config) {
+  nMarker = fineGrid->GetnMarker();
+  unsigned short nMarkerMax = config->GetnMarkerMax();
 
   /*--- If any children node belong to the boundary then the entire control
    volume will belong to the boundary ---*/
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPoint; iCoarsePoint++)
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-      auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-      if (fine_grid->nodes->GetBoundary(iFinePoint)) {
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+      auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
+      if (fineGrid->nodes->GetBoundary(iFinePoint)) {
         nodes->SetBoundary(iCoarsePoint, nMarker);
         break;
       }
@@ -1164,19 +1162,19 @@ void CMultiGridGeometry::SetVertex(const CGeometry* fine_grid, const CConfig* co
   vertex = new CVertex**[nMarker];
   nVertex = new unsigned long[nMarker];
 
-  Tag_to_Marker = new string[nMarker_Max];
-  for (auto iMarker_Tag = 0u; iMarker_Tag < nMarker_Max; iMarker_Tag++)
-    Tag_to_Marker[iMarker_Tag] = fine_grid->GetMarker_Tag(iMarker_Tag);
+  tagToMarker = new string[nMarkerMax];
+  for (auto iMarkerTag = 0u; iMarkerTag < nMarkerMax; iMarkerTag++)
+    tagToMarker[iMarkerTag] = fineGrid->GetMarkerTag(iMarkerTag);
 
   /*--- Compute the number of vertices to do the dimensionalization ---*/
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) nVertex[iMarker] = 0;
 
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPoint; iCoarsePoint++) {
     if (nodes->GetBoundary(iCoarsePoint)) {
-      for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-        auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
+      for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+        auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
         for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-          if ((fine_grid->nodes->GetVertex(iFinePoint, iMarker) != -1) &&
+          if ((fineGrid->nodes->GetVertex(iFinePoint, iMarker) != -1) &&
               (nodes->GetVertex(iCoarsePoint, iMarker) == -1)) {
             auto iVertex = nVertex[iMarker];
             nodes->SetVertex(iCoarsePoint, iVertex, iMarker);
@@ -1188,7 +1186,7 @@ void CMultiGridGeometry::SetVertex(const CGeometry* fine_grid, const CConfig* co
   }
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    vertex[iMarker] = new CVertex*[fine_grid->GetnVertex(iMarker) + 1];
+    vertex[iMarker] = new CVertex*[fineGrid->GetnVertex(iMarker) + 1];
     nVertex[iMarker] = 0;
   }
 
@@ -1200,19 +1198,19 @@ void CMultiGridGeometry::SetVertex(const CGeometry* fine_grid, const CConfig* co
 
   for (auto iCoarsePoint = 0ul; iCoarsePoint < nPoint; iCoarsePoint++) {
     if (nodes->GetBoundary(iCoarsePoint)) {
-      for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-        auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-        for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-          if ((fine_grid->nodes->GetVertex(iFinePoint, iMarker) != -1) &&
+      for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+        auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
+        for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+          if ((fineGrid->nodes->GetVertex(iFinePoint, iMarker) != -1) &&
               (nodes->GetVertex(iCoarsePoint, iMarker) == -1)) {
             auto iVertex = nVertex[iMarker];
             vertex[iMarker][iVertex] = new CVertex(iCoarsePoint, nDim);
             nodes->SetVertex(iCoarsePoint, iVertex, iMarker);
 
             /*--- Set the transformation to apply ---*/
-            unsigned long ChildVertex = fine_grid->nodes->GetVertex(iFinePoint, iMarker);
-            unsigned short RotationKind = fine_grid->vertex[iMarker][ChildVertex]->GetRotation_Type();
-            vertex[iMarker][iVertex]->SetRotation_Type(RotationKind);
+            unsigned long childVertex = fineGrid->nodes->GetVertex(iFinePoint, iMarker);
+            unsigned short rotationKind = fineGrid->vertex[iMarker][childVertex]->GetRotationType();
+            vertex[iMarker][iVertex]->SetRotationType(rotationKind);
             nVertex[iMarker]++;
           }
         }
@@ -1221,12 +1219,12 @@ void CMultiGridGeometry::SetVertex(const CGeometry* fine_grid, const CConfig* co
   }
 }
 
-void CMultiGridGeometry::MatchActuator_Disk(const CConfig* config) {
+void CMultiGridGeometry::MatchActuatorDisk(const CConfig* config) {
   int iProcessor = size;
 
-  for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
-    if ((config->GetMarker_All_KindBC(iMarker) == ACTDISK_INLET) ||
-        (config->GetMarker_All_KindBC(iMarker) == ACTDISK_OUTLET)) {
+  for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if ((config->GetMarkerAllKindBC(iMarker) == ACTDISK_INLET) ||
+        (config->GetMarkerAllKindBC(iMarker) == ACTDISK_OUTLET)) {
       for (auto iVertex = 0u; iVertex < nVertex[iMarker]; iVertex++) {
         auto iPoint = vertex[iMarker][iVertex]->GetNode();
         if (nodes->GetDomain(iPoint)) {
@@ -1237,17 +1235,17 @@ void CMultiGridGeometry::MatchActuator_Disk(const CConfig* config) {
   }
 }
 
-void CMultiGridGeometry::SetControlVolume(const CGeometry* fine_grid, unsigned short action) {
+void CMultiGridGeometry::SetControlVolume(const CGeometry* fineGrid, unsigned short action) {
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     /*--- Compute the area of the coarse volume ---*/
     for (auto iCoarsePoint = 0u; iCoarsePoint < nPoint; iCoarsePoint++) {
       nodes->SetVolume(iCoarsePoint, 0.0);
-      su2double Coarse_Volume = 0.0;
-      for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-        auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-        Coarse_Volume += fine_grid->nodes->GetVolume(iFinePoint);
+      su2double coarseVolume = 0.0;
+      for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+        auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
+        coarseVolume += fineGrid->nodes->GetVolume(iFinePoint);
       }
-      nodes->SetVolume(iCoarsePoint, max(Coarse_Volume, EPS));
+      nodes->SetVolume(iCoarsePoint, max(coarseVolume, EPS));
     }
 
     /*--- Update or not the values of faces at the edge ---*/
@@ -1256,25 +1254,25 @@ void CMultiGridGeometry::SetControlVolume(const CGeometry* fine_grid, unsigned s
     }
 
     for (auto iCoarsePoint = 0u; iCoarsePoint < nPoint; iCoarsePoint++)
-      for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-        auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
+      for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+        auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
 
-        for (auto iFinePoint_Neighbor : fine_grid->nodes->GetPoints(iFinePoint)) {
-          auto iParent = fine_grid->nodes->GetParent_CV(iFinePoint_Neighbor);
+        for (auto iFinePointNeighbor : fineGrid->nodes->GetPoints(iFinePoint)) {
+          auto iParent = fineGrid->nodes->GetParentCV(iFinePointNeighbor);
           if ((iParent != iCoarsePoint) && (iParent < iCoarsePoint)) {
-            auto FineEdge = fine_grid->FindEdge(iFinePoint, iFinePoint_Neighbor);
+            auto fineEdge = fineGrid->FindEdge(iFinePoint, iFinePointNeighbor);
 
-            bool change_face_orientation = false;
-            if (iFinePoint < iFinePoint_Neighbor) change_face_orientation = true;
+            bool changeFaceOrientation = false;
+            if (iFinePoint < iFinePointNeighbor) changeFaceOrientation = true;
 
-            auto CoarseEdge = FindEdge(iParent, iCoarsePoint);
+            auto coarseEdge = FindEdge(iParent, iCoarsePoint);
 
-            const auto Normal = fine_grid->edges->GetNormal(FineEdge);
+            const auto normal = fineGrid->edges->GetNormal(fineEdge);
 
-            if (change_face_orientation) {
-              edges->SubNormal(CoarseEdge, Normal);
+            if (changeFaceOrientation) {
+              edges->SubNormal(coarseEdge, normal);
             } else {
-              edges->AddNormal(CoarseEdge, Normal);
+              edges->AddNormal(coarseEdge, normal);
             }
           }
         }
@@ -1283,20 +1281,20 @@ void CMultiGridGeometry::SetControlVolume(const CGeometry* fine_grid, unsigned s
     /*--- Check if there is a normal with null area ---*/
 
     for (auto iEdge = 0u; iEdge < nEdge; iEdge++) {
-      const auto NormalFace = edges->GetNormal(iEdge);
-      su2double Area = GeometryToolbox::Norm(nDim, NormalFace);
-      if (Area == 0.0) {
-        su2double DefaultNormal[3] = {EPS * EPS};
-        edges->SetNormal(iEdge, DefaultNormal);
+      const auto normalFace = edges->GetNormal(iEdge);
+      su2double area = GeometryToolbox::Norm(nDim, normalFace);
+      if (area == 0.0) {
+        su2double defaultNormal[3] = {EPS * EPS};
+        edges->SetNormal(iEdge, defaultNormal);
       }
     }
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CMultiGridGeometry::SetBoundControlVolume(const CGeometry* fine_grid, const CConfig* config,
+void CMultiGridGeometry::SetBoundControlVolume(const CGeometry* fineGrid, const CConfig* config,
                                                unsigned short action) {
-  su2double Normal[MAXNDIM] = {0.0}, *NormalFace = nullptr;
+  su2double normal[MAXNDIM] = {0.0}, *normalFace = nullptr;
 
   if (action != ALLOCATE) {
     SU2_OMP_FOR_DYN(1)
@@ -1309,12 +1307,12 @@ void CMultiGridGeometry::SetBoundControlVolume(const CGeometry* fine_grid, const
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
     for (auto iVertex = 0ul; iVertex < nVertex[iMarker]; iVertex++) {
       auto iCoarsePoint = vertex[iMarker][iVertex]->GetNode();
-      for (auto iChildren = 0; iChildren < nodes->GetnChildren_CV(iCoarsePoint); iChildren++) {
-        auto iFinePoint = nodes->GetChildren_CV(iCoarsePoint, iChildren);
-        if (fine_grid->nodes->GetVertex(iFinePoint, iMarker) != -1) {
-          auto FineVertex = fine_grid->nodes->GetVertex(iFinePoint, iMarker);
-          fine_grid->vertex[iMarker][FineVertex]->GetNormal(Normal);
-          vertex[iMarker][iVertex]->AddNormal(Normal);
+      for (auto iChildren = 0; iChildren < nodes->GetnChildrenCV(iCoarsePoint); iChildren++) {
+        auto iFinePoint = nodes->GetChildrenCV(iCoarsePoint, iChildren);
+        if (fineGrid->nodes->GetVertex(iFinePoint, iMarker) != -1) {
+          auto fineVertex = fineGrid->nodes->GetVertex(iFinePoint, iMarker);
+          fineGrid->vertex[iMarker][fineVertex]->GetNormal(normal);
+          vertex[iMarker][iVertex]->AddNormal(normal);
         }
       }
     }
@@ -1325,10 +1323,10 @@ void CMultiGridGeometry::SetBoundControlVolume(const CGeometry* fine_grid, const
   SU2_OMP_FOR_DYN(1)
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
     for (auto iVertex = 0ul; iVertex < nVertex[iMarker]; iVertex++) {
-      NormalFace = vertex[iMarker][iVertex]->GetNormal();
-      su2double Area = GeometryToolbox::Norm(nDim, NormalFace);
-      if (Area == 0.0)
-        for (auto iDim = 0; iDim < nDim; iDim++) NormalFace[iDim] = EPS * EPS;
+      normalFace = vertex[iMarker][iVertex]->GetNormal();
+      su2double area = GeometryToolbox::Norm(nDim, normalFace);
+      if (area == 0.0)
+        for (auto iDim = 0; iDim < nDim; iDim++) normalFace[iDim] = EPS * EPS;
     }
   }
   END_SU2_OMP_FOR
@@ -1336,183 +1334,181 @@ void CMultiGridGeometry::SetBoundControlVolume(const CGeometry* fine_grid, const
   SU2_OMP_SAFE_GLOBAL_ACCESS(ComputeModifiedSymmetryNormals(config);)
 }
 
-void CMultiGridGeometry::SetCoord(const CGeometry* fine_grid) {
+void CMultiGridGeometry::SetCoord(const CGeometry* fineGrid) {
   SU2_OMP_FOR_STAT(roundUpDiv(nPoint, omp_get_max_threads()))
-  for (auto Point_Coarse = 0ul; Point_Coarse < nPoint; Point_Coarse++) {
-    auto Area_Parent = nodes->GetVolume(Point_Coarse);
-    su2double Coordinates[3] = {0.0};
-    for (auto iChildren = 0u; iChildren < nodes->GetnChildren_CV(Point_Coarse); iChildren++) {
-      auto Point_Fine = nodes->GetChildren_CV(Point_Coarse, iChildren);
-      auto Area_Children = fine_grid->nodes->GetVolume(Point_Fine);
-      auto Coordinates_Fine = fine_grid->nodes->GetCoord(Point_Fine);
-      for (auto iDim = 0u; iDim < nDim; iDim++)
-        Coordinates[iDim] += Coordinates_Fine[iDim] * Area_Children / Area_Parent;
+  for (auto pointCoarse = 0ul; pointCoarse < nPoint; pointCoarse++) {
+    auto areaParent = nodes->GetVolume(pointCoarse);
+    su2double coordinates[3] = {0.0};
+    for (auto iChildren = 0u; iChildren < nodes->GetnChildrenCV(pointCoarse); iChildren++) {
+      auto pointFine = nodes->GetChildrenCV(pointCoarse, iChildren);
+      auto areaChildren = fineGrid->nodes->GetVolume(pointFine);
+      auto coordinatesFine = fineGrid->nodes->GetCoord(pointFine);
+      for (auto iDim = 0u; iDim < nDim; iDim++) coordinates[iDim] += coordinatesFine[iDim] * areaChildren / areaParent;
     }
-    nodes->SetCoord(Point_Coarse, Coordinates);
+    nodes->SetCoord(pointCoarse, coordinates);
   }
   END_SU2_OMP_FOR
 }
 
-void CMultiGridGeometry::SetMultiGridWallHeatFlux(const CGeometry* fine_grid, unsigned short val_marker) {
+void CMultiGridGeometry::SetMultiGridWallHeatFlux(const CGeometry* fineGrid, unsigned short valMarker) {
   struct {
-    const CGeometry* fine_grid;
+    const CGeometry* fineGrid;
     unsigned short marker;
     su2double* target;
 
-    su2double Get(unsigned long iVertex) const { return fine_grid->GetCustomBoundaryHeatFlux(marker, iVertex); }
+    su2double Get(unsigned long iVertex) const { return fineGrid->GetCustomBoundaryHeatFlux(marker, iVertex); }
     void Set(unsigned long iVertex, const su2double& val) const { target[iVertex] = val; }
 
-  } wall_heat_flux;
+  } wallHeatFlux;
 
-  wall_heat_flux.fine_grid = fine_grid;
-  wall_heat_flux.marker = val_marker;
-  wall_heat_flux.target = CustomBoundaryHeatFlux[val_marker];
+  wallHeatFlux.fineGrid = fineGrid;
+  wallHeatFlux.marker = valMarker;
+  wallHeatFlux.target = customBoundaryHeatFlux[valMarker];
 
-  SetMultiGridMarkerQuantity(fine_grid, val_marker, wall_heat_flux);
+  SetMultiGridMarkerQuantity(fineGrid, valMarker, wallHeatFlux);
 }
 
-void CMultiGridGeometry::SetMultiGridWallTemperature(const CGeometry* fine_grid, unsigned short val_marker) {
+void CMultiGridGeometry::SetMultiGridWallTemperature(const CGeometry* fineGrid, unsigned short valMarker) {
   struct {
-    const CGeometry* fine_grid;
+    const CGeometry* fineGrid;
     unsigned short marker;
     su2double* target;
 
-    su2double Get(unsigned long iVertex) const { return fine_grid->GetCustomBoundaryTemperature(marker, iVertex); }
+    su2double Get(unsigned long iVertex) const { return fineGrid->GetCustomBoundaryTemperature(marker, iVertex); }
     void Set(unsigned long iVertex, const su2double& val) const { target[iVertex] = val; }
 
-  } wall_temperature;
+  } wallTemperature;
 
-  wall_temperature.fine_grid = fine_grid;
-  wall_temperature.marker = val_marker;
-  wall_temperature.target = CustomBoundaryTemperature[val_marker];
+  wallTemperature.fineGrid = fineGrid;
+  wallTemperature.marker = valMarker;
+  wallTemperature.target = customBoundaryTemperature[valMarker];
 
-  SetMultiGridMarkerQuantity(fine_grid, val_marker, wall_temperature);
+  SetMultiGridMarkerQuantity(fineGrid, valMarker, wallTemperature);
 }
 
-void CMultiGridGeometry::SetRestricted_GridVelocity(const CGeometry* fine_grid) {
+void CMultiGridGeometry::SetRestrictedGridVelocity(const CGeometry* fineGrid) {
   /*--- Loop over all coarse mesh points. ---*/
   SU2_OMP_FOR_STAT(roundUpDiv(nPoint, omp_get_max_threads()))
-  for (unsigned long Point_Coarse = 0; Point_Coarse < nPoint; Point_Coarse++) {
-    su2double Area_Parent = nodes->GetVolume(Point_Coarse);
+  for (unsigned long pointCoarse = 0; pointCoarse < nPoint; pointCoarse++) {
+    su2double areaParent = nodes->GetVolume(pointCoarse);
 
     /*--- Initialize coarse grid velocity to zero. ---*/
-    su2double Grid_Vel[3] = {0.0, 0.0, 0.0};
+    su2double gridVel[3] = {0.0, 0.0, 0.0};
 
     /*--- Loop over all of the children for this coarse CV and compute
      a grid velocity based on the values in the child CVs (fine mesh). ---*/
-    for (unsigned short iChild = 0; iChild < nodes->GetnChildren_CV(Point_Coarse); iChild++) {
-      unsigned long Point_Fine = nodes->GetChildren_CV(Point_Coarse, iChild);
-      su2double Area_Child = fine_grid->nodes->GetVolume(Point_Fine);
-      const su2double* Grid_Vel_Fine = fine_grid->nodes->GetGridVel(Point_Fine);
-      for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        Grid_Vel[iDim] += Grid_Vel_Fine[iDim] * Area_Child / Area_Parent;
+    for (unsigned short iChild = 0; iChild < nodes->GetnChildrenCV(pointCoarse); iChild++) {
+      unsigned long pointFine = nodes->GetChildrenCV(pointCoarse, iChild);
+      su2double areaChild = fineGrid->nodes->GetVolume(pointFine);
+      const su2double* gridVelFine = fineGrid->nodes->GetGridVel(pointFine);
+      for (unsigned short iDim = 0; iDim < nDim; iDim++) gridVel[iDim] += gridVelFine[iDim] * areaChild / areaParent;
     }
 
     /*--- Set the grid velocity for this coarse node. ---*/
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) nodes->SetGridVel(Point_Coarse, iDim, Grid_Vel[iDim]);
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) nodes->SetGridVel(pointCoarse, iDim, gridVel[iDim]);
   }
   END_SU2_OMP_FOR
 }
 
-void CMultiGridGeometry::FindNormal_Neighbor(const CConfig* config) {
-  for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE &&
-        config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY &&
-        config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY) {
+void CMultiGridGeometry::FindNormalNeighbor(const CConfig* config) {
+  for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE &&
+        config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY &&
+        config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) {
       for (auto iVertex = 0ul; iVertex < nVertex[iMarker]; iVertex++) {
         auto iPoint = vertex[iMarker][iVertex]->GetNode();
 
         /*--- Compute closest normal neighbor, also for halo points, which Friction_Forces visits. ---*/
-        unsigned long Point_Normal = 0;
-        su2double* Normal = vertex[iMarker][iVertex]->GetNormal();
-        su2double cos_max = -1.0;
+        unsigned long pointNormal = 0;
+        su2double* normal = vertex[iMarker][iVertex]->GetNormal();
+        su2double cosMax = -1.0;
         for (auto jPoint : nodes->GetPoints(iPoint)) {
-          su2double scalar_prod = 0.0;
-          su2double norm_vect = 0.0;
-          su2double norm_Normal = 0.0;
+          su2double scalarProd = 0.0;
+          su2double normVect = 0.0;
+          su2double normNormal = 0.0;
           for (auto iDim = 0u; iDim < nDim; iDim++) {
-            su2double diff_coord = nodes->GetCoord(jPoint, iDim) - nodes->GetCoord(iPoint, iDim);
-            scalar_prod += diff_coord * Normal[iDim];
-            norm_vect += diff_coord * diff_coord;
-            norm_Normal += Normal[iDim] * Normal[iDim];
+            su2double diffCoord = nodes->GetCoord(jPoint, iDim) - nodes->GetCoord(iPoint, iDim);
+            scalarProd += diffCoord * normal[iDim];
+            normVect += diffCoord * diffCoord;
+            normNormal += normal[iDim] * normal[iDim];
           }
-          norm_vect = sqrt(norm_vect);
-          norm_Normal = sqrt(norm_Normal);
-          su2double cos_alpha = scalar_prod / (norm_vect * norm_Normal);
+          normVect = sqrt(normVect);
+          normNormal = sqrt(normNormal);
+          su2double cosAlpha = scalarProd / (normVect * normNormal);
 
           /*--- Get maximum cosine (not minimum because normals are oriented inwards) ---*/
-          if (cos_alpha >= cos_max) {
-            Point_Normal = jPoint;
-            cos_max = cos_alpha;
+          if (cosAlpha >= cosMax) {
+            pointNormal = jPoint;
+            cosMax = cosAlpha;
           }
         }
-        vertex[iMarker][iVertex]->SetNormal_Neighbor(Point_Normal);
+        vertex[iMarker][iVertex]->SetNormalNeighbor(pointNormal);
       }
     }
   }
 }
 
-su2double CMultiGridGeometry::ComputeLocalCurvature(const CGeometry* fine_grid, unsigned long iPoint,
+su2double CMultiGridGeometry::ComputeLocalCurvature(const CGeometry* fineGrid, unsigned long iPoint,
                                                     unsigned short iMarker) const {
   /*--- Local curvature is the maximum angle between adjacent face normals at a boundary vertex. ---*/
 
   /*--- Get the vertex index for this point on this marker ---*/
-  long iVertex = fine_grid->nodes->GetVertex(iPoint, iMarker);
+  long iVertex = fineGrid->nodes->GetVertex(iPoint, iMarker);
   if (iVertex < 0) return 0.0;  // Point not on this marker
 
   /*--- Get the normal at this vertex ---*/
-  su2double Normal_i[MAXNDIM] = {0.0};
-  fine_grid->vertex[iMarker][iVertex]->GetNormal(Normal_i);
-  su2double Area_i = GeometryToolbox::Norm(int(nDim), Normal_i);
+  su2double normalI[MAXNDIM] = {0.0};
+  fineGrid->vertex[iMarker][iVertex]->GetNormal(normalI);
+  su2double areaI = GeometryToolbox::Norm(int(nDim), normalI);
 
-  if (Area_i < EPS) return 0.0;  // Skip degenerate vertices
+  if (areaI < EPS) return 0.0;  // Skip degenerate vertices
 
   /*--- Normalize the normal ---*/
   for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-    Normal_i[iDim] /= Area_i;
+    normalI[iDim] /= areaI;
   }
 
   /*--- Find maximum angle with neighboring vertices on the same marker ---*/
-  su2double max_angle = 0.0;
+  su2double maxAngle = 0.0;
 
   /*--- Loop over edges connected to this point ---*/
-  for (unsigned short iEdge = 0; iEdge < fine_grid->nodes->GetnPoint(iPoint); iEdge++) {
-    unsigned long jPoint = fine_grid->nodes->GetPoint(iPoint, iEdge);
+  for (unsigned short iEdge = 0; iEdge < fineGrid->nodes->GetnPoint(iPoint); iEdge++) {
+    unsigned long jPoint = fineGrid->nodes->GetPoint(iPoint, iEdge);
 
     /*--- Check if neighbor is also on this marker ---*/
-    long jVertex = fine_grid->nodes->GetVertex(jPoint, iMarker);
+    long jVertex = fineGrid->nodes->GetVertex(jPoint, iMarker);
     if (jVertex < 0) continue;  // Not on this marker
 
     /*--- Get normal at neighbor vertex ---*/
-    su2double Normal_j[MAXNDIM] = {0.0};
-    fine_grid->vertex[iMarker][jVertex]->GetNormal(Normal_j);
-    su2double Area_j = GeometryToolbox::Norm(int(nDim), Normal_j);
+    su2double normalJ[MAXNDIM] = {0.0};
+    fineGrid->vertex[iMarker][jVertex]->GetNormal(normalJ);
+    su2double areaJ = GeometryToolbox::Norm(int(nDim), normalJ);
 
-    if (Area_j < EPS) continue;  // Skip degenerate neighbor
+    if (areaJ < EPS) continue;  // Skip degenerate neighbor
 
     /*--- Normalize the neighbor normal ---*/
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      Normal_j[iDim] /= Area_j;
+      normalJ[iDim] /= areaJ;
     }
 
     /*--- Compute dot product: cos(angle) = n_i · n_j ---*/
-    su2double dot_product = 0.0;
+    su2double dotProduct = 0.0;
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      dot_product += Normal_i[iDim] * Normal_j[iDim];
+      dotProduct += normalI[iDim] * normalJ[iDim];
     }
 
     /*--- Clamp to [-1, 1] to avoid numerical issues with acos ---*/
-    dot_product = max(-1.0, min(1.0, dot_product));
+    dotProduct = max(-1.0, min(1.0, dotProduct));
 
     /*--- Compute angle in degrees ---*/
-    su2double angle_rad = acos(dot_product);
-    su2double angle_deg = angle_rad * 180.0 / PI_NUMBER;
+    su2double angleRad = acos(dotProduct);
+    su2double angleDeg = angleRad * 180.0 / PI_NUMBER;
 
     /*--- Track maximum angle ---*/
-    max_angle = max(max_angle, angle_deg);
+    maxAngle = max(maxAngle, angleDeg);
   }
 
-  return max_angle;
+  return maxAngle;
 }
 
 namespace {
@@ -1585,17 +1581,17 @@ bool HasElements(const CGeometry* grid) { return (grid->elem != nullptr) && (gri
 
 }  // namespace
 
-CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeometry* fine_grid,
+CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeometry* fineGrid,
                                                                    const CConfig* config) const {
   CFrontSeeds seeds;
-  vector<char> taken(fine_grid->GetnPoint(), 0);
+  vector<char> taken(fineGrid->GetnPoint(), 0);
 
   /*--- Stiffness the smoother sees across an edge, from the dual face it carries. ---*/
   auto edgeWeight = [&](unsigned long iPoint, unsigned short iNeigh) {
-    const auto jPoint = fine_grid->nodes->GetPoint(iPoint, iNeigh);
-    const auto iEdge = fine_grid->nodes->GetEdge(iPoint, iNeigh);
-    const su2double area = GeometryToolbox::Norm(nDim, fine_grid->edges->GetNormal(iEdge));
-    return 0.5 * area * (1.0 / fine_grid->nodes->GetVolume(iPoint) + 1.0 / fine_grid->nodes->GetVolume(jPoint));
+    const auto jPoint = fineGrid->nodes->GetPoint(iPoint, iNeigh);
+    const auto iEdge = fineGrid->nodes->GetEdge(iPoint, iNeigh);
+    const su2double area = GeometryToolbox::Norm(nDim, fineGrid->edges->GetNormal(iEdge));
+    return 0.5 * area * (1.0 / fineGrid->nodes->GetVolume(iPoint) + 1.0 / fineGrid->nodes->GetVolume(jPoint));
   };
 
   /*--- Local anisotropy at a node, the stiffest edge over the slackest. It orders the seeds so
@@ -1603,7 +1599,7 @@ CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeomet
   auto layerStrength = [&](unsigned long iPoint) {
     su2double wMin = std::numeric_limits<su2double>::max(), wMax = 0.0;
 
-    for (auto iNeigh = 0u; iNeigh < fine_grid->nodes->GetnPoint(iPoint); ++iNeigh) {
+    for (auto iNeigh = 0u; iNeigh < fineGrid->nodes->GetnPoint(iPoint); ++iNeigh) {
       const su2double w = edgeWeight(iPoint, iNeigh);
       wMax = std::max(wMax, w);
       wMin = std::min(wMin, w);
@@ -1619,19 +1615,19 @@ CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeomet
     return (bc == EULER_WALL) ? 1 : 2;
   };
 
-  for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-    const auto bc = config->GetMarker_All_KindBC(iMarker);
+  for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+    const auto bc = config->GetMarkerAllKindBC(iMarker);
     /*--- Periodic boundaries have their own matching, and a halo marker is not a boundary. ---*/
     if ((bc == SEND_RECEIVE) || (bc == PERIODIC_BOUNDARY)) continue;
 
-    for (auto iVertex = 0ul; iVertex < fine_grid->GetnVertex(iMarker); iVertex++) {
-      const auto iPoint = fine_grid->vertex[iMarker][iVertex]->GetNode();
-      if (!fine_grid->nodes->GetDomain(iPoint)) continue;
-      if (fine_grid->nodes->GetAgglomerate(iPoint)) continue;
+    for (auto iVertex = 0ul; iVertex < fineGrid->GetnVertex(iMarker); iVertex++) {
+      const auto iPoint = fineGrid->vertex[iMarker][iVertex]->GetNode();
+      if (!fineGrid->nodes->GetDomain(iPoint)) continue;
+      if (fineGrid->nodes->GetAgglomerate(iPoint)) continue;
       if (taken[iPoint]) continue; /*--- A node on two markers seeds only one column. ---*/
 
-      su2double Normal[MAXNDIM] = {0.0};
-      if (!VertexUnitNormal(fine_grid, nDim, iPoint, iMarker, Normal)) continue;
+      su2double normal[MAXNDIM] = {0.0};
+      if (!VertexUnitNormal(fineGrid, nDim, iPoint, iMarker, normal)) continue;
 
       /*--- Every boundary node seeds. Seeding only part of a boundary leaves patches with no
        *    neighbour to pair with, and a patch below full width coarsens worse than no paving. ---*/
@@ -1640,14 +1636,14 @@ CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeomet
 
       /*--- A column claims its seed before the boundary pass runs, so the Euler wall curvature
        *    limit is applied here too, on the same terms. ---*/
-      if ((bc == EULER_WALL) && !fine_grid->boundIsStraight[iMarker] &&
-          (ComputeLocalCurvature(fine_grid, iPoint, iMarker) >= EULER_WALL_MAX_CURVATURE)) {
+      if ((bc == EULER_WALL) && !fineGrid->boundIsStraight[iMarker] &&
+          (ComputeLocalCurvature(fineGrid, iPoint, iMarker) >= EULER_WALL_MAX_CURVATURE)) {
         seeds.nRefusedCurvature++;
         continue;
       }
 
       std::array<su2double, MAXNDIM> n0{};
-      for (unsigned short d = 0; d < nDim; ++d) n0[d] = Normal[d];
+      for (unsigned short d = 0; d < nDim; ++d) n0[d] = normal[d];
       seeds.node.push_back(iPoint);
       seeds.normal.push_back(n0);
       seeds.strength.push_back(strength);
@@ -1662,7 +1658,7 @@ CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeomet
   for (auto i = 0ul; i < order.size(); ++i) order[i] = i;
   std::sort(order.begin(), order.end(), [&](unsigned long a, unsigned long b) {
     if (seeds.strength[a] != seeds.strength[b]) return seeds.strength[a] > seeds.strength[b];
-    return fine_grid->nodes->GetGlobalIndex(seeds.node[a]) < fine_grid->nodes->GetGlobalIndex(seeds.node[b]);
+    return fineGrid->nodes->GetGlobalIndex(seeds.node[a]) < fineGrid->nodes->GetGlobalIndex(seeds.node[b]);
   });
 
   CFrontSeeds sorted;
@@ -1679,45 +1675,44 @@ CMultiGridGeometry::CFrontSeeds CMultiGridGeometry::SeedFrontNodes(const CGeomet
   }
   return sorted;
 }
-vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFrontSeeds& seeds,
-                                                                    const CGeometry* fine_grid, const CConfig* config,
-                                                                    const vector<char>& mixedBC,
+vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFrontSeeds& seeds, const CGeometry* fineGrid,
+                                                                    const CConfig* config, const vector<char>& mixedBC,
                                                                     vector<CWalkState>& walk) const {
   /*--- A boundary face is already the footprint of one element strip, so it is taken as the patch.
    *    Seeds it leaves over are grouped by repeated pairwise matching. ---*/
   const auto nSeeds = seeds.node.size();
-  const unsigned long max_group = (nDim == 2) ? 2 : 4;
+  const unsigned long maxGroup = (nDim == 2) ? 2 : 4;
 
   /*--- Marker-set class of each seed. Seeds may only be matched when these agree. ---*/
-  const auto nMarkerFine = fine_grid->GetnMarker();
+  const auto nMarkerFine = fineGrid->GetnMarker();
   vector<std::pair<unsigned long, unsigned short>> seedMarker;
   for (unsigned long si = 0; si < nSeeds; ++si)
     for (auto iMarker = 0u; iMarker < nMarkerFine; iMarker++)
-      if ((config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE) &&
-          (fine_grid->nodes->GetVertex(seeds.node[si], iMarker) != -1))
+      if ((config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) &&
+          (fineGrid->nodes->GetVertex(seeds.node[si], iMarker) != -1))
         seedMarker.push_back({si, static_cast<unsigned short>(iMarker)});
   const auto sig = MarkerSetClasses(nSeeds, seedMarker);
 
   /*--- Seed-to-seed adjacency, inherited from the boundary nodes' mesh connectivity. ---*/
-  vector<long> seedOfNode(fine_grid->GetnPoint(), -1);
+  vector<long> seedOfNode(fineGrid->GetnPoint(), -1);
   for (unsigned long si = 0; si < nSeeds; ++si) seedOfNode[seeds.node[si]] = static_cast<long>(si);
 
   vector<vector<unsigned long>> adj(nSeeds);
   for (unsigned long si = 0; si < nSeeds; ++si)
-    for (auto jPoint : fine_grid->nodes->GetPoints(seeds.node[si])) {
+    for (auto jPoint : fineGrid->nodes->GetPoints(seeds.node[si])) {
       const auto sj = seedOfNode[jPoint];
       if ((sj >= 0) && (static_cast<unsigned long>(sj) != si)) adj[si].push_back(static_cast<unsigned long>(sj));
     }
 
   /*--- Global point index of each seed, used below as the partitioning-independent sort key. ---*/
   vector<unsigned long> sgkey(nSeeds);
-  for (unsigned long si = 0; si < nSeeds; ++si) sgkey[si] = fine_grid->nodes->GetGlobalIndex(seeds.node[si]);
+  for (unsigned long si = 0; si < nSeeds; ++si) sgkey[si] = fineGrid->nodes->GetGlobalIndex(seeds.node[si]);
 
   /*--- Boundary faces whose nodes are all seeds, taken in a partitioning independent order and
    *    claimed whole, so consecutive faces sharing a node cannot both become a patch. ---*/
   vector<long> faceOfSeed(nSeeds, -1);
   vector<CWalkState> faceWalk;
-  if (HasElements(fine_grid)) {
+  if (HasElements(fineGrid)) {
     struct CFaceSeed {
       unsigned long key;        /*!< \brief Lowest global index on the face. */
       vector<unsigned long> si; /*!< \brief Its seeds. */
@@ -1726,13 +1721,13 @@ vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFront
     vector<CFaceSeed> candidates;
     vector<unsigned long> face, faceScratch;
 
-    for (auto iMarker = 0u; iMarker < fine_grid->GetnMarker(); iMarker++) {
-      const auto bc = config->GetMarker_All_KindBC(iMarker);
+    for (auto iMarker = 0u; iMarker < fineGrid->GetnMarker(); iMarker++) {
+      const auto bc = config->GetMarkerAllKindBC(iMarker);
       if ((bc == SEND_RECEIVE) || (bc == PERIODIC_BOUNDARY)) continue;
 
-      for (auto iElem = 0ul; iElem < fine_grid->nElem_Bound[iMarker]; iElem++) {
-        const auto* bElem = fine_grid->bound[iMarker][iElem];
-        if (bElem->GetnNodes() > max_group) continue;
+      for (auto iElem = 0ul; iElem < fineGrid->nElemBound[iMarker]; iElem++) {
+        const auto* bElem = fineGrid->bound[iMarker][iElem];
+        if (bElem->GetnNodes() > maxGroup) continue;
 
         CFaceSeed cand;
         cand.key = std::numeric_limits<unsigned long>::max();
@@ -1753,9 +1748,9 @@ vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFront
 
         std::sort(face.begin(), face.end());
         const auto iVolume = bElem->GetDomainElement();
-        const auto iFace = LocalFace(fine_grid, iVolume, face, faceScratch);
+        const auto iFace = LocalFace(fineGrid, iVolume, face, faceScratch);
         if (iFace == NO_FACE) continue;
-        if (OppositeFace(fine_grid->elem[iVolume]->GetVTK_Type(), iFace) == NO_FACE) continue;
+        if (OppositeFace(fineGrid->elem[iVolume]->GetVTKType(), iFace) == NO_FACE) continue;
 
         cand.walk = {iVolume, iFace};
         candidates.push_back(std::move(cand));
@@ -1789,7 +1784,7 @@ vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFront
   for (unsigned long g = 0; g < groups.size(); ++g)
     for (auto si : groups[g]) groupOf[si] = g;
 
-  const unsigned nRounds = (max_group <= 2) ? 1 : 2;
+  const unsigned nRounds = (maxGroup <= 2) ? 1 : 2;
 
   /*--- One admissible merge of two groups, weighted by how many seed-to-seed adjacencies they
    *    share: 2 for a group lying alongside, 1 for one continuing in the same direction. ---*/
@@ -1826,7 +1821,7 @@ vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFront
           const auto h = groupOf[sj];
           if (h <= g) continue;
           if (frozen[h] || mixedBC[seeds.node[groups[h].front()]]) continue;
-          if (groups[g].size() + groups[h].size() > max_group) continue;
+          if (groups[g].size() + groups[h].size() > maxGroup) continue;
           if (sig[groups[h].front()] != sig[groups[g].front()]) continue;
           if (nShared[h]++ == 0) touched.push_back(h);
         }
@@ -1838,7 +1833,7 @@ vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFront
     }
 
     /*--- Best merges first over all groups at once, so every square is considered before the first
-     *    strip. At equal weight the bigger patch wins, to fill max_group before settling for less. ---*/
+     *    strip. At equal weight the bigger patch wins, to fill maxGroup before settling for less. ---*/
     std::sort(merges.begin(), merges.end(), [](const CMerge& a, const CMerge& b) {
       if (a.weight != b.weight) return a.weight > b.weight;
       if (a.size != b.size) return a.size > b.size;
@@ -1885,30 +1880,30 @@ vector<vector<unsigned long>> CMultiGridGeometry::BuildFrontPatches(const CFront
   return groups;
 }
 
-string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, const CGeometry* fine_grid,
+string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, const CGeometry* fineGrid,
                                                const CConfig* config, unsigned short iMesh, const vector<char>& mixedBC,
                                                const vector<char>& onPhysBoundary, const vector<char>& onPeriodic,
                                                vector<unsigned long>& neverGrewCV) {
   /*--- Columns rise from the boundary patches one layer per round, and one that runs into a
    *    partition interface is handed to the rank beyond it. ---*/
-  const auto nPointFine = fine_grid->GetnPoint();
-  constexpr auto NO_COLUMN = std::numeric_limits<unsigned long>::max();
+  const auto nPointFine = fineGrid->GetnPoint();
+  constexpr auto noColumn = std::numeric_limits<unsigned long>::max();
   const short int maxAgglomSize = MaxAgglomSize(nDim);
 
   /*--- SeedFrontNodes returns the seeds ordered by anisotropy. ---*/
-  const auto seeds = SeedFrontNodes(fine_grid, config);
+  const auto seeds = SeedFrontNodes(fineGrid, config);
   vector<CWalkState> walkOf;
-  const auto patches = BuildFrontPatches(seeds, fine_grid, config, mixedBC, walkOf);
+  const auto patches = BuildFrontPatches(seeds, fineGrid, config, mixedBC, walkOf);
 
   /*--- Patches take their seeds in seed order, so the most anisotropic boundary is served first. ---*/
-  vector<unsigned long> order(patches.size()), patchKey(patches.size(), NO_COLUMN);
+  vector<unsigned long> order(patches.size()), patchKey(patches.size(), noColumn);
   for (auto iPatch = 0ul; iPatch < patches.size(); ++iPatch) {
     order[iPatch] = iPatch;
     for (auto si : patches[iPatch]) patchKey[iPatch] = std::min(patchKey[iPatch], si);
   }
   std::sort(order.begin(), order.end(), [&](unsigned long a, unsigned long b) { return patchKey[a] < patchKey[b]; });
 
-  vector<unsigned long> columnOf(nPointFine, NO_COLUMN), layerOf(nPointFine, 0);
+  vector<unsigned long> columnOf(nPointFine, noColumn), layerOf(nPointFine, 0);
 
   /*--- Per column state. Columns inherited from another rank are appended while the sweeps run. ---*/
   vector<vector<unsigned long>> layer(patches.size());
@@ -1927,9 +1922,9 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
   for (auto iPatch : order) {
     for (auto si : patches[iPatch]) {
       const auto iPoint = seeds.node[si];
-      if (columnOf[iPoint] != NO_COLUMN) continue;
-      if (fine_grid->nodes->GetAgglomerate(iPoint) || !fine_grid->nodes->GetDomain(iPoint)) continue;
-      if (!GeometricalCheck(iPoint, fine_grid, config)) continue;
+      if (columnOf[iPoint] != noColumn) continue;
+      if (fineGrid->nodes->GetAgglomerate(iPoint) || !fineGrid->nodes->GetDomain(iPoint)) continue;
+      if (!GeometricalCheck(iPoint, fineGrid, config)) continue;
       columnOf[iPoint] = iPatch;
       layer[iPatch].push_back(iPoint);
       dirOf[iPatch].push_back(seeds.normal[si]);
@@ -1941,30 +1936,30 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
 
   /*--- A column may take a node only if it is free and carries no condition of its own. ---*/
   auto admissible = [&](unsigned long jPoint) {
-    return (columnOf[jPoint] == NO_COLUMN) && fine_grid->nodes->GetDomain(jPoint) &&
-           !fine_grid->nodes->GetAgglomerate(jPoint) && !onPhysBoundary[jPoint] && !onPeriodic[jPoint] &&
-           !mixedBC[jPoint] && GeometricalCheck(jPoint, fine_grid, config);
+    return (columnOf[jPoint] == noColumn) && fineGrid->nodes->GetDomain(jPoint) &&
+           !fineGrid->nodes->GetAgglomerate(jPoint) && !onPhysBoundary[jPoint] && !onPeriodic[jPoint] &&
+           !mixedBC[jPoint] && GeometricalCheck(jPoint, fineGrid, config);
   };
 
   /*--- The SEND_RECEIVE marker pairs, and where each halo node sits in the flat exchange buffer.
    *    A handover travels the opposite way to the usual exchange. ---*/
   struct CHandoverPair {
     unsigned short markerS, markerR;
-    int send_to, receive_from;
+    int sendTo, receiveFrom;
     unsigned long nVertexS, nVertexR, offS, offR;
   };
   vector<CHandoverPair> handPairs;
   unsigned long nSendTotal = 0, nRecvTotal = 0;
-  for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (!((config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) && (config->GetMarker_All_SendRecv(iMarker) > 0)))
+  for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (!((config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) && (config->GetMarkerAllSendRecv(iMarker) > 0)))
       continue;
     CHandoverPair hp;
     hp.markerS = iMarker;
     hp.markerR = iMarker + 1;
-    hp.send_to = config->GetMarker_All_SendRecv(hp.markerS) - 1;
-    hp.receive_from = abs(config->GetMarker_All_SendRecv(hp.markerR)) - 1;
-    hp.nVertexS = fine_grid->nVertex[hp.markerS];
-    hp.nVertexR = fine_grid->nVertex[hp.markerR];
+    hp.sendTo = config->GetMarkerAllSendRecv(hp.markerS) - 1;
+    hp.receiveFrom = abs(config->GetMarkerAllSendRecv(hp.markerR)) - 1;
+    hp.nVertexS = fineGrid->nVertex[hp.markerS];
+    hp.nVertexR = fineGrid->nVertex[hp.markerR];
     hp.offS = nSendTotal;
     hp.offR = nRecvTotal;
     nSendTotal += hp.nVertexS;
@@ -1979,7 +1974,7 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
   for (auto iPair = 0ul; iPair < handPairs.size(); ++iPair) {
     const auto& hp = handPairs[iPair];
     for (auto iVertex = 0ul; iVertex < hp.nVertexR; iVertex++) {
-      const auto iPoint = fine_grid->vertex[hp.markerR][iVertex]->GetNode();
+      const auto iPoint = fineGrid->vertex[hp.markerR][iVertex]->GetNode();
       haloSlot[iPoint] = static_cast<long>(hp.offR + iVertex);
       pairOfSlot[hp.offR + iVertex] = static_cast<unsigned short>(iPair);
     }
@@ -2007,7 +2002,7 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
 
   vector<unsigned long> candidates, haloWanted, distinct, faceAhead, faceScratch;
   vector<std::array<su2double, MAXNDIM>> stepDir, haloStep;
-  vector<unsigned long> haloClaim(nPointFine, NO_COLUMN);
+  vector<unsigned long> haloClaim(nPointFine, noColumn);
   vector<unsigned long> tagOut(nRecvTotal, 0), tagIn(nSendTotal, 0);
   /*--- The direction a handed over column travels. It only steers discrete choices and is never
    *    differentiated, so it crosses as a passive type. ---*/
@@ -2016,9 +2011,9 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
 
   /*--- One tier is paved out everywhere before the next starts, so an inherited column belongs to
    *    the tier that is running. ---*/
-  constexpr char N_TIER = 3;
+  constexpr char nTier = 3;
   vector<unsigned long> active;
-  for (char tier = 0; tier < N_TIER; ++tier) {
+  for (char tier = 0; tier < nTier; ++tier) {
     /*--- The columns of this tier still advancing, in seed order. A column that stops drops out at
      *    the end of the round, so a deep mesh does not rescan the ones that finished early. ---*/
     active.clear();
@@ -2049,16 +2044,16 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
           bool walked = false;
           if (walkOf[iColumn].elem != NO_ELEM) {
             const auto iElem = walkOf[iColumn].elem;
-            const auto jFace = OppositeFace(fine_grid->elem[iElem]->GetVTK_Type(), walkOf[iColumn].face);
+            const auto jFace = OppositeFace(fineGrid->elem[iElem]->GetVTKType(), walkOf[iColumn].face);
             if (jFace != NO_FACE) {
-              FaceNodes(fine_grid, iElem, jFace, faceAhead);
+              FaceNodes(fineGrid, iElem, jFace, faceAhead);
               if (faceAhead.size() == width) {
                 size_t nFree = 0, nHalo = 0;
                 for (auto jPoint : faceAhead) {
                   if (admissible(jPoint))
                     nFree++;
-                  else if (!fine_grid->nodes->GetDomain(jPoint) && (haloSlot[jPoint] >= 0) &&
-                           (haloClaim[jPoint] == NO_COLUMN))
+                  else if (!fineGrid->nodes->GetDomain(jPoint) && (haloSlot[jPoint] >= 0) &&
+                           (haloClaim[jPoint] == noColumn))
                     nHalo++;
                 }
 
@@ -2066,10 +2061,10 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
                 std::array<su2double, MAXNDIM> step{};
                 for (auto jPoint : faceAhead)
                   for (unsigned short d = 0; d < nDim; ++d)
-                    step[d] += fine_grid->nodes->GetCoord(jPoint, d) / su2double(width);
+                    step[d] += fineGrid->nodes->GetCoord(jPoint, d) / su2double(width);
                 for (auto iPoint : layer[iColumn])
                   for (unsigned short d = 0; d < nDim; ++d)
-                    step[d] -= fine_grid->nodes->GetCoord(iPoint, d) / su2double(width);
+                    step[d] -= fineGrid->nodes->GetCoord(iPoint, d) / su2double(width);
                 const su2double len = GeometryToolbox::Norm(nDim, step.data());
                 if (len > 0.0)
                   for (unsigned short d = 0; d < nDim; ++d) step[d] /= len;
@@ -2077,10 +2072,10 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
                 if (nFree == width) {
                   candidates = faceAhead;
                   stepDir.assign(width, step);
-                  const auto jElem = fine_grid->elem[iElem]->GetNeighbor_Elements(jFace);
+                  const auto jElem = fineGrid->elem[iElem]->GetNeighborElements(jFace);
                   walkOf[iColumn] = {NO_ELEM, NO_FACE};
                   if (jElem >= 0) {
-                    const auto kFace = LocalFace(fine_grid, jElem, faceAhead, faceScratch);
+                    const auto kFace = LocalFace(fineGrid, jElem, faceAhead, faceScratch);
                     if (kFace != NO_FACE) walkOf[iColumn] = {static_cast<unsigned long>(jElem), kFace};
                   }
                   walked = true;
@@ -2103,15 +2098,15 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
 
               /*--- Where this node goes is decided before whether it may: the neighbour that best
                *    carries on the way it was travelling, and only that one is then tested. ---*/
-              auto best = NO_COLUMN;
+              auto best = noColumn;
               su2double bestAlign = -2.0;
               std::array<su2double, MAXNDIM> bestStep{};
 
-              for (auto iNeigh = 0u; iNeigh < fine_grid->nodes->GetnPoint(iPoint); ++iNeigh) {
-                const auto jPoint = fine_grid->nodes->GetPoint(iPoint, iNeigh);
+              for (auto iNeigh = 0u; iNeigh < fineGrid->nodes->GetnPoint(iPoint); ++iNeigh) {
+                const auto jPoint = fineGrid->nodes->GetPoint(iPoint, iNeigh);
 
                 su2double step[MAXNDIM] = {0.0};
-                GeometryToolbox::Distance(nDim, fine_grid->nodes->GetCoord(jPoint), fine_grid->nodes->GetCoord(iPoint),
+                GeometryToolbox::Distance(nDim, fineGrid->nodes->GetCoord(jPoint), fineGrid->nodes->GetCoord(iPoint),
                                           step);
                 const su2double len = GeometryToolbox::Norm(nDim, step);
                 if (len <= 0.0) continue;
@@ -2125,13 +2120,12 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
                 }
               }
 
-              if (best == NO_COLUMN) continue;
+              if (best == noColumn) continue;
 
               if (admissible(best)) {
                 candidates.push_back(best);
                 stepDir.push_back(bestStep);
-              } else if (!fine_grid->nodes->GetDomain(best) && (haloSlot[best] >= 0) &&
-                         (haloClaim[best] == NO_COLUMN)) {
+              } else if (!fineGrid->nodes->GetDomain(best) && (haloSlot[best] >= 0) && (haloClaim[best] == noColumn)) {
                 haloWanted.push_back(best);
                 haloStep.push_back(bestStep);
               }
@@ -2196,11 +2190,11 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
 
       /*--- Every rank reaches this exchange and the collective that follows it. ---*/
       for (const auto& hp : handPairs) {
-        SU2_MPI::Sendrecv(tagOut.data() + hp.offR, hp.nVertexR, MPI_UNSIGNED_LONG, hp.receive_from, 0,
-                          tagIn.data() + hp.offS, hp.nVertexS, MPI_UNSIGNED_LONG, hp.send_to, 0, SU2_MPI::GetComm(),
+        SU2_MPI::Sendrecv(tagOut.data() + hp.offR, hp.nVertexR, MPI_UNSIGNED_LONG, hp.receiveFrom, 0,
+                          tagIn.data() + hp.offS, hp.nVertexS, MPI_UNSIGNED_LONG, hp.sendTo, 0, SU2_MPI::GetComm(),
                           MPI_STATUS_IGNORE);
-        CPassiveMPI::Sendrecv(dirOut.data() + hp.offR * nDim, hp.nVertexR * nDim, MPI_DOUBLE, hp.receive_from, 1,
-                              dirIn.data() + hp.offS * nDim, hp.nVertexS * nDim, MPI_DOUBLE, hp.send_to, 1,
+        CPassiveMPI::Sendrecv(dirOut.data() + hp.offR * nDim, hp.nVertexR * nDim, MPI_DOUBLE, hp.receiveFrom, 1,
+                              dirIn.data() + hp.offS * nDim, hp.nVertexS * nDim, MPI_DOUBLE, hp.sendTo, 1,
                               SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
       }
 
@@ -2212,7 +2206,7 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
         for (auto iVertex = 0ul; iVertex < hp.nVertexS; iVertex++) {
           const auto tag = tagIn[hp.offS + iVertex];
           if (tag != 0)
-            adopted[{iPair, tag}].push_back({fine_grid->vertex[hp.markerS][iVertex]->GetNode(), hp.offS + iVertex});
+            adopted[{iPair, tag}].push_back({fineGrid->vertex[hp.markerS][iVertex]->GetNode(), hp.offS + iVertex});
         }
       }
 
@@ -2250,26 +2244,26 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
         /*--- Pick the strip up again on this side: of the two elements holding the arriving face,
          *    the column enters the one ahead of it. ---*/
         CWalkState state{NO_ELEM, NO_FACE};
-        if (HasElements(fine_grid)) {
+        if (HasElements(fineGrid)) {
           faceAhead = group;
           std::sort(faceAhead.begin(), faceAhead.end());
           su2double faceCentre[MAXNDIM] = {0.0};
           for (auto iPoint : faceAhead)
             for (unsigned short d = 0; d < nDim; ++d)
-              faceCentre[d] += fine_grid->nodes->GetCoord(iPoint, d) / su2double(faceAhead.size());
+              faceCentre[d] += fineGrid->nodes->GetCoord(iPoint, d) / su2double(faceAhead.size());
 
-          for (auto iElem = 0u; iElem < fine_grid->nodes->GetnElem(faceAhead.front()); ++iElem) {
-            const auto jElem = fine_grid->nodes->GetElem(faceAhead.front(), iElem);
-            const auto jFace = LocalFace(fine_grid, jElem, faceAhead, faceScratch);
+          for (auto iElem = 0u; iElem < fineGrid->nodes->GetnElem(faceAhead.front()); ++iElem) {
+            const auto jElem = fineGrid->nodes->GetElem(faceAhead.front(), iElem);
+            const auto jFace = LocalFace(fineGrid, jElem, faceAhead, faceScratch);
             if (jFace == NO_FACE) continue;
-            if (OppositeFace(fine_grid->elem[jElem]->GetVTK_Type(), jFace) == NO_FACE) continue;
+            if (OppositeFace(fineGrid->elem[jElem]->GetVTKType(), jFace) == NO_FACE) continue;
 
-            const auto nNode = fine_grid->elem[jElem]->GetnNodes();
+            const auto nNode = fineGrid->elem[jElem]->GetnNodes();
             su2double ahead = 0.0;
             for (unsigned short d = 0; d < nDim; ++d) {
               su2double centre = 0.0;
               for (unsigned short k = 0; k < nNode; ++k)
-                centre += fine_grid->nodes->GetCoord(fine_grid->elem[jElem]->GetNode(k), d) / su2double(nNode);
+                centre += fineGrid->nodes->GetCoord(fineGrid->elem[jElem]->GetNode(k), d) / su2double(nNode);
               ahead += (centre - faceCentre[d]) * inheritedDir.front()[d];
             }
             if (ahead > 0.0) {
@@ -2301,7 +2295,7 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
       std::fill(tagIn.begin(), tagIn.end(), 0);
       std::fill(dirOut.begin(), dirOut.end(), 0.0);
       std::fill(dirIn.begin(), dirIn.end(), 0.0);
-      std::fill(haloClaim.begin(), haloClaim.end(), NO_COLUMN);
+      std::fill(haloClaim.begin(), haloClaim.end(), noColumn);
 
       unsigned long nAdoptedGlobal = 0;
       SU2_MPI::Allreduce(&nAdopted, &nAdoptedGlobal, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
@@ -2314,18 +2308,18 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
   vector<vector<vector<unsigned long>>> byLayer(nColumn);
   for (auto iPoint = 0ul; iPoint < nPointFine; ++iPoint) {
     const auto iColumn = columnOf[iPoint];
-    if (iColumn == NO_COLUMN) continue;
+    if (iColumn == noColumn) continue;
     if (byLayer[iColumn].size() <= layerOf[iPoint]) byLayer[iColumn].resize(layerOf[iPoint] + 1);
     byLayer[iColumn][layerOf[iPoint]].push_back(iPoint);
   }
 
   auto emitGroup = [&](const vector<unsigned long>& group) {
-    nodes->SetChildren_CV(Index_CoarseCV, group);
+    nodes->SetChildrenCV(Index_CoarseCV, group);
     for (auto iPoint : group) {
-      fine_grid->nodes->SetParent_CV(iPoint, Index_CoarseCV);
-      if (fine_grid->nodes->GetAgglomerate_Indirect(iPoint)) nodes->SetAgglomerate_Indirect(Index_CoarseCV, true);
+      fineGrid->nodes->SetParentCV(iPoint, Index_CoarseCV);
+      if (fineGrid->nodes->GetAgglomerateIndirect(iPoint)) nodes->SetAgglomerateIndirect(Index_CoarseCV, true);
     }
-    nodes->SetnChildren_CV(Index_CoarseCV, static_cast<unsigned short>(group.size()));
+    nodes->SetnChildrenCV(Index_CoarseCV, static_cast<unsigned short>(group.size()));
     return Index_CoarseCV++;
   };
 
@@ -2348,7 +2342,7 @@ string CMultiGridGeometry::PaveAdvancingFronts(unsigned long& Index_CoarseCV, co
         const auto iPoint = stack.back();
         stack.pop_back();
         chunk.push_back(iPoint);
-        for (auto jPoint : fine_grid->nodes->GetPoints(iPoint)) {
+        for (auto jPoint : fineGrid->nodes->GetPoints(iPoint)) {
           if (!inSet[jPoint]) continue;
           if (chunk.size() + stack.size() >= static_cast<size_t>(maxAgglomSize)) break;
           inSet[jPoint] = 0;

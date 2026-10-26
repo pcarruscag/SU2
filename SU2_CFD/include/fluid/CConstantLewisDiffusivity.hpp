@@ -39,15 +39,15 @@ class CConstantLewisDiffusivity final : public CDiffusivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantLewisDiffusivity(su2double Lewis) : Lewis_(Lewis) {}
+  CConstantLewisDiffusivity(su2double valLewis) : lewis(valLewis) {}
 
   /*!
    * \brief Set diffusivity.
    */
-  void SetDiffusivity(su2double rho, su2double mu_lam, su2double cp, su2double kt) override {
-    diff_ = kt / (Lewis_ * rho * cp);
+  void SetDiffusivity(su2double rho, su2double muLam, su2double cp, su2double kt) override {
+    diff = kt / (lewis * rho * cp);
   }
 
  private:
-  const su2double Lewis_{1.0};
+  const su2double lewis{1.0};
 };

@@ -35,32 +35,32 @@
  */
 template<size_t nDim_, size_t nVar_>
 struct CCompressiblePrimitives {
-  static constexpr size_t nDim = nDim_;
-  static constexpr size_t nVar = nVar_;
-  VectorDbl<nVar> all;
-  FORCEINLINE Double& temperature() { return all(0); }
-  FORCEINLINE Double& pressure() { return all(nDim+1); }
-  FORCEINLINE Double& density() { return all(nDim+2); }
-  FORCEINLINE Double& enthalpy() { return all(nDim+3); }
-  FORCEINLINE Double& velocity(size_t iDim) { return all(iDim+1); }
-  FORCEINLINE const Double& temperature() const { return all(0); }
-  FORCEINLINE const Double& pressure() const { return all(nDim+1); }
-  FORCEINLINE const Double& density() const { return all(nDim+2); }
-  FORCEINLINE const Double& enthalpy() const { return all(nDim+3); }
-  FORCEINLINE const Double& velocity(size_t iDim) const { return all(iDim+1); }
-  FORCEINLINE const Double* velocity() const { return &velocity(0); }
+  static constexpr size_t N_DIM = nDim_;
+  static constexpr size_t N_VAR = nVar_;
+  VectorDbl<N_VAR> all;
+  FORCEINLINE Double& Temperature() { return all(0); }
+  FORCEINLINE Double& Pressure() { return all(N_DIM+1); }
+  FORCEINLINE Double& Density() { return all(N_DIM+2); }
+  FORCEINLINE Double& Enthalpy() { return all(N_DIM+3); }
+  FORCEINLINE Double& Velocity(size_t iDim) { return all(iDim+1); }
+  FORCEINLINE const Double& Temperature() const { return all(0); }
+  FORCEINLINE const Double& Pressure() const { return all(N_DIM+1); }
+  FORCEINLINE const Double& Density() const { return all(N_DIM+2); }
+  FORCEINLINE const Double& Enthalpy() const { return all(N_DIM+3); }
+  FORCEINLINE const Double& Velocity(size_t iDim) const { return all(iDim+1); }
+  FORCEINLINE const Double* Velocity() const { return &Velocity(0); }
 
   /*--- Un-reconstructed variables. ---*/
-  FORCEINLINE Double& speedSound() { return all(nDim+4); }
-  FORCEINLINE Double& laminarVisc() { return all(nDim+5); }
-  FORCEINLINE Double& eddyVisc() { return all(nDim+6); }
-  FORCEINLINE Double& thermalCond() { return all(nDim+7); }
-  FORCEINLINE Double& cp() { return all(nDim+8); }
-  FORCEINLINE const Double& speedSound() const { return all(nDim+4); }
-  FORCEINLINE const Double& laminarVisc() const { return all(nDim+5); }
-  FORCEINLINE const Double& eddyVisc() const { return all(nDim+6); }
-  FORCEINLINE const Double& thermalCond() const { return all(nDim+7); }
-  FORCEINLINE const Double& cp() const { return all(nDim+8); }
+  FORCEINLINE Double& SpeedSound() { return all(N_DIM+4); }
+  FORCEINLINE Double& LaminarVisc() { return all(N_DIM+5); }
+  FORCEINLINE Double& EddyVisc() { return all(N_DIM+6); }
+  FORCEINLINE Double& ThermalCond() { return all(N_DIM+7); }
+  FORCEINLINE Double& Cp() { return all(N_DIM+8); }
+  FORCEINLINE const Double& SpeedSound() const { return all(N_DIM+4); }
+  FORCEINLINE const Double& LaminarVisc() const { return all(N_DIM+5); }
+  FORCEINLINE const Double& EddyVisc() const { return all(N_DIM+6); }
+  FORCEINLINE const Double& ThermalCond() const { return all(N_DIM+7); }
+  FORCEINLINE const Double& Cp() const { return all(N_DIM+8); }
 };
 
 /*!
@@ -68,33 +68,33 @@ struct CCompressiblePrimitives {
  */
 template<size_t nDim_>
 struct CCompressibleConservatives {
-  static constexpr size_t nDim = nDim_;
-  static constexpr size_t nVar = nDim+2;
-  VectorDbl<nVar> all;
+  static constexpr size_t N_DIM = nDim_;
+  static constexpr size_t N_VAR = N_DIM+2;
+  VectorDbl<N_VAR> all;
 
-  FORCEINLINE Double& density() { return all(0); }
-  FORCEINLINE Double& rhoEnergy() { return all(nDim+1); }
-  FORCEINLINE Double& momentum(size_t iDim) { return all(iDim+1); }
-  FORCEINLINE const Double& density() const { return all(0); }
-  FORCEINLINE const Double& rhoEnergy() const { return all(nDim+1); }
-  FORCEINLINE const Double& momentum(size_t iDim) const { return all(iDim+1); }
+  FORCEINLINE Double& Density() { return all(0); }
+  FORCEINLINE Double& RhoEnergy() { return all(N_DIM+1); }
+  FORCEINLINE Double& Momentum(size_t iDim) { return all(iDim+1); }
+  FORCEINLINE const Double& Density() const { return all(0); }
+  FORCEINLINE const Double& RhoEnergy() const { return all(N_DIM+1); }
+  FORCEINLINE const Double& Momentum(size_t iDim) const { return all(iDim+1); }
 
-  FORCEINLINE Double energy() const { return rhoEnergy() / density(); }
-  FORCEINLINE const Double* momentum() const { return &momentum(0); }
+  FORCEINLINE Double Energy() const { return RhoEnergy() / Density(); }
+  FORCEINLINE const Double* Momentum() const { return &Momentum(0); }
 };
 
 /*!
  * \brief Primitive to conservative conversion.
  */
 template<size_t nDim, size_t N>
-FORCEINLINE CCompressibleConservatives<nDim> compressibleConservatives(const CCompressiblePrimitives<nDim,N>& V) {
-  CCompressibleConservatives<nDim> U;
-  U.density() = V.density();
+FORCEINLINE CCompressibleConservatives<nDim> CompressibleConservatives(const CCompressiblePrimitives<nDim,N>& v) {
+  CCompressibleConservatives<nDim> u;
+  u.Density() = v.Density();
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    U.momentum(iDim) = V.density() * V.velocity(iDim);
+    u.Momentum(iDim) = v.Density() * v.Velocity(iDim);
   }
-  U.rhoEnergy() = V.density() * V.enthalpy() - V.pressure();
-  return U;
+  u.RhoEnergy() = v.Density() * v.Enthalpy() - v.Pressure();
+  return u;
 }
 
 /*!
@@ -113,18 +113,18 @@ struct CRoeVariables {
  * \brief Compute Roe-averaged variables from pair of primitive variables.
  */
 template<size_t nDim, class PrimVarType>
-FORCEINLINE CRoeVariables<nDim> roeAveragedVariables(const Double& gamma,
-                                                     const CPair<PrimVarType>& V,
+FORCEINLINE CRoeVariables<nDim> RoeAveragedVariables(const Double& gamma,
+                                                     const CPair<PrimVarType>& v,
                                                      const VectorDbl<nDim>& normal) {
   CRoeVariables<nDim> roeAvg;
-  Double R = sqrt(V.j.density() / V.i.density());
-  Double D = 1 / (R+1);
-  roeAvg.density = R * V.i.density();
+  Double r = sqrt(v.j.Density() / v.i.Density());
+  Double d = 1 / (r+1);
+  roeAvg.density = r * v.i.Density();
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    roeAvg.velocity(iDim) = (R*V.j.velocity(iDim) + V.i.velocity(iDim)) * D;
+    roeAvg.velocity(iDim) = (r*v.j.Velocity(iDim) + v.i.Velocity(iDim)) * d;
   }
-  roeAvg.enthalpy = (R*V.j.enthalpy() + V.i.enthalpy()) * D;
-  roeAvg.speedSound = sqrt((gamma-1) * (roeAvg.enthalpy - 0.5*squaredNorm(roeAvg.velocity)));
-  roeAvg.projVel = dot(roeAvg.velocity, normal);
+  roeAvg.enthalpy = (r*v.j.Enthalpy() + v.i.Enthalpy()) * d;
+  roeAvg.speedSound = sqrt((gamma-1) * (roeAvg.enthalpy - 0.5*SquaredNorm(roeAvg.velocity)));
+  roeAvg.projVel = Dot(roeAvg.velocity, normal);
   return roeAvg;
 }

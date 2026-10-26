@@ -30,199 +30,199 @@
 
 void CFluidIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                  CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                 CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                 CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                                 CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                 CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
-  unsigned long TimeIter = config[val_iZone]->GetTimeIter();
+  unsigned long timeIter = config[iZone]->GetTimeIter();
 
-  bool fsi = config[val_iZone]->GetFSI_Simulation();
-  unsigned long OuterIter = config[val_iZone]->GetOuterIter();
+  bool fsi = config[iZone]->GetFSISimulation();
+  unsigned long outerIter = config[iZone]->GetOuterIter();
 
   /*--- Set the initial condition for FSI problems with subiterations ---*/
   /*--- This is done only in the first block subiteration.---*/
   /*--- From then on, the solver reuses the partially converged solution obtained in the previous subiteration ---*/
-  if (fsi && !config[val_iZone]->GetDiscrete_Adjoint() && (OuterIter == 0)) {
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->SetInitialCondition(
-        geometry[val_iZone][val_iInst], solver[val_iZone][val_iInst], config[val_iZone], TimeIter);
+  if (fsi && !config[iZone]->GetDiscreteAdjoint() && (outerIter == 0)) {
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->SetInitialCondition(
+        geometry[iZone][iInst], solver[iZone][iInst], config[iZone], timeIter);
   }
 
   /*--- Apply a Wind Gust ---*/
 
-  if (config[val_iZone]->GetWind_Gust()) {
-    SetWind_GustField(config[val_iZone], geometry[val_iZone][val_iInst], solver[val_iZone][val_iInst]);
+  if (config[iZone]->GetWindGust()) {
+    SetWindGustField(config[iZone], geometry[iZone][iInst], solver[iZone][iInst]);
   }
 }
 
 void CFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                               CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                              CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                              CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
-  const bool unsteady = (config[val_iZone]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                        (config[val_iZone]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
-  const bool frozen_visc = (config[val_iZone]->GetContinuous_Adjoint() && config[val_iZone]->GetFrozen_Visc_Cont()) ||
-                           (config[val_iZone]->GetDiscrete_Adjoint() && config[val_iZone]->GetFrozen_Visc_Disc());
-  const bool disc_adj = (config[val_iZone]->GetDiscrete_Adjoint());
+  const bool unsteady = (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                        (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+  const bool frozenVisc = (config[iZone]->GetContinuousAdjoint() && config[iZone]->GetFrozenViscCont()) ||
+                           (config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc());
+  const bool discAdj = (config[iZone]->GetDiscreteAdjoint());
 
   /*--- Setting up iteration values depending on if this is a
    steady or an unsteady simulation */
 
-  const auto InnerIter = config[val_iZone]->GetInnerIter();
-  const auto TimeIter = config[val_iZone]->GetTimeIter();
+  const auto innerIter = config[iZone]->GetInnerIter();
+  const auto timeIter = config[iZone]->GetTimeIter();
 
   /*--- Update global parameters ---*/
 
-  const auto main_solver = config[val_iZone]->GetKind_Solver();
-  config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_FLOW_SYS);
+  const auto mainSolver = config[iZone]->GetKindSolver();
+  config[iZone]->SetGlobalParam(mainSolver, RUNTIME_FLOW_SYS);
 
   /*--- Solve the Euler, Navier-Stokes or Reynolds-averaged Navier-Stokes (RANS) equations (one iteration) ---*/
 
-  integration[val_iZone][val_iInst][FLOW_SOL]->MultiGrid_Iteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS,
-                                                                   val_iZone, val_iInst);
+  integration[iZone][iInst][FLOW_SOL]->MultiGridIteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS,
+                                                                   iZone, iInst);
 
   /*--- Whether the Full-MG startup is still ramping the finest grid's CFL. ---*/
 
-  const bool fmg_cfl_ramp = integration[val_iZone][val_iInst][FLOW_SOL]->GetFullMG_CFLRamp();
+  const bool fmgCflRamp = integration[iZone][iInst][FLOW_SOL]->GetFullMGCFLRamp();
 
   /*--- If the flow integration is not fully coupled, run the various single grid integrations. ---*/
-  CommonAuxiliarySolvers(integration, geometry, solver, numerics, config, val_iZone, val_iInst, main_solver, frozen_visc);
+  CommonAuxiliarySolvers(integration, geometry, solver, numerics, config, iZone, iInst, mainSolver, frozenVisc);
 
   /*--- Adapt the CFL number using an exponential progression with under-relaxation approach.
         The Full-MG startup owns the CFL while it ramps, so leave it alone until then. ---*/
   SU2_OMP_PARALLEL
-  if (!disc_adj && config[val_iZone]->GetFinestMesh() == MESH_0 && !fmg_cfl_ramp) {
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->AdaptCFLNumber(geometry[val_iZone][val_iInst],
-                                                                   solver[val_iZone][val_iInst], config[val_iZone]);
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->IdentifySolutionOutliers(config[val_iZone], InnerIter);
+  if (!discAdj && config[iZone]->GetFinestMesh() == MESH_0 && !fmgCflRamp) {
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->AdaptCFLNumber(geometry[iZone][iInst],
+                                                                   solver[iZone][iInst], config[iZone]);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->IdentifySolutionOutliers(config[iZone], innerIter);
   }
   END_SU2_OMP_PARALLEL
 
   /*--- Call Dynamic mesh update if AEROELASTIC motion was specified ---*/
 
-  if ((config[val_iZone]->GetGrid_Movement()) && (config[val_iZone]->GetAeroelastic_Simulation()) && unsteady) {
-    SetGrid_Movement(geometry[val_iZone][val_iInst], surface_movement[val_iZone], grid_movement[val_iZone][val_iInst],
-                     solver[val_iZone][val_iInst], config[val_iZone], InnerIter, TimeIter);
+  if ((config[iZone]->GetGridMovement()) && (config[iZone]->GetAeroelasticSimulation()) && unsteady) {
+    SetGridMovement(geometry[iZone][iInst], surfaceMovement[iZone], gridMovement[iZone][iInst],
+                     solver[iZone][iInst], config[iZone], innerIter, timeIter);
 
     /*--- Apply a Wind Gust ---*/
 
-    if (config[val_iZone]->GetWind_Gust()) {
-      if (InnerIter % config[val_iZone]->GetAeroelasticIter() == 0 && InnerIter != 0)
-        SetWind_GustField(config[val_iZone], geometry[val_iZone][val_iInst], solver[val_iZone][val_iInst]);
+    if (config[iZone]->GetWindGust()) {
+      if (innerIter % config[iZone]->GetAeroelasticIter() == 0 && innerIter != 0)
+        SetWindGustField(config[iZone], geometry[iZone][iInst], solver[iZone][iInst]);
     }
   }
 }
 
 void CFluidIteration::CommonAuxiliarySolvers(CIntegration**** integration, CGeometry**** geometry,
                               CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              unsigned short val_iZone, unsigned short val_iInst, MAIN_SOLVER main_solver, bool frozen_visc) {
+                              unsigned short iZone, unsigned short iInst, MainSolver mainSolver, bool frozenVisc) {
 
 
-  if (config[val_iZone]->GetKind_Turb_Model() != TURB_MODEL::NONE && !frozen_visc) {
+  if (config[iZone]->GetKindTurbModel() != TurbModel::NONE && !frozenVisc) {
 
     /*--- Solve transition model ---*/
 
-    if (config[val_iZone]->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM) {
-      config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_TRANS_SYS);
-      integration[val_iZone][val_iInst][TRANS_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                         RUNTIME_TRANS_SYS, val_iZone, val_iInst);
+    if (config[iZone]->GetKindTransModel() == TurbTransModel::LM) {
+      config[iZone]->SetGlobalParam(mainSolver, RUNTIME_TRANS_SYS);
+      integration[iZone][iInst][TRANS_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                         RUNTIME_TRANS_SYS, iZone, iInst);
     }
 
     /*--- Solve the turbulence model ---*/
 
-    config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_TURB_SYS);
-    integration[val_iZone][val_iInst][TURB_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                      RUNTIME_TURB_SYS, val_iZone, val_iInst);
+    config[iZone]->SetGlobalParam(mainSolver, RUNTIME_TURB_SYS);
+    integration[iZone][iInst][TURB_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                      RUNTIME_TURB_SYS, iZone, iInst);
   }
 
-  if (config[val_iZone]->GetKind_Species_Model() != SPECIES_MODEL::NONE) {
-    config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_SPECIES_SYS);
-    integration[val_iZone][val_iInst][SPECIES_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                         RUNTIME_SPECIES_SYS, val_iZone, val_iInst);
+  if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+    config[iZone]->SetGlobalParam(mainSolver, RUNTIME_SPECIES_SYS);
+    integration[iZone][iInst][SPECIES_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                         RUNTIME_SPECIES_SYS, iZone, iInst);
 
     // This only applies if mixture properties are used. But this also doesn't hurt if done w/out mixture properties.
     // In case of turbulence, the Turb-Post computes the correct eddy viscosity based on mixture-density and
     // mixture lam-visc. In order to get the correct mixture properties, based on the just updated mass-fractions, the
     // Flow-Pre has to be called upfront. The updated eddy-visc are copied into the flow-solver Primitive in another
     // Flow-Pre call which is done at the start of the next iteration.
-    if (config[val_iZone]->GetKind_Turb_Model() != TURB_MODEL::NONE) {
-      solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->Preprocessing(geometry[val_iZone][val_iInst][MESH_0], solver[val_iZone][val_iInst][MESH_0], config[val_iZone], MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
-      solver[val_iZone][val_iInst][MESH_0][TURB_SOL]->Postprocessing(geometry[val_iZone][val_iInst][MESH_0], solver[val_iZone][val_iInst][MESH_0], config[val_iZone], MESH_0);
+    if (config[iZone]->GetKindTurbModel() != TurbModel::NONE) {
+      solver[iZone][iInst][MESH_0][FLOW_SOL]->Preprocessing(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone], MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
+      solver[iZone][iInst][MESH_0][TURB_SOL]->Postprocessing(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone], MESH_0);
     }
   }
 
-  if (config[val_iZone]->GetWeakly_Coupled_Heat()) {
-    config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_HEAT_SYS);
-    integration[val_iZone][val_iInst][HEAT_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                      RUNTIME_HEAT_SYS, val_iZone, val_iInst);
+  if (config[iZone]->GetWeaklyCoupledHeat()) {
+    config[iZone]->SetGlobalParam(mainSolver, RUNTIME_HEAT_SYS);
+    integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                      RUNTIME_HEAT_SYS, iZone, iInst);
   }
 
   /*--- Incorporate a weakly-coupled radiation model to the analysis ---*/
-  if (config[val_iZone]->AddRadiation()) {
-    config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_RADIATION_SYS);
-    integration[val_iZone][val_iInst][RAD_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                     RUNTIME_RADIATION_SYS, val_iZone, val_iInst);
+  if (config[iZone]->AddRadiation()) {
+    config[iZone]->SetGlobalParam(mainSolver, RUNTIME_RADIATION_SYS);
+    integration[iZone][iInst][RAD_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                     RUNTIME_RADIATION_SYS, iZone, iInst);
   }
   
 }
 
 void CFluidIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                             CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                             unsigned short val_iInst) {
+                             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                             unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Dual time stepping strategy ---*/
 
-  if ((config[val_iZone]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-      (config[val_iZone]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)) {
+  if ((config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+      (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) {
     /*--- Update dual time solver on all mesh levels ---*/
 
-    for (unsigned short iMesh = 0; iMesh <= config[val_iZone]->GetnMGLevels(); iMesh++) {
-      integration[val_iZone][val_iInst][FLOW_SOL]->SetDualTime_Solver(geometry[val_iZone][val_iInst][iMesh],
-                                                                      solver[val_iZone][val_iInst][iMesh][FLOW_SOL],
-                                                                      config[val_iZone], iMesh);
+    for (unsigned short iMesh = 0; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
+      integration[iZone][iInst][FLOW_SOL]->SetDualTimeSolver(geometry[iZone][iInst][iMesh],
+                                                                      solver[iZone][iInst][iMesh][FLOW_SOL],
+                                                                      config[iZone], iMesh);
 
-      integration[val_iZone][val_iInst][FLOW_SOL]->SetDualTime_Geometry(geometry[val_iZone][val_iInst][iMesh],
-                                                                        solver[val_iZone][val_iInst][iMesh][MESH_SOL],
-                                                                        config[val_iZone], iMesh);
+      integration[iZone][iInst][FLOW_SOL]->SetDualTimeGeometry(geometry[iZone][iInst][iMesh],
+                                                                        solver[iZone][iInst][iMesh][MESH_SOL],
+                                                                        config[iZone], iMesh);
     }
 
-    SetDualTime_Aeroelastic(config[val_iZone]);
+    SetDualTimeAeroelastic(config[iZone]);
 
     /*--- Update dual time solver for the turbulence model ---*/
 
-    if ((config[val_iZone]->GetKind_Solver() == MAIN_SOLVER::RANS) || (config[val_iZone]->GetKind_Solver() == MAIN_SOLVER::DISC_ADJ_RANS) ||
-        (config[val_iZone]->GetKind_Solver() == MAIN_SOLVER::INC_RANS) ||
-        (config[val_iZone]->GetKind_Solver() == MAIN_SOLVER::DISC_ADJ_INC_RANS)) {
-      integration[val_iZone][val_iInst][TURB_SOL]->SetDualTime_Solver(geometry[val_iZone][val_iInst][MESH_0],
-                                                                      solver[val_iZone][val_iInst][MESH_0][TURB_SOL],
-                                                                      config[val_iZone], MESH_0);
+    if ((config[iZone]->GetKindSolver() == MainSolver::RANS) || (config[iZone]->GetKindSolver() == MainSolver::DISC_ADJ_RANS) ||
+        (config[iZone]->GetKindSolver() == MainSolver::INC_RANS) ||
+        (config[iZone]->GetKindSolver() == MainSolver::DISC_ADJ_INC_RANS)) {
+      integration[iZone][iInst][TURB_SOL]->SetDualTimeSolver(geometry[iZone][iInst][MESH_0],
+                                                                      solver[iZone][iInst][MESH_0][TURB_SOL],
+                                                                      config[iZone], MESH_0);
     }
 
     /*--- Update dual time solver for the transition model ---*/
 
-    if (config[val_iZone]->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM) {
-      integration[val_iZone][val_iInst][TRANS_SOL]->SetDualTime_Solver(geometry[val_iZone][val_iInst][MESH_0],
-                                                                       solver[val_iZone][val_iInst][MESH_0][TRANS_SOL],
-                                                                       config[val_iZone], MESH_0);
+    if (config[iZone]->GetKindTransModel() == TurbTransModel::LM) {
+      integration[iZone][iInst][TRANS_SOL]->SetDualTimeSolver(geometry[iZone][iInst][MESH_0],
+                                                                       solver[iZone][iInst][MESH_0][TRANS_SOL],
+                                                                       config[iZone], MESH_0);
     }
 
     /*--- Update dual time solver for the weakly coupled energy equation ---*/
 
-    if (config[val_iZone]->GetWeakly_Coupled_Heat()) {
-      integration[val_iZone][val_iInst][HEAT_SOL]->SetDualTime_Solver(geometry[val_iZone][val_iInst][MESH_0],
-                                                                      solver[val_iZone][val_iInst][MESH_0][HEAT_SOL],
-                                                                      config[val_iZone], MESH_0);
+    if (config[iZone]->GetWeaklyCoupledHeat()) {
+      integration[iZone][iInst][HEAT_SOL]->SetDualTimeSolver(geometry[iZone][iInst][MESH_0],
+                                                                      solver[iZone][iInst][MESH_0][HEAT_SOL],
+                                                                      config[iZone], MESH_0);
     }
 
     /*--- Update dual time solver for species transport equations (including flamelet) ---*/
 
-    if (config[val_iZone]->GetKind_Species_Model() != SPECIES_MODEL::NONE) {
-      integration[val_iZone][val_iInst][SPECIES_SOL]->SetDualTime_Solver(geometry[val_iZone][val_iInst][MESH_0],
-                                                                      solver[val_iZone][val_iInst][MESH_0][SPECIES_SOL],
-                                                                      config[val_iZone], MESH_0);
+    if (config[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+      integration[iZone][iInst][SPECIES_SOL]->SetDualTimeSolver(geometry[iZone][iInst][MESH_0],
+                                                                      solver[iZone][iInst][MESH_0][SPECIES_SOL],
+                                                                      config[iZone], MESH_0);
     }
 
   }
@@ -230,97 +230,97 @@ void CFluidIteration::Update(COutput* output, CIntegration**** integration, CGeo
 
 bool CFluidIteration::Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                               CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                              CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                              CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
-  StopTime = SU2_MPI::Wtime();
-  UsedTime = StopTime - StartTime;
+  stopTime = SU2_MPI::Wtime();
+  usedTime = stopTime - startTime;
 
   /*--- Turbomachinery Specific Montior ---*/
   if (config[ZONE_0]->GetBoolTurbomachinery()){
-    if (val_iZone == config[ZONE_0]->GetnZone()-1) {
+    if (iZone == config[ZONE_0]->GetnZone()-1) {
       ComputeTurboPerformance(solver, geometry, config);
-      auto TurbomachineryBladePerformances = GetBladesPerformanceVector(solver, config[val_iZone]->GetnZone());
+      auto turbomachineryBladePerformances = GetBladesPerformanceVector(solver, config[iZone]->GetnZone());
 
-      output->SetHistoryOutput(geometry, solver, config, TurbomachineryStagePerformance, TurbomachineryBladePerformances,
-            val_iZone, config[val_iZone]->GetTimeIter(), config[val_iZone]->GetOuterIter(),
-            config[val_iZone]->GetInnerIter(), val_iInst);
+      output->SetHistoryOutput(geometry, solver, config, turbomachineryStagePerformance, turbomachineryBladePerformances,
+            iZone, config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(),
+            config[iZone]->GetInnerIter(), iInst);
     }
     /*--- Update ramps, grid first then outlet boundary ---*/
-    if (config[val_iZone]->GetRampMotionFrame())
-      UpdateRamps(geometry, config, config[val_iZone]->GetInnerIter(), val_iZone, RAMP_TYPE::GRID);
+    if (config[iZone]->GetRampMotionFrame())
+      UpdateRamps(geometry, config, config[iZone]->GetInnerIter(), iZone, RampType::GRID);
   }
 
   // Outside turbo scope as Riemann boundaries can be ramped (pressure only)
-  if (config[val_iZone]->GetRampOutflow())
-      UpdateRamps(geometry, config, config[val_iZone]->GetInnerIter(), val_iZone, RAMP_TYPE::BOUNDARY);
+  if (config[iZone]->GetRampOutflow())
+      UpdateRamps(geometry, config, config[iZone]->GetInnerIter(), iZone, RampType::BOUNDARY);
 
-  if (config[val_iZone]->GetMUSCLRamp())
-    UpdateRamps(geometry, config, config[val_iZone]->GetInnerIter(), val_iZone, RAMP_TYPE::MUSCL);
+  if (config[iZone]->GetMUSCLRamp())
+    UpdateRamps(geometry, config, config[iZone]->GetInnerIter(), iZone, RampType::MUSCL);
 
   /*--- During Full-MG startup FinestMesh > 0: read residuals from the active (coarse) level. ---*/
-  const unsigned short finestMesh = config[val_iZone]->GetFinestMesh();
+  const unsigned short finestMesh = config[iZone]->GetFinestMesh();
 
   /*--- The startup has just handed over to the finest grid, so restart the convergence history:
    *    everything in it up to now was measured on a coarser mesh. ---*/
 
-  if ((config[val_iZone]->GetMGCycle() == MG_CYCLE::FULL) && (finestMesh == MESH_0) &&
-      (config[val_iZone]->GetInnerIter() ==
-       integration[val_iZone][val_iInst][FLOW_SOL]->GetLevelStartIter())) {
-    output->ResetConvergenceMonitoring(config[val_iZone]->GetInnerIter());
+  if ((config[iZone]->GetMGCycle() == MgCycle::FULL) && (finestMesh == MESH_0) &&
+      (config[iZone]->GetInnerIter() ==
+       integration[iZone][iInst][FLOW_SOL]->GetLevelStartIter())) {
+    output->ResetConvergenceMonitoring(config[iZone]->GetInnerIter());
   }
 
-  output->SetHistoryOutput(geometry[val_iZone][val_iInst][finestMesh], solver[val_iZone][val_iInst][finestMesh],
-                           config[val_iZone], config[val_iZone]->GetTimeIter(), config[val_iZone]->GetOuterIter(),
-                           config[val_iZone]->GetInnerIter());
+  output->SetHistoryOutput(geometry[iZone][iInst][finestMesh], solver[iZone][iInst][finestMesh],
+                           config[iZone], config[iZone]->GetTimeIter(), config[iZone]->GetOuterIter(),
+                           config[iZone]->GetInnerIter());
 
-  auto StopCalc = output->GetConvergence();
+  auto stopCalc = output->GetConvergence();
 
   /*--- Never stop before the fine mesh is active. ---*/
-  if (finestMesh != MESH_0) StopCalc = false;
+  if (finestMesh != MESH_0) stopCalc = false;
 
   /*--- The history fields were just written from the active level, feed them to the startup. ---*/
-  if (config[val_iZone]->GetMGCycle() == MG_CYCLE::FULL && finestMesh != MESH_0) {
-    integration[val_iZone][val_iInst][FLOW_SOL]->MonitorFullMG_Startup(output->GetResidualConvFields(),
-                                                                      config[val_iZone]);
+  if (config[iZone]->GetMGCycle() == MgCycle::FULL && finestMesh != MESH_0) {
+    integration[iZone][iInst][FLOW_SOL]->MonitorFullMGStartup(output->GetResidualConvFields(),
+                                                                      config[iZone]);
   }
 
   /* --- Checking convergence of Fixed CL mode to target CL, and perform finite differencing if needed  --*/
 
-  if (config[val_iZone]->GetFixed_CL_Mode()) {
-    StopCalc = MonitorFixed_CL(output, geometry[val_iZone][INST_0][MESH_0], solver[val_iZone][INST_0][MESH_0],
-                               config[val_iZone]);
+  if (config[iZone]->GetFixedCLMode()) {
+    stopCalc = MonitorFixedCL(output, geometry[iZone][INST_0][MESH_0], solver[iZone][INST_0][MESH_0],
+                               config[iZone]);
   }
 
-  return StopCalc;
+  return stopCalc;
 }
 
-void CFluidIteration::UpdateRamps(CGeometry**** geometry_container, CConfig** config_container, unsigned long iter, unsigned short iZone, RAMP_TYPE ramp_flag) {
+void CFluidIteration::UpdateRamps(CGeometry**** geometryContainer, CConfig** configContainer, unsigned long iter, unsigned short iZone, RampType rampFlag) {
   SU2_ZONE_SCOPED
   /*--- Generic function for handling ramps ---*/
   // Grid updates (i.e. rotation/translation) handled seperately to boundary (i.e. pressure/mass flow) updates
-  auto* config = config_container[iZone];
-  auto* geometry = geometry_container[iZone][INST_0][ZONE_0];
+  auto* config = configContainer[iZone];
+  auto* geometry = geometryContainer[iZone][INST_0][ZONE_0];
 
   std::string msg = "\nUpdated rotating frame grid velocities for zone ";
-  if (ramp_flag == RAMP_TYPE::GRID && config->GetKind_GridMovement() == ENUM_GRIDMOVEMENT::STEADY_TRANSLATION)
+  if (rampFlag == RampType::GRID && config->GetKindGridMovement() == EnumGridmovement::STEADY_TRANSLATION)
     msg = "\nUpdated translation frame grid velocities for zone ";
 
-  if (config_container[ZONE_0]->GetMultizone_Problem())
-    iter = config_container[ZONE_0]->GetOuterIter();
+  if (configContainer[ZONE_0]->GetMultizoneProblem())
+    iter = configContainer[ZONE_0]->GetOuterIter();
 
   /*-- Update grid velocities (ROTATING_FRAME, STEADY_TRANSLATION)*/
-  if (ramp_flag == RAMP_TYPE::GRID && config->GetGrid_Movement()) {
-    const auto ini_vel = config->GetRampCoeff(ramp_flag, RAMP_COEFF::INITIAL_VALUE);
-    const long unsigned rampFreq = SU2_TYPE::Int(config->GetRampCoeff(ramp_flag, RAMP_COEFF::UPDATE_FREQ));
-    const long unsigned finalRamp_Iter = SU2_TYPE::Int(config->GetRampCoeff(ramp_flag, RAMP_COEFF::FINAL_ITER));
+  if (rampFlag == RampType::GRID && config->GetGridMovement()) {
+    const auto iniVel = config->GetRampCoeff(rampFlag, RampCoeff::INITIAL_VALUE);
+    const long unsigned rampFreq = SU2_TYPE::Int(config->GetRampCoeff(rampFlag, RampCoeff::UPDATE_FREQ));
+    const long unsigned finalRampIter = SU2_TYPE::Int(config->GetRampCoeff(rampFlag, RampCoeff::FINAL_ITER));
 
-    // Two options needed as if finalRamp_Iter % rampFreq != 0 final value is not set correctly
-    if((iter % rampFreq == 0 && iter < finalRamp_Iter) || (iter == finalRamp_Iter)){
-      const auto final_vel =  config->GetFinalValue(ramp_flag);
-      if(fabs(final_vel) > 0.0) {
-        const auto vel = ini_vel + iter * (final_vel - ini_vel)/finalRamp_Iter;
+    // Two options needed as if finalRampIter % rampFreq != 0 final value is not set correctly
+    if((iter % rampFreq == 0 && iter < finalRampIter) || (iter == finalRampIter)){
+      const auto finalVel =  config->GetFinalValue(rampFlag);
+      if(fabs(finalVel) > 0.0) {
+        const auto vel = iniVel + iter * (finalVel - iniVel)/finalRampIter;
         config->SetRate(vel);
         if (rank == MASTER_NODE && iter > 0) cout << msg << iZone << ".\n";
         geometry->SetVelocity(config, true);
@@ -334,32 +334,32 @@ void CFluidIteration::UpdateRamps(CGeometry**** geometry_container, CConfig** co
   }
 
   // Boundary ramps (pressure/mass flow)
-  if (ramp_flag == RAMP_TYPE::BOUNDARY){
-    const auto outVal_ini = config->GetRampCoeff(ramp_flag, RAMP_COEFF::INITIAL_VALUE);
-    const long unsigned rampFreq = SU2_TYPE::Int(config->GetRampCoeff(ramp_flag, RAMP_COEFF::UPDATE_FREQ));
-    const long unsigned finalRamp_Iter = SU2_TYPE::Int(config->GetRampCoeff(ramp_flag, RAMP_COEFF::FINAL_ITER));
-    const auto outVal_final = config->GetFinalValue(ramp_flag);
+  if (rampFlag == RampType::BOUNDARY){
+    const auto outValIni = config->GetRampCoeff(rampFlag, RampCoeff::INITIAL_VALUE);
+    const long unsigned rampFreq = SU2_TYPE::Int(config->GetRampCoeff(rampFlag, RampCoeff::UPDATE_FREQ));
+    const long unsigned finalRampIter = SU2_TYPE::Int(config->GetRampCoeff(rampFlag, RampCoeff::FINAL_ITER));
+    const auto outValFinal = config->GetFinalValue(rampFlag);
 
-    if ((iter % rampFreq == 0 && iter < finalRamp_Iter) || (iter == finalRamp_Iter)) {
-      const su2double outVal = outVal_ini + iter * (outVal_final - outVal_ini) / finalRamp_Iter;
+    if ((iter % rampFreq == 0 && iter < finalRampIter) || (iter == finalRampIter)) {
+      const su2double outVal = outValIni + iter * (outValFinal - outValIni) / finalRampIter;
       if (rank == MASTER_NODE) config->SetMonitorValue(outVal);
 
-      for (auto iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-        const auto KindBC = config->GetMarker_All_KindBC(iMarker);
-        const auto Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        unsigned short KindBCOption;
-        switch (KindBC) {
+      for (auto iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+        const auto kindBC = config->GetMarkerAllKindBC(iMarker);
+        const auto markerTag = config->GetMarkerAllTagBound(iMarker);
+        unsigned short kindBCOption;
+        switch (kindBC) {
           case RIEMANN_BOUNDARY:
-            KindBCOption = config->GetKind_Data_Riemann(Marker_Tag);
-            if (KindBCOption == STATIC_PRESSURE || KindBCOption == RADIAL_EQUILIBRIUM) {
+            kindBCOption = config->GetKindDataRiemann(markerTag);
+            if (kindBCOption == STATIC_PRESSURE || kindBCOption == RADIAL_EQUILIBRIUM) {
               SU2_MPI::Error("Outlet pressure ramp only implemented for NRBC", CURRENT_FUNCTION);
             }
             break;
           case GILES_BOUNDARY:
-            KindBCOption = config->GetKind_Data_Giles(Marker_Tag);
-            if (KindBCOption == STATIC_PRESSURE || KindBCOption == STATIC_PRESSURE_1D ||
-                KindBCOption == RADIAL_EQUILIBRIUM || KindBCOption == MASS_FLOW_OUTLET) {
-              config->SetGiles_Var1(outVal, Marker_Tag);
+            kindBCOption = config->GetKindDataGiles(markerTag);
+            if (kindBCOption == STATIC_PRESSURE || kindBCOption == STATIC_PRESSURE_1D ||
+                kindBCOption == RADIAL_EQUILIBRIUM || kindBCOption == MASS_FLOW_OUTLET) {
+              config->SetGilesVar1(outVal, markerTag);
             }
             break;
         }
@@ -367,11 +367,11 @@ void CFluidIteration::UpdateRamps(CGeometry**** geometry_container, CConfig** co
     }
   }
 
-  if (ramp_flag == RAMP_TYPE::MUSCL) {
-    const auto RampMUSCLParam = config->GetMUSCLRampParam();
-    const long unsigned startIter = RampMUSCLParam.rampMUSCLCoeff[RAMP_COEFF::INITIAL_VALUE];
-    const long unsigned updateFreq = RampMUSCLParam.rampMUSCLCoeff[RAMP_COEFF::UPDATE_FREQ];
-    const long unsigned rampLength = RampMUSCLParam.rampMUSCLCoeff[RAMP_COEFF::FINAL_ITER];
+  if (rampFlag == RampType::MUSCL) {
+    const auto rampMUSCLParam = config->GetMUSCLRampParam();
+    const long unsigned startIter = rampMUSCLParam.rampMUSCLCoeff[RampCoeff::INITIAL_VALUE];
+    const long unsigned updateFreq = rampMUSCLParam.rampMUSCLCoeff[RampCoeff::UPDATE_FREQ];
+    const long unsigned rampLength = rampMUSCLParam.rampMUSCLCoeff[RampCoeff::FINAL_ITER];
     auto iterFrac = (static_cast<double>(iter - startIter)/static_cast<double>((rampLength + startIter) - startIter));
     if (iter < startIter) {
       config->SetMUSCLRampValue(0);
@@ -379,12 +379,12 @@ void CFluidIteration::UpdateRamps(CGeometry**** geometry_container, CConfig** co
     }
     if (iter == startIter && rank == MASTER_NODE) cout << "Beginning to ramp MUSCL scheme..." << endl;
     if ((iter % updateFreq == 0 && iter < (rampLength + startIter)) || (iter == (rampLength + startIter))) {
-      switch (RampMUSCLParam.Kind_MUSCLRamp) {
-        case MUSCL_RAMP_TYPE::ITERATION:
-          config->SetMUSCLRampValue(std::pow(std::min<double>(1.0, iterFrac), RampMUSCLParam.RampMUSCLPower));
+      switch (rampMUSCLParam.kindMUSCLRamp) {
+        case MusclRampType::ITERATION:
+          config->SetMUSCLRampValue(std::pow(std::min<double>(1.0, iterFrac), rampMUSCLParam.rampMUSCLPower));
           break;
-        case MUSCL_RAMP_TYPE::SMOOTH_FUNCTION:
-          config->SetMUSCLRampValue(std::pow((0.5 * (1 -  cos(PI_NUMBER * std::min(1.0, iterFrac)))), RampMUSCLParam.RampMUSCLPower));
+        case MusclRampType::SMOOTH_FUNCTION:
+          config->SetMUSCLRampValue(std::pow((0.5 * (1 -  cos(PI_NUMBER * std::min(1.0, iterFrac)))), rampMUSCLParam.rampMUSCLPower));
           break;
         default:
           break;
@@ -396,124 +396,124 @@ void CFluidIteration::UpdateRamps(CGeometry**** geometry_container, CConfig** co
 
 void CFluidIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                   CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                  CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                  CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                                  CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Temporary: enable only for single-zone driver. This should be removed eventually when generalized. ---*/
-  if (!config[val_iZone]->GetMultizone_Problem()) {
+  if (!config[iZone]->GetMultizoneProblem()) {
 
     /*--- Compute the tractions at the vertices ---*/
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->ComputeVertexTractions(geometry[val_iZone][val_iInst][MESH_0],
-                                                                           config[val_iZone]);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->ComputeVertexTractions(geometry[iZone][iInst][MESH_0],
+                                                                           config[iZone]);
   }
 }
 
 void CFluidIteration::Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                            CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                            unsigned short val_iInst) {
+                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                            CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                            unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Boolean to determine if we are running a static or dynamic case ---*/
-  bool steady = !config[val_iZone]->GetTime_Domain();
+  bool steady = !config[iZone]->GetTimeDomain();
 
-  unsigned long Inner_Iter, nInner_Iter = config[val_iZone]->GetnInner_Iter();
-  bool StopCalc = false;
+  unsigned long innerIter, nInnerIter = config[iZone]->GetnInnerIter();
+  bool stopCalc = false;
 
   /*--- Synchronization point before a single solver iteration.
         Compute the wall clock time required. ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
   /*--- Preprocess the solver ---*/
-  Preprocess(output, integration, geometry, solver, numerics, config, surface_movement, grid_movement, FFDBox,
-             val_iZone, INST_0);
+  Preprocess(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox,
+             iZone, INST_0);
 
   /*--- For steady-state flow simulations, we need to loop over ExtIter for the number of time steps ---*/
   /*--- However, ExtIter is the number of FSI iterations, so nIntIter is used in this case ---*/
 
-  for (Inner_Iter = 0; Inner_Iter < nInner_Iter; Inner_Iter++) {
-    config[val_iZone]->SetInnerIter(Inner_Iter);
+  for (innerIter = 0; innerIter < nInnerIter; innerIter++) {
+    config[iZone]->SetInnerIter(innerIter);
 
     /*--- Run a single iteration of the solver ---*/
-    Iterate(output, integration, geometry, solver, numerics, config, surface_movement, grid_movement, FFDBox, val_iZone,
+    Iterate(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone,
             INST_0);
 
     /*--- Postprocessing Step ---*/
-    Postprocess(output, integration, geometry, solver, numerics, config, surface_movement, grid_movement, FFDBox, val_iZone, val_iInst);
+    Postprocess(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox, iZone, iInst);
 
     /*--- Monitor the pseudo-time ---*/
-    StopCalc = Monitor(output, integration, geometry, solver, numerics, config, surface_movement, grid_movement, FFDBox,
-                       val_iZone, INST_0);
+    stopCalc = Monitor(output, integration, geometry, solver, numerics, config, surfaceMovement, gridMovement, ffdBox,
+                       iZone, INST_0);
 
     /*--- Output files at intermediate iterations if the problem is single zone ---*/
 
     if (singlezone && steady) {
-      Output(output, geometry, solver, config, Inner_Iter, StopCalc, val_iZone, val_iInst);
+      Output(output, geometry, solver, config, innerIter, stopCalc, iZone, iInst);
     }
 
     /*--- If the iteration has converged, break the loop ---*/
-    if (StopCalc) break;
+    if (stopCalc) break;
   }
 
   if (multizone && steady) {
-    Output(output, geometry, solver, config, config[val_iZone]->GetOuterIter(), StopCalc, val_iZone, val_iInst);
+    Output(output, geometry, solver, config, config[iZone]->GetOuterIter(), stopCalc, iZone, iInst);
   }
 }
 
-void CFluidIteration::SetWind_GustField(CConfig* config, CGeometry** geometry, CSolver*** solver) {
+void CFluidIteration::SetWindGustField(CConfig* config, CGeometry** geometry, CSolver*** solver) {
   SU2_ZONE_SCOPED
 
   // The gust is imposed on the flow field via the grid velocities. This method called the Field Velocity Method is
-  // described in the NASA TM–2012-217771 - Development, Verification and Use of Gust Modeling in the NASA Computational
+  // described in the NASA TM–2012-217771 - Development, Verification and Use of gust Modeling in the NASA Computational
   // Fluid Dynamics Code FUN3D the desired gust is prescribed as the negative of the grid velocity.
 
   unsigned short iDim, nDim = geometry[MESH_0]->GetnDim();
 
-  /*--- Gust Parameters from config ---*/
-  unsigned short Gust_Type = config->GetGust_Type();
-  su2double xbegin = config->GetGust_Begin_Loc();   // Location at which the gust begins.
-  su2double L = config->GetGust_WaveLength();       // Gust size
-  su2double tbegin = config->GetGust_Begin_Time();  // Physical time at which the gust begins.
-  su2double gust_amp = config->GetGust_Ampl();      // Gust amplitude
-  su2double n = config->GetGust_Periods();          // Number of gust periods
-  unsigned short GustDir = config->GetGust_Dir();   // Gust direction
+  /*--- gust Parameters from config ---*/
+  unsigned short gustType = config->GetGustType();
+  su2double xbegin = config->GetGustBeginLoc();   // Location at which the gust begins.
+  su2double l = config->GetGustWaveLength();       // gust size
+  su2double tbegin = config->GetGustBeginTime();  // Physical time at which the gust begins.
+  su2double gustAmp = config->GetGustAmpl();      // gust amplitude
+  su2double n = config->GetGustPeriods();          // Number of gust periods
+  unsigned short gustDir = config->GetGustDir();   // gust direction
 
   /*--- Variables needed to compute the gust ---*/
-  unsigned short Kind_Grid_Movement = config->GetKind_GridMovement();
+  unsigned short kindGridMovement = config->GetKindGridMovement();
   unsigned long iPoint;
   unsigned short iMGlevel, nMGlevel = config->GetnMGLevels();
 
-  su2double x, y, x_gust, Gust[3] = {0.0}, NewGridVel[3] = {0.0};
-  const su2double* GridVel = nullptr;
+  su2double x, y, xGust, gust[3] = {0.0}, newGridVel[3] = {0.0};
+  const su2double* gridVel = nullptr;
 
-  su2double Physical_dt = config->GetDelta_UnstTime();
-  unsigned long TimeIter = config->GetTimeIter();
-  if (config->GetDiscrete_Adjoint()) TimeIter = config->GetUnst_AdjointIter() - TimeIter - 1;
+  su2double physicalDt = config->GetDeltaUnstTime();
+  unsigned long timeIter = config->GetTimeIter();
+  if (config->GetDiscreteAdjoint()) timeIter = config->GetUnstAdjointIter() - timeIter - 1;
 
-  su2double Physical_t = TimeIter * Physical_dt;
+  su2double physicalT = timeIter * physicalDt;
 
-  su2double Uinf = solver[MESH_0][FLOW_SOL]->GetVelocity_Inf(0);  // Assumption gust moves at infinity velocity
+  su2double uinf = solver[MESH_0][FLOW_SOL]->GetVelocityInf(0);  // Assumption gust moves at infinity velocity
 
   // Print some information to check that we are doing the right thing. Not sure how to convert the index back to a string...
   if (rank == MASTER_NODE) {
-	  cout << endl << "Setting up a wind gust type " << Gust_Type << " with amplitude of " << gust_amp << " in direction " << GustDir << endl;
-	  cout << " U_inf      = " << Uinf << endl;
-	  cout << " Physical_t = " << Physical_t << endl;
-	  su2double loc_x = (xbegin + L + Uinf * (Physical_t - tbegin));
-	  cout << " Location_x = " << loc_x << endl;
+	  cout << endl << "Setting up a wind gust type " << gustType << " with amplitude of " << gustAmp << " in direction " << gustDir << endl;
+	  cout << " U_inf      = " << uinf << endl;
+	  cout << " Physical_t = " << physicalT << endl;
+	  su2double locX = (xbegin + l + uinf * (physicalT - tbegin));
+	  cout << " Location_x = " << locX << endl;
   }
 
   // Vortex variables
   unsigned long nVortex = 0;
-  vector<su2double> x0, y0, vort_strenth, r_core;  // vortex is positive in clockwise direction.
-  if (Gust_Type == VORTEX) {
-    InitializeVortexDistribution(nVortex, x0, y0, vort_strenth, r_core);
+  vector<su2double> x0, y0, vortStrenth, rCore;  // vortex is positive in clockwise direction.
+  if (gustType == VORTEX) {
+    InitializeVortexDistribution(nVortex, x0, y0, vortStrenth, rCore);
   }
 
   /*--- Check to make sure gust lenght is not zero or negative (vortex gust doesn't use this). ---*/
-  if (L <= 0.0 && Gust_Type != VORTEX) {
+  if (l <= 0.0 && gustType != VORTEX) {
     SU2_MPI::Error("The gust length needs to be positive", CURRENT_FUNCTION);
   }
 
@@ -524,53 +524,53 @@ void CFluidIteration::SetWind_GustField(CConfig* config, CGeometry** geometry, C
 
     for (iPoint = 0; iPoint < geometry[iMGlevel]->GetnPoint(); iPoint++) {
       /*--- Reset the Grid Velocity to zero if there is no grid movement ---*/
-      if (Kind_Grid_Movement == GUST && !(config->GetFSI_Simulation()) && !(config->GetDeform_Mesh())) {
+      if (kindGridMovement == GUST && !(config->GetFSISimulation()) && !(config->GetDeformMesh())) {
         for (iDim = 0; iDim < nDim; iDim++) geometry[iMGlevel]->nodes->SetGridVel(iPoint, iDim, 0.0);
       }
 
       /*--- initialize the gust and derivatives to zero everywhere ---*/
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        Gust[iDim] = 0.0;
+        gust[iDim] = 0.0;
       }
 
       /*--- Begin applying the gust ---*/
 
-      if (Physical_t >= tbegin) {
+      if (physicalT >= tbegin) {
         x = geometry[iMGlevel]->nodes->GetCoord(iPoint)[0];  // x-location of the node.
         y = geometry[iMGlevel]->nodes->GetCoord(iPoint)[1];  // y-location of the node.
 
-        // Gust coordinate
-        x_gust = (x - xbegin - Uinf * (Physical_t - tbegin)) / L;
+        // gust coordinate
+        xGust = (x - xbegin - uinf * (physicalT - tbegin)) / l;
 
         /*--- Calculate the specified gust ---*/
-        switch (Gust_Type) {
+        switch (gustType) {
           case TOP_HAT:
             // Check if we are in the region where the gust is active
-            if (x_gust > 0 && x_gust < n) {
-              Gust[GustDir] = gust_amp;
+            if (xGust > 0 && xGust < n) {
+              gust[gustDir] = gustAmp;
               // Still need to put the gust derivatives. Think about this.
             }
             break;
 
           case SINE:
             // Check if we are in the region where the gust is active
-            if (x_gust > 0 && x_gust < n) {
-              Gust[GustDir] = gust_amp * (sin(2 * PI_NUMBER * x_gust));
+            if (xGust > 0 && xGust < n) {
+              gust[gustDir] = gustAmp * (sin(2 * PI_NUMBER * xGust));
             }
             break;
 
           case ONE_M_COSINE:
             // Check if we are in the region where the gust is active
-            if (x_gust > 0 && x_gust < n) {
-              Gust[GustDir] = gust_amp * 0.5 * (1 - cos(2 * PI_NUMBER * x_gust));
+            if (xGust > 0 && xGust < n) {
+              gust[gustDir] = gustAmp * 0.5 * (1 - cos(2 * PI_NUMBER * xGust));
             }
             break;
 
           case EOG:
             // Check if we are in the region where the gust is active
-            if (x_gust > 0 && x_gust < n) {
-              Gust[GustDir] = -0.37 * gust_amp * sin(3 * PI_NUMBER * x_gust) * (1 - cos(2 * PI_NUMBER * x_gust));
+            if (xGust > 0 && xGust < n) {
+              gust[gustDir] = -0.37 * gustAmp * sin(3 * PI_NUMBER * xGust) * (1 - cos(2 * PI_NUMBER * xGust));
             }
             break;
 
@@ -579,11 +579,11 @@ void CFluidIteration::SetWind_GustField(CConfig* config, CGeometry** geometry, C
             /*--- Use vortex distribution ---*/
             // Algebraic vortex equation.
             for (unsigned long i = 0; i < nVortex; i++) {
-              su2double r2 = pow(x - (x0[i] + Uinf * (Physical_t - tbegin)), 2) + pow(y - y0[i], 2);
+              su2double r2 = pow(x - (x0[i] + uinf * (physicalT - tbegin)), 2) + pow(y - y0[i], 2);
               su2double r = sqrt(r2);
-              su2double v_theta = vort_strenth[i] / (2 * PI_NUMBER) * r / (r2 + pow(r_core[i], 2));
-              Gust[0] = Gust[0] + v_theta * (y - y0[i]) / r;
-              Gust[1] = Gust[1] - v_theta * (x - (x0[i] + Uinf * (Physical_t - tbegin))) / r;
+              su2double vTheta = vortStrenth[i] / (2 * PI_NUMBER) * r / (r2 + pow(rCore[i], 2));
+              gust[0] = gust[0] + vTheta * (y - y0[i]) / r;
+              gust[1] = gust[1] - vTheta * (x - (x0[i] + uinf * (physicalT - tbegin))) / r;
             }
             break;
 
@@ -598,26 +598,26 @@ void CFluidIteration::SetWind_GustField(CConfig* config, CGeometry** geometry, C
         }
       }
 
-      GridVel = geometry[iMGlevel]->nodes->GetGridVel(iPoint);
+      gridVel = geometry[iMGlevel]->nodes->GetGridVel(iPoint);
 
       /*--- Store new grid velocity ---*/
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        NewGridVel[iDim] = GridVel[iDim] - Gust[iDim];
-        geometry[iMGlevel]->nodes->SetGridVel(iPoint, iDim, NewGridVel[iDim]);
+        newGridVel[iDim] = gridVel[iDim] - gust[iDim];
+        geometry[iMGlevel]->nodes->SetGridVel(iPoint, iDim, newGridVel[iDim]);
       }
     }
   }
 }
 
 void CFluidIteration::InitializeVortexDistribution(unsigned long& nVortex, vector<su2double>& x0, vector<su2double>& y0,
-                                                   vector<su2double>& vort_strength, vector<su2double>& r_core) {
+                                                   vector<su2double>& vortStrength, vector<su2double>& rCore) {
   SU2_ZONE_SCOPED
 
   /*--- Read in Vortex Distribution ---*/
   std::string line;
   std::ifstream file;
-  su2double x_temp, y_temp, vort_strength_temp, r_core_temp;
+  su2double xTemp, yTemp, vortStrengthTemp, rCoreTemp;
   file.open("vortex_distribution.txt");
   /*--- In case there is no vortex file ---*/
   if (file.fail()) {
@@ -631,14 +631,14 @@ void CFluidIteration::InitializeVortexDistribution(unsigned long& nVortex, vecto
     getline(file, line);
     std::stringstream ss(line);
     if (!line.empty()) {  // ignore blank lines if they exist.
-      ss >> x_temp;
-      ss >> y_temp;
-      ss >> vort_strength_temp;
-      ss >> r_core_temp;
-      x0.push_back(x_temp);
-      y0.push_back(y_temp);
-      vort_strength.push_back(vort_strength_temp);
-      r_core.push_back(r_core_temp);
+      ss >> xTemp;
+      ss >> yTemp;
+      ss >> vortStrengthTemp;
+      ss >> rCoreTemp;
+      x0.push_back(xTemp);
+      y0.push_back(yTemp);
+      vortStrength.push_back(vortStrengthTemp);
+      rCore.push_back(rCoreTemp);
     }
   }
   file.close();
@@ -646,16 +646,16 @@ void CFluidIteration::InitializeVortexDistribution(unsigned long& nVortex, vecto
   nVortex = x0.size();
 }
 
-bool CFluidIteration::MonitorFixed_CL(COutput *output, CGeometry *geometry, CSolver **solver, CConfig *config) {
+bool CFluidIteration::MonitorFixedCL(COutput *output, CGeometry *geometry, CSolver **solver, CConfig *config) {
   SU2_ZONE_SCOPED
 
-  CSolver* flow_solver= solver[FLOW_SOL];
+  CSolver* flowSolver= solver[FLOW_SOL];
 
-  bool fixed_cl_convergence = flow_solver->FixedCL_Convergence(config, output->GetConvergence());
+  bool fixedClConvergence = flowSolver->FixedCLConvergence(config, output->GetConvergence());
 
   /* --- If Fixed CL mode has ended and Finite Differencing has started: --- */
 
-  if (flow_solver->GetStart_AoA_FD() && flow_solver->GetIter_Update_AoA() == config->GetInnerIter()){
+  if (flowSolver->GetStartAoAFD() && flowSolver->GetIterUpdateAoA() == config->GetInnerIter()){
 
     /* --- Print convergence history and volume files since fixed CL mode has converged--- */
     if (rank == MASTER_NODE) output->PrintConvergenceSummary();
@@ -664,78 +664,78 @@ bool CFluidIteration::MonitorFixed_CL(COutput *output, CGeometry *geometry, CSol
                             config->GetInnerIter(), true);
 
     /* --- Set finite difference mode in config (disables output) --- */
-    config->SetFinite_Difference_Mode(true);
+    config->SetFiniteDifferenceMode(true);
   }
 
   /* --- Set convergence based on fixed CL convergence  --- */
-  return fixed_cl_convergence;
+  return fixedClConvergence;
 }
 
-void CFluidIteration::SetDualTime_Aeroelastic(CConfig* config) const {
+void CFluidIteration::SetDualTimeAeroelastic(CConfig* config) const {
   SU2_ZONE_SCOPED
 
   /*--- Store old aeroelastic solutions ---*/
 
-  if (config->GetGrid_Movement() && config->GetAeroelastic_Simulation()) {
+  if (config->GetGridMovement() && config->GetAeroelasticSimulation()) {
 
-    config->SetAeroelastic_n1();
-    config->SetAeroelastic_n();
+    config->SetAeroelasticN1();
+    config->SetAeroelasticN();
 
     /*--- Also communicate plunge and pitch to the master node. Needed for output in case of parallel run ---*/
 
 #ifdef HAVE_MPI
-    su2double plunge, pitch, *plunge_all = nullptr, *pitch_all = nullptr;
-    unsigned short iMarker, iMarker_Monitoring;
-    unsigned long iProcessor, owner, *owner_all = nullptr;
+    su2double plunge, pitch, *plungeAll = nullptr, *pitchAll = nullptr;
+    unsigned short iMarker, iMarkerMonitoring;
+    unsigned long iProcessor, owner, *ownerAll = nullptr;
 
-    string Marker_Tag, Monitoring_Tag;
+    string markerTag, monitoringTag;
     int nProcessor = size;
 
     /*--- Only if master node allocate memory ---*/
 
     if (rank == MASTER_NODE) {
-      plunge_all = new su2double[nProcessor];
-      pitch_all  = new su2double[nProcessor];
-      owner_all  = new unsigned long[nProcessor];
+      plungeAll = new su2double[nProcessor];
+      pitchAll  = new su2double[nProcessor];
+      ownerAll  = new unsigned long[nProcessor];
     }
 
     /*--- Find marker and give it's plunge and pitch coordinate to the master node ---*/
 
-    for (iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
+    for (iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
 
-      for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+      for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
 
-        Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
-        Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-        if (Marker_Tag == Monitoring_Tag) { owner = 1; break;
+        monitoringTag = config->GetMarkerMonitoringTagBound(iMarkerMonitoring);
+        markerTag = config->GetMarkerAllTagBound(iMarker);
+        if (markerTag == monitoringTag) { owner = 1; break;
         }           owner = 0;
 
       }
-      plunge = config->GetAeroelastic_plunge(iMarker_Monitoring);
-      pitch  = config->GetAeroelastic_pitch(iMarker_Monitoring);
+      plunge = config->GetAeroelasticPlunge(iMarkerMonitoring);
+      pitch  = config->GetAeroelasticPitch(iMarkerMonitoring);
 
       /*--- Gather the data on the master node. ---*/
 
-      SU2_MPI::Gather(&plunge, 1, MPI_DOUBLE, plunge_all, 1, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-      SU2_MPI::Gather(&pitch, 1, MPI_DOUBLE, pitch_all, 1, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-      SU2_MPI::Gather(&owner, 1, MPI_UNSIGNED_LONG, owner_all, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+      SU2_MPI::Gather(&plunge, 1, MPI_DOUBLE, plungeAll, 1, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+      SU2_MPI::Gather(&pitch, 1, MPI_DOUBLE, pitchAll, 1, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+      SU2_MPI::Gather(&owner, 1, MPI_UNSIGNED_LONG, ownerAll, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
 
       /*--- Set plunge and pitch on the master node ---*/
 
       if (rank == MASTER_NODE) {
         for (iProcessor = 0; iProcessor < (unsigned long)nProcessor; iProcessor++) {
-          if (owner_all[iProcessor] == 1) {
-            config->SetAeroelastic_plunge(iMarker_Monitoring, plunge_all[iProcessor]);
-            config->SetAeroelastic_pitch(iMarker_Monitoring, pitch_all[iProcessor]);
+          if (ownerAll[iProcessor] == 1) {
+            config->SetAeroelasticPlunge(iMarkerMonitoring, plungeAll[iProcessor]);
+            config->SetAeroelasticPitch(iMarkerMonitoring, pitchAll[iProcessor]);
             break;
           }
         }
       }
     }
 
-    delete [] plunge_all;
-    delete [] pitch_all;
-    delete [] owner_all;
+    delete [] plungeAll;
+    delete [] pitchAll;
+    delete [] ownerAll;
 #endif
   }
 

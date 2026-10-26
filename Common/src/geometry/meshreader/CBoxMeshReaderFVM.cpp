@@ -29,14 +29,14 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CBoxMeshReaderFVM.hpp"
 
-CBoxMeshReaderFVM::CBoxMeshReaderFVM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CMeshReaderBase(val_config, val_iZone, val_nZone) {
+CBoxMeshReaderFVM::CBoxMeshReaderFVM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CMeshReaderBase(valConfig, iZone, nZone) {
   /* The box mesh is always 3D. */
   dimension = 3;
 
   /* Set the VTK type for the interior elements and the boundary elements. */
-  KindElem = HEXAHEDRON;
-  KindBound = QUADRILATERAL;
+  kindElem = HEXAHEDRON;
+  kindBound = QUADRILATERAL;
 
   /* The number of nodes in the i and j directions. */
   nNode = config->GetMeshBoxSize(0);
@@ -44,14 +44,14 @@ CBoxMeshReaderFVM::CBoxMeshReaderFVM(const CConfig* val_config, unsigned short v
   pNode = config->GetMeshBoxSize(2);
 
   /* Lengths for non-square domains. */
-  Lx = config->GetMeshBoxLength(0);
-  Ly = config->GetMeshBoxLength(1);
-  Lz = config->GetMeshBoxLength(2);
+  lx = config->GetMeshBoxLength(0);
+  ly = config->GetMeshBoxLength(1);
+  lz = config->GetMeshBoxLength(2);
 
   /* Offsets in x and y directions from 0.0. */
-  Ox = config->GetMeshBoxOffset(0);
-  Oy = config->GetMeshBoxOffset(1);
-  Oz = config->GetMeshBoxOffset(2);
+  ox = config->GetMeshBoxOffset(0);
+  oy = config->GetMeshBoxOffset(1);
+  oz = config->GetMeshBoxOffset(2);
 
   /* Compute and store the points, interior elements, and surface elements.
    In these routines, we use a simple analytic formula to compute the
@@ -63,7 +63,7 @@ CBoxMeshReaderFVM::CBoxMeshReaderFVM(const CConfig* val_config, unsigned short v
   ComputeBoxSurfaceConnectivity();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 }
 
 CBoxMeshReaderFVM::~CBoxMeshReaderFVM() = default;
@@ -93,9 +93,9 @@ void CBoxMeshReaderFVM::ComputeBoxPointCoordinates() {
       for (unsigned long iNode = 0; iNode < nNode; iNode++) {
         if (static_cast<int>(pointPartitioner.GetRankContainingIndex(globalIndex)) == rank) {
           /* Store the coordinates more clearly. */
-          const passivedouble x = SU2_TYPE::GetValue(Lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + Ox);
-          const passivedouble y = SU2_TYPE::GetValue(Ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + Oy);
-          const passivedouble z = SU2_TYPE::GetValue(Lz * ((su2double)kNode) / ((su2double)(pNode - 1)) + Oz);
+          const passivedouble x = SU2_TYPE::GetValue(lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + ox);
+          const passivedouble y = SU2_TYPE::GetValue(ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + oy);
+          const passivedouble z = SU2_TYPE::GetValue(lz * ((su2double)kNode) / ((su2double)(pNode - 1)) + oz);
 
           /* Load into the coordinate class data structure. */
           localPointCoordinates[0].push_back(x);
@@ -144,7 +144,7 @@ void CBoxMeshReaderFVM::ComputeBoxVolumeConnectivity() {
         /* If so, we need to store the element locally. */
         if (isOwned) {
           localVolumeElementConnectivity.push_back(globalIndex);
-          localVolumeElementConnectivity.push_back(KindElem);
+          localVolumeElementConnectivity.push_back(kindElem);
           for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++) {
             localVolumeElementConnectivity.push_back(connectivity[i]);
           }
@@ -176,7 +176,7 @@ void CBoxMeshReaderFVM::ComputeBoxSurfaceConnectivity() {
         connectivity[3] = kNode * mNode * nNode + (jNode + 1) * nNode;
 
         surfaceElementConnectivity[0].push_back(0);
-        surfaceElementConnectivity[0].push_back(KindBound);
+        surfaceElementConnectivity[0].push_back(kindBound);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++)
           surfaceElementConnectivity[0].push_back(connectivity[i]);
       }
@@ -193,7 +193,7 @@ void CBoxMeshReaderFVM::ComputeBoxSurfaceConnectivity() {
         connectivity[3] = (kNode + 1) * mNode * nNode + jNode * nNode + (nNode - 1);
 
         surfaceElementConnectivity[1].push_back(0);
-        surfaceElementConnectivity[1].push_back(KindBound);
+        surfaceElementConnectivity[1].push_back(kindBound);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++)
           surfaceElementConnectivity[1].push_back(connectivity[i]);
       }
@@ -210,7 +210,7 @@ void CBoxMeshReaderFVM::ComputeBoxSurfaceConnectivity() {
         connectivity[3] = (kNode + 1) * mNode * nNode + iNode;
 
         surfaceElementConnectivity[2].push_back(0);
-        surfaceElementConnectivity[2].push_back(KindBound);
+        surfaceElementConnectivity[2].push_back(kindBound);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++)
           surfaceElementConnectivity[2].push_back(connectivity[i]);
       }
@@ -227,7 +227,7 @@ void CBoxMeshReaderFVM::ComputeBoxSurfaceConnectivity() {
         connectivity[3] = (kNode + 1) * mNode * nNode + (mNode - 1) * nNode + iNode;
 
         surfaceElementConnectivity[3].push_back(0);
-        surfaceElementConnectivity[3].push_back(KindBound);
+        surfaceElementConnectivity[3].push_back(kindBound);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++)
           surfaceElementConnectivity[3].push_back(connectivity[i]);
       }
@@ -244,7 +244,7 @@ void CBoxMeshReaderFVM::ComputeBoxSurfaceConnectivity() {
         connectivity[3] = (jNode + 1) * nNode + iNode;
 
         surfaceElementConnectivity[4].push_back(0);
-        surfaceElementConnectivity[4].push_back(KindBound);
+        surfaceElementConnectivity[4].push_back(kindBound);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++)
           surfaceElementConnectivity[4].push_back(connectivity[i]);
       }
@@ -261,7 +261,7 @@ void CBoxMeshReaderFVM::ComputeBoxSurfaceConnectivity() {
         connectivity[3] = (pNode - 1) * mNode * nNode + (jNode + 1) * nNode + iNode;
 
         surfaceElementConnectivity[5].push_back(0);
-        surfaceElementConnectivity[5].push_back(KindBound);
+        surfaceElementConnectivity[5].push_back(kindBound);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++)
           surfaceElementConnectivity[5].push_back(connectivity[i]);
       }

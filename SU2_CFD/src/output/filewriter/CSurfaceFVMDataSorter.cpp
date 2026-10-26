@@ -38,7 +38,7 @@ CSurfaceFVMDataSorter::CSurfaceFVMDataSorter(CConfig *config, CGeometry *geometr
 
   connectivitySorted = false;
 
-  nGlobalPointBeforeSort = geometry->GetGlobal_nPointDomain();
+  nGlobalPointBeforeSort = geometry->GetGlobalNPointDomain();
   nLocalPointsBeforeSort  = geometry->GetnPointDomain();
 
   /*--- Create the linear partitioner --- */
@@ -51,14 +51,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   unsigned long iProcessor;
   unsigned long iPoint, iElem;
-  unsigned long Global_Index;
+  unsigned long globalIndex;
 
-  int VARS_PER_POINT = GlobalField_Counter;
-  int *Local_Halo = nullptr;
+  int varsPerPoint = globalFieldCounter;
+  int *localHalo = nullptr;
   int iNode, count;
 
 #ifdef HAVE_MPI
-  SU2_MPI::Request *send_req, *recv_req;
+  SU2_MPI::Request *sendReq, *recvReq;
   SU2_MPI::Status status;
   int ind;
 #endif
@@ -70,38 +70,38 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   /*--- Prepare to check and communicate the nodes that each proc has
    locally from the surface connectivity. ---*/
 
-  int *nElem_Send = new int[size+1](); nElem_Send[0] = 0;
-  int *nElem_Recv = new int[size+1](); nElem_Recv[0] = 0;
-  int *nElem_Flag = new int[size]();
+  int *valNElemSend = new int[size+1](); valNElemSend[0] = 0;
+  int *nElemRecv = new int[size+1](); nElemRecv[0] = 0;
+  int *nElemFlag = new int[size]();
 
   for (int ii=0; ii < size; ii++) {
-    nElem_Send[ii] = 0;
-    nElem_Recv[ii] = 0;
-    nElem_Flag[ii]= -1;
+    valNElemSend[ii] = 0;
+    nElemRecv[ii] = 0;
+    nElemFlag[ii]= -1;
   }
-  nElem_Send[size] = 0; nElem_Recv[size] = 0;
+  valNElemSend[size] = 0; nElemRecv[size] = 0;
 
   /*--- Loop through our local line elements and check where each
-   of the grid nodes resides based on global index. ---*/
+   of the grid nodes resides based on global valIndex. ---*/
 
   for (int ii = 0; ii < (int)nElemLine; ii++) {
     for ( int jj = 0; jj < N_POINTS_LINE; jj++ ) {
 
-      /*--- Get global index. Note the -1 since it was 1-based for viz. ---*/
+      /*--- Get global valIndex. Note the -1 since it was 1-based for viz. ---*/
 
       iNode = ii*N_POINTS_LINE+jj;
-      Global_Index = Conn_Line_Par[iNode]-1;
+      globalIndex = connLinePar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- If we have not visited this element yet, increment our
        number of elements that must be sent to a particular proc. ---*/
 
-      if ((nElem_Flag[iProcessor] != iNode)) {
-        nElem_Flag[iProcessor] = iNode;
-        nElem_Send[iProcessor+1]++;
+      if ((nElemFlag[iProcessor] != iNode)) {
+        nElemFlag[iProcessor] = iNode;
+        valNElemSend[iProcessor+1]++;
       }
 
     }
@@ -110,26 +110,26 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   /*--- Reset out flags and then loop through our local triangle surface
    elements performing the same check for where each grid node resides. ---*/
 
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii]= -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii]= -1;
 
   for (int ii = 0; ii < (int)nElemTria; ii++) {
     for ( int jj = 0; jj < N_POINTS_TRIANGLE; jj++ ) {
 
-      /*--- Get global index. Note the -1 since it was 1-based for viz. ---*/
+      /*--- Get global valIndex. Note the -1 since it was 1-based for viz. ---*/
 
       iNode = ii*N_POINTS_TRIANGLE + jj;
-      Global_Index = Conn_Tria_Par[iNode]-1;
+      globalIndex = connTriaPar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- If we have not visited this element yet, increment our
        number of elements that must be sent to a particular proc. ---*/
 
-      if ((nElem_Flag[iProcessor] != iNode)) {
-        nElem_Flag[iProcessor] = iNode;
-        nElem_Send[iProcessor+1]++;
+      if ((nElemFlag[iProcessor] != iNode)) {
+        nElemFlag[iProcessor] = iNode;
+        valNElemSend[iProcessor+1]++;
       }
 
     }
@@ -138,26 +138,26 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   /*--- Reset out flags and then loop through our local quad surface
    elements performing the same check for where each grid node resides. ---*/
 
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii]= -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii]= -1;
 
   for (int ii = 0; ii < (int)nElemQuad; ii++) {
     for ( int jj = 0; jj < N_POINTS_QUADRILATERAL; jj++ ) {
 
-      /*--- Get global index. Note the -1 since it was 1-based for viz. ---*/
+      /*--- Get global valIndex. Note the -1 since it was 1-based for viz. ---*/
 
       iNode = ii*N_POINTS_QUADRILATERAL+jj;
-      Global_Index = Conn_Quad_Par[iNode]-1;
+      globalIndex = connQuadPar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- If we have not visited this element yet, increment our
        number of elements that must be sent to a particular proc. ---*/
 
-      if ((nElem_Flag[iProcessor] != iNode)) {
-        nElem_Flag[iProcessor] = iNode;
-        nElem_Send[iProcessor+1]++;
+      if ((nElemFlag[iProcessor] != iNode)) {
+        nElemFlag[iProcessor] = iNode;
+        valNElemSend[iProcessor+1]++;
       }
 
     }
@@ -167,8 +167,8 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    all processors. After this communication, each proc knows how
    many nodes it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT,
-                    &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(valNElemSend[1]), 1, MPI_INT,
+                    &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send. First check how many
    messages we will be sending and receiving. Here we also put
@@ -176,25 +176,25 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii] = -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii] = -1;
 
   for (int ii = 0; ii < size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > 0)) nSends++;
-    if ((ii != rank) && (nElem_Recv[ii+1] > 0)) nRecvs++;
+    if ((ii != rank) && (valNElemSend[ii+1] > 0)) nSends++;
+    if ((ii != rank) && (nElemRecv[ii+1] > 0)) nRecvs++;
 
-    nElem_Send[ii+1] += nElem_Send[ii];
-    nElem_Recv[ii+1] += nElem_Recv[ii];
+    valNElemSend[ii+1] += valNElemSend[ii];
+    nElemRecv[ii+1] += nElemRecv[ii];
   }
 
   /*--- Allocate arrays for sending the global ID. ---*/
 
-  auto *idSend = new unsigned long[nElem_Send[size]]();
+  auto *idSend = new unsigned long[valNElemSend[size]]();
 
-  /*--- Create an index variable to keep track of our index
+  /*--- Create an valIndex variable to keep track of our valIndex
    positions as we load up the send buffer. ---*/
 
   auto *idIndex = new unsigned long[size]();
-  for (int ii=0; ii < size; ii++) idIndex[ii] = nElem_Send[ii];
+  for (int ii=0; ii < size; ii++) idIndex[ii] = valNElemSend[ii];
 
   /*--- Now loop back through the local connectivities for the surface
    elements and load up the global IDs for sending to their home proc. ---*/
@@ -202,27 +202,27 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   for (int ii = 0; ii < (int)nElemLine; ii++) {
     for ( int jj = 0; jj < N_POINTS_LINE; jj++ ) {
 
-      /*--- Get global index. Note the -1 since it was 1-based for viz. ---*/
+      /*--- Get global valIndex. Note the -1 since it was 1-based for viz. ---*/
 
       iNode = ii*N_POINTS_LINE+jj;
-      Global_Index = Conn_Line_Par[iNode]-1;
+      globalIndex = connLinePar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- Load global ID into the buffer for sending ---*/
 
-      if (nElem_Flag[iProcessor] != iNode) {
+      if (nElemFlag[iProcessor] != iNode) {
 
-        nElem_Flag[iProcessor] = iNode;
+        nElemFlag[iProcessor] = iNode;
         unsigned long nn = idIndex[iProcessor];
 
         /*--- Load the connectivity values. ---*/
 
-        idSend[nn] = Global_Index; nn++;
+        idSend[nn] = globalIndex; nn++;
 
-        /*--- Increment the index by the message length ---*/
+        /*--- Increment the valIndex by the message length ---*/
 
         idIndex[iProcessor]++;
 
@@ -231,32 +231,32 @@ void CSurfaceFVMDataSorter::SortOutputData() {
     }
   }
 
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii]= -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii]= -1;
 
   for (int ii = 0; ii < (int)nElemTria; ii++) {
     for ( int jj = 0; jj < N_POINTS_TRIANGLE; jj++ ) {
 
-      /*--- Get global index. Note the -1 since it was 1-based for viz. ---*/
+      /*--- Get global valIndex. Note the -1 since it was 1-based for viz. ---*/
 
       iNode = ii*N_POINTS_TRIANGLE + jj;
-      Global_Index = Conn_Tria_Par[iNode]-1;
+      globalIndex = connTriaPar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- Load global ID into the buffer for sending ---*/
 
-      if (nElem_Flag[iProcessor] != iNode) {
+      if (nElemFlag[iProcessor] != iNode) {
 
-        nElem_Flag[iProcessor] = iNode;
+        nElemFlag[iProcessor] = iNode;
         unsigned long nn = idIndex[iProcessor];
 
         /*--- Load the connectivity values. ---*/
 
-        idSend[nn] = Global_Index; nn++;
+        idSend[nn] = globalIndex; nn++;
 
-        /*--- Increment the index by the message length ---*/
+        /*--- Increment the valIndex by the message length ---*/
 
         idIndex[iProcessor]++;
 
@@ -265,32 +265,32 @@ void CSurfaceFVMDataSorter::SortOutputData() {
     }
   }
 
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii]= -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii]= -1;
 
   for (int ii = 0; ii < (int)nElemQuad; ii++) {
     for ( int jj = 0; jj < N_POINTS_QUADRILATERAL; jj++ ) {
 
-      /*--- Get global index. Note the -1 since it was 1-based for viz. ---*/
+      /*--- Get global valIndex. Note the -1 since it was 1-based for viz. ---*/
 
       iNode = ii*N_POINTS_QUADRILATERAL+jj;
-      Global_Index = Conn_Quad_Par[iNode]-1;
+      globalIndex = connQuadPar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- Load global ID into the buffer for sending ---*/
 
-      if (nElem_Flag[iProcessor] != iNode) {
+      if (nElemFlag[iProcessor] != iNode) {
 
-        nElem_Flag[iProcessor] = iNode;
+        nElemFlag[iProcessor] = iNode;
         unsigned long nn = idIndex[iProcessor];
 
         /*--- Load the connectivity values. ---*/
 
-        idSend[nn] = Global_Index; nn++;
+        idSend[nn] = globalIndex; nn++;
 
-        /*--- Increment the index by the message length ---*/
+        /*--- Increment the valIndex by the message length ---*/
 
         idIndex[iProcessor]++;
 
@@ -304,27 +304,27 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  auto *idRecv = new unsigned long[nElem_Recv[size]]();
+  auto *idRecv = new unsigned long[nElemRecv[size]]();
 
 #ifdef HAVE_MPI
   /*--- We need double the number of messages to send both the conn.
    and the flags for the halo cells. ---*/
 
-  send_req = new SU2_MPI::Request[nSends];
-  recv_req = new SU2_MPI::Request[nRecvs];
+  sendReq = new SU2_MPI::Request[nSends];
+  recvReq = new SU2_MPI::Request[nRecvs];
 
   /*--- Launch the non-blocking recv's for the global IDs. ---*/
 
   unsigned long iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(idRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -333,14 +333,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
       int count  = kk;
       int dest = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(idSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -348,9 +348,9 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  int mm = nElem_Recv[rank];
-  int ll = nElem_Send[rank];
-  int kk = nElem_Send[rank+1];
+  int mm = nElemRecv[rank];
+  int ll = valNElemSend[rank];
+  int kk = valNElemSend[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) idRecv[mm] = idSend[nn];
 
@@ -359,14 +359,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 #ifdef HAVE_MPI
   int number = nSends;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, send_req, &ind, &status);
+    SU2_MPI::Waitany(number, sendReq, &ind, &status);
 
   number = nRecvs;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, recv_req, &ind, &status);
+    SU2_MPI::Waitany(number, recvReq, &ind, &status);
 
-  delete [] send_req;
-  delete [] recv_req;
+  delete [] sendReq;
+  delete [] recvReq;
 #endif
 
   /*--------------------------------------------------------------------------*/
@@ -385,21 +385,21 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   int *surfPoint = new int[volumeSorter->GetnPoints()];
   for (iPoint = 0; iPoint < volumeSorter->GetnPoints(); iPoint++) surfPoint[iPoint] = -1;
 
-  for (int ii = 0; ii < nElem_Recv[size]; ii++) {
+  for (int ii = 0; ii < nElemRecv[size]; ii++) {
     surfPoint[(int)idRecv[ii] - volumeSorter->GetNodeBegin(rank)] = (int)idRecv[ii];
   }
 
   /*--- First, add up the number of surface points I have on my rank. ---*/
 
   nPoints = 0;
-  Renumber2Global.clear();
+  renumber2Global.clear();
 
   for (iPoint = 0; iPoint < volumeSorter->GetnPoints(); iPoint++) {
     if (surfPoint[iPoint] != -1) {
 
-      /*--- Save the global index values for CSV output. ---*/
+      /*--- Save the global valIndex values for CSV output. ---*/
 
-      Renumber2Global[nPoints] = surfPoint[iPoint];
+      renumber2Global[nPoints] = surfPoint[iPoint];
 
       /*--- Increment total number of surface points found locally. ---*/
 
@@ -412,19 +412,19 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    processors so that it can be used to create offsets for the new
    global numbering for the surface points. ---*/
 
-  nPoint_Send[0] = 0;
-  nPoint_Recv[0] = 0;
+  nPointSend[0] = 0;
+  nPointRecv[0] = 0;
 
-  for (int ii=1; ii < size+1; ii++) nPoint_Send[ii]= (int)nPoints;
+  for (int ii=1; ii < size+1; ii++) nPointSend[ii]= (int)nPoints;
 
-  SU2_MPI::Alltoall(&(nPoint_Send[1]), 1, MPI_INT,
-                    &(nPoint_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nPointSend[1]), 1, MPI_INT,
+                    &(nPointRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Go to cumulative storage format to compute the offsets. ---*/
 
   for (int ii = 0; ii < size; ii++) {
-    nPoint_Send[ii+1] += nPoint_Send[ii];
-    nPoint_Recv[ii+1] += nPoint_Recv[ii];
+    nPointSend[ii+1] += nPointSend[ii];
+    nPointRecv[ii+1] += nPointRecv[ii];
   }
 
   /*--- Now that we know the number of local surface points that we have,
@@ -432,13 +432,13 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    we also copy the data for those points from our volume data structure. ---*/
 
   delete [] dataBuffer;
-  dataBuffer = new passivedouble[nPoints*VARS_PER_POINT];
+  dataBuffer = new passivedouble[nPoints*varsPerPoint];
 
-  for (int jj = 0; jj < VARS_PER_POINT; jj++) {
+  for (int jj = 0; jj < varsPerPoint; jj++) {
     count = 0;
     for (int ii = 0; ii < (int)volumeSorter->GetnPoints(); ii++) {
       if (surfPoint[ii] !=-1) {
-        dataBuffer[count*VARS_PER_POINT + jj] = volumeSorter->GetData(jj,ii);
+        dataBuffer[count*varsPerPoint + jj] = volumeSorter->GetData(jj,ii);
         count++;
       }
     }
@@ -461,7 +461,7 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   for (iPoint = 0; iPoint < volumeSorter->GetnPoints(); iPoint++) {
     if (surfPoint[iPoint] != -1) {
       globalP[count] = surfPoint[iPoint];
-      renumbP[count] = count + nPoint_Recv[rank];
+      renumbP[count] = count + nPointRecv[rank];
       count++;
     }
   }
@@ -482,29 +482,29 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   /*--- Reset our flags and counters ---*/
 
   for (int ii=0; ii < size; ii++) {
-    nElem_Send[ii] = 0;
-    nElem_Recv[ii] = 0;
-    nElem_Flag[ii]= -1;
+    valNElemSend[ii] = 0;
+    nElemRecv[ii] = 0;
+    nElemFlag[ii]= -1;
   }
-  nElem_Send[size] = 0; nElem_Recv[size] = 0;
+  valNElemSend[size] = 0; nElemRecv[size] = 0;
 
   /*--- Loop through my local surface nodes, find which proc the global
    value lives on, then communicate the global ID and remumbered value. ---*/
 
   for (int ii = 0; ii < (int)nPoints; ii++) {
 
-    Global_Index = globalP[ii];
+    globalIndex = globalP[ii];
 
     /*--- Search for the processor that owns this point ---*/
 
-    iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+    iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
     /*--- If we have not visited this element yet, increment our
      number of elements that must be sent to a particular proc. ---*/
 
-    if ((nElem_Flag[iProcessor] != ii)) {
-      nElem_Flag[iProcessor] = ii;
-      nElem_Send[iProcessor+1]++;
+    if ((nElemFlag[iProcessor] != ii)) {
+      nElemFlag[iProcessor] = ii;
+      valNElemSend[iProcessor+1]++;
     }
 
   }
@@ -513,8 +513,8 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT,
-                    &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(valNElemSend[1]), 1, MPI_INT,
+                    &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send. First check how many
    messages we will be sending and receiving. Here we also put
@@ -522,89 +522,89 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    communications simpler. ---*/
 
   nSends = 0; nRecvs = 0;
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii] = -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii] = -1;
 
   for (int ii = 0; ii < size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > 0)) nSends++;
-    if ((ii != rank) && (nElem_Recv[ii+1] > 0)) nRecvs++;
+    if ((ii != rank) && (valNElemSend[ii+1] > 0)) nSends++;
+    if ((ii != rank) && (nElemRecv[ii+1] > 0)) nRecvs++;
 
-    nElem_Send[ii+1] += nElem_Send[ii];
-    nElem_Recv[ii+1] += nElem_Recv[ii];
+    valNElemSend[ii+1] += valNElemSend[ii];
+    nElemRecv[ii+1] += nElemRecv[ii];
   }
 
   /*--- Allocate memory to hold the globals that we are
    sending. ---*/
 
-  auto globalSend = new unsigned long[nElem_Send[size]]();
+  auto globalSend = new unsigned long[valNElemSend[size]]();
 
   /*--- Allocate memory to hold the renumbering that we are
    sending. ---*/
 
-  auto renumbSend = new unsigned long[nElem_Send[size]]();
+  auto renumbSend = new unsigned long[valNElemSend[size]]();
 
-  /*--- Create an index variable to keep track of our index
+  /*--- Create an valIndex variable to keep track of our valIndex
    position as we load up the send buffer. ---*/
 
-  auto *index = new unsigned long[size]();
-  for (int ii=0; ii < size; ii++) index[ii] = nElem_Send[ii];
+  auto *valIndex = new unsigned long[size]();
+  for (int ii=0; ii < size; ii++) valIndex[ii] = valNElemSend[ii];
 
   /*--- Loop back through and load up the buffers for the global IDs
    and their new renumbering values. ---*/
 
   for (int ii = 0; ii < (int)nPoints; ii++) {
 
-    Global_Index = globalP[ii];
+    globalIndex = globalP[ii];
 
     /*--- Search for the processor that owns this point ---*/
 
-    iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+    iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
-    if (nElem_Flag[iProcessor] != ii) {
+    if (nElemFlag[iProcessor] != ii) {
 
-      nElem_Flag[iProcessor] = ii;
-      unsigned long nn = index[iProcessor];
+      nElemFlag[iProcessor] = ii;
+      unsigned long nn = valIndex[iProcessor];
 
-      globalSend[nn] = Global_Index;
+      globalSend[nn] = globalIndex;
       renumbSend[nn] = renumbP[ii];
 
-      /*--- Increment the index by the message length ---*/
+      /*--- Increment the valIndex by the message length ---*/
 
-      index[iProcessor]++;
+      valIndex[iProcessor]++;
 
     }
   }
 
   /*--- Free memory after loading up the send buffer. ---*/
 
-  delete [] index;
+  delete [] valIndex;
 
   /*--- Allocate the memory that we need for receiving the
    values and then cue up the non-blocking receives. Note that
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  auto globalRecv = new unsigned long[nElem_Recv[size]]();
-  auto renumbRecv = new unsigned long[nElem_Recv[size]]();
+  auto globalRecv = new unsigned long[nElemRecv[size]]();
+  auto renumbRecv = new unsigned long[nElemRecv[size]]();
 
 #ifdef HAVE_MPI
   /*--- We need double the number of messages to send both the conn.
    and the flags for the halo cells. ---*/
 
-  send_req = new SU2_MPI::Request[2*nSends];
-  recv_req = new SU2_MPI::Request[2*nRecvs];
+  sendReq = new SU2_MPI::Request[2*nSends];
+  recvReq = new SU2_MPI::Request[2*nRecvs];
 
   /*--- Launch the non-blocking recv's for the global ID. ---*/
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(globalRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -613,14 +613,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
       int count  = kk;
       int dest = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(globalSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -629,14 +629,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(renumbRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage+nRecvs]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage+nRecvs]));
       iMessage++;
     }
   }
@@ -645,14 +645,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
       int count  = kk;
       int dest = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(renumbSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage+nSends]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage+nSends]));
       iMessage++;
     }
   }
@@ -661,15 +661,15 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   /*--- Load our own procs data into the buffers directly. ---*/
 
-  mm = nElem_Recv[rank];
-  ll = nElem_Send[rank];
-  kk = nElem_Send[rank+1];
+  mm = nElemRecv[rank];
+  ll = valNElemSend[rank];
+  kk = valNElemSend[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) globalRecv[mm] = globalSend[nn];
 
-  mm = nElem_Recv[rank];
-  ll = nElem_Send[rank];
-  kk = nElem_Send[rank+1];
+  mm = nElemRecv[rank];
+  ll = valNElemSend[rank];
+  kk = valNElemSend[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) renumbRecv[mm] = renumbSend[nn];
 
@@ -678,23 +678,23 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 #ifdef HAVE_MPI
   number = 2*nSends;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, send_req, &ind, &status);
+    SU2_MPI::Waitany(number, sendReq, &ind, &status);
 
   number = 2*nRecvs;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, recv_req, &ind, &status);
+    SU2_MPI::Waitany(number, recvReq, &ind, &status);
 
-  delete [] send_req;
-  delete [] recv_req;
+  delete [] sendReq;
+  delete [] recvReq;
 #endif
 
   /*-- Now update my local connectivitiy for the surface with the new
    numbering. Create a new mapping for global -> renumber for nodes. Note
    the adding of 1 back in here for the eventual viz. purposes. ---*/
 
-  map<unsigned long,unsigned long> Global2Renumber;
-  for (int ii = 0; ii < nElem_Recv[size]; ii++) {
-    Global2Renumber[globalRecv[ii]] = renumbRecv[ii] + 1;
+  map<unsigned long,unsigned long> global2Renumber;
+  for (int ii = 0; ii < nElemRecv[size]; ii++) {
+    global2Renumber[globalRecv[ii]] = renumbRecv[ii] + 1;
   }
 
 
@@ -712,58 +712,58 @@ void CSurfaceFVMDataSorter::SortOutputData() {
     for ( int jj = 0; jj < N_POINTS_LINE; jj++ ) {
 
       iNode = ii*N_POINTS_LINE+jj;
-      Global_Index = Conn_Line_Par[iNode]-1;
+      globalIndex = connLinePar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- Store the global ID if it is outside our own linear partition. ---*/
 
       if ((iProcessor != (unsigned long)rank)) {
-        outliers.push_back(Global_Index);
+        outliers.push_back(globalIndex);
       }
 
     }
   }
 
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii]= -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii]= -1;
 
   for (int ii = 0; ii < (int)nElemTria; ii++) {
     for ( int jj = 0; jj < N_POINTS_TRIANGLE; jj++ ) {
 
       iNode = ii*N_POINTS_TRIANGLE + jj;
-      Global_Index = Conn_Tria_Par[iNode]-1;
+      globalIndex = connTriaPar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- Store the global ID if it is outside our own linear partition. ---*/
 
       if ((iProcessor != (unsigned long)rank)) {
-        outliers.push_back(Global_Index);
+        outliers.push_back(globalIndex);
       }
 
     }
   }
 
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii]= -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii]= -1;
 
   for (int ii = 0; ii < (int)nElemQuad; ii++) {
     for ( int jj = 0; jj < N_POINTS_QUADRILATERAL; jj++ ) {
 
       iNode = ii*N_POINTS_QUADRILATERAL+jj;
-      Global_Index = Conn_Quad_Par[iNode]-1;
+      globalIndex = connQuadPar[iNode]-1;
 
       /*--- Search for the processor that owns this point ---*/
 
-      iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+      iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
       /*--- Store the global ID if it is outside our own linear partition. ---*/
 
       if ((iProcessor != (unsigned long)rank)) {
-        outliers.push_back(Global_Index);
+        outliers.push_back(globalIndex);
       }
 
     }
@@ -781,26 +781,26 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    new numbering from these procs. ---*/
 
   for (int ii=0; ii < size; ii++) {
-    nElem_Send[ii] = 0;
-    nElem_Recv[ii] = 0;
-    nElem_Flag[ii]= -1;
+    valNElemSend[ii] = 0;
+    nElemRecv[ii] = 0;
+    nElemFlag[ii]= -1;
   }
-  nElem_Send[size] = 0; nElem_Recv[size] = 0;
+  valNElemSend[size] = 0; nElemRecv[size] = 0;
 
   for (int ii = 0; ii < (int)outliers.size(); ii++) {
 
-    Global_Index = outliers[ii];
+    globalIndex = outliers[ii];
 
     /*--- Search for the processor that owns this point ---*/
 
-    iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+    iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
     /*--- If we have not visited this element yet, increment our
      number of elements that must be sent to a particular proc. ---*/
 
-    if ((nElem_Flag[iProcessor] != ii)) {
-      nElem_Flag[iProcessor] = ii;
-      nElem_Send[iProcessor+1]++;
+    if ((nElemFlag[iProcessor] != ii)) {
+      nElemFlag[iProcessor] = ii;
+      valNElemSend[iProcessor+1]++;
     }
 
   }
@@ -809,8 +809,8 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT,
-                    &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(valNElemSend[1]), 1, MPI_INT,
+                    &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -818,48 +818,48 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    communications simpler. ---*/
 
   nSends = 0; nRecvs = 0;
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii] = -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii] = -1;
 
   for (int ii = 0; ii < size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > 0)) nSends++;
-    if ((ii != rank) && (nElem_Recv[ii+1] > 0)) nRecvs++;
+    if ((ii != rank) && (valNElemSend[ii+1] > 0)) nSends++;
+    if ((ii != rank) && (nElemRecv[ii+1] > 0)) nRecvs++;
 
-    nElem_Send[ii+1] += nElem_Send[ii];
-    nElem_Recv[ii+1] += nElem_Recv[ii];
+    valNElemSend[ii+1] += valNElemSend[ii];
+    nElemRecv[ii+1] += nElemRecv[ii];
   }
 
   delete [] idSend;
-  idSend = new unsigned long[nElem_Send[size]];
-  for (int ii = 0; ii < nElem_Send[size]; ii++)
+  idSend = new unsigned long[valNElemSend[size]];
+  for (int ii = 0; ii < valNElemSend[size]; ii++)
     idSend[ii] = 0;
 
-  /*--- Reset our index variable for reuse. ---*/
+  /*--- Reset our valIndex variable for reuse. ---*/
 
-  for (int ii=0; ii < size; ii++) idIndex[ii] = nElem_Send[ii];
+  for (int ii=0; ii < size; ii++) idIndex[ii] = valNElemSend[ii];
 
   /*--- Loop over the outliers again and load up the global IDs. ---*/
 
   for (int ii = 0; ii < (int)outliers.size(); ii++) {
 
-    Global_Index = outliers[ii];
+    globalIndex = outliers[ii];
 
     /*--- Search for the processor that owns this point ---*/
 
-    iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+    iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
     /*--- If we have not visited this element yet, increment our
      number of elements that must be sent to a particular proc. ---*/
 
-    if ((nElem_Flag[iProcessor] != ii)) {
+    if ((nElemFlag[iProcessor] != ii)) {
 
-      nElem_Flag[iProcessor] = ii;
+      nElemFlag[iProcessor] = ii;
       unsigned long nn = idIndex[iProcessor];
 
       /*--- Load the global ID values. ---*/
 
-      idSend[nn] = Global_Index; nn++;
+      idSend[nn] = globalIndex; nn++;
 
-      /*--- Increment the index by the message length ---*/
+      /*--- Increment the valIndex by the message length ---*/
 
       idIndex[iProcessor]++;
 
@@ -872,27 +872,27 @@ void CSurfaceFVMDataSorter::SortOutputData() {
    directly copy our own data later. ---*/
 
   delete [] idRecv;
-  idRecv = new unsigned long[nElem_Recv[size]]();
+  idRecv = new unsigned long[nElemRecv[size]]();
 
 #ifdef HAVE_MPI
   /*--- We need double the number of messages to send both the conn.
    and the flags for the halo cells. ---*/
 
-  send_req = new SU2_MPI::Request[nSends];
-  recv_req = new SU2_MPI::Request[nRecvs];
+  sendReq = new SU2_MPI::Request[nSends];
+  recvReq = new SU2_MPI::Request[nRecvs];
 
   /*--- Launch the non-blocking recv's for the connectivity. ---*/
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(idRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -901,14 +901,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
       int count  = kk;
       int dest = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(idSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -916,9 +916,9 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  mm = nElem_Recv[rank];
-  ll = nElem_Send[rank];
-  kk = nElem_Send[rank+1];
+  mm = nElemRecv[rank];
+  ll = valNElemSend[rank];
+  kk = valNElemSend[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) idRecv[mm] = idSend[nn];
 
@@ -927,20 +927,20 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 #ifdef HAVE_MPI
   number = nSends;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, send_req, &ind, &status);
+    SU2_MPI::Waitany(number, sendReq, &ind, &status);
 
   number = nRecvs;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, recv_req, &ind, &status);
+    SU2_MPI::Waitany(number, recvReq, &ind, &status);
 
-  delete [] send_req;
-  delete [] recv_req;
+  delete [] sendReq;
+  delete [] recvReq;
 #endif
 
   /*--- The procs holding the outlier grid nodes now have the global IDs
    that they need to have their renumbering shared. ---*/
 
-  for (int ii = 0; ii < nElem_Recv[size]; ii++) {
+  for (int ii = 0; ii < nElemRecv[size]; ii++) {
     for (iPoint = 0; iPoint < nPoints; iPoint++) {
       if (idRecv[ii] == globalP[iPoint]) {
         idRecv[ii] = renumbP[iPoint];
@@ -955,21 +955,21 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   /*--- We need double the number of messages to send both the conn.
    and the flags for the halo cells. ---*/
 
-  send_req = new SU2_MPI::Request[nRecvs];
-  recv_req = new SU2_MPI::Request[nSends];
+  sendReq = new SU2_MPI::Request[nRecvs];
+  recvReq = new SU2_MPI::Request[nSends];
 
   /*--- Launch the non-blocking sends of the connectivity. ---*/
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
       int count  = kk;
       int dest = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(idSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -978,14 +978,14 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(idRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -993,9 +993,9 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  mm = nElem_Send[rank];
-  ll = nElem_Recv[rank];
-  kk = nElem_Recv[rank+1];
+  mm = valNElemSend[rank];
+  ll = nElemRecv[rank];
+  kk = nElemRecv[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) idSend[mm] = idRecv[nn];
 
@@ -1004,22 +1004,22 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 #ifdef HAVE_MPI
   number = nRecvs;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, send_req, &ind, &status);
+    SU2_MPI::Waitany(number, sendReq, &ind, &status);
 
   number = nSends;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, recv_req, &ind, &status);
+    SU2_MPI::Waitany(number, recvReq, &ind, &status);
 
-  delete [] send_req;
-  delete [] recv_req;
+  delete [] sendReq;
+  delete [] recvReq;
 #endif
 
   /*--- Add the renumbering for the outliers to the map from before carrying
    the global -> renumber transformation. Note that by construction,
-   nElem_Send[ii] == outliers.size(). We also add in the 1 for viz. here. ---*/
+   valNElemSend[ii] == outliers.size(). We also add in the 1 for viz. here. ---*/
 
-  for (int ii = 0; ii < nElem_Send[size]; ii++) {
-    Global2Renumber[outliers[ii]] = idSend[ii] + 1;
+  for (int ii = 0; ii < valNElemSend[size]; ii++) {
+    global2Renumber[outliers[ii]] = idSend[ii] + 1;
   }
 
   /*--- We can now overwrite the local connectivity for our surface elems
@@ -1028,23 +1028,23 @@ void CSurfaceFVMDataSorter::SortOutputData() {
 
   for (iElem = 0; iElem < nElemLine; iElem++) {
     iNode = (int)iElem*N_POINTS_LINE;
-    Conn_Line_Par[iNode+0] = (int)Global2Renumber[Conn_Line_Par[iNode+0]-1];
-    Conn_Line_Par[iNode+1] = (int)Global2Renumber[Conn_Line_Par[iNode+1]-1];
+    connLinePar[iNode+0] = (int)global2Renumber[connLinePar[iNode+0]-1];
+    connLinePar[iNode+1] = (int)global2Renumber[connLinePar[iNode+1]-1];
   }
 
   for (iElem = 0; iElem < nElemTria; iElem++) {
     iNode = (int)iElem*N_POINTS_TRIANGLE;
-    Conn_Tria_Par[iNode+0] = (int)Global2Renumber[Conn_Tria_Par[iNode+0]-1];
-    Conn_Tria_Par[iNode+1] = (int)Global2Renumber[Conn_Tria_Par[iNode+1]-1];
-    Conn_Tria_Par[iNode+2] = (int)Global2Renumber[Conn_Tria_Par[iNode+2]-1];
+    connTriaPar[iNode+0] = (int)global2Renumber[connTriaPar[iNode+0]-1];
+    connTriaPar[iNode+1] = (int)global2Renumber[connTriaPar[iNode+1]-1];
+    connTriaPar[iNode+2] = (int)global2Renumber[connTriaPar[iNode+2]-1];
   }
 
   for (iElem = 0; iElem < nElemQuad; iElem++) {
     iNode = (int)iElem*N_POINTS_QUADRILATERAL;
-    Conn_Quad_Par[iNode+0] = (int)Global2Renumber[Conn_Quad_Par[iNode+0]-1];
-    Conn_Quad_Par[iNode+1] = (int)Global2Renumber[Conn_Quad_Par[iNode+1]-1];
-    Conn_Quad_Par[iNode+2] = (int)Global2Renumber[Conn_Quad_Par[iNode+2]-1];
-    Conn_Quad_Par[iNode+3] = (int)Global2Renumber[Conn_Quad_Par[iNode+3]-1];
+    connQuadPar[iNode+0] = (int)global2Renumber[connQuadPar[iNode+0]-1];
+    connQuadPar[iNode+1] = (int)global2Renumber[connQuadPar[iNode+1]-1];
+    connQuadPar[iNode+2] = (int)global2Renumber[connQuadPar[iNode+2]-1];
+    connQuadPar[iNode+3] = (int)global2Renumber[connQuadPar[iNode+3]-1];
   }
 
   /*--- Free temporary memory ---*/
@@ -1060,20 +1060,20 @@ void CSurfaceFVMDataSorter::SortOutputData() {
   delete [] globalRecv;
   delete [] renumbSend;
   delete [] renumbRecv;
-  delete [] nElem_Recv;
-  delete [] nElem_Send;
-  delete [] nElem_Flag;
-  delete [] Local_Halo;
+  delete [] nElemRecv;
+  delete [] valNElemSend;
+  delete [] nElemFlag;
+  delete [] localHalo;
 
 }
 
-void CSurfaceFVMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) {
+void CSurfaceFVMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) {
 
   std::vector<string> markerList;
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++){
-    if (config->GetMarker_All_Plotting(iMarker) == YES) {
-      markerList.push_back(config->GetMarker_All_TagBound(iMarker));
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++){
+    if (config->GetMarkerAllPlotting(iMarker) == YES) {
+      markerList.push_back(config->GetMarkerAllTagBound(iMarker));
     }
   }
 
@@ -1103,20 +1103,20 @@ void CSurfaceFVMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometr
 
 }
 
-void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type,
+void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType,
                                                     const vector<string> &markerList) {
 
   unsigned long iProcessor;
-  unsigned short NODES_PER_ELEMENT;
+  unsigned short nodesPerElement;
   unsigned long iPoint, jPoint;
-  unsigned long nElem_Total = 0, Global_Index;
+  unsigned long nElemTotal = 0, globalIndex;
 
   unsigned long iMarker;
 
-  int *Conn_Elem  = nullptr;
+  int *connElem  = nullptr;
 
 #ifdef HAVE_MPI
-  SU2_MPI::Request *send_req, *recv_req;
+  SU2_MPI::Request *sendReq, *recvReq;
   SU2_MPI::Status status;
   int ind;
 #endif
@@ -1126,19 +1126,19 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
    element type in the entire mesh. In parallel, it is the number on only
    the current partition. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case LINE:
-      NODES_PER_ELEMENT = N_POINTS_LINE;
+      nodesPerElement = N_POINTS_LINE;
       break;
     case TRIANGLE:
-      NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
+      nodesPerElement = N_POINTS_TRIANGLE;
       break;
     case QUADRILATERAL:
-      NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
+      nodesPerElement = N_POINTS_QUADRILATERAL;
       break;
     default:
       SU2_MPI::Error("Unrecognized element type", CURRENT_FUNCTION);
-      NODES_PER_ELEMENT = 0;
+      nodesPerElement = 0;
       break;
   }
 
@@ -1149,55 +1149,55 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
    nodes, i.e., rank 0 holds the first nPoint()/nProcessors nodes.
    First, initialize a counter and flag. ---*/
 
-  int *nElem_Send = new int[size+1]; nElem_Send[0] = 0;
-  int *nElem_Recv = new int[size+1]; nElem_Recv[0] = 0;
-  int *nElem_Flag = new int[size];
+  int *valNElemSend = new int[size+1]; valNElemSend[0] = 0;
+  int *nElemRecv = new int[size+1]; nElemRecv[0] = 0;
+  int *nElemFlag = new int[size];
 
   for (int ii=0; ii < size; ii++) {
-    nElem_Send[ii] = 0;
-    nElem_Recv[ii] = 0;
-    nElem_Flag[ii]= -1;
+    valNElemSend[ii] = 0;
+    nElemRecv[ii] = 0;
+    nElemFlag[ii]= -1;
   }
-  nElem_Send[size] = 0; nElem_Recv[size] = 0;
+  valNElemSend[size] = 0; nElemRecv[size] = 0;
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
 
-    string markerTag = config->GetMarker_All_TagBound(iMarker);
+    string markerTag = config->GetMarkerAllTagBound(iMarker);
 
     auto it = std::find(markerList.begin(), markerList.end(), markerTag);
 
     if (it != markerList.end()) {
 
-      for (int ii = 0; ii < (int)geometry->GetnElem_Bound(iMarker); ii++) {
+      for (int ii = 0; ii < (int)geometry->GetnElemBound(iMarker); ii++) {
 
-        if (geometry->bound[iMarker][ii]->GetVTK_Type() == Elem_Type) {
-          for ( int jj = 0; jj < NODES_PER_ELEMENT; jj++ ) {
+        if (geometry->bound[iMarker][ii]->GetVTKType() == elemType) {
+          for ( int jj = 0; jj < nodesPerElement; jj++ ) {
 
-            /*--- Get the index of the current point. ---*/
+            /*--- Get the valIndex of the current point. ---*/
 
             iPoint = geometry->bound[iMarker][ii]->GetNode(jj);
-            Global_Index = geometry->nodes->GetGlobalIndex(iPoint);
+            globalIndex = geometry->nodes->GetGlobalIndex(iPoint);
 
-            /*--- Search for the lowest global index in this element. We
+            /*--- Search for the lowest global valIndex in this element. We
              send the element to the processor owning the range that includes
-             the lowest global index value. ---*/
+             the lowest global valIndex value. ---*/
 
-            for (int kk = 0; kk < NODES_PER_ELEMENT; kk++) {
+            for (int kk = 0; kk < nodesPerElement; kk++) {
               jPoint = geometry->bound[iMarker][ii]->GetNode(kk);
               unsigned long newID = geometry->nodes->GetGlobalIndex(jPoint);
-              if (newID < Global_Index) Global_Index = newID;
+              if (newID < globalIndex) globalIndex = newID;
             }
 
             /*--- Search for the processor that owns this point ---*/
 
-            iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+            iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
             /*--- If we have not visited this element yet, increment our
              number of elements that must be sent to a particular proc. ---*/
 
-            if ((nElem_Flag[iProcessor] != ii)) {
-              nElem_Flag[iProcessor] = ii;
-              nElem_Send[iProcessor+1]++;
+            if ((nElemFlag[iProcessor] != ii)) {
+              nElemFlag[iProcessor] = ii;
+              valNElemSend[iProcessor+1]++;
             }
 
           }
@@ -1210,8 +1210,8 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT,
-                    &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(valNElemSend[1]), 1, MPI_INT,
+                    &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -1219,80 +1219,80 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (int ii=0; ii < size; ii++) nElem_Flag[ii] = -1;
+  for (int ii=0; ii < size; ii++) nElemFlag[ii] = -1;
 
   for (int ii = 0; ii < size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > 0)) nSends++;
-    if ((ii != rank) && (nElem_Recv[ii+1] > 0)) nRecvs++;
+    if ((ii != rank) && (valNElemSend[ii+1] > 0)) nSends++;
+    if ((ii != rank) && (nElemRecv[ii+1] > 0)) nRecvs++;
 
-    nElem_Send[ii+1] += nElem_Send[ii];
-    nElem_Recv[ii+1] += nElem_Recv[ii];
+    valNElemSend[ii+1] += valNElemSend[ii];
+    nElemRecv[ii+1] += nElemRecv[ii];
   }
 
   /*--- Allocate memory to hold the connectivity that we are
    sending. ---*/
 
-  auto connSend = new unsigned long[NODES_PER_ELEMENT*nElem_Send[size]] ();
+  auto connSend = new unsigned long[nodesPerElement*valNElemSend[size]] ();
 
   /*--- Allocate arrays for storing halo flags. ---*/
 
-  auto haloSend = new unsigned short[nElem_Send[size]] ();
+  auto haloSend = new unsigned short[valNElemSend[size]] ();
 
-  /*--- Create an index variable to keep track of our index
+  /*--- Create an valIndex variable to keep track of our valIndex
    position as we load up the send buffer. ---*/
 
-  auto *index = new unsigned long[size];
-  for (int ii=0; ii < size; ii++) index[ii] = NODES_PER_ELEMENT*nElem_Send[ii];
+  auto *valIndex = new unsigned long[size];
+  for (int ii=0; ii < size; ii++) valIndex[ii] = nodesPerElement*valNElemSend[ii];
 
   auto *haloIndex = new unsigned long[size];
-  for (int ii=0; ii < size; ii++) haloIndex[ii] = nElem_Send[ii];
+  for (int ii=0; ii < size; ii++) haloIndex[ii] = valNElemSend[ii];
 
   /*--- Loop through our elements and load the elems and their
    additional data that we will send to the other procs. ---*/
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
 
-    string markerTag = config->GetMarker_All_TagBound(iMarker);
+    string markerTag = config->GetMarkerAllTagBound(iMarker);
 
     auto it = std::find(markerList.begin(), markerList.end(), markerTag);
 
     if (it != markerList.end()) {
 
-      for (int ii = 0; ii < (int)geometry->GetnElem_Bound(iMarker); ii++) {
+      for (int ii = 0; ii < (int)geometry->GetnElemBound(iMarker); ii++) {
 
-        if (geometry->bound[iMarker][ii]->GetVTK_Type() == Elem_Type) {
-          for ( int jj = 0; jj < NODES_PER_ELEMENT; jj++ ) {
+        if (geometry->bound[iMarker][ii]->GetVTKType() == elemType) {
+          for ( int jj = 0; jj < nodesPerElement; jj++ ) {
 
-            /*--- Get the index of the current point. ---*/
+            /*--- Get the valIndex of the current point. ---*/
 
             iPoint = geometry->bound[iMarker][ii]->GetNode(jj);
-            Global_Index = geometry->nodes->GetGlobalIndex(iPoint);
+            globalIndex = geometry->nodes->GetGlobalIndex(iPoint);
 
-            /*--- Search for the lowest global index in this element. We
+            /*--- Search for the lowest global valIndex in this element. We
              send the element to the processor owning the range that includes
-             the lowest global index value. ---*/
+             the lowest global valIndex value. ---*/
 
-            for (int kk = 0; kk < NODES_PER_ELEMENT; kk++) {
+            for (int kk = 0; kk < nodesPerElement; kk++) {
               jPoint = geometry->bound[iMarker][ii]->GetNode(kk);
               unsigned long newID = geometry->nodes->GetGlobalIndex(jPoint);
-              if (newID < Global_Index) Global_Index = newID;
+              if (newID < globalIndex) globalIndex = newID;
             }
 
             /*--- Search for the processor that owns this point ---*/
 
-            iProcessor = linearPartitioner.GetRankContainingIndex(Global_Index);
+            iProcessor = linearPartitioner.GetRankContainingIndex(globalIndex);
 
             /*--- Load connectivity into the buffer for sending ---*/
 
-            if (nElem_Flag[iProcessor] != ii) {
+            if (nElemFlag[iProcessor] != ii) {
 
-              nElem_Flag[iProcessor] = ii;
-              unsigned long nn = index[iProcessor];
+              nElemFlag[iProcessor] = ii;
+              unsigned long nn = valIndex[iProcessor];
               unsigned long mm = haloIndex[iProcessor];
 
               /*--- Load the connectivity values. ---*/
 
-              for (int kk = 0; kk < NODES_PER_ELEMENT; kk++) {
+              for (int kk = 0; kk < nodesPerElement; kk++) {
                 iPoint = geometry->bound[iMarker][ii]->GetNode(kk);
                 connSend[nn] = geometry->nodes->GetGlobalIndex(iPoint); nn++;
 
@@ -1304,9 +1304,9 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
               }
 
-              /*--- Increment the index by the message length ---*/
+              /*--- Increment the valIndex by the message length ---*/
 
-              index[iProcessor]    += NODES_PER_ELEMENT;
+              valIndex[iProcessor]    += nodesPerElement;
               haloIndex[iProcessor]++;
 
             }
@@ -1318,7 +1318,7 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
   /*--- Free memory after loading up the send buffer. ---*/
 
-  delete [] index;
+  delete [] valIndex;
   delete [] haloIndex;
 
   /*--- Allocate the memory that we need for receiving the conn
@@ -1326,29 +1326,29 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  auto connRecv = new unsigned long[NODES_PER_ELEMENT*nElem_Recv[size]] ();
+  auto connRecv = new unsigned long[nodesPerElement*nElemRecv[size]] ();
 
-  auto haloRecv = new unsigned short[nElem_Recv[size]] ();
+  auto haloRecv = new unsigned short[nElemRecv[size]] ();
 
 #ifdef HAVE_MPI
   /*--- We need double the number of messages to send both the conn.
    and the flags for the halo cells. ---*/
 
-  send_req = new SU2_MPI::Request[2*nSends];
-  recv_req = new SU2_MPI::Request[2*nRecvs];
+  sendReq = new SU2_MPI::Request[2*nSends];
+  recvReq = new SU2_MPI::Request[2*nRecvs];
 
   /*--- Launch the non-blocking recv's for the connectivity. ---*/
 
   unsigned long iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = NODES_PER_ELEMENT*nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
-      int count  = NODES_PER_ELEMENT*kk;
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nodesPerElement*nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
+      int count  = nodesPerElement*kk;
       int source = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(connRecv[ll]), count, MPI_UNSIGNED_LONG, source, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage]));
       iMessage++;
     }
   }
@@ -1357,14 +1357,14 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = NODES_PER_ELEMENT*nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
-      int count  = NODES_PER_ELEMENT*kk;
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = nodesPerElement*valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
+      int count  = nodesPerElement*kk;
       int dest = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(connSend[ll]), count, MPI_UNSIGNED_LONG, dest, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage]));
       iMessage++;
     }
   }
@@ -1373,14 +1373,14 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Recv[ii+1] > nElem_Recv[ii])) {
-      int ll     = nElem_Recv[ii];
-      int kk     = nElem_Recv[ii+1] - nElem_Recv[ii];
+    if ((ii != rank) && (nElemRecv[ii+1] > nElemRecv[ii])) {
+      int ll     = nElemRecv[ii];
+      int kk     = nElemRecv[ii+1] - nElemRecv[ii];
       int count  = kk;
       int source = ii;
       int tag    = ii + 1;
       SU2_MPI::Irecv(&(haloRecv[ll]), count, MPI_UNSIGNED_SHORT, source, tag,
-                     SU2_MPI::GetComm(), &(recv_req[iMessage+nRecvs]));
+                     SU2_MPI::GetComm(), &(recvReq[iMessage+nRecvs]));
       iMessage++;
     }
   }
@@ -1389,14 +1389,14 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
   iMessage = 0;
   for (int ii=0; ii<size; ii++) {
-    if ((ii != rank) && (nElem_Send[ii+1] > nElem_Send[ii])) {
-      int ll = nElem_Send[ii];
-      int kk = nElem_Send[ii+1] - nElem_Send[ii];
+    if ((ii != rank) && (valNElemSend[ii+1] > valNElemSend[ii])) {
+      int ll = valNElemSend[ii];
+      int kk = valNElemSend[ii+1] - valNElemSend[ii];
       int count  = kk;
       int dest   = ii;
       int tag    = rank + 1;
       SU2_MPI::Isend(&(haloSend[ll]), count, MPI_UNSIGNED_SHORT, dest, tag,
-                     SU2_MPI::GetComm(), &(send_req[iMessage+nSends]));
+                     SU2_MPI::GetComm(), &(sendReq[iMessage+nSends]));
       iMessage++;
     }
   }
@@ -1404,15 +1404,15 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  int mm = NODES_PER_ELEMENT*nElem_Recv[rank];
-  int ll = NODES_PER_ELEMENT*nElem_Send[rank];
-  int kk = NODES_PER_ELEMENT*nElem_Send[rank+1];
+  int mm = nodesPerElement*nElemRecv[rank];
+  int ll = nodesPerElement*valNElemSend[rank];
+  int kk = nodesPerElement*valNElemSend[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) connRecv[mm] = connSend[nn];
 
-  mm = nElem_Recv[rank];
-  ll = nElem_Send[rank];
-  kk = nElem_Send[rank+1];
+  mm = nElemRecv[rank];
+  ll = valNElemSend[rank];
+  kk = valNElemSend[rank+1];
 
   for (int nn=ll; nn<kk; nn++, mm++) haloRecv[mm] = haloSend[nn];
 
@@ -1421,14 +1421,14 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
 #ifdef HAVE_MPI
   int number = 2*nSends;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, send_req, &ind, &status);
+    SU2_MPI::Waitany(number, sendReq, &ind, &status);
 
   number = 2*nRecvs;
   for (int ii = 0; ii < number; ii++)
-    SU2_MPI::Waitany(number, recv_req, &ind, &status);
+    SU2_MPI::Waitany(number, recvReq, &ind, &status);
 
-  delete [] send_req;
-  delete [] recv_req;
+  delete [] sendReq;
+  delete [] recvReq;
 #endif
 
   /*--- Store the connectivity for this rank in the proper data
@@ -1436,35 +1436,35 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
    to the connectivity for vizualization packages. First, allocate
    appropriate amount of memory for this section. ---*/
 
-  if (nElem_Recv[size] > 0) Conn_Elem = new int[NODES_PER_ELEMENT*nElem_Recv[size]];
-  int count = 0; nElem_Total = 0;
-  for (int ii = 0; ii < nElem_Recv[size]; ii++) {
+  if (nElemRecv[size] > 0) connElem = new int[nodesPerElement*nElemRecv[size]];
+  int count = 0; nElemTotal = 0;
+  for (int ii = 0; ii < nElemRecv[size]; ii++) {
     if (!haloRecv[ii]) {
-      nElem_Total++;
-      for (int jj = 0; jj < NODES_PER_ELEMENT; jj++) {
-        Conn_Elem[count] = (int)connRecv[ii*NODES_PER_ELEMENT+jj] + 1;
+      nElemTotal++;
+      for (int jj = 0; jj < nodesPerElement; jj++) {
+        connElem[count] = (int)connRecv[ii*nodesPerElement+jj] + 1;
         count++;
       }
     }
   }
 
-  nElemPerType[TypeMap.at(Elem_Type)] = nElem_Total;
+  nElemPerType[typeMap.at(elemType)] = nElemTotal;
 
   /*--- Store the particular global element count in the class data,
    and set the class data pointer to the connectivity array. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case LINE:
-      delete [] Conn_Line_Par;
-      Conn_Line_Par = Conn_Elem;
+      delete [] connLinePar;
+      connLinePar = connElem;
       break;
     case TRIANGLE:
-      delete [] Conn_Tria_Par;
-      Conn_Tria_Par = Conn_Elem;
+      delete [] connTriaPar;
+      connTriaPar = connElem;
       break;
     case QUADRILATERAL:
-      delete [] Conn_Quad_Par;
-      Conn_Quad_Par = Conn_Elem;
+      delete [] connQuadPar;
+      connQuadPar = connElem;
       break;
     default:
       SU2_MPI::Error("Unrecognized element type", CURRENT_FUNCTION);
@@ -1477,8 +1477,8 @@ void CSurfaceFVMDataSorter::SortSurfaceConnectivity(CConfig *config, CGeometry *
   delete [] connRecv;
   delete [] haloSend;
   delete [] haloRecv;
-  delete [] nElem_Recv;
-  delete [] nElem_Send;
-  delete [] nElem_Flag;
+  delete [] nElemRecv;
+  delete [] valNElemSend;
+  delete [] nElemFlag;
 
 }

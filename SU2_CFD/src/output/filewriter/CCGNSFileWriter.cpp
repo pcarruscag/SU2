@@ -33,17 +33,17 @@
 #include <algorithm>
 #include <tuple>
 
-const string CCGNSFileWriter::fileExt = ".cgns";
+const string CCGNSFileWriter::FILE_EXT = ".cgns";
 
 CCGNSFileWriter::CCGNSFileWriter(CParallelDataSorter* valDataSorter, bool isSurf, bool doublePrecision)
-    : CFileWriter(valDataSorter, fileExt), isSurface(isSurf), doublePrecisionFields(doublePrecision) {}
+    : CFileWriter(valDataSorter, FILE_EXT), isSurface(isSurf), doublePrecisionFields(doublePrecision) {}
 
-void CCGNSFileWriter::WriteData(string val_filename) {
+void CCGNSFileWriter::WriteData(string filename) {
 
 #ifdef HAVE_CGNS
 
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
-  val_filename.append(fileExt);
+  filename.append(FILE_EXT);
 
   /*--- Set a timer for the file writing. ---*/
   startTime = SU2_MPI::Wtime();
@@ -52,7 +52,7 @@ void CCGNSFileWriter::WriteData(string val_filename) {
   PrepareNames();
 
   /*--- Open the CGNS file for writing.  ---*/
-  InitializeMeshFile(val_filename);
+  InitializeMeshFile(filename);
 
   if (surfaceMarkers.empty()) {
     WriteZone(volumeZoneName);
@@ -77,7 +77,7 @@ void CCGNSFileWriter::WriteData(string val_filename) {
   /*--- Compute and store the write time and the bandwidth. ---*/
   stopTime = SU2_MPI::Wtime();
   usedTime = stopTime - startTime;
-  fileSize = DetermineFilesize(val_filename);
+  fileSize = DetermineFilesize(filename);
   bandwidth = fileSize / (1.0e6) / usedTime;
 
 #endif
@@ -87,17 +87,17 @@ void CCGNSFileWriter::SetBoundaryMarkers(const CConfig* valConfig, const CGeomet
                                          const CFVMDataSorter* volumeSorter) {
   boundaryMarkers.clear();
 
-  for (unsigned short iMarkerCfg = 0; iMarkerCfg < valConfig->GetnMarker_CfgFile(); iMarkerCfg++) {
-    const string tag = valConfig->GetMarker_CfgFile_TagBound(iMarkerCfg);
-    const auto kindBC = valConfig->GetMarker_CfgFile_KindBC(tag);
+  for (unsigned short iMarkerCfg = 0; iMarkerCfg < valConfig->GetnMarkerCfgFile(); iMarkerCfg++) {
+    const string tag = valConfig->GetMarkerCfgFileTagBound(iMarkerCfg);
+    const auto kindBC = valConfig->GetMarkerCfgFileKindBC(tag);
     if (kindBC == SEND_RECEIVE) continue;
 
     BoundaryMarker marker{tag, kindBC, {}};
 
-    for (unsigned short iMarker = 0; iMarker < valConfig->GetnMarker_All(); iMarker++) {
-      if (valConfig->GetMarker_All_TagBound(iMarker) != tag) continue;
+    for (unsigned short iMarker = 0; iMarker < valConfig->GetnMarkerAll(); iMarker++) {
+      if (valConfig->GetMarkerAllTagBound(iMarker) != tag) continue;
 
-      for (unsigned long iElem = 0; iElem < valGeometry->GetnElem_Bound(iMarker); iElem++) {
+      for (unsigned long iElem = 0; iElem < valGeometry->GetnElemBound(iMarker); iElem++) {
         const auto* elem = valGeometry->bound[iMarker][iElem];
 
         /*--- Same rule as for the volume elements: keep the element on the rank where none of its nodes is a halo.
@@ -110,7 +110,7 @@ void CCGNSFileWriter::SetBoundaryMarkers(const CConfig* valConfig, const CGeomet
         }
         if (halo || !owned) continue;
 
-        marker.conn.push_back(elem->GetVTK_Type());
+        marker.conn.push_back(elem->GetVTKType());
         for (unsigned short iNode = 0; iNode < elem->GetnNodes(); iNode++)
           marker.conn.push_back(valGeometry->nodes->GetGlobalIndex(elem->GetNode(iNode)) + 1);
       }
@@ -124,14 +124,14 @@ void CCGNSFileWriter::SetSurfaceMarkers(CConfig* valConfig, CGeometry* valGeomet
   geometry = valGeometry;
   surfaceMarkers.clear();
 
-  for (unsigned short iMarkerCfg = 0; iMarkerCfg < valConfig->GetnMarker_CfgFile(); iMarkerCfg++) {
-    const string tag = valConfig->GetMarker_CfgFile_TagBound(iMarkerCfg);
-    if (valConfig->GetMarker_CfgFile_Plotting(tag) != YES) continue;
+  for (unsigned short iMarkerCfg = 0; iMarkerCfg < valConfig->GetnMarkerCfgFile(); iMarkerCfg++) {
+    const string tag = valConfig->GetMarkerCfgFileTagBound(iMarkerCfg);
+    if (valConfig->GetMarkerCfgFilePlotting(tag) != YES) continue;
 
     /*--- Only keep the markers present on at least one rank. ---*/
     int localFound = 0, globalFound = 0;
-    for (unsigned short iMarker = 0; iMarker < valConfig->GetnMarker_All(); iMarker++) {
-      if (valConfig->GetMarker_All_TagBound(iMarker) == tag && valConfig->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE)
+    for (unsigned short iMarker = 0; iMarker < valConfig->GetnMarkerAll(); iMarker++) {
+      if (valConfig->GetMarkerAllTagBound(iMarker) == tag && valConfig->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE)
         localFound = 1;
     }
     SU2_MPI::Allreduce(&localFound, &globalFound, 1, MPI_INT, MPI_SUM, SU2_MPI::GetComm());
@@ -175,14 +175,14 @@ void CCGNSFileWriter::WriteZone(const string& zoneName) {
   }
 }
 
-void CCGNSFileWriter::InitializeMeshFile(const string& val_filename) {
+void CCGNSFileWriter::InitializeMeshFile(const string& filename) {
   nDim = dataSorter->GetnDim();
 
   /*--- If surface file cell dimension is decreased. ---*/
   const auto nCell = static_cast<int>(nDim - isSurface);
 
   /*--- Remove the previous file if present, before any rank opens it. ---*/
-  if (rank == MASTER_NODE) remove(val_filename.c_str());
+  if (rank == MASTER_NODE) remove(filename.c_str());
 
 #ifdef HAVE_MPI
   /*--- All ranks open the file and write their own part of the data with the parallel CGNS API. The nodes of the
@@ -192,9 +192,9 @@ void CCGNSFileWriter::InitializeMeshFile(const string& val_filename) {
   SU2_MPI::Barrier(SU2_MPI::GetComm());
   CallCGNS(cgp_mpi_comm(SU2_MPI::GetComm()));
   CallCGNS(cgp_pio_mode(CGP_COLLECTIVE));
-  CallCGNS(cgp_open(val_filename.c_str(), CG_MODE_WRITE, &cgnsFileID));
+  CallCGNS(cgp_open(filename.c_str(), CG_MODE_WRITE, &cgnsFileID));
 #else
-  CallCGNS(cg_open(val_filename.c_str(), CG_MODE_WRITE, &cgnsFileID));
+  CallCGNS(cg_open(filename.c_str(), CG_MODE_WRITE, &cgnsFileID));
 #endif
 
   /*--- Create Base. ---*/
@@ -207,15 +207,15 @@ void CCGNSFileWriter::InitializeZone(const string& zoneName) {
   }
 
   nLocalPoints = dataSorter->GetnPoints();
-  GlobalElem = static_cast<cgsize_t>(dataSorter->GetnElemGlobal());
-  GlobalPoint = static_cast<cgsize_t>(dataSorter->GetnPointsGlobal());
+  globalElem = static_cast<cgsize_t>(dataSorter->GetnElemGlobal());
+  globalPoint = static_cast<cgsize_t>(dataSorter->GetnPointsGlobal());
   cumulative = 0;
 
   /*--- Create Zone. The number of cells does not include the boundary elements. ---*/
   array<cgsize_t, 3> zoneData;
 
-  zoneData[0] = GlobalPoint;
-  zoneData[1] = GlobalElem;
+  zoneData[0] = globalPoint;
+  zoneData[1] = globalElem;
   zoneData[2] = 0;
 
   CallCGNS(cg_zone_write(cgnsFileID, cgnsBase, zoneName.c_str(), zoneData.data(), Unstructured, &cgnsZone));
@@ -227,13 +227,13 @@ vector<string> CCGNSFileWriter::GetUniqueNames(const vector<string>& tags, vecto
 
   vector<string> names;
   for (const auto& tag : tags) {
-    string name = tag.substr(0, maxNameLength);
+    string name = tag.substr(0, MAX_NAME_LENGTH);
     for (unsigned long n = 1; std::find(taken.begin(), taken.end(), name) != taken.end(); n++) {
       const string suffix = "_" + to_string(n);
-      name = tag.substr(0, maxNameLength - suffix.size()) + suffix;
+      name = tag.substr(0, MAX_NAME_LENGTH - suffix.size()) + suffix;
     }
-    if (rank == MASTER_NODE && name != tag.substr(0, maxNameLength)) {
-      cout << "CGNS output: the marker " << tag << " is written as " << name << " (names have at most " << maxNameLength
+    if (rank == MASTER_NODE && name != tag.substr(0, MAX_NAME_LENGTH)) {
+      cout << "CGNS output: the marker " << tag << " is written as " << name << " (names have at most " << MAX_NAME_LENGTH
            << " characters and must differ from the other names of the file)." << endl;
     }
     taken.push_back(name);
@@ -273,7 +273,7 @@ void CCGNSFileWriter::PrepareNames() {
   sectionNames.clear();
   for (const auto& entry : baseNames) {
     /*--- A type with many elements is split into the sections "<name>_1", "<name>_2", ... ---*/
-    const auto nSec = isSurface ? 1 : SectionCount(static_cast<GEO_TYPE>(entry.first));
+    const auto nSec = isSurface ? 1 : SectionCount(static_cast<GeoType>(entry.first));
     bool collides = false;
     for (cgsize_t iSec = 0; iSec < nSec; ++iSec)
       collides |= isMarkerName(nSec == 1 ? entry.second : entry.second + "_" + std::to_string(iSec + 1));
@@ -281,9 +281,9 @@ void CCGNSFileWriter::PrepareNames() {
   }
 }
 
-cgsize_t CCGNSFileWriter::SectionCount(GEO_TYPE type) const {
+cgsize_t CCGNSFileWriter::SectionCount(GeoType type) const {
   const auto nTotElem = static_cast<cgsize_t>(dataSorter->GetnElemGlobal(type));
-  const auto maxElemSection = static_cast<cgsize_t>(maxSectionEntries / nPointsOfElementType(type));
+  const auto maxElemSection = static_cast<cgsize_t>(MAX_SECTION_ENTRIES / NPointsOfElementType(type));
   return (nTotElem + maxElemSection - 1) / maxElemSection;
 }
 
@@ -302,7 +302,7 @@ void CCGNSFileWriter::WriteBoundaries() {
       const auto type = static_cast<unsigned short>(marker.conn[pos]);
       typesMask |= 1ul << type;
       nLocalElem++;
-      pos += nPointsOfElementType(type) + 1;
+      pos += NPointsOfElementType(type) + 1;
     }
     const unsigned long nLocalEntries = marker.conn.size() - nLocalElem;
 
@@ -333,7 +333,7 @@ void CCGNSFileWriter::WriteBoundaries() {
       vector<cgsize_t> elems;
       elems.reserve(nLocalEntries);
       for (size_t pos = 0; pos < marker.conn.size();) {
-        const auto nNodes = nPointsOfElementType(static_cast<unsigned short>(marker.conn[pos]));
+        const auto nNodes = NPointsOfElementType(static_cast<unsigned short>(marker.conn[pos]));
         for (unsigned short iNode = 1; iNode <= nNodes; ++iNode)
           elems.push_back(static_cast<cgsize_t>(marker.conn[pos + iNode]));
         pos += nNodes + 1;
@@ -355,7 +355,7 @@ void CCGNSFileWriter::WriteBoundaries() {
       elems.reserve(marker.conn.size());
       for (size_t pos = 0; pos < marker.conn.size();) {
         const auto type = static_cast<unsigned short>(marker.conn[pos]);
-        const auto nNodes = nPointsOfElementType(type);
+        const auto nNodes = NPointsOfElementType(type);
         elems.push_back(GetCGNSType(type));
         for (unsigned short iNode = 1; iNode <= nNodes; ++iNode)
           elems.push_back(static_cast<cgsize_t>(marker.conn[pos + iNode]));
@@ -419,16 +419,16 @@ BCType_t CCGNSFileWriter::GetCGNSBCType(unsigned short kindBC) {
   }
 }
 
-void CCGNSFileWriter::WriteField(int iField, const string& FieldName) {
+void CCGNSFileWriter::WriteField(int iField, const string& fieldName) {
   /*--- The coordinates define the mesh, so they are always written in double precision. Single precision would
    move the points by up to ~1e-7 of the size of the domain, which can be larger than the smallest cells. ---*/
 
   const bool isCoord = iField < nDim;
 
   if (isCoord || doublePrecisionFields)
-    WriteFieldOfType<double>(iField, FieldName, RealDouble);
+    WriteFieldOfType<double>(iField, fieldName, RealDouble);
   else
-    WriteFieldOfType<float>(iField, FieldName, RealSingle);
+    WriteFieldOfType<float>(iField, fieldName, RealSingle);
 }
 
 template <class T>
@@ -471,7 +471,7 @@ void CCGNSFileWriter::WriteFieldOfType(int iField, const string& FieldName, Data
   }
 }
 
-void CCGNSFileWriter::WriteConnectivity(GEO_TYPE type, const string& SectionName) {
+void CCGNSFileWriter::WriteConnectivity(GeoType type, const string& sectionName) {
   const auto nTotElem = dataSorter->GetnElemGlobal(type);
   if (nTotElem == 0) return;
 
@@ -479,9 +479,9 @@ void CCGNSFileWriter::WriteConnectivity(GEO_TYPE type, const string& SectionName
    store the connectivity size of a section in a 32-bit int, so an element type with more than
    maxSectionEntries connectivity entries is split into several sections with consecutive ranges. ---*/
   const auto elementType = GetCGNSType(type);
-  const auto nPointsElem = nPointsOfElementType(type);
+  const auto nPointsElem = NPointsOfElementType(type);
   const auto nTotElemCG = static_cast<cgsize_t>(nTotElem);
-  const auto maxElemSection = static_cast<cgsize_t>(maxSectionEntries / nPointsElem);
+  const auto maxElemSection = static_cast<cgsize_t>(MAX_SECTION_ENTRIES / nPointsElem);
   const auto nSections = SectionCount(type);
 
   /*--- First and last element (CGNS numbering starts from 1 and ranges are inclusive) of a section. ---*/
@@ -491,7 +491,7 @@ void CCGNSFileWriter::WriteConnectivity(GEO_TYPE type, const string& SectionName
   /*--- The sections are metadata, all ranks create them with the same arguments. ---*/
   vector<int> cgnsSections(nSections);
   for (cgsize_t iSec = 0; iSec < nSections; ++iSec) {
-    const string name = nSections == 1 ? SectionName : SectionName + "_" + std::to_string(iSec + 1);
+    const string name = nSections == 1 ? sectionName : sectionName + "_" + std::to_string(iSec + 1);
     CallCGNS(SectionWrite(name, elementType, sectionBegin(iSec), sectionEnd(iSec), &cgnsSections[iSec]));
   }
 

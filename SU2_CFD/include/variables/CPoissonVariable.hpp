@@ -37,9 +37,9 @@
  */
 class CPoissonVariable final : public CScalarVariable {
 protected:
-  VectorType MomCoeff;            /*!< \brief Momentum coefficients vol/A_p used as the diffusion coefficients in the poisson solver.  */
-  MatrixType MomentumCorrection;  /*!< \brief (rho*u)' in the context of: (rho*u)** = (rho*u)* + (rho*u)'. */
-  MatrixType HbyACorrection;      /*!< \brief H(rhou')/A = (sum_nb A_nb (rhou)'_nb) / A; used by the second pressure correction in the PISO algorithm. */
+  VectorType momCoeff;            /*!< \brief Momentum coefficients vol/A_p used as the diffusion coefficients in the poisson solver.  */
+  MatrixType momentumCorrection;  /*!< \brief (rho*u)' in the context of: (rho*u)** = (rho*u)* + (rho*u)'. */
+  MatrixType hbyACorrection;      /*!< \brief H(rhou')/A = (sum_nb A_nb (rhou)'_nb) / A; used by the second pressure correction in the PISO algorithm. */
 public:
   static constexpr size_t MAXNVAR = 1; /*!< \brief Max number of variables, for static arrays. */
 
@@ -57,27 +57,27 @@ public:
    * \brief Get the momentum coefficient of the point.
    * \return Value of the momentum coefficient of the point.
    */
-  inline su2double GetMomCoeff(unsigned long iPoint) final { return MomCoeff(iPoint);}
+  inline su2double GetMomCoeff(unsigned long iPoint) final { return momCoeff(iPoint);}
 
   /*!
    * \brief Get the momentum coefficients of all points, the diffusion coefficients of the
    *        equation (see CScalarFlux_Poisson).
    */
-  inline const VectorType& GetMomCoeff() const { return MomCoeff; }
+  inline const VectorType& GetMomCoeff() const { return momCoeff; }
 
 
   /*!
    * \brief Set the momentum coefficient of the point.
    */
-  inline void SetMomCoeff(unsigned long iPoint, su2double val_Mom_Coeff) final { MomCoeff(iPoint) = val_Mom_Coeff; }
+  inline void SetMomCoeff(unsigned long iPoint, su2double valMomCoeff) final { momCoeff(iPoint) = valMomCoeff; }
 
   /*!
    * \brief Set H(u')/A for the point
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.
-   * \param[in] val_HbyA - HbyA correction.
+   * \param[in] hbyA - HbyA correction.
    */
-  inline void SetHbyACorrection(unsigned long iPoint, unsigned short iDim, su2double val_HbyA) final { HbyACorrection(iPoint, iDim) = val_HbyA; }
+  inline void SetHbyACorrection(unsigned long iPoint, unsigned short iDim, su2double hbyA) final { hbyACorrection(iPoint, iDim) = hbyA; }
   
   /*!
    * \brief Get H(u')/A for the point
@@ -85,15 +85,15 @@ public:
    * \param[in] iDim - Dimension index.
    * \return The H(u')/A for the point.
    */
-  inline su2double GetHbyACorrection(unsigned long iPoint, unsigned short iDim) final { return HbyACorrection(iPoint, iDim); }
+  inline su2double GetHbyACorrection(unsigned long iPoint, unsigned short iDim) final { return hbyACorrection(iPoint, iDim); }
 
   /*!
    * \brief Set (rho*u)' for the point
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.
-   * \param[in] val_mom - Momentum correction (rho*u)' value.
+   * \param[in] mom - Momentum correction (rho*u)' value.
    */
-  inline void SetMomentumCorrection(unsigned long iPoint, unsigned short iDim, su2double val_mom) final { MomentumCorrection(iPoint, iDim) = val_mom; }
+  inline void SetMomentumCorrection(unsigned long iPoint, unsigned short iDim, su2double mom) final { momentumCorrection(iPoint, iDim) = mom; }
   
   /*!
    * \brief Get (rho*u)' for the point
@@ -101,6 +101,6 @@ public:
    * \param[in] iDim - Dimension index.
    * \return The (rho*u)' for the point.
    */
-  inline su2double GetMomentumCorrection(unsigned long iPoint, unsigned short iDim) final { return MomentumCorrection(iPoint, iDim); }
+  inline su2double GetMomentumCorrection(unsigned long iPoint, unsigned short iDim) final { return momentumCorrection(iPoint, iDim); }
 
 };

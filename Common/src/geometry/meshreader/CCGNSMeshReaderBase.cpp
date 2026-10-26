@@ -29,8 +29,8 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CCGNSMeshReaderBase.hpp"
 
-CCGNSMeshReaderBase::CCGNSMeshReaderBase(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CMeshReaderBase(val_config, val_iZone, val_nZone) {
+CCGNSMeshReaderBase::CCGNSMeshReaderBase(const CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CMeshReaderBase(valConfig, iZone, nZone) {
 #ifdef HAVE_CGNS
   /*--- Leave the option to do something in the future here. ---*/
 #else
@@ -42,13 +42,13 @@ CCGNSMeshReaderBase::CCGNSMeshReaderBase(const CConfig* val_config, unsigned sho
 CCGNSMeshReaderBase::~CCGNSMeshReaderBase() = default;
 
 #ifdef HAVE_CGNS
-void CCGNSMeshReaderBase::OpenCGNSFile(const string& val_filename) {
+void CCGNSMeshReaderBase::OpenCGNSFile(const string& filename) {
   /*--- Check whether the supplied file is truly a CGNS file. ---*/
 
-  int file_type;
-  float file_version;
-  if (cg_is_cgns(val_filename.c_str(), &file_type) != CG_OK) {
-    SU2_MPI::Error(val_filename + string(" was not found or is not a properly formatted") +
+  int fileType;
+  float fileVersion;
+  if (cg_is_cgns(filename.c_str(), &fileType) != CG_OK) {
+    SU2_MPI::Error(filename + string(" was not found or is not a properly formatted") +
                        string(" CGNS file.\nNote that SU2 expects unstructured") +
                        string(" CGNS files in ADF data format."),
                    CURRENT_FUNCTION);
@@ -58,16 +58,16 @@ void CCGNSMeshReaderBase::OpenCGNSFile(const string& val_filename) {
    is the specific index number for this file and will be
    repeatedly used in the function calls. ---*/
 
-  if (cg_open(val_filename.c_str(), CG_MODE_READ, &cgnsFileID)) cg_error_exit();
+  if (cg_open(filename.c_str(), CG_MODE_READ, &cgnsFileID)) cg_error_exit();
   if (rank == MASTER_NODE) {
     cout << "Reading the CGNS file: ";
-    cout << val_filename.c_str() << "." << endl;
+    cout << filename.c_str() << "." << endl;
   }
-  if (cg_version(cgnsFileID, &file_version)) cg_error_exit();
+  if (cg_version(cgnsFileID, &fileVersion)) cg_error_exit();
   if (rank == MASTER_NODE) {
-    if (file_version < 4.0) {
+    if (fileVersion < 4.0) {
       cout
-          << "WARNING: The CGNS file version (" << file_version
+          << "WARNING: The CGNS file version (" << fileVersion
           << ")  is old and may cause high memory usage issues, consider updating the file with the cgnsupdate tool.\n";
     }
   }
@@ -91,18 +91,18 @@ void CCGNSMeshReaderBase::ReadCGNSDatabaseMetadata() {
 
   /*--- Read the database. Note that the CGNS indexing starts at 1. ---*/
 
-  int cell_dim, phys_dim;
+  int cellDim, physDim;
   char basename[CGNS_STRING_SIZE];
-  if (cg_base_read(cgnsFileID, cgnsBase, basename, &cell_dim, &phys_dim)) cg_error_exit();
+  if (cg_base_read(cgnsFileID, cgnsBase, basename, &cellDim, &physDim)) cg_error_exit();
   if (rank == MASTER_NODE) {
     cout << "Database " << cgnsBase << ", " << basename << ": ";
-    cout << " cell dimension of " << cell_dim << ", physical ";
-    cout << "dimension of " << phys_dim << "." << endl;
+    cout << " cell dimension of " << cellDim << ", physical ";
+    cout << "dimension of " << physDim << "." << endl;
   }
 
-  /*--- Set the number of dimensions baed on cell_dim. ---*/
+  /*--- Set the number of dimensions baed on cellDim. ---*/
 
-  dimension = static_cast<unsigned short>(cell_dim);
+  dimension = static_cast<unsigned short>(cellDim);
 }
 
 void CCGNSMeshReaderBase::ReadCGNSZoneMetadata() {
@@ -189,13 +189,13 @@ void CCGNSMeshReaderBase::ReadCGNSPointCoordinates() {
   localPointCoordinates.resize(dimension);
   for (int k = 0; k < dimension; k++) localPointCoordinates[k].resize(numberOfLocalPoints, 0.0);
 
-  /*--- Set the value of range_max to the total number of nodes in
+  /*--- Set the value of rangeMax to the total number of nodes in
    the unstructured mesh. Also allocate memory for the temporary array
    that will hold the grid coordinates as they are extracted. Note the
    +1 for CGNS convention. ---*/
 
-  cgsize_t range_min = (cgsize_t)pointPartitioner.GetFirstIndexOnRank(rank) + 1;
-  auto range_max = (cgsize_t)pointPartitioner.GetLastIndexOnRank(rank);
+  cgsize_t rangeMin = (cgsize_t)pointPartitioner.GetFirstIndexOnRank(rank) + 1;
+  auto rangeMax = (cgsize_t)pointPartitioner.GetLastIndexOnRank(rank);
 
   /*--- Loop over each set of coordinates. ---*/
 
@@ -234,7 +234,7 @@ void CCGNSMeshReaderBase::ReadCGNSPointCoordinates() {
      Ask for datatype RealDouble and let CGNS library do the translation
      when RealSingle is found. ---*/
 
-    if (cg_coord_read(cgnsFileID, cgnsBase, cgnsZone, coordname, RealDouble, &range_min, &range_max,
+    if (cg_coord_read(cgnsFileID, cgnsBase, cgnsZone, coordname, RealDouble, &rangeMin, &rangeMax,
                       localPointCoordinates[indC].data()))
       cg_error_exit();
   }
@@ -267,20 +267,20 @@ void CCGNSMeshReaderBase::ReadCGNSSectionMetadata() {
   for (int s = 0; s < nSections; s++) {
     /*--- Read the connectivity details for this section. ---*/
 
-    int nbndry, parent_flag, vtk_type;
+    int nbndry, parentFlag, vtkType;
     cgsize_t startE, endE, sizeNeeded;
     ElementType_t elemType;
     if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, s + 1, sectionNames[s].data(), &elemType, &startE, &endE,
-                        &nbndry, &parent_flag))
+                        &nbndry, &parentFlag))
       cg_error_exit();
 
     /*--- Compute the total element count in this section (global). ---*/
 
-    unsigned long element_count = (endE - startE + 1);
+    unsigned long elementCount = (endE - startE + 1);
 
     /* Get the details for the CGNS element type in this section. */
 
-    string elem_name = GetCGNSElementType(elemType, vtk_type);
+    string elemName = GetCGNSElementType(elemType, vtkType);
 
     /* We assume that each section contains interior elements by default.
      If we find 1D elements in a 2D problem or 2D elements in a 3D
@@ -359,37 +359,37 @@ void CCGNSMeshReaderBase::ReadCGNSSectionMetadata() {
 
     elemOffset[s + 1] = elemOffset[s];
     if (!isInterior[s])
-      elemOffset[s + 1] += element_count;
+      elemOffset[s + 1] += elementCount;
     else
-      numberOfGlobalElements += element_count;
+      numberOfGlobalElements += elementCount;
 
     /*--- Print some information to the console. ---*/
 
     if (rank == MASTER_NODE) {
       cout << "Section " << string(sectionNames[s].data());
-      cout << " contains " << element_count << " elements";
-      cout << " of type " << elem_name << "." << endl;
+      cout << " contains " << elementCount << " elements";
+      cout << " of type " << elemName << "." << endl;
     }
   }
 }
 
-string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int& val_vtk_type) {
+string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t elemType, int& vtkType) {
   /* Check the CGNS element type and return the string name
    for the element and the associated VTK type index. */
 
-  string elem_name;
-  switch (val_elem_type) {
+  string elemName;
+  switch (elemType) {
     case NODE:
-      elem_name = "Vertex";
-      val_vtk_type = 1;
+      elemName = "Vertex";
+      vtkType = 1;
       SU2_MPI::Error("Vertex elements detected. Please remove.", CURRENT_FUNCTION);
       break;
     case BAR_2:
     case BAR_3:
     case BAR_4:
     case BAR_5:
-      elem_name = "Line";
-      val_vtk_type = 3;
+      elemName = "Line";
+      vtkType = 3;
       if (dimension == 3) SU2_MPI::Error("Line elements detected in a 3D mesh. Please remove.", CURRENT_FUNCTION);
       break;
     case TRI_3:
@@ -398,8 +398,8 @@ string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int&
     case TRI_10:
     case TRI_12:
     case TRI_15:
-      elem_name = "Triangle";
-      val_vtk_type = 5;
+      elemName = "Triangle";
+      vtkType = 5;
       break;
     case QUAD_4:
     case QUAD_8:
@@ -408,8 +408,8 @@ string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int&
     case QUAD_16:
     case QUAD_P4_16:
     case QUAD_25:
-      elem_name = "Quadrilateral";
-      val_vtk_type = 9;
+      elemName = "Quadrilateral";
+      vtkType = 9;
       break;
     case TETRA_4:
     case TETRA_10:
@@ -418,8 +418,8 @@ string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int&
     case TETRA_22:
     case TETRA_34:
     case TETRA_35:
-      elem_name = "Tetrahedron";
-      val_vtk_type = 10;
+      elemName = "Tetrahedron";
+      vtkType = 10;
       break;
     case HEXA_8:
     case HEXA_20:
@@ -430,8 +430,8 @@ string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int&
     case HEXA_44:
     case HEXA_98:
     case HEXA_125:
-      elem_name = "Hexahedron";
-      val_vtk_type = 12;
+      elemName = "Hexahedron";
+      vtkType = 12;
       break;
     case PENTA_6:
     case PENTA_15:
@@ -442,8 +442,8 @@ string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int&
     case PENTA_33:
     case PENTA_66:
     case PENTA_75:
-      elem_name = "Prism";
-      val_vtk_type = 13;
+      elemName = "Prism";
+      vtkType = 13;
       break;
     case PYRA_5:
     case PYRA_14:
@@ -454,20 +454,20 @@ string CCGNSMeshReaderBase::GetCGNSElementType(ElementType_t val_elem_type, int&
     case PYRA_P4_29:
     case PYRA_50:
     case PYRA_55:
-      elem_name = "Pyramid";
-      val_vtk_type = 14;
+      elemName = "Pyramid";
+      vtkType = 14;
       break;
     case MIXED:
-      elem_name = "Mixed";
-      val_vtk_type = -1;
+      elemName = "Mixed";
+      vtkType = -1;
       break;
     default:
       char buf[100];
-      SPRINTF(buf, "Unsupported or unknown CGNS element type: (type %d)\n", val_elem_type);
+      SPRINTF(buf, "Unsupported or unknown CGNS element type: (type %d)\n", elemType);
       SU2_MPI::Error(string(buf), CURRENT_FUNCTION);
       break;
   }
 
-  return elem_name;
+  return elemName;
 }
 #endif

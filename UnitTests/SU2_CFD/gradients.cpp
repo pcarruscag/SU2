@@ -53,44 +53,44 @@ struct GradientTestBase {
   std::unique_ptr<CGeometry> geometry;
 
   GradientTestBase() {
-    initConfig();
-    initGeometry();
+    InitConfig();
+    InitGeometry();
   }
 
   /*!
    * \brief Initialize the config structure
    */
-  void initConfig() {
+  void InitConfig() {
     auto origBuf = cout.rdbuf();
     cout.rdbuf(nullptr);
     stringstream ss(configOptions);
-    config = std::unique_ptr<CConfig>(new CConfig(ss, SU2_COMPONENT::SU2_CFD, false));
+    config = std::unique_ptr<CConfig>(new CConfig(ss, Su2Component::SU2_CFD, false));
     cout.rdbuf(origBuf);
   }
 
   /*!
    * \brief Initialize the geometry
    */
-  void initGeometry() {
+  void InitGeometry() {
     auto origBuf = cout.rdbuf();
     cout.rdbuf(nullptr);
     {
-      auto aux_geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(config.get(), 0, 1));
-      geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(aux_geometry.get(), config.get()));
+      auto auxGeometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(config.get(), 0, 1));
+      geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(auxGeometry.get(), config.get()));
     }
     geometry->SetSendReceive(config.get());
     geometry->SetBoundaries(config.get());
-    geometry->SetPoint_Connectivity();
-    geometry->SetElement_Connectivity();
+    geometry->SetPointConnectivity();
+    geometry->SetElementConnectivity();
     geometry->SetBoundVolume();
-    geometry->Check_IntElem_Orientation(config.get());
-    geometry->Check_BoundElem_Orientation(config.get());
+    geometry->CheckIntElemOrientation(config.get());
+    geometry->CheckBoundElemOrientation(config.get());
     geometry->SetEdges();
     geometry->SetVertex(config.get());
     geometry->SetControlVolume(config.get(), ALLOCATE);
     geometry->SetBoundControlVolume(config.get(), ALLOCATE);
-    geometry->FindNormal_Neighbor(config.get());
-    geometry->SetGlobal_to_Local_Point();
+    geometry->FindNormalNeighbor(config.get());
+    geometry->SetGlobalToLocalPoint();
     geometry->PreprocessP2PComms(geometry.get(), config.get());
 
     cout.rdbuf(origBuf);
@@ -113,44 +113,44 @@ struct LinearFunction : public GradientTestBase {
   /*!
    * \brief Return reference value.
    */
-  su2double grad(unsigned long, unsigned long, unsigned long iDim) const { return slope[iDim]; }
+  su2double Grad(unsigned long, unsigned long, unsigned long iDim) const { return slope[iDim]; }
 };
 
 template <class T, class U>
-void check(const T& ref, const U& calc, su2double tol = 1e-9) {
+void Check(const T& ref, const U& calc, su2double tol = 1e-9) {
   su2double err = 0.0;
-  for (auto iPoint = 0ul; iPoint < calc.length(); ++iPoint) {
+  for (auto iPoint = 0ul; iPoint < calc.Length(); ++iPoint) {
     for (auto iVar = 0ul; iVar < calc.rows(); ++iVar)
       for (auto iDim = 0ul; iDim < calc.cols(); ++iDim)
-        err = max(err, abs(calc(iPoint, iVar, iDim) - ref.grad(iPoint, iVar, iDim)));
+        err = max(err, abs(calc(iPoint, iVar, iDim) - ref.Grad(iPoint, iVar, iDim)));
   }
   CHECK(err < tol);
 }
 
 template <class TestField>
-void testGreenGauss() {
+void TestGreenGauss() {
   TestField field;
   C3DDoubleMatrix gradient(field.geometry->GetnPoint(), field.nVar, field.geometry->GetnDim());
 
-  computeGradientsGreenGauss(nullptr, MPI_QUANTITIES::SOLUTION, PERIODIC_NONE, *field.geometry.get(),
+  ComputeGradientsGreenGauss(nullptr, MpiQuantities::SOLUTION, PERIODIC_NONE, *field.geometry.get(),
                              *field.config.get(), field, 0, field.nVar, -1, gradient);
-  check(field, gradient);
+  Check(field, gradient);
 }
 
 template <class TestField>
-void testLeastSquares(bool weighted) {
+void TestLeastSquares(bool weighted) {
   TestField field;
   const auto nDim = field.geometry->GetnDim();
-  C3DDoubleMatrix R(field.geometry->GetnPoint(), nDim, nDim);
+  C3DDoubleMatrix r(field.geometry->GetnPoint(), nDim, nDim);
   C3DDoubleMatrix gradient(field.geometry->GetnPoint(), field.nVar, nDim);
 
-  computeGradientsLeastSquares(nullptr, MPI_QUANTITIES::SOLUTION, PERIODIC_NONE, *field.geometry.get(),
-                               *field.config.get(), weighted, field, 0, field.nVar, -1, gradient, R);
-  check(field, gradient);
+  ComputeGradientsLeastSquares(nullptr, MpiQuantities::SOLUTION, PERIODIC_NONE, *field.geometry.get(),
+                               *field.config.get(), weighted, field, 0, field.nVar, -1, gradient, r);
+  Check(field, gradient);
 }
 
-TEST_CASE("GG", "[Gradients]") { testGreenGauss<LinearFunction>(); }
+TEST_CASE("GG", "[Gradients]") { TestGreenGauss<LinearFunction>(); }
 
-TEST_CASE("LS", "[Gradients]") { testLeastSquares<LinearFunction>(false); }
+TEST_CASE("LS", "[Gradients]") { TestLeastSquares<LinearFunction>(false); }
 
-TEST_CASE("WLS", "[Gradients]") { testLeastSquares<LinearFunction>(true); }
+TEST_CASE("WLS", "[Gradients]") { TestLeastSquares<LinearFunction>(true); }

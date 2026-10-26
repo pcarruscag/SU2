@@ -31,8 +31,8 @@
 
 #ifdef CODI_REVERSE_TYPE
 template <class ScalarType>
-struct CSysSolve_b {
-  static void Solve_b(const su2double::Real* x, su2double::Real* x_b, size_t m, const su2double::Real* y,
-                      const su2double::Real* y_b, size_t n, codi::ExternalFunctionUserData* d);
+struct CSysSolveB {
+  static void SolveB(const su2double::Real* x, su2double::Real* xB, size_t m, const su2double::Real* y,
+                     const su2double::Real* yB, size_t n, codi::ExternalFunctionUserData* d);
 };
 #endif

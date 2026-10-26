@@ -31,24 +31,24 @@
 using namespace std;
 
 template <class T, class U>
-struct arithmeticFun {
-  static T f(T A, T B, T C, T D, U x, U y) { return pow((A + B - x * C) / y + pow(A * x - C / D, y), D); }
+struct ArithmeticFun {
+  static T f(T a, T b, T c, T d, U x, U y) { return pow((a + b - x * c) / y + pow(a * x - c / d, y), d); }
 };
 
 template <class T, class U>
 struct logicFun {
-  static T f(T A, T B, T C, T D, U x, U y) {
-    // (B < A || B >= C) && ...
-    return fmax(B < A, B >= fmin(C, -D)) * (abs(A) == abs(x)) * (abs(C) != abs(y));
+  static T f(T a, T b, T c, T d, U x, U y) {
+    // (b < a || b >= c) && ...
+    return fmax(b < a, b >= fmin(c, -d)) * (abs(a) == abs(x)) * (abs(c) != abs(y));
   }
 };
 
 template <template <class, class> class Fun, class T, class U>
-void computeAndCheck(T A, T B, T C, T D, U x, U y) {
-  const auto result = Fun<T, U>::f(A, B, C, D, x, y);
+void ComputeAndCheck(T a, T b, T c, T d, U x, U y) {
+  const auto result = Fun<T, U>::f(a, b, c, d, x, y);
 
-  for (size_t k = 0; k < T::Size; ++k) {
-    CHECK(result[k] == Fun<U, U>::f(A[k], B[k], C[k], D[k], x, y));
+  for (size_t k = 0; k < T::SIZE; ++k) {
+    CHECK(result[k] == Fun<U, U>::f(a[k], b[k], c[k], d[k], x, y));
   }
 }
 
@@ -56,14 +56,14 @@ TEST_CASE("SIMD INT", "[Vectorization]") {
   /*--- Integer types will use the expression templates. ---*/
   using Int = simd::Array<int>;
 
-  Int A = 1, B = -3, C = 5, D = 2;
+  Int a = 1, b = -3, c = 5, d = 2;
   int x = -1, y = 2;
 
-  computeAndCheck<arithmeticFun>(A, B, C, D, x, y);
-  computeAndCheck<logicFun>(A, B, C, D, x, y);
+  ComputeAndCheck<ArithmeticFun>(a, b, c, d, x, y);
+  ComputeAndCheck<logicFun>(a, b, c, d, x, y);
 
-  Int t = sign(A) + sign(B + C);
-  for (size_t k = 0; k < Int::Size; ++k) {
+  Int t = sign(a) + sign(b + c);
+  for (size_t k = 0; k < Int::SIZE; ++k) {
     CHECK(t[k] == 2);
   }
 }
@@ -72,14 +72,14 @@ TEST_CASE("SIMD DOUBLE", "[Vectorization]") {
   /*--- Double use the explicitly vectorized template specializations. ---*/
   using Double = simd::Array<double>;
 
-  Double A = 1, B = -3, C = 5, D = 2;
+  Double a = 1, b = -3, c = 5, d = 2;
   double x = -1, y = 2;
 
-  computeAndCheck<arithmeticFun>(A, B, C, D, x, y);
-  computeAndCheck<logicFun>(A, B, C, D, x, y);
+  ComputeAndCheck<ArithmeticFun>(a, b, c, d, x, y);
+  ComputeAndCheck<logicFun>(a, b, c, d, x, y);
 
-  Double t = sqrt(pow(B, 2) * C + D * y + A + x);
-  for (size_t k = 0; k < Double::Size; ++k) {
+  Double t = sqrt(pow(b, 2) * c + d * y + a + x);
+  for (size_t k = 0; k < Double::SIZE; ++k) {
     CHECK(t[k] == 7);
   }
 }

@@ -37,10 +37,10 @@ CFEMDataSorter::CFEMDataSorter(CConfig *config, CGeometry *geometry, const vecto
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
    geometrical information for the FEM DG solver. ---*/
 
-  auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-  unsigned long nVolElemOwned = DGGeometry->GetNVolElemOwned();
-  CVolumeElementFEM *volElem  = DGGeometry->GetVolElem();
+  unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
+  CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
 
   /*--- Create the map from the global DOF ID to the local index. ---*/
 
@@ -74,7 +74,7 @@ CFEMDataSorter::CFEMDataSorter(CConfig *config, CGeometry *geometry, const vecto
 
 }
 
-void CFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) {
+void CFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) {
 
   /*--- Sort connectivity for each type of element (excluding halos). Note
    In these routines, we sort the connectivity into a linear partitioning
@@ -97,28 +97,28 @@ void CFEMDataSorter::SortConnectivity(CConfig *config, CGeometry *geometry, bool
 
 }
 
-void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type) {
+void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType) {
 
   /* Determine the number of nodes for this element type. */
-  unsigned short NODES_PER_ELEMENT = 0;
-  switch (Elem_Type) {
+  unsigned short nodesPerElement = 0;
+  switch (elemType) {
     case TRIANGLE:
-      NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
+      nodesPerElement = N_POINTS_TRIANGLE;
       break;
     case QUADRILATERAL:
-      NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
+      nodesPerElement = N_POINTS_QUADRILATERAL;
       break;
     case TETRAHEDRON:
-      NODES_PER_ELEMENT = N_POINTS_TETRAHEDRON;
+      nodesPerElement = N_POINTS_TETRAHEDRON;
       break;
     case HEXAHEDRON:
-      NODES_PER_ELEMENT = N_POINTS_HEXAHEDRON;
+      nodesPerElement = N_POINTS_HEXAHEDRON;
       break;
     case PRISM:
-      NODES_PER_ELEMENT = N_POINTS_PRISM;
+      nodesPerElement = N_POINTS_PRISM;
       break;
     case PYRAMID:
-      NODES_PER_ELEMENT = N_POINTS_PYRAMID;
+      nodesPerElement = N_POINTS_PYRAMID;
       break;
     default:
       SU2_MPI::Error("Unrecognized element type", CURRENT_FUNCTION);
@@ -126,32 +126,32 @@ void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geom
 
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
         geometrical information for the FEM DG solver. ---*/
-  auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-  unsigned long nVolElemOwned = DGGeometry->GetNVolElemOwned();
-  CVolumeElementFEM *volElem  = DGGeometry->GetVolElem();
+  unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
+  CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
 
-  const CFEMStandardElement *standardElementsSol = DGGeometry->GetStandardElementsSol();
+  const CFEMStandardElement *standardElementsSol = dgGeometry->GetStandardElementsSol();
 
   /*--- Determine the number of sub-elements on this rank. ---*/
-  unsigned long nSubElem_Local = 0;
+  unsigned long nSubElemLocal = 0;
   for(unsigned long i=0; i<nVolElemOwned; ++i) {
 
     /* Determine the necessary data from the corresponding standard elem. */
     const unsigned short ind       = volElem[i].indStandardElement;
-    const unsigned short VTK_Type1 = standardElementsSol[ind].GetVTK_Type1();
-    const unsigned short VTK_Type2 = standardElementsSol[ind].GetVTK_Type2();
+    const unsigned short vtkType1 = standardElementsSol[ind].GetVTKType1();
+    const unsigned short vtkType2 = standardElementsSol[ind].GetVTKType2();
 
      /* Only store the linear sub elements if they are of
         the current type that we are storing. */
-     if(Elem_Type == VTK_Type1) nSubElem_Local += standardElementsSol[ind].GetNSubElemsType1();
-     if(Elem_Type == VTK_Type2) nSubElem_Local += standardElementsSol[ind].GetNSubElemsType2();
+     if(elemType == vtkType1) nSubElemLocal += standardElementsSol[ind].GetNSubElemsType1();
+     if(elemType == vtkType2) nSubElemLocal += standardElementsSol[ind].GetNSubElemsType2();
   }
 
   /* Allocate the memory to store the connectivity if the size is
      larger than zero. */
-  int *Conn_SubElem = nullptr;
-  if(nSubElem_Local > 0) Conn_SubElem = new int[nSubElem_Local*NODES_PER_ELEMENT];
+  int *connSubElem = nullptr;
+  if(nSubElemLocal > 0) connSubElem = new int[nSubElemLocal*nodesPerElement];
 
   /*--- Loop again over the local volume elements and store the global
         connectivities of the sub-elements. Note one is added to the
@@ -162,11 +162,11 @@ void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geom
 
     /* Determine the necessary data from the corresponding standard elem. */
     const unsigned short ind       = volElem[i].indStandardElement;
-    const unsigned short VTK_Type1 = standardElementsSol[ind].GetVTK_Type1();
-    const unsigned short VTK_Type2 = standardElementsSol[ind].GetVTK_Type2();
+    const unsigned short vtkType1 = standardElementsSol[ind].GetVTKType1();
+    const unsigned short vtkType2 = standardElementsSol[ind].GetVTKType2();
 
     /* Check if the first sub-element is of the required type. */
-    if(Elem_Type == VTK_Type1) {
+    if(elemType == vtkType1) {
 
       /* Get the number of sub-elements and the local connectivity of
          the sub-elements. */
@@ -174,13 +174,13 @@ void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geom
       const unsigned short *connSubElems = standardElementsSol[ind].GetSubConnType1();
 
       /* Store the global connectivities. */
-      const unsigned short kk = NODES_PER_ELEMENT*nSubElems;
+      const unsigned short kk = nodesPerElement*nSubElems;
       for(unsigned short k=0; k<kk; ++k, ++kNode)
-        Conn_SubElem[kNode] = connSubElems[k] + volElem[i].offsetDOFsSolGlobal + 1;
+        connSubElem[kNode] = connSubElems[k] + volElem[i].offsetDOFsSolGlobal + 1;
     }
 
     /* Check if the second sub-element is of the required type. */
-    if(Elem_Type == VTK_Type2) {
+    if(elemType == vtkType2) {
 
       /* Get the number of sub-elements and the local connectivity of
          the sub-elements. */
@@ -188,40 +188,40 @@ void CFEMDataSorter::SortVolumetricConnectivity(CConfig *config, CGeometry *geom
       const unsigned short *connSubElems = standardElementsSol[ind].GetSubConnType2();
 
       /* Store the global connectivities. */
-      const unsigned short kk = NODES_PER_ELEMENT*nSubElems;
+      const unsigned short kk = nodesPerElement*nSubElems;
       for(unsigned short k=0; k<kk; ++k, ++kNode)
-        Conn_SubElem[kNode] = connSubElems[k] + volElem[i].offsetDOFsSolGlobal + 1;
+        connSubElem[kNode] = connSubElems[k] + volElem[i].offsetDOFsSolGlobal + 1;
     }
   }
 
-  nElemPerType[TypeMap.at(Elem_Type)] = nSubElem_Local;
+  nElemPerType[typeMap.at(elemType)] = nSubElemLocal;
 
   /*--- Store the particular global element count in the class data,
         and set the class data pointer to the connectivity array. ---*/
-  switch (Elem_Type) {
+  switch (elemType) {
     case TRIANGLE:
-      delete [] Conn_Tria_Par;
-      Conn_Tria_Par = Conn_SubElem;
+      delete [] connTriaPar;
+      connTriaPar = connSubElem;
       break;
     case QUADRILATERAL:
-      delete [] Conn_Quad_Par;
-      Conn_Quad_Par = Conn_SubElem;
+      delete [] connQuadPar;
+      connQuadPar = connSubElem;
       break;
     case TETRAHEDRON:
-      delete [] Conn_Tetr_Par;
-      Conn_Tetr_Par = Conn_SubElem;
+      delete [] connTetrPar;
+      connTetrPar = connSubElem;
       break;
     case HEXAHEDRON:
-      delete [] Conn_Hexa_Par;
-      Conn_Hexa_Par = Conn_SubElem;
+      delete [] connHexaPar;
+      connHexaPar = connSubElem;
       break;
     case PRISM:
-      delete [] Conn_Pris_Par;
-      Conn_Pris_Par = Conn_SubElem;
+      delete [] connPrisPar;
+      connPrisPar = connSubElem;
       break;
     case PYRAMID:
-      delete [] Conn_Pyra_Par;
-      Conn_Pyra_Par = Conn_SubElem;
+      delete [] connPyraPar;
+      connPyraPar = connSubElem;
       break;
     default:
       SU2_MPI::Error("Unrecognized element type", CURRENT_FUNCTION);

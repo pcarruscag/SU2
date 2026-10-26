@@ -92,10 +92,10 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    */
   void ApplyGradientSmoothingDV(CGeometry *geometry,
                                 CNumerics *numerics,
-                                CSurfaceMovement *surface_movement,
-                                CVolumetricMovement *grid_movement,
+                                CSurfaceMovement *surfaceMovement,
+                                CVolumetricMovement *gridMovement,
                                 CConfig *config,
-                                su2double** Gradient) override;
+                                su2double** gradient) override;
 
  private:
 
@@ -107,38 +107,38 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief Compute the stiffness matrix of the surface mesh
    */
-  void Compute_Surface_StiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config,
-                                   unsigned long val_marker, unsigned int nSurfDim = 1);
+  void ComputeSurfaceStiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config,
+                                   unsigned long marker, unsigned int nSurfDim = 1);
 
   /*!
    * \brief Calculate the RHS of the PDE
    */
-  void Compute_Residual(CGeometry* geometry, const CConfig* config);
+  void ComputeResidual(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Compute the RHS of the PDE on the surface mesh
    */
-  void Compute_Surface_Residual(CGeometry* geometry, const CConfig* config, unsigned long val_marker);
+  void ComputeSurfaceResidual(CGeometry* geometry, const CConfig* config, unsigned long marker);
 
   /*!
    * \brief Set the boundary conditions
    */
-  void Impose_BC(const CGeometry* geometry, const CConfig* config);
+  void ImposeBC(const CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Set Dirichlet boundary conditions
    */
-  void BC_Dirichlet(const CGeometry* geometry, const CConfig* config, unsigned int val_marker);
+  void BCDirichlet(const CGeometry* geometry, const CConfig* config, unsigned int marker);
 
   /*!
    * \brief Set Dirichlet boundary conditions for the surface solver
    */
-  void BC_Surface_Dirichlet(const CGeometry* geometry, const CConfig* config, unsigned int val_marker);
+  void BCSurfaceDirichlet(const CGeometry* geometry, const CConfig* config, unsigned int marker);
 
   /*!
    * \brief Call the linear systems solver
    */
-  void Solve_Linear_System(CGeometry* geometry, const CConfig* config);
+  void SolveLinearSystem(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Get the matrix vector product with the StiffnessMatrix
@@ -152,33 +152,33 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \brief calculate the original DV gradient similar to SU2_DOT_AD
    */
   void CalculateOriginalGradient(CGeometry *geometry,
-                                 CVolumetricMovement* grid_movement,
+                                 CVolumetricMovement* gridMovement,
                                  CConfig *config,
-                                 su2double **Gradient);
+                                 su2double **gradient);
 
   /*!
    * \brief Return the original gradient for application in OneShot.
    */
   void RecordTapeAndCalculateOriginalGradient(CGeometry *geometry,
-                                              CSurfaceMovement *surface_movement,
-                                              CVolumetricMovement *grid_movement,
+                                              CSurfaceMovement *surfaceMovement,
+                                              CVolumetricMovement *gridMovement,
                                               CConfig *config,
-                                              su2double** Gradient) override;
+                                              su2double** gradient) override;
 
   /*!
    * \brief write the DV gradient into a file
    */
-  void OutputDVGradient(const CConfig* config, string out_file = "delta_p.txt");
+  void OutputDVGradient(const CConfig* config, string outFile = "delta_p.txt");
 
   /*!
    * \brief Record a tape containing the parameter Jacobian.
    * \param geometry - Geometrical definition of the problem.
-   * \param surface_movement - Surface movement of the problem.
+   * \param surfaceMovement - Surface movement of the problem.
    * \param registeredCoord - Indexes of the affected coordinates.
    * \param config - Definition of the particular problem.
    */
   void RecordParameterizationJacobian(CGeometry *geometry,
-                                      CSurfaceMovement *surface_movement,
+                                      CSurfaceMovement *surfaceMovement,
                                       CSysVector<su2double> &registeredCoord,
                                       CConfig *config);
 
@@ -223,7 +223,7 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
    * \param[in] indexNode - Index of the node.
    * \param[in] iDim - Dimension required.
    */
-  inline su2double Get_ValCoord(CGeometry *geometry,
+  inline su2double GetValCoord(CGeometry *geometry,
                                 unsigned long indexNode,
                                 unsigned int iDim)  {
     return geometry->nodes->GetCoord(indexNode, iDim);
@@ -232,31 +232,31 @@ class CGradientSmoothingSolver final : public CFEASolverBase {
   /*!
    * \brief Extra entries to eliminate in the linear system
    */
-  void Set_VertexEliminationSchedule(CGeometry* geometry, const CConfig* config);
+  void SetVertexEliminationSchedule(CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Complete the calculation of the surface stiffness matrix
    * \param[in] geometry - Geometrical definition of the problem.
    */
-  void Complete_Surface_StiffMatrix(const CGeometry* geometry);
+  void CompleteSurfaceStiffMatrix(const CGeometry* geometry);
 
   /*!
    * \brief Get the element container index and number of nodes of a given VTK type.
-   * \param[in] VTK_Type - Type of element.
-   * \param[out] EL_KIND - Element container index.
+   * \param[in] vtkType - Type of element.
+   * \param[out] elKind - Element container index.
    * \param[out] nNodes - Number of nodes.
    */
-  static void GetElemKindAndNumNodes(unsigned short VTK_Type, int& EL_KIND, unsigned int& nNodes) {
+  static void GetElemKindAndNumNodes(unsigned short vtkType, int& elKind, unsigned int& nNodes) {
     /*--- if we need higher order quadrature rules overide some of the element kinds ---*/
-    switch (VTK_Type) {
-      case LINE:          nNodes = 2; EL_KIND = EL_LINE;  break;
-      case TRIANGLE:      nNodes = 3; EL_KIND = EL_TRIA2;  break;
-      case QUADRILATERAL: nNodes = 4; EL_KIND = EL_QUAD;  break;
-      case TETRAHEDRON:   nNodes = 4; EL_KIND = EL_TETRA2; break;
-      case PYRAMID:       nNodes = 5; EL_KIND = EL_PYRAM2; break;
-      case PRISM:         nNodes = 6; EL_KIND = EL_PRISM; break;
-      case HEXAHEDRON:    nNodes = 8; EL_KIND = EL_HEXA;  break;
-      default: assert(false); nNodes = 0; EL_KIND = -(1<<30); break;
+    switch (vtkType) {
+      case LINE:          nNodes = 2; elKind = EL_LINE;  break;
+      case TRIANGLE:      nNodes = 3; elKind = EL_TRIA2;  break;
+      case QUADRILATERAL: nNodes = 4; elKind = EL_QUAD;  break;
+      case TETRAHEDRON:   nNodes = 4; elKind = EL_TETRA2; break;
+      case PYRAMID:       nNodes = 5; elKind = EL_PYRAM2; break;
+      case PRISM:         nNodes = 6; elKind = EL_PRISM; break;
+      case HEXAHEDRON:    nNodes = 8; elKind = EL_HEXA;  break;
+      default: assert(false); nNodes = 0; elKind = -(1<<30); break;
     }
   }
 

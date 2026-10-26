@@ -32,7 +32,7 @@
 class CSurfaceFVMDataSorter final: public CParallelDataSorter{
 
   const CFVMDataSorter* volumeSorter;               //!< Pointer to the volume sorter instance
-  map<unsigned long,unsigned long> Renumber2Global; //! Structure to map the local sorted point ID to the global point ID
+  map<unsigned long,unsigned long> renumber2Global; //! Structure to map the local sorted point ID to the global point ID
 public:
 
   /*!
@@ -55,9 +55,9 @@ public:
    *  All markers in MARKER_PLOTTING will be sorted.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] val_sort - boolean controlling whether surface <TRUE> or volume connectivity <FALSE> should be sorted.
+   * \param[in] valSort - boolean controlling whether surface <TRUE> or volume connectivity <FALSE> should be sorted.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) override;
+  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
 
   /*!
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
@@ -78,7 +78,7 @@ public:
       SU2_MPI::Error(string("Local renumbered iPoint ID ") + to_string(iPoint) +
                      string(" is larger than max number of nodes ") + to_string(nPoints), CURRENT_FUNCTION);
 
-    return Renumber2Global.at(iPoint);
+    return renumber2Global.at(iPoint);
   }
 
   /*!
@@ -87,7 +87,7 @@ public:
    * \return The beginning global renumbered node ID.
    */
   unsigned long GetNodeBegin(unsigned short rank) const override {
-    return nPoint_Recv[rank];
+    return nPointRecv[rank];
   }
 
   /*!
@@ -98,7 +98,7 @@ public:
   unsigned short FindProcessor(unsigned long iPoint) const override {
 
     for (unsigned short iRank = 1; iRank < size; iRank++){
-      if (nPoint_Recv[iRank] > static_cast<int>(iPoint)){
+      if (nPointRecv[iRank] > static_cast<int>(iPoint)){
         return iRank - 1;
       }
     }
@@ -120,10 +120,10 @@ private:
    * \brief Sort the connectivity for a single surface element type into a linear partitioning across all processors.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Elem_Type - VTK index of the element type being merged.
+   * \param[in] elemType - VTK index of the element type being merged.
    * \param[in] markerList - List of markers to sort
    */
-  void SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type,
+  void SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType,
                                const vector<string> &markerList);
 
 };

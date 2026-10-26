@@ -33,7 +33,7 @@
  * \author T. Economon.
  * \version 8.5.0 "Harrier"
  */
-class CBaselineSolver_FEM final : public CSolver {
+class CBaselineSolverFEM final : public CSolver {
 protected:
 
   unsigned long nDOFsLocTot;    /*!< \brief Total number of local DOFs, including halos. */
@@ -44,7 +44,7 @@ protected:
   unsigned long nVolElemOwned;  /*!< \brief Number of owned local volume elements. */
   CVolumeElementFEM *volElem;   /*!< \brief Array of the local volume elements, including halos. */
 
-  vector<su2double> VecSolDOFs;    /*!< \brief Vector, which stores the solution variables in all the DOFs. */
+  vector<su2double> vecSolDOFs;    /*!< \brief Vector, which stores the solution variables in all the DOFs. */
 
   CVariable* GetBaseClassPointerToNodes() override {return nullptr;}
 
@@ -53,19 +53,19 @@ public:
   /*!
    * \brief Constructor of the class.
    */
-  CBaselineSolver_FEM(void);
+  CBaselineSolverFEM(void);
 
   /*!
    * \overload
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CBaselineSolver_FEM(CGeometry *geometry, CConfig *config);
+  CBaselineSolverFEM(CGeometry *geometry, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CBaselineSolver_FEM(void) override;
+  ~CBaselineSolverFEM(void) override;
 
   /*!
    * \brief Set the number of variables and string names from the restart file.
@@ -78,19 +78,19 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) override;
+                   int iter,
+                   bool updateGeo) override;
 
   /*!
    * \brief Get a pointer to the vector of the solution degrees of freedom.
    * \return Pointer to the vector of the solution degrees of freedom.
    */
-  inline su2double* GetVecSolDOFs(void) override { return VecSolDOFs.data(); }
+  inline su2double* GetVecSolDOFs(void) override { return vecSolDOFs.data(); }
 
 };

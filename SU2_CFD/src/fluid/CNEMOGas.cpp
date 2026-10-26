@@ -28,55 +28,55 @@
 #include "../../include/fluid/CNEMOGas.hpp"
 #include "../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CNEMOGas::CNEMOGas(const CConfig* config, unsigned short val_nDim): CFluidModel(){
+CNEMOGas::CNEMOGas(const CConfig* config, unsigned short valNDim): CFluidModel(){
 
   nSpecies = config->GetnSpecies();
-  nDim     = val_nDim;
+  nDim     = valNDim;
 
-  MassFrac.resize(nSpecies,0.0);
-  MolarMass.resize(nSpecies,0.0);
-  MolarFractions.resize(nSpecies,0.0);
+  massFrac.resize(nSpecies,0.0);
+  molarMass.resize(nSpecies,0.0);
+  molarFractions.resize(nSpecies,0.0);
   rhos.resize(nSpecies,0.0);
-  Cvtrs.resize(nSpecies,0.0);
-  Cvves.resize(nSpecies,0.0);
+  cvtrs.resize(nSpecies,0.0);
+  cvves.resize(nSpecies,0.0);
   eves.resize(nSpecies,0.0);
   hs.resize(2*nSpecies,0.0);
   ws.resize(nSpecies,0.0);
-  DiffusionCoeff.resize(nSpecies,0.0);
-  Enthalpy_Formation.resize(nSpecies,0.0);
-  Ref_Temperature.resize(nSpecies,0.0);
+  diffusionCoeff.resize(nSpecies,0.0);
+  enthalpyFormation.resize(nSpecies,0.0);
+  refTemperature.resize(nSpecies,0.0);
   temperatures.resize(nEnergyEq,0.0);
   energies.resize(nEnergyEq,0.0);
-  ThermalConductivities.resize(nEnergyEq,0.0);
+  thermalConductivities.resize(nEnergyEq,0.0);
 
-  gas_model            = config->GetGasModel();
-  Kind_TransCoeffModel = config->GetKind_TransCoeffModel();
+  gasModel            = config->GetGasModel();
+  kindTransCoeffModel = config->GetKindTransCoeffModel();
 
   frozen               = config->GetFrozen();
   ionization           = config->GetIonization();
 }
 
-void CNEMOGas::SetTDStatePTTv(su2double val_pressure, const su2double *val_massfrac,
-                              su2double val_temperature, su2double val_temperature_ve){
+void CNEMOGas::SetTDStatePTTv(su2double valPressure, const su2double *massfrac,
+                              su2double valTemperature, su2double temperatureVe){
 
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    MassFrac[iSpecies] = val_massfrac[iSpecies];
-  Pressure = val_pressure;
-  T        = val_temperature;
-  Tve      = val_temperature_ve;
+    massFrac[iSpecies] = massfrac[iSpecies];
+  pressure = valPressure;
+  t        = valTemperature;
+  tve      = temperatureVe;
 
   su2double denom = 0.0;
 
   /*--- Calculate mixture density from supplied primitive quantities ---*/
   for (iSpecies = 0; iSpecies < nEl; iSpecies++)
-    denom += MassFrac[iSpecies] * (Ru/MolarMass[iSpecies]) * Tve;
+    denom += massFrac[iSpecies] * (ru/molarMass[iSpecies]) * tve;
   for (iSpecies = nEl; iSpecies < nSpecies; iSpecies++)
-    denom += MassFrac[iSpecies] * (Ru/MolarMass[iSpecies]) * T;
-  Density = Pressure / denom;
+    denom += massFrac[iSpecies] * (ru/molarMass[iSpecies]) * t;
+  density = pressure / denom;
 
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++){
-    rhos[iSpecies]     = MassFrac[iSpecies]*Density;
-    MassFrac[iSpecies] = rhos[iSpecies]/Density;
+    rhos[iSpecies]     = massFrac[iSpecies]*density;
+    massFrac[iSpecies] = rhos[iSpecies]/density;
   }
 }
 
@@ -84,46 +84,46 @@ su2double CNEMOGas::ComputeSoundSpeed(){
 
   su2double conc    = 0.0;
   su2double rhoCvtr = 0.0;
-  Density = 0.0;
+  density = 0.0;
 
-  auto& Cvtrs = GetSpeciesCvTraRot();
+  auto& valCvtrs = GetSpeciesCvTraRot();
 
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    Density+=rhos[iSpecies];
+    density+=rhos[iSpecies];
 
   for (iSpecies = nEl; iSpecies < nSpecies; iSpecies++){
-    conc += rhos[iSpecies]/MolarMass[iSpecies];
-    rhoCvtr += rhos[iSpecies] * Cvtrs[iSpecies];
+    conc += rhos[iSpecies]/molarMass[iSpecies];
+    rhoCvtr += rhos[iSpecies] * valCvtrs[iSpecies];
   }
-  SoundSpeed2 = (1.0 + Ru/rhoCvtr*conc) * Pressure/Density;
+  soundSpeed2 = (1.0 + ru/rhoCvtr*conc) * pressure/density;
 
- return(sqrt(SoundSpeed2));
+ return(sqrt(soundSpeed2));
 }
 
 su2double CNEMOGas::ComputePressure(){
 
-  su2double P = 0.0;
+  su2double p = 0.0;
 
   for (iSpecies = 0; iSpecies < nEl; iSpecies++)
-    P += rhos[iSpecies] * Ru/MolarMass[iSpecies] * Tve;
+    p += rhos[iSpecies] * ru/molarMass[iSpecies] * tve;
   for (iSpecies = nEl; iSpecies < nSpecies; iSpecies++)
-    P += rhos[iSpecies] * Ru/MolarMass[iSpecies] * T;
+    p += rhos[iSpecies] * ru/molarMass[iSpecies] * t;
 
-  Pressure = P;
+  pressure = p;
 
-  return P;
+  return p;
 
 }
 
 su2double CNEMOGas::ComputeGasConstant(){
 
-  su2double Mass = 0.0;
+  su2double mass = 0.0;
 
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    Mass += MassFrac[iSpecies] * MolarMass[iSpecies];
-  GasConstant = Ru / Mass;
+    mass += massFrac[iSpecies] * molarMass[iSpecies];
+  gasConstant = ru / mass;
 
-  return GasConstant;
+  return gasConstant;
 }
 
 su2double CNEMOGas::ComputeGamma(){
@@ -134,7 +134,7 @@ su2double CNEMOGas::ComputeGamma(){
   /*--- Gamma Computation ---*/
   su2double rhoR = 0.0;
   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    rhoR += rhos[iSpecies]*Ru/MolarMass[iSpecies];
+    rhoR += rhos[iSpecies]*ru/molarMass[iSpecies];
 
   gamma = rhoR/rhoCvtr+1;
 
@@ -144,64 +144,64 @@ su2double CNEMOGas::ComputeGamma(){
 
 su2double CNEMOGas::ComputerhoCvve() {
 
-    Cvves = ComputeSpeciesCvVibEle(Tve);
+    cvves = ComputeSpeciesCvVibEle(tve);
 
     rhoCvve = 0.0;
     for (iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-      rhoCvve += rhos[iSpecies]*Cvves[iSpecies];
+      rhoCvve += rhos[iSpecies]*cvves[iSpecies];
 
     return rhoCvve;
 }
 
-void CNEMOGas::ComputedPdU(const su2double *V, const vector<su2double>& val_eves, su2double *val_dPdU){
+void CNEMOGas::ComputedPdU(const su2double *v, const vector<su2double>& valEves, su2double *dPdU){
 
   // Note: Electron energy not included properly.
 
-  if (val_dPdU == nullptr) {
+  if (dPdU == nullptr) {
     SU2_MPI::Error("Array dPdU not allocated!", CURRENT_FUNCTION);
   }
 
   /*--- Determine the electron density (if ionized) ---*/
-  su2double rho_el = 0.0;
-  if (ionization) { rho_el = rhos[0]; }
+  su2double rhoEl = 0.0;
+  if (ionization) { rhoEl = rhos[0]; }
 
   /*--- Necessary indexes to assess primitive variables ---*/
-  unsigned long RHOS_INDEX    = 0;
-  unsigned long T_INDEX       = nSpecies;
-  unsigned long VEL_INDEX     = nSpecies+2;
-  unsigned long RHOCVTR_INDEX = nSpecies+nDim+6;
-  unsigned long RHOCVVE_INDEX = nSpecies+nDim+7;
+  unsigned long rhosIndex    = 0;
+  unsigned long tIndex       = nSpecies;
+  unsigned long velIndex     = nSpecies+2;
+  unsigned long rhocvtrIndex = nSpecies+nDim+6;
+  unsigned long rhocvveIndex = nSpecies+nDim+7;
 
   /*--- Extract variables ---*/
   for(iSpecies = 0; iSpecies < nSpecies; iSpecies++)
-    rhos[iSpecies] = V[RHOS_INDEX+iSpecies];
+    rhos[iSpecies] = v[rhosIndex+iSpecies];
 
-  Cvtrs              = GetSpeciesCvTraRot();
-  Enthalpy_Formation = GetSpeciesFormationEnthalpy();
-  Ref_Temperature    = GetRefTemperature();
+  cvtrs              = GetSpeciesCvTraRot();
+  enthalpyFormation = GetSpeciesFormationEnthalpy();
+  refTemperature    = GetRefTemperature();
 
   /*--- Rename for convenience ---*/
-  su2double rhoCvtr = V[RHOCVTR_INDEX];
-  su2double rhoCvve = V[RHOCVVE_INDEX];
-  T = V[T_INDEX];
+  su2double rhoCvtr = v[rhocvtrIndex];
+  su2double rhoCvve = v[rhocvveIndex];
+  t = v[tIndex];
 
   /*--- Pre-compute useful quantities ---*/
-  su2double CvtrBAR = 0.0;
+  su2double cvtrBAR = 0.0;
   su2double sqvel   = 0.0;
   su2double conc    = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    sqvel += V[VEL_INDEX+iDim] * V[VEL_INDEX+iDim];
+    sqvel += v[velIndex+iDim] * v[velIndex+iDim];
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-    CvtrBAR += rhos[iSpecies]*Cvtrs[iSpecies];
-    conc    += rhos[iSpecies]/MolarMass[iSpecies];
+    cvtrBAR += rhos[iSpecies]*cvtrs[iSpecies];
+    conc    += rhos[iSpecies]/molarMass[iSpecies];
   }
 
   /*--- Species density derivatives ---*/
   su2double ef = 0.0;
   for (iSpecies = nEl; iSpecies < nHeavy; iSpecies++) {
-    ef = Enthalpy_Formation[iSpecies] - Ru/MolarMass[iSpecies]*Ref_Temperature[iSpecies];
-    val_dPdU[iSpecies] = T*Ru/MolarMass[iSpecies] + Ru*conc/rhoCvtr *
-                         (-Cvtrs[iSpecies]*(T-Ref_Temperature[iSpecies]) -
+    ef = enthalpyFormation[iSpecies] - ru/molarMass[iSpecies]*refTemperature[iSpecies];
+    dPdU[iSpecies] = t*ru/molarMass[iSpecies] + ru*conc/rhoCvtr *
+                         (-cvtrs[iSpecies]*(t-refTemperature[iSpecies]) -
                          ef + 0.5*sqvel);
   }
 
@@ -216,78 +216,78 @@ void CNEMOGas::ComputedPdU(const su2double *V, const vector<su2double>& val_eves
       //      }
       //      eels = Ru/MolarMass[iSpecies] * (num/denom);
 
-      val_dPdU[iSpecies] -= rho_el * Ru/MolarMass[0] * (val_eves[iSpecies])/rhoCvve;
+      dPdU[iSpecies] -= rhoEl * ru/molarMass[0] * (valEves[iSpecies])/rhoCvve;
     }
-    ef = Enthalpy_Formation[0] - Ru/MolarMass[0]*Ref_Temperature[0];
-    val_dPdU[0] = Ru*conc/rhoCvtr * (-ef + 0.5*sqvel) + Ru/MolarMass[0]*Tve
-                - rho_el*Ru/MolarMass[0] * (-3.0/2.0*Ru/MolarMass[0]*Tve)/rhoCvve;
+    ef = enthalpyFormation[0] - ru/molarMass[0]*refTemperature[0];
+    dPdU[0] = ru*conc/rhoCvtr * (-ef + 0.5*sqvel) + ru/molarMass[0]*tve
+                - rhoEl*ru/molarMass[0] * (-3.0/2.0*ru/molarMass[0]*tve)/rhoCvve;
   }
 
   /*--- Momentum derivatives ---*/
   for (iDim = 0; iDim < nDim; iDim++)
-    val_dPdU[nSpecies+iDim] = -conc*Ru*V[VEL_INDEX+iDim]/rhoCvtr;
+    dPdU[nSpecies+iDim] = -conc*ru*v[velIndex+iDim]/rhoCvtr;
 
   /*--- Total energy derivative ---*/
-  val_dPdU[nSpecies+nDim]   = conc*Ru / rhoCvtr;
+  dPdU[nSpecies+nDim]   = conc*ru / rhoCvtr;
 
   /*--- Vib.-el energy derivative ---*/
-  val_dPdU[nSpecies+nDim+1] = -val_dPdU[nSpecies+nDim] +
-                               rho_el*Ru/MolarMass[0]*1.0/rhoCvve;
+  dPdU[nSpecies+nDim+1] = -dPdU[nSpecies+nDim] +
+                               rhoEl*ru/molarMass[0]*1.0/rhoCvve;
 
 }
 
-void CNEMOGas::ComputedTdU(const su2double *V, su2double *val_dTdU){
+void CNEMOGas::ComputedTdU(const su2double *v, su2double *dTdU){
 
   /*--- Necessary indexes to assess primitive variables ---*/
-  const unsigned long T_INDEX       = nSpecies;
-  const unsigned long VEL_INDEX     = nSpecies+2;
-  const unsigned long RHOCVTR_INDEX = nSpecies+nDim+6;
+  const unsigned long tIndex       = nSpecies;
+  const unsigned long velIndex     = nSpecies+2;
+  const unsigned long rhocvtrIndex = nSpecies+nDim+6;
 
   /*--- Rename for convenience ---*/
-  T                 = V[T_INDEX];
-  su2double rhoCvtr = V[RHOCVTR_INDEX];
+  t                 = v[tIndex];
+  su2double rhoCvtr = v[rhocvtrIndex];
 
-  Cvtrs              = GetSpeciesCvTraRot();
-  Enthalpy_Formation = GetSpeciesFormationEnthalpy();
-  Ref_Temperature    = GetRefTemperature();
+  cvtrs              = GetSpeciesCvTraRot();
+  enthalpyFormation = GetSpeciesFormationEnthalpy();
+  refTemperature    = GetRefTemperature();
 
   /*--- Calculate supporting quantities ---*/
-  const su2double v2 = GeometryToolbox::SquaredNorm(nDim, &V[VEL_INDEX]);
+  const su2double v2 = GeometryToolbox::SquaredNorm(nDim, &v[velIndex]);
 
   /*--- Species density derivatives ---*/
   for (iSpecies = nEl; iSpecies < nSpecies; iSpecies++) {
-    su2double ef    = Enthalpy_Formation[iSpecies] - Ru/MolarMass[iSpecies]*Ref_Temperature[iSpecies];
-    val_dTdU[iSpecies]   = (-ef + 0.5*v2 + Cvtrs[iSpecies]*(Ref_Temperature[iSpecies]-T)) / rhoCvtr;
+    su2double ef    = enthalpyFormation[iSpecies] - ru/molarMass[iSpecies]*refTemperature[iSpecies];
+    dTdU[iSpecies]   = (-ef + 0.5*v2 + cvtrs[iSpecies]*(refTemperature[iSpecies]-t)) / rhoCvtr;
   }
 
   /*--- Momentum derivatives ---*/
   for (iDim = 0; iDim < nDim; iDim++)
-    val_dTdU[nSpecies+iDim] = -V[VEL_INDEX+iDim] / V[RHOCVTR_INDEX];
+    dTdU[nSpecies+iDim] = -v[velIndex+iDim] / v[rhocvtrIndex];
 
   /*--- Energy derivatives ---*/
-  val_dTdU[nSpecies+nDim]   =  1.0 / V[RHOCVTR_INDEX];
-  val_dTdU[nSpecies+nDim+1] = -1.0 / V[RHOCVTR_INDEX];
+  dTdU[nSpecies+nDim]   =  1.0 / v[rhocvtrIndex];
+  dTdU[nSpecies+nDim+1] = -1.0 / v[rhocvtrIndex];
 
 }
 
-void CNEMOGas::ComputedTvedU(const su2double *V, const vector<su2double>& val_eves, su2double *val_dTvedU){
+void CNEMOGas::ComputedTvedU(const su2double *v, const vector<su2double>& valEves, su2double *dTvedU){
 
   /*--- Necessary indexes to assess primitive variables ---*/
-  unsigned long RHOCVVE_INDEX = nSpecies+nDim+7;
+  unsigned long rhocvveIndex = nSpecies+nDim+7;
 
   /*--- Rename for convenience ---*/
-  su2double rhoCvve = V[RHOCVVE_INDEX];
+  su2double rhoCvve = v[rhocvveIndex];
 
   /*--- Species density derivatives ---*/
   for (iSpecies = 0; iSpecies < nSpecies; iSpecies++) {
-    val_dTvedU[iSpecies] = -val_eves[iSpecies]/rhoCvve;
+    dTvedU[iSpecies] = -valEves[iSpecies]/rhoCvve;
   }
   /*--- Momentum derivatives ---*/
   for (iDim = 0; iDim < nDim; iDim++)
-    val_dTvedU[nSpecies+iDim] = 0.0;
+    dTvedU[nSpecies+iDim] = 0.0;
 
   /*--- Energy derivatives ---*/
-  val_dTvedU[nSpecies+nDim]   = 0.0;
-  val_dTvedU[nSpecies+nDim+1] = 1.0 / rhoCvve;
+  dTvedU[nSpecies+nDim]   = 0.0;
+  dTvedU[nSpecies+nDim+1] = 1.0 / rhoCvve;
 
 }

@@ -42,37 +42,37 @@ class AbstractState;
  */
 class CCoolProp final : public CFluidModel {
  private:
-  su2double Gamma{1.4};                /*!< \brief Ratio of Specific Heats. */
-  su2double Gas_Constant{297};         /*!< \brief specific Gas Constant. */
-  su2double Pressure_Critical{0.0};    /*!< \brief critical pressure */
-  su2double Temperature_Critical{0.0}; /*!< \brief critical temperature */
-  su2double acentric_factor{0.0};      /*!< \brief acentric factor */
+  su2double gamma{1.4};                /*!< \brief Ratio of Specific Heats. */
+  su2double gasConstant{297};         /*!< \brief specific Gas Constant. */
+  su2double pressureCritical{0.0};    /*!< \brief critical pressure */
+  su2double temperatureCritical{0.0}; /*!< \brief critical temperature */
+  su2double acentricFactor{0.0};      /*!< \brief acentric factor */
   const su2double dp{0.01};            /*!< threshold for pressure */
   const su2double dt{0.01};            /*!< threshold for temperature */
 #ifdef USE_COOLPROP
-  std::unique_ptr<CoolProp::AbstractState> fluid_entity; /*!< \brief fluid entity */
+  std::unique_ptr<CoolProp::AbstractState> fluidEntity; /*!< \brief fluid entity */
 #endif
   /*!
    * \brief Avoid critical pressure
-   * \param[in,out] Pressure: Modified so that it is not too close to critical pressure to avoid issues in CoolProp.
+   * \param[in,out] valPressure: Modified so that it is not too close to critical pressure to avoid issues in CoolProp.
    */
-  void CheckPressure(su2double& Pressure) const {
-    if (Pressure > Pressure_Critical)
-      Pressure = fmax(Pressure, (1 + dp) * Pressure_Critical);
+  void CheckPressure(su2double& valPressure) const {
+    if (valPressure > pressureCritical)
+      valPressure = fmax(valPressure, (1 + dp) * pressureCritical);
     else
-      Pressure = fmin(Pressure, (1 - dp) * Pressure_Critical);
+      valPressure = fmin(valPressure, (1 - dp) * pressureCritical);
   }
 
   /*!
    * \brief Avoid critical temperature
-   * \param[in,out] Temperature: Modified so that it is not too close to critical temperature to avoid issues in
+   * \param[in,out] valTemperature: Modified so that it is not too close to critical temperature to avoid issues in
    * CoolProp.
    */
-  void CheckTemperature(su2double& Temperature) const {
-    if (Temperature > Temperature_Critical)
-      Temperature = fmax(Temperature, (1 + dt) * Temperature_Critical);
+  void CheckTemperature(su2double& valTemperature) const {
+    if (valTemperature > temperatureCritical)
+      valTemperature = fmax(valTemperature, (1 + dt) * temperatureCritical);
     else
-      Temperature = fmin(Temperature, (1 + dt) * Temperature_Critical);
+      valTemperature = fmin(valTemperature, (1 + dt) * temperatureCritical);
   }
 
  public:
@@ -93,79 +93,79 @@ class CCoolProp final : public CFluidModel {
    * \param[in] rho - first thermodynamic variable.
    * \param[in] e - second thermodynamic variable.
    */
-  void SetTDState_rhoe(su2double rho, su2double e) override;
+  void SetTDStateRhoe(su2double rho, su2double e) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure  and Temperature
-   * \param[in] P - first thermodynamic variable.
-   * \param[in] T - second thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
+   * \param[in] t - second thermodynamic variable.
    */
-  void SetTDState_PT(su2double P, su2double T) override;
+  void SetTDStatePT(su2double p, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetTDState_Prho(su2double P, su2double rho) override;
+  void SetTDStatePrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless Internal Energy using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetEnergy_Prho(su2double P, su2double rho) override;
+  void SetEnergyPrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless State using Enthalpy and Entropy
    * \param[in] th1 - first thermodynamic variable (h).
    * \param[in] th2 - second thermodynamic variable (s).
    */
-  void SetTDState_hs(su2double h, su2double s) override;
+  void SetTDStateHs(su2double h, su2double s) override;
 
   /*!
    * \brief Set the Dimensionless State using Density and Temperature
    * \param[in] th1 - first thermodynamic variable (rho).
    * \param[in] th2 - second thermodynamic variable (T).
    */
-  void SetTDState_rhoT(su2double rho, su2double T) override;
+  void SetTDStateRhoT(su2double rho, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Entropy
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (s).
    */
-  void SetTDState_Ps(su2double P, su2double s) override;
+  void SetTDStatePs(su2double p, su2double s) override;
 
   /*!
    * \brief compute some derivatives of enthalpy and entropy needed for subsonic inflow BC
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (rho).
    */
-  void ComputeDerivativeNRBC_Prho(su2double P, su2double rho) override;
+  void ComputeDerivativeNRBCPrho(su2double p, su2double rho) override;
 #endif
 
   /*!
    * \brief Get the value of the critical pressure.
    * \return Critical pressure.
    */
-  su2double GetPressure_Critical(void) const { return Pressure_Critical; }
+  su2double GetPressureCritical(void) const { return pressureCritical; }
 
   /*!
    * \brief Get the value of the critical temperature.
    * \return Critical temperature.
    */
-  su2double GetTemperature_Critical(void) const { return Temperature_Critical; }
+  su2double GetTemperatureCritical(void) const { return temperatureCritical; }
 
   /*!
    * \brief Get the value of specific gas constant.
    * \return Value of the constant: Gamma
    */
-  su2double GetGas_Constant(void) const { return Gas_Constant; }
+  su2double GetGasConstant(void) const { return gasConstant; }
 
   /*!
    * \brief Get the value of specific gas constant.
    * \return Value of the constant: Gamma
    */
-  su2double GetGamma(void) const { return Gamma; }
+  su2double GetGamma(void) const { return gamma; }
 };

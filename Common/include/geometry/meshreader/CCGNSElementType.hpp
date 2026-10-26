@@ -45,11 +45,11 @@ using namespace std;
  */
 class CCGNSElementType {
  private:
-  vector<ElementType_t> CGNSTypeStored;            /*!< \brief CGNS element types for which the data is stored. */
-  vector<unsigned short> VTKTypeStored;            /*!< \brief VTK type of the element. */
+  vector<ElementType_t> cgnsTypeStored;            /*!< \brief CGNS element types for which the data is stored. */
+  vector<unsigned short> vtkTypeStored;            /*!< \brief VTK type of the element. */
   vector<unsigned short> nPolyStored;              /*!< \brief Polynomial degree of the element. */
   vector<unsigned short> nDOFsStored;              /*!< \brief Number of DOFs of the element. */
-  vector<vector<unsigned short> > SU2ToCGNSStored; /*!< \brief Double vector, which stores the conversion
+  vector<vector<unsigned short> > sU2ToCGNSStored; /*!< \brief Double vector, which stores the conversion
                                                                from SU2 to CGNS for the type in local numbering. */
  public:
   /*--- Standard constructor, nothing to be done. ---*/
@@ -60,303 +60,303 @@ class CCGNSElementType {
 
   /*!
    * \brief Converts the connectivity information from CGNS to SU2 format.
-   * \param[in]  val_elemType  - CGNS elements type to be converted.
-   * \param[in]  val_globalID  - Global ID of this element.
+   * \param[in]  elemType  - CGNS elements type to be converted.
+   * \param[in]  globalID  - Global ID of this element.
    * \param[in]  connCGNS      - Array with the connectivity of the element in CGNS format.
    * \param[out] connSU2       - Vector with the connectivity and meta data in SU2 format.
    */
-  void CGNSToSU2(const ElementType_t val_elemType, const unsigned long val_globalID, const cgsize_t* connCGNS,
+  void CGNSToSU2(const ElementType_t elemType, const unsigned long globalID, const cgsize_t* connCGNS,
                  std::vector<unsigned long>& connSU2);
 
  private:
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a node.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataNODE(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                      vector<unsigned short>& SU2ToCGNS);
+  void CreateDataNODE(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Bar2 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataBAR_2(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                       vector<unsigned short>& SU2ToCGNS);
+  void CreateDataBAR2(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Bar3 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataBAR_3(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                       vector<unsigned short>& SU2ToCGNS);
+  void CreateDataBAR3(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Bar4 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataBAR_4(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                       vector<unsigned short>& SU2ToCGNS);
+  void CreateDataBAR4(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Bar5 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataBAR_5(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                       vector<unsigned short>& SU2ToCGNS);
+  void CreateDataBAR5(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tri3 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTRI_3(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                       vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTRI3(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tri6 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTRI_6(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                       vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTRI6(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                      vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tri10 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTRI_10(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                        vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTRI10(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                       vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tri15 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTRI_15(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                        vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTRI15(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                       vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Quad4 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataQUAD_4(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                        vector<unsigned short>& SU2ToCGNS);
+  void CreateDataQUAD4(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                       vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Quad9 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataQUAD_9(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                        vector<unsigned short>& SU2ToCGNS);
+  void CreateDataQUAD9(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                       vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Quad16 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataQUAD_16(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataQUAD16(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Quad25 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataQUAD_25(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataQUAD25(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tetra4 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTETRA_4(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTETRA4(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tetra10 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTETRA_10(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTETRA10(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tetra20 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTETRA_20(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTETRA20(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Tetra35 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataTETRA_35(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataTETRA35(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Pyra5 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPYRA_5(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                        vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPYRA5(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                       vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Pyra14 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPYRA_14(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPYRA14(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Pyra30 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPYRA_30(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPYRA30(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Pyra55 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPYRA_55(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPYRA55(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Penta6 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPENTA_6(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPENTA6(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Penta18 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPENTA_18(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPENTA18(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Penta40 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPENTA_40(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPENTA40(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Penta75 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataPENTA_75(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataPENTA75(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Hexa8 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataHEXA_8(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                        vector<unsigned short>& SU2ToCGNS);
+  void CreateDataHEXA8(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                       vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Hexa27 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataHEXA_27(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataHEXA27(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Hexa64 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataHEXA_64(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                         vector<unsigned short>& SU2ToCGNS);
+  void CreateDataHEXA64(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                        vector<unsigned short>& sU2ToCGNS);
 
   /*!
    * \brief Converts the connectivity from CGNS to SU2 for a Hexa125 element.
-   * \param[out] VTK_Type  - Corresponding VTK type
+   * \param[out] vtkType  - Corresponding VTK type
    * \param[out] nPoly     - Polynomial degree
    * \param[out] nDOFs     - Number of DOFs of the element.
-   * \param[out] SU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
+   * \param[out] sU2ToCGNS - Vector containing the mapping from SU2 to CGNS.
    */
-  void CreateDataHEXA_125(unsigned short& VTK_Type, unsigned short& nPoly, unsigned short& nDOFs,
-                          vector<unsigned short>& SU2ToCGNS);
+  void CreateDataHEXA125(unsigned short& vtkType, unsigned short& nPoly, unsigned short& nDOFs,
+                         vector<unsigned short>& sU2ToCGNS);
 };
 #endif

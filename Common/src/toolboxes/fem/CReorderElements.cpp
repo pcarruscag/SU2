@@ -28,22 +28,22 @@
 
 #include "../../../include/toolboxes/fem/CReorderElements.hpp"
 
-CReorderElements::CReorderElements(const unsigned long val_GlobalElemID, const unsigned short val_TimeLevel,
-                                   const bool val_CommSolution, const unsigned short val_VTK_Type,
-                                   const unsigned short val_nPolySol, const bool val_JacConstant) {
+CReorderElements::CReorderElements(const unsigned long valGlobalElemID, const unsigned short valTimeLevel,
+                                   const bool valCommSolution, const unsigned short vtkType,
+                                   const unsigned short nPolySol, const bool jacConstant) {
   /* Copy the global elment ID, time level and whether or not this element
      must be communicated. */
-  globalElemID = val_GlobalElemID;
-  timeLevel = val_TimeLevel;
-  commSolution = val_CommSolution;
+  globalElemID = valGlobalElemID;
+  timeLevel = valTimeLevel;
+  commSolution = valCommSolution;
 
   /* Create the element type used in this class, which stores information of
      the VTK type, the polynomial degree of the solution and whether or not the
      Jacobian of the transformation is constant. As it is possible that the
      polynomial degree of the solution is zero, this convention is different
      from the convention used in the SU2 grid file. */
-  elemType = val_VTK_Type + 100 * val_nPolySol;
-  if (!val_JacConstant) elemType += 50;
+  elemType = vtkType + 100 * nPolySol;
+  if (!jacConstant) elemType += 50;
 }
 
 bool CReorderElements::operator<(const CReorderElements& other) const {

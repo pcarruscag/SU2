@@ -30,36 +30,36 @@
 CHeatVariable::CHeatVariable(su2double heat, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
   : CScalarVariable(npoint, ndim, nvar, config) {
 
-  const bool dual_time = ((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                          (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND));
+  const bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                          (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   /*--- Initialization of heat variable ---*/
 
-  Solution = heat;
-  Solution_Old = heat;
+  solution = heat;
+  solutionOld = heat;
 
   /*--- Allocate residual structures ---*/
 
-  Res_TruncError.resize(nPoint, nVar) = su2double(0.0);
+  resTruncError.resize(nPoint, nVar) = su2double(0.0);
 
   /*--- Only for residual smoothing (multigrid) ---*/
 
   for (unsigned long iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-    if (config->GetMGOptions().MG_CorrecSmooth[iMesh] > 0) {
-      Residual_Sum.resize(nPoint, nVar);
-      Residual_Old.resize(nPoint, nVar);
+    if (config->GetMGOptions().mgCorrecSmooth[iMesh] > 0) {
+      residualSum.resize(nPoint, nVar);
+      residualOld.resize(nPoint, nVar);
       break;
     }
   }
 
   /*--- Allocate and initialize solution for dual time strategy ---*/
-  if (dual_time) {
-    Solution_time_n  = heat;
-    Solution_time_n1 = heat;
+  if (dualTime) {
+    solutionTimeN  = heat;
+    solutionTimeN1 = heat;
   }
 
-  Max_Lambda_Visc.resize(nPoint);
+  maxLambdaVisc.resize(nPoint);
 
-  if (config->GetMultizone_Problem())
-    Set_BGSSolution_k();
+  if (config->GetMultizoneProblem())
+    SetBGSSolutionK();
 }

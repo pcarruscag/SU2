@@ -29,27 +29,27 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CRectangularMeshReaderFEM.hpp"
 
-CRectangularMeshReaderFEM::CRectangularMeshReaderFEM(const CConfig* val_config, unsigned short val_iZone,
-                                                     unsigned short val_nZone)
-    : CMeshReaderBase(val_config, val_iZone, val_nZone) {
+CRectangularMeshReaderFEM::CRectangularMeshReaderFEM(const CConfig* valConfig, unsigned short iZone,
+                                                     unsigned short nZone)
+    : CMeshReaderBase(valConfig, iZone, nZone) {
   /* The rectangular mesh is always 2D. */
   dimension = 2;
 
   /* Set the VTK type for the interior elements and the boundary elements. */
-  KindElem = QUADRILATERAL;
-  KindBound = LINE;
+  kindElem = QUADRILATERAL;
+  kindBound = LINE;
 
   /* The number of nodes in the i and j directions. */
   nNode = config->GetMeshBoxSize(0);
   mNode = config->GetMeshBoxSize(1);
 
   /* Lengths for non-square domains. */
-  Lx = config->GetMeshBoxLength(0);
-  Ly = config->GetMeshBoxLength(1);
+  lx = config->GetMeshBoxLength(0);
+  ly = config->GetMeshBoxLength(1);
 
   /* Offsets in x and y directions from 0.0. */
-  Ox = config->GetMeshBoxOffset(0);
-  Oy = config->GetMeshBoxOffset(1);
+  ox = config->GetMeshBoxOffset(0);
+  oy = config->GetMeshBoxOffset(1);
 
   /* Polynomial degree of the solution. */
   nPolySol = config->GetMeshBoxPSolFEM();
@@ -61,7 +61,7 @@ CRectangularMeshReaderFEM::CRectangularMeshReaderFEM(const CConfig* val_config, 
   ComputeRectangularSurfaceConnectivity();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 }
 
 CRectangularMeshReaderFEM::~CRectangularMeshReaderFEM() = default;
@@ -105,8 +105,8 @@ void CRectangularMeshReaderFEM::ComputeRectangularPointCoordinates() {
     const unsigned long iNode = globalPointIDs[i] - jNode * nNode;
 
     /*--- Store the coordinates of the point. ---*/
-    localPointCoordinates[0][i] = SU2_TYPE::GetValue(Lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + Ox);
-    localPointCoordinates[1][i] = SU2_TYPE::GetValue(Ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + Oy);
+    localPointCoordinates[0][i] = SU2_TYPE::GetValue(lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + ox);
+    localPointCoordinates[1][i] = SU2_TYPE::GetValue(ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + oy);
   }
 }
 
@@ -132,7 +132,7 @@ void CRectangularMeshReaderFEM::ComputeRectangularVolumeConnectivity() {
     const unsigned long iNode = elem - jNode * nElemI;
 
     /*--- Store the meta data of this element. ---*/
-    localVolumeElementConnectivity.push_back(KindElem);
+    localVolumeElementConnectivity.push_back(kindElem);
     localVolumeElementConnectivity.push_back(1);  // Pol. degree grid.
     localVolumeElementConnectivity.push_back(nPolySol);
     localVolumeElementConnectivity.push_back(4);     // Number of grid DOFs.
@@ -170,7 +170,7 @@ void CRectangularMeshReaderFEM::ComputeRectangularSurfaceConnectivity() {
     if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
       /*--- The corresponding volume element is stored on this rank,
             hence store the surface element as well. ---*/
-      surfaceElementConnectivity[0].push_back(KindBound);     // VTK type.
+      surfaceElementConnectivity[0].push_back(kindBound);     // VTK type.
       surfaceElementConnectivity[0].push_back(1);             // Poly degree grid.
       surfaceElementConnectivity[0].push_back(2);             // Number of grid DOFs.
       surfaceElementConnectivity[0].push_back(iNode);         // Global surface element ID.
@@ -194,7 +194,7 @@ void CRectangularMeshReaderFEM::ComputeRectangularSurfaceConnectivity() {
     if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
       /*--- The corresponding volume element is stored on this rank,
             hence store the surface element as well. ---*/
-      surfaceElementConnectivity[1].push_back(KindBound);     // VTK type.
+      surfaceElementConnectivity[1].push_back(kindBound);     // VTK type.
       surfaceElementConnectivity[1].push_back(1);             // Poly degree grid.
       surfaceElementConnectivity[1].push_back(2);             // Number of grid DOFs.
       surfaceElementConnectivity[1].push_back(jNode);         // Global surface element ID.
@@ -218,7 +218,7 @@ void CRectangularMeshReaderFEM::ComputeRectangularSurfaceConnectivity() {
     if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
       /*--- The corresponding volume element is stored on this rank,
             hence store the surface element as well. ---*/
-      surfaceElementConnectivity[2].push_back(KindBound);     // VTK type.
+      surfaceElementConnectivity[2].push_back(kindBound);     // VTK type.
       surfaceElementConnectivity[2].push_back(1);             // Poly degree grid.
       surfaceElementConnectivity[2].push_back(2);             // Number of grid DOFs.
       surfaceElementConnectivity[2].push_back(iNode);         // Global surface element ID.
@@ -242,7 +242,7 @@ void CRectangularMeshReaderFEM::ComputeRectangularSurfaceConnectivity() {
     if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
       /*--- The corresponding volume element is stored on this rank,
             hence store the surface element as well. ---*/
-      surfaceElementConnectivity[3].push_back(KindBound);     // VTK type.
+      surfaceElementConnectivity[3].push_back(kindBound);     // VTK type.
       surfaceElementConnectivity[3].push_back(1);             // Poly degree grid.
       surfaceElementConnectivity[3].push_back(2);             // Number of grid DOFs.
       surfaceElementConnectivity[3].push_back(jNode);         // Global surface element ID.

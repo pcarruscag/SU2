@@ -31,14 +31,14 @@
 #include "../../include/iteration/CIteration.hpp"
 
 CSinglezoneDriver::CSinglezoneDriver(char* confFile,
-                       unsigned short val_nZone,
-                       SU2_Comm MPICommunicator) : CDriver(confFile,
-                                                          val_nZone,
-                                                          MPICommunicator,
+                       unsigned short valNZone,
+                       SU2_Comm mpiCommunicator) : CDriver(confFile,
+                                                          valNZone,
+                                                          mpiCommunicator,
                                                           false) {
 
   /*--- Initialize the counter for TimeIter ---*/
-  TimeIter = 0;
+  timeIter = 0;
 }
 
 CSinglezoneDriver::~CSinglezoneDriver() = default;
@@ -46,9 +46,9 @@ CSinglezoneDriver::~CSinglezoneDriver() = default;
 void CSinglezoneDriver::StartSolver() {
   SU2_ZONE_SCOPED
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
-  config_container[ZONE_0]->Set_StartTime(StartTime);
+  configContainer[ZONE_0]->SetStartTime(startTime);
 
   /*--- Main external loop of the solver. Runs for the number of time steps required. ---*/
 
@@ -57,21 +57,21 @@ void CSinglezoneDriver::StartSolver() {
 
   if (rank == MASTER_NODE){
     cout << endl <<"Simulation Run using the Single-zone Driver" << endl;
-    if (driver_config->GetTime_Domain())
+    if (driverConfig->GetTimeDomain())
       cout << "The simulation will run for "
-           << driver_config->GetnTime_Iter() - config_container[ZONE_0]->GetRestart_Iter() << " time steps." << endl;
+           << driverConfig->GetnTimeIter() - configContainer[ZONE_0]->GetRestartIter() << " time steps." << endl;
   }
 
   /*--- Set the initial time iteration to the restart iteration. ---*/
-  if (config_container[ZONE_0]->GetRestart() && driver_config->GetTime_Domain())
-    TimeIter = config_container[ZONE_0]->GetRestart_Iter();
+  if (configContainer[ZONE_0]->GetRestart() && driverConfig->GetTimeDomain())
+    timeIter = configContainer[ZONE_0]->GetRestartIter();
 
   /*--- Run the problem until the number of time iterations required is reached. ---*/
   /*--- or until a SIGTERM signal stops the loop. We catch SIGTERM and exit gracefully ---*/
-  while ( TimeIter < config_container[ZONE_0]->GetnTime_Iter()) {
+  while ( timeIter < configContainer[ZONE_0]->GetnTimeIter()) {
     /*--- Perform some preprocessing before starting the time-step simulation. ---*/
 
-    Preprocess(TimeIter);
+    Preprocess(timeIter);
 
     /*--- Run a time-step iteration of the single-zone problem. ---*/
 
@@ -87,239 +87,239 @@ void CSinglezoneDriver::StartSolver() {
 
     /*--- Monitor the computations after each iteration. ---*/
 
-    Monitor(TimeIter);
+    Monitor(timeIter);
 
     /*--- Output the solution in files. ---*/
 
-    Output(TimeIter);
+    Output(timeIter);
 
     /*--- If the convergence criteria has been met, terminate the simulation. ---*/
 
-    if (StopCalc) break;
+    if (stopCalc) break;
 
-    TimeIter++;
+    timeIter++;
 
   }
 
 }
 
-void CSinglezoneDriver::Preprocess(unsigned long TimeIter) {
+void CSinglezoneDriver::Preprocess(unsigned long valTimeIter) {
   SU2_ZONE_SCOPED
 
   /*--- Set the current time iteration in the config and also in the driver
    * because the python interface doesn't offer an explicit way of doing it. ---*/
 
-  this->TimeIter = TimeIter;
-  config_container[ZONE_0]->SetTimeIter(TimeIter);
+  this->timeIter = valTimeIter;
+  configContainer[ZONE_0]->SetTimeIter(valTimeIter);
 
   /*--- Store the current physical time in the config container, as
    this can be used for verification / MMS. This should also be more
    general once the drivers are more stable. ---*/
 
-  if (config_container[ZONE_0]->GetTime_Marching() != TIME_MARCHING::STEADY)
-    config_container[ZONE_0]->SetPhysicalTime(static_cast<su2double>(TimeIter)*config_container[ZONE_0]->GetDelta_UnstTimeND());
+  if (configContainer[ZONE_0]->GetTimeMarching() != TimeMarching::STEADY)
+    configContainer[ZONE_0]->SetPhysicalTime(static_cast<su2double>(valTimeIter)*configContainer[ZONE_0]->GetDeltaUnstTimeND());
   else
-    config_container[ZONE_0]->SetPhysicalTime(0.0);
+    configContainer[ZONE_0]->SetPhysicalTime(0.0);
 
 
   /*--- Set the initial condition for EULER/N-S/RANS ---------------------------------------------*/
-  if (config_container[ZONE_0]->GetFluidProblem()) {
-    solver_container[ZONE_0][INST_0][MESH_0][FLOW_SOL]->SetInitialCondition(geometry_container[ZONE_0][INST_0],
-                                                                            solver_container[ZONE_0][INST_0],
-                                                                            config_container[ZONE_0], TimeIter);
+  if (configContainer[ZONE_0]->GetFluidProblem()) {
+    solverContainer[ZONE_0][INST_0][MESH_0][FLOW_SOL]->SetInitialCondition(geometryContainer[ZONE_0][INST_0],
+                                                                            solverContainer[ZONE_0][INST_0],
+                                                                            configContainer[ZONE_0], valTimeIter);
   }
-  if (config_container[ZONE_0]->GetKind_Species_Model() != SPECIES_MODEL::NONE) {
-    solver_container[ZONE_0][INST_0][MESH_0][SPECIES_SOL]->SetInitialCondition(geometry_container[ZONE_0][INST_0],
-                                                                                solver_container[ZONE_0][INST_0],
-                                                                                config_container[ZONE_0], TimeIter);
+  if (configContainer[ZONE_0]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+    solverContainer[ZONE_0][INST_0][MESH_0][SPECIES_SOL]->SetInitialCondition(geometryContainer[ZONE_0][INST_0],
+                                                                                solverContainer[ZONE_0][INST_0],
+                                                                                configContainer[ZONE_0], valTimeIter);
   }
-  else if (config_container[ZONE_0]->GetHeatProblem()) {
+  else if (configContainer[ZONE_0]->GetHeatProblem()) {
     /*--- Set the initial condition for HEAT equation ---------------------------------------------*/
-    solver_container[ZONE_0][INST_0][MESH_0][HEAT_SOL]->SetInitialCondition(geometry_container[ZONE_0][INST_0],
-                                                                            solver_container[ZONE_0][INST_0],
-                                                                            config_container[ZONE_0], TimeIter);
+    solverContainer[ZONE_0][INST_0][MESH_0][HEAT_SOL]->SetInitialCondition(geometryContainer[ZONE_0][INST_0],
+                                                                            solverContainer[ZONE_0][INST_0],
+                                                                            configContainer[ZONE_0], valTimeIter);
   }
 
   SU2_MPI::Barrier(SU2_MPI::GetComm());
 
   /*--- Run a predictor step ---*/
-  if (config_container[ZONE_0]->GetPredictor())
-    iteration_container[ZONE_0][INST_0]->Predictor(output_container[ZONE_0], integration_container, geometry_container, solver_container,
-        numerics_container, config_container, surface_movement, grid_movement, FFDBox, ZONE_0, INST_0);
+  if (configContainer[ZONE_0]->GetPredictor())
+    iterationContainer[ZONE_0][INST_0]->Predictor(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
+        numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
   /*--- Perform a dynamic mesh update if required. ---*/
   /*--- For the Disc.Adj. of a case with (rigidly) moving grid, the appropriate
           mesh cordinates are read from the restart files. ---*/
-  if (!(config_container[ZONE_0]->GetGrid_Movement() && config_container[ZONE_0]->GetDiscrete_Adjoint()))
-    DynamicMeshUpdate(TimeIter);
+  if (!(configContainer[ZONE_0]->GetGridMovement() && configContainer[ZONE_0]->GetDiscreteAdjoint()))
+    DynamicMeshUpdate(valTimeIter);
 
 }
 
 void CSinglezoneDriver::Run() {
   SU2_ZONE_SCOPED
 
-  unsigned long OuterIter = 0;
-  config_container[ZONE_0]->SetOuterIter(OuterIter);
+  unsigned long outerIter = 0;
+  configContainer[ZONE_0]->SetOuterIter(outerIter);
 
   /*--- Iterate the zone as a block, either to convergence or to a max number of iterations ---*/
-  iteration_container[ZONE_0][INST_0]->Solve(output_container[ZONE_0], integration_container, geometry_container, solver_container,
-        numerics_container, config_container, surface_movement, grid_movement, FFDBox, ZONE_0, INST_0);
+  iterationContainer[ZONE_0][INST_0]->Solve(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
+        numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
 }
 
 void CSinglezoneDriver::Postprocess() {
   SU2_ZONE_SCOPED
 
-  iteration_container[ZONE_0][INST_0]->Postprocess(output_container[ZONE_0], integration_container, geometry_container, solver_container,
-      numerics_container, config_container, surface_movement, grid_movement, FFDBox, ZONE_0, INST_0);
+  iterationContainer[ZONE_0][INST_0]->Postprocess(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
+      numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
   /*--- A corrector step can help preventing numerical instabilities ---*/
 
-  if (config_container[ZONE_0]->GetRelaxation())
-    iteration_container[ZONE_0][INST_0]->Relaxation(output_container[ZONE_0], integration_container, geometry_container, solver_container,
-        numerics_container, config_container, surface_movement, grid_movement, FFDBox, ZONE_0, INST_0);
+  if (configContainer[ZONE_0]->GetRelaxation())
+    iterationContainer[ZONE_0][INST_0]->Relaxation(outputContainer[ZONE_0], integrationContainer, geometryContainer, solverContainer,
+        numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
 }
 
 void CSinglezoneDriver::Update() {
   SU2_ZONE_SCOPED
 
-  iteration_container[ZONE_0][INST_0]->Update(output_container[ZONE_0], integration_container, geometry_container,
-        solver_container, numerics_container, config_container,
-        surface_movement, grid_movement, FFDBox, ZONE_0, INST_0);
+  iterationContainer[ZONE_0][INST_0]->Update(outputContainer[ZONE_0], integrationContainer, geometryContainer,
+        solverContainer, numericsContainer, configContainer,
+        surfaceMovement, gridMovement, ffdBox, ZONE_0, INST_0);
 
 }
 
-void CSinglezoneDriver::Output(unsigned long TimeIter) {
+void CSinglezoneDriver::Output(unsigned long valTimeIter) {
   SU2_ZONE_SCOPED
 
   /*--- Time the output for performance benchmarking. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
-  UsedTimeCompute += StopTime-StartTime;
+  usedTimeCompute += stopTime-startTime;
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
-  bool wrote_files = output_container[ZONE_0]->SetResultFiles(geometry_container[ZONE_0][INST_0][MESH_0],
-                                                               config_container[ZONE_0],
-                                                               solver_container[ZONE_0][INST_0][MESH_0],
-                                                               TimeIter, StopCalc);
+  bool wroteFiles = outputContainer[ZONE_0]->SetResultFiles(geometryContainer[ZONE_0][INST_0][MESH_0],
+                                                               configContainer[ZONE_0],
+                                                               solverContainer[ZONE_0][INST_0][MESH_0],
+                                                               valTimeIter, stopCalc);
 
   /*--- Save iteration solution for libROM ---*/
-  if (config_container[MESH_0]->GetSave_libROM()) {
-    solver_container[ZONE_0][INST_0][MESH_0][FLOW_SOL]->SavelibROM(geometry_container[ZONE_0][INST_0][MESH_0],
-                                                                   config_container[ZONE_0], StopCalc);
-    wrote_files = true;
+  if (configContainer[MESH_0]->GetSaveLibROM()) {
+    solverContainer[ZONE_0][INST_0][MESH_0][FLOW_SOL]->SavelibROM(geometryContainer[ZONE_0][INST_0][MESH_0],
+                                                                   configContainer[ZONE_0], stopCalc);
+    wroteFiles = true;
   }
 
-  if (wrote_files) {
+  if (wroteFiles) {
 
-    StopTime = SU2_MPI::Wtime();
+    stopTime = SU2_MPI::Wtime();
 
-    UsedTimeOutput += StopTime-StartTime;
-    OutputCount++;
-    BandwidthSum = config_container[ZONE_0]->GetRestart_Bandwidth_Agg();
+    usedTimeOutput += stopTime-startTime;
+    outputCount++;
+    bandwidthSum = configContainer[ZONE_0]->GetRestartBandwidthAgg();
 
-    StartTime = SU2_MPI::Wtime();
+    startTime = SU2_MPI::Wtime();
   }
 
-  config_container[ZONE_0]->Set_StartTime(StartTime);
+  configContainer[ZONE_0]->SetStartTime(startTime);
 }
 
-void CSinglezoneDriver::DynamicMeshUpdate(unsigned long TimeIter) {
+void CSinglezoneDriver::DynamicMeshUpdate(unsigned long valTimeIter) {
   SU2_ZONE_SCOPED
 
-  auto iteration = iteration_container[ZONE_0][INST_0];
+  auto iteration = iterationContainer[ZONE_0][INST_0];
 
   /*--- Legacy dynamic mesh update - Only if GRID_MOVEMENT = YES ---*/
-  if (config_container[ZONE_0]->GetGrid_Movement()) {
-    iteration->SetGrid_Movement(geometry_container[ZONE_0][INST_0],surface_movement[ZONE_0],
-                                grid_movement[ZONE_0][INST_0], solver_container[ZONE_0][INST_0],
-                                config_container[ZONE_0], 0, TimeIter);
+  if (configContainer[ZONE_0]->GetGridMovement()) {
+    iteration->SetGridMovement(geometryContainer[ZONE_0][INST_0],surfaceMovement[ZONE_0],
+                                gridMovement[ZONE_0][INST_0], solverContainer[ZONE_0][INST_0],
+                                configContainer[ZONE_0], 0, valTimeIter);
   }
 
   /*--- New solver - all the other routines in SetGrid_Movement should be adapted to this one ---*/
   /*--- Works if DEFORM_MESH = YES ---*/
-  iteration->SetMesh_Deformation(geometry_container[ZONE_0][INST_0],
-                                 solver_container[ZONE_0][INST_0][MESH_0],
-                                 numerics_container[ZONE_0][INST_0][MESH_0],
-                                 config_container[ZONE_0], RECORDING::CLEAR_INDICES);
+  iteration->SetMeshDeformation(geometryContainer[ZONE_0][INST_0],
+                                 solverContainer[ZONE_0][INST_0][MESH_0],
+                                 numericsContainer[ZONE_0][INST_0][MESH_0],
+                                 configContainer[ZONE_0], RECORDING::CLEAR_INDICES);
 
   /*--- Update the wall distances if the mesh was deformed. ---*/
-  if (config_container[ZONE_0]->GetGrid_Movement() ||
-      config_container[ZONE_0]->GetDeform_Mesh()) {
-    CGeometry::ComputeWallDistance(config_container, geometry_container);
+  if (configContainer[ZONE_0]->GetGridMovement() ||
+      configContainer[ZONE_0]->GetDeformMesh()) {
+    CGeometry::ComputeWallDistance(configContainer, geometryContainer);
   }
 }
 
-bool CSinglezoneDriver::Monitor(unsigned long TimeIter){
+bool CSinglezoneDriver::Monitor(unsigned long valTimeIter){
   SU2_ZONE_SCOPED
 
-  unsigned long nInnerIter, InnerIter, nTimeIter;
-  su2double MaxTime, CurTime;
-  bool TimeDomain, InnerConvergence, TimeConvergence, FinalTimeReached, MaxIterationsReached;
+  unsigned long nInnerIter, innerIter, nTimeIter;
+  su2double maxTime, curTime;
+  bool timeDomain, innerConvergence, timeConvergence, finalTimeReached, maxIterationsReached;
 
-  nInnerIter = config_container[ZONE_0]->GetnInner_Iter();
-  InnerIter  = config_container[ZONE_0]->GetInnerIter();
-  nTimeIter  = config_container[ZONE_0]->GetnTime_Iter();
-  MaxTime    = config_container[ZONE_0]->GetMax_Time();
-  CurTime    = output_container[ZONE_0]->GetHistoryFieldValue("CUR_TIME");
+  nInnerIter = configContainer[ZONE_0]->GetnInnerIter();
+  innerIter  = configContainer[ZONE_0]->GetInnerIter();
+  nTimeIter  = configContainer[ZONE_0]->GetnTimeIter();
+  maxTime    = configContainer[ZONE_0]->GetMaxTime();
+  curTime    = outputContainer[ZONE_0]->GetHistoryFieldValue("CUR_TIME");
 
-  TimeDomain = config_container[ZONE_0]->GetTime_Domain();
+  timeDomain = configContainer[ZONE_0]->GetTimeDomain();
 
 
   /*--- Check whether the inner solver has converged --- */
 
-  if (TimeDomain == NO){
+  if (timeDomain == NO){
 
-    InnerConvergence = output_container[ZONE_0]->GetConvergence();
-    MaxIterationsReached = InnerIter+1 >= nInnerIter;
+    innerConvergence = outputContainer[ZONE_0]->GetConvergence();
+    maxIterationsReached = innerIter+1 >= nInnerIter;
 
-    if ((MaxIterationsReached || InnerConvergence) && (rank == MASTER_NODE)) {
+    if ((maxIterationsReached || innerConvergence) && (rank == MASTER_NODE)) {
       cout << "\n----------------------------- Solver Exit -------------------------------" << endl;
-      if (output_container[ZONE_0]->GetConvergenceInterrupted())
+      if (outputContainer[ZONE_0]->GetConvergenceInterrupted())
         cout << "Interrupt signal received, exiting before the convergence criteria were satisfied." << endl;
-      else if (InnerConvergence) cout << "All convergence criteria satisfied." << endl;
+      else if (innerConvergence) cout << "All convergence criteria satisfied." << endl;
       else cout << "\nMaximum number of iterations reached (ITER = " << nInnerIter << ") before convergence." << endl;
-      output_container[ZONE_0]->PrintConvergenceSummary();
+      outputContainer[ZONE_0]->PrintConvergenceSummary();
       cout << "-------------------------------------------------------------------------" << endl;
     }
 
-    StopCalc = MaxIterationsReached || InnerConvergence;
+    stopCalc = maxIterationsReached || innerConvergence;
   }
 
-  if (TimeDomain == YES) {
+  if (timeDomain == YES) {
 
     /*--- Check whether the outer time integration has reached the final time ---*/
 
-    TimeConvergence = GetTimeConvergence();
+    timeConvergence = GetTimeConvergence();
 
-    FinalTimeReached = CurTime >= MaxTime;
-    MaxIterationsReached = TimeIter+1 >= nTimeIter;
+    finalTimeReached = curTime >= maxTime;
+    maxIterationsReached = valTimeIter+1 >= nTimeIter;
 
-    if ((FinalTimeReached || MaxIterationsReached || TimeConvergence) && (rank == MASTER_NODE)){
+    if ((finalTimeReached || maxIterationsReached || timeConvergence) && (rank == MASTER_NODE)){
       cout << "\n----------------------------- Solver Exit -------------------------------";
-      if (TimeConvergence) cout << "\nAll windowed time-averaged convergence criteria are fullfilled." << endl;
-      if (FinalTimeReached) cout << "\nMaximum time reached (MAX_TIME = " << MaxTime << "s)." << endl;
-      if (MaxIterationsReached) cout << "\nMaximum number of time iterations reached (TIME_ITER = " << nTimeIter << ")." << endl;
+      if (timeConvergence) cout << "\nAll windowed time-averaged convergence criteria are fullfilled." << endl;
+      if (finalTimeReached) cout << "\nMaximum time reached (MAX_TIME = " << maxTime << "s)." << endl;
+      if (maxIterationsReached) cout << "\nMaximum number of time iterations reached (TIME_ITER = " << nTimeIter << ")." << endl;
       cout << "-------------------------------------------------------------------------" << endl;
     }
-    StopCalc = FinalTimeReached || MaxIterationsReached || TimeConvergence;
+    stopCalc = finalTimeReached || maxIterationsReached || timeConvergence;
   }
 
   /*--- Reset the inner convergence --- */
 
-  output_container[ZONE_0]->SetConvergence(false);
+  outputContainer[ZONE_0]->SetConvergence(false);
 
   /*--- Increase the total iteration count --- */
 
-  IterCount += config_container[ZONE_0]->GetInnerIter()+1;
+  iterCount += configContainer[ZONE_0]->GetInnerIter()+1;
 
-  return StopCalc;
+  return stopCalc;
 }
 
 bool CSinglezoneDriver::GetTimeConvergence() const{
   SU2_ZONE_SCOPED
-  return output_container[ZONE_0]->GetCauchyCorrectedTimeConvergence(config_container[ZONE_0]);
+  return outputContainer[ZONE_0]->GetCauchyCorrectedTimeConvergence(configContainer[ZONE_0]);
 }

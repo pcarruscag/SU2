@@ -42,12 +42,12 @@ protected:
 
   /*!
    * \brief Sets the dimensional factor for pressure and the consistent_interpolation flag.
-   * \param[in] flow_config - Definition of the fluid (donor) problem.
-   * \param[in] struct_config - Definition of the structural (target) problem.
+   * \param[in] flowConfig - Definition of the fluid (donor) problem.
+   * \param[in] structConfig - Definition of the structural (target) problem.
    * \param[in] geometry - FEA geometry.
    * \param[in] solution - FEA solver.
    */
-  void Preprocess(const CConfig *flow_config, const CConfig *struct_config, CGeometry *geometry, CSolver *solution);
+  void Preprocess(const CConfig *flowConfig, const CConfig *structConfig, CGeometry *geometry, CSolver *solution);
 
   /*!
    * \brief Computes vertex areas (FEA side) for when tractions need to be integrated.
@@ -60,27 +60,27 @@ protected:
 public:
   /*!
    * \overload
-   * \param[in] val_nVar - Number of variables that need to be transferred.
-   * \param[in] val_nConst - Number of constants.
+   * \param[in] valNVar - Number of variables that need to be transferred.
+   * \param[in] nConst - Number of constants.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] integrate_tractions_ - Whether to integrate the fluid tractions
+   * \param[in] integrateTractions - Whether to integrate the fluid tractions
    *            (to transfer forces when using conservative interpolation).
    */
-  CFlowTractionInterface(unsigned short val_nVar, unsigned short val_nConst,
-                         const CConfig *config, bool integrate_tractions_);
+  CFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
+                         const CConfig *config, bool integrateTractions);
 
   /*!
    * \brief Retrieve some constants needed for the calculations.
-   * \param[in] donor_solution - Solution from the donor mesh.
-   * \param[in] target_solution - Solution from the target mesh.
-   * \param[in] donor_geometry - Geometry of the donor mesh.
-   * \param[in] target_geometry - Geometry of the target mesh.
-   * \param[in] donor_config - Definition of the problem at the donor mesh.
-   * \param[in] target_config - Definition of the problem at the target mesh.
+   * \param[in] donorSolution - Solution from the donor mesh.
+   * \param[in] targetSolution - Solution from the target mesh.
+   * \param[in] donorGeometry - Geometry of the donor mesh.
+   * \param[in] targetGeometry - Geometry of the target mesh.
+   * \param[in] donorConfig - Definition of the problem at the donor mesh.
+   * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void GetPhysical_Constants(CSolver *donor_solution, CSolver *target_solution,
-                             CGeometry *donor_geometry, CGeometry *target_geometry,
-                             const CConfig *donor_config, const CConfig *target_config) override;
+  void GetPhysicalConstants(CSolver *donorSolution, CSolver *targetSolution,
+                             CGeometry *donorGeometry, CGeometry *targetGeometry,
+                             const CConfig *donorConfig, const CConfig *targetConfig) override;
 
   /*!
    * \brief Retrieve the variable that will be sent from donor mesh to target mesh.
@@ -90,8 +90,8 @@ public:
    * \param[in] Marker_Donor - Index of the donor marker.
    * \param[in] Vertex_Donor - Index of the donor vertex.
    */
-  void GetDonor_Variable(CSolver *flow_solution, CGeometry *flow_geometry, const CConfig *flow_config,
-                         unsigned long Marker_Flow, unsigned long Vertex_Flow, unsigned long Point_Flow) override;
+  void GetDonorVariable(CSolver *flowSolution, CGeometry *flowGeometry, const CConfig *flowConfig,
+                         unsigned long markerFlow, unsigned long vertexFlow, unsigned long pointFlow) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
@@ -102,8 +102,8 @@ public:
    * \param[in] Vertex_Target - Index of the target vertex.
    * \param[in] Point_Target - Index of the target point.
    */
-  void SetTarget_Variable(CSolver *fea_solution, CGeometry *fea_geometry,
-                          const CConfig *fea_config, unsigned long Marker_Struct,
-                          unsigned long Vertex_Struct, unsigned long Point_Struct) override;
+  void SetTargetVariable(CSolver *feaSolution, CGeometry *feaGeometry,
+                          const CConfig *feaConfig, unsigned long markerStruct,
+                          unsigned long vertexStruct, unsigned long pointStruct) override;
 
 };

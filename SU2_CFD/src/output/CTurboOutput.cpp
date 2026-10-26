@@ -27,133 +27,133 @@
 
 #include "../../include/output/CTurboOutput.hpp"
 
-CTurbomachineryPrimitiveState::CTurbomachineryPrimitiveState() { Density = Pressure = TangVelocity = 0.0; }
-CTurbomachineryPrimitiveState::CTurbomachineryPrimitiveState(vector<su2double> TurboPrimitive, unsigned short nDim,
+CTurbomachineryPrimitiveState::CTurbomachineryPrimitiveState() { density = pressure = tangVelocity = 0.0; }
+CTurbomachineryPrimitiveState::CTurbomachineryPrimitiveState(vector<su2double> turboPrimitive, unsigned short nDim,
                                                              su2double tangVel)
-    : Density(TurboPrimitive[0]), Pressure(TurboPrimitive[1]), TangVelocity(tangVel) {
-  Velocity = {TurboPrimitive.begin() + 2, TurboPrimitive.end()};
+    : density(turboPrimitive[0]), pressure(turboPrimitive[1]), tangVelocity(tangVel) {
+  velocity = {turboPrimitive.begin() + 2, turboPrimitive.end()};
 }
 
 CTurbomachineryCombinedPrimitiveStates::CTurbomachineryCombinedPrimitiveStates(
-    const CTurbomachineryPrimitiveState& inletPrimitiveState, const CTurbomachineryPrimitiveState& outletPrimitiveState)
-    : InletPrimitiveState(inletPrimitiveState), OutletPrimitiveState(outletPrimitiveState) {}
+    const CTurbomachineryPrimitiveState& valInletPrimitiveState, const CTurbomachineryPrimitiveState& valOutletPrimitiveState)
+    : inletPrimitiveState(valInletPrimitiveState), outletPrimitiveState(valOutletPrimitiveState) {}
 
 CTurbomachineryState::CTurbomachineryState() {
   SetZeroValues();
-  Area = Radius = 0.0;
+  area = radius = 0.0;
 }
 
-CTurbomachineryState::CTurbomachineryState(unsigned short nDim, su2double area, su2double radius)
+CTurbomachineryState::CTurbomachineryState(unsigned short nDim, su2double valArea, su2double valRadius)
     : CTurbomachineryState() {
-  generate_n(back_inserter(Velocity), nDim, [] { return 0.0; });
-  generate_n(back_inserter(RelVelocity), nDim, [] { return 0.0; });
-  generate_n(back_inserter(Mach), nDim, [] { return 0.0; });
-  generate_n(back_inserter(RelMach), nDim, [] { return 0.0; });
-  Area = area;
-  Radius = radius;
+  generate_n(back_inserter(velocity), nDim, [] { return 0.0; });
+  generate_n(back_inserter(relVelocity), nDim, [] { return 0.0; });
+  generate_n(back_inserter(mach), nDim, [] { return 0.0; });
+  generate_n(back_inserter(relMach), nDim, [] { return 0.0; });
+  area = valArea;
+  radius = valRadius;
 }
 
 void CTurbomachineryState::ComputeState(CFluidModel& fluidModel, const CTurbomachineryPrimitiveState& primitiveState) {
   /*--- Assign new primitive values ---*/
-  Density = primitiveState.GetDensity();
-  Pressure = primitiveState.GetPressure();
-  std::vector<su2double> velocity = primitiveState.GetVelocity();
-  Velocity.assign(velocity.begin(), velocity.end());
-  TangVelocity = primitiveState.GetTangVelocity();
+  density = primitiveState.GetDensity();
+  pressure = primitiveState.GetPressure();
+  std::vector<su2double> valVelocity = primitiveState.GetVelocity();
+  velocity.assign(valVelocity.begin(), valVelocity.end());
+  tangVelocity = primitiveState.GetTangVelocity();
 
   /*--- Compute static TD quantities ---*/
-  fluidModel.SetTDState_Prho(Pressure, Density);
-  Entropy = fluidModel.GetEntropy();
-  Enthalpy = fluidModel.GetStaticEnergy() + Pressure / Density;
+  fluidModel.SetTDStatePrho(pressure, density);
+  entropy = fluidModel.GetEntropy();
+  enthalpy = fluidModel.GetStaticEnergy() + pressure / density;
   su2double soundSpeed = fluidModel.GetSoundSpeed();
 
   /*--- Compute total TD quantities ---*/
-  TotalEnthalpy = Enthalpy + 0.5 * GetVelocityValue() * GetVelocityValue();
-  fluidModel.SetTDState_hs(TotalEnthalpy, Entropy);
-  TotalPressure = fluidModel.GetPressure();
-  TotalTemperature = fluidModel.GetTemperature();
+  totalEnthalpy = enthalpy + 0.5 * GetVelocityValue() * GetVelocityValue();
+  fluidModel.SetTDStateHs(totalEnthalpy, entropy);
+  totalPressure = fluidModel.GetPressure();
+  totalTemperature = fluidModel.GetTemperature();
 
   /*--- Compute absolute kinematic quantities---*/
-  MassFlow = Density * Velocity[0] * Area;
-  AbsFlowAngle = atan(Velocity[1] / Velocity[0]);
-  Mach.assign(Velocity.begin(), Velocity.end());
-  std::for_each(Mach.begin(), Mach.end(), [&](su2double& el) { el /= soundSpeed; });
+  massFlow = density * velocity[0] * area;
+  absFlowAngle = atan(velocity[1] / velocity[0]);
+  mach.assign(velocity.begin(), velocity.end());
+  std::for_each(mach.begin(), mach.end(), [&](su2double& el) { el /= soundSpeed; });
 
   /*--- Compute relative kinematic quantities ---*/
-  su2double tangVel2 = TangVelocity * TangVelocity;
-  RelVelocity.assign(Velocity.begin(), Velocity.end());
-  RelVelocity[1] -= TangVelocity;
+  su2double tangVel2 = tangVelocity * tangVelocity;
+  relVelocity.assign(velocity.begin(), velocity.end());
+  relVelocity[1] -= tangVelocity;
   su2double relVel2 = GetRelVelocityValue() * GetRelVelocityValue();
-  FlowAngle = atan(RelVelocity[1] / RelVelocity[0]);
-  RelMach.assign(RelVelocity.begin(), RelVelocity.end());
-  std::for_each(RelMach.begin(), RelMach.end(), [&](su2double& el) { el /= soundSpeed; });
+  flowAngle = atan(relVelocity[1] / relVelocity[0]);
+  relMach.assign(relVelocity.begin(), relVelocity.end());
+  std::for_each(relMach.begin(), relMach.end(), [&](su2double& el) { el /= soundSpeed; });
 
   /*--- Compute total relative TD quantities ---*/
-  Rothalpy = Enthalpy + 0.5 * relVel2 - 0.5 * tangVel2;
-  fluidModel.SetTDState_hs(Rothalpy, Entropy);
-  TotalRelPressure = fluidModel.GetPressure();
+  rothalpy = enthalpy + 0.5 * relVel2 - 0.5 * tangVel2;
+  fluidModel.SetTDStateHs(rothalpy, entropy);
+  totalRelPressure = fluidModel.GetPressure();
 
   /*--- Compute isentropic quantities ---*/
-  fluidModel.SetTDState_Ps(Pressure, Entropy);
+  fluidModel.SetTDStatePs(pressure, entropy);
 }
 
-CTurbomachineryBladePerformance::CTurbomachineryBladePerformance(CFluidModel& fluidModel, unsigned short nDim,
+CTurbomachineryBladePerformance::CTurbomachineryBladePerformance(CFluidModel& valFluidModel, unsigned short nDim,
                                                                  su2double areaIn, su2double radiusIn,
                                                                  su2double areaOut, su2double radiusOut)
-    : FluidModel(fluidModel) {
-  InletState = CTurbomachineryState(nDim, areaIn, radiusIn);
-  OutletState = CTurbomachineryState(nDim, areaOut, radiusOut);
+    : fluidModel(valFluidModel) {
+  inletState = CTurbomachineryState(nDim, areaIn, radiusIn);
+  outletState = CTurbomachineryState(nDim, areaOut, radiusOut);
 }
 
-CTurbineBladePerformance::CTurbineBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn,
+CTurbineBladePerformance::CTurbineBladePerformance(CFluidModel& valFluidModel, unsigned short nDim, su2double areaIn,
                                                    su2double radiusIn, su2double areaOut, su2double radiusOut)
-    : CTurbomachineryBladePerformance(fluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
+    : CTurbomachineryBladePerformance(valFluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
 
 void CTurbineBladePerformance::ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) {
   /*--- Compute Inlet and Outlet state ---*/
-  InletState.ComputeState(FluidModel, primitives.GetInletPrimitiveState());
-  OutletState.ComputeState(FluidModel, primitives.GetOutletPrimitiveState());
+  inletState.ComputeState(fluidModel, primitives.GetInletPrimitiveState());
+  outletState.ComputeState(fluidModel, primitives.GetOutletPrimitiveState());
 
   /*--- Compute isentropic Outflow quantities ---*/
-  FluidModel.SetTDState_Ps(OutletState.GetPressure(), InletState.GetEntropy());
-  su2double enthalpyOutIs = FluidModel.GetStaticEnergy() + OutletState.GetPressure() / FluidModel.GetDensity();
+  fluidModel.SetTDStatePs(outletState.GetPressure(), inletState.GetEntropy());
+  su2double enthalpyOutIs = fluidModel.GetStaticEnergy() + outletState.GetPressure() / fluidModel.GetDensity();
   su2double tangVel = primitives.GetOutletPrimitiveState().GetTangVelocity();
-  su2double relVelOutIs2 = 2 * (OutletState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
+  su2double relVelOutIs2 = 2 * (outletState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
 
   /*--- Compute performance ---*/
-  EntropyGen = (OutletState.GetEntropy() - InletState.GetEntropy()); 
-  EulerianWork = InletState.GetTotalEnthalpy() - OutletState.GetTotalEnthalpy();
-  TotalPressureLoss = (InletState.GetTotalRelPressure() - OutletState.GetTotalRelPressure()) /
-                      (OutletState.GetTotalRelPressure() - OutletState.GetPressure());
-  KineticEnergyLoss = 2 * (OutletState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
+  entropyGen = (outletState.GetEntropy() - inletState.GetEntropy()); 
+  eulerianWork = inletState.GetTotalEnthalpy() - outletState.GetTotalEnthalpy();
+  totalPressureLoss = (inletState.GetTotalRelPressure() - outletState.GetTotalRelPressure()) /
+                      (outletState.GetTotalRelPressure() - outletState.GetPressure());
+  kineticEnergyLoss = 2 * (outletState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
 }
 
-CCompressorBladePerformance::CCompressorBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn,
+CCompressorBladePerformance::CCompressorBladePerformance(CFluidModel& valFluidModel, unsigned short nDim, su2double areaIn,
                                                          su2double radiusIn, su2double areaOut, su2double radiusOut)
-    : CTurbomachineryBladePerformance(fluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
+    : CTurbomachineryBladePerformance(valFluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
 
 void CCompressorBladePerformance::ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) {
   /*--- Compute Inlet and Outlet state ---*/
-  InletState.ComputeState(FluidModel, primitives.GetInletPrimitiveState());
-  OutletState.ComputeState(FluidModel, primitives.GetOutletPrimitiveState());
+  inletState.ComputeState(fluidModel, primitives.GetInletPrimitiveState());
+  outletState.ComputeState(fluidModel, primitives.GetOutletPrimitiveState());
 
   /*--- Compute isentropic Outflow quantities ---*/
-  FluidModel.SetTDState_Ps(OutletState.GetPressure(), InletState.GetEntropy());
-  su2double enthalpyOutIs = FluidModel.GetStaticEnergy() + OutletState.GetPressure() / FluidModel.GetDensity();
+  fluidModel.SetTDStatePs(outletState.GetPressure(), inletState.GetEntropy());
+  su2double enthalpyOutIs = fluidModel.GetStaticEnergy() + outletState.GetPressure() / fluidModel.GetDensity();
   su2double tangVel = primitives.GetOutletPrimitiveState().GetTangVelocity();
-  su2double relVelOutIs2 = 2 * (OutletState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
+  su2double relVelOutIs2 = 2 * (outletState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
 
   /*--- Compute performance ---*/
-  EntropyGen = (OutletState.GetEntropy() - InletState.GetEntropy());
-  EulerianWork = OutletState.GetTotalEnthalpy() - InletState.GetTotalEnthalpy();
-  TotalPressureLoss = (InletState.GetTotalRelPressure() - OutletState.GetTotalRelPressure()) /
-                      (InletState.GetTotalRelPressure() - InletState.GetPressure());
-  KineticEnergyLoss = 2 * (OutletState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
+  entropyGen = (outletState.GetEntropy() - inletState.GetEntropy());
+  eulerianWork = outletState.GetTotalEnthalpy() - inletState.GetTotalEnthalpy();
+  totalPressureLoss = (inletState.GetTotalRelPressure() - outletState.GetTotalRelPressure()) /
+                      (inletState.GetTotalRelPressure() - inletState.GetPressure());
+  kineticEnergyLoss = 2 * (outletState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
 }
 
-CPropellorBladePerformance::CPropellorBladePerformance(CFluidModel& fluidModel, unsigned short nDim, su2double areaIn,
+CPropellorBladePerformance::CPropellorBladePerformance(CFluidModel& valFluidModel, unsigned short nDim, su2double areaIn,
                                                        su2double radiusIn, su2double areaOut, su2double radiusOut)
-    : CTurbomachineryBladePerformance(fluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
+    : CTurbomachineryBladePerformance(valFluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut) {}
 
 void CPropellorBladePerformance::ComputePerformance(const CTurbomachineryCombinedPrimitiveStates& primitives) {
   // TODO: to be implemented
@@ -171,18 +171,18 @@ CTurboOutput::CTurboOutput(CConfig** config, const CGeometry& geometry, CFluidMo
     auto radiusOut = geometry.GetTurboRadiusOut(iBladeRow, iSpan);
 
     /* Switch between the Turbomachinery Performance Kind */
-    switch (config[ZONE_0]->GetKind_TurboPerf(iBladeRow)) {
-      case TURBO_PERF_KIND::TURBINE:
+    switch (config[ZONE_0]->GetKindTurboPerf(iBladeRow)) {
+      case TurboPerfKind::TURBINE:
         bladeSpanPerformances.push_back(
             make_shared<CTurbineBladePerformance>(fluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut));
         break;
 
-      case TURBO_PERF_KIND::COMPRESSOR:
+      case TurboPerfKind::COMPRESSOR:
         bladeSpanPerformances.push_back(
             make_shared<CCompressorBladePerformance>(fluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut));
         break;
 
-      case TURBO_PERF_KIND::PROPELLOR:
+      case TurboPerfKind::PROPELLOR:
         bladeSpanPerformances.push_back(
             make_shared<CPropellorBladePerformance>(fluidModel, nDim, areaIn, radiusIn, areaOut, radiusOut));
         break;
@@ -193,12 +193,12 @@ CTurboOutput::CTurboOutput(CConfig** config, const CGeometry& geometry, CFluidMo
         break;
     }
   }
-  BladesPerformances = bladeSpanPerformances;
+  bladesPerformances = bladeSpanPerformances;
 }
 
 void CTurboOutput::ComputeTurbomachineryPerformance(
     vector<CTurbomachineryCombinedPrimitiveStates> const bladePrimitives, unsigned short iBladeRow) {
-  ComputePerBlade(BladesPerformances, bladePrimitives);
+  ComputePerBlade(bladesPerformances, bladePrimitives);
 }
 
 void CTurboOutput::ComputePerBlade(vector<shared_ptr<CTurbomachineryBladePerformance>> const bladePerformances,
@@ -220,7 +220,7 @@ bool CTurboOutput::IsTurboObjective(unsigned short kind) {
 su2double CTurboOutput::GetObjectiveValue(unsigned short kind) const {
   /*--- Use the tip-span (last element) performance, consistent with how ComputeTurboBladePerformance
    *    selects the representative blade performance for objective function evaluation. ---*/
-  const auto& perf = BladesPerformances.back();
+  const auto& perf = bladesPerformances.back();
   switch (kind) {
     case ENTROPY_GENERATION:  return perf->GetEntropyGen();
     case TOTAL_PRESSURE_LOSS: return perf->GetTotalPressureLoss();
@@ -231,61 +231,61 @@ su2double CTurboOutput::GetObjectiveValue(unsigned short kind) const {
 
 CTurbomachineryStagePerformance::CTurbomachineryStagePerformance(CFluidModel& fluid) : fluidModel(fluid) {}
 
-void CTurbomachineryStagePerformance::ComputePerformanceStage(const CTurbomachineryState& InState,
-                                                              const CTurbomachineryState& OutState, const CConfig* config) {
-  switch (config->GetKind_TurboPerf(ZONE_0)) {
-    case TURBO_PERF_KIND::TURBINE:
-      ComputeTurbineStagePerformance(InState, OutState);
+void CTurbomachineryStagePerformance::ComputePerformanceStage(const CTurbomachineryState& inState,
+                                                              const CTurbomachineryState& outState, const CConfig* config) {
+  switch (config->GetKindTurboPerf(ZONE_0)) {
+    case TurboPerfKind::TURBINE:
+      ComputeTurbineStagePerformance(inState, outState);
       break;
 
-    case TURBO_PERF_KIND::COMPRESSOR:
-      ComputeCompressorStagePerformance(InState, OutState);
+    case TurboPerfKind::COMPRESSOR:
+      ComputeCompressorStagePerformance(inState, outState);
       break;
 
     default:
-      ComputeTurbineStagePerformance(InState, OutState);
+      ComputeTurbineStagePerformance(inState, outState);
       break;
   }
 }
 
-void CTurbomachineryStagePerformance::ComputeTurbineStagePerformance(const CTurbomachineryState& InState,
-                                                                     const CTurbomachineryState& OutState) {
+void CTurbomachineryStagePerformance::ComputeTurbineStagePerformance(const CTurbomachineryState& inState,
+                                                                     const CTurbomachineryState& outState) {
   /*--- Compute isentropic Outflow quantities ---*/
-  fluidModel.SetTDState_Ps(OutState.GetPressure(), InState.GetEntropy());
-  su2double enthalpyOutIs = fluidModel.GetStaticEnergy() + OutState.GetPressure() / fluidModel.GetDensity();
-  su2double totEnthalpyOutIs = enthalpyOutIs + 0.5 * OutState.GetVelocityValue() * OutState.GetVelocityValue();
-  su2double tangVel = OutState.GetTangVelocity();
-  su2double relVelOutIs2 = 2 * (OutState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
+  fluidModel.SetTDStatePs(outState.GetPressure(), inState.GetEntropy());
+  su2double enthalpyOutIs = fluidModel.GetStaticEnergy() + outState.GetPressure() / fluidModel.GetDensity();
+  su2double totEnthalpyOutIs = enthalpyOutIs + 0.5 * outState.GetVelocityValue() * outState.GetVelocityValue();
+  su2double tangVel = outState.GetTangVelocity();
+  su2double relVelOutIs2 = 2 * (outState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
 
   /*--- Compute turbine stage performance ---*/
-  NormEntropyGen = (OutState.GetEntropy() - InState.GetEntropy()) / InState.GetEntropy();
-  EulerianWork = InState.GetTotalEnthalpy() - OutState.GetTotalEnthalpy();
-  TotalStaticEfficiency = EulerianWork / (InState.GetTotalEnthalpy() - enthalpyOutIs);
-  TotalTotalEfficiency = EulerianWork / (InState.GetTotalEnthalpy() - totEnthalpyOutIs);
-  TotalStaticPressureRatio = InState.GetTotalPressure() / OutState.GetPressure();
-  TotalTotalPressureRatio = InState.GetTotalPressure() / OutState.GetTotalPressure();
-  TotalPressureLoss = (InState.GetTotalRelPressure() - OutState.GetTotalRelPressure()) /
-                      (OutState.GetTotalRelPressure() - OutState.GetPressure());
-  KineticEnergyLoss = 2 * (OutState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
+  normEntropyGen = (outState.GetEntropy() - inState.GetEntropy()) / inState.GetEntropy();
+  eulerianWork = inState.GetTotalEnthalpy() - outState.GetTotalEnthalpy();
+  totalStaticEfficiency = eulerianWork / (inState.GetTotalEnthalpy() - enthalpyOutIs);
+  totalTotalEfficiency = eulerianWork / (inState.GetTotalEnthalpy() - totEnthalpyOutIs);
+  totalStaticPressureRatio = inState.GetTotalPressure() / outState.GetPressure();
+  totalTotalPressureRatio = inState.GetTotalPressure() / outState.GetTotalPressure();
+  totalPressureLoss = (inState.GetTotalRelPressure() - outState.GetTotalRelPressure()) /
+                      (outState.GetTotalRelPressure() - outState.GetPressure());
+  kineticEnergyLoss = 2 * (outState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
 }
 
-void CTurbomachineryStagePerformance::ComputeCompressorStagePerformance(const CTurbomachineryState& InState,
-                                                                        const CTurbomachineryState& OutState) {
+void CTurbomachineryStagePerformance::ComputeCompressorStagePerformance(const CTurbomachineryState& inState,
+                                                                        const CTurbomachineryState& outState) {
   /*--- Compute isentropic Outflow quantities ---*/
-  fluidModel.SetTDState_Ps(OutState.GetPressure(), InState.GetEntropy());
-  su2double enthalpyOutIs = fluidModel.GetStaticEnergy() + OutState.GetPressure() / fluidModel.GetDensity();
-  su2double totEnthalpyOutIs = enthalpyOutIs + 0.5 * OutState.GetVelocityValue() * OutState.GetVelocityValue();
-  su2double tangVel = OutState.GetTangVelocity();
-  su2double relVelOutIs2 = 2 * (OutState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
+  fluidModel.SetTDStatePs(outState.GetPressure(), inState.GetEntropy());
+  su2double enthalpyOutIs = fluidModel.GetStaticEnergy() + outState.GetPressure() / fluidModel.GetDensity();
+  su2double totEnthalpyOutIs = enthalpyOutIs + 0.5 * outState.GetVelocityValue() * outState.GetVelocityValue();
+  su2double tangVel = outState.GetTangVelocity();
+  su2double relVelOutIs2 = 2 * (outState.GetRothalpy() - enthalpyOutIs) + tangVel * tangVel;
 
   /*--- Compute compressor stage performance ---*/
-  NormEntropyGen = (OutState.GetEntropy() - InState.GetEntropy()) / InState.GetEntropy();
-  EulerianWork = OutState.GetTotalEnthalpy() - InState.GetTotalEnthalpy();
-  TotalStaticEfficiency = (enthalpyOutIs - InState.GetTotalEnthalpy()) / EulerianWork;
-  TotalTotalEfficiency = (totEnthalpyOutIs - InState.GetTotalEnthalpy()) / EulerianWork;
-  TotalStaticPressureRatio = OutState.GetPressure() / InState.GetTotalPressure();
-  TotalTotalPressureRatio = OutState.GetTotalPressure() / InState.GetTotalPressure();
-  TotalPressureLoss = (InState.GetTotalRelPressure() - OutState.GetTotalRelPressure()) /
-                      (InState.GetTotalRelPressure() - InState.GetPressure());
-  KineticEnergyLoss = 2 * (OutState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
+  normEntropyGen = (outState.GetEntropy() - inState.GetEntropy()) / inState.GetEntropy();
+  eulerianWork = outState.GetTotalEnthalpy() - inState.GetTotalEnthalpy();
+  totalStaticEfficiency = (enthalpyOutIs - inState.GetTotalEnthalpy()) / eulerianWork;
+  totalTotalEfficiency = (totEnthalpyOutIs - inState.GetTotalEnthalpy()) / eulerianWork;
+  totalStaticPressureRatio = outState.GetPressure() / inState.GetTotalPressure();
+  totalTotalPressureRatio = outState.GetTotalPressure() / inState.GetTotalPressure();
+  totalPressureLoss = (inState.GetTotalRelPressure() - outState.GetTotalRelPressure()) /
+                      (inState.GetTotalRelPressure() - inState.GetPressure());
+  kineticEnergyLoss = 2 * (outState.GetEnthalpy() - enthalpyOutIs) / relVelOutIs2;
 }

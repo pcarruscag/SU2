@@ -30,31 +30,31 @@
 CTRIA3::CTRIA3() : CElementWithKnownSizes<NGAUSS, NNODE, NDIM>() {
   /*--- Gauss coordinates and weights ---*/
 
-  GaussCoord[0][0] = 0.66666666666666666667;
-  GaussCoord[0][1] = 0.16666666666666666667;
-  GaussWeight(0) = 0.33333333333333333333;
-  GaussCoord[1][0] = 0.16666666666666666667;
-  GaussCoord[1][1] = 0.66666666666666666667;
-  GaussWeight(1) = 0.33333333333333333333;
-  GaussCoord[2][0] = 0.16666666666666666667;
-  GaussCoord[2][1] = 0.16666666666666666667;
-  GaussWeight(2) = 0.33333333333333333333;
+  gaussCoord[0][0] = 0.66666666666666666667;
+  gaussCoord[0][1] = 0.16666666666666666667;
+  gaussWeight(0) = 0.33333333333333333333;
+  gaussCoord[1][0] = 0.16666666666666666667;
+  gaussCoord[1][1] = 0.66666666666666666667;
+  gaussWeight(1) = 0.33333333333333333333;
+  gaussCoord[2][0] = 0.16666666666666666667;
+  gaussCoord[2][1] = 0.16666666666666666667;
+  gaussWeight(2) = 0.33333333333333333333;
 
   /*--- Store the values of the shape functions and their derivatives ---*/
 
   unsigned short iGauss;
-  su2double Xi, Eta, val_Ni;
+  su2double xi, eta, valNi;
 
   for (iGauss = 0; iGauss < nGaussPoints; iGauss++) {
-    Xi = GaussCoord[iGauss][0];
-    Eta = GaussCoord[iGauss][1];
+    xi = gaussCoord[iGauss][0];
+    eta = gaussCoord[iGauss][1];
 
-    val_Ni = 1 - Xi - Eta;
-    GaussPoint[iGauss].SetNi(val_Ni, 0);
-    val_Ni = Xi;
-    GaussPoint[iGauss].SetNi(val_Ni, 1);
-    val_Ni = Eta;
-    GaussPoint[iGauss].SetNi(val_Ni, 2);
+    valNi = 1 - xi - eta;
+    gaussPoint[iGauss].SetNi(valNi, 0);
+    valNi = xi;
+    gaussPoint[iGauss].SetNi(valNi, 1);
+    valNi = eta;
+    gaussPoint[iGauss].SetNi(valNi, 2);
 
     /*--- dN/d xi, dN/d eta ---*/
 
@@ -69,26 +69,26 @@ CTRIA3::CTRIA3() : CElementWithKnownSizes<NGAUSS, NNODE, NDIM>() {
   /*--- Shape functions evaluated at the nodes for extrapolation of the stresses at the Gaussian Points ---*/
   /*--- The stress is constant over a TRIA1 element ---*/
 
-  NodalExtrap[0][0] = 1.0;
-  NodalExtrap[1][0] = 1.0;
-  NodalExtrap[2][0] = 1.0;
+  nodalExtrap[0][0] = 1.0;
+  nodalExtrap[1][0] = 1.0;
+  nodalExtrap[2][0] = 1.0;
 }
 
 su2double CTRIA3::ComputeArea(const FrameType mode) const {
   unsigned short iDim;
   su2double a[3] = {0.0, 0.0, 0.0}, b[3] = {0.0, 0.0, 0.0};
-  su2double Area = 0.0;
+  su2double area = 0.0;
 
   /*--- Select the appropriate source for the nodal coordinates depending on the frame requested
         for the gradient computation, REFERENCE (undeformed) or CURRENT (deformed) ---*/
-  const su2activematrix& Coord = (mode == REFERENCE) ? RefCoord : CurrentCoord;
+  const su2activematrix& coord = (mode == REFERENCE) ? refCoord : currentCoord;
 
   for (iDim = 0; iDim < NDIM; iDim++) {
-    a[iDim] = Coord[0][iDim] - Coord[2][iDim];
-    b[iDim] = Coord[1][iDim] - Coord[2][iDim];
+    a[iDim] = coord[0][iDim] - coord[2][iDim];
+    b[iDim] = coord[1][iDim] - coord[2][iDim];
   }
 
-  Area = 0.5 * fabs(a[0] * b[1] - a[1] * b[0]);
+  area = 0.5 * fabs(a[0] * b[1] - a[1] * b[0]);
 
-  return Area;
+  return area;
 }

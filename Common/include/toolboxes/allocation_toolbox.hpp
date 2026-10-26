@@ -48,7 +48,7 @@ namespace MemoryAllocation {
 
 inline constexpr bool is_power_of_two(size_t x) { return x && !(x & (x - 1)); }
 
-inline constexpr size_t round_up(size_t multiple, size_t x) { return ((x + multiple - 1) / multiple) * multiple; }
+inline constexpr size_t RoundUp(size_t multiple, size_t x) { return ((x + multiple - 1) / multiple) * multiple; }
 
 /*!
  * \brief Aligned memory allocation compatible across platforms.
@@ -58,12 +58,12 @@ inline constexpr size_t round_up(size_t multiple, size_t x) { return ((x + multi
  * \return Pointer to memory, always use su2::aligned_free to deallocate.
  */
 template <class T, bool ZeroInit = false>
-inline T* aligned_alloc(size_t alignment, size_t size) noexcept {
+inline T* AlignedAlloc(size_t alignment, size_t size) noexcept {
   assert(is_power_of_two(alignment));
 
   if (alignment < alignof(void*)) alignment = alignof(void*);
 
-  size = round_up(alignment, size);
+  size = RoundUp(alignment, size);
 
   void* ptr = nullptr;
 
@@ -87,7 +87,7 @@ inline T* aligned_alloc(size_t alignment, size_t size) noexcept {
  * \param[in] ptr, pointer to memory we want to release.
  */
 template <class T>
-inline void aligned_free(T* ptr) noexcept {
+inline void AlignedFree(T* ptr) noexcept {
 #if defined(_WIN32)
   _aligned_free(ptr);
 #else
@@ -105,7 +105,7 @@ namespace GPUMemoryAllocation {
  * \return Pointer to memory, always use gpu_free to deallocate.
  */
 template <class T, bool ZeroInit = false>
-inline T* gpu_alloc(size_t size) noexcept {
+inline T* GpuAlloc(size_t size) noexcept {
   void* ptr = nullptr;
 
 #if defined(HAVE_CUDA)
@@ -123,7 +123,7 @@ inline T* gpu_alloc(size_t size) noexcept {
  * \param[in] ptr, pointer to memory we want to release.
  */
 template <class T>
-inline void gpu_free(T* ptr) noexcept {
+inline void GpuFree(T* ptr) noexcept {
 #ifdef HAVE_CUDA
   gpuErrChk(cudaFree((void*)ptr));
 #endif
@@ -134,12 +134,12 @@ inline void gpu_free(T* ptr) noexcept {
  * \return Pointer to memory, always use gpu_free to deallocate.
  */
 template <class T>
-inline T* gpu_alloc_cpy(const T* src_ptr, size_t size) noexcept {
+inline T* GpuAllocCpy(const T* srcPtr, size_t size) noexcept {
   void* ptr = nullptr;
 
 #ifdef HAVE_CUDA
   gpuErrChk(cudaMalloc((void**)(&ptr), size));
-  gpuErrChk(cudaMemcpy((void*)(ptr), (void*)src_ptr, size, cudaMemcpyHostToDevice));
+  gpuErrChk(cudaMemcpy((void*)(ptr), (void*)srcPtr, size, cudaMemcpyHostToDevice));
 #endif
 
   return static_cast<T*>(ptr);
@@ -156,7 +156,7 @@ inline T* gpu_alloc_cpy(const T* src_ptr, size_t size) noexcept {
  * \return Pointer to memory, always use pinned_free to deallocate.
  */
 template <class T, bool ZeroInit = false>
-inline T* pinned_alloc(size_t size) noexcept {
+inline T* PinnedAlloc(size_t size) noexcept {
   void* ptr = nullptr;
 
 #if defined(HAVE_CUDA)
@@ -174,7 +174,7 @@ inline T* pinned_alloc(size_t size) noexcept {
  * \param[in] ptr, pointer to memory we want to release.
  */
 template <class T>
-inline void pinned_free(T* ptr) noexcept {
+inline void PinnedFree(T* ptr) noexcept {
 #ifdef HAVE_CUDA
   gpuErrChk(cudaFreeHost((void*)ptr));
 #endif

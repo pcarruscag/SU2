@@ -39,10 +39,10 @@ class CConstantDiffusivity final : public CDiffusivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantDiffusivity(su2double diff_const) { diff_ = diff_const; }
+  CConstantDiffusivity(su2double diffConst) { diff = diffConst; }
 
   /*!
    * \brief Set diffusivity.
    */
-  void SetDiffusivity(su2double rho, su2double mu_lam, su2double cp, su2double kt) override {}
+  void SetDiffusivity(su2double rho, su2double muLam, su2double cp, su2double kt) override {}
 };

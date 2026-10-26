@@ -38,8 +38,8 @@ CRadP1Solver::CRadP1Solver(CGeometry* geometry, CConfig *config) : CRadSolver(ge
   SU2_ZONE_SCOPED
 
   unsigned short iVar;
-  unsigned short direct_diff = config->GetDirectDiff();
-  bool multizone = config->GetMultizone_Problem();
+  unsigned short directDiff = config->GetDirectDiff();
+  bool multizone = config->GetMultizoneProblem();
 
   nDim =          geometry->GetnDim();
   nPoint =        geometry->GetnPoint();
@@ -50,45 +50,45 @@ CRadP1Solver::CRadP1Solver(CGeometry* geometry, CConfig *config) : CRadSolver(ge
 
   nVarGrad = nVar;
 
-  Residual = new su2double[nVar];
-  Solution = new su2double[nVar];
+  residual = new su2double[nVar];
+  solution = new su2double[nVar];
 
-  Res_Visc = new su2double[nVar];
+  resVisc = new su2double[nVar];
 
   /*--- Define some structures for locating max residuals ---*/
 
-  Residual_RMS.resize(nVar,0.0);
-  Residual_Max.resize(nVar,0.0);
-  Point_Max.resize(nVar,0);
-  Point_Max_Coord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar,0.0);
+  residualMax.resize(nVar,0.0);
+  pointMax.resize(nVar,0);
+  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
 
   /*--- Jacobians and vector structures for implicit computations ---*/
 
-  if (config->GetKind_TimeIntScheme_Radiation() == EULER_IMPLICIT) {
+  if (config->GetKindTimeIntSchemeRadiation() == EULER_IMPLICIT) {
 
-    Jacobian_i = new su2double* [nVar];
-    Jacobian_j = new su2double* [nVar];
+    jacobianI = new su2double* [nVar];
+    jacobianJ = new su2double* [nVar];
     for (iVar = 0; iVar < nVar; iVar++) {
-      Jacobian_i[iVar] = new su2double [nVar];
-      Jacobian_j[iVar] = new su2double [nVar];
+      jacobianI[iVar] = new su2double [nVar];
+      jacobianJ[iVar] = new su2double [nVar];
     }
 
     if (rank == MASTER_NODE) cout << "Initialize Jacobian structure (P1 radiation equation)." << endl;
-    Jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config);
+    jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config);
 
   }
 
   /*--- Solution and residual vectors ---*/
 
-  LinSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
-  LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
 
   /*--- Read farfield conditions from config ---*/
-  Temperature_Inf = config->GetTemperature_FreeStreamND();
+  temperatureInf = config->GetTemperatureFreeStreamND();
 
   /*--- Initialize the secondary values for direct derivative approximations ---*/
 
-  switch(direct_diff){
+  switch(directDiff){
     case NO_DERIVATIVE: case D_DENSITY:
     case D_PRESSURE: case D_VISCOSITY:
     case D_MACH: case D_AOA:
@@ -97,31 +97,31 @@ CRadP1Solver::CRadP1Solver(CGeometry* geometry, CConfig *config) : CRadSolver(ge
       /*--- Not necessary here ---*/
       break;
     case D_TEMPERATURE:
-      SU2_TYPE::SetDerivative(Temperature_Inf, 1.0);
+      SU2_TYPE::SetDerivative(temperatureInf, 1.0);
       break;
     default:
       break;
   }
 
-  SetTemperature_Inf(Temperature_Inf);
+  SetTemperatureInf(temperatureInf);
 
   /*--- Initialize the BGS residuals. ---*/
   if (multizone){
-    Residual_BGS.resize(nVar,1.0);
-    Residual_Max_BGS.resize(nVar,1.0);
-    Point_Max_BGS.resize(nVar,0);
-    Point_Max_Coord_BGS.resize(nVar,nDim) = su2double(0.0);
+    residualBGS.resize(nVar,1.0);
+    residualMaxBGS.resize(nVar,1.0);
+    pointMaxBGS.resize(nVar,0);
+    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
   }
 
   /*--- Always instantiate and initialize the variable to a zero value. ---*/
-  su2double init_val;
-  switch(config->GetKind_P1_Init()){
-    case P1_INIT::ZERO: init_val = 0.0; break;
-    case P1_INIT::TEMPERATURE: init_val = 4.0*STEFAN_BOLTZMANN*pow(config->GetInc_Temperature_Init(),4.0); break;
-    default: init_val = 0.0; break;
+  su2double initVal;
+  switch(config->GetKindP1Init()){
+    case P1Init::ZERO: initVal = 0.0; break;
+    case P1Init::TEMPERATURE: initVal = 4.0*STEFAN_BOLTZMANN*pow(config->GetIncTemperatureInit(),4.0); break;
+    default: initVal = 0.0; break;
   }
 
-  nodes = new CRadP1Variable(init_val, nPoint, nDim, nVar, config);
+  nodes = new CRadP1Variable(initVal, nPoint, nDim, nVar, config);
   SetBaseClassPointerToNodes();
 
   /*--- Initialize the structure for volumetric heat source ---*/
@@ -129,7 +129,7 @@ CRadP1Solver::CRadP1Solver(CGeometry* geometry, CConfig *config) : CRadSolver(ge
    SetVolumetricHeatSource(geometry, config);
   }
 
-  SolverName = "RAD";
+  solverName = "RAD";
 }
 
 CRadP1Solver::~CRadP1Solver() {
@@ -139,64 +139,64 @@ CRadP1Solver::~CRadP1Solver() {
 
 }
 
-void CRadP1Solver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh, unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output) {
+void CRadP1Solver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint;
 
   /*--- Initialize the residual vector ---*/
   for (iPoint = 0; iPoint < nPoint; iPoint ++) {
-    LinSysRes.SetBlock_Zero(iPoint);
+    linSysRes.SetBlockZero(iPoint);
   }
 
   /*--- Initialize the Jacobian matrix ---*/
-  Jacobian.SetValZero();
+  jacobian.SetValZero();
 
   /*--- Compute the Solution gradients ---*/
   if (config->GetReconstructionGradientRequired()) {
-    if (config->GetKind_Gradient_Method_Recon() == GREEN_GAUSS) SetSolution_Gradient_GG(geometry, config, -1, true);
-    if (config->GetKind_Gradient_Method_Recon() == LEAST_SQUARES) SetSolution_Gradient_LS(geometry, config, -1, true);
-    if (config->GetKind_Gradient_Method_Recon() == WEIGHTED_LEAST_SQUARES) SetSolution_Gradient_LS(geometry, config, -1, true);
+    if (config->GetKindGradientMethodRecon() == GREEN_GAUSS) SetSolutionGradientGG(geometry, config, -1, true);
+    if (config->GetKindGradientMethodRecon() == LEAST_SQUARES) SetSolutionGradientLS(geometry, config, -1, true);
+    if (config->GetKindGradientMethodRecon() == WEIGHTED_LEAST_SQUARES) SetSolutionGradientLS(geometry, config, -1, true);
   }
-  if (config->GetKind_Gradient_Method() == GREEN_GAUSS) SetSolution_Gradient_GG(geometry, config, -1);
-  if (config->GetKind_Gradient_Method() == WEIGHTED_LEAST_SQUARES) SetSolution_Gradient_LS(geometry, config, -1);
+  if (config->GetKindGradientMethod() == GREEN_GAUSS) SetSolutionGradientGG(geometry, config, -1);
+  if (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES) SetSolutionGradientLS(geometry, config, -1);
 
 }
 
-void CRadP1Solver::Postprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh) {
+void CRadP1Solver::Postprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint;
-  su2double Energy, Temperature;
-  su2double SourceTerm, SourceTerm_Derivative;
+  su2double energy, temperature;
+  su2double sourceTerm, sourceTermDerivative;
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
 
     /*--- Retrieve the radiative energy ---*/
-    Energy = nodes->GetSolution(iPoint, 0);
+    energy = nodes->GetSolution(iPoint, 0);
 
     /*--- Retrieve temperature from the flow solver ---*/
-    Temperature = solver_container[FLOW_SOL]->GetNodes()->GetTemperature(iPoint);
+    temperature = solverContainer[FLOW_SOL]->GetNodes()->GetTemperature(iPoint);
 
     /*--- Compute the divergence of the radiative flux ---*/
-    SourceTerm = Absorption_Coeff*(Energy - 4.0*STEFAN_BOLTZMANN*pow(Temperature,4.0));
+    sourceTerm = absorptionCoeff*(energy - 4.0*STEFAN_BOLTZMANN*pow(temperature,4.0));
 
     /*--- Compute the derivative of the source term with respect to the temperature ---*/
-    SourceTerm_Derivative =  - 16.0*Absorption_Coeff*STEFAN_BOLTZMANN*pow(Temperature,3.0);
+    sourceTermDerivative =  - 16.0*absorptionCoeff*STEFAN_BOLTZMANN*pow(temperature,3.0);
 
     /*--- Store the source term and its derivative ---*/
-    nodes->SetRadiative_SourceTerm(iPoint, 0, SourceTerm);
-    nodes->SetRadiative_SourceTerm(iPoint, 1, SourceTerm_Derivative);
+    nodes->SetRadiativeSourceTerm(iPoint, 0, sourceTerm);
+    nodes->SetRadiativeSourceTerm(iPoint, 1, sourceTermDerivative);
 
   }
 
 }
 
-void CRadP1Solver::Viscous_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+void CRadP1Solver::ViscousResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                                     CConfig *config, unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numerics_container[VISC_TERM];
+  CNumerics* numerics = numericsContainer[VISC_TERM];
 
   unsigned long iEdge, iPoint, jPoint;
 
@@ -220,29 +220,29 @@ void CRadP1Solver::Viscous_Residual(CGeometry *geometry, CSolver **solver_contai
 
     /*--- Compute residual, and Jacobians ---*/
 
-    numerics->ComputeResidual(Residual, Jacobian_i, Jacobian_j, config);
+    numerics->ComputeResidual(residual, jacobianI, jacobianJ, config);
 
     /*--- Add and subtract residual, and update Jacobian ---*/
 
-    LinSysRes.SubtractBlock(iPoint, Residual);
-    LinSysRes.AddBlock(jPoint, Residual);
-    Jacobian.UpdateBlocksSub(iEdge, iPoint, jPoint, Jacobian_i, Jacobian_j);
+    linSysRes.SubtractBlock(iPoint, residual);
+    linSysRes.AddBlock(jPoint, residual);
+    jacobian.UpdateBlocksSub(iEdge, iPoint, jPoint, jacobianI, jacobianJ);
 
   }
 
 }
 
-void CRadP1Solver::Source_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+void CRadP1Solver::SourceResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                                   CConfig *config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numerics_container[SOURCE_FIRST_TERM];
+  CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM];
 
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
 
     /*--- Conservative variables w/o reconstruction ---*/
 
-    numerics->SetPrimitive(solver_container[FLOW_SOL]->GetNodes()->GetPrimitive(iPoint), nullptr);
+    numerics->SetPrimitive(solverContainer[FLOW_SOL]->GetNodes()->GetPrimitive(iPoint), nullptr);
 
     /*--- Radiation variables w/o reconstruction ---*/
 
@@ -254,242 +254,242 @@ void CRadP1Solver::Source_Residual(CGeometry *geometry, CSolver **solver_contain
 
     /*--- Compute the source term ---*/
 
-    numerics->ComputeResidual(Residual, Jacobian_i, config);
+    numerics->ComputeResidual(residual, jacobianI, config);
 
     /*--- Subtract residual and the Jacobian ---*/
 
-    LinSysRes.SubtractBlock(iPoint, Residual);
-    Jacobian.SubtractBlock2Diag(iPoint, Jacobian_i);
+    linSysRes.SubtractBlock(iPoint, residual);
+    jacobian.SubtractBlock2Diag(iPoint, jacobianI);
 
   }
 
  /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solver_container, numerics_container, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
   }
 
 }
 
-void CRadP1Solver::BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config,
-                                       unsigned short val_marker) {
+void CRadP1Solver::BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config,
+                                       unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, jVar;
   unsigned long iVertex, iPoint;
 
-  su2double Theta, Ib_w, Radiative_Energy;
-  su2double *Normal, Area, Wall_Emissivity;
-  su2double Radiative_Heat_Flux;
-  su2double Twall;
+  su2double theta, ibW, radiativeEnergy;
+  su2double *normal, area, wallEmissivity;
+  su2double radiativeHeatFlux;
+  su2double twall;
 
-  bool implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /*--- Identify the boundary by string name ---*/
-  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  string markerTag = config->GetMarkerAllTagBound(marker);
 
   /*--- Get the specified wall emissivity from config ---*/
-  Wall_Emissivity = config->GetWall_Emissivity(Marker_Tag);
+  wallEmissivity = config->GetWallEmissivity(markerTag);
 
   /*--- Compute the constant for the wall theta ---*/
-  Theta = Wall_Emissivity / (2.0*(2.0 - Wall_Emissivity));
+  theta = wallEmissivity / (2.0*(2.0 - wallEmissivity));
 
   /*--- Retrieve the specified wall temperature ---*/
-  Twall = config->GetIsothermal_Temperature(Marker_Tag)/config->GetTemperature_Ref();
+  twall = config->GetIsothermalTemperature(markerTag)/config->GetTemperatureRef();
 
   /*--- Loop over all of the vertices on this boundary marker ---*/
 
-  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
 
       /*--- Compute dual-grid area and boundary normal ---*/
-      Normal = geometry->vertex[val_marker][iVertex]->GetNormal();
+      normal = geometry->vertex[marker][iVertex]->GetNormal();
 
-      Area = GeometryToolbox::Norm(nDim, Normal);
+      area = GeometryToolbox::Norm(nDim, normal);
 
       // Weak application of the boundary condition
 
       /*--- Initialize the viscous residuals to zero ---*/
       for (iVar = 0; iVar < nVar; iVar++) {
-        Res_Visc[iVar] = 0.0;
+        resVisc[iVar] = 0.0;
         if (implicit) {
           for (jVar = 0; jVar < nVar; jVar++)
-            Jacobian_i[iVar][jVar] = 0.0;
+            jacobianI[iVar][jVar] = 0.0;
         }
       }
 
       /*--- Apply a weak boundary condition for the radiative transfer equation. ---*/
 
       /*--- Compute the blackbody intensity at the wall. ---*/
-      Ib_w = 4.0*STEFAN_BOLTZMANN*pow(Twall,4.0);
+      ibW = 4.0*STEFAN_BOLTZMANN*pow(twall,4.0);
 
       /*--- Compute the radiative heat flux. ---*/
-      Radiative_Energy = nodes->GetSolution(iPoint, 0);
-      Radiative_Heat_Flux = Theta*(Ib_w - Radiative_Energy);
+      radiativeEnergy = nodes->GetSolution(iPoint, 0);
+      radiativeHeatFlux = theta*(ibW - radiativeEnergy);
 
       /*--- Compute the Viscous contribution to the residual ---*/
-      Res_Visc[0] = Radiative_Heat_Flux*Area;
+      resVisc[0] = radiativeHeatFlux*area;
 
       /*--- Apply to the residual vector ---*/
-      LinSysRes.SubtractBlock(iPoint, Res_Visc);
+      linSysRes.SubtractBlock(iPoint, resVisc);
 
       /*--- Compute the Jacobian contribution. ---*/
       if (implicit) {
-        Jacobian_i[0][0] = - Theta;
-        Jacobian.SubtractBlock2Diag(iPoint, Jacobian_i);
+        jacobianI[0][0] = - theta;
+        jacobian.SubtractBlock2Diag(iPoint, jacobianI);
       }
     }
   }
 
 }
 
-void CRadP1Solver::BC_Far_Field(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CRadP1Solver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, jVar;
   unsigned long iVertex, iPoint;
 
-  su2double Theta, Ib_w, Radiative_Energy;
-  su2double *Normal, Area, Wall_Emissivity;
-  su2double Radiative_Heat_Flux;
-  su2double Twall;
+  su2double theta, ibW, radiativeEnergy;
+  su2double *normal, area, wallEmissivity;
+  su2double radiativeHeatFlux;
+  su2double twall;
 
-  bool implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /*--- Identify the boundary by string name ---*/
-  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  string markerTag = config->GetMarkerAllTagBound(marker);
 
   /*--- Get the specified wall emissivity from config ---*/
-  Wall_Emissivity = config->GetWall_Emissivity(Marker_Tag);
+  wallEmissivity = config->GetWallEmissivity(markerTag);
 
   /*--- Compute the constant for the wall theta ---*/
-  Theta = Wall_Emissivity / (2.0*(2.0 - Wall_Emissivity));
+  theta = wallEmissivity / (2.0*(2.0 - wallEmissivity));
 
   /*--- Retrieve the specified wall temperature ---*/
-  Twall = GetTemperature_Inf();
+  twall = GetTemperatureInf();
 
   /*--- Loop over all of the vertices on this boundary marker ---*/
 
-  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
 
       /*--- Compute dual-grid area and boundary normal ---*/
-      Normal = geometry->vertex[val_marker][iVertex]->GetNormal();
+      normal = geometry->vertex[marker][iVertex]->GetNormal();
 
-      Area = GeometryToolbox::Norm(nDim, Normal);
+      area = GeometryToolbox::Norm(nDim, normal);
 
       // Weak application of the boundary condition
 
       /*--- Initialize the viscous residuals to zero ---*/
       for (iVar = 0; iVar < nVar; iVar++) {
-        Res_Visc[iVar] = 0.0;
+        resVisc[iVar] = 0.0;
         if (implicit) {
           for (jVar = 0; jVar < nVar; jVar++)
-            Jacobian_i[iVar][jVar] = 0.0;
+            jacobianI[iVar][jVar] = 0.0;
         }
       }
 
       /*--- Apply a weak boundary condition for the radiative transfer equation. ---*/
 
       /*--- Compute the blackbody intensity at the wall. ---*/
-      Ib_w = 4.0*STEFAN_BOLTZMANN*pow(Twall,4.0);
+      ibW = 4.0*STEFAN_BOLTZMANN*pow(twall,4.0);
 
       /*--- Compute the radiative heat flux. ---*/
-      Radiative_Energy = nodes->GetSolution(iPoint, 0);
-      Radiative_Heat_Flux = Theta*(Ib_w - Radiative_Energy);
+      radiativeEnergy = nodes->GetSolution(iPoint, 0);
+      radiativeHeatFlux = theta*(ibW - radiativeEnergy);
 
       /*--- Compute the Viscous contribution to the residual ---*/
-      Res_Visc[0] = Radiative_Heat_Flux*Area;
+      resVisc[0] = radiativeHeatFlux*area;
 
       /*--- Apply to the residual vector ---*/
-      LinSysRes.SubtractBlock(iPoint, Res_Visc);
+      linSysRes.SubtractBlock(iPoint, resVisc);
 
       /*--- Compute the Jacobian contribution. ---*/
       if (implicit) {
-        Jacobian_i[0][0] = - Theta;
-        Jacobian.SubtractBlock2Diag(iPoint, Jacobian_i);
+        jacobianI[0][0] = - theta;
+        jacobian.SubtractBlock2Diag(iPoint, jacobianI);
       }
     }
   }
 
 }
 
-void CRadP1Solver::BC_Marshak(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                              unsigned short val_marker) {
+void CRadP1Solver::BCMarshak(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                              unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, jVar;
   unsigned long iVertex, iPoint;
 
-  su2double Theta, Ib_w, Temperature, Radiative_Energy;
-  su2double *Normal, Area, Wall_Emissivity;
-  su2double Radiative_Heat_Flux;
+  su2double theta, ibW, temperature, radiativeEnergy;
+  su2double *normal, area, wallEmissivity;
+  su2double radiativeHeatFlux;
 
-  bool implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /*--- Identify the boundary by string name ---*/
-  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  string markerTag = config->GetMarkerAllTagBound(marker);
 
   /*--- Get the specified wall emissivity from config ---*/
-  Wall_Emissivity = config->GetWall_Emissivity(Marker_Tag);
+  wallEmissivity = config->GetWallEmissivity(markerTag);
 
   /*--- Compute the constant for the wall theta ---*/
-  Theta = Wall_Emissivity / (2.0*(2.0 - Wall_Emissivity));
+  theta = wallEmissivity / (2.0*(2.0 - wallEmissivity));
 
   /*--- Loop over all of the vertices on this boundary marker ---*/
 
-  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
     if (geometry->nodes->GetDomain(iPoint)) {
 
       /*--- Compute dual-grid area and boundary normal ---*/
-      Normal = geometry->vertex[val_marker][iVertex]->GetNormal();
+      normal = geometry->vertex[marker][iVertex]->GetNormal();
 
-      Area = GeometryToolbox::Norm(nDim, Normal);
+      area = GeometryToolbox::Norm(nDim, normal);
 
       // Weak application of the boundary condition
 
       /*--- Initialize the viscous residuals to zero ---*/
       for (iVar = 0; iVar < nVar; iVar++) {
-        Res_Visc[iVar] = 0.0;
+        resVisc[iVar] = 0.0;
         if (implicit) {
           for (jVar = 0; jVar < nVar; jVar++)
-            Jacobian_i[iVar][jVar] = 0.0;
+            jacobianI[iVar][jVar] = 0.0;
         }
       }
 
       /*--- Apply a weak boundary condition for the radiative transfer equation. ---*/
 
       /*--- Retrieve temperature from the flow solver ---*/
-      Temperature = solver_container[FLOW_SOL]->GetNodes()->GetTemperature(iPoint);
+      temperature = solverContainer[FLOW_SOL]->GetNodes()->GetTemperature(iPoint);
 
       /*--- Compute the blackbody intensity at the wall. ---*/
-      Ib_w = 4.0*STEFAN_BOLTZMANN*pow(Temperature,4.0);
+      ibW = 4.0*STEFAN_BOLTZMANN*pow(temperature,4.0);
 
       /*--- Compute the radiative heat flux. ---*/
-      Radiative_Energy = nodes->GetSolution(iPoint, 0);
-      Radiative_Heat_Flux = Theta*(Ib_w - Radiative_Energy);
+      radiativeEnergy = nodes->GetSolution(iPoint, 0);
+      radiativeHeatFlux = theta*(ibW - radiativeEnergy);
 
       /*--- Compute the Viscous contribution to the residual ---*/
-      Res_Visc[0] = Radiative_Heat_Flux*Area;
+      resVisc[0] = radiativeHeatFlux*area;
 
       /*--- Apply to the residual vector ---*/
-      LinSysRes.SubtractBlock(iPoint, Res_Visc);
+      linSysRes.SubtractBlock(iPoint, resVisc);
 
       /*--- Compute the Jacobian contribution. ---*/
       if (implicit) {
-        Jacobian_i[0][0] = - Theta;
-        Jacobian.SubtractBlock2Diag(iPoint, Jacobian_i);
+        jacobianI[0][0] = - theta;
+        jacobian.SubtractBlock2Diag(iPoint, jacobianI);
       }
 
     }
@@ -498,13 +498,13 @@ void CRadP1Solver::BC_Marshak(CGeometry *geometry, CSolver **solver_container, C
 }
 
 
-void CRadP1Solver::ImplicitEuler_Iteration(CGeometry *geometry, CSolver **solver_container, CConfig *config) {
+void CRadP1Solver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar;
-  unsigned long iPoint, IterLinSol = 0;
-  su2double Vol;
-  su2double Delta;
+  unsigned long iPoint, iterLinSol = 0;
+  su2double vol;
+  su2double delta;
 
   /*--- Set maximum residual to zero ---*/
 
@@ -516,28 +516,28 @@ void CRadP1Solver::ImplicitEuler_Iteration(CGeometry *geometry, CSolver **solver
 
     /*--- Read the volume ---*/
 
-    Vol = geometry->nodes->GetVolume(iPoint);
+    vol = geometry->nodes->GetVolume(iPoint);
 
     /*--- Modify matrix diagonal to assure diagonal dominance ---*/
 
-    if (nodes->GetDelta_Time(iPoint) != 0.0) {
-      Delta = Vol / nodes->GetDelta_Time(iPoint);
-      Jacobian.AddVal2Diag(iPoint, Delta);
+    if (nodes->GetDeltaTime(iPoint) != 0.0) {
+      delta = vol / nodes->GetDeltaTime(iPoint);
+      jacobian.AddVal2Diag(iPoint, delta);
     }
     else {
-      Jacobian.SetVal2Diag(iPoint, 1.0);
+      jacobian.SetVal2Diag(iPoint, 1.0);
       for (iVar = 0; iVar < nVar; iVar++) {
-        LinSysRes(iPoint, iVar) = 0.0;
+        linSysRes(iPoint, iVar) = 0.0;
       }
     }
 
     /*--- Right hand side of the system (-Residual) and initial guess (x = 0) ---*/
 
     for (iVar = 0; iVar < nVar; iVar++) {
-      LinSysRes(iPoint, iVar) = -LinSysRes(iPoint, iVar);
-      LinSysSol(iPoint, iVar) = 0.0;
-      Residual_RMS[iVar] += LinSysRes(iPoint, iVar)*LinSysRes(iPoint, iVar);
-      AddRes_Max(iVar, fabs(LinSysRes(iPoint, iVar)), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
+      linSysRes(iPoint, iVar) = -linSysRes(iPoint, iVar);
+      linSysSol(iPoint, iVar) = 0.0;
+      residualRMS[iVar] += linSysRes(iPoint, iVar)*linSysRes(iPoint, iVar);
+      AddResMax(iVar, fabs(linSysRes(iPoint, iVar)), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
     }
   }
 
@@ -545,54 +545,54 @@ void CRadP1Solver::ImplicitEuler_Iteration(CGeometry *geometry, CSolver **solver
 
   for (iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
     for (iVar = 0; iVar < nVar; iVar++) {
-      LinSysRes(iPoint, iVar) = 0.0;
-      LinSysSol(iPoint, iVar) = 0.0;
+      linSysRes(iPoint, iVar) = 0.0;
+      linSysSol(iPoint, iVar) = 0.0;
     }
   }
 
   /*--- Solve or smooth the linear system ---*/
 
-  IterLinSol = System.Solve(Jacobian, LinSysRes, LinSysSol, geometry, config);
+  iterLinSol = system.Solve(jacobian, linSysRes, linSysSol, geometry, config);
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
     for (iVar = 0; iVar < nVar; iVar++) {
-      nodes->AddSolution(iPoint, iVar, LinSysSol[iPoint*nVar+iVar]);
+      nodes->AddSolution(iPoint, iVar, linSysSol[iPoint*nVar+iVar]);
     }
   }
 
   /*--- The the number of iterations of the linear solver ---*/
 
-  SetIterLinSolver(IterLinSol);
+  SetIterLinSolver(iterLinSol);
 
   /*--- MPI solution ---*/
 
-  InitiateComms(geometry, config, MPI_QUANTITIES::SOLUTION);
-  CompleteComms(geometry, config, MPI_QUANTITIES::SOLUTION);
+  InitiateComms(geometry, config, MpiQuantities::SOLUTION);
+  CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 
   /*--- Compute the root mean square residual ---*/
 
-  SetResidual_RMS(geometry, config);
+  SetResidualRMS(geometry, config);
 
 }
 
-void CRadP1Solver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                               unsigned short iMesh, unsigned long Iteration) {
+void CRadP1Solver::SetTimeStep(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                               unsigned short iMesh, unsigned long iteration) {
   SU2_ZONE_SCOPED
 
   unsigned short iMarker;
   unsigned long iEdge, iVertex, iPoint = 0, jPoint = 0;
-  su2double Area, Vol, Lambda;
-  su2double Global_Delta_Time = 1E6, Local_Delta_Time = 0.0, K_v = 0.25;
-  su2double CFL = config->GetCFL_Rad();
-  su2double GammaP1 = 1.0 / (3.0*fmax(Absorption_Coeff + Scattering_Coeff, EPS));
-  const su2double* Normal;
+  su2double area, vol, lambda;
+  su2double globalDeltaTime = 1E6, localDeltaTime = 0.0, kV = 0.25;
+  su2double cfl = config->GetCFLRad();
+  su2double gammaP1 = 1.0 / (3.0*fmax(absorptionCoeff + scatteringCoeff, EPS));
+  const su2double* normal;
 
   /*--- Compute spectral radius based on thermal conductivity ---*/
 
-  Min_Delta_Time = 1.E6; Max_Delta_Time = 0.0;
+  minDeltaTime = 1.E6; maxDeltaTime = 0.0;
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    nodes->SetMax_Lambda_Visc(iPoint, 0.0);
+    nodes->SetMaxLambdaVisc(iPoint, 0.0);
   }
 
   /*--- Loop interior edges ---*/
@@ -603,14 +603,14 @@ void CRadP1Solver::SetTime_Step(CGeometry *geometry, CSolver **solver_container,
     jPoint = geometry->edges->GetNode(iEdge,1);
 
     /*--- Get the edge's normal vector to compute the edge's area ---*/
-    Normal = geometry->edges->GetNormal(iEdge);
-    Area = GeometryToolbox::Norm(nDim, Normal);
+    normal = geometry->edges->GetNormal(iEdge);
+    area = GeometryToolbox::Norm(nDim, normal);
 
     /*--- Viscous contribution ---*/
 
-    Lambda = GammaP1*Area*Area;
-    if (geometry->nodes->GetDomain(iPoint)) nodes->AddMax_Lambda_Visc(iPoint, Lambda);
-    if (geometry->nodes->GetDomain(jPoint)) nodes->AddMax_Lambda_Visc(jPoint, Lambda);
+    lambda = gammaP1*area*area;
+    if (geometry->nodes->GetDomain(iPoint)) nodes->AddMaxLambdaVisc(iPoint, lambda);
+    if (geometry->nodes->GetDomain(jPoint)) nodes->AddMaxLambdaVisc(jPoint, lambda);
 
   }
 
@@ -619,16 +619,16 @@ void CRadP1Solver::SetTime_Step(CGeometry *geometry, CSolver **solver_container,
   for (iMarker = 0; iMarker < geometry->GetnMarker(); iMarker++) {
     for (iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
 
-      /*--- Point identification, Normal vector and area ---*/
+      /*--- Point identification, normal vector and area ---*/
 
       iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-      Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-      Area = GeometryToolbox::Norm(nDim, Normal);
+      normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+      area = GeometryToolbox::Norm(nDim, normal);
 
       /*--- Viscous contribution ---*/
 
-      Lambda = GammaP1*Area*Area;
-      if (geometry->nodes->GetDomain(iPoint)) nodes->AddMax_Lambda_Visc(iPoint, Lambda);
+      lambda = gammaP1*area*area;
+      if (geometry->nodes->GetDomain(iPoint)) nodes->AddMaxLambdaVisc(iPoint, lambda);
 
     }
   }
@@ -637,38 +637,38 @@ void CRadP1Solver::SetTime_Step(CGeometry *geometry, CSolver **solver_container,
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
 
-    Vol = geometry->nodes->GetVolume(iPoint);
+    vol = geometry->nodes->GetVolume(iPoint);
 
-    if (Vol != 0.0) {
+    if (vol != 0.0) {
 
       /*--- Time step setting method ---*/
 
-       Local_Delta_Time = CFL*K_v*Vol*Vol/ nodes->GetMax_Lambda_Visc(iPoint);
+       localDeltaTime = cfl*kV*vol*vol/ nodes->GetMaxLambdaVisc(iPoint);
 
       /*--- Min-Max-Logic ---*/
 
-      Global_Delta_Time = min(Global_Delta_Time, Local_Delta_Time);
-      Min_Delta_Time = min(Min_Delta_Time, Local_Delta_Time);
-      Max_Delta_Time = max(Max_Delta_Time, Local_Delta_Time);
-      if (Local_Delta_Time > config->GetMax_DeltaTime())
-        Local_Delta_Time = config->GetMax_DeltaTime();
+      globalDeltaTime = min(globalDeltaTime, localDeltaTime);
+      minDeltaTime = min(minDeltaTime, localDeltaTime);
+      maxDeltaTime = max(maxDeltaTime, localDeltaTime);
+      if (localDeltaTime > config->GetMaxDeltaTime())
+        localDeltaTime = config->GetMaxDeltaTime();
 
-      nodes->SetDelta_Time(iPoint, Local_Delta_Time);
+      nodes->SetDeltaTime(iPoint, localDeltaTime);
     }
     else {
-      nodes->SetDelta_Time(iPoint, 0.0);
+      nodes->SetDeltaTime(iPoint, 0.0);
     }
   }
 
   /*--- Compute the max and the min dt (in parallel) ---*/
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
 
-    su2double sbuf_time;
-    sbuf_time = Min_Delta_Time;
-    SU2_MPI::Allreduce(&sbuf_time, &Min_Delta_Time, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+    su2double sbufTime;
+    sbufTime = minDeltaTime;
+    SU2_MPI::Allreduce(&sbufTime, &minDeltaTime, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
 
-    sbuf_time = Max_Delta_Time;
-    SU2_MPI::Allreduce(&sbuf_time, &Max_Delta_Time, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+    sbufTime = maxDeltaTime;
+    SU2_MPI::Allreduce(&sbufTime, &maxDeltaTime, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
   }
 
 }

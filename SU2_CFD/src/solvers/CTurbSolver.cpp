@@ -33,80 +33,80 @@
 /*--- Explicit instantiation of the parent class of CTurbSolver. ---*/
 template class CScalarSolver<CTurbVariable>;
 
-CTurbSolver::CTurbSolver(CGeometry* geometry, CConfig *config, const CSolver* flow_solver, bool conservative)
-  : CScalarSolver<CTurbVariable>(geometry, config, flow_solver, conservative, config->GetBounded_Turb()) {
+CTurbSolver::CTurbSolver(CGeometry* geometry, CConfig *config, const CSolver* flowSolver, bool valConservative)
+  : CScalarSolver<CTurbVariable>(geometry, config, flowSolver, valConservative, config->GetBoundedTurb()) {
   SU2_ZONE_SCOPED
   /*--- Store if an implicit scheme is used, for use during periodic boundary conditions. ---*/
-  SetImplicitPeriodic(config->GetKind_TimeIntScheme_Turb() == EULER_IMPLICIT);
+  SetImplicitPeriodic(config->GetKindTimeIntSchemeTurb() == EULER_IMPLICIT);
 }
 
 CTurbSolver::~CTurbSolver() {
   SU2_ZONE_SCOPED
-  for (auto& mat : SlidingState) {
+  for (auto& mat : slidingState) {
     for (auto ptr : mat) delete [] ptr;
   }
 }
 
 
-void CTurbSolver::BC_TurboRiemann(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CTurbSolver::BCTurboRiemann(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  string Marker_Tag         = config->GetMarker_All_TagBound(val_marker);
+  string markerTag         = config->GetMarkerAllTagBound(marker);
 
-  switch(config->GetKind_Data_Riemann(Marker_Tag))
+  switch(config->GetKindDataRiemann(markerTag))
   {
   case TOTAL_CONDITIONS_PT: case STATIC_SUPERSONIC_INFLOW_PT: case STATIC_SUPERSONIC_INFLOW_PD: case DENSITY_VELOCITY:
-    BC_Inlet_Turbo(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    BCInletTurbo(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
     break;
   case STATIC_PRESSURE:
-    BC_Outlet(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    BCOutlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
     break;
   }
 }
 
 
-void CTurbSolver::BC_Giles(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CTurbSolver::BCGiles(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  string Marker_Tag         = config->GetMarker_All_TagBound(val_marker);
+  string markerTag         = config->GetMarkerAllTagBound(marker);
 
-  switch(config->GetKind_Data_Giles(Marker_Tag))
+  switch(config->GetKindDataGiles(markerTag))
   {
   case TOTAL_CONDITIONS_PT:case TOTAL_CONDITIONS_PT_1D: case DENSITY_VELOCITY:
-    BC_Inlet_Turbo(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    BCInletTurbo(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
     break;
   case MIXING_IN:
     if (config->GetBoolTurbMixingPlane()){
-      BC_Inlet_MixingPlane(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+      BCInletMixingPlane(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
     }
     else{
-      BC_Inlet_Turbo(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+      BCInletTurbo(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
     }
     break;
 
   case STATIC_PRESSURE: case MIXING_OUT: case STATIC_PRESSURE_1D: case RADIAL_EQUILIBRIUM:
-    BC_Outlet(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    BCOutlet(geometry, solverContainer, convNumerics, viscNumerics, config, marker);
     break;
   }
 }
 
-void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int val_iter,
-                              bool val_update_geo) {
+void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter,
+                              bool updateGeo) {
   SU2_ZONE_SCOPED
   /*--- Restart the solution from file information ---*/
 
-  string restart_filename = config->GetSolution_FileName();
+  string restartFilename = config->GetSolutionFileName();
 
   /*--- To make this routine safe to call in parallel most of it can only be executed by one thread. ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     /*--- Read the restart data from either an ASCII or binary SU2 file. ---*/
 
-    if (config->GetRead_Binary_Restart()) {
-      restart_filename = config->GetFilename(restart_filename, ".dat", val_iter);
-      Read_SU2_Restart_Binary(geometry[MESH_0], config, restart_filename);
+    if (config->GetReadBinaryRestart()) {
+      restartFilename = config->GetFilename(restartFilename, ".dat", iter);
+      ReadSU2RestartBinary(geometry[MESH_0], config, restartFilename);
     } else {
-      restart_filename = config->GetFilename(restart_filename, ".csv", val_iter);
-      Read_SU2_Restart_ASCII(geometry[MESH_0], config, restart_filename);
+      restartFilename = config->GetFilename(restartFilename, ".csv", iter);
+      ReadSU2RestartASCII(geometry[MESH_0], config, restartFilename);
     }
 
     /*--- Skip flow variables ---*/
@@ -119,33 +119,33 @@ void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* 
      Therefore, we must reduce skipVars here if energy is inactive so that
      the turbulent variables are read correctly. ---*/
 
-    const bool incompressible = (config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE);
-    const bool energy = config->GetEnergy_Equation();
-    const bool weakly_coupled_heat = config->GetWeakly_Coupled_Heat();
+    const bool incompressible = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE);
+    const bool energy = config->GetEnergyEquation();
+    const bool weaklyCoupledHeat = config->GetWeaklyCoupledHeat();
 
-    if (incompressible && ((!energy) && (!weakly_coupled_heat))) skipVars--;
+    if (incompressible && ((!energy) && (!weaklyCoupledHeat))) skipVars--;
 
     /*--- Compute how many turbulence variables are present in the restart file. ---*/
 
-    unsigned short nVarInRestart = Restart_Vars[1] - skipVars;
+    unsigned short nVarInRestart = restartVars[1] - skipVars;
     if (nVarInRestart > nVar) nVarInRestart = nVar;
 
     /*--- Load data from the restart into correct containers. ---*/
 
     unsigned long counter = 0;
-    for (auto iPoint_Global = 0ul; iPoint_Global < geometry[MESH_0]->GetGlobal_nPointDomain(); iPoint_Global++) {
+    for (auto iPointGlobal = 0ul; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
       /*--- Retrieve local index. If this node from the restart file lives
        on the current processor, we will load and instantiate the vars. ---*/
 
-      const auto iPoint_Local = geometry[MESH_0]->GetGlobal_to_Local_Point(iPoint_Global);
+      const auto iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
-      if (iPoint_Local > -1) {
+      if (iPointLocal > -1) {
         /*--- We need to store this point's data, so jump to the correct
          offset in the buffer of data from the restart file and load it. ---*/
 
-        const auto index = counter * Restart_Vars[1] + skipVars;
-        for (auto iVar = 0u; iVar < nVarInRestart; iVar++) nodes->SetSolution(iPoint_Local, iVar, Restart_Data[index + iVar]);
-        for (auto iVar = nVarInRestart; iVar < nVar; iVar++) nodes->SetSolution(iPoint_Local, iVar, 0.0);
+        const auto index = counter * restartVars[1] + skipVars;
+        for (auto iVar = 0u; iVar < nVarInRestart; iVar++) nodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
+        for (auto iVar = nVarInRestart; iVar < nVar; iVar++) nodes->SetSolution(iPointLocal, iVar, 0.0);
 
         /*--- Increment the overall counter for how many points have been loaded. ---*/
         counter++;
@@ -155,7 +155,7 @@ void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* 
     /*--- Detect a wrong solution file ---*/
 
     if (counter != nPointDomain) {
-      SU2_MPI::Error(string("The solution file ") + restart_filename + string(" does not match with the mesh file!\n") +
+      SU2_MPI::Error(string("The solution file ") + restartFilename + string(" does not match with the mesh file!\n") +
                          string("This can be caused by empty lines at the end of the file."),
                      CURRENT_FUNCTION);
     }
@@ -165,11 +165,11 @@ void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* 
 
   /*--- MPI solution and compute the eddy viscosity ---*/
 
-  solver[MESH_0][TURB_SOL]->InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
-  solver[MESH_0][TURB_SOL]->CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
+  solver[MESH_0][TURB_SOL]->InitiateComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
+  solver[MESH_0][TURB_SOL]->CompleteComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
 
   /*--- For turbulent+species simulations the solver Pre-/Postprocessing is done by the species solver. ---*/
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::NONE && config->GetKind_Trans_Model() == TURB_TRANS_MODEL::NONE) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::NONE && config->GetKindTransModel() == TurbTransModel::NONE) {
     solver[MESH_0][FLOW_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER,
                                             RUNTIME_FLOW_SYS, true);
     solver[MESH_0][TURB_SOL]->Postprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0);
@@ -180,10 +180,10 @@ void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* 
   for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); iMesh++) {
     MultigridRestriction(*geometry[iMesh - 1], solver[iMesh - 1][TURB_SOL]->GetNodes()->GetSolution(),
                          *geometry[iMesh], solver[iMesh][TURB_SOL]->GetNodes()->GetSolution());
-    solver[iMesh][TURB_SOL]->InitiateComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION);
-    solver[iMesh][TURB_SOL]->CompleteComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION);
+    solver[iMesh][TURB_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
+    solver[iMesh][TURB_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
 
-    if (config->GetKind_Species_Model() == SPECIES_MODEL::NONE) {
+    if (config->GetKindSpeciesModel() == SpeciesModel::NONE) {
     /*--- The following is done by the species solver if active ---*/
       solver[iMesh][FLOW_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER, RUNTIME_FLOW_SYS,
                                              true);
@@ -193,72 +193,72 @@ void CTurbSolver::LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* 
     /*--- Overwrite coarse-level eddy viscosity to ensure restart reproducibility. ---*/
     SU2_OMP_FOR_STAT(roundUpDiv(geometry[iMesh]->GetnPointDomain(), omp_get_num_threads()))
     for (auto iPoint = 0ul; iPoint < geometry[iMesh]->GetnPointDomain(); iPoint++) {
-      su2double Area_Parent = geometry[iMesh]->nodes->GetVolume(iPoint);
-      su2double EddyVisc = 0.0;
-      for (auto iChildren = 0u; iChildren < geometry[iMesh]->nodes->GetnChildren_CV(iPoint); iChildren++) {
-        auto Point_Fine = geometry[iMesh]->nodes->GetChildren_CV(iPoint, iChildren);
-        su2double Area_Children = geometry[iMesh - 1]->nodes->GetVolume(Point_Fine);
-        EddyVisc += solver[iMesh - 1][TURB_SOL]->GetNodes()->GetmuT(Point_Fine) * Area_Children / Area_Parent;
+      su2double areaParent = geometry[iMesh]->nodes->GetVolume(iPoint);
+      su2double eddyVisc = 0.0;
+      for (auto iChildren = 0u; iChildren < geometry[iMesh]->nodes->GetnChildrenCV(iPoint); iChildren++) {
+        auto pointFine = geometry[iMesh]->nodes->GetChildrenCV(iPoint, iChildren);
+        su2double areaChildren = geometry[iMesh - 1]->nodes->GetVolume(pointFine);
+        eddyVisc += solver[iMesh - 1][TURB_SOL]->GetNodes()->GetmuT(pointFine) * areaChildren / areaParent;
       }
-      solver[iMesh][TURB_SOL]->GetNodes()->SetmuT(iPoint, EddyVisc);
+      solver[iMesh][TURB_SOL]->GetNodes()->SetmuT(iPoint, eddyVisc);
     }
     END_SU2_OMP_FOR
 
     /*--- Zero eddy viscosity at viscous walls. ---*/
-    for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
-      if (config->GetViscous_Wall(iMarker)) {
+    for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
+      if (config->GetViscousWall(iMarker)) {
         SU2_OMP_FOR_STAT(32)
         for (auto iVertex = 0ul; iVertex < geometry[iMesh]->nVertex[iMarker]; iVertex++) {
-          auto Point_Coarse = geometry[iMesh]->vertex[iMarker][iVertex]->GetNode();
-          solver[iMesh][TURB_SOL]->GetNodes()->SetmuT(Point_Coarse, 0.0);
+          auto pointCoarse = geometry[iMesh]->vertex[iMarker][iVertex]->GetNode();
+          solver[iMesh][TURB_SOL]->GetNodes()->SetmuT(pointCoarse, 0.0);
         }
         END_SU2_OMP_FOR
       }
     }
 
     /*--- Communicate the restricted eddy viscosity. ---*/
-    solver[iMesh][TURB_SOL]->InitiateComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION_EDDY);
-    solver[iMesh][TURB_SOL]->CompleteComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION_EDDY);
+    solver[iMesh][TURB_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION_EDDY);
+    solver[iMesh][TURB_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION_EDDY);
   }
 
   /*--- Go back to single threaded execution. ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     /*--- Delete the class memory that is used to load the restart. ---*/
 
-    Restart_Vars = decltype(Restart_Vars){};
-    Restart_Data = decltype(Restart_Data){};
+    restartVars = decltype(restartVars){};
+    restartData = decltype(restartData){};
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CTurbSolver::Impose_Fixed_Values(const CGeometry *geometry, const CConfig *config){
+void CTurbSolver::ImposeFixedValues(const CGeometry *geometry, const CConfig *config){
   SU2_ZONE_SCOPED
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Check whether turbulence quantities are fixed to far-field values on a half-plane. ---*/
-  if(config->GetTurb_Fixed_Values()){
+  if(config->GetTurbFixedValues()){
 
     /*--- Form normalized far-field velocity ---*/
-    const su2double* velocity_inf = config->GetVelocity_FreeStreamND();
-    su2double velmag_inf = GeometryToolbox::Norm(nDim, velocity_inf);
-    if(velmag_inf==0)
+    const su2double* velocityInf = config->GetVelocityFreeStreamND();
+    su2double velmagInf = GeometryToolbox::Norm(nDim, velocityInf);
+    if(velmagInf==0)
       SU2_MPI::Error("Far-field velocity is zero, cannot fix turbulence quantities to inflow values.", CURRENT_FUNCTION);
-    su2double unit_velocity_inf[MAXNDIM];
+    su2double unitVelocityInf[MAXNDIM];
     for(unsigned short iDim=0; iDim<nDim; iDim++)
-      unit_velocity_inf[iDim] = velocity_inf[iDim] / velmag_inf;
+      unitVelocityInf[iDim] = velocityInf[iDim] / velmagInf;
 
     SU2_OMP_FOR_DYN(omp_chunk_size)
     for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-      if( GeometryToolbox::DotProduct(nDim, geometry->nodes->GetCoord(iPoint), unit_velocity_inf)
-        < config->GetTurb_Fixed_Values_MaxScalarProd() ) {
+      if( GeometryToolbox::DotProduct(nDim, geometry->nodes->GetCoord(iPoint), unitVelocityInf)
+        < config->GetTurbFixedValuesMaxScalarProd() ) {
         /*--- Set the solution values and zero the residual ---*/
-        nodes->SetSolution_Old(iPoint, Solution_Inf);
-        nodes->SetSolution(iPoint, Solution_Inf);
-        LinSysRes.SetBlock_Zero(iPoint);
+        nodes->SetSolutionOld(iPoint, solutionInf);
+        nodes->SetSolution(iPoint, solutionInf);
+        linSysRes.SetBlockZero(iPoint);
         if (implicit) {
           /*--- Change rows of the Jacobian (includes 1 in the diagonal) ---*/
           for(unsigned long iVar=0; iVar<nVar; iVar++)
-            Jacobian.DeleteValsRowi(iPoint, iVar);
+            jacobian.DeleteValsRowi(iPoint, iVar);
         }
       }
     }
@@ -277,7 +277,7 @@ unsigned long CTurbSolver::RegisterSolutionExtra(bool input, const CConfig* conf
   return 0;
 }
 
-void CTurbSolver::ComputeUnderRelaxationFactorHelper(CSolver** solver_container, su2double allowableRatio) {
+void CTurbSolver::ComputeUnderRelaxationFactorHelper(CSolver** solverContainer, su2double allowableRatio) {
   SU2_ZONE_SCOPED
 
   /* Loop over the solution update given by relaxing the linear
@@ -289,13 +289,13 @@ void CTurbSolver::ComputeUnderRelaxationFactorHelper(CSolver** solver_container,
 
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
 
-      su2double current_sol = nodes->GetSolution(iPoint, iVar);
-      if (Conservative) {
+      su2double currentSol = nodes->GetSolution(iPoint, iVar);
+      if (conservative) {
         /* Need to multiply by density if this is a conservative variable */
-        current_sol *= solver_container[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
+        currentSol *= solverContainer[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
       }
 
-      su2double ratio = fabs(LinSysSol(iPoint, iVar) / (current_sol + EPS));
+      su2double ratio = fabs(linSysSol(iPoint, iVar) / (currentSol + EPS));
 
       /* We impose a limit on the maximum percentage that the
       turbulence variables can change over a nonlinear iteration. */

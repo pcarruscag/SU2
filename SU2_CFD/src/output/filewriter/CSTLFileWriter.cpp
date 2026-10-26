@@ -31,20 +31,20 @@
 #include <algorithm> // used for sort(...)
 
 
-const string CSTLFileWriter::fileExt = ".stl";
+const string CSTLFileWriter::FILE_EXT = ".stl";
 
 
 CSTLFileWriter::CSTLFileWriter(CParallelDataSorter *valDataSorter) :
-  CFileWriter(valDataSorter, fileExt){}
+  CFileWriter(valDataSorter, FILE_EXT){}
 
 
 CSTLFileWriter::~CSTLFileWriter()= default;
 
 
-void CSTLFileWriter::WriteData(string val_filename){
+void CSTLFileWriter::WriteData(string filename){
 
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
-  val_filename.append(fileExt);
+  filename.append(FILE_EXT);
 
   /*--- This Write_Data routine has 3 major parts where the first two are transfered in external functions:
     1. Prerequisite info: The parallel data-sorter distributes nodes of the primal mesh onto the processes
@@ -67,16 +67,16 @@ void CSTLFileWriter::WriteData(string val_filename){
   /*--- 3. The master rank alone writes the surface STL file. ---*/
   unsigned short iPoint, iVar;
   unsigned long iProcessor, nProcessor = size, iElem, index;
-  ofstream Surf_file;
+  ofstream surfFile;
 
   if (rank == MASTER_NODE) {
 
     /*--- For information how an ASCII .stl file is structured: https://en.wikipedia.org/wiki/STL_(file_format)  ---*/
     /*--- Open the STL file and write the header line. ---*/
-    Surf_file.precision(6);
+    surfFile.precision(6);
 
-    Surf_file.open(val_filename.c_str(), ios::out);
-    Surf_file << "solid SU2_output" << endl;
+    surfFile.open(filename.c_str(), ios::out);
+    surfFile << "solid SU2_output" << endl;
 
     /*--- Loop through all of the collected data and write each node's coordinate values. ---*/
     for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
@@ -85,26 +85,26 @@ void CSTLFileWriter::WriteData(string val_filename){
         /*--- Write the coordinate data for each node in a triangle. ---*/
         /*--- Every tested software recomputes the normal anyway,
               such that this arbitray face normal does not matter.  ---*/
-        Surf_file << "facet normal " << 1 << " " << 2 << " " << 3 << endl;
-        Surf_file << "    outer loop" << endl; // 4 leading whitespaces
+        surfFile << "facet normal " << 1 << " " << 2 << " " << 3 << endl;
+        surfFile << "    outer loop" << endl; // 4 leading whitespaces
 
         for(iPoint = 0; iPoint < N_POINTS_TRIANGLE; iPoint++) {
-          Surf_file << "        vertex"; // 8 leading whitespaces
-          index = iProcessor*max_nLocalTriaAll*N_POINTS_TRIANGLE*3 + iElem*N_POINTS_TRIANGLE*3 + iPoint*3;
+          surfFile << "        vertex"; // 8 leading whitespaces
+          index = iProcessor*maxNLocalTriaAll*N_POINTS_TRIANGLE*3 + iElem*N_POINTS_TRIANGLE*3 + iPoint*3;
 
           for (iVar = 0; iVar < 3; iVar++) {
-            Surf_file << " " <<  buffRecvCoords[index + iVar];
+            surfFile << " " <<  buffRecvCoords[index + iVar];
           }
-          Surf_file << endl;
+          surfFile << endl;
         }//iPoint
-        Surf_file << "    endloop" << endl; // 4 leading whitespaces
-        Surf_file << "endfacet" << endl;
+        surfFile << "    endloop" << endl; // 4 leading whitespaces
+        surfFile << "endfacet" << endl;
       }//iElem
     }//iProcessor
 
     /*--- Close the file. ---*/
-    Surf_file << "endsolid SU2_output" << endl;
-    Surf_file.close();
+    surfFile << "endsolid SU2_output" << endl;
+    surfFile.close();
 
   }
 
@@ -122,99 +122,99 @@ void CSTLFileWriter::ReprocessElementConnectivity(){
   /*--- Re-process the element connectivity information and store that appropriatly such that
     this information can be accessed in step 2. It is copied from CTecplotBinaryFileWriter.cpp +162 and mildly modified. ---*/
 
-  unsigned long nParallel_Tria = dataSorter->GetnElem(TRIANGLE),
-                nParallel_Quad = dataSorter->GetnElem(QUADRILATERAL);
+  unsigned long nParallelTria = dataSorter->GetnElem(TRIANGLE),
+                nParallelQuad = dataSorter->GetnElem(QUADRILATERAL);
   unsigned short iVar;
 
-  num_nodes_to_receive.resize(size, 0);
-  values_to_receive_displacements.resize(size);
-  halo_nodes.clear();
-  sorted_halo_nodes.clear();
+  numNodesToReceive.resize(size, 0);
+  valuesToReceiveDisplacements.resize(size);
+  haloNodes.clear();
+  sortedHaloNodes.clear();
 
   /* Gather a list of nodes we refer to but are not outputting, because they are not present on this rank. */
-  for (unsigned long i = 0; i < nParallel_Tria * N_POINTS_TRIANGLE; ++i)
+  for (unsigned long i = 0; i < nParallelTria * N_POINTS_TRIANGLE; ++i)
     if (dataSorter->FindProcessor(dataSorter->GetElemConnectivity(TRIANGLE, 0, i)-1) != rank)
-      halo_nodes.push_back(dataSorter->GetElemConnectivity(TRIANGLE, 0, i)-1);
+      haloNodes.push_back(dataSorter->GetElemConnectivity(TRIANGLE, 0, i)-1);
 
-  for (unsigned long i = 0; i < nParallel_Quad * N_POINTS_QUADRILATERAL; ++i)
+  for (unsigned long i = 0; i < nParallelQuad * N_POINTS_QUADRILATERAL; ++i)
     if (dataSorter->FindProcessor(dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i)-1) != rank)
-      halo_nodes.push_back(dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i)-1);
+      haloNodes.push_back(dataSorter->GetElemConnectivity(QUADRILATERAL, 0, i)-1);
 
   /* Sorted list of halo nodes for this MPI rank. */
-  sorted_halo_nodes.assign(halo_nodes.begin(), halo_nodes.end());
-  sort(sorted_halo_nodes.begin(), sorted_halo_nodes.end());
+  sortedHaloNodes.assign(haloNodes.begin(), haloNodes.end());
+  sort(sortedHaloNodes.begin(), sortedHaloNodes.end());
 
   /*--- We effectively tack the halo nodes onto the end of the node list for this partition.
     TecIO will later replace them with references to nodes in neighboring partitions. */
-  num_halo_nodes = sorted_halo_nodes.size();
-  vector<long> neighbor_partitions(max<unsigned long>(1, num_halo_nodes));
-  vector<long>      neighbor_nodes(max<unsigned long>(1, num_halo_nodes));
+  numHaloNodes = sortedHaloNodes.size();
+  vector<long> neighborPartitions(max<unsigned long>(1, numHaloNodes));
+  vector<long>      neighborNodes(max<unsigned long>(1, numHaloNodes));
 
-  for(unsigned long i = 0; i < num_halo_nodes; ++i) {
-    int owning_rank = dataSorter->FindProcessor(sorted_halo_nodes[i]);
-    unsigned long node_number = sorted_halo_nodes[i] - dataSorter->GetNodeBegin(owning_rank);
-    neighbor_partitions[i] = owning_rank;
-    neighbor_nodes[i] = static_cast<long>(node_number);
+  for(unsigned long i = 0; i < numHaloNodes; ++i) {
+    int owningRank = dataSorter->FindProcessor(sortedHaloNodes[i]);
+    unsigned long nodeNumber = sortedHaloNodes[i] - dataSorter->GetNodeBegin(owningRank);
+    neighborPartitions[i] = owningRank;
+    neighborNodes[i] = static_cast<long>(nodeNumber);
   }
 
   /* Gather halo node data. First, tell each rank how many nodes' worth of data we need from them. */
-  for (unsigned long i = 0; i < num_halo_nodes; ++i)
-    ++num_nodes_to_receive[neighbor_partitions[i]];
-  num_nodes_to_send.resize(size);
-  SU2_MPI::Alltoall(num_nodes_to_receive.data(), 1, MPI_INT, num_nodes_to_send.data(), 1, MPI_INT, SU2_MPI::GetComm());
+  for (unsigned long i = 0; i < numHaloNodes; ++i)
+    ++numNodesToReceive[neighborPartitions[i]];
+  numNodesToSend.resize(size);
+  SU2_MPI::Alltoall(numNodesToReceive.data(), 1, MPI_INT, numNodesToSend.data(), 1, MPI_INT, SU2_MPI::GetComm());
 
   /* Now send the global node numbers whose data we need,
      and receive the same from all other ranks.
      Each rank has globally consecutive node numbers,
      so we can just parcel out sorted_halo_nodes for send. */
-  nodes_to_send_displacements.resize(size);
-  nodes_to_receive_displacements.resize(size);
-  nodes_to_send_displacements[0] = 0;
-  nodes_to_receive_displacements[0] = 0;
+  nodesToSendDisplacements.resize(size);
+  nodesToReceiveDisplacements.resize(size);
+  nodesToSendDisplacements[0] = 0;
+  nodesToReceiveDisplacements[0] = 0;
 
   for(int iRank = 1; iRank < size; ++iRank) {
-    nodes_to_send_displacements[iRank]    = nodes_to_send_displacements[iRank - 1]    + num_nodes_to_send[iRank - 1];
-    nodes_to_receive_displacements[iRank] = nodes_to_receive_displacements[iRank - 1] + num_nodes_to_receive[iRank - 1];
+    nodesToSendDisplacements[iRank]    = nodesToSendDisplacements[iRank - 1]    + numNodesToSend[iRank - 1];
+    nodesToReceiveDisplacements[iRank] = nodesToReceiveDisplacements[iRank - 1] + numNodesToReceive[iRank - 1];
   }
 
-  int total_num_nodes_to_send = nodes_to_send_displacements[size - 1] + num_nodes_to_send[size - 1];
+  int totalNumNodesToSend = nodesToSendDisplacements[size - 1] + numNodesToSend[size - 1];
 
-  nodes_to_send.resize(max<int>(1, total_num_nodes_to_send));
+  nodesToSend.resize(max<int>(1, totalNumNodesToSend));
   /* The terminology gets a bit confusing here. We're sending the node numbers
      (sorted_halo_nodes) whose data we need to receive, and receiving
      lists of nodes whose data we need to send. */
-  if (sorted_halo_nodes.empty()) sorted_halo_nodes.resize(1); /* Avoid crash. */
-  SU2_MPI::Alltoallv(sorted_halo_nodes.data(), num_nodes_to_receive.data(), nodes_to_receive_displacements.data(), MPI_UNSIGNED_LONG,
-                     nodes_to_send.data(),     num_nodes_to_send.data(),    nodes_to_send_displacements.data(),    MPI_UNSIGNED_LONG,
+  if (sortedHaloNodes.empty()) sortedHaloNodes.resize(1); /* Avoid crash. */
+  SU2_MPI::Alltoallv(sortedHaloNodes.data(), numNodesToReceive.data(), nodesToReceiveDisplacements.data(), MPI_UNSIGNED_LONG,
+                     nodesToSend.data(),     numNodesToSend.data(),    nodesToSendDisplacements.data(),    MPI_UNSIGNED_LONG,
                      SU2_MPI::GetComm());
 
   /* Now actually send and receive the data */
-  data_to_send.resize(max<unsigned long>(1, total_num_nodes_to_send * fieldNames.size()));
-  halo_var_data.resize(max<unsigned long>(1, fieldNames.size() * num_halo_nodes));
-  num_values_to_send.resize(size);
-  values_to_send_displacements.resize(size);
-  num_values_to_receive.resize(size);
+  dataToSend.resize(max<unsigned long>(1, totalNumNodesToSend * fieldNames.size()));
+  haloVarData.resize(max<unsigned long>(1, fieldNames.size() * numHaloNodes));
+  numValuesToSend.resize(size);
+  valuesToSendDisplacements.resize(size);
+  numValuesToReceive.resize(size);
   unsigned long index = 0;
 
   for(int iRank = 0; iRank < size; ++iRank) {
 
     /* We send and receive GlobalField_Counter values per node. */
-    num_values_to_send[iRank]              = num_nodes_to_send[iRank] * fieldNames.size();
-    values_to_send_displacements[iRank]    = nodes_to_send_displacements[iRank] * fieldNames.size();
-    num_values_to_receive[iRank]           = num_nodes_to_receive[iRank] * fieldNames.size();
-    values_to_receive_displacements[iRank] = nodes_to_receive_displacements[iRank] * fieldNames.size();
+    numValuesToSend[iRank]              = numNodesToSend[iRank] * fieldNames.size();
+    valuesToSendDisplacements[iRank]    = nodesToSendDisplacements[iRank] * fieldNames.size();
+    numValuesToReceive[iRank]           = numNodesToReceive[iRank] * fieldNames.size();
+    valuesToReceiveDisplacements[iRank] = nodesToReceiveDisplacements[iRank] * fieldNames.size();
 
     for(iVar = 0; iVar < fieldNames.size(); ++iVar) {
-      for(int iNode = 0; iNode < num_nodes_to_send[iRank]; ++iNode) {
-        unsigned long node_offset = nodes_to_send[nodes_to_send_displacements[iRank] + iNode] - dataSorter->GetNodeBegin(rank);
-        data_to_send[index++] = SU2_TYPE::GetValue(dataSorter->GetData(iVar,node_offset));
+      for(int iNode = 0; iNode < numNodesToSend[iRank]; ++iNode) {
+        unsigned long nodeOffset = nodesToSend[nodesToSendDisplacements[iRank] + iNode] - dataSorter->GetNodeBegin(rank);
+        dataToSend[index++] = SU2_TYPE::GetValue(dataSorter->GetData(iVar,nodeOffset));
       }
     }
 
   }
 
-  SU2_MPI::Alltoallv(data_to_send.data(),  num_values_to_send.data(),    values_to_send_displacements.data(),    MPI_DOUBLE,
-                     halo_var_data.data(), num_values_to_receive.data(), values_to_receive_displacements.data(), MPI_DOUBLE,
+  SU2_MPI::Alltoallv(dataToSend.data(),  numValuesToSend.data(),    valuesToSendDisplacements.data(),    MPI_DOUBLE,
+                     haloVarData.data(), numValuesToReceive.data(), valuesToReceiveDisplacements.data(), MPI_DOUBLE,
                      SU2_MPI::GetComm());
 }
 
@@ -247,7 +247,7 @@ void CSTLFileWriter::GatherCoordData(){
   /*--- Communicate the maximum of local triangles on any process to each partition and the number of local vertices on each partition
    to the master node with collective calls. ---*/
 
-  SU2_MPI::Allreduce(&nLocalTriaAll, &max_nLocalTriaAll, 1,
+  SU2_MPI::Allreduce(&nLocalTriaAll, &maxNLocalTriaAll, 1,
                      MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
 
 
@@ -256,16 +256,16 @@ void CSTLFileWriter::GatherCoordData(){
                   MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- Allocate buffer for send/recv of the coordinate data. Only the master rank allocates buffers for the recv. ---*/
-  buffSendCoords = new su2double[max_nLocalTriaAll*N_POINTS_TRIANGLE*3]; /* Triangle has 3 Points with 3 coords each */
+  buffSendCoords = new su2double[maxNLocalTriaAll*N_POINTS_TRIANGLE*3]; /* Triangle has 3 Points with 3 coords each */
   if (rank == MASTER_NODE)
-    buffRecvCoords = new su2double[nProcessor*max_nLocalTriaAll*N_POINTS_TRIANGLE*3];
+    buffRecvCoords = new su2double[nProcessor*maxNLocalTriaAll*N_POINTS_TRIANGLE*3];
 
   StoreCoordData(TRIANGLE,      nLocalTria, 0ul);
   StoreCoordData(QUADRILATERAL, nLocalQuad, nLocalTria*N_POINTS_TRIANGLE*3);
 
   /*--- Collective comms of the solution data and global IDs. ---*/
-  SU2_MPI::Gather(buffSendCoords, static_cast<int>(max_nLocalTriaAll*N_POINTS_TRIANGLE*3), MPI_DOUBLE,
-                  buffRecvCoords, static_cast<int>(max_nLocalTriaAll*N_POINTS_TRIANGLE*3), MPI_DOUBLE,
+  SU2_MPI::Gather(buffSendCoords, static_cast<int>(maxNLocalTriaAll*N_POINTS_TRIANGLE*3), MPI_DOUBLE,
+                  buffRecvCoords, static_cast<int>(maxNLocalTriaAll*N_POINTS_TRIANGLE*3), MPI_DOUBLE,
                   MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- Free temporary memory. ---*/
@@ -273,7 +273,7 @@ void CSTLFileWriter::GatherCoordData(){
 }
 
 
-void CSTLFileWriter::StoreCoordData(enum GEO_TYPE elemType,
+void CSTLFileWriter::StoreCoordData(enum GeoType elemType,
                                     unsigned long nLocalElements,
                                     unsigned long startIndex) {
 
@@ -311,17 +311,17 @@ void CSTLFileWriter::StoreCoordData(enum GEO_TYPE elemType,
 }
 
 
-passivedouble CSTLFileWriter::GetHaloNodeValue(unsigned long global_node_number, unsigned short iVar) {
+passivedouble CSTLFileWriter::GetHaloNodeValue(unsigned long globalNodeNumber, unsigned short iVar) {
 
-  auto it = lower_bound(sorted_halo_nodes.begin(), sorted_halo_nodes.end(), global_node_number);
-  int offset = distance(sorted_halo_nodes.begin(), it);
+  auto it = lower_bound(sortedHaloNodes.begin(), sortedHaloNodes.end(), globalNodeNumber);
+  int offset = distance(sortedHaloNodes.begin(), it);
   int id = 0;
 
   for (int iRank = 0; iRank < size; ++iRank) {
-    for (int i = 0; i < num_nodes_to_receive[iRank]; i++){
-      int displ = values_to_receive_displacements[iRank] + num_nodes_to_receive[iRank]*iVar;
+    for (int i = 0; i < numNodesToReceive[iRank]; i++){
+      int displ = valuesToReceiveDisplacements[iRank] + numNodesToReceive[iRank]*iVar;
       if (id == offset)
-        return halo_var_data[displ+i];
+        return haloVarData[displ+i];
       id++;
     }
   }

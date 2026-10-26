@@ -35,16 +35,16 @@ CMeshVariable::CMeshVariable(unsigned long npoint, unsigned long ndim, CConfig *
   nDim = ndim;
 
   /*--- Initialize the variables that will always be there in a problem with moving mesh ---*/
-  Mesh_Coord.resize(nPoint,nDim) = su2double(0.0);
-  WallDistance.resize(nPoint) = su2double(1e-9);
+  meshCoord.resize(nPoint,nDim) = su2double(0.0);
+  wallDistance.resize(nPoint) = su2double(1e-9);
 
   /*--- Initialize the variables necessary when the problem is time domain ---*/
-  if (config->GetTime_Domain()) {
-    Solution_time_n.resize(nPoint,nDim) = su2double(0.0);
-    Solution_time_n1.resize(nPoint,nDim) = su2double(0.0);
+  if (config->GetTimeDomain()) {
+    solutionTimeN.resize(nPoint,nDim) = su2double(0.0);
+    solutionTimeN1.resize(nPoint,nDim) = su2double(0.0);
   }
 }
 
-void CMeshVariable::Register_MeshCoord() {
-  RegisterContainer(true, Mesh_Coord);
+void CMeshVariable::RegisterMeshCoord() {
+  RegisterContainer(true, meshCoord);
 }

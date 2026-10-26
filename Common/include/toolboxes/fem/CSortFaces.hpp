@@ -51,10 +51,10 @@ class CSortFaces {
   /*!
    * \brief Constructor of the class. Set the values of the member variables.
    */
-  CSortFaces(unsigned long val_nVolElemOwned, unsigned long val_nVolElemTot, const CVolumeElementFEM* val_volElem) {
-    nVolElemOwned = val_nVolElemOwned;
-    nVolElemTot = val_nVolElemTot;
-    volElem = val_volElem;
+  CSortFaces(unsigned long valNVolElemOwned, unsigned long valNVolElemTot, const CVolumeElementFEM* valVolElem) {
+    nVolElemOwned = valNVolElemOwned;
+    nVolElemTot = valNVolElemTot;
+    volElem = valVolElem;
   }
 
   /*!

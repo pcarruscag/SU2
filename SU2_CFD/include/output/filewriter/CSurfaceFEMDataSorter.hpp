@@ -57,9 +57,9 @@ public:
    *  All markers in MARKER_PLOTTING will be sorted.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] val_sort - boolean controlling whether surface <TRUE> or volume connectivity <FALSE> should be sorted.
+   * \param[in] valSort - boolean controlling whether surface <TRUE> or volume connectivity <FALSE> should be sorted.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) override;
+  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
 
   /*!
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
@@ -121,10 +121,10 @@ private:
    * \brief Sort the connectivity for a single surface element type into a linear partitioning across all processors.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Elem_Type - VTK index of the element type being merged.
+   * \param[in] elemType - VTK index of the element type being merged.
    * \param[in] markerList - List of markers to sort
    */
-  void SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type,
+  void SortSurfaceConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType,
                                const vector<string> &markerList);
 
 };

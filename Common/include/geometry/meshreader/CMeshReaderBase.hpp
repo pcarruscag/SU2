@@ -98,11 +98,11 @@ class CMeshReaderBase {
  public:
   /*!
    * \brief Constructor of the CMeshReaderBase class.
-   * \param[in] val_config - config object for the current zone.
-   * \param[in] val_iZone  - Current zone index.
-   * \param[in] val_nZone  - Total number of zones.
+   * \param[in] valConfig - config object for the current zone.
+   * \param[in] iZone  - Current zone index.
+   * \param[in] nZone  - Total number of zones.
    */
-  CMeshReaderBase(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CMeshReaderBase(const CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   virtual ~CMeshReaderBase() = default;
 
@@ -126,11 +126,11 @@ class CMeshReaderBase {
 
   /*!
    * \brief Get the surface element connectivity for the specified marker. Only the master node owns the surface
-   * connectivity. \param[in] val_iMarker - current marker index. \returns Surface element connecitivity for a marker
+   * connectivity. \param[in] iMarker - current marker index. \returns Surface element connecitivity for a marker
    * from the master rank.
    */
-  inline const vector<unsigned long>& GetSurfaceElementConnectivityForMarker(int val_iMarker) const {
-    return surfaceElementConnectivity[val_iMarker];
+  inline const vector<unsigned long>& GetSurfaceElementConnectivityForMarker(int iMarker) const {
+    return surfaceElementConnectivity[iMarker];
   }
 
   /*!
@@ -143,11 +143,11 @@ class CMeshReaderBase {
 
   /*!
    * \brief Get the number surface elements for the specified marker.
-   * \param[in] val_iMarker - current marker index.
+   * \param[in] iMarker - current marker index.
    * \returns Number of surface elements for a marker.
    */
-  inline unsigned long GetNumberOfSurfaceElementsForMarker(int val_iMarker) const {
-    return (unsigned long)surfaceElementConnectivity[val_iMarker].size() / SU2_CONN_SIZE;
+  inline unsigned long GetNumberOfSurfaceElementsForMarker(int iMarker) const {
+    return (unsigned long)surfaceElementConnectivity[iMarker].size() / SU2_CONN_SIZE;
   }
 
   /*!

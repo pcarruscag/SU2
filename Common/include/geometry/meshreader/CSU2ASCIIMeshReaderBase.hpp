@@ -40,32 +40,32 @@
 class CSU2ASCIIMeshReaderBase : public CSU2MeshReaderBase {
  protected:
   enum class FileSection { POINTS, ELEMENTS, MARKERS }; /*!< \brief Different sections of the file. */
-  std::array<FileSection, 3> SectionOrder{};            /*!< \brief Order of the sections in the file. */
+  std::array<FileSection, 3> sectionOrder{};            /*!< \brief Order of the sections in the file. */
 
-  ifstream mesh_file; /*!< \brief File object for the SU2 ASCII mesh file. */
+  ifstream meshFile; /*!< \brief File object for the SU2 ASCII mesh file. */
 
   /*!
    * \brief Reads all SU2 ASCII mesh metadata and checks for errors.
-   * \param[in] single_pass - Try to read the contents together with the metadata if the order allows (points before
+   * \param[in] singlePass - Try to read the contents together with the metadata if the order allows (points before
    * elements). \param[in,out] config - Problem configuration where some metadata is updated (e.g. AoA). \returns True
    * if single_pass was successful.
    */
-  bool ReadMetadata(bool single_pass, CConfig* config);
+  bool ReadMetadata(bool singlePass, CConfig* config);
 
   /*!
    * \brief Reads the grid points from an SU2 zone into linear partitions across all ranks.
    */
-  virtual void ReadPointCoordinates(bool single_pass = false);
+  virtual void ReadPointCoordinates(bool singlePass = false);
 
   /*!
    * \brief Reads the interior volume elements from one section of an SU2 zone into linear partitions across all ranks.
    */
-  virtual void ReadVolumeElementConnectivity(bool single_pass = false);
+  virtual void ReadVolumeElementConnectivity(bool singlePass = false);
 
   /*!
    * \brief Reads the surface (boundary) elements from the SU2 zone.
    */
-  virtual void ReadSurfaceElementConnectivity(bool single_pass = false);
+  virtual void ReadSurfaceElementConnectivity(bool singlePass = false);
 
   /*!
    * \brief Helper function to find the current zone in an SU2 ASCII mesh object.
@@ -76,7 +76,7 @@ class CSU2ASCIIMeshReaderBase : public CSU2MeshReaderBase {
   /*!
    * \brief Constructor of the CSU2ASCIIMeshReaderBase class.
    */
-  CSU2ASCIIMeshReaderBase(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CSU2ASCIIMeshReaderBase(CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CSU2ASCIIMeshReaderBase class.

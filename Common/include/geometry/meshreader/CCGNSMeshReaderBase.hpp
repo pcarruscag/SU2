@@ -61,9 +61,9 @@ class CCGNSMeshReaderBase : public CMeshReaderBase {
 
   /*!
    * \brief Open the CGNS file and checks for errors.
-   * \param[in] val_filename - string name of the CGNS file to be read.
+   * \param[in] filename - string name of the CGNS file to be read.
    */
-  void OpenCGNSFile(const string& val_filename);
+  void OpenCGNSFile(const string& filename);
 
   /*!
    * \brief Reads all CGNS database metadata and checks for errors.
@@ -88,18 +88,18 @@ class CCGNSMeshReaderBase : public CMeshReaderBase {
 
   /*!
    * \brief Get the VTK type and string name for a CGNS element type.
-   * \param[in] val_elem_type - CGNS element type.
-   * \param[out] val_vtk_type - VTK type identifier index.
+   * \param[in] elemType - CGNS element type.
+   * \param[out] vtkType - VTK type identifier index.
    * \returns String containing the name of the element type.
    */
-  string GetCGNSElementType(ElementType_t val_elem_type, int& val_vtk_type);
+  string GetCGNSElementType(ElementType_t elemType, int& vtkType);
 #endif
 
  public:
   /*!
    * \brief Constructor of the CCGNSMeshReaderBase class.
    */
-  CCGNSMeshReaderBase(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CCGNSMeshReaderBase(const CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CCGNSMeshReaderBase class.

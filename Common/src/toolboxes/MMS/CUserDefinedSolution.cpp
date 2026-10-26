@@ -29,13 +29,13 @@
 
 CUserDefinedSolution::CUserDefinedSolution() : CVerificationSolution() {}
 
-CUserDefinedSolution::CUserDefinedSolution(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_iMesh,
+CUserDefinedSolution::CUserDefinedSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh,
                                            CConfig* config)
-    : CVerificationSolution(val_nDim, val_nVar, val_iMesh, config) {
+    : CVerificationSolution(valNDim, valNvar, iMesh, config) {
   /*--- Write a message that the solution is initialized for a
    user-defined verification case. ---*/
 
-  if ((rank == MASTER_NODE) && (val_iMesh == MESH_0)) {
+  if ((rank == MASTER_NODE) && (iMesh == MESH_0)) {
     cout << endl;
     cout << "Warning: Fluid properties and solution are being " << endl;
     cout << "         initialized for a user-defined verification case!!!" << endl;
@@ -47,18 +47,15 @@ CUserDefinedSolution::CUserDefinedSolution(unsigned short val_nDim, unsigned sho
 
 CUserDefinedSolution::~CUserDefinedSolution() = default;
 
-void CUserDefinedSolution::GetBCState(const su2double* val_coords, const su2double val_t,
-                                      su2double* val_solution) const {
+void CUserDefinedSolution::GetBCState(const su2double* coords, const su2double t, su2double* solution) const {
   SU2_MPI::Error("User must implement this function", CURRENT_FUNCTION);
 }
 
-void CUserDefinedSolution::GetSolution(const su2double* val_coords, const su2double val_t,
-                                       su2double* val_solution) const {
+void CUserDefinedSolution::GetSolution(const su2double* coords, const su2double t, su2double* solution) const {
   SU2_MPI::Error("User must implement this function", CURRENT_FUNCTION);
 }
 
-void CUserDefinedSolution::GetMMSSourceTerm(const su2double* val_coords, const su2double val_t,
-                                            su2double* val_source) const {
+void CUserDefinedSolution::GetMMSSourceTerm(const su2double* coords, const su2double t, su2double* source) const {
   SU2_MPI::Error("User must implement this function", CURRENT_FUNCTION);
 }
 

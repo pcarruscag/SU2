@@ -35,7 +35,7 @@
  * \ingroup Interfaces
  */
 class CConjugateHeatInterface : public CInterface {
-  su2double ContactResistance = 0; /*!<\brief Contact resistance value of the current inerface. */
+  su2double contactResistance = 0; /*!<\brief Contact resistance value of the current inerface. */
 public:
   /*!
    * \brief Constructor of the class.
@@ -44,37 +44,37 @@ public:
 
   /*!
    * \overload
-   * \param[in] val_nVar - Number of variables that need to be transferred.
+   * \param[in] valNVar - Number of variables that need to be transferred.
    */
-  CConjugateHeatInterface(unsigned short val_nVar, unsigned short val_nConst);
+  CConjugateHeatInterface(unsigned short valNVar, unsigned short nConst);
 
   /*!
    * \brief Retrieve the variable that will be sent from donor mesh to target mesh.
-   * \param[in] donor_solution - Solution from the donor mesh.
-   * \param[in] donor_geometry - Geometry of the donor mesh.
-   * \param[in] donor_config - Definition of the problem at the donor mesh.
-   * \param[in] Marker_Donor - Index of the donor marker.
-   * \param[in] Vertex_Donor - Index of the donor vertex.
-   * \param[in] Point_Donor - Index of the donor point.
+   * \param[in] donorSolution - Solution from the donor mesh.
+   * \param[in] donorGeometry - Geometry of the donor mesh.
+   * \param[in] donorConfig - Definition of the problem at the donor mesh.
+   * \param[in] markerDonor - Index of the donor marker.
+   * \param[in] vertexDonor - Index of the donor vertex.
+   * \param[in] pointDonor - Index of the donor point.
    */
-  void GetDonor_Variable(CSolver *donor_solution, CGeometry *donor_geometry, const CConfig *donor_config,
-                         unsigned long Marker_Donor, unsigned long Vertex_Donor, unsigned long Point_Donor) override;
+  void GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry, const CConfig *donorConfig,
+                         unsigned long markerDonor, unsigned long vertexDonor, unsigned long pointDonor) override;
 
   /*!
    * \brief Set the variable that has been received from the target mesh into the target mesh.
-   * \param[in] target_solution - Solution from the target mesh.
-   * \param[in] target_geometry - Geometry of the target mesh.
-   * \param[in] target_config - Definition of the problem at the target mesh.
-   * \param[in] Marker_Target - Index of the target marker.
-   * \param[in] Vertex_Target - Index of the target vertex.
-   * \param[in] Point_Target - Index of the target point.
+   * \param[in] targetSolution - Solution from the target mesh.
+   * \param[in] targetGeometry - Geometry of the target mesh.
+   * \param[in] targetConfig - Definition of the problem at the target mesh.
+   * \param[in] markerTarget - Index of the target marker.
+   * \param[in] vertexTarget - Index of the target vertex.
+   * \param[in] pointTarget - Index of the target point.
    */
-  void SetTarget_Variable(CSolver *target_solution, CGeometry *target_geometry, const CConfig *target_config,
-                          unsigned long Marker_Target, unsigned long Vertex_Target, unsigned long Point_Target) override;
+  void SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry, const CConfig *targetConfig,
+                          unsigned long markerTarget, unsigned long vertexTarget, unsigned long pointTarget) override;
   
   /*!
    * \brief Set the contact resistance value for the solid-to-solid heat transfer interface.
-   * \param[in] val_contact_resistance - Contact resistance value in m^2/W
+   * \param[in] valContactResistance - Contact resistance value in m^2/W
    */
-  void SetContactResistance(su2double val_contact_resistance) override { ContactResistance = val_contact_resistance; }
+  void SetContactResistance(su2double valContactResistance) override { contactResistance = valContactResistance; }
 };

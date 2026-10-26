@@ -42,13 +42,13 @@
  * \brief Supported ways to flatten a matrix into an array.
  * Contiguous rows or contiguous columns respectively.
  */
-enum class StorageType { RowMajor = 0, ColumnMajor = 1 };
+enum class StorageType { RowMajor = 0, COLUMN_MAJOR = 1 };
 
 /*!
  * \enum SizeType
  * \brief Special value "DynamicSize" to indicate a dynamic size.
  */
-enum SizeType : size_t { DynamicSize = 0 };
+enum SizeType : size_t { DYNAMIC_SIZE = 0 };
 
 /*--- Namespace to "hide" helper classes and
  functions used by the container class. ---*/
@@ -62,7 +62,7 @@ namespace container_details {
  */
 template <typename Index_t, class Scalar_t, StorageType Store, size_t AlignSize, size_t StaticRows, size_t StaticCols>
 class AccessorImpl {
-  static_assert(StaticRows != 1 || Store != StorageType::ColumnMajor, "Row vector should have row-major storage.");
+  static_assert(StaticRows != 1 || Store != StorageType::COLUMN_MAJOR, "Row vector should have row-major storage.");
   static_assert(StaticCols != 1 || Store != StorageType::RowMajor, "Column vector should have column-major storage.");
 
  protected:
@@ -93,7 +93,7 @@ class AccessorImpl {
                                                                                                    \
   void m_allocate(size_t sz, Index_t rows, Index_t cols) noexcept {                                \
     EXTRA;                                                                                         \
-    m_data = MemoryAllocation::aligned_alloc<Scalar_t>(AlignSize, sz);                             \
+    m_data = MemoryAllocation::AlignedAlloc<Scalar_t>(AlignSize, sz);                              \
     if (!std::is_trivial<Scalar_t>::value)                                                         \
       for (size_t i = 0; i < size(); ++i) new (m_data + i) Scalar_t();                             \
   }                                                                                                \
@@ -101,7 +101,7 @@ class AccessorImpl {
   void m_destroy() noexcept {                                                                      \
     if (!std::is_trivial<Scalar_t>::value)                                                         \
       for (size_t i = 0; i < size(); ++i) m_data[i].~Scalar_t();                                   \
-    MemoryAllocation::aligned_free<Scalar_t>(m_data);                                              \
+    MemoryAllocation::AlignedFree<Scalar_t>(m_data);                                               \
   }
 
   DUMMY_ALLOCATOR
@@ -226,63 +226,63 @@ class AccessorImpl {
  * Specialization for compile-time number of columns.
  */
 template <typename Index_t, class Scalar_t, StorageType Store, size_t AlignSize, size_t StaticCols>
-class AccessorImpl<Index_t, Scalar_t, Store, AlignSize, DynamicSize, StaticCols> {
+class AccessorImpl<Index_t, Scalar_t, Store, AlignSize, DYNAMIC_SIZE, StaticCols> {
   static_assert(StaticCols != 1 || Store != StorageType::RowMajor, "Column vector should have column-major storage.");
 
  protected:
-  Index_t m_rows;
+  Index_t mRows;
   Scalar_t* m_data;
 
-  REAL_ALLOCATOR(m_rows = rows)
+  REAL_ALLOCATOR(mRows = rows)
 
  public:
-  CUSTOM_CTOR_AND_DTOR(m_rows)
+  CUSTOM_CTOR_AND_DTOR(mRows)
 
-  MATRIX_ACCESSORS(m_rows, StaticCols)
+  MATRIX_ACCESSORS(mRows, StaticCols)
 };
 
 /*!
  * Specialization for compile-time number of columns.
  */
 template <typename Index_t, class Scalar_t, StorageType Store, size_t AlignSize, size_t StaticRows>
-class AccessorImpl<Index_t, Scalar_t, Store, AlignSize, StaticRows, DynamicSize> {
-  static_assert(StaticRows != 1 || Store != StorageType::ColumnMajor, "Row vector should have row-major storage.");
+class AccessorImpl<Index_t, Scalar_t, Store, AlignSize, StaticRows, DYNAMIC_SIZE> {
+  static_assert(StaticRows != 1 || Store != StorageType::COLUMN_MAJOR, "Row vector should have row-major storage.");
 
  protected:
-  Index_t m_cols;
+  Index_t mCols;
   Scalar_t* m_data;
 
-  REAL_ALLOCATOR(m_cols = cols)
+  REAL_ALLOCATOR(mCols = cols)
 
  public:
-  CUSTOM_CTOR_AND_DTOR(m_cols)
+  CUSTOM_CTOR_AND_DTOR(mCols)
 
-  MATRIX_ACCESSORS(StaticRows, m_cols)
+  MATRIX_ACCESSORS(StaticRows, mCols)
 };
 
 /*!
  * Specialization for fully dynamic sizes (generic matrix).
  */
 template <typename Index_t, class Scalar_t, StorageType Store, size_t AlignSize>
-class AccessorImpl<Index_t, Scalar_t, Store, AlignSize, DynamicSize, DynamicSize> {
+class AccessorImpl<Index_t, Scalar_t, Store, AlignSize, DYNAMIC_SIZE, DYNAMIC_SIZE> {
  protected:
-  Index_t m_rows, m_cols;
+  Index_t mRows, mCols;
   Scalar_t* m_data;
 
-  REAL_ALLOCATOR(m_rows = rows; m_cols = cols)
+  REAL_ALLOCATOR(mRows = rows; mCols = cols)
 
  public:
-  CUSTOM_CTOR_AND_DTOR_BASE(m_rows = 0; m_cols = 0, m_rows = other.m_rows; other.m_rows = 0; m_cols = other.m_cols;
-                            other.m_cols = 0)
+  CUSTOM_CTOR_AND_DTOR_BASE(mRows = 0; mCols = 0, mRows = other.mRows; other.mRows = 0; mCols = other.mCols;
+                            other.mCols = 0)
 
-  MATRIX_ACCESSORS(m_rows, m_cols)
+  MATRIX_ACCESSORS(mRows, mCols)
 };
 
 /*!
  * Specialization for static column-vector.
  */
 template <typename Index_t, class Scalar_t, size_t AlignSize, size_t StaticRows>
-class AccessorImpl<Index_t, Scalar_t, StorageType::ColumnMajor, AlignSize, StaticRows, 1> {
+class AccessorImpl<Index_t, Scalar_t, StorageType::COLUMN_MAJOR, AlignSize, StaticRows, 1> {
  protected:
   alignas(AlignSize) Scalar_t m_data[StaticRows];
 
@@ -296,17 +296,17 @@ class AccessorImpl<Index_t, Scalar_t, StorageType::ColumnMajor, AlignSize, Stati
  * Specialization for dynamic column-vector.
  */
 template <typename Index_t, class Scalar_t, size_t AlignSize>
-class AccessorImpl<Index_t, Scalar_t, StorageType::ColumnMajor, AlignSize, DynamicSize, 1> {
+class AccessorImpl<Index_t, Scalar_t, StorageType::COLUMN_MAJOR, AlignSize, DYNAMIC_SIZE, 1> {
  protected:
-  Index_t m_rows;
+  Index_t mRows;
   Scalar_t* m_data;
 
-  REAL_ALLOCATOR(m_rows = rows)
+  REAL_ALLOCATOR(mRows = rows)
 
  public:
-  CUSTOM_CTOR_AND_DTOR(m_rows)
+  CUSTOM_CTOR_AND_DTOR(mRows)
 
-  VECTOR_ACCESSORS(m_rows, false)
+  VECTOR_ACCESSORS(mRows, false)
 };
 
 /*!
@@ -327,17 +327,17 @@ class AccessorImpl<Index_t, Scalar_t, StorageType::RowMajor, AlignSize, 1, Stati
  * Specialization for dynamic row-vector.
  */
 template <typename Index_t, class Scalar_t, size_t AlignSize>
-class AccessorImpl<Index_t, Scalar_t, StorageType::RowMajor, AlignSize, 1, DynamicSize> {
+class AccessorImpl<Index_t, Scalar_t, StorageType::RowMajor, AlignSize, 1, DYNAMIC_SIZE> {
  protected:
-  Index_t m_cols;
+  Index_t mCols;
   Scalar_t* m_data;
 
-  REAL_ALLOCATOR(m_cols = cols)
+  REAL_ALLOCATOR(mCols = cols)
 
  public:
-  CUSTOM_CTOR_AND_DTOR(m_cols)
+  CUSTOM_CTOR_AND_DTOR(mCols)
 
-  VECTOR_ACCESSORS(m_cols, true)
+  VECTOR_ACCESSORS(mCols, true)
 };
 
 #undef CUSTOM_CTOR_AND_DTOR_BASE
@@ -391,32 +391,32 @@ class C2DContainer
   using Base::size;
   using Index = Index_t;
   using Scalar = Scalar_t;
-  static constexpr StorageType Storage = Store;
-  static constexpr bool IsVector = (StaticRows == 1) || (StaticCols == 1);
-  static constexpr bool IsRowMajor = (Store == StorageType::RowMajor);
-  static constexpr bool IsColumnMajor = (Store == StorageType::ColumnMajor);
-  static constexpr size_t StaticSize = StaticRows * StaticCols;
-  static constexpr size_t StaticNRows = StaticRows;
-  static constexpr size_t StaticNCols = StaticCols;
+  static constexpr StorageType STORAGE = Store;
+  static constexpr bool IS_VECTOR = (StaticRows == 1) || (StaticCols == 1);
+  static constexpr bool IS_ROW_MAJOR = (Store == StorageType::RowMajor);
+  static constexpr bool IS_COLUMN_MAJOR = (Store == StorageType::COLUMN_MAJOR);
+  static constexpr size_t STATIC_SIZE = StaticRows * StaticCols;
+  static constexpr size_t STATIC_N_ROWS = StaticRows;
+  static constexpr size_t STATIC_N_COLS = StaticCols;
 
   /*!
    * \brief Scalar iterator to the inner dimension of the container, read-only.
    */
   class CInnerIter {
    private:
-    const Index m_increment;
-    const Scalar* m_ptr;
+    const Index mIncrement;
+    const Scalar* mPtr;
 
    public:
     CInnerIter() = delete;
 
-    FORCEINLINE CInnerIter(const Scalar* ptr, Index increment) noexcept : m_increment(increment), m_ptr(ptr) {}
+    FORCEINLINE CInnerIter(const Scalar* ptr, Index increment) noexcept : mIncrement(increment), mPtr(ptr) {}
 
-    FORCEINLINE Scalar operator*() const noexcept { return *m_ptr; }
+    FORCEINLINE Scalar operator*() const noexcept { return *mPtr; }
 
     FORCEINLINE CInnerIter operator++(int) noexcept {
       auto ret = *this;
-      m_ptr += m_increment;
+      mPtr += mIncrement;
       return ret;
     }
   };
@@ -429,24 +429,24 @@ class C2DContainer
   class CInnerIterGather {
    private:
     static_assert(std::is_integral<typename IndexSIMD_t::Scalar>::value);
-    enum { Size = IndexSIMD_t::Size };
-    IndexSIMD_t m_offsets;
-    const Index m_increment;
-    const Scalar* const m_data;
+    enum { SIZE = IndexSIMD_t::SIZE };
+    IndexSIMD_t mOffsets;
+    const Index mIncrement;
+    const Scalar* const mData;
 
    public:
     CInnerIterGather() = delete;
 
     FORCEINLINE CInnerIterGather(const Scalar* data, Index increment, IndexSIMD_t offsets) noexcept
-        : m_offsets(offsets), m_increment(increment), m_data(data) {}
+        : mOffsets(offsets), mIncrement(increment), mData(data) {}
 
-    FORCEINLINE simd::Array<Scalar, Size> operator*() const noexcept {
-      return simd::Array<Scalar, Size>(m_data, m_offsets);
+    FORCEINLINE simd::Array<Scalar, SIZE> operator*() const noexcept {
+      return simd::Array<Scalar, SIZE>(mData, mOffsets);
     }
 
     FORCEINLINE CInnerIterGather operator++(int) noexcept {
       auto ret = *this;
-      m_offsets += m_increment;
+      mOffsets += mIncrement;
       return ret;
     }
   };
@@ -455,23 +455,23 @@ class C2DContainer
   /*!
    * \brief Logic to resize data according to arguments, a non DynamicSize cannot be changed.
    */
-  size_t m_resize(Index_t rows, Index_t cols) noexcept {
+  size_t MResize(Index_t rows, Index_t cols) noexcept {
     /*--- fully static, no allocation needed ---*/
-    if (StaticSize != DynamicSize) return StaticSize;
+    if (STATIC_SIZE != DYNAMIC_SIZE) return STATIC_SIZE;
 
     /*--- dynamic row vector, swap size specification ---*/
-    if (StaticRows == 1 && IsVector) {
+    if (StaticRows == 1 && IS_VECTOR) {
       cols = rows;
       rows = 1;
     }
 
     /*--- assert a static size is not being asked to change ---*/
-    if (StaticRows != DynamicSize) assert(rows == StaticRows && "A static size was asked to change.");
-    if (StaticCols != DynamicSize) assert(cols == StaticCols && "A static size was asked to change.");
+    if (StaticRows != DYNAMIC_SIZE) assert(rows == StaticRows && "A static size was asked to change.");
+    if (StaticCols != DYNAMIC_SIZE) assert(cols == StaticCols && "A static size was asked to change.");
 
     /*--- "rectify" sizes before continuing as asserts are usually dissabled ---*/
-    rows = (StaticRows != DynamicSize) ? StaticRows : rows;
-    cols = (StaticCols != DynamicSize) ? StaticCols : cols;
+    rows = (StaticRows != DYNAMIC_SIZE) ? StaticRows : rows;
+    cols = (StaticCols != DYNAMIC_SIZE) ? StaticCols : cols;
 
     /*--- number of requested elements ---*/
     size_t reqSize = rows * cols;
@@ -501,20 +501,20 @@ class C2DContainer
    *        value-initializes (zeroes) it. For hot-path temporaries that write before they read.
    */
   explicit C2DContainer(C2DUninitialized) noexcept {
-    static_assert(StaticRows != DynamicSize && StaticCols != DynamicSize, "Requires a static size.");
+    static_assert(StaticRows != DYNAMIC_SIZE && StaticCols != DYNAMIC_SIZE, "Requires a static size.");
   }
 
   /*!
    * \brief Sizing ctor (no initialization of data).
    * For matrices size1 is rows and size2 columns, for vectors size1 is lenght and size2 is ignored.
    */
-  C2DContainer(const Index_t size1, const Index_t size2 = 1) noexcept : Base() { m_resize(size1, size2); }
+  C2DContainer(const Index_t size1, const Index_t size2 = 1) noexcept : Base() { MResize(size1, size2); }
 
   /*!
    * \brief Copy ctor.
    */
   C2DContainer(const C2DContainer& other) noexcept : Base() {
-    size_t sz = m_resize(other.rows(), other.cols());
+    size_t sz = MResize(other.rows(), other.cols());
     for (size_t i = 0; i < sz; ++i) m_data[i] = other.m_data[i];
   }
 
@@ -522,7 +522,7 @@ class C2DContainer
    * \brief Copy assignment operator, no re-allocation if sizes do not change.
    */
   C2DContainer& operator=(const C2DContainer& other) noexcept {
-    size_t sz = m_resize(other.rows(), other.cols());
+    size_t sz = MResize(other.rows(), other.cols());
     for (size_t i = 0; i < sz; ++i) m_data[i] = other.m_data[i];
     return *this;
   }
@@ -552,7 +552,7 @@ class C2DContainer
    * is possible to assign a constant on top of resize: A.resize(m,n) = x;
    */
   C2DContainer& resize(const Index_t size1, const Index_t size2 = 1) noexcept {
-    m_resize(size1, size2);
+    MResize(size1, size2);
     return *this;
   }
 
@@ -569,16 +569,16 @@ class C2DContainer
   /*!
    * \brief Get a scalar iterator to the inner dimension of the container.
    */
-  FORCEINLINE CInnerIter innerIter(Index_t row) const noexcept {
-    return CInnerIter(&m_data[IsRowMajor ? row * cols() : row], IsRowMajor ? 1 : rows());
+  FORCEINLINE CInnerIter InnerIter(Index_t row) const noexcept {
+    return CInnerIter(&m_data[IS_ROW_MAJOR ? row * cols() : row], IS_ROW_MAJOR ? 1 : rows());
   }
 
   /*!
    * \brief Get a SIMD gather iterator to the inner dimension of the container.
    */
   template <class T, size_t N>
-  FORCEINLINE CInnerIterGather<simd::Array<T, N> > innerIter(simd::Array<T, N> row) const noexcept {
-    return CInnerIterGather<simd::Array<T, N> >(m_data, IsRowMajor ? 1 : rows(), IsRowMajor ? row * cols() : row);
+  FORCEINLINE CInnerIterGather<simd::Array<T, N> > InnerIter(simd::Array<T, N> row) const noexcept {
+    return CInnerIterGather<simd::Array<T, N> >(m_data, IS_ROW_MAJOR ? 1 : rows(), IS_ROW_MAJOR ? row * cols() : row);
   }
 
   /*!
@@ -588,13 +588,13 @@ class C2DContainer
    */
   template <class StaticContainer>
   FORCEINLINE StaticContainer get(Index_t row, Index_t start = 0) const noexcept {
-    constexpr size_t Size = StaticContainer::StaticSize;
-    static_assert(Size, "This method requires a static output type.");
-    assert(Size <= cols() - start);
+    constexpr size_t size = StaticContainer::STATIC_SIZE;
+    static_assert(size, "This method requires a static output type.");
+    assert(size <= cols() - start);
     StaticContainer ret;
     SU2_OMP_SIMD
-    for (size_t i = 0; i < Size; ++i)
-      ret.data()[i] = m_data[IsRowMajor ? row * cols() + i + start : row + (i + start) * rows()];
+    for (size_t i = 0; i < size; ++i)
+      ret.data()[i] = m_data[IS_ROW_MAJOR ? row * cols() + i + start : row + (i + start) * rows()];
     return ret;
   }
 
@@ -603,14 +603,14 @@ class C2DContainer
    */
   template <class StaticContainer, class T, size_t N>
   FORCEINLINE StaticContainer get(simd::Array<T, N> row, Index_t start = 0) const noexcept {
-    constexpr size_t Size = StaticContainer::StaticSize;
-    static_assert(Size, "This method requires a static output type.");
-    assert(Size <= cols() - start);
+    constexpr size_t size = StaticContainer::STATIC_SIZE;
+    static_assert(size, "This method requires a static output type.");
+    assert(size <= cols() - start);
     StaticContainer ret;
     for (size_t k = 0; k < N; ++k) {
       SU2_OMP_SIMD_IF_NOT_AD
-      for (size_t i = 0; i < Size; ++i)
-        ret.data()[i][k] = m_data[IsRowMajor ? row[k] * cols() + i + start : row[k] + (i + start) * rows()];
+      for (size_t i = 0; i < size; ++i)
+        ret.data()[i][k] = m_data[IS_ROW_MAJOR ? row[k] * cols() + i + start : row[k] + (i + start) * rows()];
     }
     return ret;
   }
@@ -620,11 +620,11 @@ class C2DContainer
  * \brief Useful typedefs with default template parameters
  */
 template <class T>
-using su2vector = C2DContainer<unsigned long, T, StorageType::ColumnMajor, 64, DynamicSize, 1>;
+using su2vector = C2DContainer<unsigned long, T, StorageType::COLUMN_MAJOR, 64, DYNAMIC_SIZE, 1>;
 template <class T>
-using su2matrix = C2DContainer<unsigned long, T, StorageType::RowMajor, 64, DynamicSize, DynamicSize>;
+using su2matrix = C2DContainer<unsigned long, T, StorageType::RowMajor, 64, DYNAMIC_SIZE, DYNAMIC_SIZE>;
 template <class T>
-using ColMajorMatrix = C2DContainer<unsigned long, T, StorageType::ColumnMajor, 64, DynamicSize, DynamicSize>;
+using ColMajorMatrix = C2DContainer<unsigned long, T, StorageType::COLUMN_MAJOR, 64, DYNAMIC_SIZE, DYNAMIC_SIZE>;
 
 using su2activevector = su2vector<su2double>;
 using su2activematrix = su2matrix<su2double>;

@@ -64,9 +64,9 @@
  */
 template<size_t nDim, LIMITER LimiterKind, class FieldType, class GradientType>
 void computeLimiters_impl(CSolver* solver,
-                          MPI_QUANTITIES kindMpiComm,
-                          PERIODIC_QUANTITIES kindPeriodicComm1,
-                          PERIODIC_QUANTITIES kindPeriodicComm2,
+                          MpiQuantities kindMpiComm,
+                          PeriodicQuantities kindPeriodicComm1,
+                          PeriodicQuantities kindPeriodicComm2,
                           CGeometry& geometry,
                           const CConfig& config,
                           size_t varBegin,
@@ -78,10 +78,10 @@ void computeLimiters_impl(CSolver* solver,
                           FieldType& fieldMax,
                           FieldType& limiter)
 {
-  constexpr size_t MAXNVAR = 32;
-  static_assert(MAXNVAR >= MAX_TRANSPORTED_SPECIES, "MAXNVAR (size of the limiter work arrays) must be at least MAX_TRANSPORTED_SPECIES.");
+  constexpr size_t maxnvar = 32;
+  static_assert(maxnvar >= MAX_TRANSPORTED_SPECIES, "MAXNVAR (size of the limiter work arrays) must be at least MAX_TRANSPORTED_SPECIES.");
 
-  if (varEnd > MAXNVAR)
+  if (varEnd > maxnvar)
     SU2_MPI::Error("Number of variables is too large, increase MAXNVAR.", CURRENT_FUNCTION);
 
   const size_t nPointDomain = geometry.GetnPointDomain();
@@ -92,23 +92,23 @@ void computeLimiters_impl(CSolver* solver,
 
   const bool periodic = (solver != nullptr) &&
                         (kindPeriodicComm1 != PERIODIC_NONE) &&
-                        (config.GetnMarker_Periodic() > 0);
+                        (config.GetnMarkerPeriodic() > 0);
 
 #ifdef HAVE_OMP
-  constexpr size_t OMP_MAX_CHUNK = 512;
+  constexpr size_t ompMaxChunk = 512;
 
-  const auto chunkSize = computeStaticChunkSize(nPointDomain, omp_get_max_threads(), OMP_MAX_CHUNK);
+  const auto chunkSize = ComputeStaticChunkSize(nPointDomain, omp_get_max_threads(), ompMaxChunk);
 #endif
 
   /*--- If limiters are frozen do not record the computation ---*/
   bool wasActive = false;
-  if (config.GetDiscrete_Adjoint() && config.GetFrozen_Limiter_Disc()) {
+  if (config.GetDiscreteAdjoint() && config.GetFrozenLimiterDisc()) {
     wasActive = AD::BeginPassive();
   }
 
   CLimiterDetails<LimiterKind> limiterDetails;
 
-  limiterDetails.preprocess(geometry, config, varBegin, varEnd, field);
+  limiterDetails.Preprocess(geometry, config, varBegin, varEnd, field);
 
   /*--- With rotational periodicity, the first periodic comm. also brings the min/max
    *    projections over the edges of the periodic matches (stored after each other),
@@ -139,7 +139,7 @@ void computeLimiters_impl(CSolver* solver,
         fieldMax(iPoint,iVar) = fieldMin(iPoint,iVar) = field(iPoint,iVar);
     END_SU2_OMP_FOR
 
-    for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarker_Periodic()/2; ++iPeriodic)
+    for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarkerPeriodic()/2; ++iPeriodic)
     {
       solver->InitiatePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm1);
       solver->CompletePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm1);
@@ -152,11 +152,11 @@ void computeLimiters_impl(CSolver* solver,
   for (size_t iPoint = 0; iPoint < nPointDomain; ++iPoint)
   {
     auto nodes = geometry.nodes;
-    const auto coord_i = nodes->GetCoord(iPoint);
+    const auto coordI = nodes->GetCoord(iPoint);
 
     /*--- Cannot preaccumulate if hybrid parallel due to shared reading. ---*/
     if (omp_get_num_threads() == 1) AD::StartPreacc();
-    AD::SetPreaccIn(coord_i, nDim);
+    AD::SetPreaccIn(coordI, nDim);
 
     for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
     {
@@ -179,7 +179,7 @@ void computeLimiters_impl(CSolver* solver,
 
     /*--- Initialize min/max projection out of iPoint. ---*/
 
-    su2double projMax[MAXNVAR], projMin[MAXNVAR];
+    su2double projMax[maxnvar], projMin[maxnvar];
 
     for (size_t iVar = varBegin; iVar < varEnd; ++iVar)
       projMax[iVar] = projMin[iVar] = 0.0;
@@ -205,21 +205,21 @@ void computeLimiters_impl(CSolver* solver,
 
     for (auto jPoint : geometry.nodes->GetPoints(iPoint)) {
 
-      const auto coord_j = geometry.nodes->GetCoord(jPoint);
-      AD::SetPreaccIn(coord_j, nDim);
+      const auto coordJ = geometry.nodes->GetCoord(jPoint);
+      AD::SetPreaccIn(coordJ, nDim);
 
       /*--- Distance vector from iPoint to face (middle of the edge). ---*/
 
-      su2double dist_ij[nDim] = {0.0};
+      su2double distIj[nDim] = {0.0};
       for (size_t iDim = 0; iDim < nDim; ++iDim)
-        dist_ij[iDim] = 0.5 * (coord_j[iDim] - coord_i[iDim]);
+        distIj[iDim] = 0.5 * (coordJ[iDim] - coordI[iDim]);
 
       /*--- Project each variable, update min/max. ---*/
 
       for(size_t iVar = varBegin; iVar < varEnd; ++iVar)
       {
         AD::SetPreaccIn(field(jPoint,iVar));
-        const su2double proj = LimiterHelpers<>::reconstructionIncrement(nDim, dist_ij,
+        const su2double proj = LimiterHelpers<>::ReconstructionIncrement(nDim, distIj,
                               gradient[iPoint][iVar], field(iPoint,iVar), field(jPoint,iVar), umusclKappa);
 
         projMax[iVar] = max(projMax[iVar], proj);
@@ -232,17 +232,17 @@ void computeLimiters_impl(CSolver* solver,
 
     /*--- Compute the geometric factor. ---*/
 
-    su2double geoFactor = limiterDetails.geometricFactor(iPoint, geometry);
+    su2double geoFactor = limiterDetails.GeometricFactor(iPoint, geometry);
 
     /*--- Final limiter computation for each variable, get the min limiter
      *    out of the positive/negative projections and deltas. ---*/
 
     for(size_t iVar = varBegin; iVar < varEnd; ++iVar)
     {
-      su2double limMax = limiterDetails.limiterFunction(iVar, projMax[iVar],
+      su2double limMax = limiterDetails.LimiterFunction(iVar, projMax[iVar],
                          fieldMax(iPoint,iVar) - field(iPoint,iVar));
 
-      su2double limMin = limiterDetails.limiterFunction(iVar, projMin[iVar],
+      su2double limMin = limiterDetails.LimiterFunction(iVar, projMin[iVar],
                          fieldMin(iPoint,iVar) - field(iPoint,iVar));
 
       limiter(iPoint,iVar) = geoFactor * min(limMax, limMin);
@@ -258,7 +258,7 @@ void computeLimiters_impl(CSolver* solver,
    *    (except for the velocity with rotational periodicity). ---*/
   if (periodic)
   {
-    for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarker_Periodic()/2; ++iPeriodic)
+    for (size_t iPeriodic = 1; iPeriodic <= config.GetnMarkerPeriodic()/2; ++iPeriodic)
     {
       solver->InitiatePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm2);
       solver->CompletePeriodicComms(&geometry, &config, iPeriodic, kindPeriodicComm2);

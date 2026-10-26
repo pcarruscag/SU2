@@ -38,34 +38,34 @@
  * \author S. R. Copeland, F. Palacios, W. Maier.
  * \version 8.5.0 "Harrier"
  */
-class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, ENUM_REGIME::COMPRESSIBLE> {
+class CNEMOEulerSolver : public CFVMFlowSolverBase<CNEMOEulerVariable, EnumRegime::COMPRESSIBLE> {
 protected:
 
   su2double
-  Prandtl_Lam = 0.0,              /*!< \brief Laminar Prandtl number. */
-  Prandtl_Turb = 0.0;             /*!< \brief Turbulent Prandtl number. */
+  prandtlLam = 0.0,              /*!< \brief Laminar Prandtl number. */
+  prandtlTurb = 0.0;             /*!< \brief Turbulent Prandtl number. */
 
   unsigned short nSpecies;        /*!< \brief Number of species in the gas mixture. */
 
   su2double
-  Energy_ve_Inf,                  /*!< \brief Vib.-el. free stream energy. */
-  Temperature_ve_Inf;             /*!< \brief Vib.-el. free stream temperature. */
-  const su2double *MassFrac_Inf;  /*!< \brief Free stream species mass fraction. */
+  energyVeInf,                  /*!< \brief Vib.-el. free stream energy. */
+  temperatureVeInf;             /*!< \brief Vib.-el. free stream temperature. */
+  const su2double *massFracInf;  /*!< \brief Free stream species mass fraction. */
 
-  su2double *Source;              /*!< \brief Auxiliary vector to store source terms. */
+  su2double *source;              /*!< \brief Auxiliary vector to store source terms. */
 
-  unsigned long ErrorCounter = 0; /*!< \brief Counter for number of un-physical states. */
+  unsigned long errorCounter = 0; /*!< \brief Counter for number of un-physical states. */
 
-  CNEMOGas  *FluidModel;          /*!< \brief fluid model used in the solver */
+  CNEMOGas  *fluidModel;          /*!< \brief fluid model used in the solver */
 
-  CNEMOEulerVariable* node_infty = nullptr;
+  CNEMOEulerVariable* nodeInfty = nullptr;
 
   /*!
    * \brief Set the maximum value of the eigenvalue.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMax_Eigenvalue(CGeometry *geometry, CConfig *config);
+  void SetMaxEigenvalue(CGeometry *geometry, CConfig *config);
 
   /*!
    * \brief Compute a pressure sensor switch.
@@ -73,7 +73,7 @@ protected:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  inline void SetCentered_Dissipation_Sensor(CGeometry *geometry, CConfig *config) { }
+  inline void SetCenteredDissipationSensor(CGeometry *geometry, CConfig *config) { }
 
   /*!
    * \brief Set the value of undivided laplacian.
@@ -95,7 +95,7 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNEMOEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, const bool navier_stokes = false);
+  CNEMOEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, const bool navierStokes = false);
 
   /*!
    * \brief Destructor of the class.
@@ -105,92 +105,92 @@ public:
   /*!
    * \brief Compute the time step for solving the Euler equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
-   * \param[in] Iteration - Value of the current iteration.
+   * \param[in] iteration - Value of the current iteration.
    */
-  void SetTime_Step(CGeometry *geometry, CSolver **solver_container,
-                    CConfig *config, unsigned short iMesh, unsigned long Iteration) final;
+  void SetTimeStep(CGeometry *geometry, CSolver **solverContainer,
+                    CConfig *config, unsigned short iMesh, unsigned long iteration) final;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Centered_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics,
+  void CenteredResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
                          CConfig *config, unsigned short iMesh, unsigned short iRKStep) final;
 
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Upwind_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+  void UpwindResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                        CConfig *config, unsigned short iMesh) final;
 
   /*!
    * \brief Recompute the extrapolated quantities, after MUSCL reconstruction,
    *        in a more thermodynamically consistent way.
-   * \param[in] V - primitve variables.
+   * \param[in] v - primitve variables.
    * \param[out] d*dU - reconstructed secondaryvariables.
-   * \param[out] val_eves - reconstructed eve per species.
-   * \param[out] val_cvves - reconstructed cvve per species.
+   * \param[out] eves - reconstructed eve per species.
+   * \param[out] cvves - reconstructed cvve per species.
    * \param[out] Gamma - reconstructed gamma.
    */
-  static su2double ComputeConsistentExtrapolation(CNEMOGas *fluidmodel, unsigned short nSpecies, su2double *V,
+  static su2double ComputeConsistentExtrapolation(CNEMOGas *fluidmodel, unsigned short nSpecies, su2double *v,
                                                   su2double* dPdU, su2double* dTdU, su2double* dTvedU,
-                                                  su2double* val_eves, su2double* val_cvves);
+                                                  su2double* eves, su2double* cvves);
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] second_numerics - Description of the second numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+  void SourceResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                        CConfig *config, unsigned short iMesh) final;
 
   /*!
    * \brief Preprocessing actions common to the Euler and NS solvers.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
-  void CommonPreprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh,
-                           unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output);
+  void CommonPreprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+                           unsigned short iRKStep, unsigned short runTimeEqSystem, bool output);
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh,
-                     unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output) override;
+  void Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+                     unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) override;
 
   /*!
    * \brief Computes primitive variables.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] output - boolean to determine whether to print output.
    * \return - The number of non-physical points.
    */
-  virtual unsigned long SetPrimitive_Variables(CSolver **solver_container,
-                                               CConfig *config, bool Output);
+  virtual unsigned long SetPrimitiveVariables(CSolver **solverContainer,
+                                               CConfig *config, bool output);
 
   /*!
    * \brief Compute a suitable under-relaxation parameter to limit the change in the solution variables over
@@ -222,117 +222,117 @@ public:
   /*!
    * \brief Set all the conserved variables from the primitive vector..
    */
-  void RecomputeConservativeVector(su2double *U, const su2double *V) const;
+  void RecomputeConservativeVector(su2double *u, const su2double *v) const;
 
   /*!
    * \brief Check for unphysical points.
    * \return Boolean value of physical point
    */
-  bool CheckNonPhys(const su2double *V) const;
+  bool CheckNonPhys(const su2double *v) const;
 
   /*!
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
-  inline CNEMOGas* GetFluidModel(void) const final { return FluidModel;}
+  inline CNEMOGas* GetFluidModel(void) const final { return fluidModel;}
 
   /*!
    * \brief Impose the far-field boundary condition using characteristics.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Far_Field(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                    CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) override;
+  void BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                    CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
 
   /*!
    * \brief Impose the symmetry boundary condition using the residual.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Sym_Plane(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                    CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) final;
+  void BCSymPlane(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                    CNumerics *viscNumerics, CConfig *config, unsigned short marker) final;
 
   /*!
    * \brief Impose a subsonic inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Inlet(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) override;
+  void BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
 
   /*!
    * \brief Impose a supersonic inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Supersonic_Inlet(CGeometry *geometry, CSolver **solver_container,
-                           CNumerics *conv_numerics, CNumerics *visc_numerics,
-                           CConfig *config, unsigned short val_marker) override;
+  void BCSupersonicInlet(CGeometry *geometry, CSolver **solverContainer,
+                           CNumerics *convNumerics, CNumerics *viscNumerics,
+                           CConfig *config, unsigned short marker) override;
   /*!
    * \brief Impose the supersonic outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Supersonic_Outlet(CGeometry *geometry, CSolver **solver_container,
-                            CNumerics *conv_numerics, CNumerics *visc_numerics,
-                            CConfig *config, unsigned short val_marker) override;
+  void BCSupersonicOutlet(CGeometry *geometry, CSolver **solverContainer,
+                            CNumerics *convNumerics, CNumerics *viscNumerics,
+                            CConfig *config, unsigned short marker) override;
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method for convective terms.
-   * \param[in] visc_numerics - Description of the numerical method for viscous terms.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method for convective terms.
+   * \param[in] viscNumerics - Description of the numerical method for viscous terms.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Outlet(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                 CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) override;
+  void BCOutlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                 CNumerics *viscNumerics, CConfig *config, unsigned short marker) override;
 
   /*!
    * \brief Update the solution using an explicit Euler scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExplicitEuler_Iteration(CGeometry *geometry, CSolver **solver_container, CConfig *config) final;
+  void ExplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) final;
 
   /*!
    * \brief Update the solution using a general explicit RK scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Runge-Kutta step.
    */
-  void ExplicitRK_Iteration(CGeometry *geometry, CSolver **solver_container,
+  void ExplicitRKIteration(CGeometry *geometry, CSolver **solverContainer,
                             CConfig *config, unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using the classical RK4 scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Runge-Kutta step.
    */
-  void ClassicalRK4_Iteration(CGeometry *geometry, CSolver **solver_container,
+  void ClassicalRK4Iteration(CGeometry *geometry, CSolver **solverContainer,
                               CConfig *config, unsigned short iRKStep) final;
 
   /*!

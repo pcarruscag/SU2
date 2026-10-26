@@ -28,10 +28,7 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CSU2MeshReaderBase.hpp"
 
-CSU2MeshReaderBase::CSU2MeshReaderBase(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CMeshReaderBase(val_config, val_iZone, val_nZone),
-      myZone(val_iZone),
-      nZones(val_nZone),
-      meshFilename(config->GetMesh_FileName()) {}
+CSU2MeshReaderBase::CSU2MeshReaderBase(CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CMeshReaderBase(valConfig, iZone, nZone), myZone(iZone), nZones(nZone), meshFilename(config->GetMeshFileName()) {}
 
 CSU2MeshReaderBase::~CSU2MeshReaderBase(void) = default;

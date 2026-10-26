@@ -29,7 +29,7 @@
 #include "../../../Common/include/geometry/CGeometry.hpp"
 
 
-CFVMOutput::CFVMOutput(const CConfig *config, unsigned short nDim, bool fem_output) : COutput (config, nDim, fem_output){ }
+CFVMOutput::CFVMOutput(const CConfig *config, unsigned short nDim, bool valFemOutput) : COutput (config, nDim, valFemOutput){ }
 
 void CFVMOutput::AddCoordinates() {
 
@@ -57,7 +57,7 @@ void CFVMOutput::AddCommonFVMOutputs(const CConfig *config) {
     AddVolumeOutput(key.str(), name.str(), "MULTIGRID", "Coarse mesh");
   }
 
-  if (config->GetKind_Linear_Solver_Prec() == LINELET) {
+  if (config->GetKindLinearSolverPrec() == LINELET) {
     AddVolumeOutput("LINELET", "Linelet", "LINELET", "Mesh lines built for the line implicit preconditioner");
   }
 }
@@ -65,23 +65,23 @@ void CFVMOutput::AddCommonFVMOutputs(const CConfig *config) {
 void CFVMOutput::LoadCommonFVMOutputs(const CConfig* config, const CGeometry* geometry, unsigned long iPoint) {
 
   // Mesh quality metrics, computed in CPhysicalGeometry::ComputeMeshQualityStatistics.
-  if (config->GetWrt_MeshQuality()) {
-    SetVolumeOutputValue("ORTHOGONALITY", iPoint, geometry->Orthogonality[iPoint]);
-    SetVolumeOutputValue("ASPECT_RATIO",  iPoint, geometry->Aspect_Ratio[iPoint]);
-    SetVolumeOutputValue("VOLUME_RATIO",  iPoint, geometry->Volume_Ratio[iPoint]);
+  if (config->GetWrtMeshQuality()) {
+    SetVolumeOutputValue("ORTHOGONALITY", iPoint, geometry->orthogonality[iPoint]);
+    SetVolumeOutputValue("ASPECT_RATIO",  iPoint, geometry->aspectRatio[iPoint]);
+    SetVolumeOutputValue("VOLUME_RATIO",  iPoint, geometry->volumeRatio[iPoint]);
   }
 
   SetVolumeOutputValue("RANK", iPoint, rank);
 
-  if (config->GetWrt_MultiGrid()) {
+  if (config->GetWrtMultiGrid()) {
     for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); ++iMesh) {
       stringstream key;
       key << "MG_" << iMesh;
-      SetVolumeOutputValue(key.str(), iPoint, geometry->CoarseGridColor(iPoint,iMesh-1));
+      SetVolumeOutputValue(key.str(), iPoint, geometry->coarseGridColor(iPoint,iMesh-1));
     }
   }
 
-  if (config->GetKind_Linear_Solver_Prec() == LINELET) {
+  if (config->GetKindLinearSolverPrec() == LINELET) {
     SetVolumeOutputValue("LINELET", iPoint, geometry->GetLineletInfo(config).lineletColor[iPoint]);
   }
 }

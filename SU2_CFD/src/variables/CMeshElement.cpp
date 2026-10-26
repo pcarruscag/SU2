@@ -30,9 +30,9 @@
 
 CMeshElement::CMeshElement(){
 
-  Ref_Volume = 1.0;           /*!< \brief Store the reference volume of the element. */
-  Curr_Volume = 1.0;          /*!< \brief Store the current volume of the element. */
+  refVolume = 1.0;           /*!< \brief Store the reference volume of the element. */
+  currVolume = 1.0;          /*!< \brief Store the current volume of the element. */
 
-  WallDistance = 0.0;         /*!< \brief Store the reference distance to the nearest wall of the element. */
+  wallDistance = 0.0;         /*!< \brief Store the reference distance to the nearest wall of the element. */
 
 }

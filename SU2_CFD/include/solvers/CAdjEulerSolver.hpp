@@ -39,37 +39,37 @@
 class CAdjEulerSolver : public CSolver {
 protected:
   su2double
-  PsiRho_Inf,     /*!< \brief PsiRho variable at the infinity. */
-  PsiE_Inf,       /*!< \brief PsiE variable at the infinity. */
-  *Phi_Inf;       /*!< \brief Phi vector at the infinity. */
+  psiRhoInf,     /*!< \brief PsiRho variable at the infinity. */
+  psiEInf,       /*!< \brief PsiE variable at the infinity. */
+  *phiInf;       /*!< \brief Phi vector at the infinity. */
   su2double
-  *Sens_Mach,     /*!< \brief Mach sensitivity coefficient for each boundary. */
-  *Sens_AoA,      /*!< \brief Angle of attack sensitivity coefficient for each boundary. */
-  *Sens_Geo,      /*!< \brief Shape sensitivity coefficient for each boundary. */
-  *Sens_Press,         /*!< \brief Pressure sensitivity coefficient for each boundary. */
-  *Sens_Temp,          /*!< \brief Temperature sensitivity coefficient for each boundary. */
-  *Sens_BPress,        /*!< \brief Back pressure sensitivity coefficient for each boundary. */
-  **CSensitivity;      /*!< \brief Shape sensitivity coefficient for each boundary and vertex. */
-  vector<vector<vector<su2double>>> DonorAdjVar;      /*!< \brief Value of the donor variables at each boundary. */
-  su2double Total_Sens_Mach;     /*!< \brief Total mach sensitivity coefficient for all the boundaries. */
-  su2double Total_Sens_AoA;      /*!< \brief Total angle of attack sensitivity coefficient for all the boundaries. */
-  su2double Total_Sens_Geo;      /*!< \brief Total shape sensitivity coefficient for all the boundaries. */
-  su2double Total_Sens_Press;    /*!< \brief Total farfield sensitivity to pressure. */
-  su2double Total_Sens_Temp;     /*!< \brief Total farfield sensitivity to temperature. */
-  su2double Total_Sens_BPress;   /*!< \brief Total sensitivity to back pressure. */
-  bool space_centered;           /*!< \brief True if space centered scheeme used. */
-  su2double **Jacobian_Axisymmetric; /*!< \brief Storage for axisymmetric Jacobian. */
-  su2double Gamma;                   /*!< \brief Fluid's Gamma constant (ratio of specific heats). */
-  su2double Gamma_Minus_One;         /*!< \brief Fluids's Gamma - 1.0  . */
-  su2double *FlowPrimVar_i,          /*!< \brief Store the flow solution at point i. */
-  *FlowPrimVar_j;                    /*!< \brief Store the flow solution at point j. */
-  vector<vector<unsigned long>> DonorGlobalIndex;  /*!< \brief Value of the donor global index. */
+  *sensMach,     /*!< \brief Mach sensitivity coefficient for each boundary. */
+  *sensAoA,      /*!< \brief Angle of attack sensitivity coefficient for each boundary. */
+  *sensGeo,      /*!< \brief Shape sensitivity coefficient for each boundary. */
+  *sensPress,         /*!< \brief Pressure sensitivity coefficient for each boundary. */
+  *sensTemp,          /*!< \brief Temperature sensitivity coefficient for each boundary. */
+  *sensBPress,        /*!< \brief Back pressure sensitivity coefficient for each boundary. */
+  **cSensitivity;      /*!< \brief Shape sensitivity coefficient for each boundary and vertex. */
+  vector<vector<vector<su2double>>> donorAdjVar;      /*!< \brief Value of the donor variables at each boundary. */
+  su2double totalSensMach;     /*!< \brief Total mach sensitivity coefficient for all the boundaries. */
+  su2double totalSensAoA;      /*!< \brief Total angle of attack sensitivity coefficient for all the boundaries. */
+  su2double totalSensGeo;      /*!< \brief Total shape sensitivity coefficient for all the boundaries. */
+  su2double totalSensPress;    /*!< \brief Total farfield sensitivity to pressure. */
+  su2double totalSensTemp;     /*!< \brief Total farfield sensitivity to temperature. */
+  su2double totalSensBPress;   /*!< \brief Total sensitivity to back pressure. */
+  bool spaceCentered;           /*!< \brief True if space centered scheeme used. */
+  su2double **jacobianAxisymmetric; /*!< \brief Storage for axisymmetric Jacobian. */
+  su2double gamma;                   /*!< \brief Fluid's Gamma constant (ratio of specific heats). */
+  su2double gammaMinusOne;         /*!< \brief Fluids's Gamma - 1.0  . */
+  su2double *flowPrimVarI,          /*!< \brief Store the flow solution at point i. */
+  *flowPrimVarJ;                    /*!< \brief Store the flow solution at point j. */
+  vector<vector<unsigned long>> donorGlobalIndex;  /*!< \brief Value of the donor global index. */
 
   su2double pnorm,
-  Area_Monitored; /*!< \brief Store the total area of the monitored outflow surface (used for normalization in continuous adjoint outflow conditions) */
+  areaMonitored; /*!< \brief Store the total area of the monitored outflow surface (used for normalization in continuous adjoint outflow conditions) */
 
-  su2double ACoeff, ACoeff_inc, ACoeff_old;
-  bool Update_ACoeff;
+  su2double aCoeff, aCoeffInc, aCoeffOld;
+  bool updateACoeff;
 
   CAdjEulerVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
@@ -83,7 +83,7 @@ protected:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetAuxVar_Surface_Gradient(CGeometry *geometry, const CConfig *config);
+  void SetAuxVarSurfaceGradient(CGeometry *geometry, const CConfig *config);
 
 public:
 
@@ -108,65 +108,65 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
-   * \param[in] Iteration - Index of the current iteration.
+   * \param[in] iteration - Index of the current iteration.
    */
-  void SetTime_Step(CGeometry *geometry,
-                    CSolver **solver_container,
+  void SetTimeStep(CGeometry *geometry,
+                    CSolver **solverContainer,
                     CConfig *config,
                     unsigned short iMesh,
-                    unsigned long Iteration) override;
+                    unsigned long iteration) override;
 
   /*!
    * \brief Parallelization of Undivided Laplacian.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void Set_MPI_ActDisk(CSolver **solver_container, CGeometry *geometry, CConfig *config);
+  void SetMPIActDisk(CSolver **solverContainer, CGeometry *geometry, CConfig *config);
 
   /*!
    * \brief Created the force projection vector for adjoint boundary conditions.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetForceProj_Vector(CGeometry *geometry,
-                           CSolver **solver_container,
+  void SetForceProjVector(CGeometry *geometry,
+                           CSolver **solverContainer,
                            CConfig *config) final;
 
   /*!
    * \brief Compute adjoint density at the infinity.
    * \return Value of the adjoint density at the infinity.
    */
-  inline su2double GetPsiRho_Inf(void) const final { return PsiRho_Inf; }
+  inline su2double GetPsiRhoInf(void) const final { return psiRhoInf; }
 
   /*!
    * \brief Compute the adjoint energy at the infinity.
    * \return Value of the adjoint energy at the infinity.
    */
-  inline su2double GetPsiE_Inf(void) const final { return PsiE_Inf; }
+  inline su2double GetPsiEInf(void) const final { return psiEInf; }
 
   /*!
    * \brief Compute Phi (adjoint velocity) at the infinity.
-   * \param[in] val_dim - Index of the adjoint velocity vector.
+   * \param[in] dim - Index of the adjoint velocity vector.
    * \return Value of the adjoint velocity vector at the infinity.
    */
-  inline su2double GetPhi_Inf(unsigned short val_dim) const final { return Phi_Inf[val_dim]; }
+  inline su2double GetPhiInf(unsigned short dim) const final { return phiInf[dim]; }
 
   /*!
    * \brief Compute the spatial integration using a centered scheme for the adjoint equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void Centered_Residual(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics **numerics_container,
+  void CenteredResidual(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics **numericsContainer,
                         CConfig *config,
                         unsigned short iMesh,
                         unsigned short iRKStep) final;
@@ -174,98 +174,98 @@ public:
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Upwind_Residual(CGeometry *geometry,
-                      CSolver **solver_container,
-                      CNumerics **numerics_container,
+  void UpwindResidual(CGeometry *geometry,
+                      CSolver **solverContainer,
+                      CNumerics **numericsContainer,
                       CConfig *config,
                       unsigned short iMesh) final;
 
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Residual(CGeometry *geometry,
-                       CSolver **solver_container,
-                       CNumerics **numerics_container,
+  void SourceResidual(CGeometry *geometry,
+                       CSolver **solverContainer,
+                       CNumerics **numericsContainer,
                        CConfig *config,
                        unsigned short iMesh) override;
 
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Template(CGeometry *geometry,
-                       CSolver **solver_container,
+  void SourceTemplate(CGeometry *geometry,
+                       CSolver **solverContainer,
                        CNumerics *numerics,
                        CConfig *config,
                        unsigned short iMesh) final;
 
   /*!
    * \brief Value of the characteristic variables at the boundaries.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline const su2double* GetDonorAdjVar(unsigned short val_marker, unsigned long val_vertex) const {
-    return DonorAdjVar[val_marker][val_vertex].data();
+  inline const su2double* GetDonorAdjVar(unsigned short marker, unsigned long vertex) const {
+    return donorAdjVar[marker][vertex].data();
   }
 
   /*!
    * \brief Value of the characteristic variables at the boundaries.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline void SetDonorAdjVar(unsigned short val_marker,
-                             unsigned long val_vertex,
-                             unsigned short val_var,
-                             su2double val_value) {
-    DonorAdjVar[val_marker][val_vertex][val_var] = val_value;
+  inline void SetDonorAdjVar(unsigned short marker,
+                             unsigned long vertex,
+                             unsigned short var,
+                             su2double value) {
+    donorAdjVar[marker][vertex][var] = value;
   }
 
   /*!
    * \brief Value of the characteristic variables at the boundaries.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline su2double GetDonorAdjVar(unsigned short val_marker,
-                                  unsigned long val_vertex,
-                                  unsigned short val_var) const {
-    return DonorAdjVar[val_marker][val_vertex][val_var];
+  inline su2double GetDonorAdjVar(unsigned short marker,
+                                  unsigned long vertex,
+                                  unsigned short var) const {
+    return donorAdjVar[marker][vertex][var];
   }
 
   /*!
    * \brief Value of the characteristic global index at the boundaries.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline unsigned long GetDonorGlobalIndex(unsigned short val_marker, unsigned long val_vertex) const final { return DonorGlobalIndex[val_marker][val_vertex]; }
+  inline unsigned long GetDonorGlobalIndex(unsigned short marker, unsigned long vertex) const final { return donorGlobalIndex[marker][vertex]; }
 
   /*!
    * \brief Value of the characteristic global index at the boundaries.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the pressure coefficient.
    */
-  inline void SetDonorGlobalIndex(unsigned short val_marker,
-                                  unsigned long val_vertex,
-                                  unsigned long val_index) final {
-    DonorGlobalIndex[val_marker][val_vertex] = val_index;
+  inline void SetDonorGlobalIndex(unsigned short marker,
+                                  unsigned long vertex,
+                                  unsigned long index) final {
+    donorGlobalIndex[marker][vertex] = index;
   }
 
   /*!
@@ -274,309 +274,309 @@ public:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCentered_Dissipation_Sensor(CGeometry *geometry, CConfig *config);
+  void SetCenteredDissipationSensor(CGeometry *geometry, CConfig *config);
 
   /*!
    * \brief Update the AoA and freestream velocity at the farfield.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - current mesh level for the multigrid.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] output - boolean to determine whether to print output.
    */
-  void SetFarfield_AoA(CGeometry *geometry,
-                       CSolver **solver_container,
+  void SetFarfieldAoA(CGeometry *geometry,
+                       CSolver **solverContainer,
                        CConfig *config,
                        unsigned short iMesh,
-                       bool Output);
+                       bool output);
 
   /*!
    * \brief Impose via the residual the adjoint Euler wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Euler_Wall(CGeometry      *geometry,
-                     CSolver        **solver_container,
-                     CNumerics      *conv_numerics,
-                     CNumerics      *visc_numerics,
+  void BCEulerWall(CGeometry      *geometry,
+                     CSolver        **solverContainer,
+                     CNumerics      *convNumerics,
+                     CNumerics      *viscNumerics,
                      CConfig        *config,
-                     unsigned short val_marker) override;
+                     unsigned short marker) override;
 
   /*!
    * \brief Impose an actuator disk inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_ActDisk_Inlet(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics *conv_numerics,
-                        CNumerics *visc_numerics,
+  void BCActDiskInlet(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics *convNumerics,
+                        CNumerics *viscNumerics,
                         CConfig *config,
-                        unsigned short val_marker) final;
+                        unsigned short marker) final;
 
   /*!
    * \brief Impose an actuator disk outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_ActDisk_Outlet(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics *conv_numerics,
-                        CNumerics *visc_numerics,
+  void BCActDiskOutlet(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics *convNumerics,
+                        CNumerics *viscNumerics,
                         CConfig *config,
-                        unsigned short val_marker) final;
+                        unsigned short marker) final;
 
   /*!
    * \brief Impose an actuator disk inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
-   * \param[in] val_inlet_surface - Boolean for whether val_marker is an inlet
+   * \param[in] marker - Surface marker where the boundary condition is applied.
+   * \param[in] inletSurface - Boolean for whether val_marker is an inlet
    */
-  void BC_ActDisk(CGeometry *geometry,
-                  CSolver **solver_container,
-                  CNumerics *conv_numerics,
-                  CNumerics *visc_numerics,
+  void BCActDisk(CGeometry *geometry,
+                  CSolver **solverContainer,
+                  CNumerics *convNumerics,
+                  CNumerics *viscNumerics,
                   CConfig *config,
-                  unsigned short val_marker,
-                  bool val_inlet_surface) final;
+                  unsigned short marker,
+                  bool inletSurface) final;
 
   /*!
    * \brief Impose via the residual the adjoint symmetry boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Sym_Plane(CGeometry      *geometry,
-                    CSolver        **solver_container,
-                    CNumerics      *conv_numerics,
-                    CNumerics      *visc_numerics,
+  void BCSymPlane(CGeometry      *geometry,
+                    CSolver        **solverContainer,
+                    CNumerics      *convNumerics,
+                    CNumerics      *viscNumerics,
                     CConfig        *config,
-                    unsigned short val_marker) final;
+                    unsigned short marker) final;
 
   /*!
    * \brief Impose the boundary condition to the far field using characteristics.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Far_Field(CGeometry *geometry,
-                    CSolver **solver_container,
-                    CNumerics *conv_numerics,
-                    CNumerics *visc_numerics,
+  void BCFarField(CGeometry *geometry,
+                    CSolver **solverContainer,
+                    CNumerics *convNumerics,
+                    CNumerics *viscNumerics,
                     CConfig *config,
-                    unsigned short val_marker) final;
+                    unsigned short marker) final;
 
   /*!
    * \brief Impose the inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Inlet(CGeometry *geometry,
-                CSolver **solver_container,
-                CNumerics *conv_numerics,
-                CNumerics *visc_numerics,
+  void BCInlet(CGeometry *geometry,
+                CSolver **solverContainer,
+                CNumerics *convNumerics,
+                CNumerics *viscNumerics,
                 CConfig *config,
-                unsigned short val_marker) final;
+                unsigned short marker) final;
 
 
   /*!
    * \brief Impose the supersonic inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Supersonic_Inlet(CGeometry *geometry,
-                           CSolver **solver_container,
-                           CNumerics *conv_numerics,
-                           CNumerics *visc_numerics,
+  void BCSupersonicInlet(CGeometry *geometry,
+                           CSolver **solverContainer,
+                           CNumerics *convNumerics,
+                           CNumerics *viscNumerics,
                            CConfig *config,
-                           unsigned short val_marker) final;
+                           unsigned short marker) final;
 
   /*!
    * \brief Impose the supersonic outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Supersonic_Outlet(CGeometry *geometry,
-                            CSolver **solver_container,
-                            CNumerics *conv_numerics,
-                            CNumerics *visc_numerics,
+  void BCSupersonicOutlet(CGeometry *geometry,
+                            CSolver **solverContainer,
+                            CNumerics *convNumerics,
+                            CNumerics *viscNumerics,
                             CConfig *config,
-                            unsigned short val_marker) final;
+                            unsigned short marker) final;
 
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Outlet(CGeometry *geometry,
-                 CSolver **solver_container,
-                 CNumerics *conv_numerics,
-                 CNumerics *visc_numerics,
+  void BCOutlet(CGeometry *geometry,
+                 CSolver **solverContainer,
+                 CNumerics *convNumerics,
+                 CNumerics *viscNumerics,
                  CConfig *config,
-                 unsigned short val_marker) final;
+                 unsigned short marker) final;
 
 
   /*!
    * \brief Impose the engine inflow adjoint boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Engine_Inflow(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics *conv_numerics,
-                        CNumerics *visc_numerics,
+  void BCEngineInflow(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics *convNumerics,
+                        CNumerics *viscNumerics,
                         CConfig *config,
-                        unsigned short val_marker) final;
+                        unsigned short marker) final;
 
   /*!
    * \brief Impose the engine exhaust boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Engine_Exhaust(CGeometry *geometry,
-                         CSolver **solver_container,
-                         CNumerics *conv_numerics,
-                         CNumerics *visc_numerics,
+  void BCEngineExhaust(CGeometry *geometry,
+                         CSolver **solverContainer,
+                         CNumerics *convNumerics,
+                         CNumerics *viscNumerics,
                          CConfig *config,
-                         unsigned short val_marker) final;
+                         unsigned short marker) final;
 
   /*!
    * \brief Update the solution using a Runge-Kutta strategy.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ExplicitRK_Iteration(CGeometry *geometry,
-                            CSolver **solver_container,
+  void ExplicitRKIteration(CGeometry *geometry,
+                            CSolver **solverContainer,
                             CConfig *config,
                             unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using a explicit Euler scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExplicitEuler_Iteration(CGeometry *geometry,
-                               CSolver **solver_container,
+  void ExplicitEulerIteration(CGeometry *geometry,
+                               CSolver **solverContainer,
                                CConfig *config) final;
 
   /*!
    * \brief Update the solution using an implicit solver.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ImplicitEuler_Iteration(CGeometry *geometry,
-                               CSolver **solver_container,
+  void ImplicitEulerIteration(CGeometry *geometry,
+                               CSolver **solverContainer,
                                CConfig *config) final;
 
   /*!
    * \brief Initialize the residual vectors.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
   void Preprocessing(CGeometry *geometry,
-                     CSolver **solver_container,
+                     CSolver **solverContainer,
                      CConfig *config,
                      unsigned short iMesh,
                      unsigned short iRKStep,
-                     unsigned short RunTime_EqSystem,
-                     bool Output) override;
+                     unsigned short runTimeEqSystem,
+                     bool output) override;
 
   /*!
    * \brief Compute the inviscid sensitivity of the functional.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void Inviscid_Sensitivity(CGeometry *geometry,
-                            CSolver **solver_container,
+  void InviscidSensitivity(CGeometry *geometry,
+                            CSolver **solverContainer,
                             CNumerics *numerics,
                             CConfig *config) final;
 
   /*!
    * \brief Smooth the inviscid sensitivity of the functional.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void Smooth_Sensitivity(CGeometry *geometry,
-                          CSolver **solver_container,
+  void SmoothSensitivity(CGeometry *geometry,
+                          CSolver **solverContainer,
                           CNumerics *numerics,
                           CConfig *config) final;
 
   /*!
    * \brief Get the shape sensitivity coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
    * \return Value of the sensitivity coefficient.
    */
-  inline su2double GetCSensitivity(unsigned short val_marker,
-                                   unsigned long val_vertex) const final{
-    return CSensitivity[val_marker][val_vertex];
+  inline su2double GetCSensitivity(unsigned short marker,
+                                   unsigned long vertex) const final{
+    return cSensitivity[marker][vertex];
   }
 
   /*!
    * \brief Set the shape sensitivity coefficient.
-   * \param[in] val_marker - Surface marker where the coefficient is computed.
-   * \param[in] val_vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
-   * \param[in] val_sensitivity - Value of the sensitivity coefficient.
+   * \param[in] marker - Surface marker where the coefficient is computed.
+   * \param[in] vertex - Vertex of the marker <i>val_marker</i> where the coefficient is evaluated.
+   * \param[in] sensitivity - Value of the sensitivity coefficient.
    */
-  inline void SetCSensitivity(unsigned short val_marker,
-                              unsigned long val_vertex,
-                              su2double val_sensitivity) final {
-    CSensitivity[val_marker][val_vertex] = val_sensitivity;
+  inline void SetCSensitivity(unsigned short marker,
+                              unsigned long vertex,
+                              su2double sensitivity) final {
+    cSensitivity[marker][vertex] = sensitivity;
   }
 
   /*!
@@ -584,35 +584,35 @@ public:
    * \return Value of the geometrical sensitivity coefficient
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_Geo() const final { return Total_Sens_Geo; }
+  inline su2double GetTotalSensGeo() const final { return totalSensGeo; }
 
   /*!
    * \brief Set the total Mach number sensitivity coefficient.
    * \return Value of the Mach sensitivity coefficient
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_Mach() const final { return Total_Sens_Mach; }
+  inline su2double GetTotalSensMach() const final { return totalSensMach; }
 
   /*!
    * \brief Set the total angle of attack sensitivity coefficient.
    * \return Value of the angle of attack sensitivity coefficient
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_AoA() const final { return Total_Sens_AoA; }
+  inline su2double GetTotalSensAoA() const final { return totalSensAoA; }
 
   /*!
    * \brief Set the total farfield pressure sensitivity coefficient.
    * \return Value of the farfield pressure sensitivity coefficient
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_Press() const final { return Total_Sens_Press; }
+  inline su2double GetTotalSensPress() const final { return totalSensPress; }
 
   /*!
    * \brief Set the total farfield temperature sensitivity coefficient.
    * \return Value of the farfield temperature sensitivity coefficient
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_Temp() const final { return Total_Sens_Temp; }
+  inline su2double GetTotalSensTemp() const final { return totalSensTemp; }
 
   /*!
    * \author H. Kline
@@ -620,48 +620,48 @@ public:
    * \return Value of the Back sensitivity coefficient
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_BPress() const final { return Total_Sens_BPress; }
+  inline su2double GetTotalSensBPress() const final { return totalSensBPress; }
 
   /*!
    * \brief Set the total residual adding the term that comes from the Dual Time Strategy.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SetResidual_DualTime(CGeometry *geometry,
-                            CSolver **solver_container,
+  void SetResidualDualTime(CGeometry *geometry,
+                            CSolver **solverContainer,
                             CConfig *config,
                             unsigned short iRKStep,
                             unsigned short iMesh,
-                            unsigned short RunTime_EqSystem) final;
+                            unsigned short runTimeEqSystem) final;
 
   /*!
    * \brief Set the initial condition for the Euler Equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container with all the solutions.
+   * \param[in] solverContainer - Container with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - External iteration.
    */
   void SetInitialCondition(CGeometry **geometry,
-                           CSolver ***solver_container,
+                           CSolver ***solverContainer,
                            CConfig *config,
-                           unsigned long TimeIter) final;
+                           unsigned long timeIter) final;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) final;
+                   int iter,
+                   bool updateGeo) final;
 
 };

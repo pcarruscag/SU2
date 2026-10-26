@@ -35,8 +35,8 @@
 class CIsoparametric final : public CInterpolator {
  private:
   /*--- Statistics. ---*/
-  su2double MaxDistance = 0.0, ErrorRate = 0.0;
-  unsigned long ErrorCounter = 0;
+  su2double maxDistance = 0.0, errorRate = 0.0;
+  unsigned long errorCounter = 0;
 
   /*! \brief Helper struct to store information about candidate donor elements. */
   struct DonorInfo {
@@ -57,8 +57,7 @@ class CIsoparametric final : public CInterpolator {
    * \param[in] iZone - index of the donor zone.
    * \param[in] jZone - index of the target zone.
    */
-  CIsoparametric(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone,
-                 unsigned int jZone);
+  CIsoparametric(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
 
   /*!
    * \brief Set up transfer matrix defining relation between two meshes
@@ -74,28 +73,28 @@ class CIsoparametric final : public CInterpolator {
  private:
   /*!
    * \brief Compute the isoparametric interpolation coefficients for a 2D line element.
-   * \param[in] X - Coordinate matrix defining the line.
+   * \param[in] x - Coordinate matrix defining the line.
    * \param[in] xj - Coordinates of the target point.
    * \param[out] isoparams - Isoparametric coefficients.
    * \return 0 on success, 1 if xj is too far outside element bounds.
    */
-  static int LineIsoparameters(const su2double X[][3], const su2double* xj, su2double* isoparams);
+  static int LineIsoparameters(const su2double x[][3], const su2double* xj, su2double* isoparams);
 
   /*!
    * \brief Compute the isoparametric interpolation coefficients for a 3D triangle element.
-   * \param[in] X - Coordinate matrix defining the triangle.
+   * \param[in] x - Coordinate matrix defining the triangle.
    * \param[in] xj - Coordinates of the target point.
    * \param[out] isoparams - Isoparametric coefficients.
    * \return 0 on success, 1 if xj is too far outside element bounds.
    */
-  static int TriangleIsoparameters(const su2double X[][3], const su2double* xj, su2double* isoparams);
+  static int TriangleIsoparameters(const su2double x[][3], const su2double* xj, su2double* isoparams);
 
   /*!
    * \brief Compute the isoparametric interpolation coefficients for a 3D quadrilateral element.
-   * \param[in] X - Coordinate matrix defining the quadrilateral.
+   * \param[in] x - Coordinate matrix defining the quadrilateral.
    * \param[in] xj - Coordinates of the target point.
    * \param[out] isoparams - Isoparametric coefficients.
    * \return 0 on success, 1 if xj is too far outside element bounds.
    */
-  static int QuadrilateralIsoparameters(const su2double X[][3], const su2double* xj, su2double* isoparams);
+  static int QuadrilateralIsoparameters(const su2double x[][3], const su2double* xj, su2double* isoparams);
 };

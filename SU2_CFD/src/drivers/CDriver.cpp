@@ -92,13 +92,13 @@
 
 #include <cfenv>
 
-CDriver::CDriver(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator, bool dummy_geo) :
-CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), fem_solver(false), dry_run(dummy_geo) {
+CDriver::CDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator, bool dummyGeo) :
+CDriverBase(confFile, valNZone, mpiCommunicator), stopCalc(false), fsi(false), femSolver(false), dryRun(dummyGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Start timer to track preprocessing for benchmarking. ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
   /*--- Initialize containers with null --- */
 
@@ -106,46 +106,46 @@ CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), 
 
   /*--- Preprocessing of the config files. ---*/
 
-  PreprocessInput(config_container, driver_config);
+  PreprocessInput(configContainer, driverConfig);
 
   /*--- Retrieve dimension from mesh file ---*/
 
-  nDim = CConfig::GetnDim(config_container[ZONE_0]->GetMesh_FileName(),
-                          config_container[ZONE_0]->GetMesh_FileFormat());
+  nDim = CConfig::GetnDim(configContainer[ZONE_0]->GetMeshFileName(),
+                          configContainer[ZONE_0]->GetMeshFileFormat());
 
   /*--- Output preprocessing ---*/
 
-  PreprocessOutput(config_container, driver_config, output_container, driver_output);
+  PreprocessOutput(configContainer, driverConfig, outputContainer, driverOutput);
 
 
   for (iZone = 0; iZone < nZone; iZone++) {
 
     /*--- Read the number of instances for each zone ---*/
 
-    nInst[iZone] = config_container[iZone]->GetnTimeInstances();
+    nInst[iZone] = configContainer[iZone]->GetnTimeInstances();
 
-    geometry_container[iZone]    = new CGeometry**    [nInst[iZone]] ();
-    iteration_container[iZone]   = new CIteration*    [nInst[iZone]] ();
-    solver_container[iZone]      = new CSolver***     [nInst[iZone]] ();
-    integration_container[iZone] = new CIntegration** [nInst[iZone]] ();
-    numerics_container[iZone]    = new CNumerics****  [nInst[iZone]] ();
-    grid_movement[iZone]         = new CVolumetricMovement* [nInst[iZone]] ();
+    geometryContainer[iZone]    = new CGeometry**    [nInst[iZone]] ();
+    iterationContainer[iZone]   = new CIteration*    [nInst[iZone]] ();
+    solverContainer[iZone]      = new CSolver***     [nInst[iZone]] ();
+    integrationContainer[iZone] = new CIntegration** [nInst[iZone]] ();
+    numericsContainer[iZone]    = new CNumerics****  [nInst[iZone]] ();
+    gridMovement[iZone]         = new CVolumetricMovement* [nInst[iZone]] ();
 
     /*--- Allocate transfer and interpolation container --- */
 
-    interface_container[iZone]    = new CInterface*[nZone] ();
-    interpolator_container[iZone].resize(nZone);
+    interfaceContainer[iZone]    = new CInterface*[nZone] ();
+    interpolatorContainer[iZone].resize(nZone);
 
     for (iInst = 0; iInst < nInst[iZone]; iInst++) {
 
-      config_container[iZone]->SetiInst(iInst);
+      configContainer[iZone]->SetiInst(iInst);
 
       /*--- Preprocessing of the geometry for all zones. In this routine, the edge-
        based data structure is constructed, i.e. node and cell neighbors are
        identified and linked, face areas and volumes of the dual mesh cells are
        computed, and the multigrid levels are created using an agglomeration procedure. ---*/
 
-      InitializeGeometry(config_container[iZone], geometry_container[iZone][iInst], dry_run);
+      InitializeGeometry(configContainer[iZone], geometryContainer[iZone][iInst], dryRun);
 
     }
   }
@@ -155,7 +155,7 @@ CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), 
   if (rank == MASTER_NODE)
     cout << "Computing wall distances." << endl;
 
-  CGeometry::ComputeWallDistance(config_container, geometry_container);
+  CGeometry::ComputeWallDistance(configContainer, geometryContainer);
 
   for (iZone = 0; iZone < nZone; iZone++) {
 
@@ -168,7 +168,7 @@ CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), 
        fluxes, loops over the nodes to compute source terms, and routines for
        imposing various boundary condition type for the PDE. ---*/
 
-      InitializeSolver(config_container[iZone], geometry_container[iZone][iInst], solver_container[iZone][iInst]);
+      InitializeSolver(configContainer[iZone], geometryContainer[iZone][iInst], solverContainer[iZone][iInst]);
 
       /*--- Definition of the numerical method class:
        numerics_container[#ZONES][#INSTANCES][#MG_GRIDS][#EQ_SYSTEMS][#EQ_TERMS].
@@ -177,8 +177,8 @@ CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), 
        data structure (centered, upwind, galerkin), as well as any source terms
        (piecewise constant reconstruction) evaluated in each dual mesh volume. ---*/
 
-      InitializeNumerics(config_container[iZone], geometry_container[iZone][iInst],
-                             solver_container[iZone][iInst], numerics_container[iZone][iInst]);
+      InitializeNumerics(configContainer[iZone], geometryContainer[iZone][iInst],
+                             solverContainer[iZone][iInst], numericsContainer[iZone][iInst]);
 
       /*--- Definition of the integration class: integration_container[#ZONES][#INSTANCES][#EQ_SYSTEMS].
        The integration class orchestrates the execution of the spatial integration
@@ -186,39 +186,39 @@ CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), 
        the residual at each node, R(U) and then integrates the equations to a
        steady state or time-accurately. ---*/
 
-      InitializeIntegration(config_container[iZone], solver_container[iZone][iInst][MESH_0],
-                                integration_container[iZone][iInst]);
+      InitializeIntegration(configContainer[iZone], solverContainer[iZone][iInst][MESH_0],
+                                integrationContainer[iZone][iInst]);
 
       /*--- Instantiate the type of physics iteration to be executed within each zone. For
        example, one can execute the same physics across multiple zones (mixing plane),
        different physics in different zones (fluid-structure interaction), or couple multiple
        systems tightly within a single zone by creating a new iteration class (e.g., RANS). ---*/
 
-      PreprocessIteration(config_container[iZone], iteration_container[iZone][iInst]);
+      PreprocessIteration(configContainer[iZone], iterationContainer[iZone][iInst]);
 
       /*--- Dynamic mesh processing.  ---*/
 
-      PreprocessDynamicMesh(config_container[iZone], geometry_container[iZone][iInst], solver_container[iZone][iInst],
-                                iteration_container[iZone][iInst], grid_movement[iZone][iInst], surface_movement[iZone]);
+      PreprocessDynamicMesh(configContainer[iZone], geometryContainer[iZone][iInst], solverContainer[iZone][iInst],
+                                iterationContainer[iZone][iInst], gridMovement[iZone][iInst], surfaceMovement[iZone]);
 
       /*--- Static mesh processing.  ---*/
 
-      PreprocessStaticMesh(config_container[iZone], geometry_container[iZone][iInst]);
+      PreprocessStaticMesh(configContainer[iZone], geometryContainer[iZone][iInst]);
 
     }
 
   }
 
   /*! --- Compute the wall distance again to correctly compute the derivatives if we are running direct diff mode --- */
-  if (driver_config->GetDirectDiff() == D_DESIGN){
-    CGeometry::ComputeWallDistance(config_container, geometry_container);
+  if (driverConfig->GetDirectDiff() == D_DESIGN){
+    CGeometry::ComputeWallDistance(configContainer, geometryContainer);
   }
 
-  if (config_container[ZONE_0]->GetBoolTurbomachinery()){
+  if (configContainer[ZONE_0]->GetBoolTurbomachinery()){
     if (rank == MASTER_NODE)
       cout << endl <<"---------------------- Turbo-Vertex Preprocessing ---------------------" << endl;
 
-    PreprocessTurboVertex(config_container, geometry_container, solver_container, interface_container, iteration_container, dummy_geo);
+    PreprocessTurboVertex(configContainer, geometryContainer, solverContainer, interfaceContainer, iterationContainer, dummyGeo);
   }
 
   /*--- Definition of the interface and transfer conditions between different zones. ---*/
@@ -227,64 +227,64 @@ CDriverBase(confFile, val_nZone, MPICommunicator), StopCalc(false), fsi(false), 
     if (rank == MASTER_NODE)
       cout << endl <<"------------------- Multizone Interface Preprocessing -------------------" << endl;
 
-    InitializeInterface(config_container, solver_container, geometry_container,
-                          interface_types, interface_container, interpolator_container);
+    InitializeInterface(configContainer, solverContainer, geometryContainer,
+                          interfaceTypes, interfaceContainer, interpolatorContainer);
   }
 
   if (fsi) {
     for (iZone = 0; iZone < nZone; iZone++) {
       for (iInst = 0; iInst < nInst[iZone]; iInst++){
-        RestartSolver(solver_container[iZone][iInst], geometry_container[iZone][iInst],
-                       config_container[iZone], true);
+        RestartSolver(solverContainer[iZone][iInst], geometryContainer[iZone][iInst],
+                       configContainer[iZone], true);
       }
     }
   }
 
-  if (config_container[ZONE_0]->GetBoolTurbomachinery()){
+  if (configContainer[ZONE_0]->GetBoolTurbomachinery()){
     if (rank == MASTER_NODE)
       cout << endl <<"---------------------- Turbomachinery Preprocessing ---------------------" << endl;
 
-    PreprocessTurbomachinery(config_container, geometry_container, solver_container, interface_container, iteration_container, dummy_geo);
+    PreprocessTurbomachinery(configContainer, geometryContainer, solverContainer, interfaceContainer, iterationContainer, dummyGeo);
   }
 
-  PreprocessPythonInterface(config_container, geometry_container, solver_container);
+  PreprocessPythonInterface(configContainer, geometryContainer, solverContainer);
 
 
   /*--- Preprocessing time is reported now, but not included in the next compute portion. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
   /*--- Compute/print the total time for performance benchmarking. ---*/
 
-  UsedTime = StopTime-StartTime;
-  UsedTimePreproc    = UsedTime;
-  UsedTimeCompute    = 0.0;
-  UsedTimeOutput     = 0.0;
-  IterCount          = 0;
-  OutputCount        = 0;
-  MDOFs              = 0.0;
-  MDOFsDomain        = 0.0;
-  Mpoints            = 0.0;
-  MpointsDomain      = 0.0;
+  usedTime = stopTime-startTime;
+  usedTimePreproc    = usedTime;
+  usedTimeCompute    = 0.0;
+  usedTimeOutput     = 0.0;
+  iterCount          = 0;
+  outputCount        = 0;
+  mdoFs              = 0.0;
+  mdoFsDomain        = 0.0;
+  mpoints            = 0.0;
+  mpointsDomain      = 0.0;
   for (iZone = 0; iZone < nZone; iZone++) {
-    Mpoints       += geometry_container[iZone][INST_0][MESH_0]->GetGlobal_nPoint()/(1.0e6);
-    MpointsDomain += geometry_container[iZone][INST_0][MESH_0]->GetGlobal_nPointDomain()/(1.0e6);
-    MDOFs         += DOFsPerPoint*geometry_container[iZone][INST_0][MESH_0]->GetGlobal_nPoint()/(1.0e6);
-    MDOFsDomain   += DOFsPerPoint*geometry_container[iZone][INST_0][MESH_0]->GetGlobal_nPointDomain()/(1.0e6);
+    mpoints       += geometryContainer[iZone][INST_0][MESH_0]->GetGlobalNPoint()/(1.0e6);
+    mpointsDomain += geometryContainer[iZone][INST_0][MESH_0]->GetGlobalNPointDomain()/(1.0e6);
+    mdoFs         += doFsPerPoint*geometryContainer[iZone][INST_0][MESH_0]->GetGlobalNPoint()/(1.0e6);
+    mdoFsDomain   += doFsPerPoint*geometryContainer[iZone][INST_0][MESH_0]->GetGlobalNPointDomain()/(1.0e6);
   }
 
   /*--- Reset timer for compute/output performance benchmarking. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
   /*--- Compute/print the total time for performance benchmarking. ---*/
 
-  UsedTime = StopTime-StartTime;
-  UsedTimePreproc = UsedTime;
+  usedTime = stopTime-startTime;
+  usedTimePreproc = usedTime;
 
   /*--- Reset timer for compute performance benchmarking. ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
 }
 
@@ -296,40 +296,40 @@ void CDriver::InitializeContainers(){
    hierarchy over all zones, multigrid levels, equation sets, and equation
    terms as described in the comments below. ---*/
 
-  iteration_container            = nullptr;
-  output_container               = nullptr;
-  integration_container          = nullptr;
-  geometry_container             = nullptr;
-  solver_container               = nullptr;
-  numerics_container             = nullptr;
-  config_container               = nullptr;
-  surface_movement               = nullptr;
-  grid_movement                  = nullptr;
-  FFDBox                         = nullptr;
-  interface_container            = nullptr;
+  iterationContainer            = nullptr;
+  outputContainer               = nullptr;
+  integrationContainer          = nullptr;
+  geometryContainer             = nullptr;
+  solverContainer               = nullptr;
+  numericsContainer             = nullptr;
+  configContainer               = nullptr;
+  surfaceMovement               = nullptr;
+  gridMovement                  = nullptr;
+  ffdBox                         = nullptr;
+  interfaceContainer            = nullptr;
   nInst                          = nullptr;
 
   /*--- Definition and of the containers for all possible zones. ---*/
 
-  iteration_container            = new CIteration**[nZone] ();
-  solver_container               = new CSolver****[nZone] ();
-  integration_container          = new CIntegration***[nZone] ();
-  numerics_container             = new CNumerics*****[nZone] ();
-  config_container               = new CConfig*[nZone] ();
-  geometry_container             = new CGeometry***[nZone] ();
-  surface_movement               = new CSurfaceMovement*[nZone] ();
-  grid_movement                  = new CVolumetricMovement**[nZone] ();
-  FFDBox                         = new CFreeFormDefBox**[nZone] ();
-  interpolator_container.resize(nZone);
-  interface_container            = new CInterface**[nZone] ();
-  interface_types                = new unsigned short*[nZone] ();
-  output_container               = new COutput*[nZone] ();
+  iterationContainer            = new CIteration**[nZone] ();
+  solverContainer               = new CSolver****[nZone] ();
+  integrationContainer          = new CIntegration***[nZone] ();
+  numericsContainer             = new CNumerics*****[nZone] ();
+  configContainer               = new CConfig*[nZone] ();
+  geometryContainer             = new CGeometry***[nZone] ();
+  surfaceMovement               = new CSurfaceMovement*[nZone] ();
+  gridMovement                  = new CVolumetricMovement**[nZone] ();
+  ffdBox                         = new CFreeFormDefBox**[nZone] ();
+  interpolatorContainer.resize(nZone);
+  interfaceContainer            = new CInterface**[nZone] ();
+  interfaceTypes                = new unsigned short*[nZone] ();
+  outputContainer               = new COutput*[nZone] ();
   nInst                          = new unsigned short[nZone] ();
-  driver_config                  = nullptr;
-  driver_output                  = nullptr;
+  driverConfig                  = nullptr;
+  driverOutput                  = nullptr;
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    interface_types[iZone] = new unsigned short[nZone];
+    interfaceTypes[iZone] = new unsigned short[nZone];
     nInst[iZone] = 1;
   }
 }
@@ -338,7 +338,7 @@ void CDriver::InitializeContainers(){
 void CDriver::Finalize() {
   SU2_ZONE_SCOPED
 
-  const bool wrt_perf = config_container[ZONE_0]->GetWrt_Performance();
+  const bool wrtPerf = configContainer[ZONE_0]->GetWrtPerformance();
 
     /*--- Output some information to the console. ---*/
 
@@ -346,10 +346,10 @@ void CDriver::Finalize() {
 
     /*--- Print out the number of non-physical points and reconstructions ---*/
 
-    if (config_container[ZONE_0]->GetNonphysical_Points() > 0)
-      cout << "Warning: there are " << config_container[ZONE_0]->GetNonphysical_Points() << " non-physical points in the solution." << endl;
-    if (config_container[ZONE_0]->GetNonphysical_Reconstr() > 0)
-      cout << "Warning: " << config_container[ZONE_0]->GetNonphysical_Reconstr() << " reconstructed states for upwinding are non-physical." << endl;
+    if (configContainer[ZONE_0]->GetNonphysicalPoints() > 0)
+      cout << "Warning: there are " << configContainer[ZONE_0]->GetNonphysicalPoints() << " non-physical points in the solution." << endl;
+    if (configContainer[ZONE_0]->GetNonphysicalReconstr() > 0)
+      cout << "Warning: " << configContainer[ZONE_0]->GetNonphysicalReconstr() << " reconstructed states for upwinding are non-physical." << endl;
   }
 
   if (rank == MASTER_NODE)
@@ -357,107 +357,107 @@ void CDriver::Finalize() {
 
   for (iZone = 0; iZone < nZone; iZone++) {
     for (iInst = 0; iInst < nInst[iZone]; iInst++){
-      FinalizeNumerics(numerics_container[iZone], solver_container[iZone][iInst],
-          geometry_container[iZone][iInst], config_container[iZone], iInst);
+      FinalizeNumerics(numericsContainer[iZone], solverContainer[iZone][iInst],
+          geometryContainer[iZone][iInst], configContainer[iZone], iInst);
     }
-    delete [] numerics_container[iZone];
+    delete [] numericsContainer[iZone];
   }
-  delete [] numerics_container;
+  delete [] numericsContainer;
   if (rank == MASTER_NODE) cout << "Deleted CNumerics container." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
     for (iInst = 0; iInst < nInst[iZone]; iInst++){
-      FinalizeIntegration(integration_container[iZone],
-          geometry_container[iZone][iInst],
-          config_container[iZone],
+      FinalizeIntegration(integrationContainer[iZone],
+          geometryContainer[iZone][iInst],
+          configContainer[iZone],
           iInst);
     }
-    delete [] integration_container[iZone];
+    delete [] integrationContainer[iZone];
   }
-  delete [] integration_container;
+  delete [] integrationContainer;
   if (rank == MASTER_NODE) cout << "Deleted CIntegration container." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
     for (iInst = 0; iInst < nInst[iZone]; iInst++){
-      FinalizeSolver(solver_container[iZone],
-          geometry_container[iZone][iInst],
-          config_container[iZone],
+      FinalizeSolver(solverContainer[iZone],
+          geometryContainer[iZone][iInst],
+          configContainer[iZone],
           iInst);
     }
-    delete [] solver_container[iZone];
+    delete [] solverContainer[iZone];
   }
-  delete [] solver_container;
+  delete [] solverContainer;
   if (rank == MASTER_NODE) cout << "Deleted CSolver container." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
     for (iInst = 0; iInst < nInst[iZone]; iInst++)
-      delete iteration_container[iZone][iInst];
-    delete [] iteration_container[iZone];
+      delete iterationContainer[iZone][iInst];
+    delete [] iterationContainer[iZone];
   }
-  delete [] iteration_container;
+  delete [] iterationContainer;
   if (rank == MASTER_NODE) cout << "Deleted CIteration container." << endl;
 
-  if (interface_container != nullptr) {
+  if (interfaceContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (interface_container[iZone] != nullptr) {
+      if (interfaceContainer[iZone] != nullptr) {
         for (unsigned short jZone = 0; jZone < nZone; jZone++)
-          delete interface_container[iZone][jZone];
-        delete [] interface_container[iZone];
+          delete interfaceContainer[iZone][jZone];
+        delete [] interfaceContainer[iZone];
       }
     }
-    delete [] interface_container;
+    delete [] interfaceContainer;
     if (rank == MASTER_NODE) cout << "Deleted CInterface container." << endl;
 
-    if (interface_types != nullptr) {
+    if (interfaceTypes != nullptr) {
       for (iZone = 0; iZone < nZone; iZone++)
-        delete [] interface_types[iZone];
-      delete [] interface_types;
+        delete [] interfaceTypes[iZone];
+      delete [] interfaceTypes;
     }
   }
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    if (geometry_container[iZone] != nullptr) {
+    if (geometryContainer[iZone] != nullptr) {
       for (iInst = 0; iInst < nInst[iZone]; iInst++){
-        for (unsigned short iMGlevel = 0; iMGlevel < config_container[iZone]->GetnMGLevels()+1; iMGlevel++)
-          delete geometry_container[iZone][iInst][iMGlevel];
-        delete [] geometry_container[iZone][iInst];
+        for (unsigned short iMGlevel = 0; iMGlevel < configContainer[iZone]->GetnMGLevels()+1; iMGlevel++)
+          delete geometryContainer[iZone][iInst][iMGlevel];
+        delete [] geometryContainer[iZone][iInst];
       }
-      delete [] geometry_container[iZone];
+      delete [] geometryContainer[iZone];
     }
   }
-  delete [] geometry_container;
+  delete [] geometryContainer;
   if (rank == MASTER_NODE) cout << "Deleted CGeometry container." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    delete [] FFDBox[iZone];
+    delete [] ffdBox[iZone];
   }
-  delete [] FFDBox;
+  delete [] ffdBox;
   if (rank == MASTER_NODE) cout << "Deleted CFreeFormDefBox class." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    delete surface_movement[iZone];
+    delete surfaceMovement[iZone];
   }
-  delete [] surface_movement;
+  delete [] surfaceMovement;
   if (rank == MASTER_NODE) cout << "Deleted CSurfaceMovement class." << endl;
 
   for (iZone = 0; iZone < nZone; iZone++) {
     for (iInst = 0; iInst < nInst[iZone]; iInst++)
-      delete grid_movement[iZone][iInst];
-    delete [] grid_movement[iZone];
+      delete gridMovement[iZone][iInst];
+    delete [] gridMovement[iZone];
   }
-  delete [] grid_movement;
+  delete [] gridMovement;
   if (rank == MASTER_NODE) cout << "Deleted CVolumetricMovement class." << endl;
 
   /*--- Output profiling information ---*/
-  config_container[ZONE_0]->GEMMProfilingCSV();
+  configContainer[ZONE_0]->GEMMProfilingCSV();
 
   /*--- Deallocate config container ---*/
-  if (config_container!= nullptr) {
+  if (configContainer!= nullptr) {
     for (iZone = 0; iZone < nZone; iZone++)
-      delete config_container[iZone];
-    delete [] config_container;
+      delete configContainer[iZone];
+    delete [] configContainer;
   }
-  delete driver_config;
+  delete driverConfig;
   if (rank == MASTER_NODE) cout << "Deleted CConfig container." << endl;
 
   delete [] nInst;
@@ -465,13 +465,13 @@ void CDriver::Finalize() {
 
   /*--- Deallocate output container ---*/
 
-  if (output_container!= nullptr) {
+  if (outputContainer!= nullptr) {
     for (iZone = 0; iZone < nZone; iZone++)
-      delete output_container[iZone];
-    delete [] output_container;
+      delete outputContainer[iZone];
+    delete [] outputContainer;
   }
 
-  delete driver_output;
+  delete driverOutput;
 
   if (rank == MASTER_NODE) cout << "Deleted COutput class." << endl;
 
@@ -480,47 +480,47 @@ void CDriver::Finalize() {
 
   /*--- Stop the timer and output the final performance summary. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
-  UsedTime = StopTime-StartTime;
-  UsedTimeCompute += UsedTime;
+  usedTime = stopTime-startTime;
+  usedTimeCompute += usedTime;
 
-  if ((rank == MASTER_NODE) && (wrt_perf)) {
-    su2double TotalTime = UsedTimePreproc + UsedTimeCompute + UsedTimeOutput;
+  if ((rank == MASTER_NODE) && (wrtPerf)) {
+    su2double totalTime = usedTimePreproc + usedTimeCompute + usedTimeOutput;
     cout.precision(6);
     cout << endl << endl <<"-------------------------- Performance Summary --------------------------" << endl;
     cout << "Simulation totals:" << endl;
-    cout << setw(25) << "Wall-clock time (hrs):" << setw(12) << (TotalTime)/(60.0*60.0) << " | ";
-    cout << setw(20) << "Core-hrs:" << setw(12) << size*TotalTime/(60.0*60.0) << endl;
+    cout << setw(25) << "Wall-clock time (hrs):" << setw(12) << (totalTime)/(60.0*60.0) << " | ";
+    cout << setw(20) << "Core-hrs:" << setw(12) << size*totalTime/(60.0*60.0) << endl;
     cout << setw(25) << "Cores:" << setw(12) << size << " | ";
-    cout << setw(20) << "DOFs/point:" << setw(12) << DOFsPerPoint << endl;
-    cout << setw(25) << "Points/core:" << setw(12) << 1.0e6*MpointsDomain/size << " | ";
-    cout << setw(20) << "Ghost points/core:" << setw(12) << 1.0e6*(Mpoints-MpointsDomain)/size << endl;
-    cout << setw(25) << "Ghost/Owned Point Ratio:" << setw(12) << (Mpoints-MpointsDomain)/MpointsDomain << " | " << endl;
+    cout << setw(20) << "DOFs/point:" << setw(12) << doFsPerPoint << endl;
+    cout << setw(25) << "Points/core:" << setw(12) << 1.0e6*mpointsDomain/size << " | ";
+    cout << setw(20) << "Ghost points/core:" << setw(12) << 1.0e6*(mpoints-mpointsDomain)/size << endl;
+    cout << setw(25) << "Ghost/Owned Point Ratio:" << setw(12) << (mpoints-mpointsDomain)/mpointsDomain << " | " << endl;
     cout << endl;
     cout << "Preprocessing phase:" << endl;
-    cout << setw(25) << "Preproc. Time (s):"  << setw(12)<< UsedTimePreproc << " | ";
-    cout << setw(20) << "Preproc. Time (%):" << setw(12)<< ((UsedTimePreproc * 100.0) / (TotalTime)) << endl;
+    cout << setw(25) << "Preproc. Time (s):"  << setw(12)<< usedTimePreproc << " | ";
+    cout << setw(20) << "Preproc. Time (%):" << setw(12)<< ((usedTimePreproc * 100.0) / (totalTime)) << endl;
     cout << endl;
     cout << "Compute phase:" << endl;
-    cout << setw(25) << "Compute Time (s):"  << setw(12)<< UsedTimeCompute << " | ";
-    cout << setw(20) << "Compute Time (%):" << setw(12)<< ((UsedTimeCompute * 100.0) / (TotalTime)) << endl;
-    cout << setw(25) << "Iteration count:"  << setw(12)<< IterCount << " | ";
-    if (IterCount != 0) {
-      cout << setw(20) << "Avg. s/iter:" << setw(12)<< UsedTimeCompute/IterCount << endl;
-      cout << setw(25) << "Core-s/iter/Mpoints:" << setw(12)<< size*UsedTimeCompute/IterCount/Mpoints << " | ";
-      cout << setw(20) << "Mpoints/s:" << setw(12)<< Mpoints*IterCount/UsedTimeCompute << endl;
+    cout << setw(25) << "Compute Time (s):"  << setw(12)<< usedTimeCompute << " | ";
+    cout << setw(20) << "Compute Time (%):" << setw(12)<< ((usedTimeCompute * 100.0) / (totalTime)) << endl;
+    cout << setw(25) << "Iteration count:"  << setw(12)<< iterCount << " | ";
+    if (iterCount != 0) {
+      cout << setw(20) << "Avg. s/iter:" << setw(12)<< usedTimeCompute/iterCount << endl;
+      cout << setw(25) << "Core-s/iter/Mpoints:" << setw(12)<< size*usedTimeCompute/iterCount/mpoints << " | ";
+      cout << setw(20) << "Mpoints/s:" << setw(12)<< mpoints*iterCount/usedTimeCompute << endl;
     } else cout << endl;
     cout << endl;
     cout << "Output phase:" << endl;
-    cout << setw(25) << "Output Time (s):"  << setw(12)<< UsedTimeOutput << " | ";
-    cout << setw(20) << "Output Time (%):" << setw(12)<< ((UsedTimeOutput * 100.0) / (TotalTime)) << endl;
-    cout << setw(25) << "Output count:" << setw(12)<< OutputCount << " | ";
-    if (OutputCount != 0) {
-      cout << setw(20)<< "Avg. s/output:" << setw(12)<< UsedTimeOutput/OutputCount << endl;
-      if (BandwidthSum > 0) {
-        cout << setw(25)<< "Restart Aggr. BW (MB/s):" << setw(12)<< BandwidthSum/OutputCount << " | ";
-        cout << setw(20)<< "MB/s/core:" << setw(12)<< BandwidthSum/OutputCount/size << endl;
+    cout << setw(25) << "Output Time (s):"  << setw(12)<< usedTimeOutput << " | ";
+    cout << setw(20) << "Output Time (%):" << setw(12)<< ((usedTimeOutput * 100.0) / (totalTime)) << endl;
+    cout << setw(25) << "Output count:" << setw(12)<< outputCount << " | ";
+    if (outputCount != 0) {
+      cout << setw(20)<< "Avg. s/output:" << setw(12)<< usedTimeOutput/outputCount << endl;
+      if (bandwidthSum > 0) {
+        cout << setw(25)<< "Restart Aggr. BW (MB/s):" << setw(12)<< bandwidthSum/outputCount << " | ";
+        cout << setw(20)<< "MB/s/core:" << setw(12)<< bandwidthSum/outputCount/size << endl;
       }
     } else cout << endl;
     cout << "-------------------------------------------------------------------------" << endl;
@@ -535,14 +535,14 @@ void CDriver::Finalize() {
 }
 
 
-void CDriver::PreprocessInput(CConfig **&config, CConfig *&driver_config) {
+void CDriver::PreprocessInput(CConfig **&config, CConfig *&valDriverConfig) {
   SU2_ZONE_SCOPED
 
-  char zone_file_name[MAX_STRING_SIZE];
+  char zoneFileName[MAX_STRING_SIZE];
 
   /*--- Initialize the configuration of the driver ---*/
 
-  driver_config = new CConfig(config_file_name, SU2_COMPONENT::SU2_CFD, false);
+  valDriverConfig = new CConfig(configFileName, Su2Component::SU2_CFD, false);
 
   for (iZone = 0; iZone < nZone; iZone++) {
 
@@ -553,13 +553,13 @@ void CDriver::PreprocessInput(CConfig **&config, CConfig *&driver_config) {
      constructor, the input configuration file is parsed and all options are
      read and stored. ---*/
 
-    if (driver_config->GetnConfigFiles() > 0){
+    if (valDriverConfig->GetnConfigFiles() > 0){
 
-      strcpy(zone_file_name, driver_config->GetConfigFilename(iZone).c_str());
-      config[iZone] = new CConfig(driver_config, zone_file_name, SU2_COMPONENT::SU2_CFD, iZone, nZone, true);
+      strcpy(zoneFileName, valDriverConfig->GetConfigFilename(iZone).c_str());
+      config[iZone] = new CConfig(valDriverConfig, zoneFileName, Su2Component::SU2_CFD, iZone, nZone, true);
     }
     else{
-      config[iZone] = new CConfig(driver_config, config_file_name, SU2_COMPONENT::SU2_CFD, iZone, nZone, true);
+      config[iZone] = new CConfig(valDriverConfig, configFileName, Su2Component::SU2_CFD, iZone, nZone, true);
     }
 
     /*--- Set the MPI communicator ---*/
@@ -569,23 +569,23 @@ void CDriver::PreprocessInput(CConfig **&config, CConfig *&driver_config) {
 
 
   /*--- Set the multizone part of the problem. ---*/
-  if (driver_config->GetMultizone_Problem()){
+  if (valDriverConfig->GetMultizoneProblem()){
     for (iZone = 0; iZone < nZone; iZone++) {
       /*--- Set the interface markers for multizone ---*/
-      config_container[iZone]->SetMultizone(driver_config, config_container);
+      configContainer[iZone]->SetMultizone(valDriverConfig, configContainer);
     }
   }
 
   /*--- Keep a reference to the main (ZONE 0) config. ---*/
 
-  main_config = config_container[ZONE_0];
+  mainConfig = configContainer[ZONE_0];
 
   /*--- Determine whether or not the FEM solver is used, which decides the type of
    *    geometry classes that are instantiated. Only adapted for single-zone problems ---*/
 
-  fem_solver = config_container[ZONE_0]->GetFEMSolver();
+  femSolver = configContainer[ZONE_0]->GetFEMSolver();
 
-  fsi = config_container[ZONE_0]->GetFSI_Simulation();
+  fsi = configContainer[ZONE_0]->GetFSISimulation();
 }
 
 void CDriver::InitializeGeometry(CConfig* config, CGeometry **&geometry, bool dummy){
@@ -595,8 +595,8 @@ void CDriver::InitializeGeometry(CConfig* config, CGeometry **&geometry, bool du
     if (rank == MASTER_NODE)
       cout << endl <<"------------------- Geometry Preprocessing ( Zone " << config->GetiZone() <<" ) -------------------" << endl;
 
-    if( fem_solver ) {
-      switch( config->GetKind_FEM_Flow() ) {
+    if( femSolver ) {
+      switch( config->GetKindFEMFlow() ) {
         case DG: {
             InitializeGeometryDGFEM(config, geometry);
             break;
@@ -614,12 +614,12 @@ void CDriver::InitializeGeometry(CConfig* config, CGeometry **&geometry, bool du
 
     geometry = new CGeometry*[config->GetnMGLevels()+1] ();
 
-    if (!fem_solver){
+    if (!femSolver){
       for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
         geometry[iMGlevel] = new CDummyGeometry(config);
       }
     } else {
-      geometry[MESH_0] = new CDummyMeshFEM_DG(config);
+      geometry[MESH_0] = new CDummyMeshFEMDG(config);
     }
 
     nDim = geometry[MESH_0]->GetnDim();
@@ -628,12 +628,12 @@ void CDriver::InitializeGeometry(CConfig* config, CGeometry **&geometry, bool du
   /*--- Computation of positive surface area in the z-plane which is used for
      the calculation of force coefficient (non-dimensionalization). ---*/
 
-  geometry[MESH_0]->SetPositive_ZArea(config);
+  geometry[MESH_0]->SetPositiveZArea(config);
 
   /*--- Set the actuator disk boundary conditions, if necessary. ---*/
 
   for (iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-    geometry[iMesh]->MatchActuator_Disk(config);
+    geometry[iMesh]->MatchActuatorDisk(config);
   }
 
   /*--- If we have any periodic markers in this calculation, we must
@@ -642,20 +642,20 @@ void CDriver::InitializeGeometry(CConfig* config, CGeometry **&geometry, bool du
        periodic points on the pair of periodic faces after the translation
        or rotation is taken into account. ---*/
 
-  if ((config->GetnMarker_Periodic() != 0) && !fem_solver) {
+  if ((config->GetnMarkerPeriodic() != 0) && !femSolver) {
     for (iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
 
       /*--- Note that we loop over pairs of periodic markers individually
            so that repeated nodes on adjacent periodic faces are properly
            accounted for in multiple places. ---*/
 
-      for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarker_Periodic()/2; iPeriodic++) {
+      for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic()/2; iPeriodic++) {
         geometry[iMesh]->MatchPeriodic(config, iPeriodic);
       }
 
       /*--- For Streamwise Periodic flow, find a unique reference node on the dedicated inlet marker. ---*/
-      if (config->GetKind_Streamwise_Periodic() != ENUM_STREAMWISE_PERIODIC::NONE)
-        geometry[iMesh]->FindUniqueNode_PeriodicBound(config);
+      if (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE)
+        geometry[iMesh]->FindUniqueNodePeriodicBound(config);
 
       /*--- Initialize the communication framework for the periodic BCs. ---*/
       geometry[iMesh]->PreprocessPeriodicComms(geometry[iMesh], config);
@@ -673,7 +673,7 @@ void CDriver::InitializeGeometry(CConfig* config, CGeometry **&geometry, bool du
 
   /*--- Keep a reference to the main (ZONE_0, INST_0, MESH_0) geometry. ---*/
 
-  main_geometry = geometry_container[ZONE_0][INST_0][MESH_0];
+  mainGeometry = geometryContainer[ZONE_0][INST_0][MESH_0];
 }
 
 void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
@@ -686,15 +686,15 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
   /*--- Definition of the geometry class to store the primal grid in the partitioning process.
    *    All ranks process the grid and call ParMETIS for partitioning ---*/
 
-  CGeometry *geometry_aux = new CPhysicalGeometry(config, iZone, nZone);
+  CGeometry *geometryAux = new CPhysicalGeometry(config, iZone, nZone);
 
   /*--- Set the dimension --- */
 
-  nDim = geometry_aux->GetnDim();
+  nDim = geometryAux->GetnDim();
 
   /*--- Color the initial grid and set the send-receive domains (ParMETIS) ---*/
 
-  geometry_aux->SetColorGrid_Parallel(config);
+  geometryAux->SetColorGridParallel(config);
 
   /*--- Allocate the memory of the current domain, and divide the grid
      between the ranks. ---*/
@@ -703,11 +703,11 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
 
   /*--- Build the grid data structures using the ParMETIS coloring. ---*/
 
-  geometry[MESH_0] = new CPhysicalGeometry(geometry_aux, config);
+  geometry[MESH_0] = new CPhysicalGeometry(geometryAux, config);
 
-  /*--- Deallocate the memory of geometry_aux and solver_aux ---*/
+  /*--- Deallocate the memory of geometryAux and solver_aux ---*/
 
-  delete geometry_aux;
+  delete geometryAux;
 
   /*--- Add the Send/Receive boundaries ---*/
   geometry[MESH_0]->SetSendReceive(config);
@@ -718,30 +718,30 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
   /*--- Compute elements surrounding points, points surrounding points ---*/
 
   if (rank == MASTER_NODE) cout << "Setting point connectivity." << endl;
-  geometry[MESH_0]->SetPoint_Connectivity();
+  geometry[MESH_0]->SetPointConnectivity();
 
   /*--- Renumbering points using Reverse Cuthill McKee ordering ---*/
 
   if (rank == MASTER_NODE) cout << "Renumbering points (Reverse Cuthill McKee Ordering)." << endl;
-  geometry[MESH_0]->SetRCM_Ordering(config);
+  geometry[MESH_0]->SetRCMOrdering(config);
 
   /*--- recompute elements surrounding points, points surrounding points ---*/
 
   if (rank == MASTER_NODE) cout << "Recomputing point connectivity." << endl;
-  geometry[MESH_0]->SetPoint_Connectivity();
+  geometry[MESH_0]->SetPointConnectivity();
 
   /*--- Compute elements surrounding elements ---*/
 
   if (rank == MASTER_NODE) cout << "Setting element connectivity." << endl;
-  geometry[MESH_0]->SetElement_Connectivity();
+  geometry[MESH_0]->SetElementConnectivity();
 
   /*--- Check the orientation before computing geometrical quantities ---*/
 
   geometry[MESH_0]->SetBoundVolume();
   if (config->GetReorientElements()) {
     if (rank == MASTER_NODE) cout << "Checking the numerical grid orientation." << endl;
-    geometry[MESH_0]->Check_IntElem_Orientation(config);
-    geometry[MESH_0]->Check_BoundElem_Orientation(config);
+    geometry[MESH_0]->CheckIntElemOrientation(config);
+    geometry[MESH_0]->CheckBoundElemOrientation(config);
   }
 
   /*--- Create the edge structure ---*/
@@ -761,25 +761,25 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
 
   /*--- Visualize a dual control volume if requested ---*/
 
-  if ((config->GetVisualize_CV() >= 0) &&
-      (config->GetVisualize_CV() < (long)geometry[MESH_0]->GetGlobal_nPointDomain()))
+  if ((config->GetVisualizeCV() >= 0) &&
+      (config->GetVisualizeCV() < (long)geometry[MESH_0]->GetGlobalNPointDomain()))
     geometry[MESH_0]->VisualizeControlVolume(config);
 
   /*--- Identify closest normal neighbor ---*/
 
   if (rank == MASTER_NODE) cout << "Searching for the closest normal neighbors to the surfaces." << endl;
-  geometry[MESH_0]->FindNormal_Neighbor(config);
+  geometry[MESH_0]->FindNormalNeighbor(config);
 
   /*--- Store the global to local mapping. ---*/
 
   if (rank == MASTER_NODE) cout << "Storing a mapping from global to local point index." << endl;
-  geometry[MESH_0]->SetGlobal_to_Local_Point();
+  geometry[MESH_0]->SetGlobalToLocalPoint();
 
   /*--- Compute the surface curvature ---*/
 
   if (!fea) {
     if (rank == MASTER_NODE) cout << "Compute the surface curvature." << endl;
-    geometry[MESH_0]->ComputeSurf_Curvature(config);
+    geometry[MESH_0]->ComputeSurfCurvature(config);
   }
 
   /*--- Compute the global surface areas for all markers. ---*/
@@ -823,7 +823,7 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
 
   /*--- Agglomeration should not spread the CV volumes far wider than the fine grid already does.
    *    An absolute limit cannot tell a coarsened mesh from a badly stretched input one. ---*/
-  constexpr passivedouble VOL_RATIO_GROWTH_WARN = 10.0;
+  constexpr passivedouble volRatioGrowthWarn = 10.0;
   const passivedouble fineVolRatio = volumeRange(geometry[MESH_0])[2];
   if ((rank == MASTER_NODE) && (config->GetnMGLevels() > 0)) {
     stringstream ss;
@@ -835,8 +835,8 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
 
     /*--- Create main agglomeration structure ---*/
 
-    auto* coarse_grid = new CMultiGridGeometry(geometry[iMGlevel-1], config, iMGlevel);
-    geometry[iMGlevel] = coarse_grid;
+    auto* coarseGrid = new CMultiGridGeometry(geometry[iMGlevel-1], config, iMGlevel);
+    geometry[iMGlevel] = coarseGrid;
 
     /*--- Protect against the situation that we were not able to complete
        the agglomeration for this level, i.e., there weren't enough points.
@@ -847,11 +847,11 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
       geometry[iMGlevel] = nullptr;
       break;
     }
-    levelReports += coarse_grid->GetLevelReport();
+    levelReports += coarseGrid->GetLevelReport();
 
     /*--- Compute points surrounding points. ---*/
 
-    geometry[iMGlevel]->SetPoint_Connectivity(geometry[iMGlevel-1]);
+    geometry[iMGlevel]->SetPointConnectivity(geometry[iMGlevel-1]);
 
     /*--- Create the edge structure ---*/
 
@@ -870,7 +870,7 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
         stringstream ss;
         ss << "  MG level " << iMGlevel << " CV volume: min " << range[0] << ", max " << range[1] << ", ratio "
            << range[2] << "\n";
-        if (range[2] > VOL_RATIO_GROWTH_WARN * fineVolRatio)
+        if (range[2] > volRatioGrowthWarn * fineVolRatio)
           ss << "  WARNING: MG level " << iMGlevel << " spreads CV volumes " << range[2] / fineVolRatio
              << " times wider than the fine grid does.\n";
         volRatioReport += ss.str();
@@ -883,7 +883,7 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
 
     /*--- Find closest, most normal, neighbor to a surface point ---*/
 
-    geometry[iMGlevel]->FindNormal_Neighbor(config);
+    geometry[iMGlevel]->FindNormalNeighbor(config);
 
     /*--- Store our multigrid index. ---*/
 
@@ -903,22 +903,22 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
            << ". Change MGLEVEL or MG_MIN_MESHSIZE to use a different number." << endl;
   }
 
-  if (config->GetWrt_MultiGrid()) geometry[MESH_0]->ColorMGLevels(config->GetnMGLevels(), geometry);
+  if (config->GetWrtMultiGrid()) geometry[MESH_0]->ColorMGLevels(config->GetnMGLevels(), geometry);
 
   /*--- For unsteady simulations, initialize the grid volumes
    and coordinates for previous solutions. Loop over all zones/grids ---*/
 
-  if ((config->GetTime_Marching() != TIME_MARCHING::STEADY) && config->GetDynamic_Grid()) {
+  if ((config->GetTimeMarching() != TimeMarching::STEADY) && config->GetDynamicGrid()) {
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
 
       /*--- Update cell volume ---*/
-      geometry[iMGlevel]->nodes->SetVolume_n();
-      geometry[iMGlevel]->nodes->SetVolume_nM1();
+      geometry[iMGlevel]->nodes->SetVolumeN();
+      geometry[iMGlevel]->nodes->SetVolumeNM1();
 
-      if (config->GetGrid_Movement()) {
+      if (config->GetGridMovement()) {
         /*--- Update point coordinates ---*/
-        geometry[iMGlevel]->nodes->SetCoord_n();
-        geometry[iMGlevel]->nodes->SetCoord_n1();
+        geometry[iMGlevel]->nodes->SetCoordN();
+        geometry[iMGlevel]->nodes->SetCoordN1();
       }
     }
   }
@@ -947,8 +947,8 @@ void CDriver::InitializeGeometryFVM(CConfig *config, CGeometry **&geometry) {
 
     if ((rank == MASTER_NODE) && (size > SINGLE_NODE) && (iMGlevel == MESH_0))
       cout << "Communicating number of neighbors." << endl;
-    geometry[iMGlevel]->InitiateComms(geometry[iMGlevel], config, MPI_QUANTITIES::NEIGHBORS);
-    geometry[iMGlevel]->CompleteComms(geometry[iMGlevel], config, MPI_QUANTITIES::NEIGHBORS);
+    geometry[iMGlevel]->InitiateComms(geometry[iMGlevel], config, MpiQuantities::NEIGHBORS);
+    geometry[iMGlevel]->CompleteComms(geometry[iMGlevel], config, MpiQuantities::NEIGHBORS);
   }
 
 }
@@ -959,32 +959,32 @@ void CDriver::InitializeGeometryDGFEM(CConfig* config, CGeometry **&geometry) {
   /*--- Definition of the geometry class to store the primal grid in the partitioning process. ---*/
   /*--- All ranks process the grid and call ParMETIS for partitioning ---*/
 
-  CGeometry *geometry_aux = new CPhysicalGeometry(config, iZone, nZone);
+  CGeometry *geometryAux = new CPhysicalGeometry(config, iZone, nZone);
 
   /*--- Set the dimension --- */
 
-  nDim = geometry_aux->GetnDim();
+  nDim = geometryAux->GetnDim();
 
   /*--- For the FEM solver with time-accurate local time-stepping, use
        a dummy solver class to retrieve the initial flow state. ---*/
 
-  CSolver *solver_aux = new CFEM_DG_EulerSolver(config, nDim, MESH_0);
+  CSolver *solverAux = new CFEMDGEulerSolver(config, nDim, MESH_0);
 
   /*--- Color the initial grid and set the send-receive domains (ParMETIS) ---*/
 
-  geometry_aux->SetColorFEMGrid_Parallel(config);
+  geometryAux->SetColorFEMGridParallel(config);
 
   /*--- Allocate the memory of the current domain, and divide the grid
      between the ranks. ---*/
 
   geometry = new CGeometry *[config->GetnMGLevels()+1] ();
 
-  geometry[MESH_0] = new CMeshFEM_DG(geometry_aux, config);
+  geometry[MESH_0] = new CMeshFEMDG(geometryAux, config);
 
-  /*--- Deallocate the memory of geometry_aux and solver_aux ---*/
+  /*--- Deallocate the memory of geometryAux and solverAux ---*/
 
-  delete geometry_aux;
-  delete solver_aux;
+  delete geometryAux;
+  delete solverAux;
 
   /*--- Add the Send/Receive boundaries ---*/
   geometry[MESH_0]->SetSendReceive(config);
@@ -994,46 +994,46 @@ void CDriver::InitializeGeometryDGFEM(CConfig* config, CGeometry **&geometry) {
 
   /*--- Carry out a dynamic cast to CMeshFEM_DG, such that it is not needed to
        define all virtual functions in the base class CGeometry. ---*/
-  auto *DGMesh = dynamic_cast<CMeshFEM_DG *>(geometry[MESH_0]);
+  auto *dgMesh = dynamic_cast<CMeshFEMDG *>(geometry[MESH_0]);
 
   /*--- Determine the standard elements for the volume elements. ---*/
   if (rank == MASTER_NODE) cout << "Creating standard volume elements." << endl;
-  DGMesh->CreateStandardVolumeElements(config);
+  dgMesh->CreateStandardVolumeElements(config);
 
   /*--- Create the face information needed to compute the contour integral
        for the elements in the Discontinuous Galerkin formulation. ---*/
   if (rank == MASTER_NODE) cout << "Creating face information." << endl;
-  DGMesh->CreateFaces(config);
+  dgMesh->CreateFaces(config);
 
   /*--- Compute the metric terms of the volume elements. ---*/
   if (rank == MASTER_NODE) cout << "Computing metric terms volume elements." << endl;
-  DGMesh->MetricTermsVolumeElements(config);
+  dgMesh->MetricTermsVolumeElements(config);
 
   /*--- Compute the metric terms of the surface elements. ---*/
   if (rank == MASTER_NODE) cout << "Computing metric terms surface elements." << endl;
-  DGMesh->MetricTermsSurfaceElements(config);
+  dgMesh->MetricTermsSurfaceElements(config);
 
   /*--- Compute a length scale of the volume elements. ---*/
   if (rank == MASTER_NODE) cout << "Computing length scale volume elements." << endl;
-  DGMesh->LengthScaleVolumeElements();
+  dgMesh->LengthScaleVolumeElements();
 
   /*--- Compute the coordinates of the integration points. ---*/
   if (rank == MASTER_NODE) cout << "Computing coordinates of the integration points." << endl;
-  DGMesh->CoordinatesIntegrationPoints();
+  dgMesh->CoordinatesIntegrationPoints();
 
   /*--- Compute the coordinates of the location of the solution DOFs. This is different
             from the grid points when a different polynomial degree is used to represent the
             geometry and solution. ---*/
   if (rank == MASTER_NODE) cout << "Computing coordinates of the solution DOFs." << endl;
-  DGMesh->CoordinatesSolDOFs();
+  dgMesh->CoordinatesSolDOFs();
 
   /*--- Perform the preprocessing tasks when wall functions are used. ---*/
   if (rank == MASTER_NODE) cout << "Preprocessing for the wall functions. " << endl;
-  DGMesh->WallFunctionPreprocessing(config);
+  dgMesh->WallFunctionPreprocessing(config);
 
   /*--- Store the global to local mapping. ---*/
   if (rank == MASTER_NODE) cout << "Storing a mapping from global to local DOF index." << endl;
-  geometry[MESH_0]->SetGlobal_to_Local_Point();
+  geometry[MESH_0]->SetGlobalToLocalPoint();
 
 
   /*--- Loop to create the coarser grid levels. ---*/
@@ -1049,7 +1049,7 @@ void CDriver::InitializeGeometryDGFEM(CConfig* config, CGeometry **&geometry) {
 void CDriver::InitializeSolver(CConfig* config, CGeometry** geometry, CSolver ***&solver) {
   SU2_ZONE_SCOPED
 
-  MAIN_SOLVER kindSolver = config->GetKind_Solver();
+  MainSolver kindSolver = config->GetKindSolver();
 
   if (rank == MASTER_NODE)
     cout << endl <<"-------------------- Solver Preprocessing ( Zone " << config->GetiZone() <<" ) --------------------" << endl;
@@ -1062,10 +1062,10 @@ void CDriver::InitializeSolver(CConfig* config, CGeometry** geometry, CSolver **
 
   /*--- Count the number of DOFs per solution point. ---*/
 
-  DOFsPerPoint = 0;
+  doFsPerPoint = 0;
 
   for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++)
-    if (solver[MESH_0][iSol]) DOFsPerPoint += solver[MESH_0][iSol]->GetnVar();
+    if (solver[MESH_0][iSol]) doFsPerPoint += solver[MESH_0][iSol]->GetnVar();
 
   /*--- Restart solvers, for FSI the geometry cannot be updated because the interpolation classes
    * should always use the undeformed mesh (otherwise the results would not be repeatable). ---*/
@@ -1083,39 +1083,39 @@ void CDriver::PreprocessInlet(CSolver ***solver, CGeometry **geometry, CConfig *
 
   /*--- Adjust iteration number for unsteady restarts. ---*/
 
-  const bool adjoint = config->GetDiscrete_Adjoint() || config->GetContinuous_Adjoint();
+  const bool adjoint = config->GetDiscreteAdjoint() || config->GetContinuousAdjoint();
 
-  int val_iter = 0;
+  int valIter = 0;
 
-  if (config->GetTime_Domain()) {
-    val_iter = adjoint? config->GetUnst_AdjointIter() : config->GetRestart_Iter();
-    val_iter -= 1;
-    if (!adjoint && config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)
-      val_iter -= 1;
-    if (!adjoint && !config->GetRestart()) val_iter = 0;
+  if (config->GetTimeDomain()) {
+    valIter = adjoint? config->GetUnstAdjointIter() : config->GetRestartIter();
+    valIter -= 1;
+    if (!adjoint && config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)
+      valIter -= 1;
+    if (!adjoint && !config->GetRestart()) valIter = 0;
   }
 
   /*--- Load inlet profile files for any of the active solver containers.
    Note that these routines fill the fine grid data structures for the markers
    and restrict values down to all coarser MG levels. ---*/
 
-  if (config->GetInlet_Profile_From_File()) {
+  if (config->GetInletProfileFromFile()) {
 
     /*--- Use LoadInletProfile() routines for the particular solver. ---*/
 
     if (rank == MASTER_NODE) {
-      cout << "\nReading inlet profile from file: " << config->GetInlet_FileName() << endl;
+      cout << "\nReading inlet profile from file: " << config->GetInletFileName() << endl;
     }
 
-    for (const auto marker_type : {INLET_FLOW, SUPERSONIC_INLET}) {
+    for (const auto markerType : {INLET_FLOW, SUPERSONIC_INLET}) {
       if (solver[MESH_0][FLOW_SOL]) {
-        solver[MESH_0][FLOW_SOL]->LoadInletProfile(geometry, solver, config, val_iter, FLOW_SOL, marker_type);
+        solver[MESH_0][FLOW_SOL]->LoadInletProfile(geometry, solver, config, valIter, FLOW_SOL, markerType);
       }
       if (solver[MESH_0][TURB_SOL]) {
-        solver[MESH_0][TURB_SOL]->LoadInletProfile(geometry, solver, config, val_iter, TURB_SOL, marker_type);
+        solver[MESH_0][TURB_SOL]->LoadInletProfile(geometry, solver, config, valIter, TURB_SOL, markerType);
       }
       if (solver[MESH_0][SPECIES_SOL]) {
-        solver[MESH_0][SPECIES_SOL]->LoadInletProfile(geometry, solver, config, val_iter, SPECIES_SOL, marker_type);
+        solver[MESH_0][SPECIES_SOL]->LoadInletProfile(geometry, solver, config, valIter, SPECIES_SOL, markerType);
       }
     }
 
@@ -1138,7 +1138,7 @@ void CDriver::PreprocessInlet(CSolver ***solver, CGeometry **geometry, CConfig *
      * values specified in the config (avoiding non physical values) --- */
 
     for (unsigned short iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-      for(unsigned short iMarker=0; iMarker < config->GetnMarker_All(); iMarker++) {
+      for(unsigned short iMarker=0; iMarker < config->GetnMarkerAll(); iMarker++) {
         if (solver[iMesh][FLOW_SOL]) solver[iMesh][FLOW_SOL]->SetUniformInlet(config, iMarker);
         if (solver[iMesh][TURB_SOL]) solver[iMesh][TURB_SOL]->SetUniformInlet(config, iMarker);
         if (solver[iMesh][TRANS_SOL]) solver[iMesh][TRANS_SOL]->SetUniformInlet(config, iMarker);
@@ -1151,37 +1151,37 @@ void CDriver::PreprocessInlet(CSolver ***solver, CGeometry **geometry, CConfig *
 }
 
 void CDriver::RestartSolver(CSolver ***solver, CGeometry **geometry,
-                             CConfig *config, bool update_geo) {
+                             CConfig *config, bool updateGeo) {
 
   /*--- Check for restarts and use the LoadRestart() routines. ---*/
 
   const bool restart = config->GetRestart();
-  const bool restart_flow = config->GetRestart_Flow();
+  const bool restartFlow = config->GetRestartFlow();
 
   /*--- Adjust iteration number for unsteady restarts. ---*/
 
-  int val_iter = 0;
+  int valIter = 0;
 
-  const bool adjoint = (config->GetDiscrete_Adjoint() || config->GetContinuous_Adjoint());
-  const bool time_domain = config->GetTime_Domain();
-  const bool dt_step_2nd = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND) &&
+  const bool adjoint = (config->GetDiscreteAdjoint() || config->GetContinuousAdjoint());
+  const bool timeDomain = config->GetTimeDomain();
+  const bool dtStep2nd = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) &&
                            !config->GetStructuralProblem() && !config->GetFEMSolver() &&
-                           !adjoint && time_domain;
+                           !adjoint && timeDomain;
 
-  if (time_domain) {
-    if (adjoint) val_iter = config->GetUnst_AdjointIter() - 1;
-    else val_iter = config->GetRestart_Iter() - 1 - dt_step_2nd;
+  if (timeDomain) {
+    if (adjoint) valIter = config->GetUnstAdjointIter() - 1;
+    else valIter = config->GetRestartIter() - 1 - dtStep2nd;
   }
 
   /*--- Restart direct solvers. ---*/
 
-  if (restart || restart_flow) {
+  if (restart || restartFlow) {
     for (auto iSol = 0u; iSol < MAX_SOLS; ++iSol) {
       auto sol = solver[MESH_0][iSol];
       if (sol && !sol->GetAdjoint()) {
         /*--- Note that the mesh solver always loads the most recent file (and not -2). ---*/
         SU2_OMP_PARALLEL_(if(sol->GetHasHybridParallel()))
-        sol->LoadRestart(geometry, solver, config, val_iter + (iSol==MESH_SOL && dt_step_2nd), update_geo);
+        sol->LoadRestart(geometry, solver, config, valIter + (iSol==MESH_SOL && dtStep2nd), updateGeo);
         END_SU2_OMP_PARALLEL
       }
     }
@@ -1190,8 +1190,8 @@ void CDriver::RestartSolver(CSolver ***solver, CGeometry **geometry,
   /*--- Restart adjoint solvers. ---*/
 
   if (restart) {
-    if ((config->GetKind_Solver() == MAIN_SOLVER::TEMPLATE_SOLVER) ||
-        (config->GetKind_Solver() == MAIN_SOLVER::ADJ_RANS && !config->GetFrozen_Visc_Cont())) {
+    if ((config->GetKindSolver() == MainSolver::TEMPLATE_SOLVER) ||
+        (config->GetKindSolver() == MainSolver::ADJ_RANS && !config->GetFrozenViscCont())) {
       SU2_MPI::Error("A restart capability has not been implemented yet for this solver.\n"
                      "Please set RESTART_SOL= NO and try again.", CURRENT_FUNCTION);
     }
@@ -1199,22 +1199,22 @@ void CDriver::RestartSolver(CSolver ***solver, CGeometry **geometry,
     for (auto iSol = 0u; iSol < MAX_SOLS; ++iSol) {
       auto sol = solver[MESH_0][iSol];
       if (sol && sol->GetAdjoint())
-        sol->LoadRestart(geometry, solver, config, val_iter, update_geo);
+        sol->LoadRestart(geometry, solver, config, valIter, updateGeo);
     }
   }
 
 }
 
 void CDriver::FinalizeSolver(CSolver ****solver, CGeometry **geometry,
-                                    CConfig *config, unsigned short val_iInst) {
+                                    CConfig *config, unsigned short valIInst) {
 
   for (int iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
     for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++){
-      delete solver[val_iInst][iMGlevel][iSol];
+      delete solver[valIInst][iMGlevel][iSol];
     }
-    delete [] solver[val_iInst][iMGlevel];
+    delete [] solver[valIInst][iMGlevel];
   }
-  delete [] solver[val_iInst];
+  delete [] solver[valIInst];
 
   CSolverFactory::ClearSolverMeta();
 
@@ -1226,42 +1226,42 @@ void CDriver::InitializeIntegration(CConfig *config, CSolver **solver, CIntegrat
   if (rank == MASTER_NODE)
     cout << endl <<"----------------- Integration Preprocessing ( Zone " << config->GetiZone() <<" ) ------------------" << endl;
 
-  MAIN_SOLVER kindMainSolver = config->GetKind_Solver();
+  MainSolver kindMainSolver = config->GetKindSolver();
 
   integration = CIntegrationFactory::CreateIntegrationContainer(kindMainSolver, solver);
 
 }
 
-void CDriver::FinalizeIntegration(CIntegration ***integration, CGeometry **geometry, CConfig *config, unsigned short val_iInst) {
+void CDriver::FinalizeIntegration(CIntegration ***integration, CGeometry **geometry, CConfig *config, unsigned short valIInst) {
   SU2_ZONE_SCOPED
 
   for (unsigned int iSol = 0; iSol < MAX_SOLS; iSol++){
-    delete integration[val_iInst][iSol];
+    delete integration[valIInst][iSol];
   }
 
-  delete [] integration[val_iInst];
+  delete [] integration[valIInst];
 
 }
 
 template <class Indices>
-void CDriver::InstantiateTurbulentNumerics(unsigned short nVar_Turb, int offset, const CConfig *config,
-                                           const CSolver* turb_solver, CNumerics ****&numerics) const {
-  const int source_first_term = SOURCE_FIRST_TERM + offset;
-  const int source_second_term = SOURCE_SECOND_TERM + offset;
+void CDriver::InstantiateTurbulentNumerics(unsigned short nVarTurb, int offset, const CConfig *config,
+                                           const CSolver* turbSolver, CNumerics ****&numerics) const {
+  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
+  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
 
   /*--- Assign turbulence model booleans ---*/
 
-  bool spalart_allmaras = false, menter_sst = false;
+  bool spalartAllmaras = false, menterSst = false;
 
-  switch (config->GetKind_Turb_Model()) {
-    case TURB_MODEL::NONE:
+  switch (config->GetKindTurbModel()) {
+    case TurbModel::NONE:
       SU2_MPI::Error("No turbulence model selected.", CURRENT_FUNCTION);
       break;
-    case TURB_MODEL::SA:
-      spalart_allmaras = true;
+    case TurbModel::SA:
+      spalartAllmaras = true;
       break;
-    case TURB_MODEL::SST:
-      menter_sst = true;
+    case TurbModel::SST:
+      menterSst = true;
       break;
   }
 
@@ -1269,19 +1269,19 @@ void CDriver::InstantiateTurbulentNumerics(unsigned short nVar_Turb, int offset,
         free stream values of the turbulent kinetic energy and dissipation rate. ---*/
 
   const su2double *constants = nullptr;
-  su2double kine_Inf = 0.0, omega_Inf = 0.0;
+  su2double kineInf = 0.0, omegaInf = 0.0;
 
-  if (menter_sst) {
-    constants = turb_solver->GetConstants();
-    kine_Inf  = turb_solver->GetTke_Inf();
-    omega_Inf = turb_solver->GetOmega_Inf();
+  if (menterSst) {
+    constants = turbSolver->GetConstants();
+    kineInf  = turbSolver->GetTkeInf();
+    omegaInf = turbSolver->GetOmegaInf();
   }
 
   /*--- Both SA and SST drive their interior loop through their own CScalarFlux_* edge kernel
    * (see CTurbSASolver, CTurbSSTSolver), so conv_term is never set here; this switch only checks
    * the config value. ---*/
 
-  switch (config->GetKind_ConvNumScheme_Turb()) {
+  switch (config->GetKindConvNumSchemeTurb()) {
     case NO_CONVECTIVE:
       SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
       break;
@@ -1295,15 +1295,15 @@ void CDriver::InstantiateTurbulentNumerics(unsigned short nVar_Turb, int offset,
   /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
 
   for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    auto& turb_source_first_term = numerics[iMGlevel][TURB_SOL][source_first_term];
+    auto& turbSourceFirstTerm = numerics[iMGlevel][TURB_SOL][sourceFirstTerm];
 
-    if (spalart_allmaras)
-      turb_source_first_term = SAFactory<Indices>(nDim, config);
-    else if (menter_sst)
-      turb_source_first_term = new CSourcePieceWise_TurbSST<Indices>(nDim, nVar_Turb, constants, kine_Inf, omega_Inf,
+    if (spalartAllmaras)
+      turbSourceFirstTerm = SAFactory<Indices>(nDim, config);
+    else if (menterSst)
+      turbSourceFirstTerm = new CSourcePieceWiseTurbSST<Indices>(nDim, nVarTurb, constants, kineInf, omegaInf,
                                                                      config);
 
-    numerics[iMGlevel][TURB_SOL][source_second_term] = new CSourceNothing(nDim, nVar_Turb, config);
+    numerics[iMGlevel][TURB_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarTurb, config);
   }
 
   /*--- Both SA and SST drive their boundaries through their own CScalarFlux_* edge kernel, so
@@ -1318,18 +1318,18 @@ template void CDriver::InstantiateTurbulentNumerics<CIncEulerVariable::CIndices<
     unsigned short, int, const CConfig*, const CSolver*, CNumerics****&) const;
 
 template <class Indices>
-void CDriver::InstantiateTransitionNumerics(unsigned short nVar_Trans, int offset, const CConfig *config,
-                                           const CSolver* trans_solver, CNumerics ****&numerics) const {
-  const int source_first_term = SOURCE_FIRST_TERM + offset;
-  const int source_second_term = SOURCE_SECOND_TERM + offset;
+void CDriver::InstantiateTransitionNumerics(unsigned short nVarTrans, int offset, const CConfig *config,
+                                           const CSolver* transSolver, CNumerics ****&numerics) const {
+  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
+  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
 
-  const bool LM = config->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM;
+  const bool lm = config->GetKindTransModel() == TurbTransModel::LM;
 
-  /*--- LM drives its interior loop and boundaries through its own CScalarFlux_TransLM edge kernel
+  /*--- lm drives its interior loop and boundaries through its own CScalarFlux_TransLM edge kernel
    * (see CTransLMSolver), so conv_term/visc_term/conv_bound_term/visc_bound_term are never set
    * here; this switch only checks the config value. ---*/
 
-  switch (config->GetKind_ConvNumScheme_Turb()) {
+  switch (config->GetKindConvNumSchemeTurb()) {
     case NONE:
       SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_TURB option.", CURRENT_FUNCTION);
       break;
@@ -1343,11 +1343,11 @@ void CDriver::InstantiateTransitionNumerics(unsigned short nVar_Trans, int offse
   /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
 
   for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-    auto& trans_source_first_term = numerics[iMGlevel][TRANS_SOL][source_first_term];
+    auto& transSourceFirstTerm = numerics[iMGlevel][TRANS_SOL][sourceFirstTerm];
 
-    if (LM) trans_source_first_term = new CSourcePieceWise_TransLM<Indices>(nDim, nVar_Trans, config);
+    if (lm) transSourceFirstTerm = new CSourcePieceWiseTransLM<Indices>(nDim, nVarTrans, config);
 
-    numerics[iMGlevel][TRANS_SOL][source_second_term] = new CSourceNothing(nDim, nVar_Trans, config);
+    numerics[iMGlevel][TRANS_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarTrans, config);
   }
 }
 /*--- Explicit instantiation of the template above, needed because it is defined in a cpp file, instead of hpp.
@@ -1360,17 +1360,17 @@ template void CDriver::InstantiateTransitionNumerics<CIncEulerVariable::CIndices
     unsigned short, int, const CConfig*, const CSolver*, CNumerics****&) const;
 
 template <class Indices>
-void CDriver::InstantiateSpeciesNumerics(unsigned short nVar_Species, int offset, const CConfig *config,
-                                         const CSolver* species_solver, CNumerics ****&numerics) const {
-  const int source_first_term = SOURCE_FIRST_TERM + offset;
-  const int source_second_term = SOURCE_SECOND_TERM + offset;
+void CDriver::InstantiateSpeciesNumerics(unsigned short nVarSpecies, int offset, const CConfig *config,
+                                         const CSolver* speciesSolver, CNumerics ****&numerics) const {
+  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
+  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
 
   /*--- Species transport drives its interior loop and boundaries through its own
    * CScalarFlux_Species edge kernel (see CSpeciesSolver), so conv_term/visc_term/
    * conv_bound_term/visc_bound_term are never set here; this switch only checks the config
    * value. ---*/
 
-  switch (config->GetKind_ConvNumScheme_Species()) {
+  switch (config->GetKindConvNumSchemeSpecies()) {
     case NONE :
       break;
     case SPACE_UPWIND :
@@ -1384,15 +1384,15 @@ void CDriver::InstantiateSpeciesNumerics(unsigned short nVar_Species, int offset
 
   for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
     if (config->GetAxisymmetric() == YES) {
-      numerics[iMGlevel][SPECIES_SOL][source_first_term] = new CSourceAxisymmetric_Species<Indices>(nDim, nVar_Species, config);
+      numerics[iMGlevel][SPECIES_SOL][sourceFirstTerm] = new CSourceAxisymmetricSpecies<Indices>(nDim, nVarSpecies, config);
     }
     else {
-      numerics[iMGlevel][SPECIES_SOL][source_first_term] = new CSourceNothing(nDim, nVar_Species, config);
+      numerics[iMGlevel][SPECIES_SOL][sourceFirstTerm] = new CSourceNothing(nDim, nVarSpecies, config);
     }
     if (config->GetCanteraCombustion()) {
-      numerics[iMGlevel][SPECIES_SOL][source_second_term] = new CSourceCombustion_Species(nDim, nVar_Species, config);
+      numerics[iMGlevel][SPECIES_SOL][sourceSecondTerm] = new CSourceCombustionSpecies(nDim, nVarSpecies, config);
     } else {
-      numerics[iMGlevel][SPECIES_SOL][source_second_term] = new CSourceNothing(nDim, nVar_Species, config);
+      numerics[iMGlevel][SPECIES_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarSpecies, config);
     }
   }
 }
@@ -1412,113 +1412,113 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
     cout << endl <<"------------------- Numerics Preprocessing ( Zone " << config->GetiZone() <<" ) -------------------" << endl;
 
   unsigned short iMGlevel, iSol,
-  nVar_Template         = 0,
-  nVar_Flow             = 0,
-  nVar_NEMO             = 0,
-  nPrimVar_NEMO         = 0,
-  nPrimVarGrad_NEMO     = 0,
-  nVar_Trans            = 0,
-  nVar_Turb             = 0,
-  nVar_Species          = 0,
-  nVar_Adj_Flow         = 0,
-  nVar_Adj_Turb         = 0,
-  nVar_FEM              = 0,
-  nVar_Rad              = 0;
+  nVarTemplate         = 0,
+  nVarFlow             = 0,
+  nVarNEMO             = 0,
+  nPrimVarNEMO         = 0,
+  nPrimVarGradNEMO     = 0,
+  nVarTrans            = 0,
+  nVarTurb             = 0,
+  nVarSpecies          = 0,
+  nVarAdjFlow         = 0,
+  nVarAdjTurb         = 0,
+  nVarFEM              = 0,
+  nVarRad              = 0;
 
   numerics = new CNumerics***[config->GetnMGLevels()+1] ();
 
   bool compressible = false;
   bool incompressible = false;
-  bool ideal_gas = (config->GetKind_FluidModel() == STANDARD_AIR) || (config->GetKind_FluidModel() == IDEAL_GAS);
-  bool pressure_based = (config->GetKind_Incomp_System() == INCOMP_SYSTEM::PRESSURE_BASED);
-  bool roe_low_dissipation = (config->GetKind_RoeLowDiss() != NO_ROELOWDISS);
+  bool idealGas = (config->GetKindFluidModel() == STANDARD_AIR) || (config->GetKindFluidModel() == IDEAL_GAS);
+  bool pressureBased = (config->GetKindIncompSystem() == IncompSystem::PRESSURE_BASED);
+  bool roeLowDissipation = (config->GetKindRoeLowDiss() != NO_ROELOWDISS);
 
   /*--- Initialize some useful booleans ---*/
-  bool euler, ns, NEMO_euler, NEMO_ns, turbulent, adj_euler, adj_ns, adj_turb, fem_euler, fem_ns;
-  bool fem, heat, transition, template_solver;
+  bool euler, ns, nemoEuler, nemoNs, turbulent, adjEuler, adjNs, adjTurb, femEuler, femNs;
+  bool fem, heat, transition, templateSolver;
 
-  euler = ns = NEMO_euler = NEMO_ns = turbulent = adj_euler = adj_ns = adj_turb = fem_euler = fem_ns = false;
-  fem = heat = transition = template_solver = false;
+  euler = ns = nemoEuler = nemoNs = turbulent = adjEuler = adjNs = adjTurb = femEuler = femNs = false;
+  fem = heat = transition = templateSolver = false;
   bool species = false;
 
   /*--- Assign booleans ---*/
-  switch (config->GetKind_Solver()) {
-    case MAIN_SOLVER::TEMPLATE_SOLVER:
-      template_solver = true; break;
+  switch (config->GetKindSolver()) {
+    case MainSolver::TEMPLATE_SOLVER:
+      templateSolver = true; break;
 
-    case MAIN_SOLVER::EULER:
-    case MAIN_SOLVER::DISC_ADJ_EULER:
+    case MainSolver::EULER:
+    case MainSolver::DISC_ADJ_EULER:
       euler = compressible = true; break;
 
-    case MAIN_SOLVER::NAVIER_STOKES:
-    case MAIN_SOLVER::DISC_ADJ_NAVIER_STOKES:
+    case MainSolver::NAVIER_STOKES:
+    case MainSolver::DISC_ADJ_NAVIER_STOKES:
       ns = compressible = true;
-      species = (config->GetKind_Species_Model() != SPECIES_MODEL::NONE); break;
+      species = (config->GetKindSpeciesModel() != SpeciesModel::NONE); break;
 
-    case MAIN_SOLVER::NEMO_EULER:
-      NEMO_euler = compressible = true; break;
+    case MainSolver::NEMO_EULER:
+      nemoEuler = compressible = true; break;
 
-    case MAIN_SOLVER::NEMO_NAVIER_STOKES:
-      NEMO_ns = compressible = true; break;
+    case MainSolver::NEMO_NAVIER_STOKES:
+      nemoNs = compressible = true; break;
 
-    case MAIN_SOLVER::RANS:
-    case MAIN_SOLVER::DISC_ADJ_RANS:
+    case MainSolver::RANS:
+    case MainSolver::DISC_ADJ_RANS:
       ns = compressible = turbulent = true;
-      transition = (config->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM);
-      species = config->GetKind_Species_Model() != SPECIES_MODEL::NONE; break;
+      transition = (config->GetKindTransModel() == TurbTransModel::LM);
+      species = config->GetKindSpeciesModel() != SpeciesModel::NONE; break;
 
-    case MAIN_SOLVER::INC_EULER:
-    case MAIN_SOLVER::DISC_ADJ_INC_EULER:
+    case MainSolver::INC_EULER:
+    case MainSolver::DISC_ADJ_INC_EULER:
       euler = incompressible = true; break;
 
-    case MAIN_SOLVER::INC_NAVIER_STOKES:
-    case MAIN_SOLVER::DISC_ADJ_INC_NAVIER_STOKES:
+    case MainSolver::INC_NAVIER_STOKES:
+    case MainSolver::DISC_ADJ_INC_NAVIER_STOKES:
       ns = incompressible = true;
-      heat = config->GetWeakly_Coupled_Heat();
-      species = (config->GetKind_Species_Model() != SPECIES_MODEL::NONE); break;
+      heat = config->GetWeaklyCoupledHeat();
+      species = (config->GetKindSpeciesModel() != SpeciesModel::NONE); break;
 
-    case MAIN_SOLVER::INC_RANS:
-    case MAIN_SOLVER::DISC_ADJ_INC_RANS:
+    case MainSolver::INC_RANS:
+    case MainSolver::DISC_ADJ_INC_RANS:
       ns = incompressible = turbulent = true;
-      heat = config->GetWeakly_Coupled_Heat();
-      transition = (config->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM);
-      species = (config->GetKind_Species_Model() != SPECIES_MODEL::NONE); break;
+      heat = config->GetWeaklyCoupledHeat();
+      transition = (config->GetKindTransModel() == TurbTransModel::LM);
+      species = (config->GetKindSpeciesModel() != SpeciesModel::NONE); break;
 
-    case MAIN_SOLVER::FEM_EULER:
-    case MAIN_SOLVER::DISC_ADJ_FEM_EULER:
-      fem_euler = compressible = true; break;
+    case MainSolver::FEM_EULER:
+    case MainSolver::DISC_ADJ_FEM_EULER:
+      femEuler = compressible = true; break;
 
-    case MAIN_SOLVER::FEM_NAVIER_STOKES:
-    case MAIN_SOLVER::DISC_ADJ_FEM_NS:
-      fem_ns = compressible = true; break;
+    case MainSolver::FEM_NAVIER_STOKES:
+    case MainSolver::DISC_ADJ_FEM_NS:
+      femNs = compressible = true; break;
 
-    case MAIN_SOLVER::FEM_RANS:
-    case MAIN_SOLVER::DISC_ADJ_FEM_RANS:
-      fem_ns = compressible = true; break;
+    case MainSolver::FEM_RANS:
+    case MainSolver::DISC_ADJ_FEM_RANS:
+      femNs = compressible = true; break;
 
-    case MAIN_SOLVER::FEM_LES:
-      fem_ns = compressible = true; break;
+    case MainSolver::FEM_LES:
+      femNs = compressible = true; break;
 
-    case MAIN_SOLVER::HEAT_EQUATION:
-    case MAIN_SOLVER::DISC_ADJ_HEAT:
+    case MainSolver::HEAT_EQUATION:
+    case MainSolver::DISC_ADJ_HEAT:
       heat = true; break;
 
-    case MAIN_SOLVER::FEM_ELASTICITY:
-    case MAIN_SOLVER::DISC_ADJ_FEM:
+    case MainSolver::FEM_ELASTICITY:
+    case MainSolver::DISC_ADJ_FEM:
       fem = true;
-      heat = config->GetWeakly_Coupled_Heat();
+      heat = config->GetWeaklyCoupledHeat();
       break;
 
-    case MAIN_SOLVER::ADJ_EULER:
-      adj_euler = euler = compressible = true; break;
+    case MainSolver::ADJ_EULER:
+      adjEuler = euler = compressible = true; break;
 
-    case MAIN_SOLVER::ADJ_NAVIER_STOKES:
-      adj_ns = ns = compressible = true;
-      turbulent = (config->GetKind_Turb_Model() != TURB_MODEL::NONE); break;
+    case MainSolver::ADJ_NAVIER_STOKES:
+      adjNs = ns = compressible = true;
+      turbulent = (config->GetKindTurbModel() != TurbModel::NONE); break;
 
-    case MAIN_SOLVER::ADJ_RANS:
-      adj_ns = ns = compressible = turbulent = true;
-      adj_turb = !config->GetFrozen_Visc_Cont(); break;
+    case MainSolver::ADJ_RANS:
+      adjNs = ns = compressible = turbulent = true;
+      adjTurb = !config->GetFrozenViscCont(); break;
 
     default:
       break;
@@ -1527,35 +1527,35 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
   /*--- Number of variables for the template ---*/
 
-  if (template_solver) nVar_Flow = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (templateSolver) nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
 
   /*--- Number of variables for direct problem ---*/
 
-  if (euler)        nVar_Flow = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (ns)           nVar_Flow = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (NEMO_euler)   nVar_NEMO = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (NEMO_ns)      nVar_NEMO = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (turbulent)    nVar_Turb = solver[MESH_0][TURB_SOL]->GetnVar();
-  if (transition)   nVar_Trans = solver[MESH_0][TRANS_SOL]->GetnVar();
-  if (species)      nVar_Species = solver[MESH_0][SPECIES_SOL]->GetnVar();
+  if (euler)        nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (ns)           nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (nemoEuler)   nVarNEMO = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (nemoNs)      nVarNEMO = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (turbulent)    nVarTurb = solver[MESH_0][TURB_SOL]->GetnVar();
+  if (transition)   nVarTrans = solver[MESH_0][TRANS_SOL]->GetnVar();
+  if (species)      nVarSpecies = solver[MESH_0][SPECIES_SOL]->GetnVar();
 
-  if (fem_euler)    nVar_Flow = solver[MESH_0][FLOW_SOL]->GetnVar();
-  if (fem_ns)       nVar_Flow = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (femEuler)    nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
+  if (femNs)       nVarFlow = solver[MESH_0][FLOW_SOL]->GetnVar();
 
-  if (fem)          nVar_FEM = solver[MESH_0][FEA_SOL]->GetnVar();
+  if (fem)          nVarFEM = solver[MESH_0][FEA_SOL]->GetnVar();
   
-  if (config->AddRadiation()) nVar_Rad = solver[MESH_0][RAD_SOL]->GetnVar();
+  if (config->AddRadiation()) nVarRad = solver[MESH_0][RAD_SOL]->GetnVar();
 
   /*--- Number of variables for adjoint problem ---*/
 
-  if (adj_euler)    nVar_Adj_Flow = solver[MESH_0][ADJFLOW_SOL]->GetnVar();
-  if (adj_ns)       nVar_Adj_Flow = solver[MESH_0][ADJFLOW_SOL]->GetnVar();
-  if (adj_turb)     nVar_Adj_Turb = solver[MESH_0][ADJTURB_SOL]->GetnVar();
+  if (adjEuler)    nVarAdjFlow = solver[MESH_0][ADJFLOW_SOL]->GetnVar();
+  if (adjNs)       nVarAdjFlow = solver[MESH_0][ADJFLOW_SOL]->GetnVar();
+  if (adjTurb)     nVarAdjTurb = solver[MESH_0][ADJTURB_SOL]->GetnVar();
 
   /*--- Additional Variables required for NEMO solver ---*/
 
-  if (NEMO_euler || NEMO_ns) nPrimVar_NEMO     = solver[MESH_0][FLOW_SOL]->GetnPrimVar();
-  if (NEMO_euler || NEMO_ns) nPrimVarGrad_NEMO = solver[MESH_0][FLOW_SOL]->GetnPrimVarGrad();
+  if (nemoEuler || nemoNs) nPrimVarNEMO     = solver[MESH_0][FLOW_SOL]->GetnPrimVar();
+  if (nemoEuler || nemoNs) nPrimVarGradNEMO = solver[MESH_0][FLOW_SOL]->GetnPrimVarGrad();
 
   /*--- Definition of the Class for the numerical method:
     numerics_container[INSTANCE_LEVEL][MESH_LEVEL][EQUATION][EQ_TERM] ---*/
@@ -1572,25 +1572,25 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
   {
   const int offset = thread * MAX_TERMS;
 
-  const int conv_term = CONV_TERM + offset;
-  const int visc_term = VISC_TERM + offset;
+  const int convTerm = CONV_TERM + offset;
+  const int viscTerm = VISC_TERM + offset;
 
-  const int source_first_term = SOURCE_FIRST_TERM + offset;
-  const int source_second_term = SOURCE_SECOND_TERM + offset;
+  const int sourceFirstTerm = SOURCE_FIRST_TERM + offset;
+  const int sourceSecondTerm = SOURCE_SECOND_TERM + offset;
 
-  const int conv_bound_term = CONV_BOUND_TERM + offset;
-  const int visc_bound_term = VISC_BOUND_TERM + offset;
+  const int convBoundTerm = CONV_BOUND_TERM + offset;
+  const int viscBoundTerm = VISC_BOUND_TERM + offset;
 
-  const int fea_term = FEA_TERM + offset;
+  const int feaTerm = FEA_TERM + offset;
 
   /*--- Solver definition for the template problem ---*/
-  if (template_solver) {
+  if (templateSolver) {
 
     /*--- Definition of the convective scheme for each equation and mesh level ---*/
-    switch (config->GetKind_ConvNumScheme_Template()) {
+    switch (config->GetKindConvNumSchemeTemplate()) {
       case SPACE_CENTERED : case SPACE_UPWIND :
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][TEMPLATE_SOL][conv_term] = new CConvective_Template(nDim, nVar_Template, config);
+          numerics[iMGlevel][TEMPLATE_SOL][convTerm] = new CConvectiveTemplate(nDim, nVarTemplate, config);
         break;
       default:
         SU2_MPI::Error("Convective scheme not implemented (template_solver).", CURRENT_FUNCTION);
@@ -1599,15 +1599,15 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
     /*--- Definition of the viscous scheme for each equation and mesh level ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-      numerics[iMGlevel][TEMPLATE_SOL][visc_term] = new CViscous_Template(nDim, nVar_Template, config);
+      numerics[iMGlevel][TEMPLATE_SOL][viscTerm] = new CViscousTemplate(nDim, nVarTemplate, config);
 
     /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-      numerics[iMGlevel][TEMPLATE_SOL][source_first_term] = new CSource_Template(nDim, nVar_Template, config);
+      numerics[iMGlevel][TEMPLATE_SOL][sourceFirstTerm] = new CSourceTemplate(nDim, nVarTemplate, config);
 
     /*--- Definition of the boundary condition method ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-      numerics[iMGlevel][TEMPLATE_SOL][conv_bound_term] = new CConvective_Template(nDim, nVar_Template, config);
+      numerics[iMGlevel][TEMPLATE_SOL][convBoundTerm] = new CConvectiveTemplate(nDim, nVarTemplate, config);
     }
 
   }
@@ -1616,7 +1616,7 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
   if ((euler) || (ns)) {
 
     /*--- Definition of the convective scheme for each equation and mesh level ---*/
-    switch (config->GetKind_ConvNumScheme_Flow()) {
+    switch (config->GetKindConvNumSchemeFlow()) {
       case NO_CONVECTIVE :
         SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
         break;
@@ -1627,136 +1627,136 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
           /*--- Definition of the boundary condition method ---*/
           for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwRoe_Flow(nDim, nVar_Flow, config, false);
+            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwRoeFlow(nDim, nVarFlow, config, false);
 
         }
         if (incompressible) {
-          if (!pressure_based) {
+          if (!pressureBased) {
             /*--- Incompressible flow, use preconditioning method ---*/
-            switch (config->GetKind_Centered_Flow()) {
-              case CENTERED::LAX : numerics[MESH_0][FLOW_SOL][conv_term] = new CCentLaxInc_Flow(nDim, nVar_Flow, config); break;
+            switch (config->GetKindCenteredFlow()) {
+              case CENTERED::LAX : numerics[MESH_0][FLOW_SOL][convTerm] = new CCentLaxIncFlow(nDim, nVarFlow, config); break;
               case CENTERED::LD2 :
-              case CENTERED::JST : numerics[MESH_0][FLOW_SOL][conv_term] = new CCentJSTInc_Flow(nDim, nVar_Flow, config); break;
+              case CENTERED::JST : numerics[MESH_0][FLOW_SOL][convTerm] = new CCentJSTIncFlow(nDim, nVarFlow, config); break;
               default:
                 SU2_MPI::Error("Invalid centered scheme or not implemented.\n Currently, only JST and LAX-FRIEDRICH are available for density based incompressible flows.", CURRENT_FUNCTION);
                 break;
             } 
             for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][conv_term] = new CCentLaxInc_Flow(nDim, nVar_Flow, config);
+              numerics[iMGlevel][FLOW_SOL][convTerm] = new CCentLaxIncFlow(nDim, nVarFlow, config);
             /*--- Definition of the boundary condition method ---*/
             for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwFDSInc_Flow(nDim, nVar_Flow, config);
+              numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwFDSIncFlow(nDim, nVarFlow, config);
 
           } else {
             /*--- Incompressible flow, use pressure-based method ---*/
-            switch (config->GetKind_Centered_Flow()) {
-              case CENTERED::CDS :  numerics[MESH_0][FLOW_SOL][conv_term] = new CPBConvection_Central(nDim, nVar_Flow, config);  break; 
+            switch (config->GetKindCenteredFlow()) {
+              case CENTERED::CDS :  numerics[MESH_0][FLOW_SOL][convTerm] = new CPBConvectionCentral(nDim, nVarFlow, config);  break; 
               default:
                 SU2_MPI::Error("Invalid centered scheme or not implemented.\n Currently, only CDS is available for pressure based incompressible flows.", CURRENT_FUNCTION);
 
             }
              for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][conv_term] = new CPBConvection_Central(nDim, nVar_Flow, config);
+              numerics[iMGlevel][FLOW_SOL][convTerm] = new CPBConvectionCentral(nDim, nVarFlow, config);
             /*--- Definition of the boundary condition method ---*/
             for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-              numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CPBConvection_Upwind(nDim, nVar_Flow, config);
+              numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CPBConvectionUpwind(nDim, nVarFlow, config);
           }
         }
         break;
       case SPACE_UPWIND :
         if (compressible) {
           /*--- Compressible flow ---*/
-          switch (config->GetKind_Upwind_Flow()) {
+          switch (config->GetKindUpwindFlow()) {
             case UPWIND::ROE:
-              if (ideal_gas) {
+              if (idealGas) {
 
                 for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwRoe_Flow(nDim, nVar_Flow, config, roe_low_dissipation);
-                  numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwRoe_Flow(nDim, nVar_Flow, config, false);
+                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwRoeFlow(nDim, nVarFlow, config, roeLowDissipation);
+                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwRoeFlow(nDim, nVarFlow, config, false);
                 }
               } else {
 
                 for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwGeneralRoe_Flow(nDim, nVar_Flow, config);
-                  numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwGeneralRoe_Flow(nDim, nVar_Flow, config);
+                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwGeneralRoeFlow(nDim, nVarFlow, config);
+                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwGeneralRoeFlow(nDim, nVarFlow, config);
                 }
               }
               break;
 
             case UPWIND::AUSM:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSM_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSM_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
               }
               break;
 
             case UPWIND::AUSMPLUSUP:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSMPLUSUP_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSMPLUSUP_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMPLUSUPFlow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMPLUSUPFlow(nDim, nVarFlow, config);
               }
               break;
 
             case UPWIND::AUSMPLUSUP2:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSMPLUSUP2_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSMPLUSUP2_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMPLUSUP2Flow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMPLUSUP2Flow(nDim, nVarFlow, config);
               }
               break;
 
             case UPWIND::TURKEL:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwTurkel_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwTurkel_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
               }
               break;
 
             case UPWIND::L2ROE:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwL2Roe_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwL2Roe_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwL2RoeFlow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwL2RoeFlow(nDim, nVarFlow, config);
               }
               break;
             case UPWIND::LMROE:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwLMRoe_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwLMRoe_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwLMRoeFlow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwLMRoeFlow(nDim, nVarFlow, config);
               }
               break;
 
             case UPWIND::SLAU:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwSLAU_Flow(nDim, nVar_Flow, config, roe_low_dissipation);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwSLAU_Flow(nDim, nVar_Flow, config, false);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwSLAUFlow(nDim, nVarFlow, config, roeLowDissipation);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwSLAUFlow(nDim, nVarFlow, config, false);
               }
               break;
 
             case UPWIND::SLAU2:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwSLAU2_Flow(nDim, nVar_Flow, config, roe_low_dissipation);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwSLAU2_Flow(nDim, nVar_Flow, config, false);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwSLAU2Flow(nDim, nVarFlow, config, roeLowDissipation);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwSLAU2Flow(nDim, nVarFlow, config, false);
               }
               break;
 
             case UPWIND::HLLC:
-              if (ideal_gas) {
+              if (idealGas) {
                 for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwHLLC_Flow(nDim, nVar_Flow, config);
-                  numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwHLLC_Flow(nDim, nVar_Flow, config);
+                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
+                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
                 }
               }
               else {
                 for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwGeneralHLLC_Flow(nDim, nVar_Flow, config);
-                  numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwGeneralHLLC_Flow(nDim, nVar_Flow, config);
+                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwGeneralHLLCFlow(nDim, nVarFlow, config);
+                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwGeneralHLLCFlow(nDim, nVarFlow, config);
                 }
               }
               break;
 
             case UPWIND::MSW:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwMSW_Flow(nDim, nVar_Flow, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwMSW_Flow(nDim, nVar_Flow, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
               }
               break;
 
@@ -1767,13 +1767,13 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
         }
         if (incompressible) {
-          if (!pressure_based) {
+          if (!pressureBased) {
             /*--- Incompressible flow, use artificial compressibility method ---*/
-            switch (config->GetKind_Upwind_Flow()) {
+            switch (config->GetKindUpwindFlow()) {
               case UPWIND::FDS:
                 for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwFDSInc_Flow(nDim, nVar_Flow, config);
-                  numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwFDSInc_Flow(nDim, nVar_Flow, config);
+                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwFDSIncFlow(nDim, nVarFlow, config);
+                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwFDSIncFlow(nDim, nVarFlow, config);
                 }
                 break;
               default:
@@ -1782,11 +1782,11 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
             }
           } else {
             /*--- Incompressible flow, use pressure based method ---*/
-            switch (config->GetKind_Upwind_Flow()) {
+            switch (config->GetKindUpwindFlow()) {
               case UPWIND::UDS:
                 for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                  numerics[iMGlevel][FLOW_SOL][conv_term] = new CPBConvection_Upwind(nDim, nVar_Flow, config);
-                  numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CPBConvection_Upwind(nDim, nVar_Flow, config);
+                  numerics[iMGlevel][FLOW_SOL][convTerm] = new CPBConvectionUpwind(nDim, nVarFlow, config);
+                  numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CPBConvectionUpwind(nDim, nVarFlow, config);
                 }
                 break;
               default:
@@ -1804,89 +1804,89 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
     /*--- Definition of the viscous scheme for each equation and mesh level ---*/
     if (compressible) {
-      if (ideal_gas) {
+      if (idealGas) {
 
         /*--- Compressible flow Ideal gas ---*/
-        numerics[MESH_0][FLOW_SOL][visc_term] = new CAvgGrad_Flow(nDim, nVar_Flow, true, config);
+        numerics[MESH_0][FLOW_SOL][viscTerm] = new CAvgGradFlow(nDim, nVarFlow, true, config);
         for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][visc_term] = new CAvgGrad_Flow(nDim, nVar_Flow, false, config);
+          numerics[iMGlevel][FLOW_SOL][viscTerm] = new CAvgGradFlow(nDim, nVarFlow, false, config);
 
         /*--- Definition of the boundary condition method ---*/
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][visc_bound_term] = new CAvgGrad_Flow(nDim, nVar_Flow, false, config);
+          numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CAvgGradFlow(nDim, nVarFlow, false, config);
 
       } else {
 
         /*--- Compressible flow Real gas ---*/
-        numerics[MESH_0][FLOW_SOL][visc_term] = new CGeneralAvgGrad_Flow(nDim, nVar_Flow, true, config);
+        numerics[MESH_0][FLOW_SOL][viscTerm] = new CGeneralAvgGradFlow(nDim, nVarFlow, true, config);
         for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][visc_term] = new CGeneralAvgGrad_Flow(nDim, nVar_Flow, false, config);
+          numerics[iMGlevel][FLOW_SOL][viscTerm] = new CGeneralAvgGradFlow(nDim, nVarFlow, false, config);
 
         /*--- Definition of the boundary condition method ---*/
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][FLOW_SOL][visc_bound_term] = new CGeneralAvgGrad_Flow(nDim, nVar_Flow, false, config);
+          numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CGeneralAvgGradFlow(nDim, nVarFlow, false, config);
 
       }
     }
     if (incompressible) {
       /*--- Incompressible flow, use preconditioning method ---*/
-      numerics[MESH_0][FLOW_SOL][visc_term] = new CAvgGradInc_Flow(nDim, nVar_Flow, true, config);
+      numerics[MESH_0][FLOW_SOL][viscTerm] = new CAvgGradIncFlow(nDim, nVarFlow, true, config);
       for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][FLOW_SOL][visc_term] = new CAvgGradInc_Flow(nDim, nVar_Flow, false, config);
+        numerics[iMGlevel][FLOW_SOL][viscTerm] = new CAvgGradIncFlow(nDim, nVarFlow, false, config);
 
       /*--- Definition of the boundary condition method ---*/
       for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][FLOW_SOL][visc_bound_term] = new CAvgGradInc_Flow(nDim, nVar_Flow, false, config);
+        numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CAvgGradIncFlow(nDim, nVarFlow, false, config);
     }
 
     /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
 
-      if (config->GetBody_Force() == YES) {
+      if (config->GetBodyForce() == YES) {
         if (incompressible)
-          numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceIncBodyForce(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncBodyForce(nDim, nVarFlow, config);
         else
-          numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceBodyForce(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceBodyForce(nDim, nVarFlow, config);
       }
-      else if (incompressible && (config->GetKind_Streamwise_Periodic() != ENUM_STREAMWISE_PERIODIC::NONE)) {
-        numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceIncStreamwise_Periodic(nDim, nVar_Flow, config);
+      else if (incompressible && (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE)) {
+        numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncStreamwisePeriodic(nDim, nVarFlow, config);
       }
-      else if (incompressible && (config->GetKind_DensityModel() == INC_DENSITYMODEL::BOUSSINESQ)) {
-        numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceBoussinesq(nDim, nVar_Flow, config);
+      else if (incompressible && (config->GetKindDensityModel() == IncDensitymodel::BOUSSINESQ)) {
+        numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceBoussinesq(nDim, nVarFlow, config);
       }
-      else if (config->GetRotating_Frame() == YES) {
+      else if (config->GetRotatingFrame() == YES) {
         if (incompressible)
-          numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceIncRotatingFrame_Flow(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncRotatingFrameFlow(nDim, nVarFlow, config);
         else
-        numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceRotatingFrame_Flow(nDim, nVar_Flow, config);
+        numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceRotatingFrameFlow(nDim, nVarFlow, config);
       }
       else if (config->GetAxisymmetric() == YES) {
         if (incompressible)
-          numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceIncAxisymmetric_Flow(nDim, nVar_Flow, config);
-        else if (ideal_gas)
-          numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceAxisymmetric_Flow(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceIncAxisymmetricFlow(nDim, nVarFlow, config);
+        else if (idealGas)
+          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceAxisymmetricFlow(nDim, nVarFlow, config);
         else
-          numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceGeneralAxisymmetric_Flow(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceGeneralAxisymmetricFlow(nDim, nVarFlow, config);
       }
       else if (config->GetGravityForce() == YES) {
-        numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceGravity(nDim, nVar_Flow, config);
+        numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceGravity(nDim, nVarFlow, config);
       }
       else {
-        numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSourceNothing(nDim, nVar_Flow, config);
+        numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceNothing(nDim, nVarFlow, config);
       }
 
       /*--- At the moment it is necessary to have the RHT equation in order to have a volumetric heat source. ---*/
       if (config->AddRadiation())
-        numerics[iMGlevel][FLOW_SOL][source_second_term] = new CSourceRadiation(nDim, nVar_Flow, config);
-      else if ((incompressible && (config->GetKind_Streamwise_Periodic() != ENUM_STREAMWISE_PERIODIC::NONE)) &&
-               (config->GetEnergy_Equation() && !config->GetStreamwise_Periodic_Temperature()))
-        numerics[iMGlevel][FLOW_SOL][source_second_term] = new CSourceIncStreamwisePeriodic_Outlet(nDim, nVar_Flow, config);
+        numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceRadiation(nDim, nVarFlow, config);
+      else if ((incompressible && (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE)) &&
+               (config->GetEnergyEquation() && !config->GetStreamwisePeriodicTemperature()))
+        numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceIncStreamwisePeriodicOutlet(nDim, nVarFlow, config);
       else if (config->GetVorticityConfinement() == YES) {
         /*--- Vorticity Confinement term as a second source term to allow the use of VC along with other source terms ---*/
-        numerics[iMGlevel][FLOW_SOL][source_second_term] = new CSourceVorticityConfinement(nDim, nVar_Flow, config);
+        numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceVorticityConfinement(nDim, nVarFlow, config);
       }
       else
-        numerics[iMGlevel][FLOW_SOL][source_second_term] = new CSourceNothing(nDim, nVar_Flow, config);
+        numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarFlow, config);
 
     }
 
@@ -1894,10 +1894,10 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
    /*--- Solver definition for the Potential, Euler, Navier-Stokes NEMO problems ---*/
 
-  if (NEMO_euler || NEMO_ns) {
+  if (nemoEuler || nemoNs) {
 
     /*--- Definition of the convective scheme for each equation and mesh level ---*/
-    switch (config->GetKind_ConvNumScheme_Flow()) {
+    switch (config->GetKindConvNumSchemeFlow()) {
       case NO_CONVECTIVE :
         SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_FLOW option.", CURRENT_FUNCTION);
         break;
@@ -1905,57 +1905,57 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
       case SPACE_CENTERED :
         if (compressible) {
           /*--- Compressible flow ---*/
-          switch (config->GetKind_Centered_Flow()) {
-            case CENTERED::LAX : numerics[MESH_0][FLOW_SOL][conv_term] = new CCentLax_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config); break;
+          switch (config->GetKindCenteredFlow()) {
+            case CENTERED::LAX : numerics[MESH_0][FLOW_SOL][convTerm] = new CCentLaxNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config); break;
             default:
             SU2_MPI::Error("Invalid centered scheme or not implemented.", CURRENT_FUNCTION);
             break;
           }
 
           for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][conv_term] = new CCentLax_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+            numerics[iMGlevel][FLOW_SOL][convTerm] = new CCentLaxNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
 
           /*--- Definition of the boundary condition method ---*/
           for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwRoe_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwRoeNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
         }
         break;
       case SPACE_UPWIND :
         if (compressible) {
           /*--- Compressible flow ---*/
-          switch (config->GetKind_Upwind_Flow()) {
+          switch (config->GetKindUpwindFlow()) {
             case UPWIND::ROE:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwRoe_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwRoe_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwRoeNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwRoeNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
               }
               break;
 
             case UPWIND::AUSM:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSM_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSM_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
               }
               break;
 
             case UPWIND::AUSMPLUSUP2:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSMPLUSUP2_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSMPLUSUP2_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMPLUSUP2NEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMPLUSUP2NEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
               }
               break;
 
             case UPWIND::AUSMPLUSM:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSMPLUSM_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSMPLUSM_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMPLUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMPLUSMNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
               }
               break;
 
             case UPWIND::MSW:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwMSW_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
-                numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwMSW_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwMSWNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
+                numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwMSWNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
               }
               break;
 
@@ -1975,27 +1975,27 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
     /*--- Definition of the viscous scheme for each equation and mesh level ---*/
     if (compressible) {
 
-      numerics[MESH_0][FLOW_SOL][visc_term] = new CAvgGradCorrected_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+      numerics[MESH_0][FLOW_SOL][viscTerm] = new CAvgGradCorrectedNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
       for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][FLOW_SOL][visc_term] = new CAvgGrad_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+        numerics[iMGlevel][FLOW_SOL][viscTerm] = new CAvgGradNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
 
       /*--- Definition of the boundary condition method ---*/
       for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-        numerics[iMGlevel][FLOW_SOL][visc_bound_term] = new CAvgGrad_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
+        numerics[iMGlevel][FLOW_SOL][viscBoundTerm] = new CAvgGradNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
     }
 
     /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
 
-      numerics[iMGlevel][FLOW_SOL][source_first_term] = new CSource_NEMO(nDim, nVar_NEMO, nPrimVar_NEMO, nPrimVarGrad_NEMO, config);
-      numerics[iMGlevel][FLOW_SOL][source_second_term] = new CSourceNothing(nDim, nVar_NEMO, config);
+      numerics[iMGlevel][FLOW_SOL][sourceFirstTerm] = new CSourceNEMO(nDim, nVarNEMO, nPrimVarNEMO, nPrimVarGradNEMO, config);
+      numerics[iMGlevel][FLOW_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarNEMO, config);
     }
   }
 
   /*--- Riemann solver definition for the Euler, Navier-Stokes problems for the FEM discretization. ---*/
-  if ((fem_euler) || (fem_ns)) {
+  if ((femEuler) || (femNs)) {
 
-    switch (config->GetRiemann_Solver_FEM()) {
+    switch (config->GetRiemannSolverFEM()) {
       case UPWIND::ROE:
       case UPWIND::LAX_FRIEDRICH:
         /* Hard coded optimized implementation is used in the DG solver. No need to allocate the
@@ -2004,29 +2004,29 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
       case UPWIND::AUSM:
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-          numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwAUSM_Flow(nDim, nVar_Flow, config);
-          numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwAUSM_Flow(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
+          numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwAUSMFlow(nDim, nVarFlow, config);
         }
         break;
 
       case UPWIND::TURKEL:
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-          numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwTurkel_Flow(nDim, nVar_Flow, config);
-          numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwTurkel_Flow(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
+          numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwTurkelFlow(nDim, nVarFlow, config);
         }
         break;
 
       case UPWIND::HLLC:
           for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-            numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwHLLC_Flow(nDim, nVar_Flow, config);
-            numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwHLLC_Flow(nDim, nVar_Flow, config);
+            numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
+            numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwHLLCFlow(nDim, nVarFlow, config);
           }
         break;
 
       case UPWIND::MSW:
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-          numerics[iMGlevel][FLOW_SOL][conv_term] = new CUpwMSW_Flow(nDim, nVar_Flow, config);
-          numerics[iMGlevel][FLOW_SOL][conv_bound_term] = new CUpwMSW_Flow(nDim, nVar_Flow, config);
+          numerics[iMGlevel][FLOW_SOL][convTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
+          numerics[iMGlevel][FLOW_SOL][convBoundTerm] = new CUpwMSWFlow(nDim, nVarFlow, config);
         }
         break;
 
@@ -2041,20 +2041,20 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
   if (turbulent) {
     if (incompressible)
-      InstantiateTurbulentNumerics<CIncEulerVariable::CIndices<unsigned short> >(nVar_Turb, offset, config,
+      InstantiateTurbulentNumerics<CIncEulerVariable::CIndices<unsigned short> >(nVarTurb, offset, config,
                                                                                  solver[MESH_0][TURB_SOL], numerics);
     else
-      InstantiateTurbulentNumerics<CEulerVariable::CIndices<unsigned short> >(nVar_Turb, offset, config,
+      InstantiateTurbulentNumerics<CEulerVariable::CIndices<unsigned short> >(nVarTurb, offset, config,
                                                                               solver[MESH_0][TURB_SOL], numerics);
   }
 
   /*--- Solver definition for the transition model problem ---*/
   if (transition) {
     if (incompressible)
-      InstantiateTransitionNumerics<CIncEulerVariable::CIndices<unsigned short> >(nVar_Trans, offset, config,
+      InstantiateTransitionNumerics<CIncEulerVariable::CIndices<unsigned short> >(nVarTrans, offset, config,
                                                                                  solver[MESH_0][TRANS_SOL], numerics);
     else
-      InstantiateTransitionNumerics<CEulerVariable::CIndices<unsigned short> >(nVar_Trans, offset, config,
+      InstantiateTransitionNumerics<CEulerVariable::CIndices<unsigned short> >(nVarTrans, offset, config,
                                                                               solver[MESH_0][TRANS_SOL], numerics);
   }
 
@@ -2062,10 +2062,10 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
   if (species) {
     if (incompressible)
-      InstantiateSpeciesNumerics<CIncEulerVariable::CIndices<unsigned short> >(nVar_Species, offset, config,
+      InstantiateSpeciesNumerics<CIncEulerVariable::CIndices<unsigned short> >(nVarSpecies, offset, config,
                                                                                solver[MESH_0][SPECIES_SOL], numerics);
     else if (compressible)
-      InstantiateSpeciesNumerics<CEulerVariable::CIndices<unsigned short> >(nVar_Species, offset, config,
+      InstantiateSpeciesNumerics<CEulerVariable::CIndices<unsigned short> >(nVarSpecies, offset, config,
                                                                             solver[MESH_0][SPECIES_SOL], numerics);
     else
       SU2_MPI::Error("Species transport only available for standard compressible and incompressible flow.", CURRENT_FUNCTION);
@@ -2074,10 +2074,10 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
   /*--- Solver definition of the finite volume heat solver  ---*/
   if (heat) {
     /*--- Heat drives its interior loop and boundaries through its own CScalarFlux_Heat edge
-     * kernel (see CHeatSolver), so conv_term/visc_term/conv_bound_term/visc_bound_term are never
+     * kernel (see CHeatSolver), so convTerm/viscTerm/convBoundTerm/viscBoundTerm are never
      * set here; this switch only checks the config value. ---*/
 
-    switch (config->GetKind_ConvNumScheme_Heat()) {
+    switch (config->GetKindConvNumSchemeHeat()) {
       case SPACE_UPWIND:
         break;
       default:
@@ -2094,25 +2094,25 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
   if (config->AddRadiation()) {
     /*--- Definition of the viscous scheme for each equation and mesh level ---*/
-    numerics[MESH_0][RAD_SOL][VISC_TERM] = new CAvgGradCorrected_P1(nDim, nVar_Rad, config);
+    numerics[MESH_0][RAD_SOL][VISC_TERM] = new CAvgGradCorrectedP1(nDim, nVarRad, config);
 
     /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
-    numerics[MESH_0][RAD_SOL][SOURCE_FIRST_TERM] = new CSourceP1(nDim, nVar_Rad, config);
+    numerics[MESH_0][RAD_SOL][SOURCE_FIRST_TERM] = new CSourceP1(nDim, nVarRad, config);
 
     /*--- Definition of the boundary condition method ---*/
-    numerics[MESH_0][RAD_SOL][VISC_BOUND_TERM] = new CAvgGradCorrected_P1(nDim, nVar_Rad, config);
+    numerics[MESH_0][RAD_SOL][VISC_BOUND_TERM] = new CAvgGradCorrectedP1(nDim, nVarRad, config);
   }
 
   /*--- Solver definition for the flow adjoint problem ---*/
 
-  if (adj_euler || adj_ns) {
+  if (adjEuler || adjNs) {
 
     if (incompressible)
       SU2_MPI::Error("Convective schemes not implemented for incompressible continuous adjoint.", CURRENT_FUNCTION);
 
     /*--- Definition of the convective scheme for each equation and mesh level ---*/
 
-    switch (config->GetKind_ConvNumScheme_AdjFlow()) {
+    switch (config->GetKindConvNumSchemeAdjFlow()) {
       case NO_CONVECTIVE:
         SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_ADJFLOW option.", CURRENT_FUNCTION);
         break;
@@ -2123,19 +2123,19 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
           /*--- Compressible flow ---*/
 
-          switch (config->GetKind_Centered_AdjFlow()) {
-            case CENTERED::LAX : numerics[MESH_0][ADJFLOW_SOL][conv_term] = new CCentLax_AdjFlow(nDim, nVar_Adj_Flow, config); break;
-            case CENTERED::JST : numerics[MESH_0][ADJFLOW_SOL][conv_term] = new CCentJST_AdjFlow(nDim, nVar_Adj_Flow, config); break;
+          switch (config->GetKindCenteredAdjFlow()) {
+            case CENTERED::LAX : numerics[MESH_0][ADJFLOW_SOL][convTerm] = new CCentLaxAdjFlow(nDim, nVarAdjFlow, config); break;
+            case CENTERED::JST : numerics[MESH_0][ADJFLOW_SOL][convTerm] = new CCentJSTAdjFlow(nDim, nVarAdjFlow, config); break;
             default:
               SU2_MPI::Error("Centered scheme not implemented.", CURRENT_FUNCTION);
               break;
           }
 
           for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][ADJFLOW_SOL][conv_term] = new CCentLax_AdjFlow(nDim, nVar_Adj_Flow, config);
+            numerics[iMGlevel][ADJFLOW_SOL][convTerm] = new CCentLaxAdjFlow(nDim, nVarAdjFlow, config);
 
           for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-            numerics[iMGlevel][ADJFLOW_SOL][conv_bound_term] = new CUpwRoe_AdjFlow(nDim, nVar_Adj_Flow, config);
+            numerics[iMGlevel][ADJFLOW_SOL][convBoundTerm] = new CUpwRoeAdjFlow(nDim, nVarAdjFlow, config);
 
         }
         break;
@@ -2146,11 +2146,11 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
           /*--- Compressible flow ---*/
 
-          switch (config->GetKind_Upwind_AdjFlow()) {
+          switch (config->GetKindUpwindAdjFlow()) {
             case UPWIND::ROE:
               for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-                numerics[iMGlevel][ADJFLOW_SOL][conv_term] = new CUpwRoe_AdjFlow(nDim, nVar_Adj_Flow, config);
-                numerics[iMGlevel][ADJFLOW_SOL][conv_bound_term] = new CUpwRoe_AdjFlow(nDim, nVar_Adj_Flow, config);
+                numerics[iMGlevel][ADJFLOW_SOL][convTerm] = new CUpwRoeAdjFlow(nDim, nVarAdjFlow, config);
+                numerics[iMGlevel][ADJFLOW_SOL][convBoundTerm] = new CUpwRoeAdjFlow(nDim, nVarAdjFlow, config);
               }
               break;
             default:
@@ -2171,12 +2171,12 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
       /*--- Compressible flow ---*/
 
-      numerics[MESH_0][ADJFLOW_SOL][visc_term] = new CAvgGradCorrected_AdjFlow(nDim, nVar_Adj_Flow, config);
-      numerics[MESH_0][ADJFLOW_SOL][visc_bound_term] = new CAvgGrad_AdjFlow(nDim, nVar_Adj_Flow, config);
+      numerics[MESH_0][ADJFLOW_SOL][viscTerm] = new CAvgGradCorrectedAdjFlow(nDim, nVarAdjFlow, config);
+      numerics[MESH_0][ADJFLOW_SOL][viscBoundTerm] = new CAvgGradAdjFlow(nDim, nVarAdjFlow, config);
 
       for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-        numerics[iMGlevel][ADJFLOW_SOL][visc_term] = new CAvgGrad_AdjFlow(nDim, nVar_Adj_Flow, config);
-        numerics[iMGlevel][ADJFLOW_SOL][visc_bound_term] = new CAvgGrad_AdjFlow(nDim, nVar_Adj_Flow, config);
+        numerics[iMGlevel][ADJFLOW_SOL][viscTerm] = new CAvgGradAdjFlow(nDim, nVarAdjFlow, config);
+        numerics[iMGlevel][ADJFLOW_SOL][viscBoundTerm] = new CAvgGradAdjFlow(nDim, nVarAdjFlow, config);
       }
 
     }
@@ -2189,27 +2189,27 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
       if (compressible) {
 
-        if (adj_ns) {
+        if (adjNs) {
 
-          numerics[iMGlevel][ADJFLOW_SOL][source_first_term] = new CSourceViscous_AdjFlow(nDim, nVar_Adj_Flow, config);
+          numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] = new CSourceViscousAdjFlow(nDim, nVarAdjFlow, config);
 
-          if (config->GetRotating_Frame() == YES)
-            numerics[iMGlevel][ADJFLOW_SOL][source_second_term] = new CSourceRotatingFrame_AdjFlow(nDim, nVar_Adj_Flow, config);
+          if (config->GetRotatingFrame() == YES)
+            numerics[iMGlevel][ADJFLOW_SOL][sourceSecondTerm] = new CSourceRotatingFrameAdjFlow(nDim, nVarAdjFlow, config);
           else
-            numerics[iMGlevel][ADJFLOW_SOL][source_second_term] = new CSourceConservative_AdjFlow(nDim, nVar_Adj_Flow, config);
+            numerics[iMGlevel][ADJFLOW_SOL][sourceSecondTerm] = new CSourceConservativeAdjFlow(nDim, nVarAdjFlow, config);
 
         }
 
         else {
 
-          if (config->GetRotating_Frame() == YES)
-            numerics[iMGlevel][ADJFLOW_SOL][source_first_term] = new CSourceRotatingFrame_AdjFlow(nDim, nVar_Adj_Flow, config);
+          if (config->GetRotatingFrame() == YES)
+            numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] = new CSourceRotatingFrameAdjFlow(nDim, nVarAdjFlow, config);
           else if (config->GetAxisymmetric() == YES)
-            numerics[iMGlevel][ADJFLOW_SOL][source_first_term] = new CSourceAxisymmetric_AdjFlow(nDim, nVar_Adj_Flow, config);
+            numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] = new CSourceAxisymmetricAdjFlow(nDim, nVarAdjFlow, config);
           else
-            numerics[iMGlevel][ADJFLOW_SOL][source_first_term] = new CSourceNothing(nDim, nVar_Adj_Flow, config);
+            numerics[iMGlevel][ADJFLOW_SOL][sourceFirstTerm] = new CSourceNothing(nDim, nVarAdjFlow, config);
 
-          numerics[iMGlevel][ADJFLOW_SOL][source_second_term] = new CSourceNothing(nDim, nVar_Adj_Flow, config);
+          numerics[iMGlevel][ADJFLOW_SOL][sourceSecondTerm] = new CSourceNothing(nDim, nVarAdjFlow, config);
 
         }
 
@@ -2220,19 +2220,19 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
   }
 
   /*--- Solver definition for the turbulent adjoint problem ---*/
-  if (adj_turb) {
+  if (adjTurb) {
 
-    if (config->GetKind_Turb_Model() != TURB_MODEL::SA)
+    if (config->GetKindTurbModel() != TurbModel::SA)
       SU2_MPI::Error("Only the SA turbulence model can be used with the continuous adjoint solver.", CURRENT_FUNCTION);
 
     /*--- Definition of the convective scheme for each equation and mesh level ---*/
-    switch (config->GetKind_ConvNumScheme_AdjTurb()) {
+    switch (config->GetKindConvNumSchemeAdjTurb()) {
       case NO_CONVECTIVE:
         SU2_MPI::Error("Config file is missing the CONV_NUM_METHOD_ADJTURB option.", CURRENT_FUNCTION);
         break;
       case SPACE_UPWIND :
         for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-          numerics[iMGlevel][ADJTURB_SOL][conv_term] = new CUpwSca_AdjTurb(nDim, nVar_Adj_Turb, config);
+          numerics[iMGlevel][ADJTURB_SOL][convTerm] = new CUpwScaAdjTurb(nDim, nVarAdjTurb, config);
         break;
       default:
         SU2_MPI::Error("Convective scheme not implemented (adjoint turbulence).", CURRENT_FUNCTION);
@@ -2241,17 +2241,17 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
 
     /*--- Definition of the viscous scheme for each equation and mesh level ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-      numerics[iMGlevel][ADJTURB_SOL][visc_term] = new CAvgGradCorrected_AdjTurb(nDim, nVar_Adj_Turb, config);
+      numerics[iMGlevel][ADJTURB_SOL][viscTerm] = new CAvgGradCorrectedAdjTurb(nDim, nVarAdjTurb, config);
 
     /*--- Definition of the source term integration scheme for each equation and mesh level ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
-      numerics[iMGlevel][ADJTURB_SOL][source_first_term] = new CSourcePieceWise_AdjTurb(nDim, nVar_Adj_Turb, config);
-      numerics[iMGlevel][ADJTURB_SOL][source_second_term] = new CSourceConservative_AdjTurb(nDim, nVar_Adj_Turb, config);
+      numerics[iMGlevel][ADJTURB_SOL][sourceFirstTerm] = new CSourcePieceWiseAdjTurb(nDim, nVarAdjTurb, config);
+      numerics[iMGlevel][ADJTURB_SOL][sourceSecondTerm] = new CSourceConservativeAdjTurb(nDim, nVarAdjTurb, config);
     }
 
     /*--- Definition of the boundary condition method ---*/
     for (iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-      numerics[iMGlevel][ADJTURB_SOL][conv_bound_term] = new CUpwLin_AdjTurb(nDim, nVar_Adj_Turb, config);
+      numerics[iMGlevel][ADJTURB_SOL][convBoundTerm] = new CUpwLinAdjTurb(nDim, nVarAdjTurb, config);
 
   }
 
@@ -2260,38 +2260,38 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
   if (fem) {
     /*--- Initialize the container for FEA_TERM. This will be the only one for most of the cases. ---*/
     switch (config->GetGeometricConditions()) {
-      case STRUCT_DEFORMATION::SMALL:
+      case StructDeformation::SMALL:
         switch (config->GetMaterialModel()) {
-          case STRUCT_MODEL::LINEAR_ELASTIC:
-            numerics[MESH_0][FEA_SOL][fea_term] = new CFEALinearElasticity(nDim, nVar_FEM, config);
+          case StructModel::LINEAR_ELASTIC:
+            numerics[MESH_0][FEA_SOL][feaTerm] = new CFEALinearElasticity(nDim, nVarFEM, config);
             break;
           default:
             SU2_MPI::Error("Material model does not correspond to geometric conditions.", CURRENT_FUNCTION);
             break;
         }
         break;
-      case STRUCT_DEFORMATION::LARGE:
+      case StructDeformation::LARGE:
         switch (config->GetMaterialModel()) {
-          case STRUCT_MODEL::LINEAR_ELASTIC:
+          case StructModel::LINEAR_ELASTIC:
             SU2_MPI::Error("Material model does not correspond to geometric conditions.", CURRENT_FUNCTION);
             break;
-          case STRUCT_MODEL::NEO_HOOKEAN:
-            if (config->GetMaterialCompressibility() == STRUCT_COMPRESS::COMPRESSIBLE) {
-              numerics[MESH_0][FEA_SOL][fea_term] = new CFEM_NeoHookean_Comp(nDim, nVar_FEM, config);
+          case StructModel::NEO_HOOKEAN:
+            if (config->GetMaterialCompressibility() == StructCompress::COMPRESSIBLE) {
+              numerics[MESH_0][FEA_SOL][feaTerm] = new CFEMNeoHookeanComp(nDim, nVarFEM, config);
             } else {
               SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
             }
             break;
-          case STRUCT_MODEL::KNOWLES:
-            if (config->GetMaterialCompressibility() == STRUCT_COMPRESS::NEARLY_INCOMP) {
-              numerics[MESH_0][FEA_SOL][fea_term] = new CFEM_Knowles_NearInc(nDim, nVar_FEM, config);
+          case StructModel::KNOWLES:
+            if (config->GetMaterialCompressibility() == StructCompress::NEARLY_INCOMP) {
+              numerics[MESH_0][FEA_SOL][feaTerm] = new CFEMKnowlesNearInc(nDim, nVarFEM, config);
             } else {
               SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
             }
             break;
-          case STRUCT_MODEL::IDEAL_DE:
-            if (config->GetMaterialCompressibility() == STRUCT_COMPRESS::NEARLY_INCOMP) {
-              numerics[MESH_0][FEA_SOL][fea_term] = new CFEM_IdealDE(nDim, nVar_FEM, config);
+          case StructModel::IDEAL_DE:
+            if (config->GetMaterialCompressibility() == StructCompress::NEARLY_INCOMP) {
+              numerics[MESH_0][FEA_SOL][feaTerm] = new CFEMIdealDE(nDim, nVarFEM, config);
             } else {
               SU2_MPI::Error("Material model not implemented.", CURRENT_FUNCTION);
             }
@@ -2301,40 +2301,40 @@ void CDriver::InitializeNumerics(CConfig *config, CGeometry **geometry, CSolver 
     }
 
     /*--- The following definitions only make sense if we have a non-linear solution. ---*/
-    if (config->GetGeometricConditions() == STRUCT_DEFORMATION::LARGE) {
+    if (config->GetGeometricConditions() == StructDeformation::LARGE) {
 
       /*--- This allocates a container for electromechanical effects. ---*/
 
-      bool de_effects = config->GetDE_Effects();
-      if (de_effects)
-        numerics[MESH_0][FEA_SOL][DE_TERM+offset] = new CFEM_DielectricElastomer(nDim, nVar_FEM, config);
+      bool deEffects = config->GetDEEffects();
+      if (deEffects)
+        numerics[MESH_0][FEA_SOL][DE_TERM+offset] = new CFEMDielectricElastomer(nDim, nVarFEM, config);
 
-      ifstream properties_file;
+      ifstream propertiesFile;
 
-      string filename = config->GetFEA_FileName();
+      string filename = config->GetFEAFileName();
 
-      properties_file.open(filename.data(), ios::in);
+      propertiesFile.open(filename.data(), ios::in);
 
       /*--- In case there is a properties file, containers are allocated for a number of material models. ---*/
 
-      if (!(properties_file.fail())) {
-        numerics[MESH_0][FEA_SOL][MAT_NHCOMP+offset]  = new CFEM_NeoHookean_Comp(nDim, nVar_FEM, config);
-        numerics[MESH_0][FEA_SOL][MAT_IDEALDE+offset] = new CFEM_IdealDE(nDim, nVar_FEM, config);
-        numerics[MESH_0][FEA_SOL][MAT_KNOWLES+offset] = new CFEM_Knowles_NearInc(nDim, nVar_FEM, config);
+      if (!(propertiesFile.fail())) {
+        numerics[MESH_0][FEA_SOL][MAT_NHCOMP+offset]  = new CFEMNeoHookeanComp(nDim, nVarFEM, config);
+        numerics[MESH_0][FEA_SOL][MAT_IDEALDE+offset] = new CFEMIdealDE(nDim, nVarFEM, config);
+        numerics[MESH_0][FEA_SOL][MAT_KNOWLES+offset] = new CFEMKnowlesNearInc(nDim, nVarFEM, config);
       }
     }
   }
 
   /*--- Instantiate the numerics for the mesh solver. ---*/
-  if (config->GetDeform_Mesh())
-    numerics[MESH_0][MESH_SOL][fea_term] = new CFEAMeshElasticity(nDim, nDim, geometry[MESH_0]->GetnElem(), config);
+  if (config->GetDeformMesh())
+    numerics[MESH_0][MESH_SOL][feaTerm] = new CFEAMeshElasticity(nDim, nDim, geometry[MESH_0]->GetnElem(), config);
 
   } // end "per-thread" allocation loop
 
 }
 
 void CDriver::FinalizeNumerics(CNumerics *****numerics, CSolver***, CGeometry**,
-                                      CConfig *config, unsigned short val_iInst) {
+                                      CConfig *config, unsigned short valIInst) {
 
   for (unsigned short iMGlevel = 0; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
 
@@ -2342,13 +2342,13 @@ void CDriver::FinalizeNumerics(CNumerics *****numerics, CSolver***, CGeometry**,
 
       for (unsigned int iTerm = 0; iTerm < MAX_TERMS*omp_get_max_threads(); iTerm++) {
 
-        delete numerics[val_iInst][iMGlevel][iSol][iTerm];
+        delete numerics[valIInst][iMGlevel][iSol][iTerm];
       }
-      delete [] numerics[val_iInst][iMGlevel][iSol];
+      delete [] numerics[valIInst][iMGlevel][iSol];
     }
-    delete[] numerics[val_iInst][iMGlevel];
+    delete[] numerics[valIInst][iMGlevel];
   }
-  delete[] numerics[val_iInst];
+  delete[] numerics[valIInst];
 
 }
 
@@ -2358,29 +2358,29 @@ void CDriver::PreprocessIteration(CConfig* config, CIteration *&iteration) const
   if (rank == MASTER_NODE)
     cout << endl <<"------------------- Iteration Preprocessing ( Zone " << config->GetiZone() <<" ) ------------------" << endl;
 
-  iteration = CIterationFactory::CreateIteration(config->GetKind_Solver(), config);
+  iteration = CIterationFactory::CreateIteration(config->GetKindSolver(), config);
 
 }
 
 void CDriver::PreprocessDynamicMesh(CConfig *config, CGeometry **geometry, CSolver ***solver, CIteration* iteration,
-                                        CVolumetricMovement *&grid_movement, CSurfaceMovement *&surface_movement) const{
+                                        CVolumetricMovement *&valGridMovement, CSurfaceMovement *&valSurfaceMovement) const{
 
   /*--- Instantiate the geometry movement classes for the solution of unsteady
    flows on dynamic meshes, including rigid mesh transformations, dynamically
    deforming meshes, and preprocessing of harmonic balance. ---*/
 
-  if (!fem_solver && (config->GetGrid_Movement() || (config->GetDirectDiff() == D_DESIGN))) {
+  if (!femSolver && (config->GetGridMovement() || (config->GetDirectDiff() == D_DESIGN))) {
     if (rank == MASTER_NODE)
       cout << "Setting dynamic mesh structure for zone "<< iZone + 1<<"." << endl;
-    grid_movement = CVolumetricMovementFactory::CreateCVolumetricMovement(geometry[MESH_0], config);
+    valGridMovement = CVolumetricMovementFactory::CreateCVolumetricMovement(geometry[MESH_0], config);
 
-    if (surface_movement == nullptr)
-      surface_movement = new CSurfaceMovement();
+    if (valSurfaceMovement == nullptr)
+      valSurfaceMovement = new CSurfaceMovement();
 
-    surface_movement->CopyBoundary(geometry[MESH_0], config);
-    if (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE){
+    valSurfaceMovement->CopyBoundary(geometry[MESH_0], config);
+    if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE){
       if (rank == MASTER_NODE) cout << endl <<  "Instance "<< iInst + 1 <<":" << endl;
-      iteration->SetGrid_Movement(geometry, surface_movement, grid_movement,  solver, config, 0, iInst);
+      iteration->SetGridMovement(geometry, valSurfaceMovement, valGridMovement,  solver, config, 0, iInst);
     }
   }
 
@@ -2390,12 +2390,12 @@ void CDriver::PreprocessDynamicMesh(CConfig *config, CGeometry **geometry, CSolv
 
     /*--- Set the surface derivatives, i.e. the derivative of the surface mesh nodes with respect to the design variables ---*/
 
-    surface_movement->SetSurface_Derivative(geometry[MESH_0],config);
+    valSurfaceMovement->SetSurfaceDerivative(geometry[MESH_0],config);
 
     /*--- Call the volume deformation routine with derivative mode enabled.
        This computes the derivative of the volume mesh with respect to the surface nodes ---*/
 
-    grid_movement->SetVolume_Deformation(geometry[MESH_0],config, true, true);
+    valGridMovement->SetVolumeDeformation(geometry[MESH_0],config, true, true);
 
     /*--- Update the multi-grid structure to propagate the derivative information to the coarser levels ---*/
 
@@ -2406,7 +2406,7 @@ void CDriver::PreprocessDynamicMesh(CConfig *config, CGeometry **geometry, CSolv
 }
 
 void CDriver::InitializeInterface(CConfig **config, CSolver***** solver, CGeometry**** geometry,
-                                      unsigned short** interface_types, CInterface ***interface,
+                                      unsigned short** valInterfaceTypes, CInterface ***interface,
                                       vector<vector<unique_ptr<CInterpolator> > >& interpolation) {
 
   /*--- Setup interpolation and transfer for all possible donor/target pairs. ---*/
@@ -2416,17 +2416,17 @@ void CDriver::InitializeInterface(CConfig **config, CSolver***** solver, CGeomet
     for (auto donor = 0u; donor < nZone; donor++) {
 
       /*--- Aliases to make code less verbose. ---*/
-      auto& interface_type = interface_types[donor][target];
+      auto& interfaceType = valInterfaceTypes[donor][target];
 
       if (donor == target) {
-        interface_type = ZONES_ARE_EQUAL;
+        interfaceType = ZONES_ARE_EQUAL;
         continue;
       }
-      interface_type = NO_TRANSFER;
+      interfaceType = NO_TRANSFER;
 
       /*--- If there is a common interface setup the interpolation and transfer. ---*/
       if (!CInterpolator::CheckZonesInterface(config[donor], config[target])) {
-        interface_type = NO_COMMON_INTERFACE;
+        interfaceType = NO_COMMON_INTERFACE;
       }
       else {
         /*--- Begin the creation of the communication pattern among zones. ---*/
@@ -2443,21 +2443,21 @@ void CDriver::InitializeInterface(CConfig **config, CSolver***** solver, CGeomet
 
         /*--- Helpers with logic to create CHT interfaces. ---*/
 
-        auto GetChtInterfaceType = [donor, target, config](bool heat_donor, bool heat_target) {
-          if (heat_donor && heat_target) return CONJUGATE_HEAT_SS;
+        auto getChtInterfaceType = [donor, target, config](bool heatDonor, bool heatTarget) {
+          if (heatDonor && heatTarget) return CONJUGATE_HEAT_SS;
 
-          const auto fluidZone = heat_target ? donor : target;
-          if (config[fluidZone]->GetEnergy_Equation() ||
-              config[fluidZone]->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE ||
-              config[fluidZone]->GetKind_FluidModel() == ENUM_FLUIDMODEL::FLUID_FLAMELET) {
-            return heat_target ? CONJUGATE_HEAT_FS : CONJUGATE_HEAT_SF;
-          } else if (config[fluidZone]->GetWeakly_Coupled_Heat()) {
-            return heat_target ? CONJUGATE_HEAT_WEAKLY_FS : CONJUGATE_HEAT_WEAKLY_SF;
+          const auto fluidZone = heatTarget ? donor : target;
+          if (config[fluidZone]->GetEnergyEquation() ||
+              config[fluidZone]->GetKindRegime() == EnumRegime::COMPRESSIBLE ||
+              config[fluidZone]->GetKindFluidModel() == EnumFluidmodel::FLUID_FLAMELET) {
+            return heatTarget ? CONJUGATE_HEAT_FS : CONJUGATE_HEAT_SF;
+          } else if (config[fluidZone]->GetWeaklyCoupledHeat()) {
+            return heatTarget ? CONJUGATE_HEAT_WEAKLY_FS : CONJUGATE_HEAT_WEAKLY_SF;
           }
           return NO_TRANSFER;
         };
 
-        auto MakeChtInterface = [&](const auto type) {
+        auto makeChtInterface = [&](const auto type) {
           if (type != NO_TRANSFER) {
             if (rank == MASTER_NODE) cout << " Conjugate heat variables." << endl;
             return new CConjugateHeatInterface(4, 0);
@@ -2468,69 +2468,69 @@ void CDriver::InitializeInterface(CConfig **config, CSolver***** solver, CGeomet
 
         /*--- The type of variables transferred depends on the donor/target physics. ---*/
 
-        const bool heat_target = config[target]->GetHeatProblem();
-        const bool fluid_target = config[target]->GetFluidProblem();
-        const bool structural_target = config[target]->GetStructuralProblem();
+        const bool heatTarget = config[target]->GetHeatProblem();
+        const bool fluidTarget = config[target]->GetFluidProblem();
+        const bool structuralTarget = config[target]->GetStructuralProblem();
 
-        const bool heat_donor = config[donor]->GetHeatProblem();
-        const bool fluid_donor = config[donor]->GetFluidProblem();
-        const bool structural_donor = config[donor]->GetStructuralProblem();
+        const bool heatDonor = config[donor]->GetHeatProblem();
+        const bool fluidDonor = config[donor]->GetFluidProblem();
+        const bool structuralDonor = config[donor]->GetStructuralProblem();
 
         /*--- Initialize the appropriate transfer strategy. ---*/
 
-        if (fluid_donor && structural_target) {
-          interface_type = FLOW_TRACTION;
+        if (fluidDonor && structuralTarget) {
+          interfaceType = FLOW_TRACTION;
           auto nConst = 2;
           bool conservative = config[target]->GetConservativeInterpolation();
-          if(!config[ZONE_0]->GetDiscrete_Adjoint()) {
+          if(!config[ZONE_0]->GetDiscreteAdjoint()) {
             interface[donor][target] = new CFlowTractionInterface(nDim, nConst, config[donor], conservative);
           } else {
             interface[donor][target] = new CDiscAdjFlowTractionInterface(nDim, nConst, config[donor], conservative);
           }
           if (rank == MASTER_NODE) cout << "fluid " << (conservative? "forces." : "tractions.") << endl;
 
-          if (config[target]->GetWeakly_Coupled_Heat()) {
-            interface[donor][target]->NextInterfaceType = GetChtInterfaceType(false, true);
-            interface[donor][target]->NextInterface = MakeChtInterface(interface[donor][target]->NextInterfaceType);
+          if (config[target]->GetWeaklyCoupledHeat()) {
+            interface[donor][target]->nextInterfaceType = getChtInterfaceType(false, true);
+            interface[donor][target]->nextInterface = makeChtInterface(interface[donor][target]->nextInterfaceType);
           }
         }
-        else if (structural_donor && (fluid_target || heat_target)) {
-          if (solver_container[target][INST_0][MESH_0][MESH_SOL] == nullptr) {
+        else if (structuralDonor && (fluidTarget || heatTarget)) {
+          if (solverContainer[target][INST_0][MESH_0][MESH_SOL] == nullptr) {
             SU2_MPI::Error("Mesh deformation was not correctly specified for the fluid/heat zone.\n"
                            "Use DEFORM_MESH=YES, and setup MARKER_DEFORM_MESH=(...)", CURRENT_FUNCTION);
           }
-          interface_type = BOUNDARY_DISPLACEMENTS;
-          const auto nVar = config[donor]->GetTime_Domain() ? 2 * nDim : nDim;
+          interfaceType = BOUNDARY_DISPLACEMENTS;
+          const auto nVar = config[donor]->GetTimeDomain() ? 2 * nDim : nDim;
           interface[donor][target] = new CDisplacementsInterface(nVar, 0);
           if (rank == MASTER_NODE) cout << "boundary displacements from the structural solver." << endl;
 
-          if (fluid_target && config[donor]->GetWeakly_Coupled_Heat()) {
-            interface[donor][target]->NextInterfaceType = GetChtInterfaceType(true, false);
-            interface[donor][target]->NextInterface = MakeChtInterface(interface[donor][target]->NextInterfaceType);
+          if (fluidTarget && config[donor]->GetWeaklyCoupledHeat()) {
+            interface[donor][target]->nextInterfaceType = getChtInterfaceType(true, false);
+            interface[donor][target]->nextInterface = makeChtInterface(interface[donor][target]->nextInterfaceType);
           }
         }
-        else if (fluid_donor && fluid_target) {
+        else if (fluidDonor && fluidTarget) {
           /*--- Interface handling for turbomachinery applications. ---*/
           if (config[donor]->GetBoolTurbomachinery()) {
             auto interfaceIndex = donor+target; // Here we assume that the interfaces at each side are the same kind
-            switch (config[donor]->GetKind_TurboInterface(interfaceIndex)) {
-              case TURBO_INTERFACE_KIND::MIXING_PLANE: {
+            switch (config[donor]->GetKindTurboInterface(interfaceIndex)) {
+              case TurboInterfaceKind::MIXING_PLANE: {
                 interpolation[donor][target] = unique_ptr<CInterpolator>(CInterpolatorFactory::CreateInterpolator(
                                        geometry, config, interpolation[target][donor].get(), donor, target, true));
                 string fname = "TURBOMACHINERY/Mixing_Plane_Interpolator_Donor_" + to_string(donor) + "_Target_" + to_string(target) + ".dat";
                 interpolation[donor][target]->WriteInterpolationDetails(fname, config);
                 if (rank == MASTER_NODE) cout << " Transferring ";
-                interface_type = MIXING_PLANE;
+                interfaceType = MIXING_PLANE;
                 auto nVar = solver[donor][INST_0][MESH_0][FLOW_SOL]->GetnVar();
                 interface[donor][target] = new CMixingPlaneInterface(nVar, 0);
                 if (rank == MASTER_NODE) cout << " Using a mixing-plane interface from donor zone " << donor << " to target zone " << target << "." << endl;
                 break;
               }
-              case TURBO_INTERFACE_KIND::FROZEN_ROTOR: {
+              case TurboInterfaceKind::FROZEN_ROTOR: {
                 interpolation[donor][target] = unique_ptr<CInterpolator>(CInterpolatorFactory::CreateInterpolator(
                                        geometry, config, interpolation[target][donor].get(), donor, target, false));
                 if (rank == MASTER_NODE) cout << " Transferring ";
-                interface_type = SLIDING_INTERFACE;
+                interfaceType = SLIDING_INTERFACE;
                 auto nVar = solver[donor][INST_0][MESH_0][FLOW_SOL]->GetnPrimVar();
                 interface[donor][target] = new CSlidingInterface(nVar, 0);
                 if (rank == MASTER_NODE) cout << " Using a fluid interface interface from donor zone " << donor << " to target zone " << target << "." << endl;
@@ -2538,21 +2538,21 @@ void CDriver::InitializeInterface(CConfig **config, CSolver***** solver, CGeomet
             }
           }
           else{
-            interface_type = SLIDING_INTERFACE;
+            interfaceType = SLIDING_INTERFACE;
             auto nVar = solver[donor][INST_0][MESH_0][FLOW_SOL]->GetnPrimVar();
               interface[donor][target] = new CSlidingInterface(nVar, 0);
               if (rank == MASTER_NODE) cout << " Sliding interface." << endl;
           }
         }
-        else if (heat_donor || heat_target) {
-          interface_type = GetChtInterfaceType(heat_donor, heat_target);
-          interface[donor][target] = MakeChtInterface(interface_type);
+        else if (heatDonor || heatTarget) {
+          interfaceType = getChtInterfaceType(heatDonor, heatTarget);
+          interface[donor][target] = makeChtInterface(interfaceType);
         }
         else {
           if (solver[donor][INST_0][MESH_0][FLOW_SOL] == nullptr)
             SU2_MPI::Error("Could not determine the number of variables for transfer.", CURRENT_FUNCTION);
 
-          interface_type = CONSERVATIVE_VARIABLES;
+          interfaceType = CONSERVATIVE_VARIABLES;
           auto nVar = solver[donor][INST_0][MESH_0][FLOW_SOL]->GetnVar();
           interface[donor][target] = new CConservativeVarsInterface(nVar, 0);
           if (rank == MASTER_NODE) cout << " Generic conservative variables." << endl;
@@ -2572,9 +2572,9 @@ void CDriver::PreprocessStaticMesh(const CConfig *config, CGeometry** geometry){
 
   unsigned short iZone = config->GetiZone();
 
-  if (!fem_solver) {
+  if (!femSolver) {
 
-    if (config->GetnMarker_Moving() > 0) {
+    if (config->GetnMarkerMoving() > 0) {
 
       /*--- Fixed wall velocities: set the grid velocities only one time
        before the first iteration flow solver. ---*/
@@ -2587,31 +2587,31 @@ void CDriver::PreprocessStaticMesh(const CConfig *config, CGeometry** geometry){
         setting the moving wall velocities for the finest mesh. ---*/
       for (iMGlevel = 1; iMGlevel <= config->GetnMGLevels(); iMGlevel++){
         iMGfine = iMGlevel-1;
-        geometry[iMGlevel]->SetRestricted_GridVelocity(geometry[iMGfine]);
+        geometry[iMGlevel]->SetRestrictedGridVelocity(geometry[iMGfine]);
       }
     }
   } else {
 
     /*--- Carry out a dynamic cast to CMeshFEM_DG, such that it is not needed to
          define all virtual functions in the base class CGeometry. ---*/
-    auto *DGMesh = dynamic_cast<CMeshFEM_DG *>(geometry[MESH_0]);
+    auto *dgMesh = dynamic_cast<CMeshFEMDG *>(geometry[MESH_0]);
 
     /*--- Initialize the static mesh movement, if necessary. ---*/
-    const unsigned short Kind_Grid_Movement = config->GetKind_GridMovement();
-    const bool initStaticMovement = (config->GetGrid_Movement() &&
-                                     (Kind_Grid_Movement == MOVING_WALL    ||
-                                      Kind_Grid_Movement == ROTATING_FRAME ||
-                                      Kind_Grid_Movement == STEADY_TRANSLATION));
+    const unsigned short kindGridMovement = config->GetKindGridMovement();
+    const bool initStaticMovement = (config->GetGridMovement() &&
+                                     (kindGridMovement == MOVING_WALL    ||
+                                      kindGridMovement == ROTATING_FRAME ||
+                                      kindGridMovement == STEADY_TRANSLATION));
 
     if(initStaticMovement){
       if (rank == MASTER_NODE) cout << "Initialize Static Mesh Movement" << endl;
-      DGMesh->InitStaticMeshMovement(config, Kind_Grid_Movement, iZone);
+      dgMesh->InitStaticMeshMovement(config, kindGridMovement, iZone);
     }
   }
 
 }
 
-void CDriver::PreprocessOutput(CConfig **config, CConfig *driver_config, COutput **&output, COutput *&driver_output){
+void CDriver::PreprocessOutput(CConfig **config, CConfig *valDriverConfig, COutput **&output, COutput *&valDriverOutput){
   SU2_ZONE_SCOPED
 
   /*--- Definition of the output class (one for each zone). The output class
@@ -2624,29 +2624,29 @@ void CDriver::PreprocessOutput(CConfig **config, CConfig *driver_config, COutput
     if (rank == MASTER_NODE)
       cout << endl <<"-------------------- Output Preprocessing ( Zone " << iZone <<" ) --------------------" << endl;
 
-    MAIN_SOLVER kindSolver = config[iZone]->GetKind_Solver();
+    MainSolver kindSolver = config[iZone]->GetKindSolver();
 
     output[iZone] = COutputFactory::CreateOutput(kindSolver, config[iZone], nDim);
 
     /*--- If dry-run is used, do not open/overwrite history file. ---*/
-    output[iZone]->PreprocessHistoryOutput(config[iZone], !dry_run);
+    output[iZone]->PreprocessHistoryOutput(config[iZone], !dryRun);
 
     output[iZone]->PreprocessVolumeOutput(config[iZone]);
 
   }
 
-  if (driver_config->GetMultizone_Problem()){
+  if (valDriverConfig->GetMultizoneProblem()){
     if (rank == MASTER_NODE)
       cout << endl <<"------------------- Output Preprocessing ( Multizone ) ------------------" << endl;
 
-    driver_output = COutputFactory::CreateMultizoneOutput(driver_config, config, nDim);
+    valDriverOutput = COutputFactory::CreateMultizoneOutput(valDriverConfig, config, nDim);
 
-    driver_output->PreprocessMultizoneHistoryOutput(output, config, driver_config, !dry_run);
+    valDriverOutput->PreprocessMultizoneHistoryOutput(output, config, valDriverConfig, !dryRun);
   }
 
   /*--- Check for an unsteady restart. Update ExtIter if necessary. ---*/
-  if (config_container[ZONE_0]->GetTime_Domain() && config_container[ZONE_0]->GetRestart())
-    TimeIter = config_container[ZONE_0]->GetRestart_Iter();
+  if (configContainer[ZONE_0]->GetTimeDomain() && configContainer[ZONE_0]->GetRestart())
+    timeIter = configContainer[ZONE_0]->GetRestartIter();
 
 }
 
@@ -2667,7 +2667,7 @@ void CDriver::PreprocessTurboVertex(CConfig** config, CGeometry**** geometry, CS
         nSpanMax = config[iZone]->GetnSpanWiseSections();
       }
 
-      config[nZone-1]->SetnSpan_iZones(config[iZone]->GetnSpanWiseSections(), iZone);
+      config[nZone-1]->SetnSpanIZones(config[iZone]->GetnSpanWiseSections(), iZone);
 
       geometry[iZone][INST_0][MESH_0]->SetTurboVertex(config[iZone], iZone, INFLOW, true);
       geometry[iZone][INST_0][MESH_0]->SetTurboVertex(config[iZone], iZone, OUTFLOW, true);
@@ -2686,9 +2686,9 @@ void CDriver::PreprocessTurboVertex(CConfig** config, CGeometry**** geometry, CS
 void CDriver::PreprocessTurbomachinery(CConfig** config, CGeometry**** geometry, CSolver***** solver,
                                            CInterface*** interface, CIteration*** iteration, bool dummy){
   unsigned short donorZone,targetZone;
-  bool restart   = (config[ZONE_0]->GetRestart() || config[ZONE_0]->GetRestart_Flow());
+  bool restart   = (config[ZONE_0]->GetRestart() || config[ZONE_0]->GetRestartFlow());
   mixingplane = config[ZONE_0]->GetBoolMixingPlaneInterface();
-  bool discrete_adjoint = config[ZONE_0]->GetDiscrete_Adjoint();
+  bool discreteAdjoint = config[ZONE_0]->GetDiscreteAdjoint();
   su2double areaIn, areaOut, nBlades, flowAngleIn, flowAngleOut;
 
   // TODO(turbo): make it general for turbo HB
@@ -2710,7 +2710,7 @@ void CDriver::PreprocessTurbomachinery(CConfig** config, CGeometry**** geometry,
     if (rank == MASTER_NODE) cout << "Set span-wise sections between zones on Mixing-Plane interface." << endl;
     for (donorZone = 0; donorZone < nZone; donorZone++) {
       for (targetZone = 0; targetZone < nZone; targetZone++) {
-        if (interface_container[donorZone][targetZone] != nullptr){
+        if (interfaceContainer[donorZone][targetZone] != nullptr){
           interface[donorZone][targetZone]->SetSpanWiseLevels(config[donorZone], config[targetZone]);
         }
       }
@@ -2734,10 +2734,10 @@ void CDriver::PreprocessTurbomachinery(CConfig** config, CGeometry**** geometry,
     }
   }
 
-  if(!restart && !discrete_adjoint){
+  if(!restart && !discreteAdjoint){
     if (rank == MASTER_NODE) cout<<"Initialize turbomachinery solution quantities." << endl;
     for(iZone = 0; iZone < nZone; iZone++) {
-      solver[iZone][INST_0][MESH_0][FLOW_SOL]->SetFreeStream_TurboSolution(config[iZone]);
+      solver[iZone][INST_0][MESH_0][FLOW_SOL]->SetFreeStreamTurboSolution(config[iZone]);
     }
   }
 
@@ -2764,36 +2764,36 @@ void CDriver::PreprocessTurbomachinery(CConfig** config, CGeometry**** geometry,
 
 CDriver::~CDriver() = default;
 
-void CDriver::PrintDirectResidual(RECORDING kind_recording) {
+void CDriver::PrintDirectResidual(RECORDING kindRecording) {
   SU2_ZONE_SCOPED
 
-  if (rank != MASTER_NODE || kind_recording != RECORDING::SOLUTION_VARIABLES) return;
+  if (rank != MASTER_NODE || kindRecording != RECORDING::SOLUTION_VARIABLES) return;
 
-  const bool multizone = config_container[ZONE_0]->GetMultizone_Problem();
+  const bool multizone = configContainer[ZONE_0]->GetMultizoneProblem();
   const unsigned short fieldWidth = 25;
 
   /*--- Table for Residual Values ---*/
-  PrintingToolbox::CTablePrinter ResidualTable(&std::cout);
-  ResidualTable.SetPrecision(config_container[ZONE_0]->GetOutput_Precision());
-  ResidualTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
+  PrintingToolbox::CTablePrinter residualTable(&std::cout);
+  residualTable.SetPrecision(configContainer[ZONE_0]->GetOutputPrecision());
+  residualTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
 
   std::cout << "\n-- Direct Residual Summary:" << std::endl;
 
   /*--- Setup table columns ---*/
-  ResidualTable.AddColumn("Residual", fieldWidth);
-  ResidualTable.AddColumn("log10(RMS)", fieldWidth);
-  ResidualTable.PrintHeader();
+  residualTable.AddColumn("Residual", fieldWidth);
+  residualTable.AddColumn("log10(RMS)", fieldWidth);
+  residualTable.PrintHeader();
 
   /*--- Loop through each zone ---*/
   for (unsigned short iZone = 0; iZone < nZone; iZone++) {
 
-    auto solvers = solver_container[iZone][INST_0][MESH_0];
-    auto configs = config_container[iZone];
+    auto solvers = solverContainer[iZone][INST_0][MESH_0];
+    auto configs = configContainer[iZone];
 
     /*--- Print zone header ---*/
     if (multizone) {
-      ResidualTable << "ZONE " + std::to_string(iZone) << "";
-      ResidualTable.PrintFooter();
+      residualTable << "ZONE " + std::to_string(iZone) << "";
+      residualTable.PrintFooter();
     }
 
     /*--- Fluid or FEM-Flow Problems ---*/
@@ -2802,49 +2802,49 @@ void CDriver::PrintDirectResidual(RECORDING kind_recording) {
       /*--- Flow residuals ---*/
       for (unsigned short iVar = 0; iVar < solvers[FLOW_SOL]->GetnVar(); iVar++) {
         std::string varName = "rms_Flow[" + std::to_string(iVar) + "]";
-        ResidualTable << varName << log10(solvers[FLOW_SOL]->GetRes_RMS(iVar));
+        residualTable << varName << log10(solvers[FLOW_SOL]->GetResRMS(iVar));
       }
 
       /*--- Turbulence residuals ---*/
-      if (configs->GetKind_Turb_Model() != TURB_MODEL::NONE && !configs->GetFrozen_Visc_Disc()) {
+      if (configs->GetKindTurbModel() != TurbModel::NONE && !configs->GetFrozenViscDisc()) {
         for (unsigned short iVar = 0; iVar < solvers[TURB_SOL]->GetnVar(); iVar++) {
           std::string varName = "rms_Turb[" + std::to_string(iVar) + "]";
-          ResidualTable << varName << log10(solvers[TURB_SOL]->GetRes_RMS(iVar));
+          residualTable << varName << log10(solvers[TURB_SOL]->GetResRMS(iVar));
         }
       }
 
       /*--- Species residuals ---*/
-      if (configs->GetKind_Species_Model() != SPECIES_MODEL::NONE) {
+      if (configs->GetKindSpeciesModel() != SpeciesModel::NONE) {
         for (unsigned short iVar = 0; iVar < solvers[SPECIES_SOL]->GetnVar(); iVar++) {
           std::string varName = "rms_Spec[" + std::to_string(iVar) + "]";
-          ResidualTable << varName << log10(solvers[SPECIES_SOL]->GetRes_RMS(iVar));
+          residualTable << varName << log10(solvers[SPECIES_SOL]->GetResRMS(iVar));
         }
       }
 
       /*--- Heat residuals (weakly coupled) ---*/
-      if (!multizone && configs->GetWeakly_Coupled_Heat()) {
-        ResidualTable << "rms_Heat[0]" << log10(solvers[HEAT_SOL]->GetRes_RMS(0));
+      if (!multizone && configs->GetWeaklyCoupledHeat()) {
+        residualTable << "rms_Heat[0]" << log10(solvers[HEAT_SOL]->GetResRMS(0));
       }
 
       /*--- Radiation residuals ---*/
       if (configs->AddRadiation()) {
-        ResidualTable << "rms_Rad[0]" << log10(solvers[RAD_SOL]->GetRes_RMS(0));
+        residualTable << "rms_Rad[0]" << log10(solvers[RAD_SOL]->GetResRMS(0));
       }
 
     }
     /*--- Structural Problems ---*/
     else if (configs->GetStructuralProblem()) {
 
-      if (configs->GetGeometricConditions() == STRUCT_DEFORMATION::LARGE) {
-        ResidualTable << "UTOL-A" << log10(solvers[FEA_SOL]->GetRes_FEM(0));
-        ResidualTable << "RTOL-A" << log10(solvers[FEA_SOL]->GetRes_FEM(1));
-        ResidualTable << "ETOL-A" << log10(solvers[FEA_SOL]->GetRes_FEM(2));
+      if (configs->GetGeometricConditions() == StructDeformation::LARGE) {
+        residualTable << "UTOL-A" << log10(solvers[FEA_SOL]->GetResFEM(0));
+        residualTable << "RTOL-A" << log10(solvers[FEA_SOL]->GetResFEM(1));
+        residualTable << "ETOL-A" << log10(solvers[FEA_SOL]->GetResFEM(2));
       }
       else {
-        ResidualTable << "RMS Ux" << log10(solvers[FEA_SOL]->GetRes_FEM(0));
-        ResidualTable << "RMS Uy" << log10(solvers[FEA_SOL]->GetRes_FEM(1));
+        residualTable << "RMS Ux" << log10(solvers[FEA_SOL]->GetResFEM(0));
+        residualTable << "RMS Uy" << log10(solvers[FEA_SOL]->GetResFEM(1));
         if (nDim == 3) {
-          ResidualTable << "RMS Uz" << log10(solvers[FEA_SOL]->GetRes_FEM(2));
+          residualTable << "RMS Uz" << log10(solvers[FEA_SOL]->GetResFEM(2));
         }
       }
 
@@ -2852,7 +2852,7 @@ void CDriver::PrintDirectResidual(RECORDING kind_recording) {
     /*--- Heat Problems ---*/
     else if (configs->GetHeatProblem()) {
 
-      ResidualTable << "rms_Heat[0]" << log10(solvers[HEAT_SOL]->GetRes_RMS(0));
+      residualTable << "rms_Heat[0]" << log10(solvers[HEAT_SOL]->GetResRMS(0));
 
     }
     else {
@@ -2861,22 +2861,22 @@ void CDriver::PrintDirectResidual(RECORDING kind_recording) {
 
     /*--- Print zone footer ---*/
     if (multizone) {
-      ResidualTable.PrintFooter();
+      residualTable.PrintFooter();
     }
 
   }
 
   /*--- Print final footer for single zone ---*/
   if (!multizone) {
-    ResidualTable.PrintFooter();
+    residualTable.PrintFooter();
   }
 
 }
 
 
-CFluidDriver::CFluidDriver(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator) : CDriver(confFile, val_nZone, MPICommunicator, false) {
+CFluidDriver::CFluidDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator) : CDriver(confFile, valNZone, mpiCommunicator, false) {
   SU2_ZONE_SCOPED
-  Max_Iter = config_container[ZONE_0]->GetnInner_Iter();
+  maxIter = configContainer[ZONE_0]->GetnInnerIter();
 }
 
 CFluidDriver::~CFluidDriver() = default;
@@ -2890,19 +2890,19 @@ void CFluidDriver::StartSolver(){
     cout << endl <<"------------------------------ Begin Solver -----------------------------" << endl;
   }
 
-  unsigned long Iter = 0;
-  while ( Iter < Max_Iter ) {
+  unsigned long iter = 0;
+  while ( iter < maxIter ) {
 
     /*--- Perform some external iteration preprocessing. ---*/
 
-    Preprocess(Iter);
+    Preprocess(iter);
 
     /*--- Perform a dynamic mesh update if required. ---*/
     /*--- For the Disc.Adj. of a case with (rigidly) moving grid, the appropriate
           mesh cordinates are read from the restart files. ---*/
-    if (!fem_solver &&
-        !(config_container[ZONE_0]->GetGrid_Movement() && config_container[ZONE_0]->GetDiscrete_Adjoint())) {
-      DynamicMeshUpdate(Iter);
+    if (!femSolver &&
+        !(configContainer[ZONE_0]->GetGridMovement() && configContainer[ZONE_0]->GetDiscreteAdjoint())) {
+      DynamicMeshUpdate(iter);
     }
 
     /*--- Run a single iteration of the problem (fluid, elasticity, heat, ...). ---*/
@@ -2914,48 +2914,48 @@ void CFluidDriver::StartSolver(){
     Update();
 
     /*--- Terminate the simulation if only the Jacobian must be computed. ---*/
-    if (config_container[ZONE_0]->GetJacobian_Spatial_Discretization_Only()) break;
+    if (configContainer[ZONE_0]->GetJacobianSpatialDiscretizationOnly()) break;
 
     /*--- Monitor the computations after each iteration. ---*/
 
-    Monitor(Iter);
+    Monitor(iter);
 
     /*--- Output the solution in files. ---*/
 
-    Output(Iter);
+    Output(iter);
 
     /*--- If the convergence criteria has been met, terminate the simulation. ---*/
 
-    if (StopCalc) break;
+    if (stopCalc) break;
 
-    Iter++;
+    iter++;
 
   }
 }
 
 
-void CFluidDriver::Preprocess(unsigned long Iter) {
+void CFluidDriver::Preprocess(unsigned long iter) {
   SU2_ZONE_SCOPED
 
   /*--- Set the value of the external iteration and physical time. ---*/
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    config_container[iZone]->SetInnerIter(Iter);
-    if (config_container[iZone]->GetTime_Marching() != TIME_MARCHING::STEADY)
-      config_container[iZone]->SetPhysicalTime(static_cast<su2double>(Iter)*config_container[iZone]->GetDelta_UnstTimeND());
+    configContainer[iZone]->SetInnerIter(iter);
+    if (configContainer[iZone]->GetTimeMarching() != TimeMarching::STEADY)
+      configContainer[iZone]->SetPhysicalTime(static_cast<su2double>(iter)*configContainer[iZone]->GetDeltaUnstTimeND());
     else
-      config_container[iZone]->SetPhysicalTime(0.0);
+      configContainer[iZone]->SetPhysicalTime(0.0);
   }
 
   /*--- Set the initial condition for EULER/N-S/RANS and for a non FSI simulation ---*/
 
   if(!fsi) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (config_container[iZone]->GetFluidProblem()) {
+      if (configContainer[iZone]->GetFluidProblem()) {
         for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-          solver_container[iZone][iInst][MESH_0][FLOW_SOL]->SetInitialCondition(geometry_container[iZone][INST_0], solver_container[iZone][iInst], config_container[iZone], Iter);
-          if (config_container[iZone]->GetKind_Species_Model() != SPECIES_MODEL::NONE)
-            solver_container[iZone][iInst][MESH_0][SPECIES_SOL]->SetInitialCondition(geometry_container[iZone][INST_0], solver_container[iZone][iInst], config_container[iZone], Iter);
+          solverContainer[iZone][iInst][MESH_0][FLOW_SOL]->SetInitialCondition(geometryContainer[iZone][INST_0], solverContainer[iZone][iInst], configContainer[iZone], iter);
+          if (configContainer[iZone]->GetKindSpeciesModel() != SpeciesModel::NONE)
+            solverContainer[iZone][iInst][MESH_0][SPECIES_SOL]->SetInitialCondition(geometryContainer[iZone][INST_0], solverContainer[iZone][iInst], configContainer[iZone], iter);
         }
       }
     }
@@ -2966,20 +2966,20 @@ void CFluidDriver::Run() {
   SU2_ZONE_SCOPED
 
   unsigned short iZone, jZone;
-  unsigned long IntIter, nIntIter;
+  unsigned long intIter, nIntIter;
   bool unsteady;
 
   /*--- Run a single iteration of a multi-zone problem by looping over all
    zones and executing the iterations. Note that data transers between zones
    and other intermediate procedures may be required. ---*/
 
-  unsteady = (config_container[MESH_0]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-             (config_container[MESH_0]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
+  unsteady = (configContainer[MESH_0]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+             (configContainer[MESH_0]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
 
   /*--- Zone preprocessing ---*/
 
   for (iZone = 0; iZone < nZone; iZone++)
-    iteration_container[iZone][INST_0]->Preprocess(output_container[iZone], integration_container, geometry_container, solver_container, numerics_container, config_container, surface_movement, grid_movement, FFDBox, iZone, INST_0);
+    iterationContainer[iZone][INST_0]->Preprocess(outputContainer[iZone], integrationContainer, geometryContainer, solverContainer, numericsContainer, configContainer, surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
 
   /*--- Updating zone interface communication patterns,
    needed only for unsteady simulation since for steady problems
@@ -2989,32 +2989,32 @@ void CFluidDriver::Run() {
   if ( unsteady ) {
     for (iZone = 0; iZone < nZone; iZone++) {
       for (jZone = 0; jZone < nZone; jZone++)
-        if(jZone != iZone && interpolator_container[iZone][jZone] != nullptr)
-        interpolator_container[iZone][jZone]->SetTransferCoeff(geometry_container, config_container);
+        if(jZone != iZone && interpolatorContainer[iZone][jZone] != nullptr)
+        interpolatorContainer[iZone][jZone]->SetTransferCoeff(geometryContainer, configContainer);
     }
   }
 
   /*--- Begin Unsteady pseudo-time stepping internal loop, if not unsteady it does only one step --*/
 
   if (unsteady)
-    nIntIter = config_container[MESH_0]->GetnInner_Iter();
+    nIntIter = configContainer[MESH_0]->GetnInnerIter();
   else
     nIntIter = 1;
 
-  for (IntIter = 0; IntIter < nIntIter; IntIter++) {
+  for (intIter = 0; intIter < nIntIter; intIter++) {
 
     /*--- At each pseudo time-step updates transfer data ---*/
     for (iZone = 0; iZone < nZone; iZone++)
       for (jZone = 0; jZone < nZone; jZone++)
-        if(jZone != iZone && interface_container[iZone][jZone] != nullptr)
+        if(jZone != iZone && interfaceContainer[iZone][jZone] != nullptr)
           TransferData(iZone, jZone);
 
     /*--- For each zone runs one single iteration ---*/
 
     for (iZone = 0; iZone < nZone; iZone++) {
-      config_container[iZone]->SetInnerIter(IntIter);
-      iteration_container[iZone][INST_0]->Iterate(output_container[iZone], integration_container, geometry_container, solver_container, numerics_container,
-                                                  config_container, surface_movement, grid_movement, FFDBox, iZone, INST_0);
+      configContainer[iZone]->SetInnerIter(intIter);
+      iterationContainer[iZone][INST_0]->Iterate(outputContainer[iZone], integrationContainer, geometryContainer, solverContainer, numericsContainer,
+                                                  configContainer, surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
     }
 
     /// TODO: Check convergence in each zone.
@@ -3025,19 +3025,19 @@ void CFluidDriver::Run() {
 void CFluidDriver::TransferData(unsigned short donorZone, unsigned short targetZone) {
   SU2_ZONE_SCOPED
 
-  auto BroadcastData = [&](unsigned int solIdx) {
-    interface_container[donorZone][targetZone]->BroadcastData(*interpolator_container[donorZone][targetZone].get(),
-      solver_container[donorZone][INST_0][MESH_0][solIdx], solver_container[targetZone][INST_0][MESH_0][solIdx],
-      geometry_container[donorZone][INST_0][MESH_0], geometry_container[targetZone][INST_0][MESH_0],
-      config_container[donorZone], config_container[targetZone]);
+  auto broadcastData = [&](unsigned int solIdx) {
+    interfaceContainer[donorZone][targetZone]->BroadcastData(*interpolatorContainer[donorZone][targetZone].get(),
+      solverContainer[donorZone][INST_0][MESH_0][solIdx], solverContainer[targetZone][INST_0][MESH_0][solIdx],
+      geometryContainer[donorZone][INST_0][MESH_0], geometryContainer[targetZone][INST_0][MESH_0],
+      configContainer[donorZone], configContainer[targetZone]);
   };
-  BroadcastData(FLOW_SOL);
+  broadcastData(FLOW_SOL);
 
-  if (config_container[targetZone]->GetKind_Solver() == MAIN_SOLVER::RANS) {
-    BroadcastData(TURB_SOL);
+  if (configContainer[targetZone]->GetKindSolver() == MainSolver::RANS) {
+    broadcastData(TURB_SOL);
   }
-  if (config_container[targetZone]->GetKind_Species_Model() != SPECIES_MODEL::NONE) {
-    BroadcastData(SPECIES_SOL);
+  if (configContainer[targetZone]->GetKindSpeciesModel() != SpeciesModel::NONE) {
+    broadcastData(SPECIES_SOL);
   }
 }
 
@@ -3045,36 +3045,36 @@ void CFluidDriver::Update() {
   SU2_ZONE_SCOPED
 
   for(iZone = 0; iZone < nZone; iZone++)
-    iteration_container[iZone][INST_0]->Update(output_container[iZone], integration_container, geometry_container,
-         solver_container, numerics_container, config_container,
-         surface_movement, grid_movement, FFDBox, iZone, INST_0);
+    iterationContainer[iZone][INST_0]->Update(outputContainer[iZone], integrationContainer, geometryContainer,
+         solverContainer, numericsContainer, configContainer,
+         surfaceMovement, gridMovement, ffdBox, iZone, INST_0);
 }
 
-void CFluidDriver::DynamicMeshUpdate(unsigned long TimeIter) {
+void CFluidDriver::DynamicMeshUpdate(unsigned long valTimeIter) {
   SU2_ZONE_SCOPED
 
-  bool harmonic_balance;
+  bool harmonicBalance;
 
   for (iZone = 0; iZone < nZone; iZone++) {
-   harmonic_balance = (config_container[iZone]->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE);
+   harmonicBalance = (configContainer[iZone]->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE);
     /*--- Dynamic mesh update ---*/
-    if ((config_container[iZone]->GetGrid_Movement()) && (!harmonic_balance)) {
-      iteration_container[iZone][INST_0]->SetGrid_Movement(geometry_container[iZone][INST_0], surface_movement[iZone], grid_movement[iZone][INST_0], solver_container[iZone][INST_0], config_container[iZone], 0, TimeIter );
+    if ((configContainer[iZone]->GetGridMovement()) && (!harmonicBalance)) {
+      iterationContainer[iZone][INST_0]->SetGridMovement(geometryContainer[iZone][INST_0], surfaceMovement[iZone], gridMovement[iZone][INST_0], solverContainer[iZone][INST_0], configContainer[iZone], 0, valTimeIter );
     }
   }
 
 }
 
-bool CFluidDriver::Monitor(unsigned long ExtIter) {
+bool CFluidDriver::Monitor(unsigned long extIter) {
   SU2_ZONE_SCOPED
 
   /*--- Synchronization point after a single solver iteration. Compute the
    wall clock time required. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
-  IterCount++;
-  UsedTime = (StopTime - StartTime) + UsedTimeCompute;
+  iterCount++;
+  usedTime = (stopTime - startTime) + usedTimeCompute;
 
   /*--- Check whether the current simulation has reached the specified
    convergence criteria, and set StopCalc to true, if so. ---*/
@@ -3083,42 +3083,42 @@ bool CFluidDriver::Monitor(unsigned long ExtIter) {
 
   /*--- Set StopCalc to true if max. number of iterations has been reached ---*/
 
-  StopCalc = StopCalc || (ExtIter == Max_Iter - 1);
+  stopCalc = stopCalc || (extIter == maxIter - 1);
 
-  return StopCalc;
+  return stopCalc;
 
 }
 
-void CFluidDriver::Output(unsigned long InnerIter) {
+void CFluidDriver::Output(unsigned long innerIter) {
   SU2_ZONE_SCOPED
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    const auto inst = config_container[iZone]->GetiInst();
+    const auto inst = configContainer[iZone]->GetiInst();
 
     for (iInst = 0; iInst < nInst[iZone]; ++iInst) {
-      config_container[iZone]->SetiInst(iInst);
-      output_container[iZone]->SetResultFiles(geometry_container[iZone][iInst][MESH_0],
-                                               config_container[iZone],
-                                               solver_container[iZone][iInst][MESH_0],
-                                               InnerIter, StopCalc);
+      configContainer[iZone]->SetiInst(iInst);
+      outputContainer[iZone]->SetResultFiles(geometryContainer[iZone][iInst][MESH_0],
+                                               configContainer[iZone],
+                                               solverContainer[iZone][iInst][MESH_0],
+                                               innerIter, stopCalc);
     }
-    config_container[iZone]->SetiInst(inst);
+    configContainer[iZone]->SetiInst(inst);
   }
 
 }
 
 CHBDriver::CHBDriver(char* confFile,
-    unsigned short val_nZone,
-    SU2_Comm MPICommunicator) : CFluidDriver(confFile,
-        val_nZone,
-        MPICommunicator) {
+    unsigned short valNZone,
+    SU2_Comm mpiCommunicator) : CFluidDriver(confFile,
+        valNZone,
+        mpiCommunicator) {
   unsigned short kInst;
 
   nInstHB = nInst[ZONE_0];
 
   /*--- allocate dynamic memory for the Harmonic Balance operator ---*/
-  D = new su2double*[nInstHB];
-  for (kInst = 0; kInst < nInstHB; kInst++) D[kInst] = new su2double[nInstHB];
+  d = new su2double*[nInstHB];
+  for (kInst = 0; kInst < nInstHB; kInst++) d[kInst] = new su2double[nInstHB];
 }
 
 CHBDriver::~CHBDriver() {
@@ -3127,8 +3127,8 @@ CHBDriver::~CHBDriver() {
   unsigned short kInst;
 
   /*--- delete dynamic memory for the Harmonic Balance operator ---*/
-  for (kInst = 0; kInst < nInstHB; kInst++) delete [] D[kInst];
-  delete [] D;
+  for (kInst = 0; kInst < nInstHB; kInst++) delete [] d[kInst];
+  delete [] d;
 }
 
 
@@ -3139,19 +3139,19 @@ void CHBDriver::Run() {
    all zones before beginning the iteration. ---*/
 
   for (iInst = 0; iInst < nInstHB; iInst++)
-    iteration_container[ZONE_0][iInst]->Preprocess(output_container[ZONE_0], integration_container, geometry_container,
-        solver_container, numerics_container, config_container,
-        surface_movement, grid_movement, FFDBox, ZONE_0, iInst);
+    iterationContainer[ZONE_0][iInst]->Preprocess(outputContainer[ZONE_0], integrationContainer, geometryContainer,
+        solverContainer, numericsContainer, configContainer,
+        surfaceMovement, gridMovement, ffdBox, ZONE_0, iInst);
 
   for (iInst = 0; iInst < nInstHB; iInst++)
-    iteration_container[ZONE_0][iInst]->Iterate(output_container[ZONE_0], integration_container, geometry_container,
-        solver_container, numerics_container, config_container,
-        surface_movement, grid_movement, FFDBox, ZONE_0, iInst);
+    iterationContainer[ZONE_0][iInst]->Iterate(outputContainer[ZONE_0], integrationContainer, geometryContainer,
+        solverContainer, numericsContainer, configContainer,
+        surfaceMovement, gridMovement, ffdBox, ZONE_0, iInst);
 
   for (iInst = 0; iInst < nInstHB; iInst++)
-    iteration_container[ZONE_0][iInst]->Monitor(output_container[ZONE_0], integration_container, geometry_container,
-        solver_container, numerics_container, config_container,
-        surface_movement, grid_movement, FFDBox, ZONE_0, iInst);
+    iterationContainer[ZONE_0][iInst]->Monitor(outputContainer[ZONE_0], integrationContainer, geometryContainer,
+        solverContainer, numericsContainer, configContainer,
+        surfaceMovement, gridMovement, ffdBox, ZONE_0, iInst);
 
 }
 
@@ -3165,7 +3165,7 @@ void CHBDriver::Update() {
   }
 
   /*--- Precondition the harmonic balance source terms ---*/
-  if (config_container[ZONE_0]->GetHB_Precondition() == YES) {
+  if (configContainer[ZONE_0]->GetHBPrecondition() == YES) {
     StabilizeHarmonicBalance();
 
   }
@@ -3173,9 +3173,9 @@ void CHBDriver::Update() {
   for (iInst = 0; iInst < nInstHB; iInst++) {
 
     /*--- Update the harmonic balance terms across all zones ---*/
-    iteration_container[ZONE_0][iInst]->Update(output_container[ZONE_0], integration_container, geometry_container,
-        solver_container, numerics_container, config_container,
-        surface_movement, grid_movement, FFDBox, ZONE_0, iInst);
+    iterationContainer[ZONE_0][iInst]->Update(outputContainer[ZONE_0], integrationContainer, geometryContainer,
+        solverContainer, numericsContainer, configContainer,
+        surfaceMovement, gridMovement, ffdBox, ZONE_0, iInst);
 
   }
 
@@ -3185,42 +3185,42 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar, jInst, iMGlevel;
-  unsigned short nVar = solver_container[ZONE_0][INST_0][MESH_0][FLOW_SOL]->GetnVar();
+  unsigned short nVar = solverContainer[ZONE_0][INST_0][MESH_0][FLOW_SOL]->GetnVar();
   unsigned long iPoint;
-  bool implicit = (config_container[ZONE_0]->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
-  bool adjoint = (config_container[ZONE_0]->GetContinuous_Adjoint());
+  bool implicit = (configContainer[ZONE_0]->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
+  bool adjoint = (configContainer[ZONE_0]->GetContinuousAdjoint());
   if (adjoint) {
-    implicit = (config_container[ZONE_0]->GetKind_TimeIntScheme_AdjFlow() == EULER_IMPLICIT);
+    implicit = (configContainer[ZONE_0]->GetKindTimeIntSchemeAdjFlow() == EULER_IMPLICIT);
   }
 
-  unsigned long InnerIter = config_container[ZONE_0]->GetInnerIter();
+  unsigned long innerIter = configContainer[ZONE_0]->GetInnerIter();
 
   /*--- Retrieve values from the config file ---*/
-  auto *U = new su2double[nVar];
-  auto *U_old = new su2double[nVar];
-  auto *Psi = new su2double[nVar];
-  auto *Psi_old = new su2double[nVar];
-  auto *Source = new su2double[nVar];
+  auto *u = new su2double[nVar];
+  auto *uOld = new su2double[nVar];
+  auto *psi = new su2double[nVar];
+  auto *psiOld = new su2double[nVar];
+  auto *source = new su2double[nVar];
   su2double deltaU, deltaPsi;
 
   /*--- Compute period of oscillation ---*/
-  su2double period = config_container[ZONE_0]->GetHarmonicBalance_Period();
+  su2double period = configContainer[ZONE_0]->GetHarmonicBalancePeriod();
 
   /*--- Non-dimensionalize the input period, if necessary.  */
-  period /= config_container[ZONE_0]->GetTime_Ref();
+  period /= configContainer[ZONE_0]->GetTimeRef();
 
-  if (InnerIter == 0)
+  if (innerIter == 0)
     ComputeHBOperator();
 
   /*--- Compute various source terms for explicit direct, implicit direct, and adjoint problems ---*/
   /*--- Loop over all grid levels ---*/
-  for (iMGlevel = 0; iMGlevel <= config_container[ZONE_0]->GetnMGLevels(); iMGlevel++) {
+  for (iMGlevel = 0; iMGlevel <= configContainer[ZONE_0]->GetnMGLevels(); iMGlevel++) {
 
     /*--- Loop over each node in the volume mesh ---*/
-    for (iPoint = 0; iPoint < geometry_container[ZONE_0][iInst][iMGlevel]->GetnPoint(); iPoint++) {
+    for (iPoint = 0; iPoint < geometryContainer[ZONE_0][iInst][iMGlevel]->GetnPoint(); iPoint++) {
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        Source[iVar] = 0.0;
+        source[iVar] = 0.0;
       }
 
       /*--- Step across the columns ---*/
@@ -3230,25 +3230,25 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
         for (iVar = 0; iVar < nVar; iVar++) {
 
           if (!adjoint) {
-            U[iVar] = solver_container[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
-            Source[iVar] += U[iVar]*D[iInst][jInst];
+            u[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
+            source[iVar] += u[iVar]*d[iInst][jInst];
 
             if (implicit) {
-              U_old[iVar] = solver_container[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolution_Old(iPoint, iVar);
-              deltaU = U[iVar] - U_old[iVar];
-              Source[iVar] += deltaU*D[iInst][jInst];
+              uOld[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][FLOW_SOL]->GetNodes()->GetSolutionOld(iPoint, iVar);
+              deltaU = u[iVar] - uOld[iVar];
+              source[iVar] += deltaU*d[iInst][jInst];
             }
 
           }
 
           else {
-            Psi[iVar] = solver_container[ZONE_0][jInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
-            Source[iVar] += Psi[iVar]*D[jInst][iInst];
+            psi[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->GetSolution(iPoint, iVar);
+            source[iVar] += psi[iVar]*d[jInst][iInst];
 
             if (implicit) {
-              Psi_old[iVar] = solver_container[ZONE_0][jInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->GetSolution_Old(iPoint, iVar);
-              deltaPsi = Psi[iVar] - Psi_old[iVar];
-              Source[iVar] += deltaPsi*D[jInst][iInst];
+              psiOld[iVar] = solverContainer[ZONE_0][jInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->GetSolutionOld(iPoint, iVar);
+              deltaPsi = psi[iVar] - psiOld[iVar];
+              source[iVar] += deltaPsi*d[jInst][iInst];
             }
           }
         }
@@ -3256,10 +3256,10 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
         /*--- Store sources for current row ---*/
         for (iVar = 0; iVar < nVar; iVar++) {
           if (!adjoint) {
-            solver_container[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalance_Source(iPoint, iVar, Source[iVar]);
+            solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar, source[iVar]);
           }
           else {
-            solver_container[ZONE_0][iInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->SetHarmonicBalance_Source(iPoint, iVar, Source[iVar]);
+            solverContainer[ZONE_0][iInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar, source[iVar]);
           }
         }
 
@@ -3267,41 +3267,41 @@ void CHBDriver::SetHarmonicBalance(unsigned short iInst) {
     }
   }
 
-  /*--- Source term for a turbulence model ---*/
-  if (config_container[ZONE_0]->GetKind_Solver() == MAIN_SOLVER::RANS) {
+  /*--- source term for a turbulence model ---*/
+  if (configContainer[ZONE_0]->GetKindSolver() == MainSolver::RANS) {
 
     /*--- Extra variables needed if we have a turbulence model. ---*/
-    unsigned short nVar_Turb = solver_container[ZONE_0][INST_0][MESH_0][TURB_SOL]->GetnVar();
-    auto *U_Turb = new su2double[nVar_Turb];
-    auto *Source_Turb = new su2double[nVar_Turb];
+    unsigned short nVarTurb = solverContainer[ZONE_0][INST_0][MESH_0][TURB_SOL]->GetnVar();
+    auto *uTurb = new su2double[nVarTurb];
+    auto *sourceTurb = new su2double[nVarTurb];
 
     /*--- Loop over only the finest mesh level (turbulence is always solved
      on the original grid only). ---*/
-    for (iPoint = 0; iPoint < geometry_container[ZONE_0][INST_0][MESH_0]->GetnPoint(); iPoint++) {
-      for (iVar = 0; iVar < nVar_Turb; iVar++) Source_Turb[iVar] = 0.0;
+    for (iPoint = 0; iPoint < geometryContainer[ZONE_0][INST_0][MESH_0]->GetnPoint(); iPoint++) {
+      for (iVar = 0; iVar < nVarTurb; iVar++) sourceTurb[iVar] = 0.0;
       for (jInst = 0; jInst < nInstHB; jInst++) {
 
         /*--- Retrieve solution at this node in current zone ---*/
-        for (iVar = 0; iVar < nVar_Turb; iVar++) {
-          U_Turb[iVar] = solver_container[ZONE_0][jInst][MESH_0][TURB_SOL]->GetNodes()->GetSolution(iPoint, iVar);
-          Source_Turb[iVar] += U_Turb[iVar]*D[iInst][jInst];
+        for (iVar = 0; iVar < nVarTurb; iVar++) {
+          uTurb[iVar] = solverContainer[ZONE_0][jInst][MESH_0][TURB_SOL]->GetNodes()->GetSolution(iPoint, iVar);
+          sourceTurb[iVar] += uTurb[iVar]*d[iInst][jInst];
         }
       }
 
       /*--- Store sources for current iZone ---*/
-      for (iVar = 0; iVar < nVar_Turb; iVar++)
-        solver_container[ZONE_0][iInst][MESH_0][TURB_SOL]->GetNodes()->SetHarmonicBalance_Source(iPoint, iVar, Source_Turb[iVar]);
+      for (iVar = 0; iVar < nVarTurb; iVar++)
+        solverContainer[ZONE_0][iInst][MESH_0][TURB_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar, sourceTurb[iVar]);
     }
 
-    delete [] U_Turb;
-    delete [] Source_Turb;
+    delete [] uTurb;
+    delete [] sourceTurb;
   }
 
-  delete [] Source;
-  delete [] U;
-  delete [] U_old;
-  delete [] Psi;
-  delete [] Psi_old;
+  delete [] source;
+  delete [] u;
+  delete [] uOld;
+  delete [] psi;
+  delete [] psiOld;
 
 }
 
@@ -3309,44 +3309,44 @@ void CHBDriver::StabilizeHarmonicBalance() {
   SU2_ZONE_SCOPED
 
   unsigned short i, j, k, iVar, iInst, jInst, iMGlevel;
-  unsigned short nVar = solver_container[ZONE_0][INST_0][MESH_0][FLOW_SOL]->GetnVar();
+  unsigned short nVar = solverContainer[ZONE_0][INST_0][MESH_0][FLOW_SOL]->GetnVar();
   unsigned long iPoint;
-  bool adjoint = (config_container[ZONE_0]->GetContinuous_Adjoint());
+  bool adjoint = (configContainer[ZONE_0]->GetContinuousAdjoint());
 
   /*--- Retrieve values from the config file ---*/
-  auto *Source     = new su2double[nInstHB];
-  auto *Source_old = new su2double[nInstHB];
-  su2double Delta;
+  auto *source     = new su2double[nInstHB];
+  auto *sourceOld = new su2double[nInstHB];
+  su2double delta;
 
-  auto **Pinv     = new su2double*[nInstHB];
-  auto **P        = new su2double*[nInstHB];
+  auto **pinv     = new su2double*[nInstHB];
+  auto **p        = new su2double*[nInstHB];
   for (iInst = 0; iInst < nInstHB; iInst++) {
-    Pinv[iInst]       = new su2double[nInstHB];
-    P[iInst]          = new su2double[nInstHB];
+    pinv[iInst]       = new su2double[nInstHB];
+    p[iInst]          = new su2double[nInstHB];
   }
 
   /*--- Loop over all grid levels ---*/
-  for (iMGlevel = 0; iMGlevel <= config_container[ZONE_0]->GetnMGLevels(); iMGlevel++) {
+  for (iMGlevel = 0; iMGlevel <= configContainer[ZONE_0]->GetnMGLevels(); iMGlevel++) {
 
     /*--- Loop over each node in the volume mesh ---*/
-    for (iPoint = 0; iPoint < geometry_container[ZONE_0][INST_0][iMGlevel]->GetnPoint(); iPoint++) {
+    for (iPoint = 0; iPoint < geometryContainer[ZONE_0][INST_0][iMGlevel]->GetnPoint(); iPoint++) {
 
       /*--- Get time step for current node ---*/
-      Delta = solver_container[ZONE_0][INST_0][iMGlevel][FLOW_SOL]->GetNodes()->GetDelta_Time(iPoint);
+      delta = solverContainer[ZONE_0][INST_0][iMGlevel][FLOW_SOL]->GetNodes()->GetDeltaTime(iPoint);
 
       /*--- Setup stabilization matrix for this node ---*/
       for (iInst = 0; iInst < nInstHB; iInst++) {
         for (jInst = 0; jInst < nInstHB; jInst++) {
           if (jInst == iInst ) {
-            Pinv[iInst][jInst] = 1.0 + Delta*D[iInst][jInst];
+            pinv[iInst][jInst] = 1.0 + delta*d[iInst][jInst];
           }
           else {
-            Pinv[iInst][jInst] = Delta*D[iInst][jInst];
+            pinv[iInst][jInst] = delta*d[iInst][jInst];
           }
         }
       }
 
-      /*--- Invert stabilization matrix Pinv with Gauss elimination---*/
+      /*--- Invert stabilization matrix pinv with Gauss elimination---*/
 
       /*--  A temporary matrix to hold the inverse, dynamically allocated ---*/
       auto **temp = new su2double*[nInstHB];
@@ -3357,32 +3357,32 @@ void CHBDriver::StabilizeHarmonicBalance() {
       /*---  Copy the desired matrix into the temporary matrix ---*/
       for (i = 0; i < nInstHB; i++) {
         for (j = 0; j < nInstHB; j++) {
-          temp[i][j] = Pinv[i][j];
+          temp[i][j] = pinv[i][j];
           temp[i][nInstHB + j] = 0;
         }
         temp[i][nInstHB + i] = 1;
       }
 
-      su2double max_val;
-      unsigned short max_idx;
+      su2double maxVal;
+      unsigned short maxIdx;
 
       /*---  Pivot each column such that the largest number possible divides the other rows  ---*/
       for (k = 0; k < nInstHB - 1; k++) {
-        max_idx = k;
-        max_val = abs(temp[k][k]);
+        maxIdx = k;
+        maxVal = abs(temp[k][k]);
         /*---  Find the largest value (pivot) in the column  ---*/
         for (j = k; j < nInstHB; j++) {
-          if (abs(temp[j][k]) > max_val) {
-            max_idx = j;
-            max_val = abs(temp[j][k]);
+          if (abs(temp[j][k]) > maxVal) {
+            maxIdx = j;
+            maxVal = abs(temp[j][k]);
           }
         }
 
         /*---  Move the row with the highest value up  ---*/
         for (j = 0; j < (nInstHB * 2); j++) {
-          su2double d = temp[k][j];
-          temp[k][j] = temp[max_idx][j];
-          temp[max_idx][j] = d;
+          su2double valD = temp[k][j];
+          temp[k][j] = temp[maxIdx][j];
+          temp[maxIdx][j] = valD;
         }
         /*---  Subtract the moved row from all other rows ---*/
         for (i = k + 1; i < nInstHB; i++) {
@@ -3416,7 +3416,7 @@ void CHBDriver::StabilizeHarmonicBalance() {
       /*---  Copy the inverse back to the main program flow ---*/
       for (i = 0; i < nInstHB; i++) {
         for (j = 0; j < nInstHB; j++) {
-          P[i][j] = temp[i][j + nInstHB];
+          p[i][j] = temp[i][j + nInstHB];
         }
       }
 
@@ -3431,22 +3431,22 @@ void CHBDriver::StabilizeHarmonicBalance() {
 
         /*--- Get current source terms (not yet preconditioned) and zero source array to prepare preconditioning ---*/
         for (iInst = 0; iInst < nInstHB; iInst++) {
-          Source_old[iInst] = solver_container[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->GetHarmonicBalance_Source(iPoint, iVar);
-          Source[iInst] = 0;
+          sourceOld[iInst] = solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->GetHarmonicBalanceSource(iPoint, iVar);
+          source[iInst] = 0;
         }
 
         /*--- Step through columns ---*/
         for (iInst = 0; iInst < nInstHB; iInst++) {
           for (jInst = 0; jInst < nInstHB; jInst++) {
-            Source[iInst] += P[iInst][jInst]*Source_old[jInst];
+            source[iInst] += p[iInst][jInst]*sourceOld[jInst];
           }
 
           /*--- Store updated source terms for current node ---*/
           if (!adjoint) {
-            solver_container[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalance_Source(iPoint, iVar, Source[iInst]);
+            solverContainer[ZONE_0][iInst][iMGlevel][FLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar, source[iInst]);
           }
           else {
-            solver_container[ZONE_0][iInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->SetHarmonicBalance_Source(iPoint, iVar, Source[iInst]);
+            solverContainer[ZONE_0][iInst][iMGlevel][ADJFLOW_SOL]->GetNodes()->SetHarmonicBalanceSource(iPoint, iVar, source[iInst]);
           }
         }
 
@@ -3456,49 +3456,49 @@ void CHBDriver::StabilizeHarmonicBalance() {
 
   /*--- Deallocate dynamic memory ---*/
   for (iInst = 0; iInst < nInstHB; iInst++){
-    delete [] P[iInst];
-    delete [] Pinv[iInst];
+    delete [] p[iInst];
+    delete [] pinv[iInst];
   }
-  delete [] P;
-  delete [] Pinv;
-  delete [] Source;
-  delete [] Source_old;
+  delete [] p;
+  delete [] pinv;
+  delete [] source;
+  delete [] sourceOld;
 
 }
 
 void CHBDriver::ComputeHBOperator() {
   SU2_ZONE_SCOPED
 
-  const   complex<su2double> J(0.0,1.0);
+  const   complex<su2double> capJ(0.0,1.0);
   unsigned short i, j, k, iInst;
 
-  auto *Omega_HB       = new su2double[nInstHB];
-  auto **E    = new complex<su2double>*[nInstHB];
-  auto **Einv = new complex<su2double>*[nInstHB];
-  auto **DD   = new complex<su2double>*[nInstHB];
+  auto *omegaHB       = new su2double[nInstHB];
+  auto **e    = new complex<su2double>*[nInstHB];
+  auto **einv = new complex<su2double>*[nInstHB];
+  auto **dd   = new complex<su2double>*[nInstHB];
   for (iInst = 0; iInst < nInstHB; iInst++) {
-    E[iInst]    = new complex<su2double>[nInstHB];
-    Einv[iInst] = new complex<su2double>[nInstHB];
-    DD[iInst]   = new complex<su2double>[nInstHB];
+    e[iInst]    = new complex<su2double>[nInstHB];
+    einv[iInst] = new complex<su2double>[nInstHB];
+    dd[iInst]   = new complex<su2double>[nInstHB];
   }
 
   /*--- Get simualation period from config file ---*/
-  su2double Period = config_container[ZONE_0]->GetHarmonicBalance_Period();
+  su2double period = configContainer[ZONE_0]->GetHarmonicBalancePeriod();
 
   /*--- Non-dimensionalize the input period, if necessary.      */
-  Period /= config_container[ZONE_0]->GetTime_Ref();
+  period /= configContainer[ZONE_0]->GetTimeRef();
 
   /*--- Build the array containing the selected frequencies to solve ---*/
   for (iInst = 0; iInst < nInstHB; iInst++) {
-    Omega_HB[iInst]  = config_container[ZONE_0]->GetOmega_HB()[iInst];
-    Omega_HB[iInst] /= config_container[ZONE_0]->GetOmega_Ref(); //TODO: check
+    omegaHB[iInst]  = configContainer[ZONE_0]->GetOmegaHB()[iInst];
+    omegaHB[iInst] /= configContainer[ZONE_0]->GetOmegaRef(); //TODO: check
   }
 
-  /*--- Build the diagonal matrix of the frequencies DD ---*/
+  /*--- Build the diagonal matrix of the frequencies dd ---*/
   for (i = 0; i < nInstHB; i++) {
     for (k = 0; k < nInstHB; k++) {
       if (k == i ) {
-        DD[i][k] = J*Omega_HB[k];
+        dd[i][k] = capJ*omegaHB[k];
       }
     }
   }
@@ -3507,11 +3507,11 @@ void CHBDriver::ComputeHBOperator() {
   /*--- Build the harmonic balance inverse matrix ---*/
   for (i = 0; i < nInstHB; i++) {
     for (k = 0; k < nInstHB; k++) {
-      Einv[i][k] = complex<su2double>(cos(Omega_HB[k]*(i*Period/nInstHB))) + J*complex<su2double>(sin(Omega_HB[k]*(i*Period/nInstHB)));
+      einv[i][k] = complex<su2double>(cos(omegaHB[k]*(i*period/nInstHB))) + capJ*complex<su2double>(sin(omegaHB[k]*(i*period/nInstHB)));
     }
   }
 
-  /*---  Invert inverse harmonic balance Einv with Gauss elimination ---*/
+  /*---  Invert inverse harmonic balance einv with Gauss elimination ---*/
 
   /*--  A temporary matrix to hold the inverse, dynamically allocated ---*/
   auto **temp = new complex<su2double>*[nInstHB];
@@ -3522,31 +3522,31 @@ void CHBDriver::ComputeHBOperator() {
   /*---  Copy the desired matrix into the temporary matrix ---*/
   for (i = 0; i < nInstHB; i++) {
     for (j = 0; j < nInstHB; j++) {
-      temp[i][j] = Einv[i][j];
+      temp[i][j] = einv[i][j];
       temp[i][nInstHB + j] = 0;
     }
     temp[i][nInstHB + i] = 1;
   }
 
-  su2double max_val;
-  unsigned short max_idx;
+  su2double maxVal;
+  unsigned short maxIdx;
 
   /*---  Pivot each column such that the largest number possible divides the other rows  ---*/
   for (k = 0; k < nInstHB - 1; k++) {
-    max_idx = k;
-    max_val = abs(temp[k][k]);
+    maxIdx = k;
+    maxVal = abs(temp[k][k]);
     /*---  Find the largest value (pivot) in the column  ---*/
     for (j = k; j < nInstHB; j++) {
-      if (abs(temp[j][k]) > max_val) {
-        max_idx = j;
-        max_val = abs(temp[j][k]);
+      if (abs(temp[j][k]) > maxVal) {
+        maxIdx = j;
+        maxVal = abs(temp[j][k]);
       }
     }
     /*---  Move the row with the highest value up  ---*/
     for (j = 0; j < (nInstHB * 2); j++) {
-      complex<su2double> d = temp[k][j];
-      temp[k][j] = temp[max_idx][j];
-      temp[max_idx][j] = d;
+      complex<su2double> valD = temp[k][j];
+      temp[k][j] = temp[maxIdx][j];
+      temp[maxIdx][j] = valD;
     }
     /*---  Subtract the moved row from all other rows ---*/
     for (i = k + 1; i < nInstHB; i++) {
@@ -3577,7 +3577,7 @@ void CHBDriver::ComputeHBOperator() {
   /*---  Copy the inverse back to the main program flow ---*/
   for (i = 0; i < nInstHB; i++) {
     for (j = 0; j < nInstHB; j++) {
-      E[i][j] = temp[i][j + nInstHB];
+      e[i][j] = temp[i][j + nInstHB];
     }
   }
   /*---  Delete dynamic template  ---*/
@@ -3588,14 +3588,14 @@ void CHBDriver::ComputeHBOperator() {
 
 
   /*---  Temporary matrix for performing product  ---*/
-  auto **Temp    = new complex<su2double>*[nInstHB];
+  auto **capTemp    = new complex<su2double>*[nInstHB];
 
   /*---  Temporary complex HB operator  ---*/
-  auto **Dcpx    = new complex<su2double>*[nInstHB];
+  auto **dcpx    = new complex<su2double>*[nInstHB];
 
   for (iInst = 0; iInst < nInstHB; iInst++){
-    Temp[iInst]    = new complex<su2double>[nInstHB];
-    Dcpx[iInst]   = new complex<su2double>[nInstHB];
+    capTemp[iInst]    = new complex<su2double>[nInstHB];
+    dcpx[iInst]   = new complex<su2double>[nInstHB];
   }
 
 
@@ -3603,7 +3603,7 @@ void CHBDriver::ComputeHBOperator() {
   for (int row = 0; row < nInstHB; row++) {
     for (int col = 0; col < nInstHB; col++) {
       for (int inner = 0; inner < nInstHB; inner++) {
-        Temp[row][col] += Einv[row][inner] * DD[inner][col];
+        capTemp[row][col] += einv[row][inner] * dd[inner][col];
       }
     }
   }
@@ -3613,7 +3613,7 @@ void CHBDriver::ComputeHBOperator() {
   for (row = 0; row < nInstHB; row++) {
     for (col = 0; col < nInstHB; col++) {
       for (inner = 0; inner < nInstHB; inner++) {
-        Dcpx[row][col] += Temp[row][inner] * E[inner][col];
+        dcpx[row][col] += capTemp[row][inner] * e[inner][col];
       }
     }
   }
@@ -3621,23 +3621,23 @@ void CHBDriver::ComputeHBOperator() {
   /*---  Take just the real part of the HB operator matrix ---*/
   for (i = 0; i < nInstHB; i++) {
     for (k = 0; k < nInstHB; k++) {
-      D[i][k] = real(Dcpx[i][k]);
+      d[i][k] = real(dcpx[i][k]);
     }
   }
 
   /*--- Deallocate dynamic memory ---*/
   for (iInst = 0; iInst < nInstHB; iInst++){
-    delete [] E[iInst];
-    delete [] Einv[iInst];
-    delete [] DD[iInst];
-    delete [] Temp[iInst];
-    delete [] Dcpx[iInst];
+    delete [] e[iInst];
+    delete [] einv[iInst];
+    delete [] dd[iInst];
+    delete [] capTemp[iInst];
+    delete [] dcpx[iInst];
   }
-  delete [] E;
-  delete [] Einv;
-  delete [] DD;
-  delete [] Temp;
-  delete [] Dcpx;
-  delete [] Omega_HB;
+  delete [] e;
+  delete [] einv;
+  delete [] dd;
+  delete [] capTemp;
+  delete [] dcpx;
+  delete [] omegaHB;
 
 }

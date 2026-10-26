@@ -36,12 +36,12 @@ void CGraphColoringStructure::GraphVertexColoring(CConfig* config, const vector<
   int myRank = 0;
 
 #ifdef HAVE_MPI
-  SU2_MPI::Comm_rank(SU2_MPI::GetComm(), &myRank);
-  SU2_MPI::Comm_size(SU2_MPI::GetComm(), &nRank);
+  SU2_MPI::CommRank(SU2_MPI::GetComm(), &myRank);
+  SU2_MPI::CommSize(SU2_MPI::GetComm(), &nRank);
 #endif
 
   /*--- Determine the algorithm to use for the graph coloring. ---*/
-  switch (config->GetKind_Matrix_Coloring()) {
+  switch (config->GetKindMatrixColoring()) {
     case GREEDY_COLORING: {
       /* Greedy algorithm, which is implemented sequentially.
          Make a distinction between the master rank and the other ranks. */
@@ -68,7 +68,7 @@ void CGraphColoringStructure::GraphVertexColoring(CConfig* config, const vector<
           SU2_MPI::Probe(rank, rank, SU2_MPI::GetComm(), &status);
 
           int sizeMess;
-          SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+          SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
           /* Allocate the memory for the receive buffer and receive the message. */
           vector<unsigned long> recvBuf(sizeMess);

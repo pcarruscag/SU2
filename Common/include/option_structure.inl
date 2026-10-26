@@ -40,23 +40,23 @@ class COptionEnum final : public COptionBase {
  public:
   COptionEnum() = delete;
 
-  COptionEnum(string option_field_name, const map<string, Tenum>& m_, TField& option_field, Tenum default_value)
-      : m(m_), field(option_field), def(default_value), name(std::move(option_field_name)) {}
+  COptionEnum(string optionFieldName, const map<string, Tenum>& valM, TField& optionField, Tenum defaultValue)
+      : m(valM), field(optionField), def(defaultValue), name(std::move(optionFieldName)) {}
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
     // Check if there is more than one string
-    string out = optionCheckMultipleValues(option_value, "enum", name);
+    string out = OptionCheckMultipleValues(optionValue, "enum", name);
     if (out.compare("") != 0) {
       return out;
     }
 
     // Check to see if the enum value is in the map
-    auto it = m.find(option_value[0]);
+    auto it = m.find(optionValue[0]);
 
     if (it == m.cend()) {
       stringstream ss;
-      ss << name << ": invalid option value " << option_value[0] << ".\nDid you mean";
+      ss << name << ": invalid option value " << optionValue[0] << ".\nDid you mean";
       for (auto& item : m) ss << ", " << item.first;
       ss << "?";
       return ss.str();
@@ -80,19 +80,19 @@ class COptionScalar : public COptionBase {
  public:
   COptionScalar() = delete;
 
-  COptionScalar(const string& type_name, const string& option_field_name, Scalar& option_field, Scalar default_value)
-      : field(option_field), def(default_value), name(option_field_name), typeName(type_name) {}
+  COptionScalar(const string& valTypeName, const string& optionFieldName, Scalar& optionField, Scalar defaultValue)
+      : field(optionField), def(defaultValue), name(optionFieldName), typeName(valTypeName) {}
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
 
-    string out = optionCheckMultipleValues(option_value, typeName, name);
+    string out = OptionCheckMultipleValues(optionValue, typeName, name);
     if (!out.empty()) return out;
 
-    istringstream is(option_value.front());
+    istringstream is(optionValue.front());
     if (is >> field) return "";
 
-    return badValue(typeName, name);
+    return BadValue(typeName, name);
   }
 
   void SetDefault() final { field = def; }
@@ -133,11 +133,11 @@ class COptionBool final : public COptionScalar<bool> {
   template <class... Ts>
   COptionBool(Ts&&... args) : COptionScalar<bool>("bool", args...) {}
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
 
     string result;
-    auto msg = COptionScalar<string>("bool", name, result, "").SetValue(option_value);
+    auto msg = COptionScalar<string>("bool", name, result, "").SetValue(optionValue);
 
     if (!msg.empty()) return msg;
 
@@ -150,7 +150,7 @@ class COptionBool final : public COptionScalar<bool> {
       return "";
     }
 
-    return badValue("bool", name);
+    return BadValue("bool", name);
   }
 };
 
@@ -163,16 +163,16 @@ class COptionString final : public COptionBase {
  public:
   COptionString() = delete;
 
-  COptionString(const string& option_field_name, string& option_field, string default_value)
-      : field(option_field), def(default_value), name(option_field_name) {}
+  COptionString(const string& optionFieldName, string& optionField, string defaultValue)
+      : field(optionField), def(defaultValue), name(optionFieldName) {}
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
 
-    string out = optionCheckMultipleValues(option_value, "string", name);
+    string out = OptionCheckMultipleValues(optionValue, "string", name);
     if (!out.empty()) return out;
 
-    field = option_value.front();
+    field = optionValue.front();
     return "";
   }
 
@@ -189,9 +189,9 @@ class COptionEnumList final : public COptionBase {
  public:
   COptionEnumList() = delete;
 
-  COptionEnumList(string option_field_name, const map<string, Tenum>& m_, TField*& option_field,
-                  unsigned short& list_size)
-      : m(m_), field(option_field), mySize(list_size), name(option_field_name) {
+  COptionEnumList(string optionFieldName, const map<string, Tenum>& valM, TField*& optionField,
+                  unsigned short& listSize)
+      : m(valM), field(optionField), mySize(listSize), name(optionFieldName) {
     field = nullptr;
   }
 
@@ -200,24 +200,24 @@ class COptionEnumList final : public COptionBase {
     field = nullptr;
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    if (option_value.size() == 1 && option_value[0].compare("NONE") == 0) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    if (optionValue.size() == 1 && optionValue[0].compare("NONE") == 0) {
       mySize = 0;
       return "";
     }
     // size is the length of the option list
-    mySize = option_value.size();
+    mySize = optionValue.size();
     field = new TField[mySize];
 
     for (unsigned short i = 0; i < mySize; i++) {
       // Check to see if the enum value is in the map
 
-      auto it = m.find(option_value[i]);
+      auto it = m.find(optionValue[i]);
 
       if (it == m.cend()) {
         stringstream ss;
-        ss << name << ": invalid option value " << option_value[i] << ".\nDid you mean";
+        ss << name << ": invalid option value " << optionValue[i] << ".\nDid you mean";
         for (auto& item : m) ss << ", " << item.first;
         ss << "?";
         return ss.str();
@@ -233,19 +233,19 @@ class COptionEnumList final : public COptionBase {
 
 template <class Type>
 class COptionArray final : public COptionBase {
-  string name;             // Identifier for the option
-  const int size;          // Number of elements
-  const bool allow_fewer;  // Allow smaller size
-  Type* field;             // Reference to the field
+  string name;            // Identifier for the option
+  const int size;         // Number of elements
+  const bool allowFewer;  // Allow smaller size
+  Type* field;            // Reference to the field
 
  public:
-  COptionArray(string option_field_name, const int list_size, const bool allow_fewer, Type* option_field)
-      : name(std::move(option_field_name)), size(list_size), allow_fewer(allow_fewer), field(option_field) {}
+  COptionArray(string optionFieldName, const int listSize, const bool valAllowFewer, Type* optionField)
+      : name(std::move(optionFieldName)), size(listSize), allowFewer(valAllowFewer), field(optionField) {}
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
     // Check that the size is correct
-    if ((option_value.size() < size_t(size) && !allow_fewer) || option_value.size() > size_t(size)) {
+    if ((optionValue.size() < size_t(size) && !allowFewer) || optionValue.size() > size_t(size)) {
       string newstring;
       newstring.append(this->name);
       newstring.append(": wrong number of arguments: ");
@@ -254,15 +254,15 @@ class COptionArray final : public COptionBase {
       newstring.append(ss.str());
       newstring.append(" expected, ");
       stringstream ss2;
-      ss2 << option_value.size();
+      ss2 << optionValue.size();
       newstring.append(ss2.str());
       newstring.append(" found");
       return newstring;
     }
-    for (size_t i = 0; i < option_value.size(); i++) {
-      istringstream is(option_value[i]);
+    for (size_t i = 0; i < optionValue.size(); i++) {
+      istringstream is(optionValue[i]);
       if (!(is >> field[i])) {
-        return badValue(" array", this->name);
+        return BadValue(" array", this->name);
       }
     }
     return "";
@@ -281,9 +281,9 @@ class COptionScalarList : public COptionBase {
  public:
   COptionScalarList() = delete;
 
-  COptionScalarList(const string& type_name, const string& option_field_name, unsigned short& list_size,
-                    Scalar*& option_field)
-      : field(option_field), name(option_field_name), mySize(list_size), typeName(type_name) {
+  COptionScalarList(const string& valTypeName, const string& optionFieldName, unsigned short& listSize,
+                    Scalar*& optionField)
+      : field(optionField), name(optionFieldName), mySize(listSize), typeName(valTypeName) {
     field = nullptr;
   }
 
@@ -293,11 +293,11 @@ class COptionScalarList : public COptionBase {
     field = nullptr;
   }
 
-  string SetValue(const vector<string>& option_value) final {
-    COptionBase::SetValue(option_value);
-    // The size is the length of option_value
-    mySize = option_value.size();
-    if (mySize == 1 && option_value[0].compare("NONE") == 0) {
+  string SetValue(const vector<string>& optionValue) final {
+    COptionBase::SetValue(optionValue);
+    // The size is the length of optionValue
+    mySize = optionValue.size();
+    if (mySize == 1 && optionValue[0].compare("NONE") == 0) {
       // No options
       mySize = 0;
       return "";
@@ -306,10 +306,10 @@ class COptionScalarList : public COptionBase {
     // Parse all of the options
     field = new Scalar[mySize];
     for (unsigned short i = 0; i < mySize; i++) {
-      istringstream is(option_value[i]);
+      istringstream is(optionValue[i]);
       Scalar val;
       if (!(is >> val)) {
-        return badValue(typeName + " list", name);
+        return BadValue(typeName + " list", name);
       }
       field[i] = std::move(val);
     }
@@ -358,32 +358,32 @@ class COptionConvect : public COptionBase {
   UPWIND& upwind;
 
  public:
-  COptionConvect(string option_field_name, unsigned short& space_field, CENTERED& centered_field, UPWIND& upwind_field)
-      : name(option_field_name), space(space_field), centered(centered_field), upwind(upwind_field) {}
+  COptionConvect(string optionFieldName, unsigned short& spaceField, CENTERED& centeredField, UPWIND& upwindField)
+      : name(optionFieldName), space(spaceField), centered(centeredField), upwind(upwindField) {}
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
 
-    string out = optionCheckMultipleValues(option_value, "unsigned short", this->name);
+    string out = OptionCheckMultipleValues(optionValue, "unsigned short", this->name);
     if (out.compare("") != 0) {
       return out;
     }
 
-    if (Centered_Map.count(option_value[0])) {
+    if (CENTERED_MAP.count(optionValue[0])) {
       this->space = SPACE_CENTERED;
-      this->centered = Centered_Map.find(option_value[0])->second;
+      this->centered = CENTERED_MAP.find(optionValue[0])->second;
       this->upwind = UPWIND::NONE;
       return "";
     }
-    if (Upwind_Map.count(option_value[0])) {
+    if (UPWIND_MAP.count(optionValue[0])) {
       this->space = SPACE_UPWIND;
-      this->upwind = Upwind_Map.find(option_value[0])->second;
+      this->upwind = UPWIND_MAP.find(optionValue[0])->second;
       this->centered = CENTERED::NONE;
       return "";
     }
     // Make them defined in case something weird happens
     SetDefault();
-    return badValue("convect", this->name);
+    return BadValue("convect", this->name);
   }
 
   void SetDefault() override {
@@ -399,29 +399,29 @@ class COptionFEMConvect : public COptionBase {
   unsigned short& fem;
 
  public:
-  COptionFEMConvect(string option_field_name, unsigned short& space_field, unsigned short& fem_field)
-      : space(space_field), fem(fem_field) {
-    this->name = option_field_name;
+  COptionFEMConvect(string optionFieldName, unsigned short& spaceField, unsigned short& femField)
+      : space(spaceField), fem(femField) {
+    this->name = optionFieldName;
   }
 
   ~COptionFEMConvect() override{};
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
 
-    string out = optionCheckMultipleValues(option_value, "unsigned short", this->name);
+    string out = OptionCheckMultipleValues(optionValue, "unsigned short", this->name);
     if (out.compare("") != 0) {
       return out;
     }
 
-    if (FEM_Map.count(option_value[0])) {
+    if (FEM_MAP.count(optionValue[0])) {
       this->space = FINITE_ELEMENT;
-      this->fem = FEM_Map.find(option_value[0])->second;
+      this->fem = FEM_MAP.find(optionValue[0])->second;
       return "";
     }
 
     // Make them defined in case something weird happens
     this->fem = NO_FEM;
-    return badValue("convect", this->name);
+    return BadValue("convect", this->name);
   }
 
   void SetDefault() override { this->fem = NO_FEM; }
@@ -429,54 +429,54 @@ class COptionFEMConvect : public COptionBase {
 
 class COptionMathProblem : public COptionBase {
   string name;  // identifier for the option
-  bool& cont_adjoint;
-  bool cont_adjoint_def;
-  bool& disc_adjoint;
-  bool disc_adjoint_def;
+  bool& contAdjoint;
+  bool contAdjointDef;
+  bool& discAdjoint;
+  bool discAdjointDef;
   bool& restart;
-  bool restart_def;
+  bool restartDef;
 
  public:
-  COptionMathProblem(string option_field_name, bool& cont_adjoint_field, bool cont_adjoint_default,
-                     bool& disc_adjoint_field, bool disc_adjoint_default, bool& restart_field, bool restart_default)
-      : cont_adjoint(cont_adjoint_field), disc_adjoint(disc_adjoint_field), restart(restart_field) {
-    name = option_field_name;
-    cont_adjoint_def = cont_adjoint_default;
-    disc_adjoint_def = disc_adjoint_default;
-    restart_def = restart_default;
+  COptionMathProblem(string optionFieldName, bool& contAdjointField, bool contAdjointDefault, bool& discAdjointField,
+                     bool discAdjointDefault, bool& restartField, bool restartDefault)
+      : contAdjoint(contAdjointField), discAdjoint(discAdjointField), restart(restartField) {
+    name = optionFieldName;
+    contAdjointDef = contAdjointDefault;
+    discAdjointDef = discAdjointDefault;
+    restartDef = restartDefault;
   }
 
   ~COptionMathProblem() override{};
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    string out = optionCheckMultipleValues(option_value, "unsigned short", name);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    string out = OptionCheckMultipleValues(optionValue, "unsigned short", name);
     if (out.compare("") != 0) {
       return out;
-    } else if (option_value[0] == "ADJOINT") {
-      return badValue("math problem (try CONTINUOUS_ADJOINT)", name);
-    } else if (option_value[0] == "DIRECT") {
-      cont_adjoint = false;
-      disc_adjoint = false;
+    } else if (optionValue[0] == "ADJOINT") {
+      return BadValue("math problem (try CONTINUOUS_ADJOINT)", name);
+    } else if (optionValue[0] == "DIRECT") {
+      contAdjoint = false;
+      discAdjoint = false;
       restart = false;
       return "";
-    } else if (option_value[0] == "CONTINUOUS_ADJOINT") {
-      cont_adjoint = true;
-      disc_adjoint = false;
+    } else if (optionValue[0] == "CONTINUOUS_ADJOINT") {
+      contAdjoint = true;
+      discAdjoint = false;
       restart = true;
       return "";
-    } else if (option_value[0] == "DISCRETE_ADJOINT") {
-      disc_adjoint = true;
-      cont_adjoint = false;
+    } else if (optionValue[0] == "DISCRETE_ADJOINT") {
+      discAdjoint = true;
+      contAdjoint = false;
       restart = true;
       return "";
     }
-    return badValue("math problem", name);
+    return BadValue("math problem", name);
   }
 
   void SetDefault() override {
-    cont_adjoint = cont_adjoint_def;
-    disc_adjoint = disc_adjoint_def;
-    restart = restart_def;
+    contAdjoint = contAdjointDef;
+    discAdjoint = discAdjointDef;
+    restart = restartDef;
   }
 };
 
@@ -484,33 +484,33 @@ class COptionDVParam : public COptionBase {
   string name;  // identifier for the option
   unsigned short& nDV;
   su2double**& paramDV;
-  string*& FFDTag;
-  unsigned short*& design_variable;
+  string*& ffdTag;
+  unsigned short*& designVariable;
 
  public:
-  COptionDVParam(string option_field_name, unsigned short& nDV_field, su2double**& paramDV_field, string*& FFDTag_field,
-                 unsigned short*& design_variable_field)
-      : nDV(nDV_field), paramDV(paramDV_field), FFDTag(FFDTag_field), design_variable(design_variable_field) {
-    this->name = option_field_name;
+  COptionDVParam(string optionFieldName, unsigned short& nDVField, su2double**& paramDVField, string*& ffdTagField,
+                 unsigned short*& designVariableField)
+      : nDV(nDVField), paramDV(paramDVField), ffdTag(ffdTagField), designVariable(designVariableField) {
+    this->name = optionFieldName;
   }
 
   ~COptionDVParam() override{};
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    if ((option_value.size() == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    if ((optionValue.size() == 1) && (optionValue[0].compare("NONE") == 0)) {
       this->nDV = 0;
       return "";
     }
 
     // Cannot have ; at the beginning or the end
-    if (option_value[0].compare(";") == 0) {
+    if (optionValue[0].compare(";") == 0) {
       string newstring;
       newstring.append(this->name);
       newstring.append(": may not have beginning semicolon");
       return newstring;
     }
-    if (option_value[option_value.size() - 1].compare(";") == 0) {
+    if (optionValue[optionValue.size() - 1].compare(";") == 0) {
       string newstring;
       newstring.append(this->name);
       newstring.append(": may not have ending semicolon");
@@ -521,8 +521,8 @@ class COptionDVParam : public COptionBase {
     // This works because semicolon is not one of the delimiters in tokenize string
     this->nDV = 0;
     // unsigned int num_semi = 0;
-    for (unsigned int i = 0; i < static_cast<unsigned int>(option_value.size()); i++) {
-      if (option_value[i].compare(";") == 0) {
+    for (unsigned int i = 0; i < static_cast<unsigned int>(optionValue.size()); i++) {
+      if (optionValue[i].compare(";") == 0) {
         this->nDV++;
         //        num_semi++;
       }
@@ -531,7 +531,7 @@ class COptionDVParam : public COptionBase {
     // One more design variable than semicolon
     this->nDV++;
 
-    if ((this->nDV > 0) && (this->design_variable == nullptr)) {
+    if ((this->nDV > 0) && (this->designVariable == nullptr)) {
       string newstring;
       newstring.append(this->name);
       newstring.append(
@@ -545,7 +545,7 @@ class COptionDVParam : public COptionBase {
       this->paramDV[iDV] = new su2double[MAX_PARAMETERS];
     }
 
-    this->FFDTag = new string[this->nDV];
+    this->ffdTag = new string[this->nDV];
 
     vector<unsigned short> nParamDV(nDV, 0);
     unsigned short totalnParamDV = 0;
@@ -553,7 +553,7 @@ class COptionDVParam : public COptionBase {
     unsigned int i = 0;
 
     for (unsigned short iDV = 0; iDV < this->nDV; iDV++) {
-      switch (this->design_variable[iDV]) {
+      switch (this->designVariable[iDV]) {
         case NO_DEFORMATION:
           nParamDV[iDV] = 0;
           break;
@@ -666,24 +666,24 @@ class COptionDVParam : public COptionBase {
       totalnParamDV += nParamDV[iDV];
     }
 
-    if (totalnParamDV > option_value.size()) {
+    if (totalnParamDV > optionValue.size()) {
       SU2_MPI::Error("Wrong number of arguments for DV_PARAM!", CURRENT_FUNCTION);
     }
 
     for (unsigned short iDV = 0; iDV < this->nDV; iDV++) {
       for (unsigned short iParamDV = 0; iParamDV < nParamDV[iDV]; iParamDV++) {
-        ss << option_value[i] << " ";
+        ss << optionValue[i] << " ";
 
         if ((iParamDV == 0) &&
-            ((this->design_variable[iDV] == NO_DEFORMATION) || (this->design_variable[iDV] == FFD_SETTING) ||
-             (this->design_variable[iDV] == FFD_ANGLE_OF_ATTACK) ||
-             (this->design_variable[iDV] == FFD_CONTROL_POINT_2D) || (this->design_variable[iDV] == FFD_CAMBER_2D) ||
-             (this->design_variable[iDV] == FFD_THICKNESS_2D) || (this->design_variable[iDV] == FFD_CONTROL_POINT) ||
-             (this->design_variable[iDV] == FFD_NACELLE) || (this->design_variable[iDV] == FFD_GULL) ||
-             (this->design_variable[iDV] == FFD_TWIST) || (this->design_variable[iDV] == FFD_ROTATION) ||
-             (this->design_variable[iDV] == FFD_CONTROL_SURFACE) || (this->design_variable[iDV] == FFD_CAMBER) ||
-             (this->design_variable[iDV] == FFD_THICKNESS))) {
-          ss >> this->FFDTag[iDV];
+            ((this->designVariable[iDV] == NO_DEFORMATION) || (this->designVariable[iDV] == FFD_SETTING) ||
+             (this->designVariable[iDV] == FFD_ANGLE_OF_ATTACK) ||
+             (this->designVariable[iDV] == FFD_CONTROL_POINT_2D) || (this->designVariable[iDV] == FFD_CAMBER_2D) ||
+             (this->designVariable[iDV] == FFD_THICKNESS_2D) || (this->designVariable[iDV] == FFD_CONTROL_POINT) ||
+             (this->designVariable[iDV] == FFD_NACELLE) || (this->designVariable[iDV] == FFD_GULL) ||
+             (this->designVariable[iDV] == FFD_TWIST) || (this->designVariable[iDV] == FFD_ROTATION) ||
+             (this->designVariable[iDV] == FFD_CONTROL_SURFACE) || (this->designVariable[iDV] == FFD_CAMBER) ||
+             (this->designVariable[iDV] == FFD_THICKNESS))) {
+          ss >> this->ffdTag[iDV];
           this->paramDV[iDV][iParamDV] = 0;
         } else
           ss >> this->paramDV[iDV][iParamDV];
@@ -691,7 +691,7 @@ class COptionDVParam : public COptionBase {
         i++;
       }
       if (iDV < (this->nDV - 1)) {
-        if (option_value[i].compare(";") != 0) {
+        if (optionValue[i].compare(";") != 0) {
           string newstring;
           newstring.append(this->name);
           newstring.append(": a design variable in the configuration file has the wrong number of parameters");
@@ -708,40 +708,40 @@ class COptionDVParam : public COptionBase {
   void SetDefault() override {
     this->nDV = 0;
     this->paramDV = nullptr;
-    this->FFDTag = nullptr;
+    this->ffdTag = nullptr;
     // Don't mess with the Design_Variable because it's an input, not modified
   }
 };
 
 class COptionDVValue : public COptionBase {
   string name;  // identifier for the option
-  unsigned short*& nDV_Value;
+  unsigned short*& nDVValue;
   su2double**& valueDV;
   unsigned short& nDV;
   su2double**& paramDV;
-  unsigned short*& design_variable;
+  unsigned short*& designVariable;
 
  public:
-  COptionDVValue(string option_field_name, unsigned short*& nDVValue_field, su2double**& valueDV_field,
-                 unsigned short& nDV_field, su2double**& paramDV_field, unsigned short*& design_variable_field)
-      : nDV_Value(nDVValue_field),
-        valueDV(valueDV_field),
-        nDV(nDV_field),
-        paramDV(paramDV_field),
-        design_variable(design_variable_field) {
-    this->name = option_field_name;
+  COptionDVValue(string optionFieldName, unsigned short*& nDVValueField, su2double**& valueDVField,
+                 unsigned short& nDVField, su2double**& paramDVField, unsigned short*& designVariableField)
+      : nDVValue(nDVValueField),
+        valueDV(valueDVField),
+        nDV(nDVField),
+        paramDV(paramDVField),
+        designVariable(designVariableField) {
+    this->name = optionFieldName;
   }
 
   ~COptionDVValue() override{};
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    if ((option_value.size() == 1) && (option_value[0].compare("NONE") == 0)) {
-      this->nDV_Value = nullptr;
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    if ((optionValue.size() == 1) && (optionValue[0].compare("NONE") == 0)) {
+      this->nDVValue = nullptr;
       return "";
     }
 
-    if ((this->nDV > 0) && (this->design_variable == nullptr)) {
+    if ((this->nDV > 0) && (this->designVariable == nullptr)) {
       string newstring;
       newstring.append(this->name);
       newstring.append(
@@ -759,7 +759,7 @@ class COptionDVValue : public COptionBase {
     }
 
     this->valueDV = new su2double*[this->nDV];
-    this->nDV_Value = new unsigned short[this->nDV];
+    this->nDVValue = new unsigned short[this->nDV];
 
     for (unsigned short iDV = 0; iDV < this->nDV; iDV++) {
       this->valueDV[iDV] = new su2double[3];
@@ -770,7 +770,7 @@ class COptionDVValue : public COptionBase {
     stringstream ss;
     unsigned int i = 0;
     for (unsigned short iDV = 0; iDV < this->nDV; iDV++) {
-      switch (this->design_variable[iDV]) {
+      switch (this->designVariable[iDV]) {
         case FFD_CONTROL_POINT:
           if ((this->paramDV[iDV][4] == 0) && (this->paramDV[iDV][5] == 0) && (this->paramDV[iDV][6] == 0)) {
             nValueDV = 3;
@@ -789,19 +789,19 @@ class COptionDVValue : public COptionBase {
           nValueDV = 1;
       }
 
-      this->nDV_Value[iDV] = nValueDV;
+      this->nDVValue[iDV] = nValueDV;
 
       totalnValueDV += nValueDV;
 
       for (unsigned short iValueDV = 0; iValueDV < nValueDV; iValueDV++) {
-        if (i >= option_value.size()) {
+        if (i >= optionValue.size()) {
           string newstring;
           newstring.append(this->name);
           newstring.append(": DV_VALUE does not contain enough entries to match DV_KIND or DV_PARAM.");
           return newstring;
         }
 
-        ss << option_value[i] << " ";
+        ss << optionValue[i] << " ";
 
         ss >> this->valueDV[iDV][iValueDV];
 
@@ -821,7 +821,7 @@ class COptionDVValue : public COptionBase {
   }
 
   void SetDefault() override {
-    this->nDV_Value = nullptr;
+    this->nDVValue = nullptr;
     this->valueDV = nullptr;
     // Don't mess with the Design_Variable because it's an input, not modified
   }
@@ -830,46 +830,45 @@ class COptionDVValue : public COptionBase {
 class COptionFFDDef : public COptionBase {
   string name;
   unsigned short& nFFD;
-  su2double**& CoordFFD;
-  string*& FFDTag;
+  su2double**& coordFFD;
+  string*& ffdTag;
 
  public:
-  COptionFFDDef(string option_field_name, unsigned short& nFFD_field, su2double**& coordFFD_field,
-                string*& FFDTag_field)
-      : name(option_field_name), nFFD(nFFD_field), CoordFFD(coordFFD_field), FFDTag(FFDTag_field) {
+  COptionFFDDef(string optionFieldName, unsigned short& nFFDField, su2double**& coordFFDField, string*& ffdTagField)
+      : name(optionFieldName), nFFD(nFFDField), coordFFD(coordFFDField), ffdTag(ffdTagField) {
     nFFD = 0;
-    CoordFFD = nullptr;
-    FFDTag = nullptr;
+    coordFFD = nullptr;
+    ffdTag = nullptr;
   }
 
   ~COptionFFDDef() override {
     for (unsigned short i = 0; i < nFFD; ++i) {
-      delete[] CoordFFD[i];
+      delete[] coordFFD[i];
     }
-    delete[] CoordFFD;
-    CoordFFD = nullptr;
-    delete[] FFDTag;
-    FFDTag = nullptr;
+    delete[] coordFFD;
+    coordFFD = nullptr;
+    delete[] ffdTag;
+    ffdTag = nullptr;
   };
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    if ((option_value.size() == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    if ((optionValue.size() == 1) && (optionValue[0].compare("NONE") == 0)) {
       return "";
     }
     // Cannot have ; at the beginning or the end
-    if (option_value[0].compare(";") == 0) {
+    if (optionValue[0].compare(";") == 0) {
       return name + ": may not have beginning semicolon";
     }
-    if (option_value[option_value.size() - 1].compare(";") == 0) {
+    if (optionValue[optionValue.size() - 1].compare(";") == 0) {
       return name + ": may not have ending semicolon";
     }
 
     // use the ";" token to determine the number of design variables
     // This works because semicolon is not one of the delimiters in tokenize string
     this->nFFD = 0;
-    for (unsigned int i = 0; i < static_cast<unsigned int>(option_value.size()); i++) {
-      if (option_value[i].compare(";") == 0) {
+    for (unsigned int i = 0; i < static_cast<unsigned int>(optionValue.size()); i++) {
+      if (optionValue[i].compare(";") == 0) {
         this->nFFD++;
       }
     }
@@ -877,12 +876,12 @@ class COptionFFDDef : public COptionBase {
     // One more design variable than semicolon
     this->nFFD++;
 
-    this->CoordFFD = new su2double*[this->nFFD];
+    this->coordFFD = new su2double*[this->nFFD];
     for (unsigned short iFFD = 0; iFFD < this->nFFD; iFFD++) {
-      this->CoordFFD[iFFD] = new su2double[25];
+      this->coordFFD[iFFD] = new su2double[25];
     }
 
-    this->FFDTag = new string[this->nFFD];
+    this->ffdTag = new string[this->nFFD];
 
     unsigned short nCoordFFD = 0;
     stringstream ss;
@@ -892,18 +891,18 @@ class COptionFFDDef : public COptionBase {
       nCoordFFD = 25;
 
       for (unsigned short iCoordFFD = 0; iCoordFFD < nCoordFFD; iCoordFFD++) {
-        ss << option_value[i] << " ";
+        ss << optionValue[i] << " ";
 
         if (iCoordFFD == 0)
-          ss >> this->FFDTag[iFFD];
+          ss >> this->ffdTag[iFFD];
         else
-          ss >> this->CoordFFD[iFFD][iCoordFFD - 1];
+          ss >> this->coordFFD[iFFD][iCoordFFD - 1];
 
         i++;
       }
 
       if (iFFD < (this->nFFD - 1)) {
-        if (option_value[i].compare(";") != 0) {
+        if (optionValue[i].compare(";") != 0) {
           string newstring;
           newstring.append(this->name);
           newstring.append(": a FFD box in the configuration file has the wrong number of parameters");
@@ -923,41 +922,41 @@ class COptionFFDDef : public COptionBase {
 class COptionFFDDegree : public COptionBase {
   string name;
   unsigned short& nFFD;
-  unsigned short**& DegreeFFD;
+  unsigned short**& degreeFFD;
 
  public:
-  COptionFFDDegree(string option_field_name, unsigned short& nFFD_field, unsigned short**& degreeFFD_field)
-      : name(option_field_name), nFFD(nFFD_field), DegreeFFD(degreeFFD_field) {
+  COptionFFDDegree(string optionFieldName, unsigned short& nFFDField, unsigned short**& degreeFFDField)
+      : name(optionFieldName), nFFD(nFFDField), degreeFFD(degreeFFDField) {
     nFFD = 0;
-    DegreeFFD = nullptr;
+    degreeFFD = nullptr;
   }
 
   ~COptionFFDDegree() override {
     for (unsigned short i = 0; i < nFFD; ++i) {
-      delete[] DegreeFFD[i];
+      delete[] degreeFFD[i];
     }
-    delete[] DegreeFFD;
-    DegreeFFD = nullptr;
+    delete[] degreeFFD;
+    degreeFFD = nullptr;
   };
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    if ((option_value.size() == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    if ((optionValue.size() == 1) && (optionValue[0].compare("NONE") == 0)) {
       return "";
     }
     // Cannot have ; at the beginning or the end
-    if (option_value[0].compare(";") == 0) {
+    if (optionValue[0].compare(";") == 0) {
       return name + ": may not have beginning semicolon";
     }
-    if (option_value[option_value.size() - 1].compare(";") == 0) {
+    if (optionValue[optionValue.size() - 1].compare(";") == 0) {
       return name + ": may not have ending semicolon";
     }
 
     // use the ";" token to determine the number of design variables
     // This works because semicolon is not one of the delimiters in tokenize string
     this->nFFD = 0;
-    for (unsigned int i = 0; i < static_cast<unsigned int>(option_value.size()); i++) {
-      if (option_value[i].compare(";") == 0) {
+    for (unsigned int i = 0; i < static_cast<unsigned int>(optionValue.size()); i++) {
+      if (optionValue[i].compare(";") == 0) {
         this->nFFD++;
       }
     }
@@ -965,9 +964,9 @@ class COptionFFDDegree : public COptionBase {
     // One more design variable than semicolon
     this->nFFD++;
 
-    this->DegreeFFD = new unsigned short*[this->nFFD];
+    this->degreeFFD = new unsigned short*[this->nFFD];
     for (unsigned short iFFD = 0; iFFD < this->nFFD; iFFD++) {
-      this->DegreeFFD[iFFD] = new unsigned short[3];
+      this->degreeFFD[iFFD] = new unsigned short[3];
     }
 
     unsigned short nDegreeFFD = 0;
@@ -978,13 +977,13 @@ class COptionFFDDegree : public COptionBase {
       nDegreeFFD = 3;
 
       for (unsigned short iDegreeFFD = 0; iDegreeFFD < nDegreeFFD; iDegreeFFD++) {
-        ss << option_value[i] << " ";
-        ss >> this->DegreeFFD[iFFD][iDegreeFFD];
+        ss << optionValue[i] << " ";
+        ss >> this->degreeFFD[iFFD][iDegreeFFD];
         i++;
       }
 
       if (iFFD < (this->nFFD - 1)) {
-        if (option_value[i].compare(";") != 0) {
+        if (optionValue[i].compare(";") != 0) {
           string newstring;
           newstring.append(this->name);
           newstring.append(": a FFD degree in the configuration file has the wrong number of parameters");
@@ -1010,14 +1009,14 @@ class COptionInlet : public COptionBase {
   su2double**& flowdir;
 
  public:
-  COptionInlet(string option_field_name, unsigned short& nMarker_Inlet, string*& Marker_Inlet, su2double*& Ttotal,
-               su2double*& Ptotal, su2double**& FlowDir)
-      : name(option_field_name),
-        size(nMarker_Inlet),
-        marker(Marker_Inlet),
-        ttotal(Ttotal),
-        ptotal(Ptotal),
-        flowdir(FlowDir) {
+  COptionInlet(string optionFieldName, unsigned short& nMarkerInlet, string*& markerInlet, su2double*& valTtotal,
+               su2double*& valPtotal, su2double**& flowDir)
+      : name(optionFieldName),
+        size(nMarkerInlet),
+        marker(markerInlet),
+        ttotal(valTtotal),
+        ptotal(valPtotal),
+        flowdir(flowDir) {
     size = 0;
     marker = nullptr;
     ttotal = nullptr;
@@ -1039,10 +1038,10 @@ class COptionInlet : public COptionBase {
     flowdir = nullptr;
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    const unsigned short totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    const unsigned short totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       return "";
     }
     if (totalVals % 6 != 0) {
@@ -1062,21 +1061,21 @@ class COptionInlet : public COptionBase {
     bool err = false;
 
     auto getval = [&](unsigned short i, unsigned short j) {
-      istringstream ss(option_value[6 * i + j]);
+      istringstream ss(optionValue[6 * i + j]);
       su2double val;
       if (!(ss >> val)) err = true;
       return val;
     };
 
     for (unsigned short i = 0; i < nVals; i++) {
-      marker[i].assign(option_value[6 * i]);
+      marker[i].assign(optionValue[6 * i]);
       ttotal[i] = getval(i, 1);
       ptotal[i] = getval(i, 2);
       flowdir[i][0] = getval(i, 3);
       flowdir[i][1] = getval(i, 4);
       flowdir[i][2] = getval(i, 5);
 
-      if (err) return badValue("inlet", name);
+      if (err) return BadValue("inlet", name);
     }
     return "";
   }
@@ -1088,7 +1087,7 @@ class COptionInlet : public COptionBase {
 template <class T>
 struct CStringValuesListHelper {
   static T resize(unsigned short) { return T(); }
-  static T& access(T& val, unsigned short) { return val; }
+  static T& Access(T& val, unsigned short) { return val; }
   static void clear(T&) {}
 };
 
@@ -1096,7 +1095,7 @@ struct CStringValuesListHelper {
 template <class T>
 struct CStringValuesListHelper<T*> {
   static T* resize(unsigned short n) { return new T[n]; }
-  static T& access(T* ptr, unsigned short i) { return ptr[i]; }
+  static T& Access(T* ptr, unsigned short i) { return ptr[i]; }
   static void clear(T* ptr) { delete[] ptr; }
 };
 
@@ -1118,23 +1117,23 @@ inline bool IsNumericToken(const std::string& token) {
 
 template <class Type>
 class COptionStringValuesList final : public COptionBase {
-  const string name;                     // identifier for the option
-  unsigned short& size;                  // number of string-value pairs
-  string*& strings;                      // the strings in the option
-  Type*& values;                         // the values per string
-  unsigned short& num_vals;              // how many values per string
-  unsigned short optional_num_vals = 0;  // num_vals points to this when it is not provided in the ctor.
+  const string name;                   // identifier for the option
+  unsigned short& size;                // number of string-value pairs
+  string*& strings;                    // the strings in the option
+  Type*& values;                       // the values per string
+  unsigned short& numVals;             // how many values per string
+  unsigned short optionalNumVals = 0;  // num_vals points to this when it is not provided in the ctor.
 
  public:
-  COptionStringValuesList(string name_, unsigned short& size_, string*& strings_, Type*& values_,
-                          unsigned short& num_vals_)
-      : name(name_), size(size_), strings(strings_), values(values_), num_vals(num_vals_) {
+  COptionStringValuesList(string valName, unsigned short& valSize, string*& valStrings, Type*& valValues,
+                          unsigned short& valNumVals)
+      : name(valName), size(valSize), strings(valStrings), values(valValues), numVals(valNumVals) {
     strings = nullptr;
     values = nullptr;
   }
 
-  COptionStringValuesList(string name_, unsigned short& size_, string*& strings_, Type*& values_)
-      : name(name_), size(size_), strings(strings_), values(values_), num_vals(optional_num_vals) {
+  COptionStringValuesList(string valName, unsigned short& valSize, string*& valStrings, Type*& valValues)
+      : name(valName), size(valSize), strings(valStrings), values(valValues), numVals(optionalNumVals) {
     strings = nullptr;
     values = nullptr;
   }
@@ -1149,12 +1148,12 @@ class COptionStringValuesList final : public COptionBase {
     values = nullptr;
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    unsigned short option_size = option_value.size();
-    if ((option_size == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    unsigned short optionSize = optionValue.size();
+    if ((optionSize == 1) && (optionValue[0].compare("NONE") == 0)) {
       size = 0;
-      num_vals = 0;
+      numVals = 0;
       return "";
     }
 
@@ -1162,46 +1161,46 @@ class COptionStringValuesList final : public COptionBase {
      * anything that does is one of its values. Testing only the first character for a letter would
      * misread the digit-leading marker names that CGNS meshes produce. Additionally, determine the
      * number of values that are prescribed per string. ---*/
-    vector<unsigned short> num_vals_per_string;
+    vector<unsigned short> numValsPerString;
     /*--- Loop through the fields of the option. ---*/
-    for (const auto& val : option_value) {
+    for (const auto& val : optionValue) {
       if (!IsNumericToken(val)) {
-        num_vals_per_string.push_back(0);
+        numValsPerString.push_back(0);
       } else {
-        if (num_vals_per_string.empty())
+        if (numValsPerString.empty())
           SU2_MPI::Error(name + string(" must begin with a marker name, but starts with the value \"") + val +
                              string("\". A marker whose name is purely numeric cannot be told apart from a value."),
                          CURRENT_FUNCTION);
-        num_vals_per_string.back()++;
+        numValsPerString.back()++;
       }
     }
 
     /*--- Check that the same amount of values are defined per string. ---*/
-    for (auto n : num_vals_per_string) {
-      if (num_vals_per_string[0] != n)
+    for (auto n : numValsPerString) {
+      if (numValsPerString[0] != n)
         SU2_MPI::Error(string("Unequal number of values defined for ") + name, CURRENT_FUNCTION);
     }
-    num_vals = num_vals_per_string[0];
-    size = num_vals_per_string.size();
+    numVals = numValsPerString[0];
+    size = numValsPerString.size();
 
     /*--- If num_vals was taken as optional, it can only be one. ---*/
-    if (optional_num_vals > 1)
+    if (optionalNumVals > 1)
       SU2_MPI::Error(string("More than one value provided for \"string-value\" pair, in ") + name, CURRENT_FUNCTION);
 
     strings = new string[size];
     values = new Type[size];
 
-    auto option_it = option_value.begin();
+    auto optionIt = optionValue.begin();
     for (unsigned short i = 0; i < size; i++) {
-      strings[i].assign(*option_it);
-      ++option_it;
+      strings[i].assign(*optionIt);
+      ++optionIt;
 
-      values[i] = CStringValuesListHelper<Type>::resize(num_vals);
-      for (unsigned short j = 0; j < num_vals; j++) {
-        istringstream ss_nd(*option_it);
-        ++option_it;
-        if (!(ss_nd >> CStringValuesListHelper<Type>::access(values[i], j))) {
-          return badValue("\"string + values\"", name);
+      values[i] = CStringValuesListHelper<Type>::resize(numVals);
+      for (unsigned short j = 0; j < numVals; j++) {
+        istringstream ssNd(*optionIt);
+        ++optionIt;
+        if (!(ssNd >> CStringValuesListHelper<Type>::Access(values[i], j))) {
+          return BadValue("\"string + values\"", name);
         }
       }
     }
@@ -1210,7 +1209,7 @@ class COptionStringValuesList final : public COptionBase {
 
   void SetDefault() override {
     size = 0;  // There is no default value for lists
-    num_vals = 0;
+    numVals = 0;
   }
 };
 
@@ -1227,19 +1226,19 @@ class COptionRiemann : public COptionBase {
   su2double**& flowdir;
 
  public:
-  COptionRiemann(string option_field_name, unsigned short& nMarker_Riemann, string*& Marker_Riemann,
-                 unsigned short*& option_field, const map<string, Tenum> m, su2double*& var1, su2double*& var2,
-                 su2double**& FlowDir)
-      : size(nMarker_Riemann), marker(Marker_Riemann), field(option_field), var1(var1), var2(var2), flowdir(FlowDir) {
-    this->name = option_field_name;
+  COptionRiemann(string optionFieldName, unsigned short& nMarkerRiemann, string*& markerRiemann,
+                 unsigned short*& optionField, const map<string, Tenum> m, su2double*& var1, su2double*& var2,
+                 su2double**& flowDir)
+      : size(nMarkerRiemann), marker(markerRiemann), field(optionField), var1(var1), var2(var2), flowdir(flowDir) {
+    this->name = optionFieldName;
     this->m = m;
   }
   ~COptionRiemann() override{};
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    unsigned short totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    unsigned short totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       this->size = 0;
       this->marker = nullptr;
       this->field = nullptr;
@@ -1275,38 +1274,38 @@ class COptionRiemann : public COptionBase {
     }
 
     for (unsigned long i = 0; i < nVals; i++) {
-      this->marker[i].assign(option_value[7 * i]);
+      this->marker[i].assign(optionValue[7 * i]);
       // Check to see if the enum value is in the map
-      if (this->m.find(option_value[7 * i + 1]) == m.end()) {
+      if (this->m.find(optionValue[7 * i + 1]) == m.end()) {
         string str;
         str.append(this->name);
         str.append(": invalid option value ");
-        str.append(option_value[0]);
+        str.append(optionValue[0]);
         str.append(". Check current SU2 options in config_template.cfg.");
         return str;
       }
-      Tenum val = this->m[option_value[7 * i + 1]];
+      Tenum val = this->m[optionValue[7 * i + 1]];
       this->field[i] = val;
 
-      istringstream ss_1st(option_value[7 * i + 2]);
-      if (!(ss_1st >> this->var1[i])) {
-        return badValue("Riemann", this->name);
+      istringstream ss1st(optionValue[7 * i + 2]);
+      if (!(ss1st >> this->var1[i])) {
+        return BadValue("Riemann", this->name);
       }
-      istringstream ss_2nd(option_value[7 * i + 3]);
-      if (!(ss_2nd >> this->var2[i])) {
-        return badValue("Riemann", this->name);
+      istringstream ss2nd(optionValue[7 * i + 3]);
+      if (!(ss2nd >> this->var2[i])) {
+        return BadValue("Riemann", this->name);
       }
-      istringstream ss_3rd(option_value[7 * i + 4]);
-      if (!(ss_3rd >> this->flowdir[i][0])) {
-        return badValue("Riemann", this->name);
+      istringstream ss3rd(optionValue[7 * i + 4]);
+      if (!(ss3rd >> this->flowdir[i][0])) {
+        return BadValue("Riemann", this->name);
       }
-      istringstream ss_4th(option_value[7 * i + 5]);
-      if (!(ss_4th >> this->flowdir[i][1])) {
-        return badValue("Riemann", this->name);
+      istringstream ss4th(optionValue[7 * i + 5]);
+      if (!(ss4th >> this->flowdir[i][1])) {
+        return BadValue("Riemann", this->name);
       }
-      istringstream ss_5th(option_value[7 * i + 6]);
-      if (!(ss_5th >> this->flowdir[i][2])) {
-        return badValue("Riemann", this->name);
+      istringstream ss5th(optionValue[7 * i + 6]);
+      if (!(ss5th >> this->flowdir[i][2])) {
+        return BadValue("Riemann", this->name);
       }
     }
 
@@ -1329,20 +1328,20 @@ class COptionWallSpecies : public COptionBase {
   string name;  // identifier for the option
   unsigned short& size;
   string*& marker;
-  WALL_SPECIES_TYPE**& field;  // Reference to the field name (now 2D: marker x species)
-  su2double**& value;          // Now 2D: marker x species
-  unsigned short& nSpecies_per_Wall;
+  WallSpeciesType**& field;  // Reference to the field name (now 2D: marker x species)
+  su2double**& value;        // Now 2D: marker x species
+  unsigned short& nSpeciesPerWall;
 
  public:
-  COptionWallSpecies(string option_field_name, unsigned short& nMarker_Wall_Species, string*& Marker_Wall_Species,
-                     WALL_SPECIES_TYPE**& option_field, const map<string, Tenum> m, su2double**& value,
-                     unsigned short& nSpecies_per_Wall)
-      : size(nMarker_Wall_Species),
-        marker(Marker_Wall_Species),
-        field(option_field),
+  COptionWallSpecies(string optionFieldName, unsigned short& nMarkerWallSpecies, string*& markerWallSpecies,
+                     WallSpeciesType**& optionField, const map<string, Tenum> m, su2double**& value,
+                     unsigned short& valNSpeciesPerWall)
+      : size(nMarkerWallSpecies),
+        marker(markerWallSpecies),
+        field(optionField),
         value(value),
-        nSpecies_per_Wall(nSpecies_per_Wall) {
-    this->name = option_field_name;
+        nSpeciesPerWall(valNSpeciesPerWall) {
+    this->name = optionFieldName;
     this->m = m;
   }
   ~COptionWallSpecies() override {
@@ -1366,15 +1365,15 @@ class COptionWallSpecies : public COptionBase {
     }
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    unsigned short totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    unsigned short totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       this->size = 0;
       this->marker = nullptr;
       this->field = nullptr;
       this->value = nullptr;
-      this->nSpecies_per_Wall = 0;
+      this->nSpeciesPerWall = 0;
       return "";
     }
 
@@ -1383,22 +1382,22 @@ class COptionWallSpecies : public COptionBase {
      * Marker names and TYPE keywords are non-numeric fields, values are numeric.
      * Pattern: marker, (TYPE, value) x N ---*/
 
-    vector<unsigned short> marker_indices;  // Indices where markers start
-    vector<unsigned short> species_counts;  // Number of species per marker
+    vector<unsigned short> markerIndices;  // Indices where markers start
+    vector<unsigned short> speciesCounts;  // Number of species per marker
 
     // Find all marker positions (strings starting with a letter that are not TYPE keywords)
     for (unsigned short i = 0; i < totalVals; i++) {
-      if (!IsNumericToken(option_value[i])) {
+      if (!IsNumericToken(optionValue[i])) {
         // Check if this could be a TYPE keyword (i.e., is it in the enum map?)
-        if (this->m.find(option_value[i]) != m.end()) {
+        if (this->m.find(optionValue[i]) != m.end()) {
           continue;  // This is a TYPE keyword, not a marker
         }
         // This is a marker name
-        marker_indices.push_back(i);
+        markerIndices.push_back(i);
       }
     }
 
-    if (marker_indices.empty()) {
+    if (markerIndices.empty()) {
       string newstring;
       newstring.append(this->name);
       newstring.append(": no valid markers found");
@@ -1406,10 +1405,10 @@ class COptionWallSpecies : public COptionBase {
     }
 
     // Calculate number of species for each marker
-    for (size_t i = 0; i < marker_indices.size(); i++) {
-      unsigned short start_idx = marker_indices[i] + 1;  // Start after marker name
-      unsigned short end_idx = (i + 1 < marker_indices.size()) ? marker_indices[i + 1] : totalVals;
-      unsigned short entries = end_idx - start_idx;
+    for (size_t i = 0; i < markerIndices.size(); i++) {
+      unsigned short startIdx = markerIndices[i] + 1;  // Start after marker name
+      unsigned short endIdx = (i + 1 < markerIndices.size()) ? markerIndices[i + 1] : totalVals;
+      unsigned short entries = endIdx - startIdx;
 
       // Each species needs 2 entries: TYPE and value
       if (entries % 2 != 0) {
@@ -1419,13 +1418,13 @@ class COptionWallSpecies : public COptionBase {
         return newstring;
       }
 
-      species_counts.push_back(entries / 2);
+      speciesCounts.push_back(entries / 2);
     }
 
     // Check that all markers have the same number of species
-    this->nSpecies_per_Wall = species_counts[0];
-    for (auto count : species_counts) {
-      if (count != this->nSpecies_per_Wall) {
+    this->nSpeciesPerWall = speciesCounts[0];
+    for (auto count : speciesCounts) {
+      if (count != this->nSpeciesPerWall) {
         string newstring;
         newstring.append(this->name);
         newstring.append(": all markers must specify the same number of species");
@@ -1434,42 +1433,42 @@ class COptionWallSpecies : public COptionBase {
     }
 
     // Allocate arrays
-    this->size = marker_indices.size();
+    this->size = markerIndices.size();
     this->marker = new string[this->size];
-    this->field = new WALL_SPECIES_TYPE*[this->size];
+    this->field = new WallSpeciesType*[this->size];
     this->value = new su2double*[this->size];
 
     for (unsigned short i = 0; i < this->size; i++) {
-      this->field[i] = new WALL_SPECIES_TYPE[this->nSpecies_per_Wall];
-      this->value[i] = new su2double[this->nSpecies_per_Wall];
+      this->field[i] = new WallSpeciesType[this->nSpeciesPerWall];
+      this->value[i] = new su2double[this->nSpeciesPerWall];
     }
 
     // Parse the values
     for (unsigned short iMarker = 0; iMarker < this->size; iMarker++) {
-      unsigned short marker_idx = marker_indices[iMarker];
-      this->marker[iMarker].assign(option_value[marker_idx]);
+      unsigned short markerIdx = markerIndices[iMarker];
+      this->marker[iMarker].assign(optionValue[markerIdx]);
 
       // Parse species data for this marker
-      for (unsigned short iSpecies = 0; iSpecies < this->nSpecies_per_Wall; iSpecies++) {
-        unsigned short type_idx = marker_idx + 1 + 2 * iSpecies;
-        unsigned short val_idx = type_idx + 1;
+      for (unsigned short iSpecies = 0; iSpecies < this->nSpeciesPerWall; iSpecies++) {
+        unsigned short typeIdx = markerIdx + 1 + 2 * iSpecies;
+        unsigned short valIdx = typeIdx + 1;
 
         // Check TYPE keyword
-        if (this->m.find(option_value[type_idx]) == m.end()) {
+        if (this->m.find(optionValue[typeIdx]) == m.end()) {
           string str;
           str.append(this->name);
           str.append(": invalid option value ");
-          str.append(option_value[type_idx]);
+          str.append(optionValue[typeIdx]);
           str.append(". Check current SU2 options in config_template.cfg.");
           return str;
         }
 
-        Tenum val = this->m[option_value[type_idx]];
+        Tenum val = this->m[optionValue[typeIdx]];
         this->field[iMarker][iSpecies] = val;
 
-        istringstream ss_value(option_value[val_idx]);
-        if (!(ss_value >> this->value[iMarker][iSpecies])) {
-          return badValue("WallSpecies", this->name);
+        istringstream ssValue(optionValue[valIdx]);
+        if (!(ssValue >> this->value[iMarker][iSpecies])) {
+          return BadValue("WallSpecies", this->name);
         }
       }
     }
@@ -1482,7 +1481,7 @@ class COptionWallSpecies : public COptionBase {
     this->field = nullptr;
     this->value = nullptr;
     this->size = 0;  // There is no default value for list
-    this->nSpecies_per_Wall = 0;
+    this->nSpeciesPerWall = 0;
   }
 };
 
@@ -1500,26 +1499,26 @@ class COptionGiles : public COptionBase {
   su2double*& relfac2;
 
  public:
-  COptionGiles(string option_field_name, unsigned short& nMarker_Giles, string*& Marker_Giles,
-               unsigned short*& option_field, const map<string, Tenum> m, su2double*& var1, su2double*& var2,
-               su2double**& FlowDir, su2double*& relfac1, su2double*& relfac2)
-      : size(nMarker_Giles),
-        marker(Marker_Giles),
-        field(option_field),
+  COptionGiles(string optionFieldName, unsigned short& nMarkerGiles, string*& markerGiles, unsigned short*& optionField,
+               const map<string, Tenum> m, su2double*& var1, su2double*& var2, su2double**& flowDir,
+               su2double*& relfac1, su2double*& relfac2)
+      : size(nMarkerGiles),
+        marker(markerGiles),
+        field(optionField),
         var1(var1),
         var2(var2),
-        flowdir(FlowDir),
+        flowdir(flowDir),
         relfac1(relfac1),
         relfac2(relfac2) {
-    this->name = option_field_name;
+    this->name = optionFieldName;
     this->m = m;
   }
   ~COptionGiles() override{};
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    unsigned long totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    unsigned long totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       this->size = 0;
       this->marker = nullptr;
       this->field = nullptr;
@@ -1561,46 +1560,46 @@ class COptionGiles : public COptionBase {
     }
 
     for (unsigned int i = 0; i < nVals; i++) {
-      this->marker[i].assign(option_value[9 * i]);
+      this->marker[i].assign(optionValue[9 * i]);
       // Check to see if the enum value is in the map
-      if (this->m.find(option_value[9 * i + 1]) == m.end()) {
+      if (this->m.find(optionValue[9 * i + 1]) == m.end()) {
         string str;
         str.append(this->name);
         str.append(": invalid option value ");
-        str.append(option_value[0]);
+        str.append(optionValue[0]);
         str.append(". Check current SU2 options in config_template.cfg.");
         return str;
       }
-      Tenum val = this->m[option_value[9 * i + 1]];
+      Tenum val = this->m[optionValue[9 * i + 1]];
       this->field[i] = val;
 
-      istringstream ss_1st(option_value[9 * i + 2]);
-      if (!(ss_1st >> this->var1[i])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss1st(optionValue[9 * i + 2]);
+      if (!(ss1st >> this->var1[i])) {
+        return BadValue("Giles BC", this->name);
       }
-      istringstream ss_2nd(option_value[9 * i + 3]);
-      if (!(ss_2nd >> this->var2[i])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss2nd(optionValue[9 * i + 3]);
+      if (!(ss2nd >> this->var2[i])) {
+        return BadValue("Giles BC", this->name);
       }
-      istringstream ss_3rd(option_value[9 * i + 4]);
-      if (!(ss_3rd >> this->flowdir[i][0])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss3rd(optionValue[9 * i + 4]);
+      if (!(ss3rd >> this->flowdir[i][0])) {
+        return BadValue("Giles BC", this->name);
       }
-      istringstream ss_4th(option_value[9 * i + 5]);
-      if (!(ss_4th >> this->flowdir[i][1])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss4th(optionValue[9 * i + 5]);
+      if (!(ss4th >> this->flowdir[i][1])) {
+        return BadValue("Giles BC", this->name);
       }
-      istringstream ss_5th(option_value[9 * i + 6]);
-      if (!(ss_5th >> this->flowdir[i][2])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss5th(optionValue[9 * i + 6]);
+      if (!(ss5th >> this->flowdir[i][2])) {
+        return BadValue("Giles BC", this->name);
       }
-      istringstream ss_6th(option_value[9 * i + 7]);
-      if (!(ss_6th >> this->relfac1[i])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss6th(optionValue[9 * i + 7]);
+      if (!(ss6th >> this->relfac1[i])) {
+        return BadValue("Giles BC", this->name);
       }
-      istringstream ss_7th(option_value[9 * i + 8]);
-      if (!(ss_7th >> this->relfac2[i])) {
-        return badValue("Giles BC", this->name);
+      istringstream ss7th(optionValue[9 * i + 8]);
+      if (!(ss7th >> this->relfac2[i])) {
+        return BadValue("Giles BC", this->name);
       }
     }
 
@@ -1626,9 +1625,9 @@ class COptionExhaust : public COptionBase {
   su2double*& ptotal;
 
  public:
-  COptionExhaust(string option_field_name, unsigned short& nMarker_Exhaust, string*& Marker_Exhaust, su2double*& Ttotal,
-                 su2double*& Ptotal)
-      : name(option_field_name), size(nMarker_Exhaust), marker(Marker_Exhaust), ttotal(Ttotal), ptotal(Ptotal) {
+  COptionExhaust(string optionFieldName, unsigned short& nMarkerExhaust, string*& markerExhaust, su2double*& valTtotal,
+                 su2double*& valPtotal)
+      : name(optionFieldName), size(nMarkerExhaust), marker(markerExhaust), ttotal(valTtotal), ptotal(valPtotal) {
     size = 0;
     marker = nullptr;
     ttotal = nullptr;
@@ -1644,10 +1643,10 @@ class COptionExhaust : public COptionBase {
     ptotal = nullptr;
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    const unsigned short totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    const unsigned short totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       return "";
     }
     if (totalVals % 3 != 0) {
@@ -1661,13 +1660,13 @@ class COptionExhaust : public COptionBase {
     ptotal = new su2double[nVals];
 
     for (unsigned short i = 0; i < nVals; i++) {
-      this->marker[i].assign(option_value[3 * i]);
+      this->marker[i].assign(optionValue[3 * i]);
 
-      istringstream ss_1st(option_value[3 * i + 1]);
-      if (!(ss_1st >> ttotal[i])) return badValue("exhaust fixed", name);
+      istringstream ss1st(optionValue[3 * i + 1]);
+      if (!(ss1st >> ttotal[i])) return BadValue("exhaust fixed", name);
 
-      istringstream ss_2nd(option_value[3 * i + 2]);
-      if (!(ss_2nd >> ptotal[i])) return badValue("exhaust fixed", name);
+      istringstream ss2nd(optionValue[3 * i + 2]);
+      if (!(ss2nd >> ptotal[i])) return BadValue("exhaust fixed", name);
     }
     return "";
   }
@@ -1678,62 +1677,63 @@ class COptionExhaust : public COptionBase {
 class COptionPeriodic : public COptionBase {
   string name;  // identifier for the option
   unsigned short& size;
-  string*& marker_bound;
-  string*& marker_donor;
-  su2double**& rot_center;
-  su2double**& rot_angles;
+  string*& markerBound;
+  string*& markerDonor;
+  su2double**& rotCenter;
+  su2double**& rotAngles;
   su2double**& translation;
 
  public:
-  COptionPeriodic(const string option_field_name, unsigned short& nMarker_PerBound, string*& Marker_PerBound,
-                  string*& Marker_PerDonor, su2double**& RotCenter, su2double**& RotAngles, su2double**& Translation)
-      : name(option_field_name),
-        size(nMarker_PerBound),
-        marker_bound(Marker_PerBound),
-        marker_donor(Marker_PerDonor),
-        rot_center(RotCenter),
-        rot_angles(RotAngles),
-        translation(Translation) {
+  COptionPeriodic(const string optionFieldName, unsigned short& nMarkerPerBound, string*& markerPerBound,
+                  string*& markerPerDonor, su2double**& valRotCenter, su2double**& valRotAngles,
+                  su2double**& valTranslation)
+      : name(optionFieldName),
+        size(nMarkerPerBound),
+        markerBound(markerPerBound),
+        markerDonor(markerPerDonor),
+        rotCenter(valRotCenter),
+        rotAngles(valRotAngles),
+        translation(valTranslation) {
     size = 0;
     COptionPeriodic::SetDefault();
   }
 
   ~COptionPeriodic() override {
-    delete[] marker_bound;
-    delete[] marker_donor;
+    delete[] markerBound;
+    delete[] markerDonor;
     for (unsigned short i = 0; i < size; ++i) {
-      delete[] rot_center[i];
-      delete[] rot_angles[i];
+      delete[] rotCenter[i];
+      delete[] rotAngles[i];
       delete[] translation[i];
     }
-    delete[] rot_center;
-    delete[] rot_angles;
+    delete[] rotCenter;
+    delete[] rotAngles;
     delete[] translation;
     COptionPeriodic::SetDefault();
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    const int mod_num = 11;
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    const int modNum = 11;
 
-    const unsigned short totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+    const unsigned short totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       return "";
     }
-    if (totalVals % mod_num != 0) {
+    if (totalVals % modNum != 0) {
       return name + ": must have a number of entries divisible by 11";
     }
 
-    const unsigned short nVals = 2 * (totalVals / mod_num);  // "2" to account for periodic and donor
+    const unsigned short nVals = 2 * (totalVals / modNum);  // "2" to account for periodic and donor
     size = nVals;
-    marker_bound = new string[nVals];
-    marker_donor = new string[nVals];
-    rot_center = new su2double*[nVals];
-    rot_angles = new su2double*[nVals];
+    markerBound = new string[nVals];
+    markerDonor = new string[nVals];
+    rotCenter = new su2double*[nVals];
+    rotAngles = new su2double*[nVals];
     translation = new su2double*[nVals];
     for (unsigned short i = 0; i < nVals; i++) {
-      rot_center[i] = new su2double[3];
-      rot_angles[i] = new su2double[3];
+      rotCenter[i] = new su2double[3];
+      rotAngles[i] = new su2double[3];
       translation[i] = new su2double[3];
     }
 
@@ -1742,50 +1742,50 @@ class COptionPeriodic : public COptionBase {
     bool err = false;
 
     auto getval = [&](unsigned short i, unsigned short j) {
-      istringstream ss(option_value[mod_num * i + j]);
+      istringstream ss(optionValue[modNum * i + j]);
       su2double val;
       if (!(ss >> val)) err = true;
       return val;
     };
 
     for (unsigned short i = 0; i < nVals / 2; i++) {
-      marker_bound[i].assign(option_value[mod_num * i]);
-      marker_donor[i].assign(option_value[mod_num * i + 1]);
+      markerBound[i].assign(optionValue[modNum * i]);
+      markerDonor[i].assign(optionValue[modNum * i + 1]);
       /*--- Mirror the connection between markers. ---*/
-      marker_bound[i + nVals / 2] = marker_donor[i];
-      marker_donor[i + nVals / 2] = marker_bound[i];
+      markerBound[i + nVals / 2] = markerDonor[i];
+      markerDonor[i + nVals / 2] = markerBound[i];
 
-      rot_center[i][0] = rot_center[i + nVals / 2][0] = getval(i, 2);
-      rot_center[i][1] = rot_center[i + nVals / 2][1] = getval(i, 3);
-      rot_center[i][2] = rot_center[i + nVals / 2][2] = getval(i, 4);
+      rotCenter[i][0] = rotCenter[i + nVals / 2][0] = getval(i, 2);
+      rotCenter[i][1] = rotCenter[i + nVals / 2][1] = getval(i, 3);
+      rotCenter[i][2] = rotCenter[i + nVals / 2][2] = getval(i, 4);
 
-      rot_angles[i][0] = rot_angles[i + nVals / 2][0] = getval(i, 5) * deg2rad;
-      rot_angles[i][1] = rot_angles[i + nVals / 2][1] = getval(i, 6) * deg2rad;
-      rot_angles[i][2] = rot_angles[i + nVals / 2][2] = getval(i, 7) * deg2rad;
+      rotAngles[i][0] = rotAngles[i + nVals / 2][0] = getval(i, 5) * deg2rad;
+      rotAngles[i][1] = rotAngles[i + nVals / 2][1] = getval(i, 6) * deg2rad;
+      rotAngles[i][2] = rotAngles[i + nVals / 2][2] = getval(i, 7) * deg2rad;
 
       translation[i][0] = translation[i + nVals / 2][0] = getval(i, 8);
       translation[i][1] = translation[i + nVals / 2][1] = getval(i, 9);
       translation[i][2] = translation[i + nVals / 2][2] = getval(i, 10);
 
       /*--- Mirror the rotational angles and translation vector (rotational center does not need to move). ---*/
-      rot_angles[i + nVals / 2][0] *= -1;
-      rot_angles[i + nVals / 2][1] *= -1;
-      rot_angles[i + nVals / 2][2] *= -1;
+      rotAngles[i + nVals / 2][0] *= -1;
+      rotAngles[i + nVals / 2][1] *= -1;
+      rotAngles[i + nVals / 2][2] *= -1;
       translation[i + nVals / 2][0] *= -1;
       translation[i + nVals / 2][1] *= -1;
       translation[i + nVals / 2][2] *= -1;
 
-      if (err) return badValue("periodic", name);
+      if (err) return BadValue("periodic", name);
     }
 
     return "";
   }
 
   void SetDefault() override {
-    marker_bound = nullptr;
-    marker_donor = nullptr;
-    rot_center = nullptr;
-    rot_angles = nullptr;
+    markerBound = nullptr;
+    markerDonor = nullptr;
+    rotCenter = nullptr;
+    rotAngles = nullptr;
     translation = nullptr;
   }
 };
@@ -1793,41 +1793,41 @@ class COptionPeriodic : public COptionBase {
 class COptionTurboPerformance : public COptionBase {
   string name;  // identifier for the option
   unsigned short& size;
-  string*& marker_turboIn;
-  string*& marker_turboOut;
+  string*& markerTurboIn;
+  string*& markerTurboOut;
   string*& markers;
 
  public:
-  COptionTurboPerformance(const string option_field_name, unsigned short& nMarker_TurboPerf,
-                          string*& Marker_TurboBoundIn, string*& Marker_TurboBoundOut, string*& Marker_Turbomachinery)
-      : size(nMarker_TurboPerf),
-        marker_turboIn(Marker_TurboBoundIn),
-        marker_turboOut(Marker_TurboBoundOut),
-        markers(Marker_Turbomachinery) {
-    this->name = option_field_name;
+  COptionTurboPerformance(const string optionFieldName, unsigned short& nMarkerTurboPerf, string*& markerTurboBoundIn,
+                          string*& markerTurboBoundOut, string*& markerTurbomachinery)
+      : size(nMarkerTurboPerf),
+        markerTurboIn(markerTurboBoundIn),
+        markerTurboOut(markerTurboBoundOut),
+        markers(markerTurbomachinery) {
+    this->name = optionFieldName;
   }
 
   ~COptionTurboPerformance() override{};
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    const int mod_num = 2;
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    const int modNum = 2;
 
-    unsigned long totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+    unsigned long totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       this->size = 0;
-      this->marker_turboIn = nullptr;
-      this->marker_turboOut = nullptr;
+      this->markerTurboIn = nullptr;
+      this->markerTurboOut = nullptr;
       this->markers = nullptr;
       return "";
     }
 
-    if (totalVals % mod_num != 0) {
+    if (totalVals % modNum != 0) {
       string newstring;
       newstring.append(this->name);
       newstring.append(": must have a number of entries divisible by 2");
       this->size = 0;
-      this->marker_turboIn = nullptr;
-      this->marker_turboOut = nullptr;
+      this->markerTurboIn = nullptr;
+      this->markerTurboOut = nullptr;
       this->markers = nullptr;
       ;
       return newstring;
@@ -1835,16 +1835,16 @@ class COptionTurboPerformance : public COptionBase {
 
     this->markers = new string[totalVals];
     for (unsigned long i = 0; i < totalVals; i++) {
-      this->markers[i].assign(option_value[i]);
+      this->markers[i].assign(optionValue[i]);
     }
 
-    unsigned long nVals = totalVals / mod_num;
+    unsigned long nVals = totalVals / modNum;
     this->size = nVals;
-    this->marker_turboIn = new string[nVals];
-    this->marker_turboOut = new string[nVals];
+    this->markerTurboIn = new string[nVals];
+    this->markerTurboOut = new string[nVals];
     for (unsigned long i = 0; i < nVals; i++) {
-      this->marker_turboIn[i].assign(option_value[mod_num * i]);
-      this->marker_turboOut[i].assign(option_value[mod_num * i + 1]);
+      this->markerTurboIn[i].assign(optionValue[modNum * i]);
+      this->markerTurboOut[i].assign(optionValue[modNum * i + 1]);
     }
 
     return "";
@@ -1852,8 +1852,8 @@ class COptionTurboPerformance : public COptionBase {
 
   void SetDefault() override {
     this->size = 0;
-    this->marker_turboIn = nullptr;
-    this->marker_turboOut = nullptr;
+    this->markerTurboIn = nullptr;
+    this->markerTurboOut = nullptr;
     this->markers = nullptr;
   }
 };
@@ -1865,8 +1865,8 @@ class COptionPython : public COptionBase {
   COptionPython(const string name) { this->name = name; }
   ~COptionPython() override{};
   // No checking happens with python options
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
     return "";
   }
   // No defaults with python options
@@ -1875,54 +1875,54 @@ class COptionPython : public COptionBase {
 
 class COptionActDisk : public COptionBase {
   string name;  // identifier for the option
-  unsigned short& inlet_size;
-  unsigned short& outlet_size;
-  string*& marker_inlet;
-  string*& marker_outlet;
-  su2double**& press_jump;
-  su2double**& temp_jump;
+  unsigned short& inletSize;
+  unsigned short& outletSize;
+  string*& markerInlet;
+  string*& markerOutlet;
+  su2double**& pressJump;
+  su2double**& tempJump;
   su2double**& omega;
 
  public:
-  COptionActDisk(const string name, unsigned short& nMarker_ActDiskInlet, unsigned short& nMarker_ActDiskOutlet,
-                 string*& Marker_ActDiskInlet, string*& Marker_ActDiskOutlet, su2double**& ActDisk_PressJump,
-                 su2double**& ActDisk_TempJump, su2double**& ActDisk_Omega)
-      : inlet_size(nMarker_ActDiskInlet),
-        outlet_size(nMarker_ActDiskOutlet),
-        marker_inlet(Marker_ActDiskInlet),
-        marker_outlet(Marker_ActDiskOutlet),
-        press_jump(ActDisk_PressJump),
-        temp_jump(ActDisk_TempJump),
-        omega(ActDisk_Omega) {
+  COptionActDisk(const string name, unsigned short& nMarkerActDiskInlet, unsigned short& nMarkerActDiskOutlet,
+                 string*& markerActDiskInlet, string*& markerActDiskOutlet, su2double**& actDiskPressJump,
+                 su2double**& actDiskTempJump, su2double**& actDiskOmega)
+      : inletSize(nMarkerActDiskInlet),
+        outletSize(nMarkerActDiskOutlet),
+        markerInlet(markerActDiskInlet),
+        markerOutlet(markerActDiskOutlet),
+        pressJump(actDiskPressJump),
+        tempJump(actDiskTempJump),
+        omega(actDiskOmega) {
     this->name = name;
   }
 
   ~COptionActDisk() override {
-    for (int i = 0; i < this->inlet_size; i++) {
-      if (this->press_jump) delete[] this->press_jump[i];
-      if (this->temp_jump) delete[] this->temp_jump[i];
+    for (int i = 0; i < this->inletSize; i++) {
+      if (this->pressJump) delete[] this->pressJump[i];
+      if (this->tempJump) delete[] this->tempJump[i];
       if (this->omega) delete[] this->omega[i];
     }
-    delete[] press_jump;
-    delete[] temp_jump;
+    delete[] pressJump;
+    delete[] tempJump;
     delete[] omega;
 
-    delete[] marker_inlet;
-    delete[] marker_outlet;
+    delete[] markerInlet;
+    delete[] markerOutlet;
 
     SetDefault();
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
-    const int mod_num = 8;
-    unsigned short totalVals = option_value.size();
-    if ((totalVals == 1) && (option_value[0].compare("NONE") == 0)) {
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
+    const int modNum = 8;
+    unsigned short totalVals = optionValue.size();
+    if ((totalVals == 1) && (optionValue[0].compare("NONE") == 0)) {
       this->SetDefault();
       return "";
     }
 
-    if (totalVals % mod_num != 0) {
+    if (totalVals % modNum != 0) {
       string newstring;
       newstring.append(this->name);
       newstring.append(": must have a number of entries divisible by 8");
@@ -1930,60 +1930,60 @@ class COptionActDisk : public COptionBase {
       return newstring;
     }
 
-    unsigned short nVals = totalVals / mod_num;
-    this->inlet_size = nVals;
-    this->outlet_size = nVals;
-    this->marker_inlet = new string[this->inlet_size];
-    this->marker_outlet = new string[this->outlet_size];
+    unsigned short nVals = totalVals / modNum;
+    this->inletSize = nVals;
+    this->outletSize = nVals;
+    this->markerInlet = new string[this->inletSize];
+    this->markerOutlet = new string[this->outletSize];
 
-    this->press_jump = new su2double*[this->inlet_size];
-    this->temp_jump = new su2double*[this->inlet_size];
-    this->omega = new su2double*[this->inlet_size];
-    for (int i = 0; i < this->inlet_size; i++) {
-      this->press_jump[i] = new su2double[2];
-      this->temp_jump[i] = new su2double[2];
+    this->pressJump = new su2double*[this->inletSize];
+    this->tempJump = new su2double*[this->inletSize];
+    this->omega = new su2double*[this->inletSize];
+    for (int i = 0; i < this->inletSize; i++) {
+      this->pressJump[i] = new su2double[2];
+      this->tempJump[i] = new su2double[2];
       this->omega[i] = new su2double[2];
     }
 
     string tname = "actuator disk";
 
-    for (int i = 0; i < this->inlet_size; i++) {
-      this->marker_inlet[i].assign(option_value[mod_num * i]);
-      this->marker_outlet[i].assign(option_value[mod_num * i + 1]);
-      istringstream ss_1st(option_value[mod_num * i + 2]);
-      if (!(ss_1st >> this->press_jump[i][0])) {
-        return badValue(tname, this->name);
+    for (int i = 0; i < this->inletSize; i++) {
+      this->markerInlet[i].assign(optionValue[modNum * i]);
+      this->markerOutlet[i].assign(optionValue[modNum * i + 1]);
+      istringstream ss1st(optionValue[modNum * i + 2]);
+      if (!(ss1st >> this->pressJump[i][0])) {
+        return BadValue(tname, this->name);
       }
-      istringstream ss_2nd(option_value[mod_num * i + 3]);
-      if (!(ss_2nd >> this->temp_jump[i][0])) {
-        return badValue(tname, this->name);
+      istringstream ss2nd(optionValue[modNum * i + 3]);
+      if (!(ss2nd >> this->tempJump[i][0])) {
+        return BadValue(tname, this->name);
       }
-      istringstream ss_3rd(option_value[mod_num * i + 4]);
-      if (!(ss_3rd >> this->omega[i][0])) {
-        return badValue(tname, this->name);
+      istringstream ss3rd(optionValue[modNum * i + 4]);
+      if (!(ss3rd >> this->omega[i][0])) {
+        return BadValue(tname, this->name);
       }
-      istringstream ss_4th(option_value[mod_num * i + 5]);
-      if (!(ss_4th >> this->press_jump[i][1])) {
-        return badValue(tname, this->name);
+      istringstream ss4th(optionValue[modNum * i + 5]);
+      if (!(ss4th >> this->pressJump[i][1])) {
+        return BadValue(tname, this->name);
       }
-      istringstream ss_5th(option_value[mod_num * i + 6]);
-      if (!(ss_5th >> this->temp_jump[i][1])) {
-        return badValue(tname, this->name);
+      istringstream ss5th(optionValue[modNum * i + 6]);
+      if (!(ss5th >> this->tempJump[i][1])) {
+        return BadValue(tname, this->name);
       }
-      istringstream ss_6th(option_value[mod_num * i + 7]);
-      if (!(ss_6th >> this->omega[i][1])) {
-        return badValue(tname, this->name);
+      istringstream ss6th(optionValue[modNum * i + 7]);
+      if (!(ss6th >> this->omega[i][1])) {
+        return BadValue(tname, this->name);
       }
     }
     return "";
   }
   void SetDefault() override {
-    this->inlet_size = 0;
-    this->outlet_size = 0;
-    this->marker_inlet = nullptr;
-    this->marker_outlet = nullptr;
-    this->press_jump = nullptr;
-    this->temp_jump = nullptr;
+    this->inletSize = 0;
+    this->outletSize = 0;
+    this->markerInlet = nullptr;
+    this->markerOutlet = nullptr;
+    this->pressJump = nullptr;
+    this->tempJump = nullptr;
     this->omega = nullptr;
   }
 };
@@ -1992,19 +1992,19 @@ class COptionWallFunction : public COptionBase {
   string name;  // identifier for the option
   unsigned short& nMarkers;
   string*& markers;
-  WALL_FUNCTIONS*& walltype;
+  WallFunctions*& walltype;
   unsigned short**& intInfo;
   su2double**& doubleInfo;
 
  public:
-  COptionWallFunction(const string name_WF, unsigned short& nMarker_WF, string*& Marker_WF, WALL_FUNCTIONS*& type_WF,
-                      unsigned short**& intInfo_WF, su2double**& doubleInfo_WF)
-      : name(name_WF),
-        nMarkers(nMarker_WF),
-        markers(Marker_WF),
-        walltype(type_WF),
-        intInfo(intInfo_WF),
-        doubleInfo(doubleInfo_WF) {
+  COptionWallFunction(const string nameWF, unsigned short& nMarkerWF, string*& markerWF, WallFunctions*& typeWF,
+                      unsigned short**& intInfoWF, su2double**& doubleInfoWF)
+      : name(nameWF),
+        nMarkers(nMarkerWF),
+        markers(markerWF),
+        walltype(typeWF),
+        intInfo(intInfoWF),
+        doubleInfo(doubleInfoWF) {
     nMarkers = 0;
     COptionWallFunction::SetDefault();
   }
@@ -2021,11 +2021,11 @@ class COptionWallFunction : public COptionBase {
     COptionWallFunction::SetDefault();
   }
 
-  string SetValue(const vector<string>& option_value) override {
-    COptionBase::SetValue(option_value);
+  string SetValue(const vector<string>& optionValue) override {
+    COptionBase::SetValue(optionValue);
     /*--- First check if NONE is specified. ---*/
-    const unsigned short totalSize = option_value.size();
-    if ((totalSize == 1) && (option_value[0].compare("NONE") == 0)) {
+    const unsigned short totalSize = optionValue.size();
+    if ((totalSize == 1) && (optionValue[0].compare("NONE") == 0)) {
       return "";
     }
 
@@ -2042,14 +2042,14 @@ class COptionWallFunction : public COptionBase {
          If not, create an error message and return. */
       ++counter;
       const unsigned short indWallType = counter;
-      auto typeWF = WALL_FUNCTIONS::NONE;
+      auto typeWF = WallFunctions::NONE;
       bool validWF = true;
       if (counter == totalSize)
         validWF = false;
       else {
-        map<string, WALL_FUNCTIONS>::const_iterator it;
-        it = Wall_Functions_Map.find(option_value[counter]);
-        if (it == Wall_Functions_Map.end())
+        map<string, WallFunctions>::const_iterator it;
+        it = WALL_FUNCTIONS_MAP.find(optionValue[counter]);
+        if (it == WALL_FUNCTIONS_MAP.end())
           validWF = false;
         else
           typeWF = it->second;
@@ -2059,9 +2059,9 @@ class COptionWallFunction : public COptionBase {
         string newstring;
         newstring.append(this->name);
         newstring.append(": Invalid wall function type, ");
-        newstring.append(option_value[counter]);
+        newstring.append(optionValue[counter]);
         newstring.append(", encountered for marker ");
-        newstring.append(option_value[indMarker]);
+        newstring.append(optionValue[indMarker]);
         return newstring;
       }
 
@@ -2072,13 +2072,13 @@ class COptionWallFunction : public COptionBase {
             must be specified. Hence the counter must be updated
             accordingly. ---*/
       switch (typeWF) {
-        case WALL_FUNCTIONS::EQUILIBRIUM_MODEL:
+        case WallFunctions::EQUILIBRIUM_MODEL:
           counter += 3;
           break;
-        case WALL_FUNCTIONS::NONEQUILIBRIUM_MODEL:
+        case WallFunctions::NONEQUILIBRIUM_MODEL:
           counter += 2;
           break;
-        case WALL_FUNCTIONS::LOGARITHMIC_MODEL:
+        case WallFunctions::LOGARITHMIC_MODEL:
           counter += 3;
           break;
         default:
@@ -2091,9 +2091,9 @@ class COptionWallFunction : public COptionBase {
         string newstring;
         newstring.append(this->name);
         newstring.append(", marker ");
-        newstring.append(option_value[indMarker]);
+        newstring.append(optionValue[indMarker]);
         newstring.append(", wall function type ");
-        newstring.append(option_value[indWallType]);
+        newstring.append(optionValue[indWallType]);
         newstring.append(": Additional information is missing.");
         return newstring;
       }
@@ -2102,7 +2102,7 @@ class COptionWallFunction : public COptionBase {
     /* Allocate the memory to store the data for the wall function markers. */
     this->nMarkers = nVals;
     this->markers = new string[nVals];
-    this->walltype = new WALL_FUNCTIONS[nVals];
+    this->walltype = new WallFunctions[nVals];
     this->intInfo = new unsigned short*[nVals]();
     this->doubleInfo = new su2double*[nVals]();
 
@@ -2111,91 +2111,91 @@ class COptionWallFunction : public COptionBase {
     counter = 0;
     for (unsigned short i = 0; i < nVals; i++) {
       /* Set the name of the wall function marker. */
-      this->markers[i].assign(option_value[counter++]);
+      this->markers[i].assign(optionValue[counter++]);
 
       /* Determine the wall function type. As their validaties have
          already been tested, there is no need to do so again. */
-      map<string, WALL_FUNCTIONS>::const_iterator it;
-      it = Wall_Functions_Map.find(option_value[counter++]);
+      map<string, WallFunctions>::const_iterator it;
+      it = WALL_FUNCTIONS_MAP.find(optionValue[counter++]);
 
       this->walltype[i] = it->second;
 
       /*--- For some wall function types, some additional info
-            is needed, which is extracted from option_value. ---*/
+            is needed, which is extracted from optionValue. ---*/
       switch (this->walltype[i]) {
-        case WALL_FUNCTIONS::EQUILIBRIUM_MODEL: {
+        case WallFunctions::EQUILIBRIUM_MODEL: {
           /* LES equilibrium wall model. The exchange distance, stretching
              factor and number of points in the wall model must be specified. */
           this->intInfo[i] = new unsigned short[1];
           this->doubleInfo[i] = new su2double[2];
 
-          istringstream ss_1st(option_value[counter++]);
-          if (!(ss_1st >> this->doubleInfo[i][0])) {
-            return badValue("su2double", this->name);
+          istringstream ss1st(optionValue[counter++]);
+          if (!(ss1st >> this->doubleInfo[i][0])) {
+            return BadValue("su2double", this->name);
           }
 
-          istringstream ss_2nd(option_value[counter++]);
-          if (!(ss_2nd >> this->doubleInfo[i][1])) {
-            return badValue("su2double", this->name);
+          istringstream ss2nd(optionValue[counter++]);
+          if (!(ss2nd >> this->doubleInfo[i][1])) {
+            return BadValue("su2double", this->name);
           }
 
-          istringstream ss_3rd(option_value[counter++]);
-          if (!(ss_3rd >> this->intInfo[i][0])) {
-            return badValue("unsigned short", this->name);
+          istringstream ss3rd(optionValue[counter++]);
+          if (!(ss3rd >> this->intInfo[i][0])) {
+            return BadValue("unsigned short", this->name);
           }
 
           break;
         }
 
-        case WALL_FUNCTIONS::NONEQUILIBRIUM_MODEL: {
+        case WallFunctions::NONEQUILIBRIUM_MODEL: {
           /* LES non-equilibrium model. The RANS turbulence model and
              the exchange distance need to be specified. */
           this->intInfo[i] = new unsigned short[1];
           this->doubleInfo[i] = new su2double[1];
 
           /* Check for a valid RANS turbulence model. */
-          map<string, TURB_MODEL>::const_iterator iit;
-          iit = Turb_Model_Map.find(option_value[counter++]);
-          if (iit == Turb_Model_Map.end()) {
+          map<string, TurbModel>::const_iterator iit;
+          iit = TURB_MODEL_MAP.find(optionValue[counter++]);
+          if (iit == TURB_MODEL_MAP.end()) {
             string newstring;
             newstring.append(this->name);
             newstring.append(", marker ");
             newstring.append(this->markers[i]);
             newstring.append(", wall function type ");
-            newstring.append(option_value[counter - 2]);
+            newstring.append(optionValue[counter - 2]);
             newstring.append(": Invalid RANS turbulence model, ");
-            newstring.append(option_value[counter - 1]);
+            newstring.append(optionValue[counter - 1]);
             newstring.append(", specified");
             return newstring;
           }
 
           /* Extract the exchange distance. */
-          istringstream ss_1st(option_value[counter++]);
-          if (!(ss_1st >> this->doubleInfo[i][0])) {
-            return badValue("su2double", this->name);
+          istringstream ss1st(optionValue[counter++]);
+          if (!(ss1st >> this->doubleInfo[i][0])) {
+            return BadValue("su2double", this->name);
           }
 
           break;
         }
-        case WALL_FUNCTIONS::LOGARITHMIC_MODEL: {
+        case WallFunctions::LOGARITHMIC_MODEL: {
           /* LES Logarithmic law-of-the-wall model. The exchange distance, stretching
            factor and number of points in the wall model must be specified. */
           this->intInfo[i] = new unsigned short[1];
           this->doubleInfo[i] = new su2double[2];
 
-          istringstream ss_1st(option_value[counter++]);
-          if (!(ss_1st >> this->doubleInfo[i][0])) {
-            return badValue("su2double", this->name);
+          istringstream ss1st(optionValue[counter++]);
+          if (!(ss1st >> this->doubleInfo[i][0])) {
+            return BadValue("su2double", this->name);
           }
 
-          istringstream ss_2nd(option_value[counter++]);
-          if (!(ss_2nd >> this->doubleInfo[i][1])) {
-            return badValue("su2double", this->name);
+          istringstream ss2nd(optionValue[counter++]);
+          if (!(ss2nd >> this->doubleInfo[i][1])) {
+            return BadValue("su2double", this->name);
           }
 
-          istringstream ss_3rd(option_value[counter++]);
-          if (!(ss_3rd >> this->intInfo[i][0])) {
-            return badValue("unsigned short", this->name);
+          istringstream ss3rd(optionValue[counter++]);
+          if (!(ss3rd >> this->intInfo[i][0])) {
+            return BadValue("unsigned short", this->name);
           }
 
           break;

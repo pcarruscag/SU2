@@ -35,21 +35,21 @@
  */
 class CRadialBasisFunctionNode {
  protected:
-  unsigned long idx;         /*!< \brief Global index. */
-  unsigned short marker_idx; /*!< \brief Marker index. */
-  unsigned long vertex_idx;  /*!< \brief Vertex index. */
+  unsigned long idx;        /*!< \brief Global index. */
+  unsigned short markerIdx; /*!< \brief Marker index. */
+  unsigned long vertexIdx;  /*!< \brief Vertex index. */
 
   su2double error[3]; /*!< \brief Nodal data reduction error. */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] idx_val - Local node index.
-   * \param[in] marker_val - Local marker index.
-   * \param[in] vertex_val - Local vertex index.
+   * \param[in] idxVal - Local node index.
+   * \param[in] markerVal - Local marker index.
+   * \param[in] vertexVal - Local vertex index.
    */
-  CRadialBasisFunctionNode(unsigned long idx_val, unsigned short marker_val, unsigned long vertex_val)
-      : idx(idx_val), marker_idx(marker_val), vertex_idx(vertex_val) {}
+  CRadialBasisFunctionNode(unsigned long idxVal, unsigned short markerVal, unsigned long vertexVal)
+      : idx(idxVal), markerIdx(markerVal), vertexIdx(vertexVal) {}
 
   /*!
    * \brief Returns local global index.
@@ -61,22 +61,22 @@ class CRadialBasisFunctionNode {
    * \brief Returns local vertex index.
    * \return Local vertex index.
    */
-  inline unsigned long GetVertex() const { return vertex_idx; }
+  inline unsigned long GetVertex() const { return vertexIdx; }
 
   /*!
    * \brief Returns local marker index.
    * \return Local marker index.
    */
-  inline unsigned short GetMarker() const { return marker_idx; }
+  inline unsigned short GetMarker() const { return markerIdx; }
 
   /*!
    * \brief Set error of the RBF node.
-   * \param val_error - Nodal error.
+   * \param valError - Nodal error.
    * \param nDim - Number of dimensions.
    */
 
-  inline void SetError(const su2double* val_error, unsigned short nDim) {
-    for (auto iDim = 0u; iDim < nDim; iDim++) error[iDim] = val_error[iDim];
+  inline void SetError(const su2double* valError, unsigned short nDim) {
+    for (auto iDim = 0u; iDim < nDim; iDim++) error[iDim] = valError[iDim];
   }
 
   /*!

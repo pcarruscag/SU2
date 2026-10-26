@@ -43,7 +43,7 @@ class CSlidingMesh final : public CInterpolator {
    * \param[in] iZone - index of the donor zone.
    * \param[in] jZone - index of the target zone.
    */
-  CSlidingMesh(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
+  CSlidingMesh(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
 
   /*!
    * \brief Set up transfer matrix defining relation between two meshes
@@ -63,67 +63,67 @@ class CSlidingMesh final : public CInterpolator {
    * \param[out] element  - double array where element node coordinates will be stored
    * \return Number of points included in the element.
    */
-  static int Build_3D_surface_element(const su2vector<unsigned long>& map, const su2vector<unsigned long>& startIndex,
-                                      const su2vector<unsigned long>& nNeighbor, const su2activematrix& coord,
-                                      unsigned long centralNode, su2double** element);
+  static int Build3DSurfaceElement(const su2vector<unsigned long>& map, const su2vector<unsigned long>& startIndex,
+                                   const su2vector<unsigned long>& nNeighbor, const su2activematrix& coord,
+                                   unsigned long centralNode, su2double** element);
 
   /*!
    * \brief For 2-Dimensional grids, compute intersection length of two segments projected along a given direction
    * \param[in] nDim - Number of dimensions
-   * \param[in] A1 - first  point of segment A
-   * \param[in] A2 - second point of segment A
-   * \param[in] B1 - first  point of segment B
-   * \param[in] B2 - second point of segment B
-   * \param[in] Direction - along which segments are projected
+   * \param[in] a1 - first  point of segment A
+   * \param[in] a2 - second point of segment A
+   * \param[in] b1 - first  point of segment B
+   * \param[in] b2 - second point of segment B
+   * \param[in] direction - along which segments are projected
    */
-  static su2double ComputeLineIntersectionLength(unsigned short nDim, const su2double* A1, const su2double* A2,
-                                                 const su2double* B1, const su2double* B2, const su2double* Direction);
+  static su2double ComputeLineIntersectionLength(unsigned short nDim, const su2double* a1, const su2double* a2,
+                                                 const su2double* b1, const su2double* b2, const su2double* direction);
 
   /*!
    * \brief For 3-Dimensional grids, compute intersection area between two triangle projected on a given plane
-   * \param[in] A1 - first  point of triangle A
-   * \param[in] A2 - second point of triangle A
-   * \param[in] A3 - third  point of triangle A
-   * \param[in] B1 - first  point of triangle B
-   * \param[in] B2 - second point of triangle B
-   * \param[in] B3 - third  point of triangle B
-   * \param[in] Direction - vector normal to projection plane
+   * \param[in] a1 - first  point of triangle A
+   * \param[in] a2 - second point of triangle A
+   * \param[in] a3 - third  point of triangle A
+   * \param[in] b1 - first  point of triangle B
+   * \param[in] b2 - second point of triangle B
+   * \param[in] b3 - third  point of triangle B
+   * \param[in] direction - vector normal to projection plane
    */
-  static su2double Compute_Triangle_Intersection(const su2double* A1, const su2double* A2, const su2double* A3,
-                                                 const su2double* B1, const su2double* B2, const su2double* B3,
-                                                 const su2double* Direction);
+  static su2double ComputeTriangleIntersection(const su2double* a1, const su2double* a2, const su2double* a3,
+                                               const su2double* b1, const su2double* b2, const su2double* b3,
+                                               const su2double* direction);
 
   /*!
    * \brief For 3-Dimensional grids, compute intersection area between two triangle projected on a given plane
    * P1 from triangle P MUST be inside triangle Q, points order doesn't matter
-   * \param[in] P1 - first  point of triangle A
-   * \param[in] P2 - second point of triangle A
-   * \param[in] P3 - third  point of triangle A
-   * \param[in] Q1 - first  point of triangle B
-   * \param[in] Q2 - second point of triangle B
-   * \param[in] Q3 - third  point of triangle B
+   * \param[in] p1 - first  point of triangle A
+   * \param[in] p2 - second point of triangle A
+   * \param[in] p3 - third  point of triangle A
+   * \param[in] q1 - first  point of triangle B
+   * \param[in] q2 - second point of triangle B
+   * \param[in] q3 - third  point of triangle B
    */
-  static su2double ComputeIntersectionArea(const su2double* P1, const su2double* P2, const su2double* P3,
-                                           const su2double* Q1, const su2double* Q2, const su2double* Q3);
+  static su2double ComputeIntersectionArea(const su2double* p1, const su2double* p2, const su2double* p3,
+                                           const su2double* q1, const su2double* q2, const su2double* q3);
 
   /*!
    * \brief For 2-Dimensional grids, check whether, and compute, two lines are intersecting
-   * \param[in] A1 - first  defining first line
-   * \param[in] A2 - second defining first line
-   * \param[in] B1 - first  defining second line
-   * \param[in] B2 - second defining second line
-   * \param[out] IntersectionPoint - Container for intersection coordinates
+   * \param[in] a1 - first  defining first line
+   * \param[in] a2 - second defining first line
+   * \param[in] b1 - first  defining second line
+   * \param[in] b2 - second defining second line
+   * \param[out] intersectionPoint - Container for intersection coordinates
    */
-  static void ComputeLineIntersectionPoint(const su2double* A1, const su2double* A2, const su2double* B1,
-                                           const su2double* B2, su2double* IntersectionPoint);
+  static void ComputeLineIntersectionPoint(const su2double* a1, const su2double* a2, const su2double* b1,
+                                           const su2double* b2, su2double* intersectionPoint);
 
   /*!
    * \brief For N-Dimensional grids, check whether a point is inside a triangle specified by 3 T points
-   * \param[in] Point - query point
-   * \param[in] T1 - first  point of triangle T
-   * \param[in] T2 - second point of triangle T
-   * \param[in] T3 - third  point of triangle T
+   * \param[in] point - query point
+   * \param[in] t1 - first  point of triangle T
+   * \param[in] t2 - second point of triangle T
+   * \param[in] t3 - third  point of triangle T
    */
-  static bool CheckPointInsideTriangle(const su2double* Point, const su2double* T1, const su2double* T2,
-                                       const su2double* T3);
+  static bool CheckPointInsideTriangle(const su2double* point, const su2double* t1, const su2double* t2,
+                                       const su2double* t3);
 };

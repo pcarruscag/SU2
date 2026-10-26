@@ -36,62 +36,62 @@ CTurbSSTVariable::CTurbSSTVariable(su2double kine, su2double omega, su2double mu
 
   for(unsigned long iPoint=0; iPoint<nPoint; ++iPoint)
   {
-    Solution(iPoint,0) = kine;
-    Solution(iPoint,1) = omega;
+    solution(iPoint,0) = kine;
+    solution(iPoint,1) = omega;
   }
 
-  Solution_Old = Solution;
+  solutionOld = solution;
 
-  sigma_om2 = constants[3];
-  beta_star = constants[6];
-  prod_lim_const = constants[10];
+  sigmaOm2 = constants[3];
+  betaStar = constants[6];
+  prodLimConst = constants[10];
 
-  F1.resize(nPoint) = su2double(1.0);
-  F2.resize(nPoint) = su2double(0.0);
-  CDkw.resize(nPoint) = su2double(0.0);
+  f1.resize(nPoint) = su2double(1.0);
+  f2.resize(nPoint) = su2double(0.0);
+  cDkw.resize(nPoint) = su2double(0.0);
 
   muT.resize(nPoint) = mut;
 }
 
-void CTurbSSTVariable::SetBlendingFunc(unsigned long iPoint, su2double val_viscosity,
-                                       su2double val_dist, su2double val_density, TURB_TRANS_MODEL trans_model) {
+void CTurbSSTVariable::SetBlendingFunc(unsigned long iPoint, su2double viscosity,
+                                       su2double dist, su2double density, TurbTransModel transModel) {
   su2double arg2, arg2A, arg2B, arg1;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(val_viscosity);  AD::SetPreaccIn(val_dist);
-  AD::SetPreaccIn(val_density);
-  AD::SetPreaccIn(Solution[iPoint], nVar);
-  AD::SetPreaccIn(Gradient[iPoint], nVar, nDim);
+  AD::SetPreaccIn(viscosity);  AD::SetPreaccIn(dist);
+  AD::SetPreaccIn(density);
+  AD::SetPreaccIn(solution[iPoint], nVar);
+  AD::SetPreaccIn(gradient[iPoint], nVar, nDim);
 
   /*--- Cross diffusion ---*/
 
-  CDkw(iPoint) = 0.0;
+  cDkw(iPoint) = 0.0;
   for (unsigned long iDim = 0; iDim < nDim; iDim++)
-    CDkw(iPoint) += Gradient(iPoint,0,iDim)*Gradient(iPoint,1,iDim);
-  CDkw(iPoint) *= 2.0*val_density*sigma_om2/Solution(iPoint,1);
-  CDkw(iPoint) = max(CDkw(iPoint), pow(10.0, -prod_lim_const));
+    cDkw(iPoint) += gradient(iPoint,0,iDim)*gradient(iPoint,1,iDim);
+  cDkw(iPoint) *= 2.0*density*sigmaOm2/solution(iPoint,1);
+  cDkw(iPoint) = max(cDkw(iPoint), pow(10.0, -prodLimConst));
 
   /*--- F1 ---*/
 
-  arg2A = sqrt(Solution(iPoint,0))/(beta_star*Solution(iPoint,1)*val_dist+EPS*EPS);
-  arg2B = 500.0*val_viscosity / (val_density*val_dist*val_dist*Solution(iPoint,1)+EPS*EPS);
+  arg2A = sqrt(solution(iPoint,0))/(betaStar*solution(iPoint,1)*dist+EPS*EPS);
+  arg2B = 500.0*viscosity / (density*dist*dist*solution(iPoint,1)+EPS*EPS);
   arg2 = max(arg2A, arg2B);
-  arg1 = min(arg2, 4.0*val_density*sigma_om2*Solution(iPoint,0) / (CDkw(iPoint)*val_dist*val_dist+EPS*EPS));
-  F1(iPoint) = tanh(pow(arg1, 4.0));
+  arg1 = min(arg2, 4.0*density*sigmaOm2*solution(iPoint,0) / (cDkw(iPoint)*dist*dist+EPS*EPS));
+  f1(iPoint) = tanh(pow(arg1, 4.0));
 
   /*--- F2 ---*/
 
   arg2 = max(2.0*arg2A, arg2B);
-  F2(iPoint) = tanh(pow(arg2, 2.0));
+  f2(iPoint) = tanh(pow(arg2, 2.0));
 
   /*--- LM model for F1 ---*/
-  if (trans_model == TURB_TRANS_MODEL::LM) {
-    su2double Ry = val_density*val_dist*sqrt(Solution(iPoint,0))/val_viscosity;
-    su2double F3 = exp(-pow(Ry/120.0, 8.0));
-    F1(iPoint) = max(F1(iPoint), F3);
+  if (transModel == TurbTransModel::LM) {
+    su2double ry = density*dist*sqrt(solution(iPoint,0))/viscosity;
+    su2double f3 = exp(-pow(ry/120.0, 8.0));
+    f1(iPoint) = max(f1(iPoint), f3);
   }
 
-  AD::SetPreaccOut(F1(iPoint)); AD::SetPreaccOut(F2(iPoint)); AD::SetPreaccOut(CDkw(iPoint));
+  AD::SetPreaccOut(f1(iPoint)); AD::SetPreaccOut(f2(iPoint)); AD::SetPreaccOut(cDkw(iPoint));
   AD::EndPreacc();
 
 }

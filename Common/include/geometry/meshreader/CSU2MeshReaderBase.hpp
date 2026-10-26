@@ -44,38 +44,38 @@ class CSU2MeshReaderBase : public CMeshReaderBase {
 
   const string meshFilename; /*!< \brief Name of the SU2 ASCII mesh file being read. */
 
-  bool actuator_disk; /*!< \brief Boolean for whether we have an actuator disk to split. */
+  bool actuatorDisk; /*!< \brief Boolean for whether we have an actuator disk to split. */
 
-  unsigned long ActDiskNewPoints =
+  unsigned long actDiskNewPoints =
       0; /*!< \brief Total number of new grid points to add due to actuator disk splitting. */
 
-  su2double Xloc = 0.0; /*!< \brief X-coordinate of the CG of the actuator disk surface. */
-  su2double Yloc = 0.0; /*!< \brief X-coordinate of the CG of the actuator disk surface. */
-  su2double Zloc = 0.0; /*!< \brief X-coordinate of the CG of the actuator disk surface. */
+  su2double xloc = 0.0; /*!< \brief X-coordinate of the CG of the actuator disk surface. */
+  su2double yloc = 0.0; /*!< \brief X-coordinate of the CG of the actuator disk surface. */
+  su2double zloc = 0.0; /*!< \brief X-coordinate of the CG of the actuator disk surface. */
 
-  vector<bool> ActDisk_Bool; /*!< \brief Flag to identify the grid points on the actuator disk. */
+  vector<bool> actDiskBool; /*!< \brief Flag to identify the grid points on the actuator disk. */
 
-  vector<unsigned long> ActDiskPoint_Back; /*!< \brief Vector containing the global index for the new grid points added
+  vector<unsigned long> actDiskPointBack; /*!< \brief Vector containing the global index for the new grid points added
                                               to the back of the actuator disk. */
-  vector<unsigned long> VolumePoint_Inv; /*!< \brief Vector containing the inverse mapping from the global index to the
-                                            added point index for the actuator disk. */
+  vector<unsigned long> volumePointInv;   /*!< \brief Vector containing the inverse mapping from the global index to the
+                                              added point index for the actuator disk. */
 
-  vector<su2double> CoordXActDisk; /*!< \brief X-coordinates of the new grid points added by splitting the actuator disk
+  vector<su2double> coordXActDisk; /*!< \brief X-coordinates of the new grid points added by splitting the actuator disk
                                       (size = ActDiskNewPoints). */
-  vector<su2double> CoordYActDisk; /*!< \brief Y-coordinates of the new grid points added by splitting the actuator disk
+  vector<su2double> coordYActDisk; /*!< \brief Y-coordinates of the new grid points added by splitting the actuator disk
                                       (size = ActDiskNewPoints). */
-  vector<su2double> CoordZActDisk; /*!< \brief Z-coordinates of the new grid points added by splitting the actuator disk
+  vector<su2double> coordZActDisk; /*!< \brief Z-coordinates of the new grid points added by splitting the actuator disk
                                       (size = ActDiskNewPoints). */
 
-  vector<su2double> CoordXVolumePoint; /*!< \brief X-coordinates of the volume elements touching the actuator disk. */
-  vector<su2double> CoordYVolumePoint; /*!< \brief Y-coordinates of the volume elements touching the actuator disk. */
-  vector<su2double> CoordZVolumePoint; /*!< \brief Z-coordinates of the volume elements touching the actuator disk. */
+  vector<su2double> coordXVolumePoint; /*!< \brief X-coordinates of the volume elements touching the actuator disk. */
+  vector<su2double> coordYVolumePoint; /*!< \brief Y-coordinates of the volume elements touching the actuator disk. */
+  vector<su2double> coordZVolumePoint; /*!< \brief Z-coordinates of the volume elements touching the actuator disk. */
 
  public:
   /*!
    * \brief Constructor of the CSU2MeshReaderBase class.
    */
-  CSU2MeshReaderBase(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CSU2MeshReaderBase(CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CSU2MeshReaderBase class.

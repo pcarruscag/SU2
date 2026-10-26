@@ -42,9 +42,9 @@ class CPolynomialViscosity final : public CViscosityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CPolynomialViscosity(const su2double* val_coeffs) {
+  CPolynomialViscosity(const su2double* valCoeffs) {
     for (int i = 0; i < N; ++i) {
-      coeffs_[i] = val_coeffs[i];
+      coeffs[i] = valCoeffs[i];
     }
   }
 
@@ -53,14 +53,14 @@ class CPolynomialViscosity final : public CViscosityModel {
    */
   void SetViscosity(su2double t, su2double rho) override {
     /* Evaluate the new mu from the coefficients and temperature. */
-    mu_ = coeffs_[0];
-    su2double t_i = 1.0;
+    mu = coeffs[0];
+    su2double tI = 1.0;
     for (int i = 1; i < N; ++i) {
-      t_i *= t;
-      mu_ += coeffs_[i] * t_i;
+      tI *= t;
+      mu += coeffs[i] * tI;
     }
   }
 
  private:
-  array<su2double, N> coeffs_; /*!< \brief Polynomial coefficients for viscosity as a function of temperature. */
+  array<su2double, N> coeffs; /*!< \brief Polynomial coefficients for viscosity as a function of temperature. */
 };

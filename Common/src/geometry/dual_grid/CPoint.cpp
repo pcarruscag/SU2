@@ -34,13 +34,13 @@ CPoint::CPoint(unsigned long npoint, unsigned long ndim) : nDim(ndim) { MinimalA
 
 void CPoint::MinimalAllocation(unsigned long npoint) {
   /*--- Global index a parallel simulation. ---*/
-  GlobalIndex.resize(npoint) = 0;
+  globalIndex.resize(npoint) = 0;
 
   /*--- Set the color for mesh partitioning. ---*/
-  Color.resize(npoint) = 0;
+  color.resize(npoint) = 0;
 
   /*--- Coordinates. ---*/
-  Coord.resize(npoint, nDim) = su2double(0.0);
+  coord.resize(npoint, nDim) = su2double(0.0);
 }
 
 CPoint::CPoint(unsigned long npoint, unsigned long ndim, unsigned short imesh, const CConfig* config) : nDim(ndim) {
@@ -50,138 +50,138 @@ CPoint::CPoint(unsigned long npoint, unsigned long ndim, unsigned short imesh, c
 }
 
 void CPoint::FullAllocation(unsigned short imesh, const CConfig* config) {
-  const auto npoint = GlobalIndex.size();
+  const auto npoint = globalIndex.size();
 
   /*--- Volumes ---*/
 
-  Volume.resize(npoint) = su2double(0.0);
-  Periodic_Volume.resize(npoint) = su2double(0.0);
+  volume.resize(npoint) = su2double(0.0);
+  periodicVolume.resize(npoint) = su2double(0.0);
 
-  if (config->GetTime_Marching() != TIME_MARCHING::STEADY) {
-    Volume_n.resize(npoint) = su2double(0.0);
-    Volume_nM1.resize(npoint) = su2double(0.0);
-    if (config->GetDynamic_Grid() && config->GetDiscrete_Adjoint()) {
-      Volume_Old.resize(npoint) = su2double(0.0);
-      Volume_n_Old.resize(npoint) = su2double(0.0);
-      Volume_nM1_Old.resize(npoint) = su2double(0.0);
+  if (config->GetTimeMarching() != TimeMarching::STEADY) {
+    volumeN.resize(npoint) = su2double(0.0);
+    volumeNM1.resize(npoint) = su2double(0.0);
+    if (config->GetDynamicGrid() && config->GetDiscreteAdjoint()) {
+      volumeOld.resize(npoint) = su2double(0.0);
+      volumeNOld.resize(npoint) = su2double(0.0);
+      volumeNM1Old.resize(npoint) = su2double(0.0);
     }
   }
 
-  if (config->GetDiscrete_Adjoint()) {
-    AD_InputIndex.resize(npoint, nDim) = AD::GetPassiveIndex();
-    AD_OutputIndex.resize(npoint, nDim) = AD::GetPassiveIndex();
+  if (config->GetDiscreteAdjoint()) {
+    adInputIndex.resize(npoint, nDim) = AD::GetPassiveIndex();
+    adOutputIndex.resize(npoint, nDim) = AD::GetPassiveIndex();
   }
 
   /*--- Multigrid structures. ---*/
   if (config->GetnMGLevels() > 0) {
-    Parent_CV.resize(npoint) = numeric_limits<unsigned long>::max();
-    Agglomerate.resize(npoint) = false;
-    Agglomerate_Indirect.resize(npoint) = false;
+    parentCV.resize(npoint) = numeric_limits<unsigned long>::max();
+    agglomerate.resize(npoint) = false;
+    agglomerateIndirect.resize(npoint) = false;
     /*--- The finest grid does not have children CV's. ---*/
     if (imesh != MESH_0) {
-      nChildren_CV.resize(npoint) = 0;
-      Children_CV.resize(npoint);
+      nChildrenCV.resize(npoint) = 0;
+      childrenCV.resize(npoint);
     }
   }
 
   /*--- Identify boundaries, physical boundaries (not send-receive condition), detect if
    *    an element belong to the domain or it must be computed with other processor. ---*/
-  Domain.resize(npoint) = true;
-  Boundary.resize(npoint) = false;
-  SolidBoundary.resize(npoint) = false;
-  ViscousBoundary.resize(npoint) = false;
-  PhysicalBoundary.resize(npoint) = false;
-  PeriodicBoundary.resize(npoint) = false;
+  domain.resize(npoint) = true;
+  boundary.resize(npoint) = false;
+  solidBoundary.resize(npoint) = false;
+  viscousBoundary.resize(npoint) = false;
+  physicalBoundary.resize(npoint) = false;
+  periodicBoundary.resize(npoint) = false;
 
-  Vertex.resize(npoint);
+  vertex.resize(npoint);
 
   /*--- Storage of grid velocities for dynamic meshes. ---*/
 
-  if (config->GetDynamic_Grid()) {
-    GridVel.resize(npoint, nDim) = su2double(0.0);
+  if (config->GetDynamicGrid()) {
+    gridVel.resize(npoint, nDim) = su2double(0.0);
 
     /*--- Grid velocity gradients are needed for the continuous adjoint. ---*/
-    if (config->GetContinuous_Adjoint()) GridVel_Grad.resize(npoint, nDim, nDim, 0.0);
+    if (config->GetContinuousAdjoint()) gridVelGrad.resize(npoint, nDim, nDim, 0.0);
 
     /*--- Structures for storing old node coordinates for computing grid
      *    velocities via finite differencing with dynamically deforming meshes. ---*/
     /*--- In the case of CMeshSolver, these coordinates are stored as solutions to the mesh problem. ---*/
-    if (config->GetGrid_Movement() && (config->GetTime_Marching() != TIME_MARCHING::STEADY)) {
-      Coord_n.resize(npoint, nDim) = su2double(0.0);
-      Coord_p1.resize(npoint, nDim) = su2double(0.0);
-      Coord_n1.resize(npoint, nDim) = su2double(0.0);
-      if (Coord_Old.empty()) Coord_Old.resize(npoint, nDim) = su2double(0.0);
+    if (config->GetGridMovement() && (config->GetTimeMarching() != TimeMarching::STEADY)) {
+      coordN.resize(npoint, nDim) = su2double(0.0);
+      coordP1.resize(npoint, nDim) = su2double(0.0);
+      coordN1.resize(npoint, nDim) = su2double(0.0);
+      if (coordOld.empty()) coordOld.resize(npoint, nDim) = su2double(0.0);
     }
   }
 
   /*--- Other geometric properties of the CV's required by numerical methods. ---*/
   nNeighbor.resize(npoint) = 0;
-  MaxLength.resize(npoint) = su2double(0.0);
-  Curvature.resize(npoint) = su2double(0.0);
+  maxLength.resize(npoint) = su2double(0.0);
+  curvature.resize(npoint) = su2double(0.0);
 
-  Wall_Distance.resize(npoint) = su2double(0.0);
-  ClosestWall_Rank.resize(npoint) = -1;
-  ClosestWall_Zone.resize(npoint) = numeric_limits<unsigned short>::max();
-  ClosestWall_Marker = ClosestWall_Zone;
-  ClosestWall_Elem.resize(npoint) = numeric_limits<unsigned long>::max();
+  wallDistance.resize(npoint) = su2double(0.0);
+  closestWallRank.resize(npoint) = -1;
+  closestWallZone.resize(npoint) = numeric_limits<unsigned short>::max();
+  closestWallMarker = closestWallZone;
+  closestWallElem.resize(npoint) = numeric_limits<unsigned long>::max();
 
-  RoughnessHeight.resize(npoint) = su2double(0.0);
-  SharpEdge_Distance.resize(npoint) = su2double(0.0);
+  roughnessHeight.resize(npoint) = su2double(0.0);
+  sharpEdgeDistance.resize(npoint) = su2double(0.0);
 }
 
-void CPoint::SetElems(const vector<vector<long> >& elemsMatrix) { Elem = CCompressedSparsePatternL(elemsMatrix); }
+void CPoint::SetElems(const vector<vector<long> >& elemsMatrix) { elem = CCompressedSparsePatternL(elemsMatrix); }
 
 void CPoint::SetPoints(const vector<vector<unsigned long> >& pointsMatrix) {
-  Point = CCompressedSparsePatternUL(pointsMatrix);
-  Edge = CCompressedSparsePatternL(Point.outerPtr(), Point.outerPtr() + Point.getOuterSize() + 1, long(-1));
+  point = CCompressedSparsePatternUL(pointsMatrix);
+  edge = CCompressedSparsePatternL(point.OuterPtr(), point.OuterPtr() + point.GetOuterSize() + 1, long(-1));
 }
 
-void CPoint::SetVolume_n() {
-  assert(Volume_n.size() == Volume.size());
-  parallelCopy(Volume.size(), Volume.data(), Volume_n.data());
+void CPoint::SetVolumeN() {
+  assert(volumeN.size() == volume.size());
+  ParallelCopy(volume.size(), volume.data(), volumeN.data());
 }
 
-void CPoint::SetVolume_nM1() {
-  assert(Volume_nM1.size() == Volume_n.size());
-  parallelCopy(Volume_n.size(), Volume_n.data(), Volume_nM1.data());
+void CPoint::SetVolumeNM1() {
+  assert(volumeNM1.size() == volumeN.size());
+  ParallelCopy(volumeN.size(), volumeN.data(), volumeNM1.data());
 }
 
-void CPoint::SetVolume_Old() {
-  assert(Volume_Old.size() == Volume.size());
-  parallelCopy(Volume.size(), Volume.data(), Volume_Old.data());
+void CPoint::SetVolumeOld() {
+  assert(volumeOld.size() == volume.size());
+  ParallelCopy(volume.size(), volume.data(), volumeOld.data());
 }
 
-void CPoint::SetVolume_n_Old() {
-  assert(Volume_n_Old.size() == Volume_n.size());
-  parallelCopy(Volume_n.size(), Volume_n.data(), Volume_n_Old.data());
+void CPoint::SetVolumeNOld() {
+  assert(volumeNOld.size() == volumeN.size());
+  ParallelCopy(volumeN.size(), volumeN.data(), volumeNOld.data());
 }
 
-void CPoint::SetVolume_nM1_Old() {
-  assert(Volume_nM1_Old.size() == Volume_nM1.size());
-  parallelCopy(Volume_nM1.size(), Volume_nM1.data(), Volume_nM1_Old.data());
+void CPoint::SetVolumeNM1Old() {
+  assert(volumeNM1Old.size() == volumeNM1.size());
+  ParallelCopy(volumeNM1.size(), volumeNM1.data(), volumeNM1Old.data());
 }
 
-void CPoint::SetVolume_n_from_OldnM1() {
-  assert(Volume_n.size() == Volume_nM1_Old.size());
-  parallelCopy(Volume_nM1_Old.size(), Volume_nM1_Old.data(), Volume_n.data());
+void CPoint::SetVolumeNFromOldnM1() {
+  assert(volumeN.size() == volumeNM1Old.size());
+  ParallelCopy(volumeNM1Old.size(), volumeNM1Old.data(), volumeN.data());
 }
 
-void CPoint::SetVolume_from_Oldn() {
-  assert(Volume.size() == Volume_n_Old.size());
-  parallelCopy(Volume_n_Old.size(), Volume_n_Old.data(), Volume.data());
+void CPoint::SetVolumeFromOldn() {
+  assert(volume.size() == volumeNOld.size());
+  ParallelCopy(volumeNOld.size(), volumeNOld.data(), volume.data());
 }
 
-void CPoint::SetCoord_n() {
-  assert(Coord_n.size() == Coord.size());
-  parallelCopy(Coord.size(), Coord.data(), Coord_n.data());
+void CPoint::SetCoordN() {
+  assert(coordN.size() == coord.size());
+  ParallelCopy(coord.size(), coord.data(), coordN.data());
 }
 
-void CPoint::SetCoord_n1() {
-  assert(Coord_n1.size() == Coord_n.size());
-  parallelCopy(Coord_n.size(), Coord_n.data(), Coord_n1.data());
+void CPoint::SetCoordN1() {
+  assert(coordN1.size() == coordN.size());
+  ParallelCopy(coordN.size(), coordN.data(), coordN1.data());
 }
 
-void CPoint::SetCoord_Old() {
-  assert(Coord_Old.size() == Coord.size());
-  parallelCopy(Coord.size(), Coord.data(), Coord_Old.data());
+void CPoint::SetCoordOld() {
+  assert(coordOld.size() == coord.size());
+  ParallelCopy(coord.size(), coord.data(), coordOld.data());
 }

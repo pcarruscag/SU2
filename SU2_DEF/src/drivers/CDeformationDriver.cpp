@@ -36,15 +36,15 @@
 
 using namespace std;
 
-CDeformationDriver::CDeformationDriver(char* confFile, SU2_Comm MPICommunicator)
-    : CDriverBase(confFile, 1, MPICommunicator) {
+CDeformationDriver::CDeformationDriver(char* confFile, SU2_Comm mpiCommunicator)
+    : CDriverBase(confFile, 1, mpiCommunicator) {
   /*--- Preprocessing of the config files. ---*/
 
   PreprocessInput();
 
   /*--- Set up a timer for performance benchmarking. ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
   /*--- Preprocessing of the geometry for all zones. ---*/
 
@@ -54,7 +54,7 @@ CDeformationDriver::CDeformationDriver(char* confFile, SU2_Comm MPICommunicator)
 
   PreprocessOutput();
 
-  if (driver_config->GetDeform_Mesh()) {
+  if (driverConfig->GetDeformMesh()) {
     /*--- Preprocessing of the mesh solver for all zones. ---*/
 
     InitializeSolver();
@@ -66,25 +66,25 @@ CDeformationDriver::CDeformationDriver(char* confFile, SU2_Comm MPICommunicator)
 
   /*--- Preprocessing time is reported now, but not included in the next compute portion. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
   /*--- Compute the total time for performance benchmarking. ---*/
 
-  UsedTime = StopTime - StartTime;
-  UsedTimePreproc = UsedTime;
-  UsedTimeCompute = 0.0;
+  usedTime = stopTime - startTime;
+  usedTimePreproc = usedTime;
+  usedTimeCompute = 0.0;
 }
 
 void CDeformationDriver::PreprocessInput() {
   /*--- Initialize a char to store the zone filename. ---*/
 
-  char zone_file_name[MAX_STRING_SIZE];
+  char zoneFileName[MAX_STRING_SIZE];
 
   /*--- Initialize the configuration of the driver. ---*/
 
-  driver_config = new CConfig(config_file_name, SU2_COMPONENT::SU2_DEF);
+  driverConfig = new CConfig(configFileName, Su2Component::SU2_DEF);
 
-  nZone = driver_config->GetnZone();
+  nZone = driverConfig->GetnZone();
 
   /*--- Initialize containers. --- */
 
@@ -99,66 +99,65 @@ void CDeformationDriver::PreprocessInput() {
      constructor, the input configuration file is parsed and all options are
      read and stored. ---*/
 
-    if (driver_config->GetnConfigFiles() > 0) {
-      strcpy(zone_file_name, driver_config->GetConfigFilename(iZone).c_str());
-      config_container[iZone] = new CConfig(driver_config, zone_file_name, SU2_COMPONENT::SU2_DEF, iZone, nZone, true);
+    if (driverConfig->GetnConfigFiles() > 0) {
+      strcpy(zoneFileName, driverConfig->GetConfigFilename(iZone).c_str());
+      configContainer[iZone] = new CConfig(driverConfig, zoneFileName, Su2Component::SU2_DEF, iZone, nZone, true);
     } else {
-      config_container[iZone] =
-          new CConfig(driver_config, config_file_name, SU2_COMPONENT::SU2_DEF, iZone, nZone, true);
+      configContainer[iZone] = new CConfig(driverConfig, configFileName, Su2Component::SU2_DEF, iZone, nZone, true);
     }
 
-    config_container[iZone]->SetMPICommunicator(SU2_MPI::GetComm());
+    configContainer[iZone]->SetMPICommunicator(SU2_MPI::GetComm());
   }
 
   /*--- Set the multi-zone part of the problem. ---*/
 
-  if (driver_config->GetMultizone_Problem()) {
+  if (driverConfig->GetMultizoneProblem()) {
     for (iZone = 0; iZone < nZone; iZone++) {
       /*--- Set the interface markers for multi-zone. ---*/
 
-      config_container[iZone]->SetMultizone(driver_config, config_container);
+      configContainer[iZone]->SetMultizone(driverConfig, configContainer);
     }
   }
 
   /*--- Keep a reference to the main (ZONE 0) config. ---*/
 
-  main_config = config_container[ZONE_0];
+  mainConfig = configContainer[ZONE_0];
 }
 
 void CDeformationDriver::InitializeGeometry() {
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Definition of the geometry class to store the primal grid in the partitioning process. ---*/
 
-    CGeometry* geometry_aux = nullptr;
+    CGeometry* geometryAux = nullptr;
 
     /*--- All ranks process the grid and call ParMETIS for partitioning. ---*/
 
-    geometry_aux = new CPhysicalGeometry(config_container[iZone], iZone, nZone);
+    geometryAux = new CPhysicalGeometry(configContainer[iZone], iZone, nZone);
 
     /*--- Color the initial grid and set the send-receive domains (ParMETIS). ---*/
 
-    geometry_aux->SetColorGrid_Parallel(config_container[iZone]);
+    geometryAux->SetColorGridParallel(configContainer[iZone]);
 
     /*--- Build the grid data structures using the ParMETIS coloring. ---*/
 
-    unsigned short nInst_Zone = nInst[iZone];
+    unsigned short nInstZone = nInst[iZone];
     unsigned short nMesh = 1;
 
-    geometry_container[iZone] = new CGeometry**[nInst_Zone]();
-    geometry_container[iZone][INST_0] = new CGeometry*[nMesh]();
-    geometry_container[iZone][INST_0][MESH_0] = new CPhysicalGeometry(geometry_aux, config_container[iZone]);
+    geometryContainer[iZone] = new CGeometry**[nInstZone]();
+    geometryContainer[iZone][INST_0] = new CGeometry*[nMesh]();
+    geometryContainer[iZone][INST_0][MESH_0] = new CPhysicalGeometry(geometryAux, configContainer[iZone]);
 
-    /*--- Deallocate the memory of geometry_aux. ---*/
+    /*--- Deallocate the memory of geometryAux. ---*/
 
-    delete geometry_aux;
-
-    /*--- Add the Send/Receive boundaries. ---*/
-
-    geometry_container[iZone][INST_0][MESH_0]->SetSendReceive(config_container[iZone]);
+    delete geometryAux;
 
     /*--- Add the Send/Receive boundaries. ---*/
 
-    geometry_container[iZone][INST_0][MESH_0]->SetBoundaries(config_container[iZone]);
+    geometryContainer[iZone][INST_0][MESH_0]->SetSendReceive(configContainer[iZone]);
+
+    /*--- Add the Send/Receive boundaries. ---*/
+
+    geometryContainer[iZone][INST_0][MESH_0]->SetBoundaries(configContainer[iZone]);
 
     /*--- Computational grid preprocessing. ---*/
 
@@ -168,95 +167,95 @@ void CDeformationDriver::InitializeGeometry() {
     /*--- Compute elements surrounding points, points surrounding points. ---*/
 
     if (rank == MASTER_NODE) cout << "Setting local point connectivity." << endl;
-    geometry_container[iZone][INST_0][MESH_0]->SetPoint_Connectivity();
+    geometryContainer[iZone][INST_0][MESH_0]->SetPointConnectivity();
 
     /*--- Check the orientation before computing geometrical quantities. ---*/
 
-    geometry_container[iZone][INST_0][MESH_0]->SetBoundVolume();
-    if (config_container[iZone]->GetReorientElements()) {
+    geometryContainer[iZone][INST_0][MESH_0]->SetBoundVolume();
+    if (configContainer[iZone]->GetReorientElements()) {
       if (rank == MASTER_NODE) cout << "Checking the numerical grid orientation of the interior elements." << endl;
-      geometry_container[iZone][INST_0][MESH_0]->Check_IntElem_Orientation(config_container[iZone]);
-      geometry_container[iZone][INST_0][MESH_0]->Check_BoundElem_Orientation(config_container[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->CheckIntElemOrientation(configContainer[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->CheckBoundElemOrientation(configContainer[iZone]);
     }
 
     /*--- Create the edge structure. ---*/
 
     if (rank == MASTER_NODE) cout << "Identify edges and vertices." << endl;
-    geometry_container[iZone][INST_0][MESH_0]->SetEdges();
-    geometry_container[iZone][INST_0][MESH_0]->SetVertex(config_container[iZone]);
+    geometryContainer[iZone][INST_0][MESH_0]->SetEdges();
+    geometryContainer[iZone][INST_0][MESH_0]->SetVertex(configContainer[iZone]);
 
-    if (config_container[iZone]->GetDesign_Variable(0) != NO_DEFORMATION) {
+    if (configContainer[iZone]->GetDesignVariable(0) != NO_DEFORMATION) {
       /*--- Create the dual control volume structures. ---*/
 
       if (rank == MASTER_NODE) cout << "Setting the bound control volume structure." << endl;
-      geometry_container[iZone][INST_0][MESH_0]->SetControlVolume(config_container[iZone], ALLOCATE);
-      geometry_container[iZone][INST_0][MESH_0]->SetBoundControlVolume(config_container[iZone], ALLOCATE);
+      geometryContainer[iZone][INST_0][MESH_0]->SetControlVolume(configContainer[iZone], ALLOCATE);
+      geometryContainer[iZone][INST_0][MESH_0]->SetBoundControlVolume(configContainer[iZone], ALLOCATE);
     }
 
     /*--- Create the point-to-point MPI communication structures. ---*/
 
-    geometry_container[iZone][INST_0][MESH_0]->PreprocessP2PComms(geometry_container[iZone][INST_0][MESH_0],
-                                                                  config_container[iZone]);
+    geometryContainer[iZone][INST_0][MESH_0]->PreprocessP2PComms(geometryContainer[iZone][INST_0][MESH_0],
+                                                                 configContainer[iZone]);
   }
 
   /*--- Get the number of dimensions. ---*/
 
-  nDim = geometry_container[ZONE_0][INST_0][MESH_0]->GetnDim();
+  nDim = geometryContainer[ZONE_0][INST_0][MESH_0]->GetnDim();
 
   /*--- Keep a reference to the main (ZONE_0, INST_0, MESH_0) geometry. ---*/
 
-  main_geometry = geometry_container[ZONE_0][INST_0][MESH_0];
+  mainGeometry = geometryContainer[ZONE_0][INST_0][MESH_0];
 }
 
 void CDeformationDriver::PreprocessOutput() {
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Allocate the mesh output. ---*/
 
-    output_container[iZone] =
-        new CMeshOutput(config_container[iZone], geometry_container[iZone][INST_0][MESH_0]->GetnDim());
+    outputContainer[iZone] =
+        new CMeshOutput(configContainer[iZone], geometryContainer[iZone][INST_0][MESH_0]->GetnDim());
 
     /*--- Preprocess the volume output. ---*/
 
-    output_container[iZone]->PreprocessVolumeOutput(config_container[iZone]);
+    outputContainer[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
 
     /*--- Preprocess history. --- */
 
-    output_container[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+    outputContainer[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
   }
 }
 
 void CDeformationDriver::InitializeSolver() {
   for (iZone = 0; iZone < nZone; iZone++) {
-    unsigned short nInst_Zone = nInst[iZone];
+    unsigned short nInstZone = nInst[iZone];
     unsigned short nMesh = 1;
     unsigned short nSols = MAX_SOLS;
 
-    solver_container[iZone] = new CSolver***[nInst_Zone]();
-    solver_container[iZone][INST_0] = new CSolver**[nMesh]();
-    solver_container[iZone][INST_0][MESH_0] = new CSolver*[nSols]();
-    solver_container[iZone][INST_0][MESH_0][MESH_SOL] =
-        new CMeshSolver(geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+    solverContainer[iZone] = new CSolver***[nInstZone]();
+    solverContainer[iZone][INST_0] = new CSolver**[nMesh]();
+    solverContainer[iZone][INST_0][MESH_0] = new CSolver*[nSols]();
+    solverContainer[iZone][INST_0][MESH_0][MESH_SOL] =
+        new CMeshSolver(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone]);
   }
 }
 
 void CDeformationDriver::InitializeNumerics() {
   for (iZone = 0; iZone < nZone; iZone++) {
-    unsigned short nInst_Zone = nInst[iZone];
+    unsigned short nInstZone = nInst[iZone];
     unsigned short nMesh = 1;
     unsigned short nSols = MAX_SOLS;
     unsigned int nTerm = omp_get_num_threads() * MAX_TERMS;
 
-    numerics_container[iZone] = new CNumerics****[nInst_Zone]();
-    numerics_container[iZone][INST_0] = new CNumerics***[nMesh]();
-    numerics_container[iZone][INST_0][MESH_0] = new CNumerics**[nSols]();
-    numerics_container[iZone][INST_0][MESH_0][MESH_SOL] = new CNumerics*[nTerm]();
+    numericsContainer[iZone] = new CNumerics****[nInstZone]();
+    numericsContainer[iZone][INST_0] = new CNumerics***[nMesh]();
+    numericsContainer[iZone][INST_0][MESH_0] = new CNumerics**[nSols]();
+    numericsContainer[iZone][INST_0][MESH_0][MESH_SOL] = new CNumerics*[nTerm]();
 
     for (int thread = 0; thread < omp_get_max_threads(); ++thread) {
       const int iTerm = FEA_TERM + thread * MAX_TERMS;
-      const int nDim = geometry_container[iZone][INST_0][MESH_0]->GetnDim();
+      const int nDim = geometryContainer[iZone][INST_0][MESH_0]->GetnDim();
 
-      numerics_container[iZone][INST_0][MESH_0][MESH_SOL][iTerm] = new CFEAMeshElasticity(
-          nDim, nDim, geometry_container[iZone][INST_0][MESH_0]->GetnElem(), config_container[iZone]);
+      numericsContainer[iZone][INST_0][MESH_0][MESH_SOL][iTerm] = new CFEAMeshElasticity(
+          nDim, nDim, geometryContainer[iZone][INST_0][MESH_0]->GetnElem(), configContainer[iZone]);
     }
   }
 }
@@ -264,7 +263,7 @@ void CDeformationDriver::InitializeNumerics() {
 void CDeformationDriver::Run() {
   /* --- Start measuring computation time. ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
   /*--- Surface grid deformation using design variables. ---*/
 
@@ -272,11 +271,11 @@ void CDeformationDriver::Run() {
 
   /*--- Synchronization point after a single solver iteration. Compute the wall clock time required. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
-  UsedTimeCompute = StopTime - StartTime;
+  usedTimeCompute = stopTime - startTime;
   if (rank == MASTER_NODE) {
-    cout << "\nCompleted in " << fixed << UsedTimeCompute << " seconds on " << size;
+    cout << "\nCompleted in " << fixed << usedTimeCompute << " seconds on " << size;
 
     if (size == 1)
       cout << " core." << endl;
@@ -290,62 +289,61 @@ void CDeformationDriver::Run() {
 }
 
 void CDeformationDriver::DeformMesh() {
-  if (!driver_config->GetDeform_Mesh()) return DeformLegacy();
+  if (!driverConfig->GetDeformMesh()) return DeformLegacy();
 
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Set the stiffness of each element mesh into the mesh numerics. ---*/
 
-    solver_container[iZone][INST_0][MESH_0][MESH_SOL]->SetMesh_Stiffness(
-        numerics_container[iZone][INST_0][MESH_0][MESH_SOL], config_container[iZone]);
+    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->SetMeshStiffness(
+        numericsContainer[iZone][INST_0][MESH_0][MESH_SOL], configContainer[iZone]);
 
     /*--- Deform the volume grid around the new boundary locations. ---*/
     /*--- Force the number of levels to be 0 because in this driver we do not build MG levels. ---*/
-    const auto nMGLevels = config_container[iZone]->GetnMGLevels();
-    config_container[iZone]->SetMGLevels(0);
-    solver_container[iZone][INST_0][MESH_0][MESH_SOL]->DeformMesh(geometry_container[iZone][INST_0],
-                                                                  numerics_container[iZone][INST_0][MESH_0][MESH_SOL],
-                                                                  config_container[iZone]);
-    config_container[iZone]->SetMGLevels(nMGLevels);
+    const auto nMGLevels = configContainer[iZone]->GetnMGLevels();
+    configContainer[iZone]->SetMGLevels(0);
+    solverContainer[iZone][INST_0][MESH_0][MESH_SOL]->DeformMesh(
+        geometryContainer[iZone][INST_0], numericsContainer[iZone][INST_0][MESH_0][MESH_SOL], configContainer[iZone]);
+    configContainer[iZone]->SetMGLevels(nMGLevels);
   }
 }
 
 void CDeformationDriver::DeformLegacy() {
   for (iZone = 0; iZone < nZone; iZone++) {
-    if (config_container[iZone]->GetDesign_Variable(0) != NO_DEFORMATION) {
-      unsigned short nInst_Zone = nInst[iZone];
+    if (configContainer[iZone]->GetDesignVariable(0) != NO_DEFORMATION) {
+      unsigned short nInstZone = nInst[iZone];
 
       /*--- Definition of the Class for grid movement. ---*/
 
-      grid_movement[iZone] = new CVolumetricMovement*[nInst_Zone]();
-      grid_movement[iZone][INST_0] = CVolumetricMovementFactory::CreateCVolumetricMovement(
-          geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+      gridMovement[iZone] = new CVolumetricMovement*[nInstZone]();
+      gridMovement[iZone][INST_0] = CVolumetricMovementFactory::CreateCVolumetricMovement(
+          geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone]);
 
       /*--- Save original coordinates to be reused in convexity checking procedure. ---*/
 
-      auto OriginalCoordinates = geometry_container[iZone][INST_0][MESH_0]->nodes->GetCoord();
+      auto originalCoordinates = geometryContainer[iZone][INST_0][MESH_0]->nodes->GetCoord();
 
       /*--- First check for volumetric grid deformation/transformations. ---*/
 
-      if (config_container[iZone]->GetDesign_Variable(0) == SCALE_GRID) {
+      if (configContainer[iZone]->GetDesignVariable(0) == SCALE_GRID) {
         if (rank == MASTER_NODE)
           cout << endl
                << "--------------------- Volumetric grid scaling (ZONE " << iZone << ") ------------------" << endl;
-        grid_movement[iZone][INST_0]->SetVolume_Scaling(geometry_container[iZone][INST_0][MESH_0],
-                                                        config_container[iZone], false);
+        gridMovement[iZone][INST_0]->SetVolumeScaling(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone],
+                                                      false);
 
-      } else if (config_container[iZone]->GetDesign_Variable(0) == TRANSLATE_GRID) {
+      } else if (configContainer[iZone]->GetDesignVariable(0) == TRANSLATE_GRID) {
         if (rank == MASTER_NODE)
           cout << endl
                << "------------------- Volumetric grid translation (ZONE " << iZone << ") ----------------" << endl;
-        grid_movement[iZone][INST_0]->SetVolume_Translation(geometry_container[iZone][INST_0][MESH_0],
-                                                            config_container[iZone], false);
+        gridMovement[iZone][INST_0]->SetVolumeTranslation(geometryContainer[iZone][INST_0][MESH_0],
+                                                          configContainer[iZone], false);
 
-      } else if (config_container[iZone]->GetDesign_Variable(0) == ROTATE_GRID) {
+      } else if (configContainer[iZone]->GetDesignVariable(0) == ROTATE_GRID) {
         if (rank == MASTER_NODE)
           cout << endl
                << "--------------------- Volumetric grid rotation (ZONE " << iZone << ") -----------------" << endl;
-        grid_movement[iZone][INST_0]->SetVolume_Rotation(geometry_container[iZone][INST_0][MESH_0],
-                                                         config_container[iZone], false);
+        gridMovement[iZone][INST_0]->SetVolumeRotation(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone],
+                                                       false);
 
       } else {
         /*--- If no volume-type deformations are requested, then this is a
@@ -357,38 +355,38 @@ void CDeformationDriver::DeformLegacy() {
 
         /*--- Definition and initialization of the surface deformation class. ---*/
 
-        surface_movement[iZone] = new CSurfaceMovement();
+        surfaceMovement[iZone] = new CSurfaceMovement();
         haveSurfaceDeformation = true;
 
         /*--- Copy coordinates to the surface structure. ---*/
 
-        surface_movement[iZone]->CopyBoundary(geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+        surfaceMovement[iZone]->CopyBoundary(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone]);
 
         /*--- Surface grid deformation. ---*/
 
         if (rank == MASTER_NODE) cout << "Performing the deformation of the surface grid." << endl;
-        auto TotalDeformation = surface_movement[iZone]->SetSurface_Deformation(
-            geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+        auto totalDeformation = surfaceMovement[iZone]->SetSurfaceDeformation(geometryContainer[iZone][INST_0][MESH_0],
+                                                                              configContainer[iZone]);
 
-        if (config_container[iZone]->GetDesign_Variable(0) != FFD_SETTING) {
+        if (configContainer[iZone]->GetDesignVariable(0) != FFD_SETTING) {
           if (rank == MASTER_NODE)
             cout << endl
                  << "------------------- Volumetric grid deformation (ZONE " << iZone << ") ----------------" << endl;
 
           if (rank == MASTER_NODE) cout << "Performing the deformation of the volumetric grid." << endl;
-          grid_movement[iZone][INST_0]->SetVolume_Deformation(geometry_container[iZone][INST_0][MESH_0],
-                                                              config_container[iZone], false);
+          gridMovement[iZone][INST_0]->SetVolumeDeformation(geometryContainer[iZone][INST_0][MESH_0],
+                                                            configContainer[iZone], false);
 
           /*--- Get parameters for convexity check. ---*/
-          bool ConvexityCheck;
-          unsigned short ConvexityCheck_MaxIter, ConvexityCheck_MaxDepth;
+          bool convexityCheck;
+          unsigned short convexityCheckMaxIter, convexityCheckMaxDepth;
 
-          tie(ConvexityCheck, ConvexityCheck_MaxIter, ConvexityCheck_MaxDepth) =
-              config_container[iZone]->GetConvexityCheck();
+          tie(convexityCheck, convexityCheckMaxIter, convexityCheckMaxDepth) =
+              configContainer[iZone]->GetConvexityCheck();
 
           /*--- Recursively change deformations if there are non-convex elements. ---*/
 
-          if (ConvexityCheck && geometry_container[iZone][INST_0][MESH_0]->GetnNonconvexElements() > 0) {
+          if (convexityCheck && geometryContainer[iZone][INST_0][MESH_0]->GetnNonconvexElements() > 0) {
             if (rank == MASTER_NODE) {
               cout << "Non-convex elements present after deformation." << endl;
               cout << "Recursively lowering deformation magnitude." << endl;
@@ -396,48 +394,48 @@ void CDeformationDriver::DeformLegacy() {
 
             /*--- Load initial deformation values. ---*/
 
-            auto InitialDeformation = TotalDeformation;
+            auto initialDeformation = totalDeformation;
 
-            unsigned short ConvexityCheckIter, RecursionDepth = 0;
-            su2double DeformationFactor = 1.0, DeformationDifference = 1.0;
-            for (ConvexityCheckIter = 1; ConvexityCheckIter <= ConvexityCheck_MaxIter; ConvexityCheckIter++) {
+            unsigned short convexityCheckIter, recursionDepth = 0;
+            su2double deformationFactor = 1.0, deformationDifference = 1.0;
+            for (convexityCheckIter = 1; convexityCheckIter <= convexityCheckMaxIter; convexityCheckIter++) {
               /*--- Recursively change deformation magnitude (decrease for non-convex elements, increase otherwise).
                * ---*/
 
-              DeformationDifference /= 2.0;
+              deformationDifference /= 2.0;
 
-              if (geometry_container[iZone][INST_0][MESH_0]->GetnNonconvexElements() > 0) {
-                DeformationFactor -= DeformationDifference;
+              if (geometryContainer[iZone][INST_0][MESH_0]->GetnNonconvexElements() > 0) {
+                deformationFactor -= deformationDifference;
               } else {
-                RecursionDepth += 1;
+                recursionDepth += 1;
 
-                if (RecursionDepth == ConvexityCheck_MaxDepth) {
+                if (recursionDepth == convexityCheckMaxDepth) {
                   if (rank == MASTER_NODE) {
                     cout << "Maximum recursion depth reached." << endl;
                     cout << "Remaining amount of original deformation: ";
-                    cout << DeformationFactor * 100.0 << " percent. " << endl;
+                    cout << deformationFactor * 100.0 << " percent. " << endl;
                   }
                   break;
                 }
 
-                DeformationFactor += DeformationDifference;
+                deformationFactor += deformationDifference;
               }
 
               /*--- Load mesh to start every iteration with an undeformed grid. ---*/
 
-              for (auto iPoint = 0ul; iPoint < OriginalCoordinates.rows(); iPoint++) {
-                for (auto iDim = 0ul; iDim < OriginalCoordinates.cols(); iDim++) {
-                  geometry_container[iZone][INST_0][MESH_0]->nodes->SetCoord(iPoint, iDim,
-                                                                             OriginalCoordinates(iPoint, iDim));
+              for (auto iPoint = 0ul; iPoint < originalCoordinates.rows(); iPoint++) {
+                for (auto iDim = 0ul; iDim < originalCoordinates.cols(); iDim++) {
+                  geometryContainer[iZone][INST_0][MESH_0]->nodes->SetCoord(iPoint, iDim,
+                                                                            originalCoordinates(iPoint, iDim));
                 }
               }
 
               /*--- Set deformation magnitude as percentage of initial deformation. ---*/
 
-              for (auto iDV = 0u; iDV < driver_config->GetnDV(); iDV++) {
-                for (auto iDV_Value = 0u; iDV_Value < driver_config->GetnDV_Value(iDV); iDV_Value++) {
-                  config_container[iZone]->SetDV_Value(iDV, iDV_Value,
-                                                       InitialDeformation[iDV][iDV_Value] * DeformationFactor);
+              for (auto iDV = 0u; iDV < driverConfig->GetnDV(); iDV++) {
+                for (auto iDVValue = 0u; iDVValue < driverConfig->GetnDVValue(iDV); iDVValue++) {
+                  configContainer[iZone]->SetDVValue(iDV, iDVValue,
+                                                     initialDeformation[iDV][iDVValue] * deformationFactor);
                 }
               }
 
@@ -445,8 +443,8 @@ void CDeformationDriver::DeformLegacy() {
 
               if (rank == MASTER_NODE) cout << "Performing the deformation of the surface grid." << endl;
 
-              TotalDeformation = surface_movement[iZone]->SetSurface_Deformation(
-                  geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+              totalDeformation = surfaceMovement[iZone]->SetSurfaceDeformation(geometryContainer[iZone][INST_0][MESH_0],
+                                                                               configContainer[iZone]);
 
               if (rank == MASTER_NODE)
                 cout << endl
@@ -454,14 +452,14 @@ void CDeformationDriver::DeformLegacy() {
                      << endl;
 
               if (rank == MASTER_NODE) cout << "Performing the deformation of the volumetric grid." << endl;
-              grid_movement[iZone][INST_0]->SetVolume_Deformation(geometry_container[iZone][INST_0][MESH_0],
-                                                                  config_container[iZone], false);
+              gridMovement[iZone][INST_0]->SetVolumeDeformation(geometryContainer[iZone][INST_0][MESH_0],
+                                                                configContainer[iZone], false);
 
               if (rank == MASTER_NODE) {
-                cout << "Number of non-convex elements for iteration " << ConvexityCheckIter << ": ";
-                cout << geometry_container[iZone][INST_0][MESH_0]->GetnNonconvexElements() << endl;
+                cout << "Number of non-convex elements for iteration " << convexityCheckIter << ": ";
+                cout << geometryContainer[iZone][INST_0][MESH_0]->GetnNonconvexElements() << endl;
                 cout << "Remaining amount of original deformation: ";
-                cout << DeformationFactor * 100.0 << " percent. " << endl;
+                cout << deformationFactor * 100.0 << " percent. " << endl;
               }
             }
           }
@@ -481,68 +479,68 @@ void CDeformationDriver::OutputFiles() {
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Compute Mesh Quality if requested. Necessary geometry preprocessing re-done beforehand. ---*/
 
-    if (config_container[iZone]->GetWrt_MeshQuality() && !driver_config->GetStructuralProblem()) {
+    if (configContainer[iZone]->GetWrtMeshQuality() && !driverConfig->GetStructuralProblem()) {
       if (rank == MASTER_NODE) cout << "Recompute geometry properties necessary to evaluate mesh quality statistics.\n";
 
-      geometry_container[iZone][INST_0][MESH_0]->SetPoint_Connectivity();
-      geometry_container[iZone][INST_0][MESH_0]->SetBoundVolume();
-      geometry_container[iZone][INST_0][MESH_0]->SetEdges();
-      geometry_container[iZone][INST_0][MESH_0]->SetVertex(config_container[iZone]);
-      geometry_container[iZone][INST_0][MESH_0]->SetControlVolume(config_container[iZone], ALLOCATE);
-      geometry_container[iZone][INST_0][MESH_0]->SetBoundControlVolume(config_container[iZone], ALLOCATE);
+      geometryContainer[iZone][INST_0][MESH_0]->SetPointConnectivity();
+      geometryContainer[iZone][INST_0][MESH_0]->SetBoundVolume();
+      geometryContainer[iZone][INST_0][MESH_0]->SetEdges();
+      geometryContainer[iZone][INST_0][MESH_0]->SetVertex(configContainer[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->SetControlVolume(configContainer[iZone], ALLOCATE);
+      geometryContainer[iZone][INST_0][MESH_0]->SetBoundControlVolume(configContainer[iZone], ALLOCATE);
 
       if (rank == MASTER_NODE) cout << "Computing mesh quality statistics for the dual control volumes.\n";
-      geometry_container[iZone][INST_0][MESH_0]->ComputeMeshQualityStatistics(config_container[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->ComputeMeshQualityStatistics(configContainer[iZone]);
     }
 
     /*--- Load the data and write the mesh. The format is either
           ASCII or binary su2 format. --- */
 
-    output_container[iZone]->LoadData(geometry_container[iZone][INST_0][MESH_0], config_container[iZone], nullptr);
+    outputContainer[iZone]->LoadData(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone], nullptr);
 
-    OUTPUT_TYPE output_type;
-    switch (config_container[iZone]->GetMesh_Out_FileFormat()) {
-      case ENUM_GRID::SU2:
-        output_type = OUTPUT_TYPE::MESH;
+    OutputType outputType;
+    switch (configContainer[iZone]->GetMeshOutFileFormat()) {
+      case EnumGrid::SU2:
+        outputType = OutputType::MESH;
         break;
-      case ENUM_GRID::SU2_BIN:
-        output_type = OUTPUT_TYPE::MESH_BINARY;
+      case EnumGrid::SU2_BIN:
+        outputType = OutputType::MESH_BINARY;
         break;
       default:
         SU2_MPI::Error("Unrecognized mesh_out format specified!", CURRENT_FUNCTION);
-        output_type = OUTPUT_TYPE::MESH;
+        outputType = OutputType::MESH;
         break;
     }
 
-    output_container[iZone]->WriteToFile(config_container[iZone], geometry_container[iZone][INST_0][MESH_0],
-                                         output_type, driver_config->GetMesh_Out_FileName());
+    outputContainer[iZone]->WriteToFile(configContainer[iZone], geometryContainer[iZone][INST_0][MESH_0], outputType,
+                                        driverConfig->GetMeshOutFileName());
 
     /*--- Set the file names for the visualization files. ---*/
 
-    output_container[iZone]->SetVolumeFilename("volume_deformed");
-    output_container[iZone]->SetSurfaceFilename("surface_deformed");
+    outputContainer[iZone]->SetVolumeFilename("volume_deformed");
+    outputContainer[iZone]->SetSurfaceFilename("surface_deformed");
 
-    for (unsigned short iFile = 0; iFile < config_container[iZone]->GetnVolumeOutputFiles(); iFile++) {
-      auto FileFormat = config_container[iZone]->GetVolumeOutputFiles();
-      if (FileFormat[iFile] != OUTPUT_TYPE::RESTART_ASCII && FileFormat[iFile] != OUTPUT_TYPE::RESTART_BINARY &&
-          FileFormat[iFile] != OUTPUT_TYPE::CSV)
-        output_container[iZone]->WriteToFile(config_container[iZone], geometry_container[iZone][INST_0][MESH_0],
-                                             FileFormat[iFile]);
+    for (unsigned short iFile = 0; iFile < configContainer[iZone]->GetnVolumeOutputFiles(); iFile++) {
+      auto fileFormat = configContainer[iZone]->GetVolumeOutputFiles();
+      if (fileFormat[iFile] != OutputType::RESTART_ASCII && fileFormat[iFile] != OutputType::RESTART_BINARY &&
+          fileFormat[iFile] != OutputType::CSV)
+        outputContainer[iZone]->WriteToFile(configContainer[iZone], geometryContainer[iZone][INST_0][MESH_0],
+                                            fileFormat[iFile]);
     }
   }
 
-  if (!driver_config->GetDeform_Mesh()) {
-    if ((config_container[ZONE_0]->GetDesign_Variable(0) != NO_DEFORMATION) &&
-        (config_container[ZONE_0]->GetDesign_Variable(0) != SCALE_GRID) &&
-        (config_container[ZONE_0]->GetDesign_Variable(0) != TRANSLATE_GRID) &&
-        (config_container[ZONE_0]->GetDesign_Variable(0) != ROTATE_GRID)) {
+  if (!driverConfig->GetDeformMesh()) {
+    if ((configContainer[ZONE_0]->GetDesignVariable(0) != NO_DEFORMATION) &&
+        (configContainer[ZONE_0]->GetDesignVariable(0) != SCALE_GRID) &&
+        (configContainer[ZONE_0]->GetDesignVariable(0) != TRANSLATE_GRID) &&
+        (configContainer[ZONE_0]->GetDesignVariable(0) != ROTATE_GRID)) {
       /*--- Write the free form deformation boxes after deformation if defined. ---*/
       if (!haveSurfaceDeformation) {
         if (rank == MASTER_NODE) cout << "No FFD information available." << endl;
       } else {
         if (rank == MASTER_NODE) cout << "Adding any FFD information to the SU2 file." << endl;
 
-        surface_movement[ZONE_0]->WriteFFDInfo(surface_movement, geometry_container, config_container);
+        surfaceMovement[ZONE_0]->WriteFFDInfo(surfaceMovement, geometryContainer, configContainer);
       }
     }
   }
@@ -551,25 +549,25 @@ void CDeformationDriver::OutputFiles() {
 void CDeformationDriver::Finalize() {
   if (rank == MASTER_NODE) cout << "\n------------------------- Finalize Solver -------------------------" << endl;
 
-  if (driver_config->GetDeform_Mesh()) {
+  if (driverConfig->GetDeformMesh()) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (numerics_container[iZone] != nullptr) {
+      if (numericsContainer[iZone] != nullptr) {
         for (int thread = 0; thread < omp_get_max_threads(); thread++) {
           const int iTerm = FEA_TERM + thread * MAX_TERMS;
-          delete numerics_container[iZone][INST_0][MESH_0][MESH_SOL][iTerm];
+          delete numericsContainer[iZone][INST_0][MESH_0][MESH_SOL][iTerm];
         }
-        delete[] numerics_container[iZone][INST_0][MESH_0][MESH_SOL];
-        delete[] numerics_container[iZone][INST_0][MESH_0];
-        delete[] numerics_container[iZone][INST_0];
+        delete[] numericsContainer[iZone][INST_0][MESH_0][MESH_SOL];
+        delete[] numericsContainer[iZone][INST_0][MESH_0];
+        delete[] numericsContainer[iZone][INST_0];
       }
       /*--- The remaining levels in the container are deleted in CommonFinalize ---*/
     }
 
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (solver_container[iZone] != nullptr) {
-        delete solver_container[iZone][INST_0][MESH_0][MESH_SOL];
-        delete[] solver_container[iZone][INST_0][MESH_0];
-        delete[] solver_container[iZone][INST_0];
+      if (solverContainer[iZone] != nullptr) {
+        delete solverContainer[iZone][INST_0][MESH_0][MESH_SOL];
+        delete[] solverContainer[iZone][INST_0][MESH_0];
+        delete[] solverContainer[iZone][INST_0];
       }
       /*--- The remaining levels in the container are deleted in CommonFinalize ---*/
     }

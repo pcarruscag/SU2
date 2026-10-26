@@ -37,11 +37,11 @@
  */
 class CGaussVariable {
  protected:
-  su2activematrix GradNi_Xj; /*!< \brief Gradient of the shape functions N[i] wrt the reference configuration. */
-  su2activematrix GradNi_xj; /*!< \brief Gradient of the shape functions N[i] wrt the current configuration. */
-  su2activevector Ni;        /*!< \brief Shape functions N[i] at the gaussian point. */
-  su2double J_X = 0.0; /*!< \brief Element Jacobian evaluated at this Gauss Point wrt the reference configuration. */
-  su2double J_x = 0.0; /*!< \brief Element Jacobian evaluated at this Gauss Point wrt the current configuration. */
+  su2activematrix gradNiRef; /*!< \brief Gradient of the shape functions N[i] wrt the reference configuration. */
+  su2activematrix gradNiCur; /*!< \brief Gradient of the shape functions N[i] wrt the current configuration. */
+  su2activevector ni;        /*!< \brief Shape functions N[i] at the gaussian point. */
+  su2double jacRef = 0.0; /*!< \brief Element Jacobian evaluated at this Gauss Point wrt the reference configuration. */
+  su2double jacCur = 0.0; /*!< \brief Element Jacobian evaluated at this Gauss Point wrt the current configuration. */
   unsigned short iGaussPoint = 0; /*!< \brief Identifier of the Gauss point considered. */
 
  public:
@@ -52,19 +52,19 @@ class CGaussVariable {
 
   /*!
    * \brief Class constructor
-   * \param[in] val_iGauss - ID of the Gaussian Point
-   * \param[in] val_nDim - Number of dimensions of the problem.
+   * \param[in] iGauss - ID of the Gaussian Point
+   * \param[in] nDim - Number of dimensions of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CGaussVariable(unsigned short val_iGauss, unsigned short val_nDim, unsigned short val_nNodes)
-      : J_X(0.0), J_x(0.0), iGaussPoint(val_iGauss) {
+  CGaussVariable(unsigned short iGauss, unsigned short nDim, unsigned short nNodes)
+      : jacRef(0.0), jacCur(0.0), iGaussPoint(iGauss) {
     /* --- For the structural mechanics solver the dimensions (nNodes x nDim) are sufficient.
      * For the Sobolev smoothing solver dimensions (nNodes x (nDim+1)) are necessary
      * when working on a curved design surface embedded in 3D. ---*/
-    GradNi_Xj.resize(val_nNodes, val_nDim + 1) = su2double(0.0);
-    GradNi_xj = GradNi_Xj;
+    gradNiRef.resize(nNodes, nDim + 1) = su2double(0.0);
+    gradNiCur = gradNiRef;
 
-    Ni.resize(val_nNodes) = su2double(0.0);
+    ni.resize(nNodes) = su2double(0.0);
   }
 
   /*!
@@ -72,33 +72,29 @@ class CGaussVariable {
    */
   ~CGaussVariable(void) = default;
 
-  inline void SetGradNi_Xj(su2double val_GradNi_Xj, unsigned short val_iDim, unsigned short val_Ni) {
-    GradNi_Xj(val_Ni, val_iDim) = val_GradNi_Xj;
+  inline void SetGradNiRef(su2double gradNiXj, unsigned short iDim, unsigned short valNi) {
+    gradNiRef(valNi, iDim) = gradNiXj;
   }
 
-  inline void SetGradNi_xj(su2double val_GradNi_xj, unsigned short val_iDim, unsigned short val_Ni) {
-    GradNi_xj(val_Ni, val_iDim) = val_GradNi_xj;
+  inline void SetGradNiCur(su2double gradNiXj, unsigned short iDim, unsigned short valNi) {
+    gradNiCur(valNi, iDim) = gradNiXj;
   }
 
-  inline void SetNi(su2double val_ShapeNi, unsigned short val_Ni) { Ni(val_Ni) = val_ShapeNi; }
+  inline void SetNi(su2double shapeNi, unsigned short valNi) { ni(valNi) = shapeNi; }
 
-  inline void SetJ_X(su2double valJ_X) { J_X = valJ_X; }
+  inline void SetJacRef(su2double jx) { jacRef = jx; }
 
-  inline void SetJ_x(su2double valJ_x) { J_x = valJ_x; }
+  inline void SetJacCur(su2double jx) { jacCur = jx; }
 
-  inline su2double GetGradNi_Xj(unsigned short val_Ni, unsigned short val_iDim) const {
-    return GradNi_Xj(val_Ni, val_iDim);
-  }
+  inline su2double GetGradNiRef(unsigned short valNi, unsigned short iDim) const { return gradNiRef(valNi, iDim); }
 
-  inline su2double GetGradNi_xj(unsigned short val_Ni, unsigned short val_iDim) const {
-    return GradNi_xj(val_Ni, val_iDim);
-  }
+  inline su2double GetGradNiCur(unsigned short valNi, unsigned short iDim) const { return gradNiCur(valNi, iDim); }
 
-  inline su2double GetNi(unsigned short val_Ni) const { return Ni(val_Ni); }
+  inline su2double GetNi(unsigned short valNi) const { return ni(valNi); }
 
-  inline su2double GetJ_X(void) const { return J_X; }
+  inline su2double GetJacRef(void) const { return jacRef; }
 
-  inline su2double GetJ_x(void) const { return J_x; }
+  inline su2double GetJacCur(void) const { return jacCur; }
 
-  inline unsigned short Get_iGauss(void) const { return iGaussPoint; }
+  inline unsigned short GetIGauss(void) const { return iGaussPoint; }
 };

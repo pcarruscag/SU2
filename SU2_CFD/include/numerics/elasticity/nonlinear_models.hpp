@@ -37,40 +37,40 @@
  * \author R.Sanchez
  * \version 8.5.0 "Harrier"
  */
-class CFEM_NeoHookean_Comp final : public CFEANonlinearElasticity {
+class CFEMNeoHookeanComp final : public CFEANonlinearElasticity {
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEM_NeoHookean_Comp(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CFEMNeoHookeanComp(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
 private:
   /*!
    * \brief Compute the plane stress term.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Plane_Stress_Term(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputePlaneStressTerm(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 
   /*!
    * \brief Compute the constitutive matrix.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Constitutive_Matrix(CElement *element_container, const CConfig *config) override;
+  void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) override;
 
   /*!
    * \brief Compute the stress tensor.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Stress_Tensor(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputeStressTensorFEA(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 };
 
 
@@ -81,43 +81,43 @@ private:
  * \author R.Sanchez
  * \version 8.5.0 "Harrier"
  */
-class CFEM_Knowles_NearInc final : public CFEANonlinearElasticity {
+class CFEMKnowlesNearInc final : public CFEANonlinearElasticity {
 
-  su2double trbbar, term1, term2, Ek, Pr; /*!< \brief Variables of the model calculation. */
-  su2double Bk, Nk;                       /*!< \brief Parameters b and n of the model. */
+  su2double trbbar, term1, term2, ek, pr; /*!< \brief Variables of the model calculation. */
+  su2double bk, nk;                       /*!< \brief Parameters b and n of the model. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEM_Knowles_NearInc(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CFEMKnowlesNearInc(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
 private:
   /*!
    * \brief Compute the plane stress term.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Plane_Stress_Term(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputePlaneStressTerm(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 
   /*!
    * \brief Compute the constitutive matrix.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Constitutive_Matrix(CElement *element_container, const CConfig *config) override;
+  void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) override;
 
   /*!
    * \brief Compute the stress tensor.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Stress_Tensor(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputeStressTensorFEA(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 
 };
 
@@ -129,40 +129,40 @@ private:
  * \author R.Sanchez
  * \version 8.5.0 "Harrier"
  */
-class CFEM_DielectricElastomer final : public CFEANonlinearElasticity {
+class CFEMDielectricElastomer final : public CFEANonlinearElasticity {
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEM_DielectricElastomer(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CFEMDielectricElastomer(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
 private:
   /*!
    * \brief Compute the plane stress term.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  inline void Compute_Plane_Stress_Term(CElement *element_container, const CConfig *config, unsigned short iGauss) override { };
+  inline void ComputePlaneStressTerm(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override { };
 
   /*!
    * \brief Compute the constitutive matrix.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Constitutive_Matrix(CElement *element_container, const CConfig *config) override;
+  void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) override;
 
   /*!
    * \brief Compute the stress tensor.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Stress_Tensor(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputeStressTensorFEA(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 
 };
 
@@ -174,41 +174,41 @@ private:
  * \author R.Sanchez
  * \version 8.5.0 "Harrier"
  */
-class CFEM_IdealDE final : public CFEANonlinearElasticity {
+class CFEMIdealDE final : public CFEANonlinearElasticity {
 
-  su2double trbbar, Eg, Eg23, Ek, Pr; /*!< \brief Variables of the model calculation. */
+  su2double trbbar, eg, eg23, ek, pr; /*!< \brief Variables of the model calculation. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEM_IdealDE(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CFEMIdealDE(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
 private:
   /*!
    * \brief Compute the plane stress term.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Plane_Stress_Term(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputePlaneStressTerm(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 
   /*!
    * \brief Compute the constitutive matrix.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Constitutive_Matrix(CElement *element_container, const CConfig *config) override;
+  void ComputeConstitutiveMatrix(CElement *elementContainer, const CConfig *config) override;
 
   /*!
    * \brief Compute the stress tensor.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  void Compute_Stress_Tensor(CElement *element_container, const CConfig *config, unsigned short iGauss) override;
+  void ComputeStressTensorFEA(CElement *elementContainer, const CConfig *config, unsigned short iGauss) override;
 
 };

@@ -36,14 +36,14 @@ CInterface::CInterface() :
   size(SU2_MPI::GetSize()) {
 }
 
-CInterface::CInterface(unsigned short val_nVar, unsigned short val_nConst) :
+CInterface::CInterface(unsigned short valNVar, unsigned short nConst) :
   rank(SU2_MPI::GetRank()),
   size(SU2_MPI::GetSize()),
-  nVar(val_nVar) {
+  nVar(valNVar) {
 
-  Physical_Constants = new su2double[val_nConst] ();
-  Donor_Variable     = new su2double[val_nVar] ();
-  Target_Variable    = new su2double[val_nVar] ();
+  physicalConstants = new su2double[nConst] ();
+  donorVariable     = new su2double[valNVar] ();
+  targetVariable    = new su2double[valNVar] ();
 
   /*--- By default, the value is aggregated in the transfer routine ---*/
   valAggregated      = true;
@@ -51,33 +51,33 @@ CInterface::CInterface(unsigned short val_nVar, unsigned short val_nConst) :
 
 CInterface::~CInterface() {
 
-  delete [] Physical_Constants;
-  delete [] Donor_Variable;
-  delete [] Target_Variable;
+  delete [] physicalConstants;
+  delete [] donorVariable;
+  delete [] targetVariable;
 
-  delete[] SpanValueCoeffTarget;
-  delete[] SpanLevelDonor;
+  delete[] spanValueCoeffTarget;
+  delete[] spanLevelDonor;
 
-  delete NextInterface;
+  delete nextInterface;
 }
 
 void CInterface::BroadcastData(const CInterpolator& interpolator,
-                               CSolver *donor_solution, CSolver *target_solution,
-                               CGeometry *donor_geometry, CGeometry *target_geometry,
-                               const CConfig *donor_config, const CConfig *target_config) {
-  static_assert(su2activematrix::Storage == StorageType::RowMajor);
+                               CSolver *donorSolution, CSolver *targetSolution,
+                               CGeometry *donorGeometry, CGeometry *targetGeometry,
+                               const CConfig *donorConfig, const CConfig *targetConfig) {
+  static_assert(su2activematrix::STORAGE == StorageType::RowMajor);
 
-  GetPhysical_Constants(donor_solution, target_solution, donor_geometry, target_geometry,
-                        donor_config, target_config);
+  GetPhysicalConstants(donorSolution, targetSolution, donorGeometry, targetGeometry,
+                        donorConfig, targetConfig);
 
   /*--- Loop over interface markers. ---*/
 
-  for (auto iMarkerInt = 0u; iMarkerInt < donor_config->GetMarker_n_ZoneInterface()/2; iMarkerInt++) {
+  for (auto iMarkerInt = 0u; iMarkerInt < donorConfig->GetMarkerNZoneInterface()/2; iMarkerInt++) {
 
     /*--- Check if this interface connects the two zones, if not continue. ---*/
 
-    const auto markDonor = donor_config->FindInterfaceMarker(iMarkerInt);
-    const auto markTarget = target_config->FindInterfaceMarker(iMarkerInt);
+    const auto markDonor = donorConfig->FindInterfaceMarker(iMarkerInt);
+    const auto markTarget = targetConfig->FindInterfaceMarker(iMarkerInt);
 
     if(!CInterpolator::CheckInterfaceBoundary(markDonor, markTarget)) continue;
 
@@ -85,10 +85,10 @@ void CInterface::BroadcastData(const CInterpolator& interpolator,
 
     int nLocalVertexDonor = 0;
     if (markDonor >= 0) {
-      for (auto iVertex = 0ul; iVertex < donor_geometry->GetnVertex(markDonor); iVertex++) {
-        auto Point_Donor = donor_geometry->vertex[markDonor][iVertex]->GetNode();
+      for (auto iVertex = 0ul; iVertex < donorGeometry->GetnVertex(markDonor); iVertex++) {
+        auto pointDonor = donorGeometry->vertex[markDonor][iVertex]->GetNode();
         /*--- Only domain points are donors. ---*/
-        nLocalVertexDonor += donor_geometry->nodes->GetDomain(Point_Donor);
+        nLocalVertexDonor += donorGeometry->nodes->GetDomain(pointDonor);
       }
     }
 
@@ -113,38 +113,38 @@ void CInterface::BroadcastData(const CInterpolator& interpolator,
 
       /*--- Apply contact resistance if specified. ---*/
 
-      SetContactResistance(donor_config->GetContactResistance(iMarkerInt));
+      SetContactResistance(donorConfig->GetContactResistance(iMarkerInt));
 
-      for (auto iVertex = 0ul, iSend = 0ul; iVertex < donor_geometry->GetnVertex(markDonor); iVertex++) {
-        const auto iPoint = donor_geometry->vertex[markDonor][iVertex]->GetNode();
+      for (auto iVertex = 0ul, iSend = 0ul; iVertex < donorGeometry->GetnVertex(markDonor); iVertex++) {
+        const auto iPoint = donorGeometry->vertex[markDonor][iVertex]->GetNode();
 
         /*--- If this processor owns the node. ---*/
-        if (donor_geometry->nodes->GetDomain(iPoint)) {
+        if (donorGeometry->nodes->GetDomain(iPoint)) {
 
           /*--- Read variables from donor solver.
            *    If in AD test recording mode, keep the current tag, but allow the donor tag while loading the donor variable into Donor_Variable. ---*/
-          AD::SetTapeDebugOption(AD::TAPE_DEBUG_OPTION::ALLOW_ZONE, donor_config->GetiZone());
+          AD::SetTapeDebugOption(AD::TapeDebugOption::ALLOW_ZONE, donorConfig->GetiZone());
 
-          GetDonor_Variable(donor_solution, donor_geometry, donor_config, markDonor, iVertex, iPoint);
+          GetDonorVariable(donorSolution, donorGeometry, donorConfig, markDonor, iVertex, iPoint);
 
           /*--- Rotate the velocity if the relative-frame sliding plane is active on either side. ---*/
-          if (donor_config->GetBoolRelFrame_SlidingPlane() || target_config->GetBoolRelFrame_SlidingPlane()) {
-            if (donor_solution->GetnPrimVar() > 2){
-              GetDonor_Velocity_RotatingFrame(donor_config, donor_geometry, target_config, target_geometry);
+          if (donorConfig->GetBoolRelFrameSlidingPlane() || targetConfig->GetBoolRelFrameSlidingPlane()) {
+            if (donorSolution->GetnPrimVar() > 2){
+              GetDonorVelocityRotatingFrame(donorConfig, donorGeometry, targetConfig, targetGeometry);
             }
           }
 
           /*--- If in AD test recording mode, we manually adapt the tag to the target (this) zone and return to strict tag mismatch handling. ---*/
           for (auto iVar = 0u; iVar < nVar; iVar++) {
-            AD::SetTagOnVariable(Donor_Variable[iVar], target_config->GetiZone());
+            AD::SetTagOnVariable(donorVariable[iVar], targetConfig->GetiZone());
           }
-          AD::SetTapeDebugOption(AD::TAPE_DEBUG_OPTION::ACTIVATE_ALL_ZONES);
+          AD::SetTapeDebugOption(AD::TapeDebugOption::ACTIVATE_ALL_ZONES);
 
           for (auto iVar = 0u; iVar < nVar; iVar++) {
-            sendDonorVar(iSend, iVar) = Donor_Variable[iVar];
+            sendDonorVar(iSend, iVar) = donorVariable[iVar];
           }
 
-          sendDonorIdx[iSend] = donor_geometry->nodes->GetGlobalIndex(iPoint);
+          sendDonorIdx[iSend] = donorGeometry->nodes->GetGlobalIndex(iPoint);
           ++iSend;
         }
       }
@@ -184,15 +184,15 @@ void CInterface::BroadcastData(const CInterpolator& interpolator,
 
     /*--- Loop over target vertices. ---*/
 
-    for (auto iVertex = 0ul; iVertex < target_geometry->GetnVertex(markTarget); iVertex++) {
-      const auto iPoint = target_geometry->vertex[markTarget][iVertex]->GetNode();
+    for (auto iVertex = 0ul; iVertex < targetGeometry->GetnVertex(markTarget); iVertex++) {
+      const auto iPoint = targetGeometry->vertex[markTarget][iVertex]->GetNode();
 
-      if (!target_geometry->nodes->GetDomain(iPoint)) continue;
+      if (!targetGeometry->nodes->GetDomain(iPoint)) continue;
 
       auto& targetVertex = interpolator.targetVertices[markTarget][iVertex];
-      const auto nDonorPoints = targetVertex.nDonor();
+      const auto nDonorPoints = targetVertex.NDonor();
 
-      InitializeTarget_Variable(target_solution, markTarget, iVertex, nDonorPoints);
+      InitializeTargetVariable(targetSolution, markTarget, iVertex, nDonorPoints);
 
       /*--- For the number of donor points. ---*/
       for (auto iDonorPoint = 0ul; iDonorPoint < nDonorPoints; iDonorPoint++) {
@@ -208,16 +208,16 @@ void CInterface::BroadcastData(const CInterpolator& interpolator,
         assert(idx < static_cast<long>(donorIdx.size()));
 
         /*--- Recover the Target_Variable from the buffer of variables. ---*/
-        RecoverTarget_Variable(donorVar[idx], donorCoeff);
+        RecoverTargetVariable(donorVar[idx], donorCoeff);
 
         /*--- If the value is not directly aggregated in the previous function. ---*/
         if (!valAggregated)
-          SetTarget_Variable(target_solution, target_geometry, target_config, markTarget, iVertex, iPoint);
+          SetTargetVariable(targetSolution, targetGeometry, targetConfig, markTarget, iVertex, iPoint);
       }
 
       /*--- If we have aggregated the values in the function RecoverTarget_Variable, the set is outside the loop. ---*/
       if (valAggregated)
-        SetTarget_Variable(target_solution, target_geometry, target_config, markTarget, iVertex, iPoint);
+        SetTargetVariable(targetSolution, targetGeometry, targetConfig, markTarget, iVertex, iPoint);
     }
   }
 }

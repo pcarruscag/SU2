@@ -29,88 +29,88 @@
 #include <iomanip>
 #include "../../include/toolboxes/printing_toolbox.hpp"
 
-PrintingToolbox::CTablePrinter::CTablePrinter(std::ostream* output, const std::string& separator) {
-  out_stream_ = output;
-  i_ = 0;
-  j_ = 0;
-  separator_ = separator;
-  table_width_ = 0;
-  print_header_bottom_line_ = true;
-  print_header_top_line_ = true;
-  align_ = RIGHT;
-  inner_separator_ = separator;
-  precision_ = 6;
+PrintingToolbox::CTablePrinter::CTablePrinter(std::ostream* output, const std::string& valSeparator) {
+  outStream = output;
+  i = 0;
+  j = 0;
+  separator = valSeparator;
+  tableWidth = 0;
+  printHeaderBottomLine = true;
+  printHeaderTopLine = true;
+  align = RIGHT;
+  innerSeparator = valSeparator;
+  precision = 6;
 }
 
-int PrintingToolbox::CTablePrinter::GetNumColumns() const { return (int)column_headers_.size(); }
+int PrintingToolbox::CTablePrinter::GetNumColumns() const { return (int)columnHeaders.size(); }
 
-int PrintingToolbox::CTablePrinter::GetTableWidth() const { return table_width_; }
+int PrintingToolbox::CTablePrinter::GetTableWidth() const { return tableWidth; }
 
-void PrintingToolbox::CTablePrinter::SetSeparator(const std::string& separator) { separator_ = separator; }
+void PrintingToolbox::CTablePrinter::SetSeparator(const std::string& valSeparator) { separator = valSeparator; }
 
-void PrintingToolbox::CTablePrinter::SetInnerSeparator(const std::string& inner_separator) {
-  inner_separator_ = inner_separator;
+void PrintingToolbox::CTablePrinter::SetInnerSeparator(const std::string& valInnerSeparator) {
+  innerSeparator = valInnerSeparator;
 }
 
-void PrintingToolbox::CTablePrinter::SetPrintHeaderBottomLine(bool print) { print_header_bottom_line_ = print; }
+void PrintingToolbox::CTablePrinter::SetPrintHeaderBottomLine(bool print) { printHeaderBottomLine = print; }
 
-void PrintingToolbox::CTablePrinter::SetPrintHeaderTopLine(bool print) { print_header_top_line_ = print; }
+void PrintingToolbox::CTablePrinter::SetPrintHeaderTopLine(bool print) { printHeaderTopLine = print; }
 
-void PrintingToolbox::CTablePrinter::SetAlign(int align) { align_ = align; }
+void PrintingToolbox::CTablePrinter::SetAlign(int valAlign) { align = valAlign; }
 
-void PrintingToolbox::CTablePrinter::SetPrecision(int precision) {
-  precision_ = precision;
-  out_stream_->precision(precision_);
+void PrintingToolbox::CTablePrinter::SetPrecision(int valPrecision) {
+  precision = valPrecision;
+  outStream->precision(precision);
 }
 
-void PrintingToolbox::CTablePrinter::AddColumn(const std::string& header_name, int column_width) {
-  if (column_width < 4) {
+void PrintingToolbox::CTablePrinter::AddColumn(const std::string& headerName, int columnWidth) {
+  if (columnWidth < 4) {
     throw std::invalid_argument("Column size has to be >= 4");
   }
 
-  column_headers_.push_back(header_name);
-  column_widths_.push_back(column_width);
-  table_width_ += column_width + separator_.size();  // for the separator
+  columnHeaders.push_back(headerName);
+  columnWidths.push_back(columnWidth);
+  tableWidth += columnWidth + separator.size();  // for the separator
 }
 
 void PrintingToolbox::CTablePrinter::PrintHorizontalLine() {
-  *out_stream_ << "+";  // the left bar
+  *outStream << "+";  // the left bar
 
-  for (int i = 0; i < table_width_ - 1; ++i) *out_stream_ << "-";
+  for (int valI = 0; valI < tableWidth - 1; ++valI) *outStream << "-";
 
-  *out_stream_ << "+";  // the right bar
-  *out_stream_ << "\n";
+  *outStream << "+";  // the right bar
+  *outStream << "\n";
 }
 
 void PrintingToolbox::CTablePrinter::PrintHeader() {
-  if (print_header_top_line_) PrintHorizontalLine();
-  *out_stream_ << separator_;
+  if (printHeaderTopLine) PrintHorizontalLine();
+  *outStream << separator;
   int indent = 0;
-  for (int i = 0; i < GetNumColumns(); ++i) {
+  for (int valI = 0; valI < GetNumColumns(); ++valI) {
     std::stringstream ss;
 
-    ss << column_headers_.at(i).substr(0, column_widths_.at(i));
+    ss << columnHeaders.at(valI).substr(0, columnWidths.at(valI));
 
     indent = 0;
 
-    if (align_ == LEFT)
-      *out_stream_ << std::left;
-    else if (align_ == RIGHT)
-      *out_stream_ << std::right;
-    else if (align_ == CENTER) {
-      *out_stream_ << std::right;
-      indent = (int)(column_widths_.at(i) - ss.str().size()) / 2;
+    if (align == LEFT)
+      *outStream << std::left;
+    else if (align == RIGHT)
+      *outStream << std::right;
+    else if (align == CENTER) {
+      *outStream << std::right;
+      indent = (int)(columnWidths.at(valI) - ss.str().size()) / 2;
     }
 
-    *out_stream_ << std::setw(column_widths_.at(i) - indent) << column_headers_.at(i).substr(0, column_widths_.at(i));
-    if (i != GetNumColumns() - 1) {
-      *out_stream_ << std::setw(indent + (int)inner_separator_.size()) << inner_separator_;
+    *outStream << std::setw(columnWidths.at(valI) - indent) << columnHeaders.at(valI).substr(0, columnWidths.at(valI));
+    if (valI != GetNumColumns() - 1) {
+      *outStream << std::setw(indent + (int)innerSeparator.size()) << innerSeparator;
     }
   }
 
-  *out_stream_ << std::setw((int)separator_.size() + indent) << separator_;
-  *out_stream_ << "\n";
-  if (print_header_bottom_line_) {
+  *outStream << std::setw((int)separator.size() + indent) << separator;
+  *outStream << "\n";
+  if (printHeaderBottomLine) {
     PrintHorizontalLine();
   }
 }

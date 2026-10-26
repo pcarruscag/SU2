@@ -31,26 +31,26 @@
 
 void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                               CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                              CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                              CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                              CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                              CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
   
-  const bool frozen_visc = (config[val_iZone]->GetContinuous_Adjoint() && config[val_iZone]->GetFrozen_Visc_Cont()) ||
-                           (config[val_iZone]->GetDiscrete_Adjoint() && config[val_iZone]->GetFrozen_Visc_Disc());
-  const bool disc_adj = (config[val_iZone]->GetDiscrete_Adjoint());
-  const bool periodic = (config[val_iZone]->GetnMarker_Periodic() > 0);
+  const bool frozenVisc = (config[iZone]->GetContinuousAdjoint() && config[iZone]->GetFrozenViscCont()) ||
+                           (config[iZone]->GetDiscreteAdjoint() && config[iZone]->GetFrozenViscDisc());
+  const bool discAdj = (config[iZone]->GetDiscreteAdjoint());
+  const bool periodic = (config[iZone]->GetnMarkerPeriodic() > 0);
 
-  const unsigned short nCorrections = config[val_iZone]->GetSIMPLE_Options().nCorrections_PISO;
+  const unsigned short nCorrections = config[iZone]->GetSIMPLEOptions().nCorrectionsPISO;
 
   /*--- Solve the Euler, Navier-Stokes, RANS equations. ---*/
 
-  const auto main_solver = config[val_iZone]->GetKind_Solver();
-  config[val_iZone]->SetGlobalParam(main_solver, RUNTIME_FLOW_SYS);
+  const auto mainSolver = config[iZone]->GetKindSolver();
+  config[iZone]->SetGlobalParam(mainSolver, RUNTIME_FLOW_SYS);
   
   /*--- Solve the momentum equations (to find the predicted velocity u*). ---*/
 
-  integration[val_iZone][val_iInst][FLOW_SOL]->MultiGrid_Iteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS,
-                                                                   val_iZone, val_iInst);
+  integration[iZone][iInst][FLOW_SOL]->MultiGridIteration(geometry, solver, numerics, config, RUNTIME_FLOW_SYS,
+                                                                   iZone, iInst);
 
   /*--- The momentum coefficients (resulting from the flow solution) are set only once
   at the start of the corrections. These coefficients make up the entirety of the coefficient
@@ -60,15 +60,15 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
   /*--- The mass fluxes at the cell edges then follow from Rhie-Chow interpolation. ---*/
 
   SU2_OMP_PARALLEL {
-    solver[val_iZone][val_iInst][MESH_0][POISSON_SOL]->SetMomCoeff(geometry[val_iZone][val_iInst][MESH_0], solver[val_iZone][val_iInst][MESH_0], config[val_iZone], periodic, MESH_0);
+    solver[iZone][iInst][MESH_0][POISSON_SOL]->SetMomCoeff(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone], periodic, MESH_0);
 
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->ComputeEdgeMassFluxesRhieChow(geometry[val_iZone][val_iInst][MESH_0], solver[val_iZone][val_iInst][MESH_0], config[val_iZone]);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->ComputeEdgeMassFluxesRhieChow(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone]);
   }
   END_SU2_OMP_PARALLEL
 
   /*--- Solve the pressure poisson (correction) equation ---*/
 
-  config[val_iZone]->SetGlobalParam(MAIN_SOLVER::POISSON_EQUATION, RUNTIME_POISSON_SYS);
+  config[iZone]->SetGlobalParam(MainSolver::POISSON_EQUATION, RUNTIME_POISSON_SYS);
 
   for (unsigned short iCorrection = 0; iCorrection < nCorrections; ++iCorrection) {
 
@@ -76,20 +76,20 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
 
     if (iCorrection > 0) {
       SU2_OMP_PARALLEL
-      solver[val_iZone][val_iInst][MESH_0][POISSON_SOL]->ComputeHbyA(geometry[val_iZone][val_iInst][MESH_0], solver[val_iZone][val_iInst][MESH_0], config[val_iZone], MESH_0);
+      solver[iZone][iInst][MESH_0][POISSON_SOL]->ComputeHbyA(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone], MESH_0);
       END_SU2_OMP_PARALLEL
     }
 
     /*--- Solve the pressure Poisson equation to find p' i.e. div(V/A_p * grad(p')) = div rhou*}. This
     call opens its own parallel region internally, so it must not be nested inside one of ours. ---*/
 
-    integration[val_iZone][val_iInst][POISSON_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config, RUNTIME_POISSON_SYS,
-                                                                   val_iZone, val_iInst);
+    integration[iZone][iInst][POISSON_SOL]->SingleGridIteration(geometry, solver, numerics, config, RUNTIME_POISSON_SYS,
+                                                                   iZone, iInst);
 
     /*--- The velocity and pressure are corrected based on the solution to the Poisson problem i.e. p* = p + p' and rhou** = rhou* - V/Ap * p' ---*/
 
     SU2_OMP_PARALLEL
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->ApplyPressureVelocityCorrection(geometry[val_iZone][val_iInst][MESH_0], solver[val_iZone][val_iInst][MESH_0], config[val_iZone]);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->ApplyPressureVelocityCorrection(geometry[iZone][iInst][MESH_0], solver[iZone][iInst][MESH_0], config[iZone]);
     END_SU2_OMP_PARALLEL
 
    }
@@ -97,14 +97,14 @@ void CPBFluidIteration::Iterate(COutput* output, CIntegration**** integration, C
   /*--- Pressure-based algorithm finished, now run auxiliary solvers ---*/
 
   /*--- If the flow integration is not fully coupled, run the various single grid integrations. ---*/
-  CommonAuxiliarySolvers(integration, geometry, solver, numerics, config, val_iZone, val_iInst, main_solver, frozen_visc);
+  CommonAuxiliarySolvers(integration, geometry, solver, numerics, config, iZone, iInst, mainSolver, frozenVisc);
 
   /*--- Adapt the CFL number using an exponential progression with under-relaxation approach. ---*/
 
-  if ((config[val_iZone]->GetCFL_Adapt() == YES) && (!disc_adj)) {
+  if ((config[iZone]->GetCFLAdapt() == YES) && (!discAdj)) {
     SU2_OMP_PARALLEL
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->AdaptCFLNumber(geometry[val_iZone][val_iInst],
-                                                                   solver[val_iZone][val_iInst], config[val_iZone]);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->AdaptCFLNumber(geometry[iZone][iInst],
+                                                                   solver[iZone][iInst], config[iZone]);
     END_SU2_OMP_PARALLEL
   }
 

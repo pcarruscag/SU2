@@ -27,15 +27,15 @@
 
 #include "../../../include/output/filewriter/CTecplotFileWriter.hpp"
 
-const string CTecplotFileWriter::fileExt = ".dat";
+const string CTecplotFileWriter::FILE_EXT = ".dat";
 
 CTecplotFileWriter::CTecplotFileWriter(CParallelDataSorter *valDataSorter,
                                        unsigned long valTimeIter, su2double valTimeStep) :
-  CFileWriter(valDataSorter, fileExt), timeIter(valTimeIter), timeStep(valTimeStep){}
+  CFileWriter(valDataSorter, FILE_EXT), timeIter(valTimeIter), timeStep(valTimeStep){}
 
 CTecplotFileWriter::~CTecplotFileWriter()= default;
 
-void CTecplotFileWriter::WriteData(string val_filename){
+void CTecplotFileWriter::WriteData(string filename){
 
   if (!dataSorter->GetConnectivitySorted()){
     SU2_MPI::Error("Connectivity must be sorted.", CURRENT_FUNCTION);
@@ -45,25 +45,25 @@ void CTecplotFileWriter::WriteData(string val_filename){
 
   /*--- Reduce the total number of each element. ---*/
 
-  unsigned long nParallel_Line = dataSorter->GetnElem(LINE),
-                nParallel_Tria = dataSorter->GetnElem(TRIANGLE),
-                nParallel_Quad = dataSorter->GetnElem(QUADRILATERAL),
-                nParallel_Tetr = dataSorter->GetnElem(TETRAHEDRON),
-                nParallel_Hexa = dataSorter->GetnElem(HEXAHEDRON),
-                nParallel_Pris = dataSorter->GetnElem(PRISM),
-                nParallel_Pyra = dataSorter->GetnElem(PYRAMID);
+  unsigned long nParallelLine = dataSorter->GetnElem(LINE),
+                nParallelTria = dataSorter->GetnElem(TRIANGLE),
+                nParallelQuad = dataSorter->GetnElem(QUADRILATERAL),
+                nParallelTetr = dataSorter->GetnElem(TETRAHEDRON),
+                nParallelHexa = dataSorter->GetnElem(HEXAHEDRON),
+                nParallelPris = dataSorter->GetnElem(PRISM),
+                nParallelPyra = dataSorter->GetnElem(PYRAMID);
 
-  unsigned long nTot_Line = dataSorter->GetnElemGlobal(LINE),
-                nTot_Tria = dataSorter->GetnElemGlobal(TRIANGLE),
-                nTot_Quad = dataSorter->GetnElemGlobal(QUADRILATERAL),
-                nTot_Tetr = dataSorter->GetnElemGlobal(TETRAHEDRON),
-                nTot_Hexa = dataSorter->GetnElemGlobal(HEXAHEDRON),
-                nTot_Pris = dataSorter->GetnElemGlobal(PRISM),
-                nTot_Pyra = dataSorter->GetnElemGlobal(PYRAMID);
+  unsigned long nTotLine = dataSorter->GetnElemGlobal(LINE),
+                nTotTria = dataSorter->GetnElemGlobal(TRIANGLE),
+                nTotQuad = dataSorter->GetnElemGlobal(QUADRILATERAL),
+                nTotTetr = dataSorter->GetnElemGlobal(TETRAHEDRON),
+                nTotHexa = dataSorter->GetnElemGlobal(HEXAHEDRON),
+                nTotPris = dataSorter->GetnElemGlobal(PRISM),
+                nTotPyra = dataSorter->GetnElemGlobal(PYRAMID);
 
   /*--- Open Tecplot ASCII file and write the header. ---*/
 
-  OpenMPIFile(val_filename);
+  OpenMPIFile(filename);
 
   ostringstream header;
   header.precision(6);
@@ -84,7 +84,7 @@ void CTecplotFileWriter::WriteData(string val_filename){
   header << "NODES= "<< dataSorter->GetnPointsGlobal() <<", ELEMENTS= "<< dataSorter->GetnElemGlobal();
 
   if (dataSorter->GetnDim() == 3){
-    if ((nTot_Quad > 0 || nTot_Tria > 0) && (nTot_Hexa + nTot_Pris + nTot_Pyra + nTot_Tetr == 0)){
+    if ((nTotQuad > 0 || nTotTria > 0) && (nTotHexa + nTotPris + nTotPyra + nTotTetr == 0)){
       header << ", DATAPACKING=POINT, ZONETYPE=FEQUADRILATERAL" << endl;
     }
     else {
@@ -92,7 +92,7 @@ void CTecplotFileWriter::WriteData(string val_filename){
     }
   }
   else {
-    if (nTot_Line > 0 && (nTot_Tria + nTot_Quad == 0)){
+    if (nTotLine > 0 && (nTotTria + nTotQuad == 0)){
       header << ", DATAPACKING=POINT, ZONETYPE=FELINESEG"<< endl;
     }
     else{
@@ -124,48 +124,48 @@ void CTecplotFileWriter::WriteData(string val_filename){
 
   /*--- Write connectivity data. ---*/
 
-  for (auto iElem = 0ul; iElem < nParallel_Line; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelLine; iElem++) {
     data << dataSorter->GetElemConnectivity(LINE, iElem, 0) << "\t";
     data << dataSorter->GetElemConnectivity(LINE, iElem, 1)<< "\n";
   }
 
 
-  for (auto iElem = 0ul; iElem < nParallel_Tria; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelTria; iElem++) {
     data << dataSorter->GetElemConnectivity(TRIANGLE, iElem, 0) << "\t";
     data << dataSorter->GetElemConnectivity(TRIANGLE, iElem, 1) << "\t";
     data << dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2) << "\t";
     data << dataSorter->GetElemConnectivity(TRIANGLE, iElem, 2) << "\n";
   }
 
-  for (auto iElem = 0ul; iElem < nParallel_Quad; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelQuad; iElem++) {
     data << dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 0) << "\t";
     data << dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 1) << "\t";
     data << dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 2) << "\t";
     data << dataSorter->GetElemConnectivity(QUADRILATERAL, iElem, 3) << "\n";
   }
 
-  for (auto iElem = 0ul; iElem < nParallel_Tetr; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelTetr; iElem++) {
     data << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 0) << "\t" << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 1) << "\t";
     data << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 2) << "\t" << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 2) << "\t";
     data << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3) << "\t" << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3) << "\t";
     data << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3) << "\t" << dataSorter->GetElemConnectivity(TETRAHEDRON, iElem, 3) << "\n";
   }
 
-  for (auto iElem = 0ul; iElem < nParallel_Hexa; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelHexa; iElem++) {
     data << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 0) << "\t" << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 1) << "\t";
     data << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 2) << "\t" << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 3) << "\t";
     data << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 4) << "\t" << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 5) << "\t";
     data << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 6) << "\t" << dataSorter->GetElemConnectivity(HEXAHEDRON, iElem, 7) << "\n";
   }
 
-  for (auto iElem = 0ul; iElem < nParallel_Pris; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelPris; iElem++) {
     data << dataSorter->GetElemConnectivity(PRISM, iElem, 0) << "\t" << dataSorter->GetElemConnectivity(PRISM, iElem, 1) << "\t";
     data << dataSorter->GetElemConnectivity(PRISM, iElem, 1) << "\t" << dataSorter->GetElemConnectivity(PRISM, iElem, 2) << "\t";
     data << dataSorter->GetElemConnectivity(PRISM, iElem, 3) << "\t" << dataSorter->GetElemConnectivity(PRISM, iElem, 4) << "\t";
     data << dataSorter->GetElemConnectivity(PRISM, iElem, 4) << "\t" << dataSorter->GetElemConnectivity(PRISM, iElem, 5) << "\n";
   }
 
-  for (auto iElem = 0ul; iElem < nParallel_Pyra; iElem++) {
+  for (auto iElem = 0ul; iElem < nParallelPyra; iElem++) {
     data << dataSorter->GetElemConnectivity(PYRAMID, iElem, 0) << "\t" << dataSorter->GetElemConnectivity(PYRAMID, iElem, 1) << "\t";
     data << dataSorter->GetElemConnectivity(PYRAMID, iElem, 2) << "\t" << dataSorter->GetElemConnectivity(PYRAMID, iElem, 3) << "\t";
     data << dataSorter->GetElemConnectivity(PYRAMID, iElem, 4) << "\t" << dataSorter->GetElemConnectivity(PYRAMID, iElem, 4) << "\t";

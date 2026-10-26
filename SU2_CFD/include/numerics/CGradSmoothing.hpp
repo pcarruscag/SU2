@@ -37,8 +37,8 @@
  * \author T. Dick
  */
 class CGradSmoothing final : public CNumerics {
-  su2activematrix val_DHiDHj;
-  su2activevector Ni_Vec;
+  su2activematrix valDHiDHj;
+  su2activevector niVec;
 
  public:
   /*!
@@ -48,17 +48,17 @@ class CGradSmoothing final : public CNumerics {
 
   /*!
    * \brief Constructor of the class (overload).
-   * \param[in] val_nDim - Number of dimensions of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] val_nVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CGradSmoothing(unsigned short val_nDim, const CConfig* config);
+  CGradSmoothing(unsigned short valNDim, const CConfig* config);
 
   /*!
    * \brief Build the tangent stiffness matrix of an element.
-   * \param[in,out] element_container - Element whose tangent matrix is being built.
+   * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Tangent_Matrix(CElement *element_container, const CConfig *config) override;
+  void ComputeTangentMatrix(CElement *elementContainer, const CConfig *config) override;
 
 };

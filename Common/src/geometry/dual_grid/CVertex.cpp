@@ -30,22 +30,22 @@
 
 using namespace GeometryToolbox;
 
-CVertex::CVertex(unsigned long val_point, unsigned short val_nDim) : CDualGrid(val_nDim) { Nodes[0] = val_point; }
+CVertex::CVertex(unsigned long point, unsigned short valNDim) : CDualGrid(valNDim) { nodes[0] = point; }
 
-void CVertex::SetNodes_Coord(const su2double* coord_Edge_CG, const su2double* coord_FaceElem_CG,
-                             const su2double* coord_Elem_CG) {
+void CVertex::SetNodesCoord(const su2double* coordEdgeCG, const su2double* coordFaceElemCG,
+                            const su2double* coordElemCG) {
   constexpr unsigned long nDim = 3;
-  su2double vec_a[nDim] = {0.0}, vec_b[nDim] = {0.0}, Dim_Normal[nDim];
+  su2double vecA[nDim] = {0.0}, vecB[nDim] = {0.0}, dimNormal[nDim];
 
-  Distance(nDim, coord_Elem_CG, coord_Edge_CG, vec_a);
-  Distance(nDim, coord_FaceElem_CG, coord_Edge_CG, vec_b);
+  Distance(nDim, coordElemCG, coordEdgeCG, vecA);
+  Distance(nDim, coordFaceElemCG, coordEdgeCG, vecB);
 
-  CrossProduct(vec_a, vec_b, Dim_Normal);
+  CrossProduct(vecA, vecB, dimNormal);
 
-  for (auto iDim = 0ul; iDim < nDim; ++iDim) Normal[iDim] += 0.5 * Dim_Normal[iDim];
+  for (auto iDim = 0ul; iDim < nDim; ++iDim) normal[iDim] += 0.5 * dimNormal[iDim];
 }
 
-void CVertex::SetNodes_Coord(const su2double* val_coord_Edge_CG, const su2double* val_coord_Elem_CG) {
-  Normal[0] += val_coord_Elem_CG[1] - val_coord_Edge_CG[1];
-  Normal[1] -= val_coord_Elem_CG[0] - val_coord_Edge_CG[0];
+void CVertex::SetNodesCoord(const su2double* coordEdgeCG, const su2double* coordElemCG) {
+  normal[0] += coordElemCG[1] - coordEdgeCG[1];
+  normal[1] -= coordElemCG[0] - coordEdgeCG[0];
 }

@@ -39,23 +39,23 @@
  *       density, which is the model's whole convective term.
  */
 template <class Double, class FlowIndices, int nDim, size_t nVar = 2>
-class CScalarFlux_SST
-    : public CUpwScalarBase<Double, CScalarFlux_SST<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
+class CScalarFluxSST
+    : public CUpwScalarBase<Double, CScalarFluxSST<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
  public:
-  static constexpr bool Conservative = true;
-  static constexpr bool DiagonalDiffusion = false;
+  static constexpr bool CONSERVATIVE = true;
+  static constexpr bool DIAGONAL_DIFFUSION = false;
 
-  using Base = CUpwScalarBase<Double, CScalarFlux_SST, FlowIndices, nDim, nVar>;
+  using Base = CUpwScalarBase<Double, CScalarFluxSST, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
   using Base::Base;
 
  private:
   /*--- Fixed regardless of SST_OPTIONS::version: only the production-limiter and source-term
    * constants (alfa/gamma) differ by version, not these. ---*/
-  static constexpr passivedouble sigma_k1 = 0.85;
-  static constexpr passivedouble sigma_k2 = 1.0;
-  static constexpr passivedouble sigma_om1 = 0.5;
-  static constexpr passivedouble sigma_om2 = 0.856;
+  static constexpr passivedouble SIGMA_K1 = 0.85;
+  static constexpr passivedouble SIGMA_K2 = 1.0;
+  static constexpr passivedouble SIGMA_OM1 = 0.5;
+  static constexpr passivedouble SIGMA_OM2 = 0.856;
 
  public:
   /*!
@@ -68,57 +68,57 @@ class CScalarFlux_SST
    */
   struct CCoefficients {
     Matrix<Double, nVar, nVar> i, j;
-    Double lambda_ij, omega_i, omega_j;
+    Double lambdaIj, omegaI, omegaJ;
   };
 
   template <class VariableType>
-  FORCEINLINE CCoefficients coefficients(const FlowIndices& idx, Int iPoint, const EdgeSide<VariableType>& side_i,
-                                         Int jPoint, const EdgeSide<VariableType>& side_j,
+  FORCEINLINE CCoefficients Coefficients(const FlowIndices& idx, Int iPoint, const EdgeSide<VariableType>& sideI,
+                                         Int jPoint, const EdgeSide<VariableType>& sideJ,
                                          const CPair<Double>& rho) const {
-    const Double mu_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.LaminarViscosity());
-    const Double mu_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.LaminarViscosity());
-    const Double muT_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.EddyViscosity());
-    const Double muT_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.EddyViscosity());
+    const Double muI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.LaminarViscosity());
+    const Double muJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.LaminarViscosity());
+    const Double muTI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.EddyViscosity());
+    const Double muTJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.EddyViscosity());
 
-    const Double F1_i = gatherVariables(iPoint, side_i.scalarNodes.GetF1blending());
-    const Double F1_j = gatherVariables(jPoint, side_j.scalarNodes.GetF1blending());
+    const Double f1I = GatherVariables(iPoint, sideI.scalarNodes.GetF1blending());
+    const Double f1J = GatherVariables(jPoint, sideJ.scalarNodes.GetF1blending());
 
-    CCoefficients D;
-    D.omega_i = gatherVariables(iPoint, side_i.scalarNodes.GetSolution(), 1);
-    D.omega_j = gatherVariables(jPoint, side_j.scalarNodes.GetSolution(), 1);
+    CCoefficients d;
+    d.omegaI = GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), 1);
+    d.omegaJ = GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), 1);
 
-    const Double sigma_kine_i = F1_i * sigma_k1 + (1.0 - F1_i) * sigma_k2;
-    const Double sigma_kine_j = F1_j * sigma_k1 + (1.0 - F1_j) * sigma_k2;
-    const Double sigma_omega_i = F1_i * sigma_om1 + (1.0 - F1_i) * sigma_om2;
-    const Double sigma_omega_j = F1_j * sigma_om1 + (1.0 - F1_j) * sigma_om2;
+    const Double sigmaKineI = f1I * SIGMA_K1 + (1.0 - f1I) * SIGMA_K2;
+    const Double sigmaKineJ = f1J * SIGMA_K1 + (1.0 - f1J) * SIGMA_K2;
+    const Double sigmaOmegaI = f1I * SIGMA_OM1 + (1.0 - f1I) * SIGMA_OM2;
+    const Double sigmaOmegaJ = f1J * SIGMA_OM1 + (1.0 - f1J) * SIGMA_OM2;
 
-    const Double diff_kine = 0.5 * ((mu_i + sigma_kine_i * muT_i) + (mu_j + sigma_kine_j * muT_j));
-    const Double diff_omega = 0.5 * ((mu_i + sigma_omega_i * muT_i) + (mu_j + sigma_omega_j * muT_j));
+    const Double diffKine = 0.5 * ((muI + sigmaKineI * muTI) + (muJ + sigmaKineJ * muTJ));
+    const Double diffOmega = 0.5 * ((muI + sigmaOmegaI * muTI) + (muJ + sigmaOmegaJ * muTJ));
 
-    const Double lambda_i = 2.0 * (1.0 - F1_i) * rho.i * sigma_omega_i;
-    const Double lambda_j = 2.0 * (1.0 - F1_j) * rho.j * sigma_omega_j;
-    D.lambda_ij = 0.5 * (lambda_i + lambda_j);
-    const Double w_ij = 0.5 * (D.omega_i + D.omega_j);
+    const Double lambdaI = 2.0 * (1.0 - f1I) * rho.i * sigmaOmegaI;
+    const Double lambdaJ = 2.0 * (1.0 - f1J) * rho.j * sigmaOmegaJ;
+    d.lambdaIj = 0.5 * (lambdaI + lambdaJ);
+    const Double wIj = 0.5 * (d.omegaI + d.omegaJ);
 
-    /*--- Cross-diffusion coefficient: a divergence-theorem term (diff_omega_T2) plus a cell
+    /*--- Cross-diffusion coefficient: a divergence-theorem term (diffOmegaT2) plus a cell
      * centre correction (diff_omega_T3) that reads the transported omega of the row's own point. ---*/
-    const Double diff_omega_T2 = D.lambda_ij;
-    const Double diff_omega_T3_i = -D.omega_i * D.lambda_ij / w_ij;
-    const Double diff_omega_T3_j = -D.omega_j * D.lambda_ij / w_ij;
+    const Double diffOmegaT2 = d.lambdaIj;
+    const Double diffOmegaT3I = -d.omegaI * d.lambdaIj / wIj;
+    const Double diffOmegaT3J = -d.omegaJ * d.lambdaIj / wIj;
 
-    /*--- D.i(0,1) and D.j(0,1) are left zero: there is no diffusive coupling from omega into
+    /*--- d.i(0,1) and d.j(0,1) are left zero: there is no diffusive coupling from omega into
      * the k row. ---*/
-    D.i = Double(0.0);
-    D.j = Double(0.0);
-    D.i(0, 0) = diff_kine;
-    D.i(1, 1) = diff_omega;
-    D.i(1, 0) = diff_omega_T2 + diff_omega_T3_i;
+    d.i = Double(0.0);
+    d.j = Double(0.0);
+    d.i(0, 0) = diffKine;
+    d.i(1, 1) = diffOmega;
+    d.i(1, 0) = diffOmegaT2 + diffOmegaT3I;
 
-    D.j(0, 0) = diff_kine;
-    D.j(1, 1) = diff_omega;
-    D.j(1, 0) = diff_omega_T2 + diff_omega_T3_j;
+    d.j(0, 0) = diffKine;
+    d.j(1, 1) = diffOmega;
+    d.j(1, 0) = diffOmegaT2 + diffOmegaT3J;
 
-    return D;
+    return d;
   }
 
   /*!
@@ -131,17 +131,17 @@ class CScalarFlux_SST
    *       jac_ij and jac_jj.
    */
   template <size_t Size>
-  FORCEINLINE void coefficientJacobians(const ScalarFluxOptions& opt, const CCoefficients& D,
+  FORCEINLINE void CoefficientJacobians(const ScalarFluxOptions& opt, const CCoefficients& d,
                                         const Vector<Double, Size>& projGrad, EdgeResidual<Double, nVar>& res) const {
-    const Double denom = pow(D.omega_i + D.omega_j, 2.0);
-    const Double E_i = 2.0 * D.lambda_ij * D.omega_i / denom * projGrad(0);
-    const Double E_j = 2.0 * D.lambda_ij * D.omega_j / denom * projGrad(0);
+    const Double denom = pow(d.omegaI + d.omegaJ, 2.0);
+    const Double eI = 2.0 * d.lambdaIj * d.omegaI / denom * projGrad(0);
+    const Double eJ = 2.0 * d.lambdaIj * d.omegaJ / denom * projGrad(0);
 
-    res.jac_ii(1, 1) += E_j;
+    res.jacIi(1, 1) += eJ;
     if (opt.oneSided) return;
 
-    res.jac_ij(1, 1) -= E_i;
-    res.jac_ji(1, 1) += E_j;
-    res.jac_jj(1, 1) -= E_i;
+    res.jacIj(1, 1) -= eI;
+    res.jacJi(1, 1) += eJ;
+    res.jacJj(1, 1) -= eI;
   }
 };

@@ -37,43 +37,43 @@
  */
 class CFreeFormDefBox : public CGridMovement {
  public:
-  unsigned short nDim;                     /*!< \brief Number of dimensions of the problem. */
-  unsigned short nCornerPoints,            /*!< \brief Number of corner points of the FFDBox. */
-      nControlPoints, nControlPoints_Copy; /*!< \brief Number of control points of the FFDBox. */
-  su2double **Coord_Corner_Points,         /*!< \brief Coordinates of the corner points. */
-      ****Coord_Control_Points,            /*!< \brief Coordinates of the control points. */
-      ****ParCoord_Control_Points,         /*!< \brief Coordinates of the control points. */
-      ****Coord_Control_Points_Copy,       /*!< \brief Coordinates of the control points (copy). */
-      ****Coord_SupportCP{nullptr};        /*!< \brief Coordinates of the support control points. */
-  unsigned short lOrder, lOrder_Copy,      /*!< \brief Order of the FFDBox in the i direction. */
-      mOrder, mOrder_Copy,                 /*!< \brief Order of the FFDBox in the j direction. */
-      nOrder, nOrder_Copy;                 /*!< \brief Order of the FFDBox in the k direction. */
-  unsigned short lDegree, lDegree_Copy,    /*!< \brief Degree of the FFDBox in the i direction. (lOrder - 1)*/
-      mDegree, mDegree_Copy,               /*!< \brief Degree of the FFDBox in the j direction. (mOrder - 1)*/
-      nDegree, nDegree_Copy;               /*!< \brief Degree of the FFDBox in the k direction. (nOrder - 1)*/
-  su2double *ParamCoord, *ParamCoord_,     /*!< \brief Parametric coordinates of a point. */
-      *cart_coord, *cart_coord_;           /*!< \brief Cartesian coordinates of a point. */
-  su2double ObjFunc;                       /*!< \brief Objective function of the point inversion process. */
-  su2double* Gradient;                     /*!< \brief Gradient of the point inversion process. */
-  su2double** Hessian;                     /*!< \brief Hessian of the point inversion process. */
-  su2double MaxCoord[3];                   /*!< \brief Maximum coordinates of the FFDBox. */
-  su2double MinCoord[3];                   /*!< \brief Minimum coordinates of the FFDBox. */
-  string Tag;                              /*!< \brief Tag to identify the FFDBox. */
-  unsigned short Level;                    /*!< \brief Nested level of the FFD box. */
+  unsigned short nDim;                    /*!< \brief Number of dimensions of the problem. */
+  unsigned short nCornerPoints,           /*!< \brief Number of corner points of the FFDBox. */
+      nControlPoints, nControlPointsCopy; /*!< \brief Number of control points of the FFDBox. */
+  su2double **coordCornerPoints,          /*!< \brief Coordinates of the corner points. */
+      ****coordControlPoints,             /*!< \brief Coordinates of the control points. */
+      ****parCoordControlPoints,          /*!< \brief Coordinates of the control points. */
+      ****coordControlPointsCopy,         /*!< \brief Coordinates of the control points (copy). */
+      ****coordSupportCP{nullptr};        /*!< \brief Coordinates of the support control points. */
+  unsigned short lOrder, lOrderCopy,      /*!< \brief Order of the FFDBox in the i direction. */
+      mOrder, mOrderCopy,                 /*!< \brief Order of the FFDBox in the j direction. */
+      nOrder, nOrderCopy;                 /*!< \brief Order of the FFDBox in the k direction. */
+  unsigned short lDegree, lDegreeCopy,    /*!< \brief Degree of the FFDBox in the i direction. (lOrder - 1)*/
+      mDegree, mDegreeCopy,               /*!< \brief Degree of the FFDBox in the j direction. (mOrder - 1)*/
+      nDegree, nDegreeCopy;               /*!< \brief Degree of the FFDBox in the k direction. (nOrder - 1)*/
+  su2double *paramCoord, *paramCoordBuf,  /*!< \brief Parametric coordinates of a point. */
+      *cartCoord, *cartCoordBuf;          /*!< \brief Cartesian coordinates of a point. */
+  su2double objFunc;                      /*!< \brief Objective function of the point inversion process. */
+  su2double* gradient;                    /*!< \brief Gradient of the point inversion process. */
+  su2double** hessian;                    /*!< \brief Hessian of the point inversion process. */
+  su2double maxCoord[3];                  /*!< \brief Maximum coordinates of the FFDBox. */
+  su2double minCoord[3];                  /*!< \brief Minimum coordinates of the FFDBox. */
+  string tag;                             /*!< \brief Tag to identify the FFDBox. */
+  unsigned short level;                   /*!< \brief Nested level of the FFD box. */
 
-  vector<su2double> CartesianCoord[3];  /*!< \brief Vector with all the cartesian coordinates in the FFD FFDBox. */
-  vector<su2double> ParametricCoord[3]; /*!< \brief Vector with all the parametrics coordinates in the FFD FFDBox. */
-  vector<unsigned short> MarkerIndex;   /*!< \brief Vector with all markers in the FFD FFDBox. */
-  vector<unsigned long> VertexIndex;    /*!< \brief Vector with all vertex index in the FFD FFDBox. */
-  vector<unsigned long> PointIndex;     /*!< \brief Vector with all points index in the FFD FFDBox. */
+  vector<su2double> cartesianCoord[3];  /*!< \brief Vector with all the cartesian coordinates in the FFD FFDBox. */
+  vector<su2double> parametricCoord[3]; /*!< \brief Vector with all the parametrics coordinates in the FFD FFDBox. */
+  vector<unsigned short> markerIndex;   /*!< \brief Vector with all markers in the FFD FFDBox. */
+  vector<unsigned long> vertexIndex;    /*!< \brief Vector with all vertex index in the FFD FFDBox. */
+  vector<unsigned long> pointIndex;     /*!< \brief Vector with all points index in the FFD FFDBox. */
   unsigned long nSurfacePoint;          /*!< \brief Number of surfaces in the FFD FFDBox. */
-  vector<string> ParentFFDBox;          /*!< \brief Vector with all the parent FFD FFDBox. */
-  vector<string> ChildFFDBox;           /*!< \brief Vector with all the child FFD FFDBox. */
-  vector<unsigned short> Fix_IPlane;    /*!< \brief Fix FFD I plane. */
-  vector<unsigned short> Fix_JPlane;    /*!< \brief Fix FFD J plane. */
-  vector<unsigned short> Fix_KPlane;    /*!< \brief Fix FFD K plane. */
+  vector<string> parentFFDBox;          /*!< \brief Vector with all the parent FFD FFDBox. */
+  vector<string> childFFDBox;           /*!< \brief Vector with all the child FFD FFDBox. */
+  vector<unsigned short> fixIPlane;     /*!< \brief Fix FFD I plane. */
+  vector<unsigned short> fixJPlane;     /*!< \brief Fix FFD J plane. */
+  vector<unsigned short> fixKPlane;     /*!< \brief Fix FFD K plane. */
 
-  CFreeFormBlending** BlendingFunction;
+  CFreeFormBlending** blendingFunction;
 
  public:
   /*!
@@ -87,7 +87,7 @@ class CFreeFormDefBox : public CGridMovement {
    * \param[in] val_mDegree - Degree of the FFDBox in the j direction.
    * \param[in] val_nDegree - Degree of the FFDBox in the k direction.
    */
-  CFreeFormDefBox(const unsigned short Degree[], unsigned short BSplineOrder[], unsigned short kind_blending);
+  CFreeFormDefBox(const unsigned short degree[], unsigned short bSplineOrder[], unsigned short kindBlending);
 
   /*!
    * \brief Destructor of the class.
@@ -96,209 +96,209 @@ class CFreeFormDefBox : public CGridMovement {
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
-   * \param[in] val_plane - Index of the plane to fix.
+   * \param[in] plane - Index of the plane to fix.
    */
-  inline void Set_Fix_IPlane(unsigned short val_plane) { Fix_IPlane.push_back(val_plane); }
+  inline void SetFixIPlane(unsigned short plane) { fixIPlane.push_back(plane); }
+
+  /*!
+   * \brief Define the I planes to to fix in a FFD box.
+   * \param[in] plane - Index of the plane to fix.
+   */
+  inline void SetFixJPlane(unsigned short plane) { fixJPlane.push_back(plane); }
+
+  /*!
+   * \brief Define the I planes to to fix in a FFD box.
+   * \param[in] plane - Index of the plane to fix.
+   */
+  inline void SetFixKPlane(unsigned short plane) { fixKPlane.push_back(plane); }
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
    * \param[in] val_plane - Index of the plane to fix.
    */
-  inline void Set_Fix_JPlane(unsigned short val_plane) { Fix_JPlane.push_back(val_plane); }
+  inline unsigned short GetFixIPlane(unsigned short index) { return fixIPlane[index]; }
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
    * \param[in] val_plane - Index of the plane to fix.
    */
-  inline void Set_Fix_KPlane(unsigned short val_plane) { Fix_KPlane.push_back(val_plane); }
+  inline unsigned short GetFixJPlane(unsigned short index) { return fixJPlane[index]; }
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
    * \param[in] val_plane - Index of the plane to fix.
    */
-  inline unsigned short Get_Fix_IPlane(unsigned short val_index) { return Fix_IPlane[val_index]; }
+  inline unsigned short GetFixKPlane(unsigned short index) { return fixKPlane[index]; }
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
    * \param[in] val_plane - Index of the plane to fix.
    */
-  inline unsigned short Get_Fix_JPlane(unsigned short val_index) { return Fix_JPlane[val_index]; }
+  inline unsigned short GetNFixIPlane(void) const { return fixIPlane.size(); }
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
    * \param[in] val_plane - Index of the plane to fix.
    */
-  inline unsigned short Get_Fix_KPlane(unsigned short val_index) { return Fix_KPlane[val_index]; }
+  inline unsigned short GetNFixJPlane(void) const { return fixJPlane.size(); }
 
   /*!
    * \brief Define the I planes to to fix in a FFD box.
    * \param[in] val_plane - Index of the plane to fix.
    */
-  inline unsigned short Get_nFix_IPlane(void) const { return Fix_IPlane.size(); }
-
-  /*!
-   * \brief Define the I planes to to fix in a FFD box.
-   * \param[in] val_plane - Index of the plane to fix.
-   */
-  inline unsigned short Get_nFix_JPlane(void) const { return Fix_JPlane.size(); }
-
-  /*!
-   * \brief Define the I planes to to fix in a FFD box.
-   * \param[in] val_plane - Index of the plane to fix.
-   */
-  inline unsigned short Get_nFix_KPlane(void) const { return Fix_KPlane.size(); }
+  inline unsigned short GetNFixKPlane(void) const { return fixKPlane.size(); }
 
   /*!
    * \brief Add to the vector of markers a new marker.
-   * \param[in] val_iMarker - New marker inside the FFD box.
+   * \param[in] iMarker - New marker inside the FFD box.
    */
-  inline void Set_MarkerIndex(unsigned short val_iMarker) { MarkerIndex.push_back(val_iMarker); }
+  inline void SetMarkerIndex(unsigned short iMarker) { markerIndex.push_back(iMarker); }
 
   /*!
    * \brief Add to the vector of vertices a new vertex.
-   * \param[in] val_iVertex - New vertex inside the FFD box.
+   * \param[in] iVertex - New vertex inside the FFD box.
    */
-  inline void Set_VertexIndex(unsigned long val_iVertex) { VertexIndex.push_back(val_iVertex); }
+  inline void SetVertexIndex(unsigned long iVertex) { vertexIndex.push_back(iVertex); }
 
   /*!
    * \brief Add to the vector of points a new point.
-   * \param[in] val_iPoint - New point inside the FFD box.
+   * \param[in] iPoint - New point inside the FFD box.
    */
-  inline void Set_PointIndex(unsigned long val_iPoint) { PointIndex.push_back(val_iPoint); }
+  inline void SetPointIndex(unsigned long iPoint) { pointIndex.push_back(iPoint); }
 
   /*!
    * \brief Add to the vector of cartesian coordinates a new coordinate.
-   * \param[in] val_coord - New coordinate inside the FFD box.
+   * \param[in] coord - New coordinate inside the FFD box.
    */
-  inline void Set_CartesianCoord(su2double* val_coord) {
-    CartesianCoord[0].push_back(val_coord[0]);
-    CartesianCoord[1].push_back(val_coord[1]);
-    CartesianCoord[2].push_back(val_coord[2]);
+  inline void SetCartesianCoord(su2double* coord) {
+    cartesianCoord[0].push_back(coord[0]);
+    cartesianCoord[1].push_back(coord[1]);
+    cartesianCoord[2].push_back(coord[2]);
   }
 
   /*!
    * \brief Adds to the vector of cartesian coordinates.
-   * \param[in] val_coord - New coord inside FFD box.
-   * \param[in] val_iSurfacePoints - Surface points of FFD box.
+   * \param[in] coord - New coord inside FFD box.
+   * \param[in] iSurfacePoints - Surface points of FFD box.
    */
-  inline void Set_CartesianCoord(const su2double* val_coord, unsigned long val_iSurfacePoints) {
-    CartesianCoord[0][val_iSurfacePoints] = val_coord[0];
-    CartesianCoord[1][val_iSurfacePoints] = val_coord[1];
-    CartesianCoord[2][val_iSurfacePoints] = val_coord[2];
+  inline void SetCartesianCoord(const su2double* coord, unsigned long iSurfacePoints) {
+    cartesianCoord[0][iSurfacePoints] = coord[0];
+    cartesianCoord[1][iSurfacePoints] = coord[1];
+    cartesianCoord[2][iSurfacePoints] = coord[2];
   }
 
   /*!
    * \brief Add to the vector of parametric coordinates a new coordinate.
-   * \param[in] val_coord - New coordinate inside the FFD box.
+   * \param[in] coord - New coordinate inside the FFD box.
    */
-  inline void Set_ParametricCoord(su2double* val_coord) {
-    ParametricCoord[0].push_back(val_coord[0]);
-    ParametricCoord[1].push_back(val_coord[1]);
-    ParametricCoord[2].push_back(val_coord[2]);
+  inline void SetParametricCoord(su2double* coord) {
+    parametricCoord[0].push_back(coord[0]);
+    parametricCoord[1].push_back(coord[1]);
+    parametricCoord[2].push_back(coord[2]);
   }
 
   /*!
    * \brief Add to the vector of parent FFDBoxes a new FFD FFDBox.
-   * \param[in] val_iParentFFDBox - New parent FFDBox in the vector.
+   * \param[in] iParentFFDBox - New parent FFDBox in the vector.
    */
-  inline void SetParentFFDBox(string val_iParentFFDBox) { ParentFFDBox.push_back(val_iParentFFDBox); }
+  inline void SetParentFFDBox(string iParentFFDBox) { parentFFDBox.push_back(iParentFFDBox); }
 
   /*!
    * \brief Add to the vector of child FFDBoxes a new FFD FFDBox.
-   * \param[in] val_iChildFFDBox - New child FFDBox in the vector.
+   * \param[in] iChildFFDBox - New child FFDBox in the vector.
    */
-  inline void SetChildFFDBox(string val_iChildFFDBox) { ChildFFDBox.push_back(val_iChildFFDBox); }
+  inline void SetChildFFDBox(string iChildFFDBox) { childFFDBox.push_back(iChildFFDBox); }
 
   /*!
    * \brief Adds to the set of Parametric coordinates.
-   * \param[in] val_coord - New coord inside FFD box.
-   * \param[in] val_iSurfacePoints - Surface points of FFD box.
+   * \param[in] coord - New coord inside FFD box.
+   * \param[in] iSurfacePoints - Surface points of FFD box.
    */
-  inline void Set_ParametricCoord(const su2double* val_coord, unsigned long val_iSurfacePoints) {
-    ParametricCoord[0][val_iSurfacePoints] = val_coord[0];
-    ParametricCoord[1][val_iSurfacePoints] = val_coord[1];
-    ParametricCoord[2][val_iSurfacePoints] = val_coord[2];
+  inline void SetParametricCoord(const su2double* coord, unsigned long iSurfacePoints) {
+    parametricCoord[0][iSurfacePoints] = coord[0];
+    parametricCoord[1][iSurfacePoints] = coord[1];
+    parametricCoord[2][iSurfacePoints] = coord[2];
   }
 
   /*!
    * \brief Get index of the marker.
-   * \param[in] val_iSurfacePoints - Surface points of FFD box.
+   * \param[in] iSurfacePoints - Surface points of FFD box.
    */
-  inline unsigned short Get_MarkerIndex(unsigned long val_iSurfacePoints) { return MarkerIndex[val_iSurfacePoints]; }
+  inline unsigned short GetMarkerIndex(unsigned long iSurfacePoints) { return markerIndex[iSurfacePoints]; }
 
   /*!
    * \brief Get index of the marker.
    * \param[in] Get_VertexIndex - Surface points of FFD box.
    */
-  inline unsigned long Get_VertexIndex(unsigned long val_iSurfacePoints) { return VertexIndex[val_iSurfacePoints]; }
+  inline unsigned long GetVertexIndex(unsigned long iSurfacePoints) { return vertexIndex[iSurfacePoints]; }
 
   /*!
    * \brief Get index of the point.
    * \param[in] Get_VertexIndex - Surface points of FFD box.
    */
-  inline unsigned long Get_PointIndex(unsigned long val_iSurfacePoints) { return PointIndex[val_iSurfacePoints]; }
+  inline unsigned long GetPointIndex(unsigned long iSurfacePoints) { return pointIndex[iSurfacePoints]; }
 
   /*!
    * \brief Get Cartesian coordinates.
    * \param[in] Get_VertexIndex - Surface points of FFD box.
    */
-  inline su2double* Get_CartesianCoord(unsigned long val_iSurfacePoints) {
-    cart_coord_[0] = CartesianCoord[0][val_iSurfacePoints];
-    cart_coord_[1] = CartesianCoord[1][val_iSurfacePoints];
-    cart_coord_[2] = CartesianCoord[2][val_iSurfacePoints];
-    return cart_coord_;
+  inline su2double* GetCartesianCoord(unsigned long iSurfacePoints) {
+    cartCoordBuf[0] = cartesianCoord[0][iSurfacePoints];
+    cartCoordBuf[1] = cartesianCoord[1][iSurfacePoints];
+    cartCoordBuf[2] = cartesianCoord[2][iSurfacePoints];
+    return cartCoordBuf;
   }
 
   /*!
    * \brief Get parametric coordinates.
    * \param[in] Get_VertexIndex - Surface points of FFD box.
    */
-  inline su2double* Get_ParametricCoord(unsigned long val_iSurfacePoints) {
-    ParamCoord_[0] = ParametricCoord[0][val_iSurfacePoints];
-    ParamCoord_[1] = ParametricCoord[1][val_iSurfacePoints];
-    ParamCoord_[2] = ParametricCoord[2][val_iSurfacePoints];
-    return ParamCoord_;
+  inline su2double* GetParametricCoord(unsigned long iSurfacePoints) {
+    paramCoordBuf[0] = parametricCoord[0][iSurfacePoints];
+    paramCoordBuf[1] = parametricCoord[1][iSurfacePoints];
+    paramCoordBuf[2] = parametricCoord[2][iSurfacePoints];
+    return paramCoordBuf;
   }
 
   /*!
    * \brief Get number of surface points.
    */
-  inline unsigned long GetnSurfacePoint(void) const { return PointIndex.size(); }
+  inline unsigned long GetnSurfacePoint(void) const { return pointIndex.size(); }
 
   /*!
    * \brief Get number of parent FFD boxes.
    */
-  inline unsigned short GetnParentFFDBox(void) const { return ParentFFDBox.size(); }
+  inline unsigned short GetnParentFFDBox(void) const { return parentFFDBox.size(); }
 
   /*!
    * \brief Get number of child FFD boxes.
    */
-  inline unsigned short GetnChildFFDBox(void) const { return ChildFFDBox.size(); }
+  inline unsigned short GetnChildFFDBox(void) const { return childFFDBox.size(); }
 
   /*!
    * \brief Get tag of parent FFD box.
-   * \param[in] val_ParentFFDBox - idex of parent FFD box.
+   * \param[in] valParentFFDBox - idex of parent FFD box.
    */
-  inline string GetParentFFDBoxTag(unsigned short val_ParentFFDBox) { return ParentFFDBox[val_ParentFFDBox]; }
+  inline string GetParentFFDBoxTag(unsigned short valParentFFDBox) { return parentFFDBox[valParentFFDBox]; }
 
   /*!
    * \brief Get tag of child FFD box.
-   * \param[in] val_ChildFFDBox - index of child FFD box.
+   * \param[in] valChildFFDBox - index of child FFD box.
    */
-  inline string GetChildFFDBoxTag(unsigned short val_ChildFFDBox) { return ChildFFDBox[val_ChildFFDBox]; }
+  inline string GetChildFFDBoxTag(unsigned short valChildFFDBox) { return childFFDBox[valChildFFDBox]; }
 
   /*!
    * \brief Change the the position of the corners of the unitary FFDBox,
    *        and find the position of the control points for the FFDBox
-   * \param[in] FFDBox - Original FFDBox where we want to compute the control points.
+   * \param[in] ffdBox - Original FFDBox where we want to compute the control points.
    */
-  void SetSupportCPChange(CFreeFormDefBox* FFDBox);
+  void SetSupportCPChange(CFreeFormDefBox* ffdBox);
 
   /*!
    * \brief Set the number of corner points.
-   * \param[in] val_ncornerpoints - Number of corner points.
+   * \param[in] ncornerpoints - Number of corner points.
    */
-  inline void SetnCornerPoints(unsigned short val_ncornerpoints) { nCornerPoints = val_ncornerpoints; }
+  inline void SetnCornerPoints(unsigned short ncornerpoints) { nCornerPoints = ncornerpoints; }
 
   /*!
    * \brief Get the number of corner points.
@@ -331,150 +331,148 @@ class CFreeFormDefBox : public CGridMovement {
 
   /*!
    * \brief Set the coordinates of the corner points.
-   * \param[in] val_coord - Coordinates of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] val_icornerpoints - Index of the corner point.
+   * \param[in] coord - Coordinates of the corner point with index <i>val_icornerpoints</i>.
+   * \param[in] icornerpoints - Index of the corner point.
    */
-  inline void SetCoordCornerPoints(const su2double* val_coord, unsigned short val_icornerpoints) {
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) Coord_Corner_Points[val_icornerpoints][iDim] = val_coord[iDim];
+  inline void SetCoordCornerPoints(const su2double* coord, unsigned short icornerpoints) {
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) coordCornerPoints[icornerpoints][iDim] = coord[iDim];
   }
 
   /*!
    * \overload
-   * \param[in] val_xcoord - X coordinate of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] val_ycoord - Y coordinate of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] val_zcoord - Z coordinate of the corner point with index <i>val_icornerpoints</i>.
-   * \param[in] val_icornerpoints - Index of the corner point.
+   * \param[in] xcoord - X coordinate of the corner point with index <i>val_icornerpoints</i>.
+   * \param[in] ycoord - Y coordinate of the corner point with index <i>val_icornerpoints</i>.
+   * \param[in] zcoord - Z coordinate of the corner point with index <i>val_icornerpoints</i>.
+   * \param[in] icornerpoints - Index of the corner point.
    */
-  inline void SetCoordCornerPoints(su2double val_xcoord, su2double val_ycoord, su2double val_zcoord,
-                                   unsigned short val_icornerpoints) {
-    Coord_Corner_Points[val_icornerpoints][0] = val_xcoord;
-    Coord_Corner_Points[val_icornerpoints][1] = val_ycoord;
-    Coord_Corner_Points[val_icornerpoints][2] = val_zcoord;
+  inline void SetCoordCornerPoints(su2double xcoord, su2double ycoord, su2double zcoord, unsigned short icornerpoints) {
+    coordCornerPoints[icornerpoints][0] = xcoord;
+    coordCornerPoints[icornerpoints][1] = ycoord;
+    coordCornerPoints[icornerpoints][2] = zcoord;
   }
 
   /*!
    * \brief Set the coordinates of the control points.
-   * \param[in] val_coord - Coordinates of the control point.
+   * \param[in] coord - Coordinates of the control point.
    * \param[in] iDegree - Index of the FFDBox, i direction.
    * \param[in] jDegree - Index of the FFDBox, j direction.
    * \param[in] kDegree - Index of the FFDBox, k direction.
    */
-  inline void SetCoordControlPoints(const su2double* val_coord, unsigned short iDegree, unsigned short jDegree,
+  inline void SetCoordControlPoints(const su2double* coord, unsigned short iDegree, unsigned short jDegree,
                                     unsigned short kDegree) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      Coord_Control_Points[iDegree][jDegree][kDegree][iDim] = val_coord[iDim];
+      coordControlPoints[iDegree][jDegree][kDegree][iDim] = coord[iDim];
     }
   }
 
   /*!
    * \brief Set the coordinates of the control points.
-   * \param[in] val_coord - Coordinates of the control point.
+   * \param[in] coord - Coordinates of the control point.
    * \param[in] iDegree - Index of the FFDBox, i direction.
    * \param[in] jDegree - Index of the FFDBox, j direction.
    * \param[in] kDegree - Index of the FFDBox, k direction.
    */
-  inline void SetCoordControlPoints_Copy(const su2double* val_coord, unsigned short iDegree, unsigned short jDegree,
-                                         unsigned short kDegree) {
+  inline void SetCoordControlPointsCopy(const su2double* coord, unsigned short iDegree, unsigned short jDegree,
+                                        unsigned short kDegree) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      Coord_Control_Points_Copy[iDegree][jDegree][kDegree][iDim] = val_coord[iDim];
+      coordControlPointsCopy[iDegree][jDegree][kDegree][iDim] = coord[iDim];
     }
   }
 
   /*!
    * \brief Set the coordinates of the control points.
-   * \param[in] val_coord - Coordinates of the control point.
+   * \param[in] coord - Coordinates of the control point.
    * \param[in] iDegree - Index of the FFDBox, i direction.
    * \param[in] jDegree - Index of the FFDBox, j direction.
    * \param[in] kDegree - Index of the FFDBox, k direction.
    */
-  inline void SetParCoordControlPoints(const su2double* val_coord, unsigned short iDegree, unsigned short jDegree,
+  inline void SetParCoordControlPoints(const su2double* coord, unsigned short iDegree, unsigned short jDegree,
                                        unsigned short kDegree) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      ParCoord_Control_Points[iDegree][jDegree][kDegree][iDim] = val_coord[iDim];
+      parCoordControlPoints[iDegree][jDegree][kDegree][iDim] = coord[iDim];
   }
 
   /*!
    * \brief Get the coordinates of the corner points.
-   * \param[in] val_dim - Index of the coordinate (x, y, z).
-   * \param[in] val_icornerpoints - Index of the corner point.
+   * \param[in] dim - Index of the coordinate (x, y, z).
+   * \param[in] icornerpoints - Index of the corner point.
    * \return Coordinate <i>val_dim</i> of the corner point <i>val_icornerpoints</i>.
    */
-  inline su2double GetCoordCornerPoints(unsigned short val_dim, unsigned short val_icornerpoints) const {
-    return Coord_Corner_Points[val_icornerpoints][val_dim];
+  inline su2double GetCoordCornerPoints(unsigned short dim, unsigned short icornerpoints) const {
+    return coordCornerPoints[icornerpoints][dim];
   }
 
   /*!
    * \brief Get the coordinates of the corner points.
-   * \param[in] val_icornerpoints - Index of the corner point.
+   * \param[in] icornerpoints - Index of the corner point.
    * \return Pointer to the coordinate vector of the corner point <i>val_icornerpoints</i>.
    */
-  inline su2double* GetCoordCornerPoints(unsigned short val_icornerpoints) const {
-    return Coord_Corner_Points[val_icornerpoints];
+  inline su2double* GetCoordCornerPoints(unsigned short icornerpoints) const {
+    return coordCornerPoints[icornerpoints];
   }
 
   /*!
    * \brief Get the coordinates of the control point.
-   * \param[in] val_iindex - Value of the local i index of the control point.
-   * \param[in] val_jindex - Value of the local j index of the control point.
-   * \param[in] val_kindex - Value of the local k index of the control point.
+   * \param[in] iindex - Value of the local i index of the control point.
+   * \param[in] jindex - Value of the local j index of the control point.
+   * \param[in] kindex - Value of the local k index of the control point.
    * \return Pointer to the coordinate vector of the control point with local index (i, j, k).
    */
-  inline su2double* GetCoordControlPoints(unsigned short val_iindex, unsigned short val_jindex,
-                                          unsigned short val_kindex) const {
-    return Coord_Control_Points[val_iindex][val_jindex][val_kindex];
+  inline su2double* GetCoordControlPoints(unsigned short iindex, unsigned short jindex, unsigned short kindex) const {
+    return coordControlPoints[iindex][jindex][kindex];
   }
 
   /*!
    * \brief Get the parametric coordinates of the control point.
-   * \param[in] val_iindex - Value of the local i index of the control point.
-   * \param[in] val_jindex - Value of the local j index of the control point.
-   * \param[in] val_kindex - Value of the local k index of the control point.
+   * \param[in] iindex - Value of the local i index of the control point.
+   * \param[in] jindex - Value of the local j index of the control point.
+   * \param[in] kindex - Value of the local k index of the control point.
    * \return Pointer to the coordinate vector of the control point with local index (i, j, k).
    */
-  inline su2double* GetParCoordControlPoints(unsigned short val_iindex, unsigned short val_jindex,
-                                             unsigned short val_kindex) const {
-    return ParCoord_Control_Points[val_iindex][val_jindex][val_kindex];
+  inline su2double* GetParCoordControlPoints(unsigned short iindex, unsigned short jindex,
+                                             unsigned short kindex) const {
+    return parCoordControlPoints[iindex][jindex][kindex];
   }
 
   /*!
    * \brief Set the control points in a parallelepiped (hexahedron).
    */
-  void SetControlPoints_Parallelepiped(void);
+  void SetControlPointsParallelepiped(void);
 
   /*!
    * \brief Set the control points of the final chuck in a unitary hexahedron free form.
-   * \param[in] FFDBox - Original FFDBox where we want to compute the control points.
+   * \param[in] ffdBox - Original FFDBox where we want to compute the control points.
    */
-  void SetSupportCP(CFreeFormDefBox* FFDBox);
+  void SetSupportCP(CFreeFormDefBox* ffdBox);
 
   /*!
    * \brief Set the new value of the coordinates of the control points.
-   * \param[in] val_index - Local index (i, j, k) of the control point.
+   * \param[in] index - Local index (i, j, k) of the control point.
    * \param[in] movement - Movement of the control point.
    */
-  inline void SetControlPoints(const unsigned short* val_index, const su2double* movement) {
+  inline void SetControlPoints(const unsigned short* index, const su2double* movement) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      Coord_Control_Points[val_index[0]][val_index[1]][val_index[2]][iDim] += movement[iDim];
+      coordControlPoints[index[0]][index[1]][index[2]][iDim] += movement[iDim];
   }
 
   /*!
    * \brief Set the original value of the control points.
    */
   inline void SetOriginalControlPoints() {
-    for (unsigned short iDegree = 0; iDegree <= lDegree_Copy; iDegree++)
-      for (unsigned short jDegree = 0; jDegree <= mDegree_Copy; jDegree++)
-        for (unsigned short kDegree = 0; kDegree <= nDegree_Copy; kDegree++)
+    for (unsigned short iDegree = 0; iDegree <= lDegreeCopy; iDegree++)
+      for (unsigned short jDegree = 0; jDegree <= mDegreeCopy; jDegree++)
+        for (unsigned short kDegree = 0; kDegree <= nDegreeCopy; kDegree++)
           for (unsigned short iDim = 0; iDim < nDim; iDim++)
-            Coord_Control_Points[iDegree][jDegree][kDegree][iDim] =
-                Coord_Control_Points_Copy[iDegree][jDegree][kDegree][iDim];
+            coordControlPoints[iDegree][jDegree][kDegree][iDim] =
+                coordControlPointsCopy[iDegree][jDegree][kDegree][iDim];
 
-    lDegree = lDegree_Copy;
-    mDegree = mDegree_Copy;
-    nDegree = nDegree_Copy;
-    lOrder = lOrder_Copy;
-    mOrder = mOrder_Copy;
-    nOrder = nOrder_Copy;
-    nControlPoints = nControlPoints_Copy;
+    lDegree = lDegreeCopy;
+    mDegree = mDegreeCopy;
+    nDegree = nDegreeCopy;
+    lOrder = lOrderCopy;
+    mOrder = mOrderCopy;
+    nOrder = nOrderCopy;
+    nControlPoints = nControlPointsCopy;
   }
 
   /*!
@@ -502,57 +500,57 @@ class CFreeFormDefBox : public CGridMovement {
    * \brief Set Cylindrical to Cartesians_ControlPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCyl2Cart_ControlPoints(CConfig* config);
+  void SetCyl2CartControlPoints(CConfig* config);
 
   /*!
    * \brief Set Cartesians to Cylindrical ControlPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCart2Cyl_ControlPoints(CConfig* config);
+  void SetCart2CylControlPoints(CConfig* config);
 
   /*!
    * \brief Set Cylindrical to Cartesians_CornerPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCyl2Cart_CornerPoints(CConfig* config);
+  void SetCyl2CartCornerPoints(CConfig* config);
 
   /*!
    * \brief Set Cartesians to Cylindrical CornerPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCart2Cyl_CornerPoints(CConfig* config);
+  void SetCart2CylCornerPoints(CConfig* config);
 
   /*!
    * \brief Set Spherical to Cartesians ControlPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSphe2Cart_ControlPoints(CConfig* config);
+  void SetSphe2CartControlPoints(CConfig* config);
 
   /*!
    * \brief SetCartesians to Spherical ControlPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCart2Sphe_ControlPoints(CConfig* config);
+  void SetCart2SpheControlPoints(CConfig* config);
 
   /*!
    * \brief Set Spherical to Cartesians_CornerPoints.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSphe2Cart_CornerPoints(CConfig* config);
+  void SetSphe2CartCornerPoints(CConfig* config);
 
   /*!
    * \brief Set Cartesians to Spherical Corner Points.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCart2Sphe_CornerPoints(CConfig* config);
+  void SetCart2SpheCornerPoints(CConfig* config);
 
   /*!
    * \brief Set the cartesian coords of a point in R^3 and convert them to the parametric coords of
    *        our parametrization of a paralellepiped.
-   * \param[in] cart_coord - Cartesian coordinates of a point.
+   * \param[in] cartCoord - Cartesian coordinates of a point.
    * \return Pointer to the parametric coordinates of a point.
    */
-  su2double* GetParametricCoord_Analytical(const su2double* cart_coord);
+  su2double* GetParametricCoordAnalytical(const su2double* cartCoord);
 
   /*!
    * \brief Iterative strategy for computing the parametric coordinates.
@@ -562,8 +560,7 @@ class CFreeFormDefBox : public CGridMovement {
    * \param[in] it_max - Maximal number of iterations.
    * \return Parametric coordinates of the point.
    */
-  su2double* GetParametricCoord_Iterative(unsigned long iPoint, su2double* xyz, const su2double* guess,
-                                          CConfig* config);
+  su2double* GetParametricCoordIterative(unsigned long iPoint, su2double* xyz, const su2double* guess, CConfig* config);
 
   /*!
    * \brief Compute the cross product.
@@ -591,10 +588,10 @@ class CFreeFormDefBox : public CGridMovement {
   /*!
    * \brief Here we take the parametric coords of a point in the box and we convert them to the
    *        physical cartesian coords by plugging the ParamCoords on the Bezier parameterization of our box.
-   * \param[in] ParamCoord - Parametric coordinates of a point.
+   * \param[in] paramCoord - Parametric coordinates of a point.
    * \return Pointer to the cartesian coordinates of a point.
    */
-  su2double* EvalCartesianCoord(su2double* ParamCoord) const;
+  su2double* EvalCartesianCoord(su2double* paramCoord) const;
 
   /*!
    * \brief Get the order in the l direction of the FFD FFDBox.
@@ -618,8 +615,8 @@ class CFreeFormDefBox : public CGridMovement {
    * \brief Get the order in the l direction of the FFD FFDBox.
    * \return Order in the l direction of the FFD FFDBox.
    */
-  inline void SetlOrder(unsigned short val_lOrder) {
-    lOrder = val_lOrder;
+  inline void SetlOrder(unsigned short valLOrder) {
+    lOrder = valLOrder;
     lDegree = lOrder - 1;
   }
 
@@ -627,8 +624,8 @@ class CFreeFormDefBox : public CGridMovement {
    * \brief Get the order in the m direction of the FFD FFDBox.
    * \return Order in the m direction of the FFD FFDBox.
    */
-  inline void SetmOrder(unsigned short val_mOrder) {
-    mOrder = val_mOrder;
+  inline void SetmOrder(unsigned short valMOrder) {
+    mOrder = valMOrder;
     mDegree = mOrder - 1;
   }
 
@@ -636,8 +633,8 @@ class CFreeFormDefBox : public CGridMovement {
    * \brief Get the order in the n direction of the FFD FFDBox.
    * \return Order in the n direction of the FFD FFDBox.
    */
-  inline void SetnOrder(unsigned short val_nOrder) {
-    nOrder = val_nOrder;
+  inline void SetnOrder(unsigned short valNOrder) {
+    nOrder = valNOrder;
     nDegree = nOrder - 1;
   }
 
@@ -658,12 +655,12 @@ class CFreeFormDefBox : public CGridMovement {
 
   /*!
    * \brief The routine computes the gradient of F(u, v, w) = ||X(u, v, w)-(x, y, z)||^2  evaluated at (u, v, w).
-   * \param[in] val_coord - Parametric coordiates of the target point.
+   * \param[in] coord - Parametric coordiates of the target point.
    * \param[in] xyz - Cartesians coordinates of the point.
    * \param[in] analytical - Compute the analytical gradient.
    * \return Value of the analytical gradient.
    */
-  su2double* GetFFDGradient(su2double* val_coord, su2double* xyz);
+  su2double* GetFFDGradient(su2double* coord, su2double* xyz);
 
   /*!
    * \brief The routine that computes the Hessian of F(u, v, w) = ||X(u, v, w)-(x, y, z)||^2 evaluated at (u, v, w)
@@ -671,19 +668,19 @@ class CFreeFormDefBox : public CGridMovement {
    *        Output: Hessian F (u, v, w).
    * \param[in] uvw - Current value of the parametrics coordinates.
    * \param[in] xyz - Cartesians coordinates of the target point to compose the functional.
-   * \param[in] val_Hessian - Value of the hessian.
+   * \param[in] valHessian - Value of the hessian.
    */
-  void GetFFDHessian(su2double* uvw, su2double* xyz, su2double** val_Hessian);
+  void GetFFDHessian(su2double* uvw, su2double* xyz, su2double** valHessian);
 
   /*!
    * \brief An auxiliary routine to help us compute the gradient of F(u, v, w) = ||X(u, v, w)-(x, y, z)||^2 =
    *        (Sum_ijk^lmn P1_ijk Bi Bj Bk -x)^2+(Sum_ijk^lmn P2_ijk Bi Bj Bk -y)^2+(Sum_ijk^lmn P3_ijk Bi Bj Bk -z)^2
    *        Input: val_t, val_diff (to identify the index of the Bernstein polynomail we differentiate), the i, j, k ,
    * l, m, n E.G.: val_diff=2 => we differentiate w.r.t. w  (val_diff=0,1, or 2) Output: d [B_i^l*B_j^m *B_k^n] / d
-   * val_diff (val_u, val_v, val_w). \param[in] uvw - __________. \param[in] val_diff - __________. \param[in] ijk -
+   * val_diff (val_u, val_v, val_w). \param[in] uvw - __________. \param[in] diff - __________. \param[in] ijk -
    * __________. \param[in] lmn - Degree of the FFD box. \return __________.
    */
-  su2double GetDerivative1(su2double* uvw, unsigned short val_diff, unsigned short* ijk, unsigned short* lmn) const;
+  su2double GetDerivative1(su2double* uvw, unsigned short diff, unsigned short* ijk, unsigned short* lmn) const;
 
   /*!
    * \brief An auxiliary routine to help us compute the gradient of F(u, v, w) = ||X(u, v, w)-(x, y, z)||^2 =
@@ -701,14 +698,14 @@ class CFreeFormDefBox : public CGridMovement {
    *        (Sum_ijk^lmn P1_ijk Bi Bj Bk -x)^2+(Sum_ijk^lmn P2_ijk Bi Bj Bk -y)+(Sum_ijk^lmn P3_ijk Bi Bj Bk -z)
    * \param[in] uvw - Parametric coordiates of the point.
    * \param[in] dim - Value of the coordinate to be differentiate.
-   * \param[in] diff_this - Diferentiation with respect this coordinate.
+   * \param[in] diffThis - Diferentiation with respect this coordinate.
    * \param[in] lmn - Degree of the FFD box.
    * \return Sum_{i, j, k}^{l, m, n} [one of them with -1,
    *        depending on diff_this=0,1 or 2] P_{ijk}[dim] * (B_i^l[u] B_j^m[v] B_k^n[w])--one of them diffrentiated;
    *        which? diff_thiss will tell us ; E.G.: dim=2, diff_this=1 => we use the third coordinate of the control
    *        points, and derivate de v-Bersntein polynomial (use m-1 when summing!!).
    */
-  su2double GetDerivative3(su2double* uvw, unsigned short dim, unsigned short diff_this, unsigned short* lmn) const;
+  su2double GetDerivative3(su2double* uvw, unsigned short dim, unsigned short diffThis, unsigned short* lmn) const;
 
   /*!
    * \brief An auxiliary routine to help us compute the Hessian of F(u, v, w) = ||X(u, v, w)-(x, y, z)||^2 =
@@ -716,11 +713,11 @@ class CFreeFormDefBox : public CGridMovement {
    *        Input: val_t, val_diff, val_diff2 (to identify the index of the Bernstein polynomials we differentiate), the
    * i, j, k , l, m, n E.G.: val_diff=1, val_diff2=2  =>  we differentiate w.r.t. v and w  (val_diff=0,1, or 2) E.G.:
    * val_diff=0, val_diff2=0 => we differentiate w.r.t. u two times Output: [d [B_i^l*B_j^m *B_k^n]/d val_diff *d
-   * [B_i^l*B_j^m *B_k^n]/d val_diff2] (val_u, val_v, val_w) . \param[in] uvw - __________. \param[in] val_diff -
-   * __________. \param[in] val_diff2 - __________. \param[in] ijk - __________. \param[in] lmn - Degree of the FFD box.
+   * [B_i^l*B_j^m *B_k^n]/d val_diff2] (val_u, val_v, val_w) . \param[in] uvw - __________. \param[in] diff -
+   * __________. \param[in] diff2 - __________. \param[in] ijk - __________. \param[in] lmn - Degree of the FFD box.
    * \return __________.
    */
-  su2double GetDerivative4(su2double* uvw, unsigned short val_diff, unsigned short val_diff2, unsigned short* ijk,
+  su2double GetDerivative4(su2double* uvw, unsigned short diff, unsigned short diff2, unsigned short* ijk,
                            unsigned short* lmn) const;
 
   /*!
@@ -734,12 +731,12 @@ class CFreeFormDefBox : public CGridMovement {
    *        polynomial (use m-1 when summing!!).
    * \param[in] uvw - __________.
    * \param[in] dim - __________.
-   * \param[in] diff_this - __________.
-   * \param[in] diff_this_also - __________.
+   * \param[in] diffThis - __________.
+   * \param[in] diffThisAlso - __________.
    * \param[in] lmn - Degree of the FFD box.
    * \return __________.
    */
-  su2double GetDerivative5(su2double* uvw, unsigned short dim, unsigned short diff_this, unsigned short diff_this_also,
+  su2double GetDerivative5(su2double* uvw, unsigned short dim, unsigned short diffThis, unsigned short diffThisAlso,
                            unsigned short* lmn) const;
 
   /*!
@@ -754,25 +751,25 @@ class CFreeFormDefBox : public CGridMovement {
 
   /*!
    * \brief Set the tag that identify a FFDBox.
-   * \param[in] val_tag - value of the tag.
+   * \param[in] valTag - value of the tag.
    */
-  inline void SetTag(string val_tag) { Tag = val_tag; }
+  inline void SetTag(string valTag) { tag = valTag; }
 
   /*!
    * \brief Get the tag that identify a FFDBox.
    * \return Value of the tag that identigy the FFDBox.
    */
-  inline string GetTag() const { return Tag; }
+  inline string GetTag() const { return tag; }
 
   /*!
    * \brief Set the nested level of the FFDBox.
-   * \param[in] val_level - value of the level.
+   * \param[in] valLevel - value of the level.
    */
-  inline void SetLevel(unsigned short val_level) { Level = val_level; }
+  inline void SetLevel(unsigned short valLevel) { level = valLevel; }
 
   /*!
    * \brief Get the nested level of the FFDBox.
    * \return Value of the nested level of the the FFDBox.
    */
-  inline unsigned short GetLevel() const { return Level; }
+  inline unsigned short GetLevel() const { return level; }
 };

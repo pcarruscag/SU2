@@ -208,10 +208,10 @@ bool CFileWriter::WriteMPIString(const string &str, unsigned short processor){
 
 }
 
-bool CFileWriter::OpenMPIFile(string val_filename, bool append){
+bool CFileWriter::OpenMPIFile(string filename, bool append){
 
   /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
-  val_filename.append(fileExt);
+  filename.append(fileExt);
 
 #ifdef HAVE_MPI
   int ierr;
@@ -222,10 +222,10 @@ bool CFileWriter::OpenMPIFile(string val_filename, bool append){
   if (append) {
     /*--- The file is created if it does not exist yet, for example for the first zone written to a file of its
      own, and the writing starts at its end. ---*/
-    ierr = MPI_File_open(SU2_MPI::GetComm(), val_filename.c_str(), MPI_MODE_CREATE|MPI_MODE_WRONLY, MPI_INFO_NULL,
+    ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(), MPI_MODE_CREATE|MPI_MODE_WRONLY, MPI_INFO_NULL,
                          &fhw);
     if (ierr != MPI_SUCCESS) {
-      SU2_MPI::Error(string("Unable to open file ") + val_filename, CURRENT_FUNCTION);
+      SU2_MPI::Error(string("Unable to open file ") + filename, CURRENT_FUNCTION);
     }
     MPI_Offset fileEnd;
     MPI_File_get_size(fhw, &fileEnd);
@@ -242,14 +242,14 @@ bool CFileWriter::OpenMPIFile(string val_filename, bool append){
    to write a fresh output file, so we delete any existing files and create
    a new one. ---*/
 
-  ierr = MPI_File_open(SU2_MPI::GetComm(), val_filename.c_str(),
+  ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(),
                        MPI_MODE_CREATE|MPI_MODE_EXCL|MPI_MODE_WRONLY,
                        MPI_INFO_NULL, &fhw);
   if (ierr != MPI_SUCCESS)  {
     /*--- The file exists: the failed open gives no valid handle to close, the file is deleted and created again. ---*/
     if (rank == 0)
-      MPI_File_delete(val_filename.c_str(), MPI_INFO_NULL);
-    ierr = MPI_File_open(SU2_MPI::GetComm(), val_filename.c_str(),
+      MPI_File_delete(filename.c_str(), MPI_INFO_NULL);
+    ierr = MPI_File_open(SU2_MPI::GetComm(), filename.c_str(),
                          MPI_MODE_CREATE|MPI_MODE_EXCL|MPI_MODE_WRONLY,
                          MPI_INFO_NULL, &fhw);
   }
@@ -258,15 +258,15 @@ bool CFileWriter::OpenMPIFile(string val_filename, bool append){
 
   if (ierr) {
     SU2_MPI::Error(string("Unable to open file ") +
-                   val_filename, CURRENT_FUNCTION);
+                   filename, CURRENT_FUNCTION);
   }
 #else
-  fhw = fopen(val_filename.c_str(), append ? "ab" : "wb");
+  fhw = fopen(filename.c_str(), append ? "ab" : "wb");
   /*--- Error check for opening the file. ---*/
 
   if (!fhw) {
     SU2_MPI::Error(string("Unable to open file ") +
-                   val_filename, CURRENT_FUNCTION);
+                   filename, CURRENT_FUNCTION);
   }
 #endif
 
@@ -307,8 +307,8 @@ bool CFileWriter::CloseMPIFile(){
 
   /*--- Communicate the total file size for the restart ---*/
 
-  su2double my_fileSize = fileSize;
-  SU2_MPI::Allreduce(&my_fileSize, &fileSize, 1,
+  su2double myFileSize = fileSize;
+  SU2_MPI::Allreduce(&myFileSize, &fileSize, 1,
                      MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Compute and store the bandwidth ---*/

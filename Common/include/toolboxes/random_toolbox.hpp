@@ -37,7 +37,7 @@ namespace RandomToolbox {
  * \param[in] x Input value to hash.
  * \return Hashed 64-bit output.
  */
-static inline uint64_t splitmix64(uint64_t x) {
+static inline uint64_t Splitmix64(uint64_t x) {
   x += 0x9e3779b97f4a7c15ULL;                   // golden ratio offset
   x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;  // first mixing step
   x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;  // second mixing step
@@ -53,9 +53,9 @@ static inline uint64_t splitmix64(uint64_t x) {
  */
 inline uint64_t GetHash(unsigned long nodeIndex, unsigned short iDim, unsigned long timeIter) {
   uint64_t x = nodeIndex;
-  x ^= splitmix64(iDim);
-  x ^= splitmix64(timeIter);
-  return splitmix64(x);
+  x ^= Splitmix64(iDim);
+  x ^= Splitmix64(timeIter);
+  return Splitmix64(x);
 }
 
 /*!
@@ -136,32 +136,32 @@ inline T GetBesselZero(const T& x) {
 /*!
  * \brief Compute integral involving the product of three modified Bessel functions.
  *  Useful for scaling the smoothed stochastic source terms in Langevin equations.
- * \param[in] beta_x Argument in x-direction.
- * \param[in] beta_y Argument in y-direction.
- * \param[in] beta_z Argument in z-direction.
+ * \param[in] betaX Argument in x-direction.
+ * \param[in] betaY Argument in y-direction.
+ * \param[in] betaZ Argument in z-direction.
  * \return Value of the integral.
  */
 template <class T>
-inline T GetBesselIntegral(const T& beta_x, const T& beta_y, const T& beta_z) {
-  const T A = 1 + 2 * (beta_x + beta_y + beta_z);
-  const T Bx = 2 * beta_x;
-  const T By = 2 * beta_y;
-  const T Bz = 2 * beta_z;
+inline T GetBesselIntegral(const T& betaX, const T& betaY, const T& betaZ) {
+  const T a = 1 + 2 * (betaX + betaY + betaZ);
+  const T bx = 2 * betaX;
+  const T by = 2 * betaY;
+  const T bz = 2 * betaZ;
 
-  const int N = 4000;
-  const T t_max = 20.0;
-  const T dt = t_max / N;
+  const int n = 4000;
+  const T tMax = 20.0;
+  const T dt = tMax / n;
 
   T sum = T(0.0);
 
-  for (int i = 1; i <= N; i++) {
+  for (int i = 1; i <= n; i++) {
     T t = i * dt;
 
-    T lin = log(t) - A * t + GetBesselZero(T(Bx * t)) + GetBesselZero(T(By * t)) + GetBesselZero(T(Bz * t));
+    T lin = log(t) - a * t + GetBesselZero(T(bx * t)) + GetBesselZero(T(by * t)) + GetBesselZero(T(bz * t));
 
     T integrand = exp(lin);
 
-    T weight = (i == N) ? 0.5 : 1.0;
+    T weight = (i == n) ? 0.5 : 1.0;
     sum += integrand * weight;
   }
 

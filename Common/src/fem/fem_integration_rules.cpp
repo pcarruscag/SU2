@@ -45,25 +45,25 @@ void CFEMStandardElementBase::IntegrationPointsLine() {
 void CFEMStandardElementBase::IntegrationPointsQuadrilateral() {
   /*--- The 2D quadrature rule is a tensor product of the 1D Gauss-Legendre
         quadrature rule. First determine the number of integration points in 1D,
-        which is stored in M, and determine them.                    ---*/
-  unsigned short M = orderExact / 2 + 1;
+        which is stored in m, and determine them.                    ---*/
+  unsigned short m = orderExact / 2 + 1;
 
-  vector<su2double> GLPoints(M), GLWeights(M);
-  GaussLegendrePoints1D(GLPoints, GLWeights);
+  vector<su2double> glPoints(m), glWeights(m);
+  GaussLegendrePoints1D(glPoints, glWeights);
 
   /*--- Allocate the memory for the integration points
         and weights and determine them.                ---*/
-  nIntegration = M * M;
+  nIntegration = m * m;
   rIntegration.resize(nIntegration);
   sIntegration.resize(nIntegration);
   wIntegration.resize(nIntegration);
 
   unsigned int ii = 0;
-  for (unsigned short j = 0; j < M; ++j) {
-    for (unsigned short i = 0; i < M; ++i, ++ii) {
-      rIntegration[ii] = GLPoints[i];
-      sIntegration[ii] = GLPoints[j];
-      wIntegration[ii] = GLWeights[i] * GLWeights[j];
+  for (unsigned short j = 0; j < m; ++j) {
+    for (unsigned short i = 0; i < m; ++i, ++ii) {
+      rIntegration[ii] = glPoints[i];
+      sIntegration[ii] = glPoints[j];
+      wIntegration[ii] = glWeights[i] * glWeights[j];
     }
   }
 }
@@ -71,12 +71,12 @@ void CFEMStandardElementBase::IntegrationPointsQuadrilateral() {
 void CFEMStandardElementBase::IntegrationPointsPrism() {
   /*--- The 3D quadrature rule for a prism is a tensor product of the 1D Gauss-Legendre
         quadrature rule with the triangle quadrature rule. Determine the number of
-        integration points in 1D, which is stored in M, and the actual integration
+        integration points in 1D, which is stored in m, and the actual integration
         1D integration points. ---*/
-  unsigned short M = orderExact / 2 + 1;
+  unsigned short m = orderExact / 2 + 1;
 
-  vector<su2double> GLPoints(M), GLWeights(M);
-  GaussLegendrePoints1D(GLPoints, GLWeights);
+  vector<su2double> glPoints(m), glWeights(m);
+  GaussLegendrePoints1D(glPoints, glWeights);
 
   /*--- Also determine the integration rule for a triangle. ---*/
   IntegrationPointsTriangle();
@@ -88,19 +88,19 @@ void CFEMStandardElementBase::IntegrationPointsPrism() {
 
   /*--- Allocate the memory for the integration points and weights
         of the prism and determine them.                ---*/
-  nIntegration = M * nIntTriangle;
+  nIntegration = m * nIntTriangle;
   rIntegration.resize(nIntegration);
   sIntegration.resize(nIntegration);
   tIntegration.resize(nIntegration);
   wIntegration.resize(nIntegration);
 
   unsigned int ii = 0;
-  for (unsigned short k = 0; k < M; ++k) {
+  for (unsigned short k = 0; k < m; ++k) {
     for (unsigned short j = 0; j < nIntTriangle; ++j, ++ii) {
       rIntegration[ii] = rTriangle[j];
       sIntegration[ii] = sTriangle[j];
-      tIntegration[ii] = GLPoints[k];
-      wIntegration[ii] = wTriangle[j] * GLWeights[k];
+      tIntegration[ii] = glPoints[k];
+      wIntegration[ii] = wTriangle[j] * glWeights[k];
     }
   }
 }
@@ -108,28 +108,28 @@ void CFEMStandardElementBase::IntegrationPointsPrism() {
 void CFEMStandardElementBase::IntegrationPointsHexahedron() {
   /*--- The 3D quadrature rule is a tensor product of the 1D Gauss-Legendre
         quadrature rule. Determine the number of integration points in 1D, which
-        is stored in M, and the actual integration 1D integration points. ---*/
-  unsigned short M = orderExact / 2 + 1;
+        is stored in m, and the actual integration 1D integration points. ---*/
+  unsigned short m = orderExact / 2 + 1;
 
-  vector<su2double> GLPoints(M), GLWeights(M);
-  GaussLegendrePoints1D(GLPoints, GLWeights);
+  vector<su2double> glPoints(m), glWeights(m);
+  GaussLegendrePoints1D(glPoints, glWeights);
 
   /*--- Allocate the memory for the integration points and weights
         of the hexahedron and determine them.                ---*/
-  nIntegration = M * M * M;
+  nIntegration = m * m * m;
   rIntegration.resize(nIntegration);
   sIntegration.resize(nIntegration);
   tIntegration.resize(nIntegration);
   wIntegration.resize(nIntegration);
 
   unsigned int ii = 0;
-  for (unsigned short k = 0; k < M; ++k) {
-    for (unsigned short j = 0; j < M; ++j) {
-      for (unsigned short i = 0; i < M; ++i, ++ii) {
-        rIntegration[ii] = GLPoints[i];
-        sIntegration[ii] = GLPoints[j];
-        tIntegration[ii] = GLPoints[k];
-        wIntegration[ii] = GLWeights[i] * GLWeights[j] * GLWeights[k];
+  for (unsigned short k = 0; k < m; ++k) {
+    for (unsigned short j = 0; j < m; ++j) {
+      for (unsigned short i = 0; i < m; ++i, ++ii) {
+        rIntegration[ii] = glPoints[i];
+        sIntegration[ii] = glPoints[j];
+        tIntegration[ii] = glPoints[k];
+        wIntegration[ii] = glWeights[i] * glWeights[j] * glWeights[k];
       }
     }
   }
@@ -10266,36 +10266,36 @@ void CFEMStandardElementBase::IntegrationPointsPyramid() {
         used to account for the transformation from the pyramid to the
         hexahedron. The determinant of the Jacobian of this transformation
         is 0.25*(1-t)^2, which explains the alpha = 2 in the Gauss-Jacobi.
-        Determine the number of integration points in 1D, which is stored in M,
+        Determine the number of integration points in 1D, which is stored in m,
         and the actual integration 1D integration points. ---*/
-  unsigned short M = orderExact / 2 + 1;
+  unsigned short m = orderExact / 2 + 1;
 
-  vector<su2double> GLPoints(M), GLWeights(M);
-  GaussLegendrePoints1D(GLPoints, GLWeights);
+  vector<su2double> glPoints(m), glWeights(m);
+  GaussLegendrePoints1D(glPoints, glWeights);
 
-  vector<passivedouble> GJPoints(M), GJWeights(M);
-  CGaussJacobiQuadrature GaussJacobi;
-  GaussJacobi.GetQuadraturePoints(2.0, 0.0, -1.0, 1.0, GJPoints, GJWeights);
+  vector<passivedouble> gjPoints(m), gjWeights(m);
+  CGaussJacobiQuadrature gaussJacobi;
+  gaussJacobi.GetQuadraturePoints(2.0, 0.0, -1.0, 1.0, gjPoints, gjWeights);
 
   /*--- Allocate the memory for the integration points and weights
         of the pyramid and determine them.                ---*/
-  nIntegration = M * M * M;
+  nIntegration = m * m * m;
   rIntegration.resize(nIntegration);
   sIntegration.resize(nIntegration);
   tIntegration.resize(nIntegration);
   wIntegration.resize(nIntegration);
 
   unsigned int ii = 0;
-  for (unsigned short k = 0; k < M; ++k) {
-    for (unsigned short j = 0; j < M; ++j) {
-      for (unsigned short i = 0; i < M; ++i, ++ii) {
-        const su2double xi = GLPoints[i];
-        const su2double eta = GLPoints[j];
-        const su2double zeta = GJPoints[k];
+  for (unsigned short k = 0; k < m; ++k) {
+    for (unsigned short j = 0; j < m; ++j) {
+      for (unsigned short i = 0; i < m; ++i, ++ii) {
+        const su2double xi = glPoints[i];
+        const su2double eta = glPoints[j];
+        const su2double zeta = gjPoints[k];
         rIntegration[ii] = 0.5 * (1.0 - zeta) * xi;
         sIntegration[ii] = 0.5 * (1.0 - zeta) * eta;
         tIntegration[ii] = zeta;
-        wIntegration[ii] = 0.25 * GLWeights[i] * GLWeights[j] * GJWeights[k];
+        wIntegration[ii] = 0.25 * glWeights[i] * glWeights[j] * gjWeights[k];
       }
     }
   }

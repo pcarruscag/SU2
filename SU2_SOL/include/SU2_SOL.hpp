@@ -36,7 +36,7 @@
 #include "../../Common/include/geometry/CPhysicalGeometry.hpp"
 #include "../../Common/include/CConfig.hpp"
 
-void WriteFiles(CConfig* config, CGeometry* geometry, CSolver** solver_container, COutput* output,
-                unsigned long TimeIter);
+void WriteFiles(CConfig* config, CGeometry* geometry, CSolver** solverContainer, COutput* output,
+                unsigned long timeIter);
 
 using namespace std;

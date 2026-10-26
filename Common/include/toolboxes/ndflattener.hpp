@@ -212,9 +212,9 @@ class NdFlattener;
  *  Introducing this was necessary because MPICH's Allgatherv behaved unexpectedly if there
  *  is only one MPI rank (seemingly ignoring displs[0] != 0).
  */
-static inline void SU2_MPI_Allgatherv_safe(const void* sendbuf, int sendcount, SU2_MPI::Datatype sendtype,
-                                           void* recvbuf, const int* recvcounts, const int* displs,
-                                           SU2_MPI::Datatype recvtype, SU2_MPI::Comm comm) {
+static inline void SU2MPIAllgathervSafe(const void* sendbuf, int sendcount, SU2_MPI::Datatype sendtype, void* recvbuf,
+                                        const int* recvcounts, const int* displs, SU2_MPI::Datatype recvtype,
+                                        SU2_MPI::Comm comm) {
   if (SU2_MPI::GetSize() == 1) {
     SU2_MPI::CopyData(sendbuf, recvbuf, sendcount, sendtype, displs[0]);
   } else {
@@ -229,29 +229,29 @@ static inline void SU2_MPI_Allgatherv_safe(const void* sendbuf, int sendcount, S
  * - To communicate su2double data, just call Nd_MPI_Environment().
  * - To communicate unsigned long data, call Nd_MPI_Environment(MPI_UNSIGNED_LONG).
  */
-struct Nd_MPI_Environment {
+struct NdMPIEnvironment {
   using MPI_Allgather_t = decltype(&(SU2_MPI::Allgather));
   using MPI_Allgatherv_t = decltype(&(SU2_MPI::Allgatherv));
   using MPI_Datatype_t = typename SU2_MPI::Datatype;
   using MPI_Communicator_t = typename SU2_MPI::Comm;
 
-  const MPI_Datatype_t mpi_data;
-  const MPI_Datatype_t mpi_index;
+  const MPI_Datatype_t mpiData;
+  const MPI_Datatype_t mpiIndex;
   MPI_Communicator_t comm;
-  MPI_Allgather_t MPI_Allgather_fun;
-  MPI_Allgatherv_t MPI_Allgatherv_fun;
+  MPI_Allgather_t mpiAllgatherFun;
+  MPI_Allgatherv_t mpiAllgathervFun;
   const int rank;
   const int size;
 
-  Nd_MPI_Environment(MPI_Datatype_t mpi_data = MPI_DOUBLE, MPI_Datatype_t mpi_index = MPI_UNSIGNED_LONG,
-                     MPI_Communicator_t comm = SU2_MPI::GetComm(),
-                     MPI_Allgather_t MPI_Allgather_fun = &(SU2_MPI::Allgather),
-                     MPI_Allgatherv_t MPI_Allgatherv_fun = &(SU2_MPI_Allgatherv_safe))
-      : mpi_data(mpi_data),
-        mpi_index(mpi_index),
+  NdMPIEnvironment(MPI_Datatype_t valMpiData = MPI_DOUBLE, MPI_Datatype_t valMpiIndex = MPI_UNSIGNED_LONG,
+                   MPI_Communicator_t comm = SU2_MPI::GetComm(),
+                   MPI_Allgather_t valMpiAllgatherFun = &(SU2_MPI::Allgather),
+                   MPI_Allgatherv_t valMpiAllgathervFun = &(SU2MPIAllgathervSafe))
+      : mpiData(valMpiData),
+        mpiIndex(valMpiIndex),
         comm(comm),
-        MPI_Allgather_fun(MPI_Allgather_fun),
-        MPI_Allgatherv_fun(MPI_Allgatherv_fun),
+        mpiAllgatherFun(valMpiAllgatherFun),
+        mpiAllgathervFun(valMpiAllgathervFun),
         rank(SU2_MPI::GetRank()),
         size(SU2_MPI::GetSize()) {}
 };
@@ -274,7 +274,7 @@ namespace helpers {
  * \details IndexAccumulator provides the operator[] method.
  */
 template <size_t N_, typename Nd_t_, bool Check>
-class IndexAccumulator_Base {
+class IndexAccumulatorBase {
  public:
   static constexpr size_t N = N_;
   using Nd_t = Nd_t_;
@@ -282,14 +282,14 @@ class IndexAccumulator_Base {
 
   /*! \brief Return exclusive upper bound for next index.
    */
-  Index_t size() const { return size_; }
+  Index_t size() const { return upperBound; }
 
  protected:
-  Nd_t& nd;             /*!< \brief The accessed NdFlattener. */
-  const Index_t offset; /*!< \brief Index in the currently accessed layer. */
-  const Index_t size_;  /*!< \brief Exclusive upper bound for the next index. */
+  Nd_t& nd;                 /*!< \brief The accessed NdFlattener. */
+  const Index_t offset;     /*!< \brief Index in the currently accessed layer. */
+  const Index_t upperBound; /*!< \brief Exclusive upper bound for the next index. */
 
-  IndexAccumulator_Base(Nd_t& nd, Index_t offset, Index_t size) : nd(nd), offset(offset), size_(size) {}
+  IndexAccumulatorBase(Nd_t& nd, Index_t offset, Index_t size) : nd(nd), offset(offset), upperBound(size) {}
 
   FORCEINLINE void CheckBound(Index_t i) const {
     assert(i < size());
@@ -300,9 +300,9 @@ class IndexAccumulator_Base {
 };
 
 template <size_t N_, typename Nd_t_, bool Check = false>
-class IndexAccumulator : public IndexAccumulator_Base<N_, Nd_t_, Check> {
+class IndexAccumulator : public IndexAccumulatorBase<N_, Nd_t_, Check> {
  public:
-  using Base = IndexAccumulator_Base<N_, Nd_t_, Check>;
+  using Base = IndexAccumulatorBase<N_, Nd_t_, Check>;
   static constexpr size_t N = N_;
   using Nd_t = Nd_t_;
   using Index_t = typename Nd_t::Index_t;
@@ -327,25 +327,25 @@ class IndexAccumulator : public IndexAccumulator_Base<N_, Nd_t_, Check> {
    */
   LookupType operator[](Index_t i) {
     CheckBound(i);
-    const Index_t new_offset = nd.GetIndices()[offset + i];
-    const Index_t new_size = nd.GetIndices()[offset + i + 1] - new_offset;
-    return LookupType(nd, new_offset, new_size);
+    const Index_t newOffset = nd.GetIndices()[offset + i];
+    const Index_t newSize = nd.GetIndices()[offset + i + 1] - newOffset;
+    return LookupType(nd, newOffset, newSize);
   }
   /*! \brief Read one more index, const version.
    * \param[in] i - Index.
    */
   LookupType_const operator[](Index_t i) const {
     CheckBound(i);
-    const Index_t new_offset = nd.GetIndices()[offset + i];
-    const Index_t new_size = nd.GetIndices()[offset + i + 1] - new_offset;
-    return LookupType_const(nd, new_offset, new_size);
+    const Index_t newOffset = nd.GetIndices()[offset + i];
+    const Index_t newSize = nd.GetIndices()[offset + i + 1] - newOffset;
+    return LookupType_const(nd, newOffset, newSize);
   }
 };
 
 template <typename Nd_t_, bool Check>
-class IndexAccumulator<1, Nd_t_, Check> : public IndexAccumulator_Base<1, Nd_t_, Check> {
+class IndexAccumulator<1, Nd_t_, Check> : public IndexAccumulatorBase<1, Nd_t_, Check> {
  public:
-  using Base = IndexAccumulator_Base<1, Nd_t_, Check>;
+  using Base = IndexAccumulatorBase<1, Nd_t_, Check>;
   static constexpr size_t N = 1;
   using Nd_t = Nd_t_;
   using Index_t = typename Nd_t::Index_t;
@@ -448,7 +448,7 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * Like this: [[1, 2], [10, 20, 30]]
    */
   friend std::ostream& operator<<(std::ostream& output, NdFlattener const& nd) {
-    nd.toPythonString_fromto(output, 0, nd.size());
+    nd.ToPythonStringFromto(output, 0, nd.size());
     return output;
   }
 
@@ -461,10 +461,10 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * \param[in] from - Beginning of the representation in the indices array.
    * \param[in] to - Ending of the representation in the indices array.
    */
-  void toPythonString_fromto(std::ostream& output, Index_t from, Index_t to) const {
+  void ToPythonStringFromto(std::ostream& output, Index_t from, Index_t to) const {
     output << "[";
     for (Index_t i = from; i < to;) {
-      Base::toPythonString_fromto(output, indices[i], indices[i + 1]);
+      Base::ToPythonStringFromto(output, indices[i], indices[i + 1]);
       if (++i < to) output << ", ";
     }
     output << "]";
@@ -482,7 +482,7 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    */
   template <class... ARGS>
   NdFlattener(ARGS const&... args) {
-    initialize_or_refresh(args...);
+    InitializeOrRefresh(args...);
   }
 
   /*! \brief Initialize or refresh the NdFlattener.
@@ -493,33 +493,33 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * recollected under the assumption that the indices arrays did not change.
    */
   template <class... ARGS>
-  void initialize_or_refresh(ARGS const&... args) {
-    if (initialized()) {
-      refresh(args...);
+  void InitializeOrRefresh(ARGS const&... args) {
+    if (Initialized()) {
+      Refresh(args...);
     } else {
-      initialize(args...);
+      Initialize(args...);
     }
   }
 
   /*! \brief Initialization status of the NdFlattener.
    * \returns true if the NdFlattener has been initialized
    */
-  bool initialized() { return nNodes > 0; }
+  bool Initialized() { return nNodes > 0; }
 
  protected:
   /*! \brief Allocate the indices array after \a nNodes has been determined.
    */
-  void allocate() {
+  void Allocate() {
     indices.resize(nNodes + 1);
     indices[0] = 0;
-    Base::allocate();
+    Base::Allocate();
   }
 
   /*! \brief Set \a iNode to 0 in all layers.
    */
-  void reset_iNode() {
+  void ResetINode() {
     iNode = 0;
-    Base::reset_iNode();
+    Base::ResetINode();
   }
 
   /*=== Construct from 'recursive function' ===*/
@@ -532,10 +532,10 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * \param f - the 'recursive function'
    */
   template <class f_type>
-  void initialize(f_type f) {
-    count_f(f);
-    allocate();
-    set_f(f, false);
+  void Initialize(f_type f) {
+    CountF(f);
+    Allocate();
+    SetF(f, false);
   }
 
   /*! \brief Refresh the data according to the 'recursive function'
@@ -549,9 +549,9 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * \tparam f_type - to allow for any type of the 'recursive function'
    */
   template <class f_type>
-  void refresh(f_type f) {
-    reset_iNode();
-    set_f(f, true);
+  void Refresh(f_type f) {
+    ResetINode();
+    SetF(f, true);
   }
 
  protected:
@@ -560,11 +560,11 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * \param f - the 'recursive function'
    */
   template <class f_type>
-  void count_f(f_type f) {
+  void CountF(f_type f) {
     Index_t nChild = f.first;
     for (Index_t iChild = 0; iChild < nChild; iChild++) {
       nNodes++;
-      Base::count_f(f.second(iChild));
+      Base::CountF(f.second(iChild));
     }
   }
 
@@ -576,10 +576,10 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * \tparam f_type - to allow for any type of the 'recursive function'
    */
   template <class f_type>
-  void set_f(f_type f, bool refresh) {
+  void SetF(f_type f, bool refresh) {
     Index_t nChild = f.first;
     for (Index_t iChild = 0; iChild < nChild; iChild++) {
-      Base::set_f(f.second(iChild), refresh);
+      Base::SetF(f.second(iChild), refresh);
       if (!refresh) {
         indices[iNode + 1] = indices[iNode] + f.second(iChild).first;
       } else {
@@ -598,27 +598,27 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    *
    * The new first index will encode the rank of the process. Data is exchanged in MPI::Allgatherv-style
    * collective communication.
-   * \param[in] mpi_env - The MPI environment used for communication.
-   * \param[in] local_version - The local NdFlattener structure with (K-1) indices.
+   * \param[in] mpiEnv - The MPI environment used for communication.
+   * \param[in] localVersion - The local NdFlattener structure with (K-1) indices.
    */
   template <typename MPI_Environment_type>
-  void initialize(MPI_Environment_type const& mpi_env, Base const& local_version) {
+  void Initialize(MPI_Environment_type const& mpiEnv, Base const& localVersion) {
     // [k][r] is number of all nodes in layer (k+1), rank r in the new structure
-    su2matrix<Index_t> Nodes_all(K, mpi_env.size);
+    su2matrix<Index_t> nodesAll(K, mpiEnv.size);
     // the first index decides on the rank, so there is exactly one node per rank
-    for (int r = 0; r < mpi_env.size; r++) {
-      nNodes += Nodes_all[K - 1][r] = 1;
+    for (int r = 0; r < mpiEnv.size; r++) {
+      nNodes += nodesAll[K - 1][r] = 1;
     }
-    // set the lower layers' nNodes and Nodes_all[k]
-    Base::count_g(mpi_env, Nodes_all, local_version);
+    // set the lower layers' nNodes and nodesAll[k]
+    Base::CountG(mpiEnv, nodesAll, localVersion);
 
-    allocate();
+    Allocate();
 
     indices[0] = 0;
-    for (int r = 0; r < mpi_env.size; r++) {
-      indices[r + 1] = indices[r] + Nodes_all[K - 2][r];
+    for (int r = 0; r < mpiEnv.size; r++) {
+      indices[r + 1] = indices[r] + nodesAll[K - 2][r];
     }
-    Base::set_g(mpi_env, Nodes_all, local_version);
+    Base::SetG(mpiEnv, nodesAll, localVersion);
   }
 
   /*! \brief Refresh the data by MPI collective communication.
@@ -627,66 +627,65 @@ class NdFlattener : public NdFlattener<K_ - 1, Data_t_, Index_t_> {
    * Now refresh the values with another collective communication. The subarray lengths
    * resulting from both collective communications must coincide, as the indices arrays
    * are not changed.
-   * \param[in] mpi_env - The MPI environment used for communication.
-   * \param[in] local_version - The local NdFlattener structure.
+   * \param[in] mpiEnv - The MPI environment used for communication.
+   * \param[in] localVersion - The local NdFlattener structure.
    */
   template <typename MPI_Environment_type>
-  void refresh(MPI_Environment_type const& mpi_env, Base const& local_version) {
-    su2matrix<Index_t> Nodes_all_0(1, mpi_env.size);
-    LowestLayer::count_g(mpi_env, Nodes_all_0, local_version);
-    LowestLayer::set_g(mpi_env, Nodes_all_0, local_version);
+  void Refresh(MPI_Environment_type const& mpiEnv, Base const& localVersion) {
+    su2matrix<Index_t> nodesAll0(1, mpiEnv.size);
+    LowestLayer::CountG(mpiEnv, nodesAll0, localVersion);
+    LowestLayer::SetG(mpiEnv, nodesAll0, localVersion);
   }
 
  protected:
   /*! \brief Count the distributed flatteners' numbers of nodes, and set nNodes.
    *
-   * \param[in] mpi_env - MPI environment for communication
-   * \param[out] Nodes_all - [k][r] is set to number of nodes in layer (k+1), rank r.
-   * \param[in] local_version - local instance to be send to the other processes
+   * \param[in] mpiEnv - MPI environment for communication
+   * \param[out] nodesAll - [k][r] is set to number of nodes in layer (k+1), rank r.
+   * \param[in] localVersion - local instance to be send to the other processes
    */
-  void count_g(Nd_MPI_Environment const& mpi_env, su2matrix<Index_t>& Nodes_all, CurrentLayer const& local_version) {
+  void CountG(NdMPIEnvironment const& mpiEnv, su2matrix<Index_t>& nodesAll, CurrentLayer const& localVersion) {
     nNodes = 0;
     // gather numbers of nodes in the current layer from all processes
-    mpi_env.MPI_Allgather_fun(&(local_version.nNodes), 1, mpi_env.mpi_index, Nodes_all[K - 1], 1, mpi_env.mpi_index,
-                              mpi_env.comm);
-    for (int r = 0; r < mpi_env.size; r++) {
-      nNodes += Nodes_all[K - 1][r];
+    mpiEnv.mpiAllgatherFun(&(localVersion.nNodes), 1, mpiEnv.mpiIndex, nodesAll[K - 1], 1, mpiEnv.mpiIndex,
+                           mpiEnv.comm);
+    for (int r = 0; r < mpiEnv.size; r++) {
+      nNodes += nodesAll[K - 1][r];
     }
-    Base::count_g(mpi_env, Nodes_all, local_version);
+    Base::CountG(mpiEnv, nodesAll, localVersion);
   }
 
   /*! \brief Gather the distributed flatteners' data and index arrays into the allocated arrays.
    *
-   * \param[in] mpi_env - MPI environment for communication
-   * \param[in] Nodes_all - [k][r] is the number of nodes in layer (k+1), rank r.
-   * \param[in] local_version - local instance to be sent to the other processes
+   * \param[in] mpiEnv - MPI environment for communication
+   * \param[in] nodesAll - [k][r] is the number of nodes in layer (k+1), rank r.
+   * \param[in] localVersion - local instance to be sent to the other processes
    */
-  void set_g(Nd_MPI_Environment const& mpi_env, su2matrix<Index_t> const& Nodes_all,
-             CurrentLayer const& local_version) {
-    std::vector<int> Nodes_all_K_as_int(mpi_env.size);
-    std::vector<int> Nodes_all_k_cumulated(mpi_env.size + 1);
+  void SetG(NdMPIEnvironment const& mpiEnv, su2matrix<Index_t> const& nodesAll, CurrentLayer const& localVersion) {
+    std::vector<int> nodesAllKAsInt(mpiEnv.size);
+    std::vector<int> nodesAllKCumulated(mpiEnv.size + 1);
     //< [r] is the number of nodes in the current layer, summed over all processes with rank below r, **plus one**.
     // Used as displacements in Allgatherv, as we do not want to transfer the initial zeros, but we want to transfer the
     // last element of indices, which is the local nNodes of the layer below. Note that MPI needs indices of type 'int'.
-    Nodes_all_k_cumulated[0] = 1;
-    for (int r = 0; r < mpi_env.size; r++) {
-      Nodes_all_k_cumulated[r + 1] = Nodes_all_k_cumulated[r] + Nodes_all[K - 1][r];
-      Nodes_all_K_as_int[r] = Nodes_all[K - 1][r];
+    nodesAllKCumulated[0] = 1;
+    for (int r = 0; r < mpiEnv.size; r++) {
+      nodesAllKCumulated[r + 1] = nodesAllKCumulated[r] + nodesAll[K - 1][r];
+      nodesAllKAsInt[r] = nodesAll[K - 1][r];
     }
-    mpi_env.MPI_Allgatherv_fun(local_version.indices.data() + 1, Nodes_all[K - 1][mpi_env.rank], mpi_env.mpi_index,
-                               indices.data(), Nodes_all_K_as_int.data(), Nodes_all_k_cumulated.data(),
-                               mpi_env.mpi_index, mpi_env.comm);
+    mpiEnv.mpiAllgathervFun(localVersion.indices.data() + 1, nodesAll[K - 1][mpiEnv.rank], mpiEnv.mpiIndex,
+                            indices.data(), nodesAllKAsInt.data(), nodesAllKCumulated.data(), mpiEnv.mpiIndex,
+                            mpiEnv.comm);
     // shift indices
-    for (int r = 1; r < mpi_env.size; r++) {
-      Index_t first_entry_to_be_shifted = Nodes_all_k_cumulated[r];
-      Index_t last_entry_to_be_shifted = Nodes_all_k_cumulated[r + 1] - 1;
-      Index_t shift = indices[first_entry_to_be_shifted - 1];
-      for (Index_t i = first_entry_to_be_shifted; i <= last_entry_to_be_shifted; i++) {
+    for (int r = 1; r < mpiEnv.size; r++) {
+      Index_t firstEntryToBeShifted = nodesAllKCumulated[r];
+      Index_t lastEntryToBeShifted = nodesAllKCumulated[r + 1] - 1;
+      Index_t shift = indices[firstEntryToBeShifted - 1];
+      for (Index_t i = firstEntryToBeShifted; i <= lastEntryToBeShifted; i++) {
         indices[i] += shift;
       }
     }
 
-    Base::set_g(mpi_env, Nodes_all, local_version);
+    Base::SetG(mpiEnv, nodesAll, localVersion);
   }
 
   /*== Data access ==*/
@@ -720,14 +719,14 @@ class NdFlattener<1, Data_t_, Index_t_> {
  private:
   Index_t nNodes = 0;
   Index_t iNode = 0;
-  std::vector<Data_t> data_;
+  std::vector<Data_t> dataVec;
 
   /*=== Outputting ===*/
  protected:
-  void toPythonString_fromto(std::ostream& output, Index_t from, Index_t to) const {
+  void ToPythonStringFromto(std::ostream& output, Index_t from, Index_t to) const {
     output << "[";
     for (Index_t i = from; i < to;) {
-      output << data_[i];
+      output << dataVec[i];
       if (++i < to) output << ", ";
     }
     output << "]";
@@ -738,19 +737,19 @@ class NdFlattener<1, Data_t_, Index_t_> {
 
   template <class... ARGS>
   NdFlattener(ARGS const&... args) {
-    initialize_or_refresh(args...);
+    InitializeOrRefresh(args...);
   }
 
   template <class... ARGS>
-  void initialize_or_refresh(ARGS const&... args) {
-    if (initialized()) {
-      refresh(args...);
+  void InitializeOrRefresh(ARGS const&... args) {
+    if (Initialized()) {
+      Refresh(args...);
     } else {
-      initialize(args...);
+      Initialize(args...);
     }
   }
 
-  bool initialized() { return nNodes > 0; }
+  bool Initialized() { return nNodes > 0; }
 
   // Functionality to initialize/refresh from a recursive function
   // could be desirable also for N=1, in order to gather from such
@@ -758,63 +757,61 @@ class NdFlattener<1, Data_t_, Index_t_> {
   // Gathering an NdFlattener with N=1 is not meaningful however.
 
   template <class f_type>
-  void initialize(f_type f) {
-    count_f(f);
-    allocate();
-    set_f(f, false);
+  void Initialize(f_type f) {
+    CountF(f);
+    Allocate();
+    SetF(f, false);
   }
 
   template <class f_type>
-  void refresh(f_type f) {
-    reset_iNode();
-    set_f(f, true);
+  void Refresh(f_type f) {
+    ResetINode();
+    SetF(f, true);
   }
 
  protected:
-  void allocate() { data_.resize(nNodes); }
+  void Allocate() { dataVec.resize(nNodes); }
 
-  void reset_iNode() { iNode = 0; }
+  void ResetINode() { iNode = 0; }
 
   /*=== Construct from 'recursive function' ===*/
  protected:
   template <typename f_type>
-  void count_f(f_type f) {
+  void CountF(f_type f) {
     nNodes += f.first;
   }
 
   template <typename f_type>
-  void set_f(f_type f, bool refresh) {
+  void SetF(f_type f, bool refresh) {
     Index_t nChild = f.first;
     for (Index_t iChild = 0; iChild < nChild; iChild++) {
-      data_[iNode] = f.second(iChild);
+      dataVec[iNode] = f.second(iChild);
       iNode++;
     }
   }
 
   /*=== Construct with Allgatherv ===*/
  protected:
-  void count_g(Nd_MPI_Environment const& mpi_env, su2matrix<Index_t>& Nodes_all, CurrentLayer const& local_version) {
+  void CountG(NdMPIEnvironment const& mpiEnv, su2matrix<Index_t>& nodesAll, CurrentLayer const& localVersion) {
     nNodes = 0;
     // gather numbers of nodes in the current layer from all processes
-    mpi_env.MPI_Allgather_fun(&(local_version.nNodes), 1, mpi_env.mpi_index, Nodes_all[0], 1, mpi_env.mpi_index,
-                              mpi_env.comm);
-    for (int r = 0; r < mpi_env.size; r++) {
-      nNodes += Nodes_all[0][r];
+    mpiEnv.mpiAllgatherFun(&(localVersion.nNodes), 1, mpiEnv.mpiIndex, nodesAll[0], 1, mpiEnv.mpiIndex, mpiEnv.comm);
+    for (int r = 0; r < mpiEnv.size; r++) {
+      nNodes += nodesAll[0][r];
     }
   }
 
-  void set_g(Nd_MPI_Environment const& mpi_env, su2matrix<Index_t> const& Nodes_all,
-             CurrentLayer const& local_version) {
-    std::vector<int> Nodes_all_0_as_int(mpi_env.size);
-    std::vector<int> Nodes_all_0_cumulated(mpi_env.size + 1);
-    Nodes_all_0_cumulated[0] = 0;
-    for (int r = 0; r < mpi_env.size; r++) {
-      Nodes_all_0_cumulated[r + 1] = Nodes_all_0_cumulated[r] + Nodes_all[0][r];
-      Nodes_all_0_as_int[r] = Nodes_all[0][r];
+  void SetG(NdMPIEnvironment const& mpiEnv, su2matrix<Index_t> const& nodesAll, CurrentLayer const& localVersion) {
+    std::vector<int> nodesAll0AsInt(mpiEnv.size);
+    std::vector<int> nodesAll0Cumulated(mpiEnv.size + 1);
+    nodesAll0Cumulated[0] = 0;
+    for (int r = 0; r < mpiEnv.size; r++) {
+      nodesAll0Cumulated[r + 1] = nodesAll0Cumulated[r] + nodesAll[0][r];
+      nodesAll0AsInt[r] = nodesAll[0][r];
     }
 
-    mpi_env.MPI_Allgatherv_fun(local_version.data_.data(), Nodes_all[0][mpi_env.rank], mpi_env.mpi_data, data_.data(),
-                               Nodes_all_0_as_int.data(), Nodes_all_0_cumulated.data(), mpi_env.mpi_data, mpi_env.comm);
+    mpiEnv.mpiAllgathervFun(localVersion.dataVec.data(), nodesAll[0][mpiEnv.rank], mpiEnv.mpiData, dataVec.data(),
+                            nodesAll0AsInt.data(), nodesAll0Cumulated.data(), mpiEnv.mpiData, mpiEnv.comm);
   }
 
   /*== Access to data ==*/
@@ -826,14 +823,14 @@ class NdFlattener<1, Data_t_, Index_t_> {
   }
   /*! \brief Data look-up, non-const version.
    */
-  Data_t& operator[](Index_t i0) { return data_[i0]; }
+  Data_t& operator[](Index_t i0) { return dataVec[i0]; }
   /*! \brief Data look-up, const version.
    */
-  const Data_t& operator[](Index_t i0) const { return data_[i0]; }
+  const Data_t& operator[](Index_t i0) const { return dataVec[i0]; }
 
-  Data_t* data() { return data_.data(); }
+  Data_t* data() { return dataVec.data(); }
 
-  const Data_t* data() const { return data_.data(); }
+  const Data_t* data() const { return dataVec.data(); }
 };
 
 /// @}

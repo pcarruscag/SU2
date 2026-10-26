@@ -36,41 +36,41 @@
  * \author G. Gori, Politecnico di Milano
  * \version 8.5.0 "Harrier"
  */
-class CUpwHLLC_Flow final : public CNumerics {
+class CUpwHLLCFlow final : public CNumerics {
 private:
-  bool implicit, dynamic_grid;
+  bool implicit, dynamicGrid;
   unsigned short iDim, jDim, iVar, jVar;
 
-  su2double *IntermediateState;
-  su2double *Velocity_i, *Velocity_j, *RoeVelocity;
+  su2double *intermediateState;
+  su2double *velocityI, *velocityJ, *roeVelocity;
 
-  su2double sq_vel_i, Density_i, Energy_i, SoundSpeed_i, Pressure_i, Enthalpy_i, ProjVelocity_i;
-  su2double sq_vel_j, Density_j, Energy_j, SoundSpeed_j, Pressure_j, Enthalpy_j, ProjVelocity_j;
+  su2double sqVelI, densityI, energyI, soundSpeedI, pressureI, enthalpyI, projVelocityI;
+  su2double sqVelJ, densityJ, energyJ, soundSpeedJ, pressureJ, enthalpyJ, projVelocityJ;
 
-  su2double sq_velRoe, RoeDensity, RoeEnthalpy, RoeSoundSpeed, RoeProjVelocity, ProjInterfaceVel;
+  su2double sqVelRoe, roeDensity, roeEnthalpy, roeSoundSpeed, roeProjVelocity, projInterfaceVel;
 
-  su2double sL, sR, sM, pStar, EStar, rhoSL, rhoSR, Rrho;
+  su2double sL, sR, sM, pStar, eStar, rhoSL, rhoSR, rrho;
 
-  su2double Omega, RHO, OmegaSM;
-  su2double *dSm_dU, *dPI_dU, *drhoStar_dU, *dpStar_dU, *dEStar_dU;
+  su2double omega, rho, omegaSM;
+  su2double *dSmDU, *dPIDU, *drhoStarDU, *dpStarDU, *dEStarDU;
 
-  su2double* Flux;        /*!< \brief The flux accross the face. */
-  su2double** Jacobian_i; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux;        /*!< \brief The flux accross the face. */
+  su2double** jacobianI; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwHLLC_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwHLLCFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwHLLC_Flow(void) override;
+  ~CUpwHLLCFlow(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.
@@ -88,42 +88,42 @@ public:
  * \author G. Gori, Politecnico di Milano
  * \version 8.5.0 "Harrier"
  */
-class CUpwGeneralHLLC_Flow final : public CNumerics {
+class CUpwGeneralHLLCFlow final : public CNumerics {
 private:
-  bool implicit, dynamic_grid;
+  bool implicit, dynamicGrid;
   unsigned short iDim, jDim, iVar, jVar;
 
-  su2double *IntermediateState;
-  su2double *Velocity_i, *Velocity_j, *RoeVelocity;
+  su2double *intermediateState;
+  su2double *velocityI, *velocityJ, *roeVelocity;
 
-  su2double sq_vel_i, Density_i, Energy_i, SoundSpeed_i, Pressure_i, Enthalpy_i, ProjVelocity_i, StaticEnthalpy_i, StaticEnergy_i;
-  su2double sq_vel_j, Density_j, Energy_j, SoundSpeed_j, Pressure_j, Enthalpy_j, ProjVelocity_j, StaticEnthalpy_j, StaticEnergy_j;
+  su2double sqVelI, densityI, energyI, soundSpeedI, pressureI, enthalpyI, projVelocityI, staticEnthalpyI, staticEnergyI;
+  su2double sqVelJ, densityJ, energyJ, soundSpeedJ, pressureJ, enthalpyJ, projVelocityJ, staticEnthalpyJ, staticEnergyJ;
 
-  su2double sq_velRoe, RoeDensity, RoeEnthalpy, RoeSoundSpeed, RoeProjVelocity, ProjInterfaceVel;
-  su2double Kappa_i, Kappa_j, Chi_i, Chi_j, RoeKappa, RoeChi, RoeKappaStaticEnthalpy;
+  su2double sqVelRoe, roeDensity, roeEnthalpy, roeSoundSpeed, roeProjVelocity, projInterfaceVel;
+  su2double kappaI, kappaJ, chiI, chiJ, roeKappa, roeChi, roeKappaStaticEnthalpy;
 
-  su2double sL, sR, sM, pStar, EStar, rhoSL, rhoSR, Rrho;
+  su2double sL, sR, sM, pStar, eStar, rhoSL, rhoSR, rrho;
 
-  su2double Omega, RHO, OmegaSM;
-  su2double *dSm_dU, *dPI_dU, *drhoStar_dU, *dpStar_dU, *dEStar_dU;
+  su2double omega, rho, omegaSM;
+  su2double *dSmDU, *dPIDU, *drhoStarDU, *dpStarDU, *dEStarDU;
 
-  su2double* Flux;        /*!< \brief The flux accross the face. */
-  su2double** Jacobian_i; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux;        /*!< \brief The flux accross the face. */
+  su2double** jacobianI; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwGeneralHLLC_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwGeneralHLLCFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwGeneralHLLC_Flow(void) override;
+  ~CUpwGeneralHLLCFlow(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.

@@ -31,20 +31,20 @@
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 #include "../../../include/solvers/CSolver.hpp"
 
-CDiscAdjFlowTractionInterface::CDiscAdjFlowTractionInterface(unsigned short val_nVar, unsigned short val_nConst,
-                                                             const CConfig *config, bool conservative_) :
-  CFlowTractionInterface(val_nVar, val_nConst, config, conservative_) {
-  InterfaceType = ENUM_TRANSFER::FLOW_TRACTION;
+CDiscAdjFlowTractionInterface::CDiscAdjFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
+                                                             const CConfig *config, bool valConservative) :
+  CFlowTractionInterface(valNVar, nConst, config, valConservative) {
+  interfaceType = EnumTransfer::FLOW_TRACTION;
 }
 
-void CDiscAdjFlowTractionInterface::GetPhysical_Constants(CSolver *flow_solution, CSolver *struct_solution,
-                                                          CGeometry *flow_geometry, CGeometry *struct_geometry,
-                                                          const CConfig *flow_config, const CConfig *struct_config){
+void CDiscAdjFlowTractionInterface::GetPhysicalConstants(CSolver *flowSolution, CSolver *structSolution,
+                                                          CGeometry *flowGeometry, CGeometry *structGeometry,
+                                                          const CConfig *flowConfig, const CConfig *structConfig){
 
-  Preprocess(flow_config, struct_config, struct_geometry, struct_solution);
+  Preprocess(flowConfig, structConfig, structGeometry, structSolution);
 
-  if (!conservative) ComputeVertexAreas(struct_config, struct_geometry, struct_solution);
+  if (!conservative) ComputeVertexAreas(structConfig, structGeometry, structSolution);
 
   /*--- No ramp applied ---*/
-  Physical_Constants[1] = 1.0;
+  physicalConstants[1] = 1.0;
 }

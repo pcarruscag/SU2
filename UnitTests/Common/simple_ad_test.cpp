@@ -31,7 +31,7 @@
 
 #include "../../Common/include/basic_types/datatype_structure.hpp"
 
-su2double func(const su2double& x) { return x * x * x; }
+su2double Func(const su2double& x) { return x * x * x; }
 
 /*---
  * This test case is based off of Tutorial 2 in the CoDiPack
@@ -45,7 +45,7 @@ TEST_CASE("Simple AD Test", "[AD tests]") {
   AD::StartRecording();
   AD::RegisterInput(x);
 
-  su2double y = func(x);
+  su2double y = Func(x);
 
   AD::RegisterOutput(y);
   AD::StopRecording();

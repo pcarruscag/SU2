@@ -38,7 +38,7 @@ public:
   /*!
    * \brief File extension
    */
-  const static string fileExt;
+  const static string FILE_EXT;
 
   /*!
    * \brief Construct a file writer using field names, dimension.
@@ -51,9 +51,9 @@ public:
 
   /*!
    * \brief Write sorted data to file in SU2 mesh file format
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    */
-  void WriteData(string val_filename) override ;
+  void WriteData(string filename) override ;
 
 };
 

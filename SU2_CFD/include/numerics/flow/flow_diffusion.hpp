@@ -41,33 +41,33 @@
  * \ingroup ViscDiscr
  * \author C. Pederson, A. Bueno, F. Palacios, T. Economon
  */
-class CAvgGrad_Base : public CNumerics {
+class CAvgGradBase : public CNumerics {
 protected:
   const unsigned short nPrimVar;          /*!< \brief The size of the primitive variable array used in the numerics class. */
-  const bool correct_gradient;            /*!< \brief Apply a correction to the gradient term */
+  const bool correctGradient;            /*!< \brief Apply a correction to the gradient term */
   bool implicit = false;                  /*!< \brief Implicit calculus. */
   su2double
-  heat_flux_vector[MAXNDIM] = {0.0},      /*!< \brief Flux of total energy due to molecular and turbulent diffusion */
-  *heat_flux_jac_i = nullptr,             /*!< \brief Jacobian of the molecular + turbulent heat flux vector, projected onto the normal vector. */
-  **tau_jacobian_i = nullptr;             /*!< \brief Jacobian of the viscous + turbulent stress tensor, projected onto the normal vector. */
-  su2double *Mean_PrimVar = nullptr;      /*!< \brief Mean primitive variables. */
+  heatFluxVector[MAXNDIM] = {0.0},      /*!< \brief Flux of total energy due to molecular and turbulent diffusion */
+  *heatFluxJacI = nullptr,             /*!< \brief Jacobian of the molecular + turbulent heat flux vector, projected onto the normal vector. */
+  **tauJacobianI = nullptr;             /*!< \brief Jacobian of the viscous + turbulent stress tensor, projected onto the normal vector. */
+  su2double *meanPrimVar = nullptr;      /*!< \brief Mean primitive variables. */
   const su2double
-  *PrimVar_i = nullptr,
-  *PrimVar_j = nullptr;                   /*!< \brief Primitives variables at point i and j. */
-  su2double **Mean_GradPrimVar = nullptr, /*!< \brief Mean value of the gradient. */
-  Mean_Laminar_Viscosity,                 /*!< \brief Mean value of the viscosity. */
-  Mean_Eddy_Viscosity,                    /*!< \brief Mean value of the eddy viscosity. */
-  Mean_Thermal_Conductivity,              /*!< \brief Mean value of the thermal conductivity. */
-  Mean_Cp,                                /*!< \brief Mean value of the specific heat capacity at constant pressure. */
-  Mean_turb_ke,                           /*!< \brief Mean value of the turbulent kinetic energy. */
-  Mean_TauWall,                           /*!< \brief Mean wall shear stress (wall functions). */
-  Mean_StochVar[3] = {0.0},               /*!< \brief Mean stochastic variables (Stochastic Backscatter Model). */
-  TauWall_i, TauWall_j,                   /*!< \brief Wall shear stress at point i and j (wall functions). */
-  dist_ij_2,                              /*!< \brief Length of the edge and face, squared */
-  Edge_Vector[MAXNDIM] = {0.0};           /*!< \brief Vector from point i to point j. */
+  *primVarI = nullptr,
+  *primVarJ = nullptr;                   /*!< \brief Primitives variables at point i and j. */
+  su2double **meanGradPrimVar = nullptr, /*!< \brief Mean value of the gradient. */
+  meanLaminarViscosity,                 /*!< \brief Mean value of the viscosity. */
+  meanEddyViscosity,                    /*!< \brief Mean value of the eddy viscosity. */
+  meanThermalConductivity,              /*!< \brief Mean value of the thermal conductivity. */
+  meanCp,                                /*!< \brief Mean value of the specific heat capacity at constant pressure. */
+  meanTurbKe,                           /*!< \brief Mean value of the turbulent kinetic energy. */
+  meanTauWall,                           /*!< \brief Mean wall shear stress (wall functions). */
+  meanStochVar[3] = {0.0},               /*!< \brief Mean stochastic variables (Stochastic Backscatter Model). */
+  tauWallI, tauWallJ,                   /*!< \brief Wall shear stress at point i and j (wall functions). */
+  distIj2,                              /*!< \brief Length of the edge and face, squared */
+  edgeVector[MAXNDIM] = {0.0};           /*!< \brief Vector from point i to point j. */
 
-  su2double** Jacobian_i = nullptr;       /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j = nullptr;       /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double** jacobianI = nullptr;       /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ = nullptr;       /*!< \brief The Jacobian w.r.t. point j after computation. */
 
   /*!
    * \brief Scale the stress tensor using a predefined wall stress.
@@ -75,11 +75,11 @@ protected:
    * This function requires that the stress tensor already be
    * computed using \ref GetStressTensor
    *
-   * \param[in] UnitNormal - Unit normal vector.
-   * \param[in] TauWall - The wall stress.
+   * \param[in] unitNormal - Unit normal vector.
+   * \param[in] tauWall - The wall stress.
    */
-  void AddTauWall(const su2double *UnitNormal,
-                  su2double TauWall);
+  void AddTauWall(const su2double *unitNormal,
+                  su2double tauWall);
 
   /**
    * \brief Calculate the Jacobian of the viscous + turbulent stress tensor
@@ -88,17 +88,17 @@ protected:
    * This Jacobian is projected onto the normal vector, so it is of dimension
    * [nDim][nVar]
    *
-   * \param[in] val_Mean_PrimVar - Mean value of the primitive variables.
-   * \param[in] val_laminar_viscosity - Value of the laminar viscosity.
-   * \param[in] val_eddy_viscosity - Value of the eddy viscosity.
-   * \param[in] val_dist_ij - Distance between the points.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
+   * \param[in] laminarViscosity - Value of the laminar viscosity.
+   * \param[in] eddyViscosity - Value of the eddy viscosity.
+   * \param[in] distIj - Distance between the points.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
    */
-  void SetTauJacobian(const su2double* val_Mean_PrimVar,
-                      su2double val_laminar_viscosity,
-                      su2double val_eddy_viscosity,
-                      su2double val_dist_ij,
-                      const su2double *val_normal);
+  void SetTauJacobian(const su2double* valMeanPrimVar,
+                      su2double laminarViscosity,
+                      su2double eddyViscosity,
+                      su2double distIj,
+                      const su2double *valNormal);
 
 
   /**
@@ -108,15 +108,15 @@ protected:
    * This Jacobian is projected onto the normal vector, so it is of dimension
    * [nDim][nVar]
    *
-   * \param[in] val_laminar_viscosity - Value of the laminar viscosity.
-   * \param[in] val_eddy_viscosity - Value of the eddy viscosity.
-   * \param[in] val_dist_ij - Distance between the points.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] laminarViscosity - Value of the laminar viscosity.
+   * \param[in] eddyViscosity - Value of the eddy viscosity.
+   * \param[in] distIj - Distance between the points.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
    */
-  void SetIncTauJacobian(su2double val_laminar_viscosity,
-                         su2double val_eddy_viscosity,
-                         su2double val_dist_ij,
-                         const su2double *val_normal);
+  void SetIncTauJacobian(su2double laminarViscosity,
+                         su2double eddyViscosity,
+                         su2double distIj,
+                         const su2double *valNormal);
 
   /*!
    * \brief Compute the projection of the viscous fluxes into a direction.
@@ -124,11 +124,11 @@ protected:
    * The heat flux vector and the stress tensor must be calculated before
    * calling this function.
    *
-   * \param[in] val_primvar - Primitive variables.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] primvar - Primitive variables.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
    */
-  void GetViscousProjFlux(const su2double *val_primvar,
-                          const su2double *val_normal);
+  void GetViscousProjFlux(const su2double *primvar,
+                          const su2double *valNormal);
 
   /*!
    * \brief TSL-Approximation of Viscous NS Jacobians.
@@ -136,77 +136,77 @@ protected:
    * The Jacobians of the heat flux vector and the stress tensor must be
    * calculated before calling this function.
    *
-   * \param[in] val_Mean_PrimVar - Mean value of the primitive variables.
-   * \param[in] val_dS - Area of the face between two nodes.
-   * \param[in] val_Proj_Visc_Flux - Pointer to the projected viscous flux.
-   * \param[out] val_Proj_Jac_Tensor_i - Pointer to the projected viscous Jacobian at point i.
-   * \param[out] val_Proj_Jac_Tensor_j - Pointer to the projected viscous Jacobian at point j.
+   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
+   * \param[in] dS - Area of the face between two nodes.
+   * \param[in] projViscFlux - Pointer to the projected viscous flux.
+   * \param[out] projJacTensorI - Pointer to the projected viscous Jacobian at point i.
+   * \param[out] projJacTensorJ - Pointer to the projected viscous Jacobian at point j.
    */
-  void GetViscousProjJacs(const su2double *val_Mean_PrimVar,
-                          su2double val_dS,
-                          const su2double *val_Proj_Visc_Flux,
-                          su2double **val_Proj_Jac_Tensor_i,
-                          su2double **val_Proj_Jac_Tensor_j);
+  void GetViscousProjJacs(const su2double *valMeanPrimVar,
+                          su2double dS,
+                          const su2double *projViscFlux,
+                          su2double **projJacTensorI,
+                          su2double **projJacTensorJ);
 
   /*!
    * \brief Apply a correction to the gradient to reduce the truncation error
    *
-   * \param[in] val_PrimVar_i - Primitive variables at point i
-   * \param[in] val_PrimVar_j - Primitive variables at point j
-   * \param[in] val_edge_vector - The vector between points i and j
-   * \param[in] val_dist_ij_2 - The distance between points i and j, squared
-   * \param[in] val_nPrimVar - The number of primitive variables
+   * \param[in] valPrimVarI - Primitive variables at point i
+   * \param[in] valPrimVarJ - Primitive variables at point j
+   * \param[in] valEdgeVector - The vector between points i and j
+   * \param[in] valDistIj2 - The distance between points i and j, squared
+   * \param[in] valNPrimVar - The number of primitive variables
    */
-  void CorrectGradient(su2double** GradPrimVar,
-                       const su2double* val_PrimVar_i,
-                       const su2double* val_PrimVar_j,
-                       const su2double* val_edge_vector,
-                       su2double val_dist_ij_2,
-                       const unsigned short val_nPrimVar);
+  void CorrectGradient(su2double** gradPrimVar,
+                       const su2double* valPrimVarI,
+                       const su2double* valPrimVarJ,
+                       const su2double* valEdgeVector,
+                       su2double valDistIj2,
+                       const unsigned short valNPrimVar);
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables to use.
-   * \param[in] val_correct_grad - Apply a correction to the gradient
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables to use.
+   * \param[in] correctGrad - Apply a correction to the gradient
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGrad_Base(unsigned short val_nDim, unsigned short val_nVar,
-                unsigned short val_nPrimVar,
-                bool val_correct_grad, const CConfig* config);
+  CAvgGradBase(unsigned short valNDim, unsigned short valNVar,
+                unsigned short valNPrimVar,
+                bool correctGrad, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGrad_Base() override;
+  ~CAvgGradBase() override;
 
   /*!
    * \brief Set the value of the wall shear stress at point i and j (wall functions).
-   * \param[in] val_tauwall_i - Value of the wall shear stress at point i.
-   * \param[in] val_tauwall_j - Value of the wall shear stress at point j.
+   * \param[in] tauwallI - Value of the wall shear stress at point i.
+   * \param[in] tauwallJ - Value of the wall shear stress at point j.
    */
-  inline void SetTau_Wall(su2double val_tauwall_i, su2double val_tauwall_j) override {
-    TauWall_i = val_tauwall_i;
-    TauWall_j = val_tauwall_j;
+  inline void SetTauWall(su2double tauwallI, su2double tauwallJ) override {
+    tauWallI = tauwallI;
+    tauWallJ = tauwallJ;
   }
 
   /*!
    * \brief Calculate the viscous + turbulent stress tensor
-   * \param[in] val_primvar - Primitive variables.
-   * \param[in] val_gradprimvar - Gradient of the primitive variables.
-   * \param[in] val_turb_ke - Turbulent kinetic energy
-   * \param[in] val_laminar_viscosity - Laminar viscosity.
-   * \param[in] val_eddy_viscosity - Eddy viscosity.
+   * \param[in] primvar - Primitive variables.
+   * \param[in] gradprimvar - Gradient of the primitive variables.
+   * \param[in] turbKe - Turbulent kinetic energy
+   * \param[in] laminarViscosity - Laminar viscosity.
+   * \param[in] eddyViscosity - Eddy viscosity.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetStressTensor(const su2double *val_primvar,
-                       const su2double* const *val_gradprimvar,
-                       su2double val_turb_ke,
-                       su2double val_laminar_viscosity,
-                       su2double val_eddy_viscosity,
+  void SetStressTensor(const su2double *primvar,
+                       const su2double* const *gradprimvar,
+                       su2double turbKe,
+                       su2double laminarViscosity,
+                       su2double eddyViscosity,
                        const CConfig* config);
 
   /*!
@@ -226,20 +226,20 @@ public:
 
   /*!
    * \brief Compute the heat flux due to molecular and turbulent diffusivity
-   * \param[in] val_gradprimvar - Gradient of the primitive variables.
-   * \param[in] val_eddy_viscosity - Eddy viscosity.
-   * \param[in] val_thermal_conductivity - Thermal Conductivity.
-   * \param[in] val_heat_capacity_cp - Heat Capacity at constant pressure.
+   * \param[in] gradprimvar - Gradient of the primitive variables.
+   * \param[in] eddyViscosity - Eddy viscosity.
+   * \param[in] thermalConductivity - Thermal Conductivity.
+   * \param[in] heatCapacityCp - Heat Capacity at constant pressure.
    */
-  void SetHeatFluxVector(const su2double* const* val_gradprimvar, su2double val_eddy_viscosity,
-                         su2double val_thermal_conductivity, su2double val_heat_capacity_cp);
+  void SetHeatFluxVector(const su2double* const* gradprimvar, su2double eddyViscosity,
+                         su2double thermalConductivity, su2double heatCapacityCp);
 
   /*!
    * \brief Get a component of the heat flux vector.
    * \param[in] iDim - The index of the component
    * \return The component of the heat flux vector at iDim
    */
-  inline su2double GetHeatFluxVector(unsigned short iDim) const { return heat_flux_vector[iDim]; }
+  inline su2double GetHeatFluxVector(unsigned short iDim) const { return heatFluxVector[iDim]; }
 
 };
 
@@ -249,17 +249,17 @@ public:
  * \ingroup ViscDiscr
  * \author A. Bueno, and F. Palacios
  */
-class CAvgGrad_Flow final : public CAvgGrad_Base {
+class CAvgGradFlow final : public CAvgGradBase {
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_correct_grad - Apply a correction to the gradient
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] correctGrad - Apply a correction to the gradient
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGrad_Flow(unsigned short val_nDim, unsigned short val_nVar,
-                bool val_correct_grad, const CConfig* config);
+  CAvgGradFlow(unsigned short valNDim, unsigned short valNVar,
+                bool correctGrad, const CConfig* config);
 
   /*!
    * \brief Compute the viscous flow residual using an average of gradients.
@@ -274,19 +274,19 @@ public:
    * This Jacobian is projected onto the normal vector, so it is of
    * dimension nVar.
    *
-   * \param[in] val_Mean_PrimVar - Mean value of the primitive variables.
+   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
    * \param[in] val_gradprimvar - Mean value of the gradient of the primitive variables.
-   * \param[in] val_heat_capacity_cp - Value of the heat capacity at constant pressure.
-   * \param[in] val_eddy_viscosity - Value of the eddy viscosity.
-   * \param[in] val_dist_ij - Distance between the points.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] heatCapacityCp - Value of the heat capacity at constant pressure.
+   * \param[in] eddyViscosity - Value of the eddy viscosity.
+   * \param[in] distIj - Distance between the points.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
    */
-  void SetHeatFluxJacobian(const su2double *val_Mean_PrimVar,
-                           su2double val_heat_capacity_cp,
-                           su2double val_thermal_conductivity,
-                           su2double val_eddy_viscosity,
-                           su2double val_dist_ij,
-                           const su2double *val_normal);
+  void SetHeatFluxJacobian(const su2double *valMeanPrimVar,
+                           su2double heatCapacityCp,
+                           su2double thermalConductivity,
+                           su2double eddyViscosity,
+                           su2double distIj,
+                           const su2double *valNormal);
 };
 
 /*!
@@ -295,9 +295,9 @@ public:
  * \ingroup ViscDiscr
  * \author A. Bueno, F. Palacios, T. Economon
  */
-class CAvgGradInc_Flow final : public CAvgGrad_Base {
+class CAvgGradIncFlow final : public CAvgGradBase {
 private:
-  su2double Mean_Thermal_Conductivity; /*!< \brief Mean value of the effective thermal conductivity. */
+  su2double meanThermalConductivity; /*!< \brief Mean value of the effective thermal conductivity. */
   bool energy;                         /*!< \brief computation with the energy equation. */
 
   /*!
@@ -306,13 +306,13 @@ private:
    * The viscous + turbulent stress tensor must be calculated before calling
    * this function.
    *
-   * \param[in] val_gradprimvar - Gradient of the primitive variables.
-   * \param[in] val_normal - Normal vector, the norm of the vector is the area of the face.
-   * \param[in] val_thermal_conductivity - Thermal conductivity.
+   * \param[in] gradprimvar - Gradient of the primitive variables.
+   * \param[in] valNormal - Normal vector, the norm of the vector is the area of the face.
+   * \param[in] thermalConductivity - Thermal conductivity.
    */
-  void GetViscousIncProjFlux(const su2double* const *val_gradprimvar,
-                             const su2double *val_normal,
-                             su2double val_thermal_conductivity);
+  void GetViscousIncProjFlux(const su2double* const *gradprimvar,
+                             const su2double *valNormal,
+                             su2double thermalConductivity);
 
   /*!
    * \brief Compute the projection of the viscous Jacobian matrices.
@@ -320,25 +320,25 @@ private:
    * The Jacobian of the stress tensor must be calculated before calling
    * this function.
    *
-   * \param[in] val_dS - Area of the face between two nodes.
-   * \param[out] val_Proj_Jac_Tensor_i - Pointer to the projected viscous Jacobian at point i.
-   * \param[out] val_Proj_Jac_Tensor_j - Pointer to the projected viscous Jacobian at point j.
+   * \param[in] dS - Area of the face between two nodes.
+   * \param[out] projJacTensorI - Pointer to the projected viscous Jacobian at point i.
+   * \param[out] projJacTensorJ - Pointer to the projected viscous Jacobian at point j.
    */
-  void GetViscousIncProjJacs(su2double val_dS,
-                             su2double **val_Proj_Jac_Tensor_i,
-                             su2double **val_Proj_Jac_Tensor_j);
+  void GetViscousIncProjJacs(su2double dS,
+                             su2double **projJacTensorI,
+                             su2double **projJacTensorJ);
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_correct_grad - Apply a correction to the gradient
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] correctGrad - Apply a correction to the gradient
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradInc_Flow(unsigned short val_nDim, unsigned short val_nVar,
-                   bool val_correct_grad, const CConfig* config);
+  CAvgGradIncFlow(unsigned short valNDim, unsigned short valNVar,
+                   bool correctGrad, const CConfig* config);
 
   /*!
    * \brief Compute the viscous flow residual using an average of gradients.
@@ -356,9 +356,9 @@ public:
  * \ingroup ViscDiscr
  * \author M.Pini, S. Vitale
  */
-class CGeneralAvgGrad_Flow final : public CAvgGrad_Base {
+class CGeneralAvgGradFlow final : public CAvgGradBase {
 private:
-  su2double Mean_SecVar[2];  /*!< \brief Mean secondary variables. */
+  su2double meanSecVar[2];  /*!< \brief Mean secondary variables. */
 
   /*!
    * \brief Compute the Jacobian of the heat flux vector
@@ -366,30 +366,30 @@ private:
    * This Jacobian is projected onto the normal vector, so it is of
    * dimension nVar.
    *
-   * \param[in] val_Mean_PrimVar - Mean value of the primitive variables.
-   * \param[in] val_Mean_SecVar - Mean value of the secondary variables.
-   * \param[in] val_eddy_viscosity - Value of the eddy viscosity.
-   * \param[in] val_thermal_conductivity - Value of the thermal conductivity.
-   * \param[in] val_heat_capacity_cp - Value of the specific heat at constant pressure.
-   * \param[in] val_dist_ij - Distance between the points.
+   * \param[in] valMeanPrimVar - Mean value of the primitive variables.
+   * \param[in] valMeanSecVar - Mean value of the secondary variables.
+   * \param[in] eddyViscosity - Value of the eddy viscosity.
+   * \param[in] thermalConductivity - Value of the thermal conductivity.
+   * \param[in] heatCapacityCp - Value of the specific heat at constant pressure.
+   * \param[in] distIj - Distance between the points.
    */
-  void SetHeatFluxJacobian(const su2double *val_Mean_PrimVar,
-                           const su2double *val_Mean_SecVar,
-                           su2double val_eddy_viscosity,
-                           su2double val_thermal_conductivity,
-                           su2double val_heat_capacity_cp,
-                           su2double val_dist_ij);
+  void SetHeatFluxJacobian(const su2double *valMeanPrimVar,
+                           const su2double *valMeanSecVar,
+                           su2double eddyViscosity,
+                           su2double thermalConductivity,
+                           su2double heatCapacityCp,
+                           su2double distIj);
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_correct_grad - Apply a correction to the gradient
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] correctGrad - Apply a correction to the gradient
    * \param[in] config - Definition of the particular problem.
    */
-  CGeneralAvgGrad_Flow(unsigned short val_nDim, unsigned short val_nVar, bool val_correct_grad, const CConfig* config);
+  CGeneralAvgGradFlow(unsigned short valNDim, unsigned short valNVar, bool correctGrad, const CConfig* config);
 
   /*!
    * \brief Compute the viscous flow residual using an average of gradients.

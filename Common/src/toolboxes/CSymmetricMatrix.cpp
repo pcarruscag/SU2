@@ -60,7 +60,7 @@ extern "C" void SYMM_IMPL(const char*, const char*, const int*, const int*, cons
                           const int*);
 #endif
 
-void CSymmetricMatrix::Initialize(int N) { mat.resize(N, N); }
+void CSymmetricMatrix::Initialize(int n) { mat.resize(n, n); }
 
 void CSymmetricMatrix::CholeskyDecompose() {
 #ifndef HAVE_LAPACK
@@ -83,12 +83,12 @@ void CSymmetricMatrix::CholeskyDecompose() {
 #endif
 }
 
-void CSymmetricMatrix::CalcInv(bool is_spd) {
+void CSymmetricMatrix::CalcInv(bool isSpd) {
 #ifndef HAVE_LAPACK
   const int sz = Size();
 
   /*--- Compute inverse from decomposed matrices. ---*/
-  if (is_spd) {
+  if (isSpd) {
     CholeskyDecompose();
 
     /*--- Initialize inverse matrix. ---*/
@@ -116,13 +116,13 @@ void CSymmetricMatrix::CalcInv(bool is_spd) {
       }
   } else {
     auto inv = StealData();
-    CBlasStructure::inverse(sz, inv);
+    CBlasStructure::Inverse(sz, inv);
     mat = move(inv);
   }
 #endif
 }
 
-void CSymmetricMatrix::CalcInv_sytri() {
+void CSymmetricMatrix::CalcInvSytri() {
 #ifdef HAVE_LAPACK
   const char uplo = 'L';
   const int sz = Size();
@@ -144,7 +144,7 @@ void CSymmetricMatrix::CalcInv_sytri() {
 #endif
 }
 
-void CSymmetricMatrix::CalcInv_potri() {
+void CSymmetricMatrix::CalcInvPotri() {
 #ifdef HAVE_LAPACK
   const char uplo = 'L';
   const int sz = Size();
@@ -157,55 +157,55 @@ void CSymmetricMatrix::CalcInv_potri() {
 #endif
 }
 
-void CSymmetricMatrix::Invert(const bool is_spd) {
+void CSymmetricMatrix::Invert(const bool isSpd) {
 #ifdef HAVE_LAPACK
-  if (is_spd)
-    CalcInv_potri();
+  if (isSpd)
+    CalcInvPotri();
   else
-    CalcInv_sytri();
+    CalcInvSytri();
 #else
-  CalcInv(is_spd);
+  CalcInv(isSpd);
 #endif
 }
 
-void CSymmetricMatrix::MatMatMult(const char side, const su2passivematrix& mat_in, su2passivematrix& mat_out) const {
-  /*--- Left side: mat_out = this * mat_in. ---*/
+void CSymmetricMatrix::MatMatMult(const char side, const su2passivematrix& matIn, su2passivematrix& matOut) const {
+  /*--- Left side: matOut = this * matIn. ---*/
   if (side == 'L' || side == 'l') {
-    const int M = Size(), N = mat_in.cols();
-    assert(M == static_cast<int>(mat_in.rows()));
+    const int m = Size(), n = matIn.cols();
+    assert(m == static_cast<int>(matIn.rows()));
 
-    mat_out.resize(M, N);
+    matOut.resize(m, n);
 
 #ifdef HAVE_LAPACK
     /*--- Right and lower because matrices are in row major order. ---*/
     const char side = 'R', uplo = 'L';
     const passivedouble alpha = 1.0, beta = 0.0;
-    SYMM_IMPL(&side, &uplo, &N, &M, &alpha, mat.data(), &M, mat_in.data(), &N, &beta, mat_out.data(), &N);
+    SYMM_IMPL(&side, &uplo, &n, &m, &alpha, mat.data(), &m, matIn.data(), &n, &beta, matOut.data(), &n);
 #else  // Naive product
-    for (int i = 0; i < M; ++i)
-      for (int j = 0; j < N; ++j) {
-        mat_out(i, j) = 0.0;
-        for (int k = 0; k < M; ++k) mat_out(i, j) += Get(i, k) * mat_in(k, j);
+    for (int i = 0; i < m; ++i)
+      for (int j = 0; j < n; ++j) {
+        matOut(i, j) = 0.0;
+        for (int k = 0; k < m; ++k) matOut(i, j) += Get(i, k) * matIn(k, j);
       }
 #endif
   }
-  /*--- Right_side: mat_out = mat_in * this. ---*/
+  /*--- Right_side: matOut = matIn * this. ---*/
   else {
-    const int M = mat_in.rows(), N = Size();
-    assert(N == static_cast<int>(mat_in.cols()));
+    const int m = matIn.rows(), n = Size();
+    assert(n == static_cast<int>(matIn.cols()));
 
-    mat_out.resize(M, N);
+    matOut.resize(m, n);
 
 #ifdef HAVE_LAPACK
     /*--- Left and lower because matrices are in row major order. ---*/
     const char side = 'L', uplo = 'L';
     const passivedouble alpha = 1.0, beta = 0.0;
-    SYMM_IMPL(&side, &uplo, &N, &M, &alpha, mat.data(), &N, mat_in.data(), &N, &beta, mat_out.data(), &N);
+    SYMM_IMPL(&side, &uplo, &n, &m, &alpha, mat.data(), &n, matIn.data(), &n, &beta, matOut.data(), &n);
 #else  // Naive product
-    for (int i = 0; i < M; ++i)
-      for (int j = 0; j < N; ++j) {
-        mat_out(i, j) = 0.0;
-        for (int k = 0; k < N; ++k) mat_out(i, j) += mat_in(i, k) * Get(k, j);
+    for (int i = 0; i < m; ++i)
+      for (int j = 0; j < n; ++j) {
+        matOut(i, j) = 0.0;
+        for (int k = 0; k < n; ++k) matOut(i, j) += matIn(i, k) * Get(k, j);
       }
 #endif
   }

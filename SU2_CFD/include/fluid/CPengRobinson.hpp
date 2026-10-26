@@ -39,42 +39,42 @@ class CPengRobinson final : public CIdealGas {
   su2double a{0.0};         /*!< \brief model parameter. */
   su2double b{0.0};         /*!< \brief model parameter. */
   su2double k{0.0};         /*!< \brief model parameter (computed with acentric factor). */
-  su2double Zed{0.0};       /*!< \brief compressibility factor. */
-  su2double TstarCrit{0.0}; /*!< \brief Critical temperature. */
+  su2double zed{0.0};       /*!< \brief compressibility factor. */
+  su2double tstarCrit{0.0}; /*!< \brief Critical temperature. */
 
  public:
   /*!
    * \brief Constructor of the class.
    */
-  CPengRobinson(su2double gamma, su2double R, su2double Pstar, su2double Tstar, su2double w);
+  CPengRobinson(su2double gamma, su2double r, su2double pstar, su2double tstar, su2double w);
 
   /*!
    * \brief Set the Dimensionless State using Density and Internal Energy
    * \param[in] rho - first thermodynamic variable.
    * \param[in] e - second thermodynamic variable.
    */
-  void SetTDState_rhoe(su2double rho, su2double e) override;
+  void SetTDStateRhoe(su2double rho, su2double e) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Temperature
-   * \param[in] P - first thermodynamic variable.
-   * \param[in] T - second thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
+   * \param[in] t - second thermodynamic variable.
    */
-  void SetTDState_PT(su2double P, su2double T) override;
+  void SetTDStatePT(su2double p, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetTDState_Prho(su2double P, su2double rho) override;
+  void SetTDStatePrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless Energy using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetEnergy_Prho(su2double P, su2double rho) override;
+  void SetEnergyPrho(su2double p, su2double rho) override;
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -83,7 +83,7 @@ class CPengRobinson final : public CIdealGas {
    * \param[in] th2 - second thermodynamic variable (s).
    *
    */
-  void SetTDState_hs(su2double h, su2double s) override;
+  void SetTDStateHs(su2double h, su2double s) override;
 
   /*!
    * \brief virtual member that would be different for each gas model implemented
@@ -92,14 +92,14 @@ class CPengRobinson final : public CIdealGas {
    * \param[in] th2 - second thermodynamic variable (T).
    *
    */
-  void SetTDState_rhoT(su2double rho, su2double T) override;
+  void SetTDStateRhoT(su2double rho, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Entropy
    * \param[in] th1 - first thermodynamic variable (P).
    * \param[in] th2 - second thermodynamic variable (s).
    */
-  void SetTDState_Ps(su2double P, su2double s) override;
+  void SetTDStatePs(su2double p, su2double s) override;
 
   /*!
    * \brief compute some derivatives of enthalpy and entropy needed for subsonic inflow BC
@@ -108,21 +108,21 @@ class CPengRobinson final : public CIdealGas {
    * \param[in] th2 - second thermodynamic variable (v).
    *
    */
-  void ComputeDerivativeNRBC_Prho(su2double P, su2double rho) override;
+  void ComputeDerivativeNRBCPrho(su2double p, su2double rho) override;
 
  private:
   /*!
    * \brief Internal model parameter.
    */
-  su2double alpha2(su2double T) const;
+  su2double Alpha2(su2double t) const;
 
   /*!
    * \brief Internal function for the implicit call hs.
    */
-  su2double T_v_h(su2double v, su2double h);
+  su2double T_V_H(su2double v, su2double h);
 
   /*!
    * \brief Internal function for the implicit call Ps.
    */
-  su2double T_P_rho(su2double P, su2double rho);
+  su2double TPRho(su2double p, su2double rho);
 };

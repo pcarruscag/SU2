@@ -30,25 +30,25 @@
 CMeshBoundVariable::CMeshBoundVariable(unsigned long npoint, unsigned long ndim, CConfig *config) :
   CMeshVariable(npoint, ndim, config) {
 
-  VertexMap.Reset(nPoint);
+  vertexMap.Reset(nPoint);
 }
 
 void CMeshBoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
-  if (VertexMap.GetIsValid()) return; // nothing to do
+  if (vertexMap.GetIsValid()) return; // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
-  unsigned long nBoundPt = VertexMap.Build();
+  unsigned long nBoundPt = vertexMap.Build();
 
   /*--- Allocate ---*/
 
-  Boundary_Displacement.resize(nBoundPt,nDim) = su2double(0.0);
-  if (config->GetTime_Domain()) Boundary_Velocity.resize(nBoundPt,nDim) = su2double(0.0);
+  boundaryDisplacement.resize(nBoundPt,nDim) = su2double(0.0);
+  if (config->GetTimeDomain()) boundaryVelocity.resize(nBoundPt,nDim) = su2double(0.0);
 }
 
-void CMeshBoundVariable::Register_BoundDisp() {
-  for (unsigned long iVertex = 0; iVertex < Boundary_Displacement.rows(); iVertex++)
+void CMeshBoundVariable::RegisterBoundDisp() {
+  for (unsigned long iVertex = 0; iVertex < boundaryDisplacement.rows(); iVertex++)
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      AD::RegisterInput(Boundary_Displacement(iVertex,iVar));
+      AD::RegisterInput(boundaryDisplacement(iVertex,iVar));
 }

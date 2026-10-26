@@ -94,48 +94,48 @@ class CSysSolve {
 
  private:
   const ScalarType eps;         /*!< \brief Machine epsilon used in this class. */
-  ScalarType Residual = 1e-20;  /*!< \brief Residual at the end of a call to Solve or Solve_b. */
-  unsigned long Iterations = 0; /*!< \brief Iterations done in Solve or Solve_b. */
+  ScalarType residual = 1e-20;  /*!< \brief Residual at the end of a call to Solve or Solve_b. */
+  unsigned long iterations = 0; /*!< \brief Iterations done in Solve or Solve_b. */
 
   /*!< \brief Type of operation for the linear system solver, changes the source of solver options. */
-  LINEAR_SOLVER_MODE lin_sol_mode;
+  LinearSolverMode linSolMode;
 
-  mutable bool cg_ready;     /*!< \brief Indicate if memory used by CG is allocated. */
-  mutable bool bcg_ready;    /*!< \brief Indicate if memory used by BCGSTAB is allocated. */
-  mutable bool smooth_ready; /*!< \brief Indicate if memory used by SMOOTHER is allocated. */
+  mutable bool cgReady;     /*!< \brief Indicate if memory used by CG is allocated. */
+  mutable bool bcgReady;    /*!< \brief Indicate if memory used by BCGSTAB is allocated. */
+  mutable bool smoothReady; /*!< \brief Indicate if memory used by SMOOTHER is allocated. */
 
-  mutable VectorType r;   /*!< \brief Residual in CG and BCGSTAB. */
-  mutable VectorType A_x; /*!< \brief Result of matrix-vector product in CG and BCGSTAB. */
-  mutable VectorType p;   /*!< \brief Direction in CG and BCGSTAB. */
-  mutable VectorType z;   /*!< \brief Preconditioned residual/direction in CG/BCGSTAB. */
+  mutable VectorType r;  /*!< \brief Residual in CG and BCGSTAB. */
+  mutable VectorType aX; /*!< \brief Result of matrix-vector product in CG and BCGSTAB. */
+  mutable VectorType p;  /*!< \brief Direction in CG and BCGSTAB. */
+  mutable VectorType z;  /*!< \brief Preconditioned residual/direction in CG/BCGSTAB. */
 
-  mutable VectorType r_0;    /*!< \brief The "arbitrary" vector in BCGSTAB. */
-  mutable VectorType v;      /*!< \brief BCGSTAB "v" vector (v = A * M^-1 * p). */
-  mutable VectorType x_best; /*!< \brief BCGSTAB iterate with the smallest residual. */
+  mutable VectorType r0;    /*!< \brief The "arbitrary" vector in BCGSTAB. */
+  mutable VectorType v;     /*!< \brief BCGSTAB "v" vector (v = A * M^-1 * p). */
+  mutable VectorType xBest; /*!< \brief BCGSTAB iterate with the smallest residual. */
 
-  mutable bool ritz_failed = false;
-  mutable unsigned long k = 0, k_new = 0;
-  mutable std::vector<VectorType> Z, V; /*!< \brief Large matrices used by FGMRES, v^i+1 = A * z^i. */
-  mutable std::vector<VectorType> W, T; /*!< \brief Large matrices used by FGCRODR for deflation vectors. */
-  mutable Eigen::Matrix<ScalarType, Eigen::Dynamic, Eigen::Dynamic> VkWk, Q, PinvR;
+  mutable bool ritzFailed = false;
+  mutable unsigned long k = 0, kNew = 0;
+  mutable std::vector<VectorType> zBasis, vBasis; /*!< \brief Large matrices used by FGMRES, v^i+1 = A * z^i. */
+  mutable std::vector<VectorType> w, t;           /*!< \brief Large matrices used by FGCRODR for deflation vectors. */
+  mutable Eigen::Matrix<ScalarType, Eigen::Dynamic, Eigen::Dynamic> vkWk, q, pinvR;
 
   /*!< \brief Temporary used when it is necessary to interface between active and passive types. */
-  VectorType LinSysSol_tmp;
+  VectorType linSysSolTmp;
   /*!< \brief Temporary used when it is necessary to interface between active and passive types. */
-  VectorType LinSysRes_tmp;
+  VectorType linSysResTmp;
   /*!< \brief Pointer to appropriate LinSysSol (set to original or temporary in call to Solve). */
-  VectorType* LinSysSol_ptr;
+  VectorType* linSysSolPtr;
   /*!< \brief Pointer to appropriate LinSysRes (set to original or temporary in call to Solve). */
-  const VectorType* LinSysRes_ptr;
+  const VectorType* linSysResPtr;
 
   /*!< \brief How the linear solvers interpret the tolerance. */
-  mutable LinearToleranceType tol_type = LinearToleranceType::ABSOLUTE;
+  mutable LinearToleranceType tolType = LinearToleranceType::ABSOLUTE;
   mutable bool xIsZero = false;   /*!< \brief If true assume the initial solution is always 0. */
   bool recomputeRes = false;      /*!< \brief Recompute the residual after inner iterations, if monitoring. */
   unsigned long monitorFreq = 10; /*!< \brief Monitoring frequency. */
 
   /*!< \brief Inner solver for nested preconditioning. */
-  std::unique_ptr<CSysSolve<ScalarType>> inner_solver;
+  std::unique_ptr<CSysSolve<ScalarType>> innerSolver;
 
   /*!
    * \brief sign transfer function
@@ -176,23 +176,23 @@ class CSysSolve {
    * \brief finds the solution of the upper triangular system Hsbg*x = rhs
    *
    * \param[in] n - size of the reduced system
-   * \param[in] Hsbg - upper triangular matrix
+   * \param[in] hsbg - upper triangular matrix
    * \param[in] rhs - right-hand side of the reduced system
    * \param[out] x - solution of the reduced system
    *
    * \pre the upper Hessenberg matrix has been transformed into a
    * triangular matrix.
    */
-  void SolveReduced(int n, const su2matrix<ScalarType>& Hsbg, const su2vector<ScalarType>& rhs,
+  void SolveReduced(int n, const su2matrix<ScalarType>& hsbg, const su2vector<ScalarType>& rhs,
                     su2vector<ScalarType>& x) const;
 
   /*!
    * \brief Modified Gram-Schmidt orthogonalization
    * \author Based on Kesheng John Wu's mgsro subroutine in Saad's SPARSKIT
    *
-   * \param[in] shared_hsbg - if the Hessenberg matrix is shared by multiple threads
+   * \param[in] sharedHsbg - if the Hessenberg matrix is shared by multiple threads
    * \param[in] i - index indicating which vector in w is being orthogonalized
-   * \param[in,out] Hsbg - the upper Hessenberg begin updated
+   * \param[in,out] hsbg - the upper Hessenberg begin updated
    * \param[in,out] w - the (i+1)th vector of w is orthogonalized against the
    *                    previous vectors in w
    *
@@ -204,7 +204,7 @@ class CSysSolve {
    * vector is kept in nrm0 and updated after operating with each vector
    *
    */
-  bool ModGramSchmidt(bool shared_hsbg, int i, su2matrix<ScalarType>& Hsbg, std::vector<VectorType>& w) const;
+  bool ModGramSchmidt(bool sharedHsbg, int i, su2matrix<ScalarType>& hsbg, std::vector<VectorType>& w) const;
 
   /*!
    * \brief writes header information for a CSysSolve residual history
@@ -235,11 +235,11 @@ class CSysSolve {
 
   /*!
    * \brief writes the convergence warning
-   * \param[in] res_calc - the residual norm computed iteratively
-   * \param[in] res_true - the recomputed residual norm
+   * \param[in] resCalc - the residual norm computed iteratively
+   * \param[in] resTrue - the recomputed residual norm
    * \param[in] tol - the residual norm
    */
-  void WriteWarning(ScalarType res_calc, ScalarType res_true, ScalarType tol) const;
+  void WriteWarning(ScalarType resCalc, ScalarType resTrue, ScalarType tol) const;
 
   /*!
    * \brief Moves the linear system to the device, if the GPU path is in use.
@@ -279,30 +279,30 @@ class CSysSolve {
 
   /*!
    * \brief Used by Solve for compatibility between passive and active CSysVector.
-   * \param[in] LinSysRes - Linear system residual
-   * \param[in,out] LinSysSol - Linear system solution
+   * \param[in] linSysRes - Linear system residual
+   * \param[in,out] linSysSol - Linear system solution
    * \param[in] useCuda - Whether to move the system to the device for the solve.
    */
   template <class OtherType>
-  void HandleTemporariesIn(const CSysVector<OtherType>& LinSysRes, CSysVector<OtherType>& LinSysSol, bool useCuda) {
+  void HandleTemporariesIn(const CSysVector<OtherType>& linSysRes, CSysVector<OtherType>& linSysSol, bool useCuda) {
     SU2_ZONE_SCOPED
     if constexpr (std::is_same_v<ScalarType, OtherType>) {
       /*--- Same type specialization, temporary variables are not required. ---*/
       BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-        LinSysRes_ptr = &LinSysRes;
-        LinSysSol_ptr = &LinSysSol;
+        linSysResPtr = &linSysRes;
+        linSysSolPtr = &linSysSol;
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
       UploadSystem(useCuda);
     } else {
       /*--- Copy data, the solution is also copied as it serves as initial condition. ---*/
-      LinSysRes_tmp.PassiveCopy(LinSysRes);
-      LinSysSol_tmp.PassiveCopy(LinSysSol);
+      linSysResTmp.PassiveCopy(linSysRes);
+      linSysSolTmp.PassiveCopy(linSysSol);
 
       /*--- Set the pointers. ---*/
       BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-        LinSysRes_ptr = &LinSysRes_tmp;
-        LinSysSol_ptr = &LinSysSol_tmp;
+        linSysResPtr = &linSysResTmp;
+        linSysSolPtr = &linSysSolTmp;
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
       UploadSystem(useCuda);
@@ -311,28 +311,28 @@ class CSysSolve {
 
   /*!
    * \brief Used by Solve for compatibility between passive and active CSysVector.
-   * \param[out] LinSysSol - Linear system solution
+   * \param[out] linSysSol - Linear system solution
    * \param[in] useCuda - Whether the system was solved on the device.
    */
   template <class OtherType>
-  void HandleTemporariesOut(CSysVector<OtherType>& LinSysSol, bool useCuda) {
+  void HandleTemporariesOut(CSysVector<OtherType>& linSysSol, bool useCuda) {
     SU2_ZONE_SCOPED
     DownloadSolution(useCuda);
     if constexpr (std::is_same_v<ScalarType, OtherType>) {
       /*--- Same type specialization, temporary variables are not required. ---*/
       BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-        LinSysRes_ptr = nullptr;
-        LinSysSol_ptr = nullptr;
+        linSysResPtr = nullptr;
+        linSysSolPtr = nullptr;
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
     } else {
       /*--- Copy data, only the temporary solution needs to be copied. ---*/
-      LinSysSol.PassiveCopy(LinSysSol_tmp);
+      linSysSol.PassiveCopy(linSysSolTmp);
 
       /*--- Reset the pointers. ---*/
       BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-        LinSysRes_ptr = nullptr;
-        LinSysSol_ptr = nullptr;
+        linSysResPtr = nullptr;
+        linSysSolPtr = nullptr;
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
     }
@@ -341,28 +341,28 @@ class CSysSolve {
   /*--- TODO(pedro): The deflation part using Eigen does not compile in forward AD mode.
    * So we need a dummy template to avoid instantiating this function for directdiff. ---*/
   template <class Dummy = int>
-  unsigned long FGCRODR_LinSolverImpl(const VectorType& b, VectorType& x, const ProductType& mat_vec,
-                                      const PrecondType& precond, ScalarType tol, unsigned long max_iter,
-                                      ScalarType& residual, bool monitoring, const CConfig* config, FgcrodrMode mode,
-                                      unsigned long custom_m) const;
+  unsigned long FGCRODRLinSolverImpl(const VectorType& b, VectorType& x, const ProductType& matVec,
+                                     const PrecondType& precond, ScalarType tol, unsigned long maxIter,
+                                     ScalarType& residual, bool monitoring, const CConfig* config, FgcrodrMode mode,
+                                     unsigned long customM) const;
 
   /*!
    * \brief Creates the inner solver for nested preconditioning if the settings allow it.
    * \returns True if the inner solver can be used.
    */
-  bool SetupInnerSolver(unsigned short kind_solver, const CConfig* config);
+  bool SetupInnerSolver(unsigned short kindSolver, const CConfig* config);
 
  public:
   /*!
    * \brief default constructor of the class.
-   * \param[in] linear_solver_mode - enum, to let CSysSolve know in what context it is
+   * \param[in] linearSolverMode - enum, to let CSysSolve know in what context it is
    */
-  CSysSolve(LINEAR_SOLVER_MODE linear_solver_mode = LINEAR_SOLVER_MODE::STANDARD);
+  CSysSolve(LinearSolverMode linearSolverMode = LinearSolverMode::STANDARD);
 
   /*! \brief Conjugate Gradient method
    * \param[in] b - the right hand size vector
    * \param[in,out] x - on entry the intial guess, on exit the solution
-   * \param[in] mat_vec - object that defines matrix-vector product
+   * \param[in] matVec - object that defines matrix-vector product
    * \param[in] precond - object that defines preconditioner
    * \param[in] tol - tolerance with which to solve the system
    * \param[in] m - maximum size of the search subspace
@@ -370,15 +370,15 @@ class CSysSolve {
    * \param[in] monitoring - turn on priting residuals from solver to screen
    * \param[in] config - Definition of the particular problem.
    */
-  unsigned long CG_LinSolver(const VectorType& b, VectorType& x, const ProductType& mat_vec, const PrecondType& precond,
-                             ScalarType tol, unsigned long m, ScalarType& residual, bool monitoring,
-                             const CConfig* config) const;
+  unsigned long CGLinSolver(const VectorType& b, VectorType& x, const ProductType& matVec, const PrecondType& precond,
+                            ScalarType tol, unsigned long m, ScalarType& residual, bool monitoring,
+                            const CConfig* config) const;
 
   /*!
    * \brief Flexible Generalized Minimal Residual method
    * \param[in] b - the right hand size vector
    * \param[in,out] x - on entry the intial guess, on exit the solution
-   * \param[in] mat_vec - object that defines matrix-vector product
+   * \param[in] matVec - object that defines matrix-vector product
    * \param[in] precond - object that defines preconditioner
    * \param[in] tol - tolerance with which to solve the system
    * \param[in] m - maximum size of the search subspace
@@ -386,41 +386,41 @@ class CSysSolve {
    * \param[in] monitoring - turn on priting residuals from solver to screen
    * \param[in] config - Definition of the particular problem.
    */
-  unsigned long FGMRES_LinSolver(const VectorType& b, VectorType& x, const ProductType& mat_vec,
-                                 const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
-                                 bool monitoring, const CConfig* config) const;
+  unsigned long FGMRESLinSolver(const VectorType& b, VectorType& x, const ProductType& matVec,
+                                const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
+                                bool monitoring, const CConfig* config) const;
 
   /*!
    * \brief Flexible Generalized Minimal Residual method with restarts (frequency comes from config).
    */
-  unsigned long RFGMRES_LinSolver(const VectorType& b, VectorType& x, const ProductType& mat_vec,
-                                  const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
-                                  bool monitoring, const CConfig* config) const;
+  unsigned long RFGMRESLinSolver(const VectorType& b, VectorType& x, const ProductType& matVec,
+                                 const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
+                                 bool monitoring, const CConfig* config) const;
 
   /*!
    * \brief Flexible Generalized Conjugate Residual Method with Inner Orthogonalization and Deflated Restarting.
    * \param[in] b - the right hand size vector
    * \param[in,out] x - on entry the intial guess, on exit the solution
-   * \param[in] mat_vec - object that defines matrix-vector product
+   * \param[in] matVec - object that defines matrix-vector product
    * \param[in] precond - object that defines preconditioner
    * \param[in] tol - tolerance with which to solve the system
-   * \param[in] max_iter - maximum number of iterations
+   * \param[in] maxIter - maximum number of iterations
    * \param[out] residual - final normalized residual
    * \param[in] monitoring - turn on priting residuals from solver to screen
    * \param[in] config - Definition of the particular problem.
    * \param[in] mode - See FgcrodrMode.
-   * \param[in] custom_m - alternative maximum size of the search subspace, overrides the config value if != 0.
+   * \param[in] customM - alternative maximum size of the search subspace, overrides the config value if != 0.
    */
-  unsigned long FGCRODR_LinSolver(const VectorType& b, VectorType& x, const ProductType& mat_vec,
-                                  const PrecondType& precond, ScalarType tol, unsigned long max_iter,
-                                  ScalarType& residual, bool monitoring, const CConfig* config,
-                                  FgcrodrMode mode = FgcrodrMode::NORMAL, unsigned long custom_m = 0) const;
+  unsigned long FGCRODRLinSolver(const VectorType& b, VectorType& x, const ProductType& matVec,
+                                 const PrecondType& precond, ScalarType tol, unsigned long maxIter,
+                                 ScalarType& residual, bool monitoring, const CConfig* config,
+                                 FgcrodrMode mode = FgcrodrMode::NORMAL, unsigned long customM = 0) const;
 
   /*!
    * \brief Biconjugate Gradient Stabilized Method (BCGSTAB)
    * \param[in] b - the right hand size vector
    * \param[in,out] x - on entry the intial guess, on exit the solution
-   * \param[in] mat_vec - object that defines matrix-vector product
+   * \param[in] matVec - object that defines matrix-vector product
    * \param[in] precond - object that defines preconditioner
    * \param[in] tol - tolerance with which to solve the system
    * \param[in] m - maximum size of the search subspace
@@ -428,15 +428,15 @@ class CSysSolve {
    * \param[in] monitoring - turn on priting residuals from solver to screen
    * \param[in] config - Definition of the particular problem.
    */
-  unsigned long BCGSTAB_LinSolver(const VectorType& b, VectorType& x, const ProductType& mat_vec,
-                                  const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
-                                  bool monitoring, const CConfig* config) const;
+  unsigned long BCGSTABLinSolver(const VectorType& b, VectorType& x, const ProductType& matVec,
+                                 const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
+                                 bool monitoring, const CConfig* config) const;
 
   /*!
    * \brief Generic smoother (modified Richardson iteration with preconditioner)
    * \param[in] b - the right hand size vector
    * \param[in,out] x - on entry the intial guess, on exit the solution
-   * \param[in] mat_vec - object that defines matrix-vector product
+   * \param[in] matVec - object that defines matrix-vector product
    * \param[in] precond - object that defines preconditioner
    * \param[in] tol - tolerance with which to solve the system
    * \param[in] m - maximum number of iterations
@@ -444,39 +444,39 @@ class CSysSolve {
    * \param[in] monitoring - turn on priting residuals from solver to screen
    * \param[in] config - Definition of the particular problem.
    */
-  unsigned long Smoother_LinSolver(const VectorType& b, VectorType& x, const ProductType& mat_vec,
-                                   const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
-                                   bool monitoring, const CConfig* config) const;
+  unsigned long SmootherLinSolver(const VectorType& b, VectorType& x, const ProductType& matVec,
+                                  const PrecondType& precond, ScalarType tol, unsigned long m, ScalarType& residual,
+                                  bool monitoring, const CConfig* config) const;
 
   /*!
    * \brief Solve the linear system using a Krylov subspace method
-   * \param[in] Jacobian - Jacobian Matrix for the linear system
-   * \param[in] LinSysRes - Linear system residual
-   * \param[in,out] LinSysSol - Linear system solution
+   * \param[in] jacobian - Jacobian Matrix for the linear system
+   * \param[in] linSysRes - Linear system residual
+   * \param[in,out] linSysSol - Linear system solution
    * \param[in] geometry -  Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  unsigned long Solve(MatrixType& Jacobian, const CSysVector<su2double>& LinSysRes, CSysVector<su2double>& LinSysSol,
+  unsigned long Solve(MatrixType& jacobian, const CSysVector<su2double>& linSysRes, CSysVector<su2double>& linSysSol,
                       CGeometry* geometry, const CConfig* config);
 
   /*!
    * \brief Solve the adjoint linear system using a Krylov subspace method
-   * \param[in] Jacobian - Jacobian Matrix for the linear system
-   * \param[in] LinSysRes - Linear system residual
-   * \param[in,out] LinSysSol - Linear system solution
+   * \param[in] jacobian - Jacobian Matrix for the linear system
+   * \param[in] linSysRes - Linear system residual
+   * \param[in,out] linSysSol - Linear system solution
    * \param[in] geometry -  Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] directCall - If this method is called directly, or in AD context.
    */
-  unsigned long Solve_b(MatrixType& Jacobian, const VectorType& LinSysRes, VectorType& LinSysSol, CGeometry* geometry,
-                        const CConfig* config, bool directCall = true);
+  unsigned long SolveB(MatrixType& jacobian, const VectorType& linSysRes, VectorType& linSysSol, CGeometry* geometry,
+                       const CConfig* config, bool directCall = true);
 
   template <class OtherType, su2enable_if<!std::is_same_v<ScalarType, OtherType>> = 0>
-  unsigned long Solve_b(MatrixType& Jacobian, const CSysVector<OtherType>& LinSysRes, CSysVector<OtherType>& LinSysSol,
-                        CGeometry* geometry, const CConfig* config, bool directCall = true) {
-    HandleTemporariesIn(LinSysRes, LinSysSol, false);
-    auto iter = Solve_b(Jacobian, *LinSysRes_ptr, *LinSysSol_ptr, geometry, config, directCall);
-    HandleTemporariesOut(LinSysSol, false);
+  unsigned long SolveB(MatrixType& jacobian, const CSysVector<OtherType>& linSysRes, CSysVector<OtherType>& linSysSol,
+                       CGeometry* geometry, const CConfig* config, bool directCall = true) {
+    HandleTemporariesIn(linSysRes, linSysSol, false);
+    auto iter = SolveB(jacobian, *linSysResPtr, *linSysSolPtr, geometry, config, directCall);
+    HandleTemporariesOut(linSysSol, false);
     return iter;
   }
 
@@ -484,18 +484,18 @@ class CSysSolve {
    * \brief Get the number of iterations.
    * \return The number of iterations done by Solve or Solve_b
    */
-  inline unsigned long GetIterations() const { return Iterations; }
+  inline unsigned long GetIterations() const { return iterations; }
 
   /*!
    * \brief Get the final residual.
    * \return The residual at the end of Solve or Solve_b
    */
-  inline ScalarType GetResidual() const { return Residual; }
+  inline ScalarType GetResidual() const { return residual; }
 
   /*!
    * \brief Set the type of the tolerance for stoping the linear solvers (RELATIVE or ABSOLUTE).
    */
-  inline void SetToleranceType(LinearToleranceType type) { tol_type = type; }
+  inline void SetToleranceType(LinearToleranceType type) { tolType = type; }
 
   /*!
    * \brief Assume the initial solution is 0 to save one product, or don't.

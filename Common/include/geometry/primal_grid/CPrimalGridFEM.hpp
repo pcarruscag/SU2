@@ -42,14 +42,14 @@ class CPrimalGridFEM final : public CPrimalGrid {
   unsigned long offsetDOFsSolGlobal; /*!< \brief Global offset of the solution DOFs of this element. */
   unsigned long color;               /*!< \brief Color of the element in the partitioning strategy. */
 
-  unsigned short VTK_Type;  /*!< \brief Element type using the VTK convention. */
+  unsigned short vtkType;   /*!< \brief Element type using the VTK convention. */
   unsigned short nPolyGrid; /*!< \brief Polynomial degree for the geometry of the element. */
   unsigned short nPolySol;  /*!< \brief Polynomial degree for the solution of the element. */
   unsigned short nDOFsGrid; /*!< \brief Number of DOFs for the geometry of the element. */
   unsigned short nDOFsSol;  /*!< \brief Number of DOFs for the solution of the element. */
   unsigned short nFaces;    /*!< \brief Number of faces of the element. */
 
-  bool JacobianConsideredConstant; /*!< \brief Whether or not the Jacobian of the transformation to
+  bool jacobianConsideredConstant; /*!< \brief Whether or not the Jacobian of the transformation to
                                                is (almost) constant. */
 
  public:
@@ -62,30 +62,30 @@ class CPrimalGridFEM final : public CPrimalGrid {
 
   /*!
    * \brief Get the number of nodes that composes a face of an element.
-   * \param[in] val_face - Local index of the face.
+   * \param[in] face - Local index of the face.
    * \return Number of nodes that composes a face of an element.
    */
-  inline unsigned short GetnNodesFace(unsigned short val_face) const override {
+  inline unsigned short GetnNodesFace(unsigned short face) const override {
     return std::numeric_limits<unsigned short>::max();
   }
 
   /*!
    * \brief Get the face index of an element.
-   * \param[in] val_face - Local index of the face.
-   * \param[in] val_index - Local (to the face) index of the nodes that compose the face.
+   * \param[in] face - Local index of the face.
+   * \param[in] index - Local (to the face) index of the nodes that compose the face.
    * \return Local (to the element) index of the nodes that compose the face.
    */
-  inline unsigned short GetFaces(unsigned short val_face, unsigned short val_index) const override {
+  inline unsigned short GetFaces(unsigned short face, unsigned short index) const override {
     return std::numeric_limits<unsigned short>::max();
   }
 
   /*!
    * \brief Get the local index of the neighbors to a node (given the local index).
-   * \param[in] val_node - Local (to the element) index of a node.
-   * \param[in] val_index - Local (to the neighbor nodes of val_node) index of the nodes that are neighbor to val_node.
+   * \param[in] node - Local (to the element) index of a node.
+   * \param[in] index - Local (to the neighbor nodes of val_node) index of the nodes that are neighbor to val_node.
    * \return Local (to the element) index of the nodes that are neighbor to val_node.
    */
-  inline unsigned short GetNeighbor_Nodes(unsigned short val_node, unsigned short val_index) const override {
+  inline unsigned short GetNeighborNodes(unsigned short node, unsigned short index) const override {
     return std::numeric_limits<unsigned short>::max();
   }
 
@@ -103,17 +103,17 @@ class CPrimalGridFEM final : public CPrimalGrid {
 
   /*!
    * \brief Get the number of neighbors nodes of a node.
-   * \param[in] val_node - Local (to the element) index of a node.
+   * \param[in] node - Local (to the element) index of a node.
    * \return Number if neighbors of a node val_node.
    */
-  inline unsigned short GetnNeighbor_Nodes(unsigned short val_node) const override {
+  inline unsigned short GetnNeighborNodes(unsigned short node) const override {
     return std::numeric_limits<unsigned short>::max();
   }
 
   /*!
    * \brief Change the orientation of an element.
    */
-  inline void Change_Orientation(void) override {}
+  inline void ChangeOrientation(void) override {}
 
   /*!
    * \brief Make available the global ID of this element.
@@ -137,7 +137,7 @@ class CPrimalGridFEM final : public CPrimalGrid {
    * \brief Get the type of the element using VTK nomenclature.
    * \return Type of the element using VTK nomenclature.
    */
-  inline unsigned short GetVTK_Type(void) const override { return VTK_Type; }
+  inline unsigned short GetVTKType(void) const override { return vtkType; }
 
   /*!
    * \brief Get the polynomial degree of the grid for this element.
@@ -192,13 +192,13 @@ class CPrimalGridFEM final : public CPrimalGrid {
    * \brief Function to get whether or not the Jacobian is considered constant.
    * \return True if the Jacobian is (almost) constant and false otherwise.
    */
-  inline bool GetJacobianConsideredConstant(void) const override { return JacobianConsideredConstant; }
+  inline bool GetJacobianConsideredConstant(void) const override { return jacobianConsideredConstant; }
 
   /*!
    * \brief Set the color of the element.
-   * \param[in] val_color - New color of the element.
+   * \param[in] valColor - New color of the element.
    */
-  inline void SetColor(unsigned long val_color) override { color = val_color; }
+  inline void SetColor(unsigned long valColor) override { color = valColor; }
 
   /*!
    * \brief Get the color of the element for the partitioning.
@@ -208,17 +208,15 @@ class CPrimalGridFEM final : public CPrimalGrid {
 
   /*!
    * \brief Function to set the value of JacobianConsideredConstant.
-   * \param[in] val_JacobianConsideredConstant - The value to be set for JacobianConsideredConstant.
+   * \param[in] valJacobianConsideredConstant - The value to be set for JacobianConsideredConstant.
    */
-  inline void SetJacobianConsideredConstant(bool val_JacobianConsideredConstant) override {
-    JacobianConsideredConstant = val_JacobianConsideredConstant;
+  inline void SetJacobianConsideredConstant(bool valJacobianConsideredConstant) override {
+    jacobianConsideredConstant = valJacobianConsideredConstant;
   }
 
   /*!
    * \brief Function to correct the offset of the global DOFs.
-   * \param[in] val_offsetRank - The offset that must be added for this rank.
+   * \param[in] offsetRank - The offset that must be added for this rank.
    */
-  inline void AddOffsetGlobalDOFs(const unsigned long val_offsetRank) override {
-    offsetDOFsSolGlobal += val_offsetRank;
-  }
+  inline void AddOffsetGlobalDOFs(const unsigned long offsetRank) override { offsetDOFsSolGlobal += offsetRank; }
 };

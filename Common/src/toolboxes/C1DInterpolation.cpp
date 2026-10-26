@@ -34,42 +34,42 @@
 
 using namespace std;
 
-su2double CAkimaInterpolation::EvaluateSpline(su2double Point_Interp) const {
-  const auto i = lower_bound(Point_Interp);
+su2double CAkimaInterpolation::EvaluateSpline(su2double pointInterp) const {
+  const auto i = lower_bound(pointInterp);
 
-  if (i >= x.size() - 1) return (Point_Interp <= x[0]) ? y.front() : y.back();
+  if (i >= x.size() - 1) return (pointInterp <= x[0]) ? y.front() : y.back();
 
-  const su2double h = Point_Interp - x[i];
+  const su2double h = pointInterp - x[i];
 
   return y[i] + h * (b[i] + h * (c[i] + h * d[i]));
 }
 
-su2double CLinearInterpolation::EvaluateSpline(su2double Point_Interp) const {
-  const auto i = lower_bound(Point_Interp);
+su2double CLinearInterpolation::EvaluateSpline(su2double pointInterp) const {
+  const auto i = lower_bound(pointInterp);
 
-  if (i >= x.size() - 1) return (Point_Interp <= x[0]) ? y.front() : y.back();
+  if (i >= x.size() - 1) return (pointInterp <= x[0]) ? y.front() : y.back();
 
-  return y[i] + (Point_Interp - x[i]) * (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
+  return y[i] + (pointInterp - x[i]) * (y[i + 1] - y[i]) / (x[i + 1] - x[i]);
 }
 
-void CCubicSpline::SetSpline(const vector<su2double>& X, const vector<su2double>& Data) {
-  C1DInterpolation::SetSpline(X, Data);
+void CCubicSpline::SetSpline(const vector<su2double>& valX, const vector<su2double>& data) {
+  C1DInterpolation::SetSpline(valX, data);
 
-  const int N = x.size();
+  const int n = x.size();
 
   /*--- Alias the vectors of coefficients to build the tridiagonal system. ---*/
 
   auto& lower = b;
-  b.resize(N);
+  b.resize(n);
   auto& main = c;
-  c.resize(N);
+  c.resize(n);
   auto& upper = d;
-  d.resize(N);
-  vector<su2double> rhs(N);
+  d.resize(n);
+  vector<su2double> rhs(n);
 
   /*--- Main part of the tridiagonal system. ---*/
 
-  for (int i = 1; i < N - 1; i++) {
+  for (int i = 1; i < n - 1; i++) {
     lower[i] = x[i] - x[i - 1];
     main[i] = (x[i + 1] - x[i - 1]) * 2;
     upper[i] = x[i + 1] - x[i];
@@ -91,23 +91,23 @@ void CCubicSpline::SetSpline(const vector<su2double>& X, const vector<su2double>
   /*--- End condition. ---*/
 
   if (endDer == SECOND) {
-    main[N - 1] = 1.0;
-    lower[N - 1] = 0;
-    rhs[N - 1] = endVal;
+    main[n - 1] = 1.0;
+    lower[n - 1] = 0;
+    rhs[n - 1] = endVal;
   } else {  // FIRST
-    main[N - 1] = 2 * upper[N - 2];
-    lower[N - 1] = upper[N - 2];
-    rhs[N - 1] = 6 * (endVal - (y[N - 1] - y[N - 2]) / upper[N - 2]);
+    main[n - 1] = 2 * upper[n - 2];
+    lower[n - 1] = upper[n - 2];
+    rhs[n - 1] = 6 * (endVal - (y[n - 1] - y[n - 2]) / upper[n - 2]);
   }
 
   /*--- Solve system for 2nd derivative at the knots. ---*/
 
-  CBlasStructure::tdma(lower, main, upper, rhs);
+  CBlasStructure::Tdma(lower, main, upper, rhs);
   const auto& d2y = rhs;
 
   /*--- Compute the polynomial coefficients. ---*/
 
-  for (int i = 0; i < N - 1; i++) {
+  for (int i = 0; i < n - 1; i++) {
     su2double dx = x[i + 1] - x[i];
     c[i] = 0.5 * d2y[i];
     d[i] = (d2y[i + 1] - d2y[i]) / (6 * dx);
@@ -115,17 +115,17 @@ void CCubicSpline::SetSpline(const vector<su2double>& X, const vector<su2double>
   }
 }
 
-void CAkimaInterpolation::SetSpline(const vector<su2double>& X, const vector<su2double>& Data) {
-  C1DInterpolation::SetSpline(X, Data);
+void CAkimaInterpolation::SetSpline(const vector<su2double>& valX, const vector<su2double>& data) {
+  C1DInterpolation::SetSpline(valX, data);
 
-  const int n = X.size();
+  const int n = valX.size();
   vector<su2double> h(n - 1);
   vector<su2double> p(n - 1);
 
   /*---calculating finite differences (h) and gradients (p) ---*/
   for (int i = 0; i < n - 1; i++) {
-    h[i] = X[i + 1] - X[i];
-    p[i] = (Data[i + 1] - Data[i]) / h[i];
+    h[i] = valX[i + 1] - valX[i];
+    p[i] = (data[i + 1] - data[i]) / h[i];
   }
 
   /*--- b,c,d are the akima spline's cofficient for the cubic equation ---*/
@@ -154,64 +154,64 @@ void CAkimaInterpolation::SetSpline(const vector<su2double>& X, const vector<su2
   b.back() = c.back() = 0;
 }
 
-vector<su2double> CorrectedInletValues(const vector<su2double>& Inlet_Interpolated, su2double Theta,
-                                       unsigned short nDim, const su2double* Coord, unsigned short nVar_Turb,
-                                       INLET_INTERP_TYPE Interpolation_Type) {
-  unsigned short size_columns = Inlet_Interpolated.size() + nDim;
-  vector<su2double> Inlet_Values(size_columns);
-  su2double unit_r, unit_Theta, unit_m, Alpha, Phi;
+vector<su2double> CorrectedInletValues(const vector<su2double>& inletInterpolated, su2double theta, unsigned short nDim,
+                                       const su2double* coord, unsigned short nVarTurb,
+                                       InletInterpType interpolationType) {
+  unsigned short sizeColumns = inletInterpolated.size() + nDim;
+  vector<su2double> inletValues(sizeColumns);
+  su2double unitR, unitTheta, unitM, alpha, phi;
 
   /*---For x,y,z,T,P columns---*/
-  for (int i = 0; i < nDim; i++) Inlet_Values[i] = Coord[i];
+  for (int i = 0; i < nDim; i++) inletValues[i] = coord[i];
 
-  for (int i = nDim; i < nDim + 2; i++) Inlet_Values[i] = Inlet_Interpolated[i - 2];
+  for (int i = nDim; i < nDim + 2; i++) inletValues[i] = inletInterpolated[i - 2];
 
   /*---For turbulence variables columns---*/
-  if (nVar_Turb == 1)
-    Inlet_Values[nDim + 5] = Inlet_Interpolated[5];
-  else if (nVar_Turb == 2) {
-    Inlet_Values[nDim + 5] = Inlet_Interpolated[5];
-    Inlet_Values[nDim + 6] = Inlet_Interpolated[6];
+  if (nVarTurb == 1)
+    inletValues[nDim + 5] = inletInterpolated[5];
+  else if (nVarTurb == 2) {
+    inletValues[nDim + 5] = inletInterpolated[5];
+    inletValues[nDim + 6] = inletInterpolated[6];
   }
 
   /*--- Correct for Interpolation Type now ---*/
-  switch (Interpolation_Type) {
-    case (INLET_INTERP_TYPE::VR_VTHETA):
-      unit_r = Inlet_Interpolated[nDim];
-      unit_Theta = Inlet_Interpolated[nDim + 1];
+  switch (interpolationType) {
+    case (InletInterpType::VR_VTHETA):
+      unitR = inletInterpolated[nDim];
+      unitTheta = inletInterpolated[nDim + 1];
       break;
 
-    case (INLET_INTERP_TYPE::ALPHA_PHI):
-      Alpha = Inlet_Interpolated[nDim] * PI_NUMBER / 180;
-      Phi = Inlet_Interpolated[nDim + 1] * PI_NUMBER / 180;
-      unit_m = sqrt(1 / (1 + pow(tan(Alpha), 2)));
-      unit_Theta = tan(Alpha) * unit_m;
-      unit_r = unit_m * sin(Phi);
+    case (InletInterpType::ALPHA_PHI):
+      alpha = inletInterpolated[nDim] * PI_NUMBER / 180;
+      phi = inletInterpolated[nDim + 1] * PI_NUMBER / 180;
+      unitM = sqrt(1 / (1 + pow(tan(alpha), 2)));
+      unitTheta = tan(alpha) * unitM;
+      unitR = unitM * sin(phi);
       break;
 
     default:
-      unit_Theta = unit_r = 0.0;
+      unitTheta = unitR = 0.0;
       break;
   }
 
   /*--- Converting from cylindrical to cartesian unit vectors ---*/
-  Inlet_Values[nDim + 2] = unit_r * cos(Theta) - unit_Theta * sin(Theta);
-  Inlet_Values[nDim + 3] = unit_r * sin(Theta) + unit_Theta * cos(Theta);
-  Inlet_Values[nDim + 4] = sqrt(1 - pow(unit_r, 2) - pow(unit_Theta, 2));
+  inletValues[nDim + 2] = unitR * cos(theta) - unitTheta * sin(theta);
+  inletValues[nDim + 3] = unitR * sin(theta) + unitTheta * cos(theta);
+  inletValues[nDim + 4] = sqrt(1 - pow(unitR, 2) - pow(unitTheta, 2));
 
-  return Inlet_Values;
+  return inletValues;
 }
 
-void PrintInletInterpolatedData(const vector<su2double>& Inlet_Data_Interpolated, const string& Marker,
+void PrintInletInterpolatedData(const vector<su2double>& inletDataInterpolated, const string& marker,
                                 unsigned long nVertex, unsigned short nDim, unsigned short nColumns) {
   ofstream myfile;
   myfile.precision(16);
-  myfile.open("Interpolated_Data_" + Marker + ".dat", ios_base::out);
+  myfile.open("Interpolated_Data_" + marker + ".dat", ios_base::out);
 
   if (myfile.is_open()) {
     for (unsigned long iVertex = 0; iVertex < nVertex; iVertex++) {
       for (unsigned short iVar = 0; iVar < nColumns; iVar++) {
-        myfile << Inlet_Data_Interpolated[iVertex * nColumns + iVar] << "\t";
+        myfile << inletDataInterpolated[iVertex * nColumns + iVar] << "\t";
       }
       myfile << endl;
     }

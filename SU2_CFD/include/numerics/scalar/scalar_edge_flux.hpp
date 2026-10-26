@@ -68,7 +68,7 @@ struct ScalarFluxOptions {
    *        gradient correction as the configuration asks for them.
    */
   static ScalarFluxOptions Interior(const CConfig& config, bool bounded, bool accurateJacobians = false) {
-    auto opt = common(config);
+    auto opt = Common(config);
     opt.boundedScalar = bounded;
     opt.accurateJacobians = accurateJacobians;
     opt.correctGradient = true;
@@ -82,7 +82,7 @@ struct ScalarFluxOptions {
    *        the diffusive term at an inlet or an outlet causes serious convergence problems.
    */
   static ScalarFluxOptions BoundaryConvective(const CConfig& config, bool bounded) {
-    auto opt = common(config);
+    auto opt = Common(config);
     opt.boundedScalar = bounded;
     opt.oneSided = true;
     return opt;
@@ -94,7 +94,7 @@ struct ScalarFluxOptions {
    *       configuration says.
    */
   static ScalarFluxOptions BoundaryFull(const CConfig& config) {
-    auto opt = common(config);
+    auto opt = Common(config);
     opt.correctGradient = true;
     opt.viscous = true;
     opt.oneSided = true;
@@ -108,7 +108,7 @@ struct ScalarFluxOptions {
    *            models do not agree on at this boundary.
    */
   static ScalarFluxOptions BoundaryDiffusive(const CConfig& config, bool correctGrad) {
-    auto opt = common(config);
+    auto opt = Common(config);
     opt.correctGradient = correctGrad;
     opt.convective = false;
     opt.viscous = true;
@@ -117,10 +117,10 @@ struct ScalarFluxOptions {
   }
 
  private:
-  static ScalarFluxOptions common(const CConfig& config) {
+  static ScalarFluxOptions Common(const CConfig& config) {
     ScalarFluxOptions opt;
-    opt.dynamicGrid = config.GetDynamic_Grid();
-    opt.implicit = config.GetKind_TimeIntScheme() == EULER_IMPLICIT;
+    opt.dynamicGrid = config.GetDynamicGrid();
+    opt.implicit = config.GetKindTimeIntScheme() == EULER_IMPLICIT;
     return opt;
   }
 };
@@ -131,7 +131,7 @@ struct ScalarFluxOptions {
  */
 template <class Double, size_t Size>
 struct CScalarValues {
-  static constexpr size_t nVar = Size; /*!< \brief Only used as VarType::nVar when reconstruct's own nVarGrad_ default
+  static constexpr size_t N_VAR = Size; /*!< \brief Only used as VarType::nVar when reconstruct's own nVarGrad_ default
                                           applies; every call site here passes an explicit nVarGrad_ instead. */
   Vector<Double, Size> all;
 };
@@ -152,79 +152,79 @@ class CAvgGradScalarBase {
    * \param[in] rho - Density of both endpoints, read once by ComputeFlux.
    */
   template <class VariableType>
-  FORCEINLINE void diffusionTerms(const FlowIndices& idx, const ScalarFluxOptions& opt, Int iPoint,
-                                  const EdgeSide<VariableType>& side_i, Int jPoint,
-                                  const EdgeSide<VariableType>& side_j, const CPair<Double>& rho,
-                                  const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vector_ij,
+  FORCEINLINE void DiffusionTerms(const FlowIndices& idx, const ScalarFluxOptions& opt, Int iPoint,
+                                  const EdgeSide<VariableType>& sideI, Int jPoint,
+                                  const EdgeSide<VariableType>& sideJ, const CPair<Double>& rho,
+                                  const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vectorIj,
                                   EdgeResidual<Double, nVar>& res) const {
     if (!opt.viscous) return;
 
-    constexpr size_t Size = EdgeResidual<Double, nVar>::Size;
+    constexpr size_t size = EdgeResidual<Double, nVar>::SIZE;
 
-    const Double dist2_ij = fmax(squaredNorm(vector_ij), EPS);
-    const Double proj_vector_ij = dot(vector_ij, normal) / dist2_ij;
+    const Double dist2Ij = fmax(SquaredNorm(vectorIj), EPS);
+    const Double projVectorIj = Dot(vectorIj, normal) / dist2Ij;
 
     /*--- Average gradient, corrected for skewness when asked.
-     * \note Gathered one variable at a time, bounded by res.nVar rather than Size: a static
-     *       model with nVar 1 has Size 2 (the Matrix<Double,1,*> degeneracy floor), and a
-     *       dynamic one has Size MaxScalarVar, so a single Size-wide read would run past the
+     * \note Gathered one variable at a time, bounded by res.nVar rather than size: a static
+     *       model with nVar 1 has size 2 (the Matrix<Double,1,*> degeneracy floor), and a
+     *       dynamic one has size MaxScalarVar, so a single size-wide read would run past the
      *       actual width of the gradient container in either case. ---*/
-    Matrix<Double, Size, nDim> avgGrad;
+    Matrix<Double, size, nDim> avgGrad;
     for (size_t iVar = 0; iVar < res.nVar; ++iVar) {
-      const auto grad_i = gatherVariables<nDim>(iPoint, side_i.scalarNodes.GetGradient(), iVar);
-      const auto grad_j = gatherVariables<nDim>(jPoint, side_j.scalarNodes.GetGradient(), iVar);
-      for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iVar, iDim) = 0.5 * (grad_i(iDim) + grad_j(iDim));
+      const auto gradI = GatherVariables<nDim>(iPoint, sideI.scalarNodes.GetGradient(), iVar);
+      const auto gradJ = GatherVariables<nDim>(jPoint, sideJ.scalarNodes.GetGradient(), iVar);
+      for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iVar, iDim) = 0.5 * (gradI(iDim) + gradJ(iDim));
     }
 
     if (opt.correctGradient) {
       for (size_t iVar = 0; iVar < res.nVar; ++iVar) {
-        const Double phi_i = gatherVariables(iPoint, side_i.scalarNodes.GetSolution(), iVar);
-        const Double phi_j = gatherVariables(jPoint, side_j.scalarNodes.GetSolution(), iVar);
-        const Double corr = (dot(avgGrad[iVar], vector_ij) - phi_j + phi_i) / dist2_ij;
-        for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iVar, iDim) -= corr * vector_ij(iDim);
+        const Double phiI = GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), iVar);
+        const Double phiJ = GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), iVar);
+        const Double corr = (Dot(avgGrad[iVar], vectorIj) - phiJ + phiI) / dist2Ij;
+        for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iVar, iDim) -= corr * vectorIj(iDim);
       }
     }
 
-    Vector<Double, Size> projGrad;
-    for (size_t iVar = 0; iVar < res.nVar; ++iVar) projGrad(iVar) = dot(avgGrad[iVar], normal);
+    Vector<Double, size> projGrad;
+    for (size_t iVar = 0; iVar < res.nVar; ++iVar) projGrad(iVar) = Dot(avgGrad[iVar], normal);
 
     /*--- The Jacobians of a conservative model are w.r.t. the conserved (density-weighted)
      * variable, which divides the geometric projection by the density of the row being written. ---*/
-    Double proj_on_w_i = proj_vector_ij, proj_on_w_j = proj_vector_ij;
-    if constexpr (Derived::Conservative) {
-      proj_on_w_i = proj_vector_ij / rho.i;
-      proj_on_w_j = proj_vector_ij / rho.j;
+    Double projOnWI = projVectorIj, projOnWJ = projVectorIj;
+    if constexpr (Derived::CONSERVATIVE) {
+      projOnWI = projVectorIj / rho.i;
+      projOnWJ = projVectorIj / rho.j;
     }
 
     const auto* self = static_cast<const Derived*>(this);
-    const auto D = self->coefficients(idx, iPoint, side_i, jPoint, side_j, rho);
+    const auto d = self->Coefficients(idx, iPoint, sideI, jPoint, sideJ, rho);
 
     for (size_t iVar = 0; iVar < res.nVar; ++iVar) {
-      if constexpr (Derived::DiagonalDiffusion) {
-        res.flux_i(iVar) -= D.i(iVar) * projGrad(iVar);
+      if constexpr (Derived::DIAGONAL_DIFFUSION) {
+        res.fluxI(iVar) -= d.i(iVar) * projGrad(iVar);
         if (opt.implicit) {
-          res.jac_ii(iVar, iVar) += D.i(iVar) * proj_on_w_i;
-          if (!opt.oneSided) res.jac_ij(iVar, iVar) -= D.i(iVar) * proj_on_w_j;
+          res.jacIi(iVar, iVar) += d.i(iVar) * projOnWI;
+          if (!opt.oneSided) res.jacIj(iVar, iVar) -= d.i(iVar) * projOnWJ;
         }
         if (!opt.oneSided) {
-          res.flux_j(iVar) += D.j(iVar) * projGrad(iVar);
+          res.fluxJ(iVar) += d.j(iVar) * projGrad(iVar);
           if (opt.implicit) {
-            res.jac_ji(iVar, iVar) -= D.j(iVar) * proj_on_w_i;
-            res.jac_jj(iVar, iVar) += D.j(iVar) * proj_on_w_j;
+            res.jacJi(iVar, iVar) -= d.j(iVar) * projOnWI;
+            res.jacJj(iVar, iVar) += d.j(iVar) * projOnWJ;
           }
         }
       } else {
         for (size_t jVar = 0; jVar < res.nVar; ++jVar) {
-          res.flux_i(iVar) -= D.i(iVar, jVar) * projGrad(jVar);
+          res.fluxI(iVar) -= d.i(iVar, jVar) * projGrad(jVar);
           if (opt.implicit) {
-            res.jac_ii(iVar, jVar) += D.i(iVar, jVar) * proj_on_w_i;
-            if (!opt.oneSided) res.jac_ij(iVar, jVar) -= D.i(iVar, jVar) * proj_on_w_j;
+            res.jacIi(iVar, jVar) += d.i(iVar, jVar) * projOnWI;
+            if (!opt.oneSided) res.jacIj(iVar, jVar) -= d.i(iVar, jVar) * projOnWJ;
           }
           if (!opt.oneSided) {
-            res.flux_j(iVar) += D.j(iVar, jVar) * projGrad(jVar);
+            res.fluxJ(iVar) += d.j(iVar, jVar) * projGrad(jVar);
             if (opt.implicit) {
-              res.jac_ji(iVar, jVar) -= D.j(iVar, jVar) * proj_on_w_i;
-              res.jac_jj(iVar, jVar) += D.j(iVar, jVar) * proj_on_w_j;
+              res.jacJi(iVar, jVar) -= d.j(iVar, jVar) * projOnWI;
+              res.jacJj(iVar, jVar) += d.j(iVar, jVar) * projOnWJ;
             }
           }
         }
@@ -234,33 +234,33 @@ class CAvgGradScalarBase {
     if (opt.implicit && opt.accurateJacobians) {
       /*--- Coefficients that depend on the transported variables contribute here, from whatever
        * the model chose to carry in the object it returned from coefficients. ---*/
-      self->coefficientJacobians(opt, D, projGrad, res);
+      self->CoefficientJacobians(opt, d, projGrad, res);
     }
 
-    self->diffusionCorrection(opt, iPoint, side_i, jPoint, side_j, rho, projGrad, proj_on_w_i, proj_on_w_j, res);
+    self->DiffusionCorrection(opt, iPoint, sideI, jPoint, sideJ, rho, projGrad, projOnWI, projOnWJ, res);
 
-    self->extraDiffusionTerms(idx, opt, iPoint, side_i, jPoint, side_j, rho, normal, vector_ij, res);
+    self->ExtraDiffusionTerms(idx, opt, iPoint, sideI, jPoint, sideJ, rho, normal, vectorIj, res);
   }
 
   /*!
    * \brief Contribution of the derivatives of the coefficients themselves.
    */
   template <class... Ts>
-  FORCEINLINE void coefficientJacobians(Ts&&...) const {}
+  FORCEINLINE void CoefficientJacobians(Ts&&...) const {}
 
   /*!
    * \brief Flux that couples the equations through the projected gradients, with the Jacobians
    *        w.r.t. the conserved variables.
    */
   template <class... Ts>
-  FORCEINLINE void diffusionCorrection(Ts&&...) const {}
+  FORCEINLINE void DiffusionCorrection(Ts&&...) const {}
 
   /*!
    * \brief Diffusion of a model that transports more than one gradient, of states it
    *        synthesises from its own containers.
    */
   template <class... Ts>
-  FORCEINLINE void extraDiffusionTerms(Ts&&...) const {}
+  FORCEINLINE void ExtraDiffusionTerms(Ts&&...) const {}
 };
 
 /*!
@@ -289,12 +289,12 @@ class CUpwScalarFlux : public CAvgGradScalarBase<Double, Derived, FlowIndices, n
    *       the density therefore multiplies the flux and not the Jacobian.
    */
   template <class VariableType, size_t Size>
-  FORCEINLINE void finalizeFlux(const FlowIndices&, const ScalarFluxOptions& opt, Int, const EdgeSide<VariableType>&,
+  FORCEINLINE void FinalizeFlux(const FlowIndices&, const ScalarFluxOptions& opt, Int, const EdgeSide<VariableType>&,
                                 Int, const EdgeSide<VariableType>&, const Double& a0, const Double& a1,
                                 const CPair<Double>& rho, const CPair<CScalarValues<Double, Size>>& phi,
                                 EdgeResidual<Double, nVar>& res) const {
     Double w0 = a0, w1 = a1;
-    if constexpr (Derived::Conservative) {
+    if constexpr (Derived::CONSERVATIVE) {
       w0 *= rho.i;
       w1 *= rho.j;
     }
@@ -302,15 +302,15 @@ class CUpwScalarFlux : public CAvgGradScalarBase<Double, Derived, FlowIndices, n
     for (size_t iVar = 0; iVar < res.nVar; ++iVar) {
       const Double flux = w0 * phi.i.all(iVar) + w1 * phi.j.all(iVar);
 
-      res.flux_i(iVar) += flux;
-      if (!opt.oneSided) res.flux_j(iVar) -= flux;
+      res.fluxI(iVar) += flux;
+      if (!opt.oneSided) res.fluxJ(iVar) -= flux;
 
       if (opt.implicit) {
-        res.jac_ii(iVar, iVar) += a0;
+        res.jacIi(iVar, iVar) += a0;
         if (!opt.oneSided) {
-          res.jac_ij(iVar, iVar) += a1;
-          res.jac_ji(iVar, iVar) -= a0;
-          res.jac_jj(iVar, iVar) -= a1;
+          res.jacIj(iVar, iVar) += a1;
+          res.jacJi(iVar, iVar) -= a0;
+          res.jacJj(iVar, iVar) -= a1;
         }
       }
     }
@@ -326,20 +326,20 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
  public:
   using Double = Double_;
   using Int = typename CLaneTraits<Double_>::Int;
-  static constexpr int nDim = nDim_;
-  static constexpr size_t nVar = nVar_;
+  static constexpr int N_DIM = nDim_;
+  static constexpr size_t N_VAR = nVar_;
 
   /*!
    * \brief Backing size, for the model to size the containers its coefficients() returns;
    *        nVar itself is Dynamic for a runtime model and never usable as a container size.
    */
-  static constexpr size_t Size = EdgeResidual<Double_, nVar_>::Size;
+  static constexpr size_t SIZE = EdgeResidual<Double_, nVar_>::SIZE;
 
   /*!
    * \brief Whether the model's diffusion coefficients read the density, beyond the reading that
    *        Conservative already implies. A model that declares neither never gathers it.
    */
-  static constexpr bool DiffusionReadsDensity = false;
+  static constexpr bool DIFFUSION_READS_DENSITY = false;
 
  protected:
   using Base = CUpwScalarFlux<Double_, Derived, FlowIndices, nDim_, nVar_>;
@@ -365,47 +365,47 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
    *       base's own access, so the solver that builds the concrete model needs this public
    *       to build it at all.
    */
-  explicit CUpwScalarBase(const CConfig& config, size_t nEqn_ = nVar_)
+  explicit CUpwScalarBase(const CConfig& config, size_t valNEqn = nVar_)
       : Base(config),
-        idx(nDim, config.GetnSpecies()),
-        nEqn(nEqn_),
-        kappa(config.GetMUSCL_Kappa()),
+        idx(N_DIM, config.GetnSpecies()),
+        nEqn(valNEqn),
+        kappa(config.GetMUSCLKappa()),
         umusclRamp(config.GetMUSCLRampValue()),
-        kappaFlow(config.GetMUSCL_Kappa_Flow()),
-        limiterType(config.GetInnerIter() <= config.GetLimiterIter() ? config.GetKind_SlopeLimit() : LIMITER::NONE),
-        limiterTypeFlow(config.GetKind_SlopeLimit_Flow() != LIMITER::VAN_ALBADA_EDGE ? config.GetKind_SlopeLimit_Flow()
+        kappaFlow(config.GetMUSCLKappaFlow()),
+        limiterType(config.GetInnerIter() <= config.GetLimiterIter() ? config.GetKindSlopeLimit() : LIMITER::NONE),
+        limiterTypeFlow(config.GetKindSlopeLimitFlow() != LIMITER::VAN_ALBADA_EDGE ? config.GetKindSlopeLimitFlow()
                                                                                      : LIMITER::NONE),
-        musclFlow(config.GetMUSCL_Flow() && config.GetKind_ConvNumScheme_Flow() == SPACE_UPWIND) {
-    if (nEqn > Size) {
+        musclFlow(config.GetMUSCLFlow() && config.GetKindConvNumSchemeFlow() == SPACE_UPWIND) {
+    if (nEqn > SIZE) {
       SU2_MPI::Error("The number of equations exceeds MAX_TRANSPORTED_SPECIES, the size of the static arrays. Increase it\n"
                      "in Common/include/option_structure.hpp and recompile.", CURRENT_FUNCTION);
     }
   }
 
   template <class VariableType>
-  FORCEINLINE EdgeResidual<Double, nVar> ComputeFlux(const ScalarFluxOptions& opt, Int iPoint,
-                                                     const EdgeSide<VariableType>& side_i, Int jPoint,
-                                                     const EdgeSide<VariableType>& side_j,
-                                                     const Vector<Double, nDim>& normal, const Double& massFlux) const {
+  FORCEINLINE EdgeResidual<Double, N_VAR> ComputeFlux(const ScalarFluxOptions& opt, Int iPoint,
+                                                     const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                     const EdgeSide<VariableType>& sideJ,
+                                                     const Vector<Double, N_DIM>& normal, const Double& massFlux) const {
     /*--- Inputs are registered as they are read, by each of the two terms. ---*/
     AD::StartPreacc();
-    AD::SetPreaccIn(normal, nDim);
+    AD::SetPreaccIn(normal, N_DIM);
 
-    EdgeResidual<Double, nVar> res(nEqn);
+    EdgeResidual<Double, N_VAR> res(nEqn);
 
     /*--- Read once by the reconstruction and by the diffusion. ---*/
-    Vector<Double, nDim> vector_ij;
+    Vector<Double, N_DIM> vectorIj;
     if (opt.muscl || opt.viscous) {
-      vector_ij = distanceVector<nDim>(iPoint, side_i.coord, jPoint, side_j.coord);
+      vectorIj = DistanceVector<N_DIM>(iPoint, sideI.coord, jPoint, sideJ.coord);
     }
 
     /*--- Density of both endpoints, gathered once: the conservative weighting of the convective
      * term, the bounded scheme's division of the mass flux, and some models' diffusion
      * coefficients all want it, and in reverse mode every gather is a preaccumulation input. ---*/
     CPair<Double> rho{Double(1.0), Double(1.0)};
-    if (Derived::Conservative || Derived::DiffusionReadsDensity || opt.boundedScalar) {
-      rho.i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.Density());
-      rho.j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.Density());
+    if (Derived::CONSERVATIVE || Derived::DIFFUSION_READS_DENSITY || opt.boundedScalar) {
+      rho.i = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.Density());
+      rho.j = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.Density());
     }
 
     if (opt.convective) {
@@ -419,27 +419,27 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
         a0 = fmax(0.0, massFlux) / rho.i;
         a1 = fmin(0.0, massFlux) / rho.j;
       } else {
-        CPair<CScalarValues<Double, nDim>> u;
-        u.i.all = gatherVariables<nDim>(iPoint, side_i.flowNodes->GetPrimitive(), idx.Velocity());
-        u.j.all = gatherVariables<nDim>(jPoint, side_j.flowNodes->GetPrimitive(), idx.Velocity());
+        CPair<CScalarValues<Double, N_DIM>> u;
+        u.i.all = GatherVariables<N_DIM>(iPoint, sideI.flowNodes->GetPrimitive(), idx.Velocity());
+        u.j.all = GatherVariables<N_DIM>(jPoint, sideJ.flowNodes->GetPrimitive(), idx.Velocity());
 
         if (opt.muscl && musclFlow) {
-          reconstruct<nDim>(iPoint, jPoint, vector_ij, side_i.flowNodes->GetGradient_Reconstruction(),
-                            side_i.flowNodes->GetLimiter_Primitive(), limiterTypeFlow, idx.Velocity(), u, kappaFlow,
+          Reconstruct<N_DIM>(iPoint, jPoint, vectorIj, sideI.flowNodes->GetGradientReconstruction(),
+                            sideI.flowNodes->GetLimiterPrimitive(), limiterTypeFlow, idx.Velocity(), u, kappaFlow,
                             umusclRamp);
 
-          if constexpr (Derived::Conservative) {
+          if constexpr (Derived::CONSERVATIVE) {
             /*--- Density is not adjacent to the velocity in the primitive row, so it is a second
              * reconstruction of one variable rather than a wider slice of the first. Some upwind
              * schemes (see EulerNPrimVarGrad) size the flow's gradient/limiter columns smaller
              * than the full primitive count and leave density out of it entirely, so fall back to
              * the cell-centered density instead. ---*/
-            if (idx.Density() < side_i.flowNodes->GetnPrimVarGrad()) {
+            if (idx.Density() < sideI.flowNodes->GetnPrimVarGrad()) {
               CPair<CScalarValues<Double, 1>> r;
               r.i.all(0) = rho.i;
               r.j.all(0) = rho.j;
-              reconstruct<1>(iPoint, jPoint, vector_ij, side_i.flowNodes->GetGradient_Reconstruction(),
-                             side_i.flowNodes->GetLimiter_Primitive(), limiterTypeFlow, idx.Density(), r, kappaFlow,
+              Reconstruct<1>(iPoint, jPoint, vectorIj, sideI.flowNodes->GetGradientReconstruction(),
+                             sideI.flowNodes->GetLimiterPrimitive(), limiterTypeFlow, idx.Density(), r, kappaFlow,
                              umusclRamp);
               rhoConv.i = r.i.all(0);
               rhoConv.j = r.j.all(0);
@@ -448,51 +448,51 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
         }
 
         /*--- Face normal velocity of the mean of the two points, relative to the grid. ---*/
-        Vector<Double, nDim> vel_ij;
-        for (int iDim = 0; iDim < nDim; ++iDim) vel_ij(iDim) = 0.5 * (u.i.all(iDim) + u.j.all(iDim));
+        Vector<Double, N_DIM> velIj;
+        for (int iDim = 0; iDim < N_DIM; ++iDim) velIj(iDim) = 0.5 * (u.i.all(iDim) + u.j.all(iDim));
 
         if (opt.dynamicGrid) {
-          const auto ug_i = gatherVariables<nDim>(iPoint, side_i.gridVel);
+          const auto ugI = GatherVariables<N_DIM>(iPoint, sideI.gridVel);
           /*--- A boundary's ghost point has no grid velocity of its own: it is spatially
            * coincident with i, so it moves with it. ---*/
-          const auto ug_j = opt.oneSided ? ug_i : gatherVariables<nDim>(jPoint, side_j.gridVel);
-          for (int iDim = 0; iDim < nDim; ++iDim) vel_ij(iDim) -= 0.5 * (ug_i(iDim) + ug_j(iDim));
+          const auto ugJ = opt.oneSided ? ugI : GatherVariables<N_DIM>(jPoint, sideJ.gridVel);
+          for (int iDim = 0; iDim < N_DIM; ++iDim) velIj(iDim) -= 0.5 * (ugI(iDim) + ugJ(iDim));
         }
 
-        const Double q_ij = dot(vel_ij, normal);
-        a0 = fmax(0.0, q_ij);
-        a1 = fmin(0.0, q_ij);
+        const Double qIj = Dot(velIj, normal);
+        a0 = fmax(0.0, qIj);
+        a1 = fmin(0.0, qIj);
       }
 
       /*--- Transported variable of both endpoints, reconstructed if opt.muscl is set.
        * Gathered one variable at a time (like the diffusion gradients above) so a static model
        * with nVar 1 never reads past the single column its solution container actually has. ---*/
-      CPair<CScalarValues<Double, Size>> phi;
+      CPair<CScalarValues<Double, SIZE>> phi;
       for (size_t iVar = 0; iVar < res.nVar; ++iVar) {
-        phi.i.all(iVar) = gatherVariables(iPoint, side_i.scalarNodes.GetSolution(), iVar);
-        phi.j.all(iVar) = gatherVariables(jPoint, side_j.scalarNodes.GetSolution(), iVar);
+        phi.i.all(iVar) = GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), iVar);
+        phi.j.all(iVar) = GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), iVar);
       }
 
       if (opt.muscl) {
-        if constexpr (nVar != Dynamic) {
-          reconstruct<nVar>(iPoint, jPoint, vector_ij, side_i.scalarNodes.GetGradient_Reconstruction(),
-                            side_i.scalarNodes.GetLimiter(), limiterType, 0, phi, kappa, umusclRamp);
+        if constexpr (N_VAR != DYNAMIC) {
+          Reconstruct<N_VAR>(iPoint, jPoint, vectorIj, sideI.scalarNodes.GetGradientReconstruction(),
+                            sideI.scalarNodes.GetLimiter(), limiterType, 0, phi, kappa, umusclRamp);
         } else {
           /*--- A dynamic model's equation count is only known at runtime, so the reconstructed
            * width is passed as an argument instead of a template parameter. ---*/
-          reconstruct(iPoint, jPoint, vector_ij, side_i.scalarNodes.GetGradient_Reconstruction(),
-                      side_i.scalarNodes.GetLimiter(), limiterType, 0, phi, kappa, umusclRamp, res.nVar);
+          Reconstruct(iPoint, jPoint, vectorIj, sideI.scalarNodes.GetGradientReconstruction(),
+                      sideI.scalarNodes.GetLimiter(), limiterType, 0, phi, kappa, umusclRamp, res.nVar);
         }
       }
 
-      static_cast<const Derived*>(this)->finalizeFlux(idx, opt, iPoint, side_i, jPoint, side_j, a0, a1, rhoConv, phi,
+      static_cast<const Derived*>(this)->FinalizeFlux(idx, opt, iPoint, sideI, jPoint, sideJ, a0, a1, rhoConv, phi,
                                                       res);
     }
 
-    Base::diffusionTerms(idx, opt, iPoint, side_i, jPoint, side_j, rho, normal, vector_ij, res);
+    Base::DiffusionTerms(idx, opt, iPoint, sideI, jPoint, sideJ, rho, normal, vectorIj, res);
 
-    setPreaccOut(res.flux_i, res.nVar);
-    if (!opt.oneSided) setPreaccOut(res.flux_j, res.nVar);
+    SetPreaccOut(res.fluxI, res.nVar);
+    if (!opt.oneSided) SetPreaccOut(res.fluxJ, res.nVar);
     AD::EndPreacc();
 
     return res;
@@ -503,12 +503,12 @@ class CUpwScalarBase : public CUpwScalarFlux<Double_, Derived, FlowIndices, nDim
    */
   template <class VariableType>
   FORCEINLINE void ComputeFlux(const ScalarFluxOptions& opt, Int iEdge, Int iPoint,
-                               const EdgeSide<VariableType>& side_i, Int jPoint, const EdgeSide<VariableType>& side_j,
-                               const Vector<Double, nDim>& normal, const Double& massFlux, UpdateType updateType,
+                               const EdgeSide<VariableType>& sideI, Int jPoint, const EdgeSide<VariableType>& sideJ,
+                               const Vector<Double, N_DIM>& normal, const Double& massFlux, UpdateType updateType,
                                Double updateMask, CSysVector<su2double>& vector, CSysVector<su2double>& vectorDiff,
                                SparseMatrixType& matrix) const {
-    const auto res = ComputeFlux(opt, iPoint, side_i, jPoint, side_j, normal, massFlux);
+    const auto res = ComputeFlux(opt, iPoint, sideI, jPoint, sideJ, normal, massFlux);
 
-    updateLinearSystem(iEdge, iPoint, jPoint, opt.implicit, updateType, updateMask, res, vector, vectorDiff, matrix);
+    UpdateLinearSystem(iEdge, iPoint, jPoint, opt.implicit, updateType, updateMask, res, vector, vectorDiff, matrix);
   }
 };

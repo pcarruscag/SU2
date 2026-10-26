@@ -40,12 +40,12 @@
 class CDiscAdjFEABoundVariable final : public CDiscAdjVariable {
 private:
 
-  MatrixType FlowTraction_Sens;        /*!< \brief Adjoint of the flow tractions. */
-  MatrixType SourceTerm_DispAdjoint;   /*!< \brief Source term applied into the displacement
+  MatrixType flowTractionSens;        /*!< \brief Adjoint of the flow tractions. */
+  MatrixType sourceTermDispAdjoint;   /*!< \brief Source term applied into the displacement
                                                    adjoint coming from external solvers. */
-  MatrixType SourceTerm_VelAdjoint;
+  MatrixType sourceTermVelAdjoint;
 
-  CVertexMap<unsigned> VertexMap;      /*!< \brief Object that controls accesses to the variables of this class. */
+  CVertexMap<unsigned> vertexMap;      /*!< \brief Object that controls accesses to the variables of this class. */
 
 public:
   /*!
@@ -76,8 +76,8 @@ public:
    * \param[in] val - value of the Sensitivity
    */
   inline void SetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim, su2double val) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    FlowTraction_Sens(iPoint,iDim) = val;
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    flowTractionSens(iPoint,iDim) = val;
   }
 
   /*!
@@ -86,8 +86,8 @@ public:
    * \return value of the Sensitivity
    */
   inline su2double GetFlowTractionSensitivity(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return FlowTraction_Sens(iPoint,iDim);
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return flowTractionSens(iPoint,iDim);
   }
 
   /*!
@@ -95,13 +95,13 @@ public:
    * \param[in] iDim - spacial component
    * \param[in] val - value of the source term
    */
-  inline void SetSourceTerm_DispAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    SourceTerm_DispAdjoint(iPoint,iDim) = val;
+  inline void SetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    sourceTermDispAdjoint(iPoint,iDim) = val;
   }
-  inline void SetSourceTerm_VelAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    SourceTerm_VelAdjoint(iPoint,iDim) = val;
+  inline void SetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    sourceTermVelAdjoint(iPoint,iDim) = val;
   }
 
   /*!
@@ -109,27 +109,27 @@ public:
    * \param[in] iDim - spacial component
    * \return value of the source term
    */
-  inline su2double GetSourceTerm_DispAdjoint(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return SourceTerm_DispAdjoint(iPoint,iDim);
+  inline su2double GetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return sourceTermDispAdjoint(iPoint,iDim);
   }
-  inline su2double GetSourceTerm_VelAdjoint(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return SourceTerm_VelAdjoint(iPoint,iDim);
+  inline su2double GetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return sourceTermVelAdjoint(iPoint,iDim);
   }
 
   /*!
    * \brief Get whether a node is on the boundary
    */
-  inline bool Get_isVertex(unsigned long iPoint) const override {
-    return VertexMap.GetIsVertex(iPoint);
+  inline bool GetIsVertex(unsigned long iPoint) const override {
+    return vertexMap.GetIsVertex(iPoint);
   }
 
   /*!
    * \brief Set whether a node is on the boundary
    */
-  inline void Set_isVertex(unsigned long iPoint, bool isVertex) override {
-    VertexMap.SetIsVertex(iPoint,isVertex);
+  inline void SetIsVertex(unsigned long iPoint, bool isVertex) override {
+    vertexMap.SetIsVertex(iPoint,isVertex);
   }
 
 };

@@ -33,22 +33,22 @@
 
 CAdjFlowIncOutput::CAdjFlowIncOutput(CConfig *config, unsigned short nDim) : CAdjFlowOutput(config, nDim) {
 
-  heat = config->GetEnergy_Equation();
+  heat = config->GetEnergyEquation();
 
-  weakly_coupled_heat = config->GetWeakly_Coupled_Heat();
+  weaklyCoupledHeat = config->GetWeaklyCoupledHeat();
 
-  rad_model = config->GetKind_RadiationModel();
+  radModel = config->GetKindRadiationModel();
 
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0) {
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     requestedHistoryFields.emplace_back("SENSITIVITY");
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
 
   if (nRequestedScreenFields == 0) {
-    if (config->GetTime_Domain()) requestedScreenFields.emplace_back("TIME_ITER");
+    if (config->GetTimeDomain()) requestedScreenFields.emplace_back("TIME_ITER");
     if (multiZone) requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     requestedScreenFields.emplace_back("RMS_ADJ_PRESSURE");
@@ -76,19 +76,19 @@ CAdjFlowIncOutput::CAdjFlowIncOutput(CConfig *config, unsigned short nDim) : CAd
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetAdj_FileName();
+  volumeFilename = config->GetAdjFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfAdjCoeff_FileName();
+  surfaceFilename = config->GetSurfAdjCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_AdjFileName();
+  restartFilename = config->GetRestartAdjFileName();
 
   /*--- Add the obj. function extension --- */
 
-  restartFilename = config->GetObjFunc_Extension(restartFilename);
+  restartFilename = config->GetObjFuncExtension(restartFilename);
 
   /*--- Set the default convergence field --- */
 
@@ -112,7 +112,7 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
     AddHistoryOutput("RMS_ADJ_VELOCITY-Z", "rms[A_W]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint Velocity z-component.", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: Root-mean square residual of the adjoint temperature.
-  if (weakly_coupled_heat) {
+  if (weaklyCoupledHeat) {
     AddHistoryOutput("RMS_ADJ_TEMPERATURE", "rms[A_T]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint temperature.", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: Root-mean square residual of the adjoint enthalpy.
@@ -120,11 +120,11 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
     AddHistoryOutput("RMS_ADJ_ENTHALPY", "rms[A_h]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the enthalpy.", HistoryFieldType::RESIDUAL);
   }
 
-  if (config->GetKind_Streamwise_Periodic() == ENUM_STREAMWISE_PERIODIC::MASSFLOW) {
+  if (config->GetKindStreamwisePeriodic() == EnumStreamwisePeriodic::MASSFLOW) {
     AddHistoryOutput("ADJOINT_SOLEXTRA", "Adjoint_SolExtra", ScreenOutputFormat::FIXED, "ADJOINT_SOLEXTRA", "Adjoint value of the first extra Solution.", HistoryFieldType::COEFFICIENT);
   }
 
-  AddHistoryOutputFields_AdjScalarRMS_RES(config);
+  AddHistoryOutputFieldsAdjScalarRMSRES(config);
 
   if (config->AddRadiation()) {
     /// DESCRIPTION: Root-mean square residual of the adjoint radiative energy tilde.
@@ -144,7 +144,7 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
     AddHistoryOutput("MAX_ADJ_VELOCITY-Z", "max[A_RhoW]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint Velocity z-component", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: Maximum residual of the adjoint temperature.
-  if (weakly_coupled_heat) {
+  if (weaklyCoupledHeat) {
     AddHistoryOutput("MAX_ADJ_TEMPERATURE", "max[A_T]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the temperature.", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: Maximum residual of the adjoint enthalpy.
@@ -152,7 +152,7 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
     AddHistoryOutput("MAX_ADJ_ENTHALPY", "max[A_h]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the enthalpy.", HistoryFieldType::RESIDUAL);
   }
 
-  AddHistoryOutputFields_AdjScalarMAX_RES(config);
+  AddHistoryOutputFieldsAdjScalarMAXRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: BGS_RES, DESCRIPTION: The block Gauss Seidel residuals of the SOLUTION variables.
@@ -167,7 +167,7 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
     AddHistoryOutput("BGS_ADJ_VELOCITY-Z", "bgs[A_RhoW]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint Velocity z-component", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: BGS residual of the adjoint temperature.
-  if (weakly_coupled_heat) {
+  if (weaklyCoupledHeat) {
     AddHistoryOutput("BGS_ADJ_TEMPERATURE", "bgs[A_T]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint temperature.", HistoryFieldType::RESIDUAL);
   }
   /// DESCRIPTION: BGS residual of the adjoint enthalpy.
@@ -175,7 +175,7 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
     AddHistoryOutput("BGS_ADJ_ENTHALPY", "bgs[A_h]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint enthalpy.", HistoryFieldType::RESIDUAL);
   }
 
-  AddHistoryOutputFields_AdjScalarBGS_RES(config);
+  AddHistoryOutputFieldsAdjScalarBGSRES(config);
 
   if (config->AddRadiation()) {
     /// DESCRIPTION: Root-mean square residual of the adjoint radiative energy tilde.
@@ -201,7 +201,7 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
 
   AddHistoryOutputFieldsAdjScalarLinsol(config);
 
-  if (config->GetDeform_Mesh()) {
+  if (config->GetDeformMesh()) {
     AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM", "Linear solver iterations for the mesh deformation");
     AddHistoryOutput("DEFORM_RESIDUAL", "DeformRes", ScreenOutputFormat::FIXED, "DEFORM", "Residual of the linear solver for the mesh deformation");
   }
@@ -210,82 +210,82 @@ void CAdjFlowIncOutput::SetHistoryOutputFields(CConfig *config) {
 
 void CAdjFlowIncOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
 
-  CSolver* adjflow_solver = solver[ADJFLOW_SOL];
-  CSolver* adjheat_solver = solver[ADJHEAT_SOL];
-  CSolver* adjrad_solver = solver[ADJRAD_SOL];
-  CSolver* mesh_solver = solver[MESH_SOL];
+  CSolver* adjflowSolver = solver[ADJFLOW_SOL];
+  CSolver* adjheatSolver = solver[ADJHEAT_SOL];
+  CSolver* adjradSolver = solver[ADJRAD_SOL];
+  CSolver* meshSolver = solver[MESH_SOL];
 
-  SetHistoryOutputValue("RMS_ADJ_PRESSURE", log10(adjflow_solver->GetRes_RMS(0)));
-  SetHistoryOutputValue("RMS_ADJ_VELOCITY-X", log10(adjflow_solver->GetRes_RMS(1)));
-  SetHistoryOutputValue("RMS_ADJ_VELOCITY-Y", log10(adjflow_solver->GetRes_RMS(2)));
+  SetHistoryOutputValue("RMS_ADJ_PRESSURE", log10(adjflowSolver->GetResRMS(0)));
+  SetHistoryOutputValue("RMS_ADJ_VELOCITY-X", log10(adjflowSolver->GetResRMS(1)));
+  SetHistoryOutputValue("RMS_ADJ_VELOCITY-Y", log10(adjflowSolver->GetResRMS(2)));
   if (nDim == 3) {
-    SetHistoryOutputValue("RMS_ADJ_VELOCITY-Z", log10(adjflow_solver->GetRes_RMS(3)));
+    SetHistoryOutputValue("RMS_ADJ_VELOCITY-Z", log10(adjflowSolver->GetResRMS(3)));
   }
-  if (weakly_coupled_heat) {
-    SetHistoryOutputValue("RMS_ADJ_TEMPERATURE",         log10(adjheat_solver->GetRes_RMS(0)));
+  if (weaklyCoupledHeat) {
+    SetHistoryOutputValue("RMS_ADJ_TEMPERATURE",         log10(adjheatSolver->GetResRMS(0)));
   }
   if (heat) {
-    SetHistoryOutputValue("RMS_ADJ_ENTHALPY", log10(adjflow_solver->GetRes_RMS(nDim + 1)));
+    SetHistoryOutputValue("RMS_ADJ_ENTHALPY", log10(adjflowSolver->GetResRMS(nDim + 1)));
   }
 
   if (config->AddRadiation()) {
-    SetHistoryOutputValue("RMS_ADJ_RAD_ENERGY", log10(adjrad_solver->GetRes_RMS(0)));
+    SetHistoryOutputValue("RMS_ADJ_RAD_ENERGY", log10(adjradSolver->GetResRMS(0)));
   }
 
-  if (config->GetKind_Streamwise_Periodic() == ENUM_STREAMWISE_PERIODIC::MASSFLOW) {
-    SetHistoryOutputValue("ADJOINT_SOLEXTRA", adjflow_solver->GetNodes()->GetSolutionExtra()[0]);
+  if (config->GetKindStreamwisePeriodic() == EnumStreamwisePeriodic::MASSFLOW) {
+    SetHistoryOutputValue("ADJOINT_SOLEXTRA", adjflowSolver->GetNodes()->GetSolutionExtra()[0]);
   }
 
-  SetHistoryOutputValue("MAX_ADJ_PRESSURE", log10(adjflow_solver->GetRes_Max(0)));
-  SetHistoryOutputValue("MAX_ADJ_VELOCITY-X", log10(adjflow_solver->GetRes_Max(1)));
-  SetHistoryOutputValue("MAX_ADJ_VELOCITY-Y", log10(adjflow_solver->GetRes_Max(2)));
+  SetHistoryOutputValue("MAX_ADJ_PRESSURE", log10(adjflowSolver->GetResMax(0)));
+  SetHistoryOutputValue("MAX_ADJ_VELOCITY-X", log10(adjflowSolver->GetResMax(1)));
+  SetHistoryOutputValue("MAX_ADJ_VELOCITY-Y", log10(adjflowSolver->GetResMax(2)));
   if (nDim == 3) {
-    SetHistoryOutputValue("MAX_ADJ_VELOCITY-Z", log10(adjflow_solver->GetRes_Max(3)));
+    SetHistoryOutputValue("MAX_ADJ_VELOCITY-Z", log10(adjflowSolver->GetResMax(3)));
   }
-  if (weakly_coupled_heat) {
-    SetHistoryOutputValue("MAX_ADJ_TEMPERATURE",         log10(adjheat_solver->GetRes_Max(0)));
+  if (weaklyCoupledHeat) {
+    SetHistoryOutputValue("MAX_ADJ_TEMPERATURE",         log10(adjheatSolver->GetResMax(0)));
   }
   if (heat) {
     if (nDim == 3)
-      SetHistoryOutputValue("MAX_ADJ_ENTHALPY", log10(adjflow_solver->GetRes_Max(4)));
+      SetHistoryOutputValue("MAX_ADJ_ENTHALPY", log10(adjflowSolver->GetResMax(4)));
     else
-      SetHistoryOutputValue("MAX_ADJ_ENTHALPY", log10(adjflow_solver->GetRes_Max(3)));
+      SetHistoryOutputValue("MAX_ADJ_ENTHALPY", log10(adjflowSolver->GetResMax(3)));
   }
 
   if (multiZone) {
-    SetHistoryOutputValue("BGS_ADJ_PRESSURE", log10(adjflow_solver->GetRes_BGS(0)));
-    SetHistoryOutputValue("BGS_ADJ_VELOCITY-X", log10(adjflow_solver->GetRes_BGS(1)));
-    SetHistoryOutputValue("BGS_ADJ_VELOCITY-Y", log10(adjflow_solver->GetRes_BGS(2)));
+    SetHistoryOutputValue("BGS_ADJ_PRESSURE", log10(adjflowSolver->GetResBGS(0)));
+    SetHistoryOutputValue("BGS_ADJ_VELOCITY-X", log10(adjflowSolver->GetResBGS(1)));
+    SetHistoryOutputValue("BGS_ADJ_VELOCITY-Y", log10(adjflowSolver->GetResBGS(2)));
     if (nDim == 3) {
-      SetHistoryOutputValue("BGS_ADJ_VELOCITY-Z", log10(adjflow_solver->GetRes_BGS(3)));
+      SetHistoryOutputValue("BGS_ADJ_VELOCITY-Z", log10(adjflowSolver->GetResBGS(3)));
     }
-    if (weakly_coupled_heat) {
-      SetHistoryOutputValue("BGS_ADJ_TEMPERATURE",         log10(adjheat_solver->GetRes_BGS(0)));
+    if (weaklyCoupledHeat) {
+      SetHistoryOutputValue("BGS_ADJ_TEMPERATURE",         log10(adjheatSolver->GetResBGS(0)));
     }
     if (heat) {
       if (nDim == 3)
-        SetHistoryOutputValue("BGS_ADJ_ENTHALPY", log10(adjflow_solver->GetRes_BGS(4)));
+        SetHistoryOutputValue("BGS_ADJ_ENTHALPY", log10(adjflowSolver->GetResBGS(4)));
       else
-        SetHistoryOutputValue("BGS_ADJ_ENTHALPY", log10(adjflow_solver->GetRes_BGS(3)));
+        SetHistoryOutputValue("BGS_ADJ_ENTHALPY", log10(adjflowSolver->GetResBGS(3)));
     }
 
     if (config->AddRadiation()) {
-      SetHistoryOutputValue("BGS_ADJ_RAD_ENERGY", log10(adjrad_solver->GetRes_BGS(0)));
+      SetHistoryOutputValue("BGS_ADJ_RAD_ENERGY", log10(adjradSolver->GetResBGS(0)));
     }
   }
 
-  SetHistoryOutputValue("SENS_GEO", adjflow_solver->GetTotal_Sens_Geo());
-  SetHistoryOutputValue("SENS_PRESS", adjflow_solver->GetTotal_Sens_Press());
-  SetHistoryOutputValue("SENS_TEMP", adjflow_solver->GetTotal_Sens_Temp());
-  SetHistoryOutputValue("SENS_VEL_IN", adjflow_solver->GetTotal_Sens_ModVel());
-  SetHistoryOutputValue("SENS_PRESS_OUT", adjflow_solver->GetTotal_Sens_BPress());
+  SetHistoryOutputValue("SENS_GEO", adjflowSolver->GetTotalSensGeo());
+  SetHistoryOutputValue("SENS_PRESS", adjflowSolver->GetTotalSensPress());
+  SetHistoryOutputValue("SENS_TEMP", adjflowSolver->GetTotalSensTemp());
+  SetHistoryOutputValue("SENS_VEL_IN", adjflowSolver->GetTotalSensModVel());
+  SetHistoryOutputValue("SENS_PRESS_OUT", adjflowSolver->GetTotalSensBPress());
 
-  SetHistoryOutputValue("LINSOL_ITER", adjflow_solver->GetIterLinSolver());
-  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(adjflow_solver->GetResLinSolver()));
+  SetHistoryOutputValue("LINSOL_ITER", adjflowSolver->GetIterLinSolver());
+  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(adjflowSolver->GetResLinSolver()));
 
-  if (config->GetDeform_Mesh()) {
-    SetHistoryOutputValue("DEFORM_ITER", mesh_solver->System.GetIterations());
-    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(mesh_solver->System.GetResidual()));
+  if (config->GetDeformMesh()) {
+    SetHistoryOutputValue("DEFORM_ITER", meshSolver->system.GetIterations());
+    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(meshSolver->system.GetResidual()));
   }
 
   LoadHistoryDataAdjScalar(config, solver);
@@ -313,7 +313,7 @@ void CAdjFlowIncOutput::SetVolumeOutputFields(CConfig *config) {
     /// DESCRIPTION: Adjoint Velocity z-component.
     AddVolumeOutput("ADJ_VELOCITY-Z", "Adjoint_Velocity_z", "SOLUTION", "z-component of the adjoint velocity vector");
   }
-  if (weakly_coupled_heat) {
+  if (weaklyCoupledHeat) {
     /// DESCRIPTION: Adjoint Temperature.
     AddVolumeOutput("ADJ_TEMPERATURE", "Adjoint_Temperature", "SOLUTION", "Adjoint temperature");
   } else {
@@ -329,7 +329,7 @@ void CAdjFlowIncOutput::SetVolumeOutputFields(CConfig *config) {
   /// END_GROUP
 
   // Grid velocity
-  if (config->GetDynamic_Grid()) {
+  if (config->GetDynamicGrid()) {
     AddVolumeOutput("GRID_VELOCITY-X", "Grid_Velocity_x", "GRID_VELOCITY", "x-component of the grid velocity vector");
     AddVolumeOutput("GRID_VELOCITY-Y", "Grid_Velocity_y", "GRID_VELOCITY", "y-component of the grid velocity vector");
     if (nDim == 3 ) {
@@ -349,7 +349,7 @@ void CAdjFlowIncOutput::SetVolumeOutputFields(CConfig *config) {
     AddVolumeOutput("RES_ADJ_VELOCITY-Z", "Residual_Adjoint_Velocity_z", "RESIDUAL", "Residual of the adjoint z-velocity");
   }
   /// DESCRIPTION: Residual of the adjoint energy.
-  if (weakly_coupled_heat) {
+  if (weaklyCoupledHeat) {
     AddVolumeOutput("RES_ADJ_TEMPERATURE", "Residual_Adjoint_Heat", "RESIDUAL", "Residual of the adjoint temperature");
   } else {
     AddVolumeOutput("RES_ADJ_ENTHALPY", "Residual_Adjoint_Heat", "RESIDUAL", "Residual of the adjoint enthalpy");
@@ -379,69 +379,69 @@ void CAdjFlowIncOutput::SetVolumeOutputFields(CConfig *config) {
 
 void CAdjFlowIncOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) {
 
-  CVariable* Node_AdjFlow = solver[ADJFLOW_SOL]->GetNodes();
-  CVariable* Node_AdjHeat = nullptr;
-  CVariable* Node_AdjRad  = nullptr;
-  CPoint*    Node_Geo     = geometry->nodes;
+  CVariable* nodeAdjFlow = solver[ADJFLOW_SOL]->GetNodes();
+  CVariable* nodeAdjHeat = nullptr;
+  CVariable* nodeAdjRad  = nullptr;
+  CPoint*    nodeGeo     = geometry->nodes;
 
-  if (weakly_coupled_heat) {
-    Node_AdjHeat = solver[ADJHEAT_SOL]->GetNodes();
+  if (weaklyCoupledHeat) {
+    nodeAdjHeat = solver[ADJHEAT_SOL]->GetNodes();
   }
-  if (config->GetKind_RadiationModel() != RADIATION_MODEL::NONE) {
-    Node_AdjRad = solver[ADJRAD_SOL]->GetNodes();
+  if (config->GetKindRadiationModel() != RadiationModel::NONE) {
+    nodeAdjRad = solver[ADJRAD_SOL]->GetNodes();
   }
 
-  SetVolumeOutputValue("COORD-X", iPoint,  Node_Geo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  Node_Geo->GetCoord(iPoint, 1));
+  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
   if (nDim == 3) {
-    SetVolumeOutputValue("COORD-Z", iPoint, Node_Geo->GetCoord(iPoint, 2));
+    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
   }
 
-  SetVolumeOutputValue("ADJ_PRESSURE",   iPoint, Node_AdjFlow->GetSolution(iPoint, 0));
-  SetVolumeOutputValue("ADJ_VELOCITY-X", iPoint, Node_AdjFlow->GetSolution(iPoint, 1));
-  SetVolumeOutputValue("ADJ_VELOCITY-Y", iPoint, Node_AdjFlow->GetSolution(iPoint, 2));
+  SetVolumeOutputValue("ADJ_PRESSURE",   iPoint, nodeAdjFlow->GetSolution(iPoint, 0));
+  SetVolumeOutputValue("ADJ_VELOCITY-X", iPoint, nodeAdjFlow->GetSolution(iPoint, 1));
+  SetVolumeOutputValue("ADJ_VELOCITY-Y", iPoint, nodeAdjFlow->GetSolution(iPoint, 2));
   if (nDim == 3) {
-    SetVolumeOutputValue("ADJ_VELOCITY-Z", iPoint, Node_AdjFlow->GetSolution(iPoint, 3));
+    SetVolumeOutputValue("ADJ_VELOCITY-Z", iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
   }
 
-  if (weakly_coupled_heat) {
-    SetVolumeOutputValue("ADJ_TEMPERATURE", iPoint, Node_AdjHeat->GetSolution(iPoint, 0));
+  if (weaklyCoupledHeat) {
+    SetVolumeOutputValue("ADJ_TEMPERATURE", iPoint, nodeAdjHeat->GetSolution(iPoint, 0));
   } else {
     if (nDim == 3)
-      SetVolumeOutputValue("ADJ_ENTHALPY", iPoint, Node_AdjFlow->GetSolution(iPoint, 4));
+      SetVolumeOutputValue("ADJ_ENTHALPY", iPoint, nodeAdjFlow->GetSolution(iPoint, 4));
     else
-      SetVolumeOutputValue("ADJ_ENTHALPY", iPoint, Node_AdjFlow->GetSolution(iPoint, 3));
+      SetVolumeOutputValue("ADJ_ENTHALPY", iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
   }
 
   // Radiation
   if (config->AddRadiation()) {
-    SetVolumeOutputValue("ADJ_P1_ENERGY", iPoint, Node_AdjRad->GetSolution(iPoint, 0));
+    SetVolumeOutputValue("ADJ_P1_ENERGY", iPoint, nodeAdjRad->GetSolution(iPoint, 0));
   }
 
   // Residuals
-  SetVolumeOutputValue("RES_ADJ_PRESSURE",   iPoint, Node_AdjFlow->GetSolution(iPoint, 0) - Node_AdjFlow->GetSolution_Old(iPoint, 0));
-  SetVolumeOutputValue("RES_ADJ_VELOCITY-X", iPoint, Node_AdjFlow->GetSolution(iPoint, 1) - Node_AdjFlow->GetSolution_Old(iPoint, 1));
-  SetVolumeOutputValue("RES_ADJ_VELOCITY-Y", iPoint, Node_AdjFlow->GetSolution(iPoint, 2) - Node_AdjFlow->GetSolution_Old(iPoint, 2));
+  SetVolumeOutputValue("RES_ADJ_PRESSURE",   iPoint, nodeAdjFlow->GetSolution(iPoint, 0) - nodeAdjFlow->GetSolutionOld(iPoint, 0));
+  SetVolumeOutputValue("RES_ADJ_VELOCITY-X", iPoint, nodeAdjFlow->GetSolution(iPoint, 1) - nodeAdjFlow->GetSolutionOld(iPoint, 1));
+  SetVolumeOutputValue("RES_ADJ_VELOCITY-Y", iPoint, nodeAdjFlow->GetSolution(iPoint, 2) - nodeAdjFlow->GetSolutionOld(iPoint, 2));
   if (nDim == 3) {
     SetVolumeOutputValue("RES_ADJ_VELOCITY-Z", iPoint,
-                         Node_AdjFlow->GetSolution(iPoint, 3) - Node_AdjFlow->GetSolution_Old(iPoint, 3));
+                         nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
     if (heat)
       SetVolumeOutputValue("RES_ADJ_ENTHALPY", iPoint,
-                           Node_AdjFlow->GetSolution(iPoint, 4) - Node_AdjFlow->GetSolution_Old(iPoint, 4));
+                           nodeAdjFlow->GetSolution(iPoint, 4) - nodeAdjFlow->GetSolutionOld(iPoint, 4));
   } else {
     if (heat)
       SetVolumeOutputValue("RES_ADJ_ENTHALPY", iPoint,
-                           Node_AdjFlow->GetSolution(iPoint, 3) - Node_AdjFlow->GetSolution_Old(iPoint, 3));
+                           nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
   }
 
   if (config->AddRadiation()) {
-    SetVolumeOutputValue("RES_P1_ENERGY", iPoint, Node_AdjRad->GetSolution(iPoint, 0) - Node_AdjRad->GetSolution_Old(iPoint, 0));
+    SetVolumeOutputValue("RES_P1_ENERGY", iPoint, nodeAdjRad->GetSolution(iPoint, 0) - nodeAdjRad->GetSolutionOld(iPoint, 0));
   }
 
-  SetVolumeOutputValue("SENSITIVITY-X", iPoint, Node_AdjFlow->GetSensitivity(iPoint, 0));
-  SetVolumeOutputValue("SENSITIVITY-Y", iPoint, Node_AdjFlow->GetSensitivity(iPoint, 1));
+  SetVolumeOutputValue("SENSITIVITY-X", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 0));
+  SetVolumeOutputValue("SENSITIVITY-Y", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 1));
   if (nDim == 3) {
-    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, Node_AdjFlow->GetSensitivity(iPoint, 2));
+    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 2));
   }
 
   LoadVolumeDataAdjScalar(config, solver, iPoint);
@@ -456,7 +456,7 @@ void CAdjFlowIncOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, CS
 
 bool CAdjFlowIncOutput::SetInitResiduals(const CConfig *config) {
 
-  return (config->GetTime_Marching() != TIME_MARCHING::STEADY && (curInnerIter == 0))||
-         (config->GetTime_Marching() == TIME_MARCHING::STEADY && (curTimeIter < 2));
+  return (config->GetTimeMarching() != TimeMarching::STEADY && (curInnerIter == 0))||
+         (config->GetTimeMarching() == TimeMarching::STEADY && (curTimeIter < 2));
 
 }

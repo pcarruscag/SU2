@@ -33,8 +33,8 @@ CADTPointsOnlyClass::CADTPointsOnlyClass(unsigned short nDim, unsigned long nPoi
                                          const unsigned long* pointID, const bool globalTree) {
   /* Allocate some thread-safe working variables if required. */
 #ifdef HAVE_OMP
-  FrontLeaves.resize(omp_get_max_threads());
-  FrontLeavesNew.resize(omp_get_max_threads());
+  frontLeaves.resize(omp_get_max_threads());
+  frontLeavesNew.resize(omp_get_max_threads());
 #endif
 
   /*--- Make a distinction between parallel and sequential mode. ---*/
@@ -47,8 +47,8 @@ CADTPointsOnlyClass::CADTPointsOnlyClass(unsigned short nDim, unsigned long nPoi
           First determine the number of points per rank and store them in such
           a way that the info can be used directly in Allgatherv. ---*/
     int rank, size;
-    SU2_MPI::Comm_rank(SU2_MPI::GetComm(), &rank);
-    SU2_MPI::Comm_size(SU2_MPI::GetComm(), &size);
+    SU2_MPI::CommRank(SU2_MPI::GetComm(), &rank);
+    SU2_MPI::CommSize(SU2_MPI::GetComm(), &size);
 
     vector<int> recvCounts(size), displs(size);
     int sizeLocal = (int)nPoints;
@@ -82,7 +82,7 @@ CADTPointsOnlyClass::CADTPointsOnlyClass(unsigned short nDim, unsigned long nPoi
     /*--- A local tree must be built. Copy the coordinates and point IDs and
           set the ranks to the rank of this processor. ---*/
     int rank;
-    SU2_MPI::Comm_rank(SU2_MPI::GetComm(), &rank);
+    SU2_MPI::CommRank(SU2_MPI::GetComm(), &rank);
 
     coorPoints.assign(coor, coor + nDim * nPoints);
     localPointIDs.assign(pointID, pointID + nPoints);
@@ -104,13 +104,13 @@ CADTPointsOnlyClass::CADTPointsOnlyClass(unsigned short nDim, unsigned long nPoi
 
   /*--- Reserve the memory for frontLeaves and frontLeavesNew,
         which are needed during the tree search. ---*/
-  for (auto& vec : FrontLeaves) vec.reserve(200);
-  for (auto& vec : FrontLeavesNew) vec.reserve(200);
+  for (auto& vec : frontLeaves) vec.reserve(200);
+  for (auto& vec : frontLeavesNew) vec.reserve(200);
 }
 
-void CADTPointsOnlyClass::DetermineNearestNode_impl(vector<unsigned long>& frontLeaves,
-                                                    vector<unsigned long>& frontLeavesNew, const su2double* coor,
-                                                    su2double& dist, unsigned long& pointID, int& rankID) const {
+void CADTPointsOnlyClass::DetermineNearestNodeImpl(vector<unsigned long>& valFrontLeaves,
+                                                   vector<unsigned long>& valFrontLeavesNew, const su2double* coor,
+                                                   su2double& dist, unsigned long& pointID, int& rankID) const {
   const bool wasActive = AD::BeginPassive();
 
   /*--------------------------------------------------------------------------*/
@@ -138,21 +138,21 @@ void CADTPointsOnlyClass::DetermineNearestNode_impl(vector<unsigned long>& front
   /*---         distance squared of the children could be smaller.         ---*/
   /*--------------------------------------------------------------------------*/
 
-  /* Start at the root leaf of the ADT, i.e. initialize frontLeaves such that
+  /* Start at the root leaf of the ADT, i.e. initialize valFrontLeaves such that
      it only contains the root leaf. Make sure to wipe out any data from a
      previous search. */
-  frontLeaves.clear();
-  frontLeaves.push_back(0);
+  valFrontLeaves.clear();
+  valFrontLeaves.push_back(0);
 
   /* Infinite loop of the tree traversal. */
   for (;;) {
     /* Initialize the new front, i.e. the front for the next round, to empty. */
-    frontLeavesNew.clear();
+    valFrontLeavesNew.clear();
 
     /* Loop over the leaves of the current front. */
-    for (unsigned long i = 0; i < frontLeaves.size(); ++i) {
+    for (unsigned long i = 0; i < valFrontLeaves.size(); ++i) {
       /* Store the current leaf a bit easier in ll and loop over its children. */
-      const unsigned long ll = frontLeaves[i];
+      const unsigned long ll = valFrontLeaves[i];
       for (unsigned short mm = 0; mm < 2; ++mm) {
         /* Determine whether this child contains a node or a leaf
            of the next level of the ADT. */
@@ -193,7 +193,7 @@ void CADTPointsOnlyClass::DetermineNearestNode_impl(vector<unsigned long>& front
                 next round. In that case the distance squared to the central node is
                 determined, which is used to update the currently stored value. ---*/
           if (posDist < dist) {
-            frontLeavesNew.push_back(kk);
+            valFrontLeavesNew.push_back(kk);
 
             const unsigned long jj = leaves[kk].centralNodeID;
 
@@ -216,11 +216,11 @@ void CADTPointsOnlyClass::DetermineNearestNode_impl(vector<unsigned long>& front
     }
 
     /*--- End of the loop over the current front. Copy the data from
-          frontLeavesNew to frontLeaves for the next round. If the new front
+          valFrontLeavesNew to valFrontLeaves for the next round. If the new front
           is empty the entire tree has been traversed and a break can be made
           from the infinite loop. ---*/
-    frontLeaves = frontLeavesNew;
-    if (frontLeaves.empty()) break;
+    valFrontLeaves = valFrontLeavesNew;
+    if (valFrontLeaves.empty()) break;
   }
 
   AD::EndPassive(wasActive);

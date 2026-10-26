@@ -53,6 +53,6 @@ public:
    * \brief Get the temperature of the point.
    * \return Value of the temperature of the point.
    */
-  inline su2double GetTemperature(unsigned long iPoint) const final { return Solution(iPoint, 0); }
+  inline su2double GetTemperature(unsigned long iPoint) const final { return solution(iPoint, 0); }
 
 };

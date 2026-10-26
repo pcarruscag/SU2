@@ -35,59 +35,59 @@
  * \ingroup ConvDiscr
  * \author F. Palacios, S.R. Copeland, W. Maier, C. Garbacz
  */
-class CUpwAUSM_SLAU_Base_NEMO : public CNEMONumerics {
+class CUpwAUSMSLAUBaseNEMO : public CNEMONumerics {
  protected:
-  su2double A_F[2] = {0.0}, PressureFlux[MAXNDIM] = {0.0};
-  su2double M_L, M_R, M_F;
+  su2double aF[2] = {0.0}, pressureFlux[MAXNDIM] = {0.0};
+  su2double mL, mR, mF;
 
-  su2double* Fc_L = nullptr;
-  su2double* Fc_R = nullptr;
-  su2double* Fc_LR = nullptr;
-  su2double* dM_LP = nullptr;
-  su2double* dM_RM = nullptr;
-  su2double* dP_LP = nullptr;
-  su2double* dP_RM = nullptr;
-  su2double* da_L = nullptr;
-  su2double* da_R = nullptr;
+  su2double* fcL = nullptr;
+  su2double* fcR = nullptr;
+  su2double* fcLR = nullptr;
+  su2double* dMLP = nullptr;
+  su2double* dMRM = nullptr;
+  su2double* dPLP = nullptr;
+  su2double* dPRM = nullptr;
+  su2double* daL = nullptr;
+  su2double* daR = nullptr;
 
-  su2double* Flux = nullptr;        /*!< \brief The flux accross the face. */
-  su2double** Jacobian_i = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux = nullptr;        /*!< \brief The flux accross the face. */
+  su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
   /*!
    * \brief Compute the interface Mach number, soundspeeds and pressure based on Primitives_i/j..
    * \param[in] config - Definition of the particular problem.
    * \param[out] pressure - The pressure at the control volume face.
-   * \param[out] interface_mach - The interface Mach number M_(1/2).
-   * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
+   * \param[out] interfaceMach - The interface Mach number M_(1/2).
+   * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  virtual void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
-                                          su2double* interface_soundspeed) = 0;
+  virtual void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
+                                          su2double* interfaceSoundspeed) = 0;
 
  private:
   /*!
    * \brief Compute the flux Jacobians of the AUSM scheme to use as an approximation.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] valJacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] valJacobianJ - Jacobian of the numerical method at node j (implicit computation).
    */
-  void ComputeJacobian(su2double** val_Jacobian_i, su2double** val_Jacobian_j);
+  void ComputeJacobian(su2double** valJacobianI, su2double** valJacobianJ);
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables of the problem.
-   * \param[in] val_nPrimVarGrad - Number of primitive gradient variables of the problem.
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem.
+   * \param[in] valNPrimVarGrad - Number of primitive gradient variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwAUSM_SLAU_Base_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                          unsigned short val_nPrimVarGrad, const CConfig* config);
+  CUpwAUSMSLAUBaseNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                          unsigned short valNPrimVarGrad, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwAUSM_SLAU_Base_NEMO(void) override;
+  ~CUpwAUSMSLAUBaseNEMO(void) override;
 
   /*!
    * \brief Compute the AUSM and SLAU family of schemes.
@@ -103,29 +103,29 @@ class CUpwAUSM_SLAU_Base_NEMO : public CNEMONumerics {
  * \ingroup ConvDiscr
  * \author F. Palacios, S.R. Copeland, W. Maier, C. Garbacz
  */
-class CUpwAUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
+class CUpwAUSMNEMO final : public CUpwAUSMSLAUBaseNEMO {
  private:
   /*!
    * \brief Compute the interface Mach number, soundspeeds and pressure for AUSM scheme.
    * \param[in] config - Definition of the particular problem.
    * \param[out] pressure - The pressure at the control volume face.
-   * \param[out] interface_mach - The interface Mach number M_(1/2).
-   * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
+   * \param[out] interfaceMach - The interface Mach number M_(1/2).
+   * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
-                                          su2double* interface_soundspeed) override;
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
+                                          su2double* interfaceSoundspeed) override;
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables of the problem
-   * \param[in] val_nPrimVarGrad - Number of grad primitive variables of the problem
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem
+   * \param[in] valNPrimVarGrad - Number of grad primitive variables of the problem
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwAUSM_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                unsigned short val_nPrimVarGrad, const CConfig* config);
+  CUpwAUSMNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                unsigned short valNPrimVarGrad, const CConfig* config);
 };
 
 /*!
@@ -133,7 +133,7 @@ class CUpwAUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
  * \brief Class for solving an approximate Riemann AUSM+ M, Two-Temperature Model.
  * https://doi.org/10.1016/j.apm.2019.09.005 \ingroup ConvDiscr \author F. Morgado
  */
-class CUpwAUSMPLUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
+class CUpwAUSMPLUSMNEMO final : public CUpwAUSMSLAUBaseNEMO {
  private:
   su2double beta;
 
@@ -141,23 +141,23 @@ class CUpwAUSMPLUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
    * \brief Compute the interface Mach number, soundspeeds and pressure for AUSM+M scheme.
    * \param[in] config - Definition of the particular problem.
    * \param[out] pressure - The pressure at the control volume face.
-   * \param[out] interface_mach - The interface Mach number M_(1/2).
-   * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
+   * \param[out] interfaceMach - The interface Mach number M_(1/2).
+   * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
-                                          su2double* interface_soundspeed) override;
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
+                                          su2double* interfaceSoundspeed) override;
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables of the problem.
-   * \param[in] val_nPrimVarGrad - Number of primitive gradient variables of the problem.
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem.
+   * \param[in] valNPrimVarGrad - Number of primitive gradient variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwAUSMPLUSM_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                     unsigned short val_nPrimVarGrad, const CConfig* config);
+  CUpwAUSMPLUSMNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                     unsigned short valNPrimVarGrad, const CConfig* config);
 };
 
 /*!
@@ -165,31 +165,31 @@ class CUpwAUSMPLUSM_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
  * \brief Class for solving an approximate Riemann AUSM+-up2, Two-Temperature Model.
  * https://doi.org/10.1016/j.jcp.2013.02.046 \ingroup ConvDiscr \author W. Maier, A. Sachedeva, C. Garbacz
  */
-class CUpwAUSMPLUSUP2_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
+class CUpwAUSMPLUSUP2NEMO final : public CUpwAUSMSLAUBaseNEMO {
  private:
-  su2double Kp, Ku, sigma;
+  su2double kp, ku, sigma;
 
   /*!
    * \brief Compute the interface Mach number, soundspeeds and pressure for AUSM+-Up2 scheme.
    * \param[in] config - Definition of the particular problem.
    * \param[out] pressure - The pressure at the control volume face.
-   * \param[out] interface_mach - The interface Mach number M_(1/2).
-   * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
+   * \param[out] interfaceMach - The interface Mach number M_(1/2).
+   * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
-                                          su2double* interface_soundspeed) override;
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
+                                          su2double* interfaceSoundspeed) override;
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables of the problem
-   * \param[in] val_nPrimVarGrad - Number of grad primitive variables of the problem
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem
+   * \param[in] valNPrimVarGrad - Number of grad primitive variables of the problem
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwAUSMPLUSUP2_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                       unsigned short val_nPrimVarGrad, const CConfig* config);
+  CUpwAUSMPLUSUP2NEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                       unsigned short valNPrimVarGrad, const CConfig* config);
 };
 
 /*!
@@ -198,7 +198,7 @@ class CUpwAUSMPLUSUP2_NEMO final : public CUpwAUSM_SLAU_Base_NEMO {
  * \ingroup ConvDiscr
  * \author F. Palacios, W.Maier, C. Garbacz
  */
-class CUpwAUSMPWplus_NEMO : public CUpwAUSM_SLAU_Base_NEMO {
+class CUpwAUSMPWplusNEMO : public CUpwAUSMSLAUBaseNEMO {
  private:
   su2double alpha;
 
@@ -206,21 +206,21 @@ class CUpwAUSMPWplus_NEMO : public CUpwAUSM_SLAU_Base_NEMO {
    * \brief Compute the interface Mach number, soundspeeds and pressure for AUSMpw+ scheme.
    * \param[in] config - Definition of the particular problem.
    * \param[out] pressure - The pressure at the control volume face.
-   * \param[out] interface_mach - The interface Mach number M_(1/2).
-   * \param[out] interface_soundspeed - The interface soundspeed (vector for i and j faces if necessary).
+   * \param[out] interfaceMach - The interface Mach number M_(1/2).
+   * \param[out] interfaceSoundspeed - The interface soundspeed (vector for i and j faces if necessary).
    */
-  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interface_mach,
-                                          su2double* interface_soundspeed) override;
+  void ComputeInterfaceQuantities(const CConfig* config, su2double* pressure, su2double& interfaceMach,
+                                          su2double* interfaceSoundspeed) override;
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
-   * \param[in] val_nPrimVar - Number of primitive variables of the problem
-   * \param[in] val_nPrimVarGrad - Number of grad primitive variables of the problem
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
+   * \param[in] valNPrimVar - Number of primitive variables of the problem
+   * \param[in] valNPrimVarGrad - Number of grad primitive variables of the problem
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwAUSMPWplus_NEMO(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_nPrimVar,
-                      unsigned short val_nPrimVarGrad, const CConfig* config);
+  CUpwAUSMPWplusNEMO(unsigned short valNDim, unsigned short valNVar, unsigned short valNPrimVar,
+                      unsigned short valNPrimVarGrad, const CConfig* config);
 };

@@ -29,29 +29,29 @@
 #include "../../include/variables/CAdjTurbVariable.hpp"
 
 
-CAdjTurbVariable::CAdjTurbVariable(su2double psinu_inf, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
+CAdjTurbVariable::CAdjTurbVariable(su2double psinuInf, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
   : CVariable(npoint, ndim, nvar, config) {
 
   /*--- Initialization of variables ---*/
 
-  Solution = psinu_inf;
-  Solution_Old = psinu_inf;
+  solution = psinuInf;
+  solutionOld = psinuInf;
 
-  Residual_Old.resize(nPoint,nVar);
+  residualOld.resize(nPoint,nVar);
 
   /*--- Gradient related fields. ---*/
 
-  Gradient.resize(nPoint,nVar,nDim,0.0);
+  gradient.resize(nPoint,nVar,nDim,0.0);
 
-  if (config->GetKind_Gradient_Method() == WEIGHTED_LEAST_SQUARES) {
-    Rmatrix.resize(nPoint,nDim,nDim,0.0);
+  if (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES) {
+    rmatrix.resize(nPoint,nDim,nDim,0.0);
   }
 
   /*--- Always allocate the slope limiter,
    and the auxiliar variables (check the logic - JST with 2nd order Turb model - ) ---*/
 
-  Limiter.resize(nPoint,nVar) = su2double(0.0);
+  limiter.resize(nPoint,nVar) = su2double(0.0);
 
-  if (config->GetMultizone_Problem())
-    Set_BGSSolution_k();
+  if (config->GetMultizoneProblem())
+    SetBGSSolutionK();
 }

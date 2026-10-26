@@ -38,7 +38,7 @@ class CVariable;
  */
 class CFlowCompOutput final: public CFlowOutput {
 private:
-  TURB_MODEL turb_model; //!< Kind of turbulence model
+  TurbModel turbModel; //!< Kind of turbulence model
 
 public:
   /*!
@@ -101,35 +101,35 @@ public:
    * \brief Sets the turboperformance screen output
    * \param[in] TurboPerf - Turboperformance class 
    * \param[in] config - Definition of the particular problem
-   * \param[in] TimeIter - Index of the current time-step
-   * \param[in] OuterIter - Index of current outer iteration
-   * \param[in] InnerIter - Index of current inner iteration
+   * \param[in] timeIter - Index of the current time-step
+   * \param[in] outerIter - Index of current outer iteration
+   * \param[in] innerIter - Index of current inner iteration
    */
-  void SetTurboPerformance_Output(su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, CConfig *config, unsigned long TimeIter, unsigned long OuterIter, unsigned long InnerIter) override;
+  void SetTurboPerformanceOutput(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config, unsigned long timeIter, unsigned long outerIter, unsigned long innerIter) override;
 
   /*!
    * \brief Sets the multizone turboperformacne screen output
-   * \param[in] TurboStagePerf - Stage turboperformance class
+   * \param[in] turboStagePerf - Stage turboperformance class
    * \param[in] TurboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    */
-  void SetTurboMultiZonePerformance_Output(std::shared_ptr<CTurbomachineryStagePerformance> TurboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, CConfig *config) override;
+  void SetTurboMultiZonePerformanceOutput(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config) override;
   
   /*!
    * \brief Loads the turboperformacne history data
-   * \param[in] TurboStagePerf - Stage turboperformance class
+   * \param[in] turboStagePerf - Stage turboperformance class
    * \param[in] TurboPerf - Turboperformance class
    * \param[in] config - Definition of the particular problem
    */
-  void LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> TurboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, CConfig *config) override;
+  void LoadTurboHistoryData(std::shared_ptr<CTurbomachineryStagePerformance> turboStagePerf, su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CConfig *config) override;
 
   /*!
    * \brief Write the kinematic and thermodynamic variables at each spanwise division
    * \param[in] TurboPerf - Turboperformance class
    * \param[in] geometry - Geometrical definiton of the problem
    * \param[in] config - Descripiton of the particular problem
-   * \param[in] val_iZone - Idientifier of current zone
+   * \param[in] iZone - Idientifier of current zone
   */
-  void WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, CGeometry *geometry, CConfig **config,
-                                       unsigned short val_iZone) override;
+  void WriteTurboSpanwisePerformance(su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, CGeometry *geometry, CConfig **config,
+                                       unsigned short iZone) override;
 };

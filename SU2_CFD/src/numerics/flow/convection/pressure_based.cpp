@@ -27,47 +27,47 @@
 
 #include "../../../../include/numerics/flow/convection/pressure_based.hpp"
 
-CPBConvection_Base::CPBConvection_Base(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CPBConvectionBase::CPBConvectionBase(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
-  dynamic_grid = config->GetDynamic_Grid();
-  energy = config->GetEnergy_Equation();
-  variable_density = (config->GetVariable_Density_Model());
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
+  dynamicGrid = config->GetDynamicGrid();
+  energy = config->GetEnergyEquation();
+  variableDensity = (config->GetVariableDensityModel());
   
-  AdvectedVelocity = new su2double [MAXNDIM];
-  Flux = new su2double [nVar];
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  advectedVelocity = new su2double [MAXNDIM];
+  flux = new su2double [nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   
   for (iVar = 0; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 }
 
-CPBConvection_Base::~CPBConvection_Base(void) {
+CPBConvectionBase::~CPBConvectionBase(void) {
 
-  delete [] AdvectedVelocity;
-  delete [] Flux;
+  delete [] advectedVelocity;
+  delete [] flux;
     
   for (iVar = 0; iVar < nVar; iVar++) {
-    delete [] Jacobian_i[iVar];
-    delete [] Jacobian_j[iVar];
+    delete [] jacobianI[iVar];
+    delete [] jacobianJ[iVar];
   }
 
-  delete [] Jacobian_i;
-  delete [] Jacobian_j;
+  delete [] jacobianI;
+  delete [] jacobianJ;
   
 }
 
-CNumerics::ResidualType<> CPBConvection_Base::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CPBConvectionBase::ComputeResidual(const CConfig *config) {
 
   /*--- Primitive variables at point i and j ---*/
 
-  Pressure_i    = V_i[0];             Pressure_j    = V_j[0];
-  DensityInc_i  = V_i[nDim+2];        DensityInc_j  = V_j[nDim+2];
-  Enthalpy_i    = V_i[nDim+3];        Enthalpy_j    = V_j[nDim+3];
-  MeanDensity = 0.5 * (DensityInc_i + DensityInc_j);
+  pressureI    = vI[0];             pressureJ    = vJ[0];
+  densityIncI  = vI[nDim+2];        densityIncJ  = vJ[nDim+2];
+  enthalpyI    = vI[nDim+3];        enthalpyJ    = vJ[nDim+3];
+  meanDensity = 0.5 * (densityIncI + densityIncJ);
 
   /*--- Find the velocity that is advected ---*/
 
@@ -75,10 +75,10 @@ CNumerics::ResidualType<> CPBConvection_Base::ComputeResidual(const CConfig *con
 
   /*--- Set the flux vector. ---*/
 
-  Flux[0] = MassFlux;
+  flux[0] = massFlux;
   for (iDim = 0; iDim < nDim; ++iDim) 
-    Flux[1+iDim] = MassFlux * AdvectedVelocity[iDim];
-  Flux[nDim+1] = MassFlux * AdvectedEnthalpy;
+    flux[1+iDim] = massFlux * advectedVelocity[iDim];
+  flux[nDim+1] = massFlux * advectedEnthalpy;
 
   /*--- Find Jacobian ---*/
 
@@ -86,70 +86,70 @@ CNumerics::ResidualType<> CPBConvection_Base::ComputeResidual(const CConfig *con
 
     for (jVar = 0; jVar < nVar; jVar++)
       for (iVar = 0; iVar < nVar; iVar++) {
-        Jacobian_i[iVar][jVar] = 0.0;
-        Jacobian_j[iVar][jVar] = 0.0;
+        jacobianI[iVar][jVar] = 0.0;
+        jacobianJ[iVar][jVar] = 0.0;
       }
 
     /*--- We need the derivative of the equation of state to build the
     preconditioning matrix. For now, the only option is the ideal gas
     law, but in the future, dRhodT should be in the fluid model. ---*/
 
-    dRhodh_i = 0.0; dRhodh_j = 0.0;
-    if (variable_density) {
-      Temperature_i = V_i[nDim+1];        Temperature_j = V_j[nDim+1];
-      Cp_i          = V_i[nDim+8];        Cp_j          = V_j[nDim+8];
+    dRhodhI = 0.0; dRhodhJ = 0.0;
+    if (variableDensity) {
+      temperatureI = vI[nDim+1];        temperatureJ = vJ[nDim+1];
+      cpI          = vI[nDim+8];        cpJ          = vJ[nDim+8];
 
-      dRhodh_i = -DensityInc_i / (Temperature_i * Cp_i);
-      dRhodh_j = -DensityInc_j / (Temperature_j * Cp_j);
+      dRhodhI = -densityIncI / (temperatureI * cpI);
+      dRhodhJ = -densityIncJ / (temperatureJ * cpJ);
     }
 
     ComputeJacobianWeights();
-    ComputeJacobian(DensityInc_i, &V_i[1], Enthalpy_i, dRhodh_i, weight_jacobian_i, Jacobian_i);
-    ComputeJacobian(DensityInc_j, &V_j[1], Enthalpy_j, dRhodh_j, weight_jacobian_j, Jacobian_j);
+    ComputeJacobian(densityIncI, &vI[1], enthalpyI, dRhodhI, weightJacobianI, jacobianI);
+    ComputeJacobian(densityIncJ, &vJ[1], enthalpyJ, dRhodhJ, weightJacobianJ, jacobianJ);
 
   }
 
   /*--- Remove energy contributions if we aren't solving the energy equation. ---*/
 
   if (!energy) {
-    Flux[nDim+1] = 0.0;
+    flux[nDim+1] = 0.0;
     if (implicit) {
       for (iVar = 0; iVar < nVar; iVar++) {
-        Jacobian_i[iVar][nDim+1] = 0.0;
-        Jacobian_j[iVar][nDim+1] = 0.0;
+        jacobianI[iVar][nDim+1] = 0.0;
+        jacobianJ[iVar][nDim+1] = 0.0;
 
-        Jacobian_i[nDim+1][iVar] = 0.0;
-        Jacobian_j[nDim+1][iVar] = 0.0;
+        jacobianI[nDim+1][iVar] = 0.0;
+        jacobianJ[nDim+1][iVar] = 0.0;
       }
     }
   }
 
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 }
 
 
-void CPBConvection_Base::ComputeJacobian(su2double val_density, const su2double *val_velocity,
-                                         su2double val_enthalpy, su2double val_dRhodh,
-                                         su2double val_scale, su2double **val_Proj_Jac_Tensor) {
+void CPBConvectionBase::ComputeJacobian(su2double density, const su2double *velocity,
+                                         su2double enthalpy, su2double dRhodh,
+                                         su2double scale, su2double **projJacTensor) {
 
-  su2double proj_vel = MassFlux / MeanDensity;
+  su2double projVel = massFlux / meanDensity;
 
   /*--- Continuity row is discarded by PrepareImplicitIteration, which deletes row 0 under
   PRESSURE_BASED because continuity is solved by the Poisson correction instead. ---*/
 
-  val_Proj_Jac_Tensor[0][0] = 0.0;
+  projJacTensor[0][0] = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    val_Proj_Jac_Tensor[0][iDim+1] = val_scale*(Normal[iDim] * (val_density));
+    projJacTensor[0][iDim+1] = scale*(normal[iDim] * (density));
   }
 
   /*--- MassFlux is frozen here: it comes from the previous Rhie-Chow interpolation, not from the
-  state being solved for. The only derivative left is d(m_f*v_adv)/du, and val_scale carries the
+  state being solved for. The only derivative left is d(m_f*v_adv)/du, and scale carries the
   advection scheme's weight since v_adv is what the scheme upwinds or averages. The Jacobian is per
   unit velocity (A_p = J/rho in CPoissonSolver::SetMomCoeff), so no density appears here. ---*/
 
   for (jDim = 0; jDim < nDim; jDim++) {
     for (iDim = 0; iDim < nDim; iDim++) {
-      val_Proj_Jac_Tensor[iDim+1][jDim+1] = val_scale * MassFlux * delta[iDim][jDim];
+      projJacTensor[iDim+1][jDim+1] = scale * massFlux * delta[iDim][jDim];
     }
   }
 
@@ -157,47 +157,47 @@ void CPBConvection_Base::ComputeJacobian(su2double val_density, const su2double 
   m_f*v_adv only on velocity, so the velocity<->enthalpy cross terms are exactly zero and the
   enthalpy diagonal is the same as the velocity one. ---*/
 
-  val_Proj_Jac_Tensor[nDim+1][0] = 0.0;
-  val_Proj_Jac_Tensor[0][nDim+1] = val_scale * ((val_dRhodh) * proj_vel);
-  val_Proj_Jac_Tensor[nDim+1][nDim+1] = val_scale * MassFlux;
+  projJacTensor[nDim+1][0] = 0.0;
+  projJacTensor[0][nDim+1] = scale * ((dRhodh) * projVel);
+  projJacTensor[nDim+1][nDim+1] = scale * massFlux;
   for (iDim = 0; iDim < nDim; iDim++) {
-    val_Proj_Jac_Tensor[nDim+1][iDim+1] = 0.0;
-    val_Proj_Jac_Tensor[iDim+1][nDim+1] = 0.0;
+    projJacTensor[nDim+1][iDim+1] = 0.0;
+    projJacTensor[iDim+1][nDim+1] = 0.0;
   }
 
 }
 
-void CPBConvection_Central::ComputeAdvectedQuantities() {
+void CPBConvectionCentral::ComputeAdvectedQuantities() {
 
   for (iDim = 0; iDim < nDim; iDim++) 
-    AdvectedVelocity[iDim] = 0.5 * (V_i[iDim+1] + V_j[iDim+1]);
+    advectedVelocity[iDim] = 0.5 * (vI[iDim+1] + vJ[iDim+1]);
 
-  AdvectedEnthalpy = 0.5 * (Enthalpy_i + Enthalpy_j);
+  advectedEnthalpy = 0.5 * (enthalpyI + enthalpyJ);
   
 }
 
-void CPBConvection_Central::ComputeJacobianWeights() {
+void CPBConvectionCentral::ComputeJacobianWeights() {
 
-  weight_jacobian_i = weight_jacobian_j = 0.5;
+  weightJacobianI = weightJacobianJ = 0.5;
 
 }
 
-void CPBConvection_Upwind::ComputeAdvectedQuantities() {
+void CPBConvectionUpwind::ComputeAdvectedQuantities() {
 
-  bool Upw_i = (MassFlux>0);
+  bool upwI = (massFlux>0);
 
   for (iDim = 0; iDim < nDim; iDim++)
-    AdvectedVelocity[iDim] = Upw_i ? V_i[iDim+1] : V_j[iDim+1];
+    advectedVelocity[iDim] = upwI ? vI[iDim+1] : vJ[iDim+1];
 
-  AdvectedEnthalpy = (Upw_i) ? Enthalpy_i : Enthalpy_j;
+  advectedEnthalpy = (upwI) ? enthalpyI : enthalpyJ;
 
 }
 
-void CPBConvection_Upwind::ComputeJacobianWeights() {
+void CPBConvectionUpwind::ComputeJacobianWeights() {
 
-  bool Upw_i = (MassFlux>0);
+  bool upwI = (massFlux>0);
 
-  weight_jacobian_i = static_cast<su2double>(Upw_i);
-  weight_jacobian_j = static_cast<su2double>(!Upw_i);
+  weightJacobianI = static_cast<su2double>(upwI);
+  weightJacobianJ = static_cast<su2double>(!upwI);
 
 }

@@ -30,114 +30,114 @@
 #include "../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
 
-CFEAElasticity::CFEAElasticity(unsigned short val_nDim, unsigned short val_nVar,
+CFEAElasticity::CFEAElasticity(unsigned short valNDim, unsigned short valNVar,
                                const CConfig *config) : CNumerics() {
 
-  nDim = val_nDim;
-  nVar = val_nVar;
+  nDim = valNDim;
+  nVar = valNVar;
 
-  bool pseudo_static = config->GetPseudoStatic();
+  bool pseudoStatic = config->GetPseudoStatic();
 
   unsigned short iVar;
 
   /*--- Initialize vector structures for multiple material definition ---*/
   const auto nProp = config->GetnElasticityMat();
 
-  E_i.reset(new su2double[nProp]);
-  Nu_i.reset(new su2double[nProp]);
-  Rho_s_i.reset(new su2double[nProp]);     // For inertial effects
-  Rho_s_DL_i.reset(new su2double[nProp]);  // For dead loads
-  Alpha_i.reset(new su2double[nProp]);
+  eI.reset(new su2double[nProp]);
+  nuI.reset(new su2double[nProp]);
+  rhoSI.reset(new su2double[nProp]);     // For inertial effects
+  rhoSDLI.reset(new su2double[nProp]);  // For dead loads
+  alphaI.reset(new su2double[nProp]);
   for (iVar = 0; iVar < nProp; iVar++) {
-    E_i[iVar] = config->GetElasticyMod(iVar);
-    Nu_i[iVar] = config->GetPoissonRatio(iVar);
-    Rho_s_DL_i[iVar] = config->GetMaterialDensity(iVar);
-    Rho_s_i[iVar] = pseudo_static ? 0.0 : config->GetMaterialDensity(iVar);
-    Alpha_i[iVar] = config->GetMaterialThermalExpansion(iVar);
+    eI[iVar] = config->GetElasticyMod(iVar);
+    nuI[iVar] = config->GetPoissonRatio(iVar);
+    rhoSDLI[iVar] = config->GetMaterialDensity(iVar);
+    rhoSI[iVar] = pseudoStatic ? 0.0 : config->GetMaterialDensity(iVar);
+    alphaI[iVar] = config->GetMaterialThermalExpansion(iVar);
   }
 
   // Initialization
-  E   = E_i[0];
-  Nu  = Nu_i[0];
-  Rho_s = Rho_s_i[0];
-  Rho_s_DL = Rho_s_DL_i[0];
-  Alpha = Alpha_i[0];
-  ReferenceTemperature = config->GetMaterialReferenceTemperature();
+  e   = eI[0];
+  nu  = nuI[0];
+  rhoS = rhoSI[0];
+  rhoSDL = rhoSDLI[0];
+  alpha = alphaI[0];
+  referenceTemperature = config->GetMaterialReferenceTemperature();
 
-  plane_stress = (nDim == 2) && (config->GetElas2D_Formulation() == STRUCT_2DFORM::PLANE_STRESS);
-  linear = config->GetGeometricConditions() == STRUCT_DEFORMATION::SMALL;
+  planeStress = (nDim == 2) && (config->GetElas2DFormulation() == Struct2dform::PLANE_STRESS);
+  linear = config->GetGeometricConditions() == StructDeformation::SMALL;
 
-  Compute_Lame_Parameters();
+  ComputeLameParameters();
 
-  n_DV = 0;
-  switch (config->GetDV_FEA()) {
+  nDV = 0;
+  switch (config->GetDVFEA()) {
     case YOUNG_MODULUS:
     case POISSON_RATIO:
     case DENSITY_VAL:
     case DEAD_WEIGHT:
     case ELECTRIC_FIELD:
       ReadDV(config);
-      for (unsigned short iDV = 0; iDV < n_DV; iDV++)
+      for (unsigned short iDV = 0; iDV < nDV; iDV++)
       if ((config->GetDirectDiff() == D_YOUNG) ||
           (config->GetDirectDiff() == D_POISSON) ||
           (config->GetDirectDiff() == D_RHO) ||
           (config->GetDirectDiff() == D_RHO_DL) ||
           (config->GetDirectDiff() == D_EFIELD)){
-            SU2_TYPE::SetDerivative(DV_Val[config->GetnID_DV()],1.0);
+            SU2_TYPE::SetDerivative(dvVal[config->GetnIDDV()],1.0);
           }
       break;
 
     default:
       switch (config->GetDirectDiff()){
         case D_YOUNG:
-          SU2_TYPE::SetDerivative(E_i[config->GetnID_DV()],1.0);
+          SU2_TYPE::SetDerivative(eI[config->GetnIDDV()],1.0);
           break;
         case D_POISSON:
-          SU2_TYPE::SetDerivative(Nu_i[config->GetnID_DV()],1.0);
+          SU2_TYPE::SetDerivative(nuI[config->GetnIDDV()],1.0);
           break;
         case D_RHO:
-          SU2_TYPE::SetDerivative(Rho_s_i[config->GetnID_DV()],1.0);
+          SU2_TYPE::SetDerivative(rhoSI[config->GetnIDDV()],1.0);
           break;
         case D_RHO_DL:
-          SU2_TYPE::SetDerivative(Rho_s_DL_i[config->GetnID_DV()],1.0);
+          SU2_TYPE::SetDerivative(rhoSDLI[config->GetnIDDV()],1.0);
           break;
       }
 
   }
 }
 
-void CFEAElasticity::Compute_Mass_Matrix(CElement *element, const CConfig *config) {
+void CFEAElasticity::ComputeMassMatrix(CElement *element, const CConfig *config) {
 
   /*--- Initialize values for the material model considered ---*/
-  SetElement_Properties(element, config);
+  SetElementProperties(element, config);
   /*-----------------------------------------------------------*/
 
   unsigned short iGauss, nGauss;
   unsigned short iNode, jNode, nNode;
 
-  su2double Weight, Jac_X, val_Mab;
+  su2double weight, jacX, valMab;
 
   /*--- Register pre-accumulation inputs, density and reference coords. ---*/
   AD::StartPreacc();
-  AD::SetPreaccIn(Rho_s);
-  element->SetPreaccIn_Coords(false);
+  AD::SetPreaccIn(rhoS);
+  element->SetPreaccInCoords(false);
 
   element->ClearElement();       /*--- Restarts the element: avoids adding over previous results in other elements --*/
-  element->ComputeGrad_Linear(); /*--- Need to compute the gradients to obtain the Jacobian ---*/
+  element->ComputeGradLinear(); /*--- Need to compute the gradients to obtain the Jacobian ---*/
 
   nNode = element->GetnNodes();
   nGauss = element->GetnGaussPoints();
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
 
-    Weight = element->GetWeight(iGauss);
-    Jac_X = element->GetJ_X(iGauss);      /*--- The mass matrix is computed in the reference configuration ---*/
+    weight = element->GetWeight(iGauss);
+    jacX = element->GetJacRef(iGauss);      /*--- The mass matrix is computed in the reference configuration ---*/
 
     /*--- Retrieve the values of the shape functions for each node ---*/
     /*--- This avoids repeated operations ---*/
-    su2double Ni_Vec[NNODES_3D] = {};
+    su2double niVec[NNODES_3D] = {};
     for (iNode = 0; iNode < nNode; iNode++) {
-      Ni_Vec[iNode] = element->GetNi(iNode,iGauss);
+      niVec[iNode] = element->GetNi(iNode,iGauss);
     }
 
     for (iNode = 0; iNode < nNode; iNode++) {
@@ -145,12 +145,12 @@ void CFEAElasticity::Compute_Mass_Matrix(CElement *element, const CConfig *confi
       /*--- Assumming symmetry ---*/
       for (jNode = iNode; jNode < nNode; jNode++) {
 
-        val_Mab = Weight * Ni_Vec[iNode] * Ni_Vec[jNode] * Jac_X * Rho_s;
+        valMab = weight * niVec[iNode] * niVec[jNode] * jacX * rhoS;
 
-        element->Add_Mab(iNode, jNode, val_Mab);
+        element->AddMab(iNode, jNode, valMab);
         /*--- Symmetric terms --*/
         if (iNode != jNode) {
-          element->Add_Mab(jNode, iNode, val_Mab);
+          element->AddMab(jNode, iNode, valMab);
         }
 
       }
@@ -160,114 +160,114 @@ void CFEAElasticity::Compute_Mass_Matrix(CElement *element, const CConfig *confi
   }
 
   /*--- Register the mass matrix as preaccumulation output. ---*/
-  element->SetPreaccOut_Mab();
+  element->SetPreaccOutMab();
   AD::EndPreacc();
 
 }
 
 
-void CFEAElasticity::Compute_Body_Forces(CElement *element, const CConfig *config) {
+void CFEAElasticity::ComputeBodyForces(CElement *element, const CConfig *config) {
 
   const bool gravity = config->GetGravityForce();
-  const bool body_force = config->GetBody_Force();
+  const bool bodyForce = config->GetBodyForce();
   const bool centrifugal = config->GetCentrifugalForce();
 
   /*--- Initialize values for the material model considered ---*/
-  SetElement_Properties(element, config);
+  SetElementProperties(element, config);
   /*-----------------------------------------------------------*/
 
   /*--- Register pre-accumulation inputs, density and reference coords. ---*/
   AD::StartPreacc();
-  AD::SetPreaccIn(Rho_s_DL);
-  element->SetPreaccIn_Coords(false);
+  AD::SetPreaccIn(rhoSDL);
+  element->SetPreaccInCoords(false);
 
   std::array<su2double, 3> acceleration{};
   if (gravity) {
     /*--- For 2D problems, we assume gravity is in the -y direction,
     * and for 3D problems in the -z direction. ---*/
     acceleration[nDim - 1] = -STANDARD_GRAVITY;
-  } else if (body_force) {
+  } else if (bodyForce) {
     for (auto iDim = 0u; iDim < nDim; iDim++) {
-      acceleration[iDim] = config->GetBody_Force_Vector()[iDim];
+      acceleration[iDim] = config->GetBodyForceVector()[iDim];
     }
   }
 
   std::array<su2double, 3> center{}, omega{};
   if (centrifugal) {
     for (auto iDim = 0u; iDim < nDim; iDim++) {
-      center[iDim] = config->GetMotion_Origin(iDim);
-      omega[iDim] = config->GetRotation_Rate(iDim);
+      center[iDim] = config->GetMotionOrigin(iDim);
+      omega[iDim] = config->GetRotationRate(iDim);
     }
   }
   element->ClearElement();       /*--- Restart the element to avoid adding over previous results. --*/
-  element->ComputeGrad_Linear(); /*--- Need to compute the gradients to obtain the Jacobian. ---*/
+  element->ComputeGradLinear(); /*--- Need to compute the gradients to obtain the Jacobian. ---*/
 
   const auto nNode = element->GetnNodes();
   const auto nGauss = element->GetnGaussPoints();
 
   for (auto iGauss = 0u; iGauss < nGauss; iGauss++) {
 
-    const auto Weight = element->GetWeight(iGauss);
+    const auto weight = element->GetWeight(iGauss);
     /*--- The dead load is computed in the reference configuration ---*/
-    const auto Jac_X = element->GetJ_X(iGauss);
+    const auto jacX = element->GetJacRef(iGauss);
 
     for (auto iNode = 0u; iNode < nNode; iNode++) {
-      const auto Ni = element->GetNi(iNode,iGauss);
+      const auto ni = element->GetNi(iNode,iGauss);
 
-      auto total_accel = acceleration;
+      auto totalAccel = acceleration;
       if (centrifugal) {
         /*--- For nonlinear this should probably use the current (deformed)
          * coordinates, but it should not make a big difference. ---*/
         std::array<su2double, 3> r{}, wr{}, w2r{};
         for (auto iDim = 0u; iDim < nDim; iDim++) {
-          r[iDim] = element->GetRef_Coord(iNode, iDim) - center[iDim];
+          r[iDim] = element->GetRefCoord(iNode, iDim) - center[iDim];
         }
         GeometryToolbox::CrossProduct(omega.data(), r.data(), wr.data());
         GeometryToolbox::CrossProduct(omega.data(), wr.data(), w2r.data());
-        for (auto iDim = 0; iDim < 3; ++iDim) total_accel[iDim] -= w2r[iDim];
+        for (auto iDim = 0; iDim < 3; ++iDim) totalAccel[iDim] -= w2r[iDim];
       }
       std::array<su2double, 3> force{};
       for (auto iDim = 0u; iDim < nDim; iDim++) {
-        force[iDim] = Weight * Ni * Jac_X * Rho_s_DL * total_accel[iDim];
+        force[iDim] = weight * ni * jacX * rhoSDL * totalAccel[iDim];
       }
-      element->Add_FDL_a(iNode, force.data());
+      element->AddFDLA(iNode, force.data());
     }
 
   }
 
   /*--- Register the dead load as preaccumulation output. ---*/
-  element->SetPreaccOut_FDL_a();
+  element->SetPreaccOutFDLA();
   AD::EndPreacc();
 
 }
 
 
-void CFEAElasticity::SetElement_Properties(const CElement *element, const CConfig *config) {
+void CFEAElasticity::SetElementProperties(const CElement *element, const CConfig *config) {
 
   /*--- These variables are set as preaccumulation inputs in Compute_Tangent_Matrix and
   Compute_NodalStress_Term, if you add variables here be sure to register them in those routines too. ---*/
-  E   = E_i[element->Get_iProp()];
-  Nu  = Nu_i[element->Get_iProp()];
-  Rho_s = Rho_s_i[element->Get_iProp()];
-  Rho_s_DL = Rho_s_DL_i[element->Get_iProp()];
-  Alpha = Alpha_i[element->Get_iProp()];
+  e   = eI[element->GetIProp()];
+  nu  = nuI[element->GetIProp()];
+  rhoS = rhoSI[element->GetIProp()];
+  rhoSDL = rhoSDLI[element->GetIProp()];
+  alpha = alphaI[element->GetIProp()];
 
-  switch (config->GetDV_FEA()) {
+  switch (config->GetDVFEA()) {
     case YOUNG_MODULUS:
-      E   = DV_Val[element->Get_iDV()] * E;
+      e   = dvVal[element->GetIDV()] * e;
       break;
     case POISSON_RATIO:
-      Nu  = DV_Val[element->Get_iDV()] * Nu;
+      nu  = dvVal[element->GetIDV()] * nu;
       break;
     case DENSITY_VAL:
-      Rho_s = DV_Val[element->Get_iDV()] * Rho_s;
+      rhoS = dvVal[element->GetIDV()] * rhoS;
       break;
     case DEAD_WEIGHT:
-      Rho_s_DL = DV_Val[element->Get_iDV()] * Rho_s_DL;
+      rhoSDL = dvVal[element->GetIDV()] * rhoSDL;
       break;
   }
 
-  Compute_Lame_Parameters();
+  ComputeLameParameters();
 
 }
 
@@ -275,61 +275,61 @@ void CFEAElasticity::SetElement_Properties(const CElement *element, const CConfi
 void CFEAElasticity::ReadDV(const CConfig *config) {
 
   int rank = SU2_MPI::GetRank();
-  bool master_node = false;
+  bool masterNode = false;
   SU2_OMP_MASTER
-  master_node = (rank == MASTER_NODE);
+  masterNode = (rank == MASTER_NODE);
   END_SU2_OMP_MASTER
 
   unsigned long index;
 
   string filename;
-  ifstream properties_file;
+  ifstream propertiesFile;
 
   /*--- Choose the filename of the design variable ---*/
 
-  string input_name;
+  string inputName;
 
-  switch (config->GetDV_FEA()) {
+  switch (config->GetDVFEA()) {
     case YOUNG_MODULUS:
-      input_name = "dv_young.opt";
+      inputName = "dv_young.opt";
       break;
     case POISSON_RATIO:
-      input_name = "dv_poisson.opt";
+      inputName = "dv_poisson.opt";
       break;
     case DENSITY_VAL:
     case DEAD_WEIGHT:
-      input_name = "dv_density.opt";
+      inputName = "dv_density.opt";
       break;
     case ELECTRIC_FIELD:
-      input_name = "dv_efield.opt";
+      inputName = "dv_efield.opt";
       break;
     default:
-      input_name = "dv.opt";
+      inputName = "dv.opt";
       break;
   }
 
-  filename = input_name;
+  filename = inputName;
 
-  if (master_node) cout << "Filename: " << filename << "." << endl;
+  if (masterNode) cout << "Filename: " << filename << "." << endl;
 
-  properties_file.open(filename.data(), ios::in);
+  propertiesFile.open(filename.data(), ios::in);
 
   /*--- In case there is no file, all elements get the same property (0) ---*/
 
-  if (properties_file.fail()) {
+  if (propertiesFile.fail()) {
 
-    if (master_node)
+    if (masterNode)
       cout << "There is no design variable file." << endl;
 
-    n_DV = 1;
-    DV_Val.reset(new su2double[n_DV]);
-    for (unsigned short iDV = 0; iDV < n_DV; iDV++)
-      DV_Val[iDV] = 1.0;
+    nDV = 1;
+    dvVal.reset(new su2double[nDV]);
+    for (unsigned short iDV = 0; iDV < nDV; iDV++)
+      dvVal[iDV] = 1.0;
 
   }
   else{
 
-    string text_line;
+    string textLine;
 
     /*--- First pass: determine number of design variables ---*/
 
@@ -337,31 +337,31 @@ void CFEAElasticity::ReadDV(const CConfig *config) {
 
     /*--- Skip the first line: it is the header ---*/
 
-    getline (properties_file, text_line);
+    getline (propertiesFile, textLine);
 
-    while (getline (properties_file, text_line)) iDV++;
+    while (getline (propertiesFile, textLine)) iDV++;
 
     /*--- Close the restart file ---*/
 
-    properties_file.close();
+    propertiesFile.close();
 
-    n_DV = iDV;
-    DV_Val.reset(new su2double[n_DV]);
+    nDV = iDV;
+    dvVal.reset(new su2double[nDV]);
 
     /*--- Reopen the file (TODO: improve this) ---*/
 
-    properties_file.open(filename.data(), ios::in);
+    propertiesFile.open(filename.data(), ios::in);
 
     /*--- Skip the first line: it is the header ---*/
 
-    getline (properties_file, text_line);
+    getline (propertiesFile, textLine);
 
     iDV = 0;
-    while (getline (properties_file, text_line)) {
+    while (getline (propertiesFile, textLine)) {
 
-      istringstream point_line(text_line);
+      istringstream pointLine(textLine);
 
-      point_line >> index >> DV_Val[iDV];
+      pointLine >> index >> dvVal[iDV];
 
       iDV++;
 
@@ -369,7 +369,7 @@ void CFEAElasticity::ReadDV(const CConfig *config) {
 
     /*--- Close the restart file ---*/
 
-    properties_file.close();
+    propertiesFile.close();
 
   }
 

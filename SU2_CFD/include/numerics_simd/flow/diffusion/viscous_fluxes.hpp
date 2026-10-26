@@ -48,8 +48,8 @@
 template<size_t NDIM>
 class CNoViscousFlux : public CNumericsSIMD {
 protected:
-  static constexpr size_t nDim = NDIM;
-  static constexpr size_t nPrimVar = 0;
+  static constexpr size_t N_DIM = NDIM;
+  static constexpr size_t N_PRIM_VAR = 0;
 
   template<class... Ts>
   CNoViscousFlux(Ts&...) {}
@@ -59,7 +59,7 @@ protected:
    * the decorated class can pass them to avoid expensive data accesses.
    */
   template<class... Ts>
-  void viscousTerms(Ts&...) const {}
+  void ViscousTerms(Ts&...) const {}
 };
 
 /*!
@@ -70,20 +70,20 @@ protected:
 template<size_t NDIM, class Derived>
 class CCompressibleViscousFluxBase : public CNumericsSIMD {
 protected:
-  static constexpr size_t nDim = NDIM;
-  static constexpr size_t nPrimVarGrad = nDim+1;
+  static constexpr size_t N_DIM = NDIM;
+  static constexpr size_t N_PRIM_VAR_GRAD = N_DIM+1;
 
   const su2double gamma;
   const su2double gasConst;
   const su2double prandtlTurb;
   const bool correct;
-  const bool useSA_QCR;
+  const bool useSAQCR;
   const bool wallFun;
   const bool uq;
-  const bool uq_permute;
-  const size_t uq_eigval_comp;
-  const su2double uq_delta_b;
-  const su2double uq_urlx;
+  const bool uqPermute;
+  const size_t uqEigvalComp;
+  const su2double uqDeltaB;
+  const su2double uqUrlx;
 
   const CVariable* turbVars;
 
@@ -92,84 +92,84 @@ protected:
    */
   template<class... Ts>
   CCompressibleViscousFluxBase(const CConfig& config, int iMesh,
-                               const CVariable* turbVars_, Ts&...) :
+                               const CVariable* valTurbVars, Ts&...) :
     gamma(config.GetGamma()),
-    gasConst(config.GetGas_ConstantND()),
-    prandtlTurb(config.GetPrandtl_Turb()),
+    gasConst(config.GetGasConstantND()),
+    prandtlTurb(config.GetPrandtlTurb()),
     correct(iMesh == MESH_0),
-    useSA_QCR(config.GetSAParsedOptions().qcr2000),
-    wallFun(config.GetWall_Functions()),
+    useSAQCR(config.GetSAParsedOptions().qcr2000),
+    wallFun(config.GetWallFunctions()),
     uq(config.GetSSTParsedOptions().uq),
-    uq_permute(config.GetUQ_Permute()),
-    uq_eigval_comp(config.GetEig_Val_Comp()),
-    uq_delta_b(config.GetUQ_Delta_B()),
-    uq_urlx(config.GetUQ_URLX()),
-    turbVars(turbVars_) {
+    uqPermute(config.GetUQPermute()),
+    uqEigvalComp(config.GetEigValComp()),
+    uqDeltaB(config.GetUQDeltaB()),
+    uqUrlx(config.GetUQURLX()),
+    turbVars(valTurbVars) {
   }
 
   /*!
    * \brief Add viscous contributions to flux and jacobians.
    */
   template<class PrimVarType, size_t nVar>
-  FORCEINLINE void viscousTerms(const Int& iEdge,
+  FORCEINLINE void ViscousTerms(const Int& iEdge,
                                 const Int& iPoint,
                                 const Int& jPoint,
                                 const PrimVarType& avgV,
-                                const CPair<PrimVarType>& V,
-                                const CVariable& solution_,
-                                const VectorDbl<nDim>& vector_ij,
+                                const CPair<PrimVarType>& v,
+                                const CVariable& solution2,
+                                const VectorDbl<N_DIM>& vectorIj,
                                 const CGeometry& geometry,
                                 const CConfig& config,
                                 const Double& area,
-                                const VectorDbl<nDim>& unitNormal,
+                                const VectorDbl<N_DIM>& unitNormal,
                                 bool implicit,
                                 VectorDbl<nVar>& flux,
-                                MatrixDbl<nVar>& jac_i,
-                                MatrixDbl<nVar>& jac_j) const {
+                                MatrixDbl<nVar>& jacI,
+                                MatrixDbl<nVar>& jacJ) const {
 
-    static_assert(PrimVarType::nVar <= Derived::nPrimVar);
+    static_assert(PrimVarType::N_VAR <= Derived::N_PRIM_VAR);
 
     /*--- Pointer on which to call the "compile-time virtual" methods. ---*/
 
     const auto derived = static_cast<const Derived*>(this);
 
-    const auto& solution = static_cast<const CNSVariable&>(solution_);
-    const auto& gradient = solution.GetGradient_Primitive();
+    const auto& solution = static_cast<const CNSVariable&>(solution2);
+    const auto& gradient = solution.GetGradientPrimitive();
 
     /*--- Compute distance and handle zero without "ifs" by making it large. ---*/
 
-    auto dist2_ij = squaredNorm(vector_ij);
-    Double mask = dist2_ij < EPS*EPS;
-    dist2_ij += mask / (EPS*EPS);
+    auto dist2Ij = SquaredNorm(vectorIj);
+    Double mask = dist2Ij < EPS*EPS;
+    dist2Ij += mask / (EPS*EPS);
 
     /*--- Compute the corrected mean gradient. ---*/
 
-    auto avgGrad = averageGradient<nPrimVarGrad,nDim>(iPoint, jPoint, gradient);
-    if(correct) correctGradient(V, vector_ij, dist2_ij, avgGrad);
+    auto avgGrad = AverageGradient<N_PRIM_VAR_GRAD,N_DIM>(iPoint, jPoint, gradient);
+    if(correct) CorrectGradient(v, vectorIj, dist2Ij, avgGrad);
 
     /*--- Stress and heat flux tensors. ---*/
 
-    const Double eddyVisc = uq? Double(0.0) : avgV.eddyVisc();
-    auto tau = stressTensor(avgV.laminarVisc() + eddyVisc, avgGrad);
-    if(useSA_QCR) addQCR(avgGrad, tau, eddyVisc / (avgV.laminarVisc() + eddyVisc));
+    const Double eddyVisc = uq? Double(0.0) : avgV.EddyVisc();
+    auto tau = StressTensor(avgV.LaminarVisc() + eddyVisc, avgGrad);
+    if(useSAQCR) AddQCR(avgGrad, tau, eddyVisc / (avgV.LaminarVisc() + eddyVisc));
     if(uq) {
-      Double turb_ke = 0.5*(gatherVariables(iPoint, turbVars->GetSolution()) +
-                            gatherVariables(jPoint, turbVars->GetSolution()));
-      addPerturbedRSM(avgV, avgGrad, turb_ke, tau,
-                      uq_eigval_comp, uq_permute, uq_delta_b, uq_urlx);
+      Double turbKe = 0.5*(GatherVariables(iPoint, turbVars->GetSolution()) +
+                            GatherVariables(jPoint, turbVars->GetSolution()));
+      AddPerturbedRSM(avgV, avgGrad, turbKe, tau,
+                      uqEigvalComp, uqPermute, uqDeltaB, uqUrlx);
     }
 
-    if(wallFun) addTauWall(iPoint, jPoint, solution.GetTau_Wall(), unitNormal, tau);
+    if(wallFun) AddTauWall(iPoint, jPoint, solution.GetTauWall(), unitNormal, tau);
 
     Double cond = derived->thermalConductivity(avgV);
-    VectorDbl<nDim> heatFlux;
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
+    VectorDbl<N_DIM> heatFlux;
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
       heatFlux(iDim) = cond * avgGrad(0,iDim);
     }
 
     /*--- Projected flux. ---*/
 
-    auto viscFlux = viscousFlux<nVar>(avgV, tau, heatFlux, unitNormal);
+    auto viscFlux = ViscousFlux<nVar>(avgV, tau, heatFlux, unitNormal);
     for (size_t iVar = 0; iVar < nVar; ++iVar) {
       viscFlux(iVar) *= area;
       flux(iVar) -= viscFlux(iVar);
@@ -179,31 +179,31 @@ protected:
 
     /*--- Flux Jacobians. ---*/
 
-    Double dist_ij = sqrt(dist2_ij);
-    auto dtau = stressTensorJacobian<nVar>(avgV, unitNormal, dist_ij);
+    Double distIj = sqrt(dist2Ij);
+    auto dtau = StressTensorJacobian<nVar>(avgV, unitNormal, distIj);
 
     /*--- Energy flux Jacobian. ---*/
-    auto dEdU = derived->energyJacobian(avgV, dtau, cond, area, dist_ij, iPoint, jPoint, solution);
+    auto dEdU = derived->energyJacobian(avgV, dtau, cond, area, distIj, iPoint, jPoint, solution);
 
     /*--- Update momentum and energy terms ("symmetric" part). ---*/
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
       for (size_t iVar = 0; iVar < nVar; ++iVar) {
-        jac_i(iDim+1,iVar) -= area * dtau(iDim,iVar);
-        jac_j(iDim+1,iVar) += area * dtau(iDim,iVar);
+        jacI(iDim+1,iVar) -= area * dtau(iDim,iVar);
+        jacJ(iDim+1,iVar) += area * dtau(iDim,iVar);
       }
     }
     for (size_t iVar = 0; iVar < nVar; ++iVar) {
-      jac_i(nDim+1,iVar) += dEdU(iVar);
-      jac_j(nDim+1,iVar) -= dEdU(iVar);
+      jacI(N_DIM+1,iVar) += dEdU(iVar);
+      jacJ(N_DIM+1,iVar) -= dEdU(iVar);
     }
     /*--- "Non-symmetric" energy terms. ---*/
-    Double proj = dot<nDim>(&viscFlux(1), avgV.velocity());
-    Double halfOnRho = 0.5/avgV.density();
-    jac_i(nDim+1,0) += halfOnRho * proj;
-    jac_j(nDim+1,0) += halfOnRho * proj;
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      jac_i(nDim+1,iDim+1) -= halfOnRho * viscFlux(iDim+1);
-      jac_j(nDim+1,iDim+1) -= halfOnRho * viscFlux(iDim+1);
+    Double proj = Dot<N_DIM>(&viscFlux(1), avgV.Velocity());
+    Double halfOnRho = 0.5/avgV.Density();
+    jacI(N_DIM+1,0) += halfOnRho * proj;
+    jacJ(N_DIM+1,0) += halfOnRho * proj;
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+      jacI(N_DIM+1,iDim+1) -= halfOnRho * viscFlux(iDim+1);
+      jacJ(N_DIM+1,iDim+1) -= halfOnRho * viscFlux(iDim+1);
     }
   }
 
@@ -211,37 +211,37 @@ protected:
    * \overload Average primitives if not provided yet.
    */
   template<class PrimVarType, class... Ts>
-  FORCEINLINE void viscousTerms(const Int& iEdge,
+  FORCEINLINE void ViscousTerms(const Int& iEdge,
                                 const Int& iPoint,
                                 const Int& jPoint,
-                                const CPair<PrimVarType>& V,
+                                const CPair<PrimVarType>& v,
                                 Ts&... args) const {
     PrimVarType avgV;
-    for (size_t iVar = 0; iVar < PrimVarType::nVar; ++iVar) {
-      avgV.all(iVar) = 0.5 * (V.i.all(iVar) + V.j.all(iVar));
+    for (size_t iVar = 0; iVar < PrimVarType::N_VAR; ++iVar) {
+      avgV.all(iVar) = 0.5 * (v.i.all(iVar) + v.j.all(iVar));
     }
 
     /*--- Continue calculation. ---*/
-    viscousTerms(iEdge, iPoint, jPoint, avgV, V, args...);
+    ViscousTerms(iEdge, iPoint, jPoint, avgV, v, args...);
   }
 
   /*!
    * \overload Compute the i-j vector if not provided yet.
    */
   template<class PrimVarType, class... Ts>
-  FORCEINLINE void viscousTerms(const Int& iEdge,
+  FORCEINLINE void ViscousTerms(const Int& iEdge,
                                 const Int& iPoint,
                                 const Int& jPoint,
                                 const PrimVarType& avgV,
-                                const CPair<PrimVarType>& V,
-                                const CVariable& solution_,
+                                const CPair<PrimVarType>& v,
+                                const CVariable& solution,
                                 const CGeometry& geometry,
                                 Ts&... args) const {
 
-    const auto vector_ij = distanceVector<nDim>(iPoint, jPoint, geometry.nodes->GetCoord());
+    const auto vectorIj = DistanceVector<N_DIM>(iPoint, jPoint, geometry.nodes->GetCoord());
 
     /*--- Continue calculation. ---*/
-    viscousTerms(iEdge, iPoint, jPoint, avgV, V, solution_, vector_ij, geometry, args...);
+    ViscousTerms(iEdge, iPoint, jPoint, avgV, v, solution, vectorIj, geometry, args...);
   }
 };
 
@@ -253,7 +253,7 @@ protected:
 template<size_t NDIM>
 class CCompressibleViscousFlux : public CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM> > {
 public:
-  static constexpr size_t nPrimVar = NDIM+9;
+  static constexpr size_t N_PRIM_VAR = NDIM+9;
   using Base = CCompressibleViscousFluxBase<NDIM, CCompressibleViscousFlux<NDIM> >;
   using Base::gamma;
   using Base::gasConst;
@@ -269,32 +269,32 @@ public:
    * \brief Compute the thermal conductivity.
    */
   template<class PrimitiveType>
-  FORCEINLINE Double thermalConductivity(const PrimitiveType& V) const {
-    return V.thermalCond() + V.cp() * V.eddyVisc() / prandtlTurb;
+  FORCEINLINE Double thermalConductivity(const PrimitiveType& v) const {
+    return v.ThermalCond() + v.Cp() * v.EddyVisc() / prandtlTurb;
   }
 
   /*!
    * \brief Compute Jacobian of the energy flux, except the part due to the work of viscous forces.
    */
   template<size_t nVar, size_t nDim, class PrimitiveType, class... Ts>
-  FORCEINLINE VectorDbl<nVar> energyJacobian(const PrimitiveType& V,
+  FORCEINLINE VectorDbl<nVar> energyJacobian(const PrimitiveType& v,
                                              const MatrixDbl<nDim,nVar>& dtau,
                                              const Double& thermalCond,
                                              const Double& area,
-                                             const Double& dist_ij,
+                                             const Double& distIj,
                                              Ts&... args) const {
-    Double vel2 = 0.5 * squaredNorm<nDim>(V.velocity());
-    Double phi = (gamma-1) / V.density();
-    Double RdTdrho = phi*vel2 - V.pressure() / pow(V.density(),2);
-    Double condOnRd = thermalCond / (gasConst * dist_ij);
+    Double vel2 = 0.5 * SquaredNorm<nDim>(v.Velocity());
+    Double phi = (gamma-1) / v.Density();
+    Double rdTdrho = phi*vel2 - v.Pressure() / pow(v.Density(),2);
+    Double condOnRd = thermalCond / (gasConst * distIj);
     Double contraction = 0.0;
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      contraction += dtau(iDim,0) * V.velocity(iDim);
+      contraction += dtau(iDim,0) * v.Velocity(iDim);
     }
     VectorDbl<nVar> dEdU;
-    dEdU(0) = area * (condOnRd * RdTdrho - contraction);
+    dEdU(0) = area * (condOnRd * rdTdrho - contraction);
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      dEdU(iDim+1) = area * (dtau(iDim,0) - condOnRd*phi*V.velocity(iDim));
+      dEdU(iDim+1) = area * (dtau(iDim,0) - condOnRd*phi*v.Velocity(iDim));
     }
     dEdU(nDim+1) = area * condOnRd * phi;
 
@@ -310,8 +310,8 @@ public:
 template<size_t NDIM>
 class CGeneralCompressibleViscousFlux : public CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM> > {
 public:
-  static constexpr size_t nPrimVar = NDIM+9;
-  static constexpr size_t nSecVar = 4;
+  static constexpr size_t N_PRIM_VAR = NDIM+9;
+  static constexpr size_t N_SEC_VAR = 4;
   using Base = CCompressibleViscousFluxBase<NDIM, CGeneralCompressibleViscousFlux<NDIM> >;
   using Base::prandtlTurb;
 
@@ -325,43 +325,43 @@ public:
    * \brief Compute the thermal conductivity.
    */
   template<class PrimitiveType>
-  FORCEINLINE Double thermalConductivity(const PrimitiveType& V) const {
-    return V.thermalCond() + V.cp()*V.eddyVisc()/prandtlTurb;
+  FORCEINLINE Double thermalConductivity(const PrimitiveType& v) const {
+    return v.ThermalCond() + v.Cp()*v.EddyVisc()/prandtlTurb;
   }
 
   /*!
    * \brief Compute Jacobian of the energy flux, except the part due to the work of viscous forces.
    */
   template<size_t nVar, size_t nDim, class PrimitiveType, class VariableType>
-  FORCEINLINE VectorDbl<nVar> energyJacobian(const PrimitiveType& V,
+  FORCEINLINE VectorDbl<nVar> energyJacobian(const PrimitiveType& v,
                                              const MatrixDbl<nDim,nVar>& dtau,
                                              const Double& thermalCond,
                                              const Double& area,
-                                             const Double& dist_ij,
+                                             const Double& distIj,
                                              const Int& iPoint,
                                              const Int& jPoint,
                                              const VariableType& solution) const {
-    Double vel2 = squaredNorm<nDim>(V.velocity());
+    Double vel2 = SquaredNorm<nDim>(v.Velocity());
     Double contraction = 0.0;
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      contraction += dtau(iDim,0) * V.velocity(iDim);
+      contraction += dtau(iDim,0) * v.Velocity(iDim);
     }
 
-    auto secVar_i = gatherVariables<nSecVar>(iPoint, solution.GetSecondary());
-    auto secVar_j = gatherVariables<nSecVar>(jPoint, solution.GetSecondary());
+    auto secVarI = GatherVariables<N_SEC_VAR>(iPoint, solution.GetSecondary());
+    auto secVarJ = GatherVariables<N_SEC_VAR>(jPoint, solution.GetSecondary());
 
-    Double dTdrho_e = 0.5 * (secVar_i(2) + secVar_j(2));
-    Double dTde_rho = 0.5 * (secVar_i(3) + secVar_j(3)) / V.density();
+    Double dTdrhoE = 0.5 * (secVarI(2) + secVarJ(2));
+    Double dTdeRho = 0.5 * (secVarI(3) + secVarJ(3)) / v.Density();
 
-    Double condOnDist = thermalCond / dist_ij;
-    Double dTdrho = dTdrho_e + dTde_rho*(vel2-V.enthalpy()+V.pressure()/V.density());
+    Double condOnDist = thermalCond / distIj;
+    Double dTdrho = dTdrhoE + dTdeRho*(vel2-v.Enthalpy()+v.Pressure()/v.Density());
 
     VectorDbl<nVar> dEdU;
     dEdU(0) = area * (condOnDist * dTdrho - contraction);
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      dEdU(iDim+1) = area * (dtau(iDim,0) - condOnDist*dTde_rho*V.velocity(iDim));
+      dEdU(iDim+1) = area * (dtau(iDim,0) - condOnDist*dTdeRho*v.Velocity(iDim));
     }
-    dEdU(nDim+1) = area * condOnDist * dTde_rho;
+    dEdU(nDim+1) = area * condOnDist * dTdeRho;
 
     return dEdU;
   }

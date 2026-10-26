@@ -66,7 +66,7 @@ class CADTPointsOnlyClass : public CADTBaseClass {
    */
   inline void DetermineNearestNode(const su2double* coor, su2double& dist, unsigned long& pointID, int& rankID) {
     const auto iThread = omp_get_thread_num();
-    DetermineNearestNode_impl(FrontLeaves[iThread], FrontLeavesNew[iThread], coor, dist, pointID, rankID);
+    DetermineNearestNodeImpl(frontLeaves[iThread], frontLeavesNew[iThread], coor, dist, pointID, rankID);
   }
 
   /*!
@@ -79,6 +79,6 @@ class CADTPointsOnlyClass : public CADTBaseClass {
    * \brief Implementation of DetermineNearestNode.
    * \note Working variables (first two) passed explicitly for thread safety.
    */
-  void DetermineNearestNode_impl(vector<unsigned long>& frontLeaves, vector<unsigned long>& frontLeavesNew,
-                                 const su2double* coor, su2double& dist, unsigned long& pointID, int& rankID) const;
+  void DetermineNearestNodeImpl(vector<unsigned long>& frontLeaves, vector<unsigned long>& frontLeavesNew,
+                                const su2double* coor, su2double& dist, unsigned long& pointID, int& rankID) const;
 };

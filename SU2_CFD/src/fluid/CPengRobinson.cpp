@@ -27,12 +27,12 @@
 
 #include "../../include/fluid/CPengRobinson.hpp"
 
-CPengRobinson::CPengRobinson(su2double gamma, su2double R, su2double Pstar, su2double Tstar, su2double w)
-    : CIdealGas(gamma, R) {
-  a = 0.45724 * Gas_Constant * Gas_Constant * Tstar * Tstar / Pstar;
-  b = 0.0778 * Gas_Constant * Tstar / Pstar;
-  TstarCrit = Tstar;
-  Zed = 1.0;
+CPengRobinson::CPengRobinson(su2double valGamma, su2double r, su2double pstar, su2double tstar, su2double w)
+    : CIdealGas(valGamma, r) {
+  a = 0.45724 * gasConstant * gasConstant * tstar * tstar / pstar;
+  b = 0.0778 * gasConstant * tstar / pstar;
+  tstarCrit = tstar;
+  zed = 1.0;
 
   if (w <= 0.49)
     k = 0.37464 + 1.54226 * w - 0.26992 * w * w;
@@ -40,12 +40,12 @@ CPengRobinson::CPengRobinson(su2double gamma, su2double R, su2double Pstar, su2d
     k = 0.379642 + 1.48503 * w - 0.164423 * w * w + 0.016666 * w * w * w;
 }
 
-su2double CPengRobinson::alpha2(su2double T) const {
-  return (1 + k * (1 - sqrt(T / TstarCrit))) * (1 + k * (1 - sqrt(T / TstarCrit)));
+su2double CPengRobinson::Alpha2(su2double t) const {
+  return (1 + k * (1 - sqrt(t / tstarCrit))) * (1 + k * (1 - sqrt(t / tstarCrit)));
 }
 
-su2double CPengRobinson::T_v_h(su2double v, su2double h) {
-  su2double fv, A, B, C, T, d, atanh;
+su2double CPengRobinson::T_V_H(su2double v, su2double h) {
+  su2double fv, valA, valB, c, t, d, atanh;
   su2double sqrt2 = sqrt(2.0);
 
   d = (v * v + 2 * b * v - b * b);
@@ -54,37 +54,37 @@ su2double CPengRobinson::T_v_h(su2double v, su2double h) {
 
   fv = atanh;
 
-  A = Gas_Constant * (1 / Gamma_Minus_One + v / (v - b)) - a * v * k * k / (TstarCrit * d);
-  B = a * k * (k + 1) / sqrt(TstarCrit) * (fv / (b * sqrt2) + 2 * v / d);
-  C = h + a * (1 + k) * (1 + k) * (fv / (b * sqrt2) + v / d);
+  valA = gasConstant * (1 / gammaMinusOne + v / (v - b)) - a * v * k * k / (tstarCrit * d);
+  valB = a * k * (k + 1) / sqrt(tstarCrit) * (fv / (b * sqrt2) + 2 * v / d);
+  c = h + a * (1 + k) * (1 + k) * (fv / (b * sqrt2) + v / d);
 
-  T = (-B + sqrt(B * B + 4 * A * C)) / (2 * A);  /// Only positive root considered
+  t = (-valB + sqrt(valB * valB + 4 * valA * c)) / (2 * valA);  /// Only positive root considered
 
-  return T * T;
+  return t * t;
 }
 
-su2double CPengRobinson::T_P_rho(su2double P, su2double rho) {
-  su2double A, B, C, T, vb1, vb2;
+su2double CPengRobinson::TPRho(su2double p, su2double rho) {
+  su2double valA, valB, c, t, vb1, vb2;
   vb1 = (1 / rho - b);
   vb2 = (1 / rho / rho + 2 * b / rho - b * b);
 
-  A = Gas_Constant / vb1 - a * k * k / TstarCrit / vb2;
+  valA = gasConstant / vb1 - a * k * k / tstarCrit / vb2;
 
-  B = 2 * a * k * (k + 1) / sqrt(TstarCrit) / vb2;
+  valB = 2 * a * k * (k + 1) / sqrt(tstarCrit) / vb2;
 
-  C = -P - a * (1 + k) * (1 + k) / vb2;
+  c = -p - a * (1 + k) * (1 + k) / vb2;
 
-  T = (-B + sqrt(B * B - 4 * A * C)) / (2 * A);
-  T *= T;
-  return T;
+  t = (-valB + sqrt(valB * valB - 4 * valA * c)) / (2 * valA);
+  t *= t;
+  return t;
 }
 
-void CPengRobinson::SetTDState_rhoe(su2double rho, su2double e) {
-  su2double DpDd_T, DpDT_d, DeDd_T, Cv;
-  su2double A, B, C, sqrt2, fv, a2T, rho2, atanh;
+void CPengRobinson::SetTDStateRhoe(su2double rho, su2double e) {
+  su2double dpDdT, dpDTD, deDdT, valCv;
+  su2double valA, valB, c, sqrt2, fv, a2T, rho2, atanh;
 
-  Density = rho;
-  StaticEnergy = e;
+  density = rho;
+  staticEnergy = e;
 
   AD::StartPreacc();
   AD::SetPreaccIn(rho);
@@ -97,152 +97,152 @@ void CPengRobinson::SetTDState_rhoe(su2double rho, su2double e) {
 
   fv = atanh;
 
-  A = Gas_Constant / Gamma_Minus_One;
-  B = a * k * (k + 1) * fv / (b * sqrt2 * sqrt(TstarCrit));
-  C = a * (k + 1) * (k + 1) * fv / (b * sqrt2) + e;
+  valA = gasConstant / gammaMinusOne;
+  valB = a * k * (k + 1) * fv / (b * sqrt2 * sqrt(tstarCrit));
+  c = a * (k + 1) * (k + 1) * fv / (b * sqrt2) + e;
 
-  Temperature = (-B + sqrt(B * B + 4 * A * C)) / (2 * A);  /// Only positive root considered
-  Temperature *= Temperature;
+  temperature = (-valB + sqrt(valB * valB + 4 * valA * c)) / (2 * valA);  /// Only positive root considered
+  temperature *= temperature;
 
-  a2T = alpha2(Temperature);
+  a2T = Alpha2(temperature);
 
-  A = (1 / rho2 + 2 * b / rho - b * b);
-  B = 1 / rho - b;
+  valA = (1 / rho2 + 2 * b / rho - b * b);
+  valB = 1 / rho - b;
 
-  Pressure = Temperature * Gas_Constant / B - a * a2T / A;
+  pressure = temperature * gasConstant / valB - a * a2T / valA;
 
-  Entropy = Gas_Constant / Gamma_Minus_One * log(Temperature) + Gas_Constant * log(B) -
-            a * sqrt(a2T) * k * fv / (b * sqrt2 * sqrt(Temperature * TstarCrit));
+  entropy = gasConstant / gammaMinusOne * log(temperature) + gasConstant * log(valB) -
+            a * sqrt(a2T) * k * fv / (b * sqrt2 * sqrt(temperature * tstarCrit));
 
-  DpDd_T = (Temperature * Gas_Constant / (B * B) - 2 * a * a2T * (1 / rho + b) / (A * A)) / (rho2);
+  dpDdT = (temperature * gasConstant / (valB * valB) - 2 * a * a2T * (1 / rho + b) / (valA * valA)) / (rho2);
 
-  DpDT_d = Gas_Constant / B + a * k / A * sqrt(a2T / (Temperature * TstarCrit));
+  dpDTD = gasConstant / valB + a * k / valA * sqrt(a2T / (temperature * tstarCrit));
 
-  Cv = Gas_Constant / Gamma_Minus_One + (a * k * (k + 1) * fv) / (2 * b * sqrt(2 * Temperature * TstarCrit));
+  valCv = gasConstant / gammaMinusOne + (a * k * (k + 1) * fv) / (2 * b * sqrt(2 * temperature * tstarCrit));
 
-  dPde_rho = DpDT_d / Cv;
+  dPdeRho = dpDTD / valCv;
 
-  DeDd_T = -a * (1 + k) * sqrt(a2T) / A / (rho2);
+  deDdT = -a * (1 + k) * sqrt(a2T) / valA / (rho2);
 
-  dPdrho_e = DpDd_T - dPde_rho * DeDd_T;
+  dPdrhoE = dpDdT - dPdeRho * deDdT;
 
-  SoundSpeed2 = dPdrho_e + Pressure / (rho2)*dPde_rho;
+  soundSpeed2 = dPdrhoE + pressure / (rho2)*dPdeRho;
 
-  dTde_rho = 1 / Cv;
+  dTdeRho = 1 / valCv;
 
-  Zed = Pressure / (Gas_Constant * Temperature * rho);
+  zed = pressure / (gasConstant * temperature * rho);
 
-  AD::SetPreaccOut(Temperature);
-  AD::SetPreaccOut(SoundSpeed2);
-  AD::SetPreaccOut(dPde_rho);
-  AD::SetPreaccOut(dPdrho_e);
-  AD::SetPreaccOut(Zed);
-  AD::SetPreaccOut(dTde_rho);
-  AD::SetPreaccOut(Pressure);
-  AD::SetPreaccOut(Entropy);
+  AD::SetPreaccOut(temperature);
+  AD::SetPreaccOut(soundSpeed2);
+  AD::SetPreaccOut(dPdeRho);
+  AD::SetPreaccOut(dPdrhoE);
+  AD::SetPreaccOut(zed);
+  AD::SetPreaccOut(dTdeRho);
+  AD::SetPreaccOut(pressure);
+  AD::SetPreaccOut(entropy);
   AD::EndPreacc();
 }
 
-void CPengRobinson::SetTDState_PT(su2double P, su2double T) {
+void CPengRobinson::SetTDStatePT(su2double p, su2double t) {
   su2double toll = 1e-6;
-  su2double A, B, Z, DZ = 1.0, F, F1, atanh;
+  su2double valA, valB, z, dz = 1.0, f, f1, atanh;
   su2double rho, fv, e;
   su2double sqrt2 = sqrt(2.0);
   unsigned short nmax = 20, count = 0;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(P);
-  AD::SetPreaccIn(T);
+  AD::SetPreaccIn(p);
+  AD::SetPreaccIn(t);
 
-  A = a * alpha2(T) * P / (T * Gas_Constant) / (T * Gas_Constant);
-  B = b * P / (T * Gas_Constant);
+  valA = a * Alpha2(t) * p / (t * gasConstant) / (t * gasConstant);
+  valB = b * p / (t * gasConstant);
 
-  if (Zed > 0.1)
-    Z = min(Zed, 0.99);
+  if (zed > 0.1)
+    z = min(zed, 0.99);
   else
-    Z = 0.99;
+    z = 0.99;
 
   do {
-    F = Z * Z * Z + Z * Z * (B - 1.0) + Z * (A - 2 * B - 3 * B * B) + (B * B * B + B * B - A * B);
-    F1 = 3 * Z * Z + 2 * Z * (B - 1.0) + (A - 2 * B - 3 * B * B);
-    DZ = F / F1;
-    Z -= DZ;
-  } while (abs(DZ) > toll && count < nmax);
+    f = z * z * z + z * z * (valB - 1.0) + z * (valA - 2 * valB - 3 * valB * valB) + (valB * valB * valB + valB * valB - valA * valB);
+    f1 = 3 * z * z + 2 * z * (valB - 1.0) + (valA - 2 * valB - 3 * valB * valB);
+    dz = f / f1;
+    z -= dz;
+  } while (abs(dz) > toll && count < nmax);
 
   if (count == nmax) {
     cout << "Warning Newton-Raphson exceed number of max iteration in PT" << endl;
-    cout << "Compressibility factor  " << Z << " would be substituted with " << Zed << endl;
+    cout << "Compressibility factor  " << z << " would be substituted with " << zed << endl;
   }
   // check if the solution is physical otherwise uses previous point  solution
-  if (Z <= 1.0001 && Z >= 0.05 && count < nmax) Zed = Z;
+  if (z <= 1.0001 && z >= 0.05 && count < nmax) zed = z;
 
-  rho = P / (Zed * Gas_Constant * T);
+  rho = p / (zed * gasConstant * t);
 
   atanh = (log(1.0 + (rho * b * sqrt2 / (1 + rho * b))) - log(1.0 - (rho * b * sqrt2 / (1 + rho * b)))) / 2.0;
 
   fv = atanh;
 
-  e = T * Gas_Constant / Gamma_Minus_One - a * (k + 1) * sqrt(alpha2(T)) * fv / (b * sqrt2);
+  e = t * gasConstant / gammaMinusOne - a * (k + 1) * sqrt(Alpha2(t)) * fv / (b * sqrt2);
 
   AD::SetPreaccOut(rho);
   AD::SetPreaccOut(e);
   AD::EndPreacc();
 
-  SetTDState_rhoe(rho, e);
+  SetTDStateRhoe(rho, e);
 }
 
-void CPengRobinson::SetTDState_Prho(su2double P, su2double rho) {
-  SetEnergy_Prho(P, rho);
+void CPengRobinson::SetTDStatePrho(su2double p, su2double rho) {
+  SetEnergyPrho(p, rho);
 
-  SetTDState_rhoe(rho, StaticEnergy);
+  SetTDStateRhoe(rho, staticEnergy);
 }
 
-void CPengRobinson::SetTDState_hs(su2double h, su2double s) {
-  su2double T, fv, sqrt2 = sqrt(2.0), A;
+void CPengRobinson::SetTDStateHs(su2double h, su2double s) {
+  su2double t, fv, sqrt2 = sqrt(2.0), valA;
   su2double f, v, atanh;
   su2double x1, x2, xmid, dx, fx1, fx2, fmid, rtb;
-  su2double toll = 1e-9, FACTOR = 0.2;
-  su2double cons_s, cons_h;
-  unsigned short countrtb = 0, NTRY = 100, ITMAX = 100;
+  su2double toll = 1e-9, factor = 0.2;
+  su2double consS, consH;
+  unsigned short countrtb = 0, ntry = 100, itmax = 100;
 
-  A = Gas_Constant / Gamma_Minus_One;
-  T = h * Gamma_Minus_One / Gas_Constant / Gamma;
-  v = exp(-1 / Gamma_Minus_One * log(T) + s / Gas_Constant);
+  valA = gasConstant / gammaMinusOne;
+  t = h * gammaMinusOne / gasConstant / gamma;
+  v = exp(-1 / gammaMinusOne * log(t) + s / gasConstant);
 
   x1 = 0.2 * v;
   x2 = 0.35 * v;
 
-  T = T_v_h(x1, h);
+  t = T_V_H(x1, h);
 
   atanh = (log(1.0 + (b * sqrt2 / (x1 + b))) - log(1.0 - (b * sqrt2 / (x1 + b)))) / 2.0;
   fv = atanh;
 
-  fx1 = A * log(T) + Gas_Constant * log(x1 - b) - a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
-  T = T_v_h(x2, h);
+  fx1 = valA * log(t) + gasConstant * log(x1 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
+  t = T_V_H(x2, h);
 
   atanh = (log(1.0 + (b * sqrt2 / (x2 + b))) - log(1.0 - (b * sqrt2 / (x2 + b)))) / 2.0;
   fv = atanh;
 
-  fx2 = A * log(T) + Gas_Constant * log(x2 - b) - a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+  fx2 = valA * log(t) + gasConstant * log(x2 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
 
   // zbrac algorithm NR
 
-  for (int j = 1; j <= NTRY; j++) {
+  for (int j = 1; j <= ntry; j++) {
     if (fx1 * fx2 > 0.0) {
       if (fabs(fx1) < fabs(fx2)) {
-        x1 += FACTOR * (x1 - x2);
-        T = T_v_h(x1, h);
+        x1 += factor * (x1 - x2);
+        t = T_V_H(x1, h);
         atanh = (log(1.0 + (b * sqrt2 / (x1 + b))) - log(1.0 - (b * sqrt2 / (x1 + b)))) / 2.0;
         fv = atanh;
-        fx1 = A * log(T) + Gas_Constant * log(x1 - b) -
-              a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+        fx1 = valA * log(t) + gasConstant * log(x1 - b) -
+              a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
       } else {
-        x2 += FACTOR * (x2 - x1);
-        T = T_v_h(x2, h);
+        x2 += factor * (x2 - x1);
+        t = T_V_H(x2, h);
         atanh = (log(1.0 + (b * sqrt2 / (x2 + b))) - log(1.0 - (b * sqrt2 / (x2 + b)))) / 2.0;
         fv = atanh;
-        fx2 = A * log(T) + Gas_Constant * log(x2 - b) -
-              a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+        fx2 = valA * log(t) + gasConstant * log(x2 - b) -
+              a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
       }
     }
   }
@@ -253,133 +253,133 @@ void CPengRobinson::SetTDState_hs(su2double h, su2double s) {
   fmid = fx2;
   if (f * fmid >= 0.0) {
     cout << "Root must be bracketed for bisection in rtbis" << endl;
-    SetTDState_rhoT(Density, Temperature);
+    SetTDStateRhoT(density, temperature);
   }
   rtb = f < 0.0 ? (static_cast<void>(dx = x2 - x1), x1) : (static_cast<void>(dx = x1 - x2), x2);
   do {
     xmid = rtb + (dx *= 0.5);
-    T = T_v_h(xmid, h);
+    t = T_V_H(xmid, h);
     atanh = (log(1.0 + (b * sqrt2 / (xmid + b))) - log(1.0 - (b * sqrt2 / (xmid + b)))) / 2.0;
     fv = atanh;
-    fmid = A * log(T) + Gas_Constant * log(xmid - b) -
-           a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+    fmid = valA * log(t) + gasConstant * log(xmid - b) -
+           a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
 
     if (fmid <= 0.0) rtb = xmid;
     countrtb++;
-  } while (abs(fmid) > toll && countrtb < ITMAX);
+  } while (abs(fmid) > toll && countrtb < itmax);
 
   v = xmid;
-  if (countrtb == ITMAX) {
+  if (countrtb == itmax) {
     cout << "Too many bisections in rtbis" << endl;
     cout << countrtb << endl;
   }
   if (v != v) {
     cout << "not physical solution found, h and s input " << h << " " << s << endl;
-    SetTDState_rhoT(Density, Temperature);
+    SetTDStateRhoT(density, temperature);
   }
 
-  T = T_v_h(v, h);
-  SetTDState_rhoT(1 / v, T);
+  t = T_V_H(v, h);
+  SetTDStateRhoT(1 / v, t);
 
   // consistency check
-  cons_h = abs(((StaticEnergy + Pressure / Density) - h) / h);
-  cons_s = abs((Entropy - s) / s);
+  consH = abs(((staticEnergy + pressure / density) - h) / h);
+  consS = abs((entropy - s) / s);
 
-  if (cons_h > 1e-4 || cons_s > 1e-4) {
+  if (consH > 1e-4 || consS > 1e-4) {
     cout << "TD consistency not verified in hs call" << endl;
   }
 }
 
-void CPengRobinson::SetEnergy_Prho(su2double P, su2double rho) {
+void CPengRobinson::SetEnergyPrho(su2double p, su2double rho) {
   su2double ad;
-  su2double A, B, C, T, vb1, vb2, atanh;
+  su2double valA, valB, c, t, vb1, vb2, atanh;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(P);
+  AD::SetPreaccIn(p);
   AD::SetPreaccIn(rho);
 
   vb1 = (1 / rho - b);
   vb2 = (1 / rho / rho + 2 * b / rho - b * b);
 
-  A = Gas_Constant / vb1 - a * k * k / TstarCrit / vb2;
+  valA = gasConstant / vb1 - a * k * k / tstarCrit / vb2;
 
-  B = 2 * a * k * (k + 1) / sqrt(TstarCrit) / vb2;
+  valB = 2 * a * k * (k + 1) / sqrt(tstarCrit) / vb2;
 
-  C = -P - a * (1 + k) * (1 + k) / vb2;
+  c = -p - a * (1 + k) * (1 + k) / vb2;
 
-  T = (-B + sqrt(B * B - 4 * A * C)) / (2 * A);
-  T *= T;
+  t = (-valB + sqrt(valB * valB - 4 * valA * c)) / (2 * valA);
+  t *= t;
 
   atanh = (log(1.0 + (rho * b * sqrt(2.0) / (1 + rho * b))) - log(1.0 - (rho * b * sqrt(2.0) / (1 + rho * b)))) / 2.0;
-  ad = a * (k + 1) * sqrt(alpha2(T)) / (b * sqrt(2.0)) * atanh;
+  ad = a * (k + 1) * sqrt(Alpha2(t)) / (b * sqrt(2.0)) * atanh;
 
-  StaticEnergy = T * Gas_Constant / Gamma_Minus_One - ad;
+  staticEnergy = t * gasConstant / gammaMinusOne - ad;
 
-  AD::SetPreaccOut(StaticEnergy);
+  AD::SetPreaccOut(staticEnergy);
   AD::EndPreacc();
 }
 
-void CPengRobinson::SetTDState_rhoT(su2double rho, su2double T) {
+void CPengRobinson::SetTDStateRhoT(su2double rho, su2double t) {
   su2double fv, e, atanh;
 
   atanh = (log(1.0 + (rho * b * sqrt(2.0) / (1 + rho * b))) - log(1.0 - (rho * b * sqrt(2.0) / (1 + rho * b)))) / 2.0;
   fv = atanh;
-  e = T * Gas_Constant / Gamma_Minus_One - a * (k + 1) * sqrt(alpha2(T)) / (b * sqrt(2.0)) * fv;
-  SetTDState_rhoe(rho, e);
+  e = t * gasConstant / gammaMinusOne - a * (k + 1) * sqrt(Alpha2(t)) / (b * sqrt(2.0)) * fv;
+  SetTDStateRhoe(rho, e);
 }
 
-void CPengRobinson::SetTDState_Ps(su2double P, su2double s) {
-  su2double T, rho, v, cons_P, cons_s, fv, A, atanh;
+void CPengRobinson::SetTDStatePs(su2double p, su2double s) {
+  su2double t, rho, v, consP, consS, fv, valA, atanh;
   su2double x1, x2, fx1, fx2, f, fmid, rtb, dx, xmid, sqrt2 = sqrt(2.0);
-  su2double toll = 1e-5, FACTOR = 0.2;
-  unsigned short count = 0, NTRY = 100, ITMAX = 100;
+  su2double toll = 1e-5, factor = 0.2;
+  unsigned short count = 0, ntry = 100, itmax = 100;
 
-  A = Gas_Constant / Gamma_Minus_One;
-  T = exp(Gamma_Minus_One / Gamma * (s / Gas_Constant + log(P) - log(Gas_Constant)));
-  v = (T * Gas_Constant) / P;
+  valA = gasConstant / gammaMinusOne;
+  t = exp(gammaMinusOne / gamma * (s / gasConstant + log(p) - log(gasConstant)));
+  v = (t * gasConstant) / p;
 
-  if (Zed < 0.9999) {
-    x1 = Zed * v;
+  if (zed < 0.9999) {
+    x1 = zed * v;
     x2 = v;
 
   } else {
     x1 = 0.2 * v;
     x2 = v;
   }
-  T = T_P_rho(P, 1.0 / x1);
+  t = TPRho(p, 1.0 / x1);
 
   atanh = (log(1.0 + (b * sqrt2 / (x1 + b))) - log(1.0 - (b * sqrt2 / (x1 + b)))) / 2.0;
   fv = atanh;
 
-  fx1 = A * log(T) + Gas_Constant * log(x1 - b) - a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
-  T = T_P_rho(P, 1.0 / x2);
+  fx1 = valA * log(t) + gasConstant * log(x1 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
+  t = TPRho(p, 1.0 / x2);
 
   atanh = (log(1.0 + (b * sqrt2 / (x2 + b))) - log(1.0 - (b * sqrt2 / (x2 + b)))) / 2.0;
   fv = atanh;
 
-  fx2 = A * log(T) + Gas_Constant * log(x2 - b) - a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+  fx2 = valA * log(t) + gasConstant * log(x2 - b) - a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
 
   // zbrac algorithm NR
 
-  for (int j = 1; j <= NTRY; j++) {
+  for (int j = 1; j <= ntry; j++) {
     if (fx1 * fx2 > 0.0) {
       if (fabs(fx1) < fabs(fx2)) {
-        x1 += FACTOR * (x1 - x2);
-        T = T_P_rho(P, 1.0 / x1);
+        x1 += factor * (x1 - x2);
+        t = TPRho(p, 1.0 / x1);
 
         atanh = (log(1.0 + (b * sqrt2 / (x1 + b))) - log(1.0 - (b * sqrt2 / (x1 + b)))) / 2.0;
         fv = atanh;
 
-        fx1 = A * log(T) + Gas_Constant * log(x1 - b) -
-              a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+        fx1 = valA * log(t) + gasConstant * log(x1 - b) -
+              a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
       } else {
-        T = T_P_rho(P, 1.0 / x2);
+        t = TPRho(p, 1.0 / x2);
 
         atanh = (log(1.0 + (b * sqrt2 / (x2 + b))) - log(1.0 - (b * sqrt2 / (x2 + b)))) / 2.0;
         fv = atanh;
 
-        fx2 = A * log(T) + Gas_Constant * log(x2 - b) -
-              a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+        fx2 = valA * log(t) + gasConstant * log(x2 - b) -
+              a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
       }
     }
   }
@@ -390,53 +390,53 @@ void CPengRobinson::SetTDState_Ps(su2double P, su2double s) {
   fmid = fx2;
   if (f * fmid >= 0.0) {
     cout << "Root must be bracketed for bisection in rtbis" << endl;
-    SetTDState_rhoT(Density, Temperature);
+    SetTDStateRhoT(density, temperature);
   }
   rtb = f < 0.0 ? (static_cast<void>(dx = x2 - x1), x1) : (static_cast<void>(dx = x1 - x2), x2);
   do {
     xmid = rtb + (dx *= 0.5);
-    T = T_P_rho(P, 1.0 / xmid);
+    t = TPRho(p, 1.0 / xmid);
 
     atanh = (log(1.0 + (b * sqrt2 / (xmid + b))) - log(1.0 - (b * sqrt2 / (xmid + b)))) / 2.0;
     fv = atanh;
 
-    fmid = A * log(T) + Gas_Constant * log(xmid - b) -
-           a * sqrt(alpha2(T)) * k * fv / (b * sqrt2 * sqrt(T * TstarCrit)) - s;
+    fmid = valA * log(t) + gasConstant * log(xmid - b) -
+           a * sqrt(Alpha2(t)) * k * fv / (b * sqrt2 * sqrt(t * tstarCrit)) - s;
     if (fmid <= 0.0) rtb = xmid;
     count++;
-  } while (abs(fmid) > toll && count < ITMAX);
+  } while (abs(fmid) > toll && count < itmax);
 
-  if (count == ITMAX) {
+  if (count == itmax) {
     cout << "Too many bisections in rtbis" << endl;
   }
 
   rho = 1.0 / xmid;
-  T = T_P_rho(P, rho);
-  SetTDState_rhoT(rho, T);
+  t = TPRho(p, rho);
+  SetTDStateRhoT(rho, t);
 
-  cons_P = abs((Pressure - P) / P);
-  cons_s = abs((Entropy - s) / s);
+  consP = abs((pressure - p) / p);
+  consS = abs((entropy - s) / s);
 
-  if (cons_P > 1e-3 || cons_s > 1e-3) {
+  if (consP > 1e-3 || consS > 1e-3) {
     cout << "TD consistency not verified in hs call" << endl;
   }
 }
 
-void CPengRobinson::ComputeDerivativeNRBC_Prho(su2double P, su2double rho) {
-  su2double dPdT_rho, dPdrho_T, dPds_rho, der1_alpha;
+void CPengRobinson::ComputeDerivativeNRBCPrho(su2double p, su2double rho) {
+  su2double dPdTRho, dPdrhoT, dPdsRho, der1Alpha;
 
-  SetTDState_Prho(P, rho);
+  SetTDStatePrho(p, rho);
 
-  der1_alpha = -k / (2 * sqrt(TstarCrit * Temperature));
-  dPdT_rho = Gas_Constant * rho / (1.0 - rho * b) -
-             2 * a * rho * rho * sqrt(alpha2(Temperature)) * der1_alpha / (1 + 2 * b * rho - b * b * rho * rho);
-  dPdrho_T = Gas_Constant * Temperature / (1.0 - rho * b) / (1.0 - rho * b) -
-             2.0 * rho * a * alpha2(Temperature) * (1.0 + b * rho) / (1 + 2 * b * rho - b * b * rho * rho) /
+  der1Alpha = -k / (2 * sqrt(tstarCrit * temperature));
+  dPdTRho = gasConstant * rho / (1.0 - rho * b) -
+             2 * a * rho * rho * sqrt(Alpha2(temperature)) * der1Alpha / (1 + 2 * b * rho - b * b * rho * rho);
+  dPdrhoT = gasConstant * temperature / (1.0 - rho * b) / (1.0 - rho * b) -
+             2.0 * rho * a * Alpha2(temperature) * (1.0 + b * rho) / (1 + 2 * b * rho - b * b * rho * rho) /
                  (1 + 2 * b * rho - b * b * rho * rho);
 
-  dhdrho_P = -dPdrho_e / dPde_rho - P / rho / rho;
-  dhdP_rho = 1.0 / dPde_rho + 1.0 / rho;
-  dPds_rho = rho * rho * (SoundSpeed2 - dPdrho_T) / dPdT_rho;
-  dsdP_rho = 1.0 / dPds_rho;
-  dsdrho_P = -SoundSpeed2 / dPds_rho;
+  dhdrhoP = -dPdrhoE / dPdeRho - p / rho / rho;
+  dhdPRho = 1.0 / dPdeRho + 1.0 / rho;
+  dPdsRho = rho * rho * (soundSpeed2 - dPdrhoT) / dPdTRho;
+  dsdPRho = 1.0 / dPdsRho;
+  dsdrhoP = -soundSpeed2 / dPdsRho;
 }

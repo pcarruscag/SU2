@@ -29,38 +29,38 @@
 
 #include "../../../include/numerics/NEMO/CNEMONumerics.hpp"
 #include "../../../../Common/include/toolboxes/geometry_toolbox.hpp"
-CNEMONumerics::CNEMONumerics(unsigned short val_nDim, unsigned short val_nVar,
-                             unsigned short val_nPrimVar,
-                             unsigned short val_nPrimVarGrad,
+CNEMONumerics::CNEMONumerics(unsigned short valNDim, unsigned short valNVar,
+                             unsigned short valNPrimVar,
+                             unsigned short valNPrimVarGrad,
                              const CConfig* config) :
-                             CNumerics(val_nDim, val_nVar, config) {
+                             CNumerics(valNDim, valNVar, config) {
 
     nSpecies     = nVar - nDim - 2;
-    nPrimVar     = val_nPrimVar;
-    nPrimVarGrad = val_nPrimVarGrad;
+    nPrimVar     = valNPrimVar;
+    nPrimVarGrad = valNPrimVarGrad;
 
-    RHOS_INDEX      = 0;
-    T_INDEX         = nSpecies;
-    TVE_INDEX       = nSpecies+1;
-    VEL_INDEX       = nSpecies+2;
-    P_INDEX         = nSpecies+nDim+2;
-    RHO_INDEX       = nSpecies+nDim+3;
-    H_INDEX         = nSpecies+nDim+4;
-    A_INDEX         = nSpecies+nDim+5;
-    RHOCVTR_INDEX   = nSpecies+nDim+6;
-    RHOCVVE_INDEX   = nSpecies+nDim+7;
-    LAM_VISC_INDEX  = nSpecies+nDim+8;
-    EDDY_VISC_INDEX = nSpecies+nDim+9;
+    rhosIndex      = 0;
+    tIndex         = nSpecies;
+    tveIndex       = nSpecies+1;
+    velIndex       = nSpecies+2;
+    pIndex         = nSpecies+nDim+2;
+    rhoIndex       = nSpecies+nDim+3;
+    hIndex         = nSpecies+nDim+4;
+    aIndex         = nSpecies+nDim+5;
+    rhocvtrIndex   = nSpecies+nDim+6;
+    rhocvveIndex   = nSpecies+nDim+7;
+    lamViscIndex  = nSpecies+nDim+8;
+    eddyViscIndex = nSpecies+nDim+9;
 
     /*--- Read from CConfig ---*/
-    implicit   = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+    implicit   = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
     ionization = config->GetIonization();
     if (ionization) { nHeavy = nSpecies-1; nEl = 1; }
     else            { nHeavy = nSpecies;   nEl = 0; }
 
     /*--- Instatiate the correct fluid model ---*/
-    switch (config->GetKind_FluidModel()) {
+    switch (config->GetKindFluidModel()) {
       case MUTATIONPP:
         #if defined(HAVE_MPP) && !defined(CODI_REVERSE_TYPE) && !defined(CODI_FORWARD_TYPE)
           fluidmodel = new CMutationTCLib(config, nDim);
@@ -80,241 +80,241 @@ CNEMONumerics::~CNEMONumerics() {
   delete fluidmodel;
 }
 
-void CNEMONumerics::GetInviscidProjFlux(const su2double *val_U,
-                                        const su2double *val_V,
-                                        const su2double *val_normal,
-                                        su2double *val_Proj_Flux) {
+void CNEMONumerics::GetInviscidProjFlux(const su2double *valU,
+                                        const su2double *valV,
+                                        const su2double *valNormal,
+                                        su2double *projFlux) {
 
   const su2double *rhos;
 
   /*--- Initialize vectors ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    val_Proj_Flux[iVar] = 0.0;
+    projFlux[iVar] = 0.0;
 
   /*--- Rename for convienience ---*/
-  const su2double rho = val_V[RHO_INDEX];
-  const su2double u = val_V[VEL_INDEX];
-  const su2double v = val_V[VEL_INDEX+1];
-  const su2double w = val_V[VEL_INDEX+2];
-  const su2double P = val_V[P_INDEX];
-  const su2double H = val_V[H_INDEX];
-  const su2double rhoEve = val_U[nSpecies+nDim+1];
-  rhos   = &val_V[RHOS_INDEX];
+  const su2double rho = valV[rhoIndex];
+  const su2double u = valV[velIndex];
+  const su2double v = valV[velIndex+1];
+  const su2double w = valV[velIndex+2];
+  const su2double p = valV[pIndex];
+  const su2double h = valV[hIndex];
+  const su2double rhoEve = valU[nSpecies+nDim+1];
+  rhos   = &valV[rhosIndex];
 
   if (nDim == 2) {
 
     /*--- iDim = 0 (x-direction) ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      val_Proj_Flux[iSpecies]  = (rhos[iSpecies]*u) * val_normal[0];
-    val_Proj_Flux[nSpecies]    = (rho*u*u + P)      * val_normal[0];
-    val_Proj_Flux[nSpecies+1]  = (rho*u*v)          * val_normal[0];
-    val_Proj_Flux[nSpecies+2]  = (rho*u*H)          * val_normal[0];
-    val_Proj_Flux[nSpecies+3]  = (rhoEve*u)         * val_normal[0];
+      projFlux[iSpecies]  = (rhos[iSpecies]*u) * valNormal[0];
+    projFlux[nSpecies]    = (rho*u*u + p)      * valNormal[0];
+    projFlux[nSpecies+1]  = (rho*u*v)          * valNormal[0];
+    projFlux[nSpecies+2]  = (rho*u*h)          * valNormal[0];
+    projFlux[nSpecies+3]  = (rhoEve*u)         * valNormal[0];
 
     /*---- iDim = 1 (y-direction) ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      val_Proj_Flux[iSpecies] += (rhos[iSpecies]*v) * val_normal[1];
-    val_Proj_Flux[nSpecies]   += (rho*v*u)          * val_normal[1];
-    val_Proj_Flux[nSpecies+1] += (rho*v*v + P)      * val_normal[1];
-    val_Proj_Flux[nSpecies+2] += (rho*v*H)          * val_normal[1];
-    val_Proj_Flux[nSpecies+3] += (rhoEve*v)         * val_normal[1];
+      projFlux[iSpecies] += (rhos[iSpecies]*v) * valNormal[1];
+    projFlux[nSpecies]   += (rho*v*u)          * valNormal[1];
+    projFlux[nSpecies+1] += (rho*v*v + p)      * valNormal[1];
+    projFlux[nSpecies+2] += (rho*v*h)          * valNormal[1];
+    projFlux[nSpecies+3] += (rhoEve*v)         * valNormal[1];
   }
   else {
 
     /*--- iDim = 0 (x-direction) ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      val_Proj_Flux[iSpecies]  = (rhos[iSpecies]*u) * val_normal[0];
-    val_Proj_Flux[nSpecies]    = (rho*u*u + P)      * val_normal[0];
-    val_Proj_Flux[nSpecies+1]  = (rho*u*v)          * val_normal[0];
-    val_Proj_Flux[nSpecies+2]  = (rho*u*w)          * val_normal[0];
-    val_Proj_Flux[nSpecies+3]  = (rho*u*H)          * val_normal[0];
-    val_Proj_Flux[nSpecies+4]  = (rhoEve*u)         * val_normal[0];
+      projFlux[iSpecies]  = (rhos[iSpecies]*u) * valNormal[0];
+    projFlux[nSpecies]    = (rho*u*u + p)      * valNormal[0];
+    projFlux[nSpecies+1]  = (rho*u*v)          * valNormal[0];
+    projFlux[nSpecies+2]  = (rho*u*w)          * valNormal[0];
+    projFlux[nSpecies+3]  = (rho*u*h)          * valNormal[0];
+    projFlux[nSpecies+4]  = (rhoEve*u)         * valNormal[0];
 
     /*--- iDim = 0 (y-direction) ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      val_Proj_Flux[iSpecies] += (rhos[iSpecies]*v) * val_normal[1];
-    val_Proj_Flux[nSpecies]   += (rho*v*u)          * val_normal[1];
-    val_Proj_Flux[nSpecies+1] += (rho*v*v + P)      * val_normal[1];
-    val_Proj_Flux[nSpecies+2] += (rho*v*w)          * val_normal[1];
-    val_Proj_Flux[nSpecies+3] += (rho*v*H)          * val_normal[1];
-    val_Proj_Flux[nSpecies+4] += (rhoEve*v)         * val_normal[1];
+      projFlux[iSpecies] += (rhos[iSpecies]*v) * valNormal[1];
+    projFlux[nSpecies]   += (rho*v*u)          * valNormal[1];
+    projFlux[nSpecies+1] += (rho*v*v + p)      * valNormal[1];
+    projFlux[nSpecies+2] += (rho*v*w)          * valNormal[1];
+    projFlux[nSpecies+3] += (rho*v*h)          * valNormal[1];
+    projFlux[nSpecies+4] += (rhoEve*v)         * valNormal[1];
 
     /*--- iDim = 0 (z-direction) ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      val_Proj_Flux[iSpecies] += (rhos[iSpecies]*w) * val_normal[2];
-    val_Proj_Flux[nSpecies]   += (rho*w*u)          * val_normal[2];
-    val_Proj_Flux[nSpecies+1] += (rho*w*v)          * val_normal[2];
-    val_Proj_Flux[nSpecies+2] += (rho*w*w + P)      * val_normal[2];
-    val_Proj_Flux[nSpecies+3] += (rho*w*H)          * val_normal[2];
-    val_Proj_Flux[nSpecies+4] += (rhoEve*w)         * val_normal[2];
+      projFlux[iSpecies] += (rhos[iSpecies]*w) * valNormal[2];
+    projFlux[nSpecies]   += (rho*w*u)          * valNormal[2];
+    projFlux[nSpecies+1] += (rho*w*v)          * valNormal[2];
+    projFlux[nSpecies+2] += (rho*w*w + p)      * valNormal[2];
+    projFlux[nSpecies+3] += (rho*w*h)          * valNormal[2];
+    projFlux[nSpecies+4] += (rhoEve*w)         * valNormal[2];
   }
 }
 
-void CNEMONumerics::GetInviscidProjJac(const su2double *val_U,    const su2double *val_V,
-                                       const su2double *val_dPdU, const su2double *val_normal,
-                                       const su2double val_scale,
-                                       su2double **val_Proj_Jac_Tensor) {
+void CNEMONumerics::GetInviscidProjJac(const su2double *valU,    const su2double *v,
+                                       const su2double *dPdU, const su2double *valNormal,
+                                       const su2double scale,
+                                       su2double **projJacTensor) {
 
   const su2double *rhos;
-  rhos = &val_V[RHOS_INDEX];
+  rhos = &v[rhosIndex];
 
   /*--- Initialize the Jacobian tensor ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
     for (auto jVar = 0ul; jVar < nVar; jVar++)
-      val_Proj_Jac_Tensor[iVar][jVar] = 0.0;
+      projJacTensor[iVar][jVar] = 0.0;
 
   /*--- Rename for convenience ---*/
-  const su2double rho = val_V[RHO_INDEX];
-  const su2double H = val_V[H_INDEX];
-  const su2double rhoEve = val_U[nSpecies+nDim+1];
+  const su2double rho = v[rhoIndex];
+  const su2double h = v[hIndex];
+  const su2double rhoEve = valU[nSpecies+nDim+1];
 
   su2double u[MAXNDIM];
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    u[iDim] = val_V[VEL_INDEX+iDim];
+    u[iDim] = v[velIndex+iDim];
 
   /*--- Calculate projected velocity ---*/
-  su2double proj_vel = GeometryToolbox::DotProduct(nDim, u, val_normal);
+  su2double projVel = GeometryToolbox::DotProduct(nDim, u, valNormal);
 
   /*--- Species density rows ---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
     for (auto jSpecies = 0ul; jSpecies < nSpecies; jSpecies++) {
-      val_Proj_Jac_Tensor[iSpecies][jSpecies] += -(rhos[iSpecies]/rho) * proj_vel;
+      projJacTensor[iSpecies][jSpecies] += -(rhos[iSpecies]/rho) * projVel;
     }
-    val_Proj_Jac_Tensor[iSpecies][iSpecies]   += proj_vel;
+    projJacTensor[iSpecies][iSpecies]   += projVel;
     for (auto iDim  = 0ul; iDim < nDim; iDim++) {
-      val_Proj_Jac_Tensor[iSpecies][nSpecies+iDim] += (rhos[iSpecies]/rho) * val_normal[iDim];
-      val_Proj_Jac_Tensor[nSpecies+iDim][iSpecies] += val_dPdU[iSpecies]*val_normal[iDim] - proj_vel*u[iDim];
+      projJacTensor[iSpecies][nSpecies+iDim] += (rhos[iSpecies]/rho) * valNormal[iDim];
+      projJacTensor[nSpecies+iDim][iSpecies] += dPdU[iSpecies]*valNormal[iDim] - projVel*u[iDim];
     }
-    val_Proj_Jac_Tensor[nSpecies+nDim][iSpecies]   += (val_dPdU[iSpecies]-H) * proj_vel;
-    val_Proj_Jac_Tensor[nSpecies+nDim+1][iSpecies] += -proj_vel * rhoEve/rho;
+    projJacTensor[nSpecies+nDim][iSpecies]   += (dPdU[iSpecies]-h) * projVel;
+    projJacTensor[nSpecies+nDim+1][iSpecies] += -projVel * rhoEve/rho;
   }
 
   /*--- Momentum rows ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
     for (auto jDim = 0ul; jDim < nDim; jDim++) {
-      val_Proj_Jac_Tensor[nSpecies+iDim][nSpecies+jDim] += val_dPdU[nSpecies+jDim]*val_normal[iDim] + u[iDim]*val_normal[jDim];
+      projJacTensor[nSpecies+iDim][nSpecies+jDim] += dPdU[nSpecies+jDim]*valNormal[iDim] + u[iDim]*valNormal[jDim];
     }
-    val_Proj_Jac_Tensor[nSpecies+iDim][nSpecies+iDim]   += proj_vel;
-    val_Proj_Jac_Tensor[nSpecies+iDim][nSpecies+nDim]   += val_dPdU[nSpecies+nDim]*val_normal[iDim];
-    val_Proj_Jac_Tensor[nSpecies+iDim][nSpecies+nDim+1] += val_dPdU[nSpecies+nDim+1]*val_normal[iDim];
+    projJacTensor[nSpecies+iDim][nSpecies+iDim]   += projVel;
+    projJacTensor[nSpecies+iDim][nSpecies+nDim]   += dPdU[nSpecies+nDim]*valNormal[iDim];
+    projJacTensor[nSpecies+iDim][nSpecies+nDim+1] += dPdU[nSpecies+nDim+1]*valNormal[iDim];
   }
 
   /*--- Total energy row ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    val_Proj_Jac_Tensor[nSpecies+nDim][nSpecies+iDim] += val_dPdU[nSpecies+iDim]*proj_vel + H*val_normal[iDim];
-  val_Proj_Jac_Tensor[nSpecies+nDim][nSpecies+nDim]   += (1+val_dPdU[nSpecies+nDim])*proj_vel;
-  val_Proj_Jac_Tensor[nSpecies+nDim][nSpecies+nDim+1] +=  val_dPdU[nSpecies+nDim+1] *proj_vel;
+    projJacTensor[nSpecies+nDim][nSpecies+iDim] += dPdU[nSpecies+iDim]*projVel + h*valNormal[iDim];
+  projJacTensor[nSpecies+nDim][nSpecies+nDim]   += (1+dPdU[nSpecies+nDim])*projVel;
+  projJacTensor[nSpecies+nDim][nSpecies+nDim+1] +=  dPdU[nSpecies+nDim+1] *projVel;
 
   /*--- Vib.-el. energy row ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    val_Proj_Jac_Tensor[nSpecies+nDim+1][nSpecies+iDim] = rhoEve/rho*val_normal[iDim];
-  val_Proj_Jac_Tensor[nSpecies+nDim+1][nSpecies+nDim+1] = proj_vel;
+    projJacTensor[nSpecies+nDim+1][nSpecies+iDim] = rhoEve/rho*valNormal[iDim];
+  projJacTensor[nSpecies+nDim+1][nSpecies+nDim+1] = projVel;
 
   for (auto iVar = 0ul; iVar < nVar; iVar++)
     for (auto jVar = 0ul; jVar < nVar; jVar++)
-      val_Proj_Jac_Tensor[iVar][jVar] = val_scale * val_Proj_Jac_Tensor[iVar][jVar];
+      projJacTensor[iVar][jVar] = scale * projJacTensor[iVar][jVar];
 }
 
-void CNEMONumerics::GetViscousProjFlux(const su2double *val_primvar,
-                                       const su2double* const* val_gradprimvar,
-                                       su2double *val_eve,
-                                       const su2double *val_normal,
-                                       const su2double *val_diffusioncoeff,
-                                       su2double val_lam_viscosity,
-                                       su2double val_eddy_viscosity,
-                                       su2double val_therm_conductivity,
-                                       su2double val_therm_conductivity_ve,
+void CNEMONumerics::GetViscousProjFlux(const su2double *primvar,
+                                       const su2double* const* gradprimvar,
+                                       su2double *eve,
+                                       const su2double *valNormal,
+                                       const su2double *diffusioncoeff,
+                                       su2double lamViscosity,
+                                       su2double eddyViscosity,
+                                       su2double thermConductivity,
+                                       su2double thermConductivityVe,
                                        const CConfig *config) {
 
   // Requires a slightly non-standard primitive vector:
-  // Assumes -     V = [Y1, ... , Yn, T, Tve, ... ]
-  // and gradient GV = [GY1, ... , GYn, GT, GTve, ... ]
-  // rather than the standard V = [r1, ... , rn, T, Tve, ... ]
+  // Assumes -     v = [Y1, ... , Yn, t, tve, ... ]
+  // and gradient gv = [GY1, ... , GYn, GT, GTve, ... ]
+  // rather than the standard v = [r1, ... , rn, t, tve, ... ]
 
-  su2activematrix Flux_Tensor(nVar,nDim);
+  su2activematrix fluxTensor(nVar,nDim);
 
   /*--- Initialize ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Proj_Flux_Tensor[iVar] = 0.0;
+    projFluxTensor[iVar] = 0.0;
     for (auto iDim = 0ul; iDim < nDim; iDim++)
-      Flux_Tensor[iVar][iDim] = 0.0;
+      fluxTensor[iVar][iDim] = 0.0;
   }
 
   /*--- Rename variables for convenience ---*/
-  const auto& Ds  = val_diffusioncoeff;
-  const su2double mu  = val_lam_viscosity+val_eddy_viscosity;
-  const su2double ktr = val_therm_conductivity;
-  const su2double kve = val_therm_conductivity_ve;
-  const su2double rho = val_primvar[RHO_INDEX];
-  const su2double T = val_primvar[T_INDEX];
-  const su2double Tve = val_primvar[TVE_INDEX];
-  const auto& V   = val_primvar;
-  const auto& GV  = val_gradprimvar;
-  const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(T, Tve, val_eve);
+  const auto& ds  = diffusioncoeff;
+  const su2double mu  = lamViscosity+eddyViscosity;
+  const su2double ktr = thermConductivity;
+  const su2double kve = thermConductivityVe;
+  const su2double rho = primvar[rhoIndex];
+  const su2double t = primvar[tIndex];
+  const su2double tve = primvar[tveIndex];
+  const auto& v   = primvar;
+  const auto& gv  = gradprimvar;
+  const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(t, tve, eve);
 
   /*--- Pre-compute mixture quantities ---*/  //TODO
-  su2double Vector[MAXNDIM] = {0.0};
+  su2double auxVector[MAXNDIM] = {0.0};
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
     for (auto iSpecies = 0ul; iSpecies < nHeavy; iSpecies++) {
-      Vector[iDim] += rho*Ds[iSpecies]*GV[RHOS_INDEX+iSpecies][iDim];
+      auxVector[iDim] += rho*ds[iSpecies]*gv[rhosIndex+iSpecies][iDim];
     }
   }
 
   /*--- Compute the viscous stress tensor ---*/
-  ComputeStressTensor(nDim,tau,val_gradprimvar+VEL_INDEX, mu);
+  ComputeStressTensor(nDim,tau,gradprimvar+velIndex, mu);
 
   /*--- Populate entries in the viscous flux vector ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
 
     /*--- Species diffusion velocity ---*/
     for (auto iSpecies = 0ul; iSpecies < nHeavy; iSpecies++) {
-      Flux_Tensor[iSpecies][iDim] = rho*Ds[iSpecies]*GV[RHOS_INDEX+iSpecies][iDim]
-          - V[RHOS_INDEX+iSpecies]*Vector[iDim];
+      fluxTensor[iSpecies][iDim] = rho*ds[iSpecies]*gv[rhosIndex+iSpecies][iDim]
+          - v[rhosIndex+iSpecies]*auxVector[iDim];
     }
 
     /*--- Shear-stress/momentum related terms ---*/
-    Flux_Tensor[nSpecies+nDim][iDim] = 0.0;
+    fluxTensor[nSpecies+nDim][iDim] = 0.0;
     for (auto jDim = 0ul; jDim < nDim; jDim++) {
-      Flux_Tensor[nSpecies+jDim][iDim]  = tau[iDim][jDim];
-      Flux_Tensor[nSpecies+nDim][iDim] += tau[iDim][jDim]*val_primvar[VEL_INDEX+jDim];
+      fluxTensor[nSpecies+jDim][iDim]  = tau[iDim][jDim];
+      fluxTensor[nSpecies+nDim][iDim] += tau[iDim][jDim]*primvar[velIndex+jDim];
     }
 
     /*--- Diffusion terms ---*/
     for (auto iSpecies = 0ul; iSpecies < nHeavy; iSpecies++) {
-      Flux_Tensor[nSpecies+nDim][iDim]   += Flux_Tensor[iSpecies][iDim] * hs[iSpecies];
-      Flux_Tensor[nSpecies+nDim+1][iDim] += Flux_Tensor[iSpecies][iDim] * val_eve[iSpecies];
+      fluxTensor[nSpecies+nDim][iDim]   += fluxTensor[iSpecies][iDim] * hs[iSpecies];
+      fluxTensor[nSpecies+nDim+1][iDim] += fluxTensor[iSpecies][iDim] * eve[iSpecies];
     }
 
     /*--- Heat transfer terms ---*/
-    Flux_Tensor[nSpecies+nDim][iDim] += ktr*GV[T_INDEX][iDim] + kve*GV[TVE_INDEX][iDim];
-    Flux_Tensor[nSpecies+nDim+1][iDim] += kve*GV[TVE_INDEX][iDim];
+    fluxTensor[nSpecies+nDim][iDim] += ktr*gv[tIndex][iDim] + kve*gv[tveIndex][iDim];
+    fluxTensor[nSpecies+nDim+1][iDim] += kve*gv[tveIndex][iDim];
   }
 
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Proj_Flux_Tensor[iVar] += Flux_Tensor[iVar][iDim]*val_normal[iDim];
+      projFluxTensor[iVar] += fluxTensor[iVar][iDim]*valNormal[iDim];
     }
   }
 }
 
 #define COMPUTE_VISCOUS_JACS(NVAR, NSPECIES) \
-ComputeViscousJacs_impl<NVAR, NSPECIES>(val_Mean_PrimVar, \
-                                        val_Mean_Eve, val_Mean_Cvve, val_diffusion_coeff, \
-                                        val_laminar_viscosity, val_eddy_viscosity, \
-                                        val_thermal_conductivity, val_thermal_conductivity_ve, \
-                                        val_dist_ij, val_normal, val_dS, val_Fv, \
-                                        val_Jac_i, val_Jac_j, config);
+ComputeViscousJacsImpl<NVAR, NSPECIES>(valMeanPrimVar, \
+                                        valMeanEve, valMeanCvve, valDiffusionCoeff, \
+                                        valLaminarViscosity, valEddyViscosity, \
+                                        valThermalConductivity, valThermalConductivityVe, \
+                                        valDistIj, valNormal, valDS, valFv, \
+                                        valJacI, valJacJ, config);
 
 
-void CNEMONumerics::GetViscousProjJacs(const su2double *val_Mean_PrimVar,
-                                       su2double *val_Mean_Eve, const su2double *val_Mean_Cvve,
-                                       const su2double *val_diffusion_coeff, su2double val_laminar_viscosity,
-                                       su2double val_eddy_viscosity, su2double val_thermal_conductivity,
-                                       su2double val_thermal_conductivity_ve,
-                                       su2double val_dist_ij,
-                                       const su2double *val_normal,
-                                       su2double val_dS, const su2double *val_Fv,
-                                       su2double **val_Jac_i, su2double **val_Jac_j,
+void CNEMONumerics::GetViscousProjJacs(const su2double *valMeanPrimVar,
+                                       su2double *valMeanEve, const su2double *valMeanCvve,
+                                       const su2double *valDiffusionCoeff, su2double valLaminarViscosity,
+                                       su2double valEddyViscosity, su2double valThermalConductivity,
+                                       su2double valThermalConductivityVe,
+                                       su2double valDistIj,
+                                       const su2double *valNormal,
+                                       su2double valDS, const su2double *valFv,
+                                       su2double **valJacI, su2double **valJacJ,
                                        const CConfig *config){
 
   switch (nVar) {
@@ -346,215 +346,215 @@ void CNEMONumerics::GetViscousProjJacs(const su2double *val_Mean_PrimVar,
       return COMPUTE_VISCOUS_JACS(12, 7);
 
     default:
-      return COMPUTE_VISCOUS_JACS(DynamicSize,DynamicSize);
+      return COMPUTE_VISCOUS_JACS(DYNAMIC_SIZE,DYNAMIC_SIZE);
 
   }
 }
 #undef COMPUTE_VISCOUS_JACS
 
-void CNEMONumerics::GetPMatrix(const su2double *U, const su2double *V, const su2double *val_dPdU,
-                               const su2double *val_normal, const su2double *l, const su2double *m,
-                               su2double **val_p_tensor) const {
+void CNEMONumerics::GetPMatrix(const su2double *u, const su2double *v, const su2double *dPdU,
+                               const su2double *valNormal, const su2double *l, const su2double *m,
+                               su2double **pTensor) const {
 
   /*--- Initialize the P matrix to zero ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
     for (auto jVar = 0ul; jVar < nVar; jVar++)
-      val_p_tensor[iVar][jVar] = 0.0;
+      pTensor[iVar][jVar] = 0.0;
 
   /*--- Pre-compute useful quantities ---*/
   su2double sqvel = 0.0;
-  const su2double rho = V[RHO_INDEX];
-  const su2double eve = U[nSpecies+nDim+1]/rho;
+  const su2double rho = v[rhoIndex];
+  const su2double eve = u[nSpecies+nDim+1]/rho;
   su2double vU, vV, vW;
   vU = vV = vW = 0.0;
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    vU    += V[VEL_INDEX+iDim] * val_normal[iDim];
-    vV    += V[VEL_INDEX+iDim] * l[iDim];
-    vW    += V[VEL_INDEX+iDim] * m[iDim];
-    sqvel += V[VEL_INDEX+iDim] * V[VEL_INDEX+iDim];
+    vU    += v[velIndex+iDim] * valNormal[iDim];
+    vV    += v[velIndex+iDim] * l[iDim];
+    vW    += v[velIndex+iDim] * m[iDim];
+    sqvel += v[velIndex+iDim] * v[velIndex+iDim];
   }
-  const su2double a  = V[A_INDEX];
-  const su2double a2 = V[A_INDEX]*V[A_INDEX];
+  const su2double a  = v[aIndex];
+  const su2double a2 = v[aIndex]*v[aIndex];
 
   if(nDim == 2) {
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-      val_p_tensor[iSpecies][iSpecies]   += 1.0/a2;
-      val_p_tensor[iSpecies][nSpecies]   += 0.0;
-      val_p_tensor[iSpecies][nSpecies+1] += V[RHOS_INDEX+iSpecies] / (2.0*rho*a2);
-      val_p_tensor[iSpecies][nSpecies+2] += V[RHOS_INDEX+iSpecies] / (2.0*rho*a2);
-      val_p_tensor[iSpecies][nSpecies+3] += 0.0;
+      pTensor[iSpecies][iSpecies]   += 1.0/a2;
+      pTensor[iSpecies][nSpecies]   += 0.0;
+      pTensor[iSpecies][nSpecies+1] += v[rhosIndex+iSpecies] / (2.0*rho*a2);
+      pTensor[iSpecies][nSpecies+2] += v[rhosIndex+iSpecies] / (2.0*rho*a2);
+      pTensor[iSpecies][nSpecies+3] += 0.0;
 
-      val_p_tensor[nSpecies][iSpecies]   += V[VEL_INDEX]   / a2;
-      val_p_tensor[nSpecies+1][iSpecies] += V[VEL_INDEX+1] / a2;
-      val_p_tensor[nSpecies+2][iSpecies] += (val_dPdU[nSpecies+nDim]*sqvel-val_dPdU[iSpecies]) /
-                                            (val_dPdU[nSpecies+nDim]*a2);
-      val_p_tensor[nSpecies+3][iSpecies] += 0.0;
+      pTensor[nSpecies][iSpecies]   += v[velIndex]   / a2;
+      pTensor[nSpecies+1][iSpecies] += v[velIndex+1] / a2;
+      pTensor[nSpecies+2][iSpecies] += (dPdU[nSpecies+nDim]*sqvel-dPdU[iSpecies]) /
+                                            (dPdU[nSpecies+nDim]*a2);
+      pTensor[nSpecies+3][iSpecies] += 0.0;
     }
 
     for (auto iDim = 0ul; iDim < nDim; iDim++){
-      val_p_tensor[nSpecies+iDim][nSpecies]     += l[iDim];
-      val_p_tensor[nSpecies+iDim][nSpecies+1]   += (V[VEL_INDEX+iDim]+a*val_normal[iDim]) / (2.0*a2);
-      val_p_tensor[nSpecies+iDim][nSpecies+2]   += (V[VEL_INDEX+iDim]-a*val_normal[iDim]) / (2.0*a2);
-      val_p_tensor[nSpecies+iDim][nSpecies+3]   += 0.0;
+      pTensor[nSpecies+iDim][nSpecies]     += l[iDim];
+      pTensor[nSpecies+iDim][nSpecies+1]   += (v[velIndex+iDim]+a*valNormal[iDim]) / (2.0*a2);
+      pTensor[nSpecies+iDim][nSpecies+2]   += (v[velIndex+iDim]-a*valNormal[iDim]) / (2.0*a2);
+      pTensor[nSpecies+iDim][nSpecies+3]   += 0.0;
     }
 
-    val_p_tensor[nSpecies+2][nSpecies]   += vV;
-    val_p_tensor[nSpecies+2][nSpecies+1] += ((V[H_INDEX])+a*vU) / (2.0*a2);
-    val_p_tensor[nSpecies+2][nSpecies+2] += ((V[H_INDEX])-a*vU) / (2.0*a2);
-    val_p_tensor[nSpecies+2][nSpecies+3] += -val_dPdU[nSpecies+nDim+1] / (val_dPdU[nSpecies+nDim]*a2);
+    pTensor[nSpecies+2][nSpecies]   += vV;
+    pTensor[nSpecies+2][nSpecies+1] += ((v[hIndex])+a*vU) / (2.0*a2);
+    pTensor[nSpecies+2][nSpecies+2] += ((v[hIndex])-a*vU) / (2.0*a2);
+    pTensor[nSpecies+2][nSpecies+3] += -dPdU[nSpecies+nDim+1] / (dPdU[nSpecies+nDim]*a2);
 
-    val_p_tensor[nSpecies+3][nSpecies]   += 0.0;
-    val_p_tensor[nSpecies+3][nSpecies+1] += eve / (2.0*a2);
-    val_p_tensor[nSpecies+3][nSpecies+2] += eve / (2.0*a2);
-    val_p_tensor[nSpecies+3][nSpecies+3] += 1.0 / a2;
+    pTensor[nSpecies+3][nSpecies]   += 0.0;
+    pTensor[nSpecies+3][nSpecies+1] += eve / (2.0*a2);
+    pTensor[nSpecies+3][nSpecies+2] += eve / (2.0*a2);
+    pTensor[nSpecies+3][nSpecies+3] += 1.0 / a2;
 
   } else {
 
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-      val_p_tensor[iSpecies][iSpecies]   = 1.0/a2;
-      val_p_tensor[iSpecies][nSpecies]   = 0.0;
-      val_p_tensor[iSpecies][nSpecies+1] = 0.0;
-      val_p_tensor[iSpecies][nSpecies+2] = V[RHOS_INDEX+iSpecies] / (2.0*rho*a2);
-      val_p_tensor[iSpecies][nSpecies+3] = V[RHOS_INDEX+iSpecies] / (2.0*rho*a2);
-      val_p_tensor[iSpecies][nSpecies+4] = 0.0;
+      pTensor[iSpecies][iSpecies]   = 1.0/a2;
+      pTensor[iSpecies][nSpecies]   = 0.0;
+      pTensor[iSpecies][nSpecies+1] = 0.0;
+      pTensor[iSpecies][nSpecies+2] = v[rhosIndex+iSpecies] / (2.0*rho*a2);
+      pTensor[iSpecies][nSpecies+3] = v[rhosIndex+iSpecies] / (2.0*rho*a2);
+      pTensor[iSpecies][nSpecies+4] = 0.0;
 
-      val_p_tensor[nSpecies][iSpecies]   = V[VEL_INDEX]   / a2;
-      val_p_tensor[nSpecies+1][iSpecies] = V[VEL_INDEX+1] / a2;
-      val_p_tensor[nSpecies+2][iSpecies] = V[VEL_INDEX+2] / a2;
-      val_p_tensor[nSpecies+3][iSpecies] = (val_dPdU[nSpecies+3]*sqvel-val_dPdU[iSpecies])
-          / (val_dPdU[nSpecies+3]*a2);
-      val_p_tensor[nSpecies+4][iSpecies] = 0.0;
+      pTensor[nSpecies][iSpecies]   = v[velIndex]   / a2;
+      pTensor[nSpecies+1][iSpecies] = v[velIndex+1] / a2;
+      pTensor[nSpecies+2][iSpecies] = v[velIndex+2] / a2;
+      pTensor[nSpecies+3][iSpecies] = (dPdU[nSpecies+3]*sqvel-dPdU[iSpecies])
+          / (dPdU[nSpecies+3]*a2);
+      pTensor[nSpecies+4][iSpecies] = 0.0;
     }
 
     for (auto iDim = 0ul; iDim < nDim; iDim++){
-      val_p_tensor[nSpecies+iDim][nSpecies]     = l[iDim];
-      val_p_tensor[nSpecies+iDim][nSpecies+1]   = m[iDim];
-      val_p_tensor[nSpecies+iDim][nSpecies+2]   = (V[VEL_INDEX+iDim]+a*val_normal[iDim]) / (2.0*a2);
-      val_p_tensor[nSpecies+iDim][nSpecies+3]   = (V[VEL_INDEX+iDim]-a*val_normal[iDim]) / (2.0*a2);
-      val_p_tensor[nSpecies+iDim][nSpecies+4]   = 0.0;
+      pTensor[nSpecies+iDim][nSpecies]     = l[iDim];
+      pTensor[nSpecies+iDim][nSpecies+1]   = m[iDim];
+      pTensor[nSpecies+iDim][nSpecies+2]   = (v[velIndex+iDim]+a*valNormal[iDim]) / (2.0*a2);
+      pTensor[nSpecies+iDim][nSpecies+3]   = (v[velIndex+iDim]-a*valNormal[iDim]) / (2.0*a2);
+      pTensor[nSpecies+iDim][nSpecies+4]   = 0.0;
     }
 
-    val_p_tensor[nSpecies+3][nSpecies]   = vV;
-    val_p_tensor[nSpecies+3][nSpecies+1] = vW;
-    val_p_tensor[nSpecies+3][nSpecies+2] = ((V[H_INDEX])+a*vU) / (2.0*a2);
-    val_p_tensor[nSpecies+3][nSpecies+3] = ((V[H_INDEX])-a*vU) / (2.0*a2);
-    val_p_tensor[nSpecies+3][nSpecies+4] = -val_dPdU[nSpecies+nDim+1] / (val_dPdU[nSpecies+nDim]*a2);
+    pTensor[nSpecies+3][nSpecies]   = vV;
+    pTensor[nSpecies+3][nSpecies+1] = vW;
+    pTensor[nSpecies+3][nSpecies+2] = ((v[hIndex])+a*vU) / (2.0*a2);
+    pTensor[nSpecies+3][nSpecies+3] = ((v[hIndex])-a*vU) / (2.0*a2);
+    pTensor[nSpecies+3][nSpecies+4] = -dPdU[nSpecies+nDim+1] / (dPdU[nSpecies+nDim]*a2);
 
-    val_p_tensor[nSpecies+4][nSpecies]   = 0.0;
-    val_p_tensor[nSpecies+4][nSpecies+1] = 0.0;
-    val_p_tensor[nSpecies+4][nSpecies+2] = eve / (2.0*a2);
-    val_p_tensor[nSpecies+4][nSpecies+3] = eve / (2.0*a2);
-    val_p_tensor[nSpecies+4][nSpecies+4] = 1.0 / a2;
+    pTensor[nSpecies+4][nSpecies]   = 0.0;
+    pTensor[nSpecies+4][nSpecies+1] = 0.0;
+    pTensor[nSpecies+4][nSpecies+2] = eve / (2.0*a2);
+    pTensor[nSpecies+4][nSpecies+3] = eve / (2.0*a2);
+    pTensor[nSpecies+4][nSpecies+4] = 1.0 / a2;
   }
 }
 
-void CNEMONumerics::GetPMatrix_inv(const su2double *U, const su2double *V, const su2double *val_dPdU,
-                                   const su2double *val_normal, const su2double *l, const su2double *m,
-                                   su2double **val_invp_tensor) const {
+void CNEMONumerics::GetPMatrix_inv(const su2double *u, const su2double *v, const su2double *dPdU,
+                                   const su2double *valNormal, const su2double *l, const su2double *m,
+                                   su2double **invpTensor) const {
 
   for (auto iVar = 0ul; iVar < nVar; iVar++)
     for (auto jVar = 0ul; jVar < nVar; jVar++)
-      val_invp_tensor[iVar][jVar] = 0.0;
+      invpTensor[iVar][jVar] = 0.0;
 
   /*--- Pre-compute useful quantities ---*/
-  const su2double rho = V[RHO_INDEX];
-  const su2double eve = U[nSpecies+nDim+1]/rho;
+  const su2double rho = v[rhoIndex];
+  const su2double eve = u[nSpecies+nDim+1]/rho;
   su2double vU, vV, vW;
   vU = vV = vW = 0.0;
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    vU += V[VEL_INDEX+iDim] * val_normal[iDim];
-    vV += V[VEL_INDEX+iDim] * l[iDim];
-    vW += V[VEL_INDEX+iDim] * m[iDim];
+    vU += v[velIndex+iDim] * valNormal[iDim];
+    vV += v[velIndex+iDim] * l[iDim];
+    vW += v[velIndex+iDim] * m[iDim];
   }
-  const su2double a  = V[A_INDEX];
-  const su2double a2 = V[A_INDEX]*V[A_INDEX];
+  const su2double a  = v[aIndex];
+  const su2double a2 = v[aIndex]*v[aIndex];
 
   if (nDim == 2) {
 
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
       for (auto jSpecies = 0ul; jSpecies < nSpecies; jSpecies++) {
-        val_invp_tensor[iSpecies][jSpecies] += -(V[RHOS_INDEX+iSpecies]/rho) * val_dPdU[jSpecies];
+        invpTensor[iSpecies][jSpecies] += -(v[rhosIndex+iSpecies]/rho) * dPdU[jSpecies];
       }
-      val_invp_tensor[iSpecies][iSpecies]   += a2;
-      val_invp_tensor[iSpecies][nSpecies]   += val_dPdU[nSpecies+nDim] * V[VEL_INDEX] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+1] += val_dPdU[nSpecies+nDim] * V[VEL_INDEX+1] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+2] += -val_dPdU[nSpecies+nDim] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+3] += -val_dPdU[nSpecies+nDim+1] * (V[RHOS_INDEX+iSpecies]/rho);
+      invpTensor[iSpecies][iSpecies]   += a2;
+      invpTensor[iSpecies][nSpecies]   += dPdU[nSpecies+nDim] * v[velIndex] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+1] += dPdU[nSpecies+nDim] * v[velIndex+1] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+2] += -dPdU[nSpecies+nDim] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+3] += -dPdU[nSpecies+nDim+1] * (v[rhosIndex+iSpecies]/rho);
 
-      val_invp_tensor[nSpecies][iSpecies]   += -vV;
-      val_invp_tensor[nSpecies+1][iSpecies] += val_dPdU[iSpecies] - vU*a;
-      val_invp_tensor[nSpecies+2][iSpecies] += val_dPdU[iSpecies] + vU*a;
-      val_invp_tensor[nSpecies+3][iSpecies] += -eve * val_dPdU[iSpecies];
+      invpTensor[nSpecies][iSpecies]   += -vV;
+      invpTensor[nSpecies+1][iSpecies] += dPdU[iSpecies] - vU*a;
+      invpTensor[nSpecies+2][iSpecies] += dPdU[iSpecies] + vU*a;
+      invpTensor[nSpecies+3][iSpecies] += -eve * dPdU[iSpecies];
     }
 
-    val_invp_tensor[nSpecies][nSpecies]     += l[0];
-    val_invp_tensor[nSpecies][nSpecies+1]   += l[1];
-    val_invp_tensor[nSpecies][nSpecies+2]   += 0.0;
-    val_invp_tensor[nSpecies][nSpecies+3]   += 0.0;
+    invpTensor[nSpecies][nSpecies]     += l[0];
+    invpTensor[nSpecies][nSpecies+1]   += l[1];
+    invpTensor[nSpecies][nSpecies+2]   += 0.0;
+    invpTensor[nSpecies][nSpecies+3]   += 0.0;
 
-    val_invp_tensor[nSpecies+1][nSpecies]   += a*val_normal[0] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX];
-    val_invp_tensor[nSpecies+1][nSpecies+1] += a*val_normal[1] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX+1];
-    val_invp_tensor[nSpecies+1][nSpecies+2] += val_dPdU[nSpecies+nDim];
-    val_invp_tensor[nSpecies+1][nSpecies+3] += val_dPdU[nSpecies+nDim+1];
+    invpTensor[nSpecies+1][nSpecies]   += a*valNormal[0] - dPdU[nSpecies+nDim]*v[velIndex];
+    invpTensor[nSpecies+1][nSpecies+1] += a*valNormal[1] - dPdU[nSpecies+nDim]*v[velIndex+1];
+    invpTensor[nSpecies+1][nSpecies+2] += dPdU[nSpecies+nDim];
+    invpTensor[nSpecies+1][nSpecies+3] += dPdU[nSpecies+nDim+1];
 
-    val_invp_tensor[nSpecies+2][nSpecies]   += -a*val_normal[0] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX];
-    val_invp_tensor[nSpecies+2][nSpecies+1] += -a*val_normal[1] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX+1];
-    val_invp_tensor[nSpecies+2][nSpecies+2] += val_dPdU[nSpecies+nDim];
-    val_invp_tensor[nSpecies+2][nSpecies+3] += val_dPdU[nSpecies+nDim+1];
+    invpTensor[nSpecies+2][nSpecies]   += -a*valNormal[0] - dPdU[nSpecies+nDim]*v[velIndex];
+    invpTensor[nSpecies+2][nSpecies+1] += -a*valNormal[1] - dPdU[nSpecies+nDim]*v[velIndex+1];
+    invpTensor[nSpecies+2][nSpecies+2] += dPdU[nSpecies+nDim];
+    invpTensor[nSpecies+2][nSpecies+3] += dPdU[nSpecies+nDim+1];
 
-    val_invp_tensor[nSpecies+3][nSpecies]   += val_dPdU[nSpecies+nDim] * V[VEL_INDEX] * eve;
-    val_invp_tensor[nSpecies+3][nSpecies+1] += val_dPdU[nSpecies+nDim] * V[VEL_INDEX+1] * eve;
-    val_invp_tensor[nSpecies+3][nSpecies+2] += -val_dPdU[nSpecies+nDim] * eve;
-    val_invp_tensor[nSpecies+3][nSpecies+3] += a2 - val_dPdU[nSpecies+nDim+1]*eve;
+    invpTensor[nSpecies+3][nSpecies]   += dPdU[nSpecies+nDim] * v[velIndex] * eve;
+    invpTensor[nSpecies+3][nSpecies+1] += dPdU[nSpecies+nDim] * v[velIndex+1] * eve;
+    invpTensor[nSpecies+3][nSpecies+2] += -dPdU[nSpecies+nDim] * eve;
+    invpTensor[nSpecies+3][nSpecies+3] += a2 - dPdU[nSpecies+nDim+1]*eve;
 
   } else {
 
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
       for (auto jSpecies = 0ul; jSpecies < nSpecies; jSpecies++) {
-        val_invp_tensor[iSpecies][jSpecies] += -(V[RHOS_INDEX+iSpecies]/rho) * val_dPdU[jSpecies];
+        invpTensor[iSpecies][jSpecies] += -(v[rhosIndex+iSpecies]/rho) * dPdU[jSpecies];
       }
-      val_invp_tensor[iSpecies][iSpecies]   += a2;
-      val_invp_tensor[iSpecies][nSpecies]   += val_dPdU[nSpecies+nDim] * V[VEL_INDEX] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+1] += val_dPdU[nSpecies+nDim] * V[VEL_INDEX+1] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+2] += val_dPdU[nSpecies+nDim] * V[VEL_INDEX+2] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+3] += -val_dPdU[nSpecies+nDim] * (V[RHOS_INDEX+iSpecies]/rho);
-      val_invp_tensor[iSpecies][nSpecies+4] += -val_dPdU[nSpecies+nDim+1] * (V[RHOS_INDEX+iSpecies]/rho);
+      invpTensor[iSpecies][iSpecies]   += a2;
+      invpTensor[iSpecies][nSpecies]   += dPdU[nSpecies+nDim] * v[velIndex] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+1] += dPdU[nSpecies+nDim] * v[velIndex+1] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+2] += dPdU[nSpecies+nDim] * v[velIndex+2] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+3] += -dPdU[nSpecies+nDim] * (v[rhosIndex+iSpecies]/rho);
+      invpTensor[iSpecies][nSpecies+4] += -dPdU[nSpecies+nDim+1] * (v[rhosIndex+iSpecies]/rho);
 
-      val_invp_tensor[nSpecies][iSpecies]   += -vV;
-      val_invp_tensor[nSpecies+1][iSpecies] += -vW;
-      val_invp_tensor[nSpecies+2][iSpecies] += val_dPdU[iSpecies] - vU*a;
-      val_invp_tensor[nSpecies+3][iSpecies] += val_dPdU[iSpecies] + vU*a;
-      val_invp_tensor[nSpecies+4][iSpecies] += -eve * val_dPdU[iSpecies];
+      invpTensor[nSpecies][iSpecies]   += -vV;
+      invpTensor[nSpecies+1][iSpecies] += -vW;
+      invpTensor[nSpecies+2][iSpecies] += dPdU[iSpecies] - vU*a;
+      invpTensor[nSpecies+3][iSpecies] += dPdU[iSpecies] + vU*a;
+      invpTensor[nSpecies+4][iSpecies] += -eve * dPdU[iSpecies];
     }
 
-    val_invp_tensor[nSpecies][nSpecies]     += l[0];
-    val_invp_tensor[nSpecies][nSpecies+1]   += l[1];
-    val_invp_tensor[nSpecies][nSpecies+2]   += l[2];
-    val_invp_tensor[nSpecies][nSpecies+3]   += 0.0;
-    val_invp_tensor[nSpecies][nSpecies+4]   += 0.0;
+    invpTensor[nSpecies][nSpecies]     += l[0];
+    invpTensor[nSpecies][nSpecies+1]   += l[1];
+    invpTensor[nSpecies][nSpecies+2]   += l[2];
+    invpTensor[nSpecies][nSpecies+3]   += 0.0;
+    invpTensor[nSpecies][nSpecies+4]   += 0.0;
 
-    val_invp_tensor[nSpecies+1][nSpecies]   += m[0];
-    val_invp_tensor[nSpecies+1][nSpecies+1] += m[1];
-    val_invp_tensor[nSpecies+1][nSpecies+2] += m[2];
-    val_invp_tensor[nSpecies+1][nSpecies+3] += 0.0;
-    val_invp_tensor[nSpecies+1][nSpecies+4] += 0.0;
+    invpTensor[nSpecies+1][nSpecies]   += m[0];
+    invpTensor[nSpecies+1][nSpecies+1] += m[1];
+    invpTensor[nSpecies+1][nSpecies+2] += m[2];
+    invpTensor[nSpecies+1][nSpecies+3] += 0.0;
+    invpTensor[nSpecies+1][nSpecies+4] += 0.0;
 
-    val_invp_tensor[nSpecies+2][nSpecies]   += a*val_normal[0] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX];
-    val_invp_tensor[nSpecies+2][nSpecies+1] += a*val_normal[1] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX+1];
-    val_invp_tensor[nSpecies+2][nSpecies+2] += a*val_normal[2] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX+2];
-    val_invp_tensor[nSpecies+2][nSpecies+3] += val_dPdU[nSpecies+nDim];
-    val_invp_tensor[nSpecies+2][nSpecies+4] += val_dPdU[nSpecies+nDim+1];
+    invpTensor[nSpecies+2][nSpecies]   += a*valNormal[0] - dPdU[nSpecies+nDim]*v[velIndex];
+    invpTensor[nSpecies+2][nSpecies+1] += a*valNormal[1] - dPdU[nSpecies+nDim]*v[velIndex+1];
+    invpTensor[nSpecies+2][nSpecies+2] += a*valNormal[2] - dPdU[nSpecies+nDim]*v[velIndex+2];
+    invpTensor[nSpecies+2][nSpecies+3] += dPdU[nSpecies+nDim];
+    invpTensor[nSpecies+2][nSpecies+4] += dPdU[nSpecies+nDim+1];
 
-    val_invp_tensor[nSpecies+3][nSpecies]   += -a*val_normal[0] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX];
-    val_invp_tensor[nSpecies+3][nSpecies+1] += -a*val_normal[1] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX+1];
-    val_invp_tensor[nSpecies+3][nSpecies+2] += -a*val_normal[2] - val_dPdU[nSpecies+nDim]*V[VEL_INDEX+2];
-    val_invp_tensor[nSpecies+3][nSpecies+3] += val_dPdU[nSpecies+nDim];
-    val_invp_tensor[nSpecies+3][nSpecies+4] += val_dPdU[nSpecies+nDim+1];
+    invpTensor[nSpecies+3][nSpecies]   += -a*valNormal[0] - dPdU[nSpecies+nDim]*v[velIndex];
+    invpTensor[nSpecies+3][nSpecies+1] += -a*valNormal[1] - dPdU[nSpecies+nDim]*v[velIndex+1];
+    invpTensor[nSpecies+3][nSpecies+2] += -a*valNormal[2] - dPdU[nSpecies+nDim]*v[velIndex+2];
+    invpTensor[nSpecies+3][nSpecies+3] += dPdU[nSpecies+nDim];
+    invpTensor[nSpecies+3][nSpecies+4] += dPdU[nSpecies+nDim+1];
 
-    val_invp_tensor[nSpecies+4][nSpecies]   += val_dPdU[nSpecies+nDim] * V[VEL_INDEX] * eve;
-    val_invp_tensor[nSpecies+4][nSpecies+1] += val_dPdU[nSpecies+nDim] * V[VEL_INDEX+1] * eve;
-    val_invp_tensor[nSpecies+4][nSpecies+2] += val_dPdU[nSpecies+nDim] * V[VEL_INDEX+2] * eve;
-    val_invp_tensor[nSpecies+4][nSpecies+3] += -val_dPdU[nSpecies+nDim] * eve;
-    val_invp_tensor[nSpecies+4][nSpecies+4] += a2 - val_dPdU[nSpecies+nDim+1]*eve;
+    invpTensor[nSpecies+4][nSpecies]   += dPdU[nSpecies+nDim] * v[velIndex] * eve;
+    invpTensor[nSpecies+4][nSpecies+1] += dPdU[nSpecies+nDim] * v[velIndex+1] * eve;
+    invpTensor[nSpecies+4][nSpecies+2] += dPdU[nSpecies+nDim] * v[velIndex+2] * eve;
+    invpTensor[nSpecies+4][nSpecies+3] += -dPdU[nSpecies+nDim] * eve;
+    invpTensor[nSpecies+4][nSpecies+4] += a2 - dPdU[nSpecies+nDim+1]*eve;
   }
 }

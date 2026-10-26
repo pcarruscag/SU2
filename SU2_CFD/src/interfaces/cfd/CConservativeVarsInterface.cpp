@@ -31,25 +31,25 @@
 #include "../../../../Common/include/geometry/CGeometry.hpp"
 #include "../../../include/solvers/CSolver.hpp"
 
-CConservativeVarsInterface::CConservativeVarsInterface(unsigned short val_nVar, unsigned short val_nConst) :
-  CInterface(val_nVar, val_nConst) {
-  InterfaceType = ENUM_TRANSFER::CONSERVATIVE_VARIABLES;
+CConservativeVarsInterface::CConservativeVarsInterface(unsigned short valNVar, unsigned short nConst) :
+  CInterface(valNVar, nConst) {
+  interfaceType = EnumTransfer::CONSERVATIVE_VARIABLES;
 }
 
-void CConservativeVarsInterface::GetDonor_Variable(CSolver *donor_solution, CGeometry *donor_geometry,
-                                                   const CConfig *donor_config, unsigned long Marker_Donor,
-                                                   unsigned long Vertex_Donor, unsigned long Point_Donor) {
+void CConservativeVarsInterface::GetDonorVariable(CSolver *donorSolution, CGeometry *donorGeometry,
+                                                   const CConfig *donorConfig, unsigned long markerDonor,
+                                                   unsigned long vertexDonor, unsigned long pointDonor) {
   /*--- Retrieve solution and set it as the donor variable ---*/
-  auto Solution = donor_solution->GetNodes()->GetSolution(Point_Donor);
+  auto solution = donorSolution->GetNodes()->GetSolution(pointDonor);
 
   for (auto iVar = 0u; iVar < nVar; iVar++)
-    Donor_Variable[iVar] = Solution[iVar];
+    donorVariable[iVar] = solution[iVar];
 }
 
-void CConservativeVarsInterface::SetTarget_Variable(CSolver *target_solution, CGeometry *target_geometry,
-                                                    const CConfig *target_config, unsigned long Marker_Target,
-                                                    unsigned long Vertex_Target, unsigned long Point_Target) {
+void CConservativeVarsInterface::SetTargetVariable(CSolver *targetSolution, CGeometry *targetGeometry,
+                                                    const CConfig *targetConfig, unsigned long markerTarget,
+                                                    unsigned long vertexTarget, unsigned long pointTarget) {
 
   /*--- Set the target solution with the value of the Target Variable ---*/
-  target_solution->GetNodes()->SetSolution(Point_Target,Target_Variable);
+  targetSolution->GetNodes()->SetSolution(pointTarget,targetVariable);
 }

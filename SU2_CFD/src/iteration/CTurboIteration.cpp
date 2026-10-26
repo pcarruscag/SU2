@@ -31,39 +31,39 @@
 
 void CTurboIteration::Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                  CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                 CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                 CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                                 CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                 CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
 
     /*--- Average quantities at the inflow and outflow boundaries ---*/
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[val_iZone][val_iInst][MESH_0], geometry[val_iZone][val_iInst][MESH_0], config[val_iZone], INFLOW);
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[val_iZone][val_iInst][MESH_0], geometry[val_iZone][val_iInst][MESH_0], config[val_iZone], OUTFLOW);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
+        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
+        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], OUTFLOW);
     
-    InitTurboPerformance(geometry[val_iZone][val_iInst][MESH_0], config, solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->GetFluidModel());
+    InitTurboPerformance(geometry[iZone][iInst][MESH_0], config, solver[iZone][iInst][MESH_0][FLOW_SOL]->GetFluidModel());
   
 }
 
 void CTurboIteration::Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry,
                                   CSolver***** solver, CNumerics****** numerics, CConfig** config,
-                                  CSurfaceMovement** surface_movement, CVolumetricMovement*** grid_movement,
-                                  CFreeFormDefBox*** FFDBox, unsigned short val_iZone, unsigned short val_iInst) {
+                                  CSurfaceMovement** surfaceMovement, CVolumetricMovement*** gridMovement,
+                                  CFreeFormDefBox*** ffdBox, unsigned short iZone, unsigned short iInst) {
     /*--- Average quantities at the inflow and outflow boundaries ---*/
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[val_iZone][val_iInst][MESH_0], geometry[val_iZone][val_iInst][MESH_0], config[val_iZone], INFLOW);
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
-        solver[val_iZone][val_iInst][MESH_0], geometry[val_iZone][val_iInst][MESH_0], config[val_iZone], OUTFLOW);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
+        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], INFLOW);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->TurboAverageProcess(
+        solver[iZone][iInst][MESH_0], geometry[iZone][iInst][MESH_0], config[iZone], OUTFLOW);
 
     /*--- Gather Inflow and Outflow quantities on the Master Node to compute performance ---*/
 
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->GatherInOutAverageValues(config[val_iZone], geometry[val_iZone][val_iInst][MESH_0]);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->GatherInOutAverageValues(config[iZone], geometry[iZone][iInst][MESH_0]);
 
     /*--- Compute the turboperformance ---*/
 
-    solver[val_iZone][val_iInst][MESH_0][FLOW_SOL]->ComputeTurboBladePerformance(geometry[val_iZone][val_iInst][MESH_0], config[val_iZone], val_iZone);
+    solver[iZone][iInst][MESH_0][FLOW_SOL]->ComputeTurboBladePerformance(geometry[iZone][iInst][MESH_0], config[iZone], iZone);
 
 }
 
 void CTurboIteration::InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid) {
-    TurbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
+    turbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
 }

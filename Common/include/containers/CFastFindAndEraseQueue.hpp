@@ -47,7 +47,7 @@ template <typename ItemType_ = unsigned long, ItemType_ ErasedValue_ = std::nume
           size_t CleanupThreshold = 8192>
 class CFastFindAndEraseQueue {
  public:
-  enum { ErasedValue = ErasedValue_ };
+  enum { ERASED_VALUE = ErasedValue_ };
   using ItemType = ItemType_;
   using Iterator = typename std::vector<ItemType>::const_iterator;
 
@@ -60,10 +60,10 @@ class CFastFindAndEraseQueue {
    * \brief Cleanup, shifts non-erased items forward, re-mapping them.
    * \note This is the performance hotspot (due to the re-mapping).
    */
-  void cleanup() {
+  void Cleanup() {
     size_t idx = 0;
     for (auto value : items) {
-      if (value != ErasedValue) {
+      if (value != ERASED_VALUE) {
         items[idx] = value;
         indexes[value] = idx;
         ++idx;
@@ -82,9 +82,9 @@ class CFastFindAndEraseQueue {
   /*!
    * \brief Construct and initialize with [0,N) range.
    */
-  CFastFindAndEraseQueue(size_t N) {
-    items.resize(N);
-    for (size_t i = 0; i < N; ++i) {
+  CFastFindAndEraseQueue(size_t n) {
+    items.resize(n);
+    for (size_t i = 0; i < n; ++i) {
       items[i] = i;
       indexes[i] = i;
     }
@@ -101,7 +101,7 @@ class CFastFindAndEraseQueue {
    * \param[in] value - The new item.
    */
   void push_back(ItemType value) {
-    assert(value != ErasedValue && "#bad_idea");
+    assert(value != ERASED_VALUE && "#bad_idea");
     assert(!indexes.count(value) && "Items must be unique.");
     indexes[value] = items.size();
     items.push_back(value);
@@ -112,9 +112,9 @@ class CFastFindAndEraseQueue {
    */
   ItemType front() const {
     for (auto value : items)
-      if (value != ErasedValue) return value;
+      if (value != ERASED_VALUE) return value;
     assert(false && "Queue is empty.");
-    return ErasedValue;
+    return ERASED_VALUE;
   }
 
   /*!
@@ -122,7 +122,7 @@ class CFastFindAndEraseQueue {
    * \param[in] value - Item to look for.
    * \return True, if something was erased, false otherwise.
    */
-  bool findAndErase(const ItemType value) {
+  bool FindAndErase(const ItemType value) {
     if (empty()) return false;
 
     /*--- Get the item position. ---*/
@@ -130,12 +130,12 @@ class CFastFindAndEraseQueue {
     if (it == indexes.end()) return false;  // value is not here
 
     const auto idx = it->second;
-    assert(items[idx] != ErasedValue && "The item was already erased?!");
+    assert(items[idx] != ERASED_VALUE && "The item was already erased?!");
 
     /*--- Erase and cleanup items. ---*/
     indexes.erase(it);
-    items[idx] = ErasedValue;
-    if (++erasedCounter == CleanupThreshold) cleanup();
+    items[idx] = ERASED_VALUE;
+    if (++erasedCounter == CleanupThreshold) Cleanup();
 
     return true;
   }

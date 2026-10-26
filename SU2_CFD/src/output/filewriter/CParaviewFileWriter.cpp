@@ -27,15 +27,15 @@
 
 #include "../../../include/output/filewriter/CParaviewFileWriter.hpp"
 
-const string CParaviewFileWriter::fileExt = ".vtk";
+const string CParaviewFileWriter::FILE_EXT = ".vtk";
 
 CParaviewFileWriter::CParaviewFileWriter(CParallelDataSorter *valDataSorter) :
-  CFileWriter(valDataSorter, fileExt){}
+  CFileWriter(valDataSorter, FILE_EXT){}
 
 
 CParaviewFileWriter::~CParaviewFileWriter()= default;
 
-void CParaviewFileWriter::WriteData(string val_filename){
+void CParaviewFileWriter::WriteData(string filename){
 
   if (!dataSorter->GetConnectivitySorted()){
     SU2_MPI::Error("Connectivity must be sorted.", CURRENT_FUNCTION);
@@ -56,7 +56,7 @@ void CParaviewFileWriter::WriteData(string val_filename){
     data << scientific;
   };
 
-  OpenMPIFile(val_filename);
+  OpenMPIFile(filename);
 
   /*--- Write the header. ---*/
 
@@ -73,15 +73,15 @@ void CParaviewFileWriter::WriteData(string val_filename){
 
   /*--- Write the connectivity, the number of nodes of each element is written before its nodes. ---*/
 
-  const unsigned long nGlobal_Elem_Storage = dataSorter->GetnElemGlobal() + dataSorter->GetnConnGlobal();
+  const unsigned long nGlobalElemStorage = dataSorter->GetnElemGlobal() + dataSorter->GetnConnGlobal();
 
-  WriteMPIString("\nCELLS " + to_string(dataSorter->GetnElemGlobal()) + "\t" + to_string(nGlobal_Elem_Storage) + "\n",
+  WriteMPIString("\nCELLS " + to_string(dataSorter->GetnElemGlobal()) + "\t" + to_string(nGlobalElemStorage) + "\n",
                  MASTER_NODE);
 
   resetData();
 
   for (auto type : {LINE, TRIANGLE, QUADRILATERAL, TETRAHEDRON, HEXAHEDRON, PRISM, PYRAMID}) {
-    const auto nPoints = nPointsOfElementType(type);
+    const auto nPoints = NPointsOfElementType(type);
     for (unsigned long iElem = 0; iElem < dataSorter->GetnElem(type); iElem++) {
       data << nPoints << "\t";
       for (unsigned short iNode = 0; iNode < nPoints; iNode++)
@@ -109,7 +109,7 @@ void CParaviewFileWriter::WriteData(string val_filename){
   if (nDim == 3) varStart++;
 
   /*--- Need to adjust container location to avoid PointID tag and coords. ---*/
-  unsigned short VarCounter = varStart;
+  unsigned short varCounter = varStart;
 
   for (unsigned short iField = varStart; iField < fieldNames.size(); iField++) {
 
@@ -117,26 +117,26 @@ void CParaviewFileWriter::WriteData(string val_filename){
 
     fieldname.erase(remove(fieldname.begin(), fieldname.end(), '"'), fieldname.end());
 
-    bool output_variable = true, isVector = false;
+    bool outputVariable = true, isVector = false;
     size_t found = fieldNames[iField].find("_x");
     if (found!=string::npos) {
-      output_variable = true;
+      outputVariable = true;
       isVector = true;
     }
     found = fieldNames[iField].find("_y");
     if (found!=string::npos) {
       /*--- We have found a vector, so skip the Y component. ---*/
-      output_variable = false;
-      VarCounter++;
+      outputVariable = false;
+      varCounter++;
     }
     found = fieldNames[iField].find("_z");
     if (found!=string::npos) {
       /*--- We have found a vector, so skip the Z component. ---*/
-      output_variable = false;
-      VarCounter++;
+      outputVariable = false;
+      varCounter++;
     }
 
-    if (!output_variable) continue;
+    if (!outputVariable) continue;
 
     resetData();
 
@@ -147,8 +147,8 @@ void CParaviewFileWriter::WriteData(string val_filename){
       WriteMPIString("\nVECTORS " + fieldname + " double\n", MASTER_NODE);
 
       for (unsigned long iPoint = 0; iPoint < dataSorter->GetnPoints(); iPoint++) {
-        data << dataSorter->GetData(VarCounter+0, iPoint) << "\t" << dataSorter->GetData(VarCounter+1, iPoint) << "\t";
-        if (nDim == 3) data << dataSorter->GetData(VarCounter+2, iPoint) << "\t";
+        data << dataSorter->GetData(varCounter+0, iPoint) << "\t" << dataSorter->GetData(varCounter+1, iPoint) << "\t";
+        if (nDim == 3) data << dataSorter->GetData(varCounter+2, iPoint) << "\t";
         if (nDim == 2) data << "0.0" << "\t";
       }
 
@@ -157,12 +157,12 @@ void CParaviewFileWriter::WriteData(string val_filename){
       WriteMPIString("\nSCALARS " + fieldname + " double 1\nLOOKUP_TABLE default\n", MASTER_NODE);
 
       for (unsigned long iPoint = 0; iPoint < dataSorter->GetnPoints(); iPoint++) {
-        data << dataSorter->GetData(VarCounter, iPoint) << "\t";
+        data << dataSorter->GetData(varCounter, iPoint) << "\t";
       }
     }
 
     WriteMPIStringAll(data.str());
-    VarCounter++;
+    varCounter++;
   }
 
   CloseMPIFile();

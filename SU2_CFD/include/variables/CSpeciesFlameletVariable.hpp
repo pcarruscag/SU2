@@ -35,71 +35,71 @@
  */
 class CSpeciesFlameletVariable final : public CSpeciesVariable {
  protected:
-  MatrixType source_scalar; /*!< \brief Vector of the source terms from the lookup table for each scalar equation */
-  MatrixType lookup_scalar; /*!< \brief Vector of the source terms from the lookup table for each scalar equation */
-  su2vector<unsigned short> table_misses; /*!< \brief Vector of lookup table misses. */
-  MatrixType source_cons_jac; /*!< \brief Consumption-rate Jacobian dS_aux_i/dY_aux_i = source_cons_i, one column per user scalar. */
+  MatrixType sourceScalar; /*!< \brief Vector of the source terms from the lookup table for each scalar equation */
+  MatrixType lookupScalar; /*!< \brief Vector of the source terms from the lookup table for each scalar equation */
+  su2vector<unsigned short> tableMisses; /*!< \brief Vector of lookup table misses. */
+  MatrixType sourceConsJac; /*!< \brief Consumption-rate Jacobian dS_aux_i/dY_aux_i = source_cons_i, one column per user scalar. */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] species_inf - species variable values (initialization value).
+   * \param[in] speciesInf - species variable values (initialization value).
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSpeciesFlameletVariable(const su2double* species_inf, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+  CSpeciesFlameletVariable(const su2double* speciesInf, unsigned long npoint, unsigned long ndim, unsigned long nvar,
                            const CConfig* config);
 
   /*!
    * \brief Set the value of the transported scalar source term.
    * \param[in] iPoint - the location where the value has to be set.
-   * \param[in] val_lookup_scalar - the value of the scalar to set.
-   * \param[in] val_ivar - Eqn. index to the transport equation.
+   * \param[in] valLookupScalar - the value of the scalar to set.
+   * \param[in] ivar - Eqn. index to the transport equation.
    */
-  inline void SetLookupScalar(unsigned long iPoint, su2double val_lookup_scalar, unsigned short val_ivar) override {
-    lookup_scalar(iPoint, val_ivar) = val_lookup_scalar;
+  inline void SetLookupScalar(unsigned long iPoint, su2double valLookupScalar, unsigned short ivar) override {
+    lookupScalar(iPoint, ivar) = valLookupScalar;
   }
 
   /*!
 
    * \brief Set a source term for the specie transport equation.
    * \param[in] iPoint - Node index.
-   * \param[in] val_ivar - Species index.
-   * \param[in] val_source - Source term value.
+   * \param[in] ivar - Species index.
+   * \param[in] source - Source term value.
   */
-  inline void SetScalarSource(unsigned long iPoint, unsigned short val_ivar, su2double val_source) override {
-    source_scalar(iPoint, val_ivar) = val_source;
+  inline void SetScalarSource(unsigned long iPoint, unsigned short ivar, su2double source) override {
+    sourceScalar(iPoint, ivar) = source;
   }
 
   /*!
    * \brief Get the value of the transported scalars source term.
    * \return Pointer to the transported scalars source term.
    */
-  inline const su2double* GetScalarSources(unsigned long iPoint) const override { return source_scalar[iPoint]; }
+  inline const su2double* GetScalarSources(unsigned long iPoint) const override { return sourceScalar[iPoint]; }
 
   /*!
    * \brief Get the value of the looked up table based on the transported scalar.
    * \return Pointer to the transported scalars source term.
    */
-  inline const su2double* GetScalarLookups(unsigned long iPoint) const override { return lookup_scalar[iPoint]; }
+  inline const su2double* GetScalarLookups(unsigned long iPoint) const override { return lookupScalar[iPoint]; }
 
-  inline void SetTableMisses(unsigned long iPoint, unsigned short misses) override { table_misses[iPoint] = misses; }
+  inline void SetTableMisses(unsigned long iPoint, unsigned short misses) override { tableMisses[iPoint] = misses; }
 
-  inline unsigned short GetTableMisses(unsigned long iPoint) const override { return table_misses[iPoint]; }
+  inline unsigned short GetTableMisses(unsigned long iPoint) const override { return tableMisses[iPoint]; }
 
   /*!
    * \brief Store the consumption-rate Jacobian dS_aux_i/dY_aux_i = source_cons_i for user scalar i_aux.
    */
-  inline void SetAuxSourceCons(unsigned long iPoint, unsigned long i_aux, su2double val) {
-    source_cons_jac(iPoint, i_aux) = val;
+  inline void SetAuxSourceCons(unsigned long iPoint, unsigned long iAux, su2double val) {
+    sourceConsJac(iPoint, iAux) = val;
   }
 
   /*!
    * \brief Get the consumption-rate Jacobian entry for user scalar i_aux at iPoint.
    */
-  inline su2double GetAuxSourceCons(unsigned long iPoint, unsigned long i_aux) const {
-    return source_cons_jac(iPoint, i_aux);
+  inline su2double GetAuxSourceCons(unsigned long iPoint, unsigned long iAux) const {
+    return sourceConsJac(iPoint, iAux);
   }
 };

@@ -28,15 +28,15 @@
 
 #include "../../../include/numerics/NEMO/NEMO_sources.hpp"
 
-CSource_NEMO::CSource_NEMO(unsigned short val_nDim,
-                           unsigned short val_nVar,
-                           unsigned short val_nPrimVar,
-                           unsigned short val_nPrimVarGrad,
-                           CConfig *config) : CNEMONumerics(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad,
+CSourceNEMO::CSourceNEMO(unsigned short valNDim,
+                           unsigned short valNVar,
+                           unsigned short valNPrimVar,
+                           unsigned short valNPrimVarGrad,
+                           CConfig *config) : CNEMONumerics(valNDim, valNVar, valNPrimVar, valNPrimVarGrad,
                                                           config) {
 
   /*--- Allocate arrays ---*/
-  Y = new su2double[nSpecies];
+  y = new su2double[nSpecies];
 
   dYdr = new su2double*[nSpecies];
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
@@ -49,14 +49,14 @@ CSource_NEMO::CSource_NEMO(unsigned short val_nDim,
     jacobian[iVar] = new su2double [nVar]();
 }
 
-CSource_NEMO::~CSource_NEMO() {
+CSourceNEMO::~CSourceNEMO() {
 
   /*--- Deallocate arrays ---*/
 
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
     delete [] dYdr[iSpecies];
   delete [] dYdr;
-  delete [] Y;
+  delete [] y;
 
   delete [] residual;
   if (jacobian) {
@@ -66,7 +66,7 @@ CSource_NEMO::~CSource_NEMO() {
   }
 }
 
-CNumerics::ResidualType<> CSource_NEMO::ComputeChemistry(const CConfig *config) {
+CNumerics::ResidualType<> CSourceNEMO::ComputeChemistry(const CConfig *config) {
 
   /*--- Nonequilibrium chemistry ---*/
   vector<su2double> rhos;
@@ -82,25 +82,25 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeChemistry(const CConfig *config) 
         jacobian[iVar][jVar] = 0.0;
 
   /*--- Rename for convenience ---*/
-  su2double T = V_i[T_INDEX];
-  su2double Tve = V_i[TVE_INDEX];
+  su2double t = vI[tIndex];
+  su2double tve = vI[tveIndex];
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-    rhos[iSpecies]=V_i[RHOS_INDEX+iSpecies];
+    rhos[iSpecies]=vI[rhosIndex+iSpecies];
 
   /*--- Set mixture state ---*/
-  fluidmodel->SetTDStateRhosTTv(rhos, T, Tve);
+  fluidmodel->SetTDStateRhosTTv(rhos, t, tve);
 
   /*---Compute Prodcution/destruction terms ---*/
-  const auto& ws = fluidmodel->ComputeNetProductionRates(implicit, V_i, eve_i, Cvve_i,
-                                                         dTdU_i, dTvedU_i, jacobian);
+  const auto& ws = fluidmodel->ComputeNetProductionRates(implicit, vI, eveI, cvveI,
+                                                         dTdUI, dTvedUI, jacobian);
 
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++){
-    residual[iSpecies] = ws[iSpecies] * Volume;}
+    residual[iSpecies] = ws[iSpecies] * volume;}
 
   if (implicit) {
     for (auto iVar = 0ul; iVar<nVar; iVar++) {
       for (auto jVar = 0ul; jVar<nVar; jVar++) {
-        jacobian[iVar][jVar] *= Volume;
+        jacobian[iVar][jVar] *= volume;
       }
     }
   }
@@ -109,15 +109,15 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeChemistry(const CConfig *config) 
 
 }
 
-CNumerics::ResidualType<> CSource_NEMO::ComputeVibRelaxation(const CConfig *config) {
+CNumerics::ResidualType<> CSourceNEMO::ComputeVibRelaxation(const CConfig *config) {
 
   /*--- Trans.-rot. & vibrational energy exchange via inelastic collisions ---*/
   // Note: Electronic energy not implemented
   // Note: Landau-Teller formulation
   // Note: Millikan & White relaxation time (requires P in Atm.)
   // Note: Park limiting cross section
-  const su2double res_min = -1E6;
-  const su2double res_max = 1E6;
+  const su2double resMin = -1E6;
+  const su2double resMax = 1E6;
 
   vector<su2double> rhos;
   rhos.resize(nSpecies,0.0);
@@ -133,79 +133,79 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeVibRelaxation(const CConfig *conf
   }
 
   /*--- Rename for convenience ---*/
-  const su2double T = V_i[T_INDEX];
-  const su2double Tve = V_i[TVE_INDEX];
+  const su2double t = vI[tIndex];
+  const su2double tve = vI[tveIndex];
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-    rhos[iSpecies]=V_i[RHOS_INDEX+iSpecies];
+    rhos[iSpecies]=vI[rhosIndex+iSpecies];
 
   /*--- Set fluid state ---*/
-  fluidmodel->SetTDStateRhosTTv(rhos, T, Tve);
+  fluidmodel->SetTDStateRhosTTv(rhos, t, tve);
 
   /*--- Compute residual and jacobians ---*/
-  const su2double VTterm = fluidmodel -> ComputeEveSourceTerm();
+  const su2double vTterm = fluidmodel -> ComputeEveSourceTerm();
   if (implicit) {
-    fluidmodel->GetEveSourceTermJacobian(V_i, eve_i, Cvve_i, dTdU_i,
-                                         dTvedU_i, jacobian);
+    fluidmodel->GetEveSourceTermJacobian(vI, eveI, cvveI, dTdUI,
+                                         dTvedUI, jacobian);
   }
 
-  residual[nSpecies+nDim+1] = VTterm * Volume;
+  residual[nSpecies+nDim+1] = vTterm * volume;
 
   if (implicit) {
     for (auto iVar = 0ul; iVar<nVar; iVar++) {
       for (auto jVar = 0ul; jVar<nVar; jVar++) {
-        jacobian[iVar][jVar] *= Volume;
+        jacobian[iVar][jVar] *= volume;
       }
     }
   }
 
   /*--- Relax/limit vt transfer ---*/
   if (config->GetVTTransferResidualLimiting()) {
-    if (residual[nSpecies+nDim+1]>res_max) residual[nSpecies+nDim+1]=res_max;
-    if (residual[nSpecies+nDim+1]<res_min) residual[nSpecies+nDim+1]=res_min;
+    if (residual[nSpecies+nDim+1]>resMax) residual[nSpecies+nDim+1]=resMax;
+    if (residual[nSpecies+nDim+1]<resMin) residual[nSpecies+nDim+1]=resMin;
   }
 
   return ResidualType<>(residual, jacobian, nullptr);
 }
 
-CNumerics::ResidualType<> CSource_NEMO::ComputeAxisymmetric(const CConfig *config) {
+CNumerics::ResidualType<> CSourceNEMO::ComputeAxisymmetric(const CConfig *config) {
 
   /*--- Rename for convenience ---*/
-  const auto Ds = Diffusion_Coeff_i;
-  const auto GV = PrimVar_Grad_i;
-  const su2double ktr = Thermal_Conductivity_i;
-  const su2double kve = Thermal_Conductivity_ve_i;
-  const su2double rho = V_i[RHO_INDEX];
-  const su2double RuSI = UNIVERSAL_GAS_CONSTANT;
-  const su2double Ru = 1000.0*RuSI;
-  const su2double rhou = U_i[nSpecies];
-  const su2double rhov = U_i[nSpecies+1];
-  const su2double H = V_i[H_INDEX];
-  const su2double rhoEve = U_i[nVar-1];
-  const auto& Ms = fluidmodel->GetSpeciesMolarMass();
-  const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(V_i[T_INDEX], V_i[TVE_INDEX], eve_i );
+  const auto ds = diffusionCoeffI;
+  const auto gv = primVarGradI;
+  const su2double ktr = thermalConductivityI;
+  const su2double kve = thermalConductivityVeI;
+  const su2double rho = vI[rhoIndex];
+  const su2double ruSI = UNIVERSAL_GAS_CONSTANT;
+  const su2double ru = 1000.0*ruSI;
+  const su2double rhou = uI[nSpecies];
+  const su2double rhov = uI[nSpecies+1];
+  const su2double h = vI[hIndex];
+  const su2double rhoEve = uI[nVar-1];
+  const auto& ms = fluidmodel->GetSpeciesMolarMass();
+  const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(vI[tIndex], vI[tveIndex], eveI );
 
   const bool viscous = config->GetViscous();
-  const bool rans = (config->GetKind_Turb_Model() != TURB_MODEL::NONE);
+  const bool rans = (config->GetKindTurbModel() != TurbModel::NONE);
 
   /*--- Initialize residual and Jacobian arrays ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) residual[iVar] = 0.0;
 
   /*--- Calculate inverse of y coordinate ---*/
   su2double yinv = 0.0;
-  if (Coord_i[1]!= 0.0) yinv = 1.0/Coord_i[1];
+  if (coordI[1]!= 0.0) yinv = 1.0/coordI[1];
   else yinv = 0.0;
 
   /*--- Rename mass flux for convenience ---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-    Y[iSpecies] = V_i[RHOS_INDEX+iSpecies] / rho;
+    y[iSpecies] = vI[rhosIndex+iSpecies] / rho;
 
   /*--- Compute residual for inviscid axisym flow---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-    residual[iSpecies] = yinv*rhov*Y[iSpecies]*Volume;
-  residual[nSpecies]   = yinv*rhov*rhou/rho*Volume;
-  residual[nSpecies+1] = yinv*rhov*rhov/rho*Volume;
-  residual[nSpecies+2] = yinv*rhov*H*Volume;
-  residual[nSpecies+3] = yinv*rhov*rhoEve/rho*Volume;
+    residual[iSpecies] = yinv*rhov*y[iSpecies]*volume;
+  residual[nSpecies]   = yinv*rhov*rhou/rho*volume;
+  residual[nSpecies+1] = yinv*rhov*rhov/rho*volume;
+  residual[nSpecies+2] = yinv*rhov*h*volume;
+  residual[nSpecies+3] = yinv*rhov*rhoEve/rho*volume;
 
   /*---Compute Jacobian for inviscid axisym flow ---*/
   if (implicit) {
@@ -222,7 +222,7 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeAxisymmetric(const CConfig *confi
     /*--- Calculate additional quantities ---*/
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
       for (auto jSpecies = 0ul; jSpecies < nSpecies; jSpecies++) {
-        dYdr[iSpecies][jSpecies] += -1/rho*Y[iSpecies];
+        dYdr[iSpecies][jSpecies] += -1/rho*y[iSpecies];
       }
       dYdr[iSpecies][iSpecies] += 1/rho;
     }
@@ -234,7 +234,7 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeAxisymmetric(const CConfig *confi
       for (auto jSpecies = 0ul; jSpecies < nSpecies; jSpecies++) {
         jacobian[iSpecies][jSpecies] = dYdr[iSpecies][jSpecies]*rhov;
       }
-      jacobian[iSpecies][nSpecies+1] = Y[iSpecies];
+      jacobian[iSpecies][nSpecies+1] = y[iSpecies];
     }
 
     // X-momentum
@@ -250,11 +250,11 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeAxisymmetric(const CConfig *confi
 
     // Energy
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-      jacobian[nSpecies+nDim][iSpecies]      = -H*rhov/rho + dPdU_i[iSpecies]*rhov/rho;
-    jacobian[nSpecies+nDim][nSpecies]        = dPdU_i[nSpecies]*rhov/rho;
-    jacobian[nSpecies+nDim][nSpecies+1]      = H + dPdU_i[nSpecies+1]*rhov/rho;
-    jacobian[nSpecies+nDim][nSpecies+nDim]   = (1+dPdU_i[nSpecies+nDim])*rhov/rho;
-    jacobian[nSpecies+nDim][nSpecies+nDim+1] = dPdU_i[nSpecies+nDim+1]*rhov/rho;
+      jacobian[nSpecies+nDim][iSpecies]      = -h*rhov/rho + dPdUI[iSpecies]*rhov/rho;
+    jacobian[nSpecies+nDim][nSpecies]        = dPdUI[nSpecies]*rhov/rho;
+    jacobian[nSpecies+nDim][nSpecies+1]      = h + dPdUI[nSpecies+1]*rhov/rho;
+    jacobian[nSpecies+nDim][nSpecies+nDim]   = (1+dPdUI[nSpecies+nDim])*rhov/rho;
+    jacobian[nSpecies+nDim][nSpecies+nDim+1] = dPdUI[nSpecies+nDim+1]*rhov/rho;
 
     // Vib-el energy
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
@@ -264,48 +264,48 @@ CNumerics::ResidualType<> CSource_NEMO::ComputeAxisymmetric(const CConfig *confi
 
     for (auto iVar = 0ul; iVar < nVar; iVar++)
       for (auto jVar = 0ul; jVar < nVar; jVar++)
-        jacobian[iVar][jVar] *= yinv*Volume;
+        jacobian[iVar][jVar] *= yinv*volume;
   }
 
   /*--- Compute residual for viscous portion of axisym flow ---*/
   if (viscous) {
-    if (!rans){ turb_ke_i = 0.0; }
+    if (!rans){ turbKeI = 0.0; }
 
-    su2double Vector = 0.0;
+    su2double auxVector = 0.0;
     for (auto iSpecies = 0ul; iSpecies < nHeavy; iSpecies++)
-      Vector += rho*Ds[iSpecies]*GV[RHOS_INDEX+iSpecies][1];
+      auxVector += rho*ds[iSpecies]*gv[rhosIndex+iSpecies][1];
 
-    su2double Mass = 0.0;
+    su2double mass = 0.0;
     for (auto iSpecies=0ul; iSpecies<nSpecies; iSpecies++)
-      Mass += V_i[iSpecies]/rho*Ms[iSpecies];
+      mass += vI[iSpecies]/rho*ms[iSpecies];
 
-    const su2double heat_capacity_cp_i   = V_i[RHOCVTR_INDEX]/rho + Ru/Mass;
-    const su2double total_viscosity_i    = Laminar_Viscosity_i + Eddy_Viscosity_i;
-    const su2double total_conductivity_i = ktr + kve + heat_capacity_cp_i*Eddy_Viscosity_i/Prandtl_Turb;
-    const su2double u                    = V_i[VEL_INDEX];
-    const su2double v                    = V_i[VEL_INDEX+1];
-    const su2double qy_t                 = -total_conductivity_i*GV[T_INDEX][1];
-    const su2double qy_ve                = -kve*GV[TVE_INDEX][1];
+    const su2double heatCapacityCpI   = vI[rhocvtrIndex]/rho + ru/mass;
+    const su2double totalViscosityI    = laminarViscosityI + eddyViscosityI;
+    const su2double totalConductivityI = ktr + kve + heatCapacityCpI*eddyViscosityI/prandtlTurb;
+    const su2double u                    = vI[velIndex];
+    const su2double v                    = vI[velIndex+1];
+    const su2double qyT                 = -totalConductivityI*gv[tIndex][1];
+    const su2double qyVe                = -kve*gv[tveIndex][1];
 
     /*--- Enthalpy and vib-el energy transport due to y-direction diffusion---*/
-    su2double sumJhs_y, sumJeve_y;
-    sumJhs_y = sumJeve_y = 0.0;
+    su2double sumJhsY, sumJeveY;
+    sumJhsY = sumJeveY = 0.0;
     for (auto iSpecies = 0ul; iSpecies < nHeavy; iSpecies++) {
-      sumJhs_y  += -(rho*Ds[iSpecies]*GV[RHOS_INDEX+iSpecies][1] - V_i[RHOS_INDEX+iSpecies]*Vector) * hs[iSpecies];
-      sumJeve_y += -(rho*Ds[iSpecies]*GV[RHOS_INDEX+iSpecies][1] - V_i[RHOS_INDEX+iSpecies]*Vector) * eve_i[iSpecies];
+      sumJhsY  += -(rho*ds[iSpecies]*gv[rhosIndex+iSpecies][1] - vI[rhosIndex+iSpecies]*auxVector) * hs[iSpecies];
+      sumJeveY += -(rho*ds[iSpecies]*gv[rhosIndex+iSpecies][1] - vI[rhosIndex+iSpecies]*auxVector) * eveI[iSpecies];
     }
 
     for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
       residual[iSpecies] -= 0.0;
-    residual[nSpecies] -= Volume*(yinv*total_viscosity_i*(GV[nSpecies+2][1]+GV[nSpecies+3][0])
-                                                         -TWO3*AuxVar_Grad_i[0][0]);
-    residual[nSpecies+1] -= Volume*(yinv*total_viscosity_i*2*(GV[nSpecies+3][1]-v*yinv)
-                                                             -TWO3*AuxVar_Grad_i[0][1]);
-    residual[nSpecies+2] -= Volume*(yinv*(-sumJhs_y + total_viscosity_i*(u*(GV[nSpecies+3][0]+GV[nSpecies+2][1])
-                                                                        +v*TWO3*(2*GV[nSpecies+3][1]-GV[nSpecies+2][0]
-                                                                        -v*yinv+rho*turb_ke_i))-qy_t)
-                                                                        -TWO3*(AuxVar_Grad_i[1][1]+AuxVar_Grad_i[2][0]));
-    residual[nSpecies+3] -= Volume*(yinv*(-sumJeve_y -qy_ve));
+    residual[nSpecies] -= volume*(yinv*totalViscosityI*(gv[nSpecies+2][1]+gv[nSpecies+3][0])
+                                                         -TWO3*auxVarGradI[0][0]);
+    residual[nSpecies+1] -= volume*(yinv*totalViscosityI*2*(gv[nSpecies+3][1]-v*yinv)
+                                                             -TWO3*auxVarGradI[0][1]);
+    residual[nSpecies+2] -= volume*(yinv*(-sumJhsY + totalViscosityI*(u*(gv[nSpecies+3][0]+gv[nSpecies+2][1])
+                                                                        +v*TWO3*(2*gv[nSpecies+3][1]-gv[nSpecies+2][0]
+                                                                        -v*yinv+rho*turbKeI))-qyT)
+                                                                        -TWO3*(auxVarGradI[1][1]+auxVarGradI[2][0]));
+    residual[nSpecies+3] -= volume*(yinv*(-sumJeveY -qyVe));
   }
 
   return ResidualType<>(residual, jacobian, nullptr);

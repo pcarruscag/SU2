@@ -29,14 +29,14 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CBoxMeshReaderFEM.hpp"
 
-CBoxMeshReaderFEM::CBoxMeshReaderFEM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CMeshReaderBase(val_config, val_iZone, val_nZone) {
+CBoxMeshReaderFEM::CBoxMeshReaderFEM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CMeshReaderBase(valConfig, iZone, nZone) {
   /* The box mesh is always 3D. */
   dimension = 3;
 
   /* Set the VTK type for the interior elements and the boundary elements. */
-  KindElem = HEXAHEDRON;
-  KindBound = QUADRILATERAL;
+  kindElem = HEXAHEDRON;
+  kindBound = QUADRILATERAL;
 
   /* The number of grid nodes in the i, j and k directions. */
   nNode = config->GetMeshBoxSize(0);
@@ -44,14 +44,14 @@ CBoxMeshReaderFEM::CBoxMeshReaderFEM(const CConfig* val_config, unsigned short v
   pNode = config->GetMeshBoxSize(2);
 
   /* Lengths for non-square domains. */
-  Lx = config->GetMeshBoxLength(0);
-  Ly = config->GetMeshBoxLength(1);
-  Lz = config->GetMeshBoxLength(2);
+  lx = config->GetMeshBoxLength(0);
+  ly = config->GetMeshBoxLength(1);
+  lz = config->GetMeshBoxLength(2);
 
   /* Offsets in x, y and z directions from 0.0. */
-  Ox = config->GetMeshBoxOffset(0);
-  Oy = config->GetMeshBoxOffset(1);
-  Oz = config->GetMeshBoxOffset(2);
+  ox = config->GetMeshBoxOffset(0);
+  oy = config->GetMeshBoxOffset(1);
+  oz = config->GetMeshBoxOffset(2);
 
   /* Polynomial degree of the solution. */
   nPolySol = config->GetMeshBoxPSolFEM();
@@ -63,7 +63,7 @@ CBoxMeshReaderFEM::CBoxMeshReaderFEM(const CConfig* val_config, unsigned short v
   ComputeBoxSurfaceConnectivity();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 }
 
 CBoxMeshReaderFEM::~CBoxMeshReaderFEM() = default;
@@ -110,9 +110,9 @@ void CBoxMeshReaderFEM::ComputeBoxPointCoordinates() {
     const unsigned long iNode = rem - jNode * nNode;
 
     /*--- Store the coordinates of the point. ---*/
-    localPointCoordinates[0][i] = SU2_TYPE::GetValue(Lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + Ox);
-    localPointCoordinates[1][i] = SU2_TYPE::GetValue(Ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + Oy);
-    localPointCoordinates[2][i] = SU2_TYPE::GetValue(Lz * ((su2double)kNode) / ((su2double)(pNode - 1)) + Oz);
+    localPointCoordinates[0][i] = SU2_TYPE::GetValue(lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + ox);
+    localPointCoordinates[1][i] = SU2_TYPE::GetValue(ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + oy);
+    localPointCoordinates[2][i] = SU2_TYPE::GetValue(lz * ((su2double)kNode) / ((su2double)(pNode - 1)) + oz);
   }
 }
 
@@ -141,7 +141,7 @@ void CBoxMeshReaderFEM::ComputeBoxVolumeConnectivity() {
     const unsigned long iNode = rem - jNode * nElemI;
 
     /*--- Store the meta data of this element. ---*/
-    localVolumeElementConnectivity.push_back(KindElem);
+    localVolumeElementConnectivity.push_back(kindElem);
     localVolumeElementConnectivity.push_back(1);  // Pol. degree grid.
     localVolumeElementConnectivity.push_back(nPolySol);
     localVolumeElementConnectivity.push_back(8);     // Number of grid DOFs.
@@ -187,7 +187,7 @@ void CBoxMeshReaderFEM::ComputeBoxSurfaceConnectivity() {
       if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
         /*--- The corresponding volume element is stored on this rank,
               hence store the surface element as well. ---*/
-        surfaceElementConnectivity[0].push_back(KindBound);     // VTK type.
+        surfaceElementConnectivity[0].push_back(kindBound);     // VTK type.
         surfaceElementConnectivity[0].push_back(1);             // Poly degree grid.
         surfaceElementConnectivity[0].push_back(4);             // Number of grid DOFs.
         surfaceElementConnectivity[0].push_back(ind);           // Global surface element ID.
@@ -216,7 +216,7 @@ void CBoxMeshReaderFEM::ComputeBoxSurfaceConnectivity() {
       if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
         /*--- The corresponding volume element is stored on this rank,
               hence store the surface element as well. ---*/
-        surfaceElementConnectivity[1].push_back(KindBound);     // VTK type.
+        surfaceElementConnectivity[1].push_back(kindBound);     // VTK type.
         surfaceElementConnectivity[1].push_back(1);             // Poly degree grid.
         surfaceElementConnectivity[1].push_back(4);             // Number of grid DOFs.
         surfaceElementConnectivity[1].push_back(ind);           // Global surface element ID.
@@ -245,7 +245,7 @@ void CBoxMeshReaderFEM::ComputeBoxSurfaceConnectivity() {
       if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
         /*--- The corresponding volume element is stored on this rank,
               hence store the surface element as well. ---*/
-        surfaceElementConnectivity[2].push_back(KindBound);     // VTK type.
+        surfaceElementConnectivity[2].push_back(kindBound);     // VTK type.
         surfaceElementConnectivity[2].push_back(1);             // Poly degree grid.
         surfaceElementConnectivity[2].push_back(4);             // Number of grid DOFs.
         surfaceElementConnectivity[2].push_back(ind);           // Global surface element ID.
@@ -274,7 +274,7 @@ void CBoxMeshReaderFEM::ComputeBoxSurfaceConnectivity() {
       if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
         /*--- The corresponding volume element is stored on this rank,
               hence store the surface element as well. ---*/
-        surfaceElementConnectivity[3].push_back(KindBound);     // VTK type.
+        surfaceElementConnectivity[3].push_back(kindBound);     // VTK type.
         surfaceElementConnectivity[3].push_back(1);             // Poly degree grid.
         surfaceElementConnectivity[3].push_back(4);             // Number of grid DOFs.
         surfaceElementConnectivity[3].push_back(ind);           // Global surface element ID.
@@ -303,7 +303,7 @@ void CBoxMeshReaderFEM::ComputeBoxSurfaceConnectivity() {
       if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
         /*--- The corresponding volume element is stored on this rank,
               hence store the surface element as well. ---*/
-        surfaceElementConnectivity[4].push_back(KindBound);     // VTK type.
+        surfaceElementConnectivity[4].push_back(kindBound);     // VTK type.
         surfaceElementConnectivity[4].push_back(1);             // Poly degree grid.
         surfaceElementConnectivity[4].push_back(4);             // Number of grid DOFs.
         surfaceElementConnectivity[4].push_back(ind);           // Global surface element ID.
@@ -332,7 +332,7 @@ void CBoxMeshReaderFEM::ComputeBoxSurfaceConnectivity() {
       if (elemPartitioner.GetRankContainingIndex(globalElemID) == static_cast<unsigned long>(rank)) {
         /*--- The corresponding volume element is stored on this rank,
               hence store the surface element as well. ---*/
-        surfaceElementConnectivity[5].push_back(KindBound);     // VTK type.
+        surfaceElementConnectivity[5].push_back(kindBound);     // VTK type.
         surfaceElementConnectivity[5].push_back(1);             // Poly degree grid.
         surfaceElementConnectivity[5].push_back(4);             // Number of grid DOFs.
         surfaceElementConnectivity[5].push_back(ind);           // Global surface element ID.

@@ -43,14 +43,14 @@ public:
   /*!
    * \brief Do the numerical integration (implicit) of the structural solver.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method (the way in which the equations are solved).
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Structural_Iteration(CGeometry ****geometry, CSolver *****solver_container,
-                            CNumerics ******numerics_container, CConfig **config,
-                            unsigned short RunTime_EqSystem, unsigned short iZone, unsigned short iInst) override;
+  void StructuralIteration(CGeometry ****geometry, CSolver *****solverContainer,
+                            CNumerics ******numericsContainer, CConfig **config,
+                            unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Save the solution at different time steps, and reset certain fields for the next timestep.
@@ -58,28 +58,28 @@ public:
    * \param[in] solver - Structural solver.
    * \param[in] config - Definition of the problem.
    */
-  void SetDualTime_Solver(const CGeometry *geometry, CSolver *solver, const CConfig *config, unsigned short iMesh) override;
+  void SetDualTimeSolver(const CGeometry *geometry, CSolver *solver, const CConfig *config, unsigned short iMesh) override;
 
 private:
   /*!
    * \brief Do the space integration of the numerical system on a FEM framework.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Space_Integration_FEM(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics,
-                             CConfig *config, unsigned short RunTime_EqSystem);
+  void SpaceIntegrationFEM(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
+                             CConfig *config, unsigned short runTimeEqSystem);
 
   /*!
    * \brief Do the time integration (explicit or implicit) of the numerical system on a FEM framework.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] Iteration - Current iteration.
    */
-  void Time_Integration_FEM(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics,
-                            CConfig *config, unsigned short RunTime_EqSystem);
+  void TimeIntegrationFEM(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
+                            CConfig *config, unsigned short runTimeEqSystem);
 };

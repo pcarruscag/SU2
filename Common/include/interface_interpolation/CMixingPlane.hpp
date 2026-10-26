@@ -37,7 +37,7 @@
  */
 class CMixingPlane final : public CInterpolator {
  public:
-  CMixingPlane(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
+  CMixingPlane(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
 
   void SetTransferCoeff(CGeometry**** geometry, const CConfig* const* config) override;
 

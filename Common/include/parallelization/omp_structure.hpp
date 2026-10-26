@@ -208,7 +208,7 @@ inline constexpr size_t roundUpDiv(size_t numerator, size_t denominator) {
 /*!
  * \brief Round up to next multiple.
  */
-inline constexpr size_t nextMultiple(size_t argument, size_t multiple) {
+inline constexpr size_t NextMultiple(size_t argument, size_t multiple) {
   return roundUpDiv(argument, multiple) * multiple;
 }
 
@@ -220,7 +220,7 @@ inline constexpr size_t nextMultiple(size_t argument, size_t multiple) {
  * \param[in] maxChunkSize - Upper bound for chunk size.
  * \return The chunkSize.
  */
-inline size_t computeStaticChunkSize(size_t totalWork, size_t numThreads, size_t maxChunkSize) {
+inline size_t ComputeStaticChunkSize(size_t totalWork, size_t numThreads, size_t maxChunkSize) {
   if (!totalWork) return maxChunkSize;
   size_t workPerThread = roundUpDiv(totalWork, numThreads);
   size_t chunksPerThread = roundUpDiv(workPerThread, maxChunkSize);
@@ -234,7 +234,7 @@ inline size_t computeStaticChunkSize(size_t totalWork, size_t numThreads, size_t
  * \param[in] dst - Destination array.
  */
 template <class T, class U>
-void parallelCopy(size_t size, const T* src, U* dst) {
+void ParallelCopy(size_t size, const T* src, U* dst) {
   SU2_OMP_FOR_STAT(2048)
   for (size_t i = 0; i < size; ++i) dst[i] = src[i];
   END_SU2_OMP_FOR
@@ -247,7 +247,7 @@ void parallelCopy(size_t size, const T* src, U* dst) {
  * \param[in] dst - Destination array.
  */
 template <class T, class U>
-void parallelSet(size_t size, T val, U* dst) {
+void ParallelSet(size_t size, T val, U* dst) {
   SU2_OMP_FOR_STAT(2048)
   for (size_t i = 0; i < size; ++i) dst[i] = val;
   END_SU2_OMP_FOR
@@ -260,13 +260,13 @@ void parallelSet(size_t size, T val, U* dst) {
  * \param[in,out] lhs - Shared variable being updated.
  */
 template <class T, su2enable_if<!std::is_arithmetic<T>::value> = 0>
-inline void atomicAdd(T rhs, T& lhs) {
+inline void AtomicAdd(T rhs, T& lhs) {
   SU2_OMP_CRITICAL
   lhs += rhs;
   END_SU2_OMP_CRITICAL
 }
 template <class T, su2enable_if<std::is_arithmetic<T>::value> = 0>
-inline void atomicAdd(T rhs, T& lhs) {
+inline void AtomicAdd(T rhs, T& lhs) {
   SU2_OMP_ATOMIC
   lhs += rhs;
 }
@@ -302,7 +302,7 @@ inline void atomicMax(const T& local, T& shared) {
 #endif
 #endif
 template <class T ATOMIC_COMPARE_FALLBACK>
-inline void atomicMax(const T& local, T& shared) {
+inline void AtomicMax(const T& local, T& shared) {
   SU2_OMP_CRITICAL
   shared = std::max(local, shared);
   END_SU2_OMP_CRITICAL
@@ -319,7 +319,7 @@ inline void atomicMin(const T& local, T& shared) {
 #endif
 #endif
 template <class T ATOMIC_COMPARE_FALLBACK>
-inline void atomicMin(const T& local, T& shared) {
+inline void AtomicMin(const T& local, T& shared) {
   SU2_OMP_CRITICAL
   shared = std::min(local, shared);
   END_SU2_OMP_CRITICAL

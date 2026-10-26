@@ -59,24 +59,24 @@ class CElement {
  protected:
   enum : size_t { MAXNDIM = 3 };
 
-  std::vector<CGaussVariable> GaussPoint; /*!< \brief Vector of Gaussian Points. */
+  std::vector<CGaussVariable> gaussPoint; /*!< \brief Vector of Gaussian Points. */
 
-  su2activematrix CurrentCoord; /*!< \brief Coordinates in the current frame. */
-  su2activematrix RefCoord;     /*!< \brief Coordinates in the reference frame. */
-  su2activevector GaussWeight;  /*!< \brief Weight of the Gaussian Points for the integration. */
-  su2activematrix NodalExtrap;  /*!< \brief Coordinates of the nodal points for Gaussian extrapolation. */
-  su2activematrix NodalStress;  /*!< \brief Stress at the nodes. */
+  su2activematrix currentCoord; /*!< \brief Coordinates in the current frame. */
+  su2activematrix refCoord;     /*!< \brief Coordinates in the reference frame. */
+  su2activevector gaussWeight;  /*!< \brief Weight of the Gaussian Points for the integration. */
+  su2activematrix nodalExtrap;  /*!< \brief Coordinates of the nodal points for Gaussian extrapolation. */
+  su2activematrix nodalStress;  /*!< \brief Stress at the nodes. */
 
-  su2activevector NodalTemperature; /*!< \brief Temperature at the nodes. */
+  su2activevector nodalTemperature; /*!< \brief Temperature at the nodes. */
 
   /*--- Stiffness and load matrices. ---*/
-  std::vector<su2activematrix> Kab; /*!< \brief Structure for the constitutive component of the tangent matrix. */
-  su2activematrix Mab;              /*!< \brief Structure for the nodal components of the mass matrix. */
-  su2activematrix Ks_ab;            /*!< \brief Structure for the stress component of the tangent matrix. */
-  su2activematrix Kt_a;             /*!< \brief Matrix of nodal stress terms for residual computation. */
-  su2activematrix FDL_a;            /*!< \brief Matrix of dead loads for residual computation. */
+  std::vector<su2activematrix> kab; /*!< \brief Structure for the constitutive component of the tangent matrix. */
+  su2activematrix mab;              /*!< \brief Structure for the nodal components of the mass matrix. */
+  su2activematrix ksAb;             /*!< \brief Structure for the stress component of the tangent matrix. */
+  su2activematrix ktA;              /*!< \brief Matrix of nodal stress terms for residual computation. */
+  su2activematrix fdlA;             /*!< \brief Matrix of dead loads for residual computation. */
 
-  su2double el_Pressure = 0.0; /*!< \brief Pressure in the element. */
+  su2double elPressure = 0.0; /*!< \brief Pressure in the element. */
 
   unsigned long iProp = 0; /*!< \brief ID of the Element Property. */
   unsigned long iDV = 0;   /*!< \brief ID of the Design Variable (if it is element based). */
@@ -86,9 +86,9 @@ class CElement {
   unsigned short nNodes;       /*!< \brief Number of geometric points. */
   unsigned short nDim;         /*!< \brief Number of dimension of the problem. */
 
-  su2activematrix HiHj = 0.0; /*!< \brief Scalar product of 2 ansatz functions. */
+  su2activematrix hiHj = 0.0; /*!< \brief Scalar product of 2 ansatz functions. */
   std::vector<std::vector<su2activematrix>>
-      DHiDHj; /*!< \brief Scalar product of the gradients of 2 ansatz functions. */
+      dHiDHj; /*!< \brief Scalar product of the gradients of 2 ansatz functions. */
 
  public:
   enum FrameType { REFERENCE = 1, CURRENT = 2 }; /*!< \brief Type of nodal coordinates. */
@@ -116,19 +116,19 @@ class CElement {
    * \brief Set the value of the gradient of the shape functions wrt the reference configuration.
    * \note The reference coordinates need to be set before calling this method.
    */
-  virtual void ComputeGrad_Linear(void) = 0;
+  virtual void ComputeGradLinear(void) = 0;
 
   /*!
    * \brief Set the value of the gradient of the shape functions wrt the current configuration.
    * \note The current coordinates need to be set before calling this method.
    */
-  virtual void ComputeGrad_NonLinear(void) = 0;
+  virtual void ComputeGradNonLinear(void) = 0;
 
   /*!
    * \brief Set the value of the gradient of the shape functions wrt the reference configuration.
    * \note This method assumes that we have a surface element embedded in higher dimensions.
    */
-  virtual void ComputeGrad_SurfaceEmbedded(void) = 0;
+  virtual void ComputeGradSurfaceEmbedded(void) = 0;
 
   /*!
    * \brief Sets matrices to 0.
@@ -151,10 +151,10 @@ class CElement {
    * \brief Set the value of the coordinate of the nodes in the reference configuration.
    * \param[in] iNode - Index of node.
    * \param[in] iDim - Dimension.
-   * \param[in] val_CoordRef - Value of the coordinate.
+   * \param[in] coordRef - Value of the coordinate.
    */
-  inline void SetRef_Coord(unsigned short iNode, unsigned short iDim, const su2double& val_CoordRef) {
-    RefCoord(iNode, iDim) = val_CoordRef;
+  inline void SetRefCoord(unsigned short iNode, unsigned short iDim, const su2double& coordRef) {
+    refCoord(iNode, iDim) = coordRef;
   }
 
   /*!
@@ -163,21 +163,21 @@ class CElement {
    * \param[in] iDim - Dimension.
    * \param[in] val_CoordRef - Value of the coordinate.
    */
-  inline void SetCurr_Coord(unsigned short iNode, unsigned short iDim, const su2double& val_CoordCurr) {
-    CurrentCoord(iNode, iDim) = val_CoordCurr;
+  inline void SetCurrCoord(unsigned short iNode, unsigned short iDim, const su2double& coordCurr) {
+    currentCoord(iNode, iDim) = coordCurr;
   }
 
   /*!
    * \brief Set the value of the temperature of a node.
    */
-  inline void SetTemperature(unsigned short iNode, const su2double& val_Temperature) {
-    NodalTemperature[iNode] = val_Temperature;
+  inline void SetTemperature(unsigned short iNode, const su2double& temperature) {
+    nodalTemperature[iNode] = temperature;
   }
 
   /*!
    * \brief Set the value of the temperature of all nodes.
    */
-  inline void SetTemperature(const su2double& val_Temperature) { NodalTemperature = val_Temperature; }
+  inline void SetTemperature(const su2double& temperature) { nodalTemperature = temperature; }
 
   /*!
    * \brief Get the value of the coordinate of the nodes in the reference configuration.
@@ -185,7 +185,7 @@ class CElement {
    * \param[in] iDim - Dimension.
    * \return Reference coordinate.
    */
-  inline su2double GetRef_Coord(unsigned short iNode, unsigned short iDim) const { return RefCoord(iNode, iDim); }
+  inline su2double GetRefCoord(unsigned short iNode, unsigned short iDim) const { return refCoord(iNode, iDim); }
 
   /*!
    * \brief Get the value of the coordinate of the nodes in the current configuration.
@@ -193,17 +193,17 @@ class CElement {
    * \param[in] iDim - Dimension.
    * \return Current coordinate.
    */
-  inline su2double GetCurr_Coord(unsigned short iNode, unsigned short iDim) const { return CurrentCoord(iNode, iDim); }
+  inline su2double GetCurrCoord(unsigned short iNode, unsigned short iDim) const { return currentCoord(iNode, iDim); }
 
   /*!
    * \brief Get the value of the temperature at a Gaussian integration point.
    */
   inline su2double GetTemperature(unsigned short iGauss) const {
-    su2double Temperature = 0;
+    su2double temperature = 0;
     for (auto iNode = 0u; iNode < nNodes; ++iNode) {
-      Temperature += GetNi(iNode, iGauss) * NodalTemperature[iNode];
+      temperature += GetNi(iNode, iGauss) * nodalTemperature[iNode];
     }
-    return Temperature;
+    return temperature;
   }
 
   /*!
@@ -211,27 +211,27 @@ class CElement {
    * \param[in] iGauss - index of the Gaussian point.
    * \return Weight.
    */
-  inline su2double GetWeight(unsigned short iGauss) const { return GaussWeight(iGauss); }
+  inline su2double GetWeight(unsigned short iGauss) const { return gaussWeight(iGauss); }
 
   /*!
    * \brief Get the Jacobian respect to the reference configuration for the Gaussian Point iGauss.
    * \param[in] iGauss - index of the Gaussian point.
    * \return Jacobian.
    */
-  inline su2double GetJ_X(unsigned short iGauss) const { return GaussPoint[iGauss].GetJ_X(); }
+  inline su2double GetJacRef(unsigned short iGauss) const { return gaussPoint[iGauss].GetJacRef(); }
 
   /*!
    * \brief Get the jacobian respect to the current configuration for the Gaussian Point iGauss.
    * \param[in] iGauss - index of the Gaussian point.
    * \return Jacobian.
    */
-  inline su2double GetJ_x(unsigned short iGauss) const { return GaussPoint[iGauss].GetJ_x(); }
+  inline su2double GetJacCur(unsigned short iGauss) const { return gaussPoint[iGauss].GetJacCur(); }
 
   /*!
    * \brief Retrieve the value of the pressure in the element for incompressible materials.
    * \return Value of the pressure.
    */
-  inline su2double GetElement_Pressure(void) const { return el_Pressure; }
+  inline su2double GetElementPressure(void) const { return elPressure; }
 
   /*!
    * \brief Add the value of the diagonal term for the mass matrix.
@@ -239,65 +239,65 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \param[in] val_Ks_ab - value of the term that will constitute the diagonal of the stress contribution.
    */
-  inline void Add_Mab(unsigned short nodeA, unsigned short nodeB, const su2double& val_Mab) {
-    Mab(nodeA, nodeB) += val_Mab;
+  inline void AddMab(unsigned short nodeA, unsigned short nodeB, const su2double& valMab) {
+    mab(nodeA, nodeB) += valMab;
   }
 
   /*!
    * \brief Add the value of a submatrix K relating nodes a and b, for the constitutive term.
    * \param[in] nodeA - index of Node a.
    * \param[in] nodeB - index of Node b.
-   * \param[in] val_Kab - value of the matrix K.
+   * \param[in] valKab - value of the matrix K.
    */
   template <typename Matrix>
-  inline void Add_Kab(unsigned short nodeA, unsigned short nodeB, Matrix& val_Kab) {
+  inline void AddKab(unsigned short nodeA, unsigned short nodeB, Matrix& valKab) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      for (unsigned short jDim = 0; jDim < nDim; jDim++) Kab[nodeA](nodeB, iDim * nDim + jDim) += val_Kab[iDim][jDim];
+      for (unsigned short jDim = 0; jDim < nDim; jDim++) kab[nodeA](nodeB, iDim * nDim + jDim) += valKab[iDim][jDim];
   }
 
   /*!
    * \brief Add the value of a submatrix K relating nodes a and b, for the constitutive term (symmetric terms need
-   * transpose) \param[in] nodeA - index of Node a. \param[in] nodeB - index of Node b. \param[in] val_Kab - value of
+   * transpose) \param[in] nodeA - index of Node a. \param[in] nodeB - index of Node b. \param[in] valKab - value of
    * the matrix K.
    */
   template <typename Matrix>
-  inline void Add_Kab_T(unsigned short nodeA, unsigned short nodeB, Matrix& val_Kab) {
+  inline void AddKabT(unsigned short nodeA, unsigned short nodeB, Matrix& valKab) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
-      for (unsigned short jDim = 0; jDim < nDim; jDim++) Kab[nodeA](nodeB, iDim * nDim + jDim) += val_Kab[jDim][iDim];
+      for (unsigned short jDim = 0; jDim < nDim; jDim++) kab[nodeA](nodeB, iDim * nDim + jDim) += valKab[jDim][iDim];
   }
 
   /*!
    * \brief Add the value of the diagonal term for the stress contribution to the stiffness of the system.
    * \param[in] nodeA - index of Node a.
    * \param[in] nodeB - index of Node b.
-   * \param[in] val_Ks_ab - value of the term that will constitute the diagonal of the stress contribution.
+   * \param[in] valKsAb - value of the term that will constitute the diagonal of the stress contribution.
    */
-  inline void Add_Ks_ab(unsigned short nodeA, unsigned short nodeB, const su2double& val_Ks_ab) {
-    Ks_ab(nodeA, nodeB) += val_Ks_ab;
+  inline void AddKsAb(unsigned short nodeA, unsigned short nodeB, const su2double& valKsAb) {
+    ksAb(nodeA, nodeB) += valKsAb;
   }
 
   /*!
    * \brief Add the value of the nodal stress term for the computation of the residual.
    * \param[in] nodeA - index of Node a.
-   * \param[in] val_Kt_a - value of the term that will constitute the diagonal of the stress contribution.
+   * \param[in] valKtA - value of the term that will constitute the diagonal of the stress contribution.
    */
-  inline void Add_Kt_a(unsigned short nodeA, const su2double* val_Kt_a) {
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) Kt_a(nodeA, iDim) += val_Kt_a[iDim];
+  inline void AddKtA(unsigned short nodeA, const su2double* valKtA) {
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) ktA(nodeA, iDim) += valKtA[iDim];
   }
 
   /*!
    * \brief Add the value of the dead load for the computation of the residual.
    * \param[in] nodeA - index of Node a.
-   * \param[in] val_FDL_a - value of the term that will constitute the diagonal of the stress contribution.
+   * \param[in] fdla - value of the term that will constitute the diagonal of the stress contribution.
    */
-  inline void Add_FDL_a(unsigned short nodeA, const su2double* val_FDL_a) {
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) FDL_a(nodeA, iDim) += val_FDL_a[iDim];
+  inline void AddFDLA(unsigned short nodeA, const su2double* fdla) {
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) fdlA(nodeA, iDim) += fdla[iDim];
   }
 
   /*!
    * \brief Restarts the values of stress in the element.
    */
-  inline void ClearStress(void) { NodalStress.setConstant(0.0); }
+  inline void ClearStress(void) { nodalStress.setConstant(0.0); }
 
   /*!
    * \brief Return the value of the diagonal term for the mass matrix, relating nodes a and b.
@@ -305,7 +305,7 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \return Value of the diagonal term of Mab.
    */
-  inline su2double Get_Mab(unsigned short nodeA, unsigned short nodeB) const { return Mab(nodeA, nodeB); }
+  inline su2double GetMab(unsigned short nodeA, unsigned short nodeB) const { return mab(nodeA, nodeB); }
 
   /*!
    * \brief Return the value of the submatrix K relating nodes a and b.
@@ -313,7 +313,7 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \return Values of the matrix K.
    */
-  inline const su2double* Get_Kab(unsigned short nodeA, unsigned short nodeB) const { return Kab[nodeA][nodeB]; }
+  inline const su2double* GetKab(unsigned short nodeA, unsigned short nodeB) const { return kab[nodeA][nodeB]; }
 
   /*!
    * \brief Return the value of the diagonal term for the stress contribution, relating nodes a and b.
@@ -321,21 +321,21 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \return Value of the matrix Ks.
    */
-  inline su2double Get_Ks_ab(unsigned short nodeA, unsigned short nodeB) const { return Ks_ab(nodeA, nodeB); }
+  inline su2double GetKsAb(unsigned short nodeA, unsigned short nodeB) const { return ksAb(nodeA, nodeB); }
 
   /*!
    * \brief Return the values of the nodal stress components of the residual for node a.
    * \param[in] nodeA - index of Node a.
    * \return Values of the stress term.
    */
-  inline const su2double* Get_Kt_a(unsigned short nodeA) const { return Kt_a[nodeA]; }
+  inline const su2double* GetKtA(unsigned short nodeA) const { return ktA[nodeA]; }
 
   /*!
    * \brief Return the values of the dead load components of the residual for node a.
    * \param[in] nodeA - index of Node a.
    * \return Value of the dead loads.
    */
-  inline const su2double* Get_FDL_a(unsigned short nodeA) const { return FDL_a[nodeA]; }
+  inline const su2double* GetFDLA(unsigned short nodeA) const { return fdlA[nodeA]; }
 
   /*!
    * \brief Retrieve the value of the shape functions.
@@ -343,7 +343,7 @@ class CElement {
    * \param[in] iGauss - Index of the Gaussian Point.
    * \return Gradient of the shape function related to node iNode and evaluated at Gaussian Point iGauss
    */
-  inline su2double GetNi(unsigned short iNode, unsigned short iGauss) const { return GaussPoint[iGauss].GetNi(iNode); }
+  inline su2double GetNi(unsigned short iNode, unsigned short iGauss) const { return gaussPoint[iGauss].GetNi(iNode); }
 
   /*!
    * \brief Retrieve the value of the gradient of the shape functions respect to the reference configuration.
@@ -352,8 +352,8 @@ class CElement {
    * \param[in] iDim - Coordinate index.
    * \return Gradient of the shape function related to node iNode and evaluated at Gaussian Point iGauss
    */
-  inline su2double GetGradNi_X(unsigned short iNode, unsigned short iGauss, unsigned short iDim) const {
-    return GaussPoint[iGauss].GetGradNi_Xj(iNode, iDim);
+  inline su2double GetGradNiRef(unsigned short iNode, unsigned short iGauss, unsigned short iDim) const {
+    return gaussPoint[iGauss].GetGradNiRef(iNode, iDim);
   }
 
   /*!
@@ -363,8 +363,8 @@ class CElement {
    * \param[in] iDim - Coordinate index.
    * \return Gradient of the shape function related to node iNode and evaluated at Gaussian Point iGauss
    */
-  inline su2double GetGradNi_x(unsigned short iNode, unsigned short iGauss, unsigned short iDim) const {
-    return GaussPoint[iGauss].GetGradNi_xj(iNode, iDim);
+  inline su2double GetGradNiCur(unsigned short iNode, unsigned short iGauss, unsigned short iDim) const {
+    return gaussPoint[iGauss].GetGradNiCur(iNode, iDim);
   }
 
   /*!
@@ -373,18 +373,16 @@ class CElement {
    * \param[in] iGauss - Index of the Gaussian Point.
    * \return Value of the shape function at the nodes for extrapolation purposes
    */
-  inline su2double GetNi_Extrap(unsigned short iNode, unsigned short iGauss) const {
-    return NodalExtrap(iNode, iGauss);
-  }
+  inline su2double GetNiExtrap(unsigned short iNode, unsigned short iGauss) const { return nodalExtrap(iNode, iGauss); }
 
   /*!
    * \brief Add a value to the nodal stress for an element.
    * \param[in] iNode - Index of the node.
    * \param[in] iVar - Variable index.
-   * \param[in] val_Stress - Value of the stress added.
+   * \param[in] stress - Value of the stress added.
    */
-  inline void Add_NodalStress(unsigned short iNode, unsigned short iVar, const su2double& val_Stress) {
-    NodalStress(iNode, iVar) += val_Stress;
+  inline void AddNodalStress(unsigned short iNode, unsigned short iVar, const su2double& stress) {
+    nodalStress(iNode, iVar) += stress;
   }
 
   /*!
@@ -393,41 +391,41 @@ class CElement {
    * \param[in] iVar - Variable index.
    * \return Value of the stress.
    */
-  inline su2double Get_NodalStress(unsigned short iNode, unsigned short iVar) const { return NodalStress(iNode, iVar); }
+  inline su2double GetNodalStress(unsigned short iNode, unsigned short iVar) const { return nodalStress(iNode, iVar); }
 
   /*!
    * \brief Store the values of the identifiers for element properties.
-   * \param[in] element_property - element properties container.
+   * \param[in] elementProperty - element properties container.
    */
-  inline void Set_ElProperties(const CProperty* element_property) {
-    iDV = element_property->GetDV();
-    iProp = element_property->GetMat_Prop();
-    iDe = element_property->GetElectric_Prop();
+  inline void SetElProperties(const CProperty* elementProperty) {
+    iDV = elementProperty->GetDV();
+    iProp = elementProperty->GetMatProp();
+    iDe = elementProperty->GetElectricProp();
   }
 
   /*!
    * \brief Store the value of the identifier for the Dielectric Elastomers.
-   * \param[in] val_iDe - identifier of the DE property.
+   * \param[in] valIDe - identifier of the DE property.
    */
-  inline void Set_iDe(unsigned long val_iDe) { iDe = val_iDe; }
+  inline void SetIDe(unsigned long valIDe) { iDe = valIDe; }
 
   /*!
    * \brief Return the value of the identifier for the Dielectric Elastomers.
    * \return Identifier of the DE property.
    */
-  inline unsigned long Get_iDe(void) const { return iDe; }
+  inline unsigned long GetIDe(void) const { return iDe; }
 
   /*!
    * \brief Return the value of the identifier for the Design Variable.
    * \return Identifier of the DV.
    */
-  inline unsigned long Get_iDV(void) const { return iDV; }
+  inline unsigned long GetIDV(void) const { return iDV; }
 
   /*!
    * \brief Return the value of the identifier for the Element Property.
    * \return Identifier of the property.
    */
-  inline unsigned long Get_iProp(void) const { return iProp; }
+  inline unsigned long GetIProp(void) const { return iProp; }
 
   /*!
    * \brief Compute the value of the length of the element.
@@ -467,26 +465,26 @@ class CElement {
    * the latter are needed for compatibility with shape derivatives, there is no problem registering
    * because inactive variables are ignored.
    */
-  inline void SetPreaccIn_Coords(bool nonlinear = true) {
-    AD::SetPreaccIn(RefCoord.data(), nNodes * MAXNDIM);
-    if (nonlinear) AD::SetPreaccIn(CurrentCoord.data(), nNodes * MAXNDIM);
+  inline void SetPreaccInCoords(bool nonlinear = true) {
+    AD::SetPreaccIn(refCoord.data(), nNodes * MAXNDIM);
+    if (nonlinear) AD::SetPreaccIn(currentCoord.data(), nNodes * MAXNDIM);
   }
 
   /*!
    * \brief Register the stress residual as a pre-accumulation output. When computing the element
    * stiffness matrix this is the only term that sees its way into the RHS of the system.
    */
-  inline void SetPreaccOut_Kt_a(void) { AD::SetPreaccOut(Kt_a.data(), nNodes * nDim); }
+  inline void SetPreaccOutKtA(void) { AD::SetPreaccOut(ktA.data(), nNodes * nDim); }
 
   /*!
    * \brief Register the mass matrix as a pre-accumulation output.
    */
-  inline void SetPreaccOut_Mab(void) { AD::SetPreaccOut(Mab.data(), nNodes * nNodes); }
+  inline void SetPreaccOutMab(void) { AD::SetPreaccOut(mab.data(), nNodes * nNodes); }
 
   /*!
    * \brief Register the dead load as a pre-accumulation output.
    */
-  inline void SetPreaccOut_FDL_a(void) { AD::SetPreaccOut(FDL_a.data(), nNodes * nDim); }
+  inline void SetPreaccOutFDLA(void) { AD::SetPreaccOut(fdlA.data(), nNodes * nDim); }
 
   /*!
    * \brief Add the scalar product of the shape functions to the tangent matrix.
@@ -494,7 +492,7 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \param[in] val - value of the scalar product of ansatz function.
    */
-  inline void Add_HiHj(su2double val, unsigned short nodeA, unsigned short nodeB) { HiHj[nodeA][nodeB] += val; }
+  inline void AddHiHj(su2double val, unsigned short nodeA, unsigned short nodeB) { hiHj[nodeA][nodeB] += val; }
 
   /*!
    * \brief Add the scalar product of the gradients of shape functions to the tangent matrix.
@@ -503,11 +501,11 @@ class CElement {
    * \param[in] val - value of the scalar product of gradients of ansatz function.
    */
   template <class MatrixType>
-  inline void Add_DHiDHj(const MatrixType& val, unsigned short nodeA, unsigned short nodeB) {
+  inline void AddDHiDHj(const MatrixType& val, unsigned short nodeA, unsigned short nodeB) {
     unsigned short iDim, jDim;
     for (iDim = 0; iDim < nDim; iDim++) {
       for (jDim = 0; jDim < nDim; jDim++) {
-        DHiDHj[nodeA][nodeB][iDim][jDim] += val[iDim][jDim];
+        dHiDHj[nodeA][nodeB][iDim][jDim] += val[iDim][jDim];
       }
     }
   }
@@ -519,11 +517,11 @@ class CElement {
    * \param[in] val - value of the term that will contribute.
    */
   template <class MatrixType>
-  inline void Add_DHiDHj_T(const MatrixType& val, unsigned short nodeA, unsigned short nodeB) {
+  inline void AddDHiDHjT(const MatrixType& val, unsigned short nodeA, unsigned short nodeB) {
     unsigned short iDim, jDim;
     for (iDim = 0; iDim < nDim; iDim++) {
       for (jDim = 0; jDim < nDim; jDim++) {
-        DHiDHj[nodeA][nodeB][iDim][jDim] += val[jDim][iDim];
+        dHiDHj[nodeA][nodeB][iDim][jDim] += val[jDim][iDim];
       }
     }
   }
@@ -534,7 +532,7 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \param[out] val - value of the scalar product of ansatz function.
    */
-  inline su2double Get_HiHj(unsigned short nodeA, unsigned short nodeB) { return HiHj[nodeA][nodeB]; }
+  inline su2double GetHiHj(unsigned short nodeA, unsigned short nodeB) { return hiHj[nodeA][nodeB]; }
 
   /*!
    * \brief Get the scalar product of the gradients of shape functions to the tangent matrix.
@@ -542,7 +540,7 @@ class CElement {
    * \param[in] nodeB - index of Node b.
    * \return val - value of the scalar product of gradients of ansatz function.
    */
-  inline su2activematrix& Get_DHiDHj(unsigned short nodeA, unsigned short nodeB) { return DHiDHj[nodeA][nodeB]; }
+  inline su2activematrix& GetDHiDHj(unsigned short nodeA, unsigned short nodeB) { return dHiDHj[nodeA][nodeB]; }
 };
 
 /*!
@@ -554,40 +552,40 @@ class CElement {
 template <unsigned short NGAUSS, unsigned short NNODE, unsigned short NDIM>
 class CElementWithKnownSizes : public CElement {
  private:
-  FORCEINLINE static su2double JacobianAdjoint(const su2double Jacobian[][1], su2double ad[][1]) {
-    /*--- Adjoint to Jacobian, we put 1.0 here so that ad/detJac is the inverse later ---*/
+  FORCEINLINE static su2double JacobianAdjoint(const su2double jacobian[][1], su2double ad[][1]) {
+    /*--- Adjoint to jacobian, we put 1.0 here so that ad/detJac is the inverse later ---*/
     ad[0][0] = 1.0;
-    /*--- Determinant of Jacobian ---*/
-    return Jacobian[0][0];
+    /*--- Determinant of jacobian ---*/
+    return jacobian[0][0];
   }
 
-  FORCEINLINE static su2double JacobianAdjoint(const su2double Jacobian[][2], su2double ad[][2]) {
-    ad[0][0] = Jacobian[1][1];
-    ad[0][1] = -Jacobian[0][1];
-    ad[1][0] = -Jacobian[1][0];
-    ad[1][1] = Jacobian[0][0];
-    /*--- Determinant of Jacobian ---*/
+  FORCEINLINE static su2double JacobianAdjoint(const su2double jacobian[][2], su2double ad[][2]) {
+    ad[0][0] = jacobian[1][1];
+    ad[0][1] = -jacobian[0][1];
+    ad[1][0] = -jacobian[1][0];
+    ad[1][1] = jacobian[0][0];
+    /*--- Determinant of jacobian ---*/
     return ad[0][0] * ad[1][1] - ad[0][1] * ad[1][0];
   }
 
-  FORCEINLINE static su2double JacobianAdjoint(const su2double Jacobian[][3], su2double ad[][3]) {
-    ad[0][0] = Jacobian[1][1] * Jacobian[2][2] - Jacobian[1][2] * Jacobian[2][1];
-    ad[0][1] = Jacobian[0][2] * Jacobian[2][1] - Jacobian[0][1] * Jacobian[2][2];
-    ad[0][2] = Jacobian[0][1] * Jacobian[1][2] - Jacobian[0][2] * Jacobian[1][1];
-    ad[1][0] = Jacobian[1][2] * Jacobian[2][0] - Jacobian[1][0] * Jacobian[2][2];
-    ad[1][1] = Jacobian[0][0] * Jacobian[2][2] - Jacobian[0][2] * Jacobian[2][0];
-    ad[1][2] = Jacobian[0][2] * Jacobian[1][0] - Jacobian[0][0] * Jacobian[1][2];
-    ad[2][0] = Jacobian[1][0] * Jacobian[2][1] - Jacobian[1][1] * Jacobian[2][0];
-    ad[2][1] = Jacobian[0][1] * Jacobian[2][0] - Jacobian[0][0] * Jacobian[2][1];
-    ad[2][2] = Jacobian[0][0] * Jacobian[1][1] - Jacobian[0][1] * Jacobian[1][0];
-    /*--- Determinant of Jacobian ---*/
-    return Jacobian[0][0] * ad[0][0] + Jacobian[0][1] * ad[1][0] + Jacobian[0][2] * ad[2][0];
+  FORCEINLINE static su2double JacobianAdjoint(const su2double jacobian[][3], su2double ad[][3]) {
+    ad[0][0] = jacobian[1][1] * jacobian[2][2] - jacobian[1][2] * jacobian[2][1];
+    ad[0][1] = jacobian[0][2] * jacobian[2][1] - jacobian[0][1] * jacobian[2][2];
+    ad[0][2] = jacobian[0][1] * jacobian[1][2] - jacobian[0][2] * jacobian[1][1];
+    ad[1][0] = jacobian[1][2] * jacobian[2][0] - jacobian[1][0] * jacobian[2][2];
+    ad[1][1] = jacobian[0][0] * jacobian[2][2] - jacobian[0][2] * jacobian[2][0];
+    ad[1][2] = jacobian[0][2] * jacobian[1][0] - jacobian[0][0] * jacobian[1][2];
+    ad[2][0] = jacobian[1][0] * jacobian[2][1] - jacobian[1][1] * jacobian[2][0];
+    ad[2][1] = jacobian[0][1] * jacobian[2][0] - jacobian[0][0] * jacobian[2][1];
+    ad[2][2] = jacobian[0][0] * jacobian[1][1] - jacobian[0][1] * jacobian[1][0];
+    /*--- Determinant of jacobian ---*/
+    return jacobian[0][0] * ad[0][0] + jacobian[0][1] * ad[1][0] + jacobian[0][2] * ad[2][0];
   }
 
  protected:
   static_assert(NDIM == 1 || NDIM == 2 || NDIM == 3, "ComputeGrad_impl expects 1D, 2D or 3D");
 
-  su2double GaussCoord[NGAUSS][NDIM];   /*!< \brief Coordinates of the integration points. */
+  su2double gaussCoord[NGAUSS][NDIM];   /*!< \brief Coordinates of the integration points. */
   su2double dNiXj[NGAUSS][NNODE][NDIM]; /*!< \brief Shape function derivatives evaluated at the Gauss points. */
 
   /*!
@@ -602,152 +600,152 @@ class CElementWithKnownSizes : public CElement {
    * \param[in] FRAME - template, REFERENCE or CURRENT coordinates.
    */
   template <FrameType FRAME>
-  void ComputeGrad_impl(void) {
-    su2double Jacobian[NDIM][NDIM], ad[NDIM][NDIM];
+  void ComputeGradImpl(void) {
+    su2double jacobian[NDIM][NDIM], ad[NDIM][NDIM];
     unsigned short iNode, iDim, jDim, iGauss;
 
     /*--- Select the appropriate source for the nodal coordinates depending on the frame requested
           for the gradient computation, REFERENCE (undeformed) or CURRENT (deformed) ---*/
-    const su2activematrix& Coord = (FRAME == REFERENCE) ? RefCoord : CurrentCoord;
+    const su2activematrix& coord = (FRAME == REFERENCE) ? refCoord : currentCoord;
 
     for (iGauss = 0; iGauss < NGAUSS; iGauss++) {
-      /*--- Jacobian transformation ---*/
+      /*--- jacobian transformation ---*/
       /*--- This does dX/dXi transpose ---*/
 
       for (iDim = 0; iDim < NDIM; iDim++)
-        for (jDim = 0; jDim < NDIM; jDim++) Jacobian[iDim][jDim] = 0.0;
+        for (jDim = 0; jDim < NDIM; jDim++) jacobian[iDim][jDim] = 0.0;
 
       for (iNode = 0; iNode < NNODE; iNode++)
         for (iDim = 0; iDim < NDIM; iDim++)
-          for (jDim = 0; jDim < NDIM; jDim++) Jacobian[iDim][jDim] += Coord(iNode, jDim) * dNiXj[iGauss][iNode][iDim];
+          for (jDim = 0; jDim < NDIM; jDim++) jacobian[iDim][jDim] += coord(iNode, jDim) * dNiXj[iGauss][iNode][iDim];
 
       if (NDIM == 1) {
-        /*--- Obviously the Jacobian is the slope of the line ---*/
-        Jacobian[0][0] = (Coord[1][0] - Coord[0][0]);
+        /*--- Obviously the jacobian is the slope of the line ---*/
+        jacobian[0][0] = (coord[1][0] - coord[0][0]);
       }
 
-      /*--- Adjoint to the Jacobian and determinant ---*/
+      /*--- Adjoint to the jacobian and determinant ---*/
 
-      auto detJac = JacobianAdjoint(Jacobian, ad);
+      auto detJac = JacobianAdjoint(jacobian, ad);
 
       if (FRAME == REFERENCE)
-        GaussPoint[iGauss].SetJ_X(detJac);
+        gaussPoint[iGauss].SetJacRef(detJac);
       else
-        GaussPoint[iGauss].SetJ_x(detJac);
+        gaussPoint[iGauss].SetJacCur(detJac);
 
-      /*--- Jacobian inverse (it was already computed as transpose) ---*/
+      /*--- jacobian inverse (it was already computed as transpose) ---*/
 
       for (iDim = 0; iDim < NDIM; iDim++)
-        for (jDim = 0; jDim < NDIM; jDim++) Jacobian[iDim][jDim] = ad[iDim][jDim] / detJac;
+        for (jDim = 0; jDim < NDIM; jDim++) jacobian[iDim][jDim] = ad[iDim][jDim] / detJac;
 
       /*--- Derivatives with respect to global coordinates ---*/
 
       for (iNode = 0; iNode < NNODE; iNode++) {
         for (iDim = 0; iDim < NDIM; iDim++) {
-          su2double GradNi_Xj = 0.0;
-          for (jDim = 0; jDim < NDIM; jDim++) GradNi_Xj += Jacobian[iDim][jDim] * dNiXj[iGauss][iNode][jDim];
+          su2double gradNiRef = 0.0;
+          for (jDim = 0; jDim < NDIM; jDim++) gradNiRef += jacobian[iDim][jDim] * dNiXj[iGauss][iNode][jDim];
 
           if (FRAME == REFERENCE)
-            GaussPoint[iGauss].SetGradNi_Xj(GradNi_Xj, iDim, iNode);
+            gaussPoint[iGauss].SetGradNiRef(gradNiRef, iDim, iNode);
           else
-            GaussPoint[iGauss].SetGradNi_xj(GradNi_Xj, iDim, iNode);
+            gaussPoint[iGauss].SetGradNiCur(gradNiRef, iDim, iNode);
         }
       }
     }
   }
 
   template <FrameType FRAME>
-  void ComputeGrad_impl_surf_embedded() {
+  void ComputeGradImplSurfEmbedded() {
     /*--- Select the appropriate source for the nodal coordinates depending on the frame requested
           for the gradient computation, REFERENCE (undeformed) or CURRENT (deformed) ---*/
-    const su2activematrix& Coord = (FRAME == REFERENCE) ? RefCoord : CurrentCoord;
+    const su2activematrix& coord = (FRAME == REFERENCE) ? refCoord : currentCoord;
 
     if (NDIM == 1) {
       unsigned short iNode, iDim, iGauss;
-      su2double Jacobian[2];
-      su2double val_grad;
+      su2double jacobian[2];
+      su2double valGrad;
 
-      Jacobian[0] = (Coord[1][0] - Coord[0][0]);
-      Jacobian[1] = (Coord[1][1] - Coord[0][1]);
-      const su2double JTJ = Jacobian[0] * Jacobian[0] + Jacobian[1] * Jacobian[1];
-      const su2double volJacobian = sqrt(JTJ);
+      jacobian[0] = (coord[1][0] - coord[0][0]);
+      jacobian[1] = (coord[1][1] - coord[0][1]);
+      const su2double jtj = jacobian[0] * jacobian[0] + jacobian[1] * jacobian[1];
+      const su2double volJacobian = sqrt(jtj);
 
       for (iGauss = 0; iGauss < NGAUSS; iGauss++) {
-        GaussPoint[iGauss].SetJ_X(volJacobian);
+        gaussPoint[iGauss].SetJacRef(volJacobian);
 
         for (iNode = 0; iNode < NNODE; iNode++) {
           for (iDim = 0; iDim < NDIM + 1; iDim++) {
-            val_grad = Jacobian[iDim] * dNiXj[iGauss][iNode][0] / JTJ;
-            GaussPoint[iGauss].SetGradNi_Xj(val_grad, iDim, iNode);
+            valGrad = jacobian[iDim] * dNiXj[iGauss][iNode][0] / jtj;
+            gaussPoint[iGauss].SetGradNiRef(valGrad, iDim, iNode);
           }
         }
       }
 
     } else if (NDIM == 2) {
-      su2double Jacobian[NDIM + 1][NDIM], JTJ[NDIM][NDIM];
+      su2double jacobian[NDIM + 1][NDIM], jtj[NDIM][NDIM];
       su2double volJacobian;
       unsigned short iShape, iDim, jDim, jVertex, kDim, iGauss;
 
       for (iGauss = 0; iGauss < NGAUSS; iGauss++) {
-        /*--- Jacobian transformation ---*/
+        /*--- jacobian transformation ---*/
         /*--- This does dX/dXi transpose ---*/
         if (NNODE == 3) {
           for (iDim = 0; iDim < NDIM + 1; iDim++) {
             for (jVertex = 0; jVertex < NDIM; jVertex++) {
-              Jacobian[iDim][jVertex] = Coord[jVertex + 1][iDim] - Coord[0][iDim];
+              jacobian[iDim][jVertex] = coord[jVertex + 1][iDim] - coord[0][iDim];
             }
           }
         }
         if (NNODE == 4) {
           for (iDim = 0; iDim < NDIM + 1; iDim++) {
-            Jacobian[iDim][0] = (Coord[1][iDim] - Coord[0][iDim]) / 2;
-            Jacobian[iDim][1] = (Coord[3][iDim] - Coord[0][iDim]) / 2;
+            jacobian[iDim][0] = (coord[1][iDim] - coord[0][iDim]) / 2;
+            jacobian[iDim][1] = (coord[3][iDim] - coord[0][iDim]) / 2;
           }
         }
 
         for (iDim = 0; iDim < NDIM; iDim++) {
           for (jDim = 0; jDim < NDIM; jDim++) {
-            JTJ[iDim][jDim] = 0.0;
+            jtj[iDim][jDim] = 0.0;
             for (kDim = 0; kDim < NDIM + 1; kDim++) {
-              JTJ[iDim][jDim] += Jacobian[kDim][iDim] * Jacobian[kDim][jDim];
+              jtj[iDim][jDim] += jacobian[kDim][iDim] * jacobian[kDim][jDim];
             }
           }
         }
 
-        /*--- matrix volume of Jacobian ---*/
-        const su2double detJacobian = JTJ[0][0] * JTJ[1][1] - JTJ[0][1] * JTJ[1][0];
+        /*--- matrix volume of jacobian ---*/
+        const su2double detJacobian = jtj[0][0] * jtj[1][1] - jtj[0][1] * jtj[1][0];
 
         volJacobian = sqrt(detJacobian);
 
-        GaussPoint[iGauss].SetJ_X(volJacobian);
+        gaussPoint[iGauss].SetJacRef(volJacobian);
 
         /*--- Derivatives with respect to global coordinates ---*/
 
-        su2double JTJinv[2][2];
-        JTJinv[0][0] = JTJ[1][1] / detJacobian;
-        JTJinv[1][1] = JTJ[0][0] / detJacobian;
-        JTJinv[0][1] = -JTJ[0][1] / detJacobian;
-        JTJinv[1][0] = -JTJ[1][0] / detJacobian;
+        su2double jtJinv[2][2];
+        jtJinv[0][0] = jtj[1][1] / detJacobian;
+        jtJinv[1][1] = jtj[0][0] / detJacobian;
+        jtJinv[0][1] = -jtj[0][1] / detJacobian;
+        jtJinv[1][0] = -jtj[1][0] / detJacobian;
 
-        su2double Jdagger[2][3];
+        su2double jdagger[2][3];
 
         for (iDim = 0; iDim < NDIM; iDim++) {
           for (jDim = 0; jDim < NDIM + 1; jDim++) {
-            Jdagger[iDim][jDim] = 0.0;
+            jdagger[iDim][jDim] = 0.0;
             for (kDim = 0; kDim < NDIM; kDim++) {
-              Jdagger[iDim][jDim] += JTJinv[iDim][kDim] * Jacobian[jDim][kDim];
+              jdagger[iDim][jDim] += jtJinv[iDim][kDim] * jacobian[jDim][kDim];
             }
           }
         }
 
-        su2double GradOut[NDIM + 1];
+        su2double gradOut[NDIM + 1];
         for (iShape = 0; iShape < NNODE; iShape++) {
           for (iDim = 0; iDim < NDIM + 1; iDim++) {
-            GradOut[iDim] = 0.0;
+            gradOut[iDim] = 0.0;
             for (jDim = 0; jDim < NDIM; jDim++) {
-              GradOut[iDim] += Jdagger[jDim][iDim] * dNiXj[iGauss][iShape][jDim];
+              gradOut[iDim] += jdagger[jDim][iDim] * dNiXj[iGauss][iShape][jDim];
             }
-            GaussPoint[iGauss].SetGradNi_Xj(GradOut[iDim], iDim, iShape);
+            gaussPoint[iGauss].SetGradNiRef(gradOut[iDim], iDim, iShape);
           }
         }
       }
@@ -758,17 +756,17 @@ class CElementWithKnownSizes : public CElement {
   /*!
    * \brief Set the value of the gradient of the shape functions wrt the reference configuration.
    */
-  void ComputeGrad_Linear(void) final { ComputeGrad_impl<REFERENCE>(); }
+  void ComputeGradLinear(void) final { ComputeGradImpl<REFERENCE>(); }
 
   /*!
    * \brief Set the value of the gradient of the shape functions wrt the current configuration.
    */
-  void ComputeGrad_NonLinear(void) final { ComputeGrad_impl<CURRENT>(); }
+  void ComputeGradNonLinear(void) final { ComputeGradImpl<CURRENT>(); }
 
   /*!
    * \brief Overload needed for deformed 2D elements on a surface in 3D or 1D elements on a 2D curve.
    */
-  void ComputeGrad_SurfaceEmbedded() final { ComputeGrad_impl_surf_embedded<REFERENCE>(); }
+  void ComputeGradSurfaceEmbedded() final { ComputeGradImplSurfEmbedded<REFERENCE>(); }
 };
 
 /*!
@@ -818,25 +816,25 @@ class CQUAD4 final : public CElementWithKnownSizes<4, 4, 2> {
   /*!
    * \brief Shape functions (Ni) evaluated at point Xi,Eta.
    */
-  inline static void ShapeFunctions(const su2double& Xi, const su2double& Eta, su2double* Ni) {
-    Ni[0] = 0.25 * (1.0 - Xi) * (1.0 - Eta);
-    Ni[1] = 0.25 * (1.0 + Xi) * (1.0 - Eta);
-    Ni[2] = 0.25 * (1.0 + Xi) * (1.0 + Eta);
-    Ni[3] = 0.25 * (1.0 - Xi) * (1.0 + Eta);
+  inline static void ShapeFunctions(const su2double& xi, const su2double& eta, su2double* ni) {
+    ni[0] = 0.25 * (1.0 - xi) * (1.0 - eta);
+    ni[1] = 0.25 * (1.0 + xi) * (1.0 - eta);
+    ni[2] = 0.25 * (1.0 + xi) * (1.0 + eta);
+    ni[3] = 0.25 * (1.0 - xi) * (1.0 + eta);
   }
 
   /*!
    * \brief Shape function Jacobian (dNi) evaluated at point Xi,Eta.
    */
-  inline static void ShapeFunctionJacobian(const su2double& Xi, const su2double& Eta, su2double dNi[][2]) {
-    dNi[0][0] = -0.25 * (1.0 - Eta);
-    dNi[0][1] = -0.25 * (1.0 - Xi);
-    dNi[1][0] = 0.25 * (1.0 - Eta);
-    dNi[1][1] = -0.25 * (1.0 + Xi);
-    dNi[2][0] = 0.25 * (1.0 + Eta);
-    dNi[2][1] = 0.25 * (1.0 + Xi);
-    dNi[3][0] = -0.25 * (1.0 + Eta);
-    dNi[3][1] = 0.25 * (1.0 - Xi);
+  inline static void ShapeFunctionJacobian(const su2double& xi, const su2double& eta, su2double dNi[][2]) {
+    dNi[0][0] = -0.25 * (1.0 - eta);
+    dNi[0][1] = -0.25 * (1.0 - xi);
+    dNi[1][0] = 0.25 * (1.0 - eta);
+    dNi[1][1] = -0.25 * (1.0 + xi);
+    dNi[2][0] = 0.25 * (1.0 + eta);
+    dNi[2][1] = 0.25 * (1.0 + xi);
+    dNi[3][0] = -0.25 * (1.0 + eta);
+    dNi[3][1] = 0.25 * (1.0 - xi);
   }
 
   /*!

@@ -46,15 +46,15 @@ class CCGNSMeshReaderFEM final : public CCGNSMeshReaderBase {
 
   /*!
    * \brief Reads the connectivity range from a CGNS section and convert it to the internal format.
-   * \param[in]    val_section    - CGNS section index.
-   * \param[in]    val_firstIndex - Global index of the first element to be stored on this rank.
-   * \param[in]    val_lastIndex  - Global index of the last element (not included) to be stored on this rank.
+   * \param[in]    section    - CGNS section index.
+   * \param[in]    firstIndex - Global index of the first element to be stored on this rank.
+   * \param[in]    lastIndex  - Global index of the last element (not included) to be stored on this rank.
    * \param[inout] elemCount      - Counter, which keeps track how many global elements are stored.
    * \param[inout] localElemCount - Counter, which keeps track how many local elements are stored.
    * \param[inout] localConn      - Vector where the connectivity must be stored.
    */
-  void ReadCGNSConnectivityRangeSection(const int val_section, const unsigned long val_firstIndex,
-                                        const unsigned long val_lastIndex, unsigned long& elemCount,
+  void ReadCGNSConnectivityRangeSection(const int section, const unsigned long firstIndex,
+                                        const unsigned long lastIndex, unsigned long& elemCount,
                                         unsigned long& localElemCount, vector<unsigned long>& localConn);
 
   /*!
@@ -70,12 +70,12 @@ class CCGNSMeshReaderFEM final : public CCGNSMeshReaderBase {
 
   /*!
    * \brief Reads the connectivity from a CGNS surface section and select the relevant faces.
-   * \param[in]  val_section    - CGNS section index.
+   * \param[in]  section    - CGNS section index.
    * \param[in]  localFaces     - The faces of the locally stored volume elements.
    * \param[out] nSurfElem      - Number of local surface elements stored for this surface section.
    * \param[out] surfConn       - Vector to store the connectivity of the surface elements to be stored.
    */
-  void ReadCGNSSurfaceSection(const int val_section, const vector<CFaceOfElement>& localFaces, unsigned long& nSurfElem,
+  void ReadCGNSSurfaceSection(const int section, const vector<CFaceOfElement>& localFaces, unsigned long& nSurfElem,
                               vector<unsigned long>& surfConn);
 #endif
 
@@ -83,7 +83,7 @@ class CCGNSMeshReaderFEM final : public CCGNSMeshReaderBase {
   /*!
    * \brief Constructor of the CCGNSMeshReaderFEM class.
    */
-  CCGNSMeshReaderFEM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CCGNSMeshReaderFEM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CCGNSMeshReaderFEM class.

@@ -56,9 +56,9 @@ void ReadVectorToGeometry(const CGeometry* geometry, CSysVector<Scalar>& vector)
 }
 } // namespace CGradientSmoothingSolverDetails
 
-CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(LINEAR_SOLVER_MODE::GRADIENT_MODE) {
+CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry *geometry, CConfig *config) : CFEASolverBase(LinearSolverMode::GRADIENT_MODE) {
   SU2_ZONE_SCOPED
-  unsigned int marker_count = 0;
+  unsigned int markerCount = 0;
   unsigned long iPoint;
 
   /*--- This solver does not perform recording operations --*/
@@ -72,62 +72,62 @@ CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry *geometry, CConfig 
 
   /*--- Initialize the element container and assign the kind of each element ---*/
 
-  element_container = new CElement** [MAX_TERMS]();
+  elementContainer = new CElement** [MAX_TERMS]();
   for (unsigned int iTerm = 0; iTerm < MAX_TERMS; iTerm++)
-    element_container[iTerm] = new CElement* [MAX_FE_KINDS]();
+    elementContainer[iTerm] = new CElement* [MAX_FE_KINDS]();
 
   for (unsigned int iKind = 0; iKind < MAX_FE_KINDS; iKind++) {
-    element_container[GRAD_TERM][iKind] = nullptr;
+    elementContainer[GRAD_TERM][iKind] = nullptr;
   }
 
   if (nDim == 2) {
-    element_container[GRAD_TERM][EL_TRIA] = new CTRIA1();
-    element_container[GRAD_TERM][EL_QUAD] = new CQUAD4();
-    element_container[GRAD_TERM][EL_TRIA2] = new CTRIA3();
+    elementContainer[GRAD_TERM][EL_TRIA] = new CTRIA1();
+    elementContainer[GRAD_TERM][EL_QUAD] = new CQUAD4();
+    elementContainer[GRAD_TERM][EL_TRIA2] = new CTRIA3();
   }
   else if (nDim == 3) {
-    element_container[GRAD_TERM][EL_TETRA] = new CTETRA1();
-    element_container[GRAD_TERM][EL_HEXA]  = new CHEXA8();
-    element_container[GRAD_TERM][EL_PYRAM] = new CPYRAM5();
-    element_container[GRAD_TERM][EL_PRISM] = new CPRISM6();
-    element_container[GRAD_TERM][EL_TETRA2] = new CTETRA4();
-    element_container[GRAD_TERM][EL_PYRAM2] = new CPYRAM6();
+    elementContainer[GRAD_TERM][EL_TETRA] = new CTETRA1();
+    elementContainer[GRAD_TERM][EL_HEXA]  = new CHEXA8();
+    elementContainer[GRAD_TERM][EL_PYRAM] = new CPYRAM5();
+    elementContainer[GRAD_TERM][EL_PRISM] = new CPRISM6();
+    elementContainer[GRAD_TERM][EL_TETRA2] = new CTETRA4();
+    elementContainer[GRAD_TERM][EL_PYRAM2] = new CPYRAM6();
   }
 
   /*--- For operations on surfaces we initialize the structures for nDim-1 ---*/
   if (config->GetSmoothOnSurface()) {
     if (nDim == 2) {
-      element_container[GRAD_TERM][EL_LINE] = new CLINE();
+      elementContainer[GRAD_TERM][EL_LINE] = new CLINE();
     }
     else if (nDim == 3) {
-      element_container[GRAD_TERM][EL_TRIA] = new CTRIA1();
-      element_container[GRAD_TERM][EL_QUAD] = new CQUAD4();
-      element_container[GRAD_TERM][EL_TRIA2] = new CTRIA3();
+      elementContainer[GRAD_TERM][EL_TRIA] = new CTRIA1();
+      elementContainer[GRAD_TERM][EL_QUAD] = new CQUAD4();
+      elementContainer[GRAD_TERM][EL_TRIA2] = new CTRIA3();
     }
   }
 
   /*--- initializations for linear equation systems ---*/
-  std::optional<unsigned short> override_prec =
-    config->GetSmoothGradient() ? std::optional<unsigned short>{config->GetKind_Grad_Linear_Solver_Prec()} : std::nullopt;
+  std::optional<unsigned short> overridePrec =
+    config->GetSmoothGradient() ? std::optional<unsigned short>{config->GetKindGradLinearSolverPrec()} : std::nullopt;
   if ( !config->GetSmoothOnSurface() ) {
     nVar = config->GetSmoothSepDim() ? 1 : nDim;
-    LinSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
-    LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
-    Jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, false, geometry, config, false, false, override_prec);
+    linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
+    linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+    jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, false, geometry, config, false, false, overridePrec);
   } else {
-    if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::PARAM_LEVEL_COMPLETE) {
-      Jacobian.Initialize(nPoint, nPointDomain, nDim, nDim, false, geometry, config, false, false, override_prec);
+    if (config->GetSobMode() == EnumSobolevModus::PARAM_LEVEL_COMPLETE) {
+      jacobian.Initialize(nPoint, nPointDomain, nDim, nDim, false, geometry, config, false, false, overridePrec);
     } else {
-      LinSysSol.Initialize(nPoint, nPointDomain, 1, 0.0);
-      LinSysRes.Initialize(nPoint, nPointDomain, 1, 0.0);
-      Jacobian.Initialize(nPoint, nPointDomain, 1, 1, false, geometry, config, false, false, override_prec);
+      linSysSol.Initialize(nPoint, nPointDomain, 1, 0.0);
+      linSysRes.Initialize(nPoint, nPointDomain, 1, 0.0);
+      jacobian.Initialize(nPoint, nPointDomain, 1, 1, false, geometry, config, false, false, overridePrec);
     }
     visited.resize(geometry->GetnPoint(), false);
   }
 
   /*--- vectors needed for projection when working on the complete system ---*/
-  if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::PARAM_LEVEL_COMPLETE ||
-      config->GetSobMode() == ENUM_SOBOLEV_MODUS::ONLY_GRAD || config->GetSobMode() == ENUM_SOBOLEV_MODUS::MESH_LEVEL) {
+  if (config->GetSobMode() == EnumSobolevModus::PARAM_LEVEL_COMPLETE ||
+      config->GetSobMode() == EnumSobolevModus::ONLY_GRAD || config->GetSobMode() == EnumSobolevModus::MESH_LEVEL) {
     activeCoord.Initialize(nPoint, nPointDomain, nDim, 0.0);
     helperVecIn.Initialize(nPoint, nPointDomain, nDim, 0.0);
     helperVecOut.Initialize(nPoint, nPointDomain, nDim, 0.0);
@@ -143,27 +143,27 @@ CGradientSmoothingSolver::CGradientSmoothingSolver(CGeometry *geometry, CConfig 
 
     /*--- check which points are in more than one physical boundary ---*/
     for (iPoint = 0; iPoint < nPoint; iPoint++) {
-      for (unsigned int iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-        if (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE) {
+      for (unsigned int iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+        if (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) {
           long iVertex = geometry->nodes->GetVertex(iPoint, iMarker);
           if (iVertex >= 0) {
-            marker_count++;
+            markerCount++;
           }
         }
       }
-      if (marker_count>=2) {
+      if (markerCount>=2) {
         nodes->MarkAsBoundaryPoint(iPoint);
       }
-      marker_count = 0;
+      markerCount = 0;
     }
   }
   nodes->AllocateBoundaryVariables();
 
   /*--- vector for the parameter gradient ---*/
-  deltaP.resize(config->GetnDV_Total(), 0.0);
+  deltaP.resize(config->GetnDVTotal(), 0.0);
 
   /*--- set the solver name for output purposes ---*/
-  SolverName = "SOBOLEV";
+  solverName = "SOBOLEV";
 }
 
 CGradientSmoothingSolver::~CGradientSmoothingSolver() {
@@ -180,9 +180,9 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingVolume(CGeometry* geometry,
   unsigned int iDim = 0;
 
   /*--- Set vector and sparse matrix to 0 ---*/
-  LinSysSol.SetValZero();
-  LinSysRes.SetValZero();
-  Jacobian.SetValZero();
+  linSysSol.SetValZero();
+  linSysRes.SetValZero();
+  jacobian.SetValZero();
 
   /*--- Compute the stiffness matrix for the smoothing operator. ---*/
   Compute_StiffMatrix(geometry, numerics, config);
@@ -193,24 +193,24 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingVolume(CGeometry* geometry,
 
       SetCurrentDim(iDim);
 
-      Compute_Residual(geometry, config);
+      ComputeResidual(geometry, config);
 
-      Impose_BC(geometry, config);
+      ImposeBC(geometry, config);
 
-      Solve_Linear_System(geometry, config);
+      SolveLinearSystem(geometry, config);
 
       WriteSensitivity(geometry, config);
 
-      LinSysSol.SetValZero();
-      LinSysRes.SetValZero();
+      linSysSol.SetValZero();
+      linSysRes.SetValZero();
     }
 
   } else {
-    Compute_Residual(geometry, config);
+    ComputeResidual(geometry, config);
 
-    Impose_BC(geometry, config);
+    ImposeBC(geometry, config);
 
-    Solve_Linear_System(geometry, config);
+    SolveLinearSystem(geometry, config);
 
     WriteSensitivity(geometry, config);
   }
@@ -220,40 +220,40 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingSurface(CGeometry* geometry
                                                              const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Set vector and sparse matrix to 0 ---*/
-  LinSysSol.SetValZero();
-  LinSysRes.SetValZero();
-  Jacobian.SetValZero();
+  linSysSol.SetValZero();
+  linSysRes.SetValZero();
+  jacobian.SetValZero();
   std::fill(visited.begin(), visited.end(), false);
 
   /*--- Loop over all DV markers to compute the stiffness matrix for the smoothing operator. ---*/
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_DV(iMarker) == YES) {
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllDV(iMarker) == YES) {
       /*--- Compute the stiffness matrix for the smoothing operator. ---*/
-      Compute_Surface_StiffMatrix(geometry, numerics, config, iMarker);
+      ComputeSurfaceStiffMatrix(geometry, numerics, config, iMarker);
 
-      Compute_Surface_Residual(geometry, config, iMarker);
+      ComputeSurfaceResidual(geometry, config, iMarker);
 
       if (config->GetDirichletSurfaceBound()) {
-        BC_Surface_Dirichlet(geometry, config, iMarker);
+        BCSurfaceDirichlet(geometry, config, iMarker);
       }
     }
   }
 
   /*--- Set the matrix to identity if the current mpi rank holds no part of the DV marker. ---*/
-  Complete_Surface_StiffMatrix(geometry);
+  CompleteSurfaceStiffMatrix(geometry);
 
   /*--- Solve the system and write the result back. ---*/
-  Solve_Linear_System(geometry, config);
+  SolveLinearSystem(geometry, config);
 
   WriteSensitivity(geometry, config);
 }
 
 void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNumerics* numerics,
-                                                        CSurfaceMovement* surface_movement,
-                                                        CVolumetricMovement* grid_movement, CConfig* config,
-                                                        su2double** Gradient) {
+                                                        CSurfaceMovement* surfaceMovement,
+                                                        CVolumetricMovement* gridMovement, CConfig* config,
+                                                        su2double** gradient) {
   SU2_ZONE_SCOPED
-  unsigned nDVtotal=config->GetnDV_Total();
+  unsigned nDVtotal=config->GetnDVTotal();
   unsigned column, row;
   unsigned long iPoint;
   unsigned short iDim;
@@ -262,19 +262,19 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
   hessian.Initialize(nDVtotal);
 
   /*--- Reset the Jacobian to 0 ---*/
-  Jacobian.SetValZero();
+  jacobian.SetValZero();
 
   /*--- Record the parameterization on the AD tape. ---*/
   if (rank == MASTER_NODE)  cout << " calculate the original gradient" << endl;
-  RecordParameterizationJacobian(geometry, surface_movement, activeCoord, config);
+  RecordParameterizationJacobian(geometry, surfaceMovement, activeCoord, config);
 
   /*--- Calculate the original gradient. ---*/
-  CalculateOriginalGradient(geometry, grid_movement, config, Gradient);
+  CalculateOriginalGradient(geometry, gridMovement, config, gradient);
 
   /*--- Compute the full Sobolev Hessian approximation column by column. ---*/
   if (rank == MASTER_NODE)  cout << " computing the system matrix line by line" << endl;
 
-  auto mat_vec = GetStiffnessMatrixVectorProduct<su2mixedfloat>(geometry, numerics, config);
+  auto matVec = GetStiffnessMatrixVectorProduct<su2mixedfloat>(geometry, numerics, config);
 
   for (column=0; column<nDVtotal; column++) {
 
@@ -294,10 +294,10 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
     /*--- Matrix vector product with the Laplace-Beltrami stiffness matrix. ---*/
     if (config->GetSmoothOnSurface()) {
 
-      CSysMatrixComms::Initiate(helperVecIn, geometry, config, MPI_QUANTITIES::SOLUTION_MATRIX);
-      CSysMatrixComms::Complete(helperVecIn, geometry, config, MPI_QUANTITIES::SOLUTION_MATRIX);
+      CSysMatrixComms::Initiate(helperVecIn, geometry, config, MpiQuantities::SOLUTION_MATRIX);
+      CSysMatrixComms::Complete(helperVecIn, geometry, config, MpiQuantities::SOLUTION_MATRIX);
 
-      mat_vec(helperVecIn, helperVecAux);
+      matVec(helperVecIn, helperVecAux);
 
       /*--- Delete entries from halo cells, otherwise we get errors for parallel computations ---*/
       for (iPoint = 0; iPoint < geometry->GetnPointDomain(); iPoint++) {
@@ -310,13 +310,13 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
 
       /*--- Forward evaluation of the mesh deformation ---*/
       CGradientSmoothingSolverDetails::WriteVectorToGeometry<su2mixedfloat>(geometry, helperVecIn);
-      grid_movement->SetVolume_Deformation(geometry, config, false, true, true);
+      gridMovement->SetVolumeDeformation(geometry, config, false, true, true);
       CGradientSmoothingSolverDetails::ReadVectorToGeometry<su2mixedfloat>(geometry, helperVecIn);
 
-      CSysMatrixComms::Initiate(helperVecIn, geometry, config, MPI_QUANTITIES::SOLUTION_MATRIX);
-      CSysMatrixComms::Complete(helperVecIn, geometry, config, MPI_QUANTITIES::SOLUTION_MATRIX);
+      CSysMatrixComms::Initiate(helperVecIn, geometry, config, MpiQuantities::SOLUTION_MATRIX);
+      CSysMatrixComms::Complete(helperVecIn, geometry, config, MpiQuantities::SOLUTION_MATRIX);
 
-      mat_vec(helperVecIn, helperVecAux);
+      matVec(helperVecIn, helperVecAux);
 
       /*--- Only consider values inside the domain for the output of the matrix vector product ---*/
       for (iPoint = 0; iPoint < geometry->GetnPointDomain(); iPoint++) {
@@ -327,7 +327,7 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
 
       /*--- Forward evaluation of the mesh deformation ---*/
       CGradientSmoothingSolverDetails::WriteVectorToGeometry<su2mixedfloat>(geometry, helperVecOut);
-      grid_movement->SetVolume_Deformation(geometry, config, false, true, false);
+      gridMovement->SetVolumeDeformation(geometry, config, false, true, false);
       CGradientSmoothingSolverDetails::ReadVectorToGeometry<su2mixedfloat>(geometry, helperVecOut);
 
     }
@@ -344,21 +344,21 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
   /*--- Output the complete system matrix. ---*/
   if (rank == MASTER_NODE) {
     /*--- For multizone append zone number to filename. ---*/
-    string hess_filename = config->GetObjFunc_Hess_FileName();
-    if (config->GetMultizone_Problem()) {
-      hess_filename = config->GetMultizone_FileName(hess_filename, config->GetiZone(), ".dat");
+    string hessFilename = config->GetObjFuncHessFileName();
+    if (config->GetMultizoneProblem()) {
+      hessFilename = config->GetMultizoneFileName(hessFilename, config->GetiZone(), ".dat");
     }
-    ofstream SysMatrix(hess_filename);
-    SysMatrix.precision(config->GetOutput_Precision());
+    ofstream sysMatrix(hessFilename);
+    sysMatrix.precision(config->GetOutputPrecision());
 
     for (row=0; row<nDVtotal; row++) {
       for (column=0; column<nDVtotal; column++) {
-        SysMatrix << hessian(row,column);
-        if (column!=nDVtotal-1) SysMatrix << ", ";
+        sysMatrix << hessian(row,column);
+        if (column!=nDVtotal-1) sysMatrix << ", ";
       }
-      if (row!=nDVtotal-1) SysMatrix << '\n';
+      if (row!=nDVtotal-1) sysMatrix << '\n';
     }
-    SysMatrix.close();
+    sysMatrix.close();
   }
 
   /*--- Calculate and output the treated gradient. ---*/
@@ -372,55 +372,55 @@ void CGradientSmoothingSolver::ApplyGradientSmoothingDV(CGeometry* geometry, CNu
 void CGradientSmoothingSolver::Compute_StiffMatrix(CGeometry* geometry, CNumerics* numerics, const CConfig* config) {
   SU2_ZONE_SCOPED
   unsigned long iElem, iNode;
-  unsigned int iDim, nNodes = 0, NelNodes, jNode;
+  unsigned int iDim, nNodes = 0, nelNodes, jNode;
   std::array<unsigned long, MAXNNODE_3D> indexNode;
-  su2double val_Coord, HiHj = 0.0;
-  int EL_KIND = 0;
-  su2activematrix DHiDHj, Jacobian_block;
+  su2double valCoord, hiHj = 0.0;
+  int elKind = 0;
+  su2activematrix dHiDHj, jacobianBlock;
 
-  Jacobian_block.resize(nDim, nDim) = su2double(0.0);
+  jacobianBlock.resize(nDim, nDim) = su2double(0.0);
 
   /*--- Loops over all the elements ---*/
 
   for (iElem = 0; iElem < geometry->GetnElem(); iElem++) {
 
-    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTK_Type(), EL_KIND, nNodes);
+    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
     for (iNode = 0; iNode < nNodes; iNode++) {
 
       indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        val_Coord = Get_ValCoord(geometry, indexNode[iNode], iDim);
-        element_container[GRAD_TERM][EL_KIND]->SetRef_Coord(iNode, iDim, val_Coord);
+        valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
+        elementContainer[GRAD_TERM][elKind]->SetRefCoord(iNode, iDim, valCoord);
       }
 
     }
 
     /*--- compute the contributions of the single elements inside the numerics container ---*/
 
-    numerics->Compute_Tangent_Matrix(element_container[GRAD_TERM][EL_KIND], config);
+    numerics->ComputeTangentMatrix(elementContainer[GRAD_TERM][elKind], config);
 
-    NelNodes = element_container[GRAD_TERM][EL_KIND]->GetnNodes();
+    nelNodes = elementContainer[GRAD_TERM][elKind]->GetnNodes();
 
     /*--- for all nodes add the contribution to the system Jacobian ---*/
 
-    for (iNode = 0; iNode < NelNodes; iNode++) {
+    for (iNode = 0; iNode < nelNodes; iNode++) {
 
-      for (jNode = 0; jNode < NelNodes; jNode++) {
+      for (jNode = 0; jNode < nelNodes; jNode++) {
 
-        DHiDHj = element_container[GRAD_TERM][EL_KIND]->Get_DHiDHj(iNode, jNode);
-        HiHj = element_container[GRAD_TERM][EL_KIND]->Get_HiHj(iNode, jNode);
+        dHiDHj = elementContainer[GRAD_TERM][elKind]->GetDHiDHj(iNode, jNode);
+        hiHj = elementContainer[GRAD_TERM][elKind]->GetHiHj(iNode, jNode);
 
         if (config->GetSmoothSepDim()) {
-          Jacobian_block[0][0] = DHiDHj[GetCurrentDim()][GetCurrentDim()] + HiHj;
-          Jacobian.AddBlock(indexNode[iNode], indexNode[jNode], Jacobian_block);
+          jacobianBlock[0][0] = dHiDHj[GetCurrentDim()][GetCurrentDim()] + hiHj;
+          jacobian.AddBlock(indexNode[iNode], indexNode[jNode], jacobianBlock);
 
         } else {
           for (iDim = 0; iDim < nDim; iDim++) {
-            Jacobian_block[iDim][iDim] = DHiDHj[iDim][iDim] + HiHj;
+            jacobianBlock[iDim][iDim] = dHiDHj[iDim][iDim] + hiHj;
           }
-          Jacobian.AddBlock(indexNode[iNode], indexNode[jNode], Jacobian_block);
+          jacobian.AddBlock(indexNode[iNode], indexNode[jNode], jacobianBlock);
         }
       }
     }
@@ -428,63 +428,63 @@ void CGradientSmoothingSolver::Compute_StiffMatrix(CGeometry* geometry, CNumeric
 
 }
 
-void CGradientSmoothingSolver::Compute_Surface_StiffMatrix(CGeometry* geometry, CNumerics* numerics,
-                                                           const CConfig* config, unsigned long val_marker,
+void CGradientSmoothingSolver::ComputeSurfaceStiffMatrix(CGeometry* geometry, CNumerics* numerics,
+                                                           const CConfig* config, unsigned long marker,
                                                            unsigned int nSurfDim) {
   SU2_ZONE_SCOPED
   unsigned long iElem, iPoint, iVertex, iDim, iSurfDim;
-  unsigned int iNode, jNode, nNodes = 0, NelNodes;
+  unsigned int iNode, jNode, nNodes = 0, nelNodes;
   std::array<unsigned long, MAXNNODE_2D> indexNode;
   std::array<unsigned long, MAXNNODE_2D> indexVertex;
-  int EL_KIND = 0;
-  su2double val_Coord, HiHj = 0.0;
-  su2activematrix DHiDHj, Jacobian_block;
+  int elKind = 0;
+  su2double valCoord, hiHj = 0.0;
+  su2activematrix dHiDHj, jacobianBlock;
 
-  Jacobian_block.resize(nDim, nDim) = su2double(0.0);
+  jacobianBlock.resize(nDim, nDim) = su2double(0.0);
 
   /*--- Loops over all the elements ---*/
-  for (iElem = 0; iElem < geometry->GetnElem_Bound(val_marker); iElem++) {
+  for (iElem = 0; iElem < geometry->GetnElemBound(marker); iElem++) {
 
     /*--- Identify the kind of boundary element ---*/
-    GetElemKindAndNumNodes(geometry->bound[val_marker][iElem]->GetVTK_Type(), EL_KIND, nNodes);
+    GetElemKindAndNumNodes(geometry->bound[marker][iElem]->GetVTKType(), elKind, nNodes);
 
     /*--- Retrieve the boundary reference and current coordinates ---*/
 
     for (iNode = 0; iNode < nNodes; iNode++) {
-      indexNode[iNode] = geometry->bound[val_marker][iElem]->GetNode(iNode);
+      indexNode[iNode] = geometry->bound[marker][iElem]->GetNode(iNode);
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        val_Coord = Get_ValCoord(geometry, indexNode[iNode], iDim);
-        element_container[GRAD_TERM][EL_KIND]->SetRef_Coord(iNode, iDim, val_Coord);
+        valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
+        elementContainer[GRAD_TERM][elKind]->SetRefCoord(iNode, iDim, valCoord);
       }
     }
 
     /*--- We need the indices of the vertices, which are "Dual Grid Info" ---*/
-    for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-      iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
+      iPoint = geometry->vertex[marker][iVertex]->GetNode();
       for (iNode = 0; iNode < nNodes; iNode++) {
         if (iPoint == indexNode[iNode]) indexVertex[iNode] = iVertex;
       }
     }
 
     /*--- compute the contributions of the single elements inside the numerics container ---*/
-    numerics->Compute_Tangent_Matrix(element_container[GRAD_TERM][EL_KIND], config);
+    numerics->ComputeTangentMatrix(elementContainer[GRAD_TERM][elKind], config);
 
-    NelNodes = element_container[GRAD_TERM][EL_KIND]->GetnNodes();
+    nelNodes = elementContainer[GRAD_TERM][elKind]->GetnNodes();
 
     /*--- for all nodes add the contribution to the system Jacobian ---*/
 
-    for (iNode = 0; iNode < NelNodes; iNode++) {
-      for (jNode = 0; jNode < NelNodes; jNode++) {
+    for (iNode = 0; iNode < nelNodes; iNode++) {
+      for (jNode = 0; jNode < nelNodes; jNode++) {
 
-        DHiDHj = element_container[GRAD_TERM][EL_KIND]->Get_DHiDHj(iNode, jNode);
-        HiHj = element_container[GRAD_TERM][EL_KIND]->Get_HiHj(iNode, jNode);
+        dHiDHj = elementContainer[GRAD_TERM][elKind]->GetDHiDHj(iNode, jNode);
+        hiHj = elementContainer[GRAD_TERM][elKind]->GetHiHj(iNode, jNode);
 
         /*--- Get the calculated stiffness blocks for the current element and add them to the block.  ---*/
         for (iSurfDim=0; iSurfDim<nSurfDim; iSurfDim++) {
-          Jacobian_block[iSurfDim][iSurfDim] = DHiDHj[0][0] + HiHj;
+          jacobianBlock[iSurfDim][iSurfDim] = dHiDHj[0][0] + hiHj;
         }
-        Jacobian.AddBlock(indexNode[iNode], indexNode[jNode], Jacobian_block);
+        jacobian.AddBlock(indexNode[iNode], indexNode[jNode], jacobianBlock);
 
         /*--- Store if we set values for a given node already ---*/
         visited[indexNode[iNode]]=true;
@@ -495,33 +495,33 @@ void CGradientSmoothingSolver::Compute_Surface_StiffMatrix(CGeometry* geometry, 
   }
 }
 
-void CGradientSmoothingSolver::Compute_Residual(CGeometry* geometry, const CConfig* config) {
+void CGradientSmoothingSolver::ComputeResidual(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   unsigned long iElem;
   unsigned int iDim, iNode, nNodes = 0;
-  int EL_KIND = 0;
+  int elKind = 0;
   std::array<unsigned long, MAXNNODE_3D> indexNode;
-  std::array<su2double, MAXNDIM> Residual;
-  su2double Weight, Jac_X, val_Coord;
+  std::array<su2double, MAXNDIM> valResidual;
+  su2double weight, jacX, valCoord;
 
   for (iElem = 0; iElem < geometry->GetnElem(); iElem++) {
 
-    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTK_Type(), EL_KIND, nNodes);
+    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
     for (iNode = 0; iNode < nNodes; iNode++) {
 
       indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        val_Coord = Get_ValCoord(geometry, indexNode[iNode], iDim);
-        element_container[GRAD_TERM][EL_KIND]->SetRef_Coord(iNode, iDim, val_Coord);
+        valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
+        elementContainer[GRAD_TERM][elKind]->SetRefCoord(iNode, iDim, valCoord);
       }
 
     }
 
-    element_container[GRAD_TERM][EL_KIND]->ClearElement();       /*--- Restarts the element: avoids adding over previous results in other elements --*/
-    element_container[GRAD_TERM][EL_KIND]->ComputeGrad_Linear();
-    unsigned int nGauss = element_container[GRAD_TERM][EL_KIND]->GetnGaussPoints();
+    elementContainer[GRAD_TERM][elKind]->ClearElement();       /*--- Restarts the element: avoids adding over previous results in other elements --*/
+    elementContainer[GRAD_TERM][elKind]->ComputeGradLinear();
+    unsigned int nGauss = elementContainer[GRAD_TERM][elKind]->GetnGaussPoints();
 
     for (unsigned int iGauss = 0; iGauss < nGauss; iGauss++) {
 
@@ -529,23 +529,23 @@ void CGradientSmoothingSolver::Compute_Residual(CGeometry* geometry, const CConf
         indexNode[iNode] = geometry->elem[iElem]->GetNode(iNode);
       }
 
-      Weight = element_container[GRAD_TERM][EL_KIND]->GetWeight(iGauss);
-      Jac_X = element_container[GRAD_TERM][EL_KIND]->GetJ_X(iGauss);
+      weight = elementContainer[GRAD_TERM][elKind]->GetWeight(iGauss);
+      jacX = elementContainer[GRAD_TERM][elKind]->GetJacRef(iGauss);
 
       for (unsigned int iNode = 0; iNode < nNodes; iNode++) {
         if (config->GetSmoothSepDim()) {
-          Residual[GetCurrentDim()] +=
-              Weight * Jac_X * element_container[GRAD_TERM][EL_KIND]->GetNi(iNode, iGauss) * nodes->GetSensitivity(indexNode[iNode], GetCurrentDim());
-          LinSysRes.AddBlock(indexNode[iNode], &Residual[GetCurrentDim()]);
+          valResidual[GetCurrentDim()] +=
+              weight * jacX * elementContainer[GRAD_TERM][elKind]->GetNi(iNode, iGauss) * nodes->GetSensitivity(indexNode[iNode], GetCurrentDim());
+          linSysRes.AddBlock(indexNode[iNode], &valResidual[GetCurrentDim()]);
         } else {
           for (iDim = 0; iDim < nDim; iDim++) {
-            Residual[iDim] += Weight * Jac_X * element_container[GRAD_TERM][EL_KIND]->GetNi(iNode, iGauss) * nodes->GetSensitivity(indexNode[iNode], iDim);
+            valResidual[iDim] += weight * jacX * elementContainer[GRAD_TERM][elKind]->GetNi(iNode, iGauss) * nodes->GetSensitivity(indexNode[iNode], iDim);
           }
-          LinSysRes.AddBlock(indexNode[iNode], Residual);
+          linSysRes.AddBlock(indexNode[iNode], valResidual);
         }
 
         for (iDim = 0; iDim < nDim; iDim++) {
-          Residual[iDim] = 0;
+          valResidual[iDim] = 0;
         }
 
       }
@@ -553,49 +553,49 @@ void CGradientSmoothingSolver::Compute_Residual(CGeometry* geometry, const CConf
   }
 }
 
-void CGradientSmoothingSolver::Compute_Surface_Residual(CGeometry* geometry, const CConfig* config,
-                                                        unsigned long val_marker) {
+void CGradientSmoothingSolver::ComputeSurfaceResidual(CGeometry* geometry, const CConfig* config,
+                                                        unsigned long marker) {
   SU2_ZONE_SCOPED
   unsigned long iElem, iPoint, iVertex;
   unsigned int iDim, iNode, nNodes = 0;
-  int EL_KIND = 0;
+  int elKind = 0;
   std::array<unsigned long, MAXNNODE_2D> indexNode;
   std::array<unsigned long, MAXNNODE_2D> indexVertex;
 
-  for (iElem = 0; iElem < geometry->GetnElem_Bound(val_marker); iElem++) {
+  for (iElem = 0; iElem < geometry->GetnElemBound(marker); iElem++) {
     /*--- Identify the kind of boundary element ---*/
-    GetElemKindAndNumNodes(geometry->bound[val_marker][iElem]->GetVTK_Type(), EL_KIND, nNodes);
+    GetElemKindAndNumNodes(geometry->bound[marker][iElem]->GetVTKType(), elKind, nNodes);
 
     /*--- Retrieve the boundary reference and current coordinates ---*/
     for (iNode = 0; iNode < nNodes; iNode++) {
-      indexNode[iNode] = geometry->bound[val_marker][iElem]->GetNode(iNode);
+      indexNode[iNode] = geometry->bound[marker][iElem]->GetNode(iNode);
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        const su2double val_Coord = Get_ValCoord(geometry, indexNode[iNode], iDim);
-        element_container[GRAD_TERM][EL_KIND]->SetRef_Coord(iNode, iDim, val_Coord);
+        const su2double valCoord = GetValCoord(geometry, indexNode[iNode], iDim);
+        elementContainer[GRAD_TERM][elKind]->SetRefCoord(iNode, iDim, valCoord);
       }
     }
 
     /*--- We need the indices of the vertices, which are "Dual Grid Info" ---*/
-    for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-      iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
+      iPoint = geometry->vertex[marker][iVertex]->GetNode();
       for (iNode = 0; iNode < nNodes; iNode++) {
         if (iPoint == indexNode[iNode]) indexVertex[iNode] = iVertex;
       }
     }
 
     /*--- Restarts the element: avoids adding over previous results in other elements --*/
-    element_container[GRAD_TERM][EL_KIND]->ClearElement();
-    element_container[GRAD_TERM][EL_KIND]->ComputeGrad_SurfaceEmbedded();
-    unsigned int nGauss = element_container[GRAD_TERM][EL_KIND]->GetnGaussPoints();
+    elementContainer[GRAD_TERM][elKind]->ClearElement();
+    elementContainer[GRAD_TERM][elKind]->ComputeGradSurfaceEmbedded();
+    unsigned int nGauss = elementContainer[GRAD_TERM][elKind]->GetnGaussPoints();
 
     for (unsigned int iGauss = 0; iGauss < nGauss; iGauss++) {
-      const su2double Weight = element_container[GRAD_TERM][EL_KIND]->GetWeight(iGauss);
-      const su2double Jac_X = element_container[GRAD_TERM][EL_KIND]->GetJ_X(iGauss);
+      const su2double weight = elementContainer[GRAD_TERM][elKind]->GetWeight(iGauss);
+      const su2double jacX = elementContainer[GRAD_TERM][elKind]->GetJacRef(iGauss);
 
       for (unsigned int iNode = 0; iNode < nNodes; iNode++) {
         su2double normal[MAXNDIM] = {};
-        geometry->vertex[val_marker][indexVertex[iNode]]->GetNormal(normal);
+        geometry->vertex[marker][indexVertex[iNode]]->GetNormal(normal);
         const su2double norm = GeometryToolbox::Norm(nDim, normal);
         for (iDim = 0; iDim < nDim; iDim++) {
           normal[iDim] = normal[iDim] / norm;
@@ -604,82 +604,82 @@ void CGradientSmoothingSolver::Compute_Surface_Residual(CGeometry* geometry, con
         for (iDim = 0; iDim < nDim; iDim++) {
           normalSens += normal[iDim] * nodes->GetSensitivity(indexNode[iNode], iDim);
         }
-        LinSysRes(indexNode[iNode], 0) += Weight * Jac_X * element_container[GRAD_TERM][EL_KIND]->GetNi(iNode, iGauss) * normalSens;
+        linSysRes(indexNode[iNode], 0) += weight * jacX * elementContainer[GRAD_TERM][elKind]->GetNi(iNode, iGauss) * normalSens;
       }
     }
   }
 }
 
-void CGradientSmoothingSolver::Impose_BC(const CGeometry* geometry, const CConfig* config) {
+void CGradientSmoothingSolver::ImposeBC(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   unsigned int iMarker;
 
   /*--- Get the boundary markers and iterate over them
    * This means for no specified marker we automatically impose Zero Neumann boundary conditions. ---*/
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_SobolevBC(iMarker) == YES) {
-      BC_Dirichlet(geometry, config, iMarker);
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllSobolevBC(iMarker) == YES) {
+      BCDirichlet(geometry, config, iMarker);
     }
   }
 }
 
-void CGradientSmoothingSolver::BC_Dirichlet(const CGeometry* geometry, const CConfig* config, unsigned int val_marker) {
+void CGradientSmoothingSolver::BCDirichlet(const CGeometry* geometry, const CConfig* config, unsigned int marker) {
   SU2_ZONE_SCOPED
   unsigned long iPoint, iVertex;
   const su2double zeros[MAXNDIM] = {0.0};
 
-  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
+  for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
 
     /*--- Get node index ---*/
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Enforce solution, independed from dimension since zeros vector is long enough. ---*/
-    LinSysSol.SetBlock(iPoint, zeros);
-    LinSysRes.SetBlock(iPoint, zeros);
-    Jacobian.EnforceSolutionAtNode(iPoint, zeros, LinSysRes);
+    linSysSol.SetBlock(iPoint, zeros);
+    linSysRes.SetBlock(iPoint, zeros);
+    jacobian.EnforceSolutionAtNode(iPoint, zeros, linSysRes);
 
   }
 }
 
-void CGradientSmoothingSolver::BC_Surface_Dirichlet(const CGeometry* geometry, const CConfig* config,
-                                                    unsigned int val_marker) {
+void CGradientSmoothingSolver::BCSurfaceDirichlet(const CGeometry* geometry, const CConfig* config,
+                                                    unsigned int marker) {
   SU2_ZONE_SCOPED
   unsigned long iPoint, iVertex;
   const su2double zeros[MAXNDIM] = {0.0};
 
-  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
+  for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
 
     /*--- Get node index ---*/
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     if (nodes->GetIsBoundaryPoint(iPoint)) {
-      LinSysSol.SetBlock(iPoint, zeros);
-      LinSysRes.SetBlock(iPoint, zeros);
-      Jacobian.EnforceSolutionAtNode(iPoint, zeros, LinSysRes);
+      linSysSol.SetBlock(iPoint, zeros);
+      linSysRes.SetBlock(iPoint, zeros);
+      jacobian.EnforceSolutionAtNode(iPoint, zeros, linSysRes);
     }
   }
 }
 
-void CGradientSmoothingSolver::Solve_Linear_System(CGeometry* geometry, const CConfig* config) {
+void CGradientSmoothingSolver::SolveLinearSystem(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /* For MPI prescribe vector entries across the ranks before solving the system.
    * Analog to FEA solver this is only done for the solution */
-  CSysMatrixComms::Initiate(LinSysSol, geometry, config);
-  CSysMatrixComms::Complete(LinSysSol, geometry, config);
+  CSysMatrixComms::Initiate(linSysSol, geometry, config);
+  CSysMatrixComms::Complete(linSysSol, geometry, config);
 
   /*--- elimination shedule ---*/
-  Set_VertexEliminationSchedule(geometry, config);
+  SetVertexEliminationSchedule(geometry, config);
 
   SU2_OMP_PARALLEL
   {
 
-  auto iter = System.Solve(Jacobian, LinSysRes, LinSysSol, geometry, config);
+  auto iter = system.Solve(jacobian, linSysRes, linSysSol, geometry, config);
 
   SU2_OMP_MASTER
   {
     SetIterLinSolver(iter);
-    SetResLinSolver(System.GetResidual());
+    SetResLinSolver(system.GetResidual());
   }
   END_SU2_OMP_MASTER
   }
@@ -694,29 +694,29 @@ CSysMatrixVectorProduct<Scalar> CGradientSmoothingSolver::GetStiffnessMatrixVect
 
   /*--- Compute the sparse stiffness matrix ---*/
   if (config->GetSmoothOnSurface()) {
-    for (unsigned int iMarker = 0; iMarker < config->GetnMarker_CfgFile(); iMarker++) {
-      if (config->GetMarker_All_DV(iMarker) == YES) {
-        Compute_Surface_StiffMatrix(geometry, numerics, config, iMarker, nDim);
+    for (unsigned int iMarker = 0; iMarker < config->GetnMarkerCfgFile(); iMarker++) {
+      if (config->GetMarkerAllDV(iMarker) == YES) {
+        ComputeSurfaceStiffMatrix(geometry, numerics, config, iMarker, nDim);
       }
     }
-    Complete_Surface_StiffMatrix(geometry);
+    CompleteSurfaceStiffMatrix(geometry);
   } else {
     Compute_StiffMatrix(geometry, numerics, config);
   }
 
-  return CSysMatrixVectorProduct<Scalar>(Jacobian, geometry, config);
+  return CSysMatrixVectorProduct<Scalar>(jacobian, geometry, config);
 }
 
-void CGradientSmoothingSolver::CalculateOriginalGradient(CGeometry *geometry, CVolumetricMovement *grid_movement, CConfig *config, su2double** Gradient) {
+void CGradientSmoothingSolver::CalculateOriginalGradient(CGeometry *geometry, CVolumetricMovement *gridMovement, CConfig *config, su2double** gradient) {
   SU2_ZONE_SCOPED
 
-  unsigned int iDV, iDV_Value, iDV_index;
+  unsigned int iDV, iDVValue, iDVIndex;
 
   if (rank == MASTER_NODE) cout << endl << "Calculating the original DV gradient." << endl;
 
   WriteSensToGeometry(geometry);
 
-  grid_movement->SetVolume_Deformation(geometry, config, false, true);
+  gridMovement->SetVolumeDeformation(geometry, config, false, true);
 
   CGradientSmoothingSolverDetails::ReadVectorToGeometry<su2mixedfloat>(geometry, helperVecOut);
 
@@ -724,54 +724,54 @@ void CGradientSmoothingSolver::CalculateOriginalGradient(CGeometry *geometry, CV
 
   OutputDVGradient(config, "orig_grad.dat");
 
-  iDV_index = 0;
+  iDVIndex = 0;
   for (iDV = 0; iDV  < config->GetnDV(); iDV++){
-    for (iDV_Value = 0; iDV_Value < config->GetnDV_Value(iDV); iDV_Value++){
-      Gradient[iDV][iDV_Value] = deltaP[iDV_index];
-      iDV_index++;
+    for (iDVValue = 0; iDVValue < config->GetnDVValue(iDV); iDVValue++){
+      gradient[iDV][iDVValue] = deltaP[iDVIndex];
+      iDVIndex++;
     }
   }
 }
 
-void CGradientSmoothingSolver::RecordTapeAndCalculateOriginalGradient(CGeometry *geometry, CSurfaceMovement *surface_movement, CVolumetricMovement *grid_movement, CConfig *config, su2double **Gradient) {
+void CGradientSmoothingSolver::RecordTapeAndCalculateOriginalGradient(CGeometry *geometry, CSurfaceMovement *surfaceMovement, CVolumetricMovement *gridMovement, CConfig *config, su2double **gradient) {
   SU2_ZONE_SCOPED
 
   /*--- Record the parameterization on the AD tape. ---*/
   if (rank == MASTER_NODE)  cout << " calculate the original gradient" << endl;
-  RecordParameterizationJacobian(geometry, surface_movement, activeCoord, config);
+  RecordParameterizationJacobian(geometry, surfaceMovement, activeCoord, config);
 
   /*--- Calculate the original gradient. ---*/
-  CalculateOriginalGradient(geometry, grid_movement, config, Gradient);
+  CalculateOriginalGradient(geometry, gridMovement, config, gradient);
 
 }
 
-void CGradientSmoothingSolver::OutputDVGradient(const CConfig* config, string out_file) {
+void CGradientSmoothingSolver::OutputDVGradient(const CConfig* config, string outFile) {
   SU2_ZONE_SCOPED
   unsigned iDV;
   if (rank == MASTER_NODE) {
     /*--- For multizone append zone number to filename. ---*/
-    if (config->GetMultizone_Problem()) {
-      out_file = config->GetMultizone_FileName(out_file, config->GetiZone(), ".dat");
+    if (config->GetMultizoneProblem()) {
+      outFile = config->GetMultizoneFileName(outFile, config->GetiZone(), ".dat");
     }
-    ofstream delta_p (out_file);
-    delta_p.precision(config->GetOutput_Precision());
+    ofstream valDeltaP (outFile);
+    valDeltaP.precision(config->GetOutputPrecision());
 
     for (iDV = 0; iDV < deltaP.size(); iDV++) {
-      delta_p << deltaP[iDV] << ",";
+      valDeltaP << deltaP[iDV] << ",";
     }
-    delta_p.close();
+    valDeltaP.close();
   }
 }
 
-void CGradientSmoothingSolver::RecordParameterizationJacobian(CGeometry *geometry, CSurfaceMovement *surface_movement, CSysVector<su2double>& registeredCoord, CConfig *config) {
+void CGradientSmoothingSolver::RecordParameterizationJacobian(CGeometry *geometry, CSurfaceMovement *surfaceMovement, CSysVector<su2double>& registeredCoord, CConfig *config) {
   SU2_ZONE_SCOPED
 
-  unsigned int nDim, nMarker, nDV, nDV_Value, nPoint, nVertex;
-  unsigned int iDV, iDV_Value, iMarker, iPoint, iVertex, iDim;
-  su2double* VarCoord;
+  unsigned int nDim, nMarker, nDV, nDVValue, nPoint, nVertex;
+  unsigned int iDV, iDVValue, iMarker, iPoint, iVertex, iDim;
+  su2double* varCoord;
 
   /*--- get information from config ---*/
-  nMarker = config->GetnMarker_All();
+  nMarker = config->GetnMarkerAll();
   nDim    = geometry->GetnDim();
   nPoint  = geometry->GetnPoint();
   nDV     = config->GetnDV();
@@ -786,27 +786,27 @@ void CGradientSmoothingSolver::RecordParameterizationJacobian(CGeometry *geometr
    * since we want to have the derivative at alpha = 0, i.e. for the current design. ---*/
 
   for (iDV = 0; iDV < nDV; iDV++){
-    nDV_Value =  config->GetnDV_Value(iDV);
-    for (iDV_Value = 0; iDV_Value < nDV_Value; iDV_Value++){
+    nDVValue =  config->GetnDVValue(iDV);
+    for (iDVValue = 0; iDVValue < nDVValue; iDVValue++){
 
       /*--- Initilization of su2double with 0.0 resets the existing AD index. ---*/
-      config->SetDV_Value(iDV, iDV_Value, 0.0);
-      AD::RegisterInput(config->GetDV_Value(iDV, iDV_Value));
+      config->SetDVValue(iDV, iDVValue, 0.0);
+      AD::RegisterInput(config->GetDVValue(iDV, iDVValue));
     }
   }
 
   /*--- Call the surface deformation routine ---*/
-  surface_movement->SetSurface_Deformation(geometry, config);
+  surfaceMovement->SetSurfaceDeformation(geometry, config);
 
   /*--- Register Outputs --- */
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    if (config->GetMarker_All_DV(iMarker) == YES) {
+    if (config->GetMarkerAllDV(iMarker) == YES) {
       nVertex = geometry->nVertex[iMarker];
       for (iVertex = 0; iVertex <nVertex; iVertex++) {
-        VarCoord = geometry->vertex[iMarker][iVertex]->GetVarCoord();
+        varCoord = geometry->vertex[iMarker][iVertex]->GetVarCoord();
         for (iDim=0; iDim<nDim; iDim++) {
           iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-          registeredCoord(iPoint,iDim) = VarCoord[iDim];
+          registeredCoord(iPoint,iDim) = varCoord[iDim];
         }
       }
     }
@@ -825,21 +825,21 @@ void CGradientSmoothingSolver::RecordParameterizationJacobian(CGeometry *geometr
 void CGradientSmoothingSolver::ProjectDVtoMesh(CGeometry *geometry, std::vector<su2double>& seeding, CSysVector<su2mixedfloat>& result, CSysVector<su2double>& registeredCoord, CConfig *config) {
   SU2_ZONE_SCOPED
 
-  unsigned int nDim, nMarker, nDV, nDV_Value, nVertex;
-  unsigned int iDV, iDV_Value, iDV_index, iMarker, iVertex, iPoint, iDim;
+  unsigned int nDim, nMarker, nDV, nDVValue, nVertex;
+  unsigned int iDV, iDVValue, iDVIndex, iMarker, iVertex, iPoint, iDim;
 
   /*--- get information from config ---*/
-  nMarker = config->GetnMarker_All();
+  nMarker = config->GetnMarkerAll();
   nDim    = geometry->GetnDim();
   nDV     = config->GetnDV();
 
   /*--- Seeding for the DV. --*/
-  iDV_index = 0;
+  iDVIndex = 0;
   for (iDV = 0; iDV  < nDV; iDV++){
-    nDV_Value =  config->GetnDV_Value(iDV);
-    for (iDV_Value = 0; iDV_Value < nDV_Value; iDV_Value++){
-      SU2_TYPE::SetDerivative(config->GetDV_Value(iDV, iDV_Value), SU2_TYPE::GetValue(seeding[iDV_index]));
-      iDV_index++;
+    nDVValue =  config->GetnDVValue(iDV);
+    for (iDVValue = 0; iDVValue < nDVValue; iDVValue++){
+      SU2_TYPE::SetDerivative(config->GetDVValue(iDV, iDVValue), SU2_TYPE::GetValue(seeding[iDVIndex]));
+      iDVIndex++;
     }
   }
 
@@ -847,7 +847,7 @@ void CGradientSmoothingSolver::ProjectDVtoMesh(CGeometry *geometry, std::vector<
 
   /*--- Extract sensitivities ---*/
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    if (config->GetMarker_All_DV(iMarker) == YES) {
+    if (config->GetMarkerAllDV(iMarker) == YES) {
       nVertex = geometry->nVertex[iMarker];
       for (iVertex = 0; iVertex <nVertex; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -867,18 +867,18 @@ void CGradientSmoothingSolver::ProjectMeshToDV(CGeometry *geometry, CSysVector<s
 
   /*--- adjoint surface deformation ---*/
 
-  unsigned int nDim, nMarker, nDV, nDV_Value, nVertex;
-  unsigned int iDV, iDV_Value, iDV_index, iPoint, iDim, iMarker, iVertex;
-  su2double my_Gradient, localGradient;
+  unsigned int nDim, nMarker, nDV, nDVValue, nVertex;
+  unsigned int iDV, iDVValue, iDVIndex, iPoint, iDim, iMarker, iVertex;
+  su2double myGradient, localGradient;
 
   // get some numbers from config
-  nMarker = config->GetnMarker_All();
+  nMarker = config->GetnMarkerAll();
   nDim    = geometry->GetnDim();
   nDV     = config->GetnDV();
 
   /*--- Set the seeding appropriately ---*/
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    if (config->GetMarker_All_DV(iMarker) == YES) {
+    if (config->GetMarkerAllDV(iMarker) == YES) {
       nVertex = geometry->nVertex[iMarker];
       for (iVertex = 0; iVertex <nVertex; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -892,16 +892,16 @@ void CGradientSmoothingSolver::ProjectMeshToDV(CGeometry *geometry, CSysVector<s
   /*--- Compute derivatives and extract the gradient ---*/
   AD::ComputeAdjoint();
 
-  iDV_index = 0;
+  iDVIndex = 0;
   for (iDV = 0; iDV  < nDV; iDV++){
-    nDV_Value =  config->GetnDV_Value(iDV);
-    for (iDV_Value = 0; iDV_Value < nDV_Value; iDV_Value++){
-      my_Gradient = SU2_TYPE::GetDerivative(config->GetDV_Value(iDV, iDV_Value));
+    nDVValue =  config->GetnDVValue(iDV);
+    for (iDVValue = 0; iDVValue < nDVValue; iDVValue++){
+      myGradient = SU2_TYPE::GetDerivative(config->GetDVValue(iDV, iDVValue));
 
-      SU2_MPI::Allreduce(&my_Gradient, &localGradient, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&myGradient, &localGradient, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-      output[iDV_index] = localGradient;
-      iDV_index++;
+      output[iDVIndex] = localGradient;
+      iDVIndex++;
     }
   }
 
@@ -940,15 +940,15 @@ void CGradientSmoothingSolver::WriteSensitivity(CGeometry* geometry, const CConf
   /*--- Split between surface and volume first. ---*/
   if ( config->GetSmoothOnSurface() ) {
     /*--- Write back values for all design boundaries in the surface case. ---*/
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      if (config->GetMarker_All_DV(iMarker) == YES) {
+    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      if (config->GetMarkerAllDV(iMarker) == YES) {
         for (unsigned long iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
           const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
           geometry->vertex[iMarker][iVertex]->GetNormal(normal);
           const auto norm = GeometryToolbox::Norm(nDim, normal);
           for (iDim = 0; iDim < nDim; iDim++) {
             normal[iDim] = normal[iDim] / norm;
-            nodes->SetSensitivity(iPoint, iDim, normal[iDim] * LinSysSol[iPoint]);
+            nodes->SetSensitivity(iPoint, iDim, normal[iDim] * linSysSol[iPoint]);
           }
         }
       }
@@ -956,19 +956,19 @@ void CGradientSmoothingSolver::WriteSensitivity(CGeometry* geometry, const CConf
   } else {
     if (config->GetSmoothSepDim()) {
       for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-        nodes->SetSensitivity(iPoint, GetCurrentDim(), LinSysSol[iPoint]);
+        nodes->SetSensitivity(iPoint, GetCurrentDim(), linSysSol[iPoint]);
       }
     } else {
       for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
         for (iDim = 0; iDim < nDim; iDim++) {
-          nodes->SetSensitivity(iPoint, iDim, LinSysSol(iPoint, iDim));
+          nodes->SetSensitivity(iPoint, iDim, linSysSol(iPoint, iDim));
         }
       }
     }
   }
 }
 
-void CGradientSmoothingSolver::Set_VertexEliminationSchedule(CGeometry* geometry, const CConfig* config) {
+void CGradientSmoothingSolver::SetVertexEliminationSchedule(CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Store global point indices of essential BC markers. ---*/
   vector<unsigned long> myPoints;
@@ -979,8 +979,8 @@ void CGradientSmoothingSolver::Set_VertexEliminationSchedule(CGeometry* geometry
     /*--- Surface case:
      * Fix design boundary border if Dirichlet condition is set for the DV marker
      * and the current rank holds part of it. ---*/
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      if (config->GetMarker_All_DV(iMarker) == YES && config->GetDirichletSurfaceBound()) {
+    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      if (config->GetMarkerAllDV(iMarker) == YES && config->GetDirichletSurfaceBound()) {
         for (auto iVertex = 0ul; iVertex < geometry->nVertex[iMarker]; iVertex++) {
           /*--- Get node index ---*/
           const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -996,8 +996,8 @@ void CGradientSmoothingSolver::Set_VertexEliminationSchedule(CGeometry* geometry
     /*--- Volume case:
      * All boundaries where Dirichlet conditions are set. ---*/
     vector<unsigned short> markers;
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      if (config->GetMarker_All_SobolevBC(iMarker) == YES) {
+    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      if (config->GetMarkerAllSobolevBC(iMarker) == YES) {
         markers.push_back(iMarker);
       }
     }
@@ -1012,18 +1012,18 @@ void CGradientSmoothingSolver::Set_VertexEliminationSchedule(CGeometry* geometry
   CommunicateExtraEliminationVertices(geometry, myPoints);
 
   /*--- eliminate the extra vertices ---*/
-  for (auto iPoint : ExtraVerticesToEliminate) {
-    Jacobian.EnforceSolutionAtNode(iPoint, LinSysSol.GetBlock(iPoint), LinSysRes);
+  for (auto iPoint : extraVerticesToEliminate) {
+    jacobian.EnforceSolutionAtNode(iPoint, linSysSol.GetBlock(iPoint), linSysRes);
   }
 }
 
-void CGradientSmoothingSolver::Complete_Surface_StiffMatrix(const CGeometry* geometry) {
+void CGradientSmoothingSolver::CompleteSurfaceStiffMatrix(const CGeometry* geometry) {
   SU2_ZONE_SCOPED
 
   /*--- Assembling the stiffness matrix on the design surface means the Jacobian is the identity for nodes inside the domain. ---*/
   for (unsigned long iPoint = 0ul; iPoint < geometry->GetnPointDomain(); iPoint++){
     if (!visited[iPoint]) {
-      Jacobian.AddVal2Diag(iPoint, 1.0);
+      jacobian.AddVal2Diag(iPoint, 1.0);
     }
   }
 

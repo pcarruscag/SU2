@@ -43,29 +43,29 @@ protected:
   bool fsi;
   bool cht;
 
-  unsigned long TimeIter;
+  unsigned long timeIter;
 
   unsigned short *nVarZone;
-  su2double **init_res,      /*!< \brief Stores the initial residual. */
+  su2double **initRes,      /*!< \brief Stores the initial residual. */
             **residual,      /*!< \brief Stores the current residual. */
-            **residual_rel;  /*!< \brief Stores the residual relative to the initial. */
+            **residualRel;  /*!< \brief Stores the residual relative to the initial. */
 
-  su2double flow_criteria,
-            flow_criteria_rel,
-            structure_criteria,
-            structure_criteria_rel;
+  su2double flowCriteria,
+            flowCriteriaRel,
+            structureCriteria,
+            structureCriteriaRel;
 
-  bool *prefixed_motion;     /*!< \brief Determines if a fixed motion is imposed in the config file. */
+  bool *prefixedMotion;     /*!< \brief Determines if a fixed motion is imposed in the config file. */
 
   /*!
    * \brief Perform a dynamic mesh deformation, including grid velocity computation and update of the multigrid structure.
    */
-  void DynamicMeshUpdate(unsigned short val_iZone, unsigned long TimeIter);
+  void DynamicMeshUpdate(unsigned short valIZone, unsigned long timeIter);
 
   /*!
    * \brief Use a corrector step to prevent convergence issues.
    */
-  void Corrector(unsigned short val_iZone);
+  void Corrector(unsigned short valIZone);
 
   /*!
    * \brief Run a Block Gauss-Seidel iteration in all physical zones.
@@ -86,7 +86,7 @@ protected:
   /*!
    * \brief Check the convergence at the outer level.
    */
-  bool OuterConvergence(unsigned long OuterIter);
+  bool OuterConvergence(unsigned long outerIter);
 
   /*!
    * \brief  Returns whether all specified windowed-time-averaged ouputs have been converged
@@ -99,12 +99,12 @@ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
   CMultizoneDriver(char* confFile,
-             unsigned short val_nZone,
-             SU2_Comm MPICommunicator);
+             unsigned short valNZone,
+             SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
@@ -119,15 +119,15 @@ public:
   /*!
    * \brief Preprocess the multizone iteration.
    */
-  void Preprocess(unsigned long TimeIter) override;
+  void Preprocess(unsigned long timeIter) override;
 
   /*!
    * \brief Solves one time iteration.
    */
   void Run() override {
-    switch (driver_config->GetKind_MZSolver()){
-      case ENUM_MULTIZONE::MZ_BLOCK_GAUSS_SEIDEL: RunGaussSeidel(); break;  // Block Gauss-Seidel iteration
-      case ENUM_MULTIZONE::MZ_BLOCK_JACOBI: RunJacobi(); break;             // Block-Jacobi iteration
+    switch (driverConfig->GetKindMZSolver()){
+      case EnumMultizone::MZ_BLOCK_GAUSS_SEIDEL: RunGaussSeidel(); break;  // Block Gauss-Seidel iteration
+      case EnumMultizone::MZ_BLOCK_JACOBI: RunJacobi(); break;             // Block-Jacobi iteration
     }
   }
 
@@ -145,17 +145,17 @@ public:
   /*!
    * \brief Output the solution in solution file.
    */
-  void Output(unsigned long TimeIter) override;
+  void Output(unsigned long timeIter) override;
 
   /*!
    * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multigrid structure (multiple zone).
    */
-  void DynamicMeshUpdate(unsigned long TimeIter) override;
+  void DynamicMeshUpdate(unsigned long timeIter) override;
 
   /*!
    * \brief Check if simulation converged and return appropriate boolean.
-   * \param[in] TimeIter - Current time iteration.
+   * \param[in] timeIter - Current time iteration.
    * \return Boolean that indicates to stop the iteration loop.
    */
-  bool Monitor(unsigned long TimeIter) override;
+  bool Monitor(unsigned long timeIter) override;
 };

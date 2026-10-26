@@ -29,336 +29,336 @@
 #include "../../../include/numerics/NEMO/NEMO_diffusion.hpp"
 #include "../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CAvgGrad_NEMO::CAvgGrad_NEMO(unsigned short val_nDim,
-                             unsigned short val_nVar,
-                             unsigned short val_nPrimVar,
-                             unsigned short val_nPrimVarGrad,
-                             CConfig *config) : CNEMONumerics(val_nDim, val_nVar,
-                                                              val_nPrimVar, val_nPrimVarGrad,
+CAvgGradNEMO::CAvgGradNEMO(unsigned short valNDim,
+                             unsigned short valNVar,
+                             unsigned short valNPrimVar,
+                             unsigned short valNPrimVarGrad,
+                             CConfig *config) : CNEMONumerics(valNDim, valNVar,
+                                                              valNPrimVar, valNPrimVarGrad,
                                                               config) {
 
   /*--- Compressible flow, primitive variables ---*/
-  PrimVar_i    = new su2double [nPrimVar];
-  PrimVar_j    = new su2double [nPrimVar];
-  Mean_PrimVar = new su2double [nPrimVar];
+  primVarI    = new su2double [nPrimVar];
+  primVarJ    = new su2double [nPrimVar];
+  meanPrimVar = new su2double [nPrimVar];
 
-  Mean_U      = new su2double[nVar];
-  Mean_dPdU   = new su2double[nVar];
-  Mean_dTdU   = new su2double[nVar];
-  Mean_dTvedU = new su2double[nVar];
-  Mean_Eve    = new su2double[nSpecies];
-  Mean_Cvve   = new su2double[nSpecies];
-  Mean_GU     = new su2double*[nVar];
+  meanU      = new su2double[nVar];
+  meanDPdU   = new su2double[nVar];
+  meanDTdU   = new su2double[nVar];
+  meanDTvedU = new su2double[nVar];
+  meanEve    = new su2double[nSpecies];
+  meanCvve   = new su2double[nSpecies];
+  meanGU     = new su2double*[nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    Mean_GU[iVar] = new su2double[nDim];
+    meanGU[iVar] = new su2double[nDim];
 
-  Mean_Diffusion_Coeff = new su2double[nSpecies];
+  meanDiffusionCoeff = new su2double[nSpecies];
 
   /*--- Compressible flow, primitive gradient variables ---*/
-  Mean_GradPrimVar = new su2double* [nPrimVarGrad];
+  meanGradPrimVar = new su2double* [nPrimVarGrad];
   for (auto iVar = 0ul; iVar < nPrimVarGrad; iVar++)
-    Mean_GradPrimVar[iVar] = new su2double [nDim];
+    meanGradPrimVar[iVar] = new su2double [nDim];
 
-  Flux   = new su2double[nVar];
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  flux   = new su2double[nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 
 }
 
-CAvgGrad_NEMO::~CAvgGrad_NEMO() {
+CAvgGradNEMO::~CAvgGradNEMO() {
 
-  delete [] PrimVar_i;
-  delete [] PrimVar_j;
-  delete [] Mean_PrimVar;
-  delete [] Mean_Diffusion_Coeff;
+  delete [] primVarI;
+  delete [] primVarJ;
+  delete [] meanPrimVar;
+  delete [] meanDiffusionCoeff;
 
-  delete [] Mean_U;
-  delete [] Mean_dPdU;
-  delete [] Mean_dTdU;
-  delete [] Mean_dTvedU;
-  delete [] Mean_Eve;
-  delete [] Mean_Cvve;
+  delete [] meanU;
+  delete [] meanDPdU;
+  delete [] meanDTdU;
+  delete [] meanDTvedU;
+  delete [] meanEve;
+  delete [] meanCvve;
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    delete [] Mean_GU[iVar];
-  delete [] Mean_GU;
+    delete [] meanGU[iVar];
+  delete [] meanGU;
 
   for (auto iVar = 0ul; iVar < nPrimVarGrad; iVar++)
-    delete [] Mean_GradPrimVar[iVar];
-  delete [] Mean_GradPrimVar;
-  delete [] Flux;
+    delete [] meanGradPrimVar[iVar];
+  delete [] meanGradPrimVar;
+  delete [] flux;
 
-  if (Jacobian_i != nullptr) {
+  if (jacobianI != nullptr) {
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
-      delete [] Jacobian_i[iVar];
-      delete [] Jacobian_j[iVar];
+      delete [] jacobianI[iVar];
+      delete [] jacobianJ[iVar];
     }
-    delete [] Jacobian_i;
-    delete [] Jacobian_j;
+    delete [] jacobianI;
+    delete [] jacobianJ;
   }
 
 }
 
-CNumerics::ResidualType<> CAvgGrad_NEMO::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CAvgGradNEMO::ComputeResidual(const CConfig *config) {
 
   /*--- Normalized normal vector ---*/
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    UnitNormal[iDim] = Normal[iDim]/Area;
+    unitNormal[iDim] = normal[iDim]/area;
 
   /*--- Mean transport coefficients ---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-    Mean_Diffusion_Coeff[iSpecies] = 0.5*(Diffusion_Coeff_i[iSpecies] +
-                                          Diffusion_Coeff_j[iSpecies]);
-  Mean_Laminar_Viscosity           = 0.5*(Laminar_Viscosity_i +
-                                          Laminar_Viscosity_j);
-  Mean_Eddy_Viscosity              = 0.5*(Eddy_Viscosity_i +
-                                          Eddy_Viscosity_j);
-  Mean_Thermal_Conductivity        = 0.5*(Thermal_Conductivity_i +
-                                          Thermal_Conductivity_j);
-  Mean_Thermal_Conductivity_ve     = 0.5*(Thermal_Conductivity_ve_i +
-                                          Thermal_Conductivity_ve_j);
+    meanDiffusionCoeff[iSpecies] = 0.5*(diffusionCoeffI[iSpecies] +
+                                          diffusionCoeffJ[iSpecies]);
+  meanLaminarViscosity           = 0.5*(laminarViscosityI +
+                                          laminarViscosityJ);
+  meanEddyViscosity              = 0.5*(eddyViscosityI +
+                                          eddyViscosityJ);
+  meanThermalConductivity        = 0.5*(thermalConductivityI +
+                                          thermalConductivityJ);
+  meanThermalConductivityVe     = 0.5*(thermalConductivityVeI +
+                                          thermalConductivityVeJ);
 
   /*--- Mean gradient approximation ---*/
   // Mass fraction
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    PrimVar_i[iSpecies] = V_i[iSpecies]/V_i[RHO_INDEX];
-    PrimVar_j[iSpecies] = V_j[iSpecies]/V_j[RHO_INDEX];
-    Mean_PrimVar[iSpecies] = 0.5*(PrimVar_i[iSpecies] + PrimVar_j[iSpecies]);
+    primVarI[iSpecies] = vI[iSpecies]/vI[rhoIndex];
+    primVarJ[iSpecies] = vJ[iSpecies]/vJ[rhoIndex];
+    meanPrimVar[iSpecies] = 0.5*(primVarI[iSpecies] + primVarJ[iSpecies]);
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Mean_GradPrimVar[iSpecies][iDim] = 0.5*(1.0/V_i[RHO_INDEX] * (PrimVar_Grad_i[iSpecies][iDim] -
-                                              PrimVar_i[iSpecies] * PrimVar_Grad_i[RHO_INDEX][iDim]) +
-                                              1.0/V_j[RHO_INDEX] * (PrimVar_Grad_j[iSpecies][iDim] -
-                                              PrimVar_j[iSpecies] * PrimVar_Grad_j[RHO_INDEX][iDim]));
+      meanGradPrimVar[iSpecies][iDim] = 0.5*(1.0/vI[rhoIndex] * (primVarGradI[iSpecies][iDim] -
+                                              primVarI[iSpecies] * primVarGradI[rhoIndex][iDim]) +
+                                              1.0/vJ[rhoIndex] * (primVarGradJ[iSpecies][iDim] -
+                                              primVarJ[iSpecies] * primVarGradJ[rhoIndex][iDim]));
     }
   }
 
   for (auto iVar = nSpecies; iVar < nPrimVar; iVar++) {
-    PrimVar_i[iVar] = V_i[iVar];
-    PrimVar_j[iVar] = V_j[iVar];
-    Mean_PrimVar[iVar] = 0.5*(PrimVar_i[iVar]+PrimVar_j[iVar]);
+    primVarI[iVar] = vI[iVar];
+    primVarJ[iVar] = vJ[iVar];
+    meanPrimVar[iVar] = 0.5*(primVarI[iVar]+primVarJ[iVar]);
   }
   for (auto iVar = nSpecies; iVar < nPrimVarGrad; iVar++) {
     for (auto iDim = 0; iDim < nDim; iDim++) {
-      Mean_GradPrimVar[iVar][iDim] = 0.5*(PrimVar_Grad_i[iVar][iDim] +
-                                          PrimVar_Grad_j[iVar][iDim]);
+      meanGradPrimVar[iVar][iDim] = 0.5*(primVarGradI[iVar][iDim] +
+                                          primVarGradJ[iVar][iDim]);
     }
   }
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    Mean_Eve[iSpecies]  = 0.5*(eve_i[iSpecies]  + eve_j[iSpecies]);
-    Mean_Cvve[iSpecies] = 0.5*(Cvve_i[iSpecies] + Cvve_j[iSpecies]);
+    meanEve[iSpecies]  = 0.5*(eveI[iSpecies]  + eveJ[iSpecies]);
+    meanCvve[iSpecies] = 0.5*(cvveI[iSpecies] + cvveJ[iSpecies]);
   }
 
   /*--- Get projected flux tensor ---*/
-  GetViscousProjFlux(Mean_PrimVar, Mean_GradPrimVar, Mean_Eve, Normal,
-                     Mean_Diffusion_Coeff, Mean_Laminar_Viscosity, Mean_Eddy_Viscosity,
-                     Mean_Thermal_Conductivity, Mean_Thermal_Conductivity_ve,
+  GetViscousProjFlux(meanPrimVar, meanGradPrimVar, meanEve, normal,
+                     meanDiffusionCoeff, meanLaminarViscosity, meanEddyViscosity,
+                     meanThermalConductivity, meanThermalConductivityVe,
                      config);
 
 
   /*--- Update viscous residual ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    Flux[iVar] = Proj_Flux_Tensor[iVar];
+    flux[iVar] = projFluxTensor[iVar];
 
   /*--- Compute the implicit part ---*/
   if (implicit) {
 
-  su2double dist_ij_2[MAXNDIM] = {0.0};
-  GeometryToolbox::Distance(nDim, Coord_j, Coord_i, dist_ij_2);
-  dist_ij = GeometryToolbox::Norm(nDim, dist_ij_2);
+  su2double distIj2[MAXNDIM] = {0.0};
+  GeometryToolbox::Distance(nDim, coordJ, coordI, distIj2);
+  distIj = GeometryToolbox::Norm(nDim, distIj2);
 
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
       for (auto jVar = 0ul; jVar < nVar; jVar++) {
-        Jacobian_i[iVar][jVar] = 0.0;
-        Jacobian_j[iVar][jVar] = 0.0;
+        jacobianI[iVar][jVar] = 0.0;
+        jacobianJ[iVar][jVar] = 0.0;
       }
     }
-    GetViscousProjJacs(Mean_PrimVar, Mean_Eve, Mean_Cvve,
-                       Mean_Diffusion_Coeff, Mean_Laminar_Viscosity,Mean_Eddy_Viscosity,
-                       Mean_Thermal_Conductivity, Mean_Thermal_Conductivity_ve,
-                       dist_ij, UnitNormal, Area, Proj_Flux_Tensor,
-                       Jacobian_i, Jacobian_j, config);
+    GetViscousProjJacs(meanPrimVar, meanEve, meanCvve,
+                       meanDiffusionCoeff, meanLaminarViscosity,meanEddyViscosity,
+                       meanThermalConductivity, meanThermalConductivityVe,
+                       distIj, unitNormal, area, projFluxTensor,
+                       jacobianI, jacobianJ, config);
   }
 
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 
 }
 
-CAvgGradCorrected_NEMO::CAvgGradCorrected_NEMO(unsigned short val_nDim,
-                                               unsigned short val_nVar,
-                                               unsigned short val_nPrimVar,
-                                               unsigned short val_nPrimVarGrad,
-                                               CConfig *config) : CNEMONumerics(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad,
+CAvgGradCorrectedNEMO::CAvgGradCorrectedNEMO(unsigned short valNDim,
+                                               unsigned short valNVar,
+                                               unsigned short valNPrimVar,
+                                               unsigned short valNPrimVarGrad,
+                                               CConfig *config) : CNEMONumerics(valNDim, valNVar, valNPrimVar, valNPrimVarGrad,
                                                           config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
 
   /*--- Rename for convenience ---*/
-  nDim         = val_nDim;
-  nVar         = val_nVar;
-  nPrimVar     = val_nPrimVar;
-  nPrimVarGrad = val_nPrimVarGrad;
+  nDim         = valNDim;
+  nVar         = valNVar;
+  nPrimVar     = valNPrimVar;
+  nPrimVarGrad = valNPrimVarGrad;
 
   /*--- Compressible flow, primitive variables ---*/
-  PrimVar_i    = new su2double [nPrimVar];
-  PrimVar_j    = new su2double [nPrimVar];
-  Mean_PrimVar = new su2double [nPrimVar];
+  primVarI    = new su2double [nPrimVar];
+  primVarJ    = new su2double [nPrimVar];
+  meanPrimVar = new su2double [nPrimVar];
 
-  Mean_Eve  = new su2double[nSpecies];
-  Mean_Cvve = new su2double[nSpecies];
+  meanEve  = new su2double[nSpecies];
+  meanCvve = new su2double[nSpecies];
 
-  Mean_Diffusion_Coeff = new su2double[nSpecies];
+  meanDiffusionCoeff = new su2double[nSpecies];
 
   /*--- Compressible flow, primitive gradient variables ---*/
-  Mean_GradPrimVar = new su2double* [nPrimVarGrad];
+  meanGradPrimVar = new su2double* [nPrimVarGrad];
   for (auto iVar = 0ul; iVar < nPrimVarGrad; iVar++)
-    Mean_GradPrimVar[iVar] = new su2double [nDim];
+    meanGradPrimVar[iVar] = new su2double [nDim];
 
 
-  Flux   = new su2double[nVar];
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  flux   = new su2double[nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 
 }
 
-CAvgGradCorrected_NEMO::~CAvgGradCorrected_NEMO() {
+CAvgGradCorrectedNEMO::~CAvgGradCorrectedNEMO() {
 
-  delete [] PrimVar_i;
-  delete [] PrimVar_j;
-  delete [] Mean_PrimVar;
+  delete [] primVarI;
+  delete [] primVarJ;
+  delete [] meanPrimVar;
 
-  delete [] Mean_Eve;
-  delete [] Mean_Cvve;
+  delete [] meanEve;
+  delete [] meanCvve;
 
-  delete [] Mean_Diffusion_Coeff;
+  delete [] meanDiffusionCoeff;
 
   for (auto iVar = 0ul; iVar < nPrimVarGrad; iVar++)
-    delete [] Mean_GradPrimVar[iVar];
-  delete [] Mean_GradPrimVar;
+    delete [] meanGradPrimVar[iVar];
+  delete [] meanGradPrimVar;
 
 
-  delete [] Flux;
+  delete [] flux;
 
-  if (Jacobian_i != nullptr) {
+  if (jacobianI != nullptr) {
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
-      delete [] Jacobian_i[iVar];
-      delete [] Jacobian_j[iVar];
+      delete [] jacobianI[iVar];
+      delete [] jacobianJ[iVar];
     }
-  delete [] Jacobian_i;
-  delete [] Jacobian_j;
+  delete [] jacobianI;
+  delete [] jacobianJ;
   }
 
 }
 
-CNumerics::ResidualType<> CAvgGradCorrected_NEMO::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CAvgGradCorrectedNEMO::ComputeResidual(const CConfig *config) {
 
   /*--- Normalized normal vector ---*/
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    UnitNormal[iDim] = Normal[iDim]/Area;
+    unitNormal[iDim] = normal[iDim]/area;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
   }
-  const su2double dist_ij_2 = GeometryToolbox::SquaredNorm(nDim, Edge_Vector);
+  const su2double distIj2 = GeometryToolbox::SquaredNorm(nDim, edgeVector);
 
   /*--- Make a local copy of the primitive variables ---*/
   // NOTE: We are transforming the species density terms to species mass fractions
   // Mass fraction
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    PrimVar_i[iSpecies] = V_i[iSpecies]/V_i[RHO_INDEX];
-    PrimVar_j[iSpecies] = V_j[iSpecies]/V_j[RHO_INDEX];
-    Mean_PrimVar[iSpecies] = 0.5*(PrimVar_i[iSpecies] + PrimVar_j[iSpecies]);
+    primVarI[iSpecies] = vI[iSpecies]/vI[rhoIndex];
+    primVarJ[iSpecies] = vJ[iSpecies]/vJ[rhoIndex];
+    meanPrimVar[iSpecies] = 0.5*(primVarI[iSpecies] + primVarJ[iSpecies]);
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Mean_GradPrimVar[iSpecies][iDim] = 0.5*(1.0/V_i[RHO_INDEX] *
-                                              (PrimVar_Grad_i[iSpecies][iDim] -
-                                               PrimVar_i[iSpecies] *
-                                               PrimVar_Grad_i[RHO_INDEX][iDim]) +
-                                              1.0/V_j[RHO_INDEX] *
-                                              (PrimVar_Grad_j[iSpecies][iDim] -
-                                               PrimVar_j[iSpecies] *
-                                               PrimVar_Grad_j[RHO_INDEX][iDim]));
+      meanGradPrimVar[iSpecies][iDim] = 0.5*(1.0/vI[rhoIndex] *
+                                              (primVarGradI[iSpecies][iDim] -
+                                               primVarI[iSpecies] *
+                                               primVarGradI[rhoIndex][iDim]) +
+                                              1.0/vJ[rhoIndex] *
+                                              (primVarGradJ[iSpecies][iDim] -
+                                               primVarJ[iSpecies] *
+                                               primVarGradJ[rhoIndex][iDim]));
     }
   }
   for (auto iVar = nSpecies; iVar < nPrimVar; iVar++) {
-    PrimVar_i[iVar] = V_i[iVar];
-    PrimVar_j[iVar] = V_j[iVar];
-    Mean_PrimVar[iVar] = 0.5*(PrimVar_i[iVar]+PrimVar_j[iVar]);
+    primVarI[iVar] = vI[iVar];
+    primVarJ[iVar] = vJ[iVar];
+    meanPrimVar[iVar] = 0.5*(primVarI[iVar]+primVarJ[iVar]);
   }
   for (auto iVar = nSpecies; iVar < nPrimVarGrad; iVar++) {
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Mean_GradPrimVar[iVar][iDim] = 0.5*(PrimVar_Grad_i[iVar][iDim] +
-                                          PrimVar_Grad_j[iVar][iDim]);
+      meanGradPrimVar[iVar][iDim] = 0.5*(primVarGradI[iVar][iDim] +
+                                          primVarGradJ[iVar][iDim]);
     }
   }
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    Mean_Eve[iSpecies]  = 0.5*(eve_i[iSpecies]  + eve_j[iSpecies]);
-    Mean_Cvve[iSpecies] = 0.5*(Cvve_i[iSpecies] + Cvve_j[iSpecies]);
+    meanEve[iSpecies]  = 0.5*(eveI[iSpecies]  + eveJ[iSpecies]);
+    meanCvve[iSpecies] = 0.5*(cvveI[iSpecies] + cvveJ[iSpecies]);
   }
 
   /*--- Mean transport coefficients ---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++)
-    Mean_Diffusion_Coeff[iSpecies] = 0.5*(Diffusion_Coeff_i[iSpecies] +
-                                          Diffusion_Coeff_j[iSpecies]);
-  Mean_Laminar_Viscosity           = 0.5*(Laminar_Viscosity_i +
-                                          Laminar_Viscosity_j);
-  Mean_Eddy_Viscosity              = 0.5*(Eddy_Viscosity_i +
-                                          Eddy_Viscosity_j);
-  Mean_Thermal_Conductivity        = 0.5*(Thermal_Conductivity_i +
-                                          Thermal_Conductivity_j);
-  Mean_Thermal_Conductivity_ve     = 0.5*(Thermal_Conductivity_ve_i +
-                                          Thermal_Conductivity_ve_j);
+    meanDiffusionCoeff[iSpecies] = 0.5*(diffusionCoeffI[iSpecies] +
+                                          diffusionCoeffJ[iSpecies]);
+  meanLaminarViscosity           = 0.5*(laminarViscosityI +
+                                          laminarViscosityJ);
+  meanEddyViscosity              = 0.5*(eddyViscosityI +
+                                          eddyViscosityJ);
+  meanThermalConductivity        = 0.5*(thermalConductivityI +
+                                          thermalConductivityJ);
+  meanThermalConductivityVe     = 0.5*(thermalConductivityVeI +
+                                          thermalConductivityVeJ);
 
   /*--- Projection of the mean gradient in the direction of the edge ---*/
   for (auto iVar = 0ul; iVar < nPrimVarGrad; iVar++) {
-    su2double Proj_Mean_GradPrimVar_Edge = GeometryToolbox::DotProduct(nDim, Mean_GradPrimVar[iVar], Edge_Vector);
+    su2double projMeanGradPrimVarEdge = GeometryToolbox::DotProduct(nDim, meanGradPrimVar[iVar], edgeVector);
     for (auto iDim = 0ul; iDim < nDim; iDim++) {
-      Mean_GradPrimVar[iVar][iDim] -= (Proj_Mean_GradPrimVar_Edge -
-                                       (PrimVar_j[iVar]-PrimVar_i[iVar]))*Edge_Vector[iDim] / dist_ij_2;
+      meanGradPrimVar[iVar][iDim] -= (projMeanGradPrimVarEdge -
+                                       (primVarJ[iVar]-primVarI[iVar]))*edgeVector[iDim] / distIj2;
     }
   }
 
   /*--- Get projected flux tensor ---*/
-  GetViscousProjFlux(Mean_PrimVar, Mean_GradPrimVar, Mean_Eve,
-                     Normal, Mean_Diffusion_Coeff,
-                     Mean_Laminar_Viscosity,
-                     Mean_Eddy_Viscosity,
-                     Mean_Thermal_Conductivity,
-                     Mean_Thermal_Conductivity_ve,
+  GetViscousProjFlux(meanPrimVar, meanGradPrimVar, meanEve,
+                     normal, meanDiffusionCoeff,
+                     meanLaminarViscosity,
+                     meanEddyViscosity,
+                     meanThermalConductivity,
+                     meanThermalConductivityVe,
                      config);
 
   /*--- Update viscous residual ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++)
-    Flux[iVar] = Proj_Flux_Tensor[iVar];
+    flux[iVar] = projFluxTensor[iVar];
 
   /*--- Compute the implicit part ---*/
   if (implicit) {
-    dist_ij = sqrt(dist_ij_2);
+    distIj = sqrt(distIj2);
 
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
       for (unsigned short jVar = 0; jVar < nVar; jVar++) {
-        Jacobian_i[iVar][jVar] = 0.0;
-        Jacobian_j[iVar][jVar] = 0.0;
+        jacobianI[iVar][jVar] = 0.0;
+        jacobianJ[iVar][jVar] = 0.0;
       }
     }
-    GetViscousProjJacs(Mean_PrimVar, Mean_Eve, Mean_Cvve,
-                       Mean_Diffusion_Coeff, Mean_Laminar_Viscosity, Mean_Eddy_Viscosity,
-                       Mean_Thermal_Conductivity, Mean_Thermal_Conductivity_ve,
-                       dist_ij, UnitNormal, Area, Proj_Flux_Tensor,
-                       Jacobian_i, Jacobian_j, config);
+    GetViscousProjJacs(meanPrimVar, meanEve, meanCvve,
+                       meanDiffusionCoeff, meanLaminarViscosity, meanEddyViscosity,
+                       meanThermalConductivity, meanThermalConductivityVe,
+                       distIj, unitNormal, area, projFluxTensor,
+                       jacobianI, jacobianJ, config);
 
   }
 
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 
 }

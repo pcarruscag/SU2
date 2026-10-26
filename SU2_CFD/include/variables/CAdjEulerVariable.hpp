@@ -37,13 +37,13 @@
  */
 class CAdjEulerVariable : public CVariable {
 protected:
-  MatrixType Psi;                /*!< \brief Vector of the adjoint variables. */
-  MatrixType ForceProj_Vector;   /*!< \brief Vector d. */
-  MatrixType ObjFuncSource;      /*!< \brief Vector containing objective function sensitivity for discrete adjoint. */
-  MatrixType HB_Source;          /*!< \brief Harmonic balance source term. */
+  MatrixType psi;                /*!< \brief Vector of the adjoint variables. */
+  MatrixType forceProjVector;   /*!< \brief Vector d. */
+  MatrixType objFuncSource;      /*!< \brief Vector containing objective function sensitivity for discrete adjoint. */
+  MatrixType hbSource;          /*!< \brief Harmonic balance source term. */
 
-  CVectorOfMatrix& Gradient_Reconstruction;  /*!< \brief Reference to the gradient of the primitive variables for MUSCL reconstruction for the convective term */
-  CVectorOfMatrix Gradient_Aux;              /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
+  CVectorOfMatrix& gradientReconstruction;  /*!< \brief Reference to the gradient of the primitive variables for MUSCL reconstruction for the convective term */
+  CVectorOfMatrix gradientAux;              /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
 
 public:
   /*!
@@ -67,77 +67,77 @@ public:
   /*!
    * \brief Set all the primitive variables for compressible flows.
    */
-  bool SetPrimVar(unsigned long iPoint, su2double SharpEdge_Distance, bool check, CConfig *config) final;
+  bool SetPrimVar(unsigned long iPoint, su2double sharpEdgeDistance, bool check, CConfig *config) final;
 
   /*!
    * \brief Set the value of the adjoint velocity.
-   * \param[in] val_phi - Value of the adjoint velocity.
+   * \param[in] phi - Value of the adjoint velocity.
    */
-  inline void SetPhi_Old(unsigned long iPoint, const su2double *val_phi) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) Solution_Old(iPoint,iDim+1)=val_phi[iDim];
+  inline void SetPhiOld(unsigned long iPoint, const su2double *phi) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solutionOld(iPoint,iDim+1)=phi[iDim];
   }
 
   /*!
    * \brief Set the value of the force projection vector.
-   * \param[in] val_ForceProj_Vector - Pointer to the force projection vector.
+   * \param[in] valForceProjVector - Pointer to the force projection vector.
    */
-  inline void SetForceProj_Vector(unsigned long iPoint, const su2double *val_ForceProj_Vector) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) ForceProj_Vector(iPoint,iDim) = val_ForceProj_Vector[iDim];
+  inline void SetForceProjVector(unsigned long iPoint, const su2double *valForceProjVector) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) forceProjVector(iPoint,iDim) = valForceProjVector[iDim];
   }
 
   /*!
    * \brief Set the value of the objective function source.
-   * \param[in] val_ObjFuncSource - Pointer to the objective function source.
+   * \param[in] valObjFuncSource - Pointer to the objective function source.
    */
-  inline void SetObjFuncSource(unsigned long iPoint, const su2double *val_ObjFuncSource) final {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) ObjFuncSource(iPoint,iVar) = val_ObjFuncSource[iVar];
+  inline void SetObjFuncSource(unsigned long iPoint, const su2double *valObjFuncSource) final {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) objFuncSource(iPoint,iVar) = valObjFuncSource[iVar];
   }
 
   /*!
    * \brief Set the velocity vector from the old solution.
-   * \param[in] val_velocity - Pointer to the velocity.
+   * \param[in] velocity - Pointer to the velocity.
    */
-  inline void SetVelocity_Old(unsigned long iPoint, const su2double *val_velocity) final {
+  inline void SetVelocityOld(unsigned long iPoint, const su2double *velocity) final {
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      Solution_Old(iPoint,iDim+1) = val_velocity[iDim]*Solution(iPoint,0);
+      solutionOld(iPoint,iDim+1) = velocity[iDim]*solution(iPoint,0);
   }
 
   /*!
    * \brief Set the momentum part of the truncation error to zero.
    * \param[in] iPoint - Point index.
    */
-  inline void SetVel_ResTruncError_Zero(unsigned long iPoint) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) Res_TruncError(iPoint,iDim+1) = 0.0;
+  inline void SetVelResTruncErrorZero(unsigned long iPoint) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) resTruncError(iPoint,iDim+1) = 0.0;
   }
 
   /*!
    * \brief Specify a vector to set the velocity components of the solution. Multiplied by density for compressible cases.
    * \param[in] iPoint - Point index.
-   * \param[in] val_vector - Pointer to the vector.
+   * \param[in] valVector - Pointer to the vector.
    */
-  inline void SetVelSolutionVector(unsigned long iPoint, const su2double *val_vector) final {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) Solution(iPoint, iDim+1) = GetDensity(iPoint) * val_vector[iDim];
+  inline void SetVelSolutionVector(unsigned long iPoint, const su2double *valVector) final {
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint, iDim+1) = GetDensity(iPoint) * valVector[iDim];
   }
 
   /*!
    * \brief Get the value of the force projection vector.
    * \return Pointer to the force projection vector.
    */
-  inline su2double *GetForceProj_Vector(unsigned long iPoint) final { return ForceProj_Vector[iPoint]; }
+  inline su2double *GetForceProjVector(unsigned long iPoint) final { return forceProjVector[iPoint]; }
 
   /*!
    * \brief Get the value of the objective function source.
    * \param[in] val_SetObjFuncSource - Pointer to the objective function source.
    */
-  inline su2double *GetObjFuncSource(unsigned long iPoint) final { return ObjFuncSource[iPoint]; }
+  inline su2double *GetObjFuncSource(unsigned long iPoint) final { return objFuncSource[iPoint]; }
 
   /*!
    * \brief Set the harmonic balance source term.
    * \param[in] iVar - Index of the variable.
    * \param[in] val_solution - Value of the harmonic balance source term. for the index <i>iVar</i>.
    */
-  inline void SetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar, su2double val_source) final {
-    HB_Source(iPoint,iVar) = val_source;
+  inline void SetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar, su2double source) final {
+    hbSource(iPoint,iVar) = source;
   }
 
   /*!
@@ -145,8 +145,8 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Value of the harmonic balance source term for the index <i>iVar</i>.
    */
-  inline su2double GetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar) const final {
-    return HB_Source(iPoint,iVar);
+  inline su2double GetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar) const final {
+    return hbSource(iPoint,iVar);
   }
 
   /*!
@@ -154,15 +154,15 @@ public:
    * \param[in] iPoint - Index of the current node.
    * \return Array of the reconstruction variables gradient at a node.
    */
-  inline CMatrixView<su2double> GetGradient_Reconstruction(unsigned long iPoint) final {
-    return Gradient_Reconstruction[iPoint];
+  inline CMatrixView<su2double> GetGradientReconstruction(unsigned long iPoint) final {
+    return gradientReconstruction[iPoint];
   }
 
   /*!
    * \brief Get the reconstruction gradient for variables at all points.
    * \return Reference to reconstruction gradient.
    */
-  inline CVectorOfMatrix& GetGradient_Reconstruction() final { return Gradient_Reconstruction; }
-  inline const CVectorOfMatrix& GetGradient_Reconstruction() const final { return Gradient_Reconstruction; }
+  inline CVectorOfMatrix& GetGradientReconstruction() final { return gradientReconstruction; }
+  inline const CVectorOfMatrix& GetGradientReconstruction() const final { return gradientReconstruction; }
 
 };

@@ -76,8 +76,8 @@ class Bcast : public CVecExpr<Bcast<Scalar>, Scalar> {
   Scalar x;
 
  public:
-  static constexpr bool StoreAsRef = false;
-  SU2_CUDA_HOST_DEVICE FORCEINLINE Bcast(const Scalar& x_) : x(x_) {}
+  static constexpr bool STORE_AS_REF = false;
+  SU2_CUDA_HOST_DEVICE FORCEINLINE Bcast(const Scalar& valX) : x(valX) {}
   SU2_CUDA_HOST_DEVICE FORCEINLINE const Scalar& operator[](size_t) const { return x; }
 };
 
@@ -94,19 +94,19 @@ using remove_reference_t = typename std::remove_reference<T>::type;
 
 /*! \brief Mechanism to conditionally (based on "StoreAsRef") add lvalue reference to a type. */
 template <class T, bool>
-struct add_lref_if {
+struct AddLrefIf {
   using type = remove_reference_t<T>;
 };
 template <class T>
-struct add_lref_if<T, true> {
+struct AddLrefIf<T, true> {
   using type = remove_reference_t<T>&;
 };
 template <class T>
-struct store_type {
-  using type = typename add_lref_if<T, T::StoreAsRef>::type;
+struct StoreType {
+  using type = typename AddLrefIf<T, T::STORE_AS_REF>::type;
 };
 template <class T>
-using store_t = typename store_type<T>::type;
+using store_t = typename StoreType<T>::type;
 
 /*--- Namespace from which the math function implementations come. ---*/
 
@@ -132,7 +132,7 @@ namespace math = ::std;
     store_t<const U> u;                                                                  \
                                                                                          \
    public:                                                                               \
-    static constexpr bool StoreAsRef = false;                                            \
+    static constexpr bool STORE_AS_REF = false;                                          \
     FORCEINLINE EXPR(const U& u_) : u(u_) {}                                             \
     SU2_CUDA_HOST_DEVICE FORCEINLINE auto operator[](size_t i) const RETURNS(IMPL(u[i])) \
   };                                                                                     \
@@ -161,7 +161,7 @@ MAKE_UNARY_FUN(sign, sign_, sign_impl)
     store_t<const V> v;                                                                                               \
                                                                                                                       \
    public:                                                                                                            \
-    static constexpr bool StoreAsRef = false;                                                                         \
+    static constexpr bool STORE_AS_REF = false;                                                                         \
     FORCEINLINE EXPR(const U& u_, const V& v_) : u(u_), v(v_) {}                                                      \
     SU2_CUDA_HOST_DEVICE FORCEINLINE auto operator[](size_t i) const RETURNS(IMPL(u[i], v[i]))                       \
   };                                                                                                                  \

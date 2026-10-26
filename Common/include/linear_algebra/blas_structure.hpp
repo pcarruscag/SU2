@@ -48,26 +48,26 @@ class CBlasStructure {
   /*!
    * \brief Function, which carries out a dense matrix product. It is a
             limited version of the BLAS gemm functionality..
-   * \param[in]  M  - Number of rows of A and C.
-   * \param[in]  N  - Number of columns of B and C.
-   * \param[in]  K  - Number of columns of A and number of rows of B.
-   * \param[in]  A  - Input matrix in the multiplication.
-   * \param[in]  B  - Input matrix in the multiplication.
-   * \param[out] C  - Result of the matrix product A*B.
+   * \param[in]  m  - Number of rows of A and C.
+   * \param[in]  n  - Number of columns of B and C.
+   * \param[in]  k  - Number of columns of A and number of rows of B.
+   * \param[in]  a  - Input matrix in the multiplication.
+   * \param[in]  b  - Input matrix in the multiplication.
+   * \param[out] c  - Result of the matrix product A*B.
    */
-  void gemm(const int M, const int N, const int K, const su2double* A, const su2double* B, su2double* C,
+  void Gemm(const int m, const int n, const int k, const su2double* a, const su2double* b, su2double* c,
             const CConfig* config);
 
   /*!
    * \brief Function, which carries out a dense matrix vector product
             y = A x. It is a limited version of the BLAS gemv functionality.
-   * \param[in]  M  - Number of rows of A and size of y.
-   * \param[in]  N  - Number of columns of A and size of x.
-   * \param[in]  A  - Input matrix in the multiplication, row major order.
+   * \param[in]  m  - Number of rows of A and size of y.
+   * \param[in]  n  - Number of columns of A and size of x.
+   * \param[in]  a  - Input matrix in the multiplication, row major order.
    * \param[in]  x  - Input vector in the multiplication.
    * \param[out] y  - Result of the product A x.
    */
-  void gemv(const int M, const int N, const su2double* A, const su2double* x, su2double* y);
+  void Gemv(const int m, const int n, const su2double* a, const su2double* x, su2double* y);
 
   /*!
    * \brief Function, to carry out the axpy operation, i.e y += a*x.
@@ -80,28 +80,28 @@ class CBlasStructure {
                          at least 1 + (n-1)*abs(incy).
    * param[in]    incy - Specifies the increment of y.
    */
-  void axpy(const int n, const su2double a, const su2double* x, const int incx, su2double* y, const int incy);
+  void Axpy(const int n, const su2double a, const su2double* x, const int incx, su2double* y, const int incy);
 
   /*!
    * \brief Invert a square matrix.
-   * \param[in] M - Size.
+   * \param[in] m - Size.
    * \param[in,out] mat - Matrix, and inverse on exit.
    */
   template <class Mat>
-  static void inverse(const int M, Mat& mat) {
+  static void Inverse(const int m, Mat& mat) {
     using Scalar = typename Mat::Scalar;
 
     /*--- Copy the data from A into the augmented matrix and initialize mat with the identity. ---*/
     Mat aug = mat;
     mat = Scalar(0);
-    for (int j = 0; j < M; ++j) mat(j, j) = 1;
+    for (int j = 0; j < m; ++j) mat(j, j) = 1;
 
     /*--- Outer loop of the Gauss-Jordan elimination. ---*/
-    for (int j = 0; j < M; ++j) {
+    for (int j = 0; j < m; ++j) {
       /*--- Find the pivot in the current column. ---*/
       int jj = j;
       Scalar valMax = fabs(aug(j, j));
-      for (int i = j + 1; i < M; ++i) {
+      for (int i = j + 1; i < m; ++i) {
         Scalar val = fabs(aug(i, j));
         if (val > valMax) {
           jj = i;
@@ -111,22 +111,22 @@ class CBlasStructure {
 
       /*--- Swap the rows j and jj, if needed. ---*/
       if (jj > j) {
-        for (int k = j; k < M; ++k) std::swap(aug(j, k), aug(jj, k));
-        for (int k = 0; k < M; ++k) std::swap(mat(j, k), mat(jj, k));
+        for (int k = j; k < m; ++k) std::swap(aug(j, k), aug(jj, k));
+        for (int k = 0; k < m; ++k) std::swap(mat(j, k), mat(jj, k));
       }
 
       /*--- Performing row operations to form required identity
             matrix out of the input matrix.  ---*/
-      for (int i = 0; i < M; ++i) {
+      for (int i = 0; i < m; ++i) {
         if (i == j) continue;
         valMax = aug(i, j) / aug(j, j);
-        for (int k = j; k < M; ++k) aug(i, k) -= valMax * aug(j, k);
-        for (int k = 0; k < M; ++k) mat(i, k) -= valMax * mat(j, k);
+        for (int k = j; k < m; ++k) aug(i, k) -= valMax * aug(j, k);
+        for (int k = 0; k < m; ++k) mat(i, k) -= valMax * mat(j, k);
       }
 
       valMax = 1.0 / aug(j, j);
-      for (int k = j; k < M; ++k) aug(j, k) *= valMax;
-      for (int k = 0; k < M; ++k) mat(j, k) *= valMax;
+      for (int k = j; k < m; ++k) aug(j, k) *= valMax;
+      for (int k = 0; k < m; ++k) mat(j, k) *= valMax;
     }
   }
 
@@ -160,19 +160,19 @@ class CBlasStructure {
    * ISBN13: 978-3540075462,
    * LC: QA193.M37
    *
-   * \param[in,out] V: matrix that needs to be decomposed
+   * \param[in,out] v: matrix that needs to be decomposed
    * \param[in,out] d: holds eigenvalues
    * \param[in,out] e: work vector
    * \param[in] n: order of matrix V
    */
   template <class Mat, class Vec, class W>
-  static void tred2(Mat& V, Vec& d, W& e, int n) {
+  static void Tred2(Mat& v, Vec& d, W& e, int n) {
     using Scalar = typename std::decay<decltype(e[0])>::type;
 
     int i, j, k;
 
     for (j = 0; j < n; j++) {
-      d[j] = V[n - 1][j];
+      d[j] = v[n - 1][j];
     }
 
     /* Householder reduction to tridiagonal form. */
@@ -188,9 +188,9 @@ class CBlasStructure {
       if (scale == 0.0) {
         e[i] = d[i - 1];
         for (j = 0; j < i; j++) {
-          d[j] = V[i - 1][j];
-          V[i][j] = 0.0;
-          V[j][i] = 0.0;
+          d[j] = v[i - 1][j];
+          v[i][j] = 0.0;
+          v[j][i] = 0.0;
         }
       } else {
         /* Generate Householder vector. */
@@ -215,11 +215,11 @@ class CBlasStructure {
 
         for (j = 0; j < i; j++) {
           f = d[j];
-          V[j][i] = f;
-          g = e[j] + V[j][j] * f;
+          v[j][i] = f;
+          g = e[j] + v[j][j] * f;
           for (k = j + 1; k <= i - 1; k++) {
-            g += V[k][j] * d[k];
-            e[k] += V[k][j] * f;
+            g += v[k][j] * d[k];
+            e[k] += v[k][j] * f;
           }
           e[j] = g;
         }
@@ -236,10 +236,10 @@ class CBlasStructure {
           f = d[j];
           g = e[j];
           for (k = j; k <= i - 1; k++) {
-            V[k][j] -= (f * e[k] + g * d[k]);
+            v[k][j] -= (f * e[k] + g * d[k]);
           }
-          d[j] = V[i - 1][j];
-          V[i][j] = 0.0;
+          d[j] = v[i - 1][j];
+          v[i][j] = 0.0;
         }
       }
       d[i] = h;
@@ -248,32 +248,32 @@ class CBlasStructure {
     /* Accumulate transformations. */
 
     for (i = 0; i < n - 1; i++) {
-      V[n - 1][i] = V[i][i];
-      V[i][i] = 1.0;
+      v[n - 1][i] = v[i][i];
+      v[i][i] = 1.0;
       Scalar h = d[i + 1];
       if (h != 0.0) {
         for (k = 0; k <= i; k++) {
-          d[k] = V[k][i + 1] / h;
+          d[k] = v[k][i + 1] / h;
         }
         for (j = 0; j <= i; j++) {
           Scalar g = 0.0;
           for (k = 0; k <= i; k++) {
-            g += V[k][i + 1] * V[k][j];
+            g += v[k][i + 1] * v[k][j];
           }
           for (k = 0; k <= i; k++) {
-            V[k][j] -= g * d[k];
+            v[k][j] -= g * d[k];
           }
         }
       }
       for (k = 0; k <= i; k++) {
-        V[k][i + 1] = 0.0;
+        v[k][i + 1] = 0.0;
       }
     }
     for (j = 0; j < n; j++) {
-      d[j] = V[n - 1][j];
-      V[n - 1][j] = 0.0;
+      d[j] = v[n - 1][j];
+      v[n - 1][j] = 0.0;
     }
-    V[n - 1][n - 1] = 1.0;
+    v[n - 1][n - 1] = 1.0;
     e[0] = 0.0;
   }
 
@@ -307,13 +307,13 @@ class CBlasStructure {
    * ISBN13: 978-3540075462,
    * LC: QA193.M37
    *
-   * \param[in,out] V: matrix that will hold the eigenvectors
+   * \param[in,out] v: matrix that will hold the eigenvectors
    * \param[in,out] d: array that will hold the ordered eigenvalues
    * \param[in,out] e: work vector
    * \param[in] n: order of matrix V
    */
   template <class Mat, class Vec, class W>
-  static void tql2(Mat& V, Vec& d, W& e, int n) {
+  static void Tql2(Mat& v, Vec& d, W& e, int n) {
     using Scalar = typename std::decay<decltype(e[0])>::type;
 
     int i, j, k, l;
@@ -387,9 +387,9 @@ class CBlasStructure {
             /* Accumulate transformation. */
 
             for (k = 0; k < n; k++) {
-              h = V[k][i + 1];
-              V[k][i + 1] = s * V[k][i] + c * h;
-              V[k][i] = c * V[k][i] - s * h;
+              h = v[k][i + 1];
+              v[k][i + 1] = s * v[k][i] + c * h;
+              v[k][i] = c * v[k][i] - s * h;
             }
           }
           p = -s * s2 * c3 * el1 * e[l] / dl1;
@@ -419,9 +419,9 @@ class CBlasStructure {
         d[k] = d[i];
         d[i] = p;
         for (j = 0; j < n; j++) {
-          p = V[j][i];
-          V[j][i] = V[j][k];
-          V[j][k] = p;
+          p = v[j][i];
+          v[j][i] = v[j][k];
+          v[j][k] = p;
         }
       }
     }
@@ -430,36 +430,36 @@ class CBlasStructure {
   /*!
    * \brief Decomposes the symmetric matrix A_ij, into eigenvectors and eigenvalues
    * \param[in] A_i: symmetric matrix to be decomposed
-   * \param[in,out] Eig_Vec: stores the eigenvectors
-   * \param[in,out] Eig_Val: stores the eigenvalues
+   * \param[in,out] eigVec: stores the eigenvectors
+   * \param[in,out] eigVal: stores the eigenvalues
    * \param[in] n: order of matrix A_ij
    * \param[in,out] e: work vector
    */
   template <class Mat, class Vec, class W>
-  static void EigenDecomposition(const Mat& A_ij, Mat& Eig_Vec, Vec& Eig_Val, int n, W& e) {
+  static void EigenDecomposition(const Mat& aIj, Mat& eigVec, Vec& eigVal, int n, W& e) {
     for (int iDim = 0; iDim < n; iDim++) {
       e[iDim] = 0.0;
       for (int jDim = 0; jDim < n; jDim++) {
-        Eig_Vec[iDim][jDim] = A_ij[iDim][jDim];
+        eigVec[iDim][jDim] = aIj[iDim][jDim];
       }
     }
-    tred2(Eig_Vec, Eig_Val, e, n);
-    tql2(Eig_Vec, Eig_Val, e, n);
+    Tred2(eigVec, eigVal, e, n);
+    Tql2(eigVec, eigVal, e, n);
   }
 
   /*!
    * \brief Recomposes the eigenvectors and eigenvalues into a matrix
-   * \param[out] A_ij: recomposed matrix
-   * \param[in] Eig_Vec: eigenvectors
-   * \param[in] Eig_Val: eigenvalues
+   * \param[out] aIj: recomposed matrix
+   * \param[in] eigVec: eigenvectors
+   * \param[in] eigVal: eigenvalues
    * \param[in] n: order of matrix A_ij
    */
   template <class Mat, class Vec>
-  static void EigenRecomposition(Mat& A_ij, const Mat& Eig_Vec, const Vec& Eig_Val, int n) {
+  static void EigenRecomposition(Mat& aIj, const Mat& eigVec, const Vec& eigVal, int n) {
     for (int i = 0; i < n; i++) {
       for (int j = 0; j < n; j++) {
-        A_ij[i][j] = 0.0;
-        for (int k = 0; k < n; k++) A_ij[i][j] += Eig_Vec[i][k] * Eig_Val[k] * Eig_Vec[j][k];
+        aIj[i][j] = 0.0;
+        for (int k = 0; k < n; k++) aIj[i][j] += eigVec[i][k] * eigVal[k] * eigVec[j][k];
       }
     }
   }
@@ -473,19 +473,19 @@ class CBlasStructure {
    * \note Same size for all vectors. Use row index for lower and upper vector (e.g. lower[0] does not matter).
    */
   template <class Vec, class Scalar = su2double>
-  static void tdma(const Vec& lower, const Vec& main, Vec& upper, Vec& rhs) {
-    const int N = main.size();
+  static void Tdma(const Vec& lower, const Vec& main, Vec& upper, Vec& rhs) {
+    const int n = main.size();
 
     upper[0] /= main[0];
     rhs[0] /= main[0];
 
-    for (int i = 1; i < N; i++) {
+    for (int i = 1; i < n; i++) {
       const Scalar denom = 1.0 / (main[i] - lower[i] * upper[i - 1]);
       upper[i] *= denom;
       rhs[i] = (rhs[i] - lower[i] * rhs[i - 1]) * denom;
     }
 
-    for (int i = N - 2; i >= 0; i--) rhs[i] -= upper[i] * rhs[i + 1];
+    for (int i = n - 2; i >= 0; i--) rhs[i] -= upper[i] * rhs[i + 1];
   }
 
  private:
@@ -506,7 +506,7 @@ class CBlasStructure {
    * \param[in]  b  - Input matrix in the multiplication.
    * \param[out] c  - Result of the matrix product a*b.
    */
-  void gemm_imp(const int m, const int n, const int k, const su2double* a, const su2double* b, su2double* c);
+  void GemmImp(const int m, const int n, const int k, const su2double* a, const su2double* b, su2double* c);
 
   /*!
    * \brief Compute a portion of the c matrix one block at a time.
@@ -521,7 +521,7 @@ class CBlasStructure {
    * \param[out] c   - Result of the matrix product a*b.
    * \param[in]  ldc - Leading dimension of the matrix c.
    */
-  void gemm_inner(int m, int n, int k, const su2double* a, int lda, const su2double* b, int ldb, su2double* c, int ldc);
+  void GemmInner(int m, int n, int k, const su2double* a, int lda, const su2double* b, int ldb, su2double* c, int ldc);
 
   /*!
    * \brief Naive gemm implementation to handle arbitrary sized matrices.
@@ -535,7 +535,7 @@ class CBlasStructure {
    * \param[out] c   - Result of the matrix product a*b.
    * \param[in]  ldc - Leading dimension of the matrix c.
    */
-  void gemm_arbitrary(int m, int n, int k, const su2double* a, int lda, const su2double* b, int ldb, su2double* c,
-                      int ldc);
+  void GemmArbitrary(int m, int n, int k, const su2double* a, int lda, const su2double* b, int ldb, su2double* c,
+                     int ldc);
 #endif
 };

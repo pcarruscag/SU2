@@ -65,30 +65,29 @@
 
 CPhysicalGeometry::CPhysicalGeometry() : CGeometry() {}
 
-CPhysicalGeometry::CPhysicalGeometry(CConfig* config, unsigned short val_iZone, unsigned short val_nZone)
-    : CGeometry() {
+CPhysicalGeometry::CPhysicalGeometry(CConfig* config, unsigned short iZone, unsigned short valNZone) : CGeometry() {
   edgeColorGroupSize = config->GetEdgeColoringGroupSize();
 
-  string text_line, Marker_Tag;
-  ifstream mesh_file;
+  string textLine, markerTag;
+  ifstream meshFile;
   unsigned short iDim, iMarker, iNodes;
-  unsigned long iPoint, iElem_Bound;
-  nZone = val_nZone;
-  ofstream boundary_file;
-  string Grid_Marker;
+  unsigned long iPoint, iElemBound;
+  nZone = valNZone;
+  ofstream boundaryFile;
+  string gridMarker;
 
-  string val_mesh_filename = config->GetMesh_FileName();
-  unsigned short val_format = config->GetMesh_FileFormat();
+  string valMeshFilename = config->GetMeshFileName();
+  unsigned short valFormat = config->GetMeshFileFormat();
 
   /*--- Check for a valid mesh format ---*/
 
-  switch (val_format) {
+  switch (valFormat) {
     case SU2:
     case SU2_BIN:
     case CGNS_GRID:
     case RECTANGLE:
     case BOX:
-      Read_Mesh(config, val_mesh_filename, val_iZone, val_nZone);
+      ReadMesh(config, valMeshFilename, iZone, valNZone);
       break;
     default:
       SU2_MPI::Error("Unrecognized mesh format specified!", CURRENT_FUNCTION);
@@ -101,7 +100,7 @@ CPhysicalGeometry::CPhysicalGeometry(CConfig* config, unsigned short val_iZone, 
 
   /*--- Loop over the points element to re-scale the mesh, and plot it (only SU2_CFD) ---*/
 
-  if (config->GetKind_SU2() == SU2_COMPONENT::SU2_CFD) {
+  if (config->GetKindSU2() == Su2Component::SU2_CFD) {
     /*--- The US system uses feet, but SU2 assumes that the grid is in inches ---*/
 
     if (config->GetSystemMeasurements() == US) {
@@ -115,57 +114,57 @@ CPhysicalGeometry::CPhysicalGeometry(CConfig* config, unsigned short val_iZone, 
 
   /*--- If SU2_DEF then write a file with the boundary information ---*/
 
-  if ((config->GetKind_SU2() == SU2_COMPONENT::SU2_DEF) && (rank == MASTER_NODE)) {
+  if ((config->GetKindSU2() == Su2Component::SU2_DEF) && (rank == MASTER_NODE)) {
     string str = "boundary";
 
-    str = config->GetMultizone_FileName(str, val_iZone, ".dat");
+    str = config->GetMultizoneFileName(str, iZone, ".dat");
 
     /*--- Open .su2 grid file ---*/
 
-    boundary_file.open(str.c_str(), ios::out);
+    boundaryFile.open(str.c_str(), ios::out);
 
     /*--- Loop through and write the boundary info ---*/
 
-    boundary_file << "NMARK= " << nMarker << endl;
+    boundaryFile << "NMARK= " << nMarker << endl;
 
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      Grid_Marker = config->GetMarker_All_TagBound(iMarker);
-      boundary_file << "MARKER_TAG= " << Grid_Marker << endl;
-      boundary_file << "MARKER_ELEMS= " << nElem_Bound[iMarker] << endl;
-      boundary_file << "SEND_TO= " << config->GetMarker_All_SendRecv(iMarker) << endl;
+      gridMarker = config->GetMarkerAllTagBound(iMarker);
+      boundaryFile << "MARKER_TAG= " << gridMarker << endl;
+      boundaryFile << "MARKER_ELEMS= " << nElemBound[iMarker] << endl;
+      boundaryFile << "SEND_TO= " << config->GetMarkerAllSendRecv(iMarker) << endl;
       if (nDim == 2) {
-        for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++) {
-          boundary_file << bound[iMarker][iElem_Bound]->GetVTK_Type() << "\t";
-          for (iNodes = 0; iNodes < bound[iMarker][iElem_Bound]->GetnNodes(); iNodes++)
-            boundary_file << bound[iMarker][iElem_Bound]->GetNode(iNodes) << "\t";
+        for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++) {
+          boundaryFile << bound[iMarker][iElemBound]->GetVTKType() << "\t";
+          for (iNodes = 0; iNodes < bound[iMarker][iElemBound]->GetnNodes(); iNodes++)
+            boundaryFile << bound[iMarker][iElemBound]->GetNode(iNodes) << "\t";
 
-          if (bound[iMarker][iElem_Bound]->GetVTK_Type() == VERTEX) {
-            boundary_file << bound[iMarker][iElem_Bound]->GetRotation_Type() << "\t";
+          if (bound[iMarker][iElemBound]->GetVTKType() == VERTEX) {
+            boundaryFile << bound[iMarker][iElemBound]->GetRotationType() << "\t";
           }
-          boundary_file << iElem_Bound << endl;
+          boundaryFile << iElemBound << endl;
         }
       }
 
       if (nDim == 3) {
-        for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++) {
-          boundary_file << bound[iMarker][iElem_Bound]->GetVTK_Type() << "\t";
-          for (iNodes = 0; iNodes < bound[iMarker][iElem_Bound]->GetnNodes(); iNodes++)
-            boundary_file << bound[iMarker][iElem_Bound]->GetNode(iNodes) << "\t";
+        for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++) {
+          boundaryFile << bound[iMarker][iElemBound]->GetVTKType() << "\t";
+          for (iNodes = 0; iNodes < bound[iMarker][iElemBound]->GetnNodes(); iNodes++)
+            boundaryFile << bound[iMarker][iElemBound]->GetNode(iNodes) << "\t";
 
-          if (bound[iMarker][iElem_Bound]->GetVTK_Type() == VERTEX) {
-            boundary_file << bound[iMarker][iElem_Bound]->GetRotation_Type() << "\t";
+          if (bound[iMarker][iElemBound]->GetVTKType() == VERTEX) {
+            boundaryFile << bound[iMarker][iElemBound]->GetRotationType() << "\t";
           }
-          boundary_file << iElem_Bound << endl;
+          boundaryFile << iElemBound << endl;
         }
       }
     }
 
-    boundary_file.close();
+    boundaryFile.close();
   }
 
   /*--- If the gradient smoothing solver is active, allocate space for the sensitivity and initialize. ---*/
   if (config->GetSmoothGradient()) {
-    Sensitivity.resize(nPoint, nDim) = su2double(0.0);
+    sensitivity.resize(nPoint, nDim) = su2double(0.0);
   }
 }
 
@@ -179,7 +178,7 @@ CPhysicalGeometry::CPhysicalGeometry(CGeometry* geometry, CConfig* config) : CGe
 
   /*--- Recompute the linear partitioning offsets. ---*/
 
-  PrepareOffsets(geometry->GetGlobal_nPoint());
+  PrepareOffsets(geometry->GetGlobalNPoint());
 
   /*--- Communicate the coloring data so that each rank has a complete set
    of colors for all points that reside on it, including repeats. ---*/
@@ -229,11 +228,11 @@ CPhysicalGeometry::CPhysicalGeometry(CGeometry* geometry, CConfig* config) : CGe
 
   /*--- Reduce the total number of elements that we have on each rank. ---*/
 
-  nLocal_Elem = (nLocal_Tria + nLocal_Quad + nLocal_Tetr + nLocal_Hexa + nLocal_Pris + nLocal_Pyra);
-  nLocal_Bound_Elem = nLocal_Line + nLocal_BoundTria + nLocal_BoundQuad;
+  nLocalElem = (nLocalTria + nLocalQuad + nLocalTetr + nLocalHexa + nLocalPris + nLocalPyra);
+  nLocalBoundElem = nLocalLine + nLocalBoundTria + nLocalBoundQuad;
 
-  SU2_MPI::Allreduce(&nLocal_Elem, &nGlobal_Elem, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&nLocal_Bound_Elem, &nGlobal_Bound_Elem, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nLocalElem, &nGlobalElem, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nLocalBoundElem, &nGlobalBoundElem, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- With the distribution of all points, elements, and markers based
    on the ParMETIS coloring complete, as a final step, load this data into
@@ -245,89 +244,89 @@ CPhysicalGeometry::CPhysicalGeometry(CGeometry* geometry, CConfig* config) : CGe
 
   /*--- If the gradient smoothing solver is active, allocate space for the sensitivity and initialize. ---*/
   if (config->GetSmoothGradient()) {
-    Sensitivity.resize(nPoint, nDim) = su2double(0.0);
+    sensitivity.resize(nPoint, nDim) = su2double(0.0);
   }
 
   /*--- Free memory associated with the partitioning of points and elems. ---*/
 
-  decltype(Neighbors)().swap(Neighbors);
-  decltype(Color_List)().swap(Color_List);
+  decltype(neighbors)().swap(neighbors);
+  decltype(colorList)().swap(colorList);
 
-  delete[] Local_Points;
-  delete[] Local_Colors;
-  delete[] Local_Coords;
+  delete[] localPoints;
+  delete[] localColors;
+  delete[] localCoords;
 
-  delete[] Conn_Line_Linear;
-  delete[] Conn_BoundTria_Linear;
-  delete[] Conn_BoundQuad_Linear;
+  delete[] connLineLinear;
+  delete[] connBoundTriaLinear;
+  delete[] connBoundQuadLinear;
 
-  delete[] Conn_Line;
-  delete[] Conn_BoundTria;
-  delete[] Conn_BoundQuad;
-  delete[] Conn_Tria;
-  delete[] Conn_Quad;
-  delete[] Conn_Tetr;
-  delete[] Conn_Hexa;
-  delete[] Conn_Pris;
-  delete[] Conn_Pyra;
+  delete[] connLine;
+  delete[] connBoundTria;
+  delete[] connBoundQuad;
+  delete[] connTria;
+  delete[] connQuad;
+  delete[] connTetr;
+  delete[] connHexa;
+  delete[] connPris;
+  delete[] connPyra;
 
-  delete[] ID_Line;
-  delete[] ID_BoundTria;
-  delete[] ID_BoundQuad;
-  delete[] ID_Line_Linear;
-  delete[] ID_BoundTria_Linear;
-  delete[] ID_BoundQuad_Linear;
+  delete[] idLine;
+  delete[] idBoundTria;
+  delete[] idBoundQuad;
+  delete[] idLineLinear;
+  delete[] idBoundTriaLinear;
+  delete[] idBoundQuadLinear;
 
-  delete[] ID_Tria;
-  delete[] ID_Quad;
-  delete[] ID_Tetr;
-  delete[] ID_Hexa;
-  delete[] ID_Pris;
-  delete[] ID_Pyra;
+  delete[] idTria;
+  delete[] idQuad;
+  delete[] idTetr;
+  delete[] idHexa;
+  delete[] idPris;
+  delete[] idPyra;
 
-  delete[] Elem_ID_Line;
-  delete[] Elem_ID_BoundTria;
-  delete[] Elem_ID_BoundQuad;
-  delete[] Elem_ID_Line_Linear;
-  delete[] Elem_ID_BoundTria_Linear;
-  delete[] Elem_ID_BoundQuad_Linear;
+  delete[] elemIDLine;
+  delete[] elemIDBoundTria;
+  delete[] elemIDBoundQuad;
+  delete[] elemIDLineLinear;
+  delete[] elemIDBoundTriaLinear;
+  delete[] elemIDBoundQuadLinear;
 }
 
 CPhysicalGeometry::~CPhysicalGeometry() {
-  delete[] Local_to_Global_Point;
+  delete[] localToGlobalPoint;
 
   /*--- Free up memory from turbomachinery performance computation  ---*/
 
   unsigned short iMarker;
-  if (TangGridVelIn != nullptr) {
+  if (tangGridVelIn != nullptr) {
     for (iMarker = 0; iMarker < nTurboPerf; iMarker++)
-      if (TangGridVelIn[iMarker] != nullptr) delete[] TangGridVelIn[iMarker];
-    delete[] TangGridVelIn;
+      if (tangGridVelIn[iMarker] != nullptr) delete[] tangGridVelIn[iMarker];
+    delete[] tangGridVelIn;
   }
-  if (SpanAreaIn != nullptr) {
+  if (spanAreaIn != nullptr) {
     for (iMarker = 0; iMarker < nTurboPerf; iMarker++)
-      if (SpanAreaIn[iMarker] != nullptr) delete[] SpanAreaIn[iMarker];
-    delete[] SpanAreaIn;
+      if (spanAreaIn[iMarker] != nullptr) delete[] spanAreaIn[iMarker];
+    delete[] spanAreaIn;
   }
-  if (TurboRadiusIn != nullptr) {
+  if (turboRadiusIn != nullptr) {
     for (iMarker = 0; iMarker < nTurboPerf; iMarker++)
-      if (TurboRadiusIn[iMarker] != nullptr) delete[] TurboRadiusIn[iMarker];
-    delete[] TurboRadiusIn;
+      if (turboRadiusIn[iMarker] != nullptr) delete[] turboRadiusIn[iMarker];
+    delete[] turboRadiusIn;
   }
-  if (TangGridVelOut != nullptr) {
+  if (tangGridVelOut != nullptr) {
     for (iMarker = 0; iMarker < nTurboPerf; iMarker++)
-      if (TangGridVelOut[iMarker] != nullptr) delete[] TangGridVelOut[iMarker];
-    delete[] TangGridVelOut;
+      if (tangGridVelOut[iMarker] != nullptr) delete[] tangGridVelOut[iMarker];
+    delete[] tangGridVelOut;
   }
-  if (SpanAreaOut != nullptr) {
+  if (spanAreaOut != nullptr) {
     for (iMarker = 0; iMarker < nTurboPerf; iMarker++)
-      if (SpanAreaOut[iMarker] != nullptr) delete[] SpanAreaOut[iMarker];
-    delete[] SpanAreaOut;
+      if (spanAreaOut[iMarker] != nullptr) delete[] spanAreaOut[iMarker];
+    delete[] spanAreaOut;
   }
-  if (TurboRadiusOut != nullptr) {
+  if (turboRadiusOut != nullptr) {
     for (iMarker = 0; iMarker < nTurboPerf; iMarker++)
-      if (TurboRadiusOut[iMarker] != nullptr) delete[] TurboRadiusOut[iMarker];
-    delete[] TurboRadiusOut;
+      if (turboRadiusOut[iMarker] != nullptr) delete[] turboRadiusOut[iMarker];
+    delete[] turboRadiusOut;
   }
 
   /*--- Free up memory from turbomachinery computations
@@ -338,7 +337,7 @@ CPhysicalGeometry::~CPhysicalGeometry() {
   unsigned short iSpan, iVertex;
   if (turbovertex != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if (Marker_All_SendRecv[iMarker] == 0 && turbovertex[iMarker] != nullptr) {
+      if (markerAllSendRecv[iMarker] == 0 && turbovertex[iMarker] != nullptr) {
         for (iSpan = 0; iSpan < nSpanSectionsByMarker[iMarker]; iSpan++) {
           if (turbovertex[iMarker][iSpan] != nullptr) {
             for (iVertex = 0; iVertex < nVertexSpan[iMarker][iSpan]; iVertex++)
@@ -351,91 +350,91 @@ CPhysicalGeometry::~CPhysicalGeometry() {
     }
     delete[] turbovertex;
   }
-  if (AverageTurboNormal != nullptr) {
+  if (averageTurboNormal != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if (Marker_All_SendRecv[iMarker] == 0 && AverageTurboNormal[iMarker] != nullptr) {
+      if (markerAllSendRecv[iMarker] == 0 && averageTurboNormal[iMarker] != nullptr) {
         for (iSpan = 0; iSpan < nSpanSectionsByMarker[iMarker] + 1; iSpan++)
-          delete[] AverageTurboNormal[iMarker][iSpan];
-        delete[] AverageTurboNormal[iMarker];
+          delete[] averageTurboNormal[iMarker][iSpan];
+        delete[] averageTurboNormal[iMarker];
       }
     }
-    delete[] AverageTurboNormal;
+    delete[] averageTurboNormal;
   }
-  if (AverageNormal != nullptr) {
+  if (averageNormal != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if (Marker_All_SendRecv[iMarker] == 0 && AverageNormal[iMarker] != nullptr) {
-        for (iSpan = 0; iSpan < nSpanSectionsByMarker[iMarker] + 1; iSpan++) delete[] AverageNormal[iMarker][iSpan];
-        delete[] AverageNormal[iMarker];
+      if (markerAllSendRecv[iMarker] == 0 && averageNormal[iMarker] != nullptr) {
+        for (iSpan = 0; iSpan < nSpanSectionsByMarker[iMarker] + 1; iSpan++) delete[] averageNormal[iMarker][iSpan];
+        delete[] averageNormal[iMarker];
       }
     }
-    delete[] AverageNormal;
+    delete[] averageNormal;
   }
-  if (AverageGridVel != nullptr) {
+  if (averageGridVel != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if (Marker_All_SendRecv[iMarker] == 0 && AverageGridVel[iMarker] != nullptr) {
-        for (iSpan = 0; iSpan < nSpanSectionsByMarker[iMarker] + 1; iSpan++) delete[] AverageGridVel[iMarker][iSpan];
-        delete[] AverageGridVel[iMarker];
+      if (markerAllSendRecv[iMarker] == 0 && averageGridVel[iMarker] != nullptr) {
+        for (iSpan = 0; iSpan < nSpanSectionsByMarker[iMarker] + 1; iSpan++) delete[] averageGridVel[iMarker][iSpan];
+        delete[] averageGridVel[iMarker];
       }
     }
-    delete[] AverageGridVel;
+    delete[] averageGridVel;
   }
 
-  if (AverageTangGridVel != nullptr) {
+  if (averageTangGridVel != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && AverageTangGridVel[iMarker] != nullptr)
-        delete[] AverageTangGridVel[iMarker];
-    delete[] AverageTangGridVel;
+      if (markerAllSendRecv[iMarker] == 0 && averageTangGridVel[iMarker] != nullptr)
+        delete[] averageTangGridVel[iMarker];
+    delete[] averageTangGridVel;
   }
-  if (SpanArea != nullptr) {
+  if (spanArea != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && SpanArea[iMarker] != nullptr) delete[] SpanArea[iMarker];
-    delete[] SpanArea;
+      if (markerAllSendRecv[iMarker] == 0 && spanArea[iMarker] != nullptr) delete[] spanArea[iMarker];
+    delete[] spanArea;
   }
-  if (TurboRadius != nullptr) {
+  if (turboRadius != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && TurboRadius[iMarker] != nullptr) delete[] TurboRadius[iMarker];
-    delete[] TurboRadius;
+      if (markerAllSendRecv[iMarker] == 0 && turboRadius[iMarker] != nullptr) delete[] turboRadius[iMarker];
+    delete[] turboRadius;
   }
-  if (MaxAngularCoord != nullptr) {
+  if (maxAngularCoord != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && MaxAngularCoord[iMarker] != nullptr) delete[] MaxAngularCoord[iMarker];
-    delete[] MaxAngularCoord;
+      if (markerAllSendRecv[iMarker] == 0 && maxAngularCoord[iMarker] != nullptr) delete[] maxAngularCoord[iMarker];
+    delete[] maxAngularCoord;
   }
-  if (MinAngularCoord != nullptr) {
+  if (minAngularCoord != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && MinAngularCoord[iMarker] != nullptr) delete[] MinAngularCoord[iMarker];
-    delete[] MinAngularCoord;
+      if (markerAllSendRecv[iMarker] == 0 && minAngularCoord[iMarker] != nullptr) delete[] minAngularCoord[iMarker];
+    delete[] minAngularCoord;
   }
-  if (MinRelAngularCoord != nullptr) {
+  if (minRelAngularCoord != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && MinRelAngularCoord[iMarker] != nullptr)
-        delete[] MinRelAngularCoord[iMarker];
-    delete[] MinRelAngularCoord;
+      if (markerAllSendRecv[iMarker] == 0 && minRelAngularCoord[iMarker] != nullptr)
+        delete[] minRelAngularCoord[iMarker];
+    delete[] minRelAngularCoord;
   }
 
   delete[] nSpanWiseSections;
   delete[] nSpanSectionsByMarker;
-  if (SpanWiseValue != nullptr) {
+  if (spanWiseValue != nullptr) {
     for (iMarker = 0; iMarker < 2; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && SpanWiseValue[iMarker] != nullptr) delete[] SpanWiseValue[iMarker];
-    delete[] SpanWiseValue;
+      if (markerAllSendRecv[iMarker] == 0 && spanWiseValue[iMarker] != nullptr) delete[] spanWiseValue[iMarker];
+    delete[] spanWiseValue;
   }
   if (nVertexSpan != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && nVertexSpan[iMarker] != nullptr) delete[] nVertexSpan[iMarker];
+      if (markerAllSendRecv[iMarker] == 0 && nVertexSpan[iMarker] != nullptr) delete[] nVertexSpan[iMarker];
     delete[] nVertexSpan;
   }
   if (nTotVertexSpan != nullptr) {
     for (iMarker = 0; iMarker < nMarker; iMarker++)
-      if (Marker_All_SendRecv[iMarker] == 0 && nTotVertexSpan[iMarker] != nullptr) delete[] nTotVertexSpan[iMarker];
+      if (markerAllSendRecv[iMarker] == 0 && nTotVertexSpan[iMarker] != nullptr) delete[] nTotVertexSpan[iMarker];
     delete[] nTotVertexSpan;
   }
 }
 
-void CPhysicalGeometry::SetGlobal_to_Local_Point() {
-  Global_to_Local_Point.clear();
+void CPhysicalGeometry::SetGlobalToLocalPoint() {
+  globalToLocalPoint.clear();
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    Global_to_Local_Point[nodes->GetGlobalIndex(iPoint)] = iPoint;
+    globalToLocalPoint[nodes->GetGlobalIndex(iPoint)] = iPoint;
   }
 }
 
@@ -448,7 +447,7 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
   unsigned short iNode, jNode;
   unsigned long iPoint, iNeighbor, jPoint, iElem, iProcessor;
 
-  unordered_set<unsigned long> Point_Map;
+  unordered_set<unsigned long> pointMap;
 
   SU2_MPI::Request *colorSendReq = nullptr, *idSendReq = nullptr;
   SU2_MPI::Request *colorRecvReq = nullptr, *idRecvReq = nullptr;
@@ -456,7 +455,7 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
 
   /*--- Get a linear partitioner to track the partition counts. ---*/
 
-  CLinearPartitioner pointPartitioner(geometry->GetGlobal_nPoint(), 0);
+  CLinearPartitioner pointPartitioner(geometry->GetGlobalNPoint(), 0);
 
   /*--- First, create a complete map of the points on this rank (excluding
    repeats) and their neighbors so that we can efficiently loop through the
@@ -465,14 +464,14 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
   for (iElem = 0; iElem < geometry->GetnElem(); iElem++) {
     for (iNode = 0; iNode < geometry->elem[iElem]->GetnNodes(); iNode++) {
       iPoint = geometry->elem[iElem]->GetNode(iNode);
-      Point_Map.insert(iPoint);
+      pointMap.insert(iPoint);
     }
   }
 
   /*--- Error check to ensure that the number of points found for this
    rank matches the number in the mesh file (in serial). ---*/
 
-  if ((size == SINGLE_NODE) && (Point_Map.size() < geometry->GetnPoint())) {
+  if ((size == SINGLE_NODE) && (pointMap.size() < geometry->GetnPoint())) {
     SU2_MPI::Error(string("Mismatch between NPOIN and number of points") + string(" listed in mesh file.\n") +
                        string("Please check the mesh file for correctness.\n"),
                    CURRENT_FUNCTION);
@@ -480,59 +479,59 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
 
   /*--- Create a global to local mapping that includes the unowned points. ---*/
 
-  unordered_map<unsigned long, unsigned long> Global2Local;
+  unordered_map<unsigned long, unsigned long> global2Local;
   for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
-    Global2Local[geometry->nodes->GetGlobalIndex(iPoint)] = iPoint;
+    global2Local[geometry->nodes->GetGlobalIndex(iPoint)] = iPoint;
   }
 
   /*--- Find extra points that carry an index higher than nPoint. ---*/
 
   jPoint = geometry->GetnPoint();
-  for (auto iPoint : Point_Map) {
+  for (auto iPoint : pointMap) {
     if ((iPoint < pointPartitioner.GetFirstIndexOnRank(rank)) ||
         (iPoint >= pointPartitioner.GetLastIndexOnRank(rank))) {
-      Global2Local[iPoint] = jPoint;
+      global2Local[iPoint] = jPoint;
       jPoint++;
     }
   }
 
   /*--- Now create the neighbor list for each owned node (self-inclusive). ---*/
 
-  Neighbors.clear();
-  Neighbors.resize(Point_Map.size());
+  neighbors.clear();
+  neighbors.resize(pointMap.size());
   for (iElem = 0; iElem < geometry->GetnElem(); iElem++) {
     for (iNode = 0; iNode < geometry->elem[iElem]->GetnNodes(); iNode++) {
-      iPoint = Global2Local[geometry->elem[iElem]->GetNode(iNode)];
+      iPoint = global2Local[geometry->elem[iElem]->GetNode(iNode)];
       for (jNode = 0; jNode < geometry->elem[iElem]->GetnNodes(); jNode++) {
         jPoint = geometry->elem[iElem]->GetNode(jNode);
-        Neighbors[iPoint].push_back(jPoint);
+        neighbors[iPoint].push_back(jPoint);
       }
     }
   }
 
   /*--- Post-process the neighbor lists. ---*/
 
-  for (iPoint = 0; iPoint < Point_Map.size(); iPoint++) {
-    sort(Neighbors[iPoint].begin(), Neighbors[iPoint].end());
-    auto it = unique(Neighbors[iPoint].begin(), Neighbors[iPoint].end());
-    Neighbors[iPoint].resize(it - Neighbors[iPoint].begin());
+  for (iPoint = 0; iPoint < pointMap.size(); iPoint++) {
+    sort(neighbors[iPoint].begin(), neighbors[iPoint].end());
+    auto it = unique(neighbors[iPoint].begin(), neighbors[iPoint].end());
+    neighbors[iPoint].resize(it - neighbors[iPoint].begin());
   }
 
   /*--- Prepare structures for communication. ---*/
 
-  int* nPoint_Send = new int[size + 1];
-  nPoint_Send[0] = 0;
-  int* nPoint_Recv = new int[size + 1];
-  nPoint_Recv[0] = 0;
-  int* nPoint_Flag = new int[size];
+  int* nPointSend = new int[size + 1];
+  nPointSend[0] = 0;
+  int* nPointRecv = new int[size + 1];
+  nPointRecv[0] = 0;
+  int* nPointFlag = new int[size];
 
   for (iProc = 0; iProc < size; iProc++) {
-    nPoint_Send[iProc] = 0;
-    nPoint_Recv[iProc] = 0;
-    nPoint_Flag[iProc] = -1;
+    nPointSend[iProc] = 0;
+    nPointRecv[iProc] = 0;
+    nPointFlag[iProc] = -1;
   }
-  nPoint_Send[size] = 0;
-  nPoint_Recv[size] = 0;
+  nPointSend[size] = 0;
+  nPointRecv[size] = 0;
 
   /*--- Loop over the owned points and check all the neighbors for unowned
    points. The colors of all owned points will be communicated to any ranks
@@ -540,10 +539,10 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
    that were needed to perform the coloring. ---*/
 
   for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
-    for (iNeighbor = 0; iNeighbor < Neighbors[iPoint].size(); iNeighbor++) {
+    for (iNeighbor = 0; iNeighbor < neighbors[iPoint].size(); iNeighbor++) {
       /*--- Global ID of the neighbor ---*/
 
-      jPoint = Neighbors[iPoint][iNeighbor];
+      jPoint = neighbors[iPoint][iNeighbor];
 
       /*--- Search for the processor that owns this neighbor. ---*/
 
@@ -552,9 +551,9 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
       /*--- If we have not visited this node yet, increment our
        number of points that must be sent to a particular proc. ---*/
 
-      if (nPoint_Flag[iProcessor] != static_cast<int>(iPoint)) {
-        nPoint_Flag[iProcessor] = static_cast<int>(iPoint);
-        nPoint_Send[iProcessor + 1]++;
+      if (nPointFlag[iProcessor] != static_cast<int>(iPoint)) {
+        nPointFlag[iProcessor] = static_cast<int>(iPoint);
+        nPointSend[iProcessor + 1]++;
       }
     }
   }
@@ -563,7 +562,7 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
    all processors. After this communication, each proc knows how
    many points it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nPoint_Send[1]), 1, MPI_INT, &(nPoint_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nPointSend[1]), 1, MPI_INT, &(nPointRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send colors. First check how many
    messages we will be sending and receiving. Here we also put
@@ -571,39 +570,39 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (iProc = 0; iProc < size; iProc++) nPoint_Flag[iProc] = -1;
+  for (iProc = 0; iProc < size; iProc++) nPointFlag[iProc] = -1;
 
   for (iProc = 0; iProc < size; iProc++) {
-    if ((iProc != rank) && (nPoint_Send[iProc + 1] > 0)) nSends++;
-    if ((iProc != rank) && (nPoint_Recv[iProc + 1] > 0)) nRecvs++;
+    if ((iProc != rank) && (nPointSend[iProc + 1] > 0)) nSends++;
+    if ((iProc != rank) && (nPointRecv[iProc + 1] > 0)) nRecvs++;
 
-    nPoint_Send[iProc + 1] += nPoint_Send[iProc];
-    nPoint_Recv[iProc + 1] += nPoint_Recv[iProc];
+    nPointSend[iProc + 1] += nPointSend[iProc];
+    nPointRecv[iProc + 1] += nPointRecv[iProc];
   }
 
   /*--- Allocate arrays for sending the global ID. ---*/
 
-  auto* idSend = new unsigned long[nPoint_Send[size]];
-  for (iSend = 0; iSend < nPoint_Send[size]; iSend++) idSend[iSend] = 0;
+  auto* idSend = new unsigned long[nPointSend[size]];
+  for (iSend = 0; iSend < nPointSend[size]; iSend++) idSend[iSend] = 0;
 
   /*--- Allocate memory to hold the colors that we are sending. ---*/
 
-  auto* colorSend = new unsigned long[nPoint_Send[size]];
-  for (iSend = 0; iSend < nPoint_Send[size]; iSend++) colorSend[iSend] = 0;
+  auto* colorSend = new unsigned long[nPointSend[size]];
+  for (iSend = 0; iSend < nPointSend[size]; iSend++) colorSend[iSend] = 0;
 
   /*--- Create an index variable to keep track of our index
    positions as we load up the send buffer. ---*/
 
   auto* index = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) index[iProc] = nPoint_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) index[iProc] = nPointSend[iProc];
 
   /*--- Now load up our buffers with the Global IDs and colors. ---*/
 
   for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
-    for (iNeighbor = 0; iNeighbor < Neighbors[iPoint].size(); iNeighbor++) {
+    for (iNeighbor = 0; iNeighbor < neighbors[iPoint].size(); iNeighbor++) {
       /*--- Global ID of the neighbor ---*/
 
-      jPoint = Neighbors[iPoint][iNeighbor];
+      jPoint = neighbors[iPoint][iNeighbor];
 
       /*--- Search for the processor that owns this neighbor ---*/
 
@@ -612,8 +611,8 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
       /*--- If we have not visited this node yet, increment our
        counters and load up the global ID and color. ---*/
 
-      if (nPoint_Flag[iProcessor] != static_cast<int>(iPoint)) {
-        nPoint_Flag[iProcessor] = static_cast<int>(iPoint);
+      if (nPointFlag[iProcessor] != static_cast<int>(iPoint)) {
+        nPointFlag[iProcessor] = static_cast<int>(iPoint);
         unsigned long nn = index[iProcessor];
 
         /*--- Load the data values. ---*/
@@ -637,11 +636,11 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  auto* colorRecv = new unsigned long[nPoint_Recv[size]];
-  for (iRecv = 0; iRecv < nPoint_Recv[size]; iRecv++) colorRecv[iRecv] = 0;
+  auto* colorRecv = new unsigned long[nPointRecv[size]];
+  for (iRecv = 0; iRecv < nPointRecv[size]; iRecv++) colorRecv[iRecv] = 0;
 
-  auto* idRecv = new unsigned long[nPoint_Recv[size]];
-  for (iRecv = 0; iRecv < nPoint_Recv[size]; iRecv++) idRecv[iRecv] = 0;
+  auto* idRecv = new unsigned long[nPointRecv[size]];
+  for (iRecv = 0; iRecv < nPointRecv[size]; iRecv++) idRecv[iRecv] = 0;
 
   /*--- Allocate memory for the MPI requests if we need to communicate. ---*/
 
@@ -656,16 +655,16 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
 
   /*--- Launch the non-blocking sends and receives. ---*/
 
-  InitiateCommsAll(colorSend, nPoint_Send, colorSendReq, colorRecv, nPoint_Recv, colorRecvReq, 1,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(colorSend, nPointSend, colorSendReq, colorRecv, nPointRecv, colorRecvReq, 1,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(idSend, nPoint_Send, idSendReq, idRecv, nPoint_Recv, idRecvReq, 1, COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(idSend, nPointSend, idSendReq, idRecv, nPointRecv, idRecvReq, 1, CommType::UNSIGNED_LONG);
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  iRecv = nPoint_Recv[rank];
-  myStart = nPoint_Send[rank];
-  myFinal = nPoint_Send[rank + 1];
+  iRecv = nPointRecv[rank];
+  myStart = nPointSend[rank];
+  myFinal = nPointSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     colorRecv[iRecv] = colorSend[iSend];
     idRecv[iRecv] = idSend[iSend];
@@ -683,8 +682,8 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
    communicated in the routine above, but since we are storing in a map,
    it will simply overwrite the same entries. ---*/
 
-  for (iRecv = 0; iRecv < nPoint_Recv[size]; iRecv++) {
-    Color_List[idRecv[iRecv]] = colorRecv[iRecv];
+  for (iRecv = 0; iRecv < nPointRecv[size]; iRecv++) {
+    colorList[idRecv[iRecv]] = colorRecv[iRecv];
   }
 
   /*--- Free temporary memory from communications ---*/
@@ -699,19 +698,19 @@ void CPhysicalGeometry::DistributeColoring(const CConfig* config, CGeometry* geo
   delete[] colorRecv;
   delete[] idSend;
   delete[] idRecv;
-  delete[] nPoint_Recv;
-  delete[] nPoint_Send;
-  delete[] nPoint_Flag;
+  delete[] nPointRecv;
+  delete[] nPointSend;
+  delete[] nPointFlag;
 }
 
 void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeometry* geometry,
-                                                     unsigned short Elem_Type) {
-  unsigned short NODES_PER_ELEMENT = 0;
+                                                     unsigned short elemType) {
+  unsigned short nodesPerElement = 0;
 
   unsigned long iProcessor;
-  unsigned long iElem, iNode, jNode, nElem_Total = 0, Global_Index;
-  unsigned long* Conn_Elem = nullptr;
-  unsigned long* ID_Elems = nullptr;
+  unsigned long iElem, iNode, jNode, nElemTotal = 0, globalIndex;
+  unsigned long* connElem = nullptr;
+  unsigned long* idElems = nullptr;
 
   SU2_MPI::Request *connSendReq = nullptr, *idSendReq = nullptr;
   SU2_MPI::Request *connRecvReq = nullptr, *idRecvReq = nullptr;
@@ -719,37 +718,37 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
 
   /*--- Store the number of nodes per this element type. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case TRIANGLE:
-      NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
+      nodesPerElement = N_POINTS_TRIANGLE;
       break;
     case QUADRILATERAL:
-      NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
+      nodesPerElement = N_POINTS_QUADRILATERAL;
       break;
     case TETRAHEDRON:
-      NODES_PER_ELEMENT = N_POINTS_TETRAHEDRON;
+      nodesPerElement = N_POINTS_TETRAHEDRON;
       break;
     case HEXAHEDRON:
-      NODES_PER_ELEMENT = N_POINTS_HEXAHEDRON;
+      nodesPerElement = N_POINTS_HEXAHEDRON;
       break;
     case PRISM:
-      NODES_PER_ELEMENT = N_POINTS_PRISM;
+      nodesPerElement = N_POINTS_PRISM;
       break;
     case PYRAMID:
-      NODES_PER_ELEMENT = N_POINTS_PYRAMID;
+      nodesPerElement = N_POINTS_PYRAMID;
       break;
     default:
-      NODES_PER_ELEMENT = 0;
+      nodesPerElement = 0;
       SU2_MPI::Error("Unrecognized element type.", CURRENT_FUNCTION);
       break;
   }
 
   /*--- Prepare a mapping for local to global element index. ---*/
 
-  vector<unsigned long> Local2GlobalElem(geometry->Global_to_Local_Elem.size());
+  vector<unsigned long> local2GlobalElem(geometry->globalToLocalElem.size());
 
-  for (auto p : geometry->Global_to_Local_Elem) {
-    Local2GlobalElem[p.second] = p.first;
+  for (auto p : geometry->globalToLocalElem) {
+    local2GlobalElem[p.second] = p.first;
   }
 
   /*--- We start with the connectivity distributed across all procs in a
@@ -757,37 +756,37 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
    and decide how many elements we must send to each other rank in order to
    have all elements distributed according to the ParMETIS coloring. ---*/
 
-  int* nElem_Send = new int[size + 1];
-  nElem_Send[0] = 0;
-  int* nElem_Recv = new int[size + 1];
-  nElem_Recv[0] = 0;
-  int* nElem_Flag = new int[size];
+  int* nElemSend = new int[size + 1];
+  nElemSend[0] = 0;
+  int* nElemRecv = new int[size + 1];
+  nElemRecv[0] = 0;
+  int* nElemFlag = new int[size];
 
   for (iProc = 0; iProc < size; iProc++) {
-    nElem_Send[iProc] = 0;
-    nElem_Recv[iProc] = 0;
-    nElem_Flag[iProc] = -1;
+    nElemSend[iProc] = 0;
+    nElemRecv[iProc] = 0;
+    nElemFlag[iProc] = -1;
   }
-  nElem_Send[size] = 0;
-  nElem_Recv[size] = 0;
+  nElemSend[size] = 0;
+  nElemRecv[size] = 0;
 
   for (iElem = 0; iElem < geometry->GetnElem(); iElem++) {
-    if (geometry->elem[iElem]->GetVTK_Type() == Elem_Type) {
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
+    if (geometry->elem[iElem]->GetVTKType() == elemType) {
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
         /*--- Get the index of the current point. ---*/
 
-        Global_Index = geometry->elem[iElem]->GetNode(iNode);
+        globalIndex = geometry->elem[iElem]->GetNode(iNode);
 
         /*--- We have the color stored in a map for all local points. ---*/
 
-        iProcessor = Color_List[Global_Index];
+        iProcessor = colorList[globalIndex];
 
         /*--- If we have not visited this element yet, increment our
          number of elements that must be sent to a particular proc. ---*/
 
-        if ((nElem_Flag[iProcessor] != static_cast<int>(iElem))) {
-          nElem_Flag[iProcessor] = static_cast<int>(iElem);
-          nElem_Send[iProcessor + 1]++;
+        if ((nElemFlag[iProcessor] != static_cast<int>(iElem))) {
+          nElemFlag[iProcessor] = static_cast<int>(iElem);
+          nElemSend[iProcessor + 1]++;
         }
       }
     }
@@ -797,7 +796,7 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT, &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nElemSend[1]), 1, MPI_INT, &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -805,73 +804,73 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (iProc = 0; iProc < size; iProc++) nElem_Flag[iProc] = -1;
+  for (iProc = 0; iProc < size; iProc++) nElemFlag[iProc] = -1;
 
   for (iProc = 0; iProc < size; iProc++) {
-    if ((iProc != rank) && (nElem_Send[iProc + 1] > 0)) nSends++;
-    if ((iProc != rank) && (nElem_Recv[iProc + 1] > 0)) nRecvs++;
+    if ((iProc != rank) && (nElemSend[iProc + 1] > 0)) nSends++;
+    if ((iProc != rank) && (nElemRecv[iProc + 1] > 0)) nRecvs++;
 
-    nElem_Send[iProc + 1] += nElem_Send[iProc];
-    nElem_Recv[iProc + 1] += nElem_Recv[iProc];
+    nElemSend[iProc + 1] += nElemSend[iProc];
+    nElemRecv[iProc + 1] += nElemRecv[iProc];
   }
 
   /*--- Allocate memory to hold the connectivity and element IDs
    that we are sending. ---*/
 
   unsigned long* connSend = nullptr;
-  connSend = new unsigned long[NODES_PER_ELEMENT * nElem_Send[size]];
-  for (iSend = 0; iSend < NODES_PER_ELEMENT * nElem_Send[size]; iSend++) connSend[iSend] = 0;
+  connSend = new unsigned long[nodesPerElement * nElemSend[size]];
+  for (iSend = 0; iSend < nodesPerElement * nElemSend[size]; iSend++) connSend[iSend] = 0;
 
   /*--- Allocate arrays for storing element global index. ---*/
 
-  auto* idSend = new unsigned long[nElem_Send[size]];
-  for (iSend = 0; iSend < nElem_Send[size]; iSend++) idSend[iSend] = 0;
+  auto* idSend = new unsigned long[nElemSend[size]];
+  for (iSend = 0; iSend < nElemSend[size]; iSend++) idSend[iSend] = 0;
 
   /*--- Create an index variable to keep track of our index
    position as we load up the send buffer. ---*/
 
   auto* index = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) index[iProc] = NODES_PER_ELEMENT * nElem_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) index[iProc] = nodesPerElement * nElemSend[iProc];
 
   auto* idIndex = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) idIndex[iProc] = nElem_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) idIndex[iProc] = nElemSend[iProc];
 
   /*--- Loop through our elements and load the elems and their
    additional data that we will send to the other procs. ---*/
 
   for (iElem = 0; iElem < geometry->GetnElem(); iElem++) {
-    if (geometry->elem[iElem]->GetVTK_Type() == Elem_Type) {
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
+    if (geometry->elem[iElem]->GetVTKType() == elemType) {
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
         /*--- Get the index of the current point. ---*/
 
-        Global_Index = geometry->elem[iElem]->GetNode(iNode);
+        globalIndex = geometry->elem[iElem]->GetNode(iNode);
 
         /*--- We have the color stored in a map for all local points. ---*/
 
-        iProcessor = Color_List[Global_Index];
+        iProcessor = colorList[globalIndex];
 
         /*--- Load connectivity and IDs into the buffer for sending ---*/
 
-        if (nElem_Flag[iProcessor] != static_cast<int>(iElem)) {
-          nElem_Flag[iProcessor] = static_cast<int>(iElem);
+        if (nElemFlag[iProcessor] != static_cast<int>(iElem)) {
+          nElemFlag[iProcessor] = static_cast<int>(iElem);
           unsigned long nn = index[iProcessor];
           unsigned long mm = idIndex[iProcessor];
 
           /*--- Load the connectivity values. Note that elements are already
           stored directly based on their global index for the nodes.---*/
 
-          for (jNode = 0; jNode < NODES_PER_ELEMENT; jNode++) {
+          for (jNode = 0; jNode < nodesPerElement; jNode++) {
             connSend[nn] = geometry->elem[iElem]->GetNode(jNode);
             nn++;
           }
 
           /*--- Global ID for this element. ---*/
 
-          idSend[mm] = Local2GlobalElem[iElem];
+          idSend[mm] = local2GlobalElem[iElem];
 
           /*--- Increment the index by the message length ---*/
 
-          index[iProcessor] += NODES_PER_ELEMENT;
+          index[iProcessor] += nodesPerElement;
           idIndex[iProcessor]++;
         }
       }
@@ -889,11 +888,11 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
    directly copy our own data later. ---*/
 
   unsigned long* connRecv = nullptr;
-  connRecv = new unsigned long[NODES_PER_ELEMENT * nElem_Recv[size]];
-  for (iRecv = 0; iRecv < NODES_PER_ELEMENT * nElem_Recv[size]; iRecv++) connRecv[iRecv] = 0;
+  connRecv = new unsigned long[nodesPerElement * nElemRecv[size]];
+  for (iRecv = 0; iRecv < nodesPerElement * nElemRecv[size]; iRecv++) connRecv[iRecv] = 0;
 
-  auto* idRecv = new unsigned long[nElem_Recv[size]];
-  for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) idRecv[iRecv] = 0;
+  auto* idRecv = new unsigned long[nElemRecv[size]];
+  for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) idRecv[iRecv] = 0;
 
   /*--- Allocate memory for the MPI requests if we need to communicate. ---*/
 
@@ -908,24 +907,24 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
 
   /*--- Launch the non-blocking sends and receives. ---*/
 
-  InitiateCommsAll(connSend, nElem_Send, connSendReq, connRecv, nElem_Recv, connRecvReq, NODES_PER_ELEMENT,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(connSend, nElemSend, connSendReq, connRecv, nElemRecv, connRecvReq, nodesPerElement,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(idSend, nElem_Send, idSendReq, idRecv, nElem_Recv, idRecvReq, 1, COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(idSend, nElemSend, idSendReq, idRecv, nElemRecv, idRecvReq, 1, CommType::UNSIGNED_LONG);
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  iRecv = NODES_PER_ELEMENT * nElem_Recv[rank];
-  myStart = NODES_PER_ELEMENT * nElem_Send[rank];
-  myFinal = NODES_PER_ELEMENT * nElem_Send[rank + 1];
+  iRecv = nodesPerElement * nElemRecv[rank];
+  myStart = nodesPerElement * nElemSend[rank];
+  myFinal = nodesPerElement * nElemSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     connRecv[iRecv] = connSend[iSend];
     iRecv++;
   }
 
-  iRecv = nElem_Recv[rank];
-  myStart = nElem_Send[rank];
-  myFinal = nElem_Send[rank + 1];
+  iRecv = nElemRecv[rank];
+  myStart = nElemSend[rank];
+  myFinal = nElemSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     idRecv[iRecv] = idSend[iSend];
     iRecv++;
@@ -939,14 +938,14 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
   /*--- Store the connectivity for this rank in the proper structure
    It will be loaded into the geometry objects in a later step. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    Conn_Elem = new unsigned long[NODES_PER_ELEMENT * nElem_Recv[size]];
+  if (nElemRecv[size] > 0) {
+    connElem = new unsigned long[nodesPerElement * nElemRecv[size]];
     int count = 0;
-    nElem_Total = 0;
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      nElem_Total++;
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-        Conn_Elem[count] = connRecv[iRecv * NODES_PER_ELEMENT + iNode];
+    nElemTotal = 0;
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      nElemTotal++;
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
+        connElem[count] = connRecv[iRecv * nodesPerElement + iNode];
         count++;
       }
     }
@@ -954,57 +953,57 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
 
   /*--- Store the global element IDs too. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    ID_Elems = new unsigned long[nElem_Recv[size]];
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      ID_Elems[iRecv] = idRecv[iRecv];
+  if (nElemRecv[size] > 0) {
+    idElems = new unsigned long[nElemRecv[size]];
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      idElems[iRecv] = idRecv[iRecv];
     }
   }
 
   /*--- Store the particular element count, IDs, & conn. in the class data,
    and set the class data pointer to the connectivity array. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case TRIANGLE:
-      nLocal_Tria = nElem_Total;
-      if (nLocal_Tria > 0) {
-        Conn_Tria = Conn_Elem;
-        ID_Tria = ID_Elems;
+      nLocalTria = nElemTotal;
+      if (nLocalTria > 0) {
+        connTria = connElem;
+        idTria = idElems;
       }
       break;
     case QUADRILATERAL:
-      nLocal_Quad = nElem_Total;
-      if (nLocal_Quad > 0) {
-        Conn_Quad = Conn_Elem;
-        ID_Quad = ID_Elems;
+      nLocalQuad = nElemTotal;
+      if (nLocalQuad > 0) {
+        connQuad = connElem;
+        idQuad = idElems;
       }
       break;
     case TETRAHEDRON:
-      nLocal_Tetr = nElem_Total;
-      if (nLocal_Tetr > 0) {
-        Conn_Tetr = Conn_Elem;
-        ID_Tetr = ID_Elems;
+      nLocalTetr = nElemTotal;
+      if (nLocalTetr > 0) {
+        connTetr = connElem;
+        idTetr = idElems;
       }
       break;
     case HEXAHEDRON:
-      nLocal_Hexa = nElem_Total;
-      if (nLocal_Hexa > 0) {
-        Conn_Hexa = Conn_Elem;
-        ID_Hexa = ID_Elems;
+      nLocalHexa = nElemTotal;
+      if (nLocalHexa > 0) {
+        connHexa = connElem;
+        idHexa = idElems;
       }
       break;
     case PRISM:
-      nLocal_Pris = nElem_Total;
-      if (nLocal_Pris > 0) {
-        Conn_Pris = Conn_Elem;
-        ID_Pris = ID_Elems;
+      nLocalPris = nElemTotal;
+      if (nLocalPris > 0) {
+        connPris = connElem;
+        idPris = idElems;
       }
       break;
     case PYRAMID:
-      nLocal_Pyra = nElem_Total;
-      if (nLocal_Pyra > 0) {
-        Conn_Pyra = Conn_Elem;
-        ID_Pyra = ID_Elems;
+      nLocalPyra = nElemTotal;
+      if (nLocalPyra > 0) {
+        connPyra = connElem;
+        idPyra = idElems;
       }
       break;
     default:
@@ -1024,9 +1023,9 @@ void CPhysicalGeometry::DistributeVolumeConnectivity(const CConfig* config, CGeo
   delete[] connRecv;
   delete[] idSend;
   delete[] idRecv;
-  delete[] nElem_Recv;
-  delete[] nElem_Send;
-  delete[] nElem_Flag;
+  delete[] nElemRecv;
+  delete[] nElemSend;
+  delete[] nElemFlag;
 }
 
 void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geometry) {
@@ -1044,19 +1043,19 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
 
   /*--- Prepare structures for communication. ---*/
 
-  int* nPoint_Send = new int[size + 1];
-  nPoint_Send[0] = 0;
-  int* nPoint_Recv = new int[size + 1];
-  nPoint_Recv[0] = 0;
-  int* nPoint_Flag = new int[size];
+  int* nPointSend = new int[size + 1];
+  nPointSend[0] = 0;
+  int* nPointRecv = new int[size + 1];
+  nPointRecv[0] = 0;
+  int* nPointFlag = new int[size];
 
   for (iProc = 0; iProc < size; iProc++) {
-    nPoint_Send[iProc] = 0;
-    nPoint_Recv[iProc] = 0;
-    nPoint_Flag[iProc] = -1;
+    nPointSend[iProc] = 0;
+    nPointRecv[iProc] = 0;
+    nPointFlag[iProc] = -1;
   }
-  nPoint_Send[size] = 0;
-  nPoint_Recv[size] = 0;
+  nPointSend[size] = 0;
+  nPointRecv[size] = 0;
 
   /*--- Loop over the owned points and check all the neighbors for unowned
    points. The colors of all owned points will be communicated to any ranks
@@ -1064,21 +1063,21 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
    that were needed to perform the coloring. ---*/
 
   for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
-    for (iNeighbor = 0; iNeighbor < Neighbors[iPoint].size(); iNeighbor++) {
+    for (iNeighbor = 0; iNeighbor < neighbors[iPoint].size(); iNeighbor++) {
       /*--- Global ID of the neighbor ---*/
 
-      jPoint = Neighbors[iPoint][iNeighbor];
+      jPoint = neighbors[iPoint][iNeighbor];
 
       /*--- We have the color stored in a map for all local points. ---*/
 
-      iProcessor = Color_List[jPoint];
+      iProcessor = colorList[jPoint];
 
       /*--- If we have not visited this node yet, increment our
        number of points that must be sent to a particular proc. ---*/
 
-      if (nPoint_Flag[iProcessor] != static_cast<int>(iPoint)) {
-        nPoint_Flag[iProcessor] = static_cast<int>(iPoint);
-        nPoint_Send[iProcessor + 1]++;
+      if (nPointFlag[iProcessor] != static_cast<int>(iPoint)) {
+        nPointFlag[iProcessor] = static_cast<int>(iPoint);
+        nPointSend[iProcessor + 1]++;
       }
     }
   }
@@ -1087,7 +1086,7 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
    all processors. After this communication, each proc knows how
    many points it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nPoint_Send[1]), 1, MPI_INT, &(nPoint_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nPointSend[1]), 1, MPI_INT, &(nPointRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send colors, ids, and coords. First check how many
    messages we will be sending and receiving. Here we also put
@@ -1095,58 +1094,58 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (iProc = 0; iProc < size; iProc++) nPoint_Flag[iProc] = -1;
+  for (iProc = 0; iProc < size; iProc++) nPointFlag[iProc] = -1;
 
   for (iProc = 0; iProc < size; iProc++) {
-    if ((iProc != rank) && (nPoint_Send[iProc + 1] > 0)) nSends++;
-    if ((iProc != rank) && (nPoint_Recv[iProc + 1] > 0)) nRecvs++;
+    if ((iProc != rank) && (nPointSend[iProc + 1] > 0)) nSends++;
+    if ((iProc != rank) && (nPointRecv[iProc + 1] > 0)) nRecvs++;
 
-    nPoint_Send[iProc + 1] += nPoint_Send[iProc];
-    nPoint_Recv[iProc + 1] += nPoint_Recv[iProc];
+    nPointSend[iProc + 1] += nPointSend[iProc];
+    nPointRecv[iProc + 1] += nPointRecv[iProc];
   }
 
   /*--- Allocate arrays for sending the global ID. ---*/
 
-  auto* idSend = new unsigned long[nPoint_Send[size]];
-  for (iSend = 0; iSend < nPoint_Send[size]; iSend++) idSend[iSend] = 0;
+  auto* idSend = new unsigned long[nPointSend[size]];
+  for (iSend = 0; iSend < nPointSend[size]; iSend++) idSend[iSend] = 0;
 
   /*--- Allocate memory to hold the colors that we are sending. ---*/
 
-  auto* colorSend = new unsigned long[nPoint_Send[size]];
-  for (iSend = 0; iSend < nPoint_Send[size]; iSend++) colorSend[iSend] = 0;
+  auto* colorSend = new unsigned long[nPointSend[size]];
+  for (iSend = 0; iSend < nPointSend[size]; iSend++) colorSend[iSend] = 0;
 
   /*--- Allocate memory to hold the coordinates that we are sending. ---*/
 
   su2double* coordSend = nullptr;
-  coordSend = new su2double[nDim * nPoint_Send[size]];
-  for (iSend = 0; iSend < nDim * nPoint_Send[size]; iSend++) coordSend[iSend] = 0;
+  coordSend = new su2double[nDim * nPointSend[size]];
+  for (iSend = 0; iSend < nDim * nPointSend[size]; iSend++) coordSend[iSend] = 0;
 
   /*--- Create index variables to keep track of our index
    positions as we load up the send buffer. ---*/
 
   auto* index = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) index[iProc] = nPoint_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) index[iProc] = nPointSend[iProc];
 
   auto* coordIndex = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) coordIndex[iProc] = nDim * nPoint_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) coordIndex[iProc] = nDim * nPointSend[iProc];
 
   /*--- Now load up our buffers with the colors, ids, and coords. ---*/
 
   for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) {
-    for (iNeighbor = 0; iNeighbor < Neighbors[iPoint].size(); iNeighbor++) {
+    for (iNeighbor = 0; iNeighbor < neighbors[iPoint].size(); iNeighbor++) {
       /*--- Global ID of the neighbor ---*/
 
-      jPoint = Neighbors[iPoint][iNeighbor];
+      jPoint = neighbors[iPoint][iNeighbor];
 
       /*--- We have the color stored in a map for all local points. ---*/
 
-      iProcessor = Color_List[jPoint];
+      iProcessor = colorList[jPoint];
 
       /*--- If we have not visited this node yet, increment our
        counters and load up the colors, ids, and coords. ---*/
 
-      if (nPoint_Flag[iProcessor] != static_cast<int>(iPoint)) {
-        nPoint_Flag[iProcessor] = static_cast<int>(iPoint);
+      if (nPointFlag[iProcessor] != static_cast<int>(iPoint)) {
+        nPointFlag[iProcessor] = static_cast<int>(iPoint);
         unsigned long nn = index[iProcessor];
 
         /*--- Load the global ID, color, and coordinate values. ---*/
@@ -1178,15 +1177,15 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
    we do not include our own rank in the communications. We will
    directly copy our own data later. ---*/
 
-  auto* colorRecv = new unsigned long[nPoint_Recv[size]];
-  for (iRecv = 0; iRecv < nPoint_Recv[size]; iRecv++) colorRecv[iRecv] = 0;
+  auto* colorRecv = new unsigned long[nPointRecv[size]];
+  for (iRecv = 0; iRecv < nPointRecv[size]; iRecv++) colorRecv[iRecv] = 0;
 
-  auto* idRecv = new unsigned long[nPoint_Recv[size]];
-  for (iRecv = 0; iRecv < nPoint_Recv[size]; iRecv++) idRecv[iRecv] = 0;
+  auto* idRecv = new unsigned long[nPointRecv[size]];
+  for (iRecv = 0; iRecv < nPointRecv[size]; iRecv++) idRecv[iRecv] = 0;
 
   su2double* coordRecv = nullptr;
-  coordRecv = new su2double[nDim * nPoint_Recv[size]];
-  for (iRecv = 0; iRecv < nDim * nPoint_Recv[size]; iRecv++) coordRecv[iRecv] = 0;
+  coordRecv = new su2double[nDim * nPointRecv[size]];
+  for (iRecv = 0; iRecv < nDim * nPointRecv[size]; iRecv++) coordRecv[iRecv] = 0;
 
   /*--- Allocate memory for the MPI requests if we need to communicate. ---*/
 
@@ -1203,27 +1202,27 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
 
   /*--- Launch the non-blocking sends and receives. ---*/
 
-  InitiateCommsAll(colorSend, nPoint_Send, colorSendReq, colorRecv, nPoint_Recv, colorRecvReq, 1,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(colorSend, nPointSend, colorSendReq, colorRecv, nPointRecv, colorRecvReq, 1,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(idSend, nPoint_Send, idSendReq, idRecv, nPoint_Recv, idRecvReq, 1, COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(idSend, nPointSend, idSendReq, idRecv, nPointRecv, idRecvReq, 1, CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(coordSend, nPoint_Send, coordSendReq, coordRecv, nPoint_Recv, coordRecvReq, nDim, COMM_TYPE::DOUBLE);
+  InitiateCommsAll(coordSend, nPointSend, coordSendReq, coordRecv, nPointRecv, coordRecvReq, nDim, CommType::DOUBLE);
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  iRecv = nPoint_Recv[rank];
-  myStart = nPoint_Send[rank];
-  myFinal = nPoint_Send[rank + 1];
+  iRecv = nPointRecv[rank];
+  myStart = nPointSend[rank];
+  myFinal = nPointSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     colorRecv[iRecv] = colorSend[iSend];
     idRecv[iRecv] = idSend[iSend];
     iRecv++;
   }
 
-  iRecv = nDim * nPoint_Recv[rank];
-  myStart = nDim * nPoint_Send[rank];
-  myFinal = nDim * nPoint_Send[rank + 1];
+  iRecv = nDim * nPointRecv[rank];
+  myStart = nDim * nPointSend[rank];
+  myFinal = nDim * nPointSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     coordRecv[iRecv] = coordSend[iSend];
     iRecv++;
@@ -1238,25 +1237,25 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
   /*--- Store the total number of local points my rank has for
    the current section after completing the communications. ---*/
 
-  nLocal_Point = nPoint_Recv[size];
+  nLocalPoint = nPointRecv[size];
 
   /*--- Store the proper local IDs, colors, and coordinates. We will load
    all of this information into our geometry classes in a later step. ---*/
 
-  Local_Points = new unsigned long[nPoint_Recv[size]];
-  Local_Colors = new unsigned long[nPoint_Recv[size]];
-  Local_Coords = new su2double[nDim * nPoint_Recv[size]];
+  localPoints = new unsigned long[nPointRecv[size]];
+  localColors = new unsigned long[nPointRecv[size]];
+  localCoords = new su2double[nDim * nPointRecv[size]];
 
-  nLocal_PointDomain = 0;
-  nLocal_PointGhost = 0;
-  for (iRecv = 0; iRecv < nPoint_Recv[size]; iRecv++) {
-    Local_Points[iRecv] = idRecv[iRecv];
-    Local_Colors[iRecv] = colorRecv[iRecv];
-    for (iDim = 0; iDim < nDim; iDim++) Local_Coords[iRecv * nDim + iDim] = coordRecv[iRecv * nDim + iDim];
-    if (Local_Colors[iRecv] == static_cast<unsigned long>(rank))
-      nLocal_PointDomain++;
+  nLocalPointDomain = 0;
+  nLocalPointGhost = 0;
+  for (iRecv = 0; iRecv < nPointRecv[size]; iRecv++) {
+    localPoints[iRecv] = idRecv[iRecv];
+    localColors[iRecv] = colorRecv[iRecv];
+    for (iDim = 0; iDim < nDim; iDim++) localCoords[iRecv * nDim + iDim] = coordRecv[iRecv * nDim + iDim];
+    if (localColors[iRecv] == static_cast<unsigned long>(rank))
+      nLocalPointDomain++;
     else
-      nLocal_PointGhost++;
+      nLocalPointGhost++;
   }
 
   /*--- Free temporary memory from communications ---*/
@@ -1275,12 +1274,12 @@ void CPhysicalGeometry::DistributePoints(const CConfig* config, CGeometry* geome
   delete[] idRecv;
   delete[] coordSend;
   delete[] coordRecv;
-  delete[] nPoint_Recv;
-  delete[] nPoint_Send;
-  delete[] nPoint_Flag;
+  delete[] nPointRecv;
+  delete[] nPointSend;
+  delete[] nPointFlag;
 }
 
-void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short Elem_Type) {
+void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType) {
   /*--- We begin with all marker information residing on the master rank,
    as the master currently stores all marker info when reading the grid.
    We first check and communicate basic information that each rank will
@@ -1292,14 +1291,14 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
    truly be linearly partitioned upon reading the mesh, which we will
    change eventually. ---*/
 
-  unsigned short NODES_PER_ELEMENT = 0;
+  unsigned short nodesPerElement = 0;
 
   unsigned long iMarker, iProcessor, iElem, iNode, jNode;
-  unsigned long nElem_Total = 0, Global_Index, Global_Elem_Index;
+  unsigned long nElemTotal = 0, globalIndex, globalElemIndex;
 
-  unsigned long* Conn_Elem = nullptr;
-  unsigned long* Linear_Markers = nullptr;
-  unsigned long* ID_SurfElem = nullptr;
+  unsigned long* connElem = nullptr;
+  unsigned long* linearMarkers = nullptr;
+  unsigned long* idSurfElem = nullptr;
 
   SU2_MPI::Request *connSendReq = nullptr, *markerSendReq = nullptr, *idSendReq = nullptr;
   SU2_MPI::Request *connRecvReq = nullptr, *markerRecvReq = nullptr, *idRecvReq = nullptr;
@@ -1310,34 +1309,34 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
    element type in the entire mesh. In parallel, it is the number on only
    the current partition. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case LINE:
-      NODES_PER_ELEMENT = N_POINTS_LINE;
+      nodesPerElement = N_POINTS_LINE;
       break;
     case TRIANGLE:
-      NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
+      nodesPerElement = N_POINTS_TRIANGLE;
       break;
     case QUADRILATERAL:
-      NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
+      nodesPerElement = N_POINTS_QUADRILATERAL;
       break;
     default:
       SU2_MPI::Error("Unrecognized element type.", CURRENT_FUNCTION);
       break;
   }
 
-  int* nElem_Send = new int[size + 1];
-  nElem_Send[0] = 0;
-  int* nElem_Recv = new int[size + 1];
-  nElem_Recv[0] = 0;
-  int* nElem_Flag = new int[size];
+  int* nElemSend = new int[size + 1];
+  nElemSend[0] = 0;
+  int* nElemRecv = new int[size + 1];
+  nElemRecv[0] = 0;
+  int* nElemFlag = new int[size];
 
   for (iProc = 0; iProc < size; iProc++) {
-    nElem_Send[iProc] = 0;
-    nElem_Recv[iProc] = 0;
-    nElem_Flag[iProc] = -1;
+    nElemSend[iProc] = 0;
+    nElemRecv[iProc] = 0;
+    nElemFlag[iProc] = -1;
   }
-  nElem_Send[size] = 0;
-  nElem_Recv[size] = 0;
+  nElemSend[size] = 0;
+  nElemRecv[size] = 0;
 
   /*--- We know that the master owns all of the info and will be the only
    rank sending anything, although all ranks might receive something. ---*/
@@ -1348,25 +1347,25 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
        don't miss some elements on different markers with the same local
        index. ---*/
 
-      for (iProc = 0; iProc < size; iProc++) nElem_Flag[iProc] = -1;
+      for (iProc = 0; iProc < size; iProc++) nElemFlag[iProc] = -1;
 
-      for (iElem = 0; iElem < geometry->GetnElem_Bound(iMarker); iElem++) {
-        if (geometry->bound[iMarker][iElem]->GetVTK_Type() == Elem_Type) {
-          for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
+      for (iElem = 0; iElem < geometry->GetnElemBound(iMarker); iElem++) {
+        if (geometry->bound[iMarker][iElem]->GetVTKType() == elemType) {
+          for (iNode = 0; iNode < nodesPerElement; iNode++) {
             /*--- Get the index of the current point (stored as global). ---*/
 
-            Global_Index = geometry->bound[iMarker][iElem]->GetNode(iNode);
+            globalIndex = geometry->bound[iMarker][iElem]->GetNode(iNode);
 
             /*--- Search for the processor that owns this point ---*/
 
-            iProcessor = GetLinearPartition(Global_Index);
+            iProcessor = GetLinearPartition(globalIndex);
 
             /*--- If we have not visited this element yet, increment our
              number of elements that must be sent to a particular proc. ---*/
 
-            if ((nElem_Flag[iProcessor] != static_cast<int>(iElem))) {
-              nElem_Flag[iProcessor] = static_cast<int>(iElem);
-              nElem_Send[iProcessor + 1]++;
+            if ((nElemFlag[iProcessor] != static_cast<int>(iElem))) {
+              nElemFlag[iProcessor] = static_cast<int>(iElem);
+              nElemSend[iProcessor + 1]++;
             }
           }
         }
@@ -1378,7 +1377,7 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Scatter(&(nElem_Send[1]), 1, MPI_INT, &(nElem_Recv[1]), 1, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Scatter(&(nElemSend[1]), 1, MPI_INT, &(nElemRecv[1]), 1, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -1386,14 +1385,14 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (iProc = 0; iProc < size; iProc++) nElem_Flag[iProc] = -1;
+  for (iProc = 0; iProc < size; iProc++) nElemFlag[iProc] = -1;
 
   for (iProc = 0; iProc < size; iProc++) {
-    if ((iProc != rank) && (nElem_Send[iProc + 1] > 0)) nSends++;
-    if ((iProc != rank) && (nElem_Recv[iProc + 1] > 0)) nRecvs++;
+    if ((iProc != rank) && (nElemSend[iProc + 1] > 0)) nSends++;
+    if ((iProc != rank) && (nElemRecv[iProc + 1] > 0)) nRecvs++;
 
-    nElem_Send[iProc + 1] += nElem_Send[iProc];
-    nElem_Recv[iProc + 1] += nElem_Recv[iProc];
+    nElemSend[iProc + 1] += nElemSend[iProc];
+    nElemRecv[iProc + 1] += nElemRecv[iProc];
   }
 
   /*--- Allocate memory to hold the connectivity that we are sending. ---*/
@@ -1403,56 +1402,56 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
   unsigned long* idSend = nullptr;
 
   if (rank == MASTER_NODE) {
-    connSend = new unsigned long[NODES_PER_ELEMENT * nElem_Send[size]];
-    for (iSend = 0; iSend < NODES_PER_ELEMENT * nElem_Send[size]; iSend++) connSend[iSend] = 0;
+    connSend = new unsigned long[nodesPerElement * nElemSend[size]];
+    for (iSend = 0; iSend < nodesPerElement * nElemSend[size]; iSend++) connSend[iSend] = 0;
 
-    markerSend = new unsigned long[nElem_Send[size]];
-    for (iSend = 0; iSend < nElem_Send[size]; iSend++) markerSend[iSend] = 0;
+    markerSend = new unsigned long[nElemSend[size]];
+    for (iSend = 0; iSend < nElemSend[size]; iSend++) markerSend[iSend] = 0;
 
-    idSend = new unsigned long[nElem_Send[size]];
-    for (iSend = 0; iSend < nElem_Send[size]; iSend++) idSend[iSend] = 0;
+    idSend = new unsigned long[nElemSend[size]];
+    for (iSend = 0; iSend < nElemSend[size]; iSend++) idSend[iSend] = 0;
 
     /*--- Create an index variable to keep track of our index
      position as we load up the send buffer. ---*/
 
     auto* index = new unsigned long[size];
-    for (iProc = 0; iProc < size; iProc++) index[iProc] = NODES_PER_ELEMENT * nElem_Send[iProc];
+    for (iProc = 0; iProc < size; iProc++) index[iProc] = nodesPerElement * nElemSend[iProc];
 
     auto* markerIndex = new unsigned long[size];
-    for (iProc = 0; iProc < size; iProc++) markerIndex[iProc] = nElem_Send[iProc];
+    for (iProc = 0; iProc < size; iProc++) markerIndex[iProc] = nElemSend[iProc];
 
     /*--- Loop through our elements and load the elems and their
      additional data that we will send to the other procs. ---*/
 
-    Global_Elem_Index = 0;
+    globalElemIndex = 0;
     for (iMarker = 0; iMarker < geometry->GetnMarker(); iMarker++) {
       /*--- Reset the flag in between markers, just to ensure that we
        don't miss some elements on different markers with the same local
        index. ---*/
 
-      for (iProc = 0; iProc < size; iProc++) nElem_Flag[iProc] = -1;
+      for (iProc = 0; iProc < size; iProc++) nElemFlag[iProc] = -1;
 
-      for (iElem = 0; iElem < geometry->GetnElem_Bound(iMarker); iElem++) {
-        if (geometry->bound[iMarker][iElem]->GetVTK_Type() == Elem_Type) {
-          for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
+      for (iElem = 0; iElem < geometry->GetnElemBound(iMarker); iElem++) {
+        if (geometry->bound[iMarker][iElem]->GetVTKType() == elemType) {
+          for (iNode = 0; iNode < nodesPerElement; iNode++) {
             /*--- Get the index of the current point. ---*/
 
-            Global_Index = geometry->bound[iMarker][iElem]->GetNode(iNode);
+            globalIndex = geometry->bound[iMarker][iElem]->GetNode(iNode);
 
             /*--- Search for the processor that owns this point ---*/
 
-            iProcessor = GetLinearPartition(Global_Index);
+            iProcessor = GetLinearPartition(globalIndex);
 
             /*--- Load connectivity into the buffer for sending ---*/
 
-            if ((nElem_Flag[iProcessor] != static_cast<int>(iElem))) {
-              nElem_Flag[iProcessor] = static_cast<int>(iElem);
+            if ((nElemFlag[iProcessor] != static_cast<int>(iElem))) {
+              nElemFlag[iProcessor] = static_cast<int>(iElem);
               unsigned long nn = index[iProcessor];
               unsigned long mm = markerIndex[iProcessor];
 
               /*--- Load the connectivity values. ---*/
 
-              for (jNode = 0; jNode < NODES_PER_ELEMENT; jNode++) {
+              for (jNode = 0; jNode < nodesPerElement; jNode++) {
                 connSend[nn] = geometry->bound[iMarker][iElem]->GetNode(jNode);
                 nn++;
               }
@@ -1460,17 +1459,17 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
               /*--- Store the marker index and surface elem global ID ---*/
 
               markerSend[mm] = iMarker;
-              idSend[mm] = Global_Elem_Index;
+              idSend[mm] = globalElemIndex;
 
               /*--- Increment the index by the message length ---*/
 
-              index[iProcessor] += NODES_PER_ELEMENT;
+              index[iProcessor] += nodesPerElement;
               markerIndex[iProcessor]++;
             }
           }
         }
 
-        Global_Elem_Index++;
+        globalElemIndex++;
       }
     }
 
@@ -1486,14 +1485,14 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
    directly copy our own data later. ---*/
 
   unsigned long* connRecv = nullptr;
-  connRecv = new unsigned long[NODES_PER_ELEMENT * nElem_Recv[size]];
-  for (iRecv = 0; iRecv < NODES_PER_ELEMENT * nElem_Recv[size]; iRecv++) connRecv[iRecv] = 0;
+  connRecv = new unsigned long[nodesPerElement * nElemRecv[size]];
+  for (iRecv = 0; iRecv < nodesPerElement * nElemRecv[size]; iRecv++) connRecv[iRecv] = 0;
 
-  auto* markerRecv = new unsigned long[nElem_Recv[size]];
-  for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) markerRecv[iRecv] = 0;
+  auto* markerRecv = new unsigned long[nElemRecv[size]];
+  for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) markerRecv[iRecv] = 0;
 
-  auto* idRecv = new unsigned long[nElem_Recv[size]];
-  for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) idRecv[iRecv] = 0;
+  auto* idRecv = new unsigned long[nElemRecv[size]];
+  for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) idRecv[iRecv] = 0;
 
   /*--- Allocate memory for the MPI requests if we need to communicate. ---*/
 
@@ -1510,28 +1509,28 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
 
   /*--- Launch the non-blocking sends and receives. ---*/
 
-  InitiateCommsAll(connSend, nElem_Send, connSendReq, connRecv, nElem_Recv, connRecvReq, NODES_PER_ELEMENT,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(connSend, nElemSend, connSendReq, connRecv, nElemRecv, connRecvReq, nodesPerElement,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(markerSend, nElem_Send, markerSendReq, markerRecv, nElem_Recv, markerRecvReq, 1,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(markerSend, nElemSend, markerSendReq, markerRecv, nElemRecv, markerRecvReq, 1,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(idSend, nElem_Send, idSendReq, idRecv, nElem_Recv, idRecvReq, 1, COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(idSend, nElemSend, idSendReq, idRecv, nElemRecv, idRecvReq, 1, CommType::UNSIGNED_LONG);
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
   if (rank == MASTER_NODE) {
-    iRecv = NODES_PER_ELEMENT * nElem_Recv[rank];
-    myStart = NODES_PER_ELEMENT * nElem_Send[rank];
-    myFinal = NODES_PER_ELEMENT * nElem_Send[rank + 1];
+    iRecv = nodesPerElement * nElemRecv[rank];
+    myStart = nodesPerElement * nElemSend[rank];
+    myFinal = nodesPerElement * nElemSend[rank + 1];
     for (iSend = myStart; iSend < myFinal; iSend++) {
       connRecv[iRecv] = connSend[iSend];
       iRecv++;
     }
 
-    iRecv = nElem_Recv[rank];
-    myStart = nElem_Send[rank];
-    myFinal = nElem_Send[rank + 1];
+    iRecv = nElemRecv[rank];
+    myStart = nElemSend[rank];
+    myFinal = nElemSend[rank + 1];
     for (iSend = myStart; iSend < myFinal; iSend++) {
       markerRecv[iRecv] = markerSend[iSend];
       idRecv[iRecv] = idSend[iSend];
@@ -1549,14 +1548,14 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
    structure before post-processing below. First, allocate
    appropriate amount of memory for this section. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    Conn_Elem = new unsigned long[NODES_PER_ELEMENT * nElem_Recv[size]];
+  if (nElemRecv[size] > 0) {
+    connElem = new unsigned long[nodesPerElement * nElemRecv[size]];
     int count = 0;
-    nElem_Total = 0;
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      nElem_Total++;
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-        Conn_Elem[count] = connRecv[iRecv * NODES_PER_ELEMENT + iNode];
+    nElemTotal = 0;
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      nElemTotal++;
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
+        connElem[count] = connRecv[iRecv * nodesPerElement + iNode];
         count++;
       }
     }
@@ -1564,48 +1563,48 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
 
   /*--- Store the global marker ID for each element. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    Linear_Markers = new unsigned long[nElem_Recv[size]];
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      Linear_Markers[iRecv] = markerRecv[iRecv];
+  if (nElemRecv[size] > 0) {
+    linearMarkers = new unsigned long[nElemRecv[size]];
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      linearMarkers[iRecv] = markerRecv[iRecv];
     }
   }
 
   /*--- Store the global surface elem ID for each element. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    ID_SurfElem = new unsigned long[nElem_Recv[size]];
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      ID_SurfElem[iRecv] = idRecv[iRecv];
+  if (nElemRecv[size] > 0) {
+    idSurfElem = new unsigned long[nElemRecv[size]];
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      idSurfElem[iRecv] = idRecv[iRecv];
     }
   }
 
   /*--- Store the particular global element count in the class data,
    and set the class data pointer to the connectivity array. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case LINE:
-      nLinear_Line = nElem_Total;
-      if (nLinear_Line > 0) {
-        Conn_Line_Linear = Conn_Elem;
-        ID_Line_Linear = Linear_Markers;
-        Elem_ID_Line_Linear = ID_SurfElem;
+      nLinearLine = nElemTotal;
+      if (nLinearLine > 0) {
+        connLineLinear = connElem;
+        idLineLinear = linearMarkers;
+        elemIDLineLinear = idSurfElem;
       }
       break;
     case TRIANGLE:
-      nLinear_BoundTria = nElem_Total;
-      if (nLinear_BoundTria > 0) {
-        Conn_BoundTria_Linear = Conn_Elem;
-        ID_BoundTria_Linear = Linear_Markers;
-        Elem_ID_BoundTria_Linear = ID_SurfElem;
+      nLinearBoundTria = nElemTotal;
+      if (nLinearBoundTria > 0) {
+        connBoundTriaLinear = connElem;
+        idBoundTriaLinear = linearMarkers;
+        elemIDBoundTriaLinear = idSurfElem;
       }
       break;
     case QUADRILATERAL:
-      nLinear_BoundQuad = nElem_Total;
-      if (nLinear_BoundQuad > 0) {
-        Conn_BoundQuad_Linear = Conn_Elem;
-        ID_BoundQuad_Linear = Linear_Markers;
-        Elem_ID_BoundQuad_Linear = ID_SurfElem;
+      nLinearBoundQuad = nElemTotal;
+      if (nLinearBoundQuad > 0) {
+        connBoundQuadLinear = connElem;
+        idBoundQuadLinear = linearMarkers;
+        elemIDBoundQuadLinear = idSurfElem;
       }
       break;
     default:
@@ -1631,23 +1630,23 @@ void CPhysicalGeometry::PartitionSurfaceConnectivity(CConfig* config, CGeometry*
   delete[] markerRecv;
   delete[] idRecv;
 
-  delete[] nElem_Recv;
-  delete[] nElem_Send;
-  delete[] nElem_Flag;
+  delete[] nElemRecv;
+  delete[] nElemSend;
+  delete[] nElemFlag;
 }
 
-void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short Elem_Type) {
-  unsigned short NODES_PER_ELEMENT = 0;
+void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType) {
+  unsigned short nodesPerElement = 0;
 
-  unsigned long iProcessor, NELEM = 0;
-  unsigned long iElem, iNode, jNode, nElem_Total = 0, Global_Index;
+  unsigned long iProcessor, nelem = 0;
+  unsigned long iElem, iNode, jNode, nElemTotal = 0, globalIndex;
 
-  unsigned long* Conn_Linear = nullptr;
-  unsigned long* Conn_Elem = nullptr;
-  unsigned long* Linear_Markers = nullptr;
-  unsigned long* ID_SurfElem_Linear = nullptr;
-  unsigned long* Local_Markers = nullptr;
-  unsigned long* ID_SurfElem = nullptr;
+  unsigned long* connLinear = nullptr;
+  unsigned long* connElem = nullptr;
+  unsigned long* linearMarkers = nullptr;
+  unsigned long* idSurfElemLinear = nullptr;
+  unsigned long* localMarkers = nullptr;
+  unsigned long* idSurfElem = nullptr;
 
   SU2_MPI::Request *connSendReq = nullptr, *markerSendReq = nullptr, *idSendReq = nullptr;
   SU2_MPI::Request *connRecvReq = nullptr, *markerRecvReq = nullptr, *idRecvReq = nullptr;
@@ -1658,27 +1657,27 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
    element type in the entire mesh. In parallel, it is the number on only
    the current partition. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case LINE:
-      NELEM = nLinear_Line;
-      NODES_PER_ELEMENT = N_POINTS_LINE;
-      Conn_Linear = Conn_Line_Linear;
-      Linear_Markers = ID_Line_Linear;
-      ID_SurfElem_Linear = Elem_ID_Line_Linear;
+      nelem = nLinearLine;
+      nodesPerElement = N_POINTS_LINE;
+      connLinear = connLineLinear;
+      linearMarkers = idLineLinear;
+      idSurfElemLinear = elemIDLineLinear;
       break;
     case TRIANGLE:
-      NELEM = nLinear_BoundTria;
-      NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
-      Conn_Linear = Conn_BoundTria_Linear;
-      Linear_Markers = ID_BoundTria_Linear;
-      ID_SurfElem_Linear = Elem_ID_BoundTria_Linear;
+      nelem = nLinearBoundTria;
+      nodesPerElement = N_POINTS_TRIANGLE;
+      connLinear = connBoundTriaLinear;
+      linearMarkers = idBoundTriaLinear;
+      idSurfElemLinear = elemIDBoundTriaLinear;
       break;
     case QUADRILATERAL:
-      NELEM = nLinear_BoundQuad;
-      NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
-      Conn_Linear = Conn_BoundQuad_Linear;
-      Linear_Markers = ID_BoundQuad_Linear;
-      ID_SurfElem_Linear = Elem_ID_BoundQuad_Linear;
+      nelem = nLinearBoundQuad;
+      nodesPerElement = N_POINTS_QUADRILATERAL;
+      connLinear = connBoundQuadLinear;
+      linearMarkers = idBoundQuadLinear;
+      idSurfElemLinear = elemIDBoundQuadLinear;
       break;
     default:
       SU2_MPI::Error("Unrecognized element type.", CURRENT_FUNCTION);
@@ -1690,36 +1689,36 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
    and decide how many elements we must send to each other rank in order to
    have all elements distributed according to the ParMETIS coloring. ---*/
 
-  int* nElem_Send = new int[size + 1];
-  nElem_Send[0] = 0;
-  int* nElem_Recv = new int[size + 1];
-  nElem_Recv[0] = 0;
-  int* nElem_Flag = new int[size];
+  int* nElemSend = new int[size + 1];
+  nElemSend[0] = 0;
+  int* nElemRecv = new int[size + 1];
+  nElemRecv[0] = 0;
+  int* nElemFlag = new int[size];
 
   for (iProc = 0; iProc < size; iProc++) {
-    nElem_Send[iProc] = 0;
-    nElem_Recv[iProc] = 0;
-    nElem_Flag[iProc] = -1;
+    nElemSend[iProc] = 0;
+    nElemRecv[iProc] = 0;
+    nElemFlag[iProc] = -1;
   }
-  nElem_Send[size] = 0;
-  nElem_Recv[size] = 0;
+  nElemSend[size] = 0;
+  nElemRecv[size] = 0;
 
-  for (iElem = 0; iElem < NELEM; iElem++) {
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
+  for (iElem = 0; iElem < nelem; iElem++) {
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
       /*--- Get the index of the current point. ---*/
 
-      Global_Index = Conn_Linear[iElem * NODES_PER_ELEMENT + iNode];
+      globalIndex = connLinear[iElem * nodesPerElement + iNode];
 
       /*--- We have the color stored in a map for all local points. ---*/
 
-      iProcessor = Color_List[Global_Index];
+      iProcessor = colorList[globalIndex];
 
       /*--- If we have not visited this element yet, increment our
        number of elements that must be sent to a particular proc. ---*/
 
-      if ((nElem_Flag[iProcessor] != static_cast<int>(iElem))) {
-        nElem_Flag[iProcessor] = static_cast<int>(iElem);
-        nElem_Send[iProcessor + 1]++;
+      if ((nElemFlag[iProcessor] != static_cast<int>(iElem))) {
+        nElemFlag[iProcessor] = static_cast<int>(iElem);
+        nElemSend[iProcessor + 1]++;
       }
     }
   }
@@ -1728,7 +1727,7 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
    all processors. After this communication, each proc knows how
    many cells it will receive from each other processor. ---*/
 
-  SU2_MPI::Alltoall(&(nElem_Send[1]), 1, MPI_INT, &(nElem_Recv[1]), 1, MPI_INT, SU2_MPI::GetComm());
+  SU2_MPI::Alltoall(&(nElemSend[1]), 1, MPI_INT, &(nElemRecv[1]), 1, MPI_INT, SU2_MPI::GetComm());
 
   /*--- Prepare to send connectivities. First check how many
    messages we will be sending and receiving. Here we also put
@@ -1736,79 +1735,79 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
    communications simpler. ---*/
 
   int nSends = 0, nRecvs = 0;
-  for (iProc = 0; iProc < size; iProc++) nElem_Flag[iProc] = -1;
+  for (iProc = 0; iProc < size; iProc++) nElemFlag[iProc] = -1;
 
   for (iProc = 0; iProc < size; iProc++) {
-    if ((iProc != rank) && (nElem_Send[iProc + 1] > 0)) nSends++;
-    if ((iProc != rank) && (nElem_Recv[iProc + 1] > 0)) nRecvs++;
+    if ((iProc != rank) && (nElemSend[iProc + 1] > 0)) nSends++;
+    if ((iProc != rank) && (nElemRecv[iProc + 1] > 0)) nRecvs++;
 
-    nElem_Send[iProc + 1] += nElem_Send[iProc];
-    nElem_Recv[iProc + 1] += nElem_Recv[iProc];
+    nElemSend[iProc + 1] += nElemSend[iProc];
+    nElemRecv[iProc + 1] += nElemRecv[iProc];
   }
 
   /*--- Allocate memory to hold the connectivity that we are
    sending. ---*/
 
   unsigned long* connSend = nullptr;
-  connSend = new unsigned long[NODES_PER_ELEMENT * nElem_Send[size]];
-  for (iSend = 0; iSend < NODES_PER_ELEMENT * nElem_Send[size]; iSend++) connSend[iSend] = 0;
+  connSend = new unsigned long[nodesPerElement * nElemSend[size]];
+  for (iSend = 0; iSend < nodesPerElement * nElemSend[size]; iSend++) connSend[iSend] = 0;
 
   /*--- Allocate arrays for storing the marker global index. ---*/
 
-  auto* markerSend = new unsigned long[nElem_Send[size]];
-  for (iSend = 0; iSend < nElem_Send[size]; iSend++) markerSend[iSend] = 0;
+  auto* markerSend = new unsigned long[nElemSend[size]];
+  for (iSend = 0; iSend < nElemSend[size]; iSend++) markerSend[iSend] = 0;
 
-  auto* idSend = new unsigned long[nElem_Send[size]];
-  for (iSend = 0; iSend < nElem_Send[size]; iSend++) idSend[iSend] = 0;
+  auto* idSend = new unsigned long[nElemSend[size]];
+  for (iSend = 0; iSend < nElemSend[size]; iSend++) idSend[iSend] = 0;
 
   /*--- Create an index variable to keep track of our index
    position as we load up the send buffer. ---*/
 
   auto* index = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) index[iProc] = NODES_PER_ELEMENT * nElem_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) index[iProc] = nodesPerElement * nElemSend[iProc];
 
   auto* markerIndex = new unsigned long[size];
-  for (iProc = 0; iProc < size; iProc++) markerIndex[iProc] = nElem_Send[iProc];
+  for (iProc = 0; iProc < size; iProc++) markerIndex[iProc] = nElemSend[iProc];
 
   /*--- Loop through our elements and load the elems and their
    additional data that we will send to the other procs. ---*/
 
-  for (iElem = 0; iElem < NELEM; iElem++) {
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
+  for (iElem = 0; iElem < nelem; iElem++) {
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
       /*--- Get the index of the current point. ---*/
 
-      Global_Index = Conn_Linear[iElem * NODES_PER_ELEMENT + iNode];
+      globalIndex = connLinear[iElem * nodesPerElement + iNode];
 
       /*--- We have the color stored in a map for all local points. ---*/
 
-      iProcessor = Color_List[Global_Index];
+      iProcessor = colorList[globalIndex];
 
       /*--- If we have not visited this element yet, load up the data
        for sending. ---*/
 
-      if (nElem_Flag[iProcessor] != static_cast<int>(iElem)) {
-        nElem_Flag[iProcessor] = static_cast<int>(iElem);
+      if (nElemFlag[iProcessor] != static_cast<int>(iElem)) {
+        nElemFlag[iProcessor] = static_cast<int>(iElem);
         unsigned long nn = index[iProcessor];
         unsigned long mm = markerIndex[iProcessor];
 
         /*--- Load the connectivity values. ---*/
 
-        for (jNode = 0; jNode < NODES_PER_ELEMENT; jNode++) {
+        for (jNode = 0; jNode < nodesPerElement; jNode++) {
           /*--- Note that elements are already stored directly based on
            their global index for the nodes. ---*/
 
-          connSend[nn] = Conn_Linear[iElem * NODES_PER_ELEMENT + jNode];
+          connSend[nn] = connLinear[iElem * nodesPerElement + jNode];
           nn++;
         }
 
         /*--- Global marker ID for this element. ---*/
 
-        markerSend[mm] = Linear_Markers[iElem];
-        idSend[mm] = ID_SurfElem_Linear[iElem];
+        markerSend[mm] = linearMarkers[iElem];
+        idSend[mm] = idSurfElemLinear[iElem];
 
         /*--- Increment the index by the message length ---*/
 
-        index[iProcessor] += NODES_PER_ELEMENT;
+        index[iProcessor] += nodesPerElement;
         markerIndex[iProcessor]++;
       }
     }
@@ -1825,14 +1824,14 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
    directly copy our own data later. ---*/
 
   unsigned long* connRecv = nullptr;
-  connRecv = new unsigned long[NODES_PER_ELEMENT * nElem_Recv[size]];
-  for (iRecv = 0; iRecv < NODES_PER_ELEMENT * nElem_Recv[size]; iRecv++) connRecv[iRecv] = 0;
+  connRecv = new unsigned long[nodesPerElement * nElemRecv[size]];
+  for (iRecv = 0; iRecv < nodesPerElement * nElemRecv[size]; iRecv++) connRecv[iRecv] = 0;
 
-  auto* markerRecv = new unsigned long[nElem_Recv[size]];
-  for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) markerRecv[iRecv] = 0;
+  auto* markerRecv = new unsigned long[nElemRecv[size]];
+  for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) markerRecv[iRecv] = 0;
 
-  auto* idRecv = new unsigned long[nElem_Recv[size]];
-  for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) idRecv[iRecv] = 0;
+  auto* idRecv = new unsigned long[nElemRecv[size]];
+  for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) idRecv[iRecv] = 0;
 
   /*--- Allocate memory for the MPI requests if we need to communicate. ---*/
 
@@ -1849,27 +1848,27 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
 
   /*--- Launch the non-blocking sends and receives. ---*/
 
-  InitiateCommsAll(connSend, nElem_Send, connSendReq, connRecv, nElem_Recv, connRecvReq, NODES_PER_ELEMENT,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(connSend, nElemSend, connSendReq, connRecv, nElemRecv, connRecvReq, nodesPerElement,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(markerSend, nElem_Send, markerSendReq, markerRecv, nElem_Recv, markerRecvReq, 1,
-                   COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(markerSend, nElemSend, markerSendReq, markerRecv, nElemRecv, markerRecvReq, 1,
+                   CommType::UNSIGNED_LONG);
 
-  InitiateCommsAll(idSend, nElem_Send, idSendReq, idRecv, nElem_Recv, idRecvReq, 1, COMM_TYPE::UNSIGNED_LONG);
+  InitiateCommsAll(idSend, nElemSend, idSendReq, idRecv, nElemRecv, idRecvReq, 1, CommType::UNSIGNED_LONG);
 
   /*--- Copy my own rank's data into the recv buffer directly. ---*/
 
-  iRecv = NODES_PER_ELEMENT * nElem_Recv[rank];
-  myStart = NODES_PER_ELEMENT * nElem_Send[rank];
-  myFinal = NODES_PER_ELEMENT * nElem_Send[rank + 1];
+  iRecv = nodesPerElement * nElemRecv[rank];
+  myStart = nodesPerElement * nElemSend[rank];
+  myFinal = nodesPerElement * nElemSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     connRecv[iRecv] = connSend[iSend];
     iRecv++;
   }
 
-  iRecv = nElem_Recv[rank];
-  myStart = nElem_Send[rank];
-  myFinal = nElem_Send[rank + 1];
+  iRecv = nElemRecv[rank];
+  myStart = nElemSend[rank];
+  myFinal = nElemSend[rank + 1];
   for (iSend = myStart; iSend < myFinal; iSend++) {
     markerRecv[iRecv] = markerSend[iSend];
     idRecv[iRecv] = idSend[iSend];
@@ -1885,14 +1884,14 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
   /*--- Store the connectivity for this rank in the proper data
    structure. It will be loaded into the geometry objects in a later step. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    Conn_Elem = new unsigned long[NODES_PER_ELEMENT * nElem_Recv[size]];
+  if (nElemRecv[size] > 0) {
+    connElem = new unsigned long[nodesPerElement * nElemRecv[size]];
     int count = 0;
-    nElem_Total = 0;
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      nElem_Total++;
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-        Conn_Elem[count] = connRecv[iRecv * NODES_PER_ELEMENT + iNode];
+    nElemTotal = 0;
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      nElemTotal++;
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
+        connElem[count] = connRecv[iRecv * nodesPerElement + iNode];
         count++;
       }
     }
@@ -1900,48 +1899,48 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
 
   /*--- Store the global marker IDs too. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    Local_Markers = new unsigned long[nElem_Recv[size]];
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      Local_Markers[iRecv] = markerRecv[iRecv];
+  if (nElemRecv[size] > 0) {
+    localMarkers = new unsigned long[nElemRecv[size]];
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      localMarkers[iRecv] = markerRecv[iRecv];
     }
   }
 
   /*--- Store the global surface elem IDs too. ---*/
 
-  if (nElem_Recv[size] > 0) {
-    ID_SurfElem = new unsigned long[nElem_Recv[size]];
-    for (iRecv = 0; iRecv < nElem_Recv[size]; iRecv++) {
-      ID_SurfElem[iRecv] = idRecv[iRecv];
+  if (nElemRecv[size] > 0) {
+    idSurfElem = new unsigned long[nElemRecv[size]];
+    for (iRecv = 0; iRecv < nElemRecv[size]; iRecv++) {
+      idSurfElem[iRecv] = idRecv[iRecv];
     }
   }
 
   /*--- Store the particular global element count in the class data,
    and set the class data pointer to the connectivity array. ---*/
 
-  switch (Elem_Type) {
+  switch (elemType) {
     case LINE:
-      nLocal_Line = nElem_Total;
-      if (nLocal_Line > 0) {
-        Conn_Line = Conn_Elem;
-        ID_Line = Local_Markers;
-        Elem_ID_Line = ID_SurfElem;
+      nLocalLine = nElemTotal;
+      if (nLocalLine > 0) {
+        connLine = connElem;
+        idLine = localMarkers;
+        elemIDLine = idSurfElem;
       }
       break;
     case TRIANGLE:
-      nLocal_BoundTria = nElem_Total;
-      if (nLocal_BoundTria > 0) {
-        Conn_BoundTria = Conn_Elem;
-        ID_BoundTria = Local_Markers;
-        Elem_ID_BoundTria = ID_SurfElem;
+      nLocalBoundTria = nElemTotal;
+      if (nLocalBoundTria > 0) {
+        connBoundTria = connElem;
+        idBoundTria = localMarkers;
+        elemIDBoundTria = idSurfElem;
       }
       break;
     case QUADRILATERAL:
-      nLocal_BoundQuad = nElem_Total;
-      if (nLocal_BoundQuad > 0) {
-        Conn_BoundQuad = Conn_Elem;
-        ID_BoundQuad = Local_Markers;
-        Elem_ID_BoundQuad = ID_SurfElem;
+      nLocalBoundQuad = nElemTotal;
+      if (nLocalBoundQuad > 0) {
+        connBoundQuad = connElem;
+        idBoundQuad = localMarkers;
+        elemIDBoundQuad = idSurfElem;
       }
       break;
     default:
@@ -1965,55 +1964,55 @@ void CPhysicalGeometry::DistributeSurfaceConnectivity(CConfig* config, CGeometry
   delete[] markerRecv;
   delete[] idSend;
   delete[] idRecv;
-  delete[] nElem_Recv;
-  delete[] nElem_Send;
-  delete[] nElem_Flag;
+  delete[] nElemRecv;
+  delete[] nElemSend;
+  delete[] nElemFlag;
 }
 
 void CPhysicalGeometry::DistributeMarkerTags(CConfig* config, CGeometry* geometry) {
   unsigned long iMarker, index, iChar;
 
-  char str_buf[MAX_STRING_SIZE];
+  char strBuf[MAX_STRING_SIZE];
 
   /*--- The master node will communicate the entire list of marker tags
    (in global ordering) so that it will be simple for each rank to grab
    the string name for each marker. ---*/
 
-  nMarker_Global = 0;
-  if (rank == MASTER_NODE) nMarker_Global = config->GetnMarker_All();
+  nMarkerGlobal = 0;
+  if (rank == MASTER_NODE) nMarkerGlobal = config->GetnMarkerAll();
 
   /*--- Broadcast the global number of markers in the mesh. ---*/
 
-  SU2_MPI::Bcast(&nMarker_Global, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(&nMarkerGlobal, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
 
-  char* mpi_str_buf = new char[nMarker_Global * MAX_STRING_SIZE]();
+  char* mpiStrBuf = new char[nMarkerGlobal * MAX_STRING_SIZE]();
   if (rank == MASTER_NODE) {
-    for (iMarker = 0; iMarker < nMarker_Global; iMarker++) {
-      SPRINTF(&mpi_str_buf[iMarker * MAX_STRING_SIZE], "%s", config->GetMarker_All_TagBound(iMarker).c_str());
+    for (iMarker = 0; iMarker < nMarkerGlobal; iMarker++) {
+      SPRINTF(&mpiStrBuf[iMarker * MAX_STRING_SIZE], "%s", config->GetMarkerAllTagBound(iMarker).c_str());
     }
   }
 
   /*--- Broadcast the string names of the variables. ---*/
 
-  SU2_MPI::Bcast(mpi_str_buf, static_cast<int>(nMarker_Global) * MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE,
+  SU2_MPI::Bcast(mpiStrBuf, static_cast<int>(nMarkerGlobal) * MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE,
                  SU2_MPI::GetComm());
 
   /*--- Now parse the string names and load into our marker tag vector.
    We also need to set the values of all markers into the config. ---*/
 
-  for (iMarker = 0; iMarker < nMarker_Global; iMarker++) {
+  for (iMarker = 0; iMarker < nMarkerGlobal; iMarker++) {
     index = iMarker * MAX_STRING_SIZE;
     for (iChar = 0; iChar < MAX_STRING_SIZE; iChar++) {
-      str_buf[iChar] = mpi_str_buf[index + iChar];
+      strBuf[iChar] = mpiStrBuf[index + iChar];
     }
-    Marker_Tags.emplace_back(str_buf);
-    config->SetMarker_All_TagBound(iMarker, str_buf);
-    config->SetMarker_All_SendRecv(iMarker, NO);
+    markerTags.emplace_back(strBuf);
+    config->SetMarkerAllTagBound(iMarker, strBuf);
+    config->SetMarkerAllSendRecv(iMarker, NO);
   }
 
   /*--- Free string buffer memory. ---*/
 
-  delete[] mpi_str_buf;
+  delete[] mpiStrBuf;
 }
 
 void CPhysicalGeometry::LoadPoints(CConfig* config, CGeometry* geometry) {
@@ -2021,17 +2020,17 @@ void CPhysicalGeometry::LoadPoints(CConfig* config, CGeometry* geometry) {
 
   /*--- Create the basic point structures before storing the points. ---*/
 
-  nPoint = nLocal_Point;
-  nPointDomain = nLocal_PointDomain;
+  nPoint = nLocalPoint;
+  nPointDomain = nLocalPointDomain;
 
   nodes = new CPoint(nPoint, nDim, MESH_0, config);
 
-  Local_to_Global_Point = new long[nPoint];
+  localToGlobalPoint = new long[nPoint];
 
   /*--- Array initialization ---*/
 
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
-    Local_to_Global_Point[iPoint] = -1;
+    localToGlobalPoint[iPoint] = -1;
   }
 
   /*--- Set our counters correctly based on the number of owned and ghost
@@ -2039,8 +2038,8 @@ void CPhysicalGeometry::LoadPoints(CConfig* config, CGeometry* geometry) {
 
   jPoint = 0;
   iOwned = 0;
-  iPeriodic = nLocal_PointDomain;
-  iGhost = nLocal_PointDomain + nLocal_PointPeriodic;
+  iPeriodic = nLocalPointDomain;
+  iGhost = nLocalPointDomain + nLocalPointPeriodic;
 
   /*--- Loop over all of the points that we have recv'd and store the
    coordinates, global index, and colors ---*/
@@ -2048,8 +2047,8 @@ void CPhysicalGeometry::LoadPoints(CConfig* config, CGeometry* geometry) {
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
     /*--- Set the starting point to the correct counter for this point. ---*/
 
-    if (Local_Colors[iPoint] == static_cast<unsigned long>(rank)) {
-      if (Local_Points[iPoint] < geometry->GetGlobal_nPointDomain())
+    if (localColors[iPoint] == static_cast<unsigned long>(rank)) {
+      if (localPoints[iPoint] < geometry->GetGlobalNPointDomain())
         jPoint = iOwned;
       else
         jPoint = iPeriodic;
@@ -2059,21 +2058,21 @@ void CPhysicalGeometry::LoadPoints(CConfig* config, CGeometry* geometry) {
 
     /*--- Get the global index ---*/
 
-    Local_to_Global_Point[jPoint] = Local_Points[iPoint];
+    localToGlobalPoint[jPoint] = localPoints[iPoint];
 
     /*--- Allocating the Point object ---*/
 
-    nodes->SetCoord(jPoint, &Local_Coords[iPoint * nDim]);
-    nodes->SetGlobalIndex(jPoint, Local_to_Global_Point[jPoint]);
+    nodes->SetCoord(jPoint, &localCoords[iPoint * nDim]);
+    nodes->SetGlobalIndex(jPoint, localToGlobalPoint[jPoint]);
 
     /*--- Set the color ---*/
 
-    nodes->SetColor(jPoint, Local_Colors[iPoint]);
+    nodes->SetColor(jPoint, localColors[iPoint]);
 
     /*--- Increment the correct counter before moving to the next point. ---*/
 
-    if (Local_Colors[iPoint] == static_cast<unsigned long>(rank)) {
-      if (Local_Points[iPoint] < geometry->GetGlobal_nPointDomain())
+    if (localColors[iPoint] == static_cast<unsigned long>(rank)) {
+      if (localPoints[iPoint] < geometry->GetGlobalNPointDomain())
         iOwned++;
       else
         iPeriodic++;
@@ -2085,30 +2084,30 @@ void CPhysicalGeometry::LoadPoints(CConfig* config, CGeometry* geometry) {
   /*--- Create the global to local mapping, which will be useful for loading
    the elements and boundaries in subsequent steps. ---*/
 
-  for (iPoint = 0; iPoint < nPoint; iPoint++) Global_to_Local_Point[Local_to_Global_Point[iPoint]] = iPoint;
+  for (iPoint = 0; iPoint < nPoint; iPoint++) globalToLocalPoint[localToGlobalPoint[iPoint]] = iPoint;
 
   /*--- Set the value of Global_nPoint and Global_nPointDomain ---*/
 
-  unsigned long Local_nPoint = nPoint;
-  unsigned long Local_nPointDomain = nPointDomain;
+  unsigned long localNPoint = nPoint;
+  unsigned long localNPointDomain = nPointDomain;
 
 #ifdef HAVE_MPI
-  SU2_MPI::Allreduce(&Local_nPoint, &Global_nPoint, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_nPointDomain, &Global_nPointDomain, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNPoint, &globalNPoint, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNPointDomain, &globalNPointDomain, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 #else
-  Global_nPoint = Local_nPoint;
-  Global_nPointDomain = Local_nPointDomain;
+  globalNPoint = localNPoint;
+  globalNPointDomain = localNPointDomain;
 #endif
 
   if ((rank == MASTER_NODE) && (size > SINGLE_NODE))
-    cout << Global_nPoint << " vertices including ghost points. " << endl;
+    cout << globalNPoint << " vertices including ghost points. " << endl;
 }
 
 void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry) {
-  unsigned short NODES_PER_ELEMENT;
+  unsigned short nodesPerElement;
 
-  unsigned long iElem, jElem, kElem, iNode, Local_Elem, iGlobal_Index;
-  unsigned long Local_Nodes[N_POINTS_HEXAHEDRON];
+  unsigned long iElem, jElem, kElem, iNode, localElem, iGlobalIndex;
+  unsigned long localNodes[N_POINTS_HEXAHEDRON];
 
   unsigned long iElemTria = 0;
   unsigned long iElemQuad = 0;
@@ -2119,12 +2118,12 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   unsigned long nTria, nQuad, nTetr, nHexa, nPris, nPyra;
 
-  map<unsigned long, unsigned long> Tria_List;
-  map<unsigned long, unsigned long> Quad_List;
-  map<unsigned long, unsigned long> Tetr_List;
-  map<unsigned long, unsigned long> Hexa_List;
-  map<unsigned long, unsigned long> Pris_List;
-  map<unsigned long, unsigned long> Pyra_List;
+  map<unsigned long, unsigned long> triaList;
+  map<unsigned long, unsigned long> quadList;
+  map<unsigned long, unsigned long> tetrList;
+  map<unsigned long, unsigned long> hexaList;
+  map<unsigned long, unsigned long> prisList;
+  map<unsigned long, unsigned long> pyraList;
   map<unsigned long, unsigned long>::iterator it;
 
   /*--- It is possible that we have repeated elements during the previous
@@ -2133,69 +2132,69 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
    overwriting the duplicate entries. ---*/
 
   jElem = 0;
-  for (iElem = 0; iElem < nLocal_Tria; iElem++) {
-    Tria_List[ID_Tria[iElem]] = iElem;
+  for (iElem = 0; iElem < nLocalTria; iElem++) {
+    triaList[idTria[iElem]] = iElem;
   }
-  nTria = Tria_List.size();
+  nTria = triaList.size();
 
   jElem = 0;
-  for (iElem = 0; iElem < nLocal_Quad; iElem++) {
-    Quad_List[ID_Quad[iElem]] = iElem;
+  for (iElem = 0; iElem < nLocalQuad; iElem++) {
+    quadList[idQuad[iElem]] = iElem;
   }
-  nQuad = Quad_List.size();
+  nQuad = quadList.size();
 
   jElem = 0;
-  for (iElem = 0; iElem < nLocal_Tetr; iElem++) {
-    Tetr_List[ID_Tetr[iElem]] = iElem;
+  for (iElem = 0; iElem < nLocalTetr; iElem++) {
+    tetrList[idTetr[iElem]] = iElem;
   }
-  nTetr = Tetr_List.size();
+  nTetr = tetrList.size();
 
   jElem = 0;
-  for (iElem = 0; iElem < nLocal_Hexa; iElem++) {
-    Hexa_List[ID_Hexa[iElem]] = iElem;
+  for (iElem = 0; iElem < nLocalHexa; iElem++) {
+    hexaList[idHexa[iElem]] = iElem;
   }
-  nHexa = Hexa_List.size();
+  nHexa = hexaList.size();
 
   jElem = 0;
-  for (iElem = 0; iElem < nLocal_Pris; iElem++) {
-    Pris_List[ID_Pris[iElem]] = iElem;
+  for (iElem = 0; iElem < nLocalPris; iElem++) {
+    prisList[idPris[iElem]] = iElem;
   }
-  nPris = Pris_List.size();
+  nPris = prisList.size();
 
   jElem = 0;
-  for (iElem = 0; iElem < nLocal_Pyra; iElem++) {
-    Pyra_List[ID_Pyra[iElem]] = iElem;
+  for (iElem = 0; iElem < nLocalPyra; iElem++) {
+    pyraList[idPyra[iElem]] = iElem;
   }
-  nPyra = Pyra_List.size();
+  nPyra = pyraList.size();
 
   /*--- Reduce the final count of non-repeated elements on this rank. ---*/
 
-  Local_Elem = nTria + nQuad + nTetr + nHexa + nPris + nPyra;
+  localElem = nTria + nQuad + nTetr + nHexa + nPris + nPyra;
 
   /*--- Create the basic structures for holding the grid elements. ---*/
 
   jElem = 0;
-  nElem = Local_Elem;
+  nElem = localElem;
   elem = new CPrimalGrid*[nElem]();
 
   /*--- Store the elements of each type in the proper containers. ---*/
 
-  for (it = Tria_List.begin(); it != Tria_List.end(); it++) {
+  for (it = triaList.begin(); it != triaList.end(); it++) {
     kElem = it->first;
     iElem = it->second;
 
     /*--- Transform the stored connectivity for this element from global
      to local values on this rank. ---*/
 
-    NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-      iGlobal_Index = Conn_Tria[iElem * NODES_PER_ELEMENT + iNode];
-      Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+    nodesPerElement = N_POINTS_TRIANGLE;
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
+      iGlobalIndex = connTria[iElem * nodesPerElement + iNode];
+      localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
     }
 
     /*--- Create the element object. ---*/
 
-    elem[jElem] = new CTriangle(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2]);
+    elem[jElem] = new CTriangle(localNodes[0], localNodes[1], localNodes[2]);
 
     elem[jElem]->SetGlobalIndex(kElem);
 
@@ -2207,24 +2206,24 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   /*--- Free memory as we go. ---*/
 
-  Tria_List.clear();
+  triaList.clear();
 
-  for (it = Quad_List.begin(); it != Quad_List.end(); it++) {
+  for (it = quadList.begin(); it != quadList.end(); it++) {
     kElem = it->first;
     iElem = it->second;
 
     /*--- Transform the stored connectivity for this element from global
      to local values on this rank. ---*/
 
-    NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-      iGlobal_Index = Conn_Quad[iElem * NODES_PER_ELEMENT + iNode];
-      Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+    nodesPerElement = N_POINTS_QUADRILATERAL;
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
+      iGlobalIndex = connQuad[iElem * nodesPerElement + iNode];
+      localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
     }
 
     /*--- Create the element object. ---*/
 
-    elem[jElem] = new CQuadrilateral(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2], Local_Nodes[3]);
+    elem[jElem] = new CQuadrilateral(localNodes[0], localNodes[1], localNodes[2], localNodes[3]);
 
     elem[jElem]->SetGlobalIndex(kElem);
 
@@ -2236,24 +2235,24 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   /*--- Free memory as we go. ---*/
 
-  Quad_List.clear();
+  quadList.clear();
 
-  for (it = Tetr_List.begin(); it != Tetr_List.end(); it++) {
+  for (it = tetrList.begin(); it != tetrList.end(); it++) {
     kElem = it->first;
     iElem = it->second;
 
     /*--- Transform the stored connectivity for this element from global
      to local values on this rank. ---*/
 
-    NODES_PER_ELEMENT = N_POINTS_TETRAHEDRON;
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-      iGlobal_Index = Conn_Tetr[iElem * NODES_PER_ELEMENT + iNode];
-      Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+    nodesPerElement = N_POINTS_TETRAHEDRON;
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
+      iGlobalIndex = connTetr[iElem * nodesPerElement + iNode];
+      localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
     }
 
     /*--- Create the element object. ---*/
 
-    elem[jElem] = new CTetrahedron(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2], Local_Nodes[3]);
+    elem[jElem] = new CTetrahedron(localNodes[0], localNodes[1], localNodes[2], localNodes[3]);
 
     elem[jElem]->SetGlobalIndex(kElem);
 
@@ -2265,25 +2264,25 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   /*--- Free memory as we go. ---*/
 
-  Tetr_List.clear();
+  tetrList.clear();
 
-  for (it = Hexa_List.begin(); it != Hexa_List.end(); it++) {
+  for (it = hexaList.begin(); it != hexaList.end(); it++) {
     kElem = it->first;
     iElem = it->second;
 
     /*--- Transform the stored connectivity for this element from global
      to local values on this rank. ---*/
 
-    NODES_PER_ELEMENT = N_POINTS_HEXAHEDRON;
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-      iGlobal_Index = Conn_Hexa[iElem * NODES_PER_ELEMENT + iNode];
-      Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+    nodesPerElement = N_POINTS_HEXAHEDRON;
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
+      iGlobalIndex = connHexa[iElem * nodesPerElement + iNode];
+      localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
     }
 
     /*--- Create the element object. ---*/
 
-    elem[jElem] = new CHexahedron(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2], Local_Nodes[3], Local_Nodes[4],
-                                  Local_Nodes[5], Local_Nodes[6], Local_Nodes[7]);
+    elem[jElem] = new CHexahedron(localNodes[0], localNodes[1], localNodes[2], localNodes[3], localNodes[4],
+                                  localNodes[5], localNodes[6], localNodes[7]);
 
     elem[jElem]->SetGlobalIndex(kElem);
 
@@ -2295,25 +2294,24 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   /*--- Free memory as we go. ---*/
 
-  Hexa_List.clear();
+  hexaList.clear();
 
-  for (it = Pris_List.begin(); it != Pris_List.end(); it++) {
+  for (it = prisList.begin(); it != prisList.end(); it++) {
     kElem = it->first;
     iElem = it->second;
 
     /*--- Transform the stored connectivity for this element from global
      to local values on this rank. ---*/
 
-    NODES_PER_ELEMENT = N_POINTS_PRISM;
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-      iGlobal_Index = Conn_Pris[iElem * NODES_PER_ELEMENT + iNode];
-      Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+    nodesPerElement = N_POINTS_PRISM;
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
+      iGlobalIndex = connPris[iElem * nodesPerElement + iNode];
+      localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
     }
 
     /*--- Create the element object. ---*/
 
-    elem[jElem] =
-        new CPrism(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2], Local_Nodes[3], Local_Nodes[4], Local_Nodes[5]);
+    elem[jElem] = new CPrism(localNodes[0], localNodes[1], localNodes[2], localNodes[3], localNodes[4], localNodes[5]);
 
     elem[jElem]->SetGlobalIndex(kElem);
 
@@ -2325,24 +2323,24 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   /*--- Free memory as we go. ---*/
 
-  Pris_List.clear();
+  prisList.clear();
 
-  for (it = Pyra_List.begin(); it != Pyra_List.end(); it++) {
+  for (it = pyraList.begin(); it != pyraList.end(); it++) {
     kElem = it->first;
     iElem = it->second;
 
     /*--- Transform the stored connectivity for this element from global
      to local values on this rank. ---*/
 
-    NODES_PER_ELEMENT = N_POINTS_PYRAMID;
-    for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-      iGlobal_Index = Conn_Pyra[iElem * NODES_PER_ELEMENT + iNode];
-      Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+    nodesPerElement = N_POINTS_PYRAMID;
+    for (iNode = 0; iNode < nodesPerElement; iNode++) {
+      iGlobalIndex = connPyra[iElem * nodesPerElement + iNode];
+      localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
     }
 
     /*--- Create the element object. ---*/
 
-    elem[jElem] = new CPyramid(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2], Local_Nodes[3], Local_Nodes[4]);
+    elem[jElem] = new CPyramid(localNodes[0], localNodes[1], localNodes[2], localNodes[3], localNodes[4]);
 
     elem[jElem]->SetGlobalIndex(kElem);
 
@@ -2354,153 +2352,153 @@ void CPhysicalGeometry::LoadVolumeElements(CConfig* config, CGeometry* geometry)
 
   /*--- Free memory as we go. ---*/
 
-  Pyra_List.clear();
+  pyraList.clear();
 
   /*--- Communicate the number of each element type to all processors. These
    values are important for merging and writing output later. ---*/
 
-  SU2_MPI::Allreduce(&Local_Elem, &Global_nElem, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localElem, &globalNElem, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
   if ((rank == MASTER_NODE) && (size > SINGLE_NODE))
-    cout << Global_nElem << " interior elements including halo cells. " << endl;
+    cout << globalNElem << " interior elements including halo cells. " << endl;
 
   /*--- Set the value of Global_nElemDomain (stored in the geometry
    container that is passed in). ---*/
 
-  Global_nElemDomain = geometry->GetGlobal_nElemDomain();
+  globalNElemDomain = geometry->GetGlobalNElemDomain();
 
   /*--- Store total number of each element type after incrementing the
    counters in the recv loop above (to make sure there aren't repeats). ---*/
 
-  nelem_triangle = iElemTria;
-  nelem_quad = iElemQuad;
-  nelem_tetra = iElemTetr;
-  nelem_hexa = iElemHexa;
-  nelem_prism = iElemPris;
-  nelem_pyramid = iElemPyra;
+  nelemTriangle = iElemTria;
+  nelemQuad = iElemQuad;
+  nelemTetra = iElemTetr;
+  nelemHexa = iElemHexa;
+  nelemPrism = iElemPris;
+  nelemPyramid = iElemPyra;
 
 #ifdef HAVE_MPI
-  unsigned long Local_nElemTri = nelem_triangle;
-  unsigned long Local_nElemQuad = nelem_quad;
-  unsigned long Local_nElemTet = nelem_tetra;
-  unsigned long Local_nElemHex = nelem_hexa;
-  unsigned long Local_nElemPrism = nelem_prism;
-  unsigned long Local_nElemPyramid = nelem_pyramid;
+  unsigned long localNElemTri = nelemTriangle;
+  unsigned long localNElemQuad = nelemQuad;
+  unsigned long localNElemTet = nelemTetra;
+  unsigned long localNElemHex = nelemHexa;
+  unsigned long localNElemPrism = nelemPrism;
+  unsigned long localNElemPyramid = nelemPyramid;
 
-  SU2_MPI::Allreduce(&Local_nElemTri, &Global_nelem_triangle, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_nElemQuad, &Global_nelem_quad, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_nElemTet, &Global_nelem_tetra, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_nElemHex, &Global_nelem_hexa, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_nElemPrism, &Global_nelem_prism, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_nElemPyramid, &Global_nelem_pyramid, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNElemTri, &globalNelemTriangle, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNElemQuad, &globalNelemQuad, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNElemTet, &globalNelemTetra, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNElemHex, &globalNelemHexa, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNElemPrism, &globalNelemPrism, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localNElemPyramid, &globalNelemPyramid, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 #else
-  Global_nelem_triangle = nelem_triangle;
-  Global_nelem_quad = nelem_quad;
-  Global_nelem_tetra = nelem_tetra;
-  Global_nelem_hexa = nelem_hexa;
-  Global_nelem_prism = nelem_prism;
-  Global_nelem_pyramid = nelem_pyramid;
+  globalNelemTriangle = nelemTriangle;
+  globalNelemQuad = nelemQuad;
+  globalNelemTetra = nelemTetra;
+  globalNelemHexa = nelemHexa;
+  globalNelemPrism = nelemPrism;
+  globalNelemPyramid = nelemPyramid;
 #endif
 
   /*--- Print information about the elements to the console ---*/
 
   if (rank == MASTER_NODE) {
-    if (Global_nelem_triangle > 0) cout << Global_nelem_triangle << " triangles." << endl;
-    if (Global_nelem_quad > 0) cout << Global_nelem_quad << " quadrilaterals." << endl;
-    if (Global_nelem_tetra > 0) cout << Global_nelem_tetra << " tetrahedra." << endl;
-    if (Global_nelem_hexa > 0) cout << Global_nelem_hexa << " hexahedra." << endl;
-    if (Global_nelem_prism > 0) cout << Global_nelem_prism << " prisms." << endl;
-    if (Global_nelem_pyramid > 0) cout << Global_nelem_pyramid << " pyramids." << endl;
+    if (globalNelemTriangle > 0) cout << globalNelemTriangle << " triangles." << endl;
+    if (globalNelemQuad > 0) cout << globalNelemQuad << " quadrilaterals." << endl;
+    if (globalNelemTetra > 0) cout << globalNelemTetra << " tetrahedra." << endl;
+    if (globalNelemHexa > 0) cout << globalNelemHexa << " hexahedra." << endl;
+    if (globalNelemPrism > 0) cout << globalNelemPrism << " prisms." << endl;
+    if (globalNelemPyramid > 0) cout << globalNelemPyramid << " pyramids." << endl;
   }
 }
 
 void CPhysicalGeometry::LoadSurfaceElements(CConfig* config, CGeometry* geometry) {
-  unsigned short NODES_PER_ELEMENT;
-  unsigned short iNode, nMarker_Max = config->GetnMarker_Max();
+  unsigned short nodesPerElement;
+  unsigned short iNode, nMarkerMax = config->GetnMarkerMax();
 
-  unsigned long iElem, iMarker, Global_Marker, iGlobal_Index;
+  unsigned long iElem, iMarker, globalMarker, iGlobalIndex;
 
-  unsigned long iElem_Line = 0;
-  unsigned long iElem_Tria = 0;
-  unsigned long iElem_Quad = 0;
+  unsigned long iElemLine = 0;
+  unsigned long iElemTria = 0;
+  unsigned long iElemQuad = 0;
 
-  unsigned long Local_Nodes[N_POINTS_HEXAHEDRON];
+  unsigned long localNodes[N_POINTS_HEXAHEDRON];
 
-  vector<vector<unsigned long> > Line_List;
-  vector<vector<unsigned long> > BoundTria_List;
-  vector<vector<unsigned long> > BoundQuad_List;
+  vector<vector<unsigned long> > lineList;
+  vector<vector<unsigned long> > boundTriaList;
+  vector<vector<unsigned long> > boundQuadList;
 
-  vector<unsigned long> Marker_Local;
+  vector<unsigned long> markerLocal;
 
   /*--- Compute how many markers we have local to this rank by looping
    through the global marker numbers of each local surface element and
    counting the unique set. ---*/
 
-  for (iElem = 0; iElem < nLocal_Line; iElem++) {
-    if (find(Marker_Local.begin(), Marker_Local.end(), ID_Line[iElem]) == Marker_Local.end()) {
-      Marker_Local.push_back(ID_Line[iElem]);
+  for (iElem = 0; iElem < nLocalLine; iElem++) {
+    if (find(markerLocal.begin(), markerLocal.end(), idLine[iElem]) == markerLocal.end()) {
+      markerLocal.push_back(idLine[iElem]);
     }
   }
 
-  for (iElem = 0; iElem < nLocal_BoundTria; iElem++) {
-    if (find(Marker_Local.begin(), Marker_Local.end(), ID_BoundTria[iElem]) == Marker_Local.end()) {
-      Marker_Local.push_back(ID_BoundTria[iElem]);
+  for (iElem = 0; iElem < nLocalBoundTria; iElem++) {
+    if (find(markerLocal.begin(), markerLocal.end(), idBoundTria[iElem]) == markerLocal.end()) {
+      markerLocal.push_back(idBoundTria[iElem]);
     }
   }
 
-  for (iElem = 0; iElem < nLocal_BoundQuad; iElem++) {
-    if (find(Marker_Local.begin(), Marker_Local.end(), ID_BoundQuad[iElem]) == Marker_Local.end()) {
-      Marker_Local.push_back(ID_BoundQuad[iElem]);
+  for (iElem = 0; iElem < nLocalBoundQuad; iElem++) {
+    if (find(markerLocal.begin(), markerLocal.end(), idBoundQuad[iElem]) == markerLocal.end()) {
+      markerLocal.push_back(idBoundQuad[iElem]);
     }
   }
 
   /*--- Create a mapping from global to local marker ID and v.v.
    *    (the latter being just an alias). ---*/
 
-  unordered_map<unsigned long, unsigned long> Marker_Global_to_Local;
-  const vector<unsigned long>& Marker_Local_to_Global = Marker_Local;
+  unordered_map<unsigned long, unsigned long> markerGlobalToLocal;
+  const vector<unsigned long>& markerLocalToGlobal = markerLocal;
 
-  for (iMarker = 0; iMarker < Marker_Local.size(); iMarker++) {
-    Marker_Global_to_Local[Marker_Local[iMarker]] = iMarker;
+  for (iMarker = 0; iMarker < markerLocal.size(); iMarker++) {
+    markerGlobalToLocal[markerLocal[iMarker]] = iMarker;
   }
 
   /*--- Set up our element counters on each marker so that we can avoid
    duplicating any elements from the previous communications. ---*/
 
-  Line_List.resize(Marker_Local.size());
-  BoundTria_List.resize(Marker_Local.size());
-  BoundQuad_List.resize(Marker_Local.size());
+  lineList.resize(markerLocal.size());
+  boundTriaList.resize(markerLocal.size());
+  boundQuadList.resize(markerLocal.size());
 
   /*--- Count the number of elements on each marker and store in a
    vector by marker. ---*/
 
-  vector<unsigned long> nElemBound_Local;
-  nElemBound_Local.resize(Marker_Local.size());
-  for (iMarker = 0; iMarker < Marker_Local.size(); iMarker++) nElemBound_Local[iMarker] = 0;
+  vector<unsigned long> nElemBoundLocal;
+  nElemBoundLocal.resize(markerLocal.size());
+  for (iMarker = 0; iMarker < markerLocal.size(); iMarker++) nElemBoundLocal[iMarker] = 0;
 
-  for (iElem = 0; iElem < nLocal_Line; iElem++) {
-    iMarker = Marker_Global_to_Local[ID_Line[iElem]];
-    if (find(Line_List[iMarker].begin(), Line_List[iMarker].end(), Elem_ID_Line[iElem]) == Line_List[iMarker].end()) {
-      nElemBound_Local[iMarker]++;
-      Line_List[iMarker].push_back(Elem_ID_Line[iElem]);
+  for (iElem = 0; iElem < nLocalLine; iElem++) {
+    iMarker = markerGlobalToLocal[idLine[iElem]];
+    if (find(lineList[iMarker].begin(), lineList[iMarker].end(), elemIDLine[iElem]) == lineList[iMarker].end()) {
+      nElemBoundLocal[iMarker]++;
+      lineList[iMarker].push_back(elemIDLine[iElem]);
     }
   }
 
-  for (iElem = 0; iElem < nLocal_BoundTria; iElem++) {
-    iMarker = Marker_Global_to_Local[ID_BoundTria[iElem]];
-    if (find(BoundTria_List[iMarker].begin(), BoundTria_List[iMarker].end(), Elem_ID_BoundTria[iElem]) ==
-        BoundTria_List[iMarker].end()) {
-      nElemBound_Local[iMarker]++;
-      BoundTria_List[iMarker].push_back(Elem_ID_BoundTria[iElem]);
+  for (iElem = 0; iElem < nLocalBoundTria; iElem++) {
+    iMarker = markerGlobalToLocal[idBoundTria[iElem]];
+    if (find(boundTriaList[iMarker].begin(), boundTriaList[iMarker].end(), elemIDBoundTria[iElem]) ==
+        boundTriaList[iMarker].end()) {
+      nElemBoundLocal[iMarker]++;
+      boundTriaList[iMarker].push_back(elemIDBoundTria[iElem]);
     }
   }
 
-  for (iElem = 0; iElem < nLocal_BoundQuad; iElem++) {
-    iMarker = Marker_Global_to_Local[ID_BoundQuad[iElem]];
-    if (find(BoundQuad_List[iMarker].begin(), BoundQuad_List[iMarker].end(), Elem_ID_BoundQuad[iElem]) ==
-        BoundQuad_List[iMarker].end()) {
-      nElemBound_Local[iMarker]++;
-      BoundQuad_List[iMarker].push_back(Elem_ID_BoundQuad[iElem]);
+  for (iElem = 0; iElem < nLocalBoundQuad; iElem++) {
+    iMarker = markerGlobalToLocal[idBoundQuad[iElem]];
+    if (find(boundQuadList[iMarker].begin(), boundQuadList[iMarker].end(), elemIDBoundQuad[iElem]) ==
+        boundQuadList[iMarker].end()) {
+      nElemBoundLocal[iMarker]++;
+      boundQuadList[iMarker].push_back(elemIDBoundQuad[iElem]);
     }
   }
 
@@ -2508,186 +2506,186 @@ void CPhysicalGeometry::LoadSurfaceElements(CConfig* config, CGeometry* geometry
    with nMarkerMax here, but come back and compute size we need. Same for
    OVERHEAD - this can precomputed. ---*/
 
-  nMarker = Marker_Local.size();
-  nElem_Bound = new unsigned long[nMarker_Max];
-  Tag_to_Marker = new string[nMarker_Max];
-  Marker_All_SendRecv = new short[nMarker_Max];
+  nMarker = markerLocal.size();
+  nElemBound = new unsigned long[nMarkerMax];
+  tagToMarker = new string[nMarkerMax];
+  markerAllSendRecv = new short[nMarkerMax];
 
   /*--- Allocate space for the elements on each marker ---*/
 
-  for (iMarker = 0; iMarker < nMarker; iMarker++) nElem_Bound[iMarker] = nElemBound_Local[iMarker];
+  for (iMarker = 0; iMarker < nMarker; iMarker++) nElemBound[iMarker] = nElemBoundLocal[iMarker];
 
   bound = new CPrimalGrid**[nMarker + (OVERHEAD * size)];
   for (iMarker = 0; iMarker < nMarker + (OVERHEAD * size); iMarker++) bound[iMarker] = nullptr;
 
-  for (iMarker = 0; iMarker < nMarker; iMarker++) bound[iMarker] = new CPrimalGrid*[nElem_Bound[iMarker]];
+  for (iMarker = 0; iMarker < nMarker; iMarker++) bound[iMarker] = new CPrimalGrid*[nElemBound[iMarker]];
 
   /*--- Initialize boundary element counters ---*/
 
-  iElem_Line = 0;
-  iElem_Tria = 0;
-  iElem_Quad = 0;
+  iElemLine = 0;
+  iElemTria = 0;
+  iElemQuad = 0;
 
-  Line_List.clear();
-  Line_List.resize(Marker_Local.size());
-  BoundTria_List.clear();
-  BoundTria_List.resize(Marker_Local.size());
-  BoundQuad_List.clear();
-  BoundQuad_List.resize(Marker_Local.size());
+  lineList.clear();
+  lineList.resize(markerLocal.size());
+  boundTriaList.clear();
+  boundTriaList.resize(markerLocal.size());
+  boundQuadList.clear();
+  boundQuadList.resize(markerLocal.size());
 
   /*--- Reset our element counter on a marker-basis. ---*/
 
-  for (iMarker = 0; iMarker < nMarker; iMarker++) nElemBound_Local[iMarker] = 0;
+  for (iMarker = 0; iMarker < nMarker; iMarker++) nElemBoundLocal[iMarker] = 0;
 
   /*--- Store the boundary element connectivity. Note here that we have
    communicated the global index values for the elements, so we need to
    convert this to the local index when instantiating the element. ---*/
 
-  for (iElem = 0; iElem < nLocal_Line; iElem++) {
-    iMarker = Marker_Global_to_Local[ID_Line[iElem]];
+  for (iElem = 0; iElem < nLocalLine; iElem++) {
+    iMarker = markerGlobalToLocal[idLine[iElem]];
 
     /*--- Avoid duplicates on this marker. ---*/
 
-    if (find(Line_List[iMarker].begin(), Line_List[iMarker].end(), Elem_ID_Line[iElem]) == Line_List[iMarker].end()) {
+    if (find(lineList[iMarker].begin(), lineList[iMarker].end(), elemIDLine[iElem]) == lineList[iMarker].end()) {
       /*--- Transform the stored connectivity for this element from global
        to local values on this rank. ---*/
 
-      NODES_PER_ELEMENT = N_POINTS_LINE;
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-        iGlobal_Index = Conn_Line[iElem * NODES_PER_ELEMENT + iNode];
-        Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+      nodesPerElement = N_POINTS_LINE;
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
+        iGlobalIndex = connLine[iElem * nodesPerElement + iNode];
+        localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
       }
 
       /*--- Create the geometry object for this element. ---*/
 
-      bound[iMarker][nElemBound_Local[iMarker]] = new CLine(Local_Nodes[0], Local_Nodes[1]);
+      bound[iMarker][nElemBoundLocal[iMarker]] = new CLine(localNodes[0], localNodes[1]);
 
       /*--- Increment our counters for this marker and element type. ---*/
 
-      nElemBound_Local[iMarker]++;
-      iElem_Line++;
+      nElemBoundLocal[iMarker]++;
+      iElemLine++;
 
-      Line_List[iMarker].push_back(Elem_ID_Line[iElem]);
+      lineList[iMarker].push_back(elemIDLine[iElem]);
     }
   }
 
-  for (iElem = 0; iElem < nLocal_BoundTria; iElem++) {
-    iMarker = Marker_Global_to_Local[ID_BoundTria[iElem]];
+  for (iElem = 0; iElem < nLocalBoundTria; iElem++) {
+    iMarker = markerGlobalToLocal[idBoundTria[iElem]];
 
     /*--- Avoid duplicates on this marker. ---*/
 
-    if (find(BoundTria_List[iMarker].begin(), BoundTria_List[iMarker].end(), Elem_ID_BoundTria[iElem]) ==
-        BoundTria_List[iMarker].end()) {
+    if (find(boundTriaList[iMarker].begin(), boundTriaList[iMarker].end(), elemIDBoundTria[iElem]) ==
+        boundTriaList[iMarker].end()) {
       /*--- Transform the stored connectivity for this element from global
        to local values on this rank. ---*/
 
-      NODES_PER_ELEMENT = N_POINTS_TRIANGLE;
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-        iGlobal_Index = Conn_BoundTria[iElem * NODES_PER_ELEMENT + iNode];
-        Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+      nodesPerElement = N_POINTS_TRIANGLE;
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
+        iGlobalIndex = connBoundTria[iElem * nodesPerElement + iNode];
+        localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
       }
 
       /*--- Create the geometry object for this element. ---*/
 
-      bound[iMarker][nElemBound_Local[iMarker]] = new CTriangle(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2]);
+      bound[iMarker][nElemBoundLocal[iMarker]] = new CTriangle(localNodes[0], localNodes[1], localNodes[2]);
 
       /*--- Increment our counters for this marker and element type. ---*/
 
-      nElemBound_Local[iMarker]++;
-      iElem_Tria++;
+      nElemBoundLocal[iMarker]++;
+      iElemTria++;
 
-      BoundTria_List[iMarker].push_back(Elem_ID_BoundTria[iElem]);
+      boundTriaList[iMarker].push_back(elemIDBoundTria[iElem]);
     }
   }
 
-  for (iElem = 0; iElem < nLocal_BoundQuad; iElem++) {
-    iMarker = Marker_Global_to_Local[ID_BoundQuad[iElem]];
+  for (iElem = 0; iElem < nLocalBoundQuad; iElem++) {
+    iMarker = markerGlobalToLocal[idBoundQuad[iElem]];
 
     /*--- Avoid duplicates on this marker. ---*/
 
-    if (find(BoundQuad_List[iMarker].begin(), BoundQuad_List[iMarker].end(), Elem_ID_BoundQuad[iElem]) ==
-        BoundQuad_List[iMarker].end()) {
+    if (find(boundQuadList[iMarker].begin(), boundQuadList[iMarker].end(), elemIDBoundQuad[iElem]) ==
+        boundQuadList[iMarker].end()) {
       /*--- Transform the stored connectivity for this element from global
        to local values on this rank. ---*/
 
-      NODES_PER_ELEMENT = N_POINTS_QUADRILATERAL;
-      for (iNode = 0; iNode < NODES_PER_ELEMENT; iNode++) {
-        iGlobal_Index = Conn_BoundQuad[iElem * NODES_PER_ELEMENT + iNode];
-        Local_Nodes[iNode] = Global_to_Local_Point[iGlobal_Index];
+      nodesPerElement = N_POINTS_QUADRILATERAL;
+      for (iNode = 0; iNode < nodesPerElement; iNode++) {
+        iGlobalIndex = connBoundQuad[iElem * nodesPerElement + iNode];
+        localNodes[iNode] = globalToLocalPoint[iGlobalIndex];
       }
 
       /*--- Create the geometry object for this element. ---*/
 
-      bound[iMarker][nElemBound_Local[iMarker]] =
-          new CQuadrilateral(Local_Nodes[0], Local_Nodes[1], Local_Nodes[2], Local_Nodes[3]);
+      bound[iMarker][nElemBoundLocal[iMarker]] =
+          new CQuadrilateral(localNodes[0], localNodes[1], localNodes[2], localNodes[3]);
 
       /*--- Increment our counters for this marker and element type. ---*/
 
-      nElemBound_Local[iMarker]++;
-      iElem_Quad++;
+      nElemBoundLocal[iMarker]++;
+      iElemQuad++;
 
-      BoundQuad_List[iMarker].push_back(Elem_ID_BoundQuad[iElem]);
+      boundQuadList[iMarker].push_back(elemIDBoundQuad[iElem]);
     }
   }
 
   /*--- Store total number of each boundary element type ---*/
 
-  nelem_edge_bound = iElem_Line;
-  nelem_triangle_bound = iElem_Tria;
-  nelem_quad_bound = iElem_Quad;
+  nelemEdgeBound = iElemLine;
+  nelemTriangleBound = iElemTria;
+  nelemQuadBound = iElemQuad;
 
   /*--- Set some auxiliary information on a per-marker basis. ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    Global_Marker = Marker_Local_to_Global[iMarker];
+    globalMarker = markerLocalToGlobal[iMarker];
 
     /*--- Now each domain has the right information ---*/
 
-    string Grid_Marker = config->GetMarker_All_TagBound(Global_Marker);
-    short SendRecv = config->GetMarker_All_SendRecv(Global_Marker);
+    string gridMarker = config->GetMarkerAllTagBound(globalMarker);
+    short sendRecv = config->GetMarkerAllSendRecv(globalMarker);
 
-    Tag_to_Marker[iMarker] = Marker_Tags[Global_Marker];
-    Marker_All_SendRecv[iMarker] = SendRecv;
+    tagToMarker[iMarker] = markerTags[globalMarker];
+    markerAllSendRecv[iMarker] = sendRecv;
 
     /*--- Set the marker tags correctly to match the values in config. ---*/
 
-    config->SetMarker_All_TagBound(iMarker, Tag_to_Marker[iMarker]);
-    config->SetMarker_All_SendRecv(iMarker, Marker_All_SendRecv[iMarker]);
+    config->SetMarkerAllTagBound(iMarker, tagToMarker[iMarker]);
+    config->SetMarkerAllSendRecv(iMarker, markerAllSendRecv[iMarker]);
   }
 
   /*--- Initialize pointers for turbomachinery computations  ---*/
 
   nSpanWiseSections = new unsigned short[2]();
-  SpanWiseValue = new su2double*[2]();
+  spanWiseValue = new su2double*[2]();
 
   nSpanSectionsByMarker = new unsigned short[nMarker]();
   nVertexSpan = new long*[nMarker]();
   nTotVertexSpan = new unsigned long*[nMarker]();
   turbovertex = new CTurboVertex***[nMarker]();
-  AverageTurboNormal = new su2double**[nMarker]();
-  AverageNormal = new su2double**[nMarker]();
-  AverageGridVel = new su2double**[nMarker]();
-  AverageTangGridVel = new su2double*[nMarker]();
-  SpanArea = new su2double*[nMarker]();
-  TurboRadius = new su2double*[nMarker]();
-  MaxAngularCoord = new su2double*[nMarker]();
-  MinAngularCoord = new su2double*[nMarker]();
-  MinRelAngularCoord = new su2double*[nMarker]();
+  averageTurboNormal = new su2double**[nMarker]();
+  averageNormal = new su2double**[nMarker]();
+  averageGridVel = new su2double**[nMarker]();
+  averageTangGridVel = new su2double*[nMarker]();
+  spanArea = new su2double*[nMarker]();
+  turboRadius = new su2double*[nMarker]();
+  maxAngularCoord = new su2double*[nMarker]();
+  minAngularCoord = new su2double*[nMarker]();
+  minRelAngularCoord = new su2double*[nMarker]();
 
   /*--- Initialize pointers for turbomachinery performance computation  ---*/
 
-  nTurboPerf = config->GetnMarker_TurboPerformance();
-  TangGridVelIn = new su2double*[nTurboPerf]();
-  SpanAreaIn = new su2double*[nTurboPerf]();
-  TurboRadiusIn = new su2double*[nTurboPerf]();
-  TangGridVelOut = new su2double*[nTurboPerf]();
-  SpanAreaOut = new su2double*[nTurboPerf]();
-  TurboRadiusOut = new su2double*[nTurboPerf]();
+  nTurboPerf = config->GetnMarkerTurboPerformance();
+  tangGridVelIn = new su2double*[nTurboPerf]();
+  spanAreaIn = new su2double*[nTurboPerf]();
+  turboRadiusIn = new su2double*[nTurboPerf]();
+  tangGridVelOut = new su2double*[nTurboPerf]();
+  spanAreaOut = new su2double*[nTurboPerf]();
+  turboRadiusOut = new su2double*[nTurboPerf]();
 }
 
 void CPhysicalGeometry::InitiateCommsAll(void* bufSend, const int* nElemSend, SU2_MPI::Request* sendReq, void* bufRecv,
                                          const int* nElemRecv, SU2_MPI::Request* recvReq, unsigned short countPerElem,
-                                         COMM_TYPE commType) {
+                                         CommType commType) {
   /*--- Local variables ---*/
 
   int iMessage, iProc, offset, nElem, count, source, dest, tag;
@@ -2720,31 +2718,31 @@ void CPhysicalGeometry::InitiateCommsAll(void* bufSend, const int* nElemSend, SU
       tag = iProc + 1;
 
       switch (commType) {
-        case COMM_TYPE::DOUBLE:
+        case CommType::DOUBLE:
           SU2_MPI::Irecv(&(static_cast<su2double*>(bufRecv)[offset]), count, MPI_DOUBLE, source, tag,
                          SU2_MPI::GetComm(), &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_LONG:
+        case CommType::UNSIGNED_LONG:
           SU2_MPI::Irecv(&(static_cast<unsigned long*>(bufRecv)[offset]), count, MPI_UNSIGNED_LONG, source, tag,
                          SU2_MPI::GetComm(), &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::LONG:
+        case CommType::LONG:
           SU2_MPI::Irecv(&(static_cast<long*>(bufRecv)[offset]), count, MPI_LONG, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_SHORT:
+        case CommType::UNSIGNED_SHORT:
           SU2_MPI::Irecv(&(static_cast<unsigned short*>(bufRecv)[offset]), count, MPI_UNSIGNED_SHORT, source, tag,
                          SU2_MPI::GetComm(), &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::CHAR:
+        case CommType::CHAR:
           SU2_MPI::Irecv(&(static_cast<char*>(bufRecv)[offset]), count, MPI_CHAR, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::SHORT:
+        case CommType::SHORT:
           SU2_MPI::Irecv(&(static_cast<short*>(bufRecv)[offset]), count, MPI_SHORT, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
-        case COMM_TYPE::INT:
+        case CommType::INT:
           SU2_MPI::Irecv(&(static_cast<int*>(bufRecv)[offset]), count, MPI_INT, source, tag, SU2_MPI::GetComm(),
                          &(recvReq[iMessage]));
           break;
@@ -2786,31 +2784,31 @@ void CPhysicalGeometry::InitiateCommsAll(void* bufSend, const int* nElemSend, SU
       tag = rank + 1;
 
       switch (commType) {
-        case COMM_TYPE::DOUBLE:
+        case CommType::DOUBLE:
           SU2_MPI::Isend(&(static_cast<su2double*>(bufSend)[offset]), count, MPI_DOUBLE, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_LONG:
+        case CommType::UNSIGNED_LONG:
           SU2_MPI::Isend(&(static_cast<unsigned long*>(bufSend)[offset]), count, MPI_UNSIGNED_LONG, dest, tag,
                          SU2_MPI::GetComm(), &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::LONG:
+        case CommType::LONG:
           SU2_MPI::Isend(&(static_cast<long*>(bufSend)[offset]), count, MPI_LONG, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::UNSIGNED_SHORT:
+        case CommType::UNSIGNED_SHORT:
           SU2_MPI::Isend(&(static_cast<unsigned short*>(bufSend)[offset]), count, MPI_UNSIGNED_SHORT, dest, tag,
                          SU2_MPI::GetComm(), &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::CHAR:
+        case CommType::CHAR:
           SU2_MPI::Isend(&(static_cast<char*>(bufSend)[offset]), count, MPI_CHAR, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::SHORT:
+        case CommType::SHORT:
           SU2_MPI::Isend(&(static_cast<short*>(bufSend)[offset]), count, MPI_SHORT, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
-        case COMM_TYPE::INT:
+        case CommType::INT:
           SU2_MPI::Isend(&(static_cast<int*>(bufSend)[offset]), count, MPI_INT, dest, tag, SU2_MPI::GetComm(),
                          &(sendReq[iMessage]));
           break;
@@ -2840,19 +2838,19 @@ void CPhysicalGeometry::CompleteCommsAll(int nSends, SU2_MPI::Request* sendReq, 
   for (iRecv = 0; iRecv < nRecvs; iRecv++) SU2_MPI::Waitany(nRecvs, recvReq, &ind, &status);
 }
 
-void CPhysicalGeometry::PrepareOffsets(unsigned long val_npoint_global) {
+void CPhysicalGeometry::PrepareOffsets(unsigned long npointGlobal) {
   /*--- Compute the number of points that will be on each processor.
    This is a linear partitioning with the addition of a simple load
    balancing for any remainder points. ---*/
 
-  if (beg_node == nullptr) beg_node = new unsigned long[size];
-  if (end_node == nullptr) end_node = new unsigned long[size];
+  if (begNode == nullptr) begNode = new unsigned long[size];
+  if (endNode == nullptr) endNode = new unsigned long[size];
 
   if (nPointLinear == nullptr) nPointLinear = new unsigned long[size];
   if (nPointCumulative == nullptr) nPointCumulative = new unsigned long[size + 1];
 
-  unsigned long quotient = val_npoint_global / size;
-  int remainder = int(val_npoint_global % size);
+  unsigned long quotient = npointGlobal / size;
+  int remainder = int(npointGlobal % size);
   for (int ii = 0; ii < size; ii++) {
     nPointLinear[ii] = quotient + int(ii < remainder);
   }
@@ -2861,23 +2859,23 @@ void CPhysicalGeometry::PrepareOffsets(unsigned long val_npoint_global) {
    partitioning, the beginning/end index, and the linear partitioning
    within an array in cumulative storage format. ---*/
 
-  beg_node[0] = 0;
-  end_node[0] = beg_node[0] + nPointLinear[0];
+  begNode[0] = 0;
+  endNode[0] = begNode[0] + nPointLinear[0];
   nPointCumulative[0] = 0;
   for (int iProc = 1; iProc < size; iProc++) {
-    beg_node[iProc] = end_node[iProc - 1];
-    end_node[iProc] = beg_node[iProc] + nPointLinear[iProc];
+    begNode[iProc] = endNode[iProc - 1];
+    endNode[iProc] = begNode[iProc] + nPointLinear[iProc];
     nPointCumulative[iProc] = nPointCumulative[iProc - 1] + nPointLinear[iProc - 1];
   }
-  nPointCumulative[size] = val_npoint_global;
+  nPointCumulative[size] = npointGlobal;
 }
 
-unsigned long CPhysicalGeometry::GetLinearPartition(unsigned long val_global_index) {
+unsigned long CPhysicalGeometry::GetLinearPartition(unsigned long globalIndex) {
   unsigned long iProcessor = 0;
 
   /*--- Initial guess ---*/
 
-  iProcessor = val_global_index / nPointLinear[0];
+  iProcessor = globalIndex / nPointLinear[0];
 
   /*--- Guard against going over size. ---*/
 
@@ -2885,10 +2883,10 @@ unsigned long CPhysicalGeometry::GetLinearPartition(unsigned long val_global_ind
 
   /*--- Move up or down until we find the processor. ---*/
 
-  if (val_global_index >= nPointCumulative[iProcessor])
-    while (val_global_index >= nPointCumulative[iProcessor + 1]) iProcessor++;
+  if (globalIndex >= nPointCumulative[iProcessor])
+    while (globalIndex >= nPointCumulative[iProcessor + 1]) iProcessor++;
   else
-    while (val_global_index < nPointCumulative[iProcessor]) iProcessor--;
+    while (globalIndex < nPointCumulative[iProcessor]) iProcessor--;
 
   return iProcessor;
 }
@@ -2908,7 +2906,7 @@ void CPhysicalGeometry::SortAdjacency(const CConfig* config) {
   /*--- Create a partitioner object so we can transform the global
    index values stored in the elements to a local index. ---*/
 
-  CLinearPartitioner pointPartitioner(Global_nPointDomain, 0);
+  CLinearPartitioner pointPartitioner(globalNPointDomain, 0);
 
   /*--- We can already create the array that indexes the adjacency. ---*/
 
@@ -2920,72 +2918,72 @@ void CPhysicalGeometry::SortAdjacency(const CConfig* config) {
    the entries and remove the duplicates we find for each node, then we
    copy it into the single vect and clear memory from the multi-dim vec. ---*/
 
-  unsigned long total_adj_size = 0;
-  for (auto& neighbors : adj_nodes) {
+  unsigned long totalAdjSize = 0;
+  for (auto& valNeighbors : adjNodes) {
     /*--- For each point, sort the adjacency in ascending order
      so that we can remove duplicates and complete the size for
      unique set of adjacent nodes for that point. ---*/
 
-    sort(neighbors.begin(), neighbors.end());
-    auto it = unique(neighbors.begin(), neighbors.end());
-    const auto local_size = it - neighbors.begin();
-    neighbors.resize(local_size);
-    total_adj_size += local_size;
+    sort(valNeighbors.begin(), valNeighbors.end());
+    auto it = unique(valNeighbors.begin(), valNeighbors.end());
+    const auto localSize = it - valNeighbors.begin();
+    valNeighbors.resize(localSize);
+    totalAdjSize += localSize;
   }
 
   /*--- Now that we know the size, create the final adjacency array. This
    is the array that we will feed to ParMETIS for partitioning. ---*/
 
   adjacency.resize(0);
-  adjacency.reserve(total_adj_size);
+  adjacency.reserve(totalAdjSize);
 
   unsigned long iPoint = 0;
-  for (const auto& neighbors : adj_nodes) {
+  for (const auto& valNeighbors : adjNodes) {
     /*--- Move the sorted adjacency into a 1-D vector for all
      points for loading into ParMETIS for partitioning next. ---*/
-    for (auto jPoint : neighbors) adjacency.push_back(jPoint);
+    for (auto jPoint : valNeighbors) adjacency.push_back(jPoint);
 
     /*--- Increment the starting index for the next point (CSR). ---*/
-    xadj[iPoint + 1] = xadj[iPoint] + neighbors.size();
+    xadj[iPoint + 1] = xadj[iPoint] + valNeighbors.size();
     ++iPoint;
   }
 
   /*--- Force free the entire old multi-dim. adjacency vector. ---*/
 
-  decltype(adj_nodes)().swap(adj_nodes);
+  decltype(adjNodes)().swap(adjNodes);
 
 #endif
 #endif
 }
 
 void CPhysicalGeometry::SetSendReceive(const CConfig* config) {
-  unsigned short Counter_Send, Counter_Receive, iMarkerSend, iMarkerReceive;
-  unsigned long iVertex, LocalNode;
-  unsigned short nMarker_Max = config->GetnMarker_Max();
+  unsigned short counterSend, counterReceive, iMarkerSend, iMarkerReceive;
+  unsigned long iVertex, localNode;
+  unsigned short nMarkerMax = config->GetnMarkerMax();
   unsigned long iPoint, jPoint, iElem, nDomain, iDomain, jDomain;
-  auto* nVertexDomain = new unsigned long[nMarker_Max];
+  auto* nVertexDomain = new unsigned long[nMarkerMax];
   unsigned short iNode, jNode;
   vector<unsigned long>::iterator it;
 
   vector<vector<unsigned long> >
-      SendTransfLocal; /*!< \brief Vector to store the type of transformation for this send point. */
+      sendTransfLocal; /*!< \brief Vector to store the type of transformation for this send point. */
   vector<vector<unsigned long> >
-      ReceivedTransfLocal; /*!< \brief Vector to store the type of transformation for this received point. */
-  vector<vector<unsigned long> > SendDomainLocal; /*!< \brief SendDomain[from domain][to domain] and return the point
+      receivedTransfLocal; /*!< \brief Vector to store the type of transformation for this received point. */
+  vector<vector<unsigned long> > sendDomainLocal; /*!< \brief SendDomain[from domain][to domain] and return the point
                                                      index of the node that must me sended. */
-  vector<vector<unsigned long> > ReceivedDomainLocal; /*!< \brief SendDomain[from domain][to domain] and return the
+  vector<vector<unsigned long> > receivedDomainLocal; /*!< \brief SendDomain[from domain][to domain] and return the
                                                          point index of the node that must me sended. */
 
-  unordered_map<unsigned long, unsigned long>::const_iterator MI;
+  unordered_map<unsigned long, unsigned long>::const_iterator mi;
 
   if (rank == MASTER_NODE && size > SINGLE_NODE) cout << "Establishing MPI communication patterns." << endl;
 
   nDomain = size;
 
-  SendTransfLocal.resize(nDomain);
-  ReceivedTransfLocal.resize(nDomain);
-  SendDomainLocal.resize(nDomain);
-  ReceivedDomainLocal.resize(nDomain);
+  sendTransfLocal.resize(nDomain);
+  receivedTransfLocal.resize(nDomain);
+  sendDomainLocal.resize(nDomain);
+  receivedDomainLocal.resize(nDomain);
 
   /*--- Loop over the all the points of the elements on this rank in order
    to find the points with different colors. Create the send/received lists
@@ -3008,12 +3006,12 @@ void CPhysicalGeometry::SetSendReceive(const CConfig* config) {
             /*--- We send from iDomain to jDomain the value of iPoint,
              we save the global value becuase we need to sort the lists. ---*/
 
-            SendDomainLocal[jDomain].push_back(Local_to_Global_Point[iPoint]);
+            sendDomainLocal[jDomain].push_back(localToGlobalPoint[iPoint]);
 
             /*--- We send from jDomain to iDomain the value of jPoint,
              we save the global value becuase we need to sort the lists. ---*/
 
-            ReceivedDomainLocal[jDomain].push_back(Local_to_Global_Point[jPoint]);
+            receivedDomainLocal[jDomain].push_back(localToGlobalPoint[jPoint]);
           }
         }
       }
@@ -3024,106 +3022,106 @@ void CPhysicalGeometry::SetSendReceive(const CConfig* config) {
    that the sorting should be done with the global index (not the local). ---*/
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    sort(SendDomainLocal[iDomain].begin(), SendDomainLocal[iDomain].end());
-    it = unique(SendDomainLocal[iDomain].begin(), SendDomainLocal[iDomain].end());
-    SendDomainLocal[iDomain].resize(it - SendDomainLocal[iDomain].begin());
+    sort(sendDomainLocal[iDomain].begin(), sendDomainLocal[iDomain].end());
+    it = unique(sendDomainLocal[iDomain].begin(), sendDomainLocal[iDomain].end());
+    sendDomainLocal[iDomain].resize(it - sendDomainLocal[iDomain].begin());
   }
 
   /*--- Sort the points that must be received and delete repeated points, note
    that the sorting should be done with the global point (not the local). ---*/
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    sort(ReceivedDomainLocal[iDomain].begin(), ReceivedDomainLocal[iDomain].end());
-    it = unique(ReceivedDomainLocal[iDomain].begin(), ReceivedDomainLocal[iDomain].end());
-    ReceivedDomainLocal[iDomain].resize(it - ReceivedDomainLocal[iDomain].begin());
+    sort(receivedDomainLocal[iDomain].begin(), receivedDomainLocal[iDomain].end());
+    it = unique(receivedDomainLocal[iDomain].begin(), receivedDomainLocal[iDomain].end());
+    receivedDomainLocal[iDomain].resize(it - receivedDomainLocal[iDomain].begin());
   }
 
   /*--- Create Global to Local Point array, note that the array is smaller (Max_GlobalPoint) than the total
    number of points in the simulation  ---*/
-  Max_GlobalPoint = 0;
+  maxGlobalPoint = 0;
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
-    if (Local_to_Global_Point[iPoint] > (long)Max_GlobalPoint) Max_GlobalPoint = Local_to_Global_Point[iPoint];
+    if (localToGlobalPoint[iPoint] > (long)maxGlobalPoint) maxGlobalPoint = localToGlobalPoint[iPoint];
   }
 
   /*--- Set the value of some of the points ---*/
-  for (iPoint = 0; iPoint < nPoint; iPoint++) Global_to_Local_Point[Local_to_Global_Point[iPoint]] = iPoint;
+  for (iPoint = 0; iPoint < nPoint; iPoint++) globalToLocalPoint[localToGlobalPoint[iPoint]] = iPoint;
 
   /*--- Add the new MPI send boundaries, reset the transformation,
    and save the local value. ---*/
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    if (!SendDomainLocal[iDomain].empty()) {
-      nVertexDomain[nMarker] = SendDomainLocal[iDomain].size();
+    if (!sendDomainLocal[iDomain].empty()) {
+      nVertexDomain[nMarker] = sendDomainLocal[iDomain].size();
       for (iVertex = 0; iVertex < nVertexDomain[nMarker]; iVertex++) {
-        MI = Global_to_Local_Point.find(SendDomainLocal[iDomain][iVertex]);
-        if (MI != Global_to_Local_Point.end())
-          iPoint = Global_to_Local_Point[SendDomainLocal[iDomain][iVertex]];
+        mi = globalToLocalPoint.find(sendDomainLocal[iDomain][iVertex]);
+        if (mi != globalToLocalPoint.end())
+          iPoint = globalToLocalPoint[sendDomainLocal[iDomain][iVertex]];
         else
           iPoint = std::numeric_limits<unsigned long>::max();
 
-        SendDomainLocal[iDomain][iVertex] = iPoint;
-        SendTransfLocal[iDomain].push_back(0);
+        sendDomainLocal[iDomain][iVertex] = iPoint;
+        sendTransfLocal[iDomain].push_back(0);
       }
-      nElem_Bound[nMarker] = nVertexDomain[nMarker];
-      bound[nMarker] = new CPrimalGrid*[nElem_Bound[nMarker]];
+      nElemBound[nMarker] = nVertexDomain[nMarker];
+      bound[nMarker] = new CPrimalGrid*[nElemBound[nMarker]];
       nMarker++;
     }
   }
 
   /*--- Add the new MPI receive boundaries, reset the transformation, and save the local value ---*/
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    if (!ReceivedDomainLocal[iDomain].empty()) {
-      nVertexDomain[nMarker] = ReceivedDomainLocal[iDomain].size();
+    if (!receivedDomainLocal[iDomain].empty()) {
+      nVertexDomain[nMarker] = receivedDomainLocal[iDomain].size();
       for (iVertex = 0; iVertex < nVertexDomain[nMarker]; iVertex++) {
-        MI = Global_to_Local_Point.find(ReceivedDomainLocal[iDomain][iVertex]);
-        if (MI != Global_to_Local_Point.end())
-          iPoint = Global_to_Local_Point[ReceivedDomainLocal[iDomain][iVertex]];
+        mi = globalToLocalPoint.find(receivedDomainLocal[iDomain][iVertex]);
+        if (mi != globalToLocalPoint.end())
+          iPoint = globalToLocalPoint[receivedDomainLocal[iDomain][iVertex]];
         else
           iPoint = std::numeric_limits<unsigned long>::max();
 
-        ReceivedDomainLocal[iDomain][iVertex] = iPoint;
-        ReceivedTransfLocal[iDomain].push_back(0);
+        receivedDomainLocal[iDomain][iVertex] = iPoint;
+        receivedTransfLocal[iDomain].push_back(0);
       }
-      nElem_Bound[nMarker] = nVertexDomain[nMarker];
-      bound[nMarker] = new CPrimalGrid*[nElem_Bound[nMarker]];
+      nElemBound[nMarker] = nVertexDomain[nMarker];
+      bound[nMarker] = new CPrimalGrid*[nElemBound[nMarker]];
       nMarker++;
     }
   }
 
   /*--- First compute the Send/Receive boundaries ---*/
-  Counter_Send = 0;
-  Counter_Receive = 0;
+  counterSend = 0;
+  counterReceive = 0;
   for (iDomain = 0; iDomain < nDomain; iDomain++)
-    if (!SendDomainLocal[iDomain].empty()) Counter_Send++;
+    if (!sendDomainLocal[iDomain].empty()) counterSend++;
 
   for (iDomain = 0; iDomain < nDomain; iDomain++)
-    if (!ReceivedDomainLocal[iDomain].empty()) Counter_Receive++;
+    if (!receivedDomainLocal[iDomain].empty()) counterReceive++;
 
-  iMarkerSend = nMarker - Counter_Send - Counter_Receive;
-  iMarkerReceive = nMarker - Counter_Receive;
+  iMarkerSend = nMarker - counterSend - counterReceive;
+  iMarkerReceive = nMarker - counterReceive;
 
   /*--- First we do the send ---*/
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    if (!SendDomainLocal[iDomain].empty()) {
-      for (iVertex = 0; iVertex < GetnElem_Bound(iMarkerSend); iVertex++) {
-        LocalNode = SendDomainLocal[iDomain][iVertex];
-        bound[iMarkerSend][iVertex] = new CVertexMPI(LocalNode);
-        bound[iMarkerSend][iVertex]->SetRotation_Type(SendTransfLocal[iDomain][iVertex]);
+    if (!sendDomainLocal[iDomain].empty()) {
+      for (iVertex = 0; iVertex < GetnElemBound(iMarkerSend); iVertex++) {
+        localNode = sendDomainLocal[iDomain][iVertex];
+        bound[iMarkerSend][iVertex] = new CVertexMPI(localNode);
+        bound[iMarkerSend][iVertex]->SetRotationType(sendTransfLocal[iDomain][iVertex]);
       }
-      Marker_All_SendRecv[iMarkerSend] = iDomain + 1;
+      markerAllSendRecv[iMarkerSend] = iDomain + 1;
       iMarkerSend++;
     }
   }
 
   /*--- Second we do the receive ---*/
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    if (!ReceivedDomainLocal[iDomain].empty()) {
-      for (iVertex = 0; iVertex < GetnElem_Bound(iMarkerReceive); iVertex++) {
-        LocalNode = ReceivedDomainLocal[iDomain][iVertex];
-        bound[iMarkerReceive][iVertex] = new CVertexMPI(LocalNode);
-        bound[iMarkerReceive][iVertex]->SetRotation_Type(ReceivedTransfLocal[iDomain][iVertex]);
+    if (!receivedDomainLocal[iDomain].empty()) {
+      for (iVertex = 0; iVertex < GetnElemBound(iMarkerReceive); iVertex++) {
+        localNode = receivedDomainLocal[iDomain][iVertex];
+        bound[iMarkerReceive][iVertex] = new CVertexMPI(localNode);
+        bound[iMarkerReceive][iVertex]->SetRotationType(receivedTransfLocal[iDomain][iVertex]);
       }
-      Marker_All_SendRecv[iMarkerReceive] = -(iDomain + 1);
+      markerAllSendRecv[iMarkerReceive] = -(iDomain + 1);
       iMarkerReceive++;
     }
   }
@@ -3134,77 +3132,77 @@ void CPhysicalGeometry::SetSendReceive(const CConfig* config) {
 }
 
 void CPhysicalGeometry::SetBoundaries(CConfig* config) {
-  unsigned long iElem_Bound, TotalElem, *nElem_Bound_Copy, iVertex_;
-  string Grid_Marker;
-  unsigned short iDomain, nDomain, iMarkersDomain, iLoop, *DomainCount, nMarker_Physical, Duplicate_SendReceive,
-      *DomainSendCount, **DomainSendMarkers, *DomainReceiveCount, **DomainReceiveMarkers, nMarker_SendRecv, iMarker,
-      iMarker_;
-  CPrimalGrid*** bound_Copy;
-  short* Marker_All_SendRecv_Copy;
-  bool CheckStart;
+  unsigned long iElemBound, totalElem, *nElemBoundCopy, iVertex;
+  string gridMarker;
+  unsigned short iDomain, nDomain, iMarkersDomain, iLoop, *domainCount, nMarkerPhysical, duplicateSendReceive,
+      *domainSendCount, **domainSendMarkers, *domainReceiveCount, **domainReceiveMarkers, nMarkerSendRecv, iMarker,
+      iMarker2;
+  CPrimalGrid*** boundCopy;
+  short* markerAllSendRecvCopy;
+  bool checkStart;
 
   nDomain = size + 1;
 
   /*--- Count the number of physical markers
    in the boundaries ---*/
 
-  nMarker_Physical = 0;
+  nMarkerPhysical = 0;
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    if (bound[iMarker][0]->GetVTK_Type() != VERTEX) {
-      nMarker_Physical++;
+    if (bound[iMarker][0]->GetVTKType() != VERTEX) {
+      nMarkerPhysical++;
     }
   }
 
   /*--- Identify if there are markers that send/received with the same domain,
    they should be together---*/
 
-  Duplicate_SendReceive = 0;
+  duplicateSendReceive = 0;
   for (iLoop = 0; iLoop < 2; iLoop++) {
-    DomainCount = new unsigned short[nDomain];
+    domainCount = new unsigned short[nDomain];
 
-    for (iDomain = 0; iDomain < nDomain; iDomain++) DomainCount[iDomain] = 0;
+    for (iDomain = 0; iDomain < nDomain; iDomain++) domainCount[iDomain] = 0;
 
     if (iLoop == 0) {
       for (iDomain = 0; iDomain < nDomain; iDomain++)
         for (iMarker = 0; iMarker < nMarker; iMarker++)
-          if (bound[iMarker][0]->GetVTK_Type() == VERTEX)
-            if (Marker_All_SendRecv[iMarker] == iDomain) DomainCount[iDomain]++;
+          if (bound[iMarker][0]->GetVTKType() == VERTEX)
+            if (markerAllSendRecv[iMarker] == iDomain) domainCount[iDomain]++;
     } else {
       for (iDomain = 0; iDomain < nDomain; iDomain++)
         for (iMarker = 0; iMarker < nMarker; iMarker++)
-          if (bound[iMarker][0]->GetVTK_Type() == VERTEX)
-            if (Marker_All_SendRecv[iMarker] == -iDomain) DomainCount[iDomain]++;
+          if (bound[iMarker][0]->GetVTKType() == VERTEX)
+            if (markerAllSendRecv[iMarker] == -iDomain) domainCount[iDomain]++;
     }
 
     for (iDomain = 0; iDomain < nDomain; iDomain++)
-      if (DomainCount[iDomain] > 1) Duplicate_SendReceive++;
+      if (domainCount[iDomain] > 1) duplicateSendReceive++;
 
-    delete[] DomainCount;
+    delete[] domainCount;
   }
 
-  DomainSendCount = new unsigned short[nDomain];
-  DomainSendMarkers = new unsigned short*[nDomain];
-  DomainReceiveCount = new unsigned short[nDomain];
-  DomainReceiveMarkers = new unsigned short*[nDomain];
+  domainSendCount = new unsigned short[nDomain];
+  domainSendMarkers = new unsigned short*[nDomain];
+  domainReceiveCount = new unsigned short[nDomain];
+  domainReceiveMarkers = new unsigned short*[nDomain];
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
-    DomainSendCount[iDomain] = 0;
-    DomainSendMarkers[iDomain] = new unsigned short[nMarker];
+    domainSendCount[iDomain] = 0;
+    domainSendMarkers[iDomain] = new unsigned short[nMarker];
 
-    DomainReceiveCount[iDomain] = 0;
-    DomainReceiveMarkers[iDomain] = new unsigned short[nMarker];
+    domainReceiveCount[iDomain] = 0;
+    domainReceiveMarkers[iDomain] = new unsigned short[nMarker];
   }
 
   for (iDomain = 0; iDomain < nDomain; iDomain++) {
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if (bound[iMarker][0]->GetVTK_Type() == VERTEX) {
-        if (Marker_All_SendRecv[iMarker] == iDomain) {
-          DomainSendMarkers[iDomain][DomainSendCount[iDomain]] = iMarker;
-          DomainSendCount[iDomain]++;
+      if (bound[iMarker][0]->GetVTKType() == VERTEX) {
+        if (markerAllSendRecv[iMarker] == iDomain) {
+          domainSendMarkers[iDomain][domainSendCount[iDomain]] = iMarker;
+          domainSendCount[iDomain]++;
         }
-        if (Marker_All_SendRecv[iMarker] == -iDomain) {
-          DomainReceiveMarkers[iDomain][DomainReceiveCount[iDomain]] = iMarker;
-          DomainReceiveCount[iDomain]++;
+        if (markerAllSendRecv[iMarker] == -iDomain) {
+          domainReceiveMarkers[iDomain][domainReceiveCount[iDomain]] = iMarker;
+          domainReceiveCount[iDomain]++;
         }
       }
     }
@@ -3213,34 +3211,34 @@ void CPhysicalGeometry::SetBoundaries(CConfig* config) {
   /*--- Create an structure to store the Send/Receive
    boundaries, because they require some reorganization ---*/
 
-  nMarker_SendRecv = nMarker - nMarker_Physical - Duplicate_SendReceive;
-  bound_Copy = new CPrimalGrid**[nMarker_Physical + nMarker_SendRecv];
-  nElem_Bound_Copy = new unsigned long[nMarker_Physical + nMarker_SendRecv];
-  Marker_All_SendRecv_Copy = new short[nMarker_Physical + nMarker_SendRecv];
-  iMarker_ = nMarker_Physical;
-  iVertex_ = 0;
-  CheckStart = false;
+  nMarkerSendRecv = nMarker - nMarkerPhysical - duplicateSendReceive;
+  boundCopy = new CPrimalGrid**[nMarkerPhysical + nMarkerSendRecv];
+  nElemBoundCopy = new unsigned long[nMarkerPhysical + nMarkerSendRecv];
+  markerAllSendRecvCopy = new short[nMarkerPhysical + nMarkerSendRecv];
+  iMarker2 = nMarkerPhysical;
+  iVertex = 0;
+  checkStart = false;
 
   /*--- Copy and allocate the physical markers in the data structure ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    if (bound[iMarker][0]->GetVTK_Type() != VERTEX) {
-      nElem_Bound_Copy[iMarker] = nElem_Bound[iMarker];
-      bound_Copy[iMarker] = new CPrimalGrid*[nElem_Bound[iMarker]];
+    if (bound[iMarker][0]->GetVTKType() != VERTEX) {
+      nElemBoundCopy[iMarker] = nElemBound[iMarker];
+      boundCopy[iMarker] = new CPrimalGrid*[nElemBound[iMarker]];
 
-      for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++) {
-        if (bound[iMarker][iElem_Bound]->GetVTK_Type() == LINE)
-          bound_Copy[iMarker][iElem_Bound] =
-              new CLine(bound[iMarker][iElem_Bound]->GetNode(0), bound[iMarker][iElem_Bound]->GetNode(1));
-        if (bound[iMarker][iElem_Bound]->GetVTK_Type() == TRIANGLE)
+      for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++) {
+        if (bound[iMarker][iElemBound]->GetVTKType() == LINE)
+          boundCopy[iMarker][iElemBound] =
+              new CLine(bound[iMarker][iElemBound]->GetNode(0), bound[iMarker][iElemBound]->GetNode(1));
+        if (bound[iMarker][iElemBound]->GetVTKType() == TRIANGLE)
 
-          bound_Copy[iMarker][iElem_Bound] =
-              new CTriangle(bound[iMarker][iElem_Bound]->GetNode(0), bound[iMarker][iElem_Bound]->GetNode(1),
-                            bound[iMarker][iElem_Bound]->GetNode(2));
-        if (bound[iMarker][iElem_Bound]->GetVTK_Type() == QUADRILATERAL)
-          bound_Copy[iMarker][iElem_Bound] =
-              new CQuadrilateral(bound[iMarker][iElem_Bound]->GetNode(0), bound[iMarker][iElem_Bound]->GetNode(1),
-                                 bound[iMarker][iElem_Bound]->GetNode(2), bound[iMarker][iElem_Bound]->GetNode(3));
+          boundCopy[iMarker][iElemBound] =
+              new CTriangle(bound[iMarker][iElemBound]->GetNode(0), bound[iMarker][iElemBound]->GetNode(1),
+                            bound[iMarker][iElemBound]->GetNode(2));
+        if (bound[iMarker][iElemBound]->GetVTKType() == QUADRILATERAL)
+          boundCopy[iMarker][iElemBound] =
+              new CQuadrilateral(bound[iMarker][iElemBound]->GetNode(0), bound[iMarker][iElemBound]->GetNode(1),
+                                 bound[iMarker][iElemBound]->GetNode(2), bound[iMarker][iElemBound]->GetNode(3));
       }
     }
   }
@@ -3249,245 +3247,244 @@ void CPhysicalGeometry::SetBoundaries(CConfig* config) {
     /*--- Compute the total number of elements (adding all the
      boundaries with the same Send/Receive ---*/
 
-    if (DomainSendCount[iDomain] != 0) {
-      TotalElem = 0;
-      for (iMarkersDomain = 0; iMarkersDomain < DomainSendCount[iDomain]; iMarkersDomain++) {
-        iMarker = DomainSendMarkers[iDomain][iMarkersDomain];
-        TotalElem += nElem_Bound[iMarker];
+    if (domainSendCount[iDomain] != 0) {
+      totalElem = 0;
+      for (iMarkersDomain = 0; iMarkersDomain < domainSendCount[iDomain]; iMarkersDomain++) {
+        iMarker = domainSendMarkers[iDomain][iMarkersDomain];
+        totalElem += nElemBound[iMarker];
       }
-      if (CheckStart) iMarker_++;
-      CheckStart = true;
-      iVertex_ = 0;
-      nElem_Bound_Copy[iMarker_] = TotalElem;
-      bound_Copy[iMarker_] = new CPrimalGrid*[TotalElem];
+      if (checkStart) iMarker2++;
+      checkStart = true;
+      iVertex = 0;
+      nElemBoundCopy[iMarker2] = totalElem;
+      boundCopy[iMarker2] = new CPrimalGrid*[totalElem];
     }
 
-    for (iMarkersDomain = 0; iMarkersDomain < DomainSendCount[iDomain]; iMarkersDomain++) {
-      iMarker = DomainSendMarkers[iDomain][iMarkersDomain];
-      Marker_All_SendRecv_Copy[iMarker_] = Marker_All_SendRecv[iMarker];
+    for (iMarkersDomain = 0; iMarkersDomain < domainSendCount[iDomain]; iMarkersDomain++) {
+      iMarker = domainSendMarkers[iDomain][iMarkersDomain];
+      markerAllSendRecvCopy[iMarker2] = markerAllSendRecv[iMarker];
 
-      for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++) {
-        bound_Copy[iMarker_][iVertex_] = new CVertexMPI(bound[iMarker][iElem_Bound]->GetNode(0));
-        bound_Copy[iMarker_][iVertex_]->SetRotation_Type(bound[iMarker][iElem_Bound]->GetRotation_Type());
-        iVertex_++;
+      for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++) {
+        boundCopy[iMarker2][iVertex] = new CVertexMPI(bound[iMarker][iElemBound]->GetNode(0));
+        boundCopy[iMarker2][iVertex]->SetRotationType(bound[iMarker][iElemBound]->GetRotationType());
+        iVertex++;
       }
     }
 
     /*--- Compute the total number of elements (adding all the
      boundaries with the same Send/Receive ---*/
 
-    if (DomainReceiveCount[iDomain] != 0) {
-      TotalElem = 0;
-      for (iMarkersDomain = 0; iMarkersDomain < DomainReceiveCount[iDomain]; iMarkersDomain++) {
-        iMarker = DomainReceiveMarkers[iDomain][iMarkersDomain];
-        TotalElem += nElem_Bound[iMarker];
+    if (domainReceiveCount[iDomain] != 0) {
+      totalElem = 0;
+      for (iMarkersDomain = 0; iMarkersDomain < domainReceiveCount[iDomain]; iMarkersDomain++) {
+        iMarker = domainReceiveMarkers[iDomain][iMarkersDomain];
+        totalElem += nElemBound[iMarker];
       }
-      if (CheckStart) iMarker_++;
-      CheckStart = true;
-      iVertex_ = 0;
-      nElem_Bound_Copy[iMarker_] = TotalElem;
-      bound_Copy[iMarker_] = new CPrimalGrid*[TotalElem];
+      if (checkStart) iMarker2++;
+      checkStart = true;
+      iVertex = 0;
+      nElemBoundCopy[iMarker2] = totalElem;
+      boundCopy[iMarker2] = new CPrimalGrid*[totalElem];
     }
 
-    for (iMarkersDomain = 0; iMarkersDomain < DomainReceiveCount[iDomain]; iMarkersDomain++) {
-      iMarker = DomainReceiveMarkers[iDomain][iMarkersDomain];
-      Marker_All_SendRecv_Copy[iMarker_] = Marker_All_SendRecv[iMarker];
+    for (iMarkersDomain = 0; iMarkersDomain < domainReceiveCount[iDomain]; iMarkersDomain++) {
+      iMarker = domainReceiveMarkers[iDomain][iMarkersDomain];
+      markerAllSendRecvCopy[iMarker2] = markerAllSendRecv[iMarker];
 
-      for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++) {
-        bound_Copy[iMarker_][iVertex_] = new CVertexMPI(bound[iMarker][iElem_Bound]->GetNode(0));
-        bound_Copy[iMarker_][iVertex_]->SetRotation_Type(bound[iMarker][iElem_Bound]->GetRotation_Type());
-        iVertex_++;
+      for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++) {
+        boundCopy[iMarker2][iVertex] = new CVertexMPI(bound[iMarker][iElemBound]->GetNode(0));
+        boundCopy[iMarker2][iVertex]->SetRotationType(bound[iMarker][iElemBound]->GetRotationType());
+        iVertex++;
       }
     }
   }
 
-  delete[] DomainSendCount;
-  for (iDomain = 0; iDomain < nDomain; iDomain++) delete[] DomainSendMarkers[iDomain];
-  delete[] DomainSendMarkers;
+  delete[] domainSendCount;
+  for (iDomain = 0; iDomain < nDomain; iDomain++) delete[] domainSendMarkers[iDomain];
+  delete[] domainSendMarkers;
 
-  delete[] DomainReceiveCount;
-  for (iDomain = 0; iDomain < nDomain; iDomain++) delete[] DomainReceiveMarkers[iDomain];
-  delete[] DomainReceiveMarkers;
+  delete[] domainReceiveCount;
+  for (iDomain = 0; iDomain < nDomain; iDomain++) delete[] domainReceiveMarkers[iDomain];
+  delete[] domainReceiveMarkers;
 
   /*--- Deallocate the bound variables ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++)
-      if (bound[iMarker][iElem_Bound] != nullptr) delete bound[iMarker][iElem_Bound];
+    for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++)
+      if (bound[iMarker][iElemBound] != nullptr) delete bound[iMarker][iElemBound];
     if (bound[iMarker] != nullptr) delete[] bound[iMarker];
   }
   delete[] bound;
 
   /*--- Allocate the new bound variables, and set the number of markers ---*/
 
-  bound = bound_Copy;
-  nMarker = nMarker_Physical + nMarker_SendRecv;
+  bound = boundCopy;
+  nMarker = nMarkerPhysical + nMarkerSendRecv;
 
-  config->SetnMarker_All(nMarker);
+  config->SetnMarkerAll(nMarker);
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    nElem_Bound[iMarker] = nElem_Bound_Copy[iMarker];
+    nElemBound[iMarker] = nElemBoundCopy[iMarker];
   }
 
-  for (iMarker = nMarker_Physical; iMarker < nMarker; iMarker++) {
-    Marker_All_SendRecv[iMarker] = Marker_All_SendRecv_Copy[iMarker];
-    config->SetMarker_All_SendRecv(iMarker, Marker_All_SendRecv[iMarker]);
-    config->SetMarker_All_TagBound(iMarker, "SEND_RECEIVE");
+  for (iMarker = nMarkerPhysical; iMarker < nMarker; iMarker++) {
+    markerAllSendRecv[iMarker] = markerAllSendRecvCopy[iMarker];
+    config->SetMarkerAllSendRecv(iMarker, markerAllSendRecv[iMarker]);
+    config->SetMarkerAllTagBound(iMarker, "SEND_RECEIVE");
   }
 
   /*--- Update config information storing the boundary information in the right place ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+    string markerTag = config->GetMarkerAllTagBound(iMarker);
 
-    if (Marker_Tag != "SEND_RECEIVE") {
+    if (markerTag != "SEND_RECEIVE") {
       /*--- Update config information storing the boundary information in the right place ---*/
 
-      Tag_to_Marker[config->GetMarker_CfgFile_TagBound(Marker_Tag)] = Marker_Tag;
-      config->SetMarker_All_KindBC(iMarker, config->GetMarker_CfgFile_KindBC(Marker_Tag));
-      config->SetMarker_All_Monitoring(iMarker, config->GetMarker_CfgFile_Monitoring(Marker_Tag));
-      config->SetMarker_All_GeoEval(iMarker, config->GetMarker_CfgFile_GeoEval(Marker_Tag));
-      config->SetMarker_All_Designing(iMarker, config->GetMarker_CfgFile_Designing(Marker_Tag));
-      config->SetMarker_All_Plotting(iMarker, config->GetMarker_CfgFile_Plotting(Marker_Tag));
-      config->SetMarker_All_Analyze(iMarker, config->GetMarker_CfgFile_Analyze(Marker_Tag));
-      config->SetMarker_All_ZoneInterface(iMarker, config->GetMarker_CfgFile_ZoneInterface(Marker_Tag));
-      config->SetMarker_All_DV(iMarker, config->GetMarker_CfgFile_DV(Marker_Tag));
-      config->SetMarker_All_Moving(iMarker, config->GetMarker_CfgFile_Moving(Marker_Tag));
-      config->SetMarker_All_Deform_Mesh(iMarker, config->GetMarker_CfgFile_Deform_Mesh(Marker_Tag));
-      config->SetMarker_All_Deform_Mesh_Sym_Plane(iMarker, config->GetMarker_CfgFile_Deform_Mesh_Sym_Plane(Marker_Tag));
-      config->SetMarker_All_Deform_Mesh_Internal(iMarker, config->GetMarker_CfgFile_Deform_Mesh_Internal(Marker_Tag));
-      config->SetMarker_All_Fluid_Load(iMarker, config->GetMarker_CfgFile_Fluid_Load(Marker_Tag));
-      config->SetMarker_All_PyCustom(iMarker, config->GetMarker_CfgFile_PyCustom(Marker_Tag));
-      config->SetMarker_All_PerBound(iMarker, config->GetMarker_CfgFile_PerBound(Marker_Tag));
-      config->SetMarker_All_Turbomachinery(iMarker, config->GetMarker_CfgFile_Turbomachinery(Marker_Tag));
-      config->SetMarker_All_TurbomachineryFlag(iMarker, config->GetMarker_CfgFile_TurbomachineryFlag(Marker_Tag));
-      config->SetMarker_All_Giles(iMarker, config->GetMarker_CfgFile_Giles(Marker_Tag));
-      config->SetMarker_All_MixingPlaneInterface(iMarker, config->GetMarker_CfgFile_MixingPlaneInterface(Marker_Tag));
-      config->SetMarker_All_SobolevBC(iMarker, config->GetMarker_CfgFile_SobolevBC(Marker_Tag));
+      tagToMarker[config->GetMarkerCfgFileTagBound(markerTag)] = markerTag;
+      config->SetMarkerAllKindBC(iMarker, config->GetMarkerCfgFileKindBC(markerTag));
+      config->SetMarkerAllMonitoring(iMarker, config->GetMarkerCfgFileMonitoring(markerTag));
+      config->SetMarkerAllGeoEval(iMarker, config->GetMarkerCfgFileGeoEval(markerTag));
+      config->SetMarkerAllDesigning(iMarker, config->GetMarkerCfgFileDesigning(markerTag));
+      config->SetMarkerAllPlotting(iMarker, config->GetMarkerCfgFilePlotting(markerTag));
+      config->SetMarkerAllAnalyze(iMarker, config->GetMarkerCfgFileAnalyze(markerTag));
+      config->SetMarkerAllZoneInterface(iMarker, config->GetMarkerCfgFileZoneInterface(markerTag));
+      config->SetMarkerAllDV(iMarker, config->GetMarkerCfgFileDV(markerTag));
+      config->SetMarkerAllMoving(iMarker, config->GetMarkerCfgFileMoving(markerTag));
+      config->SetMarkerAllDeformMesh(iMarker, config->GetMarkerCfgFileDeformMesh(markerTag));
+      config->SetMarkerAllDeformMeshSymPlane(iMarker, config->GetMarkerCfgFileDeformMeshSymPlane(markerTag));
+      config->SetMarkerAllDeformMeshInternal(iMarker, config->GetMarkerCfgFileDeformMeshInternal(markerTag));
+      config->SetMarkerAllFluidLoad(iMarker, config->GetMarkerCfgFileFluidLoad(markerTag));
+      config->SetMarkerAllPyCustom(iMarker, config->GetMarkerCfgFilePyCustom(markerTag));
+      config->SetMarkerAllPerBound(iMarker, config->GetMarkerCfgFilePerBound(markerTag));
+      config->SetMarkerAllTurbomachinery(iMarker, config->GetMarkerCfgFileTurbomachinery(markerTag));
+      config->SetMarkerAllTurbomachineryFlag(iMarker, config->GetMarkerCfgFileTurbomachineryFlag(markerTag));
+      config->SetMarkerAllGiles(iMarker, config->GetMarkerCfgFileGiles(markerTag));
+      config->SetMarkerAllMixingPlaneInterface(iMarker, config->GetMarkerCfgFileMixingPlaneInterface(markerTag));
+      config->SetMarkerAllSobolevBC(iMarker, config->GetMarkerCfgFileSobolevBC(markerTag));
 
     }
 
     /*--- Send-Receive boundaries definition ---*/
 
     else {
-      config->SetMarker_All_KindBC(iMarker, SEND_RECEIVE);
-      config->SetMarker_All_Monitoring(iMarker, NO);
-      config->SetMarker_All_GeoEval(iMarker, NO);
-      config->SetMarker_All_Designing(iMarker, NO);
-      config->SetMarker_All_Plotting(iMarker, NO);
-      config->SetMarker_All_Analyze(iMarker, NO);
-      config->SetMarker_All_ZoneInterface(iMarker, NO);
-      config->SetMarker_All_DV(iMarker, NO);
-      config->SetMarker_All_Moving(iMarker, NO);
-      config->SetMarker_All_Deform_Mesh(iMarker, NO);
-      config->SetMarker_All_Deform_Mesh_Sym_Plane(iMarker, NO);
-      config->SetMarker_All_Deform_Mesh_Internal(iMarker, NO);
-      config->SetMarker_All_Fluid_Load(iMarker, NO);
-      config->SetMarker_All_PyCustom(iMarker, NO);
-      config->SetMarker_All_PerBound(iMarker, NO);
-      config->SetMarker_All_Turbomachinery(iMarker, NO);
-      config->SetMarker_All_TurbomachineryFlag(iMarker, NO);
-      config->SetMarker_All_Giles(iMarker, NO);
-      config->SetMarker_All_MixingPlaneInterface(iMarker, NO);
-      config->SetMarker_All_SobolevBC(iMarker, NO);
+      config->SetMarkerAllKindBC(iMarker, SEND_RECEIVE);
+      config->SetMarkerAllMonitoring(iMarker, NO);
+      config->SetMarkerAllGeoEval(iMarker, NO);
+      config->SetMarkerAllDesigning(iMarker, NO);
+      config->SetMarkerAllPlotting(iMarker, NO);
+      config->SetMarkerAllAnalyze(iMarker, NO);
+      config->SetMarkerAllZoneInterface(iMarker, NO);
+      config->SetMarkerAllDV(iMarker, NO);
+      config->SetMarkerAllMoving(iMarker, NO);
+      config->SetMarkerAllDeformMesh(iMarker, NO);
+      config->SetMarkerAllDeformMeshSymPlane(iMarker, NO);
+      config->SetMarkerAllDeformMeshInternal(iMarker, NO);
+      config->SetMarkerAllFluidLoad(iMarker, NO);
+      config->SetMarkerAllPyCustom(iMarker, NO);
+      config->SetMarkerAllPerBound(iMarker, NO);
+      config->SetMarkerAllTurbomachinery(iMarker, NO);
+      config->SetMarkerAllTurbomachineryFlag(iMarker, NO);
+      config->SetMarkerAllGiles(iMarker, NO);
+      config->SetMarkerAllMixingPlaneInterface(iMarker, NO);
+      config->SetMarkerAllSobolevBC(iMarker, NO);
 
-      for (iElem_Bound = 0; iElem_Bound < nElem_Bound[iMarker]; iElem_Bound++) {
-        if (config->GetMarker_All_SendRecv(iMarker) < 0)
-          nodes->SetDomain(bound[iMarker][iElem_Bound]->GetNode(0), false);
+      for (iElemBound = 0; iElemBound < nElemBound[iMarker]; iElemBound++) {
+        if (config->GetMarkerAllSendRecv(iMarker) < 0) nodes->SetDomain(bound[iMarker][iElemBound]->GetNode(0), false);
       }
     }
 
     /*--- Loop over the surface element to set the boundaries ---*/
 
-    unsigned long Point_Surface, iElem_Surface;
-    unsigned short iNode_Surface;
+    unsigned long pointSurface, iElemSurface;
+    unsigned short iNodeSurface;
 
-    for (iElem_Surface = 0; iElem_Surface < nElem_Bound[iMarker]; iElem_Surface++) {
-      for (iNode_Surface = 0; iNode_Surface < bound[iMarker][iElem_Surface]->GetnNodes(); iNode_Surface++) {
-        Point_Surface = bound[iMarker][iElem_Surface]->GetNode(iNode_Surface);
-        nodes->SetBoundary(Point_Surface, nMarker);
-        if (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE &&
-            config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY &&
-            config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY &&
-            config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY)
-          nodes->SetPhysicalBoundary(Point_Surface, true);
+    for (iElemSurface = 0; iElemSurface < nElemBound[iMarker]; iElemSurface++) {
+      for (iNodeSurface = 0; iNodeSurface < bound[iMarker][iElemSurface]->GetnNodes(); iNodeSurface++) {
+        pointSurface = bound[iMarker][iElemSurface]->GetNode(iNodeSurface);
+        nodes->SetBoundary(pointSurface, nMarker);
+        if (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE &&
+            config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY &&
+            config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY &&
+            config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)
+          nodes->SetPhysicalBoundary(pointSurface, true);
 
-        if (config->GetSolid_Wall(iMarker)) nodes->SetSolidBoundary(Point_Surface, true);
+        if (config->GetSolidWall(iMarker)) nodes->SetSolidBoundary(pointSurface, true);
 
-        if (config->GetViscous_Wall(iMarker)) nodes->SetViscousBoundary(Point_Surface, true);
+        if (config->GetViscousWall(iMarker)) nodes->SetViscousBoundary(pointSurface, true);
 
-        if (config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY) nodes->SetPeriodicBoundary(Point_Surface, true);
+        if (config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY) nodes->SetPeriodicBoundary(pointSurface, true);
       }
     }
   }
 
-  delete[] Marker_All_SendRecv_Copy;
-  delete[] nElem_Bound_Copy;
+  delete[] markerAllSendRecvCopy;
+  delete[] nElemBoundCopy;
 }
 
-void CPhysicalGeometry::Read_Mesh(CConfig* config, const string& val_mesh_filename, unsigned short val_iZone,
-                                  unsigned short val_nZone) {
+void CPhysicalGeometry::ReadMesh(CConfig* config, const string& meshFilename, unsigned short iZone,
+                                 unsigned short valNZone) {
   /*--- Initialize counters for local/global points & elements ---*/
 
-  Global_nPoint = 0;
-  Global_nPointDomain = 0;
-  Global_nElem = 0;
-  Global_nElemDomain = 0;
-  nelem_edge = 0;
-  Global_nelem_edge = 0;
-  nelem_triangle = 0;
-  Global_nelem_triangle = 0;
-  nelem_quad = 0;
-  Global_nelem_quad = 0;
-  nelem_tetra = 0;
-  Global_nelem_tetra = 0;
-  nelem_hexa = 0;
-  Global_nelem_hexa = 0;
-  nelem_prism = 0;
-  Global_nelem_prism = 0;
-  nelem_pyramid = 0;
-  Global_nelem_pyramid = 0;
+  globalNPoint = 0;
+  globalNPointDomain = 0;
+  globalNElem = 0;
+  globalNElemDomain = 0;
+  nelemEdge = 0;
+  globalNelemEdge = 0;
+  nelemTriangle = 0;
+  globalNelemTriangle = 0;
+  nelemQuad = 0;
+  globalNelemQuad = 0;
+  nelemTetra = 0;
+  globalNelemTetra = 0;
+  nelemHexa = 0;
+  globalNelemHexa = 0;
+  nelemPrism = 0;
+  globalNelemPrism = 0;
+  nelemPyramid = 0;
+  globalNelemPyramid = 0;
 
   /*--- Set the zone number from the input value. ---*/
 
-  nZone = val_nZone;
+  nZone = valNZone;
 
   /*--- Create a mesh reader to read a CGNS grid into linear partitions. ---*/
 
-  unsigned short val_format = config->GetMesh_FileFormat();
-  const bool fem_solver = config->GetFEMSolver();
+  unsigned short valFormat = config->GetMeshFileFormat();
+  const bool femSolver = config->GetFEMSolver();
 
-  CMeshReaderBase* Mesh = nullptr;
-  switch (val_format) {
+  CMeshReaderBase* mesh = nullptr;
+  switch (valFormat) {
     case SU2:
-      if (fem_solver)
-        Mesh = new CSU2ASCIIMeshReaderFEM(config, val_iZone, val_nZone);
+      if (femSolver)
+        mesh = new CSU2ASCIIMeshReaderFEM(config, iZone, valNZone);
       else
-        Mesh = new CSU2ASCIIMeshReaderFVM(config, val_iZone, val_nZone);
+        mesh = new CSU2ASCIIMeshReaderFVM(config, iZone, valNZone);
       break;
     case SU2_BIN:
-      if (fem_solver)
-        Mesh = new CSU2BinaryMeshReaderFEM(config, val_iZone, val_nZone);
+      if (femSolver)
+        mesh = new CSU2BinaryMeshReaderFEM(config, iZone, valNZone);
       else
-        Mesh = new CSU2BinaryMeshReaderFVM(config, val_iZone, val_nZone);
+        mesh = new CSU2BinaryMeshReaderFVM(config, iZone, valNZone);
       break;
     case CGNS_GRID:
-      if (fem_solver)
-        Mesh = new CCGNSMeshReaderFEM(config, val_iZone, val_nZone);
+      if (femSolver)
+        mesh = new CCGNSMeshReaderFEM(config, iZone, valNZone);
       else
-        Mesh = new CCGNSMeshReaderFVM(config, val_iZone, val_nZone);
+        mesh = new CCGNSMeshReaderFVM(config, iZone, valNZone);
       break;
     case RECTANGLE:
-      if (fem_solver)
-        Mesh = new CRectangularMeshReaderFEM(config, val_iZone, val_nZone);
+      if (femSolver)
+        mesh = new CRectangularMeshReaderFEM(config, iZone, valNZone);
       else
-        Mesh = new CRectangularMeshReaderFVM(config, val_iZone, val_nZone);
+        mesh = new CRectangularMeshReaderFVM(config, iZone, valNZone);
       break;
     case BOX:
-      if (fem_solver)
-        Mesh = new CBoxMeshReaderFEM(config, val_iZone, val_nZone);
+      if (femSolver)
+        mesh = new CBoxMeshReaderFEM(config, iZone, valNZone);
       else
-        Mesh = new CBoxMeshReaderFVM(config, val_iZone, val_nZone);
+        mesh = new CBoxMeshReaderFVM(config, iZone, valNZone);
       break;
     default:
       SU2_MPI::Error("Unrecognized mesh format specified!", CURRENT_FUNCTION);
@@ -3496,7 +3493,7 @@ void CPhysicalGeometry::Read_Mesh(CConfig* config, const string& val_mesh_filena
 
   /*--- Store the dimension of the problem ---*/
 
-  nDim = Mesh->GetDimension();
+  nDim = mesh->GetDimension();
   if (rank == MASTER_NODE) {
     if (nDim == 2) cout << "Two dimensional problem." << endl;
     if (nDim == 3) cout << "Three dimensional problem." << endl;
@@ -3504,45 +3501,45 @@ void CPhysicalGeometry::Read_Mesh(CConfig* config, const string& val_mesh_filena
 
   /*--- Store the local and global number of nodes for this rank. ---*/
 
-  nPoint = Mesh->GetNumberOfLocalPoints();
-  nPointDomain = Mesh->GetNumberOfLocalPoints();
-  Global_nPoint = Mesh->GetNumberOfGlobalPoints();
-  Global_nPointDomain = Mesh->GetNumberOfGlobalPoints();
+  nPoint = mesh->GetNumberOfLocalPoints();
+  nPointDomain = mesh->GetNumberOfLocalPoints();
+  globalNPoint = mesh->GetNumberOfGlobalPoints();
+  globalNPointDomain = mesh->GetNumberOfGlobalPoints();
 
   if ((rank == MASTER_NODE) && (size > SINGLE_NODE)) {
-    cout << Global_nPoint << " grid points before partitioning." << endl;
+    cout << globalNPoint << " grid points before partitioning." << endl;
   } else if (rank == MASTER_NODE) {
-    cout << Global_nPoint << " grid points." << endl;
+    cout << globalNPoint << " grid points." << endl;
   }
 
   /*--- Store the local and global number of interior elements. ---*/
 
-  nElem = Mesh->GetNumberOfLocalElements();
-  Global_nElem = Mesh->GetNumberOfGlobalElements();
-  Global_nElemDomain = Mesh->GetNumberOfGlobalElements();
+  nElem = mesh->GetNumberOfLocalElements();
+  globalNElem = mesh->GetNumberOfGlobalElements();
+  globalNElemDomain = mesh->GetNumberOfGlobalElements();
 
   if ((rank == MASTER_NODE) && (size > SINGLE_NODE)) {
-    cout << Global_nElem << " volume elements before partitioning." << endl;
+    cout << globalNElem << " volume elements before partitioning." << endl;
   } else if (rank == MASTER_NODE) {
-    cout << Global_nElem << " volume elements." << endl;
+    cout << globalNElem << " volume elements." << endl;
   }
 
   /*--- Make a distinction between the FVM solver and FEM solver how to load
         the grid data in the member variables of CPhysicalGeometry. ---*/
-  if (fem_solver) {
+  if (femSolver) {
     /*--- Load the grid points, volume elements, and surface elements
      from the mesh object into the proper SU2 data structures. ---*/
 
-    LoadLinearlyPartitionedPointsFEM(config, Mesh);
-    LoadLinearlyPartitionedVolumeElementsFEM(config, Mesh);
-    LoadLinearlyPartitionedSurfaceElementsFEM(config, Mesh);
+    LoadLinearlyPartitionedPointsFEM(config, mesh);
+    LoadLinearlyPartitionedVolumeElementsFEM(config, mesh);
+    LoadLinearlyPartitionedSurfaceElementsFEM(config, mesh);
   } else {
     /*--- Load the grid points, volume elements, and surface elements
      from the mesh object into the proper SU2 data structures. ---*/
 
-    LoadLinearlyPartitionedPoints(config, Mesh);
-    LoadLinearlyPartitionedVolumeElements(config, Mesh);
-    LoadUnpartitionedSurfaceElements(config, Mesh);
+    LoadLinearlyPartitionedPoints(config, mesh);
+    LoadLinearlyPartitionedVolumeElements(config, mesh);
+    LoadUnpartitionedSurfaceElements(config, mesh);
 
     /*--- Prepare the nodal adjacency structures for ParMETIS. ---*/
 
@@ -3552,7 +3549,7 @@ void CPhysicalGeometry::Read_Mesh(CConfig* config, const string& val_mesh_filena
   /*--- Now that we have loaded all information from the mesh,
    delete the mesh reader object. ---*/
 
-  delete Mesh;
+  delete mesh;
 }
 
 void CPhysicalGeometry::LoadLinearlyPartitionedPoints(CConfig* config, CMeshReaderBase* mesh) {
@@ -3569,19 +3566,19 @@ void CPhysicalGeometry::LoadLinearlyPartitionedPoints(CConfig* config, CMeshRead
    of the grid nodes, we can simply initialize the global index to
    the first node that lies on our rank and increment. ---*/
 
-  CLinearPartitioner pointPartitioner(Global_nPointDomain, 0);
-  unsigned long GlobalIndex = pointPartitioner.GetFirstIndexOnRank(rank);
+  CLinearPartitioner pointPartitioner(globalNPointDomain, 0);
+  unsigned long globalIndex = pointPartitioner.GetFirstIndexOnRank(rank);
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
     for (unsigned short iDim = 0; iDim < nDim; ++iDim) nodes->SetCoord(iPoint, iDim, gridCoords[iDim][iPoint]);
-    nodes->SetGlobalIndex(iPoint, GlobalIndex);
-    ++GlobalIndex;
+    nodes->SetGlobalIndex(iPoint, globalIndex);
+    ++globalIndex;
   }
 }
 
 void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElements(CConfig* config, CMeshReaderBase* mesh) {
   /*--- Reset the global to local element mapping. ---*/
 
-  Global_to_Local_Elem.clear();
+  globalToLocalElem.clear();
 
   /*--- Get the volume connectivity from the mesh object. ---*/
 
@@ -3598,13 +3595,13 @@ void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElements(CConfig* config, C
     /*--- Get the global ID for this element. This is stored in
      the first entry of our connectivity stucture. ---*/
 
-    const auto Global_Index_Elem = connElems[iElem * SU2_CONN_SIZE + 0];
-    Global_to_Local_Elem[Global_Index_Elem] = iElem;
+    const auto globalIndexElem = connElems[iElem * SU2_CONN_SIZE + 0];
+    globalToLocalElem[globalIndexElem] = iElem;
 
     /*--- Get the VTK type for this element. This is stored in the
      second entry of the connectivity structure. ---*/
 
-    const auto vtk_type = static_cast<int>(connElems[iElem * SU2_CONN_SIZE + 1]);
+    const auto vtkType = static_cast<int>(connElems[iElem * SU2_CONN_SIZE + 1]);
 
     /*--- Instantiate this element in the proper SU2 data structure.
      During this loop, we also set the global to local element map
@@ -3612,37 +3609,37 @@ void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElements(CConfig* config, C
 
     auto connectivity = &connElems[iElem * SU2_CONN_SIZE + SU2_CONN_SKIP];
 
-    switch (vtk_type) {
+    switch (vtkType) {
       case TRIANGLE:
         elem[iElem] = new CTriangle(connectivity[0], connectivity[1], connectivity[2]);
-        nelem_triangle++;
+        nelemTriangle++;
         break;
 
       case QUADRILATERAL:
         elem[iElem] = new CQuadrilateral(connectivity[0], connectivity[1], connectivity[2], connectivity[3]);
-        nelem_quad++;
+        nelemQuad++;
         break;
 
       case TETRAHEDRON:
         elem[iElem] = new CTetrahedron(connectivity[0], connectivity[1], connectivity[2], connectivity[3]);
-        nelem_tetra++;
+        nelemTetra++;
         break;
 
       case HEXAHEDRON:
         elem[iElem] = new CHexahedron(connectivity[0], connectivity[1], connectivity[2], connectivity[3],
                                       connectivity[4], connectivity[5], connectivity[6], connectivity[7]);
-        nelem_hexa++;
+        nelemHexa++;
         break;
 
       case PRISM:
         elem[iElem] = new CPrism(connectivity[0], connectivity[1], connectivity[2], connectivity[3], connectivity[4],
                                  connectivity[5]);
-        nelem_prism++;
+        nelemPrism++;
         break;
 
       case PYRAMID:
         elem[iElem] = new CPyramid(connectivity[0], connectivity[1], connectivity[2], connectivity[3], connectivity[4]);
-        nelem_pyramid++;
+        nelemPyramid++;
         break;
 
       default:
@@ -3657,12 +3654,12 @@ void CPhysicalGeometry::LoadLinearlyPartitionedVolumeElements(CConfig* config, C
   auto reduce = [](unsigned long p, unsigned long& t) {
     SU2_MPI::Allreduce(&p, &t, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
   };
-  reduce(nelem_triangle, Global_nelem_triangle);
-  reduce(nelem_quad, Global_nelem_quad);
-  reduce(nelem_hexa, Global_nelem_hexa);
-  reduce(nelem_tetra, Global_nelem_tetra);
-  reduce(nelem_prism, Global_nelem_prism);
-  reduce(nelem_pyramid, Global_nelem_pyramid);
+  reduce(nelemTriangle, globalNelemTriangle);
+  reduce(nelemQuad, globalNelemQuad);
+  reduce(nelemHexa, globalNelemHexa);
+  reduce(nelemTetra, globalNelemTetra);
+  reduce(nelemPrism, globalNelemPrism);
+  reduce(nelemPyramid, globalNelemPyramid);
 }
 
 void CPhysicalGeometry::LoadUnpartitionedSurfaceElements(CConfig* config, CMeshReaderBase* mesh) {
@@ -3677,18 +3674,18 @@ void CPhysicalGeometry::LoadUnpartitionedSurfaceElements(CConfig* config, CMeshR
     /*--- Store the number of markers and print to the screen. ---*/
 
     nMarker = mesh->GetNumberOfMarkers();
-    config->SetnMarker_All(nMarker);
+    config->SetnMarkerAll(nMarker);
     cout << nMarker << " surface markers." << endl;
 
     /*--- Create the data structure for boundary elements. ---*/
 
     bound = new CPrimalGrid**[nMarker];
-    nElem_Bound = new unsigned long[nMarker];
-    Tag_to_Marker = new string[config->GetnMarker_Max()];
+    nElemBound = new unsigned long[nMarker];
+    tagToMarker = new string[config->GetnMarkerMax()];
 
     /*--- Set some temporaries for the loop below. ---*/
 
-    int npe, vtk_type;
+    int npe, vtkType;
     unsigned long iElem = 0;
     vector<unsigned long> connectivity(N_POINTS_HEXAHEDRON);
 
@@ -3699,14 +3696,14 @@ void CPhysicalGeometry::LoadUnpartitionedSurfaceElements(CConfig* config, CMeshR
     for (int iMarker = 0; iMarker < nMarker; iMarker++) {
       /*--- Initialize some counter variables ---*/
 
-      nelem_edge_bound = 0;
-      nelem_triangle_bound = 0;
-      nelem_quad_bound = 0;
+      nelemEdgeBound = 0;
+      nelemTriangleBound = 0;
+      nelemQuadBound = 0;
       iElem = 0;
 
       /*--- Get the string name for this marker. ---*/
 
-      const string& Marker_Tag = sectionNames[iMarker];
+      const string& markerTag = sectionNames[iMarker];
 
       /* Get the marker info and surface connectivity from the mesh object. */
 
@@ -3716,22 +3713,22 @@ void CPhysicalGeometry::LoadUnpartitionedSurfaceElements(CConfig* config, CMeshR
 
       /*--- Set the number of boundary elements in this marker. ---*/
 
-      nElem_Bound[iMarker] = surfElems;
+      nElemBound[iMarker] = surfElems;
 
       /*--- Report the number and name of the marker to the console. ---*/
 
-      cout << nElem_Bound[iMarker] << " boundary elements in index ";
-      cout << iMarker << " (Marker = " << Marker_Tag << ")." << endl;
+      cout << nElemBound[iMarker] << " boundary elements in index ";
+      cout << iMarker << " (Marker = " << markerTag << ")." << endl;
 
       /*--- Instantiate the list of elements in the data structure. ---*/
 
-      bound[iMarker] = new CPrimalGrid*[nElem_Bound[iMarker]];
+      bound[iMarker] = new CPrimalGrid*[nElemBound[iMarker]];
 
-      for (unsigned long jElem = 0; jElem < nElem_Bound[iMarker]; jElem++) {
+      for (unsigned long jElem = 0; jElem < nElemBound[iMarker]; jElem++) {
         /*--- Not a mixed section. We already know the element type,
          which is stored ---*/
 
-        vtk_type = static_cast<int>(connElems[jElem * SU2_CONN_SIZE + 1]);
+        vtkType = static_cast<int>(connElems[jElem * SU2_CONN_SIZE + 1]);
 
         /*--- Store the loop size more easily. ---*/
 
@@ -3746,22 +3743,22 @@ void CPhysicalGeometry::LoadUnpartitionedSurfaceElements(CConfig* config, CMeshR
 
         /*--- Instantiate the boundary element object. ---*/
 
-        switch (vtk_type) {
+        switch (vtkType) {
           case LINE:
             bound[iMarker][iElem] = new CLine(connectivity[0], connectivity[1]);
             iElem++;
-            nelem_edge_bound++;
+            nelemEdgeBound++;
             break;
           case TRIANGLE:
             bound[iMarker][iElem] = new CTriangle(connectivity[0], connectivity[1], connectivity[2]);
             iElem++;
-            nelem_triangle_bound++;
+            nelemTriangleBound++;
             break;
           case QUADRILATERAL:
             bound[iMarker][iElem] =
                 new CQuadrilateral(connectivity[0], connectivity[1], connectivity[2], connectivity[3]);
             iElem++;
-            nelem_quad_bound++;
+            nelemQuadBound++;
             break;
         }
       }
@@ -3769,29 +3766,29 @@ void CPhysicalGeometry::LoadUnpartitionedSurfaceElements(CConfig* config, CMeshR
       /*--- Update config file lists in order to store the boundary
        information for this marker in the correct place. ---*/
 
-      Tag_to_Marker[config->GetMarker_CfgFile_TagBound(Marker_Tag)] = Marker_Tag;
-      config->SetMarker_All_TagBound(iMarker, Marker_Tag);
-      config->SetMarker_All_KindBC(iMarker, config->GetMarker_CfgFile_KindBC(Marker_Tag));
-      config->SetMarker_All_Monitoring(iMarker, config->GetMarker_CfgFile_Monitoring(Marker_Tag));
-      config->SetMarker_All_GeoEval(iMarker, config->GetMarker_CfgFile_GeoEval(Marker_Tag));
-      config->SetMarker_All_Designing(iMarker, config->GetMarker_CfgFile_Designing(Marker_Tag));
-      config->SetMarker_All_Plotting(iMarker, config->GetMarker_CfgFile_Plotting(Marker_Tag));
-      config->SetMarker_All_Analyze(iMarker, config->GetMarker_CfgFile_Analyze(Marker_Tag));
-      config->SetMarker_All_ZoneInterface(iMarker, config->GetMarker_CfgFile_ZoneInterface(Marker_Tag));
-      config->SetMarker_All_DV(iMarker, config->GetMarker_CfgFile_DV(Marker_Tag));
-      config->SetMarker_All_Moving(iMarker, config->GetMarker_CfgFile_Moving(Marker_Tag));
-      config->SetMarker_All_Deform_Mesh(iMarker, config->GetMarker_CfgFile_Deform_Mesh(Marker_Tag));
-      config->SetMarker_All_Deform_Mesh_Sym_Plane(iMarker, config->GetMarker_CfgFile_Deform_Mesh_Sym_Plane(Marker_Tag));
-      config->SetMarker_All_Deform_Mesh_Internal(iMarker, config->GetMarker_CfgFile_Deform_Mesh_Internal(Marker_Tag));
-      config->SetMarker_All_Fluid_Load(iMarker, config->GetMarker_CfgFile_Fluid_Load(Marker_Tag));
-      config->SetMarker_All_PyCustom(iMarker, config->GetMarker_CfgFile_PyCustom(Marker_Tag));
-      config->SetMarker_All_PerBound(iMarker, config->GetMarker_CfgFile_PerBound(Marker_Tag));
-      config->SetMarker_All_SendRecv(iMarker, NONE);
-      config->SetMarker_All_Turbomachinery(iMarker, config->GetMarker_CfgFile_Turbomachinery(Marker_Tag));
-      config->SetMarker_All_TurbomachineryFlag(iMarker, config->GetMarker_CfgFile_TurbomachineryFlag(Marker_Tag));
-      config->SetMarker_All_Giles(iMarker, config->GetMarker_CfgFile_Giles(Marker_Tag));
-      config->SetMarker_All_MixingPlaneInterface(iMarker, config->GetMarker_CfgFile_MixingPlaneInterface(Marker_Tag));
-      config->SetMarker_All_SobolevBC(iMarker, config->GetMarker_CfgFile_SobolevBC(Marker_Tag));
+      tagToMarker[config->GetMarkerCfgFileTagBound(markerTag)] = markerTag;
+      config->SetMarkerAllTagBound(iMarker, markerTag);
+      config->SetMarkerAllKindBC(iMarker, config->GetMarkerCfgFileKindBC(markerTag));
+      config->SetMarkerAllMonitoring(iMarker, config->GetMarkerCfgFileMonitoring(markerTag));
+      config->SetMarkerAllGeoEval(iMarker, config->GetMarkerCfgFileGeoEval(markerTag));
+      config->SetMarkerAllDesigning(iMarker, config->GetMarkerCfgFileDesigning(markerTag));
+      config->SetMarkerAllPlotting(iMarker, config->GetMarkerCfgFilePlotting(markerTag));
+      config->SetMarkerAllAnalyze(iMarker, config->GetMarkerCfgFileAnalyze(markerTag));
+      config->SetMarkerAllZoneInterface(iMarker, config->GetMarkerCfgFileZoneInterface(markerTag));
+      config->SetMarkerAllDV(iMarker, config->GetMarkerCfgFileDV(markerTag));
+      config->SetMarkerAllMoving(iMarker, config->GetMarkerCfgFileMoving(markerTag));
+      config->SetMarkerAllDeformMesh(iMarker, config->GetMarkerCfgFileDeformMesh(markerTag));
+      config->SetMarkerAllDeformMeshSymPlane(iMarker, config->GetMarkerCfgFileDeformMeshSymPlane(markerTag));
+      config->SetMarkerAllDeformMeshInternal(iMarker, config->GetMarkerCfgFileDeformMeshInternal(markerTag));
+      config->SetMarkerAllFluidLoad(iMarker, config->GetMarkerCfgFileFluidLoad(markerTag));
+      config->SetMarkerAllPyCustom(iMarker, config->GetMarkerCfgFilePyCustom(markerTag));
+      config->SetMarkerAllPerBound(iMarker, config->GetMarkerCfgFilePerBound(markerTag));
+      config->SetMarkerAllSendRecv(iMarker, NONE);
+      config->SetMarkerAllTurbomachinery(iMarker, config->GetMarkerCfgFileTurbomachinery(markerTag));
+      config->SetMarkerAllTurbomachineryFlag(iMarker, config->GetMarkerCfgFileTurbomachineryFlag(markerTag));
+      config->SetMarkerAllGiles(iMarker, config->GetMarkerCfgFileGiles(markerTag));
+      config->SetMarkerAllMixingPlaneInterface(iMarker, config->GetMarkerCfgFileMixingPlaneInterface(markerTag));
+      config->SetMarkerAllSobolevBC(iMarker, config->GetMarkerCfgFileSobolevBC(markerTag));
     }
   }
 }
@@ -3802,13 +3799,13 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
 
   /*--- Resize the vector for the adjacency information (ParMETIS). ---*/
 
-  adj_nodes.clear();
-  adj_nodes.resize(nPoint);
+  adjNodes.clear();
+  adjNodes.resize(nPoint);
 
   /*--- Create a partitioner object so we can transform the global
    index values stored in the elements to a local index. ---*/
 
-  CLinearPartitioner pointPartitioner(Global_nPointDomain, 0);
+  CLinearPartitioner pointPartitioner(globalNPointDomain, 0);
   const unsigned long firstIndex = pointPartitioner.GetFirstIndexOnRank(rank);
 
   /*--- Loop over all elements that are now loaded and store adjacency. ---*/
@@ -3822,7 +3819,7 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
 
     /*--- Instantiate this element and build adjacency structure. ---*/
 
-    switch (elem[iElem]->GetVTK_Type()) {
+    switch (elem[iElem]->GetVTKType()) {
       case TRIANGLE:
 
         /*--- Decide whether we need to store the adjacency for any nodes
@@ -3830,16 +3827,16 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
          global index value within the range of our linear partitioning. ---*/
 
         for (unsigned long iNode = 0; iNode < N_POINTS_TRIANGLE; iNode++) {
-          const long local_index = connectivity[iNode] - firstIndex;
+          const long localIndex = connectivity[iNode] - firstIndex;
 
-          if ((local_index >= 0) && (local_index < (long)nPoint)) {
+          if ((localIndex >= 0) && (localIndex < (long)nPoint)) {
             /*--- This node is within our linear partition.
              Add the neighboring nodes to this nodes' adjacency list. ---*/
 
             for (unsigned long jNode = 0; jNode < N_POINTS_TRIANGLE; jNode++) {
               /*--- Build adjacency assuming the VTK connectivity ---*/
 
-              if (iNode != jNode) adj_nodes[local_index].push_back(connectivity[jNode]);
+              if (iNode != jNode) adjNodes[localIndex].push_back(connectivity[jNode]);
             }
           }
         }
@@ -3853,16 +3850,16 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
          global index value within the range of our linear partitioning. ---*/
 
         for (unsigned long iNode = 0; iNode < N_POINTS_QUADRILATERAL; iNode++) {
-          const long local_index = connectivity[iNode] - firstIndex;
+          const long localIndex = connectivity[iNode] - firstIndex;
 
-          if ((local_index >= 0) && (local_index < (long)nPoint)) {
+          if ((localIndex >= 0) && (localIndex < (long)nPoint)) {
             /*--- This node is within our linear partition.
              Add the neighboring nodes to this nodes' adjacency list. ---*/
 
             /*--- Build adjacency assuming the VTK connectivity ---*/
 
-            adj_nodes[local_index].push_back(connectivity[(iNode + 1) % 4]);
-            adj_nodes[local_index].push_back(connectivity[(iNode + 3) % 4]);
+            adjNodes[localIndex].push_back(connectivity[(iNode + 1) % 4]);
+            adjNodes[localIndex].push_back(connectivity[(iNode + 3) % 4]);
           }
         }
 
@@ -3875,16 +3872,16 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
          global index value within the range of our linear partitioning. ---*/
 
         for (unsigned long iNode = 0; iNode < N_POINTS_TETRAHEDRON; iNode++) {
-          const long local_index = connectivity[iNode] - firstIndex;
+          const long localIndex = connectivity[iNode] - firstIndex;
 
-          if ((local_index >= 0) && (local_index < (long)nPoint)) {
+          if ((localIndex >= 0) && (localIndex < (long)nPoint)) {
             /*--- This node is within our linear partition.
              Add the neighboring nodes to this nodes' adjacency list. ---*/
 
             for (unsigned long jNode = 0; jNode < N_POINTS_TETRAHEDRON; jNode++) {
               /*--- Build adjacency assuming the VTK connectivity ---*/
 
-              if (iNode != jNode) adj_nodes[local_index].push_back(connectivity[jNode]);
+              if (iNode != jNode) adjNodes[localIndex].push_back(connectivity[jNode]);
             }
           }
         }
@@ -3898,22 +3895,22 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
          global index value within the range of our linear partitioning. ---*/
 
         for (unsigned long iNode = 0; iNode < N_POINTS_HEXAHEDRON; iNode++) {
-          const long local_index = connectivity[iNode] - firstIndex;
+          const long localIndex = connectivity[iNode] - firstIndex;
 
-          if ((local_index >= 0) && (local_index < (long)nPoint)) {
+          if ((localIndex >= 0) && (localIndex < (long)nPoint)) {
             /*--- This node is within our linear partition.
              Add the neighboring nodes to this nodes' adjacency list. ---*/
 
             /*--- Build adjacency assuming the VTK connectivity ---*/
 
             if (iNode < 4) {
-              adj_nodes[local_index].push_back(connectivity[(iNode + 1) % 4]);
-              adj_nodes[local_index].push_back(connectivity[(iNode + 3) % 4]);
+              adjNodes[localIndex].push_back(connectivity[(iNode + 1) % 4]);
+              adjNodes[localIndex].push_back(connectivity[(iNode + 3) % 4]);
             } else {
-              adj_nodes[local_index].push_back(connectivity[(iNode - 3) % 4 + 4]);
-              adj_nodes[local_index].push_back(connectivity[(iNode - 1) % 4 + 4]);
+              adjNodes[localIndex].push_back(connectivity[(iNode - 3) % 4 + 4]);
+              adjNodes[localIndex].push_back(connectivity[(iNode - 1) % 4 + 4]);
             }
-            adj_nodes[local_index].push_back(connectivity[(iNode + 4) % 8]);
+            adjNodes[localIndex].push_back(connectivity[(iNode + 4) % 8]);
           }
         }
 
@@ -3926,22 +3923,22 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
          global index value within the range of our linear partitioning. ---*/
 
         for (unsigned long iNode = 0; iNode < N_POINTS_PRISM; iNode++) {
-          const long local_index = connectivity[iNode] - firstIndex;
+          const long localIndex = connectivity[iNode] - firstIndex;
 
-          if ((local_index >= 0) && (local_index < (long)nPoint)) {
+          if ((localIndex >= 0) && (localIndex < (long)nPoint)) {
             /*--- This node is within our linear partition.
              Add the neighboring nodes to this nodes' adjacency list. ---*/
 
             /*--- Build adjacency assuming the VTK connectivity ---*/
 
             if (iNode < 3) {
-              adj_nodes[local_index].push_back(connectivity[(iNode + 1) % 3]);
-              adj_nodes[local_index].push_back(connectivity[(iNode + 2) % 3]);
+              adjNodes[localIndex].push_back(connectivity[(iNode + 1) % 3]);
+              adjNodes[localIndex].push_back(connectivity[(iNode + 2) % 3]);
             } else {
-              adj_nodes[local_index].push_back(connectivity[(iNode - 2) % 3 + 3]);
-              adj_nodes[local_index].push_back(connectivity[(iNode - 1) % 3 + 3]);
+              adjNodes[localIndex].push_back(connectivity[(iNode - 2) % 3 + 3]);
+              adjNodes[localIndex].push_back(connectivity[(iNode - 1) % 3 + 3]);
             }
-            adj_nodes[local_index].push_back(connectivity[(iNode + 3) % 6]);
+            adjNodes[localIndex].push_back(connectivity[(iNode + 3) % 6]);
           }
         }
 
@@ -3954,23 +3951,23 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
          global index value within the range of our linear partitioning. ---*/
 
         for (unsigned long iNode = 0; iNode < N_POINTS_PYRAMID; iNode++) {
-          const long local_index = connectivity[iNode] - firstIndex;
+          const long localIndex = connectivity[iNode] - firstIndex;
 
-          if ((local_index >= 0) && (local_index < (long)nPoint)) {
+          if ((localIndex >= 0) && (localIndex < (long)nPoint)) {
             /*--- This node is within our linear partition.
              Add the neighboring nodes to this nodes' adjacency list. ---*/
 
             /*--- Build adjacency assuming the VTK connectivity ---*/
 
             if (iNode < 4) {
-              adj_nodes[local_index].push_back(connectivity[(iNode + 1) % 4]);
-              adj_nodes[local_index].push_back(connectivity[(iNode + 3) % 4]);
-              adj_nodes[local_index].push_back(connectivity[4]);
+              adjNodes[localIndex].push_back(connectivity[(iNode + 1) % 4]);
+              adjNodes[localIndex].push_back(connectivity[(iNode + 3) % 4]);
+              adjNodes[localIndex].push_back(connectivity[4]);
             } else {
-              adj_nodes[local_index].push_back(connectivity[0]);
-              adj_nodes[local_index].push_back(connectivity[1]);
-              adj_nodes[local_index].push_back(connectivity[2]);
-              adj_nodes[local_index].push_back(connectivity[3]);
+              adjNodes[localIndex].push_back(connectivity[0]);
+              adjNodes[localIndex].push_back(connectivity[1]);
+              adjNodes[localIndex].push_back(connectivity[2]);
+              adjNodes[localIndex].push_back(connectivity[3]);
             }
           }
         }
@@ -3992,35 +3989,35 @@ void CPhysicalGeometry::PrepareAdjacency(const CConfig* config) {
 #endif
 }
 
-void CPhysicalGeometry::Check_IntElem_Orientation(const CConfig* config) {
-  unsigned long tria_flip = 0, quad_flip = 0, tet_flip = 0, prism_flip = 0, hexa_flip = 0, pyram_flip = 0;
-  unsigned long quad_error = 0, prism_error = 0, hexa_error = 0, pyram_error = 0;
+void CPhysicalGeometry::CheckIntElemOrientation(const CConfig* config) {
+  unsigned long triaFlip = 0, quadFlip = 0, tetFlip = 0, prismFlip = 0, hexaFlip = 0, pyramFlip = 0;
+  unsigned long quadError = 0, prismError = 0, hexaError = 0, pyramError = 0;
 
-  SU2_OMP_PARALLEL_(reduction(+ : tria_flip, quad_flip, tet_flip, prism_flip, hexa_flip, pyram_flip)) {
+  SU2_OMP_PARALLEL_(reduction(+ : triaFlip, quadFlip, tetFlip, prismFlip, hexaFlip, pyramFlip)) {
     /*--- Lambda to test triangles. Normal should be positive in the z direction (right hand rule). ---*/
-    auto checkTria = [this](unsigned long iElem, int Node_1, int Node_2, int Node_3) {
-      const auto Coord_1 = nodes->GetCoord(elem[iElem]->GetNode(Node_1));
-      const auto Coord_2 = nodes->GetCoord(elem[iElem]->GetNode(Node_2));
-      const auto Coord_3 = nodes->GetCoord(elem[iElem]->GetNode(Node_3));
+    auto checkTria = [this](unsigned long iElem, int node1, int node2, int node3) {
+      const auto coord1 = nodes->GetCoord(elem[iElem]->GetNode(node1));
+      const auto coord2 = nodes->GetCoord(elem[iElem]->GetNode(node2));
+      const auto coord3 = nodes->GetCoord(elem[iElem]->GetNode(node3));
       constexpr int nDim = 2;
       su2double a[nDim] = {0.0}, b[nDim] = {0.0};
-      GeometryToolbox::Distance(nDim, Coord_2, Coord_1, a);
-      GeometryToolbox::Distance(nDim, Coord_3, Coord_1, b);
+      GeometryToolbox::Distance(nDim, coord2, coord1, a);
+      GeometryToolbox::Distance(nDim, coord3, coord1, b);
       return a[0] * b[1] - a[1] * b[0] < 0.0;
     };
 
     /*--- Lambda to test tetrahedrons, volume must be positive,
      * the normal of any face must point towards the other point. ---*/
-    auto checkTetra = [this](unsigned long iElem, int Node_1, int Node_2, int Node_3, int Node_4) {
-      const auto Coord_1 = nodes->GetCoord(elem[iElem]->GetNode(Node_1));
-      const auto Coord_2 = nodes->GetCoord(elem[iElem]->GetNode(Node_2));
-      const auto Coord_3 = nodes->GetCoord(elem[iElem]->GetNode(Node_3));
-      const auto Coord_4 = nodes->GetCoord(elem[iElem]->GetNode(Node_4));
+    auto checkTetra = [this](unsigned long iElem, int node1, int node2, int node3, int node4) {
+      const auto coord1 = nodes->GetCoord(elem[iElem]->GetNode(node1));
+      const auto coord2 = nodes->GetCoord(elem[iElem]->GetNode(node2));
+      const auto coord3 = nodes->GetCoord(elem[iElem]->GetNode(node3));
+      const auto coord4 = nodes->GetCoord(elem[iElem]->GetNode(node4));
       constexpr int nDim = 3;
       su2double a[nDim] = {0.0}, b[nDim] = {0.0}, c[nDim] = {0.0}, n[nDim] = {0.0};
-      GeometryToolbox::Distance(nDim, Coord_2, Coord_1, a);
-      GeometryToolbox::Distance(nDim, Coord_3, Coord_1, b);
-      GeometryToolbox::Distance(nDim, Coord_4, Coord_1, c);
+      GeometryToolbox::Distance(nDim, coord2, coord1, a);
+      GeometryToolbox::Distance(nDim, coord3, coord1, b);
+      GeometryToolbox::Distance(nDim, coord4, coord1, c);
       GeometryToolbox::CrossProduct(a, b, n);
       return GeometryToolbox::DotProduct(nDim, n, c) < 0.0;
     };
@@ -4031,80 +4028,80 @@ void CPhysicalGeometry::Check_IntElem_Orientation(const CConfig* config) {
     for (auto iElem = 0ul; iElem < nElem; iElem++) {
       /*--- 2D grid. ---*/
 
-      if (elem[iElem]->GetVTK_Type() == TRIANGLE) {
+      if (elem[iElem]->GetVTKType() == TRIANGLE) {
         if (checkTria(iElem, 0, 1, 2)) {
-          elem[iElem]->Change_Orientation();
-          tria_flip++;
+          elem[iElem]->ChangeOrientation();
+          triaFlip++;
         }
       }
 
-      if (elem[iElem]->GetVTK_Type() == QUADRILATERAL) {
+      if (elem[iElem]->GetVTKType() == QUADRILATERAL) {
         /*--- Two triangles. ---*/
-        bool test_1 = checkTria(iElem, 0, 1, 2);
-        bool test_2 = checkTria(iElem, 0, 2, 3);
+        bool test1 = checkTria(iElem, 0, 1, 2);
+        bool test2 = checkTria(iElem, 0, 2, 3);
 
-        if (test_1 && test_2) {
-          elem[iElem]->Change_Orientation();
-          quad_flip++;
-        } else if (test_1 || test_2) {
+        if (test1 && test2) {
+          elem[iElem]->ChangeOrientation();
+          quadFlip++;
+        } else if (test1 || test2) {
           /*--- If one test fails and the other passes the
            * element probably has serious problems. ---*/
           SU2_OMP_ATOMIC
-          quad_error++;
+          quadError++;
         }
       }
 
       /*--- 3D grid. ---*/
 
-      if (elem[iElem]->GetVTK_Type() == TETRAHEDRON) {
+      if (elem[iElem]->GetVTKType() == TETRAHEDRON) {
         if (checkTetra(iElem, 0, 1, 2, 3)) {
-          elem[iElem]->Change_Orientation();
-          tet_flip++;
+          elem[iElem]->ChangeOrientation();
+          tetFlip++;
         }
       }
 
-      if (elem[iElem]->GetVTK_Type() == PYRAMID) {
+      if (elem[iElem]->GetVTKType() == PYRAMID) {
         /*--- Slice across top vertex into 2 tets. ---*/
-        bool test_1 = checkTetra(iElem, 0, 1, 2, 4);
-        bool test_2 = checkTetra(iElem, 2, 3, 0, 4);
+        bool test1 = checkTetra(iElem, 0, 1, 2, 4);
+        bool test2 = checkTetra(iElem, 2, 3, 0, 4);
 
-        if (test_1 && test_2) {
-          elem[iElem]->Change_Orientation();
-          pyram_flip++;
-        } else if (test_1 || test_2) {
+        if (test1 && test2) {
+          elem[iElem]->ChangeOrientation();
+          pyramFlip++;
+        } else if (test1 || test2) {
           SU2_OMP_ATOMIC
-          pyram_error++;
+          pyramError++;
         }
       }
 
-      if (elem[iElem]->GetVTK_Type() == PRISM) {
+      if (elem[iElem]->GetVTKType() == PRISM) {
         /*--- The triangular faces should point at each other. ---*/
-        bool test_1 = checkTetra(iElem, 0, 2, 1, 3);
-        bool test_2 = checkTetra(iElem, 3, 4, 5, 2);
+        bool test1 = checkTetra(iElem, 0, 2, 1, 3);
+        bool test2 = checkTetra(iElem, 3, 4, 5, 2);
 
-        if (test_1 && test_2) {
-          elem[iElem]->Change_Orientation();
-          prism_flip++;
-        } else if (test_1 || test_2) {
+        if (test1 && test2) {
+          elem[iElem]->ChangeOrientation();
+          prismFlip++;
+        } else if (test1 || test2) {
           SU2_OMP_ATOMIC
-          prism_error++;
+          prismError++;
         }
       }
 
-      if (elem[iElem]->GetVTK_Type() == HEXAHEDRON) {
+      if (elem[iElem]->GetVTKType() == HEXAHEDRON) {
         /*--- The base points at the top. ---*/
-        bool test_1 = checkTetra(iElem, 0, 1, 2, 5);
-        bool test_2 = checkTetra(iElem, 0, 2, 3, 7);
+        bool test1 = checkTetra(iElem, 0, 1, 2, 5);
+        bool test2 = checkTetra(iElem, 0, 2, 3, 7);
         /*--- The top points at the base. ---*/
-        bool test_3 = checkTetra(iElem, 4, 6, 5, 1);
-        bool test_4 = checkTetra(iElem, 4, 7, 6, 3);
+        bool test3 = checkTetra(iElem, 4, 6, 5, 1);
+        bool test4 = checkTetra(iElem, 4, 7, 6, 3);
 
-        if (test_1 && test_2 && test_3 && test_4) {
-          elem[iElem]->Change_Orientation();
-          hexa_flip++;
-        } else if (test_1 || test_2 || test_3 || test_4) {
+        if (test1 && test2 && test3 && test4) {
+          elem[iElem]->ChangeOrientation();
+          hexaFlip++;
+        } else if (test1 || test2 || test3 || test4) {
           SU2_OMP_ATOMIC
-          hexa_error++;
+          hexaError++;
         }
       }
     }
@@ -4116,80 +4113,79 @@ void CPhysicalGeometry::Check_IntElem_Orientation(const CConfig* config) {
     unsigned long tmp = val;
     SU2_MPI::Allreduce(&tmp, &val, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
   };
-  reduce(tria_flip);
-  reduce(quad_flip);
-  reduce(tet_flip);
-  reduce(pyram_flip);
-  reduce(prism_flip);
-  reduce(hexa_flip);
-  reduce(quad_error);
-  reduce(pyram_error);
-  reduce(prism_error);
-  reduce(hexa_error);
+  reduce(triaFlip);
+  reduce(quadFlip);
+  reduce(tetFlip);
+  reduce(pyramFlip);
+  reduce(prismFlip);
+  reduce(hexaFlip);
+  reduce(quadError);
+  reduce(pyramError);
+  reduce(prismError);
+  reduce(hexaError);
 
   if (rank == MASTER_NODE) {
     string start("There has been a re-orientation of ");
-    if (tria_flip) cout << start << tria_flip << " TRIANGLE volume elements." << endl;
-    if (quad_flip) cout << start << quad_flip << " QUADRILATERAL volume elements." << endl;
-    if (tet_flip) cout << start << tet_flip << " TETRAHEDRON volume elements." << endl;
-    if (hexa_flip) cout << start << hexa_flip << " HEXAHEDRON volume elements." << endl;
-    if (pyram_flip) cout << start << pyram_flip << " PYRAMID volume elements." << endl;
-    if (prism_flip) cout << start << prism_flip << " PRISM volume elements." << endl;
+    if (triaFlip) cout << start << triaFlip << " TRIANGLE volume elements." << endl;
+    if (quadFlip) cout << start << quadFlip << " QUADRILATERAL volume elements." << endl;
+    if (tetFlip) cout << start << tetFlip << " TETRAHEDRON volume elements." << endl;
+    if (hexaFlip) cout << start << hexaFlip << " HEXAHEDRON volume elements." << endl;
+    if (pyramFlip) cout << start << pyramFlip << " PYRAMID volume elements." << endl;
+    if (prismFlip) cout << start << prismFlip << " PRISM volume elements." << endl;
 
-    if (quad_error + pyram_error + prism_error + hexa_error) {
+    if (quadError + pyramError + prismError + hexaError) {
       cout << ">>> WARNING: ";
-      if (quad_error) cout << quad_error << " QUADRILATERAL, ";
-      if (pyram_error) cout << pyram_error << " PYRAMID, ";
-      if (prism_error) cout << prism_error << " PRISM, ";
-      if (hexa_error) cout << hexa_error << " HEXAHEDRON, ";
+      if (quadError) cout << quadError << " QUADRILATERAL, ";
+      if (pyramError) cout << pyramError << " PYRAMID, ";
+      if (prismError) cout << prismError << " PRISM, ";
+      if (hexaError) cout << hexaError << " HEXAHEDRON, ";
       cout << "volume elements are distorted.\n    It was not possible "
               "to determine if their orientation is correct."
            << endl;
     }
 
-    if (tria_flip + quad_flip + tet_flip + hexa_flip + pyram_flip + prism_flip + quad_error + pyram_error +
-            prism_error + hexa_error ==
+    if (triaFlip + quadFlip + tetFlip + hexaFlip + pyramFlip + prismFlip + quadError + pyramError + prismError +
+            hexaError ==
         0) {
       cout << "All volume elements are correctly oriented." << endl;
     }
   }
 }
 
-void CPhysicalGeometry::Check_BoundElem_Orientation(const CConfig* config) {
-  unsigned long line_flip = 0, tria_flip = 0, quad_flip = 0, quad_error = 0;
+void CPhysicalGeometry::CheckBoundElemOrientation(const CConfig* config) {
+  unsigned long lineFlip = 0, triaFlip = 0, quadFlip = 0, quadError = 0;
 
-  SU2_OMP_PARALLEL_(reduction(+ : line_flip, tria_flip, quad_flip, quad_error)) {
+  SU2_OMP_PARALLEL_(reduction(+ : lineFlip, triaFlip, quadFlip, quadError)) {
     /*--- Lambda to test tetrahedrons. ---*/
-    auto checkTetra = [this](unsigned long Point_1, unsigned long Point_2, unsigned long Point_3,
-                             unsigned long Point_4) {
-      const auto Coord_1 = nodes->GetCoord(Point_1);
-      const auto Coord_2 = nodes->GetCoord(Point_2);
-      const auto Coord_3 = nodes->GetCoord(Point_3);
-      const auto Coord_4 = nodes->GetCoord(Point_4);
+    auto checkTetra = [this](unsigned long point1, unsigned long point2, unsigned long point3, unsigned long point4) {
+      const auto coord1 = nodes->GetCoord(point1);
+      const auto coord2 = nodes->GetCoord(point2);
+      const auto coord3 = nodes->GetCoord(point3);
+      const auto coord4 = nodes->GetCoord(point4);
       constexpr int nDim = 3;
       su2double a[nDim] = {0.0}, b[nDim] = {0.0}, c[nDim] = {0.0}, n[nDim] = {0.0};
-      GeometryToolbox::Distance(nDim, Coord_2, Coord_1, a);
-      GeometryToolbox::Distance(nDim, Coord_3, Coord_1, b);
-      GeometryToolbox::Distance(nDim, Coord_4, Coord_1, c);
+      GeometryToolbox::Distance(nDim, coord2, coord1, a);
+      GeometryToolbox::Distance(nDim, coord3, coord1, b);
+      GeometryToolbox::Distance(nDim, coord4, coord1, c);
       GeometryToolbox::CrossProduct(a, b, n);
       return GeometryToolbox::DotProduct(nDim, n, c) < 0.0;
     };
 
     for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-      if (config->GetMarker_All_KindBC(iMarker) == INTERNAL_BOUNDARY) continue;
+      if (config->GetMarkerAllKindBC(iMarker) == INTERNAL_BOUNDARY) continue;
 
       SU2_OMP_FOR_DYN(OMP_MIN_SIZE)
-      for (auto iElem_Surface = 0ul; iElem_Surface < nElem_Bound[iMarker]; iElem_Surface++) {
+      for (auto iElemSurface = 0ul; iElemSurface < nElemBound[iMarker]; iElemSurface++) {
         /*--- Pick a reference point inside the domain that is not part of the surface element. ---*/
-        const auto iElem_Domain = bound[iMarker][iElem_Surface]->GetDomainElement();
-        unsigned long Point_Domain = 0;
+        const auto iElemDomain = bound[iMarker][iElemSurface]->GetDomainElement();
+        unsigned long pointDomain = 0;
 
-        for (auto iNode_Domain = 0u; iNode_Domain < elem[iElem_Domain]->GetnNodes(); iNode_Domain++) {
-          Point_Domain = elem[iElem_Domain]->GetNode(iNode_Domain);
+        for (auto iNodeDomain = 0u; iNodeDomain < elem[iElemDomain]->GetnNodes(); iNodeDomain++) {
+          pointDomain = elem[iElemDomain]->GetNode(iNodeDomain);
           bool find = false;
-          for (auto iNode_Surface = 0u; iNode_Surface < bound[iMarker][iElem_Surface]->GetnNodes(); iNode_Surface++) {
-            auto Point_Surface = bound[iMarker][iElem_Surface]->GetNode(iNode_Surface);
-            if (Point_Surface == Point_Domain) {
+          for (auto iNodeSurface = 0u; iNodeSurface < bound[iMarker][iElemSurface]->GetnNodes(); iNodeSurface++) {
+            auto pointSurface = bound[iMarker][iElemSurface]->GetNode(iNodeSurface);
+            if (pointSurface == pointDomain) {
               find = true;
               break;
             }
@@ -4199,62 +4195,62 @@ void CPhysicalGeometry::Check_BoundElem_Orientation(const CConfig* config) {
 
         /*--- 2D grid. ---*/
 
-        if (bound[iMarker][iElem_Surface]->GetVTK_Type() == LINE) {
-          auto Point_1_Surface = bound[iMarker][iElem_Surface]->GetNode(0);
-          auto Point_2_Surface = bound[iMarker][iElem_Surface]->GetNode(1);
-          const auto Coord_1 = nodes->GetCoord(Point_1_Surface);
-          const auto Coord_2 = nodes->GetCoord(Point_2_Surface);
-          const auto Coord_3 = nodes->GetCoord(Point_Domain);
+        if (bound[iMarker][iElemSurface]->GetVTKType() == LINE) {
+          auto point1Surface = bound[iMarker][iElemSurface]->GetNode(0);
+          auto point2Surface = bound[iMarker][iElemSurface]->GetNode(1);
+          const auto coord1 = nodes->GetCoord(point1Surface);
+          const auto coord2 = nodes->GetCoord(point2Surface);
+          const auto coord3 = nodes->GetCoord(pointDomain);
 
           /*--- The normal of the triangle formed by the line and domain
            * point should point in the positive z direction. ---*/
           constexpr int nDim = 2;
           su2double a[nDim] = {0.0}, b[nDim] = {0.0};
-          GeometryToolbox::Distance(nDim, Coord_2, Coord_1, a);
-          GeometryToolbox::Distance(nDim, Coord_3, Coord_1, b);
+          GeometryToolbox::Distance(nDim, coord2, coord1, a);
+          GeometryToolbox::Distance(nDim, coord3, coord1, b);
           bool test = a[0] * b[1] - a[1] * b[0] < 0.0;
 
           if (test) {
-            bound[iMarker][iElem_Surface]->Change_Orientation();
-            line_flip++;
+            bound[iMarker][iElemSurface]->ChangeOrientation();
+            lineFlip++;
           }
         }
 
         /*--- 3D grid. ---*/
 
-        if (bound[iMarker][iElem_Surface]->GetVTK_Type() == TRIANGLE) {
-          auto Point_1_Surface = bound[iMarker][iElem_Surface]->GetNode(0);
-          auto Point_2_Surface = bound[iMarker][iElem_Surface]->GetNode(1);
-          auto Point_3_Surface = bound[iMarker][iElem_Surface]->GetNode(2);
+        if (bound[iMarker][iElemSurface]->GetVTKType() == TRIANGLE) {
+          auto point1Surface = bound[iMarker][iElemSurface]->GetNode(0);
+          auto point2Surface = bound[iMarker][iElemSurface]->GetNode(1);
+          auto point3Surface = bound[iMarker][iElemSurface]->GetNode(2);
 
           /*--- The normal of the triangle should point into the domain,
            * resulting in a tetrahedron with positive volume. ---*/
-          if (checkTetra(Point_1_Surface, Point_2_Surface, Point_3_Surface, Point_Domain)) {
-            bound[iMarker][iElem_Surface]->Change_Orientation();
-            tria_flip++;
+          if (checkTetra(point1Surface, point2Surface, point3Surface, pointDomain)) {
+            bound[iMarker][iElemSurface]->ChangeOrientation();
+            triaFlip++;
           }
         }
 
-        if (bound[iMarker][iElem_Surface]->GetVTK_Type() == QUADRILATERAL) {
-          auto Point_1_Surface = bound[iMarker][iElem_Surface]->GetNode(0);
-          auto Point_2_Surface = bound[iMarker][iElem_Surface]->GetNode(1);
-          auto Point_3_Surface = bound[iMarker][iElem_Surface]->GetNode(2);
-          auto Point_4_Surface = bound[iMarker][iElem_Surface]->GetNode(3);
+        if (bound[iMarker][iElemSurface]->GetVTKType() == QUADRILATERAL) {
+          auto point1Surface = bound[iMarker][iElemSurface]->GetNode(0);
+          auto point2Surface = bound[iMarker][iElemSurface]->GetNode(1);
+          auto point3Surface = bound[iMarker][iElemSurface]->GetNode(2);
+          auto point4Surface = bound[iMarker][iElemSurface]->GetNode(3);
 
           /*--- Divide quadrilateral/pyramid into triangles/tetrahedrons. ---*/
-          int test_1 = checkTetra(Point_1_Surface, Point_2_Surface, Point_3_Surface, Point_Domain);
-          int test_2 = checkTetra(Point_2_Surface, Point_3_Surface, Point_4_Surface, Point_Domain);
-          int test_3 = checkTetra(Point_3_Surface, Point_4_Surface, Point_1_Surface, Point_Domain);
-          int test_4 = checkTetra(Point_4_Surface, Point_1_Surface, Point_2_Surface, Point_Domain);
+          int test1 = checkTetra(point1Surface, point2Surface, point3Surface, pointDomain);
+          int test2 = checkTetra(point2Surface, point3Surface, point4Surface, pointDomain);
+          int test3 = checkTetra(point3Surface, point4Surface, point1Surface, pointDomain);
+          int test4 = checkTetra(point4Surface, point1Surface, point2Surface, pointDomain);
 
-          if (test_1 + test_2 + test_3 + test_4 >= 3) {
+          if (test1 + test2 + test3 + test4 >= 3) {
             /*--- If 3 or 4 tests fail there is > 75% chance flipping is the right choice. ---*/
-            bound[iMarker][iElem_Surface]->Change_Orientation();
-            quad_flip++;
-          } else if (test_1 + test_2 + test_3 + test_4 == 2) {
+            bound[iMarker][iElemSurface]->ChangeOrientation();
+            quadFlip++;
+          } else if (test1 + test2 + test3 + test4 == 2) {
             /*--- If 50/50 we cannot be sure of what to do -> report to user.
              * If only one test fails it is probably (75%) due to skewness or warping. ---*/
-            quad_error++;
+            quadError++;
           }
         }
       }
@@ -4267,170 +4263,170 @@ void CPhysicalGeometry::Check_BoundElem_Orientation(const CConfig* config) {
     unsigned long tmp = val;
     SU2_MPI::Allreduce(&tmp, &val, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
   };
-  reduce(line_flip);
-  reduce(tria_flip);
-  reduce(quad_flip);
-  reduce(quad_error);
+  reduce(lineFlip);
+  reduce(triaFlip);
+  reduce(quadFlip);
+  reduce(quadError);
 
   if (rank == MASTER_NODE) {
     string start("There has been a re-orientation of ");
-    if (line_flip) cout << start << line_flip << " LINE surface elements." << endl;
-    if (tria_flip) cout << start << tria_flip << " TRIANGLE surface elements." << endl;
-    if (quad_flip) cout << start << quad_flip << " QUADRILATERAL surface elements." << endl;
+    if (lineFlip) cout << start << lineFlip << " LINE surface elements." << endl;
+    if (triaFlip) cout << start << triaFlip << " TRIANGLE surface elements." << endl;
+    if (quadFlip) cout << start << quadFlip << " QUADRILATERAL surface elements." << endl;
 
-    if (quad_error) {
-      cout << ">>> WARNING: " << quad_error
+    if (quadError) {
+      cout << ">>> WARNING: " << quadError
            << " QUADRILATERAL surface elements are distorted.\n"
               "    It was not possible to determine if their orientation is correct."
            << endl;
     }
 
-    if (line_flip + tria_flip + quad_flip + quad_error == 0) {
+    if (lineFlip + triaFlip + quadFlip + quadError == 0) {
       cout << "All surface elements are correctly oriented." << endl;
     }
   }
 }
 
-void CPhysicalGeometry::SetPositive_ZArea(CConfig* config) {
-  unsigned short iMarker, Boundary, Monitoring;
+void CPhysicalGeometry::SetPositiveZArea(CConfig* config) {
+  unsigned short iMarker, boundary, monitoring;
   unsigned long iVertex, iPoint;
-  su2double *Normal, PositiveXArea, PositiveYArea, PositiveZArea, WettedArea,
-      CoordX = 0.0, CoordY = 0.0, CoordZ = 0.0, MinCoordX = 1E10, MinCoordY = 1E10, MinCoordZ = 1E10, MaxCoordX = -1E10,
-      MaxCoordY = -1E10, MaxCoordZ = -1E10, TotalMinCoordX = 1E10, TotalMinCoordY = 1E10, TotalMinCoordZ = 1E10,
-      TotalMaxCoordX = -1E10, TotalMaxCoordY = -1E10, TotalMaxCoordZ = -1E10;
-  su2double TotalPositiveXArea = 0.0, TotalPositiveYArea = 0.0, TotalPositiveZArea = 0.0, TotalWettedArea = 0.0,
-            AxiFactor;
+  su2double *normal, positiveXArea, positiveYArea, positiveZArea, wettedArea,
+      coordX = 0.0, coordY = 0.0, coordZ = 0.0, minCoordX = 1E10, minCoordY = 1E10, minCoordZ = 1E10, maxCoordX = -1E10,
+      maxCoordY = -1E10, maxCoordZ = -1E10, totalMinCoordX = 1E10, totalMinCoordY = 1E10, totalMinCoordZ = 1E10,
+      totalMaxCoordX = -1E10, totalMaxCoordY = -1E10, totalMaxCoordZ = -1E10;
+  su2double totalPositiveXArea = 0.0, totalPositiveYArea = 0.0, totalPositiveZArea = 0.0, totalWettedArea = 0.0,
+            axiFactor;
 
   const bool axisymmetric = config->GetAxisymmetric();
   const bool fea = config->GetStructuralProblem();
 
-  PositiveXArea = 0.0;
-  PositiveYArea = 0.0;
-  PositiveZArea = 0.0;
-  WettedArea = 0.0;
+  positiveXArea = 0.0;
+  positiveYArea = 0.0;
+  positiveZArea = 0.0;
+  wettedArea = 0.0;
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    Boundary = config->GetMarker_All_KindBC(iMarker);
-    Monitoring = config->GetMarker_All_Monitoring(iMarker);
+    boundary = config->GetMarkerAllKindBC(iMarker);
+    monitoring = config->GetMarkerAllMonitoring(iMarker);
 
-    if (((config->GetSolid_Wall(iMarker) || Boundary == LOAD_BOUNDARY || Boundary == DISPLACEMENT_BOUNDARY) &&
-         Monitoring == YES) ||
+    if (((config->GetSolidWall(iMarker) || boundary == LOAD_BOUNDARY || boundary == DISPLACEMENT_BOUNDARY) &&
+         monitoring == YES) ||
         fea) {
       for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
         iPoint = vertex[iMarker][iVertex]->GetNode();
 
         if (nodes->GetDomain(iPoint)) {
-          Normal = vertex[iMarker][iVertex]->GetNormal();
-          CoordX = nodes->GetCoord(iPoint, 0);
-          CoordY = nodes->GetCoord(iPoint, 1);
-          if (nDim == 3) CoordZ = nodes->GetCoord(iPoint, 2);
+          normal = vertex[iMarker][iVertex]->GetNormal();
+          coordX = nodes->GetCoord(iPoint, 0);
+          coordY = nodes->GetCoord(iPoint, 1);
+          if (nDim == 3) coordZ = nodes->GetCoord(iPoint, 2);
 
           if (axisymmetric)
-            AxiFactor = 2.0 * PI_NUMBER * nodes->GetCoord(iPoint, 1);
+            axiFactor = 2.0 * PI_NUMBER * nodes->GetCoord(iPoint, 1);
           else
-            AxiFactor = 1.0;
+            axiFactor = 1.0;
 
-          WettedArea += AxiFactor * GeometryToolbox::Norm(nDim, Normal);
+          wettedArea += axiFactor * GeometryToolbox::Norm(nDim, normal);
 
-          if (Normal[0] < 0) PositiveXArea -= Normal[0];
-          if (Normal[1] < 0) PositiveYArea -= Normal[1];
-          if ((nDim == 3) && (Normal[2] < 0)) PositiveZArea -= Normal[2];
+          if (normal[0] < 0) positiveXArea -= normal[0];
+          if (normal[1] < 0) positiveYArea -= normal[1];
+          if ((nDim == 3) && (normal[2] < 0)) positiveZArea -= normal[2];
 
-          if (CoordX < MinCoordX) MinCoordX = CoordX;
-          if (CoordX > MaxCoordX) MaxCoordX = CoordX;
+          if (coordX < minCoordX) minCoordX = coordX;
+          if (coordX > maxCoordX) maxCoordX = coordX;
 
-          if (CoordY < MinCoordY) MinCoordY = CoordY;
-          if (CoordY > MaxCoordY) MaxCoordY = CoordY;
+          if (coordY < minCoordY) minCoordY = coordY;
+          if (coordY > maxCoordY) maxCoordY = coordY;
 
           if (nDim == 3) {
-            if (CoordZ < MinCoordZ) MinCoordZ = CoordZ;
-            if (CoordZ > MaxCoordZ) MaxCoordZ = CoordZ;
+            if (coordZ < minCoordZ) minCoordZ = coordZ;
+            if (coordZ > maxCoordZ) maxCoordZ = coordZ;
           }
         }
       }
     }
   }
 
-  SU2_MPI::Allreduce(&PositiveXArea, &TotalPositiveXArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&PositiveYArea, &TotalPositiveYArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&PositiveZArea, &TotalPositiveZArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&positiveXArea, &totalPositiveXArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&positiveYArea, &totalPositiveYArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&positiveZArea, &totalPositiveZArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  SU2_MPI::Allreduce(&MinCoordX, &TotalMinCoordX, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&MinCoordY, &TotalMinCoordY, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&MinCoordZ, &TotalMinCoordZ, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&minCoordX, &totalMinCoordX, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&minCoordY, &totalMinCoordY, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&minCoordZ, &totalMinCoordZ, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
 
-  SU2_MPI::Allreduce(&MaxCoordX, &TotalMaxCoordX, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&MaxCoordY, &TotalMaxCoordY, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&MaxCoordZ, &TotalMaxCoordZ, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&maxCoordX, &totalMaxCoordX, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&maxCoordY, &totalMaxCoordY, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&maxCoordZ, &totalMaxCoordZ, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 
-  SU2_MPI::Allreduce(&WettedArea, &TotalWettedArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&wettedArea, &totalWettedArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Set a reference area if no value is provided ---*/
 
-  const string L = (config->GetSystemMeasurements() == SI) ? " m" : " ft";
-  const string A = (config->GetSystemMeasurements() == SI) ? " m^2" : " ft^2";
-  const bool D3 = (nDim == 3);
+  const string l = (config->GetSystemMeasurements() == SI) ? " m" : " ft";
+  const string a = (config->GetSystemMeasurements() == SI) ? " m^2" : " ft^2";
+  const bool d3 = (nDim == 3);
 
   if (config->GetRefArea() == 0.0) {
-    if (D3)
-      config->SetRefArea(TotalPositiveZArea);
+    if (d3)
+      config->SetRefArea(totalPositiveZArea);
     else
-      config->SetRefArea(TotalPositiveYArea);
+      config->SetRefArea(totalPositiveYArea);
 
     if (rank == MASTER_NODE) {
-      if (D3)
-        cout << "Reference area = " << TotalPositiveZArea << A << ".\n";
+      if (d3)
+        cout << "Reference area = " << totalPositiveZArea << a << ".\n";
       else
-        cout << "Reference length = " << TotalPositiveYArea << L << ".\n";
+        cout << "Reference length = " << totalPositiveYArea << l << ".\n";
     }
   }
 
   /*--- Set a semi-span value if no value is provided ---*/
 
   if (config->GetSemiSpan() == 0.0) {
-    if (D3)
-      config->SetSemiSpan(fabs(TotalMaxCoordY));
+    if (d3)
+      config->SetSemiSpan(fabs(totalMaxCoordY));
     else
       config->SetSemiSpan(1.0);
 
-    if (D3 && (rank == MASTER_NODE)) {
-      cout << "Semi-span length = " << TotalMaxCoordY << L << ".\n";
+    if (d3 && (rank == MASTER_NODE)) {
+      cout << "Semi-span length = " << totalMaxCoordY << l << ".\n";
     }
   }
 
   if (rank == MASTER_NODE) {
     if (fea)
-      cout << "Surface area = " << TotalWettedArea;
+      cout << "Surface area = " << totalWettedArea;
     else
-      cout << "Wetted area = " << TotalWettedArea;
-    if (D3 || axisymmetric)
-      cout << A << ".\n";
+      cout << "Wetted area = " << totalWettedArea;
+    if (d3 || axisymmetric)
+      cout << a << ".\n";
     else
-      cout << L << ".\n";
+      cout << l << ".\n";
 
-    cout << "Area projection in the x-plane = " << TotalPositiveXArea << (D3 ? A : L);
-    cout << ", y-plane = " << TotalPositiveYArea << (D3 ? A : L);
-    if (D3) cout << ", z-plane = " << TotalPositiveZArea << A;
+    cout << "Area projection in the x-plane = " << totalPositiveXArea << (d3 ? a : l);
+    cout << ", y-plane = " << totalPositiveYArea << (d3 ? a : l);
+    if (d3) cout << ", z-plane = " << totalPositiveZArea << a;
     cout << ".\n";
 
-    cout << "Max. coordinate in the x-direction = " << TotalMaxCoordX << L;
-    cout << ", y-direction = " << TotalMaxCoordY << L;
-    if (D3) cout << ", z-direction = " << TotalMaxCoordZ << L;
+    cout << "Max. coordinate in the x-direction = " << totalMaxCoordX << l;
+    cout << ", y-direction = " << totalMaxCoordY << l;
+    if (d3) cout << ", z-direction = " << totalMaxCoordZ << l;
     cout << ".\n";
 
-    cout << "Min. coordinate in the x-direction = " << TotalMinCoordX << L;
-    cout << ", y-direction = " << TotalMinCoordY << L;
-    if (D3) cout << ", z-direction = " << TotalMinCoordZ << L;
+    cout << "Min. coordinate in the x-direction = " << totalMinCoordX << l;
+    cout << ", y-direction = " << totalMinCoordY << l;
+    if (d3) cout << ", z-direction = " << totalMinCoordZ << l;
     cout << "." << endl;
   }
 }
 
-void CPhysicalGeometry::SetPoint_Connectivity() {
+void CPhysicalGeometry::SetPointConnectivity() {
   vector<vector<unsigned long> > points(nPoint);
 
   SU2_OMP_PARALLEL {
-    unsigned short Node_Neighbor, iNode, iNeighbor;
-    unsigned long jElem, Point_Neighbor, iPoint, iElem;
+    unsigned short nodeNeighbor, iNode, iNeighbor;
+    unsigned long jElem, pointNeighbor, iPoint, iElem;
 
     /*--- Loop over all the elements ---*/
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
@@ -4463,13 +4459,13 @@ void CPhysicalGeometry::SetPoint_Connectivity() {
 
           /*--- Localize the local index of the neighbor of iPoint in the element ---*/
 
-          for (iNeighbor = 0; iNeighbor < elem[jElem]->GetnNeighbor_Nodes(iNode); iNeighbor++) {
-            Node_Neighbor = elem[jElem]->GetNeighbor_Nodes(iNode, iNeighbor);
-            Point_Neighbor = elem[jElem]->GetNode(Node_Neighbor);
+          for (iNeighbor = 0; iNeighbor < elem[jElem]->GetnNeighborNodes(iNode); iNeighbor++) {
+            nodeNeighbor = elem[jElem]->GetNeighborNodes(iNode, iNeighbor);
+            pointNeighbor = elem[jElem]->GetNode(nodeNeighbor);
 
             /*--- Store the point into the point, if it is new ---*/
-            auto End = points[iPoint].end();
-            if (find(points[iPoint].begin(), End, Point_Neighbor) == End) points[iPoint].push_back(Point_Neighbor);
+            auto end = points[iPoint].end();
+            if (find(points[iPoint].begin(), end, pointNeighbor) == end) points[iPoint].push_back(pointNeighbor);
           }
         }
       }
@@ -4491,41 +4487,41 @@ void CPhysicalGeometry::SetPoint_Connectivity() {
   END_SU2_OMP_PARALLEL
 }
 
-void CPhysicalGeometry::SetRCM_Ordering(CConfig* config) {
+void CPhysicalGeometry::SetRCMOrdering(CConfig* config) {
   /*--- The result is the RCM ordering, during the process it is also used as
    * the queue of new points considered by the algorithm. This is possible
    * because points move from the front of the queue to the back of the result,
    * which is equivalent to incrementing an integer marking the end of the
    * result and the start of the queue. ---*/
-  vector<char> InQueue(nPoint, false);
-  vector<unsigned long> Result;
-  Result.reserve(nPoint);
-  unsigned long QueueStart = 0;
+  vector<char> inQueue(nPoint, false);
+  vector<unsigned long> result;
+  result.reserve(nPoint);
+  unsigned long queueStart = 0;
 
   /*--- Exclude halo nodes from the ordering process. ---*/
   for (auto iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
-    InQueue[iPoint] = true;
+    inQueue[iPoint] = true;
   }
 
-  const auto numSeeds = std::max<unsigned short>(1, config->GetRCM_NumSeeds());
+  const auto numSeeds = std::max<unsigned short>(1, config->GetRCMNumSeeds());
   constexpr auto unreached = std::numeric_limits<unsigned long>::max();
   vector<unsigned long> dist;
   if (numSeeds > 1) dist.assign(nPoint, unreached);
   vector<unsigned long> component, bfsQueue;
 
   /*--- Repeat as many times as necessary to handle disconnected graphs. ---*/
-  while (Result.size() < nPointDomain) {
+  while (result.size() < nPointDomain) {
     /*--- Select the node with the lowest degree in the grid as the first seed. ---*/
-    auto AddPoint = nPoint;
-    auto MinDegree = std::numeric_limits<unsigned short>::max();
+    auto addPoint = nPoint;
+    auto minDegree = std::numeric_limits<unsigned short>::max();
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-      auto Degree = nodes->GetnPoint(iPoint);
-      if (!InQueue[iPoint] && Degree < MinDegree) {
-        MinDegree = Degree;
-        AddPoint = iPoint;
+      auto degree = nodes->GetnPoint(iPoint);
+      if (!inQueue[iPoint] && degree < minDegree) {
+        minDegree = degree;
+        addPoint = iPoint;
       }
     }
-    if (AddPoint == nPoint) {
+    if (addPoint == nPoint) {
       SU2_MPI::Error("RCM ordering failed", CURRENT_FUNCTION);
     }
 
@@ -4539,7 +4535,7 @@ void CPhysicalGeometry::SetRCM_Ordering(CConfig* config) {
      * seed does a full BFS of the component, each later seed only relaxes the points it is
      * strictly closer to than all previous seeds, keeping the total work close to a single
      * BFS instead of one BFS per seed. ---*/
-    vector<unsigned long> Seeds(1, AddPoint);
+    vector<unsigned long> seeds(1, addPoint);
     if (numSeeds > 1) {
       auto relaxFrom = [&](unsigned long seed) {
         dist[seed] = 0;
@@ -4549,68 +4545,68 @@ void CPhysicalGeometry::SetRCM_Ordering(CConfig* config) {
           const auto iPoint = bfsQueue[iBfs];
           for (auto iNode = 0u; iNode < nodes->GetnPoint(iPoint); iNode++) {
             const auto jPoint = nodes->GetPoint(iPoint, iNode);
-            if (!InQueue[jPoint] && dist[iPoint] + 1 < dist[jPoint]) {
+            if (!inQueue[jPoint] && dist[iPoint] + 1 < dist[jPoint]) {
               dist[jPoint] = dist[iPoint] + 1;
               bfsQueue.push_back(jPoint);
             }
           }
         }
       };
-      relaxFrom(AddPoint);
+      relaxFrom(addPoint);
       /*--- The first BFS reaches exactly the connected component of the seed. ---*/
       component = bfsQueue;
       for (auto iSeed = 1u; iSeed < numSeeds; ++iSeed) {
-        auto farthest = AddPoint;
+        auto farthest = addPoint;
         for (const auto iPoint : component)
           if (dist[iPoint] > dist[farthest]) farthest = iPoint;
         /*--- The component is already fully covered by the existing seeds. ---*/
         if (dist[farthest] == 0) break;
-        Seeds.push_back(farthest);
+        seeds.push_back(farthest);
         relaxFrom(farthest);
       }
     }
 
     /*--- Seed the queue with all selected fronts. ---*/
-    for (auto seed : Seeds) {
-      Result.push_back(seed);
-      InQueue[seed] = true;
+    for (auto seed : seeds) {
+      result.push_back(seed);
+      inQueue[seed] = true;
     }
 
     /*--- Loop until reorganizing all nodes connected to the seeds. This will
      * also terminate early once the ordering + queue include all points. ---*/
-    while (QueueStart < Result.size() && Result.size() < nPointDomain) {
+    while (queueStart < result.size() && result.size() < nPointDomain) {
       /*--- Move the start of the queue, equivalent to taking from the front of
        * the queue and inserting at the end of the result. ---*/
-      AddPoint = Result[QueueStart];
-      ++QueueStart;
+      addPoint = result[queueStart];
+      ++queueStart;
 
       /*--- Add all adjacent nodes to the queue in increasing order of their
        degree, checking if the element is already in the queue. ---*/
-      auto currEnd = Result.end();
-      for (auto iNode = 0u; iNode < nodes->GetnPoint(AddPoint); iNode++) {
-        const auto AdjPoint = nodes->GetPoint(AddPoint, iNode);
-        if (!InQueue[AdjPoint]) {
-          Result.push_back(AdjPoint);
-          InQueue[AdjPoint] = true;
+      auto currEnd = result.end();
+      for (auto iNode = 0u; iNode < nodes->GetnPoint(addPoint); iNode++) {
+        const auto adjPoint = nodes->GetPoint(addPoint, iNode);
+        if (!inQueue[adjPoint]) {
+          result.push_back(adjPoint);
+          inQueue[adjPoint] = true;
         }
       }
 
       /*--- Sort the new points based on the number of neighbors (degree). ---*/
-      stable_sort(currEnd, Result.end(), [&](unsigned long iPoint, unsigned long jPoint) {
+      stable_sort(currEnd, result.end(), [&](unsigned long iPoint, unsigned long jPoint) {
         return nodes->GetnPoint(iPoint) < nodes->GetnPoint(jPoint);
       });
     }
   }
-  reverse(Result.begin(), Result.end());
+  reverse(result.begin(), result.end());
 
   /*--- Check that all the points have been added ---*/
-  for (const auto status : InQueue) {
+  for (const auto status : inQueue) {
     if (!status) SU2_MPI::Error("RCM ordering failed", CURRENT_FUNCTION);
   }
 
   /*--- Add the MPI points ---*/
   for (auto iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
-    Result.push_back(iPoint);
+    result.push_back(iPoint);
   }
 
   /*--- Reset old data structures ---*/
@@ -4629,128 +4625,128 @@ void CPhysicalGeometry::SetRCM_Ordering(CConfig* config) {
 
   /*--- Set the new coordinates ---*/
 
-  su2activematrix AuxCoord(nPoint, nDim);
-  vector<unsigned long> AuxGlobalIndex(nPoint);
+  su2activematrix auxCoord(nPoint, nDim);
+  vector<unsigned long> auxGlobalIndex(nPoint);
 
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    AuxGlobalIndex[iPoint] = nodes->GetGlobalIndex(iPoint);
+    auxGlobalIndex[iPoint] = nodes->GetGlobalIndex(iPoint);
     for (auto iDim = 0u; iDim < nDim; iDim++) {
-      AuxCoord(iPoint, iDim) = nodes->GetCoord(iPoint, iDim);
+      auxCoord(iPoint, iDim) = nodes->GetCoord(iPoint, iDim);
     }
   }
 
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    nodes->SetGlobalIndex(iPoint, AuxGlobalIndex[Result[iPoint]]);
-    nodes->SetCoord(iPoint, AuxCoord[Result[iPoint]]);
+    nodes->SetGlobalIndex(iPoint, auxGlobalIndex[result[iPoint]]);
+    nodes->SetCoord(iPoint, auxCoord[result[iPoint]]);
   }
 
   /*--- Set the new conectivities ---*/
 
-  auto& InvResult = AuxGlobalIndex;  // alias to re-use storage
+  auto& invResult = auxGlobalIndex;  // alias to re-use storage
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    InvResult[Result[iPoint]] = iPoint;
+    invResult[result[iPoint]] = iPoint;
   }
 
   for (auto iElem = 0ul; iElem < nElem; iElem++) {
     for (auto iNode = 0u; iNode < elem[iElem]->GetnNodes(); iNode++) {
       auto iPoint = elem[iElem]->GetNode(iNode);
-      elem[iElem]->SetNode(iNode, InvResult[iPoint]);
+      elem[iElem]->SetNode(iNode, invResult[iPoint]);
     }
   }
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
-    for (auto iElem = 0ul; iElem < nElem_Bound[iMarker]; iElem++) {
-      if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE && config->GetMarker_All_SendRecv(iMarker) < 0) {
+    for (auto iElem = 0ul; iElem < nElemBound[iMarker]; iElem++) {
+      if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE && config->GetMarkerAllSendRecv(iMarker) < 0) {
         nodes->SetDomain(bound[iMarker][iElem]->GetNode(0), false);
       }
 
       for (auto iNode = 0u; iNode < bound[iMarker][iElem]->GetnNodes(); iNode++) {
         auto iPoint = bound[iMarker][iElem]->GetNode(iNode);
-        bound[iMarker][iElem]->SetNode(iNode, InvResult[iPoint]);
-        nodes->SetBoundary(InvResult[iPoint], nMarker);
-        if (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE &&
-            config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY &&
-            config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY &&
-            config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY)
-          nodes->SetPhysicalBoundary(InvResult[iPoint], true);
+        bound[iMarker][iElem]->SetNode(iNode, invResult[iPoint]);
+        nodes->SetBoundary(invResult[iPoint], nMarker);
+        if (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE &&
+            config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY &&
+            config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY &&
+            config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)
+          nodes->SetPhysicalBoundary(invResult[iPoint], true);
 
-        if (config->GetSolid_Wall(iMarker)) nodes->SetSolidBoundary(InvResult[iPoint], true);
+        if (config->GetSolidWall(iMarker)) nodes->SetSolidBoundary(invResult[iPoint], true);
 
-        if (config->GetViscous_Wall(iMarker)) nodes->SetViscousBoundary(InvResult[iPoint], true);
+        if (config->GetViscousWall(iMarker)) nodes->SetViscousBoundary(invResult[iPoint], true);
 
-        if (config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY)
-          nodes->SetPeriodicBoundary(InvResult[iPoint], true);
+        if (config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY)
+          nodes->SetPeriodicBoundary(invResult[iPoint], true);
       }
     }
   }
 }
 
-void CPhysicalGeometry::SetElement_Connectivity() {
-  unsigned short first_elem_face, second_elem_face, iFace, iNode, jElem;
-  unsigned long face_point, Test_Elem, iElem;
+void CPhysicalGeometry::SetElementConnectivity() {
+  unsigned short firstElemFace, secondElemFace, iFace, iNode, jElem;
+  unsigned long facePoint, testElem, iElem;
 
   /*--- Loop over all the elements, faces and nodes ---*/
 
   for (iElem = 0; iElem < nElem; iElem++)
     for (iFace = 0; iFace < elem[iElem]->GetnFaces(); iFace++)
       for (iNode = 0; iNode < elem[iElem]->GetnNodesFace(iFace); iNode++) {
-        face_point = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, iNode));
+        facePoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, iNode));
 
         /*--- Loop over all elements sharing the face point ---*/
 
-        for (jElem = 0; jElem < nodes->GetnElem(face_point); jElem++) {
-          Test_Elem = nodes->GetElem(face_point, jElem);
+        for (jElem = 0; jElem < nodes->GetnElem(facePoint); jElem++) {
+          testElem = nodes->GetElem(facePoint, jElem);
 
           /*--- If it is a new element in this face ---*/
 
-          if ((elem[iElem]->GetNeighbor_Elements(iFace) == -1) && (iElem < Test_Elem) &&
-              FindFace(iElem, Test_Elem, first_elem_face, second_elem_face)) {
+          if ((elem[iElem]->GetNeighborElements(iFace) == -1) && (iElem < testElem) &&
+              FindFace(iElem, testElem, firstElemFace, secondElemFace)) {
             /*--- Localize which faces are sharing both elements ---*/
 
-            elem[iElem]->SetNeighbor_Elements(Test_Elem, first_elem_face);
+            elem[iElem]->SetNeighborElements(testElem, firstElemFace);
 
             /*--- Store the element for both elements ---*/
 
-            elem[Test_Elem]->SetNeighbor_Elements(iElem, second_elem_face);
+            elem[testElem]->SetNeighborElements(iElem, secondElemFace);
           }
         }
       }
 }
 
 void CPhysicalGeometry::SetBoundVolume() {
-  unsigned short cont, iMarker, iElem, iNode_Domain, iNode_Surface;
-  unsigned long Point_Domain, Point_Surface, Point, iElem_Surface, iElem_Domain;
-  bool CheckVol;
+  unsigned short cont, iMarker, iElem, iNodeDomain, iNodeSurface;
+  unsigned long pointDomain, pointSurface, point, iElemSurface, iElemDomain;
+  bool checkVol;
 
   for (iMarker = 0; iMarker < nMarker; iMarker++)
-    for (iElem_Surface = 0; iElem_Surface < nElem_Bound[iMarker]; iElem_Surface++) {
+    for (iElemSurface = 0; iElemSurface < nElemBound[iMarker]; iElemSurface++) {
       /*--- Choose and arbitrary point from the surface --*/
-      Point = bound[iMarker][iElem_Surface]->GetNode(0);
-      CheckVol = false;
+      point = bound[iMarker][iElemSurface]->GetNode(0);
+      checkVol = false;
 
-      for (iElem = 0; iElem < nodes->GetnElem(Point); iElem++) {
+      for (iElem = 0; iElem < nodes->GetnElem(point); iElem++) {
         /*--- Look for elements surrounding that point --*/
         cont = 0;
-        iElem_Domain = nodes->GetElem(Point, iElem);
-        for (iNode_Domain = 0; iNode_Domain < elem[iElem_Domain]->GetnNodes(); iNode_Domain++) {
-          Point_Domain = elem[iElem_Domain]->GetNode(iNode_Domain);
-          for (iNode_Surface = 0; iNode_Surface < bound[iMarker][iElem_Surface]->GetnNodes(); iNode_Surface++) {
-            Point_Surface = bound[iMarker][iElem_Surface]->GetNode(iNode_Surface);
-            if (Point_Surface == Point_Domain) cont++;
-            if (cont == bound[iMarker][iElem_Surface]->GetnNodes()) break;
+        iElemDomain = nodes->GetElem(point, iElem);
+        for (iNodeDomain = 0; iNodeDomain < elem[iElemDomain]->GetnNodes(); iNodeDomain++) {
+          pointDomain = elem[iElemDomain]->GetNode(iNodeDomain);
+          for (iNodeSurface = 0; iNodeSurface < bound[iMarker][iElemSurface]->GetnNodes(); iNodeSurface++) {
+            pointSurface = bound[iMarker][iElemSurface]->GetNode(iNodeSurface);
+            if (pointSurface == pointDomain) cont++;
+            if (cont == bound[iMarker][iElemSurface]->GetnNodes()) break;
           }
-          if (cont == bound[iMarker][iElem_Surface]->GetnNodes()) break;
+          if (cont == bound[iMarker][iElemSurface]->GetnNodes()) break;
         }
 
-        if (cont == bound[iMarker][iElem_Surface]->GetnNodes()) {
-          bound[iMarker][iElem_Surface]->SetDomainElement(iElem_Domain);
-          CheckVol = true;
+        if (cont == bound[iMarker][iElemSurface]->GetnNodes()) {
+          bound[iMarker][iElemSurface]->SetDomainElement(iElemDomain);
+          checkVol = true;
           break;
         }
       }
-      if (!CheckVol) {
+      if (!checkVol) {
         char buf[100];
-        SPRINTF(buf, "The surface element (%u, %lu) doesn't have an associated volume element", iMarker, iElem_Surface);
+        SPRINTF(buf, "The surface element (%u, %lu) doesn't have an associated volume element", iMarker, iElemSurface);
         SU2_MPI::Error(buf, CURRENT_FUNCTION);
       }
     }
@@ -4772,13 +4768,13 @@ void CPhysicalGeometry::SetVertex(const CConfig* config) {
     /*--- Initialize the number of Bound Vertex for each Marker ---*/
 
     nVertex[iMarker] = 0;
-    for (iElem = 0; iElem < nElem_Bound[iMarker]; iElem++)
+    for (iElem = 0; iElem < nElemBound[iMarker]; iElem++)
       for (iNode = 0; iNode < bound[iMarker][iElem]->GetnNodes(); iNode++) {
         iPoint = bound[iMarker][iElem]->GetNode(iNode);
 
         /*--- Set the vertex in the node information ---*/
 
-        if ((nodes->GetVertex(iPoint, iMarker) == -1) || (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE)) {
+        if ((nodes->GetVertex(iPoint, iMarker) == -1) || (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE)) {
           nodes->SetVertex(iPoint, nVertex[iMarker], iMarker);
           nVertex[iMarker]++;
         }
@@ -4800,18 +4796,18 @@ void CPhysicalGeometry::SetVertex(const CConfig* config) {
 
     /*--- Initialize the number of Bound Vertex for each Marker ---*/
 
-    for (iElem = 0; iElem < nElem_Bound[iMarker]; iElem++)
+    for (iElem = 0; iElem < nElemBound[iMarker]; iElem++)
       for (iNode = 0; iNode < bound[iMarker][iElem]->GetnNodes(); iNode++) {
         iPoint = bound[iMarker][iElem]->GetNode(iNode);
 
         /*--- Set the vertex in the node information ---*/
 
-        if ((nodes->GetVertex(iPoint, iMarker) == -1) || (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE)) {
+        if ((nodes->GetVertex(iPoint, iMarker) == -1) || (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE)) {
           iVertex = nVertex[iMarker];
           vertex[iMarker][iVertex] = new CVertex(iPoint, nDim);
 
-          if (config->GetMarker_All_KindBC(iMarker) == SEND_RECEIVE) {
-            vertex[iMarker][iVertex]->SetRotation_Type(bound[iMarker][iElem]->GetRotation_Type());
+          if (config->GetMarkerAllKindBC(iMarker) == SEND_RECEIVE) {
+            vertex[iMarker][iVertex]->SetRotationType(bound[iMarker][iElem]->GetRotationType());
           }
           nodes->SetVertex(iPoint, nVertex[iMarker], iMarker);
           nVertex[iMarker]++;
@@ -4820,53 +4816,52 @@ void CPhysicalGeometry::SetVertex(const CConfig* config) {
   }
 }
 
-void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, unsigned short marker_flag,
-                                     bool allocate) {
+void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short iZone, unsigned short markerFlag, bool allocate) {
   unsigned short iMarker, jMarker, iMarkerTP, iSpan, jSpan;
   unsigned long iPoint, iVertex;
   long jVertex;
-  int nSpan, nSpan_loc;
+  int nSpan, nSpanLoc;
   su2double *coord, *valueSpan, min, max, radius, delta;
-  short PeriodicBoundary;
-  unsigned short SpanWise_Kind = config->GetKind_SpanWise();
+  short periodicBoundary;
+  unsigned short spanWiseKind = config->GetKindSpanWise();
 
   unsigned short iSize;
-  int nSpan_max;
-  su2double MyMin, MyMax;
+  int nSpanMax;
+  su2double myMin, myMax;
 
   nSpan = 0;
-  nSpan_loc = 0;
+  nSpanLoc = 0;
   if (nDim == 2) {
-    nSpanWiseSections[marker_flag - 1] = 1;
+    nSpanWiseSections[markerFlag - 1] = 1;
     // TODO (turbo) make it more general
-    if (marker_flag == OUTFLOW) config->SetnSpanWiseSections(1);
+    if (markerFlag == OUTFLOW) config->SetnSpanWiseSections(1);
 
     /*---Initialize the vector of span-wise values that will be ordered ---*/
-    SpanWiseValue[marker_flag - 1] = new su2double[1];
+    spanWiseValue[markerFlag - 1] = new su2double[1];
     for (iSpan = 0; iSpan < 1; iSpan++) {
-      SpanWiseValue[marker_flag - 1][iSpan] = 0;
+      spanWiseValue[markerFlag - 1][iSpan] = 0;
     }
   } else {
-    if (SpanWise_Kind == AUTOMATIC) {
+    if (spanWiseKind == AUTOMATIC) {
       /*--- loop to find inflow of outflow marker---*/
       for (iMarker = 0; iMarker < nMarker; iMarker++) {
-        for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-          if (config->GetMarker_All_Turbomachinery(iMarker) != iMarkerTP) continue;
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) != marker_flag) continue;
+        for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+          if (config->GetMarkerAllTurbomachinery(iMarker) != iMarkerTP) continue;
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) != markerFlag) continue;
 
           /*--- loop to find the vertex that ar both of inflow or outflow marker and on the periodic
            * in order to count the number of Span ---*/
           for (jMarker = 0; jMarker < nMarker; jMarker++) {
-            if (config->GetMarker_All_KindBC(jMarker) != PERIODIC_BOUNDARY) continue;
+            if (config->GetMarkerAllKindBC(jMarker) != PERIODIC_BOUNDARY) continue;
 
             for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
               iPoint = vertex[iMarker][iVertex]->GetNode();
               if (!nodes->GetDomain(iPoint)) continue;
 
-              PeriodicBoundary = config->GetMarker_All_PerBound(jMarker);
+              periodicBoundary = config->GetMarkerAllPerBound(jMarker);
               jVertex = nodes->GetVertex(iPoint, jMarker);
 
-              if ((jVertex != -1) && (PeriodicBoundary == (val_iZone + 1))) {
+              if ((jVertex != -1) && (periodicBoundary == (iZone + 1))) {
                 nSpan++;
               }
             }
@@ -4875,12 +4870,12 @@ void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, 
       }
 
       /*--- storing the local number of span---*/
-      nSpan_loc = nSpan;
-      SU2_MPI::Allreduce(&nSpan_loc, &nSpan, 1, MPI_INT, MPI_SUM, SU2_MPI::GetComm());
-      SU2_MPI::Allreduce(&nSpan_loc, &nSpan_max, 1, MPI_INT, MPI_MAX, SU2_MPI::GetComm());
+      nSpanLoc = nSpan;
+      SU2_MPI::Allreduce(&nSpanLoc, &nSpan, 1, MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&nSpanLoc, &nSpanMax, 1, MPI_INT, MPI_MAX, SU2_MPI::GetComm());
 
       /*--- initialize the vector that will contain the disordered values span-wise ---*/
-      nSpanWiseSections[marker_flag - 1] = nSpan;
+      nSpanWiseSections[markerFlag - 1] = nSpan;
       valueSpan = new su2double[nSpan];
 
       for (iSpan = 0; iSpan < nSpan; iSpan++) {
@@ -4888,51 +4883,51 @@ void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, 
       }
 
       /*--- store the local span-wise value for each processor ---*/
-      nSpan_loc = 0;
+      nSpanLoc = 0;
       for (iMarker = 0; iMarker < nMarker; iMarker++) {
-        for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-          if (config->GetMarker_All_Turbomachinery(iMarker) != iMarkerTP) continue;
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) != marker_flag) continue;
+        for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+          if (config->GetMarkerAllTurbomachinery(iMarker) != iMarkerTP) continue;
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) != markerFlag) continue;
 
           for (jMarker = 0; jMarker < nMarker; jMarker++) {
-            if (config->GetMarker_All_KindBC(jMarker) != PERIODIC_BOUNDARY) continue;
+            if (config->GetMarkerAllKindBC(jMarker) != PERIODIC_BOUNDARY) continue;
 
             for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
               iPoint = vertex[iMarker][iVertex]->GetNode();
               if (!nodes->GetDomain(iPoint)) continue;
 
-              PeriodicBoundary = config->GetMarker_All_PerBound(jMarker);
+              periodicBoundary = config->GetMarkerAllPerBound(jMarker);
               jVertex = nodes->GetVertex(iPoint, jMarker);
 
-              if ((jVertex != -1) && (PeriodicBoundary == (val_iZone + 1))) {
+              if ((jVertex != -1) && (periodicBoundary == (iZone + 1))) {
                 coord = nodes->GetCoord(iPoint);
                 radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                switch (config->GetKind_TurboMachinery(val_iZone)) {
-                  case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                    valueSpan[nSpan_loc] = coord[2];
+                switch (config->GetKindTurboMachinery(iZone)) {
+                  case TurbomachineryType::CENTRIFUGAL:
+                    valueSpan[nSpanLoc] = coord[2];
                     break;
-                  case TURBOMACHINERY_TYPE::CENTRIPETAL:
-                    valueSpan[nSpan_loc] = coord[2];
+                  case TurbomachineryType::CENTRIPETAL:
+                    valueSpan[nSpanLoc] = coord[2];
                     break;
-                  case TURBOMACHINERY_TYPE::AXIAL:
-                    valueSpan[nSpan_loc] = radius;
+                  case TurbomachineryType::AXIAL:
+                    valueSpan[nSpanLoc] = radius;
                     break;
-                  case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                    if (marker_flag == OUTFLOW) {
-                      valueSpan[nSpan_loc] = radius;
+                  case TurbomachineryType::CENTRIPETAL_AXIAL:
+                    if (markerFlag == OUTFLOW) {
+                      valueSpan[nSpanLoc] = radius;
                     } else {
-                      valueSpan[nSpan_loc] = coord[2];
+                      valueSpan[nSpanLoc] = coord[2];
                     }
                     break;
-                  case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                    if (marker_flag == INFLOW) {
-                      valueSpan[nSpan_loc] = radius;
+                  case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                    if (markerFlag == INFLOW) {
+                      valueSpan[nSpanLoc] = radius;
                     } else {
-                      valueSpan[nSpan_loc] = coord[2];
+                      valueSpan[nSpanLoc] = coord[2];
                     }
                     break;
                 }
-                nSpan_loc++;
+                nSpanLoc++;
               }
             }
           }
@@ -4941,76 +4936,76 @@ void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, 
 
       /*--- Gather the span-wise values on all the processor ---*/
 
-      vector<su2double> MyTotValueSpan(nSpan_max * size, -1001.0);
-      vector<su2double> MyValueSpan(nSpan_max, -1001.0);
-      vector<int> My_nSpan_loc(size);
+      vector<su2double> myTotValueSpan(nSpanMax * size, -1001.0);
+      vector<su2double> myValueSpan(nSpanMax, -1001.0);
+      vector<int> myNSpanLoc(size);
 
-      for (iSpan = 0; iSpan < nSpan_loc; iSpan++) {
-        MyValueSpan[iSpan] = valueSpan[iSpan];
+      for (iSpan = 0; iSpan < nSpanLoc; iSpan++) {
+        myValueSpan[iSpan] = valueSpan[iSpan];
       }
 
-      SU2_MPI::Allgather(MyValueSpan.data(), nSpan_max, MPI_DOUBLE, MyTotValueSpan.data(), nSpan_max, MPI_DOUBLE,
+      SU2_MPI::Allgather(myValueSpan.data(), nSpanMax, MPI_DOUBLE, myTotValueSpan.data(), nSpanMax, MPI_DOUBLE,
                          SU2_MPI::GetComm());
-      SU2_MPI::Allgather(&nSpan_loc, 1, MPI_INT, My_nSpan_loc.data(), 1, MPI_INT, SU2_MPI::GetComm());
+      SU2_MPI::Allgather(&nSpanLoc, 1, MPI_INT, myNSpanLoc.data(), 1, MPI_INT, SU2_MPI::GetComm());
 
       jSpan = 0;
       for (iSize = 0; iSize < size; iSize++) {
-        for (iSpan = 0; iSpan < My_nSpan_loc[iSize]; iSpan++) {
-          valueSpan[jSpan] = MyTotValueSpan[iSize * nSpan_max + iSpan];
+        for (iSpan = 0; iSpan < myNSpanLoc[iSize]; iSpan++) {
+          valueSpan[jSpan] = myTotValueSpan[iSize * nSpanMax + iSpan];
           jSpan++;
         }
       }
       if (jSpan != nSpan) SU2_MPI::Error("Panic!", CURRENT_FUNCTION);
 
       /*--- Terrible stuff to do but so is this entire bloody function goodness me... ---*/
-      SpanWiseValue[marker_flag - 1] = valueSpan;
+      spanWiseValue[markerFlag - 1] = valueSpan;
 
-      sort(SpanWiseValue[marker_flag - 1], SpanWiseValue[marker_flag - 1] + nSpan);
+      sort(spanWiseValue[markerFlag - 1], spanWiseValue[markerFlag - 1] + nSpan);
 
       /*--- Find the minimum value among the span-wise values  ---*/
-      min = SpanWiseValue[marker_flag - 1][0];
+      min = spanWiseValue[markerFlag - 1][0];
     }
     /*--- Compute equispaced Span-wise sections using number of section specified by the User---*/
     else {
       /*--- Initialize number of span---*/
-      nSpanWiseSections[marker_flag - 1] = config->Get_nSpanWiseSections_User();
-      SpanWiseValue[marker_flag - 1] = new su2double[config->Get_nSpanWiseSections_User()];
-      for (iSpan = 0; iSpan < config->Get_nSpanWiseSections_User(); iSpan++) {
-        SpanWiseValue[marker_flag - 1][iSpan] = 0;
+      nSpanWiseSections[markerFlag - 1] = config->GetNSpanWiseSectionsUser();
+      spanWiseValue[markerFlag - 1] = new su2double[config->GetNSpanWiseSectionsUser()];
+      for (iSpan = 0; iSpan < config->GetNSpanWiseSectionsUser(); iSpan++) {
+        spanWiseValue[markerFlag - 1][iSpan] = 0;
       }
       /*--- Compute maximum and minimum value span-wise---*/
       min = 1E+07;
       max = -1E+07;
       for (iMarker = 0; iMarker < nMarker; iMarker++) {
-        for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-          if (config->GetMarker_All_Turbomachinery(iMarker) != iMarkerTP) continue;
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) != marker_flag) continue;
+        for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+          if (config->GetMarkerAllTurbomachinery(iMarker) != iMarkerTP) continue;
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) != markerFlag) continue;
 
           for (jMarker = 0; jMarker < nMarker; jMarker++) {
-            if (config->GetMarker_All_KindBC(jMarker) != PERIODIC_BOUNDARY) continue;
+            if (config->GetMarkerAllKindBC(jMarker) != PERIODIC_BOUNDARY) continue;
 
             for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
               iPoint = vertex[iMarker][iVertex]->GetNode();
               if (!nodes->GetDomain(iPoint)) continue;
 
-              PeriodicBoundary = config->GetMarker_All_PerBound(jMarker);
+              periodicBoundary = config->GetMarkerAllPerBound(jMarker);
               jVertex = nodes->GetVertex(iPoint, jMarker);
 
-              if ((jVertex != -1) && (PeriodicBoundary == (val_iZone + 1))) {
+              if ((jVertex != -1) && (periodicBoundary == (iZone + 1))) {
                 coord = nodes->GetCoord(iPoint);
                 radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                switch (config->GetKind_TurboMachinery(val_iZone)) {
-                  case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                  case TURBOMACHINERY_TYPE::CENTRIPETAL:
+                switch (config->GetKindTurboMachinery(iZone)) {
+                  case TurbomachineryType::CENTRIFUGAL:
+                  case TurbomachineryType::CENTRIPETAL:
                     if (coord[2] < min) min = coord[2];
                     if (coord[2] > max) max = coord[2];
                     break;
-                  case TURBOMACHINERY_TYPE::AXIAL:
+                  case TurbomachineryType::AXIAL:
                     if (radius < min) min = radius;
                     if (radius > max) max = radius;
                     break;
-                  case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                    if (marker_flag == OUTFLOW) {
+                  case TurbomachineryType::CENTRIPETAL_AXIAL:
+                    if (markerFlag == OUTFLOW) {
                       if (radius < min) min = radius;
                       if (radius > max) max = radius;
                     } else {
@@ -5018,8 +5013,8 @@ void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, 
                       if (coord[2] > max) max = coord[2];
                     }
                     break;
-                  case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                    if (marker_flag == INFLOW) {
+                  case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                    if (markerFlag == INFLOW) {
                       if (radius < min) min = radius;
                       if (radius > max) max = radius;
                     } else {
@@ -5034,21 +5029,21 @@ void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, 
         }
       }
       /*--- compute global minimum and maximum value on span-wise ---*/
-      MyMin = min;
+      myMin = min;
       min = 0;
-      MyMax = max;
+      myMax = max;
       max = 0;
-      SU2_MPI::Allreduce(&MyMin, &min, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-      SU2_MPI::Allreduce(&MyMax, &max, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&myMin, &min, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&myMax, &max, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 
       /*--- compute height value for each spanwise section---*/
-      delta = (max - min) / (nSpanWiseSections[marker_flag - 1] - 1);
-      for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-        SpanWiseValue[marker_flag - 1][iSpan] = min + delta * iSpan;
+      delta = (max - min) / (nSpanWiseSections[markerFlag - 1] - 1);
+      for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+        spanWiseValue[markerFlag - 1][iSpan] = min + delta * iSpan;
       }
     }
 
-    if (marker_flag == OUTFLOW) {
+    if (markerFlag == OUTFLOW) {
       if (nSpanWiseSections[INFLOW - 1] != nSpanWiseSections[OUTFLOW - 1]) {
         char buf[100];
         SPRINTF(buf, "nSpan inflow %u, nSpan outflow %u", nSpanWiseSections[INFLOW - 1],
@@ -5064,13 +5059,13 @@ void CPhysicalGeometry::ComputeNSpan(CConfig* config, unsigned short val_iZone, 
   }
 }
 
-void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone, unsigned short marker_flag,
+void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag,
                                        bool allocate) {
   unsigned long iPoint, **ordered, **disordered, **oldVertex3D, iInternalVertex;
   unsigned long nVert, nVertMax;
   unsigned short iMarker, iMarkerTP, iSpan, jSpan, iDim;
-  su2double min, minInt, max, *coord, dist, Normal2, *TurboNormal, *NormalArea, target = 0.0, **area, ***unitnormal,
-                                                                                Area = 0.0;
+  su2double min, minInt, max, *coord, dist, normal2, *turboNormal, *normalArea, target = 0.0, **area, ***unitnormal,
+                                                                                capArea = 0.0;
   bool** checkAssign;
   min = 10.0E+06;
   minInt = 10.0E+06;
@@ -5078,36 +5073,36 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
 
   su2double radius;
   long iVertex, iSpanVertex, jSpanVertex, kSpanVertex = 0;
-  int *nTotVertex_gb, *nVertexSpanHalo;
-  su2double **x_loc, **y_loc, **z_loc, **angCoord_loc, **deltaAngCoord_loc, **angPitch, **deltaAngPitch,
-      *minIntAngPitch, *minAngPitch, *maxAngPitch;
-  int** rank_loc;
+  int *nTotVertexGb, *nVertexSpanHalo;
+  su2double **xLoc, **yLoc, **zLoc, **angCoordLoc, **deltaAngCoordLoc, **angPitch, **deltaAngPitch, *minIntAngPitch,
+      *minAngPitch, *maxAngPitch;
+  int** rankLoc;
 #ifdef HAVE_MPI
   unsigned short iSize, kSize = 0, jSize;
-  su2double MyMin, MyIntMin, MyMax;
-  su2double *x_gb = nullptr, *y_gb = nullptr, *z_gb = nullptr, *angCoord_gb = nullptr, *deltaAngCoord_gb = nullptr;
-  bool* checkAssign_gb = nullptr;
-  unsigned long My_nVert;
+  su2double myMin, myIntMin, myMax;
+  su2double *xGb = nullptr, *yGb = nullptr, *zGb = nullptr, *angCoordGb = nullptr, *deltaAngCoordGb = nullptr;
+  bool* checkAssignGb = nullptr;
+  unsigned long myNVert;
 
 #endif
-  string multizone_filename;
+  string multizoneFilename;
 
-  x_loc = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  y_loc = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  z_loc = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  angCoord_loc = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  deltaAngCoord_loc = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  angPitch = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  deltaAngPitch = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  rank_loc = new int*[nSpanWiseSections[marker_flag - 1]];
-  minAngPitch = new su2double[nSpanWiseSections[marker_flag - 1]];
-  minIntAngPitch = new su2double[nSpanWiseSections[marker_flag - 1]];
-  maxAngPitch = new su2double[nSpanWiseSections[marker_flag - 1]];
+  xLoc = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  yLoc = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  zLoc = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  angCoordLoc = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  deltaAngCoordLoc = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  angPitch = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  deltaAngPitch = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  rankLoc = new int*[nSpanWiseSections[markerFlag - 1]];
+  minAngPitch = new su2double[nSpanWiseSections[markerFlag - 1]];
+  minIntAngPitch = new su2double[nSpanWiseSections[markerFlag - 1]];
+  maxAngPitch = new su2double[nSpanWiseSections[markerFlag - 1]];
 
-  nTotVertex_gb = new int[nSpanWiseSections[marker_flag - 1]];
-  nVertexSpanHalo = new int[nSpanWiseSections[marker_flag - 1]];
-  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-    nTotVertex_gb[iSpan] = -1;
+  nTotVertexGb = new int[nSpanWiseSections[markerFlag - 1]];
+  nVertexSpanHalo = new int[nSpanWiseSections[markerFlag - 1]];
+  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+    nTotVertexGb[iSpan] = -1;
     nVertexSpanHalo[iSpan] = 0;
     minAngPitch[iSpan] = 10.0E+06;
     minIntAngPitch[iSpan] = 10.0E+06;
@@ -5115,38 +5110,38 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
   }
 
   /*--- Initialize auxiliary pointers ---*/
-  TurboNormal = new su2double[3];
-  NormalArea = new su2double[3];
-  ordered = new unsigned long*[nSpanWiseSections[marker_flag - 1]];
-  disordered = new unsigned long*[nSpanWiseSections[marker_flag - 1]];
-  oldVertex3D = new unsigned long*[nSpanWiseSections[marker_flag - 1]];
-  area = new su2double*[nSpanWiseSections[marker_flag - 1]];
-  unitnormal = new su2double**[nSpanWiseSections[marker_flag - 1]];
-  checkAssign = new bool*[nSpanWiseSections[marker_flag - 1]];
+  turboNormal = new su2double[3];
+  normalArea = new su2double[3];
+  ordered = new unsigned long*[nSpanWiseSections[markerFlag - 1]];
+  disordered = new unsigned long*[nSpanWiseSections[markerFlag - 1]];
+  oldVertex3D = new unsigned long*[nSpanWiseSections[markerFlag - 1]];
+  area = new su2double*[nSpanWiseSections[markerFlag - 1]];
+  unitnormal = new su2double**[nSpanWiseSections[markerFlag - 1]];
+  checkAssign = new bool*[nSpanWiseSections[markerFlag - 1]];
 
   /*--- Initialize the new Vertex structure. The if statement ensures that these vectors are initialized
    * only once even if the routine is called more than once.---*/
 
   if (allocate) {
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-        if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
-            nSpanSectionsByMarker[iMarker] = nSpanWiseSections[marker_flag - 1];
-            nVertexSpan[iMarker] = new long[nSpanWiseSections[marker_flag - 1]];
-            turbovertex[iMarker] = new CTurboVertex**[nSpanWiseSections[marker_flag - 1]];
-            nTotVertexSpan[iMarker] = new unsigned long[nSpanWiseSections[marker_flag - 1] + 1];
-            MaxAngularCoord[iMarker] = new su2double[nSpanWiseSections[marker_flag - 1]];
-            MinAngularCoord[iMarker] = new su2double[nSpanWiseSections[marker_flag - 1]];
-            MinRelAngularCoord[iMarker] = new su2double[nSpanWiseSections[marker_flag - 1]];
-            for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+      for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+        if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
+            nSpanSectionsByMarker[iMarker] = nSpanWiseSections[markerFlag - 1];
+            nVertexSpan[iMarker] = new long[nSpanWiseSections[markerFlag - 1]];
+            turbovertex[iMarker] = new CTurboVertex**[nSpanWiseSections[markerFlag - 1]];
+            nTotVertexSpan[iMarker] = new unsigned long[nSpanWiseSections[markerFlag - 1] + 1];
+            maxAngularCoord[iMarker] = new su2double[nSpanWiseSections[markerFlag - 1]];
+            minAngularCoord[iMarker] = new su2double[nSpanWiseSections[markerFlag - 1]];
+            minRelAngularCoord[iMarker] = new su2double[nSpanWiseSections[markerFlag - 1]];
+            for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
               nVertexSpan[iMarker][iSpan] = 0;
               turbovertex[iMarker][iSpan] = nullptr;
-              MinAngularCoord[iMarker][iSpan] = 10.0E+06;
-              MaxAngularCoord[iMarker][iSpan] = -10.0E+06;
-              MinRelAngularCoord[iMarker][iSpan] = 10.0E+06;
+              minAngularCoord[iMarker][iSpan] = 10.0E+06;
+              maxAngularCoord[iMarker][iSpan] = -10.0E+06;
+              minRelAngularCoord[iMarker][iSpan] = 10.0E+06;
             }
-            for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1] + 1; iSpan++) {
+            for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1] + 1; iSpan++) {
               nTotVertexSpan[iMarker][iSpan] = 0;
             }
           }
@@ -5159,9 +5154,9 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
   //  the reordering algorithm pitch-wise assumes that X-coordinate of each boundary vertex is positive so that
   //  reordering can be based on the Y-coordinate.
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-      if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-        if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
+    for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+      if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+        if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
           /*--- compute the amount of vertexes for each span-wise section to initialize the CTurboVertex pointers and
            * auxiliary pointers  ---*/
           for (iVertex = 0; static_cast<unsigned long>(iVertex) < nVertex[iMarker]; iVertex++) {
@@ -5171,57 +5166,57 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               jSpan = std::numeric_limits<unsigned short>::max();
               coord = nodes->GetCoord(iPoint);
 
-              switch (config->GetKind_TurboMachinery(val_iZone)) {
-                case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                case TURBOMACHINERY_TYPE::CENTRIPETAL:
-                  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                    if (dist > (abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                      dist = abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]);
+              switch (config->GetKindTurboMachinery(iZone)) {
+                case TurbomachineryType::CENTRIFUGAL:
+                case TurbomachineryType::CENTRIPETAL:
+                  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                    if (dist > (abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]))) {
+                      dist = abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]);
                       jSpan = iSpan;
                     }
                   }
                   break;
-                case TURBOMACHINERY_TYPE::AXIAL:
+                case TurbomachineryType::AXIAL:
                   radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                    if (dist > (abs(radius - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                      dist = abs(radius - SpanWiseValue[marker_flag - 1][iSpan]);
+                  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                    if (dist > (abs(radius - spanWiseValue[markerFlag - 1][iSpan]))) {
+                      dist = abs(radius - spanWiseValue[markerFlag - 1][iSpan]);
                       jSpan = iSpan;
                     }
                   }
                   break;
-                case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                  if (marker_flag == OUTFLOW) {
+                case TurbomachineryType::CENTRIPETAL_AXIAL:
+                  if (markerFlag == OUTFLOW) {
                     radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(radius - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(radius - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(radius - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(radius - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
                   } else {
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
                   }
                   break;
 
-                case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                  if (marker_flag == INFLOW) {
+                case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                  if (markerFlag == INFLOW) {
                     radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(radius - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(radius - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(radius - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(radius - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
                   } else {
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
@@ -5242,7 +5237,7 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
           }
 
           /*--- initialize the CTurboVertex pointers and auxiliary pointers  ---*/
-          for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+          for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
             if (allocate) {
               turbovertex[iMarker][iSpan] = new CTurboVertex*[nVertexSpan[iMarker][iSpan]];
               for (iVertex = 0; iVertex < nVertexSpan[iMarker][iSpan]; iVertex++) {
@@ -5271,57 +5266,57 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               jSpan = std::numeric_limits<unsigned short>::max();
 
               coord = nodes->GetCoord(iPoint);
-              switch (config->GetKind_TurboMachinery(val_iZone)) {
-                case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                case TURBOMACHINERY_TYPE::CENTRIPETAL:
-                  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                    if (dist > (abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                      dist = abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]);
+              switch (config->GetKindTurboMachinery(iZone)) {
+                case TurbomachineryType::CENTRIFUGAL:
+                case TurbomachineryType::CENTRIPETAL:
+                  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                    if (dist > (abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]))) {
+                      dist = abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]);
                       jSpan = iSpan;
                     }
                   }
                   break;
-                case TURBOMACHINERY_TYPE::AXIAL:
+                case TurbomachineryType::AXIAL:
                   radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                    if (dist > (abs(radius - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                      dist = abs(radius - SpanWiseValue[marker_flag - 1][iSpan]);
+                  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                    if (dist > (abs(radius - spanWiseValue[markerFlag - 1][iSpan]))) {
+                      dist = abs(radius - spanWiseValue[markerFlag - 1][iSpan]);
                       jSpan = iSpan;
                     }
                   }
                   break;
-                case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                  if (marker_flag == OUTFLOW) {
+                case TurbomachineryType::CENTRIPETAL_AXIAL:
+                  if (markerFlag == OUTFLOW) {
                     radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(radius - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(radius - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(radius - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(radius - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
                   } else {
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
                   }
                   break;
 
-                case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                  if (marker_flag == INFLOW) {
+                case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                  if (markerFlag == INFLOW) {
                     radius = sqrt(coord[0] * coord[0] + coord[1] * coord[1]);
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(radius - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(radius - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(radius - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(radius - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
                   } else {
-                    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-                      if (dist > (abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]))) {
-                        dist = abs(coord[2] - SpanWiseValue[marker_flag - 1][iSpan]);
+                    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+                      if (dist > (abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]))) {
+                        dist = abs(coord[2] - spanWiseValue[markerFlag - 1][iSpan]);
                         jSpan = iSpan;
                       }
                     }
@@ -5334,17 +5329,17 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               jSpan = 0;
             }
             /*--- compute the face area associated with the vertex ---*/
-            vertex[iMarker][iVertex]->GetNormal(NormalArea);
-            for (iDim = 0; iDim < nDim; iDim++) NormalArea[iDim] = -NormalArea[iDim];
-            Area = GeometryToolbox::Norm(nDim, NormalArea);
+            vertex[iMarker][iVertex]->GetNormal(normalArea);
+            for (iDim = 0; iDim < nDim; iDim++) normalArea[iDim] = -normalArea[iDim];
+            capArea = GeometryToolbox::Norm(nDim, normalArea);
 
-            for (iDim = 0; iDim < nDim; iDim++) NormalArea[iDim] /= Area;
+            for (iDim = 0; iDim < nDim; iDim++) normalArea[iDim] /= capArea;
             /*--- store all the all the info into the auxiliary containers ---*/
             disordered[jSpan][nVertexSpanHalo[jSpan]] = iPoint;
             oldVertex3D[jSpan][nVertexSpanHalo[jSpan]] = iVertex;
-            area[jSpan][nVertexSpanHalo[jSpan]] = Area;
+            area[jSpan][nVertexSpanHalo[jSpan]] = capArea;
             for (iDim = 0; iDim < nDim; iDim++) {
-              unitnormal[jSpan][nVertexSpanHalo[jSpan]][iDim] = NormalArea[iDim];
+              unitnormal[jSpan][nVertexSpanHalo[jSpan]][iDim] = normalArea[iDim];
             }
             checkAssign[jSpan][nVertexSpanHalo[jSpan]] = false;
             nVertexSpanHalo[jSpan]++;
@@ -5352,7 +5347,7 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
 
           /*--- using the auxiliary container reordered the vertexes pitch-wise direction at each span ---*/
           // the reordering algorithm can be based on the Y-coordinate.
-          for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+          for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
             /*--- find the local minimum and maximum pitch-wise for each processor---*/
             min = 10E+06;
             minInt = 10E+06;
@@ -5363,12 +5358,12 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               /*--- find nodes at minimum pitch among all nodes---*/
               if (coord[1] < min) {
                 min = coord[1];
-                if (nDim == 2 && config->GetKind_TurboMachinery(val_iZone) == TURBOMACHINERY_TYPE::AXIAL) {
-                  MinAngularCoord[iMarker][iSpan] = coord[1];
+                if (nDim == 2 && config->GetKindTurboMachinery(iZone) == TurbomachineryType::AXIAL) {
+                  minAngularCoord[iMarker][iSpan] = coord[1];
                 } else {
-                  MinAngularCoord[iMarker][iSpan] = atan(coord[1] / coord[0]);
+                  minAngularCoord[iMarker][iSpan] = atan(coord[1] / coord[0]);
                 }
-                minAngPitch[iSpan] = MinAngularCoord[iMarker][iSpan];
+                minAngPitch[iSpan] = minAngularCoord[iMarker][iSpan];
                 kSpanVertex = iSpanVertex;
               }
 
@@ -5376,7 +5371,7 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               if (coord[1] < minInt) {
                 if (nodes->GetDomain(iPoint)) {
                   minInt = coord[1];
-                  if (nDim == 2 && config->GetKind_TurboMachinery(val_iZone) == TURBOMACHINERY_TYPE::AXIAL) {
+                  if (nDim == 2 && config->GetKindTurboMachinery(iZone) == TurbomachineryType::AXIAL) {
                     minIntAngPitch[iSpan] = coord[1];
                   } else {
                     minIntAngPitch[iSpan] = atan(coord[1] / coord[0]);
@@ -5388,12 +5383,12 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               if (coord[1] > max) {
                 if (nodes->GetDomain(iPoint)) {
                   max = coord[1];
-                  if (nDim == 2 && config->GetKind_TurboMachinery(val_iZone) == TURBOMACHINERY_TYPE::AXIAL) {
-                    MaxAngularCoord[iMarker][iSpan] = coord[1];
+                  if (nDim == 2 && config->GetKindTurboMachinery(iZone) == TurbomachineryType::AXIAL) {
+                    maxAngularCoord[iMarker][iSpan] = coord[1];
                   } else {
-                    MaxAngularCoord[iMarker][iSpan] = atan(coord[1] / coord[0]);
+                    maxAngularCoord[iMarker][iSpan] = atan(coord[1] / coord[0]);
                   }
-                  maxAngPitch[iSpan] = MaxAngularCoord[iMarker][iSpan];
+                  maxAngPitch[iSpan] = maxAngularCoord[iMarker][iSpan];
                 }
               }
             }
@@ -5407,7 +5402,7 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
               checkAssign[iSpan][kSpanVertex] = true;
               coord = nodes->GetCoord(ordered[iSpan][iSpanVertex]);
               target = coord[1];
-              if (nDim == 2 && config->GetKind_TurboMachinery(val_iZone) == TURBOMACHINERY_TYPE::AXIAL) {
+              if (nDim == 2 && config->GetKindTurboMachinery(iZone) == TurbomachineryType::AXIAL) {
                 angPitch[iSpan][iSpanVertex] = coord[1];
               } else {
                 angPitch[iSpan][iSpanVertex] = atan(coord[1] / coord[0]);
@@ -5427,88 +5422,88 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
                 turbovertex[iMarker][iSpan][iInternalVertex]->SetOldVertex(oldVertex3D[iSpan][kSpanVertex]);
                 turbovertex[iMarker][iSpan][iInternalVertex]->SetAngularCoord(angPitch[iSpan][iSpanVertex]);
                 turbovertex[iMarker][iSpan][iInternalVertex]->SetDeltaAngularCoord(deltaAngPitch[iSpan][iSpanVertex]);
-                switch (config->GetKind_TurboMachinery(val_iZone)) {
-                  case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                    Normal2 = 0.0;
-                    for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                    if (marker_flag == INFLOW) {
-                      TurboNormal[0] = -coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = -coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                switch (config->GetKindTurboMachinery(iZone)) {
+                  case TurbomachineryType::CENTRIFUGAL:
+                    normal2 = 0.0;
+                    for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                    if (markerFlag == INFLOW) {
+                      turboNormal[0] = -coord[0] / sqrt(normal2);
+                      turboNormal[1] = -coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     } else {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     }
                     break;
-                  case TURBOMACHINERY_TYPE::CENTRIPETAL:
-                    Normal2 = 0.0;
-                    for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                    if (marker_flag == OUTFLOW) {
-                      TurboNormal[0] = -coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = -coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                  case TurbomachineryType::CENTRIPETAL:
+                    normal2 = 0.0;
+                    for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                    if (markerFlag == OUTFLOW) {
+                      turboNormal[0] = -coord[0] / sqrt(normal2);
+                      turboNormal[1] = -coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     } else {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     }
                     break;
-                  case TURBOMACHINERY_TYPE::AXIAL:
-                    Normal2 = 0.0;
-                    for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
+                  case TurbomachineryType::AXIAL:
+                    normal2 = 0.0;
+                    for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
                     if (nDim == 3) {
-                      if (marker_flag == INFLOW) {
-                        TurboNormal[0] = coord[0] / sqrt(Normal2);
-                        TurboNormal[1] = coord[1] / sqrt(Normal2);
-                        TurboNormal[2] = 0.0;
+                      if (markerFlag == INFLOW) {
+                        turboNormal[0] = coord[0] / sqrt(normal2);
+                        turboNormal[1] = coord[1] / sqrt(normal2);
+                        turboNormal[2] = 0.0;
                       } else {
-                        TurboNormal[0] = coord[0] / sqrt(Normal2);
-                        TurboNormal[1] = coord[1] / sqrt(Normal2);
-                        TurboNormal[2] = 0.0;
+                        turboNormal[0] = coord[0] / sqrt(normal2);
+                        turboNormal[1] = coord[1] / sqrt(normal2);
+                        turboNormal[2] = 0.0;
                       }
                     } else {
-                      if (marker_flag == INFLOW) {
-                        TurboNormal[0] = -1.0;
-                        TurboNormal[1] = 0.0;
-                        TurboNormal[2] = 0.0;
+                      if (markerFlag == INFLOW) {
+                        turboNormal[0] = -1.0;
+                        turboNormal[1] = 0.0;
+                        turboNormal[2] = 0.0;
                       } else {
-                        TurboNormal[0] = 1.0;
-                        TurboNormal[1] = 0.0;
-                        TurboNormal[2] = 0.0;
+                        turboNormal[0] = 1.0;
+                        turboNormal[1] = 0.0;
+                        turboNormal[2] = 0.0;
                       }
                     }
 
                     break;
-                  case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                    Normal2 = 0.0;
-                    for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                    if (marker_flag == INFLOW) {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                  case TurbomachineryType::CENTRIPETAL_AXIAL:
+                    normal2 = 0.0;
+                    for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                    if (markerFlag == INFLOW) {
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     } else {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     }
                     break;
 
-                  case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                    Normal2 = 0.0;
-                    for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                    if (marker_flag == INFLOW) {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                  case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                    normal2 = 0.0;
+                    for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                    if (markerFlag == INFLOW) {
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     } else {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     }
                     break;
                 }
-                turbovertex[iMarker][iSpan][iInternalVertex]->SetTurboNormal(TurboNormal);
+                turbovertex[iMarker][iSpan][iInternalVertex]->SetTurboNormal(turboNormal);
                 iInternalVertex++;
               }
 
@@ -5522,7 +5517,7 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
             }
           }
 
-          for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+          for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
             delete[] ordered[iSpan];
             delete[] disordered[iSpan];
             delete[] oldVertex3D[iSpan];
@@ -5545,34 +5540,34 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
   nVertMax = 0;
 
   /*--- compute global max and min pitch per span ---*/
-  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
     nVert = 0;
 
 #ifdef HAVE_MPI
-    MyMin = minAngPitch[iSpan];
+    myMin = minAngPitch[iSpan];
     minAngPitch[iSpan] = 10.0E+6;
-    MyIntMin = minIntAngPitch[iSpan];
+    myIntMin = minIntAngPitch[iSpan];
     minIntAngPitch[iSpan] = 10.0E+6;
-    MyMax = maxAngPitch[iSpan];
+    myMax = maxAngPitch[iSpan];
     maxAngPitch[iSpan] = -10.0E+6;
 
-    SU2_MPI::Allreduce(&MyMin, &minAngPitch[iSpan], 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&MyIntMin, &minIntAngPitch[iSpan], 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&MyMax, &maxAngPitch[iSpan], 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&myMin, &minAngPitch[iSpan], 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&myIntMin, &minIntAngPitch[iSpan], 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&myMax, &maxAngPitch[iSpan], 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 #endif
 
     /*--- compute the relative angular pitch with respect to the minimum value ---*/
 
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-        if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
+      for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+        if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
             nVert = nVertexSpan[iMarker][iSpan];
-            MinAngularCoord[iMarker][iSpan] = minAngPitch[iSpan];
-            MaxAngularCoord[iMarker][iSpan] = maxAngPitch[iSpan];
-            MinRelAngularCoord[iMarker][iSpan] = minIntAngPitch[iSpan] - minAngPitch[iSpan];
+            minAngularCoord[iMarker][iSpan] = minAngPitch[iSpan];
+            maxAngularCoord[iMarker][iSpan] = maxAngPitch[iSpan];
+            minRelAngularCoord[iMarker][iSpan] = minIntAngPitch[iSpan] - minAngPitch[iSpan];
             for (iSpanVertex = 0; iSpanVertex < nVertexSpan[iMarker][iSpan]; iSpanVertex++) {
-              turbovertex[iMarker][iSpan][iSpanVertex]->SetRelAngularCoord(MinAngularCoord[iMarker][iSpan]);
+              turbovertex[iMarker][iSpan][iSpanVertex]->SetRelAngularCoord(minAngularCoord[iMarker][iSpan]);
             }
           }
         }
@@ -5580,24 +5575,24 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
     }
 
 #ifdef HAVE_MPI
-    My_nVert = nVert;
+    myNVert = nVert;
     nVert = 0;
-    SU2_MPI::Allreduce(&My_nVert, &nVert, 1, MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&myNVert, &nVert, 1, MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 #endif
 
     /*--- to be set for all the processor to initialize an appropriate number of frequency for the NR BC ---*/
     if (nVert > nVertMax) {
-      SetnVertexSpanMax(marker_flag, nVert);
+      SetnVertexSpanMax(markerFlag, nVert);
     }
     /*--- for all the processor should be known the amount of total turbovertex per span  ---*/
-    nTotVertex_gb[iSpan] = static_cast<int>(nVert);
+    nTotVertexGb[iSpan] = static_cast<int>(nVert);
 
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-        if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
+      for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+        if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
             nTotVertexSpan[iMarker][iSpan] = nVert;
-            nTotVertexSpan[iMarker][nSpanWiseSections[marker_flag - 1]] += nVert;
+            nTotVertexSpan[iMarker][nSpanWiseSections[markerFlag - 1]] += nVert;
           }
         }
       }
@@ -5607,40 +5602,40 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
   /*--- Printing Tec file to check the global ordering of the turbovertex pitch-wise ---*/
   /*--- Send all the info to the MASTERNODE ---*/
 
-  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-    x_loc[iSpan] = new su2double[nTotVertex_gb[iSpan]];
-    y_loc[iSpan] = new su2double[nTotVertex_gb[iSpan]];
-    z_loc[iSpan] = new su2double[nTotVertex_gb[iSpan]];
-    angCoord_loc[iSpan] = new su2double[nTotVertex_gb[iSpan]];
-    deltaAngCoord_loc[iSpan] = new su2double[nTotVertex_gb[iSpan]];
-    rank_loc[iSpan] = new int[nTotVertex_gb[iSpan]];
-    for (iSpanVertex = 0; iSpanVertex < nTotVertex_gb[iSpan]; iSpanVertex++) {
-      x_loc[iSpan][iSpanVertex] = -1.0;
-      y_loc[iSpan][iSpanVertex] = -1.0;
-      z_loc[iSpan][iSpanVertex] = -1.0;
-      angCoord_loc[iSpan][iSpanVertex] = -1.0;
-      deltaAngCoord_loc[iSpan][iSpanVertex] = -1.0;
-      rank_loc[iSpan][iSpanVertex] = -1;
+  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+    xLoc[iSpan] = new su2double[nTotVertexGb[iSpan]];
+    yLoc[iSpan] = new su2double[nTotVertexGb[iSpan]];
+    zLoc[iSpan] = new su2double[nTotVertexGb[iSpan]];
+    angCoordLoc[iSpan] = new su2double[nTotVertexGb[iSpan]];
+    deltaAngCoordLoc[iSpan] = new su2double[nTotVertexGb[iSpan]];
+    rankLoc[iSpan] = new int[nTotVertexGb[iSpan]];
+    for (iSpanVertex = 0; iSpanVertex < nTotVertexGb[iSpan]; iSpanVertex++) {
+      xLoc[iSpan][iSpanVertex] = -1.0;
+      yLoc[iSpan][iSpanVertex] = -1.0;
+      zLoc[iSpan][iSpanVertex] = -1.0;
+      angCoordLoc[iSpan][iSpanVertex] = -1.0;
+      deltaAngCoordLoc[iSpan][iSpanVertex] = -1.0;
+      rankLoc[iSpan][iSpanVertex] = -1;
     }
   }
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-      if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-        if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
-          for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+    for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+      if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+        if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
+          for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
             for (iSpanVertex = 0; iSpanVertex < nVertexSpan[iMarker][iSpan]; iSpanVertex++) {
               iPoint = turbovertex[iMarker][iSpan][iSpanVertex]->GetNode();
               coord = nodes->GetCoord(iPoint);
-              x_loc[iSpan][iSpanVertex] = coord[0];
-              y_loc[iSpan][iSpanVertex] = coord[1];
+              xLoc[iSpan][iSpanVertex] = coord[0];
+              yLoc[iSpan][iSpanVertex] = coord[1];
               if (nDim == 3) {
-                z_loc[iSpan][iSpanVertex] = coord[2];
+                zLoc[iSpan][iSpanVertex] = coord[2];
               } else {
-                z_loc[iSpan][iSpanVertex] = 0.0;
+                zLoc[iSpan][iSpanVertex] = 0.0;
               }
-              angCoord_loc[iSpan][iSpanVertex] = turbovertex[iMarker][iSpan][iSpanVertex]->GetRelAngularCoord();
-              deltaAngCoord_loc[iSpan][iSpanVertex] = turbovertex[iMarker][iSpan][iSpanVertex]->GetDeltaAngularCoord();
+              angCoordLoc[iSpan][iSpanVertex] = turbovertex[iMarker][iSpan][iSpanVertex]->GetRelAngularCoord();
+              deltaAngCoordLoc[iSpan][iSpanVertex] = turbovertex[iMarker][iSpan][iSpanVertex]->GetDeltaAngularCoord();
             }
           }
         }
@@ -5650,86 +5645,86 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
 
 #ifdef HAVE_MPI
 
-  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
     if (rank == MASTER_NODE) {
-      x_gb = new su2double[nTotVertex_gb[iSpan] * size];
-      y_gb = new su2double[nTotVertex_gb[iSpan] * size];
-      z_gb = new su2double[nTotVertex_gb[iSpan] * size];
-      angCoord_gb = new su2double[nTotVertex_gb[iSpan] * size];
-      deltaAngCoord_gb = new su2double[nTotVertex_gb[iSpan] * size];
-      checkAssign_gb = new bool[nTotVertex_gb[iSpan] * size];
+      xGb = new su2double[nTotVertexGb[iSpan] * size];
+      yGb = new su2double[nTotVertexGb[iSpan] * size];
+      zGb = new su2double[nTotVertexGb[iSpan] * size];
+      angCoordGb = new su2double[nTotVertexGb[iSpan] * size];
+      deltaAngCoordGb = new su2double[nTotVertexGb[iSpan] * size];
+      checkAssignGb = new bool[nTotVertexGb[iSpan] * size];
 
       for (iSize = 0; iSize < size; iSize++) {
-        for (iSpanVertex = 0; iSpanVertex < nTotVertex_gb[iSpan]; iSpanVertex++) {
-          checkAssign_gb[iSize * nTotVertex_gb[iSpan] + iSpanVertex] = false;
+        for (iSpanVertex = 0; iSpanVertex < nTotVertexGb[iSpan]; iSpanVertex++) {
+          checkAssignGb[iSize * nTotVertexGb[iSpan] + iSpanVertex] = false;
         }
       }
     }
-    SU2_MPI::Gather(y_loc[iSpan], nTotVertex_gb[iSpan], MPI_DOUBLE, y_gb, nTotVertex_gb[iSpan], MPI_DOUBLE, MASTER_NODE,
+    SU2_MPI::Gather(yLoc[iSpan], nTotVertexGb[iSpan], MPI_DOUBLE, yGb, nTotVertexGb[iSpan], MPI_DOUBLE, MASTER_NODE,
                     SU2_MPI::GetComm());
-    SU2_MPI::Gather(x_loc[iSpan], nTotVertex_gb[iSpan], MPI_DOUBLE, x_gb, nTotVertex_gb[iSpan], MPI_DOUBLE, MASTER_NODE,
+    SU2_MPI::Gather(xLoc[iSpan], nTotVertexGb[iSpan], MPI_DOUBLE, xGb, nTotVertexGb[iSpan], MPI_DOUBLE, MASTER_NODE,
                     SU2_MPI::GetComm());
-    SU2_MPI::Gather(z_loc[iSpan], nTotVertex_gb[iSpan], MPI_DOUBLE, z_gb, nTotVertex_gb[iSpan], MPI_DOUBLE, MASTER_NODE,
+    SU2_MPI::Gather(zLoc[iSpan], nTotVertexGb[iSpan], MPI_DOUBLE, zGb, nTotVertexGb[iSpan], MPI_DOUBLE, MASTER_NODE,
                     SU2_MPI::GetComm());
-    SU2_MPI::Gather(angCoord_loc[iSpan], nTotVertex_gb[iSpan], MPI_DOUBLE, angCoord_gb, nTotVertex_gb[iSpan],
-                    MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-    SU2_MPI::Gather(deltaAngCoord_loc[iSpan], nTotVertex_gb[iSpan], MPI_DOUBLE, deltaAngCoord_gb, nTotVertex_gb[iSpan],
+    SU2_MPI::Gather(angCoordLoc[iSpan], nTotVertexGb[iSpan], MPI_DOUBLE, angCoordGb, nTotVertexGb[iSpan], MPI_DOUBLE,
+                    MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Gather(deltaAngCoordLoc[iSpan], nTotVertexGb[iSpan], MPI_DOUBLE, deltaAngCoordGb, nTotVertexGb[iSpan],
                     MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
 
     if (rank == MASTER_NODE) {
-      for (iSpanVertex = 0; iSpanVertex < nTotVertex_gb[iSpan]; iSpanVertex++) {
-        x_loc[iSpan][iSpanVertex] = -1.0;
-        y_loc[iSpan][iSpanVertex] = -1.0;
-        z_loc[iSpan][iSpanVertex] = -1.0;
-        angCoord_loc[iSpan][iSpanVertex] = -1.0;
-        deltaAngCoord_loc[iSpan][iSpanVertex] = -1.0;
+      for (iSpanVertex = 0; iSpanVertex < nTotVertexGb[iSpan]; iSpanVertex++) {
+        xLoc[iSpan][iSpanVertex] = -1.0;
+        yLoc[iSpan][iSpanVertex] = -1.0;
+        zLoc[iSpan][iSpanVertex] = -1.0;
+        angCoordLoc[iSpan][iSpanVertex] = -1.0;
+        deltaAngCoordLoc[iSpan][iSpanVertex] = -1.0;
       }
 
       min = 10.0E+06;
       for (iSize = 0; iSize < size; iSize++) {
-        if (angCoord_gb[iSize * nTotVertex_gb[iSpan]] < min && angCoord_gb[iSize * nTotVertex_gb[iSpan]] >= 0.0) {
+        if (angCoordGb[iSize * nTotVertexGb[iSpan]] < min && angCoordGb[iSize * nTotVertexGb[iSpan]] >= 0.0) {
           kSize = iSize;
-          min = angCoord_gb[iSize * nTotVertex_gb[iSpan]];
+          min = angCoordGb[iSize * nTotVertexGb[iSpan]];
         }
       }
 
       kSpanVertex = 0;
-      for (iSpanVertex = 0; iSpanVertex < nTotVertex_gb[iSpan]; iSpanVertex++) {
-        x_loc[iSpan][iSpanVertex] = x_gb[kSize * nTotVertex_gb[iSpan] + kSpanVertex];
-        y_loc[iSpan][iSpanVertex] = y_gb[kSize * nTotVertex_gb[iSpan] + kSpanVertex];
-        z_loc[iSpan][iSpanVertex] = z_gb[kSize * nTotVertex_gb[iSpan] + kSpanVertex];
-        angCoord_loc[iSpan][iSpanVertex] = angCoord_gb[kSize * nTotVertex_gb[iSpan] + kSpanVertex];
-        deltaAngCoord_loc[iSpan][iSpanVertex] = deltaAngCoord_gb[kSize * nTotVertex_gb[iSpan] + kSpanVertex];
-        rank_loc[iSpan][iSpanVertex] = kSize;
-        target = angCoord_loc[iSpan][iSpanVertex];
-        checkAssign_gb[kSize * nTotVertex_gb[iSpan] + kSpanVertex] = true;
+      for (iSpanVertex = 0; iSpanVertex < nTotVertexGb[iSpan]; iSpanVertex++) {
+        xLoc[iSpan][iSpanVertex] = xGb[kSize * nTotVertexGb[iSpan] + kSpanVertex];
+        yLoc[iSpan][iSpanVertex] = yGb[kSize * nTotVertexGb[iSpan] + kSpanVertex];
+        zLoc[iSpan][iSpanVertex] = zGb[kSize * nTotVertexGb[iSpan] + kSpanVertex];
+        angCoordLoc[iSpan][iSpanVertex] = angCoordGb[kSize * nTotVertexGb[iSpan] + kSpanVertex];
+        deltaAngCoordLoc[iSpan][iSpanVertex] = deltaAngCoordGb[kSize * nTotVertexGb[iSpan] + kSpanVertex];
+        rankLoc[iSpan][iSpanVertex] = kSize;
+        target = angCoordLoc[iSpan][iSpanVertex];
+        checkAssignGb[kSize * nTotVertexGb[iSpan] + kSpanVertex] = true;
         min = 10.0E+06;
         for (jSize = 0; jSize < size; jSize++) {
-          for (jSpanVertex = 0; jSpanVertex < nTotVertex_gb[iSpan]; jSpanVertex++) {
-            if ((angCoord_gb[jSize * nTotVertex_gb[iSpan] + jSpanVertex] < min) &&
-                (angCoord_gb[jSize * nTotVertex_gb[iSpan] + jSpanVertex] >= target) &&
-                !checkAssign_gb[jSize * nTotVertex_gb[iSpan] + jSpanVertex]) {
+          for (jSpanVertex = 0; jSpanVertex < nTotVertexGb[iSpan]; jSpanVertex++) {
+            if ((angCoordGb[jSize * nTotVertexGb[iSpan] + jSpanVertex] < min) &&
+                (angCoordGb[jSize * nTotVertexGb[iSpan] + jSpanVertex] >= target) &&
+                !checkAssignGb[jSize * nTotVertexGb[iSpan] + jSpanVertex]) {
               kSize = jSize;
               kSpanVertex = jSpanVertex;
-              min = angCoord_gb[jSize * nTotVertex_gb[iSpan] + jSpanVertex];
+              min = angCoordGb[jSize * nTotVertexGb[iSpan] + jSpanVertex];
             }
           }
         }
       }
 
-      delete[] x_gb;
-      delete[] y_gb;
-      delete[] z_gb;
-      delete[] angCoord_gb;
-      delete[] deltaAngCoord_gb;
-      delete[] checkAssign_gb;
+      delete[] xGb;
+      delete[] yGb;
+      delete[] zGb;
+      delete[] angCoordGb;
+      delete[] deltaAngCoordGb;
+      delete[] checkAssignGb;
     }
   }
 
 #endif
 
   if (rank == MASTER_NODE) {
-    if (marker_flag == INFLOW && val_iZone == 0) {
+    if (markerFlag == INFLOW && iZone == 0) {
       std::string sPath = "TURBOMACHINERY";
       int nError = 0;
 #if defined(_WIN32)
@@ -5746,21 +5741,21 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
         cout << "TURBOMACHINERY folder creation failed." << endl;
       }
     }
-    if (marker_flag == INFLOW) {
-      multizone_filename = "TURBOMACHINERY/spanwise_division_inflow";
+    if (markerFlag == INFLOW) {
+      multizoneFilename = "TURBOMACHINERY/spanwise_division_inflow";
     } else {
-      multizone_filename = "TURBOMACHINERY/spanwise_division_outflow";
+      multizoneFilename = "TURBOMACHINERY/spanwise_division_outflow";
     }
     char buffer[50];
 
     if (GetnZone() > 1) {
-      SPRINTF(buffer, "_%d.dat", SU2_TYPE::Int(val_iZone));
-      multizone_filename.append(string(buffer));
+      SPRINTF(buffer, "_%d.dat", SU2_TYPE::Int(iZone));
+      multizoneFilename.append(string(buffer));
     }
 
-    // File to print the vector x_loc, y_loc, z_loc, globIdx_loc to check vertex ordering
+    // File to print the vector xLoc, yLoc, zLoc, globIdx_loc to check vertex ordering
     ofstream myfile;
-    myfile.open(multizone_filename.data(), ios::out | ios::trunc);
+    myfile.open(multizoneFilename.data(), ios::out | ios::trunc);
     myfile.setf(ios::uppercase | ios::scientific);
     myfile.precision(8);
 
@@ -5782,45 +5777,45 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
     myfile << "\"Delta Angular Coord \"";
     myfile.width(20);
     myfile << "\"processor\"" << endl;
-    for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-      for (iSpanVertex = 0; iSpanVertex < nTotVertex_gb[iSpan]; iSpanVertex++) {
-        radius = sqrt(x_loc[iSpan][iSpanVertex] * x_loc[iSpan][iSpanVertex] +
-                      y_loc[iSpan][iSpanVertex] * y_loc[iSpan][iSpanVertex]);
+    for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+      for (iSpanVertex = 0; iSpanVertex < nTotVertexGb[iSpan]; iSpanVertex++) {
+        radius = sqrt(xLoc[iSpan][iSpanVertex] * xLoc[iSpan][iSpanVertex] +
+                      yLoc[iSpan][iSpanVertex] * yLoc[iSpan][iSpanVertex]);
         myfile.width(10);
         myfile << iSpan;
         myfile.width(20);
-        myfile << x_loc[iSpan][iSpanVertex];
+        myfile << xLoc[iSpan][iSpanVertex];
         myfile.width(20);
-        myfile << y_loc[iSpan][iSpanVertex];
+        myfile << yLoc[iSpan][iSpanVertex];
         myfile.width(20);
-        myfile << z_loc[iSpan][iSpanVertex];
+        myfile << zLoc[iSpan][iSpanVertex];
         myfile.width(20);
         myfile << radius;
         if (nDim == 2) {
           myfile.width(20);
-          myfile << angCoord_loc[iSpan][iSpanVertex];
+          myfile << angCoordLoc[iSpan][iSpanVertex];
           myfile.width(20);
-          myfile << deltaAngCoord_loc[iSpan][iSpanVertex];
+          myfile << deltaAngCoordLoc[iSpan][iSpanVertex];
         } else {
           myfile.width(20);
-          myfile << angCoord_loc[iSpan][iSpanVertex] * 180.0 / PI_NUMBER;
+          myfile << angCoordLoc[iSpan][iSpanVertex] * 180.0 / PI_NUMBER;
           myfile.width(20);
-          myfile << deltaAngCoord_loc[iSpan][iSpanVertex] * 180.0 / PI_NUMBER;
+          myfile << deltaAngCoordLoc[iSpan][iSpanVertex] * 180.0 / PI_NUMBER;
         }
         myfile.width(20);
-        myfile << rank_loc[iSpan][iSpanVertex] << endl;
+        myfile << rankLoc[iSpan][iSpanVertex] << endl;
       }
       myfile << endl;
     }
   }
 
-  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
-    delete[] x_loc[iSpan];
-    delete[] y_loc[iSpan];
-    delete[] z_loc[iSpan];
-    delete[] angCoord_loc[iSpan];
-    delete[] deltaAngCoord_loc[iSpan];
-    delete[] rank_loc[iSpan];
+  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
+    delete[] xLoc[iSpan];
+    delete[] yLoc[iSpan];
+    delete[] zLoc[iSpan];
+    delete[] angCoordLoc[iSpan];
+    delete[] deltaAngCoordLoc[iSpan];
+    delete[] rankLoc[iSpan];
   }
 
   delete[] area;
@@ -5828,125 +5823,125 @@ void CPhysicalGeometry::SetTurboVertex(CConfig* config, unsigned short val_iZone
   delete[] disordered;
   delete[] oldVertex3D;
   delete[] checkAssign;
-  delete[] TurboNormal;
+  delete[] turboNormal;
   delete[] unitnormal;
-  delete[] NormalArea;
-  delete[] x_loc;
-  delete[] y_loc;
-  delete[] z_loc;
-  delete[] angCoord_loc;
-  delete[] nTotVertex_gb;
+  delete[] normalArea;
+  delete[] xLoc;
+  delete[] yLoc;
+  delete[] zLoc;
+  delete[] angCoordLoc;
+  delete[] nTotVertexGb;
   delete[] nVertexSpanHalo;
   delete[] angPitch;
   delete[] deltaAngPitch;
-  delete[] deltaAngCoord_loc;
-  delete[] rank_loc;
+  delete[] deltaAngCoordLoc;
+  delete[] rankLoc;
   delete[] minAngPitch;
   delete[] maxAngPitch;
   delete[] minIntAngPitch;
 }
 
-void CPhysicalGeometry::UpdateTurboVertex(CConfig* config, unsigned short val_iZone, unsigned short marker_flag) {
+void CPhysicalGeometry::UpdateTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag) {
   unsigned short iMarker, iMarkerTP, iSpan, iDim;
   long iSpanVertex, iPoint;
-  su2double *coord, *TurboNormal, Normal2;
+  su2double *coord, *turboNormal, normal2;
 
   /*--- Initialize auxiliary pointers ---*/
-  TurboNormal = new su2double[3];
+  turboNormal = new su2double[3];
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-      if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-        if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
-          for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+    for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+      if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+        if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
+          for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
             for (iSpanVertex = 0; iSpanVertex < nVertexSpan[iMarker][iSpan]; iSpanVertex++) {
               iPoint = turbovertex[iMarker][iSpan][iSpanVertex]->GetNode();
               coord = nodes->GetCoord(iPoint);
               /*--- compute appropriate turbo normal ---*/
-              switch (config->GetKind_TurboMachinery(val_iZone)) {
-                case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                  Normal2 = 0.0;
-                  for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                  if (marker_flag == INFLOW) {
-                    TurboNormal[0] = -coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = -coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+              switch (config->GetKindTurboMachinery(iZone)) {
+                case TurbomachineryType::CENTRIFUGAL:
+                  normal2 = 0.0;
+                  for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                  if (markerFlag == INFLOW) {
+                    turboNormal[0] = -coord[0] / sqrt(normal2);
+                    turboNormal[1] = -coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   } else {
-                    TurboNormal[0] = coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                    turboNormal[0] = coord[0] / sqrt(normal2);
+                    turboNormal[1] = coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   }
                   break;
-                case TURBOMACHINERY_TYPE::CENTRIPETAL:
-                  Normal2 = 0.0;
-                  for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                  if (marker_flag == OUTFLOW) {
-                    TurboNormal[0] = -coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = -coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                case TurbomachineryType::CENTRIPETAL:
+                  normal2 = 0.0;
+                  for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                  if (markerFlag == OUTFLOW) {
+                    turboNormal[0] = -coord[0] / sqrt(normal2);
+                    turboNormal[1] = -coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   } else {
-                    TurboNormal[0] = coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                    turboNormal[0] = coord[0] / sqrt(normal2);
+                    turboNormal[1] = coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   }
                   break;
-                case TURBOMACHINERY_TYPE::AXIAL:
-                  Normal2 = 0.0;
-                  for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
+                case TurbomachineryType::AXIAL:
+                  normal2 = 0.0;
+                  for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
                   if (nDim == 3) {
-                    if (marker_flag == INFLOW) {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                    if (markerFlag == INFLOW) {
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     } else {
-                      TurboNormal[0] = coord[0] / sqrt(Normal2);
-                      TurboNormal[1] = coord[1] / sqrt(Normal2);
-                      TurboNormal[2] = 0.0;
+                      turboNormal[0] = coord[0] / sqrt(normal2);
+                      turboNormal[1] = coord[1] / sqrt(normal2);
+                      turboNormal[2] = 0.0;
                     }
                   } else {
-                    if (marker_flag == INFLOW) {
-                      TurboNormal[0] = -1.0;
-                      TurboNormal[1] = 0.0;
-                      TurboNormal[2] = 0.0;
+                    if (markerFlag == INFLOW) {
+                      turboNormal[0] = -1.0;
+                      turboNormal[1] = 0.0;
+                      turboNormal[2] = 0.0;
                     } else {
-                      TurboNormal[0] = 1.0;
-                      TurboNormal[1] = 0.0;
-                      TurboNormal[2] = 0.0;
+                      turboNormal[0] = 1.0;
+                      turboNormal[1] = 0.0;
+                      turboNormal[2] = 0.0;
                     }
                   }
 
                   break;
-                case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                  Normal2 = 0.0;
-                  for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                  if (marker_flag == INFLOW) {
-                    TurboNormal[0] = coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                case TurbomachineryType::CENTRIPETAL_AXIAL:
+                  normal2 = 0.0;
+                  for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                  if (markerFlag == INFLOW) {
+                    turboNormal[0] = coord[0] / sqrt(normal2);
+                    turboNormal[1] = coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   } else {
-                    TurboNormal[0] = coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                    turboNormal[0] = coord[0] / sqrt(normal2);
+                    turboNormal[1] = coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   }
                   break;
 
-                case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                  Normal2 = 0.0;
-                  for (iDim = 0; iDim < 2; iDim++) Normal2 += coord[iDim] * coord[iDim];
-                  if (marker_flag == INFLOW) {
-                    TurboNormal[0] = coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                  normal2 = 0.0;
+                  for (iDim = 0; iDim < 2; iDim++) normal2 += coord[iDim] * coord[iDim];
+                  if (markerFlag == INFLOW) {
+                    turboNormal[0] = coord[0] / sqrt(normal2);
+                    turboNormal[1] = coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   } else {
-                    TurboNormal[0] = coord[0] / sqrt(Normal2);
-                    TurboNormal[1] = coord[1] / sqrt(Normal2);
-                    TurboNormal[2] = 0.0;
+                    turboNormal[0] = coord[0] / sqrt(normal2);
+                    turboNormal[1] = coord[1] / sqrt(normal2);
+                    turboNormal[2] = 0.0;
                   }
                   break;
               }
 
               /*--- store the new turbo normal ---*/
-              turbovertex[iMarker][iSpan][iSpanVertex]->SetTurboNormal(TurboNormal);
+              turbovertex[iMarker][iSpan][iSpanVertex]->SetTurboNormal(turboNormal);
             }
           }
         }
@@ -5954,55 +5949,55 @@ void CPhysicalGeometry::UpdateTurboVertex(CConfig* config, unsigned short val_iZ
     }
   }
 
-  delete[] TurboNormal;
+  delete[] turboNormal;
 }
 
-void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short val_iZone, unsigned short marker_flag,
+void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short iZone, unsigned short markerFlag,
                                          bool allocate) {
   unsigned short iMarker, iMarkerTP, iSpan, iDim;
   unsigned long iPoint;
-  su2double *TurboNormal, *coord, *Normal, turboNormal2, Normal2, *gridVel, TotalArea, TotalRadius, radius;
-  su2double *TotalTurboNormal, *TotalNormal, *TotalGridVel, Area;
+  su2double *turboNormal, *coord, *normal, turboNormal2, normal2, *gridVel, totalArea, totalRadius, radius;
+  su2double *totalTurboNormal, *totalNormal, *totalGridVel, area;
   long iVertex;
   /*-- Variables declaration and allocation ---*/
-  TotalTurboNormal = new su2double[nDim];
-  TotalNormal = new su2double[nDim];
-  TurboNormal = new su2double[nDim];
-  TotalGridVel = new su2double[nDim];
-  Normal = new su2double[nDim];
+  totalTurboNormal = new su2double[nDim];
+  totalNormal = new su2double[nDim];
+  turboNormal = new su2double[nDim];
+  totalGridVel = new su2double[nDim];
+  normal = new su2double[nDim];
 
-  bool grid_movement = config->GetGrid_Movement();
+  bool gridMovement = config->GetGridMovement();
 #ifdef HAVE_MPI
-  su2double MyTotalArea, MyTotalRadius, *MyTotalTurboNormal = nullptr, *MyTotalNormal = nullptr,
-                                        *MyTotalGridVel = nullptr;
+  su2double myTotalArea, myTotalRadius, *myTotalTurboNormal = nullptr, *myTotalNormal = nullptr,
+                                        *myTotalGridVel = nullptr;
 #endif
 
   /*--- Intialization of the vector for the interested boundary ---*/
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-      if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-        if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+      if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+        if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
           if (allocate) {
-            AverageTurboNormal[iMarker] = new su2double*[nSpanWiseSections[marker_flag - 1] + 1];
-            AverageNormal[iMarker] = new su2double*[nSpanWiseSections[marker_flag - 1] + 1];
-            AverageGridVel[iMarker] = new su2double*[nSpanWiseSections[marker_flag - 1] + 1];
-            AverageTangGridVel[iMarker] = new su2double[nSpanWiseSections[marker_flag - 1] + 1];
-            SpanArea[iMarker] = new su2double[nSpanWiseSections[marker_flag - 1] + 1];
-            TurboRadius[iMarker] = new su2double[nSpanWiseSections[marker_flag - 1] + 1];
-            for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1] + 1; iSpan++) {
-              AverageTurboNormal[iMarker][iSpan] = new su2double[nDim];
-              AverageNormal[iMarker][iSpan] = new su2double[nDim];
-              AverageGridVel[iMarker][iSpan] = new su2double[nDim];
+            averageTurboNormal[iMarker] = new su2double*[nSpanWiseSections[markerFlag - 1] + 1];
+            averageNormal[iMarker] = new su2double*[nSpanWiseSections[markerFlag - 1] + 1];
+            averageGridVel[iMarker] = new su2double*[nSpanWiseSections[markerFlag - 1] + 1];
+            averageTangGridVel[iMarker] = new su2double[nSpanWiseSections[markerFlag - 1] + 1];
+            spanArea[iMarker] = new su2double[nSpanWiseSections[markerFlag - 1] + 1];
+            turboRadius[iMarker] = new su2double[nSpanWiseSections[markerFlag - 1] + 1];
+            for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1] + 1; iSpan++) {
+              averageTurboNormal[iMarker][iSpan] = new su2double[nDim];
+              averageNormal[iMarker][iSpan] = new su2double[nDim];
+              averageGridVel[iMarker][iSpan] = new su2double[nDim];
             }
           }
-          for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1] + 1; iSpan++) {
-            AverageTangGridVel[iMarker][iSpan] = 0.0;
-            SpanArea[iMarker][iSpan] = 0.0;
-            TurboRadius[iMarker][iSpan] = 0.0;
+          for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1] + 1; iSpan++) {
+            averageTangGridVel[iMarker][iSpan] = 0.0;
+            spanArea[iMarker][iSpan] = 0.0;
+            turboRadius[iMarker][iSpan] = 0.0;
             for (iDim = 0; iDim < nDim; iDim++) {
-              AverageTurboNormal[iMarker][iSpan][iDim] = 0.0;
-              AverageNormal[iMarker][iSpan][iDim] = 0.0;
-              AverageGridVel[iMarker][iSpan][iDim] = 0.0;
+              averageTurboNormal[iMarker][iSpan][iDim] = 0.0;
+              averageNormal[iMarker][iSpan][iDim] = 0.0;
+              averageGridVel[iMarker][iSpan][iDim] = 0.0;
             }
           }
         }
@@ -6011,23 +6006,23 @@ void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short val_iZo
   }
 
   /*--- start computing the average quantities span wise --- */
-  for (iSpan = 0; iSpan < nSpanWiseSections[marker_flag - 1]; iSpan++) {
+  for (iSpan = 0; iSpan < nSpanWiseSections[markerFlag - 1]; iSpan++) {
     /*--- Forces initialization for contenitors to zero ---*/
     for (iDim = 0; iDim < nDim; iDim++) {
-      TotalTurboNormal[iDim] = 0.0;
-      TotalNormal[iDim] = 0.0;
-      TotalGridVel[iDim] = 0.0;
+      totalTurboNormal[iDim] = 0.0;
+      totalNormal[iDim] = 0.0;
+      totalGridVel[iDim] = 0.0;
     }
-    TotalArea = 0.0;
-    TotalRadius = 0.0;
-    for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-        if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
+    totalArea = 0.0;
+    totalRadius = 0.0;
+    for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+        if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
             for (iVertex = 0; iVertex < nVertexSpan[iMarker][iSpan]; iVertex++) {
               iPoint = turbovertex[iMarker][iSpan][iVertex]->GetNode();
-              turbovertex[iMarker][iSpan][iVertex]->GetTurboNormal(TurboNormal);
-              turbovertex[iMarker][iSpan][iVertex]->GetNormal(Normal);
+              turbovertex[iMarker][iSpan][iVertex]->GetTurboNormal(turboNormal);
+              turbovertex[iMarker][iSpan][iVertex]->GetNormal(normal);
               coord = nodes->GetCoord(iPoint);
 
               if (nDim == 3) {
@@ -6035,16 +6030,16 @@ void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short val_iZo
               } else {
                 radius = 0.0;
               }
-              Area = turbovertex[iMarker][iSpan][iVertex]->GetArea();
-              TotalArea += Area;
-              TotalRadius += radius;
+              area = turbovertex[iMarker][iSpan][iVertex]->GetArea();
+              totalArea += area;
+              totalRadius += radius;
               for (iDim = 0; iDim < nDim; iDim++) {
-                TotalTurboNormal[iDim] += TurboNormal[iDim];
-                TotalNormal[iDim] += Normal[iDim];
+                totalTurboNormal[iDim] += turboNormal[iDim];
+                totalNormal[iDim] += normal[iDim];
               }
-              if (grid_movement) {
+              if (gridMovement) {
                 gridVel = nodes->GetGridVel(iPoint);
-                for (iDim = 0; iDim < nDim; iDim++) TotalGridVel[iDim] += gridVel[iDim];
+                for (iDim = 0; iDim < nDim; iDim++) totalGridVel[iDim] += gridVel[iDim];
               }
             }
           }
@@ -6054,101 +6049,101 @@ void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short val_iZo
 
 #ifdef HAVE_MPI
 
-    MyTotalArea = TotalArea;
-    TotalArea = 0;
-    MyTotalRadius = TotalRadius;
-    TotalRadius = 0;
-    SU2_MPI::Allreduce(&MyTotalArea, &TotalArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&MyTotalRadius, &TotalRadius, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    myTotalArea = totalArea;
+    totalArea = 0;
+    myTotalRadius = totalRadius;
+    totalRadius = 0;
+    SU2_MPI::Allreduce(&myTotalArea, &totalArea, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&myTotalRadius, &totalRadius, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-    MyTotalTurboNormal = new su2double[nDim];
-    MyTotalNormal = new su2double[nDim];
-    MyTotalGridVel = new su2double[nDim];
+    myTotalTurboNormal = new su2double[nDim];
+    myTotalNormal = new su2double[nDim];
+    myTotalGridVel = new su2double[nDim];
 
     for (iDim = 0; iDim < nDim; iDim++) {
-      MyTotalTurboNormal[iDim] = TotalTurboNormal[iDim];
-      TotalTurboNormal[iDim] = 0.0;
-      MyTotalNormal[iDim] = TotalNormal[iDim];
-      TotalNormal[iDim] = 0.0;
-      MyTotalGridVel[iDim] = TotalGridVel[iDim];
-      TotalGridVel[iDim] = 0.0;
+      myTotalTurboNormal[iDim] = totalTurboNormal[iDim];
+      totalTurboNormal[iDim] = 0.0;
+      myTotalNormal[iDim] = totalNormal[iDim];
+      totalNormal[iDim] = 0.0;
+      myTotalGridVel[iDim] = totalGridVel[iDim];
+      totalGridVel[iDim] = 0.0;
     }
 
-    SU2_MPI::Allreduce(MyTotalTurboNormal, TotalTurboNormal, nDim, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(MyTotalNormal, TotalNormal, nDim, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(MyTotalGridVel, TotalGridVel, nDim, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(myTotalTurboNormal, totalTurboNormal, nDim, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(myTotalNormal, totalNormal, nDim, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(myTotalGridVel, totalGridVel, nDim, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-    delete[] MyTotalTurboNormal;
-    delete[] MyTotalNormal;
-    delete[] MyTotalGridVel;
+    delete[] myTotalTurboNormal;
+    delete[] myTotalNormal;
+    delete[] myTotalGridVel;
 
 #endif
 
-    for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-        if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
-            SpanArea[iMarker][iSpan] = TotalArea;
-            TurboRadius[iMarker][iSpan] = TotalRadius / nTotVertexSpan[iMarker][iSpan];
+    for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+        if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
+            spanArea[iMarker][iSpan] = totalArea;
+            turboRadius[iMarker][iSpan] = totalRadius / nTotVertexSpan[iMarker][iSpan];
 
             turboNormal2 = 0.0;
-            Normal2 = 0.0;
+            normal2 = 0.0;
             for (iDim = 0; iDim < nDim; iDim++) {
-              turboNormal2 += TotalTurboNormal[iDim] * TotalTurboNormal[iDim];
-              Normal2 += TotalNormal[iDim] * TotalNormal[iDim];
+              turboNormal2 += totalTurboNormal[iDim] * totalTurboNormal[iDim];
+              normal2 += totalNormal[iDim] * totalNormal[iDim];
             }
             for (iDim = 0; iDim < nDim; iDim++) {
-              AverageTurboNormal[iMarker][iSpan][iDim] = TotalTurboNormal[iDim] / sqrt(turboNormal2);
-              AverageNormal[iMarker][iSpan][iDim] = TotalNormal[iDim] / sqrt(Normal2);
+              averageTurboNormal[iMarker][iSpan][iDim] = totalTurboNormal[iDim] / sqrt(turboNormal2);
+              averageNormal[iMarker][iSpan][iDim] = totalNormal[iDim] / sqrt(normal2);
             }
-            if (grid_movement) {
+            if (gridMovement) {
               for (iDim = 0; iDim < nDim; iDim++) {
-                AverageGridVel[iMarker][iSpan][iDim] = TotalGridVel[iDim] / nTotVertexSpan[iMarker][iSpan];
+                averageGridVel[iMarker][iSpan][iDim] = totalGridVel[iDim] / nTotVertexSpan[iMarker][iSpan];
               }
-              switch (config->GetKind_TurboMachinery(val_iZone)) {
-                case TURBOMACHINERY_TYPE::CENTRIFUGAL:
-                case TURBOMACHINERY_TYPE::CENTRIPETAL:
-                  if (marker_flag == INFLOW) {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        -(AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                          AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0]);
+              switch (config->GetKindTurboMachinery(iZone)) {
+                case TurbomachineryType::CENTRIFUGAL:
+                case TurbomachineryType::CENTRIPETAL:
+                  if (markerFlag == INFLOW) {
+                    averageTangGridVel[iMarker][iSpan] =
+                        -(averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                          averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0]);
                   } else {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                        AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0];
+                    averageTangGridVel[iMarker][iSpan] =
+                        averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                        averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0];
                   }
                   break;
-                case TURBOMACHINERY_TYPE::AXIAL:
-                  if (marker_flag == INFLOW && nDim == 2) {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        -AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] +
-                        AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0];
+                case TurbomachineryType::AXIAL:
+                  if (markerFlag == INFLOW && nDim == 2) {
+                    averageTangGridVel[iMarker][iSpan] =
+                        -averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] +
+                        averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0];
                   } else {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                        AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0];
+                    averageTangGridVel[iMarker][iSpan] =
+                        averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                        averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0];
                   }
                   break;
-                case TURBOMACHINERY_TYPE::CENTRIPETAL_AXIAL:
-                  if (marker_flag == OUTFLOW) {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        (AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                         AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0]);
+                case TurbomachineryType::CENTRIPETAL_AXIAL:
+                  if (markerFlag == OUTFLOW) {
+                    averageTangGridVel[iMarker][iSpan] =
+                        (averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                         averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0]);
                   } else {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        -(AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                          AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0]);
+                    averageTangGridVel[iMarker][iSpan] =
+                        -(averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                          averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0]);
                   }
                   break;
-                case TURBOMACHINERY_TYPE::AXIAL_CENTRIFUGAL:
-                  if (marker_flag == INFLOW) {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                        AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0];
+                case TurbomachineryType::AXIAL_CENTRIFUGAL:
+                  if (markerFlag == INFLOW) {
+                    averageTangGridVel[iMarker][iSpan] =
+                        averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                        averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0];
                   } else {
-                    AverageTangGridVel[iMarker][iSpan] =
-                        AverageTurboNormal[iMarker][iSpan][0] * AverageGridVel[iMarker][iSpan][1] -
-                        AverageTurboNormal[iMarker][iSpan][1] * AverageGridVel[iMarker][iSpan][0];
+                    averageTangGridVel[iMarker][iSpan] =
+                        averageTurboNormal[iMarker][iSpan][0] * averageGridVel[iMarker][iSpan][1] -
+                        averageTurboNormal[iMarker][iSpan][1] * averageGridVel[iMarker][iSpan][0];
                   }
                   break;
 
@@ -6159,15 +6154,15 @@ void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short val_iZo
             }
 
             /*--- Compute the 1D average values ---*/
-            AverageTangGridVel[iMarker][nSpanWiseSections[marker_flag - 1]] +=
-                AverageTangGridVel[iMarker][iSpan] / nSpanWiseSections[marker_flag - 1];
-            SpanArea[iMarker][nSpanWiseSections[marker_flag - 1]] += SpanArea[iMarker][iSpan];
+            averageTangGridVel[iMarker][nSpanWiseSections[markerFlag - 1]] +=
+                averageTangGridVel[iMarker][iSpan] / nSpanWiseSections[markerFlag - 1];
+            spanArea[iMarker][nSpanWiseSections[markerFlag - 1]] += spanArea[iMarker][iSpan];
             for (iDim = 0; iDim < nDim; iDim++) {
-              AverageTurboNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] +=
-                  AverageTurboNormal[iMarker][iSpan][iDim];
-              AverageNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] += AverageNormal[iMarker][iSpan][iDim];
-              AverageGridVel[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] +=
-                  AverageGridVel[iMarker][iSpan][iDim] / nSpanWiseSections[marker_flag - 1];
+              averageTurboNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] +=
+                  averageTurboNormal[iMarker][iSpan][iDim];
+              averageNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] += averageNormal[iMarker][iSpan][iDim];
+              averageGridVel[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] +=
+                  averageGridVel[iMarker][iSpan][iDim] / nSpanWiseSections[markerFlag - 1];
             }
           }
         }
@@ -6176,33 +6171,33 @@ void CPhysicalGeometry::SetAvgTurboValue(CConfig* config, unsigned short val_iZo
   }
 
   /*--- Normalize 1D normals---*/
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-      if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-        if (config->GetMarker_All_TurbomachineryFlag(iMarker) == marker_flag) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+      if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+        if (config->GetMarkerAllTurbomachineryFlag(iMarker) == markerFlag) {
           turboNormal2 = 0.0;
-          Normal2 = 0.0;
+          normal2 = 0.0;
 
           for (iDim = 0; iDim < nDim; iDim++) {
-            turboNormal2 += AverageTurboNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] *
-                            AverageTurboNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim];
-            Normal2 += AverageNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] *
-                       AverageNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim];
+            turboNormal2 += averageTurboNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] *
+                            averageTurboNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim];
+            normal2 += averageNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] *
+                       averageNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim];
           }
           for (iDim = 0; iDim < nDim; iDim++) {
-            AverageTurboNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] /= sqrt(turboNormal2);
-            AverageNormal[iMarker][nSpanWiseSections[marker_flag - 1]][iDim] /= sqrt(Normal2);
+            averageTurboNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] /= sqrt(turboNormal2);
+            averageNormal[iMarker][nSpanWiseSections[markerFlag - 1]][iDim] /= sqrt(normal2);
           }
         }
       }
     }
   }
 
-  delete[] TotalTurboNormal;
-  delete[] TotalNormal;
-  delete[] TotalGridVel;
-  delete[] TurboNormal;
-  delete[] Normal;
+  delete[] totalTurboNormal;
+  delete[] totalNormal;
+  delete[] totalGridVel;
+  delete[] turboNormal;
+  delete[] normal;
 }
 
 void CPhysicalGeometry::GatherInOutAverageValues(CConfig* config, bool allocate) {
@@ -6212,29 +6207,29 @@ void CPhysicalGeometry::GatherInOutAverageValues(CConfig* config, bool allocate)
   su2double nBlades;
   unsigned short nSpanWiseSections = config->GetnSpanWiseSections();
 
-  su2double tangGridVelIn, tangGridVelOut;
-  su2double areaIn, areaOut, pitchIn, Pitch;
+  su2double valTangGridVelIn, valTangGridVelOut;
+  su2double areaIn, areaOut, pitchIn, pitch;
   su2double radiusIn, radiusOut, *turboNormal;
 
   turboNormal = new su2double[nDim];
-  Pitch = 0.0;
+  pitch = 0.0;
 
   if (allocate) {
-    for (iMarkerTP = 0; iMarkerTP < config->GetnMarker_TurboPerformance(); iMarkerTP++) {
-      SpanAreaIn[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
-      TangGridVelIn[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
-      TurboRadiusIn[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
-      SpanAreaOut[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
-      TangGridVelOut[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
-      TurboRadiusOut[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
+    for (iMarkerTP = 0; iMarkerTP < config->GetnMarkerTurboPerformance(); iMarkerTP++) {
+      spanAreaIn[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
+      tangGridVelIn[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
+      turboRadiusIn[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
+      spanAreaOut[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
+      tangGridVelOut[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
+      turboRadiusOut[iMarkerTP] = new su2double[config->GetnSpanMaxAllZones() + 1];
 
       for (iSpan = 0; iSpan < config->GetnSpanMaxAllZones() + 1; iSpan++) {
-        SpanAreaIn[iMarkerTP][iSpan] = 0.0;
-        TangGridVelIn[iMarkerTP][iSpan] = 0.0;
-        TurboRadiusIn[iMarkerTP][iSpan] = 0.0;
-        SpanAreaOut[iMarkerTP][iSpan] = 0.0;
-        TangGridVelOut[iMarkerTP][iSpan] = 0.0;
-        TurboRadiusOut[iMarkerTP][iSpan] = 0.0;
+        spanAreaIn[iMarkerTP][iSpan] = 0.0;
+        tangGridVelIn[iMarkerTP][iSpan] = 0.0;
+        turboRadiusIn[iMarkerTP][iSpan] = 0.0;
+        spanAreaOut[iMarkerTP][iSpan] = 0.0;
+        tangGridVelOut[iMarkerTP][iSpan] = 0.0;
+        turboRadiusOut[iMarkerTP][iSpan] = 0.0;
       }
     }
   }
@@ -6242,69 +6237,69 @@ void CPhysicalGeometry::GatherInOutAverageValues(CConfig* config, bool allocate)
   for (iSpan = 0; iSpan < nSpanWiseSections + 1; iSpan++) {
 #ifdef HAVE_MPI
     unsigned short i, n1, n2, n1t, n2t;
-    su2double *TurbGeoIn = nullptr, *TurbGeoOut = nullptr;
-    su2double *TotTurbGeoIn = nullptr, *TotTurbGeoOut = nullptr;
-    int* TotMarkerTP;
+    su2double *turbGeoIn = nullptr, *turbGeoOut = nullptr;
+    su2double *totTurbGeoIn = nullptr, *totTurbGeoOut = nullptr;
+    int* totMarkerTP;
 
     n1 = 6;
     n2 = 3;
     n1t = n1 * size;
     n2t = n2 * size;
-    TurbGeoIn = new su2double[n1];
-    TurbGeoOut = new su2double[n2];
+    turbGeoIn = new su2double[n1];
+    turbGeoOut = new su2double[n2];
 
-    for (i = 0; i < n1; i++) TurbGeoIn[i] = -1.0;
-    for (i = 0; i < n2; i++) TurbGeoOut[i] = -1.0;
+    for (i = 0; i < n1; i++) turbGeoIn[i] = -1.0;
+    for (i = 0; i < n2; i++) turbGeoOut[i] = -1.0;
 #endif
     pitchIn = 0.0;
     areaIn = -1.0;
-    tangGridVelIn = -1.0;
+    valTangGridVelIn = -1.0;
     radiusIn = -1.0;
     for (iDim = 0; iDim < nDim; iDim++) {
       turboNormal[iDim] = -1.0;
     }
 
     areaOut = -1.0;
-    tangGridVelOut = -1.0;
+    valTangGridVelOut = -1.0;
     radiusOut = -1.0;
 
     markerTP = -1;
 
-    for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      for (iMarkerTP = 1; iMarkerTP < config->GetnMarker_Turbomachinery() + 1; iMarkerTP++) {
-        if (config->GetMarker_All_Turbomachinery(iMarker) == iMarkerTP) {
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == INFLOW) {
+    for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      for (iMarkerTP = 1; iMarkerTP < config->GetnMarkerTurbomachinery() + 1; iMarkerTP++) {
+        if (config->GetMarkerAllTurbomachinery(iMarker) == iMarkerTP) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == INFLOW) {
             markerTP = iMarkerTP;
             if (iSpan < nSpanWiseSections) {
-              pitchIn = MaxAngularCoord[iMarker][iSpan] - MinAngularCoord[iMarker][iSpan];
+              pitchIn = maxAngularCoord[iMarker][iSpan] - minAngularCoord[iMarker][iSpan];
             }
-            areaIn = SpanArea[iMarker][iSpan];
-            tangGridVelIn = AverageTangGridVel[iMarker][iSpan];
-            radiusIn = TurboRadius[iMarker][iSpan];
-            for (iDim = 0; iDim < nDim; iDim++) turboNormal[iDim] = AverageTurboNormal[iMarker][iSpan][iDim];
+            areaIn = spanArea[iMarker][iSpan];
+            valTangGridVelIn = averageTangGridVel[iMarker][iSpan];
+            radiusIn = turboRadius[iMarker][iSpan];
+            for (iDim = 0; iDim < nDim; iDim++) turboNormal[iDim] = averageTurboNormal[iMarker][iSpan][iDim];
 
 #ifdef HAVE_MPI
-            TurbGeoIn[0] = areaIn;
-            TurbGeoIn[1] = tangGridVelIn;
-            TurbGeoIn[2] = radiusIn;
-            TurbGeoIn[3] = turboNormal[0];
-            TurbGeoIn[4] = turboNormal[1];
-            TurbGeoIn[5] = pitchIn;
+            turbGeoIn[0] = areaIn;
+            turbGeoIn[1] = valTangGridVelIn;
+            turbGeoIn[2] = radiusIn;
+            turbGeoIn[3] = turboNormal[0];
+            turbGeoIn[4] = turboNormal[1];
+            turbGeoIn[5] = pitchIn;
 #endif
           }
 
           /*--- retrieve outlet information ---*/
-          if (config->GetMarker_All_TurbomachineryFlag(iMarker) == OUTFLOW) {
+          if (config->GetMarkerAllTurbomachineryFlag(iMarker) == OUTFLOW) {
             if (iSpan < nSpanWiseSections) {
-              pitchIn = MaxAngularCoord[iMarker][iSpan] - MinAngularCoord[iMarker][iSpan];
+              pitchIn = maxAngularCoord[iMarker][iSpan] - minAngularCoord[iMarker][iSpan];
             }
-            areaOut = SpanArea[iMarker][iSpan];
-            tangGridVelOut = AverageTangGridVel[iMarker][iSpan];
-            radiusOut = TurboRadius[iMarker][iSpan];
+            areaOut = spanArea[iMarker][iSpan];
+            valTangGridVelOut = averageTangGridVel[iMarker][iSpan];
+            radiusOut = turboRadius[iMarker][iSpan];
 #ifdef HAVE_MPI
-            TurbGeoOut[0] = areaOut;
-            TurbGeoOut[1] = tangGridVelOut;
-            TurbGeoOut[2] = radiusOut;
+            turbGeoOut[0] = areaOut;
+            turbGeoOut[1] = valTangGridVelOut;
+            turbGeoOut[2] = radiusOut;
 #endif
           }
         }
@@ -6312,100 +6307,100 @@ void CPhysicalGeometry::GatherInOutAverageValues(CConfig* config, bool allocate)
     }
 
 #ifdef HAVE_MPI
-    TotTurbGeoIn = new su2double[n1t];
-    TotTurbGeoOut = new su2double[n2t];
-    for (i = 0; i < n1t; i++) TotTurbGeoIn[i] = -1.0;
-    for (i = 0; i < n2t; i++) TotTurbGeoOut[i] = -1.0;
-    TotMarkerTP = new int[size];
+    totTurbGeoIn = new su2double[n1t];
+    totTurbGeoOut = new su2double[n2t];
+    for (i = 0; i < n1t; i++) totTurbGeoIn[i] = -1.0;
+    for (i = 0; i < n2t; i++) totTurbGeoOut[i] = -1.0;
+    totMarkerTP = new int[size];
     for (i = 0; i < size; i++) {
-      TotMarkerTP[i] = -1;
+      totMarkerTP[i] = -1;
     }
 
-    SU2_MPI::Allgather(TurbGeoIn, n1, MPI_DOUBLE, TotTurbGeoIn, n1, MPI_DOUBLE, SU2_MPI::GetComm());
-    SU2_MPI::Allgather(TurbGeoOut, n2, MPI_DOUBLE, TotTurbGeoOut, n2, MPI_DOUBLE, SU2_MPI::GetComm());
-    SU2_MPI::Allgather(&markerTP, 1, MPI_INT, TotMarkerTP, 1, MPI_INT, SU2_MPI::GetComm());
+    SU2_MPI::Allgather(turbGeoIn, n1, MPI_DOUBLE, totTurbGeoIn, n1, MPI_DOUBLE, SU2_MPI::GetComm());
+    SU2_MPI::Allgather(turbGeoOut, n2, MPI_DOUBLE, totTurbGeoOut, n2, MPI_DOUBLE, SU2_MPI::GetComm());
+    SU2_MPI::Allgather(&markerTP, 1, MPI_INT, totMarkerTP, 1, MPI_INT, SU2_MPI::GetComm());
 
-    delete[] TurbGeoIn, delete[] TurbGeoOut;
+    delete[] turbGeoIn, delete[] turbGeoOut;
 
     for (i = 0; i < size; i++) {
-      if (TotTurbGeoIn[n1 * i] > 0.0) {
+      if (totTurbGeoIn[n1 * i] > 0.0) {
         areaIn = 0.0;
-        areaIn = TotTurbGeoIn[n1 * i];
-        tangGridVelIn = 0.0;
-        tangGridVelIn = TotTurbGeoIn[n1 * i + 1];
+        areaIn = totTurbGeoIn[n1 * i];
+        valTangGridVelIn = 0.0;
+        valTangGridVelIn = totTurbGeoIn[n1 * i + 1];
         radiusIn = 0.0;
-        radiusIn = TotTurbGeoIn[n1 * i + 2];
+        radiusIn = totTurbGeoIn[n1 * i + 2];
         turboNormal[0] = 0.0;
-        turboNormal[0] = TotTurbGeoIn[n1 * i + 3];
+        turboNormal[0] = totTurbGeoIn[n1 * i + 3];
         turboNormal[1] = 0.0;
-        turboNormal[1] = TotTurbGeoIn[n1 * i + 4];
+        turboNormal[1] = totTurbGeoIn[n1 * i + 4];
         pitchIn = 0.0;
-        pitchIn = TotTurbGeoIn[n1 * i + 5];
+        pitchIn = totTurbGeoIn[n1 * i + 5];
 
         markerTP = -1;
-        markerTP = TotMarkerTP[i];
+        markerTP = totMarkerTP[i];
       }
 
-      if (TotTurbGeoOut[n2 * i] > 0.0) {
+      if (totTurbGeoOut[n2 * i] > 0.0) {
         areaOut = 0.0;
-        areaOut = TotTurbGeoOut[n2 * i];
-        tangGridVelOut = 0.0;
-        tangGridVelOut = TotTurbGeoOut[n2 * i + 1];
+        areaOut = totTurbGeoOut[n2 * i];
+        valTangGridVelOut = 0.0;
+        valTangGridVelOut = totTurbGeoOut[n2 * i + 1];
         radiusOut = 0.0;
-        radiusOut = TotTurbGeoOut[n2 * i + 2];
+        radiusOut = totTurbGeoOut[n2 * i + 2];
       }
     }
 
-    delete[] TotTurbGeoIn, delete[] TotTurbGeoOut;
-    delete[] TotMarkerTP;
+    delete[] totTurbGeoIn, delete[] totTurbGeoOut;
+    delete[] totMarkerTP;
 
 #endif
 
-    Pitch += pitchIn / nSpanWiseSections;
+    pitch += pitchIn / nSpanWiseSections;
 
     if (iSpan == nSpanWiseSections) {
       config->SetFreeStreamTurboNormal(turboNormal);
-      if (config->GetKind_TurboMachinery(config->GetiZone()) == TURBOMACHINERY_TYPE::AXIAL && nDim == 2) {
-        nBlades = 1 / Pitch;
+      if (config->GetKindTurboMachinery(config->GetiZone()) == TurbomachineryType::AXIAL && nDim == 2) {
+        nBlades = 1 / pitch;
       } else {
-        nBlades = 2 * PI_NUMBER / Pitch;
+        nBlades = 2 * PI_NUMBER / pitch;
       }
       config->SetnBlades(config->GetiZone(), nBlades);
     }
 
     if (rank == MASTER_NODE) {
       /*----Quantities needed for computing the turbomachinery performance -----*/
-      SpanAreaIn[markerTP - 1][iSpan] = areaIn;
-      TangGridVelIn[markerTP - 1][iSpan] = tangGridVelIn;
-      TurboRadiusIn[markerTP - 1][iSpan] = radiusIn;
+      spanAreaIn[markerTP - 1][iSpan] = areaIn;
+      tangGridVelIn[markerTP - 1][iSpan] = valTangGridVelIn;
+      turboRadiusIn[markerTP - 1][iSpan] = radiusIn;
 
-      SpanAreaOut[markerTP - 1][iSpan] = areaOut;
-      TangGridVelOut[markerTP - 1][iSpan] = tangGridVelOut;
-      TurboRadiusOut[markerTP - 1][iSpan] = radiusOut;
+      spanAreaOut[markerTP - 1][iSpan] = areaOut;
+      tangGridVelOut[markerTP - 1][iSpan] = valTangGridVelOut;
+      turboRadiusOut[markerTP - 1][iSpan] = radiusOut;
     }
   }
   delete[] turboNormal;
 }
 
-void CPhysicalGeometry::SetAvgTurboGeoValues(const CConfig* donor_config, CGeometry* donor_geometry,
+void CPhysicalGeometry::SetAvgTurboGeoValues(const CConfig* donorConfig, CGeometry* donorGeometry,
                                              unsigned short donorZone) {
   unsigned short iSpan;
-  unsigned short nSpanMaxAllZones = donor_config->GetnSpanMaxAllZones();
+  unsigned short nSpanMaxAllZones = donorConfig->GetnSpanMaxAllZones();
 
   for (iSpan = 0; iSpan < nSpanMaxAllZones + 1; iSpan++) {
-    SetTurboRadiusIn(donor_geometry->GetTurboRadiusIn(donorZone, iSpan), donorZone, iSpan);
-    SetSpanAreaIn(donor_geometry->GetSpanAreaIn(donorZone, iSpan), donorZone, iSpan);
-    SetTangGridVelIn(donor_geometry->GetTangGridVelIn(donorZone, iSpan), donorZone, iSpan);
-    SetTurboRadiusOut(donor_geometry->GetTurboRadiusOut(donorZone, iSpan), donorZone, iSpan);
-    SetSpanAreaOut(donor_geometry->GetSpanAreaOut(donorZone, iSpan), donorZone, iSpan);
-    SetTangGridVelOut(donor_geometry->GetTangGridVelOut(donorZone, iSpan), donorZone, iSpan);
+    SetTurboRadiusIn(donorGeometry->GetTurboRadiusIn(donorZone, iSpan), donorZone, iSpan);
+    SetSpanAreaIn(donorGeometry->GetSpanAreaIn(donorZone, iSpan), donorZone, iSpan);
+    SetTangGridVelIn(donorGeometry->GetTangGridVelIn(donorZone, iSpan), donorZone, iSpan);
+    SetTurboRadiusOut(donorGeometry->GetTurboRadiusOut(donorZone, iSpan), donorZone, iSpan);
+    SetSpanAreaOut(donorGeometry->GetSpanAreaOut(donorZone, iSpan), donorZone, iSpan);
+    SetTangGridVelOut(donorGeometry->GetTangGridVelOut(donorZone, iSpan), donorZone, iSpan);
   }
 }
 
 void CPhysicalGeometry::SetMaxLength(CConfig* config) {
   SU2_OMP_FOR_STAT(roundUpDiv(nPointDomain, omp_get_max_threads()))
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    const su2double* Coord_i = nodes->GetCoord(iPoint);
+    const su2double* coordI = nodes->GetCoord(iPoint);
 
     /*--- If using AD, stop the recording to find the most distant
      * neighbor, then enable it again and recompute the distance.
@@ -6413,65 +6408,65 @@ void CPhysicalGeometry::SetMaxLength(CConfig* config) {
 
     const bool wasActive = AD::BeginPassive();
 
-    su2double max_delta = 0;
-    auto max_neighbor = iPoint;
+    su2double maxDelta = 0;
+    auto maxNeighbor = iPoint;
     for (unsigned short iNeigh = 0; iNeigh < nodes->GetnPoint(iPoint); iNeigh++) {
       /*-- Calculate the cell-center to cell-center length ---*/
 
       const unsigned long jPoint = nodes->GetPoint(iPoint, iNeigh);
-      const su2double* Coord_j = nodes->GetCoord(jPoint);
+      const su2double* coordJ = nodes->GetCoord(jPoint);
 
-      su2double delta = GeometryToolbox::SquaredDistance(nDim, Coord_i, Coord_j);
+      su2double delta = GeometryToolbox::SquaredDistance(nDim, coordI, coordJ);
 
       /*--- Only keep the maximum length ---*/
 
-      if (delta > max_delta) {
-        max_delta = delta;
-        max_neighbor = jPoint;
+      if (delta > maxDelta) {
+        maxDelta = delta;
+        maxNeighbor = jPoint;
       }
     }
 
     AD::EndPassive(wasActive);
 
     /*--- Recompute and set. ---*/
-    const su2double* Coord_j = nodes->GetCoord(max_neighbor);
-    max_delta = GeometryToolbox::Distance(nDim, Coord_i, Coord_j);
-    nodes->SetMaxLength(iPoint, max_delta);
+    const su2double* coordJ = nodes->GetCoord(maxNeighbor);
+    maxDelta = GeometryToolbox::Distance(nDim, coordI, coordJ);
+    nodes->SetMaxLength(iPoint, maxDelta);
   }
   END_SU2_OMP_FOR
 
-  InitiateComms(this, config, MPI_QUANTITIES::MAX_LENGTH);
-  CompleteComms(this, config, MPI_QUANTITIES::MAX_LENGTH);
+  InitiateComms(this, config, MpiQuantities::MAX_LENGTH);
+  CompleteComms(this, config, MpiQuantities::MAX_LENGTH);
 }
 
-void CPhysicalGeometry::MatchActuator_Disk(const CConfig* config) {
+void CPhysicalGeometry::MatchActuatorDisk(const CConfig* config) {
   su2double epsilon = 1e-1;
 
-  unsigned short nMarker_ActDiskInlet = config->GetnMarker_ActDiskInlet();
+  unsigned short nMarkerActDiskInlet = config->GetnMarkerActDiskInlet();
 
-  if (nMarker_ActDiskInlet != 0) {
+  if (nMarkerActDiskInlet != 0) {
     unsigned short iMarker, iDim;
     unsigned long iVertex, iPoint, iPointGlobal, pPoint = 0, pPointGlobal = 0, pVertex = 0, pMarker = 0, jVertex,
-                                                 jVertex_, jPoint, jPointGlobal, jMarker;
-    su2double *Coord_i, Coord_j[3], dist = 0.0, mindist, maxdist_local = 0.0, maxdist_global = 0.0;
+                                                 jVertex2, jPoint, jPointGlobal, jMarker;
+    su2double *coordI, coordJ[3], dist = 0.0, mindist, maxdistLocal = 0.0, maxdistGlobal = 0.0;
     int iProcessor, pProcessor = 0;
-    unsigned long nLocalVertex_ActDisk = 0, MaxLocalVertex_ActDisk = 0;
+    unsigned long nLocalVertexActDisk = 0, maxLocalVertexActDisk = 0;
     int nProcessor = size;
-    unsigned short Beneficiary = 0, Donor = 0, iBC;
-    bool Perimeter;
+    unsigned short beneficiary = 0, donor = 0, iBC;
+    bool perimeter;
 
     for (iBC = 0; iBC < 2; iBC++) {
       if (iBC == 0) {
-        Beneficiary = ACTDISK_INLET;
-        Donor = ACTDISK_OUTLET;
+        beneficiary = ACTDISK_INLET;
+        donor = ACTDISK_OUTLET;
       }
       if (iBC == 1) {
-        Beneficiary = ACTDISK_OUTLET;
-        Donor = ACTDISK_INLET;
+        beneficiary = ACTDISK_OUTLET;
+        donor = ACTDISK_INLET;
       }
 
-      auto* Buffer_Send_nVertex = new unsigned long[1];
-      auto* Buffer_Receive_nVertex = new unsigned long[nProcessor];
+      auto* bufferSendNVertex = new unsigned long[1];
+      auto* bufferReceiveNVertex = new unsigned long[nProcessor];
 
       if ((iBC == 0) && (rank == MASTER_NODE)) cout << "Set Actuator Disk inlet boundary conditions." << endl;
       if ((iBC == 1) && (rank == MASTER_NODE)) cout << "Set Actuator Disk outlet boundary conditions." << endl;
@@ -6479,91 +6474,91 @@ void CPhysicalGeometry::MatchActuator_Disk(const CConfig* config) {
       /*--- Compute the number of vertex that have an actuator disk outlet boundary condition
        without including the ghost nodes ---*/
 
-      nLocalVertex_ActDisk = 0;
-      for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-        if (config->GetMarker_All_KindBC(iMarker) == Donor) {
+      nLocalVertexActDisk = 0;
+      for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+        if (config->GetMarkerAllKindBC(iMarker) == donor) {
           for (iVertex = 0; iVertex < GetnVertex(iMarker); iVertex++) {
             iPoint = vertex[iMarker][iVertex]->GetNode();
-            if (nodes->GetDomain(iPoint)) nLocalVertex_ActDisk++;
+            if (nodes->GetDomain(iPoint)) nLocalVertexActDisk++;
           }
         }
       }
 
-      Buffer_Send_nVertex[0] = nLocalVertex_ActDisk;
+      bufferSendNVertex[0] = nLocalVertexActDisk;
 
       /*--- Send actuator disk vertex information --*/
 
-      SU2_MPI::Allreduce(&nLocalVertex_ActDisk, &MaxLocalVertex_ActDisk, 1, MPI_UNSIGNED_LONG, MPI_MAX,
+      SU2_MPI::Allreduce(&nLocalVertexActDisk, &maxLocalVertexActDisk, 1, MPI_UNSIGNED_LONG, MPI_MAX,
                          SU2_MPI::GetComm());
-      SU2_MPI::Allgather(Buffer_Send_nVertex, 1, MPI_UNSIGNED_LONG, Buffer_Receive_nVertex, 1, MPI_UNSIGNED_LONG,
+      SU2_MPI::Allgather(bufferSendNVertex, 1, MPI_UNSIGNED_LONG, bufferReceiveNVertex, 1, MPI_UNSIGNED_LONG,
                          SU2_MPI::GetComm());
 
       /*--- Array dimensionalization --*/
 
-      auto* Buffer_Send_Coord = new su2double[MaxLocalVertex_ActDisk * nDim];
-      auto* Buffer_Send_Point = new unsigned long[MaxLocalVertex_ActDisk];
-      auto* Buffer_Send_GlobalIndex = new unsigned long[MaxLocalVertex_ActDisk];
-      auto* Buffer_Send_Vertex = new unsigned long[MaxLocalVertex_ActDisk];
-      auto* Buffer_Send_Marker = new unsigned long[MaxLocalVertex_ActDisk];
+      auto* bufferSendCoord = new su2double[maxLocalVertexActDisk * nDim];
+      auto* bufferSendPoint = new unsigned long[maxLocalVertexActDisk];
+      auto* bufferSendGlobalIndex = new unsigned long[maxLocalVertexActDisk];
+      auto* bufferSendVertex = new unsigned long[maxLocalVertexActDisk];
+      auto* bufferSendMarker = new unsigned long[maxLocalVertexActDisk];
 
-      auto* Buffer_Receive_Coord = new su2double[nProcessor * MaxLocalVertex_ActDisk * nDim];
-      auto* Buffer_Receive_Point = new unsigned long[nProcessor * MaxLocalVertex_ActDisk];
-      auto* Buffer_Receive_GlobalIndex = new unsigned long[nProcessor * MaxLocalVertex_ActDisk];
-      auto* Buffer_Receive_Vertex = new unsigned long[nProcessor * MaxLocalVertex_ActDisk];
-      auto* Buffer_Receive_Marker = new unsigned long[nProcessor * MaxLocalVertex_ActDisk];
+      auto* bufferReceiveCoord = new su2double[nProcessor * maxLocalVertexActDisk * nDim];
+      auto* bufferReceivePoint = new unsigned long[nProcessor * maxLocalVertexActDisk];
+      auto* bufferReceiveGlobalIndex = new unsigned long[nProcessor * maxLocalVertexActDisk];
+      auto* bufferReceiveVertex = new unsigned long[nProcessor * maxLocalVertexActDisk];
+      auto* bufferReceiveMarker = new unsigned long[nProcessor * maxLocalVertexActDisk];
 
-      unsigned long nBuffer_Coord = MaxLocalVertex_ActDisk * nDim;
-      unsigned long nBuffer_Point = MaxLocalVertex_ActDisk;
-      unsigned long nBuffer_GlobalIndex = MaxLocalVertex_ActDisk;
-      unsigned long nBuffer_Vertex = MaxLocalVertex_ActDisk;
-      unsigned long nBuffer_Marker = MaxLocalVertex_ActDisk;
+      unsigned long nBufferCoord = maxLocalVertexActDisk * nDim;
+      unsigned long nBufferPoint = maxLocalVertexActDisk;
+      unsigned long nBufferGlobalIndex = maxLocalVertexActDisk;
+      unsigned long nBufferVertex = maxLocalVertexActDisk;
+      unsigned long nBufferMarker = maxLocalVertexActDisk;
 
-      for (iVertex = 0; iVertex < MaxLocalVertex_ActDisk; iVertex++) {
-        Buffer_Send_Point[iVertex] = 0;
-        Buffer_Send_GlobalIndex[iVertex] = 0;
-        Buffer_Send_Vertex[iVertex] = 0;
-        Buffer_Send_Marker[iVertex] = 0;
-        for (iDim = 0; iDim < nDim; iDim++) Buffer_Send_Coord[iVertex * nDim + iDim] = 0.0;
+      for (iVertex = 0; iVertex < maxLocalVertexActDisk; iVertex++) {
+        bufferSendPoint[iVertex] = 0;
+        bufferSendGlobalIndex[iVertex] = 0;
+        bufferSendVertex[iVertex] = 0;
+        bufferSendMarker[iVertex] = 0;
+        for (iDim = 0; iDim < nDim; iDim++) bufferSendCoord[iVertex * nDim + iDim] = 0.0;
       }
 
       /*--- Copy coordinates and point to the auxiliar vector --*/
 
-      nLocalVertex_ActDisk = 0;
-      for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-        if (config->GetMarker_All_KindBC(iMarker) == Donor) {
+      nLocalVertexActDisk = 0;
+      for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+        if (config->GetMarkerAllKindBC(iMarker) == donor) {
           for (iVertex = 0; iVertex < GetnVertex(iMarker); iVertex++) {
             iPoint = vertex[iMarker][iVertex]->GetNode();
             iPointGlobal = nodes->GetGlobalIndex(iPoint);
             if (nodes->GetDomain(iPoint)) {
-              Buffer_Send_Point[nLocalVertex_ActDisk] = iPoint;
-              Buffer_Send_GlobalIndex[nLocalVertex_ActDisk] = iPointGlobal;
-              Buffer_Send_Vertex[nLocalVertex_ActDisk] = iVertex;
-              Buffer_Send_Marker[nLocalVertex_ActDisk] = iMarker;
+              bufferSendPoint[nLocalVertexActDisk] = iPoint;
+              bufferSendGlobalIndex[nLocalVertexActDisk] = iPointGlobal;
+              bufferSendVertex[nLocalVertexActDisk] = iVertex;
+              bufferSendMarker[nLocalVertexActDisk] = iMarker;
               for (iDim = 0; iDim < nDim; iDim++)
-                Buffer_Send_Coord[nLocalVertex_ActDisk * nDim + iDim] = nodes->GetCoord(iPoint, iDim);
-              nLocalVertex_ActDisk++;
+                bufferSendCoord[nLocalVertexActDisk * nDim + iDim] = nodes->GetCoord(iPoint, iDim);
+              nLocalVertexActDisk++;
             }
           }
         }
       }
 
-      SU2_MPI::Allgather(Buffer_Send_Coord, nBuffer_Coord, MPI_DOUBLE, Buffer_Receive_Coord, nBuffer_Coord, MPI_DOUBLE,
+      SU2_MPI::Allgather(bufferSendCoord, nBufferCoord, MPI_DOUBLE, bufferReceiveCoord, nBufferCoord, MPI_DOUBLE,
                          SU2_MPI::GetComm());
-      SU2_MPI::Allgather(Buffer_Send_Point, nBuffer_Point, MPI_UNSIGNED_LONG, Buffer_Receive_Point, nBuffer_Point,
+      SU2_MPI::Allgather(bufferSendPoint, nBufferPoint, MPI_UNSIGNED_LONG, bufferReceivePoint, nBufferPoint,
                          MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
-      SU2_MPI::Allgather(Buffer_Send_GlobalIndex, nBuffer_GlobalIndex, MPI_UNSIGNED_LONG, Buffer_Receive_GlobalIndex,
-                         nBuffer_GlobalIndex, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
-      SU2_MPI::Allgather(Buffer_Send_Vertex, nBuffer_Vertex, MPI_UNSIGNED_LONG, Buffer_Receive_Vertex, nBuffer_Vertex,
+      SU2_MPI::Allgather(bufferSendGlobalIndex, nBufferGlobalIndex, MPI_UNSIGNED_LONG, bufferReceiveGlobalIndex,
+                         nBufferGlobalIndex, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
+      SU2_MPI::Allgather(bufferSendVertex, nBufferVertex, MPI_UNSIGNED_LONG, bufferReceiveVertex, nBufferVertex,
                          MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
-      SU2_MPI::Allgather(Buffer_Send_Marker, nBuffer_Marker, MPI_UNSIGNED_LONG, Buffer_Receive_Marker, nBuffer_Marker,
+      SU2_MPI::Allgather(bufferSendMarker, nBufferMarker, MPI_UNSIGNED_LONG, bufferReceiveMarker, nBufferMarker,
                          MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
 
       /*--- Compute the closest point to an actuator disk inlet point ---*/
 
-      maxdist_local = 0.0;
+      maxdistLocal = 0.0;
 
-      for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-        if (config->GetMarker_All_KindBC(iMarker) == Beneficiary) {
+      for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+        if (config->GetMarkerAllKindBC(iMarker) == beneficiary) {
           for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
             iPoint = vertex[iMarker][iVertex]->GetNode();
             iPointGlobal = nodes->GetGlobalIndex(iPoint);
@@ -6571,21 +6566,21 @@ void CPhysicalGeometry::MatchActuator_Disk(const CConfig* config) {
             if (nodes->GetDomain(iPoint)) {
               /*--- Coordinates of the boundary point ---*/
 
-              Coord_i = nodes->GetCoord(iPoint);
+              coordI = nodes->GetCoord(iPoint);
               mindist = 1E6;
               pProcessor = 0;
               pPoint = 0;
 
               /*--- Loop over all the boundaries to find the pair ---*/
 
-              Perimeter = false;
+              perimeter = false;
 
               for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
-                for (jVertex = 0; jVertex < Buffer_Receive_nVertex[iProcessor]; jVertex++) {
-                  jPoint = Buffer_Receive_Point[iProcessor * MaxLocalVertex_ActDisk + jVertex];
-                  jPointGlobal = Buffer_Receive_GlobalIndex[iProcessor * MaxLocalVertex_ActDisk + jVertex];
-                  jVertex_ = Buffer_Receive_Vertex[iProcessor * MaxLocalVertex_ActDisk + jVertex];
-                  jMarker = Buffer_Receive_Marker[iProcessor * MaxLocalVertex_ActDisk + jVertex];
+                for (jVertex = 0; jVertex < bufferReceiveNVertex[iProcessor]; jVertex++) {
+                  jPoint = bufferReceivePoint[iProcessor * maxLocalVertexActDisk + jVertex];
+                  jPointGlobal = bufferReceiveGlobalIndex[iProcessor * maxLocalVertexActDisk + jVertex];
+                  jVertex2 = bufferReceiveVertex[iProcessor * maxLocalVertexActDisk + jVertex];
+                  jMarker = bufferReceiveMarker[iProcessor * maxLocalVertexActDisk + jVertex];
 
                   //                 if (jPointGlobal != iPointGlobal) {
                   //                 ActDisk_Perimeter
@@ -6594,8 +6589,8 @@ void CPhysicalGeometry::MatchActuator_Disk(const CConfig* config) {
 
                   dist = 0.0;
                   for (iDim = 0; iDim < nDim; iDim++) {
-                    Coord_j[iDim] = Buffer_Receive_Coord[(iProcessor * MaxLocalVertex_ActDisk + jVertex) * nDim + iDim];
-                    dist += pow(Coord_j[iDim] - Coord_i[iDim], 2.0);
+                    coordJ[iDim] = bufferReceiveCoord[(iProcessor * maxLocalVertexActDisk + jVertex) * nDim + iDim];
+                    dist += pow(coordJ[iDim] - coordI[iDim], 2.0);
                   }
                   dist = sqrt(dist);
 
@@ -6604,21 +6599,21 @@ void CPhysicalGeometry::MatchActuator_Disk(const CConfig* config) {
                     pProcessor = iProcessor;
                     pPoint = jPoint;
                     pPointGlobal = jPointGlobal;
-                    pVertex = jVertex_;
+                    pVertex = jVertex2;
                     pMarker = jMarker;
                     if (dist == 0.0) break;
                   }
 
                   //                  }
-                  //                  else { Perimeter = true; mindist = 0.0; dist = 0.0; break; }
+                  //                  else { perimeter = true; mindist = 0.0; dist = 0.0; break; }
                 }
               }
 
               /*--- Store the value of the pair ---*/
 
-              maxdist_local = max(maxdist_local, mindist);
+              maxdistLocal = max(maxdistLocal, mindist);
               vertex[iMarker][iVertex]->SetDonorPoint(pPoint, pPointGlobal, pVertex, pMarker, pProcessor);
-              vertex[iMarker][iVertex]->SetActDisk_Perimeter(Perimeter);
+              vertex[iMarker][iVertex]->SetActDiskPerimeter(perimeter);
 
               if (mindist > epsilon) {
                 cout.precision(10);
@@ -6626,38 +6621,38 @@ void CPhysicalGeometry::MatchActuator_Disk(const CConfig* config) {
                 cout << "   Bad match for point " << iPoint << ".\tNearest";
                 cout << " donor distance: " << scientific << mindist << ".";
                 vertex[iMarker][iVertex]->SetDonorPoint(iPoint, iPointGlobal, pVertex, pMarker, pProcessor);
-                maxdist_local = min(maxdist_local, 0.0);
+                maxdistLocal = min(maxdistLocal, 0.0);
               }
             }
           }
         }
       }
 
-      SU2_MPI::Reduce(&maxdist_local, &maxdist_global, 1, MPI_DOUBLE, MPI_MAX, MASTER_NODE, SU2_MPI::GetComm());
+      SU2_MPI::Reduce(&maxdistLocal, &maxdistGlobal, 1, MPI_DOUBLE, MPI_MAX, MASTER_NODE, SU2_MPI::GetComm());
 
-      if (rank == MASTER_NODE) cout << "The max distance between points is: " << maxdist_global << "." << endl;
+      if (rank == MASTER_NODE) cout << "The max distance between points is: " << maxdistGlobal << "." << endl;
 
-      delete[] Buffer_Send_Coord;
-      delete[] Buffer_Send_Point;
+      delete[] bufferSendCoord;
+      delete[] bufferSendPoint;
 
-      delete[] Buffer_Receive_Coord;
-      delete[] Buffer_Receive_Point;
+      delete[] bufferReceiveCoord;
+      delete[] bufferReceivePoint;
 
-      delete[] Buffer_Send_nVertex;
-      delete[] Buffer_Receive_nVertex;
+      delete[] bufferSendNVertex;
+      delete[] bufferReceiveNVertex;
 
-      delete[] Buffer_Send_GlobalIndex;
-      delete[] Buffer_Send_Vertex;
-      delete[] Buffer_Send_Marker;
+      delete[] bufferSendGlobalIndex;
+      delete[] bufferSendVertex;
+      delete[] bufferSendMarker;
 
-      delete[] Buffer_Receive_GlobalIndex;
-      delete[] Buffer_Receive_Vertex;
-      delete[] Buffer_Receive_Marker;
+      delete[] bufferReceiveGlobalIndex;
+      delete[] bufferReceiveVertex;
+      delete[] bufferReceiveMarker;
     }
   }
 }
 
-void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
+void CPhysicalGeometry::FindUniqueNodePeriodicBound(const CConfig* config) {
   /*-------------------------------------------------------------------------------------------*/
   /*--- Find reference node on the 'inlet' streamwise periodic marker for the computation   ---*/
   /*--- of recovered pressure/temperature, such that this found node is independent of the  ---*/
@@ -6671,11 +6666,11 @@ void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
   /*-------------------------------------------------------------------------------------------*/
 
   /*--- Initialize/Allocate variables. ---*/
-  su2double min_norm = numeric_limits<su2double>::max();
+  su2double minNorm = numeric_limits<su2double>::max();
 
   /*--- Communicate Coordinates plus the minimum distance, therefor the nDim+1 ---*/
-  vector<su2double> Buffer_Send_RefNode(nDim + 1, numeric_limits<su2double>::max());
-  su2activematrix Buffer_Recv_RefNode(size, nDim + 1);
+  vector<su2double> bufferSendRefNode(nDim + 1, numeric_limits<su2double>::max());
+  su2activematrix bufferRecvRefNode(size, nDim + 1);
   unsigned long iPointMin = 0;  // Initialisaton, otherwise 'may be uninitialized` warning'
 
   /*-------------------------------------------------------------------------------------------*/
@@ -6685,10 +6680,10 @@ void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
   /*---         therefore the default value of the send value is set super high.            ---*/
   /*-------------------------------------------------------------------------------------------*/
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == PERIODIC_BOUNDARY) {
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) == PERIODIC_BOUNDARY) {
       /*--- 1 is the receiver/'inlet', 2 is the donor/'outlet', 0 if no PBC at all. ---*/
-      auto iPeriodic = config->GetMarker_All_PerBound(iMarker);
+      auto iPeriodic = config->GetMarkerAllPerBound(iMarker);
       if (iPeriodic == 1) {
         for (auto iVertex = 0ul; iVertex < GetnVertex(iMarker); iVertex++) {
           auto iPoint = vertex[iMarker][iVertex]->GetNode();
@@ -6698,8 +6693,8 @@ void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
           auto norm = GeometryToolbox::SquaredNorm(nDim, nodes->GetCoord(iPoint));
 
           /*--- Check if new unique reference node is found and store Point ID. ---*/
-          if (norm < min_norm) {
-            min_norm = norm;
+          if (norm < minNorm) {
+            minNorm = norm;
             iPointMin = iPoint;
           }
           /*--- The theoretical case, that multiple inlet points with the same distance to the origin exists, remains.
@@ -6711,11 +6706,11 @@ void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
   }             // marker loop
 
   /*--- Copy the Coordinates and norm into send buffer. ---*/
-  for (unsigned short iDim = 0; iDim < nDim; iDim++) Buffer_Send_RefNode[iDim] = nodes->GetCoord(iPointMin, iDim);
-  Buffer_Send_RefNode[nDim] = min_norm;
+  for (unsigned short iDim = 0; iDim < nDim; iDim++) bufferSendRefNode[iDim] = nodes->GetCoord(iPointMin, iDim);
+  bufferSendRefNode[nDim] = minNorm;
 
   /*--- Communicate unique nodes to all processes. In case of serial mode nothing happens. ---*/
-  SU2_MPI::Allgather(Buffer_Send_RefNode.data(), nDim + 1, MPI_DOUBLE, Buffer_Recv_RefNode.data(), nDim + 1, MPI_DOUBLE,
+  SU2_MPI::Allgather(bufferSendRefNode.data(), nDim + 1, MPI_DOUBLE, bufferRecvRefNode.data(), nDim + 1, MPI_DOUBLE,
                      SU2_MPI::GetComm());
 
   /*-------------------------------------------------------------------------------------------*/
@@ -6724,23 +6719,23 @@ void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
   /*---         geometry container.                                                         ---*/
   /*-------------------------------------------------------------------------------------------*/
 
-  min_norm = numeric_limits<su2double>::max();
+  minNorm = numeric_limits<su2double>::max();
 
   for (int iRank = 0; iRank < size; iRank++) {
-    auto norm = Buffer_Recv_RefNode(iRank, nDim);
+    auto norm = bufferRecvRefNode(iRank, nDim);
 
     /*--- Check if new unique reference node is found. ---*/
-    if (norm < min_norm) {
-      min_norm = norm;
+    if (norm < minNorm) {
+      minNorm = norm;
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        Streamwise_Periodic_RefNode[iDim] = Buffer_Recv_RefNode(iRank, iDim);
+        streamwisePeriodicRefNode[iDim] = bufferRecvRefNode(iRank, iDim);
     }
   }
 
   /*--- Print the reference node to screen. ---*/
   if (rank == MASTER_NODE) {
     cout << "Streamwise Periodic Reference Node: [";
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) cout << " " << Streamwise_Periodic_RefNode[iDim];
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) cout << " " << streamwisePeriodicRefNode[iDim];
     cout << " ]" << endl;
   }
 }
@@ -6748,10 +6743,10 @@ void CPhysicalGeometry::FindUniqueNode_PeriodicBound(const CConfig* config) {
 void CPhysicalGeometry::SetControlVolume(CConfig* config, unsigned short action) {
   /*--- Update values of faces of the edge ---*/
   if (action != ALLOCATE) {
-    su2double ZeroArea[MAXNDIM] = {0.0};
+    su2double zeroArea[MAXNDIM] = {0.0};
 
     SU2_OMP_FOR_STAT(1024)
-    for (auto iEdge = 0ul; iEdge < nEdge; iEdge++) edges->SetNormal(iEdge, ZeroArea);
+    for (auto iEdge = 0ul; iEdge < nEdge; iEdge++) edges->SetNormal(iEdge, zeroArea);
     END_SU2_OMP_FOR
 
     SU2_OMP_FOR_STAT(1024)
@@ -6761,7 +6756,7 @@ void CPhysicalGeometry::SetControlVolume(CConfig* config, unsigned short action)
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS { /*--- The following is difficult to parallelize with threads. ---*/
 
-    su2double my_DomainVolume = 0.0;
+    su2double myDomainVolume = 0.0;
     for (auto iElem = 0ul; iElem < nElem; iElem++) {
       const auto nNodes = elem[iElem]->GetnNodes();
 
@@ -6770,27 +6765,27 @@ void CPhysicalGeometry::SetControlVolume(CConfig* config, unsigned short action)
       AD::StartPreacc();
 
       /*--- Get pointers to the coordinates of all the element nodes ---*/
-      array<const su2double*, N_POINTS_MAXIMUM> Coord;
+      array<const su2double*, N_POINTS_MAXIMUM> coord;
 
       for (unsigned short iNode = 0; iNode < nNodes; iNode++) {
         auto iPoint = elem[iElem]->GetNode(iNode);
-        Coord[iNode] = nodes->GetCoord(iPoint);
+        coord[iNode] = nodes->GetCoord(iPoint);
 #ifdef CODI_REVERSE_TYPE
         /*--- The same points and edges will be referenced multiple times as they are common
          to many of the element's faces, therefore they are "registered" here only once. ---*/
-        AD::SetPreaccIn(nodes->Volume(iPoint));
+        AD::SetPreaccIn(nodes->volume(iPoint));
         for (unsigned short jNode = iNode + 1; jNode < nNodes; jNode++) {
           auto jPoint = elem[iElem]->GetNode(jNode);
           auto iEdge = FindEdge(iPoint, jPoint, false);
-          if (iEdge >= 0) AD::SetPreaccIn(edges->Normal[iEdge], nDim);
+          if (iEdge >= 0) AD::SetPreaccIn(edges->normal[iEdge], nDim);
         }
 #endif
       }
-      AD::SetPreaccIn(Coord, nNodes, nDim);
+      AD::SetPreaccIn(coord, nNodes, nDim);
 
       /*--- Compute the element median CG coordinates ---*/
-      auto Coord_Elem_CG = elem[iElem]->SetCoord_CG(nDim, Coord);
-      AD::SetPreaccOut(Coord_Elem_CG, nDim);
+      auto coordElemCG = elem[iElem]->SetCoordCG(nDim, coord);
+      AD::SetPreaccOut(coordElemCG, nDim);
 
       for (unsigned short iFace = 0; iFace < elem[iElem]->GetnFaces(); iFace++) {
         /*--- In 2D all the faces have only one edge ---*/
@@ -6798,92 +6793,92 @@ void CPhysicalGeometry::SetControlVolume(CConfig* config, unsigned short action)
 
         /*--- In 3D the number of edges per face is the same as the number of point
          per face and the median CG of the face is needed. ---*/
-        su2double Coord_FaceElem_CG[MAXNDIM] = {0.0};
+        su2double coordFaceElemCG[MAXNDIM] = {0.0};
         if (nDim == 3) {
           nEdgesFace = elem[iElem]->GetnNodesFace(iFace);
 
           for (unsigned short iNode = 0; iNode < nEdgesFace; iNode++) {
-            auto NodeFace = elem[iElem]->GetFaces(iFace, iNode);
+            auto nodeFace = elem[iElem]->GetFaces(iFace, iNode);
             for (unsigned short iDim = 0; iDim < nDim; iDim++)
-              Coord_FaceElem_CG[iDim] += Coord[NodeFace][iDim] / nEdgesFace;
+              coordFaceElemCG[iDim] += coord[nodeFace][iDim] / nEdgesFace;
           }
         }
 
         /*-- Loop over the edges of a face ---*/
         for (unsigned short iEdgesFace = 0; iEdgesFace < nEdgesFace; iEdgesFace++) {
-          const auto face_iNode = elem[iElem]->GetFaces(iFace, iEdgesFace);
-          unsigned short face_jNode;
+          const auto faceINode = elem[iElem]->GetFaces(iFace, iEdgesFace);
+          unsigned short faceJNode;
 
           if (nDim == 2) {
             /*--- In 2D only one edge (two points) per edge ---*/
-            face_jNode = elem[iElem]->GetFaces(iFace, 1);
+            faceJNode = elem[iElem]->GetFaces(iFace, 1);
           } else {
             /*--- In 3D we "circle around" the face ---*/
-            face_jNode = elem[iElem]->GetFaces(iFace, (iEdgesFace + 1) % nEdgesFace);
+            faceJNode = elem[iElem]->GetFaces(iFace, (iEdgesFace + 1) % nEdgesFace);
           }
 
-          const auto face_iPoint = elem[iElem]->GetNode(face_iNode);
-          const auto face_jPoint = elem[iElem]->GetNode(face_jNode);
+          const auto faceIPoint = elem[iElem]->GetNode(faceINode);
+          const auto faceJPoint = elem[iElem]->GetNode(faceJNode);
 
           /*--- We define a direction (from the smalest index to the greatest) --*/
-          const bool change_face_orientation = (face_iPoint > face_jPoint);
-          const auto iEdge = FindEdge(face_iPoint, face_jPoint);
+          const bool changeFaceOrientation = (faceIPoint > faceJPoint);
+          const auto iEdge = FindEdge(faceIPoint, faceJPoint);
 
-          su2double Coord_Edge_CG[MAXNDIM] = {0.0};
+          su2double coordEdgeCG[MAXNDIM] = {0.0};
           for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            Coord_Edge_CG[iDim] = 0.5 * (Coord[face_iNode][iDim] + Coord[face_jNode][iDim]);
+            coordEdgeCG[iDim] = 0.5 * (coord[faceINode][iDim] + coord[faceJNode][iDim]);
           }
 
-          su2double Volume_i, Volume_j;
+          su2double volumeI, volumeJ;
 
           if (nDim == 2) {
             /*--- Two dimensional problem ---*/
-            if (change_face_orientation)
-              edges->SetNodes_Coord(iEdge, Coord_Elem_CG, Coord_Edge_CG);
+            if (changeFaceOrientation)
+              edges->SetNodesCoord(iEdge, coordElemCG, coordEdgeCG);
             else
-              edges->SetNodes_Coord(iEdge, Coord_Edge_CG, Coord_Elem_CG);
+              edges->SetNodesCoord(iEdge, coordEdgeCG, coordElemCG);
 
-            Volume_i = CEdge::GetVolume(Coord[face_iNode], Coord_Edge_CG, Coord_Elem_CG);
-            Volume_j = CEdge::GetVolume(Coord[face_jNode], Coord_Edge_CG, Coord_Elem_CG);
+            volumeI = CEdge::GetVolume(coord[faceINode], coordEdgeCG, coordElemCG);
+            volumeJ = CEdge::GetVolume(coord[faceJNode], coordEdgeCG, coordElemCG);
           } else {
             /*--- Three dimensional problem ---*/
-            if (change_face_orientation)
-              edges->SetNodes_Coord(iEdge, Coord_FaceElem_CG, Coord_Edge_CG, Coord_Elem_CG);
+            if (changeFaceOrientation)
+              edges->SetNodesCoord(iEdge, coordFaceElemCG, coordEdgeCG, coordElemCG);
             else
-              edges->SetNodes_Coord(iEdge, Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
+              edges->SetNodesCoord(iEdge, coordEdgeCG, coordFaceElemCG, coordElemCG);
 
-            Volume_i = CEdge::GetVolume(Coord[face_iNode], Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
-            Volume_j = CEdge::GetVolume(Coord[face_jNode], Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
+            volumeI = CEdge::GetVolume(coord[faceINode], coordEdgeCG, coordFaceElemCG, coordElemCG);
+            volumeJ = CEdge::GetVolume(coord[faceJNode], coordEdgeCG, coordFaceElemCG, coordElemCG);
           }
 
-          nodes->AddVolume(face_iPoint, Volume_i);
-          nodes->AddVolume(face_jPoint, Volume_j);
+          nodes->AddVolume(faceIPoint, volumeI);
+          nodes->AddVolume(faceJPoint, volumeJ);
 
-          my_DomainVolume += Volume_i + Volume_j;
+          myDomainVolume += volumeI + volumeJ;
         }
       }
 
 #ifdef CODI_REVERSE_TYPE
       for (unsigned short iNode = 0; iNode < nNodes; iNode++) {
         auto iPoint = elem[iElem]->GetNode(iNode);
-        AD::SetPreaccOut(nodes->Volume(iPoint));
+        AD::SetPreaccOut(nodes->volume(iPoint));
         for (unsigned short jNode = iNode + 1; jNode < nNodes; jNode++) {
           auto jPoint = elem[iElem]->GetNode(jNode);
           auto iEdge = FindEdge(iPoint, jPoint, false);
-          if (iEdge >= 0) AD::SetPreaccOut(edges->Normal[iEdge], nDim);
+          if (iEdge >= 0) AD::SetPreaccOut(edges->normal[iEdge], nDim);
         }
       }
 #endif
       AD::EndPreacc();
     }
 
-    su2double DomainVolume;
-    SU2_MPI::Allreduce(&my_DomainVolume, &DomainVolume, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-    config->SetDomainVolume(DomainVolume);
+    su2double domainVolume;
+    SU2_MPI::Allreduce(&myDomainVolume, &domainVolume, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    config->SetDomainVolume(domainVolume);
 
     if ((rank == MASTER_NODE) && (action == ALLOCATE)) {
-      if (nDim == 2) cout << "Area of the computational grid: " << DomainVolume << "." << endl;
-      if (nDim == 3) cout << "Volume of the computational grid: " << DomainVolume << "." << endl;
+      if (nDim == 2) cout << "Area of the computational grid: " << domainVolume << "." << endl;
+      if (nDim == 3) cout << "Volume of the computational grid: " << domainVolume << "." << endl;
     }
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -6891,9 +6886,9 @@ void CPhysicalGeometry::SetControlVolume(CConfig* config, unsigned short action)
   /*--- Check if there is a normal with null area ---*/
   SU2_OMP_FOR_STAT(1024)
   for (auto iEdge = 0ul; iEdge < nEdge; iEdge++) {
-    const auto Area2 = GeometryToolbox::SquaredNorm(nDim, edges->GetNormal(iEdge));
-    su2double DefaultArea[MAXNDIM] = {EPS * EPS};
-    if (Area2 == 0.0) edges->SetNormal(iEdge, DefaultArea);
+    const auto area2 = GeometryToolbox::SquaredNorm(nDim, edges->GetNormal(iEdge));
+    su2double defaultArea[MAXNDIM] = {EPS * EPS};
+    if (area2 == 0.0) edges->SetNormal(iEdge, defaultArea);
   }
   END_SU2_OMP_FOR
 }
@@ -6912,52 +6907,52 @@ void CPhysicalGeometry::SetBoundControlVolume(const CConfig* config, unsigned sh
 
   SU2_OMP_FOR_DYN(1)
   for (unsigned short iMarker = 0; iMarker < nMarker; iMarker++) {
-    for (unsigned long iElem = 0; iElem < nElem_Bound[iMarker]; iElem++) {
+    for (unsigned long iElem = 0; iElem < nElemBound[iMarker]; iElem++) {
       const auto nNodes = bound[iMarker][iElem]->GetnNodes();
 
       /*--- Cannot preaccumulate if hybrid parallel due to shared reading. ---*/
       if (omp_get_num_threads() == 1) AD::StartPreacc();
 
       /*--- Get pointers to the coordinates of all the element nodes ---*/
-      array<const su2double*, N_POINTS_MAXIMUM> Coord;
+      array<const su2double*, N_POINTS_MAXIMUM> coord;
 
       for (unsigned short iNode = 0; iNode < nNodes; iNode++) {
         const auto iPoint = bound[iMarker][iElem]->GetNode(iNode);
         const auto iVertex = nodes->GetVertex(iPoint, iMarker);
-        Coord[iNode] = nodes->GetCoord(iPoint);
+        coord[iNode] = nodes->GetCoord(iPoint);
         AD::SetPreaccIn(vertex[iMarker][iVertex]->GetNormal(), nDim);
       }
-      AD::SetPreaccIn(Coord, nNodes, nDim);
+      AD::SetPreaccIn(coord, nNodes, nDim);
 
       /*--- Compute the element CG coordinates ---*/
-      auto Coord_Elem_CG = bound[iMarker][iElem]->SetCoord_CG(nDim, Coord);
-      AD::SetPreaccOut(Coord_Elem_CG, nDim);
+      auto coordElemCG = bound[iMarker][iElem]->SetCoordCG(nDim, coord);
+      AD::SetPreaccOut(coordElemCG, nDim);
 
       /*--- Loop over all the nodes of the boundary element ---*/
 
       for (unsigned short iNode = 0; iNode < nNodes; iNode++) {
         const auto iPoint = bound[iMarker][iElem]->GetNode(iNode);
         const auto iVertex = nodes->GetVertex(iPoint, iMarker);
-        auto Coord_Vertex = Coord[iNode];
+        auto coordVertex = coord[iNode];
 
         /*--- Loop over the neighbor nodes, there is a face for each one ---*/
 
-        for (unsigned short iNeighbor = 0; iNeighbor < bound[iMarker][iElem]->GetnNeighbor_Nodes(iNode); iNeighbor++) {
+        for (unsigned short iNeighbor = 0; iNeighbor < bound[iMarker][iElem]->GetnNeighborNodes(iNode); iNeighbor++) {
           if (nDim == 2) {
             /*--- Store the 2D face ---*/
-            if (iNode == 0) vertex[iMarker][iVertex]->SetNodes_Coord(Coord_Elem_CG, Coord_Vertex);
-            if (iNode == 1) vertex[iMarker][iVertex]->SetNodes_Coord(Coord_Vertex, Coord_Elem_CG);
+            if (iNode == 0) vertex[iMarker][iVertex]->SetNodesCoord(coordElemCG, coordVertex);
+            if (iNode == 1) vertex[iMarker][iVertex]->SetNodesCoord(coordVertex, coordElemCG);
           } else {
-            const auto Neighbor_Node = bound[iMarker][iElem]->GetNeighbor_Nodes(iNode, iNeighbor);
-            auto Neighbor_Coord = Coord[Neighbor_Node];
+            const auto neighborNode = bound[iMarker][iElem]->GetNeighborNodes(iNode, iNeighbor);
+            auto neighborCoord = coord[neighborNode];
 
             /*--- Store the 3D face ---*/
-            su2double Coord_Edge_CG[MAXNDIM] = {0.0};
+            su2double coordEdgeCG[MAXNDIM] = {0.0};
             for (unsigned short iDim = 0; iDim < nDim; iDim++)
-              Coord_Edge_CG[iDim] = 0.5 * (Coord_Vertex[iDim] + Neighbor_Coord[iDim]);
+              coordEdgeCG[iDim] = 0.5 * (coordVertex[iDim] + neighborCoord[iDim]);
 
-            if (iNeighbor == 0) vertex[iMarker][iVertex]->SetNodes_Coord(Coord_Elem_CG, Coord_Edge_CG, Coord_Vertex);
-            if (iNeighbor == 1) vertex[iMarker][iVertex]->SetNodes_Coord(Coord_Edge_CG, Coord_Elem_CG, Coord_Vertex);
+            if (iNeighbor == 0) vertex[iMarker][iVertex]->SetNodesCoord(coordElemCG, coordEdgeCG, coordVertex);
+            if (iNeighbor == 1) vertex[iMarker][iVertex]->SetNodesCoord(coordEdgeCG, coordElemCG, coordVertex);
           }
         }
       }
@@ -6977,9 +6972,9 @@ void CPhysicalGeometry::SetBoundControlVolume(const CConfig* config, unsigned sh
   SU2_OMP_FOR_DYN(1)
   for (unsigned short iMarker = 0; iMarker < nMarker; iMarker++) {
     for (unsigned long iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
-      auto Area2 = GeometryToolbox::SquaredNorm(nDim, vertex[iMarker][iVertex]->GetNormal());
-      su2double DefaultArea[MAXNDIM] = {EPS * EPS};
-      if (Area2 == 0.0) vertex[iMarker][iVertex]->SetNormal(DefaultArea);
+      auto area2 = GeometryToolbox::SquaredNorm(nDim, vertex[iMarker][iVertex]->GetNormal());
+      su2double defaultArea[MAXNDIM] = {EPS * EPS};
+      if (area2 == 0.0) vertex[iMarker][iVertex]->SetNormal(defaultArea);
     }
   }
   END_SU2_OMP_FOR
@@ -6990,22 +6985,22 @@ void CPhysicalGeometry::SetBoundControlVolume(const CConfig* config, unsigned sh
 void CPhysicalGeometry::VisualizeControlVolume(const CConfig* config) const {
   /*--- Access the point number for control volume we want to vizualize ---*/
 
-  auto iPoint = GetGlobal_to_Local_Point(config->GetVisualize_CV());
+  auto iPoint = GetGlobalToLocalPoint(config->GetVisualizeCV());
   if (iPoint < 0) return;
-  const unsigned long iPoint_Viz = iPoint;
+  const unsigned long iPointViz = iPoint;
 
   int counter = 0;
-  vector<su2double> X, Y, Z;
+  vector<su2double> x, y, z;
 
   /*--- Loop over each face of each element ---*/
 
   for (auto iElem = 0ul; iElem < nElem; iElem++) {
     /*--- Get pointers to the coordinates of all the element nodes ---*/
-    array<const su2double*, N_POINTS_MAXIMUM> Coord;
+    array<const su2double*, N_POINTS_MAXIMUM> coord;
 
     for (unsigned short iNode = 0; iNode < elem[iElem]->GetnNodes(); iNode++) {
-      auto elem_poin = elem[iElem]->GetNode(iNode);
-      Coord[iNode] = nodes->GetCoord(elem_poin);
+      auto elemPoin = elem[iElem]->GetNode(iNode);
+      coord[iNode] = nodes->GetCoord(elemPoin);
     }
 
     for (unsigned short iFace = 0; iFace < elem[iElem]->GetnFaces(); iFace++) {
@@ -7014,58 +7009,58 @@ void CPhysicalGeometry::VisualizeControlVolume(const CConfig* config) const {
 
       /*--- In 3D the number of edges per face is the same as the number of point
        per face and the median CG of the face is needed. ---*/
-      su2double Coord_FaceElem_CG[MAXNDIM] = {0.0};
+      su2double coordFaceElemCG[MAXNDIM] = {0.0};
       if (nDim == 3) {
         nEdgesFace = elem[iElem]->GetnNodesFace(iFace);
 
         for (unsigned short iNode = 0; iNode < nEdgesFace; iNode++) {
-          auto NodeFace = elem[iElem]->GetFaces(iFace, iNode);
+          auto nodeFace = elem[iElem]->GetFaces(iFace, iNode);
           for (unsigned short iDim = 0; iDim < nDim; iDim++)
-            Coord_FaceElem_CG[iDim] += Coord[NodeFace][iDim] / nEdgesFace;
+            coordFaceElemCG[iDim] += coord[nodeFace][iDim] / nEdgesFace;
         }
       }
 
       /*-- Loop over the edges of a face ---*/
       for (unsigned short iEdgesFace = 0; iEdgesFace < nEdgesFace; iEdgesFace++) {
-        const auto face_iPoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, iEdgesFace));
-        unsigned long face_jPoint;
+        const auto faceIPoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, iEdgesFace));
+        unsigned long faceJPoint;
 
         if (nDim == 2) {
           /*--- In 2D only one edge (two points) per edge ---*/
-          face_jPoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, 1));
+          faceJPoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, 1));
         } else {
           /*--- In 3D we "circle around" the face ---*/
-          face_jPoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, (iEdgesFace + 1) % nEdgesFace));
+          faceJPoint = elem[iElem]->GetNode(elem[iElem]->GetFaces(iFace, (iEdgesFace + 1) % nEdgesFace));
         }
 
         /*--- Print out the coordinates for a set of triangles making
          up a single dual control volume for visualization. ---*/
 
-        if (face_iPoint == iPoint_Viz || face_jPoint == iPoint_Viz) {
-          const su2double* Coord_FaceiPoint = nodes->GetCoord(face_iPoint);
-          const su2double* Coord_FacejPoint = nodes->GetCoord(face_jPoint);
-          const su2double* Coord_Elem_CG = elem[iElem]->GetCG();
+        if (faceIPoint == iPointViz || faceJPoint == iPointViz) {
+          const su2double* coordFaceiPoint = nodes->GetCoord(faceIPoint);
+          const su2double* coordFacejPoint = nodes->GetCoord(faceJPoint);
+          const su2double* coordElemCG = elem[iElem]->GetCG();
 
-          su2double Coord_Edge_CG[MAXNDIM] = {0.0};
+          su2double coordEdgeCG[MAXNDIM] = {0.0};
           for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            Coord_Edge_CG[iDim] = 0.5 * (Coord_FaceiPoint[iDim] + Coord_FacejPoint[iDim]);
+            coordEdgeCG[iDim] = 0.5 * (coordFaceiPoint[iDim] + coordFacejPoint[iDim]);
           }
 
           if (nDim == 2) {
-            X.push_back(Coord_Elem_CG[0]);
-            X.push_back(Coord_Edge_CG[0]);
-            Y.push_back(Coord_Elem_CG[1]);
-            Y.push_back(Coord_Edge_CG[1]);
+            x.push_back(coordElemCG[0]);
+            x.push_back(coordEdgeCG[0]);
+            y.push_back(coordElemCG[1]);
+            y.push_back(coordEdgeCG[1]);
           } else {
-            X.push_back(Coord_FaceElem_CG[0]);
-            X.push_back(Coord_Edge_CG[0]);
-            X.push_back(Coord_Elem_CG[0]);
-            Y.push_back(Coord_FaceElem_CG[1]);
-            Y.push_back(Coord_Edge_CG[1]);
-            Y.push_back(Coord_Elem_CG[1]);
-            Z.push_back(Coord_FaceElem_CG[2]);
-            Z.push_back(Coord_Edge_CG[2]);
-            Z.push_back(Coord_Elem_CG[2]);
+            x.push_back(coordFaceElemCG[0]);
+            x.push_back(coordEdgeCG[0]);
+            x.push_back(coordElemCG[0]);
+            y.push_back(coordFaceElemCG[1]);
+            y.push_back(coordEdgeCG[1]);
+            y.push_back(coordElemCG[1]);
+            z.push_back(coordFaceElemCG[2]);
+            z.push_back(coordEdgeCG[2]);
+            z.push_back(coordElemCG[2]);
           }
           counter++;
         }
@@ -7075,29 +7070,29 @@ void CPhysicalGeometry::VisualizeControlVolume(const CConfig* config) const {
 
   /*--- Write a Tecplot file to visualize the CV ---*/
 
-  ofstream Tecplot_File;
+  ofstream tecplotFile;
   char cstr[MAX_STRING_SIZE];
-  SPRINTF(cstr, "dual_cv_%d.dat", config->GetVisualize_CV());
-  Tecplot_File.open(cstr);
-  Tecplot_File << "TITLE= \"Visualization of the control volume\"" << endl;
+  SPRINTF(cstr, "dual_cv_%d.dat", config->GetVisualizeCV());
+  tecplotFile.open(cstr);
+  tecplotFile << "TITLE= \"Visualization of the control volume\"" << endl;
 
   if (nDim == 2) {
-    Tecplot_File << R"(VARIABLES = "x","y" )" << endl;
-    Tecplot_File << "ZONE NODES= " << counter * 2 << ", ELEMENTS= ";
-    Tecplot_File << counter << ", DATAPACKING=POINT, ZONETYPE=FEQUADRILATERAL" << endl;
+    tecplotFile << R"(VARIABLES = "x","y" )" << endl;
+    tecplotFile << "ZONE NODES= " << counter * 2 << ", ELEMENTS= ";
+    tecplotFile << counter << ", DATAPACKING=POINT, ZONETYPE=FEQUADRILATERAL" << endl;
   } else {
-    Tecplot_File << R"(VARIABLES = "x","y","z" )" << endl;
-    Tecplot_File << "ZONE NODES= " << counter * 3 << ", ELEMENTS= ";
-    Tecplot_File << counter << ", DATAPACKING=POINT, ZONETYPE=FEBRICK" << endl;
+    tecplotFile << R"(VARIABLES = "x","y","z" )" << endl;
+    tecplotFile << "ZONE NODES= " << counter * 3 << ", ELEMENTS= ";
+    tecplotFile << counter << ", DATAPACKING=POINT, ZONETYPE=FEBRICK" << endl;
   }
 
   /*--- Write coordinates for the nodes in the order that they were found
    for each of the edges/triangles making up a dual control volume. ---*/
 
-  for (size_t i = 0; i != X.size(); i++) {
-    Tecplot_File << X[i] << "\t" << Y[i];
-    if (nDim == 3) Tecplot_File << "\t" << Z[i];
-    Tecplot_File << "\n";
+  for (size_t i = 0; i != x.size(); i++) {
+    tecplotFile << x[i] << "\t" << y[i];
+    if (nDim == 3) tecplotFile << "\t" << z[i];
+    tecplotFile << "\n";
   }
 
   /*--- Create a new connectivity table in the order the faces were found ---*/
@@ -7105,30 +7100,30 @@ void CPhysicalGeometry::VisualizeControlVolume(const CConfig* config) const {
   for (int i = 0, j; i < counter; i++) {
     if (nDim == 2) {
       j = i * 2;
-      Tecplot_File << j + 1 << "\t" << j + 2 << "\t" << j + 2 << "\t" << j + 2 << endl;
+      tecplotFile << j + 1 << "\t" << j + 2 << "\t" << j + 2 << "\t" << j + 2 << endl;
     } else {
       j = i * 3;
-      Tecplot_File << j + 1 << "\t" << j + 2 << "\t" << j + 3 << "\t" << j + 3 << "\t";
-      Tecplot_File << j + 3 << "\t" << j + 3 << "\t" << j + 3 << "\t" << j + 3 << endl;
+      tecplotFile << j + 1 << "\t" << j + 2 << "\t" << j + 3 << "\t" << j + 3 << "\t";
+      tecplotFile << j + 3 << "\t" << j + 3 << "\t" << j + 3 << "\t" << j + 3 << endl;
     }
   }
 }
 
-bool CPhysicalGeometry::FindFace(unsigned long first_elem, unsigned long second_elem, unsigned short& face_first_elem,
-                                 unsigned short& face_second_elem) {
-  if (first_elem == second_elem) return false;
+bool CPhysicalGeometry::FindFace(unsigned long firstElem, unsigned long secondElem, unsigned short& faceFirstElem,
+                                 unsigned short& faceSecondElem) {
+  if (firstElem == secondElem) return false;
 
   /*--- Find repeated nodes between two elements to identify the common face. ---*/
 
   unsigned long numCommonPoints = 0;
-  unsigned long CommonPoints[N_POINTS_MAXIMUM] = {0};
+  unsigned long commonPoints[N_POINTS_MAXIMUM] = {0};
 
-  for (auto iNode = 0u; iNode < elem[first_elem]->GetnNodes(); iNode++) {
-    const auto iPoint = elem[first_elem]->GetNode(iNode);
-    for (auto jNode = 0u; jNode < elem[second_elem]->GetnNodes(); jNode++) {
-      const auto jPoint = elem[second_elem]->GetNode(jNode);
+  for (auto iNode = 0u; iNode < elem[firstElem]->GetnNodes(); iNode++) {
+    const auto iPoint = elem[firstElem]->GetNode(iNode);
+    for (auto jNode = 0u; jNode < elem[secondElem]->GetnNodes(); jNode++) {
+      const auto jPoint = elem[secondElem]->GetNode(jNode);
       if (iPoint == jPoint) {
-        CommonPoints[numCommonPoints] = iPoint;
+        commonPoints[numCommonPoints] = iPoint;
         ++numCommonPoints;
         break;
       }
@@ -7136,7 +7131,7 @@ bool CPhysicalGeometry::FindFace(unsigned long first_elem, unsigned long second_
   }
 
   /*--- Sort point in face and check that the list is unique ---*/
-  sort(CommonPoints, CommonPoints + numCommonPoints);
+  sort(commonPoints, commonPoints + numCommonPoints);
 
   /*--- In 2D, the two elements must share two points that make up
    an edge, as all "faces" are edges in 2D. In 3D, we need to find
@@ -7147,8 +7142,8 @@ bool CPhysicalGeometry::FindFace(unsigned long first_elem, unsigned long second_
 
   /*--- Find the faces with the CommonPoint sequence in the first and second elements ---*/
   for (auto iElem = 0ul; iElem < 2; ++iElem) {
-    const auto idxElem = (iElem == 0) ? first_elem : second_elem;
-    auto& idxFaceOut = (iElem == 0) ? face_first_elem : face_second_elem;
+    const auto idxElem = (iElem == 0) ? firstElem : secondElem;
+    auto& idxFaceOut = (iElem == 0) ? faceFirstElem : faceSecondElem;
     bool faceFound = false;
 
     for (auto iFace = 0u; iFace < elem[idxElem]->GetnFaces(); iFace++) {
@@ -7156,20 +7151,20 @@ bool CPhysicalGeometry::FindFace(unsigned long first_elem, unsigned long second_
 
       if (nNodesFace != numCommonPoints) continue;
 
-      unsigned long PointsFace[N_POINTS_MAXIMUM] = {0};
+      unsigned long pointsFace[N_POINTS_MAXIMUM] = {0};
 
       for (auto iNode = 0u; iNode < nNodesFace; iNode++) {
-        const auto face_node = elem[idxElem]->GetFaces(iFace, iNode);
-        PointsFace[iNode] = elem[idxElem]->GetNode(face_node);
+        const auto faceNode = elem[idxElem]->GetFaces(iFace, iNode);
+        pointsFace[iNode] = elem[idxElem]->GetNode(faceNode);
       }
 
       /*--- Sort face_poin to perform comparison ---*/
-      const auto PointsFaceEnd = PointsFace + nNodesFace;
-      sort(PointsFace, PointsFaceEnd);
+      const auto pointsFaceEnd = pointsFace + nNodesFace;
+      sort(pointsFace, pointsFaceEnd);
 
       /*--- List comparison ---*/
-      auto mypair = mismatch(PointsFace, PointsFaceEnd, CommonPoints);
-      if (mypair.first == PointsFaceEnd) {
+      auto mypair = mismatch(pointsFace, pointsFaceEnd, commonPoints);
+      if (mypair.first == pointsFaceEnd) {
         idxFaceOut = iFace;
         faceFound = true;
         break;
@@ -7183,160 +7178,160 @@ bool CPhysicalGeometry::FindFace(unsigned long first_elem, unsigned long second_
   return true;
 }
 
-void CPhysicalGeometry::SetTecPlot(char mesh_filename[MAX_STRING_SIZE], bool new_file) {
+void CPhysicalGeometry::SetTecPlot(char meshFilename[MAX_STRING_SIZE], bool newFile) {
   unsigned long iElem, iPoint;
   unsigned short iDim;
-  ofstream Tecplot_File;
+  ofstream tecplotFile;
 
   /*--- Open the tecplot file and write the header ---*/
 
-  if (new_file) {
-    Tecplot_File.open(mesh_filename, ios::out);
-    Tecplot_File << "TITLE= \"Visualization of the volumetric grid\"" << endl;
-    if (nDim == 2) Tecplot_File << R"(VARIABLES = "x","y" )" << endl;
-    if (nDim == 3) Tecplot_File << R"(VARIABLES = "x","y","z" )" << endl;
+  if (newFile) {
+    tecplotFile.open(meshFilename, ios::out);
+    tecplotFile << "TITLE= \"Visualization of the volumetric grid\"" << endl;
+    if (nDim == 2) tecplotFile << R"(VARIABLES = "x","y" )" << endl;
+    if (nDim == 3) tecplotFile << R"(VARIABLES = "x","y","z" )" << endl;
   } else
-    Tecplot_File.open(mesh_filename, ios::out | ios::app);
+    tecplotFile.open(meshFilename, ios::out | ios::app);
 
-  Tecplot_File << "ZONE T= ";
-  if (new_file)
-    Tecplot_File << "\"Original grid\", C=BLACK, ";
+  tecplotFile << "ZONE T= ";
+  if (newFile)
+    tecplotFile << "\"Original grid\", C=BLACK, ";
   else
-    Tecplot_File << "\"Deformed grid\", C=RED, ";
-  Tecplot_File << "NODES= " << nPoint << ", ELEMENTS= " << nElem << ", DATAPACKING= POINT";
-  if (nDim == 2) Tecplot_File << ", ZONETYPE= FEQUADRILATERAL" << endl;
-  if (nDim == 3) Tecplot_File << ", ZONETYPE= FEBRICK" << endl;
+    tecplotFile << "\"Deformed grid\", C=RED, ";
+  tecplotFile << "NODES= " << nPoint << ", ELEMENTS= " << nElem << ", DATAPACKING= POINT";
+  if (nDim == 2) tecplotFile << ", ZONETYPE= FEQUADRILATERAL" << endl;
+  if (nDim == 3) tecplotFile << ", ZONETYPE= FEBRICK" << endl;
 
   /*--- Adding coordinates ---*/
 
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
-    for (iDim = 0; iDim < nDim; iDim++) Tecplot_File << scientific << nodes->GetCoord(iPoint, iDim) << "\t";
-    Tecplot_File << "\n";
+    for (iDim = 0; iDim < nDim; iDim++) tecplotFile << scientific << nodes->GetCoord(iPoint, iDim) << "\t";
+    tecplotFile << "\n";
   }
 
   /*--- Adding conectivity ---*/
 
   for (iElem = 0; iElem < nElem; iElem++) {
-    if (elem[iElem]->GetVTK_Type() == TRIANGLE) {
-      Tecplot_File << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
-                   << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(2) + 1 << endl;
+    if (elem[iElem]->GetVTKType() == TRIANGLE) {
+      tecplotFile << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
+                  << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(2) + 1 << endl;
     }
-    if (elem[iElem]->GetVTK_Type() == QUADRILATERAL) {
-      Tecplot_File << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
-                   << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(3) + 1 << endl;
+    if (elem[iElem]->GetVTKType() == QUADRILATERAL) {
+      tecplotFile << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
+                  << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(3) + 1 << endl;
     }
-    if (elem[iElem]->GetVTK_Type() == TETRAHEDRON) {
-      Tecplot_File << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
-                   << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(2) + 1 << " "
-                   << elem[iElem]->GetNode(3) + 1 << " " << elem[iElem]->GetNode(3) + 1 << " "
-                   << elem[iElem]->GetNode(3) + 1 << " " << elem[iElem]->GetNode(3) + 1 << endl;
+    if (elem[iElem]->GetVTKType() == TETRAHEDRON) {
+      tecplotFile << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
+                  << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(2) + 1 << " "
+                  << elem[iElem]->GetNode(3) + 1 << " " << elem[iElem]->GetNode(3) + 1 << " "
+                  << elem[iElem]->GetNode(3) + 1 << " " << elem[iElem]->GetNode(3) + 1 << endl;
     }
-    if (elem[iElem]->GetVTK_Type() == HEXAHEDRON) {
-      Tecplot_File << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
-                   << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(3) + 1 << " "
-                   << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(5) + 1 << " "
-                   << elem[iElem]->GetNode(6) + 1 << " " << elem[iElem]->GetNode(7) + 1 << endl;
+    if (elem[iElem]->GetVTKType() == HEXAHEDRON) {
+      tecplotFile << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
+                  << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(3) + 1 << " "
+                  << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(5) + 1 << " "
+                  << elem[iElem]->GetNode(6) + 1 << " " << elem[iElem]->GetNode(7) + 1 << endl;
     }
-    if (elem[iElem]->GetVTK_Type() == PYRAMID) {
-      Tecplot_File << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
-                   << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(3) + 1 << " "
-                   << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(4) + 1 << " "
-                   << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(4) + 1 << endl;
+    if (elem[iElem]->GetVTKType() == PYRAMID) {
+      tecplotFile << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
+                  << elem[iElem]->GetNode(2) + 1 << " " << elem[iElem]->GetNode(3) + 1 << " "
+                  << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(4) + 1 << " "
+                  << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(4) + 1 << endl;
     }
-    if (elem[iElem]->GetVTK_Type() == PRISM) {
-      Tecplot_File << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
-                   << elem[iElem]->GetNode(1) + 1 << " " << elem[iElem]->GetNode(2) + 1 << " "
-                   << elem[iElem]->GetNode(3) + 1 << " " << elem[iElem]->GetNode(4) + 1 << " "
-                   << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(5) + 1 << endl;
+    if (elem[iElem]->GetVTKType() == PRISM) {
+      tecplotFile << elem[iElem]->GetNode(0) + 1 << " " << elem[iElem]->GetNode(1) + 1 << " "
+                  << elem[iElem]->GetNode(1) + 1 << " " << elem[iElem]->GetNode(2) + 1 << " "
+                  << elem[iElem]->GetNode(3) + 1 << " " << elem[iElem]->GetNode(4) + 1 << " "
+                  << elem[iElem]->GetNode(4) + 1 << " " << elem[iElem]->GetNode(5) + 1 << endl;
     }
   }
 
-  Tecplot_File.close();
+  tecplotFile.close();
 }
 
-void CPhysicalGeometry::SetBoundTecPlot(char mesh_filename[MAX_STRING_SIZE], bool new_file, CConfig* config) {
-  ofstream Tecplot_File;
-  unsigned long iPoint, Total_nElem_Bound, iElem, *PointSurface = nullptr, nPointSurface = 0;
-  unsigned short Coord_i, iMarker;
+void CPhysicalGeometry::SetBoundTecPlot(char meshFilename[MAX_STRING_SIZE], bool newFile, CConfig* config) {
+  ofstream tecplotFile;
+  unsigned long iPoint, totalNElemBound, iElem, *pointSurface = nullptr, nPointSurface = 0;
+  unsigned short coordI, iMarker;
 
   /*--- It is important to do a renumbering to don't add points
    that do not belong to the surfaces ---*/
 
-  PointSurface = new unsigned long[nPoint];
+  pointSurface = new unsigned long[nPoint];
   for (iPoint = 0; iPoint < nPoint; iPoint++)
     if (nodes->GetBoundary(iPoint)) {
-      PointSurface[iPoint] = nPointSurface;
+      pointSurface[iPoint] = nPointSurface;
       nPointSurface++;
     }
 
   /*--- Compute the total number of elements ---*/
 
-  Total_nElem_Bound = 0;
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_Plotting(iMarker) == YES) {
-      Total_nElem_Bound += nElem_Bound[iMarker];
+  totalNElemBound = 0;
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllPlotting(iMarker) == YES) {
+      totalNElemBound += nElemBound[iMarker];
     }
   }
 
   /*--- Open the tecplot file and write the header ---*/
 
-  if (new_file) {
-    Tecplot_File.open(mesh_filename, ios::out);
-    Tecplot_File << "TITLE= \"Visualization of the surface grid\"" << endl;
-    if (nDim == 2) Tecplot_File << R"(VARIABLES = "x","y" )" << endl;
-    if (nDim == 3) Tecplot_File << R"(VARIABLES = "x","y","z" )" << endl;
+  if (newFile) {
+    tecplotFile.open(meshFilename, ios::out);
+    tecplotFile << "TITLE= \"Visualization of the surface grid\"" << endl;
+    if (nDim == 2) tecplotFile << R"(VARIABLES = "x","y" )" << endl;
+    if (nDim == 3) tecplotFile << R"(VARIABLES = "x","y","z" )" << endl;
   } else
-    Tecplot_File.open(mesh_filename, ios::out | ios::app);
+    tecplotFile.open(meshFilename, ios::out | ios::app);
 
-  if (Total_nElem_Bound != 0) {
+  if (totalNElemBound != 0) {
     /*--- Write the header of the file ---*/
 
-    Tecplot_File << "ZONE T= ";
-    if (new_file)
-      Tecplot_File << "\"Original grid\", C=BLACK, ";
+    tecplotFile << "ZONE T= ";
+    if (newFile)
+      tecplotFile << "\"Original grid\", C=BLACK, ";
     else
-      Tecplot_File << "\"Deformed grid\", C=RED, ";
-    Tecplot_File << "NODES= " << nPointSurface << ", ELEMENTS= " << Total_nElem_Bound << ", DATAPACKING= POINT";
-    if (nDim == 2) Tecplot_File << ", ZONETYPE= FELINESEG" << endl;
-    if (nDim == 3) Tecplot_File << ", ZONETYPE= FEQUADRILATERAL" << endl;
+      tecplotFile << "\"Deformed grid\", C=RED, ";
+    tecplotFile << "NODES= " << nPointSurface << ", ELEMENTS= " << totalNElemBound << ", DATAPACKING= POINT";
+    if (nDim == 2) tecplotFile << ", ZONETYPE= FELINESEG" << endl;
+    if (nDim == 3) tecplotFile << ", ZONETYPE= FEQUADRILATERAL" << endl;
 
     /*--- Only write the coordiantes of the points that are on the surfaces ---*/
 
     if (nDim == 3) {
       for (iPoint = 0; iPoint < nPoint; iPoint++)
         if (nodes->GetBoundary(iPoint)) {
-          for (Coord_i = 0; Coord_i < nDim - 1; Coord_i++) Tecplot_File << nodes->GetCoord(iPoint, Coord_i) << " ";
-          Tecplot_File << nodes->GetCoord(iPoint, nDim - 1) << "\n";
+          for (coordI = 0; coordI < nDim - 1; coordI++) tecplotFile << nodes->GetCoord(iPoint, coordI) << " ";
+          tecplotFile << nodes->GetCoord(iPoint, nDim - 1) << "\n";
         }
     } else {
       for (iPoint = 0; iPoint < nPoint; iPoint++)
         if (nodes->GetBoundary(iPoint)) {
-          for (Coord_i = 0; Coord_i < nDim; Coord_i++) Tecplot_File << nodes->GetCoord(iPoint, Coord_i) << " ";
-          Tecplot_File << "\n";
+          for (coordI = 0; coordI < nDim; coordI++) tecplotFile << nodes->GetCoord(iPoint, coordI) << " ";
+          tecplotFile << "\n";
         }
     }
 
     /*--- Write the cells using the new numbering ---*/
 
-    for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++)
-      if (config->GetMarker_All_Plotting(iMarker) == YES)
-        for (iElem = 0; iElem < nElem_Bound[iMarker]; iElem++) {
+    for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++)
+      if (config->GetMarkerAllPlotting(iMarker) == YES)
+        for (iElem = 0; iElem < nElemBound[iMarker]; iElem++) {
           if (nDim == 2) {
-            Tecplot_File << PointSurface[bound[iMarker][iElem]->GetNode(0)] + 1 << " "
-                         << PointSurface[bound[iMarker][iElem]->GetNode(1)] + 1 << endl;
+            tecplotFile << pointSurface[bound[iMarker][iElem]->GetNode(0)] + 1 << " "
+                        << pointSurface[bound[iMarker][iElem]->GetNode(1)] + 1 << endl;
           }
           if (nDim == 3) {
             if (bound[iMarker][iElem]->GetnNodes() == 3) {
-              Tecplot_File << PointSurface[bound[iMarker][iElem]->GetNode(0)] + 1 << " "
-                           << PointSurface[bound[iMarker][iElem]->GetNode(1)] + 1 << " "
-                           << PointSurface[bound[iMarker][iElem]->GetNode(2)] + 1 << " "
-                           << PointSurface[bound[iMarker][iElem]->GetNode(2)] + 1 << endl;
+              tecplotFile << pointSurface[bound[iMarker][iElem]->GetNode(0)] + 1 << " "
+                          << pointSurface[bound[iMarker][iElem]->GetNode(1)] + 1 << " "
+                          << pointSurface[bound[iMarker][iElem]->GetNode(2)] + 1 << " "
+                          << pointSurface[bound[iMarker][iElem]->GetNode(2)] + 1 << endl;
             }
             if (bound[iMarker][iElem]->GetnNodes() == 4) {
-              Tecplot_File << PointSurface[bound[iMarker][iElem]->GetNode(0)] + 1 << " "
-                           << PointSurface[bound[iMarker][iElem]->GetNode(1)] + 1 << " "
-                           << PointSurface[bound[iMarker][iElem]->GetNode(2)] + 1 << " "
-                           << PointSurface[bound[iMarker][iElem]->GetNode(3)] + 1 << endl;
+              tecplotFile << pointSurface[bound[iMarker][iElem]->GetNode(0)] + 1 << " "
+                          << pointSurface[bound[iMarker][iElem]->GetNode(1)] + 1 << " "
+                          << pointSurface[bound[iMarker][iElem]->GetNode(2)] + 1 << " "
+                          << pointSurface[bound[iMarker][iElem]->GetNode(3)] + 1 << endl;
             }
           }
         }
@@ -7344,24 +7339,24 @@ void CPhysicalGeometry::SetBoundTecPlot(char mesh_filename[MAX_STRING_SIZE], boo
     /*--- No elements in the surface ---*/
 
     if (nDim == 2) {
-      Tecplot_File << "ZONE NODES= 1, ELEMENTS= 1, DATAPACKING=POINT, ZONETYPE=FELINESEG" << endl;
-      Tecplot_File << "0.0 0.0" << endl;
-      Tecplot_File << "1 1" << endl;
+      tecplotFile << "ZONE NODES= 1, ELEMENTS= 1, DATAPACKING=POINT, ZONETYPE=FELINESEG" << endl;
+      tecplotFile << "0.0 0.0" << endl;
+      tecplotFile << "1 1" << endl;
     }
     if (nDim == 3) {
-      Tecplot_File << "ZONE NODES= 1, ELEMENTS= 1, DATAPACKING=POINT, ZONETYPE=FEQUADRILATERAL" << endl;
-      Tecplot_File << "0.0 0.0 0.0" << endl;
-      Tecplot_File << "1 1 1 1" << endl;
+      tecplotFile << "ZONE NODES= 1, ELEMENTS= 1, DATAPACKING=POINT, ZONETYPE=FEQUADRILATERAL" << endl;
+      tecplotFile << "0.0 0.0 0.0" << endl;
+      tecplotFile << "1 1 1 1" << endl;
     }
   }
 
   /*--- Dealocate memory and close the file ---*/
 
-  delete[] PointSurface;
-  Tecplot_File.close();
+  delete[] pointSurface;
+  tecplotFile.close();
 }
 
-void CPhysicalGeometry::SetColorGrid_Parallel(const CConfig* config) {
+void CPhysicalGeometry::SetColorGridParallel(const CConfig* config) {
   /*--- We need to have parallel support with MPI and have the ParMETIS
    library compiled and linked for parallel graph partitioning. ---*/
 
@@ -7375,14 +7370,14 @@ void CPhysicalGeometry::SetColorGrid_Parallel(const CConfig* config) {
 
   /*--- Linear partitioner object to help prepare parmetis data. ---*/
 
-  CLinearPartitioner pointPartitioner(Global_nPointDomain, 0);
+  CLinearPartitioner pointPartitioner(globalNPointDomain, 0);
 
   /*--- Some recommended defaults for the various ParMETIS options. ---*/
 
   idx_t wgtflag = 2;
   idx_t numflag = 0;
   idx_t ncon = 1;
-  real_t ubvec = 1.0 + config->GetParMETIS_Tolerance();
+  real_t ubvec = 1.0 + config->GetParMETISTolerance();
   idx_t nparts = size;
   idx_t options[METIS_NOPTIONS];
   METIS_SetDefaultOptions(options);
@@ -7404,8 +7399,8 @@ void CPhysicalGeometry::SetColorGrid_Parallel(const CConfig* config) {
    * and number of edges (or neighbors) per point, giving more importance to the latter
    * skews the partitioner towards evenly distributing the total number of edges. ---*/
 
-  const auto wp = config->GetParMETIS_PointWeight();
-  const auto we = config->GetParMETIS_EdgeWeight();
+  const auto wp = config->GetParMETISPointWeight();
+  const auto we = config->GetParMETISEdgeWeight();
 
   vector<idx_t> vwgt(nPoint);
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
@@ -7448,17 +7443,17 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
   /*--- Resize our vectors for the 3 metrics: orthogonality, aspect
    ratio, and volume ratio. All are vertex-based for the dual CV. ---*/
 
-  Orthogonality.resize(nPoint, 0.0);
-  Aspect_Ratio.resize(nPoint, 0.0);
-  Volume_Ratio.resize(nPoint, 0.0);
+  orthogonality.resize(nPoint, 0.0);
+  aspectRatio.resize(nPoint, 0.0);
+  volumeRatio.resize(nPoint, 0.0);
 
   /*--- Helper vectors for holding intermediate values. ---*/
 
-  vector<su2double> SurfaceArea(nPoint, 0.0);
-  vector<su2double> Area_Max(nPoint, 0.0);
-  vector<su2double> Area_Min(nPoint, 1.e6);
-  vector<su2double> SubVolume_Max(nPoint, 0.0);
-  vector<su2double> SubVolume_Min(nPoint, 1.e6);
+  vector<su2double> surfaceArea(nPoint, 0.0);
+  vector<su2double> areaMax(nPoint, 0.0);
+  vector<su2double> areaMin(nPoint, 1.e6);
+  vector<su2double> subVolumeMax(nPoint, 0.0);
+  vector<su2double> subVolumeMin(nPoint, 1.e6);
 
   /*--- Orthogonality and aspect ratio (areas) are computed by
    looping over all edges to check the angles and the face areas. ---*/
@@ -7469,19 +7464,19 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
     const unsigned long iPoint = edges->GetNode(iEdge, 0);
     const unsigned long jPoint = edges->GetNode(iEdge, 1);
 
-    const unsigned long GlobalIndex_i = nodes->GetGlobalIndex(iPoint);
-    const unsigned long GlobalIndex_j = nodes->GetGlobalIndex(jPoint);
+    const unsigned long globalIndexI = nodes->GetGlobalIndex(iPoint);
+    const unsigned long globalIndexJ = nodes->GetGlobalIndex(jPoint);
 
     /*-- Area normal for the current edge. Recall that this normal
      is computed by summing the normals of adjacent faces along
      the edge between iPoint & jPoint. ---*/
 
-    const su2double* Normal = edges->GetNormal(iEdge);
+    const su2double* normal = edges->GetNormal(iEdge);
 
     /*--- Get the coordinates for point i & j. ---*/
 
-    const su2double* Coord_i = nodes->GetCoord(iPoint);
-    const su2double* Coord_j = nodes->GetCoord(jPoint);
+    const su2double* coordI = nodes->GetCoord(iPoint);
+    const su2double* coordJ = nodes->GetCoord(jPoint);
 
     /*--- Compute the vector pointing from iPoint to jPoint and
      its distance. We also compute face area (norm of the normal vector). ---*/
@@ -7490,9 +7485,9 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
     su2double area = 0.0;
     vector<su2double> edgeVector(nDim);
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      edgeVector[iDim] = Coord_j[iDim] - Coord_i[iDim];
+      edgeVector[iDim] = coordJ[iDim] - coordI[iDim];
       distance += edgeVector[iDim] * edgeVector[iDim];
-      area += Normal[iDim] * Normal[iDim];
+      area += normal[iDim] * normal[iDim];
     }
     distance = sqrt(distance);
     area = sqrt(area);
@@ -7503,25 +7498,25 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
      is better (closer to isotropic). ----*/
 
     if (nodes->GetDomain(iPoint)) {
-      Area_Min[iPoint] = min(Area_Min[iPoint], area);
-      Area_Max[iPoint] = max(Area_Max[iPoint], area);
+      areaMin[iPoint] = min(areaMin[iPoint], area);
+      areaMax[iPoint] = max(areaMax[iPoint], area);
     }
 
     if (nodes->GetDomain(jPoint)) {
-      Area_Min[jPoint] = min(Area_Min[jPoint], area);
-      Area_Max[jPoint] = max(Area_Max[jPoint], area);
+      areaMin[jPoint] = min(areaMin[jPoint], area);
+      areaMax[jPoint] = max(areaMax[jPoint], area);
     }
 
     if (area <= 0.0) {
       char buf[200];
-      SPRINTF(buf, "Zero-area CV face found for edge (%lu,%lu).", GlobalIndex_i, GlobalIndex_j);
+      SPRINTF(buf, "Zero-area CV face found for edge (%lu,%lu).", globalIndexI, globalIndexJ);
       SU2_MPI::Error(string(buf), CURRENT_FUNCTION);
     }
 
     /*--- Compute the angle between the unit normal associated
      with the edge and the unit vector pointing from iPoint to jPoint. ---*/
 
-    su2double dotProduct = GeometryToolbox::DotProduct(nDim, Normal, edgeVector.data());
+    su2double dotProduct = GeometryToolbox::DotProduct(nDim, normal, edgeVector.data());
     dotProduct = min(max(-1.0, dotProduct / (area * distance)), 1.0);
 
     /*--- The definition of orthogonality is an area-weighted average of
@@ -7532,25 +7527,25 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
      are close to 90 degress, poor values are typically below 20 degress. ---*/
 
     if (nodes->GetDomain(iPoint)) {
-      Orthogonality[iPoint] += area * (90.0 - acos(dotProduct) * 180.0 / PI_NUMBER);
-      SurfaceArea[iPoint] += area;
+      orthogonality[iPoint] += area * (90.0 - acos(dotProduct) * 180.0 / PI_NUMBER);
+      surfaceArea[iPoint] += area;
     }
     if (nodes->GetDomain(jPoint)) {
-      Orthogonality[jPoint] += area * (90.0 - acos(dotProduct) * 180.0 / PI_NUMBER);
-      SurfaceArea[jPoint] += area;
+      orthogonality[jPoint] += area * (90.0 - acos(dotProduct) * 180.0 / PI_NUMBER);
+      surfaceArea[jPoint] += area;
     }
 
     /*--- Error check for zero volume of the dual CVs. ---*/
 
     if (nodes->GetVolume(iPoint) <= 0.0) {
       char buf[200];
-      SPRINTF(buf, "Zero-area CV face found for point %lu.", GlobalIndex_i);
+      SPRINTF(buf, "Zero-area CV face found for point %lu.", globalIndexI);
       SU2_MPI::Error(string(buf), CURRENT_FUNCTION);
     }
 
     if (nodes->GetVolume(jPoint) <= 0.0) {
       char buf[200];
-      SPRINTF(buf, "Zero-area CV face found for point %lu.", GlobalIndex_j);
+      SPRINTF(buf, "Zero-area CV face found for point %lu.", globalIndexJ);
       SU2_MPI::Error(string(buf), CURRENT_FUNCTION);
     }
   }
@@ -7558,23 +7553,23 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
   /*--- Loop boundary edges to include the area of the boundary elements.  ---*/
 
   for (unsigned short iMarker = 0; iMarker < nMarker; iMarker++) {
-    if ((config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY) &&
-        (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE)) {
+    if ((config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
+        (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE)) {
       for (unsigned long iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
         const unsigned long iPoint = vertex[iMarker][iVertex]->GetNode();
-        const su2double* Normal = vertex[iMarker][iVertex]->GetNormal();
+        const su2double* normal = vertex[iMarker][iVertex]->GetNormal();
 
         if (nodes->GetDomain(iPoint)) {
           /*--- Face area (norm of the normal vector) ---*/
 
           su2double area = 0.0;
-          for (unsigned short iDim = 0; iDim < nDim; iDim++) area += Normal[iDim] * Normal[iDim];
+          for (unsigned short iDim = 0; iDim < nDim; iDim++) area += normal[iDim] * normal[iDim];
           area = sqrt(area);
 
           /*--- Check to store the area as the min or max for i or j. ---*/
 
-          Area_Min[iPoint] = min(Area_Min[iPoint], area);
-          Area_Max[iPoint] = max(Area_Max[iPoint], area);
+          areaMin[iPoint] = min(areaMin[iPoint], area);
+          areaMax[iPoint] = max(areaMax[iPoint], area);
         }
       }
     }
@@ -7588,14 +7583,14 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
 
   for (unsigned long iElem = 0; iElem < nElem; iElem++) {
     /*--- Get pointers to the coordinates of all the element nodes ---*/
-    array<const su2double*, N_POINTS_MAXIMUM> Coord;
+    array<const su2double*, N_POINTS_MAXIMUM> coord;
 
     for (unsigned short iNode = 0; iNode < elem[iElem]->GetnNodes(); iNode++) {
-      auto elem_poin = elem[iElem]->GetNode(iNode);
-      Coord[iNode] = nodes->GetCoord(elem_poin);
+      auto elemPoin = elem[iElem]->GetNode(iNode);
+      coord[iNode] = nodes->GetCoord(elemPoin);
     }
 
-    const su2double* Coord_Elem_CG = elem[iElem]->GetCG();
+    const su2double* coordElemCG = elem[iElem]->GetCG();
 
     for (unsigned short iFace = 0; iFace < elem[iElem]->GetnFaces(); iFace++) {
       /*--- In 2D all the faces have only one edge ---*/
@@ -7603,61 +7598,61 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
 
       /*--- In 3D the number of edges per face is the same as the number of point
        per face and the median CG of the face is needed. ---*/
-      su2double Coord_FaceElem_CG[MAXNDIM] = {0.0};
+      su2double coordFaceElemCG[MAXNDIM] = {0.0};
       if (nDim == 3) {
         nEdgesFace = elem[iElem]->GetnNodesFace(iFace);
 
         for (unsigned short iNode = 0; iNode < nEdgesFace; iNode++) {
-          auto NodeFace = elem[iElem]->GetFaces(iFace, iNode);
+          auto nodeFace = elem[iElem]->GetFaces(iFace, iNode);
           for (unsigned short iDim = 0; iDim < nDim; iDim++)
-            Coord_FaceElem_CG[iDim] += Coord[NodeFace][iDim] / nEdgesFace;
+            coordFaceElemCG[iDim] += coord[nodeFace][iDim] / nEdgesFace;
         }
       }
 
       /*-- Loop over the edges of a face ---*/
       for (unsigned short iEdgesFace = 0; iEdgesFace < nEdgesFace; iEdgesFace++) {
-        const auto face_iNode = elem[iElem]->GetFaces(iFace, iEdgesFace);
-        unsigned short face_jNode;
+        const auto faceINode = elem[iElem]->GetFaces(iFace, iEdgesFace);
+        unsigned short faceJNode;
 
         if (nDim == 2) {
           /*--- In 2D only one edge (two points) per edge ---*/
-          face_jNode = elem[iElem]->GetFaces(iFace, 1);
+          faceJNode = elem[iElem]->GetFaces(iFace, 1);
         } else {
           /*--- In 3D we "circle around" the face ---*/
-          face_jNode = elem[iElem]->GetFaces(iFace, (iEdgesFace + 1) % nEdgesFace);
+          faceJNode = elem[iElem]->GetFaces(iFace, (iEdgesFace + 1) % nEdgesFace);
         }
 
-        const auto face_iPoint = elem[iElem]->GetNode(face_iNode);
-        const auto face_jPoint = elem[iElem]->GetNode(face_jNode);
+        const auto faceIPoint = elem[iElem]->GetNode(faceINode);
+        const auto faceJPoint = elem[iElem]->GetNode(faceJNode);
 
-        su2double Coord_Edge_CG[MAXNDIM] = {0.0};
+        su2double coordEdgeCG[MAXNDIM] = {0.0};
         for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-          Coord_Edge_CG[iDim] = 0.5 * (Coord[face_iNode][iDim] + Coord[face_jNode][iDim]);
+          coordEdgeCG[iDim] = 0.5 * (coord[faceINode][iDim] + coord[faceJNode][iDim]);
         }
 
         /*--- Access the sub-volume of the element separately in 2D or 3D. ---*/
 
-        su2double Volume_i, Volume_j;
+        su2double volumeI, volumeJ;
         if (nDim == 2) {
-          Volume_i = CEdge::GetVolume(Coord[face_iNode], Coord_Edge_CG, Coord_Elem_CG);
-          Volume_j = CEdge::GetVolume(Coord[face_jNode], Coord_Edge_CG, Coord_Elem_CG);
+          volumeI = CEdge::GetVolume(coord[faceINode], coordEdgeCG, coordElemCG);
+          volumeJ = CEdge::GetVolume(coord[faceJNode], coordEdgeCG, coordElemCG);
         } else {
-          Volume_i = CEdge::GetVolume(Coord[face_iNode], Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
-          Volume_j = CEdge::GetVolume(Coord[face_jNode], Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
+          volumeI = CEdge::GetVolume(coord[faceINode], coordEdgeCG, coordFaceElemCG, coordElemCG);
+          volumeJ = CEdge::GetVolume(coord[faceJNode], coordEdgeCG, coordFaceElemCG, coordElemCG);
         }
 
         /*--- Check if sub-elem volume is the min or max for iPoint. ---*/
 
-        if (nodes->GetDomain(face_iPoint)) {
-          SubVolume_Min[face_iPoint] = min(SubVolume_Min[face_iPoint], Volume_i);
-          SubVolume_Max[face_iPoint] = max(SubVolume_Max[face_iPoint], Volume_i);
+        if (nodes->GetDomain(faceIPoint)) {
+          subVolumeMin[faceIPoint] = min(subVolumeMin[faceIPoint], volumeI);
+          subVolumeMax[faceIPoint] = max(subVolumeMax[faceIPoint], volumeI);
         }
 
         /*--- Check if sub-elem volume is the min or max for jPoint. ---*/
 
-        if (nodes->GetDomain(face_jPoint)) {
-          SubVolume_Min[face_jPoint] = min(SubVolume_Min[face_jPoint], Volume_j);
-          SubVolume_Max[face_jPoint] = max(SubVolume_Max[face_jPoint], Volume_j);
+        if (nodes->GetDomain(faceJPoint)) {
+          subVolumeMin[faceJPoint] = min(subVolumeMin[faceJPoint], volumeJ);
+          subVolumeMax[faceJPoint] = max(subVolumeMax[faceJPoint], volumeJ);
         }
       }
     }
@@ -7669,107 +7664,107 @@ void CPhysicalGeometry::ComputeMeshQualityStatistics(const CConfig* config) {
   su2double orthoMin = 1.e6, arMin = 1.e6, vrMin = 1.e6, volMin = 1.e6;
   su2double orthoMax = 0.0, arMax = 0.0, vrMax = 0.0, volMax = 0.0;
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    Orthogonality[iPoint] = Orthogonality[iPoint] / SurfaceArea[iPoint];
-    orthoMin = min(Orthogonality[iPoint], orthoMin);
-    orthoMax = max(Orthogonality[iPoint], orthoMax);
+    orthogonality[iPoint] = orthogonality[iPoint] / surfaceArea[iPoint];
+    orthoMin = min(orthogonality[iPoint], orthoMin);
+    orthoMax = max(orthogonality[iPoint], orthoMax);
 
-    Aspect_Ratio[iPoint] = Area_Max[iPoint] / Area_Min[iPoint];
-    arMin = min(Aspect_Ratio[iPoint], arMin);
-    arMax = max(Aspect_Ratio[iPoint], arMax);
+    aspectRatio[iPoint] = areaMax[iPoint] / areaMin[iPoint];
+    arMin = min(aspectRatio[iPoint], arMin);
+    arMax = max(aspectRatio[iPoint], arMax);
 
-    Volume_Ratio[iPoint] = SubVolume_Max[iPoint] / SubVolume_Min[iPoint];
-    vrMin = min(Volume_Ratio[iPoint], vrMin);
-    vrMax = max(Volume_Ratio[iPoint], vrMax);
+    volumeRatio[iPoint] = subVolumeMax[iPoint] / subVolumeMin[iPoint];
+    vrMin = min(volumeRatio[iPoint], vrMin);
+    vrMax = max(volumeRatio[iPoint], vrMax);
 
     /*--- The dual CV's own volume, not a ratio: a collapsed cell can have a normal aspect
      ratio and sub-volume ratio yet still be degenerate in absolute size. ---*/
-    const su2double Volume_i = SU2_TYPE::GetValue(nodes->GetVolume(iPoint));
-    volMin = min(Volume_i, volMin);
-    volMax = max(Volume_i, volMax);
+    const su2double volumeI = SU2_TYPE::GetValue(nodes->GetVolume(iPoint));
+    volMin = min(volumeI, volMin);
+    volMax = max(volumeI, volMax);
   }
 
   /*--- Reduction to find the min and max values globally. ---*/
 
-  su2double Global_Ortho_Min, Global_Ortho_Max;
-  SU2_MPI::Allreduce(&orthoMin, &Global_Ortho_Min, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&orthoMax, &Global_Ortho_Max, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  su2double globalOrthoMin, globalOrthoMax;
+  SU2_MPI::Allreduce(&orthoMin, &globalOrthoMin, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&orthoMax, &globalOrthoMax, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 
-  su2double Global_AR_Min, Global_AR_Max;
-  SU2_MPI::Allreduce(&arMin, &Global_AR_Min, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&arMax, &Global_AR_Max, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  su2double globalARMin, globalARMax;
+  SU2_MPI::Allreduce(&arMin, &globalARMin, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&arMax, &globalARMax, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 
-  su2double Global_VR_Min, Global_VR_Max;
-  SU2_MPI::Allreduce(&vrMin, &Global_VR_Min, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&vrMax, &Global_VR_Max, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  su2double globalVRMin, globalVRMax;
+  SU2_MPI::Allreduce(&vrMin, &globalVRMin, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&vrMax, &globalVRMax, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 
-  su2double Global_Vol_Min, Global_Vol_Max;
-  SU2_MPI::Allreduce(&volMin, &Global_Vol_Min, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&volMax, &Global_Vol_Max, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  su2double globalVolMin, globalVolMax;
+  SU2_MPI::Allreduce(&volMin, &globalVolMin, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&volMax, &globalVolMax, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 
   /*--- Print the summary to the console for the user. ---*/
 
-  PrintingToolbox::CTablePrinter MetricsTable(&std::cout);
-  MetricsTable.AddColumn("Mesh Quality Metric", 30);
-  MetricsTable.AddColumn("Minimum", 15);
-  MetricsTable.AddColumn("Maximum", 15);
+  PrintingToolbox::CTablePrinter metricsTable(&std::cout);
+  metricsTable.AddColumn("Mesh Quality Metric", 30);
+  metricsTable.AddColumn("Minimum", 15);
+  metricsTable.AddColumn("Maximum", 15);
   if (rank == MASTER_NODE) {
-    MetricsTable.PrintHeader();
-    MetricsTable << "Orthogonality Angle (deg.)" << Global_Ortho_Min << Global_Ortho_Max;
-    MetricsTable << "CV Face Area Aspect Ratio" << Global_AR_Min << Global_AR_Max;
-    MetricsTable << "CV Sub-Volume Ratio" << Global_VR_Min << Global_VR_Max;
-    MetricsTable << "CV Volume" << Global_Vol_Min << Global_Vol_Max;
-    MetricsTable.PrintFooter();
+    metricsTable.PrintHeader();
+    metricsTable << "Orthogonality Angle (deg.)" << globalOrthoMin << globalOrthoMax;
+    metricsTable << "CV Face Area Aspect Ratio" << globalARMin << globalARMax;
+    metricsTable << "CV Sub-Volume Ratio" << globalVRMin << globalVRMax;
+    metricsTable << "CV Volume" << globalVolMin << globalVolMax;
+    metricsTable.PrintFooter();
   }
 
   /*--- If we will not be writing the stats to the visualization files,
    force clear the memory with the swap() function. ---*/
 
-  if (!config->GetWrt_MeshQuality()) {
-    vector<su2double>().swap(Orthogonality);
-    vector<su2double>().swap(Aspect_Ratio);
-    vector<su2double>().swap(Volume_Ratio);
+  if (!config->GetWrtMeshQuality()) {
+    vector<su2double>().swap(orthogonality);
+    vector<su2double>().swap(aspectRatio);
+    vector<su2double>().swap(volumeRatio);
   }
 }
 
-void CPhysicalGeometry::FindNormal_Neighbor(const CConfig* config) {
-  su2double cos_max, scalar_prod, norm_vect, norm_Normal, cos_alpha, diff_coord, *Normal;
-  unsigned long Point_Normal, jPoint;
+void CPhysicalGeometry::FindNormalNeighbor(const CConfig* config) {
+  su2double cosMax, scalarProd, normVect, normNormal, cosAlpha, diffCoord, *normal;
+  unsigned long pointNormal, jPoint;
   unsigned short iNeigh, iMarker, iDim;
   unsigned long iPoint, iVertex;
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE &&
-        config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY &&
-        config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE &&
+        config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY &&
+        config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) {
       for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
         iPoint = vertex[iMarker][iVertex]->GetNode();
-        Normal = vertex[iMarker][iVertex]->GetNormal();
+        normal = vertex[iMarker][iVertex]->GetNormal();
 
         /*--- Compute closest normal neighbor, note that the normal are oriented inwards ---*/
-        Point_Normal = 0;
-        cos_max = -1.0;
+        pointNormal = 0;
+        cosMax = -1.0;
         for (iNeigh = 0; iNeigh < nodes->GetnPoint(iPoint); iNeigh++) {
           jPoint = nodes->GetPoint(iPoint, iNeigh);
-          scalar_prod = 0.0;
-          norm_vect = 0.0;
-          norm_Normal = 0.0;
+          scalarProd = 0.0;
+          normVect = 0.0;
+          normNormal = 0.0;
           for (iDim = 0; iDim < nDim; iDim++) {
-            diff_coord = nodes->GetCoord(jPoint, iDim) - nodes->GetCoord(iPoint, iDim);
-            scalar_prod += diff_coord * Normal[iDim];
-            norm_vect += diff_coord * diff_coord;
-            norm_Normal += Normal[iDim] * Normal[iDim];
+            diffCoord = nodes->GetCoord(jPoint, iDim) - nodes->GetCoord(iPoint, iDim);
+            scalarProd += diffCoord * normal[iDim];
+            normVect += diffCoord * diffCoord;
+            normNormal += normal[iDim] * normal[iDim];
           }
-          norm_vect = sqrt(norm_vect);
-          norm_Normal = sqrt(norm_Normal);
-          cos_alpha = scalar_prod / (norm_vect * norm_Normal);
+          normVect = sqrt(normVect);
+          normNormal = sqrt(normNormal);
+          cosAlpha = scalarProd / (normVect * normNormal);
 
           /*--- Get maximum cosine ---*/
-          if (cos_alpha >= cos_max) {
-            Point_Normal = jPoint;
-            cos_max = cos_alpha;
+          if (cosAlpha >= cosMax) {
+            pointNormal = jPoint;
+            cosMax = cosAlpha;
           }
         }
-        vertex[iMarker][iVertex]->SetNormal_Neighbor(Point_Normal);
+        vertex[iMarker][iVertex]->SetNormalNeighbor(pointNormal);
       }
     }
   }
@@ -7777,28 +7772,28 @@ void CPhysicalGeometry::FindNormal_Neighbor(const CConfig* config) {
 
 void CPhysicalGeometry::SetBoundSensitivity(CConfig* config) {
   unsigned short iMarker, icommas;
-  unsigned long iVertex, iPoint, (*Point2Vertex)[2], nPointLocal = 0, nPointGlobal = 0;
-  su2double Sensitivity;
-  bool* PointInDomain;
+  unsigned long iVertex, iPoint, (*point2Vertex)[2], nPointLocal = 0, nPointGlobal = 0;
+  su2double valSensitivity;
+  bool* pointInDomain;
 
   nPointLocal = nPoint;
   SU2_MPI::Allreduce(&nPointLocal, &nPointGlobal, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
-  Point2Vertex = new unsigned long[nPointGlobal][2];
-  PointInDomain = new bool[nPointGlobal];
+  point2Vertex = new unsigned long[nPointGlobal][2];
+  pointInDomain = new bool[nPointGlobal];
 
-  for (iPoint = 0; iPoint < nPointGlobal; iPoint++) PointInDomain[iPoint] = false;
+  for (iPoint = 0; iPoint < nPointGlobal; iPoint++) pointInDomain[iPoint] = false;
 
   for (iMarker = 0; iMarker < nMarker; iMarker++)
-    if (config->GetMarker_All_DV(iMarker) == YES)
+    if (config->GetMarkerAllDV(iMarker) == YES)
       for (iVertex = 0; iVertex < nVertex[iMarker]; iVertex++) {
         /*--- The sensitivity file uses the global numbering ---*/
         iPoint = nodes->GetGlobalIndex(vertex[iMarker][iVertex]->GetNode());
 
         if (vertex[iMarker][iVertex]->GetNode() < GetnPointDomain()) {
-          Point2Vertex[iPoint][0] = iMarker;
-          Point2Vertex[iPoint][1] = iVertex;
-          PointInDomain[iPoint] = true;
+          point2Vertex[iPoint][0] = iMarker;
+          point2Vertex[iPoint][1] = iVertex;
+          pointInDomain[iPoint] = true;
           vertex[iMarker][iVertex]->SetAuxVar(0.0);
         }
       }
@@ -7806,41 +7801,41 @@ void CPhysicalGeometry::SetBoundSensitivity(CConfig* config) {
   /*--- Time-average any unsteady surface sensitivities ---*/
 
   unsigned long iTimeIter, nTimeIter;
-  su2double delta_T, total_T;
-  if ((config->GetTime_Marching() != TIME_MARCHING::STEADY) && config->GetTime_Domain()) {
-    nTimeIter = config->GetUnst_AdjointIter();
-    delta_T = config->GetTime_Step();
-    total_T = (su2double)nTimeIter * delta_T;
-  } else if (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE) {
+  su2double deltaT, totalT;
+  if ((config->GetTimeMarching() != TimeMarching::STEADY) && config->GetTimeDomain()) {
+    nTimeIter = config->GetUnstAdjointIter();
+    deltaT = config->GetTimeStep();
+    totalT = (su2double)nTimeIter * deltaT;
+  } else if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE) {
     /*--- Compute period of oscillation & compute time interval using nTimeInstances ---*/
 
-    su2double period = config->GetHarmonicBalance_Period();
+    su2double period = config->GetHarmonicBalancePeriod();
     nTimeIter = config->GetnTimeInstances();
-    delta_T = period / (su2double)nTimeIter;
-    total_T = period;
+    deltaT = period / (su2double)nTimeIter;
+    totalT = period;
 
   } else {
     nTimeIter = 1;
-    delta_T = 1.0;
-    total_T = 1.0;
+    deltaT = 1.0;
+    totalT = 1.0;
   }
 
   for (iTimeIter = 0; iTimeIter < nTimeIter; iTimeIter++) {
     /*--- Prepare to read surface sensitivity files (CSV) ---*/
 
-    string text_line;
-    ifstream Surface_file;
+    string textLine;
+    ifstream surfaceFile;
     char buffer[50];
     char cstr[MAX_STRING_SIZE];
-    string surfadj_filename = config->GetSurfAdjCoeff_FileName();
-    strcpy(cstr, surfadj_filename.c_str());
+    string surfadjFilename = config->GetSurfAdjCoeffFileName();
+    strcpy(cstr, surfadjFilename.c_str());
 
     /*--- Write file name with extension if unsteady or steady ---*/
-    if (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE)
+    if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE)
       SPRINTF(buffer, "_%d.csv", SU2_TYPE::Int(iTimeIter));
 
-    if (((config->GetTime_Marching() != TIME_MARCHING::STEADY) && config->GetTime_Domain()) ||
-        (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE)) {
+    if (((config->GetTimeMarching() != TimeMarching::STEADY) && config->GetTimeDomain()) ||
+        (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE)) {
       if ((SU2_TYPE::Int(iTimeIter) >= 0) && (SU2_TYPE::Int(iTimeIter) < 10))
         SPRINTF(buffer, "_0000%d.csv", SU2_TYPE::Int(iTimeIter));
       if ((SU2_TYPE::Int(iTimeIter) >= 10) && (SU2_TYPE::Int(iTimeIter) < 100))
@@ -7859,73 +7854,73 @@ void CPhysicalGeometry::SetBoundSensitivity(CConfig* config) {
 
     string::size_type position;
 
-    Surface_file.open(cstr, ios::in);
+    surfaceFile.open(cstr, ios::in);
 
     /*--- File header ---*/
 
-    getline(Surface_file, text_line);
+    getline(surfaceFile, textLine);
 
-    vector<string> split_line;
+    vector<string> splitLine;
 
     char delimiter = ',';
-    split_line = PrintingToolbox::split(text_line, delimiter);
+    splitLine = PrintingToolbox::Split(textLine, delimiter);
 
-    for (unsigned short iField = 0; iField < split_line.size(); iField++) {
-      PrintingToolbox::trim(split_line[iField]);
+    for (unsigned short iField = 0; iField < splitLine.size(); iField++) {
+      PrintingToolbox::Trim(splitLine[iField]);
     }
 
-    auto it = std::find(split_line.begin(), split_line.end(), "\"Surface_Sensitivity\"");
+    auto it = std::find(splitLine.begin(), splitLine.end(), "\"Surface_Sensitivity\"");
 
-    if (it == split_line.end()) {
+    if (it == splitLine.end()) {
       SU2_MPI::Error("Surface sensitivity not found in file.", CURRENT_FUNCTION);
     }
 
-    unsigned short sens_index = std::distance(split_line.begin(), it);
+    unsigned short sensIndex = std::distance(splitLine.begin(), it);
 
-    while (getline(Surface_file, text_line)) {
+    while (getline(surfaceFile, textLine)) {
       for (icommas = 0; icommas < 50; icommas++) {
-        position = text_line.find(',', 0);
-        if (position != string::npos) text_line.erase(position, 1);
+        position = textLine.find(',', 0);
+        if (position != string::npos) textLine.erase(position, 1);
       }
-      stringstream point_line(text_line);
-      point_line >> iPoint;
+      stringstream pointLine(textLine);
+      pointLine >> iPoint;
 
-      for (int i = 1; i <= sens_index; i++) point_line >> Sensitivity;
+      for (int i = 1; i <= sensIndex; i++) pointLine >> valSensitivity;
 
-      if (PointInDomain[iPoint]) {
+      if (pointInDomain[iPoint]) {
         /*--- Find the vertex for the Point and Marker ---*/
 
-        iMarker = Point2Vertex[iPoint][0];
-        iVertex = Point2Vertex[iPoint][1];
+        iMarker = point2Vertex[iPoint][0];
+        iVertex = point2Vertex[iPoint][1];
 
         /*--- Increment the auxiliary variable with the contribution of
          this unsteady timestep. For steady problems, this reduces to
          a single sensitivity value multiplied by 1.0. ---*/
 
-        vertex[iMarker][iVertex]->AddAuxVar(Sensitivity * (delta_T / total_T));
+        vertex[iMarker][iVertex]->AddAuxVar(valSensitivity * (deltaT / totalT));
       }
     }
-    Surface_file.close();
+    surfaceFile.close();
   }
 
-  delete[] Point2Vertex;
-  delete[] PointInDomain;
+  delete[] point2Vertex;
+  delete[] pointInDomain;
 }
 
 void CPhysicalGeometry::SetSensitivity(CConfig* config) {
-  ifstream restart_file;
-  string filename = config->GetSolution_AdjFileName();
+  ifstream restartFile;
+  string filename = config->GetSolutionAdjFileName();
 
-  su2double AoASens;
+  su2double aoASens;
   unsigned short nTimeIter;
   unsigned long index;
   string::size_type position;
   int counter = 0;
 
-  Sensitivity.resize(nPoint, nDim) = su2double(0.0);
+  sensitivity.resize(nPoint, nDim) = su2double(0.0);
 
-  if (config->GetTime_Domain()) {
-    nTimeIter = config->GetnTime_Iter();
+  if (config->GetTimeDomain()) {
+    nTimeIter = config->GetnTimeIter();
   } else {
     nTimeIter = 1;
   }
@@ -7933,28 +7928,28 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
   if (rank == MASTER_NODE) cout << "Reading in sensitivity at iteration " << nTimeIter - 1 << "." << endl;
 
   /*--- Read all lines in the restart file ---*/
-  long iPoint_Local;
-  unsigned long iPoint_Global = 0;
-  string text_line;
+  long iPointLocal;
+  unsigned long iPointGlobal = 0;
+  string textLine;
 
-  iPoint_Global = 0;
+  iPointGlobal = 0;
 
-  filename = config->GetSolution_AdjFileName();
+  filename = config->GetSolutionAdjFileName();
 
-  filename = config->GetObjFunc_Extension(filename);
+  filename = config->GetObjFuncExtension(filename);
 
-  if (config->GetRead_Binary_Restart()) {
+  if (config->GetReadBinaryRestart()) {
     filename = config->GetFilename(filename, ".dat", nTimeIter - 1);
 
-    char str_buf[CGNS_STRING_SIZE], fname[100];
+    char strBuf[CGNS_STRING_SIZE], fname[100];
     unsigned short iVar;
     strcpy(fname, filename.c_str());
-    int nRestart_Vars = SU2_RESTART_HEADER_SIZE, nFields;
-    int* Restart_Vars = new int[SU2_RESTART_HEADER_SIZE];
-    passivedouble* Restart_Data = nullptr;
-    int Restart_Iter = 0;
-    passivedouble Restart_Meta_Passive[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
-    su2double Restart_Meta[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    int nRestartVars = SU2_RESTART_HEADER_SIZE, nFields;
+    int* restartVars = new int[SU2_RESTART_HEADER_SIZE];
+    passivedouble* restartData = nullptr;
+    int restartIter = 0;
+    passivedouble restartMetaPassive[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    su2double restartMeta[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
 
 #ifndef HAVE_MPI
 
@@ -7972,15 +7967,15 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     /*--- First, read the number of variables and points. ---*/
 
-    ret = fread(Restart_Vars, sizeof(int), nRestart_Vars, fhw);
-    if (ret != static_cast<unsigned long>(nRestart_Vars)) {
+    ret = fread(restartVars, sizeof(int), nRestartVars, fhw);
+    if (ret != static_cast<unsigned long>(nRestartVars)) {
       SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
     }
 
     /*--- Check that this is an SU2 binary file. SU2 binary files
      have the hex representation of "SU2" as the first int in the file. ---*/
 
-    if (Restart_Vars[0] != SU2_RESTART_MAGIC_NUMBER) {
+    if (restartVars[0] != SU2_RESTART_MAGIC_NUMBER) {
       SU2_MPI::Error(string("File ") + string(fname) + string(" is not a binary SU2 restart file.\n") +
                          string("SU2 reads/writes binary restart files by default.\n") +
                          string("Note that backward compatibility for ASCII restart files is\n") +
@@ -7991,8 +7986,8 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     /*--- Store the number of fields for simplicity. The file may have been written by
      a build of different precision, in which case the data needs to be converted. ---*/
 
-    nFields = Restart_Vars[1];
-    const int scalarSize = GetSU2BinaryScalarSize(Restart_Vars[SU2_RESTART_PRECISION_IDX]);
+    nFields = restartVars[1];
+    const int scalarSize = GetSU2BinaryScalarSize(restartVars[SU2_RESTART_PRECISION_IDX]);
 
     /*--- Read the variable names from the file. Note that we are adopting a
      fixed length of 33 for the string length to match with CGNS. This is
@@ -8001,27 +7996,27 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     config->fields.push_back("Point_ID");
     for (iVar = 0; iVar < nFields; iVar++) {
-      ret = fread(str_buf, sizeof(char), CGNS_STRING_SIZE, fhw);
+      ret = fread(strBuf, sizeof(char), CGNS_STRING_SIZE, fhw);
       if (ret != static_cast<unsigned long>(CGNS_STRING_SIZE)) {
         SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
       }
-      config->fields.push_back(str_buf);
+      config->fields.push_back(strBuf);
     }
 
     /*--- For now, create a temp 1D buffer to read the data from file. ---*/
 
-    Restart_Data = new passivedouble[nFields * GetnPointDomain()];
+    restartData = new passivedouble[nFields * GetnPointDomain()];
 
     /*--- Read in the data for the restart at all local points. ---*/
 
     const unsigned long nScalars = static_cast<unsigned long>(nFields) * GetnPointDomain();
 
     if (scalarSize == static_cast<int>(sizeof(passivedouble))) {
-      ret = fread(Restart_Data, scalarSize, nScalars, fhw);
+      ret = fread(restartData, scalarSize, nScalars, fhw);
     } else {
       vector<char> buffer(nScalars * scalarSize);
       ret = fread(buffer.data(), scalarSize, nScalars, fhw);
-      SU2BinaryDataToPassive(buffer.data(), scalarSize, nScalars, Restart_Data);
+      SU2BinaryDataToPassive(buffer.data(), scalarSize, nScalars, restartData);
     }
     if (ret != nScalars) {
       SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
@@ -8031,7 +8026,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
      number and the metadata keep the zeros they were initialized with. ---*/
 
     const int nMeta =
-        GetSU2BinaryMetadataSize(Restart_Vars[SU2_RESTART_PRECISION_IDX], Restart_Vars[SU2_RESTART_METADATA_IDX]);
+        GetSU2BinaryMetadataSize(restartVars[SU2_RESTART_PRECISION_IDX], restartVars[SU2_RESTART_METADATA_IDX]);
     if (nMeta > 0) {
       /*--- Compute (negative) displacements and jump to the trailer. ---*/
 
@@ -8040,19 +8035,19 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
       /*--- Read the external iteration. ---*/
 
-      ret = fread(&Restart_Iter, sizeof(int), 1, fhw);
+      ret = fread(&restartIter, sizeof(int), 1, fhw);
       if (ret != 1) {
         SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
       }
 
       /*--- Read the metadata. ---*/
 
-      double meta_buf[SU2_RESTART_MAX_METADATA]; /*--- Correctly aligned for either precision. ---*/
-      ret = fread(meta_buf, scalarSize, nMeta, fhw);
+      double metaBuf[SU2_RESTART_MAX_METADATA]; /*--- Correctly aligned for either precision. ---*/
+      ret = fread(metaBuf, scalarSize, nMeta, fhw);
       if (ret != static_cast<unsigned long>(nMeta)) {
         SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
       }
-      SU2BinaryDataToPassive(meta_buf, scalarSize, nMeta, Restart_Meta_Passive);
+      SU2BinaryDataToPassive(metaBuf, scalarSize, nMeta, restartMetaPassive);
     }
 
     /*--- Close the file. ---*/
@@ -8067,8 +8062,8 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     SU2_MPI::Status status;
     MPI_Datatype etype, filetype;
     MPI_Offset disp;
-    unsigned long iPoint_Global, iChar;
-    string field_buf;
+    unsigned long iPointGlobal, iChar;
+    string fieldBuf;
 
     int ierr;
 
@@ -8086,16 +8081,16 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
      which we will need in order to read the file later. Also, read the
      variable string names here. Only the master rank reads the header. ---*/
 
-    if (rank == MASTER_NODE) MPI_File_read(fhw, Restart_Vars, nRestart_Vars, MPI_INT, MPI_STATUS_IGNORE);
+    if (rank == MASTER_NODE) MPI_File_read(fhw, restartVars, nRestartVars, MPI_INT, MPI_STATUS_IGNORE);
 
     /*--- Broadcast the number of variables to all procs and store clearly. ---*/
 
-    SU2_MPI::Bcast(Restart_Vars, nRestart_Vars, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Bcast(restartVars, nRestartVars, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
 
     /*--- Check that this is an SU2 binary file. SU2 binary files
      have the hex representation of "SU2" as the first int in the file. ---*/
 
-    if (Restart_Vars[0] != SU2_RESTART_MAGIC_NUMBER) {
+    if (restartVars[0] != SU2_RESTART_MAGIC_NUMBER) {
       SU2_MPI::Error(string("File ") + string(fname) + string(" is not a binary SU2 restart file.\n") +
                          string("SU2 reads/writes binary restart files by default.\n") +
                          string("Note that backward compatibility for ASCII restart files is\n") +
@@ -8106,22 +8101,22 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     /*--- Store the number of fields for simplicity. The file may have been written by
      a build of different precision, in which case the data needs to be converted. ---*/
 
-    nFields = Restart_Vars[1];
-    const int scalarSize = GetSU2BinaryScalarSize(Restart_Vars[SU2_RESTART_PRECISION_IDX]);
+    nFields = restartVars[1];
+    const int scalarSize = GetSU2BinaryScalarSize(restartVars[SU2_RESTART_PRECISION_IDX]);
 
     /*--- Read the variable names from the file. Note that we are adopting a
      fixed length of 33 for the string length to match with CGNS. This is
      needed for when we read the strings later. ---*/
 
-    char* mpi_str_buf = new char[nFields * CGNS_STRING_SIZE];
+    char* mpiStrBuf = new char[nFields * CGNS_STRING_SIZE];
     if (rank == MASTER_NODE) {
-      disp = nRestart_Vars * sizeof(int);
-      MPI_File_read_at(fhw, disp, mpi_str_buf, nFields * CGNS_STRING_SIZE, MPI_CHAR, MPI_STATUS_IGNORE);
+      disp = nRestartVars * sizeof(int);
+      MPI_File_read_at(fhw, disp, mpiStrBuf, nFields * CGNS_STRING_SIZE, MPI_CHAR, MPI_STATUS_IGNORE);
     }
 
     /*--- Broadcast the string names of the variables. ---*/
 
-    SU2_MPI::Bcast(mpi_str_buf, nFields * CGNS_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Bcast(mpiStrBuf, nFields * CGNS_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
 
     /*--- Now parse the string names and load into the config class in case
      we need them for writing visualization files (SU2_SOL). ---*/
@@ -8130,16 +8125,16 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     for (iVar = 0; iVar < nFields; iVar++) {
       index = iVar * CGNS_STRING_SIZE;
       for (iChar = 0; iChar < static_cast<unsigned long>(CGNS_STRING_SIZE); iChar++) {
-        str_buf[iChar] = mpi_str_buf[index + iChar];
+        strBuf[iChar] = mpiStrBuf[index + iChar];
       }
-      field_buf.append(str_buf);
-      config->fields.emplace_back(field_buf.c_str());
-      field_buf.clear();
+      fieldBuf.append(strBuf);
+      config->fields.emplace_back(fieldBuf.c_str());
+      fieldBuf.clear();
     }
 
     /*--- Free string buffer memory. ---*/
 
-    delete[] mpi_str_buf;
+    delete[] mpiStrBuf;
 
     /*--- The data portion of the file holds scalars of the precision recorded in the
      header, which is not necessarily that of this build. Describe them as opaque
@@ -8151,7 +8146,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     /*--- We need to ignore the 4 ints describing the nVar_Restart and nPoints,
      along with the string names of the variables. ---*/
 
-    disp = nRestart_Vars * sizeof(int) + CGNS_STRING_SIZE * nFields * sizeof(char);
+    disp = nRestartVars * sizeof(int) + CGNS_STRING_SIZE * nFields * sizeof(char);
 
     /*--- Define a derived datatype for this rank's set of non-contiguous data
      that will be placed in the restart. Here, we are collecting each one of the
@@ -8161,10 +8156,10 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     auto* displace = new MPI_Aint[GetnPointDomain()];
 
     counter = 0;
-    for (iPoint_Global = 0; iPoint_Global < GetGlobal_nPointDomain(); iPoint_Global++) {
-      if (GetGlobal_to_Local_Point(iPoint_Global) > -1) {
+    for (iPointGlobal = 0; iPointGlobal < GetGlobalNPointDomain(); iPointGlobal++) {
+      if (GetGlobalToLocalPoint(iPointGlobal) > -1) {
         blocklen[counter] = nFields;
-        displace[counter] = iPoint_Global * nFields * scalarSize;
+        displace[counter] = iPointGlobal * nFields * scalarSize;
         counter++;
       }
     }
@@ -8178,7 +8173,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     /*--- For now, create a temp 1D buffer to read the data from file. ---*/
 
-    Restart_Data = new passivedouble[nFields * GetnPointDomain()];
+    restartData = new passivedouble[nFields * GetnPointDomain()];
 
     /*--- Collective call for all ranks to read from their view simultaneously,
      converting the data if the file precision does not match this build. ---*/
@@ -8186,11 +8181,11 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     const unsigned long nScalars = static_cast<unsigned long>(nFields) * GetnPointDomain();
 
     if (scalarSize == static_cast<int>(sizeof(passivedouble))) {
-      MPI_File_read_all(fhw, Restart_Data, nScalars, etype, &status);
+      MPI_File_read_all(fhw, restartData, nScalars, etype, &status);
     } else {
       vector<char> buffer(nScalars * scalarSize);
       MPI_File_read_all(fhw, buffer.data(), nScalars, etype, &status);
-      SU2BinaryDataToPassive(buffer.data(), scalarSize, nScalars, Restart_Data);
+      SU2BinaryDataToPassive(buffer.data(), scalarSize, nScalars, restartData);
     }
 
     /*--- Free the derived datatypes. ---*/
@@ -8206,31 +8201,31 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
      number and the metadata keep the zeros they were initialized with. ---*/
 
     const int nMeta =
-        GetSU2BinaryMetadataSize(Restart_Vars[SU2_RESTART_PRECISION_IDX], Restart_Vars[SU2_RESTART_METADATA_IDX]);
+        GetSU2BinaryMetadataSize(restartVars[SU2_RESTART_PRECISION_IDX], restartVars[SU2_RESTART_METADATA_IDX]);
     if (nMeta > 0 && rank == MASTER_NODE) {
       /*--- External iteration. ---*/
-      disp = (nRestart_Vars * sizeof(int) + nFields * CGNS_STRING_SIZE * sizeof(char) +
-              static_cast<unsigned long>(nFields) * Restart_Vars[2] * scalarSize);
-      MPI_File_read_at(fhw, disp, &Restart_Iter, 1, MPI_INT, MPI_STATUS_IGNORE);
+      disp = (nRestartVars * sizeof(int) + nFields * CGNS_STRING_SIZE * sizeof(char) +
+              static_cast<unsigned long>(nFields) * restartVars[2] * scalarSize);
+      MPI_File_read_at(fhw, disp, &restartIter, 1, MPI_INT, MPI_STATUS_IGNORE);
 
       /*--- Additional doubles for AoA, AoS, etc. ---*/
 
       disp += sizeof(int);
-      double meta_buf[SU2_RESTART_MAX_METADATA]; /*--- Correctly aligned for either precision. ---*/
-      MPI_File_read_at(fhw, disp, meta_buf, nMeta * scalarSize, MPI_BYTE, MPI_STATUS_IGNORE);
-      SU2BinaryDataToPassive(meta_buf, scalarSize, nMeta, Restart_Meta_Passive);
+      double metaBuf[SU2_RESTART_MAX_METADATA]; /*--- Correctly aligned for either precision. ---*/
+      MPI_File_read_at(fhw, disp, metaBuf, nMeta * scalarSize, MPI_BYTE, MPI_STATUS_IGNORE);
+      SU2BinaryDataToPassive(metaBuf, scalarSize, nMeta, restartMetaPassive);
     }
 
     /*--- Communicate metadata. ---*/
 
-    SU2_MPI::Bcast(&Restart_Iter, 1, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Bcast(&restartIter, 1, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
 
     /*--- Copy to a su2double structure (because of the SU2_MPI::Bcast
               doesn't work with passive data)---*/
 
-    for (unsigned short iVar = 0; iVar < 8; iVar++) Restart_Meta[iVar] = Restart_Meta_Passive[iVar];
+    for (unsigned short iVar = 0; iVar < 8; iVar++) restartMeta[iVar] = restartMetaPassive[iVar];
 
-    SU2_MPI::Bcast(Restart_Meta, 8, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Bcast(restartMeta, 8, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
 
     /*--- All ranks close the file after writing. ---*/
 
@@ -8257,32 +8252,32 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
       }
     }
 
-    unsigned short sens_x_idx = std::distance(config->fields.begin(), itx);
-    unsigned short sens_y_idx = std::distance(config->fields.begin(), ity);
-    unsigned short sens_z_idx = 0;
-    if (nDim == 3) sens_z_idx = std::distance(config->fields.begin(), itz);
+    unsigned short sensXIdx = std::distance(config->fields.begin(), itx);
+    unsigned short sensYIdx = std::distance(config->fields.begin(), ity);
+    unsigned short sensZIdx = 0;
+    if (nDim == 3) sensZIdx = std::distance(config->fields.begin(), itz);
 
     /*--- Load the data from the binary restart. ---*/
 
     counter = 0;
-    for (iPoint_Global = 0; iPoint_Global < GetGlobal_nPointDomain(); iPoint_Global++) {
+    for (iPointGlobal = 0; iPointGlobal < GetGlobalNPointDomain(); iPointGlobal++) {
       /*--- Retrieve local index. If this node from the restart file lives
        on the current processor, we will load and instantiate the vars. ---*/
 
-      iPoint_Local = GetGlobal_to_Local_Point(iPoint_Global);
+      iPointLocal = GetGlobalToLocalPoint(iPointGlobal);
 
-      if (iPoint_Local > -1) {
+      if (iPointLocal > -1) {
         /*--- We need to store this point's data, so jump to the correct
          offset in the buffer of data from the restart file and load it. ---*/
 
-        index = counter * nFields + sens_x_idx - 1;
-        Sensitivity(iPoint_Local, 0) = Restart_Data[index];
-        index = counter * nFields + sens_y_idx - 1;
-        Sensitivity(iPoint_Local, 1) = Restart_Data[index];
+        index = counter * nFields + sensXIdx - 1;
+        sensitivity(iPointLocal, 0) = restartData[index];
+        index = counter * nFields + sensYIdx - 1;
+        sensitivity(iPointLocal, 1) = restartData[index];
 
         if (nDim == 3) {
-          index = counter * nFields + sens_z_idx - 1;
-          Sensitivity(iPoint_Local, 2) = Restart_Data[index];
+          index = counter * nFields + sensZIdx - 1;
+          sensitivity(iPointLocal, 2) = restartData[index];
         }
         /*--- Increment the overall counter for how many points have been loaded. ---*/
         counter++;
@@ -8291,7 +8286,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     /*--- Lastly, load the AoA sensitivity from the binary metadata. ---*/
 
-    config->SetAoA_Sens(Restart_Meta[4]);
+    config->SetAoASens(restartMeta[4]);
 
   } else {
     filename = config->GetFilename(filename, ".csv", nTimeIter - 1);
@@ -8300,7 +8295,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     char fname[100];
     strcpy(fname, filename.c_str());
-    int magic_number;
+    int magicNumber;
 
 #ifndef HAVE_MPI
 
@@ -8318,7 +8313,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     /*--- Attempt to read the first int, which should be our magic number. ---*/
 
-    ret = fread(&magic_number, sizeof(int), 1, fhw);
+    ret = fread(&magicNumber, sizeof(int), 1, fhw);
     if (ret != 1) {
       SU2_MPI::Error("Error reading restart file.", CURRENT_FUNCTION);
     }
@@ -8326,7 +8321,7 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
     /*--- Check that this is an SU2 binary file. SU2 binary files
      have the hex representation of "SU2" as the first int in the file. ---*/
 
-    if (magic_number == SU2_RESTART_MAGIC_NUMBER) {
+    if (magicNumber == SU2_RESTART_MAGIC_NUMBER) {
       SU2_MPI::Error(string("File ") + string(fname) + string(" is a binary SU2 restart file, expected ASCII.\n") +
                          string("SU2 reads/writes binary restart files by default.\n") +
                          string("Note that backward compatibility for ASCII restart files is\n") +
@@ -8355,16 +8350,16 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
     /*--- Have the master attempt to read the magic number. ---*/
 
-    if (rank == MASTER_NODE) MPI_File_read(fhw, &magic_number, 1, MPI_INT, MPI_STATUS_IGNORE);
+    if (rank == MASTER_NODE) MPI_File_read(fhw, &magicNumber, 1, MPI_INT, MPI_STATUS_IGNORE);
 
     /*--- Broadcast the number of variables to all procs and store clearly. ---*/
 
-    SU2_MPI::Bcast(&magic_number, 1, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Bcast(&magicNumber, 1, MPI_INT, MASTER_NODE, SU2_MPI::GetComm());
 
     /*--- Check that this is an SU2 binary file. SU2 binary files
      have the hex representation of "SU2" as the first int in the file. ---*/
 
-    if (magic_number == SU2_RESTART_MAGIC_NUMBER) {
+    if (magicNumber == SU2_RESTART_MAGIC_NUMBER) {
       SU2_MPI::Error(string("File ") + string(fname) + string(" is a binary SU2 restart file, expected ASCII.\n") +
                          string("SU2 reads/writes binary restart files by default.\n") +
                          string("Note that backward compatibility for ASCII restart files is\n") +
@@ -8376,19 +8371,19 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
 
 #endif
 
-    restart_file.open(filename.data(), ios::in);
-    if (restart_file.fail()) {
+    restartFile.open(filename.data(), ios::in);
+    if (restartFile.fail()) {
       SU2_MPI::Error(string("There is no adjoint restart file ") + filename, CURRENT_FUNCTION);
     }
 
     /*--- The first line is the header ---*/
 
-    getline(restart_file, text_line);
+    getline(restartFile, textLine);
 
-    vector<string> fields = PrintingToolbox::split(text_line, ',');
+    vector<string> fields = PrintingToolbox::Split(textLine, ',');
 
     for (unsigned short iField = 0; iField < fields.size(); iField++) {
-      PrintingToolbox::trim(fields[iField]);
+      PrintingToolbox::Trim(fields[iField]);
     }
 
     auto itx = std::find(fields.begin(), fields.end(), "\"Sensitivity_x\"");
@@ -8407,40 +8402,40 @@ void CPhysicalGeometry::SetSensitivity(CConfig* config) {
       }
     }
 
-    unsigned short sens_x_idx = std::distance(fields.begin(), itx);
-    unsigned short sens_y_idx = std::distance(fields.begin(), ity);
-    unsigned short sens_z_idx = 0;
-    if (nDim == 3) sens_z_idx = std::distance(fields.begin(), itz);
+    unsigned short sensXIdx = std::distance(fields.begin(), itx);
+    unsigned short sensYIdx = std::distance(fields.begin(), ity);
+    unsigned short sensZIdx = 0;
+    if (nDim == 3) sensZIdx = std::distance(fields.begin(), itz);
 
-    for (iPoint_Global = 0; iPoint_Global < GetGlobal_nPointDomain(); iPoint_Global++) {
-      getline(restart_file, text_line);
+    for (iPointGlobal = 0; iPointGlobal < GetGlobalNPointDomain(); iPointGlobal++) {
+      getline(restartFile, textLine);
 
-      vector<string> point_line = PrintingToolbox::split(text_line, ',');
+      vector<string> pointLine = PrintingToolbox::Split(textLine, ',');
 
       /*--- Retrieve local index. If this node from the restart file lives
        on the current processor, we will load and instantiate the vars. ---*/
 
-      iPoint_Local = GetGlobal_to_Local_Point(iPoint_Global);
+      iPointLocal = GetGlobalToLocalPoint(iPointGlobal);
 
-      if (iPoint_Local > -1) {
-        Sensitivity(iPoint_Local, 0) = PrintingToolbox::stod(point_line[sens_x_idx]);
-        Sensitivity(iPoint_Local, 1) = PrintingToolbox::stod(point_line[sens_y_idx]);
-        if (nDim == 3) Sensitivity(iPoint_Local, 2) = PrintingToolbox::stod(point_line[sens_z_idx]);
+      if (iPointLocal > -1) {
+        sensitivity(iPointLocal, 0) = PrintingToolbox::stod(pointLine[sensXIdx]);
+        sensitivity(iPointLocal, 1) = PrintingToolbox::stod(pointLine[sensYIdx]);
+        if (nDim == 3) sensitivity(iPointLocal, 2) = PrintingToolbox::stod(pointLine[sensZIdx]);
       }
     }
 
     /*--- Read AoA sensitivity ---*/
 
-    while (getline(restart_file, text_line)) {
-      position = text_line.find("SENS_AOA=", 0);
+    while (getline(restartFile, textLine)) {
+      position = textLine.find("SENS_AOA=", 0);
       if (position != string::npos) {
-        text_line.erase(0, 9);
-        AoASens = atof(text_line.c_str());
-        config->SetAoA_Sens(AoASens);
+        textLine.erase(0, 9);
+        aoASens = atof(textLine.c_str());
+        config->SetAoASens(aoASens);
       }
     }
 
-    restart_file.close();
+    restartFile.close();
   }
 }
 
@@ -8462,88 +8457,88 @@ void CPhysicalGeometry::ReadUnorderedSensitivity(CConfig* config) {
 
   unsigned short iDim;
   unsigned long iPoint, pointID;
-  unsigned long unmatched = 0, iPoint_Found = 0, iPoint_Ext = 0;
+  unsigned long unmatched = 0, iPointFound = 0, iPointExt = 0;
 
-  su2double Coor_External[3] = {0.0, 0.0, 0.0}, Sens_External[3] = {0.0, 0.0, 0.0};
+  su2double coorExternal[3] = {0.0, 0.0, 0.0}, sensExternal[3] = {0.0, 0.0, 0.0};
   su2double dist;
   int rankID;
 
-  string filename, text_line;
-  ifstream external_file;
-  ofstream sens_file;
+  string filename, textLine;
+  ifstream externalFile;
+  ofstream sensFile;
 
   if (rank == MASTER_NODE) cout << "Parsing unordered ASCII volume sensitivity file." << endl;
 
   /*--- Allocate space for the sensitivity and initialize. ---*/
 
-  Sensitivity.resize(nPoint, nDim) = su2double(0.0);
+  sensitivity.resize(nPoint, nDim) = su2double(0.0);
 
   /*--- Get the filename for the unordered ASCII sensitivity file input. ---*/
 
-  filename = config->GetDV_Unordered_Sens_Filename();
-  external_file.open(filename.data(), ios::in);
-  if (external_file.fail()) {
+  filename = config->GetDVUnorderedSensFilename();
+  externalFile.open(filename.data(), ios::in);
+  if (externalFile.fail()) {
     SU2_MPI::Error(string("There is no unordered ASCII sensitivity file ") + filename, CURRENT_FUNCTION);
   }
 
   /*--- Allocate the vectors to hold boundary node coordinates
    and its local ID. ---*/
 
-  vector<su2double> Coords(nDim * nPointDomain);
-  vector<unsigned long> PointIDs(nPointDomain);
+  vector<su2double> coords(nDim * nPointDomain);
+  vector<unsigned long> pointIDs(nPointDomain);
 
   /*--- Retrieve and store the coordinates of owned interior nodes
    and their local point IDs. ---*/
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    PointIDs[iPoint] = iPoint;
-    for (iDim = 0; iDim < nDim; iDim++) Coords[iPoint * nDim + iDim] = nodes->GetCoord(iPoint, iDim);
+    pointIDs[iPoint] = iPoint;
+    for (iDim = 0; iDim < nDim; iDim++) coords[iPoint * nDim + iDim] = nodes->GetCoord(iPoint, iDim);
   }
 
   /*--- Build the ADT of all interior nodes. ---*/
 
-  CADTPointsOnlyClass VertexADT(nDim, nPointDomain, Coords.data(), PointIDs.data(), true);
+  CADTPointsOnlyClass vertexADT(nDim, nPointDomain, coords.data(), pointIDs.data(), true);
 
   /*--- Loop over all interior mesh nodes owned by this rank and find the
    matching point with minimum distance. Once we have the match, store the
    sensitivities from the file for that node. ---*/
 
-  if (VertexADT.IsEmpty()) {
+  if (vertexADT.IsEmpty()) {
     SU2_MPI::Error("No external points given to ADT.", CURRENT_FUNCTION);
 
   } else {
     /*--- Read the input sensitivity file and locate the point matches
      using the ADT search, on a line-by-line basis. ---*/
 
-    iPoint_Found = 0;
-    iPoint_Ext = 0;
-    while (getline(external_file, text_line)) {
+    iPointFound = 0;
+    iPointExt = 0;
+    while (getline(externalFile, textLine)) {
       /*--- First, check that the line has 6 entries, otherwise throw out. ---*/
 
-      istringstream point_line(text_line);
-      vector<string> tokens((istream_iterator<string>(point_line)), istream_iterator<string>());
+      istringstream pointLine(textLine);
+      vector<string> tokens((istream_iterator<string>(pointLine)), istream_iterator<string>());
 
       if (tokens.size() == 6) {
-        istringstream point_line(text_line);
+        istringstream pointLine(textLine);
 
         /*--- Get the coordinates and sensitivity for this line. ---*/
 
-        for (iDim = 0; iDim < nDim; iDim++) point_line >> Coor_External[iDim];
-        for (iDim = 0; iDim < nDim; iDim++) point_line >> Sens_External[iDim];
+        for (iDim = 0; iDim < nDim; iDim++) pointLine >> coorExternal[iDim];
+        for (iDim = 0; iDim < nDim; iDim++) pointLine >> sensExternal[iDim];
 
         /*--- Locate the nearest node to this external point. If it is on
          our rank, then store the sensitivity value. ---*/
 
-        VertexADT.DetermineNearestNode(&Coor_External[0], dist, pointID, rankID);
+        vertexADT.DetermineNearestNode(&coorExternal[0], dist, pointID, rankID);
 
         if (rankID == rank) {
           /*--- Store the sensitivities at the matched local node. ---*/
 
-          for (iDim = 0; iDim < nDim; iDim++) Sensitivity(pointID, iDim) = Sens_External[iDim];
+          for (iDim = 0; iDim < nDim; iDim++) sensitivity(pointID, iDim) = sensExternal[iDim];
 
           /*--- Keep track of how many points we match. ---*/
 
-          iPoint_Found++;
+          iPointFound++;
 
           /*--- Keep track of points with poor matches for reporting. ---*/
 
@@ -8552,19 +8547,19 @@ void CPhysicalGeometry::ReadUnorderedSensitivity(CConfig* config) {
 
         /*--- Increment counter for total points in the external file. ---*/
 
-        iPoint_Ext++;
+        iPointExt++;
       }
     }
 
     /*--- Close the external file. ---*/
 
-    external_file.close();
+    externalFile.close();
 
     /*--- We have not received all nodes in the input file. Throw an error. ---*/
 
-    if ((iPoint_Ext < GetGlobal_nPointDomain()) && (rank == MASTER_NODE)) {
-      sens_file.open(config->GetDV_Unordered_Sens_Filename().data(), ios::out);
-      sens_file.close();
+    if ((iPointExt < GetGlobalNPointDomain()) && (rank == MASTER_NODE)) {
+      sensFile.open(config->GetDVUnorderedSensFilename().data(), ios::out);
+      sensFile.close();
       SU2_MPI::Error("Not enough points in the input sensitivity file.", CURRENT_FUNCTION);
     }
 
@@ -8580,758 +8575,749 @@ void CPhysicalGeometry::ReadUnorderedSensitivity(CConfig* config) {
   }
 }
 
-su2double CPhysicalGeometry::Compute_MaxThickness(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                                                  vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                                  vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, jVertex, Trailing_Point, Leading_Point;
-  su2double Normal[3], Tangent[3], BiNormal[3], auxXCoord, auxYCoord, auxZCoord, zp1, zpn,
-      MaxThickness_Value = 0, Thickness, Length, Xcoord_Trailing, Ycoord_Trailing, Zcoord_Trailing, ValCos, ValSin,
-      XValue, ZValue, MaxDistance, Distance, AoA;
-  vector<su2double> Xcoord, Ycoord, Zcoord, Xcoord_Normal, Ycoord_Normal, Zcoord_Normal, Xcoord_Airfoil_,
-      Ycoord_Airfoil_, Zcoord_Airfoil_;
+su2double CPhysicalGeometry::ComputeMaxThickness(su2double* planeP0, su2double* planeNormal, CConfig* config,
+                                                 vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                                 vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, jVertex, trailingPoint, leadingPoint;
+  su2double normal[3], tangent[3], biNormal[3], auxXCoord, auxYCoord, auxZCoord, zp1, zpn,
+      maxThicknessValue = 0, thickness, length, xcoordTrailing, ycoordTrailing, zcoordTrailing, valCos, valSin, xValue,
+      zValue, maxDistance, distance, aoA;
+  vector<su2double> xcoord, ycoord, zcoord, xcoordNormal, ycoordNormal, zcoordNormal, xcoordAirfoil2, ycoordAirfoil2,
+      zcoordAirfoil2;
 
   /*--- Find the leading and trailing edges and compute the angle of attack ---*/
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Ycoord_Airfoil[iVertex] - Ycoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0) +
+                    pow(ycoordAirfoil[iVertex] - ycoordAirfoil[trailingPoint], 2.0) +
+                    pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
 
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  AoA = atan((Zcoord_Airfoil[Leading_Point] - Zcoord_Airfoil[Trailing_Point]) /
-             (Xcoord_Airfoil[Trailing_Point] - Xcoord_Airfoil[Leading_Point])) *
+  aoA = atan((zcoordAirfoil[leadingPoint] - zcoordAirfoil[trailingPoint]) /
+             (xcoordAirfoil[trailingPoint] - xcoordAirfoil[leadingPoint])) *
         180 / PI_NUMBER;
 
   /*--- Translate to the origin ---*/
 
-  Xcoord_Trailing = Xcoord_Airfoil[0];
-  Ycoord_Trailing = Ycoord_Airfoil[0];
-  Zcoord_Trailing = Zcoord_Airfoil[0];
+  xcoordTrailing = xcoordAirfoil[0];
+  ycoordTrailing = ycoordAirfoil[0];
+  zcoordTrailing = zcoordAirfoil[0];
 
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Xcoord_Airfoil_.emplace_back(Xcoord_Airfoil[iVertex] - Xcoord_Trailing);
-    Ycoord_Airfoil_.emplace_back(Ycoord_Airfoil[iVertex] - Ycoord_Trailing);
-    Zcoord_Airfoil_.emplace_back(Zcoord_Airfoil[iVertex] - Zcoord_Trailing);
+  for (iVertex = 0; iVertex < xcoordAirfoil.size(); iVertex++) {
+    xcoordAirfoil2.emplace_back(xcoordAirfoil[iVertex] - xcoordTrailing);
+    ycoordAirfoil2.emplace_back(ycoordAirfoil[iVertex] - ycoordTrailing);
+    zcoordAirfoil2.emplace_back(zcoordAirfoil[iVertex] - zcoordTrailing);
   }
 
   /*--- Rotate the airfoil ---*/
 
-  ValCos = cos(AoA * PI_NUMBER / 180.0);
-  ValSin = sin(AoA * PI_NUMBER / 180.0);
+  valCos = cos(aoA * PI_NUMBER / 180.0);
+  valSin = sin(aoA * PI_NUMBER / 180.0);
 
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    XValue = Xcoord_Airfoil_[iVertex];
-    ZValue = Zcoord_Airfoil_[iVertex];
-    Xcoord_Airfoil_[iVertex] = XValue * ValCos - ZValue * ValSin;
-    Zcoord_Airfoil_[iVertex] = ZValue * ValCos + XValue * ValSin;
+  for (iVertex = 0; iVertex < xcoordAirfoil.size(); iVertex++) {
+    xValue = xcoordAirfoil2[iVertex];
+    zValue = zcoordAirfoil2[iVertex];
+    xcoordAirfoil2[iVertex] = xValue * valCos - zValue * valSin;
+    zcoordAirfoil2[iVertex] = zValue * valCos + xValue * valSin;
   }
 
   /*--- Identify upper and lower side, and store the value of the normal --*/
 
-  for (iVertex = 1; iVertex < Xcoord_Airfoil_.size(); iVertex++) {
-    Tangent[0] = Xcoord_Airfoil_[iVertex] - Xcoord_Airfoil_[iVertex - 1];
-    Tangent[1] = Ycoord_Airfoil_[iVertex] - Ycoord_Airfoil_[iVertex - 1];
-    Tangent[2] = Zcoord_Airfoil_[iVertex] - Zcoord_Airfoil_[iVertex - 1];
-    Length = sqrt(pow(Tangent[0], 2.0) + pow(Tangent[1], 2.0) + pow(Tangent[2], 2.0));
+  for (iVertex = 1; iVertex < xcoordAirfoil2.size(); iVertex++) {
+    tangent[0] = xcoordAirfoil2[iVertex] - xcoordAirfoil2[iVertex - 1];
+    tangent[1] = ycoordAirfoil2[iVertex] - ycoordAirfoil2[iVertex - 1];
+    tangent[2] = zcoordAirfoil2[iVertex] - zcoordAirfoil2[iVertex - 1];
+    length = sqrt(pow(tangent[0], 2.0) + pow(tangent[1], 2.0) + pow(tangent[2], 2.0));
 
-    Tangent[0] /= Length;
-    Tangent[1] /= Length;
-    Tangent[2] /= Length;
+    tangent[0] /= length;
+    tangent[1] /= length;
+    tangent[2] /= length;
 
-    BiNormal[0] = Plane_Normal[0];
-    BiNormal[1] = Plane_Normal[1];
-    BiNormal[2] = Plane_Normal[2];
-    Length = sqrt(pow(BiNormal[0], 2.0) + pow(BiNormal[1], 2.0) + pow(BiNormal[2], 2.0));
-    BiNormal[0] /= Length;
-    BiNormal[1] /= Length;
-    BiNormal[2] /= Length;
+    biNormal[0] = planeNormal[0];
+    biNormal[1] = planeNormal[1];
+    biNormal[2] = planeNormal[2];
+    length = sqrt(pow(biNormal[0], 2.0) + pow(biNormal[1], 2.0) + pow(biNormal[2], 2.0));
+    biNormal[0] /= length;
+    biNormal[1] /= length;
+    biNormal[2] /= length;
 
-    Normal[0] = Tangent[1] * BiNormal[2] - Tangent[2] * BiNormal[1];
-    Normal[1] = Tangent[2] * BiNormal[0] - Tangent[0] * BiNormal[2];
-    Normal[2] = Tangent[0] * BiNormal[1] - Tangent[1] * BiNormal[0];
+    normal[0] = tangent[1] * biNormal[2] - tangent[2] * biNormal[1];
+    normal[1] = tangent[2] * biNormal[0] - tangent[0] * biNormal[2];
+    normal[2] = tangent[0] * biNormal[1] - tangent[1] * biNormal[0];
 
-    Xcoord_Normal.push_back(Normal[0]);
-    Ycoord_Normal.push_back(Normal[1]);
-    Zcoord_Normal.push_back(Normal[2]);
+    xcoordNormal.push_back(normal[0]);
+    ycoordNormal.push_back(normal[1]);
+    zcoordNormal.push_back(normal[2]);
 
     unsigned short index = 2;
 
     /*--- Removing the trailing edge from list of points that we are going to use in the interpolation,
       to be sure that a blunt trailing edge do not affect the interpolation ---*/
 
-    if ((Normal[index] >= 0.0) && (fabs(Xcoord_Airfoil_[iVertex]) > MaxDistance * 0.01)) {
-      Xcoord.push_back(Xcoord_Airfoil_[iVertex]);
-      Ycoord.push_back(Ycoord_Airfoil_[iVertex]);
-      Zcoord.push_back(Zcoord_Airfoil_[iVertex]);
+    if ((normal[index] >= 0.0) && (fabs(xcoordAirfoil2[iVertex]) > maxDistance * 0.01)) {
+      xcoord.push_back(xcoordAirfoil2[iVertex]);
+      ycoord.push_back(ycoordAirfoil2[iVertex]);
+      zcoord.push_back(zcoordAirfoil2[iVertex]);
     }
   }
 
   /*--- Order the arrays using the X component ---*/
 
-  for (iVertex = 0; iVertex < Xcoord.size(); iVertex++) {
-    for (jVertex = 0; jVertex < Xcoord.size() - 1 - iVertex; jVertex++) {
-      if (Xcoord[jVertex] > Xcoord[jVertex + 1]) {
-        auxXCoord = Xcoord[jVertex];
-        Xcoord[jVertex] = Xcoord[jVertex + 1];
-        Xcoord[jVertex + 1] = auxXCoord;
-        auxYCoord = Ycoord[jVertex];
-        Ycoord[jVertex] = Ycoord[jVertex + 1];
-        Ycoord[jVertex + 1] = auxYCoord;
-        auxZCoord = Zcoord[jVertex];
-        Zcoord[jVertex] = Zcoord[jVertex + 1];
-        Zcoord[jVertex + 1] = auxZCoord;
+  for (iVertex = 0; iVertex < xcoord.size(); iVertex++) {
+    for (jVertex = 0; jVertex < xcoord.size() - 1 - iVertex; jVertex++) {
+      if (xcoord[jVertex] > xcoord[jVertex + 1]) {
+        auxXCoord = xcoord[jVertex];
+        xcoord[jVertex] = xcoord[jVertex + 1];
+        xcoord[jVertex + 1] = auxXCoord;
+        auxYCoord = ycoord[jVertex];
+        ycoord[jVertex] = ycoord[jVertex + 1];
+        ycoord[jVertex + 1] = auxYCoord;
+        auxZCoord = zcoord[jVertex];
+        zcoord[jVertex] = zcoord[jVertex + 1];
+        zcoord[jVertex + 1] = auxZCoord;
       }
     }
   }
 
-  const auto n = Xcoord.size();
+  const auto n = xcoord.size();
   if (n > 1) {
-    zp1 = (Zcoord[1] - Zcoord[0]) / (Xcoord[1] - Xcoord[0]);
-    zpn = (Zcoord[n - 1] - Zcoord[n - 2]) / (Xcoord[n - 1] - Xcoord[n - 2]);
+    zp1 = (zcoord[1] - zcoord[0]) / (xcoord[1] - xcoord[0]);
+    zpn = (zcoord[n - 1] - zcoord[n - 2]) / (xcoord[n - 1] - xcoord[n - 2]);
 
-    CCubicSpline spline(Xcoord, Zcoord, CCubicSpline::FIRST, zp1, CCubicSpline::FIRST, zpn);
+    CCubicSpline spline(xcoord, zcoord, CCubicSpline::FIRST, zp1, CCubicSpline::FIRST, zpn);
 
     /*--- Compute the thickness (we add a fabs because we can not guarantee the
      right sorting of the points and the upper and/or lower part of the airfoil is not well defined) ---*/
 
-    MaxThickness_Value = 0.0;
-    for (iVertex = 0; iVertex < Xcoord_Airfoil_.size(); iVertex++) {
-      if (Zcoord_Normal[iVertex] < 0.0) {
-        Thickness = fabs(Zcoord_Airfoil_[iVertex] - spline(Xcoord_Airfoil_[iVertex]));
-        if (Thickness > MaxThickness_Value) {
-          MaxThickness_Value = Thickness;
+    maxThicknessValue = 0.0;
+    for (iVertex = 0; iVertex < xcoordAirfoil2.size(); iVertex++) {
+      if (zcoordNormal[iVertex] < 0.0) {
+        thickness = fabs(zcoordAirfoil2[iVertex] - spline(xcoordAirfoil2[iVertex]));
+        if (thickness > maxThicknessValue) {
+          maxThicknessValue = thickness;
         }
       }
     }
   } else {
-    MaxThickness_Value = 0.0;
+    maxThicknessValue = 0.0;
   }
 
-  return MaxThickness_Value;
+  return maxThicknessValue;
 }
 
-su2double CPhysicalGeometry::Compute_Dihedral(su2double* LeadingEdge_im1, su2double* TrailingEdge_im1,
-                                              su2double* LeadingEdge_i, su2double* TrailingEdge_i) {
-  // su2double Dihedral_Leading = atan((LeadingEdge_i[2] - LeadingEdge_im1[2]) / (LeadingEdge_i[1] -
-  // LeadingEdge_im1[1]))*180/PI_NUMBER;
-  su2double Dihedral_Trailing =
-      atan((TrailingEdge_i[2] - TrailingEdge_im1[2]) / (TrailingEdge_i[1] - TrailingEdge_im1[1])) * 180 / PI_NUMBER;
+su2double CPhysicalGeometry::ComputeDihedral(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1,
+                                             su2double* leadingEdgeI, su2double* trailingEdgeI) {
+  // su2double Dihedral_Leading = atan((leadingEdgeI[2] - leadingEdgeIm1[2]) / (leadingEdgeI[1] -
+  // leadingEdgeIm1[1]))*180/PI_NUMBER;
+  su2double dihedralTrailing =
+      atan((trailingEdgeI[2] - trailingEdgeIm1[2]) / (trailingEdgeI[1] - trailingEdgeIm1[1])) * 180 / PI_NUMBER;
 
-  // su2double Dihedral = 0.5*(Dihedral_Leading + Dihedral_Trailing);
+  // su2double Dihedral = 0.5*(Dihedral_Leading + dihedralTrailing);
 
-  return Dihedral_Trailing;
+  return dihedralTrailing;
 }
 
-su2double CPhysicalGeometry::Compute_Curvature(su2double* LeadingEdge_im1, su2double* TrailingEdge_im1,
-                                               su2double* LeadingEdge_i, su2double* TrailingEdge_i,
-                                               su2double* LeadingEdge_ip1, su2double* TrailingEdge_ip1) {
-  su2double A[2], B[2], C[2], BC[2], AB[2], AC[2], BC_MOD, AB_MOD, AC_MOD, AB_CROSS_AC;
+su2double CPhysicalGeometry::ComputeCurvature(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1,
+                                              su2double* leadingEdgeI, su2double* trailingEdgeI,
+                                              su2double* leadingEdgeIp1, su2double* trailingEdgeIp1) {
+  su2double a[2], b[2], c[2], bc[2], ab[2], ac[2], bcMod, abMod, acMod, abCrossAc;
 
-  // A[0] = LeadingEdge_im1[1];     A[1] = LeadingEdge_im1[2];
-  // B[0] = LeadingEdge_i[1];           B[1] = LeadingEdge_i[2];
-  // C[0] = LeadingEdge_ip1[1];      C[1] = LeadingEdge_ip1[2];
+  // a[0] = leadingEdgeIm1[1];     a[1] = leadingEdgeIm1[2];
+  // b[0] = leadingEdgeI[1];           b[1] = leadingEdgeI[2];
+  // c[0] = leadingEdgeIp1[1];      c[1] = leadingEdgeIp1[2];
 
-  // BC[0] = C[0] - B[0]; BC[1] = C[1] - B[1];
-  // AB[0] = B[0] - A[0]; AB[1] = B[1] - A[1];
-  // AC[0] = C[0] - A[0]; AC[1] = C[1] - A[1];
-  // BC_MOD = sqrt(BC[0]*BC[0] + BC[1]*BC[1] );
-  // AB_MOD = sqrt(AB[0]*AB[0] + AB[1]*AB[1] );
-  // AC_MOD = sqrt(AC[0]*AC[0] + AC[1]*AC[1] );
-  // AB_CROSS_AC = AB[0]* AC[1] - AB[1]* AC[0];
+  // bc[0] = c[0] - b[0]; bc[1] = c[1] - b[1];
+  // ab[0] = b[0] - a[0]; ab[1] = b[1] - a[1];
+  // ac[0] = c[0] - a[0]; ac[1] = c[1] - a[1];
+  // bcMod = sqrt(bc[0]*bc[0] + bc[1]*bc[1] );
+  // abMod = sqrt(ab[0]*ab[0] + ab[1]*ab[1] );
+  // acMod = sqrt(ac[0]*ac[0] + ac[1]*ac[1] );
+  // abCrossAc = ab[0]* ac[1] - ab[1]* ac[0];
 
-  // su2double Curvature_Leading = fabs(1.0/(0.5*BC_MOD*AB_MOD*AC_MOD/AB_CROSS_AC));
+  // su2double Curvature_Leading = fabs(1.0/(0.5*bcMod*abMod*acMod/abCrossAc));
 
-  A[0] = TrailingEdge_im1[1];
-  A[1] = TrailingEdge_im1[2];
-  B[0] = TrailingEdge_i[1];
-  B[1] = TrailingEdge_i[2];
-  C[0] = TrailingEdge_ip1[1];
-  C[1] = TrailingEdge_ip1[2];
+  a[0] = trailingEdgeIm1[1];
+  a[1] = trailingEdgeIm1[2];
+  b[0] = trailingEdgeI[1];
+  b[1] = trailingEdgeI[2];
+  c[0] = trailingEdgeIp1[1];
+  c[1] = trailingEdgeIp1[2];
 
-  BC[0] = C[0] - B[0];
-  BC[1] = C[1] - B[1];
-  AB[0] = B[0] - A[0];
-  AB[1] = B[1] - A[1];
-  AC[0] = C[0] - A[0];
-  AC[1] = C[1] - A[1];
-  BC_MOD = sqrt(BC[0] * BC[0] + BC[1] * BC[1]);
-  AB_MOD = sqrt(AB[0] * AB[0] + AB[1] * AB[1]);
-  AC_MOD = sqrt(AC[0] * AC[0] + AC[1] * AC[1]);
-  AB_CROSS_AC = AB[0] * AC[1] - AB[1] * AC[0];
+  bc[0] = c[0] - b[0];
+  bc[1] = c[1] - b[1];
+  ab[0] = b[0] - a[0];
+  ab[1] = b[1] - a[1];
+  ac[0] = c[0] - a[0];
+  ac[1] = c[1] - a[1];
+  bcMod = sqrt(bc[0] * bc[0] + bc[1] * bc[1]);
+  abMod = sqrt(ab[0] * ab[0] + ab[1] * ab[1]);
+  acMod = sqrt(ac[0] * ac[0] + ac[1] * ac[1]);
+  abCrossAc = ab[0] * ac[1] - ab[1] * ac[0];
 
-  su2double Curvature_Trailing = fabs(1.0 / (0.5 * BC_MOD * AB_MOD * AC_MOD / AB_CROSS_AC));
+  su2double curvatureTrailing = fabs(1.0 / (0.5 * bcMod * abMod * acMod / abCrossAc));
 
-  // su2double Curvature = 0.5*(Curvature_Leading + Curvature_Trailing);
+  // su2double Curvature = 0.5*(Curvature_Leading + curvatureTrailing);
 
-  return Curvature_Trailing;
+  return curvatureTrailing;
 }
 
-su2double CPhysicalGeometry::Compute_Twist(su2double* Plane_P0, su2double* Plane_Normal,
-                                           vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                           vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point, Leading_Point;
-  su2double MaxDistance, Distance, Twist = 0.0;
+su2double CPhysicalGeometry::ComputeTwist(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                          vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint, leadingPoint;
+  su2double maxDistance, distance, twist = 0.0;
 
   /*--- Find the leading and trailing edges and compute the angle of attack ---*/
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Ycoord_Airfoil[iVertex] - Ycoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0) +
+                    pow(ycoordAirfoil[iVertex] - ycoordAirfoil[trailingPoint], 2.0) +
+                    pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
 
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  Twist = atan((Zcoord_Airfoil[Leading_Point] - Zcoord_Airfoil[Trailing_Point]) /
-               (Xcoord_Airfoil[Trailing_Point] - Xcoord_Airfoil[Leading_Point])) *
+  twist = atan((zcoordAirfoil[leadingPoint] - zcoordAirfoil[trailingPoint]) /
+               (xcoordAirfoil[trailingPoint] - xcoordAirfoil[leadingPoint])) *
           180 / PI_NUMBER;
 
-  return Twist;
+  return twist;
 }
 
-void CPhysicalGeometry::Compute_Wing_LeadingTrailing(su2double* LeadingEdge, su2double* TrailingEdge,
-                                                     su2double* Plane_P0, su2double* Plane_Normal,
-                                                     vector<su2double>& Xcoord_Airfoil,
-                                                     vector<su2double>& Ycoord_Airfoil,
-                                                     vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point, Leading_Point;
-  su2double MaxDistance, Distance;
+void CPhysicalGeometry::ComputeWingLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
+                                                   su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                                   vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint, leadingPoint;
+  su2double maxDistance, distance;
 
   /*--- Find the leading and trailing edges and compute the angle of attack ---*/
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Ycoord_Airfoil[iVertex] - Ycoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0) +
+                    pow(ycoordAirfoil[iVertex] - ycoordAirfoil[trailingPoint], 2.0) +
+                    pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
 
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  LeadingEdge[0] = Xcoord_Airfoil[Leading_Point];
-  LeadingEdge[1] = Ycoord_Airfoil[Leading_Point];
-  LeadingEdge[2] = Zcoord_Airfoil[Leading_Point];
+  leadingEdge[0] = xcoordAirfoil[leadingPoint];
+  leadingEdge[1] = ycoordAirfoil[leadingPoint];
+  leadingEdge[2] = zcoordAirfoil[leadingPoint];
 
-  TrailingEdge[0] = Xcoord_Airfoil[Trailing_Point];
-  TrailingEdge[1] = Ycoord_Airfoil[Trailing_Point];
-  TrailingEdge[2] = Zcoord_Airfoil[Trailing_Point];
+  trailingEdge[0] = xcoordAirfoil[trailingPoint];
+  trailingEdge[1] = ycoordAirfoil[trailingPoint];
+  trailingEdge[2] = zcoordAirfoil[trailingPoint];
 }
 
-void CPhysicalGeometry::Compute_Fuselage_LeadingTrailing(su2double* LeadingEdge, su2double* TrailingEdge,
-                                                         su2double* Plane_P0, su2double* Plane_Normal,
-                                                         vector<su2double>& Xcoord_Airfoil,
-                                                         vector<su2double>& Ycoord_Airfoil,
-                                                         vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point, Leading_Point;
-  su2double MaxDistance, Distance;
+void CPhysicalGeometry::ComputeFuselageLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge,
+                                                       su2double* planeP0, su2double* planeNormal,
+                                                       vector<su2double>& xcoordAirfoil,
+                                                       vector<su2double>& ycoordAirfoil,
+                                                       vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint, leadingPoint;
+  su2double maxDistance, distance;
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0));
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0));
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  LeadingEdge[0] = Xcoord_Airfoil[Leading_Point];
-  LeadingEdge[1] = Ycoord_Airfoil[Leading_Point];
-  LeadingEdge[2] = Zcoord_Airfoil[Leading_Point];
+  leadingEdge[0] = xcoordAirfoil[leadingPoint];
+  leadingEdge[1] = ycoordAirfoil[leadingPoint];
+  leadingEdge[2] = zcoordAirfoil[leadingPoint];
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Zcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < zcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  TrailingEdge[0] = 0.5 * (Xcoord_Airfoil[Trailing_Point] + Xcoord_Airfoil[Leading_Point]);
-  TrailingEdge[1] = 0.5 * (Ycoord_Airfoil[Trailing_Point] + Ycoord_Airfoil[Leading_Point]);
-  TrailingEdge[2] = 0.5 * (Zcoord_Airfoil[Trailing_Point] + Zcoord_Airfoil[Leading_Point]);
+  trailingEdge[0] = 0.5 * (xcoordAirfoil[trailingPoint] + xcoordAirfoil[leadingPoint]);
+  trailingEdge[1] = 0.5 * (ycoordAirfoil[trailingPoint] + ycoordAirfoil[leadingPoint]);
+  trailingEdge[2] = 0.5 * (zcoordAirfoil[trailingPoint] + zcoordAirfoil[leadingPoint]);
 }
 
-su2double CPhysicalGeometry::Compute_Chord(su2double* Plane_P0, su2double* Plane_Normal,
-                                           vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                           vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point;
-  su2double MaxDistance, Distance, Chord = 0.0;
+su2double CPhysicalGeometry::ComputeChord(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                          vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint;
+  su2double maxDistance, distance, chord = 0.0;
 
   /*--- Find the leading and trailing edges and compute the angle of attack ---*/
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Ycoord_Airfoil[iVertex] - Ycoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0) +
+                    pow(ycoordAirfoil[iVertex] - ycoordAirfoil[trailingPoint], 2.0) +
+                    pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
 
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
+    if (maxDistance < distance) {
+      maxDistance = distance;
     }
   }
 
-  Chord = MaxDistance;
+  chord = maxDistance;
 
-  return Chord;
+  return chord;
 }
 
-su2double CPhysicalGeometry::Compute_Width(su2double* Plane_P0, su2double* Plane_Normal,
-                                           vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                           vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point;
-  su2double MaxDistance, Distance, Width = 0.0;
+su2double CPhysicalGeometry::ComputeWidth(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                          vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint;
+  su2double maxDistance, distance, width = 0.0;
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = fabs(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point]);
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = fabs(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint]);
+    if (maxDistance < distance) {
+      maxDistance = distance;
     }
   }
 
-  Width = MaxDistance;
-  return Width;
+  width = maxDistance;
+  return width;
 }
 
-su2double CPhysicalGeometry::Compute_WaterLineWidth(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                                                    vector<su2double>& Xcoord_Airfoil,
-                                                    vector<su2double>& Ycoord_Airfoil,
-                                                    vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point;
-  su2double MinDistance, Distance, WaterLineWidth = 0.0;
-  su2double WaterLine = config->GetGeo_Waterline_Location();
+su2double CPhysicalGeometry::ComputeWaterLineWidth(su2double* planeP0, su2double* planeNormal, CConfig* config,
+                                                   vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                                   vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint;
+  su2double minDistance, distance, waterLineWidth = 0.0;
+  su2double waterLine = config->GetGeoWaterlineLocation();
 
-  MinDistance = 1E10;
-  WaterLineWidth = 0;
-  Trailing_Point = 0;
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = fabs(Zcoord_Airfoil[iVertex] - WaterLine);
-    if (Distance < MinDistance) {
-      MinDistance = Distance;
-      WaterLineWidth = fabs(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point]);
+  minDistance = 1E10;
+  waterLineWidth = 0;
+  trailingPoint = 0;
+  for (iVertex = 0; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = fabs(zcoordAirfoil[iVertex] - waterLine);
+    if (distance < minDistance) {
+      minDistance = distance;
+      waterLineWidth = fabs(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint]);
     }
   }
 
-  return WaterLineWidth;
+  return waterLineWidth;
 }
 
-su2double CPhysicalGeometry::Compute_Height(su2double* Plane_P0, su2double* Plane_Normal,
-                                            vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                            vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point;
-  su2double MaxDistance, Distance, Height = 0.0;
+su2double CPhysicalGeometry::ComputeHeight(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                           vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint;
+  su2double maxDistance, distance, height = 0.0;
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  for (iVertex = 1; iVertex < Zcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  for (iVertex = 1; iVertex < zcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
+    if (maxDistance < distance) {
+      maxDistance = distance;
     }
   }
 
-  Height = MaxDistance;
+  height = maxDistance;
 
-  return Height;
+  return height;
 }
 
-su2double CPhysicalGeometry::Compute_LERadius(su2double* Plane_P0, su2double* Plane_Normal,
-                                              vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                              vector<su2double>& Zcoord_Airfoil) {
-  unsigned long iVertex, Trailing_Point, Leading_Point;
-  su2double MaxDistance, Distance, LERadius = 0.0, X1, X2, X3, Y1, Y2, Y3, Ma, Mb, Xc, Yc, Radius;
+su2double CPhysicalGeometry::ComputeLERadius(su2double* planeP0, su2double* planeNormal,
+                                             vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                             vector<su2double>& zcoordAirfoil) {
+  unsigned long iVertex, trailingPoint, leadingPoint;
+  su2double maxDistance, distance, leRadius = 0.0, x1, x2, x3, y1, y2, y3, ma, mb, xc, yc, radius;
 
   /*--- Find the leading and trailing edges and compute the radius of curvature ---*/
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Ycoord_Airfoil[iVertex] - Ycoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0) +
+                    pow(ycoordAirfoil[iVertex] - ycoordAirfoil[trailingPoint], 2.0) +
+                    pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
 
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  X1 = Xcoord_Airfoil[Leading_Point - 3];
-  Y1 = Zcoord_Airfoil[Leading_Point - 3];
+  x1 = xcoordAirfoil[leadingPoint - 3];
+  y1 = zcoordAirfoil[leadingPoint - 3];
 
-  X2 = Xcoord_Airfoil[Leading_Point];
-  Y2 = Zcoord_Airfoil[Leading_Point];
+  x2 = xcoordAirfoil[leadingPoint];
+  y2 = zcoordAirfoil[leadingPoint];
 
-  X3 = Xcoord_Airfoil[Leading_Point + 3];
-  Y3 = Zcoord_Airfoil[Leading_Point + 3];
+  x3 = xcoordAirfoil[leadingPoint + 3];
+  y3 = zcoordAirfoil[leadingPoint + 3];
 
-  if (X2 != X1)
-    Ma = (Y2 - Y1) / (X2 - X1);
+  if (x2 != x1)
+    ma = (y2 - y1) / (x2 - x1);
   else
-    Ma = 0.0;
-  if (X3 != X2)
-    Mb = (Y3 - Y2) / (X3 - X2);
+    ma = 0.0;
+  if (x3 != x2)
+    mb = (y3 - y2) / (x3 - x2);
   else
-    Mb = 0.0;
+    mb = 0.0;
 
-  if (Mb != Ma)
-    Xc = (Ma * Mb * (Y1 - Y3) + Mb * (X1 + X2) - Ma * (X2 + X3)) / (2.0 * (Mb - Ma));
+  if (mb != ma)
+    xc = (ma * mb * (y1 - y3) + mb * (x1 + x2) - ma * (x2 + x3)) / (2.0 * (mb - ma));
   else
-    Xc = 0.0;
-  if (Ma != 0.0)
-    Yc = -(1.0 / Ma) * (Xc - 0.5 * (X1 + X2)) + 0.5 * (Y1 + Y2);
+    xc = 0.0;
+  if (ma != 0.0)
+    yc = -(1.0 / ma) * (xc - 0.5 * (x1 + x2)) + 0.5 * (y1 + y2);
   else
-    Yc = 0.0;
+    yc = 0.0;
 
-  Radius = sqrt((Xc - X1) * (Xc - X1) + (Yc - Y1) * (Yc - Y1));
-  if (Radius != 0.0)
-    LERadius = 1.0 / Radius;
+  radius = sqrt((xc - x1) * (xc - x1) + (yc - y1) * (yc - y1));
+  if (radius != 0.0)
+    leRadius = 1.0 / radius;
   else
-    LERadius = 0.0;
+    leRadius = 0.0;
 
-  return LERadius;
+  return leRadius;
 }
 
-su2double CPhysicalGeometry::Compute_Thickness(su2double* Plane_P0, su2double* Plane_Normal, su2double Location,
-                                               CConfig* config, vector<su2double>& Xcoord_Airfoil,
-                                               vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil,
-                                               su2double& ZLoc) {
-  unsigned long iVertex, jVertex, n_Upper, n_Lower, Trailing_Point, Leading_Point;
-  su2double Thickness_Location, Normal[3], Tangent[3], BiNormal[3], auxXCoord, auxYCoord, auxZCoord,
-      Thickness_Value = 0.0, Length, Xcoord_Trailing, Ycoord_Trailing, Zcoord_Trailing, ValCos, ValSin, XValue, ZValue,
-      zp1, zpn, Chord, MaxDistance, Distance, AoA;
+su2double CPhysicalGeometry::ComputeThickness(su2double* planeP0, su2double* planeNormal, su2double location,
+                                              CConfig* config, vector<su2double>& xcoordAirfoil,
+                                              vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil,
+                                              su2double& zLoc) {
+  unsigned long iVertex, jVertex, nUpper, nLower, trailingPoint, leadingPoint;
+  su2double thicknessLocation, normal[3], tangent[3], biNormal[3], auxXCoord, auxYCoord, auxZCoord,
+      thicknessValue = 0.0, length, xcoordTrailing, ycoordTrailing, zcoordTrailing, valCos, valSin, xValue, zValue, zp1,
+      zpn, chord, maxDistance, distance, aoA;
 
-  vector<su2double> Xcoord_Upper, Ycoord_Upper, Zcoord_Upper, Xcoord_Lower, Ycoord_Lower, Zcoord_Lower, Xcoord_Normal,
-      Ycoord_Normal, Zcoord_Normal, Xcoord_Airfoil_, Ycoord_Airfoil_, Zcoord_Airfoil_;
+  vector<su2double> xcoordUpper, ycoordUpper, zcoordUpper, xcoordLower, ycoordLower, zcoordLower, xcoordNormal,
+      ycoordNormal, zcoordNormal, xcoordAirfoil2, ycoordAirfoil2, zcoordAirfoil2;
 
-  su2double Zcoord_Up, Zcoord_Down, ZLoc_, YLoc_;
+  su2double zcoordUp, zcoordDown, zLoc2, yLoc;
 
   /*--- Find the leading and trailing edges and compute the angle of attack ---*/
 
-  MaxDistance = 0.0;
-  Trailing_Point = 0;
-  Leading_Point = 0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Distance = sqrt(pow(Xcoord_Airfoil[iVertex] - Xcoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Ycoord_Airfoil[iVertex] - Ycoord_Airfoil[Trailing_Point], 2.0) +
-                    pow(Zcoord_Airfoil[iVertex] - Zcoord_Airfoil[Trailing_Point], 2.0));
+  maxDistance = 0.0;
+  trailingPoint = 0;
+  leadingPoint = 0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size(); iVertex++) {
+    distance = sqrt(pow(xcoordAirfoil[iVertex] - xcoordAirfoil[trailingPoint], 2.0) +
+                    pow(ycoordAirfoil[iVertex] - ycoordAirfoil[trailingPoint], 2.0) +
+                    pow(zcoordAirfoil[iVertex] - zcoordAirfoil[trailingPoint], 2.0));
 
-    if (MaxDistance < Distance) {
-      MaxDistance = Distance;
-      Leading_Point = iVertex;
+    if (maxDistance < distance) {
+      maxDistance = distance;
+      leadingPoint = iVertex;
     }
   }
 
-  AoA = atan((Zcoord_Airfoil[Leading_Point] - Zcoord_Airfoil[Trailing_Point]) /
-             (Xcoord_Airfoil[Trailing_Point] - Xcoord_Airfoil[Leading_Point])) *
+  aoA = atan((zcoordAirfoil[leadingPoint] - zcoordAirfoil[trailingPoint]) /
+             (xcoordAirfoil[trailingPoint] - xcoordAirfoil[leadingPoint])) *
         180 / PI_NUMBER;
-  Chord = MaxDistance;
+  chord = maxDistance;
 
   /*--- Translate to the origin ---*/
 
-  Xcoord_Trailing = Xcoord_Airfoil[0];
-  Ycoord_Trailing = Ycoord_Airfoil[0];
-  Zcoord_Trailing = Zcoord_Airfoil[0];
+  xcoordTrailing = xcoordAirfoil[0];
+  ycoordTrailing = ycoordAirfoil[0];
+  zcoordTrailing = zcoordAirfoil[0];
 
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    Xcoord_Airfoil_.emplace_back(Xcoord_Airfoil[iVertex] - Xcoord_Trailing);
-    Ycoord_Airfoil_.emplace_back(Ycoord_Airfoil[iVertex] - Ycoord_Trailing);
-    Zcoord_Airfoil_.emplace_back(Zcoord_Airfoil[iVertex] - Zcoord_Trailing);
+  for (iVertex = 0; iVertex < xcoordAirfoil.size(); iVertex++) {
+    xcoordAirfoil2.emplace_back(xcoordAirfoil[iVertex] - xcoordTrailing);
+    ycoordAirfoil2.emplace_back(ycoordAirfoil[iVertex] - ycoordTrailing);
+    zcoordAirfoil2.emplace_back(zcoordAirfoil[iVertex] - zcoordTrailing);
   }
 
   /*--- Rotate the airfoil ---*/
 
-  ValCos = cos(AoA * PI_NUMBER / 180.0);
-  ValSin = sin(AoA * PI_NUMBER / 180.0);
+  valCos = cos(aoA * PI_NUMBER / 180.0);
+  valSin = sin(aoA * PI_NUMBER / 180.0);
 
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size(); iVertex++) {
-    XValue = Xcoord_Airfoil_[iVertex];
-    ZValue = Zcoord_Airfoil_[iVertex];
+  for (iVertex = 0; iVertex < xcoordAirfoil.size(); iVertex++) {
+    xValue = xcoordAirfoil2[iVertex];
+    zValue = zcoordAirfoil2[iVertex];
 
-    Xcoord_Airfoil_[iVertex] = XValue * ValCos - ZValue * ValSin;
-    Zcoord_Airfoil_[iVertex] = ZValue * ValCos + XValue * ValSin;
+    xcoordAirfoil2[iVertex] = xValue * valCos - zValue * valSin;
+    zcoordAirfoil2[iVertex] = zValue * valCos + xValue * valSin;
   }
 
   /*--- Identify upper and lower side, and store the value of the normal --*/
 
-  for (iVertex = 1; iVertex < Xcoord_Airfoil_.size(); iVertex++) {
-    Tangent[0] = Xcoord_Airfoil_[iVertex] - Xcoord_Airfoil_[iVertex - 1];
-    Tangent[1] = Ycoord_Airfoil_[iVertex] - Ycoord_Airfoil_[iVertex - 1];
-    Tangent[2] = Zcoord_Airfoil_[iVertex] - Zcoord_Airfoil_[iVertex - 1];
-    Length = sqrt(pow(Tangent[0], 2.0) + pow(Tangent[1], 2.0) + pow(Tangent[2], 2.0));
-    Tangent[0] /= Length;
-    Tangent[1] /= Length;
-    Tangent[2] /= Length;
+  for (iVertex = 1; iVertex < xcoordAirfoil2.size(); iVertex++) {
+    tangent[0] = xcoordAirfoil2[iVertex] - xcoordAirfoil2[iVertex - 1];
+    tangent[1] = ycoordAirfoil2[iVertex] - ycoordAirfoil2[iVertex - 1];
+    tangent[2] = zcoordAirfoil2[iVertex] - zcoordAirfoil2[iVertex - 1];
+    length = sqrt(pow(tangent[0], 2.0) + pow(tangent[1], 2.0) + pow(tangent[2], 2.0));
+    tangent[0] /= length;
+    tangent[1] /= length;
+    tangent[2] /= length;
 
-    BiNormal[0] = Plane_Normal[0];
-    BiNormal[1] = Plane_Normal[1];
-    BiNormal[2] = Plane_Normal[2];
-    Length = sqrt(pow(BiNormal[0], 2.0) + pow(BiNormal[1], 2.0) + pow(BiNormal[2], 2.0));
-    BiNormal[0] /= Length;
-    BiNormal[1] /= Length;
-    BiNormal[2] /= Length;
+    biNormal[0] = planeNormal[0];
+    biNormal[1] = planeNormal[1];
+    biNormal[2] = planeNormal[2];
+    length = sqrt(pow(biNormal[0], 2.0) + pow(biNormal[1], 2.0) + pow(biNormal[2], 2.0));
+    biNormal[0] /= length;
+    biNormal[1] /= length;
+    biNormal[2] /= length;
 
-    Normal[0] = Tangent[1] * BiNormal[2] - Tangent[2] * BiNormal[1];
-    Normal[1] = Tangent[2] * BiNormal[0] - Tangent[0] * BiNormal[2];
-    Normal[2] = Tangent[0] * BiNormal[1] - Tangent[1] * BiNormal[0];
+    normal[0] = tangent[1] * biNormal[2] - tangent[2] * biNormal[1];
+    normal[1] = tangent[2] * biNormal[0] - tangent[0] * biNormal[2];
+    normal[2] = tangent[0] * biNormal[1] - tangent[1] * biNormal[0];
 
-    Xcoord_Normal.push_back(Normal[0]);
-    Ycoord_Normal.push_back(Normal[1]);
-    Zcoord_Normal.push_back(Normal[2]);
+    xcoordNormal.push_back(normal[0]);
+    ycoordNormal.push_back(normal[1]);
+    zcoordNormal.push_back(normal[2]);
 
     unsigned short index = 2;
 
-    if (Normal[index] >= 0.0) {
-      Xcoord_Upper.push_back(Xcoord_Airfoil_[iVertex]);
-      Ycoord_Upper.push_back(Ycoord_Airfoil_[iVertex]);
-      Zcoord_Upper.push_back(Zcoord_Airfoil_[iVertex]);
+    if (normal[index] >= 0.0) {
+      xcoordUpper.push_back(xcoordAirfoil2[iVertex]);
+      ycoordUpper.push_back(ycoordAirfoil2[iVertex]);
+      zcoordUpper.push_back(zcoordAirfoil2[iVertex]);
     } else {
-      Xcoord_Lower.push_back(Xcoord_Airfoil_[iVertex]);
-      Ycoord_Lower.push_back(Ycoord_Airfoil_[iVertex]);
-      Zcoord_Lower.push_back(Zcoord_Airfoil_[iVertex]);
+      xcoordLower.push_back(xcoordAirfoil2[iVertex]);
+      ycoordLower.push_back(ycoordAirfoil2[iVertex]);
+      zcoordLower.push_back(zcoordAirfoil2[iVertex]);
     }
   }
 
   /*--- Order the arrays using the X component ---*/
 
-  for (iVertex = 0; iVertex < Xcoord_Upper.size(); iVertex++) {
-    for (jVertex = 0; jVertex < Xcoord_Upper.size() - 1 - iVertex; jVertex++) {
-      if (Xcoord_Upper[jVertex] > Xcoord_Upper[jVertex + 1]) {
-        auxXCoord = Xcoord_Upper[jVertex];
-        Xcoord_Upper[jVertex] = Xcoord_Upper[jVertex + 1];
-        Xcoord_Upper[jVertex + 1] = auxXCoord;
-        auxYCoord = Ycoord_Upper[jVertex];
-        Ycoord_Upper[jVertex] = Ycoord_Upper[jVertex + 1];
-        Ycoord_Upper[jVertex + 1] = auxYCoord;
-        auxZCoord = Zcoord_Upper[jVertex];
-        Zcoord_Upper[jVertex] = Zcoord_Upper[jVertex + 1];
-        Zcoord_Upper[jVertex + 1] = auxZCoord;
+  for (iVertex = 0; iVertex < xcoordUpper.size(); iVertex++) {
+    for (jVertex = 0; jVertex < xcoordUpper.size() - 1 - iVertex; jVertex++) {
+      if (xcoordUpper[jVertex] > xcoordUpper[jVertex + 1]) {
+        auxXCoord = xcoordUpper[jVertex];
+        xcoordUpper[jVertex] = xcoordUpper[jVertex + 1];
+        xcoordUpper[jVertex + 1] = auxXCoord;
+        auxYCoord = ycoordUpper[jVertex];
+        ycoordUpper[jVertex] = ycoordUpper[jVertex + 1];
+        ycoordUpper[jVertex + 1] = auxYCoord;
+        auxZCoord = zcoordUpper[jVertex];
+        zcoordUpper[jVertex] = zcoordUpper[jVertex + 1];
+        zcoordUpper[jVertex + 1] = auxZCoord;
       }
     }
   }
 
   /*--- Order the arrays using the X component ---*/
 
-  for (iVertex = 0; iVertex < Xcoord_Lower.size(); iVertex++) {
-    for (jVertex = 0; jVertex < Xcoord_Lower.size() - 1 - iVertex; jVertex++) {
-      if (Xcoord_Lower[jVertex] > Xcoord_Lower[jVertex + 1]) {
-        auxXCoord = Xcoord_Lower[jVertex];
-        Xcoord_Lower[jVertex] = Xcoord_Lower[jVertex + 1];
-        Xcoord_Lower[jVertex + 1] = auxXCoord;
-        auxYCoord = Ycoord_Lower[jVertex];
-        Ycoord_Lower[jVertex] = Ycoord_Lower[jVertex + 1];
-        Ycoord_Lower[jVertex + 1] = auxYCoord;
-        auxZCoord = Zcoord_Lower[jVertex];
-        Zcoord_Lower[jVertex] = Zcoord_Lower[jVertex + 1];
-        Zcoord_Lower[jVertex + 1] = auxZCoord;
+  for (iVertex = 0; iVertex < xcoordLower.size(); iVertex++) {
+    for (jVertex = 0; jVertex < xcoordLower.size() - 1 - iVertex; jVertex++) {
+      if (xcoordLower[jVertex] > xcoordLower[jVertex + 1]) {
+        auxXCoord = xcoordLower[jVertex];
+        xcoordLower[jVertex] = xcoordLower[jVertex + 1];
+        xcoordLower[jVertex + 1] = auxXCoord;
+        auxYCoord = ycoordLower[jVertex];
+        ycoordLower[jVertex] = ycoordLower[jVertex + 1];
+        ycoordLower[jVertex + 1] = auxYCoord;
+        auxZCoord = zcoordLower[jVertex];
+        zcoordLower[jVertex] = zcoordLower[jVertex + 1];
+        zcoordLower[jVertex + 1] = auxZCoord;
       }
     }
   }
 
-  n_Upper = Xcoord_Upper.size();
-  n_Lower = Xcoord_Lower.size();
+  nUpper = xcoordUpper.size();
+  nLower = xcoordLower.size();
 
-  if ((n_Upper > 1) && (n_Lower > 1)) {
-    zp1 = (Zcoord_Upper[1] - Zcoord_Upper[0]) / (Xcoord_Upper[1] - Xcoord_Upper[0]);
-    zpn = (Zcoord_Upper[n_Upper - 1] - Zcoord_Upper[n_Upper - 2]) /
-          (Xcoord_Upper[n_Upper - 1] - Xcoord_Upper[n_Upper - 2]);
+  if ((nUpper > 1) && (nLower > 1)) {
+    zp1 = (zcoordUpper[1] - zcoordUpper[0]) / (xcoordUpper[1] - xcoordUpper[0]);
+    zpn = (zcoordUpper[nUpper - 1] - zcoordUpper[nUpper - 2]) / (xcoordUpper[nUpper - 1] - xcoordUpper[nUpper - 2]);
 
-    CCubicSpline splineUpper(Xcoord_Upper, Zcoord_Upper, CCubicSpline::FIRST, zp1, CCubicSpline::FIRST, zpn);
+    CCubicSpline splineUpper(xcoordUpper, zcoordUpper, CCubicSpline::FIRST, zp1, CCubicSpline::FIRST, zpn);
 
-    zp1 = (Zcoord_Lower[1] - Zcoord_Lower[0]) / (Xcoord_Lower[1] - Xcoord_Lower[0]);
-    zpn = (Zcoord_Lower[n_Lower - 1] - Zcoord_Lower[n_Lower - 2]) /
-          (Xcoord_Lower[n_Lower - 1] - Xcoord_Lower[n_Lower - 2]);
+    zp1 = (zcoordLower[1] - zcoordLower[0]) / (xcoordLower[1] - xcoordLower[0]);
+    zpn = (zcoordLower[nLower - 1] - zcoordLower[nLower - 2]) / (xcoordLower[nLower - 1] - xcoordLower[nLower - 2]);
 
-    CCubicSpline splineLower(Xcoord_Lower, Zcoord_Lower, CCubicSpline::FIRST, zp1, CCubicSpline::FIRST, zpn);
+    CCubicSpline splineLower(xcoordLower, zcoordLower, CCubicSpline::FIRST, zp1, CCubicSpline::FIRST, zpn);
 
-    Thickness_Location = -Chord * (1.0 - Location);
+    thicknessLocation = -chord * (1.0 - location);
 
-    Zcoord_Up = splineUpper(Thickness_Location);
-    Zcoord_Down = splineLower(Thickness_Location);
+    zcoordUp = splineUpper(thicknessLocation);
+    zcoordDown = splineLower(thicknessLocation);
 
-    YLoc_ = Thickness_Location;
-    ZLoc_ = 0.5 * (Zcoord_Up + Zcoord_Down);
+    yLoc = thicknessLocation;
+    zLoc2 = 0.5 * (zcoordUp + zcoordDown);
 
-    ZLoc = sin(-AoA * PI_NUMBER / 180.0) * YLoc_ + cos(-AoA * PI_NUMBER / 180.0) * ZLoc_ + Zcoord_Trailing;
+    zLoc = sin(-aoA * PI_NUMBER / 180.0) * yLoc + cos(-aoA * PI_NUMBER / 180.0) * zLoc2 + zcoordTrailing;
 
     /*--- Compute the thickness (we add a fabs because we can not guarantee the
      right sorting of the points and the upper and/or lower part of the airfoil is not well defined) ---*/
 
-    Thickness_Value = fabs(Zcoord_Up - Zcoord_Down);
+    thicknessValue = fabs(zcoordUp - zcoordDown);
 
   } else {
-    Thickness_Value = 0.0;
+    thicknessValue = 0.0;
   }
 
-  return Thickness_Value;
+  return thicknessValue;
 }
 
-su2double CPhysicalGeometry::Compute_Area(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                                          vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                          vector<su2double>& Zcoord_Airfoil) {
+su2double CPhysicalGeometry::ComputeArea(su2double* planeP0, su2double* planeNormal, CConfig* config,
+                                         vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                         vector<su2double>& zcoordAirfoil) {
   unsigned long iVertex;
-  su2double Area_Value = 0.0;
-  vector<su2double> Xcoord_Upper, Ycoord_Upper, Zcoord_Upper, Xcoord_Lower, Ycoord_Lower, Zcoord_Lower, Z2coord,
-      Xcoord_Normal, Ycoord_Normal, Zcoord_Normal, Xcoord_Airfoil_, Ycoord_Airfoil_, Zcoord_Airfoil_;
-  su2double DeltaZ, DeltaX, X, Z;
+  su2double areaValue = 0.0;
+  vector<su2double> xcoordUpper, ycoordUpper, zcoordUpper, xcoordLower, ycoordLower, zcoordLower, z2coord, xcoordNormal,
+      ycoordNormal, zcoordNormal, xcoordAirfoil2, ycoordAirfoil2, zcoordAirfoil2;
+  su2double deltaZ, deltaX, x, z;
 
   /*--- Use the Green theorem to evaluate the area (the points have been sortered),
-   we assume that the airfoil is in the X-Z plane  ---*/
+   we assume that the airfoil is in the x-z plane  ---*/
 
-  Area_Value = 0.0;
+  areaValue = 0.0;
 
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size() - 1; iVertex++) {
-    X = 0.5 * (Xcoord_Airfoil[iVertex] + Xcoord_Airfoil[iVertex + 1]);
-    Z = 0.5 * (Zcoord_Airfoil[iVertex] + Zcoord_Airfoil[iVertex + 1]);
-    DeltaX = Xcoord_Airfoil[iVertex + 1] - Xcoord_Airfoil[iVertex];
-    DeltaZ = Zcoord_Airfoil[iVertex + 1] - Zcoord_Airfoil[iVertex];
-    Area_Value += 0.5 * (X * DeltaZ - Z * DeltaX);
+  for (iVertex = 0; iVertex < xcoordAirfoil.size() - 1; iVertex++) {
+    x = 0.5 * (xcoordAirfoil[iVertex] + xcoordAirfoil[iVertex + 1]);
+    z = 0.5 * (zcoordAirfoil[iVertex] + zcoordAirfoil[iVertex + 1]);
+    deltaX = xcoordAirfoil[iVertex + 1] - xcoordAirfoil[iVertex];
+    deltaZ = zcoordAirfoil[iVertex + 1] - zcoordAirfoil[iVertex];
+    areaValue += 0.5 * (x * deltaZ - z * deltaX);
   }
 
-  X = 0.5 * (Xcoord_Airfoil[Xcoord_Airfoil.size() - 1] + Xcoord_Airfoil[0]);
-  Z = 0.5 * (Zcoord_Airfoil[Xcoord_Airfoil.size() - 1] + Zcoord_Airfoil[0]);
-  DeltaX = Xcoord_Airfoil[0] - Xcoord_Airfoil[Xcoord_Airfoil.size() - 1];
-  DeltaZ = Zcoord_Airfoil[0] - Zcoord_Airfoil[Xcoord_Airfoil.size() - 1];
-  Area_Value += 0.5 * (X * DeltaZ - Z * DeltaX);
+  x = 0.5 * (xcoordAirfoil[xcoordAirfoil.size() - 1] + xcoordAirfoil[0]);
+  z = 0.5 * (zcoordAirfoil[xcoordAirfoil.size() - 1] + zcoordAirfoil[0]);
+  deltaX = xcoordAirfoil[0] - xcoordAirfoil[xcoordAirfoil.size() - 1];
+  deltaZ = zcoordAirfoil[0] - zcoordAirfoil[xcoordAirfoil.size() - 1];
+  areaValue += 0.5 * (x * deltaZ - z * deltaX);
 
-  Area_Value = fabs(Area_Value);
+  areaValue = fabs(areaValue);
 
-  return Area_Value;
+  return areaValue;
 }
 
-su2double CPhysicalGeometry::Compute_Length(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                                            vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                            vector<su2double>& Zcoord_Airfoil) {
+su2double CPhysicalGeometry::ComputeLength(su2double* planeP0, su2double* planeNormal, CConfig* config,
+                                           vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                           vector<su2double>& zcoordAirfoil) {
   unsigned long iVertex;
-  su2double Length_Value = 0.0, Length_Value_ = 0.0;
-  su2double DeltaZ, DeltaX;
+  su2double lengthValue = 0.0, lengthValue2 = 0.0;
+  su2double deltaZ, deltaX;
 
   /*--- Not that in a symmetry plane configuration there is an extra edge that connects
    the two extremes, and we really don't know the curve orientation. We will evaluate
    both distance and picked the smallest one ---*/
 
-  Length_Value = 0.0;
-  for (iVertex = 0; iVertex < Xcoord_Airfoil.size() - 2; iVertex++) {
-    DeltaX = Xcoord_Airfoil[iVertex + 1] - Xcoord_Airfoil[iVertex];
-    DeltaZ = Zcoord_Airfoil[iVertex + 1] - Zcoord_Airfoil[iVertex];
-    Length_Value += sqrt(DeltaX * DeltaX + DeltaZ * DeltaZ);
+  lengthValue = 0.0;
+  for (iVertex = 0; iVertex < xcoordAirfoil.size() - 2; iVertex++) {
+    deltaX = xcoordAirfoil[iVertex + 1] - xcoordAirfoil[iVertex];
+    deltaZ = zcoordAirfoil[iVertex + 1] - zcoordAirfoil[iVertex];
+    lengthValue += sqrt(deltaX * deltaX + deltaZ * deltaZ);
   }
 
-  Length_Value_ = 0.0;
-  for (iVertex = 1; iVertex < Xcoord_Airfoil.size() - 1; iVertex++) {
-    DeltaX = Xcoord_Airfoil[iVertex + 1] - Xcoord_Airfoil[iVertex];
-    DeltaZ = Zcoord_Airfoil[iVertex + 1] - Zcoord_Airfoil[iVertex];
-    Length_Value_ += sqrt(DeltaX * DeltaX + DeltaZ * DeltaZ);
+  lengthValue2 = 0.0;
+  for (iVertex = 1; iVertex < xcoordAirfoil.size() - 1; iVertex++) {
+    deltaX = xcoordAirfoil[iVertex + 1] - xcoordAirfoil[iVertex];
+    deltaZ = zcoordAirfoil[iVertex + 1] - zcoordAirfoil[iVertex];
+    lengthValue2 += sqrt(deltaX * deltaX + deltaZ * deltaZ);
   }
 
-  Length_Value = min(Length_Value, Length_Value_);
+  lengthValue = min(lengthValue, lengthValue2);
 
-  return Length_Value;
+  return lengthValue;
 }
 
-void CPhysicalGeometry::Compute_Wing(CConfig* config, bool original_surface, su2double& Wing_Volume,
-                                     su2double& Wing_MinMaxThickness, su2double& Wing_MaxMaxThickness,
-                                     su2double& Wing_MinChord, su2double& Wing_MaxChord, su2double& Wing_MinLERadius,
-                                     su2double& Wing_MaxLERadius, su2double& Wing_MinToC, su2double& Wing_MaxToC,
-                                     su2double& Wing_ObjFun_MinToC, su2double& Wing_MaxTwist,
-                                     su2double& Wing_MaxCurvature, su2double& Wing_MaxDihedral) {
+void CPhysicalGeometry::ComputeWing(CConfig* config, bool originalSurface, su2double& wingVolume,
+                                    su2double& wingMinMaxThickness, su2double& wingMaxMaxThickness,
+                                    su2double& wingMinChord, su2double& wingMaxChord, su2double& wingMinLERadius,
+                                    su2double& wingMaxLERadius, su2double& wingMinToC, su2double& wingMaxToC,
+                                    su2double& wingObjFunMinToC, su2double& wingMaxTwist, su2double& wingMaxCurvature,
+                                    su2double& wingMaxDihedral) {
   unsigned short iPlane, iDim, nPlane = 0;
   unsigned long iVertex;
-  su2double MinPlane, MaxPlane, dPlane, *Area, *MaxThickness, *ToC, *Chord, *LERadius, *Twist, *Curvature, *Dihedral,
-      SemiSpan;
-  vector<su2double>*Xcoord_Airfoil, *Ycoord_Airfoil, *Zcoord_Airfoil, *Variable_Airfoil;
-  ofstream Wing_File, Section_File;
+  su2double minPlane, maxPlane, dPlane, *area, *maxThickness, *toC, *chord, *leRadius, *twist, *curvature, *dihedral,
+      semiSpan;
+  vector<su2double>*xcoordAirfoil, *ycoordAirfoil, *zcoordAirfoil, *variableAirfoil;
+  ofstream wingFile, sectionFile;
 
   /*--- Make a large number of section cuts for approximating volume ---*/
 
   nPlane = config->GetnWingStations();
-  SemiSpan = config->GetSemiSpan();
+  semiSpan = config->GetSemiSpan();
 
   /*--- Allocate memory for the section cutting ---*/
 
-  Area = new su2double[nPlane];
-  MaxThickness = new su2double[nPlane];
-  Chord = new su2double[nPlane];
-  LERadius = new su2double[nPlane];
-  ToC = new su2double[nPlane];
-  Twist = new su2double[nPlane];
-  Curvature = new su2double[nPlane];
-  Dihedral = new su2double[nPlane];
+  area = new su2double[nPlane];
+  maxThickness = new su2double[nPlane];
+  chord = new su2double[nPlane];
+  leRadius = new su2double[nPlane];
+  toC = new su2double[nPlane];
+  twist = new su2double[nPlane];
+  curvature = new su2double[nPlane];
+  dihedral = new su2double[nPlane];
 
-  auto** LeadingEdge = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) LeadingEdge[iPlane] = new su2double[nDim];
+  auto** leadingEdge = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) leadingEdge[iPlane] = new su2double[nDim];
 
-  auto** TrailingEdge = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) TrailingEdge[iPlane] = new su2double[nDim];
+  auto** trailingEdge = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) trailingEdge[iPlane] = new su2double[nDim];
 
-  auto** Plane_P0 = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) Plane_P0[iPlane] = new su2double[nDim];
+  auto** planeP0 = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) planeP0[iPlane] = new su2double[nDim];
 
-  auto** Plane_Normal = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) Plane_Normal[iPlane] = new su2double[nDim];
+  auto** planeNormal = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) planeNormal[iPlane] = new su2double[nDim];
 
-  MinPlane = config->GetStations_Bounds(0);
-  MaxPlane = config->GetStations_Bounds(1);
-  dPlane = fabs((MaxPlane - MinPlane) / su2double(nPlane - 1));
+  minPlane = config->GetStationsBounds(0);
+  maxPlane = config->GetStationsBounds(1);
+  dPlane = fabs((maxPlane - minPlane) / su2double(nPlane - 1));
 
   for (iPlane = 0; iPlane < nPlane; iPlane++) {
-    Plane_Normal[iPlane][0] = 0.0;
-    Plane_P0[iPlane][0] = 0.0;
-    Plane_Normal[iPlane][1] = 0.0;
-    Plane_P0[iPlane][1] = 0.0;
-    Plane_Normal[iPlane][2] = 0.0;
-    Plane_P0[iPlane][2] = 0.0;
+    planeNormal[iPlane][0] = 0.0;
+    planeP0[iPlane][0] = 0.0;
+    planeNormal[iPlane][1] = 0.0;
+    planeP0[iPlane][1] = 0.0;
+    planeNormal[iPlane][2] = 0.0;
+    planeP0[iPlane][2] = 0.0;
 
-    if (config->GetGeo_Description() == WING) {
-      Plane_Normal[iPlane][1] = 1.0;
-      Plane_P0[iPlane][1] = MinPlane + iPlane * dPlane;
+    if (config->GetGeoDescription() == WING) {
+      planeNormal[iPlane][1] = 1.0;
+      planeP0[iPlane][1] = minPlane + iPlane * dPlane;
     }
 
-    if (config->GetGeo_Description() == TWOD_AIRFOIL) {
-      Plane_Normal[iPlane][2] = 1.0;
-      Plane_P0[iPlane][2] = MinPlane + iPlane * dPlane;
+    if (config->GetGeoDescription() == TWOD_AIRFOIL) {
+      planeNormal[iPlane][2] = 1.0;
+      planeP0[iPlane][2] = minPlane + iPlane * dPlane;
     }
   }
 
   /*--- Allocate some vectors for storing airfoil coordinates ---*/
 
-  Xcoord_Airfoil = new vector<su2double>[nPlane];
-  Ycoord_Airfoil = new vector<su2double>[nPlane];
-  Zcoord_Airfoil = new vector<su2double>[nPlane];
-  Variable_Airfoil = new vector<su2double>[nPlane];
+  xcoordAirfoil = new vector<su2double>[nPlane];
+  ycoordAirfoil = new vector<su2double>[nPlane];
+  zcoordAirfoil = new vector<su2double>[nPlane];
+  variableAirfoil = new vector<su2double>[nPlane];
 
   /*--- Create the section slices through the geometry ---*/
 
   for (iPlane = 0; iPlane < nPlane; iPlane++) {
-    ComputeAirfoil_Section(Plane_P0[iPlane], Plane_Normal[iPlane], -1E6, 1E6, -1E6, 1E6, -1E6, 1E6, nullptr,
-                           Xcoord_Airfoil[iPlane], Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane],
-                           Variable_Airfoil[iPlane], original_surface, config);
+    ComputeAirfoilSection(planeP0[iPlane], planeNormal[iPlane], -1E6, 1E6, -1E6, 1E6, -1E6, 1E6, nullptr,
+                          xcoordAirfoil[iPlane], ycoordAirfoil[iPlane], zcoordAirfoil[iPlane], variableAirfoil[iPlane],
+                          originalSurface, config);
   }
 
   /*--- Compute airfoil characteristic only in the master node ---*/
@@ -9339,74 +9325,73 @@ void CPhysicalGeometry::Compute_Wing(CConfig* config, bool original_surface, su2
   if (rank == MASTER_NODE) {
     /*--- Write an output file---*/
 
-    if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_CSV) {
-      Wing_File.open("wing_description.csv", ios::out);
+    if (config->GetTabularFileFormat() == TabOutput::TAB_CSV) {
+      wingFile.open("wing_description.csv", ios::out);
       if (config->GetSystemMeasurements() == US)
-        Wing_File << "\"yCoord/SemiSpan\",\"Area (in^2)\",\"Max. Thickness (in)\",\"Chord (in)\",\"Leading Edge Radius "
-                     "(1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature (1/in)\",\"Dihedral "
-                     "(deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge ZLoc/SemiSpan\",\"Trailing Edge "
-                     "XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
-                  << endl;
+        wingFile << "\"yCoord/SemiSpan\",\"Area (in^2)\",\"Max. Thickness (in)\",\"Chord (in)\",\"Leading Edge Radius "
+                    "(1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature (1/in)\",\"Dihedral "
+                    "(deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge ZLoc/SemiSpan\",\"Trailing Edge "
+                    "XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
+                 << endl;
       else
-        Wing_File << "\"yCoord/SemiSpan\",\"Area (m^2)\",\"Max. Thickness (m)\",\"Chord (m)\",\"Leading Edge Radius "
-                     "(1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature (1/in)\",\"Dihedral "
-                     "(deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge ZLoc/SemiSpan\",\"Trailing Edge "
-                     "XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
-                  << endl;
+        wingFile << "\"yCoord/SemiSpan\",\"Area (m^2)\",\"Max. Thickness (m)\",\"Chord (m)\",\"Leading Edge Radius "
+                    "(1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature (1/in)\",\"Dihedral "
+                    "(deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge ZLoc/SemiSpan\",\"Trailing Edge "
+                    "XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
+                 << endl;
     } else {
-      Wing_File.open("wing_description.dat", ios::out);
-      Wing_File << "TITLE = \"Wing description\"" << endl;
+      wingFile.open("wing_description.dat", ios::out);
+      wingFile << "TITLE = \"Wing description\"" << endl;
       if (config->GetSystemMeasurements() == US)
-        Wing_File << "VARIABLES = \"<greek>h</greek>\",\"Area (in<sup>2</sup>)\",\"Max. Thickness (in)\",\"Chord "
-                     "(in)\",\"Leading Edge Radius (1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature "
-                     "(1/in)\",\"Dihedral (deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge "
-                     "ZLoc/SemiSpan\",\"Trailing Edge XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
-                  << endl;
+        wingFile << "VARIABLES = \"<greek>h</greek>\",\"Area (in<sup>2</sup>)\",\"Max. Thickness (in)\",\"Chord "
+                    "(in)\",\"Leading Edge Radius (1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature "
+                    "(1/in)\",\"Dihedral (deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge "
+                    "ZLoc/SemiSpan\",\"Trailing Edge XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
+                 << endl;
       else
-        Wing_File << "VARIABLES = \"<greek>h</greek>\",\"Area (m<sup>2</sup>)\",\"Max. Thickness (m)\",\"Chord "
-                     "(m)\",\"Leading Edge Radius (1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature "
-                     "(1/m)\",\"Dihedral (deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge "
-                     "ZLoc/SemiSpan\",\"Trailing Edge XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
-                  << endl;
-      Wing_File << "ZONE T= \"Baseline wing\"" << endl;
+        wingFile << "VARIABLES = \"<greek>h</greek>\",\"Area (m<sup>2</sup>)\",\"Max. Thickness (m)\",\"Chord "
+                    "(m)\",\"Leading Edge Radius (1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature "
+                    "(1/m)\",\"Dihedral (deg)\",\"Leading Edge XLoc/SemiSpan\",\"Leading Edge "
+                    "ZLoc/SemiSpan\",\"Trailing Edge XLoc/SemiSpan\",\"Trailing Edge ZLoc/SemiSpan\""
+                 << endl;
+      wingFile << "ZONE T= \"Baseline wing\"" << endl;
     }
 
     /*--- Evaluate  geometrical quatities that do not require any kind of filter, local to each point ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
       for (iDim = 0; iDim < nDim; iDim++) {
-        LeadingEdge[iPlane][iDim] = 0.0;
-        TrailingEdge[iPlane][iDim] = 0.0;
+        leadingEdge[iPlane][iDim] = 0.0;
+        trailingEdge[iPlane][iDim] = 0.0;
       }
 
-      Area[iPlane] = 0.0;
-      MaxThickness[iPlane] = 0.0;
-      Chord[iPlane] = 0.0;
-      LERadius[iPlane] = 0.0;
-      ToC[iPlane] = 0.0;
-      Twist[iPlane] = 0.0;
+      area[iPlane] = 0.0;
+      maxThickness[iPlane] = 0.0;
+      chord[iPlane] = 0.0;
+      leRadius[iPlane] = 0.0;
+      toC[iPlane] = 0.0;
+      twist[iPlane] = 0.0;
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Compute_Wing_LeadingTrailing(LeadingEdge[iPlane], TrailingEdge[iPlane], Plane_P0[iPlane], Plane_Normal[iPlane],
-                                     Xcoord_Airfoil[iPlane], Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        ComputeWingLeadingTrailing(leadingEdge[iPlane], trailingEdge[iPlane], planeP0[iPlane], planeNormal[iPlane],
+                                   xcoordAirfoil[iPlane], ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Area[iPlane] = Compute_Area(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                    Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        area[iPlane] = ComputeArea(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                   ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        MaxThickness[iPlane] =
-            Compute_MaxThickness(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                 Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        maxThickness[iPlane] = ComputeMaxThickness(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                                   ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Chord[iPlane] = Compute_Chord(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                      Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        chord[iPlane] = ComputeChord(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane], ycoordAirfoil[iPlane],
+                                     zcoordAirfoil[iPlane]);
 
-        Twist[iPlane] = Compute_Twist(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                      Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        twist[iPlane] = ComputeTwist(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane], ycoordAirfoil[iPlane],
+                                     zcoordAirfoil[iPlane]);
 
-        LERadius[iPlane] = Compute_LERadius(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                            Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        leRadius[iPlane] = ComputeLERadius(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane],
+                                           ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        ToC[iPlane] = MaxThickness[iPlane] / Chord[iPlane];
+        toC[iPlane] = maxThickness[iPlane] / chord[iPlane];
       }
     }
 
@@ -9414,178 +9399,177 @@ void CPhysicalGeometry::Compute_Wing(CConfig* config, bool original_surface, su2
      * point) ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      Curvature[iPlane] = 0.0;
-      Dihedral[iPlane] = 0.0;
+      curvature[iPlane] = 0.0;
+      dihedral[iPlane] = 0.0;
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
+      if (xcoordAirfoil[iPlane].size() > 1) {
         if ((iPlane == 0) || (iPlane == nPlane - 1))
-          Curvature[iPlane] = 0.0;
+          curvature[iPlane] = 0.0;
         else
-          Curvature[iPlane] =
-              Compute_Curvature(LeadingEdge[iPlane - 1], TrailingEdge[iPlane - 1], LeadingEdge[iPlane],
-                                TrailingEdge[iPlane], LeadingEdge[iPlane + 1], TrailingEdge[iPlane + 1]);
+          curvature[iPlane] = ComputeCurvature(leadingEdge[iPlane - 1], trailingEdge[iPlane - 1], leadingEdge[iPlane],
+                                               trailingEdge[iPlane], leadingEdge[iPlane + 1], trailingEdge[iPlane + 1]);
 
         if (iPlane == 0)
-          Dihedral[iPlane] = 0.0;
+          dihedral[iPlane] = 0.0;
         else
-          Dihedral[iPlane] = Compute_Dihedral(LeadingEdge[iPlane - 1], TrailingEdge[iPlane - 1], LeadingEdge[iPlane],
-                                              TrailingEdge[iPlane]);
+          dihedral[iPlane] = ComputeDihedral(leadingEdge[iPlane - 1], trailingEdge[iPlane - 1], leadingEdge[iPlane],
+                                             trailingEdge[iPlane]);
       }
     }
 
     /*--- Set the curvature and dihedral angles at the extremes ---*/
 
     if (nPlane > 1) {
-      if ((!Xcoord_Airfoil[0].empty()) && (!Xcoord_Airfoil[1].empty())) {
-        Curvature[0] = Curvature[1];
-        Dihedral[0] = Dihedral[1];
+      if ((!xcoordAirfoil[0].empty()) && (!xcoordAirfoil[1].empty())) {
+        curvature[0] = curvature[1];
+        dihedral[0] = dihedral[1];
       }
-      if ((!Xcoord_Airfoil[nPlane - 1].empty()) && (!Xcoord_Airfoil[nPlane - 2].empty())) {
-        Curvature[nPlane - 1] = Curvature[nPlane - 2];
+      if ((!xcoordAirfoil[nPlane - 1].empty()) && (!xcoordAirfoil[nPlane - 2].empty())) {
+        curvature[nPlane - 1] = curvature[nPlane - 2];
       }
     }
 
     /*--- Plot the geometrical quatities ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_CSV) {
-          Wing_File << Ycoord_Airfoil[iPlane][0] / SemiSpan << ", " << Area[iPlane] << ", " << MaxThickness[iPlane]
-                    << ", " << Chord[iPlane] << ", " << LERadius[iPlane] << ", " << ToC[iPlane] << ", " << Twist[iPlane]
-                    << ", " << Curvature[iPlane] << ", " << Dihedral[iPlane] << ", "
-                    << LeadingEdge[iPlane][0] / SemiSpan << ", " << LeadingEdge[iPlane][2] / SemiSpan << ", "
-                    << TrailingEdge[iPlane][0] / SemiSpan << ", " << TrailingEdge[iPlane][2] / SemiSpan << endl;
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        if (config->GetTabularFileFormat() == TabOutput::TAB_CSV) {
+          wingFile << ycoordAirfoil[iPlane][0] / semiSpan << ", " << area[iPlane] << ", " << maxThickness[iPlane]
+                   << ", " << chord[iPlane] << ", " << leRadius[iPlane] << ", " << toC[iPlane] << ", " << twist[iPlane]
+                   << ", " << curvature[iPlane] << ", " << dihedral[iPlane] << ", " << leadingEdge[iPlane][0] / semiSpan
+                   << ", " << leadingEdge[iPlane][2] / semiSpan << ", " << trailingEdge[iPlane][0] / semiSpan << ", "
+                   << trailingEdge[iPlane][2] / semiSpan << endl;
         } else {
-          Wing_File << Ycoord_Airfoil[iPlane][0] / SemiSpan << " " << Area[iPlane] << " " << MaxThickness[iPlane] << " "
-                    << Chord[iPlane] << " " << LERadius[iPlane] << " " << ToC[iPlane] << " " << Twist[iPlane] << " "
-                    << Curvature[iPlane] << " " << Dihedral[iPlane] << " " << LeadingEdge[iPlane][0] / SemiSpan << " "
-                    << LeadingEdge[iPlane][2] / SemiSpan << " " << TrailingEdge[iPlane][0] / SemiSpan << " "
-                    << TrailingEdge[iPlane][2] / SemiSpan << endl;
+          wingFile << ycoordAirfoil[iPlane][0] / semiSpan << " " << area[iPlane] << " " << maxThickness[iPlane] << " "
+                   << chord[iPlane] << " " << leRadius[iPlane] << " " << toC[iPlane] << " " << twist[iPlane] << " "
+                   << curvature[iPlane] << " " << dihedral[iPlane] << " " << leadingEdge[iPlane][0] / semiSpan << " "
+                   << leadingEdge[iPlane][2] / semiSpan << " " << trailingEdge[iPlane][0] / semiSpan << " "
+                   << trailingEdge[iPlane][2] / semiSpan << endl;
         }
       }
     }
 
-    Wing_File.close();
+    wingFile.close();
 
-    Section_File.open("wing_slices.dat", ios::out);
+    sectionFile.open("wing_slices.dat", ios::out);
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
       if (iPlane == 0) {
-        Section_File << "TITLE = \"Aircraft Slices\"" << endl;
+        sectionFile << "TITLE = \"Aircraft Slices\"" << endl;
         if (config->GetSystemMeasurements() == US)
-          Section_File << R"lit(VARIABLES = "x (in)", "y (in)", "z (in)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
-                       << endl;
+          sectionFile << R"lit(VARIABLES = "x (in)", "y (in)", "z (in)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
+                      << endl;
         else
-          Section_File << R"lit(VARIABLES = "x (m)", "y (m)", "z (m)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
-                       << endl;
+          sectionFile << R"lit(VARIABLES = "x (m)", "y (m)", "z (m)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
+                      << endl;
       }
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Section_File << "ZONE T=\"<greek>h</greek> = " << Ycoord_Airfoil[iPlane][0] / SemiSpan
-                     << " \", I= " << Xcoord_Airfoil[iPlane].size() << ", F=POINT" << endl;
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        sectionFile << "ZONE T=\"<greek>h</greek> = " << ycoordAirfoil[iPlane][0] / semiSpan
+                    << " \", I= " << xcoordAirfoil[iPlane].size() << ", F=POINT" << endl;
 
-        for (iVertex = 0; iVertex < Xcoord_Airfoil[iPlane].size(); iVertex++) {
+        for (iVertex = 0; iVertex < xcoordAirfoil[iPlane].size(); iVertex++) {
           /*--- Move to the origin  ---*/
 
-          su2double XValue_ = Xcoord_Airfoil[iPlane][iVertex] - LeadingEdge[iPlane][0];
-          su2double ZValue_ = Zcoord_Airfoil[iPlane][iVertex] - LeadingEdge[iPlane][2];
+          su2double xValue2 = xcoordAirfoil[iPlane][iVertex] - leadingEdge[iPlane][0];
+          su2double zValue2 = zcoordAirfoil[iPlane][iVertex] - leadingEdge[iPlane][2];
 
           /*--- Rotate the airfoil and divide by the chord ---*/
 
-          su2double ValCos = cos(Twist[iPlane] * PI_NUMBER / 180.0);
-          su2double ValSin = sin(Twist[iPlane] * PI_NUMBER / 180.0);
+          su2double valCos = cos(twist[iPlane] * PI_NUMBER / 180.0);
+          su2double valSin = sin(twist[iPlane] * PI_NUMBER / 180.0);
 
-          su2double XValue = (XValue_ * ValCos - ZValue_ * ValSin) / Chord[iPlane];
-          su2double ZValue = (ZValue_ * ValCos + XValue_ * ValSin) / Chord[iPlane];
+          su2double xValue = (xValue2 * valCos - zValue2 * valSin) / chord[iPlane];
+          su2double zValue = (zValue2 * valCos + xValue2 * valSin) / chord[iPlane];
 
           /*--- Write the file ---*/
 
-          Section_File << Xcoord_Airfoil[iPlane][iVertex] << " " << Ycoord_Airfoil[iPlane][iVertex] << " "
-                       << Zcoord_Airfoil[iPlane][iVertex] << " " << XValue << " " << ZValue << endl;
+          sectionFile << xcoordAirfoil[iPlane][iVertex] << " " << ycoordAirfoil[iPlane][iVertex] << " "
+                      << zcoordAirfoil[iPlane][iVertex] << " " << xValue << " " << zValue << endl;
         }
       }
     }
 
-    Section_File.close();
+    sectionFile.close();
 
     /*--- Compute the wing volume using a composite Simpson's rule ---*/
 
-    Wing_Volume = 0.0;
+    wingVolume = 0.0;
     for (iPlane = 0; iPlane < nPlane - 2; iPlane += 2) {
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Wing_Volume += (1.0 / 3.0) * dPlane * (Area[iPlane] + 4.0 * Area[iPlane + 1] + Area[iPlane + 2]);
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        wingVolume += (1.0 / 3.0) * dPlane * (area[iPlane] + 4.0 * area[iPlane + 1] + area[iPlane + 2]);
       }
     }
 
     /*--- Evaluate Max and Min quantities ---*/
 
-    Wing_MaxMaxThickness = -1E6;
-    Wing_MinMaxThickness = 1E6;
-    Wing_MinChord = 1E6;
-    Wing_MaxChord = -1E6;
-    Wing_MinLERadius = 1E6;
-    Wing_MaxLERadius = -1E6;
-    Wing_MinToC = 1E6;
-    Wing_MaxToC = -1E6;
-    Wing_MaxTwist = -1E6;
-    Wing_MaxCurvature = -1E6;
-    Wing_MaxDihedral = -1E6;
+    wingMaxMaxThickness = -1E6;
+    wingMinMaxThickness = 1E6;
+    wingMinChord = 1E6;
+    wingMaxChord = -1E6;
+    wingMinLERadius = 1E6;
+    wingMaxLERadius = -1E6;
+    wingMinToC = 1E6;
+    wingMaxToC = -1E6;
+    wingMaxTwist = -1E6;
+    wingMaxCurvature = -1E6;
+    wingMaxDihedral = -1E6;
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      if (MaxThickness[iPlane] != 0.0) Wing_MinMaxThickness = min(Wing_MinMaxThickness, MaxThickness[iPlane]);
-      Wing_MaxMaxThickness = max(Wing_MaxMaxThickness, MaxThickness[iPlane]);
-      if (Chord[iPlane] != 0.0) Wing_MinChord = min(Wing_MinChord, Chord[iPlane]);
-      Wing_MaxChord = max(Wing_MaxChord, Chord[iPlane]);
-      if (LERadius[iPlane] != 0.0) Wing_MinLERadius = min(Wing_MinLERadius, LERadius[iPlane]);
-      Wing_MaxLERadius = max(Wing_MaxLERadius, LERadius[iPlane]);
-      if (ToC[iPlane] != 0.0) Wing_MinToC = min(Wing_MinToC, ToC[iPlane]);
-      Wing_MaxToC = max(Wing_MaxToC, ToC[iPlane]);
-      Wing_ObjFun_MinToC = sqrt((Wing_MinToC - 0.07) * (Wing_MinToC - 0.07));
-      Wing_MaxTwist = max(Wing_MaxTwist, fabs(Twist[iPlane]));
-      Wing_MaxCurvature = max(Wing_MaxCurvature, Curvature[iPlane]);
-      Wing_MaxDihedral = max(Wing_MaxDihedral, fabs(Dihedral[iPlane]));
+      if (maxThickness[iPlane] != 0.0) wingMinMaxThickness = min(wingMinMaxThickness, maxThickness[iPlane]);
+      wingMaxMaxThickness = max(wingMaxMaxThickness, maxThickness[iPlane]);
+      if (chord[iPlane] != 0.0) wingMinChord = min(wingMinChord, chord[iPlane]);
+      wingMaxChord = max(wingMaxChord, chord[iPlane]);
+      if (leRadius[iPlane] != 0.0) wingMinLERadius = min(wingMinLERadius, leRadius[iPlane]);
+      wingMaxLERadius = max(wingMaxLERadius, leRadius[iPlane]);
+      if (toC[iPlane] != 0.0) wingMinToC = min(wingMinToC, toC[iPlane]);
+      wingMaxToC = max(wingMaxToC, toC[iPlane]);
+      wingObjFunMinToC = sqrt((wingMinToC - 0.07) * (wingMinToC - 0.07));
+      wingMaxTwist = max(wingMaxTwist, fabs(twist[iPlane]));
+      wingMaxCurvature = max(wingMaxCurvature, curvature[iPlane]);
+      wingMaxDihedral = max(wingMaxDihedral, fabs(dihedral[iPlane]));
     }
   }
 
   /*--- Free memory for the section cuts ---*/
 
-  delete[] Xcoord_Airfoil;
-  delete[] Ycoord_Airfoil;
-  delete[] Zcoord_Airfoil;
-  delete[] Variable_Airfoil;
+  delete[] xcoordAirfoil;
+  delete[] ycoordAirfoil;
+  delete[] zcoordAirfoil;
+  delete[] variableAirfoil;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] LeadingEdge[iPlane];
-  delete[] LeadingEdge;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] leadingEdge[iPlane];
+  delete[] leadingEdge;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] TrailingEdge[iPlane];
-  delete[] TrailingEdge;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] trailingEdge[iPlane];
+  delete[] trailingEdge;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] Plane_P0[iPlane];
-  delete[] Plane_P0;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] planeP0[iPlane];
+  delete[] planeP0;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] Plane_Normal[iPlane];
-  delete[] Plane_Normal;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] planeNormal[iPlane];
+  delete[] planeNormal;
 
-  delete[] Area;
-  delete[] MaxThickness;
-  delete[] Chord;
-  delete[] LERadius;
-  delete[] ToC;
-  delete[] Twist;
-  delete[] Curvature;
-  delete[] Dihedral;
+  delete[] area;
+  delete[] maxThickness;
+  delete[] chord;
+  delete[] leRadius;
+  delete[] toC;
+  delete[] twist;
+  delete[] curvature;
+  delete[] dihedral;
 }
 
-void CPhysicalGeometry::Compute_Fuselage(CConfig* config, bool original_surface, su2double& Fuselage_Volume,
-                                         su2double& Fuselage_WettedArea, su2double& Fuselage_MinWidth,
-                                         su2double& Fuselage_MaxWidth, su2double& Fuselage_MinWaterLineWidth,
-                                         su2double& Fuselage_MaxWaterLineWidth, su2double& Fuselage_MinHeight,
-                                         su2double& Fuselage_MaxHeight, su2double& Fuselage_MaxCurvature) {
+void CPhysicalGeometry::ComputeFuselage(CConfig* config, bool originalSurface, su2double& fuselageVolume,
+                                        su2double& fuselageWettedArea, su2double& fuselageMinWidth,
+                                        su2double& fuselageMaxWidth, su2double& fuselageMinWaterLineWidth,
+                                        su2double& fuselageMaxWaterLineWidth, su2double& fuselageMinHeight,
+                                        su2double& fuselageMaxHeight, su2double& fuselageMaxCurvature) {
   unsigned short iPlane, iDim, nPlane = 0;
   unsigned long iVertex;
-  su2double MinPlane, MaxPlane, dPlane, *Area, *Length, *Width, *WaterLineWidth, *Height, *Curvature;
-  vector<su2double>*Xcoord_Airfoil, *Ycoord_Airfoil, *Zcoord_Airfoil, *Variable_Airfoil;
-  ofstream Fuselage_File, Section_File;
+  su2double minPlane, maxPlane, dPlane, *area, *length, *width, *waterLineWidth, *height, *curvature;
+  vector<su2double>*xcoordAirfoil, *ycoordAirfoil, *zcoordAirfoil, *variableAirfoil;
+  ofstream fuselageFile, sectionFile;
 
   /*--- Make a large number of section cuts for approximating volume ---*/
 
@@ -9593,54 +9577,54 @@ void CPhysicalGeometry::Compute_Fuselage(CConfig* config, bool original_surface,
 
   /*--- Allocate memory for the section cutting ---*/
 
-  Area = new su2double[nPlane];
-  Length = new su2double[nPlane];
-  Width = new su2double[nPlane];
-  WaterLineWidth = new su2double[nPlane];
-  Height = new su2double[nPlane];
-  Curvature = new su2double[nPlane];
+  area = new su2double[nPlane];
+  length = new su2double[nPlane];
+  width = new su2double[nPlane];
+  waterLineWidth = new su2double[nPlane];
+  height = new su2double[nPlane];
+  curvature = new su2double[nPlane];
 
-  auto** LeadingEdge = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) LeadingEdge[iPlane] = new su2double[nDim];
+  auto** leadingEdge = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) leadingEdge[iPlane] = new su2double[nDim];
 
-  auto** TrailingEdge = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) TrailingEdge[iPlane] = new su2double[nDim];
+  auto** trailingEdge = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) trailingEdge[iPlane] = new su2double[nDim];
 
-  auto** Plane_P0 = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) Plane_P0[iPlane] = new su2double[nDim];
+  auto** planeP0 = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) planeP0[iPlane] = new su2double[nDim];
 
-  auto** Plane_Normal = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) Plane_Normal[iPlane] = new su2double[nDim];
+  auto** planeNormal = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) planeNormal[iPlane] = new su2double[nDim];
 
-  MinPlane = config->GetStations_Bounds(0);
-  MaxPlane = config->GetStations_Bounds(1);
-  dPlane = fabs((MaxPlane - MinPlane) / su2double(nPlane - 1));
+  minPlane = config->GetStationsBounds(0);
+  maxPlane = config->GetStationsBounds(1);
+  dPlane = fabs((maxPlane - minPlane) / su2double(nPlane - 1));
 
   for (iPlane = 0; iPlane < nPlane; iPlane++) {
-    Plane_Normal[iPlane][0] = 0.0;
-    Plane_P0[iPlane][0] = 0.0;
-    Plane_Normal[iPlane][1] = 0.0;
-    Plane_P0[iPlane][1] = 0.0;
-    Plane_Normal[iPlane][2] = 0.0;
-    Plane_P0[iPlane][2] = 0.0;
+    planeNormal[iPlane][0] = 0.0;
+    planeP0[iPlane][0] = 0.0;
+    planeNormal[iPlane][1] = 0.0;
+    planeP0[iPlane][1] = 0.0;
+    planeNormal[iPlane][2] = 0.0;
+    planeP0[iPlane][2] = 0.0;
 
-    Plane_Normal[iPlane][0] = 1.0;
-    Plane_P0[iPlane][0] = MinPlane + iPlane * dPlane;
+    planeNormal[iPlane][0] = 1.0;
+    planeP0[iPlane][0] = minPlane + iPlane * dPlane;
   }
 
   /*--- Allocate some vectors for storing airfoil coordinates ---*/
 
-  Xcoord_Airfoil = new vector<su2double>[nPlane];
-  Ycoord_Airfoil = new vector<su2double>[nPlane];
-  Zcoord_Airfoil = new vector<su2double>[nPlane];
-  Variable_Airfoil = new vector<su2double>[nPlane];
+  xcoordAirfoil = new vector<su2double>[nPlane];
+  ycoordAirfoil = new vector<su2double>[nPlane];
+  zcoordAirfoil = new vector<su2double>[nPlane];
+  variableAirfoil = new vector<su2double>[nPlane];
 
   /*--- Create the section slices through the geometry ---*/
 
   for (iPlane = 0; iPlane < nPlane; iPlane++) {
-    ComputeAirfoil_Section(Plane_P0[iPlane], Plane_Normal[iPlane], -1E6, 1E6, -1E6, 1E6, -1E6, 1E6, nullptr,
-                           Xcoord_Airfoil[iPlane], Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane],
-                           Variable_Airfoil[iPlane], original_surface, config);
+    ComputeAirfoilSection(planeP0[iPlane], planeNormal[iPlane], -1E6, 1E6, -1E6, 1E6, -1E6, 1E6, nullptr,
+                          xcoordAirfoil[iPlane], ycoordAirfoil[iPlane], zcoordAirfoil[iPlane], variableAirfoil[iPlane],
+                          originalSurface, config);
   }
 
   /*--- Compute the area at each section ---*/
@@ -9648,72 +9632,71 @@ void CPhysicalGeometry::Compute_Fuselage(CConfig* config, bool original_surface,
   if (rank == MASTER_NODE) {
     /*--- Write an output file---*/
 
-    if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_CSV) {
-      Fuselage_File.open("fuselage_description.csv", ios::out);
+    if (config->GetTabularFileFormat() == TabOutput::TAB_CSV) {
+      fuselageFile.open("fuselage_description.csv", ios::out);
       if (config->GetSystemMeasurements() == US)
-        Fuselage_File
+        fuselageFile
             << "\"x (in)\",\"Area (in^2)\",\"Length (in)\",\"Width (in)\",\"Waterline width (in)\",\"Height "
                "(in)\",\"Curvature (1/in)\",\"Generatrix Curve X (in)\",\"Generatrix Curve Y (in)\",\"Generatrix Curve "
                "Z (in)\",\"Axis Curve X (in)\",\"Axis Curve Y (in)\",\"Axis Curve Z (in)\""
             << endl;
       else
-        Fuselage_File
+        fuselageFile
             << "\"x (m)\",\"Area (m^2)\",\"Length (m)\",\"Width (m)\",\"Waterline width (m)\",\"Height "
                "(m)\",\"Curvature (1/in)\",\"Generatrix Curve X (m)\",\"Generatrix Curve Y (m)\",\"Generatrix Curve Z "
                "(m)\",\"Axis Curve X (m)\",\"Axis Curve Y (m)\",\"Axis Curve Z (m)\""
             << endl;
     } else {
-      Fuselage_File.open("fuselage_description.dat", ios::out);
-      Fuselage_File << "TITLE = \"Fuselage description\"" << endl;
+      fuselageFile.open("fuselage_description.dat", ios::out);
+      fuselageFile << "TITLE = \"Fuselage description\"" << endl;
       if (config->GetSystemMeasurements() == US)
-        Fuselage_File
+        fuselageFile
             << "VARIABLES = \"x (in)\",\"Area (in<sup>2</sup>)\",\"Length (in)\",\"Width (in)\",\"Waterline width "
                "(in)\",\"Height (in)\",\"Curvature (1/in)\",\"Generatrix Curve X (in)\",\"Generatrix Curve Y "
                "(in)\",\"Generatrix Curve Z (in)\",\"Axis Curve X (in)\",\"Axis Curve Y (in)\",\"Axis Curve Z (in)\""
             << endl;
       else
-        Fuselage_File
+        fuselageFile
             << "VARIABLES = \"x (m)\",\"Area (m<sup>2</sup>)\",\"Length (m)\",\"Width (m)\",\"Waterline width "
                "(m)\",\"Height (m)\",\"Curvature (1/m)\",\"Generatrix Curve X (m)\",\"Generatrix Curve Y "
                "(m)\",\"Generatrix Curve Z (m)\",\"Axis Curve X (m)\",\"Axis Curve Y (m)\",\"Axis Curve Z (m)\""
             << endl;
-      Fuselage_File << "ZONE T= \"Baseline fuselage\"" << endl;
+      fuselageFile << "ZONE T= \"Baseline fuselage\"" << endl;
     }
 
     /*--- Evaluate  geometrical quatities that do not require any kind of filter, local to each point ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
       for (iDim = 0; iDim < nDim; iDim++) {
-        LeadingEdge[iPlane][iDim] = 0.0;
-        TrailingEdge[iPlane][iDim] = 0.0;
+        leadingEdge[iPlane][iDim] = 0.0;
+        trailingEdge[iPlane][iDim] = 0.0;
       }
 
-      Area[iPlane] = 0.0;
-      Length[iPlane] = 0.0;
-      Width[iPlane] = 0.0;
-      WaterLineWidth[iPlane] = 0.0;
-      Height[iPlane] = 0.0;
+      area[iPlane] = 0.0;
+      length[iPlane] = 0.0;
+      width[iPlane] = 0.0;
+      waterLineWidth[iPlane] = 0.0;
+      height[iPlane] = 0.0;
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Compute_Fuselage_LeadingTrailing(LeadingEdge[iPlane], TrailingEdge[iPlane], Plane_P0[iPlane],
-                                         Plane_Normal[iPlane], Xcoord_Airfoil[iPlane], Ycoord_Airfoil[iPlane],
-                                         Zcoord_Airfoil[iPlane]);
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        ComputeFuselageLeadingTrailing(leadingEdge[iPlane], trailingEdge[iPlane], planeP0[iPlane], planeNormal[iPlane],
+                                       xcoordAirfoil[iPlane], ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Area[iPlane] = Compute_Area(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                    Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        area[iPlane] = ComputeArea(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                   ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Length[iPlane] = Compute_Length(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                        Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        length[iPlane] = ComputeLength(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                       ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Width[iPlane] = Compute_Width(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                      Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        width[iPlane] = ComputeWidth(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane], ycoordAirfoil[iPlane],
+                                     zcoordAirfoil[iPlane]);
 
-        WaterLineWidth[iPlane] =
-            Compute_WaterLineWidth(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                   Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        waterLineWidth[iPlane] =
+            ComputeWaterLineWidth(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                  ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Height[iPlane] = Compute_Height(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                        Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        height[iPlane] = ComputeHeight(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane],
+                                       ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
       }
     }
 
@@ -9721,157 +9704,156 @@ void CPhysicalGeometry::Compute_Fuselage(CConfig* config, bool original_surface,
      * point) ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      Curvature[iPlane] = 0.0;
+      curvature[iPlane] = 0.0;
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
+      if (xcoordAirfoil[iPlane].size() > 1) {
         if ((iPlane == 0) || (iPlane == nPlane - 1))
-          Curvature[iPlane] = 0.0;
+          curvature[iPlane] = 0.0;
         else
-          Curvature[iPlane] =
-              Compute_Curvature(LeadingEdge[iPlane - 1], TrailingEdge[iPlane - 1], LeadingEdge[iPlane],
-                                TrailingEdge[iPlane], LeadingEdge[iPlane + 1], TrailingEdge[iPlane + 1]);
+          curvature[iPlane] = ComputeCurvature(leadingEdge[iPlane - 1], trailingEdge[iPlane - 1], leadingEdge[iPlane],
+                                               trailingEdge[iPlane], leadingEdge[iPlane + 1], trailingEdge[iPlane + 1]);
       }
     }
 
     /*--- Set the curvature and dihedral angles at the extremes ---*/
 
     if (nPlane > 1) {
-      if ((!Xcoord_Airfoil[0].empty()) && (!Xcoord_Airfoil[1].empty())) {
-        Curvature[0] = Curvature[1];
+      if ((!xcoordAirfoil[0].empty()) && (!xcoordAirfoil[1].empty())) {
+        curvature[0] = curvature[1];
       }
-      if ((!Xcoord_Airfoil[nPlane - 1].empty()) && (!Xcoord_Airfoil[nPlane - 2].empty())) {
-        Curvature[nPlane - 1] = Curvature[nPlane - 2];
+      if ((!xcoordAirfoil[nPlane - 1].empty()) && (!xcoordAirfoil[nPlane - 2].empty())) {
+        curvature[nPlane - 1] = curvature[nPlane - 2];
       }
     }
 
     /*--- Plot the geometrical quatities ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_CSV) {
-          Fuselage_File << -Ycoord_Airfoil[iPlane][0] << ", " << Area[iPlane] << ", " << Length[iPlane] << ", "
-                        << Width[iPlane] << ", " << WaterLineWidth[iPlane] << ", " << Height[iPlane] << ", "
-                        << Curvature[iPlane] << ", " << -LeadingEdge[iPlane][1] << ", " << LeadingEdge[iPlane][0]
-                        << ", " << LeadingEdge[iPlane][2] << ", " << -TrailingEdge[iPlane][1] << ", "
-                        << TrailingEdge[iPlane][0] << ", " << TrailingEdge[iPlane][2] << endl;
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        if (config->GetTabularFileFormat() == TabOutput::TAB_CSV) {
+          fuselageFile << -ycoordAirfoil[iPlane][0] << ", " << area[iPlane] << ", " << length[iPlane] << ", "
+                       << width[iPlane] << ", " << waterLineWidth[iPlane] << ", " << height[iPlane] << ", "
+                       << curvature[iPlane] << ", " << -leadingEdge[iPlane][1] << ", " << leadingEdge[iPlane][0] << ", "
+                       << leadingEdge[iPlane][2] << ", " << -trailingEdge[iPlane][1] << ", " << trailingEdge[iPlane][0]
+                       << ", " << trailingEdge[iPlane][2] << endl;
         } else {
-          Fuselage_File << -Ycoord_Airfoil[iPlane][0] << " " << Area[iPlane] << " " << Length[iPlane] << " "
-                        << Width[iPlane] << " " << WaterLineWidth[iPlane] << " " << Height[iPlane] << " "
-                        << Curvature[iPlane] << " " << -LeadingEdge[iPlane][1] << " " << LeadingEdge[iPlane][0] << " "
-                        << LeadingEdge[iPlane][2] << " " << -TrailingEdge[iPlane][1] << " " << TrailingEdge[iPlane][0]
-                        << " " << TrailingEdge[iPlane][2] << endl;
+          fuselageFile << -ycoordAirfoil[iPlane][0] << " " << area[iPlane] << " " << length[iPlane] << " "
+                       << width[iPlane] << " " << waterLineWidth[iPlane] << " " << height[iPlane] << " "
+                       << curvature[iPlane] << " " << -leadingEdge[iPlane][1] << " " << leadingEdge[iPlane][0] << " "
+                       << leadingEdge[iPlane][2] << " " << -trailingEdge[iPlane][1] << " " << trailingEdge[iPlane][0]
+                       << " " << trailingEdge[iPlane][2] << endl;
         }
       }
     }
 
-    Fuselage_File.close();
+    fuselageFile.close();
 
-    Section_File.open("fuselage_slices.dat", ios::out);
+    sectionFile.open("fuselage_slices.dat", ios::out);
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
       if (iPlane == 0) {
-        Section_File << "TITLE = \"Aircraft Slices\"" << endl;
+        sectionFile << "TITLE = \"Aircraft Slices\"" << endl;
         if (config->GetSystemMeasurements() == US)
-          Section_File << "VARIABLES = \"x (in)\", \"y (in)\", \"z (in)\"" << endl;
+          sectionFile << "VARIABLES = \"x (in)\", \"y (in)\", \"z (in)\"" << endl;
         else
-          Section_File << "VARIABLES = \"x (m)\", \"y (m)\", \"z (m)\"" << endl;
+          sectionFile << "VARIABLES = \"x (m)\", \"y (m)\", \"z (m)\"" << endl;
       }
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Section_File << "ZONE T=\"X = " << -Ycoord_Airfoil[iPlane][0] << " \", I= " << Ycoord_Airfoil[iPlane].size()
-                     << ", F=POINT" << endl;
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        sectionFile << "ZONE T=\"X = " << -ycoordAirfoil[iPlane][0] << " \", I= " << ycoordAirfoil[iPlane].size()
+                    << ", F=POINT" << endl;
 
-        for (iVertex = 0; iVertex < Xcoord_Airfoil[iPlane].size(); iVertex++) {
+        for (iVertex = 0; iVertex < xcoordAirfoil[iPlane].size(); iVertex++) {
           /*--- Write the file ---*/
 
-          Section_File << -Ycoord_Airfoil[iPlane][iVertex] << " " << Xcoord_Airfoil[iPlane][iVertex] << " "
-                       << Zcoord_Airfoil[iPlane][iVertex] << endl;
+          sectionFile << -ycoordAirfoil[iPlane][iVertex] << " " << xcoordAirfoil[iPlane][iVertex] << " "
+                      << zcoordAirfoil[iPlane][iVertex] << endl;
         }
       }
     }
 
-    Section_File.close();
+    sectionFile.close();
 
     /*--- Compute the fuselage volume using a composite Simpson's rule ---*/
 
-    Fuselage_Volume = 0.0;
+    fuselageVolume = 0.0;
     for (iPlane = 0; iPlane < nPlane - 2; iPlane += 2) {
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Fuselage_Volume += (1.0 / 3.0) * dPlane * (Area[iPlane] + 4.0 * Area[iPlane + 1] + Area[iPlane + 2]);
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        fuselageVolume += (1.0 / 3.0) * dPlane * (area[iPlane] + 4.0 * area[iPlane + 1] + area[iPlane + 2]);
       }
     }
 
     /*--- Compute the fuselage wetted area ---*/
 
-    Fuselage_WettedArea = 0.0;
-    if (Xcoord_Airfoil[0].size() > 1) Fuselage_WettedArea += (1.0 / 2.0) * dPlane * Length[0];
+    fuselageWettedArea = 0.0;
+    if (xcoordAirfoil[0].size() > 1) fuselageWettedArea += (1.0 / 2.0) * dPlane * length[0];
     for (iPlane = 1; iPlane < nPlane - 1; iPlane++) {
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Fuselage_WettedArea += dPlane * Length[iPlane];
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        fuselageWettedArea += dPlane * length[iPlane];
       }
     }
-    if (Xcoord_Airfoil[nPlane - 1].size() > 1) Fuselage_WettedArea += (1.0 / 2.0) * dPlane * Length[nPlane - 1];
+    if (xcoordAirfoil[nPlane - 1].size() > 1) fuselageWettedArea += (1.0 / 2.0) * dPlane * length[nPlane - 1];
 
     /*--- Evaluate Max and Min quantities ---*/
 
-    Fuselage_MaxWidth = -1E6;
-    Fuselage_MinWidth = 1E6;
-    Fuselage_MaxWaterLineWidth = -1E6;
-    Fuselage_MinWaterLineWidth = 1E6;
-    Fuselage_MaxHeight = -1E6;
-    Fuselage_MinHeight = 1E6;
-    Fuselage_MaxCurvature = -1E6;
+    fuselageMaxWidth = -1E6;
+    fuselageMinWidth = 1E6;
+    fuselageMaxWaterLineWidth = -1E6;
+    fuselageMinWaterLineWidth = 1E6;
+    fuselageMaxHeight = -1E6;
+    fuselageMinHeight = 1E6;
+    fuselageMaxCurvature = -1E6;
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      if (Width[iPlane] != 0.0) Fuselage_MinWidth = min(Fuselage_MinWidth, Width[iPlane]);
-      Fuselage_MaxWidth = max(Fuselage_MaxWidth, Width[iPlane]);
-      if (WaterLineWidth[iPlane] != 0.0)
-        Fuselage_MinWaterLineWidth = min(Fuselage_MinWaterLineWidth, WaterLineWidth[iPlane]);
-      Fuselage_MaxWaterLineWidth = max(Fuselage_MaxWaterLineWidth, WaterLineWidth[iPlane]);
-      if (Height[iPlane] != 0.0) Fuselage_MinHeight = min(Fuselage_MinHeight, Height[iPlane]);
-      Fuselage_MaxHeight = max(Fuselage_MaxHeight, Height[iPlane]);
-      Fuselage_MaxCurvature = max(Fuselage_MaxCurvature, Curvature[iPlane]);
+      if (width[iPlane] != 0.0) fuselageMinWidth = min(fuselageMinWidth, width[iPlane]);
+      fuselageMaxWidth = max(fuselageMaxWidth, width[iPlane]);
+      if (waterLineWidth[iPlane] != 0.0)
+        fuselageMinWaterLineWidth = min(fuselageMinWaterLineWidth, waterLineWidth[iPlane]);
+      fuselageMaxWaterLineWidth = max(fuselageMaxWaterLineWidth, waterLineWidth[iPlane]);
+      if (height[iPlane] != 0.0) fuselageMinHeight = min(fuselageMinHeight, height[iPlane]);
+      fuselageMaxHeight = max(fuselageMaxHeight, height[iPlane]);
+      fuselageMaxCurvature = max(fuselageMaxCurvature, curvature[iPlane]);
     }
   }
 
   /*--- Free memory for the section cuts ---*/
 
-  delete[] Xcoord_Airfoil;
-  delete[] Ycoord_Airfoil;
-  delete[] Zcoord_Airfoil;
-  delete[] Variable_Airfoil;
+  delete[] xcoordAirfoil;
+  delete[] ycoordAirfoil;
+  delete[] zcoordAirfoil;
+  delete[] variableAirfoil;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] LeadingEdge[iPlane];
-  delete[] LeadingEdge;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] leadingEdge[iPlane];
+  delete[] leadingEdge;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] TrailingEdge[iPlane];
-  delete[] TrailingEdge;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] trailingEdge[iPlane];
+  delete[] trailingEdge;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] Plane_P0[iPlane];
-  delete[] Plane_P0;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] planeP0[iPlane];
+  delete[] planeP0;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] Plane_Normal[iPlane];
-  delete[] Plane_Normal;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] planeNormal[iPlane];
+  delete[] planeNormal;
 
-  delete[] Area;
-  delete[] Length;
-  delete[] Width;
-  delete[] WaterLineWidth;
-  delete[] Height;
-  delete[] Curvature;
+  delete[] area;
+  delete[] length;
+  delete[] width;
+  delete[] waterLineWidth;
+  delete[] height;
+  delete[] curvature;
 }
 
-void CPhysicalGeometry::Compute_Nacelle(CConfig* config, bool original_surface, su2double& Nacelle_Volume,
-                                        su2double& Nacelle_MinMaxThickness, su2double& Nacelle_MinChord,
-                                        su2double& Nacelle_MaxChord, su2double& Nacelle_MaxMaxThickness,
-                                        su2double& Nacelle_MinLERadius, su2double& Nacelle_MaxLERadius,
-                                        su2double& Nacelle_MinToC, su2double& Nacelle_MaxToC,
-                                        su2double& Nacelle_ObjFun_MinToC, su2double& Nacelle_MaxTwist) {
+void CPhysicalGeometry::ComputeNacelle(CConfig* config, bool originalSurface, su2double& nacelleVolume,
+                                       su2double& nacelleMinMaxThickness, su2double& nacelleMinChord,
+                                       su2double& nacelleMaxChord, su2double& nacelleMaxMaxThickness,
+                                       su2double& nacelleMinLERadius, su2double& nacelleMaxLERadius,
+                                       su2double& nacelleMinToC, su2double& nacelleMaxToC,
+                                       su2double& nacelleObjFunMinToC, su2double& nacelleMaxTwist) {
   unsigned short iPlane, iDim, nPlane = 0;
   unsigned long iVertex;
-  su2double Angle, MinAngle, MaxAngle, dAngle, *Area, *MaxThickness, *ToC, *Chord, *LERadius, *Twist;
-  vector<su2double>*Xcoord_Airfoil, *Ycoord_Airfoil, *Zcoord_Airfoil, *Variable_Airfoil;
-  ofstream Nacelle_File, Section_File;
+  su2double angle, minAngle, maxAngle, dAngle, *area, *maxThickness, *toC, *chord, *leRadius, *twist;
+  vector<su2double>*xcoordAirfoil, *ycoordAirfoil, *zcoordAirfoil, *variableAirfoil;
+  ofstream nacelleFile, sectionFile;
 
   /*--- Make a large number of section cuts for approximating volume ---*/
 
@@ -9879,90 +9861,88 @@ void CPhysicalGeometry::Compute_Nacelle(CConfig* config, bool original_surface, 
 
   /*--- Allocate memory for the section cutting ---*/
 
-  Area = new su2double[nPlane];
-  MaxThickness = new su2double[nPlane];
-  Chord = new su2double[nPlane];
-  LERadius = new su2double[nPlane];
-  ToC = new su2double[nPlane];
-  Twist = new su2double[nPlane];
+  area = new su2double[nPlane];
+  maxThickness = new su2double[nPlane];
+  chord = new su2double[nPlane];
+  leRadius = new su2double[nPlane];
+  toC = new su2double[nPlane];
+  twist = new su2double[nPlane];
 
-  auto** LeadingEdge = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) LeadingEdge[iPlane] = new su2double[nDim];
+  auto** leadingEdge = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) leadingEdge[iPlane] = new su2double[nDim];
 
-  auto** TrailingEdge = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) TrailingEdge[iPlane] = new su2double[nDim];
+  auto** trailingEdge = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) trailingEdge[iPlane] = new su2double[nDim];
 
-  auto** Plane_P0 = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) Plane_P0[iPlane] = new su2double[nDim];
+  auto** planeP0 = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) planeP0[iPlane] = new su2double[nDim];
 
-  auto** Plane_Normal = new su2double*[nPlane];
-  for (iPlane = 0; iPlane < nPlane; iPlane++) Plane_Normal[iPlane] = new su2double[nDim];
+  auto** planeNormal = new su2double*[nPlane];
+  for (iPlane = 0; iPlane < nPlane; iPlane++) planeNormal[iPlane] = new su2double[nDim];
 
-  MinAngle = config->GetStations_Bounds(0);
-  MaxAngle = config->GetStations_Bounds(1);
-  dAngle = fabs((MaxAngle - MinAngle) / su2double(nPlane - 1));
+  minAngle = config->GetStationsBounds(0);
+  maxAngle = config->GetStationsBounds(1);
+  dAngle = fabs((maxAngle - minAngle) / su2double(nPlane - 1));
 
   for (iPlane = 0; iPlane < nPlane; iPlane++) {
-    Plane_Normal[iPlane][0] = 0.0;
-    Plane_P0[iPlane][0] = 0.0;
-    Plane_Normal[iPlane][1] = 0.0;
-    Plane_P0[iPlane][1] = 0.0;
-    Plane_Normal[iPlane][2] = 0.0;
-    Plane_P0[iPlane][2] = 0.0;
+    planeNormal[iPlane][0] = 0.0;
+    planeP0[iPlane][0] = 0.0;
+    planeNormal[iPlane][1] = 0.0;
+    planeP0[iPlane][1] = 0.0;
+    planeNormal[iPlane][2] = 0.0;
+    planeP0[iPlane][2] = 0.0;
 
     /*--- Apply roll to cut the nacelle ---*/
 
-    Angle = MinAngle + iPlane * dAngle * PI_NUMBER / 180.0;
+    angle = minAngle + iPlane * dAngle * PI_NUMBER / 180.0;
 
-    if (Angle <= 0) Angle = 1E-6;
-    if (Angle >= 360) Angle = 359.999999;
+    if (angle <= 0) angle = 1E-6;
+    if (angle >= 360) angle = 359.999999;
 
-    Plane_Normal[iPlane][0] = 0.0;
-    Plane_Normal[iPlane][1] = -sin(Angle);
-    Plane_Normal[iPlane][2] = cos(Angle);
+    planeNormal[iPlane][0] = 0.0;
+    planeNormal[iPlane][1] = -sin(angle);
+    planeNormal[iPlane][2] = cos(angle);
 
     /*--- Apply tilt angle to the plane ---*/
 
-    su2double Tilt_Angle = config->GetNacelleLocation(3) * PI_NUMBER / 180;
-    su2double Plane_NormalX_Tilt =
-        Plane_Normal[iPlane][0] * cos(Tilt_Angle) + Plane_Normal[iPlane][2] * sin(Tilt_Angle);
-    su2double Plane_NormalY_Tilt = Plane_Normal[iPlane][1];
-    su2double Plane_NormalZ_Tilt =
-        Plane_Normal[iPlane][2] * cos(Tilt_Angle) - Plane_Normal[iPlane][0] * sin(Tilt_Angle);
+    su2double tiltAngle = config->GetNacelleLocation(3) * PI_NUMBER / 180;
+    su2double planeNormalXTilt = planeNormal[iPlane][0] * cos(tiltAngle) + planeNormal[iPlane][2] * sin(tiltAngle);
+    su2double planeNormalYTilt = planeNormal[iPlane][1];
+    su2double planeNormalZTilt = planeNormal[iPlane][2] * cos(tiltAngle) - planeNormal[iPlane][0] * sin(tiltAngle);
 
     /*--- Apply toe angle to the plane ---*/
 
-    su2double Toe_Angle = config->GetNacelleLocation(4) * PI_NUMBER / 180;
-    su2double Plane_NormalX_Tilt_Toe = Plane_NormalX_Tilt * cos(Toe_Angle) - Plane_NormalY_Tilt * sin(Toe_Angle);
-    su2double Plane_NormalY_Tilt_Toe = Plane_NormalX_Tilt * sin(Toe_Angle) + Plane_NormalY_Tilt * cos(Toe_Angle);
-    su2double Plane_NormalZ_Tilt_Toe = Plane_NormalZ_Tilt;
+    su2double toeAngle = config->GetNacelleLocation(4) * PI_NUMBER / 180;
+    su2double planeNormalXTiltToe = planeNormalXTilt * cos(toeAngle) - planeNormalYTilt * sin(toeAngle);
+    su2double planeNormalYTiltToe = planeNormalXTilt * sin(toeAngle) + planeNormalYTilt * cos(toeAngle);
+    su2double planeNormalZTiltToe = planeNormalZTilt;
 
     /*--- Update normal vector ---*/
 
-    Plane_Normal[iPlane][0] = Plane_NormalX_Tilt_Toe;
-    Plane_Normal[iPlane][1] = Plane_NormalY_Tilt_Toe;
-    Plane_Normal[iPlane][2] = Plane_NormalZ_Tilt_Toe;
+    planeNormal[iPlane][0] = planeNormalXTiltToe;
+    planeNormal[iPlane][1] = planeNormalYTiltToe;
+    planeNormal[iPlane][2] = planeNormalZTiltToe;
 
     /*--- Point in the plane ---*/
 
-    Plane_P0[iPlane][0] = config->GetNacelleLocation(0);
-    Plane_P0[iPlane][1] = config->GetNacelleLocation(1);
-    Plane_P0[iPlane][2] = config->GetNacelleLocation(2);
+    planeP0[iPlane][0] = config->GetNacelleLocation(0);
+    planeP0[iPlane][1] = config->GetNacelleLocation(1);
+    planeP0[iPlane][2] = config->GetNacelleLocation(2);
   }
 
   /*--- Allocate some vectors for storing airfoil coordinates ---*/
 
-  Xcoord_Airfoil = new vector<su2double>[nPlane];
-  Ycoord_Airfoil = new vector<su2double>[nPlane];
-  Zcoord_Airfoil = new vector<su2double>[nPlane];
-  Variable_Airfoil = new vector<su2double>[nPlane];
+  xcoordAirfoil = new vector<su2double>[nPlane];
+  ycoordAirfoil = new vector<su2double>[nPlane];
+  zcoordAirfoil = new vector<su2double>[nPlane];
+  variableAirfoil = new vector<su2double>[nPlane];
 
   /*--- Create the section slices through the geometry ---*/
 
   for (iPlane = 0; iPlane < nPlane; iPlane++) {
-    ComputeAirfoil_Section(Plane_P0[iPlane], Plane_Normal[iPlane], -1E6, 1E6, -1E6, 1E6, -1E6, 1E6, nullptr,
-                           Xcoord_Airfoil[iPlane], Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane],
-                           Variable_Airfoil[iPlane], original_surface, config);
+    ComputeAirfoilSection(planeP0[iPlane], planeNormal[iPlane], -1E6, 1E6, -1E6, 1E6, -1E6, 1E6, nullptr,
+                          xcoordAirfoil[iPlane], ycoordAirfoil[iPlane], zcoordAirfoil[iPlane], variableAirfoil[iPlane],
+                          originalSurface, config);
   }
 
   /*--- Compute airfoil characteristic only in the master node ---*/
@@ -9970,209 +9950,207 @@ void CPhysicalGeometry::Compute_Nacelle(CConfig* config, bool original_surface, 
   if (rank == MASTER_NODE) {
     /*--- Write an output file---*/
 
-    if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_CSV) {
-      Nacelle_File.open("nacelle_description.csv", ios::out);
+    if (config->GetTabularFileFormat() == TabOutput::TAB_CSV) {
+      nacelleFile.open("nacelle_description.csv", ios::out);
       if (config->GetSystemMeasurements() == US)
-        Nacelle_File << "\"Theta (deg)\",\"Area (in^2)\",\"Max. Thickness (in)\",\"Chord (in)\",\"Leading Edge Radius "
-                        "(1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Leading Edge XLoc\",\"Leading Edge "
-                        "ZLoc\",\"Trailing Edge XLoc\",\"Trailing Edge ZLoc\""
-                     << endl;
+        nacelleFile << "\"Theta (deg)\",\"Area (in^2)\",\"Max. Thickness (in)\",\"Chord (in)\",\"Leading Edge Radius "
+                       "(1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Leading Edge XLoc\",\"Leading Edge "
+                       "ZLoc\",\"Trailing Edge XLoc\",\"Trailing Edge ZLoc\""
+                    << endl;
       else
-        Nacelle_File
+        nacelleFile
             << "\"Theta (deg)\",\"Area (m^2)\",\"Max. Thickness (m)\",\"Chord (m)\",\"Leading Edge Radius "
                "(1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Curvature (1/in)\",\"Dihedral (deg)\",\"Leading "
                "Edge XLoc\",\"Leading Edge ZLoc\",\"Trailing Edge XLoc\",\"Trailing Edge ZLoc\""
             << endl;
     } else {
-      Nacelle_File.open("nacelle_description.dat", ios::out);
-      Nacelle_File << "TITLE = \"Nacelle description\"" << endl;
+      nacelleFile.open("nacelle_description.dat", ios::out);
+      nacelleFile << "TITLE = \"Nacelle description\"" << endl;
       if (config->GetSystemMeasurements() == US)
-        Nacelle_File
+        nacelleFile
             << "VARIABLES = \"<greek>q</greek> (deg)\",\"Area (in<sup>2</sup>)\",\"Max. Thickness (in)\",\"Chord "
                "(in)\",\"Leading Edge Radius (1/in)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Leading Edge "
                "XLoc\",\"Leading Edge ZLoc\",\"Trailing Edge XLoc\",\"Trailing Edge ZLoc\""
             << endl;
       else
-        Nacelle_File
-            << "VARIABLES = \"<greek>q</greek> (deg)\",\"Area (m<sup>2</sup>)\",\"Max. Thickness (m)\",\"Chord "
-               "(m)\",\"Leading Edge Radius (1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Leading Edge "
-               "XLoc\",\"Leading Edge ZLoc\",\"Trailing Edge XLoc\",\"Trailing Edge ZLoc\""
-            << endl;
-      Nacelle_File << "ZONE T= \"Baseline nacelle\"" << endl;
+        nacelleFile << "VARIABLES = \"<greek>q</greek> (deg)\",\"Area (m<sup>2</sup>)\",\"Max. Thickness (m)\",\"Chord "
+                       "(m)\",\"Leading Edge Radius (1/m)\",\"Max. Thickness/Chord\",\"Twist (deg)\",\"Leading Edge "
+                       "XLoc\",\"Leading Edge ZLoc\",\"Trailing Edge XLoc\",\"Trailing Edge ZLoc\""
+                    << endl;
+      nacelleFile << "ZONE T= \"Baseline nacelle\"" << endl;
     }
 
     /*--- Evaluate  geometrical quatities that do not require any kind of filter, local to each point ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
       for (iDim = 0; iDim < nDim; iDim++) {
-        LeadingEdge[iPlane][iDim] = 0.0;
-        TrailingEdge[iPlane][iDim] = 0.0;
+        leadingEdge[iPlane][iDim] = 0.0;
+        trailingEdge[iPlane][iDim] = 0.0;
       }
 
-      Area[iPlane] = 0.0;
-      MaxThickness[iPlane] = 0.0;
-      Chord[iPlane] = 0.0;
-      LERadius[iPlane] = 0.0;
-      ToC[iPlane] = 0.0;
-      Twist[iPlane] = 0.0;
+      area[iPlane] = 0.0;
+      maxThickness[iPlane] = 0.0;
+      chord[iPlane] = 0.0;
+      leRadius[iPlane] = 0.0;
+      toC[iPlane] = 0.0;
+      twist[iPlane] = 0.0;
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Compute_Wing_LeadingTrailing(LeadingEdge[iPlane], TrailingEdge[iPlane], Plane_P0[iPlane], Plane_Normal[iPlane],
-                                     Xcoord_Airfoil[iPlane], Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        ComputeWingLeadingTrailing(leadingEdge[iPlane], trailingEdge[iPlane], planeP0[iPlane], planeNormal[iPlane],
+                                   xcoordAirfoil[iPlane], ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Area[iPlane] = Compute_Area(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                    Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        area[iPlane] = ComputeArea(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                   ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        MaxThickness[iPlane] =
-            Compute_MaxThickness(Plane_P0[iPlane], Plane_Normal[iPlane], config, Xcoord_Airfoil[iPlane],
-                                 Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        maxThickness[iPlane] = ComputeMaxThickness(planeP0[iPlane], planeNormal[iPlane], config, xcoordAirfoil[iPlane],
+                                                   ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        Chord[iPlane] = Compute_Chord(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                      Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        chord[iPlane] = ComputeChord(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane], ycoordAirfoil[iPlane],
+                                     zcoordAirfoil[iPlane]);
 
-        Twist[iPlane] = Compute_Twist(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                      Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        twist[iPlane] = ComputeTwist(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane], ycoordAirfoil[iPlane],
+                                     zcoordAirfoil[iPlane]);
 
-        LERadius[iPlane] = Compute_LERadius(Plane_P0[iPlane], Plane_Normal[iPlane], Xcoord_Airfoil[iPlane],
-                                            Ycoord_Airfoil[iPlane], Zcoord_Airfoil[iPlane]);
+        leRadius[iPlane] = ComputeLERadius(planeP0[iPlane], planeNormal[iPlane], xcoordAirfoil[iPlane],
+                                           ycoordAirfoil[iPlane], zcoordAirfoil[iPlane]);
 
-        ToC[iPlane] = MaxThickness[iPlane] / Chord[iPlane];
+        toC[iPlane] = maxThickness[iPlane] / chord[iPlane];
       }
     }
 
     /*--- Plot the geometrical quatities ---*/
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      su2double theta_deg = atan2(Plane_Normal[iPlane][1], -Plane_Normal[iPlane][2]) / PI_NUMBER * 180 + 180;
+      su2double thetaDeg = atan2(planeNormal[iPlane][1], -planeNormal[iPlane][2]) / PI_NUMBER * 180 + 180;
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_CSV) {
-          Nacelle_File << theta_deg << ", " << Area[iPlane] << ", " << MaxThickness[iPlane] << ", " << Chord[iPlane]
-                       << ", " << LERadius[iPlane] << ", " << ToC[iPlane] << ", " << Twist[iPlane] << ", "
-                       << LeadingEdge[iPlane][0] << ", " << LeadingEdge[iPlane][2] << ", " << TrailingEdge[iPlane][0]
-                       << ", " << TrailingEdge[iPlane][2] << endl;
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        if (config->GetTabularFileFormat() == TabOutput::TAB_CSV) {
+          nacelleFile << thetaDeg << ", " << area[iPlane] << ", " << maxThickness[iPlane] << ", " << chord[iPlane]
+                      << ", " << leRadius[iPlane] << ", " << toC[iPlane] << ", " << twist[iPlane] << ", "
+                      << leadingEdge[iPlane][0] << ", " << leadingEdge[iPlane][2] << ", " << trailingEdge[iPlane][0]
+                      << ", " << trailingEdge[iPlane][2] << endl;
         } else {
-          Nacelle_File << theta_deg << " " << Area[iPlane] << " " << MaxThickness[iPlane] << " " << Chord[iPlane] << " "
-                       << LERadius[iPlane] << " " << ToC[iPlane] << " " << Twist[iPlane] << " "
-                       << LeadingEdge[iPlane][0] << " " << LeadingEdge[iPlane][2] << " " << TrailingEdge[iPlane][0]
-                       << " " << TrailingEdge[iPlane][2] << endl;
+          nacelleFile << thetaDeg << " " << area[iPlane] << " " << maxThickness[iPlane] << " " << chord[iPlane] << " "
+                      << leRadius[iPlane] << " " << toC[iPlane] << " " << twist[iPlane] << " " << leadingEdge[iPlane][0]
+                      << " " << leadingEdge[iPlane][2] << " " << trailingEdge[iPlane][0] << " "
+                      << trailingEdge[iPlane][2] << endl;
         }
       }
     }
 
-    Nacelle_File.close();
+    nacelleFile.close();
 
-    Section_File.open("nacelle_slices.dat", ios::out);
+    sectionFile.open("nacelle_slices.dat", ios::out);
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
       if (iPlane == 0) {
-        Section_File << "TITLE = \"Nacelle Slices\"" << endl;
+        sectionFile << "TITLE = \"Nacelle Slices\"" << endl;
         if (config->GetSystemMeasurements() == US)
-          Section_File << R"lit(VARIABLES = "x (in)", "y (in)", "z (in)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
-                       << endl;
+          sectionFile << R"lit(VARIABLES = "x (in)", "y (in)", "z (in)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
+                      << endl;
         else
-          Section_File << R"lit(VARIABLES = "x (m)", "y (m)", "z (m)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
-                       << endl;
+          sectionFile << R"lit(VARIABLES = "x (m)", "y (m)", "z (m)", "x<sub>2D</sub>/c", "y<sub>2D</sub>/c")lit"
+                      << endl;
       }
 
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        su2double theta_deg = atan2(Plane_Normal[iPlane][1], -Plane_Normal[iPlane][2]) / PI_NUMBER * 180 + 180;
-        su2double Angle = theta_deg * PI_NUMBER / 180 - 0.5 * PI_NUMBER;
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        su2double thetaDeg = atan2(planeNormal[iPlane][1], -planeNormal[iPlane][2]) / PI_NUMBER * 180 + 180;
+        su2double angle = thetaDeg * PI_NUMBER / 180 - 0.5 * PI_NUMBER;
 
-        Section_File << "ZONE T=\"<greek>q</greek> = " << theta_deg << " deg\", I= " << Xcoord_Airfoil[iPlane].size()
-                     << ", F=POINT" << endl;
+        sectionFile << "ZONE T=\"<greek>q</greek> = " << thetaDeg << " deg\", I= " << xcoordAirfoil[iPlane].size()
+                    << ", F=POINT" << endl;
 
-        for (iVertex = 0; iVertex < Xcoord_Airfoil[iPlane].size(); iVertex++) {
+        for (iVertex = 0; iVertex < xcoordAirfoil[iPlane].size(); iVertex++) {
           /*--- Move to the origin  ---*/
 
-          su2double XValue_ = Xcoord_Airfoil[iPlane][iVertex] - LeadingEdge[iPlane][0];
-          su2double ZValue_ = Zcoord_Airfoil[iPlane][iVertex] - LeadingEdge[iPlane][2];
+          su2double xValue2 = xcoordAirfoil[iPlane][iVertex] - leadingEdge[iPlane][0];
+          su2double zValue2 = zcoordAirfoil[iPlane][iVertex] - leadingEdge[iPlane][2];
 
           /*--- Rotate the airfoil and divide by the chord ---*/
 
-          su2double ValCos = cos(Twist[iPlane] * PI_NUMBER / 180.0);
-          su2double ValSin = sin(Twist[iPlane] * PI_NUMBER / 180.0);
+          su2double valCos = cos(twist[iPlane] * PI_NUMBER / 180.0);
+          su2double valSin = sin(twist[iPlane] * PI_NUMBER / 180.0);
 
-          su2double XValue = (XValue_ * ValCos - ZValue_ * ValSin) / Chord[iPlane];
-          su2double ZValue = (ZValue_ * ValCos + XValue_ * ValSin) / Chord[iPlane];
+          su2double xValue = (xValue2 * valCos - zValue2 * valSin) / chord[iPlane];
+          su2double zValue = (zValue2 * valCos + xValue2 * valSin) / chord[iPlane];
 
-          su2double XCoord = Xcoord_Airfoil[iPlane][iVertex] + config->GetNacelleLocation(0);
-          su2double YCoord =
-              (Ycoord_Airfoil[iPlane][iVertex] * cos(Angle) - Zcoord_Airfoil[iPlane][iVertex] * sin(Angle)) +
+          su2double xCoord = xcoordAirfoil[iPlane][iVertex] + config->GetNacelleLocation(0);
+          su2double yCoord =
+              (ycoordAirfoil[iPlane][iVertex] * cos(angle) - zcoordAirfoil[iPlane][iVertex] * sin(angle)) +
               config->GetNacelleLocation(1);
-          su2double ZCoord =
-              (Zcoord_Airfoil[iPlane][iVertex] * cos(Angle) + Ycoord_Airfoil[iPlane][iVertex] * sin(Angle)) +
+          su2double zCoord =
+              (zcoordAirfoil[iPlane][iVertex] * cos(angle) + ycoordAirfoil[iPlane][iVertex] * sin(angle)) +
               config->GetNacelleLocation(2);
 
           /*--- Write the file ---*/
 
-          Section_File << XCoord << " " << YCoord << " " << ZCoord << " " << XValue << " " << ZValue << endl;
+          sectionFile << xCoord << " " << yCoord << " " << zCoord << " " << xValue << " " << zValue << endl;
         }
       }
     }
 
-    Section_File.close();
+    sectionFile.close();
 
     /*--- Compute the wing volume using a composite Simpson's rule ---*/
 
-    Nacelle_Volume = 0.0;
+    nacelleVolume = 0.0;
     for (iPlane = 0; iPlane < nPlane - 2; iPlane += 2) {
-      if (Xcoord_Airfoil[iPlane].size() > 1) {
-        Nacelle_Volume += (1.0 / 3.0) * dAngle * (Area[iPlane] + 4.0 * Area[iPlane + 1] + Area[iPlane + 2]);
+      if (xcoordAirfoil[iPlane].size() > 1) {
+        nacelleVolume += (1.0 / 3.0) * dAngle * (area[iPlane] + 4.0 * area[iPlane + 1] + area[iPlane + 2]);
       }
     }
 
     /*--- Evaluate Max and Min quantities ---*/
 
-    Nacelle_MaxMaxThickness = -1E6;
-    Nacelle_MinMaxThickness = 1E6;
-    Nacelle_MinChord = 1E6;
-    Nacelle_MaxChord = -1E6;
-    Nacelle_MinLERadius = 1E6;
-    Nacelle_MaxLERadius = -1E6;
-    Nacelle_MinToC = 1E6;
-    Nacelle_MaxToC = -1E6;
-    Nacelle_MaxTwist = -1E6;
+    nacelleMaxMaxThickness = -1E6;
+    nacelleMinMaxThickness = 1E6;
+    nacelleMinChord = 1E6;
+    nacelleMaxChord = -1E6;
+    nacelleMinLERadius = 1E6;
+    nacelleMaxLERadius = -1E6;
+    nacelleMinToC = 1E6;
+    nacelleMaxToC = -1E6;
+    nacelleMaxTwist = -1E6;
 
     for (iPlane = 0; iPlane < nPlane; iPlane++) {
-      if (MaxThickness[iPlane] != 0.0) Nacelle_MinMaxThickness = min(Nacelle_MinMaxThickness, MaxThickness[iPlane]);
-      Nacelle_MaxMaxThickness = max(Nacelle_MaxMaxThickness, MaxThickness[iPlane]);
-      if (Chord[iPlane] != 0.0) Nacelle_MinChord = min(Nacelle_MinChord, Chord[iPlane]);
-      Nacelle_MaxChord = max(Nacelle_MaxChord, Chord[iPlane]);
-      if (LERadius[iPlane] != 0.0) Nacelle_MinLERadius = min(Nacelle_MinLERadius, LERadius[iPlane]);
-      Nacelle_MaxLERadius = max(Nacelle_MaxLERadius, LERadius[iPlane]);
-      if (ToC[iPlane] != 0.0) Nacelle_MinToC = min(Nacelle_MinToC, ToC[iPlane]);
-      Nacelle_MaxToC = max(Nacelle_MaxToC, ToC[iPlane]);
-      Nacelle_ObjFun_MinToC = sqrt((Nacelle_MinToC - 0.07) * (Nacelle_MinToC - 0.07));
-      Nacelle_MaxTwist = max(Nacelle_MaxTwist, fabs(Twist[iPlane]));
+      if (maxThickness[iPlane] != 0.0) nacelleMinMaxThickness = min(nacelleMinMaxThickness, maxThickness[iPlane]);
+      nacelleMaxMaxThickness = max(nacelleMaxMaxThickness, maxThickness[iPlane]);
+      if (chord[iPlane] != 0.0) nacelleMinChord = min(nacelleMinChord, chord[iPlane]);
+      nacelleMaxChord = max(nacelleMaxChord, chord[iPlane]);
+      if (leRadius[iPlane] != 0.0) nacelleMinLERadius = min(nacelleMinLERadius, leRadius[iPlane]);
+      nacelleMaxLERadius = max(nacelleMaxLERadius, leRadius[iPlane]);
+      if (toC[iPlane] != 0.0) nacelleMinToC = min(nacelleMinToC, toC[iPlane]);
+      nacelleMaxToC = max(nacelleMaxToC, toC[iPlane]);
+      nacelleObjFunMinToC = sqrt((nacelleMinToC - 0.07) * (nacelleMinToC - 0.07));
+      nacelleMaxTwist = max(nacelleMaxTwist, fabs(twist[iPlane]));
     }
   }
 
   /*--- Free memory for the section cuts ---*/
 
-  delete[] Xcoord_Airfoil;
-  delete[] Ycoord_Airfoil;
-  delete[] Zcoord_Airfoil;
-  delete[] Variable_Airfoil;
+  delete[] xcoordAirfoil;
+  delete[] ycoordAirfoil;
+  delete[] zcoordAirfoil;
+  delete[] variableAirfoil;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] LeadingEdge[iPlane];
-  delete[] LeadingEdge;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] leadingEdge[iPlane];
+  delete[] leadingEdge;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] TrailingEdge[iPlane];
-  delete[] TrailingEdge;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] trailingEdge[iPlane];
+  delete[] trailingEdge;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] Plane_P0[iPlane];
-  delete[] Plane_P0;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] planeP0[iPlane];
+  delete[] planeP0;
 
-  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] Plane_Normal[iPlane];
-  delete[] Plane_Normal;
+  for (iPlane = 0; iPlane < nPlane; iPlane++) delete[] planeNormal[iPlane];
+  delete[] planeNormal;
 
-  delete[] Area;
-  delete[] MaxThickness;
-  delete[] Chord;
-  delete[] LERadius;
-  delete[] ToC;
-  delete[] Twist;
+  delete[] area;
+  delete[] maxThickness;
+  delete[] chord;
+  delete[] leRadius;
+  delete[] toC;
+  delete[] twist;
 }
 
 std::unique_ptr<CADTElemClass> CPhysicalGeometry::ComputeViscousWallADT(const CConfig* config) const {
@@ -10192,16 +10170,16 @@ std::unique_ptr<CADTElemClass> CPhysicalGeometry::ComputeViscousWallADT(const CC
      the element ID's, the element type and marker ID's. */
   vector<unsigned long> surfaceConn;
   vector<unsigned long> elemIDs;
-  vector<unsigned short> VTK_TypeElem;
+  vector<unsigned short> vtkTypeElem;
   vector<unsigned short> markerIDs;
 
   /* Loop over the boundary markers. */
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); ++iMarker) {
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); ++iMarker) {
     /* Check for a viscous wall. */
-    if (config->GetViscous_Wall(iMarker)) {
+    if (config->GetViscousWall(iMarker)) {
       /* Loop over the surface elements of this marker. */
-      for (unsigned long iElem = 0; iElem < nElem_Bound[iMarker]; iElem++) {
+      for (unsigned long iElem = 0; iElem < nElemBound[iMarker]; iElem++) {
         /* Set the flag of the mesh points on this surface to true. */
         for (unsigned short iNode = 0; iNode < bound[iMarker][iElem]->GetnNodes(); iNode++) {
           unsigned long iPoint = bound[iMarker][iElem]->GetNode(iNode);
@@ -10210,13 +10188,13 @@ std::unique_ptr<CADTElemClass> CPhysicalGeometry::ComputeViscousWallADT(const CC
         /* Determine the necessary data from the corresponding standard face,
           such as the number of linear subfaces, the number of DOFs per
           linear subface and the corresponding local connectivity. */
-        const unsigned short VTK_Type = bound[iMarker][iElem]->GetVTK_Type();
+        const unsigned short vtkType = bound[iMarker][iElem]->GetVTKType();
         const unsigned short nDOFsPerElem = bound[iMarker][iElem]->GetnNodes();
 
         /* Loop over the nodes of element and store the required data. */
 
         markerIDs.push_back(iMarker);
-        VTK_TypeElem.push_back(VTK_Type);
+        vtkTypeElem.push_back(vtkType);
         elemIDs.push_back(iElem);
         for (unsigned short iNode = 0; iNode < nDOFsPerElem; iNode++)
           surfaceConn.push_back(bound[iMarker][iElem]->GetNode(iNode));
@@ -10228,11 +10206,11 @@ std::unique_ptr<CADTElemClass> CPhysicalGeometry::ComputeViscousWallADT(const CC
         create the final version of the mapping from all volume points to the
         points on the viscous surfaces. ---*/
   vector<su2double> surfaceCoor;
-  unsigned long nVertex_SolidWall = 0;
+  unsigned long nVertexSolidWall = 0;
 
   for (unsigned long i = 0; i < nPoint; ++i) {
     if (meshToSurface[i]) {
-      meshToSurface[i] = nVertex_SolidWall++;
+      meshToSurface[i] = nVertexSolidWall++;
 
       for (unsigned short k = 0; k < nDim; ++k) surfaceCoor.push_back(nodes->GetCoord(i, k));
     }
@@ -10249,10 +10227,10 @@ std::unique_ptr<CADTElemClass> CPhysicalGeometry::ComputeViscousWallADT(const CC
   /*---         points of the elements close to a wall boundary.           ---*/
   /*--------------------------------------------------------------------------*/
 
-  std::unique_ptr<CADTElemClass> WallADT(
-      new CADTElemClass(nDim, surfaceCoor, surfaceConn, VTK_TypeElem, markerIDs, elemIDs, true));
+  std::unique_ptr<CADTElemClass> wallADT(
+      new CADTElemClass(nDim, surfaceCoor, surfaceConn, vtkTypeElem, markerIDs, elemIDs, true));
 
-  return WallADT;
+  return wallADT;
 }
 
 /*--- Use a thread-sanitizer dependent loop schedule to work around suspected false positives ---*/
@@ -10264,13 +10242,13 @@ std::unique_ptr<CADTElemClass> CPhysicalGeometry::ComputeViscousWallADT(const CC
 
 #define END_CPHYSGEO_PARFOR END_SU2_OMP_FOR
 
-void CPhysicalGeometry::SetWallDistance(CADTElemClass* WallADT, const CConfig* config, unsigned short iZone) {
+void CPhysicalGeometry::SetWallDistance(CADTElemClass* wallADT, const CConfig* config, unsigned short iZone) {
   /*--------------------------------------------------------------------------*/
   /*--- Step 3: Loop over all interior mesh nodes and compute minimum      ---*/
   /*---        distance to a solid wall element                           ---*/
   /*--------------------------------------------------------------------------*/
 
-  if (!WallADT->IsEmpty()) {
+  if (!wallADT->IsEmpty()) {
     /*--- Solid wall boundary nodes are present. Compute the wall
      distance for all nodes. ---*/
     SU2_OMP_PARALLEL {
@@ -10281,10 +10259,10 @@ void CPhysicalGeometry::SetWallDistance(CADTElemClass* WallADT, const CConfig* c
         int rankID;
         su2double dist;
 
-        WallADT->DetermineNearestElement(nodes->GetCoord(iPoint), dist, markerID, elemID, rankID);
+        wallADT->DetermineNearestElement(nodes->GetCoord(iPoint), dist, markerID, elemID, rankID);
 
-        if (dist < nodes->GetWall_Distance(iPoint)) {
-          nodes->SetWall_Distance(iPoint, dist, rankID, iZone, markerID, elemID);
+        if (dist < nodes->GetWallDistance(iPoint)) {
+          nodes->SetWallDistance(iPoint, dist, rankID, iZone, markerID, elemID);
         }
       }
       END_CPHYSGEO_PARFOR

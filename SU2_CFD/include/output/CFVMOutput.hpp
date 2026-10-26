@@ -45,11 +45,11 @@ class CFVMOutput : public COutput{
    * \brief Load the coordinates.
    */
   template<class T>
-  inline void LoadCoordinates(const T& Coord, const unsigned long iPoint) {
-    SetVolumeOutputValue("COORD-X", iPoint, Coord[0]);
-    SetVolumeOutputValue("COORD-Y", iPoint, Coord[1]);
+  inline void LoadCoordinates(const T& coord, const unsigned long iPoint) {
+    SetVolumeOutputValue("COORD-X", iPoint, coord[0]);
+    SetVolumeOutputValue("COORD-Y", iPoint, coord[1]);
     if (nDim == 3)
-      SetVolumeOutputValue("COORD-Z", iPoint, Coord[2]);
+      SetVolumeOutputValue("COORD-Z", iPoint, coord[2]);
   }
 
   /*!

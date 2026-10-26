@@ -40,18 +40,18 @@
 class CTransLMSolver final : public CTurbSolver {
 private:
 
-  LM_ParsedOptions options;
-  TURB_FAMILY TurbFamily;
+  LMParsedOptions options;
+  TurbFamily turbFamily;
 
-  TransLMCorrelations TransCorrelations;
+  TransLMCorrelations transCorrelations;
 
   /*!
    * \brief Resolve the compile-time parameters of CScalarFlux_TransLM and run one of this solver's
    *        boundaries through the shared boundary flux pass.
    * \param[in] opt - Flags of the boundary, from one of ScalarFluxOptions' named constructors.
    */
-  void BoundaryFlux(CGeometry* geometry, CSolver** solver_container, CConfig* config, const ScalarFluxOptions& opt,
-                    unsigned short val_marker);
+  void BoundaryFlux(CGeometry* geometry, CSolver** solverContainer, CConfig* config, const ScalarFluxOptions& opt,
+                    unsigned short valMarker);
 
 public:
   /*!
@@ -60,7 +60,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolver* flow_solver, unsigned short iMesh);
+  CTransLMSolver(CGeometry *geometry, CConfig *config, const CSolver* flowSolver, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -70,30 +70,30 @@ public:
   /*!
    * \brief Restart residual and compute gradients.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
   void Preprocessing(CGeometry *geometry,
-                     CSolver **solver_container,
+                     CSolver **solverContainer,
                      CConfig *config,
                      unsigned short iMesh,
                      unsigned short iRKStep,
-                     unsigned short RunTime_EqSystem,
-                     bool Output) override;
+                     unsigned short runTimeEqSystem,
+                     bool output) override;
 
   /*!
    * \brief Computes the effective intermtittency.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
   void Postprocessing(CGeometry *geometry,
-                      CSolver **solver_container,
+                      CSolver **solverContainer,
                       CConfig *config,
                       unsigned short iMesh) override;
 
@@ -101,38 +101,38 @@ public:
    * \brief Compute the spatial integration using the CScalarFlux_TransLM edge kernel, which
    *        computes and writes both the convective and the diffusive term of every edge.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Unused, kept only for the boundary conditions.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Unused, kept only for the boundary conditions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Upwind_Residual(CGeometry* geometry, CSolver** solver_container, CNumerics** numerics_container,
+  void UpwindResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics** numericsContainer,
                        CConfig* config, unsigned short iMesh) override;
 
   /*!
    * \brief Source term computation.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Residual(CGeometry *geometry,
-                       CSolver **solver_container,
-                       CNumerics **numerics_container,
+  void SourceResidual(CGeometry *geometry,
+                       CSolver **solverContainer,
+                       CNumerics **numericsContainer,
                        CConfig *config,
                        unsigned short iMesh) override;
 
   /*!
    * \brief Source term computation.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Template(CGeometry *geometry,
-                       CSolver **solver_container,
+  void SourceTemplate(CGeometry *geometry,
+                       CSolver **solverContainer,
                        CNumerics *numerics,
                        CConfig *config,
                        unsigned short iMesh) override;
@@ -140,117 +140,117 @@ public:
   /*!
    * \brief Impose the Langtry Menter transition wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_HeatFlux_Wall(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics *conv_numerics,
-                        CNumerics *visc_numerics,
+  void BCHeatFluxWall(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics *convNumerics,
+                        CNumerics *viscNumerics,
                         CConfig *config,
-                        unsigned short val_marker) override;
+                        unsigned short marker) override;
 
  /*!
    * \brief Impose the Navier-Stokes wall boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Isothermal_Wall(CGeometry *geometry,
-                          CSolver **solver_container,
-                          CNumerics *conv_numerics,
-                          CNumerics *visc_numerics,
+  void BCIsothermalWall(CGeometry *geometry,
+                          CSolver **solverContainer,
+                          CNumerics *convNumerics,
+                          CNumerics *viscNumerics,
                           CConfig *config,
-                          unsigned short val_marker) override;
+                          unsigned short marker) override;
 
   /*!
    * \brief Impose the inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Inlet(CGeometry *geometry,
-                CSolver **solver_container,
-                CNumerics *conv_numerics,
-                CNumerics *visc_numerics,
+  void BCInlet(CGeometry *geometry,
+                CSolver **solverContainer,
+                CNumerics *convNumerics,
+                CNumerics *viscNumerics,
                 CConfig *config,
-                unsigned short val_marker) override;
+                unsigned short marker) override;
 
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Outlet(CGeometry *geometry,
-                 CSolver **solver_container,
-                 CNumerics *conv_numerics,
-                 CNumerics *visc_numerics,
+  void BCOutlet(CGeometry *geometry,
+                 CSolver **solverContainer,
+                 CNumerics *convNumerics,
+                 CNumerics *viscNumerics,
                  CConfig *config,
-                 unsigned short val_marker) override;
+                 unsigned short marker) override;
 
   /*!
    * \brief Impose the far-field boundary condition, via the CScalarFlux_TransLM edge kernel.
    * \note BC_Outlet forwards to this, so the far-field state is imposed at both MARKER_FAR and
    *       MARKER_OUTLET.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Unused, kept only for the boundary condition dispatch.
-   * \param[in] visc_numerics - Unused, kept only for the boundary condition dispatch.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Unused, kept only for the boundary condition dispatch.
+   * \param[in] viscNumerics - Unused, kept only for the boundary condition dispatch.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Far_Field(CGeometry *geometry,
-                    CSolver **solver_container,
-                    CNumerics *conv_numerics,
-                    CNumerics *visc_numerics,
+  void BCFarField(CGeometry *geometry,
+                    CSolver **solverContainer,
+                    CNumerics *convNumerics,
+                    CNumerics *viscNumerics,
                     CConfig *config,
-                    unsigned short val_marker) override;
+                    unsigned short marker) override;
 
   /*!
    * \brief Impose the fluid interface (sliding mesh) boundary condition, via the
    *        CScalarFlux_TransLM edge kernel.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Unused, kept only for the boundary condition dispatch.
-   * \param[in] visc_numerics - Unused, kept only for the boundary condition dispatch.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Unused, kept only for the boundary condition dispatch.
+   * \param[in] viscNumerics - Unused, kept only for the boundary condition dispatch.
    * \param[in] config - Definition of the particular problem.
    */
-  void BC_Fluid_Interface(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                          CNumerics *visc_numerics, CConfig *config) override;
+  void BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                          CNumerics *viscNumerics, CConfig *config) override;
 
   /*!
    * \brief Get the value of the intermittency.
    * \return Value of the turbulent kinetic energy.
    */
-  inline su2double GetIntermittency_Inf(void) const override { return Solution_Inf[0]; }
+  inline su2double GetIntermittencyInf(void) const override { return solutionInf[0]; }
 
   /*!
    * \brief Get the value of the intermittency.
    * \return Value of the turbulent kinetic energy.
    */
-  inline su2double GetReThetaT_Inf(void) const override { return Solution_Inf[1]; }
+  inline su2double GetReThetaTInf(void) const override { return solutionInf[1]; }
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
-  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int val_iter, bool val_update_geo) final;
+  void LoadRestart(CGeometry** geometry, CSolver*** solver, CConfig* config, int iter, bool updateGeo) final;
 
 };

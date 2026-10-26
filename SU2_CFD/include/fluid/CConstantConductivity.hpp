@@ -39,8 +39,8 @@ class CConstantConductivity final : public CConductivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantConductivity(su2double kt_const) {
-    kt_ = kt_const;
+  CConstantConductivity(su2double ktConst) {
+    kt = ktConst;
   }
 
   /*!

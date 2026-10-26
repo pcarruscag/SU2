@@ -27,75 +27,75 @@
 
 #include "../../include/fluid/CIdealGas.hpp"
 
-CIdealGas::CIdealGas(su2double gamma, su2double R, bool CompEntropy) : CFluidModel() {
-  Gamma = gamma;
-  Gamma_Minus_One = Gamma - 1.0;
-  Gas_Constant = R;
-  Cp = Gamma / Gamma_Minus_One * Gas_Constant;
-  Cv = Cp - R;
+CIdealGas::CIdealGas(su2double valGamma, su2double r, bool compEntropy) : CFluidModel() {
+  gamma = valGamma;
+  gammaMinusOne = gamma - 1.0;
+  gasConstant = r;
+  cp = gamma / gammaMinusOne * gasConstant;
+  cv = cp - r;
 
-  dTdrho_e = 0.0;
-  dTde_rho = Gamma_Minus_One / Gas_Constant;
+  dTdrhoE = 0.0;
+  dTdeRho = gammaMinusOne / gasConstant;
 
-  ComputeEntropy = CompEntropy;
+  computeEntropy = compEntropy;
 }
 
-void CIdealGas::SetTDState_rhoe(su2double rho, su2double e) {
-  Density = rho;
-  StaticEnergy = e;
-  dPdrho_e = Gamma_Minus_One * StaticEnergy;
-  dPde_rho = Gamma_Minus_One * Density;
-  Pressure = dPde_rho * StaticEnergy;
-  Temperature = dTde_rho * StaticEnergy;
-  SoundSpeed2 = Gamma * Gas_Constant * Temperature;
+void CIdealGas::SetTDStateRhoe(su2double rho, su2double e) {
+  density = rho;
+  staticEnergy = e;
+  dPdrhoE = gammaMinusOne * staticEnergy;
+  dPdeRho = gammaMinusOne * density;
+  pressure = dPdeRho * staticEnergy;
+  temperature = dTdeRho * staticEnergy;
+  soundSpeed2 = gamma * gasConstant * temperature;
 
-  if (ComputeEntropy) Entropy = Cv * log(Temperature) - Gas_Constant * log(Density);
+  if (computeEntropy) entropy = cv * log(temperature) - gasConstant * log(density);
 }
 
-void CIdealGas::SetTDState_PT(su2double P, su2double T) {
-  su2double e = T * Gas_Constant / Gamma_Minus_One;
-  su2double rho = P / (T * Gas_Constant);
-  SetTDState_rhoe(rho, e);
+void CIdealGas::SetTDStatePT(su2double p, su2double t) {
+  su2double e = t * gasConstant / gammaMinusOne;
+  su2double rho = p / (t * gasConstant);
+  SetTDStateRhoe(rho, e);
 }
 
-void CIdealGas::SetTDState_Prho(su2double P, su2double rho) {
-  su2double e = P / (Gamma_Minus_One * rho);
-  SetTDState_rhoe(rho, e);
+void CIdealGas::SetTDStatePrho(su2double p, su2double rho) {
+  su2double e = p / (gammaMinusOne * rho);
+  SetTDStateRhoe(rho, e);
 }
 
-void CIdealGas::SetEnergy_Prho(su2double P, su2double rho) { StaticEnergy = P / (rho * Gamma_Minus_One); }
+void CIdealGas::SetEnergyPrho(su2double p, su2double rho) { staticEnergy = p / (rho * gammaMinusOne); }
 
-void CIdealGas::SetTDState_hs(su2double h, su2double s) {
-  su2double T = h * Gamma_Minus_One / Gas_Constant / Gamma;
-  su2double e = h / Gamma;
-  su2double v = exp(-1 / Gamma_Minus_One * log(T) + s / Gas_Constant);
+void CIdealGas::SetTDStateHs(su2double h, su2double s) {
+  su2double t = h * gammaMinusOne / gasConstant / gamma;
+  su2double e = h / gamma;
+  su2double v = exp(-1 / gammaMinusOne * log(t) + s / gasConstant);
 
-  SetTDState_rhoe(1 / v, e);
+  SetTDStateRhoe(1 / v, e);
 }
 
-void CIdealGas::SetTDState_Ps(su2double P, su2double s) {
-  su2double T = exp(Gamma_Minus_One / Gamma * (s / Gas_Constant + log(P) - log(Gas_Constant)));
-  su2double rho = P / (T * Gas_Constant);
+void CIdealGas::SetTDStatePs(su2double p, su2double s) {
+  su2double t = exp(gammaMinusOne / gamma * (s / gasConstant + log(p) - log(gasConstant)));
+  su2double rho = p / (t * gasConstant);
 
-  SetTDState_Prho(P, rho);
+  SetTDStatePrho(p, rho);
 }
 
-void CIdealGas::SetTDState_rhoT(su2double rho, su2double T) {
-  su2double e = T * Gas_Constant / Gamma_Minus_One;
-  SetTDState_rhoe(rho, e);
+void CIdealGas::SetTDStateRhoT(su2double rho, su2double t) {
+  su2double e = t * gasConstant / gammaMinusOne;
+  SetTDStateRhoe(rho, e);
 }
 
-void CIdealGas::ComputeDerivativeNRBC_Prho(su2double P, su2double rho) {
-  su2double dPdT_rho, dPdrho_T, dPds_rho;
+void CIdealGas::ComputeDerivativeNRBCPrho(su2double p, su2double rho) {
+  su2double dPdTRho, dPdrhoT, dPdsRho;
 
-  SetTDState_Prho(P, rho);
+  SetTDStatePrho(p, rho);
 
-  dPdT_rho = Gas_Constant * rho;
-  dPdrho_T = Gas_Constant * Temperature;
+  dPdTRho = gasConstant * rho;
+  dPdrhoT = gasConstant * temperature;
 
-  dhdrho_P = -dPdrho_e / dPde_rho - P / rho / rho;
-  dhdP_rho = 1.0 / dPde_rho + 1.0 / rho;
-  dPds_rho = rho * rho * (SoundSpeed2 - dPdrho_T) / dPdT_rho;
-  dsdP_rho = 1.0 / dPds_rho;
-  dsdrho_P = -SoundSpeed2 / dPds_rho;
+  dhdrhoP = -dPdrhoE / dPdeRho - p / rho / rho;
+  dhdPRho = 1.0 / dPdeRho + 1.0 / rho;
+  dPdsRho = rho * rho * (soundSpeed2 - dPdrhoT) / dPdTRho;
+  dsdPRho = 1.0 / dPdsRho;
+  dsdrhoP = -soundSpeed2 / dPdsRho;
 }

@@ -41,9 +41,9 @@ class CSU2BinaryMeshReaderBase : public CSU2MeshReaderBase {
   constexpr static int SU2_STRING_SIZE =
       SU2_BINARY_STRING_SIZE; /*!< \brief Size of the strings in the SU2 binary mesh file. */
 
-  FILE* mesh_file;    /*!< \brief File object for the SU2 binary mesh file. */
-  bool swap_bytes;    /*!< \brief Whether or not byte swapping must be used. */
-  int size_conn_type; /*!< \brief Size, in bytes of the connectivity type. */
+  FILE* meshFile;   /*!< \brief File object for the SU2 binary mesh file. */
+  bool swapBytes;   /*!< \brief Whether or not byte swapping must be used. */
+  int sizeConnType; /*!< \brief Size, in bytes of the connectivity type. */
 
   /*!
    * \brief Reads the connectivity type used in the binary file and check if
@@ -101,11 +101,11 @@ class CSU2BinaryMeshReaderBase : public CSU2MeshReaderBase {
   template <typename T>
   void ReadBinaryData(T* data, const size_t nItems) {
     /*--- Read the actual data. ---*/
-    auto ret = fread(data, sizeof(T), nItems, mesh_file);
+    auto ret = fread(data, sizeof(T), nItems, meshFile);
     if (ret != nItems) SU2_MPI::Error(string("Error while reading the file ") + meshFilename, CURRENT_FUNCTION);
 
     /*--- Apply byte swapping, if needed. ---*/
-    if (swap_bytes) SwapBytes((char*)data, sizeof(T), nItems);
+    if (swapBytes) SwapBytes((char*)data, sizeof(T), nItems);
   }
 
  private:
@@ -124,7 +124,7 @@ class CSU2BinaryMeshReaderBase : public CSU2MeshReaderBase {
   /*!
    * \brief Constructor of the CSU2BinaryMeshReaderBase class.
    */
-  CSU2BinaryMeshReaderBase(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CSU2BinaryMeshReaderBase(CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CSU2BinaryMeshReaderBase class.

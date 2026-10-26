@@ -43,9 +43,9 @@ class CMultiGridQueue {
  private:
   using QueueType = CFastFindAndEraseQueue<>;
   vector<QueueType>
-      QueueCV;            /*!< \brief Queue structure to choose the next control volume in the agglomeration process. */
-  vector<short> Priority; /*!< \brief The priority is based on the number of pre-agglomerated neighbors. */
-  vector<char> RightCV;   /*!< \brief In the lowest priority there are some CV that can not be agglomerated, this is the
+      queueCV;            /*!< \brief Queue structure to choose the next control volume in the agglomeration process. */
+  vector<short> priority; /*!< \brief The priority is based on the number of pre-agglomerated neighbors. */
+  vector<char> rightCV;   /*!< \brief In the lowest priority there are some CV that can not be agglomerated, this is the
                              way to identify them. */
   const unsigned long nPoint = 0; /*!< \brief Total number of points. */
 
@@ -113,8 +113,8 @@ class CMultiGridQueue {
    * \return Index of the new control volume.
    */
   inline long NextCV(void) const {
-    if (!QueueCV.empty())
-      return QueueCV.back().front();
+    if (!queueCV.empty())
+      return queueCV.back().front();
     else
       return -1;
   }

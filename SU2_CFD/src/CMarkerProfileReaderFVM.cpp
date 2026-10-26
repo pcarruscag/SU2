@@ -29,38 +29,38 @@
 
 #include "../include/CMarkerProfileReaderFVM.hpp"
 
-CMarkerProfileReaderFVM::CMarkerProfileReaderFVM(CGeometry      *val_geometry,
-                                                 CConfig        *val_config,
-                                                 string         val_filename,
-                                                 unsigned short val_kind_marker,
-                                                 unsigned short val_number_vars,
-                                                 vector<string> val_columnNames,
-                                                 vector<string> val_columnValues) {
+CMarkerProfileReaderFVM::CMarkerProfileReaderFVM(CGeometry      *valGeometry,
+                                                 CConfig        *valConfig,
+                                                 string         valFilename,
+                                                 unsigned short kindMarker,
+                                                 unsigned short numberVars,
+                                                 vector<string> valColumnNames,
+                                                 vector<string> valColumnValues) {
 
   /*--- Store input values and pointers to class data. ---*/
 
   rank = SU2_MPI::GetRank();
   size = SU2_MPI::GetSize();
 
-  this->config    = val_config;
-  this->geometry  = val_geometry;
+  this->config    = valConfig;
+  this->geometry  = valGeometry;
   dimension       = geometry->GetnDim();
 
-  filename     = std::move(val_filename);
-  markerType   = val_kind_marker;
-  numberOfVars = val_number_vars;
-  columnNames  = std::move(val_columnNames);
-  columnValues = std::move(val_columnValues);
+  filename     = std::move(valFilename);
+  markerType   = kindMarker;
+  numberOfVars = numberVars;
+  columnNames  = std::move(valColumnNames);
+  columnValues = std::move(valColumnValues);
 
   /* Attempt to open the specified file. */
-  ifstream profile_file;
-  profile_file.open(filename.data(), ios::in);
+  ifstream profileFile;
+  profileFile.open(filename.data(), ios::in);
 
   /* If the file is not found, then we merge the information necessary
    and write a template marker profile file. Otherwise, we read and
    store the information in the marker profile file. */
 
-  if (profile_file.fail()) {
+  if (profileFile.fail()) {
     MergeProfileMarkers();
     WriteMarkerProfileTemplate();
     SU2_MPI::Barrier(SU2_MPI::GetComm());
@@ -76,22 +76,22 @@ void CMarkerProfileReaderFVM::ReadMarkerProfile() {
 
   /*--- Open the profile file (we have already error checked) ---*/
 
-  ifstream profile_file;
-  profile_file.open(filename.data(), ios::in);
+  ifstream profileFile;
+  profileFile.open(filename.data(), ios::in);
   bool nmarkFound = false;
   unsigned long skip = 0;
 
   /*--- Identify the markers and data set in the profile file ---*/
 
-  string text_line;
+  string textLine;
   /*--- We search the file until we find the keyword NMARK=. Data before NMARK= will be ignored.
         This allows for some information in a header that will be ignored by the profile reader. ---*/
-  while (getline (profile_file, text_line)) {
+  while (getline (profileFile, textLine)) {
     /*--- read NMARK ---*/
-    string::size_type position = text_line.find ("NMARK=",0);
+    string::size_type position = textLine.find ("NMARK=",0);
     if (position != string::npos) {
       nmarkFound = true;
-      text_line.erase (0,6); numberOfProfiles = atoi(text_line.c_str());
+      textLine.erase (0,6); numberOfProfiles = atoi(textLine.c_str());
 
       numberOfRowsInProfile.resize(numberOfProfiles);
       numberOfColumnsInProfile.resize(numberOfProfiles);
@@ -99,26 +99,26 @@ void CMarkerProfileReaderFVM::ReadMarkerProfile() {
       for (unsigned short iMarker = 0 ; iMarker < numberOfProfiles; iMarker++) {
 
         /*--- read MARKER_TAG ---*/
-        getline (profile_file, text_line);
-        text_line.erase (0,11);
+        getline (profileFile, textLine);
+        textLine.erase (0,11);
         for (unsigned short iChar = 0; iChar < 20; iChar++) {
-          position = text_line.find( ' ', 0 );  if (position != string::npos) text_line.erase (position,1);
-          position = text_line.find( '\r', 0 ); if (position != string::npos) text_line.erase (position,1);
-          position = text_line.find( '\n', 0 ); if (position != string::npos) text_line.erase (position,1);
+          position = textLine.find( ' ', 0 );  if (position != string::npos) textLine.erase (position,1);
+          position = textLine.find( '\r', 0 ); if (position != string::npos) textLine.erase (position,1);
+          position = textLine.find( '\n', 0 ); if (position != string::npos) textLine.erase (position,1);
         }
-        profileTags.emplace_back(text_line.c_str());
+        profileTags.emplace_back(textLine.c_str());
 
         /*--- read NROW ---*/
-        getline (profile_file, text_line);
-        text_line.erase (0,5); numberOfRowsInProfile[iMarker] = atoi(text_line.c_str());
+        getline (profileFile, textLine);
+        textLine.erase (0,5); numberOfRowsInProfile[iMarker] = atoi(textLine.c_str());
 
         /*--- read NCOL ---*/
-        getline (profile_file, text_line);
-        text_line.erase (0,5); numberOfColumnsInProfile[iMarker] = atoi(text_line.c_str());
+        getline (profileFile, textLine);
+        textLine.erase (0,5); numberOfColumnsInProfile[iMarker] = atoi(textLine.c_str());
 
         /*--- read the column format description. This line is not required, so if we cannot find it, we just continue  ---*/
-        getline (profile_file, text_line);
-        string::size_type dataheader = text_line.find ("# COORD",0);
+        getline (profileFile, textLine);
+        string::size_type dataheader = textLine.find ("# COORD",0);
         if (dataheader == 0) {
           skip = 0;
         } else {
@@ -128,13 +128,13 @@ void CMarkerProfileReaderFVM::ReadMarkerProfile() {
 
         /*--- Skip the data. This is read in the next loop. ---*/
 
-        for (unsigned long iRow = 0; iRow < (numberOfRowsInProfile[iMarker]-skip); iRow++) getline (profile_file, text_line);
+        for (unsigned long iRow = 0; iRow < (numberOfRowsInProfile[iMarker]-skip); iRow++) getline (profileFile, textLine);
 
       }
     }
   }
 
-  profile_file.close();
+  profileFile.close();
 
   if (!nmarkFound) {
     SU2_MPI::Error("While opening profile file, no \"NMARK=\" specification was found", CURRENT_FUNCTION);
@@ -149,37 +149,37 @@ void CMarkerProfileReaderFVM::ReadMarkerProfile() {
 
   /*--- Read all lines in the profile file and extract data. ---*/
 
-  profile_file.open(filename.data(), ios::in);
+  profileFile.open(filename.data(), ios::in);
 
   int counter = 0;
-  while (getline (profile_file, text_line)) {
+  while (getline (profileFile, textLine)) {
 
-    string::size_type position = text_line.find ("NMARK=",0);
+    string::size_type position = textLine.find ("NMARK=",0);
     if (position != string::npos) {
 
       for (unsigned short iMarker = 0; iMarker < numberOfProfiles; iMarker++) {
 
         /*--- Skip the tag, nRow and nCol lines. ---*/
 
-        getline (profile_file, text_line);
-        getline (profile_file, text_line);
-        getline (profile_file, text_line);
+        getline (profileFile, textLine);
+        getline (profileFile, textLine);
+        getline (profileFile, textLine);
 
         /*--- if skip=0 then we can expect column format description ---*/
-        if (skip == 0) getline (profile_file, text_line);
+        if (skip == 0) getline (profileFile, textLine);
 
         /*--- Now read the data for each row and store. ---*/
 
         for (unsigned long iRow = 0; iRow < numberOfRowsInProfile[iMarker]; iRow++) {
 
-          getline (profile_file, text_line);
+          getline (profileFile, textLine);
 
-          istringstream point_line(text_line);
+          istringstream pointLine(textLine);
 
           /*--- Store the values (starting with node coordinates) --*/
 
           for (unsigned short iVar = 0; iVar < numberOfColumnsInProfile[iMarker]; iVar++)
-            point_line >> profileData[iMarker][iRow*numberOfColumnsInProfile[iMarker] + iVar];
+            pointLine >> profileData[iMarker][iRow*numberOfColumnsInProfile[iMarker] + iVar];
 
           /*--- Increment our local row counter. ---*/
 
@@ -190,7 +190,7 @@ void CMarkerProfileReaderFVM::ReadMarkerProfile() {
     }
   }
 
-  profile_file.close();
+  profileFile.close();
 
 }
 
@@ -203,27 +203,27 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
   int iProcessor, nProcessor = size;
 
   unsigned long iVertex, iMarker;
-  unsigned long Buffer_Send_nPoin[1], *Buffer_Recv_nPoin = nullptr;
-  unsigned long nLocalPoint = 0, MaxLocalPoint = 0;
+  unsigned long bufferSendNPoin[1], *bufferRecvNPoin = nullptr;
+  unsigned long nLocalPoint = 0, maxLocalPoint = 0;
   unsigned long maxProfiles = 0;
   unsigned long index, iChar;
 
-  char str_buf[MAX_STRING_SIZE];
-  char name_buf[MAX_STRING_SIZE];
-  char value_buf[MAX_STRING_SIZE];
+  char strBuf[MAX_STRING_SIZE];
+  char nameBuf[MAX_STRING_SIZE];
+  char valueBuf[MAX_STRING_SIZE];
 
-  vector<string> Marker_Tags;
+  vector<string> markerTags;
 
-  vector<unsigned long> nRowCum_Counter;
+  vector<unsigned long> nRowCumCounter;
 
-  if (rank == MASTER_NODE) Buffer_Recv_nPoin = new unsigned long[nProcessor];
+  if (rank == MASTER_NODE) bufferRecvNPoin = new unsigned long[nProcessor];
 
   /*--- Search all boundaries on the present rank to count the number
    of nodes found on profile markers. ---*/
 
   nLocalPoint = 0; numberOfProfiles = 0;
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == markerType) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) == markerType) {
 
       numberOfProfiles++;
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
@@ -237,53 +237,53 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
       }
     }
   }
-  Buffer_Send_nPoin[0] = nLocalPoint;
+  bufferSendNPoin[0] = nLocalPoint;
 
   /*--- Communicate the total number of nodes on this domain. ---*/
 
-  SU2_MPI::Gather(&Buffer_Send_nPoin, 1, MPI_UNSIGNED_LONG,
-                  Buffer_Recv_nPoin, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&nLocalPoint, &MaxLocalPoint, 1, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Gather(&bufferSendNPoin, 1, MPI_UNSIGNED_LONG,
+                  bufferRecvNPoin, 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nLocalPoint, &maxLocalPoint, 1, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
   SU2_MPI::Reduce(&numberOfProfiles, &maxProfiles, 1, MPI_UNSIGNED_LONG, MPI_SUM, MASTER_NODE,
                   SU2_MPI::GetComm());
 
   /*--- Send and Recv buffers. ---*/
 
-  auto *Buffer_Send_X = new su2double[MaxLocalPoint];
-  su2double *Buffer_Recv_X = nullptr;
+  auto *bufferSendX = new su2double[maxLocalPoint];
+  su2double *bufferRecvX = nullptr;
 
-  auto *Buffer_Send_Y = new su2double[MaxLocalPoint];
-  su2double *Buffer_Recv_Y = nullptr;
+  auto *bufferSendY = new su2double[maxLocalPoint];
+  su2double *bufferRecvY = nullptr;
 
-  su2double *Buffer_Send_Z = nullptr, *Buffer_Recv_Z = nullptr;
-  if (dimension == 3) Buffer_Send_Z = new su2double[MaxLocalPoint];
+  su2double *bufferSendZ = nullptr, *bufferRecvZ = nullptr;
+  if (dimension == 3) bufferSendZ = new su2double[maxLocalPoint];
 
-  char *Buffer_Send_Str = new char[MaxLocalPoint*MAX_STRING_SIZE];
-  char *Buffer_Recv_Str = nullptr;
+  char *bufferSendStr = new char[maxLocalPoint*MAX_STRING_SIZE];
+  char *bufferRecvStr = nullptr;
 
-  char *Buffer_Send_Name = new char[MaxLocalPoint*MAX_STRING_SIZE];
-  char *Buffer_Recv_Name = nullptr;
+  char *bufferSendName = new char[maxLocalPoint*MAX_STRING_SIZE];
+  char *bufferRecvName = nullptr;
 
-  char *Buffer_Send_Value = new char[MaxLocalPoint*MAX_STRING_SIZE];
-  char *Buffer_Recv_Value = nullptr;
+  char *bufferSendValue = new char[maxLocalPoint*MAX_STRING_SIZE];
+  char *bufferRecvValue = nullptr;
 
   /*--- Prepare the receive buffers in the master node only. ---*/
 
   if (rank == MASTER_NODE) {
 
-    Buffer_Recv_X = new su2double[nProcessor*MaxLocalPoint];
-    Buffer_Recv_Y = new su2double[nProcessor*MaxLocalPoint];
-    if (dimension == 3) Buffer_Recv_Z = new su2double[nProcessor*MaxLocalPoint];
+    bufferRecvX = new su2double[nProcessor*maxLocalPoint];
+    bufferRecvY = new su2double[nProcessor*maxLocalPoint];
+    if (dimension == 3) bufferRecvZ = new su2double[nProcessor*maxLocalPoint];
 
-    Buffer_Recv_Str = new char[nProcessor*MaxLocalPoint*MAX_STRING_SIZE];
-    Buffer_Recv_Name = new char[nProcessor*MaxLocalPoint*MAX_STRING_SIZE];
-    Buffer_Recv_Value = new char[nProcessor*MaxLocalPoint*MAX_STRING_SIZE];
+    bufferRecvStr = new char[nProcessor*maxLocalPoint*MAX_STRING_SIZE];
+    bufferRecvName = new char[nProcessor*maxLocalPoint*MAX_STRING_SIZE];
+    bufferRecvValue = new char[nProcessor*maxLocalPoint*MAX_STRING_SIZE];
 
     /*--- Sum total number of nodes to be written and allocate arrays ---*/
 
-    unsigned long nGlobal_InletPoint = 0;
+    unsigned long nGlobalInletPoint = 0;
     for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
-      nGlobal_InletPoint += Buffer_Recv_nPoin[iProcessor];
+      nGlobalInletPoint += bufferRecvNPoin[iProcessor];
     }
 
     profileCoords.resize(maxProfiles);
@@ -301,13 +301,13 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
    all nodes on each partition to the master node. These are then unpacked
    by the master and sorted by marker tag in one large n-dim. array. ---*/
 
-  su2double *Coords_Local; jPoint = 0;
+  su2double *coordsLocal; jPoint = 0;
 
   /*--- Index to the string in columNames and columnValues ---*/
   unsigned short columnIndex=0;
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) == markerType) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) == markerType) {
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -318,35 +318,35 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
 
           /*--- Retrieve local coordinates at this node. ---*/
 
-          Coords_Local = geometry->nodes->GetCoord(iPoint);
+          coordsLocal = geometry->nodes->GetCoord(iPoint);
 
           /*--- Load local coords into the temporary send buffer. ---*/
 
-          Buffer_Send_X[jPoint] = Coords_Local[0];
-          Buffer_Send_Y[jPoint] = Coords_Local[1];
-          if (dimension == 3) Buffer_Send_Z[jPoint] = Coords_Local[2];
+          bufferSendX[jPoint] = coordsLocal[0];
+          bufferSendY[jPoint] = coordsLocal[1];
+          if (dimension == 3) bufferSendZ[jPoint] = coordsLocal[2];
 
           /*--- If US system, the output should be in inches ---*/
 
           if (config->GetSystemMeasurements() == US) {
-            Buffer_Send_X[jPoint] *= 12.0;
-            Buffer_Send_Y[jPoint] *= 12.0;
-            if (dimension == 3) Buffer_Send_Z[jPoint] *= 12.0;
+            bufferSendX[jPoint] *= 12.0;
+            bufferSendY[jPoint] *= 12.0;
+            if (dimension == 3) bufferSendZ[jPoint] *= 12.0;
           }
 
           /*--- Store the marker tag for this particular node. ---*/
 
-          SPRINTF(&Buffer_Send_Str[jPoint*MAX_STRING_SIZE], "%s",
-                  config->GetMarker_All_TagBound(iMarker).c_str());
+          SPRINTF(&bufferSendStr[jPoint*MAX_STRING_SIZE], "%s",
+                  config->GetMarkerAllTagBound(iMarker).c_str());
 
           /*--- Store the column names ---*/
 
-          SPRINTF(&Buffer_Send_Name[jPoint*MAX_STRING_SIZE], "%s",
+          SPRINTF(&bufferSendName[jPoint*MAX_STRING_SIZE], "%s",
                   columnNames[columnIndex].c_str());
 
            /*--- Store the column values ---*/
 
-         SPRINTF(&Buffer_Send_Value[jPoint*MAX_STRING_SIZE], "%s",
+         SPRINTF(&bufferSendValue[jPoint*MAX_STRING_SIZE], "%s",
                   columnValues[columnIndex].c_str());
 
           /*--- Increment jPoint as the counter. We need this because iPoint
@@ -362,21 +362,21 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
 
   /*--- Gather the coordinate data on the master node using MPI. ---*/
 
-  SU2_MPI::Gather(Buffer_Send_X, (int)MaxLocalPoint, MPI_DOUBLE,
-                  Buffer_Recv_X, (int)MaxLocalPoint, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_Y, (int)MaxLocalPoint, MPI_DOUBLE,
-                  Buffer_Recv_Y, (int)MaxLocalPoint, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendX, (int)maxLocalPoint, MPI_DOUBLE,
+                  bufferRecvX, (int)maxLocalPoint, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendY, (int)maxLocalPoint, MPI_DOUBLE,
+                  bufferRecvY, (int)maxLocalPoint, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
   if (dimension == 3) {
-    SU2_MPI::Gather(Buffer_Send_Z, (int)MaxLocalPoint, MPI_DOUBLE,
-                    Buffer_Recv_Z, (int)MaxLocalPoint, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+    SU2_MPI::Gather(bufferSendZ, (int)maxLocalPoint, MPI_DOUBLE,
+                    bufferRecvZ, (int)maxLocalPoint, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
   }
-  SU2_MPI::Gather(Buffer_Send_Str, (int)MaxLocalPoint*MAX_STRING_SIZE, MPI_CHAR,
-                  Buffer_Recv_Str, (int)MaxLocalPoint*MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendStr, (int)maxLocalPoint*MAX_STRING_SIZE, MPI_CHAR,
+                  bufferRecvStr, (int)maxLocalPoint*MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
 
-  SU2_MPI::Gather(Buffer_Send_Name, (int)MaxLocalPoint*MAX_STRING_SIZE, MPI_CHAR,
-                  Buffer_Recv_Name, (int)MaxLocalPoint*MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_Value, (int)MaxLocalPoint*MAX_STRING_SIZE, MPI_CHAR,
-                  Buffer_Recv_Value, (int)MaxLocalPoint*MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendName, (int)maxLocalPoint*MAX_STRING_SIZE, MPI_CHAR,
+                  bufferRecvName, (int)maxLocalPoint*MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendValue, (int)maxLocalPoint*MAX_STRING_SIZE, MPI_CHAR,
+                  bufferRecvValue, (int)maxLocalPoint*MAX_STRING_SIZE, MPI_CHAR, MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- The master node unpacks and sorts this variable by marker tag. ---*/
 
@@ -390,21 +390,21 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
      we have now on the master. ---*/
 
     for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
-      for (iPoint = 0; iPoint < Buffer_Recv_nPoin[iProcessor]; iPoint++) {
-        index = (iProcessor*MaxLocalPoint + iPoint)*MAX_STRING_SIZE;
+      for (iPoint = 0; iPoint < bufferRecvNPoin[iProcessor]; iPoint++) {
+        index = (iProcessor*maxLocalPoint + iPoint)*MAX_STRING_SIZE;
         for (iChar = 0; iChar < MAX_STRING_SIZE; iChar++) {
-          str_buf[iChar] = Buffer_Recv_Str[index + iChar];
-          name_buf[iChar] = Buffer_Recv_Name[index + iChar];
-          value_buf[iChar] = Buffer_Recv_Value[index + iChar];
+          strBuf[iChar] = bufferRecvStr[index + iChar];
+          nameBuf[iChar] = bufferRecvName[index + iChar];
+          valueBuf[iChar] = bufferRecvValue[index + iChar];
         }
 
-        Marker_Tags.push_back(str_buf);
+        markerTags.push_back(strBuf);
 
         /*--- only add if not already in the list ---*/
-        if (std::find(profileTags.begin(), profileTags.end(), str_buf) == profileTags.end()) {
-          profileTags.push_back(str_buf);
-          totalColumnNames.push_back(name_buf);
-          totalColumnValues.push_back(value_buf);
+        if (std::find(profileTags.begin(), profileTags.end(), strBuf) == profileTags.end()) {
+          profileTags.push_back(strBuf);
+          totalColumnNames.push_back(nameBuf);
+          totalColumnValues.push_back(valueBuf);
         }
 
       }
@@ -418,9 +418,9 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
     numberOfRowsInProfile.resize(maxProfiles,0.0);
     jPoint = 0;
     for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
-      for (iPoint = 0; iPoint < Buffer_Recv_nPoin[iProcessor]; iPoint++) {
+      for (iPoint = 0; iPoint < bufferRecvNPoin[iProcessor]; iPoint++) {
         for (iMarker = 0; iMarker < maxProfiles; iMarker++) {
-          if (profileTags[iMarker] == Marker_Tags[jPoint]) {
+          if (profileTags[iMarker] == markerTags[jPoint]) {
 
             numberOfRowsInProfile[iMarker]++;
           }
@@ -433,17 +433,17 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
 
     jPoint = 0; kPoint = 0;
     for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
-      for (iPoint = 0; iPoint < Buffer_Recv_nPoin[iProcessor]; iPoint++) {
+      for (iPoint = 0; iPoint < bufferRecvNPoin[iProcessor]; iPoint++) {
         for (iMarker = 0; iMarker < maxProfiles; iMarker++) {
 
-          if (profileTags[iMarker] == Marker_Tags[kPoint]) {
+          if (profileTags[iMarker] == markerTags[kPoint]) {
 
             /*--- Find our current index for this marker and store coords. ---*/
 
-            profileCoords[iMarker][0].push_back(Buffer_Recv_X[jPoint]);
-            profileCoords[iMarker][1].push_back(Buffer_Recv_Y[jPoint]);
+            profileCoords[iMarker][0].push_back(bufferRecvX[jPoint]);
+            profileCoords[iMarker][1].push_back(bufferRecvY[jPoint]);
             if (dimension == 3)
-              profileCoords[iMarker][2].push_back(Buffer_Recv_Z[jPoint]);
+              profileCoords[iMarker][2].push_back(bufferRecvZ[jPoint]);
 
           }
         }
@@ -457,28 +457,28 @@ void CMarkerProfileReaderFVM::MergeProfileMarkers() {
 
       /*--- Adjust jPoint to index of next proc's data in the buffers. ---*/
 
-      jPoint = (iProcessor+1)*MaxLocalPoint;
+      jPoint = (iProcessor+1)*maxLocalPoint;
 
     }
 
   }
 
   /*--- Immediately release the temporary data buffers. ---*/
-  delete [] Buffer_Send_X;
-  delete [] Buffer_Send_Y;
-  delete [] Buffer_Send_Z;
-  delete [] Buffer_Send_Str;
-  delete [] Buffer_Send_Name;
-  delete [] Buffer_Send_Value;
+  delete [] bufferSendX;
+  delete [] bufferSendY;
+  delete [] bufferSendZ;
+  delete [] bufferSendStr;
+  delete [] bufferSendName;
+  delete [] bufferSendValue;
 
   if (rank == MASTER_NODE) {
-    delete [] Buffer_Recv_X;
-    delete [] Buffer_Recv_Y;
-     delete [] Buffer_Recv_Z;
-    delete [] Buffer_Recv_nPoin;
-    delete [] Buffer_Recv_Str;
-    delete [] Buffer_Recv_Name;
-    delete [] Buffer_Recv_Value;
+    delete [] bufferRecvX;
+    delete [] bufferRecvY;
+     delete [] bufferRecvZ;
+    delete [] bufferRecvNPoin;
+    delete [] bufferRecvStr;
+    delete [] bufferRecvName;
+    delete [] bufferRecvValue;
   }
 }
 
@@ -496,41 +496,41 @@ void CMarkerProfileReaderFVM::WriteMarkerProfileTemplate() {
 
   if (rank == MASTER_NODE) {
 
-    ofstream node_file("example_"+filename);
-    node_file << "NMARK= " << numberOfProfiles << endl;
+    ofstream nodeFile("example_"+filename);
+    nodeFile << "NMARK= " << numberOfProfiles << endl;
 
     for (unsigned long iMarker = 0; iMarker < numberOfProfiles; iMarker++) {
 
         /*--- Access the default data for this marker. ---*/
-        string Marker_Tag = profileTags[iMarker];
+        string markerTag = profileTags[iMarker];
 
         /*--- Header information for this marker. ---*/
 
-        node_file << "MARKER_TAG= " << Marker_Tag              << endl;
-        node_file << "NROW="        << numberOfRowsInProfile[iMarker] << endl;
-        node_file << "NCOL="        << nColumns          << endl;
+        nodeFile << "MARKER_TAG= " << markerTag              << endl;
+        nodeFile << "NROW="        << numberOfRowsInProfile[iMarker] << endl;
+        nodeFile << "NCOL="        << nColumns          << endl;
 
 
         /*--- header line (names of the columns) --- */
-        node_file << totalColumnNames[iMarker] << endl;
+        nodeFile << totalColumnNames[iMarker] << endl;
 
-        node_file << setprecision(15);
-        node_file << std::scientific;
+        nodeFile << setprecision(15);
+        nodeFile << std::scientific;
 
         /*--- Loop over the data structure and write the coords and vars. ---*/
 
         for (unsigned long iPoint = 0; iPoint < numberOfRowsInProfile[iMarker]; iPoint++) {
           for (unsigned short iDim = 0; iDim < dimension; iDim++) {
-            node_file << profileCoords[iMarker][iDim][iPoint] << "\t";
+            nodeFile << profileCoords[iMarker][iDim][iPoint] << "\t";
           }
 
-          node_file << totalColumnValues[iMarker] << endl;
+          nodeFile << totalColumnValues[iMarker] << endl;
 
         }
 
 
     } // iMarker
-    node_file.close();
+    nodeFile.close();
 
     /*--- Print a message to inform the user about the template file. ---*/
 

@@ -30,10 +30,10 @@
 #include "../../../include/geometry/meshreader/CSU2ASCIIMeshReaderFEM.hpp"
 #include "../../../include/fem/fem_standard_element.hpp"
 
-CSU2ASCIIMeshReaderFEM::CSU2ASCIIMeshReaderFEM(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CSU2ASCIIMeshReaderBase(val_config, val_iZone, val_nZone) {
+CSU2ASCIIMeshReaderFEM::CSU2ASCIIMeshReaderFEM(CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CSU2ASCIIMeshReaderBase(valConfig, iZone, nZone) {
   /* Read the basic metadata and perform some basic error checks. */
-  ReadMetadata(true, val_config);
+  ReadMetadata(true, valConfig);
 
   /*--- Read the volume connectivity and distribute it
         linearly over the MPI ranks. ---*/
@@ -48,7 +48,7 @@ CSU2ASCIIMeshReaderFEM::CSU2ASCIIMeshReaderFEM(CConfig* val_config, unsigned sho
   ReadSurfaceElementConnectivity({});
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 }
 
 CSU2ASCIIMeshReaderFEM::~CSU2ASCIIMeshReaderFEM() = default;
@@ -83,13 +83,13 @@ void CSU2ASCIIMeshReaderFEM::ReadPointCoordinates(bool) {
   for (int k = 0; k < dimension; ++k) localPointCoordinates[k].reserve(numberOfLocalPoints);
 
   /*--- Open the mesh file and jump to our zone. ---*/
-  mesh_file.open(meshFilename, ios::in);
+  meshFile.open(meshFilename, ios::in);
   FastForwardToMyZone();
 
   /*--- Find the section containing the coordinates. ---*/
-  string text_line;
-  while (getline(mesh_file, text_line)) {
-    string::size_type position = text_line.find("NPOIN=", 0);
+  string textLine;
+  while (getline(meshFile, textLine)) {
+    string::size_type position = textLine.find("NPOIN=", 0);
     if (position != string::npos) break;
   }
 
@@ -97,23 +97,23 @@ void CSU2ASCIIMeshReaderFEM::ReadPointCoordinates(bool) {
   for (unsigned long i = 0; i < numberOfGlobalPoints; ++i) {
     /*--- Read the line in the grid file. This line must always
           be read, even if the point is not stored on this rank. ---*/
-    getline(mesh_file, text_line);
+    getline(meshFile, textLine);
 
     /*--- Determine whether this point must be stored on this rank. ---*/
     if (binary_search(globalPointIDs.begin(), globalPointIDs.end(), i)) {
       /*--- Read the coordinates from the string and store them
             in localPointCoordinates. ---*/
-      istringstream point_line(text_line);
+      istringstream pointLine(textLine);
       for (unsigned short iDim = 0; iDim < dimension; ++iDim) {
-        passivedouble Coord;
-        point_line >> Coord;
-        localPointCoordinates[iDim].push_back(Coord);
+        passivedouble coord;
+        pointLine >> coord;
+        localPointCoordinates[iDim].push_back(coord);
       }
     }
   }
 
   /*--- Close the mesh file again. ---*/
-  mesh_file.close();
+  meshFile.close();
 }
 
 void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
@@ -121,19 +121,19 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
   CLinearPartitioner elemPartitioner(numberOfGlobalElements, 0);
 
   /*--- Open the mesh file and jump to our zone. ---*/
-  mesh_file.open(meshFilename, ios::in);
+  meshFile.open(meshFilename, ios::in);
   FastForwardToMyZone();
 
   /*--- Find the section containing the interior elements. ---*/
-  string text_line;
-  while (getline(mesh_file, text_line)) {
-    string::size_type position = text_line.find("NELEM=", 0);
+  string textLine;
+  while (getline(meshFile, textLine)) {
+    string::size_type position = textLine.find("NELEM=", 0);
     if (position != string::npos) break;
   }
 
   /*--- Skip the elements, which are read by ranks lower than my rank. ---*/
   const unsigned long firstIndex = elemPartitioner.GetFirstIndexOnRank(rank);
-  for (unsigned long i = 0; i < firstIndex; ++i) getline(mesh_file, text_line);
+  for (unsigned long i = 0; i < firstIndex; ++i) getline(meshFile, textLine);
 
   /*--- Determine the number of local elements. ---*/
   numberOfLocalElements = elemPartitioner.GetSizeOnRank(rank);
@@ -142,13 +142,13 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
   for (unsigned long i = 0; i < numberOfLocalElements; ++i) {
     /*--- Read the line for this element and couple it to an istringstream
           to enable the actual reading of the data. ---*/
-    getline(mesh_file, text_line);
-    istringstream elem_line(text_line);
+    getline(meshFile, textLine);
+    istringstream elemLine(textLine);
 
     /*--- Read the value that defines the element type and the polynomial degree
           of the geometry and the solution. Extract this info as well. ---*/
     unsigned long typeRead;
-    elem_line >> typeRead;
+    elemLine >> typeRead;
     unsigned long typeReadErrorMessage = typeRead;
 
     unsigned short nPolySol, nPolyGrid;
@@ -161,10 +161,10 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
       nPolySol = nPolyGrid;
     }
 
-    unsigned short VTK_Type = typeRead % 100;
+    unsigned short vtkType = typeRead % 100;
 
     /*--- Determine the number of grid DOFs for this element. ---*/
-    unsigned short nDOFsGrid = CFEMStandardElementBase::GetNDOFsStatic(VTK_Type, nPolyGrid);
+    unsigned short nDOFsGrid = CFEMStandardElementBase::GetNDOFsStatic(vtkType, nPolyGrid);
     if (nDOFsGrid == 0) {
       ostringstream message;
       message << "Unknown FEM element type, " << typeReadErrorMessage << ", encountered.";
@@ -172,7 +172,7 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
     }
 
     /*--- Store the data just created in localVolumeElementConnectivity. ---*/
-    localVolumeElementConnectivity.push_back(VTK_Type);
+    localVolumeElementConnectivity.push_back(vtkType);
     localVolumeElementConnectivity.push_back(nPolyGrid);
     localVolumeElementConnectivity.push_back(nPolySol);
     localVolumeElementConnectivity.push_back(nDOFsGrid);
@@ -182,11 +182,11 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
           connectivity of linear elements is swapped. ---*/
     const unsigned long ind = localVolumeElementConnectivity.size();
 
-    /*--- Read the connectivity from elem_line and store it in
+    /*--- Read the connectivity from elemLine and store it in
           localVolumeElementConnectivity. ---*/
     for (unsigned short j = 0; j < nDOFsGrid; ++j) {
       unsigned long nodeID;
-      elem_line >> nodeID;
+      elemLine >> nodeID;
       localVolumeElementConnectivity.push_back(nodeID);
     }
 
@@ -195,7 +195,7 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
           SU2 format is maintained for linear elements, but for the FEM solver
           the nodes of the elements are stored row-wise. ---*/
     if (nPolyGrid == 1) {
-      switch (VTK_Type) {
+      switch (vtkType) {
         case QUADRILATERAL:
           swap(localVolumeElementConnectivity[ind + 2], localVolumeElementConnectivity[ind + 3]);
           break;
@@ -213,7 +213,7 @@ void CSU2ASCIIMeshReaderFEM::ReadVolumeElementConnectivity(bool) {
   }
 
   /*--- Close the mesh file again. ---*/
-  mesh_file.close();
+  meshFile.close();
 }
 
 void CSU2ASCIIMeshReaderFEM::ReadSurfaceElementConnectivity(bool) {
@@ -229,61 +229,61 @@ void CSU2ASCIIMeshReaderFEM::ReadSurfaceElementConnectivity(bool) {
   numberOfLocalSurfaceElements.resize(numberOfMarkers, 0);
 
   /*--- Open the mesh file and jump to our zone. ---*/
-  mesh_file.open(meshFilename, ios::in);
+  meshFile.open(meshFilename, ios::in);
   FastForwardToMyZone();
 
   /*--- Find the section containing the markers. ---*/
-  string text_line;
-  while (getline(mesh_file, text_line)) {
-    string::size_type position = text_line.find("NMARK=", 0);
+  string textLine;
+  while (getline(meshFile, textLine)) {
+    string::size_type position = textLine.find("NMARK=", 0);
     if (position != string::npos) break;
   }
 
   /*--- Loop over the number of boundary markers. ---*/
   for (unsigned long iMarker = 0; iMarker < numberOfMarkers; ++iMarker) {
     /*--- Find the section containing the marker name. ---*/
-    while (getline(mesh_file, text_line)) {
-      string::size_type position = text_line.find("MARKER_TAG=", 0);
+    while (getline(meshFile, textLine)) {
+      string::size_type position = textLine.find("MARKER_TAG=", 0);
       if (position != string::npos) break;
     }
 
     /*--- Extract the marker name. Remove spaces returns and tabs
           and store the name in markerNames. ---*/
-    text_line.erase(0, 11);
+    textLine.erase(0, 11);
 
     for (unsigned short iChar = 0; iChar < 20; iChar++) {
-      auto position = text_line.find(" ", 0);
-      if (position != string::npos) text_line.erase(position, 1);
-      position = text_line.find("\r", 0);
-      if (position != string::npos) text_line.erase(position, 1);
-      position = text_line.find("\n", 0);
-      if (position != string::npos) text_line.erase(position, 1);
+      auto position = textLine.find(" ", 0);
+      if (position != string::npos) textLine.erase(position, 1);
+      position = textLine.find("\r", 0);
+      if (position != string::npos) textLine.erase(position, 1);
+      position = textLine.find("\n", 0);
+      if (position != string::npos) textLine.erase(position, 1);
     }
-    markerNames[iMarker] = text_line.c_str();
+    markerNames[iMarker] = textLine.c_str();
 
     /*--- Find the section containing the number of surface elements
           for this marker and determine this number. ---*/
-    while (getline(mesh_file, text_line)) {
-      auto position = text_line.find("MARKER_ELEMS=", 0);
+    while (getline(meshFile, textLine)) {
+      auto position = textLine.find("MARKER_ELEMS=", 0);
       if (position != string::npos) break;
     }
 
-    text_line.erase(0, 13);
-    unsigned long nElem_Bound = atoi(text_line.c_str());
+    textLine.erase(0, 13);
+    unsigned long nElemBound = atoi(textLine.c_str());
 
     /*--- Loop over the surface elements for this marker. ---*/
-    for (unsigned long i = 0; i < nElem_Bound; ++i) {
+    for (unsigned long i = 0; i < nElemBound; ++i) {
       /*--- Read the line for this element and couple it to an istringstream
             to enable the actual reading of the data. ---*/
-      getline(mesh_file, text_line);
-      istringstream bound_line(text_line);
+      getline(meshFile, textLine);
+      istringstream boundLine(textLine);
 
       /*--- Determine the element type and polynomial degree. ---*/
       unsigned long typeRead;
-      bound_line >> typeRead;
+      boundLine >> typeRead;
 
       const unsigned short nPolyGrid = typeRead / 100 + 1;
-      const unsigned short VTK_Type = typeRead % 100;
+      const unsigned short vtkType = typeRead % 100;
 
       /*--- Make a distinction between the possible element surface types and
             determine the corner points in local numbering of the element. ---*/
@@ -294,7 +294,7 @@ void CSU2ASCIIMeshReaderFEM::ReadSurfaceElementConnectivity(bool) {
       thisFace.cornerPoints[0] = 0;
       thisFace.cornerPoints[1] = nPolyGrid;
 
-      switch (VTK_Type) {
+      switch (vtkType) {
         case LINE:
           nDOFsGrid = nDOFEdgeGrid;
           thisFace.nCornerPoints = 2;
@@ -321,13 +321,13 @@ void CSU2ASCIIMeshReaderFEM::ReadSurfaceElementConnectivity(bool) {
 
       /*--- Read the connectivity information. ---*/
       vector<unsigned long> connFace(nDOFsGrid);
-      for (unsigned short j = 0; j < nDOFsGrid; ++j) bound_line >> connFace[j];
+      for (unsigned short j = 0; j < nDOFsGrid; ++j) boundLine >> connFace[j];
 
       /*--- If a linear quadrilateral is used, the node numbering must be adapted.
             The reason is that compatability with the original SU2 format is
             maintained for linear elements, but for the FEM solver the nodes
             of the elements are stored row-wise. ---*/
-      if ((nPolyGrid == 1) && (VTK_Type == QUADRILATERAL)) swap(connFace[2], connFace[3]);
+      if ((nPolyGrid == 1) && (vtkType == QUADRILATERAL)) swap(connFace[2], connFace[3]);
 
       /*--- Convert the local numbering of thisFace to global numbering
             and create a unique numbering of corner points. ---*/
@@ -344,7 +344,7 @@ void CSU2ASCIIMeshReaderFEM::ReadSurfaceElementConnectivity(bool) {
                 the meta data in surfaceElementConnectivity. ---*/
           ++numberOfLocalSurfaceElements[iMarker];
 
-          surfaceElementConnectivity[iMarker].push_back(VTK_Type);
+          surfaceElementConnectivity[iMarker].push_back(vtkType);
           surfaceElementConnectivity[iMarker].push_back(nPolyGrid);
           surfaceElementConnectivity[iMarker].push_back(nDOFsGrid);
           surfaceElementConnectivity[iMarker].push_back(i);             // Global surface elem ID.
@@ -359,5 +359,5 @@ void CSU2ASCIIMeshReaderFEM::ReadSurfaceElementConnectivity(bool) {
   }
 
   /*--- Close the mesh file again. ---*/
-  mesh_file.close();
+  meshFile.close();
 }

@@ -35,10 +35,10 @@
 class CMeshElement {
 protected:
 
-  su2double Ref_Volume;       /*!< \brief Store the reference coordinates of the mesh. */
-  su2double Curr_Volume;      /*!< \brief Store the current coordinates of the mesh. */
+  su2double refVolume;       /*!< \brief Store the reference coordinates of the mesh. */
+  su2double currVolume;      /*!< \brief Store the current coordinates of the mesh. */
 
-  su2double WallDistance;     /*!< \brief Store the distance of the center of the element to the wall. */
+  su2double wallDistance;     /*!< \brief Store the distance of the center of the element to the wall. */
 
 public:
 
@@ -59,36 +59,36 @@ public:
    * \brief Get the value of the element volume with undeformed coordinates.
    * \return Value of the element volume with reference coordinates.
    */
-  inline su2double GetRef_Volume(void) const { return Ref_Volume; }
+  inline su2double GetRefVolume(void) const { return refVolume; }
 
   /*!
    * \brief Set the value of the element volume with undeformed coordinates.
-   * \param[in] val_volume - Value of the reference volume.
+   * \param[in] volume - Value of the reference volume.
    */
-  inline void SetRef_Volume(su2double val_volume) { Ref_Volume = val_volume; }
+  inline void SetRefVolume(su2double volume) { refVolume = volume; }
 
   /*!
    * \brief Get the value of the element volume with deformed coordinates.
    * \return Value of the element volume with deformed coordinates.
    */
-  inline su2double GetCurr_Volume(void) const { return Curr_Volume; }
+  inline su2double GetCurrVolume(void) const { return currVolume; }
 
   /*!
    * \brief Set the value of the element distance to the nearest wall with deformed coordinates.
-   * \param[in] val_volume - Value of the element distance to the nearest wall.
+   * \param[in] volume - Value of the element distance to the nearest wall.
    */
-  inline void SetCurr_Volume(su2double val_volume) { Curr_Volume = val_volume; }
+  inline void SetCurrVolume(su2double volume) { currVolume = volume; }
 
   /*!
    * \brief Get the value of the element distance to the nearest wall with undeformed coordinates.
    * \return Value of the element distance to the nearest wall with reference coordinates.
    */
-  inline su2double GetWallDistance(void) const { return WallDistance; }
+  inline su2double GetWallDistance(void) const { return wallDistance; }
 
   /*!
    * \brief Set the value of the element distance to the nearest wall with undeformed coordinates.
-   * \param[in] val_volume - Value of the element distance to the nearest wall.
+   * \param[in] volume - Value of the element distance to the nearest wall.
    */
-  inline void SetWallDistance(su2double val_volume) { WallDistance = val_volume; }
+  inline void SetWallDistance(su2double volume) { wallDistance = volume; }
 
 };

@@ -36,39 +36,39 @@
  * \ingroup ViscDiscr
  * \author F. Palacios
  */
-class CAvgGrad_AdjFlow : public CNumerics {
+class CAvgGradAdjFlow : public CNumerics {
 private:
-  su2double *Velocity_i;  /*!< \brief Auxiliary vector for storing the velocity of point i. */
-  su2double *Velocity_j;  /*!< \brief Auxiliary vector for storing the velocity of point j. */
-  su2double *Mean_Velocity;
-  su2double *Mean_GradPsiE;  /*!< \brief Counter for dimensions of the problem. */
-  su2double **Mean_GradPhi;  /*!< \brief Counter for dimensions of the problem. */
-  su2double *Edge_Vector;    /*!< \brief Vector going from node i to node j. */
+  su2double *velocityI;  /*!< \brief Auxiliary vector for storing the velocity of point i. */
+  su2double *velocityJ;  /*!< \brief Auxiliary vector for storing the velocity of point j. */
+  su2double *meanVelocity;
+  su2double *meanGradPsiE;  /*!< \brief Counter for dimensions of the problem. */
+  su2double **meanGradPhi;  /*!< \brief Counter for dimensions of the problem. */
+  su2double *edgeVector;    /*!< \brief Vector going from node i to node j. */
   bool implicit;             /*!< \brief Implicit calculus. */
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGrad_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CAvgGradAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGrad_AdjFlow(void) override;
+  ~CAvgGradAdjFlow(void) override;
 
   /*!
    * \brief Residual computation.
-   * \param[out] val_residual_i - Pointer to the total residual at point i.
-   * \param[out] val_residual_j - Pointer to the total residual at point j.
+   * \param[out] residualI - Pointer to the total residual at point i.
+   * \param[out] residualJ - Pointer to the total residual at point j.
    */
-  void ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                       su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                       su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) override;
+  void ComputeResidual(su2double *residualI, su2double *residualJ,
+                       su2double **jacobianIi, su2double **jacobianIj,
+                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
 };
 
 /*!
@@ -77,46 +77,46 @@ public:
  * \ingroup ViscDiscr
  * \author A. Bueno.
  */
-class CAvgGradCorrected_AdjFlow : public CNumerics {
+class CAvgGradCorrectedAdjFlow : public CNumerics {
 private:
-  su2double *Velocity_i;  /*!< \brief Auxiliary vector for storing the velocity of point i. */
-  su2double *Velocity_j;  /*!< \brief Auxiliary vector for storing the velocity of point j. */
-  su2double *Mean_Velocity;
-  su2double **Mean_GradPsiVar;           /*!< \brief Counter for dimensions of the problem. */
-  su2double *Edge_Vector;                /*!< \brief Vector going from node i to node j. */
-  su2double *Proj_Mean_GradPsiVar_Edge;  /*!< \brief Projection of Mean_GradPsiVar onto Edge_Vector. */
-  su2double *Mean_GradPsiE;              /*!< \brief Counter for dimensions of the problem. */
-  su2double **Mean_GradPhi;              /*!< \brief Counter for dimensions of the problem. */
+  su2double *velocityI;  /*!< \brief Auxiliary vector for storing the velocity of point i. */
+  su2double *velocityJ;  /*!< \brief Auxiliary vector for storing the velocity of point j. */
+  su2double *meanVelocity;
+  su2double **meanGradPsiVar;           /*!< \brief Counter for dimensions of the problem. */
+  su2double *edgeVector;                /*!< \brief Vector going from node i to node j. */
+  su2double *projMeanGradPsiVarEdge;  /*!< \brief Projection of Mean_GradPsiVar onto Edge_Vector. */
+  su2double *meanGradPsiE;              /*!< \brief Counter for dimensions of the problem. */
+  su2double **meanGradPhi;              /*!< \brief Counter for dimensions of the problem. */
   bool implicit;                         /*!< \brief Boolean controlling Jacobian calculations. */
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrected_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CAvgGradCorrectedAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGradCorrected_AdjFlow(void) override;
+  ~CAvgGradCorrectedAdjFlow(void) override;
 
   /*!
    * \brief Compute the adjoint flow viscous residual in a non-conservative way using an average of gradients and derivative correction.
-   * \param[out] val_residual_i - Pointer to the viscous residual at point i.
-   * \param[out] val_residual_j - Pointer to the viscous residual at point j.
-   * \param[out] val_Jacobian_ii - Jacobian of the numerical method at node i (implicit computation) from node i.
-   * \param[out] val_Jacobian_ij - Jacobian of the numerical method at node i (implicit computation) from node j.
-   * \param[out] val_Jacobian_ji - Jacobian of the numerical method at node j (implicit computation) from node i.
-   * \param[out] val_Jacobian_jj - Jacobian of the numerical method at node j (implicit computation) from node j.
+   * \param[out] residualI - Pointer to the viscous residual at point i.
+   * \param[out] residualJ - Pointer to the viscous residual at point j.
+   * \param[out] jacobianIi - Jacobian of the numerical method at node i (implicit computation) from node i.
+   * \param[out] jacobianIj - Jacobian of the numerical method at node i (implicit computation) from node j.
+   * \param[out] jacobianJi - Jacobian of the numerical method at node j (implicit computation) from node i.
+   * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                       su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                       su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) override;
+  void ComputeResidual(su2double *residualI, su2double *residualJ,
+                       su2double **jacobianIi, su2double **jacobianIj,
+                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
 };
 
 /*!
@@ -125,50 +125,50 @@ public:
  * \ingroup ViscDiscr
  * \author F. Palacios
  */
-class CAvgGrad_AdjTurb : public CNumerics {
+class CAvgGradAdjTurb : public CNumerics {
 private:
-  su2double **Mean_GradTurbPsi;
-  su2double *Proj_Mean_GradTurbPsi_Kappa, *Proj_Mean_GradTurbPsi_Edge, *Proj_Mean_GradTurbPsi_Corrected;
-  su2double *Edge_Vector;
+  su2double **meanGradTurbPsi;
+  su2double *projMeanGradTurbPsiKappa, *projMeanGradTurbPsiEdge, *projMeanGradTurbPsiCorrected;
+  su2double *edgeVector;
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGrad_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CAvgGradAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGrad_AdjTurb(void) override;
+  ~CAvgGradAdjTurb(void) override;
 
   /*!
    * \brief Compute the adjoint turbulent residual using average of gradients and a derivative correction.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
 
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
 
   /*!
    * \overload
-   * \param[out] val_residual_i - Pointer to the total residual at point i.
-   * \param[out] val_residual_j - Pointer to the total viscosity residual at point j.
-   * \param[out] val_Jacobian_ii - Jacobian of the numerical method at node i (implicit computation) from node i.
-   * \param[out] val_Jacobian_ij - Jacobian of the numerical method at node i (implicit computation) from node j.
-   * \param[out] val_Jacobian_ji - Jacobian of the numerical method at node j (implicit computation) from node i.
-   * \param[out] val_Jacobian_jj - Jacobian of the numerical method at node j (implicit computation) from node j.
+   * \param[out] residualI - Pointer to the total residual at point i.
+   * \param[out] residualJ - Pointer to the total viscosity residual at point j.
+   * \param[out] jacobianIi - Jacobian of the numerical method at node i (implicit computation) from node i.
+   * \param[out] jacobianIj - Jacobian of the numerical method at node i (implicit computation) from node j.
+   * \param[out] jacobianJi - Jacobian of the numerical method at node j (implicit computation) from node i.
+   * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                       su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                       su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) override;
+  void ComputeResidual(su2double *residualI, su2double *residualJ,
+                       su2double **jacobianIi, su2double **jacobianIj,
+                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
 };
 
 /*!
@@ -177,48 +177,48 @@ public:
  * \ingroup ViscDiscr
  * \author A. Bueno.
  */
-class CAvgGradCorrected_AdjTurb : public CNumerics {
+class CAvgGradCorrectedAdjTurb : public CNumerics {
 private:
-  su2double **Mean_GradTurbPsi;
-  su2double *Proj_Mean_GradTurbPsi_Kappa, *Proj_Mean_GradTurbPsi_Edge, *Proj_Mean_GradTurbPsi_Corrected;
-  su2double *Edge_Vector;
+  su2double **meanGradTurbPsi;
+  su2double *projMeanGradTurbPsiKappa, *projMeanGradTurbPsiEdge, *projMeanGradTurbPsiCorrected;
+  su2double *edgeVector;
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrected_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CAvgGradCorrectedAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CAvgGradCorrected_AdjTurb(void) override;
+  ~CAvgGradCorrectedAdjTurb(void) override;
 
   /*!
    * \brief Compute the adjoint turbulent residual using average of gradients and a derivative correction.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
 
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
 
   /*!
    * \overload
-   * \param[out] val_residual_i - Pointer to the total residual at point i.
-   * \param[out] val_residual_j - Pointer to the total viscosity residual at point j.
-   * \param[out] val_Jacobian_ii - Jacobian of the numerical method at node i (implicit computation) from node i.
-   * \param[out] val_Jacobian_ij - Jacobian of the numerical method at node i (implicit computation) from node j.
-   * \param[out] val_Jacobian_ji - Jacobian of the numerical method at node j (implicit computation) from node i.
-   * \param[out] val_Jacobian_jj - Jacobian of the numerical method at node j (implicit computation) from node j.
+   * \param[out] residualI - Pointer to the total residual at point i.
+   * \param[out] residualJ - Pointer to the total viscosity residual at point j.
+   * \param[out] jacobianIi - Jacobian of the numerical method at node i (implicit computation) from node i.
+   * \param[out] jacobianIj - Jacobian of the numerical method at node i (implicit computation) from node j.
+   * \param[out] jacobianJi - Jacobian of the numerical method at node j (implicit computation) from node i.
+   * \param[out] jacobianJj - Jacobian of the numerical method at node j (implicit computation) from node j.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                       su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                       su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) override;
+  void ComputeResidual(su2double *residualI, su2double *residualJ,
+                       su2double **jacobianIi, su2double **jacobianIj,
+                       su2double **jacobianJi, su2double **jacobianJj, CConfig *config) override;
 };

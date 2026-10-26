@@ -28,27 +28,26 @@
 #include "../../../include/geometry/primal_grid/CHexahedron.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CHexahedronConnectivity::nNodesFace[6];
-constexpr unsigned short CHexahedronConnectivity::Faces[6][4];
-constexpr unsigned short CHexahedronConnectivity::nNeighbor_Nodes[8];
-constexpr unsigned short CHexahedronConnectivity::Neighbor_Nodes[8][3];
+constexpr unsigned short CHexahedronConnectivity::N_NODES_FACE[6];
+constexpr unsigned short CHexahedronConnectivity::FACES[6][4];
+constexpr unsigned short CHexahedronConnectivity::N_NEIGHBOR_NODES[8];
+constexpr unsigned short CHexahedronConnectivity::NEIGHBOR_NODES[8][3];
 
-CHexahedron::CHexahedron(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2,
-                         unsigned long val_point_3, unsigned long val_point_4, unsigned long val_point_5,
-                         unsigned long val_point_6, unsigned long val_point_7)
+CHexahedron::CHexahedron(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3,
+                         unsigned long point4, unsigned long point5, unsigned long point6, unsigned long point7)
     : CPrimalGridWithConnectivity<CHexahedronConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
-  Nodes[2] = val_point_2;
-  Nodes[3] = val_point_3;
-  Nodes[4] = val_point_4;
-  Nodes[5] = val_point_5;
-  Nodes[6] = val_point_6;
-  Nodes[7] = val_point_7;
+  nodes[0] = point0;
+  nodes[1] = point1;
+  nodes[2] = point2;
+  nodes[3] = point3;
+  nodes[4] = point4;
+  nodes[5] = point5;
+  nodes[6] = point6;
+  nodes[7] = point7;
 }
 
-void CHexahedron::Change_Orientation() {
-  std::swap(Nodes[1], Nodes[3]);
-  std::swap(Nodes[5], Nodes[7]);
+void CHexahedron::ChangeOrientation() {
+  std::swap(nodes[1], nodes[3]);
+  std::swap(nodes[5], nodes[7]);
 }

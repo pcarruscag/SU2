@@ -36,13 +36,13 @@ CAdjFlowCompOutput::CAdjFlowCompOutput(CConfig *config, unsigned short nDim) : C
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0) {
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     requestedHistoryFields.emplace_back("SENSITIVITY");
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
 
   if (nRequestedScreenFields == 0) {
-    if (config->GetTime_Domain()) requestedScreenFields.emplace_back("TIME_ITER");
+    if (config->GetTimeDomain()) requestedScreenFields.emplace_back("TIME_ITER");
     if (multiZone) requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     requestedScreenFields.emplace_back("RMS_ADJ_DENSITY");
@@ -70,19 +70,19 @@ CAdjFlowCompOutput::CAdjFlowCompOutput(CConfig *config, unsigned short nDim) : C
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetAdj_FileName();
+  volumeFilename = config->GetAdjFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfAdjCoeff_FileName();
+  surfaceFilename = config->GetSurfAdjCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_AdjFileName();
+  restartFilename = config->GetRestartAdjFileName();
 
   /*--- Add the obj. function extension --- */
 
-  restartFilename = config->GetObjFunc_Extension(restartFilename);
+  restartFilename = config->GetObjFuncExtension(restartFilename);
 
   /*--- Set the default convergence field --- */
 
@@ -109,7 +109,7 @@ void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig *config) {
   AddHistoryOutput("RMS_ADJ_ENERGY",     "rms[A_E]",    ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
 
 
-  AddHistoryOutputFields_AdjScalarRMS_RES(config);
+  AddHistoryOutputFieldsAdjScalarRMSRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: MAX_RES, DESCRIPTION: The maximum residuals of the SOLUTION variables.
@@ -126,7 +126,7 @@ void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig *config) {
   /// DESCRIPTION: Maximum residual of the adjoint energy.
   AddHistoryOutput("MAX_ADJ_ENERGY",     "max[A_E]",    ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
 
-  AddHistoryOutputFields_AdjScalarMAX_RES(config);
+  AddHistoryOutputFieldsAdjScalarMAXRES(config);
   /// END_GROUP
 
 
@@ -144,7 +144,7 @@ void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig *config) {
   /// DESCRIPTION: BGS residual of the adjoint energy.
   AddHistoryOutput("BGS_ADJ_ENERGY",     "bgs[A_E]",    ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the adjoint energy.", HistoryFieldType::RESIDUAL);
 
-  AddHistoryOutputFields_AdjScalarBGS_RES(config);
+  AddHistoryOutputFieldsAdjScalarBGSRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: SENSITIVITY, DESCRIPTION: Sensitivities of different geometrical or boundary values.
@@ -165,7 +165,7 @@ void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig *config) {
 
   AddHistoryOutputFieldsAdjScalarLinsol(config);
 
-  if (config->GetDeform_Mesh()) {
+  if (config->GetDeformMesh()) {
     AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM", "Linear solver iterations for the mesh deformation");
     AddHistoryOutput("DEFORM_RESIDUAL", "DeformRes", ScreenOutputFormat::FIXED, "DEFORM", "Residual of the linear solver for the mesh deformation");
   }
@@ -174,53 +174,53 @@ void CAdjFlowCompOutput::SetHistoryOutputFields(CConfig *config) {
 
 void CAdjFlowCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
 
-  CSolver* adjflow_solver = solver[ADJFLOW_SOL];
-  CSolver* mesh_solver = solver[MESH_SOL];
+  CSolver* adjflowSolver = solver[ADJFLOW_SOL];
+  CSolver* meshSolver = solver[MESH_SOL];
 
-  SetHistoryOutputValue("RMS_ADJ_DENSITY", log10(adjflow_solver->GetRes_RMS(0)));
-  SetHistoryOutputValue("RMS_ADJ_MOMENTUM-X", log10(adjflow_solver->GetRes_RMS(1)));
-  SetHistoryOutputValue("RMS_ADJ_MOMENTUM-Y", log10(adjflow_solver->GetRes_RMS(2)));
+  SetHistoryOutputValue("RMS_ADJ_DENSITY", log10(adjflowSolver->GetResRMS(0)));
+  SetHistoryOutputValue("RMS_ADJ_MOMENTUM-X", log10(adjflowSolver->GetResRMS(1)));
+  SetHistoryOutputValue("RMS_ADJ_MOMENTUM-Y", log10(adjflowSolver->GetResRMS(2)));
   if (geometry->GetnDim() == 3) {
-    SetHistoryOutputValue("RMS_ADJ_MOMENTUM-Z", log10(adjflow_solver->GetRes_RMS(3)));
-    SetHistoryOutputValue("RMS_ADJ_ENERGY", log10(adjflow_solver->GetRes_RMS(4)));
+    SetHistoryOutputValue("RMS_ADJ_MOMENTUM-Z", log10(adjflowSolver->GetResRMS(3)));
+    SetHistoryOutputValue("RMS_ADJ_ENERGY", log10(adjflowSolver->GetResRMS(4)));
   } else {
-    SetHistoryOutputValue("RMS_ADJ_ENERGY", log10(adjflow_solver->GetRes_RMS(3)));
+    SetHistoryOutputValue("RMS_ADJ_ENERGY", log10(adjflowSolver->GetResRMS(3)));
   }
 
-  SetHistoryOutputValue("MAX_ADJ_DENSITY", log10(adjflow_solver->GetRes_Max(0)));
-  SetHistoryOutputValue("MAX_ADJ_MOMENTUM-X", log10(adjflow_solver->GetRes_Max(1)));
-  SetHistoryOutputValue("MAX_ADJ_MOMENTUM-Y", log10(adjflow_solver->GetRes_Max(2)));
+  SetHistoryOutputValue("MAX_ADJ_DENSITY", log10(adjflowSolver->GetResMax(0)));
+  SetHistoryOutputValue("MAX_ADJ_MOMENTUM-X", log10(adjflowSolver->GetResMax(1)));
+  SetHistoryOutputValue("MAX_ADJ_MOMENTUM-Y", log10(adjflowSolver->GetResMax(2)));
   if (geometry->GetnDim() == 3) {
-    SetHistoryOutputValue("MAX_ADJ_MOMENTUM-Z", log10(adjflow_solver->GetRes_Max(3)));
-    SetHistoryOutputValue("MAX_ADJ_ENERGY", log10(adjflow_solver->GetRes_Max(4)));
+    SetHistoryOutputValue("MAX_ADJ_MOMENTUM-Z", log10(adjflowSolver->GetResMax(3)));
+    SetHistoryOutputValue("MAX_ADJ_ENERGY", log10(adjflowSolver->GetResMax(4)));
   } else {
-    SetHistoryOutputValue("MAX_ADJ_ENERGY", log10(adjflow_solver->GetRes_Max(3)));
+    SetHistoryOutputValue("MAX_ADJ_ENERGY", log10(adjflowSolver->GetResMax(3)));
   }
 
   if (multiZone) {
-    SetHistoryOutputValue("BGS_ADJ_DENSITY", log10(adjflow_solver->GetRes_BGS(0)));
-    SetHistoryOutputValue("BGS_ADJ_MOMENTUM-X", log10(adjflow_solver->GetRes_BGS(1)));
-    SetHistoryOutputValue("BGS_ADJ_MOMENTUM-Y", log10(adjflow_solver->GetRes_BGS(2)));
+    SetHistoryOutputValue("BGS_ADJ_DENSITY", log10(adjflowSolver->GetResBGS(0)));
+    SetHistoryOutputValue("BGS_ADJ_MOMENTUM-X", log10(adjflowSolver->GetResBGS(1)));
+    SetHistoryOutputValue("BGS_ADJ_MOMENTUM-Y", log10(adjflowSolver->GetResBGS(2)));
     if (geometry->GetnDim() == 3) {
-      SetHistoryOutputValue("BGS_ADJ_MOMENTUM-Z", log10(adjflow_solver->GetRes_BGS(3)));
-      SetHistoryOutputValue("BGS_ADJ_ENERGY", log10(adjflow_solver->GetRes_BGS(4)));
+      SetHistoryOutputValue("BGS_ADJ_MOMENTUM-Z", log10(adjflowSolver->GetResBGS(3)));
+      SetHistoryOutputValue("BGS_ADJ_ENERGY", log10(adjflowSolver->GetResBGS(4)));
     } else {
-      SetHistoryOutputValue("BGS_ADJ_ENERGY", log10(adjflow_solver->GetRes_BGS(3)));
+      SetHistoryOutputValue("BGS_ADJ_ENERGY", log10(adjflowSolver->GetResBGS(3)));
     }
   }
 
-  SetHistoryOutputValue("SENS_GEO", adjflow_solver->GetTotal_Sens_Geo());
-  SetHistoryOutputValue("SENS_AOA", adjflow_solver->GetTotal_Sens_AoA() * PI_NUMBER / 180.0);
-  SetHistoryOutputValue("SENS_MACH", adjflow_solver->GetTotal_Sens_Mach());
-  SetHistoryOutputValue("SENS_PRESS", adjflow_solver->GetTotal_Sens_Press());
-  SetHistoryOutputValue("SENS_TEMP", adjflow_solver->GetTotal_Sens_Temp());
+  SetHistoryOutputValue("SENS_GEO", adjflowSolver->GetTotalSensGeo());
+  SetHistoryOutputValue("SENS_AOA", adjflowSolver->GetTotalSensAoA() * PI_NUMBER / 180.0);
+  SetHistoryOutputValue("SENS_MACH", adjflowSolver->GetTotalSensMach());
+  SetHistoryOutputValue("SENS_PRESS", adjflowSolver->GetTotalSensPress());
+  SetHistoryOutputValue("SENS_TEMP", adjflowSolver->GetTotalSensTemp());
 
-  SetHistoryOutputValue("LINSOL_ITER", adjflow_solver->GetIterLinSolver());
-  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(adjflow_solver->GetResLinSolver()));
+  SetHistoryOutputValue("LINSOL_ITER", adjflowSolver->GetIterLinSolver());
+  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(adjflowSolver->GetResLinSolver()));
 
-  if (config->GetDeform_Mesh()) {
-    SetHistoryOutputValue("DEFORM_ITER", mesh_solver->System.GetIterations());
-    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(mesh_solver->System.GetResidual()));
+  if (config->GetDeformMesh()) {
+    SetHistoryOutputValue("DEFORM_ITER", meshSolver->system.GetIterations());
+    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(meshSolver->system.GetResidual()));
   }
 
   LoadHistoryDataAdjScalar(config, solver);
@@ -284,39 +284,39 @@ void CAdjFlowCompOutput::SetVolumeOutputFields(CConfig *config) {
 
 void CAdjFlowCompOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint) {
 
-  CVariable* Node_AdjFlow = solver[ADJFLOW_SOL]->GetNodes();
-  CPoint*    Node_Geo     = geometry->nodes;
+  CVariable* nodeAdjFlow = solver[ADJFLOW_SOL]->GetNodes();
+  CPoint*    nodeGeo     = geometry->nodes;
 
-  SetVolumeOutputValue("COORD-X", iPoint,  Node_Geo->GetCoord(iPoint, 0));
-  SetVolumeOutputValue("COORD-Y", iPoint,  Node_Geo->GetCoord(iPoint, 1));
+  SetVolumeOutputValue("COORD-X", iPoint,  nodeGeo->GetCoord(iPoint, 0));
+  SetVolumeOutputValue("COORD-Y", iPoint,  nodeGeo->GetCoord(iPoint, 1));
   if (nDim == 3)
-    SetVolumeOutputValue("COORD-Z", iPoint, Node_Geo->GetCoord(iPoint, 2));
+    SetVolumeOutputValue("COORD-Z", iPoint, nodeGeo->GetCoord(iPoint, 2));
 
-  SetVolumeOutputValue("ADJ_DENSITY",    iPoint, Node_AdjFlow->GetSolution(iPoint, 0));
-  SetVolumeOutputValue("ADJ_MOMENTUM-X", iPoint, Node_AdjFlow->GetSolution(iPoint, 1));
-  SetVolumeOutputValue("ADJ_MOMENTUM-Y", iPoint, Node_AdjFlow->GetSolution(iPoint, 2));
+  SetVolumeOutputValue("ADJ_DENSITY",    iPoint, nodeAdjFlow->GetSolution(iPoint, 0));
+  SetVolumeOutputValue("ADJ_MOMENTUM-X", iPoint, nodeAdjFlow->GetSolution(iPoint, 1));
+  SetVolumeOutputValue("ADJ_MOMENTUM-Y", iPoint, nodeAdjFlow->GetSolution(iPoint, 2));
   if (nDim == 3) {
-    SetVolumeOutputValue("ADJ_MOMENTUM-Z", iPoint, Node_AdjFlow->GetSolution(iPoint, 3));
-    SetVolumeOutputValue("ADJ_ENERGY",     iPoint, Node_AdjFlow->GetSolution(iPoint, 4));
+    SetVolumeOutputValue("ADJ_MOMENTUM-Z", iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
+    SetVolumeOutputValue("ADJ_ENERGY",     iPoint, nodeAdjFlow->GetSolution(iPoint, 4));
   } else {
-    SetVolumeOutputValue("ADJ_ENERGY",     iPoint, Node_AdjFlow->GetSolution(iPoint, 3));
+    SetVolumeOutputValue("ADJ_ENERGY",     iPoint, nodeAdjFlow->GetSolution(iPoint, 3));
   }
 
   // Residuals
-  SetVolumeOutputValue("RES_ADJ_DENSITY",    iPoint, Node_AdjFlow->GetSolution(iPoint, 0) - Node_AdjFlow->GetSolution_Old(iPoint, 0));
-  SetVolumeOutputValue("RES_ADJ_MOMENTUM-X", iPoint, Node_AdjFlow->GetSolution(iPoint, 1) - Node_AdjFlow->GetSolution_Old(iPoint, 1));
-  SetVolumeOutputValue("RES_ADJ_MOMENTUM-Y", iPoint, Node_AdjFlow->GetSolution(iPoint, 2) - Node_AdjFlow->GetSolution_Old(iPoint, 2));
+  SetVolumeOutputValue("RES_ADJ_DENSITY",    iPoint, nodeAdjFlow->GetSolution(iPoint, 0) - nodeAdjFlow->GetSolutionOld(iPoint, 0));
+  SetVolumeOutputValue("RES_ADJ_MOMENTUM-X", iPoint, nodeAdjFlow->GetSolution(iPoint, 1) - nodeAdjFlow->GetSolutionOld(iPoint, 1));
+  SetVolumeOutputValue("RES_ADJ_MOMENTUM-Y", iPoint, nodeAdjFlow->GetSolution(iPoint, 2) - nodeAdjFlow->GetSolutionOld(iPoint, 2));
   if (nDim == 3) {
-    SetVolumeOutputValue("RES_ADJ_MOMENTUM-Z", iPoint, Node_AdjFlow->GetSolution(iPoint, 3) - Node_AdjFlow->GetSolution_Old(iPoint, 3));
-    SetVolumeOutputValue("RES_ADJ_ENERGY",     iPoint, Node_AdjFlow->GetSolution(iPoint, 4) - Node_AdjFlow->GetSolution_Old(iPoint, 4));
+    SetVolumeOutputValue("RES_ADJ_MOMENTUM-Z", iPoint, nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
+    SetVolumeOutputValue("RES_ADJ_ENERGY",     iPoint, nodeAdjFlow->GetSolution(iPoint, 4) - nodeAdjFlow->GetSolutionOld(iPoint, 4));
   } else {
-    SetVolumeOutputValue("RES_ADJ_ENERGY", iPoint, Node_AdjFlow->GetSolution(iPoint, 3) - Node_AdjFlow->GetSolution_Old(iPoint, 3));
+    SetVolumeOutputValue("RES_ADJ_ENERGY", iPoint, nodeAdjFlow->GetSolution(iPoint, 3) - nodeAdjFlow->GetSolutionOld(iPoint, 3));
   }
 
-  SetVolumeOutputValue("SENSITIVITY-X", iPoint, Node_AdjFlow->GetSensitivity(iPoint, 0));
-  SetVolumeOutputValue("SENSITIVITY-Y", iPoint, Node_AdjFlow->GetSensitivity(iPoint, 1));
+  SetVolumeOutputValue("SENSITIVITY-X", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 0));
+  SetVolumeOutputValue("SENSITIVITY-Y", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 1));
   if (nDim == 3)
-    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, Node_AdjFlow->GetSensitivity(iPoint, 2));
+    SetVolumeOutputValue("SENSITIVITY-Z", iPoint, nodeAdjFlow->GetSensitivity(iPoint, 2));
 
   LoadVolumeDataAdjScalar(config, solver, iPoint);
 }
@@ -330,7 +330,7 @@ void CAdjFlowCompOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, C
 
 bool CAdjFlowCompOutput::SetInitResiduals(const CConfig *config) {
 
-  return ((config->GetTime_Marching() != TIME_MARCHING::STEADY) && (curInnerIter == 0)) ||
-         ((config->GetTime_Marching() == TIME_MARCHING::STEADY) && (curInnerIter < 2));
+  return ((config->GetTimeMarching() != TimeMarching::STEADY) && (curInnerIter == 0)) ||
+         ((config->GetTimeMarching() == TimeMarching::STEADY) && (curInnerIter < 2));
 
 }

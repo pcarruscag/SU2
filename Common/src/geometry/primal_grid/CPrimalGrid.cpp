@@ -27,19 +27,19 @@
 
 #include "../../../include/geometry/primal_grid/CPrimalGrid.hpp"
 
-CPrimalGrid::CPrimalGrid(bool FEM, unsigned short nNodes, unsigned short nNeighbor_Elements)
-    : Nodes(new unsigned long[nNodes]), Neighbor_Elements(new long[nNeighbor_Elements]), FEM(FEM) {
-  GlobalIndex_DomainElement = 0;
-  for (unsigned short i = 0; i < nNeighbor_Elements; i++) Neighbor_Elements[i] = -1;
+CPrimalGrid::CPrimalGrid(bool valFem, unsigned short nNodes, unsigned short nNeighborElements)
+    : nodes(new unsigned long[nNodes]), neighborElements(new long[nNeighborElements]), fem(valFem) {
+  globalIndexDomainElement = 0;
+  for (unsigned short i = 0; i < nNeighborElements; i++) neighborElements[i] = -1;
 }
 
-void CPrimalGrid::InitializeNeighbors(unsigned short val_nFaces) {
+void CPrimalGrid::InitializeNeighbors(unsigned short nFaces) {
   /*--- Initialize arrays to -1/false to indicate that no neighbor is present and
         that no periodic transformation is needed to the neighbor. ---*/
-  for (size_t i = 0; i < val_nFaces; i++) {
-    Neighbor_Elements[i] = -1;
-    PeriodIndexNeighbors[i] = -1;
+  for (size_t i = 0; i < nFaces; i++) {
+    neighborElements[i] = -1;
+    periodIndexNeighbors[i] = -1;
   }
 
-  for (auto i = 0; i < N_FACES_MAXIMUM; ++i) ElementOwnsFace[i] = false;
+  for (auto i = 0; i < N_FACES_MAXIMUM; ++i) elementOwnsFace[i] = false;
 }

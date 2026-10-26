@@ -39,18 +39,18 @@
  *       of a boundary do not carry. They are an interior edge term: boundaries instantiate
  *       CScalarFlux_Species, as they did before this model existed.
  */
-template <class Double, class FlowIndices, int nDim, size_t nVar = Dynamic>
-class CScalarFlux_Flamelet final
-    : public CScalarFluxSpeciesBase<Double, CScalarFlux_Flamelet<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim,
+template <class Double, class FlowIndices, int nDim, size_t nVar = DYNAMIC>
+class CScalarFluxFlamelet final
+    : public CScalarFluxSpeciesBase<Double, CScalarFluxFlamelet<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim,
                                     nVar> {
  public:
-  using Base = CScalarFluxSpeciesBase<Double, CScalarFlux_Flamelet, FlowIndices, nDim, nVar>;
+  using Base = CScalarFluxSpeciesBase<Double, CScalarFluxFlamelet, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
 
-  explicit CScalarFlux_Flamelet(const CConfig& config)
+  explicit CScalarFluxFlamelet(const CConfig& config)
       : Base(config),
-        preferentialDiffusion(config.GetFlameletParsedOptions().preferential_diffusion),
-        nControlVars(config.GetFlameletParsedOptions().n_control_vars) {}
+        preferentialDiffusion(config.GetFlameletParsedOptions().preferentialDiffusion),
+        nControlVars(config.GetFlameletParsedOptions().nControlVars) {}
 
   /*!
    * \brief Preferential diffusion, two terms with the shape of the ordinary diffusion but of
@@ -61,54 +61,54 @@ class CScalarFlux_Flamelet final
    *       because it is the same operator applied to a shifted state.
    */
   template <class VariableType>
-  FORCEINLINE void extraDiffusionTerms(const FlowIndices& idx, const ScalarFluxOptions& opt, Int iPoint,
-                                       const EdgeSide<VariableType>& side_i, Int jPoint,
-                                       const EdgeSide<VariableType>& side_j, const CPair<Double>& rho,
-                                       const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vector_ij,
+  FORCEINLINE void ExtraDiffusionTerms(const FlowIndices& idx, const ScalarFluxOptions& opt, Int iPoint,
+                                       const EdgeSide<VariableType>& sideI, Int jPoint,
+                                       const EdgeSide<VariableType>& sideJ, const CPair<Double>& rho,
+                                       const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vectorIj,
                                        EdgeResidual<Double, nVar>& res) const {
     if (!preferentialDiffusion) return;
 
-    const Double dist2_ij = fmax(squaredNorm(vector_ij), EPS);
-    const Double proj_vector_ij = dot(vector_ij, normal) / dist2_ij;
-    const Double proj_on_rho_i = proj_vector_ij / rho.i;
-    const Double proj_on_rho_j = proj_vector_ij / rho.j;
+    const Double dist2Ij = fmax(SquaredNorm(vectorIj), EPS);
+    const Double projVectorIj = Dot(vectorIj, normal) / dist2Ij;
+    const Double projOnRhoI = projVectorIj / rho.i;
+    const Double projOnRhoJ = projVectorIj / rho.j;
 
-    const Double diffTurb = Base::turbulentDiffusivity(idx, iPoint, side_i, jPoint, side_j);
+    const Double diffTurb = Base::TurbulentDiffusivity(idx, iPoint, sideI, jPoint, sideJ);
 
     /*--- The gradient of a controlling variable is subtracted from that of its beta scalar, so
      * that what is added here is the difference from the ordinary diffusion already applied. ---*/
     for (auto iScalar = 0u; iScalar < nControlVars; ++iScalar) {
-      const auto iBeta = betaIndex(iScalar);
+      const auto iBeta = BetaIndex(iScalar);
 
-      const Double phi_i = gatherVariables(iPoint, side_i.scalarNodes.GetAuxVar(), iBeta) -
-                           gatherVariables(iPoint, side_i.scalarNodes.GetSolution(), iScalar);
-      const Double phi_j = gatherVariables(jPoint, side_j.scalarNodes.GetAuxVar(), iBeta) -
-                           gatherVariables(jPoint, side_j.scalarNodes.GetSolution(), iScalar);
+      const Double phiI = GatherVariables(iPoint, sideI.scalarNodes.GetAuxVar(), iBeta) -
+                           GatherVariables(iPoint, sideI.scalarNodes.GetSolution(), iScalar);
+      const Double phiJ = GatherVariables(jPoint, sideJ.scalarNodes.GetAuxVar(), iBeta) -
+                           GatherVariables(jPoint, sideJ.scalarNodes.GetSolution(), iScalar);
 
-      auto grad_i = gatherVariables<nDim>(iPoint, side_i.scalarNodes.GetAuxVarGradient(), iBeta);
-      auto grad_j = gatherVariables<nDim>(jPoint, side_j.scalarNodes.GetAuxVarGradient(), iBeta);
-      const auto gradPhi_i = gatherVariables<nDim>(iPoint, side_i.scalarNodes.GetGradient(), iScalar);
-      const auto gradPhi_j = gatherVariables<nDim>(jPoint, side_j.scalarNodes.GetGradient(), iScalar);
+      auto gradI = GatherVariables<nDim>(iPoint, sideI.scalarNodes.GetAuxVarGradient(), iBeta);
+      auto gradJ = GatherVariables<nDim>(jPoint, sideJ.scalarNodes.GetAuxVarGradient(), iBeta);
+      const auto gradPhiI = GatherVariables<nDim>(iPoint, sideI.scalarNodes.GetGradient(), iScalar);
+      const auto gradPhiJ = GatherVariables<nDim>(jPoint, sideJ.scalarNodes.GetGradient(), iScalar);
       for (int iDim = 0; iDim < nDim; ++iDim) {
-        grad_i(iDim) -= gradPhi_i(iDim);
-        grad_j(iDim) -= gradPhi_j(iDim);
+        gradI(iDim) -= gradPhiI(iDim);
+        gradJ(iDim) -= gradPhiJ(iDim);
       }
 
-      const Double D_i = gatherVariables(iPoint, side_i.scalarNodes.GetDiffusivity(), iScalar);
-      const Double D_j = gatherVariables(jPoint, side_j.scalarNodes.GetDiffusivity(), iScalar);
-      const Double D = 0.5 * (rho.i * D_i + rho.j * D_j) + diffTurb;
+      const Double dI = GatherVariables(iPoint, sideI.scalarNodes.GetDiffusivity(), iScalar);
+      const Double dJ = GatherVariables(jPoint, sideJ.scalarNodes.GetDiffusivity(), iScalar);
+      const Double d = 0.5 * (rho.i * dI + rho.j * dJ) + diffTurb;
 
-      const Double projGrad = projectedGradient(opt, grad_i, grad_j, phi_i, phi_j, normal, vector_ij, dist2_ij);
+      const Double projGrad = ProjectedGradient(opt, gradI, gradJ, phiI, phiJ, normal, vectorIj, dist2Ij);
 
-      res.flux_i(iScalar) -= D * projGrad;
-      if (!opt.oneSided) res.flux_j(iScalar) += D * projGrad;
+      res.fluxI(iScalar) -= d * projGrad;
+      if (!opt.oneSided) res.fluxJ(iScalar) += d * projGrad;
 
       if (opt.implicit) {
-        res.jac_ii(iScalar, iScalar) += D * proj_on_rho_i;
+        res.jacIi(iScalar, iScalar) += d * projOnRhoI;
         if (!opt.oneSided) {
-          res.jac_ij(iScalar, iScalar) -= D * proj_on_rho_j;
-          res.jac_ji(iScalar, iScalar) -= D * proj_on_rho_i;
-          res.jac_jj(iScalar, iScalar) += D * proj_on_rho_j;
+          res.jacIj(iScalar, iScalar) -= d * projOnRhoJ;
+          res.jacJi(iScalar, iScalar) -= d * projOnRhoI;
+          res.jacJj(iScalar, iScalar) += d * projOnRhoJ;
         }
       }
     }
@@ -116,22 +116,22 @@ class CScalarFlux_Flamelet final
     /*--- Thermal term, on the enthalpy equation alone, driven by the temperature gradient. ---*/
     if (nControlVars <= I_ENTH) return;
 
-    const Double T_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.Temperature());
-    const Double T_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.Temperature());
+    const Double tI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.Temperature());
+    const Double tJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.Temperature());
 
-    const auto gradT_i = gatherVariables<nDim>(iPoint, side_i.flowNodes->GetGradient_Primitive(), idx.Temperature());
-    const auto gradT_j = gatherVariables<nDim>(jPoint, side_j.flowNodes->GetGradient_Primitive(), idx.Temperature());
+    const auto gradTI = GatherVariables<nDim>(iPoint, sideI.flowNodes->GetGradientPrimitive(), idx.Temperature());
+    const auto gradTJ = GatherVariables<nDim>(jPoint, sideJ.flowNodes->GetGradientPrimitive(), idx.Temperature());
 
-    const Double Dth_i = gatherVariables(iPoint, side_i.scalarNodes.GetAuxVar(), I_BETA_ENTH_THERMAL) *
-                         gatherVariables(iPoint, side_i.scalarNodes.GetDiffusivity(), I_ENTH);
-    const Double Dth_j = gatherVariables(jPoint, side_j.scalarNodes.GetAuxVar(), I_BETA_ENTH_THERMAL) *
-                         gatherVariables(jPoint, side_j.scalarNodes.GetDiffusivity(), I_ENTH);
-    const Double Dth = 0.5 * (rho.i * Dth_i + rho.j * Dth_j) + diffTurb;
+    const Double dthI = GatherVariables(iPoint, sideI.scalarNodes.GetAuxVar(), I_BETA_ENTH_THERMAL) *
+                         GatherVariables(iPoint, sideI.scalarNodes.GetDiffusivity(), I_ENTH);
+    const Double dthJ = GatherVariables(jPoint, sideJ.scalarNodes.GetAuxVar(), I_BETA_ENTH_THERMAL) *
+                         GatherVariables(jPoint, sideJ.scalarNodes.GetDiffusivity(), I_ENTH);
+    const Double dth = 0.5 * (rho.i * dthI + rho.j * dthJ) + diffTurb;
 
-    const Double projGradT = projectedGradient(opt, gradT_i, gradT_j, T_i, T_j, normal, vector_ij, dist2_ij);
+    const Double projGradT = ProjectedGradient(opt, gradTI, gradTJ, tI, tJ, normal, vectorIj, dist2Ij);
 
-    res.flux_i(I_ENTH) -= Dth * projGradT;
-    if (!opt.oneSided) res.flux_j(I_ENTH) += Dth * projGradT;
+    res.fluxI(I_ENTH) -= dth * projGradT;
+    if (!opt.oneSided) res.fluxJ(I_ENTH) += dth * projGradT;
   }
 
  private:
@@ -141,7 +141,7 @@ class CScalarFlux_Flamelet final
   /*!
    * \brief Auxiliary variable holding the beta scalar of a controlling variable.
    */
-  static FORCEINLINE unsigned short betaIndex(unsigned short iScalar) {
+  static FORCEINLINE unsigned short BetaIndex(unsigned short iScalar) {
     switch (iScalar) {
       case I_PROGVAR:
         return I_BETA_PROGVAR;
@@ -156,17 +156,17 @@ class CScalarFlux_Flamelet final
    * \brief Average gradient of one synthesised state projected on the normal, corrected for
    *        skewness when asked, which is what the ordinary diffusion does for a transported one.
    */
-  FORCEINLINE Double projectedGradient(const ScalarFluxOptions& opt, const Vector<Double, nDim>& grad_i,
-                                       const Vector<Double, nDim>& grad_j, const Double& phi_i, const Double& phi_j,
-                                       const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vector_ij,
-                                       const Double& dist2_ij) const {
+  FORCEINLINE Double ProjectedGradient(const ScalarFluxOptions& opt, const Vector<Double, nDim>& gradI,
+                                       const Vector<Double, nDim>& gradJ, const Double& phiI, const Double& phiJ,
+                                       const Vector<Double, nDim>& normal, const Vector<Double, nDim>& vectorIj,
+                                       const Double& dist2Ij) const {
     Vector<Double, nDim> avgGrad;
-    for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iDim) = 0.5 * (grad_i(iDim) + grad_j(iDim));
+    for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iDim) = 0.5 * (gradI(iDim) + gradJ(iDim));
 
     if (opt.correctGradient) {
-      const Double corr = (dot(avgGrad, vector_ij) - phi_j + phi_i) / dist2_ij;
-      for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iDim) -= corr * vector_ij(iDim);
+      const Double corr = (Dot(avgGrad, vectorIj) - phiJ + phiI) / dist2Ij;
+      for (int iDim = 0; iDim < nDim; ++iDim) avgGrad(iDim) -= corr * vectorIj(iDim);
     }
-    return dot(avgGrad, normal);
+    return Dot(avgGrad, normal);
   }
 };

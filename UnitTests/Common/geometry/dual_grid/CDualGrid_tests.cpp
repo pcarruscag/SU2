@@ -32,45 +32,45 @@
 #include "../../../Common/include/geometry/dual_grid/CVertex.hpp"
 
 TEST_CASE("Volume Computation", "[Dual Grid]") {
-  su2double Coord_FaceiPoint[3];
-  su2double Coord_FaceElem_CG[3];
-  su2double Coord_Elem_CG[3];
-  su2double Coord_Edge_CG[3];
+  su2double coordFaceiPoint[3];
+  su2double coordFaceElemCG[3];
+  su2double coordElemCG[3];
+  su2double coordEdgeCG[3];
   su2double scaling = 100;
 
-  Coord_FaceiPoint[0] = scaling * 0.664995;
-  Coord_FaceiPoint[1] = scaling * 1.1462;
-  Coord_FaceiPoint[2] = scaling * 0.00926223;
-  Coord_FaceElem_CG[0] = scaling * 0.655997;
-  Coord_FaceElem_CG[1] = scaling * 1.13054;
-  Coord_FaceElem_CG[2] = scaling * 0.00945181;
-  Coord_Elem_CG[0] = scaling * 0.653846;
-  Coord_Elem_CG[1] = scaling * 1.12927;
-  Coord_Elem_CG[2] = scaling * 0.00835789;
-  Coord_Edge_CG[0] = scaling * 0.664943;
-  Coord_Edge_CG[1] = scaling * 1.14623;
-  Coord_Edge_CG[2] = scaling * 0.00935524;
+  coordFaceiPoint[0] = scaling * 0.664995;
+  coordFaceiPoint[1] = scaling * 1.1462;
+  coordFaceiPoint[2] = scaling * 0.00926223;
+  coordFaceElemCG[0] = scaling * 0.655997;
+  coordFaceElemCG[1] = scaling * 1.13054;
+  coordFaceElemCG[2] = scaling * 0.00945181;
+  coordElemCG[0] = scaling * 0.653846;
+  coordElemCG[1] = scaling * 1.12927;
+  coordElemCG[2] = scaling * 0.00835789;
+  coordEdgeCG[0] = scaling * 0.664943;
+  coordEdgeCG[1] = scaling * 1.14623;
+  coordEdgeCG[2] = scaling * 0.00935524;
 
   SECTION("2D Edge") {
-    su2double volume = CEdge::GetVolume(Coord_FaceiPoint, Coord_Edge_CG, Coord_Elem_CG);
+    su2double volume = CEdge::GetVolume(coordFaceiPoint, coordEdgeCG, coordElemCG);
     REQUIRE(volume == Approx(0.00607415));
   }
 
   SECTION("3D Edge") {
-    su2double volume = CEdge::GetVolume(Coord_FaceiPoint, Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
+    su2double volume = CEdge::GetVolume(coordFaceiPoint, coordEdgeCG, coordFaceElemCG, coordElemCG);
     REQUIRE(volume == Approx(0.000546832));
   }
 
   CVertex vertex2d(0, 2);
   SECTION("2D Vertex") {
-    vertex2d.SetNodes_Coord(Coord_Edge_CG, Coord_Elem_CG);
+    vertex2d.SetNodesCoord(coordEdgeCG, coordElemCG);
     REQUIRE(vertex2d.GetNormal()[0] == Approx(-1.696));
     REQUIRE(vertex2d.GetNormal()[1] == Approx(1.1097));
   }
 
   CVertex vertex3d(0, 3);
   SECTION("3D Vertex") {
-    vertex3d.SetNodes_Coord(Coord_Edge_CG, Coord_FaceElem_CG, Coord_Elem_CG);
+    vertex3d.SetNodesCoord(coordEdgeCG, coordFaceElemCG, coordElemCG);
     REQUIRE(vertex3d.GetNormal()[0] == Approx(-0.0864312));
     REQUIRE(vertex3d.GetNormal()[1] == Approx(0.0499696));
     REQUIRE(vertex3d.GetNormal()[2] == Approx(0.111938));

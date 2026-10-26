@@ -38,11 +38,11 @@
  */
 class CIncNSVariable final : public CIncEulerVariable {
 private:
-  VectorType Tau_Wall;        /*!< \brief Magnitude of the wall shear stress from a wall function. */
-  VectorType DES_LengthScale; /*!< \brief DES Length Scale. */
+  VectorType tauWall;        /*!< \brief Magnitude of the wall shear stress from a wall function. */
+  VectorType desLengthScale; /*!< \brief DES Length Scale. */
   VectorType lesMode;        /*!< \brief Sensor for local simulation mode (0=RANS, 1=LES).*/
-  const bool Energy;          /*!< \brief Flag for Energy equation in incompressible flows. */
-  MatrixType MassDiffusivity; /*!< \brief (nPoint, nSpecies+1) laminar mass diffusivities, evaluated by the fluid model (Cantera). */
+  const bool energy;          /*!< \brief Flag for Energy equation in incompressible flows. */
+  MatrixType massDiffusivity; /*!< \brief (nPoint, nSpecies+1) laminar mass diffusivities, evaluated by the fluid model (Cantera). */
 
 public:
   /*!
@@ -61,33 +61,33 @@ public:
   /*!
    * \brief Store the laminar mass diffusivity of a species, which the species solver reads.
    * \param[in] iPoint - Point index.
-   * \param[in] val_diffusivity - Mass diffusivity.
-   * \param[in] val_ivar - Species index, the remainder species included.
+   * \param[in] diffusivity - Mass diffusivity.
+   * \param[in] ivar - Species index, the remainder species included.
    */
-  inline void SetMassDiffusivity(unsigned long iPoint, su2double val_diffusivity, unsigned short val_ivar) {
-    MassDiffusivity(iPoint, val_ivar) = val_diffusivity;
+  inline void SetMassDiffusivity(unsigned long iPoint, su2double diffusivity, unsigned short ivar) {
+    massDiffusivity(iPoint, ivar) = diffusivity;
   }
 
   /*!
    * \brief Get the laminar mass diffusivity of a species stored by the flow solver.
    */
-  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short val_ivar) const override {
-    return MassDiffusivity(iPoint, val_ivar);
+  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short ivar) const override {
+    return massDiffusivity(iPoint, ivar);
   }
 
   /*!
    * \brief Set the laminar viscosity.
    */
   inline void SetLaminarViscosity(unsigned long iPoint, su2double laminarViscosity) override {
-    Primitive(iPoint, indices.LaminarViscosity()) = laminarViscosity;
+    primitive(iPoint, indices.LaminarViscosity()) = laminarViscosity;
   }
 
   /*!
    * \overload
-   * \param[in] eddy_visc - Value of the eddy viscosity.
+   * \param[in] eddyVisc - Value of the eddy viscosity.
    */
-  inline void SetEddyViscosity(unsigned long iPoint, su2double eddy_visc) override {
-    Primitive(iPoint, indices.EddyViscosity()) = eddy_visc;
+  inline void SetEddyViscosity(unsigned long iPoint, su2double eddyVisc) override {
+    primitive(iPoint, indices.EddyViscosity()) = eddyVisc;
   }
 
   /*!
@@ -95,7 +95,7 @@ public:
    * \return Value of the laminar viscosity of the flow.
    */
   inline su2double GetLaminarViscosity(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.LaminarViscosity());
+    return primitive(iPoint, indices.LaminarViscosity());
   }
 
   /*!
@@ -103,14 +103,14 @@ public:
    * \return The eddy viscosity of the flow.
    */
   inline su2double GetEddyViscosity(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.EddyViscosity());
+    return primitive(iPoint, indices.EddyViscosity());
   }
 
   /*!
    * \brief Set the thermal conductivity.
    */
   inline void SetThermalConductivity(unsigned long iPoint, su2double thermalConductivity) override {
-    Primitive(iPoint, indices.ThermalConductivity()) = thermalConductivity;
+    primitive(iPoint, indices.ThermalConductivity()) = thermalConductivity;
   }
 
   /*!
@@ -118,51 +118,51 @@ public:
    * \return Value of the laminar viscosity of the flow.
    */
   inline su2double GetThermalConductivity(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.ThermalConductivity());
+    return primitive(iPoint, indices.ThermalConductivity());
   }
 
   /*!
    * \brief Set all the primitive variables for incompressible flows
    */
-  bool SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2double turb_ke, CFluidModel *FluidModel, const su2double *scalar = nullptr);
+  bool SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel, const su2double *scalar = nullptr);
   using CVariable::SetPrimVar;
 
   /*!
    * \brief Set the value of the wall shear stress computed by a wall function.
    */
-  inline void SetTau_Wall(unsigned long iPoint, su2double tau_wall) override { Tau_Wall(iPoint) = tau_wall; }
+  inline void SetTauWall(unsigned long iPoint, su2double valTauWall) override { tauWall(iPoint) = valTauWall; }
 
   /*!
    * \brief Get the value of the wall shear stress computed by a wall function.
    * \return Value of the wall shear stress computed by a wall function.
    */
-  inline su2double GetTau_Wall(unsigned long iPoint) const override { return Tau_Wall(iPoint); }
-  inline const VectorType& GetTau_Wall() const { return Tau_Wall; }
+  inline su2double GetTauWall(unsigned long iPoint) const override { return tauWall(iPoint); }
+  inline const VectorType& GetTauWall() const { return tauWall; }
 
   /*!
    * \brief Set the DES Length Scale.
    */
-  inline void SetDES_LengthScale(unsigned long iPoint, su2double val_des_lengthscale) override {
-    DES_LengthScale(iPoint) = val_des_lengthscale;
+  inline void SetDESLengthScale(unsigned long iPoint, su2double desLengthscale) override {
+    desLengthScale(iPoint) = desLengthscale;
   }
 
   /*!
    * \brief Get the DES length scale
    * \return Value of the DES length Scale.
    */
-  inline su2double GetDES_LengthScale(unsigned long iPoint) const override { return DES_LengthScale(iPoint); }
+  inline su2double GetDESLengthScale(unsigned long iPoint) const override { return desLengthScale(iPoint); }
 
   /*!
    * \brief Set the LES sensor.
    */
-  inline void SetLES_Mode(unsigned long iPoint, su2double val_les_mode) override {
-    lesMode(iPoint) = val_les_mode;
+  inline void SetLESMode(unsigned long iPoint, su2double valLesMode) override {
+    lesMode(iPoint) = valLesMode;
   }
 
   /*!
    * \brief Get the LES sensor.
    * \return Value of the LES sensor.
    */
-  inline su2double GetLES_Mode(unsigned long iPoint) const override { return lesMode(iPoint); }
+  inline su2double GetLESMode(unsigned long iPoint) const override { return lesMode(iPoint); }
 
 };

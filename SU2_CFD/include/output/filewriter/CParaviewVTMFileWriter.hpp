@@ -79,16 +79,16 @@ public:
   /*!
    * \brief File extension
    */
-  const static string fileExt;
+  const static string FILE_EXT;
 
   /*!
    * \brief Construct a file writer using field names, dimension.
    * \param[in] valFolderName - The name of the output folder
-   * \param[in] valTime - The current physical time
+   * \param[in] time - The current physical time
    * \param[in] valiZone - The index of the current zone
    * \param[in] valnZone - The total number of zones
    */
-  CParaviewVTMFileWriter(su2double valTime, unsigned short valiZone, unsigned short valnZone);
+  CParaviewVTMFileWriter(su2double time, unsigned short valiZone, unsigned short valnZone);
 
   /*!
    * \brief Destructor
@@ -97,13 +97,13 @@ public:
 
   /*!
    * \brief Write sorted data to file in paraview binary file format
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    */
-  void WriteData(string val_filename) override ;
+  void WriteData(string filename) override ;
 
     /*!
    * \brief Write all data of the zones, boundaries into the folder
-   * \param[in] val_foldername - The name of the file folder
+   * \param[in] foldername - The name of the file folder
    * \param[in] config - The config options
    * \param[in] multiZoneHeaderString
    * \param[in] volumeDataSorter - sorted volume data

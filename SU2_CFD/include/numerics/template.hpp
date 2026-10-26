@@ -38,7 +38,7 @@
  * \ingroup ConvDiscr
  * \author A. Lonkar
  */
-class CConvective_Template : public CNumerics {
+class CConvectiveTemplate : public CNumerics {
 private:
 
   /* define private variables here */
@@ -46,25 +46,25 @@ private:
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CConvective_Template(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CConvectiveTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CConvective_Template(void) override;
+  ~CConvectiveTemplate(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
 };
 
 /*!
@@ -73,7 +73,7 @@ public:
  * \ingroup ViscDiscr
  * \author F. Palacios
  */
-class CViscous_Template : public CNumerics {
+class CViscousTemplate : public CNumerics {
 private:
 
   /* define private variables here */
@@ -81,25 +81,25 @@ private:
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CViscous_Template(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CViscousTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CViscous_Template(void) override;
+  ~CViscousTemplate(void) override;
 
   /*!
    * \brief Compute the viscous flow residual using an average of gradients.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
 };
 
 /*!
@@ -108,7 +108,7 @@ public:
  * \ingroup SourceDiscr
  * \author A. Lonkar.
  */
-class CSource_Template : public CNumerics {
+class CSourceTemplate : public CNumerics {
 private:
 
   /* define private variables here */
@@ -116,23 +116,23 @@ private:
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config -  Name of the input config file
    *
    */
-  CSource_Template(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourceTemplate(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Residual for source term integration.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) override;
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSource_Template(void) override;
+  ~CSourceTemplate(void) override;
 };

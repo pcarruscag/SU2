@@ -33,8 +33,8 @@
 class CMeshVariable : public CVariable {
 protected:
 
-  VectorType WallDistance;  /*!< \brief Store the wall distance in reference coordinates. */
-  MatrixType Mesh_Coord;    /*!< \brief Store the reference coordinates of the mesh. */
+  VectorType wallDistance;  /*!< \brief Store the wall distance in reference coordinates. */
+  MatrixType meshCoord;    /*!< \brief Store the reference coordinates of the mesh. */
 
   /*!
    * \brief Constructor of the class.
@@ -55,26 +55,26 @@ public:
    * \param[in] iDim - Index of Mesh_Coord[nDim]
    * \return Value of the original coordinate iDim.
    */
-  inline su2double GetMesh_Coord(unsigned long iPoint, unsigned long iDim) const final { return Mesh_Coord(iPoint,iDim); }
+  inline su2double GetMeshCoord(unsigned long iPoint, unsigned long iDim) const final { return meshCoord(iPoint,iDim); }
 
   /*!
    * \brief Get the undeformed coordinates.
    * \return Pointer to the reference coordinates.
    */
-  inline const su2double *GetMesh_Coord(unsigned long iPoint) const final { return Mesh_Coord[iPoint]; }
+  inline const su2double *GetMeshCoord(unsigned long iPoint) const final { return meshCoord[iPoint]; }
 
   /*!
    * \brief Get the undeformed coordinates for the entire domain.
    */
-  inline const MatrixType* GetMesh_Coord() const final { return &Mesh_Coord; }
+  inline const MatrixType* GetMeshCoord() const final { return &meshCoord; }
 
   /*!
    * \brief Set the value of the undeformed coordinates.
    * \param[in] iDim - Index of Mesh_Coord[nDim]
-   * \param[in] val_coord - Value of Mesh_Coord[nDim]
+   * \param[in] coord - Value of Mesh_Coord[nDim]
    */
-  inline void SetMesh_Coord(unsigned long iPoint, unsigned long iDim, su2double val_coord) final {
-    Mesh_Coord(iPoint,iDim) = val_coord;
+  inline void SetMeshCoord(unsigned long iPoint, unsigned long iDim, su2double coord) final {
+    meshCoord(iPoint,iDim) = coord;
   }
 
   /*!
@@ -82,26 +82,26 @@ public:
    * \param[in] iDim - Index of Mesh_Coord[nDim]
    * \return Value of the wall distance in reference coordinates.
    */
-  inline su2double GetWallDistance(unsigned long iPoint) const final { return WallDistance(iPoint); }
+  inline su2double GetWallDistance(unsigned long iPoint) const final { return wallDistance(iPoint); }
 
   /*!
    * \brief Set the value of the wall distance in reference coordinates.
-   * \param[in] val_dist - Value of wall distance.
+   * \param[in] dist - Value of wall distance.
    */
-  inline void SetWallDistance(unsigned long iPoint, su2double val_dist) final { WallDistance(iPoint) = val_dist; }
+  inline void SetWallDistance(unsigned long iPoint, su2double dist) final { wallDistance(iPoint) = dist; }
 
   /*!
    * \brief Register the reference coordinates of the mesh.
    */
-  void Register_MeshCoord() final;
+  void RegisterMeshCoord() final;
 
   /*!
    * \brief Recover the value of the adjoint of the mesh coordinates.
    */
-  inline void GetAdjoint_MeshCoord(unsigned long iPoint, su2double *adj_mesh) final {
+  inline void GetAdjointMeshCoord(unsigned long iPoint, su2double *adjMesh) final {
     for (unsigned long iDim = 0; iDim < nDim; iDim++) {
-      adj_mesh[iDim] = SU2_TYPE::GetDerivative(Mesh_Coord(iPoint,iDim));
-      AD::ResetInput(Mesh_Coord(iPoint,iDim));
+      adjMesh[iDim] = SU2_TYPE::GetDerivative(meshCoord(iPoint,iDim));
+      AD::ResetInput(meshCoord(iPoint,iDim));
     }
   }
 

@@ -36,62 +36,62 @@
  * \author F. Palacios, T. Economon, T. Albring
  */
 class CIncNSSolver final : public CIncEulerSolver {
-  su2double TemperatureLimits[2];
-  su2activematrix EnthalpyDiffusion;     /*!< \brief Enthalpy diffusion coefficient of each species at each point. */
-  su2activematrix GradEnthalpyDiffusion; /*!< \brief Temperature derivative of EnthalpyDiffusion. */
+  su2double temperatureLimits[2];
+  su2activematrix enthalpyDiffusion;     /*!< \brief Enthalpy diffusion coefficient of each species at each point. */
+  su2activematrix gradEnthalpyDiffusion; /*!< \brief Temperature derivative of EnthalpyDiffusion. */
 
   /*!
    * \brief Evaluate the enthalpy diffusion coefficients once per point for use by the edge loop.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeEnthalpyDiffusionTerms(CSolver** solver_container, const CConfig* config);
+  void ComputeEnthalpyDiffusionTerms(CSolver** solverContainer, const CConfig* config);
 
   /*!
    * \brief Set the temperature, enthalpy and properties of the points inside the ignition spark.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ApplySpark(CGeometry* geometry, CSolver** solver_container, const CConfig* config);
+  void ApplySpark(CGeometry* geometry, CSolver** solverContainer, const CConfig* config);
 
   /*!
    * \brief Generic implementation of the isothermal, heatflux and heat-transfer/convection walls.
    */
-  void BC_Wall_Generic(const CGeometry *geometry,
+  void BCWallGeneric(const CGeometry *geometry,
                        const CConfig *config,
-                       unsigned short val_marker,
-                       unsigned short kind_boundary);
+                       unsigned short marker,
+                       unsigned short kindBoundary);
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \return - The number of non-physical points.
    */
-  unsigned long SetPrimitive_Variables(CSolver **solver_container,
+  unsigned long SetPrimitiveVariables(CSolver **solverContainer,
                                        const CConfig *config) override;
 
   /*!
    * \brief Compute the viscous contribution for a particular edge.
    * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \return The viscous Jacobians, to be applied by the caller together with the convective part.
    */
-  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry *geometry, CSolver **solver_container,
+  CNumerics::ResidualType<> Viscous_Residual(unsigned long iEdge, CGeometry *geometry, CSolver **solverContainer,
                                              CNumerics *numerics, CConfig *config) override;
 
 /*!
    * \brief Computes the wall shear stress (Tau_Wall) on the surface using a wall function.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetTau_Wall_WF(CGeometry *geometry,
-                     CSolver** solver_container,
+  void SetTauWallWF(CGeometry *geometry,
+                     CSolver** solverContainer,
                      const CConfig* config);
 
   /*!
@@ -101,7 +101,7 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - current mesh level for the multigrid.
    */
-  void GetStreamwise_Periodic_Properties(const CGeometry *geometry,
+  void GetStreamwisePeriodicProperties(const CGeometry *geometry,
                                          CConfig *config,
                                          const unsigned short iMesh);
 
@@ -111,19 +111,19 @@ class CIncNSSolver final : public CIncEulerSolver {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] iMesh - current mesh level for the multigrid.
    */
-  void Compute_Streamwise_Periodic_Recovered_Values(CConfig *config, const CGeometry *geometry,
+  void ComputeStreamwisePeriodicRecoveredValues(CConfig *config, const CGeometry *geometry,
                                                     const unsigned short iMesh);
   /*!
    * \brief Compute the enthalpy due to species diffusion contribution for multicomponent and reacting flows.
    * \param[in] iEdge - Edge for which the flux and Jacobians are to be computed.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
-   * \param[in] n_species - Number of species in the mixture that a transport equation is solved.
+   * \param[in] nSpecies - Number of species in the mixture that a transport equation is solved.
    * \param[in] implicit - Boolean for implicit iterations.
    */
-  void Compute_Enthalpy_Diffusion(unsigned long iEdge, CGeometry* geometry, CSolver** solver_container,
-                                  CNumerics* numerics, const int n_species, const bool implicit);
+  void ComputeEnthalpyDiffusion(unsigned long iEdge, CGeometry* geometry, CSolver** solverContainer,
+                                  CNumerics* numerics, const int nSpecies, const bool implicit);
 
  public:
   /*!
@@ -136,74 +136,74 @@ class CIncNSSolver final : public CIncEulerSolver {
   /*!
    * \brief Restart residual and compute gradients.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
   void Preprocessing(CGeometry *geometry,
-                    CSolver **solver_container,
+                    CSolver **solverContainer,
                     CConfig *config,
                     unsigned short iMesh,
                     unsigned short iRKStep,
-                    unsigned short RunTime_EqSystem,
-                    bool Output) override;
+                    unsigned short runTimeEqSystem,
+                    bool output) override;
 
   /*!
    * \brief Impose a no-slip condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_HeatFlux_Wall(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics *conv_numerics,
-                        CNumerics *visc_numerics,
+  void BCHeatFluxWall(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics *convNumerics,
+                        CNumerics *viscNumerics,
                         CConfig *config,
-                        unsigned short val_marker) override;
+                        unsigned short marker) override;
 
   /*!
    * \brief Impose an isothermal temperature condition at the wall.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Isothermal_Wall(CGeometry *geometry,
-                          CSolver **solver_container,
-                          CNumerics *conv_numerics,
-                          CNumerics *visc_numerics,
+  void BCIsothermalWall(CGeometry *geometry,
+                          CSolver **solverContainer,
+                          CNumerics *convNumerics,
+                          CNumerics *viscNumerics,
                           CConfig *config,
-                          unsigned short val_marker) override;
+                          unsigned short marker) override;
 
   /*!
    * \brief Impose a heat flux by prescribing a heat transfer coefficient and a temperature at infinity.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_HeatTransfer_Wall(const CGeometry *geometry,
+  void BCHeatTransferWall(const CGeometry *geometry,
                             const CConfig *config,
-                            const unsigned short val_marker) override;
+                            const unsigned short marker) override;
 
   /*!
    * \brief Impose the (received) conjugate heat variables.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_ConjugateHeat_Interface(CGeometry *geometry,
-                                  CSolver **solver_container,
+  void BCConjugateHeatInterface(CGeometry *geometry,
+                                  CSolver **solverContainer,
                                   CNumerics *numerics,
                                   CConfig *config,
-                                  unsigned short val_marker) override;
+                                  unsigned short marker) override;
 
 };

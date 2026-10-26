@@ -29,37 +29,37 @@
 #include "../../include/output/COutput.hpp"
 
 void CHeatIteration::Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                             CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                             unsigned short val_iInst) {
+                             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                             unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Update global parameters ---*/
 
-  config[val_iZone]->SetGlobalParam(MAIN_SOLVER::HEAT_EQUATION, RUNTIME_HEAT_SYS);
+  config[iZone]->SetGlobalParam(MainSolver::HEAT_EQUATION, RUNTIME_HEAT_SYS);
 
-  integration[val_iZone][val_iInst][HEAT_SOL]->SingleGrid_Iteration(geometry, solver, numerics, config,
-                                                                    RUNTIME_HEAT_SYS, val_iZone, val_iInst);
+  integration[iZone][iInst][HEAT_SOL]->SingleGridIteration(geometry, solver, numerics, config,
+                                                                    RUNTIME_HEAT_SYS, iZone, iInst);
 }
 
 void CHeatIteration::Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                            CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                            unsigned short val_iInst) {
+                            CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                            CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                            unsigned short iInst) {
   SU2_ZONE_SCOPED
 
   /*--- Update dual time solver ---*/
-  if ((config[val_iZone]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-      (config[val_iZone]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)) {
+  if ((config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+      (config[iZone]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) {
 
-    for (auto iMesh = 0u; iMesh <= config[val_iZone]->GetnMGLevels(); iMesh++) {
-      integration[val_iZone][val_iInst][HEAT_SOL]->SetDualTime_Solver(geometry[val_iZone][val_iInst][iMesh],
-                                                                      solver[val_iZone][val_iInst][iMesh][HEAT_SOL],
-                                                                      config[val_iZone], iMesh);
+    for (auto iMesh = 0u; iMesh <= config[iZone]->GetnMGLevels(); iMesh++) {
+      integration[iZone][iInst][HEAT_SOL]->SetDualTimeSolver(geometry[iZone][iInst][iMesh],
+                                                                      solver[iZone][iInst][iMesh][HEAT_SOL],
+                                                                      config[iZone], iMesh);
 
-      integration[val_iZone][val_iInst][HEAT_SOL]->SetDualTime_Geometry(geometry[val_iZone][val_iInst][iMesh],
-                                                                        solver[val_iZone][val_iInst][iMesh][MESH_SOL],
-                                                                        config[val_iZone], iMesh);
+      integration[iZone][iInst][HEAT_SOL]->SetDualTimeGeometry(geometry[iZone][iInst][iMesh],
+                                                                        solver[iZone][iInst][iMesh][MESH_SOL],
+                                                                        config[iZone], iMesh);
     }
   }
 }

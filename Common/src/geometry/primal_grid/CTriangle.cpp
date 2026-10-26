@@ -28,15 +28,15 @@
 #include "../../../include/geometry/primal_grid/CTriangle.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CTriangleConnectivity::nNodesFace[3];
-constexpr unsigned short CTriangleConnectivity::Faces[3][2];
-constexpr unsigned short CTriangleConnectivity::nNeighbor_Nodes[3];
-constexpr unsigned short CTriangleConnectivity::Neighbor_Nodes[3][2];
+constexpr unsigned short CTriangleConnectivity::N_NODES_FACE[3];
+constexpr unsigned short CTriangleConnectivity::FACES[3][2];
+constexpr unsigned short CTriangleConnectivity::N_NEIGHBOR_NODES[3];
+constexpr unsigned short CTriangleConnectivity::NEIGHBOR_NODES[3][2];
 
-CTriangle::CTriangle(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2)
+CTriangle::CTriangle(unsigned long point0, unsigned long point1, unsigned long point2)
     : CPrimalGridWithConnectivity<CTriangleConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
-  Nodes[2] = val_point_2;
+  nodes[0] = point0;
+  nodes[1] = point1;
+  nodes[2] = point2;
 }

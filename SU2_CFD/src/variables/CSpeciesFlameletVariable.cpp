@@ -27,36 +27,36 @@
 
 #include "../../include/variables/CSpeciesFlameletVariable.hpp"
 
-CSpeciesFlameletVariable::CSpeciesFlameletVariable(const su2double* species_inf, unsigned long npoint,
+CSpeciesFlameletVariable::CSpeciesFlameletVariable(const su2double* speciesInf, unsigned long npoint,
                                                    unsigned long ndim, unsigned long nvar, const CConfig* config)
-    : CSpeciesVariable(species_inf, npoint, ndim, nvar, config) {
+    : CSpeciesVariable(speciesInf, npoint, ndim, nvar, config) {
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution(iPoint, iVar) = species_inf[iVar];
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) = speciesInf[iVar];
 
-  Solution_Old = Solution;
+  solutionOld = solution;
 
   /*--- Allocate and initialize solution for the dual time strategy ---*/
-  bool dual_time = ((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                    (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND));
+  bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
-  if (dual_time) {
-    Solution_time_n = Solution;
-    Solution_time_n1 = Solution;
+  if (dualTime) {
+    solutionTimeN = solution;
+    solutionTimeN1 = solution;
   }
 
   /*--- Allocate residual structures ---*/
 
-  Res_TruncError.resize(nPoint, nVar) = su2double(0.0);
+  resTruncError.resize(nPoint, nVar) = su2double(0.0);
 
   /* Allocate space for the source and scalars for visualization */
-  const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-  source_scalar.resize(nPoint, flamelet_config_options.n_scalars) = su2double(0.0);
-  lookup_scalar.resize(nPoint, flamelet_config_options.n_lookups) = su2double(0.0);
-  table_misses.resize(nPoint) = 0;
-  source_cons_jac.resize(nPoint, flamelet_config_options.n_user_scalars) = su2double(0.0);
+  const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+  sourceScalar.resize(nPoint, flameletConfigOptions.nScalars) = su2double(0.0);
+  lookupScalar.resize(nPoint, flameletConfigOptions.nLookups) = su2double(0.0);
+  tableMisses.resize(nPoint) = 0;
+  sourceConsJac.resize(nPoint, flameletConfigOptions.nUserScalars) = su2double(0.0);
 
-  if (flamelet_config_options.preferential_diffusion) {
-    AuxVar.resize(nPoint, FLAMELET_PREF_DIFF_SCALARS::N_BETA_TERMS) = su2double(0.0);
-    Grad_AuxVar.resize(nPoint, FLAMELET_PREF_DIFF_SCALARS::N_BETA_TERMS, nDim, 0.0);
+  if (flameletConfigOptions.preferentialDiffusion) {
+    auxVar.resize(nPoint, FlameletPrefDiffScalars::N_BETA_TERMS) = su2double(0.0);
+    gradAuxVar.resize(nPoint, FlameletPrefDiffScalars::N_BETA_TERMS, nDim, 0.0);
   }
 }

@@ -39,23 +39,23 @@ class CDiscAdjFlowTractionInterface : public CFlowTractionInterface {
 public:
   /*!
    * \overload
-   * \param[in] val_nVar - Number of variables that need to be transferred.
+   * \param[in] valNVar - Number of variables that need to be transferred.
    * \param[in] config - Definition of the particular problem.
    */
-  CDiscAdjFlowTractionInterface(unsigned short val_nVar, unsigned short val_nConst,
-                                const CConfig *config, bool conservative_);
+  CDiscAdjFlowTractionInterface(unsigned short valNVar, unsigned short nConst,
+                                const CConfig *config, bool conservative);
 
   /*!
    * \brief Retrieve some constants needed for the calculations.
-   * \param[in] donor_solution - Solution from the donor mesh.
-   * \param[in] target_solution - Solution from the target mesh.
-   * \param[in] donor_geometry - Geometry of the donor mesh.
-   * \param[in] target_geometry - Geometry of the target mesh.
-   * \param[in] donor_config - Definition of the problem at the donor mesh.
-   * \param[in] target_config - Definition of the problem at the target mesh.
+   * \param[in] donorSolution - Solution from the donor mesh.
+   * \param[in] targetSolution - Solution from the target mesh.
+   * \param[in] donorGeometry - Geometry of the donor mesh.
+   * \param[in] targetGeometry - Geometry of the target mesh.
+   * \param[in] donorConfig - Definition of the problem at the donor mesh.
+   * \param[in] targetConfig - Definition of the problem at the target mesh.
    */
-  void GetPhysical_Constants(CSolver *donor_solution, CSolver *target_solution,
-                             CGeometry *donor_geometry, CGeometry *target_geometry,
-                             const CConfig *donor_config, const CConfig *target_config) override;
+  void GetPhysicalConstants(CSolver *donorSolution, CSolver *targetSolution,
+                             CGeometry *donorGeometry, CGeometry *targetGeometry,
+                             const CConfig *donorConfig, const CConfig *targetConfig) override;
 
 };

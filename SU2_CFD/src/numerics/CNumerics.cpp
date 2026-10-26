@@ -33,7 +33,7 @@
 
 CNumerics::CNumerics() {
 
-  Proj_Flux_Tensor  = nullptr;
+  projFluxTensor  = nullptr;
 
   tau = nullptr;
 
@@ -41,45 +41,45 @@ CNumerics::CNumerics() {
 
 }
 
-CNumerics::CNumerics(unsigned short val_nDim, unsigned short val_nVar,
+CNumerics::CNumerics(unsigned short valNDim, unsigned short valNVar,
                      const CConfig* config) {
 
   unsigned short iDim;
 
-  nDim = val_nDim;
-  nVar = val_nVar;
+  nDim = valNDim;
+  nVar = valNVar;
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
-  Prandtl_Turb = config->GetPrandtl_Turb();
-  Gas_Constant = config->GetGas_ConstantND();
-  energy_multicomponent =
-      config->GetMulticomponentFluid() && config->GetEnergy_Equation();
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
+  prandtlTurb = config->GetPrandtlTurb();
+  gasConstant = config->GetGasConstantND();
+  energyMulticomponent =
+      config->GetMulticomponentFluid() && config->GetEnergyEquation();
 
   tau = new su2double* [nDim];
   for (iDim = 0; iDim < nDim; iDim++)
     tau[iDim] = new su2double [nDim] ();
 
-  Proj_Flux_Tensor = new su2double [nVar] ();
+  projFluxTensor = new su2double [nVar] ();
 
-  turb_ke_i = 0.0;
-  turb_ke_j = 0.0;
+  turbKeI = 0.0;
+  turbKeJ = 0.0;
 
-  Dissipation_ij = 1.0;
+  dissipationIj = 1.0;
 
   /* --- Initializing variables for the UQ methodology --- */
   sstParsedOptions = config->GetSSTParsedOptions();
-  Eig_Val_Comp = config->GetEig_Val_Comp();
-  uq_delta_b = config->GetUQ_Delta_B();
-  uq_urlx = config->GetUQ_URLX();
-  uq_permute = config->GetUQ_Permute();
+  eigValComp = config->GetEigValComp();
+  uqDeltaB = config->GetUQDeltaB();
+  uqUrlx = config->GetUQURLX();
+  uqPermute = config->GetUQPermute();
 
 }
 
 CNumerics::~CNumerics() {
 
   // visc
-  delete [] Proj_Flux_Tensor;
+  delete [] projFluxTensor;
 
   if (tau) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++)
@@ -88,760 +88,760 @@ CNumerics::~CNumerics() {
   }
 }
 
-void CNumerics::GetInviscidProjFlux(const su2double *val_density,
-                                    const su2double *val_velocity,
-                                    const su2double *val_pressure,
-                                    const su2double *val_enthalpy,
-                                    const su2double *val_normal,
-                                    su2double *val_Proj_Flux) const {
+void CNumerics::GetInviscidProjFlux(const su2double *density,
+                                    const su2double *velocity,
+                                    const su2double *pressure,
+                                    const su2double *enthalpy,
+                                    const su2double *valNormal,
+                                    su2double *projFlux) const {
 
   su2double rhou, rhov, rhow;
 
   if (nDim == 2) {
 
-    rhou = (*val_density)*val_velocity[0];
-    rhov = (*val_density)*val_velocity[1];
+    rhou = (*density)*velocity[0];
+    rhov = (*density)*velocity[1];
 
-    val_Proj_Flux[0] = rhou*val_normal[0];
-    val_Proj_Flux[1] = (rhou*val_velocity[0]+(*val_pressure))*val_normal[0];
-    val_Proj_Flux[2] = rhou*val_velocity[1]*val_normal[0];
-    val_Proj_Flux[3] = rhou*(*val_enthalpy)*val_normal[0];
+    projFlux[0] = rhou*valNormal[0];
+    projFlux[1] = (rhou*velocity[0]+(*pressure))*valNormal[0];
+    projFlux[2] = rhou*velocity[1]*valNormal[0];
+    projFlux[3] = rhou*(*enthalpy)*valNormal[0];
 
-    val_Proj_Flux[0] += rhov*val_normal[1];
-    val_Proj_Flux[1] += rhov*val_velocity[0]*val_normal[1];
-    val_Proj_Flux[2] += (rhov*val_velocity[1]+(*val_pressure))*val_normal[1];
-    val_Proj_Flux[3] += rhov*(*val_enthalpy)*val_normal[1];
+    projFlux[0] += rhov*valNormal[1];
+    projFlux[1] += rhov*velocity[0]*valNormal[1];
+    projFlux[2] += (rhov*velocity[1]+(*pressure))*valNormal[1];
+    projFlux[3] += rhov*(*enthalpy)*valNormal[1];
 
   }
   else {
 
-    rhou = (*val_density)*val_velocity[0];
-    rhov = (*val_density)*val_velocity[1];
-    rhow = (*val_density)*val_velocity[2];
+    rhou = (*density)*velocity[0];
+    rhov = (*density)*velocity[1];
+    rhow = (*density)*velocity[2];
 
-    val_Proj_Flux[0] = rhou*val_normal[0];
-    val_Proj_Flux[1] = (rhou*val_velocity[0]+(*val_pressure))*val_normal[0];
-    val_Proj_Flux[2] = rhou*val_velocity[1]*val_normal[0];
-    val_Proj_Flux[3] = rhou*val_velocity[2]*val_normal[0];
-    val_Proj_Flux[4] = rhou*(*val_enthalpy)*val_normal[0];
+    projFlux[0] = rhou*valNormal[0];
+    projFlux[1] = (rhou*velocity[0]+(*pressure))*valNormal[0];
+    projFlux[2] = rhou*velocity[1]*valNormal[0];
+    projFlux[3] = rhou*velocity[2]*valNormal[0];
+    projFlux[4] = rhou*(*enthalpy)*valNormal[0];
 
-    val_Proj_Flux[0] += rhov*val_normal[1];
-    val_Proj_Flux[1] += rhov*val_velocity[0]*val_normal[1];
-    val_Proj_Flux[2] += (rhov*val_velocity[1]+(*val_pressure))*val_normal[1];
-    val_Proj_Flux[3] += rhov*val_velocity[2]*val_normal[1];
-    val_Proj_Flux[4] += rhov*(*val_enthalpy)*val_normal[1];
+    projFlux[0] += rhov*valNormal[1];
+    projFlux[1] += rhov*velocity[0]*valNormal[1];
+    projFlux[2] += (rhov*velocity[1]+(*pressure))*valNormal[1];
+    projFlux[3] += rhov*velocity[2]*valNormal[1];
+    projFlux[4] += rhov*(*enthalpy)*valNormal[1];
 
-    val_Proj_Flux[0] += rhow*val_normal[2];
-    val_Proj_Flux[1] += rhow*val_velocity[0]*val_normal[2];
-    val_Proj_Flux[2] += rhow*val_velocity[1]*val_normal[2];
-    val_Proj_Flux[3] += (rhow*val_velocity[2]+(*val_pressure))*val_normal[2];
-    val_Proj_Flux[4] += rhow*(*val_enthalpy)*val_normal[2];
+    projFlux[0] += rhow*valNormal[2];
+    projFlux[1] += rhow*velocity[0]*valNormal[2];
+    projFlux[2] += rhow*velocity[1]*valNormal[2];
+    projFlux[3] += (rhow*velocity[2]+(*pressure))*valNormal[2];
+    projFlux[4] += rhow*(*enthalpy)*valNormal[2];
 
   }
 
 }
 
-void CNumerics::GetInviscidIncProjFlux(const su2double *val_density,
-                                       const su2double *val_velocity,
-                                       const su2double *val_pressure,
-                                       const su2double *val_betainc2,
-                                       const su2double *val_enthalpy,
-                                       const su2double *val_normal,
-                                       su2double *val_Proj_Flux) const {
+void CNumerics::GetInviscidIncProjFlux(const su2double *density,
+                                       const su2double *velocity,
+                                       const su2double *pressure,
+                                       const su2double *betainc2,
+                                       const su2double *enthalpy,
+                                       const su2double *valNormal,
+                                       su2double *projFlux) const {
   su2double rhou, rhov, rhow;
 
   if (nDim == 2) {
-    rhou = (*val_density)*val_velocity[0];
-    rhov = (*val_density)*val_velocity[1];
+    rhou = (*density)*velocity[0];
+    rhov = (*density)*velocity[1];
 
-    val_Proj_Flux[0] = rhou*val_normal[0] + rhov*val_normal[1];
-    val_Proj_Flux[1] = (rhou*val_velocity[0]+(*val_pressure))*val_normal[0] + rhou*val_velocity[1]*val_normal[1];
-    val_Proj_Flux[2] = rhov*val_velocity[0]*val_normal[0] + (rhov*val_velocity[1]+(*val_pressure))*val_normal[1];
-    val_Proj_Flux[3] = (rhou*val_normal[0] + rhov*val_normal[1])*(*val_enthalpy);
+    projFlux[0] = rhou*valNormal[0] + rhov*valNormal[1];
+    projFlux[1] = (rhou*velocity[0]+(*pressure))*valNormal[0] + rhou*velocity[1]*valNormal[1];
+    projFlux[2] = rhov*velocity[0]*valNormal[0] + (rhov*velocity[1]+(*pressure))*valNormal[1];
+    projFlux[3] = (rhou*valNormal[0] + rhov*valNormal[1])*(*enthalpy);
   }
   else {
-    rhou = (*val_density)*val_velocity[0];
-    rhov = (*val_density)*val_velocity[1];
-    rhow = (*val_density)*val_velocity[2];
+    rhou = (*density)*velocity[0];
+    rhov = (*density)*velocity[1];
+    rhow = (*density)*velocity[2];
 
-    val_Proj_Flux[0] = rhou*val_normal[0] + rhov*val_normal[1] + rhow*val_normal[2];
-    val_Proj_Flux[1] = (rhou*val_velocity[0]+(*val_pressure))*val_normal[0] + rhou*val_velocity[1]*val_normal[1] + rhou*val_velocity[2]*val_normal[2];
-    val_Proj_Flux[2] = rhov*val_velocity[0]*val_normal[0] + (rhov*val_velocity[1]+(*val_pressure))*val_normal[1] + rhov*val_velocity[2]*val_normal[2];
-    val_Proj_Flux[3] = rhow*val_velocity[0]*val_normal[0] + rhow*val_velocity[1]*val_normal[1] + (rhow*val_velocity[2]+(*val_pressure))*val_normal[2];
-    val_Proj_Flux[4] = (rhou*val_normal[0] + rhov*val_normal[1] + rhow*val_normal[2])*(*val_enthalpy);
+    projFlux[0] = rhou*valNormal[0] + rhov*valNormal[1] + rhow*valNormal[2];
+    projFlux[1] = (rhou*velocity[0]+(*pressure))*valNormal[0] + rhou*velocity[1]*valNormal[1] + rhou*velocity[2]*valNormal[2];
+    projFlux[2] = rhov*velocity[0]*valNormal[0] + (rhov*velocity[1]+(*pressure))*valNormal[1] + rhov*velocity[2]*valNormal[2];
+    projFlux[3] = rhow*velocity[0]*valNormal[0] + rhow*velocity[1]*valNormal[1] + (rhow*velocity[2]+(*pressure))*valNormal[2];
+    projFlux[4] = (rhou*valNormal[0] + rhov*valNormal[1] + rhow*valNormal[2])*(*enthalpy);
   }
 
 }
 
-void CNumerics::GetInviscidProjJac(const su2double *val_velocity, const su2double *val_energy,
-                                   const su2double *val_normal, su2double val_scale,
-                                   su2double **val_Proj_Jac_Tensor) const {
+void CNumerics::GetInviscidProjJac(const su2double *velocity, const su2double *energy,
+                                   const su2double *valNormal, su2double scale,
+                                   su2double **projJacTensor) const {
   const bool wasActive = AD::BeginPassive();
   unsigned short iDim, jDim;
-  su2double sqvel, proj_vel, phi, a1, a2;
+  su2double sqvel, projVel, phi, a1, a2;
 
-  sqvel = 0.0; proj_vel = 0.0;
+  sqvel = 0.0; projVel = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    sqvel    += val_velocity[iDim]*val_velocity[iDim];
-    proj_vel += val_velocity[iDim]*val_normal[iDim];
+    sqvel    += velocity[iDim]*velocity[iDim];
+    projVel += velocity[iDim]*valNormal[iDim];
   }
 
-  phi = 0.5*Gamma_Minus_One*sqvel;
-  a1 = Gamma*(*val_energy)-phi;
-  a2 = Gamma-1.0;
+  phi = 0.5*gammaMinusOne*sqvel;
+  a1 = gamma*(*energy)-phi;
+  a2 = gamma-1.0;
 
-  val_Proj_Jac_Tensor[0][0] = 0.0;
+  projJacTensor[0][0] = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    val_Proj_Jac_Tensor[0][iDim+1] = val_scale*val_normal[iDim];
-  val_Proj_Jac_Tensor[0][nDim+1] = 0.0;
+    projJacTensor[0][iDim+1] = scale*valNormal[iDim];
+  projJacTensor[0][nDim+1] = 0.0;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    val_Proj_Jac_Tensor[iDim+1][0] = val_scale*(val_normal[iDim]*phi - val_velocity[iDim]*proj_vel);
+    projJacTensor[iDim+1][0] = scale*(valNormal[iDim]*phi - velocity[iDim]*projVel);
     for (jDim = 0; jDim < nDim; jDim++)
-      val_Proj_Jac_Tensor[iDim+1][jDim+1] = val_scale*(val_normal[jDim]*val_velocity[iDim]-a2*val_normal[iDim]*val_velocity[jDim]);
-    val_Proj_Jac_Tensor[iDim+1][iDim+1] += val_scale*proj_vel;
-    val_Proj_Jac_Tensor[iDim+1][nDim+1] = val_scale*a2*val_normal[iDim];
+      projJacTensor[iDim+1][jDim+1] = scale*(valNormal[jDim]*velocity[iDim]-a2*valNormal[iDim]*velocity[jDim]);
+    projJacTensor[iDim+1][iDim+1] += scale*projVel;
+    projJacTensor[iDim+1][nDim+1] = scale*a2*valNormal[iDim];
   }
 
-  val_Proj_Jac_Tensor[nDim+1][0] = val_scale*proj_vel*(phi-a1);
+  projJacTensor[nDim+1][0] = scale*projVel*(phi-a1);
   for (iDim = 0; iDim < nDim; iDim++)
-    val_Proj_Jac_Tensor[nDim+1][iDim+1] = val_scale*(val_normal[iDim]*a1-a2*val_velocity[iDim]*proj_vel);
-  val_Proj_Jac_Tensor[nDim+1][nDim+1] = val_scale*Gamma*proj_vel;
+    projJacTensor[nDim+1][iDim+1] = scale*(valNormal[iDim]*a1-a2*velocity[iDim]*projVel);
+  projJacTensor[nDim+1][nDim+1] = scale*gamma*projVel;
   AD::EndPassive(wasActive);
 }
 
 
-void CNumerics::GetInviscidProjJac(const su2double *val_velocity, const su2double *val_enthalpy,
-                                   const su2double *val_chi, const su2double *val_kappa,
-                                   const su2double *val_normal, su2double val_scale,
-                                   su2double **val_Proj_Jac_Tensor) const {
+void CNumerics::GetInviscidProjJac(const su2double *velocity, const su2double *valEnthalphy,
+                                   const su2double *chi, const su2double *kappa,
+                                   const su2double *valNormal, su2double scale,
+                                   su2double **projJacTensor) const {
   const bool wasActive = AD::BeginPassive();
   unsigned short iDim, jDim;
-  su2double sqvel, proj_vel, phi, a1, a2;
+  su2double sqvel, projVel, phi, a1, a2;
 
-  sqvel = 0.0; proj_vel = 0.0;
+  sqvel = 0.0; projVel = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    sqvel += val_velocity[iDim]*val_velocity[iDim];
-    proj_vel += val_velocity[iDim]*val_normal[iDim];
+    sqvel += velocity[iDim]*velocity[iDim];
+    projVel += velocity[iDim]*valNormal[iDim];
   }
 
-  phi = *val_chi + 0.5*sqvel*(*val_kappa);
-  a1 = *val_enthalpy;
-  a2 = *val_kappa;
+  phi = *chi + 0.5*sqvel*(*kappa);
+  a1 = *valEnthalphy;
+  a2 = *kappa;
 
-  val_Proj_Jac_Tensor[0][0] = 0.0;
+  projJacTensor[0][0] = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    val_Proj_Jac_Tensor[0][iDim+1] = val_scale*val_normal[iDim];
-  val_Proj_Jac_Tensor[0][nDim+1] = 0.0;
+    projJacTensor[0][iDim+1] = scale*valNormal[iDim];
+  projJacTensor[0][nDim+1] = 0.0;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    val_Proj_Jac_Tensor[iDim+1][0] = val_scale*(val_normal[iDim]*phi - val_velocity[iDim]*proj_vel);
+    projJacTensor[iDim+1][0] = scale*(valNormal[iDim]*phi - velocity[iDim]*projVel);
     for (jDim = 0; jDim < nDim; jDim++)
-      val_Proj_Jac_Tensor[iDim+1][jDim+1] = val_scale*(val_normal[jDim]*val_velocity[iDim]-a2*val_normal[iDim]*val_velocity[jDim]);
-    val_Proj_Jac_Tensor[iDim+1][iDim+1] += val_scale*proj_vel;
-    val_Proj_Jac_Tensor[iDim+1][nDim+1] = val_scale*a2*val_normal[iDim];
+      projJacTensor[iDim+1][jDim+1] = scale*(valNormal[jDim]*velocity[iDim]-a2*valNormal[iDim]*velocity[jDim]);
+    projJacTensor[iDim+1][iDim+1] += scale*projVel;
+    projJacTensor[iDim+1][nDim+1] = scale*a2*valNormal[iDim];
   }
 
-  val_Proj_Jac_Tensor[nDim+1][0] = val_scale*proj_vel*(phi-a1);
+  projJacTensor[nDim+1][0] = scale*projVel*(phi-a1);
   for (iDim = 0; iDim < nDim; iDim++)
-    val_Proj_Jac_Tensor[nDim+1][iDim+1] = val_scale*(val_normal[iDim]*a1-a2*val_velocity[iDim]*proj_vel);
-  val_Proj_Jac_Tensor[nDim+1][nDim+1] = val_scale*(a2+1)*proj_vel;
+    projJacTensor[nDim+1][iDim+1] = scale*(valNormal[iDim]*a1-a2*velocity[iDim]*projVel);
+  projJacTensor[nDim+1][nDim+1] = scale*(a2+1)*projVel;
   AD::EndPassive(wasActive);
 }
 
-void CNumerics::GetInviscidIncProjJac(const su2double *val_density, const su2double *val_velocity,
-                                      const su2double *val_betainc2, const su2double *val_enthalpy,
-                                      const su2double *val_dRhodh, const su2double *val_normal,
-                                      su2double val_scale, su2double **val_Proj_Jac_Tensor) const {
+void CNumerics::GetInviscidIncProjJac(const su2double *density, const su2double *velocity,
+                                      const su2double *betainc2, const su2double *enthalpy,
+                                      const su2double *dRhodh, const su2double *valNormal,
+                                      su2double scale, su2double **projJacTensor) const {
   const bool wasActive = AD::BeginPassive();
   unsigned short iDim;
-  su2double proj_vel;
+  su2double projVel;
 
-  proj_vel = 0.0;
+  projVel = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    proj_vel += val_velocity[iDim]*val_normal[iDim];
+    projVel += velocity[iDim]*valNormal[iDim];
 
   if (nDim == 2) {
 
-    val_Proj_Jac_Tensor[0][0] = val_scale*(proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[0][1] = val_scale*(val_normal[0]*(*val_density));
-    val_Proj_Jac_Tensor[0][2] = val_scale*(val_normal[1]*(*val_density));
-    val_Proj_Jac_Tensor[0][3] = val_scale*((*val_dRhodh)*proj_vel);
+    projJacTensor[0][0] = scale*(projVel/(*betainc2));
+    projJacTensor[0][1] = scale*(valNormal[0]*(*density));
+    projJacTensor[0][2] = scale*(valNormal[1]*(*density));
+    projJacTensor[0][3] = scale*((*dRhodh)*projVel);
 
-    val_Proj_Jac_Tensor[1][0] = val_scale*(val_normal[0] + val_velocity[0]*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[1][1] = val_scale*((*val_density)*(val_normal[0]*val_velocity[0] + proj_vel));
-    val_Proj_Jac_Tensor[1][2] = val_scale*(val_normal[1]*(*val_density)*val_velocity[0]);
-    val_Proj_Jac_Tensor[1][3] = val_scale*((*val_dRhodh)*val_velocity[0]*proj_vel);
+    projJacTensor[1][0] = scale*(valNormal[0] + velocity[0]*projVel/(*betainc2));
+    projJacTensor[1][1] = scale*((*density)*(valNormal[0]*velocity[0] + projVel));
+    projJacTensor[1][2] = scale*(valNormal[1]*(*density)*velocity[0]);
+    projJacTensor[1][3] = scale*((*dRhodh)*velocity[0]*projVel);
 
-    val_Proj_Jac_Tensor[2][0] = val_scale*(val_normal[1] + val_velocity[1]*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[2][1] = val_scale*(val_normal[0]*(*val_density)*val_velocity[1]);
-    val_Proj_Jac_Tensor[2][2] = val_scale*((*val_density)*(proj_vel + val_normal[1]*val_velocity[1]));
-    val_Proj_Jac_Tensor[2][3] = val_scale*((*val_dRhodh)*val_velocity[1]*proj_vel);
+    projJacTensor[2][0] = scale*(valNormal[1] + velocity[1]*projVel/(*betainc2));
+    projJacTensor[2][1] = scale*(valNormal[0]*(*density)*velocity[1]);
+    projJacTensor[2][2] = scale*((*density)*(projVel + valNormal[1]*velocity[1]));
+    projJacTensor[2][3] = scale*((*dRhodh)*velocity[1]*projVel);
 
-    val_Proj_Jac_Tensor[3][0] = val_scale*((*val_enthalpy)*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[3][1] = val_scale*((*val_enthalpy)*val_normal[0]*(*val_density));
-    val_Proj_Jac_Tensor[3][2] = val_scale*((*val_enthalpy)*val_normal[1]*(*val_density));
-    val_Proj_Jac_Tensor[3][3] = val_scale*(((*val_enthalpy)*(*val_dRhodh) + (*val_density))*proj_vel);
+    projJacTensor[3][0] = scale*((*enthalpy)*projVel/(*betainc2));
+    projJacTensor[3][1] = scale*((*enthalpy)*valNormal[0]*(*density));
+    projJacTensor[3][2] = scale*((*enthalpy)*valNormal[1]*(*density));
+    projJacTensor[3][3] = scale*(((*enthalpy)*(*dRhodh) + (*density))*projVel);
 
   } else {
 
-    val_Proj_Jac_Tensor[0][0] = val_scale*(proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[0][1] = val_scale*(val_normal[0]*(*val_density));
-    val_Proj_Jac_Tensor[0][2] = val_scale*(val_normal[1]*(*val_density));
-    val_Proj_Jac_Tensor[0][3] = val_scale*(val_normal[2]*(*val_density));
-    val_Proj_Jac_Tensor[0][4] = val_scale*((*val_dRhodh)*proj_vel);
+    projJacTensor[0][0] = scale*(projVel/(*betainc2));
+    projJacTensor[0][1] = scale*(valNormal[0]*(*density));
+    projJacTensor[0][2] = scale*(valNormal[1]*(*density));
+    projJacTensor[0][3] = scale*(valNormal[2]*(*density));
+    projJacTensor[0][4] = scale*((*dRhodh)*projVel);
 
-    val_Proj_Jac_Tensor[1][0] = val_scale*(val_normal[0] + val_velocity[0]*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[1][1] = val_scale*((*val_density)*(val_normal[0]*val_velocity[0] + proj_vel));
-    val_Proj_Jac_Tensor[1][2] = val_scale*(val_normal[1]*(*val_density)*val_velocity[0]);
-    val_Proj_Jac_Tensor[1][3] = val_scale*(val_normal[2]*(*val_density)*val_velocity[0]);
-    val_Proj_Jac_Tensor[1][4] = val_scale*((*val_dRhodh)*val_velocity[0]*proj_vel);
+    projJacTensor[1][0] = scale*(valNormal[0] + velocity[0]*projVel/(*betainc2));
+    projJacTensor[1][1] = scale*((*density)*(valNormal[0]*velocity[0] + projVel));
+    projJacTensor[1][2] = scale*(valNormal[1]*(*density)*velocity[0]);
+    projJacTensor[1][3] = scale*(valNormal[2]*(*density)*velocity[0]);
+    projJacTensor[1][4] = scale*((*dRhodh)*velocity[0]*projVel);
 
-    val_Proj_Jac_Tensor[2][0] = val_scale*(val_normal[1] + val_velocity[1]*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[2][1] = val_scale*(val_normal[0]*(*val_density)*val_velocity[1]);
-    val_Proj_Jac_Tensor[2][2] = val_scale*((*val_density)*(proj_vel + val_normal[1]*val_velocity[1]));
-    val_Proj_Jac_Tensor[2][3] = val_scale*(val_normal[2]*(*val_density)*val_velocity[1]);
-    val_Proj_Jac_Tensor[2][4] = val_scale*((*val_dRhodh)*val_velocity[1]*proj_vel);
+    projJacTensor[2][0] = scale*(valNormal[1] + velocity[1]*projVel/(*betainc2));
+    projJacTensor[2][1] = scale*(valNormal[0]*(*density)*velocity[1]);
+    projJacTensor[2][2] = scale*((*density)*(projVel + valNormal[1]*velocity[1]));
+    projJacTensor[2][3] = scale*(valNormal[2]*(*density)*velocity[1]);
+    projJacTensor[2][4] = scale*((*dRhodh)*velocity[1]*projVel);
 
-    val_Proj_Jac_Tensor[3][0] = val_scale*(val_normal[2] + val_velocity[2]*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[3][1] = val_scale*(val_normal[0]*(*val_density)*val_velocity[2]);
-    val_Proj_Jac_Tensor[3][2] = val_scale*(val_normal[1]*(*val_density)*val_velocity[2]);
-    val_Proj_Jac_Tensor[3][3] = val_scale*((*val_density)*(proj_vel + val_normal[2]*val_velocity[2]));
-    val_Proj_Jac_Tensor[3][4] = val_scale*((*val_dRhodh)*val_velocity[2]*proj_vel);
+    projJacTensor[3][0] = scale*(valNormal[2] + velocity[2]*projVel/(*betainc2));
+    projJacTensor[3][1] = scale*(valNormal[0]*(*density)*velocity[2]);
+    projJacTensor[3][2] = scale*(valNormal[1]*(*density)*velocity[2]);
+    projJacTensor[3][3] = scale*((*density)*(projVel + valNormal[2]*velocity[2]));
+    projJacTensor[3][4] = scale*((*dRhodh)*velocity[2]*projVel);
 
-    val_Proj_Jac_Tensor[4][0] = val_scale*((*val_enthalpy)*proj_vel/(*val_betainc2));
-    val_Proj_Jac_Tensor[4][1] = val_scale*((*val_enthalpy)*val_normal[0]*(*val_density));
-    val_Proj_Jac_Tensor[4][2] = val_scale*((*val_enthalpy)*val_normal[1]*(*val_density));
-    val_Proj_Jac_Tensor[4][3] = val_scale*((*val_enthalpy)*val_normal[2]*(*val_density));
-    val_Proj_Jac_Tensor[4][4] = val_scale*(((*val_enthalpy)*(*val_dRhodh) + (*val_density))*proj_vel);
+    projJacTensor[4][0] = scale*((*enthalpy)*projVel/(*betainc2));
+    projJacTensor[4][1] = scale*((*enthalpy)*valNormal[0]*(*density));
+    projJacTensor[4][2] = scale*((*enthalpy)*valNormal[1]*(*density));
+    projJacTensor[4][3] = scale*((*enthalpy)*valNormal[2]*(*density));
+    projJacTensor[4][4] = scale*(((*enthalpy)*(*dRhodh) + (*density))*projVel);
 
   }
   AD::EndPassive(wasActive);
 }
 
-void CNumerics::GetPreconditioner(const su2double *val_density, const su2double *val_velocity,
-                                  const su2double *val_betainc2, const su2double *val_enthalpy,
-                                  const su2double *val_drhodh, su2double **val_Precon) const {
+void CNumerics::GetPreconditioner(const su2double *density, const su2double *velocity,
+                                  const su2double *betainc2, const su2double *enthalpy,
+                                  const su2double *drhodh, su2double **precon) const {
   unsigned short iDim, jDim;
 
-  val_Precon[0][0] = 1.0/(*val_betainc2);
+  precon[0][0] = 1.0/(*betainc2);
   for (iDim = 0; iDim < nDim; iDim++)
-    val_Precon[iDim+1][0] = val_velocity[iDim]/(*val_betainc2);
-  val_Precon[nDim+1][0] = *val_enthalpy /(*val_betainc2);
+    precon[iDim+1][0] = velocity[iDim]/(*betainc2);
+  precon[nDim+1][0] = *enthalpy /(*betainc2);
 
   for (jDim = 0; jDim < nDim; jDim++) {
-    val_Precon[0][jDim+1] = 0.0;
+    precon[0][jDim+1] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      if (iDim == jDim) val_Precon[iDim+1][jDim+1] = (*val_density);
-      else val_Precon[iDim+1][jDim+1] = 0.0;
+      if (iDim == jDim) precon[iDim+1][jDim+1] = (*density);
+      else precon[iDim+1][jDim+1] = 0.0;
     }
-    val_Precon[nDim+1][jDim+1] = 0.0;
+    precon[nDim+1][jDim+1] = 0.0;
   }
 
-  val_Precon[0][nDim+1] = (*val_drhodh);
+  precon[0][nDim+1] = (*drhodh);
   for (iDim = 0; iDim < nDim; iDim++)
-    val_Precon[iDim+1][nDim+1] = val_velocity[iDim]*(*val_drhodh);
-  val_Precon[nDim+1][nDim+1] = (*val_drhodh)*(*val_enthalpy) + (*val_density);
+    precon[iDim+1][nDim+1] = velocity[iDim]*(*drhodh);
+  precon[nDim+1][nDim+1] = (*drhodh)*(*enthalpy) + (*density);
 
 }
 
-void CNumerics::GetPreconditionedProjJac(const su2double *val_density, const su2double *val_lambda,
-                                         const su2double *val_betainc2, const su2double *val_normal,
-                                         su2double **val_invPrecon_A) const {
+void CNumerics::GetPreconditionedProjJac(const su2double *density, const su2double *valLambda,
+                                         const su2double *betainc2, const su2double *valNormal,
+                                         su2double **valInvPreconA) const {
   unsigned short iDim, jDim, kDim;
 
-  val_invPrecon_A[0][0] = val_lambda[nDim]/2.0 + val_lambda[nDim+1]/2.0;
+  valInvPreconA[0][0] = valLambda[nDim]/2.0 + valLambda[nDim+1]/2.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    val_invPrecon_A[iDim+1][0] = val_normal[iDim]*(-val_lambda[nDim] + val_lambda[nDim+1])/(2.0*sqrt((*val_betainc2))*(*val_density));
-  val_invPrecon_A[nDim+1][0] = 0.0;
+    valInvPreconA[iDim+1][0] = valNormal[iDim]*(-valLambda[nDim] + valLambda[nDim+1])/(2.0*sqrt((*betainc2))*(*density));
+  valInvPreconA[nDim+1][0] = 0.0;
 
   for (jDim = 0; jDim < nDim; jDim++) {
-    val_invPrecon_A[0][jDim+1] = sqrt((*val_betainc2))*val_normal[jDim]*(*val_density)*(-val_lambda[nDim] + val_lambda[nDim+1])/(2.0);
+    valInvPreconA[0][jDim+1] = sqrt((*betainc2))*valNormal[jDim]*(*density)*(-valLambda[nDim] + valLambda[nDim+1])/(2.0);
     for (iDim = 0; iDim < nDim; iDim++) {
       if (iDim == jDim) {
-        val_invPrecon_A[iDim+1][jDim+1] = (val_lambda[nDim] + val_lambda[nDim+1])*val_normal[iDim]*val_normal[iDim]/2.0;
+        valInvPreconA[iDim+1][jDim+1] = (valLambda[nDim] + valLambda[nDim+1])*valNormal[iDim]*valNormal[iDim]/2.0;
         for (kDim = 0; kDim < nDim; kDim++) {
-          if (kDim != iDim) val_invPrecon_A[iDim+1][jDim+1] += 2.0*val_lambda[0]*val_normal[kDim]*val_normal[kDim];
+          if (kDim != iDim) valInvPreconA[iDim+1][jDim+1] += 2.0*valLambda[0]*valNormal[kDim]*valNormal[kDim];
         }
       }
       else {
-        val_invPrecon_A[iDim+1][jDim+1] = val_normal[iDim]*val_normal[jDim]*(-2.0*val_lambda[0] + val_lambda[nDim] + val_lambda[nDim+1])/(2.0);
+        valInvPreconA[iDim+1][jDim+1] = valNormal[iDim]*valNormal[jDim]*(-2.0*valLambda[0] + valLambda[nDim] + valLambda[nDim+1])/(2.0);
       }
     }
-    val_invPrecon_A[nDim+1][jDim+1] = 0.0;
+    valInvPreconA[nDim+1][jDim+1] = 0.0;
   }
 
-  val_invPrecon_A[0][nDim+1] = 0.0;
+  valInvPreconA[0][nDim+1] = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    val_invPrecon_A[iDim+1][nDim+1] = 0.0;
-  val_invPrecon_A[nDim+1][nDim+1] = val_lambda[nDim-1];
+    valInvPreconA[iDim+1][nDim+1] = 0.0;
+  valInvPreconA[nDim+1][nDim+1] = valLambda[nDim-1];
 
 }
 
-void CNumerics::GetPMatrix(const su2double *val_density, const su2double *val_velocity,
-                           const su2double *val_soundspeed, const su2double *val_enthalpy,
-                           const su2double *val_chi, const su2double *val_kappa,
-                           const su2double *val_normal, su2double **val_p_tensor) const {
+void CNumerics::GetPMatrix(const su2double *density, const su2double *velocity,
+                           const su2double *soundspeed, const su2double *enthalpy,
+                           const su2double *chi, const su2double *kappa,
+                           const su2double *valNormal, su2double **pTensor) const {
 
   su2double sqvel, rhooc, zeta;
   //su2double rhoxc, c2;
 
-  rhooc = *val_density / *val_soundspeed;
-  //rhoxc = *val_density * *val_soundspeed;
-  //c2 = *val_soundspeed * *val_soundspeed;
+  rhooc = *density / *soundspeed;
+  //rhoxc = *density * *soundspeed;
+  //c2 = *soundspeed * *soundspeed;
 
   if (nDim == 2) {
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1];
-    zeta = sqvel - (*val_kappa*0.5*sqvel + *val_chi)/(*val_kappa);
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1];
+    zeta = sqvel - (*kappa*0.5*sqvel + *chi)/(*kappa);
 
-    val_p_tensor[0][0] = 1.0;
-    val_p_tensor[0][1]=0.0;
-    val_p_tensor[0][2]=0.5*rhooc;
-    val_p_tensor[0][3]=0.5*rhooc;
+    pTensor[0][0] = 1.0;
+    pTensor[0][1]=0.0;
+    pTensor[0][2]=0.5*rhooc;
+    pTensor[0][3]=0.5*rhooc;
 
-    val_p_tensor[1][0]=val_velocity[0];
-    val_p_tensor[1][1]=*val_density*val_normal[1];
-    val_p_tensor[1][2]=0.5*(val_velocity[0]*rhooc+val_normal[0]**val_density);
-    val_p_tensor[1][3]=0.5*(val_velocity[0]*rhooc-val_normal[0]**val_density);
+    pTensor[1][0]=velocity[0];
+    pTensor[1][1]=*density*valNormal[1];
+    pTensor[1][2]=0.5*(velocity[0]*rhooc+valNormal[0]**density);
+    pTensor[1][3]=0.5*(velocity[0]*rhooc-valNormal[0]**density);
 
-    val_p_tensor[2][0]=val_velocity[1];
-    val_p_tensor[2][1]=-*val_density*val_normal[0];
-    val_p_tensor[2][2]=0.5*(val_velocity[1]*rhooc+val_normal[1]**val_density);
-    val_p_tensor[2][3]=0.5*(val_velocity[1]*rhooc-val_normal[1]**val_density);
+    pTensor[2][0]=velocity[1];
+    pTensor[2][1]=-*density*valNormal[0];
+    pTensor[2][2]=0.5*(velocity[1]*rhooc+valNormal[1]**density);
+    pTensor[2][3]=0.5*(velocity[1]*rhooc-valNormal[1]**density);
 
-    val_p_tensor[3][0]= zeta;
-    val_p_tensor[3][1]=*val_density*val_velocity[0]*val_normal[1]-*val_density*val_velocity[1]*val_normal[0];
-    val_p_tensor[3][2]=0.5*(*val_enthalpy*rhooc+*val_density*val_velocity[0]*val_normal[0]+*val_density*val_velocity[1]*val_normal[1]);
-    val_p_tensor[3][3]=0.5*(*val_enthalpy*rhooc-*val_density*val_velocity[0]*val_normal[0]-*val_density*val_velocity[1]*val_normal[1]);
+    pTensor[3][0]= zeta;
+    pTensor[3][1]=*density*velocity[0]*valNormal[1]-*density*velocity[1]*valNormal[0];
+    pTensor[3][2]=0.5*(*enthalpy*rhooc+*density*velocity[0]*valNormal[0]+*density*velocity[1]*valNormal[1]);
+    pTensor[3][3]=0.5*(*enthalpy*rhooc-*density*velocity[0]*valNormal[0]-*density*velocity[1]*valNormal[1]);
   }
   else {
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1]+val_velocity[2]*val_velocity[2];
-    zeta = sqvel - (*val_kappa*0.5*sqvel + *val_chi)/(*val_kappa);
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1]+velocity[2]*velocity[2];
+    zeta = sqvel - (*kappa*0.5*sqvel + *chi)/(*kappa);
 
-    val_p_tensor[0][0]=val_normal[0];
-    val_p_tensor[0][1]=val_normal[1];
-    val_p_tensor[0][2]=val_normal[2];
-    val_p_tensor[0][3]=0.5*rhooc;
-    val_p_tensor[0][4]=0.5*rhooc;
+    pTensor[0][0]=valNormal[0];
+    pTensor[0][1]=valNormal[1];
+    pTensor[0][2]=valNormal[2];
+    pTensor[0][3]=0.5*rhooc;
+    pTensor[0][4]=0.5*rhooc;
 
-    val_p_tensor[1][0]=val_velocity[0]*val_normal[0];
-    val_p_tensor[1][1]=val_velocity[0]*val_normal[1]-*val_density*val_normal[2];
-    val_p_tensor[1][2]=val_velocity[0]*val_normal[2]+*val_density*val_normal[1];
-    val_p_tensor[1][3]=0.5*(val_velocity[0]*rhooc+*val_density*val_normal[0]);
-    val_p_tensor[1][4]=0.5*(val_velocity[0]*rhooc-*val_density*val_normal[0]);
+    pTensor[1][0]=velocity[0]*valNormal[0];
+    pTensor[1][1]=velocity[0]*valNormal[1]-*density*valNormal[2];
+    pTensor[1][2]=velocity[0]*valNormal[2]+*density*valNormal[1];
+    pTensor[1][3]=0.5*(velocity[0]*rhooc+*density*valNormal[0]);
+    pTensor[1][4]=0.5*(velocity[0]*rhooc-*density*valNormal[0]);
 
-    val_p_tensor[2][0]=val_velocity[1]*val_normal[0]+*val_density*val_normal[2];
-    val_p_tensor[2][1]=val_velocity[1]*val_normal[1];
-    val_p_tensor[2][2]=val_velocity[1]*val_normal[2]-*val_density*val_normal[0];
-    val_p_tensor[2][3]=0.5*(val_velocity[1]*rhooc+*val_density*val_normal[1]);
-    val_p_tensor[2][4]=0.5*(val_velocity[1]*rhooc-*val_density*val_normal[1]);
+    pTensor[2][0]=velocity[1]*valNormal[0]+*density*valNormal[2];
+    pTensor[2][1]=velocity[1]*valNormal[1];
+    pTensor[2][2]=velocity[1]*valNormal[2]-*density*valNormal[0];
+    pTensor[2][3]=0.5*(velocity[1]*rhooc+*density*valNormal[1]);
+    pTensor[2][4]=0.5*(velocity[1]*rhooc-*density*valNormal[1]);
 
-    val_p_tensor[3][0]=val_velocity[2]*val_normal[0]-*val_density*val_normal[1];
-    val_p_tensor[3][1]=val_velocity[2]*val_normal[1]+*val_density*val_normal[0];
-    val_p_tensor[3][2]=val_velocity[2]*val_normal[2];
-    val_p_tensor[3][3]=0.5*(val_velocity[2]*rhooc+*val_density*val_normal[2]);
-    val_p_tensor[3][4]=0.5*(val_velocity[2]*rhooc-*val_density*val_normal[2]);
+    pTensor[3][0]=velocity[2]*valNormal[0]-*density*valNormal[1];
+    pTensor[3][1]=velocity[2]*valNormal[1]+*density*valNormal[0];
+    pTensor[3][2]=velocity[2]*valNormal[2];
+    pTensor[3][3]=0.5*(velocity[2]*rhooc+*density*valNormal[2]);
+    pTensor[3][4]=0.5*(velocity[2]*rhooc-*density*valNormal[2]);
 
-    val_p_tensor[4][0]=zeta*val_normal[0]+*val_density*val_velocity[1]*val_normal[2]-*val_density*val_velocity[2]*val_normal[1];
-    val_p_tensor[4][1]=zeta*val_normal[1]-*val_density*val_velocity[0]*val_normal[2]+*val_density*val_velocity[2]*val_normal[0];
-    val_p_tensor[4][2]=zeta*val_normal[2]+*val_density*val_velocity[0]*val_normal[1]-*val_density*val_velocity[1]*val_normal[0];
-    val_p_tensor[4][3]=0.5*(*val_enthalpy*rhooc+*val_density*(val_velocity[0]*val_normal[0]+val_velocity[1]*val_normal[1]+val_velocity[2]*val_normal[2]));
-    val_p_tensor[4][4]=0.5*(*val_enthalpy*rhooc-*val_density*(val_velocity[0]*val_normal[0]+val_velocity[1]*val_normal[1]+val_velocity[2]*val_normal[2]));
+    pTensor[4][0]=zeta*valNormal[0]+*density*velocity[1]*valNormal[2]-*density*velocity[2]*valNormal[1];
+    pTensor[4][1]=zeta*valNormal[1]-*density*velocity[0]*valNormal[2]+*density*velocity[2]*valNormal[0];
+    pTensor[4][2]=zeta*valNormal[2]+*density*velocity[0]*valNormal[1]-*density*velocity[1]*valNormal[0];
+    pTensor[4][3]=0.5*(*enthalpy*rhooc+*density*(velocity[0]*valNormal[0]+velocity[1]*valNormal[1]+velocity[2]*valNormal[2]));
+    pTensor[4][4]=0.5*(*enthalpy*rhooc-*density*(velocity[0]*valNormal[0]+velocity[1]*valNormal[1]+velocity[2]*valNormal[2]));
   }
 
 }
 
-void CNumerics::GetPMatrix_inv(su2double **val_invp_tensor, const su2double *val_density,
-                               const su2double *val_velocity, const su2double *val_soundspeed,
-                               const su2double *val_chi, const su2double *val_kappa, const su2double *val_normal) const {
+void CNumerics::GetPMatrixInv(su2double **invpTensor, const su2double *density,
+                               const su2double *velocity, const su2double *soundspeed,
+                               const su2double *chi, const su2double *kappa, const su2double *valNormal) const {
 
-  su2double rhoxc, c2, k0orho, k1orho, sqvel, k_o_c2, k_o_rhoxc, dp_drho;
+  su2double rhoxc, c2, k0orho, k1orho, sqvel, kOC2, kORhoxc, dpDrho;
 
-  rhoxc = *val_density * *val_soundspeed;
-  c2 = *val_soundspeed * *val_soundspeed;
-  k0orho = val_normal[0] / *val_density;
-  k1orho = val_normal[1] / *val_density;
-  k_o_c2 = (*val_kappa)/c2;
-  k_o_rhoxc = (*val_kappa)/rhoxc;
+  rhoxc = *density * *soundspeed;
+  c2 = *soundspeed * *soundspeed;
+  k0orho = valNormal[0] / *density;
+  k1orho = valNormal[1] / *density;
+  kOC2 = (*kappa)/c2;
+  kORhoxc = (*kappa)/rhoxc;
 
   if (nDim == 3) {
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1]+val_velocity[2]*val_velocity[2];
-    dp_drho = *val_chi + 0.5*sqvel*(*val_kappa);
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1]+velocity[2]*velocity[2];
+    dpDrho = *chi + 0.5*sqvel*(*kappa);
 
-    val_invp_tensor[0][0]=val_normal[0]-val_normal[2]*val_velocity[1] / *val_density + val_normal[1]*val_velocity[2] / *val_density - val_normal[0]*dp_drho/c2;
-    val_invp_tensor[0][1]=val_normal[0]*val_velocity[0]*k_o_c2;
-    val_invp_tensor[0][2]=val_normal[2] / *val_density + val_normal[0]*val_velocity[1]*k_o_c2;
-    val_invp_tensor[0][3]=-val_normal[1] / *val_density + val_normal[0]*val_velocity[2]*k_o_c2;
-    val_invp_tensor[0][4]=-val_normal[0]*k_o_c2;
+    invpTensor[0][0]=valNormal[0]-valNormal[2]*velocity[1] / *density + valNormal[1]*velocity[2] / *density - valNormal[0]*dpDrho/c2;
+    invpTensor[0][1]=valNormal[0]*velocity[0]*kOC2;
+    invpTensor[0][2]=valNormal[2] / *density + valNormal[0]*velocity[1]*kOC2;
+    invpTensor[0][3]=-valNormal[1] / *density + valNormal[0]*velocity[2]*kOC2;
+    invpTensor[0][4]=-valNormal[0]*kOC2;
 
-    val_invp_tensor[1][0]=val_normal[1]+val_normal[2]*val_velocity[0] / *val_density - val_normal[0]*val_velocity[2] / *val_density - val_normal[1]*dp_drho/c2;
-    val_invp_tensor[1][1]=-val_normal[2] / *val_density + val_normal[1]*val_velocity[0]*k_o_c2;
-    val_invp_tensor[1][2]=val_normal[1]*val_velocity[1]*k_o_c2;
-    val_invp_tensor[1][3]=val_normal[0] / *val_density + val_normal[1]*val_velocity[2]*k_o_c2;
-    val_invp_tensor[1][4]=-val_normal[1]*k_o_c2;
+    invpTensor[1][0]=valNormal[1]+valNormal[2]*velocity[0] / *density - valNormal[0]*velocity[2] / *density - valNormal[1]*dpDrho/c2;
+    invpTensor[1][1]=-valNormal[2] / *density + valNormal[1]*velocity[0]*kOC2;
+    invpTensor[1][2]=valNormal[1]*velocity[1]*kOC2;
+    invpTensor[1][3]=valNormal[0] / *density + valNormal[1]*velocity[2]*kOC2;
+    invpTensor[1][4]=-valNormal[1]*kOC2;
 
-    val_invp_tensor[2][0]=val_normal[2]-val_normal[1]*val_velocity[0] / *val_density + val_normal[0]*val_velocity[1] / *val_density - val_normal[2]*dp_drho/c2;
-    val_invp_tensor[2][1]=val_normal[1] / *val_density + val_normal[2]*val_velocity[0]*k_o_c2;
-    val_invp_tensor[2][2]=-val_normal[0] / *val_density + val_normal[2]*val_velocity[1]*k_o_c2;
-    val_invp_tensor[2][3]=val_normal[2]*val_velocity[2]*k_o_c2;
-    val_invp_tensor[2][4]=-val_normal[2]*k_o_c2;
+    invpTensor[2][0]=valNormal[2]-valNormal[1]*velocity[0] / *density + valNormal[0]*velocity[1] / *density - valNormal[2]*dpDrho/c2;
+    invpTensor[2][1]=valNormal[1] / *density + valNormal[2]*velocity[0]*kOC2;
+    invpTensor[2][2]=-valNormal[0] / *density + valNormal[2]*velocity[1]*kOC2;
+    invpTensor[2][3]=valNormal[2]*velocity[2]*kOC2;
+    invpTensor[2][4]=-valNormal[2]*kOC2;
 
-    val_invp_tensor[3][0]=-(val_normal[0]*val_velocity[0]+val_normal[1]*val_velocity[1]+val_normal[2]*val_velocity[2]) / *val_density+ dp_drho/rhoxc;
-    val_invp_tensor[3][1]=val_normal[0] / *val_density - val_velocity[0]*k_o_rhoxc;
-    val_invp_tensor[3][2]=val_normal[1] / *val_density- val_velocity[1]*k_o_rhoxc;
-    val_invp_tensor[3][3]=val_normal[2] / *val_density- val_velocity[2]*k_o_rhoxc;
-    val_invp_tensor[3][4]= k_o_rhoxc;
+    invpTensor[3][0]=-(valNormal[0]*velocity[0]+valNormal[1]*velocity[1]+valNormal[2]*velocity[2]) / *density+ dpDrho/rhoxc;
+    invpTensor[3][1]=valNormal[0] / *density - velocity[0]*kORhoxc;
+    invpTensor[3][2]=valNormal[1] / *density- velocity[1]*kORhoxc;
+    invpTensor[3][3]=valNormal[2] / *density- velocity[2]*kORhoxc;
+    invpTensor[3][4]= kORhoxc;
 
-    val_invp_tensor[4][0]=(val_normal[0]*val_velocity[0]+val_normal[1]*val_velocity[1]+val_normal[2]*val_velocity[2]) / *val_density+ dp_drho/rhoxc;
-    val_invp_tensor[4][1]=-val_normal[0] / *val_density- val_velocity[0]*k_o_rhoxc;
-    val_invp_tensor[4][2]=-val_normal[1] / *val_density- val_velocity[1]*k_o_rhoxc;
-    val_invp_tensor[4][3]=-val_normal[2] / *val_density- val_velocity[2]*k_o_rhoxc;
-    val_invp_tensor[4][4]= k_o_rhoxc;
+    invpTensor[4][0]=(valNormal[0]*velocity[0]+valNormal[1]*velocity[1]+valNormal[2]*velocity[2]) / *density+ dpDrho/rhoxc;
+    invpTensor[4][1]=-valNormal[0] / *density- velocity[0]*kORhoxc;
+    invpTensor[4][2]=-valNormal[1] / *density- velocity[1]*kORhoxc;
+    invpTensor[4][3]=-valNormal[2] / *density- velocity[2]*kORhoxc;
+    invpTensor[4][4]= kORhoxc;
   }
   else {
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1];
-    dp_drho = *val_chi + 0.5*sqvel*(*val_kappa);
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1];
+    dpDrho = *chi + 0.5*sqvel*(*kappa);
 
-    val_invp_tensor[0][0] = 1.0 - dp_drho/c2;
-    val_invp_tensor[0][1]= k_o_c2*val_velocity[0];
-    val_invp_tensor[0][2]= k_o_c2*val_velocity[1];
-    val_invp_tensor[0][3]=-k_o_c2;
+    invpTensor[0][0] = 1.0 - dpDrho/c2;
+    invpTensor[0][1]= kOC2*velocity[0];
+    invpTensor[0][2]= kOC2*velocity[1];
+    invpTensor[0][3]=-kOC2;
 
-    val_invp_tensor[1][0]=-k1orho*val_velocity[0]+k0orho*val_velocity[1];
-    val_invp_tensor[1][1]=k1orho;
-    val_invp_tensor[1][2]=-k0orho;
-    val_invp_tensor[1][3]=0.0;
+    invpTensor[1][0]=-k1orho*velocity[0]+k0orho*velocity[1];
+    invpTensor[1][1]=k1orho;
+    invpTensor[1][2]=-k0orho;
+    invpTensor[1][3]=0.0;
 
-    val_invp_tensor[2][0]=-k0orho*val_velocity[0]-k1orho*val_velocity[1] + dp_drho/rhoxc;
-    val_invp_tensor[2][1]=k0orho - k_o_rhoxc*val_velocity[0];
-    val_invp_tensor[2][2]=k1orho - k_o_rhoxc*val_velocity[1];
-    val_invp_tensor[2][3]=k_o_rhoxc;
+    invpTensor[2][0]=-k0orho*velocity[0]-k1orho*velocity[1] + dpDrho/rhoxc;
+    invpTensor[2][1]=k0orho - kORhoxc*velocity[0];
+    invpTensor[2][2]=k1orho - kORhoxc*velocity[1];
+    invpTensor[2][3]=kORhoxc;
 
-    val_invp_tensor[3][0]=k0orho*val_velocity[0]+k1orho*val_velocity[1] + dp_drho/rhoxc;
-    val_invp_tensor[3][1]=-k0orho - k_o_rhoxc*val_velocity[0];
-    val_invp_tensor[3][2]=-k1orho - k_o_rhoxc*val_velocity[1];
-    val_invp_tensor[3][3]= k_o_rhoxc;
+    invpTensor[3][0]=k0orho*velocity[0]+k1orho*velocity[1] + dpDrho/rhoxc;
+    invpTensor[3][1]=-k0orho - kORhoxc*velocity[0];
+    invpTensor[3][2]=-k1orho - kORhoxc*velocity[1];
+    invpTensor[3][3]= kORhoxc;
   }
 }
 
-void CNumerics::GetinvRinvPe(su2double Beta2, su2double val_enthalpy,
-                             su2double val_soundspeed, su2double val_density,
-                             const su2double* val_velocity, su2double **invRinvPe) const {
+void CNumerics::GetinvRinvPe(su2double beta2, su2double enthalpy,
+                             su2double soundspeed, su2double density,
+                             const su2double* velocity, su2double **valInvRInvPe) const {
 
   su2double sqvel;
-  su2double factor = 1.0/(val_soundspeed*val_soundspeed*Beta2);
+  su2double factor = 1.0/(soundspeed*soundspeed*beta2);
 
   if (nDim == 2) {
 
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1];
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1];
 
-    invRinvPe[0][0] = factor;
-    invRinvPe[0][1] = 0.0;
-    invRinvPe[0][2] = 0.0;
-    invRinvPe[0][3] = -val_density/Gamma;
+    valInvRInvPe[0][0] = factor;
+    valInvRInvPe[0][1] = 0.0;
+    valInvRInvPe[0][2] = 0.0;
+    valInvRInvPe[0][3] = -density/gamma;
 
-    invRinvPe[1][0] = val_velocity[0]*factor;
-    invRinvPe[1][1] = val_density;
-    invRinvPe[1][2] = 0.0;
-    invRinvPe[1][3] = -val_density*val_velocity[0]/Gamma;
+    valInvRInvPe[1][0] = velocity[0]*factor;
+    valInvRInvPe[1][1] = density;
+    valInvRInvPe[1][2] = 0.0;
+    valInvRInvPe[1][3] = -density*velocity[0]/gamma;
 
-    invRinvPe[2][0] = val_velocity[1]*factor;
-    invRinvPe[2][1] = 0;
-    invRinvPe[2][2] = val_density;
-    invRinvPe[2][3] = -val_density*val_velocity[1]/Gamma;
+    valInvRInvPe[2][0] = velocity[1]*factor;
+    valInvRInvPe[2][1] = 0;
+    valInvRInvPe[2][2] = density;
+    valInvRInvPe[2][3] = -density*velocity[1]/gamma;
 
-    invRinvPe[3][0] = val_enthalpy*factor;
-    invRinvPe[3][1] = val_density*val_velocity[0];
-    invRinvPe[3][2] = val_density*val_velocity[1];
-    invRinvPe[3][3] = -val_density*sqvel/(2.0*Gamma);
+    valInvRInvPe[3][0] = enthalpy*factor;
+    valInvRInvPe[3][1] = density*velocity[0];
+    valInvRInvPe[3][2] = density*velocity[1];
+    valInvRInvPe[3][3] = -density*sqvel/(2.0*gamma);
   }
   else {
 
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1]+val_velocity[2]*val_velocity[2];
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1]+velocity[2]*velocity[2];
 
-    invRinvPe[0][0] =  factor;
-    invRinvPe[0][1] = 0.0;
-    invRinvPe[0][2] = 0.0;
-    invRinvPe[0][3] = 0.0;
-    invRinvPe[0][4] = -val_density/Gamma;
+    valInvRInvPe[0][0] =  factor;
+    valInvRInvPe[0][1] = 0.0;
+    valInvRInvPe[0][2] = 0.0;
+    valInvRInvPe[0][3] = 0.0;
+    valInvRInvPe[0][4] = -density/gamma;
 
-    invRinvPe[1][0] = val_velocity[0]*factor;
-    invRinvPe[1][1] = val_density;
-    invRinvPe[1][2] = 0.0;
-    invRinvPe[1][3] = 0.0;
-    invRinvPe[1][4] = -val_density*val_velocity[0]/Gamma;
+    valInvRInvPe[1][0] = velocity[0]*factor;
+    valInvRInvPe[1][1] = density;
+    valInvRInvPe[1][2] = 0.0;
+    valInvRInvPe[1][3] = 0.0;
+    valInvRInvPe[1][4] = -density*velocity[0]/gamma;
 
-    invRinvPe[2][0] = val_velocity[1]*factor;
-    invRinvPe[2][1] = 0;
-    invRinvPe[2][2] = val_density;
-    invRinvPe[2][3] = 0.0;
-    invRinvPe[2][4] = -val_density*val_velocity[1]/Gamma;
+    valInvRInvPe[2][0] = velocity[1]*factor;
+    valInvRInvPe[2][1] = 0;
+    valInvRInvPe[2][2] = density;
+    valInvRInvPe[2][3] = 0.0;
+    valInvRInvPe[2][4] = -density*velocity[1]/gamma;
 
 
-    invRinvPe[3][0] = val_velocity[2]*factor;
-    invRinvPe[3][1] = 0;
-    invRinvPe[3][2] = 0;
-    invRinvPe[3][3] = val_density;
-    invRinvPe[3][4] = -val_density*val_velocity[2]/Gamma;
+    valInvRInvPe[3][0] = velocity[2]*factor;
+    valInvRInvPe[3][1] = 0;
+    valInvRInvPe[3][2] = 0;
+    valInvRInvPe[3][3] = density;
+    valInvRInvPe[3][4] = -density*velocity[2]/gamma;
 
-    invRinvPe[4][0] = val_enthalpy*factor;
-    invRinvPe[4][1] = val_density*val_velocity[0];
-    invRinvPe[4][2] = val_density*val_velocity[1];
-    invRinvPe[4][3] = val_density*val_velocity[2];
-    invRinvPe[4][4] = -val_density*sqvel/(2.0*Gamma);
+    valInvRInvPe[4][0] = enthalpy*factor;
+    valInvRInvPe[4][1] = density*velocity[0];
+    valInvRInvPe[4][2] = density*velocity[1];
+    valInvRInvPe[4][3] = density*velocity[2];
+    valInvRInvPe[4][4] = -density*sqvel/(2.0*gamma);
 
   }
 
 }
 
-void CNumerics::GetRMatrix(su2double val_pressure, su2double val_soundspeed, su2double val_density,
-                           const su2double* val_velocity, su2double **R_Matrix) const {
+void CNumerics::GetRMatrix(su2double pressure, su2double soundspeed, su2double density,
+                           const su2double* velocity, su2double **rMatrix) const {
 
   su2double sqvel;
-  //su2double factor = 1.0/(val_soundspeed*val_soundspeed*1);
-  su2double gm1 = Gamma - 1.0;
+  //su2double factor = 1.0/(soundspeed*soundspeed*1);
+  su2double gm1 = gamma - 1.0;
 
   if (nDim == 2) {
 
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1];
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1];
 
-    R_Matrix[0][0] =  0.5*gm1*sqvel;
-    R_Matrix[0][1] = -val_velocity[0]*gm1;
-    R_Matrix[0][2] = -val_velocity[1]*gm1;
-    R_Matrix[0][3] = gm1;
+    rMatrix[0][0] =  0.5*gm1*sqvel;
+    rMatrix[0][1] = -velocity[0]*gm1;
+    rMatrix[0][2] = -velocity[1]*gm1;
+    rMatrix[0][3] = gm1;
 
-    R_Matrix[1][0] = -val_velocity[0]/val_density;
-    R_Matrix[1][1] = 1.0/val_density;
-    R_Matrix[1][2] = 0.0;
-    R_Matrix[1][3] = 0.0;
+    rMatrix[1][0] = -velocity[0]/density;
+    rMatrix[1][1] = 1.0/density;
+    rMatrix[1][2] = 0.0;
+    rMatrix[1][3] = 0.0;
 
-    R_Matrix[2][0] = -val_velocity[1]/val_density;
-    R_Matrix[2][1] = 0.0;
-    R_Matrix[2][2] = 1.0/val_density;
-    R_Matrix[2][3] = 0.0;
+    rMatrix[2][0] = -velocity[1]/density;
+    rMatrix[2][1] = 0.0;
+    rMatrix[2][2] = 1.0/density;
+    rMatrix[2][3] = 0.0;
 
-    R_Matrix[3][0] = 0.5*gm1*sqvel/val_pressure - Gamma/val_density;
-    R_Matrix[3][1] = -gm1*val_velocity[0]/val_pressure;
-    R_Matrix[3][2] = -gm1*val_velocity[1]/val_pressure;
-    R_Matrix[3][3] = gm1/val_pressure;
+    rMatrix[3][0] = 0.5*gm1*sqvel/pressure - gamma/density;
+    rMatrix[3][1] = -gm1*velocity[0]/pressure;
+    rMatrix[3][2] = -gm1*velocity[1]/pressure;
+    rMatrix[3][3] = gm1/pressure;
   }
   else {
 
-    sqvel = val_velocity[0]*val_velocity[0]+val_velocity[1]*val_velocity[1]+val_velocity[2]*val_velocity[2];
+    sqvel = velocity[0]*velocity[0]+velocity[1]*velocity[1]+velocity[2]*velocity[2];
 
-    R_Matrix[0][0] =  0.5*gm1*sqvel;
-    R_Matrix[0][1] = -val_velocity[0]*gm1;
-    R_Matrix[0][2] = -val_velocity[1]*gm1;
-    R_Matrix[0][3] = -val_velocity[2]*gm1;
-    R_Matrix[0][4] = gm1;
+    rMatrix[0][0] =  0.5*gm1*sqvel;
+    rMatrix[0][1] = -velocity[0]*gm1;
+    rMatrix[0][2] = -velocity[1]*gm1;
+    rMatrix[0][3] = -velocity[2]*gm1;
+    rMatrix[0][4] = gm1;
 
-    R_Matrix[1][0] = -val_velocity[0]/val_density;
-    R_Matrix[1][1] = 1.0/val_density;
-    R_Matrix[1][2] = 0.0;
-    R_Matrix[1][3] = 0.0;
-    R_Matrix[1][4] = 0.0;
+    rMatrix[1][0] = -velocity[0]/density;
+    rMatrix[1][1] = 1.0/density;
+    rMatrix[1][2] = 0.0;
+    rMatrix[1][3] = 0.0;
+    rMatrix[1][4] = 0.0;
 
-    R_Matrix[2][0] = -val_velocity[1]/val_density;
-    R_Matrix[2][1] = 0.0;
-    R_Matrix[2][2] = 1.0/val_density;
-    R_Matrix[2][3] = 0.0;
-    R_Matrix[2][4] = 0.0;
+    rMatrix[2][0] = -velocity[1]/density;
+    rMatrix[2][1] = 0.0;
+    rMatrix[2][2] = 1.0/density;
+    rMatrix[2][3] = 0.0;
+    rMatrix[2][4] = 0.0;
 
-    R_Matrix[3][0] = -val_velocity[2]/val_density;
-    R_Matrix[3][1] = 0.0;
-    R_Matrix[3][2] = 0.0;
-    R_Matrix[3][3] = 1.0/val_density;
-    R_Matrix[3][4] = 0.0;
+    rMatrix[3][0] = -velocity[2]/density;
+    rMatrix[3][1] = 0.0;
+    rMatrix[3][2] = 0.0;
+    rMatrix[3][3] = 1.0/density;
+    rMatrix[3][4] = 0.0;
 
-    R_Matrix[4][0] = 0.5*gm1*sqvel/val_pressure - Gamma/val_density;
-    R_Matrix[4][1] = -gm1*val_velocity[0]/val_pressure;
-    R_Matrix[4][2] = -gm1*val_velocity[1]/val_pressure;
-    R_Matrix[4][3] = -gm1*val_velocity[2]/val_pressure;
-    R_Matrix[4][4] = gm1/val_pressure;
+    rMatrix[4][0] = 0.5*gm1*sqvel/pressure - gamma/density;
+    rMatrix[4][1] = -gm1*velocity[0]/pressure;
+    rMatrix[4][2] = -gm1*velocity[1]/pressure;
+    rMatrix[4][3] = -gm1*velocity[2]/pressure;
+    rMatrix[4][4] = gm1/pressure;
 
   }
 
 }
 
-void CNumerics::GetRMatrix(su2double val_soundspeed, su2double val_density, su2double **R_Matrix) const {
+void CNumerics::GetRMatrix(su2double soundspeed, su2double density, su2double **rMatrix) const {
 
   su2double cc, rhoc;
-  cc = val_soundspeed*val_soundspeed;
-  rhoc = val_density*val_soundspeed;
+  cc = soundspeed*soundspeed;
+  rhoc = density*soundspeed;
 
   if (nDim == 2) {
-    R_Matrix[0][0] = -1.0/cc;
-    R_Matrix[0][1] = 0.0;
-    R_Matrix[0][2] = 0.5/cc;
-    R_Matrix[0][3] = 0.5/cc;
+    rMatrix[0][0] = -1.0/cc;
+    rMatrix[0][1] = 0.0;
+    rMatrix[0][2] = 0.5/cc;
+    rMatrix[0][3] = 0.5/cc;
 
-    R_Matrix[1][0] = 0.0;
-    R_Matrix[1][1] = 0.0;
-    R_Matrix[1][2] = 0.5/rhoc;
-    R_Matrix[1][3] = -0.5/rhoc;
+    rMatrix[1][0] = 0.0;
+    rMatrix[1][1] = 0.0;
+    rMatrix[1][2] = 0.5/rhoc;
+    rMatrix[1][3] = -0.5/rhoc;
 
-    R_Matrix[2][0] = 0.0;
-    R_Matrix[2][1] = 1.0/rhoc;
-    R_Matrix[2][2] = 0.0;
-    R_Matrix[2][3] = 0.0;
+    rMatrix[2][0] = 0.0;
+    rMatrix[2][1] = 1.0/rhoc;
+    rMatrix[2][2] = 0.0;
+    rMatrix[2][3] = 0.0;
 
-    R_Matrix[3][0] = 0.0;
-    R_Matrix[3][1] = 0.0;
-    R_Matrix[3][2] = 0.5;
-    R_Matrix[3][3] = 0.5;
+    rMatrix[3][0] = 0.0;
+    rMatrix[3][1] = 0.0;
+    rMatrix[3][2] = 0.5;
+    rMatrix[3][3] = 0.5;
 
   }
   else {
 
-    R_Matrix[0][0] = -1.0/cc;
-    R_Matrix[0][1] = 0.0;
-    R_Matrix[0][2] = 0.0;
-    R_Matrix[0][3] = 0.5/cc;
-    R_Matrix[0][4] = 0.5/cc;
+    rMatrix[0][0] = -1.0/cc;
+    rMatrix[0][1] = 0.0;
+    rMatrix[0][2] = 0.0;
+    rMatrix[0][3] = 0.5/cc;
+    rMatrix[0][4] = 0.5/cc;
 
-    R_Matrix[1][0] = 0.0;
-    R_Matrix[1][1] = 0.0;
-    R_Matrix[1][2] = 0.0;
-    R_Matrix[1][3] = 0.5/rhoc;
-    R_Matrix[1][4] = -0.5/rhoc;
+    rMatrix[1][0] = 0.0;
+    rMatrix[1][1] = 0.0;
+    rMatrix[1][2] = 0.0;
+    rMatrix[1][3] = 0.5/rhoc;
+    rMatrix[1][4] = -0.5/rhoc;
 
-    R_Matrix[2][0] = 0.0;
-    R_Matrix[2][1] = 1.0/rhoc;
-    R_Matrix[2][2] = 0.0;
-    R_Matrix[2][3] = 0.0;
-    R_Matrix[2][4] = 0.0;
+    rMatrix[2][0] = 0.0;
+    rMatrix[2][1] = 1.0/rhoc;
+    rMatrix[2][2] = 0.0;
+    rMatrix[2][3] = 0.0;
+    rMatrix[2][4] = 0.0;
 
-    R_Matrix[3][0] = 0.0;
-    R_Matrix[3][1] = 0.0;
-    R_Matrix[3][2] = 1.0/rhoc;
-    R_Matrix[3][3] = 0.0;
-    R_Matrix[3][4] = 0.0;
+    rMatrix[3][0] = 0.0;
+    rMatrix[3][1] = 0.0;
+    rMatrix[3][2] = 1.0/rhoc;
+    rMatrix[3][3] = 0.0;
+    rMatrix[3][4] = 0.0;
 
-    R_Matrix[4][0] = 0.0;
-    R_Matrix[4][1] = 0.0;
-    R_Matrix[4][2] = 0.0;
-    R_Matrix[4][3] = 0.5;
-    R_Matrix[4][4] = 0.5;
+    rMatrix[4][0] = 0.0;
+    rMatrix[4][1] = 0.0;
+    rMatrix[4][2] = 0.0;
+    rMatrix[4][3] = 0.5;
+    rMatrix[4][4] = 0.5;
 
   }
 
 }
 
-void CNumerics::GetLMatrix(su2double val_soundspeed, su2double val_density, su2double **L_Matrix) const {
+void CNumerics::GetLMatrix(su2double soundspeed, su2double density, su2double **lMatrix) const {
 
   su2double cc, rhoc;
-  cc = val_soundspeed*val_soundspeed;
-  rhoc = val_density*val_soundspeed;
+  cc = soundspeed*soundspeed;
+  rhoc = density*soundspeed;
   if (nDim == 2) {
 
-    L_Matrix[0][0] = -cc;
-    L_Matrix[0][1] = 0.0;
-    L_Matrix[0][2] = 0.0;
-    L_Matrix[0][3] = 1.0;
+    lMatrix[0][0] = -cc;
+    lMatrix[0][1] = 0.0;
+    lMatrix[0][2] = 0.0;
+    lMatrix[0][3] = 1.0;
 
-    L_Matrix[1][0] = 0.0;
-    L_Matrix[1][1] = 0.0;
-    L_Matrix[1][2] = rhoc;
-    L_Matrix[1][3] = 0.0;
+    lMatrix[1][0] = 0.0;
+    lMatrix[1][1] = 0.0;
+    lMatrix[1][2] = rhoc;
+    lMatrix[1][3] = 0.0;
 
-    L_Matrix[2][0] = 0.0;
-    L_Matrix[2][1] = rhoc;
-    L_Matrix[2][2] = 0.0;
-    L_Matrix[2][3] = 1.0;
+    lMatrix[2][0] = 0.0;
+    lMatrix[2][1] = rhoc;
+    lMatrix[2][2] = 0.0;
+    lMatrix[2][3] = 1.0;
 
-    L_Matrix[3][0] = 0.0;
-    L_Matrix[3][1] = -rhoc;
-    L_Matrix[3][2] = 0.0;
-    L_Matrix[3][3] = 1.0;
+    lMatrix[3][0] = 0.0;
+    lMatrix[3][1] = -rhoc;
+    lMatrix[3][2] = 0.0;
+    lMatrix[3][3] = 1.0;
   }
   else {
 
-    L_Matrix[0][0] = -cc;
-    L_Matrix[0][1] = 0.0;
-    L_Matrix[0][2] = 0.0;
-    L_Matrix[0][3] = 0.0;
-    L_Matrix[0][4] = 1.0;
+    lMatrix[0][0] = -cc;
+    lMatrix[0][1] = 0.0;
+    lMatrix[0][2] = 0.0;
+    lMatrix[0][3] = 0.0;
+    lMatrix[0][4] = 1.0;
 
-    L_Matrix[1][0] = 0.0;
-    L_Matrix[1][1] = 0.0;
-    L_Matrix[1][2] = rhoc;
-    L_Matrix[1][3] = 0.0;
-    L_Matrix[1][4] = 0.0;
+    lMatrix[1][0] = 0.0;
+    lMatrix[1][1] = 0.0;
+    lMatrix[1][2] = rhoc;
+    lMatrix[1][3] = 0.0;
+    lMatrix[1][4] = 0.0;
 
-    L_Matrix[2][0] = 0.0;
-    L_Matrix[2][1] = 0.0;
-    L_Matrix[2][2] = 0.0;
-    L_Matrix[2][3] = rhoc;
-    L_Matrix[2][4] = 0.0;
+    lMatrix[2][0] = 0.0;
+    lMatrix[2][1] = 0.0;
+    lMatrix[2][2] = 0.0;
+    lMatrix[2][3] = rhoc;
+    lMatrix[2][4] = 0.0;
 
-    L_Matrix[3][0] = 0.0;
-    L_Matrix[3][1] = rhoc;
-    L_Matrix[3][2] = 0.0;
-    L_Matrix[3][3] = 0.0;
-    L_Matrix[3][4] = 1.0;
+    lMatrix[3][0] = 0.0;
+    lMatrix[3][1] = rhoc;
+    lMatrix[3][2] = 0.0;
+    lMatrix[3][3] = 0.0;
+    lMatrix[3][4] = 1.0;
 
-    L_Matrix[4][0] = 0.0;
-    L_Matrix[4][1] = -rhoc;
-    L_Matrix[4][2] = 0.0;
-    L_Matrix[4][3] = 0.0;
-    L_Matrix[4][4] = 1.0;
+    lMatrix[4][0] = 0.0;
+    lMatrix[4][1] = -rhoc;
+    lMatrix[4][2] = 0.0;
+    lMatrix[4][3] = 0.0;
+    lMatrix[4][4] = 1.0;
 
   }
 
 }
 
-void CNumerics::ComputeResJacobianGiles(CFluidModel *FluidModel, su2double pressure, su2double density, const su2double *turboVel, su2double alphaInBC, su2double gammaInBC,  su2double **R_c, su2double **R_c_inv){
+void CNumerics::ComputeResJacobianGiles(CFluidModel *fluidModel, su2double pressure, su2double density, const su2double *turboVel, su2double alphaInBC, su2double gammaInBC,  su2double **rC, su2double **rCInv){
   su2double rhoc, cc;
-  su2double dhdrho_P, dhdP_rho, dsdrho_P,dsdP_rho;
+  su2double dhdrhoP, dhdPRho, dsdrhoP,dsdPRho;
 
-  FluidModel->ComputeDerivativeNRBC_Prho(pressure, density);
-  cc   = FluidModel->GetSoundSpeed2();
+  fluidModel->ComputeDerivativeNRBCPrho(pressure, density);
+  cc   = fluidModel->GetSoundSpeed2();
   rhoc = density*sqrt(cc);
 
 
-  dhdrho_P  = FluidModel->Getdhdrho_P();
-  dhdP_rho  = FluidModel->GetdhdP_rho();
-  dsdrho_P  = FluidModel->Getdsdrho_P();
-  dsdP_rho  = FluidModel->GetdsdP_rho();
+  dhdrhoP  = fluidModel->GetdhdrhoP();
+  dhdPRho  = fluidModel->GetdhdPRho();
+  dsdrhoP  = fluidModel->GetdsdrhoP();
+  dsdPRho  = fluidModel->GetdsdPRho();
 
   if (nDim == 2) {
 
-    R_c[0][0] = -1/cc*dsdrho_P;                   //a11
-    R_c[0][1] = 0.0;                              //a12
-    R_c[0][2] = 0.5/cc*dsdrho_P + 0.5*dsdP_rho;   //a13
+    rC[0][0] = -1/cc*dsdrhoP;                   //a11
+    rC[0][1] = 0.0;                              //a12
+    rC[0][2] = 0.5/cc*dsdrhoP + 0.5*dsdPRho;   //a13
 
-    R_c[1][0] = 0.0;                              //a21
-    R_c[1][1] = 1/rhoc;                           //a22
-    R_c[1][2] = -0.5/rhoc*tan(alphaInBC);         //a23
+    rC[1][0] = 0.0;                              //a21
+    rC[1][1] = 1/rhoc;                           //a22
+    rC[1][2] = -0.5/rhoc*tan(alphaInBC);         //a23
 
-    R_c[2][0] = -1/cc*dhdrho_P;                   //a31
-    R_c[2][1] = turboVel[1]/rhoc;                 //a32
-    R_c[2][2] = 0.5/cc*dhdrho_P + 0.5*turboVel[0]/rhoc + 0.5*dhdP_rho;  //a33
+    rC[2][0] = -1/cc*dhdrhoP;                   //a31
+    rC[2][1] = turboVel[1]/rhoc;                 //a32
+    rC[2][2] = 0.5/cc*dhdrhoP + 0.5*turboVel[0]/rhoc + 0.5*dhdPRho;  //a33
 
-    InvMatrix3D(R_c, R_c_inv);
+    InvMatrix3D(rC, rCInv);
   }
   else {
-    R_c[0][0] = -1/cc*dsdrho_P;                     //a11
-    R_c[0][1] = 0.0;                                //a12
-    R_c[0][2] = 0.0;                                //a13
-    R_c[0][3] = 0.5/cc*dsdrho_P + 0.5*dsdP_rho;     //a14
+    rC[0][0] = -1/cc*dsdrhoP;                     //a11
+    rC[0][1] = 0.0;                                //a12
+    rC[0][2] = 0.0;                                //a13
+    rC[0][3] = 0.5/cc*dsdrhoP + 0.5*dsdPRho;     //a14
 
-    R_c[1][0] = 0.0;                                //a21
-    R_c[1][1] = 1/rhoc;                             //a22
-    R_c[1][2] = 0.0;                                //a23
-    R_c[1][3] = -0.5/rhoc*tan(alphaInBC);           //a24
+    rC[1][0] = 0.0;                                //a21
+    rC[1][1] = 1/rhoc;                             //a22
+    rC[1][2] = 0.0;                                //a23
+    rC[1][3] = -0.5/rhoc*tan(alphaInBC);           //a24
 
-    R_c[2][0] = 0.0;                                //a31
-    R_c[2][1] = 0.0;                                //a32
-    R_c[2][2] = 1/rhoc;                             //a33
-    R_c[2][3] = -0.5/rhoc*tan(gammaInBC);           //a34
+    rC[2][0] = 0.0;                                //a31
+    rC[2][1] = 0.0;                                //a32
+    rC[2][2] = 1/rhoc;                             //a33
+    rC[2][3] = -0.5/rhoc*tan(gammaInBC);           //a34
 
-    R_c[3][0] = -1/cc*dhdrho_P;                                          //a41
-    R_c[3][1] = turboVel[1]/rhoc;                                        //a42
-    R_c[3][2] = turboVel[2]/rhoc;                                        //a43
-    R_c[3][3] = 0.5/cc*dhdrho_P + 0.5*turboVel[0]/rhoc + 0.5*dhdP_rho;   //a44
+    rC[3][0] = -1/cc*dhdrhoP;                                          //a41
+    rC[3][1] = turboVel[1]/rhoc;                                        //a42
+    rC[3][2] = turboVel[2]/rhoc;                                        //a43
+    rC[3][3] = 0.5/cc*dhdrhoP + 0.5*turboVel[0]/rhoc + 0.5*dhdPRho;   //a44
 
-    InvMatrix4D(R_c, R_c_inv);
+    InvMatrix4D(rC, rCInv);
   }
 }
 
@@ -903,338 +903,338 @@ void CNumerics::InvMatrix4D(su2double **matrix, su2double **invMatrix){
 
 }
 
-void CNumerics::GetCharJump(su2double val_soundspeed, su2double val_density, const su2double *delta_prim, su2double *delta_char) const{
+void CNumerics::GetCharJump(su2double soundspeed, su2double density, const su2double *deltaPrim, su2double *deltaChar) const{
 
   su2double cc, rhoc;
-  cc = val_soundspeed*val_soundspeed;
-  rhoc = val_density*val_soundspeed;
+  cc = soundspeed*soundspeed;
+  rhoc = density*soundspeed;
   if (nDim == 2) {
-    delta_char[0] = -cc*delta_prim[0] + delta_prim[3];
-    delta_char[1] = rhoc*delta_prim[2];
-    delta_char[2] = rhoc*delta_prim[1] + delta_prim[3];                                 ;
-    delta_char[3] = -rhoc*delta_prim[1] + delta_prim[3];
+    deltaChar[0] = -cc*deltaPrim[0] + deltaPrim[3];
+    deltaChar[1] = rhoc*deltaPrim[2];
+    deltaChar[2] = rhoc*deltaPrim[1] + deltaPrim[3];                                 ;
+    deltaChar[3] = -rhoc*deltaPrim[1] + deltaPrim[3];
   }else {
-    delta_char[0] = -cc*delta_prim[0] + delta_prim[4];
-    delta_char[1] = rhoc*delta_prim[2];
-    delta_char[2] = rhoc*delta_prim[3];
-    delta_char[3] = rhoc*delta_prim[1] + delta_prim[4];
-    delta_char[4] = -rhoc*delta_prim[1] + delta_prim[4];
+    deltaChar[0] = -cc*deltaPrim[0] + deltaPrim[4];
+    deltaChar[1] = rhoc*deltaPrim[2];
+    deltaChar[2] = rhoc*deltaPrim[3];
+    deltaChar[3] = rhoc*deltaPrim[1] + deltaPrim[4];
+    deltaChar[4] = -rhoc*deltaPrim[1] + deltaPrim[4];
   }
 }
 
-void CNumerics::GetPrecondJacobian(su2double Beta2, su2double r_hat, su2double s_hat, su2double t_hat,
-                                   su2double rB2a2, const su2double* Lambda, const su2double *val_normal, su2double **val_absPeJac) const {
+void CNumerics::GetPrecondJacobian(su2double beta2, su2double rHat, su2double sHat, su2double tHat,
+                                   su2double rB2a2, const su2double* lambda, const su2double *valNormal, su2double **absPeJac) const {
 
   su2double lam1, lam2, lam3, lam4;
-  lam1 = Lambda[0]; lam2 = Lambda[1]; lam3 = Lambda[2]; lam4 = Lambda[3];
+  lam1 = lambda[0]; lam2 = lambda[1]; lam3 = lambda[2]; lam4 = lambda[3];
 
   if (nDim == 2) {
 
-    val_absPeJac[0][0] =  lam3*s_hat/(2.0*t_hat) - lam4*r_hat/(2.0*t_hat);
-    val_absPeJac[0][1] = -lam3*rB2a2*val_normal[0]/(2.0*t_hat) + lam4*rB2a2*val_normal[0]/(2.0*t_hat);
-    val_absPeJac[0][2] = -lam3*rB2a2*val_normal[1]/(2.0*t_hat) + lam4*rB2a2*val_normal[1]/(2.0*t_hat);
-    val_absPeJac[0][3] =  0.0;
+    absPeJac[0][0] =  lam3*sHat/(2.0*tHat) - lam4*rHat/(2.0*tHat);
+    absPeJac[0][1] = -lam3*rB2a2*valNormal[0]/(2.0*tHat) + lam4*rB2a2*valNormal[0]/(2.0*tHat);
+    absPeJac[0][2] = -lam3*rB2a2*valNormal[1]/(2.0*tHat) + lam4*rB2a2*valNormal[1]/(2.0*tHat);
+    absPeJac[0][3] =  0.0;
 
-    val_absPeJac[1][0] = r_hat*val_normal[0]*lam3*s_hat/(2.0*t_hat*rB2a2) + s_hat*val_normal[0]*lam4*(-r_hat)/(2.0*t_hat*rB2a2);
-    val_absPeJac[1][1] = lam2*(val_normal[1]*val_normal[1]) - lam3*r_hat*val_normal[0]*val_normal[0]/(2.0*t_hat) + lam4*s_hat*val_normal[0]*val_normal[0]/(2.0*t_hat);
-    val_absPeJac[1][2] = -lam2*val_normal[0]*val_normal[1] - lam3*r_hat*val_normal[0]*val_normal[1]/(2.0*t_hat) + lam4*s_hat*val_normal[0]*val_normal[1]/(2.0*t_hat);
-    val_absPeJac[1][3] = 0.0;
+    absPeJac[1][0] = rHat*valNormal[0]*lam3*sHat/(2.0*tHat*rB2a2) + sHat*valNormal[0]*lam4*(-rHat)/(2.0*tHat*rB2a2);
+    absPeJac[1][1] = lam2*(valNormal[1]*valNormal[1]) - lam3*rHat*valNormal[0]*valNormal[0]/(2.0*tHat) + lam4*sHat*valNormal[0]*valNormal[0]/(2.0*tHat);
+    absPeJac[1][2] = -lam2*valNormal[0]*valNormal[1] - lam3*rHat*valNormal[0]*valNormal[1]/(2.0*tHat) + lam4*sHat*valNormal[0]*valNormal[1]/(2.0*tHat);
+    absPeJac[1][3] = 0.0;
 
-    val_absPeJac[2][0] = lam3*r_hat*val_normal[1]*s_hat/(2.0*t_hat*rB2a2) - s_hat*val_normal[1]*lam4*r_hat/(2.0*t_hat*rB2a2);
-    val_absPeJac[2][1] = -val_normal[0]*val_normal[1]*lam2 - r_hat*val_normal[1]*val_normal[0]*lam3/(2.0*t_hat) + s_hat*val_normal[0]*val_normal[1]*lam4/(2.0*t_hat);
-    val_absPeJac[2][2] = val_normal[0]*val_normal[0]*lam2 -r_hat*val_normal[1]*val_normal[1]*lam3/(2.0*t_hat) + s_hat*val_normal[1]*val_normal[1]*lam4/(2.0*t_hat);
-    val_absPeJac[2][3] = 0.0;
+    absPeJac[2][0] = lam3*rHat*valNormal[1]*sHat/(2.0*tHat*rB2a2) - sHat*valNormal[1]*lam4*rHat/(2.0*tHat*rB2a2);
+    absPeJac[2][1] = -valNormal[0]*valNormal[1]*lam2 - rHat*valNormal[1]*valNormal[0]*lam3/(2.0*tHat) + sHat*valNormal[0]*valNormal[1]*lam4/(2.0*tHat);
+    absPeJac[2][2] = valNormal[0]*valNormal[0]*lam2 -rHat*valNormal[1]*valNormal[1]*lam3/(2.0*tHat) + sHat*valNormal[1]*valNormal[1]*lam4/(2.0*tHat);
+    absPeJac[2][3] = 0.0;
 
-    val_absPeJac[3][0] = 0.0;
-    val_absPeJac[3][1] = 0.0;
-    val_absPeJac[3][2] = 0.0;
-    val_absPeJac[3][3] = lam1;
+    absPeJac[3][0] = 0.0;
+    absPeJac[3][1] = 0.0;
+    absPeJac[3][2] = 0.0;
+    absPeJac[3][3] = lam1;
 
   }
   else {
 
-    su2double lam5 = Lambda[4];
+    su2double lam5 = lambda[4];
 
-    val_absPeJac[0][0] =  lam4*s_hat/(2.0*t_hat) - lam5*r_hat/(2.0*t_hat);
-    val_absPeJac[0][1] = -lam4*rB2a2*val_normal[0]/(2.0*t_hat) + lam5*rB2a2*val_normal[0]/(2.0*t_hat);
-    val_absPeJac[0][2] = -lam4*rB2a2*val_normal[1]/(2.0*t_hat) + lam5*rB2a2*val_normal[1]/(2.0*t_hat);
-    val_absPeJac[0][3] = -lam4*rB2a2*val_normal[2]/(2.0*t_hat) + lam5*rB2a2*val_normal[2]/(2.0*t_hat);
-    val_absPeJac[0][4] =  0.0;
+    absPeJac[0][0] =  lam4*sHat/(2.0*tHat) - lam5*rHat/(2.0*tHat);
+    absPeJac[0][1] = -lam4*rB2a2*valNormal[0]/(2.0*tHat) + lam5*rB2a2*valNormal[0]/(2.0*tHat);
+    absPeJac[0][2] = -lam4*rB2a2*valNormal[1]/(2.0*tHat) + lam5*rB2a2*valNormal[1]/(2.0*tHat);
+    absPeJac[0][3] = -lam4*rB2a2*valNormal[2]/(2.0*tHat) + lam5*rB2a2*valNormal[2]/(2.0*tHat);
+    absPeJac[0][4] =  0.0;
 
-    val_absPeJac[1][0] = r_hat*val_normal[0]*lam4*s_hat/(2.0*t_hat*rB2a2) + s_hat*val_normal[0]*lam5*(-r_hat)/(2.0*t_hat*rB2a2);
-    val_absPeJac[1][1] = lam2*(val_normal[2]*val_normal[2] + val_normal[1]*val_normal[1]) - lam4*r_hat*val_normal[0]*val_normal[0]/(2.0*t_hat) + lam5*s_hat*val_normal[0]*val_normal[0]/(2.0*t_hat);
-    val_absPeJac[1][2] = -lam2*val_normal[0]*val_normal[1] - lam4*r_hat*val_normal[0]*val_normal[1]/(2.0*t_hat) + lam5*s_hat*val_normal[0]*val_normal[1]/(2.0*t_hat);
-    val_absPeJac[1][3] = -lam2*val_normal[0]*val_normal[2] - lam4*r_hat*val_normal[0]*val_normal[2]/(2.0*t_hat) + lam5*s_hat*val_normal[0]*val_normal[2]/(2.0*t_hat);
-    val_absPeJac[1][4] = 0.0;
+    absPeJac[1][0] = rHat*valNormal[0]*lam4*sHat/(2.0*tHat*rB2a2) + sHat*valNormal[0]*lam5*(-rHat)/(2.0*tHat*rB2a2);
+    absPeJac[1][1] = lam2*(valNormal[2]*valNormal[2] + valNormal[1]*valNormal[1]) - lam4*rHat*valNormal[0]*valNormal[0]/(2.0*tHat) + lam5*sHat*valNormal[0]*valNormal[0]/(2.0*tHat);
+    absPeJac[1][2] = -lam2*valNormal[0]*valNormal[1] - lam4*rHat*valNormal[0]*valNormal[1]/(2.0*tHat) + lam5*sHat*valNormal[0]*valNormal[1]/(2.0*tHat);
+    absPeJac[1][3] = -lam2*valNormal[0]*valNormal[2] - lam4*rHat*valNormal[0]*valNormal[2]/(2.0*tHat) + lam5*sHat*valNormal[0]*valNormal[2]/(2.0*tHat);
+    absPeJac[1][4] = 0.0;
 
-    val_absPeJac[2][0] = lam4*r_hat*val_normal[1]*s_hat/(2.0*t_hat*rB2a2) - s_hat*val_normal[1]*lam5*r_hat/(2.0*t_hat*rB2a2);
-    val_absPeJac[2][1] = -val_normal[0]*val_normal[1]*lam2 - r_hat*val_normal[1]*val_normal[0]*lam4/(2.0*t_hat) + s_hat*val_normal[0]*val_normal[1]*lam5/(2.0*t_hat);
-    val_absPeJac[2][2] = val_normal[0]*val_normal[0]*lam2 + val_normal[2]*val_normal[2]*lam3 -r_hat*val_normal[1]*val_normal[1]*lam4/(2.0*t_hat) + s_hat*val_normal[1]*val_normal[1]*lam5/(2.0*t_hat);
-    val_absPeJac[2][3] = -val_normal[2]*val_normal[1]*lam2 - r_hat*val_normal[2]*val_normal[1]*lam4/(2.0*t_hat) + s_hat*lam5*val_normal[1]*val_normal[2]/(2.0*t_hat);
-    val_absPeJac[2][4] = 0.0;
+    absPeJac[2][0] = lam4*rHat*valNormal[1]*sHat/(2.0*tHat*rB2a2) - sHat*valNormal[1]*lam5*rHat/(2.0*tHat*rB2a2);
+    absPeJac[2][1] = -valNormal[0]*valNormal[1]*lam2 - rHat*valNormal[1]*valNormal[0]*lam4/(2.0*tHat) + sHat*valNormal[0]*valNormal[1]*lam5/(2.0*tHat);
+    absPeJac[2][2] = valNormal[0]*valNormal[0]*lam2 + valNormal[2]*valNormal[2]*lam3 -rHat*valNormal[1]*valNormal[1]*lam4/(2.0*tHat) + sHat*valNormal[1]*valNormal[1]*lam5/(2.0*tHat);
+    absPeJac[2][3] = -valNormal[2]*valNormal[1]*lam2 - rHat*valNormal[2]*valNormal[1]*lam4/(2.0*tHat) + sHat*lam5*valNormal[1]*valNormal[2]/(2.0*tHat);
+    absPeJac[2][4] = 0.0;
 
-    val_absPeJac[3][0] = r_hat*s_hat*val_normal[2]*lam4/(2.0*t_hat*rB2a2) - r_hat*s_hat*val_normal[2]*lam5/(2.0*t_hat*rB2a2);
-    val_absPeJac[3][1] = -val_normal[0]*val_normal[2]*lam3 - lam4*val_normal[0]*val_normal[2]*r_hat/(2.0*t_hat) + lam5*val_normal[0]*val_normal[2]*s_hat/(2.0*t_hat);
-    val_absPeJac[3][2] = -val_normal[1]*val_normal[2]*lam3 - lam4*val_normal[1]*val_normal[2]*r_hat/(2.0*t_hat) + lam5*val_normal[1]*val_normal[2]*s_hat/(2.0*t_hat);
-    val_absPeJac[3][3] = (val_normal[1]*val_normal[1] + val_normal[0]*val_normal[0])*lam3 - lam4*val_normal[2]*val_normal[2]*r_hat/(2.0*t_hat) + lam5*val_normal[2]*val_normal[2]*s_hat/(2.0*t_hat);
-    val_absPeJac[3][4] = 0.0;
+    absPeJac[3][0] = rHat*sHat*valNormal[2]*lam4/(2.0*tHat*rB2a2) - rHat*sHat*valNormal[2]*lam5/(2.0*tHat*rB2a2);
+    absPeJac[3][1] = -valNormal[0]*valNormal[2]*lam3 - lam4*valNormal[0]*valNormal[2]*rHat/(2.0*tHat) + lam5*valNormal[0]*valNormal[2]*sHat/(2.0*tHat);
+    absPeJac[3][2] = -valNormal[1]*valNormal[2]*lam3 - lam4*valNormal[1]*valNormal[2]*rHat/(2.0*tHat) + lam5*valNormal[1]*valNormal[2]*sHat/(2.0*tHat);
+    absPeJac[3][3] = (valNormal[1]*valNormal[1] + valNormal[0]*valNormal[0])*lam3 - lam4*valNormal[2]*valNormal[2]*rHat/(2.0*tHat) + lam5*valNormal[2]*valNormal[2]*sHat/(2.0*tHat);
+    absPeJac[3][4] = 0.0;
 
-    val_absPeJac[4][0] = 0.0;
-    val_absPeJac[4][1] = 0.0;
-    val_absPeJac[4][2] = 0.0;
-    val_absPeJac[4][3] = 0.0;
-    val_absPeJac[4][4] = lam1;
+    absPeJac[4][0] = 0.0;
+    absPeJac[4][1] = 0.0;
+    absPeJac[4][2] = 0.0;
+    absPeJac[4][3] = 0.0;
+    absPeJac[4][4] = lam1;
 
   }
 
 }
 
-void CNumerics::GetJacInviscidLambda_fabs(const su2double *val_velocity, su2double val_soundspeed,
-                                          const su2double *val_normal, su2double *val_Lambda_Vector) const {
-  su2double ProjVelocity = 0;
+void CNumerics::GetJacInviscidLambdaFabs(const su2double *velocity, su2double soundspeed,
+                                          const su2double *valNormal, su2double *lambdaVector) const {
+  su2double projVelocity = 0;
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    ProjVelocity += val_velocity[iDim]*val_normal[iDim];
+    projVelocity += velocity[iDim]*valNormal[iDim];
 
   if (nDim == 3) {
-    val_Lambda_Vector[0] = fabs(ProjVelocity);
-    val_Lambda_Vector[1] = fabs(ProjVelocity);
-    val_Lambda_Vector[2] = fabs(ProjVelocity);
-    val_Lambda_Vector[3] = fabs(ProjVelocity + val_soundspeed);
-    val_Lambda_Vector[4] = fabs(ProjVelocity - val_soundspeed);
+    lambdaVector[0] = fabs(projVelocity);
+    lambdaVector[1] = fabs(projVelocity);
+    lambdaVector[2] = fabs(projVelocity);
+    lambdaVector[3] = fabs(projVelocity + soundspeed);
+    lambdaVector[4] = fabs(projVelocity - soundspeed);
   }
   else {
-    val_Lambda_Vector[0] = fabs(ProjVelocity);
-    val_Lambda_Vector[1] = fabs(ProjVelocity);
-    val_Lambda_Vector[2] = fabs(ProjVelocity + val_soundspeed);
-    val_Lambda_Vector[3] = fabs(ProjVelocity - val_soundspeed);
+    lambdaVector[0] = fabs(projVelocity);
+    lambdaVector[1] = fabs(projVelocity);
+    lambdaVector[2] = fabs(projVelocity + soundspeed);
+    lambdaVector[3] = fabs(projVelocity - soundspeed);
   }
 }
 
-void CNumerics::GetAdjViscousFlux_Jac(su2double Pressure_i, su2double Pressure_j, su2double Density_i, su2double Density_j,
-                                      su2double ViscDens_i, su2double ViscDens_j, const su2double *Velocity_i, const su2double *Velocity_j,
-                                      su2double sq_vel_i, su2double sq_vel_j,
-                                      su2double XiDens_i, su2double XiDens_j, su2double **Mean_GradPhi, const su2double *Mean_GradPsiE,
-                                      su2double dPhiE_dn, const su2double *Normal, const su2double *Edge_Vector, su2double dist_ij_2, su2double *val_residual_i, su2double *val_residual_j,
-                                      su2double **val_Jacobian_ii, su2double **val_Jacobian_ij, su2double **val_Jacobian_ji,
-                                      su2double **val_Jacobian_jj, bool implicit) const {
+void CNumerics::GetAdjViscousFluxJac(su2double valPressureI, su2double valPressureJ, su2double valDensityI, su2double valDensityJ,
+                                      su2double viscDensI, su2double viscDensJ, const su2double *velocityI, const su2double *velocityJ,
+                                      su2double sqVelI, su2double sqVelJ,
+                                      su2double xiDensI, su2double xiDensJ, su2double **meanGradPhi, const su2double *meanGradPsiE,
+                                      su2double dPhiEDn, const su2double *valNormal, const su2double *edgeVector, su2double distIj2, su2double *residualI, su2double *residualJ,
+                                      su2double **jacobianIi, su2double **jacobianIj, su2double **jacobianJi,
+                                      su2double **jacobianJj, bool implicit) const {
 
-  su2double Sigma_xx, Sigma_yy, Sigma_zz, Sigma_xy, Sigma_xz, Sigma_yz,
-  Sigma_xx5, Sigma_yy5, Sigma_zz5, Sigma_xy5, Sigma_xz5,
-  Sigma_yz5, Sigma_5, eta_xx, eta_yy, eta_zz, eta_xy, eta_xz, eta_yz;
-  su2double dSigmaxx_phi1, dSigmayy_phi1, dSigmazz_phi1, dSigmaxy_phi1, dSigmaxz_phi1, dSigmayz_phi1;
-  su2double dSigmaxx_phi2, dSigmayy_phi2, dSigmazz_phi2, dSigmaxy_phi2, dSigmaxz_phi2, dSigmayz_phi2;
-  su2double dSigmaxx_phi3, dSigmayy_phi3, dSigmazz_phi3, dSigmaxy_phi3, dSigmaxz_phi3, dSigmayz_phi3;
-  su2double dSigma5_psi5;
+  su2double sigmaXx, sigmaYy, sigmaZz, sigmaXy, sigmaXz, sigmaYz,
+  sigmaXx5, sigmaYy5, sigmaZz5, sigmaXy5, sigmaXz5,
+  sigmaYz5, sigma5, etaXx, etaYy, etaZz, etaXy, etaXz, etaYz;
+  su2double dSigmaxxPhi1, dSigmayyPhi1, dSigmazzPhi1, dSigmaxyPhi1, dSigmaxzPhi1, dSigmayzPhi1;
+  su2double dSigmaxxPhi2, dSigmayyPhi2, dSigmazzPhi2, dSigmaxyPhi2, dSigmaxzPhi2, dSigmayzPhi2;
+  su2double dSigmaxxPhi3, dSigmayyPhi3, dSigmazzPhi3, dSigmaxyPhi3, dSigmaxzPhi3, dSigmayzPhi3;
+  su2double dSigma5Psi5;
   unsigned short iVar, jVar;
 
   if (nDim == 3) {
 
     /*--- Residual at iPoint ---*/
 
-    Sigma_xx = ViscDens_i * (FOUR3 * Mean_GradPhi[0][0] -  TWO3 * Mean_GradPhi[1][1] - TWO3  * Mean_GradPhi[2][2]);
-    Sigma_yy = ViscDens_i * (-TWO3 * Mean_GradPhi[0][0] + FOUR3 * Mean_GradPhi[1][1] - TWO3  * Mean_GradPhi[2][2]);
-    Sigma_zz = ViscDens_i * (-TWO3 * Mean_GradPhi[0][0] -  TWO3 * Mean_GradPhi[1][1] + FOUR3 * Mean_GradPhi[2][2]);
-    Sigma_xy = ViscDens_i * (Mean_GradPhi[1][0] + Mean_GradPhi[0][1]);
-    Sigma_xz = ViscDens_i * (Mean_GradPhi[2][0] + Mean_GradPhi[0][2]);
-    Sigma_yz = ViscDens_i * (Mean_GradPhi[2][1] + Mean_GradPhi[1][2]);
-    Sigma_xx5 = ViscDens_i * ( FOUR3 * Velocity_i[0] * Mean_GradPsiE[0] -  TWO3 * Velocity_i[1] * Mean_GradPsiE[1] -  TWO3 * Velocity_i[2] * Mean_GradPsiE[2]);
-    Sigma_yy5 = ViscDens_i * (- TWO3 * Velocity_i[0] * Mean_GradPsiE[0] + FOUR3 * Velocity_i[1] * Mean_GradPsiE[1] -  TWO3 * Velocity_i[2] * Mean_GradPsiE[2]);
-    Sigma_zz5 = ViscDens_i * (- TWO3 * Velocity_i[0] * Mean_GradPsiE[0] -  TWO3 * Velocity_i[1] * Mean_GradPsiE[1] + FOUR3 * Velocity_i[2] * Mean_GradPsiE[2]);
-    Sigma_xy5 = ViscDens_i * (Velocity_i[0] * Mean_GradPsiE[1] + Velocity_i[1] * Mean_GradPsiE[0]);
-    Sigma_xz5 = ViscDens_i * (Velocity_i[0] * Mean_GradPsiE[2] + Velocity_i[2] * Mean_GradPsiE[0]);
-    Sigma_yz5 = ViscDens_i * (Velocity_i[1] * Mean_GradPsiE[2] + Velocity_i[2] * Mean_GradPsiE[1]);
-    Sigma_5   = XiDens_i * dPhiE_dn;
-    eta_xx = Sigma_xx + Sigma_xx5; eta_yy = Sigma_yy + Sigma_yy5; eta_zz = Sigma_zz + Sigma_zz5;
-    eta_xy = Sigma_xy + Sigma_xy5; eta_xz = Sigma_xz + Sigma_xz5; eta_yz = Sigma_yz + Sigma_yz5;
+    sigmaXx = viscDensI * (FOUR3 * meanGradPhi[0][0] -  TWO3 * meanGradPhi[1][1] - TWO3  * meanGradPhi[2][2]);
+    sigmaYy = viscDensI * (-TWO3 * meanGradPhi[0][0] + FOUR3 * meanGradPhi[1][1] - TWO3  * meanGradPhi[2][2]);
+    sigmaZz = viscDensI * (-TWO3 * meanGradPhi[0][0] -  TWO3 * meanGradPhi[1][1] + FOUR3 * meanGradPhi[2][2]);
+    sigmaXy = viscDensI * (meanGradPhi[1][0] + meanGradPhi[0][1]);
+    sigmaXz = viscDensI * (meanGradPhi[2][0] + meanGradPhi[0][2]);
+    sigmaYz = viscDensI * (meanGradPhi[2][1] + meanGradPhi[1][2]);
+    sigmaXx5 = viscDensI * ( FOUR3 * velocityI[0] * meanGradPsiE[0] -  TWO3 * velocityI[1] * meanGradPsiE[1] -  TWO3 * velocityI[2] * meanGradPsiE[2]);
+    sigmaYy5 = viscDensI * (- TWO3 * velocityI[0] * meanGradPsiE[0] + FOUR3 * velocityI[1] * meanGradPsiE[1] -  TWO3 * velocityI[2] * meanGradPsiE[2]);
+    sigmaZz5 = viscDensI * (- TWO3 * velocityI[0] * meanGradPsiE[0] -  TWO3 * velocityI[1] * meanGradPsiE[1] + FOUR3 * velocityI[2] * meanGradPsiE[2]);
+    sigmaXy5 = viscDensI * (velocityI[0] * meanGradPsiE[1] + velocityI[1] * meanGradPsiE[0]);
+    sigmaXz5 = viscDensI * (velocityI[0] * meanGradPsiE[2] + velocityI[2] * meanGradPsiE[0]);
+    sigmaYz5 = viscDensI * (velocityI[1] * meanGradPsiE[2] + velocityI[2] * meanGradPsiE[1]);
+    sigma5   = xiDensI * dPhiEDn;
+    etaXx = sigmaXx + sigmaXx5; etaYy = sigmaYy + sigmaYy5; etaZz = sigmaZz + sigmaZz5;
+    etaXy = sigmaXy + sigmaXy5; etaXz = sigmaXz + sigmaXz5; etaYz = sigmaYz + sigmaYz5;
 
-    val_residual_i[0] = - (Velocity_i[0] * Normal[0] * eta_xx  + Velocity_i[1] * Normal[1] * eta_yy + Velocity_i[2] * Normal[2] * eta_zz
-                           + (Velocity_i[0] * Normal[1] + Velocity_i[1] * Normal[0]) * eta_xy
-                           + (Velocity_i[0] * Normal[2] + Velocity_i[2] * Normal[0]) * eta_xz
-                           + (Velocity_i[2] * Normal[1] + Velocity_i[1] * Normal[2]) * eta_yz
-                           - (sq_vel_i - Pressure_i/(Density_i*Gamma_Minus_One)) * Sigma_5);
+    residualI[0] = - (velocityI[0] * valNormal[0] * etaXx  + velocityI[1] * valNormal[1] * etaYy + velocityI[2] * valNormal[2] * etaZz
+                           + (velocityI[0] * valNormal[1] + velocityI[1] * valNormal[0]) * etaXy
+                           + (velocityI[0] * valNormal[2] + velocityI[2] * valNormal[0]) * etaXz
+                           + (velocityI[2] * valNormal[1] + velocityI[1] * valNormal[2]) * etaYz
+                           - (sqVelI - valPressureI/(valDensityI*gammaMinusOne)) * sigma5);
 
-    val_residual_i[1] = (eta_xx * Normal[0] + eta_xy * Normal[1] + eta_xz * Normal[2] - Velocity_i[0] * Sigma_5);
-    val_residual_i[2] = (eta_xy * Normal[0] + eta_yy * Normal[1] + eta_yz * Normal[2] - Velocity_i[1] * Sigma_5);
-    val_residual_i[3] = (eta_xz * Normal[0] + eta_yz * Normal[1] + eta_zz * Normal[2] - Velocity_i[2] * Sigma_5);
-    val_residual_i[4] = (Sigma_5);
+    residualI[1] = (etaXx * valNormal[0] + etaXy * valNormal[1] + etaXz * valNormal[2] - velocityI[0] * sigma5);
+    residualI[2] = (etaXy * valNormal[0] + etaYy * valNormal[1] + etaYz * valNormal[2] - velocityI[1] * sigma5);
+    residualI[3] = (etaXz * valNormal[0] + etaYz * valNormal[1] + etaZz * valNormal[2] - velocityI[2] * sigma5);
+    residualI[4] = (sigma5);
 
     /*--- Computation of the Jacobians at Point i---*/
 
     if (implicit) {
 
-      dSigmaxx_phi1 = -FOUR3 * ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmaxx_phi2 =   TWO3 * ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmaxx_phi3 =   TWO3 * ViscDens_i * Edge_Vector[2]/dist_ij_2;
-      dSigmayy_phi1 =   TWO3 * ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmayy_phi2 = -FOUR3 * ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmayy_phi3 =   TWO3 * ViscDens_i * Edge_Vector[2]/dist_ij_2;
-      dSigmazz_phi1 =   TWO3 * ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmazz_phi2 =   TWO3 * ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmazz_phi3 = -FOUR3 * ViscDens_i * Edge_Vector[2]/dist_ij_2;
-      dSigmaxy_phi1 = -ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmaxy_phi2 = -ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmaxy_phi3 = 0;
-      dSigmaxz_phi1 = -ViscDens_i * Edge_Vector[2]/dist_ij_2;
-      dSigmaxz_phi2 = 0;
-      dSigmaxz_phi3 = -ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmayz_phi1 = 0;
-      dSigmayz_phi2 = -ViscDens_i * Edge_Vector[2]/dist_ij_2;
-      dSigmayz_phi3 = -ViscDens_i * Edge_Vector[1]/dist_ij_2;
+      dSigmaxxPhi1 = -FOUR3 * viscDensI * edgeVector[0]/distIj2;
+      dSigmaxxPhi2 =   TWO3 * viscDensI * edgeVector[1]/distIj2;
+      dSigmaxxPhi3 =   TWO3 * viscDensI * edgeVector[2]/distIj2;
+      dSigmayyPhi1 =   TWO3 * viscDensI * edgeVector[0]/distIj2;
+      dSigmayyPhi2 = -FOUR3 * viscDensI * edgeVector[1]/distIj2;
+      dSigmayyPhi3 =   TWO3 * viscDensI * edgeVector[2]/distIj2;
+      dSigmazzPhi1 =   TWO3 * viscDensI * edgeVector[0]/distIj2;
+      dSigmazzPhi2 =   TWO3 * viscDensI * edgeVector[1]/distIj2;
+      dSigmazzPhi3 = -FOUR3 * viscDensI * edgeVector[2]/distIj2;
+      dSigmaxyPhi1 = -viscDensI * edgeVector[1]/distIj2;
+      dSigmaxyPhi2 = -viscDensI * edgeVector[0]/distIj2;
+      dSigmaxyPhi3 = 0;
+      dSigmaxzPhi1 = -viscDensI * edgeVector[2]/distIj2;
+      dSigmaxzPhi2 = 0;
+      dSigmaxzPhi3 = -viscDensI * edgeVector[0]/distIj2;
+      dSigmayzPhi1 = 0;
+      dSigmayzPhi2 = -viscDensI * edgeVector[2]/distIj2;
+      dSigmayzPhi3 = -viscDensI * edgeVector[1]/distIj2;
 
-      //      dSigmaxx5_psi5 = -ViscDens_i * ( FOUR3*Velocity_i[0]*Edge_Vector[0] -  TWO3*Velocity_i[1]*Edge_Vector[1] -  TWO3*Velocity_i[2]*Edge_Vector[2])/dist_ij_2;
-      //      dSigmayy5_psi5 = -ViscDens_i * (- TWO3*Velocity_i[0]*Edge_Vector[0] + FOUR3*Velocity_i[1]*Edge_Vector[1] -  TWO3*Velocity_i[2]*Edge_Vector[2])/dist_ij_2;
-      //      dSigmazz5_psi5 = -ViscDens_i * (- TWO3*Velocity_i[0]*Edge_Vector[0] -  TWO3*Velocity_i[1]*Edge_Vector[1] + FOUR3*Velocity_i[2]*Edge_Vector[2])/dist_ij_2;
-      //      dSigmaxy5_psi5 = -ViscDens_i * ( Velocity_i[0]*Edge_Vector[1] + Velocity_i[1]*Edge_Vector[0] )/dist_ij_2;
-      //      dSigmaxz5_psi5 = -ViscDens_i * ( Velocity_i[0]*Edge_Vector[2] + Velocity_i[2]*Edge_Vector[0] )/dist_ij_2;
-      //      dSigmayz5_psi5 = -ViscDens_i * ( Velocity_i[1]*Edge_Vector[2] + Velocity_i[2]*Edge_Vector[1] )/dist_ij_2;
-      dSigma5_psi5   = -XiDens_i * ( Edge_Vector[0]*Normal[0] + Edge_Vector[1]*Normal[1] + Edge_Vector[2]*Normal[2] )/dist_ij_2;
+      //      dSigmaxx5_psi5 = -viscDensI * ( FOUR3*velocityI[0]*edgeVector[0] -  TWO3*velocityI[1]*edgeVector[1] -  TWO3*velocityI[2]*edgeVector[2])/distIj2;
+      //      dSigmayy5_psi5 = -viscDensI * (- TWO3*velocityI[0]*edgeVector[0] + FOUR3*velocityI[1]*edgeVector[1] -  TWO3*velocityI[2]*edgeVector[2])/distIj2;
+      //      dSigmazz5_psi5 = -viscDensI * (- TWO3*velocityI[0]*edgeVector[0] -  TWO3*velocityI[1]*edgeVector[1] + FOUR3*velocityI[2]*edgeVector[2])/distIj2;
+      //      dSigmaxy5_psi5 = -viscDensI * ( velocityI[0]*edgeVector[1] + velocityI[1]*edgeVector[0] )/distIj2;
+      //      dSigmaxz5_psi5 = -viscDensI * ( velocityI[0]*edgeVector[2] + velocityI[2]*edgeVector[0] )/distIj2;
+      //      dSigmayz5_psi5 = -viscDensI * ( velocityI[1]*edgeVector[2] + velocityI[2]*edgeVector[1] )/distIj2;
+      dSigma5Psi5   = -xiDensI * ( edgeVector[0]*valNormal[0] + edgeVector[1]*valNormal[1] + edgeVector[2]*valNormal[2] )/distIj2;
 
-      val_Jacobian_ii[0][0] = 0;
-      val_Jacobian_ii[0][1] = -( Velocity_i[0]*Normal[0]*dSigmaxx_phi1 + Velocity_i[1]*Normal[1]*dSigmayy_phi1 + Velocity_i[2]*Normal[2]*dSigmazz_phi1
-                                + (Velocity_i[0]*Normal[1] + Velocity_i[1]*Normal[0])*dSigmaxy_phi1
-                                + (Velocity_i[0]*Normal[2] + Velocity_i[2]*Normal[0])*dSigmaxz_phi1
-                                + (Velocity_i[2]*Normal[1] + Velocity_i[1]*Normal[2])*dSigmayz_phi1 );
-      val_Jacobian_ii[0][2] = -( Velocity_i[0]*Normal[0]*dSigmaxx_phi2 + Velocity_i[1]*Normal[1]*dSigmayy_phi2 + Velocity_i[2]*Normal[2]*dSigmazz_phi2
-                                + (Velocity_i[0]*Normal[1] + Velocity_i[1]*Normal[0])*dSigmaxy_phi2
-                                + (Velocity_i[0]*Normal[2] + Velocity_i[2]*Normal[0])*dSigmaxz_phi2
-                                + (Velocity_i[2]*Normal[1] + Velocity_i[1]*Normal[2])*dSigmayz_phi2 );
-      val_Jacobian_ii[0][3] = -( Velocity_i[0]*Normal[0]*dSigmaxx_phi3 + Velocity_i[1]*Normal[1]*dSigmayy_phi3 + Velocity_i[2]*Normal[2]*dSigmazz_phi3
-                                + (Velocity_i[0]*Normal[1] + Velocity_i[1]*Normal[0])*dSigmaxy_phi3
-                                + (Velocity_i[0]*Normal[2] + Velocity_i[2]*Normal[0])*dSigmaxz_phi3
-                                + (Velocity_i[2]*Normal[1] + Velocity_i[1]*Normal[2])*dSigmayz_phi3 );
-      val_Jacobian_ii[0][4] = (sq_vel_i - Pressure_i/(Density_i*Gamma_Minus_One)) * dSigma5_psi5;
+      jacobianIi[0][0] = 0;
+      jacobianIi[0][1] = -( velocityI[0]*valNormal[0]*dSigmaxxPhi1 + velocityI[1]*valNormal[1]*dSigmayyPhi1 + velocityI[2]*valNormal[2]*dSigmazzPhi1
+                                + (velocityI[0]*valNormal[1] + velocityI[1]*valNormal[0])*dSigmaxyPhi1
+                                + (velocityI[0]*valNormal[2] + velocityI[2]*valNormal[0])*dSigmaxzPhi1
+                                + (velocityI[2]*valNormal[1] + velocityI[1]*valNormal[2])*dSigmayzPhi1 );
+      jacobianIi[0][2] = -( velocityI[0]*valNormal[0]*dSigmaxxPhi2 + velocityI[1]*valNormal[1]*dSigmayyPhi2 + velocityI[2]*valNormal[2]*dSigmazzPhi2
+                                + (velocityI[0]*valNormal[1] + velocityI[1]*valNormal[0])*dSigmaxyPhi2
+                                + (velocityI[0]*valNormal[2] + velocityI[2]*valNormal[0])*dSigmaxzPhi2
+                                + (velocityI[2]*valNormal[1] + velocityI[1]*valNormal[2])*dSigmayzPhi2 );
+      jacobianIi[0][3] = -( velocityI[0]*valNormal[0]*dSigmaxxPhi3 + velocityI[1]*valNormal[1]*dSigmayyPhi3 + velocityI[2]*valNormal[2]*dSigmazzPhi3
+                                + (velocityI[0]*valNormal[1] + velocityI[1]*valNormal[0])*dSigmaxyPhi3
+                                + (velocityI[0]*valNormal[2] + velocityI[2]*valNormal[0])*dSigmaxzPhi3
+                                + (velocityI[2]*valNormal[1] + velocityI[1]*valNormal[2])*dSigmayzPhi3 );
+      jacobianIi[0][4] = (sqVelI - valPressureI/(valDensityI*gammaMinusOne)) * dSigma5Psi5;
 
-      val_Jacobian_ii[1][0] = 0;
-      val_Jacobian_ii[1][1] = Normal[0]*dSigmaxx_phi1 + Normal[1]*dSigmaxy_phi1 + Normal[2]*dSigmaxz_phi1;
-      val_Jacobian_ii[1][2] = Normal[0]*dSigmaxx_phi2 + Normal[1]*dSigmaxy_phi2 + Normal[2]*dSigmaxz_phi2;
-      val_Jacobian_ii[1][3] = Normal[0]*dSigmaxx_phi3 + Normal[1]*dSigmaxy_phi3 + Normal[2]*dSigmaxz_phi3;
-      val_Jacobian_ii[1][4] = -Velocity_i[0]*dSigma5_psi5;
+      jacobianIi[1][0] = 0;
+      jacobianIi[1][1] = valNormal[0]*dSigmaxxPhi1 + valNormal[1]*dSigmaxyPhi1 + valNormal[2]*dSigmaxzPhi1;
+      jacobianIi[1][2] = valNormal[0]*dSigmaxxPhi2 + valNormal[1]*dSigmaxyPhi2 + valNormal[2]*dSigmaxzPhi2;
+      jacobianIi[1][3] = valNormal[0]*dSigmaxxPhi3 + valNormal[1]*dSigmaxyPhi3 + valNormal[2]*dSigmaxzPhi3;
+      jacobianIi[1][4] = -velocityI[0]*dSigma5Psi5;
 
-      val_Jacobian_ii[2][0] = 0;
-      val_Jacobian_ii[2][1] = Normal[0]*dSigmaxy_phi1 + Normal[1]*dSigmayy_phi1 + Normal[2]*dSigmayz_phi1;
-      val_Jacobian_ii[2][2] = Normal[0]*dSigmaxy_phi2 + Normal[1]*dSigmayy_phi2 + Normal[2]*dSigmayz_phi2;
-      val_Jacobian_ii[2][3] = Normal[0]*dSigmaxy_phi3 + Normal[1]*dSigmayy_phi3 + Normal[2]*dSigmayz_phi3;
-      val_Jacobian_ii[2][4] = -Velocity_i[1]*dSigma5_psi5;
+      jacobianIi[2][0] = 0;
+      jacobianIi[2][1] = valNormal[0]*dSigmaxyPhi1 + valNormal[1]*dSigmayyPhi1 + valNormal[2]*dSigmayzPhi1;
+      jacobianIi[2][2] = valNormal[0]*dSigmaxyPhi2 + valNormal[1]*dSigmayyPhi2 + valNormal[2]*dSigmayzPhi2;
+      jacobianIi[2][3] = valNormal[0]*dSigmaxyPhi3 + valNormal[1]*dSigmayyPhi3 + valNormal[2]*dSigmayzPhi3;
+      jacobianIi[2][4] = -velocityI[1]*dSigma5Psi5;
 
-      val_Jacobian_ii[3][0] = 0;
-      val_Jacobian_ii[3][1] = Normal[0]*dSigmaxz_phi1 + Normal[1]*dSigmayz_phi1 + Normal[2]*dSigmazz_phi1;
-      val_Jacobian_ii[3][2] = Normal[0]*dSigmaxz_phi2 + Normal[1]*dSigmayz_phi2 + Normal[2]*dSigmazz_phi2;
-      val_Jacobian_ii[3][3] = Normal[0]*dSigmaxz_phi3 + Normal[1]*dSigmayz_phi3 + Normal[2]*dSigmazz_phi3;
-      val_Jacobian_ii[3][4] = -Velocity_i[2]*dSigma5_psi5;
+      jacobianIi[3][0] = 0;
+      jacobianIi[3][1] = valNormal[0]*dSigmaxzPhi1 + valNormal[1]*dSigmayzPhi1 + valNormal[2]*dSigmazzPhi1;
+      jacobianIi[3][2] = valNormal[0]*dSigmaxzPhi2 + valNormal[1]*dSigmayzPhi2 + valNormal[2]*dSigmazzPhi2;
+      jacobianIi[3][3] = valNormal[0]*dSigmaxzPhi3 + valNormal[1]*dSigmayzPhi3 + valNormal[2]*dSigmazzPhi3;
+      jacobianIi[3][4] = -velocityI[2]*dSigma5Psi5;
 
-      val_Jacobian_ii[4][0] = 0;
-      val_Jacobian_ii[4][1] = 0;
-      val_Jacobian_ii[4][2] = 0;
-      val_Jacobian_ii[4][3] = 0;
-      val_Jacobian_ii[4][4] = dSigma5_psi5;
+      jacobianIi[4][0] = 0;
+      jacobianIi[4][1] = 0;
+      jacobianIi[4][2] = 0;
+      jacobianIi[4][3] = 0;
+      jacobianIi[4][4] = dSigma5Psi5;
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          val_Jacobian_ij[iVar][jVar] = -val_Jacobian_ii[iVar][jVar];
+          jacobianIj[iVar][jVar] = -jacobianIi[iVar][jVar];
     }
 
     /*--- Residual at jPoint ---*/
 
-    Sigma_xx = ViscDens_j * (FOUR3 * Mean_GradPhi[0][0] -  TWO3 * Mean_GradPhi[1][1] - TWO3  * Mean_GradPhi[2][2]);
-    Sigma_yy = ViscDens_j * (-TWO3 * Mean_GradPhi[0][0] + FOUR3 * Mean_GradPhi[1][1] - TWO3  * Mean_GradPhi[2][2]);
-    Sigma_zz = ViscDens_j * (-TWO3 * Mean_GradPhi[0][0] -  TWO3 * Mean_GradPhi[1][1] + FOUR3 * Mean_GradPhi[2][2]);
-    Sigma_xy = ViscDens_j * (Mean_GradPhi[1][0] + Mean_GradPhi[0][1]);
-    Sigma_xz = ViscDens_j * (Mean_GradPhi[2][0] + Mean_GradPhi[0][2]);
-    Sigma_yz = ViscDens_j * (Mean_GradPhi[2][1] + Mean_GradPhi[1][2]);
-    Sigma_xx5 = ViscDens_j * ( FOUR3 * Velocity_j[0] * Mean_GradPsiE[0] -  TWO3 * Velocity_j[1] * Mean_GradPsiE[1] -  TWO3 * Velocity_j[2] * Mean_GradPsiE[2]);
-    Sigma_yy5 = ViscDens_j * (- TWO3 * Velocity_j[0] * Mean_GradPsiE[0] + FOUR3 * Velocity_j[1] * Mean_GradPsiE[1] -  TWO3 * Velocity_j[2] * Mean_GradPsiE[2]);
-    Sigma_zz5 = ViscDens_j * (- TWO3 * Velocity_j[0] * Mean_GradPsiE[0] -  TWO3 * Velocity_j[1] * Mean_GradPsiE[1] + FOUR3 * Velocity_j[2] * Mean_GradPsiE[2]);
-    Sigma_xy5 = ViscDens_j * (Velocity_j[0] * Mean_GradPsiE[1] + Velocity_j[1] * Mean_GradPsiE[0]);
-    Sigma_xz5 = ViscDens_j * (Velocity_j[0] * Mean_GradPsiE[2] + Velocity_j[2] * Mean_GradPsiE[0]);
-    Sigma_yz5 = ViscDens_j * (Velocity_j[1] * Mean_GradPsiE[2] + Velocity_j[2] * Mean_GradPsiE[1]);
-    Sigma_5   = XiDens_j * dPhiE_dn;
-    eta_xx = Sigma_xx + Sigma_xx5; eta_yy = Sigma_yy + Sigma_yy5; eta_zz = Sigma_zz + Sigma_zz5;
-    eta_xy = Sigma_xy + Sigma_xy5; eta_xz = Sigma_xz + Sigma_xz5; eta_yz = Sigma_yz + Sigma_yz5;
+    sigmaXx = viscDensJ * (FOUR3 * meanGradPhi[0][0] -  TWO3 * meanGradPhi[1][1] - TWO3  * meanGradPhi[2][2]);
+    sigmaYy = viscDensJ * (-TWO3 * meanGradPhi[0][0] + FOUR3 * meanGradPhi[1][1] - TWO3  * meanGradPhi[2][2]);
+    sigmaZz = viscDensJ * (-TWO3 * meanGradPhi[0][0] -  TWO3 * meanGradPhi[1][1] + FOUR3 * meanGradPhi[2][2]);
+    sigmaXy = viscDensJ * (meanGradPhi[1][0] + meanGradPhi[0][1]);
+    sigmaXz = viscDensJ * (meanGradPhi[2][0] + meanGradPhi[0][2]);
+    sigmaYz = viscDensJ * (meanGradPhi[2][1] + meanGradPhi[1][2]);
+    sigmaXx5 = viscDensJ * ( FOUR3 * velocityJ[0] * meanGradPsiE[0] -  TWO3 * velocityJ[1] * meanGradPsiE[1] -  TWO3 * velocityJ[2] * meanGradPsiE[2]);
+    sigmaYy5 = viscDensJ * (- TWO3 * velocityJ[0] * meanGradPsiE[0] + FOUR3 * velocityJ[1] * meanGradPsiE[1] -  TWO3 * velocityJ[2] * meanGradPsiE[2]);
+    sigmaZz5 = viscDensJ * (- TWO3 * velocityJ[0] * meanGradPsiE[0] -  TWO3 * velocityJ[1] * meanGradPsiE[1] + FOUR3 * velocityJ[2] * meanGradPsiE[2]);
+    sigmaXy5 = viscDensJ * (velocityJ[0] * meanGradPsiE[1] + velocityJ[1] * meanGradPsiE[0]);
+    sigmaXz5 = viscDensJ * (velocityJ[0] * meanGradPsiE[2] + velocityJ[2] * meanGradPsiE[0]);
+    sigmaYz5 = viscDensJ * (velocityJ[1] * meanGradPsiE[2] + velocityJ[2] * meanGradPsiE[1]);
+    sigma5   = xiDensJ * dPhiEDn;
+    etaXx = sigmaXx + sigmaXx5; etaYy = sigmaYy + sigmaYy5; etaZz = sigmaZz + sigmaZz5;
+    etaXy = sigmaXy + sigmaXy5; etaXz = sigmaXz + sigmaXz5; etaYz = sigmaYz + sigmaYz5;
 
-    val_residual_j[0] = - (Velocity_j[0] * Normal[0] * eta_xx  + Velocity_j[1] * Normal[1] * eta_yy + Velocity_j[2] * Normal[2] * eta_zz
-                           + (Velocity_j[0] * Normal[1] + Velocity_j[1] * Normal[0]) * eta_xy
-                           + (Velocity_j[0] * Normal[2] + Velocity_j[2] * Normal[0]) * eta_xz
-                           + (Velocity_j[2] * Normal[1] + Velocity_j[1] * Normal[2]) * eta_yz
-                           - (sq_vel_j - Pressure_j/(Density_j*Gamma_Minus_One)) * Sigma_5);
-    val_residual_j[1] = (eta_xx * Normal[0] + eta_xy * Normal[1] + eta_xz * Normal[2] - Velocity_j[0] * Sigma_5);
-    val_residual_j[2] = (eta_xy * Normal[0] + eta_yy * Normal[1] + eta_yz * Normal[2] - Velocity_j[1] * Sigma_5);
-    val_residual_j[3] = (eta_xz * Normal[0] + eta_yz * Normal[1] + eta_zz * Normal[2] - Velocity_j[2] * Sigma_5);
-    val_residual_j[4] = (Sigma_5);
+    residualJ[0] = - (velocityJ[0] * valNormal[0] * etaXx  + velocityJ[1] * valNormal[1] * etaYy + velocityJ[2] * valNormal[2] * etaZz
+                           + (velocityJ[0] * valNormal[1] + velocityJ[1] * valNormal[0]) * etaXy
+                           + (velocityJ[0] * valNormal[2] + velocityJ[2] * valNormal[0]) * etaXz
+                           + (velocityJ[2] * valNormal[1] + velocityJ[1] * valNormal[2]) * etaYz
+                           - (sqVelJ - valPressureJ/(valDensityJ*gammaMinusOne)) * sigma5);
+    residualJ[1] = (etaXx * valNormal[0] + etaXy * valNormal[1] + etaXz * valNormal[2] - velocityJ[0] * sigma5);
+    residualJ[2] = (etaXy * valNormal[0] + etaYy * valNormal[1] + etaYz * valNormal[2] - velocityJ[1] * sigma5);
+    residualJ[3] = (etaXz * valNormal[0] + etaYz * valNormal[1] + etaZz * valNormal[2] - velocityJ[2] * sigma5);
+    residualJ[4] = (sigma5);
 
     /*--- Computation of the Jacobians at Point j---*/
 
     if (implicit) {
 
-      dSigmaxx_phi1 = FOUR3 * ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmaxx_phi2 = -TWO3 * ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmaxx_phi3 = -TWO3 * ViscDens_j * Edge_Vector[2]/dist_ij_2;
-      dSigmayy_phi1 = -TWO3 * ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmayy_phi2 = FOUR3 * ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmayy_phi3 = -TWO3 * ViscDens_j * Edge_Vector[2]/dist_ij_2;
-      dSigmazz_phi1 = -TWO3 * ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmazz_phi2 = -TWO3 * ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmazz_phi3 = FOUR3 * ViscDens_j * Edge_Vector[2]/dist_ij_2;
-      dSigmaxy_phi1 = ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmaxy_phi2 = ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmaxy_phi3 = 0;
-      dSigmaxz_phi1 = ViscDens_j * Edge_Vector[2]/dist_ij_2;
-      dSigmaxz_phi2 = 0;
-      dSigmaxz_phi3 = ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmayz_phi1 = 0;
-      dSigmayz_phi2 = ViscDens_j * Edge_Vector[2]/dist_ij_2;
-      dSigmayz_phi3 = ViscDens_j * Edge_Vector[1]/dist_ij_2;
+      dSigmaxxPhi1 = FOUR3 * viscDensJ * edgeVector[0]/distIj2;
+      dSigmaxxPhi2 = -TWO3 * viscDensJ * edgeVector[1]/distIj2;
+      dSigmaxxPhi3 = -TWO3 * viscDensJ * edgeVector[2]/distIj2;
+      dSigmayyPhi1 = -TWO3 * viscDensJ * edgeVector[0]/distIj2;
+      dSigmayyPhi2 = FOUR3 * viscDensJ * edgeVector[1]/distIj2;
+      dSigmayyPhi3 = -TWO3 * viscDensJ * edgeVector[2]/distIj2;
+      dSigmazzPhi1 = -TWO3 * viscDensJ * edgeVector[0]/distIj2;
+      dSigmazzPhi2 = -TWO3 * viscDensJ * edgeVector[1]/distIj2;
+      dSigmazzPhi3 = FOUR3 * viscDensJ * edgeVector[2]/distIj2;
+      dSigmaxyPhi1 = viscDensJ * edgeVector[1]/distIj2;
+      dSigmaxyPhi2 = viscDensJ * edgeVector[0]/distIj2;
+      dSigmaxyPhi3 = 0;
+      dSigmaxzPhi1 = viscDensJ * edgeVector[2]/distIj2;
+      dSigmaxzPhi2 = 0;
+      dSigmaxzPhi3 = viscDensJ * edgeVector[0]/distIj2;
+      dSigmayzPhi1 = 0;
+      dSigmayzPhi2 = viscDensJ * edgeVector[2]/distIj2;
+      dSigmayzPhi3 = viscDensJ * edgeVector[1]/distIj2;
 
-      //      dSigmaxx5_psi5 = ViscDens_j * ( FOUR3*Velocity_j[0]*Edge_Vector[0] -  TWO3*Velocity_j[1]*Edge_Vector[1] -  TWO3*Velocity_j[2]*Edge_Vector[2])/dist_ij_2;
-      //      dSigmayy5_psi5 = ViscDens_j * (- TWO3*Velocity_j[0]*Edge_Vector[0] + FOUR3*Velocity_j[1]*Edge_Vector[1] -  TWO3*Velocity_j[2]*Edge_Vector[2])/dist_ij_2;
-      //      dSigmazz5_psi5 = ViscDens_j * (- TWO3*Velocity_j[0]*Edge_Vector[0] -  TWO3*Velocity_j[1]*Edge_Vector[1] + FOUR3*Velocity_j[2]*Edge_Vector[2])/dist_ij_2;
-      //      dSigmaxy5_psi5 = ViscDens_j * ( Velocity_j[0]*Edge_Vector[1] + Velocity_j[1]*Edge_Vector[0] )/dist_ij_2;
-      //      dSigmaxz5_psi5 = ViscDens_j * ( Velocity_j[0]*Edge_Vector[2] + Velocity_j[2]*Edge_Vector[0] )/dist_ij_2;
-      //      dSigmayz5_psi5 = ViscDens_j * ( Velocity_j[1]*Edge_Vector[2] + Velocity_j[2]*Edge_Vector[1] )/dist_ij_2;
-      dSigma5_psi5   = XiDens_j * ( Edge_Vector[0]*Normal[0] + Edge_Vector[1]*Normal[1] + Edge_Vector[2]*Normal[2] )/dist_ij_2;
+      //      dSigmaxx5_psi5 = viscDensJ * ( FOUR3*velocityJ[0]*edgeVector[0] -  TWO3*velocityJ[1]*edgeVector[1] -  TWO3*velocityJ[2]*edgeVector[2])/distIj2;
+      //      dSigmayy5_psi5 = viscDensJ * (- TWO3*velocityJ[0]*edgeVector[0] + FOUR3*velocityJ[1]*edgeVector[1] -  TWO3*velocityJ[2]*edgeVector[2])/distIj2;
+      //      dSigmazz5_psi5 = viscDensJ * (- TWO3*velocityJ[0]*edgeVector[0] -  TWO3*velocityJ[1]*edgeVector[1] + FOUR3*velocityJ[2]*edgeVector[2])/distIj2;
+      //      dSigmaxy5_psi5 = viscDensJ * ( velocityJ[0]*edgeVector[1] + velocityJ[1]*edgeVector[0] )/distIj2;
+      //      dSigmaxz5_psi5 = viscDensJ * ( velocityJ[0]*edgeVector[2] + velocityJ[2]*edgeVector[0] )/distIj2;
+      //      dSigmayz5_psi5 = viscDensJ * ( velocityJ[1]*edgeVector[2] + velocityJ[2]*edgeVector[1] )/distIj2;
+      dSigma5Psi5   = xiDensJ * ( edgeVector[0]*valNormal[0] + edgeVector[1]*valNormal[1] + edgeVector[2]*valNormal[2] )/distIj2;
 
-      val_Jacobian_jj[0][0] = 0;
-      val_Jacobian_jj[0][1] = -( Velocity_j[0]*Normal[0]*dSigmaxx_phi1 + Velocity_j[1]*Normal[1]*dSigmayy_phi1 + Velocity_j[2]*Normal[2]*dSigmazz_phi1
-                                + (Velocity_j[0]*Normal[1] + Velocity_j[1]*Normal[0])*dSigmaxy_phi1
-                                + (Velocity_j[0]*Normal[2] + Velocity_j[2]*Normal[0])*dSigmaxz_phi1
-                                + (Velocity_j[2]*Normal[1] + Velocity_j[1]*Normal[2])*dSigmayz_phi1 );
-      val_Jacobian_jj[0][2] = -( Velocity_j[0]*Normal[0]*dSigmaxx_phi2 + Velocity_j[1]*Normal[1]*dSigmayy_phi2 + Velocity_j[2]*Normal[2]*dSigmazz_phi2
-                                + (Velocity_j[0]*Normal[1] + Velocity_j[1]*Normal[0])*dSigmaxy_phi2
-                                + (Velocity_j[0]*Normal[2] + Velocity_j[2]*Normal[0])*dSigmaxz_phi2
-                                + (Velocity_j[2]*Normal[1] + Velocity_j[1]*Normal[2])*dSigmayz_phi2 );
-      val_Jacobian_jj[0][3] = -( Velocity_j[0]*Normal[0]*dSigmaxx_phi3 + Velocity_j[1]*Normal[1]*dSigmayy_phi3 + Velocity_j[2]*Normal[2]*dSigmazz_phi3
-                                + (Velocity_j[0]*Normal[1] + Velocity_j[1]*Normal[0])*dSigmaxy_phi3
-                                + (Velocity_j[0]*Normal[2] + Velocity_j[2]*Normal[0])*dSigmaxz_phi3
-                                + (Velocity_j[2]*Normal[1] + Velocity_j[1]*Normal[2])*dSigmayz_phi3 );
-      val_Jacobian_jj[0][4] = (sq_vel_j - Pressure_j/(Density_j*Gamma_Minus_One)) * dSigma5_psi5;
+      jacobianJj[0][0] = 0;
+      jacobianJj[0][1] = -( velocityJ[0]*valNormal[0]*dSigmaxxPhi1 + velocityJ[1]*valNormal[1]*dSigmayyPhi1 + velocityJ[2]*valNormal[2]*dSigmazzPhi1
+                                + (velocityJ[0]*valNormal[1] + velocityJ[1]*valNormal[0])*dSigmaxyPhi1
+                                + (velocityJ[0]*valNormal[2] + velocityJ[2]*valNormal[0])*dSigmaxzPhi1
+                                + (velocityJ[2]*valNormal[1] + velocityJ[1]*valNormal[2])*dSigmayzPhi1 );
+      jacobianJj[0][2] = -( velocityJ[0]*valNormal[0]*dSigmaxxPhi2 + velocityJ[1]*valNormal[1]*dSigmayyPhi2 + velocityJ[2]*valNormal[2]*dSigmazzPhi2
+                                + (velocityJ[0]*valNormal[1] + velocityJ[1]*valNormal[0])*dSigmaxyPhi2
+                                + (velocityJ[0]*valNormal[2] + velocityJ[2]*valNormal[0])*dSigmaxzPhi2
+                                + (velocityJ[2]*valNormal[1] + velocityJ[1]*valNormal[2])*dSigmayzPhi2 );
+      jacobianJj[0][3] = -( velocityJ[0]*valNormal[0]*dSigmaxxPhi3 + velocityJ[1]*valNormal[1]*dSigmayyPhi3 + velocityJ[2]*valNormal[2]*dSigmazzPhi3
+                                + (velocityJ[0]*valNormal[1] + velocityJ[1]*valNormal[0])*dSigmaxyPhi3
+                                + (velocityJ[0]*valNormal[2] + velocityJ[2]*valNormal[0])*dSigmaxzPhi3
+                                + (velocityJ[2]*valNormal[1] + velocityJ[1]*valNormal[2])*dSigmayzPhi3 );
+      jacobianJj[0][4] = (sqVelJ - valPressureJ/(valDensityJ*gammaMinusOne)) * dSigma5Psi5;
 
-      val_Jacobian_jj[1][0] = 0;
-      val_Jacobian_jj[1][1] = Normal[0]*dSigmaxx_phi1 + Normal[1]*dSigmaxy_phi1 + Normal[2]*dSigmaxz_phi1;
-      val_Jacobian_jj[1][2] = Normal[0]*dSigmaxx_phi2 + Normal[1]*dSigmaxy_phi2 + Normal[2]*dSigmaxz_phi2;
-      val_Jacobian_jj[1][3] = Normal[0]*dSigmaxx_phi3 + Normal[1]*dSigmaxy_phi3 + Normal[2]*dSigmaxz_phi3;
-      val_Jacobian_jj[1][4] = -Velocity_j[0]*dSigma5_psi5;
+      jacobianJj[1][0] = 0;
+      jacobianJj[1][1] = valNormal[0]*dSigmaxxPhi1 + valNormal[1]*dSigmaxyPhi1 + valNormal[2]*dSigmaxzPhi1;
+      jacobianJj[1][2] = valNormal[0]*dSigmaxxPhi2 + valNormal[1]*dSigmaxyPhi2 + valNormal[2]*dSigmaxzPhi2;
+      jacobianJj[1][3] = valNormal[0]*dSigmaxxPhi3 + valNormal[1]*dSigmaxyPhi3 + valNormal[2]*dSigmaxzPhi3;
+      jacobianJj[1][4] = -velocityJ[0]*dSigma5Psi5;
 
-      val_Jacobian_jj[2][0] = 0;
-      val_Jacobian_jj[2][1] = Normal[0]*dSigmaxy_phi1 + Normal[1]*dSigmayy_phi1 + Normal[2]*dSigmayz_phi1;
-      val_Jacobian_jj[2][2] = Normal[0]*dSigmaxy_phi2 + Normal[1]*dSigmayy_phi2 + Normal[2]*dSigmayz_phi2;
-      val_Jacobian_jj[2][3] = Normal[0]*dSigmaxy_phi3 + Normal[1]*dSigmayy_phi3 + Normal[2]*dSigmayz_phi3;
-      val_Jacobian_jj[2][4] = -Velocity_j[1]*dSigma5_psi5;
+      jacobianJj[2][0] = 0;
+      jacobianJj[2][1] = valNormal[0]*dSigmaxyPhi1 + valNormal[1]*dSigmayyPhi1 + valNormal[2]*dSigmayzPhi1;
+      jacobianJj[2][2] = valNormal[0]*dSigmaxyPhi2 + valNormal[1]*dSigmayyPhi2 + valNormal[2]*dSigmayzPhi2;
+      jacobianJj[2][3] = valNormal[0]*dSigmaxyPhi3 + valNormal[1]*dSigmayyPhi3 + valNormal[2]*dSigmayzPhi3;
+      jacobianJj[2][4] = -velocityJ[1]*dSigma5Psi5;
 
-      val_Jacobian_jj[3][0] = 0;
-      val_Jacobian_jj[3][1] = Normal[0]*dSigmaxz_phi1 + Normal[1]*dSigmayz_phi1 + Normal[2]*dSigmazz_phi1;
-      val_Jacobian_jj[3][2] = Normal[0]*dSigmaxz_phi2 + Normal[1]*dSigmayz_phi2 + Normal[2]*dSigmazz_phi2;
-      val_Jacobian_jj[3][3] = Normal[0]*dSigmaxz_phi3 + Normal[1]*dSigmayz_phi3 + Normal[2]*dSigmazz_phi3;
-      val_Jacobian_jj[3][4] = -Velocity_j[2]*dSigma5_psi5;
+      jacobianJj[3][0] = 0;
+      jacobianJj[3][1] = valNormal[0]*dSigmaxzPhi1 + valNormal[1]*dSigmayzPhi1 + valNormal[2]*dSigmazzPhi1;
+      jacobianJj[3][2] = valNormal[0]*dSigmaxzPhi2 + valNormal[1]*dSigmayzPhi2 + valNormal[2]*dSigmazzPhi2;
+      jacobianJj[3][3] = valNormal[0]*dSigmaxzPhi3 + valNormal[1]*dSigmayzPhi3 + valNormal[2]*dSigmazzPhi3;
+      jacobianJj[3][4] = -velocityJ[2]*dSigma5Psi5;
 
-      val_Jacobian_jj[4][0] = 0;
-      val_Jacobian_jj[4][1] = 0;
-      val_Jacobian_jj[4][2] = 0;
-      val_Jacobian_jj[4][3] = 0;
-      val_Jacobian_jj[4][4] = dSigma5_psi5;
+      jacobianJj[4][0] = 0;
+      jacobianJj[4][1] = 0;
+      jacobianJj[4][2] = 0;
+      jacobianJj[4][3] = 0;
+      jacobianJj[4][4] = dSigma5Psi5;
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          val_Jacobian_ji[iVar][jVar] = -val_Jacobian_jj[iVar][jVar];
+          jacobianJi[iVar][jVar] = -jacobianJj[iVar][jVar];
     }
 
   }
@@ -1242,217 +1242,217 @@ void CNumerics::GetAdjViscousFlux_Jac(su2double Pressure_i, su2double Pressure_j
 
     /*--- Residual at iPoint ---*/
 
-    Sigma_xx = ViscDens_i * (FOUR3 * Mean_GradPhi[0][0] -  TWO3 * Mean_GradPhi[1][1]);
-    Sigma_yy = ViscDens_i * (-TWO3 * Mean_GradPhi[0][0] + FOUR3 * Mean_GradPhi[1][1]);
-    Sigma_xy = ViscDens_i * (Mean_GradPhi[1][0] + Mean_GradPhi[0][1]);
-    Sigma_xx5 = ViscDens_i * ( FOUR3 * Velocity_i[0] * Mean_GradPsiE[0] -  TWO3 * Velocity_i[1] * Mean_GradPsiE[1]);
-    Sigma_yy5 = ViscDens_i * (- TWO3 * Velocity_i[0] * Mean_GradPsiE[0] + FOUR3 * Velocity_i[1] * Mean_GradPsiE[1]);
-    Sigma_xy5 = ViscDens_i * (Velocity_i[0] * Mean_GradPsiE[1] + Velocity_i[1] * Mean_GradPsiE[0]);
-    Sigma_5   = XiDens_i * dPhiE_dn;
-    eta_xx = Sigma_xx + Sigma_xx5; eta_yy = Sigma_yy + Sigma_yy5; eta_xy = Sigma_xy + Sigma_xy5;
+    sigmaXx = viscDensI * (FOUR3 * meanGradPhi[0][0] -  TWO3 * meanGradPhi[1][1]);
+    sigmaYy = viscDensI * (-TWO3 * meanGradPhi[0][0] + FOUR3 * meanGradPhi[1][1]);
+    sigmaXy = viscDensI * (meanGradPhi[1][0] + meanGradPhi[0][1]);
+    sigmaXx5 = viscDensI * ( FOUR3 * velocityI[0] * meanGradPsiE[0] -  TWO3 * velocityI[1] * meanGradPsiE[1]);
+    sigmaYy5 = viscDensI * (- TWO3 * velocityI[0] * meanGradPsiE[0] + FOUR3 * velocityI[1] * meanGradPsiE[1]);
+    sigmaXy5 = viscDensI * (velocityI[0] * meanGradPsiE[1] + velocityI[1] * meanGradPsiE[0]);
+    sigma5   = xiDensI * dPhiEDn;
+    etaXx = sigmaXx + sigmaXx5; etaYy = sigmaYy + sigmaYy5; etaXy = sigmaXy + sigmaXy5;
 
-    val_residual_i[0] = - (Velocity_i[0] * Normal[0] * eta_xx  + Velocity_i[1] * Normal[1] * eta_yy
-                           + (Velocity_i[0] * Normal[1] + Velocity_i[1] * Normal[0]) * eta_xy
-                           - (sq_vel_i - Pressure_i/(Density_i*Gamma_Minus_One)) * Sigma_5);
-    val_residual_i[1] = (eta_xx * Normal[0] + eta_xy * Normal[1] - Velocity_i[0] * Sigma_5);
-    val_residual_i[2] = (eta_xy * Normal[0] + eta_yy * Normal[1] - Velocity_i[1] * Sigma_5);
-    val_residual_i[3] = (Sigma_5);
+    residualI[0] = - (velocityI[0] * valNormal[0] * etaXx  + velocityI[1] * valNormal[1] * etaYy
+                           + (velocityI[0] * valNormal[1] + velocityI[1] * valNormal[0]) * etaXy
+                           - (sqVelI - valPressureI/(valDensityI*gammaMinusOne)) * sigma5);
+    residualI[1] = (etaXx * valNormal[0] + etaXy * valNormal[1] - velocityI[0] * sigma5);
+    residualI[2] = (etaXy * valNormal[0] + etaYy * valNormal[1] - velocityI[1] * sigma5);
+    residualI[3] = (sigma5);
 
     /*--- Computation of the Jacobians at Point i---*/
 
     if (implicit) {
 
-      dSigmaxx_phi1 = -FOUR3 * ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmaxx_phi2 =   TWO3 * ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmayy_phi1 =   TWO3 * ViscDens_i * Edge_Vector[0]/dist_ij_2;
-      dSigmayy_phi2 = -FOUR3 * ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmaxy_phi1 = -ViscDens_i * Edge_Vector[1]/dist_ij_2;
-      dSigmaxy_phi2 = -ViscDens_i * Edge_Vector[0]/dist_ij_2;
+      dSigmaxxPhi1 = -FOUR3 * viscDensI * edgeVector[0]/distIj2;
+      dSigmaxxPhi2 =   TWO3 * viscDensI * edgeVector[1]/distIj2;
+      dSigmayyPhi1 =   TWO3 * viscDensI * edgeVector[0]/distIj2;
+      dSigmayyPhi2 = -FOUR3 * viscDensI * edgeVector[1]/distIj2;
+      dSigmaxyPhi1 = -viscDensI * edgeVector[1]/distIj2;
+      dSigmaxyPhi2 = -viscDensI * edgeVector[0]/distIj2;
 
-      //      dSigmaxx5_psi5 = -ViscDens_i * ( FOUR3*Velocity_i[0]*Edge_Vector[0] -  TWO3*Velocity_i[1]*Edge_Vector[1] )/dist_ij_2;
-      //      dSigmayy5_psi5 = -ViscDens_i * (- TWO3*Velocity_i[0]*Edge_Vector[0] + FOUR3*Velocity_i[1]*Edge_Vector[1] )/dist_ij_2;
-      //      dSigmaxy5_psi5 = -ViscDens_i * ( Velocity_i[0]*Edge_Vector[1] + Velocity_i[1]*Edge_Vector[0] )/dist_ij_2;
-      dSigma5_psi5   = -XiDens_i * ( Edge_Vector[0]*Normal[0] + Edge_Vector[1]*Normal[1] )/dist_ij_2;
+      //      dSigmaxx5_psi5 = -viscDensI * ( FOUR3*velocityI[0]*edgeVector[0] -  TWO3*velocityI[1]*edgeVector[1] )/distIj2;
+      //      dSigmayy5_psi5 = -viscDensI * (- TWO3*velocityI[0]*edgeVector[0] + FOUR3*velocityI[1]*edgeVector[1] )/distIj2;
+      //      dSigmaxy5_psi5 = -viscDensI * ( velocityI[0]*edgeVector[1] + velocityI[1]*edgeVector[0] )/distIj2;
+      dSigma5Psi5   = -xiDensI * ( edgeVector[0]*valNormal[0] + edgeVector[1]*valNormal[1] )/distIj2;
 
-      val_Jacobian_ii[0][0] = 0;
+      jacobianIi[0][0] = 0;
 
-      val_Jacobian_ii[0][1] = -( Velocity_i[0]*Normal[0]*dSigmaxx_phi1 + Velocity_i[1]*Normal[1]*dSigmayy_phi1
-                                + (Velocity_i[0]*Normal[1] + Velocity_i[1]*Normal[0])*dSigmaxy_phi1 );
-      val_Jacobian_ii[0][2] = -( Velocity_i[0]*Normal[0]*dSigmaxx_phi2 + Velocity_i[1]*Normal[1]*dSigmayy_phi2
-                                + (Velocity_i[0]*Normal[1] + Velocity_i[1]*Normal[0])*dSigmaxy_phi2 );
-      val_Jacobian_ii[0][3] = (sq_vel_i - Pressure_i/(Density_i*Gamma_Minus_One)) * dSigma5_psi5;
+      jacobianIi[0][1] = -( velocityI[0]*valNormal[0]*dSigmaxxPhi1 + velocityI[1]*valNormal[1]*dSigmayyPhi1
+                                + (velocityI[0]*valNormal[1] + velocityI[1]*valNormal[0])*dSigmaxyPhi1 );
+      jacobianIi[0][2] = -( velocityI[0]*valNormal[0]*dSigmaxxPhi2 + velocityI[1]*valNormal[1]*dSigmayyPhi2
+                                + (velocityI[0]*valNormal[1] + velocityI[1]*valNormal[0])*dSigmaxyPhi2 );
+      jacobianIi[0][3] = (sqVelI - valPressureI/(valDensityI*gammaMinusOne)) * dSigma5Psi5;
 
-      val_Jacobian_ii[1][0] = 0;
-      val_Jacobian_ii[1][1] = Normal[0]*dSigmaxx_phi1 + Normal[1]*dSigmaxy_phi1;
-      val_Jacobian_ii[1][2] = Normal[0]*dSigmaxx_phi2 + Normal[1]*dSigmaxy_phi2;
-      val_Jacobian_ii[1][3] = -Velocity_i[0]*dSigma5_psi5;
+      jacobianIi[1][0] = 0;
+      jacobianIi[1][1] = valNormal[0]*dSigmaxxPhi1 + valNormal[1]*dSigmaxyPhi1;
+      jacobianIi[1][2] = valNormal[0]*dSigmaxxPhi2 + valNormal[1]*dSigmaxyPhi2;
+      jacobianIi[1][3] = -velocityI[0]*dSigma5Psi5;
 
-      val_Jacobian_ii[2][0] = 0;
-      val_Jacobian_ii[2][1] = Normal[0]*dSigmaxy_phi1 + Normal[1]*dSigmayy_phi1;
-      val_Jacobian_ii[2][2] = Normal[0]*dSigmaxy_phi2 + Normal[1]*dSigmayy_phi2;
-      val_Jacobian_ii[2][3] = -Velocity_i[1]*dSigma5_psi5;
+      jacobianIi[2][0] = 0;
+      jacobianIi[2][1] = valNormal[0]*dSigmaxyPhi1 + valNormal[1]*dSigmayyPhi1;
+      jacobianIi[2][2] = valNormal[0]*dSigmaxyPhi2 + valNormal[1]*dSigmayyPhi2;
+      jacobianIi[2][3] = -velocityI[1]*dSigma5Psi5;
 
-      val_Jacobian_ii[3][0] = 0;
-      val_Jacobian_ii[3][1] = 0;
-      val_Jacobian_ii[3][2] = 0;
-      val_Jacobian_ii[3][3] = dSigma5_psi5;
+      jacobianIi[3][0] = 0;
+      jacobianIi[3][1] = 0;
+      jacobianIi[3][2] = 0;
+      jacobianIi[3][3] = dSigma5Psi5;
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          val_Jacobian_ij[iVar][jVar] = -val_Jacobian_ii[iVar][jVar];
+          jacobianIj[iVar][jVar] = -jacobianIi[iVar][jVar];
     }
 
     /*--- Residual at jPoint ---*/
-    Sigma_xx = ViscDens_j * (FOUR3 * Mean_GradPhi[0][0] -  TWO3 * Mean_GradPhi[1][1]);
-    Sigma_yy = ViscDens_j * (-TWO3 * Mean_GradPhi[0][0] + FOUR3 * Mean_GradPhi[1][1]);
-    Sigma_xy = ViscDens_j * (Mean_GradPhi[1][0] + Mean_GradPhi[0][1]);
-    Sigma_xx5 = ViscDens_j * ( FOUR3 * Velocity_j[0] * Mean_GradPsiE[0] -  TWO3 * Velocity_j[1] * Mean_GradPsiE[1]);
-    Sigma_yy5 = ViscDens_j * (- TWO3 * Velocity_j[0] * Mean_GradPsiE[0] + FOUR3 * Velocity_j[1] * Mean_GradPsiE[1]);
-    Sigma_xy5 = ViscDens_j * (Velocity_j[0] * Mean_GradPsiE[1] + Velocity_j[1] * Mean_GradPsiE[0]);
-    Sigma_5   = XiDens_j * dPhiE_dn;
-    eta_xx = Sigma_xx + Sigma_xx5; eta_yy = Sigma_yy + Sigma_yy5; eta_xy = Sigma_xy + Sigma_xy5;
+    sigmaXx = viscDensJ * (FOUR3 * meanGradPhi[0][0] -  TWO3 * meanGradPhi[1][1]);
+    sigmaYy = viscDensJ * (-TWO3 * meanGradPhi[0][0] + FOUR3 * meanGradPhi[1][1]);
+    sigmaXy = viscDensJ * (meanGradPhi[1][0] + meanGradPhi[0][1]);
+    sigmaXx5 = viscDensJ * ( FOUR3 * velocityJ[0] * meanGradPsiE[0] -  TWO3 * velocityJ[1] * meanGradPsiE[1]);
+    sigmaYy5 = viscDensJ * (- TWO3 * velocityJ[0] * meanGradPsiE[0] + FOUR3 * velocityJ[1] * meanGradPsiE[1]);
+    sigmaXy5 = viscDensJ * (velocityJ[0] * meanGradPsiE[1] + velocityJ[1] * meanGradPsiE[0]);
+    sigma5   = xiDensJ * dPhiEDn;
+    etaXx = sigmaXx + sigmaXx5; etaYy = sigmaYy + sigmaYy5; etaXy = sigmaXy + sigmaXy5;
 
-    val_residual_j[0] = - (Velocity_j[0] * Normal[0] * eta_xx  + Velocity_j[1] * Normal[1] * eta_yy
-                           + (Velocity_j[0] * Normal[1] + Velocity_j[1] * Normal[0]) * eta_xy
-                           - (sq_vel_j - Pressure_j/(Density_j*Gamma_Minus_One)) * Sigma_5);
-    val_residual_j[1] = (eta_xx * Normal[0] + eta_xy * Normal[1]  - Velocity_j[0] * Sigma_5);
-    val_residual_j[2] = (eta_xy * Normal[0] + eta_yy * Normal[1]  - Velocity_j[1] * Sigma_5);
-    val_residual_j[3] = (Sigma_5);
+    residualJ[0] = - (velocityJ[0] * valNormal[0] * etaXx  + velocityJ[1] * valNormal[1] * etaYy
+                           + (velocityJ[0] * valNormal[1] + velocityJ[1] * valNormal[0]) * etaXy
+                           - (sqVelJ - valPressureJ/(valDensityJ*gammaMinusOne)) * sigma5);
+    residualJ[1] = (etaXx * valNormal[0] + etaXy * valNormal[1]  - velocityJ[0] * sigma5);
+    residualJ[2] = (etaXy * valNormal[0] + etaYy * valNormal[1]  - velocityJ[1] * sigma5);
+    residualJ[3] = (sigma5);
 
     /*--- Computation of the Jacobians at Point j---*/
     if (implicit) {
-      dSigmaxx_phi1 = FOUR3 * ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmaxx_phi2 = -TWO3 * ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmayy_phi1 = -TWO3 * ViscDens_j * Edge_Vector[0]/dist_ij_2;
-      dSigmayy_phi2 = FOUR3 * ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmaxy_phi1 = ViscDens_j * Edge_Vector[1]/dist_ij_2;
-      dSigmaxy_phi2 = ViscDens_j * Edge_Vector[0]/dist_ij_2;
+      dSigmaxxPhi1 = FOUR3 * viscDensJ * edgeVector[0]/distIj2;
+      dSigmaxxPhi2 = -TWO3 * viscDensJ * edgeVector[1]/distIj2;
+      dSigmayyPhi1 = -TWO3 * viscDensJ * edgeVector[0]/distIj2;
+      dSigmayyPhi2 = FOUR3 * viscDensJ * edgeVector[1]/distIj2;
+      dSigmaxyPhi1 = viscDensJ * edgeVector[1]/distIj2;
+      dSigmaxyPhi2 = viscDensJ * edgeVector[0]/distIj2;
 
-      //      dSigmaxx5_psi5 = ViscDens_j * ( FOUR3*Velocity_j[0]*Edge_Vector[0] -  TWO3*Velocity_j[1]*Edge_Vector[1] )/dist_ij_2;
-      //      dSigmayy5_psi5 = ViscDens_j * (- TWO3*Velocity_j[0]*Edge_Vector[0] + FOUR3*Velocity_j[1]*Edge_Vector[1] )/dist_ij_2;
-      //      dSigmaxy5_psi5 = ViscDens_j * ( Velocity_j[0]*Edge_Vector[1] + Velocity_j[1]*Edge_Vector[0] )/dist_ij_2;
-      dSigma5_psi5   = XiDens_j * ( Edge_Vector[0]*Normal[0] + Edge_Vector[1]*Normal[1] )/dist_ij_2;
+      //      dSigmaxx5_psi5 = viscDensJ * ( FOUR3*velocityJ[0]*edgeVector[0] -  TWO3*velocityJ[1]*edgeVector[1] )/distIj2;
+      //      dSigmayy5_psi5 = viscDensJ * (- TWO3*velocityJ[0]*edgeVector[0] + FOUR3*velocityJ[1]*edgeVector[1] )/distIj2;
+      //      dSigmaxy5_psi5 = viscDensJ * ( velocityJ[0]*edgeVector[1] + velocityJ[1]*edgeVector[0] )/distIj2;
+      dSigma5Psi5   = xiDensJ * ( edgeVector[0]*valNormal[0] + edgeVector[1]*valNormal[1] )/distIj2;
 
-      val_Jacobian_jj[0][0] = 0;
-      val_Jacobian_jj[0][1] = -( Velocity_j[0]*Normal[0]*dSigmaxx_phi1 + Velocity_j[1]*Normal[1]*dSigmayy_phi1
-                                + (Velocity_j[0]*Normal[1] + Velocity_j[1]*Normal[0])*dSigmaxy_phi1 );
-      val_Jacobian_jj[0][2] = -( Velocity_j[0]*Normal[0]*dSigmaxx_phi2 + Velocity_j[1]*Normal[1]*dSigmayy_phi2
-                                + (Velocity_j[0]*Normal[1] + Velocity_j[1]*Normal[0])*dSigmaxy_phi2 );
-      val_Jacobian_jj[0][3] = (sq_vel_j - Pressure_j/(Density_j*Gamma_Minus_One)) * dSigma5_psi5;
+      jacobianJj[0][0] = 0;
+      jacobianJj[0][1] = -( velocityJ[0]*valNormal[0]*dSigmaxxPhi1 + velocityJ[1]*valNormal[1]*dSigmayyPhi1
+                                + (velocityJ[0]*valNormal[1] + velocityJ[1]*valNormal[0])*dSigmaxyPhi1 );
+      jacobianJj[0][2] = -( velocityJ[0]*valNormal[0]*dSigmaxxPhi2 + velocityJ[1]*valNormal[1]*dSigmayyPhi2
+                                + (velocityJ[0]*valNormal[1] + velocityJ[1]*valNormal[0])*dSigmaxyPhi2 );
+      jacobianJj[0][3] = (sqVelJ - valPressureJ/(valDensityJ*gammaMinusOne)) * dSigma5Psi5;
 
-      val_Jacobian_jj[1][0] = 0;
-      val_Jacobian_jj[1][1] = Normal[0]*dSigmaxx_phi1 + Normal[1]*dSigmaxy_phi1;
-      val_Jacobian_jj[1][2] = Normal[0]*dSigmaxx_phi2 + Normal[1]*dSigmaxy_phi2;
-      val_Jacobian_jj[1][3] = -Velocity_j[0]*dSigma5_psi5;
+      jacobianJj[1][0] = 0;
+      jacobianJj[1][1] = valNormal[0]*dSigmaxxPhi1 + valNormal[1]*dSigmaxyPhi1;
+      jacobianJj[1][2] = valNormal[0]*dSigmaxxPhi2 + valNormal[1]*dSigmaxyPhi2;
+      jacobianJj[1][3] = -velocityJ[0]*dSigma5Psi5;
 
-      val_Jacobian_jj[2][0] = 0;
-      val_Jacobian_jj[2][1] = Normal[0]*dSigmaxy_phi1 + Normal[1]*dSigmayy_phi1;
-      val_Jacobian_jj[2][2] = Normal[0]*dSigmaxy_phi2 + Normal[1]*dSigmayy_phi2;
-      val_Jacobian_jj[2][3] = -Velocity_j[1]*dSigma5_psi5;
+      jacobianJj[2][0] = 0;
+      jacobianJj[2][1] = valNormal[0]*dSigmaxyPhi1 + valNormal[1]*dSigmayyPhi1;
+      jacobianJj[2][2] = valNormal[0]*dSigmaxyPhi2 + valNormal[1]*dSigmayyPhi2;
+      jacobianJj[2][3] = -velocityJ[1]*dSigma5Psi5;
 
-      val_Jacobian_jj[3][0] = 0;
-      val_Jacobian_jj[3][1] = 0;
-      val_Jacobian_jj[3][2] = 0;
-      val_Jacobian_jj[3][3] = dSigma5_psi5;
+      jacobianJj[3][0] = 0;
+      jacobianJj[3][1] = 0;
+      jacobianJj[3][2] = 0;
+      jacobianJj[3][3] = dSigma5Psi5;
 
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nVar; jVar++)
-          val_Jacobian_ji[iVar][jVar] = -val_Jacobian_jj[iVar][jVar];
+          jacobianJi[iVar][jVar] = -jacobianJj[iVar][jVar];
     }
   }
 
 }
 
-void CNumerics::GetPrimitive2Conservative (const su2double *val_Mean_PrimVar,
-                                           const su2double *val_Mean_SecVar,
-                                           su2double **val_Jac_PC) const {
+void CNumerics::GetPrimitive2Conservative (const su2double *meanPrimVar,
+                                           const su2double *meanSecVar,
+                                           su2double **jacPC) const {
   unsigned short iVar, jVar, iDim;
 
-  // order of primitives: T, vx, vy, vz, P, rho, h, c, MuLam, MuEddy, kt, Cp
-  // order of secondary: dPdrho_e, dPde_rho, dTdrho_e, dTde_rho, dmudrho_T, dmudT_rho, dktdrho_T, dktdT_rho
+  // order of primitives: T, vx, vy, vz, p, rho, h, c, MuLam, MuEddy, kt, Cp
+  // order of secondary: dPdrho_e, dPde_rho, dTdrhoE, dTdeRho, dmudrho_T, dmudT_rho, dktdrho_T, dktdT_rho
 
-  su2double vx = val_Mean_PrimVar[1];
-  su2double vy = val_Mean_PrimVar[2];
-  su2double vz = val_Mean_PrimVar[3];
-  su2double rho = val_Mean_PrimVar[nDim+2];
-  su2double P = val_Mean_PrimVar[nDim+1];
-  su2double e = val_Mean_PrimVar[nDim+3] - P/rho;
-  su2double dTdrho_e = val_Mean_SecVar[2];
-  su2double dTde_rho = val_Mean_SecVar[3];
+  su2double vx = meanPrimVar[1];
+  su2double vy = meanPrimVar[2];
+  su2double vz = meanPrimVar[3];
+  su2double rho = meanPrimVar[nDim+2];
+  su2double p = meanPrimVar[nDim+1];
+  su2double e = meanPrimVar[nDim+3] - p/rho;
+  su2double dTdrhoE = meanSecVar[2];
+  su2double dTdeRho = meanSecVar[3];
 
   su2double sqvel = 0.0;
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    sqvel += val_Mean_PrimVar[iDim+1]*val_Mean_PrimVar[iDim+1];
+    sqvel += meanPrimVar[iDim+1]*meanPrimVar[iDim+1];
   }
 
   /*--- Initialize the Jacobian matrix ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
     for (jVar = 0; jVar < nVar; jVar++) {
-      val_Jac_PC[iVar][jVar] = 0.0;
+      jacPC[iVar][jVar] = 0.0;
     }
   }
 
   /*--- Primitives to conservatives Jacobian matrix : (T, vx, vy, vz, rho) --> (u1, u2, u3, u4, u5) ---*/
   if (nDim == 2) {
 
-  val_Jac_PC[0][0] = dTdrho_e - e/rho*dTde_rho + 0.5*dTde_rho*sqvel/rho;
-  val_Jac_PC[0][1] = -1/rho*dTde_rho*vx;
-  val_Jac_PC[0][2] = -1/rho*dTde_rho*vy;
-  val_Jac_PC[0][3] = 1/rho*dTde_rho;
+  jacPC[0][0] = dTdrhoE - e/rho*dTdeRho + 0.5*dTdeRho*sqvel/rho;
+  jacPC[0][1] = -1/rho*dTdeRho*vx;
+  jacPC[0][2] = -1/rho*dTdeRho*vy;
+  jacPC[0][3] = 1/rho*dTdeRho;
 
-  val_Jac_PC[1][0] = -vx/rho;
-  val_Jac_PC[1][1] = 1/rho;
-  val_Jac_PC[1][2] = 0.0;
-  val_Jac_PC[1][3] = 0.0;
+  jacPC[1][0] = -vx/rho;
+  jacPC[1][1] = 1/rho;
+  jacPC[1][2] = 0.0;
+  jacPC[1][3] = 0.0;
 
-  val_Jac_PC[2][0] = -vy/rho;
-  val_Jac_PC[2][1] = 0.0;
-  val_Jac_PC[2][2] = 1/rho;
-  val_Jac_PC[2][3] = 0.0;
+  jacPC[2][0] = -vy/rho;
+  jacPC[2][1] = 0.0;
+  jacPC[2][2] = 1/rho;
+  jacPC[2][3] = 0.0;
 
-  val_Jac_PC[3][0] = 1.0;
-  val_Jac_PC[3][1] = 0.0;
-  val_Jac_PC[3][2] = 0.0;
-  val_Jac_PC[3][3] = 0.0;
+  jacPC[3][0] = 1.0;
+  jacPC[3][1] = 0.0;
+  jacPC[3][2] = 0.0;
+  jacPC[3][3] = 0.0;
 
   }
   else {
 
-  val_Jac_PC[0][0] = dTdrho_e - e/rho*dTde_rho + 0.5*dTde_rho*sqvel/rho;
-  val_Jac_PC[0][1] = -1/rho*dTde_rho*vx;
-  val_Jac_PC[0][2] = -1/rho*dTde_rho*vy;
-  val_Jac_PC[0][3] = -1/rho*dTde_rho*vz;
-  val_Jac_PC[0][4] = 1/rho*dTde_rho;
+  jacPC[0][0] = dTdrhoE - e/rho*dTdeRho + 0.5*dTdeRho*sqvel/rho;
+  jacPC[0][1] = -1/rho*dTdeRho*vx;
+  jacPC[0][2] = -1/rho*dTdeRho*vy;
+  jacPC[0][3] = -1/rho*dTdeRho*vz;
+  jacPC[0][4] = 1/rho*dTdeRho;
 
-  val_Jac_PC[1][0] = -vx/rho;
-  val_Jac_PC[1][1] = 1/rho;
-  val_Jac_PC[1][2] = 0.0;
-  val_Jac_PC[1][3] = 0.0;
-  val_Jac_PC[1][4] = 0.0;
+  jacPC[1][0] = -vx/rho;
+  jacPC[1][1] = 1/rho;
+  jacPC[1][2] = 0.0;
+  jacPC[1][3] = 0.0;
+  jacPC[1][4] = 0.0;
 
-  val_Jac_PC[2][0] = -vy/rho;
-  val_Jac_PC[2][1] = 0.0;
-  val_Jac_PC[2][2] = 1/rho;
-  val_Jac_PC[2][3] = 0.0;
-  val_Jac_PC[2][4] = 0.0;
+  jacPC[2][0] = -vy/rho;
+  jacPC[2][1] = 0.0;
+  jacPC[2][2] = 1/rho;
+  jacPC[2][3] = 0.0;
+  jacPC[2][4] = 0.0;
 
-  val_Jac_PC[3][0] = -vz/rho;
-  val_Jac_PC[3][1] = 0.0;
-  val_Jac_PC[3][2] = 0.0;
-  val_Jac_PC[3][3] = 1/rho;
-  val_Jac_PC[3][4] = 0.0;
+  jacPC[3][0] = -vz/rho;
+  jacPC[3][1] = 0.0;
+  jacPC[3][2] = 0.0;
+  jacPC[3][3] = 1/rho;
+  jacPC[3][4] = 0.0;
 
-  val_Jac_PC[4][0] = 1.0;
-  val_Jac_PC[4][1] = 0.0;
-  val_Jac_PC[4][2] = 0.0;
-  val_Jac_PC[4][3] = 0.0;
-  val_Jac_PC[4][4] = 0.0;
+  jacPC[4][0] = 1.0;
+  jacPC[4][1] = 0.0;
+  jacPC[4][2] = 0.0;
+  jacPC[4][3] = 0.0;
+  jacPC[4][4] = 0.0;
 
   }
 }
 
-void CNumerics::CreateBasis(const su2double *val_Normal, su2double* l, su2double* m) {
+void CNumerics::CreateBasis(const su2double *valNormal, su2double* l, su2double* m) {
 
   unsigned short iDim;
   su2double modm, modl;
@@ -1460,8 +1460,8 @@ void CNumerics::CreateBasis(const su2double *val_Normal, su2double* l, su2double
   if (nDim ==2){
 
     /*--- Multiply Normal by [0 -1; 1 0] rotation matrix ---*/
-    l[0] = -val_Normal[1];
-    l[1] = val_Normal[0];
+    l[0] = -valNormal[1];
+    l[1] = valNormal[0];
 
     /*--- Set m matrix to zero ---*/
     m[0] = 0.0;
@@ -1479,20 +1479,20 @@ void CNumerics::CreateBasis(const su2double *val_Normal, su2double* l, su2double
 
     /*--- Define l as a vector in the plane normal to the supplied vector ---*/
     l[0] = 0.0;
-    l[1] = -val_Normal[2];
-    l[2] = val_Normal[1];
+    l[1] = -valNormal[2];
+    l[2] = valNormal[1];
 
     /*--- Check for the zero vector and re-assign if needed ---*/
     if (l[0] == 0.0 && l[1] == 0.0 && l[2] == 0.0) {
-      l[0] = -val_Normal[2];
+      l[0] = -valNormal[2];
       l[1] = 0.0;
-      l[2] = val_Normal[0];
+      l[2] = valNormal[0];
     }
 
     /*--- Take vector product of n * l to make m ---*/
-    m[0] = val_Normal[1]*l[2] - val_Normal[2]*l[1];
-    m[1] = val_Normal[2]*l[0] - val_Normal[0]*l[2];
-    m[2] = val_Normal[0]*l[1] - val_Normal[1]*l[0];
+    m[0] = valNormal[1]*l[2] - valNormal[2]*l[1];
+    m[1] = valNormal[2]*l[0] - valNormal[0]*l[2];
+    m[2] = valNormal[0]*l[1] - valNormal[1]*l[0];
 
     /*--- Normalize ---*/
     modm =0 ; modl = 0;
@@ -1510,63 +1510,63 @@ void CNumerics::CreateBasis(const su2double *val_Normal, su2double* l, su2double
   }
 }
 
-su2double CNumerics::GetRoe_Dissipation(const su2double Dissipation_i,
-                                        const su2double Dissipation_j,
-                                        const su2double Sensor_i,
-                                        const su2double Sensor_j,
+su2double CNumerics::GetRoeDissipation(const su2double valDissipationI,
+                                        const su2double valDissipationJ,
+                                        const su2double valSensorI,
+                                        const su2double valSensorJ,
                                         const CConfig* config) const {
 
   /*--- Check for valid input ---*/
 
-  unsigned short roe_low_diss = config->GetKind_RoeLowDiss();
+  unsigned short roeLowDiss = config->GetKindRoeLowDiss();
 
-  su2double Dissipation_ij = 0.0;
+  su2double valDissipationIj = 0.0;
 
-  assert((Dissipation_i >= 0) && (Dissipation_i <= 1));
-  assert((Dissipation_j >= 0) && (Dissipation_j <= 1));
-  if (roe_low_diss == FD_DUCROS || roe_low_diss == NTS_DUCROS) {
-    assert((Sensor_i >= 0) && (Sensor_i <= 1));
-    assert((Sensor_j >= 0) && (Sensor_j <= 1));
+  assert((valDissipationI >= 0) && (valDissipationI <= 1));
+  assert((valDissipationJ >= 0) && (valDissipationJ <= 1));
+  if (roeLowDiss == FD_DUCROS || roeLowDiss == NTS_DUCROS) {
+    assert((valSensorI >= 0) && (valSensorI <= 1));
+    assert((valSensorJ >= 0) && (valSensorJ <= 1));
   }
 
   /*--- A minimum level of upwinding is used to enhance stability ---*/
 
-  const su2double Min_Dissipation = 0.05;
+  const su2double minDissipation = 0.05;
 
-  const su2double Mean_Dissipation = 0.5*(Dissipation_i + Dissipation_j);
-  const su2double Mean_Sensor = 0.5*(Sensor_i + Sensor_j);
+  const su2double meanDissipation = 0.5*(valDissipationI + valDissipationJ);
+  const su2double meanSensor = 0.5*(valSensorI + valSensorJ);
 
-  if (roe_low_diss == FD || roe_low_diss == FD_DUCROS){
+  if (roeLowDiss == FD || roeLowDiss == FD_DUCROS){
 
-    Dissipation_ij = max(0.05,1.0 - (0.5 * (Dissipation_i + Dissipation_j)));
+    valDissipationIj = max(0.05,1.0 - (0.5 * (valDissipationI + valDissipationJ)));
 
-    if (roe_low_diss == FD_DUCROS){
+    if (roeLowDiss == FD_DUCROS){
 
       /*--- See Jonhsen et al. JCP 229 (2010) pag. 1234 ---*/
 
-      su2double Ducros_ij;
+      su2double ducrosIj;
 
-      if (0.5*(Sensor_i + Sensor_j) > 0.65)
-        Ducros_ij = 1.0;
+      if (0.5*(valSensorI + valSensorJ) > 0.65)
+        ducrosIj = 1.0;
       else
-        Ducros_ij = 0.05;
+        ducrosIj = 0.05;
 
-      Dissipation_ij = max(Ducros_ij, Dissipation_ij);
+      valDissipationIj = max(ducrosIj, valDissipationIj);
     }
 
-  } else if (roe_low_diss == NTS) {
+  } else if (roeLowDiss == NTS) {
 
-    Dissipation_ij = max(Min_Dissipation, Mean_Dissipation);
+    valDissipationIj = max(minDissipation, meanDissipation);
 
-  } else if (roe_low_diss == NTS_DUCROS) {
+  } else if (roeLowDiss == NTS_DUCROS) {
 
     /*--- See Xiao et al. INT J HEAT FLUID FL 51 (2015) pag. 141
      * https://doi.org/10.1016/j.ijheatfluidflow.2014.10.007 ---*/
 
-    const su2double phi1 = Mean_Sensor;
-    const su2double phi2 = Mean_Dissipation;
+    const su2double phi1 = meanSensor;
+    const su2double phi2 = meanDissipation;
 
-    Dissipation_ij = max(Min_Dissipation, phi1 + phi2 - (phi1*phi2));
+    valDissipationIj = max(minDissipation, phi1 + phi2 - (phi1*phi2));
 
   } else {
 
@@ -1574,5 +1574,5 @@ su2double CNumerics::GetRoe_Dissipation(const su2double Dissipation_i,
                    CURRENT_FUNCTION);
 
   }
-  return Dissipation_ij;
+  return valDissipationIj;
 }

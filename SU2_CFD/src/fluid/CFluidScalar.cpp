@@ -41,24 +41,24 @@
 #include "../../include/fluid/CPolynomialViscosity.hpp"
 #include "../../include/fluid/CSutherland.hpp"
 
-CFluidScalar::CFluidScalar(su2double value_pressure_operating, const CConfig* config)
+CFluidScalar::CFluidScalar(su2double valuePressureOperating, const CConfig* config)
     : CFluidModel(),
-      n_species_mixture(config->GetnSpecies() + 1),
-      GasConstant_Ref(config->GetGas_Constant_Ref()),
-      Std_Ref_Temp_ND(STD_REF_TEMP / config->GetTemperature_Ref()),
-      Prandtl_Turb_Number(config->GetPrandtl_Turb()),
-      Schmidt_Turb_Number(config->GetSchmidt_Number_Turbulent()),
-      wilke(config->GetKind_MixingViscosityModel() == MIXINGVISCOSITYMODEL::WILKE),
-      davidson(config->GetKind_MixingViscosityModel() == MIXINGVISCOSITYMODEL::DAVIDSON) {
-  Pressure = value_pressure_operating;
+      nSpeciesMixture(config->GetnSpecies() + 1),
+      gasConstantRef(config->GetGasConstantRef()),
+      stdRefTempND(STD_REF_TEMP / config->GetTemperatureRef()),
+      prandtlTurbNumber(config->GetPrandtlTurb()),
+      schmidtTurbNumber(config->GetSchmidtNumberTurbulent()),
+      wilke(config->GetKindMixingViscosityModel() == MIXINGVISCOSITYMODEL::WILKE),
+      davidson(config->GetKindMixingViscosityModel() == MIXINGVISCOSITYMODEL::DAVIDSON) {
+  pressure = valuePressureOperating;
 
-  if (n_species_mixture > ARRAYSIZE) {
+  if (nSpeciesMixture > ARRAYSIZE) {
     SU2_MPI::Error("Too many species, increase ARRAYSIZE", CURRENT_FUNCTION);
   }
 
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    molarMasses[iVar] = config->GetMolecular_Weight(iVar);
-    specificHeat[iVar] = config->GetSpecific_Heat_CpND(iVar);
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    molarMasses[iVar] = config->GetMolecularWeight(iVar);
+    specificHeat[iVar] = config->GetSpecificHeatCpND(iVar);
   }
 
   SetLaminarViscosityModel(config);
@@ -67,62 +67,62 @@ CFluidScalar::CFluidScalar(su2double value_pressure_operating, const CConfig* co
 }
 
 void CFluidScalar::SetLaminarViscosityModel(const CConfig* config) {
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    LaminarViscosityPointers[iVar] = MakeLaminarViscosityModel(config, iVar);
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    laminarViscosityPointers[iVar] = MakeLaminarViscosityModel(config, iVar);
   }
 }
 
 void CFluidScalar::SetThermalConductivityModel(const CConfig* config) {
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    ThermalConductivityPointers[iVar] = MakeThermalConductivityModel(config, iVar);
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    thermalConductivityPointers[iVar] = MakeThermalConductivityModel(config, iVar);
   }
 }
 
 void CFluidScalar::SetMassDiffusivityModel(const CConfig* config) {
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    MassDiffusivityPointers[iVar] = MakeMassDiffusivityModel(config, iVar);
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    massDiffusivityPointers[iVar] = MakeMassDiffusivityModel(config, iVar);
   }
 }
 
 void CFluidScalar::ComputeMassDiffusivity() {
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    MassDiffusivityPointers[iVar]->SetDiffusivity(Density, Mu, Cp, Kt);
-    massDiffusivity[iVar] = MassDiffusivityPointers[iVar]->GetDiffusivity();
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    massDiffusivityPointers[iVar]->SetDiffusivity(density, mu, cp, kt);
+    massDiffusivity[iVar] = massDiffusivityPointers[iVar]->GetDiffusivity();
   }
 }
 
-void CFluidScalar::MassToMoleFractions(const su2double* val_scalars) {
+void CFluidScalar::MassToMoleFractions(const su2double* scalars) {
 
-  su2double val_scalars_sum{0.0};
-  for (int i_scalar = 0; i_scalar < n_species_mixture - 1; i_scalar++) {
-    massFractions[i_scalar] = val_scalars[i_scalar];
-    val_scalars_sum += val_scalars[i_scalar];
+  su2double valScalarsSum{0.0};
+  for (int iScalar = 0; iScalar < nSpeciesMixture - 1; iScalar++) {
+    massFractions[iScalar] = scalars[iScalar];
+    valScalarsSum += scalars[iScalar];
   }
-  massFractions[n_species_mixture - 1] = 1 - val_scalars_sum;
+  massFractions[nSpeciesMixture - 1] = 1 - valScalarsSum;
 
   su2double mixtureMolarMass{0.0};
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
     mixtureMolarMass += massFractions[iVar] / molarMasses[iVar];
   }
 
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
     moleFractions[iVar] = (massFractions[iVar] / molarMasses[iVar]) / mixtureMolarMass;
   }
 }
 
-su2double CFluidScalar::WilkeViscosity(const su2double* val_scalars) {
+su2double CFluidScalar::WilkeViscosity(const su2double* scalars) {
 
   /* Fill laminarViscosity with n_species_mixture viscosity values. */
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    LaminarViscosityPointers[iVar]->SetViscosity(Temperature, Density);
-    laminarViscosity[iVar] = LaminarViscosityPointers[iVar]->GetViscosity();
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    laminarViscosityPointers[iVar]->SetViscosity(temperature, density);
+    laminarViscosity[iVar] = laminarViscosityPointers[iVar]->GetViscosity();
   }
 
   su2double viscosityMixture = 0.0;
 
-  for (int i = 0; i < n_species_mixture; i++) {
+  for (int i = 0; i < nSpeciesMixture; i++) {
     su2double wilkeDenumerator = 0.0;
-    for (int j = 0; j < n_species_mixture; j++) {
+    for (int j = 0; j < nSpeciesMixture; j++) {
       if (j != i) {
         const su2double phi =
             pow(1 + sqrt(laminarViscosity[i] / laminarViscosity[j]) * pow(molarMasses[j] / molarMasses[i], 0.25), 2) /
@@ -138,48 +138,48 @@ su2double CFluidScalar::WilkeViscosity(const su2double* val_scalars) {
   return viscosityMixture;
 }
 
-su2double CFluidScalar::DavidsonViscosity(const su2double* val_scalars) {
-  const su2double A = 0.375;
+su2double CFluidScalar::DavidsonViscosity(const su2double* scalars) {
+  const su2double a = 0.375;
 
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    LaminarViscosityPointers[iVar]->SetViscosity(Temperature, Density);
-    laminarViscosity[iVar] = LaminarViscosityPointers[iVar]->GetViscosity();
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    laminarViscosityPointers[iVar]->SetViscosity(temperature, density);
+    laminarViscosity[iVar] = laminarViscosityPointers[iVar]->GetViscosity();
   }
 
   su2double mixtureFractionDenumerator = 0.0;
-  for (int i = 0; i < n_species_mixture; i++) {
+  for (int i = 0; i < nSpeciesMixture; i++) {
     mixtureFractionDenumerator += moleFractions[i] * sqrt(molarMasses[i]);
   }
 
   std::array<su2double, ARRAYSIZE> mixtureFractions;
-  for (int j = 0; j < n_species_mixture; j++) {
+  for (int j = 0; j < nSpeciesMixture; j++) {
     mixtureFractions[j] = (moleFractions[j] * sqrt(molarMasses[j])) / mixtureFractionDenumerator;
   }
 
   su2double fluidity = 0.0;
-  for (int i = 0; i < n_species_mixture; i++) {
-    for (int j = 0; j < n_species_mixture; j++) {
-      const su2double E = (2 * sqrt(molarMasses[i]) * sqrt(molarMasses[j])) / (molarMasses[i] + molarMasses[j]);
+  for (int i = 0; i < nSpeciesMixture; i++) {
+    for (int j = 0; j < nSpeciesMixture; j++) {
+      const su2double e = (2 * sqrt(molarMasses[i]) * sqrt(molarMasses[j])) / (molarMasses[i] + molarMasses[j]);
       fluidity +=
           ((mixtureFractions[i] * mixtureFractions[j]) / (sqrt(laminarViscosity[i]) * sqrt(laminarViscosity[j]))) *
-          pow(E, A);
+          pow(e, a);
     }
   }
   return 1.0 / fluidity;
 }
 
-su2double CFluidScalar::WilkeConductivity(const su2double* val_scalars) {
+su2double CFluidScalar::WilkeConductivity(const su2double* scalars) {
 
-  for (int iVar = 0; iVar < n_species_mixture; iVar++) {
-    ThermalConductivityPointers[iVar]->SetConductivity(Temperature, Density, Mu, 0.0, Cp, 0.0, 0.0);
-    laminarThermalConductivity[iVar] = ThermalConductivityPointers[iVar]->GetConductivity();
+  for (int iVar = 0; iVar < nSpeciesMixture; iVar++) {
+    thermalConductivityPointers[iVar]->SetConductivity(temperature, density, mu, 0.0, cp, 0.0, 0.0);
+    laminarThermalConductivity[iVar] = thermalConductivityPointers[iVar]->GetConductivity();
   }
 
   su2double conductivityMixture = 0.0;
 
-  for (int i = 0; i < n_species_mixture; i++) {
+  for (int i = 0; i < nSpeciesMixture; i++) {
     su2double wilkeDenumerator = 0.0;
-    for (int j = 0; j < n_species_mixture; j++) {
+    for (int j = 0; j < nSpeciesMixture; j++) {
       if (j != i) {
         const su2double phi =
             pow(1 + sqrt(laminarViscosity[i] / laminarViscosity[j]) * pow(molarMasses[j] / molarMasses[i], 0.25), 2) /
@@ -196,92 +196,92 @@ su2double CFluidScalar::WilkeConductivity(const su2double* val_scalars) {
 }
 
 su2double CFluidScalar::ComputeGasConstant() {
-  su2double MeanMolecularWeight = 0.0;
+  su2double meanMolecularWeight = 0.0;
 
-  for (int i = 0; i < n_species_mixture; i++) {
-    MeanMolecularWeight += moleFractions[i] * molarMasses[i] / 1000;
+  for (int i = 0; i < nSpeciesMixture; i++) {
+    meanMolecularWeight += moleFractions[i] * molarMasses[i] / 1000;
   }
-  Gas_Constant = UNIVERSAL_GAS_CONSTANT / (GasConstant_Ref * MeanMolecularWeight);
+  gasConstant = UNIVERSAL_GAS_CONSTANT / (gasConstantRef * meanMolecularWeight);
 
-  return Gas_Constant;
+  return gasConstant;
 }
 
-su2double CFluidScalar::ComputeMeanSpecificHeatCp(const su2double* val_scalars) {
-  su2double mean_cp = 0.0;
+su2double CFluidScalar::ComputeMeanSpecificHeatCp(const su2double* scalars) {
+  su2double meanCp = 0.0;
 
-  for (int i_scalar = 0; i_scalar < n_species_mixture; i_scalar++) {
-    mean_cp += specificHeat[i_scalar] * massFractions[i_scalar];
+  for (int iScalar = 0; iScalar < nSpeciesMixture; iScalar++) {
+    meanCp += specificHeat[iScalar] * massFractions[iScalar];
   }
-  return mean_cp;
+  return meanCp;
 }
 
-su2double CFluidScalar::ComputeEnthalpyFromT(const su2double val_temperature, const su2double* val_scalars){
+su2double CFluidScalar::ComputeEnthalpyFromT(const su2double valTemperature, const su2double* scalars){
   /* In future implementations, enthalpy should be computed using numerical integration. For now, as Cp does not
    * depend on temperature, but it does depend on mixture composition, enthalpy is directly computed from
    * the expression h_s = Cp(T - T_ref).
    */
-  su2double val_Enthalpy = Cp * (val_temperature - Std_Ref_Temp_ND);
-  return val_Enthalpy;
+  su2double valEnthalpy = cp * (valTemperature - stdRefTempND);
+  return valEnthalpy;
 }
 
-void CFluidScalar::GetEnthalpyDiffusivity(su2double* enthalpy_diffusions) const {
-  const su2double enthalpy_species_N = specificHeat[n_species_mixture - 1] * (Temperature - Std_Ref_Temp_ND);
-  for (int iVar = 0; iVar < n_species_mixture - 1; iVar++) {
-    const su2double enthalpy_species_i = specificHeat[iVar] * (Temperature - Std_Ref_Temp_ND);
-    enthalpy_diffusions[iVar] = Density * (enthalpy_species_i * massDiffusivity[iVar] -
-                                           enthalpy_species_N * massDiffusivity[n_species_mixture - 1]);
-    enthalpy_diffusions[iVar] += Mu_Turb * (enthalpy_species_i - enthalpy_species_N) / Schmidt_Turb_Number;
+void CFluidScalar::GetEnthalpyDiffusivity(su2double* enthalpyDiffusions) const {
+  const su2double enthalpySpeciesN = specificHeat[nSpeciesMixture - 1] * (temperature - stdRefTempND);
+  for (int iVar = 0; iVar < nSpeciesMixture - 1; iVar++) {
+    const su2double enthalpySpeciesI = specificHeat[iVar] * (temperature - stdRefTempND);
+    enthalpyDiffusions[iVar] = density * (enthalpySpeciesI * massDiffusivity[iVar] -
+                                           enthalpySpeciesN * massDiffusivity[nSpeciesMixture - 1]);
+    enthalpyDiffusions[iVar] += muTurb * (enthalpySpeciesI - enthalpySpeciesN) / schmidtTurbNumber;
   }
 }
 
-void CFluidScalar::GetGradEnthalpyDiffusivity(su2double* grad_enthalpy_diffusions) const {
-  for (int iVar = 0; iVar < n_species_mixture - 1; iVar++) {
-    grad_enthalpy_diffusions[iVar] = Density *
+void CFluidScalar::GetGradEnthalpyDiffusivity(su2double* gradEnthalpyDiffusions) const {
+  for (int iVar = 0; iVar < nSpeciesMixture - 1; iVar++) {
+    gradEnthalpyDiffusions[iVar] = density *
                                (specificHeat[iVar] * massDiffusivity[iVar] -
-                                specificHeat[n_species_mixture - 1] * massDiffusivity[n_species_mixture - 1]);
-    grad_enthalpy_diffusions[iVar] +=
-        Mu_Turb * (specificHeat[iVar] - specificHeat[n_species_mixture - 1]) / Schmidt_Turb_Number;
+                                specificHeat[nSpeciesMixture - 1] * massDiffusivity[nSpeciesMixture - 1]);
+    gradEnthalpyDiffusions[iVar] +=
+        muTurb * (specificHeat[iVar] - specificHeat[nSpeciesMixture - 1]) / schmidtTurbNumber;
   }
 }
 
-void CFluidScalar::SetTDState_T(const su2double val_temperature, const su2double* val_scalars) {
-  MassToMoleFractions(val_scalars);
+void CFluidScalar::SetTDStateT(const su2double valTemperature, const su2double* scalars) {
+  MassToMoleFractions(scalars);
   ComputeGasConstant();
-  Temperature = val_temperature;
-  Density = Pressure / (Temperature * Gas_Constant);
-  Cp = ComputeMeanSpecificHeatCp(val_scalars);
-  Cv = Cp - Gas_Constant;
-  Enthalpy = ComputeEnthalpyFromT(Temperature, val_scalars);
+  temperature = valTemperature;
+  density = pressure / (temperature * gasConstant);
+  cp = ComputeMeanSpecificHeatCp(scalars);
+  cv = cp - gasConstant;
+  enthalpy = ComputeEnthalpyFromT(temperature, scalars);
 
   if (wilke) {
-    Mu = WilkeViscosity(val_scalars);
+    mu = WilkeViscosity(scalars);
   } else if (davidson) {
-    Mu = DavidsonViscosity(val_scalars);
+    mu = DavidsonViscosity(scalars);
   }
 
-  Kt = WilkeConductivity(val_scalars);
+  kt = WilkeConductivity(scalars);
   ComputeMassDiffusivity();
 }
 
-void CFluidScalar::SetTDState_h(const su2double val_enthalpy, const su2double* val_scalars) {
-  MassToMoleFractions(val_scalars);
+void CFluidScalar::SetTDStateH(const su2double valEnthalpy, const su2double* scalars) {
+  MassToMoleFractions(scalars);
   ComputeGasConstant();
-  Enthalpy = val_enthalpy;
-  Cp = ComputeMeanSpecificHeatCp(val_scalars);
+  enthalpy = valEnthalpy;
+  cp = ComputeMeanSpecificHeatCp(scalars);
   /* In future implementations, temperature should be computed using Newton-Raphson. For now, as Cp does not
    * depend on temperature, but it does depend on mixture composition, temperature is directly solved from the
    * expression h_s = Cp(T - T_ref).
    */
-  Temperature = val_enthalpy / Cp + Std_Ref_Temp_ND;
-  Density = Pressure / (Temperature * Gas_Constant);
-  Cv = Cp - Gas_Constant;
+  temperature = valEnthalpy / cp + stdRefTempND;
+  density = pressure / (temperature * gasConstant);
+  cv = cp - gasConstant;
 
   if (wilke) {
-    Mu = WilkeViscosity(val_scalars);
+    mu = WilkeViscosity(scalars);
   } else if (davidson) {
-    Mu = DavidsonViscosity(val_scalars);
+    mu = DavidsonViscosity(scalars);
   }
 
-  Kt = WilkeConductivity(val_scalars);
+  kt = WilkeConductivity(scalars);
   ComputeMassDiffusivity();
 }

@@ -44,7 +44,7 @@ class CParaviewBinaryFileWriter final: public CFileWriter{
   /*!
    * \brief Element types, in the order in which the cells are written.
    */
-  static constexpr std::array<GEO_TYPE, 7> elemTypes = {LINE,       TRIANGLE, QUADRILATERAL, TETRAHEDRON,
+  static constexpr std::array<GeoType, 7> ELEM_TYPES = {LINE,       TRIANGLE, QUADRILATERAL, TETRAHEDRON,
                                                         HEXAHEDRON, PRISM,    PYRAMID};
 
   /*!
@@ -54,9 +54,9 @@ class CParaviewBinaryFileWriter final: public CFileWriter{
 
   /*!
    * \brief Write the cells in the classic layout: the number of nodes followed by the node ids of each cell, Int32.
-   * \param[in] GlobalCellStorage - Total size of that array.
+   * \param[in] globalCellStorage - Total size of that array.
    */
-  void WriteCellsInt32(unsigned long GlobalCellStorage);
+  void WriteCellsInt32(unsigned long globalCellStorage);
 
   /*!
    * \brief Write the cells in the layout of VTK >= 9.0: Int64 offsets and connectivity.
@@ -91,7 +91,7 @@ public:
   /*!
    * \brief File extension
    */
-  const static string fileExt;
+  const static string FILE_EXT;
 
   /*!
    * \brief Construct a file writer using field names and the data sorter.
@@ -106,8 +106,8 @@ public:
 
   /*!
    * \brief Write sorted data to file in paraview binary file format
-   * \param[in] val_filename - The name of the file
+   * \param[in] filename - The name of the file
    */
-  void WriteData(string val_filename) override ;
+  void WriteData(string filename) override ;
 };
 

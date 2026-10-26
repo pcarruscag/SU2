@@ -35,7 +35,7 @@ CHeatOutput::CHeatOutput(CConfig *config, unsigned short nDim) : CFVMOutput(conf
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0){
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
   if (nRequestedScreenFields == 0){
@@ -56,15 +56,15 @@ CHeatOutput::CHeatOutput(CConfig *config, unsigned short nDim) : CFVMOutput(conf
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetVolume_FileName();
+  volumeFilename = config->GetVolumeFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfCoeff_FileName();
+  surfaceFilename = config->GetSurfCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_FileName();
+  restartFilename = config->GetRestartFileName();
 
   /*--- Set the default convergence field --- */
 
@@ -74,26 +74,26 @@ CHeatOutput::CHeatOutput(CConfig *config, unsigned short nDim) : CFVMOutput(conf
 
 void CHeatOutput::LoadHistoryDataImpl(CConfig *config, CGeometry *geometry, CSolver **solver, COutput* output) {
 
-  CSolver* heat_solver = solver[HEAT_SOL];
+  CSolver* heatSolver = solver[HEAT_SOL];
 
-  output->SetHistoryOutputValue("TOTAL_HEATFLUX", heat_solver->GetTotal_HeatFlux());
-  output->SetHistoryOutputValue("AVG_TEMPERATURE", heat_solver->GetTotal_AvgTemperature());
-  output->SetHistoryOutputValue("RMS_TEMPERATURE", log10(heat_solver->GetRes_RMS(0)));
-  output->SetHistoryOutputValue("MAX_TEMPERATURE", log10(heat_solver->GetRes_Max(0)));
-  if (config->GetMultizone_Problem()) {
-    output->SetHistoryOutputValue("BGS_TEMPERATURE", log10(heat_solver->GetRes_BGS(0)));
+  output->SetHistoryOutputValue("TOTAL_HEATFLUX", heatSolver->GetTotalHeatFlux());
+  output->SetHistoryOutputValue("AVG_TEMPERATURE", heatSolver->GetTotalAvgTemperature());
+  output->SetHistoryOutputValue("RMS_TEMPERATURE", log10(heatSolver->GetResRMS(0)));
+  output->SetHistoryOutputValue("MAX_TEMPERATURE", log10(heatSolver->GetResMax(0)));
+  if (config->GetMultizoneProblem()) {
+    output->SetHistoryOutputValue("BGS_TEMPERATURE", log10(heatSolver->GetResBGS(0)));
   }
   output->SetHistoryOutputValue("CFL_NUMBER", config->GetCFL(MESH_0));
 }
 
 void CHeatOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver) {
 
-  CSolver* heat_solver = solver[HEAT_SOL];
+  CSolver* heatSolver = solver[HEAT_SOL];
 
   LoadHistoryDataImpl(config, geometry, solver, this);
 
-  SetHistoryOutputValue("LINSOL_ITER", heat_solver->GetIterLinSolver());
-  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(heat_solver->GetResLinSolver()));
+  SetHistoryOutputValue("LINSOL_ITER", heatSolver->GetIterLinSolver());
+  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(heatSolver->GetResLinSolver()));
 
   ComputeSimpleCustomOutputs(config);
 
@@ -143,24 +143,24 @@ void CHeatOutput::SetVolumeOutputFields(CConfig *config){
 
 void CHeatOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
 
-  CVariable* Node_Heat = solver[HEAT_SOL]->GetNodes();
-  const auto Node_Geo  = geometry->nodes;
+  CVariable* nodeHeat = solver[HEAT_SOL]->GetNodes();
+  const auto nodeGeo  = geometry->nodes;
 
   // Grid coordinates
-  LoadCoordinates(Node_Geo->GetCoord(iPoint), iPoint);
+  LoadCoordinates(nodeGeo->GetCoord(iPoint), iPoint);
 
   // SOLUTION
-  SetVolumeOutputValue("TEMPERATURE", iPoint, Node_Heat->GetSolution(iPoint, 0));
+  SetVolumeOutputValue("TEMPERATURE", iPoint, nodeHeat->GetSolution(iPoint, 0));
 
   // Residuals
-  SetVolumeOutputValue("RES_TEMPERATURE", iPoint, solver[HEAT_SOL]->LinSysRes(iPoint, 0));
+  SetVolumeOutputValue("RES_TEMPERATURE", iPoint, solver[HEAT_SOL]->linSysRes(iPoint, 0));
 
   LoadCommonFVMOutputs(config, geometry, iPoint);
 }
 
 void CHeatOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint, unsigned short iMarker, unsigned long iVertex){
 
-  if (!config->GetViscous_Wall(iMarker)) return;
+  if (!config->GetViscousWall(iMarker)) return;
 
   /* Heat flux value at each surface grid node. */
   SetVolumeOutputValue("HEAT_FLUX", iPoint, solver[HEAT_SOL]->GetHeatFlux(iMarker, iVertex));

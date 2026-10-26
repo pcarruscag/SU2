@@ -36,14 +36,14 @@
  */
 class CProperty {
  protected:
-  unsigned long iMat_Prop = 0; /*!< \brief Index of the properties (E, Nu) for the structural model used. */
+  unsigned long iMatProp = 0; /*!< \brief Index of the properties (E, Nu) for the structural model used. */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] valMat_Prop - Index of the physical properties (E,nu,rho,rho_dead_load) assigned to the element.
+   * \param[in] matProp - Index of the physical properties (E,nu,rho,rho_dead_load) assigned to the element.
    */
-  CProperty(unsigned long valMat_Prop) : iMat_Prop(valMat_Prop) {}
+  CProperty(unsigned long matProp) : iMatProp(matProp) {}
 
   /*!
    * \brief Destructor of the class.
@@ -53,17 +53,17 @@ class CProperty {
   /*!
    * \brief Get the material model to use for the element.
    */
-  inline virtual unsigned long GetMat_Mod(void) const { return 0; }
+  inline virtual unsigned long GetMatMod(void) const { return 0; }
 
   /*!
    * \brief Get index of the physical properties.
    */
-  inline unsigned long GetMat_Prop(void) const { return iMat_Prop; }
+  inline unsigned long GetMatProp(void) const { return iMatProp; }
 
   /*!
    * \brief Get index of the electric properties.
    */
-  inline virtual unsigned long GetElectric_Prop(void) const { return 0; }
+  inline virtual unsigned long GetElectricProp(void) const { return 0; }
 
   /*!
    * \brief Get index of the design variable.
@@ -73,7 +73,7 @@ class CProperty {
   /*!
    * \brief Set the Design density (topology optimization variable).
    */
-  inline virtual void SetDesignDensity(su2double valDensity) {}
+  inline virtual void SetDesignDensity(su2double density) {}
 
   /*!
    * \brief Get the value of the Design density.
@@ -83,7 +83,7 @@ class CProperty {
   /*!
    * \brief Set the Physical density (used to penalize element stiffness by the FEM solver).
    */
-  inline virtual void SetPhysicalDensity(su2double valDensity) {}
+  inline virtual void SetPhysicalDensity(su2double density) {}
 
   /*!
    * \brief Get the value of the Physical density.
@@ -110,29 +110,29 @@ class CProperty {
  */
 class CElementProperty final : public CProperty {
  private:
-  unsigned long iMat_Mod = 0;       /*!< \brief Index of the material model used. */
-  unsigned long iElectric_Prop = 0; /*!< \brief Index of the electric properties (Em) for the structural model used. */
-  unsigned long iDV = 0;            /*!< \brief Index of the group of design variables to which the element belongs. */
-  su2double design_rho = 1.0;       /*!< \brief Value of the design density for material-based topology optimization. */
-  su2double physical_rho = 1.0; /*!< \brief Value of the physical density for material-based topology optimization. */
+  unsigned long iMatMod = 0;       /*!< \brief Index of the material model used. */
+  unsigned long iElectricProp = 0; /*!< \brief Index of the electric properties (Em) for the structural model used. */
+  unsigned long iDV = 0;           /*!< \brief Index of the group of design variables to which the element belongs. */
+  su2double designRho = 1.0;       /*!< \brief Value of the design density for material-based topology optimization. */
+  su2double physicalRho = 1.0; /*!< \brief Value of the physical density for material-based topology optimization. */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] valMat_Model - Type of material model (i.e. numerics) for the element, see FEA_TERM etc. in
-   * option_structure.hpp. \param[in] valMat_Prop - Index of the physical properties (E,nu,rho,rho_dead_load) assigned
-   * to the element. \param[in] valElectric_Prop - Index of the electric properties. \param[in] valDV - Index of the
+   * \param[in] matModel - Type of material model (i.e. numerics) for the element, see FEA_TERM etc. in
+   * option_structure.hpp. \param[in] matProp - Index of the physical properties (E,nu,rho,rho_dead_load) assigned
+   * to the element. \param[in] electricProp - Index of the electric properties. \param[in] dv - Index of the
    * design variable assigned to the element (bound to a material property by "DESIGN_VARIABLE_FEA"). \param[in]
    * valDensity - Value for Design and Physical densities (topology optimization variables).
    */
-  CElementProperty(unsigned long valMat_Model, unsigned long valMat_Prop, unsigned long valElectric_Prop,
-                   unsigned long valDV, su2double valDensity = 1.0)
-      : CProperty(valMat_Prop),
-        iMat_Mod(valMat_Model),
-        iElectric_Prop(valElectric_Prop),
-        iDV(valDV),
-        design_rho(valDensity),
-        physical_rho(valDensity) {}
+  CElementProperty(unsigned long matModel, unsigned long matProp, unsigned long electricProp, unsigned long dv,
+                   su2double density = 1.0)
+      : CProperty(matProp),
+        iMatMod(matModel),
+        iElectricProp(electricProp),
+        iDV(dv),
+        designRho(density),
+        physicalRho(density) {}
 
   /*!
    * \brief Destructor of the class.
@@ -142,12 +142,12 @@ class CElementProperty final : public CProperty {
   /*!
    * \brief Get the material model to use for the element.
    */
-  inline unsigned long GetMat_Mod(void) const override { return iMat_Mod; }
+  inline unsigned long GetMatMod(void) const override { return iMatMod; }
 
   /*!
    * \brief Get index of the electric properties.
    */
-  inline unsigned long GetElectric_Prop(void) const override { return iElectric_Prop; }
+  inline unsigned long GetElectricProp(void) const override { return iElectricProp; }
 
   /*!
    * \brief Get index of the design variable.
@@ -157,34 +157,34 @@ class CElementProperty final : public CProperty {
   /*!
    * \brief Set the Design density (topology optimization variable).
    */
-  inline void SetDesignDensity(su2double valDensity) override { design_rho = valDensity; }
+  inline void SetDesignDensity(su2double density) override { designRho = density; }
 
   /*!
    * \brief Get the value of the Design density.
    */
-  inline su2double GetDesignDensity(void) const override { return design_rho; }
+  inline su2double GetDesignDensity(void) const override { return designRho; }
 
   /*!
    * \brief Set the Physical density (used to penalize element stiffness by the FEM solver).
    */
-  inline void SetPhysicalDensity(su2double valDensity) override { physical_rho = valDensity; }
+  inline void SetPhysicalDensity(su2double density) override { physicalRho = density; }
 
   /*!
    * \brief Get the value of the Physical density.
    */
-  inline su2double GetPhysicalDensity(void) const override { return physical_rho; }
+  inline su2double GetPhysicalDensity(void) const override { return physicalRho; }
 
   /*!
    * \brief Extract the derivative of the Design density.
    */
   inline su2double GetAdjointDensity(void) override {
-    su2double der = SU2_TYPE::GetDerivative(design_rho);
-    AD::ResetInput(design_rho);
+    su2double der = SU2_TYPE::GetDerivative(designRho);
+    AD::ResetInput(designRho);
     return der;
   }
 
   /*!
    * \brief Register the Design density as an AD input variable.
    */
-  inline void RegisterDensity(void) override { AD::RegisterInput(design_rho); }
+  inline void RegisterDensity(void) override { AD::RegisterInput(designRho); }
 };

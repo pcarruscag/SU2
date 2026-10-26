@@ -75,7 +75,7 @@ class CTablePrinter {
  public:
   CTablePrinter(std::ostream* output, const std::string& separator = "|");
 
-  enum alignment { CENTER, LEFT, RIGHT };
+  enum Alignment { CENTER, LEFT, RIGHT };
 
   /*!
    * \brief Get number of columns of the table
@@ -99,13 +99,13 @@ class CTablePrinter {
    * \brief Set the separator between columns (inner decoration)
    * \param[in] separator - The separation character.
    */
-  void SetInnerSeparator(const std::string& inner_separator);
+  void SetInnerSeparator(const std::string& innerSeparator);
 
   /*!
    * \brief Set the alignment of the table entries (CENTER only works for the header at the moment).
-   * \param[in] align_ - The alignment (CENTER, LEFT, RIGHT).
+   * \param[in] align - The alignment (CENTER, LEFT, RIGHT).
    */
-  void SetAlign(int align_);
+  void SetAlign(int align);
 
   /*!
    * \brief Set whether to print the line at the bottom of the table.
@@ -121,10 +121,10 @@ class CTablePrinter {
 
   /*!
    * \brief Add a column to the table by specifiying the header name and the width.
-   * \param[in] header_name - The name printed in the header.
-   * \param[in] column_width - The width of the column.
+   * \param[in] headerName - The name printed in the header.
+   * \param[in] columnWidth - The width of the column.
    */
-  void AddColumn(const std::string& header_name, int column_width);
+  void AddColumn(const std::string& headerName, int columnWidth);
 
   /*!
    * \brief Print the header.
@@ -146,26 +146,26 @@ class CTablePrinter {
     int indent = 0;
 
     /* --- Set the left separator --- */
-    if (j_ == 0) *out_stream_ << separator_;
+    if (j == 0) *outStream << separator;
 
     /* --- Determine and set the current alignment in the stream --- */
-    if (align_ == LEFT)
-      *out_stream_ << std::left;
-    else if (align_ == RIGHT || align_ == CENTER)
-      *out_stream_ << std::right;
+    if (align == LEFT)
+      *outStream << std::left;
+    else if (align == RIGHT || align == CENTER)
+      *outStream << std::right;
 
     /*--- Print the current column value to the stream --- */
-    *out_stream_ << std::setw(column_widths_.at(j_) - indent) << std::setprecision(precision_) << input;
+    *outStream << std::setw(columnWidths.at(j) - indent) << std::setprecision(precision) << input;
 
     /*--- Reset the column counter and if it is the last column,
      * add also a line break ---*/
-    if (j_ == GetNumColumns() - 1) {
-      *out_stream_ << std::setw(indent + 1 + (int)separator_.size()) << separator_ + "\n";
-      i_ = i_ + 1;
-      j_ = 0;
+    if (j == GetNumColumns() - 1) {
+      *outStream << std::setw(indent + 1 + (int)separator.size()) << separator + "\n";
+      i = i + 1;
+      j = 0;
     } else {
-      *out_stream_ << std::setw(indent + (int)inner_separator_.size()) << inner_separator_;
-      j_ = j_ + 1;
+      *outStream << std::setw(indent + (int)innerSeparator.size()) << innerSeparator;
+      j = j + 1;
     }
 
     return *this;
@@ -177,53 +177,53 @@ class CTablePrinter {
    */
   void PrintHorizontalLine();
 
-  std::ostream* out_stream_;                /*< \brief The output stream. */
-  std::vector<std::string> column_headers_; /*< \brief Vector of column header names. */
-  std::vector<int> column_widths_;          /*< \brief Vector of column widths. */
-  std::string separator_;                   /*< \brief Column separator char. */
-  std::string inner_separator_;             /*< \brief Inner column separator char. */
+  std::ostream* outStream;                /*< \brief The output stream. */
+  std::vector<std::string> columnHeaders; /*< \brief Vector of column header names. */
+  std::vector<int> columnWidths;          /*< \brief Vector of column widths. */
+  std::string separator;                  /*< \brief Column separator char. */
+  std::string innerSeparator;             /*< \brief Inner column separator char. */
 
-  int precision_; /*< \brief Floating point precision */
+  int precision; /*< \brief Floating point precision */
 
-  int i_; /*< \brief Index of the current row. */
-  int j_; /*< \brief Index of the current column. */
+  int i; /*< \brief Index of the current row. */
+  int j; /*< \brief Index of the current column. */
 
-  int table_width_;              /*< \brief The total width of the table. */
-  int align_;                    /*< \brief The current alignment. */
-  bool print_header_top_line_,   /*< \brief Printing the header top line. */
-      print_header_bottom_line_; /*< \brief Printing the header bottom line. */
+  int tableWidth;            /*< \brief The total width of the table. */
+  int align;                 /*< \brief The current alignment. */
+  bool printHeaderTopLine,   /*< \brief Printing the header top line. */
+      printHeaderBottomLine; /*< \brief Printing the header bottom line. */
 };
 
-inline void PrintScreenFixed(std::ostream& stream, su2double val, unsigned short field_width) {
+inline void PrintScreenFixed(std::ostream& stream, su2double val, unsigned short fieldWidth) {
   stream.precision(6);
   stream.setf(std::ios::fixed, std::ios::floatfield);
-  stream.width(field_width);
+  stream.width(fieldWidth);
   stream << std::right << val;
   stream.unsetf(std::ios::fixed);
 }
 
-inline void PrintScreenScientific(std::ostream& stream, su2double val, unsigned short field_width) {
+inline void PrintScreenScientific(std::ostream& stream, su2double val, unsigned short fieldWidth) {
   stream.precision(4);
   stream.setf(std::ios::scientific, std::ios::floatfield);
-  stream.width(field_width);
+  stream.width(fieldWidth);
   stream << std::right << val;
   stream.unsetf(std::ios::scientific);
 }
 
-inline void PrintScreenInteger(std::ostream& stream, unsigned long val, unsigned short field_width) {
-  stream.width(field_width);
+inline void PrintScreenInteger(std::ostream& stream, unsigned long val, unsigned short fieldWidth) {
+  stream.width(fieldWidth);
   stream << std::right << val;
 }
 
-inline void PrintScreenPercent(std::ostream& stream, su2double val, unsigned short field_width) {
+inline void PrintScreenPercent(std::ostream& stream, su2double val, unsigned short fieldWidth) {
   stream.precision(2);
   stream.setf(std::ios::fixed, std::ios::floatfield);
-  stream.width(field_width - 1);
+  stream.width(fieldWidth - 1);
   stream << std::right << val << "%";
   stream.unsetf(std::ios::fixed);
 }
 
-inline std::vector<std::string> split(const std::string& s, char delimiter) {
+inline std::vector<std::string> Split(const std::string& s, char delimiter) {
   std::vector<std::string> tokens;
   std::string token;
   std::istringstream tokenStream(s);
@@ -258,19 +258,19 @@ inline std::string to_string(const su2double number) {
 const static char* ws = " \t\n\r\f\v";
 
 // trim from end of string (right)
-inline std::string& rtrim(std::string& s, const char* t = ws) {
+inline std::string& Rtrim(std::string& s, const char* t = ws) {
   s.erase(s.find_last_not_of(t) + 1);
   return s;
 }
 
 // trim from beginning of string (left)
-inline std::string& ltrim(std::string& s, const char* t = ws) {
+inline std::string& Ltrim(std::string& s, const char* t = ws) {
   s.erase(0, s.find_first_not_of(t));
   return s;
 }
 
 // trim from both ends of string (right then left)
-inline std::string& trim(std::string& s, const char* t = ws) { return ltrim(rtrim(s, t), t); }
+inline std::string& Trim(std::string& s, const char* t = ws) { return Ltrim(Rtrim(s, t), t); }
 
 /*!
  * \brief utility function for converting strings to uppercase
@@ -284,9 +284,9 @@ inline void StringToUpperCase(std::string& str) { std::transform(str.begin(), st
  * \return a copy of str in uppercase
  */
 inline std::string StringToUpperCase(const std::string& str) {
-  std::string upp_str(str);
-  std::transform(upp_str.begin(), upp_str.end(), upp_str.begin(), ::toupper);
-  return upp_str;
+  std::string uppStr(str);
+  std::transform(uppStr.begin(), uppStr.end(), uppStr.begin(), ::toupper);
+  return uppStr;
 }
 
 /*!

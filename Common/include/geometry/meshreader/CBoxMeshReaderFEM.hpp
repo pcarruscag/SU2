@@ -41,16 +41,16 @@ class CBoxMeshReaderFEM final : public CMeshReaderBase {
   unsigned long mNode; /*!< \brief Number of grid nodes in the y-direction. */
   unsigned long pNode; /*!< \brief Number of grid nodes in the z-direction. */
 
-  su2double Lx; /*!< \brief Length of the domain in the x-direction. */
-  su2double Ly; /*!< \brief Length of the domain in the y-direction. */
-  su2double Lz; /*!< \brief Length of the domain in the z-direction. */
+  su2double lx; /*!< \brief Length of the domain in the x-direction. */
+  su2double ly; /*!< \brief Length of the domain in the y-direction. */
+  su2double lz; /*!< \brief Length of the domain in the z-direction. */
 
-  su2double Ox; /*!< \brief Offset of the domain from 0.0 in the x-direction. */
-  su2double Oy; /*!< \brief Offset of the domain from 0.0 in the y-direction. */
-  su2double Oz; /*!< \brief Offset of the domain from 0.0 in the z-direction. */
+  su2double ox; /*!< \brief Offset of the domain from 0.0 in the x-direction. */
+  su2double oy; /*!< \brief Offset of the domain from 0.0 in the y-direction. */
+  su2double oz; /*!< \brief Offset of the domain from 0.0 in the z-direction. */
 
-  unsigned short KindElem;  /*!< \brief VTK identifier of the interior elements. */
-  unsigned short KindBound; /*!< \brief VTK identifier of the surface elements. */
+  unsigned short kindElem;  /*!< \brief VTK identifier of the interior elements. */
+  unsigned short kindBound; /*!< \brief VTK identifier of the surface elements. */
 
   unsigned short nPolySol; /*!< \brief Polynomial degree of the solution. */
 
@@ -73,7 +73,7 @@ class CBoxMeshReaderFEM final : public CMeshReaderBase {
   /*!
    * \brief Constructor of the CBoxMeshReaderFEM class.
    */
-  CBoxMeshReaderFEM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CBoxMeshReaderFEM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CBoxMeshReaderFEM class.

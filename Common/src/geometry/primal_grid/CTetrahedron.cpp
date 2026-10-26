@@ -28,19 +28,18 @@
 #include "../../../include/geometry/primal_grid/CTetrahedron.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CTetrahedronConnectivity::nNodesFace[4];
-constexpr unsigned short CTetrahedronConnectivity::Faces[4][3];
-constexpr unsigned short CTetrahedronConnectivity::nNeighbor_Nodes[4];
-constexpr unsigned short CTetrahedronConnectivity::Neighbor_Nodes[4][3];
+constexpr unsigned short CTetrahedronConnectivity::N_NODES_FACE[4];
+constexpr unsigned short CTetrahedronConnectivity::FACES[4][3];
+constexpr unsigned short CTetrahedronConnectivity::N_NEIGHBOR_NODES[4];
+constexpr unsigned short CTetrahedronConnectivity::NEIGHBOR_NODES[4][3];
 
-CTetrahedron::CTetrahedron(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2,
-                           unsigned long val_point_3)
+CTetrahedron::CTetrahedron(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3)
     : CPrimalGridWithConnectivity<CTetrahedronConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
-  Nodes[2] = val_point_2;
-  Nodes[3] = val_point_3;
+  nodes[0] = point0;
+  nodes[1] = point1;
+  nodes[2] = point2;
+  nodes[3] = point3;
 }
 
-void CTetrahedron::Change_Orientation() { std::swap(Nodes[0], Nodes[1]); }
+void CTetrahedron::ChangeOrientation() { std::swap(nodes[0], nodes[1]); }

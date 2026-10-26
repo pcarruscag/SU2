@@ -36,28 +36,28 @@
  * \ingroup Euler_Equations
  * \author F. Palacios, T. Economon, T. Albring
  */
-class CIncEulerSolver : public CFVMFlowSolverBase<CIncEulerVariable, ENUM_REGIME::INCOMPRESSIBLE> {
+class CIncEulerSolver : public CFVMFlowSolverBase<CIncEulerVariable, EnumRegime::INCOMPRESSIBLE> {
 protected:
-  vector<CFluidModel*> FluidModel;   /*!< \brief fluid model used in the solver. */
-  StreamwisePeriodicValues SPvals, SPvalsUpdated;
+  vector<CFluidModel*> fluidModel;   /*!< \brief fluid model used in the solver. */
+  StreamwisePeriodicValues sPvals, sPvalsUpdated;
 
-  bool pressure_based;
-  su2activevector alpha_p;
+  bool pressureBased;
+  su2activevector alphaP;
   su2activevector pressureCorrection;
   su2activematrix momentumCorrection;
-  su2activevector EdgeMassFluxCorrection;
+  su2activevector edgeMassFluxCorrection;
 
   /*!
    * \brief Preprocessing actions common to the Euler and NS solvers.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
-  void CommonPreprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh,
-                           unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output);
+  void CommonPreprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+                           unsigned short iRKStep, unsigned short runTimeEqSystem, bool output);
 
   /*!
    * \brief Compute the preconditioner for low-Mach flows.
@@ -75,22 +75,22 @@ protected:
    * \param[in] solver_container - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetCentered_Dissipation_Sensor(CGeometry *geometry, const CConfig *config);
+  void SetCenteredDissipationSensor(CGeometry *geometry, const CConfig *config);
 
   /*!
    * \brief Compute the max eigenvalue.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMax_Eigenvalue(CGeometry *geometry, const CConfig *config);
+  void SetMaxEigenvalue(CGeometry *geometry, const CConfig *config);
 
   /*!
    * \brief Compute the velocity^2, SoundSpeed, Pressure, Enthalpy, Viscosity.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \return - The number of non-physical points.
    */
-  virtual unsigned long SetPrimitive_Variables(CSolver **solver_container, const CConfig *config);
+  virtual unsigned long SetPrimitiveVariables(CSolver **solverContainer, const CConfig *config);
 
   /*!
    * \brief Recompute the dual-time density history (rho_n, rho_n-1) from the stored
@@ -99,42 +99,42 @@ protected:
    * \details Called once per physical time step (InnerIter == 0), after the solution
    *          push-back. This keeps the density history consistent with the primitive
    *          state at time n (also after restart).
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void RecomputeDensity_time_n(CSolver **solver_container, const CConfig *config);
+  void RecomputeDensityTimeN(CSolver **solverContainer, const CConfig *config);
 
   /*!
    * \brief Update the Beta parameter for the incompressible preconditioner.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - current mesh level for the multigrid.
    */
-  void SetBeta_Parameter(CGeometry *geometry,
-                         CSolver **solver_container,
+  void SetBetaParameter(CGeometry *geometry,
+                         CSolver **solverContainer,
                          CConfig *config,
                          unsigned short iMesh);
 
   /*!
    * \brief Update the pressure range P_max - P_min for target mass flow rate.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - current mesh level for the multigrid.
    */
   void SetRangePressure(CGeometry *geometry,
-                         CSolver **solver_container,
+                         CSolver **solverContainer,
                          CConfig *config,
                          unsigned short iMesh);
 
   /*!
    * \brief A virtual member.
    */
-  void GetOutlet_Properties(CGeometry *geometry,
+  void GetOutletProperties(CGeometry *geometry,
                             CConfig *config,
                             unsigned short iMesh,
-                            bool Output);
+                            bool output);
 
   /*!
    * \brief Set the solver nondimensionalization.
@@ -146,8 +146,8 @@ protected:
   /*!
    * \brief Generic implementation of explicit iterations with preconditioner.
    */
-  template<ENUM_TIME_INT IntegrationType>
-  void Explicit_Iteration(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iRKStep);
+  template<EnumTimeInt IntegrationType>
+  void ExplicitIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iRKStep);
 
   /*!
    * \brief Set reference values for pressure, forces, etc.
@@ -156,19 +156,19 @@ protected:
 
   /*!
    * \brief Apply a correction to the pressure or pressure deviation gradient to align with the edges
-   * \param[in] corrected_grad_pressure - The corrected gradient at the edge
-   * \param[in] avg_grad_pressure - The average gradient at the edge
-   * \param[in] val_pressure_i - variable at point i
-   * \param[in] val_pressure_j - variable at point j
-   * \param[in] val_edge_vector - The vector between points i and j
-   * \param[in] val_dist_ij_2 - The distance between points i and j, squared
+   * \param[in] correctedGradPressure - The corrected gradient at the edge
+   * \param[in] avgGradPressure - The average gradient at the edge
+   * \param[in] pressureI - variable at point i
+   * \param[in] pressureJ - variable at point j
+   * \param[in] edgeVector - The vector between points i and j
+   * \param[in] distIj2 - The distance between points i and j, squared
    */
-  void CorrectPressureGradient(su2double* corrected_grad_pressure,
-                               const su2double* avg_grad_pressure,
-                               const su2double val_pressure_i,
-                               const su2double val_pressure_j,
-                               const su2double* val_edge_vector,
-                               const su2double val_dist_ij_2);
+  void CorrectPressureGradient(su2double* correctedGradPressure,
+                               const su2double* avgGradPressure,
+                               const su2double pressureI,
+                               const su2double pressureJ,
+                               const su2double* edgeVector,
+                               const su2double distIj2);
 
 public:
   CIncEulerSolver() = delete;
@@ -178,9 +178,9 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Grid level.
-   * \param[in] navier_stokes - True when the constructor is called by the derived class CIncNSSolver.
+   * \param[in] navierStokes - True when the constructor is called by the derived class CIncNSSolver.
    */
-  CIncEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, const bool navier_stokes = false);
+  CIncEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh, const bool navierStokes = false);
 
   /*!
    * \brief Destructor of the class.
@@ -191,34 +191,34 @@ public:
    * \brief Compute the pressure at the infinity.
    * \return Value of the pressure at the infinity.
    */
-  inline CFluidModel* GetFluidModel(void) const final { return FluidModel[omp_get_thread_num()]; }
+  inline CFluidModel* GetFluidModel(void) const final { return fluidModel[omp_get_thread_num()]; }
 
   /*!
    * \brief Compute the time step for solving the Euler equations.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
-   * \param[in] Iteration - Value of the current iteration.
+   * \param[in] iteration - Value of the current iteration.
    */
-  void SetTime_Step(CGeometry *geometry,
-                    CSolver **solver_container,
+  void SetTimeStep(CGeometry *geometry,
+                    CSolver **solverContainer,
                     CConfig *config,
                     unsigned short iMesh,
-                    unsigned long Iteration) final;
+                    unsigned long iteration) final;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void Centered_Residual(CGeometry *geometry,
-                        CSolver **solver_container,
-                        CNumerics **numerics_container,
+  void CenteredResidual(CGeometry *geometry,
+                        CSolver **solverContainer,
+                        CNumerics **numericsContainer,
                         CConfig *config,
                         unsigned short iMesh,
                         unsigned short iRKStep) final;
@@ -226,14 +226,14 @@ public:
   /*!
    * \brief Compute the spatial integration using a upwind scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Upwind_Residual(CGeometry *geometry,
-                      CSolver **solver_container,
-                      CNumerics **numerics_container,
+  void UpwindResidual(CGeometry *geometry,
+                      CSolver **solverContainer,
+                      CNumerics **numericsContainer,
                       CConfig *config,
                       unsigned short iMesh) final;
 
@@ -254,27 +254,27 @@ public:
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Residual(CGeometry *geometry,
-                       CSolver **solver_container,
-                       CNumerics **numerics_container,
+  void SourceResidual(CGeometry *geometry,
+                       CSolver **solverContainer,
+                       CNumerics **numericsContainer,
                        CConfig *config,
                        unsigned short iMesh) final;
 
   /*!
    * \brief Source term integration.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    */
-  void Source_Template(CGeometry *geometry,
-                       CSolver **solver_container,
+  void SourceTemplate(CGeometry *geometry,
+                       CSolver **solverContainer,
                        CNumerics *numerics,
                        CConfig *config,
                        unsigned short iMesh) final;
@@ -282,19 +282,19 @@ public:
   /*!
    * \brief Compute primitive variables and their gradients.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
   void Preprocessing(CGeometry *geometry,
-                    CSolver **solver_container,
+                    CSolver **solverContainer,
                     CConfig *config,
                     unsigned short iMesh,
                     unsigned short iRKStep,
-                    unsigned short RunTime_EqSystem,
-                    bool Output) override;
+                    unsigned short runTimeEqSystem,
+                    bool output) override;
 
   /*!
    * \author H. Kline
@@ -302,95 +302,95 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  void Evaluate_ObjFunc(const CConfig *config, CSolver **solver) final {
-    Total_ComboObj = EvaluateCommonObjFunc(*config);
+  void EvaluateObjFunc(const CConfig *config, CSolver **solver) final {
+    totalComboObj = EvaluateCommonObjFunc(*config);
 
-    if (config->GetWeakly_Coupled_Heat()) {
-      solver[HEAT_SOL]->Evaluate_ObjFunc(config, solver);
-      Total_ComboObj += solver[HEAT_SOL]->GetTotal_ComboObj();
+    if (config->GetWeaklyCoupledHeat()) {
+      solver[HEAT_SOL]->EvaluateObjFunc(config, solver);
+      totalComboObj += solver[HEAT_SOL]->GetTotalComboObj();
     }
   }
 
   /*!
    * \brief Impose the far-field boundary condition using characteristics.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Far_Field(CGeometry *geometry,
-                    CSolver **solver_container,
-                    CNumerics *conv_numerics,
-                    CNumerics *visc_numerics,
+  void BCFarField(CGeometry *geometry,
+                    CSolver **solverContainer,
+                    CNumerics *convNumerics,
+                    CNumerics *viscNumerics,
                     CConfig *config,
-                    unsigned short val_marker) final;
+                    unsigned short marker) final;
 
   /*!
    * \brief Impose a subsonic inlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Inlet(CGeometry *geometry,
-                CSolver **solver_container,
-                CNumerics *conv_numerics,
-                CNumerics *visc_numerics,
+  void BCInlet(CGeometry *geometry,
+                CSolver **solverContainer,
+                CNumerics *convNumerics,
+                CNumerics *viscNumerics,
                 CConfig *config,
-                unsigned short val_marker) final;
+                unsigned short marker) final;
 
   /*!
    * \brief Impose the outlet boundary condition.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] conv_numerics - Description of the numerical method.
-   * \param[in] visc_numerics - Description of the numerical method.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] convNumerics - Description of the numerical method.
+   * \param[in] viscNumerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Surface marker where the boundary condition is applied.
+   * \param[in] marker - Surface marker where the boundary condition is applied.
    */
-  void BC_Outlet(CGeometry *geometry,
-                 CSolver **solver_container,
-                 CNumerics *conv_numerics,
-                 CNumerics *visc_numerics,
+  void BCOutlet(CGeometry *geometry,
+                 CSolver **solverContainer,
+                 CNumerics *convNumerics,
+                 CNumerics *viscNumerics,
                  CConfig *config,
-                 unsigned short val_marker) final;
+                 unsigned short marker) final;
 
   /*!
    * \brief Update the solution using a Runge-Kutta scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ExplicitRK_Iteration(CGeometry *geometry,
-                            CSolver **solver_container,
+  void ExplicitRKIteration(CGeometry *geometry,
+                            CSolver **solverContainer,
                             CConfig *config,
                             unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using the classical Runge-Kutta 4 scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    */
-  void ClassicalRK4_Iteration(CGeometry *geometry,
-                              CSolver **solver_container,
+  void ClassicalRK4Iteration(CGeometry *geometry,
+                              CSolver **solverContainer,
                               CConfig *config,
                               unsigned short iRKStep) final;
 
   /*!
    * \brief Update the solution using the explicit Euler scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExplicitEuler_Iteration(CGeometry *geometry,
-                               CSolver **solver_container,
+  void ExplicitEulerIteration(CGeometry *geometry,
+                               CSolver **solverContainer,
                                CConfig *config) final;
 
   /*!
@@ -403,38 +403,38 @@ public:
   /*!
    * \brief Set the total residual adding the term that comes from the Dual Time Strategy.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void SetResidual_DualTime(CGeometry *geometry,
-                            CSolver **solver_container,
+  void SetResidualDualTime(CGeometry *geometry,
+                            CSolver **solverContainer,
                             CConfig *config,
                             unsigned short iRKStep,
                             unsigned short iMesh,
-                            unsigned short RunTime_EqSystem) final;
+                            unsigned short runTimeEqSystem) final;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) final;
+                   int iter,
+                   bool updateGeo) final;
 
   /*!
    * \brief Set the solution using the Freestream values.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetFreeStream_Solution(const CConfig *config) final;
+  void SetFreeStreamSolution(const CConfig *config) final;
 
   /*!
    * \brief Print verification error to screen.
@@ -451,7 +451,7 @@ public:
    * \brief Get values for streamwise periodic flow: delta P, m_dot, inlet T, integrated heat, etc.
    * \return Struct holding streamwise periodic values.
    */
-  StreamwisePeriodicValues GetStreamwisePeriodicValues() const final { return SPvals; }
+  StreamwisePeriodicValues GetStreamwisePeriodicValues() const final { return sPvals; }
 
   /*!
    * \brief Register In- or Output.
@@ -463,31 +463,31 @@ public:
 
   /*!
    * \brief Seed the adjoint of the extra solution at the output.
-   * \param[in] adj_sol - Vector containing the adjoint solution to seed.
+   * \param[in] adjSol - Vector containing the adjoint solution to seed.
    * \param[in] config - The particular config.
    */
-  void SetAdjoint_SolutionExtra(const su2activevector& adj_sol, const CConfig* config) final;
+  void SetAdjointSolutionExtra(const su2activevector& adjSol, const CConfig* config) final;
 
   /*!
    * \brief Extract the adjoint of the extra solution at the input.
-   * \param[out] adj_sol - Vector to store the adjoint into.
+   * \param[out] adjSol - Vector to store the adjoint into.
    * \param[in] config - The particular config.
    */
-  void ExtractAdjoint_SolutionExtra(su2activevector& adj_sol, const CConfig* config) final;
+  void ExtractAdjointSolutionExtra(su2activevector& adjSol, const CConfig* config) final;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    */
-  void ComputeEdgeMassFluxesRhieChow(CGeometry *geometry, CSolver **solver_container, CConfig *config) final;
+  void ComputeEdgeMassFluxesRhieChow(CGeometry *geometry, CSolver **solverContainer, CConfig *config) final;
 
   /*!
    * \brief Compute the spatial integration using a centered scheme.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    */
-  void ApplyPressureVelocityCorrection(CGeometry *geometry, CSolver **solver_container, CConfig *config) final;
+  void ApplyPressureVelocityCorrection(CGeometry *geometry, CSolver **solverContainer, CConfig *config) final;
 
 };

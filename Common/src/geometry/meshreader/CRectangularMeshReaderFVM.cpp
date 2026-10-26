@@ -29,27 +29,27 @@
 #include "../../../include/toolboxes/CLinearPartitioner.hpp"
 #include "../../../include/geometry/meshreader/CRectangularMeshReaderFVM.hpp"
 
-CRectangularMeshReaderFVM::CRectangularMeshReaderFVM(const CConfig* val_config, unsigned short val_iZone,
-                                                     unsigned short val_nZone)
-    : CMeshReaderBase(val_config, val_iZone, val_nZone) {
+CRectangularMeshReaderFVM::CRectangularMeshReaderFVM(const CConfig* valConfig, unsigned short iZone,
+                                                     unsigned short nZone)
+    : CMeshReaderBase(valConfig, iZone, nZone) {
   /* The rectangular mesh is always 2D. */
   dimension = 2;
 
   /* Set the VTK type for the interior elements and the boundary elements. */
-  KindElem = QUADRILATERAL;
-  KindBound = LINE;
+  kindElem = QUADRILATERAL;
+  kindBound = LINE;
 
   /* The number of nodes in the i and j directions. */
   nNode = config->GetMeshBoxSize(0);
   mNode = config->GetMeshBoxSize(1);
 
   /* Lengths for non-square domains. */
-  Lx = config->GetMeshBoxLength(0);
-  Ly = config->GetMeshBoxLength(1);
+  lx = config->GetMeshBoxLength(0);
+  ly = config->GetMeshBoxLength(1);
 
   /* Offsets in x and y directions from 0.0. */
-  Ox = config->GetMeshBoxOffset(0);
-  Oy = config->GetMeshBoxOffset(1);
+  ox = config->GetMeshBoxOffset(0);
+  oy = config->GetMeshBoxOffset(1);
 
   /* Compute and store the points, interior elements, and surface elements.
    In these routines, we use a simple analytic formula to compute the
@@ -61,7 +61,7 @@ CRectangularMeshReaderFVM::CRectangularMeshReaderFVM(const CConfig* val_config, 
   ComputeRectangularSurfaceConnectivity();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 }
 
 CRectangularMeshReaderFVM::~CRectangularMeshReaderFVM() = default;
@@ -89,8 +89,8 @@ void CRectangularMeshReaderFVM::ComputeRectangularPointCoordinates() {
     for (unsigned long iNode = 0; iNode < nNode; iNode++) {
       if (static_cast<int>(pointPartitioner.GetRankContainingIndex(globalIndex)) == rank) {
         /* Store the coordinates more clearly. */
-        const passivedouble x = SU2_TYPE::GetValue(Lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + Ox);
-        const passivedouble y = SU2_TYPE::GetValue(Ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + Oy);
+        const passivedouble x = SU2_TYPE::GetValue(lx * ((su2double)iNode) / ((su2double)(nNode - 1)) + ox);
+        const passivedouble y = SU2_TYPE::GetValue(ly * ((su2double)jNode) / ((su2double)(mNode - 1)) + oy);
 
         /* Load into the coordinate class data structure. */
         localPointCoordinates[0].push_back(x);
@@ -132,7 +132,7 @@ void CRectangularMeshReaderFVM::ComputeRectangularVolumeConnectivity() {
       /* If so, we need to store the element locally. */
       if (isOwned) {
         localVolumeElementConnectivity.push_back(globalIndex);
-        localVolumeElementConnectivity.push_back(KindElem);
+        localVolumeElementConnectivity.push_back(kindElem);
         for (unsigned short i = 0; i < N_POINTS_HEXAHEDRON; i++) {
           localVolumeElementConnectivity.push_back(connectivity[i]);
         }
@@ -154,7 +154,7 @@ void CRectangularMeshReaderFVM::ComputeRectangularSurfaceConnectivity() {
   if (rank == MASTER_NODE) {
     for (unsigned long iNode = 0; iNode < nNode - 1; iNode++) {
       surfaceElementConnectivity[0].push_back(0);
-      surfaceElementConnectivity[0].push_back(KindBound);
+      surfaceElementConnectivity[0].push_back(kindBound);
       surfaceElementConnectivity[0].push_back(iNode);
       surfaceElementConnectivity[0].push_back(iNode + 1);
       for (unsigned short i = 0; i < 6; i++) surfaceElementConnectivity[0].push_back(0);
@@ -165,7 +165,7 @@ void CRectangularMeshReaderFVM::ComputeRectangularSurfaceConnectivity() {
   if (rank == MASTER_NODE) {
     for (unsigned long jNode = 0; jNode < mNode - 1; jNode++) {
       surfaceElementConnectivity[1].push_back(0);
-      surfaceElementConnectivity[1].push_back(KindBound);
+      surfaceElementConnectivity[1].push_back(kindBound);
       surfaceElementConnectivity[1].push_back(jNode * nNode + (nNode - 1));
       surfaceElementConnectivity[1].push_back((jNode + 1) * nNode + (nNode - 1));
       for (unsigned short i = 0; i < 6; i++) surfaceElementConnectivity[1].push_back(0);
@@ -176,7 +176,7 @@ void CRectangularMeshReaderFVM::ComputeRectangularSurfaceConnectivity() {
   if (rank == MASTER_NODE) {
     for (unsigned long iNode = 0; iNode < nNode - 1; iNode++) {
       surfaceElementConnectivity[2].push_back(0);
-      surfaceElementConnectivity[2].push_back(KindBound);
+      surfaceElementConnectivity[2].push_back(kindBound);
       surfaceElementConnectivity[2].push_back((nNode * mNode - 1) - iNode);
       surfaceElementConnectivity[2].push_back((nNode * mNode - 1) - (iNode + 1));
       for (unsigned short i = 0; i < 6; i++) surfaceElementConnectivity[2].push_back(0);
@@ -187,7 +187,7 @@ void CRectangularMeshReaderFVM::ComputeRectangularSurfaceConnectivity() {
   if (rank == MASTER_NODE) {
     for (unsigned long jNode = 0; jNode < mNode - 1; jNode++) {
       surfaceElementConnectivity[3].push_back(0);
-      surfaceElementConnectivity[3].push_back(KindBound);
+      surfaceElementConnectivity[3].push_back(kindBound);
       surfaceElementConnectivity[3].push_back((jNode + 1) * nNode);
       surfaceElementConnectivity[3].push_back(jNode * nNode);
       for (unsigned short i = 0; i < 6; i++) surfaceElementConnectivity[3].push_back(0);

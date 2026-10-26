@@ -59,7 +59,7 @@ public:
    * \brief Set the value of the force projection vector on the old solution vector.
    */
   inline void SetVelSolutionDVector(unsigned long iPoint) override {
-    for (unsigned long iDim = 0; iDim < nDim; iDim++) Solution(iPoint,iDim+1) = ForceProj_Vector(iPoint,iDim);
+    for (unsigned long iDim = 0; iDim < nDim; iDim++) solution(iPoint,iDim+1) = forceProjVector(iPoint,iDim);
   }
 
 };

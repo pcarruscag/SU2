@@ -46,17 +46,17 @@ class CViscosityModel {
   /*!
    * \brief return viscosity value.
    */
-  inline su2double GetViscosity() const { return mu_; }
+  inline su2double GetViscosity() const { return mu; }
 
   /*!
    * \brief return viscosity partial derivative value.
    */
-  inline su2double Getdmudrho_T() const { return dmudrho_t_; }
+  inline su2double GetdmudrhoT() const { return dmudrhoT; }
 
   /*!
    * \brief return viscosity partial derivative value.
    */
-  inline su2double GetdmudT_rho() const { return dmudt_rho_; }
+  inline su2double GetdmudTRho() const { return dmudtRho; }
 
   /*!
    * \brief Set Viscosity.
@@ -64,7 +64,7 @@ class CViscosityModel {
   virtual void SetViscosity(su2double t, su2double rho) = 0;
 
  protected:
-  su2double mu_{0.0};        /*!< \brief Dynamic viscosity. */
-  su2double dmudrho_t_{0.0}; /*!< \brief DmuDrho_T. */
-  su2double dmudt_rho_{0.0}; /*!< \brief DmuDT_rho. */
+  su2double mu{0.0};        /*!< \brief Dynamic viscosity. */
+  su2double dmudrhoT{0.0}; /*!< \brief DmuDrho_T. */
+  su2double dmudtRho{0.0}; /*!< \brief DmuDT_rho. */
 };

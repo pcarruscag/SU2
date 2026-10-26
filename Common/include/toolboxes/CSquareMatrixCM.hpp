@@ -37,7 +37,7 @@
  * \ingroup BLAS
  */
 class CSquareMatrixCM {
-  static_assert(ColMajorMatrix<passivedouble>::Storage == StorageType::ColumnMajor,
+  static_assert(ColMajorMatrix<passivedouble>::STORAGE == StorageType::COLUMN_MAJOR,
                 "Column major storage is assumed for LAPACK.");
 
  private:
@@ -53,9 +53,9 @@ class CSquareMatrixCM {
    * \overload
    * \brief Overloaded constructor, which allocates the memory to store
    *        the matrix.
-   * \param[in] N - Number of rows and colums of the matrix.
+   * \param[in] n - Number of rows and colums of the matrix.
    */
-  CSquareMatrixCM(int N) { Initialize(N); }
+  CSquareMatrixCM(int n) { Initialize(n); }
 
   /*!
    * \brief Operator, which makes available the given matrix element as a reference.
@@ -87,9 +87,9 @@ class CSquareMatrixCM {
 
   /*!
    * \brief Function, which allocates the memory for the matrix.
-   * \param[in] N - Number of rows and colums of the matrix.
+   * \param[in] n - Number of rows and colums of the matrix.
    */
-  inline void Initialize(int N) { mat.resize(N, N); }
+  inline void Initialize(int n) { mat.resize(n, n); }
 
   /*!
    * \brief Function, which makes available the size of the matrix.
@@ -101,22 +101,22 @@ class CSquareMatrixCM {
    * \brief Function, which carries out the matrix produc of the current matrix
    *        with mat_in and stores the result in mat_out.
    * \param[in]  side    - left: mat_out = this * mat_in, right: mat_out = mat_in * this
-   * \param[in]  mat_in  - Matrix to be multiplied by the current matrix.
-   * \param[out] mat_out - Matrix to store the result of the multiplication.
+   * \param[in]  matIn  - Matrix to be multiplied by the current matrix.
+   * \param[out] matOut - Matrix to store the result of the multiplication.
    */
-  void MatMatMult(const char side, const ColMajorMatrix<passivedouble>& mat_in,
-                  ColMajorMatrix<passivedouble>& mat_out) const;
+  void MatMatMult(const char side, const ColMajorMatrix<passivedouble>& matIn,
+                  ColMajorMatrix<passivedouble>& matOut) const;
 
   /*!
    * \brief Naive matrix-vector multiplication with general type.
    */
   template <class ForwardIt>
-  void MatVecMult(ForwardIt vec_in, ForwardIt vec_out) const {
+  void MatVecMult(ForwardIt vecIn, ForwardIt vecOut) const {
     for (int i = 0; i < Size(); ++i) {
-      *vec_out = 0.0;
-      auto vec = vec_in;
-      for (int k = 0; k < Size(); ++k) *vec_out += *(vec++) * mat(i, k);
-      ++vec_out;
+      *vecOut = 0.0;
+      auto vec = vecIn;
+      for (int k = 0; k < Size(); ++k) *vecOut += *(vec++) * mat(i, k);
+      ++vecOut;
     }
   }
 

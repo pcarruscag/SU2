@@ -39,8 +39,8 @@
 #include "../../include/variables/CPrimitiveIndices.hpp"
 #include "../../include/fluid/CCoolProp.hpp"
 
-CFlowOutput::CFlowOutput(const CConfig *config, unsigned short nDim, bool fem_output) :
-  CFVMOutput(config, nDim, fem_output),
+CFlowOutput::CFlowOutput(const CConfig *config, unsigned short nDim, bool valFemOutput) :
+  CFVMOutput(config, nDim, valFemOutput),
   lastInnerIter(curInnerIter) {
 }
 
@@ -75,15 +75,15 @@ void CFlowOutput::AddAnalyzeSurfaceOutput(const CConfig *config){
   /// DESCRIPTION: Average total pressure
   AddHistoryOutput("SURFACE_TOTAL_PRESSURE",   "Avg_TotalPress",            ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF", "Total average total pressure on all markers set in MARKER_ANALYZE", HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Pressure drop
-  if (config->GetnMarker_Analyze() >= 2) {
+  if (config->GetnMarkerAnalyze() >= 2) {
     AddHistoryOutput("SURFACE_PRESSURE_DROP",    "Pressure_Drop",             ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF", "Total pressure drop on all markers set in MARKER_ANALYZE", HistoryFieldType::COEFFICIENT);
   } else if (rank == MASTER_NODE) {
     cout << "\nWARNING: SURFACE_PRESSURE_DROP can only be computed for at least 2 surfaces (outlet, inlet, ...)\n" << endl;
   }
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     /// DESCRIPTION: Average Species
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      AddHistoryOutput("SURFACE_SPECIES_" + config->GetSpecies_Label(iVar), "Avg_Species_" + config->GetSpecies_Label(iVar), ScreenOutputFormat::FIXED, "SPECIES_COEFF", "Total average species " + config->GetSpecies_Label(iVar) + " on all markers set in MARKER_ANALYZE", HistoryFieldType::COEFFICIENT);    
+      AddHistoryOutput("SURFACE_SPECIES_" + config->GetSpeciesLabel(iVar), "Avg_Species_" + config->GetSpeciesLabel(iVar), ScreenOutputFormat::FIXED, "SPECIES_COEFF", "Total average species " + config->GetSpeciesLabel(iVar) + " on all markers set in MARKER_ANALYZE", HistoryFieldType::COEFFICIENT);    
     }
     /// DESCRIPTION: Species Variance
     AddHistoryOutput("SURFACE_SPECIES_VARIANCE", "Species_Variance", ScreenOutputFormat::SCIENTIFIC, "SPECIES_COEFF", "Total species variance, measure for mixing quality. On all markers set in MARKER_ANALYZE", HistoryFieldType::COEFFICIENT);
@@ -91,112 +91,112 @@ void CFlowOutput::AddAnalyzeSurfaceOutput(const CConfig *config){
   /// END_GROUP
 
   /// BEGIN_GROUP: AERO_COEFF_SURF, DESCRIPTION: Surface values on non-solid markers.
-  vector<string> Marker_Analyze;
-  for (unsigned short iMarker_Analyze = 0; iMarker_Analyze < config->GetnMarker_Analyze(); iMarker_Analyze++){
-    Marker_Analyze.push_back(config->GetMarker_Analyze_TagBound(iMarker_Analyze));
+  vector<string> markerAnalyze;
+  for (unsigned short iMarkerAnalyze = 0; iMarkerAnalyze < config->GetnMarkerAnalyze(); iMarkerAnalyze++){
+    markerAnalyze.push_back(config->GetMarkerAnalyzeTagBound(iMarkerAnalyze));
   }
 
   /// DESCRIPTION: Average mass flow
-  AddHistoryOutputPerSurface("SURFACE_MASSFLOW",         "Avg_Massflow",              ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_MASSFLOW",         "Avg_Massflow",              ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average Mach number
-  AddHistoryOutputPerSurface("SURFACE_MACH",             "Avg_Mach",                  ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_MACH",             "Avg_Mach",                  ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average Temperature
-  AddHistoryOutputPerSurface("SURFACE_STATIC_TEMPERATURE","Avg_Temp",                 ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_STATIC_TEMPERATURE","Avg_Temp",                 ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average Pressure
-  AddHistoryOutputPerSurface("SURFACE_STATIC_PRESSURE",  "Avg_Press",                 ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_STATIC_PRESSURE",  "Avg_Press",                 ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average Density
-  AddHistoryOutputPerSurface("AVG_DENSITY",              "Avg_Density",               ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("AVG_DENSITY",              "Avg_Density",               ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average Enthalpy
-  AddHistoryOutputPerSurface("AVG_ENTHALPY",             "Avg_Enthalpy",              ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("AVG_ENTHALPY",             "Avg_Enthalpy",              ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average velocity in normal direction of the surface
-  AddHistoryOutputPerSurface("AVG_NORMALVEL",            "Avg_NormalVel",             ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("AVG_NORMALVEL",            "Avg_NormalVel",             ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Flow uniformity
-  AddHistoryOutputPerSurface("SURFACE_UNIFORMITY",       "Uniformity",                ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_UNIFORMITY",       "Uniformity",                ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Secondary strength
-  AddHistoryOutputPerSurface("SURFACE_SECONDARY",        "Secondary_Strength",        ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_SECONDARY",        "Secondary_Strength",        ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Momentum distortion
-  AddHistoryOutputPerSurface("SURFACE_MOM_DISTORTION",   "Momentum_Distortion",       ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_MOM_DISTORTION",   "Momentum_Distortion",       ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Secondary over uniformity
-  AddHistoryOutputPerSurface("SURFACE_SECOND_OVER_UNIFORM","Secondary_Over_Uniformity",ScreenOutputFormat::SCIENTIFIC,"FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_SECOND_OVER_UNIFORM","Secondary_Over_Uniformity",ScreenOutputFormat::SCIENTIFIC,"FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average total temperature
-  AddHistoryOutputPerSurface("SURFACE_TOTAL_TEMPERATURE","Avg_TotalTemp",             ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SURFACE_TOTAL_TEMPERATURE","Avg_TotalTemp",             ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Average total pressure
-  AddHistoryOutputPerSurface("SURFACE_TOTAL_PRESSURE",   "Avg_TotalPress",            ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT) {
+  AddHistoryOutputPerSurface("SURFACE_TOTAL_PRESSURE",   "Avg_TotalPress",            ScreenOutputFormat::SCIENTIFIC, "FLOW_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
+  if (config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT) {
     /// DESCRIPTION: Average Species
     for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-      AddHistoryOutputPerSurface("SURFACE_SPECIES_" + config->GetSpecies_Label(iVar), "Avg_Species_" + config->GetSpecies_Label(iVar), ScreenOutputFormat::FIXED, "SPECIES_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+      AddHistoryOutputPerSurface("SURFACE_SPECIES_" + config->GetSpeciesLabel(iVar), "Avg_Species_" + config->GetSpeciesLabel(iVar), ScreenOutputFormat::FIXED, "SPECIES_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
     }
     /// DESCRIPTION: Species Variance
-    AddHistoryOutputPerSurface("SURFACE_SPECIES_VARIANCE", "Species_Variance", ScreenOutputFormat::SCIENTIFIC, "SPECIES_COEFF_SURF", Marker_Analyze, HistoryFieldType::COEFFICIENT);
+    AddHistoryOutputPerSurface("SURFACE_SPECIES_VARIANCE", "Species_Variance", ScreenOutputFormat::SCIENTIFIC, "SPECIES_COEFF_SURF", markerAnalyze, HistoryFieldType::COEFFICIENT);
   }
 }
 // clang-format on
 
 void CFlowOutput::SetAnalyzeSurface(const CSolver* const*solver, const CGeometry *geometry, CConfig *config, bool output){
 
-  unsigned short iDim, iMarker, iMarker_Analyze;
+  unsigned short iDim, iMarker, iMarkerAnalyze;
   unsigned long iVertex, iPoint;
-  su2double Mach = 0.0, Pressure, Temperature = 0.0, TotalPressure = 0.0, TotalTemperature = 0.0,
-  Enthalpy, Velocity[3] = {0.0}, TangVel[3], Vector[3], Velocity2, MassFlow, Density, Area,
-  SoundSpeed, Vn, Vn2, Vtang2, Weight = 1.0;
+  su2double mach = 0.0, pressure, temperature = 0.0, totalPressure = 0.0, totalTemperature = 0.0,
+  enthalpy, velocity[3] = {0.0}, tangVel[3], auxVector[3], velocity2, massFlow, density, area,
+  soundSpeed, vn, vn2, vtang2, weight = 1.0;
 
-  const su2double Gas_Constant      = config->GetGas_ConstantND();
-  const su2double Gamma             = config->GetGamma();
-  const unsigned short nMarker      = config->GetnMarker_All();
+  const su2double gasConstant      = config->GetGasConstantND();
+  const su2double gamma             = config->GetGamma();
+  const unsigned short nMarker      = config->GetnMarkerAll();
   const unsigned short nDim         = geometry->GetnDim();
-  const unsigned short Kind_Average = config->GetKind_Average();
+  const unsigned short kindAverage = config->GetKindAverage();
 
-  const bool compressible   = config->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE;
-  const bool incompressible = config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE;
-  const bool energy         = config->GetEnergy_Equation();
-  const bool streamwisePeriodic = (config->GetKind_Streamwise_Periodic() != ENUM_STREAMWISE_PERIODIC::NONE);
-  const bool species        = config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT;
+  const bool compressible   = config->GetKindRegime() == EnumRegime::COMPRESSIBLE;
+  const bool incompressible = config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE;
+  const bool energy         = config->GetEnergyEquation();
+  const bool streamwisePeriodic = (config->GetKindStreamwisePeriodic() != EnumStreamwisePeriodic::NONE);
+  const bool species        = config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT;
   const auto nSpecies       = config->GetnSpecies();
 
   const bool axisymmetric               = config->GetAxisymmetric();
-  const unsigned short nMarker_Analyze  = config->GetnMarker_Analyze();
+  const unsigned short nMarkerAnalyze  = config->GetnMarkerAnalyze();
 
-  const auto flow_nodes = solver[FLOW_SOL]->GetNodes();
-  const CVariable* species_nodes = species ? solver[SPECIES_SOL]->GetNodes() : nullptr;
+  const auto flowNodes = solver[FLOW_SOL]->GetNodes();
+  const CVariable* speciesNodes = species ? solver[SPECIES_SOL]->GetNodes() : nullptr;
 
-  vector<su2double> Surface_MassFlow          (nMarker,0.0);
-  vector<su2double> Surface_Mach              (nMarker,0.0);
-  vector<su2double> Surface_Temperature       (nMarker,0.0);
-  vector<su2double> Surface_Density           (nMarker,0.0);
-  vector<su2double> Surface_Enthalpy          (nMarker,0.0);
-  vector<su2double> Surface_NormalVelocity    (nMarker,0.0);
-  vector<su2double> Surface_StreamVelocity2   (nMarker,0.0);
-  vector<su2double> Surface_TransvVelocity2   (nMarker,0.0);
-  vector<su2double> Surface_Pressure          (nMarker,0.0);
-  vector<su2double> Surface_TotalTemperature  (nMarker,0.0);
-  vector<su2double> Surface_TotalPressure     (nMarker,0.0);
-  vector<su2double> Surface_VelocityIdeal     (nMarker,0.0);
-  vector<su2double> Surface_Area              (nMarker,0.0);
-  vector<su2double> Surface_MassFlow_Abs      (nMarker,0.0);
-  su2activematrix Surface_Species(nMarker, nSpecies);
-  Surface_Species = su2double(0.0);
+  vector<su2double> surfaceMassFlow          (nMarker,0.0);
+  vector<su2double> surfaceMach              (nMarker,0.0);
+  vector<su2double> surfaceTemperature       (nMarker,0.0);
+  vector<su2double> surfaceDensity           (nMarker,0.0);
+  vector<su2double> surfaceEnthalpy          (nMarker,0.0);
+  vector<su2double> surfaceNormalVelocity    (nMarker,0.0);
+  vector<su2double> surfaceStreamVelocity2   (nMarker,0.0);
+  vector<su2double> surfaceTransvVelocity2   (nMarker,0.0);
+  vector<su2double> surfacePressure          (nMarker,0.0);
+  vector<su2double> surfaceTotalTemperature  (nMarker,0.0);
+  vector<su2double> surfaceTotalPressure     (nMarker,0.0);
+  vector<su2double> surfaceVelocityIdeal     (nMarker,0.0);
+  vector<su2double> surfaceArea              (nMarker,0.0);
+  vector<su2double> surfaceMassFlowAbs      (nMarker,0.0);
+  su2activematrix surfaceSpecies(nMarker, nSpecies);
+  surfaceSpecies = su2double(0.0);
 
-  su2double  Tot_Surface_MassFlow          = 0.0;
-  su2double  Tot_Surface_Mach              = 0.0;
-  su2double  Tot_Surface_Temperature       = 0.0;
-  su2double  Tot_Surface_Density           = 0.0;
-  su2double  Tot_Surface_Enthalpy          = 0.0;
-  su2double  Tot_Surface_NormalVelocity    = 0.0;
-  su2double  Tot_Surface_StreamVelocity2   = 0.0;
-  su2double  Tot_Surface_TransvVelocity2   = 0.0;
-  su2double  Tot_Surface_Pressure          = 0.0;
-  su2double  Tot_Surface_TotalTemperature  = 0.0;
-  su2double  Tot_Surface_TotalPressure     = 0.0;
-  su2double  Tot_Momentum_Distortion       = 0.0;
-  su2double  Tot_SecondOverUniformity      = 0.0;
-  vector<su2double> Tot_Surface_Species(nSpecies,0.0);
+  su2double  totSurfaceMassFlow          = 0.0;
+  su2double  totSurfaceMach              = 0.0;
+  su2double  totSurfaceTemperature       = 0.0;
+  su2double  totSurfaceDensity           = 0.0;
+  su2double  totSurfaceEnthalpy          = 0.0;
+  su2double  totSurfaceNormalVelocity    = 0.0;
+  su2double  totSurfaceStreamVelocity2   = 0.0;
+  su2double  totSurfaceTransvVelocity2   = 0.0;
+  su2double  totSurfacePressure          = 0.0;
+  su2double  totSurfaceTotalTemperature  = 0.0;
+  su2double  totSurfaceTotalPressure     = 0.0;
+  su2double  totMomentumDistortion       = 0.0;
+  su2double  totSecondOverUniformity      = 0.0;
+  vector<su2double> totSurfaceSpecies(nSpecies,0.0);
 
-  /*--- Compute the numerical fan face Mach number, and the total area of the inflow ---*/
+  /*--- Compute the numerical fan face mach number, and the total area of the inflow ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
 
-    if (config->GetMarker_All_Analyze(iMarker) == YES) {
+    if (config->GetMarkerAllAnalyze(iMarker) == YES) {
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
 
@@ -204,83 +204,83 @@ void CFlowOutput::SetAnalyzeSurface(const CSolver* const*solver, const CGeometry
 
         if (geometry->nodes->GetDomain(iPoint)) {
 
-          geometry->vertex[iMarker][iVertex]->GetNormal(Vector);
+          geometry->vertex[iMarker][iVertex]->GetNormal(auxVector);
 
-          const su2double AxiFactor = GetAxiFactor(axisymmetric, *geometry->nodes, iPoint, iMarker);
+          const su2double axiFactor = GetAxiFactor(axisymmetric, *geometry->nodes, iPoint, iMarker);
 
-          Density = flow_nodes->GetDensity(iPoint);
-          Velocity2 = 0.0; Area = 0.0; MassFlow = 0.0; Vn = 0.0; Vtang2 = 0.0;
+          density = flowNodes->GetDensity(iPoint);
+          velocity2 = 0.0; area = 0.0; massFlow = 0.0; vn = 0.0; vtang2 = 0.0;
 
           for (iDim = 0; iDim < nDim; iDim++) {
-            Area += (Vector[iDim] * AxiFactor) * (Vector[iDim] * AxiFactor);
-            Velocity[iDim] = flow_nodes->GetVelocity(iPoint,iDim);
-            Velocity2 += Velocity[iDim] * Velocity[iDim];
-            Vn += Velocity[iDim] * Vector[iDim] * AxiFactor;
-            MassFlow += Vector[iDim] * AxiFactor * Density * Velocity[iDim];
+            area += (auxVector[iDim] * axiFactor) * (auxVector[iDim] * axiFactor);
+            velocity[iDim] = flowNodes->GetVelocity(iPoint,iDim);
+            velocity2 += velocity[iDim] * velocity[iDim];
+            vn += velocity[iDim] * auxVector[iDim] * axiFactor;
+            massFlow += auxVector[iDim] * axiFactor * density * velocity[iDim];
           }
 
-          Area       = sqrt (Area);
-          if (AxiFactor == 0.0) Vn = 0.0; else Vn /= Area;
-          Vn2        = Vn * Vn;
-          Pressure   = flow_nodes->GetPressure(iPoint);
+          area       = sqrt (area);
+          if (axiFactor == 0.0) vn = 0.0; else vn /= area;
+          vn2        = vn * vn;
+          pressure   = flowNodes->GetPressure(iPoint);
           /*--- Use recovered pressure here as pressure difference between in and outlet is zero otherwise  ---*/
-          if(streamwisePeriodic) Pressure = flow_nodes->GetStreamwise_Periodic_RecoveredPressure(iPoint);
-          SoundSpeed = flow_nodes->GetSoundSpeed(iPoint);
+          if(streamwisePeriodic) pressure = flowNodes->GetStreamwisePeriodicRecoveredPressure(iPoint);
+          soundSpeed = flowNodes->GetSoundSpeed(iPoint);
 
           for (iDim = 0; iDim < nDim; iDim++) {
-            TangVel[iDim] = Velocity[iDim] - Vn*Vector[iDim]*AxiFactor/Area;
-            Vtang2       += TangVel[iDim]*TangVel[iDim];
+            tangVel[iDim] = velocity[iDim] - vn*auxVector[iDim]*axiFactor/area;
+            vtang2       += tangVel[iDim]*tangVel[iDim];
           }
 
           if (incompressible){
-            if (config->GetVariable_Density_Model()) {
-              Mach = sqrt(flow_nodes->GetVelocity2(iPoint))/
-              sqrt(flow_nodes->GetSpecificHeatCp(iPoint)*config->GetPressure_ThermodynamicND()/(flow_nodes->GetSpecificHeatCv(iPoint)*flow_nodes->GetDensity(iPoint)));
+            if (config->GetVariableDensityModel()) {
+              mach = sqrt(flowNodes->GetVelocity2(iPoint))/
+              sqrt(flowNodes->GetSpecificHeatCp(iPoint)*config->GetPressureThermodynamicND()/(flowNodes->GetSpecificHeatCv(iPoint)*flowNodes->GetDensity(iPoint)));
             } else {
-              Mach = sqrt(flow_nodes->GetVelocity2(iPoint))/
-              sqrt(config->GetBulk_Modulus()/(flow_nodes->GetDensity(iPoint)));
+              mach = sqrt(flowNodes->GetVelocity2(iPoint))/
+              sqrt(config->GetBulkModulus()/(flowNodes->GetDensity(iPoint)));
             }
-            Temperature       = flow_nodes->GetTemperature(iPoint);
-            Enthalpy          = flow_nodes->GetEnthalpy(iPoint);
-            TotalTemperature  = Temperature + 0.5*Velocity2/flow_nodes->GetSpecificHeatCp(iPoint);
-            TotalPressure     = Pressure + 0.5*Density*Velocity2;
+            temperature       = flowNodes->GetTemperature(iPoint);
+            enthalpy          = flowNodes->GetEnthalpy(iPoint);
+            totalTemperature  = temperature + 0.5*velocity2/flowNodes->GetSpecificHeatCp(iPoint);
+            totalPressure     = pressure + 0.5*density*velocity2;
           }
           else{
-            Mach              = sqrt(Velocity2)/SoundSpeed;
-            Temperature       = Pressure / (Gas_Constant * Density);
-            Enthalpy          = flow_nodes->GetEnthalpy(iPoint);
-            TotalTemperature  = Temperature * (1.0 + Mach * Mach * 0.5 * (Gamma - 1.0));
-            TotalPressure     = Pressure * pow( 1.0 + Mach * Mach * 0.5 * (Gamma - 1.0), Gamma / (Gamma - 1.0));
+            mach              = sqrt(velocity2)/soundSpeed;
+            temperature       = pressure / (gasConstant * density);
+            enthalpy          = flowNodes->GetEnthalpy(iPoint);
+            totalTemperature  = temperature * (1.0 + mach * mach * 0.5 * (gamma - 1.0));
+            totalPressure     = pressure * pow( 1.0 + mach * mach * 0.5 * (gamma - 1.0), gamma / (gamma - 1.0));
           }
 
-          /*--- Compute the mass Surface_MassFlow ---*/
+          /*--- Compute the mass surfaceMassFlow ---*/
 
-          Surface_Area[iMarker]             += Area;
-          Surface_MassFlow[iMarker]         += MassFlow;
-          Surface_MassFlow_Abs[iMarker]     += abs(MassFlow);
+          surfaceArea[iMarker]             += area;
+          surfaceMassFlow[iMarker]         += massFlow;
+          surfaceMassFlowAbs[iMarker]     += abs(massFlow);
 
-          if (Kind_Average == AVERAGE_MASSFLUX) Weight = abs(MassFlow);
-          else if (Kind_Average == AVERAGE_AREA) Weight = abs(Area);
-          else Weight = 1.0;
+          if (kindAverage == AVERAGE_MASSFLUX) weight = abs(massFlow);
+          else if (kindAverage == AVERAGE_AREA) weight = abs(area);
+          else weight = 1.0;
 
-          Surface_Mach[iMarker]             += Mach*Weight;
-          Surface_Temperature[iMarker]      += Temperature*Weight;
-          Surface_Density[iMarker]          += Density*Weight;
-          Surface_Enthalpy[iMarker]         += Enthalpy*Weight;
-          Surface_NormalVelocity[iMarker]   += Vn*Weight;
-          Surface_Pressure[iMarker]         += Pressure*Weight;
-          Surface_TotalTemperature[iMarker] += TotalTemperature*Weight;
-          Surface_TotalPressure[iMarker]    += TotalPressure*Weight;
+          surfaceMach[iMarker]             += mach*weight;
+          surfaceTemperature[iMarker]      += temperature*weight;
+          surfaceDensity[iMarker]          += density*weight;
+          surfaceEnthalpy[iMarker]         += enthalpy*weight;
+          surfaceNormalVelocity[iMarker]   += vn*weight;
+          surfacePressure[iMarker]         += pressure*weight;
+          surfaceTotalTemperature[iMarker] += totalTemperature*weight;
+          surfaceTotalPressure[iMarker]    += totalPressure*weight;
           if (species)
             for (unsigned short iVar = 0; iVar < nSpecies; iVar++)
-              Surface_Species(iMarker, iVar) += species_nodes->GetSolution(iPoint, iVar)*Weight;
+              surfaceSpecies(iMarker, iVar) += speciesNodes->GetSolution(iPoint, iVar)*weight;
 
           /*--- For now, always used the area to weight the uniformities. ---*/
 
-          Weight = abs(Area);
+          weight = abs(area);
 
-          Surface_StreamVelocity2[iMarker]   += Vn2*Weight;
-          Surface_TransvVelocity2[iMarker]   += Vtang2*Weight;
+          surfaceStreamVelocity2[iMarker]   += vn2*weight;
+          surfaceTransvVelocity2[iMarker]   += vtang2*weight;
 
         }
       }
@@ -289,66 +289,66 @@ void CFlowOutput::SetAnalyzeSurface(const CSolver* const*solver, const CGeometry
 
   /*--- Copy to the appropriate structure ---*/
 
-  vector<su2double> Surface_MassFlow_Local          (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Mach_Local              (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Temperature_Local       (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Density_Local           (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Enthalpy_Local          (nMarker_Analyze,0.0);
-  vector<su2double> Surface_NormalVelocity_Local    (nMarker_Analyze,0.0);
-  vector<su2double> Surface_StreamVelocity2_Local   (nMarker_Analyze,0.0);
-  vector<su2double> Surface_TransvVelocity2_Local   (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Pressure_Local          (nMarker_Analyze,0.0);
-  vector<su2double> Surface_TotalTemperature_Local  (nMarker_Analyze,0.0);
-  vector<su2double> Surface_TotalPressure_Local     (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Area_Local              (nMarker_Analyze,0.0);
-  vector<su2double> Surface_MassFlow_Abs_Local      (nMarker_Analyze,0.0);
-  su2activematrix Surface_Species_Local(nMarker_Analyze,nSpecies);
-  Surface_Species_Local = su2double(0.0);
+  vector<su2double> surfaceMassFlowLocal          (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceMachLocal              (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTemperatureLocal       (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceDensityLocal           (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceEnthalpyLocal          (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceNormalVelocityLocal    (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceStreamVelocity2Local   (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTransvVelocity2Local   (nMarkerAnalyze,0.0);
+  vector<su2double> surfacePressureLocal          (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTotalTemperatureLocal  (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTotalPressureLocal     (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceAreaLocal              (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceMassFlowAbsLocal      (nMarkerAnalyze,0.0);
+  su2activematrix surfaceSpeciesLocal(nMarkerAnalyze,nSpecies);
+  surfaceSpeciesLocal = su2double(0.0);
 
-  vector<su2double> Surface_MassFlow_Total          (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Mach_Total              (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Temperature_Total       (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Density_Total           (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Enthalpy_Total          (nMarker_Analyze,0.0);
-  vector<su2double> Surface_NormalVelocity_Total    (nMarker_Analyze,0.0);
-  vector<su2double> Surface_StreamVelocity2_Total   (nMarker_Analyze,0.0);
-  vector<su2double> Surface_TransvVelocity2_Total   (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Pressure_Total          (nMarker_Analyze,0.0);
-  vector<su2double> Surface_TotalTemperature_Total  (nMarker_Analyze,0.0);
-  vector<su2double> Surface_TotalPressure_Total     (nMarker_Analyze,0.0);
-  vector<su2double> Surface_Area_Total              (nMarker_Analyze,0.0);
-  vector<su2double> Surface_MassFlow_Abs_Total      (nMarker_Analyze,0.0);
-  su2activematrix Surface_Species_Total(nMarker_Analyze,nSpecies);
-  Surface_Species_Total = su2double(0.0);
+  vector<su2double> surfaceMassFlowTotal          (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceMachTotal              (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTemperatureTotal       (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceDensityTotal           (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceEnthalpyTotal          (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceNormalVelocityTotal    (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceStreamVelocity2Total   (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTransvVelocity2Total   (nMarkerAnalyze,0.0);
+  vector<su2double> surfacePressureTotal          (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTotalTemperatureTotal  (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceTotalPressureTotal     (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceAreaTotal              (nMarkerAnalyze,0.0);
+  vector<su2double> surfaceMassFlowAbsTotal      (nMarkerAnalyze,0.0);
+  su2activematrix surfaceSpeciesTotal(nMarkerAnalyze,nSpecies);
+  surfaceSpeciesTotal = su2double(0.0);
 
-  vector<su2double> Surface_MomentumDistortion_Total (nMarker_Analyze,0.0);
+  vector<su2double> surfaceMomentumDistortionTotal (nMarkerAnalyze,0.0);
 
-  /*--- Compute the numerical fan face Mach number, mach number, temperature and the total area ---*/
+  /*--- Compute the numerical fan face mach number, mach number, temperature and the total area ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
 
-    if (config->GetMarker_All_Analyze(iMarker) == YES)  {
+    if (config->GetMarkerAllAnalyze(iMarker) == YES)  {
 
-      for (iMarker_Analyze= 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
+      for (iMarkerAnalyze= 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
 
-        /*--- Add the Surface_MassFlow, and Surface_Area to the particular boundary ---*/
+        /*--- Add the surfaceMassFlow, and surfaceArea to the particular boundary ---*/
 
-        if (config->GetMarker_All_TagBound(iMarker) == config->GetMarker_Analyze_TagBound(iMarker_Analyze)) {
-          Surface_MassFlow_Local[iMarker_Analyze]          += Surface_MassFlow[iMarker];
-          Surface_Mach_Local[iMarker_Analyze]              += Surface_Mach[iMarker];
-          Surface_Temperature_Local[iMarker_Analyze]       += Surface_Temperature[iMarker];
-          Surface_Density_Local[iMarker_Analyze]           += Surface_Density[iMarker];
-          Surface_Enthalpy_Local[iMarker_Analyze]          += Surface_Enthalpy[iMarker];
-          Surface_NormalVelocity_Local[iMarker_Analyze]    += Surface_NormalVelocity[iMarker];
-          Surface_StreamVelocity2_Local[iMarker_Analyze]   += Surface_StreamVelocity2[iMarker];
-          Surface_TransvVelocity2_Local[iMarker_Analyze]   += Surface_TransvVelocity2[iMarker];
-          Surface_Pressure_Local[iMarker_Analyze]          += Surface_Pressure[iMarker];
-          Surface_TotalTemperature_Local[iMarker_Analyze]  += Surface_TotalTemperature[iMarker];
-          Surface_TotalPressure_Local[iMarker_Analyze]     += Surface_TotalPressure[iMarker];
-          Surface_Area_Local[iMarker_Analyze]              += Surface_Area[iMarker];
-          Surface_MassFlow_Abs_Local[iMarker_Analyze]      += Surface_MassFlow_Abs[iMarker];
+        if (config->GetMarkerAllTagBound(iMarker) == config->GetMarkerAnalyzeTagBound(iMarkerAnalyze)) {
+          surfaceMassFlowLocal[iMarkerAnalyze]          += surfaceMassFlow[iMarker];
+          surfaceMachLocal[iMarkerAnalyze]              += surfaceMach[iMarker];
+          surfaceTemperatureLocal[iMarkerAnalyze]       += surfaceTemperature[iMarker];
+          surfaceDensityLocal[iMarkerAnalyze]           += surfaceDensity[iMarker];
+          surfaceEnthalpyLocal[iMarkerAnalyze]          += surfaceEnthalpy[iMarker];
+          surfaceNormalVelocityLocal[iMarkerAnalyze]    += surfaceNormalVelocity[iMarker];
+          surfaceStreamVelocity2Local[iMarkerAnalyze]   += surfaceStreamVelocity2[iMarker];
+          surfaceTransvVelocity2Local[iMarkerAnalyze]   += surfaceTransvVelocity2[iMarker];
+          surfacePressureLocal[iMarkerAnalyze]          += surfacePressure[iMarker];
+          surfaceTotalTemperatureLocal[iMarkerAnalyze]  += surfaceTotalTemperature[iMarker];
+          surfaceTotalPressureLocal[iMarkerAnalyze]     += surfaceTotalPressure[iMarker];
+          surfaceAreaLocal[iMarkerAnalyze]              += surfaceArea[iMarker];
+          surfaceMassFlowAbsLocal[iMarkerAnalyze]      += surfaceMassFlowAbs[iMarker];
           for (unsigned short iVar = 0; iVar < nSpecies; iVar++)
-            Surface_Species_Local(iMarker_Analyze, iVar) += Surface_Species(iMarker, iVar);
+            surfaceSpeciesLocal(iMarkerAnalyze, iVar) += surfaceSpecies(iMarker, iVar);
         }
 
       }
@@ -357,158 +357,158 @@ void CFlowOutput::SetAnalyzeSurface(const CSolver* const*solver, const CGeometry
 
   }
 
-  auto Allreduce = [](const vector<su2double>& src, vector<su2double>& dst) {
+  auto allreduce = [](const vector<su2double>& src, vector<su2double>& dst) {
     SU2_MPI::Allreduce(src.data(), dst.data(), src.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   };
 
-  auto Allreduce_su2activematrix = [](const su2activematrix& src, su2activematrix& dst) {
+  auto allreduceSu2activematrix = [](const su2activematrix& src, su2activematrix& dst) {
     SU2_MPI::Allreduce(src.data(), dst.data(), src.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   };
 
-  Allreduce(Surface_MassFlow_Local, Surface_MassFlow_Total);
-  Allreduce(Surface_Mach_Local, Surface_Mach_Total);
-  Allreduce(Surface_Temperature_Local, Surface_Temperature_Total);
-  Allreduce(Surface_Density_Local, Surface_Density_Total);
-  Allreduce(Surface_Enthalpy_Local, Surface_Enthalpy_Total);
-  Allreduce(Surface_NormalVelocity_Local, Surface_NormalVelocity_Total);
-  Allreduce(Surface_StreamVelocity2_Local, Surface_StreamVelocity2_Total);
-  Allreduce(Surface_TransvVelocity2_Local, Surface_TransvVelocity2_Total);
-  Allreduce(Surface_Pressure_Local, Surface_Pressure_Total);
-  Allreduce(Surface_TotalTemperature_Local, Surface_TotalTemperature_Total);
-  Allreduce(Surface_TotalPressure_Local, Surface_TotalPressure_Total);
-  Allreduce(Surface_Area_Local, Surface_Area_Total);
-  Allreduce(Surface_MassFlow_Abs_Local, Surface_MassFlow_Abs_Total);
-  Allreduce_su2activematrix(Surface_Species_Local, Surface_Species_Total);
+  allreduce(surfaceMassFlowLocal, surfaceMassFlowTotal);
+  allreduce(surfaceMachLocal, surfaceMachTotal);
+  allreduce(surfaceTemperatureLocal, surfaceTemperatureTotal);
+  allreduce(surfaceDensityLocal, surfaceDensityTotal);
+  allreduce(surfaceEnthalpyLocal, surfaceEnthalpyTotal);
+  allreduce(surfaceNormalVelocityLocal, surfaceNormalVelocityTotal);
+  allreduce(surfaceStreamVelocity2Local, surfaceStreamVelocity2Total);
+  allreduce(surfaceTransvVelocity2Local, surfaceTransvVelocity2Total);
+  allreduce(surfacePressureLocal, surfacePressureTotal);
+  allreduce(surfaceTotalTemperatureLocal, surfaceTotalTemperatureTotal);
+  allreduce(surfaceTotalPressureLocal, surfaceTotalPressureTotal);
+  allreduce(surfaceAreaLocal, surfaceAreaTotal);
+  allreduce(surfaceMassFlowAbsLocal, surfaceMassFlowAbsTotal);
+  allreduceSu2activematrix(surfaceSpeciesLocal, surfaceSpeciesTotal);
 
-  /*--- Compute the value of Surface_Area_Total, and Surface_Pressure_Total, and
+  /*--- Compute the value of surfaceAreaTotal, and surfacePressureTotal, and
    set the value in the config structure for future use ---*/
 
-  for (iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
+  for (iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
 
-    if (Kind_Average == AVERAGE_MASSFLUX) Weight = Surface_MassFlow_Abs_Total[iMarker_Analyze];
-    else if (Kind_Average == AVERAGE_AREA) Weight = abs(Surface_Area_Total[iMarker_Analyze]);
-    else Weight = 1.0;
+    if (kindAverage == AVERAGE_MASSFLUX) weight = surfaceMassFlowAbsTotal[iMarkerAnalyze];
+    else if (kindAverage == AVERAGE_AREA) weight = abs(surfaceAreaTotal[iMarkerAnalyze]);
+    else weight = 1.0;
 
-    if (Weight != 0.0) {
-      Surface_Mach_Total[iMarker_Analyze]             /= Weight;
-      Surface_Temperature_Total[iMarker_Analyze]      /= Weight;
-      Surface_Density_Total[iMarker_Analyze]          /= Weight;
-      Surface_Enthalpy_Total[iMarker_Analyze]         /= Weight;
-      Surface_NormalVelocity_Total[iMarker_Analyze]   /= Weight;
-      Surface_Pressure_Total[iMarker_Analyze]         /= Weight;
-      Surface_TotalTemperature_Total[iMarker_Analyze] /= Weight;
-      Surface_TotalPressure_Total[iMarker_Analyze]    /= Weight;
+    if (weight != 0.0) {
+      surfaceMachTotal[iMarkerAnalyze]             /= weight;
+      surfaceTemperatureTotal[iMarkerAnalyze]      /= weight;
+      surfaceDensityTotal[iMarkerAnalyze]          /= weight;
+      surfaceEnthalpyTotal[iMarkerAnalyze]         /= weight;
+      surfaceNormalVelocityTotal[iMarkerAnalyze]   /= weight;
+      surfacePressureTotal[iMarkerAnalyze]         /= weight;
+      surfaceTotalTemperatureTotal[iMarkerAnalyze] /= weight;
+      surfaceTotalPressureTotal[iMarkerAnalyze]    /= weight;
       for (unsigned short iVar = 0; iVar < nSpecies; iVar++)
-        Surface_Species_Total(iMarker_Analyze, iVar) /= Weight;
+        surfaceSpeciesTotal(iMarkerAnalyze, iVar) /= weight;
     }
     else {
-      Surface_Mach_Total[iMarker_Analyze]             = 0.0;
-      Surface_Temperature_Total[iMarker_Analyze]      = 0.0;
-      Surface_Density_Total[iMarker_Analyze]          = 0.0;
-      Surface_Enthalpy_Total[iMarker_Analyze]         = 0.0;
-      Surface_NormalVelocity_Total[iMarker_Analyze]   = 0.0;
-      Surface_Pressure_Total[iMarker_Analyze]         = 0.0;
-      Surface_TotalTemperature_Total[iMarker_Analyze] = 0.0;
-      Surface_TotalPressure_Total[iMarker_Analyze]    = 0.0;
+      surfaceMachTotal[iMarkerAnalyze]             = 0.0;
+      surfaceTemperatureTotal[iMarkerAnalyze]      = 0.0;
+      surfaceDensityTotal[iMarkerAnalyze]          = 0.0;
+      surfaceEnthalpyTotal[iMarkerAnalyze]         = 0.0;
+      surfaceNormalVelocityTotal[iMarkerAnalyze]   = 0.0;
+      surfacePressureTotal[iMarkerAnalyze]         = 0.0;
+      surfaceTotalTemperatureTotal[iMarkerAnalyze] = 0.0;
+      surfaceTotalPressureTotal[iMarkerAnalyze]    = 0.0;
       for (unsigned short iVar = 0; iVar < nSpecies; iVar++)
-        Surface_Species_Total(iMarker_Analyze, iVar) = 0.0;
+        surfaceSpeciesTotal(iMarkerAnalyze, iVar) = 0.0;
     }
 
     /*--- Compute flow uniformity parameters separately (always area for now). ---*/
 
-    Area = fabs(Surface_Area_Total[iMarker_Analyze]);
+    area = fabs(surfaceAreaTotal[iMarkerAnalyze]);
 
-    /*--- The definitions for Distortion and Uniformity Parameters are taken as defined by Banko, Andrew J., et al. in section 3.2 of
+    /*--- The definitions for Distortion and uniformity Parameters are taken as defined by Banko, Andrew J., et al. in section 3.2 of
     https://www.sciencedirect.com/science/article/pii/S0142727X16301412 ------*/
 
-    if (Area != 0.0) {
-      Surface_MomentumDistortion_Total[iMarker_Analyze] = Surface_StreamVelocity2_Total[iMarker_Analyze]/(Surface_NormalVelocity_Total[iMarker_Analyze]*Surface_NormalVelocity_Total[iMarker_Analyze]*Area) - 1.0;
-      Surface_StreamVelocity2_Total[iMarker_Analyze] /= Area;
-      Surface_TransvVelocity2_Total[iMarker_Analyze] /= Area;
+    if (area != 0.0) {
+      surfaceMomentumDistortionTotal[iMarkerAnalyze] = surfaceStreamVelocity2Total[iMarkerAnalyze]/(surfaceNormalVelocityTotal[iMarkerAnalyze]*surfaceNormalVelocityTotal[iMarkerAnalyze]*area) - 1.0;
+      surfaceStreamVelocity2Total[iMarkerAnalyze] /= area;
+      surfaceTransvVelocity2Total[iMarkerAnalyze] /= area;
     }
     else {
-      Surface_MomentumDistortion_Total[iMarker_Analyze] = 0.0;
-      Surface_StreamVelocity2_Total[iMarker_Analyze]    = 0.0;
-      Surface_TransvVelocity2_Total[iMarker_Analyze]    = 0.0;
+      surfaceMomentumDistortionTotal[iMarkerAnalyze] = 0.0;
+      surfaceStreamVelocity2Total[iMarkerAnalyze]    = 0.0;
+      surfaceTransvVelocity2Total[iMarkerAnalyze]    = 0.0;
     }
 
   }
 
-  for (iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
+  for (iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
 
-    su2double MassFlow = Surface_MassFlow_Total[iMarker_Analyze] * config->GetDensity_Ref() * config->GetVelocity_Ref();
-    if (us_units) MassFlow *= 32.174;
-    SetHistoryOutputPerSurfaceValue("SURFACE_MASSFLOW", MassFlow, iMarker_Analyze);
-    Tot_Surface_MassFlow += MassFlow;
-    config->SetSurface_MassFlow(iMarker_Analyze, MassFlow);
+    su2double massFlow = surfaceMassFlowTotal[iMarkerAnalyze] * config->GetDensityRef() * config->GetVelocityRef();
+    if (usUnits) massFlow *= 32.174;
+    SetHistoryOutputPerSurfaceValue("SURFACE_MASSFLOW", massFlow, iMarkerAnalyze);
+    totSurfaceMassFlow += massFlow;
+    config->SetSurfaceMassFlow(iMarkerAnalyze, massFlow);
 
-    su2double Mach = Surface_Mach_Total[iMarker_Analyze];
-    SetHistoryOutputPerSurfaceValue("SURFACE_MACH", Mach, iMarker_Analyze);
-    Tot_Surface_Mach += Mach;
-    config->SetSurface_Mach(iMarker_Analyze, Mach);
+    su2double mach = surfaceMachTotal[iMarkerAnalyze];
+    SetHistoryOutputPerSurfaceValue("SURFACE_MACH", mach, iMarkerAnalyze);
+    totSurfaceMach += mach;
+    config->SetSurfaceMach(iMarkerAnalyze, mach);
 
-    su2double Temperature = Surface_Temperature_Total[iMarker_Analyze] * config->GetTemperature_Ref();
-    SetHistoryOutputPerSurfaceValue("SURFACE_STATIC_TEMPERATURE", Temperature, iMarker_Analyze);
-    Tot_Surface_Temperature += Temperature;
-    config->SetSurface_Temperature(iMarker_Analyze, Temperature);
+    su2double temperature = surfaceTemperatureTotal[iMarkerAnalyze] * config->GetTemperatureRef();
+    SetHistoryOutputPerSurfaceValue("SURFACE_STATIC_TEMPERATURE", temperature, iMarkerAnalyze);
+    totSurfaceTemperature += temperature;
+    config->SetSurfaceTemperature(iMarkerAnalyze, temperature);
 
-    su2double Pressure = Surface_Pressure_Total[iMarker_Analyze] * config->GetPressure_Ref();
-    SetHistoryOutputPerSurfaceValue("SURFACE_STATIC_PRESSURE", Pressure, iMarker_Analyze);
-    Tot_Surface_Pressure += Pressure;
-    config->SetSurface_Pressure(iMarker_Analyze, Pressure);
+    su2double pressure = surfacePressureTotal[iMarkerAnalyze] * config->GetPressureRef();
+    SetHistoryOutputPerSurfaceValue("SURFACE_STATIC_PRESSURE", pressure, iMarkerAnalyze);
+    totSurfacePressure += pressure;
+    config->SetSurfacePressure(iMarkerAnalyze, pressure);
 
-    su2double Density = Surface_Density_Total[iMarker_Analyze] * config->GetDensity_Ref();
-    SetHistoryOutputPerSurfaceValue("AVG_DENSITY", Density, iMarker_Analyze);
-    Tot_Surface_Density += Density;
-    config->SetSurface_Density(iMarker_Analyze, Density);
+    su2double density = surfaceDensityTotal[iMarkerAnalyze] * config->GetDensityRef();
+    SetHistoryOutputPerSurfaceValue("AVG_DENSITY", density, iMarkerAnalyze);
+    totSurfaceDensity += density;
+    config->SetSurfaceDensity(iMarkerAnalyze, density);
 
-    su2double Enthalpy = Surface_Enthalpy_Total[iMarker_Analyze];
-    SetHistoryOutputPerSurfaceValue("AVG_ENTHALPY", Enthalpy, iMarker_Analyze);
-    Tot_Surface_Enthalpy += Enthalpy;
-    config->SetSurface_Enthalpy(iMarker_Analyze, Enthalpy);
+    su2double enthalpy = surfaceEnthalpyTotal[iMarkerAnalyze];
+    SetHistoryOutputPerSurfaceValue("AVG_ENTHALPY", enthalpy, iMarkerAnalyze);
+    totSurfaceEnthalpy += enthalpy;
+    config->SetSurfaceEnthalpy(iMarkerAnalyze, enthalpy);
 
-    su2double NormalVelocity = Surface_NormalVelocity_Total[iMarker_Analyze] * config->GetVelocity_Ref();
-    SetHistoryOutputPerSurfaceValue("AVG_NORMALVEL", NormalVelocity, iMarker_Analyze);
-    Tot_Surface_NormalVelocity += NormalVelocity;
-    config->SetSurface_NormalVelocity(iMarker_Analyze, NormalVelocity);
+    su2double normalVelocity = surfaceNormalVelocityTotal[iMarkerAnalyze] * config->GetVelocityRef();
+    SetHistoryOutputPerSurfaceValue("AVG_NORMALVEL", normalVelocity, iMarkerAnalyze);
+    totSurfaceNormalVelocity += normalVelocity;
+    config->SetSurfaceNormalVelocity(iMarkerAnalyze, normalVelocity);
 
-    su2double Uniformity = sqrt(Surface_StreamVelocity2_Total[iMarker_Analyze]) * config->GetVelocity_Ref();
-    SetHistoryOutputPerSurfaceValue("SURFACE_UNIFORMITY", Uniformity, iMarker_Analyze);
-    Tot_Surface_StreamVelocity2 += Uniformity;
-    config->SetSurface_Uniformity(iMarker_Analyze, Uniformity);
+    su2double uniformity = sqrt(surfaceStreamVelocity2Total[iMarkerAnalyze]) * config->GetVelocityRef();
+    SetHistoryOutputPerSurfaceValue("SURFACE_UNIFORMITY", uniformity, iMarkerAnalyze);
+    totSurfaceStreamVelocity2 += uniformity;
+    config->SetSurfaceUniformity(iMarkerAnalyze, uniformity);
 
-    su2double SecondaryStrength = sqrt(Surface_TransvVelocity2_Total[iMarker_Analyze]) * config->GetVelocity_Ref();
-    SetHistoryOutputPerSurfaceValue("SURFACE_SECONDARY", SecondaryStrength, iMarker_Analyze);
-    Tot_Surface_TransvVelocity2 += SecondaryStrength;
-    config->SetSurface_SecondaryStrength(iMarker_Analyze, SecondaryStrength);
+    su2double secondaryStrength = sqrt(surfaceTransvVelocity2Total[iMarkerAnalyze]) * config->GetVelocityRef();
+    SetHistoryOutputPerSurfaceValue("SURFACE_SECONDARY", secondaryStrength, iMarkerAnalyze);
+    totSurfaceTransvVelocity2 += secondaryStrength;
+    config->SetSurfaceSecondaryStrength(iMarkerAnalyze, secondaryStrength);
 
-    su2double MomentumDistortion = Surface_MomentumDistortion_Total[iMarker_Analyze];
-    SetHistoryOutputPerSurfaceValue("SURFACE_MOM_DISTORTION", MomentumDistortion, iMarker_Analyze);
-    Tot_Momentum_Distortion += MomentumDistortion;
-    config->SetSurface_MomentumDistortion(iMarker_Analyze, MomentumDistortion);
+    su2double momentumDistortion = surfaceMomentumDistortionTotal[iMarkerAnalyze];
+    SetHistoryOutputPerSurfaceValue("SURFACE_MOM_DISTORTION", momentumDistortion, iMarkerAnalyze);
+    totMomentumDistortion += momentumDistortion;
+    config->SetSurfaceMomentumDistortion(iMarkerAnalyze, momentumDistortion);
 
-    su2double SecondOverUniform = SecondaryStrength/Uniformity;
-    SetHistoryOutputPerSurfaceValue("SURFACE_SECOND_OVER_UNIFORM", SecondOverUniform, iMarker_Analyze);
-    Tot_SecondOverUniformity += SecondOverUniform;
-    config->SetSurface_SecondOverUniform(iMarker_Analyze, SecondOverUniform);
+    su2double secondOverUniform = secondaryStrength/uniformity;
+    SetHistoryOutputPerSurfaceValue("SURFACE_SECOND_OVER_UNIFORM", secondOverUniform, iMarkerAnalyze);
+    totSecondOverUniformity += secondOverUniform;
+    config->SetSurfaceSecondOverUniform(iMarkerAnalyze, secondOverUniform);
 
-    su2double TotalTemperature = Surface_TotalTemperature_Total[iMarker_Analyze] * config->GetTemperature_Ref();
-    SetHistoryOutputPerSurfaceValue("SURFACE_TOTAL_TEMPERATURE", TotalTemperature, iMarker_Analyze);
-    Tot_Surface_TotalTemperature += TotalTemperature;
-    config->SetSurface_TotalTemperature(iMarker_Analyze, TotalTemperature);
+    su2double totalTemperature = surfaceTotalTemperatureTotal[iMarkerAnalyze] * config->GetTemperatureRef();
+    SetHistoryOutputPerSurfaceValue("SURFACE_TOTAL_TEMPERATURE", totalTemperature, iMarkerAnalyze);
+    totSurfaceTotalTemperature += totalTemperature;
+    config->SetSurfaceTotalTemperature(iMarkerAnalyze, totalTemperature);
 
-    su2double TotalPressure = Surface_TotalPressure_Total[iMarker_Analyze] * config->GetPressure_Ref();
-    SetHistoryOutputPerSurfaceValue("SURFACE_TOTAL_PRESSURE", TotalPressure, iMarker_Analyze);
-    Tot_Surface_TotalPressure += TotalPressure;
-    config->SetSurface_TotalPressure(iMarker_Analyze, TotalPressure);
+    su2double totalPressure = surfaceTotalPressureTotal[iMarkerAnalyze] * config->GetPressureRef();
+    SetHistoryOutputPerSurfaceValue("SURFACE_TOTAL_PRESSURE", totalPressure, iMarkerAnalyze);
+    totSurfaceTotalPressure += totalPressure;
+    config->SetSurfaceTotalPressure(iMarkerAnalyze, totalPressure);
 
     if (species) {
       for (unsigned short iVar = 0; iVar < nSpecies; iVar++) {
-        su2double Species = Surface_Species_Total(iMarker_Analyze, iVar);
-        SetHistoryOutputPerSurfaceValue("SURFACE_SPECIES_" + config->GetSpecies_Label(iVar), Species, iMarker_Analyze);
-        Tot_Surface_Species[iVar] += Species;
+        su2double capSpecies = surfaceSpeciesTotal(iMarkerAnalyze, iVar);
+        SetHistoryOutputPerSurfaceValue("SURFACE_SPECIES_" + config->GetSpeciesLabel(iVar), capSpecies, iMarkerAnalyze);
+        totSurfaceSpecies[iVar] += capSpecies;
         if (iVar == 0)
-          config->SetSurface_Species_0(iMarker_Analyze, Species);
+          config->SetSurfaceSpecies0(iMarkerAnalyze, capSpecies);
       }
     }
   }
@@ -520,107 +520,107 @@ void CFlowOutput::SetAnalyzeSurface(const CSolver* const*solver, const CGeometry
    which require the outlet to be listed first. This is a simple first version
    that could be generalized to a different orders/lists/etc. ---*/
 
-  if (nMarker_Analyze >= 2) {
-    su2double PressureDrop = (Surface_Pressure_Total[1] - Surface_Pressure_Total[0]) * config->GetPressure_Ref();
-    for (iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
-      config->SetSurface_PressureDrop(iMarker_Analyze, PressureDrop);
+  if (nMarkerAnalyze >= 2) {
+    su2double pressureDrop = (surfacePressureTotal[1] - surfacePressureTotal[0]) * config->GetPressureRef();
+    for (iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
+      config->SetSurfacePressureDrop(iMarkerAnalyze, pressureDrop);
     }
-    SetHistoryOutputValue("SURFACE_PRESSURE_DROP", PressureDrop);
+    SetHistoryOutputValue("SURFACE_PRESSURE_DROP", pressureDrop);
   }
-  SetHistoryOutputValue("SURFACE_MASSFLOW", Tot_Surface_MassFlow);
-  SetHistoryOutputValue("SURFACE_MACH", Tot_Surface_Mach);
-  SetHistoryOutputValue("SURFACE_STATIC_TEMPERATURE", Tot_Surface_Temperature);
-  SetHistoryOutputValue("SURFACE_STATIC_PRESSURE", Tot_Surface_Pressure);
-  SetHistoryOutputValue("AVG_DENSITY", Tot_Surface_Density);
-  SetHistoryOutputValue("AVG_ENTHALPY", Tot_Surface_Enthalpy);
-  SetHistoryOutputValue("AVG_NORMALVEL", Tot_Surface_NormalVelocity);
-  SetHistoryOutputValue("SURFACE_UNIFORMITY", Tot_Surface_StreamVelocity2);
-  SetHistoryOutputValue("SURFACE_SECONDARY", Tot_Surface_TransvVelocity2);
-  SetHistoryOutputValue("SURFACE_MOM_DISTORTION", Tot_Momentum_Distortion);
-  SetHistoryOutputValue("SURFACE_SECOND_OVER_UNIFORM", Tot_SecondOverUniformity);
-  SetHistoryOutputValue("SURFACE_TOTAL_TEMPERATURE", Tot_Surface_TotalTemperature);
-  SetHistoryOutputValue("SURFACE_TOTAL_PRESSURE", Tot_Surface_TotalPressure);
+  SetHistoryOutputValue("SURFACE_MASSFLOW", totSurfaceMassFlow);
+  SetHistoryOutputValue("SURFACE_MACH", totSurfaceMach);
+  SetHistoryOutputValue("SURFACE_STATIC_TEMPERATURE", totSurfaceTemperature);
+  SetHistoryOutputValue("SURFACE_STATIC_PRESSURE", totSurfacePressure);
+  SetHistoryOutputValue("AVG_DENSITY", totSurfaceDensity);
+  SetHistoryOutputValue("AVG_ENTHALPY", totSurfaceEnthalpy);
+  SetHistoryOutputValue("AVG_NORMALVEL", totSurfaceNormalVelocity);
+  SetHistoryOutputValue("SURFACE_UNIFORMITY", totSurfaceStreamVelocity2);
+  SetHistoryOutputValue("SURFACE_SECONDARY", totSurfaceTransvVelocity2);
+  SetHistoryOutputValue("SURFACE_MOM_DISTORTION", totMomentumDistortion);
+  SetHistoryOutputValue("SURFACE_SECOND_OVER_UNIFORM", totSecondOverUniformity);
+  SetHistoryOutputValue("SURFACE_TOTAL_TEMPERATURE", totSurfaceTotalTemperature);
+  SetHistoryOutputValue("SURFACE_TOTAL_PRESSURE", totSurfaceTotalPressure);
   if (species) {
     for (unsigned short iVar = 0; iVar < nSpecies; iVar++) {
-      SetHistoryOutputValue("SURFACE_SPECIES_" + config->GetSpecies_Label(iVar), Tot_Surface_Species[iVar]);
+      SetHistoryOutputValue("SURFACE_SPECIES_" + config->GetSpeciesLabel(iVar), totSurfaceSpecies[iVar]);
     }
 
-    SetAnalyzeSurfaceSpeciesVariance(solver, geometry, config, Surface_Species_Total, Surface_MassFlow_Abs_Total,
-                                      Surface_Area_Total);
+    SetAnalyzeSurfaceSpeciesVariance(solver, geometry, config, surfaceSpeciesTotal, surfaceMassFlowAbsTotal,
+                                      surfaceAreaTotal);
   }
 
-  if ((rank == MASTER_NODE) && !config->GetDiscrete_Adjoint() && output) {
+  if ((rank == MASTER_NODE) && !config->GetDiscreteAdjoint() && output) {
 
     cout.precision(6);
     cout.setf(ios::scientific, ios::floatfield);
     cout << endl << "Computing surface mean values." << endl << endl;
 
-    for (iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
-      cout << "Surface "<< config->GetMarker_Analyze_TagBound(iMarker_Analyze) << ":" << endl;
+    for (iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
+      cout << "Surface "<< config->GetMarkerAnalyzeTagBound(iMarkerAnalyze) << ":" << endl;
 
-      if (nDim == 3) { if (si_units) cout << setw(20) << "Area (m^2): "; else cout << setw(20) << "Area (ft^2): "; }
-      else { if (si_units) cout << setw(20) << "Area (m): "; else cout << setw(20) << "Area (ft): "; }
+      if (nDim == 3) { if (siUnits) cout << setw(20) << "Area (m^2): "; else cout << setw(20) << "Area (ft^2): "; }
+      else { if (siUnits) cout << setw(20) << "Area (m): "; else cout << setw(20) << "Area (ft): "; }
 
-      if (si_units)      cout << setw(15) << fabs(Surface_Area_Total[iMarker_Analyze]);
-      else if (us_units) cout << setw(15) << fabs(Surface_Area_Total[iMarker_Analyze])*12.0*12.0;
-
-      cout << endl;
-
-      su2double MassFlow = config->GetSurface_MassFlow(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "Mf (kg/s): " << setw(15) << MassFlow;
-      else if (us_units) cout << setw(20) << "Mf (lbs/s): " << setw(15) << MassFlow;
-
-      su2double NormalVelocity = config->GetSurface_NormalVelocity(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "Vn (m/s): " << setw(15) << NormalVelocity;
-      else if (us_units) cout << setw(20) << "Vn (ft/s): " << setw(15) << NormalVelocity;
+      if (siUnits)      cout << setw(15) << fabs(surfaceAreaTotal[iMarkerAnalyze]);
+      else if (usUnits) cout << setw(15) << fabs(surfaceAreaTotal[iMarkerAnalyze])*12.0*12.0;
 
       cout << endl;
 
-      su2double Uniformity = config->GetSurface_Uniformity(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "Uniformity (m/s): " << setw(15) << Uniformity;
-      else if (us_units) cout << setw(20) << "Uniformity (ft/s): " << setw(15) << Uniformity;
+      su2double massFlow = config->GetSurfaceMassFlow(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "Mf (kg/s): " << setw(15) << massFlow;
+      else if (usUnits) cout << setw(20) << "Mf (lbs/s): " << setw(15) << massFlow;
 
-      su2double SecondaryStrength = config->GetSurface_SecondaryStrength(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "Secondary (m/s): " << setw(15) << SecondaryStrength;
-      else if (us_units) cout << setw(20) << "Secondary (ft/s): " << setw(15) << SecondaryStrength;
-
-      cout << endl;
-
-      su2double MomentumDistortion = config->GetSurface_MomentumDistortion(iMarker_Analyze);
-      cout << setw(20) << "Mom. Distortion: " << setw(15) << MomentumDistortion;
-
-      su2double SecondOverUniform = config->GetSurface_SecondOverUniform(iMarker_Analyze);
-      cout << setw(20) << "Second/Uniform: " << setw(15) << SecondOverUniform;
+      su2double normalVelocity = config->GetSurfaceNormalVelocity(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "Vn (m/s): " << setw(15) << normalVelocity;
+      else if (usUnits) cout << setw(20) << "Vn (ft/s): " << setw(15) << normalVelocity;
 
       cout << endl;
 
-      su2double Pressure = config->GetSurface_Pressure(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "P (Pa): " << setw(15) << Pressure;
-      else if (us_units) cout << setw(20) << "P (psf): " << setw(15) << Pressure;
+      su2double uniformity = config->GetSurfaceUniformity(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "Uniformity (m/s): " << setw(15) << uniformity;
+      else if (usUnits) cout << setw(20) << "Uniformity (ft/s): " << setw(15) << uniformity;
 
-      su2double TotalPressure = config->GetSurface_TotalPressure(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "PT (Pa): " << setw(15) <<TotalPressure;
-      else if (us_units) cout << setw(20) << "PT (psf): " << setw(15) <<TotalPressure;
+      su2double secondaryStrength = config->GetSurfaceSecondaryStrength(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "Secondary (m/s): " << setw(15) << secondaryStrength;
+      else if (usUnits) cout << setw(20) << "Secondary (ft/s): " << setw(15) << secondaryStrength;
 
       cout << endl;
 
-      su2double Mach = config->GetSurface_Mach(iMarker_Analyze);
-      cout << setw(20) << "Mach: " << setw(15) << Mach;
+      su2double momentumDistortion = config->GetSurfaceMomentumDistortion(iMarkerAnalyze);
+      cout << setw(20) << "Mom. Distortion: " << setw(15) << momentumDistortion;
 
-      su2double Density = config->GetSurface_Density(iMarker_Analyze);
-      if (si_units)      cout << setw(20) << "Rho (kg/m^3): " << setw(15) << Density;
-      else if (us_units) cout << setw(20) << "Rho (lb/ft^3): " << setw(15) << Density*32.174;
+      su2double secondOverUniform = config->GetSurfaceSecondOverUniform(iMarkerAnalyze);
+      cout << setw(20) << "Second/Uniform: " << setw(15) << secondOverUniform;
+
+      cout << endl;
+
+      su2double pressure = config->GetSurfacePressure(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "P (Pa): " << setw(15) << pressure;
+      else if (usUnits) cout << setw(20) << "P (psf): " << setw(15) << pressure;
+
+      su2double totalPressure = config->GetSurfaceTotalPressure(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "PT (Pa): " << setw(15) <<totalPressure;
+      else if (usUnits) cout << setw(20) << "PT (psf): " << setw(15) <<totalPressure;
+
+      cout << endl;
+
+      su2double mach = config->GetSurfaceMach(iMarkerAnalyze);
+      cout << setw(20) << "Mach: " << setw(15) << mach;
+
+      su2double density = config->GetSurfaceDensity(iMarkerAnalyze);
+      if (siUnits)      cout << setw(20) << "Rho (kg/m^3): " << setw(15) << density;
+      else if (usUnits) cout << setw(20) << "Rho (lb/ft^3): " << setw(15) << density*32.174;
 
       cout << endl;
 
       if (compressible || energy) {
-        su2double Temperature = config->GetSurface_Temperature(iMarker_Analyze);
-        if (si_units)      cout << setw(20) << "T (K): " << setw(15) << Temperature;
-        else if (us_units) cout << setw(20) << "T (R): " << setw(15) << Temperature;
+        su2double temperature = config->GetSurfaceTemperature(iMarkerAnalyze);
+        if (siUnits)      cout << setw(20) << "T (K): " << setw(15) << temperature;
+        else if (usUnits) cout << setw(20) << "T (R): " << setw(15) << temperature;
 
-        su2double TotalTemperature = config->GetSurface_TotalTemperature(iMarker_Analyze);
-        if (si_units)      cout << setw(20) << "TT (K): " << setw(15) << TotalTemperature;
-        else if (us_units) cout << setw(20) << "TT (R): " << setw(15) << TotalTemperature;
+        su2double totalTemperature = config->GetSurfaceTotalTemperature(iMarkerAnalyze);
+        if (siUnits)      cout << setw(20) << "TT (K): " << setw(15) << totalTemperature;
+        else if (usUnits) cout << setw(20) << "TT (R): " << setw(15) << totalTemperature;
 
         cout << endl;
       }
@@ -634,117 +634,117 @@ void CFlowOutput::SetAnalyzeSurface(const CSolver* const*solver, const CGeometry
 }
 
 void CFlowOutput::SetAnalyzeSurfaceSpeciesVariance(const CSolver* const*solver, const CGeometry *geometry,
-                                                    CConfig *config, const su2activematrix& Surface_Species_Total,
-                                                    const vector<su2double>& Surface_MassFlow_Abs_Total,
-                                                    const vector<su2double>& Surface_Area_Total) {
+                                                    CConfig *config, const su2activematrix& surfaceSpeciesTotal,
+                                                    const vector<su2double>& surfaceMassFlowAbsTotal,
+                                                    const vector<su2double>& surfaceAreaTotal) {
 
-  const unsigned short nMarker      = config->GetnMarker_All();
-  const unsigned short Kind_Average = config->GetKind_Average();
+  const unsigned short nMarker      = config->GetnMarkerAll();
+  const unsigned short kindAverage = config->GetKindAverage();
 
-  const bool species        = config->GetKind_Species_Model() == SPECIES_MODEL::SPECIES_TRANSPORT;
+  const bool species        = config->GetKindSpeciesModel() == SpeciesModel::SPECIES_TRANSPORT;
   const auto nSpecies       = config->GetnSpecies();
 
   const bool axisymmetric               = config->GetAxisymmetric();
-  const unsigned short nMarker_Analyze  = config->GetnMarker_Analyze();
+  const unsigned short nMarkerAnalyze  = config->GetnMarkerAnalyze();
 
-  const auto flow_nodes = solver[FLOW_SOL]->GetNodes();
-  const CVariable* species_nodes = species ? solver[SPECIES_SOL]->GetNodes() : nullptr;
+  const auto flowNodes = solver[FLOW_SOL]->GetNodes();
+  const CVariable* speciesNodes = species ? solver[SPECIES_SOL]->GetNodes() : nullptr;
 
   /*--- Compute Variance of species on the analyze markers. This is done after the rest as the average species value is
    * necessary. The variance is computed for all species together and not for each species alone. ---*/
-  vector<su2double> Surface_SpeciesVariance(nMarker,0.0);
-  su2double Tot_Surface_SpeciesVariance = 0.0;
+  vector<su2double> surfaceSpeciesVariance(nMarker,0.0);
+  su2double totSurfaceSpeciesVariance = 0.0;
 
   /*--- sum += (Yj_i - mu_Yj)^2 * weight_i with i representing the node and j the species. ---*/
   for (unsigned short iMarker = 0; iMarker < nMarker; iMarker++) {
 
-    if (config->GetMarker_All_Analyze(iMarker) == YES) {
+    if (config->GetMarkerAllAnalyze(iMarker) == YES) {
 
       /*--- Find iMarkerAnalyze to iMarker. As SpeciesAvg is accessed via iMarkerAnalyze. ---*/
-      unsigned short iMarker_Analyze_Stored = std::numeric_limits<unsigned short>::max();
-      for (unsigned short iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++)
-        if (config->GetMarker_All_TagBound(iMarker) == config->GetMarker_Analyze_TagBound(iMarker_Analyze))
-          iMarker_Analyze_Stored = iMarker_Analyze;
+      unsigned short iMarkerAnalyzeStored = std::numeric_limits<unsigned short>::max();
+      for (unsigned short iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++)
+        if (config->GetMarkerAllTagBound(iMarker) == config->GetMarkerAnalyzeTagBound(iMarkerAnalyze))
+          iMarkerAnalyzeStored = iMarkerAnalyze;
 
       for (unsigned long iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
         const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
 
         if (geometry->nodes->GetDomain(iPoint)) {
 
-          const su2double AxiFactor = GetAxiFactor(axisymmetric, *geometry->nodes, iPoint, iMarker);
+          const su2double axiFactor = GetAxiFactor(axisymmetric, *geometry->nodes, iPoint, iMarker);
 
-          su2double Vector[3];
-          geometry->vertex[iMarker][iVertex]->GetNormal(Vector);
-          const su2double Density = flow_nodes->GetDensity(iPoint);
-          su2double Area = 0.0;
-          su2double MassFlow = 0.0;
+          su2double auxVector[3];
+          geometry->vertex[iMarker][iVertex]->GetNormal(auxVector);
+          const su2double density = flowNodes->GetDensity(iPoint);
+          su2double area = 0.0;
+          su2double massFlow = 0.0;
 
           for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            Area += (Vector[iDim] * AxiFactor) * (Vector[iDim] * AxiFactor);
-            MassFlow += Vector[iDim] * AxiFactor * Density * flow_nodes->GetVelocity(iPoint,iDim);
+            area += (auxVector[iDim] * axiFactor) * (auxVector[iDim] * axiFactor);
+            massFlow += auxVector[iDim] * axiFactor * density * flowNodes->GetVelocity(iPoint,iDim);
           }
-          Area= sqrt(Area);
+          area= sqrt(area);
 
-          su2double Weight;
-          if (Kind_Average == AVERAGE_MASSFLUX) Weight = abs(MassFlow);
-          else if (Kind_Average == AVERAGE_AREA) Weight = abs(Area);
-          else Weight = 1.0;
+          su2double weight;
+          if (kindAverage == AVERAGE_MASSFLUX) weight = abs(massFlow);
+          else if (kindAverage == AVERAGE_AREA) weight = abs(area);
+          else weight = 1.0;
 
           for (unsigned short iVar = 0; iVar < nSpecies; iVar++)
-            Surface_SpeciesVariance[iMarker] += pow(species_nodes->GetSolution(iPoint, iVar) - Surface_Species_Total(iMarker_Analyze_Stored, iVar), 2) * Weight;
+            surfaceSpeciesVariance[iMarker] += pow(speciesNodes->GetSolution(iPoint, iVar) - surfaceSpeciesTotal(iMarkerAnalyzeStored, iVar), 2) * weight;
         }
       }
     }
   }
 
   /*--- MPI Communication ---*/
-  vector<su2double> Surface_SpeciesVariance_Local(nMarker_Analyze,0.0);
-  vector<su2double> Surface_SpeciesVariance_Total(nMarker_Analyze,0.0);
+  vector<su2double> surfaceSpeciesVarianceLocal(nMarkerAnalyze,0.0);
+  vector<su2double> surfaceSpeciesVarianceTotal(nMarkerAnalyze,0.0);
 
   for (unsigned short iMarker = 0; iMarker < nMarker; iMarker++) {
 
-    if (config->GetMarker_All_Analyze(iMarker) == YES)  {
+    if (config->GetMarkerAllAnalyze(iMarker) == YES)  {
 
-      for (unsigned short iMarker_Analyze= 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
+      for (unsigned short iMarkerAnalyze= 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
 
         /*--- Add the Surface_MassFlow, and Surface_Area to the particular boundary ---*/
 
-        if (config->GetMarker_All_TagBound(iMarker) == config->GetMarker_Analyze_TagBound(iMarker_Analyze)) {
-          Surface_SpeciesVariance_Local[iMarker_Analyze] += Surface_SpeciesVariance[iMarker];
+        if (config->GetMarkerAllTagBound(iMarker) == config->GetMarkerAnalyzeTagBound(iMarkerAnalyze)) {
+          surfaceSpeciesVarianceLocal[iMarkerAnalyze] += surfaceSpeciesVariance[iMarker];
         }
       }
     }
   }
 
-  auto Allreduce = [](const vector<su2double>& src, vector<su2double>& dst) {
+  auto allreduce = [](const vector<su2double>& src, vector<su2double>& dst) {
     SU2_MPI::Allreduce(src.data(), dst.data(), src.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
   };
-  Allreduce(Surface_SpeciesVariance_Local, Surface_SpeciesVariance_Total);
+  allreduce(surfaceSpeciesVarianceLocal, surfaceSpeciesVarianceTotal);
 
   /*--- Divide quantity by weight. ---*/
-  for (unsigned short iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
+  for (unsigned short iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
 
-    su2double Weight;
-    if (Kind_Average == AVERAGE_MASSFLUX) Weight = Surface_MassFlow_Abs_Total[iMarker_Analyze];
-    else if (Kind_Average == AVERAGE_AREA) Weight = abs(Surface_Area_Total[iMarker_Analyze]);
-    else Weight = 1.0;
+    su2double weight;
+    if (kindAverage == AVERAGE_MASSFLUX) weight = surfaceMassFlowAbsTotal[iMarkerAnalyze];
+    else if (kindAverage == AVERAGE_AREA) weight = abs(surfaceAreaTotal[iMarkerAnalyze]);
+    else weight = 1.0;
 
-    if (Weight != 0.0) {
-      Surface_SpeciesVariance_Total[iMarker_Analyze] /= Weight;
+    if (weight != 0.0) {
+      surfaceSpeciesVarianceTotal[iMarkerAnalyze] /= weight;
     }
     else {
-      Surface_SpeciesVariance[iMarker_Analyze] = 0.0;
+      surfaceSpeciesVariance[iMarkerAnalyze] = 0.0;
     }
   }
 
   /*--- Set values on markers ---*/
-  for (unsigned short iMarker_Analyze = 0; iMarker_Analyze < nMarker_Analyze; iMarker_Analyze++) {
-    su2double SpeciesVariance = Surface_SpeciesVariance_Total[iMarker_Analyze];
-    SetHistoryOutputPerSurfaceValue("SURFACE_SPECIES_VARIANCE", SpeciesVariance, iMarker_Analyze);
-    config->SetSurface_Species_Variance(iMarker_Analyze, SpeciesVariance);
-    Tot_Surface_SpeciesVariance += SpeciesVariance;
+  for (unsigned short iMarkerAnalyze = 0; iMarkerAnalyze < nMarkerAnalyze; iMarkerAnalyze++) {
+    su2double speciesVariance = surfaceSpeciesVarianceTotal[iMarkerAnalyze];
+    SetHistoryOutputPerSurfaceValue("SURFACE_SPECIES_VARIANCE", speciesVariance, iMarkerAnalyze);
+    config->SetSurfaceSpeciesVariance(iMarkerAnalyze, speciesVariance);
+    totSurfaceSpeciesVariance += speciesVariance;
   }
-  SetHistoryOutputValue("SURFACE_SPECIES_VARIANCE", Tot_Surface_SpeciesVariance);
+  SetHistoryOutputValue("SURFACE_SPECIES_VARIANCE", totSurfaceSpeciesVariance);
 }
 
 void CFlowOutput::ConvertVariableSymbolsToIndices(const CPrimitiveIndices<unsigned long>& idx, const bool allowSkip,
@@ -757,22 +757,22 @@ void CFlowOutput::ConvertVariableSymbolsToIndices(const CPrimitiveIndices<unsign
   }
   knownVariables << "TURB[0,1,...]\nRAD[0,1,...]\nSPECIES[0,1,...]\nSCALAR[0,1,...]\n";
 
-  auto IndexOfVariable = [](const map<std::string, unsigned long>& nameToIndex, const std::string& var) {
+  auto indexOfVariable = [](const map<std::string, unsigned long>& nameToIndex, const std::string& var) {
     /*--- Primitives of the flow solver. ---*/
     const auto flowOffset = FLOW_SOL * CustomOutput::MAX_VARS_PER_SOLVER;
     const auto it = nameToIndex.find(var);
     if (it != nameToIndex.end()) return flowOffset + it->second;
 
     /*--- Index-based (no name) access to variables of other solvers. ---*/
-    auto GetIndex = [](const std::string& s, int nameLen) {
+    auto getIndex = [](const std::string& s, int nameLen) {
       /*--- Extract an int from "name[int]", nameLen is the length of "name". ---*/
       return std::stoi(std::string(s.begin() + nameLen + 1, s.end() - 1));
     };
 
-    if (var.rfind("SPECIES", 0) == 0) return SPECIES_SOL * CustomOutput::MAX_VARS_PER_SOLVER + GetIndex(var, 7);
-    if (var.rfind("SCALAR", 0) == 0) return SPECIES_SOL * CustomOutput::MAX_VARS_PER_SOLVER + GetIndex(var, 6);
-    if (var.rfind("TURB", 0) == 0) return TURB_SOL * CustomOutput::MAX_VARS_PER_SOLVER + GetIndex(var, 4);
-    if (var.rfind("RAD", 0) == 0) return RAD_SOL * CustomOutput::MAX_VARS_PER_SOLVER + GetIndex(var, 3);
+    if (var.rfind("SPECIES", 0) == 0) return SPECIES_SOL * CustomOutput::MAX_VARS_PER_SOLVER + getIndex(var, 7);
+    if (var.rfind("SCALAR", 0) == 0) return SPECIES_SOL * CustomOutput::MAX_VARS_PER_SOLVER + getIndex(var, 6);
+    if (var.rfind("TURB", 0) == 0) return TURB_SOL * CustomOutput::MAX_VARS_PER_SOLVER + getIndex(var, 4);
+    if (var.rfind("RAD", 0) == 0) return RAD_SOL * CustomOutput::MAX_VARS_PER_SOLVER + getIndex(var, 3);
     return CustomOutput::NOT_A_VARIABLE;
   };
 
@@ -781,7 +781,7 @@ void CFlowOutput::ConvertVariableSymbolsToIndices(const CPrimitiveIndices<unsign
   output.varIndices.reserve(output.varSymbols.size());
 
   for (const auto& var : output.varSymbols) {
-    output.varIndices.push_back(IndexOfVariable(nameToIndex, var));
+    output.varIndices.push_back(indexOfVariable(nameToIndex, var));
 
     if (output.type == OperationType::FUNCTION && output.varIndices.back() != CustomOutput::NOT_A_VARIABLE) {
       SU2_MPI::Error("Custom outputs of type 'Function' cannot reference solver variables.", CURRENT_FUNCTION);
@@ -816,13 +816,13 @@ void CFlowOutput::ConvertVariableSymbolsToIndices(const CPrimitiveIndices<unsign
 
 void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry *geometry, const CConfig *config) {
 
-  const bool adjoint = config->GetDiscrete_Adjoint();
+  const bool adjoint = config->GetDiscreteAdjoint();
   const bool axisymmetric = config->GetAxisymmetric();
   const auto* flowNodes = su2staticcast_p<const CFlowVariable*>(solver[FLOW_SOL]->GetNodes());
 
   /*--- Prepares the functor that maps symbol indices to values at a given point
    * (see ConvertVariableSymbolsToIndices). ---*/
-  auto MakeFunctor = [&](const auto& output, unsigned long iPoint) {
+  auto makeFunctor = [&](const auto& output, unsigned long iPoint) {
     return [&, iPoint](unsigned long i) {
       if (i < CustomOutput::NOT_A_VARIABLE) {
         const auto solIdx = i / CustomOutput::MAX_VARS_PER_SOLVER;
@@ -849,12 +849,12 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
         the overhead of building the ADT may not be worth it compared to linear search.
         Note: If this threshold is increased, the regression test (probe_performance_11)
         must be updated to ensure the ADT path is still tested. ---*/
-  const unsigned long ADT_THRESHOLD = 10;
-  const bool useADT = (nProbes > ADT_THRESHOLD);
+  const unsigned long adtThreshold = 10;
+  const bool useADT = (nProbes > adtThreshold);
 
   /*--- Build ADT for probe nearest neighbor search if heuristic suggests it. ---*/
   std::unique_ptr<CADTPointsOnlyClass> probeADT;
-  auto BuildADT = [&]() {
+  auto buildADT = [&]() {
     const unsigned long nPointDomain = geometry->GetnPointDomain();
     vector<su2double> coords(nDim * nPointDomain);
     vector<unsigned long> pointIDs(nPointDomain);
@@ -877,7 +877,7 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
       const bool allowSkip = adjoint && (output.type == OperationType::FUNCTION);
 
       /*--- Setup indices for the symbols in the expression. ---*/
-      const auto primIdx = CPrimitiveIndices<unsigned long>(config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE,
+      const auto primIdx = CPrimitiveIndices<unsigned long>(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE,
           config->GetNEMOProblem(), nDim, config->GetnSpecies());
       ConvertVariableSymbolsToIndices(primIdx, allowSkip, output);
       if (output.skip) continue;
@@ -887,8 +887,8 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
       if (output.type != OperationType::PROBE) {
         output.markerIndices.clear();
         for (const auto& marker : output.markers) {
-          for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); ++iMarker) {
-            if (config->GetMarker_All_TagBound(iMarker) == marker) {
+          for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); ++iMarker) {
+            if (config->GetMarkerAllTagBound(iMarker) == marker) {
               output.markerIndices.push_back(iMarker);
               continue;
             }
@@ -905,9 +905,9 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
         unsigned long minPoint = 0;
         int rankID = -1;
         int rank;
-        SU2_MPI::Comm_rank(SU2_MPI::GetComm(), &rank);
+        SU2_MPI::CommRank(SU2_MPI::GetComm(), &rank);
 
-        if (useADT && !probeADT) BuildADT();
+        if (useADT && !probeADT) buildADT();
 
         if (useADT && probeADT && !probeADT->IsEmpty()) {
           /*--- Use ADT to find the nearest node efficiently (O(log n) instead of O(n)). ---*/
@@ -939,11 +939,11 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
     }
 
     if (output.type == OperationType::FUNCTION) {
-      auto Functor = [&](unsigned long i) {
+      auto functor = [&](unsigned long i) {
         /*--- Functions only reference other history outputs. ---*/
         return *output.otherOutputs[i - CustomOutput::NOT_A_VARIABLE];
       };
-      SetHistoryOutputValue(output.name, output.Eval(Functor));
+      SetHistoryOutputValue(output.name, output.Eval(functor));
       continue;
     }
 
@@ -957,7 +957,7 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
     std::array<su2double, 2> integral = {0.0, 0.0};
 
     SU2_OMP_PARALLEL {
-      std::array<su2double, 2> local_integral = {0.0, 0.0};
+      std::array<su2double, 2> localIntegral = {0.0, 0.0};
 
       for (const auto iMarker : output.markerIndices) {
 
@@ -976,13 +976,13 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
             weight = GeometryToolbox::Norm(nDim, normal);
           }
           weight *= GetAxiFactor(axisymmetric, *geometry->nodes, iPoint, iMarker);
-          local_integral[1] += weight;
-          local_integral[0] += weight * output.Eval(MakeFunctor(output, iPoint));
+          localIntegral[1] += weight;
+          localIntegral[0] += weight * output.Eval(makeFunctor(output, iPoint));
         }
         END_SU2_OMP_FOR
       }
-      atomicAdd(local_integral[0], integral[0]);
-      atomicAdd(local_integral[1], integral[1]);
+      AtomicAdd(localIntegral[0], integral[0]);
+      AtomicAdd(localIntegral[1], integral[1]);
     }
     END_SU2_OMP_PARALLEL
 
@@ -1003,7 +1003,7 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
       if (output.skip || output.type != OperationType::PROBE) continue;
       su2double value = std::numeric_limits<su2double>::max();
       if (output.iPoint != CustomOutput::PROBE_NOT_OWNED) {
-        value = output.Eval(MakeFunctor(output, output.iPoint));
+        value = output.Eval(makeFunctor(output, output.iPoint));
       }
       probeValues.push_back(value);
     }
@@ -1024,13 +1024,13 @@ void CFlowOutput::SetCustomOutputs(const CSolver* const* solver, const CGeometry
 
 // The "AddHistoryOutput(" must not be split over multiple lines to ensure proper python parsing
 // clang-format off
-void CFlowOutput::AddHistoryOutputFields_ScalarRMS_RES(const CConfig* config) {
+void CFlowOutput::AddHistoryOutputFieldsScalarRMSRES(const CConfig* config) {
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-    case TURB_FAMILY::SA:
+  switch (TurbModelFamily(config->GetKindTurbModel())) {
+    case TurbFamily::SA:
       /// DESCRIPTION: Root-mean square residual of nu tilde (SA model).
       AddHistoryOutput("RMS_NU_TILDE", "rms[nu]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of nu tilde (SA model).", HistoryFieldType::RESIDUAL);
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
         /// DESCRIPTION: Root-mean square residual of stochastic vector x-component (Stochastic Backscatter Model).
         AddHistoryOutput("RMS_STOCH_VAR-X", "rms[stoch_x]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of stochastic vector x-component (Stochastic Backscatter Model).", HistoryFieldType::RESIDUAL);
         /// DESCRIPTION: Root-mean square residual of stochastic vector y-component (Stochastic Backscatter Model).
@@ -1040,62 +1040,62 @@ void CFlowOutput::AddHistoryOutputFields_ScalarRMS_RES(const CConfig* config) {
       }
       break;
 
-    case TURB_FAMILY::KW:
+    case TurbFamily::KW:
       /// DESCRIPTION: Root-mean square residual of kinetic energy (SST model).
       AddHistoryOutput("RMS_TKE", "rms[k]",  ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of kinetic energy (SST model).", HistoryFieldType::RESIDUAL);
       /// DESCRIPTION: Root-mean square residual of the dissipation (SST model).
       AddHistoryOutput("RMS_DISSIPATION", "rms[w]",  ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of dissipation (SST model).", HistoryFieldType::RESIDUAL);
       break;
 
-    case TURB_FAMILY::NONE: break;
+    case TurbFamily::NONE: break;
   }
-  switch (config->GetKind_Trans_Model()) {
+  switch (config->GetKindTransModel()) {
 
-    case TURB_TRANS_MODEL::LM:
+    case TurbTransModel::LM:
       /// DESCRIPTION: Root-mean square residual of the intermittency (LM model).
       AddHistoryOutput("RMS_INTERMITTENCY", "rms[LM_1]",  ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of intermittency (LM model).", HistoryFieldType::RESIDUAL);
       /// DESCRIPTION: Root-mean square residual of the momentum thickness Reynolds number (LM model).
       AddHistoryOutput("RMS_RE_THETA_T", "rms[LM_2]",  ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of momentum thickness Reynolds number (LM model).", HistoryFieldType::RESIDUAL);
       break;
 
-    case TURB_TRANS_MODEL::NONE: break;
+    case TurbTransModel::NONE: break;
   }
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT: {
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT: {
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-        AddHistoryOutput("RMS_SPECIES_" + config->GetSpecies_Label(iVar), "rms[rho*Y_" + config->GetSpecies_Label(iVar)+"]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of transported species.", HistoryFieldType::RESIDUAL);       
+        AddHistoryOutput("RMS_SPECIES_" + config->GetSpeciesLabel(iVar), "rms[rho*Y_" + config->GetSpeciesLabel(iVar)+"]", ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean square residual of transported species.", HistoryFieldType::RESIDUAL);       
       }
       break;
     }
-    case SPECIES_MODEL::FLAMELET: {
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
       /*--- Controlling variable transport. ---*/
-      for (auto iCV = 0u; iCV < flamelet_config_options.n_control_vars; iCV++){
-        const auto& CV_name = flamelet_config_options.controlling_variable_names[iCV];
-        AddHistoryOutput("RMS_"+CV_name, "rms["+CV_name+"]",ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean squared residual of " + CV_name + " controlling variable equation.", HistoryFieldType::RESIDUAL);
+      for (auto iCV = 0u; iCV < flameletConfigOptions.nControlVars; iCV++){
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        AddHistoryOutput("RMS_"+cvName, "rms["+cvName+"]",ScreenOutputFormat::FIXED, "RMS_RES", "Root-mean squared residual of " + cvName + " controlling variable equation.", HistoryFieldType::RESIDUAL);
       }
-      if (flamelet_config_options.thickenedflame_correction)
+      if (flameletConfigOptions.thickenedflameCorrection)
         AddHistoryOutput("THICKNESS","flamethickness",ScreenOutputFormat::FIXED, "FLAME_THICKNESS", "Flame thickness used for thickened flame correction model.", HistoryFieldType::COEFFICIENT);
 
       /*--- auxiliary species transport ---*/
-      for (auto i_scalar = 0u; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++){
-        const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-        AddHistoryOutput("RMS_"+scalar_name, "rms["+scalar_name+"]", ScreenOutputFormat::FIXED  , "RMS_RES", "Root-mean squared residual of the "+scalar_name+" mass fraction equation." , HistoryFieldType::RESIDUAL);
+      for (auto iScalar = 0u; iScalar < flameletConfigOptions.nUserScalars; iScalar++){
+        const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+        AddHistoryOutput("RMS_"+scalarName, "rms["+scalarName+"]", ScreenOutputFormat::FIXED  , "RMS_RES", "Root-mean squared residual of the "+scalarName+" mass fraction equation." , HistoryFieldType::RESIDUAL);
       }
       break;
     }
-    case SPECIES_MODEL::NONE: break;
+    case SpeciesModel::NONE: break;
   }
 }
 
-void CFlowOutput::AddHistoryOutputFields_ScalarMAX_RES(const CConfig* config) {
+void CFlowOutput::AddHistoryOutputFieldsScalarMAXRES(const CConfig* config) {
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-    case TURB_FAMILY::SA:
+  switch (TurbModelFamily(config->GetKindTurbModel())) {
+    case TurbFamily::SA:
       /// DESCRIPTION: Maximum residual of nu tilde (SA model).
       AddHistoryOutput("MAX_NU_TILDE", "max[nu]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of nu tilde (SA model).", HistoryFieldType::RESIDUAL);
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
         /// DESCRIPTION: Maximum residual of stochastic vector x-component (Stochastic Backscatter Model).
         AddHistoryOutput("MAX_STOCH_VAR-X", "max[stoch_x]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of stochastic vector x-component (Stochastic Backscatter Model).", HistoryFieldType::RESIDUAL);
         /// DESCRIPTION: Maximum residual of stochastic vector y-component (Stochastic Backscatter Model).
@@ -1105,64 +1105,64 @@ void CFlowOutput::AddHistoryOutputFields_ScalarMAX_RES(const CConfig* config) {
       }
       break;
 
-    case TURB_FAMILY::KW:
+    case TurbFamily::KW:
       /// DESCRIPTION: Maximum residual of kinetic energy (SST model).
       AddHistoryOutput("MAX_TKE", "max[k]",  ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of kinetic energy (SST model).", HistoryFieldType::RESIDUAL);
       /// DESCRIPTION: Maximum residual of the dissipation (SST model).
       AddHistoryOutput("MAX_DISSIPATION", "max[w]",  ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of dissipation (SST model).", HistoryFieldType::RESIDUAL);
       break;
 
-    case TURB_FAMILY::NONE:
+    case TurbFamily::NONE:
       break;
   }
 
-  switch (config->GetKind_Trans_Model()) {
+  switch (config->GetKindTransModel()) {
 
-    case TURB_TRANS_MODEL::LM:
+    case TurbTransModel::LM:
       /// DESCRIPTION: Maximum residual of the intermittency (LM model).
       AddHistoryOutput("MAX_INTERMITTENCY", "max[LM_1]",  ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the intermittency (LM model).", HistoryFieldType::RESIDUAL);
       /// DESCRIPTION: Maximum residual of the momentum thickness Reynolds number (LM model).
       AddHistoryOutput("MAX_RE_THETA_T", "max[LM_2]",  ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the momentum thickness Reynolds number (LM model).", HistoryFieldType::RESIDUAL);
       break;
 
-    case TURB_TRANS_MODEL::NONE:
+    case TurbTransModel::NONE:
       break;
   }
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT: {
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT: {
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-        AddHistoryOutput("MAX_SPECIES_" + config->GetSpecies_Label(iVar), "max[rho*Y_" + config->GetSpecies_Label(iVar)+"]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of transported species.", HistoryFieldType::RESIDUAL);
+        AddHistoryOutput("MAX_SPECIES_" + config->GetSpeciesLabel(iVar), "max[rho*Y_" + config->GetSpeciesLabel(iVar)+"]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of transported species.", HistoryFieldType::RESIDUAL);
       }
       break;
     }
-    case SPECIES_MODEL::FLAMELET: {
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
       /*--- Controlling variable transport. ---*/
-      for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++){
-        const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-        AddHistoryOutput("MAX_" + cv_name, "max[" + cv_name + "]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the " + cv_name + " equation.", HistoryFieldType::RESIDUAL);
+      for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++){
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        AddHistoryOutput("MAX_" + cvName, "max[" + cvName + "]", ScreenOutputFormat::FIXED, "MAX_RES", "Maximum residual of the " + cvName + " equation.", HistoryFieldType::RESIDUAL);
       }
 
       /*--- auxiliary species transport ---*/
-      for (auto i_scalar = 0u; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++){
-        const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-        AddHistoryOutput("MAX_" + scalar_name, "max[" + scalar_name + "]", ScreenOutputFormat::FIXED  , "MAX_RES", "Maximum residual of the " + scalar_name + " mass fraction equation." , HistoryFieldType::RESIDUAL);
+      for (auto iScalar = 0u; iScalar < flameletConfigOptions.nUserScalars; iScalar++){
+        const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+        AddHistoryOutput("MAX_" + scalarName, "max[" + scalarName + "]", ScreenOutputFormat::FIXED  , "MAX_RES", "Maximum residual of the " + scalarName + " mass fraction equation." , HistoryFieldType::RESIDUAL);
       }
       break;
     }
-    case SPECIES_MODEL::NONE: break;
+    case SpeciesModel::NONE: break;
   }
 }
 
-void CFlowOutput::AddHistoryOutputFields_ScalarBGS_RES(const CConfig* config) {
+void CFlowOutput::AddHistoryOutputFieldsScalarBGSRES(const CConfig* config) {
   if (!multiZone) return;
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-    case TURB_FAMILY::SA:
+  switch (TurbModelFamily(config->GetKindTurbModel())) {
+    case TurbFamily::SA:
       /// DESCRIPTION: Maximum residual of nu tilde (SA model).
       AddHistoryOutput("BGS_NU_TILDE", "bgs[nu]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of nu tilde (SA model).", HistoryFieldType::RESIDUAL);
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
         /// DESCRIPTION: Maximum residual of stochastic vector x-component (Stochastic Backscatter Model).
         AddHistoryOutput("BGS_STOCH_VAR-X", "bgs[stoch_x]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of stochastic vector x-component (Stochastic Backscatter Model).", HistoryFieldType::RESIDUAL);
         /// DESCRIPTION: Maximum residual of stochastic vector y-component (Stochastic Backscatter Model).
@@ -1172,147 +1172,147 @@ void CFlowOutput::AddHistoryOutputFields_ScalarBGS_RES(const CConfig* config) {
       }
       break;
 
-    case TURB_FAMILY::KW:
+    case TurbFamily::KW:
       /// DESCRIPTION: Maximum residual of kinetic energy (SST model).
       AddHistoryOutput("BGS_TKE", "bgs[k]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of kinetic energy (SST model).", HistoryFieldType::RESIDUAL);
       /// DESCRIPTION: Maximum residual of the dissipation (SST model).
       AddHistoryOutput("BGS_DISSIPATION", "bgs[w]",  ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of dissipation (SST model).", HistoryFieldType::RESIDUAL);
       break;
 
-    case TURB_FAMILY::NONE: break;
+    case TurbFamily::NONE: break;
   }
 
-  switch (config->GetKind_Trans_Model()) {
-    case TURB_TRANS_MODEL::LM:
+  switch (config->GetKindTransModel()) {
+    case TurbTransModel::LM:
       /// DESCRIPTION: Maximum residual of the intermittency (LM model).
       AddHistoryOutput("BGS_INTERMITTENCY", "bgs[LM_1]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the intermittency (LM model).", HistoryFieldType::RESIDUAL);
       /// DESCRIPTION: Maximum residual of the momentum thickness Reynolds number (LM model).
       AddHistoryOutput("BGS_RE_THETA_T", "bgs[LM_2]",  ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the momentum thickness Reynolds number (LM model).", HistoryFieldType::RESIDUAL);
       break;
 
-    case TURB_TRANS_MODEL::NONE: break;
+    case TurbTransModel::NONE: break;
   }
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT: {
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT: {
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-        AddHistoryOutput("BGS_SPECIES_" + config->GetSpecies_Label(iVar), "bgs[rho*Y_" + config->GetSpecies_Label(iVar)+"]", ScreenOutputFormat::FIXED, "BGS_RES", "Maximum residual of transported species.", HistoryFieldType::RESIDUAL);
+        AddHistoryOutput("BGS_SPECIES_" + config->GetSpeciesLabel(iVar), "bgs[rho*Y_" + config->GetSpeciesLabel(iVar)+"]", ScreenOutputFormat::FIXED, "BGS_RES", "Maximum residual of transported species.", HistoryFieldType::RESIDUAL);
       }
       break;
     }
-    case SPECIES_MODEL::FLAMELET: {
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
       /*--- Controlling variable transport. ---*/
-      for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++){
-        const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-        AddHistoryOutput("BGS_" + cv_name, "bgs[" + cv_name + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the " + cv_name + " controlling variable equation.", HistoryFieldType::RESIDUAL);
+      for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++){
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        AddHistoryOutput("BGS_" + cvName, "bgs[" + cvName + "]", ScreenOutputFormat::FIXED, "BGS_RES", "BGS residual of the " + cvName + " controlling variable equation.", HistoryFieldType::RESIDUAL);
       }
 
       /*--- auxiliary species transport ---*/
-      for (auto i_scalar = 0u; i_scalar < flamelet_config_options.n_user_scalars; i_scalar++){
-        const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-        AddHistoryOutput("BGS_"+scalar_name, "bgs["+scalar_name+"]", ScreenOutputFormat::FIXED  , "BGS_RES", "BGS residual of the "+scalar_name+" mass fraction equation." , HistoryFieldType::RESIDUAL);
+      for (auto iScalar = 0u; iScalar < flameletConfigOptions.nUserScalars; iScalar++){
+        const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+        AddHistoryOutput("BGS_"+scalarName, "bgs["+scalarName+"]", ScreenOutputFormat::FIXED  , "BGS_RES", "BGS residual of the "+scalarName+" mass fraction equation." , HistoryFieldType::RESIDUAL);
       }
       break;
     }
-    case SPECIES_MODEL::NONE: break;
+    case SpeciesModel::NONE: break;
   }
 }
 
 void CFlowOutput::AddHistoryOutputFieldsScalarLinsol(const CConfig* config) {
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) {
+  if (config->GetKindTurbModel() != TurbModel::NONE) {
     AddHistoryOutput("LINSOL_ITER_TURB", "LinSolIterTurb", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for turbulence solver.");
     AddHistoryOutput("LINSOL_RESIDUAL_TURB", "LinSolResTurb", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for turbulence solver.");
   }
 
-  if (config->GetKind_Trans_Model() != TURB_TRANS_MODEL::NONE) {
+  if (config->GetKindTransModel() != TurbTransModel::NONE) {
     AddHistoryOutput("LINSOL_ITER_TRANS", "LinSolIterTrans", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for transition solver.");
     AddHistoryOutput("LINSOL_RESIDUAL_TRANS", "LinSolResTrans", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for transition solver.");
   }
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT: {
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT: {
       AddHistoryOutput("LINSOL_ITER_SPECIES", "LinSolIterSpecies", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for species solver.");
       AddHistoryOutput("LINSOL_RESIDUAL_SPECIES", "LinSolResSpecies", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for species solver.");
       break;
     }
-    case SPECIES_MODEL::FLAMELET: {
+    case SpeciesModel::FLAMELET: {
       AddHistoryOutput("LINSOL_ITER_FLAMELET", "LinSolIterSpecies", ScreenOutputFormat::INTEGER, "LINSOL", "Number of iterations of the linear solver for flamelet solver.");
       AddHistoryOutput("LINSOL_RESIDUAL_FLAMELET", "LinSolResSpecies", ScreenOutputFormat::FIXED, "LINSOL", "Residual of the linear solver for flamelet solver.");
       break;
     }
-    case SPECIES_MODEL::NONE: break;
+    case SpeciesModel::NONE: break;
   }
 }
 // clang-format on
 
 void CFlowOutput::LoadHistoryDataScalar(const CConfig* config, const CSolver* const* solver) {
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-    case TURB_FAMILY::SA:
-      SetHistoryOutputValue("RMS_NU_TILDE", log10(solver[TURB_SOL]->GetRes_RMS(0)));
-      SetHistoryOutputValue("MAX_NU_TILDE", log10(solver[TURB_SOL]->GetRes_Max(0)));
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
-        SetHistoryOutputValue("RMS_STOCH_VAR-X", log10(solver[TURB_SOL]->GetRes_RMS(1)));
-        SetHistoryOutputValue("RMS_STOCH_VAR-Y", log10(solver[TURB_SOL]->GetRes_RMS(2)));
-        SetHistoryOutputValue("RMS_STOCH_VAR-Z", log10(solver[TURB_SOL]->GetRes_RMS(3)));
-        SetHistoryOutputValue("MAX_STOCH_VAR-X", log10(solver[TURB_SOL]->GetRes_Max(1)));
-        SetHistoryOutputValue("MAX_STOCH_VAR-Y", log10(solver[TURB_SOL]->GetRes_Max(2)));
-        SetHistoryOutputValue("MAX_STOCH_VAR-Z", log10(solver[TURB_SOL]->GetRes_Max(3)));
+  switch (TurbModelFamily(config->GetKindTurbModel())) {
+    case TurbFamily::SA:
+      SetHistoryOutputValue("RMS_NU_TILDE", log10(solver[TURB_SOL]->GetResRMS(0)));
+      SetHistoryOutputValue("MAX_NU_TILDE", log10(solver[TURB_SOL]->GetResMax(0)));
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
+        SetHistoryOutputValue("RMS_STOCH_VAR-X", log10(solver[TURB_SOL]->GetResRMS(1)));
+        SetHistoryOutputValue("RMS_STOCH_VAR-Y", log10(solver[TURB_SOL]->GetResRMS(2)));
+        SetHistoryOutputValue("RMS_STOCH_VAR-Z", log10(solver[TURB_SOL]->GetResRMS(3)));
+        SetHistoryOutputValue("MAX_STOCH_VAR-X", log10(solver[TURB_SOL]->GetResMax(1)));
+        SetHistoryOutputValue("MAX_STOCH_VAR-Y", log10(solver[TURB_SOL]->GetResMax(2)));
+        SetHistoryOutputValue("MAX_STOCH_VAR-Z", log10(solver[TURB_SOL]->GetResMax(3)));
       }
       if (multiZone) {
-        SetHistoryOutputValue("BGS_NU_TILDE", log10(solver[TURB_SOL]->GetRes_BGS(0)));
-        if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
-          SetHistoryOutputValue("BGS_STOCH_VAR-X", log10(solver[TURB_SOL]->GetRes_BGS(1)));
-          SetHistoryOutputValue("BGS_STOCH_VAR-Y", log10(solver[TURB_SOL]->GetRes_BGS(2)));
-          SetHistoryOutputValue("BGS_STOCH_VAR-Z", log10(solver[TURB_SOL]->GetRes_BGS(3)));
+        SetHistoryOutputValue("BGS_NU_TILDE", log10(solver[TURB_SOL]->GetResBGS(0)));
+        if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
+          SetHistoryOutputValue("BGS_STOCH_VAR-X", log10(solver[TURB_SOL]->GetResBGS(1)));
+          SetHistoryOutputValue("BGS_STOCH_VAR-Y", log10(solver[TURB_SOL]->GetResBGS(2)));
+          SetHistoryOutputValue("BGS_STOCH_VAR-Z", log10(solver[TURB_SOL]->GetResBGS(3)));
         }
       }
       break;
 
-    case TURB_FAMILY::KW:
-      SetHistoryOutputValue("RMS_TKE", log10(solver[TURB_SOL]->GetRes_RMS(0)));
-      SetHistoryOutputValue("RMS_DISSIPATION",log10(solver[TURB_SOL]->GetRes_RMS(1)));
-      SetHistoryOutputValue("MAX_TKE", log10(solver[TURB_SOL]->GetRes_Max(0)));
-      SetHistoryOutputValue("MAX_DISSIPATION", log10(solver[TURB_SOL]->GetRes_Max(1)));
+    case TurbFamily::KW:
+      SetHistoryOutputValue("RMS_TKE", log10(solver[TURB_SOL]->GetResRMS(0)));
+      SetHistoryOutputValue("RMS_DISSIPATION",log10(solver[TURB_SOL]->GetResRMS(1)));
+      SetHistoryOutputValue("MAX_TKE", log10(solver[TURB_SOL]->GetResMax(0)));
+      SetHistoryOutputValue("MAX_DISSIPATION", log10(solver[TURB_SOL]->GetResMax(1)));
       if (multiZone) {
-        SetHistoryOutputValue("BGS_TKE", log10(solver[TURB_SOL]->GetRes_BGS(0)));
-        SetHistoryOutputValue("BGS_DISSIPATION", log10(solver[TURB_SOL]->GetRes_BGS(1)));
+        SetHistoryOutputValue("BGS_TKE", log10(solver[TURB_SOL]->GetResBGS(0)));
+        SetHistoryOutputValue("BGS_DISSIPATION", log10(solver[TURB_SOL]->GetResBGS(1)));
       }
       break;
 
-    case TURB_FAMILY::NONE: break;
+    case TurbFamily::NONE: break;
   }
 
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) {
+  if (config->GetKindTurbModel() != TurbModel::NONE) {
     SetHistoryOutputValue("LINSOL_ITER_TURB", solver[TURB_SOL]->GetIterLinSolver());
     SetHistoryOutputValue("LINSOL_RESIDUAL_TURB", log10(solver[TURB_SOL]->GetResLinSolver()));
   }
 
-  switch (config->GetKind_Trans_Model()) {
-    case TURB_TRANS_MODEL::LM:
-      SetHistoryOutputValue("RMS_INTERMITTENCY", log10(solver[TRANS_SOL]->GetRes_RMS(0)));
-      SetHistoryOutputValue("RMS_RE_THETA_T",log10(solver[TRANS_SOL]->GetRes_RMS(1)));
-      SetHistoryOutputValue("MAX_INTERMITTENCY", log10(solver[TRANS_SOL]->GetRes_Max(0)));
-      SetHistoryOutputValue("MAX_RE_THETA_T", log10(solver[TRANS_SOL]->GetRes_Max(1)));
+  switch (config->GetKindTransModel()) {
+    case TurbTransModel::LM:
+      SetHistoryOutputValue("RMS_INTERMITTENCY", log10(solver[TRANS_SOL]->GetResRMS(0)));
+      SetHistoryOutputValue("RMS_RE_THETA_T",log10(solver[TRANS_SOL]->GetResRMS(1)));
+      SetHistoryOutputValue("MAX_INTERMITTENCY", log10(solver[TRANS_SOL]->GetResMax(0)));
+      SetHistoryOutputValue("MAX_RE_THETA_T", log10(solver[TRANS_SOL]->GetResMax(1)));
       if (multiZone) {
-        SetHistoryOutputValue("BGS_INTERMITTENCY", log10(solver[TRANS_SOL]->GetRes_BGS(0)));
-        SetHistoryOutputValue("BGS_RE_THETA_T", log10(solver[TRANS_SOL]->GetRes_BGS(1)));
+        SetHistoryOutputValue("BGS_INTERMITTENCY", log10(solver[TRANS_SOL]->GetResBGS(0)));
+        SetHistoryOutputValue("BGS_RE_THETA_T", log10(solver[TRANS_SOL]->GetResBGS(1)));
       }
       SetHistoryOutputValue("LINSOL_ITER_TRANS", solver[TRANS_SOL]->GetIterLinSolver());
       SetHistoryOutputValue("LINSOL_RESIDUAL_TRANS", log10(solver[TRANS_SOL]->GetResLinSolver()));
       break;
 
-    case TURB_TRANS_MODEL::NONE: break;
+    case TurbTransModel::NONE: break;
   }
 
-  switch(config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT: {
+  switch(config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT: {
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-        SetHistoryOutputValue("RMS_SPECIES_" + config->GetSpecies_Label(iVar), log10(solver[SPECIES_SOL]->GetRes_RMS(iVar)));
-        SetHistoryOutputValue("MAX_SPECIES_" + config->GetSpecies_Label(iVar), log10(solver[SPECIES_SOL]->GetRes_Max(iVar)));
+        SetHistoryOutputValue("RMS_SPECIES_" + config->GetSpeciesLabel(iVar), log10(solver[SPECIES_SOL]->GetResRMS(iVar)));
+        SetHistoryOutputValue("MAX_SPECIES_" + config->GetSpeciesLabel(iVar), log10(solver[SPECIES_SOL]->GetResMax(iVar)));
         if (multiZone) {
-          SetHistoryOutputValue("BGS_SPECIES_" + config->GetSpecies_Label(iVar), log10(solver[SPECIES_SOL]->GetRes_BGS(iVar)));
+          SetHistoryOutputValue("BGS_SPECIES_" + config->GetSpeciesLabel(iVar), log10(solver[SPECIES_SOL]->GetResBGS(iVar)));
         }
       }
       SetHistoryOutputValue("LINSOL_ITER_SPECIES", solver[SPECIES_SOL]->GetIterLinSolver());
@@ -1320,28 +1320,28 @@ void CFlowOutput::LoadHistoryDataScalar(const CConfig* config, const CSolver* co
       break;
     }
 
-    case SPECIES_MODEL::FLAMELET: {
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
       /*--- Controlling variable transport. ---*/
-      for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++){
-        const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-        SetHistoryOutputValue("RMS_" + cv_name, log10(solver[SPECIES_SOL]->GetRes_RMS(iCV)));
-        SetHistoryOutputValue("MAX_" + cv_name, log10(solver[SPECIES_SOL]->GetRes_Max(iCV)));
+      for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++){
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        SetHistoryOutputValue("RMS_" + cvName, log10(solver[SPECIES_SOL]->GetResRMS(iCV)));
+        SetHistoryOutputValue("MAX_" + cvName, log10(solver[SPECIES_SOL]->GetResMax(iCV)));
         if (multiZone) {
-          SetHistoryOutputValue("BGS_" + cv_name, log10(solver[SPECIES_SOL]->GetRes_BGS(iCV)));
+          SetHistoryOutputValue("BGS_" + cvName, log10(solver[SPECIES_SOL]->GetResBGS(iCV)));
         }
       }
       /*--- auxiliary species transport ---*/
-      for (unsigned short iReactant=0; iReactant<flamelet_config_options.n_user_scalars; iReactant++){
-        const auto& species_name = flamelet_config_options.user_scalar_names[iReactant];
-        SetHistoryOutputValue("RMS_" + species_name, log10(solver[SPECIES_SOL]->GetRes_RMS(flamelet_config_options.n_control_vars + iReactant)));
-        SetHistoryOutputValue("MAX_" + species_name, log10(solver[SPECIES_SOL]->GetRes_Max(flamelet_config_options.n_control_vars + iReactant)));
+      for (unsigned short iReactant=0; iReactant<flameletConfigOptions.nUserScalars; iReactant++){
+        const auto& speciesName = flameletConfigOptions.userScalarNames[iReactant];
+        SetHistoryOutputValue("RMS_" + speciesName, log10(solver[SPECIES_SOL]->GetResRMS(flameletConfigOptions.nControlVars + iReactant)));
+        SetHistoryOutputValue("MAX_" + speciesName, log10(solver[SPECIES_SOL]->GetResMax(flameletConfigOptions.nControlVars + iReactant)));
         if (multiZone) {
-          SetHistoryOutputValue("BGS_" + species_name, log10(solver[SPECIES_SOL]->GetRes_BGS(flamelet_config_options.n_control_vars + iReactant)));
+          SetHistoryOutputValue("BGS_" + speciesName, log10(solver[SPECIES_SOL]->GetResBGS(flameletConfigOptions.nControlVars + iReactant)));
         }
       }
 
-      if (flamelet_config_options.thickenedflame_correction)
+      if (flameletConfigOptions.thickenedflameCorrection)
         SetHistoryOutputValue("THICKNESS", solver[SPECIES_SOL]->GetFlameThickness());
 
       SetHistoryOutputValue("LINSOL_ITER_FLAMELET", solver[SPECIES_SOL]->GetIterLinSolver());
@@ -1349,64 +1349,64 @@ void CFlowOutput::LoadHistoryDataScalar(const CConfig* config, const CSolver* co
     }
     break;
 
-    case SPECIES_MODEL::NONE: break;
+    case SpeciesModel::NONE: break;
   }
 }
 
 void CFlowOutput::SetVolumeOutputFieldsScalarSolution(const CConfig* config){
   /*--- Only place outputs of the "SOLUTION" group here. ---*/
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-    case TURB_FAMILY::SA:
+  switch (TurbModelFamily(config->GetKindTurbModel())) {
+    case TurbFamily::SA:
       AddVolumeOutput("NU_TILDE", "Nu_Tilde", "SOLUTION", "Spalart-Allmaras variable");
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
         AddVolumeOutput("STOCHVAR_X", "StochVar_x", "SOLUTION", "x-component of the stochastic vector potential");
         AddVolumeOutput("STOCHVAR_Y", "StochVar_y", "SOLUTION", "y-component of the stochastic vector potential");
         AddVolumeOutput("STOCHVAR_Z", "StochVar_z", "SOLUTION", "z-component of the stochastic vector potential");
       }
       break;
 
-    case TURB_FAMILY::KW:
+    case TurbFamily::KW:
       AddVolumeOutput("TKE", "Turb_Kin_Energy", "SOLUTION", "Turbulent kinetic energy");
       AddVolumeOutput("DISSIPATION", "Omega", "SOLUTION", "Rate of dissipation");
       break;
 
-    case TURB_FAMILY::NONE:
+    case TurbFamily::NONE:
       break;
   }
 
-  switch (config->GetKind_Trans_Model()) {
-    case TURB_TRANS_MODEL::LM:
+  switch (config->GetKindTransModel()) {
+    case TurbTransModel::LM:
       AddVolumeOutput("INTERMITTENCY", "LM_gamma", "SOLUTION", "LM intermittency");
       AddVolumeOutput("RE_THETA_T", "LM_Re_t", "SOLUTION", "LM RE_THETA_T");
       break;
 
-    case TURB_TRANS_MODEL::NONE:
+    case TurbTransModel::NONE:
       break;
   }
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT:
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT:
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-        AddVolumeOutput("SPECIES_" + config->GetSpecies_Label(iVar), "Species_" + config->GetSpecies_Label(iVar), "SOLUTION",
-                        "Species_" + config->GetSpecies_Label(iVar) + " mass fraction");
+        AddVolumeOutput("SPECIES_" + config->GetSpeciesLabel(iVar), "Species_" + config->GetSpeciesLabel(iVar), "SOLUTION",
+                        "Species_" + config->GetSpeciesLabel(iVar) + " mass fraction");
       }
       break;
-    case SPECIES_MODEL::FLAMELET: {
-        const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+        const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
         /*--- Controlling variables. ---*/
-        for (auto iCV=0u; iCV<flamelet_config_options.n_control_vars; iCV++) {
-          const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-          AddVolumeOutput(cv_name, cv_name, "SOLUTION", cv_name + " solution.");
+        for (auto iCV=0u; iCV<flameletConfigOptions.nControlVars; iCV++) {
+          const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+          AddVolumeOutput(cvName, cvName, "SOLUTION", cvName + " solution.");
         }
         /*--- auxiliary species ---*/
-        for (auto iReactant=0u; iReactant<flamelet_config_options.n_user_scalars; iReactant++) {
-          const auto& species_name = flamelet_config_options.user_scalar_names[iReactant];
-          AddVolumeOutput(species_name, species_name, "SOLUTION", species_name + "Mass fraction solution");
+        for (auto iReactant=0u; iReactant<flameletConfigOptions.nUserScalars; iReactant++) {
+          const auto& speciesName = flameletConfigOptions.userScalarNames[iReactant];
+          AddVolumeOutput(speciesName, speciesName, "SOLUTION", speciesName + "Mass fraction solution");
         }
       }
       break;
-    case SPECIES_MODEL::NONE:
+    case SpeciesModel::NONE:
       break;
   }
 }
@@ -1418,56 +1418,56 @@ void CFlowOutput::LoadCustomAndComboObjectiveFunctions(CConfig *config, CGeometr
 void CFlowOutput::SetVolumeOutputFieldsScalarResidual(const CConfig* config) {
   /*--- Only place outputs of the "RESIDUAL" group here. ---*/
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())){
-    case TURB_FAMILY::SA:
+  switch (TurbModelFamily(config->GetKindTurbModel())){
+    case TurbFamily::SA:
       AddVolumeOutput("RES_NU_TILDE", "Residual_Nu_Tilde", "RESIDUAL", "Residual of the Spalart-Allmaras variable");
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
         AddVolumeOutput("RES_STOCHVAR_X", "Residual_StochVar_X", "RESIDUAL", "Residual of the x-component of the stochastic vector potential");
         AddVolumeOutput("RES_STOCHVAR_Y", "Residual_StochVar_Y", "RESIDUAL", "Residual of the y-component of the stochastic vector potential");
         AddVolumeOutput("RES_STOCHVAR_Z", "Residual_StochVar_Z", "RESIDUAL", "Residual of the z-component of the stochastic vector potential");
       }
       break;
 
-    case TURB_FAMILY::KW:
+    case TurbFamily::KW:
       AddVolumeOutput("RES_TKE", "Residual_TKE", "RESIDUAL", "Residual of turbulent kinetic energy");
       AddVolumeOutput("RES_DISSIPATION", "Residual_Omega", "RESIDUAL", "Residual of the rate of dissipation");
       break;
 
-    case TURB_FAMILY::NONE:
+    case TurbFamily::NONE:
       break;
   }
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT:
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT:
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++){
-        AddVolumeOutput("RES_SPECIES_" + config->GetSpecies_Label(iVar), "Residual_Species_" + config->GetSpecies_Label(iVar), "RESIDUAL", "Residual of the transported species " + config->GetSpecies_Label(iVar));
+        AddVolumeOutput("RES_SPECIES_" + config->GetSpeciesLabel(iVar), "Residual_Species_" + config->GetSpeciesLabel(iVar), "RESIDUAL", "Residual of the transported species " + config->GetSpeciesLabel(iVar));
       }
       break;
-    case SPECIES_MODEL::FLAMELET: {
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
       /*--- Residuals for controlling variable transport equations. ---*/
-      for (auto iCV=0u; iCV<flamelet_config_options.n_control_vars; iCV++) {
-        const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-        AddVolumeOutput("RES_"+cv_name, "Residual_"+cv_name, "RESIDUAL", "Residual of " + cv_name + " controlling variable.");
+      for (auto iCV=0u; iCV<flameletConfigOptions.nControlVars; iCV++) {
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        AddVolumeOutput("RES_"+cvName, "Residual_"+cvName, "RESIDUAL", "Residual of " + cvName + " controlling variable.");
       }
       /*--- residuals for auxiliary species transport equations ---*/
-      for (unsigned short iReactant=0; iReactant<flamelet_config_options.n_user_scalars; iReactant++){
-        const auto& species_name = flamelet_config_options.user_scalar_names[iReactant];
-        AddVolumeOutput("RES_" + species_name, "Residual_" + species_name, "RESIDUAL", "Residual of the " + species_name + " equation");
+      for (unsigned short iReactant=0; iReactant<flameletConfigOptions.nUserScalars; iReactant++){
+        const auto& speciesName = flameletConfigOptions.userScalarNames[iReactant];
+        AddVolumeOutput("RES_" + speciesName, "Residual_" + speciesName, "RESIDUAL", "Residual of the " + speciesName + " equation");
       }
       }
       break;
-    case SPECIES_MODEL::NONE:
+    case SpeciesModel::NONE:
       break;
   }
 
-  switch (config->GetKind_Trans_Model()) {
-    case TURB_TRANS_MODEL::LM:
+  switch (config->GetKindTransModel()) {
+    case TurbTransModel::LM:
       AddVolumeOutput("RES_INTERMITTENCY", "Residual_LM_intermittency", "RESIDUAL", "Residual of LM intermittency");
       AddVolumeOutput("RES_RE_THETA_T", "Residual_LM_RE_THETA_T", "RESIDUAL", "Residual of LM RE_THETA_T");
       break;
 
-    case TURB_TRANS_MODEL::NONE:
+    case TurbTransModel::NONE:
       break;
   }
 }
@@ -1477,39 +1477,39 @@ void CFlowOutput::SetVolumeOutputFieldsScalarLimiter(const CConfig* config) {
   /*--- Only place outputs of the "SOLUTION" group for species transport here. ---*/
 
 
-  if (config->GetKind_SlopeLimit_Turb() != LIMITER::NONE) {
-    switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-      case TURB_FAMILY::SA:
+  if (config->GetKindSlopeLimitTurb() != LIMITER::NONE) {
+    switch (TurbModelFamily(config->GetKindTurbModel())) {
+      case TurbFamily::SA:
         AddVolumeOutput("LIMITER_NU_TILDE", "Limiter_Nu_Tilde", "LIMITER", "Limiter value of the Spalart-Allmaras variable");
         break;
 
-      case TURB_FAMILY::KW:
+      case TurbFamily::KW:
         AddVolumeOutput("LIMITER_TKE", "Limiter_TKE", "LIMITER", "Limiter value of turb. kinetic energy");
         AddVolumeOutput("LIMITER_DISSIPATION", "Limiter_Omega", "LIMITER", "Limiter value of dissipation rate");
         break;
 
-      case TURB_FAMILY::NONE:
+      case TurbFamily::NONE:
         break;
     }
   }
 
-  if (config->GetKind_SlopeLimit_Species() != LIMITER::NONE) {
-    switch (config->GetKind_Species_Model()) {
-      case SPECIES_MODEL::SPECIES_TRANSPORT:
+  if (config->GetKindSlopeLimitSpecies() != LIMITER::NONE) {
+    switch (config->GetKindSpeciesModel()) {
+      case SpeciesModel::SPECIES_TRANSPORT:
         for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++)
-          AddVolumeOutput("LIMITER_SPECIES_" + config->GetSpecies_Label(iVar), "Limiter_Species_" + config->GetSpecies_Label(iVar), "LIMITER", "Limiter value of the transported species " + config->GetSpecies_Label(iVar));
+          AddVolumeOutput("LIMITER_SPECIES_" + config->GetSpeciesLabel(iVar), "Limiter_Species_" + config->GetSpeciesLabel(iVar), "LIMITER", "Limiter value of the transported species " + config->GetSpeciesLabel(iVar));
       break;
-      case SPECIES_MODEL::FLAMELET: {
-        const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+      case SpeciesModel::FLAMELET: {
+        const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
         /*--- Limiter for controlling variables transport. ---*/
-        for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-          const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-          AddVolumeOutput("LIMITER_" + cv_name, "Limiter_" + cv_name, "LIMITER", "Limiter of " + cv_name + " controlling variable.");
+        for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+          const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+          AddVolumeOutput("LIMITER_" + cvName, "Limiter_" + cvName, "LIMITER", "Limiter of " + cvName + " controlling variable.");
         }
         /*--- limiter for auxiliary species transport ---*/
-        for (unsigned short iReactant=0; iReactant < flamelet_config_options.n_user_scalars; iReactant++) {
-          const auto& species_name = flamelet_config_options.user_scalar_names[iReactant];
-          AddVolumeOutput("LIMITER_" + species_name, "LIMITER_" + species_name, "LIMITER", "Limiter value for the " + species_name + " equation");
+        for (unsigned short iReactant=0; iReactant < flameletConfigOptions.nUserScalars; iReactant++) {
+          const auto& speciesName = flameletConfigOptions.userScalarNames[iReactant];
+          AddVolumeOutput("LIMITER_" + speciesName, "LIMITER_" + speciesName, "LIMITER", "Limiter value for the " + speciesName + " equation");
         }
       }
       break;
@@ -1522,15 +1522,15 @@ void CFlowOutput::SetVolumeOutputFieldsScalarLimiter(const CConfig* config) {
 void CFlowOutput::SetVolumeOutputFieldsScalarPrimitive(const CConfig* config) {
   /*--- Only place outputs of the "PRIMITIVE" group for scalar transport here. ---*/
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT:
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT:
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++){
-        AddVolumeOutput("DIFFUSIVITY_" + config->GetSpecies_Label(iVar), "Diffusivity_" + config->GetSpecies_Label(iVar), "PRIMITIVE",
-                        "Diffusivity of the transported species " + config->GetSpecies_Label(iVar));
+        AddVolumeOutput("DIFFUSIVITY_" + config->GetSpeciesLabel(iVar), "Diffusivity_" + config->GetSpeciesLabel(iVar), "PRIMITIVE",
+                        "Diffusivity of the transported species " + config->GetSpeciesLabel(iVar));
         if (config->GetCanteraCombustion()) {
-          AddVolumeOutput("CHEMICAL_SOURCE_TERM_" + config->GetSpecies_Label(iVar),
-                          "Chemical_Source_Term_" + config->GetSpecies_Label(iVar), "PRIMITIVE",
-                          "Chemical source term of the transported species " + config->GetSpecies_Label(iVar));
+          AddVolumeOutput("CHEMICAL_SOURCE_TERM_" + config->GetSpeciesLabel(iVar),
+                          "Chemical_Source_Term_" + config->GetSpeciesLabel(iVar), "PRIMITIVE",
+                          "Chemical source term of the transported species " + config->GetSpeciesLabel(iVar));
         }
       }
       if (config->GetCanteraCombustion())
@@ -1540,18 +1540,18 @@ void CFlowOutput::SetVolumeOutputFieldsScalarPrimitive(const CConfig* config) {
       break;
   }
 
-  switch (config->GetKind_Trans_Model()) {
-    case TURB_TRANS_MODEL::LM:
+  switch (config->GetKindTransModel()) {
+    case TurbTransModel::LM:
       AddVolumeOutput("INTERMITTENCY_SEP", "LM_gamma_sep", "PRIMITIVE", "LM intermittency");
       AddVolumeOutput("INTERMITTENCY_EFF", "LM_gamma_eff", "PRIMITIVE", "LM RE_THETA_T");
       AddVolumeOutput("TURB_INDEX", "Turb_index", "PRIMITIVE", "Turbulence index");
       break;
 
-    case TURB_TRANS_MODEL::NONE:
+    case TurbTransModel::NONE:
       break;
   }
 
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) {
+  if (config->GetKindTurbModel() != TurbModel::NONE) {
     AddVolumeOutput("EDDY_VISCOSITY", "Eddy_Viscosity", "PRIMITIVE", "Turbulent eddy viscosity");
   }
 
@@ -1560,27 +1560,27 @@ void CFlowOutput::SetVolumeOutputFieldsScalarPrimitive(const CConfig* config) {
 void CFlowOutput::SetVolumeOutputFieldsScalarSource(const CConfig* config) {
   /*--- Only place outputs of the "SOURCE" group for scalar transport here. ---*/
 
-  switch (config->GetKind_Species_Model()) {
-    case SPECIES_MODEL::SPECIES_TRANSPORT:
+  switch (config->GetKindSpeciesModel()) {
+    case SpeciesModel::SPECIES_TRANSPORT:
       if (config->GetPyCustomSource()) {
         for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++){
-          AddVolumeOutput("SPECIES_UDS_" + config->GetSpecies_Label(iVar), "Species_UDS_" + config->GetSpecies_Label(iVar), "SOURCE", "Species User Defined Source " + config->GetSpecies_Label(iVar));
+          AddVolumeOutput("SPECIES_UDS_" + config->GetSpeciesLabel(iVar), "Species_UDS_" + config->GetSpeciesLabel(iVar), "SOURCE", "Species User Defined Source " + config->GetSpeciesLabel(iVar));
         }
       }
     break;
-    case SPECIES_MODEL::FLAMELET: {
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-      for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-        const auto& cv_source_name = flamelet_config_options.cv_source_names[iCV];
-        const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-        if (cv_source_name.compare("NULL") != 0)
-          AddVolumeOutput("SOURCE_"+cv_name, "Source_" + cv_name, "SOURCE", "Source " + cv_name);
+    case SpeciesModel::FLAMELET: {
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+      for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+        const auto& cvSourceName = flameletConfigOptions.cvSourceNames[iCV];
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        if (cvSourceName.compare("NULL") != 0)
+          AddVolumeOutput("SOURCE_"+cvName, "Source_" + cvName, "SOURCE", "Source " + cvName);
       }
       /*--- no source term for enthalpy ---*/
       /*--- auxiliary species source terms ---*/
-      for (auto iReactant=0u; iReactant<flamelet_config_options.n_user_scalars; iReactant++) {
-        const auto& species_name = flamelet_config_options.user_scalar_names[iReactant];
-        AddVolumeOutput("SOURCE_" + species_name, "Source_" + species_name, "SOURCE", "Source " + species_name);
+      for (auto iReactant=0u; iReactant<flameletConfigOptions.nUserScalars; iReactant++) {
+        const auto& speciesName = flameletConfigOptions.userScalarNames[iReactant];
+        AddVolumeOutput("SOURCE_" + speciesName, "Source_" + speciesName, "SOURCE", "Source " + speciesName);
       }
     }
     break;
@@ -1593,11 +1593,11 @@ void CFlowOutput::SetVolumeOutputFieldsScalarSource(const CConfig* config) {
 void CFlowOutput::SetVolumeOutputFieldsScalarLookup(const CConfig* config) {
   /*--- Only place outputs of the "LOOKUP" group for scalar transport here. ---*/
 
-  if (config->GetKind_Species_Model() == SPECIES_MODEL::FLAMELET) {
-    const auto& flamelet_config_options = config->GetFlameletParsedOptions();
-    for (auto i_lookup = 0u; i_lookup < flamelet_config_options.n_lookups; ++i_lookup) {
-      string strname1 = "lookup_" + flamelet_config_options.lookup_names[i_lookup];
-      AddVolumeOutput(flamelet_config_options.lookup_names[i_lookup], strname1,"LOOKUP", flamelet_config_options.lookup_names[i_lookup]);
+  if (config->GetKindSpeciesModel() == SpeciesModel::FLAMELET) {
+    const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
+    for (auto iLookup = 0u; iLookup < flameletConfigOptions.nLookups; ++iLookup) {
+      string strname1 = "lookup_" + flameletConfigOptions.lookupNames[iLookup];
+      AddVolumeOutput(flameletConfigOptions.lookupNames[iLookup], strname1,"LOOKUP", flameletConfigOptions.lookupNames[iLookup]);
     }
     AddVolumeOutput("TABLE_MISSES"       , "Table_misses"       , "LOOKUP", "Lookup table misses");
   }
@@ -1611,11 +1611,11 @@ void CFlowOutput::SetVolumeOutputFieldsScalarMisc(const CConfig* config) {
   }
 
   // Hybrid RANS-LES
-  if (config->GetKind_HybridRANSLES() != NO_HYBRIDRANSLES) {
+  if (config->GetKindHybridRANSLES() != NO_HYBRIDRANSLES) {
     AddVolumeOutput("DES_LENGTHSCALE", "DES_LengthScale", "DDES", "DES length scale value");
     AddVolumeOutput("WALL_DISTANCE", "Wall_Distance", "DDES", "Wall distance value");
     AddVolumeOutput("LES_SENSOR","LES_Sensor","DDES","LES sensor value");
-    if (config->GetSBSParam().StochasticBackscatter) {
+    if (config->GetSBSParam().stochasticBackscatter) {
       AddVolumeOutput("STOCHSOURCE_X", "StochSource_x", "BACKSCATTER", "x-component of the stochastic source vector");
       AddVolumeOutput("STOCHSOURCE_Y", "StochSource_y", "BACKSCATTER", "y-component of the stochastic source vector");
       AddVolumeOutput("STOCHSOURCE_Z", "StochSource_z", "BACKSCATTER", "z-component of the stochastic source vector");
@@ -1637,7 +1637,7 @@ void CFlowOutput::SetVolumeOutputFieldsScalarMisc(const CConfig* config) {
   // Timestep info
   AddVolumeOutput("DELTA_TIME", "Delta_Time", "TIMESTEP", "Value of the local timestep for the flow variables");
   AddVolumeOutput("CFL", "CFL", "TIMESTEP", "Value of the local CFL for the flow variables");
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE)
+  if (config->GetKindTurbModel() != TurbModel::NONE)
   {
     AddVolumeOutput("TURB_DELTA_TIME", "Turb_Delta_Time", "TIMESTEP", "Value of the local timestep for the turbulence variables");
     AddVolumeOutput("TURB_CFL", "Turb_CFL", "TIMESTEP", "Value of the local CFL for the turbulence variables");
@@ -1646,180 +1646,180 @@ void CFlowOutput::SetVolumeOutputFieldsScalarMisc(const CConfig* config) {
 
 void CFlowOutput::LoadVolumeDataScalar(const CConfig* config, const CSolver* const* solver, const CGeometry* geometry,
                                         const unsigned long iPoint) {
-  const auto* turb_solver = solver[TURB_SOL];
-  const auto* trans_solver = solver[TRANS_SOL];
-  const auto* Node_Flow = solver[FLOW_SOL]->GetNodes();
-  const auto* Node_Turb = (config->GetKind_Turb_Model() != TURB_MODEL::NONE) ? turb_solver->GetNodes() : nullptr;
-  const auto* Node_Trans = (config->GetKind_Trans_Model() != TURB_TRANS_MODEL::NONE) ? trans_solver->GetNodes() : nullptr;
-  const auto* Node_Geo = geometry->nodes;
+  const auto* turbSolver = solver[TURB_SOL];
+  const auto* transSolver = solver[TRANS_SOL];
+  const auto* nodeFlow = solver[FLOW_SOL]->GetNodes();
+  const auto* nodeTurb = (config->GetKindTurbModel() != TurbModel::NONE) ? turbSolver->GetNodes() : nullptr;
+  const auto* nodeTrans = (config->GetKindTransModel() != TurbTransModel::NONE) ? transSolver->GetNodes() : nullptr;
+  const auto* nodeGeo = geometry->nodes;
 
-  SetVolumeOutputValue("DELTA_TIME", iPoint, Node_Flow->GetDelta_Time(iPoint));
-  SetVolumeOutputValue("CFL", iPoint, Node_Flow->GetLocalCFL(iPoint));
+  SetVolumeOutputValue("DELTA_TIME", iPoint, nodeFlow->GetDeltaTime(iPoint));
+  SetVolumeOutputValue("CFL", iPoint, nodeFlow->GetLocalCFL(iPoint));
 
   if (config->GetViscous()) {
     if (nDim == 3){
-      SetVolumeOutputValue("VORTICITY_X", iPoint, Node_Flow->GetVorticity(iPoint)[0]);
-      SetVolumeOutputValue("VORTICITY_Y", iPoint, Node_Flow->GetVorticity(iPoint)[1]);
-      SetVolumeOutputValue("VORTICITY_Z", iPoint, Node_Flow->GetVorticity(iPoint)[2]);
+      SetVolumeOutputValue("VORTICITY_X", iPoint, nodeFlow->GetVorticity(iPoint)[0]);
+      SetVolumeOutputValue("VORTICITY_Y", iPoint, nodeFlow->GetVorticity(iPoint)[1]);
+      SetVolumeOutputValue("VORTICITY_Z", iPoint, nodeFlow->GetVorticity(iPoint)[2]);
     } else {
-      SetVolumeOutputValue("VORTICITY", iPoint, Node_Flow->GetVorticity(iPoint)[2]);
+      SetVolumeOutputValue("VORTICITY", iPoint, nodeFlow->GetVorticity(iPoint)[2]);
     }
-    SetVolumeOutputValue("Q_CRITERION", iPoint, GetQCriterion(Node_Flow->GetVelocityGradient(iPoint)));
+    SetVolumeOutputValue("Q_CRITERION", iPoint, GetQCriterion(nodeFlow->GetVelocityGradient(iPoint)));
   }
 
-  const bool limiter = (config->GetKind_SlopeLimit_Turb() != LIMITER::NONE);
+  const bool limiter = (config->GetKindSlopeLimitTurb() != LIMITER::NONE);
 
-  switch (TurbModelFamily(config->GetKind_Turb_Model())) {
-    case TURB_FAMILY::SA:
-      SetVolumeOutputValue("NU_TILDE", iPoint, Node_Turb->GetSolution(iPoint, 0));
-      SetVolumeOutputValue("RES_NU_TILDE", iPoint, turb_solver->LinSysRes(iPoint, 0));
+  switch (TurbModelFamily(config->GetKindTurbModel())) {
+    case TurbFamily::SA:
+      SetVolumeOutputValue("NU_TILDE", iPoint, nodeTurb->GetSolution(iPoint, 0));
+      SetVolumeOutputValue("RES_NU_TILDE", iPoint, turbSolver->linSysRes(iPoint, 0));
       if (limiter) {
-        SetVolumeOutputValue("LIMITER_NU_TILDE", iPoint, Node_Turb->GetLimiter(iPoint, 0));
+        SetVolumeOutputValue("LIMITER_NU_TILDE", iPoint, nodeTurb->GetLimiter(iPoint, 0));
       }
       break;
 
-    case TURB_FAMILY::KW:
-      SetVolumeOutputValue("TKE", iPoint, Node_Turb->GetSolution(iPoint, 0));
-      SetVolumeOutputValue("DISSIPATION", iPoint, Node_Turb->GetSolution(iPoint, 1));
-      SetVolumeOutputValue("RES_TKE", iPoint, turb_solver->LinSysRes(iPoint, 0));
-      SetVolumeOutputValue("RES_DISSIPATION", iPoint, turb_solver->LinSysRes(iPoint, 1));
+    case TurbFamily::KW:
+      SetVolumeOutputValue("TKE", iPoint, nodeTurb->GetSolution(iPoint, 0));
+      SetVolumeOutputValue("DISSIPATION", iPoint, nodeTurb->GetSolution(iPoint, 1));
+      SetVolumeOutputValue("RES_TKE", iPoint, turbSolver->linSysRes(iPoint, 0));
+      SetVolumeOutputValue("RES_DISSIPATION", iPoint, turbSolver->linSysRes(iPoint, 1));
       if (limiter) {
-        SetVolumeOutputValue("LIMITER_TKE", iPoint, Node_Turb->GetLimiter(iPoint, 0));
-        SetVolumeOutputValue("LIMITER_DISSIPATION", iPoint, Node_Turb->GetLimiter(iPoint, 1));
+        SetVolumeOutputValue("LIMITER_TKE", iPoint, nodeTurb->GetLimiter(iPoint, 0));
+        SetVolumeOutputValue("LIMITER_DISSIPATION", iPoint, nodeTurb->GetLimiter(iPoint, 1));
       }
       break;
 
-    case TURB_FAMILY::NONE: break;
+    case TurbFamily::NONE: break;
   }
 
   /*--- If we got here a turbulence model is being used, therefore there is eddy viscosity. ---*/
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) {
-    SetVolumeOutputValue("EDDY_VISCOSITY", iPoint, Node_Flow->GetEddyViscosity(iPoint));
-    SetVolumeOutputValue("TURB_DELTA_TIME", iPoint, Node_Turb->GetDelta_Time(iPoint));
-    SetVolumeOutputValue("TURB_CFL", iPoint, Node_Turb->GetLocalCFL(iPoint));
+  if (config->GetKindTurbModel() != TurbModel::NONE) {
+    SetVolumeOutputValue("EDDY_VISCOSITY", iPoint, nodeFlow->GetEddyViscosity(iPoint));
+    SetVolumeOutputValue("TURB_DELTA_TIME", iPoint, nodeTurb->GetDeltaTime(iPoint));
+    SetVolumeOutputValue("TURB_CFL", iPoint, nodeTurb->GetLocalCFL(iPoint));
   }
 
   if (config->GetSAParsedOptions().bc) {
-    SetVolumeOutputValue("INTERMITTENCY", iPoint, Node_Turb->GetIntermittencyEff(iPoint));
+    SetVolumeOutputValue("INTERMITTENCY", iPoint, nodeTurb->GetIntermittencyEff(iPoint));
   }
 
-  switch (config->GetKind_Trans_Model()) {
-    case TURB_TRANS_MODEL::LM:
-      SetVolumeOutputValue("INTERMITTENCY", iPoint, Node_Trans->GetSolution(iPoint, 0));
-      SetVolumeOutputValue("RE_THETA_T", iPoint, Node_Trans->GetSolution(iPoint, 1));
-      SetVolumeOutputValue("INTERMITTENCY_SEP", iPoint, Node_Trans->GetIntermittencySep(iPoint));
-      SetVolumeOutputValue("INTERMITTENCY_EFF", iPoint, Node_Trans->GetIntermittencyEff(iPoint));
-      SetVolumeOutputValue("TURB_INDEX", iPoint, Node_Turb->GetTurbIndex(iPoint));
-      SetVolumeOutputValue("RES_INTERMITTENCY", iPoint, trans_solver->LinSysRes(iPoint, 0));
-      SetVolumeOutputValue("RES_RE_THETA_T", iPoint, trans_solver->LinSysRes(iPoint, 1));
+  switch (config->GetKindTransModel()) {
+    case TurbTransModel::LM:
+      SetVolumeOutputValue("INTERMITTENCY", iPoint, nodeTrans->GetSolution(iPoint, 0));
+      SetVolumeOutputValue("RE_THETA_T", iPoint, nodeTrans->GetSolution(iPoint, 1));
+      SetVolumeOutputValue("INTERMITTENCY_SEP", iPoint, nodeTrans->GetIntermittencySep(iPoint));
+      SetVolumeOutputValue("INTERMITTENCY_EFF", iPoint, nodeTrans->GetIntermittencyEff(iPoint));
+      SetVolumeOutputValue("TURB_INDEX", iPoint, nodeTurb->GetTurbIndex(iPoint));
+      SetVolumeOutputValue("RES_INTERMITTENCY", iPoint, transSolver->linSysRes(iPoint, 0));
+      SetVolumeOutputValue("RES_RE_THETA_T", iPoint, transSolver->linSysRes(iPoint, 1));
       break;
 
-    case TURB_TRANS_MODEL::NONE: break;
+    case TurbTransModel::NONE: break;
   }
 
-  if (config->GetKind_HybridRANSLES() != NO_HYBRIDRANSLES) {
-    SetVolumeOutputValue("DES_LENGTHSCALE", iPoint, Node_Flow->GetDES_LengthScale(iPoint));
-    SetVolumeOutputValue("WALL_DISTANCE", iPoint, Node_Geo->GetWall_Distance(iPoint));
-    SetVolumeOutputValue("LES_SENSOR", iPoint, Node_Flow->GetLES_Mode(iPoint));
-    if (config->GetSBSParam().StochasticBackscatter) {
-      if (config->GetSBSParam().SBS_Ctau > 0.0) {
-        SetVolumeOutputValue("STOCHVAR_X", iPoint, Node_Turb->GetSolution(iPoint, 1));
-        SetVolumeOutputValue("STOCHVAR_Y", iPoint, Node_Turb->GetSolution(iPoint, 2));
-        SetVolumeOutputValue("STOCHVAR_Z", iPoint, Node_Turb->GetSolution(iPoint, 3));
-        SetVolumeOutputValue("RES_STOCHVAR_X", iPoint, turb_solver->LinSysRes(iPoint, 1));
-        SetVolumeOutputValue("RES_STOCHVAR_Y", iPoint, turb_solver->LinSysRes(iPoint, 2));
-        SetVolumeOutputValue("RES_STOCHVAR_Z", iPoint, turb_solver->LinSysRes(iPoint, 3));
+  if (config->GetKindHybridRANSLES() != NO_HYBRIDRANSLES) {
+    SetVolumeOutputValue("DES_LENGTHSCALE", iPoint, nodeFlow->GetDESLengthScale(iPoint));
+    SetVolumeOutputValue("WALL_DISTANCE", iPoint, nodeGeo->GetWallDistance(iPoint));
+    SetVolumeOutputValue("LES_SENSOR", iPoint, nodeFlow->GetLESMode(iPoint));
+    if (config->GetSBSParam().stochasticBackscatter) {
+      if (config->GetSBSParam().sbsCtau > 0.0) {
+        SetVolumeOutputValue("STOCHVAR_X", iPoint, nodeTurb->GetSolution(iPoint, 1));
+        SetVolumeOutputValue("STOCHVAR_Y", iPoint, nodeTurb->GetSolution(iPoint, 2));
+        SetVolumeOutputValue("STOCHVAR_Z", iPoint, nodeTurb->GetSolution(iPoint, 3));
+        SetVolumeOutputValue("RES_STOCHVAR_X", iPoint, turbSolver->linSysRes(iPoint, 1));
+        SetVolumeOutputValue("RES_STOCHVAR_Y", iPoint, turbSolver->linSysRes(iPoint, 2));
+        SetVolumeOutputValue("RES_STOCHVAR_Z", iPoint, turbSolver->linSysRes(iPoint, 3));
       }
-      SetVolumeOutputValue("STOCHSOURCE_X", iPoint, Node_Turb->GetLangevinSourceTerms(iPoint, 0));
-      SetVolumeOutputValue("STOCHSOURCE_Y", iPoint, Node_Turb->GetLangevinSourceTerms(iPoint, 1));
-      SetVolumeOutputValue("STOCHSOURCE_Z", iPoint, Node_Turb->GetLangevinSourceTerms(iPoint, 2));
-      SetVolumeOutputValue("ENERGY_BACKSCATTER_RATIO", iPoint, GetEnergyBackscatterRatio(iPoint, config, Node_Flow, Node_Turb));
+      SetVolumeOutputValue("STOCHSOURCE_X", iPoint, nodeTurb->GetLangevinSourceTerms(iPoint, 0));
+      SetVolumeOutputValue("STOCHSOURCE_Y", iPoint, nodeTurb->GetLangevinSourceTerms(iPoint, 1));
+      SetVolumeOutputValue("STOCHSOURCE_Z", iPoint, nodeTurb->GetLangevinSourceTerms(iPoint, 2));
+      SetVolumeOutputValue("ENERGY_BACKSCATTER_RATIO", iPoint, GetEnergyBackscatterRatio(iPoint, config, nodeFlow, nodeTurb));
     }
   }
 
-  switch (config->GetKind_Species_Model()) {
+  switch (config->GetKindSpeciesModel()) {
 
-    case SPECIES_MODEL::SPECIES_TRANSPORT: {
-      const auto Node_Species = solver[SPECIES_SOL]->GetNodes();
+    case SpeciesModel::SPECIES_TRANSPORT: {
+      const auto nodeSpecies = solver[SPECIES_SOL]->GetNodes();
       for (unsigned short iVar = 0; iVar < config->GetnSpecies(); iVar++) {
-        const auto label = config->GetSpecies_Label(iVar);
-        SetVolumeOutputValue("SPECIES_" + label, iPoint, Node_Species->GetSolution(iPoint, iVar));
-        SetVolumeOutputValue("RES_SPECIES_" + label, iPoint, solver[SPECIES_SOL]->LinSysRes(iPoint, iVar));
-        SetVolumeOutputValue("DIFFUSIVITY_" + label, iPoint, Node_Species->GetDiffusivity(iPoint, iVar));
+        const auto label = config->GetSpeciesLabel(iVar);
+        SetVolumeOutputValue("SPECIES_" + label, iPoint, nodeSpecies->GetSolution(iPoint, iVar));
+        SetVolumeOutputValue("RES_SPECIES_" + label, iPoint, solver[SPECIES_SOL]->linSysRes(iPoint, iVar));
+        SetVolumeOutputValue("DIFFUSIVITY_" + label, iPoint, nodeSpecies->GetDiffusivity(iPoint, iVar));
         if (config->GetCanteraCombustion())
-          SetVolumeOutputValue("CHEMICAL_SOURCE_TERM_" + label, iPoint, Node_Species->GetChemicalSourceTerm(iPoint, iVar));
-        if (config->GetKind_SlopeLimit_Species() != LIMITER::NONE)
-          SetVolumeOutputValue("LIMITER_SPECIES_" + label, iPoint, Node_Species->GetLimiter(iPoint, iVar));
+          SetVolumeOutputValue("CHEMICAL_SOURCE_TERM_" + label, iPoint, nodeSpecies->GetChemicalSourceTerm(iPoint, iVar));
+        if (config->GetKindSlopeLimitSpecies() != LIMITER::NONE)
+          SetVolumeOutputValue("LIMITER_SPECIES_" + label, iPoint, nodeSpecies->GetLimiter(iPoint, iVar));
         if (config->GetPyCustomSource())
-          SetVolumeOutputValue("SPECIES_UDS_" + label, iPoint, Node_Species->GetUserDefinedSource()(iPoint, iVar));
+          SetVolumeOutputValue("SPECIES_UDS_" + label, iPoint, nodeSpecies->GetUserDefinedSource()(iPoint, iVar));
       }
       if (config->GetCanteraCombustion())
-        SetVolumeOutputValue("HEAT_RELEASE", iPoint, Node_Species->GetHeatRelease(iPoint));
+        SetVolumeOutputValue("HEAT_RELEASE", iPoint, nodeSpecies->GetHeatRelease(iPoint));
       break;
     }
 
-    case SPECIES_MODEL::FLAMELET: {
-      const auto Node_Species = solver[SPECIES_SOL]->GetNodes();
-      const auto& flamelet_config_options = config->GetFlameletParsedOptions();
+    case SpeciesModel::FLAMELET: {
+      const auto nodeSpecies = solver[SPECIES_SOL]->GetNodes();
+      const auto& flameletConfigOptions = config->GetFlameletParsedOptions();
       /*--- Controlling variables transport equations. ---*/
-      for (auto iCV=0u; iCV < flamelet_config_options.n_control_vars; iCV++) {
-        const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-        SetVolumeOutputValue(cv_name, iPoint, Node_Species->GetSolution(iPoint, iCV));
-        SetVolumeOutputValue("RES_" + cv_name, iPoint, solver[SPECIES_SOL]->LinSysRes(iPoint, iCV));
-        const auto& source_name = flamelet_config_options.cv_source_names[iCV];
-        if (source_name.compare("NULL") != 0)
-          SetVolumeOutputValue("SOURCE_" + cv_name, iPoint, Node_Species->GetScalarSources(iPoint)[iCV]);
+      for (auto iCV=0u; iCV < flameletConfigOptions.nControlVars; iCV++) {
+        const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+        SetVolumeOutputValue(cvName, iPoint, nodeSpecies->GetSolution(iPoint, iCV));
+        SetVolumeOutputValue("RES_" + cvName, iPoint, solver[SPECIES_SOL]->linSysRes(iPoint, iCV));
+        const auto& sourceName = flameletConfigOptions.cvSourceNames[iCV];
+        if (sourceName.compare("NULL") != 0)
+          SetVolumeOutputValue("SOURCE_" + cvName, iPoint, nodeSpecies->GetScalarSources(iPoint)[iCV]);
       }
       /*--- auxiliary species transport equations ---*/
-      for (unsigned short i_scalar=0; i_scalar<flamelet_config_options.n_user_scalars; i_scalar++) {
-        const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-        SetVolumeOutputValue(scalar_name, iPoint, Node_Species->GetSolution(iPoint, flamelet_config_options.n_control_vars + i_scalar));
-        SetVolumeOutputValue("SOURCE_" + scalar_name, iPoint, Node_Species->GetScalarSources(iPoint)[flamelet_config_options.n_control_vars + i_scalar]);
-        SetVolumeOutputValue("RES_" + scalar_name, iPoint, solver[SPECIES_SOL]->LinSysRes(iPoint, flamelet_config_options.n_control_vars + i_scalar));
+      for (unsigned short iScalar=0; iScalar<flameletConfigOptions.nUserScalars; iScalar++) {
+        const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+        SetVolumeOutputValue(scalarName, iPoint, nodeSpecies->GetSolution(iPoint, flameletConfigOptions.nControlVars + iScalar));
+        SetVolumeOutputValue("SOURCE_" + scalarName, iPoint, nodeSpecies->GetScalarSources(iPoint)[flameletConfigOptions.nControlVars + iScalar]);
+        SetVolumeOutputValue("RES_" + scalarName, iPoint, solver[SPECIES_SOL]->linSysRes(iPoint, flameletConfigOptions.nControlVars + iScalar));
       }
 
-      if (config->GetKind_SlopeLimit_Species() != LIMITER::NONE) {
+      if (config->GetKindSlopeLimitSpecies() != LIMITER::NONE) {
         /*--- Limiter for controlling variable transport equations. ---*/
-        for (auto iCV=0u; iCV<flamelet_config_options.n_control_vars; iCV++) {
-          const auto& cv_name = flamelet_config_options.controlling_variable_names[iCV];
-          SetVolumeOutputValue("LIMITER_" + cv_name, iPoint, Node_Species->GetLimiter(iPoint, iCV));
+        for (auto iCV=0u; iCV<flameletConfigOptions.nControlVars; iCV++) {
+          const auto& cvName = flameletConfigOptions.controllingVariableNames[iCV];
+          SetVolumeOutputValue("LIMITER_" + cvName, iPoint, nodeSpecies->GetLimiter(iPoint, iCV));
         }
         /*--- limiter for auxiliary species transport equations ---*/
-        for (unsigned short i_scalar=0; i_scalar<flamelet_config_options.n_user_scalars; i_scalar++) {
-          const auto& scalar_name = flamelet_config_options.user_scalar_names[i_scalar];
-          SetVolumeOutputValue("LIMITER_" + scalar_name, iPoint, Node_Species->GetLimiter(iPoint, flamelet_config_options.n_control_vars + i_scalar));
+        for (unsigned short iScalar=0; iScalar<flameletConfigOptions.nUserScalars; iScalar++) {
+          const auto& scalarName = flameletConfigOptions.userScalarNames[iScalar];
+          SetVolumeOutputValue("LIMITER_" + scalarName, iPoint, nodeSpecies->GetLimiter(iPoint, flameletConfigOptions.nControlVars + iScalar));
         }
       }
 
       /*--- variables that we look up from the LUT ---*/
-      for (int i_lookup = 0; i_lookup < flamelet_config_options.n_lookups; ++i_lookup) {
-        if (flamelet_config_options.lookup_names[i_lookup] !="NULL")
-          SetVolumeOutputValue(flamelet_config_options.lookup_names[i_lookup], iPoint, Node_Species->GetScalarLookups(iPoint)[i_lookup]);
+      for (int iLookup = 0; iLookup < flameletConfigOptions.nLookups; ++iLookup) {
+        if (flameletConfigOptions.lookupNames[iLookup] !="NULL")
+          SetVolumeOutputValue(flameletConfigOptions.lookupNames[iLookup], iPoint, nodeSpecies->GetScalarLookups(iPoint)[iLookup]);
       }
 
-      SetVolumeOutputValue("TABLE_MISSES", iPoint, Node_Species->GetTableMisses(iPoint));
+      SetVolumeOutputValue("TABLE_MISSES", iPoint, nodeSpecies->GetTableMisses(iPoint));
 
     }
     break;
-    case SPECIES_MODEL::NONE: break;
+    case SpeciesModel::NONE: break;
   }
 }
 
 void CFlowOutput::LoadSurfaceData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint, unsigned short iMarker, unsigned long iVertex){
 
-  if (!config->GetViscous_Wall(iMarker)) return;
+  if (!config->GetViscousWall(iMarker)) return;
 
-  const auto heat_sol = (config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE) &&
-                         config->GetWeakly_Coupled_Heat() ? HEAT_SOL : FLOW_SOL;
+  const auto heatSol = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE) &&
+                         config->GetWeaklyCoupledHeat() ? HEAT_SOL : FLOW_SOL;
 
   SetVolumeOutputValue("SKIN_FRICTION-X", iPoint, solver[FLOW_SOL]->GetCSkinFriction(iMarker, iVertex, 0));
   SetVolumeOutputValue("SKIN_FRICTION-Y", iPoint, solver[FLOW_SOL]->GetCSkinFriction(iMarker, iVertex, 1));
   if (nDim == 3)
     SetVolumeOutputValue("SKIN_FRICTION-Z", iPoint, solver[FLOW_SOL]->GetCSkinFriction(iMarker, iVertex, 2));
-  SetVolumeOutputValue("HEAT_FLUX", iPoint, solver[heat_sol]->GetHeatFlux(iMarker, iVertex));
+  SetVolumeOutputValue("HEAT_FLUX", iPoint, solver[heatSol]->GetHeatFlux(iMarker, iVertex));
   SetVolumeOutputValue("Y_PLUS", iPoint, solver[FLOW_SOL]->GetYPlus(iMarker, iVertex));
 
-  if (config->GetTime_Domain()) {
+  if (config->GetTimeDomain()) {
     SetAvgVolumeOutputValue("MEAN_SKIN_FRICTION-X", iPoint, solver[FLOW_SOL]->GetCSkinFriction(iMarker, iVertex, 0));
     SetAvgVolumeOutputValue("MEAN_SKIN_FRICTION-Y", iPoint, solver[FLOW_SOL]->GetCSkinFriction(iMarker, iVertex, 1));
     if (nDim == 3)
@@ -1855,30 +1855,30 @@ void CFlowOutput::AddAerodynamicCoefficients(const CConfig* config) {
   /// END_GROUP
 
   /// BEGIN_GROUP: AERO_COEFF_SURF, DESCRIPTION: Aerodynamic coefficients and forces per surface.
-  vector<string> Marker_Monitoring;
-  for (unsigned short iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++){
-    Marker_Monitoring.push_back(config->GetMarker_Monitoring_TagBound(iMarker_Monitoring));
+  vector<string> markerMonitoring;
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++){
+    markerMonitoring.push_back(config->GetMarkerMonitoringTagBound(iMarkerMonitoring));
   }
   /// DESCRIPTION: Drag coefficient
-  AddHistoryOutputPerSurface("DRAG_ON_SURFACE",       "CD",   ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("DRAG_ON_SURFACE",       "CD",   ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Lift coefficient
-  AddHistoryOutputPerSurface("LIFT_ON_SURFACE",       "CL",   ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("LIFT_ON_SURFACE",       "CL",   ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Sideforce coefficient
-  AddHistoryOutputPerSurface("SIDEFORCE_ON_SURFACE",  "CSF",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("SIDEFORCE_ON_SURFACE",  "CSF",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Moment around the x-axis
-  AddHistoryOutputPerSurface("MOMENT-X_ON_SURFACE",   "CMx",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("MOMENT-X_ON_SURFACE",   "CMx",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Moment around the y-axis
-  AddHistoryOutputPerSurface("MOMENT-Y_ON_SURFACE",   "CMy",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("MOMENT-Y_ON_SURFACE",   "CMy",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Moment around the z-axis
-  AddHistoryOutputPerSurface("MOMENT-Z_ON_SURFACE",   "CMz",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("MOMENT-Z_ON_SURFACE",   "CMz",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Force in x direction
-  AddHistoryOutputPerSurface("FORCE-X_ON_SURFACE",    "CFx",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("FORCE-X_ON_SURFACE",    "CFx",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Force in y direction
-  AddHistoryOutputPerSurface("FORCE-Y_ON_SURFACE",    "CFy",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("FORCE-Y_ON_SURFACE",    "CFy",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Force in z direction
-  AddHistoryOutputPerSurface("FORCE-Z_ON_SURFACE",    "CFz",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("FORCE-Z_ON_SURFACE",    "CFz",  ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION: Lift-to-drag ratio
-  AddHistoryOutputPerSurface("EFFICIENCY_ON_SURFACE", "CEff", ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("EFFICIENCY_ON_SURFACE", "CEff", ScreenOutputFormat::FIXED, "AERO_COEFF_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// END_GROUP
 
   /// DESCRIPTION: Angle of attack
@@ -1890,43 +1890,43 @@ void CFlowOutput::AddAerodynamicCoefficients(const CConfig* config) {
   if (false) AddHistoryOutput("CUSTOM_OBJFUNC", "ComboObj", ScreenOutputFormat::SCIENTIFIC, "COMBO", "Custom obj. function value.", HistoryFieldType::COEFFICIENT);
 }
 
-void CFlowOutput::SetAerodynamicCoefficients(const CConfig* config, const CSolver* flow_solver){
+void CFlowOutput::SetAerodynamicCoefficients(const CConfig* config, const CSolver* flowSolver){
 
-  SetHistoryOutputValue("REFERENCE_FORCE", flow_solver->GetAeroCoeffsReferenceForce());
-  SetHistoryOutputValue("DRAG", flow_solver->GetTotal_CD());
-  SetHistoryOutputValue("LIFT", flow_solver->GetTotal_CL());
+  SetHistoryOutputValue("REFERENCE_FORCE", flowSolver->GetAeroCoeffsReferenceForce());
+  SetHistoryOutputValue("DRAG", flowSolver->GetTotalCD());
+  SetHistoryOutputValue("LIFT", flowSolver->GetTotalCL());
   if (nDim == 3)
-    SetHistoryOutputValue("SIDEFORCE", flow_solver->GetTotal_CSF());
+    SetHistoryOutputValue("SIDEFORCE", flowSolver->GetTotalCSF());
   if (nDim == 3){
-    SetHistoryOutputValue("MOMENT_X", flow_solver->GetTotal_CMx());
-    SetHistoryOutputValue("MOMENT_Y", flow_solver->GetTotal_CMy());
+    SetHistoryOutputValue("MOMENT_X", flowSolver->GetTotalCMx());
+    SetHistoryOutputValue("MOMENT_Y", flowSolver->GetTotalCMy());
   }
-  SetHistoryOutputValue("MOMENT_Z", flow_solver->GetTotal_CMz());
-  SetHistoryOutputValue("FORCE_X", flow_solver->GetTotal_CFx());
-  SetHistoryOutputValue("FORCE_Y", flow_solver->GetTotal_CFy());
+  SetHistoryOutputValue("MOMENT_Z", flowSolver->GetTotalCMz());
+  SetHistoryOutputValue("FORCE_X", flowSolver->GetTotalCFx());
+  SetHistoryOutputValue("FORCE_Y", flowSolver->GetTotalCFy());
   if (nDim == 3)
-    SetHistoryOutputValue("FORCE_Z", flow_solver->GetTotal_CFz());
-  SetHistoryOutputValue("EFFICIENCY", flow_solver->GetTotal_CEff());
+    SetHistoryOutputValue("FORCE_Z", flowSolver->GetTotalCFz());
+  SetHistoryOutputValue("EFFICIENCY", flowSolver->GetTotalCEff());
 
-  for (unsigned short iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-    SetHistoryOutputPerSurfaceValue("DRAG_ON_SURFACE", flow_solver->GetSurface_CD(iMarker_Monitoring), iMarker_Monitoring);
-    SetHistoryOutputPerSurfaceValue("LIFT_ON_SURFACE", flow_solver->GetSurface_CL(iMarker_Monitoring), iMarker_Monitoring);
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++) {
+    SetHistoryOutputPerSurfaceValue("DRAG_ON_SURFACE", flowSolver->GetSurfaceCD(iMarkerMonitoring), iMarkerMonitoring);
+    SetHistoryOutputPerSurfaceValue("LIFT_ON_SURFACE", flowSolver->GetSurfaceCL(iMarkerMonitoring), iMarkerMonitoring);
     if (nDim == 3)
-      SetHistoryOutputPerSurfaceValue("SIDEFORCE_ON_SURFACE", flow_solver->GetSurface_CSF(iMarker_Monitoring), iMarker_Monitoring);
+      SetHistoryOutputPerSurfaceValue("SIDEFORCE_ON_SURFACE", flowSolver->GetSurfaceCSF(iMarkerMonitoring), iMarkerMonitoring);
     if (nDim == 3){
-      SetHistoryOutputPerSurfaceValue("MOMENT-X_ON_SURFACE", flow_solver->GetSurface_CMx(iMarker_Monitoring), iMarker_Monitoring);
-      SetHistoryOutputPerSurfaceValue("MOMENT-Y_ON_SURFACE", flow_solver->GetSurface_CMy(iMarker_Monitoring), iMarker_Monitoring);
+      SetHistoryOutputPerSurfaceValue("MOMENT-X_ON_SURFACE", flowSolver->GetSurfaceCMx(iMarkerMonitoring), iMarkerMonitoring);
+      SetHistoryOutputPerSurfaceValue("MOMENT-Y_ON_SURFACE", flowSolver->GetSurfaceCMy(iMarkerMonitoring), iMarkerMonitoring);
     }
-    SetHistoryOutputPerSurfaceValue("MOMENT-Z_ON_SURFACE", flow_solver->GetSurface_CMz(iMarker_Monitoring), iMarker_Monitoring);
-    SetHistoryOutputPerSurfaceValue("FORCE-X_ON_SURFACE", flow_solver->GetSurface_CFx(iMarker_Monitoring), iMarker_Monitoring);
-    SetHistoryOutputPerSurfaceValue("FORCE-Y_ON_SURFACE", flow_solver->GetSurface_CFy(iMarker_Monitoring), iMarker_Monitoring);
+    SetHistoryOutputPerSurfaceValue("MOMENT-Z_ON_SURFACE", flowSolver->GetSurfaceCMz(iMarkerMonitoring), iMarkerMonitoring);
+    SetHistoryOutputPerSurfaceValue("FORCE-X_ON_SURFACE", flowSolver->GetSurfaceCFx(iMarkerMonitoring), iMarkerMonitoring);
+    SetHistoryOutputPerSurfaceValue("FORCE-Y_ON_SURFACE", flowSolver->GetSurfaceCFy(iMarkerMonitoring), iMarkerMonitoring);
     if (nDim == 3)
-      SetHistoryOutputPerSurfaceValue("FORCE-Z_ON_SURFACE", flow_solver->GetSurface_CFz(iMarker_Monitoring), iMarker_Monitoring);
+      SetHistoryOutputPerSurfaceValue("FORCE-Z_ON_SURFACE", flowSolver->GetSurfaceCFz(iMarkerMonitoring), iMarkerMonitoring);
 
-    SetHistoryOutputPerSurfaceValue("EFFICIENCY_ON_SURFACE", flow_solver->GetSurface_CEff(iMarker_Monitoring), iMarker_Monitoring);
-    if (config->GetAeroelastic_Simulation()){
-      SetHistoryOutputPerSurfaceValue("PITCH", config->GetAeroelastic_pitch(iMarker_Monitoring), iMarker_Monitoring);
-      SetHistoryOutputPerSurfaceValue("PLUNGE", config->GetAeroelastic_plunge(iMarker_Monitoring), iMarker_Monitoring);
+    SetHistoryOutputPerSurfaceValue("EFFICIENCY_ON_SURFACE", flowSolver->GetSurfaceCEff(iMarkerMonitoring), iMarkerMonitoring);
+    if (config->GetAeroelasticSimulation()){
+      SetHistoryOutputPerSurfaceValue("PITCH", config->GetAeroelasticPitch(iMarkerMonitoring), iMarkerMonitoring);
+      SetHistoryOutputPerSurfaceValue("PLUNGE", config->GetAeroelasticPlunge(iMarkerMonitoring), iMarkerMonitoring);
     }
   }
 
@@ -1943,28 +1943,28 @@ void CFlowOutput::AddHeatCoefficients(const CConfig* config) {
   /// DESCRIPTION: Maximal heatflux
   AddHistoryOutput("MAXIMUM_HEATFLUX", "maxHF", ScreenOutputFormat::SCIENTIFIC, "HEAT", "Maximum heatflux across all surfaces set with MARKER_MONITORING.", HistoryFieldType::COEFFICIENT);
 
-  vector<string> Marker_Monitoring;
-  Marker_Monitoring.reserve(config->GetnMarker_Monitoring());
-for (auto iMarker = 0u; iMarker < config->GetnMarker_Monitoring(); iMarker++) {
-    Marker_Monitoring.push_back(config->GetMarker_Monitoring_TagBound(iMarker));
+  vector<string> markerMonitoring;
+  markerMonitoring.reserve(config->GetnMarkerMonitoring());
+for (auto iMarker = 0u; iMarker < config->GetnMarkerMonitoring(); iMarker++) {
+    markerMonitoring.push_back(config->GetMarkerMonitoringTagBound(iMarker));
   }
   /// DESCRIPTION:  Total heatflux
-  AddHistoryOutputPerSurface("TOTAL_HEATFLUX_ON_SURFACE", "HF", ScreenOutputFormat::SCIENTIFIC, "HEAT_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("TOTAL_HEATFLUX_ON_SURFACE", "HF", ScreenOutputFormat::SCIENTIFIC, "HEAT_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// DESCRIPTION:  Total heatflux
-  AddHistoryOutputPerSurface("MAXIMUM_HEATFLUX_ON_SURFACE", "maxHF", ScreenOutputFormat::SCIENTIFIC, "HEAT_SURF", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+  AddHistoryOutputPerSurface("MAXIMUM_HEATFLUX_ON_SURFACE", "maxHF", ScreenOutputFormat::SCIENTIFIC, "HEAT_SURF", markerMonitoring, HistoryFieldType::COEFFICIENT);
   /// END_GROUP
 }
 
-void CFlowOutput::SetHeatCoefficients(const CConfig* config, const CSolver* flow_solver) {
+void CFlowOutput::SetHeatCoefficients(const CConfig* config, const CSolver* flowSolver) {
 
   if (!config->GetViscous()) return;
 
-  SetHistoryOutputValue("TOTAL_HEATFLUX", flow_solver->GetTotal_HeatFlux());
-  SetHistoryOutputValue("MAXIMUM_HEATFLUX", flow_solver->GetTotal_MaxHeatFlux());
+  SetHistoryOutputValue("TOTAL_HEATFLUX", flowSolver->GetTotalHeatFlux());
+  SetHistoryOutputValue("MAXIMUM_HEATFLUX", flowSolver->GetTotalMaxHeatFlux());
 
-  for (auto iMarker = 0u; iMarker < config->GetnMarker_Monitoring(); iMarker++) {
-    SetHistoryOutputPerSurfaceValue("TOTAL_HEATFLUX_ON_SURFACE", flow_solver->GetSurface_HF_Visc(iMarker), iMarker);
-    SetHistoryOutputPerSurfaceValue("MAXIMUM_HEATFLUX_ON_SURFACE", flow_solver->GetSurface_MaxHF_Visc(iMarker), iMarker);
+  for (auto iMarker = 0u; iMarker < config->GetnMarkerMonitoring(); iMarker++) {
+    SetHistoryOutputPerSurfaceValue("TOTAL_HEATFLUX_ON_SURFACE", flowSolver->GetSurfaceHFVisc(iMarker), iMarker);
+    SetHistoryOutputPerSurfaceValue("MAXIMUM_HEATFLUX_ON_SURFACE", flowSolver->GetSurfaceMaxHFVisc(iMarker), iMarker);
   }
 }
 
@@ -1979,11 +1979,11 @@ void CFlowOutput::AddRotatingFrameCoefficients() {
   /// END_GROUP
 }
 
-void CFlowOutput::SetRotatingFrameCoefficients(const CSolver* flow_solver) {
+void CFlowOutput::SetRotatingFrameCoefficients(const CSolver* flowSolver) {
 
-  SetHistoryOutputValue("THRUST", flow_solver->GetTotal_CT());
-  SetHistoryOutputValue("TORQUE", flow_solver->GetTotal_CQ());
-  SetHistoryOutputValue("FIGURE_OF_MERIT", flow_solver->GetTotal_CMerit());
+  SetHistoryOutputValue("THRUST", flowSolver->GetTotalCT());
+  SetHistoryOutputValue("TORQUE", flowSolver->GetTotalCQ());
+  SetHistoryOutputValue("FIGURE_OF_MERIT", flowSolver->GetTotalCMerit());
 }
 
 void CFlowOutput::AddCpInverseDesignOutput(){
@@ -1995,39 +1995,39 @@ void CFlowOutput::SetCpInverseDesign(CSolver *solver, const CGeometry *geometry,
 
   /*--- Prepare to read the surface pressure files (CSV) ---*/
 
-  const auto surfCp_filename = config->GetUnsteady_FileName("TargetCp", curTimeIter, ".dat");
+  const auto surfCpFilename = config->GetUnsteadyFileName("TargetCp", curTimeIter, ".dat");
 
   /*--- Read the surface pressure file, on the first inner iteration. ---*/
 
-  ifstream Surface_file;
-  Surface_file.open(surfCp_filename);
+  ifstream surfaceFile;
+  surfaceFile.open(surfCpFilename);
 
-  if (!Surface_file.good()) {
-    solver->SetTotal_CpDiff(0.0);
+  if (!surfaceFile.good()) {
+    solver->SetTotalCpDiff(0.0);
     SetHistoryOutputValue("INVERSE_DESIGN_PRESSURE", 0.0);
     return;
   }
 
-  if ((config->GetInnerIter() == 0) || config->GetDiscrete_Adjoint()) {
-    string text_line;
-    getline(Surface_file, text_line);
+  if ((config->GetInnerIter() == 0) || config->GetDiscreteAdjoint()) {
+    string textLine;
+    getline(surfaceFile, textLine);
 
-    while (getline(Surface_file, text_line)) {
+    while (getline(surfaceFile, textLine)) {
       /*--- remove commas ---*/
-      for (auto& c : text_line) if (c == ',') c = ' ';
-      stringstream point_line(text_line);
+      for (auto& c : textLine) if (c == ',') c = ' ';
+      stringstream pointLine(textLine);
 
       /*--- parse line ---*/
       unsigned long iPointGlobal;
-      su2double XCoord, YCoord, ZCoord=0, Pressure, PressureCoeff;
+      su2double xCoord, yCoord, zCoord=0, pressure, pressureCoeff;
 
-      point_line >> iPointGlobal >> XCoord >> YCoord;
-      if (nDim == 3) point_line >> ZCoord;
-      point_line >> Pressure >> PressureCoeff;
+      pointLine >> iPointGlobal >> xCoord >> yCoord;
+      if (nDim == 3) pointLine >> zCoord;
+      pointLine >> pressure >> pressureCoeff;
 
-      const auto iPoint = geometry->GetGlobal_to_Local_Point(iPointGlobal);
+      const auto iPoint = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
-      /*--- If the point is on this rank set the Cp to associated vertices
+      /*--- If the point is on this rank set the cp to associated vertices
        *    (one point may be shared by multiple vertices). ---*/
       if (iPoint >= 0) {
         bool set = false;
@@ -2035,47 +2035,47 @@ void CFlowOutput::SetCpInverseDesign(CSolver *solver, const CGeometry *geometry,
           const auto iVertex = geometry->nodes->GetVertex(iPoint, iMarker);
 
           if (iVertex >= 0) {
-            solver->SetCPressureTarget(iMarker, iVertex, PressureCoeff);
+            solver->SetCPressureTarget(iMarker, iVertex, pressureCoeff);
             set = true;
           }
         }
         if (!set)
-          cout << "WARNING: In file " << surfCp_filename << ", point " << iPointGlobal << " is not a vertex." << endl;
+          cout << "WARNING: In file " << surfCpFilename << ", point " << iPointGlobal << " is not a vertex." << endl;
       }
     }
   }
 
   /*--- Compute the pressure difference. ---*/
 
-  su2double PressDiff = 0.0;
+  su2double pressDiff = 0.0;
 
   for (auto iMarker = 0u; iMarker < geometry->GetnMarker(); ++iMarker) {
 
-    const auto Boundary = config->GetMarker_All_KindBC(iMarker);
+    const auto boundary = config->GetMarkerAllKindBC(iMarker);
 
-    if (config->GetSolid_Wall(iMarker) || (Boundary == NEARFIELD_BOUNDARY)) {
+    if (config->GetSolidWall(iMarker) || (boundary == NEARFIELD_BOUNDARY)) {
       for (auto iVertex = 0ul; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
 
         const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
         if (!geometry->nodes->GetDomain(iPoint)) continue;
 
-        const auto Cp = solver->GetCPressure(iMarker, iVertex);
-        const auto CpTarget = solver->GetCPressureTarget(iMarker, iVertex);
+        const auto cp = solver->GetCPressure(iMarker, iVertex);
+        const auto cpTarget = solver->GetCPressureTarget(iMarker, iVertex);
 
-        const auto Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-        const auto Area = GeometryToolbox::Norm(nDim, Normal);
+        const auto normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+        const auto area = GeometryToolbox::Norm(nDim, normal);
 
-        PressDiff += Area * pow(CpTarget-Cp, 2);
+        pressDiff += area * pow(cpTarget-cp, 2);
       }
     }
   }
-  su2double tmp = PressDiff;
-  SU2_MPI::Allreduce(&tmp, &PressDiff, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  su2double tmp = pressDiff;
+  SU2_MPI::Allreduce(&tmp, &pressDiff, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  /*--- Update the total Cp difference coeffient. ---*/
+  /*--- Update the total cp difference coeffient. ---*/
 
-  solver->SetTotal_CpDiff(PressDiff);
-  SetHistoryOutputValue("INVERSE_DESIGN_PRESSURE", PressDiff);
+  solver->SetTotalCpDiff(pressDiff);
+  SetHistoryOutputValue("INVERSE_DESIGN_PRESSURE", pressDiff);
 
 }
 
@@ -2086,337 +2086,337 @@ void CFlowOutput::AddNearfieldInverseDesignOutput(){
 
 void CFlowOutput::SetNearfieldInverseDesign(CSolver *solver, const CGeometry *geometry, const CConfig *config){
 
-  ofstream EquivArea_file;
-  su2double auxXCoord, auxYCoord, auxZCoord, InverseDesign = 0.0, DeltaX,
-    Coord_i, Coord_j, jp1Coord, *Coord = nullptr, MeanFunction,
-    *Face_Normal = nullptr, auxArea, auxPress, jFunction, jp1Function;
+  ofstream equivAreaFile;
+  su2double auxXCoord, auxYCoord, auxZCoord, inverseDesign = 0.0, deltaX,
+    coordI, coordJ, jp1Coord, *coord = nullptr, meanFunction,
+    *faceNormal = nullptr, auxArea, auxPress, jFunction, jp1Function;
   unsigned long iPoint, auxPoint, auxDomain;
-  ofstream NearFieldEA_file; ifstream TargetEA_file;
+  ofstream nearFieldEAFile; ifstream targetEAFile;
 
-  const su2double XCoordBegin_OF = config->GetEA_IntLimit(0);
-  const su2double XCoordEnd_OF = config->GetEA_IntLimit(1);
+  const su2double xCoordBeginOF = config->GetEAIntLimit(0);
+  const su2double xCoordEndOF = config->GetEAIntLimit(1);
 
-  const su2double AoA = -(config->GetAoA()*PI_NUMBER/180.0);
-  const su2double EAScaleFactor = config->GetEA_ScaleFactor(); // The EA Obj. Func. should be ~ force based Obj. Func.
+  const su2double aoA = -(config->GetAoA()*PI_NUMBER/180.0);
+  const su2double eaScaleFactor = config->GetEAScaleFactor(); // The EA Obj. Func. should be ~ force based Obj. Func.
 
-  const su2double Mach  = config->GetMach();
-  const su2double Gamma = config->GetGamma();
-  const su2double Beta = sqrt(Mach*Mach-1.0);
-  const su2double R_Plane = fabs(config->GetEA_IntLimit(2));
-  const su2double Pressure_Inf = config->GetPressure_FreeStreamND();
+  const su2double mach  = config->GetMach();
+  const su2double gamma = config->GetGamma();
+  const su2double beta = sqrt(mach*mach-1.0);
+  const su2double rPlane = fabs(config->GetEAIntLimit(2));
+  const su2double pressureInf = config->GetPressureFreeStreamND();
 
-  const su2double factor = 4.0*sqrt(2.0*Beta*R_Plane) / (Gamma*Pressure_Inf*Mach*Mach);
+  const su2double factor = 4.0*sqrt(2.0*beta*rPlane) / (gamma*pressureInf*mach*mach);
 
   if (rank == MASTER_NODE) cout << "Writing Equivalent Area files." << endl ;
 
-  vector<unsigned long> Buffer_Receive_nVertex;
+  vector<unsigned long> bufferReceiveNVertex;
   if (rank == MASTER_NODE) {
-    Buffer_Receive_nVertex.resize(size);
+    bufferReceiveNVertex.resize(size);
   }
 
   /*--- Compute the total number of points of the near-field ghost nodes ---*/
 
-  unsigned long nLocalVertex_NearField = 0;
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++)
-    if (config->GetMarker_All_KindBC(iMarker) == NEARFIELD_BOUNDARY)
+  unsigned long nLocalVertexNearField = 0;
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++)
+    if (config->GetMarkerAllKindBC(iMarker) == NEARFIELD_BOUNDARY)
       for (unsigned long iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-        Face_Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-        Coord = geometry->nodes->GetCoord(iPoint);
+        faceNormal = geometry->vertex[iMarker][iVertex]->GetNormal();
+        coord = geometry->nodes->GetCoord(iPoint);
 
         if (geometry->nodes->GetDomain(iPoint))
-          if ((Face_Normal[nDim-1] > 0.0) && (Coord[nDim-1] < 0.0))
-            nLocalVertex_NearField ++;
+          if ((faceNormal[nDim-1] > 0.0) && (coord[nDim-1] < 0.0))
+            nLocalVertexNearField ++;
       }
 
   /*--- Send Near-Field vertex information --*/
-  unsigned long MaxLocalVertex_NearField, nVertex_NearField;
+  unsigned long maxLocalVertexNearField, nVertexNearField;
 
-  SU2_MPI::Allreduce(&nLocalVertex_NearField, &nVertex_NearField, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&nLocalVertex_NearField, &MaxLocalVertex_NearField, 1, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
-  SU2_MPI::Gather(&nLocalVertex_NearField, 1, MPI_UNSIGNED_LONG, Buffer_Receive_nVertex.data(), 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nLocalVertexNearField, &nVertexNearField, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&nLocalVertexNearField, &maxLocalVertexNearField, 1, MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Gather(&nLocalVertexNearField, 1, MPI_UNSIGNED_LONG, bufferReceiveNVertex.data(), 1, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
 
-  vector<su2double> Buffer_Send_Xcoord          (MaxLocalVertex_NearField, 0.0);
-  vector<su2double> Buffer_Send_Ycoord          (MaxLocalVertex_NearField, 0.0);
-  vector<su2double> Buffer_Send_Zcoord          (MaxLocalVertex_NearField, 0.0);
-  vector<unsigned long> Buffer_Send_IdPoint     (MaxLocalVertex_NearField, 0);
-  vector<su2double> Buffer_Send_Pressure        (MaxLocalVertex_NearField, 0.0);
-  vector<su2double> Buffer_Send_FaceArea        (MaxLocalVertex_NearField, 0.0);
+  vector<su2double> bufferSendXcoord          (maxLocalVertexNearField, 0.0);
+  vector<su2double> bufferSendYcoord          (maxLocalVertexNearField, 0.0);
+  vector<su2double> bufferSendZcoord          (maxLocalVertexNearField, 0.0);
+  vector<unsigned long> bufferSendIdPoint     (maxLocalVertexNearField, 0);
+  vector<su2double> bufferSendPressure        (maxLocalVertexNearField, 0.0);
+  vector<su2double> bufferSendFaceArea        (maxLocalVertexNearField, 0.0);
 
-  vector<su2double> Buffer_Receive_Xcoord;
-  vector<su2double> Buffer_Receive_Ycoord;
-  vector<su2double> Buffer_Receive_Zcoord;
-  vector<unsigned long> Buffer_Receive_IdPoint;
-  vector<su2double> Buffer_Receive_Pressure;
-  vector<su2double> Buffer_Receive_FaceArea;
+  vector<su2double> bufferReceiveXcoord;
+  vector<su2double> bufferReceiveYcoord;
+  vector<su2double> bufferReceiveZcoord;
+  vector<unsigned long> bufferReceiveIdPoint;
+  vector<su2double> bufferReceivePressure;
+  vector<su2double> bufferReceiveFaceArea;
 
   if (rank == MASTER_NODE) {
-    Buffer_Receive_Xcoord.resize(size*MaxLocalVertex_NearField);
-    Buffer_Receive_Ycoord.resize(size*MaxLocalVertex_NearField);
-    Buffer_Receive_Zcoord.resize(size*MaxLocalVertex_NearField);
-    Buffer_Receive_IdPoint.resize(size*MaxLocalVertex_NearField);
-    Buffer_Receive_Pressure.resize(size*MaxLocalVertex_NearField);
-    Buffer_Receive_FaceArea.resize(size*MaxLocalVertex_NearField);
+    bufferReceiveXcoord.resize(size*maxLocalVertexNearField);
+    bufferReceiveYcoord.resize(size*maxLocalVertexNearField);
+    bufferReceiveZcoord.resize(size*maxLocalVertexNearField);
+    bufferReceiveIdPoint.resize(size*maxLocalVertexNearField);
+    bufferReceivePressure.resize(size*maxLocalVertexNearField);
+    bufferReceiveFaceArea.resize(size*maxLocalVertexNearField);
   }
 
-  const auto nBuffer_Xcoord = MaxLocalVertex_NearField;
-  const auto nBuffer_Ycoord = MaxLocalVertex_NearField;
-  const auto nBuffer_Zcoord = MaxLocalVertex_NearField;
-  const auto nBuffer_IdPoint = MaxLocalVertex_NearField;
-  const auto nBuffer_Pressure = MaxLocalVertex_NearField;
-  const auto nBuffer_FaceArea = MaxLocalVertex_NearField;
+  const auto nBufferXcoord = maxLocalVertexNearField;
+  const auto nBufferYcoord = maxLocalVertexNearField;
+  const auto nBufferZcoord = maxLocalVertexNearField;
+  const auto nBufferIdPoint = maxLocalVertexNearField;
+  const auto nBufferPressure = maxLocalVertexNearField;
+  const auto nBufferFaceArea = maxLocalVertexNearField;
 
 
   /*--- Copy coordinates, index points, and pressures to the auxiliar vector --*/
 
-  nLocalVertex_NearField = 0;
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++)
-    if (config->GetMarker_All_KindBC(iMarker) == NEARFIELD_BOUNDARY)
+  nLocalVertexNearField = 0;
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++)
+    if (config->GetMarkerAllKindBC(iMarker) == NEARFIELD_BOUNDARY)
       for (unsigned long iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-        Face_Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-        Coord = geometry->nodes->GetCoord(iPoint);
+        faceNormal = geometry->vertex[iMarker][iVertex]->GetNormal();
+        coord = geometry->nodes->GetCoord(iPoint);
 
         if (geometry->nodes->GetDomain(iPoint))
-          if ((Face_Normal[nDim-1] > 0.0) && (Coord[nDim-1] < 0.0)) {
-            Buffer_Send_IdPoint[nLocalVertex_NearField] = iPoint;
-            Buffer_Send_Xcoord[nLocalVertex_NearField] = geometry->nodes->GetCoord(iPoint, 0);
-            Buffer_Send_Ycoord[nLocalVertex_NearField] = geometry->nodes->GetCoord(iPoint, 1);
+          if ((faceNormal[nDim-1] > 0.0) && (coord[nDim-1] < 0.0)) {
+            bufferSendIdPoint[nLocalVertexNearField] = iPoint;
+            bufferSendXcoord[nLocalVertexNearField] = geometry->nodes->GetCoord(iPoint, 0);
+            bufferSendYcoord[nLocalVertexNearField] = geometry->nodes->GetCoord(iPoint, 1);
             if (nDim == 3) {
-              Buffer_Send_Zcoord[nLocalVertex_NearField] = geometry->nodes->GetCoord(iPoint, 2);
+              bufferSendZcoord[nLocalVertexNearField] = geometry->nodes->GetCoord(iPoint, 2);
             }
-            Buffer_Send_Pressure[nLocalVertex_NearField] = solver->GetNodes()->GetPressure(iPoint);
-            Buffer_Send_FaceArea[nLocalVertex_NearField] = fabs(Face_Normal[nDim-1]);
-            nLocalVertex_NearField++;
+            bufferSendPressure[nLocalVertexNearField] = solver->GetNodes()->GetPressure(iPoint);
+            bufferSendFaceArea[nLocalVertexNearField] = fabs(faceNormal[nDim-1]);
+            nLocalVertexNearField++;
           }
       }
 
   /*--- Send all the information --*/
 
-  SU2_MPI::Gather(Buffer_Send_Xcoord.data(), nBuffer_Xcoord, MPI_DOUBLE, Buffer_Receive_Xcoord.data(), nBuffer_Xcoord, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_Ycoord.data(), nBuffer_Ycoord, MPI_DOUBLE, Buffer_Receive_Ycoord.data(), nBuffer_Ycoord, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_Zcoord.data(), nBuffer_Zcoord, MPI_DOUBLE, Buffer_Receive_Zcoord.data(), nBuffer_Zcoord, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_IdPoint.data(), nBuffer_IdPoint, MPI_UNSIGNED_LONG, Buffer_Receive_IdPoint.data(), nBuffer_IdPoint, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_Pressure.data(), nBuffer_Pressure, MPI_DOUBLE, Buffer_Receive_Pressure.data(), nBuffer_Pressure, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
-  SU2_MPI::Gather(Buffer_Send_FaceArea.data(), nBuffer_FaceArea, MPI_DOUBLE, Buffer_Receive_FaceArea.data(), nBuffer_FaceArea, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendXcoord.data(), nBufferXcoord, MPI_DOUBLE, bufferReceiveXcoord.data(), nBufferXcoord, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendYcoord.data(), nBufferYcoord, MPI_DOUBLE, bufferReceiveYcoord.data(), nBufferYcoord, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendZcoord.data(), nBufferZcoord, MPI_DOUBLE, bufferReceiveZcoord.data(), nBufferZcoord, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendIdPoint.data(), nBufferIdPoint, MPI_UNSIGNED_LONG, bufferReceiveIdPoint.data(), nBufferIdPoint, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendPressure.data(), nBufferPressure, MPI_DOUBLE, bufferReceivePressure.data(), nBufferPressure, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufferSendFaceArea.data(), nBufferFaceArea, MPI_DOUBLE, bufferReceiveFaceArea.data(), nBufferFaceArea, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
 
   if (rank == MASTER_NODE) {
 
-    vector<su2double> Xcoord(nVertex_NearField);
-    vector<su2double> Ycoord(nVertex_NearField);
-    vector<su2double> Zcoord(nVertex_NearField);
-    vector<short> AzimuthalAngle(nVertex_NearField);
-    vector<unsigned long> IdPoint(nVertex_NearField);
-    vector<unsigned long> IdDomain(nVertex_NearField);
-    vector<su2double> Pressure(nVertex_NearField);
-    vector<su2double> FaceArea(nVertex_NearField);
-    vector<su2double> EquivArea(nVertex_NearField);
-    vector<su2double> TargetArea(nVertex_NearField);
-    vector<su2double> NearFieldWeight(nVertex_NearField);
-    vector<su2double> Weight(nVertex_NearField);
+    vector<su2double> xcoord(nVertexNearField);
+    vector<su2double> ycoord(nVertexNearField);
+    vector<su2double> zcoord(nVertexNearField);
+    vector<short> azimuthalAngle(nVertexNearField);
+    vector<unsigned long> idPoint(nVertexNearField);
+    vector<unsigned long> idDomain(nVertexNearField);
+    vector<su2double> pressure(nVertexNearField);
+    vector<su2double> faceArea(nVertexNearField);
+    vector<su2double> equivArea(nVertexNearField);
+    vector<su2double> targetArea(nVertexNearField);
+    vector<su2double> nearFieldWeight(nVertexNearField);
+    vector<su2double> weight(nVertexNearField);
 
-    nVertex_NearField = 0;
+    nVertexNearField = 0;
     for (int iProcessor = 0; iProcessor < size; iProcessor++) {
-      for (unsigned long iVertex = 0; iVertex < Buffer_Receive_nVertex[iProcessor]; iVertex++) {
-        Xcoord[nVertex_NearField] = Buffer_Receive_Xcoord[iProcessor*MaxLocalVertex_NearField+iVertex];
-        Ycoord[nVertex_NearField] = Buffer_Receive_Ycoord[iProcessor*MaxLocalVertex_NearField+iVertex];
+      for (unsigned long iVertex = 0; iVertex < bufferReceiveNVertex[iProcessor]; iVertex++) {
+        xcoord[nVertexNearField] = bufferReceiveXcoord[iProcessor*maxLocalVertexNearField+iVertex];
+        ycoord[nVertexNearField] = bufferReceiveYcoord[iProcessor*maxLocalVertexNearField+iVertex];
 
         if (nDim == 2) {
-          AzimuthalAngle[nVertex_NearField] = 0;
+          azimuthalAngle[nVertexNearField] = 0;
         }
 
         if (nDim == 3) {
-          Zcoord[nVertex_NearField] = Buffer_Receive_Zcoord[iProcessor*MaxLocalVertex_NearField+iVertex];
+          zcoord[nVertexNearField] = bufferReceiveZcoord[iProcessor*maxLocalVertexNearField+iVertex];
 
           /*--- Rotate the nearfield cylinder  ---*/
 
-          su2double YcoordRot = Ycoord[nVertex_NearField];
-          su2double ZcoordRot = Xcoord[nVertex_NearField]*sin(AoA) + Zcoord[nVertex_NearField]*cos(AoA);
+          su2double ycoordRot = ycoord[nVertexNearField];
+          su2double zcoordRot = xcoord[nVertexNearField]*sin(aoA) + zcoord[nVertexNearField]*cos(aoA);
 
           /*--- Compute the Azimuthal angle ---*/
 
-          su2double AngleDouble = fabs(atan(-YcoordRot/ZcoordRot)*180.0/PI_NUMBER);
+          su2double angleDouble = fabs(atan(-ycoordRot/zcoordRot)*180.0/PI_NUMBER);
 
           /*--- Fix an azimuthal line due to misalignments of the near-field ---*/
 
-          su2double FixAzimuthalLine = config->GetFixAzimuthalLine();
+          su2double fixAzimuthalLine = config->GetFixAzimuthalLine();
 
-          if ((AngleDouble >= FixAzimuthalLine - 0.1) && (AngleDouble <= FixAzimuthalLine + 0.1))
-            AngleDouble = FixAzimuthalLine - 0.1;
+          if ((angleDouble >= fixAzimuthalLine - 0.1) && (angleDouble <= fixAzimuthalLine + 0.1))
+            angleDouble = fixAzimuthalLine - 0.1;
 
-          const auto AngleInt = SU2_TYPE::Short(floor(AngleDouble + 0.5));
+          const auto angleInt = SU2_TYPE::Short(floor(angleDouble + 0.5));
 
-          if (AngleInt >= 0) AzimuthalAngle[nVertex_NearField] = AngleInt;
-          else AzimuthalAngle[nVertex_NearField] = 180 + AngleInt;
+          if (angleInt >= 0) azimuthalAngle[nVertexNearField] = angleInt;
+          else azimuthalAngle[nVertexNearField] = 180 + angleInt;
         }
 
-        if (AzimuthalAngle[nVertex_NearField] <= 60) {
-          IdPoint[nVertex_NearField] = Buffer_Receive_IdPoint[iProcessor*MaxLocalVertex_NearField+iVertex];
-          Pressure[nVertex_NearField] = Buffer_Receive_Pressure[iProcessor*MaxLocalVertex_NearField+iVertex];
-          FaceArea[nVertex_NearField] = Buffer_Receive_FaceArea[iProcessor*MaxLocalVertex_NearField+iVertex];
-          IdDomain[nVertex_NearField] = iProcessor;
-          nVertex_NearField++;
+        if (azimuthalAngle[nVertexNearField] <= 60) {
+          idPoint[nVertexNearField] = bufferReceiveIdPoint[iProcessor*maxLocalVertexNearField+iVertex];
+          pressure[nVertexNearField] = bufferReceivePressure[iProcessor*maxLocalVertexNearField+iVertex];
+          faceArea[nVertexNearField] = bufferReceiveFaceArea[iProcessor*maxLocalVertexNearField+iVertex];
+          idDomain[nVertexNearField] = iProcessor;
+          nVertexNearField++;
         }
       }
     }
 
 
-    vector<short> PhiAngleList;
-    vector<short>::iterator IterPhiAngleList;
+    vector<short> phiAngleList;
+    vector<short>::iterator iterPhiAngleList;
 
-    for (unsigned long iVertex = 0; iVertex < nVertex_NearField; iVertex++)
-      PhiAngleList.push_back(AzimuthalAngle[iVertex]);
+    for (unsigned long iVertex = 0; iVertex < nVertexNearField; iVertex++)
+      phiAngleList.push_back(azimuthalAngle[iVertex]);
 
-    sort( PhiAngleList.begin(), PhiAngleList.end());
-    IterPhiAngleList = unique( PhiAngleList.begin(), PhiAngleList.end());
-    PhiAngleList.resize( IterPhiAngleList - PhiAngleList.begin() );
+    sort( phiAngleList.begin(), phiAngleList.end());
+    iterPhiAngleList = unique( phiAngleList.begin(), phiAngleList.end());
+    phiAngleList.resize( iterPhiAngleList - phiAngleList.begin() );
 
     /*--- Create vectors and distribute the values among the different PhiAngle queues ---*/
 
-    vector<vector<su2double> > Xcoord_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > Ycoord_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > Zcoord_PhiAngle(PhiAngleList.size());
-    vector<vector<unsigned long> > IdPoint_PhiAngle(PhiAngleList.size());
-    vector<vector<unsigned long> > IdDomain_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > Pressure_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > FaceArea_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > EquivArea_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > TargetArea_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > NearFieldWeight_PhiAngle(PhiAngleList.size());
-    vector<vector<su2double> > Weight_PhiAngle(PhiAngleList.size());
+    vector<vector<su2double> > xcoordPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > ycoordPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > zcoordPhiAngle(phiAngleList.size());
+    vector<vector<unsigned long> > idPointPhiAngle(phiAngleList.size());
+    vector<vector<unsigned long> > idDomainPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > pressurePhiAngle(phiAngleList.size());
+    vector<vector<su2double> > faceAreaPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > equivAreaPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > targetAreaPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > nearFieldWeightPhiAngle(phiAngleList.size());
+    vector<vector<su2double> > weightPhiAngle(phiAngleList.size());
 
     /*--- Distribute the values among the different PhiAngles ---*/
 
-    for (unsigned long iVertex = 0; iVertex < nVertex_NearField; iVertex++)
-      for (unsigned short iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++)
-        if (AzimuthalAngle[iVertex] == PhiAngleList[iPhiAngle]) {
-          Xcoord_PhiAngle[iPhiAngle].push_back(Xcoord[iVertex]);
-          Ycoord_PhiAngle[iPhiAngle].push_back(Ycoord[iVertex]);
-          Zcoord_PhiAngle[iPhiAngle].push_back(Zcoord[iVertex]);
-          IdPoint_PhiAngle[iPhiAngle].push_back(IdPoint[iVertex]);
-          IdDomain_PhiAngle[iPhiAngle].push_back(IdDomain[iVertex]);
-          Pressure_PhiAngle[iPhiAngle].push_back(Pressure[iVertex]);
-          FaceArea_PhiAngle[iPhiAngle].push_back(FaceArea[iVertex]);
-          EquivArea_PhiAngle[iPhiAngle].push_back(EquivArea[iVertex]);
-          TargetArea_PhiAngle[iPhiAngle].push_back(TargetArea[iVertex]);
-          NearFieldWeight_PhiAngle[iPhiAngle].push_back(NearFieldWeight[iVertex]);
-          Weight_PhiAngle[iPhiAngle].push_back(Weight[iVertex]);
+    for (unsigned long iVertex = 0; iVertex < nVertexNearField; iVertex++)
+      for (unsigned short iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++)
+        if (azimuthalAngle[iVertex] == phiAngleList[iPhiAngle]) {
+          xcoordPhiAngle[iPhiAngle].push_back(xcoord[iVertex]);
+          ycoordPhiAngle[iPhiAngle].push_back(ycoord[iVertex]);
+          zcoordPhiAngle[iPhiAngle].push_back(zcoord[iVertex]);
+          idPointPhiAngle[iPhiAngle].push_back(idPoint[iVertex]);
+          idDomainPhiAngle[iPhiAngle].push_back(idDomain[iVertex]);
+          pressurePhiAngle[iPhiAngle].push_back(pressure[iVertex]);
+          faceAreaPhiAngle[iPhiAngle].push_back(faceArea[iVertex]);
+          equivAreaPhiAngle[iPhiAngle].push_back(equivArea[iVertex]);
+          targetAreaPhiAngle[iPhiAngle].push_back(targetArea[iVertex]);
+          nearFieldWeightPhiAngle[iPhiAngle].push_back(nearFieldWeight[iVertex]);
+          weightPhiAngle[iPhiAngle].push_back(weight[iVertex]);
         }
 
-    /*--- Order the arrays (x Coordinate, Pressure, Point, and Domain) ---*/
+    /*--- Order the arrays (x Coordinate, pressure, Point, and Domain) ---*/
 
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++)
-      for (unsigned long iVertex = 0; iVertex < Xcoord_PhiAngle[iPhiAngle].size(); iVertex++)
-        for (unsigned long jVertex = 0; jVertex < Xcoord_PhiAngle[iPhiAngle].size() - 1 - iVertex; jVertex++)
-          if (Xcoord_PhiAngle[iPhiAngle][jVertex] > Xcoord_PhiAngle[iPhiAngle][jVertex+1]) {
-            auxXCoord = Xcoord_PhiAngle[iPhiAngle][jVertex]; Xcoord_PhiAngle[iPhiAngle][jVertex] = Xcoord_PhiAngle[iPhiAngle][jVertex+1]; Xcoord_PhiAngle[iPhiAngle][jVertex+1] = auxXCoord;
-            auxYCoord = Ycoord_PhiAngle[iPhiAngle][jVertex]; Ycoord_PhiAngle[iPhiAngle][jVertex] = Ycoord_PhiAngle[iPhiAngle][jVertex+1]; Ycoord_PhiAngle[iPhiAngle][jVertex+1] = auxYCoord;
-            auxZCoord = Zcoord_PhiAngle[iPhiAngle][jVertex]; Zcoord_PhiAngle[iPhiAngle][jVertex] = Zcoord_PhiAngle[iPhiAngle][jVertex+1]; Zcoord_PhiAngle[iPhiAngle][jVertex+1] = auxZCoord;
-            auxPress = Pressure_PhiAngle[iPhiAngle][jVertex]; Pressure_PhiAngle[iPhiAngle][jVertex] = Pressure_PhiAngle[iPhiAngle][jVertex+1]; Pressure_PhiAngle[iPhiAngle][jVertex+1] = auxPress;
-            auxArea = FaceArea_PhiAngle[iPhiAngle][jVertex]; FaceArea_PhiAngle[iPhiAngle][jVertex] = FaceArea_PhiAngle[iPhiAngle][jVertex+1]; FaceArea_PhiAngle[iPhiAngle][jVertex+1] = auxArea;
-            auxPoint = IdPoint_PhiAngle[iPhiAngle][jVertex]; IdPoint_PhiAngle[iPhiAngle][jVertex] = IdPoint_PhiAngle[iPhiAngle][jVertex+1]; IdPoint_PhiAngle[iPhiAngle][jVertex+1] = auxPoint;
-            auxDomain = IdDomain_PhiAngle[iPhiAngle][jVertex]; IdDomain_PhiAngle[iPhiAngle][jVertex] = IdDomain_PhiAngle[iPhiAngle][jVertex+1]; IdDomain_PhiAngle[iPhiAngle][jVertex+1] = auxDomain;
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++)
+      for (unsigned long iVertex = 0; iVertex < xcoordPhiAngle[iPhiAngle].size(); iVertex++)
+        for (unsigned long jVertex = 0; jVertex < xcoordPhiAngle[iPhiAngle].size() - 1 - iVertex; jVertex++)
+          if (xcoordPhiAngle[iPhiAngle][jVertex] > xcoordPhiAngle[iPhiAngle][jVertex+1]) {
+            auxXCoord = xcoordPhiAngle[iPhiAngle][jVertex]; xcoordPhiAngle[iPhiAngle][jVertex] = xcoordPhiAngle[iPhiAngle][jVertex+1]; xcoordPhiAngle[iPhiAngle][jVertex+1] = auxXCoord;
+            auxYCoord = ycoordPhiAngle[iPhiAngle][jVertex]; ycoordPhiAngle[iPhiAngle][jVertex] = ycoordPhiAngle[iPhiAngle][jVertex+1]; ycoordPhiAngle[iPhiAngle][jVertex+1] = auxYCoord;
+            auxZCoord = zcoordPhiAngle[iPhiAngle][jVertex]; zcoordPhiAngle[iPhiAngle][jVertex] = zcoordPhiAngle[iPhiAngle][jVertex+1]; zcoordPhiAngle[iPhiAngle][jVertex+1] = auxZCoord;
+            auxPress = pressurePhiAngle[iPhiAngle][jVertex]; pressurePhiAngle[iPhiAngle][jVertex] = pressurePhiAngle[iPhiAngle][jVertex+1]; pressurePhiAngle[iPhiAngle][jVertex+1] = auxPress;
+            auxArea = faceAreaPhiAngle[iPhiAngle][jVertex]; faceAreaPhiAngle[iPhiAngle][jVertex] = faceAreaPhiAngle[iPhiAngle][jVertex+1]; faceAreaPhiAngle[iPhiAngle][jVertex+1] = auxArea;
+            auxPoint = idPointPhiAngle[iPhiAngle][jVertex]; idPointPhiAngle[iPhiAngle][jVertex] = idPointPhiAngle[iPhiAngle][jVertex+1]; idPointPhiAngle[iPhiAngle][jVertex+1] = auxPoint;
+            auxDomain = idDomainPhiAngle[iPhiAngle][jVertex]; idDomainPhiAngle[iPhiAngle][jVertex] = idDomainPhiAngle[iPhiAngle][jVertex+1]; idDomainPhiAngle[iPhiAngle][jVertex+1] = auxDomain;
           }
 
 
     /*--- Check that all the azimuth lists have the same size ---*/
 
-    auto nVertex = Xcoord_PhiAngle[0].size();
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++) {
-      auto nVertex_aux = Xcoord_PhiAngle[iPhiAngle].size();
-      if (nVertex_aux != nVertex) cout <<"Be careful! One azimuth list is shorter than the other.\n";
-      nVertex = min(nVertex, nVertex_aux);
+    auto nVertex = xcoordPhiAngle[0].size();
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++) {
+      auto nVertexAux = xcoordPhiAngle[iPhiAngle].size();
+      if (nVertexAux != nVertex) cout <<"Be careful! One azimuth list is shorter than the other.\n";
+      nVertex = min(nVertex, nVertexAux);
     }
 
     /*--- Compute equivalent area distribution at each azimuth angle ---*/
 
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++) {
-      EquivArea_PhiAngle[iPhiAngle][0] = 0.0;
-      for (unsigned long iVertex = 1; iVertex < EquivArea_PhiAngle[iPhiAngle].size(); iVertex++) {
-        EquivArea_PhiAngle[iPhiAngle][iVertex] = 0.0;
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++) {
+      equivAreaPhiAngle[iPhiAngle][0] = 0.0;
+      for (unsigned long iVertex = 1; iVertex < equivAreaPhiAngle[iPhiAngle].size(); iVertex++) {
+        equivAreaPhiAngle[iPhiAngle][iVertex] = 0.0;
 
-        Coord_i = Xcoord_PhiAngle[iPhiAngle][iVertex]*cos(AoA) - Zcoord_PhiAngle[iPhiAngle][iVertex]*sin(AoA);
+        coordI = xcoordPhiAngle[iPhiAngle][iVertex]*cos(aoA) - zcoordPhiAngle[iPhiAngle][iVertex]*sin(aoA);
 
         for (unsigned long jVertex = 0; jVertex < iVertex-1; jVertex++) {
 
-          Coord_j = Xcoord_PhiAngle[iPhiAngle][jVertex]*cos(AoA) - Zcoord_PhiAngle[iPhiAngle][jVertex]*sin(AoA);
-          jp1Coord = Xcoord_PhiAngle[iPhiAngle][jVertex+1]*cos(AoA) - Zcoord_PhiAngle[iPhiAngle][jVertex+1]*sin(AoA);
+          coordJ = xcoordPhiAngle[iPhiAngle][jVertex]*cos(aoA) - zcoordPhiAngle[iPhiAngle][jVertex]*sin(aoA);
+          jp1Coord = xcoordPhiAngle[iPhiAngle][jVertex+1]*cos(aoA) - zcoordPhiAngle[iPhiAngle][jVertex+1]*sin(aoA);
 
-          jFunction = factor*(Pressure_PhiAngle[iPhiAngle][jVertex] - Pressure_Inf)*sqrt(Coord_i-Coord_j);
-          jp1Function = factor*(Pressure_PhiAngle[iPhiAngle][jVertex+1] - Pressure_Inf)*sqrt(Coord_i-jp1Coord);
+          jFunction = factor*(pressurePhiAngle[iPhiAngle][jVertex] - pressureInf)*sqrt(coordI-coordJ);
+          jp1Function = factor*(pressurePhiAngle[iPhiAngle][jVertex+1] - pressureInf)*sqrt(coordI-jp1Coord);
 
-          DeltaX = (jp1Coord-Coord_j);
-          MeanFunction = 0.5*(jp1Function + jFunction);
-          EquivArea_PhiAngle[iPhiAngle][iVertex] += DeltaX * MeanFunction;
+          deltaX = (jp1Coord-coordJ);
+          meanFunction = 0.5*(jp1Function + jFunction);
+          equivAreaPhiAngle[iPhiAngle][iVertex] += deltaX * meanFunction;
         }
       }
     }
 
     /*--- Create a file with the equivalent area distribution at each azimuthal angle ---*/
 
-    NearFieldEA_file.precision(config->GetOutput_Precision());
+    nearFieldEAFile.precision(config->GetOutputPrecision());
 
-    NearFieldEA_file.open("Equivalent_Area.dat", ios::out);
-    NearFieldEA_file << "TITLE = \"Equivalent Area evaluation at each azimuthal angle\"" << "\n";
+    nearFieldEAFile.open("Equivalent_Area.dat", ios::out);
+    nearFieldEAFile << "TITLE = \"Equivalent Area evaluation at each azimuthal angle\"" << "\n";
 
     if (config->GetSystemMeasurements() == US)
-      NearFieldEA_file << "VARIABLES = \"Height (in) at r="<< R_Plane*12.0 << " in. (cyl. coord. system)\"";
+      nearFieldEAFile << "VARIABLES = \"Height (in) at r="<< rPlane*12.0 << " in. (cyl. coord. system)\"";
     else
-      NearFieldEA_file << "VARIABLES = \"Height (m) at r="<< R_Plane << " m. (cylindrical coordinate system)\"";
+      nearFieldEAFile << "VARIABLES = \"Height (m) at r="<< rPlane << " m. (cylindrical coordinate system)\"";
 
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++) {
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++) {
       if (config->GetSystemMeasurements() == US)
-        NearFieldEA_file << ", \"Equivalent Area (ft<sup>2</sup>), <greek>F</greek>= " << PhiAngleList[iPhiAngle] << " deg.\"";
+        nearFieldEAFile << ", \"Equivalent Area (ft<sup>2</sup>), <greek>F</greek>= " << phiAngleList[iPhiAngle] << " deg.\"";
       else
-        NearFieldEA_file << ", \"Equivalent Area (m<sup>2</sup>), <greek>F</greek>= " << PhiAngleList[iPhiAngle] << " deg.\"";
+        nearFieldEAFile << ", \"Equivalent Area (m<sup>2</sup>), <greek>F</greek>= " << phiAngleList[iPhiAngle] << " deg.\"";
     }
 
-    NearFieldEA_file << "\n";
-    for (unsigned long iVertex = 0; iVertex < EquivArea_PhiAngle[0].size(); iVertex++) {
+    nearFieldEAFile << "\n";
+    for (unsigned long iVertex = 0; iVertex < equivAreaPhiAngle[0].size(); iVertex++) {
 
-      su2double XcoordRot = Xcoord_PhiAngle[0][iVertex]*cos(AoA) - Zcoord_PhiAngle[0][iVertex]*sin(AoA);
-      su2double XcoordRot_init = Xcoord_PhiAngle[0][0]*cos(AoA) - Zcoord_PhiAngle[0][0]*sin(AoA);
+      su2double xcoordRot = xcoordPhiAngle[0][iVertex]*cos(aoA) - zcoordPhiAngle[0][iVertex]*sin(aoA);
+      su2double xcoordRotInit = xcoordPhiAngle[0][0]*cos(aoA) - zcoordPhiAngle[0][0]*sin(aoA);
 
       if (config->GetSystemMeasurements() == US)
-        NearFieldEA_file << scientific << (XcoordRot - XcoordRot_init) * 12.0;
+        nearFieldEAFile << scientific << (xcoordRot - xcoordRotInit) * 12.0;
       else
-        NearFieldEA_file << scientific << (XcoordRot - XcoordRot_init);
+        nearFieldEAFile << scientific << (xcoordRot - xcoordRotInit);
 
-      for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++) {
-        NearFieldEA_file << scientific << ", " << EquivArea_PhiAngle[iPhiAngle][iVertex];
+      for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++) {
+        nearFieldEAFile << scientific << ", " << equivAreaPhiAngle[iPhiAngle][iVertex];
       }
 
-      NearFieldEA_file << "\n";
+      nearFieldEAFile << "\n";
 
     }
-    NearFieldEA_file.close();
+    nearFieldEAFile.close();
 
 
     /*--- Read target equivalent area from the configuration file,
      this first implementation requires a complete table (same as the original
      EA table). so... no interpolation. ---*/
 
-    vector<vector<su2double> > TargetArea_PhiAngle_Trans;
-    TargetEA_file.open("TargetEA.dat", ios::in);
+    vector<vector<su2double> > targetAreaPhiAngleTrans;
+    targetEAFile.open("TargetEA.dat", ios::in);
 
-    if (TargetEA_file.fail()) {
+    if (targetEAFile.fail()) {
       /*--- Set the table to 0 ---*/
-      for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++)
-        for (unsigned long iVertex = 0; iVertex < TargetArea_PhiAngle[iPhiAngle].size(); iVertex++)
-          TargetArea_PhiAngle[iPhiAngle][iVertex] = 0.0;
+      for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++)
+        for (unsigned long iVertex = 0; iVertex < targetAreaPhiAngle[iPhiAngle].size(); iVertex++)
+          targetAreaPhiAngle[iPhiAngle][iVertex] = 0.0;
     }
     else {
 
       /*--- skip header lines ---*/
 
       string line;
-      getline(TargetEA_file, line);
-      getline(TargetEA_file, line);
+      getline(targetEAFile, line);
+      getline(targetEAFile, line);
 
-      while (TargetEA_file) {
+      while (targetEAFile) {
 
         string line;
-        getline(TargetEA_file, line);
+        getline(targetEAFile, line);
         istringstream is(line);
         vector<su2double> row;
         unsigned short iter = 0;
@@ -2436,115 +2436,115 @@ void CFlowOutput::SetNearfieldInverseDesign(CSolver *solver, const CGeometry *ge
           iter++;
 
         }
-        TargetArea_PhiAngle_Trans.push_back(row);
+        targetAreaPhiAngleTrans.push_back(row);
       }
 
-      for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++)
-        for (unsigned long iVertex = 0; iVertex < EquivArea_PhiAngle[iPhiAngle].size(); iVertex++)
-          TargetArea_PhiAngle[iPhiAngle][iVertex] = TargetArea_PhiAngle_Trans[iVertex][iPhiAngle];
+      for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++)
+        for (unsigned long iVertex = 0; iVertex < equivAreaPhiAngle[iPhiAngle].size(); iVertex++)
+          targetAreaPhiAngle[iPhiAngle][iVertex] = targetAreaPhiAngleTrans[iVertex][iPhiAngle];
 
     }
 
     /*--- Divide by the number of Phi angles in the nearfield ---*/
 
-    su2double PhiFactor = 1.0/su2double(PhiAngleList.size());
+    su2double phiFactor = 1.0/su2double(phiAngleList.size());
 
     /*--- Evaluate the objective function ---*/
 
-    InverseDesign = 0;
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++)
-      for (unsigned long iVertex = 0; iVertex < EquivArea_PhiAngle[iPhiAngle].size(); iVertex++) {
-        Weight_PhiAngle[iPhiAngle][iVertex] = 1.0;
-        Coord_i = Xcoord_PhiAngle[iPhiAngle][iVertex];
+    inverseDesign = 0;
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++)
+      for (unsigned long iVertex = 0; iVertex < equivAreaPhiAngle[iPhiAngle].size(); iVertex++) {
+        weightPhiAngle[iPhiAngle][iVertex] = 1.0;
+        coordI = xcoordPhiAngle[iPhiAngle][iVertex];
 
-        su2double Difference = EquivArea_PhiAngle[iPhiAngle][iVertex]-TargetArea_PhiAngle[iPhiAngle][iVertex];
-        su2double percentage = fabs(Difference)*100/fabs(TargetArea_PhiAngle[iPhiAngle][iVertex]);
+        su2double difference = equivAreaPhiAngle[iPhiAngle][iVertex]-targetAreaPhiAngle[iPhiAngle][iVertex];
+        su2double percentage = fabs(difference)*100/fabs(targetAreaPhiAngle[iPhiAngle][iVertex]);
 
-        if ((percentage < 0.1) || (Coord_i < XCoordBegin_OF) || (Coord_i > XCoordEnd_OF)) Difference = 0.0;
+        if ((percentage < 0.1) || (coordI < xCoordBeginOF) || (coordI > xCoordEndOF)) difference = 0.0;
 
-        InverseDesign += EAScaleFactor*PhiFactor*Weight_PhiAngle[iPhiAngle][iVertex]*Difference*Difference;
+        inverseDesign += eaScaleFactor*phiFactor*weightPhiAngle[iPhiAngle][iVertex]*difference*difference;
       }
 
     /*--- Evaluate the weight of the nearfield pressure (adjoint input) ---*/
 
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++) {
-      for (unsigned long iVertex = 0; iVertex < EquivArea_PhiAngle[iPhiAngle].size(); iVertex++) {
-        Coord_i = Xcoord_PhiAngle[iPhiAngle][iVertex];
-        NearFieldWeight_PhiAngle[iPhiAngle][iVertex] = 0.0;
-        for (unsigned long jVertex = iVertex; jVertex < EquivArea_PhiAngle[iPhiAngle].size(); jVertex++) {
-          Coord_j = Xcoord_PhiAngle[iPhiAngle][jVertex];
-          Weight_PhiAngle[iPhiAngle][iVertex] = 1.0;
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++) {
+      for (unsigned long iVertex = 0; iVertex < equivAreaPhiAngle[iPhiAngle].size(); iVertex++) {
+        coordI = xcoordPhiAngle[iPhiAngle][iVertex];
+        nearFieldWeightPhiAngle[iPhiAngle][iVertex] = 0.0;
+        for (unsigned long jVertex = iVertex; jVertex < equivAreaPhiAngle[iPhiAngle].size(); jVertex++) {
+          coordJ = xcoordPhiAngle[iPhiAngle][jVertex];
+          weightPhiAngle[iPhiAngle][iVertex] = 1.0;
 
-          su2double Difference = EquivArea_PhiAngle[iPhiAngle][jVertex]-TargetArea_PhiAngle[iPhiAngle][jVertex];
-          su2double percentage = fabs(Difference)*100/fabs(TargetArea_PhiAngle[iPhiAngle][jVertex]);
+          su2double difference = equivAreaPhiAngle[iPhiAngle][jVertex]-targetAreaPhiAngle[iPhiAngle][jVertex];
+          su2double percentage = fabs(difference)*100/fabs(targetAreaPhiAngle[iPhiAngle][jVertex]);
 
-          if ((percentage < 0.1) || (Coord_j < XCoordBegin_OF) || (Coord_j > XCoordEnd_OF)) Difference = 0.0;
+          if ((percentage < 0.1) || (coordJ < xCoordBeginOF) || (coordJ > xCoordEndOF)) difference = 0.0;
 
-          NearFieldWeight_PhiAngle[iPhiAngle][iVertex] += EAScaleFactor*PhiFactor*Weight_PhiAngle[iPhiAngle][iVertex]*2.0*Difference*factor*sqrt(Coord_j-Coord_i);
+          nearFieldWeightPhiAngle[iPhiAngle][iVertex] += eaScaleFactor*phiFactor*weightPhiAngle[iPhiAngle][iVertex]*2.0*difference*factor*sqrt(coordJ-coordI);
         }
       }
     }
 
     /*--- Write the Nearfield pressure at each Azimuthal PhiAngle ---*/
 
-    EquivArea_file.precision(config->GetOutput_Precision());
+    equivAreaFile.precision(config->GetOutputPrecision());
 
-    EquivArea_file.open("nearfield_flow.dat", ios::out);
-    EquivArea_file << "TITLE = \"Equivalent Area evaluation at each azimuthal angle\"" << "\n";
+    equivAreaFile.open("nearfield_flow.dat", ios::out);
+    equivAreaFile << "TITLE = \"Equivalent Area evaluation at each azimuthal angle\"" << "\n";
 
     if (config->GetSystemMeasurements() == US)
-      EquivArea_file << "VARIABLES = \"Height (in) at r="<< R_Plane*12.0 << " in. (cyl. coord. system)\",\"Equivalent Area (ft<sup>2</sup>)\",\"Target Equivalent Area (ft<sup>2</sup>)\",\"Cp\"" << "\n";
+      equivAreaFile << "VARIABLES = \"Height (in) at r="<< rPlane*12.0 << " in. (cyl. coord. system)\",\"Equivalent Area (ft<sup>2</sup>)\",\"Target Equivalent Area (ft<sup>2</sup>)\",\"Cp\"" << "\n";
     else
-      EquivArea_file << "VARIABLES = \"Height (m) at r="<< R_Plane << " m. (cylindrical coordinate system)\",\"Equivalent Area (m<sup>2</sup>)\",\"Target Equivalent Area (m<sup>2</sup>)\",\"Cp\"" << "\n";
+      equivAreaFile << "VARIABLES = \"Height (m) at r="<< rPlane << " m. (cylindrical coordinate system)\",\"Equivalent Area (m<sup>2</sup>)\",\"Target Equivalent Area (m<sup>2</sup>)\",\"Cp\"" << "\n";
 
-    for (unsigned long iPhiAngle = 0; iPhiAngle < PhiAngleList.size(); iPhiAngle++) {
-      EquivArea_file << fixed << "ZONE T= \"<greek>F</greek>=" << PhiAngleList[iPhiAngle] << " deg.\"" << "\n";
-      for (unsigned long iVertex = 0; iVertex < Xcoord_PhiAngle[iPhiAngle].size(); iVertex++) {
+    for (unsigned long iPhiAngle = 0; iPhiAngle < phiAngleList.size(); iPhiAngle++) {
+      equivAreaFile << fixed << "ZONE T= \"<greek>F</greek>=" << phiAngleList[iPhiAngle] << " deg.\"" << "\n";
+      for (unsigned long iVertex = 0; iVertex < xcoordPhiAngle[iPhiAngle].size(); iVertex++) {
 
-        su2double XcoordRot = Xcoord_PhiAngle[0][iVertex]*cos(AoA) - Zcoord_PhiAngle[0][iVertex]*sin(AoA);
-        su2double XcoordRot_init = Xcoord_PhiAngle[0][0]*cos(AoA) - Zcoord_PhiAngle[0][0]*sin(AoA);
+        su2double xcoordRot = xcoordPhiAngle[0][iVertex]*cos(aoA) - zcoordPhiAngle[0][iVertex]*sin(aoA);
+        su2double xcoordRotInit = xcoordPhiAngle[0][0]*cos(aoA) - zcoordPhiAngle[0][0]*sin(aoA);
 
         if (config->GetSystemMeasurements() == US)
-          EquivArea_file << scientific << (XcoordRot - XcoordRot_init) * 12.0;
+          equivAreaFile << scientific << (xcoordRot - xcoordRotInit) * 12.0;
         else
-          EquivArea_file << scientific << (XcoordRot - XcoordRot_init);
+          equivAreaFile << scientific << (xcoordRot - xcoordRotInit);
 
-        EquivArea_file << scientific << ", " << EquivArea_PhiAngle[iPhiAngle][iVertex]
-        << ", " << TargetArea_PhiAngle[iPhiAngle][iVertex] << ", " << (Pressure_PhiAngle[iPhiAngle][iVertex]-Pressure_Inf)/Pressure_Inf << "\n";
+        equivAreaFile << scientific << ", " << equivAreaPhiAngle[iPhiAngle][iVertex]
+        << ", " << targetAreaPhiAngle[iPhiAngle][iVertex] << ", " << (pressurePhiAngle[iPhiAngle][iVertex]-pressureInf)/pressureInf << "\n";
       }
     }
 
-    EquivArea_file.close();
+    equivAreaFile.close();
 
   }
 
   /*--- Send the value of the NearField coefficient to all the processors ---*/
 
-  SU2_MPI::Bcast(&InverseDesign, 1, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Bcast(&inverseDesign, 1, MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- Store the value of the NearField coefficient ---*/
 
-  solver->SetTotal_CEquivArea(InverseDesign);
-  SetHistoryOutputValue("EQUIVALENT_AREA", InverseDesign);
+  solver->SetTotalCEquivArea(inverseDesign);
+  SetHistoryOutputValue("EQUIVALENT_AREA", inverseDesign);
 
 }
 
-void CFlowOutput::WriteAdditionalFiles(CConfig *config, CGeometry *geometry, CSolver **solver_container){
+void CFlowOutput::WriteAdditionalFiles(CConfig *config, CGeometry *geometry, CSolver **solverContainer){
 
-  if (config->GetFixed_CL_Mode() ||
-      (config->GetKind_Streamwise_Periodic() == ENUM_STREAMWISE_PERIODIC::MASSFLOW)){
+  if (config->GetFixedCLMode() ||
+      (config->GetKindStreamwisePeriodic() == EnumStreamwisePeriodic::MASSFLOW)){
     WriteMetaData(config);
   }
 
-  if (config->GetWrt_ForcesBreakdown()){
-    WriteForcesBreakdown(config, solver_container[FLOW_SOL]);
+  if (config->GetWrtForcesBreakdown()){
+    WriteForcesBreakdown(config, solverContainer[FLOW_SOL]);
   }
 
 }
 
 void CFlowOutput::WriteMetaData(const CConfig *config){
 
-  ofstream meta_file;
+  ofstream metaFile;
 
   string filename = "flow";
 
@@ -2555,61 +2555,61 @@ void CFlowOutput::WriteMetaData(const CConfig *config){
   if (rank == MASTER_NODE) {
     cout << "Writing Flow Meta-Data file: " << filename << endl;
 
-    meta_file.open(filename.c_str(), ios::out);
-    meta_file.precision(15);
+    metaFile.open(filename.c_str(), ios::out);
+    metaFile.precision(15);
 
-    if (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST || config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)
-      meta_file <<"ITER= " << curTimeIter + 1 << endl;
+    if (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST || config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)
+      metaFile <<"ITER= " << curTimeIter + 1 << endl;
     else
-      meta_file <<"ITER= " << curInnerIter + config->GetExtIter_OffSet() + 1 << endl;
+      metaFile <<"ITER= " << curInnerIter + config->GetExtIterOffSet() + 1 << endl;
 
-    if (config->GetFixed_CL_Mode()){
-      meta_file <<"AOA= " << config->GetAoA() - config->GetAoA_Offset() << endl;
-      meta_file <<"SIDESLIP_ANGLE= " << config->GetAoS() - config->GetAoS_Offset() << endl;
-      meta_file <<"DCD_DCL_VALUE= " << config->GetdCD_dCL() << endl;
+    if (config->GetFixedCLMode()){
+      metaFile <<"AOA= " << config->GetAoA() - config->GetAoAOffset() << endl;
+      metaFile <<"SIDESLIP_ANGLE= " << config->GetAoS() - config->GetAoSOffset() << endl;
+      metaFile <<"DCD_DCL_VALUE= " << config->GetdCDDCL() << endl;
       if (nDim==3){
-        meta_file <<"DCMX_DCL_VALUE= " << config->GetdCMx_dCL() << endl;
-        meta_file <<"DCMY_DCL_VALUE= " << config->GetdCMy_dCL() << endl;
+        metaFile <<"DCMX_DCL_VALUE= " << config->GetdCMxDCL() << endl;
+        metaFile <<"DCMY_DCL_VALUE= " << config->GetdCMyDCL() << endl;
       }
-      meta_file <<"DCMZ_DCL_VALUE= " << config->GetdCMz_dCL() << endl;
+      metaFile <<"DCMZ_DCL_VALUE= " << config->GetdCMzDCL() << endl;
     }
-    meta_file <<"INITIAL_BCTHRUST= " << config->GetInitial_BCThrust() << endl;
+    metaFile <<"INITIAL_BCTHRUST= " << config->GetInitialBCThrust() << endl;
 
 
-    if (( config->GetKind_Solver() == MAIN_SOLVER::DISC_ADJ_EULER ||
-          config->GetKind_Solver() == MAIN_SOLVER::DISC_ADJ_NAVIER_STOKES ||
-          config->GetKind_Solver() == MAIN_SOLVER::DISC_ADJ_RANS )) {
-      meta_file << "SENS_AOA=" << GetHistoryFieldValue("SENS_AOA") * PI_NUMBER / 180.0 << endl;
+    if (( config->GetKindSolver() == MainSolver::DISC_ADJ_EULER ||
+          config->GetKindSolver() == MainSolver::DISC_ADJ_NAVIER_STOKES ||
+          config->GetKindSolver() == MainSolver::DISC_ADJ_RANS )) {
+      metaFile << "SENS_AOA=" << GetHistoryFieldValue("SENS_AOA") * PI_NUMBER / 180.0 << endl;
     }
 
-    if(config->GetKind_Streamwise_Periodic() == ENUM_STREAMWISE_PERIODIC::MASSFLOW) {
-      meta_file << "STREAMWISE_PERIODIC_PRESSURE_DROP=" << GetHistoryFieldValue("STREAMWISE_DP") << endl;
+    if(config->GetKindStreamwisePeriodic() == EnumStreamwisePeriodic::MASSFLOW) {
+      metaFile << "STREAMWISE_PERIODIC_PRESSURE_DROP=" << GetHistoryFieldValue("STREAMWISE_DP") << endl;
     }
   }
 
-  meta_file.close();
+  metaFile.close();
 }
 
-void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flow_solver) const {
+void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flowSolver) const {
   // clang-format off
   if (rank != MASTER_NODE) return;
 
-  const bool compressible = (config->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE);
-  const bool incompressible = (config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE);
-  const bool unsteady = config->GetTime_Domain();
+  const bool compressible = (config->GetKindRegime() == EnumRegime::COMPRESSIBLE);
+  const bool incompressible = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE);
+  const bool unsteady = config->GetTimeDomain();
   const bool viscous = config->GetViscous();
-  const bool dynamic_grid = config->GetDynamic_Grid();
+  const bool dynamicGrid = config->GetDynamicGrid();
   const bool gravity = config->GetGravityForce();
-  const TURB_MODEL Kind_Turb_Model = config->GetKind_Turb_Model();
-  const bool turbulent = Kind_Turb_Model != TURB_MODEL::NONE;
-  const TURB_TRANS_MODEL Kind_Trans_Model = config->GetKind_Trans_Model();
-  const bool transition = Kind_Trans_Model != TURB_TRANS_MODEL::NONE;
-  const bool fixed_cl = config->GetFixed_CL_Mode();
-  const auto Kind_Solver = config->GetKind_Solver();
-  const auto Ref_NonDim = config->GetRef_NonDim();
-  const auto nMonitoring = config->GetnMarker_Monitoring();
+  const TurbModel kindTurbModel = config->GetKindTurbModel();
+  const bool turbulent = kindTurbModel != TurbModel::NONE;
+  const TurbTransModel kindTransModel = config->GetKindTransModel();
+  const bool transition = kindTransModel != TurbTransModel::NONE;
+  const bool fixedCl = config->GetFixedCLMode();
+  const auto kindSolver = config->GetKindSolver();
+  const auto refNonDim = config->GetRefNonDim();
+  const auto nMonitoring = config->GetnMarkerMonitoring();
 
-  string fileName = config->GetBreakdown_FileName();
+  string fileName = config->GetBreakdownFileName();
   fileName = config->GetFilename(fileName, ".dat", config->GetTimeIter());
 
 
@@ -2617,161 +2617,161 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
 
   cout << "\nWriting the forces breakdown file (" << fileName << ")." << endl;
 
-  vector<su2double> Surface_CL(nMonitoring);
-  vector<su2double> Surface_CD(nMonitoring);
-  vector<su2double> Surface_CSF(nMonitoring);
-  vector<su2double> Surface_CEff(nMonitoring);
-  vector<su2double> Surface_CFx(nMonitoring);
-  vector<su2double> Surface_CFy(nMonitoring);
-  vector<su2double> Surface_CFz(nMonitoring);
-  vector<su2double> Surface_CMx(nMonitoring);
-  vector<su2double> Surface_CMy(nMonitoring);
-  vector<su2double> Surface_CMz(nMonitoring);
+  vector<su2double> surfaceCL(nMonitoring);
+  vector<su2double> surfaceCD(nMonitoring);
+  vector<su2double> surfaceCSF(nMonitoring);
+  vector<su2double> surfaceCEff(nMonitoring);
+  vector<su2double> surfaceCFx(nMonitoring);
+  vector<su2double> surfaceCFy(nMonitoring);
+  vector<su2double> surfaceCFz(nMonitoring);
+  vector<su2double> surfaceCMx(nMonitoring);
+  vector<su2double> surfaceCMy(nMonitoring);
+  vector<su2double> surfaceCMz(nMonitoring);
 
-  vector<su2double> Surface_CL_Inv(nMonitoring);
-  vector<su2double> Surface_CD_Inv(nMonitoring);
-  vector<su2double> Surface_CSF_Inv(nMonitoring);
-  vector<su2double> Surface_CEff_Inv(nMonitoring);
-  vector<su2double> Surface_CFx_Inv(nMonitoring);
-  vector<su2double> Surface_CFy_Inv(nMonitoring);
-  vector<su2double> Surface_CFz_Inv(nMonitoring);
-  vector<su2double> Surface_CMx_Inv(nMonitoring);
-  vector<su2double> Surface_CMy_Inv(nMonitoring);
-  vector<su2double> Surface_CMz_Inv(nMonitoring);
+  vector<su2double> surfaceCLInv(nMonitoring);
+  vector<su2double> surfaceCDInv(nMonitoring);
+  vector<su2double> surfaceCSFInv(nMonitoring);
+  vector<su2double> surfaceCEffInv(nMonitoring);
+  vector<su2double> surfaceCFxInv(nMonitoring);
+  vector<su2double> surfaceCFyInv(nMonitoring);
+  vector<su2double> surfaceCFzInv(nMonitoring);
+  vector<su2double> surfaceCMxInv(nMonitoring);
+  vector<su2double> surfaceCMyInv(nMonitoring);
+  vector<su2double> surfaceCMzInv(nMonitoring);
 
-  vector<su2double> Surface_CL_Visc(nMonitoring);
-  vector<su2double> Surface_CD_Visc(nMonitoring);
-  vector<su2double> Surface_CSF_Visc(nMonitoring);
-  vector<su2double> Surface_CEff_Visc(nMonitoring);
-  vector<su2double> Surface_CFx_Visc(nMonitoring);
-  vector<su2double> Surface_CFy_Visc(nMonitoring);
-  vector<su2double> Surface_CFz_Visc(nMonitoring);
-  vector<su2double> Surface_CMx_Visc(nMonitoring);
-  vector<su2double> Surface_CMy_Visc(nMonitoring);
-  vector<su2double> Surface_CMz_Visc(nMonitoring);
+  vector<su2double> surfaceCLVisc(nMonitoring);
+  vector<su2double> surfaceCDVisc(nMonitoring);
+  vector<su2double> surfaceCSFVisc(nMonitoring);
+  vector<su2double> surfaceCEffVisc(nMonitoring);
+  vector<su2double> surfaceCFxVisc(nMonitoring);
+  vector<su2double> surfaceCFyVisc(nMonitoring);
+  vector<su2double> surfaceCFzVisc(nMonitoring);
+  vector<su2double> surfaceCMxVisc(nMonitoring);
+  vector<su2double> surfaceCMyVisc(nMonitoring);
+  vector<su2double> surfaceCMzVisc(nMonitoring);
 
-  vector<su2double> Surface_CL_Mnt(nMonitoring);
-  vector<su2double> Surface_CD_Mnt(nMonitoring);
-  vector<su2double> Surface_CSF_Mnt(nMonitoring);
-  vector<su2double> Surface_CEff_Mnt(nMonitoring);
-  vector<su2double> Surface_CFx_Mnt(nMonitoring);
-  vector<su2double> Surface_CFy_Mnt(nMonitoring);
-  vector<su2double> Surface_CFz_Mnt(nMonitoring);
-  vector<su2double> Surface_CMx_Mnt(nMonitoring);
-  vector<su2double> Surface_CMy_Mnt(nMonitoring);
-  vector<su2double> Surface_CMz_Mnt(nMonitoring);
+  vector<su2double> surfaceCLMnt(nMonitoring);
+  vector<su2double> surfaceCDMnt(nMonitoring);
+  vector<su2double> surfaceCSFMnt(nMonitoring);
+  vector<su2double> surfaceCEffMnt(nMonitoring);
+  vector<su2double> surfaceCFxMnt(nMonitoring);
+  vector<su2double> surfaceCFyMnt(nMonitoring);
+  vector<su2double> surfaceCFzMnt(nMonitoring);
+  vector<su2double> surfaceCMxMnt(nMonitoring);
+  vector<su2double> surfaceCMyMnt(nMonitoring);
+  vector<su2double> surfaceCMzMnt(nMonitoring);
 
   /*--- Flow solution coefficients ---*/
 
-  const auto Total_CL = flow_solver->GetTotal_CL();
-  const auto Total_CD = flow_solver->GetTotal_CD();
-  const auto Total_CSF = flow_solver->GetTotal_CSF();
-  const auto Total_CEff = flow_solver->GetTotal_CEff();
-  const auto Total_CMx = flow_solver->GetTotal_CMx();
-  const auto Total_CMy = flow_solver->GetTotal_CMy();
-  const auto Total_CMz = flow_solver->GetTotal_CMz();
-  const auto Total_CFx = flow_solver->GetTotal_CFx();
-  const auto Total_CFy = flow_solver->GetTotal_CFy();
-  const auto Total_CFz = flow_solver->GetTotal_CFz();
+  const auto totalCL = flowSolver->GetTotalCL();
+  const auto totalCD = flowSolver->GetTotalCD();
+  const auto totalCSF = flowSolver->GetTotalCSF();
+  const auto totalCEff = flowSolver->GetTotalCEff();
+  const auto totalCMx = flowSolver->GetTotalCMx();
+  const auto totalCMy = flowSolver->GetTotalCMy();
+  const auto totalCMz = flowSolver->GetTotalCMz();
+  const auto totalCFx = flowSolver->GetTotalCFx();
+  const auto totalCFy = flowSolver->GetTotalCFy();
+  const auto totalCFz = flowSolver->GetTotalCFz();
 
-  su2double Total_CoPx = 0.0, Total_CoPy = 0.0, Total_CoPz = 0.0;
+  su2double totalCoPx = 0.0, totalCoPy = 0.0, totalCoPz = 0.0;
   if (nDim == 2) {
-    Total_CoPx = flow_solver->GetTotal_CoPx() / flow_solver->GetTotal_CFy();
-    Total_CoPy = flow_solver->GetTotal_CoPy() / flow_solver->GetTotal_CFx();
+    totalCoPx = flowSolver->GetTotalCoPx() / flowSolver->GetTotalCFy();
+    totalCoPy = flowSolver->GetTotalCoPy() / flowSolver->GetTotalCFx();
   } else {
-    Total_CoPx = flow_solver->GetTotal_CoPx() / flow_solver->GetTotal_CFz();
-    Total_CoPz = flow_solver->GetTotal_CoPz() / flow_solver->GetTotal_CFx();
+    totalCoPx = flowSolver->GetTotalCoPx() / flowSolver->GetTotalCFz();
+    totalCoPz = flowSolver->GetTotalCoPz() / flowSolver->GetTotalCFx();
   }
-  if (us_units) {
-    Total_CoPx *= 12.0;
-    Total_CoPy *= 12.0;
-    Total_CoPz *= 12.0;
+  if (usUnits) {
+    totalCoPx *= 12.0;
+    totalCoPy *= 12.0;
+    totalCoPz *= 12.0;
   }
 
   /*--- Flow inviscid solution coefficients ---*/
 
-  const auto Inv_CL = flow_solver->GetAllBound_CL_Inv();
-  const auto Inv_CD = flow_solver->GetAllBound_CD_Inv();
-  const auto Inv_CSF = flow_solver->GetAllBound_CSF_Inv();
-  const auto Inv_CEff = flow_solver->GetAllBound_CEff_Inv();
-  const auto Inv_CMx = flow_solver->GetAllBound_CMx_Inv();
-  const auto Inv_CMy = flow_solver->GetAllBound_CMy_Inv();
-  const auto Inv_CMz = flow_solver->GetAllBound_CMz_Inv();
-  const auto Inv_CFx = flow_solver->GetAllBound_CFx_Inv();
-  const auto Inv_CFy = flow_solver->GetAllBound_CFy_Inv();
-  const auto Inv_CFz = flow_solver->GetAllBound_CFz_Inv();
+  const auto invCL = flowSolver->GetAllBoundCLInv();
+  const auto invCD = flowSolver->GetAllBoundCDInv();
+  const auto invCSF = flowSolver->GetAllBoundCSFInv();
+  const auto invCEff = flowSolver->GetAllBoundCEffInv();
+  const auto invCMx = flowSolver->GetAllBoundCMxInv();
+  const auto invCMy = flowSolver->GetAllBoundCMyInv();
+  const auto invCMz = flowSolver->GetAllBoundCMzInv();
+  const auto invCFx = flowSolver->GetAllBoundCFxInv();
+  const auto invCFy = flowSolver->GetAllBoundCFyInv();
+  const auto invCFz = flowSolver->GetAllBoundCFzInv();
 
   /*--- Flow viscous solution coefficients ---*/
 
-  const auto Visc_CL = flow_solver->GetAllBound_CL_Visc();
-  const auto Visc_CD = flow_solver->GetAllBound_CD_Visc();
-  const auto Visc_CSF = flow_solver->GetAllBound_CSF_Visc();
-  const auto Visc_CEff = flow_solver->GetAllBound_CEff_Visc();
-  const auto Visc_CMx = flow_solver->GetAllBound_CMx_Visc();
-  const auto Visc_CMy = flow_solver->GetAllBound_CMy_Visc();
-  const auto Visc_CMz = flow_solver->GetAllBound_CMz_Visc();
-  const auto Visc_CFx = flow_solver->GetAllBound_CFx_Visc();
-  const auto Visc_CFy = flow_solver->GetAllBound_CFy_Visc();
-  const auto Visc_CFz = flow_solver->GetAllBound_CFz_Visc();
+  const auto viscCL = flowSolver->GetAllBoundCLVisc();
+  const auto viscCD = flowSolver->GetAllBoundCDVisc();
+  const auto viscCSF = flowSolver->GetAllBoundCSFVisc();
+  const auto viscCEff = flowSolver->GetAllBoundCEffVisc();
+  const auto viscCMx = flowSolver->GetAllBoundCMxVisc();
+  const auto viscCMy = flowSolver->GetAllBoundCMyVisc();
+  const auto viscCMz = flowSolver->GetAllBoundCMzVisc();
+  const auto viscCFx = flowSolver->GetAllBoundCFxVisc();
+  const auto viscCFy = flowSolver->GetAllBoundCFyVisc();
+  const auto viscCFz = flowSolver->GetAllBoundCFzVisc();
 
   /*--- Flow momentum solution coefficients ---*/
 
-  const auto Mnt_CL = flow_solver->GetAllBound_CL_Mnt();
-  const auto Mnt_CD = flow_solver->GetAllBound_CD_Mnt();
-  const auto Mnt_CSF = flow_solver->GetAllBound_CSF_Mnt();
-  const auto Mnt_CEff = flow_solver->GetAllBound_CEff_Mnt();
-  const auto Mnt_CMx = flow_solver->GetAllBound_CMx_Mnt();
-  const auto Mnt_CMy = flow_solver->GetAllBound_CMy_Mnt();
-  const auto Mnt_CMz = flow_solver->GetAllBound_CMz_Mnt();
-  const auto Mnt_CFx = flow_solver->GetAllBound_CFx_Mnt();
-  const auto Mnt_CFy = flow_solver->GetAllBound_CFy_Mnt();
-  const auto Mnt_CFz = flow_solver->GetAllBound_CFz_Mnt();
+  const auto mntCL = flowSolver->GetAllBoundCLMnt();
+  const auto mntCD = flowSolver->GetAllBoundCDMnt();
+  const auto mntCSF = flowSolver->GetAllBoundCSFMnt();
+  const auto mntCEff = flowSolver->GetAllBoundCEffMnt();
+  const auto mntCMx = flowSolver->GetAllBoundCMxMnt();
+  const auto mntCMy = flowSolver->GetAllBoundCMyMnt();
+  const auto mntCMz = flowSolver->GetAllBoundCMzMnt();
+  const auto mntCFx = flowSolver->GetAllBoundCFxMnt();
+  const auto mntCFy = flowSolver->GetAllBoundCFyMnt();
+  const auto mntCFz = flowSolver->GetAllBoundCFzMnt();
 
   /*--- Look over the markers being monitored and get the desired values ---*/
 
   for (auto iMarker = 0u; iMarker < nMonitoring; iMarker++) {
-    Surface_CL[iMarker] = flow_solver->GetSurface_CL(iMarker);
-    Surface_CD[iMarker] = flow_solver->GetSurface_CD(iMarker);
-    Surface_CSF[iMarker] = flow_solver->GetSurface_CSF(iMarker);
-    Surface_CEff[iMarker] = flow_solver->GetSurface_CEff(iMarker);
-    Surface_CMx[iMarker] = flow_solver->GetSurface_CMx(iMarker);
-    Surface_CMy[iMarker] = flow_solver->GetSurface_CMy(iMarker);
-    Surface_CMz[iMarker] = flow_solver->GetSurface_CMz(iMarker);
-    Surface_CFx[iMarker] = flow_solver->GetSurface_CFx(iMarker);
-    Surface_CFy[iMarker] = flow_solver->GetSurface_CFy(iMarker);
-    Surface_CFz[iMarker] = flow_solver->GetSurface_CFz(iMarker);
+    surfaceCL[iMarker] = flowSolver->GetSurfaceCL(iMarker);
+    surfaceCD[iMarker] = flowSolver->GetSurfaceCD(iMarker);
+    surfaceCSF[iMarker] = flowSolver->GetSurfaceCSF(iMarker);
+    surfaceCEff[iMarker] = flowSolver->GetSurfaceCEff(iMarker);
+    surfaceCMx[iMarker] = flowSolver->GetSurfaceCMx(iMarker);
+    surfaceCMy[iMarker] = flowSolver->GetSurfaceCMy(iMarker);
+    surfaceCMz[iMarker] = flowSolver->GetSurfaceCMz(iMarker);
+    surfaceCFx[iMarker] = flowSolver->GetSurfaceCFx(iMarker);
+    surfaceCFy[iMarker] = flowSolver->GetSurfaceCFy(iMarker);
+    surfaceCFz[iMarker] = flowSolver->GetSurfaceCFz(iMarker);
 
-    Surface_CL_Inv[iMarker] = flow_solver->GetSurface_CL_Inv(iMarker);
-    Surface_CD_Inv[iMarker] = flow_solver->GetSurface_CD_Inv(iMarker);
-    Surface_CSF_Inv[iMarker] = flow_solver->GetSurface_CSF_Inv(iMarker);
-    Surface_CEff_Inv[iMarker] = flow_solver->GetSurface_CEff_Inv(iMarker);
-    Surface_CMx_Inv[iMarker] = flow_solver->GetSurface_CMx_Inv(iMarker);
-    Surface_CMy_Inv[iMarker] = flow_solver->GetSurface_CMy_Inv(iMarker);
-    Surface_CMz_Inv[iMarker] = flow_solver->GetSurface_CMz_Inv(iMarker);
-    Surface_CFx_Inv[iMarker] = flow_solver->GetSurface_CFx_Inv(iMarker);
-    Surface_CFy_Inv[iMarker] = flow_solver->GetSurface_CFy_Inv(iMarker);
-    Surface_CFz_Inv[iMarker] = flow_solver->GetSurface_CFz_Inv(iMarker);
-    Surface_CL_Visc[iMarker] = flow_solver->GetSurface_CL_Visc(iMarker);
-    Surface_CD_Visc[iMarker] = flow_solver->GetSurface_CD_Visc(iMarker);
-    Surface_CSF_Visc[iMarker] = flow_solver->GetSurface_CSF_Visc(iMarker);
-    Surface_CEff_Visc[iMarker] = flow_solver->GetSurface_CEff_Visc(iMarker);
-    Surface_CMx_Visc[iMarker] = flow_solver->GetSurface_CMx_Visc(iMarker);
-    Surface_CMy_Visc[iMarker] = flow_solver->GetSurface_CMy_Visc(iMarker);
-    Surface_CMz_Visc[iMarker] = flow_solver->GetSurface_CMz_Visc(iMarker);
-    Surface_CFx_Visc[iMarker] = flow_solver->GetSurface_CFx_Visc(iMarker);
-    Surface_CFy_Visc[iMarker] = flow_solver->GetSurface_CFy_Visc(iMarker);
-    Surface_CFz_Visc[iMarker] = flow_solver->GetSurface_CFz_Visc(iMarker);
+    surfaceCLInv[iMarker] = flowSolver->GetSurfaceCLInv(iMarker);
+    surfaceCDInv[iMarker] = flowSolver->GetSurfaceCDInv(iMarker);
+    surfaceCSFInv[iMarker] = flowSolver->GetSurfaceCSFInv(iMarker);
+    surfaceCEffInv[iMarker] = flowSolver->GetSurfaceCEffInv(iMarker);
+    surfaceCMxInv[iMarker] = flowSolver->GetSurfaceCMxInv(iMarker);
+    surfaceCMyInv[iMarker] = flowSolver->GetSurfaceCMyInv(iMarker);
+    surfaceCMzInv[iMarker] = flowSolver->GetSurfaceCMzInv(iMarker);
+    surfaceCFxInv[iMarker] = flowSolver->GetSurfaceCFxInv(iMarker);
+    surfaceCFyInv[iMarker] = flowSolver->GetSurfaceCFyInv(iMarker);
+    surfaceCFzInv[iMarker] = flowSolver->GetSurfaceCFzInv(iMarker);
+    surfaceCLVisc[iMarker] = flowSolver->GetSurfaceCLVisc(iMarker);
+    surfaceCDVisc[iMarker] = flowSolver->GetSurfaceCDVisc(iMarker);
+    surfaceCSFVisc[iMarker] = flowSolver->GetSurfaceCSFVisc(iMarker);
+    surfaceCEffVisc[iMarker] = flowSolver->GetSurfaceCEffVisc(iMarker);
+    surfaceCMxVisc[iMarker] = flowSolver->GetSurfaceCMxVisc(iMarker);
+    surfaceCMyVisc[iMarker] = flowSolver->GetSurfaceCMyVisc(iMarker);
+    surfaceCMzVisc[iMarker] = flowSolver->GetSurfaceCMzVisc(iMarker);
+    surfaceCFxVisc[iMarker] = flowSolver->GetSurfaceCFxVisc(iMarker);
+    surfaceCFyVisc[iMarker] = flowSolver->GetSurfaceCFyVisc(iMarker);
+    surfaceCFzVisc[iMarker] = flowSolver->GetSurfaceCFzVisc(iMarker);
 
-    Surface_CL_Mnt[iMarker] = flow_solver->GetSurface_CL_Mnt(iMarker);
-    Surface_CD_Mnt[iMarker] = flow_solver->GetSurface_CD_Mnt(iMarker);
-    Surface_CSF_Mnt[iMarker] = flow_solver->GetSurface_CSF_Mnt(iMarker);
-    Surface_CEff_Mnt[iMarker] = flow_solver->GetSurface_CEff_Mnt(iMarker);
-    Surface_CMx_Mnt[iMarker] = flow_solver->GetSurface_CMx_Mnt(iMarker);
-    Surface_CMy_Mnt[iMarker] = flow_solver->GetSurface_CMy_Mnt(iMarker);
-    Surface_CMz_Mnt[iMarker] = flow_solver->GetSurface_CMz_Mnt(iMarker);
-    Surface_CFx_Mnt[iMarker] = flow_solver->GetSurface_CFx_Mnt(iMarker);
-    Surface_CFy_Mnt[iMarker] = flow_solver->GetSurface_CFy_Mnt(iMarker);
-    Surface_CFz_Mnt[iMarker] = flow_solver->GetSurface_CFz_Mnt(iMarker);
+    surfaceCLMnt[iMarker] = flowSolver->GetSurfaceCLMnt(iMarker);
+    surfaceCDMnt[iMarker] = flowSolver->GetSurfaceCDMnt(iMarker);
+    surfaceCSFMnt[iMarker] = flowSolver->GetSurfaceCSFMnt(iMarker);
+    surfaceCEffMnt[iMarker] = flowSolver->GetSurfaceCEffMnt(iMarker);
+    surfaceCMxMnt[iMarker] = flowSolver->GetSurfaceCMxMnt(iMarker);
+    surfaceCMyMnt[iMarker] = flowSolver->GetSurfaceCMyMnt(iMarker);
+    surfaceCMzMnt[iMarker] = flowSolver->GetSurfaceCMzMnt(iMarker);
+    surfaceCFxMnt[iMarker] = flowSolver->GetSurfaceCFxMnt(iMarker);
+    surfaceCFyMnt[iMarker] = flowSolver->GetSurfaceCFyMnt(iMarker);
+    surfaceCFzMnt[iMarker] = flowSolver->GetSurfaceCFzMnt(iMarker);
   }
 
   /*--- Write file name with extension ---*/
@@ -2812,29 +2812,29 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
 
   file << "\n\nProblem definition:\n\n";
 
-  switch (Kind_Solver) {
-    case MAIN_SOLVER::EULER:
-    case MAIN_SOLVER::INC_EULER:
+  switch (kindSolver) {
+    case MainSolver::EULER:
+    case MainSolver::INC_EULER:
       if (compressible) file << "Compressible Euler equations.\n";
       if (incompressible) file << "Incompressible Euler equations.\n";
       break;
-    case MAIN_SOLVER::NAVIER_STOKES:
-    case MAIN_SOLVER::INC_NAVIER_STOKES:
+    case MainSolver::NAVIER_STOKES:
+    case MainSolver::INC_NAVIER_STOKES:
       if (compressible) file << "Compressible Laminar Navier-Stokes' equations.\n";
       if (incompressible) file << "Incompressible Laminar Navier-Stokes' equations.\n";
       break;
-    case MAIN_SOLVER::RANS:
-    case MAIN_SOLVER::INC_RANS:
+    case MainSolver::RANS:
+    case MainSolver::INC_RANS:
       if (compressible) file << "Compressible RANS equations.\n";
       if (incompressible) file << "Incompressible RANS equations.\n";
       file << "Turbulence model: ";
-      switch (Kind_Turb_Model) {
-        case TURB_MODEL::NONE: break;
-        case TURB_MODEL::SA:
+      switch (kindTurbModel) {
+        case TurbModel::NONE: break;
+        case TurbModel::SA:
           /// TODO: add the submodels here
           file << "Spalart Allmaras\n";
           break;
-        case TURB_MODEL::SST:
+        case TurbModel::SST:
           /// TODO: add the submodels here
           if (config->GetSSTParsedOptions().sust)
             file << "Menter's SST with sustaining terms\n";
@@ -2844,11 +2844,11 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       }
       if (transition) {
         file << "Transition model: ";
-        switch (Kind_Trans_Model) {
-        case TURB_TRANS_MODEL::NONE: break;
-        case TURB_TRANS_MODEL::LM:
+        switch (kindTransModel) {
+        case TurbTransModel::NONE: break;
+        case TurbTransModel::LM:
           file << "Langtry and Menter's transition";
-          if (config->GetLMParsedOptions().LM2015) {
+          if (config->GetLMParsedOptions().lm2015) {
             file << " w/ cross-flow corrections (2015)\n";
           } else {
             file << " (2009)\n";
@@ -2870,33 +2870,33 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
     if (viscous)
       file << "Reynolds number: " << config->GetReynolds() << ".\n";
 
-    if (fixed_cl) {
-      file << "Simulation at a cte. CL: " << config->GetTarget_CL() << ".\n";
-      file << "Approx. Delta CL / Delta AoA: " << config->GetdCL_dAlpha() << " (1/deg).\n";
-      file << "Approx. Delta CD / Delta CL: " << config->GetdCD_dCL() << ".\n";
+    if (fixedCl) {
+      file << "Simulation at a cte. CL: " << config->GetTargetCL() << ".\n";
+      file << "Approx. Delta CL / Delta AoA: " << config->GetdCLDAlpha() << " (1/deg).\n";
+      file << "Approx. Delta CD / Delta CL: " << config->GetdCDDCL() << ".\n";
       if (nDim == 3) {
-        file << "Approx. Delta CMx / Delta CL: " << config->GetdCMx_dCL() << ".\n";
-        file << "Approx. Delta CMy / Delta CL: " << config->GetdCMy_dCL() << ".\n";
+        file << "Approx. Delta CMx / Delta CL: " << config->GetdCMxDCL() << ".\n";
+        file << "Approx. Delta CMy / Delta CL: " << config->GetdCMyDCL() << ".\n";
       }
-      file << "Approx. Delta CMz / Delta CL: " << config->GetdCMz_dCL() << ".\n";
+      file << "Approx. Delta CMz / Delta CL: " << config->GetdCMzDCL() << ".\n";
     }
 
-    if (Ref_NonDim == DIMENSIONAL) {
+    if (refNonDim == DIMENSIONAL) {
       file << "Dimensional simulation.\n";
-    } else if (Ref_NonDim == FREESTREAM_PRESS_EQ_ONE) {
+    } else if (refNonDim == FREESTREAM_PRESS_EQ_ONE) {
       file << "Non-Dimensional simulation (P=1.0, Rho=1.0, T=1.0 at the farfield).\n";
-    } else if (Ref_NonDim == FREESTREAM_VEL_EQ_MACH) {
+    } else if (refNonDim == FREESTREAM_VEL_EQ_MACH) {
       file << "Non-Dimensional simulation (V=Mach, Rho=1.0, T=1.0 at the farfield).\n";
-    } else if (Ref_NonDim == FREESTREAM_VEL_EQ_ONE) {
+    } else if (refNonDim == FREESTREAM_VEL_EQ_ONE) {
       file << "Non-Dimensional simulation (V=1.0, Rho=1.0, T=1.0 at the farfield).\n";
     }
 
-    if (si_units) {
+    if (siUnits) {
       file << "The reference area is " << config->GetRefArea() << " m^2.\n";
       file << "The reference length is " << config->GetRefLength() << " m.\n";
     }
 
-    if (us_units) {
+    if (usUnits) {
       file << "The reference area is " << config->GetRefArea() * 12.0 * 12.0 << " in^2.\n";
       file << "The reference length is " << config->GetRefLength() * 12.0 << " in.\n";
     }
@@ -2911,54 +2911,54 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       file << "temperature and pressure using the ideal gas law.\n";
     }
 
-    if (dynamic_grid)
+    if (dynamicGrid)
       file << "Force coefficients computed using MACH_MOTION.\n";
     else
       file << "Force coefficients computed using free-stream values.\n";
 
     file << "-- Input conditions:\n";
 
-    switch (config->GetKind_FluidModel()) {
+    switch (config->GetKindFluidModel()) {
       case STANDARD_AIR:
         file << "Fluid Model: STANDARD_AIR \n";
-        file << "Specific gas constant: " << config->GetGas_Constant();
-        if (si_units) file << " N.m/kg.K.\n";
+        file << "Specific gas constant: " << config->GetGasConstant();
+        if (siUnits) file << " N.m/kg.K.\n";
         else file << " lbf.ft/slug.R.\n";
-        file << "Specific gas constant (non-dim): " << config->GetGas_ConstantND() << "\n";
+        file << "Specific gas constant (non-dim): " << config->GetGasConstantND() << "\n";
         file << "Specific Heat Ratio: 1.4000 \n";
         break;
 
       case IDEAL_GAS:
         file << "Fluid Model: IDEAL_GAS \n";
-        file << "Specific gas constant: " << config->GetGas_Constant() << " N.m/kg.K.\n";
-        file << "Specific gas constant (non-dim): " << config->GetGas_ConstantND() << "\n";
+        file << "Specific gas constant: " << config->GetGasConstant() << " N.m/kg.K.\n";
+        file << "Specific gas constant (non-dim): " << config->GetGasConstantND() << "\n";
         file << "Specific Heat Ratio: " << config->GetGamma() << "\n";
         break;
 
       case VW_GAS:
         file << "Fluid Model: Van der Waals \n";
-        file << "Specific gas constant: " << config->GetGas_Constant() << " N.m/kg.K.\n";
-        file << "Specific gas constant (non-dim): " << config->GetGas_ConstantND() << "\n";
+        file << "Specific gas constant: " << config->GetGasConstant() << " N.m/kg.K.\n";
+        file << "Specific gas constant (non-dim): " << config->GetGasConstantND() << "\n";
         file << "Specific Heat Ratio: " << config->GetGamma() << "\n";
-        file << "Critical Pressure:   " << config->GetPressure_Critical() << " Pa.\n";
-        file << "Critical Temperature:  " << config->GetTemperature_Critical() << " K.\n";
-        file << "Critical Pressure (non-dim):   " << config->GetPressure_Critical() / config->GetPressure_Ref()
+        file << "Critical Pressure:   " << config->GetPressureCritical() << " Pa.\n";
+        file << "Critical Temperature:  " << config->GetTemperatureCritical() << " K.\n";
+        file << "Critical Pressure (non-dim):   " << config->GetPressureCritical() / config->GetPressureRef()
              << "\n";
         file << "Critical Temperature (non-dim) :  "
-             << config->GetTemperature_Critical() / config->GetTemperature_Ref() << "\n";
+             << config->GetTemperatureCritical() / config->GetTemperatureRef() << "\n";
         break;
 
       case PR_GAS:
         file << "Fluid Model: Peng-Robinson \n";
-        file << "Specific gas constant: " << config->GetGas_Constant() << " N.m/kg.K.\n";
-        file << "Specific gas constant(non-dim): " << config->GetGas_ConstantND() << "\n";
+        file << "Specific gas constant: " << config->GetGasConstant() << " N.m/kg.K.\n";
+        file << "Specific gas constant(non-dim): " << config->GetGasConstantND() << "\n";
         file << "Specific Heat Ratio: " << config->GetGamma() << "\n";
-        file << "Critical Pressure:   " << config->GetPressure_Critical() << " Pa.\n";
-        file << "Critical Temperature:  " << config->GetTemperature_Critical() << " K.\n";
-        file << "Critical Pressure (non-dim):   " << config->GetPressure_Critical() / config->GetPressure_Ref()
+        file << "Critical Pressure:   " << config->GetPressureCritical() << " Pa.\n";
+        file << "Critical Temperature:  " << config->GetTemperatureCritical() << " K.\n";
+        file << "Critical Pressure (non-dim):   " << config->GetPressureCritical() / config->GetPressureRef()
              << "\n";
         file << "Critical Temperature (non-dim) :  "
-             << config->GetTemperature_Critical() / config->GetTemperature_Ref() << "\n";
+             << config->GetTemperatureCritical() / config->GetTemperatureRef() << "\n";
         break;
 
      case FLUID_FLAMELET:
@@ -2966,28 +2966,28 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
         break;
 
       case COOLPROP: {
-        CCoolProp auxFluidModel(config->GetFluid_Name());
+        CCoolProp auxFluidModel(config->GetFluidName());
         file << "Fluid Model: CoolProp library \n";
-        file << "Specific gas constant: " << auxFluidModel.GetGas_Constant()<< " N.m/kg.K.\n";
-        file << "Specific gas constant(non-dim): " << config->GetGas_ConstantND() << "\n";
+        file << "Specific gas constant: " << auxFluidModel.GetGasConstant()<< " N.m/kg.K.\n";
+        file << "Specific gas constant(non-dim): " << config->GetGasConstantND() << "\n";
         file << "Specific Heat Ratio: "<< auxFluidModel.GetGamma() << "\n";
-        file << "Critical Pressure:   " << auxFluidModel.GetPressure_Critical() << " Pa.\n";
-        file << "Critical Temperature:  " << auxFluidModel.GetTemperature_Critical()<< " K.\n";
-        file << "Critical Pressure (non-dim):   " << auxFluidModel.GetPressure_Critical()/ config->GetPressure_Ref()
+        file << "Critical Pressure:   " << auxFluidModel.GetPressureCritical() << " Pa.\n";
+        file << "Critical Temperature:  " << auxFluidModel.GetTemperatureCritical()<< " K.\n";
+        file << "Critical Pressure (non-dim):   " << auxFluidModel.GetPressureCritical()/ config->GetPressureRef()
             << "\n";
         file << "Critical Temperature (non-dim) :  "
-            << auxFluidModel.GetTemperature_Critical() / config->GetTemperature_Ref() << "\n";
+            << auxFluidModel.GetTemperatureCritical() / config->GetTemperatureRef() << "\n";
         } break;
     }
 
     if (viscous) {
-      switch (config->GetKind_ViscosityModel()) {
+      switch (config->GetKindViscosityModel()) {
         case VISCOSITYMODEL::CONSTANT:
           file << "Viscosity Model: CONSTANT_VISCOSITY  \n";
-          file << "Laminar Viscosity: " << config->GetMu_Constant();
-          if (si_units) file << " N.s/m^2.\n";
+          file << "Laminar Viscosity: " << config->GetMuConstant();
+          if (siUnits) file << " N.s/m^2.\n";
           else file << " lbf.s/ft^2.\n";
-          file << "Laminar Viscosity (non-dim): " << config->GetMu_ConstantND() << "\n";
+          file << "Laminar Viscosity (non-dim): " << config->GetMuConstantND() << "\n";
           break;
 
         case VISCOSITYMODEL::COOLPROP:
@@ -2996,33 +2996,33 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
 
         case VISCOSITYMODEL::SUTHERLAND:
           file << "Viscosity Model: SUTHERLAND \n";
-          file << "Ref. Laminar Viscosity: " << config->GetMu_Ref();
-          if (si_units) file << " N.s/m^2.\n";
+          file << "Ref. Laminar Viscosity: " << config->GetMuRef();
+          if (siUnits) file << " N.s/m^2.\n";
           else file << " lbf.s/ft^2.\n";
-          file << "Ref. Temperature: " << config->GetMu_Temperature_Ref();
-          if (si_units) file << " K.\n";
+          file << "Ref. Temperature: " << config->GetMuTemperatureRef();
+          if (siUnits) file << " K.\n";
           else file << " R.\n";
-          file << "Sutherland Constant: " << config->GetMu_S();
-          if (si_units) file << " K.\n";
+          file << "Sutherland Constant: " << config->GetMuS();
+          if (siUnits) file << " K.\n";
           else file << " R.\n";
-          file << "Laminar Viscosity (non-dim): " << config->GetMu_ConstantND() << "\n";
-          file << "Ref. Temperature (non-dim): " << config->GetMu_Temperature_RefND() << "\n";
-          file << "Sutherland constant (non-dim): " << config->GetMu_SND() << "\n";
+          file << "Laminar Viscosity (non-dim): " << config->GetMuConstantND() << "\n";
+          file << "Ref. Temperature (non-dim): " << config->GetMuTemperatureRefND() << "\n";
+          file << "Sutherland constant (non-dim): " << config->GetMuSND() << "\n";
           break;
 
         default:
           break;
       }
-      switch (config->GetKind_ConductivityModel()) {
+      switch (config->GetKindConductivityModel()) {
         case CONDUCTIVITYMODEL::CONSTANT_PRANDTL:
           file << "Conductivity Model: CONSTANT_PRANDTL \n";
-          file << "Prandtl: " << config->GetPrandtl_Lam() << "\n";
+          file << "Prandtl: " << config->GetPrandtlLam() << "\n";
           break;
 
         case CONDUCTIVITYMODEL::CONSTANT:
           file << "Conductivity Model: CONSTANT \n";
-          file << "Molecular Conductivity: " << config->GetThermal_Conductivity_Constant() << " W/m^2.K.\n";
-          file << "Molecular Conductivity (non-dim): " << config->GetThermal_Conductivity_ConstantND() << "\n";
+          file << "Molecular Conductivity: " << config->GetThermalConductivityConstant() << " W/m^2.K.\n";
+          file << "Molecular Conductivity (non-dim): " << config->GetThermalConductivityConstantND() << "\n";
           break;
         case CONDUCTIVITYMODEL::COOLPROP:
           file << "Conductivity Model: COOLPROP \n";
@@ -3032,12 +3032,12 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       }
 
       if (turbulent) {
-        switch (config->GetKind_ConductivityModel_Turb()) {
-          case CONDUCTIVITYMODEL_TURB::CONSTANT_PRANDTL:
+        switch (config->GetKindConductivityModelTurb()) {
+          case ConductivitymodelTurb::CONSTANT_PRANDTL:
             file << "Turbulent Conductivity Model: CONSTANT_PRANDTL \n";
-            file << "Turbulent Prandtl: " << config->GetPrandtl_Turb() << "\n";
+            file << "Turbulent Prandtl: " << config->GetPrandtlTurb() << "\n";
             break;
-          case CONDUCTIVITYMODEL_TURB::NONE:
+          case ConductivitymodelTurb::NONE:
             file << "Turbulent Conductivity Model: NONE \n";
             file << "No turbulent component in effective thermal conductivity.\n";
             break;
@@ -3045,63 +3045,63 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       }
     }
 
-    file << "Free-stream static pressure: " << config->GetPressure_FreeStream();
-    if (si_units) file << " Pa.\n";
+    file << "Free-stream static pressure: " << config->GetPressureFreeStream();
+    if (siUnits) file << " Pa.\n";
     else file << " psf.\n";
 
     file << "Free-stream total pressure: "
-         << config->GetPressure_FreeStream() *
+         << config->GetPressureFreeStream() *
                 pow(1.0 + config->GetMach() * config->GetMach() * 0.5 * (config->GetGamma() - 1.0),
                     config->GetGamma() / (config->GetGamma() - 1.0));
-    if (si_units) file << " Pa.\n";
+    if (siUnits) file << " Pa.\n";
     else file << " psf.\n";
 
-    file << "Free-stream temperature: " << config->GetTemperature_FreeStream();
-    if (si_units) file << " K.\n";
+    file << "Free-stream temperature: " << config->GetTemperatureFreeStream();
+    if (siUnits) file << " K.\n";
     else file << " R.\n";
 
     file << "Free-stream total temperature: "
-         << config->GetTemperature_FreeStream() *
+         << config->GetTemperatureFreeStream() *
                 (1.0 + config->GetMach() * config->GetMach() * 0.5 * (config->GetGamma() - 1.0));
-    if (si_units) file << " K.\n";
+    if (siUnits) file << " K.\n";
     else file << " R.\n";
 
-    file << "Free-stream density: " << config->GetDensity_FreeStream();
-    if (si_units) file << " kg/m^3.\n";
+    file << "Free-stream density: " << config->GetDensityFreeStream();
+    if (siUnits) file << " kg/m^3.\n";
     else file << " slug/ft^3.\n";
 
-    file << "Free-stream velocity: (" << config->GetVelocity_FreeStream()[0];
-    file << ", " << config->GetVelocity_FreeStream()[1];
+    file << "Free-stream velocity: (" << config->GetVelocityFreeStream()[0];
+    file << ", " << config->GetVelocityFreeStream()[1];
     if (nDim == 3) {
-      file << ", " << config->GetVelocity_FreeStream()[2];
+      file << ", " << config->GetVelocityFreeStream()[2];
     }
-    if (si_units) file << ") m/s. ";
+    if (siUnits) file << ") m/s. ";
     else file << ") ft/s. ";
 
-    file << "Magnitude: " << config->GetModVel_FreeStream();
-    if (si_units) file << " m/s.\n";
+    file << "Magnitude: " << config->GetModVelFreeStream();
+    if (siUnits) file << " m/s.\n";
     else file << " ft/s.\n";
 
-    file << "Free-stream total energy per unit mass: " << config->GetEnergy_FreeStream();
-    if (si_units) file << " m^2/s^2.\n";
+    file << "Free-stream total energy per unit mass: " << config->GetEnergyFreeStream();
+    if (siUnits) file << " m^2/s^2.\n";
     else file << " ft^2/s^2.\n";
 
     if (viscous) {
-      file << "Free-stream viscosity: " << config->GetViscosity_FreeStream();
-      if (si_units) file << " N.s/m^2.\n";
+      file << "Free-stream viscosity: " << config->GetViscosityFreeStream();
+      if (siUnits) file << " N.s/m^2.\n";
       else file << " lbf.s/ft^2.\n";
       if (turbulent) {
-        file << "Free-stream turb. kinetic energy per unit mass: " << config->GetTke_FreeStream();
-        if (si_units) file << " m^2/s^2.\n";
+        file << "Free-stream turb. kinetic energy per unit mass: " << config->GetTkeFreeStream();
+        if (siUnits) file << " m^2/s^2.\n";
         else file << " ft^2/s^2.\n";
-        file << "Free-stream specific dissipation: " << config->GetOmega_FreeStream();
-        if (si_units) file << " 1/s.\n";
+        file << "Free-stream specific dissipation: " << config->GetOmegaFreeStream();
+        if (siUnits) file << " 1/s.\n";
         else file << " 1/s.\n";
       }
     }
 
     if (unsteady) {
-      file << "Total time: " << config->GetTotal_UnstTime() << " s. Time step: " << config->GetDelta_UnstTime()
+      file << "Total time: " << config->GetTotalUnstTime() << " s. Time step: " << config->GetDeltaUnstTime()
            << " s.\n";
     }
 
@@ -3109,48 +3109,48 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
 
     file << "-- Reference values:\n";
 
-    file << "Reference specific gas constant: " << config->GetGas_Constant_Ref();
-    if (si_units) file << " N.m/kg.K.\n";
+    file << "Reference specific gas constant: " << config->GetGasConstantRef();
+    if (siUnits) file << " N.m/kg.K.\n";
     else file << " lbf.ft/slug.R.\n";
 
-    file << "Reference pressure: " << config->GetPressure_Ref();
-    if (si_units) file << " Pa.\n";
+    file << "Reference pressure: " << config->GetPressureRef();
+    if (siUnits) file << " Pa.\n";
     else file << " psf.\n";
 
-    file << "Reference temperature: " << config->GetTemperature_Ref();
-    if (si_units) file << " K.\n";
+    file << "Reference temperature: " << config->GetTemperatureRef();
+    if (siUnits) file << " K.\n";
     else file << " R.\n";
 
-    file << "Reference density: " << config->GetDensity_Ref();
-    if (si_units) file << " kg/m^3.\n";
+    file << "Reference density: " << config->GetDensityRef();
+    if (siUnits) file << " kg/m^3.\n";
     else file << " slug/ft^3.\n";
 
-    file << "Reference velocity: " << config->GetVelocity_Ref();
-    if (si_units) file << " m/s.\n";
+    file << "Reference velocity: " << config->GetVelocityRef();
+    if (siUnits) file << " m/s.\n";
     else file << " ft/s.\n";
 
-    file << "Reference energy per unit mass: " << config->GetEnergy_Ref();
-    if (si_units) file << " m^2/s^2.\n";
+    file << "Reference energy per unit mass: " << config->GetEnergyRef();
+    if (siUnits) file << " m^2/s^2.\n";
     else file << " ft^2/s^2.\n";
 
     if (viscous) {
-      file << "Reference viscosity: " << config->GetViscosity_Ref();
-      if (si_units) file << " N.s/m^2.\n";
+      file << "Reference viscosity: " << config->GetViscosityRef();
+      if (siUnits) file << " N.s/m^2.\n";
       else file << " lbf.s/ft^2.\n";
-      file << "Reference conductivity: " << config->GetThermal_Conductivity_Ref();
-      if (si_units) file << " W/m^2.K.\n";
+      file << "Reference conductivity: " << config->GetThermalConductivityRef();
+      if (siUnits) file << " W/m^2.K.\n";
       else file << " lbf/ft.s.R.\n";
     }
 
-    if (unsteady) file << "Reference time: " << config->GetTime_Ref() << " s.\n";
+    if (unsteady) file << "Reference time: " << config->GetTimeRef() << " s.\n";
 
     /*--- Print out resulting non-dim values here. ---*/
 
     file << "-- Resulting non-dimensional state:\n";
     file << "Mach number (non-dim): " << config->GetMach() << "\n";
     if (viscous) {
-      file << "Reynolds number (non-dim): " << config->GetReynolds() << ". Re length: " << config->GetLength_Reynolds();
-      if (si_units) file << " m.\n";
+      file << "Reynolds number (non-dim): " << config->GetReynolds() << ". Re length: " << config->GetLengthReynolds();
+      if (siUnits) file << " m.\n";
       else file << " ft.\n";
     }
     if (gravity) {
@@ -3159,52 +3159,52 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
            << "\n";
     }
 
-    file << "Specific gas constant (non-dim): " << config->GetGas_ConstantND() << "\n";
-    file << "Free-stream temperature (non-dim): " << config->GetTemperature_FreeStreamND() << "\n";
-    file << "Free-stream pressure (non-dim): " << config->GetPressure_FreeStreamND() << "\n";
-    file << "Free-stream density (non-dim): " << config->GetDensity_FreeStreamND() << "\n";
+    file << "Specific gas constant (non-dim): " << config->GetGasConstantND() << "\n";
+    file << "Free-stream temperature (non-dim): " << config->GetTemperatureFreeStreamND() << "\n";
+    file << "Free-stream pressure (non-dim): " << config->GetPressureFreeStreamND() << "\n";
+    file << "Free-stream density (non-dim): " << config->GetDensityFreeStreamND() << "\n";
 
     if (nDim == 2) {
-      file << "Free-stream velocity (non-dim): (" << config->GetVelocity_FreeStreamND()[0] << ", ";
-      file << config->GetVelocity_FreeStreamND()[1] << "). ";
+      file << "Free-stream velocity (non-dim): (" << config->GetVelocityFreeStreamND()[0] << ", ";
+      file << config->GetVelocityFreeStreamND()[1] << "). ";
     } else {
-      file << "Free-stream velocity (non-dim): (" << config->GetVelocity_FreeStreamND()[0] << ", ";
-      file << config->GetVelocity_FreeStreamND()[1] << ", " << config->GetVelocity_FreeStreamND()[2] << "). ";
+      file << "Free-stream velocity (non-dim): (" << config->GetVelocityFreeStreamND()[0] << ", ";
+      file << config->GetVelocityFreeStreamND()[1] << ", " << config->GetVelocityFreeStreamND()[2] << "). ";
     }
-    file << "Magnitude: " << config->GetModVel_FreeStreamND() << "\n";
-    file << "Free-stream total energy per unit mass (non-dim): " << config->GetEnergy_FreeStreamND() << "\n";
+    file << "Magnitude: " << config->GetModVelFreeStreamND() << "\n";
+    file << "Free-stream total energy per unit mass (non-dim): " << config->GetEnergyFreeStreamND() << "\n";
 
     if (viscous) {
-      file << "Free-stream viscosity (non-dim): " << config->GetViscosity_FreeStreamND() << "\n";
+      file << "Free-stream viscosity (non-dim): " << config->GetViscosityFreeStreamND() << "\n";
       if (turbulent) {
-        file << "Free-stream turb. kinetic energy (non-dim): " << config->GetTke_FreeStreamND() << "\n";
-        file << "Free-stream specific dissipation (non-dim): " << config->GetOmega_FreeStreamND() << "\n";
+        file << "Free-stream turb. kinetic energy (non-dim): " << config->GetTkeFreeStreamND() << "\n";
+        file << "Free-stream specific dissipation (non-dim): " << config->GetOmegaFreeStreamND() << "\n";
       }
     }
 
     if (unsteady) {
-      file << "Total time (non-dim): " << config->GetTotal_UnstTimeND() << "\n";
-      file << "Time step (non-dim): " << config->GetDelta_UnstTimeND() << "\n";
+      file << "Total time (non-dim): " << config->GetTotalUnstTimeND() << "\n";
+      file << "Time step (non-dim): " << config->GetDeltaUnstTimeND() << "\n";
     }
 
   } else {
 
     /*--- Incompressible version of the console output ---*/
 
-    const bool energy = config->GetEnergy_Equation();
-    const bool boussinesq = (config->GetKind_DensityModel() == INC_DENSITYMODEL::BOUSSINESQ);
+    const bool energy = config->GetEnergyEquation();
+    const bool boussinesq = (config->GetKindDensityModel() == IncDensitymodel::BOUSSINESQ);
 
-    if (config->GetRef_Inc_NonDim() == DIMENSIONAL) {
+    if (config->GetRefIncNonDim() == DIMENSIONAL) {
       file << "Viscous and Inviscid flow: rho_ref, vel_ref, temp_ref, p_ref\n";
       file << "are set to 1.0 in order to perform a dimensional calculation.\n";
-    } else if (config->GetRef_Inc_NonDim() == INITIAL_VALUES) {
+    } else if (config->GetRefIncNonDim() == INITIAL_VALUES) {
       file << "Viscous and Inviscid flow: rho_ref, vel_ref, and temp_ref\n";
       file << "are based on the initial values, p_ref = rho_ref*vel_ref^2.\n";
-    } else if (config->GetRef_Inc_NonDim() == REFERENCE_VALUES) {
+    } else if (config->GetRefIncNonDim() == REFERENCE_VALUES) {
       file << "Viscous and Inviscid flow: rho_ref, vel_ref, and temp_ref\n";
       file << "are user-provided reference values, p_ref = rho_ref*vel_ref^2.\n";
     }
-    if (dynamic_grid)
+    if (dynamicGrid)
       file << "Force coefficients computed using MACH_MOTION.\n";
     else
       file << "Force coefficients computed using initial values.\n";
@@ -3216,7 +3216,7 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
     file << "The initial value of the dynamic pressure is 0.\n";
 
     file << "Mach number: " << config->GetMach();
-    if (config->GetKind_FluidModel() == CONSTANT_DENSITY) {
+    if (config->GetKindFluidModel() == CONSTANT_DENSITY) {
       file << ", computed using the Bulk modulus.\n";
     } else {
       file << ", computed using fluid speed of sound.\n";
@@ -3231,36 +3231,36 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
     }
     file << "SI units only. The grid should be dimensional (meters).\n";
 
-    switch (config->GetKind_DensityModel()) {
-      case INC_DENSITYMODEL::CONSTANT:
+    switch (config->GetKindDensityModel()) {
+      case IncDensitymodel::CONSTANT:
         if (energy)
           file << "Energy equation is active and decoupled.\n";
         else
           file << "No energy equation.\n";
         break;
 
-      case INC_DENSITYMODEL::BOUSSINESQ:
+      case IncDensitymodel::BOUSSINESQ:
         if (energy) file << "Energy equation is active and coupled through Boussinesq approx.\n";
         break;
 
-      case INC_DENSITYMODEL::VARIABLE:
+      case IncDensitymodel::VARIABLE:
         if (energy) file << "Energy equation is active and coupled for variable density.\n";
         break;
 
-      case INC_DENSITYMODEL::FLAMELET:
+      case IncDensitymodel::FLAMELET:
         file << "Density is obtained through flamelet manifold.\n";
         break;
     }
 
     file << "-- Input conditions:\n";
 
-    switch (config->GetKind_FluidModel()) {
+    switch (config->GetKindFluidModel()) {
       case CONSTANT_DENSITY:
         file << "Fluid Model: CONSTANT_DENSITY \n";
         if (energy) {
-          file << "Specific heat at constant pressure (Cp): " << config->GetSpecific_Heat_Cp() << " N.m/kg.K.\n";
+          file << "Specific heat at constant pressure (Cp): " << config->GetSpecificHeatCp() << " N.m/kg.K.\n";
         }
-        if (boussinesq) file << "Thermal expansion coefficient: " << config->GetThermal_Expansion_Coeff() << " K^-1.\n";
+        if (boussinesq) file << "Thermal expansion coefficient: " << config->GetThermalExpansionCoeff() << " K^-1.\n";
         file << "Thermodynamic pressure not required.\n";
         break;
 
@@ -3268,11 +3268,11 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
         file << "Fluid Model: INC_IDEAL_GAS \n";
         file << "Variable density incompressible flow using ideal gas law.\n";
         file << "Density is a function of temperature (constant thermodynamic pressure).\n";
-        file << "Specific heat at constant pressure (Cp): " << config->GetSpecific_Heat_Cp() << " N.m/kg.K.\n";
-        file << "Molecular weight : " << config->GetMolecular_Weight() << " g/mol\n";
-        file << "Specific gas constant: " << config->GetGas_Constant() << " N.m/kg.K.\n";
-        file << "Thermodynamic pressure: " << config->GetPressure_Thermodynamic();
-        if (si_units) file << " Pa.\n";
+        file << "Specific heat at constant pressure (Cp): " << config->GetSpecificHeatCp() << " N.m/kg.K.\n";
+        file << "Molecular weight : " << config->GetMolecularWeight() << " g/mol\n";
+        file << "Specific gas constant: " << config->GetGasConstant() << " N.m/kg.K.\n";
+        file << "Thermodynamic pressure: " << config->GetPressureThermodynamic();
+        if (siUnits) file << " Pa.\n";
         else file << " psf.\n";
         break;
 
@@ -3280,17 +3280,17 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
         file << "Fluid Model: FLUID_MIXTURE \n";
         file << "Variable density incompressible flow using ideal gas law.\n";
         file << "Density is a function of temperature (constant thermodynamic pressure).\n";
-        file << "Specific heat at constant pressure (Cp): " << config->GetSpecific_Heat_Cp() << " N.m/kg.K.\n";
-        file << "Molecular weight : " << config->GetMolecular_Weight() << " g/mol\n";
-        file << "Specific gas constant: " << config->GetGas_Constant() << " N.m/kg.K.\n";
-        file << "Thermodynamic pressure: " << config->GetPressure_Thermodynamic();
-        if (si_units) file << " Pa.\n";
+        file << "Specific heat at constant pressure (Cp): " << config->GetSpecificHeatCp() << " N.m/kg.K.\n";
+        file << "Molecular weight : " << config->GetMolecularWeight() << " g/mol\n";
+        file << "Specific gas constant: " << config->GetGasConstant() << " N.m/kg.K.\n";
+        file << "Thermodynamic pressure: " << config->GetPressureThermodynamic();
+        if (siUnits) file << " Pa.\n";
         else file << " psf.\n";
         break;
 
       case FLUID_FLAMELET:
         file << "Fluid model: FLUID_FLAMELET \n";
-        if (si_units) file << " Pa.\n";
+        if (siUnits) file << " Pa.\n";
         else file << " psf.\n";
         break;
 
@@ -3298,41 +3298,41 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
         file << "Fluid Model: INC_IDEAL_GAS_POLY \n";
         file << "Variable density incompressible flow using ideal gas law.\n";
         file << "Density is a function of temperature (constant thermodynamic pressure).\n";
-        file << "Molecular weight: " << config->GetMolecular_Weight() << " g/mol.\n";
-        file << "Specific gas constant: " << config->GetGas_Constant() << " N.m/kg.K.\n";
-        file << "Specific gas constant (non-dim): " << config->GetGas_ConstantND() << "\n";
-        file << "Thermodynamic pressure: " << config->GetPressure_Thermodynamic();
-        if (si_units) file << " Pa.\n";
+        file << "Molecular weight: " << config->GetMolecularWeight() << " g/mol.\n";
+        file << "Specific gas constant: " << config->GetGasConstant() << " N.m/kg.K.\n";
+        file << "Specific gas constant (non-dim): " << config->GetGasConstantND() << "\n";
+        file << "Thermodynamic pressure: " << config->GetPressureThermodynamic();
+        if (siUnits) file << " Pa.\n";
         else file << " psf.\n";
         file << "Cp(T) polynomial coefficients: \n  (";
         for (unsigned short iVar = 0; iVar < config->GetnPolyCoeffs(); iVar++) {
-          file << config->GetCp_PolyCoeff(iVar);
+          file << config->GetCpPolyCoeff(iVar);
           if (iVar < config->GetnPolyCoeffs() - 1) file << ", ";
         }
         file << ").\n";
         file << "Cp(T) polynomial coefficients (non-dim.): \n  (";
         for (unsigned short iVar = 0; iVar < config->GetnPolyCoeffs(); iVar++) {
-          file << config->GetCp_PolyCoeffND(iVar);
+          file << config->GetCpPolyCoeffND(iVar);
           if (iVar < config->GetnPolyCoeffs() - 1) file << ", ";
         }
         file << ").\n";
         break;
     }
     if (viscous) {
-      switch (config->GetKind_ViscosityModel()) {
+      switch (config->GetKindViscosityModel()) {
         case VISCOSITYMODEL::CONSTANT:
           file << "Viscosity Model: CONSTANT_VISCOSITY  \n";
-          file << "Constant Laminar Viscosity: " << config->GetMu_Constant();
-          if (si_units) file << " N.s/m^2.\n";
+          file << "Constant Laminar Viscosity: " << config->GetMuConstant();
+          if (siUnits) file << " N.s/m^2.\n";
           else file << " lbf.s/ft^2.\n";
-          file << "Laminar Viscosity (non-dim): " << config->GetMu_ConstantND() << "\n";
+          file << "Laminar Viscosity (non-dim): " << config->GetMuConstantND() << "\n";
           break;
 
         case VISCOSITYMODEL::FLAMELET:
           file << "Viscosity Model: FLAMELET  \n";
-          if (si_units) file << " N.s/m^2.\n";
+          if (siUnits) file << " N.s/m^2.\n";
           else file << " lbf.s/ft^2.\n";
-          file << "Laminar Viscosity (non-dim): " << config->GetMu_ConstantND() << "\n";
+          file << "Laminar Viscosity (non-dim): " << config->GetMuConstantND() << "\n";
           break;
 
         case VISCOSITYMODEL::COOLPROP:
@@ -3341,38 +3341,38 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
         
         case VISCOSITYMODEL::CANTERA:
           file << "Viscosity Model: CANTERA  \n";
-          if (si_units) file << " N.s/m^2.\n";
+          if (siUnits) file << " N.s/m^2.\n";
           else file << " lbf.s/ft^2.\n";
-          file << "Laminar Viscosity (non-dim): " << config->GetMu_ConstantND() << "\n";
+          file << "Laminar Viscosity (non-dim): " << config->GetMuConstantND() << "\n";
           break;
 
         case VISCOSITYMODEL::SUTHERLAND:
           file << "Viscosity Model: SUTHERLAND \n";
-          file << "Ref. Laminar Viscosity: " << config->GetMu_Ref();
-          if (si_units) file << " N.s/m^2.\n";
+          file << "Ref. Laminar Viscosity: " << config->GetMuRef();
+          if (siUnits) file << " N.s/m^2.\n";
           else file << " lbf.s/ft^2.\n";
-          file << "Ref. Temperature: " << config->GetMu_Temperature_Ref();
-          if (si_units) file << " K.\n";
+          file << "Ref. Temperature: " << config->GetMuTemperatureRef();
+          if (siUnits) file << " K.\n";
           else file << " R.\n";
-          file << "Sutherland Constant: " << config->GetMu_S();
-          if (si_units) file << " K.\n";
+          file << "Sutherland Constant: " << config->GetMuS();
+          if (siUnits) file << " K.\n";
           else file << " R.\n";
-          file << "Laminar Viscosity (non-dim): " << config->GetMu_ConstantND() << "\n";
-          file << "Ref. Temperature (non-dim): " << config->GetMu_Temperature_RefND() << "\n";
-          file << "Sutherland constant (non-dim): " << config->GetMu_SND() << "\n";
+          file << "Laminar Viscosity (non-dim): " << config->GetMuConstantND() << "\n";
+          file << "Ref. Temperature (non-dim): " << config->GetMuTemperatureRefND() << "\n";
+          file << "Sutherland constant (non-dim): " << config->GetMuSND() << "\n";
           break;
 
         case VISCOSITYMODEL::POLYNOMIAL:
           file << "Viscosity Model: POLYNOMIAL_VISCOSITY  \n";
           file << "Mu(T) polynomial coefficients: \n  (";
           for (unsigned short iVar = 0; iVar < config->GetnPolyCoeffs(); iVar++) {
-            file << config->GetMu_PolyCoeff(iVar);
+            file << config->GetMuPolyCoeff(iVar);
             if (iVar < config->GetnPolyCoeffs() - 1) file << ", ";
           }
           file << ").\n";
           file << "Mu(T) polynomial coefficients (non-dim.): \n  (";
           for (unsigned short iVar = 0; iVar < config->GetnPolyCoeffs(); iVar++) {
-            file << config->GetMu_PolyCoeffND(iVar);
+            file << config->GetMuPolyCoeffND(iVar);
             if (iVar < config->GetnPolyCoeffs() - 1) file << ", ";
           }
           file << ").\n";
@@ -3380,16 +3380,16 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       }
 
       if (energy) {
-        switch (config->GetKind_ConductivityModel()) {
+        switch (config->GetKindConductivityModel()) {
           case CONDUCTIVITYMODEL::CONSTANT_PRANDTL:
             file << "Conductivity Model: CONSTANT_PRANDTL  \n";
-            file << "Prandtl (Laminar): " << config->GetPrandtl_Lam() << "\n";
+            file << "Prandtl (Laminar): " << config->GetPrandtlLam() << "\n";
             break;
 
           case CONDUCTIVITYMODEL::CONSTANT:
             file << "Conductivity Model: CONSTANT \n";
-            file << "Molecular Conductivity: " << config->GetThermal_Conductivity_Constant() << " W/m^2.K.\n";
-            file << "Molecular Conductivity (non-dim): " << config->GetThermal_Conductivity_ConstantND() << "\n";
+            file << "Molecular Conductivity: " << config->GetThermalConductivityConstant() << " W/m^2.K.\n";
+            file << "Molecular Conductivity (non-dim): " << config->GetThermalConductivityConstantND() << "\n";
             break;
           case CONDUCTIVITYMODEL::COOLPROP:
             file << "Conductivity Model: COOLPROP \n";
@@ -3398,26 +3398,26 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
           case CONDUCTIVITYMODEL::FLAMELET:
             file << "Conductivity Model: FLAMELET \n";
             file << "Molecular Conductivity units: "  << " W/m^2.K.\n";
-            file << "Molecular Conductivity (non-dim): " << config->GetThermal_Conductivity_ConstantND() << "\n";
+            file << "Molecular Conductivity (non-dim): " << config->GetThermalConductivityConstantND() << "\n";
             break;
           
           case CONDUCTIVITYMODEL::CANTERA:
             file << "Conductivity Model: CANTERA \n";
             file << "Molecular Conductivity units: "  << " W/m^2.K.\n";
-            file << "Molecular Conductivity (non-dim): " << config->GetThermal_Conductivity_ConstantND() << "\n";
+            file << "Molecular Conductivity (non-dim): " << config->GetThermalConductivityConstantND() << "\n";
             break;
 
           case CONDUCTIVITYMODEL::POLYNOMIAL:
             file << "Viscosity Model: POLYNOMIAL \n";
             file << "Kt(T) polynomial coefficients: \n  (";
             for (unsigned short iVar = 0; iVar < config->GetnPolyCoeffs(); iVar++) {
-              file << config->GetKt_PolyCoeff(iVar);
+              file << config->GetKtPolyCoeff(iVar);
               if (iVar < config->GetnPolyCoeffs() - 1) file << ", ";
             }
             file << ").\n";
             file << "Kt(T) polynomial coefficients (non-dim.): \n  (";
             for (unsigned short iVar = 0; iVar < config->GetnPolyCoeffs(); iVar++) {
-              file << config->GetKt_PolyCoeffND(iVar);
+              file << config->GetKtPolyCoeffND(iVar);
               if (iVar < config->GetnPolyCoeffs() - 1) file << ", ";
             }
             file << ").\n";
@@ -3425,12 +3425,12 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
         }
 
         if (turbulent) {
-          switch (config->GetKind_ConductivityModel_Turb()) {
-            case CONDUCTIVITYMODEL_TURB::CONSTANT_PRANDTL:
+          switch (config->GetKindConductivityModelTurb()) {
+            case ConductivitymodelTurb::CONSTANT_PRANDTL:
               file << "Turbulent Conductivity Model: CONSTANT_PRANDTL  \n";
-              file << "Turbulent Prandtl: " << config->GetPrandtl_Turb() << "\n";
+              file << "Turbulent Prandtl: " << config->GetPrandtlTurb() << "\n";
               break;
-            case CONDUCTIVITYMODEL_TURB::NONE:
+            case ConductivitymodelTurb::NONE:
               file << "Turbulent Conductivity Model: CONDUCTIVITYMODEL_TURB::NONE \n";
               file << "No turbulent component in effective thermal conductivity.\n";
               break;
@@ -3439,60 +3439,60 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       }
     }
 
-    if (config->GetKind_FluidModel() == CONSTANT_DENSITY) {
-      file << "Bulk modulus: " << config->GetBulk_Modulus();
-      if (si_units) file << " Pa.\n";
+    if (config->GetKindFluidModel() == CONSTANT_DENSITY) {
+      file << "Bulk modulus: " << config->GetBulkModulus();
+      if (siUnits) file << " Pa.\n";
       else file << " psf.\n";
     }
 
-    file << "Initial dynamic pressure: " << config->GetPressure_FreeStream();
-    if (si_units) file << " Pa.\n";
+    file << "Initial dynamic pressure: " << config->GetPressureFreeStream();
+    if (siUnits) file << " Pa.\n";
     else file << " psf.\n";
 
     file << "Initial total pressure: "
-         << config->GetPressure_FreeStream() +
-                0.5 * config->GetDensity_FreeStream() * config->GetModVel_FreeStream() * config->GetModVel_FreeStream();
-    if (si_units) file << " Pa.\n";
+         << config->GetPressureFreeStream() +
+                0.5 * config->GetDensityFreeStream() * config->GetModVelFreeStream() * config->GetModVelFreeStream();
+    if (siUnits) file << " Pa.\n";
     else file << " psf.\n";
 
     if (energy) {
-      file << "Initial temperature: " << config->GetTemperature_FreeStream();
-      if (si_units) file << " K.\n";
+      file << "Initial temperature: " << config->GetTemperatureFreeStream();
+      if (siUnits) file << " K.\n";
       else file << " R.\n";
     }
 
-    file << "Initial density: " << config->GetDensity_FreeStream();
-    if (si_units) file << " kg/m^3.\n";
+    file << "Initial density: " << config->GetDensityFreeStream();
+    if (siUnits) file << " kg/m^3.\n";
     else file << " slug/ft^3.\n";
 
-    file << "Free-stream velocity: (" << config->GetVelocity_FreeStream()[0];
-    file << ", " << config->GetVelocity_FreeStream()[1];
+    file << "Free-stream velocity: (" << config->GetVelocityFreeStream()[0];
+    file << ", " << config->GetVelocityFreeStream()[1];
     if (nDim == 3) {
-      file << ", " << config->GetVelocity_FreeStream()[2];
+      file << ", " << config->GetVelocityFreeStream()[2];
     }
-    if (si_units) file << ") m/s. ";
+    if (siUnits) file << ") m/s. ";
     else file << ") ft/s. ";
 
-    file << "Magnitude: " << config->GetModVel_FreeStream();
-    if (si_units) file << " m/s.\n";
+    file << "Magnitude: " << config->GetModVelFreeStream();
+    if (siUnits) file << " m/s.\n";
     else file << " ft/s.\n";
 
     if (viscous) {
-      file << "Initial laminar viscosity: " << config->GetViscosity_FreeStream();
-      if (si_units) file << " N.s/m^2.\n";
+      file << "Initial laminar viscosity: " << config->GetViscosityFreeStream();
+      if (siUnits) file << " N.s/m^2.\n";
       else file << " lbf.s/ft^2.\n";
       if (turbulent) {
-        file << "Initial turb. kinetic energy per unit mass: " << config->GetTke_FreeStream();
-        if (si_units) file << " m^2/s^2.\n";
+        file << "Initial turb. kinetic energy per unit mass: " << config->GetTkeFreeStream();
+        if (siUnits) file << " m^2/s^2.\n";
         else file << " ft^2/s^2.\n";
-        file << "Initial specific dissipation: " << config->GetOmega_FreeStream();
-        if (si_units) file << " 1/s.\n";
+        file << "Initial specific dissipation: " << config->GetOmegaFreeStream();
+        if (siUnits) file << " 1/s.\n";
         else file << " 1/s.\n";
       }
     }
 
     if (unsteady) {
-      file << "Total time: " << config->GetTotal_UnstTime() << " s. Time step: " << config->GetDelta_UnstTime()
+      file << "Total time: " << config->GetTotalUnstTime() << " s. Time step: " << config->GetDeltaUnstTime()
            << " s.\n";
     }
 
@@ -3500,47 +3500,47 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
 
     file << "-- Reference values:\n";
 
-    if (config->GetKind_FluidModel() != CONSTANT_DENSITY) {
-      file << "Reference specific gas constant: " << config->GetGas_Constant_Ref();
-      if (si_units) file << " N.m/kg.K.\n";
+    if (config->GetKindFluidModel() != CONSTANT_DENSITY) {
+      file << "Reference specific gas constant: " << config->GetGasConstantRef();
+      if (siUnits) file << " N.m/kg.K.\n";
       else file << " lbf.ft/slug.R.\n";
     } else {
       if (energy) {
-        file << "Reference specific heat: " << config->GetGas_Constant_Ref();
-        if (si_units) file << " N.m/kg.K.\n";
+        file << "Reference specific heat: " << config->GetGasConstantRef();
+        if (siUnits) file << " N.m/kg.K.\n";
         else file << " lbf.ft/slug.R.\n";
       }
     }
 
-    file << "Reference pressure: " << config->GetPressure_Ref();
-    if (si_units) file << " Pa.\n";
+    file << "Reference pressure: " << config->GetPressureRef();
+    if (siUnits) file << " Pa.\n";
     else file << " psf.\n";
 
     if (energy) {
-      file << "Reference temperature: " << config->GetTemperature_Ref();
-      if (si_units) file << " K.\n";
+      file << "Reference temperature: " << config->GetTemperatureRef();
+      if (siUnits) file << " K.\n";
       else file << " R.\n";
     }
 
-    file << "Reference density: " << config->GetDensity_Ref();
-    if (si_units) file << " kg/m^3.\n";
+    file << "Reference density: " << config->GetDensityRef();
+    if (siUnits) file << " kg/m^3.\n";
     else file << " slug/ft^3.\n";
 
-    file << "Reference velocity: " << config->GetVelocity_Ref();
-    if (si_units) file << " m/s.\n";
+    file << "Reference velocity: " << config->GetVelocityRef();
+    if (siUnits) file << " m/s.\n";
     else file << " ft/s.\n";
 
-    file << "Reference length: " << config->GetLength_Ref();
-    if (si_units) file << " m.\n";
+    file << "Reference length: " << config->GetLengthRef();
+    if (siUnits) file << " m.\n";
     else file << " in.\n";
 
     if (viscous) {
-      file << "Reference viscosity: " << config->GetViscosity_Ref();
-      if (si_units) file << " N.s/m^2.\n";
+      file << "Reference viscosity: " << config->GetViscosityRef();
+      if (siUnits) file << " N.s/m^2.\n";
       else file << " lbf.s/ft^2.\n";
     }
 
-    if (unsteady) file << "Reference time: " << config->GetTime_Ref() << " s.\n";
+    if (unsteady) file << "Reference time: " << config->GetTimeRef() << " s.\n";
 
     /*--- Print out resulting non-dim values here. ---*/
 
@@ -3550,39 +3550,39 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
       file << "Reynolds number (per m): " << config->GetReynolds() << "\n";
     }
 
-    if (config->GetKind_FluidModel() != CONSTANT_DENSITY) {
-      file << "Specific gas constant (non-dim): " << config->GetGas_ConstantND() << "\n";
-      file << "Initial thermodynamic pressure (non-dim): " << config->GetPressure_ThermodynamicND() << "\n";
+    if (config->GetKindFluidModel() != CONSTANT_DENSITY) {
+      file << "Specific gas constant (non-dim): " << config->GetGasConstantND() << "\n";
+      file << "Initial thermodynamic pressure (non-dim): " << config->GetPressureThermodynamicND() << "\n";
     } else {
       if (energy) {
-        file << "Specific heat at constant pressure (non-dim): " << config->GetSpecific_Heat_CpND() << "\n";
+        file << "Specific heat at constant pressure (non-dim): " << config->GetSpecificHeatCpND() << "\n";
         if (boussinesq)
-          file << "Thermal expansion coefficient (non-dim.): " << config->GetThermal_Expansion_CoeffND() << " K^-1.\n";
+          file << "Thermal expansion coefficient (non-dim.): " << config->GetThermalExpansionCoeffND() << " K^-1.\n";
       }
     }
 
-    if (energy) file << "Initial temperature (non-dim): " << config->GetTemperature_FreeStreamND() << "\n";
-    file << "Initial pressure (non-dim): " << config->GetPressure_FreeStreamND() << "\n";
-    file << "Initial density (non-dim): " << config->GetDensity_FreeStreamND() << "\n";
+    if (energy) file << "Initial temperature (non-dim): " << config->GetTemperatureFreeStreamND() << "\n";
+    file << "Initial pressure (non-dim): " << config->GetPressureFreeStreamND() << "\n";
+    file << "Initial density (non-dim): " << config->GetDensityFreeStreamND() << "\n";
 
-    file << "Initial velocity (non-dim): (" << config->GetVelocity_FreeStreamND()[0];
-    file << ", " << config->GetVelocity_FreeStreamND()[1];
+    file << "Initial velocity (non-dim): (" << config->GetVelocityFreeStreamND()[0];
+    file << ", " << config->GetVelocityFreeStreamND()[1];
     if (nDim == 3) {
-      file << ", " << config->GetVelocity_FreeStreamND()[2];
+      file << ", " << config->GetVelocityFreeStreamND()[2];
     }
-    file << "). Magnitude: " << config->GetModVel_FreeStreamND() << "\n";
+    file << "). Magnitude: " << config->GetModVelFreeStreamND() << "\n";
 
     if (viscous) {
-      file << "Initial viscosity (non-dim): " << config->GetViscosity_FreeStreamND() << "\n";
+      file << "Initial viscosity (non-dim): " << config->GetViscosityFreeStreamND() << "\n";
       if (turbulent) {
-        file << "Initial turb. kinetic energy (non-dim): " << config->GetTke_FreeStreamND() << "\n";
-        file << "Initial specific dissipation (non-dim): " << config->GetOmega_FreeStreamND() << "\n";
+        file << "Initial turb. kinetic energy (non-dim): " << config->GetTkeFreeStreamND() << "\n";
+        file << "Initial specific dissipation (non-dim): " << config->GetOmegaFreeStreamND() << "\n";
       }
     }
 
     if (unsteady) {
-      file << "Total time (non-dim): " << config->GetTotal_UnstTimeND() << "\n";
-      file << "Time step (non-dim): " << config->GetDelta_UnstTimeND() << "\n";
+      file << "Total time (non-dim): " << config->GetTotalUnstTimeND() << "\n";
+      file << "Time step (non-dim): " << config->GetDeltaUnstTimeND() << "\n";
     }
   }
 
@@ -3592,516 +3592,516 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
   file << "\n\nForces breakdown:\n\n";
 
   if (nDim == 3) {
-    su2double m = flow_solver->GetTotal_CFz() / flow_solver->GetTotal_CFx();
-    su2double term = (Total_CoPz / m) - Total_CoPx;
+    su2double m = flowSolver->GetTotalCFz() / flowSolver->GetTotalCFx();
+    su2double term = (totalCoPz / m) - totalCoPx;
 
     if (term > 0)
       file << "Center of Pressure: X=" << 1 / m << "Z-" << term << ".\n\n";
     else
       file << "Center of Pressure: X=" << 1 / m << "Z+" << fabs(term);
-    if (si_units) file << " m.\n\n";
+    if (siUnits) file << " m.\n\n";
     else file << " in.\n\n";
   } else {
-    su2double m = flow_solver->GetTotal_CFy() / flow_solver->GetTotal_CFx();
-    su2double term = (Total_CoPy / m) - Total_CoPx;
+    su2double m = flowSolver->GetTotalCFy() / flowSolver->GetTotalCFx();
+    su2double term = (totalCoPy / m) - totalCoPx;
     if (term > 0)
       file << "Center of Pressure: X=" << 1 / m << "Y-" << term << ".\n\n";
     else
       file << "Center of Pressure: X=" << 1 / m << "Y+" << fabs(term);
-    if (si_units) file << " m.\n\n";
+    if (siUnits) file << " m.\n\n";
     else file << " in.\n\n";
   }
 
   /*--- Reference area and force factors. ---*/
 
-  const su2double Factor = flow_solver->GetAeroCoeffsReferenceForce();
-  const su2double Ref = config->GetDensity_Ref() * pow(config->GetVelocity_Ref(), 2);
+  const su2double factor = flowSolver->GetAeroCoeffsReferenceForce();
+  const su2double ref = config->GetDensityRef() * pow(config->GetVelocityRef(), 2);
 
-  file << "NOTE: Multiply forces by the non-dimensional factor: " << Factor << ", and the reference factor: " << Ref
+  file << "NOTE: Multiply forces by the non-dimensional factor: " << factor << ", and the reference factor: " << ref
        << "\nto obtain the dimensional force.\n\n";
 
   file << "Total CL:    ";
   file.width(11);
-  file << Total_CL;
+  file << totalCL;
   file << " | Pressure (";
   file.width(5);
-  file << SU2_TYPE::Int((Inv_CL * 100.0) / (Total_CL + EPS));
+  file << SU2_TYPE::Int((invCL * 100.0) / (totalCL + EPS));
   file << "%): ";
   file.width(11);
-  file << Inv_CL;
+  file << invCL;
   file << " | Friction (";
   file.width(5);
-  file << SU2_TYPE::Int((Visc_CL * 100.0) / (Total_CL + EPS));
+  file << SU2_TYPE::Int((viscCL * 100.0) / (totalCL + EPS));
   file << "%): ";
   file.width(11);
-  file << Visc_CL;
+  file << viscCL;
   file << " | Momentum (";
   file.width(5);
-  file << SU2_TYPE::Int((Mnt_CL * 100.0) / (Total_CL + EPS));
+  file << SU2_TYPE::Int((mntCL * 100.0) / (totalCL + EPS));
   file << "%): ";
   file.width(11);
-  file << Mnt_CL << "\n";
+  file << mntCL << "\n";
 
   file << "Total CD:    ";
   file.width(11);
-  file << Total_CD;
+  file << totalCD;
   file << " | Pressure (";
   file.width(5);
-  file << SU2_TYPE::Int((Inv_CD * 100.0) / (Total_CD + EPS)) << "%): ";
+  file << SU2_TYPE::Int((invCD * 100.0) / (totalCD + EPS)) << "%): ";
   file.width(11);
-  file << Inv_CD;
+  file << invCD;
   file << " | Friction (";
   file.width(5);
-  file << SU2_TYPE::Int((Visc_CD * 100.0) / (Total_CD + EPS)) << "%): ";
+  file << SU2_TYPE::Int((viscCD * 100.0) / (totalCD + EPS)) << "%): ";
   file.width(11);
-  file << Visc_CD;
+  file << viscCD;
   file << " | Momentum (";
   file.width(5);
-  file << SU2_TYPE::Int((Mnt_CD * 100.0) / (Total_CD + EPS)) << "%): ";
+  file << SU2_TYPE::Int((mntCD * 100.0) / (totalCD + EPS)) << "%): ";
   file.width(11);
-  file << Mnt_CD << "\n";
+  file << mntCD << "\n";
 
   if (nDim == 3) {
     file << "Total CSF:   ";
     file.width(11);
-    file << Total_CSF;
+    file << totalCSF;
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Inv_CSF * 100.0) / (Total_CSF + EPS));
+    file << SU2_TYPE::Int((invCSF * 100.0) / (totalCSF + EPS));
     file << "%): ";
     file.width(11);
-    file << Inv_CSF;
+    file << invCSF;
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Visc_CSF * 100.0) / (Total_CSF + EPS));
+    file << SU2_TYPE::Int((viscCSF * 100.0) / (totalCSF + EPS));
     file << "%): ";
     file.width(11);
-    file << Visc_CSF;
+    file << viscCSF;
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Mnt_CSF * 100.0) / (Total_CSF + EPS));
+    file << SU2_TYPE::Int((mntCSF * 100.0) / (totalCSF + EPS));
     file << "%): ";
     file.width(11);
-    file << Mnt_CSF << "\n";
+    file << mntCSF << "\n";
   }
 
   file << "Total CL/CD: ";
   file.width(11);
-  file << Total_CEff;
+  file << totalCEff;
   file << " | Pressure (";
   file.width(5);
-  file << SU2_TYPE::Int((Inv_CEff * 100.0) / (Total_CEff + EPS));
+  file << SU2_TYPE::Int((invCEff * 100.0) / (totalCEff + EPS));
   file << "%): ";
   file.width(11);
-  file << Inv_CEff;
+  file << invCEff;
   file << " | Friction (";
   file.width(5);
-  file << SU2_TYPE::Int((Visc_CEff * 100.0) / (Total_CEff + EPS));
+  file << SU2_TYPE::Int((viscCEff * 100.0) / (totalCEff + EPS));
   file << "%): ";
   file.width(11);
-  file << Visc_CEff;
+  file << viscCEff;
   file << " | Momentum (";
   file.width(5);
-  file << SU2_TYPE::Int((Mnt_CEff * 100.0) / (Total_CEff + EPS));
+  file << SU2_TYPE::Int((mntCEff * 100.0) / (totalCEff + EPS));
   file << "%): ";
   file.width(11);
-  file << Mnt_CEff << "\n";
+  file << mntCEff << "\n";
 
   if (nDim == 3) {
     file << "Total CMx:   ";
     file.width(11);
-    file << Total_CMx;
+    file << totalCMx;
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Inv_CMx * 100.0) / (Total_CMx + EPS));
+    file << SU2_TYPE::Int((invCMx * 100.0) / (totalCMx + EPS));
     file << "%): ";
     file.width(11);
-    file << Inv_CMx;
+    file << invCMx;
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Visc_CMx * 100.0) / (Total_CMx + EPS));
+    file << SU2_TYPE::Int((viscCMx * 100.0) / (totalCMx + EPS));
     file << "%): ";
     file.width(11);
-    file << Visc_CMx;
+    file << viscCMx;
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Mnt_CMx * 100.0) / (Total_CMx + EPS));
+    file << SU2_TYPE::Int((mntCMx * 100.0) / (totalCMx + EPS));
     file << "%): ";
     file.width(11);
-    file << Mnt_CMx << "\n";
+    file << mntCMx << "\n";
 
     file << "Total CMy:   ";
     file.width(11);
-    file << Total_CMy;
+    file << totalCMy;
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Inv_CMy * 100.0) / (Total_CMy + EPS));
+    file << SU2_TYPE::Int((invCMy * 100.0) / (totalCMy + EPS));
     file << "%): ";
     file.width(11);
-    file << Inv_CMy;
+    file << invCMy;
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Visc_CMy * 100.0) / (Total_CMy + EPS));
+    file << SU2_TYPE::Int((viscCMy * 100.0) / (totalCMy + EPS));
     file << "%): ";
     file.width(11);
-    file << Visc_CMy;
+    file << viscCMy;
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Mnt_CMz * 100.0) / (Total_CMz + EPS));
+    file << SU2_TYPE::Int((mntCMz * 100.0) / (totalCMz + EPS));
     file << "%): ";
     file.width(11);
-    file << Mnt_CMy << "\n";
+    file << mntCMy << "\n";
   }
 
   file << "Total CMz:   ";
   file.width(11);
-  file << Total_CMz;
+  file << totalCMz;
   file << " | Pressure (";
   file.width(5);
-  file << SU2_TYPE::Int((Inv_CMz * 100.0) / (Total_CMz + EPS));
+  file << SU2_TYPE::Int((invCMz * 100.0) / (totalCMz + EPS));
   file << "%): ";
   file.width(11);
-  file << Inv_CMz;
+  file << invCMz;
   file << " | Friction (";
   file.width(5);
-  file << SU2_TYPE::Int((Visc_CMz * 100.0) / (Total_CMz + EPS));
+  file << SU2_TYPE::Int((viscCMz * 100.0) / (totalCMz + EPS));
   file << "%): ";
   file.width(11);
-  file << Visc_CMz;
+  file << viscCMz;
   file << " | Momentum (";
   file.width(5);
-  file << SU2_TYPE::Int((Mnt_CMz * 100.0) / (Total_CMz + EPS));
+  file << SU2_TYPE::Int((mntCMz * 100.0) / (totalCMz + EPS));
   file << "%): ";
   file.width(11);
-  file << Mnt_CMz << "\n";
+  file << mntCMz << "\n";
 
   file << "Total CFx:   ";
   file.width(11);
-  file << Total_CFx;
+  file << totalCFx;
   file << " | Pressure (";
   file.width(5);
-  file << SU2_TYPE::Int((Inv_CFx * 100.0) / (Total_CFx + EPS));
+  file << SU2_TYPE::Int((invCFx * 100.0) / (totalCFx + EPS));
   file << "%): ";
   file.width(11);
-  file << Inv_CFx;
+  file << invCFx;
   file << " | Friction (";
   file.width(5);
-  file << SU2_TYPE::Int((Visc_CFx * 100.0) / (Total_CFx + EPS));
+  file << SU2_TYPE::Int((viscCFx * 100.0) / (totalCFx + EPS));
   file << "%): ";
   file.width(11);
-  file << Visc_CFx;
+  file << viscCFx;
   file << " | Momentum (";
   file.width(5);
-  file << SU2_TYPE::Int((Mnt_CFx * 100.0) / (Total_CFx + EPS));
+  file << SU2_TYPE::Int((mntCFx * 100.0) / (totalCFx + EPS));
   file << "%): ";
   file.width(11);
-  file << Mnt_CFx << "\n";
+  file << mntCFx << "\n";
 
   file << "Total CFy:   ";
   file.width(11);
-  file << Total_CFy;
+  file << totalCFy;
   file << " | Pressure (";
   file.width(5);
-  file << SU2_TYPE::Int((Inv_CFy * 100.0) / (Total_CFy + EPS));
+  file << SU2_TYPE::Int((invCFy * 100.0) / (totalCFy + EPS));
   file << "%): ";
   file.width(11);
-  file << Inv_CFy;
+  file << invCFy;
   file << " | Friction (";
   file.width(5);
-  file << SU2_TYPE::Int((Visc_CFy * 100.0) / (Total_CFy + EPS));
+  file << SU2_TYPE::Int((viscCFy * 100.0) / (totalCFy + EPS));
   file << "%): ";
   file.width(11);
-  file << Visc_CFy;
+  file << viscCFy;
   file << " | Momentum (";
   file.width(5);
-  file << SU2_TYPE::Int((Mnt_CFy * 100.0) / (Total_CFy + EPS));
+  file << SU2_TYPE::Int((mntCFy * 100.0) / (totalCFy + EPS));
   file << "%): ";
   file.width(11);
-  file << Mnt_CFy << "\n";
+  file << mntCFy << "\n";
 
   if (nDim == 3) {
     file << "Total CFz:   ";
     file.width(11);
-    file << Total_CFz;
+    file << totalCFz;
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Inv_CFz * 100.0) / (Total_CFz + EPS));
+    file << SU2_TYPE::Int((invCFz * 100.0) / (totalCFz + EPS));
     file << "%): ";
     file.width(11);
-    file << Inv_CFz;
+    file << invCFz;
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Visc_CFz * 100.0) / (Total_CFz + EPS));
+    file << SU2_TYPE::Int((viscCFz * 100.0) / (totalCFz + EPS));
     file << "%): ";
     file.width(11);
-    file << Visc_CFz;
+    file << viscCFz;
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Mnt_CFz * 100.0) / (Total_CFz + EPS));
+    file << SU2_TYPE::Int((mntCFz * 100.0) / (totalCFz + EPS));
     file << "%): ";
     file.width(11);
-    file << Mnt_CFz << "\n";
+    file << mntCFz << "\n";
   }
 
   file << "\n\n";
 
   for (auto iMarker = 0u; iMarker < nMonitoring; iMarker++) {
-    file << "Surface name: " << config->GetMarker_Monitoring_TagBound(iMarker) << "\n\n";
+    file << "Surface name: " << config->GetMarkerMonitoringTagBound(iMarker) << "\n\n";
 
     file << "Total CL    (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CL[iMarker] * 100.0) / (Total_CL + EPS));
+    file << SU2_TYPE::Int((surfaceCL[iMarker] * 100.0) / (totalCL + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CL[iMarker];
+    file << surfaceCL[iMarker];
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CL_Inv[iMarker] * 100.0) / (Surface_CL[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCLInv[iMarker] * 100.0) / (surfaceCL[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CL_Inv[iMarker];
+    file << surfaceCLInv[iMarker];
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CL_Visc[iMarker] * 100.0) / (Surface_CL[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCLVisc[iMarker] * 100.0) / (surfaceCL[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CL_Visc[iMarker];
+    file << surfaceCLVisc[iMarker];
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CL_Mnt[iMarker] * 100.0) / (Surface_CL[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCLMnt[iMarker] * 100.0) / (surfaceCL[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CL_Mnt[iMarker] << "\n";
+    file << surfaceCLMnt[iMarker] << "\n";
 
     file << "Total CD    (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CD[iMarker] * 100.0) / (Total_CD + EPS));
+    file << SU2_TYPE::Int((surfaceCD[iMarker] * 100.0) / (totalCD + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CD[iMarker];
+    file << surfaceCD[iMarker];
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CD_Inv[iMarker] * 100.0) / (Surface_CD[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCDInv[iMarker] * 100.0) / (surfaceCD[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CD_Inv[iMarker];
+    file << surfaceCDInv[iMarker];
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CD_Visc[iMarker] * 100.0) / (Surface_CD[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCDVisc[iMarker] * 100.0) / (surfaceCD[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CD_Visc[iMarker];
+    file << surfaceCDVisc[iMarker];
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CD_Mnt[iMarker] * 100.0) / (Surface_CD[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCDMnt[iMarker] * 100.0) / (surfaceCD[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CD_Mnt[iMarker] << "\n";
+    file << surfaceCDMnt[iMarker] << "\n";
 
     if (nDim == 3) {
       file << "Total CSF   (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CSF[iMarker] * 100.0) / (Total_CSF + EPS));
+      file << SU2_TYPE::Int((surfaceCSF[iMarker] * 100.0) / (totalCSF + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CSF[iMarker];
+      file << surfaceCSF[iMarker];
       file << " | Pressure (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CSF_Inv[iMarker] * 100.0) / (Surface_CSF[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCSFInv[iMarker] * 100.0) / (surfaceCSF[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CSF_Inv[iMarker];
+      file << surfaceCSFInv[iMarker];
       file << " | Friction (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CSF_Visc[iMarker] * 100.0) / (Surface_CSF[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCSFVisc[iMarker] * 100.0) / (surfaceCSF[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CSF_Visc[iMarker];
+      file << surfaceCSFVisc[iMarker];
       file << " | Momentum (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CSF_Mnt[iMarker] * 100.0) / (Surface_CSF[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCSFMnt[iMarker] * 100.0) / (surfaceCSF[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CSF_Mnt[iMarker] << "\n";
+      file << surfaceCSFMnt[iMarker] << "\n";
     }
 
     file << "Total CL/CD (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CEff[iMarker] * 100.0) / (Total_CEff + EPS));
+    file << SU2_TYPE::Int((surfaceCEff[iMarker] * 100.0) / (totalCEff + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CEff[iMarker];
+    file << surfaceCEff[iMarker];
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CEff_Inv[iMarker] * 100.0) / (Surface_CEff[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCEffInv[iMarker] * 100.0) / (surfaceCEff[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CEff_Inv[iMarker];
+    file << surfaceCEffInv[iMarker];
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CEff_Visc[iMarker] * 100.0) / (Surface_CEff[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCEffVisc[iMarker] * 100.0) / (surfaceCEff[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CEff_Visc[iMarker];
+    file << surfaceCEffVisc[iMarker];
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CEff_Mnt[iMarker] * 100.0) / (Surface_CEff[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCEffMnt[iMarker] * 100.0) / (surfaceCEff[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CEff_Mnt[iMarker] << "\n";
+    file << surfaceCEffMnt[iMarker] << "\n";
 
     if (nDim == 3) {
       file << "Total CMx   (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMx[iMarker] * 100.0) / (Total_CMx + EPS));
+      file << SU2_TYPE::Int((surfaceCMx[iMarker] * 100.0) / (totalCMx + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMx[iMarker];
+      file << surfaceCMx[iMarker];
       file << " | Pressure (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMx_Inv[iMarker] * 100.0) / (Surface_CMx[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCMxInv[iMarker] * 100.0) / (surfaceCMx[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMx_Inv[iMarker];
+      file << surfaceCMxInv[iMarker];
       file << " | Friction (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMx_Visc[iMarker] * 100.0) / (Surface_CMx[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCMxVisc[iMarker] * 100.0) / (surfaceCMx[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMx_Visc[iMarker];
+      file << surfaceCMxVisc[iMarker];
       file << " | Momentum (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMx_Mnt[iMarker] * 100.0) / (Surface_CMx[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCMxMnt[iMarker] * 100.0) / (surfaceCMx[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMx_Mnt[iMarker] << "\n";
+      file << surfaceCMxMnt[iMarker] << "\n";
 
       file << "Total CMy   (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMy[iMarker] * 100.0) / (Total_CMy + EPS));
+      file << SU2_TYPE::Int((surfaceCMy[iMarker] * 100.0) / (totalCMy + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMy[iMarker];
+      file << surfaceCMy[iMarker];
       file << " | Pressure (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMy_Inv[iMarker] * 100.0) / (Surface_CMy[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCMyInv[iMarker] * 100.0) / (surfaceCMy[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMy_Inv[iMarker];
+      file << surfaceCMyInv[iMarker];
       file << " | Friction (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMy_Visc[iMarker] * 100.0) / (Surface_CMy[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCMyVisc[iMarker] * 100.0) / (surfaceCMy[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMy_Visc[iMarker];
+      file << surfaceCMyVisc[iMarker];
       file << " | Momentum (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CMy_Mnt[iMarker] * 100.0) / (Surface_CMy[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCMyMnt[iMarker] * 100.0) / (surfaceCMy[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CMy_Mnt[iMarker] << "\n";
+      file << surfaceCMyMnt[iMarker] << "\n";
     }
 
     file << "Total CMz   (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CMz[iMarker] * 100.0) / (Total_CMz + EPS));
+    file << SU2_TYPE::Int((surfaceCMz[iMarker] * 100.0) / (totalCMz + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CMz[iMarker];
+    file << surfaceCMz[iMarker];
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CMz_Inv[iMarker] * 100.0) / (Surface_CMz[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCMzInv[iMarker] * 100.0) / (surfaceCMz[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CMz_Inv[iMarker];
+    file << surfaceCMzInv[iMarker];
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CMz_Visc[iMarker] * 100.0) / (Surface_CMz[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCMzVisc[iMarker] * 100.0) / (surfaceCMz[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CMz_Visc[iMarker];
+    file << surfaceCMzVisc[iMarker];
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CMz_Mnt[iMarker] * 100.0) / (Surface_CMz[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCMzMnt[iMarker] * 100.0) / (surfaceCMz[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CMz_Mnt[iMarker] << "\n";
+    file << surfaceCMzMnt[iMarker] << "\n";
 
     file << "Total CFx   (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFx[iMarker] * 100.0) / (Total_CFx + EPS));
+    file << SU2_TYPE::Int((surfaceCFx[iMarker] * 100.0) / (totalCFx + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFx[iMarker];
+    file << surfaceCFx[iMarker];
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFx_Inv[iMarker] * 100.0) / (Surface_CFx[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCFxInv[iMarker] * 100.0) / (surfaceCFx[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFx_Inv[iMarker];
+    file << surfaceCFxInv[iMarker];
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFx_Visc[iMarker] * 100.0) / (Surface_CFx[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCFxVisc[iMarker] * 100.0) / (surfaceCFx[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFx_Visc[iMarker];
+    file << surfaceCFxVisc[iMarker];
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFx_Mnt[iMarker] * 100.0) / (Surface_CFx[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCFxMnt[iMarker] * 100.0) / (surfaceCFx[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFx_Mnt[iMarker] << "\n";
+    file << surfaceCFxMnt[iMarker] << "\n";
 
     file << "Total CFy   (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFy[iMarker] * 100.0) / (Total_CFy + EPS));
+    file << SU2_TYPE::Int((surfaceCFy[iMarker] * 100.0) / (totalCFy + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFy[iMarker];
+    file << surfaceCFy[iMarker];
     file << " | Pressure (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFy_Inv[iMarker] * 100.0) / (Surface_CFy[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCFyInv[iMarker] * 100.0) / (surfaceCFy[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFy_Inv[iMarker];
+    file << surfaceCFyInv[iMarker];
     file << " | Friction (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFy_Visc[iMarker] * 100.0) / (Surface_CFy[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCFyVisc[iMarker] * 100.0) / (surfaceCFy[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFy_Visc[iMarker];
+    file << surfaceCFyVisc[iMarker];
     file << " | Momentum (";
     file.width(5);
-    file << SU2_TYPE::Int((Surface_CFy_Mnt[iMarker] * 100.0) / (Surface_CFy[iMarker] + EPS));
+    file << SU2_TYPE::Int((surfaceCFyMnt[iMarker] * 100.0) / (surfaceCFy[iMarker] + EPS));
     file << "%): ";
     file.width(11);
-    file << Surface_CFy_Mnt[iMarker] << "\n";
+    file << surfaceCFyMnt[iMarker] << "\n";
 
     if (nDim == 3) {
       file << "Total CFz   (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CFz[iMarker] * 100.0) / (Total_CFz + EPS));
+      file << SU2_TYPE::Int((surfaceCFz[iMarker] * 100.0) / (totalCFz + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CFz[iMarker];
+      file << surfaceCFz[iMarker];
       file << " | Pressure (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CFz_Inv[iMarker] * 100.0) / (Surface_CFz[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCFzInv[iMarker] * 100.0) / (surfaceCFz[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CFz_Inv[iMarker];
+      file << surfaceCFzInv[iMarker];
       file << " | Friction (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CFz_Visc[iMarker] * 100.0) / (Surface_CFz[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCFzVisc[iMarker] * 100.0) / (surfaceCFz[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CFz_Visc[iMarker];
+      file << surfaceCFzVisc[iMarker];
       file << " | Momentum (";
       file.width(5);
-      file << SU2_TYPE::Int((Surface_CFz_Mnt[iMarker] * 100.0) / (Surface_CFz[iMarker] + EPS));
+      file << SU2_TYPE::Int((surfaceCFzMnt[iMarker] * 100.0) / (surfaceCFz[iMarker] + EPS));
       file << "%): ";
       file.width(11);
-      file << Surface_CFz_Mnt[iMarker] << "\n";
+      file << surfaceCFzMnt[iMarker] << "\n";
     }
 
     file << "\n";
@@ -4109,35 +4109,35 @@ void CFlowOutput::WriteForcesBreakdown(const CConfig* config, const CSolver* flo
   // clang-format on
 }
 
-bool CFlowOutput::WriteVolumeOutput(CConfig *config, unsigned long Iter, bool force_writing, unsigned short iFile){
+bool CFlowOutput::WriteVolumeOutput(CConfig *config, unsigned long iter, bool forceWriting, unsigned short iFile){
 
   bool writeRestart = false;
-  auto FileFormat = config->GetVolumeOutputFiles();
+  auto fileFormat = config->GetVolumeOutputFiles();
 
-  if (config->GetTime_Domain()){
-    if (((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) || (config->GetTime_Marching() == TIME_MARCHING::TIME_STEPPING)) &&
-        ((Iter == 0) || (Iter % config->GetVolumeOutputFrequency(iFile) == 0))){
+  if (config->GetTimeDomain()){
+    if (((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) || (config->GetTimeMarching() == TimeMarching::TIME_STEPPING)) &&
+        ((iter == 0) || (iter % config->GetVolumeOutputFrequency(iFile) == 0))){
       return true;
     }
 
     /* check if we want to write a restart file*/
-    if (FileFormat[iFile] == OUTPUT_TYPE::RESTART_ASCII || FileFormat[iFile] == OUTPUT_TYPE::RESTART_BINARY || FileFormat[iFile] == OUTPUT_TYPE::CSV) {
+    if (fileFormat[iFile] == OutputType::RESTART_ASCII || fileFormat[iFile] == OutputType::RESTART_BINARY || fileFormat[iFile] == OutputType::CSV) {
       writeRestart = true;
     }
 
     /* only write 'double' files for the restart files */
-    if ((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND) &&
-      ((Iter == 0) || (Iter % config->GetVolumeOutputFrequency(iFile) == 0) ||
-      (((Iter+1) % config->GetVolumeOutputFrequency(iFile) == 0) && writeRestart) || // Restarts need 2 old solutions.
-      (((Iter+2) == config->GetnTime_Iter()) && writeRestart))){      // The last timestep is written anyway but one needs the step before for restarts.
+    if ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) &&
+      ((iter == 0) || (iter % config->GetVolumeOutputFrequency(iFile) == 0) ||
+      (((iter+1) % config->GetVolumeOutputFrequency(iFile) == 0) && writeRestart) || // Restarts need 2 old solutions.
+      (((iter+2) == config->GetnTimeIter()) && writeRestart))){      // The last timestep is written anyway but one needs the step before for restarts.
       return true;
     }
   } else {
-    if (config->GetFixed_CL_Mode() && config->GetFinite_Difference_Mode()) return false;
-    return ((Iter > 0) && Iter % config->GetVolumeOutputFrequency(iFile) == 0) || force_writing;
+    if (config->GetFixedCLMode() && config->GetFiniteDifferenceMode()) return false;
+    return ((iter > 0) && iter % config->GetVolumeOutputFrequency(iFile) == 0) || forceWriting;
   }
 
-  return force_writing;
+  return forceWriting;
 }
 
 void CFlowOutput::SetTimeAveragedFields(const CConfig *config) {
@@ -4170,7 +4170,7 @@ void CFlowOutput::SetTimeAveragedFields(const CConfig *config) {
     AddVolumeOutput("VWPRIME", "w'v'", "TIME_AVERAGE", "Mean Reynolds-stress component w'v'");
   }
 
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) {
+  if (config->GetKindTurbModel() != TurbModel::NONE) {
     AddVolumeOutput("MODELED_REYNOLDS_STRESS_XX", "ModeledReynoldsStress_XX", "TIME_AVERAGE", "Modeled Reynolds stress xx-component");
     AddVolumeOutput("MODELED_REYNOLDS_STRESS_YY", "ModeledReynoldsStress_YY", "TIME_AVERAGE", "Modeled Reynolds stress yy-component");
     AddVolumeOutput("MODELED_REYNOLDS_STRESS_XY", "ModeledReynoldsStress_XY", "TIME_AVERAGE", "Modeled Reynolds stress xy-component");
@@ -4180,7 +4180,7 @@ void CFlowOutput::SetTimeAveragedFields(const CConfig *config) {
       AddVolumeOutput("MODELED_REYNOLDS_STRESS_YZ", "ModeledReynoldsStress_YZ", "TIME_AVERAGE", "Modeled Reynolds stress yz-component");
     }
 
-    if (config->GetSBSParam().StochasticBackscatter) {
+    if (config->GetSBSParam().stochasticBackscatter) {
       AddVolumeOutput("STOCHASTIC_REYNOLDS_STRESS_XY", "StochasticReynoldsStress_XY", "TIME_AVERAGE", "Stochastic Reynolds stress xy-component");
       AddVolumeOutput("STOCHASTIC_REYNOLDS_STRESS_XZ", "StochasticReynoldsStress_XZ", "TIME_AVERAGE", "Stochastic Reynolds stress xz-component");
       AddVolumeOutput("STOCHASTIC_REYNOLDS_STRESS_YZ", "StochasticReynoldsStress_YZ", "TIME_AVERAGE", "Stochastic Reynolds stress yz-component");
@@ -4188,22 +4188,22 @@ void CFlowOutput::SetTimeAveragedFields(const CConfig *config) {
   }
 }
 
-void CFlowOutput::LoadTimeAveragedData(unsigned long iPoint, const CVariable *Node_Flow, const CVariable *Node_Turb, const CConfig *config){
-  SetAvgVolumeOutputValue("MEAN_DENSITY", iPoint, Node_Flow->GetDensity(iPoint));
-  SetAvgVolumeOutputValue("MEAN_VELOCITY-X", iPoint, Node_Flow->GetVelocity(iPoint,0));
-  SetAvgVolumeOutputValue("MEAN_VELOCITY-Y", iPoint, Node_Flow->GetVelocity(iPoint,1));
+void CFlowOutput::LoadTimeAveragedData(unsigned long iPoint, const CVariable *nodeFlow, const CVariable *nodeTurb, const CConfig *config){
+  SetAvgVolumeOutputValue("MEAN_DENSITY", iPoint, nodeFlow->GetDensity(iPoint));
+  SetAvgVolumeOutputValue("MEAN_VELOCITY-X", iPoint, nodeFlow->GetVelocity(iPoint,0));
+  SetAvgVolumeOutputValue("MEAN_VELOCITY-Y", iPoint, nodeFlow->GetVelocity(iPoint,1));
   if (nDim == 3)
-    SetAvgVolumeOutputValue("MEAN_VELOCITY-Z", iPoint, Node_Flow->GetVelocity(iPoint,2));
+    SetAvgVolumeOutputValue("MEAN_VELOCITY-Z", iPoint, nodeFlow->GetVelocity(iPoint,2));
 
-  SetAvgVolumeOutputValue("MEAN_PRESSURE", iPoint, Node_Flow->GetPressure(iPoint));
-  SetAvgVolumeOutputValue("RMS_U", iPoint, pow(Node_Flow->GetVelocity(iPoint,0),2));
-  SetAvgVolumeOutputValue("RMS_V", iPoint, pow(Node_Flow->GetVelocity(iPoint,1),2));
-  SetAvgVolumeOutputValue("RMS_UV", iPoint, Node_Flow->GetVelocity(iPoint,0) * Node_Flow->GetVelocity(iPoint,1));
-  SetAvgVolumeOutputValue("RMS_P", iPoint, pow(Node_Flow->GetPressure(iPoint),2));
+  SetAvgVolumeOutputValue("MEAN_PRESSURE", iPoint, nodeFlow->GetPressure(iPoint));
+  SetAvgVolumeOutputValue("RMS_U", iPoint, pow(nodeFlow->GetVelocity(iPoint,0),2));
+  SetAvgVolumeOutputValue("RMS_V", iPoint, pow(nodeFlow->GetVelocity(iPoint,1),2));
+  SetAvgVolumeOutputValue("RMS_UV", iPoint, nodeFlow->GetVelocity(iPoint,0) * nodeFlow->GetVelocity(iPoint,1));
+  SetAvgVolumeOutputValue("RMS_P", iPoint, pow(nodeFlow->GetPressure(iPoint),2));
   if (nDim == 3){
-    SetAvgVolumeOutputValue("RMS_W", iPoint, pow(Node_Flow->GetVelocity(iPoint,2),2));
-    SetAvgVolumeOutputValue("RMS_VW", iPoint, Node_Flow->GetVelocity(iPoint,2) * Node_Flow->GetVelocity(iPoint,1));
-    SetAvgVolumeOutputValue("RMS_UW", iPoint,  Node_Flow->GetVelocity(iPoint,2) * Node_Flow->GetVelocity(iPoint,0));
+    SetAvgVolumeOutputValue("RMS_W", iPoint, pow(nodeFlow->GetVelocity(iPoint,2),2));
+    SetAvgVolumeOutputValue("RMS_VW", iPoint, nodeFlow->GetVelocity(iPoint,2) * nodeFlow->GetVelocity(iPoint,1));
+    SetAvgVolumeOutputValue("RMS_UW", iPoint,  nodeFlow->GetVelocity(iPoint,2) * nodeFlow->GetVelocity(iPoint,0));
   }
 
   const su2double umean  = GetVolumeOutputValue("MEAN_VELOCITY-X", iPoint);
@@ -4228,80 +4228,80 @@ void CFlowOutput::LoadTimeAveragedData(unsigned long iPoint, const CVariable *No
     SetVolumeOutputValue("VWPRIME",  iPoint, -(vmean*wmean - vwmean));
   }
 
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) {
-    const su2double rho = Node_Flow->GetDensity(iPoint);
-    const su2double nu_t = Node_Flow->GetEddyViscosity(iPoint) / rho;
-    const auto vel_grad = Node_Flow->GetVelocityGradient(iPoint);
-    const su2double vel_div = vel_grad(0,0) + vel_grad(1,1) + (nDim ==3 ? vel_grad(2,2) : 0.0);
-    const su2double tau_xx = nu_t * (2*vel_grad(0,0) - (2.0/3.0)*vel_div);
-    const su2double tau_yy = nu_t * (2*vel_grad(1,1) - (2.0/3.0)*vel_div);
-    const su2double tau_xy = nu_t * (vel_grad(0,1) + vel_grad(1,0));
-    SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_XX", iPoint, -tau_xx);
-    SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_YY", iPoint, -tau_yy);
-    SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_XY", iPoint, -tau_xy);
+  if (config->GetKindTurbModel() != TurbModel::NONE) {
+    const su2double rho = nodeFlow->GetDensity(iPoint);
+    const su2double nuT = nodeFlow->GetEddyViscosity(iPoint) / rho;
+    const auto velGrad = nodeFlow->GetVelocityGradient(iPoint);
+    const su2double velDiv = velGrad(0,0) + velGrad(1,1) + (nDim ==3 ? velGrad(2,2) : 0.0);
+    const su2double tauXx = nuT * (2*velGrad(0,0) - (2.0/3.0)*velDiv);
+    const su2double tauYy = nuT * (2*velGrad(1,1) - (2.0/3.0)*velDiv);
+    const su2double tauXy = nuT * (velGrad(0,1) + velGrad(1,0));
+    SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_XX", iPoint, -tauXx);
+    SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_YY", iPoint, -tauYy);
+    SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_XY", iPoint, -tauXy);
     if (nDim == 3){
-      const su2double tau_zz = nu_t * (2*vel_grad(2,2) - (2.0/3.0)*vel_div);
-      const su2double tau_xz = nu_t * (vel_grad(0,2) + vel_grad(2,0));
-      const su2double tau_yz = nu_t * (vel_grad(1,2) + vel_grad(2,1));
-      SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_ZZ", iPoint, -tau_zz);
-      SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_XZ", iPoint, -tau_xz);
-      SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_YZ", iPoint, -tau_yz);
+      const su2double tauZz = nuT * (2*velGrad(2,2) - (2.0/3.0)*velDiv);
+      const su2double tauXz = nuT * (velGrad(0,2) + velGrad(2,0));
+      const su2double tauYz = nuT * (velGrad(1,2) + velGrad(2,1));
+      SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_ZZ", iPoint, -tauZz);
+      SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_XZ", iPoint, -tauXz);
+      SetAvgVolumeOutputValue("MODELED_REYNOLDS_STRESS_YZ", iPoint, -tauYz);
     }
 
-    if (config->GetSBSParam().StochasticBackscatter) {
-      const su2double DES_lengthscale = max(Node_Flow->GetDES_LengthScale(iPoint), 1e-10);
-      const su2double lesSensor = Node_Flow->GetLES_Mode(iPoint);
-      const su2double mag = config->GetSBSParam().SBS_Cmag;
+    if (config->GetSBSParam().stochasticBackscatter) {
+      const su2double desLengthscale = max(nodeFlow->GetDESLengthScale(iPoint), 1e-10);
+      const su2double lesSensor = nodeFlow->GetLESMode(iPoint);
+      const su2double mag = config->GetSBSParam().sbsCmag;
       const su2double threshold = config->GetSBSParam().stochFdThreshold;
-      su2double tke_estim = 0.0;
-      if (lesSensor > threshold) tke_estim = pow(nu_t/DES_lengthscale, 2);
-      const su2double csi_x = Node_Turb->GetSolution(iPoint, 1);
-      const su2double csi_y = Node_Turb->GetSolution(iPoint, 2);
-      const su2double csi_z = Node_Turb->GetSolution(iPoint, 3);
-      const su2double R_xy = - mag * tke_estim * csi_z;
-      const su2double R_xz = + mag * tke_estim * csi_y;
-      const su2double R_yz = - mag * tke_estim * csi_x;
-      SetAvgVolumeOutputValue("STOCHASTIC_REYNOLDS_STRESS_XY", iPoint, -R_xy);
-      SetAvgVolumeOutputValue("STOCHASTIC_REYNOLDS_STRESS_XY", iPoint, -R_xz);
-      SetAvgVolumeOutputValue("STOCHASTIC_REYNOLDS_STRESS_YZ", iPoint, -R_yz);
+      su2double tkeEstim = 0.0;
+      if (lesSensor > threshold) tkeEstim = pow(nuT/desLengthscale, 2);
+      const su2double csiX = nodeTurb->GetSolution(iPoint, 1);
+      const su2double csiY = nodeTurb->GetSolution(iPoint, 2);
+      const su2double csiZ = nodeTurb->GetSolution(iPoint, 3);
+      const su2double rXy = - mag * tkeEstim * csiZ;
+      const su2double rXz = + mag * tkeEstim * csiY;
+      const su2double rYz = - mag * tkeEstim * csiX;
+      SetAvgVolumeOutputValue("STOCHASTIC_REYNOLDS_STRESS_XY", iPoint, -rXy);
+      SetAvgVolumeOutputValue("STOCHASTIC_REYNOLDS_STRESS_XY", iPoint, -rXz);
+      SetAvgVolumeOutputValue("STOCHASTIC_REYNOLDS_STRESS_YZ", iPoint, -rYz);
     }
   }
 }
 
 void CFlowOutput::SetFixedCLScreenOutput(const CConfig *config){
-  PrintingToolbox::CTablePrinter FixedCLSummary(&cout);
+  PrintingToolbox::CTablePrinter fixedCLSummary(&cout);
 
-  if (fabs(historyOutput_Map["CL_DRIVER_COMMAND"].value) > 1e-16){
-    FixedCLSummary.AddColumn("Fixed CL Mode", 40);
-    FixedCLSummary.AddColumn("Value", 30);
-    FixedCLSummary.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
-    FixedCLSummary.PrintHeader();
-    FixedCLSummary << "Current CL" << historyOutput_Map["LIFT"].value;
-    FixedCLSummary << "Target CL" << config->GetTarget_CL();
-    FixedCLSummary << "Previous AOA" << historyOutput_Map["PREV_AOA"].value;
-    if (config->GetFinite_Difference_Mode()){
-      FixedCLSummary << "Changed AoA by (Finite Difference step)" << historyOutput_Map["CL_DRIVER_COMMAND"].value;
+  if (fabs(historyOutputMap["CL_DRIVER_COMMAND"].value) > 1e-16){
+    fixedCLSummary.AddColumn("Fixed CL Mode", 40);
+    fixedCLSummary.AddColumn("Value", 30);
+    fixedCLSummary.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
+    fixedCLSummary.PrintHeader();
+    fixedCLSummary << "Current CL" << historyOutputMap["LIFT"].value;
+    fixedCLSummary << "Target CL" << config->GetTargetCL();
+    fixedCLSummary << "Previous AOA" << historyOutputMap["PREV_AOA"].value;
+    if (config->GetFiniteDifferenceMode()){
+      fixedCLSummary << "Changed AoA by (Finite Difference step)" << historyOutputMap["CL_DRIVER_COMMAND"].value;
       lastInnerIter = curInnerIter - 1;
     }
     else
-      FixedCLSummary << "Changed AoA by" << historyOutput_Map["CL_DRIVER_COMMAND"].value;
-    FixedCLSummary.PrintFooter();
+      fixedCLSummary << "Changed AoA by" << historyOutputMap["CL_DRIVER_COMMAND"].value;
+    fixedCLSummary.PrintFooter();
     SetScreenHeader(config);
   }
 
-  else if (config->GetFinite_Difference_Mode() && historyOutput_Map["AOA"].value == historyOutput_Map["PREV_AOA"].value){
-    FixedCLSummary.AddColumn("Fixed CL Mode (Finite Difference)", 40);
-    FixedCLSummary.AddColumn("Value", 30);
-    FixedCLSummary.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
-    FixedCLSummary.PrintHeader();
-    FixedCLSummary << "Delta CL / Delta AoA" << config->GetdCL_dAlpha();
-    FixedCLSummary << "Delta CD / Delta CL" << config->GetdCD_dCL();
+  else if (config->GetFiniteDifferenceMode() && historyOutputMap["AOA"].value == historyOutputMap["PREV_AOA"].value){
+    fixedCLSummary.AddColumn("Fixed CL Mode (Finite Difference)", 40);
+    fixedCLSummary.AddColumn("Value", 30);
+    fixedCLSummary.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
+    fixedCLSummary.PrintHeader();
+    fixedCLSummary << "Delta CL / Delta AoA" << config->GetdCLDAlpha();
+    fixedCLSummary << "Delta CD / Delta CL" << config->GetdCDDCL();
     if (nDim == 3){
-      FixedCLSummary << "Delta CMx / Delta CL" << config->GetdCMx_dCL();
-      FixedCLSummary << "Delta CMy / Delta CL" << config->GetdCMy_dCL();
+      fixedCLSummary << "Delta CMx / Delta CL" << config->GetdCMxDCL();
+      fixedCLSummary << "Delta CMy / Delta CL" << config->GetdCMyDCL();
     }
-    FixedCLSummary << "Delta CMz / Delta CL" << config->GetdCMz_dCL();
-    FixedCLSummary.PrintFooter();
+    fixedCLSummary << "Delta CMz / Delta CL" << config->GetdCMzDCL();
+    fixedCLSummary.PrintFooter();
     curInnerIter = lastInnerIter;
     WriteMetaData(config);
     curInnerIter = config->GetInnerIter();

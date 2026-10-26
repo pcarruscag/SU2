@@ -30,40 +30,40 @@
 #include "../../include/geometry/CGeometry.hpp"
 #include "../../include/toolboxes/geometry_toolbox.hpp"
 
-CMixingPlane::CMixingPlane(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone,
+CMixingPlane::CMixingPlane(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone,
                            unsigned int jZone)
-    : CInterpolator(geometry_container, config, iZone, jZone) {
-  SetTransferCoeff(geometry_container, config);
+    : CInterpolator(geometryContainer, config, iZone, jZone) {
+  SetTransferCoeff(geometryContainer, config);
 }
 
-void CMixingPlane::SetTransferCoeff(CGeometry**** geometry, const CConfig* const* config) {
-  const auto nMarkerInt = config[donorZone]->GetnMarker_MixingPlaneInterface() / 2;
-  const auto nDim = donor_geometry->GetnDim();
+void CMixingPlane::SetTransferCoeff(CGeometry**** valGeometry, const CConfig* const* config) {
+  const auto nMarkerInt = config[donorZone]->GetnMarkerMixingPlaneInterface() / 2;
+  const auto nDim = donorGeometry->GetnDim();
 
-  const auto donor_config = config[donorZone];
-  const auto target_config = config[targetZone];
+  const auto donorConfig = config[donorZone];
+  const auto targetConfig = config[targetZone];
 
-  const auto donor_geometry = geometry[donorZone][INST_0][MESH_0];
-  const auto target_geometry = geometry[targetZone][INST_0][MESH_0];
+  const auto valDonorGeometry = valGeometry[donorZone][INST_0][MESH_0];
+  const auto valTargetGeometry = valGeometry[targetZone][INST_0][MESH_0];
 
   // TODO turbo this approach only works if all the turboamchinery marker
   //     of all zones have the same amount of span wise sections.
   // TODO turbo initialization needed for the MPI routine should be place somewhere else.
-  auto nSpanDonor = donor_config->GetnSpanWiseSections();
-  auto nSpanTarget = target_config->GetnSpanWiseSections();
+  auto nSpanDonor = donorConfig->GetnSpanWiseSections();
+  auto nSpanTarget = targetConfig->GetnSpanWiseSections();
 
-  targetSpans.resize(config[donorZone]->GetnMarker_MixingPlaneInterface());
+  targetSpans.resize(config[donorZone]->GetnMarkerMixingPlaneInterface());
 
   /*--- On the donor side ---*/
   for (auto iMarkerInt = 1; iMarkerInt < nMarkerInt + 1; iMarkerInt++) {
     int markDonor = -1, markTarget = -1;
     short donorFlag = 0, targetFlag = 0;
 
-    markDonor = donor_config->FindMixingPlaneInterfaceMarker(donor_geometry->GetnMarker(), iMarkerInt);
-    donorFlag = (markDonor != -1) ? donor_config->GetMarker_All_MixingPlaneInterface(markDonor) : -1;
+    markDonor = donorConfig->FindMixingPlaneInterfaceMarker(valDonorGeometry->GetnMarker(), iMarkerInt);
+    donorFlag = (markDonor != -1) ? donorConfig->GetMarkerAllMixingPlaneInterface(markDonor) : -1;
 
-    markTarget = target_config->FindMixingPlaneInterfaceMarker(target_geometry->GetnMarker(), iMarkerInt);
-    targetFlag = (markTarget != -1) ? target_config->GetMarker_All_MixingPlaneInterface(markTarget) : -1;
+    markTarget = targetConfig->FindMixingPlaneInterfaceMarker(valTargetGeometry->GetnMarker(), iMarkerInt);
+    targetFlag = (markTarget != -1) ? targetConfig->GetMarkerAllMixingPlaneInterface(markTarget) : -1;
 
 #ifdef HAVE_MPI
     auto buffMarkerDonor = new int[size];
@@ -109,13 +109,13 @@ void CMixingPlane::SetTransferCoeff(CGeometry**** geometry, const CConfig* const
 #endif
     if (markTarget == -1 || markDonor == -1) continue;
 
-    nSpanDonor = donor_config->GetnSpanWiseSections();
-    nSpanTarget = target_config->GetnSpanWiseSections();
+    nSpanDonor = donorConfig->GetnSpanWiseSections();
+    nSpanTarget = targetConfig->GetnSpanWiseSections();
 
     targetSpans[iMarkerInt].resize(nSpanTarget + 1);
 
-    const auto spanValuesDonor = donor_geometry->GetSpanWiseValue(donorFlag);
-    const auto spanValuesTarget = target_geometry->GetSpanWiseValue(targetFlag);
+    const auto spanValuesDonor = valDonorGeometry->GetSpanWiseValue(donorFlag);
+    const auto spanValuesTarget = valTargetGeometry->GetSpanWiseValue(targetFlag);
 
     /*--- Interpolation at hub, shroud & 1D values ---*/
     targetSpans[iMarkerInt][0].donorSpan = 0;
@@ -130,7 +130,7 @@ void CMixingPlane::SetTransferCoeff(CGeometry**** geometry, const CConfig* const
     for (auto iSpanTarget = 1; iSpanTarget < nSpanTarget - 1; iSpanTarget++) {
       auto& targetSpan = targetSpans[iMarkerInt][iSpanTarget];
 
-      switch (donor_config->GetKind_MixingPlaneInterface()) {
+      switch (donorConfig->GetKindMixingPlaneInterface()) {
         case MATCHING:
           targetSpan = MapMatchingSpan(iSpanTarget);
           break;
@@ -162,12 +162,12 @@ void CMixingPlane::WriteInterpolationDetails(const std::string& filename, const 
     return;
   }
 
-  const auto donor_config = config[donorZone];
-  const auto nMarkerInt = config[donorZone]->GetnMarker_MixingPlaneInterface() / 2;
+  const auto donorConfig = config[donorZone];
+  const auto nMarkerInt = config[donorZone]->GetnMarkerMixingPlaneInterface() / 2;
 
   outFile << "Mixing-Plane Interpolator Details. Donor Zone = " << donorZone << " Target Zone = " << targetZone
           << ". Interpolation Method = ";
-  switch (donor_config->GetKind_MixingPlaneInterface()) {
+  switch (donorConfig->GetKindMixingPlaneInterface()) {
     case MATCHING:
       outFile << "MATCHING\n";
       break;

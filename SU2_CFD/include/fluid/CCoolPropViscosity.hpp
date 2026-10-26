@@ -42,7 +42,7 @@
 class CCoolPropViscosity final : public CViscosityModel {
  private:
 #ifdef USE_COOLPROP
-  std::unique_ptr<CoolProp::AbstractState> fluid_entity; /*!< \brief fluid entity */
+  std::unique_ptr<CoolProp::AbstractState> fluidEntity; /*!< \brief fluid entity */
 #endif
   /*!< \brief list of fluids whose viscosity model is available in CoolProp */
   const vector<string> fluidNameList = {"Air",
@@ -117,7 +117,7 @@ class CCoolPropViscosity final : public CViscosityModel {
    */
   CCoolPropViscosity(const string& fluidname) {
 #ifdef USE_COOLPROP
-    fluid_entity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
+    fluidEntity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
     if (std::find(fluidNameList.begin(), fluidNameList.end(), fluidname) == fluidNameList.end()) {
       SU2_MPI::Error("Viscosity model not available for this fluid in CoolProp library.", CURRENT_FUNCTION);
     }
@@ -134,8 +134,8 @@ class CCoolPropViscosity final : public CViscosityModel {
    */
   void SetViscosity(su2double t, su2double rho) override {
 #ifdef USE_COOLPROP
-    fluid_entity->update(CoolProp::DmassT_INPUTS, rho, t);
-    mu_ = fluid_entity->viscosity();
+    fluidEntity->update(CoolProp::DmassT_INPUTS, rho, t);
+    mu = fluidEntity->viscosity();
 #endif
   }
 };

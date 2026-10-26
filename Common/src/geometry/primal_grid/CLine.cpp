@@ -28,14 +28,13 @@
 #include "../../../include/geometry/primal_grid/CLine.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CLineConnectivity::nNodesFace[1];
-constexpr unsigned short CLineConnectivity::Faces[1][2];
-constexpr unsigned short CLineConnectivity::nNeighbor_Nodes[2];
-constexpr unsigned short CLineConnectivity::Neighbor_Nodes[2][1];
+constexpr unsigned short CLineConnectivity::N_NODES_FACE[1];
+constexpr unsigned short CLineConnectivity::FACES[1][2];
+constexpr unsigned short CLineConnectivity::N_NEIGHBOR_NODES[2];
+constexpr unsigned short CLineConnectivity::NEIGHBOR_NODES[2][1];
 
-CLine::CLine(unsigned long val_point_0, unsigned long val_point_1)
-    : CPrimalGridWithConnectivity<CLineConnectivity>(false) {
+CLine::CLine(unsigned long point0, unsigned long point1) : CPrimalGridWithConnectivity<CLineConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
+  nodes[0] = point0;
+  nodes[1] = point1;
 }

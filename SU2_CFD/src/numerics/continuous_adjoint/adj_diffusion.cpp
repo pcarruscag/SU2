@@ -27,518 +27,518 @@
 
 #include "../../../include/numerics/continuous_adjoint/adj_diffusion.hpp"
 
-CAvgGrad_AdjFlow::CAvgGrad_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CAvgGradAdjFlow::CAvgGradAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
   unsigned short iDim;
 
-  implicit = (config->GetKind_TimeIntScheme_AdjFlow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeAdjFlow() == EULER_IMPLICIT);
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
-  Velocity_i = new su2double [nDim];
-  Velocity_j = new su2double [nDim];
-  Mean_Velocity = new su2double [nDim];
-  Mean_GradPhi = new su2double* [nDim];
+  velocityI = new su2double [nDim];
+  velocityJ = new su2double [nDim];
+  meanVelocity = new su2double [nDim];
+  meanGradPhi = new su2double* [nDim];
   for (iDim = 0; iDim < nDim; iDim++)
-    Mean_GradPhi[iDim] = new su2double [nDim];
-  Mean_GradPsiE = new su2double [nDim];
-  Edge_Vector = new su2double [nDim];
+    meanGradPhi[iDim] = new su2double [nDim];
+  meanGradPsiE = new su2double [nDim];
+  edgeVector = new su2double [nDim];
 
 }
 
-CAvgGrad_AdjFlow::~CAvgGrad_AdjFlow() {
-  delete [] Velocity_i;
-  delete [] Velocity_j;
-  delete [] Mean_Velocity;
-  delete [] Edge_Vector;
-  delete [] Mean_GradPsiE;
+CAvgGradAdjFlow::~CAvgGradAdjFlow() {
+  delete [] velocityI;
+  delete [] velocityJ;
+  delete [] meanVelocity;
+  delete [] edgeVector;
+  delete [] meanGradPsiE;
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    delete [] Mean_GradPhi[iDim];
-  delete [] Mean_GradPhi;
+    delete [] meanGradPhi[iDim];
+  delete [] meanGradPhi;
 }
 
-void CAvgGrad_AdjFlow::ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                                   su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                                   su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) {
+void CAvgGradAdjFlow::ComputeResidual(su2double *residualI, su2double *residualJ,
+                                   su2double **jacobianIi, su2double **jacobianIj,
+                                   su2double **jacobianJi, su2double **jacobianJj, CConfig *config) {
   unsigned short iDim, jDim;
-  su2double sq_vel_i, ViscDens_i, XiDens_i;
-  su2double sq_vel_j, ViscDens_j, XiDens_j;
-  su2double dist_ij_2, dPhiE_dn;
+  su2double sqVelI, viscDensI, xiDensI;
+  su2double sqVelJ, viscDensJ, xiDensJ;
+  su2double distIj2, dPhiEDn;
 
-  su2double Prandtl_Turb     = config->GetPrandtl_Turb();
+  su2double valPrandtlTurb     = config->GetPrandtlTurb();
 
   /*--- States in point i ---*/
 
-  sq_vel_i = 0.0;
+  sqVelI = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim] = V_i[iDim+1];
-    sq_vel_i += 0.5*Velocity_i[iDim]*Velocity_i[iDim];
+    velocityI[iDim] = vI[iDim+1];
+    sqVelI += 0.5*velocityI[iDim]*velocityI[iDim];
   }
-  Pressure_i = V_i[nDim+1];
-  Density_i = V_i[nDim+2];
-  Enthalpy_i = V_i[nDim+3];
-  SoundSpeed_i = sqrt(fabs(Pressure_i*Gamma/Density_i));
+  pressureI = vI[nDim+1];
+  densityI = vI[nDim+2];
+  enthalpyI = vI[nDim+3];
+  soundSpeedI = sqrt(fabs(pressureI*gamma/densityI));
 
   /*--- Laminar and Eddy viscosity ---*/
 
-  Laminar_Viscosity_i = V_i[nDim+5];
-  Eddy_Viscosity_i = V_i[nDim+6];
-  Thermal_Conductivity_i = V_i[nDim+7];
-  Cp_i = V_i[nDim+8];
+  laminarViscosityI = vI[nDim+5];
+  eddyViscosityI = vI[nDim+6];
+  thermalConductivityI = vI[nDim+7];
+  cpI = vI[nDim+8];
 
-  ViscDens_i = (Laminar_Viscosity_i + Eddy_Viscosity_i) / Density_i;
-  XiDens_i = Gamma*(Thermal_Conductivity_i/Cp_i + Eddy_Viscosity_i/Prandtl_Turb) / Density_i;
+  viscDensI = (laminarViscosityI + eddyViscosityI) / densityI;
+  xiDensI = gamma*(thermalConductivityI/cpI + eddyViscosityI/valPrandtlTurb) / densityI;
 
   /*--- States in point j ---*/
 
-  sq_vel_j = 0.0;
+  sqVelJ = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_j[iDim] = V_j[iDim+1];
-    sq_vel_j += 0.5*Velocity_j[iDim]*Velocity_j[iDim];
+    velocityJ[iDim] = vJ[iDim+1];
+    sqVelJ += 0.5*velocityJ[iDim]*velocityJ[iDim];
   }
-  Pressure_j = V_j[nDim+1];
-  Density_j = V_j[nDim+2];
-  Enthalpy_j = V_j[nDim+3];
-  SoundSpeed_j = sqrt(fabs(Pressure_j*Gamma/Density_j));
+  pressureJ = vJ[nDim+1];
+  densityJ = vJ[nDim+2];
+  enthalpyJ = vJ[nDim+3];
+  soundSpeedJ = sqrt(fabs(pressureJ*gamma/densityJ));
 
   /*--- Laminar and Eddy viscosity ---*/
 
-  Laminar_Viscosity_j = V_j[nDim+5];
-  Eddy_Viscosity_j = V_j[nDim+6];
-  Thermal_Conductivity_j = V_j[nDim+7];
-  Cp_j = V_j[nDim+8];
+  laminarViscosityJ = vJ[nDim+5];
+  eddyViscosityJ = vJ[nDim+6];
+  thermalConductivityJ = vJ[nDim+7];
+  cpJ = vJ[nDim+8];
 
-  ViscDens_j = (Laminar_Viscosity_j + Eddy_Viscosity_j) / Density_j;
-  XiDens_j = Gamma*(Thermal_Conductivity_j/Cp_j + Eddy_Viscosity_j/Prandtl_Turb) / Density_j;
+  viscDensJ = (laminarViscosityJ + eddyViscosityJ) / densityJ;
+  xiDensJ = gamma*(thermalConductivityJ/cpJ + eddyViscosityJ/valPrandtlTurb) / densityJ;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
 
-  dist_ij_2 = 0.0;
+  distIj2 = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
-    dist_ij_2 += Edge_Vector[iDim]*Edge_Vector[iDim];
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
+    distIj2 += edgeVector[iDim]*edgeVector[iDim];
   }
 
   /*--- Average of the derivatives of the adjoint variables ---*/
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    Mean_GradPsiE[iDim] =  0.5*(PsiVar_Grad_i[nVar-1][iDim]+PsiVar_Grad_j[nVar-1][iDim]);
+    meanGradPsiE[iDim] =  0.5*(psiVarGradI[nVar-1][iDim]+psiVarGradJ[nVar-1][iDim]);
     for (jDim = 0; jDim < nDim; jDim++)
-      Mean_GradPhi[iDim][jDim] =  0.5*(PsiVar_Grad_i[iDim+1][jDim]+PsiVar_Grad_j[iDim+1][jDim]);
+      meanGradPhi[iDim][jDim] =  0.5*(psiVarGradI[iDim+1][jDim]+psiVarGradJ[iDim+1][jDim]);
   }
 
-  dPhiE_dn = 0;
+  dPhiEDn = 0;
   for (iDim = 0; iDim < nDim; iDim++)
-    dPhiE_dn += Mean_GradPsiE[iDim]*Normal[iDim];
+    dPhiEDn += meanGradPsiE[iDim]*normal[iDim];
 
   /*--- Compute the viscous residual and jacobian ---*/
 
-  GetAdjViscousFlux_Jac(Pressure_i, Pressure_j, Density_i, Density_j,
-                        ViscDens_i, ViscDens_j, Velocity_i, Velocity_j, sq_vel_i, sq_vel_j,
-                        XiDens_i, XiDens_j, Mean_GradPhi, Mean_GradPsiE,
-                        dPhiE_dn, Normal, Edge_Vector, dist_ij_2, val_residual_i, val_residual_j,
-                        val_Jacobian_ii, val_Jacobian_ij, val_Jacobian_ji, val_Jacobian_jj,
+  GetAdjViscousFluxJac(pressureI, pressureJ, densityI, densityJ,
+                        viscDensI, viscDensJ, velocityI, velocityJ, sqVelI, sqVelJ,
+                        xiDensI, xiDensJ, meanGradPhi, meanGradPsiE,
+                        dPhiEDn, normal, edgeVector, distIj2, residualI, residualJ,
+                        jacobianIi, jacobianIj, jacobianJi, jacobianJj,
                         implicit);
 
 }
 
 
-CAvgGradCorrected_AdjFlow::CAvgGradCorrected_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CAvgGradCorrectedAdjFlow::CAvgGradCorrectedAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_AdjFlow() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntSchemeAdjFlow() == EULER_IMPLICIT);
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
-  Velocity_i = new su2double [nDim];
-  Velocity_j = new su2double [nDim];
-  Mean_Velocity = new su2double [nDim];
+  velocityI = new su2double [nDim];
+  velocityJ = new su2double [nDim];
+  meanVelocity = new su2double [nDim];
 
-  Mean_GradPsiVar = new su2double* [nVar];
+  meanGradPsiVar = new su2double* [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    Mean_GradPsiVar[iVar] = new su2double [nDim];
+    meanGradPsiVar[iVar] = new su2double [nDim];
 
-  Edge_Vector = new su2double [nDim];
-  Proj_Mean_GradPsiVar_Edge = new su2double [nVar];
+  edgeVector = new su2double [nDim];
+  projMeanGradPsiVarEdge = new su2double [nVar];
 
-  Mean_GradPhi = new su2double* [nDim];
+  meanGradPhi = new su2double* [nDim];
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    Mean_GradPhi[iDim] = new su2double [nDim];
-  Mean_GradPsiE = new su2double [nDim];
+    meanGradPhi[iDim] = new su2double [nDim];
+  meanGradPsiE = new su2double [nDim];
 
 }
 
-CAvgGradCorrected_AdjFlow::~CAvgGradCorrected_AdjFlow() {
+CAvgGradCorrectedAdjFlow::~CAvgGradCorrectedAdjFlow() {
 
-  delete [] Velocity_i;
-  delete [] Velocity_j;
-  delete [] Mean_Velocity;
-  delete [] Edge_Vector;
-  delete [] Proj_Mean_GradPsiVar_Edge;
+  delete [] velocityI;
+  delete [] velocityJ;
+  delete [] meanVelocity;
+  delete [] edgeVector;
+  delete [] projMeanGradPsiVarEdge;
 
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    delete [] Mean_GradPsiVar[iVar];
-  delete [] Mean_GradPsiVar;
+    delete [] meanGradPsiVar[iVar];
+  delete [] meanGradPsiVar;
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++)
-    delete [] Mean_GradPhi[iDim];
-  delete [] Mean_GradPhi;
-  delete [] Mean_GradPsiE;
+    delete [] meanGradPhi[iDim];
+  delete [] meanGradPhi;
+  delete [] meanGradPsiE;
 
 }
 
-void CAvgGradCorrected_AdjFlow::ComputeResidual(su2double *val_residual_i,
-                                                su2double *val_residual_j,
-                                                su2double **val_Jacobian_ii,
-                                                su2double **val_Jacobian_ij,
-                                                su2double **val_Jacobian_ji,
-                                                su2double **val_Jacobian_jj,
+void CAvgGradCorrectedAdjFlow::ComputeResidual(su2double *residualI,
+                                                su2double *residualJ,
+                                                su2double **jacobianIi,
+                                                su2double **jacobianIj,
+                                                su2double **jacobianJi,
+                                                su2double **jacobianJj,
                                                 CConfig *config) {
 
   unsigned short iVar, iDim, jDim;
-  su2double Density_i, sq_vel_i, Pressure_i, ViscDens_i, XiDens_i;
-  su2double Density_j, sq_vel_j, Pressure_j, ViscDens_j, XiDens_j;
-  su2double dist_ij_2, dPhiE_dn;
+  su2double valDensityI, sqVelI, valPressureI, viscDensI, xiDensI;
+  su2double valDensityJ, sqVelJ, valPressureJ, viscDensJ, xiDensJ;
+  su2double distIj2, dPhiEDn;
 
-  su2double Prandtl_Turb = config->GetPrandtl_Turb();
+  su2double valPrandtlTurb = config->GetPrandtlTurb();
 
   /*--- States in point i ---*/
 
-  sq_vel_i = 0.0;
+  sqVelI = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim] = V_i[iDim+1];
-    sq_vel_i += 0.5*Velocity_i[iDim]*Velocity_i[iDim];
+    velocityI[iDim] = vI[iDim+1];
+    sqVelI += 0.5*velocityI[iDim]*velocityI[iDim];
   }
-  Pressure_i = V_i[nDim+1];
-  Density_i  = V_i[nDim+2];
-  Enthalpy_i = V_i[nDim+3];
+  valPressureI = vI[nDim+1];
+  valDensityI  = vI[nDim+2];
+  enthalpyI = vI[nDim+3];
 
   /*--- Laminar and Eddy viscosity ---*/
 
-  Laminar_Viscosity_i = V_i[nDim+5];
-  Eddy_Viscosity_i    = V_i[nDim+6];
-  Thermal_Conductivity_i = V_i[nDim+7];
-  Cp_i = V_i[nDim+8];
+  laminarViscosityI = vI[nDim+5];
+  eddyViscosityI    = vI[nDim+6];
+  thermalConductivityI = vI[nDim+7];
+  cpI = vI[nDim+8];
 
-  ViscDens_i = (Laminar_Viscosity_i + Eddy_Viscosity_i) / Density_i;
-  XiDens_i   = Gamma*(Thermal_Conductivity_i/Cp_i +
-                      Eddy_Viscosity_i/Prandtl_Turb) / Density_i;
+  viscDensI = (laminarViscosityI + eddyViscosityI) / valDensityI;
+  xiDensI   = gamma*(thermalConductivityI/cpI +
+                      eddyViscosityI/valPrandtlTurb) / valDensityI;
 
   /*--- States in point j ---*/
 
-  sq_vel_j = 0.0;
+  sqVelJ = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_j[iDim] = V_j[iDim+1];
-    sq_vel_j += 0.5*Velocity_j[iDim]*Velocity_j[iDim];
+    velocityJ[iDim] = vJ[iDim+1];
+    sqVelJ += 0.5*velocityJ[iDim]*velocityJ[iDim];
   }
-  Pressure_j = V_j[nDim+1];
-  Density_j  = V_j[nDim+2];
-  Enthalpy_j = V_j[nDim+3];
+  valPressureJ = vJ[nDim+1];
+  valDensityJ  = vJ[nDim+2];
+  enthalpyJ = vJ[nDim+3];
 
   /*--- Laminar and Eddy viscosity ---*/
 
-  Laminar_Viscosity_j = V_j[nDim+5];
-  Eddy_Viscosity_j    = V_j[nDim+6];
-  Thermal_Conductivity_j = V_j[nDim+7];
-  Cp_j = V_j[nDim+8];
+  laminarViscosityJ = vJ[nDim+5];
+  eddyViscosityJ    = vJ[nDim+6];
+  thermalConductivityJ = vJ[nDim+7];
+  cpJ = vJ[nDim+8];
 
-  ViscDens_j = (Laminar_Viscosity_j + Eddy_Viscosity_j) / Density_j;
-  XiDens_j   = Gamma*(Thermal_Conductivity_j/Cp_j +
-                      Eddy_Viscosity_j/Prandtl_Turb) / Density_j;
+  viscDensJ = (laminarViscosityJ + eddyViscosityJ) / valDensityJ;
+  xiDensJ   = gamma*(thermalConductivityJ/cpJ +
+                      eddyViscosityJ/valPrandtlTurb) / valDensityJ;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
 
-  dist_ij_2 = 0.0;
+  distIj2 = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Mean_Velocity[iDim] = 0.5*(Velocity_i[iDim]+Velocity_j[iDim]);
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
-    dist_ij_2 += Edge_Vector[iDim]*Edge_Vector[iDim];
+    meanVelocity[iDim] = 0.5*(velocityI[iDim]+velocityJ[iDim]);
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
+    distIj2 += edgeVector[iDim]*edgeVector[iDim];
   }
 
   /*--- Mean gradient approximation. Projection of the mean gradient in the direction of the edge, weiss correction ---*/
 
   for (iVar = 0; iVar < nVar; iVar++) {
-    Proj_Mean_GradPsiVar_Edge[iVar] = 0.0;
+    projMeanGradPsiVarEdge[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      Mean_GradPsiVar[iVar][iDim] = 0.5*(PsiVar_Grad_i[iVar][iDim] + PsiVar_Grad_j[iVar][iDim]);
-      Proj_Mean_GradPsiVar_Edge[iVar] += Mean_GradPsiVar[iVar][iDim]*Edge_Vector[iDim];
+      meanGradPsiVar[iVar][iDim] = 0.5*(psiVarGradI[iVar][iDim] + psiVarGradJ[iVar][iDim]);
+      projMeanGradPsiVarEdge[iVar] += meanGradPsiVar[iVar][iDim]*edgeVector[iDim];
     }
     for (iDim = 0; iDim < nDim; iDim++)
-      Mean_GradPsiVar[iVar][iDim] -= (Proj_Mean_GradPsiVar_Edge[iVar] -
-                                      (Psi_j[iVar]-Psi_i[iVar]))*Edge_Vector[iDim]/dist_ij_2;
+      meanGradPsiVar[iVar][iDim] -= (projMeanGradPsiVarEdge[iVar] -
+                                      (psiJ[iVar]-psiI[iVar]))*edgeVector[iDim]/distIj2;
   }
 
   /*--- Average of the derivatives of the adjoint variables ---*/
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    Mean_GradPsiE[iDim] = Mean_GradPsiVar[nVar-1][iDim];
+    meanGradPsiE[iDim] = meanGradPsiVar[nVar-1][iDim];
     for (jDim = 0; jDim < nDim; jDim++)
-      Mean_GradPhi[iDim][jDim] = Mean_GradPsiVar[iDim+1][jDim];
+      meanGradPhi[iDim][jDim] = meanGradPsiVar[iDim+1][jDim];
   }
 
-  dPhiE_dn = 0;
+  dPhiEDn = 0;
   for (iDim = 0; iDim < nDim; iDim++)
-    dPhiE_dn += Mean_GradPsiE[iDim]*Normal[iDim];
+    dPhiEDn += meanGradPsiE[iDim]*normal[iDim];
 
   /*--- Compute the viscous residual and jacobian ---*/
 
-  GetAdjViscousFlux_Jac(Pressure_i, Pressure_j, Density_i, Density_j,
-                        ViscDens_i, ViscDens_j, Velocity_i, Velocity_j, sq_vel_i, sq_vel_j,
-                        XiDens_i, XiDens_j, Mean_GradPhi, Mean_GradPsiE,
-                        dPhiE_dn, Normal, Edge_Vector, dist_ij_2, val_residual_i, val_residual_j,
-                        val_Jacobian_ii, val_Jacobian_ij, val_Jacobian_ji, val_Jacobian_jj,
+  GetAdjViscousFluxJac(valPressureI, valPressureJ, valDensityI, valDensityJ,
+                        viscDensI, viscDensJ, velocityI, velocityJ, sqVelI, sqVelJ,
+                        xiDensI, xiDensJ, meanGradPhi, meanGradPsiE,
+                        dPhiEDn, normal, edgeVector, distIj2, residualI, residualJ,
+                        jacobianIi, jacobianIj, jacobianJi, jacobianJj,
                         implicit);
 
 }
 
 
-CAvgGrad_AdjTurb::CAvgGrad_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CAvgGradAdjTurb::CAvgGradAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
-  Edge_Vector = new su2double [nDim];
-  Mean_GradTurbPsi = new su2double* [nVar];
-  Proj_Mean_GradTurbPsi_Kappa = new su2double [nVar];
-  Proj_Mean_GradTurbPsi_Edge = new su2double [nVar];
-  Proj_Mean_GradTurbPsi_Corrected = new su2double [nVar];
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
+  edgeVector = new su2double [nDim];
+  meanGradTurbPsi = new su2double* [nVar];
+  projMeanGradTurbPsiKappa = new su2double [nVar];
+  projMeanGradTurbPsiEdge = new su2double [nVar];
+  projMeanGradTurbPsiCorrected = new su2double [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    Mean_GradTurbPsi[iVar] = new su2double [nDim];
+    meanGradTurbPsi[iVar] = new su2double [nDim];
 }
 
-CAvgGrad_AdjTurb::~CAvgGrad_AdjTurb() {
-  delete [] Edge_Vector;
-  delete [] Proj_Mean_GradTurbPsi_Kappa;
-  delete [] Proj_Mean_GradTurbPsi_Edge;
-  delete [] Proj_Mean_GradTurbPsi_Corrected;
+CAvgGradAdjTurb::~CAvgGradAdjTurb() {
+  delete [] edgeVector;
+  delete [] projMeanGradTurbPsiKappa;
+  delete [] projMeanGradTurbPsiEdge;
+  delete [] projMeanGradTurbPsiCorrected;
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    delete [] Mean_GradTurbPsi[iVar];
+    delete [] meanGradTurbPsi[iVar];
   }
-  delete [] Mean_GradTurbPsi;
+  delete [] meanGradTurbPsi;
 }
 
-void CAvgGrad_AdjTurb::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                                                su2double **val_Jacobian_j, CConfig *config) {
+void CAvgGradAdjTurb::ComputeResidual(su2double *residual, su2double **jacobianI,
+                                                su2double **jacobianJ, CConfig *config) {
 
-  bool implicit = (config->GetKind_TimeIntScheme_AdjTurb() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeAdjTurb() == EULER_IMPLICIT);
 
   su2double sigma = 2./3.;
-  su2double nu_i, nu_j, nu_e;
-  su2double dist_ij_2 = 0;
-  su2double proj_vector_ij = 0;
+  su2double nuI, nuJ, nuE;
+  su2double distIj2 = 0;
+  su2double projVectorIj = 0;
   unsigned short iVar, iDim;
 
   /*--- Compute mean effective viscosity ---*/
-  nu_i = Laminar_Viscosity_i/U_i[0];
-  nu_j = Laminar_Viscosity_j/U_j[0];
-  nu_e = 0.5*(nu_i+nu_j+ScalarVar_i[0]+ScalarVar_j[0])/sigma;
+  nuI = laminarViscosityI/uI[0];
+  nuJ = laminarViscosityJ/uJ[0];
+  nuE = 0.5*(nuI+nuJ+scalarVarI[0]+scalarVarJ[0])/sigma;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
   for (iDim = 0; iDim < nDim; iDim++) {
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
-    dist_ij_2 += Edge_Vector[iDim]*Edge_Vector[iDim];
-    proj_vector_ij += Edge_Vector[iDim]*Normal[iDim];
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
+    distIj2 += edgeVector[iDim]*edgeVector[iDim];
+    projVectorIj += edgeVector[iDim]*normal[iDim];
   }
-  proj_vector_ij = proj_vector_ij/dist_ij_2;
+  projVectorIj = projVectorIj/distIj2;
 
   /*--- Mean gradient approximation ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
-    Proj_Mean_GradTurbPsi_Edge[iVar] = 0.0;
+    projMeanGradTurbPsiEdge[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      Mean_GradTurbPsi[iVar][iDim] = 0.5*(TurbPsi_Grad_i[iVar][iDim] + TurbPsi_Grad_j[iVar][iDim]);
+      meanGradTurbPsi[iVar][iDim] = 0.5*(turbPsiGradI[iVar][iDim] + turbPsiGradJ[iVar][iDim]);
     }
 
     /*--- Projection of the corrected gradient ---*/
-    Proj_Mean_GradTurbPsi_Corrected[iVar] = 0.0;
+    projMeanGradTurbPsiCorrected[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++)
-      Proj_Mean_GradTurbPsi_Corrected[iVar] += Mean_GradTurbPsi[iVar][iDim]*Normal[iDim];
+      projMeanGradTurbPsiCorrected[iVar] += meanGradTurbPsi[iVar][iDim]*normal[iDim];
   }
 
-  val_residual[0] = -nu_e*Proj_Mean_GradTurbPsi_Corrected[0];
+  residual[0] = -nuE*projMeanGradTurbPsiCorrected[0];
 
   if (implicit) {
-    val_Jacobian_i[0][0] =  nu_e*proj_vector_ij;
-    val_Jacobian_j[0][0] = -nu_e*proj_vector_ij;
+    jacobianI[0][0] =  nuE*projVectorIj;
+    jacobianJ[0][0] = -nuE*projVectorIj;
   }
 
 }
 
-void CAvgGrad_AdjTurb::ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                                                su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                                                su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) {
+void CAvgGradAdjTurb::ComputeResidual(su2double *residualI, su2double *residualJ,
+                                                su2double **jacobianIi, su2double **jacobianIj,
+                                                su2double **jacobianJi, su2double **jacobianJj, CConfig *config) {
 
-  bool implicit = (config->GetKind_TimeIntScheme_AdjTurb() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeAdjTurb() == EULER_IMPLICIT);
 
   su2double sigma = 2./3.;
-  su2double nu_i, nu_j, nu_e_i, nu_e_j;
-  su2double dist_ij_2 = 0;
-  su2double proj_vector_ij = 0;
+  su2double nuI, nuJ, nuEI, nuEJ;
+  su2double distIj2 = 0;
+  su2double projVectorIj = 0;
   unsigned short iVar, iDim;
 
   /*--- Compute mean effective viscosity ---*/
-  nu_i = Laminar_Viscosity_i/U_i[0];
-  nu_j = Laminar_Viscosity_j/U_j[0];
-  nu_e_i = (nu_i+ScalarVar_i[0])/sigma;
-  nu_e_j = (nu_j+ScalarVar_j[0])/sigma;
+  nuI = laminarViscosityI/uI[0];
+  nuJ = laminarViscosityJ/uJ[0];
+  nuEI = (nuI+scalarVarI[0])/sigma;
+  nuEJ = (nuJ+scalarVarJ[0])/sigma;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
   for (iDim = 0; iDim < nDim; iDim++) {
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
-    dist_ij_2 += Edge_Vector[iDim]*Edge_Vector[iDim];
-    proj_vector_ij += Edge_Vector[iDim]*Normal[iDim];
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
+    distIj2 += edgeVector[iDim]*edgeVector[iDim];
+    projVectorIj += edgeVector[iDim]*normal[iDim];
   }
-  proj_vector_ij = proj_vector_ij/dist_ij_2; // to normalize vectors
+  projVectorIj = projVectorIj/distIj2; // to normalize vectors
 
   /*--- Mean gradient approximation ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
-    Proj_Mean_GradTurbPsi_Edge[iVar] = 0.0;
+    projMeanGradTurbPsiEdge[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      Mean_GradTurbPsi[iVar][iDim] = 0.5*(TurbPsi_Grad_i[iVar][iDim] + TurbPsi_Grad_j[iVar][iDim]);
+      meanGradTurbPsi[iVar][iDim] = 0.5*(turbPsiGradI[iVar][iDim] + turbPsiGradJ[iVar][iDim]);
     }
 
     /*--- Projection of the corrected gradient ---*/
-    Proj_Mean_GradTurbPsi_Corrected[iVar] = 0.0;
+    projMeanGradTurbPsiCorrected[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++)
-      Proj_Mean_GradTurbPsi_Corrected[iVar] += Mean_GradTurbPsi[iVar][iDim]*Normal[iDim];
+      projMeanGradTurbPsiCorrected[iVar] += meanGradTurbPsi[iVar][iDim]*normal[iDim];
   }
 
-  val_residual_i[0] = -nu_e_i*Proj_Mean_GradTurbPsi_Corrected[0];
-  val_residual_j[0] =  nu_e_j*Proj_Mean_GradTurbPsi_Corrected[0];
+  residualI[0] = -nuEI*projMeanGradTurbPsiCorrected[0];
+  residualJ[0] =  nuEJ*projMeanGradTurbPsiCorrected[0];
 
   if (implicit) {
-    val_Jacobian_ii[0][0] =  nu_e_i*proj_vector_ij;
-    val_Jacobian_ij[0][0] = -nu_e_i*proj_vector_ij;
-    val_Jacobian_ji[0][0] = -nu_e_j*proj_vector_ij;
-    val_Jacobian_jj[0][0] =  nu_e_j*proj_vector_ij;
+    jacobianIi[0][0] =  nuEI*projVectorIj;
+    jacobianIj[0][0] = -nuEI*projVectorIj;
+    jacobianJi[0][0] = -nuEJ*projVectorIj;
+    jacobianJj[0][0] =  nuEJ*projVectorIj;
   }
 
 }
 
-CAvgGradCorrected_AdjTurb::CAvgGradCorrected_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config) : CNumerics(val_nDim, val_nVar, config) {
+CAvgGradCorrectedAdjTurb::CAvgGradCorrectedAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config) : CNumerics(valNDim, valNVar, config) {
 
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
-  Edge_Vector = new su2double [nDim];
-  Mean_GradTurbPsi = new su2double* [nVar];
-  Proj_Mean_GradTurbPsi_Kappa = new su2double [nVar];
-  Proj_Mean_GradTurbPsi_Edge = new su2double [nVar];
-  Proj_Mean_GradTurbPsi_Corrected = new su2double [nVar];
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
+  edgeVector = new su2double [nDim];
+  meanGradTurbPsi = new su2double* [nVar];
+  projMeanGradTurbPsiKappa = new su2double [nVar];
+  projMeanGradTurbPsiEdge = new su2double [nVar];
+  projMeanGradTurbPsiCorrected = new su2double [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++)
-    Mean_GradTurbPsi[iVar] = new su2double [nDim];
+    meanGradTurbPsi[iVar] = new su2double [nDim];
 }
 
-CAvgGradCorrected_AdjTurb::~CAvgGradCorrected_AdjTurb() {
-  delete [] Edge_Vector;
-  delete [] Proj_Mean_GradTurbPsi_Kappa;
-  delete [] Proj_Mean_GradTurbPsi_Edge;
-  delete [] Proj_Mean_GradTurbPsi_Corrected;
+CAvgGradCorrectedAdjTurb::~CAvgGradCorrectedAdjTurb() {
+  delete [] edgeVector;
+  delete [] projMeanGradTurbPsiKappa;
+  delete [] projMeanGradTurbPsiEdge;
+  delete [] projMeanGradTurbPsiCorrected;
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    delete [] Mean_GradTurbPsi[iVar];
+    delete [] meanGradTurbPsi[iVar];
   }
-  delete [] Mean_GradTurbPsi;
+  delete [] meanGradTurbPsi;
 }
 
-void CAvgGradCorrected_AdjTurb::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                                                 su2double **val_Jacobian_j, CConfig *config) {
+void CAvgGradCorrectedAdjTurb::ComputeResidual(su2double *residual, su2double **jacobianI,
+                                                 su2double **jacobianJ, CConfig *config) {
 
-  bool implicit = (config->GetKind_TimeIntScheme_AdjTurb() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeAdjTurb() == EULER_IMPLICIT);
 
   su2double sigma = 2./3.;
-  su2double nu_i, nu_j, nu_e;
-  su2double dist_ij_2 = 0;
-  su2double proj_vector_ij = 0;
+  su2double nuI, nuJ, nuE;
+  su2double distIj2 = 0;
+  su2double projVectorIj = 0;
   unsigned short iVar, iDim;
 
   /*--- Compute mean effective viscosity ---*/
-  nu_i = Laminar_Viscosity_i/U_i[0];
-  nu_j = Laminar_Viscosity_j/U_j[0];
-  nu_e = 0.5*(nu_i+nu_j+ScalarVar_i[0]+ScalarVar_j[0])/sigma;
+  nuI = laminarViscosityI/uI[0];
+  nuJ = laminarViscosityJ/uJ[0];
+  nuE = 0.5*(nuI+nuJ+scalarVarI[0]+scalarVarJ[0])/sigma;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
   for (iDim = 0; iDim < nDim; iDim++) {
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
-    dist_ij_2 += Edge_Vector[iDim]*Edge_Vector[iDim];
-    proj_vector_ij += Edge_Vector[iDim]*Normal[iDim];
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
+    distIj2 += edgeVector[iDim]*edgeVector[iDim];
+    projVectorIj += edgeVector[iDim]*normal[iDim];
   }
-  proj_vector_ij = proj_vector_ij/dist_ij_2;
+  projVectorIj = projVectorIj/distIj2;
 
   /*--- Mean gradient approximation ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
-    Proj_Mean_GradTurbPsi_Edge[iVar] = 0.0;
+    projMeanGradTurbPsiEdge[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      Mean_GradTurbPsi[iVar][iDim] = 0.5*(TurbPsi_Grad_i[iVar][iDim] + TurbPsi_Grad_j[iVar][iDim]);
-      Proj_Mean_GradTurbPsi_Edge[iVar] += Mean_GradTurbPsi[iVar][iDim]*Edge_Vector[iDim];
+      meanGradTurbPsi[iVar][iDim] = 0.5*(turbPsiGradI[iVar][iDim] + turbPsiGradJ[iVar][iDim]);
+      projMeanGradTurbPsiEdge[iVar] += meanGradTurbPsi[iVar][iDim]*edgeVector[iDim];
     }
 
     for (iDim = 0; iDim < nDim; iDim++)
-      Mean_GradTurbPsi[iVar][iDim] -= (Proj_Mean_GradTurbPsi_Edge[iVar] - (TurbPsi_j[iVar]-TurbPsi_i[iVar]))*Edge_Vector[iDim]/dist_ij_2;
+      meanGradTurbPsi[iVar][iDim] -= (projMeanGradTurbPsiEdge[iVar] - (turbPsiJ[iVar]-turbPsiI[iVar]))*edgeVector[iDim]/distIj2;
 
     /*--- Projection of the corrected gradient ---*/
-    Proj_Mean_GradTurbPsi_Corrected[iVar] = 0.0;
+    projMeanGradTurbPsiCorrected[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++)
-      Proj_Mean_GradTurbPsi_Corrected[iVar] += Mean_GradTurbPsi[iVar][iDim]*Normal[iDim];
+      projMeanGradTurbPsiCorrected[iVar] += meanGradTurbPsi[iVar][iDim]*normal[iDim];
   }
 
-  val_residual[0] = -nu_e*Proj_Mean_GradTurbPsi_Corrected[0];
+  residual[0] = -nuE*projMeanGradTurbPsiCorrected[0];
 
   if (implicit) {
-    val_Jacobian_i[0][0] =  nu_e*proj_vector_ij;
-    val_Jacobian_j[0][0] = -nu_e*proj_vector_ij;
+    jacobianI[0][0] =  nuE*projVectorIj;
+    jacobianJ[0][0] = -nuE*projVectorIj;
   }
 
 }
 
-void CAvgGradCorrected_AdjTurb::ComputeResidual(su2double *val_residual_i, su2double *val_residual_j,
-                                                su2double **val_Jacobian_ii, su2double **val_Jacobian_ij,
-                                                su2double **val_Jacobian_ji, su2double **val_Jacobian_jj, CConfig *config) {
+void CAvgGradCorrectedAdjTurb::ComputeResidual(su2double *residualI, su2double *residualJ,
+                                                su2double **jacobianIi, su2double **jacobianIj,
+                                                su2double **jacobianJi, su2double **jacobianJj, CConfig *config) {
 
-  bool implicit = (config->GetKind_TimeIntScheme_AdjTurb() == EULER_IMPLICIT);
+  bool implicit = (config->GetKindTimeIntSchemeAdjTurb() == EULER_IMPLICIT);
 
   su2double sigma = 2./3.;
-  su2double nu_i, nu_j, nu_e_i, nu_e_j;
-  su2double dist_ij_2 = 0;
-  su2double proj_vector_ij = 0;
+  su2double nuI, nuJ, nuEI, nuEJ;
+  su2double distIj2 = 0;
+  su2double projVectorIj = 0;
   unsigned short iVar, iDim;
 
   /*--- Compute mean effective viscosity ---*/
-  nu_i = Laminar_Viscosity_i/U_i[0];
-  nu_j = Laminar_Viscosity_j/U_j[0];
-  nu_e_i = (nu_i+ScalarVar_i[0])/sigma;
-  nu_e_j = (nu_j+ScalarVar_j[0])/sigma;
+  nuI = laminarViscosityI/uI[0];
+  nuJ = laminarViscosityJ/uJ[0];
+  nuEI = (nuI+scalarVarI[0])/sigma;
+  nuEJ = (nuJ+scalarVarJ[0])/sigma;
 
   /*--- Compute vector going from iPoint to jPoint ---*/
   for (iDim = 0; iDim < nDim; iDim++) {
-    Edge_Vector[iDim] = Coord_j[iDim]-Coord_i[iDim];
-    dist_ij_2 += Edge_Vector[iDim]*Edge_Vector[iDim];
-    proj_vector_ij += Edge_Vector[iDim]*Normal[iDim];
+    edgeVector[iDim] = coordJ[iDim]-coordI[iDim];
+    distIj2 += edgeVector[iDim]*edgeVector[iDim];
+    projVectorIj += edgeVector[iDim]*normal[iDim];
   }
-  proj_vector_ij = proj_vector_ij/dist_ij_2; // to normalize vectors
+  projVectorIj = projVectorIj/distIj2; // to normalize vectors
 
   /*--- Mean gradient approximation ---*/
   for (iVar = 0; iVar < nVar; iVar++) {
-    Proj_Mean_GradTurbPsi_Edge[iVar] = 0.0;
+    projMeanGradTurbPsiEdge[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      Mean_GradTurbPsi[iVar][iDim] = 0.5*(TurbPsi_Grad_i[iVar][iDim] + TurbPsi_Grad_j[iVar][iDim]);
-      Proj_Mean_GradTurbPsi_Edge[iVar] += Mean_GradTurbPsi[iVar][iDim]*Edge_Vector[iDim];
+      meanGradTurbPsi[iVar][iDim] = 0.5*(turbPsiGradI[iVar][iDim] + turbPsiGradJ[iVar][iDim]);
+      projMeanGradTurbPsiEdge[iVar] += meanGradTurbPsi[iVar][iDim]*edgeVector[iDim];
     }
 
     for (iDim = 0; iDim < nDim; iDim++)
-      Mean_GradTurbPsi[iVar][iDim] -= (Proj_Mean_GradTurbPsi_Edge[iVar] -
-                                       (TurbPsi_j[iVar]-TurbPsi_i[iVar]))*Edge_Vector[iDim]/dist_ij_2;
+      meanGradTurbPsi[iVar][iDim] -= (projMeanGradTurbPsiEdge[iVar] -
+                                       (turbPsiJ[iVar]-turbPsiI[iVar]))*edgeVector[iDim]/distIj2;
 
     /*--- Projection of the corrected gradient ---*/
-    Proj_Mean_GradTurbPsi_Corrected[iVar] = 0.0;
+    projMeanGradTurbPsiCorrected[iVar] = 0.0;
     for (iDim = 0; iDim < nDim; iDim++)
-      Proj_Mean_GradTurbPsi_Corrected[iVar] += Mean_GradTurbPsi[iVar][iDim]*Normal[iDim];
+      projMeanGradTurbPsiCorrected[iVar] += meanGradTurbPsi[iVar][iDim]*normal[iDim];
   }
 
-  val_residual_i[0] = -nu_e_i*Proj_Mean_GradTurbPsi_Corrected[0];
-  val_residual_j[0] =  nu_e_j*Proj_Mean_GradTurbPsi_Corrected[0];
+  residualI[0] = -nuEI*projMeanGradTurbPsiCorrected[0];
+  residualJ[0] =  nuEJ*projMeanGradTurbPsiCorrected[0];
 
   if (implicit) {
-    val_Jacobian_ii[0][0] =  nu_e_i*proj_vector_ij;
-    val_Jacobian_ij[0][0] = -nu_e_i*proj_vector_ij;
-    val_Jacobian_ji[0][0] = -nu_e_j*proj_vector_ij;
-    val_Jacobian_jj[0][0] =  nu_e_j*proj_vector_ij;
+    jacobianIi[0][0] =  nuEI*projVectorIj;
+    jacobianIj[0][0] = -nuEI*projVectorIj;
+    jacobianJi[0][0] = -nuEJ*projVectorIj;
+    jacobianJj[0][0] =  nuEJ*projVectorIj;
   }
 
 }

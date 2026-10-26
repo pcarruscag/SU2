@@ -32,17 +32,17 @@
 
 CNEMOCompOutput::CNEMOCompOutput(const CConfig *config, unsigned short nDim) : CFlowOutput(config, nDim, false) {
 
-  turb_model = config->GetKind_Turb_Model();
+  turbModel = config->GetKindTurbModel();
   nSpecies      = config->GetnSpecies();
 
   /*--- Set the default history fields if nothing is set in the config file ---*/
 
   if (nRequestedHistoryFields == 0){
-    RequestCommonHistory(config->GetTime_Domain());
+    RequestCommonHistory(config->GetTimeDomain());
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
   if (nRequestedScreenFields == 0){
-    if (config->GetTime_Domain()) requestedScreenFields.emplace_back("TIME_ITER");
+    if (config->GetTimeDomain()) requestedScreenFields.emplace_back("TIME_ITER");
     if (multiZone) requestedScreenFields.emplace_back("OUTER_ITER");
     requestedScreenFields.emplace_back("INNER_ITER");
     for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
@@ -75,21 +75,21 @@ CNEMOCompOutput::CNEMOCompOutput(const CConfig *config, unsigned short nDim) : C
 
   /*--- Set the volume filename --- */
 
-  volumeFilename = config->GetVolume_FileName();
+  volumeFilename = config->GetVolumeFileName();
 
   /*--- Set the surface filename --- */
 
-  surfaceFilename = config->GetSurfCoeff_FileName();
+  surfaceFilename = config->GetSurfCoeffFileName();
 
   /*--- Set the restart filename --- */
 
-  restartFilename = config->GetRestart_FileName();
+  restartFilename = config->GetRestartFileName();
 
   /*--- Set the default convergence field --- */
 
   if (convFields.empty() ) convFields.emplace_back("RMS_DENSITY_0");
 
-  if (config->GetFixed_CL_Mode()) {
+  if (config->GetFixedCLMode()) {
     bool found = false;
     for (unsigned short iField = 0; iField < convFields.size(); iField++)
       if (convFields[iField] == "LIFT") found = true;
@@ -99,7 +99,7 @@ CNEMOCompOutput::CNEMOCompOutput(const CConfig *config, unsigned short nDim) : C
       convFields.emplace_back("LIFT");
       newFunc.resize(convFields.size());
       oldFunc.resize(convFields.size());
-      cauchySerie.resize(convFields.size(), vector<su2double>(nCauchy_Elems, 0.0));
+      cauchySerie.resize(convFields.size(), vector<su2double>(nCauchyElems, 0.0));
     }
   }
 }
@@ -130,30 +130,30 @@ void CNEMOCompOutput::SetHistoryOutputFields(CConfig *config){
 
   /// BEGIN_GROUP: RMS_RES, DESCRIPTION: The root-mean-square residuals of the SOLUTION variables.
   addResidualFields("RMS", "rms", "Root-mean square", "energy");
-  AddHistoryOutputFields_ScalarRMS_RES(config);
+  AddHistoryOutputFieldsScalarRMSRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: MAX_RES, DESCRIPTION: The maximum residuals of the SOLUTION variables.
   addResidualFields("MAX", "max", "Maximum", "vibrational-electronic energy");
-  AddHistoryOutputFields_ScalarMAX_RES(config);
+  AddHistoryOutputFieldsScalarMAXRES(config);
   /// END_GROUP
 
   /// BEGIN_GROUP: BGS_RES, DESCRIPTION: The block Gauss Seidel residuals of the SOLUTION variables.
   addResidualFields("BGS", "bgs", "BGS", "vibrational-electronic energy");
-  AddHistoryOutputFields_ScalarBGS_RES(config);
+  AddHistoryOutputFieldsScalarBGSRES(config);
   /// END_GROUP
 
-  vector<string> Marker_Monitoring;
-  for (unsigned short iMarker_Monitoring = 0; iMarker_Monitoring < config->GetnMarker_Monitoring(); iMarker_Monitoring++){
-    Marker_Monitoring.push_back(config->GetMarker_Monitoring_TagBound(iMarker_Monitoring));
+  vector<string> markerMonitoring;
+  for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config->GetnMarkerMonitoring(); iMarkerMonitoring++){
+    markerMonitoring.push_back(config->GetMarkerMonitoringTagBound(iMarkerMonitoring));
   }
 
-  if (config->GetAeroelastic_Simulation()) {
+  if (config->GetAeroelasticSimulation()) {
     /// BEGIN_GROUP: AEROELASTIC, DESCRIPTION: Aeroelastic plunge, pitch
     /// DESCRIPTION: Aeroelastic plunge
-    AddHistoryOutputPerSurface("PLUNGE", "plunge", ScreenOutputFormat::FIXED, "AEROELASTIC", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+    AddHistoryOutputPerSurface("PLUNGE", "plunge", ScreenOutputFormat::FIXED, "AEROELASTIC", markerMonitoring, HistoryFieldType::COEFFICIENT);
     /// DESCRIPTION: Aeroelastic pitch
-    AddHistoryOutputPerSurface("PITCH",  "pitch",  ScreenOutputFormat::FIXED, "AEROELASTIC", Marker_Monitoring, HistoryFieldType::COEFFICIENT);
+    AddHistoryOutputPerSurface("PITCH",  "pitch",  ScreenOutputFormat::FIXED, "AEROELASTIC", markerMonitoring, HistoryFieldType::COEFFICIENT);
     /// END_GROUP
   }
 
@@ -167,7 +167,7 @@ void CNEMOCompOutput::SetHistoryOutputFields(CConfig *config){
   AddHistoryOutput("AVG_CFL", "Avg CFL", ScreenOutputFormat::SCIENTIFIC, "CFL_NUMBER", "Current average of the local CFL numbers");
 
   ///   /// BEGIN_GROUP: FIXED_CL, DESCRIPTION: Relevant outputs for the Fixed CL mode
-  if (config->GetFixed_CL_Mode()){
+  if (config->GetFixedCLMode()){
     /// DESCRIPTION: Difference between current and target CL
     AddHistoryOutput("DELTA_CL", "Delta_CL", ScreenOutputFormat::SCIENTIFIC, "FIXED_CL", "Difference between Target CL and current CL", HistoryFieldType::COEFFICIENT);
     /// DESCRIPTION: Angle of attack before the most recent update
@@ -178,7 +178,7 @@ void CNEMOCompOutput::SetHistoryOutputFields(CConfig *config){
     AddHistoryOutput("CL_DRIVER_COMMAND", "CL_Driver_Command", ScreenOutputFormat::SCIENTIFIC, "FIXED_CL", "CL Driver's control command", HistoryFieldType::RESIDUAL);
   }
 
-  if (config->GetDeform_Mesh()){
+  if (config->GetDeformMesh()){
     AddHistoryOutput("DEFORM_MIN_VOLUME", "MinVolume", ScreenOutputFormat::SCIENTIFIC, "DEFORM", "Minimum volume in the mesh");
     AddHistoryOutput("DEFORM_MAX_VOLUME", "MaxVolume", ScreenOutputFormat::SCIENTIFIC, "DEFORM", "Maximum volume in the mesh");
     AddHistoryOutput("DEFORM_ITER", "DeformIter", ScreenOutputFormat::INTEGER, "DEFORM", "Linear solver iterations for the mesh deformation");
@@ -270,7 +270,7 @@ void CNEMOCompOutput::SetVolumeOutputFields(CConfig *config){
 
   SetVolumeOutputFieldsScalarResidual(config);
 
-  if (config->GetKind_SlopeLimit_Flow() != LIMITER::NONE && config->GetKind_SlopeLimit_Flow() != LIMITER::VAN_ALBADA_EDGE) {
+  if (config->GetKindSlopeLimitFlow() != LIMITER::NONE && config->GetKindSlopeLimitFlow() != LIMITER::VAN_ALBADA_EDGE) {
     // Limiter values
     AddVolumeOutput("LIMITER_DENSITY", "Limiter_Density", "LIMITER", "Limiter value of the density");
     AddVolumeOutput("LIMITER_MOMENTUM-X", "Limiter_Momentum_x", "LIMITER", "Limiter value of the x-momentum");
@@ -290,87 +290,87 @@ void CNEMOCompOutput::SetVolumeOutputFields(CConfig *config){
 
   AddCommonFVMOutputs(config);
 
-  if (config->GetTime_Domain()) {
+  if (config->GetTimeDomain()) {
     SetTimeAveragedFields(config);
   }
 }
 
 void CNEMOCompOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolver **solver, unsigned long iPoint){
 
-  const auto* Node_Flow = solver[FLOW_SOL]->GetNodes();
-  const CVariable* Node_Turb = nullptr;
-  if (config->GetKind_Turb_Model() != TURB_MODEL::NONE) Node_Turb = solver[TURB_SOL]->GetNodes();
-  auto* Node_Geo = geometry->nodes;
+  const auto* nodeFlow = solver[FLOW_SOL]->GetNodes();
+  const CVariable* nodeTurb = nullptr;
+  if (config->GetKindTurbModel() != TurbModel::NONE) nodeTurb = solver[TURB_SOL]->GetNodes();
+  auto* nodeGeo = geometry->nodes;
   const auto nSpecies = config->GetnSpecies();
 
-  LoadCoordinates(Node_Geo->GetCoord(iPoint), iPoint);
+  LoadCoordinates(nodeGeo->GetCoord(iPoint), iPoint);
 
   for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
-    SetVolumeOutputValue("DENSITY_" + std::to_string(iSpecies),   iPoint, Node_Flow->GetSolution(iPoint, iSpecies));
+    SetVolumeOutputValue("DENSITY_" + std::to_string(iSpecies),   iPoint, nodeFlow->GetSolution(iPoint, iSpecies));
 
-  SetVolumeOutputValue("MOMENTUM-X", iPoint, Node_Flow->GetSolution(iPoint, nSpecies));
-  SetVolumeOutputValue("MOMENTUM-Y", iPoint, Node_Flow->GetSolution(iPoint, nSpecies+1));
+  SetVolumeOutputValue("MOMENTUM-X", iPoint, nodeFlow->GetSolution(iPoint, nSpecies));
+  SetVolumeOutputValue("MOMENTUM-Y", iPoint, nodeFlow->GetSolution(iPoint, nSpecies+1));
   if (nDim == 3){
-    SetVolumeOutputValue("MOMENTUM-Z", iPoint, Node_Flow->GetSolution(iPoint, nSpecies+2));
-    SetVolumeOutputValue("ENERGY",     iPoint, Node_Flow->GetSolution(iPoint, nSpecies+3));
-    SetVolumeOutputValue("ENERGY_VE",  iPoint, Node_Flow->GetSolution(iPoint, nSpecies+4));
+    SetVolumeOutputValue("MOMENTUM-Z", iPoint, nodeFlow->GetSolution(iPoint, nSpecies+2));
+    SetVolumeOutputValue("ENERGY",     iPoint, nodeFlow->GetSolution(iPoint, nSpecies+3));
+    SetVolumeOutputValue("ENERGY_VE",  iPoint, nodeFlow->GetSolution(iPoint, nSpecies+4));
   } else {
-    SetVolumeOutputValue("ENERGY",     iPoint, Node_Flow->GetSolution(iPoint, nSpecies+2));
-    SetVolumeOutputValue("ENERGY_VE",  iPoint, Node_Flow->GetSolution(iPoint, nSpecies+3));
+    SetVolumeOutputValue("ENERGY",     iPoint, nodeFlow->GetSolution(iPoint, nSpecies+2));
+    SetVolumeOutputValue("ENERGY_VE",  iPoint, nodeFlow->GetSolution(iPoint, nSpecies+3));
   }
 
   for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
-    SetVolumeOutputValue("MASSFRAC_" + std::to_string(iSpecies),   iPoint, Node_Flow->GetSolution(iPoint, iSpecies)/Node_Flow->GetDensity(iPoint));
+    SetVolumeOutputValue("MASSFRAC_" + std::to_string(iSpecies),   iPoint, nodeFlow->GetSolution(iPoint, iSpecies)/nodeFlow->GetDensity(iPoint));
 
   if (gridMovement){
-    SetVolumeOutputValue("GRID_VELOCITY-X", iPoint, Node_Geo->GetGridVel(iPoint)[0]);
-    SetVolumeOutputValue("GRID_VELOCITY-Y", iPoint, Node_Geo->GetGridVel(iPoint)[1]);
+    SetVolumeOutputValue("GRID_VELOCITY-X", iPoint, nodeGeo->GetGridVel(iPoint)[0]);
+    SetVolumeOutputValue("GRID_VELOCITY-Y", iPoint, nodeGeo->GetGridVel(iPoint)[1]);
     if (nDim == 3)
-      SetVolumeOutputValue("GRID_VELOCITY-Z", iPoint, Node_Geo->GetGridVel(iPoint)[2]);
+      SetVolumeOutputValue("GRID_VELOCITY-Z", iPoint, nodeGeo->GetGridVel(iPoint)[2]);
   }
 
-  SetVolumeOutputValue("PRESSURE", iPoint, Node_Flow->GetPressure(iPoint));
-  SetVolumeOutputValue("TEMPERATURE_TR", iPoint, Node_Flow->GetTemperature(iPoint));
-  SetVolumeOutputValue("TEMPERATURE_VE", iPoint, Node_Flow->GetTemperature_ve(iPoint));
-  SetVolumeOutputValue("VELOCITY-X", iPoint, Node_Flow->GetVelocity(iPoint, 0));
-  SetVolumeOutputValue("VELOCITY-Y", iPoint, Node_Flow->GetVelocity(iPoint, 1));
+  SetVolumeOutputValue("PRESSURE", iPoint, nodeFlow->GetPressure(iPoint));
+  SetVolumeOutputValue("TEMPERATURE_TR", iPoint, nodeFlow->GetTemperature(iPoint));
+  SetVolumeOutputValue("TEMPERATURE_VE", iPoint, nodeFlow->GetTemperatureVe(iPoint));
+  SetVolumeOutputValue("VELOCITY-X", iPoint, nodeFlow->GetVelocity(iPoint, 0));
+  SetVolumeOutputValue("VELOCITY-Y", iPoint, nodeFlow->GetVelocity(iPoint, 1));
   if (nDim == 3)
-    SetVolumeOutputValue("VELOCITY-Z", iPoint, Node_Flow->GetVelocity(iPoint, 2));
+    SetVolumeOutputValue("VELOCITY-Z", iPoint, nodeFlow->GetVelocity(iPoint, 2));
 
-  SetVolumeOutputValue("MACH", iPoint, sqrt(Node_Flow->GetVelocity2(iPoint))/Node_Flow->GetSoundSpeed(iPoint));
+  SetVolumeOutputValue("MACH", iPoint, sqrt(nodeFlow->GetVelocity2(iPoint))/nodeFlow->GetSoundSpeed(iPoint));
 
   const su2double factor = solver[FLOW_SOL]->GetReferenceDynamicPressure();
-  SetVolumeOutputValue("PRESSURE_COEFF", iPoint, (Node_Flow->GetPressure(iPoint) - solver[FLOW_SOL]->GetPressure_Inf())/factor);
+  SetVolumeOutputValue("PRESSURE_COEFF", iPoint, (nodeFlow->GetPressure(iPoint) - solver[FLOW_SOL]->GetPressureInf())/factor);
 
   if (config->GetViscous()){
-    SetVolumeOutputValue("LAMINAR_VISCOSITY", iPoint, Node_Flow->GetLaminarViscosity(iPoint));
-    SetVolumeOutputValue("THERMAL_CONDUCTIVITY_TR", iPoint, Node_Flow->GetThermalConductivity(iPoint));
-    SetVolumeOutputValue("THERMAL_CONDUCTIVITY_VE", iPoint, Node_Flow->GetThermalConductivity_ve(iPoint));
+    SetVolumeOutputValue("LAMINAR_VISCOSITY", iPoint, nodeFlow->GetLaminarViscosity(iPoint));
+    SetVolumeOutputValue("THERMAL_CONDUCTIVITY_TR", iPoint, nodeFlow->GetThermalConductivity(iPoint));
+    SetVolumeOutputValue("THERMAL_CONDUCTIVITY_VE", iPoint, nodeFlow->GetThermalConductivityVe(iPoint));
   }
 
   for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
-    SetVolumeOutputValue("RES_DENSITY_" + std::to_string(iSpecies), iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, iSpecies));
+    SetVolumeOutputValue("RES_DENSITY_" + std::to_string(iSpecies), iPoint, solver[FLOW_SOL]->linSysRes(iPoint, iSpecies));
 
-  SetVolumeOutputValue("RES_MOMENTUM-X", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies));
-  SetVolumeOutputValue("RES_MOMENTUM-Y", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies+1));
+  SetVolumeOutputValue("RES_MOMENTUM-X", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies));
+  SetVolumeOutputValue("RES_MOMENTUM-Y", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies+1));
   if (nDim == 3){
-    SetVolumeOutputValue("RES_MOMENTUM-Z", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies+2));
-    SetVolumeOutputValue("RES_ENERGY",     iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies+3));
-    SetVolumeOutputValue("RES_ENERGY_VE",  iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies+4));
+    SetVolumeOutputValue("RES_MOMENTUM-Z", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies+2));
+    SetVolumeOutputValue("RES_ENERGY",     iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies+3));
+    SetVolumeOutputValue("RES_ENERGY_VE",  iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies+4));
   } else {
-    SetVolumeOutputValue("RES_ENERGY", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies+2));
-    SetVolumeOutputValue("RES_ENERGY_VE", iPoint, solver[FLOW_SOL]->LinSysRes(iPoint, nSpecies+3));
+    SetVolumeOutputValue("RES_ENERGY", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies+2));
+    SetVolumeOutputValue("RES_ENERGY_VE", iPoint, solver[FLOW_SOL]->linSysRes(iPoint, nSpecies+3));
   }
 
-  if (config->GetKind_SlopeLimit_Flow() != LIMITER::NONE && config->GetKind_SlopeLimit_Flow() != LIMITER::VAN_ALBADA_EDGE) {
-    SetVolumeOutputValue("LIMITER_DENSITY",    iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 0));
-    SetVolumeOutputValue("LIMITER_MOMENTUM-X", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 1));
-    SetVolumeOutputValue("LIMITER_MOMENTUM-Y", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 2));
+  if (config->GetKindSlopeLimitFlow() != LIMITER::NONE && config->GetKindSlopeLimitFlow() != LIMITER::VAN_ALBADA_EDGE) {
+    SetVolumeOutputValue("LIMITER_DENSITY",    iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 0));
+    SetVolumeOutputValue("LIMITER_MOMENTUM-X", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 1));
+    SetVolumeOutputValue("LIMITER_MOMENTUM-Y", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 2));
     if (nDim == 3){
-      SetVolumeOutputValue("LIMITER_MOMENTUM-Z", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 3));
-      SetVolumeOutputValue("LIMITER_ENERGY",     iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 4));
+      SetVolumeOutputValue("LIMITER_MOMENTUM-Z", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 3));
+      SetVolumeOutputValue("LIMITER_ENERGY",     iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 4));
     } else {
-      SetVolumeOutputValue("LIMITER_ENERGY", iPoint, Node_Flow->GetLimiter_Primitive(iPoint, 3));
+      SetVolumeOutputValue("LIMITER_ENERGY", iPoint, nodeFlow->GetLimiterPrimitive(iPoint, 3));
     }
   }
 
@@ -378,53 +378,53 @@ void CNEMOCompOutput::LoadVolumeData(CConfig *config, CGeometry *geometry, CSolv
 
   LoadCommonFVMOutputs(config, geometry, iPoint);
 
-  if (config->GetTime_Domain()) {
-    LoadTimeAveragedData(iPoint, Node_Flow, Node_Turb, config);
+  if (config->GetTimeDomain()) {
+    LoadTimeAveragedData(iPoint, nodeFlow, nodeTurb, config);
   }
 }
 
 void CNEMOCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSolver **solver)  {
 
-  CSolver* NEMO_solver = solver[FLOW_SOL];
-  CSolver* mesh_solver = solver[MESH_SOL];
+  CSolver* nemoSolver = solver[FLOW_SOL];
+  CSolver* meshSolver = solver[MESH_SOL];
   const unsigned short nSpecies = config->GetnSpecies();
 
   const auto loadResiduals = [&](const string& prefix, auto getResidual) {
     for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
       SetHistoryOutputValue(prefix + "_DENSITY_" + std::to_string(iSpecies),
-                            log10((NEMO_solver->*getResidual)(iSpecies)));
+                            log10((nemoSolver->*getResidual)(iSpecies)));
 
-    SetHistoryOutputValue(prefix + "_MOMENTUM-X", log10((NEMO_solver->*getResidual)(nSpecies)));
-    SetHistoryOutputValue(prefix + "_MOMENTUM-Y", log10((NEMO_solver->*getResidual)(nSpecies + 1)));
+    SetHistoryOutputValue(prefix + "_MOMENTUM-X", log10((nemoSolver->*getResidual)(nSpecies)));
+    SetHistoryOutputValue(prefix + "_MOMENTUM-Y", log10((nemoSolver->*getResidual)(nSpecies + 1)));
     if (nDim == 3)
-      SetHistoryOutputValue(prefix + "_MOMENTUM-Z", log10((NEMO_solver->*getResidual)(nSpecies + 2)));
-    SetHistoryOutputValue(prefix + "_ENERGY", log10((NEMO_solver->*getResidual)(nSpecies + nDim)));
-    SetHistoryOutputValue(prefix + "_ENERGY_VE", log10((NEMO_solver->*getResidual)(nSpecies + nDim + 1)));
+      SetHistoryOutputValue(prefix + "_MOMENTUM-Z", log10((nemoSolver->*getResidual)(nSpecies + 2)));
+    SetHistoryOutputValue(prefix + "_ENERGY", log10((nemoSolver->*getResidual)(nSpecies + nDim)));
+    SetHistoryOutputValue(prefix + "_ENERGY_VE", log10((nemoSolver->*getResidual)(nSpecies + nDim + 1)));
   };
 
-  loadResiduals("RMS", &CSolver::GetRes_RMS);
-  loadResiduals("MAX", &CSolver::GetRes_Max);
-  if (multiZone) loadResiduals("BGS", &CSolver::GetRes_BGS);
+  loadResiduals("RMS", &CSolver::GetResRMS);
+  loadResiduals("MAX", &CSolver::GetResMax);
+  if (multiZone) loadResiduals("BGS", &CSolver::GetResBGS);
 
-  SetHistoryOutputValue("MIN_CFL", NEMO_solver->GetMin_CFL_Local());
-  SetHistoryOutputValue("MAX_CFL", NEMO_solver->GetMax_CFL_Local());
-  SetHistoryOutputValue("AVG_CFL", NEMO_solver->GetAvg_CFL_Local());
+  SetHistoryOutputValue("MIN_CFL", nemoSolver->GetMinCFLLocal());
+  SetHistoryOutputValue("MAX_CFL", nemoSolver->GetMaxCFLLocal());
+  SetHistoryOutputValue("AVG_CFL", nemoSolver->GetAvgCFLLocal());
 
-  SetHistoryOutputValue("LINSOL_ITER", NEMO_solver->GetIterLinSolver());
-  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(NEMO_solver->GetResLinSolver()));
+  SetHistoryOutputValue("LINSOL_ITER", nemoSolver->GetIterLinSolver());
+  SetHistoryOutputValue("LINSOL_RESIDUAL", log10(nemoSolver->GetResLinSolver()));
 
-  if (config->GetDeform_Mesh()){
-    SetHistoryOutputValue("DEFORM_MIN_VOLUME", mesh_solver->GetMinimum_Volume());
-    SetHistoryOutputValue("DEFORM_MAX_VOLUME", mesh_solver->GetMaximum_Volume());
-    SetHistoryOutputValue("DEFORM_ITER", mesh_solver->GetIterLinSolver());
-    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(mesh_solver->GetResLinSolver()));
+  if (config->GetDeformMesh()){
+    SetHistoryOutputValue("DEFORM_MIN_VOLUME", meshSolver->GetMinimumVolume());
+    SetHistoryOutputValue("DEFORM_MAX_VOLUME", meshSolver->GetMaximumVolume());
+    SetHistoryOutputValue("DEFORM_ITER", meshSolver->GetIterLinSolver());
+    SetHistoryOutputValue("DEFORM_RESIDUAL", log10(meshSolver->GetResLinSolver()));
   }
 
-  if(config->GetFixed_CL_Mode()){
-    SetHistoryOutputValue("DELTA_CL", fabs(NEMO_solver->GetTotal_CL() - config->GetTarget_CL()));
-    SetHistoryOutputValue("PREV_AOA", NEMO_solver->GetPrevious_AoA());
-    SetHistoryOutputValue("CHANGE_IN_AOA", config->GetAoA()-NEMO_solver->GetPrevious_AoA());
-    SetHistoryOutputValue("CL_DRIVER_COMMAND", NEMO_solver->GetAoA_inc());
+  if(config->GetFixedCLMode()){
+    SetHistoryOutputValue("DELTA_CL", fabs(nemoSolver->GetTotalCL() - config->GetTargetCL()));
+    SetHistoryOutputValue("PREV_AOA", nemoSolver->GetPreviousAoA());
+    SetHistoryOutputValue("CHANGE_IN_AOA", config->GetAoA()-nemoSolver->GetPreviousAoA());
+    SetHistoryOutputValue("CL_DRIVER_COMMAND", nemoSolver->GetAoAInc());
   }
 
   LoadHistoryDataScalar(config, solver);
@@ -435,15 +435,15 @@ void CNEMOCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSol
 
   /*--- Set aeroydnamic coefficients --- */
 
-  SetAerodynamicCoefficients(config, NEMO_solver);
+  SetAerodynamicCoefficients(config, nemoSolver);
 
-  SetHeatCoefficients(config, NEMO_solver);
+  SetHeatCoefficients(config, nemoSolver);
 
-  SetRotatingFrameCoefficients(NEMO_solver);
+  SetRotatingFrameCoefficients(nemoSolver);
 
   /*--- Set Cp diff fields ---*/
 
-  SetCpInverseDesign(NEMO_solver, geometry, config);
+  SetCpInverseDesign(nemoSolver, geometry, config);
 
   /*--- Keep this as last, since it uses the history values that were set. ---*/
 
@@ -455,18 +455,18 @@ void CNEMOCompOutput::LoadHistoryData(CConfig *config, CGeometry *geometry, CSol
 
 bool CNEMOCompOutput::SetInitResiduals(const CConfig *config){
 
-  return (config->GetTime_Marching() != TIME_MARCHING::STEADY && (curInnerIter == 0))||
-         (config->GetTime_Marching() == TIME_MARCHING::STEADY && (curInnerIter < 2));
+  return (config->GetTimeMarching() != TimeMarching::STEADY && (curInnerIter == 0))||
+         (config->GetTimeMarching() == TimeMarching::STEADY && (curInnerIter < 2));
 
 }
 
 void CNEMOCompOutput::SetAdditionalScreenOutput(const CConfig *config){
 
-  if (config->GetFixed_CL_Mode()){
+  if (config->GetFixedCLMode()){
     SetFixedCLScreenOutput(config);
   }
 }
 
 bool CNEMOCompOutput::WriteHistoryFileOutput(const CConfig *config) {
-  return !config->GetFinite_Difference_Mode() && COutput::WriteHistoryFileOutput(config);
+  return !config->GetFiniteDifferenceMode() && COutput::WriteHistoryFileOutput(config);
 }

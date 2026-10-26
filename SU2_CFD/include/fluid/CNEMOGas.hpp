@@ -42,14 +42,14 @@ protected:
   bool frozen,                           /*!< \brief Indicates if mixture is frozen. */
   ionization;                            /*!< \brief Presence of charged species in gas mixture. */
 
-  string gas_model;                      /*!< \brief String gas model. */
+  string gasModel;                      /*!< \brief String gas model. */
 
   unsigned short nSpecies,               /*!< \brief Number of species in the gas mixture. */
   nHeavy,                                /*!< \brief Number of heavy particles in gas */
   nEl,                                   /*!< \brief Number of electrons in gas */
   nDim,                                  /*!< \brief Number of dimensions. */
   nEnergyEq = 2;                         /*!< \brief Number of energy equations for the 2T model. */
-  TRANSCOEFFMODEL Kind_TransCoeffModel;  /*!< \brief Transport coefficients model for NEMO solver. */
+  TRANSCOEFFMODEL kindTransCoeffModel;  /*!< \brief Transport coefficients model for NEMO solver. */
 
   unsigned iSpecies,                     /*!< \brief Common iteration counter for species */
   jSpecies,                              /*!< \brief Common iteration counter for species */
@@ -57,41 +57,41 @@ protected:
 
   su2double gamma{0.0};                  /*!< \brief Specific heat ratio. */
   su2double omega{0.0};                  /*!< \brief Vibrational energy source term */
-  su2double T{0.0};                      /*!< \brief Translational temperature. */
-  su2double Tve{0.0};                    /*!< \brief Vibrational temperature. */
-  su2double ThermalCond_tr{0.0};         /*!< \brief T-R thermal conductivity of the gas mixture. */
-  su2double ThermalCond_ve{0.0};         /*!< \brief V-E thermal conductivity of the gas mixture. */
-  su2double RuSI{UNIVERSAL_GAS_CONSTANT};/*!< \brief Universal gas constant [J/(mol*K)] */
-  su2double Ru{1000.0*RuSI};             /*!< \brief Universal gas constant [J/(kmol*K)] */
-  su2double GasConstant{0.0};            /*!< \brief Universal gas constant [J/(kmol*K)] */
+  su2double t{0.0};                      /*!< \brief Translational temperature. */
+  su2double tve{0.0};                    /*!< \brief Vibrational temperature. */
+  su2double thermalCondTr{0.0};         /*!< \brief T-R thermal conductivity of the gas mixture. */
+  su2double thermalCondVe{0.0};         /*!< \brief V-E thermal conductivity of the gas mixture. */
+  su2double ruSI{UNIVERSAL_GAS_CONSTANT};/*!< \brief Universal gas constant [J/(mol*K)] */
+  su2double ru{1000.0*ruSI};             /*!< \brief Universal gas constant [J/(kmol*K)] */
+  su2double gasConstant{0.0};            /*!< \brief Universal gas constant [J/(kmol*K)] */
   su2double rhoCvtr{0.0};                /*!< \brief density times T-R specific heat */
   su2double rhoCvve{0.0};                /*!< \brief density times V-E specific heat */
 
-  vector<su2double> MolarMass,           /*!< \brief Species molar mass */
-  MassFrac,                              /*!< \brief Species mass fractions */
+  vector<su2double> molarMass,           /*!< \brief Species molar mass */
+  massFrac,                              /*!< \brief Species mass fractions */
   rhos,                                  /*!< \brief Species partial densities */
-  Cvtrs,                                 /*!< \brief Species T-R specific heats at constant volume */
-  Cvves,                                 /*!< \brief Species V-E specific heats at constant volume */
+  cvtrs,                                 /*!< \brief Species T-R specific heats at constant volume */
+  cvves,                                 /*!< \brief Species V-E specific heats at constant volume */
   energies,                              /*!< \brief Mixture energies (total internal energy and vibrational energy) */
   eves,                                  /*!< \brief Vector of species total internal and V-E energies (dimension 2 * nSpecies)*/
   temperatures,                          /*!< \brief translational and vibrational temperatures vector */
-  ThermalConductivities,                 /*!< \brief T-R and V-E Thermal conductivities vector*/
+  thermalConductivities,                 /*!< \brief T-R and V-E Thermal conductivities vector*/
   hs,                                    /*!< \brief Species enthalpies */
-  MolarFractions,                        /*!< \brief Species molar fractions */
+  molarFractions,                        /*!< \brief Species molar fractions */
   ws,                                    /*!< \brief Species net production rates */
   taus,                                  /*!< \brief Relaxtion time scales */
-  DiffusionCoeff,                        /*!< \brief Species diffusion coefficients*/
-  Enthalpy_Formation,                    /*!< \brief Enthalpy of formation */
-  Ref_Temperature;                       /*!< \brief Reference temperature for thermodynamic relations */
+  diffusionCoeff,                        /*!< \brief Species diffusion coefficients*/
+  enthalpyFormation,                    /*!< \brief Enthalpy of formation */
+  refTemperature;                       /*!< \brief Reference temperature for thermodynamic relations */
 
-  su2matrix<int> CatRecombTable;         /*!< \brief Table for catalytic wall recombination pairs. */
+  su2matrix<int> catRecombTable;         /*!< \brief Table for catalytic wall recombination pairs. */
 
 public:
 
   /*!
    * \brief Constructor of the class.
    */
-  CNEMOGas(const CConfig* config, unsigned short val_nDim);
+  CNEMOGas(const CConfig* config, unsigned short valNDim);
 
   /*!
    * \brief Set mixture thermodynamic state.
@@ -99,16 +99,16 @@ public:
    * \param[in] T    - Translational/Rotational temperature.
    * \param[in] Tve  - Vibrational/Electronic temperature.
    */
-  virtual void SetTDStateRhosTTv(vector<su2double>& val_rhos, su2double val_temperature, su2double val_temperature_ve){}
+  virtual void SetTDStateRhosTTv(vector<su2double>& valRhos, su2double valTemperature, su2double temperatureVe){}
 
   /*!
    * \brief Set mixture thermodynamic state.
-   * \param[in] P    - Pressure.
+   * \param[in] valPressure    - Pressure.
    * \param[in] Ms   - Mass fractions of the gas.
    * \param[in] T    - Translational/Rotational temperature.
    * \param[in] Tve  - Vibrational/Electronic temperature.
    */
-  void SetTDStatePTTv(su2double P, const su2double *val_massfrac, su2double val_temperature, su2double val_temperature_ve);
+  void SetTDStatePTTv(su2double valPressure, const su2double *massfrac, su2double valTemperature, su2double temperatureVe);
 
   /*!
    * \brief Get species T-R specific heats at constant volume.
@@ -118,7 +118,7 @@ public:
   /*!
    * \brief Compute species V-E specific heats at constant volume.
    */
-  virtual vector<su2double>& ComputeSpeciesCvVibEle(su2double val_T) = 0;
+  virtual vector<su2double>& ComputeSpeciesCvVibEle(su2double valT) = 0;
 
   /*!
    * \brief Compute mixture energies (total internal energy and vibrational energy).
@@ -128,16 +128,16 @@ public:
   /*!
    * \brief Compute species net production rates.
    */
-  virtual vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double *V, const su2double* eve,
+  virtual vector<su2double>& ComputeNetProductionRates(bool implicit, const su2double *v, const su2double* eve,
                                                        const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                                       su2double **val_jacobian) = 0;
+                                                       su2double **jacobian) = 0;
 
   /*!
    * \brief Populate chemical source term jacobian.
    */
-  virtual void ChemistryJacobian(unsigned short iReaction, const su2double *V, const su2double* eve,
+  virtual void ChemistryJacobian(unsigned short iReaction, const su2double *v, const su2double* eve,
                                  const su2double* cvve, const su2double* dTdU, const su2double* dTvedU,
-                                 su2double **val_jacobian){};
+                                 su2double **jacobian){};
 
   /*!
    * \brief Compute vibrational energy source term.
@@ -147,19 +147,19 @@ public:
   /*!
    * \brief Compute vibration enery source term jacobian.
    */
-  virtual void GetEveSourceTermJacobian(const su2double *V, const su2double *eve, const su2double *cvve,
+  virtual void GetEveSourceTermJacobian(const su2double *v, const su2double *eve, const su2double *cvve,
                                         const su2double *dTdU, const su2double* dTvedU,
-                                        su2double **val_jacobian){};
+                                        su2double **jacobian){};
 
   /*!
    * \brief Compute vector of species V-E energy.
    */
-  virtual vector<su2double>& ComputeSpeciesEve(su2double val_T, bool vibe_only = false) = 0;
+  virtual vector<su2double>& ComputeSpeciesEve(su2double valT, bool vibeOnly = false) = 0;
 
   /*!
    * \brief Compute species enthalpies.
    */
-  virtual vector<su2double>& ComputeSpeciesEnthalpy(su2double val_T, su2double val_Tve, su2double *val_eves) = 0;
+  virtual vector<su2double>& ComputeSpeciesEnthalpy(su2double valT, su2double valTve, su2double *valEves) = 0;
 
   /*!
    * \brief Get species diffusion coefficients.
@@ -179,7 +179,7 @@ public:
   /*!
    * \brief Compute translational and vibrational temperatures vector.
    */
-  virtual vector<su2double>& ComputeTemperatures(vector<su2double>& val_rhos, su2double rhoEmix, su2double rhoEve, su2double rhoEvel, su2double Tve_old) = 0;
+  virtual vector<su2double>& ComputeTemperatures(vector<su2double>& valRhos, su2double rhoEmix, su2double rhoEve, su2double rhoEvel, su2double tveOld) = 0;
 
   /*!
    * \brief Compute speed of sound.
@@ -204,32 +204,32 @@ public:
   /*!
    * \brief Compute derivative of pressure w.r.t. conservative variables.
    */
-  void ComputedPdU(const su2double *V, const vector<su2double>& val_eves, su2double *val_dPdU);
+  void ComputedPdU(const su2double *v, const vector<su2double>& valEves, su2double *dPdU);
 
   /*!
    * \brief Compute derivative of temperature w.r.t. conservative variables.
    */
-  void ComputedTdU(const su2double *V, su2double *val_dTdU);
+  void ComputedTdU(const su2double *v, su2double *dTdU);
 
   /*!
    * \brief Compute derivative of vibrational temperature w.r.t. conservative variables.
    */
-  void ComputedTvedU(const su2double *V, const vector<su2double>& val_eves, su2double *val_dTvedU);
+  void ComputedTvedU(const su2double *v, const vector<su2double>& valEves, su2double *dTvedU);
 
   /*!
    * \brief Set the translational temperature.
    */
-  inline void SetT(su2double val_temperature) { T = val_temperature; }
+  inline void SetT(su2double valTemperature) { t = valTemperature; }
 
   /*!
    * \brief Set the vibrational temperature.
    */
-  inline void SetTve(su2double val_temperature_ve) { Tve = val_temperature_ve; }
+  inline void SetTve(su2double temperatureVe) { tve = temperatureVe; }
 
   /*!
    * \brief Set species vibrational energies.
    */
-  inline void SetEves(vector<su2double>& val_eves) { eves = val_eves; }
+  inline void SetEves(vector<su2double>& valEves) { eves = valEves; }
 
   /*!
    * \brief Compute rhoCvtr.
@@ -237,7 +237,7 @@ public:
   inline su2double ComputerhoCvtr() {
     rhoCvtr = 0.0;
     for (iSpecies = 0; iSpecies < nHeavy; iSpecies++)
-      rhoCvtr += rhos[iSpecies]*Cvtrs[iSpecies];
+      rhoCvtr += rhos[iSpecies]*cvtrs[iSpecies];
     return rhoCvtr;
   }
 
@@ -264,6 +264,6 @@ public:
   /*!
    * \brief Get catalytic wall recombination indices and constants.
    */
-  inline const su2matrix<int>& GetCatalyticRecombination() const {return CatRecombTable;}
+  inline const su2matrix<int>& GetCatalyticRecombination() const {return catRecombTable;}
 
 };

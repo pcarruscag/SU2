@@ -32,17 +32,16 @@
 
 #ifdef CODI_REVERSE_TYPE
 template <class ScalarType>
-void CSysSolve_b<ScalarType>::Solve_b(const su2double::Real* x, su2double::Real* x_b, size_t m,
-                                      const su2double::Real* y, const su2double::Real* y_b, size_t n,
-                                      codi::ExternalFunctionUserData* d) {
-  CSysVector<ScalarType>* LinSysRes_b = nullptr;
-  d->getDataByIndex(LinSysRes_b, 0);
+void CSysSolveB<ScalarType>::SolveB(const su2double::Real* x, su2double::Real* x_b, size_t m, const su2double::Real* y,
+                                    const su2double::Real* y_b, size_t n, codi::ExternalFunctionUserData* d) {
+  CSysVector<ScalarType>* linSysResB = nullptr;
+  d->getDataByIndex(linSysResB, 0);
 
-  CSysVector<ScalarType>* LinSysSol_b = nullptr;
-  d->getDataByIndex(LinSysSol_b, 1);
+  CSysVector<ScalarType>* linSysSolB = nullptr;
+  d->getDataByIndex(linSysSolB, 1);
 
-  CSysMatrix<ScalarType>* Jacobian = nullptr;
-  d->getDataByIndex(Jacobian, 2);
+  CSysMatrix<ScalarType>* jacobian = nullptr;
+  d->getDataByIndex(jacobian, 2);
 
   CGeometry* geometry = nullptr;
   d->getDataByIndex(geometry, 3);
@@ -58,23 +57,23 @@ void CSysSolve_b<ScalarType>::Solve_b(const su2double::Real* x, su2double::Real*
   SU2_OMP_BARRIER
   SU2_OMP_FOR_STAT(roundUpDiv(n, omp_get_num_threads()))
   for (unsigned long i = 0; i < n; i++) {
-    (*LinSysRes_b)[i] = y_b[i];
-    (*LinSysSol_b)[i] = 0.0;
+    (*linSysResB)[i] = y_b[i];
+    (*linSysSolB)[i] = 0.0;
   }
   END_SU2_OMP_FOR
 
-  solver->Solve_b(*Jacobian, *LinSysRes_b, *LinSysSol_b, geometry, config, false);
+  solver->SolveB(*jacobian, *linSysResB, *linSysSolB, geometry, config, false);
 
   SU2_OMP_BARRIER
   SU2_OMP_FOR_STAT(roundUpDiv(n, omp_get_num_threads()))
   for (unsigned long i = 0; i < n; i++) {
-    x_b[i] = SU2_TYPE::GetValue((*LinSysSol_b)[i]);
+    x_b[i] = SU2_TYPE::GetValue((*linSysSolB)[i]);
   }
   END_SU2_OMP_FOR
 }
 
-template class CSysSolve_b<su2mixedfloat>;
+template class CSysSolveB<su2mixedfloat>;
 #ifdef USE_MIXED_PRECISION
-template class CSysSolve_b<passivedouble>;
+template class CSysSolveB<passivedouble>;
 #endif
 #endif

@@ -32,26 +32,26 @@ CPoissonVariable::CPoissonVariable(su2double value, unsigned long npoint, unsign
 
   /*--- Initialization ---*/
 
-  Solution = value;
-  Solution_Old = value;
+  solution = value;
+  solutionOld = value;
 
   /*--- Allocate residual structures ---*/
 
-  Res_TruncError.resize(nPoint, nVar) = su2double(0.0);
+  resTruncError.resize(nPoint, nVar) = su2double(0.0);
 
   /*--- Only for residual smoothing (multigrid) ---*/
 
   for (unsigned long iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-    if (config->GetMGOptions().MG_CorrecSmooth[iMesh] > 0) {
-      Residual_Sum.resize(nPoint, nVar);
-      Residual_Old.resize(nPoint, nVar);
+    if (config->GetMGOptions().mgCorrecSmooth[iMesh] > 0) {
+      residualSum.resize(nPoint, nVar);
+      residualOld.resize(nPoint, nVar);
       break;
     }
   }
 
   /*--- Initialize momentum coefficient and HbyA ---*/
-  MomCoeff.resize(nPoint) = su2double(0.0);
-  MomentumCorrection.resize(nPoint, nDim) = su2double(0.0);
-  HbyACorrection.resize(nPoint, nDim) = su2double(0.0);
+  momCoeff.resize(nPoint) = su2double(0.0);
+  momentumCorrection.resize(nPoint, nDim) = su2double(0.0);
+  hbyACorrection.resize(nPoint, nDim) = su2double(0.0);
 
 }

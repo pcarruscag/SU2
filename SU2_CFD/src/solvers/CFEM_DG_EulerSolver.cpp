@@ -38,63 +38,63 @@ enum {
 SIZE_ARR_NORM = 8
 };
 
-CFEM_DG_EulerSolver::CFEM_DG_EulerSolver() : CSolver() {
+CFEMDGEulerSolver::CFEMDGEulerSolver() : CSolver() {
   SU2_ZONE_SCOPED
 
   /*--- Basic array initialization ---*/
 
-  FluidModel = nullptr;
+  fluidModel = nullptr;
 
-  CD_Inv = nullptr; CL_Inv = nullptr; CSF_Inv = nullptr;  CEff_Inv = nullptr;
-  CMx_Inv = nullptr; CMy_Inv = nullptr; CMz_Inv = nullptr;
-  CFx_Inv = nullptr; CFy_Inv = nullptr; CFz_Inv = nullptr;
+  cdInv = nullptr; clInv = nullptr; csfInv = nullptr;  cEffInv = nullptr;
+  cMxInv = nullptr; cMyInv = nullptr; cMzInv = nullptr;
+  cFxInv = nullptr; cFyInv = nullptr; cFzInv = nullptr;
 
   /*--- Surface-based array initialization ---*/
-  Surface_CL_Inv = nullptr; Surface_CD_Inv = nullptr; Surface_CSF_Inv = nullptr; Surface_CEff_Inv = nullptr;
-  Surface_CFx_Inv = nullptr; Surface_CFy_Inv = nullptr; Surface_CFz_Inv = nullptr;
-  Surface_CMx_Inv = nullptr; Surface_CMy_Inv = nullptr; Surface_CMz_Inv = nullptr;
+  surfaceCLInv = nullptr; surfaceCDInv = nullptr; surfaceCSFInv = nullptr; surfaceCEffInv = nullptr;
+  surfaceCFxInv = nullptr; surfaceCFyInv = nullptr; surfaceCFzInv = nullptr;
+  surfaceCMxInv = nullptr; surfaceCMyInv = nullptr; surfaceCMzInv = nullptr;
 
-  Surface_CL = nullptr; Surface_CD = nullptr; Surface_CSF = nullptr; Surface_CEff = nullptr;
-  Surface_CFx = nullptr; Surface_CFy = nullptr; Surface_CFz = nullptr;
-  Surface_CMx = nullptr; Surface_CMy = nullptr; Surface_CMz = nullptr;
+  surfaceCL = nullptr; surfaceCD = nullptr; surfaceCSF = nullptr; surfaceCEff = nullptr;
+  surfaceCFx = nullptr; surfaceCFy = nullptr; surfaceCFz = nullptr;
+  surfaceCMx = nullptr; surfaceCMy = nullptr; surfaceCMz = nullptr;
 
   /*--- Initialization of the boolean symmetrizingTermsPresent. ---*/
   symmetrizingTermsPresent = true;
 
   /*--- Initialize the variables for the monitoring data to avoid
         possible valgrind warnings. ---*/
-  Total_CL   = Total_CD  = Total_CSF = 0.0;
-  Total_CFx  = Total_CFy = Total_CFz = 0.0;
-  Total_CMx  = Total_CMy = Total_CMz = 0.0;
-  Total_CEff = 0.0;
+  totalCL   = totalCD  = totalCSF = 0.0;
+  totalCFx  = totalCFy = totalCFz = 0.0;
+  totalCMx  = totalCMy = totalCMz = 0.0;
+  totalCEff = 0.0;
 
   /*--- Initialize the pointer for performing the BLAS functionalities. ---*/
   blasFunctions = nullptr;
 
 }
 
-CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CConfig *config, unsigned short val_nDim, unsigned short iMesh) : CSolver() {
+CFEMDGEulerSolver::CFEMDGEulerSolver(CConfig *config, unsigned short valNDim, unsigned short iMesh) : CSolver() {
   SU2_ZONE_SCOPED
 
   /*--- Basic array initialization ---*/
 
-  FluidModel = nullptr;
+  fluidModel = nullptr;
 
-  CD_Inv = nullptr; CL_Inv = nullptr; CSF_Inv = nullptr;  CEff_Inv = nullptr;
-  CMx_Inv = nullptr; CMy_Inv = nullptr; CMz_Inv = nullptr;
-  CFx_Inv = nullptr; CFy_Inv = nullptr; CFz_Inv = nullptr;
+  cdInv = nullptr; clInv = nullptr; csfInv = nullptr;  cEffInv = nullptr;
+  cMxInv = nullptr; cMyInv = nullptr; cMzInv = nullptr;
+  cFxInv = nullptr; cFyInv = nullptr; cFzInv = nullptr;
 
   /*--- Surface-based array initialization ---*/
-  Surface_CL_Inv = nullptr; Surface_CD_Inv = nullptr; Surface_CSF_Inv = nullptr; Surface_CEff_Inv = nullptr;
-  Surface_CFx_Inv = nullptr; Surface_CFy_Inv = nullptr; Surface_CFz_Inv = nullptr;
-  Surface_CMx_Inv = nullptr; Surface_CMy_Inv = nullptr; Surface_CMz_Inv = nullptr;
+  surfaceCLInv = nullptr; surfaceCDInv = nullptr; surfaceCSFInv = nullptr; surfaceCEffInv = nullptr;
+  surfaceCFxInv = nullptr; surfaceCFyInv = nullptr; surfaceCFzInv = nullptr;
+  surfaceCMxInv = nullptr; surfaceCMyInv = nullptr; surfaceCMzInv = nullptr;
 
-  Surface_CL = nullptr; Surface_CD = nullptr; Surface_CSF = nullptr; Surface_CEff = nullptr;
-  Surface_CFx = nullptr; Surface_CFy = nullptr; Surface_CFz = nullptr;
-  Surface_CMx = nullptr; Surface_CMy = nullptr; Surface_CMz = nullptr;
+  surfaceCL = nullptr; surfaceCD = nullptr; surfaceCSF = nullptr; surfaceCEff = nullptr;
+  surfaceCFx = nullptr; surfaceCFy = nullptr; surfaceCFz = nullptr;
+  surfaceCMx = nullptr; surfaceCMy = nullptr; surfaceCMz = nullptr;
 
   /*--- Store the multigrid level. ---*/
-  MGLevel = iMesh;
+  mgLevel = iMesh;
 
   /*--- Initialization of the boolean symmetrizingTermsPresent. ---*/
   symmetrizingTermsPresent = true;
@@ -103,95 +103,95 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CConfig *config, unsigned short val_nDi
         order to load the flow non-dim. information into the config class.
         This is needed to complete a partitioning for time-accurate local
         time stepping that depends on the flow state. ---*/
-  nDim = val_nDim;
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  nDim = valNDim;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
   SetNondimensionalization(config, iMesh, false);
 
   /*--- Initialize the variables for the monitoring data to avoid
         possible valgrind warnings. ---*/
-  Total_CL   = Total_CD  = Total_CSF = 0.0;
-  Total_CFx  = Total_CFy = Total_CFz = 0.0;
-  Total_CMx  = Total_CMy = Total_CMz = 0.0;
-  Total_CEff = 0.0;
+  totalCL   = totalCD  = totalCSF = 0.0;
+  totalCFx  = totalCFy = totalCFz = 0.0;
+  totalCMx  = totalCMy = totalCMz = 0.0;
+  totalCEff = 0.0;
 
   /*--- Initialize the pointer for performing the BLAS functionalities. ---*/
   blasFunctions = nullptr;
 
 }
 
-CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh) : CSolver() {
+CFEMDGEulerSolver::CFEMDGEulerSolver(CGeometry *geometry, CConfig *config, unsigned short iMesh) : CSolver() {
   SU2_ZONE_SCOPED
 
   /*--- Array initialization ---*/
-  FluidModel = nullptr;
+  fluidModel = nullptr;
 
-  CD_Inv = nullptr; CL_Inv = nullptr; CSF_Inv = nullptr; CEff_Inv = nullptr;
-  CMx_Inv = nullptr;   CMy_Inv = nullptr;   CMz_Inv = nullptr;
-  CFx_Inv = nullptr;   CFy_Inv = nullptr;   CFz_Inv = nullptr;
+  cdInv = nullptr; clInv = nullptr; csfInv = nullptr; cEffInv = nullptr;
+  cMxInv = nullptr;   cMyInv = nullptr;   cMzInv = nullptr;
+  cFxInv = nullptr;   cFyInv = nullptr;   cFzInv = nullptr;
 
-  Surface_CL_Inv = nullptr; Surface_CD_Inv = nullptr; Surface_CSF_Inv = nullptr; Surface_CEff_Inv = nullptr;
-  Surface_CFx_Inv = nullptr;   Surface_CFy_Inv = nullptr;   Surface_CFz_Inv = nullptr;
-  Surface_CMx_Inv = nullptr;   Surface_CMy_Inv = nullptr;   Surface_CMz_Inv = nullptr;
+  surfaceCLInv = nullptr; surfaceCDInv = nullptr; surfaceCSFInv = nullptr; surfaceCEffInv = nullptr;
+  surfaceCFxInv = nullptr;   surfaceCFyInv = nullptr;   surfaceCFzInv = nullptr;
+  surfaceCMxInv = nullptr;   surfaceCMyInv = nullptr;   surfaceCMzInv = nullptr;
 
-  Surface_CL = nullptr; Surface_CD = nullptr; Surface_CSF = nullptr; Surface_CEff = nullptr;
-  Surface_CFx = nullptr;   Surface_CFy = nullptr;   Surface_CFz = nullptr;
-  Surface_CMx = nullptr;   Surface_CMy = nullptr;   Surface_CMz = nullptr;
+  surfaceCL = nullptr; surfaceCD = nullptr; surfaceCSF = nullptr; surfaceCEff = nullptr;
+  surfaceCFx = nullptr;   surfaceCFy = nullptr;   surfaceCFz = nullptr;
+  surfaceCMx = nullptr;   surfaceCMy = nullptr;   surfaceCMz = nullptr;
 
   /*--- Store the multigrid level. ---*/
-  MGLevel = iMesh;
+  mgLevel = iMesh;
 
   /*--- Allocate the memory for blasFunctions. ---*/
   blasFunctions = new CBlasStructure;
 
   /*--- Set the gamma value ---*/
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
   /*--- Define geometry constants in the solver structure. ---*/
   nDim    = geometry->GetnDim();
-  nMarker = config->GetnMarker_All();
+  nMarker = config->GetnMarkerAll();
 
-  const bool compressible = (config->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE);
+  const bool compressible = (config->GetKindRegime() == EnumRegime::COMPRESSIBLE);
 
   if( compressible ) nVar = nDim + 2;
   else               nVar = nDim + 1;
 
   /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
         geometrical information for the FEM DG solver. ---*/
-  auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+  auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-  nVolElemTot   = DGGeometry->GetNVolElemTot();
-  nVolElemOwned = DGGeometry->GetNVolElemOwned();
-  volElem       = DGGeometry->GetVolElem();
+  nVolElemTot   = dgGeometry->GetNVolElemTot();
+  nVolElemOwned = dgGeometry->GetNVolElemOwned();
+  volElem       = dgGeometry->GetVolElem();
 
-  nVolElemOwnedPerTimeLevel    = DGGeometry->GetNVolElemOwnedPerTimeLevel();
-  nVolElemInternalPerTimeLevel = DGGeometry->GetNVolElemInternalPerTimeLevel();
-  nVolElemHaloPerTimeLevel     = DGGeometry->GetNVolElemHaloPerTimeLevel();
+  nVolElemOwnedPerTimeLevel    = dgGeometry->GetNVolElemOwnedPerTimeLevel();
+  nVolElemInternalPerTimeLevel = dgGeometry->GetNVolElemInternalPerTimeLevel();
+  nVolElemHaloPerTimeLevel     = dgGeometry->GetNVolElemHaloPerTimeLevel();
 
-  ownedElemAdjLowTimeLevel = DGGeometry->GetOwnedElemAdjLowTimeLevel();
-  haloElemAdjLowTimeLevel  = DGGeometry->GetHaloElemAdjLowTimeLevel();
+  ownedElemAdjLowTimeLevel = dgGeometry->GetOwnedElemAdjLowTimeLevel();
+  haloElemAdjLowTimeLevel  = dgGeometry->GetHaloElemAdjLowTimeLevel();
 
-  nMeshPoints = DGGeometry->GetNMeshPoints();
-  meshPoints  = DGGeometry->GetMeshPoints();
+  nMeshPoints = dgGeometry->GetNMeshPoints();
+  meshPoints  = dgGeometry->GetMeshPoints();
 
-  nMatchingInternalFacesWithHaloElem = DGGeometry->GetNMatchingFacesWithHaloElem();
-  nMatchingInternalFacesLocalElem    = DGGeometry->GetNMatchingFacesInternal();
-  matchingInternalFaces              = DGGeometry->GetMatchingFaces();
+  nMatchingInternalFacesWithHaloElem = dgGeometry->GetNMatchingFacesWithHaloElem();
+  nMatchingInternalFacesLocalElem    = dgGeometry->GetNMatchingFacesInternal();
+  matchingInternalFaces              = dgGeometry->GetMatchingFaces();
 
-  boundaries = DGGeometry->GetBoundaries();
+  boundaries = dgGeometry->GetBoundaries();
 
-  nStandardBoundaryFacesSol = DGGeometry->GetNStandardBoundaryFacesSol();
-  nStandardElementsSol      = DGGeometry->GetNStandardElementsSol();
-  nStandardMatchingFacesSol = DGGeometry->GetNStandardMatchingFacesSol();
+  nStandardBoundaryFacesSol = dgGeometry->GetNStandardBoundaryFacesSol();
+  nStandardElementsSol      = dgGeometry->GetNStandardElementsSol();
+  nStandardMatchingFacesSol = dgGeometry->GetNStandardMatchingFacesSol();
 
-  standardBoundaryFacesSol = DGGeometry->GetStandardBoundaryFacesSol();
-  standardElementsSol      = DGGeometry->GetStandardElementsSol();
-  standardMatchingFacesSol = DGGeometry->GetStandardMatchingFacesSol();
+  standardBoundaryFacesSol = dgGeometry->GetStandardBoundaryFacesSol();
+  standardElementsSol      = dgGeometry->GetStandardElementsSol();
+  standardMatchingFacesSol = dgGeometry->GetStandardMatchingFacesSol();
 
-  timeCoefADER_DG                        = DGGeometry->GetTimeCoefADER_DG();
-  timeInterpolDOFToIntegrationADER_DG    = DGGeometry->GetTimeInterpolDOFToIntegrationADER_DG();
-  timeInterpolAdjDOFToIntegrationADER_DG = DGGeometry->GetTimeInterpolAdjDOFToIntegrationADER_DG();
+  timeCoefADERDG                        = dgGeometry->GetTimeCoefADERDG();
+  timeInterpolDOFToIntegrationADERDG    = dgGeometry->GetTimeInterpolDOFToIntegrationADERDG();
+  timeInterpolAdjDOFToIntegrationADERDG = dgGeometry->GetTimeInterpolAdjDOFToIntegrationADERDG();
 
   /*--- Determine the maximum number of integration points used. Usually this
         is for the volume integral, but to avoid problems the faces are also
@@ -248,18 +248,18 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
     sizeWorkArray = max(sizeVol, sizeSur);
   }
 
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) {
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG) {
 
     /*--- ADER-DG scheme. Determine the size needed for the predictor step
           and make sure that sizeWorkArray is big enough. This size depends
           whether an aliased or a non-aliased predictor step is used. Note
           that the size estimates are for viscous computations. ---*/
-    const unsigned short nTimeDOFs = config->GetnTimeDOFsADER_DG();
+    const unsigned short nTimeDOFs = config->GetnTimeDOFsADERDG();
 
     unsigned int sizePredictorADER = 4*nPadGemm*nDOFsMax*nTimeDOFs
                                    +   nPadGemm*nDOFsMax;
 
-    if(config->GetKind_ADER_Predictor() == ADER_ALIASED_PREDICTOR)
+    if(config->GetKindADERPredictor() == ADER_ALIASED_PREDICTOR)
       sizePredictorADER += nDim*nPadGemm*nDOFsMax + nDim*nDim*nPadGemm*nIntegrationMax;
     else
       sizePredictorADER += (nDim+1)*nPadGemm*max(nIntegrationMax, nDOFsMax)
@@ -282,70 +282,70 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
 
   /*--- Define some auxiliary vectors related to the residual ---*/
 
-  Residual_RMS.resize(nVar,1.e-35);
-  Residual_Max.resize(nVar,1.e-35);
-  Point_Max.resize(nVar,0);
-  Point_Max_Coord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar,1.e-35);
+  residualMax.resize(nVar,1.e-35);
+  pointMax.resize(nVar,0);
+  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
 
   /*--- Non-dimensional coefficients ---*/
-  CD_Inv   = new su2double[nMarker];
-  CL_Inv   = new su2double[nMarker];
-  CSF_Inv  = new su2double[nMarker];
-  CMx_Inv  = new su2double[nMarker];
-  CMy_Inv  = new su2double[nMarker];
-  CMz_Inv  = new su2double[nMarker];
-  CEff_Inv = new su2double[nMarker];
-  CFx_Inv  = new su2double[nMarker];
-  CFy_Inv  = new su2double[nMarker];
-  CFz_Inv  = new su2double[nMarker];
+  cdInv   = new su2double[nMarker];
+  clInv   = new su2double[nMarker];
+  csfInv  = new su2double[nMarker];
+  cMxInv  = new su2double[nMarker];
+  cMyInv  = new su2double[nMarker];
+  cMzInv  = new su2double[nMarker];
+  cEffInv = new su2double[nMarker];
+  cFxInv  = new su2double[nMarker];
+  cFyInv  = new su2double[nMarker];
+  cFzInv  = new su2double[nMarker];
 
-  Surface_CL_Inv   = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CD_Inv   = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CSF_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CEff_Inv = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CFx_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CFy_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CFz_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CMx_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CMy_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CMz_Inv  = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CL       = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CD       = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CSF      = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CEff     = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CFx      = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CFy      = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CFz      = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CMx      = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CMy      = new su2double[config->GetnMarker_Monitoring()];
-  Surface_CMz      = new su2double[config->GetnMarker_Monitoring()];
+  surfaceCLInv   = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCDInv   = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCSFInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCEffInv = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCFxInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCFyInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCFzInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCMxInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCMyInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCMzInv  = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCL       = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCD       = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCSF      = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCEff     = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCFx      = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCFy      = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCFz      = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCMx      = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCMy      = new su2double[config->GetnMarkerMonitoring()];
+  surfaceCMz      = new su2double[config->GetnMarkerMonitoring()];
 
   /*--- Init total coefficients ---*/
-  Total_CD   = 0.0; Total_CL  = 0.0; Total_CSF = 0.0;
-  Total_CMx  = 0.0; Total_CMy = 0.0; Total_CMz = 0.0;
-  Total_CFx  = 0.0; Total_CFy = 0.0; Total_CFz = 0.0;
-  Total_CEff = 0.0;
+  totalCD   = 0.0; totalCL  = 0.0; totalCSF = 0.0;
+  totalCMx  = 0.0; totalCMy = 0.0; totalCMz = 0.0;
+  totalCFx  = 0.0; totalCFy = 0.0; totalCFz = 0.0;
+  totalCEff = 0.0;
 
   /*--- Read farfield conditions ---*/
-  Density_Inf     = config->GetDensity_FreeStreamND();
-  Pressure_Inf    = config->GetPressure_FreeStreamND();
-  Velocity_Inf    = config->GetVelocity_FreeStreamND();
-  Energy_Inf      = config->GetEnergy_FreeStreamND();
-  Temperature_Inf = config->GetTemperature_FreeStreamND();
-  Mach_Inf        = config->GetMach();
+  densityInf     = config->GetDensityFreeStreamND();
+  pressureInf    = config->GetPressureFreeStreamND();
+  velocityInf    = config->GetVelocityFreeStreamND();
+  energyInf      = config->GetEnergyFreeStreamND();
+  temperatureInf = config->GetTemperatureFreeStreamND();
+  machInf        = config->GetMach();
 
   /*--- Set the conservative variables of the free-stream. ---*/
-  ConsVarFreeStream.resize(nVar);
+  consVarFreeStream.resize(nVar);
   if( compressible ) {
-    ConsVarFreeStream[0] = Density_Inf;
+    consVarFreeStream[0] = densityInf;
     for(unsigned short iDim=0; iDim<nDim; ++iDim)
-      ConsVarFreeStream[iDim+1] = Density_Inf*Velocity_Inf[iDim];
-    ConsVarFreeStream[nVar-1] = Density_Inf*Energy_Inf;
+      consVarFreeStream[iDim+1] = densityInf*velocityInf[iDim];
+    consVarFreeStream[nVar-1] = densityInf*energyInf;
   }
   else {
-    ConsVarFreeStream[0] = Pressure_Inf;
+    consVarFreeStream[0] = pressureInf;
     for(unsigned short iDim=0; iDim<nDim; ++iDim)
-      ConsVarFreeStream[iDim+1] = Density_Inf*Velocity_Inf[iDim];
+      consVarFreeStream[iDim+1] = densityInf*velocityInf[iDim];
   }
 
   /*--- Determine the total number of DOFs stored on this rank and allocate the memory
@@ -356,12 +356,12 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
   nDOFsLocTot = nDOFsLocOwned;
   for(unsigned long i=nVolElemOwned; i<nVolElemTot; ++i) nDOFsLocTot += volElem[i].nDOFsSol;
 
-  VecSolDOFs.resize(nVar*nDOFsLocOwned);
+  vecSolDOFs.resize(nVar*nDOFsLocOwned);
 
   /*--- Allocate the memory for the working vectors for the solution variables
         for all the time levels used. ---*/
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
-  VecWorkSolDOFs.resize(nTimeLevels);
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
+  vecWorkSolDOFs.resize(nTimeLevels);
 
   vector<unsigned long> nDOFsTimeLevels(nTimeLevels, 0);
   for(unsigned long i=0; i<nVolElemTot; ++i) {
@@ -371,23 +371,23 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
   }
 
   for(unsigned short i=0; i<nTimeLevels; ++i)
-    VecWorkSolDOFs[i].resize(nVar*nDOFsTimeLevels[i]);
+    vecWorkSolDOFs[i].resize(nVar*nDOFsTimeLevels[i]);
 
   /*--- Check for the ADER-DG time integration scheme and allocate the memory
         for the additional vectors. ---*/
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) {
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG) {
 
-    const unsigned short nTimeDOFs = config->GetnTimeDOFsADER_DG();
+    const unsigned short nTimeDOFs = config->GetnTimeDOFsADERDG();
 
-    VecTotResDOFsADER.assign(nVar*nDOFsLocTot, 0.0);
-    VecSolDOFsPredictorADER.resize(nTimeDOFs*nVar*nDOFsLocTot);
+    vecTotResDOFsADER.assign(nVar*nDOFsLocTot, 0.0);
+    vecSolDOFsPredictorADER.resize(nTimeDOFs*nVar*nDOFsLocTot);
   }
   else {
 
     /*--- Runge Kutta type of time integration schemes. Allocate the memory to
           possibly store the new solution. ---*/
-    if(config->GetKind_TimeIntScheme_Flow() == CLASSICAL_RK4_EXPLICIT)
-      VecSolDOFsNew.resize(nVar*nDOFsLocOwned);
+    if(config->GetKindTimeIntSchemeFlow() == CLASSICAL_RK4_EXPLICIT)
+      vecSolDOFsNew.resize(nVar*nDOFsLocOwned);
   }
 
   /*--- Determine the global number of DOFs. ---*/
@@ -399,15 +399,15 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
 
   /*--- Store the number of DOFs in the geometry class in case of restart. ---*/
   geometry->SetnPointDomain(nDOFsLocOwned);
-  geometry->SetGlobal_nPointDomain(nDOFsGlobal);
+  geometry->SetGlobalNPointDomain(nDOFsGlobal);
 
   /*--- Allocate the memory to store the time steps, residuals, etc. ---*/
-  VecDeltaTime.resize(nVolElemOwned);
+  vecDeltaTime.resize(nVolElemOwned);
 
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG)
-    VecResDOFs.resize(nVar*nDOFsLocOwned);
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG)
+    vecResDOFs.resize(nVar*nDOFsLocOwned);
   else
-    VecResDOFs.resize(nVar*nDOFsLocTot);
+    vecResDOFs.resize(nVar*nDOFsLocTot);
 
   nEntriesResFaces.assign(nDOFsLocTot+1, 0);
   nEntriesResAdjFaces.assign(nDOFsLocTot+1, 0);
@@ -420,7 +420,7 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
         integral over the faces and determine the number of entries in this
         vector for the local DOFs. ---*/
   symmetrizingTermsPresent = false;
-  if(config->GetViscous() && (fabs(config->GetTheta_Interior_Penalty_DGFEM()) > 1.e-8))
+  if(config->GetViscous() && (fabs(config->GetThetaInteriorPenaltyDGFEM()) > 1.e-8))
     symmetrizingTermsPresent = true;
 
   /*--- First the internal matching faces. ---*/
@@ -442,21 +442,21 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
     sizeVecResFaces += nDOFsFace0;
     if(timeLevel == volElem[elem0].timeLevel) {
       for(unsigned short j=0; j<nDOFsFace0; ++j)
-        ++nEntriesResFaces[matchingInternalFaces[i].DOFsSolFaceSide0[j]+1];
+        ++nEntriesResFaces[matchingInternalFaces[i].doFsSolFaceSide0[j]+1];
     }
     else {
       for(unsigned short j=0; j<nDOFsFace0; ++j)
-        ++nEntriesResAdjFaces[matchingInternalFaces[i].DOFsSolFaceSide0[j]+1];
+        ++nEntriesResAdjFaces[matchingInternalFaces[i].doFsSolFaceSide0[j]+1];
     }
 
     sizeVecResFaces += nDOFsFace1;
     if(timeLevel == volElem[elem1].timeLevel) {
       for(unsigned short j=0; j<nDOFsFace1; ++j)
-        ++nEntriesResFaces[matchingInternalFaces[i].DOFsSolFaceSide1[j]+1];
+        ++nEntriesResFaces[matchingInternalFaces[i].doFsSolFaceSide1[j]+1];
     }
     else {
       for(unsigned short j=0; j<nDOFsFace1; ++j)
-        ++nEntriesResAdjFaces[matchingInternalFaces[i].DOFsSolFaceSide1[j]+1];
+        ++nEntriesResAdjFaces[matchingInternalFaces[i].doFsSolFaceSide1[j]+1];
     }
 
     /* The symmetrizing terms, if present, contribute to all
@@ -468,21 +468,21 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
       sizeVecResFaces += nDOFsElem0;
       if(timeLevel == volElem[elem0].timeLevel) {
         for(unsigned short j=0; j<nDOFsElem0; ++j)
-          ++nEntriesResFaces[matchingInternalFaces[i].DOFsSolElementSide0[j]+1];
+          ++nEntriesResFaces[matchingInternalFaces[i].doFsSolElementSide0[j]+1];
       }
       else {
         for(unsigned short j=0; j<nDOFsElem0; ++j)
-          ++nEntriesResAdjFaces[matchingInternalFaces[i].DOFsSolElementSide0[j]+1];
+          ++nEntriesResAdjFaces[matchingInternalFaces[i].doFsSolElementSide0[j]+1];
       }
 
       sizeVecResFaces += nDOFsElem1;
       if(timeLevel == volElem[elem1].timeLevel) {
         for(unsigned short j=0; j<nDOFsElem1; ++j)
-          ++nEntriesResFaces[matchingInternalFaces[i].DOFsSolElementSide1[j]+1];
+          ++nEntriesResFaces[matchingInternalFaces[i].doFsSolElementSide1[j]+1];
       }
       else {
         for(unsigned short j=0; j<nDOFsElem1; ++j)
-          ++nEntriesResAdjFaces[matchingInternalFaces[i].DOFsSolElementSide1[j]+1];
+          ++nEntriesResAdjFaces[matchingInternalFaces[i].doFsSolElementSide1[j]+1];
       }
     }
 
@@ -527,7 +527,7 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
         /* The terms that only contribute to the DOFs located on the face. */
         sizeVecResFaces += nDOFsFace;
         for(unsigned short j=0; j<nDOFsFace; ++j)
-          ++nEntriesResFaces[surfElem[i].DOFsSolFace[j]+1];
+          ++nEntriesResFaces[surfElem[i].doFsSolFace[j]+1];
 
         /* The symmetrizing terms, if present, contribute to all
            the DOFs of the adjacent elements. */
@@ -536,7 +536,7 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
 
           sizeVecResFaces += nDOFsElem;
           for(unsigned short j=0; j<nDOFsElem; ++j)
-            ++nEntriesResFaces[surfElem[i].DOFsSolElement[j]+1];
+            ++nEntriesResFaces[surfElem[i].doFsSolElement[j]+1];
         }
 
         /* Determine the time level of the adjacent element and store the position of the
@@ -563,7 +563,7 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
 
   entriesResFaces.resize(nEntriesResFaces[nDOFsLocTot]);
   entriesResAdjFaces.resize(nEntriesResAdjFaces[nDOFsLocTot]);
-  VecResFaces.resize(nVar*sizeVecResFaces);
+  vecResFaces.resize(nVar*sizeVecResFaces);
 
   /*--- Repeat the loops over the internal and boundary faces, but now store
         the entries in entriesResFaces and entriesResAdjFaces. A counter
@@ -589,26 +589,26 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
 
     if(timeLevel == volElem[elem0].timeLevel) {
       for(unsigned short j=0; j<nDOFsFace0; ++j) {
-        const unsigned long jj = counterEntries[matchingInternalFaces[i].DOFsSolFaceSide0[j]]++;
+        const unsigned long jj = counterEntries[matchingInternalFaces[i].doFsSolFaceSide0[j]]++;
         entriesResFaces[jj]    = sizeVecResFaces++;
       }
     }
     else {
       for(unsigned short j=0; j<nDOFsFace0; ++j) {
-        const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].DOFsSolFaceSide0[j]]++;
+        const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].doFsSolFaceSide0[j]]++;
         entriesResAdjFaces[jj] = sizeVecResFaces++;
       }
     }
 
     if(timeLevel == volElem[elem1].timeLevel) {
       for(unsigned short j=0; j<nDOFsFace1; ++j) {
-        const unsigned long jj = counterEntries[matchingInternalFaces[i].DOFsSolFaceSide1[j]]++;
+        const unsigned long jj = counterEntries[matchingInternalFaces[i].doFsSolFaceSide1[j]]++;
         entriesResFaces[jj]    = sizeVecResFaces++;
       }
     }
     else {
       for(unsigned short j=0; j<nDOFsFace1; ++j) {
-        const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].DOFsSolFaceSide1[j]]++;
+        const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].doFsSolFaceSide1[j]]++;
         entriesResAdjFaces[jj] = sizeVecResFaces++;
       }
     }
@@ -621,26 +621,26 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
 
       if(timeLevel == volElem[elem0].timeLevel) {
         for(unsigned short j=0; j<nDOFsElem0; ++j) {
-          const unsigned long jj = counterEntries[matchingInternalFaces[i].DOFsSolElementSide0[j]]++;
+          const unsigned long jj = counterEntries[matchingInternalFaces[i].doFsSolElementSide0[j]]++;
           entriesResFaces[jj]    = sizeVecResFaces++;
         }
       }
       else {
         for(unsigned short j=0; j<nDOFsElem0; ++j) {
-          const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].DOFsSolElementSide0[j]]++;
+          const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].doFsSolElementSide0[j]]++;
           entriesResAdjFaces[jj] = sizeVecResFaces++;
         }
       }
 
       if(timeLevel == volElem[elem1].timeLevel) {
         for(unsigned short j=0; j<nDOFsElem1; ++j) {
-          const unsigned long jj = counterEntries[matchingInternalFaces[i].DOFsSolElementSide1[j]]++;
+          const unsigned long jj = counterEntries[matchingInternalFaces[i].doFsSolElementSide1[j]]++;
           entriesResFaces[jj]    = sizeVecResFaces++;
         }
       }
       else {
         for(unsigned short j=0; j<nDOFsElem1; ++j) {
-          const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].DOFsSolElementSide1[j]]++;
+          const unsigned long jj = counterEntriesAdj[matchingInternalFaces[i].doFsSolElementSide1[j]]++;
           entriesResAdjFaces[jj] = sizeVecResFaces++;
         }
       }
@@ -664,7 +664,7 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
         const unsigned short nDOFsFace = standardBoundaryFacesSol[ind].GetNDOFsFace();
 
         for(unsigned short j=0; j<nDOFsFace; ++j) {
-          unsigned long jj    = counterEntries[surfElem[i].DOFsSolFace[j]]++;
+          unsigned long jj    = counterEntries[surfElem[i].doFsSolFace[j]]++;
           entriesResFaces[jj] = sizeVecResFaces++;
         }
 
@@ -674,7 +674,7 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
           const unsigned short nDOFsElem = standardBoundaryFacesSol[ind].GetNDOFsElem();
 
           for(unsigned short j=0; j<nDOFsElem; ++j) {
-            unsigned long jj    = counterEntries[surfElem[i].DOFsSolElement[j]]++;
+            unsigned long jj    = counterEntries[surfElem[i].doFsSolElement[j]]++;
             entriesResFaces[jj] = sizeVecResFaces++;
           }
         }
@@ -687,21 +687,21 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
   unsigned long ii = 0;
   for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
     for(unsigned short j=0; j<nVar; ++j, ++ii) {
-      VecSolDOFs[ii] = ConsVarFreeStream[j];
+      vecSolDOFs[ii] = consVarFreeStream[j];
     }
   }
 
   /* Check if the exact Jacobian of the spatial discretization must be
      determined. If so, the color of each DOF must be determined, which
      is converted to the DOFs for each color. */
-  if( config->GetJacobian_Spatial_Discretization_Only() ) {
+  if( config->GetJacobianSpatialDiscretizationOnly() ) {
 
     /* Write a message that the graph coloring is performed. */
     if(rank == MASTER_NODE)
       cout << "Creating the vertex colors of the graph. " << std::endl;
 
     /* Determine the graph of the stencil of every local DOF. */
-    DetermineGraphDOFs(DGGeometry, config);
+    DetermineGraphDOFs(dgGeometry, config);
 
     /* Carry out the vertex coloring of the graph. */
     CGraphColoringStructure graphColoring;
@@ -716,12 +716,12 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
            << " DOFs." << std::endl;
 
     /* Determine the meta data needed for the computation of the Jacobian. */
-    MetaDataJacobianComputation(DGGeometry, colorLocalDOFs);
+    MetaDataJacobianComputation(dgGeometry, colorLocalDOFs);
   }
 
   /* Set up the persistent communication for the conservative variables and
      the reverse communication for the residuals of the halo elements. */
-  Prepare_MPI_Communication(DGGeometry, config);
+  PrepareMPICommunication(dgGeometry, config);
 
   /* Set up the list of tasks to be carried out in the computational expensive
      part of the code. For the Runge-Kutta schemes this is typically the
@@ -730,253 +730,253 @@ CFEM_DG_EulerSolver::CFEM_DG_EulerSolver(CGeometry *geometry, CConfig *config, u
   SetUpTaskList(config);
 
   /*--- Add the solver name. ---*/
-  SolverName = "DG.FLOW";
+  solverName = "DG.FLOW";
 }
 
-CFEM_DG_EulerSolver::~CFEM_DG_EulerSolver() {
+CFEMDGEulerSolver::~CFEMDGEulerSolver() {
   SU2_ZONE_SCOPED
 
-  delete FluidModel;
+  delete fluidModel;
   delete blasFunctions;
 
   /*--- Array deallocation ---*/
-            delete [] CD_Inv;
-            delete [] CL_Inv;
-           delete [] CSF_Inv;
-           delete [] CMx_Inv;
-           delete [] CMy_Inv;
-           delete [] CMz_Inv;
-           delete [] CFx_Inv;
-           delete [] CFy_Inv;
-           delete [] CFz_Inv;
-    delete [] Surface_CL_Inv;
-    delete [] Surface_CD_Inv;
-   delete [] Surface_CSF_Inv;
-  delete [] Surface_CEff_Inv;
-   delete [] Surface_CFx_Inv;
-   delete [] Surface_CFy_Inv;
-   delete [] Surface_CFz_Inv;
-   delete [] Surface_CMx_Inv;
-   delete [] Surface_CMy_Inv;
-   delete [] Surface_CMz_Inv;
-        delete [] Surface_CL;
-        delete [] Surface_CD;
-       delete [] Surface_CSF;
-      delete [] Surface_CEff;
-       delete [] Surface_CFx;
-       delete [] Surface_CFy;
-       delete [] Surface_CFz;
-       delete [] Surface_CMx;
-       delete [] Surface_CMy;
-       delete [] Surface_CMz;
-          delete [] CEff_Inv;
+            delete [] cdInv;
+            delete [] clInv;
+           delete [] csfInv;
+           delete [] cMxInv;
+           delete [] cMyInv;
+           delete [] cMzInv;
+           delete [] cFxInv;
+           delete [] cFyInv;
+           delete [] cFzInv;
+    delete [] surfaceCLInv;
+    delete [] surfaceCDInv;
+   delete [] surfaceCSFInv;
+  delete [] surfaceCEffInv;
+   delete [] surfaceCFxInv;
+   delete [] surfaceCFyInv;
+   delete [] surfaceCFzInv;
+   delete [] surfaceCMxInv;
+   delete [] surfaceCMyInv;
+   delete [] surfaceCMzInv;
+        delete [] surfaceCL;
+        delete [] surfaceCD;
+       delete [] surfaceCSF;
+      delete [] surfaceCEff;
+       delete [] surfaceCFx;
+       delete [] surfaceCFy;
+       delete [] surfaceCFz;
+       delete [] surfaceCMx;
+       delete [] surfaceCMy;
+       delete [] surfaceCMz;
+          delete [] cEffInv;
 
 }
 
-void CFEM_DG_EulerSolver::SetNondimensionalization(CConfig        *config,
+void CFEMDGEulerSolver::SetNondimensionalization(CConfig        *config,
                                                    unsigned short iMesh,
                                                    const bool     writeOutput) {
   SU2_ZONE_SCOPED
 
-  su2double Temperature_FreeStream = 0.0, Mach2Vel_FreeStream = 0.0, ModVel_FreeStream = 0.0,
-  Energy_FreeStream = 0.0, ModVel_FreeStreamND = 0.0, Velocity_Reynolds = 0.0,
-  Omega_FreeStream = 0.0, Omega_FreeStreamND = 0.0, Viscosity_FreeStream = 0.0,
-  Thermal_Conductivity_FreeStream = 0.0, SpecificHeat_Cp_FreeStream = 0.0,
-  Density_FreeStream = 0.0, Pressure_FreeStream = 0.0, Tke_FreeStream = 0.0,
-  Length_Ref = 0.0, Density_Ref = 0.0, Pressure_Ref = 0.0, Velocity_Ref = 0.0,
-  Temperature_Ref = 0.0, Time_Ref = 0.0, Omega_Ref = 0.0, Force_Ref = 0.0,
-  Gas_Constant_Ref = 0.0, Viscosity_Ref = 0.0, Conductivity_Ref = 0.0, Energy_Ref= 0.0,
-  Froude = 0.0, Pressure_FreeStreamND = 0.0, Density_FreeStreamND = 0.0,
-  Temperature_FreeStreamND = 0.0, Gas_ConstantND = 0.0,
-  Velocity_FreeStreamND[3] = {0.0, 0.0, 0.0}, Viscosity_FreeStreamND = 0.0,
-  Thermal_Conductivity_FreeStreamND = 0.0, SpecificHeat_Cp_FreeStreamND = 0.0,
-  Tke_FreeStreamND = 0.0, Energy_FreeStreamND = 0.0,
-  Total_UnstTimeND = 0.0, Delta_UnstTimeND = 0.0;
+  su2double temperatureFreeStream = 0.0, mach2VelFreeStream = 0.0, modVelFreeStream = 0.0,
+  energyFreeStream = 0.0, modVelFreeStreamND = 0.0, velocityReynolds = 0.0,
+  omegaFreeStream = 0.0, omegaFreeStreamND = 0.0, viscosityFreeStream = 0.0,
+  thermalConductivityFreeStream = 0.0, specificHeatCpFreeStream = 0.0,
+  densityFreeStream = 0.0, pressureFreeStream = 0.0, tkeFreeStream = 0.0,
+  lengthRef = 0.0, densityRef = 0.0, pressureRef = 0.0, velocityRef = 0.0,
+  temperatureRef = 0.0, timeRef = 0.0, omegaRef = 0.0, forceRef = 0.0,
+  gasConstantRef = 0.0, viscosityRef = 0.0, conductivityRef = 0.0, energyRef= 0.0,
+  froude = 0.0, pressureFreeStreamND = 0.0, densityFreeStreamND = 0.0,
+  temperatureFreeStreamND = 0.0, gasConstantND = 0.0,
+  velocityFreeStreamND[3] = {0.0, 0.0, 0.0}, viscosityFreeStreamND = 0.0,
+  thermalConductivityFreeStreamND = 0.0, specificHeatCpFreeStreamND = 0.0,
+  tkeFreeStreamND = 0.0, energyFreeStreamND = 0.0,
+  totalUnstTimeND = 0.0, deltaUnstTimeND = 0.0;
 
   unsigned short iDim;
 
   /*--- Local variables ---*/
 
-  su2double Alpha            = config->GetAoA()*PI_NUMBER/180.0;
-  su2double Beta             = config->GetAoS()*PI_NUMBER/180.0;
-  su2double Mach             = config->GetMach();
-  su2double Reynolds         = config->GetReynolds();
-  bool unsteady           = (config->GetTime_Marching() != TIME_MARCHING::STEADY);
+  su2double alpha            = config->GetAoA()*PI_NUMBER/180.0;
+  su2double beta             = config->GetAoS()*PI_NUMBER/180.0;
+  su2double mach             = config->GetMach();
+  su2double reynolds         = config->GetReynolds();
+  bool unsteady           = (config->GetTimeMarching() != TimeMarching::STEADY);
   bool viscous            = config->GetViscous();
-  bool grid_movement      = config->GetGrid_Movement();
-  bool turbulent          = (config->GetKind_Solver() == MAIN_SOLVER::FEM_RANS) || (config->GetKind_Solver() == MAIN_SOLVER::FEM_LES);
-  bool tkeNeeded          = ((turbulent) && ((config->GetKind_Turb_Model() == TURB_MODEL::SST) ));
-  bool free_stream_temp   = (config->GetKind_FreeStreamOption() == FREESTREAM_OPTION::TEMPERATURE_FS);
-  bool reynolds_init      = (config->GetKind_InitOption() == REYNOLDS);
+  bool gridMovement      = config->GetGridMovement();
+  bool turbulent          = (config->GetKindSolver() == MainSolver::FEM_RANS) || (config->GetKindSolver() == MainSolver::FEM_LES);
+  bool tkeNeeded          = ((turbulent) && ((config->GetKindTurbModel() == TurbModel::SST) ));
+  bool freeStreamTemp   = (config->GetKindFreeStreamOption() == FreestreamOption::TEMPERATURE_FS);
+  bool reynoldsInit      = (config->GetKindInitOption() == REYNOLDS);
 
-  /*--- Compute the Free Stream velocity, using the Mach number ---*/
+  /*--- Compute the Free Stream velocity, using the mach number ---*/
 
-  Pressure_FreeStream = config->GetPressure_FreeStream();
-  Density_FreeStream  = config->GetDensity_FreeStream();
-  Temperature_FreeStream  = config->GetTemperature_FreeStream();
+  pressureFreeStream = config->GetPressureFreeStream();
+  densityFreeStream  = config->GetDensityFreeStream();
+  temperatureFreeStream  = config->GetTemperatureFreeStream();
 
   /*--- The dimensional viscosity is needed to determine the free-stream conditions.
         To accomplish this, simply set the non-dimensional coefficients to the
         dimensional ones. This will be overruled later.---*/
 
-  config->SetTemperature_Ref(1.0);
-  config->SetViscosity_Ref(1.0);
-  config->SetConductivity_Ref(1.0);
+  config->SetTemperatureRef(1.0);
+  config->SetViscosityRef(1.0);
+  config->SetConductivityRef(1.0);
 
-  switch (config->GetKind_FluidModel()) {
+  switch (config->GetKindFluidModel()) {
 
     case STANDARD_AIR:
 
-      if (config->GetSystemMeasurements() == SI) config->SetGas_Constant(287.058);
-      else if (config->GetSystemMeasurements() == US) config->SetGas_Constant(1716.49);
+      if (config->GetSystemMeasurements() == SI) config->SetGasConstant(287.058);
+      else if (config->GetSystemMeasurements() == US) config->SetGasConstant(1716.49);
 
-      FluidModel = new CIdealGas(1.4, config->GetGas_Constant(), config->GetCompute_Entropy());
-      if (free_stream_temp) {
-        FluidModel->SetTDState_PT(Pressure_FreeStream, Temperature_FreeStream);
-        Density_FreeStream = FluidModel->GetDensity();
-        config->SetDensity_FreeStream(Density_FreeStream);
+      fluidModel = new CIdealGas(1.4, config->GetGasConstant(), config->GetComputeEntropy());
+      if (freeStreamTemp) {
+        fluidModel->SetTDStatePT(pressureFreeStream, temperatureFreeStream);
+        densityFreeStream = fluidModel->GetDensity();
+        config->SetDensityFreeStream(densityFreeStream);
       }
       else {
-        FluidModel->SetTDState_Prho(Pressure_FreeStream, Density_FreeStream );
-        Temperature_FreeStream = FluidModel->GetTemperature();
-        config->SetTemperature_FreeStream(Temperature_FreeStream);
+        fluidModel->SetTDStatePrho(pressureFreeStream, densityFreeStream );
+        temperatureFreeStream = fluidModel->GetTemperature();
+        config->SetTemperatureFreeStream(temperatureFreeStream);
       }
       break;
 
     case IDEAL_GAS:
 
-      FluidModel = new CIdealGas(Gamma, config->GetGas_Constant(), config->GetCompute_Entropy());
-      if (free_stream_temp) {
-        FluidModel->SetTDState_PT(Pressure_FreeStream, Temperature_FreeStream);
-        Density_FreeStream = FluidModel->GetDensity();
-        config->SetDensity_FreeStream(Density_FreeStream);
+      fluidModel = new CIdealGas(gamma, config->GetGasConstant(), config->GetComputeEntropy());
+      if (freeStreamTemp) {
+        fluidModel->SetTDStatePT(pressureFreeStream, temperatureFreeStream);
+        densityFreeStream = fluidModel->GetDensity();
+        config->SetDensityFreeStream(densityFreeStream);
       }
       else {
-        FluidModel->SetTDState_Prho(Pressure_FreeStream, Density_FreeStream );
-        Temperature_FreeStream = FluidModel->GetTemperature();
-        config->SetTemperature_FreeStream(Temperature_FreeStream);
+        fluidModel->SetTDStatePrho(pressureFreeStream, densityFreeStream );
+        temperatureFreeStream = fluidModel->GetTemperature();
+        config->SetTemperatureFreeStream(temperatureFreeStream);
       }
       break;
 
     case VW_GAS:
 
-      FluidModel = new CVanDerWaalsGas(Gamma, config->GetGas_Constant(),
-                                       config->GetPressure_Critical(), config->GetTemperature_Critical());
-      if (free_stream_temp) {
-        FluidModel->SetTDState_PT(Pressure_FreeStream, Temperature_FreeStream);
-        Density_FreeStream = FluidModel->GetDensity();
-        config->SetDensity_FreeStream(Density_FreeStream);
+      fluidModel = new CVanDerWaalsGas(gamma, config->GetGasConstant(),
+                                       config->GetPressureCritical(), config->GetTemperatureCritical());
+      if (freeStreamTemp) {
+        fluidModel->SetTDStatePT(pressureFreeStream, temperatureFreeStream);
+        densityFreeStream = fluidModel->GetDensity();
+        config->SetDensityFreeStream(densityFreeStream);
       }
       else {
-        FluidModel->SetTDState_Prho(Pressure_FreeStream, Density_FreeStream );
-        Temperature_FreeStream = FluidModel->GetTemperature();
-        config->SetTemperature_FreeStream(Temperature_FreeStream);
+        fluidModel->SetTDStatePrho(pressureFreeStream, densityFreeStream );
+        temperatureFreeStream = fluidModel->GetTemperature();
+        config->SetTemperatureFreeStream(temperatureFreeStream);
       }
       break;
 
     case PR_GAS:
 
-      FluidModel = new CPengRobinson(Gamma, config->GetGas_Constant(), config->GetPressure_Critical(),
-                                     config->GetTemperature_Critical(), config->GetAcentric_Factor());
-      if (free_stream_temp) {
-        FluidModel->SetTDState_PT(Pressure_FreeStream, Temperature_FreeStream);
-        Density_FreeStream = FluidModel->GetDensity();
-        config->SetDensity_FreeStream(Density_FreeStream);
+      fluidModel = new CPengRobinson(gamma, config->GetGasConstant(), config->GetPressureCritical(),
+                                     config->GetTemperatureCritical(), config->GetAcentricFactor());
+      if (freeStreamTemp) {
+        fluidModel->SetTDStatePT(pressureFreeStream, temperatureFreeStream);
+        densityFreeStream = fluidModel->GetDensity();
+        config->SetDensityFreeStream(densityFreeStream);
       }
       else {
-        FluidModel->SetTDState_Prho(Pressure_FreeStream, Density_FreeStream );
-        Temperature_FreeStream = FluidModel->GetTemperature();
-        config->SetTemperature_FreeStream(Temperature_FreeStream);
+        fluidModel->SetTDStatePrho(pressureFreeStream, densityFreeStream );
+        temperatureFreeStream = fluidModel->GetTemperature();
+        config->SetTemperatureFreeStream(temperatureFreeStream);
       }
       break;
 
     case COOLPROP:
 
-      FluidModel = new CCoolProp(config->GetFluid_Name());
-      if (free_stream_temp) {
-        FluidModel->SetTDState_PT(Pressure_FreeStream, Temperature_FreeStream);
-        Density_FreeStream = FluidModel->GetDensity();
-        config->SetDensity_FreeStream(Density_FreeStream);
+      fluidModel = new CCoolProp(config->GetFluidName());
+      if (freeStreamTemp) {
+        fluidModel->SetTDStatePT(pressureFreeStream, temperatureFreeStream);
+        densityFreeStream = fluidModel->GetDensity();
+        config->SetDensityFreeStream(densityFreeStream);
       }
       else {
-        FluidModel->SetTDState_Prho(Pressure_FreeStream, Density_FreeStream );
-        Temperature_FreeStream = FluidModel->GetTemperature();
-        config->SetTemperature_FreeStream(Temperature_FreeStream);
+        fluidModel->SetTDStatePrho(pressureFreeStream, densityFreeStream );
+        temperatureFreeStream = fluidModel->GetTemperature();
+        config->SetTemperatureFreeStream(temperatureFreeStream);
       }
       break;
 
     case DATADRIVEN_FLUID:
-      FluidModel = new CDataDrivenFluid(config, false);
-      if (free_stream_temp) {
-        FluidModel->SetTDState_PT(Pressure_FreeStream, Temperature_FreeStream);
-        Density_FreeStream = FluidModel->GetDensity();
-        config->SetDensity_FreeStream(Density_FreeStream);
+      fluidModel = new CDataDrivenFluid(config, false);
+      if (freeStreamTemp) {
+        fluidModel->SetTDStatePT(pressureFreeStream, temperatureFreeStream);
+        densityFreeStream = fluidModel->GetDensity();
+        config->SetDensityFreeStream(densityFreeStream);
       }
       else {
-        FluidModel->SetTDState_Prho(Pressure_FreeStream, Density_FreeStream );
-        Temperature_FreeStream = FluidModel->GetTemperature();
-        config->SetTemperature_FreeStream(Temperature_FreeStream);
+        fluidModel->SetTDStatePrho(pressureFreeStream, densityFreeStream );
+        temperatureFreeStream = fluidModel->GetTemperature();
+        config->SetTemperatureFreeStream(temperatureFreeStream);
       }
 
       break;
   }
 
-  Mach2Vel_FreeStream = FluidModel->GetSoundSpeed();
+  mach2VelFreeStream = fluidModel->GetSoundSpeed();
 
-  /*--- Compute the Free Stream velocity, using the Mach number ---*/
+  /*--- Compute the Free Stream velocity, using the mach number ---*/
 
   if (nDim == 2) {
-    config->GetVelocity_FreeStream()[0] = cos(Alpha)*Mach*Mach2Vel_FreeStream;
-    config->GetVelocity_FreeStream()[1] = sin(Alpha)*Mach*Mach2Vel_FreeStream;
+    config->GetVelocityFreeStream()[0] = cos(alpha)*mach*mach2VelFreeStream;
+    config->GetVelocityFreeStream()[1] = sin(alpha)*mach*mach2VelFreeStream;
   }
   if (nDim == 3) {
-    config->GetVelocity_FreeStream()[0] = cos(Alpha)*cos(Beta)*Mach*Mach2Vel_FreeStream;
-    config->GetVelocity_FreeStream()[1] = sin(Beta)*Mach*Mach2Vel_FreeStream;
-    config->GetVelocity_FreeStream()[2] = sin(Alpha)*cos(Beta)*Mach*Mach2Vel_FreeStream;
+    config->GetVelocityFreeStream()[0] = cos(alpha)*cos(beta)*mach*mach2VelFreeStream;
+    config->GetVelocityFreeStream()[1] = sin(beta)*mach*mach2VelFreeStream;
+    config->GetVelocityFreeStream()[2] = sin(alpha)*cos(beta)*mach*mach2VelFreeStream;
   }
 
   /*--- Compute the modulus of the free stream velocity ---*/
 
-  ModVel_FreeStream = 0.0;
+  modVelFreeStream = 0.0;
   for (iDim = 0; iDim < nDim; iDim++)
-    ModVel_FreeStream += config->GetVelocity_FreeStream()[iDim]*config->GetVelocity_FreeStream()[iDim];
-  ModVel_FreeStream = sqrt(ModVel_FreeStream); config->SetModVel_FreeStream(ModVel_FreeStream);
+    modVelFreeStream += config->GetVelocityFreeStream()[iDim]*config->GetVelocityFreeStream()[iDim];
+  modVelFreeStream = sqrt(modVelFreeStream); config->SetModVelFreeStream(modVelFreeStream);
 
   /*--- Viscous initialization ---*/
 
   if (viscous) {
 
-    /*--- Reynolds based initialization ---*/
+    /*--- reynolds based initialization ---*/
 
-    if (reynolds_init) {
+    if (reynoldsInit) {
 
-      /*--- First, check if there is mesh motion. If yes, use the Mach
+      /*--- First, check if there is mesh motion. If yes, use the mach
        number relative to the body to initialize the flow. ---*/
 
-      if (grid_movement) Velocity_Reynolds = config->GetMach_Motion()*Mach2Vel_FreeStream;
-      else Velocity_Reynolds = ModVel_FreeStream;
+      if (gridMovement) velocityReynolds = config->GetMachMotion()*mach2VelFreeStream;
+      else velocityReynolds = modVelFreeStream;
 
       /*--- For viscous flows, pressure will be computed from a density
-            that is found from the Reynolds number. The viscosity is computed
+            that is found from the reynolds number. The viscosity is computed
             from the dimensional version of Sutherland's law or the constant
             viscosity, depending on the input option.---*/
 
-      FluidModel->SetLaminarViscosityModel(config);
-      FluidModel->SetThermalConductivityModel(config);
+      fluidModel->SetLaminarViscosityModel(config);
+      fluidModel->SetThermalConductivityModel(config);
 
-      Viscosity_FreeStream = FluidModel->GetLaminarViscosity();
-      config->SetViscosity_FreeStream(Viscosity_FreeStream);
-      Thermal_Conductivity_FreeStream = FluidModel->GetThermalConductivity();
-      config->SetThermalConductivity_FreeStream(Thermal_Conductivity_FreeStream);
-      SpecificHeat_Cp_FreeStream = FluidModel->GetCp();
-      config->SetSpecificHeatCp_FreeStream(SpecificHeat_Cp_FreeStream);
+      viscosityFreeStream = fluidModel->GetLaminarViscosity();
+      config->SetViscosityFreeStream(viscosityFreeStream);
+      thermalConductivityFreeStream = fluidModel->GetThermalConductivity();
+      config->SetThermalConductivityFreeStream(thermalConductivityFreeStream);
+      specificHeatCpFreeStream = fluidModel->GetCp();
+      config->SetSpecificHeatCpFreeStream(specificHeatCpFreeStream);
 
-      Density_FreeStream = Reynolds*Viscosity_FreeStream/(Velocity_Reynolds*config->GetLength_Reynolds());
-      config->SetDensity_FreeStream(Density_FreeStream);
-      FluidModel->SetTDState_rhoT(Density_FreeStream, Temperature_FreeStream);
-      Pressure_FreeStream = FluidModel->GetPressure();
-      config->SetPressure_FreeStream(Pressure_FreeStream);
-      Energy_FreeStream = FluidModel->GetStaticEnergy() + 0.5*ModVel_FreeStream*ModVel_FreeStream;
+      densityFreeStream = reynolds*viscosityFreeStream/(velocityReynolds*config->GetLengthReynolds());
+      config->SetDensityFreeStream(densityFreeStream);
+      fluidModel->SetTDStateRhoT(densityFreeStream, temperatureFreeStream);
+      pressureFreeStream = fluidModel->GetPressure();
+      config->SetPressureFreeStream(pressureFreeStream);
+      energyFreeStream = fluidModel->GetStaticEnergy() + 0.5*modVelFreeStream*modVelFreeStream;
 
     }
 
@@ -984,21 +984,21 @@ void CFEM_DG_EulerSolver::SetNondimensionalization(CConfig        *config,
 
     else {
 
-      FluidModel->SetLaminarViscosityModel(config);
-      FluidModel->SetThermalConductivityModel(config);
-      Viscosity_FreeStream = FluidModel->GetLaminarViscosity();
-      config->SetViscosity_FreeStream(Viscosity_FreeStream);
-      Thermal_Conductivity_FreeStream = FluidModel->GetThermalConductivity();
-      config->SetThermalConductivity_FreeStream(Thermal_Conductivity_FreeStream);
-      SpecificHeat_Cp_FreeStream = FluidModel->GetCp();
-      config->SetSpecificHeatCp_FreeStream(SpecificHeat_Cp_FreeStream);
-      Energy_FreeStream = FluidModel->GetStaticEnergy() + 0.5*ModVel_FreeStream*ModVel_FreeStream;
+      fluidModel->SetLaminarViscosityModel(config);
+      fluidModel->SetThermalConductivityModel(config);
+      viscosityFreeStream = fluidModel->GetLaminarViscosity();
+      config->SetViscosityFreeStream(viscosityFreeStream);
+      thermalConductivityFreeStream = fluidModel->GetThermalConductivity();
+      config->SetThermalConductivityFreeStream(thermalConductivityFreeStream);
+      specificHeatCpFreeStream = fluidModel->GetCp();
+      config->SetSpecificHeatCpFreeStream(specificHeatCpFreeStream);
+      energyFreeStream = fluidModel->GetStaticEnergy() + 0.5*modVelFreeStream*modVelFreeStream;
 
     }
 
     /*--- Turbulence kinetic energy ---*/
 
-    Tke_FreeStream  = 3.0/2.0*(ModVel_FreeStream*ModVel_FreeStream*config->GetTurbulenceIntensity_FreeStream()*config->GetTurbulenceIntensity_FreeStream());
+    tkeFreeStream  = 3.0/2.0*(modVelFreeStream*modVelFreeStream*config->GetTurbulenceIntensityFreeStream()*config->GetTurbulenceIntensityFreeStream());
 
   }
   else {
@@ -1006,142 +1006,142 @@ void CFEM_DG_EulerSolver::SetNondimensionalization(CConfig        *config,
     /*--- For inviscid flow, energy is calculated from the specified
      FreeStream quantities using the proper gas law. ---*/
 
-    Energy_FreeStream = FluidModel->GetStaticEnergy() + 0.5*ModVel_FreeStream*ModVel_FreeStream;
+    energyFreeStream = fluidModel->GetStaticEnergy() + 0.5*modVelFreeStream*modVelFreeStream;
 
   }
 
   /*-- Compute the freestream energy. ---*/
 
-  if (tkeNeeded) { Energy_FreeStream += Tke_FreeStream; }; config->SetEnergy_FreeStream(Energy_FreeStream);
+  if (tkeNeeded) { energyFreeStream += tkeFreeStream; }; config->SetEnergyFreeStream(energyFreeStream);
 
   /*--- Compute non dimensional quantities. By definition,
    Lref is one because we have converted the grid to meters. ---*/
 
-  if (config->GetRef_NonDim() == DIMENSIONAL) {
-    Pressure_Ref      = 1.0;
-    Density_Ref       = 1.0;
-    Temperature_Ref   = 1.0;
+  if (config->GetRefNonDim() == DIMENSIONAL) {
+    pressureRef      = 1.0;
+    densityRef       = 1.0;
+    temperatureRef   = 1.0;
   }
-  else if (config->GetRef_NonDim() == FREESTREAM_PRESS_EQ_ONE) {
-    Pressure_Ref      = Pressure_FreeStream;     // Pressure_FreeStream = 1.0
-    Density_Ref       = Density_FreeStream;      // Density_FreeStream = 1.0
-    Temperature_Ref   = Temperature_FreeStream;  // Temperature_FreeStream = 1.0
+  else if (config->GetRefNonDim() == FREESTREAM_PRESS_EQ_ONE) {
+    pressureRef      = pressureFreeStream;     // pressureFreeStream = 1.0
+    densityRef       = densityFreeStream;      // densityFreeStream = 1.0
+    temperatureRef   = temperatureFreeStream;  // temperatureFreeStream = 1.0
   }
-  else if (config->GetRef_NonDim() == FREESTREAM_VEL_EQ_MACH) {
-    Pressure_Ref      = Gamma*Pressure_FreeStream; // Pressure_FreeStream = 1.0/Gamma
-    Density_Ref       = Density_FreeStream;        // Density_FreeStream = 1.0
-    Temperature_Ref   = Temperature_FreeStream;    // Temp_FreeStream = 1.0
+  else if (config->GetRefNonDim() == FREESTREAM_VEL_EQ_MACH) {
+    pressureRef      = gamma*pressureFreeStream; // pressureFreeStream = 1.0/Gamma
+    densityRef       = densityFreeStream;        // densityFreeStream = 1.0
+    temperatureRef   = temperatureFreeStream;    // Temp_FreeStream = 1.0
   }
-  else if (config->GetRef_NonDim() == FREESTREAM_VEL_EQ_ONE) {
-    Pressure_Ref      = Mach*Mach*Gamma*Pressure_FreeStream; // Pressure_FreeStream = 1.0/(Gamma*(M_inf)^2)
-    Density_Ref       = Density_FreeStream;        // Density_FreeStream = 1.0
-    Temperature_Ref   = Temperature_FreeStream;    // Temp_FreeStream = 1.0
+  else if (config->GetRefNonDim() == FREESTREAM_VEL_EQ_ONE) {
+    pressureRef      = mach*mach*gamma*pressureFreeStream; // pressureFreeStream = 1.0/(Gamma*(M_inf)^2)
+    densityRef       = densityFreeStream;        // densityFreeStream = 1.0
+    temperatureRef   = temperatureFreeStream;    // Temp_FreeStream = 1.0
   }
-  config->SetPressure_Ref(Pressure_Ref);
-  config->SetDensity_Ref(Density_Ref);
-  config->SetTemperature_Ref(Temperature_Ref);
+  config->SetPressureRef(pressureRef);
+  config->SetDensityRef(densityRef);
+  config->SetTemperatureRef(temperatureRef);
 
-  Length_Ref        = 1.0;                                                         config->SetLength_Ref(Length_Ref);
-  Velocity_Ref      = sqrt(config->GetPressure_Ref()/config->GetDensity_Ref());    config->SetVelocity_Ref(Velocity_Ref);
-  Time_Ref          = Length_Ref/Velocity_Ref;                                     config->SetTime_Ref(Time_Ref);
-  Omega_Ref         = Velocity_Ref/Length_Ref;                                     config->SetOmega_Ref(Omega_Ref);
-  Force_Ref         = Velocity_Ref*Velocity_Ref/Length_Ref;                        config->SetForce_Ref(Force_Ref);
-  Gas_Constant_Ref  = Velocity_Ref*Velocity_Ref/config->GetTemperature_Ref();      config->SetGas_Constant_Ref(Gas_Constant_Ref);
-  Viscosity_Ref     = config->GetDensity_Ref()*Velocity_Ref*Length_Ref;            config->SetViscosity_Ref(Viscosity_Ref);
-  Conductivity_Ref  = Viscosity_Ref*Gas_Constant_Ref;                              config->SetConductivity_Ref(Conductivity_Ref);
-  Froude            = ModVel_FreeStream/sqrt(STANDARD_GRAVITY*Length_Ref);         config->SetFroude(Froude);
+  lengthRef        = 1.0;                                                         config->SetLengthRef(lengthRef);
+  velocityRef      = sqrt(config->GetPressureRef()/config->GetDensityRef());    config->SetVelocityRef(velocityRef);
+  timeRef          = lengthRef/velocityRef;                                     config->SetTimeRef(timeRef);
+  omegaRef         = velocityRef/lengthRef;                                     config->SetOmegaRef(omegaRef);
+  forceRef         = velocityRef*velocityRef/lengthRef;                        config->SetForceRef(forceRef);
+  gasConstantRef  = velocityRef*velocityRef/config->GetTemperatureRef();      config->SetGasConstantRef(gasConstantRef);
+  viscosityRef     = config->GetDensityRef()*velocityRef*lengthRef;            config->SetViscosityRef(viscosityRef);
+  conductivityRef  = viscosityRef*gasConstantRef;                              config->SetConductivityRef(conductivityRef);
+  froude            = modVelFreeStream/sqrt(STANDARD_GRAVITY*lengthRef);         config->SetFroude(froude);
 
   /*--- Divide by reference values, to compute the non-dimensional free-stream values ---*/
 
-  Pressure_FreeStreamND = Pressure_FreeStream/config->GetPressure_Ref();  config->SetPressure_FreeStreamND(Pressure_FreeStreamND);
-  Density_FreeStreamND  = Density_FreeStream/config->GetDensity_Ref();    config->SetDensity_FreeStreamND(Density_FreeStreamND);
+  pressureFreeStreamND = pressureFreeStream/config->GetPressureRef();  config->SetPressureFreeStreamND(pressureFreeStreamND);
+  densityFreeStreamND  = densityFreeStream/config->GetDensityRef();    config->SetDensityFreeStreamND(densityFreeStreamND);
 
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_FreeStreamND[iDim] = config->GetVelocity_FreeStream()[iDim]/Velocity_Ref; config->SetVelocity_FreeStreamND(Velocity_FreeStreamND[iDim], iDim);
+    velocityFreeStreamND[iDim] = config->GetVelocityFreeStream()[iDim]/velocityRef; config->SetVelocityFreeStreamND(velocityFreeStreamND[iDim], iDim);
   }
 
-  Temperature_FreeStreamND = Temperature_FreeStream/config->GetTemperature_Ref(); config->SetTemperature_FreeStreamND(Temperature_FreeStreamND);
+  temperatureFreeStreamND = temperatureFreeStream/config->GetTemperatureRef(); config->SetTemperatureFreeStreamND(temperatureFreeStreamND);
 
-  Gas_ConstantND = config->GetGas_Constant()/Gas_Constant_Ref;    config->SetGas_ConstantND(Gas_ConstantND);
+  gasConstantND = config->GetGasConstant()/gasConstantRef;    config->SetGasConstantND(gasConstantND);
 
 
-  ModVel_FreeStreamND = 0.0;
-  for (iDim = 0; iDim < nDim; iDim++) ModVel_FreeStreamND += Velocity_FreeStreamND[iDim]*Velocity_FreeStreamND[iDim];
-  ModVel_FreeStreamND    = sqrt(ModVel_FreeStreamND); config->SetModVel_FreeStreamND(ModVel_FreeStreamND);
+  modVelFreeStreamND = 0.0;
+  for (iDim = 0; iDim < nDim; iDim++) modVelFreeStreamND += velocityFreeStreamND[iDim]*velocityFreeStreamND[iDim];
+  modVelFreeStreamND    = sqrt(modVelFreeStreamND); config->SetModVelFreeStreamND(modVelFreeStreamND);
 
-  Viscosity_FreeStreamND = Viscosity_FreeStream / Viscosity_Ref;   config->SetViscosity_FreeStreamND(Viscosity_FreeStreamND);
-  Thermal_Conductivity_FreeStreamND = Thermal_Conductivity_FreeStream / Conductivity_Ref;
-  config->SetThermalConductivity_FreeStreamND(Thermal_Conductivity_FreeStreamND);
-  SpecificHeat_Cp_FreeStreamND = SpecificHeat_Cp_FreeStream / Gas_Constant_Ref;
-  config->SetSpecificHeatCp_FreeStreamND(SpecificHeat_Cp_FreeStreamND);
+  viscosityFreeStreamND = viscosityFreeStream / viscosityRef;   config->SetViscosityFreeStreamND(viscosityFreeStreamND);
+  thermalConductivityFreeStreamND = thermalConductivityFreeStream / conductivityRef;
+  config->SetThermalConductivityFreeStreamND(thermalConductivityFreeStreamND);
+  specificHeatCpFreeStreamND = specificHeatCpFreeStream / gasConstantRef;
+  config->SetSpecificHeatCpFreeStreamND(specificHeatCpFreeStreamND);
 
-  Tke_FreeStream  = 3.0/2.0*(ModVel_FreeStream*ModVel_FreeStream*config->GetTurbulenceIntensity_FreeStream()*config->GetTurbulenceIntensity_FreeStream());
-  config->SetTke_FreeStream(Tke_FreeStream);
+  tkeFreeStream  = 3.0/2.0*(modVelFreeStream*modVelFreeStream*config->GetTurbulenceIntensityFreeStream()*config->GetTurbulenceIntensityFreeStream());
+  config->SetTkeFreeStream(tkeFreeStream);
 
-  Tke_FreeStreamND  = 3.0/2.0*(ModVel_FreeStreamND*ModVel_FreeStreamND*config->GetTurbulenceIntensity_FreeStream()*config->GetTurbulenceIntensity_FreeStream());
-  config->SetTke_FreeStreamND(Tke_FreeStreamND);
+  tkeFreeStreamND  = 3.0/2.0*(modVelFreeStreamND*modVelFreeStreamND*config->GetTurbulenceIntensityFreeStream()*config->GetTurbulenceIntensityFreeStream());
+  config->SetTkeFreeStreamND(tkeFreeStreamND);
 
-  Omega_FreeStream = Density_FreeStream*Tke_FreeStream/max(Viscosity_FreeStream*config->GetTurb2LamViscRatio_FreeStream(), EPS);
-  config->SetOmega_FreeStream(Omega_FreeStream);
+  omegaFreeStream = densityFreeStream*tkeFreeStream/max(viscosityFreeStream*config->GetTurb2LamViscRatioFreeStream(), EPS);
+  config->SetOmegaFreeStream(omegaFreeStream);
 
-  Omega_FreeStreamND = Density_FreeStreamND*Tke_FreeStreamND/max(Viscosity_FreeStreamND*config->GetTurb2LamViscRatio_FreeStream(), EPS);
-  config->SetOmega_FreeStreamND(Omega_FreeStreamND);
+  omegaFreeStreamND = densityFreeStreamND*tkeFreeStreamND/max(viscosityFreeStreamND*config->GetTurb2LamViscRatioFreeStream(), EPS);
+  config->SetOmegaFreeStreamND(omegaFreeStreamND);
 
   /*--- Initialize the dimensionless Fluid Model that will be used to solve the dimensionless problem ---*/
 
   /*--- Delete the original (dimensional) FluidModel object before replacing. ---*/
 
-  delete FluidModel;
+  delete fluidModel;
 
-  switch (config->GetKind_FluidModel()) {
+  switch (config->GetKindFluidModel()) {
 
     case STANDARD_AIR:
-      FluidModel = new CIdealGas(1.4, Gas_ConstantND, config->GetCompute_Entropy());
-      FluidModel->SetEnergy_Prho(Pressure_FreeStreamND, Density_FreeStreamND);
+      fluidModel = new CIdealGas(1.4, gasConstantND, config->GetComputeEntropy());
+      fluidModel->SetEnergyPrho(pressureFreeStreamND, densityFreeStreamND);
       break;
 
     case IDEAL_GAS:
-      FluidModel = new CIdealGas(Gamma, Gas_ConstantND, config->GetCompute_Entropy());
-      FluidModel->SetEnergy_Prho(Pressure_FreeStreamND, Density_FreeStreamND);
+      fluidModel = new CIdealGas(gamma, gasConstantND, config->GetComputeEntropy());
+      fluidModel->SetEnergyPrho(pressureFreeStreamND, densityFreeStreamND);
       break;
 
     case VW_GAS:
-      FluidModel = new CVanDerWaalsGas(Gamma, Gas_ConstantND, config->GetPressure_Critical() /config->GetPressure_Ref(),
-                                       config->GetTemperature_Critical()/config->GetTemperature_Ref());
-      FluidModel->SetEnergy_Prho(Pressure_FreeStreamND, Density_FreeStreamND);
+      fluidModel = new CVanDerWaalsGas(gamma, gasConstantND, config->GetPressureCritical() /config->GetPressureRef(),
+                                       config->GetTemperatureCritical()/config->GetTemperatureRef());
+      fluidModel->SetEnergyPrho(pressureFreeStreamND, densityFreeStreamND);
       break;
 
     case PR_GAS:
-      FluidModel = new CPengRobinson(Gamma, Gas_ConstantND, config->GetPressure_Critical() /config->GetPressure_Ref(),
-                                     config->GetTemperature_Critical()/config->GetTemperature_Ref(), config->GetAcentric_Factor());
-      FluidModel->SetEnergy_Prho(Pressure_FreeStreamND, Density_FreeStreamND);
+      fluidModel = new CPengRobinson(gamma, gasConstantND, config->GetPressureCritical() /config->GetPressureRef(),
+                                     config->GetTemperatureCritical()/config->GetTemperatureRef(), config->GetAcentricFactor());
+      fluidModel->SetEnergyPrho(pressureFreeStreamND, densityFreeStreamND);
       break;
 
     case COOLPROP:
-      FluidModel = new CCoolProp(config->GetFluid_Name());
-      FluidModel->SetEnergy_Prho(Pressure_FreeStreamND, Density_FreeStreamND);
+      fluidModel = new CCoolProp(config->GetFluidName());
+      fluidModel->SetEnergyPrho(pressureFreeStreamND, densityFreeStreamND);
       break;
 
     case DATADRIVEN_FLUID:
-      FluidModel = new CDataDrivenFluid(config);
-      FluidModel->SetEnergy_Prho(Pressure_FreeStreamND, Density_FreeStreamND);
+      fluidModel = new CDataDrivenFluid(config);
+      fluidModel->SetEnergyPrho(pressureFreeStreamND, densityFreeStreamND);
       break;
   }
 
-  Energy_FreeStreamND = FluidModel->GetStaticEnergy() + 0.5*ModVel_FreeStreamND*ModVel_FreeStreamND;
+  energyFreeStreamND = fluidModel->GetStaticEnergy() + 0.5*modVelFreeStreamND*modVelFreeStreamND;
 
   if (viscous) {
-    FluidModel->SetLaminarViscosityModel(config);
-    FluidModel->SetThermalConductivityModel(config);
-    FluidModel->SetMassDiffusivityModel(config); // nijso: TODO, needs to be tested
+    fluidModel->SetLaminarViscosityModel(config);
+    fluidModel->SetThermalConductivityModel(config);
+    fluidModel->SetMassDiffusivityModel(config); // nijso: TODO, needs to be tested
   }
 
-  if (tkeNeeded) { Energy_FreeStreamND += Tke_FreeStreamND; };  config->SetEnergy_FreeStreamND(Energy_FreeStreamND);
+  if (tkeNeeded) { energyFreeStreamND += tkeFreeStreamND; };  config->SetEnergyFreeStreamND(energyFreeStreamND);
 
-  Energy_Ref = Energy_FreeStream/Energy_FreeStreamND; config->SetEnergy_Ref(Energy_Ref);
+  energyRef = energyFreeStream/energyFreeStreamND; config->SetEnergyRef(energyRef);
 
-  Total_UnstTimeND = config->GetTotal_UnstTime() / Time_Ref;    config->SetTotal_UnstTimeND(Total_UnstTimeND);
-  Delta_UnstTimeND = config->GetDelta_UnstTime() / Time_Ref;    config->SetDelta_UnstTimeND(Delta_UnstTimeND);
+  totalUnstTimeND = config->GetTotalUnstTime() / timeRef;    config->SetTotalUnstTimeND(totalUnstTimeND);
+  deltaUnstTimeND = config->GetDeltaUnstTime() / timeRef;    config->SetDeltaUnstTimeND(deltaUnstTimeND);
 
   /*--- Write output to the console if this is required and if this is the master node and first domain ---*/
 
@@ -1158,100 +1158,100 @@ void CFEM_DG_EulerSolver::SetNondimensionalization(CConfig        *config,
       cout << "temperature and pressure using the ideal gas law." << endl;
     }
 
-    if (grid_movement) cout << "Force coefficients computed using MACH_MOTION." << endl;
+    if (gridMovement) cout << "Force coefficients computed using MACH_MOTION." << endl;
     else cout << "Force coefficients computed using free-stream values." << endl;
 
-    stringstream NonDimTableOut, ModelTableOut;
-    stringstream Unit;
+    stringstream nonDimTableOut, modelTableOut;
+    stringstream unit;
 
     cout << endl;
-    PrintingToolbox::CTablePrinter ModelTable(&ModelTableOut);
-    ModelTableOut <<"-- Models:"<< endl;
+    PrintingToolbox::CTablePrinter modelTable(&modelTableOut);
+    modelTableOut <<"-- Models:"<< endl;
 
-    ModelTable.AddColumn("Viscosity Model", 25);
-    ModelTable.AddColumn("Conductivity Model", 26);
-    ModelTable.AddColumn("Fluid Model", 25);
-    ModelTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
-    ModelTable.PrintHeader();
+    modelTable.AddColumn("Viscosity Model", 25);
+    modelTable.AddColumn("Conductivity Model", 26);
+    modelTable.AddColumn("Fluid Model", 25);
+    modelTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
+    modelTable.PrintHeader();
 
-    PrintingToolbox::CTablePrinter NonDimTable(&NonDimTableOut);
-    NonDimTable.AddColumn("Name", 22);
-    NonDimTable.AddColumn("Dim. value", 14);
-    NonDimTable.AddColumn("Ref. value", 14);
-    NonDimTable.AddColumn("Unit", 10);
-    NonDimTable.AddColumn("Non-dim. value", 14);
-    NonDimTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
+    PrintingToolbox::CTablePrinter nonDimTable(&nonDimTableOut);
+    nonDimTable.AddColumn("Name", 22);
+    nonDimTable.AddColumn("Dim. value", 14);
+    nonDimTable.AddColumn("Ref. value", 14);
+    nonDimTable.AddColumn("Unit", 10);
+    nonDimTable.AddColumn("Non-dim. value", 14);
+    nonDimTable.SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
 
-    NonDimTableOut <<"-- Fluid properties:"<< endl;
+    nonDimTableOut <<"-- Fluid properties:"<< endl;
 
-    NonDimTable.PrintHeader();
+    nonDimTable.PrintHeader();
 
     if (viscous) {
 
-      switch(config->GetKind_ViscosityModel()){
+      switch(config->GetKindViscosityModel()){
       case VISCOSITYMODEL::CONSTANT:
-        ModelTable << "CONSTANT_VISCOSITY";
-        if      (config->GetSystemMeasurements() == SI) Unit << "N.s/m^2";
-        else if (config->GetSystemMeasurements() == US) Unit << "lbf.s/ft^2";
-        NonDimTable << "Viscosity" << config->GetMu_Constant() << config->GetMu_Constant()/config->GetMu_ConstantND() << Unit.str() << config->GetMu_ConstantND();
-        Unit.str("");
-        NonDimTable.PrintFooter();
+        modelTable << "CONSTANT_VISCOSITY";
+        if      (config->GetSystemMeasurements() == SI) unit << "N.s/m^2";
+        else if (config->GetSystemMeasurements() == US) unit << "lbf.s/ft^2";
+        nonDimTable << "Viscosity" << config->GetMuConstant() << config->GetMuConstant()/config->GetMuConstantND() << unit.str() << config->GetMuConstantND();
+        unit.str("");
+        nonDimTable.PrintFooter();
         break;
 
       case VISCOSITYMODEL::COOLPROP:
-        ModelTable << "COOLPROP";
-        if      (config->GetSystemMeasurements() == SI) Unit << "N.s/m^2";
-        else if (config->GetSystemMeasurements() == US) Unit << "lbf.s/ft^2";
-        NonDimTable << "Viscosity" << "--" << "--" << Unit.str() << config->GetMu_ConstantND();
-        Unit.str("");
-        NonDimTable.PrintFooter();
+        modelTable << "COOLPROP";
+        if      (config->GetSystemMeasurements() == SI) unit << "N.s/m^2";
+        else if (config->GetSystemMeasurements() == US) unit << "lbf.s/ft^2";
+        nonDimTable << "Viscosity" << "--" << "--" << unit.str() << config->GetMuConstantND();
+        unit.str("");
+        nonDimTable.PrintFooter();
         break;
 
       case VISCOSITYMODEL::SUTHERLAND:
-        ModelTable << "SUTHERLAND";
-        if      (config->GetSystemMeasurements() == SI) Unit << "N.s/m^2";
-        else if (config->GetSystemMeasurements() == US) Unit << "lbf.s/ft^2";
-        NonDimTable << "Ref. Viscosity" <<  config->GetMu_Ref() <<  config->GetViscosity_Ref() << Unit.str() << config->GetMu_RefND();
-        Unit.str("");
-        if      (config->GetSystemMeasurements() == SI) Unit << "K";
-        else if (config->GetSystemMeasurements() == US) Unit << "R";
-        NonDimTable << "Sutherland Temp." << config->GetMu_Temperature_Ref() <<  config->GetTemperature_Ref() << Unit.str() << config->GetMu_Temperature_RefND();
-        Unit.str("");
-        if      (config->GetSystemMeasurements() == SI) Unit << "K";
-        else if (config->GetSystemMeasurements() == US) Unit << "R";
-        NonDimTable << "Sutherland Const." << config->GetMu_S() << config->GetTemperature_Ref() << Unit.str() << config->GetMu_SND();
-        Unit.str("");
-        NonDimTable.PrintFooter();
+        modelTable << "SUTHERLAND";
+        if      (config->GetSystemMeasurements() == SI) unit << "N.s/m^2";
+        else if (config->GetSystemMeasurements() == US) unit << "lbf.s/ft^2";
+        nonDimTable << "Ref. Viscosity" <<  config->GetMuRef() <<  config->GetViscosityRef() << unit.str() << config->GetMuRefND();
+        unit.str("");
+        if      (config->GetSystemMeasurements() == SI) unit << "K";
+        else if (config->GetSystemMeasurements() == US) unit << "R";
+        nonDimTable << "Sutherland Temp." << config->GetMuTemperatureRef() <<  config->GetTemperatureRef() << unit.str() << config->GetMuTemperatureRefND();
+        unit.str("");
+        if      (config->GetSystemMeasurements() == SI) unit << "K";
+        else if (config->GetSystemMeasurements() == US) unit << "R";
+        nonDimTable << "Sutherland Const." << config->GetMuS() << config->GetTemperatureRef() << unit.str() << config->GetMuSND();
+        unit.str("");
+        nonDimTable.PrintFooter();
         break;
 
       default:
         break;
 
       }
-      switch(config->GetKind_ConductivityModel()){
+      switch(config->GetKindConductivityModel()){
       case CONDUCTIVITYMODEL::CONSTANT_PRANDTL:
-        ModelTable << "CONSTANT_PRANDTL";
-        NonDimTable << "Prandtl (Lam.)"  << "-" << "-" << "-" << config->GetPrandtl_Lam();
-        Unit.str("");
-        NonDimTable << "Prandtl (Turb.)" << "-" << "-" << "-" << config->GetPrandtl_Turb();
-        Unit.str("");
-        NonDimTable.PrintFooter();
+        modelTable << "CONSTANT_PRANDTL";
+        nonDimTable << "Prandtl (Lam.)"  << "-" << "-" << "-" << config->GetPrandtlLam();
+        unit.str("");
+        nonDimTable << "Prandtl (Turb.)" << "-" << "-" << "-" << config->GetPrandtlTurb();
+        unit.str("");
+        nonDimTable.PrintFooter();
         break;
 
       case CONDUCTIVITYMODEL::CONSTANT:
-        ModelTable << "CONSTANT";
-        Unit << "W/m^2.K";
-        NonDimTable << "Molecular Cond." << config->GetThermal_Conductivity_Constant() << config->GetThermal_Conductivity_Constant()/config->GetThermal_Conductivity_ConstantND() << Unit.str() << config->GetThermal_Conductivity_ConstantND();
-        Unit.str("");
-        NonDimTable.PrintFooter();
+        modelTable << "CONSTANT";
+        unit << "W/m^2.K";
+        nonDimTable << "Molecular Cond." << config->GetThermalConductivityConstant() << config->GetThermalConductivityConstant()/config->GetThermalConductivityConstantND() << unit.str() << config->GetThermalConductivityConstantND();
+        unit.str("");
+        nonDimTable.PrintFooter();
         break;
 
       case CONDUCTIVITYMODEL::COOLPROP:
-        ModelTable << "COOLPROP";
-        Unit << "W/m^2.K";
-        NonDimTable << "Molecular Cond." << "--" << "--" << Unit.str() << config->GetThermal_Conductivity_ConstantND();
-        Unit.str("");
-        NonDimTable.PrintFooter();
+        modelTable << "COOLPROP";
+        unit << "W/m^2.K";
+        nonDimTable << "Molecular Cond." << "--" << "--" << unit.str() << config->GetThermalConductivityConstantND();
+        unit.str("");
+        nonDimTable.PrintFooter();
         break;
 
       default:
@@ -1259,142 +1259,142 @@ void CFEM_DG_EulerSolver::SetNondimensionalization(CConfig        *config,
 
       }
     } else {
-      ModelTable << "-" << "-";
+      modelTable << "-" << "-";
     }
 
-    if      (config->GetSystemMeasurements() == SI) Unit << "N.m/kg.K";
-    else if (config->GetSystemMeasurements() == US) Unit << "lbf.ft/slug.R";
-    if (config->GetKind_FluidModel() == COOLPROP) {
-      CCoolProp auxFluidModel(config->GetFluid_Name());
-      NonDimTable << "Gas Constant" << auxFluidModel.GetGas_Constant() << config->GetGas_Constant_Ref()
-                  << Unit.str() << auxFluidModel.GetGas_Constant()/config->GetGas_Constant_Ref();
+    if      (config->GetSystemMeasurements() == SI) unit << "N.m/kg.K";
+    else if (config->GetSystemMeasurements() == US) unit << "lbf.ft/slug.R";
+    if (config->GetKindFluidModel() == COOLPROP) {
+      CCoolProp auxFluidModel(config->GetFluidName());
+      nonDimTable << "Gas Constant" << auxFluidModel.GetGasConstant() << config->GetGasConstantRef()
+                  << unit.str() << auxFluidModel.GetGasConstant()/config->GetGasConstantRef();
     }
     else {
-        NonDimTable << "Gas Constant" << config->GetGas_Constant() << config->GetGas_Constant_Ref() << Unit.str() << config->GetGas_ConstantND();
+        nonDimTable << "Gas Constant" << config->GetGasConstant() << config->GetGasConstantRef() << unit.str() << config->GetGasConstantND();
     }
-    Unit.str("");
-    if      (config->GetSystemMeasurements() == SI) Unit << "N.m/kg.K";
-    else if (config->GetSystemMeasurements() == US) Unit << "lbf.ft/slug.R";
-    if (config->GetKind_FluidModel() == COOLPROP) {
-      NonDimTable << "Spec. Heat Ratio" << "-" << "-" << "-" << "-";
+    unit.str("");
+    if      (config->GetSystemMeasurements() == SI) unit << "N.m/kg.K";
+    else if (config->GetSystemMeasurements() == US) unit << "lbf.ft/slug.R";
+    if (config->GetKindFluidModel() == COOLPROP) {
+      nonDimTable << "Spec. Heat Ratio" << "-" << "-" << "-" << "-";
     }
     else {
-      NonDimTable << "Spec. Heat Ratio" << "-" << "-" << "-" << Gamma;
+      nonDimTable << "Spec. Heat Ratio" << "-" << "-" << "-" << gamma;
     }
-    Unit.str("");
+    unit.str("");
 
-    switch(config->GetKind_FluidModel()){
+    switch(config->GetKindFluidModel()){
     case STANDARD_AIR:
-      ModelTable << "STANDARD_AIR";
+      modelTable << "STANDARD_AIR";
       break;
     case IDEAL_GAS:
-      ModelTable << "IDEAL_GAS";
+      modelTable << "IDEAL_GAS";
       break;
     case VW_GAS:
-      ModelTable << "VW_GAS";
+      modelTable << "VW_GAS";
       break;
     case PR_GAS:
-      ModelTable << "PR_GAS";
+      modelTable << "PR_GAS";
       break;
     case COOLPROP:
-      ModelTable << "CoolProp library";
+      modelTable << "CoolProp library";
       break;
     }
 
-    if (config->GetKind_FluidModel() == VW_GAS || config->GetKind_FluidModel() == PR_GAS){
-        NonDimTable << "Critical Pressure" << config->GetPressure_Critical() << config->GetPressure_Ref() << Unit.str() << config->GetPressure_Critical() /config->GetPressure_Ref();
-        Unit.str("");
-        Unit << "K";
-        NonDimTable << "Critical Temperature" << config->GetTemperature_Critical() << config->GetTemperature_Ref() << Unit.str() << config->GetTemperature_Critical() /config->GetTemperature_Ref();
-        Unit.str("");
+    if (config->GetKindFluidModel() == VW_GAS || config->GetKindFluidModel() == PR_GAS){
+        nonDimTable << "Critical Pressure" << config->GetPressureCritical() << config->GetPressureRef() << unit.str() << config->GetPressureCritical() /config->GetPressureRef();
+        unit.str("");
+        unit << "K";
+        nonDimTable << "Critical Temperature" << config->GetTemperatureCritical() << config->GetTemperatureRef() << unit.str() << config->GetTemperatureCritical() /config->GetTemperatureRef();
+        unit.str("");
     }
-    if (config->GetKind_FluidModel() == COOLPROP) {
-        CCoolProp auxFluidModel(config->GetFluid_Name());
-        NonDimTable << "Critical Pressure" << auxFluidModel.GetPressure_Critical() << config->GetPressure_Ref() << Unit.str() << auxFluidModel.GetPressure_Critical() /config->GetPressure_Ref();
-        Unit.str("");
-        Unit << "K";
-        NonDimTable << "Critical Temperature" << auxFluidModel.GetTemperature_Critical() << config->GetTemperature_Ref() << Unit.str() << auxFluidModel.GetTemperature_Critical() /config->GetTemperature_Ref();
-        Unit.str("");
+    if (config->GetKindFluidModel() == COOLPROP) {
+        CCoolProp auxFluidModel(config->GetFluidName());
+        nonDimTable << "Critical Pressure" << auxFluidModel.GetPressureCritical() << config->GetPressureRef() << unit.str() << auxFluidModel.GetPressureCritical() /config->GetPressureRef();
+        unit.str("");
+        unit << "K";
+        nonDimTable << "Critical Temperature" << auxFluidModel.GetTemperatureCritical() << config->GetTemperatureRef() << unit.str() << auxFluidModel.GetTemperatureCritical() /config->GetTemperatureRef();
+        unit.str("");
     }
-    NonDimTable.PrintFooter();
+    nonDimTable.PrintFooter();
 
-    NonDimTableOut <<"-- Initial and free-stream conditions:"<< endl;
+    nonDimTableOut <<"-- Initial and free-stream conditions:"<< endl;
 
-    NonDimTable.PrintHeader();
+    nonDimTable.PrintHeader();
 
-    if      (config->GetSystemMeasurements() == SI) Unit << "Pa";
-    else if (config->GetSystemMeasurements() == US) Unit << "psf";
-    NonDimTable << "Static Pressure" << config->GetPressure_FreeStream() << config->GetPressure_Ref() << Unit.str() << config->GetPressure_FreeStreamND();
-    Unit.str("");
-    if      (config->GetSystemMeasurements() == SI) Unit << "kg/m^3";
-    else if (config->GetSystemMeasurements() == US) Unit << "slug/ft^3";
-    NonDimTable << "Density" << config->GetDensity_FreeStream() << config->GetDensity_Ref() << Unit.str() << config->GetDensity_FreeStreamND();
-    Unit.str("");
-    if      (config->GetSystemMeasurements() == SI) Unit << "K";
-    else if (config->GetSystemMeasurements() == US) Unit << "R";
-    NonDimTable << "Temperature" << config->GetTemperature_FreeStream() << config->GetTemperature_Ref() << Unit.str() << config->GetTemperature_FreeStreamND();
-    Unit.str("");
-    if      (config->GetSystemMeasurements() == SI) Unit << "m^2/s^2";
-    else if (config->GetSystemMeasurements() == US) Unit << "ft^2/s^2";
-    NonDimTable << "Total Energy" << config->GetEnergy_FreeStream() << config->GetEnergy_Ref() << Unit.str() << config->GetEnergy_FreeStreamND();
-    Unit.str("");
-    if      (config->GetSystemMeasurements() == SI) Unit << "m/s";
-    else if (config->GetSystemMeasurements() == US) Unit << "ft/s";
-    NonDimTable << "Velocity-X" << config->GetVelocity_FreeStream()[0] << config->GetVelocity_Ref() << Unit.str() << config->GetVelocity_FreeStreamND()[0];
-    NonDimTable << "Velocity-Y" << config->GetVelocity_FreeStream()[1] << config->GetVelocity_Ref() << Unit.str() << config->GetVelocity_FreeStreamND()[1];
+    if      (config->GetSystemMeasurements() == SI) unit << "Pa";
+    else if (config->GetSystemMeasurements() == US) unit << "psf";
+    nonDimTable << "Static Pressure" << config->GetPressureFreeStream() << config->GetPressureRef() << unit.str() << config->GetPressureFreeStreamND();
+    unit.str("");
+    if      (config->GetSystemMeasurements() == SI) unit << "kg/m^3";
+    else if (config->GetSystemMeasurements() == US) unit << "slug/ft^3";
+    nonDimTable << "Density" << config->GetDensityFreeStream() << config->GetDensityRef() << unit.str() << config->GetDensityFreeStreamND();
+    unit.str("");
+    if      (config->GetSystemMeasurements() == SI) unit << "K";
+    else if (config->GetSystemMeasurements() == US) unit << "R";
+    nonDimTable << "Temperature" << config->GetTemperatureFreeStream() << config->GetTemperatureRef() << unit.str() << config->GetTemperatureFreeStreamND();
+    unit.str("");
+    if      (config->GetSystemMeasurements() == SI) unit << "m^2/s^2";
+    else if (config->GetSystemMeasurements() == US) unit << "ft^2/s^2";
+    nonDimTable << "Total Energy" << config->GetEnergyFreeStream() << config->GetEnergyRef() << unit.str() << config->GetEnergyFreeStreamND();
+    unit.str("");
+    if      (config->GetSystemMeasurements() == SI) unit << "m/s";
+    else if (config->GetSystemMeasurements() == US) unit << "ft/s";
+    nonDimTable << "Velocity-X" << config->GetVelocityFreeStream()[0] << config->GetVelocityRef() << unit.str() << config->GetVelocityFreeStreamND()[0];
+    nonDimTable << "Velocity-Y" << config->GetVelocityFreeStream()[1] << config->GetVelocityRef() << unit.str() << config->GetVelocityFreeStreamND()[1];
     if (nDim == 3) {
-      NonDimTable << "Velocity-Z" << config->GetVelocity_FreeStream()[2] << config->GetVelocity_Ref() << Unit.str() << config->GetVelocity_FreeStreamND()[2];
+      nonDimTable << "Velocity-Z" << config->GetVelocityFreeStream()[2] << config->GetVelocityRef() << unit.str() << config->GetVelocityFreeStreamND()[2];
     }
-    NonDimTable << "Velocity Magnitude" << config->GetModVel_FreeStream() << config->GetVelocity_Ref() << Unit.str() << config->GetModVel_FreeStreamND();
-    Unit.str("");
+    nonDimTable << "Velocity Magnitude" << config->GetModVelFreeStream() << config->GetVelocityRef() << unit.str() << config->GetModVelFreeStreamND();
+    unit.str("");
 
     if (viscous) {
-      NonDimTable.PrintFooter();
-      if      (config->GetSystemMeasurements() == SI) Unit << "N.s/m^2";
-      else if (config->GetSystemMeasurements() == US) Unit << "lbf.s/ft^2";
-      NonDimTable << "Viscosity" << config->GetViscosity_FreeStream() << config->GetViscosity_Ref() << Unit.str() << config->GetViscosity_FreeStreamND();
-      Unit.str("");
-      if      (config->GetSystemMeasurements() == SI) Unit << "W/m^2.K";
-      else if (config->GetSystemMeasurements() == US) Unit << "lbf/ft.s.R";
-      NonDimTable << "Conductivity" << "-" << config->GetThermal_Conductivity_Ref() << Unit.str() << "-";
-      Unit.str("");
+      nonDimTable.PrintFooter();
+      if      (config->GetSystemMeasurements() == SI) unit << "N.s/m^2";
+      else if (config->GetSystemMeasurements() == US) unit << "lbf.s/ft^2";
+      nonDimTable << "Viscosity" << config->GetViscosityFreeStream() << config->GetViscosityRef() << unit.str() << config->GetViscosityFreeStreamND();
+      unit.str("");
+      if      (config->GetSystemMeasurements() == SI) unit << "W/m^2.K";
+      else if (config->GetSystemMeasurements() == US) unit << "lbf/ft.s.R";
+      nonDimTable << "Conductivity" << "-" << config->GetThermalConductivityRef() << unit.str() << "-";
+      unit.str("");
       if (turbulent) {
-        if      (config->GetSystemMeasurements() == SI) Unit << "m^2/s^2";
-        else if (config->GetSystemMeasurements() == US) Unit << "ft^2/s^2";
-        NonDimTable << "Turb. Kin. Energy" << config->GetTke_FreeStream() << config->GetTke_FreeStream()/config->GetTke_FreeStreamND() << Unit.str() << config->GetTke_FreeStreamND();
-        Unit.str("");
-        if      (config->GetSystemMeasurements() == SI) Unit << "1/s";
-        else if (config->GetSystemMeasurements() == US) Unit << "1/s";
-        NonDimTable << "Spec. Dissipation" << config->GetOmega_FreeStream() << config->GetOmega_FreeStream()/config->GetOmega_FreeStreamND() << Unit.str() << config->GetOmega_FreeStreamND();
-        Unit.str("");
+        if      (config->GetSystemMeasurements() == SI) unit << "m^2/s^2";
+        else if (config->GetSystemMeasurements() == US) unit << "ft^2/s^2";
+        nonDimTable << "Turb. Kin. Energy" << config->GetTkeFreeStream() << config->GetTkeFreeStream()/config->GetTkeFreeStreamND() << unit.str() << config->GetTkeFreeStreamND();
+        unit.str("");
+        if      (config->GetSystemMeasurements() == SI) unit << "1/s";
+        else if (config->GetSystemMeasurements() == US) unit << "1/s";
+        nonDimTable << "Spec. Dissipation" << config->GetOmegaFreeStream() << config->GetOmegaFreeStream()/config->GetOmegaFreeStreamND() << unit.str() << config->GetOmegaFreeStreamND();
+        unit.str("");
       }
     }
 
-    NonDimTable.PrintFooter();
-    NonDimTable << "Mach Number" << "-" << "-" << "-" << config->GetMach();
+    nonDimTable.PrintFooter();
+    nonDimTable << "Mach Number" << "-" << "-" << "-" << config->GetMach();
     if (viscous) {
-      NonDimTable << "Reynolds Number" << "-" << "-" << "-" << config->GetReynolds();
+      nonDimTable << "Reynolds Number" << "-" << "-" << "-" << config->GetReynolds();
     }
-    NonDimTable.PrintFooter();
-    ModelTable.PrintFooter();
+    nonDimTable.PrintFooter();
+    modelTable.PrintFooter();
 
     if (unsteady){
-      NonDimTableOut << "-- Unsteady conditions" << endl;
-      NonDimTable.PrintHeader();
-      NonDimTable << "Total Time" << config->GetMax_Time() << config->GetTime_Ref() << "s" << config->GetMax_Time()/config->GetTime_Ref();
-      Unit.str("");
-      NonDimTable << "Time Step" << config->GetTime_Step() << config->GetTime_Ref() << "s" << config->GetDelta_UnstTimeND();
-      Unit.str("");
-      NonDimTable.PrintFooter();
+      nonDimTableOut << "-- Unsteady conditions" << endl;
+      nonDimTable.PrintHeader();
+      nonDimTable << "Total Time" << config->GetMaxTime() << config->GetTimeRef() << "s" << config->GetMaxTime()/config->GetTimeRef();
+      unit.str("");
+      nonDimTable << "Time Step" << config->GetTimeStep() << config->GetTimeRef() << "s" << config->GetDeltaUnstTimeND();
+      unit.str("");
+      nonDimTable.PrintFooter();
     }
 
-    cout << ModelTableOut.str();
-    cout << NonDimTableOut.str();
+    cout << modelTableOut.str();
+    cout << nonDimTableOut.str();
 
   }
 }
 
-void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
+void CFEMDGEulerSolver::DetermineGraphDOFs(const CMeshFEM *femGeometry,
                                              CConfig        *config) {
   SU2_ZONE_SCOPED
 
@@ -1424,17 +1424,17 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
   /*********************************************************************/
 
   /* Determine the global values of the locally owned DOFs. */
-  vector<unsigned long> DOFsGlobalID(nDOFsLocTot);
+  vector<unsigned long> doFsGlobalID(nDOFsLocTot);
   for(unsigned long i=0; i<nDOFsLocOwned; ++i)
-    DOFsGlobalID[i] = nDOFsPerRank[rank] + i;
+    doFsGlobalID[i] = nDOFsPerRank[rank] + i;
 
   /*--- Get the communication information from DG_Geometry. Note that for a
-        FEM DG discretization the communication entities of FEMGeometry contain
+        FEM DG discretization the communication entities of femGeometry contain
         the volume elements. ---*/
-  const vector<int>                    &ranksSend    = FEMGeometry->GetRanksSend();
-  const vector<int>                    &ranksRecv    = FEMGeometry->GetRanksRecv();
-  const vector<vector<unsigned long> > &elementsSend = FEMGeometry->GetEntitiesSend();
-  const vector<vector<unsigned long> > &elementsRecv = FEMGeometry->GetEntitiesRecv();
+  const vector<int>                    &ranksSend    = femGeometry->GetRanksSend();
+  const vector<int>                    &ranksRecv    = femGeometry->GetRanksRecv();
+  const vector<vector<unsigned long> > &elementsSend = femGeometry->GetEntitiesSend();
+  const vector<vector<unsigned long> > &elementsRecv = femGeometry->GetEntitiesRecv();
 
 #ifdef HAVE_MPI
 
@@ -1453,7 +1453,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
       const unsigned long jj = elementsSend[i][j];
       for(unsigned short k=0; k<volElem[jj].nDOFsSol; ++k) {
         const unsigned long kk = volElem[jj].offsetDOFsSolLocal + k;
-        sendBuf[i].push_back(DOFsGlobalID[kk]);
+        sendBuf[i].push_back(doFsGlobalID[kk]);
       }
     }
 
@@ -1478,7 +1478,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     /* Allocate the memory for the receive buffer, receive the message
        and determine the actual index of this rank in ranksRecv. */
@@ -1486,17 +1486,17 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
     SU2_MPI::Recv(recvBuf.data(), sizeMess, MPI_UNSIGNED_LONG,
                   source, rank, SU2_MPI::GetComm(), &status);
 
-    map<int,int>::const_iterator MI = rankToIndRecvBuf.find(source);
-    source = MI->second;
+    map<int,int>::const_iterator mi = rankToIndRecvBuf.find(source);
+    source = mi->second;
 
     /* Loop over the receive elements and copy the data for its DOFs in
-       DOFsGlobalID. */
+       doFsGlobalID. */
     unsigned long ii = 0;
     for(unsigned long j=0; j<elementsRecv[source].size(); ++j) {
       const unsigned long jj = elementsRecv[source][j];
       for(unsigned short k=0; k<volElem[jj].nDOFsSol; ++k, ++ii) {
         const unsigned long kk = volElem[jj].offsetDOFsSolLocal + k;
-        DOFsGlobalID[kk] = recvBuf[ii];
+        doFsGlobalID[kk] = recvBuf[ii];
       }
     }
   }
@@ -1522,7 +1522,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
         const unsigned long kR = volElem[elemR].offsetDOFsSolLocal + k;
         const unsigned long kS = volElem[elemS].offsetDOFsSolLocal + k;
 
-        DOFsGlobalID[kR] = DOFsGlobalID[kS];
+        doFsGlobalID[kR] = doFsGlobalID[kS];
       }
     }
   }
@@ -1549,7 +1549,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
       const unsigned long jj = volElem[i].offsetDOFsSolLocal + j;
       for(unsigned short k=0; k<volElem[i].nDOFsSol; ++k) {
         const unsigned long kk = volElem[i].offsetDOFsSolLocal + k;
-        nonZeroEntriesJacobian[jj].push_back(DOFsGlobalID[kk]);
+        nonZeroEntriesJacobian[jj].push_back(doFsGlobalID[kk]);
       }
     }
   }
@@ -1561,7 +1561,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
      in combination with a lumped mass matrix, this is a conservative
      estimate. However, it is also correct when the full mass matrix is used.
      Therefore, this assumption is used here. */
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
   for(unsigned long i=0; i<nMatchingInternalFacesWithHaloElem[nTimeLevels]; ++i) {
 
     /* Easier storage of the elements on both sides. */
@@ -1575,8 +1575,8 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
       for(unsigned short k=0; k<volElem[elem1].nDOFsSol; ++k) {
         const unsigned long kk = volElem[elem1].offsetDOFsSolLocal + k;
 
-        nonZeroEntriesJacobian[jj].push_back(DOFsGlobalID[kk]);
-        nonZeroEntriesJacobian[kk].push_back(DOFsGlobalID[jj]);
+        nonZeroEntriesJacobian[jj].push_back(doFsGlobalID[kk]);
+        nonZeroEntriesJacobian[kk].push_back(doFsGlobalID[jj]);
       }
     }
   }
@@ -1634,7 +1634,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     /* Allocate the memory for the receive buffer, receive the message
        and determine the actual index of this rank in ranksSend. */
@@ -1642,8 +1642,8 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
     SU2_MPI::Recv(recvBuf.data(), sizeMess, MPI_UNSIGNED_LONG,
                   source, rank+1, SU2_MPI::GetComm(), &status);
 
-    map<int,int>::const_iterator MI = rankToIndSendBuf.find(source);
-    source = MI->second;
+    map<int,int>::const_iterator mi = rankToIndSendBuf.find(source);
+    source = mi->second;
 
     /* Loop over the elements for which the data was just received. */
     int ii = 0;
@@ -1715,7 +1715,7 @@ void CFEM_DG_EulerSolver::DetermineGraphDOFs(const CMeshFEM *FEMGeometry,
     vector<unsigned long>().swap(nonZeroEntriesJacobian[i]);
 }
 
-void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeometry,
+void CFEMDGEulerSolver::MetaDataJacobianComputation(const CMeshFEM    *femGeometry,
                                                       const vector<int> &colorLocalDOFs) {
   SU2_ZONE_SCOPED
 
@@ -1738,9 +1738,9 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
   /*---         must be reconstructed via communication.                   ---*/
   /*--------------------------------------------------------------------------*/
 
-  /* Get the send and receive ranks for FEMGeometry. */
-  const vector<int> &ranksSend = FEMGeometry->GetRanksSend();
-  const vector<int> &ranksRecv = FEMGeometry->GetRanksRecv();
+  /* Get the send and receive ranks for femGeometry. */
+  const vector<int> &ranksSend = femGeometry->GetRanksSend();
+  const vector<int> &ranksRecv = femGeometry->GetRanksRecv();
 
   /* Store the ranks this rank communicates with in a map. These are both
      sending and receiving ranks. Make sure to exclude my own rank. */
@@ -1753,8 +1753,8 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
   }
 
   for(unsigned long i=0; i<ranksRecv.size(); ++i) {
-    map<int,int>::const_iterator MI = rankCommToInd.find(ranksRecv[i]);
-    if((MI == rankCommToInd.end()) &&(ranksRecv[i] != rank)) {
+    map<int,int>::const_iterator mi = rankCommToInd.find(ranksRecv[i]);
+    if((mi == rankCommToInd.end()) &&(ranksRecv[i] != rank)) {
       const int ind = (int)rankCommToInd.size();
       rankCommToInd[ranksRecv[i]] = ind;
     }
@@ -1791,8 +1791,8 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
           mapMatrixIndToColor[jj] = colorLocalDOFs[jj-nDOFsPerRank[rank]];
         }
         else {
-          map<int,int>::const_iterator MI = rankCommToInd.find(rankDOF);
-          sendBuf[MI->second].push_back(jj);
+          map<int,int>::const_iterator mi = rankCommToInd.find(rankDOF);
+          sendBuf[mi->second].push_back(jj);
         }
       }
     }
@@ -1804,10 +1804,10 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
         Use non-blocking sends to avoid deadlock. ---*/
   vector<SU2_MPI::Request> sendReqs(rankCommToInd.size());
 
-  map<int,int>::const_iterator MI = rankCommToInd.begin();
-  for(unsigned long i=0; i<rankCommToInd.size(); ++i, ++MI) {
-    const int dest = MI->first;
-    const int ind  = MI->second;
+  map<int,int>::const_iterator mi = rankCommToInd.begin();
+  for(unsigned long i=0; i<rankCommToInd.size(); ++i, ++mi) {
+    const int dest = mi->first;
+    const int ind  = mi->second;
 
     SU2_MPI::Isend(sendBuf[ind].data(), sendBuf[ind].size(), MPI_UNSIGNED_LONG,
                    dest, dest+2, SU2_MPI::GetComm(), &sendReqs[i]);
@@ -1826,7 +1826,7 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     /* Allocate the memory for the receive buffer as well as for the
        return send buffer. Receive the message afterwards. */
@@ -1864,8 +1864,8 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
     SU2_MPI::Probe(MPI_ANY_SOURCE, rank+3, SU2_MPI::GetComm(), &status);
     int source = status.MPI_SOURCE;
 
-    MI = rankCommToInd.find(source);
-    const int ind = MI->second;
+    mi = rankCommToInd.find(source);
+    const int ind = mi->second;
 
     /* Allocate the memory for the receive buffer and receive the message using
        a blocking receive. */
@@ -1907,14 +1907,14 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
 
       /* Search for the entry in mapMatrixIndToColor and determine the
          color of this entry. */
-      map<unsigned long, int>::const_iterator MMI;
-      MMI = mapMatrixIndToColor.find(nonZeroEntriesJacobian[i][j]);
-      if(MMI == mapMatrixIndToColor.end()) {
+      map<unsigned long, int>::const_iterator mmi;
+      mmi = mapMatrixIndToColor.find(nonZeroEntriesJacobian[i][j]);
+      if(mmi == mapMatrixIndToColor.end()) {
         cout << "Matrix entry not found in mapMatrixIndToColor." << endl;
         cout << "This should not happen." << endl;
         exit(1);
       }
-      const int color = MMI->second;
+      const int color = mmi->second;
 
       /* Set the correct information in colorToIndEntriesJacobian. */
       colorToIndEntriesJacobian[i][color] = j;
@@ -1922,13 +1922,13 @@ void CFEM_DG_EulerSolver::MetaDataJacobianComputation(const CMeshFEM    *FEMGeom
   }
 }
 
-void CFEM_DG_EulerSolver::SetUpTaskList(CConfig *config) {
+void CFEMDGEulerSolver::SetUpTaskList(CConfig *config) {
   SU2_ZONE_SCOPED
 
   /* Check whether an ADER space-time step must be carried out.
      When only a spatial Jacobian is computed this is false per definition.  */
-  if( (config->GetKind_TimeIntScheme_Flow() == ADER_DG) &&
-     !(config->GetJacobian_Spatial_Discretization_Only()) ) {
+  if( (config->GetKindTimeIntSchemeFlow() == ADER_DG) &&
+     !(config->GetJacobianSpatialDiscretizationOnly()) ) {
 
     /*------------------------------------------------------------------------*/
     /* ADER time integration with local time stepping. There are 2^(M-1)      */
@@ -1941,22 +1941,22 @@ void CFEM_DG_EulerSolver::SetUpTaskList(CConfig *config) {
           for the time levels on this rank. Make a distinction between owned
           and halo elements. Also determine whether or not boundary conditions
           are present and whether or not these depend on halo data. ---*/
-    const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+    const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
     vector<bool> interpolOwnedElem(nTimeLevels, false);
     vector<bool> interpolHaloElem(nTimeLevels, false);
-    vector<bool> BCPresent(nTimeLevels, false);
-    vector<bool> BCDependOnHalos(nTimeLevels, false);
+    vector<bool> bcPresent(nTimeLevels, false);
+    vector<bool> bcDependOnHalos(nTimeLevels, false);
 
     for(unsigned short level=0; level<nTimeLevels; ++level) {
 
       /* First check the boundary conditions. */
-      for(unsigned short iMarker=0; iMarker<config->GetnMarker_All(); iMarker++) {
+      for(unsigned short iMarker=0; iMarker<config->GetnMarkerAll(); iMarker++) {
 
         const unsigned long surfElemBeg = boundaries[iMarker].nSurfElem[level];
         const unsigned long surfElemEnd = boundaries[iMarker].nSurfElem[level+1];
         if(surfElemEnd > surfElemBeg) {
-          BCPresent[level] = true;
-          if( boundaries[iMarker].haloInfoNeededForBC ) BCDependOnHalos[level] = true;
+          bcPresent[level] = true;
+          if( boundaries[iMarker].haloInfoNeededForBC ) bcDependOnHalos[level] = true;
         }
       }
 
@@ -1967,20 +1967,20 @@ void CFEM_DG_EulerSolver::SetUpTaskList(CConfig *config) {
        interpolOwnedElem[level] = true;
       if(nMatchingInternalFacesWithHaloElem[level+1] > nMatchingInternalFacesWithHaloElem[level])
         interpolOwnedElem[level] = true;
-      if( BCPresent[level] )
+      if( bcPresent[level] )
         interpolOwnedElem[level] = true;
 
       /* Determine whether or not the halo elements must be interpolated. */
       if(nMatchingInternalFacesWithHaloElem[level+1] > nMatchingInternalFacesWithHaloElem[level])
         interpolHaloElem[level] = true;
-      if( BCDependOnHalos[level] )
+      if( bcDependOnHalos[level] )
         interpolHaloElem[level] = true;
     }
 
     /* Determine the number of subtime steps and abbreviate the number of
        time integration points a bit easier.  */
     const unsigned int   nSubTimeSteps          = pow(2,nTimeLevels-1);
-    const unsigned short nTimeIntegrationPoints = config->GetnTimeIntegrationADER_DG();
+    const unsigned short nTimeIntegrationPoints = config->GetnTimeIntegrationADERDG();
 
     /* Define the two dimensional vector to store the latest index for a
        certain task for every time level. */
@@ -2286,7 +2286,7 @@ void CFEM_DG_EulerSolver::SetUpTaskList(CConfig *config) {
           }
 
           /* Check whether there are boundary conditions that involve halo elements. */
-          if( BCDependOnHalos[level] ) {
+          if( bcDependOnHalos[level] ) {
 
             /* Create the dependency list for this task. */
             prevInd[0] = indexInList[CTaskDefinition::SHOCK_CAPTURING_VISCOSITY_OWNED_ELEMENTS][level];
@@ -2559,17 +2559,17 @@ void CFEM_DG_EulerSolver::SetUpTaskList(CConfig *config) {
   }
 }
 
-void CFEM_DG_EulerSolver::Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
+void CFEMDGEulerSolver::PrepareMPICommunication(const CMeshFEM *femGeometry,
                                                     CConfig        *config) {
   SU2_ZONE_SCOPED
 
   /*--- Get the communication information from DG_Geometry. Note that for a
-        FEM DG discretization the communication entities of FEMGeometry contain
+        FEM DG discretization the communication entities of femGeometry contain
         the volume elements. ---*/
-  const vector<int>                    &ranksSend    = FEMGeometry->GetRanksSend();
-  const vector<int>                    &ranksRecv    = FEMGeometry->GetRanksRecv();
-  const vector<vector<unsigned long> > &elementsSend = FEMGeometry->GetEntitiesSend();
-  const vector<vector<unsigned long> > &elementsRecv = FEMGeometry->GetEntitiesRecv();
+  const vector<int>                    &ranksSend    = femGeometry->GetRanksSend();
+  const vector<int>                    &ranksRecv    = femGeometry->GetRanksRecv();
+  const vector<vector<unsigned long> > &elementsSend = femGeometry->GetEntitiesSend();
+  const vector<vector<unsigned long> > &elementsRecv = femGeometry->GetEntitiesRecv();
 
   /*--------------------------------------------------------------------------*/
   /*--- Step 1. Create the triple vector, which contains elements to be    ---*/
@@ -2579,7 +2579,7 @@ void CFEM_DG_EulerSolver::Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
   /*--------------------------------------------------------------------------*/
 
   /* Allocate the first two indices of the triple vectors. */
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
 
   vector<vector<vector<unsigned long> > > elemSendPerTimeLevel, elemRecvPerTimeLevel;
   elemSendPerTimeLevel.resize(nTimeLevels);
@@ -2647,8 +2647,8 @@ void CFEM_DG_EulerSolver::Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
   /* Determine the number of time DOFs that must be communicated.
      For non-ADER schemes this is simply set to 1. */
   unsigned short nTimeDOFs = 1;
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG)
-    nTimeDOFs = config->GetnTimeDOFsADER_DG();
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG)
+    nTimeDOFs = config->GetnTimeDOFsADERDG();
 
   /* Determine the number of items per DOF that must be communicated. */
   const unsigned short nItemsPerDOF = nTimeDOFs*nVar;
@@ -2746,9 +2746,9 @@ void CFEM_DG_EulerSolver::Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
   /*---         corrections for the halo elements.                         ---*/
   /*--------------------------------------------------------------------------*/
 
-  /* Get the data for the rotational periodic halos from FEMGeometry. */
-  const vector<unsigned short> &markersRotPer = FEMGeometry->GetRotPerMarkers();
-  const vector<vector<unsigned long> > &rotPerHalos = FEMGeometry->GetRotPerHalos();
+  /* Get the data for the rotational periodic halos from femGeometry. */
+  const vector<unsigned short> &markersRotPer = femGeometry->GetRotPerMarkers();
+  const vector<vector<unsigned long> > &rotPerHalos = femGeometry->GetRotPerHalos();
 
   /* Allocate the memory for the first and second index of
      halosRotationalPeriodicity. Also allocate the memory to store the
@@ -2766,7 +2766,7 @@ void CFEM_DG_EulerSolver::Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
 
    /* Get the rotation angles from config for this marker. */
    const unsigned short pInd = markersRotPer[i];
-   auto angles = config->GetPeriodicRotAngles(config->GetMarker_All_TagBound(pInd));
+   auto angles = config->GetPeriodicRotAngles(config->GetMarkerAllTagBound(pInd));
 
     /*--- Determine the rotation matrix from the donor to the halo elements.
           This is the transpose of the rotation matrix from the halo to the
@@ -2797,7 +2797,7 @@ void CFEM_DG_EulerSolver::Prepare_MPI_Communication(const CMeshFEM *FEMGeometry,
   }
 }
 
-void CFEM_DG_EulerSolver::Initiate_MPI_Communication(CConfig *config,
+void CFEMDGEulerSolver::InitiateMPICommunication(CConfig *config,
                                                      const unsigned short timeLevel) {
   SU2_ZONE_SCOPED
 #ifdef HAVE_MPI
@@ -2812,13 +2812,13 @@ void CFEM_DG_EulerSolver::Initiate_MPI_Communication(CConfig *config,
        working solution is communicated, there is only one time level. */
     unsigned short nTimeDOFs;
     su2double *commData;
-    if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) {
-      nTimeDOFs = config->GetnTimeDOFsADER_DG();
-      commData  = VecSolDOFsPredictorADER.data();
+    if(config->GetKindTimeIntSchemeFlow() == ADER_DG) {
+      nTimeDOFs = config->GetnTimeDOFsADERDG();
+      commData  = vecSolDOFsPredictorADER.data();
     }
     else {
       nTimeDOFs = 1;
-      commData  = VecWorkSolDOFs[0].data();
+      commData  = vecWorkSolDOFs[0].data();
     }
 
     /* Loop over the number of ranks to which this rank must send data. */
@@ -2864,7 +2864,7 @@ void CFEM_DG_EulerSolver::Initiate_MPI_Communication(CConfig *config,
 #endif
 }
 
-bool CFEM_DG_EulerSolver::Complete_MPI_Communication(CConfig *config,
+bool CFEMDGEulerSolver::CompleteMPICommunication(CConfig *config,
                                                      const unsigned short timeLevel,
                                                      const bool commMustBeCompleted) {
   SU2_ZONE_SCOPED
@@ -2876,13 +2876,13 @@ bool CFEM_DG_EulerSolver::Complete_MPI_Communication(CConfig *config,
      working solution is communicated, there is only one time level. */
   unsigned short nTimeDOFs;
   su2double *commData;
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) {
-    nTimeDOFs = config->GetnTimeDOFsADER_DG();
-    commData  = VecSolDOFsPredictorADER.data();
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG) {
+    nTimeDOFs = config->GetnTimeDOFsADERDG();
+    commData  = vecSolDOFsPredictorADER.data();
   }
   else {
     nTimeDOFs = 1;
-    commData  = VecWorkSolDOFs[0].data();
+    commData  = vecWorkSolDOFs[0].data();
   }
 
   /*-----------------------------------------------------------------------*/
@@ -3007,14 +3007,14 @@ bool CFEM_DG_EulerSolver::Complete_MPI_Communication(CConfig *config,
   return true;
 }
 
-void CFEM_DG_EulerSolver::Initiate_MPI_ReverseCommunication(CConfig *config,
+void CFEMDGEulerSolver::InitiateMPIReverseCommunication(CConfig *config,
                                                             const unsigned short timeLevel) {
   SU2_ZONE_SCOPED
 
   /* Set the pointer to the residual to be communicated. */
   su2double *resComm;
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) resComm = VecTotResDOFsADER.data();
-  else                                                resComm = VecResDOFs.data();
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG) resComm = vecTotResDOFsADER.data();
+  else                                                resComm = vecResDOFs.data();
 
   /*------------------------------------------------------------------------*/
   /*--- Correct the vector residuals in the rotational periodic halo's.  ---*/
@@ -3113,14 +3113,14 @@ void CFEM_DG_EulerSolver::Initiate_MPI_ReverseCommunication(CConfig *config,
 
 }
 
-bool CFEM_DG_EulerSolver::Complete_MPI_ReverseCommunication(CConfig *config,
+bool CFEMDGEulerSolver::CompleteMPIReverseCommunication(CConfig *config,
                                                             const unsigned short timeLevel,
                                                             const bool commMustBeCompleted) {
   SU2_ZONE_SCOPED
   /* Set the pointer to the residual to be communicated. */
   su2double *resComm;
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) resComm = VecTotResDOFsADER.data();
-  else                                                resComm = VecResDOFs.data();
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG) resComm = vecTotResDOFsADER.data();
+  else                                                resComm = vecResDOFs.data();
 
 #ifdef HAVE_MPI
 
@@ -3195,25 +3195,25 @@ bool CFEM_DG_EulerSolver::Complete_MPI_ReverseCommunication(CConfig *config,
 
   /* Initialize the halo residuals of the just completed communication pattern
      to zero if ADER-DG is used. */
-  if(config->GetKind_TimeIntScheme_Flow() == ADER_DG) {
+  if(config->GetKindTimeIntSchemeFlow() == ADER_DG) {
     const unsigned long iBeg      = nVar*volElem[nVolElemHaloPerTimeLevel[timeLevel]].offsetDOFsSolLocal;
     const unsigned long volIndEnd = nVolElemHaloPerTimeLevel[timeLevel+1]-1;
     const unsigned long iEnd      = nVar*(volElem[volIndEnd].offsetDOFsSolLocal
                                   +       volElem[volIndEnd].nDOFsSol);
 
     for(unsigned long i=iBeg; i<iEnd; ++i)
-      VecTotResDOFsADER[i] = 0.0;
+      vecTotResDOFsADER[i] = 0.0;
   }
 
   /* Return true to indicate that the communication has been completed. */
   return true;
 }
 
-void CFEM_DG_EulerSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solver_container, CConfig *config, unsigned long TimeIter) {
+void CFEMDGEulerSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solverContainer, CConfig *config, unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
   /*--- Check if a verification solution is to be computed. ---*/
-  if ((VerificationSolution)  && (TimeIter == 0)) {
+  if ((verificationSolution)  && (timeIter == 0)) {
 
     /* Loop over the owned elements. */
     for(unsigned long i=0; i<nVolElemOwned; ++i) {
@@ -3223,27 +3223,27 @@ void CFEM_DG_EulerSolver::SetInitialCondition(CGeometry **geometry, CSolver ***s
 
         /* Set the pointers to the coordinates and solution of this DOF. */
         const su2double *coor = volElem[i].coorSolDOFs.data() + j*nDim;
-        su2double *solDOF     = VecSolDOFs.data() + nVar*(volElem[i].offsetDOFsSolLocal + j);
+        su2double *solDOF     = vecSolDOFs.data() + nVar*(volElem[i].offsetDOFsSolLocal + j);
 
         /* Set the solution in this DOF to the initial condition provided by
            the verification solution class. This can be the exact solution,
            but this is not necessary. */
-        VerificationSolution->GetInitialCondition(coor, solDOF);
+        verificationSolution->GetInitialCondition(coor, solDOF);
       }
     }
   }
 }
 
-void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh, unsigned short iStep, unsigned short RunTime_EqSystem, bool Output) {
+void CFEMDGEulerSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh, unsigned short iStep, unsigned short runTimeEqSystem, bool output) {
   SU2_ZONE_SCOPED
 
-  unsigned long ErrorCounter = 0;
+  unsigned long errorCounter = 0;
 
   /*-----------------------------------------------------------------------------*/
   /*--- Check for non-physical points. Only needed for a compressible solver. ---*/
   /*-----------------------------------------------------------------------------*/
 
-  if(config->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE) {
+  if(config->GetKindRegime() == EnumRegime::COMPRESSIBLE) {
 
     /*--- Make a distinction between 2D and 3D for optimal performance. ---*/
     switch( nDim ) {
@@ -3253,20 +3253,20 @@ void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_co
               non-physical solutions. If found, the state is overwritten with
               the free-stream values. This usually does not work. ---*/
         for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
-          su2double *solDOF = VecSolDOFs.data() + nVar*i;
-          const su2double DensityInv   = 1.0/solDOF[0];
-          const su2double Mom2         = solDOF[1]*solDOF[1] + solDOF[2]*solDOF[2];
-          const su2double StaticEnergy = DensityInv*(solDOF[3] - 0.5*DensityInv*Mom2);
+          su2double *solDOF = vecSolDOFs.data() + nVar*i;
+          const su2double densityInv   = 1.0/solDOF[0];
+          const su2double mom2         = solDOF[1]*solDOF[1] + solDOF[2]*solDOF[2];
+          const su2double staticEnergy = densityInv*(solDOF[3] - 0.5*densityInv*mom2);
 
-          FluidModel->SetTDState_rhoe(solDOF[0], StaticEnergy);
-          const su2double Pressure    = FluidModel->GetPressure();
-          const su2double Temperature = FluidModel->GetTemperature();
+          fluidModel->SetTDStateRhoe(solDOF[0], staticEnergy);
+          const su2double pressure    = fluidModel->GetPressure();
+          const su2double temperature = fluidModel->GetTemperature();
 
-          if((Pressure < 0.0) || (solDOF[0] < 0.0) || (Temperature < 0.0)) {
-            ++ErrorCounter;
+          if((pressure < 0.0) || (solDOF[0] < 0.0) || (temperature < 0.0)) {
+            ++errorCounter;
 
-            solDOF[0] = ConsVarFreeStream[0]; solDOF[1] = ConsVarFreeStream[1];
-            solDOF[2] = ConsVarFreeStream[2]; solDOF[3] = ConsVarFreeStream[3];
+            solDOF[0] = consVarFreeStream[0]; solDOF[1] = consVarFreeStream[1];
+            solDOF[2] = consVarFreeStream[2]; solDOF[3] = consVarFreeStream[3];
           }
         }
 
@@ -3278,22 +3278,22 @@ void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_co
               non-physical solutions. If found, the state is overwritten with
               the free-stream values. This usually does not work. ---*/
         for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
-          su2double *solDOF = VecSolDOFs.data() + nVar*i;
-          const su2double DensityInv   = 1.0/solDOF[0];
-          const su2double Mom2         = solDOF[1]*solDOF[1] + solDOF[2]*solDOF[2]
+          su2double *solDOF = vecSolDOFs.data() + nVar*i;
+          const su2double densityInv   = 1.0/solDOF[0];
+          const su2double mom2         = solDOF[1]*solDOF[1] + solDOF[2]*solDOF[2]
                                        + solDOF[3]*solDOF[3];
-          const su2double StaticEnergy = DensityInv*(solDOF[4] - 0.5*DensityInv*Mom2);
+          const su2double staticEnergy = densityInv*(solDOF[4] - 0.5*densityInv*mom2);
 
-          FluidModel->SetTDState_rhoe(solDOF[0], StaticEnergy);
-          const su2double Pressure    = FluidModel->GetPressure();
-          const su2double Temperature = FluidModel->GetTemperature();
+          fluidModel->SetTDStateRhoe(solDOF[0], staticEnergy);
+          const su2double pressure    = fluidModel->GetPressure();
+          const su2double temperature = fluidModel->GetTemperature();
 
-          if((Pressure < 0.0) || (solDOF[0] < 0.0) || (Temperature < 0.0)) {
-            ++ErrorCounter;
+          if((pressure < 0.0) || (solDOF[0] < 0.0) || (temperature < 0.0)) {
+            ++errorCounter;
 
-            solDOF[0] = ConsVarFreeStream[0]; solDOF[1] = ConsVarFreeStream[1];
-            solDOF[2] = ConsVarFreeStream[2]; solDOF[3] = ConsVarFreeStream[3];
-            solDOF[4] = ConsVarFreeStream[4];
+            solDOF[0] = consVarFreeStream[0]; solDOF[1] = consVarFreeStream[1];
+            solDOF[2] = consVarFreeStream[2]; solDOF[3] = consVarFreeStream[3];
+            solDOF[4] = consVarFreeStream[4];
           }
         }
 
@@ -3302,12 +3302,12 @@ void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_co
     }
 
     /*--- Collect the number of non-physical points for this iteration. ---*/
-    if (config->GetComm_Level() == COMM_FULL) {
+    if (config->GetCommLevel() == COMM_FULL) {
 #ifdef HAVE_MPI
-      unsigned long MyErrorCounter = ErrorCounter;
-      SU2_MPI::Allreduce(&MyErrorCounter, &ErrorCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+      unsigned long myErrorCounter = errorCounter;
+      SU2_MPI::Allreduce(&myErrorCounter, &errorCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 #endif
-      if (iMesh == MESH_0) config->SetNonphysical_Points(ErrorCounter);
+      if (iMesh == MESH_0) config->SetNonphysicalPoints(errorCounter);
     }
   }
 
@@ -3315,11 +3315,11 @@ void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_co
   /*                       Check for grid motion.                                */
   /*-----------------------------------------------------------------------------*/
 
-  const bool harmonic_balance = config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE;
-  if(config->GetGrid_Movement() && !harmonic_balance) {
+  const bool harmonicBalance = config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE;
+  if(config->GetGridMovement() && !harmonicBalance) {
 
     /*--- Determine the type of grid motion. ---*/
-    switch( config->GetKind_GridMovement() ) {
+    switch( config->GetKindGridMovement() ) {
 
       case ROTATING_FRAME:
       case STEADY_TRANSLATION: {
@@ -3333,27 +3333,27 @@ void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_co
 
         /* Rigid body motion described. At the moment this is only
            possible for the Classical Runge Kutta scheme. */
-        if(config->GetKind_TimeIntScheme() != CLASSICAL_RK4_EXPLICIT)
+        if(config->GetKindTimeIntScheme() != CLASSICAL_RK4_EXPLICIT)
           SU2_MPI::Error("Rigid body motion only possible for CLASSICAL_RK4_EXPLICIT.",
                          CURRENT_FUNCTION);
 
         /* Determine whether or not it is needed to compute the motion data. */
-        const unsigned long TimeIter = config->GetTimeIter();
+        const unsigned long timeIter = config->GetTimeIter();
 
         bool computeMotion = false, firstTime = false;
-        if(TimeIter == 0 && iStep == 0) computeMotion = firstTime = true;
+        if(timeIter == 0 && iStep == 0) computeMotion = firstTime = true;
         if(iStep == 1 || iStep == 3)   computeMotion = true;
 
         if( computeMotion ) {
 
           /* Determine the number of time levels. For the classical Runge-Kutta
              scheme this should be 1. */
-          const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+          const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
 
           /* Determine the time for which the motion data must be determined. */
-          const su2double deltaT = config->GetDelta_UnstTimeND();
+          const su2double deltaT = config->GetDeltaUnstTimeND();
 
-          su2double tNew = TimeIter*deltaT;
+          su2double tNew = timeIter*deltaT;
           if( iStep ) tNew += 0.25*(iStep+1)*deltaT;
 
           /* Determine the time for which the currently stored position was
@@ -3514,15 +3514,15 @@ void CFEM_DG_EulerSolver::Preprocessing(CGeometry *geometry, CSolver **solver_co
   }
 }
 
-void CFEM_DG_EulerSolver::Postprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config,
+void CFEMDGEulerSolver::Postprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
                                       unsigned short iMesh) { }
 
-void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver **solver_container,
+void CFEMDGEulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver **solverContainer,
                                                  CNumerics **numerics, CConfig *config,
-                                                 unsigned short iMesh, unsigned short RunTime_EqSystem) {
+                                                 unsigned short iMesh, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
-  /* Write a message that the Jacobian is being computed. */
+  /* Write a message that the valJacobian is being computed. */
   if(rank == MASTER_NODE) {
     cout << endl;
     cout << "Computing the Jacobian via coloring." << endl;
@@ -3533,13 +3533,13 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
   const unsigned short nVar2 = nVar*nVar;
 
   /*--------------------------------------------------------------------------*/
-  /*--- Step 1: Computation of the actual Jacobian by looping over the     ---*/
+  /*--- Step 1: Computation of the actual valJacobian by looping over the     ---*/
   /*---         of colors and disturbing the appropriate DOFs for each     ---*/
   /*---         color. Note that for each color an additional loop over    ---*/
-  /*---         the number of variables is needed to create the Jacobian.  ---*/
+  /*---         the number of variables is needed to create the valJacobian.  ---*/
   /*--------------------------------------------------------------------------*/
 
-  /* Determine the number of non-zeros in the Jacobian matrix for the owned
+  /* Determine the number of non-zeros in the valJacobian matrix for the owned
      DOFs in cumulative storage format. */
   vector<unsigned long> nNonZeroEntries(nDOFsLocOwned+1);
 
@@ -3548,11 +3548,11 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
     nNonZeroEntries[i+1] = nNonZeroEntries[i] + nonZeroEntriesJacobian[i].size();
 
   /* Copy the solution into the working variables. */
-  Set_OldSolution();
+  SetOldSolution();
 
-  /* Allocate the memory for local part of the Jacobian. Note that passivedouble
-     must be used for the Jacobian matrix. */
-  vector<passivedouble> Jacobian(nVar2*nNonZeroEntries[nDOFsLocOwned]);
+  /* Allocate the memory for local part of the valJacobian. Note that passivedouble
+     must be used for the valJacobian matrix. */
+  vector<passivedouble> valJacobian(nVar2*nNonZeroEntries[nDOFsLocOwned]);
 
   /* Loop over the colors and write a message, if needed. */
   for(int color=0; color<nGlobalColors; ++color) {
@@ -3569,7 +3569,7 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
       for(unsigned long j=0; j<localDOFsPerColor[color].size(); ++j) {
         const unsigned long jj = localDOFsPerColor[color][j];
 
-        su2double *solDOF = VecWorkSolDOFs[0].data() + jj*nVar;
+        su2double *solDOF = vecWorkSolDOFs[0].data() + jj*nVar;
 
 #ifdef CODI_FORWARD_TYPE
         solDOF[var].setGradient(1.0);
@@ -3579,30 +3579,30 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
       }
 
       /* Carry out all the tasks to compute the residual. */
-      ProcessTaskList_DG(geometry, solver_container, numerics, config, iMesh);
+      ProcessTaskListDG(geometry, solverContainer, numerics, config, iMesh);
 
       /* Loop over all the locally owned DOFs. */
       for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
 
-        /* Check if a Jacobian entry is computed for this color. */
+        /* Check if a valJacobian entry is computed for this color. */
         if(colorToIndEntriesJacobian[i][color] >= 0) {
 
-          /* Set the pointer to entry in Jacobian where the derivative data
+          /* Set the pointer to entry in valJacobian where the derivative data
              must be stored. */
           const int ind = colorToIndEntriesJacobian[i][color];
-          passivedouble *Jac = Jacobian.data() + nVar2*(nNonZeroEntries[i] + ind);
+          passivedouble *jac = valJacobian.data() + nVar2*(nNonZeroEntries[i] + ind);
 
 #ifdef CODI_FORWARD_TYPE
           /* Set the pointer to the residual of the current DOF. */
-          const su2double *resDOF = VecResDOFs.data() + i*nVar;
+          const su2double *resDOF = vecResDOFs.data() + i*nVar;
 #endif
 
           /* Store the matrix entries. */
           for(unsigned short j=0; j<nVar; ++j) {
 #ifdef CODI_FORWARD_TYPE
-            Jac[var+j*nVar] = resDOF[j].getGradient();
+            jac[var+j*nVar] = resDOF[j].getGradient();
 #else
-            Jac[var+j*nVar] = 0.0;   /* This is to avoid a compiler warning. */
+            jac[var+j*nVar] = 0.0;   /* This is to avoid a compiler warning. */
 #endif
           }
         }
@@ -3612,7 +3612,7 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
       for(unsigned long j=0; j<localDOFsPerColor[color].size(); ++j) {
         const unsigned long jj = localDOFsPerColor[color][j];
 
-        su2double *solDOF = VecWorkSolDOFs[0].data() + jj*nVar;
+        su2double *solDOF = vecWorkSolDOFs[0].data() + jj*nVar;
 
 #ifdef CODI_FORWARD_TYPE
         solDOF[var].setGradient(0.0);
@@ -3625,11 +3625,11 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
   }
 
   /*--------------------------------------------------------------------------*/
-  /*--- Step 2: The writing of the Jacobian in Block Compressed Row        ---*/
+  /*--- Step 2: The writing of the valJacobian in Block Compressed Row        ---*/
   /*---         Storage to file.                                           ---*/
   /*--------------------------------------------------------------------------*/
 
-  /* Write a message that the Jacobian is written to file. */
+  /* Write a message that the valJacobian is written to file. */
   if(rank == MASTER_NODE) {
     cout << endl;
     cout << "Writing the Jacobian Block Compressed Row Storage." << flush;
@@ -3637,7 +3637,7 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
 
 #ifdef HAVE_MPI
   /* Parallel mode. The parallel IO functionality is used to Write
-     the Jacobian matrix. */
+     the valJacobian matrix. */
   cout << "CFEM_DG_EulerSolver::ComputeSpatialJacobian: Not implemented yet" << endl;
   exit(1);
 
@@ -3664,7 +3664,7 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
            sizeof(unsigned long), fJac);
 
   /* Write the actual matrix elements. */
-  fwrite(Jacobian.data(), Jacobian.size(), sizeof(passivedouble), fJac);
+  fwrite(valJacobian.data(), valJacobian.size(), sizeof(passivedouble), fJac);
 
   /* Write the number of elements. */
   fwrite(&nVolElemOwned, 1, sizeof(unsigned long), fJac);
@@ -3686,50 +3686,50 @@ void CFEM_DG_EulerSolver::ComputeSpatialJacobian(CGeometry *geometry,  CSolver *
   }
 }
 
-void CFEM_DG_EulerSolver::Set_OldSolution() {
+void CFEMDGEulerSolver::SetOldSolution() {
   SU2_ZONE_SCOPED
 
-  for(unsigned long i=0; i<VecSolDOFs.size(); ++i)
-    VecWorkSolDOFs[0][i] = VecSolDOFs[i];
+  for(unsigned long i=0; i<vecSolDOFs.size(); ++i)
+    vecWorkSolDOFs[0][i] = vecSolDOFs[i];
 }
 
-void CFEM_DG_EulerSolver::Set_NewSolution() {
+void CFEMDGEulerSolver::SetNewSolution() {
   SU2_ZONE_SCOPED
 
-  for(unsigned long i=0; i<VecSolDOFs.size(); ++i)
-    VecSolDOFsNew[i] = VecSolDOFs[i];
+  for(unsigned long i=0; i<vecSolDOFs.size(); ++i)
+    vecSolDOFsNew[i] = vecSolDOFs[i];
 }
 
-void CFEM_DG_EulerSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                                    unsigned short iMesh, unsigned long Iteration) {
+void CFEMDGEulerSolver::SetTimeStep(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                                    unsigned short iMesh, unsigned long iteration) {
   SU2_ZONE_SCOPED
 
   /* Check whether or not a time stepping scheme is used. */
-  const bool time_stepping = config->GetTime_Marching() == TIME_MARCHING::TIME_STEPPING;
+  const bool timeStepping = config->GetTimeMarching() == TimeMarching::TIME_STEPPING;
 
   /* Initialize the minimum and maximum time step. */
-  Min_Delta_Time = 1.e25; Max_Delta_Time = 0.0;
+  minDeltaTime = 1.e25; maxDeltaTime = 0.0;
 
-  /* Easier storage of the CFL number. Note that if we are using explicit
-     time stepping, the regular CFL condition has been overwritten with the
-     unsteady CFL condition in the config post-processing (if non-zero). */
-  const su2double CFL = config->GetCFL(iMesh);
+  /* Easier storage of the cfl number. Note that if we are using explicit
+     time stepping, the regular cfl condition has been overwritten with the
+     unsteady cfl condition in the config post-processing (if non-zero). */
+  const su2double cfl = config->GetCFL(iMesh);
 
-  /*--- Explicit time stepping with imposed time step. If the unsteady CFL is
+  /*--- Explicit time stepping with imposed time step. If the unsteady cfl is
         set to zero (default), it uses the defined unsteady time step,
-        otherwise it computes the time step based on the provided unsteady CFL.
-        Note that the regular CFL option in the config is always ignored with
+        otherwise it computes the time step based on the provided unsteady cfl.
+        Note that the regular cfl option in the config is always ignored with
         time stepping. ---*/
-  if (time_stepping && (config->GetUnst_CFL() == 0.0)) {
+  if (timeStepping && (config->GetUnstCFL() == 0.0)) {
 
     /*--- Loop over the owned volume elements and set the fixed dt. ---*/
     for(unsigned long i=0; i<nVolElemOwned; ++i)
-      VecDeltaTime[i] = config->GetDelta_UnstTimeND();
+      vecDeltaTime[i] = config->GetDeltaUnstTimeND();
 
   } else {
 
     /*--- Check for a compressible solver. ---*/
-    if(config->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE) {
+    if(config->GetKindRegime() == EnumRegime::COMPRESSIBLE) {
 
       /*--- Loop over the owned volume elements. ---*/
       for(unsigned long l=0; l<nVolElemOwned; ++l) {
@@ -3743,25 +3743,25 @@ void CFEM_DG_EulerSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_con
             /*--- 2D simulation. Loop over the DOFs of this element
                   and determine the maximum wave speed. ---*/
             for(unsigned short i=0; i<volElem[l].nDOFsSol; ++i) {
-              const su2double *solDOF  = VecSolDOFs.data()
+              const su2double *solDOF  = vecSolDOFs.data()
                                        + nVar*(volElem[l].offsetDOFsSolLocal + i);
               const su2double *gridVel = volElem[l].gridVelocitiesSolDOFs.data()
                                        + i*nDim;
 
               /* Compute the velocities and the internal energy per unit mass. */
-              const su2double DensityInv   = 1.0/solDOF[0];
-              const su2double u            = DensityInv*solDOF[1];
-              const su2double v            = DensityInv*solDOF[2];
-              const su2double StaticEnergy = DensityInv*solDOF[3] - 0.5*(u*u + v*v);
+              const su2double densityInv   = 1.0/solDOF[0];
+              const su2double u            = densityInv*solDOF[1];
+              const su2double v            = densityInv*solDOF[2];
+              const su2double staticEnergy = densityInv*solDOF[3] - 0.5*(u*u + v*v);
 
               /*--- Compute the maximum value of the wave speed. This is a rather
                     conservative estimate. ---*/
-              FluidModel->SetTDState_rhoe(solDOF[0], StaticEnergy);
-              const su2double SoundSpeed2 = FluidModel->GetSoundSpeed2();
-              const su2double SoundSpeed  = sqrt(fabs(SoundSpeed2));
+              fluidModel->SetTDStateRhoe(solDOF[0], staticEnergy);
+              const su2double soundSpeed2 = fluidModel->GetSoundSpeed2();
+              const su2double soundSpeed  = sqrt(fabs(soundSpeed2));
 
-              const su2double radx     = fabs(u-gridVel[0]) + SoundSpeed;
-              const su2double rady     = fabs(v-gridVel[1]) + SoundSpeed;
+              const su2double radx     = fabs(u-gridVel[0]) + soundSpeed;
+              const su2double rady     = fabs(v-gridVel[1]) + soundSpeed;
               const su2double charVel2 = radx*radx + rady*rady;
 
               charVel2Max = max(charVel2Max, charVel2);
@@ -3774,27 +3774,27 @@ void CFEM_DG_EulerSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_con
             /*--- 3D simulation. Loop over the DOFs of this element
                   and determine the maximum wave speed. ---*/
             for(unsigned short i=0; i<volElem[l].nDOFsSol; ++i) {
-              const su2double *solDOF = VecSolDOFs.data()
+              const su2double *solDOF = vecSolDOFs.data()
                                       + nVar*(volElem[l].offsetDOFsSolLocal + i);
               const su2double *gridVel = volElem[l].gridVelocitiesSolDOFs.data()
                                        + i*nDim;
 
               /* Compute the velocities and the internal energy per unit mass. */
-              const su2double DensityInv   = 1.0/solDOF[0];
-              const su2double u            = DensityInv*solDOF[1];
-              const su2double v            = DensityInv*solDOF[2];
-              const su2double w            = DensityInv*solDOF[3];
-              const su2double StaticEnergy = DensityInv*solDOF[4] - 0.5*(u*u + v*v + w*w);
+              const su2double densityInv   = 1.0/solDOF[0];
+              const su2double u            = densityInv*solDOF[1];
+              const su2double v            = densityInv*solDOF[2];
+              const su2double w            = densityInv*solDOF[3];
+              const su2double staticEnergy = densityInv*solDOF[4] - 0.5*(u*u + v*v + w*w);
 
               /*--- Compute the maximum value of the wave speed. This is a rather
                     conservative estimate. ---*/
-              FluidModel->SetTDState_rhoe(solDOF[0], StaticEnergy);
-              const su2double SoundSpeed2 = FluidModel->GetSoundSpeed2();
-              const su2double SoundSpeed  = sqrt(fabs(SoundSpeed2));
+              fluidModel->SetTDStateRhoe(solDOF[0], staticEnergy);
+              const su2double soundSpeed2 = fluidModel->GetSoundSpeed2();
+              const su2double soundSpeed  = sqrt(fabs(soundSpeed2));
 
-              const su2double radx     = fabs(u-gridVel[0]) + SoundSpeed;
-              const su2double rady     = fabs(v-gridVel[1]) + SoundSpeed;
-              const su2double radz     = fabs(w-gridVel[2]) + SoundSpeed;
+              const su2double radx     = fabs(u-gridVel[0]) + soundSpeed;
+              const su2double rady     = fabs(v-gridVel[1]) + soundSpeed;
+              const su2double radz     = fabs(w-gridVel[2]) + soundSpeed;
               const su2double charVel2 = radx*radx + rady*rady + radz*radz;
 
               charVel2Max = max(charVel2Max, charVel2);
@@ -3816,11 +3816,11 @@ void CFEM_DG_EulerSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_con
         const su2double lenScaleInv = nPoly/volElem[l].lenScale;
         const su2double dtInv       = lenScaleInv*sqrt(charVel2Max);
 
-        VecDeltaTime[l] = CFL/dtInv;
+        vecDeltaTime[l] = cfl/dtInv;
 
-        const su2double dtEff = volElem[l].factTimeLevel*VecDeltaTime[l];
-        Min_Delta_Time = min(Min_Delta_Time, dtEff);
-        Max_Delta_Time = max(Max_Delta_Time, dtEff);
+        const su2double dtEff = volElem[l].factTimeLevel*vecDeltaTime[l];
+        minDeltaTime = min(minDeltaTime, dtEff);
+        maxDeltaTime = max(maxDeltaTime, dtEff);
       }
     }
     else {
@@ -3832,33 +3832,33 @@ void CFEM_DG_EulerSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_con
 
     /*--- Compute the max and the min dt (in parallel). Note that we only
           do this for steady calculations if the high verbosity is set, but we
-          always perform the reduction for unsteady calculations where the CFL
+          always perform the reduction for unsteady calculations where the cfl
           limit is used to set the global time step. ---*/
-    if ((config->GetComm_Level() == COMM_FULL) || time_stepping) {
+    if ((config->GetCommLevel() == COMM_FULL) || timeStepping) {
 #ifdef HAVE_MPI
-      su2double rbuf_time = Min_Delta_Time;
-      SU2_MPI::Allreduce(&rbuf_time, &Min_Delta_Time, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+      su2double rbufTime = minDeltaTime;
+      SU2_MPI::Allreduce(&rbufTime, &minDeltaTime, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
 
-      rbuf_time = Max_Delta_Time;
-      SU2_MPI::Allreduce(&rbuf_time, &Max_Delta_Time, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+      rbufTime = maxDeltaTime;
+      SU2_MPI::Allreduce(&rbufTime, &maxDeltaTime, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 #endif
     }
 
-    /*--- For explicit time stepping with an unsteady CFL imposed, use the
+    /*--- For explicit time stepping with an unsteady cfl imposed, use the
           minimum delta time of the entire mesh. As Min_Delta_Time is scaled to
           the time step of the largest time level, a correction must be used
           for the time level when time accurate local time stepping is used. ---*/
-    if (time_stepping) {
+    if (timeStepping) {
       for(unsigned long l=0; l<nVolElemOwned; ++l)
-        VecDeltaTime[l] = Min_Delta_Time/volElem[l].factTimeLevel;
+        vecDeltaTime[l] = minDeltaTime/volElem[l].factTimeLevel;
 
-      config->SetDelta_UnstTimeND(Min_Delta_Time);
+      config->SetDeltaUnstTimeND(minDeltaTime);
     }
   }
 }
 
-void CFEM_DG_EulerSolver::CheckTimeSynchronization(CConfig         *config,
-                                                   const su2double TimeSync,
+void CFEMDGEulerSolver::CheckTimeSynchronization(CConfig         *config,
+                                                   const su2double timeSync,
                                                    su2double       &timeEvolved,
                                                    bool            &syncTimeReached) {
   SU2_ZONE_SCOPED
@@ -3866,15 +3866,15 @@ void CFEM_DG_EulerSolver::CheckTimeSynchronization(CConfig         *config,
   /* Check if this is the first time this check is carried out
      and determine the new time evolved. */
   const bool firstTime = timeEvolved == 0.0;
-  timeEvolved         += Min_Delta_Time;
+  timeEvolved         += minDeltaTime;
 
   /*--- Check for a (too) small a value for the synchronization time and
         print a warning if this happens. ---*/
-  if(firstTime && timeEvolved >= 1.5*TimeSync) {
+  if(firstTime && timeEvolved >= 1.5*timeSync) {
 
     if(rank == MASTER_NODE) {
       cout << endl << "              WARNING" << endl;
-      cout << "The specified synchronization time is " << timeEvolved/TimeSync
+      cout << "The specified synchronization time is " << timeEvolved/timeSync
            << " times smaller than the time step for stability" << endl;
       cout << "This is inefficient!!!!!" << endl << endl;
     }
@@ -3885,22 +3885,22 @@ void CFEM_DG_EulerSolver::CheckTimeSynchronization(CConfig         *config,
         to the time step is carried out. The factor for the time accurate local
         time stepping must be taken into account. If the synchronization time
         has not been reached yet, syncTimeReached is set to false. ---*/
-  if(timeEvolved >= TimeSync) {
+  if(timeEvolved >= timeSync) {
     syncTimeReached = true;
-    const su2double newDeltaTime = Min_Delta_Time + (TimeSync - timeEvolved);
+    const su2double newDeltaTime = minDeltaTime + (timeSync - timeEvolved);
 
     for(unsigned long i=0; i<nVolElemOwned; ++i)
-      VecDeltaTime[i] = newDeltaTime/volElem[i].factTimeLevel;
+      vecDeltaTime[i] = newDeltaTime/volElem[i].factTimeLevel;
   }
   else syncTimeReached = false;
 }
 
-void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **solver_container,
+void CFEMDGEulerSolver::ProcessTaskListDG(CGeometry *geometry,  CSolver **solverContainer,
                                              CNumerics **numerics, CConfig *config,
                                              unsigned short iMesh) {
   SU2_ZONE_SCOPED
   /* Easier storage of the number of time levels.. */
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
 
   /* Define and initialize the bool vector, that indicates whether or
      not the tasks from the list have been completed. */
@@ -3947,7 +3947,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
                                            + nVolElemInternalPerTimeLevel[level];
               const unsigned long  elemEnd = nVolElemOwnedPerTimeLevel[level+1];
 
-              ADER_DG_PredictorStep(config, elemBeg, elemEnd, workArray);
+              ADERDGPredictorStep(config, elemBeg, elemEnd, workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -3960,7 +3960,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
               const unsigned long  elemBeg = nVolElemOwnedPerTimeLevel[level];
               const unsigned long  elemEnd = nVolElemOwnedPerTimeLevel[level]
                                            + nVolElemInternalPerTimeLevel[level];
-              ADER_DG_PredictorStep(config, elemBeg, elemEnd, workArray);
+              ADERDGPredictorStep(config, elemBeg, elemEnd, workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -3968,7 +3968,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
             case CTaskDefinition::INITIATE_MPI_COMMUNICATION: {
 
               /* Start the MPI communication of the solution in the halo elements. */
-              Initiate_MPI_Communication(config, tasksList[i].timeLevel);
+              InitiateMPICommunication(config, tasksList[i].timeLevel);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -3981,7 +3981,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
                  the list is carried out. If j==1, this means that the next
                  tasks are waiting for this communication to be completed and
                  hence MPI_Waitall is used. */
-              if( Complete_MPI_Communication(config, tasksList[i].timeLevel,
+              if( CompleteMPICommunication(config, tasksList[i].timeLevel,
                                              j==1) )
                 taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -3991,7 +3991,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /* Start the communication of the residuals, for which the
                  reverse communication must be used. */
-              Initiate_MPI_ReverseCommunication(config, tasksList[i].timeLevel);
+              InitiateMPIReverseCommunication(config, tasksList[i].timeLevel);
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4004,7 +4004,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
                  the list is carried out. If j==1, this means that the next
                  tasks are waiting for this communication to be completed and
                  hence MPI_Waitall is used. */
-              if( Complete_MPI_ReverseCommunication(config, tasksList[i].timeLevel,
+              if( CompleteMPIReverseCommunication(config, tasksList[i].timeLevel,
                                                     j==1) )
                 taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4022,12 +4022,12 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
                 adjElem  = ownedElemAdjLowTimeLevel[level+1].data();
               }
 
-              ADER_DG_TimeInterpolatePredictorSol(config, tasksList[i].intPointADER,
+              ADERDGTimeInterpolatePredictorSol(config, tasksList[i].intPointADER,
                                                   nVolElemOwnedPerTimeLevel[level],
                                                   nVolElemOwnedPerTimeLevel[level+1],
                                                   nAdjElem, adjElem,
                                                   tasksList[i].secondPartTimeIntADER,
-                                                  VecWorkSolDOFs[level].data());
+                                                  vecWorkSolDOFs[level].data());
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4044,12 +4044,12 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
                 adjElem  = haloElemAdjLowTimeLevel[level+1].data();
               }
 
-              ADER_DG_TimeInterpolatePredictorSol(config, tasksList[i].intPointADER,
+              ADERDGTimeInterpolatePredictorSol(config, tasksList[i].intPointADER,
                                                   nVolElemHaloPerTimeLevel[level],
                                                   nVolElemHaloPerTimeLevel[level+1],
                                                   nAdjElem, adjElem,
                                                   tasksList[i].secondPartTimeIntADER,
-                                                  VecWorkSolDOFs[level].data());
+                                                  vecWorkSolDOFs[level].data());
               taskCarriedOut = taskCompleted[i] = true;
               break;
             }
@@ -4058,7 +4058,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Compute the artificial viscosity for shock capturing in DG. ---*/
               const unsigned short level = tasksList[i].timeLevel;
-              Shock_Capturing_DG(config, nVolElemOwnedPerTimeLevel[level],
+              ShockCapturingDG(config, nVolElemOwnedPerTimeLevel[level],
                                  nVolElemOwnedPerTimeLevel[level+1], workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4068,7 +4068,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Compute the artificial viscosity for shock capturing in DG. ---*/
               const unsigned short level = tasksList[i].timeLevel;
-              Shock_Capturing_DG(config, nVolElemHaloPerTimeLevel[level],
+              ShockCapturingDG(config, nVolElemHaloPerTimeLevel[level],
                                  nVolElemHaloPerTimeLevel[level+1], workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4078,7 +4078,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Compute the volume portion of the residual. ---*/
               const unsigned short level = tasksList[i].timeLevel;
-              Volume_Residual(config, nVolElemOwnedPerTimeLevel[level],
+              VolumeResidual(config, nVolElemOwnedPerTimeLevel[level],
                               nVolElemOwnedPerTimeLevel[level+1], workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4112,7 +4112,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Apply the boundary conditions that only depend on data
                     of owned elements. ---*/
-              Boundary_Conditions(tasksList[i].timeLevel, config, numerics, false,
+              BoundaryConditions(tasksList[i].timeLevel, config, numerics, false,
                                   workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4122,7 +4122,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Apply the boundary conditions that also depend on data
                     of halo elements. ---*/
-              Boundary_Conditions(tasksList[i].timeLevel, config, numerics, true,
+              BoundaryConditions(tasksList[i].timeLevel, config, numerics, true,
                                   workArray);
               taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4168,7 +4168,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Multiply the residual by the (lumped) mass matrix, to obtain the final value. ---*/
               const unsigned short level = tasksList[i].timeLevel;
-              const bool useADER = config->GetKind_TimeIntScheme() == ADER_DG;
+              const bool useADER = config->GetKindTimeIntScheme() == ADER_DG;
               MultiplyResidualByInverseMassMatrix(config, useADER,
                                                   nVolElemOwnedPerTimeLevel[level],
                                                   nVolElemOwnedPerTimeLevel[level+1],
@@ -4181,7 +4181,7 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
 
               /*--- Perform the update step for ADER-DG. ---*/
               const unsigned short level = tasksList[i].timeLevel;
-              ADER_DG_Iteration(nVolElemOwnedPerTimeLevel[level],
+              ADERDGIteration(nVolElemOwnedPerTimeLevel[level],
                                 nVolElemOwnedPerTimeLevel[level+1]);
               taskCarriedOut = taskCompleted[i] = true;
               break;
@@ -4209,97 +4209,97 @@ void CFEM_DG_EulerSolver::ProcessTaskList_DG(CGeometry *geometry,  CSolver **sol
   }
 }
 
-void CFEM_DG_EulerSolver::ADER_SpaceTimeIntegration(CGeometry *geometry,  CSolver **solver_container,
+void CFEMDGEulerSolver::ADERSpaceTimeIntegration(CGeometry *geometry,  CSolver **solverContainer,
                                                     CNumerics **numerics, CConfig *config,
-                                                    unsigned short iMesh, unsigned short RunTime_EqSystem) {
+                                                    unsigned short iMesh, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
   /* Preprocessing. */
-  Preprocessing(geometry, solver_container, config, iMesh, 0, RunTime_EqSystem, false);
+  Preprocessing(geometry, solverContainer, config, iMesh, 0, runTimeEqSystem, false);
   TolerancesADERPredictorStep();
 
   /* Process the tasks list to carry out one ADER space time integration step. */
-  ProcessTaskList_DG(geometry, solver_container, numerics, config, iMesh);
+  ProcessTaskListDG(geometry, solverContainer, numerics, config, iMesh);
 
   /* Postprocessing. */
-  Postprocessing(geometry, solver_container, config, iMesh);
+  Postprocessing(geometry, solverContainer, config, iMesh);
 }
 
-void CFEM_DG_EulerSolver::TolerancesADERPredictorStep() {
+void CFEMDGEulerSolver::TolerancesADERPredictorStep() {
   SU2_ZONE_SCOPED
 
   /* Determine the maximum values of the conservative variables of the
      locally stored DOFs. Make a distinction between 2D and 3D for
      performance reasons. */
-  su2double URef[] = {0.0, 0.0, 0.0, 0.0, 0.0};
+  su2double uRef[] = {0.0, 0.0, 0.0, 0.0, 0.0};
 
   switch( nDim ) {
     case 2: {
       for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
-        const su2double *solDOF = VecSolDOFs.data() + i*nVar;
-        URef[0] = max(URef[0], fabs(solDOF[0]));
-        URef[1] = max(URef[1], fabs(solDOF[1]));
-        URef[2] = max(URef[2], fabs(solDOF[2]));
-        URef[3] = max(URef[3], fabs(solDOF[3]));
+        const su2double *solDOF = vecSolDOFs.data() + i*nVar;
+        uRef[0] = max(uRef[0], fabs(solDOF[0]));
+        uRef[1] = max(uRef[1], fabs(solDOF[1]));
+        uRef[2] = max(uRef[2], fabs(solDOF[2]));
+        uRef[3] = max(uRef[3], fabs(solDOF[3]));
       }
       break;
     }
 
     case 3: {
       for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
-        const su2double *solDOF = VecSolDOFs.data() + i*nVar;
-        URef[0] = max(URef[0], fabs(solDOF[0]));
-        URef[1] = max(URef[1], fabs(solDOF[1]));
-        URef[2] = max(URef[2], fabs(solDOF[2]));
-        URef[3] = max(URef[3], fabs(solDOF[3]));
-        URef[4] = max(URef[3], fabs(solDOF[4]));
+        const su2double *solDOF = vecSolDOFs.data() + i*nVar;
+        uRef[0] = max(uRef[0], fabs(solDOF[0]));
+        uRef[1] = max(uRef[1], fabs(solDOF[1]));
+        uRef[2] = max(uRef[2], fabs(solDOF[2]));
+        uRef[3] = max(uRef[3], fabs(solDOF[3]));
+        uRef[4] = max(uRef[3], fabs(solDOF[4]));
       }
       break;
     }
   }
 
   /* Determine the maximum values on all ranks. */
-  TolSolADER.resize(nVar);
+  tolSolADER.resize(nVar);
 
 #ifdef HAVE_MPI
-  SU2_MPI::Allreduce(URef, TolSolADER.data(), nVar, MPI_DOUBLE, MPI_MAX,
+  SU2_MPI::Allreduce(uRef, tolSolADER.data(), nVar, MPI_DOUBLE, MPI_MAX,
                      SU2_MPI::GetComm());
 #else
-  for(unsigned short i=0; i<nVar; ++i) TolSolADER[i] = URef[i];
+  for(unsigned short i=0; i<nVar; ++i) tolSolADER[i] = uRef[i];
 #endif
 
   /* Determine the maximum scale of the momentum variables and adapt the
      corresponding values of TolSolADER accordingly. */
-  su2double momRef = TolSolADER[1];
-  for(unsigned short i=2; i<=nDim; ++i) momRef = max(momRef, TolSolADER[i]);
-  for(unsigned short i=1; i<=nDim; ++i) TolSolADER[i] = momRef;
+  su2double momRef = tolSolADER[1];
+  for(unsigned short i=2; i<=nDim; ++i) momRef = max(momRef, tolSolADER[i]);
+  for(unsigned short i=1; i<=nDim; ++i) tolSolADER[i] = momRef;
 
   /* Currently the maximum values of the conserved variables are stored.
      Multiply by the relative tolerance to obtain the true tolerance values. */
-  for(unsigned short i=0; i<nVar; ++i) TolSolADER[i] *= 1.e-6;
+  for(unsigned short i=0; i<nVar; ++i) tolSolADER[i] *= 1.e-6;
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
+void CFEMDGEulerSolver::ADERDGPredictorStep(CConfig             *config,
                                                 const unsigned long elemBeg,
                                                 const unsigned long elemEnd,
                                                 su2double           *workArray) {
   SU2_ZONE_SCOPED
 
   /* Get the data of the ADER time integration scheme. */
-  const unsigned short nTimeDOFs              = config->GetnTimeDOFsADER_DG();
-  const unsigned short nTimeIntegrationPoints = config->GetnTimeIntegrationADER_DG();
-  const su2double     *timeIntegrationWeights = config->GetWeightsIntegrationADER_DG();
-  const bool          useAliasedPredictor     = config->GetKind_ADER_Predictor() == ADER_ALIASED_PREDICTOR;
+  const unsigned short nTimeDOFs              = config->GetnTimeDOFsADERDG();
+  const unsigned short nTimeIntegrationPoints = config->GetnTimeIntegrationADERDG();
+  const su2double     *timeIntegrationWeights = config->GetWeightsIntegrationADERDG();
+  const bool          useAliasedPredictor     = config->GetKindADERPredictor() == ADER_ALIASED_PREDICTOR;
 
    /* Determine the number of solution entities that are treated simultaneously
       in the matrix products to obtain good gemm performance. A solution entity
       can be a time integration point (to compute the fluxes) or a time DOF
       in the actual iteration process. */
-  const unsigned short NPad       = config->GetSizeMatMulPadding();
-  const unsigned short nTimeSimul = NPad/nVar;
+  const unsigned short nPad       = config->GetSizeMatMulPadding();
+  const unsigned short nTimeSimul = nPad/nVar;
 
   /* Determine the minimum padded size in the matrix multiplications, which
      corresponds to 64 byte alignment. */
-  const unsigned short NPadMin = 64/sizeof(passivedouble);
+  const unsigned short nPadMin = 64/sizeof(passivedouble);
 
   /* Determine the number of time integration points that are treated
      simultaneously for better gemm performance as well as the number of
@@ -4309,8 +4309,8 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
   if(nTimeSimulLastInts == 0) nTimeSimulLastInts = nTimeSimul;
   else                        ++nTimeIntLoop;
 
-  unsigned short NPadLastInts = nTimeSimulLastInts*nVar;
-  if( NPadLastInts%NPadMin ) NPadLastInts += NPadMin - (NPadLastInts%NPadMin);
+  unsigned short nPadLastInts = nTimeSimulLastInts*nVar;
+  if( nPadLastInts%nPadMin ) nPadLastInts += nPadMin - (nPadLastInts%nPadMin);
 
   /* Idem for the time DOFs. */
   unsigned short nTimeSimulLastDOFs = nTimeDOFs%nTimeSimul;
@@ -4318,14 +4318,14 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
   if(nTimeSimulLastDOFs == 0) nTimeSimulLastDOFs = nTimeSimul;
   else                        ++nTimeDOFLoop;
 
-  unsigned short NPadLastDOFs = nTimeSimulLastDOFs*nVar;
-  if( NPadLastDOFs%NPadMin ) NPadLastDOFs += NPadMin - (NPadLastDOFs%NPadMin);
+  unsigned short nPadLastDOFs = nTimeSimulLastDOFs*nVar;
+  if( nPadLastDOFs%nPadMin ) nPadLastDOFs += nPadMin - (nPadLastDOFs%nPadMin);
 
   /* Determine the total padded size to store the residual for all the
      spatial and time DOFs. The residual is stored in such a way that a
      memcpy is avoided when the multiplication with iteration matrix, i.e.
      mass matrix, is carried out. */
-  const unsigned short NPadResTot = (nTimeDOFLoop-1)*NPad + NPadLastDOFs;
+  const unsigned short nPadResTot = (nTimeDOFLoop-1)*nPad + nPadLastDOFs;
 
   /*--------------------------------------------------------------------------*/
   /*--- Loop over the given elemen range to compute the predictor solution.---*/
@@ -4345,14 +4345,14 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
 
     /* Set the pointers for the working variables. */
     su2double *resInt  = workArray;
-    su2double *solPred = resInt  + NPad*nDOFs;
+    su2double *solPred = resInt  + nPad*nDOFs;
     su2double *dSol    = solPred + nVarNDOFs*nTimeDOFs;
     su2double *resTot  = dSol    + nVarNDOFs*nTimeDOFs;
-    su2double *solInt  = resTot  + NPadResTot*nDOFs;
-    su2double *work    = solInt  + NPad*nDOFs;
+    su2double *solInt  = resTot  + nPadResTot*nDOFs;
+    su2double *work    = solInt  + nPad*nDOFs;
 
     /* Initialize the predictor solution to the current solution. */
-    const su2double *solCur = VecSolDOFs.data() + nVar*volElem[l].offsetDOFsSolLocal;
+    const su2double *solCur = vecSolDOFs.data() + nVar*volElem[l].offsetDOFsSolLocal;
 
     for(unsigned short j=0; j<nTimeDOFs; ++j) {
       su2double *solPredTimeInd = solPred + j*nVarNDOFs;
@@ -4368,7 +4368,7 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
     for(;;) {
 
       /* Initialize the total residual to zero. */
-      for(unsigned short i=0; i<(NPadResTot*nDOFs); ++i) resTot[i] = 0.0;
+      for(unsigned short i=0; i<(nPadResTot*nDOFs); ++i) resTot[i] = 0.0;
 
       /* Loop, such that all time integration points are treated. Note that
          inside this loop, several time integration points are treated
@@ -4381,7 +4381,7 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
         const unsigned short intEnd   = (timeIntLoop == (nTimeIntLoop-1)) ?
                                         intStart + nTimeSimulLastInts : intStart + nTimeSimul;
 
-        const unsigned short NPadInt = (timeIntLoop == (nTimeIntLoop-1)) ? NPadLastInts : NPad;
+        const unsigned short nPadInt = (timeIntLoop == (nTimeIntLoop-1)) ? nPadLastInts : nPad;
 
         /*--------------------------------------------------------------------*/
         /*--- Interpolate the predictor solution to the time integration   ---*/
@@ -4394,12 +4394,12 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
         /*--------------------------------------------------------------------*/
 
         /* Initialize the interpolated solution to zero. */
-        for(unsigned short i=0; i<(NPadInt*nDOFs); ++i) solInt[i] = 0.0;
+        for(unsigned short i=0; i<(nPadInt*nDOFs); ++i) solInt[i] = 0.0;
 
         for(unsigned short intPoint=intStart; intPoint<intEnd; ++intPoint) {
 
           /* Store the interpolation data for this time integration point. */
-          const su2double *DOFToThisTimeInt = timeInterpolDOFToIntegrationADER_DG
+          const su2double *dofToThisTimeInt = timeInterpolDOFToIntegrationADERDG
                                             + intPoint*nTimeDOFs;
 
           /* Set the pointer to the address of the 1st variable of the 1st DOF
@@ -4413,17 +4413,17 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
             case 2: {
               for(unsigned short j=0; j<nTimeDOFs; ++j) {
 
-                if(DOFToThisTimeInt[j] != 0.0) {
+                if(dofToThisTimeInt[j] != 0.0) {
                   const unsigned int indPredTime = j*nVarNDOFs;
 
                   for(unsigned short i=0; i<nDOFs; ++i) {
-                    const unsigned int indSol  = i*NPadInt;
+                    const unsigned int indSol  = i*nPadInt;
                     const unsigned int indPred = indPredTime + i*nVar;
 
-                    solThisInt[indSol]   += DOFToThisTimeInt[j]*solPred[indPred];
-                    solThisInt[indSol+1] += DOFToThisTimeInt[j]*solPred[indPred+1];
-                    solThisInt[indSol+2] += DOFToThisTimeInt[j]*solPred[indPred+2];
-                    solThisInt[indSol+3] += DOFToThisTimeInt[j]*solPred[indPred+3];
+                    solThisInt[indSol]   += dofToThisTimeInt[j]*solPred[indPred];
+                    solThisInt[indSol+1] += dofToThisTimeInt[j]*solPred[indPred+1];
+                    solThisInt[indSol+2] += dofToThisTimeInt[j]*solPred[indPred+2];
+                    solThisInt[indSol+3] += dofToThisTimeInt[j]*solPred[indPred+3];
                   }
                 }
               }
@@ -4434,18 +4434,18 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
             case 3: {
               for(unsigned short j=0; j<nTimeDOFs; ++j) {
 
-                if(DOFToThisTimeInt[j] != 0.0) {
+                if(dofToThisTimeInt[j] != 0.0) {
                   const unsigned int indPredTime = j*nVarNDOFs;
 
                   for(unsigned short i=0; i<nDOFs; ++i) {
-                    const unsigned int indSol  = i*NPadInt;
+                    const unsigned int indSol  = i*nPadInt;
                     const unsigned int indPred = indPredTime + i*nVar;
 
-                    solThisInt[indSol]   += DOFToThisTimeInt[j]*solPred[indPred];
-                    solThisInt[indSol+1] += DOFToThisTimeInt[j]*solPred[indPred+1];
-                    solThisInt[indSol+2] += DOFToThisTimeInt[j]*solPred[indPred+2];
-                    solThisInt[indSol+3] += DOFToThisTimeInt[j]*solPred[indPred+3];
-                    solThisInt[indSol+4] += DOFToThisTimeInt[j]*solPred[indPred+4];
+                    solThisInt[indSol]   += dofToThisTimeInt[j]*solPred[indPred];
+                    solThisInt[indSol+1] += dofToThisTimeInt[j]*solPred[indPred+1];
+                    solThisInt[indSol+2] += dofToThisTimeInt[j]*solPred[indPred+2];
+                    solThisInt[indSol+3] += dofToThisTimeInt[j]*solPred[indPred+3];
+                    solThisInt[indSol+4] += dofToThisTimeInt[j]*solPred[indPred+4];
                   }
                 }
               }
@@ -4467,21 +4467,21 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
         switch( nDim ) {
           case 2: {
             if( useAliasedPredictor )
-              ADER_DG_AliasedPredictorResidual_2D(config, &volElem[l], solInt,
-                                                  nIntSimul, NPadInt, resInt, work);
+              ADERDGAliasedPredictorResidual2D(config, &volElem[l], solInt,
+                                                  nIntSimul, nPadInt, resInt, work);
             else
-              ADER_DG_NonAliasedPredictorResidual_2D(config, &volElem[l], solInt,
-                                                     nIntSimul, NPadInt, resInt, work);
+              ADERDGNonAliasedPredictorResidual2D(config, &volElem[l], solInt,
+                                                     nIntSimul, nPadInt, resInt, work);
             break;
           }
 
           case 3: {
             if( useAliasedPredictor )
-              ADER_DG_AliasedPredictorResidual_3D(config, &volElem[l], solInt,
-                                                  nIntSimul, NPadInt, resInt, work);
+              ADERDGAliasedPredictorResidual3D(config, &volElem[l], solInt,
+                                                  nIntSimul, nPadInt, resInt, work);
             else
-              ADER_DG_NonAliasedPredictorResidual_3D(config, &volElem[l], solInt,
-                                                     nIntSimul, NPadInt, resInt, work);
+              ADERDGNonAliasedPredictorResidual3D(config, &volElem[l], solInt,
+                                                     nIntSimul, nPadInt, resInt, work);
             break;
           }
         }
@@ -4500,15 +4500,15 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
         for(unsigned short timeDOFLoop=0; timeDOFLoop<nTimeDOFLoop; ++timeDOFLoop) {
 
           /* Set the pointer where the residual for this chunk of time DOFs starts. */
-          su2double *res = resTot + timeDOFLoop*NPad*nDOFs;
+          su2double *res = resTot + timeDOFLoop*nPad*nDOFs;
 
           /* Determine the starting and ending time DOF, as well as
              the value of the padding to be applied. */
-          const unsigned short DOFStart = timeDOFLoop*nTimeSimul;
-          const unsigned short DOFEnd   = (timeDOFLoop == (nTimeDOFLoop-1)) ?
-                                          DOFStart + nTimeSimulLastDOFs : DOFStart + nTimeSimul;
+          const unsigned short dofStart = timeDOFLoop*nTimeSimul;
+          const unsigned short dofEnd   = (timeDOFLoop == (nTimeDOFLoop-1)) ?
+                                          dofStart + nTimeSimulLastDOFs : dofStart + nTimeSimul;
 
-          const unsigned short NPadDOF = (timeDOFLoop == (nTimeDOFLoop-1)) ? NPadLastDOFs : NPad;
+          const unsigned short nPadDOF = (timeDOFLoop == (nTimeDOFLoop-1)) ? nPadLastDOFs : nPad;
 
           /* Loop over the time integration points that are treated simultaneously. */
           for(unsigned short intPoint=intStart; intPoint<intEnd; ++intPoint) {
@@ -4519,7 +4519,7 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
             const su2double *resThisInt = resInt + nVar*(intPoint - intStart);
 
             /* Store the interpolation data for this time integration point. */
-            const su2double *DOFToThisTimeInt = timeInterpolDOFToIntegrationADER_DG
+            const su2double *dofToThisTimeInt = timeInterpolDOFToIntegrationADERDG
                                               + intPoint*nTimeDOFs;
 
             /* Update the actual interpolation. Make a distinction between
@@ -4530,23 +4530,23 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
                 /* Loop over the time DOFs for this time integration point and check
                    if this time integration point contributes to the residual of
                    this time DOF. */
-                for(unsigned short iTimeDOF=DOFStart; iTimeDOF<DOFEnd; ++iTimeDOF) {
-                  if(DOFToThisTimeInt[iTimeDOF] != 0.0) {
+                for(unsigned short iTimeDOF=dofStart; iTimeDOF<dofEnd; ++iTimeDOF) {
+                  if(dofToThisTimeInt[iTimeDOF] != 0.0) {
 
                     /* Determine the index where the 1st residual of the 1st spatial
                        DOF starts for this time DOF. Also determine the multiplication
                        factor for this time DOF. The factor 0.5 is present, because
                        the length of the interval in parameter space, [-1..1], is 2. */
-                    const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-DOFStart);
+                    const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-dofStart);
                     const su2double w = 0.5*timeIntegrationWeights[intPoint]
-                                      * VecDeltaTime[l]*DOFToThisTimeInt[iTimeDOF];
+                                      * vecDeltaTime[l]*dofToThisTimeInt[iTimeDOF];
 
                     /* Loop over the number of spatial DOFs to update their residuals. Note
                        the minus sign, see the comment in the larger comment section above. */
                     for(unsigned short i=0; i<nDOFs; ++i) {
 
-                      const unsigned int indResThisInt = i*NPadInt;
-                      const unsigned int indResDOF     = indResThisTimeDOF + i*NPadDOF;
+                      const unsigned int indResThisInt = i*nPadInt;
+                      const unsigned int indResDOF     = indResThisTimeDOF + i*nPadDOF;
 
                       res[indResDOF]   -= w*resThisInt[indResThisInt];
                       res[indResDOF+1] -= w*resThisInt[indResThisInt+1];
@@ -4564,23 +4564,23 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
                 /* Loop over the time DOFs for this time integration point and check
                    if this time integration point contributes to the residual of
                    this time DOF. */
-                for(unsigned short iTimeDOF=DOFStart; iTimeDOF<DOFEnd; ++iTimeDOF) {
-                  if(DOFToThisTimeInt[iTimeDOF] != 0.0) {
+                for(unsigned short iTimeDOF=dofStart; iTimeDOF<dofEnd; ++iTimeDOF) {
+                  if(dofToThisTimeInt[iTimeDOF] != 0.0) {
 
                     /* Determine the index where the 1st residual of the 1st spatial
                        DOF starts for this time DOF. Also determine the multiplication
                        factor for this time DOF. The factor 0.5 is present, because
                        the length of the interval in parameter space, [-1..1], is 2. */
-                    const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-DOFStart);
+                    const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-dofStart);
                     const su2double w = 0.5*timeIntegrationWeights[intPoint]
-                                      * VecDeltaTime[l]*DOFToThisTimeInt[iTimeDOF];
+                                      * vecDeltaTime[l]*dofToThisTimeInt[iTimeDOF];
 
                     /* Loop over the number of spatial DOFs to update their residuals. Note
                        the minus sign, see the comment in the larger comment section above. */
                     for(unsigned short i=0; i<nDOFs; ++i) {
 
-                      const unsigned int indResThisInt = i*NPadInt;
-                      const unsigned int indResDOF     = indResThisTimeDOF + i*NPadDOF;
+                      const unsigned int indResThisInt = i*nPadInt;
+                      const unsigned int indResDOF     = indResThisTimeDOF + i*nPadDOF;
 
                       res[indResDOF]   -= w*resThisInt[indResThisInt];
                       res[indResDOF+1] -= w*resThisInt[indResThisInt+1];
@@ -4617,19 +4617,19 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
       for(unsigned short timeDOFLoop=0; timeDOFLoop<nTimeDOFLoop; ++timeDOFLoop) {
 
         /* Set the pointer where the residual for this chunk of time DOFs starts. */
-        su2double *res = resTot + timeDOFLoop*NPad*nDOFs;
+        su2double *res = resTot + timeDOFLoop*nPad*nDOFs;
 
         /* Determine the starting and ending time DOF, as well as
            the value of the padding to be applied. */
-        const unsigned short DOFStart = timeDOFLoop*nTimeSimul;
-        const unsigned short DOFEnd   = (timeDOFLoop == (nTimeDOFLoop-1)) ?
-                                        DOFStart + nTimeSimulLastDOFs : DOFStart + nTimeSimul;
+        const unsigned short dofStart = timeDOFLoop*nTimeSimul;
+        const unsigned short dofEnd   = (timeDOFLoop == (nTimeDOFLoop-1)) ?
+                                        dofStart + nTimeSimulLastDOFs : dofStart + nTimeSimul;
 
-        const unsigned short NPadDOF = (timeDOFLoop == (nTimeDOFLoop-1)) ? NPadLastDOFs : NPad;
+        const unsigned short nPadDOF = (timeDOFLoop == (nTimeDOFLoop-1)) ? nPadLastDOFs : nPad;
 
         /* Carry out the multiplication with the inverse of the mass matrix.
            The result is stored in resInt as temporary storage. */
-        blasFunctions->gemm(nDOFs, NPadDOF, nDOFs, volElem[l].invMassMatrix.data(),
+        blasFunctions->Gemm(nDOFs, nPadDOF, nDOFs, volElem[l].invMassMatrix.data(),
                             res, resInt, config);
 
         /* Make a distinction between 2D and 3D for performance reasons. */
@@ -4637,10 +4637,10 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
           case 2: {
 
             /* Loop over the time DOFs for this chunk of time DOFs. */
-            for(unsigned short iTimeDOF=DOFStart; iTimeDOF<DOFEnd; ++iTimeDOF) {
+            for(unsigned short iTimeDOF=dofStart; iTimeDOF<dofEnd; ++iTimeDOF) {
 
               /* Index of the 1st entry of the 1st spatial DOF starts for this time DOF. */
-              const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-DOFStart);
+              const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-dofStart);
 
               /* Loop over all the time DOFs to compute the contribution of
                  iTimeDOF to the update. */
@@ -4649,13 +4649,13 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
                 /* Easier storage of the ADER coefficient of timeDOF jTimeDOF
                    to the residual of iTimeDOF and determine the starting
                    index for the update for timeDOF jTimeDOF. */
-                const su2double coefADER = timeCoefADER_DG[jTimeDOF*nTimeDOFs+iTimeDOF];
+                const su2double coefADER = timeCoefADERDG[jTimeDOF*nTimeDOFs+iTimeDOF];
                 const unsigned int indDSolTimeInd = jTimeDOF*nVarNDOFs;
 
                 /* Loop over the spatial DOFs for timeDOF jTimeDOF and update dSol. */
                 for(unsigned short i=0; i<nDOFs; ++i) {
 
-                  const unsigned int indResInt = indResThisTimeDOF + i*NPadDOF;
+                  const unsigned int indResInt = indResThisTimeDOF + i*nPadDOF;
                   const unsigned int indDSol   = indDSolTimeInd    + i*nVar;
 
                   dSol[indDSol]   += coefADER*resInt[indResInt];
@@ -4672,10 +4672,10 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
           case 3: {
 
             /* Loop over the time DOFs for this chunk of time DOFs. */
-            for(unsigned short iTimeDOF=DOFStart; iTimeDOF<DOFEnd; ++iTimeDOF) {
+            for(unsigned short iTimeDOF=dofStart; iTimeDOF<dofEnd; ++iTimeDOF) {
 
               /* Index of the 1st entry of the 1st spatial DOF starts for this time DOF. */
-              const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-DOFStart);
+              const unsigned int indResThisTimeDOF = nVar*(iTimeDOF-dofStart);
 
               /* Loop over all the time DOFs to compute the contribution of
                  iTimeDOF to the update. */
@@ -4684,13 +4684,13 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
                 /* Easier storage of the ADER coefficient of timeDOF jTimeDOF
                    to the residual of iTimeDOF and determine the starting
                    index for the update for timeDOF jTimeDOF. */
-                const su2double coefADER = timeCoefADER_DG[jTimeDOF*nTimeDOFs+iTimeDOF];
+                const su2double coefADER = timeCoefADERDG[jTimeDOF*nTimeDOFs+iTimeDOF];
                 const unsigned int indDSolTimeInd = jTimeDOF*nVarNDOFs;
 
                 /* Loop over the spatial DOFs for timeDOF jTimeDOF and update dSol. */
                 for(unsigned short i=0; i<nDOFs; ++i) {
 
-                  const unsigned int indResInt = indResThisTimeDOF + i*NPadDOF;
+                  const unsigned int indResInt = indResThisTimeDOF + i*nPadDOF;
                   const unsigned int indDSol   = indDSolTimeInd    + i*nVar;
 
                   dSol[indDSol]   += coefADER*resInt[indResInt];
@@ -4734,16 +4734,16 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
 
               su2double solOld;
               solOld  = ssol[0]; ssol[0] = ssolCur[0] + ddSol[0];
-              solOld -= ssol[0]; if(fabs(solOld) > TolSolADER[0]) converged = false;
+              solOld -= ssol[0]; if(fabs(solOld) > tolSolADER[0]) converged = false;
 
               solOld  = ssol[1]; ssol[1] = ssolCur[1] + ddSol[1];
-              solOld -= ssol[1]; if(fabs(solOld) > TolSolADER[1]) converged = false;
+              solOld -= ssol[1]; if(fabs(solOld) > tolSolADER[1]) converged = false;
 
               solOld  = ssol[2]; ssol[2] = ssolCur[2] + ddSol[2];
-              solOld -= ssol[2]; if(fabs(solOld) > TolSolADER[2]) converged = false;
+              solOld -= ssol[2]; if(fabs(solOld) > tolSolADER[2]) converged = false;
 
               solOld  = ssol[3]; ssol[3] = ssolCur[3] + ddSol[3];
-              solOld -= ssol[3]; if(fabs(solOld) > TolSolADER[3]) converged = false;
+              solOld -= ssol[3]; if(fabs(solOld) > tolSolADER[3]) converged = false;
             }
           }
 
@@ -4766,19 +4766,19 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
 
               su2double solOld;
               solOld  = ssol[0]; ssol[0] = ssolCur[0] + ddSol[0];
-              solOld -= ssol[0]; if(fabs(solOld) > TolSolADER[0]) converged = false;
+              solOld -= ssol[0]; if(fabs(solOld) > tolSolADER[0]) converged = false;
 
               solOld  = ssol[1]; ssol[1] = ssolCur[1] + ddSol[1];
-              solOld -= ssol[1]; if(fabs(solOld) > TolSolADER[1]) converged = false;
+              solOld -= ssol[1]; if(fabs(solOld) > tolSolADER[1]) converged = false;
 
               solOld  = ssol[2]; ssol[2] = ssolCur[2] + ddSol[2];
-              solOld -= ssol[2]; if(fabs(solOld) > TolSolADER[2]) converged = false;
+              solOld -= ssol[2]; if(fabs(solOld) > tolSolADER[2]) converged = false;
 
               solOld  = ssol[3]; ssol[3] = ssolCur[3] + ddSol[3];
-              solOld -= ssol[3]; if(fabs(solOld) > TolSolADER[3]) converged = false;
+              solOld -= ssol[3]; if(fabs(solOld) > tolSolADER[3]) converged = false;
 
               solOld  = ssol[4]; ssol[4] = ssolCur[4] + ddSol[4];
-              solOld -= ssol[4]; if(fabs(solOld) > TolSolADER[4]) converged = false;
+              solOld -= ssol[4]; if(fabs(solOld) > tolSolADER[4]) converged = false;
             }
           }
 
@@ -4793,7 +4793,7 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
     /* Store the predictor solution in the correct location of
        VecSolDOFsPredictorADER. */
     for(unsigned short j=0; j<nTimeDOFs; ++j) {
-      su2double *solADERPred = VecSolDOFsPredictorADER.data()
+      su2double *solADERPred = vecSolDOFsPredictorADER.data()
                              + nVar*(j*nDOFsLocTot + volElem[l].offsetDOFsSolLocal);
       su2double *solPredTime = solPred + j*nVarNDOFs;
 
@@ -4803,11 +4803,11 @@ void CFEM_DG_EulerSolver::ADER_DG_PredictorStep(CConfig             *config,
   }
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig              *config,
+void CFEMDGEulerSolver::ADERDGAliasedPredictorResidual2D(CConfig              *config,
                                                               CVolumeElementFEM    *elem,
                                                               const su2double      *sol,
                                                               const unsigned short nSimul,
-                                                              const unsigned short NPad,
+                                                              const unsigned short nPad,
                                                               su2double            *res,
                                                               su2double            *work) {
   SU2_ZONE_SCOPED
@@ -4826,14 +4826,14 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
      points. Note that the same array can be used for the first and last array,
      because divFlux is only needed after the fluxes in the DOFs. */
   su2double *fluxXDOF     = work;
-  su2double *fluxYDOF     = fluxXDOF + NPad*nDOFs;
-  su2double *gradFluxXInt = fluxYDOF + NPad*nDOFs;
-  su2double *gradFluxYInt = gradFluxXInt + nDim*NPad*nInt;
+  su2double *fluxYDOF     = fluxXDOF + nPad*nDOFs;
+  su2double *gradFluxXInt = fluxYDOF + nPad*nDOFs;
+  su2double *gradFluxYInt = gradFluxXInt + nDim*nPad*nInt;
   su2double *divFlux      = work;
 
   /* Determine the offset between the r-derivatives and s-derivatives of
      the fluxes. */
-  const unsigned short offDeriv = NPad*nInt;
+  const unsigned short offDeriv = nPad*nInt;
 
   /* Store the number of metric points per integration point for readability. */
   const unsigned short nMetricPerPoint = 5;  /* nDim*nDim + 1. */
@@ -4850,7 +4850,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
 
       /* Set the pointers to the locations where the solution and the Cartesian
          fluxes are stored for this DOF. */
-      const unsigned short offDOF = i*NPad + simul*nVar;
+      const unsigned short offDOF = i*nPad + simul*nVar;
       const su2double *solDOF     = sol      + offDOF;
       su2double *fluxX            = fluxXDOF + offDOF;
       su2double *fluxY            = fluxYDOF + offDOF;
@@ -4862,27 +4862,27 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
       const su2double *gridVel = elem->gridVelocitiesSolDOFs.data() + 2*i; /* nDim*i. */
 
       /* Compute the velocities and pressure in this DOF. */
-      const su2double DensityInv   = 1.0/solDOF[0];
-      const su2double u            = DensityInv*solDOF[1];
-      const su2double v            = DensityInv*solDOF[2];
-      const su2double StaticEnergy = DensityInv*solDOF[3] - 0.5*(u*u + v*v);
+      const su2double densityInv   = 1.0/solDOF[0];
+      const su2double u            = densityInv*solDOF[1];
+      const su2double v            = densityInv*solDOF[2];
+      const su2double staticEnergy = densityInv*solDOF[3] - 0.5*(u*u + v*v);
 
-      FluidModel->SetTDState_rhoe(solDOF[0], StaticEnergy);
-      const su2double Pressure = FluidModel->GetPressure();
+      fluidModel->SetTDStateRhoe(solDOF[0], staticEnergy);
+      const su2double pressure = fluidModel->GetPressure();
 
       /* The Cartesian fluxes in the x-direction. */
       const su2double uRel = u - gridVel[0];
       fluxX[0] = solDOF[0]*uRel;
-      fluxX[1] = solDOF[1]*uRel + Pressure;
+      fluxX[1] = solDOF[1]*uRel + pressure;
       fluxX[2] = solDOF[2]*uRel;
-      fluxX[3] = solDOF[3]*uRel + Pressure*u;
+      fluxX[3] = solDOF[3]*uRel + pressure*u;
 
       /* The Cartesian fluxes in the y-direction. */
       const su2double vRel = v - gridVel[1];
       fluxY[0] = solDOF[0]*vRel;
       fluxY[1] = solDOF[1]*vRel;
-      fluxY[2] = solDOF[2]*vRel + Pressure;
-      fluxY[3] = solDOF[3]*vRel + Pressure*v;
+      fluxY[2] = solDOF[2]*vRel + pressure;
+      fluxY[3] = solDOF[3]*vRel + pressure*v;
     }
   }
 
@@ -4891,8 +4891,8 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
   /*--- parametric coordinates in the integration points.                  ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nInt*nDim, NPad, nDOFs, matDerBasisInt, fluxXDOF, gradFluxXInt, config);
-  blasFunctions->gemm(nInt*nDim, NPad, nDOFs, matDerBasisInt, fluxYDOF, gradFluxYInt, config);
+  blasFunctions->Gemm(nInt*nDim, nPad, nDOFs, matDerBasisInt, fluxXDOF, gradFluxXInt, config);
+  blasFunctions->Gemm(nInt*nDim, nPad, nDOFs, matDerBasisInt, fluxYDOF, gradFluxYInt, config);
 
   /*--------------------------------------------------------------------------*/
   /*--- Compute the divergence of the fluxes in the integration points,    ---*/
@@ -4906,7 +4906,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
     for(unsigned short i=0; i<nInt; ++i) {
 
       /* Set the pointers for this integration point. */
-      const unsigned short offInt  = i*NPad + simul*nVar;
+      const unsigned short offInt  = i*nPad + simul*nVar;
       const su2double *gradFluxXDr = gradFluxXInt + offInt;
       const su2double *gradFluxXDs = gradFluxXDr  + offDeriv;
       const su2double *gradFluxYDr = gradFluxYInt + offInt;
@@ -4945,16 +4945,16 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
   /*--- force is present.                                                  ---*/
   /*--------------------------------------------------------------------------*/
 
-  if( config->GetBody_Force() ) {
+  if( config->GetBodyForce() ) {
 
     /* Easier storage of the body force. */
-    const su2double *body_force_vector = config->GetBody_Force_Vector();
+    const su2double *bodyForceVector = config->GetBodyForceVector();
 
     /* Compute the solution in the integration points of the element.
        Use gradFluxYInt to store this solution. */
     su2double *solInt = gradFluxYInt;
 
-    blasFunctions->gemm(nInt, NPad, nDOFs, matBasisInt, sol, solInt, config);
+    blasFunctions->Gemm(nInt, nPad, nDOFs, matBasisInt, sol, solInt, config);
 
     /*--- Loop over the number of entities that are treated simultaneously. */
     for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -4963,7 +4963,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
       for(unsigned short i=0; i<nInt; ++i) {
 
         /* Set the pointers for this integration point. */
-        const unsigned short offInt  = i*NPad + simul*nVar;
+        const unsigned short offInt  = i*nPad + simul*nVar;
         const su2double *solThisInt = solInt  + offInt;
         su2double       *divFluxInt = divFlux + offInt;
 
@@ -4985,9 +4985,9 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
            velocity must be taken and not the relative. */
         const su2double weightJac = weights[i]*metricTerms[0];
 
-        divFluxInt[1] -= weightJac*body_force_vector[0];
-        divFluxInt[2] -= weightJac*body_force_vector[1];
-        divFluxInt[3] -= weightJac*(u*body_force_vector[0] + v*body_force_vector[1]);
+        divFluxInt[1] -= weightJac*bodyForceVector[0];
+        divFluxInt[2] -= weightJac*bodyForceVector[1];
+        divFluxInt[3] -= weightJac*(u*bodyForceVector[0] + v*bodyForceVector[1]);
       }
     }
   }
@@ -4997,8 +4997,8 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
   /*--- of the fluxes, if a manufactured solution is used.                 ---*/
   /*--------------------------------------------------------------------------*/
 
-  if( VerificationSolution ) {
-    if( VerificationSolution->IsManufacturedSolution() ) {
+  if( verificationSolution ) {
+    if( verificationSolution->IsManufacturedSolution() ) {
 
       /*--- Loop over the number of entities that are treated simultaneously. */
       for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -5007,7 +5007,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
         for(unsigned short i=0; i<nInt; ++i) {
 
           /* Set the pointers for this integration point. */
-          const unsigned short offInt  = i*NPad + simul*nVar;
+          const unsigned short offInt  = i*nPad + simul*nVar;
           su2double       *divFluxInt = divFlux + offInt;
 
           /* Set the pointer to the coordinates in this integration point.
@@ -5027,7 +5027,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
              THIS IS A TEMPORARY IMPLEMENTATION. FOR AN ACTUAL TIME ACCURATE
              SIMULATION THE CORRECT TIME MUST BE GIVEN TO THIS FUNCTION. */
           su2double sourceMan[4];
-          VerificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
+          verificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
 
           /* Add the source terms to the flux divergence. Note that the source
              terms are multiplied with minus the integration weight in order
@@ -5046,14 +5046,14 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_2D(CConfig           
   /*--- basisFunctionsIntTrans and divFlux.                                ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nDOFs, NPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
+  blasFunctions->Gemm(nDOFs, nPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig              *config,
+void CFEMDGEulerSolver::ADERDGAliasedPredictorResidual3D(CConfig              *config,
                                                               CVolumeElementFEM    *elem,
                                                               const su2double      *sol,
                                                               const unsigned short nSimul,
-                                                              const unsigned short NPad,
+                                                              const unsigned short nPad,
                                                               su2double            *res,
                                                               su2double            *work) {
   SU2_ZONE_SCOPED
@@ -5072,16 +5072,16 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
      points. Note that the same array can be used for the first and last array,
      because divFlux is only needed after the fluxes in the DOFs. */
   su2double *fluxXDOF     = work;
-  su2double *fluxYDOF     = fluxXDOF + NPad*nDOFs;
-  su2double *fluxZDOF     = fluxYDOF + NPad*nDOFs;
-  su2double *gradFluxXInt = fluxZDOF + NPad*nDOFs;
-  su2double *gradFluxYInt = gradFluxXInt + nDim*NPad*nInt;
-  su2double *gradFluxZInt = gradFluxYInt + nDim*NPad*nInt;
+  su2double *fluxYDOF     = fluxXDOF + nPad*nDOFs;
+  su2double *fluxZDOF     = fluxYDOF + nPad*nDOFs;
+  su2double *gradFluxXInt = fluxZDOF + nPad*nDOFs;
+  su2double *gradFluxYInt = gradFluxXInt + nDim*nPad*nInt;
+  su2double *gradFluxZInt = gradFluxYInt + nDim*nPad*nInt;
   su2double *divFlux      = work;
 
   /* Determine the offset between the r-derivatives and s-derivatives, which is
      also the offset between s- and t-derivatives, of the fluxes. */
-  const unsigned short offDeriv = NPad*nInt;
+  const unsigned short offDeriv = nPad*nInt;
 
   /* Store the number of metric points per integration point for readability. */
   const unsigned short nMetricPerPoint = 10;  /* nDim*nDim + 1. */
@@ -5098,7 +5098,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
 
       /* Set the pointers to the locations where the solution and the Cartesian
          fluxes are stored for this DOF. */
-      const unsigned short offDOF = i*NPad + simul*nVar;
+      const unsigned short offDOF = i*nPad + simul*nVar;
       const su2double *solDOF     = sol      + offDOF;
       su2double *fluxX            = fluxXDOF + offDOF;
       su2double *fluxY            = fluxYDOF + offDOF;
@@ -5111,38 +5111,38 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
       const su2double *gridVel = elem->gridVelocitiesSolDOFs.data() + 3*i; /* nDim*i. */
 
       /* Compute the velocities and pressure in this DOF. */
-      const su2double DensityInv   = 1.0/solDOF[0];
-      const su2double u            = DensityInv*solDOF[1];
-      const su2double v            = DensityInv*solDOF[2];
-      const su2double w            = DensityInv*solDOF[3];
-      const su2double StaticEnergy = DensityInv*solDOF[4] - 0.5*(u*u + v*v + w*w);
+      const su2double densityInv   = 1.0/solDOF[0];
+      const su2double u            = densityInv*solDOF[1];
+      const su2double v            = densityInv*solDOF[2];
+      const su2double w            = densityInv*solDOF[3];
+      const su2double staticEnergy = densityInv*solDOF[4] - 0.5*(u*u + v*v + w*w);
 
-      FluidModel->SetTDState_rhoe(solDOF[0], StaticEnergy);
-      const su2double Pressure = FluidModel->GetPressure();
+      fluidModel->SetTDStateRhoe(solDOF[0], staticEnergy);
+      const su2double pressure = fluidModel->GetPressure();
 
       /* The Cartesian fluxes in the x-direction. */
       const su2double uRel = u - gridVel[0];
       fluxX[0] = solDOF[0]*uRel;
-      fluxX[1] = solDOF[1]*uRel + Pressure;
+      fluxX[1] = solDOF[1]*uRel + pressure;
       fluxX[2] = solDOF[2]*uRel;
       fluxX[3] = solDOF[3]*uRel;
-      fluxX[4] = solDOF[4]*uRel + Pressure*u;
+      fluxX[4] = solDOF[4]*uRel + pressure*u;
 
       /* The Cartesian fluxes in the y-direction. */
       const su2double vRel = v - gridVel[1];
       fluxY[0] = solDOF[0]*vRel;
       fluxY[1] = solDOF[1]*vRel;
-      fluxY[2] = solDOF[2]*vRel + Pressure;
+      fluxY[2] = solDOF[2]*vRel + pressure;
       fluxY[3] = solDOF[3]*vRel;
-      fluxY[4] = solDOF[4]*vRel + Pressure*v;
+      fluxY[4] = solDOF[4]*vRel + pressure*v;
 
       /* The Cartesian fluxes in the z-direction. */
       const su2double wRel = w - gridVel[2];
       fluxZ[0] = solDOF[0]*wRel;
       fluxZ[1] = solDOF[1]*wRel;
       fluxZ[2] = solDOF[2]*wRel;
-      fluxZ[3] = solDOF[3]*wRel + Pressure;
-      fluxZ[4] = solDOF[4]*wRel + Pressure*w;
+      fluxZ[3] = solDOF[3]*wRel + pressure;
+      fluxZ[4] = solDOF[4]*wRel + pressure*w;
     }
   }
 
@@ -5151,9 +5151,9 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
   /*--- parametric coordinates in the integration points.                  ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nInt*nDim, NPad, nDOFs, matDerBasisInt, fluxXDOF, gradFluxXInt, config);
-  blasFunctions->gemm(nInt*nDim, NPad, nDOFs, matDerBasisInt, fluxYDOF, gradFluxYInt, config);
-  blasFunctions->gemm(nInt*nDim, NPad, nDOFs, matDerBasisInt, fluxZDOF, gradFluxZInt, config);
+  blasFunctions->Gemm(nInt*nDim, nPad, nDOFs, matDerBasisInt, fluxXDOF, gradFluxXInt, config);
+  blasFunctions->Gemm(nInt*nDim, nPad, nDOFs, matDerBasisInt, fluxYDOF, gradFluxYInt, config);
+  blasFunctions->Gemm(nInt*nDim, nPad, nDOFs, matDerBasisInt, fluxZDOF, gradFluxZInt, config);
 
   /*--------------------------------------------------------------------------*/
   /*--- Compute the divergence of the fluxes in the integration points,    ---*/
@@ -5167,7 +5167,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
     for(unsigned short i=0; i<nInt; ++i) {
 
       /* Set the pointers for this integration point. */
-      const unsigned short offInt  = i*NPad + simul*nVar;
+      const unsigned short offInt  = i*nPad + simul*nVar;
       const su2double *gradFluxXDr = gradFluxXInt + offInt;
       const su2double *gradFluxXDs = gradFluxXDr  + offDeriv;
       const su2double *gradFluxXDt = gradFluxXDs  + offDeriv;
@@ -5223,16 +5223,16 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
   /*--- force is present.                                                  ---*/
   /*--------------------------------------------------------------------------*/
 
-  if( config->GetBody_Force() ) {
+  if( config->GetBodyForce() ) {
 
     /* Easier storage of the body force. */
-    const su2double *body_force_vector = config->GetBody_Force_Vector();
+    const su2double *bodyForceVector = config->GetBodyForceVector();
 
     /* Compute the solution in the integration points of the element.
        Use gradFluxYInt to store this solution. */
     su2double *solInt = gradFluxYInt;
 
-    blasFunctions->gemm(nInt, NPad, nDOFs, matBasisInt, sol, solInt, config);
+    blasFunctions->Gemm(nInt, nPad, nDOFs, matBasisInt, sol, solInt, config);
 
     /*--- Loop over the number of entities that are treated simultaneously. */
     for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -5241,7 +5241,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
       for(unsigned short i=0; i<nInt; ++i) {
 
         /* Set the pointers for this integration point. */
-        const unsigned short offInt = i*NPad + simul*nVar;
+        const unsigned short offInt = i*nPad + simul*nVar;
         const su2double *solThisInt = solInt  + offInt;
         su2double       *divFluxInt = divFlux + offInt;
 
@@ -5264,11 +5264,11 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
            velocity must be taken and not the relative. */
         const su2double weightJac = weights[i]*metricTerms[0];
 
-        divFluxInt[1] -= weightJac*body_force_vector[0];
-        divFluxInt[2] -= weightJac*body_force_vector[1];
-        divFluxInt[3] -= weightJac*body_force_vector[2];
-        divFluxInt[4] -= weightJac*(u*body_force_vector[0] + v*body_force_vector[1]
-                       +            w*body_force_vector[2]);
+        divFluxInt[1] -= weightJac*bodyForceVector[0];
+        divFluxInt[2] -= weightJac*bodyForceVector[1];
+        divFluxInt[3] -= weightJac*bodyForceVector[2];
+        divFluxInt[4] -= weightJac*(u*bodyForceVector[0] + v*bodyForceVector[1]
+                       +            w*bodyForceVector[2]);
       }
     }
   }
@@ -5278,8 +5278,8 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
   /*--- of the fluxes, if a manufactured solution is used.                 ---*/
   /*--------------------------------------------------------------------------*/
 
-  if( VerificationSolution ) {
-    if( VerificationSolution->IsManufacturedSolution() ) {
+  if( verificationSolution ) {
+    if( verificationSolution->IsManufacturedSolution() ) {
 
       /*--- Loop over the number of entities that are treated simultaneously. */
       for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -5288,7 +5288,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
         for(unsigned short i=0; i<nInt; ++i) {
 
           /* Set the pointers for this integration point. */
-          const unsigned short offInt  = i*NPad + simul*nVar;
+          const unsigned short offInt  = i*nPad + simul*nVar;
           su2double       *divFluxInt = divFlux + offInt;
 
           /* Set the pointer to the coordinates in this integration point.
@@ -5308,7 +5308,7 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
              THIS IS A TEMPORARY IMPLEMENTATION. FOR AN ACTUAL TIME ACCURATE
              SIMULATION THE CORRECT TIME MUST BE GIVEN TO THIS FUNCTION. */
           su2double sourceMan[5];
-          VerificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
+          verificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
 
           /* Add the source terms to the flux divergence. Note that the source
              terms are multiplied with minus the integration weight in order
@@ -5328,14 +5328,14 @@ void CFEM_DG_EulerSolver::ADER_DG_AliasedPredictorResidual_3D(CConfig           
   /*--- basisFunctionsIntTrans and divFlux.                                ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nDOFs, NPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
+  blasFunctions->Gemm(nDOFs, nPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig              *config,
+void CFEMDGEulerSolver::ADERDGNonAliasedPredictorResidual2D(CConfig              *config,
                                                                  CVolumeElementFEM    *elem,
                                                                  const su2double      *sol,
                                                                  const unsigned short nSimul,
-                                                                 const unsigned short NPad,
+                                                                 const unsigned short nPad,
                                                                  su2double            *res,
                                                                  su2double            *work) {
   SU2_ZONE_SCOPED
@@ -5355,15 +5355,15 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
 
   /* Check if a body force is present and set it accordingly. */
   su2double bodyForceX = 0.0, bodyForceY = 0.0;
-  if( config->GetBody_Force() ) {
-    const su2double *body_force_vector = config->GetBody_Force_Vector();
-    bodyForceX = body_force_vector[0];
-    bodyForceY = body_force_vector[1];
+  if( config->GetBodyForce() ) {
+    const su2double *bodyForceVector = config->GetBodyForceVector();
+    bodyForceX = bodyForceVector[0];
+    bodyForceY = bodyForceVector[1];
   }
 
   /* Determine the offset between the solution variables and the r-derivatives,
      which is also the offset between the r- and s-derivatives. */
-  const unsigned short offDeriv = NPad*nInt;
+  const unsigned short offDeriv = nPad*nInt;
 
   /* Store the number of metric points per integration point for readability. */
   const unsigned short nMetricPerPoint = 5;  /* nDim*nDim + 1. */
@@ -5374,7 +5374,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
   /*--- the call to blasFunctions->gemm is nInt*(nDim+1).                  ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nInt*3, NPad, nDOFs, matBasisInt, sol, solAndGradInt, config);
+  blasFunctions->Gemm(nInt*3, nPad, nDOFs, matBasisInt, sol, solAndGradInt, config);
 
   /*--------------------------------------------------------------------------*/
   /*--- Compute the divergence of the inviscid fluxes, multiplied by the   ---*/
@@ -5389,7 +5389,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
 
       /* Easier storage of the location where the solution, gradient data and
          the divergence of this integration point starts. */
-      const unsigned short offInt = NPad*i + simul*nVar;
+      const unsigned short offInt = nPad*i + simul*nVar;
       const su2double *sol   = solAndGradInt + offInt;
       const su2double *solDr = sol     + offDeriv;
       const su2double *solDs = solDr   + offDeriv;
@@ -5406,11 +5406,11 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
       const su2double u            = rhoInv*ru;
       const su2double v            = rhoInv*rv;
       const su2double kinEnergy    = 0.5*(u*u + v*v);
-      const su2double StaticEnergy = rhoInv*rE - kinEnergy;
+      const su2double staticEnergy = rhoInv*rE - kinEnergy;
 
-      FluidModel->SetTDState_rhoe(rho, StaticEnergy);
-      const su2double Pressure = FluidModel->GetPressure();
-      const su2double Htot     = rhoInv*(rE + Pressure);
+      fluidModel->SetTDStateRhoe(rho, staticEnergy);
+      const su2double pressure = fluidModel->GetPressure();
+      const su2double htot     = rhoInv*(rE + pressure);
 
       /* Set the pointer to the grid velocities in this integration point.
          THIS IS A TEMPORARY IMPLEMENTATION. WHEN AN ACTUAL MOTION IS SPECIFIED,
@@ -5450,9 +5450,9 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
 
       /* Compute the Cartesian gradients of the pressure, scaled with
          the Jacobian. */
-      const su2double dpdx = Gamma_Minus_One*(drEdx + kinEnergy*drhodx
+      const su2double dpdx = gammaMinusOne*(drEdx + kinEnergy*drhodx
                            -                  u*drudx - v*drvdx);
-      const su2double dpdy = Gamma_Minus_One*(drEdy + kinEnergy*drhody
+      const su2double dpdy = gammaMinusOne*(drEdy + kinEnergy*drhody
                            -                  u*drudy - v*drvdy);
 
       /* Abbreviations, which make it easier to compute the divergence term. */
@@ -5468,7 +5468,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
                     -             ru*divGridVel - gridVel[0]*drudx - gridVel[1]*drudy);
       divFluxInt[2] = weights[i]*(dpdy + v*(abv1 - abv2 + drvdy) + u*drvdx
                     -             rv*divGridVel - gridVel[0]*drvdx - gridVel[1]*drvdy);
-      divFluxInt[3] = weights[i]*(abv3 + Htot*(abv1 - abv2) - rE*divGridVel
+      divFluxInt[3] = weights[i]*(abv3 + htot*(abv1 - abv2) - rE*divGridVel
                     -             gridVel[0]*drEdx - gridVel[1]*drEdy);
 
       /* Add the body force to the flux divergence for the momentum and energy
@@ -5489,8 +5489,8 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
   /*--- of the fluxes, if a manufactured solution is used.                 ---*/
   /*--------------------------------------------------------------------------*/
 
-  if( VerificationSolution ) {
-    if( VerificationSolution->IsManufacturedSolution() ) {
+  if( verificationSolution ) {
+    if( verificationSolution->IsManufacturedSolution() ) {
 
       /*--- Loop over the number of entities that are treated simultaneously. */
       for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -5499,7 +5499,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
         for(unsigned short i=0; i<nInt; ++i) {
 
           /* Set the pointers for this integration point. */
-          const unsigned short offInt  = i*NPad + simul*nVar;
+          const unsigned short offInt  = i*nPad + simul*nVar;
           su2double       *divFluxInt = divFlux + offInt;
 
           /* Set the pointer to the coordinates in this integration point.
@@ -5519,7 +5519,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
              THIS IS A TEMPORARY IMPLEMENTATION. FOR AN ACTUAL TIME ACCURATE
              SIMULATION THE CORRECT TIME MUST BE GIVEN TO THIS FUNCTION. */
           su2double sourceMan[4];
-          VerificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
+          verificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
 
           /* Add the source terms to the flux divergence. Note that the source
              terms are multiplied with minus the integration weight in order
@@ -5538,14 +5538,14 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_2D(CConfig        
   /*--- basisFunctionsIntTrans and divFlux.                                ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nDOFs, NPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
+  blasFunctions->Gemm(nDOFs, nPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig              *config,
+void CFEMDGEulerSolver::ADERDGNonAliasedPredictorResidual3D(CConfig              *config,
                                                                  CVolumeElementFEM    *elem,
                                                                  const su2double      *sol,
                                                                  const unsigned short nSimul,
-                                                                 const unsigned short NPad,
+                                                                 const unsigned short nPad,
                                                                  su2double            *res,
                                                                  su2double            *work) {
   SU2_ZONE_SCOPED
@@ -5565,17 +5565,17 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
 
   /* Check if a body force is present and set it accordingly. */
   su2double bodyForceX = 0.0, bodyForceY = 0.0, bodyForceZ = 0.0;
-  if( config->GetBody_Force() ) {
-    const su2double *body_force_vector = config->GetBody_Force_Vector();
-    bodyForceX = body_force_vector[0];
-    bodyForceY = body_force_vector[1];
-    bodyForceZ = body_force_vector[2];
+  if( config->GetBodyForce() ) {
+    const su2double *bodyForceVector = config->GetBodyForceVector();
+    bodyForceX = bodyForceVector[0];
+    bodyForceY = bodyForceVector[1];
+    bodyForceZ = bodyForceVector[2];
   }
 
   /* Determine the offset between the solution variables and the r-derivatives,
      which is also the offset between the r- and s-derivatives and the offset
      between s- and t-derivatives. */
-  const unsigned short offDeriv = NPad*nInt;
+  const unsigned short offDeriv = nPad*nInt;
 
   /* Store the number of metric points per integration point for readability. */
   const unsigned short nMetricPerPoint = 10;  /* nDim*nDim + 1. */
@@ -5586,7 +5586,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
   /*--- the call to blasFunctions->gemm is nInt*(nDim+1).                  ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nInt*4, NPad, nDOFs, matBasisInt, sol, solAndGradInt, config);
+  blasFunctions->Gemm(nInt*4, nPad, nDOFs, matBasisInt, sol, solAndGradInt, config);
 
   /*--- Loop over the number of entities that are treated simultaneously. */
   for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -5603,11 +5603,11 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
 
       /* Easier storage of the location where the solution and gradient data
          of this integration point starts. */
-      const su2double *sol   = solAndGradEntity + NPad*i;
+      const su2double *sol   = solAndGradEntity + nPad*i;
       const su2double *solDr = sol   + offDeriv;
       const su2double *solDs = solDr + offDeriv;
       const su2double *solDt = solDs + offDeriv;
-      su2double *divFluxInt  = divFluxEntity + NPad*i;
+      su2double *divFluxInt  = divFluxEntity + nPad*i;
 
         /*--- Compute the velocities, pressure and total enthalpy
             in this integration point. ---*/
@@ -5622,11 +5622,11 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
       const su2double v            = rhoInv*rv;
       const su2double w            = rhoInv*rw;
       const su2double kinEnergy    = 0.5*(u*u + v*v + w*w);
-      const su2double StaticEnergy = rhoInv*rE - kinEnergy;
+      const su2double staticEnergy = rhoInv*rE - kinEnergy;
 
-      FluidModel->SetTDState_rhoe(rho, StaticEnergy);
-      const su2double Pressure = FluidModel->GetPressure();
-      const su2double Htot     = rhoInv*(rE + Pressure);
+      fluidModel->SetTDStateRhoe(rho, staticEnergy);
+      const su2double pressure = fluidModel->GetPressure();
+      const su2double htot     = rhoInv*(rE + pressure);
 
       /* Set the pointer to the grid velocities in this integration point.
          THIS IS A TEMPORARY IMPLEMENTATION. WHEN AN ACTUAL MOTION IS SPECIFIED,
@@ -5681,11 +5681,11 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
 
       /* Compute the Cartesian gradients of the pressure, scaled with
          the Jacobian. */
-      const su2double dpdx = Gamma_Minus_One*(drEdx + kinEnergy*drhodx
+      const su2double dpdx = gammaMinusOne*(drEdx + kinEnergy*drhodx
                            -                  u*drudx - v*drvdx - w*drwdx);
-      const su2double dpdy = Gamma_Minus_One*(drEdy + kinEnergy*drhody
+      const su2double dpdy = gammaMinusOne*(drEdy + kinEnergy*drhody
                            -                  u*drudy - v*drvdy - w*drwdy);
-      const su2double dpdz = Gamma_Minus_One*(drEdz + kinEnergy*drhodz
+      const su2double dpdz = gammaMinusOne*(drEdz + kinEnergy*drhodz
                            -                  u*drudz - v*drvdz - w*drwdz);
 
       /* Abbreviations, which make it easier to compute the divergence term. */
@@ -5703,7 +5703,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
                     -             rv*divGridVel - gridVel[0]*drvdx - gridVel[1]*drvdy - gridVel[2]*drvdz);
       divFluxInt[3] = weights[i]*(dpdz + w*(abv1 - abv2 + drwdz) + u*drwdx + v*drwdy
                     -             rw*divGridVel - gridVel[0]*drwdx - gridVel[1]*drwdy - gridVel[2]*drwdz);
-      divFluxInt[4] = weights[i]*(abv3 + Htot*(abv1 - abv2) - rE*divGridVel
+      divFluxInt[4] = weights[i]*(abv3 + htot*(abv1 - abv2) - rE*divGridVel
                     -             gridVel[0]*drEdx - gridVel[1]*drEdy - gridVel[2]*drEdz);
 
       /* Add the body force to the flux divergence for the momentum and energy
@@ -5725,8 +5725,8 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
   /*--- of the fluxes, if a manufactured solution is used.                 ---*/
   /*--------------------------------------------------------------------------*/
 
-  if( VerificationSolution ) {
-    if( VerificationSolution->IsManufacturedSolution() ) {
+  if( verificationSolution ) {
+    if( verificationSolution->IsManufacturedSolution() ) {
 
       /*--- Loop over the number of entities that are treated simultaneously. */
       for(unsigned short simul=0; simul<nSimul; ++simul) {
@@ -5735,7 +5735,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
         for(unsigned short i=0; i<nInt; ++i) {
 
           /* Set the pointers for this integration point. */
-          const unsigned short offInt  = i*NPad + simul*nVar;
+          const unsigned short offInt  = i*nPad + simul*nVar;
           su2double       *divFluxInt = divFlux + offInt;
 
           /* Set the pointer to the coordinates in this integration point.
@@ -5755,7 +5755,7 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
              THIS IS A TEMPORARY IMPLEMENTATION. FOR AN ACTUAL TIME ACCURATE
              SIMULATION THE CORRECT TIME MUST BE GIVEN TO THIS FUNCTION. */
           su2double sourceMan[5];
-          VerificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
+          verificationSolution->GetMMSSourceTerm(coor, 0.0, sourceMan);
 
           /* Add the source terms to the flux divergence. Note that the source
              terms are multiplied with minus the integration weight in order
@@ -5775,10 +5775,10 @@ void CFEM_DG_EulerSolver::ADER_DG_NonAliasedPredictorResidual_3D(CConfig        
   /*--- basisFunctionsIntTrans and divFlux.                                ---*/
   /*--------------------------------------------------------------------------*/
 
-  blasFunctions->gemm(nDOFs, NPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
+  blasFunctions->Gemm(nDOFs, nPad, nInt, basisFunctionsIntTrans, divFlux, res, config);
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_TimeInterpolatePredictorSol(CConfig             *config,
+void CFEMDGEulerSolver::ADERDGTimeInterpolatePredictorSol(CConfig             *config,
                                                               const unsigned short iTime,
                                                               const unsigned long  elemBeg,
                                                               const unsigned long  elemEnd,
@@ -5798,8 +5798,8 @@ void CFEM_DG_EulerSolver::ADER_DG_TimeInterpolatePredictorSol(CConfig           
 
   /* Easier storage of the interpolation coefficients for the current time
      integration point (iTime) for the elements of this time interval. */
-  const unsigned short nTimeDOFs    = config->GetnTimeDOFsADER_DG();
-  const su2double *DOFToThisTimeInt = timeInterpolDOFToIntegrationADER_DG
+  const unsigned short nTimeDOFs    = config->GetnTimeDOFsADERDG();
+  const su2double *dofToThisTimeInt = timeInterpolDOFToIntegrationADERDG
                                     + iTime*nTimeDOFs;
 
   /* Loop over the element range of this time level. */
@@ -5818,10 +5818,10 @@ void CFEM_DG_EulerSolver::ADER_DG_TimeInterpolatePredictorSol(CConfig           
     for(unsigned short j=0; j<nTimeDOFs; ++j) {
 
       /* Add the contribution of this predictor solution to the interpolated solution. */
-      const su2double *solPred = VecSolDOFsPredictorADER.data()
+      const su2double *solPred = vecSolDOFsPredictorADER.data()
                                + nVar*(j*nDOFsLocTot + volElem[l].offsetDOFsSolLocal);
       for(unsigned short i=0; i<nSolVar; ++i)
-        solDOFs[i] += DOFToThisTimeInt[j]*solPred[i];
+        solDOFs[i] += dofToThisTimeInt[j]*solPred[i];
     }
   }
 
@@ -5839,9 +5839,9 @@ void CFEM_DG_EulerSolver::ADER_DG_TimeInterpolatePredictorSol(CConfig           
      second part of the time integration interval. Perform this correction and
      determine the corresponding interpolation coefficients. */
   unsigned short iiTime = iTime;
-  if( secondPartTimeInt ) iiTime += config->GetnTimeIntegrationADER_DG();
+  if( secondPartTimeInt ) iiTime += config->GetnTimeIntegrationADERDG();
 
-  DOFToThisTimeInt = timeInterpolAdjDOFToIntegrationADER_DG + iiTime*nTimeDOFs;
+  dofToThisTimeInt = timeInterpolAdjDOFToIntegrationADERDG + iiTime*nTimeDOFs;
 
   /* Loop over the adjacent elements. */
   for(unsigned long l=0; l<nAdjElem; ++l) {
@@ -5860,44 +5860,44 @@ void CFEM_DG_EulerSolver::ADER_DG_TimeInterpolatePredictorSol(CConfig           
     for(unsigned short j=0; j<nTimeDOFs; ++j) {
 
       /* Add the contribution of this predictor solution to the interpolated solution. */
-      const su2double *solPred = VecSolDOFsPredictorADER.data()
+      const su2double *solPred = vecSolDOFsPredictorADER.data()
                                + nVar*(j*nDOFsLocTot + volElem[ll].offsetDOFsSolLocal);
       for(unsigned short i=0; i<nSolVar; ++i)
-        solDOFs[i] += DOFToThisTimeInt[j]*solPred[i];
+        solDOFs[i] += dofToThisTimeInt[j]*solPred[i];
     }
   }
 }
 
-void CFEM_DG_EulerSolver::Shock_Capturing_DG(CConfig             *config,
+void CFEMDGEulerSolver::ShockCapturingDG(CConfig             *config,
                                              const unsigned long elemBeg,
                                              const unsigned long elemEnd,
                                              su2double           *workArray) {
   SU2_ZONE_SCOPED
 
   /*--- Run shock capturing algorithm ---*/
-  switch( config->GetKind_FEM_DG_Shock() ) {
-    case FEM_SHOCK_CAPTURING_DG::NONE:
+  switch( config->GetKindFEMDGShock() ) {
+    case FemShockCapturingDg::NONE:
       break;
-    case FEM_SHOCK_CAPTURING_DG::PERSSON:
+    case FemShockCapturingDg::PERSSON:
       // to be done
       //Shock_Capturing_DG_Persson(elemBeg, elemEnd, workArray);
       break;
   }
 }
 
-void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
+void CFEMDGEulerSolver::VolumeResidual(CConfig             *config,
                                           const unsigned long elemBeg,
                                           const unsigned long elemEnd,
                                           su2double           *workArray) {
   SU2_ZONE_SCOPED
 
   /*--- Determine whether a body force term is present. ---*/
-  bool body_force = config->GetBody_Force();
-  const su2double *body_force_vector = body_force ? config->GetBody_Force_Vector() : nullptr;
+  bool bodyForce = config->GetBodyForce();
+  const su2double *bodyForceVector = bodyForce ? config->GetBodyForceVector() : nullptr;
 
   /*--- Get the physical time for MMS if necessary. ---*/
   su2double time = 0.0;
-  if (config->GetTime_Marching() != TIME_MARCHING::STEADY) time = config->GetPhysicalTime();
+  if (config->GetTimeMarching() != TimeMarching::STEADY) time = config->GetPhysicalTime();
 
   /* Determine the number of elements that are treated simultaneously
      in the matrix products to obtain good gemm performance. */
@@ -5922,9 +5922,9 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
     /* Determine the end index for this chunk of elements and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
-    MetaDataChunkOfElem(volElem, l, elemEnd, nElemSimul, nPadMin, lEnd, ind, llEnd, NPad);
+    MetaDataChunkOfElem(volElem, l, elemEnd, nElemSimul, nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the required data from the corresponding standard element. */
     const unsigned short nInt            = standardElementsSol[ind].GetNIntegration();
@@ -5936,9 +5936,9 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solDOFs = workArray;
-    su2double *sources = solDOFs + nDOFs*NPad;
-    su2double *solInt  = sources + nInt *NPad;
-    su2double *fluxes  = solInt  + nInt *NPad;
+    su2double *sources = solDOFs + nDOFs*nPad;
+    su2double *solInt  = sources + nInt *nPad;
+    su2double *fluxes  = solInt  + nInt *nPad;
 
     /*------------------------------------------------------------------------*/
     /*--- Step 1: Interpolate the solution to the integration points of    ---*/
@@ -5951,19 +5951,19 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
       /* Easier storage of the solution variables for this element. */
       const unsigned long lInd = l + ll;
       const unsigned short timeLevel = volElem[lInd].timeLevel;
-      const su2double *solDOFsElem = VecWorkSolDOFs[timeLevel].data()
+      const su2double *solDOFsElem = vecWorkSolDOFs[timeLevel].data()
                                    + nVar*volElem[lInd].offsetDOFsSolThisTimeLevel;
 
       /* Loop over the DOFs and copy the data. */
       const unsigned short llNVar = ll*nVar;
       for(unsigned short i=0; i<nDOFs; ++i)
         for(unsigned short mm=0; mm<nVar; ++mm)
-          solDOFs[i*NPad+llNVar+mm] = solDOFsElem[i*nVar+mm];
+          solDOFs[i*nPad+llNVar+mm] = solDOFsElem[i*nVar+mm];
     }
 
     /* Call the general function to carry out the matrix product to determine
        the solution in the integration points of the chunk of elements. */
-    blasFunctions->gemm(nInt, NPad, nDOFs, matBasisInt, solDOFs, solInt, config);
+    blasFunctions->Gemm(nInt, nPad, nDOFs, matBasisInt, solDOFs, solInt, config);
 
     /*------------------------------------------------------------------------*/
     /*--- Step 2: Compute the inviscid fluxes, multiplied by minus the     ---*/
@@ -5984,13 +5984,13 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
           const unsigned long  lInd   = l + ll;
 
           for(unsigned short i=0; i<nInt; ++i) {
-            const unsigned short iNPad = i*NPad;
+            const unsigned short iNPad = i*nPad;
 
             /* Easier storage of the metric terms and grid velocities
                in this integration point. */
             const su2double *metricTerms = volElem[lInd].metricTerms.data()
                                          + i*nMetricPerPoint;
-            const su2double Jac          = metricTerms[0];
+            const su2double jac          = metricTerms[0];
             const su2double *gridVel     = volElem[lInd].gridVelocities.data() + i*nDim;
 
             /* Compute the metric terms multiplied by minus the integration weight.
@@ -6010,12 +6010,12 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
             const su2double rhoInv       = 1.0/sol[0];
             const su2double u            = sol[1]*rhoInv;
             const su2double v            = sol[2]*rhoInv;
-            const su2double TotalEnergy  = sol[3]*rhoInv;
-            const su2double StaticEnergy = TotalEnergy - 0.5*(u*u + v*v);
+            const su2double totalEnergy  = sol[3]*rhoInv;
+            const su2double staticEnergy = totalEnergy - 0.5*(u*u + v*v);
 
             /*--- Compute the pressure. ---*/
-            FluidModel->SetTDState_rhoe(sol[0], StaticEnergy);
-            const su2double Pressure = FluidModel->GetPressure();
+            fluidModel->SetTDStateRhoe(sol[0], staticEnergy);
+            const su2double pressure = fluidModel->GetPressure();
 
             /* Compute the relative velocities w.r.t. the grid. */
             const su2double uRel = u - gridVel[0];
@@ -6025,21 +6025,21 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
             su2double *flux = fluxes + nDim*iNPad + llNVar;
 
             /*--- Fluxes in r-direction. */
-            const su2double Ur = uRel*wDrdx + vRel*wDrdy;
+            const su2double ur = uRel*wDrdx + vRel*wDrdy;
 
-            flux[0] = sol[0]*Ur;
-            flux[1] = sol[1]*Ur + Pressure*wDrdx;
-            flux[2] = sol[2]*Ur + Pressure*wDrdy;
-            flux[3] = sol[3]*Ur + Pressure*(u*wDrdx + v*wDrdy);
+            flux[0] = sol[0]*ur;
+            flux[1] = sol[1]*ur + pressure*wDrdx;
+            flux[2] = sol[2]*ur + pressure*wDrdy;
+            flux[3] = sol[3]*ur + pressure*(u*wDrdx + v*wDrdy);
 
             /*--- Fluxes in s-direction. */
-            flux = flux + NPad;
-            const su2double Us = uRel*wDsdx + vRel*wDsdy;
+            flux = flux + nPad;
+            const su2double us = uRel*wDsdx + vRel*wDsdy;
 
-            flux[0] = sol[0]*Us;
-            flux[1] = sol[1]*Us + Pressure*wDsdx;
-            flux[2] = sol[2]*Us + Pressure*wDsdy;
-            flux[3] = sol[3]*Us + Pressure*(u*wDsdx + v*wDsdy);
+            flux[0] = sol[0]*us;
+            flux[1] = sol[1]*us + pressure*wDsdx;
+            flux[2] = sol[2]*us + pressure*wDsdy;
+            flux[3] = sol[3]*us + pressure*(u*wDsdx + v*wDsdy);
 
             /*--- If needed, compute the body forces in this integration point.
                   Note that the source terms are multiplied with minus the
@@ -6047,14 +6047,14 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
                   formulation of the residual. Note that for the energy source
                   term the absolute velocity must be taken and not the
                   relative. ---*/
-            if( body_force ) {
+            if( bodyForce ) {
               su2double *source         = sources + iNPad + llNVar;
-              const su2double weightJac = weights[i]*Jac;
+              const su2double weightJac = weights[i]*jac;
 
               source[0] =  0.0;
-              source[1] = -weightJac*body_force_vector[0];
-              source[2] = -weightJac*body_force_vector[1];
-              source[3] = -weightJac*(u*body_force_vector[0] + v*body_force_vector[1]);
+              source[1] = -weightJac*bodyForceVector[0];
+              source[2] = -weightJac*bodyForceVector[1];
+              source[3] = -weightJac*(u*bodyForceVector[0] + v*bodyForceVector[1]);
             }
           }
         }
@@ -6072,13 +6072,13 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
           const unsigned short llNVar = ll*nVar;
           const unsigned long  lInd   = l + ll;
           for(unsigned short i=0; i<nInt; ++i) {
-            const unsigned short iNPad = i*NPad;
+            const unsigned short iNPad = i*nPad;
 
             /* Easier storage of the metric terms and grid velocities
                in this integration point. */
             const su2double *metricTerms = volElem[lInd].metricTerms.data()
                                          + i*nMetricPerPoint;
-            const su2double Jac          = metricTerms[0];
+            const su2double jac          = metricTerms[0];
             const su2double *gridVel     = volElem[lInd].gridVelocities.data() + i*nDim;
 
             /* Compute the metric terms multiplied by minus the integration weight.
@@ -6105,12 +6105,12 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
             const su2double u            = sol[1]*rhoInv;
             const su2double v            = sol[2]*rhoInv;
             const su2double w            = sol[3]*rhoInv;
-            const su2double TotalEnergy  = sol[4]*rhoInv;
-            const su2double StaticEnergy = TotalEnergy - 0.5*(u*u + v*v + w*w);
+            const su2double totalEnergy  = sol[4]*rhoInv;
+            const su2double staticEnergy = totalEnergy - 0.5*(u*u + v*v + w*w);
 
             /*--- Compute the pressure. ---*/
-            FluidModel->SetTDState_rhoe(sol[0], StaticEnergy);
-            const su2double Pressure = FluidModel->GetPressure();
+            fluidModel->SetTDStateRhoe(sol[0], staticEnergy);
+            const su2double pressure = fluidModel->GetPressure();
 
             /* Compute the relative velocities w.r.t. the grid. */
             const su2double uRel = u - gridVel[0];
@@ -6121,33 +6121,33 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
             su2double *flux = fluxes + nDim*iNPad + llNVar;
 
             /*--- Fluxes in r-direction. */
-            const su2double Ur = uRel*wDrdx + vRel*wDrdy + wRel*wDrdz;
+            const su2double ur = uRel*wDrdx + vRel*wDrdy + wRel*wDrdz;
 
-            flux[0] = sol[0]*Ur;
-            flux[1] = sol[1]*Ur + Pressure*wDrdx;
-            flux[2] = sol[2]*Ur + Pressure*wDrdy;
-            flux[3] = sol[3]*Ur + Pressure*wDrdz;
-            flux[4] = sol[4]*Ur + Pressure*(u*wDrdx + v*wDrdy + w*wDrdz);
+            flux[0] = sol[0]*ur;
+            flux[1] = sol[1]*ur + pressure*wDrdx;
+            flux[2] = sol[2]*ur + pressure*wDrdy;
+            flux[3] = sol[3]*ur + pressure*wDrdz;
+            flux[4] = sol[4]*ur + pressure*(u*wDrdx + v*wDrdy + w*wDrdz);
 
             /*--- Fluxes in s-direction. */
-            flux = flux + NPad;
-            const su2double Us = uRel*wDsdx + vRel*wDsdy + wRel*wDsdz;
+            flux = flux + nPad;
+            const su2double us = uRel*wDsdx + vRel*wDsdy + wRel*wDsdz;
 
-            flux[0] = sol[0]*Us;
-            flux[1] = sol[1]*Us + Pressure*wDsdx;
-            flux[2] = sol[2]*Us + Pressure*wDsdy;
-            flux[3] = sol[3]*Us + Pressure*wDsdz;
-            flux[4] = sol[4]*Us + Pressure*(u*wDsdx + v*wDsdy + w*wDsdz);
+            flux[0] = sol[0]*us;
+            flux[1] = sol[1]*us + pressure*wDsdx;
+            flux[2] = sol[2]*us + pressure*wDsdy;
+            flux[3] = sol[3]*us + pressure*wDsdz;
+            flux[4] = sol[4]*us + pressure*(u*wDsdx + v*wDsdy + w*wDsdz);
 
             /*--- Fluxes in t-direction. */
-            flux = flux + NPad;
-            const su2double Ut = uRel*wDtdx + vRel*wDtdy + wRel*wDtdz;
+            flux = flux + nPad;
+            const su2double ut = uRel*wDtdx + vRel*wDtdy + wRel*wDtdz;
 
-            flux[0] = sol[0]*Ut;
-            flux[1] = sol[1]*Ut + Pressure*wDtdx;
-            flux[2] = sol[2]*Ut + Pressure*wDtdy;
-            flux[3] = sol[3]*Ut + Pressure*wDtdz;
-            flux[4] = sol[4]*Ut + Pressure*(u*wDtdx + v*wDtdy + w*wDtdz);
+            flux[0] = sol[0]*ut;
+            flux[1] = sol[1]*ut + pressure*wDtdx;
+            flux[2] = sol[2]*ut + pressure*wDtdy;
+            flux[3] = sol[3]*ut + pressure*wDtdz;
+            flux[4] = sol[4]*ut + pressure*(u*wDtdx + v*wDtdy + w*wDtdz);
 
             /*--- If needed, compute the body forces in this integration point.
                   Note that the source terms are multiplied with minus the
@@ -6155,16 +6155,16 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
                   formulation of the residual. Note that for the energy source
                   term the absolute velocity must be taken and not the
                   relative. ---*/
-            if( body_force ) {
+            if( bodyForce ) {
               su2double *source         = sources + iNPad + llNVar;
-              const su2double weightJac = weights[i]*Jac;
+              const su2double weightJac = weights[i]*jac;
 
               source[0] =  0.0;
-              source[1] = -weightJac*body_force_vector[0];
-              source[2] = -weightJac*body_force_vector[1];
-              source[3] = -weightJac*body_force_vector[2];
-              source[4] = -weightJac*(u*body_force_vector[0] + v*body_force_vector[1]
-                        +             w*body_force_vector[2]);
+              source[1] = -weightJac*bodyForceVector[0];
+              source[2] = -weightJac*bodyForceVector[1];
+              source[3] = -weightJac*bodyForceVector[2];
+              source[4] = -weightJac*(u*bodyForceVector[0] + v*bodyForceVector[1]
+                        +             w*bodyForceVector[2]);
             }
           }
         }
@@ -6173,20 +6173,20 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
       }
     }
 
-    /* Initialize addSourceTerms to body_force. The value of addSourceTerms
+    /* Initialize addSourceTerms to bodyForce. The value of addSourceTerms
        is set to true when a manufactured solution is computed. */
-    bool addSourceTerms = body_force;
+    bool addSourceTerms = bodyForce;
 
     /* Check whether or not a manufactured solution is used. */
-    if( VerificationSolution ) {
-      if( VerificationSolution->IsManufacturedSolution() ) {
+    if( verificationSolution ) {
+      if( verificationSolution->IsManufacturedSolution() ) {
 
         /*--- For the manufactured solutions a source term must be added. If a
               standard source term has not been specified, initialize the source
               terms to zero and set addSourceTerms to true. ---*/
         addSourceTerms = true;
-        if( !body_force ) {
-          for(unsigned short i=0; i<(nInt*NPad); ++i)
+        if( !bodyForce ) {
+          for(unsigned short i=0; i<(nInt*nPad); ++i)
             sources[i] = 0.0;
         }
 
@@ -6195,7 +6195,7 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
           const unsigned short llNVar = ll*nVar;
           const unsigned long  lInd   = l + ll;
           for(unsigned short i=0; i<nInt; ++i) {
-            const unsigned short iNPad = i*NPad;
+            const unsigned short iNPad = i*nPad;
 
             /* Determine the integration weight multiplied by the Jacobian. */
             const su2double *metricTerms = volElem[lInd].metricTerms.data()
@@ -6209,7 +6209,7 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
 
             su2double sourceMan[5];
 
-            VerificationSolution->GetMMSSourceTerm(coor, time, sourceMan);
+            verificationSolution->GetMMSSourceTerm(coor, time, sourceMan);
 
             /*--- Subtract the source term of the manufactured solution, multiplied
                   by the appropriate weight, from the possibly earlier computed
@@ -6230,17 +6230,17 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
 
     /* Call the general function to carry out the matrix product.
        Use solDOFs as a temporary storage for the matrix product. */
-    blasFunctions->gemm(nDOFs, NPad, nInt*nDim, matDerBasisIntTrans, fluxes, solDOFs, config);
+    blasFunctions->Gemm(nDOFs, nPad, nInt*nDim, matDerBasisIntTrans, fluxes, solDOFs, config);
 
     /* Add the contribution from the source terms, if needed. Use solInt
        as temporary storage for the matrix product. */
     if( addSourceTerms ) {
 
       /* Call the general function to carry out the matrix product. */
-      blasFunctions->gemm(nDOFs, NPad, nInt, matBasisIntTrans, sources, solInt, config);
+      blasFunctions->Gemm(nDOFs, nPad, nInt, matBasisIntTrans, sources, solInt, config);
 
       /* Add the residuals due to source terms to the volume residuals */
-      for(unsigned short i=0; i<(nDOFs*NPad); ++i)
+      for(unsigned short i=0; i<(nDOFs*nPad); ++i)
         solDOFs[i] += solInt[i];
     }
 
@@ -6251,12 +6251,12 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
       const unsigned long  lInd   = l + ll;
 
       /* Easier storage of the residuals for this volume element. */
-      su2double *res = VecResDOFs.data() + nVar*volElem[lInd].offsetDOFsSolLocal;
+      su2double *res = vecResDOFs.data() + nVar*volElem[lInd].offsetDOFsSolLocal;
 
       /* Loop over the DOFs and copy the data. */
       for(unsigned short i=0; i<nDOFs; ++i)
         for(unsigned short mm=0; mm<nVar; ++mm)
-          res[i*nVar+mm] = solDOFs[i*NPad+llNVar+mm];
+          res[i*nVar+mm] = solDOFs[i*nPad+llNVar+mm];
     }
 
     /* Update the value of the counter l to the end index of the
@@ -6265,7 +6265,7 @@ void CFEM_DG_EulerSolver::Volume_Residual(CConfig             *config,
   }
 }
 
-void CFEM_DG_EulerSolver::Boundary_Conditions(const unsigned short timeLevel,
+void CFEMDGEulerSolver::BoundaryConditions(const unsigned short timeLevel,
                                               CConfig              *config,
                                               CNumerics            **numerics,
                                               const bool           haloInfoNeededForBC,
@@ -6273,7 +6273,7 @@ void CFEM_DG_EulerSolver::Boundary_Conditions(const unsigned short timeLevel,
   SU2_ZONE_SCOPED
 
   /* Loop over all boundaries. */
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
 
     /* Check if this boundary marker must be treated at all. */
     if(boundaries[iMarker].haloInfoNeededForBC == haloInfoNeededForBC) {
@@ -6288,13 +6288,13 @@ void CFEM_DG_EulerSolver::Boundary_Conditions(const unsigned short timeLevel,
         /* Set the starting position in the vector for the face residuals for
            this boundary marker and time level and set the pointer to the boundary
            faces for this boundary marker. */
-        su2double *resFaces = VecResFaces.data()
+        su2double *resFaces = vecResFaces.data()
                             + nVar*startLocResFacesMarkers[iMarker][timeLevel];
 
         const CSurfaceElementFEM *surfElem = boundaries[iMarker].surfElem.data();
 
         /* Apply the appropriate boundary condition. */
-        switch (config->GetMarker_All_KindBC(iMarker)) {
+        switch (config->GetMarkerAllKindBC(iMarker)) {
           case EULER_WALL:
             BC_Euler_Wall(config, surfElemBeg, surfElemEnd, surfElem, resFaces,
                           numerics[CONV_BOUND_TERM], workArray);
@@ -6350,7 +6350,7 @@ void CFEM_DG_EulerSolver::Boundary_Conditions(const unsigned short timeLevel,
   }
 }
 
-void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
+void CFEMDGEulerSolver::ResidualFaces(CConfig             *config,
                                         const unsigned long indFaceBeg,
                                         const unsigned long indFaceEnd,
                                         unsigned long       &indResFaces,
@@ -6376,10 +6376,10 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(matchingInternalFaces, l, indFaceEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardMatchingFacesSol[ind].GetNIntegration();
@@ -6390,8 +6390,8 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*max(nInt, nDOFsFace0);
-    su2double *fluxes  = solIntR + NPad*max(nInt, nDOFsFace1);
+    su2double *solIntR = solIntL + nPad*max(nInt, nDOFsFace0);
+    su2double *fluxes  = solIntR + nPad*max(nInt, nDOFsFace1);
 
     /*------------------------------------------------------------------------*/
     /*--- Step 1: Compute the inviscid fluxes in the integration points of ---*/
@@ -6399,15 +6399,15 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
     /*------------------------------------------------------------------------*/
 
     /* Compute the inviscid fluxes in the integration points. */
-    InviscidFluxesInternalMatchingFace(config, l, lEnd, NPad,
+    InviscidFluxesInternalMatchingFace(config, l, lEnd, nPad,
                                        solIntL, solIntR, fluxes, numerics);
 
     /* Multiply the fluxes with the integration weight of the corresponding
        integration point. */
     for(unsigned short i=0; i<nInt; ++i) {
-      su2double *flux = fluxes + i*NPad;
+      su2double *flux = fluxes + i*nPad;
 
-      for(unsigned short j=0; j<NPad; ++j)
+      for(unsigned short j=0; j<nPad; ++j)
         flux[j] *= weights[i];
     }
 
@@ -6423,7 +6423,7 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
     su2double *resSide0 = solIntL;
 
     /* Call the general function to carry out the matrix product. */
-    blasFunctions->gemm(nDOFsFace0, NPad, nInt, basisFaceTrans, fluxes, resSide0, config);
+    blasFunctions->Gemm(nDOFsFace0, nPad, nInt, basisFaceTrans, fluxes, resSide0, config);
 
     /* Check if the number of DOFs on both sides of the face is different.
        In that case also the matrix product with the basis functions on side 1
@@ -6432,7 +6432,7 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
     su2double *resSide1 = solIntR;
     if(nDOFsFace1 != nDOFsFace0) {
       basisFaceTrans = standardMatchingFacesSol[ind].GetBasisFaceIntegrationTransposeSide1();
-      blasFunctions->gemm(nDOFsFace1, NPad, nInt, basisFaceTrans, fluxes, resSide1, config);
+      blasFunctions->Gemm(nDOFsFace1, nPad, nInt, basisFaceTrans, fluxes, resSide1, config);
     }
 
     /* Loop over the number of faces in this chunk. */
@@ -6440,15 +6440,15 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
 
       /* Set the pointer in the residual array where the residual of side 0
          and side 1 of this face must be stored. Update the counter. */
-      su2double *resFace0 = VecResFaces.data() + indResFaces*nVar;
+      su2double *resFace0 = vecResFaces.data() + indResFaces*nVar;
       indResFaces        += nDOFsFace0;
-      su2double *resFace1 = VecResFaces.data() + indResFaces*nVar;
+      su2double *resFace1 = vecResFaces.data() + indResFaces*nVar;
       indResFaces        += nDOFsFace1;
 
       /* Loop over the DOFs and copy the data for side 0. */
       for(unsigned short i=0; i<nDOFsFace0; ++i)
         for(unsigned short mm=0; mm<nVar; ++mm)
-          resFace0[nVar*i+mm] = resSide0[NPad*i+nVar*ll+mm];
+          resFace0[nVar*i+mm] = resSide0[nPad*i+nVar*ll+mm];
 
       /* If the number of DOFs on both sides is the same, then the residual
          of side 1 is obtained by simply negating the residual of side 0.
@@ -6461,7 +6461,7 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
       else {
         for(unsigned short i=0; i<nDOFsFace1; ++i)
           for(unsigned short mm=0; mm<nVar; ++mm)
-            resFace1[nVar*i+mm] = -resSide1[NPad*i+nVar*ll+mm];
+            resFace1[nVar*i+mm] = -resSide1[nPad*i+nVar*ll+mm];
       }
     }
 
@@ -6471,11 +6471,11 @@ void CFEM_DG_EulerSolver::ResidualFaces(CConfig             *config,
   }
 }
 
-void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
+void CFEMDGEulerSolver::InviscidFluxesInternalMatchingFace(
                                               CConfig              *config,
                                               const unsigned long  lBeg,
                                               const unsigned long  lEnd,
-                                              const unsigned short NPad,
+                                              const unsigned short nPad,
                                               su2double            *solIntL,
                                               su2double            *solIntR,
                                               su2double            *fluxes,
@@ -6483,7 +6483,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
   SU2_ZONE_SCOPED
 
   /* Set the pointer solFace to fluxes. This is just for readability, as the
-     same memory can be used for the storage of the solution of the DOFs of
+     same memory can be used for the storage of the solution of the doFs of
      the face and the fluxes. */
   su2double *solFace = fluxes;
 
@@ -6509,7 +6509,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
     SU2_MPI::Error("SIZE_ARR_NORM is too small. Increase it or decrease ALIGNED_BYTES_MATMUL",
                    CURRENT_FUNCTION);
 
-  /*--- Loop over the chunk of faces to copy the states in the DOFs
+  /*--- Loop over the chunk of faces to copy the states in the doFs
         of the faces in the correct sequence. ---*/
   for(unsigned long l=lBeg; l<lEnd; ++l) {
     const unsigned short ll     = l-lBeg;
@@ -6526,7 +6526,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
     const unsigned short timeLevelFace = min(volElem[elem0].timeLevel,
                                              volElem[elem1].timeLevel);
 
-    /* The numbering of the DOFs is given for the entire grid. However, in the
+    /* The numbering of the doFs is given for the entire grid. However, in the
        working vectors for the solution a numbering per time level is used.
        Therefore an offset must be applied, which can be obtained from the
        corresponding volume element. Note that this offset is non-negative
@@ -6538,14 +6538,14 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
     else
       offset = volElem[elem0].offsetDOFsSolLocal - volElem[elem0].offsetDOFsSolPrevTimeLevel;
 
-    /*--- Store the solution of the DOFs of side 0 of the face in contiguous
+    /*--- Store the solution of the doFs of side 0 of the face in contiguous
           memory, such that the function blasFunctions->gemm can be used to
           compute the left states in the integration points. ---*/
-    const unsigned long *DOFs = matchingInternalFaces[l].DOFsSolFaceSide0.data();
+    const unsigned long *doFs = matchingInternalFaces[l].doFsSolFaceSide0.data();
     for(unsigned short i=0; i<nDOFsFace0; ++i) {
-      const su2double *solDOF = VecWorkSolDOFs[timeLevelFace].data()
-                              + nVar*(DOFs[i] - offset);
-      su2double       *sol    = solFace + NPad*i + llNVar;
+      const su2double *solDOF = vecWorkSolDOFs[timeLevelFace].data()
+                              + nVar*(doFs[i] - offset);
+      su2double       *sol    = solFace + nPad*i + llNVar;
       for(unsigned short mm=0; mm<nVar; ++mm)
         sol[mm] = solDOF[mm];
     }
@@ -6553,7 +6553,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
 
   /* Compute the left states. Call the general function to
      carry out the matrix product. */
-  blasFunctions->gemm(nInt, NPad, nDOFsFace0, basisFace0, solFace, solIntL, config);
+  blasFunctions->Gemm(nInt, nPad, nDOFsFace0, basisFace0, solFace, solIntL, config);
 
   /*------------------------------------------------------------------------*/
   /*--- Step 2: Interpolate the right state in the integration points of ---*/
@@ -6565,7 +6565,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
   const unsigned short nDOFsFace1 = standardMatchingFacesSol[ind].GetNDOFsFaceSide1();
   const su2double     *basisFace1 = standardMatchingFacesSol[ind].GetBasisFaceIntegrationSide1();
 
-  /*--- Loop over the chunk of elements to copy the states in the DOFs
+  /*--- Loop over the chunk of elements to copy the states in the doFs
         of the faces in the correct sequence. ---*/
   for(unsigned long l=lBeg; l<lEnd; ++l) {
     const unsigned short ll     = l-lBeg;
@@ -6577,7 +6577,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
     const unsigned short timeLevelFace = min(volElem[elem0].timeLevel,
                                              volElem[elem1].timeLevel);
 
-    /* Determine the offset between the numbering used in the DOFs of the face
+    /* Determine the offset between the numbering used in the doFs of the face
        and the numbering used in the working solution vectors, see above for a
        more detailed explanation. */
     unsigned long offset;
@@ -6586,14 +6586,14 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
     else
       offset = volElem[elem1].offsetDOFsSolLocal - volElem[elem1].offsetDOFsSolPrevTimeLevel;
 
-    /*--- Store the solution of the DOFs of side 1 of the face in contiguous
+    /*--- Store the solution of the doFs of side 1 of the face in contiguous
           memory, such that the function blasFunctions->gemm can be used to
           compute the left states in the integration points. ---*/
-    const unsigned long *DOFs = matchingInternalFaces[l].DOFsSolFaceSide1.data();
+    const unsigned long *doFs = matchingInternalFaces[l].doFsSolFaceSide1.data();
     for(unsigned short i=0; i<nDOFsFace1; ++i) {
-      const su2double *solDOF = VecWorkSolDOFs[timeLevelFace].data()
-                              + nVar*(DOFs[i] - offset);
-      su2double       *sol    = solFace + NPad*i + llNVar;
+      const su2double *solDOF = vecWorkSolDOFs[timeLevelFace].data()
+                              + nVar*(doFs[i] - offset);
+      su2double       *sol    = solFace + nPad*i + llNVar;
       for(unsigned short mm=0; mm<nVar; ++mm)
         sol[mm] = solDOF[mm];
     }
@@ -6601,7 +6601,7 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
 
   /* Compute the right states. Call the general function to
      carry out the matrix product. */
-  blasFunctions->gemm(nInt, NPad, nDOFsFace1, basisFace1, solFace, solIntR, config);
+  blasFunctions->Gemm(nInt, nPad, nDOFsFace1, basisFace1, solFace, solIntR, config);
 
   /*------------------------------------------------------------------------*/
   /*--- Step 3: Compute the fluxes in the integration points using the   ---*/
@@ -6610,11 +6610,11 @@ void CFEM_DG_EulerSolver::InviscidFluxesInternalMatchingFace(
 
   /* General function to compute the fluxes in the integration points
      of the faces. */
-  ComputeInviscidFluxesFace(config, llEnd, NPad, nInt, arrNorm, arrGridVel,
+  ComputeInviscidFluxesFace(config, llEnd, nPad, nInt, arrNorm, arrGridVel,
                             solIntL, solIntR, fluxes, numerics);
 }
 
-void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
+void CFEMDGEulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
                                                      CConfig             *config,
                                                      const unsigned short timeLevel,
                                                      const unsigned short intPoint) {
@@ -6625,7 +6625,7 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
      a length of two. Also compute a quarter of the weight, which is necessary
      to accumulate the face residuals of the DOFs of elements adjacent to
      element of a lower time level. */
-  const su2double *timeIntegrationWeights = config->GetWeightsIntegrationADER_DG();
+  const su2double *timeIntegrationWeights = config->GetWeightsIntegrationADERDG();
 
   const su2double halfWeight  = 0.5 *timeIntegrationWeights[intPoint];
   const su2double quartWeight = 0.25*timeIntegrationWeights[intPoint];
@@ -6637,8 +6637,8 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
   /* Add the residuals coming from the volume integral to VecTotResDOFsADER. */
   for(unsigned long l=elemBegOwned; l<elemEndOwned; ++l) {
     const unsigned long offset  = nVar*volElem[l].offsetDOFsSolLocal;
-    const su2double    *res     = VecResDOFs.data() + offset;
-    su2double          *resADER = VecTotResDOFsADER.data() + offset;
+    const su2double    *res     = vecResDOFs.data() + offset;
+    su2double          *resADER = vecTotResDOFsADER.data() + offset;
 
     for(unsigned short i=0; i<(nVar*volElem[l].nDOFsSol); ++i)
       resADER[i] += halfWeight*res[i];
@@ -6649,10 +6649,10 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
   for(unsigned long l=elemBegOwned; l<elemEndOwned; ++l) {
     for(unsigned short i=0; i<volElem[l].nDOFsSol; ++i) {
       const unsigned long ii = volElem[l].offsetDOFsSolLocal + i;
-      su2double *resADER = VecTotResDOFsADER.data() + nVar*ii;
+      su2double *resADER = vecTotResDOFsADER.data() + nVar*ii;
 
       for(unsigned long j=nEntriesResFaces[ii]; j<nEntriesResFaces[ii+1]; ++j) {
-        const su2double *resFace = VecResFaces.data() + nVar*entriesResFaces[j];
+        const su2double *resFace = vecResFaces.data() + nVar*entriesResFaces[j];
         for(unsigned short k=0; k<nVar; ++k)
           resADER[k] += halfWeight*resFace[k];
       }
@@ -6660,7 +6660,7 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
   }
 
   /* Check if this is not the last time level. */
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
   if(timeLevel < (nTimeLevels-1)) {
 
     /* There may exist faces of this time level, which have a neighboring
@@ -6676,10 +6676,10 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
       const unsigned long ll = adjElem[l];
       for(unsigned short i=0; i<volElem[ll].nDOFsSol; ++i) {
         const unsigned long ii = volElem[ll].offsetDOFsSolLocal + i;
-        su2double *resADER = VecTotResDOFsADER.data() + nVar*ii;
+        su2double *resADER = vecTotResDOFsADER.data() + nVar*ii;
 
         for(unsigned long j=nEntriesResAdjFaces[ii]; j<nEntriesResAdjFaces[ii+1]; ++j) {
-          const su2double *resFace = VecResFaces.data() + nVar*entriesResAdjFaces[j];
+          const su2double *resFace = vecResFaces.data() + nVar*entriesResAdjFaces[j];
           for(unsigned short k=0; k<nVar; ++k)
             resADER[k] += quartWeight*resFace[k];
         }
@@ -6688,7 +6688,7 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADEROwnedElem(
   }
 }
 
-void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
+void CFEMDGEulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
                                                      CConfig             *config,
                                                      const unsigned short timeLevel,
                                                      const unsigned short intPoint) {
@@ -6699,7 +6699,7 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
      a length of two. Also compute a quarter of the weight, which is necessary
      to accumulate the face residuals of the DOFs of elements adjacent to
      element of a lower time level. */
-  const su2double *timeIntegrationWeights = config->GetWeightsIntegrationADER_DG();
+  const su2double *timeIntegrationWeights = config->GetWeightsIntegrationADERDG();
 
   const su2double halfWeight  = 0.5 *timeIntegrationWeights[intPoint];
   const su2double quartWeight = 0.25*timeIntegrationWeights[intPoint];
@@ -6713,10 +6713,10 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
   for(unsigned long l=elemBegHalo; l<elemEndHalo; ++l) {
     for(unsigned short i=0; i<volElem[l].nDOFsSol; ++i) {
       const unsigned long ii = volElem[l].offsetDOFsSolLocal + i;
-      su2double *resADER = VecTotResDOFsADER.data() + nVar*ii;
+      su2double *resADER = vecTotResDOFsADER.data() + nVar*ii;
 
       for(unsigned long j=nEntriesResFaces[ii]; j<nEntriesResFaces[ii+1]; ++j) {
-        const su2double *resFace = VecResFaces.data() + nVar*entriesResFaces[j];
+        const su2double *resFace = vecResFaces.data() + nVar*entriesResFaces[j];
         for(unsigned short k=0; k<nVar; ++k)
           resADER[k] += halfWeight*resFace[k];
       }
@@ -6724,7 +6724,7 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
   }
 
   /* Check if this is not the last time level. */
-  const unsigned short nTimeLevels = config->GetnLevels_TimeAccurateLTS();
+  const unsigned short nTimeLevels = config->GetnLevelsTimeAccurateLTS();
   if(timeLevel < (nTimeLevels-1)) {
 
     /* There may exist faces of this time level, which have a neighboring
@@ -6740,10 +6740,10 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
       const unsigned long ll = adjElem[l];
       for(unsigned short i=0; i<volElem[ll].nDOFsSol; ++i) {
         const unsigned long ii = volElem[ll].offsetDOFsSolLocal + i;
-        su2double *resADER = VecTotResDOFsADER.data() + nVar*ii;
+        su2double *resADER = vecTotResDOFsADER.data() + nVar*ii;
 
         for(unsigned long j=nEntriesResAdjFaces[ii]; j<nEntriesResAdjFaces[ii+1]; ++j) {
-          const su2double *resFace = VecResFaces.data() + nVar*entriesResAdjFaces[j];
+          const su2double *resFace = vecResFaces.data() + nVar*entriesResAdjFaces[j];
           for(unsigned short k=0; k<nVar; ++k)
             resADER[k] += quartWeight*resFace[k];
         }
@@ -6752,7 +6752,7 @@ void CFEM_DG_EulerSolver::AccumulateSpaceTimeResidualADERHaloElem(
   }
 }
 
-void CFEM_DG_EulerSolver::CreateFinalResidual(const unsigned short timeLevel,
+void CFEMDGEulerSolver::CreateFinalResidual(const unsigned short timeLevel,
                                               const bool ownedElements) {
   SU2_ZONE_SCOPED
 
@@ -6772,7 +6772,7 @@ void CFEM_DG_EulerSolver::CreateFinalResidual(const unsigned short timeLevel,
   if( !ownedElements ) {
 
     for(unsigned long l=elemStart; l<elemEnd; ++l) {
-      su2double *resDOFsElem = VecResDOFs.data() + nVar*volElem[l].offsetDOFsSolLocal;
+      su2double *resDOFsElem = vecResDOFs.data() + nVar*volElem[l].offsetDOFsSolLocal;
       for(unsigned short i=0; i<(nVar*volElem[l].nDOFsSol); ++i)
         resDOFsElem[i] = 0.0;
     }
@@ -6786,9 +6786,9 @@ void CFEM_DG_EulerSolver::CreateFinalResidual(const unsigned short timeLevel,
                       i<(volElem[l].offsetDOFsSolLocal+volElem[l].nDOFsSol); ++i) {
 
       /* Create the final residual by summing up all contributions. */
-      su2double *resDOF = VecResDOFs.data() + nVar*i;
+      su2double *resDOF = vecResDOFs.data() + nVar*i;
       for(unsigned long j=nEntriesResFaces[i]; j<nEntriesResFaces[i+1]; ++j) {
-        const su2double *resFace = VecResFaces.data() + nVar*entriesResFaces[j];
+        const su2double *resFace = vecResFaces.data() + nVar*entriesResFaces[j];
         for(unsigned short k=0; k<nVar; ++k)
           resDOF[k] += resFace[k];
       }
@@ -6796,7 +6796,7 @@ void CFEM_DG_EulerSolver::CreateFinalResidual(const unsigned short timeLevel,
   }
 }
 
-void CFEM_DG_EulerSolver::MultiplyResidualByInverseMassMatrix(
+void CFEMDGEulerSolver::MultiplyResidualByInverseMassMatrix(
                                               CConfig            *config,
                                               const bool          useADER,
                                               const unsigned long elemBeg,
@@ -6806,13 +6806,13 @@ void CFEM_DG_EulerSolver::MultiplyResidualByInverseMassMatrix(
 
   /*--- Set the reference to the correct residual. This depends
         whether or not the ADER scheme is used. ---*/
-  vector<su2double> &VecRes = useADER ? VecTotResDOFsADER : VecResDOFs;
+  vector<su2double> &vecRes = useADER ? vecTotResDOFsADER : vecResDOFs;
 
   /* Loop over the owned volume elements. */
   for(unsigned long l=elemBeg; l<elemEnd; ++l) {
 
     /* Easier storage of the residuals for this volume element. */
-    su2double *res = VecRes.data() + nVar*volElem[l].offsetDOFsSolLocal;
+    su2double *res = vecRes.data() + nVar*volElem[l].offsetDOFsSolLocal;
 
     /* Check whether a multiplication must be carried out with the inverse of
        the lumped mass matrix or the full mass matrix. Note that it is crucial
@@ -6836,13 +6836,13 @@ void CFEM_DG_EulerSolver::MultiplyResidualByInverseMassMatrix(
       for(unsigned short mm=0; mm<nVar*volElem[l].nDOFsSol; ++mm)
         workArray[mm] = res[mm];
 
-      blasFunctions->gemm(volElem[l].nDOFsSol, nVar, volElem[l].nDOFsSol,
+      blasFunctions->Gemm(volElem[l].nDOFsSol, nVar, volElem[l].nDOFsSol,
                           volElem[l].invMassMatrix.data(), workArray, res, config);
     }
   }
 }
 
-void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConfig* config) {
+void CFEMDGEulerSolver::PressureForces(const CGeometry* geometry, const CConfig* config) {
   SU2_ZONE_SCOPED
 
   /* Allocate the memory for the work array and initialize it to zero to avoid
@@ -6860,90 +6860,90 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
   const unsigned short nPadMin = 64/sizeof(passivedouble);
 
   /*--- Get the information of the angle of attack, reference area, etc. ---*/
-  const su2double Alpha        = config->GetAoA()*PI_NUMBER/180.0;
-  const su2double Beta         = config->GetAoS()*PI_NUMBER/180.0;
-  const su2double RefArea      = config->GetRefArea();
-  const su2double RefLength    = config->GetRefLength();
-  const su2double Gas_Constant = config->GetGas_ConstantND();
-  auto Origin                  = config->GetRefOriginMoment(0);
-  const bool grid_movement     = config->GetGrid_Movement();
+  const su2double alpha        = config->GetAoA()*PI_NUMBER/180.0;
+  const su2double beta         = config->GetAoS()*PI_NUMBER/180.0;
+  const su2double refArea      = config->GetRefArea();
+  const su2double refLength    = config->GetRefLength();
+  const su2double gasConstant = config->GetGasConstantND();
+  auto origin                  = config->GetRefOriginMoment(0);
+  const bool gridMovement     = config->GetGridMovement();
 
   /*--- Evaluate reference values for non-dimensionalization.
         For dynamic meshes, use the motion Mach number as a reference value
         for computing the force coefficients. Otherwise, use the freestream
         values, which is the standard convention. ---*/
-  const su2double RefTemp     = Temperature_Inf;
-  const su2double RefDensity  = Density_Inf;
+  const su2double refTemp     = temperatureInf;
+  const su2double refDensity  = densityInf;
 
-  su2double RefVel2;
-  if (grid_movement) {
-    const su2double Mach2Vel = sqrt(Gamma*Gas_Constant*RefTemp);
-    const su2double Mach_Motion = config->GetMach_Motion();
-    RefVel2 = (Mach_Motion*Mach2Vel)*(Mach_Motion*Mach2Vel);
+  su2double refVel2;
+  if (gridMovement) {
+    const su2double mach2Vel = sqrt(gamma*gasConstant*refTemp);
+    const su2double machMotion = config->GetMachMotion();
+    refVel2 = (machMotion*mach2Vel)*(machMotion*mach2Vel);
   }
   else {
-    RefVel2 = 0.0;
+    refVel2 = 0.0;
     for(unsigned short iDim=0; iDim<nDim; ++iDim)
-      RefVel2 += Velocity_Inf[iDim]*Velocity_Inf[iDim];
+      refVel2 += velocityInf[iDim]*velocityInf[iDim];
   }
 
-  AeroCoeffForceRef = 0.5 * RefDensity * RefArea * RefVel2;
-  const su2double factor = 1.0 / AeroCoeffForceRef;
+  aeroCoeffForceRef = 0.5 * refDensity * refArea * refVel2;
+  const su2double factor = 1.0 / aeroCoeffForceRef;
 
   /*-- Variables initialization ---*/
-  Total_CD = 0.0; Total_CL = 0.0; Total_CSF = 0.0; Total_CEff = 0.0;
-  Total_CMx = 0.0;   Total_CMy = 0.0;   Total_CMz = 0.0;
-  Total_CFx = 0.0;   Total_CFy = 0.0;   Total_CFz = 0.0;
+  totalCD = 0.0; totalCL = 0.0; totalCSF = 0.0; totalCEff = 0.0;
+  totalCMx = 0.0;   totalCMy = 0.0;   totalCMz = 0.0;
+  totalCFx = 0.0;   totalCFy = 0.0;   totalCFz = 0.0;
 
-  AllBound_CD_Inv   = 0.0; AllBound_CL_Inv  = 0.0; AllBound_CSF_Inv = 0.0;
-  AllBound_CMx_Inv  = 0.0; AllBound_CMy_Inv = 0.0; AllBound_CMz_Inv = 0.0;
-  AllBound_CFx_Inv  = 0.0; AllBound_CFy_Inv = 0.0; AllBound_CFz_Inv = 0.0;
-  AllBound_CEff_Inv = 0.0;
+  allBoundCDInv   = 0.0; allBoundCLInv  = 0.0; allBoundCSFInv = 0.0;
+  allBoundCMxInv  = 0.0; allBoundCMyInv = 0.0; allBoundCMzInv = 0.0;
+  allBoundCFxInv  = 0.0; allBoundCFyInv = 0.0; allBoundCFzInv = 0.0;
+  allBoundCEffInv = 0.0;
 
-  for(unsigned short iMarker_Monitoring=0; iMarker_Monitoring<config->GetnMarker_Monitoring(); ++iMarker_Monitoring) {
-    Surface_CL_Inv[iMarker_Monitoring]  = 0.0; Surface_CD_Inv[iMarker_Monitoring]   = 0.0;
-    Surface_CSF_Inv[iMarker_Monitoring] = 0.0; Surface_CEff_Inv[iMarker_Monitoring] = 0.0;
-    Surface_CFx_Inv[iMarker_Monitoring] = 0.0; Surface_CFy_Inv[iMarker_Monitoring]  = 0.0;
-    Surface_CFz_Inv[iMarker_Monitoring] = 0.0; Surface_CMx_Inv[iMarker_Monitoring]  = 0.0;
-    Surface_CMy_Inv[iMarker_Monitoring] = 0.0; Surface_CMz_Inv[iMarker_Monitoring]  = 0.0;
-    Surface_CL[iMarker_Monitoring]      = 0.0; Surface_CD[iMarker_Monitoring]       = 0.0;
-    Surface_CSF[iMarker_Monitoring]     = 0.0; Surface_CEff[iMarker_Monitoring]     = 0.0;
-    Surface_CFx[iMarker_Monitoring]     = 0.0; Surface_CFy[iMarker_Monitoring]      = 0.0;
-    Surface_CFz[iMarker_Monitoring]     = 0.0; Surface_CMx[iMarker_Monitoring]      = 0.0;
-    Surface_CMy[iMarker_Monitoring]     = 0.0; Surface_CMz[iMarker_Monitoring]      = 0.0;
+  for(unsigned short iMarkerMonitoring=0; iMarkerMonitoring<config->GetnMarkerMonitoring(); ++iMarkerMonitoring) {
+    surfaceCLInv[iMarkerMonitoring]  = 0.0; surfaceCDInv[iMarkerMonitoring]   = 0.0;
+    surfaceCSFInv[iMarkerMonitoring] = 0.0; surfaceCEffInv[iMarkerMonitoring] = 0.0;
+    surfaceCFxInv[iMarkerMonitoring] = 0.0; surfaceCFyInv[iMarkerMonitoring]  = 0.0;
+    surfaceCFzInv[iMarkerMonitoring] = 0.0; surfaceCMxInv[iMarkerMonitoring]  = 0.0;
+    surfaceCMyInv[iMarkerMonitoring] = 0.0; surfaceCMzInv[iMarkerMonitoring]  = 0.0;
+    surfaceCL[iMarkerMonitoring]      = 0.0; surfaceCD[iMarkerMonitoring]       = 0.0;
+    surfaceCSF[iMarkerMonitoring]     = 0.0; surfaceCEff[iMarkerMonitoring]     = 0.0;
+    surfaceCFx[iMarkerMonitoring]     = 0.0; surfaceCFy[iMarkerMonitoring]      = 0.0;
+    surfaceCFz[iMarkerMonitoring]     = 0.0; surfaceCMx[iMarkerMonitoring]      = 0.0;
+    surfaceCMy[iMarkerMonitoring]     = 0.0; surfaceCMz[iMarkerMonitoring]      = 0.0;
   }
 
   /*--- Loop over the Euler and Navier-Stokes markers ---*/
   for(unsigned short iMarker=0; iMarker<nMarker; ++iMarker) {
 
     /* Check if this boundary must be monitored. */
-    const unsigned short Monitoring = config->GetMarker_All_Monitoring(iMarker);
-    if(Monitoring == YES) {
+    const unsigned short monitoring = config->GetMarkerAllMonitoring(iMarker);
+    if(monitoring == YES) {
 
       /* Easier storage of the boundary condition. */
-      const unsigned short Boundary = config->GetMarker_All_KindBC(iMarker);
+      const unsigned short boundary = config->GetMarkerAllKindBC(iMarker);
 
       /*--- Obtain the origin for the moment computation for a particular marker ---*/
-      for(unsigned short iMarker_Monitoring=0; iMarker_Monitoring<config->GetnMarker_Monitoring();
-                       ++iMarker_Monitoring) {
-        string Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
-        string Marker_Tag     = config->GetMarker_All_TagBound(iMarker);
-        if (Marker_Tag == Monitoring_Tag)
-          Origin = config->GetRefOriginMoment(iMarker_Monitoring);
+      for(unsigned short iMarkerMonitoring=0; iMarkerMonitoring<config->GetnMarkerMonitoring();
+                       ++iMarkerMonitoring) {
+        string monitoringTag = config->GetMarkerMonitoringTagBound(iMarkerMonitoring);
+        string markerTag     = config->GetMarkerAllTagBound(iMarker);
+        if (markerTag == monitoringTag)
+          origin = config->GetRefOriginMoment(iMarkerMonitoring);
       }
 
       /* Check for a boundary for which the forces must be computed. */
-      if((Boundary == EULER_WALL) || (Boundary == HEAT_FLUX) ||
-         (Boundary == ISOTHERMAL)) {
+      if((boundary == EULER_WALL) || (boundary == HEAT_FLUX) ||
+         (boundary == ISOTHERMAL)) {
 
         /*--- Initialization for this marker ---*/
-        CD_Inv[iMarker] = 0.0; CL_Inv[iMarker] = 0.0; CSF_Inv[iMarker] = 0.0;
-        CMx_Inv[iMarker] = 0.0;   CMy_Inv[iMarker] = 0.0;   CMz_Inv[iMarker] = 0.0;
-        CFx_Inv[iMarker] = 0.0;   CFy_Inv[iMarker] = 0.0;   CFz_Inv[iMarker] = 0.0;
-        CEff_Inv[iMarker] = 0.0;
+        cdInv[iMarker] = 0.0; clInv[iMarker] = 0.0; csfInv[iMarker] = 0.0;
+        cMxInv[iMarker] = 0.0;   cMyInv[iMarker] = 0.0;   cMzInv[iMarker] = 0.0;
+        cFxInv[iMarker] = 0.0;   cFyInv[iMarker] = 0.0;   cFzInv[iMarker] = 0.0;
+        cEffInv[iMarker] = 0.0;
 
-        su2double ForceInviscid[]  = {0.0, 0.0, 0.0};
-        su2double MomentInviscid[] = {0.0, 0.0, 0.0};
+        su2double forceInviscid[]  = {0.0, 0.0, 0.0};
+        su2double momentInviscid[] = {0.0, 0.0, 0.0};
 
         /* Easier storage of the boundary faces for this boundary marker. */
         const unsigned long      nSurfElem = boundaries[iMarker].surfElem.size();
@@ -6958,10 +6958,10 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
           /* Determine the end index for this chunk of faces and the padded
              N value in the gemm computations. */
           unsigned long lEnd;
-          unsigned short ind, llEnd, NPad;
+          unsigned short ind, llEnd, nPad;
 
           MetaDataChunkOfElem(surfElem, l, nSurfElem, nFaceSimul,
-                              nPadMin, lEnd, ind, llEnd, NPad);
+                              nPadMin, lEnd, ind, llEnd, nPad);
 
           /* Get the required information from the corresponding standard face. */
           const unsigned short nInt  = standardBoundaryFacesSol[ind].GetNIntegration();
@@ -6971,20 +6971,20 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
 
           /* Set the pointers for the local work arrays. */
           su2double *solInt    = workArray;
-          su2double *workArray = solInt + NPad*nInt;
+          su2double *workArray = solInt + nPad*nInt;
 
           /* Loop over the faces that are treated simultaneously. */
           for(unsigned short ll=0; ll<llEnd; ++ll) {
             const unsigned short llNVar = ll*nVar;
 
-            /* Easier storage of the DOFs of the face. */
-            const unsigned long *DOFs = surfElem[l+ll].DOFsSolFace.data();
+            /* Easier storage of the doFs of the face. */
+            const unsigned long *doFs = surfElem[l+ll].doFsSolFace.data();
 
-            /* Copy the solution of the DOFs of the face such that it is
+            /* Copy the solution of the doFs of the face such that it is
                contiguous in memory. */
             for(unsigned short i=0; i<nDOFs; ++i) {
-              const su2double *solDOF = VecSolDOFs.data() + nVar*DOFs[i];
-              su2double       *sol    = workArray + NPad*i + llNVar;
+              const su2double *solDOF = vecSolDOFs.data() + nVar*doFs[i];
+              su2double       *sol    = workArray + nPad*i + llNVar;
               for(unsigned short mm=0; mm<nVar; ++mm)
                 sol[mm] = solDOF[mm];
             }
@@ -6992,7 +6992,7 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
 
           /* Call the general function to carry out the matrix product to determine
              the solution in the integration points. */
-          blasFunctions->gemm(nInt, NPad, nDOFs, basisFace, workArray, solInt, config);
+          blasFunctions->Gemm(nInt, nPad, nDOFs, basisFace, workArray, solInt, config);
 
           /* Make a distinction between two and three space dimensions
              in order to have the most efficient code. */
@@ -7011,37 +7011,37 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
 
                   /* Easier storage of the solution, the normals and the coordinates
                      for this integration point. */
-                  const su2double *sol     = solInt + i*NPad + llNVar;
+                  const su2double *sol     = solInt + i*nPad + llNVar;
                   const su2double *normals = surfElem[lll].metricNormalsFace.data()
                                            + i*(nDim+1);
-                  const su2double *Coord   = surfElem[lll].coorIntegrationPoints.data()
+                  const su2double *coord   = surfElem[lll].coorIntegrationPoints.data()
                                            + i*nDim;
 
                   /*--- Compute the pressure in this integration point. ---*/
-                  const su2double DensityInv   = 1.0/sol[0];
-                  const su2double u            = sol[1]*DensityInv;
-                  const su2double v            = sol[2]*DensityInv;
-                  const su2double StaticEnergy = sol[3]*DensityInv - 0.5*(u*u + v*v);
+                  const su2double densityInv   = 1.0/sol[0];
+                  const su2double u            = sol[1]*densityInv;
+                  const su2double v            = sol[2]*densityInv;
+                  const su2double staticEnergy = sol[3]*densityInv - 0.5*(u*u + v*v);
 
-                  FluidModel->SetTDState_rhoe(sol[0], StaticEnergy);
-                  const su2double Pressure = FluidModel->GetPressure();
+                  fluidModel->SetTDStateRhoe(sol[0], staticEnergy);
+                  const su2double pressure = fluidModel->GetPressure();
 
                   /*-- Compute the vector from the reference point to the integration
                        point and update the inviscid force. Note that the normal points
                        into the geometry, hence no minus sign. ---*/
-                  const su2double DistX = Coord[0] - Origin[0];
-                  const su2double DistY = Coord[1] - Origin[1];
+                  const su2double distX = coord[0] - origin[0];
+                  const su2double distY = coord[1] - origin[1];
 
-                  const su2double ForceMag = (Pressure - Pressure_Inf)*weights[i]
+                  const su2double forceMag = (pressure - pressureInf)*weights[i]
                                            * normals[nDim]*factor;
-                  const su2double ForceX   = ForceMag*normals[0];
-                  const su2double ForceY   = ForceMag*normals[1];
+                  const su2double forceX   = forceMag*normals[0];
+                  const su2double forceY   = forceMag*normals[1];
 
-                  ForceInviscid[0] += ForceX;
-                  ForceInviscid[1] += ForceY;
+                  forceInviscid[0] += forceX;
+                  forceInviscid[1] += forceY;
 
                   /*--- Update the inviscid moment. ---*/
-                  MomentInviscid[2] += (ForceY*DistX - ForceX*DistY)/RefLength;
+                  momentInviscid[2] += (forceY*distX - forceX*distY)/refLength;
                 }
               }
 
@@ -7063,43 +7063,43 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
 
                   /* Easier storage of the solution, the normals and the coordinates
                      for this integration point. */
-                  const su2double *sol     = solInt + i*NPad + llNVar;
+                  const su2double *sol     = solInt + i*nPad + llNVar;
                   const su2double *normals = surfElem[lll].metricNormalsFace.data()
                                            + i*(nDim+1);
-                  const su2double *Coord   = surfElem[lll].coorIntegrationPoints.data()
+                  const su2double *coord   = surfElem[lll].coorIntegrationPoints.data()
                                            + i*nDim;
 
                   /*--- Compute the pressure in this integration point. ---*/
-                  const su2double DensityInv   = 1.0/sol[0];
-                  const su2double u            = sol[1]*DensityInv;
-                  const su2double v            = sol[2]*DensityInv;
-                  const su2double w            = sol[3]*DensityInv;
-                  const su2double StaticEnergy = sol[4]*DensityInv - 0.5*(u*u + v*v + w*w);
+                  const su2double densityInv   = 1.0/sol[0];
+                  const su2double u            = sol[1]*densityInv;
+                  const su2double v            = sol[2]*densityInv;
+                  const su2double w            = sol[3]*densityInv;
+                  const su2double staticEnergy = sol[4]*densityInv - 0.5*(u*u + v*v + w*w);
 
-                  FluidModel->SetTDState_rhoe(sol[0], StaticEnergy);
-                  const su2double Pressure = FluidModel->GetPressure();
+                  fluidModel->SetTDStateRhoe(sol[0], staticEnergy);
+                  const su2double pressure = fluidModel->GetPressure();
 
                   /*-- Compute the vector from the reference point to the integration
                        point and update the inviscid force. Note that the normal points
                        into the geometry, hence no minus sign. ---*/
-                  const su2double DistX = Coord[0] - Origin[0];
-                  const su2double DistY = Coord[1] - Origin[1];
-                  const su2double DistZ = Coord[2] - Origin[2];
+                  const su2double distX = coord[0] - origin[0];
+                  const su2double distY = coord[1] - origin[1];
+                  const su2double distZ = coord[2] - origin[2];
 
-                  const su2double ForceMag = (Pressure - Pressure_Inf)*weights[i]
+                  const su2double forceMag = (pressure - pressureInf)*weights[i]
                                            * normals[nDim]*factor;
-                  const su2double ForceX   = ForceMag*normals[0];
-                  const su2double ForceY   = ForceMag*normals[1];
-                  const su2double ForceZ   = ForceMag*normals[2];
+                  const su2double forceX   = forceMag*normals[0];
+                  const su2double forceY   = forceMag*normals[1];
+                  const su2double forceZ   = forceMag*normals[2];
 
-                  ForceInviscid[0] += ForceX;
-                  ForceInviscid[1] += ForceY;
-                  ForceInviscid[2] += ForceZ;
+                  forceInviscid[0] += forceX;
+                  forceInviscid[1] += forceY;
+                  forceInviscid[2] += forceZ;
 
                   /*--- Update the inviscid moment. ---*/
-                  MomentInviscid[0] += (ForceZ*DistY - ForceY*DistZ)/RefLength;
-                  MomentInviscid[1] += (ForceX*DistZ - ForceZ*DistX)/RefLength;
-                  MomentInviscid[2] += (ForceY*DistX - ForceX*DistY)/RefLength;
+                  momentInviscid[0] += (forceZ*distY - forceY*distZ)/refLength;
+                  momentInviscid[1] += (forceX*distZ - forceZ*distX)/refLength;
+                  momentInviscid[2] += (forceY*distX - forceX*distY)/refLength;
                 }
               }
 
@@ -7114,58 +7114,58 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
 
         /*--- Project forces and store the non-dimensional coefficients ---*/
         if(nDim == 2) {
-          CD_Inv[iMarker]  =  ForceInviscid[0]*cos(Alpha) + ForceInviscid[1]*sin(Alpha);
-          CL_Inv[iMarker]  = -ForceInviscid[0]*sin(Alpha) + ForceInviscid[1]*cos(Alpha);
-          CEff_Inv[iMarker]   =  CL_Inv[iMarker] / (CD_Inv[iMarker]+EPS);
-          CMz_Inv[iMarker]    =  MomentInviscid[2];
-          CFx_Inv[iMarker]    =  ForceInviscid[0];
-          CFy_Inv[iMarker]    =  ForceInviscid[1];
+          cdInv[iMarker]  =  forceInviscid[0]*cos(alpha) + forceInviscid[1]*sin(alpha);
+          clInv[iMarker]  = -forceInviscid[0]*sin(alpha) + forceInviscid[1]*cos(alpha);
+          cEffInv[iMarker]   =  clInv[iMarker] / (cdInv[iMarker]+EPS);
+          cMzInv[iMarker]    =  momentInviscid[2];
+          cFxInv[iMarker]    =  forceInviscid[0];
+          cFyInv[iMarker]    =  forceInviscid[1];
         }
         if(nDim == 3) {
-          CD_Inv[iMarker]   =  ForceInviscid[0]*cos(Alpha)*cos(Beta)
-                            +  ForceInviscid[1]*sin(Beta)
-                            +  ForceInviscid[2]*sin(Alpha)*cos(Beta);
-          CL_Inv[iMarker]   = -ForceInviscid[0]*sin(Alpha) + ForceInviscid[2]*cos(Alpha);
-          CSF_Inv[iMarker]  = -ForceInviscid[0]*sin(Beta)*cos(Alpha)
-                            +  ForceInviscid[1]*cos(Beta)
-                            -  ForceInviscid[2]*sin(Beta)*sin(Alpha);
-          CEff_Inv[iMarker] =  CL_Inv[iMarker] / (CD_Inv[iMarker] + EPS);
-          CMx_Inv[iMarker]  =  MomentInviscid[0];
-          CMy_Inv[iMarker]  =  MomentInviscid[1];
-          CMz_Inv[iMarker]  =  MomentInviscid[2];
-          CFx_Inv[iMarker]  =  ForceInviscid[0];
-          CFy_Inv[iMarker]  =  ForceInviscid[1];
-          CFz_Inv[iMarker]  =  ForceInviscid[2];
+          cdInv[iMarker]   =  forceInviscid[0]*cos(alpha)*cos(beta)
+                            +  forceInviscid[1]*sin(beta)
+                            +  forceInviscid[2]*sin(alpha)*cos(beta);
+          clInv[iMarker]   = -forceInviscid[0]*sin(alpha) + forceInviscid[2]*cos(alpha);
+          csfInv[iMarker]  = -forceInviscid[0]*sin(beta)*cos(alpha)
+                            +  forceInviscid[1]*cos(beta)
+                            -  forceInviscid[2]*sin(beta)*sin(alpha);
+          cEffInv[iMarker] =  clInv[iMarker] / (cdInv[iMarker] + EPS);
+          cMxInv[iMarker]  =  momentInviscid[0];
+          cMyInv[iMarker]  =  momentInviscid[1];
+          cMzInv[iMarker]  =  momentInviscid[2];
+          cFxInv[iMarker]  =  forceInviscid[0];
+          cFyInv[iMarker]  =  forceInviscid[1];
+          cFzInv[iMarker]  =  forceInviscid[2];
         }
 
-        AllBound_CD_Inv  += CD_Inv[iMarker];
-        AllBound_CL_Inv  += CL_Inv[iMarker];
-        AllBound_CSF_Inv += CSF_Inv[iMarker];
-        AllBound_CEff_Inv = AllBound_CL_Inv / (AllBound_CD_Inv + EPS);
-        AllBound_CMx_Inv += CMx_Inv[iMarker];
-        AllBound_CMy_Inv += CMy_Inv[iMarker];
-        AllBound_CMz_Inv += CMz_Inv[iMarker];
-        AllBound_CFx_Inv += CFx_Inv[iMarker];
-        AllBound_CFy_Inv += CFy_Inv[iMarker];
-        AllBound_CFz_Inv += CFz_Inv[iMarker];
+        allBoundCDInv  += cdInv[iMarker];
+        allBoundCLInv  += clInv[iMarker];
+        allBoundCSFInv += csfInv[iMarker];
+        allBoundCEffInv = allBoundCLInv / (allBoundCDInv + EPS);
+        allBoundCMxInv += cMxInv[iMarker];
+        allBoundCMyInv += cMyInv[iMarker];
+        allBoundCMzInv += cMzInv[iMarker];
+        allBoundCFxInv += cFxInv[iMarker];
+        allBoundCFyInv += cFyInv[iMarker];
+        allBoundCFzInv += cFzInv[iMarker];
 
         /*--- Compute the coefficients per surface ---*/
-        for(unsigned short iMarker_Monitoring=0; iMarker_Monitoring<config->GetnMarker_Monitoring();
-                         ++iMarker_Monitoring) {
-          string Monitoring_Tag = config->GetMarker_Monitoring_TagBound(iMarker_Monitoring);
-          string Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-          if (Marker_Tag == Monitoring_Tag) {
-            Surface_CL_Inv[iMarker_Monitoring]   += CL_Inv[iMarker];
-            Surface_CD_Inv[iMarker_Monitoring]   += CD_Inv[iMarker];
-            Surface_CSF_Inv[iMarker_Monitoring]  += CSF_Inv[iMarker];
-            Surface_CEff_Inv[iMarker_Monitoring]  = Surface_CL_Inv[iMarker_Monitoring]
-                                                  / (Surface_CD_Inv[iMarker_Monitoring] + EPS);
-            Surface_CFx_Inv[iMarker_Monitoring]  += CFx_Inv[iMarker];
-            Surface_CFy_Inv[iMarker_Monitoring]  += CFy_Inv[iMarker];
-            Surface_CFz_Inv[iMarker_Monitoring]  += CFz_Inv[iMarker];
-            Surface_CMx_Inv[iMarker_Monitoring]  += CMx_Inv[iMarker];
-            Surface_CMy_Inv[iMarker_Monitoring]  += CMy_Inv[iMarker];
-            Surface_CMz_Inv[iMarker_Monitoring]  += CMz_Inv[iMarker];
+        for(unsigned short iMarkerMonitoring=0; iMarkerMonitoring<config->GetnMarkerMonitoring();
+                         ++iMarkerMonitoring) {
+          string monitoringTag = config->GetMarkerMonitoringTagBound(iMarkerMonitoring);
+          string markerTag = config->GetMarkerAllTagBound(iMarker);
+          if (markerTag == monitoringTag) {
+            surfaceCLInv[iMarkerMonitoring]   += clInv[iMarker];
+            surfaceCDInv[iMarkerMonitoring]   += cdInv[iMarker];
+            surfaceCSFInv[iMarkerMonitoring]  += csfInv[iMarker];
+            surfaceCEffInv[iMarkerMonitoring]  = surfaceCLInv[iMarkerMonitoring]
+                                                  / (surfaceCDInv[iMarkerMonitoring] + EPS);
+            surfaceCFxInv[iMarkerMonitoring]  += cFxInv[iMarker];
+            surfaceCFyInv[iMarkerMonitoring]  += cFyInv[iMarker];
+            surfaceCFzInv[iMarkerMonitoring]  += cFzInv[iMarker];
+            surfaceCMxInv[iMarkerMonitoring]  += cMxInv[iMarker];
+            surfaceCMyInv[iMarkerMonitoring]  += cMyInv[iMarker];
+            surfaceCMzInv[iMarkerMonitoring]  += cMzInv[iMarker];
           }
         }
       }
@@ -7176,89 +7176,89 @@ void CFEM_DG_EulerSolver::Pressure_Forces(const CGeometry* geometry, const CConf
 
   /*--- Parallel mode. The data from all ranks must be gathered.
         Determine the size of the communication buffer. ---*/
-  const unsigned long nCommSize = 9*config->GetnMarker_Monitoring() + 9;
+  const unsigned long nCommSize = 9*config->GetnMarkerMonitoring() + 9;
 
   /*--- Define the communication buffers and store to local data in
         the local buffer. ---*/
   vector<su2double> locBuf(nCommSize), globBuf(nCommSize);
 
   unsigned long ii = 0;
-  locBuf[ii++] = AllBound_CD_Inv;  locBuf[ii++] = AllBound_CL_Inv;
-  locBuf[ii++] = AllBound_CSF_Inv; locBuf[ii++] = AllBound_CMx_Inv;
-  locBuf[ii++] = AllBound_CMy_Inv; locBuf[ii++] = AllBound_CMz_Inv;
-  locBuf[ii++] = AllBound_CFx_Inv; locBuf[ii++] = AllBound_CFy_Inv;
-  locBuf[ii++] = AllBound_CFz_Inv;
+  locBuf[ii++] = allBoundCDInv;  locBuf[ii++] = allBoundCLInv;
+  locBuf[ii++] = allBoundCSFInv; locBuf[ii++] = allBoundCMxInv;
+  locBuf[ii++] = allBoundCMyInv; locBuf[ii++] = allBoundCMzInv;
+  locBuf[ii++] = allBoundCFxInv; locBuf[ii++] = allBoundCFyInv;
+  locBuf[ii++] = allBoundCFzInv;
 
-  for(unsigned short i=0; i<config->GetnMarker_Monitoring(); ++i) {
-    locBuf[ii++] = Surface_CL_Inv[i];  locBuf[ii++] = Surface_CD_Inv[i];
-    locBuf[ii++] = Surface_CSF_Inv[i]; locBuf[ii++] = Surface_CFx_Inv[i];
-    locBuf[ii++] = Surface_CFy_Inv[i]; locBuf[ii++] = Surface_CFz_Inv[i];
-    locBuf[ii++] = Surface_CMx_Inv[i]; locBuf[ii++] = Surface_CMy_Inv[i];
-    locBuf[ii++] = Surface_CMz_Inv[i];
+  for(unsigned short i=0; i<config->GetnMarkerMonitoring(); ++i) {
+    locBuf[ii++] = surfaceCLInv[i];  locBuf[ii++] = surfaceCDInv[i];
+    locBuf[ii++] = surfaceCSFInv[i]; locBuf[ii++] = surfaceCFxInv[i];
+    locBuf[ii++] = surfaceCFyInv[i]; locBuf[ii++] = surfaceCFzInv[i];
+    locBuf[ii++] = surfaceCMxInv[i]; locBuf[ii++] = surfaceCMyInv[i];
+    locBuf[ii++] = surfaceCMzInv[i];
   }
 
   /* Sum up all the data from all ranks. The result will be available on all ranks. */
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
     SU2_MPI::Allreduce(locBuf.data(), globBuf.data(), nCommSize, MPI_DOUBLE,
                        MPI_SUM, SU2_MPI::GetComm());
   }
 
   /*--- Copy the data back from globBuf into the required variables. ---*/
   ii = 0;
-  AllBound_CD_Inv  = globBuf[ii++]; AllBound_CL_Inv  = globBuf[ii++];
-  AllBound_CSF_Inv = globBuf[ii++]; AllBound_CMx_Inv = globBuf[ii++];
-  AllBound_CMy_Inv = globBuf[ii++]; AllBound_CMz_Inv = globBuf[ii++];
-  AllBound_CFx_Inv = globBuf[ii++]; AllBound_CFy_Inv = globBuf[ii++];
-  AllBound_CFz_Inv = globBuf[ii++];
+  allBoundCDInv  = globBuf[ii++]; allBoundCLInv  = globBuf[ii++];
+  allBoundCSFInv = globBuf[ii++]; allBoundCMxInv = globBuf[ii++];
+  allBoundCMyInv = globBuf[ii++]; allBoundCMzInv = globBuf[ii++];
+  allBoundCFxInv = globBuf[ii++]; allBoundCFyInv = globBuf[ii++];
+  allBoundCFzInv = globBuf[ii++];
 
-  AllBound_CEff_Inv = AllBound_CL_Inv/(AllBound_CD_Inv + EPS);
+  allBoundCEffInv = allBoundCLInv/(allBoundCDInv + EPS);
 
-  for(unsigned short i=0; i<config->GetnMarker_Monitoring(); ++i) {
-    Surface_CL_Inv[i]  = globBuf[ii++]; Surface_CD_Inv[i]  = globBuf[ii++];
-    Surface_CSF_Inv[i] = globBuf[ii++]; Surface_CFx_Inv[i] = globBuf[ii++];
-    Surface_CFy_Inv[i] = globBuf[ii++]; Surface_CFz_Inv[i] = globBuf[ii++];
-    Surface_CMx_Inv[i] = globBuf[ii++]; Surface_CMy_Inv[i] = globBuf[ii++];
-    Surface_CMz_Inv[i] = globBuf[ii++];
+  for(unsigned short i=0; i<config->GetnMarkerMonitoring(); ++i) {
+    surfaceCLInv[i]  = globBuf[ii++]; surfaceCDInv[i]  = globBuf[ii++];
+    surfaceCSFInv[i] = globBuf[ii++]; surfaceCFxInv[i] = globBuf[ii++];
+    surfaceCFyInv[i] = globBuf[ii++]; surfaceCFzInv[i] = globBuf[ii++];
+    surfaceCMxInv[i] = globBuf[ii++]; surfaceCMyInv[i] = globBuf[ii++];
+    surfaceCMzInv[i] = globBuf[ii++];
 
-    Surface_CEff_Inv[i] = Surface_CL_Inv[i]/(Surface_CD_Inv[i] + EPS);
+    surfaceCEffInv[i] = surfaceCLInv[i]/(surfaceCDInv[i] + EPS);
   }
 
 #endif
 
   /*--- Update the total coefficients (note that all the nodes have the same value) ---*/
-  Total_CD      = AllBound_CD_Inv;
-  Total_CL      = AllBound_CL_Inv;
-  Total_CSF = AllBound_CSF_Inv;
-  Total_CEff       = Total_CL / (Total_CD + EPS);
-  Total_CMx        = AllBound_CMx_Inv;
-  Total_CMy        = AllBound_CMy_Inv;
-  Total_CMz        = AllBound_CMz_Inv;
-  Total_CFx        = AllBound_CFx_Inv;
-  Total_CFy        = AllBound_CFy_Inv;
-  Total_CFz        = AllBound_CFz_Inv;
+  totalCD      = allBoundCDInv;
+  totalCL      = allBoundCLInv;
+  totalCSF = allBoundCSFInv;
+  totalCEff       = totalCL / (totalCD + EPS);
+  totalCMx        = allBoundCMxInv;
+  totalCMy        = allBoundCMyInv;
+  totalCMz        = allBoundCMzInv;
+  totalCFx        = allBoundCFxInv;
+  totalCFy        = allBoundCFyInv;
+  totalCFz        = allBoundCFzInv;
 
   /*--- Update the total coefficients per surface (note that all the nodes have the same value)---*/
-  for(unsigned short iMarker_Monitoring=0; iMarker_Monitoring<config->GetnMarker_Monitoring();
-                   ++iMarker_Monitoring) {
-    Surface_CL[iMarker_Monitoring]      = Surface_CL_Inv[iMarker_Monitoring];
-    Surface_CD[iMarker_Monitoring]      = Surface_CD_Inv[iMarker_Monitoring];
-    Surface_CSF[iMarker_Monitoring] = Surface_CSF_Inv[iMarker_Monitoring];
-    Surface_CEff[iMarker_Monitoring]       = Surface_CL_Inv[iMarker_Monitoring]
-                                           / (Surface_CD_Inv[iMarker_Monitoring] + EPS);
-    Surface_CFx[iMarker_Monitoring]        = Surface_CFx_Inv[iMarker_Monitoring];
-    Surface_CFy[iMarker_Monitoring]        = Surface_CFy_Inv[iMarker_Monitoring];
-    Surface_CFz[iMarker_Monitoring]        = Surface_CFz_Inv[iMarker_Monitoring];
-    Surface_CMx[iMarker_Monitoring]        = Surface_CMx_Inv[iMarker_Monitoring];
-    Surface_CMy[iMarker_Monitoring]        = Surface_CMy_Inv[iMarker_Monitoring];
-    Surface_CMz[iMarker_Monitoring]        = Surface_CMz_Inv[iMarker_Monitoring];
+  for(unsigned short iMarkerMonitoring=0; iMarkerMonitoring<config->GetnMarkerMonitoring();
+                   ++iMarkerMonitoring) {
+    surfaceCL[iMarkerMonitoring]      = surfaceCLInv[iMarkerMonitoring];
+    surfaceCD[iMarkerMonitoring]      = surfaceCDInv[iMarkerMonitoring];
+    surfaceCSF[iMarkerMonitoring] = surfaceCSFInv[iMarkerMonitoring];
+    surfaceCEff[iMarkerMonitoring]       = surfaceCLInv[iMarkerMonitoring]
+                                           / (surfaceCDInv[iMarkerMonitoring] + EPS);
+    surfaceCFx[iMarkerMonitoring]        = surfaceCFxInv[iMarkerMonitoring];
+    surfaceCFy[iMarkerMonitoring]        = surfaceCFyInv[iMarkerMonitoring];
+    surfaceCFz[iMarkerMonitoring]        = surfaceCFzInv[iMarkerMonitoring];
+    surfaceCMx[iMarkerMonitoring]        = surfaceCMxInv[iMarkerMonitoring];
+    surfaceCMy[iMarkerMonitoring]        = surfaceCMyInv[iMarkerMonitoring];
+    surfaceCMz[iMarkerMonitoring]        = surfaceCMzInv[iMarkerMonitoring];
   }
 }
 
-void CFEM_DG_EulerSolver::ExplicitRK_Iteration(CGeometry *geometry, CSolver **solver_container,
+void CFEMDGEulerSolver::ExplicitRKIteration(CGeometry *geometry, CSolver **solverContainer,
                                                CConfig *config, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  const su2double      RK_AlphaCoeff = config->Get_Alpha_RKStep(iRKStep);
+  const su2double      rkAlphaCoeff = config->GetAlphaRKStep(iRKStep);
   const unsigned short nRKStages     = config->GetnRKStep();
 
   SetResToZero();
@@ -7271,20 +7271,20 @@ void CFEM_DG_EulerSolver::ExplicitRK_Iteration(CGeometry *geometry, CSolver **so
      RK scheme, because time accurate local time stepping is not possible yet
      with RK schemes. */
   su2double *solNew;
-  if(iRKStep == (nRKStages-1)) solNew = VecSolDOFs.data();
-  else                         solNew = VecWorkSolDOFs[0].data();
+  if(iRKStep == (nRKStages-1)) solNew = vecSolDOFs.data();
+  else                         solNew = vecWorkSolDOFs[0].data();
 
   /*--- Update the solution by looping over the owned volume elements. ---*/
   for(unsigned long l=0; l<nVolElemOwned; ++l) {
 
     /* Set the pointers for the residual and solution for this element. */
     const unsigned long offset  = nVar*volElem[l].offsetDOFsSolLocal;
-    const su2double *res        = VecResDOFs.data() + offset;
-    const su2double *solDOFsOld = VecSolDOFs.data() + offset;
+    const su2double *res        = vecResDOFs.data() + offset;
+    const su2double *solDOFsOld = vecSolDOFs.data() + offset;
     su2double *solDOFs          = solNew            + offset;
 
     /* Loop over the DOFs for this element and update the solution. */
-    const su2double tmp = RK_AlphaCoeff*VecDeltaTime[l];
+    const su2double tmp = rkAlphaCoeff*vecDeltaTime[l];
     const unsigned short nVarNDOFs = nVar*volElem[l].nDOFsSol;
 
     for(unsigned short j=0; j<nVarNDOFs; ++j)
@@ -7296,20 +7296,20 @@ void CFEM_DG_EulerSolver::ExplicitRK_Iteration(CGeometry *geometry, CSolver **so
 
     /*--- Compute the root mean square residual. Note that the SetResidual_RMS
           function of CSolver cannot be used, because that is for the FV solver. ---*/
-    SetResidual_RMS_FEM(geometry, config);
+    SetResidualRMSFEM(geometry, config);
 
     /*--- For verification cases, compute the global error metrics. ---*/
     ComputeVerificationError(geometry, config);
   }
 }
 
-void CFEM_DG_EulerSolver::ClassicalRK4_Iteration(CGeometry *geometry, CSolver **solver_container,
+void CFEMDGEulerSolver::ClassicalRK4Iteration(CGeometry *geometry, CSolver **solverContainer,
                                                  CConfig *config, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
   /*--- Hard-coded classical RK4 coefficients. Will be added to config. ---*/
-  su2double RK_FuncCoeff[4] = {1.0/6.0, 1.0/3.0, 1.0/3.0, 1.0/6.0};
-  su2double RK_TimeCoeff[4] = {0.5, 0.5, 1.0, 1.0};
+  su2double rkFuncCoeff[4] = {1.0/6.0, 1.0/3.0, 1.0/3.0, 1.0/6.0};
+  su2double rkTimeCoeff[4] = {0.5, 0.5, 1.0, 1.0};
 
   SetResToZero();
 
@@ -7318,29 +7318,29 @@ void CFEM_DG_EulerSolver::ClassicalRK4_Iteration(CGeometry *geometry, CSolver **
 
     /* Set the pointers for the residual and solution for this element. */
     const unsigned long offset  = nVar*volElem[l].offsetDOFsSolLocal;
-    const su2double *res        = VecResDOFs.data()    + offset;
-    const su2double *solDOFsOld = VecSolDOFs.data()    + offset;
-    su2double *solDOFsNew       = VecSolDOFsNew.data() + offset;
+    const su2double *res        = vecResDOFs.data()    + offset;
+    const su2double *solDOFsOld = vecSolDOFs.data()    + offset;
+    su2double *solDOFsNew       = vecSolDOFsNew.data() + offset;
 
     su2double *solDOFs;
-    if(iRKStep < 3) solDOFs = VecWorkSolDOFs[0].data() + offset;
-    else            solDOFs = VecSolDOFs.data()        + offset;
+    if(iRKStep < 3) solDOFs = vecWorkSolDOFs[0].data() + offset;
+    else            solDOFs = vecSolDOFs.data()        + offset;
 
     /* Loop over the DOFs for this element and update the solution and the L2 norm. */
-    const su2double tmp_time = -1.0*RK_TimeCoeff[iRKStep]*VecDeltaTime[l];
-    const su2double tmp_func = -1.0*RK_FuncCoeff[iRKStep]*VecDeltaTime[l];
+    const su2double tmpTime = -1.0*rkTimeCoeff[iRKStep]*vecDeltaTime[l];
+    const su2double tmpFunc = -1.0*rkFuncCoeff[iRKStep]*vecDeltaTime[l];
 
     const unsigned short nVarNDOFs = nVar*volElem[l].nDOFsSol;
 
     if (iRKStep < 3) {
       for(unsigned short j=0; j<nVarNDOFs; ++j) {
-        solDOFsNew[j] += tmp_func*res[j];
-        solDOFs[j]     = solDOFsOld[j] + tmp_time*res[j];
+        solDOFsNew[j] += tmpFunc*res[j];
+        solDOFs[j]     = solDOFsOld[j] + tmpTime*res[j];
       }
     }
     else {
       for(unsigned short j=0; j<nVarNDOFs; ++j)
-        solDOFs[j] = solDOFsNew[j] + tmp_func*res[j];
+        solDOFs[j] = solDOFsNew[j] + tmpFunc*res[j];
     }
   }
 
@@ -7349,14 +7349,14 @@ void CFEM_DG_EulerSolver::ClassicalRK4_Iteration(CGeometry *geometry, CSolver **
 
     /*--- Compute the root mean square residual. Note that the SetResidual_RMS
           function of CSolver cannot be used, because that is for the FV solver. ---*/
-    SetResidual_RMS_FEM(geometry, config);
+    SetResidualRMSFEM(geometry, config);
 
     /*--- For verification cases, compute the global error metrics. ---*/
     ComputeVerificationError(geometry, config);
   }
 }
 
-void CFEM_DG_EulerSolver::SetResidual_RMS_FEM(CGeometry *geometry,
+void CFEMDGEulerSolver::SetResidualRMSFEM(CGeometry *geometry,
                                               CConfig *config) {
   SU2_ZONE_SCOPED
 
@@ -7369,7 +7369,7 @@ void CFEM_DG_EulerSolver::SetResidual_RMS_FEM(CGeometry *geometry,
 
     /* Set the pointer for the residual for this element. */
     const unsigned long offset  = nVar*volElem[l].offsetDOFsSolLocal;
-    const su2double *res        = VecResDOFs.data() + offset;
+    const su2double *res        = vecResDOFs.data() + offset;
 
     /* Loop over the DOFs for this element and update the norms. */
     unsigned int i = 0;
@@ -7379,41 +7379,41 @@ void CFEM_DG_EulerSolver::SetResidual_RMS_FEM(CGeometry *geometry,
 
       for(unsigned short iVar=0; iVar<nVar; ++iVar, ++i) {
 
-        Residual_RMS[iVar] += res[i]*res[i];
-        AddRes_Max(iVar, fabs(res[i]), globalIndex, coor);
+        residualRMS[iVar] += res[i]*res[i];
+        AddResMax(iVar, fabs(res[i]), globalIndex, coor);
       }
     }
   }
 
 #ifdef HAVE_MPI
   /* Parallel mode. Disable the reduce for the residual to avoid overhead if requested. */
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
 
     /*--- The local L2 norms must be added to obtain the
           global value. Also check for divergence. ---*/
     vector<su2double> rbufRes(nVar);
-    SU2_MPI::Allreduce(Residual_RMS.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(residualRMS.data(), rbufRes.data(), nVar, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
     for(unsigned short iVar=0; iVar<nVar; ++iVar) {
       if (rbufRes[iVar] != rbufRes[iVar])
         SU2_MPI::Error("SU2 has diverged. (NaN detected)", CURRENT_FUNCTION);
 
-      Residual_RMS[iVar] = max(EPS*EPS, sqrt(rbufRes[iVar]/nDOFsGlobal));
+      residualRMS[iVar] = max(EPS*EPS, sqrt(rbufRes[iVar]/nDOFsGlobal));
     }
 
     /*--- The global maximum norms must be obtained. ---*/
     rbufRes.resize(nVar*size);
-    SU2_MPI::Allgather(Residual_Max.data(), nVar, MPI_DOUBLE, rbufRes.data(),
+    SU2_MPI::Allgather(residualMax.data(), nVar, MPI_DOUBLE, rbufRes.data(),
                        nVar, MPI_DOUBLE, SU2_MPI::GetComm());
 
     vector<unsigned long> rbufPoint(nVar*size);
-    SU2_MPI::Allgather(Point_Max.data(), nVar, MPI_UNSIGNED_LONG, rbufPoint.data(),
+    SU2_MPI::Allgather(pointMax.data(), nVar, MPI_UNSIGNED_LONG, rbufPoint.data(),
                        nVar, MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
 
     vector<su2double> sbufCoor(nDim*nVar);
     for(unsigned short iVar=0; iVar<nVar; ++iVar) {
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        sbufCoor[iVar*nDim+iDim] = Point_Max_Coord[iVar][iDim];
+        sbufCoor[iVar*nDim+iDim] = pointMaxCoord[iVar][iDim];
     }
 
     vector<su2double> rbufCoor(nDim*nVar*size);
@@ -7422,7 +7422,7 @@ void CFEM_DG_EulerSolver::SetResidual_RMS_FEM(CGeometry *geometry,
 
     for(unsigned short iVar=0; iVar<nVar; ++iVar) {
       for(int proc=0; proc<size; ++proc)
-        AddRes_Max(iVar, rbufRes[proc*nVar+iVar], rbufPoint[proc*nVar+iVar],
+        AddResMax(iVar, rbufRes[proc*nVar+iVar], rbufPoint[proc*nVar+iVar],
                    &rbufCoor[proc*nVar*nDim+iVar*nDim]);
     }
   }
@@ -7432,21 +7432,21 @@ void CFEM_DG_EulerSolver::SetResidual_RMS_FEM(CGeometry *geometry,
    the L2-norm of the residuals. ---*/
   for(unsigned short iVar=0; iVar<nVar; ++iVar) {
 
-    if(GetRes_RMS(iVar) != GetRes_RMS(iVar))
+    if(GetResRMS(iVar) != GetResRMS(iVar))
       SU2_MPI::Error("SU2 has diverged. (NaN detected)", CURRENT_FUNCTION);
 
-    Residual_RMS[iVar] = max(EPS*EPS, sqrt(GetRes_RMS(iVar)/nDOFsGlobal));
+    residualRMS[iVar] = max(EPS*EPS, sqrt(GetResRMS(iVar)/nDOFsGlobal));
   }
 
 #endif
 }
 
-void CFEM_DG_EulerSolver::ComputeVerificationError(CGeometry *geometry,
+void CFEMDGEulerSolver::ComputeVerificationError(CGeometry *geometry,
                                                    CConfig   *config) {
   SU2_ZONE_SCOPED
 
   /*--- The errors only need to be computed on the finest grid. ---*/
-  if(MGLevel != MESH_0) return;
+  if(mgLevel != MESH_0) return;
 
   /*--- If this is a verification case, we can compute the global
    error metrics by using the difference between the local error
@@ -7454,24 +7454,24 @@ void CFEM_DG_EulerSolver::ComputeVerificationError(CGeometry *geometry,
    RMS (L2) and maximum (Linf) global error norms. From these
    global measures, one can compute the order of accuracy. ---*/
 
-  bool write_heads = ((((config->GetTimeIter() % (config->GetScreen_Wrt_Freq(2)*40)) == 0)
+  bool writeHeads = ((((config->GetTimeIter() % (config->GetScreenWrtFreq(2)*40)) == 0)
                        && (config->GetTimeIter()!= 0))
                       || (config->GetTimeIter() == 1));
-  if( !write_heads ) return;
+  if( !writeHeads ) return;
 
   /*--- Check if there actually is an exact solution for this
         verification case, if computed at all. ---*/
-  if (VerificationSolution) {
-    if (VerificationSolution->ExactSolutionKnown()) {
+  if (verificationSolution) {
+    if (verificationSolution->ExactSolutionKnown()) {
 
       /*--- Get the physical time if necessary. ---*/
       su2double time = 0.0;
-      if (config->GetTime_Marching() != TIME_MARCHING::STEADY) time = config->GetPhysicalTime();
+      if (config->GetTimeMarching() != TimeMarching::STEADY) time = config->GetPhysicalTime();
 
       /*--- Reset the global error measures to zero. ---*/
       for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-        VerificationSolution->SetError_RMS(iVar, 0.0);
-        VerificationSolution->SetError_Max(iVar, 0.0, 0);
+        verificationSolution->SetErrorRMS(iVar, 0.0);
+        verificationSolution->SetErrorMax(iVar, 0.0, 0);
       }
 
       /*--- Loop over the owned elements. It is not possible to loop directly over the owned
@@ -7480,7 +7480,7 @@ void CFEM_DG_EulerSolver::ComputeVerificationError(CGeometry *geometry,
 
         /* Set the pointer for the solution for this element. */
         const unsigned long offset = nVar*volElem[l].offsetDOFsSolLocal;
-        const su2double *solDOFs      = VecSolDOFs.data() + offset;
+        const su2double *solDOFs      = vecSolDOFs.data() + offset;
 
         /* Loop over the DOFs for this element. */
         for(unsigned short j=0; j<volElem[l].nDOFsSol; ++j) {
@@ -7490,18 +7490,18 @@ void CFEM_DG_EulerSolver::ComputeVerificationError(CGeometry *geometry,
 
           /* Get local error from the verification solution class. */
           vector<su2double> error(nVar,0.0);
-          VerificationSolution->GetLocalError(coor, time, solDOF, error.data());
+          verificationSolution->GetLocalError(coor, time, solDOF, error.data());
 
           /* Increment the global error measures */
           for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-            VerificationSolution->AddError_RMS(iVar, error[iVar]*error[iVar]);
-            VerificationSolution->AddError_Max(iVar, fabs(error[iVar]), globalIndex, coor);
+            verificationSolution->AddErrorRMS(iVar, error[iVar]*error[iVar]);
+            verificationSolution->AddErrorMax(iVar, fabs(error[iVar]), globalIndex, coor);
           }
         }
       }
 
       /* Finalize the calculation of the global error measures. */
-      VerificationSolution->SetVerificationError(nDOFsGlobal, config);
+      verificationSolution->SetVerificationError(nDOFsGlobal, config);
 
       /*--- Screen output of the error metrics. This can be improved
        once the new output classes are in place. ---*/
@@ -7511,30 +7511,30 @@ void CFEM_DG_EulerSolver::ComputeVerificationError(CGeometry *geometry,
         cout.precision(5);
         cout.setf(ios::scientific, ios::floatfield);
 
-        if (!config->GetDiscrete_Adjoint()) {
+        if (!config->GetDiscreteAdjoint()) {
 
           cout << endl   << "------------------------ Global Error Analysis --------------------------" << endl;
 
-          cout << setw(20) << "RMS Error  [Rho]: " << setw(12) << VerificationSolution->GetError_RMS(0) << "     | ";
-          cout << setw(20) << "Max Error  [Rho]: " << setw(12) << VerificationSolution->GetError_Max(0);
+          cout << setw(20) << "RMS Error  [Rho]: " << setw(12) << verificationSolution->GetErrorRMS(0) << "     | ";
+          cout << setw(20) << "Max Error  [Rho]: " << setw(12) << verificationSolution->GetErrorMax(0);
           cout << endl;
 
-          cout << setw(20) << "RMS Error [RhoU]: " << setw(12) << VerificationSolution->GetError_RMS(1) << "     | ";
-          cout << setw(20) << "Max Error [RhoU]: " << setw(12) << VerificationSolution->GetError_Max(1);
+          cout << setw(20) << "RMS Error [RhoU]: " << setw(12) << verificationSolution->GetErrorRMS(1) << "     | ";
+          cout << setw(20) << "Max Error [RhoU]: " << setw(12) << verificationSolution->GetErrorMax(1);
           cout << endl;
 
-          cout << setw(20) << "RMS Error [RhoV]: " << setw(12) << VerificationSolution->GetError_RMS(2) << "     | ";
-          cout << setw(20) << "Max Error [RhoV]: " << setw(12) << VerificationSolution->GetError_Max(2);
+          cout << setw(20) << "RMS Error [RhoV]: " << setw(12) << verificationSolution->GetErrorRMS(2) << "     | ";
+          cout << setw(20) << "Max Error [RhoV]: " << setw(12) << verificationSolution->GetErrorMax(2);
           cout << endl;
 
           if (nDim == 3) {
-            cout << setw(20) << "RMS Error [RhoW]: " << setw(12) << VerificationSolution->GetError_RMS(3) << "     | ";
-            cout << setw(20) << "Max Error [RhoW]: " << setw(12) << VerificationSolution->GetError_Max(3);
+            cout << setw(20) << "RMS Error [RhoW]: " << setw(12) << verificationSolution->GetErrorRMS(3) << "     | ";
+            cout << setw(20) << "Max Error [RhoW]: " << setw(12) << verificationSolution->GetErrorMax(3);
             cout << endl;
           }
 
-          cout << setw(20) << "RMS Error [RhoE]: " << setw(12) << VerificationSolution->GetError_RMS(nDim+1) << "     | ";
-          cout << setw(20) << "Max Error [RhoE]: " << setw(12) << VerificationSolution->GetError_Max(nDim+1);
+          cout << setw(20) << "RMS Error [RhoE]: " << setw(12) << verificationSolution->GetErrorRMS(nDim+1) << "     | ";
+          cout << setw(20) << "Max Error [RhoE]: " << setw(12) << verificationSolution->GetErrorMax(nDim+1);
           cout << endl;
 
           cout << "-------------------------------------------------------------------------" << endl << endl;
@@ -7546,7 +7546,7 @@ void CFEM_DG_EulerSolver::ComputeVerificationError(CGeometry *geometry,
   }
 }
 
-void CFEM_DG_EulerSolver::ADER_DG_Iteration(const unsigned long elemBeg,
+void CFEMDGEulerSolver::ADERDGIteration(const unsigned long elemBeg,
                                             const unsigned long elemEnd) {
   SU2_ZONE_SCOPED
 
@@ -7556,21 +7556,21 @@ void CFEM_DG_EulerSolver::ADER_DG_Iteration(const unsigned long elemBeg,
 
     /* Set the pointers for the residual and solution for this element. */
     const unsigned long offset = nVar*volElem[l].offsetDOFsSolLocal;
-    su2double *res     = VecTotResDOFsADER.data() + offset;
-    su2double *solDOFs = VecSolDOFs.data()        + offset;
+    su2double *res     = vecTotResDOFsADER.data() + offset;
+    su2double *solDOFs = vecSolDOFs.data()        + offset;
 
     /* Loop over the DOFs for this element and update the solution.
        Initialize the residual to zero afterwards. */
     for(unsigned short i=0; i<(nVar*volElem[l].nDOFsSol); ++i) {
-      solDOFs[i] -= VecDeltaTime[l]*res[i];
+      solDOFs[i] -= vecDeltaTime[l]*res[i];
       res[i]      = 0.0;
     }
   }
 }
 
-void CFEM_DG_EulerSolver::BoundaryStates_Euler_Wall(CConfig                  *config,
+void CFEMDGEulerSolver::BoundaryStatesEulerWall(CConfig                  *config,
                                                     const unsigned short     nFaceSimul,
-                                                    const unsigned short     NPad,
+                                                    const unsigned short     nPad,
                                                     const CSurfaceElementFEM *surfElem,
                                                     const su2double          *solIntL,
                                                     su2double                *solIntR) {
@@ -7596,8 +7596,8 @@ void CFEM_DG_EulerSolver::BoundaryStates_Euler_Wall(CConfig                  *co
 
       /* Easier storage of the left and right solution, the normals and the
          grid velocity for this integration point. */
-      const su2double *UL      = solIntL + i*NPad + llNVar;
-            su2double *UR      = solIntR + i*NPad + llNVar;
+      const su2double *ul      = solIntL + i*nPad + llNVar;
+            su2double *ur      = solIntR + i*nPad + llNVar;
       const su2double *normals = surfElem[l].metricNormalsFace.data() + i*(nDim+1);
       const su2double *gridVel = surfElem[l].gridVelocities.data() + i*nDim;
 
@@ -7605,7 +7605,7 @@ void CFEM_DG_EulerSolver::BoundaryStates_Euler_Wall(CConfig                  *co
          to the grid motion. */
       su2double rVn = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        rVn += (UL[iDim+1]-UL[0]*gridVel[iDim])*normals[iDim];
+        rVn += (ul[iDim+1]-ul[0]*gridVel[iDim])*normals[iDim];
 
       /* If the normal velocity must be mirrored instead of set to zero,
          the normal component that must be subtracted must be doubled. If the
@@ -7614,50 +7614,50 @@ void CFEM_DG_EulerSolver::BoundaryStates_Euler_Wall(CConfig                  *co
 
       /* Set the right state. The initial value of the total energy is the
          energy of the left state. */
-      UR[0]      = UL[0];
-      UR[nDim+1] = UL[nDim+1];
+      ur[0]      = ul[0];
+      ur[nDim+1] = ul[nDim+1];
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        UR[iDim+1] = UL[iDim+1] - rVn*normals[iDim];
+        ur[iDim+1] = ul[iDim+1] - rVn*normals[iDim];
 
-      /*--- Actually, only the internal energy of UR is equal to UL. If the
-            kinetic energy differs for UL and UR, the difference must be
-            subtracted from the total energy of UR to obtain the correct
+      /*--- Actually, only the internal energy of ur is equal to ul. If the
+            kinetic energy differs for ul and ur, the difference must be
+            subtracted from the total energy of ur to obtain the correct
             value. ---*/
-      su2double DensityInv = 1.0/UL[0];
+      su2double densityInv = 1.0/ul[0];
       su2double diffKin    = 0;
       for(unsigned short iDim=1; iDim<=nDim; ++iDim) {
-        const su2double velL = DensityInv*UL[iDim];
-        const su2double velR = DensityInv*UR[iDim];
+        const su2double velL = densityInv*ul[iDim];
+        const su2double velR = densityInv*ur[iDim];
         diffKin += velL*velL - velR*velR;
       }
 
-      UR[nDim+1] -= 0.5*UL[0]*diffKin;
+      ur[nDim+1] -= 0.5*ul[0]*diffKin;
     }
   }
 }
 
-void CFEM_DG_EulerSolver::BoundaryStates_Inlet(CConfig                  *config,
+void CFEMDGEulerSolver::BoundaryStatesInlet(CConfig                  *config,
                                                const unsigned short     nFaceSimul,
-                                               const unsigned short     NPad,
+                                               const unsigned short     nPad,
                                                const CSurfaceElementFEM *surfElem,
-                                               unsigned short           val_marker,
+                                               unsigned short           marker,
                                                const su2double          *solIntL,
                                                su2double                *solIntR) {
   SU2_ZONE_SCOPED
 
   /*--- Retrieve the specified total conditions for this inlet. ---*/
-  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  string markerTag = config->GetMarkerAllTagBound(marker);
 
-  su2double P_Total   = config->GetInletPtotal(Marker_Tag);
-  su2double T_Total   = config->GetInletTtotal(Marker_Tag);
-  auto Flow_Dir = config->GetInletFlowDir(Marker_Tag);
+  su2double pTotal   = config->GetInletPtotal(markerTag);
+  su2double tTotal   = config->GetInletTtotal(markerTag);
+  auto flowDir = config->GetInletFlowDir(markerTag);
 
   /*--- Non-dim. the inputs if necessary, and compute the total enthalpy. ---*/
-  P_Total /= config->GetPressure_Ref();
-  T_Total /= config->GetTemperature_Ref();
+  pTotal /= config->GetPressureRef();
+  tTotal /= config->GetTemperatureRef();
 
-  su2double Gas_Constant = config->GetGas_ConstantND();
-  su2double H_Total      = (Gamma*Gas_Constant/Gamma_Minus_One)*T_Total;
+  su2double gasConstant = config->GetGasConstantND();
+  su2double hTotal      = (gamma*gasConstant/gammaMinusOne)*tTotal;
 
   /* Get the required information from the standard element, which is the
      same for all simultaneously treated faces. */
@@ -7673,100 +7673,100 @@ void CFEM_DG_EulerSolver::BoundaryStates_Inlet(CConfig                  *config,
 
       /* Easier storage of the left and right solution and the normals
          for this integration point. */
-      const su2double *UL      = solIntL + i*NPad + llNVar;
-            su2double *UR      = solIntR + i*NPad + llNVar;
+      const su2double *ul      = solIntL + i*nPad + llNVar;
+            su2double *ur      = solIntR + i*nPad + llNVar;
       const su2double *normals = surfElem[l].metricNormalsFace.data() + i*(nDim+1);
 
       /*--- Compute the normal velocity, the speed of sound squared and
             the pressure in this integration point. ---*/
-      const su2double DensityInv = 1.0/UL[0];
-      su2double VelocityNormal = 0.0, Velocity2 = 0.0;
+      const su2double densityInv = 1.0/ul[0];
+      su2double velocityNormal = 0.0, velocity2 = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim) {
-        const su2double vel = UL[iDim+1]*DensityInv;
-        VelocityNormal     += vel*normals[iDim];
-        Velocity2          += vel*vel;
+        const su2double vel = ul[iDim+1]*densityInv;
+        velocityNormal     += vel*normals[iDim];
+        velocity2          += vel*vel;
       }
 
-      su2double StaticEnergy = UL[nDim+1]*DensityInv - 0.5*Velocity2;
+      su2double staticEnergy = ul[nDim+1]*densityInv - 0.5*velocity2;
 
-      FluidModel->SetTDState_rhoe(UL[0], StaticEnergy);
-      su2double SoundSpeed2 = FluidModel->GetSoundSpeed2();
-      su2double Pressure    = FluidModel->GetPressure();
+      fluidModel->SetTDStateRhoe(ul[0], staticEnergy);
+      su2double soundSpeed2 = fluidModel->GetSoundSpeed2();
+      su2double pressure    = fluidModel->GetPressure();
 
-      /*--- Compute the Riemann invariant to be extrapolated. ---*/
-      const su2double Riemann = 2.0*sqrt(SoundSpeed2)/Gamma_Minus_One + VelocityNormal;
+      /*--- Compute the riemann invariant to be extrapolated. ---*/
+      const su2double riemann = 2.0*sqrt(soundSpeed2)/gammaMinusOne + velocityNormal;
 
       /*--- Total speed of sound. The expression below is also valid for variable cp,
             although a linearization around the value of the left state is performed. ---*/
-      const su2double SoundSpeed_Total2 = Gamma_Minus_One*(H_Total - DensityInv*(UL[nDim+1] + Pressure)
-                                        +                  0.5*Velocity2) + SoundSpeed2;
+      const su2double soundSpeedTotal2 = gammaMinusOne*(hTotal - densityInv*(ul[nDim+1] + pressure)
+                                        +                  0.5*velocity2) + soundSpeed2;
 
       /*--- Dot product of normal and flow direction. This should be
             negative due to outward facing boundary normal convention. ---*/
       su2double alpha = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        alpha += normals[iDim]*Flow_Dir[iDim];
+        alpha += normals[iDim]*flowDir[iDim];
 
       /*--- Coefficients in the quadratic equation for the magnitude of the velocity. ---*/
-      const su2double aa =  1.0 + 0.5*Gamma_Minus_One*alpha*alpha;
-      const su2double bb = -1.0*Gamma_Minus_One*alpha*Riemann;
-      const su2double cc =  0.5*Gamma_Minus_One*Riemann*Riemann
-                         -  2.0*SoundSpeed_Total2/Gamma_Minus_One;
+      const su2double aa =  1.0 + 0.5*gammaMinusOne*alpha*alpha;
+      const su2double bb = -1.0*gammaMinusOne*alpha*riemann;
+      const su2double cc =  0.5*gammaMinusOne*riemann*riemann
+                         -  2.0*soundSpeedTotal2/gammaMinusOne;
 
       /*--- Solve the equation for the magnitude of the velocity. As this value
             must be positive and both aa and bb are positive (alpha is negative and
-            Riemann is positive up till Mach = 5.0 or so, which is not really subsonic
+            riemann is positive up till Mach = 5.0 or so, which is not really subsonic
             anymore), it is clear which of the two possible solutions must be taken.
             Some clipping is present, but this is normally not active. ---*/
       su2double dd      = bb*bb - 4.0*aa*cc;   dd      = sqrt(max(0.0, dd));
-      su2double Vel_Mag = (-bb + dd)/(2.0*aa); Vel_Mag = max(0.0, Vel_Mag);
-      Velocity2 = Vel_Mag*Vel_Mag;
+      su2double velMag = (-bb + dd)/(2.0*aa); velMag = max(0.0, velMag);
+      velocity2 = velMag*velMag;
 
       /*--- Compute speed of sound from total speed of sound eqn. ---*/
-      SoundSpeed2 = SoundSpeed_Total2 - 0.5*Gamma_Minus_One*Velocity2;
+      soundSpeed2 = soundSpeedTotal2 - 0.5*gammaMinusOne*velocity2;
 
       /*--- Mach squared (cut between 0-1), use to adapt velocity ---*/
-      su2double Mach2 = Velocity2/SoundSpeed2; Mach2 = min(1.0, Mach2);
+      su2double mach2 = velocity2/soundSpeed2; mach2 = min(1.0, mach2);
 
-      Velocity2 = Mach2*SoundSpeed2;
-      Vel_Mag   = sqrt(Velocity2);
+      velocity2 = mach2*soundSpeed2;
+      velMag   = sqrt(velocity2);
 
       /*--- Static temperature from the speed of sound relation. ---*/
-      SoundSpeed2 = SoundSpeed_Total2 - 0.5*Gamma_Minus_One*Velocity2;
+      soundSpeed2 = soundSpeedTotal2 - 0.5*gammaMinusOne*velocity2;
 
-      const su2double Temperature = SoundSpeed2/(Gamma*Gas_Constant);
+      const su2double temperature = soundSpeed2/(gamma*gasConstant);
 
       /*--- Static pressure using isentropic relation at a point ---*/
-      Pressure = P_Total*pow((Temperature/T_Total), Gamma/Gamma_Minus_One);
+      pressure = pTotal*pow((temperature/tTotal), gamma/gammaMinusOne);
 
-      /*--- Density at the inlet from the gas law ---*/
-      const su2double Density = Pressure/(Gas_Constant*Temperature);
+      /*--- density at the inlet from the gas law ---*/
+      const su2double density = pressure/(gasConstant*temperature);
 
-      /*--- Store the conservative variables in UR. ---*/
-      UR[0]      = Density;
-      UR[nDim+1] = Pressure/Gamma_Minus_One + 0.5*Density*Velocity2;
+      /*--- Store the conservative variables in ur. ---*/
+      ur[0]      = density;
+      ur[nDim+1] = pressure/gammaMinusOne + 0.5*density*velocity2;
 
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        UR[iDim+1] = Density*Vel_Mag*Flow_Dir[iDim];
+        ur[iDim+1] = density*velMag*flowDir[iDim];
     }
   }
 }
 
-void CFEM_DG_EulerSolver::BoundaryStates_Outlet(CConfig                  *config,
+void CFEMDGEulerSolver::BoundaryStatesOutlet(CConfig                  *config,
                                                 const unsigned short     nFaceSimul,
-                                                const unsigned short     NPad,
+                                                const unsigned short     nPad,
                                                 const CSurfaceElementFEM *surfElem,
-                                                unsigned short           val_marker,
+                                                unsigned short           marker,
                                                 const su2double          *solIntL,
                                                 su2double                *solIntR) {
   SU2_ZONE_SCOPED
 
   /*--- Retrieve the specified back pressure for this outlet.
         Nondimensionalize, if necessary. ---*/
-  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  string markerTag = config->GetMarkerAllTagBound(marker);
 
-  su2double P_Exit = config->GetOutlet_Pressure(Marker_Tag);
-  P_Exit = P_Exit/config->GetPressure_Ref();
+  su2double pExit = config->GetOutletPressure(markerTag);
+  pExit = pExit/config->GetPressureRef();
 
   /* Get the required information from the standard element, which is the
      same for all simultaneously treated faces. */
@@ -7782,65 +7782,65 @@ void CFEM_DG_EulerSolver::BoundaryStates_Outlet(CConfig                  *config
 
       /* Easier storage of the left and right solution and the normals
          for this integration point. */
-      const su2double *UL      = solIntL + i*NPad + llNVar;
-            su2double *UR      = solIntR + i*NPad + llNVar;
+      const su2double *ul      = solIntL + i*nPad + llNVar;
+            su2double *ur      = solIntR + i*nPad + llNVar;
       const su2double *normals = surfElem[l].metricNormalsFace.data() + i*(nDim+1);
 
       /*--- Compute the normal velocity, the speed of sound squared and
             the pressure in this integration point. ---*/
-      const su2double DensityInv = 1.0/UL[0];
-      su2double VelocityNormal = 0.0, Velocity2 = 0.0;
+      const su2double densityInv = 1.0/ul[0];
+      su2double velocityNormal = 0.0, velocity2 = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim) {
-        const su2double vel = UL[iDim+1]*DensityInv;
-        VelocityNormal     += vel*normals[iDim];
-        Velocity2          += vel*vel;
+        const su2double vel = ul[iDim+1]*densityInv;
+        velocityNormal     += vel*normals[iDim];
+        velocity2          += vel*vel;
       }
 
-      su2double StaticEnergy = UL[nDim+1]*DensityInv - 0.5*Velocity2;
+      su2double staticEnergy = ul[nDim+1]*densityInv - 0.5*velocity2;
 
-      FluidModel->SetTDState_rhoe(UL[0], StaticEnergy);
-      su2double SoundSpeed2 = FluidModel->GetSoundSpeed2();
-      su2double Pressure    = FluidModel->GetPressure();
+      fluidModel->SetTDStateRhoe(ul[0], staticEnergy);
+      su2double soundSpeed2 = fluidModel->GetSoundSpeed2();
+      su2double pressure    = fluidModel->GetPressure();
 
       /*--- Subsonic exit flow: there is one incoming characteristic,
             therefore one variable can be specified (back pressure) and is used
             to update the conservative variables. Compute the entropy and the
-            acoustic Riemann variable. These invariants, as well as the
+            acoustic riemann variable. These invariants, as well as the
             tangential velocity components, are extrapolated. ---*/
-      const su2double Entropy = Pressure*pow(DensityInv, Gamma);
-      const su2double Riemann = 2.0*sqrt(SoundSpeed2)/Gamma_Minus_One + VelocityNormal;
+      const su2double entropy = pressure*pow(densityInv, gamma);
+      const su2double riemann = 2.0*sqrt(soundSpeed2)/gammaMinusOne + velocityNormal;
 
       /*--- Compute the density and normal velocity of the right state. ---*/
-      const su2double Density    = pow(P_Exit/Entropy,1.0/Gamma);
-      const su2double SoundSpeed = sqrt(Gamma*P_Exit/Density);
-      const su2double Vn_Exit    = Riemann - 2.0*SoundSpeed/Gamma_Minus_One;
+      const su2double density    = pow(pExit/entropy,1.0/gamma);
+      const su2double soundSpeed = sqrt(gamma*pExit/density);
+      const su2double vnExit    = riemann - 2.0*soundSpeed/gammaMinusOne;
 
-      /*--- Store the conservative variables in UR. ---*/
-      Velocity2 = 0.0;
+      /*--- Store the conservative variables in ur. ---*/
+      velocity2 = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim) {
-        const su2double vel = UL[iDim+1]*DensityInv
-                            + (Vn_Exit-VelocityNormal)*normals[iDim];
-        Velocity2 += vel*vel;
-        UR[iDim+1] = Density*vel;
+        const su2double vel = ul[iDim+1]*densityInv
+                            + (vnExit-velocityNormal)*normals[iDim];
+        velocity2 += vel*vel;
+        ur[iDim+1] = density*vel;
       }
 
-      UR[0]      = Density;
-      UR[nDim+1] = Pressure/Gamma_Minus_One + 0.5*Density*Velocity2;
+      ur[0]      = density;
+      ur[nDim+1] = pressure/gammaMinusOne + 0.5*density*velocity2;
     }
   }
 }
 
-void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *config,
+void CFEMDGEulerSolver::BoundaryStatesRiemann(CConfig                  *config,
                                                  const unsigned short     nFaceSimul,
-                                                 const unsigned short     NPad,
+                                                 const unsigned short     nPad,
                                                  const CSurfaceElementFEM *surfElem,
-                                                 unsigned short           val_marker,
+                                                 unsigned short           marker,
                                                  const su2double          *solIntL,
                                                  su2double                *solIntR) {
   SU2_ZONE_SCOPED
 
   /* Retrieve the corresponding string for this marker. */
-  string Marker_Tag = config->GetMarker_All_TagBound(val_marker);
+  string markerTag = config->GetMarkerAllTagBound(marker);
 
   /* Determine the number of integration points for the face, which is
      the same for all simultaneously treated faces. */
@@ -7850,24 +7850,24 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
   /*--- Make a distinction between the different type of boundary conditions
         and set the initial guess of the right states in the integration
         points of the face. ---*/
-  switch( config->GetKind_Data_Riemann(Marker_Tag) ) {
+  switch( config->GetKindDataRiemann(markerTag) ) {
     case TOTAL_CONDITIONS_PT: {
 
       /* Total conditions specified. Retrieve the non-dimensional total
          pressure and temperature as well as the flow direction. */
-      su2double P_Total   = config->GetRiemann_Var1(Marker_Tag);
-      su2double T_Total   = config->GetRiemann_Var2(Marker_Tag);
-      auto Flow_Dir = config->GetRiemann_FlowDir(Marker_Tag);
+      su2double pTotal   = config->GetRiemannVar1(markerTag);
+      su2double tTotal   = config->GetRiemannVar2(markerTag);
+      auto flowDir = config->GetRiemannFlowDir(markerTag);
 
-      P_Total /= config->GetPressure_Ref();
-      T_Total /= config->GetTemperature_Ref();
+      pTotal /= config->GetPressureRef();
+      tTotal /= config->GetTemperatureRef();
 
       /* Compute the total enthalpy and entropy from these values. */
-      FluidModel->SetTDState_PT(P_Total, T_Total);
+      fluidModel->SetTDStatePT(pTotal, tTotal);
 
-      const su2double Enthalpy_e = FluidModel->GetStaticEnergy()
-                                 + FluidModel->GetPressure()/FluidModel->GetDensity();
-      const su2double Entropy_e  = FluidModel->GetEntropy();
+      const su2double enthalpyE = fluidModel->GetStaticEnergy()
+                                 + fluidModel->GetPressure()/fluidModel->GetDensity();
+      const su2double entropyE  = fluidModel->GetEntropy();
 
       /* Loop over the faces that are treated simultaneously. */
       for(unsigned short l=0; l<nFaceSimul; ++l) {
@@ -7878,34 +7878,34 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
           /* Easier storage of the left and right solution
              for this integration point. */
-          const su2double *UL = solIntL + i*NPad + llNVar;
-          su2double       *UR = solIntR + i*NPad + llNVar;
+          const su2double *ul = solIntL + i*nPad + llNVar;
+          su2double       *ur = solIntR + i*nPad + llNVar;
 
           /* Compute the velocity squared of the left point. This value is
              extrapolated and is therefore also the velocity of the right point. */
-          const su2double DensityInv = 1.0/UL[0];
-          su2double Velocity2_e = 0.0;
+          const su2double densityInv = 1.0/ul[0];
+          su2double velocity2E = 0.0;
           for(unsigned short iDim=1; iDim<=nDim; ++iDim) {
-            const su2double vel = UL[iDim]*DensityInv;
-            Velocity2_e        += vel*vel;
+            const su2double vel = ul[iDim]*densityInv;
+            velocity2E        += vel*vel;
           }
 
           /* Determine the static enthalpy, the density and the internal
              and total energy per unit mass for the right state. */
-          const su2double StaticEnthalpy_e = Enthalpy_e - 0.5*Velocity2_e;
+          const su2double staticEnthalpyE = enthalpyE - 0.5*velocity2E;
 
-          FluidModel->SetTDState_hs(StaticEnthalpy_e, Entropy_e);
-          const su2double Density_e = FluidModel->GetDensity();
-          const su2double StaticEnergy_e = FluidModel->GetStaticEnergy();
-          const su2double Energy_e       = StaticEnergy_e + 0.5*Velocity2_e;
+          fluidModel->SetTDStateHs(staticEnthalpyE, entropyE);
+          const su2double densityE = fluidModel->GetDensity();
+          const su2double staticEnergyE = fluidModel->GetStaticEnergy();
+          const su2double energyE       = staticEnergyE + 0.5*velocity2E;
 
           /* Set the conservative variables of the right state. */
-          UR[0]      = Density_e;
-          UR[nDim+1] = Density_e*Energy_e;
+          ur[0]      = densityE;
+          ur[nDim+1] = densityE*energyE;
 
-          const su2double momTot = Density_e*sqrt(Velocity2_e);
+          const su2double momTot = densityE*sqrt(velocity2E);
           for(unsigned short iDim=0; iDim<nDim; ++iDim)
-            UR[iDim+1] = momTot*Flow_Dir[iDim];
+            ur[iDim+1] = momTot*flowDir[iDim];
         }
       }
 
@@ -7914,39 +7914,39 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
     case STATIC_SUPERSONIC_INFLOW_PT: {
 
-      /* Supersonic inlet with specified pressure, temperature and Mach
+      /* Supersonic inlet with specified pressure, temperature and mach
          number. Retrieve the non-dimensional static pressure and
-         temperature as well as the three components of the Mach number. */
-      su2double P_static = config->GetRiemann_Var1(Marker_Tag);
-      su2double T_static = config->GetRiemann_Var2(Marker_Tag);
-      auto Mach = config->GetRiemann_FlowDir(Marker_Tag);
+         temperature as well as the three components of the mach number. */
+      su2double pStatic = config->GetRiemannVar1(markerTag);
+      su2double tStatic = config->GetRiemannVar2(markerTag);
+      auto mach = config->GetRiemannFlowDir(markerTag);
 
-      P_static /= config->GetPressure_Ref();
-      T_static /= config->GetTemperature_Ref();
+      pStatic /= config->GetPressureRef();
+      tStatic /= config->GetTemperatureRef();
 
       /* Compute the prescribed density, static energy per unit mass
          and speed of sound. */
-      FluidModel->SetTDState_PT(P_static, T_static);
-      const su2double Density_e      = FluidModel->GetDensity();
-      const su2double StaticEnergy_e = FluidModel->GetStaticEnergy();
-      const su2double SoundSpeed     = FluidModel->GetSoundSpeed();
+      fluidModel->SetTDStatePT(pStatic, tStatic);
+      const su2double densityE      = fluidModel->GetDensity();
+      const su2double staticEnergyE = fluidModel->GetStaticEnergy();
+      const su2double soundSpeed     = fluidModel->GetSoundSpeed();
 
-      /* Determine the magnitude of the Mach number. */
-      su2double MachMag = 0.0;
+      /* Determine the magnitude of the mach number. */
+      su2double machMag = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        MachMag += Mach[iDim]*Mach[iDim];
-      MachMag = sqrt(MachMag);
+        machMag += mach[iDim]*mach[iDim];
+      machMag = sqrt(machMag);
 
       /* Determine the magnitude of the velocity and the prescribed
          conservative variables. */
-      const su2double VelMag = MachMag*SoundSpeed;
+      const su2double velMag = machMag*soundSpeed;
 
-      su2double UCons[5];
-      UCons[0]      = Density_e;
-      UCons[nDim+1] = Density_e*(StaticEnergy_e + 0.5*VelMag*VelMag);
+      su2double uCons[5];
+      uCons[0]      = densityE;
+      uCons[nDim+1] = densityE*(staticEnergyE + 0.5*velMag*velMag);
 
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        UCons[iDim+1] = Density_e*Mach[iDim]*SoundSpeed;
+        uCons[iDim+1] = densityE*mach[iDim]*soundSpeed;
 
       /* Loop over the number of faces that are treated simultaneously. */
       for(unsigned short l=0; l<nFaceSimul; ++l) {
@@ -7954,9 +7954,9 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
         /* Loop over the integration points and set the right state. */
         for(unsigned short i=0; i<nInt; ++i) {
-          su2double *UR = solIntR + i*NPad + llNVar;
+          su2double *ur = solIntR + i*nPad + llNVar;
           for(unsigned short mm=0; mm<nVar; ++mm)
-            UR[mm] = UCons[mm];
+            ur[mm] = uCons[mm];
         }
       }
 
@@ -7965,39 +7965,39 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
     case STATIC_SUPERSONIC_INFLOW_PD: {
 
-      /* Supersonic inlet with specified pressure, temperature and Mach
+      /* Supersonic inlet with specified pressure, temperature and mach
          number. Retrieve the non-dimensional static pressure and
-         temperature as well as the three components of the Mach number. */
-      su2double P_static   = config->GetRiemann_Var1(Marker_Tag);
-      su2double Rho_static = config->GetRiemann_Var2(Marker_Tag);
-      auto Mach            = config->GetRiemann_FlowDir(Marker_Tag);
+         temperature as well as the three components of the mach number. */
+      su2double pStatic   = config->GetRiemannVar1(markerTag);
+      su2double rhoStatic = config->GetRiemannVar2(markerTag);
+      auto mach            = config->GetRiemannFlowDir(markerTag);
 
-      P_static /= config->GetPressure_Ref();
-      Rho_static /= config->GetDensity_Ref();
+      pStatic /= config->GetPressureRef();
+      rhoStatic /= config->GetDensityRef();
 
       /* Compute the prescribed pressure, static energy per unit mass
          and speed of sound. */
-      FluidModel->SetTDState_Prho(P_static, Rho_static);
-      const su2double Density_e      = FluidModel->GetDensity();
-      const su2double StaticEnergy_e = FluidModel->GetStaticEnergy();
-      const su2double SoundSpeed     = FluidModel->GetSoundSpeed();
+      fluidModel->SetTDStatePrho(pStatic, rhoStatic);
+      const su2double densityE      = fluidModel->GetDensity();
+      const su2double staticEnergyE = fluidModel->GetStaticEnergy();
+      const su2double soundSpeed     = fluidModel->GetSoundSpeed();
 
-      /* Determine the magnitude of the Mach number. */
-      su2double MachMag = 0.0;
+      /* Determine the magnitude of the mach number. */
+      su2double machMag = 0.0;
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        MachMag += Mach[iDim]*Mach[iDim];
-      MachMag = sqrt(MachMag);
+        machMag += mach[iDim]*mach[iDim];
+      machMag = sqrt(machMag);
 
       /* Determine the magnitude of the velocity and the prescribed
          conservative variables. */
-      const su2double VelMag = MachMag*SoundSpeed;
+      const su2double velMag = machMag*soundSpeed;
 
-      su2double UCons[5];
-      UCons[0]      = Density_e;
-      UCons[nDim+1] = Density_e*(StaticEnergy_e + 0.5*VelMag*VelMag);
+      su2double uCons[5];
+      uCons[0]      = densityE;
+      uCons[nDim+1] = densityE*(staticEnergyE + 0.5*velMag*velMag);
 
       for(unsigned short iDim=0; iDim<nDim; ++iDim)
-        UCons[iDim+1] = Density_e*Mach[iDim]*SoundSpeed;
+        uCons[iDim+1] = densityE*mach[iDim]*soundSpeed;
 
       /* Loop over the number of faces that are treated simultaneously. */
       for(unsigned short l=0; l<nFaceSimul; ++l) {
@@ -8005,9 +8005,9 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
         /* Loop over the integration points and set the right state. */
         for(unsigned short i=0; i<nInt; ++i) {
-          su2double *UR = solIntR + i*NPad + llNVar;
+          su2double *ur = solIntR + i*nPad + llNVar;
           for(unsigned short mm=0; mm<nVar; ++mm)
-            UR[mm] = UCons[mm];
+            ur[mm] = uCons[mm];
         }
       }
 
@@ -8018,12 +8018,12 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
       /* Subsonic inlet with specified density, velocity magnitude and
          flow direction. Retrieve the non-dimensional data. */
-      su2double Density_e = config->GetRiemann_Var1(Marker_Tag);
-      su2double VelMag_e  = config->GetRiemann_Var2(Marker_Tag);
-      auto Flow_Dir       = config->GetRiemann_FlowDir(Marker_Tag);
+      su2double densityE = config->GetRiemannVar1(markerTag);
+      su2double velMagE  = config->GetRiemannVar2(markerTag);
+      auto flowDir       = config->GetRiemannFlowDir(markerTag);
 
-      Density_e /= config->GetDensity_Ref();
-      VelMag_e  /= config->GetVelocity_Ref();
+      densityE /= config->GetDensityRef();
+      velMagE  /= config->GetVelocityRef();
 
       /* Loop over the faces that are treated simultaneously. */
       for(unsigned short l=0; l<nFaceSimul; ++l) {
@@ -8034,19 +8034,19 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
           /* Easier storage of the left and right solution
              for this integration point. */
-          const su2double *UL = solIntL + i*NPad + llNVar;
-          su2double       *UR = solIntR + i*NPad + llNVar;
+          const su2double *ul = solIntL + i*nPad + llNVar;
+          su2double       *ur = solIntR + i*nPad + llNVar;
 
           /* Compute the total energy per unit mass, which is extrapolated. */
-          const su2double Energy_e = UL[nDim+1]/UL[0];
+          const su2double energyE = ul[nDim+1]/ul[0];
 
           /* Set the conservative variables of the right state. */
-          UR[0]      = Density_e;
-          UR[nDim+1] = Density_e*Energy_e;
+          ur[0]      = densityE;
+          ur[nDim+1] = densityE*energyE;
 
-          const su2double momTot = Density_e*VelMag_e;
+          const su2double momTot = densityE*velMagE;
           for(unsigned short iDim=0; iDim<nDim; ++iDim)
-            UR[iDim+1] = momTot*Flow_Dir[iDim];
+            ur[iDim+1] = momTot*flowDir[iDim];
         }
       }
 
@@ -8057,8 +8057,8 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
       /* Subsonic outlet with specified pressure.
          Retrieve the non-dimensional data. */
-      const su2double Pressure_e = config->GetRiemann_Var1(Marker_Tag)
-                                 / config->GetPressure_Ref();
+      const su2double pressureE = config->GetRiemannVar1(markerTag)
+                                 / config->GetPressureRef();
 
       /* Loop over the faces that are treated simultaneously. */
       for(unsigned short l=0; l<nFaceSimul; ++l) {
@@ -8069,27 +8069,27 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
           /* Easier storage of the left and right solution
              for this integration point. */
-          const su2double *UL = solIntL + i*NPad + llNVar;
-          su2double       *UR = solIntR + i*NPad + llNVar;
+          const su2double *ul = solIntL + i*nPad + llNVar;
+          su2double       *ur = solIntR + i*nPad + llNVar;
 
           /* Extrapolate the density and set the thermodynamic state. */
-          UR[0] = UL[0];
-          FluidModel->SetTDState_Prho(Pressure_e, UR[0]);
+          ur[0] = ul[0];
+          fluidModel->SetTDStatePrho(pressureE, ur[0]);
 
           /* Extrapolate the velocity. As the density is also extrapolated,
-             this means that the momentum variables are identical for UL and UR.
+             this means that the momentum variables are identical for ul and ur.
              Also determine the velocity squared. */
-          const su2double DensityInv = 1.0/UL[0];
-          su2double Velocity2_e = 0.0;
+          const su2double densityInv = 1.0/ul[0];
+          su2double velocity2E = 0.0;
           for(unsigned short iDim=1; iDim<=nDim; ++iDim) {
-            UR[iDim] = UL[iDim];
+            ur[iDim] = ul[iDim];
 
-            const su2double vel = UL[iDim]*DensityInv;
-            Velocity2_e        += vel*vel;
+            const su2double vel = ul[iDim]*densityInv;
+            velocity2E        += vel*vel;
           }
 
           /* Compute the total energy per unit volume. */
-          UR[nDim+1] = UR[0]*(FluidModel->GetStaticEnergy() + 0.5*Velocity2_e);
+          ur[nDim+1] = ur[0]*(fluidModel->GetStaticEnergy() + 0.5*velocity2E);
         }
       }
 
@@ -8119,33 +8119,33 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
           /* Easier storage of the left and right solution and the normals
              for this integration point. */
-          const su2double *UL      = solIntL + i*NPad + llNVar;
-                su2double *UR      = solIntR + i*NPad + llNVar;
+          const su2double *ul      = solIntL + i*nPad + llNVar;
+                su2double *ur      = solIntR + i*nPad + llNVar;
           const su2double *normals = surfElem[l].metricNormalsFace.data() + i*(nDim+1);
 
           /* Compute the difference in conservative variables. */
-          const su2double dr  = UR[0] - UL[0];
-          const su2double dru = UR[1] - UL[1];
-          const su2double drv = UR[2] - UL[2];
-          const su2double drE = UR[3] - UL[3];
+          const su2double dr  = ur[0] - ul[0];
+          const su2double dru = ur[1] - ul[1];
+          const su2double drv = ur[2] - ul[2];
+          const su2double drE = ur[3] - ul[3];
 
           /* Compute the primitive variables of the left state. */
-          const su2double tmp    = 1.0/UL[0];
-          const su2double vxL    = tmp*UL[1];
-          const su2double vyL    = tmp*UL[2];
+          const su2double tmp    = 1.0/ul[0];
+          const su2double vxL    = tmp*ul[1];
+          const su2double vyL    = tmp*ul[2];
           const su2double alphaL = 0.5*(vxL*vxL + vyL*vyL);
-          const su2double eL     = tmp*UL[3] - alphaL;
+          const su2double eL     = tmp*ul[3] - alphaL;
 
           const su2double nx  = normals[0];
           const su2double ny  = normals[1];
           const su2double vnL = vxL*nx + vyL*ny;
 
-          FluidModel->SetTDState_rhoe(UL[0], eL);
+          fluidModel->SetTDStateRhoe(ul[0], eL);
 
-          const su2double aL  = FluidModel->GetSoundSpeed();
+          const su2double aL  = fluidModel->GetSoundSpeed();
           const su2double a2L = aL*aL;
-          const su2double pL  = FluidModel->GetPressure();
-          const su2double HL  = (UL[3] + pL)*tmp;
+          const su2double pL  = fluidModel->GetPressure();
+          const su2double hl  = (ul[3] + pL)*tmp;
 
           const su2double ovaL  = 1.0/aL;
           const su2double ova2L = 1.0/a2L;
@@ -8167,16 +8167,16 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
           const su2double abv2 = 0.5*(lam1 - lam2);
           const su2double abv3 = abv1 - lam3;
 
-          const su2double abv4 = Gamma_Minus_One*(alphaL*dr - vxL*dru - vyL*drv + drE);
+          const su2double abv4 = gammaMinusOne*(alphaL*dr - vxL*dru - vyL*drv + drE);
           const su2double abv5 = nx*dru + ny*drv - vnL*dr;
           const su2double abv6 = abv3*abv4*ova2L + abv2*abv5*ovaL;
           const su2double abv7 = abv2*abv4*ovaL  + abv3*abv5;
 
           /* Compute the right state. */
-          UR[0] = UL[0] + lam3*dr  + abv6;
-          UR[1] = UL[1] + lam3*dru + vxL*abv6 + nx*abv7;
-          UR[2] = UL[2] + lam3*drv + vyL*abv6 + ny*abv7;
-          UR[3] = UL[3] + lam3*drE + HL*abv6  + vnL*abv7;
+          ur[0] = ul[0] + lam3*dr  + abv6;
+          ur[1] = ul[1] + lam3*dru + vxL*abv6 + nx*abv7;
+          ur[2] = ul[2] + lam3*drv + vyL*abv6 + ny*abv7;
+          ur[3] = ul[3] + lam3*drE + hl*abv6  + vnL*abv7;
         }
       }
 
@@ -8195,36 +8195,36 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
 
           /* Easier storage of the left and right solution and the normals
              for this integration point. */
-          const su2double *UL      = solIntL + i*NPad + llNVar;
-                su2double *UR      = solIntR + i*NPad + llNVar;
+          const su2double *ul      = solIntL + i*nPad + llNVar;
+                su2double *ur      = solIntR + i*nPad + llNVar;
           const su2double *normals = surfElem[l].metricNormalsFace.data() + i*(nDim+1);
 
           /* Compute the difference in conservative variables. */
-          const su2double dr  = UR[0] - UL[0];
-          const su2double dru = UR[1] - UL[1];
-          const su2double drv = UR[2] - UL[2];
-          const su2double drw = UR[3] - UL[3];
-          const su2double drE = UR[4] - UL[4];
+          const su2double dr  = ur[0] - ul[0];
+          const su2double dru = ur[1] - ul[1];
+          const su2double drv = ur[2] - ul[2];
+          const su2double drw = ur[3] - ul[3];
+          const su2double drE = ur[4] - ul[4];
 
           /* Compute the primitive variables of the left state. */
-          const su2double tmp    = 1.0/UL[0];
-          const su2double vxL    = tmp*UL[1];
-          const su2double vyL    = tmp*UL[2];
-          const su2double vzL    = tmp*UL[3];
+          const su2double tmp    = 1.0/ul[0];
+          const su2double vxL    = tmp*ul[1];
+          const su2double vyL    = tmp*ul[2];
+          const su2double vzL    = tmp*ul[3];
           const su2double alphaL = 0.5*(vxL*vxL + vyL*vyL + vzL*vzL);
-          const su2double eL     = tmp*UL[4] - alphaL;
+          const su2double eL     = tmp*ul[4] - alphaL;
 
           const su2double nx  = normals[0];
           const su2double ny  = normals[1];
           const su2double nz  = normals[2];
           const su2double vnL = vxL*nx + vyL*ny + vzL*nz;
 
-          FluidModel->SetTDState_rhoe(UL[0], eL);
+          fluidModel->SetTDStateRhoe(ul[0], eL);
 
-          const su2double aL  = FluidModel->GetSoundSpeed();
+          const su2double aL  = fluidModel->GetSoundSpeed();
           const su2double a2L = aL*aL;
-          const su2double pL  = FluidModel->GetPressure();
-          const su2double HL  = (UL[4] + pL)*tmp;
+          const su2double pL  = fluidModel->GetPressure();
+          const su2double hl  = (ul[4] + pL)*tmp;
 
           const su2double ovaL  = 1.0/aL;
           const su2double ova2L = 1.0/a2L;
@@ -8246,17 +8246,17 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
           const su2double abv2 = 0.5*(lam1 - lam2);
           const su2double abv3 = abv1 - lam3;
 
-          const su2double abv4 = Gamma_Minus_One*(alphaL*dr - vxL*dru - vyL*drv - vzL*drw + drE);
+          const su2double abv4 = gammaMinusOne*(alphaL*dr - vxL*dru - vyL*drv - vzL*drw + drE);
           const su2double abv5 = nx*dru + ny*drv + nz*drw - vnL*dr;
           const su2double abv6 = abv3*abv4*ova2L + abv2*abv5*ovaL;
           const su2double abv7 = abv2*abv4*ovaL  + abv3*abv5;
 
           /* Compute the right state. */
-          UR[0] = UL[0] + lam3*dr  + abv6;
-          UR[1] = UL[1] + lam3*dru + vxL*abv6 + nx*abv7;
-          UR[2] = UL[2] + lam3*drv + vyL*abv6 + ny*abv7;
-          UR[3] = UL[3] + lam3*drw + vzL*abv6 + nz*abv7;
-          UR[4] = UL[4] + lam3*drE + HL*abv6  + vnL*abv7;
+          ur[0] = ul[0] + lam3*dr  + abv6;
+          ur[1] = ul[1] + lam3*dru + vxL*abv6 + nx*abv7;
+          ur[2] = ul[2] + lam3*drv + vyL*abv6 + ny*abv7;
+          ur[3] = ul[3] + lam3*drw + vzL*abv6 + nz*abv7;
+          ur[4] = ul[4] + lam3*drE + hl*abv6  + vnL*abv7;
         }
       }
 
@@ -8265,12 +8265,12 @@ void CFEM_DG_EulerSolver::BoundaryStates_Riemann(CConfig                  *confi
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Euler_Wall(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Euler_Wall(CConfig                  *config,
                                         const unsigned long      surfElemBeg,
                                         const unsigned long      surfElemEnd,
                                         const CSurfaceElementFEM *surfElem,
                                         su2double                *resFaces,
-                                        CNumerics                *conv_numerics,
+                                        CNumerics                *convNumerics,
                                         su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8295,33 +8295,33 @@ void CFEM_DG_EulerSolver::BC_Euler_Wall(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Compute the right state by applying the inviscid wall BC's. */
-    BoundaryStates_Euler_Wall(config, llEnd, NPad, &surfElem[l],
+    BoundaryStatesEulerWall(config, llEnd, nPad, &surfElem[l],
                               solIntL, solIntR);
 
     /* The remainder of the contribution of ths boundary faces to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8330,12 +8330,12 @@ void CFEM_DG_EulerSolver::BC_Euler_Wall(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Far_Field(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Far_Field(CConfig                  *config,
                                        const unsigned long      surfElemBeg,
                                        const unsigned long      surfElemEnd,
                                        const CSurfaceElementFEM *surfElem,
                                        su2double                *resFaces,
-                                       CNumerics                *conv_numerics,
+                                       CNumerics                *convNumerics,
                                        su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8360,39 +8360,39 @@ void CFEM_DG_EulerSolver::BC_Far_Field(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Set the right state in the integration points to the free stream value. */
     for(unsigned short ll=0; ll<llEnd; ++ll) {
       const unsigned short llNVar = ll*nVar;
       for(unsigned short i=0; i<nInt; ++i) {
-        su2double *UR = solIntR + i*NPad + llNVar;
+        su2double *ur = solIntR + i*nPad + llNVar;
         for(unsigned short j=0; j<nVar; ++j)
-          UR[j] = ConsVarFreeStream[j];
+          ur[j] = consVarFreeStream[j];
       }
     }
 
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8401,12 +8401,12 @@ void CFEM_DG_EulerSolver::BC_Far_Field(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Sym_Plane(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Sym_Plane(CConfig                  *config,
                                        const unsigned long      surfElemBeg,
                                        const unsigned long      surfElemEnd,
                                        const CSurfaceElementFEM *surfElem,
                                        su2double                *resFaces,
-                                       CNumerics                *conv_numerics,
+                                       CNumerics                *convNumerics,
                                        su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8431,23 +8431,23 @@ void CFEM_DG_EulerSolver::BC_Sym_Plane(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Make a distinction between two and three space dimensions
@@ -8464,21 +8464,21 @@ void CFEM_DG_EulerSolver::BC_Sym_Plane(CConfig                  *config,
 
             /* Easier storage of the left and right solution and the normals
                for this integration point. */
-            const su2double *UL      = solIntL + NPad*i + llNVar;
-                  su2double *UR      = solIntR + NPad*i + llNVar;
+            const su2double *ul      = solIntL + nPad*i + llNVar;
+                  su2double *ur      = solIntR + nPad*i + llNVar;
             const su2double *normals = surfElem[ll+l].metricNormalsFace.data() + i*(nDim+1);
 
             /* Compute twice the normal component of the momentum variables. The
                factor 2 comes from the fact that the velocity must be mirrored. */
-            const su2double rVn = 2.0*(UL[1]*normals[0] + UL[2]*normals[1]);
+            const su2double rVn = 2.0*(ul[1]*normals[0] + ul[2]*normals[1]);
 
             /* Set the right state. Note that the total energy of the right state is
                identical to the left state, because the magnitude of the velocity
                remains the same. */
-            UR[0] = UL[0];
-            UR[1] = UL[1] - rVn*normals[0];
-            UR[2] = UL[2] - rVn*normals[1];
-            UR[3] = UL[3];
+            ur[0] = ul[0];
+            ur[1] = ul[1] - rVn*normals[0];
+            ur[2] = ul[2] - rVn*normals[1];
+            ur[3] = ul[3];
           }
         }
 
@@ -8497,22 +8497,22 @@ void CFEM_DG_EulerSolver::BC_Sym_Plane(CConfig                  *config,
 
             /* Easier storage of the left and right solution and the normals
                for this integration point. */
-            const su2double *UL      = solIntL + NPad*i + llNVar;
-                  su2double *UR      = solIntR + NPad*i + llNVar;
+            const su2double *ul      = solIntL + nPad*i + llNVar;
+                  su2double *ur      = solIntR + nPad*i + llNVar;
             const su2double *normals = surfElem[ll+l].metricNormalsFace.data() + i*(nDim+1);
 
             /* Compute twice the normal component of the momentum variables. The
                factor 2 comes from the fact that the velocity must be mirrored. */
-            const su2double rVn = 2.0*(UL[1]*normals[0] + UL[2]*normals[1] + UL[3]*normals[2]);
+            const su2double rVn = 2.0*(ul[1]*normals[0] + ul[2]*normals[1] + ul[3]*normals[2]);
 
             /* Set the right state. Note that the total energy of the right state is
                identical to the left state, because the magnitude of the velocity
                remains the same. */
-            UR[0] = UL[0];
-            UR[1] = UL[1] - rVn*normals[0];
-            UR[2] = UL[2] - rVn*normals[1];
-            UR[3] = UL[3] - rVn*normals[2];
-            UR[4] = UL[4];
+            ur[0] = ul[0];
+            ur[1] = ul[1] - rVn*normals[0];
+            ur[2] = ul[2] - rVn*normals[1];
+            ur[3] = ul[3] - rVn*normals[2];
+            ur[4] = ul[4];
           }
         }
 
@@ -8523,7 +8523,7 @@ void CFEM_DG_EulerSolver::BC_Sym_Plane(CConfig                  *config,
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8532,12 +8532,12 @@ void CFEM_DG_EulerSolver::BC_Sym_Plane(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Supersonic_Outlet(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Supersonic_Outlet(CConfig                  *config,
                                                const unsigned long      surfElemBeg,
                                                const unsigned long      surfElemEnd,
                                                const CSurfaceElementFEM *surfElem,
                                                su2double                *resFaces,
-                                               CNumerics                *conv_numerics,
+                                               CNumerics                *convNumerics,
                                                su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8562,34 +8562,34 @@ void CFEM_DG_EulerSolver::BC_Supersonic_Outlet(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Set the right state in the integration points to the left state, i.e.
        no boundary condition is applied for a supersonic outlet. */
-    for(unsigned short mm=0; mm<NPad*nInt; ++mm)
+    for(unsigned short mm=0; mm<nPad*nInt; ++mm)
        solIntR[mm] = solIntL[mm];
 
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8598,13 +8598,13 @@ void CFEM_DG_EulerSolver::BC_Supersonic_Outlet(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Inlet(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Inlet(CConfig                  *config,
                                    const unsigned long      surfElemBeg,
                                    const unsigned long      surfElemEnd,
                                    const CSurfaceElementFEM *surfElem,
                                    su2double                *resFaces,
-                                   CNumerics                *conv_numerics,
-                                   unsigned short           val_marker,
+                                   CNumerics                *convNumerics,
+                                   unsigned short           marker,
                                    su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8629,32 +8629,32 @@ void CFEM_DG_EulerSolver::BC_Inlet(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Compute the right state by applying the subsonic inlet BC's. */
-    BoundaryStates_Inlet(config, llEnd, NPad, &surfElem[l], val_marker, solIntL, solIntR);
+    BoundaryStatesInlet(config, llEnd, nPad, &surfElem[l], marker, solIntL, solIntR);
 
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8663,13 +8663,13 @@ void CFEM_DG_EulerSolver::BC_Inlet(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Outlet(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Outlet(CConfig                  *config,
                                     const unsigned long      surfElemBeg,
                                     const unsigned long      surfElemEnd,
                                     const CSurfaceElementFEM *surfElem,
                                     su2double                *resFaces,
-                                    CNumerics                *conv_numerics,
-                                    unsigned short           val_marker,
+                                    CNumerics                *convNumerics,
+                                    unsigned short           marker,
                                     su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8694,32 +8694,32 @@ void CFEM_DG_EulerSolver::BC_Outlet(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Compute the right state by applying the subsonic inlet BC's. */
-    BoundaryStates_Outlet(config, llEnd, NPad, &surfElem[l], val_marker, solIntL, solIntR);
+    BoundaryStatesOutlet(config, llEnd, nPad, &surfElem[l], marker, solIntL, solIntR);
 
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8728,13 +8728,13 @@ void CFEM_DG_EulerSolver::BC_Outlet(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Riemann(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Riemann(CConfig                  *config,
                                      const unsigned long      surfElemBeg,
                                      const unsigned long      surfElemEnd,
                                      const CSurfaceElementFEM *surfElem,
                                      su2double                *resFaces,
-                                     CNumerics                *conv_numerics,
-                                     unsigned short           val_marker,
+                                     CNumerics                *convNumerics,
+                                     unsigned short           marker,
                                      su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8759,32 +8759,32 @@ void CFEM_DG_EulerSolver::BC_Riemann(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Compute the right state by applying the subsonic inlet BC's. */
-    BoundaryStates_Riemann(config, llEnd, NPad, &surfElem[l], val_marker, solIntL, solIntR);
+    BoundaryStatesRiemann(config, llEnd, nPad, &surfElem[l], marker, solIntL, solIntR);
 
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8793,12 +8793,12 @@ void CFEM_DG_EulerSolver::BC_Riemann(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::BC_Custom(CConfig                  *config,
+void CFEMDGEulerSolver::BC_Custom(CConfig                  *config,
                                     const unsigned long      surfElemBeg,
                                     const unsigned long      surfElemEnd,
                                     const CSurfaceElementFEM *surfElem,
                                     su2double                *resFaces,
-                                    CNumerics                *conv_numerics,
+                                    CNumerics                *convNumerics,
                                     su2double                *workArray) {
   SU2_ZONE_SCOPED
 
@@ -8816,7 +8816,7 @@ void CFEM_DG_EulerSolver::BC_Custom(CConfig                  *config,
 
   /*--- Get the physical time if necessary. ---*/
   su2double time = 0.0;
-  if (config->GetTime_Marching() != TIME_MARCHING::STEADY) time = config->GetPhysicalTime();
+  if (config->GetTimeMarching() != TimeMarching::STEADY) time = config->GetPhysicalTime();
 
   /*--- Loop over the requested range of surface faces. Multiple faces
         are treated simultaneously to improve the performance of the matrix
@@ -8827,27 +8827,27 @@ void CFEM_DG_EulerSolver::BC_Custom(CConfig                  *config,
     /* Determine the end index for this chunk of faces and the padded
        N value in the gemm computations. */
     unsigned long lEnd;
-    unsigned short ind, llEnd, NPad;
+    unsigned short ind, llEnd, nPad;
 
     MetaDataChunkOfElem(surfElem, l, surfElemEnd, nFaceSimul,
-                        nPadMin, lEnd, ind, llEnd, NPad);
+                        nPadMin, lEnd, ind, llEnd, nPad);
 
     /* Get the necessary data from the standard face. */
     const unsigned short nInt = standardBoundaryFacesSol[ind].GetNIntegration();
 
     /*--- Set the pointers for the local arrays. ---*/
     su2double *solIntL = workArray;
-    su2double *solIntR = solIntL + NPad*nInt;
-    su2double *work    = solIntR + NPad*nInt;
+    su2double *solIntR = solIntL + nPad*nInt;
+    su2double *work    = solIntR + nPad*nInt;
 
     /* Compute the left states in the integration points of the chunk of
        faces. The array work is used as temporary storage inside the
        function LeftStatesIntegrationPointsBoundaryFace. */
-    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, NPad, &surfElem[l],
+    LeftStatesIntegrationPointsBoundaryFace(config, llEnd, nPad, &surfElem[l],
                                             work, solIntL);
 
     /* Check for a verification solution. */
-    if( VerificationSolution ) {
+    if( verificationSolution ) {
 
       /*--- Loop over the number of simultaneously treated faces and integration points
             to compute the right state for the boundary conditions. ---*/
@@ -8858,9 +8858,9 @@ void CFEM_DG_EulerSolver::BC_Custom(CConfig                  *config,
              point and the pointer to the solution and call the function
              GetBCState to determine the actual boundary state. */
           const su2double *coor = surfElem[ll+l].coorIntegrationPoints.data() + i*nDim;
-          su2double *UR   = solIntR + NPad*i + ll*nVar;
+          su2double *ur   = solIntR + nPad*i + ll*nVar;
 
-          VerificationSolution->GetBCState(coor, time, UR);
+          verificationSolution->GetBCState(coor, time, ur);
         }
       }
     }
@@ -8873,7 +8873,7 @@ void CFEM_DG_EulerSolver::BC_Custom(CConfig                  *config,
     /* The remainder of the contribution of this boundary face to the residual
        is the same for all boundary conditions. Hence a generic function can
        be used to carry out this task. */
-    ResidualInviscidBoundaryFace(config, llEnd, NPad, conv_numerics, &surfElem[l],
+    ResidualInviscidBoundaryFace(config, llEnd, nPad, convNumerics, &surfElem[l],
                                  solIntL, solIntR, work, resFaces, indResFaces);
 
     /* Update the value of the counter l to the end index of the
@@ -8882,11 +8882,11 @@ void CFEM_DG_EulerSolver::BC_Custom(CConfig                  *config,
   }
 }
 
-void CFEM_DG_EulerSolver::ResidualInviscidBoundaryFace(
+void CFEMDGEulerSolver::ResidualInviscidBoundaryFace(
                                       CConfig                  *config,
                                       const unsigned short     nFaceSimul,
-                                      const unsigned short     NPad,
-                                      CNumerics                *conv_numerics,
+                                      const unsigned short     nPad,
+                                      CNumerics                *convNumerics,
                                       const CSurfaceElementFEM *surfElem,
                                       su2double                *solInt0,
                                       su2double                *solInt1,
@@ -8923,15 +8923,15 @@ void CFEM_DG_EulerSolver::ResidualInviscidBoundaryFace(
 
   /* General function to compute the inviscid fluxes, using an approximate
      Riemann solver in the integration points. */
-  ComputeInviscidFluxesFace(config, nFaceSimul, NPad, nInt, arrNorm, arrGridVel,
-                            solInt0, solInt1, fluxes, conv_numerics);
+  ComputeInviscidFluxesFace(config, nFaceSimul, nPad, nInt, arrNorm, arrGridVel,
+                            solInt0, solInt1, fluxes, convNumerics);
 
   /* Multiply the fluxes with the integration weight of the corresponding
      integration point. */
   for(unsigned short i=0; i<nInt; ++i) {
-    su2double *flux = fluxes + i*NPad;
+    su2double *flux = fluxes + i*nPad;
 
-    for(unsigned short j=0; j<NPad; ++j)
+    for(unsigned short j=0; j<nPad; ++j)
       flux[j] *= weights[i];
   }
 
@@ -8946,7 +8946,7 @@ void CFEM_DG_EulerSolver::ResidualInviscidBoundaryFace(
 
   /* Call the general function to carry out the matrix product. Use solint0
      as temporary storage for the result. */
-  blasFunctions->gemm(nDOFs, NPad, nInt, basisFaceTrans, fluxes, solInt0, config);
+  blasFunctions->Gemm(nDOFs, nPad, nInt, basisFaceTrans, fluxes, solInt0, config);
 
   /* Loop over the number of simultaneously treated faces to store the
      residual in the correct locations in resFaces. */
@@ -8961,14 +8961,14 @@ void CFEM_DG_EulerSolver::ResidualInviscidBoundaryFace(
     /* Loop over the DOFs and copy the data. */
     for(unsigned short i=0; i<nDOFs; ++i)
       for(unsigned short mm=0; mm<nVar; ++mm)
-        resFace[nVar*i+mm] = solInt0[NPad*i+llNVar+mm];
+        resFace[nVar*i+mm] = solInt0[nPad*i+llNVar+mm];
   }
 }
 
-void CFEM_DG_EulerSolver::LeftStatesIntegrationPointsBoundaryFace(
+void CFEMDGEulerSolver::LeftStatesIntegrationPointsBoundaryFace(
                                              CConfig                  *config,
                                              const unsigned short     nFaceSimul,
-                                             const unsigned short     NPad,
+                                             const unsigned short     nPad,
                                              const CSurfaceElementFEM *surfElem,
                                              su2double                *solFace,
                                              su2double                *solIntL) {
@@ -8985,10 +8985,10 @@ void CFEM_DG_EulerSolver::LeftStatesIntegrationPointsBoundaryFace(
   for(unsigned short l=0; l<nFaceSimul; ++l) {
     const unsigned short llNVar = l*nVar;
 
-    /* Easier storage of the DOFs of the face. */
-    const unsigned long *DOFs = surfElem[l].DOFsSolFace.data();
+    /* Easier storage of the doFs of the face. */
+    const unsigned long *doFs = surfElem[l].doFsSolFace.data();
 
-    /* The numbering of the DOFs is given for the entire grid. However, in the
+    /* The numbering of the doFs is given for the entire grid. However, in the
        working vectors for the solution a numbering per time level is used.
        Therefore an offset must be applied, which can be obtained from the
        corresponding volume element. Note that this offset is non-negative. */
@@ -8997,24 +8997,24 @@ void CFEM_DG_EulerSolver::LeftStatesIntegrationPointsBoundaryFace(
     const unsigned long  offset    = volElem[volID].offsetDOFsSolLocal
                                    - volElem[volID].offsetDOFsSolThisTimeLevel;
 
-    /* Copy the solution of the DOFs of the face such that it is contiguous
+    /* Copy the solution of the doFs of the face such that it is contiguous
        in memory. */
     for(unsigned short i=0; i<nDOFs; ++i) {
 
-      const su2double *solDOF = VecWorkSolDOFs[timeLevel].data() + nVar*(DOFs[i]-offset);
-      su2double       *sol    = solFace + NPad*i + llNVar;
+      const su2double *solDOF = vecWorkSolDOFs[timeLevel].data() + nVar*(doFs[i]-offset);
+      su2double       *sol    = solFace + nPad*i + llNVar;
       for(unsigned short mm=0; mm<nVar; ++mm)
         sol[mm] = solDOF[mm];
     }
   }
 
   /* Call the general function to carry out the matrix product. */
-  blasFunctions->gemm(nInt, NPad, nDOFs, basisFace, solFace, solIntL, config);
+  blasFunctions->Gemm(nInt, nPad, nDOFs, basisFace, solFace, solIntL, config);
 }
 
-void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config,
+void CFEMDGEulerSolver::ComputeInviscidFluxesFace(CConfig              *config,
                                                     const unsigned short nFaceSimul,
-                                                    const unsigned short NPad,
+                                                    const unsigned short nPad,
                                                     const unsigned long  nPoints,
                                                     const su2double      *normalsFace[],
                                                     const su2double      *gridVelsFace[],
@@ -9025,16 +9025,16 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
   SU2_ZONE_SCOPED
 
   /* Easier storage of the specific heat ratio. */
-  const su2double gm1 = Gamma_Minus_One;
+  const su2double gm1 = gammaMinusOne;
 
   /* Make a distinction between the several Riemann solvers. */
-  switch( config->GetRiemann_Solver_FEM() ) {
+  switch( config->GetRiemannSolverFEM() ) {
 
     case UPWIND::ROE: {
 
       /* Roe's approximate Riemann solver. Easier storage of the cut off
          value for the entropy correction. */
-      const su2double Delta = config->GetEntropyFix_Coeff();
+      const su2double delta = config->GetEntropyFixCoeff();
 
       /* Make a distinction between two and three space dimensions
          in order to have the most efficient code. */
@@ -9056,10 +9056,10 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
 
               /* Easier storage of the left and right solution, the face normals,
                  the grid velocities and the flux vector for this point. */
-              const unsigned long offPointer = i*NPad + lNVar;
+              const unsigned long offPointer = i*nPad + lNVar;
 
-              const su2double *UL      = solL + offPointer;
-              const su2double *UR      = solR + offPointer;
+              const su2double *ul      = solL + offPointer;
+              const su2double *ur      = solR + offPointer;
               const su2double *norm    = normals + i*(nDim+1);
               const su2double *gridVel = gridVels + i*nDim;
                     su2double *flux    = fluxes + offPointer;
@@ -9070,38 +9070,38 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double gridVelNorm = gridVel[0]*nx + gridVel[1]*ny;
 
               /*--- Compute the primitive variables of the left and right state. ---*/
-              su2double tmp       = 1.0/UL[0];
-              const su2double vxL = tmp*UL[1];
-              const su2double vyL = tmp*UL[2];
-              const su2double pL  = gm1*(UL[3] - 0.5*(vxL*UL[1] + vyL*UL[2]));
+              su2double tmp       = 1.0/ul[0];
+              const su2double vxL = tmp*ul[1];
+              const su2double vyL = tmp*ul[2];
+              const su2double pL  = gm1*(ul[3] - 0.5*(vxL*ul[1] + vyL*ul[2]));
 
-              tmp                 = 1.0/UR[0];
-              const su2double vxR = tmp*UR[1];
-              const su2double vyR = tmp*UR[2];
-              const su2double pR  = gm1*(UR[3] - 0.5*(vxR*UR[1] + vyR*UR[2]));
+              tmp                 = 1.0/ur[0];
+              const su2double vxR = tmp*ur[1];
+              const su2double vyR = tmp*ur[2];
+              const su2double pR  = gm1*(ur[3] - 0.5*(vxR*ur[1] + vyR*ur[2]));
 
               /*--- Compute the difference of the conservative mean flow variables. ---*/
-              const su2double dr  = UR[0] - UL[0];
-              const su2double dru = UR[1] - UL[1];
-              const su2double drv = UR[2] - UL[2];
-              const su2double drE = UR[3] - UL[3];
+              const su2double dr  = ur[0] - ul[0];
+              const su2double dru = ur[1] - ul[1];
+              const su2double drv = ur[2] - ul[2];
+              const su2double drE = ur[3] - ul[3];
 
               /*--- Compute the Roe average state. ---*/
-              const su2double zL = sqrt(UL[0]);
-              const su2double zR = sqrt(UR[0]);
+              const su2double zL = sqrt(ul[0]);
+              const su2double zR = sqrt(ur[0]);
               tmp                = 1.0/(zL + zR);
 
-              const su2double rHL = UL[3] + pL;
-              const su2double rHR = UR[3] + pR;
+              const su2double rHL = ul[3] + pL;
+              const su2double rHR = ur[3] + pR;
 
               const su2double uAvg = tmp*(zL*vxL + zR*vxR);
               const su2double vAvg = tmp*(zL*vyL + zR*vyR);
-              const su2double HAvg = tmp*(rHL/zL + rHR/zR);
+              const su2double hAvg = tmp*(rHL/zL + rHR/zR);
 
               /*--- Compute from the Roe average state some variables, which occur
                     quite often in the matrix vector product to be computed. ---*/
               const su2double alphaAvg = 0.5*(uAvg*uAvg + vAvg*vAvg);
-              tmp                      = gm1*(HAvg - alphaAvg);
+              tmp                      = gm1*(hAvg - alphaAvg);
               const su2double a2Avg    = fabs(tmp);
               const su2double aAvg     = sqrt(a2Avg);
               const su2double vnAvg    = uAvg*nx + vAvg*ny;
@@ -9115,7 +9115,7 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               su2double lam2 = fabs(unAvg - aAvg);
               su2double lam3 = fabs(unAvg);
 
-              tmp  = Delta*max(lam1, lam2);
+              tmp  = delta*max(lam1, lam2);
               lam1 = max(lam1, tmp);
               lam2 = max(lam2, tmp);
               lam3 = max(lam3, tmp);
@@ -9130,20 +9130,20 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double abv6 = abv3*abv4*ova2Avg + abv2*abv5*ovaAvg;
               const su2double abv7 = abv2*abv4*ovaAvg  + abv3*abv5;
 
-              /*--- Compute the Roe flux vector, which is 0.5*(FL + FR - |A|(UR-UL)). ---*/
+              /*--- Compute the Roe flux vector, which is 0.5*(FL + FR - |A|(ur-ul)). ---*/
               const su2double vnL = vxL*nx + vyL*ny;
               const su2double vnR = vxR*nx + vyR*ny;
               const su2double unL = vnL - gridVelNorm;
               const su2double unR = vnR - gridVelNorm;
               const su2double pa  = pL + pR;
 
-              flux[0] = halfArea*(UL[0]*unL + UR[0]*unR - (lam3*dr + abv6));
-              flux[1] = halfArea*(UL[1]*unL + UR[1]*unR + pa*nx
+              flux[0] = halfArea*(ul[0]*unL + ur[0]*unR - (lam3*dr + abv6));
+              flux[1] = halfArea*(ul[1]*unL + ur[1]*unR + pa*nx
                       -           (lam3*dru + uAvg*abv6 + nx*abv7));
-              flux[2] = halfArea*(UL[2]*unL + UR[2]*unR + pa*ny
+              flux[2] = halfArea*(ul[2]*unL + ur[2]*unR + pa*ny
                       -           (lam3*drv + vAvg*abv6 + ny*abv7));
-              flux[3] = halfArea*(UL[3]*unL + UR[3]*unR + pL*vnL + pR*vnR
-                      -           (lam3*drE + HAvg*abv6 + vnAvg*abv7));
+              flux[3] = halfArea*(ul[3]*unL + ur[3]*unR + pL*vnL + pR*vnR
+                      -           (lam3*drE + hAvg*abv6 + vnAvg*abv7));
             }
           }
 
@@ -9168,10 +9168,10 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
 
               /* Easier storage of the left and right solution, the face normals,
                  the grid velocities and the flux vector for this point. */
-              const unsigned long offPointer = i*NPad + lNVar;
+              const unsigned long offPointer = i*nPad + lNVar;
 
-              const su2double *UL      = solL + offPointer;
-              const su2double *UR      = solR + offPointer;
+              const su2double *ul      = solL + offPointer;
+              const su2double *ur      = solR + offPointer;
               const su2double *norm    = normals + i*(nDim+1);
               const su2double *gridVel = gridVels + i*nDim;
                     su2double *flux    = fluxes + offPointer;
@@ -9183,42 +9183,42 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double gridVelNorm = gridVel[0]*nx + gridVel[1]*ny + gridVel[2]*nz;
 
               /*--- Compute the primitive variables of the left and right state. ---*/
-              su2double tmp       = 1.0/UL[0];
-              const su2double vxL = tmp*UL[1];
-              const su2double vyL = tmp*UL[2];
-              const su2double vzL = tmp*UL[3];
-              const su2double pL  = gm1*(UL[4] - 0.5*(vxL*UL[1] + vyL*UL[2] + vzL*UL[3]));
+              su2double tmp       = 1.0/ul[0];
+              const su2double vxL = tmp*ul[1];
+              const su2double vyL = tmp*ul[2];
+              const su2double vzL = tmp*ul[3];
+              const su2double pL  = gm1*(ul[4] - 0.5*(vxL*ul[1] + vyL*ul[2] + vzL*ul[3]));
 
-              tmp                 = 1.0/UR[0];
-              const su2double vxR = tmp*UR[1];
-              const su2double vyR = tmp*UR[2];
-              const su2double vzR = tmp*UR[3];
-              const su2double pR  = gm1*(UR[4] - 0.5*(vxR*UR[1] + vyR*UR[2] + vzR*UR[3]));
+              tmp                 = 1.0/ur[0];
+              const su2double vxR = tmp*ur[1];
+              const su2double vyR = tmp*ur[2];
+              const su2double vzR = tmp*ur[3];
+              const su2double pR  = gm1*(ur[4] - 0.5*(vxR*ur[1] + vyR*ur[2] + vzR*ur[3]));
 
               /*--- Compute the difference of the conservative mean flow variables. ---*/
-              const su2double dr  = UR[0] - UL[0];
-              const su2double dru = UR[1] - UL[1];
-              const su2double drv = UR[2] - UL[2];
-              const su2double drw = UR[3] - UL[3];
-              const su2double drE = UR[4] - UL[4];
+              const su2double dr  = ur[0] - ul[0];
+              const su2double dru = ur[1] - ul[1];
+              const su2double drv = ur[2] - ul[2];
+              const su2double drw = ur[3] - ul[3];
+              const su2double drE = ur[4] - ul[4];
 
               /*--- Compute the Roe average state. ---*/
-              const su2double zL = sqrt(UL[0]);
-              const su2double zR = sqrt(UR[0]);
+              const su2double zL = sqrt(ul[0]);
+              const su2double zR = sqrt(ur[0]);
               tmp                = 1.0/(zL + zR);
 
-              const su2double rHL = UL[4] + pL;
-              const su2double rHR = UR[4] + pR;
+              const su2double rHL = ul[4] + pL;
+              const su2double rHR = ur[4] + pR;
 
               const su2double uAvg = tmp*(zL*vxL + zR*vxR);
               const su2double vAvg = tmp*(zL*vyL + zR*vyR);
               const su2double wAvg = tmp*(zL*vzL + zR*vzR);
-              const su2double HAvg = tmp*(rHL/zL + rHR/zR);
+              const su2double hAvg = tmp*(rHL/zL + rHR/zR);
 
               /*--- Compute from the Roe average state some variables, which occur
                     quite often in the matrix vector product to be computed. ---*/
               const su2double alphaAvg = 0.5*(uAvg*uAvg + vAvg*vAvg + wAvg*wAvg);
-              tmp                      = gm1*(HAvg - alphaAvg);
+              tmp                      = gm1*(hAvg - alphaAvg);
               const su2double a2Avg    = fabs(tmp);
               const su2double aAvg     = sqrt(a2Avg);
               const su2double vnAvg    = uAvg*nx + vAvg*ny + wAvg*nz;
@@ -9232,7 +9232,7 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               su2double lam2 = fabs(unAvg - aAvg);
               su2double lam3 = fabs(unAvg);
 
-              tmp  = Delta*max(lam1, lam2);
+              tmp  = delta*max(lam1, lam2);
               lam1 = max(lam1, tmp);
               lam2 = max(lam2, tmp);
               lam3 = max(lam3, tmp);
@@ -9247,22 +9247,22 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double abv6 = abv3*abv4*ova2Avg + abv2*abv5*ovaAvg;
               const su2double abv7 = abv2*abv4*ovaAvg  + abv3*abv5;
 
-              /*--- Compute the Roe flux vector, which is 0.5*(FL + FR - |A|(UR-UL)). ---*/
+              /*--- Compute the Roe flux vector, which is 0.5*(FL + FR - |A|(ur-ul)). ---*/
               const su2double vnL = vxL*nx + vyL*ny + vzL*nz;
               const su2double vnR = vxR*nx + vyR*ny + vzR*nz;
               const su2double unL = vnL - gridVelNorm;
               const su2double unR = vnR - gridVelNorm;
               const su2double pa  = pL + pR;
 
-              flux[0] = halfArea*(UL[0]*unL + UR[0]*unR - (lam3*dr + abv6));
-              flux[1] = halfArea*(UL[1]*unL + UR[1]*unR + pa*nx
+              flux[0] = halfArea*(ul[0]*unL + ur[0]*unR - (lam3*dr + abv6));
+              flux[1] = halfArea*(ul[1]*unL + ur[1]*unR + pa*nx
                       -           (lam3*dru + uAvg*abv6 + nx*abv7));
-              flux[2] = halfArea*(UL[2]*unL + UR[2]*unR + pa*ny
+              flux[2] = halfArea*(ul[2]*unL + ur[2]*unR + pa*ny
                       -           (lam3*drv + vAvg*abv6 + ny*abv7));
-              flux[3] = halfArea*(UL[3]*unL + UR[3]*unR + pa*nz
+              flux[3] = halfArea*(ul[3]*unL + ur[3]*unR + pa*nz
                       -           (lam3*drw + wAvg*abv6 + nz*abv7));
-              flux[4] = halfArea*(UL[4]*unL + UR[4]*unR + pL*vnL + pR*vnR
-                      -           (lam3*drE + HAvg*abv6 + vnAvg*abv7));
+              flux[4] = halfArea*(ul[4]*unL + ur[4]*unR + pL*vnL + pR*vnR
+                      -           (lam3*drE + hAvg*abv6 + vnAvg*abv7));
             }
           }
 
@@ -9297,10 +9297,10 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
 
               /* Easier storage of the left and right solution, the face normals,
                  the grid velocities and the flux vector for this point. */
-              const unsigned long offPointer = i*NPad + lNVar;
+              const unsigned long offPointer = i*nPad + lNVar;
 
-              const su2double *UL      = solL + offPointer;
-              const su2double *UR      = solR + offPointer;
+              const su2double *ul      = solL + offPointer;
+              const su2double *ur      = solR + offPointer;
               const su2double *norm    = normals + i*(nDim+1);
               const su2double *gridVel = gridVels + i*nDim;
                     su2double *flux    = fluxes + offPointer;
@@ -9311,23 +9311,23 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double gridVelNorm = gridVel[0]*nx + gridVel[1]*ny;
 
               /*--- Compute the primitive variables of the left and right state. ---*/
-              su2double tmp       = 1.0/UL[0];
-              const su2double vxL = tmp*UL[1];
-              const su2double vyL = tmp*UL[2];
-              const su2double pL  = gm1*(UL[3] - 0.5*(vxL*UL[1] + vyL*UL[2]));
-              const su2double a2L = Gamma*pL*tmp;
+              su2double tmp       = 1.0/ul[0];
+              const su2double vxL = tmp*ul[1];
+              const su2double vyL = tmp*ul[2];
+              const su2double pL  = gm1*(ul[3] - 0.5*(vxL*ul[1] + vyL*ul[2]));
+              const su2double a2L = gamma*pL*tmp;
 
-              tmp                 = 1.0/UR[0];
-              const su2double vxR = tmp*UR[1];
-              const su2double vyR = tmp*UR[2];
-              const su2double pR  = gm1*(UR[3] - 0.5*(vxR*UR[1] + vyR*UR[2]));
-              const su2double a2R = Gamma*pR*tmp;
+              tmp                 = 1.0/ur[0];
+              const su2double vxR = tmp*ur[1];
+              const su2double vyR = tmp*ur[2];
+              const su2double pR  = gm1*(ur[3] - 0.5*(vxR*ur[1] + vyR*ur[2]));
+              const su2double a2R = gamma*pR*tmp;
 
               /*--- Compute the difference of the conservative mean flow variables. ---*/
-              const su2double dr  = UR[0] - UL[0];
-              const su2double dru = UR[1] - UL[1];
-              const su2double drv = UR[2] - UL[2];
-              const su2double drE = UR[3] - UL[3];
+              const su2double dr  = ur[0] - ul[0];
+              const su2double dru = ur[1] - ul[1];
+              const su2double drv = ur[2] - ul[2];
+              const su2double drE = ur[3] - ul[3];
 
               /*--- Compute the spectral radii of the left and right state
                     and take the maximum for the dissipation terms. ---*/
@@ -9340,13 +9340,13 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double radR = fabs(unR) + sqrt(fabs(a2R));
               const su2double rad  = max(radL, radR);
 
-              /*--- Compute the flux vector, which is 0.5*(FL + FR - rad(UR-UL)). ---*/
+              /*--- Compute the flux vector, which is 0.5*(FL + FR - rad(ur-ul)). ---*/
               const su2double pa = pL + pR;
 
-              flux[0] = halfArea*(UL[0]*unL + UR[0]*unR - rad*dr);
-              flux[1] = halfArea*(UL[1]*unL + UR[1]*unR + pa*nx - rad*dru);
-              flux[2] = halfArea*(UL[2]*unL + UR[2]*unR + pa*ny - rad*drv);
-              flux[3] = halfArea*(UL[3]*unL + UR[3]*unR + pL*vnL + pR*vnR - rad*drE);
+              flux[0] = halfArea*(ul[0]*unL + ur[0]*unR - rad*dr);
+              flux[1] = halfArea*(ul[1]*unL + ur[1]*unR + pa*nx - rad*dru);
+              flux[2] = halfArea*(ul[2]*unL + ur[2]*unR + pa*ny - rad*drv);
+              flux[3] = halfArea*(ul[3]*unL + ur[3]*unR + pL*vnL + pR*vnR - rad*drE);
             }
           }
 
@@ -9371,10 +9371,10 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
 
               /* Easier storage of the left and right solution, the face normals,
                  the grid velocities and the flux vector for this point. */
-              const unsigned long offPointer = i*NPad + lNVar;
+              const unsigned long offPointer = i*nPad + lNVar;
 
-              const su2double *UL      = solL + offPointer;
-              const su2double *UR      = solR + offPointer;
+              const su2double *ul      = solL + offPointer;
+              const su2double *ur      = solR + offPointer;
               const su2double *norm    = normals + i*(nDim+1);
               const su2double *gridVel = gridVels + i*nDim;
                     su2double *flux    = fluxes + offPointer;
@@ -9386,26 +9386,26 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double gridVelNorm = gridVel[0]*nx + gridVel[1]*ny + gridVel[2]*nz;
 
               /*--- Compute the primitive variables of the left and right state. ---*/
-              su2double tmp       = 1.0/UL[0];
-              const su2double vxL = tmp*UL[1];
-              const su2double vyL = tmp*UL[2];
-              const su2double vzL = tmp*UL[3];
-              const su2double pL  = gm1*(UL[4] - 0.5*(vxL*UL[1] + vyL*UL[2] + vzL*UL[3]));
-              const su2double a2L = Gamma*pL*tmp;
+              su2double tmp       = 1.0/ul[0];
+              const su2double vxL = tmp*ul[1];
+              const su2double vyL = tmp*ul[2];
+              const su2double vzL = tmp*ul[3];
+              const su2double pL  = gm1*(ul[4] - 0.5*(vxL*ul[1] + vyL*ul[2] + vzL*ul[3]));
+              const su2double a2L = gamma*pL*tmp;
 
-              tmp                 = 1.0/UR[0];
-              const su2double vxR = tmp*UR[1];
-              const su2double vyR = tmp*UR[2];
-              const su2double vzR = tmp*UR[3];
-              const su2double pR  = gm1*(UR[4] - 0.5*(vxR*UR[1] + vyR*UR[2] + vzR*UR[3]));
-              const su2double a2R = Gamma*pR*tmp;
+              tmp                 = 1.0/ur[0];
+              const su2double vxR = tmp*ur[1];
+              const su2double vyR = tmp*ur[2];
+              const su2double vzR = tmp*ur[3];
+              const su2double pR  = gm1*(ur[4] - 0.5*(vxR*ur[1] + vyR*ur[2] + vzR*ur[3]));
+              const su2double a2R = gamma*pR*tmp;
 
               /*--- Compute the difference of the conservative mean flow variables. ---*/
-              const su2double dr  = UR[0] - UL[0];
-              const su2double dru = UR[1] - UL[1];
-              const su2double drv = UR[2] - UL[2];
-              const su2double drw = UR[3] - UL[3];
-              const su2double drE = UR[4] - UL[4];
+              const su2double dr  = ur[0] - ul[0];
+              const su2double dru = ur[1] - ul[1];
+              const su2double drv = ur[2] - ul[2];
+              const su2double drw = ur[3] - ul[3];
+              const su2double drE = ur[4] - ul[4];
 
               /*--- Compute the spectral radii of the left and right state
                     and take the maximum for the dissipation terms. ---*/
@@ -9418,14 +9418,14 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
               const su2double radR = fabs(unR) + sqrt(fabs(a2R));
               const su2double rad  = max(radL, radR);
 
-              /*--- Compute the flux vector, which is 0.5*(FL + FR - rad(UR-UL)). ---*/
+              /*--- Compute the flux vector, which is 0.5*(FL + FR - rad(ur-ul)). ---*/
               const su2double pa = pL + pR;
 
-              flux[0] = halfArea*(UL[0]*unL + UR[0]*unR - rad*dr);
-              flux[1] = halfArea*(UL[1]*unL + UR[1]*unR + pa*nx - rad*dru);
-              flux[2] = halfArea*(UL[2]*unL + UR[2]*unR + pa*ny - rad*drv);
-              flux[3] = halfArea*(UL[3]*unL + UR[3]*unR + pa*nz - rad*drw);
-              flux[4] = halfArea*(UL[4]*unL + UR[4]*unR + pL*vnL + pR*vnR - rad*drE);
+              flux[0] = halfArea*(ul[0]*unL + ur[0]*unR - rad*dr);
+              flux[1] = halfArea*(ul[1]*unL + ur[1]*unR + pa*nx - rad*dru);
+              flux[2] = halfArea*(ul[2]*unL + ur[2]*unR + pa*ny - rad*drv);
+              flux[3] = halfArea*(ul[3]*unL + ur[3]*unR + pa*nz - rad*drw);
+              flux[4] = halfArea*(ul[4]*unL + ur[4]*unR + pL*vnL + pR*vnR - rad*drE);
             }
           }
 
@@ -9447,15 +9447,15 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
        This is temporary and not efficient.. just replicating exactly
        the arrays we typically have in order to avoid bugs. We can
        probably be more clever with pointers, etc. ---*/
-      su2double Normal[3];
-      su2double Prim_L[8];
-      su2double Prim_R[8];
+      su2double normal[3];
+      su2double primL[8];
+      su2double primR[8];
 
-      Jacobian_i = new su2double*[nVar];
-      Jacobian_j = new su2double*[nVar];
+      jacobianI = new su2double*[nVar];
+      jacobianJ = new su2double*[nVar];
       for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
-        Jacobian_i[iVar] = new su2double[nVar];
-        Jacobian_j[iVar] = new su2double[nVar];
+        jacobianI[iVar] = new su2double[nVar];
+        jacobianJ[iVar] = new su2double[nVar];
       }
 
       /* Loop over the number of faces treated simultaneously. */
@@ -9471,18 +9471,18 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
 
           /* Easier storage of the left and right solution, the face normals,
              the grid velocities and the flux vector for this point. */
-          const unsigned long offPointer = i*NPad + lNVar;
+          const unsigned long offPointer = i*nPad + lNVar;
 
-          const su2double *UL      = solL + offPointer;
-          const su2double *UR      = solR + offPointer;
+          const su2double *ul      = solL + offPointer;
+          const su2double *ur      = solR + offPointer;
           const su2double *norm    = normals + i*(nDim+1);
           const su2double *gridVel = gridVels + i*nDim;
                 su2double *flux    = fluxes + offPointer;
 
           /*--- Store and load the normal into numerics. ---*/
           for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-            Normal[iDim] = norm[iDim]*norm[nDim];
-          numerics->SetNormal(Normal);
+            normal[iDim] = norm[iDim]*norm[nDim];
+          numerics->SetNormal(normal);
 
           /*--- Load the grid velocities into numerics. ---*/
           su2double vGrid[] = {0.0, 0.0, 0.0};
@@ -9496,65 +9496,65 @@ void CFEM_DG_EulerSolver::ComputeInviscidFluxesFace(CConfig              *config
            (T, vx, vy, vz, P, rho, h, c, lamMu, eddyMu, ThCond, Cp) ---*/
 
           /*--- Left primitive state ---*/
-          Prim_L[0] = 0.0;                                        // Temperature (unused)
-          Prim_L[nDim+1] = gm1*UL[nVar-1];
+          primL[0] = 0.0;                                        // Temperature (unused)
+          primL[nDim+1] = gm1*ul[nVar-1];
           for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            Prim_L[iDim+1]  = UL[iDim+1]/UL[0];                   // Velocities
-            Prim_L[nDim+1] -= gm1*0.5*Prim_L[iDim+1]*UL[iDim+1];  // Pressure
+            primL[iDim+1]  = ul[iDim+1]/ul[0];                   // Velocities
+            primL[nDim+1] -= gm1*0.5*primL[iDim+1]*ul[iDim+1];  // Pressure
           }
-          Prim_L[nDim+2] = UL[0];                                 // Density
-          Prim_L[nDim+3] = (UL[nVar-1] + Prim_L[nDim+1]) / UL[0]; // Enthalpy
+          primL[nDim+2] = ul[0];                                 // Density
+          primL[nDim+3] = (ul[nVar-1] + primL[nDim+1]) / ul[0]; // Enthalpy
 
           /*--- Right primitive state ---*/
-          Prim_R[0] = 0.0;                                        // Temperature (unused)
-          Prim_R[nDim+1] = gm1*UR[nVar-1];
+          primR[0] = 0.0;                                        // Temperature (unused)
+          primR[nDim+1] = gm1*ur[nVar-1];
           for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            Prim_R[iDim+1]  = UR[iDim+1]/UR[0];                   // Velocities
-            Prim_R[nDim+1] -= gm1*0.5*Prim_R[iDim+1]*UR[iDim+1];  // Pressure
+            primR[iDim+1]  = ur[iDim+1]/ur[0];                   // Velocities
+            primR[nDim+1] -= gm1*0.5*primR[iDim+1]*ur[iDim+1];  // Pressure
           }
-          Prim_R[nDim+2] = UR[0];                                 // Density
-          Prim_R[nDim+3] = (UR[nVar-1] + Prim_R[nDim+1]) / UR[0]; // Enthalpy
+          primR[nDim+2] = ur[0];                                 // Density
+          primR[nDim+3] = (ur[nVar-1] + primR[nDim+1]) / ur[0]; // Enthalpy
 
           /*--- Load the primitive states into the numerics class. ---*/
-          numerics->SetPrimitive(Prim_L, Prim_R);
+          numerics->SetPrimitive(primL, primR);
 
           /*--- Now simply call the ComputeResidual() function to calculate
            the flux using the chosen approximate Riemann solver. Note that
            the Jacobian arrays here are just dummies for now (no implicit). ---*/
-          numerics->ComputeResidual(flux, Jacobian_i, Jacobian_j, config);
+          numerics->ComputeResidual(flux, jacobianI, jacobianJ, config);
         }
       }
       /*--- Just to avoid compilers complaining about dangling pointers. ---*/
       numerics->SetPrimitive(nullptr, nullptr);
 
       for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-        delete [] Jacobian_i[iVar];
-        delete [] Jacobian_j[iVar];
+        delete [] jacobianI[iVar];
+        delete [] jacobianJ[iVar];
       }
-      delete [] Jacobian_i;
-      delete [] Jacobian_j;
+      delete [] jacobianI;
+      delete [] jacobianJ;
 
-      Jacobian_i = nullptr;
-      Jacobian_j = nullptr;
+      jacobianI = nullptr;
+      jacobianJ = nullptr;
     }
   }
 }
 
-void CFEM_DG_EulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int val_iter, bool val_update_geo) {
+void CFEMDGEulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/
   unsigned short iVar;
   unsigned long index;
 
-  const bool compressible = (config->GetKind_Regime() == ENUM_REGIME::COMPRESSIBLE);
+  const bool compressible = (config->GetKindRegime() == EnumRegime::COMPRESSIBLE);
 
-  string restart_filename = config->GetSolution_FileName();
+  string restartFilename = config->GetSolutionFileName();
 
   int counter = 0;
-  long iPoint_Local = 0; unsigned long iPoint_Global = 0;
-  unsigned short rbuf_NotMatching = 0;
-  unsigned long nDOF_Read = 0;
+  long iPointLocal = 0; unsigned long iPointGlobal = 0;
+  unsigned short rbufNotMatching = 0;
+  unsigned long nDOFRead = 0;
 
   /*--- Skip coordinates ---*/
 
@@ -9563,35 +9563,35 @@ void CFEM_DG_EulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, C
 
   /*--- Read the restart data from either an ASCII or binary SU2 file. ---*/
 
-  if (config->GetRead_Binary_Restart()) {
-    restart_filename = config->GetFilename(restart_filename, ".dat", val_iter);
-    Read_SU2_Restart_Binary(geometry[MESH_0], config, restart_filename);
+  if (config->GetReadBinaryRestart()) {
+    restartFilename = config->GetFilename(restartFilename, ".dat", iter);
+    ReadSU2RestartBinary(geometry[MESH_0], config, restartFilename);
   } else {
-    restart_filename = config->GetFilename(restart_filename, ".csv", val_iter);
-    Read_SU2_Restart_ASCII(geometry[MESH_0], config, restart_filename);
+    restartFilename = config->GetFilename(restartFilename, ".csv", iter);
+    ReadSU2RestartASCII(geometry[MESH_0], config, restartFilename);
   }
 
   /*--- Load data from the restart into correct containers. ---*/
 
   counter = 0;
-  for (iPoint_Global = 0; iPoint_Global < geometry[MESH_0]->GetGlobal_nPointDomain(); iPoint_Global++) {
+  for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
 
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
-    iPoint_Local = geometry[MESH_0]->GetGlobal_to_Local_Point(iPoint_Global);
+    iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
-    if (iPoint_Local > -1) {
+    if (iPointLocal > -1) {
 
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      index = counter*Restart_Vars[1] + skipVars;
+      index = counter*restartVars[1] + skipVars;
       for (iVar = 0; iVar < nVar; iVar++) {
-        VecSolDOFs[nVar*iPoint_Local+iVar] = Restart_Data[index+iVar];
+        vecSolDOFs[nVar*iPointLocal+iVar] = restartData[index+iVar];
       }
-      /*--- Update the local counter nDOF_Read. ---*/
-      ++nDOF_Read;
+      /*--- Update the local counter nDOFRead. ---*/
+      ++nDOFRead;
 
       /*--- Increment the overall counter for how many points have been loaded. ---*/
       counter++;
@@ -9600,15 +9600,15 @@ void CFEM_DG_EulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, C
   }
 
   /*--- Detect a wrong solution file ---*/
-  if(nDOF_Read < nDOFsLocOwned) rbuf_NotMatching = 1;
+  if(nDOFRead < nDOFsLocOwned) rbufNotMatching = 1;
 
 #ifdef HAVE_MPI
-  unsigned short sbuf_NotMatching = rbuf_NotMatching;
-  SU2_MPI::Allreduce(&sbuf_NotMatching, &rbuf_NotMatching, 1, MPI_UNSIGNED_SHORT, MPI_MAX, SU2_MPI::GetComm());
+  unsigned short sbufNotMatching = rbufNotMatching;
+  SU2_MPI::Allreduce(&sbufNotMatching, &rbufNotMatching, 1, MPI_UNSIGNED_SHORT, MPI_MAX, SU2_MPI::GetComm());
 #endif
 
-  if (rbuf_NotMatching != 0)
-    SU2_MPI::Error(string("The solution file ") + restart_filename +
+  if (rbufNotMatching != 0)
+    SU2_MPI::Error(string("The solution file ") + restartFilename +
                    string(" doesn't match with the mesh file!\n") +
                    string("It could be empty lines at the end of the file."),
                    CURRENT_FUNCTION);
@@ -9620,24 +9620,24 @@ void CFEM_DG_EulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, C
 
     for(unsigned long i=0; i<nDOFsLocOwned; ++i) {
       const unsigned long ii = nVar*i;
-      su2double DensityInv = 1.0/VecSolDOFs[ii];
+      su2double densityInv = 1.0/vecSolDOFs[ii];
 
-      su2double Velocity2 = 0.0;
+      su2double velocity2 = 0.0;
       for(unsigned short iDim=1; iDim<=nDim; ++iDim) {
-        const su2double vel = VecSolDOFs[ii+iDim]*DensityInv;
-        Velocity2 += vel*vel;
+        const su2double vel = vecSolDOFs[ii+iDim]*densityInv;
+        velocity2 += vel*vel;
       }
 
-      su2double StaticEnergy = VecSolDOFs[ii+nDim+1]*DensityInv - 0.5*Velocity2;
+      su2double staticEnergy = vecSolDOFs[ii+nDim+1]*densityInv - 0.5*velocity2;
 
-      FluidModel->SetTDState_rhoe(VecSolDOFs[ii], StaticEnergy);
-      su2double Pressure = FluidModel->GetPressure();
-      su2double Temperature = FluidModel->GetTemperature();
+      fluidModel->SetTDStateRhoe(vecSolDOFs[ii], staticEnergy);
+      su2double pressure = fluidModel->GetPressure();
+      su2double temperature = fluidModel->GetTemperature();
 
       /*--- Use the values at the infinity if the state is not physical. ---*/
-      if((Pressure < 0.0) || (VecSolDOFs[ii] < 0.0) || (Temperature < 0.0)) {
+      if((pressure < 0.0) || (vecSolDOFs[ii] < 0.0) || (temperature < 0.0)) {
         for(unsigned short j=0; j<nVar; ++j) {
-          VecSolDOFs[ii+j] = ConsVarFreeStream[j];
+          vecSolDOFs[ii+j] = consVarFreeStream[j];
         }
 
         ++nBadDOFs;
@@ -9646,7 +9646,7 @@ void CFEM_DG_EulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, C
   }
 
   /*--- Warning message about non-physical points ---*/
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
 #ifdef HAVE_MPI
     unsigned long nBadDOFsLoc = nBadDOFs;
     SU2_MPI::Reduce(&nBadDOFsLoc, &nBadDOFs, 1, MPI_UNSIGNED_LONG, MPI_SUM, MASTER_NODE, SU2_MPI::GetComm());
@@ -9658,6 +9658,6 @@ void CFEM_DG_EulerSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, C
 
   /*--- Delete the class memory that is used to load the restart. ---*/
 
-  Restart_Vars = decltype(Restart_Vars){};
-  Restart_Data = decltype(Restart_Data){};
+  restartVars = decltype(restartVars){};
+  restartData = decltype(restartData){};
 }

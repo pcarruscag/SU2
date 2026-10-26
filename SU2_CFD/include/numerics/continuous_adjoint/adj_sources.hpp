@@ -36,54 +36,54 @@
  * \ingroup SourceDiscr
  * \author F. Palacios
  */
-class CSourceAxisymmetric_AdjFlow : public CNumerics {
+class CSourceAxisymmetricAdjFlow : public CNumerics {
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceAxisymmetric_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourceAxisymmetricAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceAxisymmetric_AdjFlow(void) override;
+  ~CSourceAxisymmetricAdjFlow(void) override;
 
   /*!
    * \brief Residual of the rotational frame source term.
-   * \param[out] val_residual - Pointer to the total residual.
+   * \param[out] residual - Pointer to the total residual.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **Jacobian_i, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) override;
 };
 
-class CSourceConservative_AdjFlow : public CNumerics {
+class CSourceConservativeAdjFlow : public CNumerics {
 private:
-  su2double *Velocity, *Residual_i, *Residual_j, *Mean_Residual;
-  su2double **Mean_PrimVar_Grad;
+  su2double *velocity, *residualI, *residualJ, *meanResidual;
+  su2double **meanPrimVarGrad;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceConservative_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourceConservativeAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceConservative_AdjFlow(void) override;
+  ~CSourceConservativeAdjFlow(void) override;
 
   /*!
    * \brief Source term integration using a conservative scheme.
-   * \param[out] val_residual - Pointer to the total residual.
+   * \param[out] residual - Pointer to the total residual.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, CConfig *config) override;
+  void ComputeResidual(su2double *residual, CConfig *config) override;
 };
 
 /*!
@@ -92,29 +92,29 @@ public:
  * \ingroup SourceDiscr
  * \author T. Economon.
  */
-class CSourceRotatingFrame_AdjFlow : public CNumerics {
+class CSourceRotatingFrameAdjFlow : public CNumerics {
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceRotatingFrame_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourceRotatingFrameAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceRotatingFrame_AdjFlow(void) override;
+  ~CSourceRotatingFrameAdjFlow(void) override;
 
   /*!
    * \brief Residual of the adjoint rotating frame source term.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) override;
 };
 
 /*!
@@ -123,32 +123,32 @@ public:
  * \ingroup SourceDiscr
  * \author F. Palacios
  */
-class CSourceViscous_AdjFlow : public CNumerics {
+class CSourceViscousAdjFlow : public CNumerics {
 private:
-  su2double *Velocity, *GradDensity, *GradInvDensity, *dPoDensity2, *alpha, *beta, *Sigma_5_vec;
-  su2double **GradVel_o_Rho, **sigma, **Sigma_phi, **Sigma_5_Tensor, **Sigma;
+  su2double *velocity, *gradDensity, *gradInvDensity, *dPoDensity2, *alpha, *beta, *sigma5Vec;
+  su2double **gradVelORho, **sigma, **sigmaPhi, **sigma5Tensor, **sigmaAdj;
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceViscous_AdjFlow(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourceViscousAdjFlow(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceViscous_AdjFlow(void) override;
+  ~CSourceViscousAdjFlow(void) override;
 
   /*!
    * \brief Source term integration of the flow adjoint equation.
-   * \param[out] val_residual - Pointer to the total residual.
+   * \param[out] residual - Pointer to the total residual.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual (su2double *val_residual, CConfig *config) override;
+  void ComputeResidual (su2double *residual, CConfig *config) override;
 
 };
 
@@ -158,30 +158,30 @@ public:
  * \ingroup SourceDiscr
  * \author A. Bueno.
  */
-class CSourceConservative_AdjTurb : public CNumerics {
+class CSourceConservativeAdjTurb : public CNumerics {
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceConservative_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourceConservativeAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceConservative_AdjTurb(void) override;
+  ~CSourceConservativeAdjTurb(void) override;
 
   /*!
    * \brief Source term integration using a conservative scheme.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
 };
 
 /*!
@@ -190,31 +190,31 @@ public:
  * \ingroup SourceDiscr
  * \author A. Bueno.
  */
-class CSourcePieceWise_AdjTurb : public CNumerics {
+class CSourcePieceWiseAdjTurb : public CNumerics {
 private:
-  su2double **tau, *Velocity;
+  su2double **tau, *velocity;
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourcePieceWise_AdjTurb(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CSourcePieceWiseAdjTurb(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourcePieceWise_AdjTurb(void) override;
+  ~CSourcePieceWiseAdjTurb(void) override;
 
   /*!
    * \brief Source term integration of the adjoint turbulence equation.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] val_Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, su2double **val_Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, su2double **jacobianJ, CConfig *config) override;
 };

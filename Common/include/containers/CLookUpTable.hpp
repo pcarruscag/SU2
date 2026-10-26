@@ -44,43 +44,43 @@ class CLookUpTable {
  protected:
   int rank; /*!< \brief MPI Rank. */
 
-  std::string file_name_lut, /*!< \brief LUT file name.*/
-      version_lut,           /*!< \brief LUT version as specified in LUT file.*/
-      version_reader,        /*!< \brief Reader version (should be equal or above LUT version).*/
-      name_CV1,              /*!< \brief Name of controlling variable 1.*/
-      name_CV2;              /*!< \brief Name of controlling variable 2.*/
+  std::string fileNameLut, /*!< \brief LUT file name.*/
+      versionLut,          /*!< \brief LUT version as specified in LUT file.*/
+      versionReader,       /*!< \brief Reader version (should be equal or above LUT version).*/
+      nameCV1,             /*!< \brief Name of controlling variable 1.*/
+      nameCV2;             /*!< \brief Name of controlling variable 2.*/
 
-  unsigned long idx_CV1, /*!< \brief Table variable index of controlling variable 1.*/
-      idx_CV2,           /*!< \brief Table variable index of controlling variable 2.*/
-      idx_null;          /*!< \brief Variable index corresponding to NULL variable. */
+  unsigned long idxCV1, /*!< \brief Table variable index of controlling variable 1.*/
+      idxCV2,           /*!< \brief Table variable index of controlling variable 2.*/
+      idxNull;          /*!< \brief Variable index corresponding to NULL variable. */
 
-  su2vector<unsigned long> n_points, /*!< \brief Number of data poins per table level.*/
-      n_triangles,                   /*!< \brief Number of triangles per table level.*/
-      n_hull_points;                 /*!< \brief Number of outer boundary points per table level.*/
+  su2vector<unsigned long> nPoints, /*!< \brief Number of data poins per table level.*/
+      nTriangles,                   /*!< \brief Number of triangles per table level.*/
+      nHullPoints;                  /*!< \brief Number of outer boundary points per table level.*/
 
-  unsigned long n_variables, n_table_levels = 1;
+  unsigned long nVariables, nTableLevels = 1;
 
-  std::vector<su2double> z_values_levels; /*!< \brief Constant z-values of each table level.*/
+  std::vector<su2double> zValuesLevels; /*!< \brief Constant z-values of each table level.*/
 
-  unsigned short table_dim = 2; /*!< \brief Table dimension.*/
+  unsigned short tableDim = 2; /*!< \brief Table dimension.*/
   /*!
    * \brief The lower and upper limits of the z, y and x variable for each table level.
    */
-  std::pair<su2double*, su2double*> limits_table_z;
-  su2vector<std::pair<su2double*, su2double*>> limits_table_y, limits_table_x;
+  std::pair<su2double*, su2double*> limitsTableZ;
+  su2vector<std::pair<su2double*, su2double*>> limitsTableY, limitsTableX;
 
   /*! \brief Holds the variable names stored in the table file.
    * Order is in sync with data.
    */
-  su2vector<std::string> names_var;
+  su2vector<std::string> namesVar;
 
   /*! \brief
    * Holds all data stored in the table. First index addresses the variable
    * while second index addresses the point.
    */
-  su2vector<su2activematrix> table_data;
+  su2vector<su2activematrix> tableData;
 
-  double memory_footprint_data = 0; /*!< \brief Memory footprint of the loaded table data. */
+  double memoryFootprintData = 0; /*!< \brief Memory footprint of the loaded table data. */
 
   /*! \brief
    * Holds all connectivity data stored in the table for each level. First index
@@ -92,7 +92,7 @@ class CLookUpTable {
    * Edge information for each table level.
    */
   su2vector<std::vector<std::array<unsigned long, 2>>> edges;
-  su2vector<su2vector<std::vector<unsigned long>>> edge_to_triangle;
+  su2vector<su2vector<std::vector<unsigned long>>> edgeToTriangle;
 
   /*! \brief
    * The hull contains the boundary of the lookup table.
@@ -102,19 +102,19 @@ class CLookUpTable {
   /*! \brief
    * Trapezoidal map objects for the table levels.
    */
-  su2vector<CTrapezoidalMap> trap_map_x_y;
+  su2vector<CTrapezoidalMap> trapMapXY;
 
   /*! \brief
    * Vector of all the weight factors for the interpolation.
    */
-  su2vector<su2vector<su2activematrix>> interp_mat_inv_x_y;
+  su2vector<su2vector<su2activematrix>> interpMatInvXY;
 
   /*! \brief
    * Returns true if the string is null or zero (ignores case).
    */
-  inline bool noSource(const std::string& name_var) const {
-    if (name_var.compare("NULL") == 0 || name_var.compare("Null") == 0 || name_var.compare("null") == 0 ||
-        name_var.compare("ZERO") == 0 || name_var.compare("Zero") == 0 || name_var.compare("zero") == 0) {
+  inline bool NoSource(const std::string& nameVar) const {
+    if (nameVar.compare("NULL") == 0 || nameVar.compare("Null") == 0 || nameVar.compare("null") == 0 ||
+        nameVar.compare("ZERO") == 0 || nameVar.compare("Zero") == 0 || nameVar.compare("zero") == 0) {
       return true;
     } else {
       return false;
@@ -125,18 +125,18 @@ class CLookUpTable {
    * \brief Get the pointer to the column data of the table (density, temperature, source terms, ...).
    * \returns Pointer to the column data.
    */
-  inline const su2double* GetDataP(const std::string& name_var, unsigned long i_level = 0) const {
-    return table_data[i_level][GetIndexOfVar(name_var)];
+  inline const su2double* GetDataP(const std::string& nameVar, unsigned long iLevel = 0) const {
+    return tableData[iLevel][GetIndexOfVar(nameVar)];
   }
 
   /*!
    * \brief Find the table limits, i.e. the minimum and maximum values of the 2 independent
    * controlling variables. We put the values in the variables.
    * limits_table_x[2] and limit_table_y[2].
-   * \param[in] name_CV1 - The string name for the first controlling variable.
-   * \param[in] name_CV2 - The string name of the second controlling variable.
+   * \param[in] nameCV1 - The string name for the first controlling variable.
+   * \param[in] nameCV2 - The string name of the second controlling variable.
    */
-  void FindTableLimits(const std::string& name_CV1, const std::string& name_CV2);
+  void FindTableLimits(const std::string& nameCV1, const std::string& nameCV2);
 
   /*!
    * \brief Construct a list of all the edges and a list of the pair of elements left and right of the edge.
@@ -145,9 +145,9 @@ class CLookUpTable {
 
   /*!
    * \brief Read the lookup table from file and store the data.
-   * \param[in] file_name_lut - the filename of the lookup table.
+   * \param[in] fileNameLut - the filename of the lookup table.
    */
-  void LoadTableRaw(const std::string& file_name_lut);
+  void LoadTableRaw(const std::string& fileNameLut);
 
   /*!
    * \brief Compute vector of all (inverse) interpolation coefficients "interp_mat_inv_x_y" of all triangles.
@@ -156,145 +156,142 @@ class CLookUpTable {
 
   /*!
    * \brief Compute the inverse matrix for interpolation.
-   * \param[in] vec_CV1 - Pointer to first coordinate (progress variable).
-   * \param[in] vec_CV2 - Pointer to second coordinate (enthalpy).
-   * \param[in] point_ids - Single triangle data.
-   * \param[out] interp_mat_inv - Inverse matrix for interpolation.
+   * \param[in] vecCV1 - Pointer to first coordinate (progress variable).
+   * \param[in] vecCV2 - Pointer to second coordinate (enthalpy).
+   * \param[in] pointIds - Single triangle data.
+   * \param[out] interpMatInv - Inverse matrix for interpolation.
    */
-  void GetInterpMatInv(const su2double* vec_CV1, const su2double* vec_CV2, std::array<unsigned long, 3>& point_ids,
-                       su2activematrix& interp_mat_inv);
+  void GetInterpMatInv(const su2double* vecCV1, const su2double* vecCV2, std::array<unsigned long, 3>& pointIds,
+                       su2activematrix& interpMatInv);
 
   /*!
    * \brief Compute the interpolation coefficients for the triangular interpolation.
-   * \param[in] val_CV1 - Value of first coordinate (progress variable).
-   * \param[in] val_CV2 - Value of second coordinate (enthalpy).
-   * \param[in] interp_mat_inv - Inverse matrix for interpolation.
-   * \param[out] interp_coeffs - Interpolation coefficients.
+   * \param[in] cv1 - Value of first coordinate (progress variable).
+   * \param[in] cv2 - Value of second coordinate (enthalpy).
+   * \param[in] interpMatInv - Inverse matrix for interpolation.
+   * \param[out] interpCoeffs - Interpolation coefficients.
    */
-  void GetInterpCoeffs(su2double val_CV1, su2double val_CV2, const su2activematrix& interp_mat_inv,
-                       std::array<su2double, 3>& interp_coeffs) const;
+  void GetInterpCoeffs(su2double cv1, su2double cv2, const su2activematrix& interpMatInv,
+                       std::array<su2double, 3>& interpCoeffs) const;
 
   /*!
    * \brief Compute interpolated value of a point P in the triangle.
-   * \param[in] val_samples - Pointer to the variable data.
-   * \param[in] val_triangle - ID to the triangle.
-   * \param[in] val_interp_coeffs - Interpolation coefficients using the point data in P.
+   * \param[in] samples - Pointer to the variable data.
+   * \param[in] triangle - ID to the triangle.
+   * \param[in] interpCoeffs - Interpolation coefficients using the point data in P.
    * \returns Resulting value of the interpolation.
    */
-  su2double Interpolate(const su2double* val_samples, std::array<unsigned long, 3>& val_triangle,
-                        std::array<su2double, 3>& val_interp_coeffs);
+  su2double Interpolate(const su2double* samples, std::array<unsigned long, 3>& triangle,
+                        std::array<su2double, 3>& interpCoeffs);
 
   /*!
    * \brief Perform linear interpolation between two table levels for a single variable.
-   * \param[in] val_CV3 - Value of the third controlling variable at the query point.
-   * \param[in] lower_level - Table level index of the table level directly below the query point.
-   * \param[in] upper_level - Table level index of the table level directly above the query point.
-   * \param[in] lower_value - Result from x-y interpolation on the lower table level.
-   * \param[in] upper_value - Result from x-y interpolation on the upper table level.
+   * \param[in] cv3 - Value of the third controlling variable at the query point.
+   * \param[in] lowerLevel - Table level index of the table level directly below the query point.
+   * \param[in] upperLevel - Table level index of the table level directly above the query point.
+   * \param[in] lowerValue - Result from x-y interpolation on the lower table level.
+   * \param[in] upperValue - Result from x-y interpolation on the upper table level.
    * \param[in] val_vars - Pointer to interpolation result.
    */
-  void Linear_Interpolation(const su2double val_CV3, const unsigned long lower_level, const unsigned long upper_level,
-                            su2double& lower_value, su2double& upper_value, su2double*& var_vals) const;
+  void LinearInterpolation(const su2double cv3, const unsigned long lowerLevel, const unsigned long upperLevel,
+                           su2double& lowerValue, su2double& upperValue, su2double*& varVals) const;
 
   /*!
    * \brief Perform linear interpolation between two table levels for a vector of variables.
-   * \param[in] val_CV3 - Value of the third controlling variable at the query point.
-   * \param[in] lower_level - Table level index of the table level directly below the query point.
-   * \param[in] upper_level - Table level index of the table level directly above the query point.
-   * \param[in] lower_values - Results from x-y interpolation on the lower table level.
-   * \param[in] upper_values - Results from x-y interpolation on the upper table level.
+   * \param[in] cv3 - Value of the third controlling variable at the query point.
+   * \param[in] lowerLevel - Table level index of the table level directly below the query point.
+   * \param[in] upperLevel - Table level index of the table level directly above the query point.
+   * \param[in] lowerValues - Results from x-y interpolation on the lower table level.
+   * \param[in] upperValues - Results from x-y interpolation on the upper table level.
    * \param[in] val_vars - Pointer to interpolation results for all interpolation variables.
    */
-  void Linear_Interpolation(const su2double val_CV3, const unsigned long lower_level, const unsigned long upper_level,
-                            std::vector<su2double>& lower_values, std::vector<su2double>& upper_values,
-                            std::vector<su2double>& var_vals) const;
+  void LinearInterpolation(const su2double cv3, const unsigned long lowerLevel, const unsigned long upperLevel,
+                           std::vector<su2double>& lowerValues, std::vector<su2double>& upperValues,
+                           std::vector<su2double>& varVals) const;
 
   /*!
    * \brief Find the point on the hull (boundary of the table) that is closest to the point P(val_CV1,val_CV2).
-   * \param[in] val_CV1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] val_CV2 - Second coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
    * \returns Point id of the nearest neighbor on the hull.
    */
-  unsigned long FindNearestNeighborOnHull(su2double val_CV1, su2double val_CV2, unsigned long i_level = 0);
+  unsigned long FindNearestNeighborOnHull(su2double cv1, su2double cv2, unsigned long iLevel = 0);
 
   /*!
    * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes.
-   * \param[in] val_CV1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] val_CV2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] val_names_var - Vector of string names of the variables to look up.
+   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] namesVar - Vector of string names of the variables to look up.
    * \param[out] val_vars - Pointer to the vector of stored values of the variables to look up.
    */
-  void InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                     const std::vector<std::string>& names_var, std::vector<su2double*>& var_vals,
-                                     const unsigned long i_level = 0);
+  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::vector<std::string>& namesVar,
+                                     std::vector<su2double*>& varVals, const unsigned long iLevel = 0);
 
   /*!
    * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes.
-   * \param[in] val_CV1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] val_CV2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] idx_var - Vector of table variable indices to be looked up.
+   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] idxVar - Vector of table variable indices to be looked up.
    * \param[out] val_vars - Pointer to the vector of stored values of the variables to look up.
    */
-  void InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                     const std::vector<unsigned long>& idx_var, std::vector<su2double>& var_vals,
-                                     const unsigned long i_level = 0);
+  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::vector<unsigned long>& idxVar,
+                                     std::vector<su2double>& varVals, const unsigned long iLevel = 0);
 
   /*!
    * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes.
-   * \param[in] val_CV1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] val_CV2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] idx_var - Vector of table variable indices to be looked up.
+   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] idxVar - Vector of table variable indices to be looked up.
    * \param[out] val_vars - Pointer to the vector of stored values of the variables to look up.
    */
-  void InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
-                                     const std::vector<unsigned long>& idx_var, std::vector<su2double*>& var_vals,
-                                     const unsigned long i_level = 0);
+  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::vector<unsigned long>& idxVar,
+                                     std::vector<su2double*>& varVals, const unsigned long iLevel = 0);
 
   /*!
    * \brief Interpolate data based on distance-weighted averaging on the nearest two table nodes for a single variable.
-   * \param[in] val_CV1 - First coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] val_CV2 - Second coordinate of point P(val_CV1,val_CV2) to check.
-   * \param[in] name_var - Variable name to look up.
-   * \param[out] var_val - Pointer to the to be interpolated variable.
+   * \param[in] cv1 - First coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] cv2 - Second coordinate of point P(val_CV1,val_CV2) to check.
+   * \param[in] nameVar - Variable name to look up.
+   * \param[out] varVal - Pointer to the to be interpolated variable.
    */
-  void InterpolateToNearestNeighbors(const su2double val_CV1, const su2double val_CV2, const std::string& name_var,
-                                     su2double* var_val, const unsigned long i_level = 0);
+  void InterpolateToNearestNeighbors(const su2double cv1, const su2double cv2, const std::string& nameVar,
+                                     su2double* varVal, const unsigned long iLevel = 0);
 
   /*!
    * \brief Compute the values of the first and second controlling variable based on normalized query coordinates
-   * \param[in] inclusion_levels - Pair containing lower(first) and upper(second) table inclusion level indices.
-   * \param[in] val_CV1 - First controlling variable value.
-   * \param[in] val_CV2 - Second controlling variable value.
-   * \param[in] val_CV3 - Third controlling variable value.
+   * \param[in] inclusionLevels - Pair containing lower(first) and upper(second) table inclusion level indices.
+   * \param[in] cv1 - First controlling variable value.
+   * \param[in] cv2 - Second controlling variable value.
+   * \param[in] cv3 - Third controlling variable value.
    * \returns Array with first and second controlling variable values for the upper and lower table inclusion levels.
    */
-  std::array<std::array<su2double, 2>, 2> ComputeNormalizedXY(std::pair<unsigned long, unsigned long>& inclusion_levels,
-                                                              const su2double val_CV1, const su2double val_CV2,
-                                                              const su2double val_CV3);
+  std::array<std::array<su2double, 2>, 2> ComputeNormalizedXY(std::pair<unsigned long, unsigned long>& inclusionLevels,
+                                                              const su2double cv1, const su2double cv2,
+                                                              const su2double cv3);
 
   /*!
    * \brief Find the triangle within which the query point (val_CV1, val_CV2) is located.
-   * \param[in] val_CV1 - First controlling variable value.
-   * \param[in] val_CV2 - Second controlling variable value.
-   * \param[in] id_triangle - Reference to inclusion triangle index.
+   * \param[in] cv1 - First controlling variable value.
+   * \param[in] cv2 - Second controlling variable value.
+   * \param[in] idTriangle - Reference to inclusion triangle index.
    * \param[in] iLevel - Table level index.
    * \returns if query point is within data set.
    */
-  bool FindInclusionTriangle(const su2double val_CV1, const su2double val_CV2, unsigned long& id_triangle,
+  bool FindInclusionTriangle(const su2double cv1, const su2double cv2, unsigned long& idTriangle,
                              const unsigned long iLevel = 0);
 
   /*!
    * \brief Identify the nearest second nearest hull nodes w.r.t. the query point (val_CV1, val_CV2).
-   * \param[in] val_CV1 - First controlling variable value.
-   * \param[in] val_CV2 - Second controlling variable value.
+   * \param[in] cv1 - First controlling variable value.
+   * \param[in] cv2 - Second controlling variable value.
    * \param[in] iLevel - Table level index.
    * \returns pair with nearest node index(first) and second nearest node(second).
    */
-  std::pair<unsigned long, unsigned long> FindNearestNeighbors(const su2double val_CV1, const su2double val_CV2,
+  std::pair<unsigned long, unsigned long> FindNearestNeighbors(const su2double cv1, const su2double cv2,
                                                                const unsigned long iLevel = 0);
 
  public:
-  CLookUpTable(const std::string& file_name_lut, std::string name_CV1_in, std::string name_CV2_in);
+  CLookUpTable(const std::string& fileNameLut, std::string nameCV1In, std::string nameCV2In);
 
   /*!
    * \brief Print information to screen.
@@ -303,93 +300,93 @@ class CLookUpTable {
 
   /*!
    * \brief Lookup value of variable stored under idx_var using controlling variable values(val_CV1,val_CV2).
-   * \param[in] idx_var - Column index corresponding to look-up data.
-   * \param[out] val_var - The stored value of the variable to look up.
-   * \param[in] val_CV1 - Value of controlling variable 1.
-   * \param[in] val_CV2 - Value of controlling variable 2.
+   * \param[in] idxVar - Column index corresponding to look-up data.
+   * \param[out] var - The stored value of the variable to look up.
+   * \param[in] cv1 - Value of controlling variable 1.
+   * \param[in] cv2 - Value of controlling variable 2.
    * \returns whether query is inside (true) or outside (false) data set.
    */
-  bool LookUp_XY(const unsigned long idx_var, su2double* val_var, const su2double val_CV1, const su2double val_CV2,
-                 const unsigned long i_level = 0);
+  bool LookUpXY(const unsigned long idxVar, su2double* var, const su2double cv1, const su2double cv2,
+                const unsigned long iLevel = 0);
 
   /*!
    * \brief Lookup the value of the variable stored under idx_var using controlling variable values(val_CV1,val_CV2).
-   * \param[in] idx_var - Table data column indices corresponding to look-up variables.
+   * \param[in] idxVar - Table data column indices corresponding to look-up variables.
    * \param[out] val_var - The stored value of the variable to look up.
-   * \param[in] val_CV1 - Value of controlling variable 1.
-   * \param[in] val_CV2 - Value of controlling variable 2.
+   * \param[in] cv1 - Value of controlling variable 1.
+   * \param[in] cv2 - Value of controlling variable 2.
    * \returns whether query is inside (true) or outside (false) data set.
    */
-  bool LookUp_XY(const std::vector<unsigned long>& idx_var, std::vector<su2double>& val_vars, const su2double val_CV1,
-                 const su2double val_CV2, const unsigned long i_level = 0);
+  bool LookUpXY(const std::vector<unsigned long>& idxVar, std::vector<su2double>& vars, const su2double cv1,
+                const su2double cv2, const unsigned long iLevel = 0);
 
   /*!
    * \brief Lookup the values of the variables stored under idx_var using controlling variable values(val_CV1,val_CV2).
-   * \param[in] idx_var - Table data column indices corresponding to look-up variables.
+   * \param[in] idxVar - Table data column indices corresponding to look-up variables.
    * \param[out] val_var - The stored value of the variable to look up.
-   * \param[in] val_CV1 - Value of controlling variable 1.
-   * \param[in] val_CV2 - Value of controlling variable 2.
+   * \param[in] cv1 - Value of controlling variable 1.
+   * \param[in] cv2 - Value of controlling variable 2.
    * \returns whether query is inside (true) or outside (false) data set.
    */
-  bool LookUp_XY(const std::vector<unsigned long>& idx_var, std::vector<su2double*>& val_vars, const su2double val_CV1,
-                 su2double val_CV2, const unsigned long i_level = 0);
+  bool LookUpXY(const std::vector<unsigned long>& idxVar, std::vector<su2double*>& vars, const su2double cv1,
+                su2double cv2, const unsigned long iLevel = 0);
   /*!
    * \brief Lookup the value of the variable stored under idx_var using controlling variable values(val_CV1,val_CV2,
-   * val_CV3). \param[in] val_name_var - String name of the variable to look up. \param[out] val_var - The stored value
-   * of the variable to look up. \param[in] val_CV1 - Value of controlling variable 1. \param[in] val_CV2 - Value of
-   * controlling variable 2. \param[in] val_CV3 - Value of controlling variable 3. \returns whether query is inside
+   * val_CV3). \param[in] val_name_var - String name of the variable to look up. \param[out] var - The stored value
+   * of the variable to look up. \param[in] cv1 - Value of controlling variable 1. \param[in] cv2 - Value of
+   * controlling variable 2. \param[in] cv3 - Value of controlling variable 3. \returns whether query is inside
    * (true) or outside (false) data set.
    */
-  bool LookUp_XYZ(const unsigned long idx_var, su2double* val_var, const su2double val_CV1, const su2double val_CV2,
-                  const su2double val_CV3);
+  bool LookUpXYZ(const unsigned long idxVar, su2double* var, const su2double cv1, const su2double cv2,
+                 const su2double cv3);
 
   /*!
    * \brief Lookup the values of the variables stored under idx_var using controlling variable values
-   * (val_CV1,val_CV2,val_z). \param[in] idx_var - Table variable index to look up. \param[out] val_var - The stored
-   * value of the variable to look up. \param[in] val_CV1 - Value of controlling variable 1. \param[in] val_CV2 - Value
-   * of controlling variable 2. \param[in] val_CV3 - Value of controlling variable 3. \returns whether query is inside
+   * (val_CV1,val_CV2,val_z). \param[in] idxVar - Table variable index to look up. \param[out] val_var - The stored
+   * value of the variable to look up. \param[in] cv1 - Value of controlling variable 1. \param[in] cv2 - Value
+   * of controlling variable 2. \param[in] cv3 - Value of controlling variable 3. \returns whether query is inside
    * (true) or outside (false) data set.
    */
-  bool LookUp_XYZ(const std::vector<unsigned long>& idx_var, std::vector<su2double>& val_vars, const su2double val_CV1,
-                  const su2double val_CV2, const su2double val_CV3 = 0);
+  bool LookUpXYZ(const std::vector<unsigned long>& idxVar, std::vector<su2double>& vars, const su2double cv1,
+                 const su2double cv2, const su2double cv3 = 0);
 
   /*!
    * \brief Lookup the values of the variables stored under idx_var using controlling variable values
-   * (val_CV1,val_CV2,val_z). \param[in] idx_var - Table variable index to look up. \param[out] val_var - The stored
-   * value of the variable to look up. \param[in] val_CV1 - Value of controlling variable 1. \param[in] val_CV2 - Value
-   * of controlling variable 2. \param[in] val_CV3 - Value of controlling variable 3. \returns whether query is inside
+   * (val_CV1,val_CV2,val_z). \param[in] idxVar - Table variable index to look up. \param[out] val_var - The stored
+   * value of the variable to look up. \param[in] cv1 - Value of controlling variable 1. \param[in] cv2 - Value
+   * of controlling variable 2. \param[in] cv3 - Value of controlling variable 3. \returns whether query is inside
    * (true) or outside (false) data set.
    */
-  bool LookUp_XYZ(const std::vector<unsigned long>& idx_var, std::vector<su2double*>& val_vars, const su2double val_CV1,
-                  const su2double val_CV2, const su2double val_CV3 = 0);
+  bool LookUpXYZ(const std::vector<unsigned long>& idxVar, std::vector<su2double*>& vars, const su2double cv1,
+                 const su2double cv2, const su2double cv3 = 0);
 
   /*!
    * \brief Find the table levels with constant z-values directly above and below query val_z.
-   * \param[in] val_CV3 - Value of controlling variable 3.
+   * \param[in] cv3 - Value of controlling variable 3.
    * \returns Pair of inclusion level indices (first = lower level index, second = upper level index).
    */
-  std::pair<unsigned long, unsigned long> FindInclusionLevels(const su2double val_CV3);
+  std::pair<unsigned long, unsigned long> FindInclusionLevels(const su2double cv3);
 
   /*!
    * \brief Determine the minimum and maximum value of the second controlling variable.
    * \returns Pair of minimum and maximum value of controlling variable 2.
    */
-  inline std::pair<su2double*, su2double*> GetTableLimitsY(const unsigned long i_level = 0) const {
-    return limits_table_y[i_level];
+  inline std::pair<su2double*, su2double*> GetTableLimitsY(const unsigned long iLevel = 0) const {
+    return limitsTableY[iLevel];
   }
 
   /*!
    * \brief Determine the minimum and maximum value of the first controlling variable.
    * \returns Pair of minimum and maximum value of controlling variable 1.
    */
-  inline std::pair<su2double*, su2double*> GetTableLimitsX(const unsigned long i_level = 0) const {
-    return limits_table_x[i_level];
+  inline std::pair<su2double*, su2double*> GetTableLimitsX(const unsigned long iLevel = 0) const {
+    return limitsTableX[iLevel];
   }
 
   /*!
    * \brief Check whether requested set of variables are included in the table.
    */
-  bool CheckForVariables(const std::vector<std::string>& vars_to_check) const;
+  bool CheckForVariables(const std::vector<std::string>& varsToCheck) const;
 
   /*!
    * \brief Returns the index to the variable in the lookup table.
@@ -397,13 +394,13 @@ class CLookUpTable {
    * \returns Table data column index corresponding to variable.
    */
   inline unsigned int GetIndexOfVar(const std::string& nameVar) const {
-    int index = find(names_var.begin(), names_var.end(), nameVar) - names_var.begin();
-    if (index == int(names_var.size())) {
+    int index = find(namesVar.begin(), namesVar.end(), nameVar) - namesVar.begin();
+    if (index == int(namesVar.size())) {
       index = -1;
-      std::string error_msg = "Variable '";
-      error_msg.append(nameVar);
-      error_msg.append("' is not in the lookup table.");
-      SU2_MPI::Error(error_msg, CURRENT_FUNCTION);
+      std::string errorMsg = "Variable '";
+      errorMsg.append(nameVar);
+      errorMsg.append("' is not in the lookup table.");
+      SU2_MPI::Error(errorMsg, CURRENT_FUNCTION);
     }
     return index;
   }
@@ -411,5 +408,5 @@ class CLookUpTable {
   /*! \brief
    * Returns the table variable index which will always return zero when looked up.
    */
-  unsigned long GetNullIndex() const { return idx_null; }
+  unsigned long GetNullIndex() const { return idxNull; }
 };

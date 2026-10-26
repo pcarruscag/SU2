@@ -29,16 +29,16 @@
 
 #include <limits>
 
-CGradSmoothing::CGradSmoothing(unsigned short val_nDim, const CConfig* config) : CNumerics(val_nDim, val_nDim, config) {
-  val_DHiDHj.resize(nDim, nDim);
-  val_DHiDHj.setConstant(0.0);
+CGradSmoothing::CGradSmoothing(unsigned short valNDim, const CConfig* config) : CNumerics(valNDim, valNDim, config) {
+  valDHiDHj.resize(nDim, nDim);
+  valDHiDHj.setConstant(0.0);
 
   /*--- 8 is the max number of nodes in 3D ---*/
-  Ni_Vec.resize(8);
-  Ni_Vec.setConstant(0.0);
+  niVec.resize(8);
+  niVec.setConstant(0.0);
 }
 
-void CGradSmoothing::Compute_Tangent_Matrix(CElement *element, const CConfig *config) {
+void CGradSmoothing::ComputeTangentMatrix(CElement *element, const CConfig *config) {
 
   unsigned int iDim, jDim, iGauss, nGauss, iShape, jShape, nNode;
 
@@ -46,7 +46,7 @@ void CGradSmoothing::Compute_Tangent_Matrix(CElement *element, const CConfig *co
   unsigned int nDimGlobal = nDim;
   if (config->GetSmoothOnSurface()) nDimGlobal=nDim+1;
 
-  su2double Weight, Jac_X, val_HiHj, GradNiXGradNj = 0;
+  su2double weight, jacX, valHiHj, gradNiXGradNj = 0;
 
   su2double epsilon1 = config->GetSmoothingEps1();
   su2double epsilon2 = config->GetSmoothingEps2();
@@ -56,17 +56,17 @@ void CGradSmoothing::Compute_Tangent_Matrix(CElement *element, const CConfig *co
   nNode = element->GetnNodes();
   nGauss = element->GetnGaussPoints();
   if (config->GetSmoothOnSurface()) {
-    element->ComputeGrad_SurfaceEmbedded();
+    element->ComputeGradSurfaceEmbedded();
   } else {
-    element->ComputeGrad_Linear();
+    element->ComputeGradLinear();
   }
 
   /*--- Contribution from the gradients of the shape functions, representing the Laplace term. ---*/
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
 
-    Weight = element->GetWeight(iGauss);
-    Jac_X = element->GetJ_X(iGauss);
+    weight = element->GetWeight(iGauss);
+    jacX = element->GetJacRef(iGauss);
 
     for (iShape = 0; iShape < nNode; iShape++) {
 
@@ -74,25 +74,25 @@ void CGradSmoothing::Compute_Tangent_Matrix(CElement *element, const CConfig *co
       for (jShape = iShape; jShape < nNode; jShape++) {
 
         for (iDim = 0; iDim < nDimGlobal; iDim++) {
-          GradNiXGradNj += element->GetGradNi_X(iShape,iGauss,iDim)*element->GetGradNi_X(jShape,iGauss,iDim);
+          gradNiXGradNj += element->GetGradNiRef(iShape,iGauss,iDim)*element->GetGradNiRef(jShape,iGauss,iDim);
         }
 
         for (iDim = 0; iDim < nDim; iDim++) {
           for (jDim = 0; jDim < nDim; jDim++) {
             if (iDim == jDim) {
-              val_DHiDHj[iDim][jDim] = Weight * Jac_X * epsilon2 * GradNiXGradNj;
+              valDHiDHj[iDim][jDim] = weight * jacX * epsilon2 * gradNiXGradNj;
             } else {
-              val_DHiDHj[iDim][jDim] = 0;
+              valDHiDHj[iDim][jDim] = 0;
             }
           }
         }
 
-        GradNiXGradNj=0;
+        gradNiXGradNj=0;
 
-        element->Add_DHiDHj(val_DHiDHj,iShape, jShape);
+        element->AddDHiDHj(valDHiDHj,iShape, jShape);
         /*--- Symmetric terms --*/
         if (iShape != jShape) {
-          element->Add_DHiDHj_T(val_DHiDHj, jShape, iShape);
+          element->AddDHiDHjT(valDHiDHj, jShape, iShape);
         }
 
       }
@@ -105,17 +105,17 @@ void CGradSmoothing::Compute_Tangent_Matrix(CElement *element, const CConfig *co
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
 
-    Weight = element->GetWeight(iGauss);
-    Jac_X = element->GetJ_X(iGauss);
+    weight = element->GetWeight(iGauss);
+    jacX = element->GetJacRef(iGauss);
 
     for (iShape = 0; iShape < nNode; iShape++) {
-      Ni_Vec[iShape] = element->GetNi(iShape,iGauss);
+      niVec[iShape] = element->GetNi(iShape,iGauss);
     }
 
     for (iShape = 0; iShape < nNode; iShape++) {
       for (jShape = 0; jShape < nNode; jShape++) {
-        val_HiHj = Weight * Jac_X * epsilon1 * Ni_Vec[iShape] * Ni_Vec[jShape];
-        element->Add_HiHj(val_HiHj, iShape, jShape);
+        valHiHj = weight * jacX * epsilon1 * niVec[iShape] * niVec[jShape];
+        element->AddHiHj(valHiHj, iShape, jShape);
       }
     }
 

@@ -59,8 +59,8 @@ std::unique_ptr<CConfig> MakeConvergenceConfig(const std::string& fields, bool n
           << "CONV_STARTITER= 1\n"
           << "HISTORY_OUTPUT= ITER\n"
           << "SCREEN_OUTPUT= INNER_ITER\n";
-  auto config = std::make_unique<CConfig>(options, SU2_COMPONENT::SU2_CFD, false);
-  config->SetMultizone_Problem(multizone);
+  auto config = std::make_unique<CConfig>(options, Su2Component::SU2_CFD, false);
+  config->SetMultizoneProblem(multizone);
   return config;
 }
 
@@ -75,11 +75,11 @@ class CConvergenceSolver final : public CSolver {
       : variables(0, 2, config->GetnSpecies() + 4, config), nSpecies(config->GetnSpecies()) {
     nDim = 2;
     nVar = nSpecies + 4;
-    Residual_RMS.resize(nVar);
-    Residual_Max.resize(nVar);
-    Residual_BGS.resize(nVar);
+    residualRMS.resize(nVar);
+    residualMax.resize(nVar);
+    residualBGS.resize(nVar);
     SetBaseClassPointerToNodes();
-    SetCFL_Local_Stats(1.0);
+    SetCFLLocalStats(1.0);
     SetResLinSolver(1.0);
   }
 
@@ -89,7 +89,7 @@ class CConvergenceSolver final : public CSolver {
       if (iVar == 0) value = firstSpecies;
       if (iVar == nSpecies - 1) value = lastSpecies;
       if (iVar == nSpecies + nDim) value = energy;
-      Residual_RMS[iVar] = Residual_Max[iVar] = Residual_BGS[iVar] = value;
+      residualRMS[iVar] = residualMax[iVar] = residualBGS[iVar] = value;
     }
   }
 };

@@ -45,10 +45,10 @@ class CLinearElasticity final : public CVolumetricMovement {
 
   unsigned long nIterMesh; /*!< \brief Number of iterations in the mesh update. +*/
 
-  CSysMatrix<su2mixedfloat> StiffMatrix; /*!< \brief Stiffness matrix of the elasticity problem. */
-  CSysSolve<su2mixedfloat> System;       /*!< \brief Linear solver/smoother. */
-  CSysVector<su2double> LinSysSol;
-  CSysVector<su2double> LinSysRes;
+  CSysMatrix<su2mixedfloat> stiffMatrix; /*!< \brief Stiffness matrix of the elasticity problem. */
+  CSysSolve<su2mixedfloat> system;       /*!< \brief Linear solver/smoother. */
+  CSysVector<su2double> linSysSol;
+  CSysVector<su2double> linSysRes;
 
  public:
   /*!
@@ -65,11 +65,11 @@ class CLinearElasticity final : public CVolumetricMovement {
    * \brief Grid deformation using the spring analogy method.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] UpdateGeo - Update geometry.
-   * \param[in] Derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
+   * \param[in] updateGeo - Update geometry.
+   * \param[in] derivative - Compute the derivative (disabled by default). Does not actually deform the grid if enabled.
    */
-  void SetVolume_Deformation(CGeometry* geometry, CConfig* config, bool UpdateGeo, bool Derivative,
-                             bool ForwardProjectionDerivative) override;
+  void SetVolumeDeformation(CGeometry* geometry, CConfig* config, bool updateGeo, bool derivative,
+                            bool forwardProjectionDerivative) override;
 
  private:
   /*!
@@ -84,15 +84,15 @@ class CLinearElasticity final : public CVolumetricMovement {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void UpdateGridCoord_Derivatives(CGeometry* geometry, CConfig* config, bool ForwardProjectionDerivative);
+  void UpdateGridCoordDerivatives(CGeometry* geometry, CConfig* config, bool forwardProjectionDerivative);
 
   /*!
    * \brief Compute the minimum distance to the nearest solid surface.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeSolid_Wall_Distance(CGeometry* geometry, CConfig* config, su2double& MinDistance,
-                                  su2double& MaxDistance) const;
+  void ComputeSolidWallDistance(CGeometry* geometry, CConfig* config, su2double& minDistance,
+                                su2double& maxDistance) const;
 
   /*!
    * \brief Compute the stiffness matrix for grid deformation using spring analogy.
@@ -100,108 +100,108 @@ class CLinearElasticity final : public CVolumetricMovement {
    * \param[in] config - Definition of the particular problem.
    * \return Value of the length of the smallest edge of the grid.
    */
-  su2double SetFEAMethodContributions_Elem(CGeometry* geometry, CConfig* config);
+  su2double SetFEAMethodContributionsElem(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Build the stiffness matrix for a 3-D hexahedron element. The result will be placed in StiffMatrix_Elem.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] StiffMatrix_Elem - Element stiffness matrix to be filled.
-   * \param[in] CoordCorners - Index value for Node 1 of the current hexahedron.
-   * \param[in] PointCorners - Index values for element corners
+   * \param[in] stiffMatrixElem - Element stiffness matrix to be filled.
+   * \param[in] coordCorners - Index value for Node 1 of the current hexahedron.
+   * \param[in] pointCorners - Index values for element corners
    * \param[in] nNodes - Number of nodes defining the element.
    * \param[in] scale
    */
-  void SetFEA_StiffMatrix2D(CGeometry* geometry, CConfig* config, su2double** StiffMatrix_Elem,
-                            unsigned long PointCorners[8], su2double CoordCorners[8][3], unsigned short nNodes,
-                            su2double ElemVolume, su2double ElemDistance);
+  void SetFEAStiffMatrix2D(CGeometry* geometry, CConfig* config, su2double** stiffMatrixElem,
+                           unsigned long pointCorners[8], su2double coordCorners[8][3], unsigned short nNodes,
+                           su2double elemVolume, su2double elemDistance);
 
   /*!
    * \brief Build the stiffness matrix for a 3-D hexahedron element. The result will be placed in StiffMatrix_Elem.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] StiffMatrix_Elem - Element stiffness matrix to be filled.
-   * \param[in] CoordCorners - Index value for Node 1 of the current hexahedron.
-   * \param[in] PointCorners - Index values for element corners
+   * \param[in] stiffMatrixElem - Element stiffness matrix to be filled.
+   * \param[in] coordCorners - Index value for Node 1 of the current hexahedron.
+   * \param[in] pointCorners - Index values for element corners
    * \param[in] nNodes - Number of nodes defining the element.
    * \param[in] scale
    */
-  void SetFEA_StiffMatrix3D(CGeometry* geometry, CConfig* config, su2double** StiffMatrix_Elem,
-                            unsigned long PointCorners[8], su2double CoordCorners[8][3], unsigned short nNodes,
-                            su2double ElemVolume, su2double ElemDistance);
+  void SetFEAStiffMatrix3D(CGeometry* geometry, CConfig* config, su2double** stiffMatrixElem,
+                           unsigned long pointCorners[8], su2double coordCorners[8][3], unsigned short nNodes,
+                           su2double elemVolume, su2double elemDistance);
 
   /*!
    * \brief Add the stiffness matrix for a 2-D triangular element to the global stiffness matrix for the entire mesh
-   * (node-based). \param[in] geometry - Geometrical definition of the problem. \param[in] StiffMatrix_Elem - Element
-   * stiffness matrix to be filled. \param[in] PointCorners - Index values for element corners \param[in] nNodes -
+   * (node-based). \param[in] geometry - Geometrical definition of the problem. \param[in] stiffMatrixElem - Element
+   * stiffness matrix to be filled. \param[in] pointCorners - Index values for element corners \param[in] nNodes -
    * Number of nodes defining the element.
    */
-  void AddFEA_StiffMatrix(CGeometry* geometry, su2double** StiffMatrix_Elem, unsigned long PointCorners[8],
-                          unsigned short nNodes);
+  void AddFEAStiffMatrix(CGeometry* geometry, su2double** stiffMatrixElem, unsigned long pointCorners[8],
+                         unsigned short nNodes);
 
   /*!
    * \brief Shape functions and derivative of the shape functions
-   * \param[in] Xi - Local coordinates.
-   * \param[in] Eta - Local coordinates.
-   * \param[in] Zeta - Local coordinates.
-   * \param[in] CoordCorners - Coordiantes of the corners.
-   * \param[in] DShapeFunction - Shape function information
+   * \param[in] xi - Local coordinates.
+   * \param[in] eta - Local coordinates.
+   * \param[in] zeta - Local coordinates.
+   * \param[in] coordCorners - Coordiantes of the corners.
+   * \param[in] dShapeFunction - Shape function information
    */
-  su2double ShapeFunc_Hexa(su2double Xi, su2double Eta, su2double Zeta, su2double CoordCorners[8][3],
-                           su2double DShapeFunction[8][4]);
+  su2double ShapeFuncHexa(su2double xi, su2double eta, su2double zeta, su2double coordCorners[8][3],
+                          su2double dShapeFunction[8][4]);
 
   /*!
    * \brief Shape functions and derivative of the shape functions
-   * \param[in] Xi - Local coordinates.
-   * \param[in] Eta - Local coordinates.
-   * \param[in] Zeta - Local coordinates.
-   * \param[in] CoordCorners - Coordiantes of the corners.
-   * \param[in] DShapeFunction - Shape function information
+   * \param[in] xi - Local coordinates.
+   * \param[in] eta - Local coordinates.
+   * \param[in] zeta - Local coordinates.
+   * \param[in] coordCorners - Coordiantes of the corners.
+   * \param[in] dShapeFunction - Shape function information
    */
-  su2double ShapeFunc_Tetra(su2double Xi, su2double Eta, su2double Zeta, su2double CoordCorners[8][3],
-                            su2double DShapeFunction[8][4]);
+  su2double ShapeFuncTetra(su2double xi, su2double eta, su2double zeta, su2double coordCorners[8][3],
+                           su2double dShapeFunction[8][4]);
 
   /*!
    * \brief Shape functions and derivative of the shape functions
-   * \param[in] Xi - Local coordinates.
-   * \param[in] Eta - Local coordinates.
-   * \param[in] Zeta - Local coordinates.
-   * \param[in] CoordCorners - Coordiantes of the corners.
-   * \param[in] DShapeFunction - Shape function information
+   * \param[in] xi - Local coordinates.
+   * \param[in] eta - Local coordinates.
+   * \param[in] zeta - Local coordinates.
+   * \param[in] coordCorners - Coordiantes of the corners.
+   * \param[in] dShapeFunction - Shape function information
    */
-  su2double ShapeFunc_Pyram(su2double Xi, su2double Eta, su2double Zeta, su2double CoordCorners[8][3],
-                            su2double DShapeFunction[8][4]);
+  su2double ShapeFuncPyram(su2double xi, su2double eta, su2double zeta, su2double coordCorners[8][3],
+                           su2double dShapeFunction[8][4]);
 
   /*!
    * \brief Shape functions and derivative of the shape functions
-   * \param[in] Xi - Local coordinates.
-   * \param[in] Eta - Local coordinates.
-   * \param[in] Zeta - Local coordinates.
-   * \param[in] CoordCorners - Coordiantes of the corners.
-   * \param[in] DShapeFunction - Shape function information
+   * \param[in] xi - Local coordinates.
+   * \param[in] eta - Local coordinates.
+   * \param[in] zeta - Local coordinates.
+   * \param[in] coordCorners - Coordiantes of the corners.
+   * \param[in] dShapeFunction - Shape function information
    */
-  su2double ShapeFunc_Prism(su2double Xi, su2double Eta, su2double Zeta, su2double CoordCorners[8][3],
-                            su2double DShapeFunction[8][4]);
+  su2double ShapeFuncPrism(su2double xi, su2double eta, su2double zeta, su2double coordCorners[8][3],
+                           su2double dShapeFunction[8][4]);
 
   /*!
    * \brief Shape functions and derivative of the shape functions
-   * \param[in] Xi - Local coordinates.
-   * \param[in] Eta - Local coordinates.
-   * \param[in] CoordCorners - Coordiantes of the corners.
-   * \param[in] DShapeFunction - Shape function information
+   * \param[in] xi - Local coordinates.
+   * \param[in] eta - Local coordinates.
+   * \param[in] coordCorners - Coordiantes of the corners.
+   * \param[in] dShapeFunction - Shape function information
    */
-  su2double ShapeFunc_Triangle(su2double Xi, su2double Eta, su2double CoordCorners[8][3],
-                               su2double DShapeFunction[8][4]);
+  su2double ShapeFuncTriangle(su2double xi, su2double eta, su2double coordCorners[8][3],
+                              su2double dShapeFunction[8][4]);
 
   /*!
    * \brief Shape functions and derivative of the shape functions
-   * \param[in] Xi - Local coordinates.
-   * \param[in] Eta - Local coordinates.
-   * \param[in] CoordCorners - Coordiantes of the corners.
-   * \param[in] DShapeFunction - Shape function information
+   * \param[in] xi - Local coordinates.
+   * \param[in] eta - Local coordinates.
+   * \param[in] coordCorners - Coordiantes of the corners.
+   * \param[in] dShapeFunction - Shape function information
    */
-  su2double ShapeFunc_Quadrilateral(su2double Xi, su2double Eta, su2double CoordCorners[8][3],
-                                    su2double DShapeFunction[8][4]);
+  su2double ShapeFuncQuadrilateral(su2double xi, su2double eta, su2double coordCorners[8][3],
+                                   su2double dShapeFunction[8][4]);
 
   /*!
    * \brief Check the domain points vertex that are going to be moved.
@@ -222,5 +222,5 @@ class CLinearElasticity final : public CVolumetricMovement {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetBoundaryDerivatives(CGeometry* geometry, CConfig* config, bool ForwardProjectionDerivative);
+  void SetBoundaryDerivatives(CGeometry* geometry, CConfig* config, bool forwardProjectionDerivative);
 };

@@ -36,14 +36,14 @@
  */
 struct CVertexMPIConnectivity {
   // All the index directions should actually have 0 elements, but we cannot declare arrays of length 0.
-  enum { nNodes = 1 };
-  enum { nFaces = 0 };
-  enum { maxNodesFace = 0 };
-  enum { VTK_Type = VERTEX };
-  static constexpr unsigned short nNodesFace[1] = {0};
-  static constexpr unsigned short Faces[1][1] = {{0}};
-  static constexpr unsigned short nNeighbor_Nodes[1] = {0};
-  static constexpr unsigned short Neighbor_Nodes[1][1] = {{0}};
+  enum { N_NODES = 1 };
+  enum { N_FACES = 0 };
+  enum { MAX_NODES_FACE = 0 };
+  enum { VTK_TYPE = VERTEX };
+  static constexpr unsigned short N_NODES_FACE[1] = {0};
+  static constexpr unsigned short FACES[1][1] = {{0}};
+  static constexpr unsigned short N_NEIGHBOR_NODES[1] = {0};
+  static constexpr unsigned short NEIGHBOR_NODES[1][1] = {{0}};
 };
 
 /*!
@@ -55,26 +55,26 @@ struct CVertexMPIConnectivity {
 class CVertexMPI final : public CPrimalGridWithConnectivity<CVertexMPIConnectivity> {
  private:
   /*! \brief Definition of the rotation, translation of the solution at the vertex. */
-  unsigned short Rotation_Type;
+  unsigned short rotationType;
 
  public:
   /*!
    * \brief Constructor using the nodes and index.
-   * \param[in] val_point - Index of the 1st triangle point read from the grid file.
+   * \param[in] point - Index of the 1st triangle point read from the grid file.
    */
-  CVertexMPI(unsigned long val_point);
+  CVertexMPI(unsigned long point);
 
   /*!
    * \brief Get the type of rotation/traslation that must be applied.
    * \return Type of the element using VTK nomenclature.
    */
-  inline unsigned short GetRotation_Type(void) const override { return Rotation_Type; }
+  inline unsigned short GetRotationType(void) const override { return rotationType; }
 
   /*!
    * \brief Set the type of rotation/traslation that must be applied.
-   * \param[in] val_rotation_type - Kind of rotation/traslation that must be applied.
+   * \param[in] valRotationType - Kind of rotation/traslation that must be applied.
    */
-  inline void SetRotation_Type(unsigned short val_rotation_type) override { Rotation_Type = val_rotation_type; }
+  inline void SetRotationType(unsigned short valRotationType) override { rotationType = valRotationType; }
 
-  inline void Change_Orientation() override {}
+  inline void ChangeOrientation() override {}
 };

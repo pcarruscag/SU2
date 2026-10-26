@@ -30,21 +30,21 @@
 #include "../../include/option_structure.hpp"
 
 /* Define the tolerance to decide whether or not a point is inside an element. */
-const su2double tolInsideElem = 1.e-10;
-const su2double paramLowerBound = -1.0 - tolInsideElem;
-const su2double paramUpperBound = 1.0 + tolInsideElem;
+const su2double TOL_INSIDE_ELEM = 1.e-10;
+const su2double PARAM_LOWER_BOUND = -1.0 - TOL_INSIDE_ELEM;
+const su2double PARAM_UPPER_BOUND = 1.0 + TOL_INSIDE_ELEM;
 
-CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coor, vector<unsigned long>& val_connElem,
-                             vector<unsigned short>& val_VTKElem, vector<unsigned short>& val_markerID,
-                             vector<unsigned long>& val_elemID, const bool globalTree) {
+CADTElemClass::CADTElemClass(unsigned short valNDim, vector<su2double>& coor, vector<unsigned long>& connElem,
+                             vector<unsigned short>& vtkElem, vector<unsigned short>& markerID,
+                             vector<unsigned long>& elemID, const bool globalTree) {
   /* Copy the dimension of the problem into nDim. */
-  nDim = val_nDim;
+  nDim = valNDim;
 
   /* Allocate some thread-safe working variables if required. */
 #ifdef HAVE_OMP
-  BBoxTargets.resize(omp_get_max_threads());
-  FrontLeaves.resize(omp_get_max_threads());
-  FrontLeavesNew.resize(omp_get_max_threads());
+  bBoxTargets.resize(omp_get_max_threads());
+  frontLeaves.resize(omp_get_max_threads());
+  frontLeavesNew.resize(omp_get_max_threads());
 #endif
 
   /*--------------------------------------------------------------------------*/
@@ -69,11 +69,11 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
     /*--- First determine the number of points per rank and make them
           available to all ranks. ---*/
     int rank, size;
-    SU2_MPI::Comm_rank(SU2_MPI::GetComm(), &rank);
-    SU2_MPI::Comm_size(SU2_MPI::GetComm(), &size);
+    SU2_MPI::CommRank(SU2_MPI::GetComm(), &rank);
+    SU2_MPI::CommSize(SU2_MPI::GetComm(), &size);
 
     vector<int> recvCounts(size), displs(size);
-    int sizeLocal = (int)val_coor.size();
+    int sizeLocal = (int)coor.size();
 
     SU2_MPI::Allgather(&sizeLocal, 1, MPI_INT, recvCounts.data(), 1, MPI_INT, SU2_MPI::GetComm());
     displs[0] = 0;
@@ -83,18 +83,18 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
           such that they get the correct values when all the points from
           all ranks are gathered. ---*/
     const unsigned long offsetRank = displs[rank] / nDim;
-    for (unsigned long i = 0; i < val_connElem.size(); ++i) val_connElem[i] += offsetRank;
+    for (unsigned long i = 0; i < connElem.size(); ++i) connElem[i] += offsetRank;
 
     /*--- Gather the coordinates of the points on all ranks. ---*/
     int sizeGlobal = displs.back() + recvCounts.back();
 
     coorPoints.resize(sizeGlobal);
-    SU2_MPI::Allgatherv(val_coor.data(), sizeLocal, MPI_DOUBLE, coorPoints.data(), recvCounts.data(), displs.data(),
+    SU2_MPI::Allgatherv(coor.data(), sizeLocal, MPI_DOUBLE, coorPoints.data(), recvCounts.data(), displs.data(),
                         MPI_DOUBLE, SU2_MPI::GetComm());
 
     /*--- Determine the number of elements per rank and make them
           available to all ranks. ---*/
-    sizeLocal = (int)val_VTKElem.size();
+    sizeLocal = (int)vtkElem.size();
 
     SU2_MPI::Allgather(&sizeLocal, 1, MPI_INT, recvCounts.data(), 1, MPI_INT, SU2_MPI::GetComm());
     displs[0] = 0;
@@ -104,17 +104,17 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
           and the local element ID's on all ranks. ---*/
     sizeGlobal = displs.back() + recvCounts.back();
 
-    elemVTK_Type.resize(sizeGlobal);
+    elemVTKType.resize(sizeGlobal);
     localMarkers.resize(sizeGlobal);
     localElemIDs.resize(sizeGlobal);
 
-    SU2_MPI::Allgatherv(val_VTKElem.data(), sizeLocal, MPI_UNSIGNED_SHORT, elemVTK_Type.data(), recvCounts.data(),
+    SU2_MPI::Allgatherv(vtkElem.data(), sizeLocal, MPI_UNSIGNED_SHORT, elemVTKType.data(), recvCounts.data(),
                         displs.data(), MPI_UNSIGNED_SHORT, SU2_MPI::GetComm());
 
-    SU2_MPI::Allgatherv(val_markerID.data(), sizeLocal, MPI_UNSIGNED_SHORT, localMarkers.data(), recvCounts.data(),
+    SU2_MPI::Allgatherv(markerID.data(), sizeLocal, MPI_UNSIGNED_SHORT, localMarkers.data(), recvCounts.data(),
                         displs.data(), MPI_UNSIGNED_SHORT, SU2_MPI::GetComm());
 
-    SU2_MPI::Allgatherv(val_elemID.data(), sizeLocal, MPI_UNSIGNED_LONG, localElemIDs.data(), recvCounts.data(),
+    SU2_MPI::Allgatherv(elemID.data(), sizeLocal, MPI_UNSIGNED_LONG, localElemIDs.data(), recvCounts.data(),
                         displs.data(), MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
 
     /*--- Create the content of ranksOfElems, which stores the original ranks
@@ -127,7 +127,7 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
 
     /*--- Determine the size of the local connectivity per rank and make them
           available to all ranks. ---*/
-    sizeLocal = (int)val_connElem.size();
+    sizeLocal = (int)connElem.size();
 
     SU2_MPI::Allgather(&sizeLocal, 1, MPI_INT, recvCounts.data(), 1, MPI_INT, SU2_MPI::GetComm());
     displs[0] = 0;
@@ -138,45 +138,45 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
 
     elemConns.resize(sizeGlobal);
 
-    SU2_MPI::Allgatherv(val_connElem.data(), sizeLocal, MPI_UNSIGNED_LONG, elemConns.data(), recvCounts.data(),
+    SU2_MPI::Allgatherv(connElem.data(), sizeLocal, MPI_UNSIGNED_LONG, elemConns.data(), recvCounts.data(),
                         displs.data(), MPI_UNSIGNED_LONG, SU2_MPI::GetComm());
   } else {
     /*--- A local tree must be built. Copy the data from the arguments into the
           member variables and set the ranks to the rank of this processor. ---*/
     int rank;
-    SU2_MPI::Comm_rank(SU2_MPI::GetComm(), &rank);
+    SU2_MPI::CommRank(SU2_MPI::GetComm(), &rank);
 
-    coorPoints = val_coor;
-    elemConns = val_connElem;
-    elemVTK_Type = val_VTKElem;
-    localMarkers = val_markerID;
-    localElemIDs = val_elemID;
+    coorPoints = coor;
+    elemConns = connElem;
+    elemVTKType = vtkElem;
+    localMarkers = markerID;
+    localElemIDs = elemID;
 
-    ranksOfElems.assign(elemVTK_Type.size(), rank);
+    ranksOfElems.assign(elemVTKType.size(), rank);
   }
 #else
 
   /*--- Sequential mode. Copy the data from the arguments into the member
         variables and set the ranks to MASTER_NODE. ---*/
-  coorPoints = val_coor;
-  elemConns = val_connElem;
-  elemVTK_Type = val_VTKElem;
-  localMarkers = val_markerID;
-  localElemIDs = val_elemID;
+  coorPoints = coor;
+  elemConns = connElem;
+  elemVTKType = vtkElem;
+  localMarkers = markerID;
+  localElemIDs = elemID;
 
-  ranksOfElems.assign(elemVTK_Type.size(), MASTER_NODE);
+  ranksOfElems.assign(elemVTKType.size(), MASTER_NODE);
 
 #endif
 
   /*--- Determine the values of the vector nDOFsPerElem, which contains the
       number of DOFs per element in cumulative storage format. ---*/
-  const unsigned long nElem = elemVTK_Type.size();
+  const unsigned long nElem = elemVTKType.size();
   nDOFsPerElem.resize(nElem + 1);
 
   nDOFsPerElem[0] = 0;
   for (unsigned long i = 0; i < nElem; ++i) {
     unsigned short nDOFs = 0;
-    switch (elemVTK_Type[i]) {
+    switch (elemVTKType[i]) {
       case LINE:
         nDOFs = 2;
         break;
@@ -211,7 +211,7 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
   /*--------------------------------------------------------------------------*/
 
   /* Allocate the memory for the bounding boxes of the elements. */
-  BBoxCoor.resize(2 * nDim * nElem);
+  bBoxCoor.resize(2 * nDim * nElem);
 
   /*--- Loop over the elements to determine the minimum and maximum coordinates
         of the elements. These coordinates completely define the bounding box,
@@ -220,13 +220,13 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
     /* Set the pointers for the minimum and maximum coordinates for this
        bounding box. Initialize these coordinates to the first coordinate
        of the corresponding element. */
-    su2double* BBMin = BBoxCoor.data() + 2 * nDim * i;
-    su2double* BBMax = BBMin + nDim;
+    su2double* bbMin = bBoxCoor.data() + 2 * nDim * i;
+    su2double* bbMax = bbMin + nDim;
 
     unsigned long j = nDOFsPerElem[i];
     const su2double* xP = coorPoints.data() + nDim * elemConns[j];
 
-    for (unsigned short k = 0; k < nDim; ++k) BBMin[k] = BBMax[k] = xP[k];
+    for (unsigned short k = 0; k < nDim; ++k) bbMin[k] = bbMax[k] = xP[k];
 
     /* Loop over the other vertices of the element to determine the
        minimum and maximum coordinates of the bounding box. */
@@ -234,51 +234,51 @@ CADTElemClass::CADTElemClass(unsigned short val_nDim, vector<su2double>& val_coo
       xP = coorPoints.data() + nDim * elemConns[j];
 
       for (unsigned short k = 0; k < nDim; ++k) {
-        BBMin[k] = min(BBMin[k], xP[k]);
-        BBMax[k] = max(BBMax[k], xP[k]);
+        bbMin[k] = min(bbMin[k], xP[k]);
+        bbMax[k] = max(bbMax[k], xP[k]);
       }
     }
 
     /* Add a tolerance to the bounding box size, such that the overlap check in
        the tree traversal does not go wrong due to round off error. */
     for (unsigned short k = 0; k < nDim; ++k) {
-      const su2double lenScale = BBMax[k] - BBMin[k];
+      const su2double lenScale = bbMax[k] - bbMin[k];
       const su2double tol = max(1.e-25, 1.e-6 * lenScale);
 
-      BBMin[k] -= tol;
-      BBMax[k] += tol;
+      bbMin[k] -= tol;
+      bbMax[k] += tol;
     }
   }
 
   /* Build the ADT of the bounding boxes. */
-  BuildADT(2 * nDim, nElem, BBoxCoor.data());
+  BuildADT(2 * nDim, nElem, bBoxCoor.data());
 
-  /*--- Reserve the memory for frontLeaves, frontLeavesNew and BBoxTargets,
+  /*--- Reserve the memory for frontLeaves, frontLeavesNew and bBoxTargets,
         which are needed during the tree search. ---*/
-  for (auto& vec : BBoxTargets) vec.reserve(200);
-  for (auto& vec : FrontLeaves) vec.reserve(200);
-  for (auto& vec : FrontLeavesNew) vec.reserve(200);
+  for (auto& vec : bBoxTargets) vec.reserve(200);
+  for (auto& vec : frontLeaves) vec.reserve(200);
+  for (auto& vec : frontLeavesNew) vec.reserve(200);
 }
 
-bool CADTElemClass::DetermineContainingElement_impl(vector<unsigned long>& frontLeaves,
-                                                    vector<unsigned long>& frontLeavesNew, const su2double* coor,
-                                                    unsigned short& markerID, unsigned long& elemID, int& rankID,
-                                                    su2double* parCoor, su2double* weightsInterpol) const {
-  /* Start at the root leaf of the ADT, i.e. initialize frontLeaves such that
+bool CADTElemClass::DetermineContainingElementImpl(vector<unsigned long>& valFrontLeaves,
+                                                   vector<unsigned long>& valFrontLeavesNew, const su2double* coor,
+                                                   unsigned short& markerID, unsigned long& elemID, int& rankID,
+                                                   su2double* parCoor, su2double* weightsInterpol) const {
+  /* Start at the root leaf of the ADT, i.e. initialize valFrontLeaves such that
      it only contains the root leaf. Make sure to wipe out any data from a
      previous search. */
-  frontLeaves.clear();
-  frontLeaves.push_back(0);
+  valFrontLeaves.clear();
+  valFrontLeaves.push_back(0);
 
   /* Infinite loop of the tree traversal. */
   for (;;) {
     /* Initialize the new front, i.e. the front for the next round, to empty. */
-    frontLeavesNew.clear();
+    valFrontLeavesNew.clear();
 
     /* Loop over the leaves of the current front. */
-    for (unsigned long i = 0; i < frontLeaves.size(); ++i) {
+    for (unsigned long i = 0; i < valFrontLeaves.size(); ++i) {
       /* Store the current leaf a bit easier in ll and loop over its children. */
-      const unsigned long ll = frontLeaves[i];
+      const unsigned long ll = valFrontLeaves[i];
       for (unsigned short mm = 0; mm < 2; ++mm) {
         /* Determine whether this child contains a node or a leaf
            of the next level of the ADT. */
@@ -286,7 +286,7 @@ bool CADTElemClass::DetermineContainingElement_impl(vector<unsigned long>& front
         if (leaves[ll].childrenAreTerminal[mm]) {
           /* Child contains a bounding box. Check if the coordinate is
              inside the bounding box. */
-          const su2double* coorBBMin = BBoxCoor.data() + nDimADT * kk;
+          const su2double* coorBBMin = bBoxCoor.data() + nDimADT * kk;
           const su2double* coorBBMax = coorBBMin + nDim;
 
           bool coorIsInside = true;
@@ -318,17 +318,17 @@ bool CADTElemClass::DetermineContainingElement_impl(vector<unsigned long>& front
             if (coor[k] > coorBBMax[k]) coorIsInside = false;
           }
 
-          if (coorIsInside) frontLeavesNew.push_back(kk);
+          if (coorIsInside) valFrontLeavesNew.push_back(kk);
         }
       }
     }
 
     /*--- End of the loop over the current front. Copy the data from
-          frontLeavesNew to frontLeaves for the next round. If the new front
+          valFrontLeavesNew to valFrontLeaves for the next round. If the new front
           is empty the entire tree has been traversed and a break can be made
           from the infinite loop. ---*/
-    frontLeaves = frontLeavesNew;
-    if (frontLeaves.empty()) break;
+    valFrontLeaves = valFrontLeavesNew;
+    if (valFrontLeaves.empty()) break;
   }
 
   /* If this point is reached, no element is found that contains the coordinate
@@ -336,11 +336,11 @@ bool CADTElemClass::DetermineContainingElement_impl(vector<unsigned long>& front
   return false;
 }
 
-void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxTargets,
-                                                 vector<unsigned long>& frontLeaves,
-                                                 vector<unsigned long>& frontLeavesNew, const su2double* coor,
-                                                 su2double& dist, unsigned short& markerID, unsigned long& elemID,
-                                                 int& rankID) const {
+void CADTElemClass::DetermineNearestElementImpl(vector<CBBoxTargetClass>& valBBoxTargets,
+                                                vector<unsigned long>& valFrontLeaves,
+                                                vector<unsigned long>& valFrontLeavesNew, const su2double* coor,
+                                                su2double& dist, unsigned short& markerID, unsigned long& elemID,
+                                                int& rankID) const {
   const bool wasActive = AD::BeginPassive();
 
   /*----------------------------------------------------------------------------*/
@@ -349,7 +349,7 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
   /*----------------------------------------------------------------------------*/
 
   unsigned long kk = leaves[0].centralNodeID;
-  const su2double* coorBBMin = BBoxCoor.data() + nDimADT * kk;
+  const su2double* coorBBMin = bBoxCoor.data() + nDimADT * kk;
   const su2double* coorBBMax = coorBBMin + nDim;
   unsigned long jj = 0;
 
@@ -371,22 +371,22 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
   /*---         of the currently stored minimum distance is adapted.         ---*/
   /*----------------------------------------------------------------------------*/
 
-  /* Start at the root leaf of the ADT, i.e. initialize frontLeaves such that
+  /* Start at the root leaf of the ADT, i.e. initialize valFrontLeaves such that
      it only contains the root leaf. Make sure to wipe out any data from a
      previous search. */
-  BBoxTargets.clear();
-  frontLeaves.clear();
-  frontLeaves.push_back(0);
+  valBBoxTargets.clear();
+  valFrontLeaves.clear();
+  valFrontLeaves.push_back(0);
 
   /* Infinite loop of the tree traversal. */
   for (;;) {
     /* Initialize the new front, i.e. the front for the next round, to empty. */
-    frontLeavesNew.clear();
+    valFrontLeavesNew.clear();
 
     /* Loop over the leaves of the current front. */
-    for (unsigned long i = 0; i < frontLeaves.size(); ++i) {
+    for (unsigned long i = 0; i < valFrontLeaves.size(); ++i) {
       /* Store the current leaf a bit easier in ll and loop over its children. */
-      const unsigned long ll = frontLeaves[i];
+      const unsigned long ll = valFrontLeaves[i];
       for (unsigned short mm = 0; mm < 2; ++mm) {
         /* Determine whether this child contains a node or a leaf
            of the next level of the ADT. */
@@ -394,7 +394,7 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
         if (leaves[ll].childrenAreTerminal[mm]) {
           /*--- Child contains a bounding. Compute the possible distance squared
                 to this bounding box. Tf a coordinate is inside the box ds = 0. ---*/
-          coorBBMin = BBoxCoor.data() + nDimADT * kk;
+          coorBBMin = bBoxCoor.data() + nDimADT * kk;
           coorBBMax = coorBBMin + nDim;
 
           su2double posDist2 = 0.0, ds;
@@ -410,7 +410,7 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
           /* Check if the possible minimum distance is less than or equal to
              the currently stored distance. If so, this bounding box is a
              candidate for the actual minimum distance and must be stored
-             in BBoxTargets. */
+             in valBBoxTargets. */
           if (posDist2 <= dist) {
             /*--- Compute the guaranteed minimum distance for this bounding box. ---*/
             su2double guarDist2 = 0.0, ds;
@@ -423,9 +423,9 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
               guarDist2 += ds * ds;
             }
 
-            /* Store this bounding box in BBoxTargets and update the currently
+            /* Store this bounding box in valBBoxTargets and update the currently
                stored value of the distance squared. */
-            BBoxTargets.emplace_back(kk, posDist2, guarDist2);
+            valBBoxTargets.emplace_back(kk, posDist2, guarDist2);
             dist = min(dist, guarDist2);
           }
         } else {
@@ -447,13 +447,13 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
           /* Check if the possible minimum distance is less than or equal to the currently
              stored distance. If so this leaf must be stored for the next round. */
           if (posDist2 <= dist) {
-            frontLeavesNew.push_back(kk);
+            valFrontLeavesNew.push_back(kk);
 
             /*--- Determine the guaranteed minimum distance squared to the central
                   bounding box of this leaf and update the currently stored
                   minimum wall distance. Same manual unroling as before. ---*/
             kk = leaves[kk].centralNodeID;
-            coorBBMin = BBoxCoor.data() + nDimADT * kk;
+            coorBBMin = bBoxCoor.data() + nDimADT * kk;
             coorBBMax = coorBBMin + nDim;
 
             su2double guarDist2 = 0.0, ds;
@@ -473,11 +473,11 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
     }
 
     /*--- End of the loop over the current front. Copy the data from
-          frontLeavesNew to frontLeaves for the next round. If the new front
+          valFrontLeavesNew to valFrontLeaves for the next round. If the new front
           is empty the entire tree has been traversed and a break can be made
           from the infinite loop. ---*/
-    frontLeaves = frontLeavesNew;
-    if (frontLeaves.empty()) break;
+    valFrontLeaves = valFrontLeavesNew;
+    if (valFrontLeaves.empty()) break;
   }
 
   /*----------------------------------------------------------------------------*/
@@ -488,22 +488,22 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
 
   /* Sort the bounding boxes in increasing order, such that the most likely
      candidates are checked first. */
-  sort(BBoxTargets.begin(), BBoxTargets.end());
+  sort(valBBoxTargets.begin(), valBBoxTargets.end());
 
   /* Loop over the candidate bounding boxes. */
-  for (unsigned long i = 0; i < BBoxTargets.size(); ++i) {
+  for (unsigned long i = 0; i < valBBoxTargets.size(); ++i) {
     /* Break the loop if the possible minimum distance is larger than
        the currently stored value. In that case it does not make sense to
        check the remainder of the bounding boxes, as they are sorted in
        increasing order (based on the possible minimum distance.
        Make sure that at least one bounding box is checked. */
-    if (BBoxTargets[i].possibleMinDist2 > dist) break;
+    if (valBBoxTargets[i].possibleMinDist2 > dist) break;
 
     /*--- Compute the distance squared to the element that corresponds to the
           current bounding box. If this distance is less than or equal to
           the current value, overwrite the return information of this function.
           The equal is necessary to avoid problems for extreme situations. ---*/
-    const unsigned long ii = BBoxTargets[i].boundingBoxID;
+    const unsigned long ii = valBBoxTargets[i].boundingBoxID;
 
     su2double dist2Elem;
     Dist2ToElement(ii, coor, dist2Elem);
@@ -527,7 +527,7 @@ void CADTElemClass::DetermineNearestElement_impl(vector<CBBoxTargetClass>& BBoxT
 bool CADTElemClass::CoorInElement(const unsigned long elemID, const su2double* coor, su2double* parCoor,
                                   su2double* weightsInterpol) const {
   /*--- Make a distinction between the element types. ---*/
-  switch (elemVTK_Type[elemID]) {
+  switch (elemVTKType[elemID]) {
     case TRIANGLE:
       return CoorInTriangle(elemID, coor, parCoor, weightsInterpol);
     case QUADRILATERAL:
@@ -550,7 +550,7 @@ bool CADTElemClass::CoorInElement(const unsigned long elemID, const su2double* c
 
 void CADTElemClass::Dist2ToElement(const unsigned long elemID, const su2double* coor, su2double& dist2Elem) const {
   /*--- Make a distinction between the element types. ---*/
-  switch (elemVTK_Type[elemID]) {
+  switch (elemVTKType[elemID]) {
     case LINE: {
       /*--- Element is a line. The number of space dimensions can be either
             1, 2 or 3. Store the indices where the coordinates of the vertices
@@ -675,8 +675,8 @@ bool CADTElemClass::CoorInTriangle(const unsigned long elemID, const su2double* 
   /* Check if the point resides within the triangle and compute the
      interpolation weights if it is. */
   bool coorIsInside = false;
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1]) <= tolInsideElem)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1]) <= TOL_INSIDE_ELEM)) {
     coorIsInside = true;
 
     weightsInterpol[0] = -0.5 * (parCoor[0] + parCoor[1]);
@@ -729,8 +729,8 @@ bool CADTElemClass::CoorInQuadrilateral(const unsigned long elemID, const su2dou
   parCoor[1] = detInv * (yc * x1 - xc * y1) - 1.0;
 
   bool coorIsInside = false;
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1]) <= tolInsideElem))
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1]) <= TOL_INSIDE_ELEM))
     coorIsInside = true;
 
   /* Check triangle i2-i3-i1 if the coordinate is not inside i0-i1-i3. */
@@ -745,8 +745,8 @@ bool CADTElemClass::CoorInQuadrilateral(const unsigned long elemID, const su2dou
     parCoor[0] = detInv * (xxc * yy3 - yyc * xx3) - 1.0;
     parCoor[1] = detInv * (yyc * xx1 - xxc * yy1) - 1.0;
 
-    if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) &&
-        ((parCoor[0] + parCoor[1]) <= tolInsideElem))
+    if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) &&
+        ((parCoor[0] + parCoor[1]) <= TOL_INSIDE_ELEM))
       coorIsInside = true;
 
     /* Convert the parametric coordinates to the ones used by the
@@ -768,21 +768,21 @@ bool CADTElemClass::CoorInQuadrilateral(const unsigned long elemID, const su2dou
      V0 - r*V1 - s*V2 - r*s*V3 = 0, where V0 = xc - (x1+x2+x3)/4,
      V1 = (x1+x2-x3)/4, V2 = (x2+x3-X1)/4, V3 = (x2-x1-x3)/4. First
      construct the vectors V0, V1, V2 and V3. */
-  const su2double V0x = xc - 0.25 * (x1 + x2 + x3), V0y = yc - 0.25 * (y1 + y2 + y3);
-  const su2double V1x = 0.25 * (x1 + x2 - x3), V1y = 0.25 * (y1 + y2 - y3);
-  const su2double V2x = 0.25 * (x2 + x3 - x1), V2y = 0.25 * (y2 + y3 - y1);
-  const su2double V3x = 0.25 * (x2 - x1 - x3), V3y = 0.25 * (y2 - y1 - y3);
+  const su2double v0x = xc - 0.25 * (x1 + x2 + x3), v0y = yc - 0.25 * (y1 + y2 + y3);
+  const su2double v1x = 0.25 * (x1 + x2 - x3), v1y = 0.25 * (y1 + y2 - y3);
+  const su2double v2x = 0.25 * (x2 + x3 - x1), v2y = 0.25 * (y2 + y3 - y1);
+  const su2double v3x = 0.25 * (x2 - x1 - x3), v3y = 0.25 * (y2 - y1 - y3);
 
   /* Loop over the maximum number of iterations. */
   unsigned short itCount;
   for (itCount = 0; itCount < maxIt; ++itCount) {
     /* Compute the values of the nonlinear functions. */
-    const su2double f0 = V0x - parCoor[0] * V1x - parCoor[1] * V2x - parCoor[0] * parCoor[1] * V3x;
-    const su2double f1 = V0y - parCoor[0] * V1y - parCoor[1] * V2y - parCoor[0] * parCoor[1] * V3y;
+    const su2double f0 = v0x - parCoor[0] * v1x - parCoor[1] * v2x - parCoor[0] * parCoor[1] * v3x;
+    const su2double f1 = v0y - parCoor[0] * v1y - parCoor[1] * v2y - parCoor[0] * parCoor[1] * v3y;
 
     /* Compute the negative of the Jacobian matrix. */
-    const su2double a00 = V1x + parCoor[1] * V3x, a01 = V2x + parCoor[0] * V3x;
-    const su2double a10 = V1y + parCoor[1] * V3y, a11 = V2y + parCoor[0] * V3y;
+    const su2double a00 = v1x + parCoor[1] * v3x, a01 = v2x + parCoor[0] * v3x;
+    const su2double a10 = v1y + parCoor[1] * v3y, a11 = v2y + parCoor[0] * v3y;
 
     /* Compute the update of the parametric coordinates. */
     detInv = 1.0 / (a00 * a11 - a01 * a10);
@@ -804,8 +804,8 @@ bool CADTElemClass::CoorInQuadrilateral(const unsigned long elemID, const su2dou
   /* Check if the parametric coordinates are inside the quadrilateral.
      If not, something is seriously wrong, because the inside test has been
      done already with the triangles. */
-  if (parCoor[0] < paramLowerBound || parCoor[0] > paramUpperBound || parCoor[1] < paramLowerBound ||
-      parCoor[1] > paramUpperBound)
+  if (parCoor[0] < PARAM_LOWER_BOUND || parCoor[0] > PARAM_UPPER_BOUND || parCoor[1] < PARAM_LOWER_BOUND ||
+      parCoor[1] > PARAM_UPPER_BOUND)
     SU2_MPI::Error("Point not inside the quadrilateral.", CURRENT_FUNCTION);
 
   /* Compute the interpolation weights. */
@@ -865,8 +865,8 @@ bool CADTElemClass::CoorInTetrahedron(const unsigned long elemID, const su2doubl
   /* Check if the point resides within the tetrahedron and compute the
      interpolation weights if it is. */
   bool coorIsInside = false;
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) && (parCoor[2] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1] + parCoor[2]) <= paramLowerBound)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) && (parCoor[2] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1] + parCoor[2]) <= PARAM_LOWER_BOUND)) {
     coorIsInside = true;
 
     weightsInterpol[0] = -0.5 * (parCoor[0] + parCoor[1] + parCoor[2] + 1.0);
@@ -938,25 +938,25 @@ bool CADTElemClass::CoorInPyramid(const unsigned long elemID, const su2double* c
      V0 - V1*r - V2*s - V3*t - V4*r*s/(1-t)  = 0, where
      V0 = xc - (4*x4+x1+x2+x3)/8, V1 = (x1+x2-x3)/4, V2 = (x2+x3-X1)/4,
      V3 = (4*X4-x1-x2-x3)/8, V4 = (x2-x1-x3)/2. First construct these vectors. */
-  const su2double V0x = xc[0] - 0.5 * xRel[4][0] - 0.125 * (xRel[1][0] + xRel[2][0] + xRel[3][0]);
-  const su2double V0y = xc[1] - 0.5 * xRel[4][1] - 0.125 * (xRel[1][1] + xRel[2][1] + xRel[3][1]);
-  const su2double V0z = xc[2] - 0.5 * xRel[4][2] - 0.125 * (xRel[1][2] + xRel[2][2] + xRel[3][2]);
+  const su2double v0x = xc[0] - 0.5 * xRel[4][0] - 0.125 * (xRel[1][0] + xRel[2][0] + xRel[3][0]);
+  const su2double v0y = xc[1] - 0.5 * xRel[4][1] - 0.125 * (xRel[1][1] + xRel[2][1] + xRel[3][1]);
+  const su2double v0z = xc[2] - 0.5 * xRel[4][2] - 0.125 * (xRel[1][2] + xRel[2][2] + xRel[3][2]);
 
-  const su2double V1x = 0.25 * (xRel[1][0] + xRel[2][0] - xRel[3][0]);
-  const su2double V1y = 0.25 * (xRel[1][1] + xRel[2][1] - xRel[3][1]);
-  const su2double V1z = 0.25 * (xRel[1][2] + xRel[2][2] - xRel[3][2]);
+  const su2double v1x = 0.25 * (xRel[1][0] + xRel[2][0] - xRel[3][0]);
+  const su2double v1y = 0.25 * (xRel[1][1] + xRel[2][1] - xRel[3][1]);
+  const su2double v1z = 0.25 * (xRel[1][2] + xRel[2][2] - xRel[3][2]);
 
-  const su2double V2x = 0.25 * (xRel[2][0] + xRel[3][0] - xRel[1][0]);
-  const su2double V2y = 0.25 * (xRel[2][1] + xRel[3][1] - xRel[1][1]);
-  const su2double V2z = 0.25 * (xRel[2][2] + xRel[3][2] - xRel[1][2]);
+  const su2double v2x = 0.25 * (xRel[2][0] + xRel[3][0] - xRel[1][0]);
+  const su2double v2y = 0.25 * (xRel[2][1] + xRel[3][1] - xRel[1][1]);
+  const su2double v2z = 0.25 * (xRel[2][2] + xRel[3][2] - xRel[1][2]);
 
-  const su2double V3x = 0.5 * xRel[4][0] - 0.125 * (xRel[1][0] + xRel[2][0] + xRel[3][0]);
-  const su2double V3y = 0.5 * xRel[4][1] - 0.125 * (xRel[1][1] + xRel[2][1] + xRel[3][1]);
-  const su2double V3z = 0.5 * xRel[4][2] - 0.125 * (xRel[1][2] + xRel[2][2] + xRel[3][2]);
+  const su2double v3x = 0.5 * xRel[4][0] - 0.125 * (xRel[1][0] + xRel[2][0] + xRel[3][0]);
+  const su2double v3y = 0.5 * xRel[4][1] - 0.125 * (xRel[1][1] + xRel[2][1] + xRel[3][1]);
+  const su2double v3z = 0.5 * xRel[4][2] - 0.125 * (xRel[1][2] + xRel[2][2] + xRel[3][2]);
 
-  const su2double V4x = 0.5 * (xRel[2][0] - xRel[1][0] - xRel[3][0]);
-  const su2double V4y = 0.5 * (xRel[2][1] - xRel[1][1] - xRel[3][1]);
-  const su2double V4z = 0.5 * (xRel[2][2] - xRel[1][2] - xRel[3][2]);
+  const su2double v4x = 0.5 * (xRel[2][0] - xRel[1][0] - xRel[3][0]);
+  const su2double v4y = 0.5 * (xRel[2][1] - xRel[1][1] - xRel[3][1]);
+  const su2double v4z = 0.5 * (xRel[2][2] - xRel[1][2] - xRel[3][2]);
 
   /* Loop over the maximum number of iterations. */
   unsigned short itCount;
@@ -972,24 +972,24 @@ bool CADTElemClass::CoorInPyramid(const unsigned long elemID, const su2double* c
     const su2double oneMinTInv = 1.0 / oneMinT;
 
     const su2double f0 =
-        V0x - parCoor[0] * V1x - parCoor[1] * V2x - parCoor[2] * V3x - parCoor[0] * parCoor[1] * V4x * oneMinTInv;
+        v0x - parCoor[0] * v1x - parCoor[1] * v2x - parCoor[2] * v3x - parCoor[0] * parCoor[1] * v4x * oneMinTInv;
     const su2double f1 =
-        V0y - parCoor[0] * V1y - parCoor[1] * V2y - parCoor[2] * V3y - parCoor[0] * parCoor[1] * V4y * oneMinTInv;
+        v0y - parCoor[0] * v1y - parCoor[1] * v2y - parCoor[2] * v3y - parCoor[0] * parCoor[1] * v4y * oneMinTInv;
     const su2double f2 =
-        V0z - parCoor[0] * V1z - parCoor[1] * V2z - parCoor[2] * V3z - parCoor[0] * parCoor[1] * V4z * oneMinTInv;
+        v0z - parCoor[0] * v1z - parCoor[1] * v2z - parCoor[2] * v3z - parCoor[0] * parCoor[1] * v4z * oneMinTInv;
 
     /* Compute the negative of the Jacobian matrix. */
-    const su2double a00 = V1x + parCoor[1] * V4x * oneMinTInv;
-    const su2double a01 = V2x + parCoor[0] * V4x * oneMinTInv;
-    const su2double a02 = V3x + parCoor[0] * parCoor[1] * V4x * oneMinTInv * oneMinTInv;
+    const su2double a00 = v1x + parCoor[1] * v4x * oneMinTInv;
+    const su2double a01 = v2x + parCoor[0] * v4x * oneMinTInv;
+    const su2double a02 = v3x + parCoor[0] * parCoor[1] * v4x * oneMinTInv * oneMinTInv;
 
-    const su2double a10 = V1y + parCoor[1] * V4y * oneMinTInv;
-    const su2double a11 = V2y + parCoor[0] * V4y * oneMinTInv;
-    const su2double a12 = V3y + parCoor[0] * parCoor[1] * V4y * oneMinTInv * oneMinTInv;
+    const su2double a10 = v1y + parCoor[1] * v4y * oneMinTInv;
+    const su2double a11 = v2y + parCoor[0] * v4y * oneMinTInv;
+    const su2double a12 = v3y + parCoor[0] * parCoor[1] * v4y * oneMinTInv * oneMinTInv;
 
-    const su2double a20 = V1z + parCoor[1] * V4z * oneMinTInv;
-    const su2double a21 = V2z + parCoor[0] * V4z * oneMinTInv;
-    const su2double a22 = V3z + parCoor[0] * parCoor[1] * V4z * oneMinTInv * oneMinTInv;
+    const su2double a20 = v1z + parCoor[1] * v4z * oneMinTInv;
+    const su2double a21 = v2z + parCoor[0] * v4z * oneMinTInv;
+    const su2double a22 = v3z + parCoor[0] * parCoor[1] * v4z * oneMinTInv * oneMinTInv;
 
     /* Compute the update of the parametric coordinates. */
     const su2double detInv = 1.0 / (a00 * a11 * a22 - a00 * a12 * a21 - a01 * a10 * a22 + a01 * a12 * a20 +
@@ -1017,8 +1017,8 @@ bool CADTElemClass::CoorInPyramid(const unsigned long elemID, const su2double* c
   /* Check if the point resides within the pyramid and compute the
      interpolation weights if it is. */
   bool coorIsInside = false;
-  if ((parCoor[2] >= paramLowerBound) && (parCoor[2] <= paramUpperBound)) {
-    const su2double lowRSBound = 0.5 * (parCoor[2] - 1.0) - tolInsideElem;
+  if ((parCoor[2] >= PARAM_LOWER_BOUND) && (parCoor[2] <= PARAM_UPPER_BOUND)) {
+    const su2double lowRSBound = 0.5 * (parCoor[2] - 1.0) - TOL_INSIDE_ELEM;
     const su2double uppRSBound = -lowRSBound;
 
     if ((parCoor[0] >= lowRSBound) && (parCoor[0] <= uppRSBound) && (parCoor[1] >= lowRSBound) &&
@@ -1069,8 +1069,8 @@ bool CADTElemClass::InitialGuessContainmentPyramid(const su2double xRelC[3], con
   parCoor[2] = detInv * (x1 * y2 * zc - x1 * yc * z2 - x2 * y1 * zc + x2 * yc * z1 + xc * y1 * z2 - xc * y2 * z1) - 1.0;
 
   /* If the point is inside this tetrahedron, return true. */
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) && (parCoor[2] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1] + parCoor[2]) <= paramLowerBound))
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) && (parCoor[2] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1] + parCoor[2]) <= PARAM_LOWER_BOUND))
     return true;
 
   /* Tetrahedron, 2-3-1-4.
@@ -1098,8 +1098,8 @@ bool CADTElemClass::InitialGuessContainmentPyramid(const su2double xRelC[3], con
 
   /* If the point is inside this tetrahedron, adapt the parametric coordinates
      to the real pyramid and return true. */
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) && (parCoor[2] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1] + parCoor[2]) <= paramLowerBound)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) && (parCoor[2] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1] + parCoor[2]) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - parCoor[0];
     parCoor[1] = 1.0 - parCoor[1];
     return true;
@@ -1130,8 +1130,8 @@ bool CADTElemClass::InitialGuessContainmentPyramid(const su2double xRelC[3], con
 
   /* If the point is inside this tetrahedron, adapt the parametric coordinates
      to the real pyramid and return true. */
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) && (parCoor[2] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1] + parCoor[2]) <= paramLowerBound)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) && (parCoor[2] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1] + parCoor[2]) <= PARAM_LOWER_BOUND)) {
     const su2double r = parCoor[0];
     parCoor[0] = 1.0 - parCoor[1];
     parCoor[1] = r;
@@ -1163,8 +1163,8 @@ bool CADTElemClass::InitialGuessContainmentPyramid(const su2double xRelC[3], con
 
   /* If the point is inside this tetrahedron, adapt the parametric coordinates
      to the real pyramid and return true. */
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) && (parCoor[2] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1] + parCoor[2]) <= paramLowerBound)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) && (parCoor[2] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1] + parCoor[2]) <= PARAM_LOWER_BOUND)) {
     const su2double r = parCoor[0];
     parCoor[0] = parCoor[1];
     parCoor[1] = 1.0 - r;
@@ -1241,52 +1241,52 @@ bool CADTElemClass::CoorInPrism(const unsigned long elemID, const su2double* coo
      V0 = xc - (x1+x2+x4+x5)/4, V1 = (x1+x4-x3)/4, V2 = (x2+x5-x3)/4,
      V3 = (x4+x5-x1-x2)/4, V4 = (x4-x1-x3)/4, V5 = (x5-x2-x3)/4.
      First construct these vectors. */
-  const su2double V0x = xc[0] - 0.25 * (xRel[1][0] + xRel[2][0] + xRel[4][0] + xRel[5][0]);
-  const su2double V0y = xc[1] - 0.25 * (xRel[1][1] + xRel[2][1] + xRel[4][1] + xRel[5][1]);
-  const su2double V0z = xc[2] - 0.25 * (xRel[1][2] + xRel[2][2] + xRel[4][2] + xRel[5][2]);
+  const su2double v0x = xc[0] - 0.25 * (xRel[1][0] + xRel[2][0] + xRel[4][0] + xRel[5][0]);
+  const su2double v0y = xc[1] - 0.25 * (xRel[1][1] + xRel[2][1] + xRel[4][1] + xRel[5][1]);
+  const su2double v0z = xc[2] - 0.25 * (xRel[1][2] + xRel[2][2] + xRel[4][2] + xRel[5][2]);
 
-  const su2double V1x = 0.25 * (xRel[1][0] + xRel[4][0] - xRel[3][0]);
-  const su2double V1y = 0.25 * (xRel[1][1] + xRel[4][1] - xRel[3][1]);
-  const su2double V1z = 0.25 * (xRel[1][2] + xRel[4][2] - xRel[3][2]);
+  const su2double v1x = 0.25 * (xRel[1][0] + xRel[4][0] - xRel[3][0]);
+  const su2double v1y = 0.25 * (xRel[1][1] + xRel[4][1] - xRel[3][1]);
+  const su2double v1z = 0.25 * (xRel[1][2] + xRel[4][2] - xRel[3][2]);
 
-  const su2double V2x = 0.25 * (xRel[2][0] + xRel[5][0] - xRel[3][0]);
-  const su2double V2y = 0.25 * (xRel[2][1] + xRel[5][1] - xRel[3][1]);
-  const su2double V2z = 0.25 * (xRel[2][2] + xRel[5][2] - xRel[3][2]);
+  const su2double v2x = 0.25 * (xRel[2][0] + xRel[5][0] - xRel[3][0]);
+  const su2double v2y = 0.25 * (xRel[2][1] + xRel[5][1] - xRel[3][1]);
+  const su2double v2z = 0.25 * (xRel[2][2] + xRel[5][2] - xRel[3][2]);
 
-  const su2double V3x = 0.25 * (xRel[4][0] + xRel[5][0] - xRel[1][0] - xRel[2][0]);
-  const su2double V3y = 0.25 * (xRel[4][1] + xRel[5][1] - xRel[1][1] - xRel[2][1]);
-  const su2double V3z = 0.25 * (xRel[4][2] + xRel[5][2] - xRel[1][2] - xRel[2][2]);
+  const su2double v3x = 0.25 * (xRel[4][0] + xRel[5][0] - xRel[1][0] - xRel[2][0]);
+  const su2double v3y = 0.25 * (xRel[4][1] + xRel[5][1] - xRel[1][1] - xRel[2][1]);
+  const su2double v3z = 0.25 * (xRel[4][2] + xRel[5][2] - xRel[1][2] - xRel[2][2]);
 
-  const su2double V4x = 0.25 * (xRel[4][0] - xRel[1][0] - xRel[3][0]);
-  const su2double V4y = 0.25 * (xRel[4][1] - xRel[1][1] - xRel[3][1]);
-  const su2double V4z = 0.25 * (xRel[4][2] - xRel[1][2] - xRel[3][2]);
+  const su2double v4x = 0.25 * (xRel[4][0] - xRel[1][0] - xRel[3][0]);
+  const su2double v4y = 0.25 * (xRel[4][1] - xRel[1][1] - xRel[3][1]);
+  const su2double v4z = 0.25 * (xRel[4][2] - xRel[1][2] - xRel[3][2]);
 
-  const su2double V5x = 0.25 * (xRel[5][0] - xRel[2][0] - xRel[3][0]);
-  const su2double V5y = 0.25 * (xRel[5][1] - xRel[2][1] - xRel[3][1]);
-  const su2double V5z = 0.25 * (xRel[5][2] - xRel[2][2] - xRel[3][2]);
+  const su2double v5x = 0.25 * (xRel[5][0] - xRel[2][0] - xRel[3][0]);
+  const su2double v5y = 0.25 * (xRel[5][1] - xRel[2][1] - xRel[3][1]);
+  const su2double v5z = 0.25 * (xRel[5][2] - xRel[2][2] - xRel[3][2]);
 
   /* Loop over the maximum number of iterations. */
   unsigned short itCount;
   for (itCount = 0; itCount < maxIt; ++itCount) {
-    const su2double f0 = V0x - parCoor[0] * V1x - parCoor[1] * V2x - parCoor[2] * V3x - parCoor[0] * parCoor[2] * V4x -
-                         parCoor[1] * parCoor[2] * V5x;
-    const su2double f1 = V0y - parCoor[0] * V1y - parCoor[1] * V2y - parCoor[2] * V3y - parCoor[0] * parCoor[2] * V4y -
-                         parCoor[1] * parCoor[2] * V5y;
-    const su2double f2 = V0z - parCoor[0] * V1z - parCoor[1] * V2z - parCoor[2] * V3z - parCoor[0] * parCoor[2] * V4z -
-                         parCoor[1] * parCoor[2] * V5z;
+    const su2double f0 = v0x - parCoor[0] * v1x - parCoor[1] * v2x - parCoor[2] * v3x - parCoor[0] * parCoor[2] * v4x -
+                         parCoor[1] * parCoor[2] * v5x;
+    const su2double f1 = v0y - parCoor[0] * v1y - parCoor[1] * v2y - parCoor[2] * v3y - parCoor[0] * parCoor[2] * v4y -
+                         parCoor[1] * parCoor[2] * v5y;
+    const su2double f2 = v0z - parCoor[0] * v1z - parCoor[1] * v2z - parCoor[2] * v3z - parCoor[0] * parCoor[2] * v4z -
+                         parCoor[1] * parCoor[2] * v5z;
 
     /* Compute the negative of the Jacobian matrix. */
-    const su2double a00 = V1x + parCoor[2] * V4x;
-    const su2double a01 = V2x + parCoor[2] * V5x;
-    const su2double a02 = V3x + parCoor[0] * V4x + parCoor[1] * V5x;
+    const su2double a00 = v1x + parCoor[2] * v4x;
+    const su2double a01 = v2x + parCoor[2] * v5x;
+    const su2double a02 = v3x + parCoor[0] * v4x + parCoor[1] * v5x;
 
-    const su2double a10 = V1y + parCoor[2] * V4y;
-    const su2double a11 = V2y + parCoor[2] * V5y;
-    const su2double a12 = V3y + parCoor[0] * V4y + parCoor[1] * V5y;
+    const su2double a10 = v1y + parCoor[2] * v4y;
+    const su2double a11 = v2y + parCoor[2] * v5y;
+    const su2double a12 = v3y + parCoor[0] * v4y + parCoor[1] * v5y;
 
-    const su2double a20 = V1z + parCoor[2] * V4z;
-    const su2double a21 = V2z + parCoor[2] * V5z;
-    const su2double a22 = V3z + parCoor[0] * V4z + parCoor[1] * V5z;
+    const su2double a20 = v1z + parCoor[2] * v4z;
+    const su2double a21 = v2z + parCoor[2] * v5z;
+    const su2double a22 = v3z + parCoor[0] * v4z + parCoor[1] * v5z;
 
     /* Compute the update of the parametric coordinates. */
     const su2double detInv = 1.0 / (a00 * a11 * a22 - a00 * a12 * a21 - a01 * a10 * a22 + a01 * a12 * a20 +
@@ -1314,9 +1314,9 @@ bool CADTElemClass::CoorInPrism(const unsigned long elemID, const su2double* coo
   /* Check if the point resides within the prism and compute the
      interpolation weights if it is. */
   bool coorIsInside = false;
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[1] >= paramLowerBound) &&
-      ((parCoor[0] + parCoor[1]) <= tolInsideElem) && (parCoor[2] >= paramLowerBound) &&
-      (parCoor[2] <= paramUpperBound)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) &&
+      ((parCoor[0] + parCoor[1]) <= TOL_INSIDE_ELEM) && (parCoor[2] >= PARAM_LOWER_BOUND) &&
+      (parCoor[2] <= PARAM_UPPER_BOUND)) {
     coorIsInside = true;
 
     const su2double omt = 0.25 * (1.0 - parCoor[2]), opt = 0.25 * (1.0 + parCoor[2]);
@@ -1354,7 +1354,8 @@ bool CADTElemClass::InitialGuessContainmentPrism(const su2double xRelC[3], const
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real prism and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = r;
     parCoor[1] = s;
     parCoor[2] = t;
@@ -1385,7 +1386,8 @@ bool CADTElemClass::InitialGuessContainmentPrism(const su2double xRelC[3], const
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real prism and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - s;
     parCoor[1] = t;
     parCoor[2] = 1.0 - r;
@@ -1416,7 +1418,8 @@ bool CADTElemClass::InitialGuessContainmentPrism(const su2double xRelC[3], const
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real prism and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = s;
     parCoor[1] = r;
     parCoor[2] = 1.0 - t;
@@ -1447,7 +1450,8 @@ bool CADTElemClass::InitialGuessContainmentPrism(const su2double xRelC[3], const
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real prism and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = s;
     parCoor[1] = r;
     parCoor[2] = 1.0 - t;
@@ -1478,7 +1482,8 @@ bool CADTElemClass::InitialGuessContainmentPrism(const su2double xRelC[3], const
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real prism and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - r;
     parCoor[1] = t;
     parCoor[2] = s;
@@ -1509,7 +1514,8 @@ bool CADTElemClass::InitialGuessContainmentPrism(const su2double xRelC[3], const
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real prism and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = r;
     parCoor[1] = s;
     parCoor[2] = t;
@@ -1600,87 +1606,87 @@ bool CADTElemClass::CoorInHexahedron(const unsigned long elemID, const su2double
      V4 =      (x2+x4+x6-x1-x3-x5-x7)/8, V5 = (x3+x5+x6-x1-x2-x4-x7)/8,
      V6 =      (x1+x6+x7-x2-x3-x4-x5)/8, V7 = (x1+x3+x4+x6-x2-x5-x7)/8.
      First construct these vectors. */
-  const su2double V0x =
+  const su2double v0x =
       xc[0] - 0.125 * (xRel[1][0] + xRel[2][0] + xRel[3][0] + xRel[4][0] + xRel[5][0] + xRel[6][0] + xRel[7][0]);
-  const su2double V0y =
+  const su2double v0y =
       xc[1] - 0.125 * (xRel[1][1] + xRel[2][1] + xRel[3][1] + xRel[4][1] + xRel[5][1] + xRel[6][1] + xRel[7][1]);
-  const su2double V0z =
+  const su2double v0z =
       xc[2] - 0.125 * (xRel[1][2] + xRel[2][2] + xRel[3][2] + xRel[4][2] + xRel[5][2] + xRel[6][2] + xRel[7][2]);
 
-  const su2double V1x =
+  const su2double v1x =
       0.125 * (xRel[1][0] + xRel[2][0] - xRel[3][0] - xRel[4][0] + xRel[5][0] + xRel[6][0] - xRel[7][0]);
-  const su2double V1y =
+  const su2double v1y =
       0.125 * (xRel[1][1] + xRel[2][1] - xRel[3][1] - xRel[4][1] + xRel[5][1] + xRel[6][1] - xRel[7][1]);
-  const su2double V1z =
+  const su2double v1z =
       0.125 * (xRel[1][2] + xRel[2][2] - xRel[3][2] - xRel[4][2] + xRel[5][2] + xRel[6][2] - xRel[7][2]);
 
-  const su2double V2x =
+  const su2double v2x =
       0.125 * (xRel[2][0] + xRel[3][0] - xRel[1][0] - xRel[4][0] - xRel[5][0] + xRel[6][0] + xRel[7][0]);
-  const su2double V2y =
+  const su2double v2y =
       0.125 * (xRel[2][1] + xRel[3][1] - xRel[1][1] - xRel[4][1] - xRel[5][1] + xRel[6][1] + xRel[7][1]);
-  const su2double V2z =
+  const su2double v2z =
       0.125 * (xRel[2][2] + xRel[3][2] - xRel[1][2] - xRel[4][2] - xRel[5][2] + xRel[6][2] + xRel[7][2]);
 
-  const su2double V3x =
+  const su2double v3x =
       0.125 * (xRel[4][0] + xRel[5][0] + xRel[6][0] + xRel[7][0] - xRel[1][0] - xRel[2][0] - xRel[3][0]);
-  const su2double V3y =
+  const su2double v3y =
       0.125 * (xRel[4][1] + xRel[5][1] + xRel[6][1] + xRel[7][1] - xRel[1][1] - xRel[2][1] - xRel[3][1]);
-  const su2double V3z =
+  const su2double v3z =
       0.125 * (xRel[4][2] + xRel[5][2] + xRel[6][2] + xRel[7][2] - xRel[1][2] - xRel[2][2] - xRel[3][2]);
 
-  const su2double V4x =
+  const su2double v4x =
       0.125 * (xRel[2][0] + xRel[4][0] + xRel[6][0] - xRel[1][0] - xRel[3][0] - xRel[5][0] - xRel[7][0]);
-  const su2double V4y =
+  const su2double v4y =
       0.125 * (xRel[2][1] + xRel[4][1] + xRel[6][1] - xRel[1][1] - xRel[3][1] - xRel[5][1] - xRel[7][1]);
-  const su2double V4z =
+  const su2double v4z =
       0.125 * (xRel[2][2] + xRel[4][2] + xRel[6][2] - xRel[1][2] - xRel[3][2] - xRel[5][2] - xRel[7][2]);
 
-  const su2double V5x =
+  const su2double v5x =
       0.125 * (xRel[3][0] + xRel[5][0] + xRel[6][0] - xRel[1][0] - xRel[2][0] - xRel[4][0] - xRel[7][0]);
-  const su2double V5y =
+  const su2double v5y =
       0.125 * (xRel[3][1] + xRel[5][1] + xRel[6][1] - xRel[1][1] - xRel[2][1] - xRel[4][1] - xRel[7][1]);
-  const su2double V5z =
+  const su2double v5z =
       0.125 * (xRel[3][2] + xRel[5][2] + xRel[6][2] - xRel[1][2] - xRel[2][2] - xRel[4][2] - xRel[7][2]);
 
-  const su2double V6x =
+  const su2double v6x =
       0.125 * (xRel[1][0] + xRel[6][0] + xRel[7][0] - xRel[2][0] - xRel[3][0] - xRel[4][0] - xRel[5][0]);
-  const su2double V6y =
+  const su2double v6y =
       0.125 * (xRel[1][1] + xRel[6][1] + xRel[7][1] - xRel[2][1] - xRel[3][1] - xRel[4][1] - xRel[5][1]);
-  const su2double V6z =
+  const su2double v6z =
       0.125 * (xRel[1][2] + xRel[6][2] + xRel[7][2] - xRel[2][2] - xRel[3][2] - xRel[4][2] - xRel[5][2]);
 
-  const su2double V7x =
+  const su2double v7x =
       0.125 * (xRel[1][0] + xRel[3][0] + xRel[4][0] + xRel[6][0] - xRel[2][0] - xRel[5][0] - xRel[7][0]);
-  const su2double V7y =
+  const su2double v7y =
       0.125 * (xRel[1][1] + xRel[3][1] + xRel[4][1] + xRel[6][1] - xRel[2][1] - xRel[5][1] - xRel[7][1]);
-  const su2double V7z =
+  const su2double v7z =
       0.125 * (xRel[1][2] + xRel[3][2] + xRel[4][2] + xRel[6][2] - xRel[2][2] - xRel[5][2] - xRel[7][2]);
 
   /* Loop over the maximum number of iterations. */
   unsigned short itCount;
   for (itCount = 0; itCount < maxIt; ++itCount) {
-    const su2double f0 = V0x - parCoor[0] * V1x - parCoor[1] * V2x - parCoor[2] * V3x - parCoor[0] * parCoor[1] * V4x -
-                         parCoor[0] * parCoor[2] * V5x - parCoor[1] * parCoor[2] * V6x -
-                         parCoor[0] * parCoor[1] * parCoor[2] * V7x;
-    const su2double f1 = V0y - parCoor[0] * V1y - parCoor[1] * V2y - parCoor[2] * V3y - parCoor[0] * parCoor[1] * V4y -
-                         parCoor[0] * parCoor[2] * V5y - parCoor[1] * parCoor[2] * V6y -
-                         parCoor[0] * parCoor[1] * parCoor[2] * V7y;
-    const su2double f2 = V0z - parCoor[0] * V1z - parCoor[1] * V2z - parCoor[2] * V3z - parCoor[0] * parCoor[1] * V4z -
-                         parCoor[0] * parCoor[2] * V5z - parCoor[1] * parCoor[2] * V6z -
-                         parCoor[0] * parCoor[1] * parCoor[2] * V7z;
+    const su2double f0 = v0x - parCoor[0] * v1x - parCoor[1] * v2x - parCoor[2] * v3x - parCoor[0] * parCoor[1] * v4x -
+                         parCoor[0] * parCoor[2] * v5x - parCoor[1] * parCoor[2] * v6x -
+                         parCoor[0] * parCoor[1] * parCoor[2] * v7x;
+    const su2double f1 = v0y - parCoor[0] * v1y - parCoor[1] * v2y - parCoor[2] * v3y - parCoor[0] * parCoor[1] * v4y -
+                         parCoor[0] * parCoor[2] * v5y - parCoor[1] * parCoor[2] * v6y -
+                         parCoor[0] * parCoor[1] * parCoor[2] * v7y;
+    const su2double f2 = v0z - parCoor[0] * v1z - parCoor[1] * v2z - parCoor[2] * v3z - parCoor[0] * parCoor[1] * v4z -
+                         parCoor[0] * parCoor[2] * v5z - parCoor[1] * parCoor[2] * v6z -
+                         parCoor[0] * parCoor[1] * parCoor[2] * v7z;
 
     /* Compute the negative of the Jacobian matrix. */
-    const su2double a00 = V1x + parCoor[1] * V4x + parCoor[2] * V5x + parCoor[1] * parCoor[2] * V7x;
-    const su2double a01 = V2x + parCoor[0] * V4x + parCoor[2] * V6x + parCoor[0] * parCoor[2] * V7x;
-    const su2double a02 = V3x + parCoor[0] * V5x + parCoor[1] * V6x + parCoor[0] * parCoor[1] * V7x;
+    const su2double a00 = v1x + parCoor[1] * v4x + parCoor[2] * v5x + parCoor[1] * parCoor[2] * v7x;
+    const su2double a01 = v2x + parCoor[0] * v4x + parCoor[2] * v6x + parCoor[0] * parCoor[2] * v7x;
+    const su2double a02 = v3x + parCoor[0] * v5x + parCoor[1] * v6x + parCoor[0] * parCoor[1] * v7x;
 
-    const su2double a10 = V1y + parCoor[1] * V4y + parCoor[2] * V5y + parCoor[1] * parCoor[2] * V7y;
-    const su2double a11 = V2y + parCoor[0] * V4y + parCoor[2] * V6y + parCoor[0] * parCoor[2] * V7y;
-    const su2double a12 = V3y + parCoor[0] * V5y + parCoor[1] * V6y + parCoor[0] * parCoor[1] * V7y;
+    const su2double a10 = v1y + parCoor[1] * v4y + parCoor[2] * v5y + parCoor[1] * parCoor[2] * v7y;
+    const su2double a11 = v2y + parCoor[0] * v4y + parCoor[2] * v6y + parCoor[0] * parCoor[2] * v7y;
+    const su2double a12 = v3y + parCoor[0] * v5y + parCoor[1] * v6y + parCoor[0] * parCoor[1] * v7y;
 
-    const su2double a20 = V1z + parCoor[1] * V4z + parCoor[2] * V5z + parCoor[1] * parCoor[2] * V7z;
-    const su2double a21 = V2z + parCoor[0] * V4z + parCoor[2] * V6z + parCoor[0] * parCoor[2] * V7z;
-    const su2double a22 = V3z + parCoor[0] * V5z + parCoor[1] * V6z + parCoor[0] * parCoor[1] * V7z;
+    const su2double a20 = v1z + parCoor[1] * v4z + parCoor[2] * v5z + parCoor[1] * parCoor[2] * v7z;
+    const su2double a21 = v2z + parCoor[0] * v4z + parCoor[2] * v6z + parCoor[0] * parCoor[2] * v7z;
+    const su2double a22 = v3z + parCoor[0] * v5z + parCoor[1] * v6z + parCoor[0] * parCoor[1] * v7z;
 
     /* Compute the update of the parametric coordinates. */
     const su2double detInv = 1.0 / (a00 * a11 * a22 - a00 * a12 * a21 - a01 * a10 * a22 + a01 * a12 * a20 +
@@ -1708,8 +1714,8 @@ bool CADTElemClass::CoorInHexahedron(const unsigned long elemID, const su2double
   /* Check if the point resides within the hexcahedron and compute the
      interpolation weights if it is. */
   bool coorIsInside = false;
-  if ((parCoor[0] >= paramLowerBound) && (parCoor[0] <= paramUpperBound) && (parCoor[1] >= paramLowerBound) &&
-      (parCoor[1] <= paramUpperBound) && (parCoor[2] >= paramLowerBound) && (parCoor[2] <= paramUpperBound)) {
+  if ((parCoor[0] >= PARAM_LOWER_BOUND) && (parCoor[0] <= PARAM_UPPER_BOUND) && (parCoor[1] >= PARAM_LOWER_BOUND) &&
+      (parCoor[1] <= PARAM_UPPER_BOUND) && (parCoor[2] >= PARAM_LOWER_BOUND) && (parCoor[2] <= PARAM_UPPER_BOUND)) {
     coorIsInside = true;
 
     const su2double omr = 0.5 * (1.0 - parCoor[0]), opr = 0.5 * (1.0 + parCoor[0]);
@@ -1751,7 +1757,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = r;
     parCoor[1] = s;
     parCoor[2] = t;
@@ -1782,7 +1789,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = s;
     parCoor[1] = r;
     parCoor[2] = 1.0 - t;
@@ -1813,7 +1821,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - s;
     parCoor[1] = 1.0 - r;
     parCoor[2] = 1.0 - t;
@@ -1844,7 +1853,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - s;
     parCoor[1] = r;
     parCoor[2] = 1.0 - t;
@@ -1875,7 +1885,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 + r + s;
     parCoor[1] = 1.0 + s + t;
     parCoor[2] = 1.0 + r + t;
@@ -1906,7 +1917,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = r;
     parCoor[1] = s;
     parCoor[2] = t;
@@ -1937,7 +1949,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = r;
     parCoor[1] = 1.0 - s;
     parCoor[2] = 1.0 - t;
@@ -1968,7 +1981,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - r;
     parCoor[1] = s;
     parCoor[2] = 1.0 - t;
@@ -1999,7 +2013,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 - r;
     parCoor[1] = 1.0 - s;
     parCoor[2] = t;
@@ -2030,7 +2045,8 @@ bool CADTElemClass::InitialGuessContainmentHexahedron(const su2double xRelC[3], 
 
   /* If the point is inside this tetrahedron, set the parametric coordinates for
      the real hexahedron and return true. */
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && (t >= paramLowerBound) && ((r + s + t) <= paramLowerBound)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && (t >= PARAM_LOWER_BOUND) &&
+      ((r + s + t) <= PARAM_LOWER_BOUND)) {
     parCoor[0] = 1.0 + s + t;
     parCoor[1] = -1.0 - r - s;
     parCoor[2] = 1.0 + r + t;
@@ -2047,23 +2063,23 @@ void CADTElemClass::Dist2ToLine(const unsigned long i0, const unsigned long i1, 
                                 su2double& dist2Line) const {
   /*--- The line is parametrized by X = X0 + (r+1)*(X1-X0)/2, -1 <= r <= 1.
         As a consequence the minimum distance is found where the expression
-        |V0 - r*V1| has a minimum, where the vectors V0 and V1 are defined
-        as: V0 = coor - (X1+X0)/2, V1 = (X1-X0)/2. First construct the
-        vectors V0 and V1. ---*/
-  su2double V0[3], V1[3];
+        |v0 - r*v1| has a minimum, where the vectors v0 and v1 are defined
+        as: v0 = coor - (X1+X0)/2, v1 = (X1-X0)/2. First construct the
+        vectors v0 and v1. ---*/
+  su2double v0[3], v1[3];
   for (unsigned short k = 0; k < nDim; ++k) {
-    V0[k] = coor[k] - 0.5 * (coorPoints[i1 + k] + coorPoints[i0 + k]);
-    V1[k] = 0.5 * (coorPoints[i1 + k] - coorPoints[i0 + k]);
+    v0[k] = coor[k] - 0.5 * (coorPoints[i1 + k] + coorPoints[i0 + k]);
+    v1[k] = 0.5 * (coorPoints[i1 + k] - coorPoints[i0 + k]);
   }
 
   /*--- Determine the value of r, for which the minimum occurs. This is the
-        ratio of the dot product of V0.V1 and V1.V1. Make sure that r is
+        ratio of the dot product of v0.V1 and v1.V1. Make sure that r is
         limited between -1 and 1 to make sure that the projection is inside
         the line element. ---*/
   su2double dotV0V1 = 0.0, dotV1V1 = 0.0;
   for (unsigned short k = 0; k < nDim; ++k) {
-    dotV0V1 += V0[k] * V1[k];
-    dotV1V1 += V1[k] * V1[k];
+    dotV0V1 += v0[k] * v1[k];
+    dotV1V1 += v1[k] * v1[k];
   }
   su2double r = dotV0V1 / dotV1V1;
   r = max(-1.0, min(1.0, r));
@@ -2071,7 +2087,7 @@ void CADTElemClass::Dist2ToLine(const unsigned long i0, const unsigned long i1, 
   /*--- Determine the minimum distance squared. ---*/
   dist2Line = 0.0;
   for (unsigned short k = 0; k < nDim; ++k) {
-    const su2double ds = V0[k] - r * V1[k];
+    const su2double ds = v0[k] - r * v1[k];
     dist2Line += ds * ds;
   }
 }
@@ -2082,25 +2098,25 @@ bool CADTElemClass::Dist2ToTriangle(const unsigned long i0, const unsigned long 
 
   /*--- The triangle is parametrized by X = X0 + (r+1)*(X1-X0)/2 + (s+1)*(X2-X0)/2,
         r, s >= -1, r+s <= 0. As a consequence the minimum distance is found where
-        the expression |V0 - r*V1 - s*V2| has a minimum, where the vectors V0, V1
-        and V2 are defined as: V0 = coor - (X1+X2)/2, V1 = (X1-X0)/2, V2 = (X2-X0)/2.
-        First construct the vectors V0, V1 and V2. ---*/
-  su2double V0[3], V1[3], V2[3];
+        the expression |v0 - r*v1 - s*v2| has a minimum, where the vectors v0, v1
+        and v2 are defined as: v0 = coor - (X1+X2)/2, v1 = (X1-X0)/2, v2 = (X2-X0)/2.
+        First construct the vectors v0, v1 and v2. ---*/
+  su2double v0[3], v1[3], v2[3];
   for (unsigned short k = 0; k < nDim; ++k) {
-    V0[k] = coor[k] - 0.5 * (coorPoints[i1 + k] + coorPoints[i2 + k]);
-    V1[k] = 0.5 * (coorPoints[i1 + k] - coorPoints[i0 + k]);
-    V2[k] = 0.5 * (coorPoints[i2 + k] - coorPoints[i0 + k]);
+    v0[k] = coor[k] - 0.5 * (coorPoints[i1 + k] + coorPoints[i2 + k]);
+    v1[k] = 0.5 * (coorPoints[i1 + k] - coorPoints[i0 + k]);
+    v2[k] = 0.5 * (coorPoints[i2 + k] - coorPoints[i0 + k]);
   }
 
-  /*--- For the values of r and s where the minimum occurs the dot products V0.V1,
-        V0.V2, V1.V1, V1.V2 and V2.V2 are needed. Compute these values. ---*/
+  /*--- For the values of r and s where the minimum occurs the dot products v0.V1,
+        v0.V2, v1.V1, v1.V2 and v2.V2 are needed. Compute these values. ---*/
   su2double dotV0V1 = 0.0, dotV0V2 = 0, dotV1V1 = 0.0, dotV1V2 = 0.0, dotV2V2 = 0.0;
   for (unsigned short k = 0; k < nDim; ++k) {
-    dotV0V1 += V0[k] * V1[k];
-    dotV0V2 += V0[k] * V2[k];
-    dotV1V1 += V1[k] * V1[k];
-    dotV1V2 += V1[k] * V2[k];
-    dotV2V2 += V2[k] * V2[k];
+    dotV0V1 += v0[k] * v1[k];
+    dotV0V2 += v0[k] * v2[k];
+    dotV1V1 += v1[k] * v1[k];
+    dotV1V2 += v1[k] * v2[k];
+    dotV2V2 += v2[k] * v2[k];
   }
 
   /*--- Solve the linear system for r and s. ---*/
@@ -2110,12 +2126,12 @@ bool CADTElemClass::Dist2ToTriangle(const unsigned long i0, const unsigned long 
   s = detInv * (dotV0V2 * dotV1V1 - dotV0V1 * dotV1V2);
 
   /*--- Check if the projection is inside the triangle. ---*/
-  if ((r >= paramLowerBound) && (s >= paramLowerBound) && ((r + s) <= tolInsideElem)) {
+  if ((r >= PARAM_LOWER_BOUND) && (s >= PARAM_LOWER_BOUND) && ((r + s) <= TOL_INSIDE_ELEM)) {
     /*--- The projection of the coordinate is inside the triangle. Compute the
           minimum distance squared and return true. ---*/
     dist2Tria = 0.0;
     for (unsigned short k = 0; k < nDim; ++k) {
-      const su2double ds = V0[k] - r * V1[k] - s * V2[k];
+      const su2double ds = v0[k] - r * v1[k] - s * v2[k];
       dist2Tria += ds * ds;
     }
 
@@ -2140,65 +2156,65 @@ bool CADTElemClass::Dist2ToQuadrilateral(const unsigned long i0, const unsigned 
   /*--- The quadrilateral is parametrized by
         X = {(1-r)*(1-s)*X0 + (1+r)*(1-s)*X1 + (1+r)*(1+s)*X2 + (1-r)*(1+s)*X3}/4,
         -1 <= r,s <= 1. As a consequence the minimum distance is found where the
-        expression |V0 - r*V1 - s*V2 - r*s*V3| has a minimum, where the vectors
-        V0, V1, V2 and V3 are defined as: V0 = coor - (X0+X1+X2+X3)/4,
-        V1 = (X1+X2-X0-X3)/4, V2 = (X2+X3-X0-X1), V3 = (X0+X2-X1-X3)/4. First
-        construct the vectors V0, V1, V2 and V3. ---*/
-  su2double V0[3], V1[3], V2[3], V3[3];
+        expression |v0 - r*v1 - s*v2 - r*s*v3| has a minimum, where the vectors
+        v0, v1, v2 and v3 are defined as: v0 = coor - (X0+X1+X2+X3)/4,
+        v1 = (X1+X2-X0-X3)/4, v2 = (X2+X3-X0-X1), v3 = (X0+X2-X1-X3)/4. First
+        construct the vectors v0, v1, v2 and v3. ---*/
+  su2double v0[3], v1[3], v2[3], v3[3];
   for (unsigned short k = 0; k < nDim; ++k) {
-    V0[k] = coor[k] - 0.25 * (coorPoints[i0 + k] + coorPoints[i1 + k] + coorPoints[i2 + k] + coorPoints[i3 + k]);
-    V1[k] = 0.25 * (coorPoints[i1 + k] + coorPoints[i2 + k] - coorPoints[i0 + k] - coorPoints[i3 + k]);
-    V2[k] = 0.25 * (coorPoints[i2 + k] + coorPoints[i3 + k] - coorPoints[i0 + k] - coorPoints[i1 + k]);
-    V3[k] = 0.25 * (coorPoints[i0 + k] + coorPoints[i2 + k] - coorPoints[i1 + k] - coorPoints[i3 + k]);
+    v0[k] = coor[k] - 0.25 * (coorPoints[i0 + k] + coorPoints[i1 + k] + coorPoints[i2 + k] + coorPoints[i3 + k]);
+    v1[k] = 0.25 * (coorPoints[i1 + k] + coorPoints[i2 + k] - coorPoints[i0 + k] - coorPoints[i3 + k]);
+    v2[k] = 0.25 * (coorPoints[i2 + k] + coorPoints[i3 + k] - coorPoints[i0 + k] - coorPoints[i1 + k]);
+    v3[k] = 0.25 * (coorPoints[i0 + k] + coorPoints[i2 + k] - coorPoints[i1 + k] - coorPoints[i3 + k]);
   }
 
   /*--- The minimization problem results in the following
         set of nonlinear equations.
-        (V0 - r*V1 - s*V2 - r*s*V3).(-V1 - s*V3) = 0
-        (V0 - r*V1 - s*V2 - r*s*V3).(-V2 - r*V3) = 0.
+        (v0 - r*v1 - s*v2 - r*s*v3).(-v1 - s*v3) = 0
+        (v0 - r*v1 - s*v2 - r*s*v3).(-v2 - r*v3) = 0.
         These equations are the gradients of the distance function squared w.r.t.
         the parametric coordinates r and s. The coefficients for these equations
         involve a couple of dot products, which are computed first.   ---*/
-  su2double V0V1 = 0.0, V0V2 = 0.0, V0V3 = 0.0, V1V1 = 0.0, V1V2 = 0.0, V1V3 = 0.0, V2V2 = 0.0, V2V3 = 0.0, V3V3 = 0.0;
+  su2double v0v1 = 0.0, v0v2 = 0.0, v0v3 = 0.0, v1v1 = 0.0, v1v2 = 0.0, v1v3 = 0.0, v2v2 = 0.0, v2v3 = 0.0, v3v3 = 0.0;
   for (unsigned short k = 0; k < nDim; ++k) {
-    V0V1 += V0[k] * V1[k];
-    V0V2 += V0[k] * V2[k];
-    V0V3 += V0[k] * V3[k];
-    V1V1 += V1[k] * V1[k];
-    V1V2 += V1[k] * V2[k];
-    V1V3 += V1[k] * V3[k];
-    V2V2 += V2[k] * V2[k];
-    V2V3 += V2[k] * V3[k];
-    V3V3 += V3[k] * V3[k];
+    v0v1 += v0[k] * v1[k];
+    v0v2 += v0[k] * v2[k];
+    v0v3 += v0[k] * v3[k];
+    v1v1 += v1[k] * v1[k];
+    v1v2 += v1[k] * v2[k];
+    v1v3 += v1[k] * v3[k];
+    v2v2 += v2[k] * v2[k];
+    v2v3 += v2[k] * v3[k];
+    v3v3 += v3[k] * v3[k];
   }
 
   /*--- The first equation given above is linear in r and can be used to
         express r as a function of s, i.e.
-        r = (V0V1 + (V0V3-V1V2) s - V2V3 s^2)/(V1V1 + 2 V1V3 s + V3V3 s^2).
+        r = (v0v1 + (v0v3-v1v2) s - v2v3 s^2)/(v1v1 + 2 v1v3 s + v3v3 s^2).
         This is substituted in the second equation and after some rearranging
         a fifth order equation for s is obtained, i.e.
         a5 s^5 + a4 s^4 + a3 s^3 + a2 s^2 + a1 s + a0 = 0.
         The coefficients for this equation are computed below. ---*/
-  const su2double t1 = V0V1 * V0V1;
-  const su2double t3 = V0V3 - V1V2;
-  const su2double t6 = V1V1 * V1V1;
-  const su2double t11 = V0V1 * V2V3 * 2.0;
-  const su2double t14 = V0V3 * V0V3;
-  const su2double t16 = V0V3 * V1V2 * 2.0;
-  const su2double t17 = V1V2 * V1V2;
-  const su2double t22 = V1V3 * V1V3;
-  const su2double t34 = V3V3 * V0V2;
-  const su2double t50 = V2V3 * V2V3;
-  const su2double t55 = V3V3 * V3V3;
+  const su2double t1 = v0v1 * v0v1;
+  const su2double t3 = v0v3 - v1v2;
+  const su2double t6 = v1v1 * v1v1;
+  const su2double t11 = v0v1 * v2v3 * 2.0;
+  const su2double t14 = v0v3 * v0v3;
+  const su2double t16 = v0v3 * v1v2 * 2.0;
+  const su2double t17 = v1v2 * v1v2;
+  const su2double t22 = v1v3 * v1v3;
+  const su2double t34 = v3v3 * v0v2;
+  const su2double t50 = v2v3 * v2v3;
+  const su2double t55 = v3v3 * v3v3;
 
-  su2double a0 = -V1V1 * t3 * V0V1 - t6 * V0V2 + V1V3 * t1;
-  su2double a1 = t6 * V2V2 + V1V1 * (-4.0 * V0V2 * V1V3 + t11 - t14 + t16 - t17) + t1 * V3V3;
-  su2double a2 = -4.0 * t22 * V0V2 + V1V3 * (4.0 * V1V1 * V2V2 + t11 - t14 + t16 - t17) +
-                 (V0V1 * V3V3 + 3.0 * V2V3 * V1V1) * V0V3 + V1V1 * (-3.0 * V1V2 * V2V3 - 2.0 * t34) -
-                 V0V1 * V1V2 * V3V3;
-  su2double a3 = 4.0 * V2V2 * t22 + V1V3 * (4.0 * V2V3 * t3 - 4.0 * t34) + 2.0 * (V2V2 * V3V3 - t50) * V1V1;
-  su2double a4 = -t55 * V0V2 + V3V3 * (4.0 * V2V2 * V1V3 + V2V3 * t3) - 3.0 * t50 * V1V3;
-  su2double a5 = t55 * V2V2 - V3V3 * t50;
+  su2double a0 = -v1v1 * t3 * v0v1 - t6 * v0v2 + v1v3 * t1;
+  su2double a1 = t6 * v2v2 + v1v1 * (-4.0 * v0v2 * v1v3 + t11 - t14 + t16 - t17) + t1 * v3v3;
+  su2double a2 = -4.0 * t22 * v0v2 + v1v3 * (4.0 * v1v1 * v2v2 + t11 - t14 + t16 - t17) +
+                 (v0v1 * v3v3 + 3.0 * v2v3 * v1v1) * v0v3 + v1v1 * (-3.0 * v1v2 * v2v3 - 2.0 * t34) -
+                 v0v1 * v1v2 * v3v3;
+  su2double a3 = 4.0 * v2v2 * t22 + v1v3 * (4.0 * v2v3 * t3 - 4.0 * t34) + 2.0 * (v2v2 * v3v3 - t50) * v1v1;
+  su2double a4 = -t55 * v0v2 + v3v3 * (4.0 * v2v2 * v1v3 + v2v3 * t3) - 3.0 * t50 * v1v3;
+  su2double a5 = t55 * v2v2 - v3v3 * t50;
 
   /* Determine the maximum of these coefficients and scale them. */
   su2double scaleFact = max(fabs(a0), fabs(a1));
@@ -2264,7 +2280,7 @@ bool CADTElemClass::Dist2ToQuadrilateral(const unsigned long i0, const unsigned 
     /* Newtons algorithm did not converge. The most likely reason is that there is
        no root for s on the interval paramLowerBound to paramUpperBound. Check this.
        First compute the function value for paramLowerBound. */
-    s = paramLowerBound;
+    s = PARAM_LOWER_BOUND;
 
     su2double s2 = s * s;
     su2double s3 = s2 * s;
@@ -2276,7 +2292,7 @@ bool CADTElemClass::Dist2ToQuadrilateral(const unsigned long i0, const unsigned 
     /* Loop over a number of sampling points to check if the sign of f changes.
        If it does, this means that there is a root between s-ds and s. Hence
        a break from this loop can be made. */
-    const su2double ds = (paramUpperBound - paramLowerBound) * 0.1;
+    const su2double ds = (PARAM_UPPER_BOUND - PARAM_LOWER_BOUND) * 0.1;
     for (itCount = 1; itCount <= 10; ++itCount) {
       const su2double fOld = f;
       s += ds;
@@ -2300,20 +2316,20 @@ bool CADTElemClass::Dist2ToQuadrilateral(const unsigned long i0, const unsigned 
   }
 
   /* Check if s is inside the quadrilateral. If not, return false. */
-  if (s < paramLowerBound || s > paramUpperBound) return false;
+  if (s < PARAM_LOWER_BOUND || s > PARAM_UPPER_BOUND) return false;
 
   /* Compute the corresponding value of r and check if it is inside the
      quadrilateral. If not return false. */
   const su2double s2 = s * s;
 
-  r = (V0V1 + (V0V3 - V1V2) * s - V2V3 * s2) / (V1V1 + 2.0 * V1V3 * s + V3V3 * s2);
-  if (r < paramLowerBound || r > paramUpperBound) return false;
+  r = (v0v1 + (v0v3 - v1v2) * s - v2v3 * s2) / (v1v1 + 2.0 * v1v3 * s + v3v3 * s2);
+  if (r < PARAM_LOWER_BOUND || r > PARAM_UPPER_BOUND) return false;
 
   /*--- The projection is inside the quadrilateral. Determine the minimum distance
         squared and return true to indicate that the projection is inside. ---*/
   dist2Quad = 0.0;
   for (unsigned short k = 0; k < nDim; ++k) {
-    const su2double ds = V0[k] - r * V1[k] - s * V2[k] - r * s * V3[k];
+    const su2double ds = v0[k] - r * v1[k] - s * v2[k] - r * s * v3[k];
     dist2Quad += ds * ds;
   }
 

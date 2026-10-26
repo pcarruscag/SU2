@@ -36,44 +36,44 @@
  * \ingroup ConvDiscr
  * \author A. Bueno, F. Palacios, P. Gomes
  */
-class CUpwRoeBase_Flow : public CNumerics {
+class CUpwRoeBaseFlow : public CNumerics {
 protected:
-  bool implicit, dynamic_grid, roe_low_dissipation;
-  su2double Velocity_i[MAXNDIM] = {0.0}, Velocity_j[MAXNDIM] = {0.0}, RoeVelocity[MAXNDIM] = {0.0};
-  su2double *Diff_U = nullptr, *Lambda = nullptr;
-  su2double *ProjFlux_i = nullptr, *Conservatives_i = nullptr;
-  su2double *ProjFlux_j = nullptr, *Conservatives_j = nullptr;
-  su2double **P_Tensor = nullptr, **invP_Tensor = nullptr;
-  su2double RoeDensity, RoeEnthalpy, RoeSoundSpeed, ProjVelocity, RoeSoundSpeed2, kappa;
+  bool implicit, dynamicGrid, roeLowDissipation;
+  su2double velocityI[MAXNDIM] = {0.0}, velocityJ[MAXNDIM] = {0.0}, roeVelocity[MAXNDIM] = {0.0};
+  su2double *diffU = nullptr, *lambda = nullptr;
+  su2double *projFluxI = nullptr, *conservativesI = nullptr;
+  su2double *projFluxJ = nullptr, *conservativesJ = nullptr;
+  su2double **pTensor = nullptr, **invPTensor = nullptr;
+  su2double roeDensity, roeEnthalpy, roeSoundSpeed, projVelocity, roeSoundSpeed2, kappa;
 
-  su2double* Flux = nullptr;        /*!< \brief The flux accross the face. */
-  su2double** Jacobian_i = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux = nullptr;        /*!< \brief The flux accross the face. */
+  su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
   /*!
    * \brief Derived classes must specialize this method to add the specifics of the scheme they implement (e.g. low-Mach precond.).
-   * \param[out] val_residual - Convective flux.
-   * \param[out] val_Jacobian_i - Flux Jacobian wrt node i conservatives (implicit computation).
-   * \param[out] val_Jacobian_j - Flux Jacobian wrt node j conservatives (implicit computation).
+   * \param[out] residual - Convective flux.
+   * \param[out] valJacobianI - Flux Jacobian wrt node i conservatives (implicit computation).
+   * \param[out] valJacobianJ - Flux Jacobian wrt node j conservatives (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  virtual void FinalizeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                                su2double **val_Jacobian_j, const CConfig* config) = 0;
+  virtual void FinalizeResidual(su2double *residual, su2double **valJacobianI,
+                                su2double **valJacobianJ, const CConfig* config) = 0;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_low_dissipation - Use a low dissipation formulation.
+   * \param[in] lowDissipation - Use a low dissipation formulation.
    */
-  CUpwRoeBase_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config, bool val_low_dissipation);
+  CUpwRoeBaseFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config, bool lowDissipation);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwRoeBase_Flow(void) override;
+  ~CUpwRoeBaseFlow(void) override;
 
   /*!
    * \brief Compute the flux from node i to node j, part common to most Roe schemes.
@@ -90,27 +90,27 @@ public:
  * \ingroup ConvDiscr
  * \author A. Bueno, F. Palacios, P. Gomes
  */
-class CUpwRoe_Flow final : public CUpwRoeBase_Flow {
+class CUpwRoeFlow final : public CUpwRoeBaseFlow {
 private:
   /*!
    * \brief Add standard Roe dissipation to the flux.
-   * \param[out] val_residual - Convective flux.
-   * \param[out] val_Jacobian_i - Flux Jacobian wrt node i conservatives (implicit computation).
-   * \param[out] val_Jacobian_j - Flux Jacobian wrt node j conservatives (implicit computation).
+   * \param[out] residual - Convective flux.
+   * \param[out] valJacobianI - Flux Jacobian wrt node i conservatives (implicit computation).
+   * \param[out] valJacobianJ - Flux Jacobian wrt node j conservatives (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void FinalizeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                        su2double **val_Jacobian_j, const CConfig* config) override;
+  void FinalizeResidual(su2double *residual, su2double **valJacobianI,
+                        su2double **valJacobianJ, const CConfig* config) override;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_low_dissipation - Use a low dissipation formulation.
+   * \param[in] lowDissipation - Use a low dissipation formulation.
    */
-  CUpwRoe_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config, bool val_low_dissipation);
+  CUpwRoeFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config, bool lowDissipation);
 
 };
 
@@ -121,26 +121,26 @@ public:
  * \author E. Molina, A. Bueno, F. Palacios, P. Gomes
  * \version 8.5.0 "Harrier"
  */
-class CUpwL2Roe_Flow final : public CUpwRoeBase_Flow {
+class CUpwL2RoeFlow final : public CUpwRoeBaseFlow {
 private:
   /*!
    * \brief Add L^2 Roe dissipation to the flux (low-Mach scheme).
-   * \param[out] val_residual - Convective flux.
-   * \param[out] val_Jacobian_i - Flux Jacobian wrt node i conservatives (implicit computation).
-   * \param[out] val_Jacobian_j - Flux Jacobian wrt node j conservatives (implicit computation).
+   * \param[out] residual - Convective flux.
+   * \param[out] valJacobianI - Flux Jacobian wrt node i conservatives (implicit computation).
+   * \param[out] valJacobianJ - Flux Jacobian wrt node j conservatives (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void FinalizeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                        su2double **val_Jacobian_j, const CConfig* config) override;
+  void FinalizeResidual(su2double *residual, su2double **valJacobianI,
+                        su2double **valJacobianJ, const CConfig* config) override;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwL2Roe_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwL2RoeFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
 };
 
@@ -151,26 +151,26 @@ public:
  * \author E. Molina, A. Bueno, F. Palacios, P. Gomes
  * \version 8.5.0 "Harrier"
  */
-class CUpwLMRoe_Flow final : public CUpwRoeBase_Flow {
+class CUpwLMRoeFlow final : public CUpwRoeBaseFlow {
 private:
   /*!
    * \brief Add LMRoe dissipation to the flux (low-Mach scheme).
-   * \param[out] val_residual - Convective flux.
-   * \param[out] val_Jacobian_i - Flux Jacobian wrt node i conservatives (implicit computation).
-   * \param[out] val_Jacobian_j - Flux Jacobian wrt node j conservatives (implicit computation).
+   * \param[out] residual - Convective flux.
+   * \param[out] valJacobianI - Flux Jacobian wrt node i conservatives (implicit computation).
+   * \param[out] valJacobianJ - Flux Jacobian wrt node j conservatives (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void FinalizeResidual(su2double *val_residual, su2double **val_Jacobian_i,
-                        su2double **val_Jacobian_j, const CConfig* config) override;
+  void FinalizeResidual(su2double *residual, su2double **valJacobianI,
+                        su2double **valJacobianJ, const CConfig* config) override;
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwLMRoe_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwLMRoeFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
 };
 
@@ -180,40 +180,40 @@ public:
  * \ingroup ConvDiscr
  * \author A. K. Lonkar
  */
-class CUpwTurkel_Flow final : public CNumerics {
+class CUpwTurkelFlow final : public CNumerics {
 private:
-  bool implicit, dynamic_grid;
-  su2double *Diff_U;
-  su2double *Velocity_i, *Velocity_j, *RoeVelocity;
-  su2double *ProjFlux_i, *ProjFlux_j;
-  su2double *Lambda, *Epsilon;
-  su2double **absPeJac, **invRinvPe, **R_Tensor, **Matrix, **Art_Visc;
-  su2double sq_vel, Density_i, Energy_i, SoundSpeed_i, Pressure_i, Enthalpy_i,
-  Density_j, Energy_j, SoundSpeed_j, Pressure_j, Enthalpy_j, R, RoePressure, RoeDensity, RoeEnthalpy, RoeSoundSpeed,
-  ProjVelocity, ProjVelocity_i, ProjVelocity_j;
+  bool implicit, dynamicGrid;
+  su2double *diffU;
+  su2double *velocityI, *velocityJ, *roeVelocity;
+  su2double *projFluxI, *projFluxJ;
+  su2double *lambda, *epsilon;
+  su2double **absPeJac, **invRinvPe, **rTensor, **matrix, **artVisc;
+  su2double sqVel, densityI, energyI, soundSpeedI, pressureI, enthalpyI,
+  densityJ, energyJ, soundSpeedJ, pressureJ, enthalpyJ, r, roePressure, roeDensity, roeEnthalpy, roeSoundSpeed,
+  projVelocity, projVelocityI, projVelocityJ;
   unsigned short iDim, iVar, jVar, kVar;
-  su2double Beta, Beta_min, Beta_max;
-  su2double r_hat, s_hat, t_hat, rhoB2a2, sqr_one_m_Betasqr_Lam1;
-  su2double Beta2, one_m_Betasqr, one_p_Betasqr, sqr_two_Beta_c_Area;
-  su2double local_Mach;
+  su2double beta, betaMin, betaMax;
+  su2double rHat, sHat, tHat, rhoB2a2, sqrOneMBetasqrLam1;
+  su2double beta2, oneMBetasqr, onePBetasqr, sqrTwoBetaCArea;
+  su2double localMach;
 
-  su2double* Flux = nullptr;        /*!< \brief The flux accross the face. */
-  su2double** Jacobian_i = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux = nullptr;        /*!< \brief The flux accross the face. */
+  su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwTurkel_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwTurkelFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwTurkel_Flow(void) override;
+  ~CUpwTurkelFlow(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.
@@ -230,43 +230,43 @@ public:
  * \ingroup ConvDiscr
  * \author S.Vitale, G.Gori, M.Pini
  */
-class CUpwGeneralRoe_Flow final : public CNumerics {
+class CUpwGeneralRoeFlow final : public CNumerics {
 private:
 
-  bool implicit, dynamic_grid;
+  bool implicit, dynamicGrid;
 
-  su2double *Diff_U;
-  su2double *Velocity_i, *Velocity_j, *RoeVelocity;
-  su2double *ProjFlux_i, *ProjFlux_j;
-  su2double *delta_wave, *delta_vel;
-  su2double *Lambda, *Epsilon, MaxLambda, Delta;
-  su2double **P_Tensor, **invP_Tensor;
-  su2double sq_vel, Proj_ModJac_Tensor_ij, Density_i, Energy_i, SoundSpeed_i, Pressure_i, Enthalpy_i,
+  su2double *diffU;
+  su2double *velocityI, *velocityJ, *roeVelocity;
+  su2double *projFluxI, *projFluxJ;
+  su2double *deltaWave, *deltaVel;
+  su2double *lambda, *epsilon, maxLambda, entropyFixCoeff;
+  su2double **pTensor, **invPTensor;
+  su2double sqVel, projModJacTensorIj, densityI, energyI, soundSpeedI, pressureI, enthalpyI,
 
-  Density_j, Energy_j, SoundSpeed_j, Pressure_j, Enthalpy_j, R, RoeDensity, RoeEnthalpy, RoeSoundSpeed, RoeSoundSpeed2,
-  ProjVelocity, ProjVelocity_i, ProjVelocity_j, proj_delta_vel, delta_p, delta_rho, kappa;
+  densityJ, energyJ, soundSpeedJ, pressureJ, enthalpyJ, r, roeDensity, roeEnthalpy, roeSoundSpeed, roeSoundSpeed2,
+  projVelocity, projVelocityI, projVelocityJ, projDeltaVel, deltaP, deltaRho, kappa;
   unsigned short iDim, iVar, jVar, kVar;
 
-  su2double StaticEnthalpy_i, StaticEnergy_i, StaticEnthalpy_j, StaticEnergy_j, Kappa_i, Kappa_j, Chi_i, Chi_j, Velocity2_i, Velocity2_j;
-  su2double RoeKappa, RoeChi;
+  su2double staticEnthalpyI, staticEnergyI, staticEnthalpyJ, staticEnergyJ, kappaI, kappaJ, chiI, chiJ, velocity2I, velocity2J;
+  su2double roeKappa, roeChi;
 
-  su2double* Flux = nullptr;        /*!< \brief The flux accross the face. */
-  su2double** Jacobian_i = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux = nullptr;        /*!< \brief The flux accross the face. */
+  su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwGeneralRoe_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CUpwGeneralRoeFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwGeneralRoe_Flow(void) override;
+  ~CUpwGeneralRoeFlow(void) override;
 
   /*!
    * \brief Compute the Roe's flux between two nodes i and j.

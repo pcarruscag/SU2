@@ -60,12 +60,12 @@ constexpr size_t PREFERRED_SIZE = 8;
  * \brief Convert the SIMD size (bytes) to a lenght (num elems).
  */
 template <class T>
-constexpr size_t preferredLen() {
+constexpr size_t PreferredLen() {
   return PREFERRED_SIZE / sizeof(T);
 }
 
 template <>
-constexpr size_t preferredLen<su2double>() {
+constexpr size_t PreferredLen<su2double>() {
 #ifdef CODI_REVERSE_TYPE
   /*--- Use a SIMD size of 1 for reverse AD, larger sizes increase
    * the pre-accumulation time with no performance benefit. ---*/
@@ -85,19 +85,19 @@ constexpr size_t preferredLen<su2double>() {
  * specializations do not use expression templates, IF YOU NEED A NEW FUNCTION,
  * define it both in vector_expressions.hpp and in special_vectorization.hpp.
  */
-template <class Scalar_t, size_t N = preferredLen<Scalar_t>()>
+template <class Scalar_t, size_t N = PreferredLen<Scalar_t>()>
 class Array : public CVecExpr<Array<Scalar_t, N>, Scalar_t> {
 #define FOREACH for (size_t k = 0; k < N; ++k)
   static_assert(N > 0, "Invalid SIMD size");
 
  public:
   using Scalar = Scalar_t;
-  enum : size_t { Size = N };
-  enum : size_t { Align = Size * alignof(Scalar) };
-  static constexpr bool StoreAsRef = true;
+  enum : size_t { SIZE = N };
+  enum : size_t { ALIGN = SIZE * alignof(Scalar) };
+  static constexpr bool STORE_AS_REF = true;
 
  private:
-  alignas(Size * alignof(Scalar)) Scalar x_[N];
+  alignas(SIZE * alignof(Scalar)) Scalar x_[N];
 
  public:
 #define ARRAY_BOILERPLATE                                                  \
@@ -106,7 +106,7 @@ class Array : public CVecExpr<Array<Scalar_t, N>, Scalar_t> {
   FORCEINLINE const Scalar& operator[](size_t k) const { return x_[k]; }   \
   /*!--- Constructors ---*/                                                \
   FORCEINLINE Array() = default;                                           \
-  FORCEINLINE Array(Scalar x) { bcast(x); }                                \
+  FORCEINLINE Array(Scalar x) { Broadcast(x); }                            \
   FORCEINLINE Array(std::initializer_list<Scalar> vals) {                  \
     auto it = vals.begin();                                                \
     FOREACH {                                                              \
@@ -137,11 +137,11 @@ class Array : public CVecExpr<Array<Scalar_t, N>, Scalar_t> {
    * possible to assign literals to Arrays of active types. ---*/
   template <class U = Scalar, su2enable_if<std::is_same<U, su2double>::value> = 0>
   FORCEINLINE Array(passivedouble x) {
-    bcast(x);
+    Broadcast(x);
   }
   template <class U = Scalar, su2enable_if<std::is_same<U, su2double>::value> = 0>
   FORCEINLINE Array& operator=(passivedouble x) {
-    bcast(x);
+    Broadcast(x);
     return *this;
   }
 #endif
@@ -156,14 +156,14 @@ class Array : public CVecExpr<Array<Scalar_t, N>, Scalar_t> {
 
   /*--- Implementation of the construction primitives. ---*/
 
-  FORCEINLINE void bcast(Scalar x) { FOREACH x_[k] = x; }
+  FORCEINLINE void Broadcast(Scalar x) { FOREACH x_[k] = x; }
   FORCEINLINE void load(const Scalar* ptr) { FOREACH x_[k] = ptr[k]; }
   FORCEINLINE void loada(const Scalar* ptr) { load(ptr); }
   FORCEINLINE void store(Scalar* ptr) const { FOREACH ptr[k] = x_[k]; }
   FORCEINLINE void storea(Scalar* ptr) const { store(ptr); }
   FORCEINLINE void stream(Scalar* ptr) const { store(ptr); }
   template <class T>
-  FORCEINLINE void gather(const Scalar* begin, const T& offsets) {
+  FORCEINLINE void Gather(const Scalar* begin, const T& offsets) {
     FOREACH x_[k] = begin[offsets[k]];
   }
 
@@ -203,11 +203,11 @@ struct SIXTEEN {};
 
 /*--- Constants for bitwise implementations. ---*/
 /*--- abs forces the sign bit to 0 ("x" & 0b0111...). ---*/
-constexpr uint64_t abs_mask_d = 0x7FFFFFFFFFFFFFFFL;
-constexpr uint32_t abs_mask_s = 0x7FFFFFFFU;
+constexpr uint64_t ABS_MASK_D = 0x7FFFFFFFFFFFFFFFL;
+constexpr uint32_t ABS_MASK_S = 0x7FFFFFFFU;
 /*--- negation flips the sign bit ("x" ^ 0b1000...). ---*/
-constexpr uint64_t sign_mask_d = 0x8000000000000000L;
-constexpr uint32_t sign_mask_s = 0x80000000U;
+constexpr uint64_t SIGN_MASK_D = 0x8000000000000000L;
+constexpr uint32_t SIGN_MASK_S = 0x80000000U;
 
 #ifdef __SSE2__
 /*!
@@ -218,9 +218,9 @@ constexpr uint32_t sign_mask_s = 0x80000000U;
 #define REGISTER_T __m128d
 #define SIZE_TAG SizeTag::TWO()
 
-static const __m128d abs_mask_2d = _mm_castsi128_pd(_mm_set1_epi64x(abs_mask_d));
-static const __m128d sign_mask_2d = _mm_castsi128_pd(_mm_set1_epi64x(sign_mask_d));
-static const __m128d ones_2d = _mm_set1_pd(1);
+static const __m128d ABS_MASK_2D = _mm_castsi128_pd(_mm_set1_epi64x(ABS_MASK_D));
+static const __m128d SIGN_MASK_2D = _mm_castsi128_pd(_mm_set1_epi64x(SIGN_MASK_D));
+static const __m128d ONES_2D = _mm_set1_pd(1);
 
 FORCEINLINE __m128d set1_p(SizeTag::TWO, double p) { return _mm_set1_pd(p); }
 FORCEINLINE __m128d load_p(SizeTag::TWO, const double* p) { return _mm_load_pd(p); }
@@ -236,17 +236,17 @@ FORCEINLINE __m128d div_p(__m128d a, __m128d b) { return _mm_div_pd(a, b); }
 FORCEINLINE __m128d max_p(__m128d a, __m128d b) { return _mm_max_pd(a, b); }
 FORCEINLINE __m128d min_p(__m128d a, __m128d b) { return _mm_min_pd(a, b); }
 
-FORCEINLINE __m128d eq_p(__m128d a, __m128d b) { return _mm_and_pd(ones_2d, _mm_cmpeq_pd(a, b)); }
-FORCEINLINE __m128d lt_p(__m128d a, __m128d b) { return _mm_and_pd(ones_2d, _mm_cmplt_pd(a, b)); }
-FORCEINLINE __m128d le_p(__m128d a, __m128d b) { return _mm_and_pd(ones_2d, _mm_cmple_pd(a, b)); }
-FORCEINLINE __m128d ne_p(__m128d a, __m128d b) { return _mm_and_pd(ones_2d, _mm_cmpneq_pd(a, b)); }
-FORCEINLINE __m128d ge_p(__m128d a, __m128d b) { return _mm_and_pd(ones_2d, _mm_cmpge_pd(a, b)); }
-FORCEINLINE __m128d gt_p(__m128d a, __m128d b) { return _mm_and_pd(ones_2d, _mm_cmpgt_pd(a, b)); }
+FORCEINLINE __m128d eq_p(__m128d a, __m128d b) { return _mm_and_pd(ONES_2D, _mm_cmpeq_pd(a, b)); }
+FORCEINLINE __m128d lt_p(__m128d a, __m128d b) { return _mm_and_pd(ONES_2D, _mm_cmplt_pd(a, b)); }
+FORCEINLINE __m128d le_p(__m128d a, __m128d b) { return _mm_and_pd(ONES_2D, _mm_cmple_pd(a, b)); }
+FORCEINLINE __m128d ne_p(__m128d a, __m128d b) { return _mm_and_pd(ONES_2D, _mm_cmpneq_pd(a, b)); }
+FORCEINLINE __m128d ge_p(__m128d a, __m128d b) { return _mm_and_pd(ONES_2D, _mm_cmpge_pd(a, b)); }
+FORCEINLINE __m128d gt_p(__m128d a, __m128d b) { return _mm_and_pd(ONES_2D, _mm_cmpgt_pd(a, b)); }
 
 FORCEINLINE __m128d sqrt_p(__m128d x) { return _mm_sqrt_pd(x); }
-FORCEINLINE __m128d abs_p(__m128d x) { return _mm_and_pd(x, abs_mask_2d); }
-FORCEINLINE __m128d neg_p(__m128d x) { return _mm_xor_pd(x, sign_mask_2d); }
-FORCEINLINE __m128d sign_p(__m128d x) { return _mm_or_pd(ones_2d, _mm_and_pd(x, sign_mask_2d)); }
+FORCEINLINE __m128d abs_p(__m128d x) { return _mm_and_pd(x, ABS_MASK_2D); }
+FORCEINLINE __m128d neg_p(__m128d x) { return _mm_xor_pd(x, SIGN_MASK_2D); }
+FORCEINLINE __m128d sign_p(__m128d x) { return _mm_or_pd(ONES_2D, _mm_and_pd(x, SIGN_MASK_2D)); }
 
 /*--- Generate specialization based on the defines
  * and functions above by including the header. ---*/
@@ -261,9 +261,9 @@ FORCEINLINE __m128d sign_p(__m128d x) { return _mm_or_pd(ones_2d, _mm_and_pd(x, 
 #define REGISTER_T __m128
 #define SIZE_TAG SizeTag::FOUR()
 
-static const __m128 abs_mask_4s = _mm_castsi128_ps(_mm_set1_epi32(abs_mask_s));
-static const __m128 sign_mask_4s = _mm_castsi128_ps(_mm_set1_epi32(sign_mask_s));
-static const __m128 ones_4s = _mm_set1_ps(1);
+static const __m128 ABS_MASK_4S = _mm_castsi128_ps(_mm_set1_epi32(ABS_MASK_S));
+static const __m128 SIGN_MASK_4S = _mm_castsi128_ps(_mm_set1_epi32(SIGN_MASK_S));
+static const __m128 ONES_4S = _mm_set1_ps(1);
 
 FORCEINLINE __m128 set1_p(SizeTag::FOUR, float p) { return _mm_set1_ps(p); }
 FORCEINLINE __m128 load_p(SizeTag::FOUR, const float* p) { return _mm_load_ps(p); }
@@ -279,17 +279,17 @@ FORCEINLINE __m128 div_p(__m128 a, __m128 b) { return _mm_div_ps(a, b); }
 FORCEINLINE __m128 max_p(__m128 a, __m128 b) { return _mm_max_ps(a, b); }
 FORCEINLINE __m128 min_p(__m128 a, __m128 b) { return _mm_min_ps(a, b); }
 
-FORCEINLINE __m128 eq_p(__m128 a, __m128 b) { return _mm_and_ps(ones_4s, _mm_cmpeq_ps(a, b)); }
-FORCEINLINE __m128 lt_p(__m128 a, __m128 b) { return _mm_and_ps(ones_4s, _mm_cmplt_ps(a, b)); }
-FORCEINLINE __m128 le_p(__m128 a, __m128 b) { return _mm_and_ps(ones_4s, _mm_cmple_ps(a, b)); }
-FORCEINLINE __m128 ne_p(__m128 a, __m128 b) { return _mm_and_ps(ones_4s, _mm_cmpneq_ps(a, b)); }
-FORCEINLINE __m128 ge_p(__m128 a, __m128 b) { return _mm_and_ps(ones_4s, _mm_cmpge_ps(a, b)); }
-FORCEINLINE __m128 gt_p(__m128 a, __m128 b) { return _mm_and_ps(ones_4s, _mm_cmpgt_ps(a, b)); }
+FORCEINLINE __m128 eq_p(__m128 a, __m128 b) { return _mm_and_ps(ONES_4S, _mm_cmpeq_ps(a, b)); }
+FORCEINLINE __m128 lt_p(__m128 a, __m128 b) { return _mm_and_ps(ONES_4S, _mm_cmplt_ps(a, b)); }
+FORCEINLINE __m128 le_p(__m128 a, __m128 b) { return _mm_and_ps(ONES_4S, _mm_cmple_ps(a, b)); }
+FORCEINLINE __m128 ne_p(__m128 a, __m128 b) { return _mm_and_ps(ONES_4S, _mm_cmpneq_ps(a, b)); }
+FORCEINLINE __m128 ge_p(__m128 a, __m128 b) { return _mm_and_ps(ONES_4S, _mm_cmpge_ps(a, b)); }
+FORCEINLINE __m128 gt_p(__m128 a, __m128 b) { return _mm_and_ps(ONES_4S, _mm_cmpgt_ps(a, b)); }
 
 FORCEINLINE __m128 sqrt_p(__m128 x) { return _mm_sqrt_ps(x); }
-FORCEINLINE __m128 abs_p(__m128 x) { return _mm_and_ps(x, abs_mask_4s); }
-FORCEINLINE __m128 neg_p(__m128 x) { return _mm_xor_ps(x, sign_mask_4s); }
-FORCEINLINE __m128 sign_p(__m128 x) { return _mm_or_ps(ones_4s, _mm_and_ps(x, sign_mask_4s)); }
+FORCEINLINE __m128 abs_p(__m128 x) { return _mm_and_ps(x, ABS_MASK_4S); }
+FORCEINLINE __m128 neg_p(__m128 x) { return _mm_xor_ps(x, SIGN_MASK_4S); }
+FORCEINLINE __m128 sign_p(__m128 x) { return _mm_or_ps(ONES_4S, _mm_and_ps(x, SIGN_MASK_4S)); }
 
 #include "special_vectorization.hpp"
 
@@ -304,9 +304,9 @@ FORCEINLINE __m128 sign_p(__m128 x) { return _mm_or_ps(ones_4s, _mm_and_ps(x, si
 #define REGISTER_T __m256d
 #define SIZE_TAG SizeTag::FOUR()
 
-static const __m256d abs_mask_4d = _mm256_castsi256_pd(_mm256_set1_epi64x(abs_mask_d));
-static const __m256d sign_mask_4d = _mm256_castsi256_pd(_mm256_set1_epi64x(sign_mask_d));
-static const __m256d ones_4d = _mm256_set1_pd(1);
+static const __m256d ABS_MASK_4D = _mm256_castsi256_pd(_mm256_set1_epi64x(ABS_MASK_D));
+static const __m256d SIGN_MASK_4D = _mm256_castsi256_pd(_mm256_set1_epi64x(SIGN_MASK_D));
+static const __m256d ONES_4D = _mm256_set1_pd(1);
 
 FORCEINLINE __m256d set1_p(SizeTag::FOUR, double p) { return _mm256_set1_pd(p); }
 FORCEINLINE __m256d load_p(SizeTag::FOUR, const double* p) { return _mm256_load_pd(p); }
@@ -322,17 +322,17 @@ FORCEINLINE __m256d div_p(__m256d a, __m256d b) { return _mm256_div_pd(a, b); }
 FORCEINLINE __m256d max_p(__m256d a, __m256d b) { return _mm256_max_pd(a, b); }
 FORCEINLINE __m256d min_p(__m256d a, __m256d b) { return _mm256_min_pd(a, b); }
 
-FORCEINLINE __m256d eq_p(__m256d a, __m256d b) { return _mm256_and_pd(ones_4d, _mm256_cmp_pd(a, b, 0)); }
-FORCEINLINE __m256d lt_p(__m256d a, __m256d b) { return _mm256_and_pd(ones_4d, _mm256_cmp_pd(a, b, 1)); }
-FORCEINLINE __m256d le_p(__m256d a, __m256d b) { return _mm256_and_pd(ones_4d, _mm256_cmp_pd(a, b, 2)); }
-FORCEINLINE __m256d ne_p(__m256d a, __m256d b) { return _mm256_and_pd(ones_4d, _mm256_cmp_pd(a, b, 4)); }
-FORCEINLINE __m256d ge_p(__m256d a, __m256d b) { return _mm256_and_pd(ones_4d, _mm256_cmp_pd(a, b, 13)); }
-FORCEINLINE __m256d gt_p(__m256d a, __m256d b) { return _mm256_and_pd(ones_4d, _mm256_cmp_pd(a, b, 14)); }
+FORCEINLINE __m256d eq_p(__m256d a, __m256d b) { return _mm256_and_pd(ONES_4D, _mm256_cmp_pd(a, b, 0)); }
+FORCEINLINE __m256d lt_p(__m256d a, __m256d b) { return _mm256_and_pd(ONES_4D, _mm256_cmp_pd(a, b, 1)); }
+FORCEINLINE __m256d le_p(__m256d a, __m256d b) { return _mm256_and_pd(ONES_4D, _mm256_cmp_pd(a, b, 2)); }
+FORCEINLINE __m256d ne_p(__m256d a, __m256d b) { return _mm256_and_pd(ONES_4D, _mm256_cmp_pd(a, b, 4)); }
+FORCEINLINE __m256d ge_p(__m256d a, __m256d b) { return _mm256_and_pd(ONES_4D, _mm256_cmp_pd(a, b, 13)); }
+FORCEINLINE __m256d gt_p(__m256d a, __m256d b) { return _mm256_and_pd(ONES_4D, _mm256_cmp_pd(a, b, 14)); }
 
 FORCEINLINE __m256d sqrt_p(__m256d x) { return _mm256_sqrt_pd(x); }
-FORCEINLINE __m256d abs_p(__m256d x) { return _mm256_and_pd(x, abs_mask_4d); }
-FORCEINLINE __m256d neg_p(__m256d x) { return _mm256_xor_pd(x, sign_mask_4d); }
-FORCEINLINE __m256d sign_p(__m256d x) { return _mm256_or_pd(ones_4d, _mm256_and_pd(x, sign_mask_4d)); }
+FORCEINLINE __m256d abs_p(__m256d x) { return _mm256_and_pd(x, ABS_MASK_4D); }
+FORCEINLINE __m256d neg_p(__m256d x) { return _mm256_xor_pd(x, SIGN_MASK_4D); }
+FORCEINLINE __m256d sign_p(__m256d x) { return _mm256_or_pd(ONES_4D, _mm256_and_pd(x, SIGN_MASK_4D)); }
 
 #include "special_vectorization.hpp"
 
@@ -344,9 +344,9 @@ FORCEINLINE __m256d sign_p(__m256d x) { return _mm256_or_pd(ones_4d, _mm256_and_
 #define REGISTER_T __m256
 #define SIZE_TAG SizeTag::EIGHT()
 
-static const __m256 abs_mask_8s = _mm256_castsi256_ps(_mm256_set1_epi32(abs_mask_s));
-static const __m256 sign_mask_8s = _mm256_castsi256_ps(_mm256_set1_epi32(sign_mask_s));
-static const __m256 ones_8s = _mm256_set1_ps(1);
+static const __m256 ABS_MASK_8S = _mm256_castsi256_ps(_mm256_set1_epi32(ABS_MASK_S));
+static const __m256 SIGN_MASK_8S = _mm256_castsi256_ps(_mm256_set1_epi32(SIGN_MASK_S));
+static const __m256 ONES_8S = _mm256_set1_ps(1);
 
 FORCEINLINE __m256 set1_p(SizeTag::EIGHT, float p) { return _mm256_set1_ps(p); }
 FORCEINLINE __m256 load_p(SizeTag::EIGHT, const float* p) { return _mm256_load_ps(p); }
@@ -362,17 +362,17 @@ FORCEINLINE __m256 div_p(__m256 a, __m256 b) { return _mm256_div_ps(a, b); }
 FORCEINLINE __m256 max_p(__m256 a, __m256 b) { return _mm256_max_ps(a, b); }
 FORCEINLINE __m256 min_p(__m256 a, __m256 b) { return _mm256_min_ps(a, b); }
 
-FORCEINLINE __m256 eq_p(__m256 a, __m256 b) { return _mm256_and_ps(ones_8s, _mm256_cmp_ps(a, b, 0)); }
-FORCEINLINE __m256 lt_p(__m256 a, __m256 b) { return _mm256_and_ps(ones_8s, _mm256_cmp_ps(a, b, 1)); }
-FORCEINLINE __m256 le_p(__m256 a, __m256 b) { return _mm256_and_ps(ones_8s, _mm256_cmp_ps(a, b, 2)); }
-FORCEINLINE __m256 ne_p(__m256 a, __m256 b) { return _mm256_and_ps(ones_8s, _mm256_cmp_ps(a, b, 4)); }
-FORCEINLINE __m256 ge_p(__m256 a, __m256 b) { return _mm256_and_ps(ones_8s, _mm256_cmp_ps(a, b, 13)); }
-FORCEINLINE __m256 gt_p(__m256 a, __m256 b) { return _mm256_and_ps(ones_8s, _mm256_cmp_ps(a, b, 14)); }
+FORCEINLINE __m256 eq_p(__m256 a, __m256 b) { return _mm256_and_ps(ONES_8S, _mm256_cmp_ps(a, b, 0)); }
+FORCEINLINE __m256 lt_p(__m256 a, __m256 b) { return _mm256_and_ps(ONES_8S, _mm256_cmp_ps(a, b, 1)); }
+FORCEINLINE __m256 le_p(__m256 a, __m256 b) { return _mm256_and_ps(ONES_8S, _mm256_cmp_ps(a, b, 2)); }
+FORCEINLINE __m256 ne_p(__m256 a, __m256 b) { return _mm256_and_ps(ONES_8S, _mm256_cmp_ps(a, b, 4)); }
+FORCEINLINE __m256 ge_p(__m256 a, __m256 b) { return _mm256_and_ps(ONES_8S, _mm256_cmp_ps(a, b, 13)); }
+FORCEINLINE __m256 gt_p(__m256 a, __m256 b) { return _mm256_and_ps(ONES_8S, _mm256_cmp_ps(a, b, 14)); }
 
 FORCEINLINE __m256 sqrt_p(__m256 x) { return _mm256_sqrt_ps(x); }
-FORCEINLINE __m256 abs_p(__m256 x) { return _mm256_and_ps(x, abs_mask_8s); }
-FORCEINLINE __m256 neg_p(__m256 x) { return _mm256_xor_ps(x, sign_mask_8s); }
-FORCEINLINE __m256 sign_p(__m256 x) { return _mm256_or_ps(ones_8s, _mm256_and_ps(x, sign_mask_8s)); }
+FORCEINLINE __m256 abs_p(__m256 x) { return _mm256_and_ps(x, ABS_MASK_8S); }
+FORCEINLINE __m256 neg_p(__m256 x) { return _mm256_xor_ps(x, SIGN_MASK_8S); }
+FORCEINLINE __m256 sign_p(__m256 x) { return _mm256_or_ps(ONES_8S, _mm256_and_ps(x, SIGN_MASK_8S)); }
 
 #include "special_vectorization.hpp"
 

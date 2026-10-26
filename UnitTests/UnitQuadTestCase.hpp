@@ -34,7 +34,7 @@
 #include "../SU2_CFD/include/solvers/CNSSolver.hpp"
 
 struct UnitQuadTestCase {
-  std::string config_options =
+  std::string configOptions =
       "SOLVER= NAVIER_STOKES\n"
       "KIND_VERIFICATION_SOLUTION=MMS_NS_UNIT_QUAD\n"
       "MESH_FORMAT= BOX\n"
@@ -52,23 +52,23 @@ struct UnitQuadTestCase {
   std::unique_ptr<CConfig> config;
   std::unique_ptr<CGeometry> geometry;
   CSolver** solver{nullptr};
-  streambuf* orig_buf{nullptr};
-  UnitQuadTestCase() : orig_buf(cout.rdbuf()) {}
+  streambuf* origBuf{nullptr};
+  UnitQuadTestCase() : origBuf(cout.rdbuf()) {}
 
   /*!
    * \brief Add a line to the base config string stream
    * \param[in] optionLine - String containing the option(s)
    */
-  void AddOption(const std::string& optionLine) { config_options += optionLine + "\n"; }
+  void AddOption(const std::string& optionLine) { configOptions += optionLine + "\n"; }
 
   /*!
    * \brief Initialize the config structure
    */
   void InitConfig() {
     cout.rdbuf(nullptr);
-    stringstream ss(config_options);
-    config = std::unique_ptr<CConfig>(new CConfig(ss, SU2_COMPONENT::SU2_CFD, false));
-    cout.rdbuf(orig_buf);
+    stringstream ss(configOptions);
+    config = std::unique_ptr<CConfig>(new CConfig(ss, Su2Component::SU2_CFD, false));
+    cout.rdbuf(origBuf);
   }
 
   /*!
@@ -76,8 +76,8 @@ struct UnitQuadTestCase {
    */
   void InitSolver() {
     cout.rdbuf(nullptr);
-    solver = CSolverFactory::CreateSolverContainer(config.get()->GetKind_Solver(), config.get(), geometry.get(), 0);
-    cout.rdbuf(orig_buf);
+    solver = CSolverFactory::CreateSolverContainer(config.get()->GetKindSolver(), config.get(), geometry.get(), 0);
+    cout.rdbuf(origBuf);
   }
 
   /*!
@@ -86,25 +86,25 @@ struct UnitQuadTestCase {
   void InitGeometry() {
     cout.rdbuf(nullptr);
     {
-      auto aux_geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(config.get(), 0, 1));
-      geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(aux_geometry.get(), config.get()));
+      auto auxGeometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(config.get(), 0, 1));
+      geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(auxGeometry.get(), config.get()));
     }
     geometry->SetSendReceive(config.get());
     geometry->SetBoundaries(config.get());
-    geometry->SetPoint_Connectivity();
-    geometry->SetElement_Connectivity();
+    geometry->SetPointConnectivity();
+    geometry->SetElementConnectivity();
     geometry->SetBoundVolume();
-    geometry->Check_IntElem_Orientation(config.get());
-    geometry->Check_BoundElem_Orientation(config.get());
+    geometry->CheckIntElemOrientation(config.get());
+    geometry->CheckBoundElemOrientation(config.get());
     geometry->SetEdges();
     geometry->SetVertex(config.get());
     geometry->SetControlVolume(config.get(), ALLOCATE);
     geometry->SetBoundControlVolume(config.get(), ALLOCATE);
-    geometry->FindNormal_Neighbor(config.get());
-    geometry->SetGlobal_to_Local_Point();
+    geometry->FindNormalNeighbor(config.get());
+    geometry->SetGlobalToLocalPoint();
     geometry->PreprocessP2PComms(geometry.get(), config.get());
 
-    cout.rdbuf(orig_buf);
+    cout.rdbuf(origBuf);
   }
 
   /*!

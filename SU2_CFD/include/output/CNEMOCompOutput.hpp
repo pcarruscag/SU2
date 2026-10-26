@@ -37,7 +37,7 @@ class CVariable;
  */
 class CNEMOCompOutput final: public CFlowOutput {
 private:
-  TURB_MODEL turb_model;   /*!< \brief Kind of turbulence model */
+  TurbModel turbModel;   /*!< \brief Kind of turbulence model */
   unsigned short nSpecies; /*!< \brief Number of species */
 public:
   /*!

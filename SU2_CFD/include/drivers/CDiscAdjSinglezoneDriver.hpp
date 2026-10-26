@@ -39,20 +39,20 @@
 class CDiscAdjSinglezoneDriver : public CSinglezoneDriver {
 protected:
 
-  unsigned long nAdjoint_Iter;                  /*!< \brief The number of adjoint iterations that are run on the fixed-point solver.*/
-  RECORDING RecordingState;                     /*!< \brief The kind of recording the tape currently holds.*/
-  RECORDING MainVariables;                      /*!< \brief The kind of recording linked to the main variables of the problem.*/
-  RECORDING SecondaryVariables;                 /*!< \brief The kind of recording linked to the secondary variables of the problem.*/
-  int MainSolver;                               /*!< \brief Index of the main adjoint solver. */
-  su2double ObjFunc;                            /*!< \brief The value of the objective function.*/
-  CIteration* direct_iteration;                 /*!< \brief A pointer to the direct iteration.*/
+  unsigned long nAdjointIter;                  /*!< \brief The number of adjoint iterations that are run on the fixed-point solver.*/
+  RECORDING recordingState;                     /*!< \brief The kind of recording the tape currently holds.*/
+  RECORDING mainVariables;                      /*!< \brief The kind of recording linked to the main variables of the problem.*/
+  RECORDING secondaryVariables;                 /*!< \brief The kind of recording linked to the secondary variables of the problem.*/
+  int mainSolver;                               /*!< \brief Index of the main adjoint solver. */
+  su2double objFunc;                            /*!< \brief The value of the objective function.*/
+  CIteration* directIteration;                 /*!< \brief A pointer to the direct iteration.*/
 
   CConfig *config;                              /*!< \brief Definition of the particular problem. */
   CIteration *iteration;                        /*!< \brief Container vector with all the iteration methods. */
   CIntegration **integration;                   /*!< \brief Container vector with all the integration methods. */
   CGeometry *geometry;                          /*!< \brief Geometrical definition of the problem. */
   CSolver **solver;                             /*!< \brief Container vector with all the solutions. */
-  COutput *direct_output;
+  COutput *directOutput;
   CNumerics ***numerics;                        /*!< \brief Container vector with all the numerics. */
 
   /*!
@@ -60,20 +60,20 @@ protected:
    * the adjoint variables are 0 and the sensitivities can be computed just with the secondary recording.
    */
   bool TrivialFunction() const {
-    return config_container[ZONE_0]->GetnObj() == 1 && config_container[ZONE_0]->GetKind_ObjFunc() == VOLUME_FRACTION;
+    return configContainer[ZONE_0]->GetnObj() == 1 && configContainer[ZONE_0]->GetKindObjFunc() == VOLUME_FRACTION;
   }
 
   /*!
    * \brief Record one iteration of a flow iteration in within multiple zones.
-   * \param[in] kind_recording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
+   * \param[in] kindRecording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
    */
-  void SetRecording(RECORDING kind_recording);
+  void SetRecording(RECORDING kindRecording);
 
   /*!
    * \brief Run one iteration of the solver.
-   * \param[in] kind_recording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
+   * \param[in] kindRecording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
    */
-  void DirectRun(RECORDING kind_recording);
+  void DirectRun(RECORDING kindRecording);
 
   /*!
    * \brief Set the objective function.
@@ -106,13 +106,13 @@ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
+   * \param[in] valNZone - Total number of zones.
    * \param[in] val_nDim - Total number of dimensions.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
   CDiscAdjSinglezoneDriver(char* confFile,
-             unsigned short val_nZone,
-             SU2_Comm MPICommunicator);
+             unsigned short valNZone,
+             SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
@@ -121,9 +121,9 @@ public:
 
   /*!
    * \brief Preprocess the single-zone iteration
-   * \param[in] TimeIter - index of the current time-step.
+   * \param[in] timeIter - index of the current time-step.
    */
-  void Preprocess(unsigned long TimeIter) override;
+  void Preprocess(unsigned long timeIter) override;
 
   /*!
    * \brief Run a single iteration of the discrete adjoint solver with a single zone.

@@ -29,81 +29,81 @@
 #include "../../../include/numerics/elasticity/CFEANonlinearElasticity.hpp"
 
 
-CFEANonlinearElasticity::CFEANonlinearElasticity(unsigned short val_nDim, unsigned short val_nVar,
-                                   const CConfig *config) : CFEAElasticity(val_nDim, val_nVar, config) {
+CFEANonlinearElasticity::CFEANonlinearElasticity(unsigned short valNDim, unsigned short valNVar,
+                                   const CConfig *config) : CFEAElasticity(valNDim, valNVar, config) {
 
-  nearly_incompressible = (config->GetMaterialCompressibility() == STRUCT_COMPRESS::NEARLY_INCOMP);
+  nearlyIncompressible = (config->GetMaterialCompressibility() == StructCompress::NEARLY_INCOMP);
 
-  J_F = 1.0;
+  jF = 1.0;
   f33 = 1.0;
 
-  maxwell_stress = config->GetDE_Effects();
+  maxwellStress = config->GetDEEffects();
 
-  ke_DE = 0.0;
-  nElectric_Field = 0;
-  nDim_Electric_Field = 0;
+  keDE = 0.0;
+  nElectricField = 0;
+  nDimElectricField = 0;
 
-  if (maxwell_stress) {
+  if (maxwellStress) {
 
-    const su2double *Electric_Field_Dir = config->Get_Electric_Field_Dir();
+    const su2double *electricFieldDir = config->GetElectricFieldDir();
     unsigned short iVar, iDim;
-    su2double ref_Efield_mod;
+    su2double refEfieldMod;
 
     // Initialize value of the electric field in the reference configuration
-    EFieldMod_Ref = 0.0;
+    eFieldModRef = 0.0;
 
-    ke_DE = config->GetElectric_Constant(0);
+    keDE = config->GetElectricConstant(0);
 
-    nDim_Electric_Field = config->GetnDim_Electric_Field();
+    nDimElectricField = config->GetnDimElectricField();
 
-    if (nDim != nDim_Electric_Field) {
+    if (nDim != nDimElectricField) {
       SU2_MPI::Error("The electric field dimensions do not agree with the geometry.", CURRENT_FUNCTION);
     }
 
     /*--- DV_Val: Vector to store the value of the design variable. ---*/
 
-    nElectric_Field = config->GetnElectric_Field();
+    nElectricField = config->GetnElectricField();
 
     /*--- We initialize the modulus ---*/
-    ref_Efield_mod = 0.0;
+    refEfieldMod = 0.0;
     /*--- Normalize the electric field vector ---*/
-    for (iDim = 0; iDim < nDim_Electric_Field; iDim++) {
-      ref_Efield_mod += Electric_Field_Dir[iDim]*Electric_Field_Dir[iDim];
+    for (iDim = 0; iDim < nDimElectricField; iDim++) {
+      refEfieldMod += electricFieldDir[iDim]*electricFieldDir[iDim];
     }
-    ref_Efield_mod = sqrt(ref_Efield_mod);
+    refEfieldMod = sqrt(refEfieldMod);
 
-    if (ref_Efield_mod == 0) {
+    if (refEfieldMod == 0) {
       SU2_MPI::Error("The electric field has not been defined.", CURRENT_FUNCTION);
     }
 
     /*--- Initialize pointer for the electric field ---*/
-    EField_Ref_Unit.reset(new su2double[nDim_Electric_Field]);
+    eFieldRefUnit.reset(new su2double[nDimElectricField]);
     /*--- Assign values to the auxiliary Electric_Field structure ---*/
-    for (iDim = 0; iDim < nDim_Electric_Field; iDim++) {
-      EField_Ref_Unit[iDim] = Electric_Field_Dir[iDim]/ref_Efield_mod;
+    for (iDim = 0; iDim < nDimElectricField; iDim++) {
+      eFieldRefUnit[iDim] = electricFieldDir[iDim]/refEfieldMod;
     }
 
     /*--- Auxiliary vector for hosting the electric field modulus in the reference configuration ---*/
-    EField_Ref_Mod.reset(new su2double[nElectric_Field]);
-    for (iVar = 0; iVar < nElectric_Field; iVar++)
-      EField_Ref_Mod[iVar] = config->Get_Electric_Field_Mod(iVar);
+    eFieldRefMod.reset(new su2double[nElectricField]);
+    for (iVar = 0; iVar < nElectricField; iVar++)
+      eFieldRefMod[iVar] = config->GetElectricFieldMod(iVar);
 
     /*--- Auxiliary vector for computing the electric field in the current configuration ---*/
-    EField_Curr_Unit.reset(new su2double[nDim_Electric_Field]);
-    for (iDim = 0; iDim < nDim_Electric_Field; iDim++) {
-      EField_Curr_Unit[iDim] = 0.0;
+    eFieldCurrUnit.reset(new su2double[nDimElectricField]);
+    for (iDim = 0; iDim < nDimElectricField; iDim++) {
+      eFieldCurrUnit[iDim] = 0.0;
     }
 
     /*--- Auxiliary vector for storing the electric field constant ---*/
-    unsigned short nElectric_Constant = config->GetnElectric_Constant();
-    ke_DE_i.reset(new su2double[nElectric_Field]);
+    unsigned short nElectricConstant = config->GetnElectricConstant();
+    keDEI.reset(new su2double[nElectricField]);
 
-    if (nElectric_Constant == nElectric_Field)
-      for (iVar = 0; iVar < nElectric_Field; iVar++) ke_DE_i[iVar] = config->GetElectric_Constant(iVar);
+    if (nElectricConstant == nElectricField)
+      for (iVar = 0; iVar < nElectricField; iVar++) keDEI[iVar] = config->GetElectricConstant(iVar);
     else
-      for (iVar = 0; iVar < nElectric_Field; iVar++) ke_DE_i[iVar] = config->GetElectric_Constant(0);
+      for (iVar = 0; iVar < nElectricField; iVar++) keDEI[iVar] = config->GetElectricConstant(0);
 
-    switch (config->GetDV_FEA()) {
+    switch (config->GetDVFEA()) {
       case YOUNG_MODULUS:
       case POISSON_RATIO:
       case DENSITY_VAL:
@@ -113,7 +113,7 @@ CFEANonlinearElasticity::CFEANonlinearElasticity(unsigned short val_nDim, unsign
       default:
         switch (config->GetDirectDiff()){
           case D_EFIELD:
-            SU2_TYPE::SetDerivative(EField_Ref_Mod[config->GetnID_DV()],1.0);
+            SU2_TYPE::SetDerivative(eFieldRefMod[config->GetnIDDV()],1.0);
             break;
           default:
             break;
@@ -123,38 +123,38 @@ CFEANonlinearElasticity::CFEANonlinearElasticity(unsigned short val_nDim, unsign
   }
 }
 
-void CFEANonlinearElasticity::Compute_Tangent_Matrix(CElement *element, const CConfig *config) {
+void CFEANonlinearElasticity::ComputeTangentMatrix(CElement *element, const CConfig *config) {
 
   unsigned short iVar, jVar, kVar;
   unsigned short iGauss;
   unsigned short iNode, jNode;
   unsigned short iDim;
 
-  su2double AuxMatrixKc[MAXNDIM][DIM_STRAIN_3D] = {};
-  su2double AuxMatrixKs[MAXNDIM] = {};
-  su2double Ba_Mat[DIM_STRAIN_3D][MAXNDIM] = {}, Bb_Mat[DIM_STRAIN_3D][MAXNDIM] = {};
+  su2double auxMatrixKc[MAXNDIM][DIM_STRAIN_3D] = {};
+  su2double auxMatrixKs[MAXNDIM] = {};
+  su2double baMat[DIM_STRAIN_3D][MAXNDIM] = {}, bbMat[DIM_STRAIN_3D][MAXNDIM] = {};
 
   /*--- TODO: Initialize values for the material model considered ---*/
 //  cout << "PROPERTY: " << element->Get_iProp() << " and DV " << element->Get_iDV() << endl;
-  SetElement_Properties(element, config);
-  if (maxwell_stress) SetElectric_Properties(element, config);
+  SetElementProperties(element, config);
+  if (maxwellStress) SetElectricProperties(element, config);
 
   /*--- Register pre-accumulation inputs, material props and nodal coords ---*/
   AD::StartPreacc();
-  AD::SetPreaccIn(E);
-  AD::SetPreaccIn(Nu);
-  if (maxwell_stress) {
-    AD::SetPreaccIn(EFieldMod_Ref);
-    AD::SetPreaccIn(ke_DE);
+  AD::SetPreaccIn(e);
+  AD::SetPreaccIn(nu);
+  if (maxwellStress) {
+    AD::SetPreaccIn(eFieldModRef);
+    AD::SetPreaccIn(keDE);
   }
-  element->SetPreaccIn_Coords();
+  element->SetPreaccInCoords();
   /*--- Recompute Lame parameters as they depend on the material properties ---*/
-  Compute_Lame_Parameters();
+  ComputeLameParameters();
 
   /*--- Restarts the element to avoid adding over previous results. --*/
   element->ClearElement();
-  element->ComputeGrad_Linear();
-  element->ComputeGrad_NonLinear();
+  element->ComputeGradLinear();
+  element->ComputeGradNonLinear();
 
   const auto nNode = element->GetnNodes();
   const auto nGauss = element->GetnGaussPoints();
@@ -164,55 +164,55 @@ void CFEANonlinearElasticity::Compute_Tangent_Matrix(CElement *element, const CC
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
 
-    const su2double Weight = element->GetWeight(iGauss);
-    const su2double Jac_x = element->GetJ_x(iGauss);
+    const su2double weight = element->GetWeight(iGauss);
+    const su2double jacX = element->GetJacCur(iGauss);
 
     /*--- Initialize the deformation gradient for each Gauss Point ---*/
 
     for (iVar = 0; iVar < MAXNDIM; iVar++) {
       for (jVar = 0; jVar < MAXNDIM; jVar++) {
-        F_Mat[iVar][jVar] = 0;
+        fMat[iVar][jVar] = 0;
       }
     }
 
     /*--- Retrieve the values of the gradients of the shape functions for each node ---*/
     /*--- This avoids repeated operations ---*/
 
-    su2double GradNi_Ref_Mat[NNODES_3D][MAXNDIM] = {};
-    su2double GradNi_Curr_Mat[NNODES_3D][MAXNDIM] = {};
+    su2double gradNiRefMat[NNODES_3D][MAXNDIM] = {};
+    su2double gradNiCurrMat[NNODES_3D][MAXNDIM] = {};
     su2double currentCoord[NNODES_3D][MAXNDIM] = {};
 
     for (iNode = 0; iNode < nNode; iNode++) {
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        GradNi_Ref_Mat[iNode][iDim] = element->GetGradNi_X(iNode,iGauss,iDim);
-        GradNi_Curr_Mat[iNode][iDim] = element->GetGradNi_x(iNode,iGauss,iDim);
-        currentCoord[iNode][iDim] = element->GetCurr_Coord(iNode, iDim);
+        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode,iGauss,iDim);
+        gradNiCurrMat[iNode][iDim] = element->GetGradNiCur(iNode,iGauss,iDim);
+        currentCoord[iNode][iDim] = element->GetCurrCoord(iNode, iDim);
       }
 
       /*--- Compute the deformation gradient ---*/
 
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          F_Mat[iVar][jVar] += currentCoord[iNode][iVar]*GradNi_Ref_Mat[iNode][jVar];
+          fMat[iVar][jVar] += currentCoord[iNode][iVar]*gradNiRefMat[iNode][jVar];
         }
       }
     }
 
     if (nDim == 2) {
-      if (plane_stress) {
+      if (planeStress) {
         // Compute the value of the term 33 for the deformation gradient
-        Compute_Plane_Stress_Term(element, config, iGauss);
-        F_Mat[2][2] = f33;
+        ComputePlaneStressTerm(element, config, iGauss);
+        fMat[2][2] = f33;
       }
       else { // plane strain
-        F_Mat[2][2] = 1.0;
+        fMat[2][2] = 1.0;
       }
     }
 
     /*--- Determinant of F --> Jacobian of the transformation ---*/
 
-    ComputeJ_F();
+    ComputeJF();
 
     /*--- Compute the left Cauchy deformation tensor ---*/
 
@@ -220,9 +220,9 @@ void CFEANonlinearElasticity::Compute_Tangent_Matrix(CElement *element, const CC
 
     /*--- Compute the constitutive matrix ---*/
 
-    Compute_Stress_Tensor(element, config, iGauss);
+    ComputeStressTensorFEA(element, config, iGauss);
 //    if (maxwell_stress) Add_MaxwellStress(element, config);
-    Compute_Constitutive_Matrix(element, config);
+    ComputeConstitutiveMatrix(element, config);
 
 
     for (iNode = 0; iNode < nNode; iNode++) {
@@ -233,28 +233,28 @@ void CFEANonlinearElasticity::Compute_Tangent_Matrix(CElement *element, const CC
         /*--- Compute the nodal stress term for each gaussian point and for each node, ---*/
         /*--- and add it to the element structure to be retrieved from the solver      ---*/
 
-      su2double KAux_t_a[MAXNDIM] = {};
+      su2double kAuxTA[MAXNDIM] = {};
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          KAux_t_a[iVar] += Weight * Stress_Tensor[iVar][jVar] * GradNi_Curr_Mat[iNode][jVar] * Jac_x;
+          kAuxTA[iVar] += weight * stressTensor[iVar][jVar] * gradNiCurrMat[iNode][jVar] * jacX;
         }
       }
 
-      element->Add_Kt_a(iNode, KAux_t_a);
+      element->AddKtA(iNode, kAuxTA);
 
       /*--------------------------------------------------------------------------------*/
       /*----------------------- CONSTITUTIVE AND STRESS TERM ---------------------------*/
       /*--------------------------------------------------------------------------------*/
 
-      FillBMat(iNode, GradNi_Curr_Mat, Ba_Mat);
+      FillBMat(iNode, gradNiCurrMat, baMat);
 
       /*--- Compute the BT.D Matrix ---*/
 
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < bDim; jVar++) {
-          AuxMatrixKc[iVar][jVar] = 0.0;
+          auxMatrixKc[iVar][jVar] = 0.0;
           for (kVar = 0; kVar < bDim; kVar++) {
-            AuxMatrixKc[iVar][jVar] += Ba_Mat[kVar][iVar]*D_Mat[kVar][jVar];
+            auxMatrixKc[iVar][jVar] += baMat[kVar][iVar]*dMat[kVar][jVar];
           }
         }
       }
@@ -262,38 +262,38 @@ void CFEANonlinearElasticity::Compute_Tangent_Matrix(CElement *element, const CC
         /*--- Compute the BT.D Matrix ---*/
 
       for (iVar = 0; iVar < nDim; iVar++) {
-        AuxMatrixKs[iVar] = 0.0;
+        auxMatrixKs[iVar] = 0.0;
         for (jVar = 0; jVar < nDim; jVar++) {
-          AuxMatrixKs[iVar] += GradNi_Curr_Mat[iNode][jVar]*Stress_Tensor[jVar][iVar]; // DOUBLE CHECK
+          auxMatrixKs[iVar] += gradNiCurrMat[iNode][jVar]*stressTensor[jVar][iVar]; // DOUBLE CHECK
         }
       }
 
       /*--- Assumming symmetry ---*/
       for (jNode = iNode; jNode < nNode; jNode++) {
-        FillBMat(jNode, GradNi_Curr_Mat, Bb_Mat);
+        FillBMat(jNode, gradNiCurrMat, bbMat);
 
-        /*--- KAux_ab is the term for the constitutive part of the tangent matrix ---*/
-        su2double KAux_ab[MAXNDIM][MAXNDIM] = {};
+        /*--- kAuxAb is the term for the constitutive part of the tangent matrix ---*/
+        su2double kAuxAb[MAXNDIM][MAXNDIM] = {};
         for (iVar = 0; iVar < nDim; iVar++) {
           for (jVar = 0; jVar < nDim; jVar++) {
             for (kVar = 0; kVar < bDim; kVar++) {
-              KAux_ab[iVar][jVar] += Weight * AuxMatrixKc[iVar][kVar] * Bb_Mat[kVar][jVar] * Jac_x;
+              kAuxAb[iVar][jVar] += weight * auxMatrixKc[iVar][kVar] * bbMat[kVar][jVar] * jacX;
             }
           }
         }
 
-        /*--- Ks_Aux_ab is the term for the constitutive part of the tangent matrix ---*/
-        su2double Ks_Aux_ab = 0.0;
+        /*--- ksAuxAb is the term for the constitutive part of the tangent matrix ---*/
+        su2double ksAuxAb = 0.0;
         for (iVar = 0; iVar < nDim; iVar++) {
-          Ks_Aux_ab += Weight * AuxMatrixKs[iVar] * GradNi_Curr_Mat[jNode][iVar] * Jac_x;
+          ksAuxAb += weight * auxMatrixKs[iVar] * gradNiCurrMat[jNode][iVar] * jacX;
         }
 
-        element->Add_Kab(iNode, jNode, KAux_ab);
-        element->Add_Ks_ab(iNode, jNode, Ks_Aux_ab);
+        element->AddKab(iNode, jNode, kAuxAb);
+        element->AddKsAb(iNode, jNode, ksAuxAb);
         /*--- Symmetric terms --*/
         if (iNode != jNode) {
-          element->Add_Kab_T(jNode, iNode, KAux_ab);
-          element->Add_Ks_ab(jNode, iNode, Ks_Aux_ab);
+          element->AddKabT(jNode, iNode, kAuxAb);
+          element->AddKsAb(jNode, iNode, ksAuxAb);
         }
 
       }
@@ -303,12 +303,12 @@ void CFEANonlinearElasticity::Compute_Tangent_Matrix(CElement *element, const CC
   }
 
   /*--- Register the stress residual as preaccumulation output ---*/
-  element->SetPreaccOut_Kt_a();
+  element->SetPreaccOutKtA();
   AD::EndPreacc();
 
 }
 
-void CFEANonlinearElasticity::Compute_NodalStress_Term(CElement *element, const CConfig *config) {
+void CFEANonlinearElasticity::ComputeNodalStressTerm(CElement *element, const CConfig *config) {
 
   unsigned short iVar, jVar;
   unsigned short iGauss;
@@ -316,26 +316,26 @@ void CFEANonlinearElasticity::Compute_NodalStress_Term(CElement *element, const 
   unsigned short iDim;
 
   /*--- TODO: Initialize values for the material model considered ---*/
-  SetElement_Properties(element, config);
-  if (maxwell_stress) SetElectric_Properties(element, config);
+  SetElementProperties(element, config);
+  if (maxwellStress) SetElectricProperties(element, config);
 
   /*--- Register pre-accumulation inputs, material props and nodal coords ---*/
   AD::StartPreacc();
-  AD::SetPreaccIn(E);
-  AD::SetPreaccIn(Nu);
-  if (maxwell_stress) {
-    AD::SetPreaccIn(EFieldMod_Ref);
-    AD::SetPreaccIn(ke_DE);
+  AD::SetPreaccIn(e);
+  AD::SetPreaccIn(nu);
+  if (maxwellStress) {
+    AD::SetPreaccIn(eFieldModRef);
+    AD::SetPreaccIn(keDE);
   }
-  element->SetPreaccIn_Coords();
+  element->SetPreaccInCoords();
   /*--- Recompute Lame parameters as they depend on the material properties ---*/
-  Compute_Lame_Parameters();
+  ComputeLameParameters();
 
   /*-----------------------------------------------------------*/
 
   element->ClearElement();       /*--- Restarts the element to avoid adding over previous results. --*/
-  element->ComputeGrad_Linear(); /*--- TODO: Check if we can take this out so we don't have to do it twice. ---*/
-  element->ComputeGrad_NonLinear();
+  element->ComputeGradLinear(); /*--- TODO: Check if we can take this out so we don't have to do it twice. ---*/
+  element->ComputeGradNonLinear();
 
   const auto nNode = element->GetnNodes();
   const auto nGauss = element->GetnGaussPoints();
@@ -344,55 +344,55 @@ void CFEANonlinearElasticity::Compute_NodalStress_Term(CElement *element, const 
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
 
-    const su2double Weight = element->GetWeight(iGauss);
-    const su2double Jac_x = element->GetJ_x(iGauss);
+    const su2double weight = element->GetWeight(iGauss);
+    const su2double jacX = element->GetJacCur(iGauss);
 
     /*--- Initialize the deformation gradient for each Gauss Point ---*/
 
     for (iVar = 0; iVar < MAXNDIM; iVar++) {
       for (jVar = 0; jVar < MAXNDIM; jVar++) {
-        F_Mat[iVar][jVar] = 0;
+        fMat[iVar][jVar] = 0;
       }
     }
 
     /*--- Retrieve the values of the gradients of the shape functions for each node ---*/
     /*--- This avoids repeated operations ---*/
 
-    su2double GradNi_Ref_Mat[NNODES_3D][MAXNDIM] = {};
-    su2double GradNi_Curr_Mat[NNODES_3D][MAXNDIM] = {};
+    su2double gradNiRefMat[NNODES_3D][MAXNDIM] = {};
+    su2double gradNiCurrMat[NNODES_3D][MAXNDIM] = {};
     su2double currentCoord[NNODES_3D][MAXNDIM] = {};
 
     for (iNode = 0; iNode < nNode; iNode++) {
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        GradNi_Ref_Mat[iNode][iDim] = element->GetGradNi_X(iNode,iGauss,iDim);
-        GradNi_Curr_Mat[iNode][iDim] = element->GetGradNi_x(iNode,iGauss,iDim);
-        currentCoord[iNode][iDim] = element->GetCurr_Coord(iNode, iDim);
+        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode,iGauss,iDim);
+        gradNiCurrMat[iNode][iDim] = element->GetGradNiCur(iNode,iGauss,iDim);
+        currentCoord[iNode][iDim] = element->GetCurrCoord(iNode, iDim);
       }
 
       /*--- Compute the deformation gradient ---*/
 
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          F_Mat[iVar][jVar] += currentCoord[iNode][iVar]*GradNi_Ref_Mat[iNode][jVar];
+          fMat[iVar][jVar] += currentCoord[iNode][iVar]*gradNiRefMat[iNode][jVar];
         }
       }
     }
 
     if (nDim == 2) {
-      if (plane_stress) {
+      if (planeStress) {
         // Compute the value of the term 33 for the deformation gradient
-        Compute_Plane_Stress_Term(element, config, iGauss);
-        F_Mat[2][2] = f33;
+        ComputePlaneStressTerm(element, config, iGauss);
+        fMat[2][2] = f33;
       }
       else { // plane strain
-        F_Mat[2][2] = 1.0;
+        fMat[2][2] = 1.0;
       }
     }
 
     /*--- Determinant of F --> Jacobian of the transformation ---*/
 
-    ComputeJ_F();
+    ComputeJF();
 
     /*--- Compute the left Cauchy deformation tensor ---*/
 
@@ -400,7 +400,7 @@ void CFEANonlinearElasticity::Compute_NodalStress_Term(CElement *element, const 
 
     /*--- Compute the stress tensor ---*/
 
-    Compute_Stress_Tensor(element, config, iGauss);
+    ComputeStressTensorFEA(element, config, iGauss);
 //    if (maxwell_stress) Add_MaxwellStress(element, config);
 
     for (iNode = 0; iNode < nNode; iNode++) {
@@ -408,142 +408,142 @@ void CFEANonlinearElasticity::Compute_NodalStress_Term(CElement *element, const 
       /*--- Compute the nodal stress term for each gaussian point and for each node, ---*/
       /*--- and add it to the element structure to be retrieved from the solver      ---*/
 
-      su2double KAux_t_a[MAXNDIM] = {};
+      su2double kAuxTA[MAXNDIM] = {};
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          KAux_t_a[iVar] += Weight * Stress_Tensor[iVar][jVar] * GradNi_Curr_Mat[iNode][jVar] * Jac_x;
+          kAuxTA[iVar] += weight * stressTensor[iVar][jVar] * gradNiCurrMat[iNode][jVar] * jacX;
         }
       }
 
-      element->Add_Kt_a(iNode, KAux_t_a);
+      element->AddKtA(iNode, kAuxTA);
 
     }
 
   }
 
   /*--- Register the stress residual as preaccumulation output ---*/
-  element->SetPreaccOut_Kt_a();
+  element->SetPreaccOutKtA();
   AD::EndPreacc();
 
 }
 
-void CFEANonlinearElasticity::Add_MaxwellStress(CElement *element, const CConfig *config) {
+void CFEANonlinearElasticity::AddMaxwellStress(CElement *element, const CConfig *config) {
 
   //  Adds the Maxwell stress to the output of the stress Sxx, Syy, Szz, SVM...
 
-  su2double E0 = 0.0, E1 = 0.0, E2 = 0.0;
-  su2double E0_2 = 0.0, E1_2 = 0.0, E2_2 = 0.0;
-  su2double E_2 = 0.0;
+  su2double e0 = 0.0, e1 = 0.0, e2 = 0.0;
+  su2double e02 = 0.0, e12 = 0.0, e22 = 0.0;
+  su2double e23 = 0.0;
 
-  su2double FmT_Mat[MAXNDIM][MAXNDIM] = {};
-  Compute_FmT_Mat(F_Mat, J_F, FmT_Mat);
+  su2double fmTMat[MAXNDIM][MAXNDIM] = {};
+  ComputeFmTMat(fMat, jF, fmTMat);
 
   for (unsigned short iDim = 0; iDim < nDim; iDim++){
-    EField_Curr_Unit[iDim] = 0.0;
+    eFieldCurrUnit[iDim] = 0.0;
     for (unsigned short jDim = 0; jDim < nDim; jDim++){
-      EField_Curr_Unit[iDim] += FmT_Mat[iDim][jDim] * EField_Ref_Unit[jDim];
+      eFieldCurrUnit[iDim] += fmTMat[iDim][jDim] * eFieldRefUnit[jDim];
     }
   }
 
-  E0 = EFieldMod_Ref*EField_Curr_Unit[0];         E0_2 = pow(E0,2);
-  E1 = EFieldMod_Ref*EField_Curr_Unit[1];         E1_2 = pow(E1,2);
-  if (nDim == 3) {E2 = EFieldMod_Ref*EField_Curr_Unit[2]; E2_2 = pow(E2,2);}
+  e0 = eFieldModRef*eFieldCurrUnit[0];         e02 = pow(e0,2);
+  e1 = eFieldModRef*eFieldCurrUnit[1];         e12 = pow(e1,2);
+  if (nDim == 3) {e2 = eFieldModRef*eFieldCurrUnit[2]; e22 = pow(e2,2);}
 
-  E_2 = E0_2+E1_2+E2_2;
+  e23 = e02+e12+e22;
 
-  Stress_Tensor[0][0] += ke_DE*(E0_2-0.5*E_2);  Stress_Tensor[0][1] += ke_DE*E0*E1;           Stress_Tensor[0][2] += ke_DE*E0*E2;
-  Stress_Tensor[1][0] += ke_DE*E1*E0;           Stress_Tensor[1][1] += ke_DE*(E1_2-0.5*E_2);  Stress_Tensor[1][2] += ke_DE*E1*E2;
-  Stress_Tensor[2][0] += ke_DE*E2*E0;           Stress_Tensor[2][1] += ke_DE*E2*E1;           Stress_Tensor[2][2] += ke_DE*(E2_2-0.5*E_2);
+  stressTensor[0][0] += keDE*(e02-0.5*e23);  stressTensor[0][1] += keDE*e0*e1;           stressTensor[0][2] += keDE*e0*e2;
+  stressTensor[1][0] += keDE*e1*e0;           stressTensor[1][1] += keDE*(e12-0.5*e23);  stressTensor[1][2] += keDE*e1*e2;
+  stressTensor[2][0] += keDE*e2*e0;           stressTensor[2][1] += keDE*e2*e1;           stressTensor[2][2] += keDE*(e22-0.5*e23);
 
 }
 
-void CFEANonlinearElasticity::SetElectric_Properties(const CElement *element, const CConfig *config) {
+void CFEANonlinearElasticity::SetElectricProperties(const CElement *element, const CConfig *config) {
 
   // Set the modulus of the electric field in the current element
   /*--- These variables are set as preaccumulation inputs in Compute_Tangent_Matrix and
   Compute_NodalStress_Term, if you add variables here be sure to register them in those routines too. ---*/
-  EFieldMod_Ref = EField_Ref_Mod[element->Get_iDe()];
-  ke_DE = ke_DE_i[element->Get_iDe()];
+  eFieldModRef = eFieldRefMod[element->GetIDe()];
+  keDE = keDEI[element->GetIDe()];
 
-  switch (config->GetDV_FEA()) {
+  switch (config->GetDVFEA()) {
     case ELECTRIC_FIELD:
-      EFieldMod_Ref   = DV_Val[element->Get_iDV()] * EFieldMod_Ref;
+      eFieldModRef   = dvVal[element->GetIDV()] * eFieldModRef;
       break;
   }
 
 }
 
-void CFEANonlinearElasticity::Compute_Isochoric_F_b() {
+void CFEANonlinearElasticity::ComputeIsochoricFB() {
 
-  const su2double J_F_Iso = pow(J_F,-0.333333333333333);
+  const su2double jFIso = pow(jF,-0.333333333333333);
 
   // Isochoric deformation tensor
-  su2double F_Mat_Iso[MAXNDIM][MAXNDIM];
+  su2double fMatIso[MAXNDIM][MAXNDIM];
   for (unsigned short iVar = 0; iVar < MAXNDIM; iVar++) {
     for (unsigned short jVar = 0; jVar < MAXNDIM; jVar++) {
-      F_Mat_Iso[iVar][jVar] = F_Mat[iVar][jVar] * J_F_Iso;
+      fMatIso[iVar][jVar] = fMat[iVar][jVar] * jFIso;
     }
   }
 
   // Isochoric left Cauchy-Green tensor
   for (unsigned short iVar = 0; iVar < MAXNDIM; iVar++) {
     for (unsigned short jVar = 0; jVar < MAXNDIM; jVar++) {
-      b_Mat_Iso[iVar][jVar] = 0.0;
+      bMatIso[iVar][jVar] = 0.0;
       for (unsigned short kVar = 0; kVar < MAXNDIM; kVar++) {
-        b_Mat_Iso[iVar][jVar] += F_Mat_Iso[iVar][kVar]*F_Mat_Iso[jVar][kVar];
+        bMatIso[iVar][jVar] += fMatIso[iVar][kVar]*fMatIso[jVar][kVar];
       }
     }
   }
 
 }
 
-void CFEANonlinearElasticity::Assign_cijkl_D_Mat() {
+void CFEANonlinearElasticity::AssignCijklDMat() {
 
   if (nDim == 2) {
-    D_Mat[0][0] = cijkl[0][0][0][0];
-    D_Mat[1][1] = cijkl[1][1][1][1];
+    dMat[0][0] = cijkl[0][0][0][0];
+    dMat[1][1] = cijkl[1][1][1][1];
 
-    D_Mat[0][1] = cijkl[0][0][1][1];
-    D_Mat[1][0] = cijkl[1][1][0][0];
+    dMat[0][1] = cijkl[0][0][1][1];
+    dMat[1][0] = cijkl[1][1][0][0];
 
-    D_Mat[0][2] = cijkl[0][0][0][1];
-    D_Mat[2][0] = cijkl[1][0][0][0];
+    dMat[0][2] = cijkl[0][0][0][1];
+    dMat[2][0] = cijkl[1][0][0][0];
 
-    D_Mat[1][2] = cijkl[1][1][0][1];
-    D_Mat[2][1] = cijkl[1][0][1][1];
+    dMat[1][2] = cijkl[1][1][0][1];
+    dMat[2][1] = cijkl[1][0][1][1];
 
-    D_Mat[2][2] = cijkl[0][1][0][1];
+    dMat[2][2] = cijkl[0][1][0][1];
   } else {
-    D_Mat[0][0] = cijkl[0][0][0][0];
-    D_Mat[1][1] = cijkl[1][1][1][1];
-    D_Mat[2][2] = cijkl[2][2][2][2];
-    D_Mat[3][3] = cijkl[0][1][0][1];
-    D_Mat[4][4] = cijkl[0][2][0][2];
-    D_Mat[5][5] = cijkl[1][2][1][2];
+    dMat[0][0] = cijkl[0][0][0][0];
+    dMat[1][1] = cijkl[1][1][1][1];
+    dMat[2][2] = cijkl[2][2][2][2];
+    dMat[3][3] = cijkl[0][1][0][1];
+    dMat[4][4] = cijkl[0][2][0][2];
+    dMat[5][5] = cijkl[1][2][1][2];
 
-    D_Mat[0][1] = cijkl[0][0][1][1];
-    D_Mat[0][2] = cijkl[0][0][2][2];
-    D_Mat[0][3] = cijkl[0][0][0][1];
-    D_Mat[0][4] = cijkl[0][0][0][2];
-    D_Mat[0][5] = cijkl[0][0][1][2];
+    dMat[0][1] = cijkl[0][0][1][1];
+    dMat[0][2] = cijkl[0][0][2][2];
+    dMat[0][3] = cijkl[0][0][0][1];
+    dMat[0][4] = cijkl[0][0][0][2];
+    dMat[0][5] = cijkl[0][0][1][2];
 
-    D_Mat[1][2] = cijkl[1][1][2][2];
-    D_Mat[1][3] = cijkl[1][1][0][1];
-    D_Mat[1][4] = cijkl[1][1][0][2];
-    D_Mat[1][5] = cijkl[1][1][1][2];
+    dMat[1][2] = cijkl[1][1][2][2];
+    dMat[1][3] = cijkl[1][1][0][1];
+    dMat[1][4] = cijkl[1][1][0][2];
+    dMat[1][5] = cijkl[1][1][1][2];
 
-    D_Mat[2][3] = cijkl[2][2][0][1];
-    D_Mat[2][4] = cijkl[2][2][0][2];
-    D_Mat[2][5] = cijkl[2][2][1][2];
+    dMat[2][3] = cijkl[2][2][0][1];
+    dMat[2][4] = cijkl[2][2][0][2];
+    dMat[2][5] = cijkl[2][2][1][2];
 
-    D_Mat[3][4] = cijkl[0][1][0][2];
-    D_Mat[3][5] = cijkl[0][1][1][2];
+    dMat[3][4] = cijkl[0][1][0][2];
+    dMat[3][5] = cijkl[0][1][1][2];
 
-    D_Mat[4][5] = cijkl[0][2][1][2];
+    dMat[4][5] = cijkl[0][2][1][2];
 
     for (unsigned short jVar = 0; jVar < 6; jVar++){
       for (unsigned short iVar = 0; iVar < jVar; iVar++){
-        D_Mat[jVar][iVar] = D_Mat[iVar][jVar];
+        dMat[jVar][iVar] = dMat[iVar][jVar];
       }
     }
 
@@ -551,7 +551,7 @@ void CFEANonlinearElasticity::Assign_cijkl_D_Mat() {
 
 }
 
-su2double CFEANonlinearElasticity::Compute_Averaged_NodalStress(CElement *element, const CConfig *config) {
+su2double CFEANonlinearElasticity::ComputeAveragedNodalStress(CElement *element, const CConfig *config) {
 
   unsigned short iVar, jVar;
   unsigned short iGauss;
@@ -560,8 +560,8 @@ su2double CFEANonlinearElasticity::Compute_Averaged_NodalStress(CElement *elemen
   su2double avgStress[DIM_STRAIN_3D] = {};
 
   /*--- TODO: Initialize values for the material model considered ---*/
-  SetElement_Properties(element, config);
-  if (maxwell_stress) SetElectric_Properties(element, config);
+  SetElementProperties(element, config);
+  if (maxwellStress) SetElectricProperties(element, config);
   /*-----------------------------------------------------------*/
 
   /*--- Register pre-accumulation inputs ---*/
@@ -569,20 +569,20 @@ su2double CFEANonlinearElasticity::Compute_Averaged_NodalStress(CElement *elemen
    * flexibility in selecting what is captured by AD, capturing the entire stress
    * tensor would use more memory than that used by the stress residuals. ---*/
   AD::StartPreacc();
-  AD::SetPreaccIn(E);
-  AD::SetPreaccIn(Nu);
-  if (maxwell_stress) {
-    AD::SetPreaccIn(EFieldMod_Ref);
-    AD::SetPreaccIn(ke_DE);
+  AD::SetPreaccIn(e);
+  AD::SetPreaccIn(nu);
+  if (maxwellStress) {
+    AD::SetPreaccIn(eFieldModRef);
+    AD::SetPreaccIn(keDE);
   }
-  element->SetPreaccIn_Coords();
+  element->SetPreaccInCoords();
   /*--- Recompute Lame parameters as they depend on the material properties ---*/
-  Compute_Lame_Parameters();
+  ComputeLameParameters();
 
   element->ClearStress();
   element->ClearElement(); /*--- Restarts the element to avoid adding over previous results. ---*/
-  element->ComputeGrad_Linear();
-  element->ComputeGrad_NonLinear();
+  element->ComputeGradLinear();
+  element->ComputeGradNonLinear();
 
   const auto nNode = element->GetnNodes();
   const auto nGauss = element->GetnGaussPoints();
@@ -591,55 +591,55 @@ su2double CFEANonlinearElasticity::Compute_Averaged_NodalStress(CElement *elemen
 
   for (iGauss = 0; iGauss < nGauss; iGauss++) {
 
-    const su2double Weight = element->GetWeight(iGauss);
-    const su2double Jac_x = element->GetJ_x(iGauss);
+    const su2double weight = element->GetWeight(iGauss);
+    const su2double jacX = element->GetJacCur(iGauss);
 
     /*--- Initialize the deformation gradient for each Gauss Point ---*/
 
     for (iVar = 0; iVar < MAXNDIM; iVar++) {
       for (jVar = 0; jVar < MAXNDIM; jVar++) {
-        F_Mat[iVar][jVar] = 0;
+        fMat[iVar][jVar] = 0;
       }
     }
 
     /*--- Retrieve the values of the gradients of the shape functions for each node ---*/
     /*--- This avoids repeated operations ---*/
 
-    su2double GradNi_Ref_Mat[NNODES_3D][MAXNDIM] = {};
-    su2double GradNi_Curr_Mat[NNODES_3D][MAXNDIM] = {};
+    su2double gradNiRefMat[NNODES_3D][MAXNDIM] = {};
+    su2double gradNiCurrMat[NNODES_3D][MAXNDIM] = {};
     su2double currentCoord[NNODES_3D][MAXNDIM] = {};
 
     for (iNode = 0; iNode < nNode; iNode++) {
 
       for (iDim = 0; iDim < nDim; iDim++) {
-        currentCoord[iNode][iDim] = element->GetCurr_Coord(iNode,iDim);
-        GradNi_Ref_Mat[iNode][iDim] = element->GetGradNi_X(iNode,iGauss,iDim);
-        GradNi_Curr_Mat[iNode][iDim] = element->GetGradNi_x(iNode,iGauss,iDim);
+        currentCoord[iNode][iDim] = element->GetCurrCoord(iNode,iDim);
+        gradNiRefMat[iNode][iDim] = element->GetGradNiRef(iNode,iGauss,iDim);
+        gradNiCurrMat[iNode][iDim] = element->GetGradNiCur(iNode,iGauss,iDim);
       }
 
       /*--- Compute the deformation gradient ---*/
 
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          F_Mat[iVar][jVar] += currentCoord[iNode][iVar]*GradNi_Ref_Mat[iNode][jVar];
+          fMat[iVar][jVar] += currentCoord[iNode][iVar]*gradNiRefMat[iNode][jVar];
         }
       }
     }
 
     if (nDim == 2) {
-      if (plane_stress) {
+      if (planeStress) {
         // Compute the value of the term 33 for the deformation gradient
-        Compute_Plane_Stress_Term(element, config, iGauss);
-        F_Mat[2][2] = f33;
+        ComputePlaneStressTerm(element, config, iGauss);
+        fMat[2][2] = f33;
       } else {
         // Plane strain
-        F_Mat[2][2] = 1.0;
+        fMat[2][2] = 1.0;
       }
     }
 
     /*--- Determinant of F --> Jacobian of the transformation ---*/
 
-    ComputeJ_F();
+    ComputeJF();
 
     /*--- Compute the left Cauchy deformation tensor ---*/
 
@@ -647,16 +647,16 @@ su2double CFEANonlinearElasticity::Compute_Averaged_NodalStress(CElement *elemen
 
     /*--- Compute the stress tensor ---*/
 
-    Compute_Stress_Tensor(element, config, iGauss);
-    if (maxwell_stress) Add_MaxwellStress(element, config);
+    ComputeStressTensorFEA(element, config, iGauss);
+    if (maxwellStress) AddMaxwellStress(element, config);
 
-    avgStress[0] += Stress_Tensor[0][0] / nGauss;
-    avgStress[1] += Stress_Tensor[1][1] / nGauss;
-    avgStress[2] += Stress_Tensor[0][1] / nGauss;
-    avgStress[3] += Stress_Tensor[2][2] / nGauss;
+    avgStress[0] += stressTensor[0][0] / nGauss;
+    avgStress[1] += stressTensor[1][1] / nGauss;
+    avgStress[2] += stressTensor[0][1] / nGauss;
+    avgStress[3] += stressTensor[2][2] / nGauss;
     if (nDim == 3) {
-      avgStress[4] += Stress_Tensor[0][2] / nGauss;
-      avgStress[5] += Stress_Tensor[1][2] / nGauss;
+      avgStress[4] += stressTensor[0][2] / nGauss;
+      avgStress[5] += stressTensor[1][2] / nGauss;
     }
 
     for (iNode = 0; iNode < nNode; iNode++) {
@@ -664,26 +664,26 @@ su2double CFEANonlinearElasticity::Compute_Averaged_NodalStress(CElement *elemen
       /*--- Compute the nodal stress term for each gaussian point and for each node, ---*/
       /*--- and add it to the element structure to be retrieved from the solver      ---*/
 
-      su2double KAux_t_a[MAXNDIM] = {};
+      su2double kAuxTA[MAXNDIM] = {};
       for (iVar = 0; iVar < nDim; iVar++) {
         for (jVar = 0; jVar < nDim; jVar++) {
-          KAux_t_a[iVar] += Weight * Stress_Tensor[iVar][jVar] * GradNi_Curr_Mat[iNode][jVar] * Jac_x;
+          kAuxTA[iVar] += weight * stressTensor[iVar][jVar] * gradNiCurrMat[iNode][jVar] * jacX;
         }
       }
 
-      element->Add_Kt_a(iNode, KAux_t_a);
+      element->AddKtA(iNode, kAuxTA);
 
       /*--- Compute the average nodal stresses for each node ---*/
 
-      su2double Ni_Extrap = element->GetNi_Extrap(iNode, iGauss);
+      su2double niExtrap = element->GetNiExtrap(iNode, iGauss);
 
-      element->Add_NodalStress(iNode, 0, Stress_Tensor[0][0] * Ni_Extrap);
-      element->Add_NodalStress(iNode, 1, Stress_Tensor[1][1] * Ni_Extrap);
-      element->Add_NodalStress(iNode, 2, Stress_Tensor[0][1] * Ni_Extrap);
-      element->Add_NodalStress(iNode, 3, Stress_Tensor[2][2] * Ni_Extrap);
+      element->AddNodalStress(iNode, 0, stressTensor[0][0] * niExtrap);
+      element->AddNodalStress(iNode, 1, stressTensor[1][1] * niExtrap);
+      element->AddNodalStress(iNode, 2, stressTensor[0][1] * niExtrap);
+      element->AddNodalStress(iNode, 3, stressTensor[2][2] * niExtrap);
       if (nDim == 3) {
-        element->Add_NodalStress(iNode, 4, Stress_Tensor[0][2] * Ni_Extrap);
-        element->Add_NodalStress(iNode, 5, Stress_Tensor[1][2] * Ni_Extrap);
+        element->AddNodalStress(iNode, 4, stressTensor[0][2] * niExtrap);
+        element->AddNodalStress(iNode, 5, stressTensor[1][2] * niExtrap);
       }
 
     }

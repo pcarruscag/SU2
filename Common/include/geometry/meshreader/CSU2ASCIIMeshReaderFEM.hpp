@@ -59,7 +59,7 @@ class CSU2ASCIIMeshReaderFEM final : public CSU2ASCIIMeshReaderBase {
   /*!
    * \brief Constructor of the CSU2ASCIIMeshReaderFEM class.
    */
-  CSU2ASCIIMeshReaderFEM(CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CSU2ASCIIMeshReaderFEM(CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CSU2ASCIIMeshReaderFEM class.

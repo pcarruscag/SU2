@@ -39,40 +39,40 @@
 #include "../../include/output/CHeatOutput.hpp"
 #include "../../include/output/CAdjHeatOutput.hpp"
 
-COutput* COutputFactory::CreateOutput(MAIN_SOLVER kindSolver, CConfig* config, int nDim){
+COutput* COutputFactory::CreateOutput(MainSolver kindSolver, CConfig* config, int nDim){
 
   COutput* output = nullptr;
 
   switch(kindSolver){
-    case MAIN_SOLVER::EULER: case MAIN_SOLVER::NAVIER_STOKES: case MAIN_SOLVER::RANS:
+    case MainSolver::EULER: case MainSolver::NAVIER_STOKES: case MainSolver::RANS:
       output = new CFlowCompOutput(config, nDim);
       break;
-    case MAIN_SOLVER::INC_EULER: case MAIN_SOLVER::INC_NAVIER_STOKES: case MAIN_SOLVER::INC_RANS:
+    case MainSolver::INC_EULER: case MainSolver::INC_NAVIER_STOKES: case MainSolver::INC_RANS:
       output = new CFlowIncOutput(config, nDim);
       break;
-    case MAIN_SOLVER::NEMO_EULER: case MAIN_SOLVER::NEMO_NAVIER_STOKES:
+    case MainSolver::NEMO_EULER: case MainSolver::NEMO_NAVIER_STOKES:
       output = new CNEMOCompOutput(config, nDim);
       break;
-    case MAIN_SOLVER::HEAT_EQUATION:
+    case MainSolver::HEAT_EQUATION:
       output = new CHeatOutput(config, nDim);
       break;
-    case MAIN_SOLVER::FEM_ELASTICITY:
+    case MainSolver::FEM_ELASTICITY:
       output = new CElasticityOutput(config, nDim);
       break;
-    case MAIN_SOLVER::DISC_ADJ_EULER: case MAIN_SOLVER::DISC_ADJ_NAVIER_STOKES: case MAIN_SOLVER::DISC_ADJ_RANS:
-    case MAIN_SOLVER::ADJ_EULER: case MAIN_SOLVER::ADJ_NAVIER_STOKES: case MAIN_SOLVER::ADJ_RANS:
+    case MainSolver::DISC_ADJ_EULER: case MainSolver::DISC_ADJ_NAVIER_STOKES: case MainSolver::DISC_ADJ_RANS:
+    case MainSolver::ADJ_EULER: case MainSolver::ADJ_NAVIER_STOKES: case MainSolver::ADJ_RANS:
       output = new CAdjFlowCompOutput(config, nDim);
       break;
-    case MAIN_SOLVER::DISC_ADJ_INC_EULER: case MAIN_SOLVER::DISC_ADJ_INC_NAVIER_STOKES: case MAIN_SOLVER::DISC_ADJ_INC_RANS:
+    case MainSolver::DISC_ADJ_INC_EULER: case MainSolver::DISC_ADJ_INC_NAVIER_STOKES: case MainSolver::DISC_ADJ_INC_RANS:
       output = new CAdjFlowIncOutput(config, nDim);
       break;
-    case MAIN_SOLVER::DISC_ADJ_FEM:
+    case MainSolver::DISC_ADJ_FEM:
       output = new CAdjElasticityOutput(config, nDim);
       break;
-    case MAIN_SOLVER::DISC_ADJ_HEAT:
+    case MainSolver::DISC_ADJ_HEAT:
       output = new CAdjHeatOutput(config, nDim);
       break;
-    case MAIN_SOLVER::FEM_EULER: case MAIN_SOLVER::FEM_LES: case MAIN_SOLVER::FEM_RANS: case MAIN_SOLVER::FEM_NAVIER_STOKES:
+    case MainSolver::FEM_EULER: case MainSolver::FEM_LES: case MainSolver::FEM_RANS: case MainSolver::FEM_NAVIER_STOKES:
       output = new CFlowCompFEMOutput(config, nDim);
       break;
     default:
@@ -83,9 +83,9 @@ COutput* COutputFactory::CreateOutput(MAIN_SOLVER kindSolver, CConfig* config, i
   return output;
 }
 
-COutput* COutputFactory::CreateMultizoneOutput(CConfig *driverConfig, CConfig** config_container, int nDim){
+COutput* COutputFactory::CreateMultizoneOutput(CConfig *driverConfig, CConfig** configContainer, int nDim){
 
-  COutput* output = new CMultizoneOutput(driverConfig, config_container, nDim);
+  COutput* output = new CMultizoneOutput(driverConfig, configContainer, nDim);
 
   return output;
 }

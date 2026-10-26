@@ -30,10 +30,10 @@
 #include "../../../include/geometry/meshreader/CCGNSMeshReaderFEM.hpp"
 #include "../../../include/geometry/meshreader/CCGNSElementType.hpp"
 
-CCGNSMeshReaderFEM::CCGNSMeshReaderFEM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone)
-    : CCGNSMeshReaderBase(val_config, val_iZone, val_nZone) {
+CCGNSMeshReaderFEM::CCGNSMeshReaderFEM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CCGNSMeshReaderBase(valConfig, iZone, nZone) {
 #ifdef HAVE_CGNS
-  OpenCGNSFile(config->GetMesh_FileName());
+  OpenCGNSFile(config->GetMeshFileName());
 
   /*--- Read the basic information about the database and zone(s). ---*/
   ReadCGNSDatabaseMetadata();
@@ -59,7 +59,7 @@ CCGNSMeshReaderFEM::CCGNSMeshReaderFEM(const CConfig* val_config, unsigned short
   if (cg_close(cgnsFileID)) cg_error_exit();
 
   /*--- Duplicate some markers if requested. ---*/
-  CopyMarkers(val_config->GetMarkerCreateCopy());
+  CopyMarkers(valConfig->GetMarkerCreateCopy());
 
 #else
   SU2_MPI::Error(string(" SU2 built without CGNS support. \n") + string(" To use CGNS, build SU2 accordingly."),
@@ -70,18 +70,18 @@ CCGNSMeshReaderFEM::CCGNSMeshReaderFEM(const CConfig* val_config, unsigned short
 CCGNSMeshReaderFEM::~CCGNSMeshReaderFEM() = default;
 
 #ifdef HAVE_CGNS
-void CCGNSMeshReaderFEM::ReadCGNSConnectivityRangeSection(const int val_section, const unsigned long val_firstIndex,
-                                                          const unsigned long val_lastIndex, unsigned long& elemCount,
+void CCGNSMeshReaderFEM::ReadCGNSConnectivityRangeSection(const int section, const unsigned long firstIndex,
+                                                          const unsigned long lastIndex, unsigned long& elemCount,
                                                           unsigned long& localElemCount,
                                                           vector<unsigned long>& localConn) {
   /*--- Read the connectivity details for this section. ---*/
-  int nbndry, parent_flag;
+  int nbndry, parentFlag;
   cgsize_t startE, endE;
   ElementType_t elemType;
   char sectionName[CGNS_STRING_SIZE];
 
-  if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
-                      &parent_flag))
+  if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
+                      &parentFlag))
     cg_error_exit();
 
   /*--- Determine the number of elements in this section and update
@@ -91,8 +91,8 @@ void CCGNSMeshReaderFEM::ReadCGNSConnectivityRangeSection(const int val_section,
   elemCount += nElemSection;
 
   /*--- Check for overlap with the element range this rank is responsible for. ---*/
-  const unsigned long indBegOverlap = max(elemCountOld, val_firstIndex);
-  const unsigned long indEndOverlap = min(elemCount, val_lastIndex);
+  const unsigned long indBegOverlap = max(elemCountOld, firstIndex);
+  const unsigned long indEndOverlap = min(elemCount, lastIndex);
 
   if (indEndOverlap > indBegOverlap) {
     /*--- This rank must read element data from this connectivity section.
@@ -100,7 +100,7 @@ void CCGNSMeshReaderFEM::ReadCGNSConnectivityRangeSection(const int val_section,
           the number of elements to be read by this rank. ---*/
     const unsigned long offsetRank = indBegOverlap - elemCountOld;
     const unsigned long nElemRank = indEndOverlap - indBegOverlap;
-    nElems[val_section] = nElemRank;
+    nElems[section] = nElemRank;
 
     /*--- Determine the index range to be read for this rank. ---*/
     const cgsize_t iBeg = startE + offsetRank;
@@ -109,26 +109,26 @@ void CCGNSMeshReaderFEM::ReadCGNSConnectivityRangeSection(const int val_section,
     /*--- Determine the size of the vector needed to read
           the connectivity data from the CGNS file. ---*/
     cgsize_t sizeNeeded;
-    if (cg_ElementPartialSize(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, iBeg, iEnd, &sizeNeeded) != CG_OK)
+    if (cg_ElementPartialSize(cgnsFileID, cgnsBase, cgnsZone, section + 1, iBeg, iEnd, &sizeNeeded) != CG_OK)
       cg_error_exit();
 
     /*--- Allocate the memory for the connectivity and read the data. ---*/
     vector<cgsize_t> connCGNSVec(sizeNeeded);
     if (elemType == MIXED) {
       vector<cgsize_t> connCGNSOffsetVec(iEnd - iBeg + 2);
-      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, iBeg, iEnd, connCGNSVec.data(),
+      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, iBeg, iEnd, connCGNSVec.data(),
                                         connCGNSOffsetVec.data(), NULL) != CG_OK)
         cg_error_exit();
 
     } else {
-      if (cg_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, iBeg, iEnd, connCGNSVec.data(),
-                                   NULL) != CG_OK)
+      if (cg_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, iBeg, iEnd, connCGNSVec.data(), NULL) !=
+          CG_OK)
         cg_error_exit();
     }
 
     /*--- Define the variables needed for the conversion of the CGNS
           format to the SU2 internal format. ---*/
-    CCGNSElementType CGNSElem;
+    CCGNSElementType cgnsElem;
     std::vector<unsigned long> connSU2;
     ElementType_t typeElem = elemType;
     const cgsize_t* connCGNS = connCGNSVec.data();
@@ -143,8 +143,8 @@ void CCGNSMeshReaderFEM::ReadCGNSConnectivityRangeSection(const int val_section,
       }
 
       /*--- Convert the CGNS connectivity to SU2 connectivity. ---*/
-      const unsigned long globalID = val_firstIndex + localElemCount;
-      CGNSElem.CGNSToSU2(typeElem, globalID, connCGNS, connSU2);
+      const unsigned long globalID = firstIndex + localElemCount;
+      cgnsElem.CGNSToSU2(typeElem, globalID, connCGNS, connSU2);
 
       /*--- Update the pointer for the connectivity for the next
             element and store the SU2 connectivity in localConn. ---*/
@@ -209,9 +209,9 @@ void CCGNSMeshReaderFEM::ReadCGNSSurfaceElementConnectivity(void) {
   for (int s = 0; s < nSections; ++s) {
     if (!isInterior[s]) {
       /*--- Create the marker name. ---*/
-      string Marker_Tag = string(sectionNames[s].data());
-      Marker_Tag.erase(remove(Marker_Tag.begin(), Marker_Tag.end(), ' '), Marker_Tag.end());
-      markerNames[markerCount] = Marker_Tag;
+      string markerTag = string(sectionNames[s].data());
+      markerTag.erase(remove(markerTag.begin(), markerTag.end(), ' '), markerTag.end());
+      markerNames[markerCount] = markerTag;
 
       /*--- Call the function ReadCGNSSurfaceSection to carry out
             the actual reading and storing of the required faces. ---*/
@@ -224,20 +224,20 @@ void CCGNSMeshReaderFEM::ReadCGNSSurfaceElementConnectivity(void) {
   }
 }
 
-void CCGNSMeshReaderFEM::ReadCGNSSurfaceSection(const int val_section, const vector<CFaceOfElement>& localFaces,
+void CCGNSMeshReaderFEM::ReadCGNSSurfaceSection(const int section, const vector<CFaceOfElement>& localFaces,
                                                 unsigned long& nSurfElem, vector<unsigned long>& surfConn) {
   /*--- Initialize nSurfElem to zero. ---*/
   nSurfElem = 0;
 
   /*--- Read the connectivity details for this section and determine the number
         of elements present in this section. ---*/
-  int nbndry, parent_flag;
+  int nbndry, parentFlag;
   cgsize_t startE, endE;
   ElementType_t elemType;
   char sectionName[CGNS_STRING_SIZE];
 
-  if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
-                      &parent_flag))
+  if (cg_section_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, sectionName, &elemType, &startE, &endE, &nbndry,
+                      &parentFlag))
     cg_error_exit();
 
   const unsigned long nElemSection = (endE - startE + 1);
@@ -259,26 +259,26 @@ void CCGNSMeshReaderFEM::ReadCGNSSurfaceSection(const int val_section, const vec
     /*--- Determine the size of the vector needed to read
           the connectivity data from the CGNS file. ---*/
     cgsize_t sizeNeeded;
-    if (cg_ElementPartialSize(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, iBeg, iEnd, &sizeNeeded) != CG_OK)
+    if (cg_ElementPartialSize(cgnsFileID, cgnsBase, cgnsZone, section + 1, iBeg, iEnd, &sizeNeeded) != CG_OK)
       cg_error_exit();
 
     /*--- Allocate the memory for the connectivity and read the data. ---*/
     vector<cgsize_t> connCGNSVec(sizeNeeded);
     if (elemType == MIXED) {
       vector<cgsize_t> connCGNSOffsetVec(iEnd - iBeg + 2);
-      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, iBeg, iEnd, connCGNSVec.data(),
+      if (cg_poly_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, iBeg, iEnd, connCGNSVec.data(),
                                         connCGNSOffsetVec.data(), NULL) != CG_OK)
         cg_error_exit();
 
     } else {
-      if (cg_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, val_section + 1, iBeg, iEnd, connCGNSVec.data(),
-                                   NULL) != CG_OK)
+      if (cg_elements_partial_read(cgnsFileID, cgnsBase, cgnsZone, section + 1, iBeg, iEnd, connCGNSVec.data(), NULL) !=
+          CG_OK)
         cg_error_exit();
     }
 
     /*--- Define the variables needed for the conversion of the CGNS
           format to the SU2 internal format. ---*/
-    CCGNSElementType CGNSElem;
+    CCGNSElementType cgnsElem;
     std::vector<unsigned long> connSU2;
     ElementType_t typeElem = elemType;
     const cgsize_t* connCGNS = connCGNSVec.data();
@@ -295,12 +295,12 @@ void CCGNSMeshReaderFEM::ReadCGNSSurfaceSection(const int val_section, const vec
       /*--- Convert the CGNS connectivity to SU2 connectivity and update
             the pointer for the next surface element. ---*/
       const unsigned long globalID = i - 1;
-      CGNSElem.CGNSToSU2(typeElem, globalID, connCGNS, connSU2);
+      cgnsElem.CGNSToSU2(typeElem, globalID, connCGNS, connSU2);
       connCGNS += connSU2[3];
 
       /*--- Easier storage of the VTK type, polynomial degree
             and number of DOFs of the surface element. ---*/
-      const unsigned short VTK_Type = static_cast<unsigned short>(connSU2[0]);
+      const unsigned short vtkType = static_cast<unsigned short>(connSU2[0]);
       const unsigned short nPolyGrid = static_cast<unsigned short>(connSU2[1]);
       const unsigned short nDOFsGrid = static_cast<unsigned short>(connSU2[3]);
 
@@ -312,7 +312,7 @@ void CCGNSMeshReaderFEM::ReadCGNSSurfaceSection(const int val_section, const vec
       thisFace.cornerPoints[0] = 0;
       thisFace.cornerPoints[1] = nPolyGrid;
 
-      switch (VTK_Type) {
+      switch (vtkType) {
         case LINE:
           thisFace.nCornerPoints = 2;
           break;
@@ -349,7 +349,7 @@ void CCGNSMeshReaderFEM::ReadCGNSSurfaceSection(const int val_section, const vec
           ++nSurfElem;
 
           /*--- Store the meta data in the first 5 locations of connSU2. ---*/
-          connSU2[0] = VTK_Type;
+          connSU2[0] = vtkType;
           connSU2[1] = nPolyGrid;
           connSU2[2] = nDOFsGrid;
           connSU2[3] = globalID;      // Global surface elem ID.
@@ -423,7 +423,7 @@ void CCGNSMeshReaderFEM::CommPointCoordinates(void) {
 
   int nRankRecv;
   vector<int> sizeRecv(size, 1);
-  SU2_MPI::Reduce_scatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::ReduceScatter(sendToRank.data(), &nRankRecv, sizeRecv.data(), MPI_INT, MPI_SUM, SU2_MPI::GetComm());
 
   /*--- Send out the messages with the global point numbers. Use nonblocking
         sends to avoid deadlock. ---*/
@@ -457,7 +457,7 @@ void CCGNSMeshReaderFEM::CommPointCoordinates(void) {
     int source = status.MPI_SOURCE;
 
     int sizeMess;
-    SU2_MPI::Get_count(&status, MPI_UNSIGNED_LONG, &sizeMess);
+    SU2_MPI::GetCount(&status, MPI_UNSIGNED_LONG, &sizeMess);
 
     /*--- Allocate the memory for a buffer to receive this message and also
           for the buffer to return to coordinates. ---*/

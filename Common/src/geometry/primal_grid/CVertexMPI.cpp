@@ -27,15 +27,15 @@
 
 #include "../../../include/geometry/primal_grid/CVertexMPI.hpp"
 
-constexpr unsigned short CVertexMPIConnectivity::nNodesFace[1];
-constexpr unsigned short CVertexMPIConnectivity::Faces[1][1];
-constexpr unsigned short CVertexMPIConnectivity::nNeighbor_Nodes[1];
-constexpr unsigned short CVertexMPIConnectivity::Neighbor_Nodes[1][1];
+constexpr unsigned short CVertexMPIConnectivity::N_NODES_FACE[1];
+constexpr unsigned short CVertexMPIConnectivity::FACES[1][1];
+constexpr unsigned short CVertexMPIConnectivity::N_NEIGHBOR_NODES[1];
+constexpr unsigned short CVertexMPIConnectivity::NEIGHBOR_NODES[1][1];
 
-CVertexMPI::CVertexMPI(unsigned long val_point) : CPrimalGridWithConnectivity<CVertexMPIConnectivity>(false) {
+CVertexMPI::CVertexMPI(unsigned long point) : CPrimalGridWithConnectivity<CVertexMPIConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point;
+  nodes[0] = point;
 
   /*--- By default, no rotation in the solution ---*/
-  Rotation_Type = 0;
+  rotationType = 0;
 }

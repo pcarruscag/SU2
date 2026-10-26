@@ -50,11 +50,11 @@ namespace {
  * decide if the linear system is already solved.
  */
 template <class T>
-constexpr T linSolEpsilon() {
+constexpr T LinSolEpsilon() {
   return numeric_limits<passivedouble>::epsilon();
 }
 template <>
-constexpr float linSolEpsilon<float>() {
+constexpr float LinSolEpsilon<float>() {
   return 1e-14;
 }
 
@@ -134,14 +134,14 @@ void LinearCombination(bool parallel, Ts&&... args) {
 }  // namespace
 
 template <class ScalarType>
-CSysSolve<ScalarType>::CSysSolve(LINEAR_SOLVER_MODE linear_solver_mode)
-    : eps(linSolEpsilon<ScalarType>()),
-      lin_sol_mode(linear_solver_mode),
-      cg_ready(false),
-      bcg_ready(false),
-      smooth_ready(false),
-      LinSysSol_ptr(nullptr),
-      LinSysRes_ptr(nullptr) {}
+CSysSolve<ScalarType>::CSysSolve(LinearSolverMode linear_solver_mode)
+    : eps(LinSolEpsilon<ScalarType>()),
+      linSolMode(linear_solver_mode),
+      cgReady(false),
+      bcgReady(false),
+      smoothReady(false),
+      linSysSolPtr(nullptr),
+      linSysResPtr(nullptr) {}
 
 template <class ScalarType>
 void CSysSolve<ScalarType>::ApplyGivens(ScalarType s, ScalarType c, ScalarType& h1, ScalarType& h2) const {
@@ -192,14 +192,14 @@ void CSysSolve<ScalarType>::SolveReduced(int n, const su2matrix<ScalarType>& Hsb
 
 template <class ScalarType>
 bool CSysSolve<ScalarType>::ModGramSchmidt(bool shared_hsbg, int i, su2matrix<ScalarType>& Hsbg,
-                                           vector<CSysVector<ScalarType>>& w) const {
+                                           vector<CSysVector<ScalarType>>& valW) const {
   SU2_ZONE_SCOPED
   const auto thread = omp_get_thread_num();
 
   /*--- If Hsbg is shared by multiple threads calling this function, only one
    * thread can write into it. If Hsbg is private, all threads need to write. ---*/
 
-  auto SetHsbg = [&](int row, int col, const ScalarType& value) {
+  auto setHsbg = [&](int row, int col, const ScalarType& value) {
     if (!shared_hsbg || thread == 0) {
       Hsbg(row, col) = value;
     }
@@ -210,32 +210,32 @@ bool CSysSolve<ScalarType>::ModGramSchmidt(bool shared_hsbg, int i, su2matrix<Sc
 
   /*--- ModGramSchmidt is always called in parallel, so LinearCombination never
    * needs to start its own parallel region here. ---*/
-  const auto h_i = CSysVector<ScalarType>::multiDot(w, i + 1, 1, w, i + 1);
+  const auto hI = CSysVector<ScalarType>::MultiDot(valW, i + 1, 1, valW, i + 1);
   LinearCombination(
-      false, i + 1, w, [&h_i](int k) { return -h_i(0, k); }, w[i + 1], true);
+      false, i + 1, valW, [&hI](int k) { return -hI(0, k); }, valW[i + 1], true);
   if (i < 5) {
-    for (int k = 0; k < i + 1; k++) SetHsbg(k, i, h_i(0, k));
+    for (int k = 0; k < i + 1; k++) setHsbg(k, i, hI(0, k));
   } else {
-    const auto& dh_i = CSysVector<ScalarType>::multiDot(w, i + 1, 1, w, i + 1);
+    const auto& dhI = CSysVector<ScalarType>::MultiDot(valW, i + 1, 1, valW, i + 1);
     LinearCombination(
-        false, i + 1, w, [&dh_i](int k) { return -dh_i(0, k); }, w[i + 1], true);
-    for (int k = 0; k < i + 1; k++) SetHsbg(k, i, h_i(0, k) + dh_i(0, k));
+        false, i + 1, valW, [&dhI](int k) { return -dhI(0, k); }, valW[i + 1], true);
+    for (int k = 0; k < i + 1; k++) setHsbg(k, i, hI(0, k) + dhI(0, k));
   }
 
-  /*--- The norm of w[i+1] is 0 or NaN: the input vector from mat_vec is
+  /*--- The norm of valW[i+1] is 0 or NaN: the input vector from mat_vec is
    * zero or contains NaN. Cannot proceed with orthogonalization. ---*/
 
-  ScalarType nrm = w[i + 1].norm();
+  ScalarType nrm = valW[i + 1].norm();
 
   if (nrm <= 0.0 || nrm != nrm) {
     /*--- nrm is the result of a dot product, communications are implicitly handled. ---*/
-    SetHsbg(i + 1, i, ScalarType(0));
+    setHsbg(i + 1, i, ScalarType(0));
     return false;
   }
 
   /*--- Normalize the resulting vector. ---*/
-  SetHsbg(i + 1, i, nrm);
-  w[i + 1] /= nrm;
+  setHsbg(i + 1, i, nrm);
+  valW[i + 1] /= nrm;
 
   return true;
 }
@@ -267,15 +267,15 @@ void CSysSolve<ScalarType>::WriteWarning(ScalarType res_calc, ScalarType res_tru
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::CG_LinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                  const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                  const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                  unsigned long m, ScalarType& residual, bool monitoring,
-                                                  const CConfig* config) const {
+unsigned long CSysSolve<ScalarType>::CGLinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                 const CMatrixVectorProduct<ScalarType>& mat_vec,
+                                                 const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                 unsigned long m, ScalarType& valResidual, bool monitoring,
+                                                 const CConfig* config) const {
   SU2_ZONE_SCOPED
 
   const bool masterRank = (SU2_MPI::GetRank() == MASTER_NODE);
-  ScalarType norm_r = 0.0, norm0 = 0.0;
+  ScalarType normR = 0.0, norm0 = 0.0;
   unsigned long i = 0;
 
   /*--- Check the subspace size ---*/
@@ -287,43 +287,43 @@ unsigned long CSysSolve<ScalarType>::CG_LinSolver(const CSysVector<ScalarType>& 
   /*--- Allocate if not allocated yet, only one thread can
    *    do this since the working vectors are shared. ---*/
 
-  if (!cg_ready) {
+  if (!cgReady) {
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       auto nVar = b.GetNVar();
       auto nBlk = b.GetNBlk();
       auto nBlkDomain = b.GetNBlkDomain();
 
-      A_x.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      aX.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       r.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       z.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       p.Initialize(nBlk, nBlkDomain, nVar, nullptr);
 
-      cg_ready = true;
+      cgReady = true;
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
 
-  /*--- Calculate the initial residual, compute norm, and check if system is already solved ---*/
+  /*--- Calculate the initial valResidual, compute norm, and check if system is already solved ---*/
 
   if (!xIsZero) {
-    mat_vec(x, A_x);
-    r = b - A_x;
+    mat_vec(x, aX);
+    r = b - aX;
   } else {
     r = b;
   }
 
   /*--- Only compute the residuals in full communication mode. ---*/
 
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
     norm0 = b.norm();
-    norm_r = xIsZero ? norm0 : r.norm();
+    normR = xIsZero ? norm0 : r.norm();
 
-    /*--- Set the norm to the initial initial residual value ---*/
+    /*--- Set the norm to the initial initial valResidual value ---*/
 
-    if (tol_type == LinearToleranceType::RELATIVE) norm0 = norm_r;
+    if (tolType == LinearToleranceType::RELATIVE) norm0 = normR;
 
-    if ((norm_r < tol * norm0) || (norm_r < eps)) {
-      if (masterRank && (lin_sol_mode != LINEAR_SOLVER_MODE::MESH_DEFORM)) {
+    if ((normR < tol * norm0) || (normR < eps)) {
+      if (masterRank && (linSolMode != LinearSolverMode::MESH_DEFORM)) {
         SU2_OMP_MASTER
         cout << "CSysSolve::ConjugateGradient(): system solved by initial guess." << endl;
         END_SU2_OMP_MASTER
@@ -331,12 +331,12 @@ unsigned long CSysSolve<ScalarType>::CG_LinSolver(const CSysVector<ScalarType>& 
       return 0;
     }
 
-    /*--- Output header information including initial residual ---*/
+    /*--- Output header information including initial valResidual ---*/
 
     if (monitoring && masterRank) {
       SU2_OMP_MASTER {
-        WriteHeader("CG", tol, norm_r);
-        WriteHistory(i, norm_r / norm0);
+        WriteHeader("CG", tol, normR);
+        WriteHistory(i, normR / norm0);
       }
       END_SU2_OMP_MASTER
     }
@@ -344,34 +344,34 @@ unsigned long CSysSolve<ScalarType>::CG_LinSolver(const CSysVector<ScalarType>& 
 
   precond(r, z);
   p = z;
-  ScalarType r_dot_z = r.dot(z);
+  ScalarType rDotZ = r.dot(z);
 
   /*---  Loop over all search directions ---*/
 
   for (i = 0; i < m; i++) {
     /*--- Apply matrix to p to build Krylov subspace ---*/
 
-    mat_vec(p, A_x);
+    mat_vec(p, aX);
 
     /*--- Calculate step-length alpha ---*/
 
-    ScalarType alpha = r_dot_z / A_x.dot(p);
+    ScalarType alpha = rDotZ / aX.dot(p);
 
-    /*--- Update solution and residual: ---*/
+    /*--- Update solution and valResidual: ---*/
 
     x += alpha * p;
-    r -= alpha * A_x;
+    r -= alpha * aX;
 
     /*--- Only compute the residuals in full communication mode. ---*/
 
-    if (config->GetComm_Level() == COMM_FULL) {
-      /*--- Check if solution has converged, else output the relative residual if necessary ---*/
+    if (config->GetCommLevel() == COMM_FULL) {
+      /*--- Check if solution has converged, else output the relative valResidual if necessary ---*/
 
-      norm_r = r.norm();
-      if (norm_r < tol * norm0) break;
+      normR = r.norm();
+      if (normR < tol * norm0) break;
       if (((monitoring) && (masterRank)) && ((i + 1) % monitorFreq == 0)) {
         SU2_OMP_MASTER
-        WriteHistory(i + 1, norm_r / norm0);
+        WriteHistory(i + 1, normR / norm0);
         END_SU2_OMP_MASTER
       }
     }
@@ -380,49 +380,49 @@ unsigned long CSysSolve<ScalarType>::CG_LinSolver(const CSysVector<ScalarType>& 
 
     /*--- Calculate Gram-Schmidt coefficient, beta = (r_{i+1}, z_{i+1}) / (r_{i}, z_{i}) ---*/
 
-    ScalarType beta = r_dot_z;
-    r_dot_z = r.dot(z);
-    beta = r_dot_z / beta;
+    ScalarType beta = rDotZ;
+    rDotZ = r.dot(z);
+    beta = rDotZ / beta;
 
     /*--- Gram-Schmidt orthogonalization. ---*/
 
     p = beta * p + z;
   }
 
-  /*--- Recalculate final residual (this should be optional) ---*/
+  /*--- Recalculate final valResidual (this should be optional) ---*/
 
-  if ((monitoring) && (config->GetComm_Level() == COMM_FULL)) {
+  if ((monitoring) && (config->GetCommLevel() == COMM_FULL)) {
     if (masterRank) {
       SU2_OMP_MASTER
-      WriteFinalResidual("CG", i, norm_r / norm0);
+      WriteFinalResidual("CG", i, normR / norm0);
       END_SU2_OMP_MASTER
     }
 
     if (recomputeRes) {
-      mat_vec(x, A_x);
-      r = b - A_x;
-      ScalarType true_res = r.norm();
+      mat_vec(x, aX);
+      r = b - aX;
+      ScalarType trueRes = r.norm();
 
-      if (fabs(true_res - norm_r) > tol * 10.0) {
+      if (fabs(trueRes - normR) > tol * 10.0) {
         if (masterRank) {
           SU2_OMP_MASTER
-          WriteWarning(norm_r, true_res, tol);
+          WriteWarning(normR, trueRes, tol);
           END_SU2_OMP_MASTER
         }
       }
     }
   }
 
-  residual = norm_r / norm0;
+  valResidual = normR / norm0;
   return i;
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                      const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                      const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                      unsigned long m, ScalarType& residual, bool monitoring,
-                                                      const CConfig* config) const {
+unsigned long CSysSolve<ScalarType>::FGMRESLinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                     const CMatrixVectorProduct<ScalarType>& mat_vec,
+                                                     const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                     unsigned long m, ScalarType& valResidual, bool monitoring,
+                                                     const CConfig* config) const {
   SU2_ZONE_SCOPED
 
   const bool masterRank = (SU2_MPI::GetRank() == MASTER_NODE);
@@ -443,13 +443,13 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
 
   /*--- Allocate if not allocated yet ---*/
 
-  if (V.size() <= m || (flexible && Z.size() <= m)) {
+  if (vBasis.size() <= m || (flexible && zBasis.size() <= m)) {
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-      V.resize(m + 1);
-      for (auto& w : V) w.Initialize(x.GetNBlk(), x.GetNBlkDomain(), x.GetNVar(), nullptr);
+      vBasis.resize(m + 1);
+      for (auto& valW : vBasis) valW.Initialize(x.GetNBlk(), x.GetNBlkDomain(), x.GetNVar(), nullptr);
       if (flexible) {
-        Z.resize(m + 1);
-        for (auto& z : Z) z.Initialize(x.GetNBlk(), x.GetNBlkDomain(), x.GetNVar(), nullptr);
+        zBasis.resize(m + 1);
+        for (auto& z : zBasis) z.Initialize(x.GetNBlk(), x.GetNBlkDomain(), x.GetNVar(), nullptr);
       }
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -464,23 +464,23 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
   sn = ScalarType(0);
   cs = ScalarType(0);
   y = ScalarType(0);
-  su2matrix<ScalarType> H(m + 1, m);
-  H = ScalarType(0);
+  su2matrix<ScalarType> h(m + 1, m);
+  h = ScalarType(0);
 
   /*--- Calculate the norm of the rhs vector. ---*/
 
   ScalarType norm0 = b.norm();
 
-  /*--- Calculate the initial residual (actually the negative residual) and compute its norm. ---*/
+  /*--- Calculate the initial valResidual (actually the negative valResidual) and compute its norm. ---*/
 
   if (!xIsZero) {
-    mat_vec(x, V[0]);
-    V[0] -= b;
+    mat_vec(x, vBasis[0]);
+    vBasis[0] -= b;
   } else {
-    V[0] = -b;
+    vBasis[0] = -b;
   }
 
-  ScalarType beta = xIsZero ? norm0 : V[0].norm();
+  ScalarType beta = xIsZero ? norm0 : vBasis[0].norm();
 
   /*--- FGMRES shares V and Z with FGCRODR, reset deflation because we're breaking
    * relations between subspaces that FGCRODR relies on for recycling. ---*/
@@ -489,9 +489,9 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
   ResetDeflation();
   END_SU2_OMP_MASTER
 
-  /*--- Set the norm to the initial initial residual value ---*/
+  /*--- Set the norm to the initial initial valResidual value ---*/
 
-  if (tol_type == LinearToleranceType::RELATIVE) norm0 = beta;
+  if (tolType == LinearToleranceType::RELATIVE) norm0 = beta;
 
   if (beta < tol * norm0 || beta < eps) {
     /*--- System is already solved ---*/
@@ -501,20 +501,20 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
       cout << "CSysSolve::FGMRES(): system solved by initial guess." << endl;
       END_SU2_OMP_MASTER
     }
-    residual = beta;
+    valResidual = beta;
     return 0;
   }
 
-  /*--- Normalize residual to get w_{0} (the negative sign is because w[0]
-        holds the negative residual, as mentioned above). ---*/
+  /*--- Normalize valResidual to get w_{0} (the negative sign is because valW[0]
+        holds the negative valResidual, as mentioned above). ---*/
 
-  V[0] /= -beta;
+  vBasis[0] /= -beta;
 
   /*--- Initialize the RHS of the reduced system ---*/
 
   g[0] = beta;
 
-  /*--- Output header information including initial residual ---*/
+  /*--- Output header information including initial valResidual ---*/
 
   unsigned long i = 0;
   if (monitoring && masterRank) {
@@ -535,30 +535,30 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
     if (flexible) {
       /*---  Precondition the CSysVector v[i] and store result in z[i] ---*/
 
-      precond(V[i], Z[i]);
+      precond(vBasis[i], zBasis[i]);
 
       /*---  Add to Krylov subspace ---*/
 
-      mat_vec(Z[i], V[i + 1]);
+      mat_vec(zBasis[i], vBasis[i + 1]);
     } else {
-      mat_vec(V[i], V[i + 1]);
+      mat_vec(vBasis[i], vBasis[i + 1]);
     }
 
     /*---  Modified Gram-Schmidt orthogonalization ---*/
 
-    bool orthog_ok;
+    bool orthogOk;
     if (nestedParallel) {
       /*--- "omp parallel if" does not work well here ---*/
       SU2_OMP_PARALLEL
       /*--- Atomic write into a shared variable to avoid sanitizer errors. ---*/
       SU2_OMP_ATOMIC_WRITE
-      orthog_ok = ModGramSchmidt(true, i, H, V);
+      orthogOk = ModGramSchmidt(true, i, h, vBasis);
       END_SU2_OMP_PARALLEL
     } else {
-      orthog_ok = ModGramSchmidt(false, i, H, V);
+      orthogOk = ModGramSchmidt(false, i, h, vBasis);
     }
 
-    if (!orthog_ok) {
+    if (!orthogOk) {
       if (masterRank) {
         SU2_OMP_MASTER
         cout << "WARNING: FGMRES orthogonalization failed, linear solver diverged." << endl;
@@ -568,17 +568,17 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
     }
 
     /*---  Apply old Givens rotations to new column of the Hessenberg matrix then generate the
-     new Givens rotation matrix and apply it to the last two elements of H[:][i] and g ---*/
+     new Givens rotation matrix and apply it to the last two elements of h[:][i] and g ---*/
 
-    for (unsigned long k = 0; k < i; k++) ApplyGivens(sn[k], cs[k], H(k, i), H(k + 1, i));
-    GenerateGivens(H(i, i), H(i + 1, i), sn[i], cs[i]);
+    for (unsigned long k = 0; k < i; k++) ApplyGivens(sn[k], cs[k], h(k, i), h(k + 1, i));
+    GenerateGivens(h(i, i), h(i + 1, i), sn[i], cs[i]);
     ApplyGivens(sn[i], cs[i], g[i], g[i + 1]);
 
-    /*---  Set L2 norm of residual and check if solution has converged ---*/
+    /*---  Set L2 norm of valResidual and check if solution has converged ---*/
 
     beta = fabs(g[i + 1]);
 
-    /*---  Output the relative residual if necessary ---*/
+    /*---  Output the relative valResidual if necessary ---*/
 
     if (monitoring && masterRank && ((i + 1) % monitorFreq == 0)) {
       SU2_OMP_MASTER
@@ -589,15 +589,15 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
 
   /*---  Solve the least-squares system and update solution ---*/
 
-  SolveReduced(i, H, g, y);
+  SolveReduced(i, h, g, y);
 
-  const auto& basis = flexible ? Z : V;
+  const auto& basis = flexible ? zBasis : vBasis;
 
   LinearCombination(nestedParallel, i, basis, y, x, true);
 
-  /*---  Recalculate final (neg.) residual (this should be optional) ---*/
+  /*---  Recalculate final (neg.) valResidual (this should be optional) ---*/
 
-  if (monitoring && config->GetComm_Level() == COMM_FULL) {
+  if (monitoring && config->GetCommLevel() == COMM_FULL) {
     if (masterRank) {
       SU2_OMP_MASTER
       WriteFinalResidual("FGMRES", i, beta / norm0);
@@ -605,9 +605,9 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
     }
 
     if (recomputeRes) {
-      mat_vec(x, V[0]);
-      V[0] -= b;
-      ScalarType res = V[0].norm();
+      mat_vec(x, vBasis[0]);
+      vBasis[0] -= b;
+      ScalarType res = vBasis[0].norm();
 
       if (fabs(res - beta) > tol * 10) {
         if (masterRank) {
@@ -619,52 +619,52 @@ unsigned long CSysSolve<ScalarType>::FGMRES_LinSolver(const CSysVector<ScalarTyp
     }
   }
 
-  residual = beta / norm0;
+  valResidual = beta / norm0;
   return i;
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::RFGMRES_LinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                       const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                       const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                       unsigned long MaxIter, ScalarType& residual, bool monitoring,
-                                                       const CConfig* config) const {
-  const auto restartIter = config->GetLinear_Solver_Restart_Frequency();
+unsigned long CSysSolve<ScalarType>::RFGMRESLinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                      const CMatrixVectorProduct<ScalarType>& mat_vec,
+                                                      const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                      unsigned long maxIter, ScalarType& valResidual, bool monitoring,
+                                                      const CConfig* config) const {
+  const auto restartIter = config->GetLinearSolverRestartFrequency();
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     xIsZero = false;
-    tol_type = LinearToleranceType::ABSOLUTE;
+    tolType = LinearToleranceType::ABSOLUTE;
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
   auto totalIter = 0ul;
-  while (totalIter < MaxIter) {
+  while (totalIter < maxIter) {
     /*--- Enforce a hard limit on total number of iterations ---*/
-    auto iterLimit = min(restartIter, MaxIter - totalIter);
-    auto iter = FGMRES_LinSolver(b, x, mat_vec, precond, tol, iterLimit, residual, monitoring, config);
+    auto iterLimit = min(restartIter, maxIter - totalIter);
+    auto iter = FGMRESLinSolver(b, x, mat_vec, precond, tol, iterLimit, valResidual, monitoring, config);
     totalIter += iter;
-    if (residual <= tol || iter < iterLimit) break;
+    if (valResidual <= tol || iter < iterLimit) break;
   }
   return totalIter;
 }
 
 template <class ScalarType>
 template <class Dummy>
-unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                           const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                           const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                           unsigned long max_iter, ScalarType& residual,
-                                                           bool monitoring, const CConfig* config, FgcrodrMode mode,
-                                                           unsigned long custom_m) const {
+unsigned long CSysSolve<ScalarType>::FGCRODRLinSolverImpl(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                          const CMatrixVectorProduct<ScalarType>& mat_vec,
+                                                          const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                          unsigned long max_iter, ScalarType& valResidual,
+                                                          bool monitoring, const CConfig* config, FgcrodrMode mode,
+                                                          unsigned long custom_m) const {
   SU2_ZONE_SCOPED
   using EigenMatrix = Eigen::Matrix<ScalarType, Eigen::Dynamic, Eigen::Dynamic>;
   using EigenVector = Eigen::Matrix<ScalarType, Eigen::Dynamic, 1>;
 
-  auto m = min(custom_m != 0 ? custom_m : config->GetLinear_Solver_Restart_Frequency(), max_iter);
-  const auto deflation = min(config->GetLinear_Solver_Restart_Deflation(), m - 1);
+  auto m = min(custom_m != 0 ? custom_m : config->GetLinearSolverRestartFrequency(), max_iter);
+  const auto deflation = min(config->GetLinearSolverRestartDeflation(), m - 1);
 
   const bool flexible = !precond.IsIdentity();
-  const bool same_mat = mode == FgcrodrMode::SAME_MAT;
+  const bool sameMat = mode == FgcrodrMode::SAME_MAT;
   const bool masterRank = SU2_MPI::GetRank() == MASTER_NODE;
   /*--- If we call the solver outside of a parallel region, but the number of threads allows,
    * we still want to parallelize some of the expensive operations. ---*/
@@ -681,86 +681,86 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
 
   /*--- Allocate if not allocated yet. ---*/
 
-  if (V.size() < m + 1 || W.size() < deflation + 1) {
+  if (vBasis.size() < m + 1 || w.size() < deflation + 1) {
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       const auto nVar = b.GetNVar();
       const auto nBlk = b.GetNBlk();
       const auto nBlkDomain = b.GetNBlkDomain();
 
       r.Initialize(nBlk, nBlkDomain, nVar, nullptr);
-      V.resize(m + 1);
-      for (auto& v : V) v.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      vBasis.resize(m + 1);
+      for (auto& v : vBasis) v.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       if (flexible) {
-        Z.resize(m);
-        for (auto& z : Z) z.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+        zBasis.resize(m);
+        for (auto& z : zBasis) z.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       }
-      W.resize(deflation + 1);
-      for (auto& w : W) w.Initialize(nBlk, nBlkDomain, nVar, nullptr);
-      T.resize(deflation + 1);
-      for (auto& t : T) t.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      w.resize(deflation + 1);
+      for (auto& valW : w) valW.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      t.resize(deflation + 1);
+      for (auto& valT : t) valT.Initialize(nBlk, nBlkDomain, nVar, nullptr);
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
 
   /*--- Hessenberg matrix. See FGMRES for parallelization notes. ---*/
 
-  su2matrix<ScalarType> H(m + 1, m);
-  EigenMatrix Heigen(m + 1, m);
+  su2matrix<ScalarType> h(m + 1, m);
+  EigenMatrix heigen(m + 1, m);
 
   /*--- Calculate the norm of the rhs vector. ---*/
 
   ScalarType norm0 = b.norm();
 
-  /*--- Calculate the initial residual and compute its norm. ---*/
+  /*--- Calculate the initial valResidual and compute its norm. ---*/
 
   if (!xIsZero) {
-    mat_vec(x, T[0]);
-    r = b - T[0];
+    mat_vec(x, t[0]);
+    r = b - t[0];
   } else {
     r = b;
   }
 
-  /*--- We don't store the part of W that is equal to V explicitly, W(:, k:m) = V(:, k:m). ---*/
-  auto GetW = [&](auto i) -> auto& { return i < k ? W[i] : V[i]; };
+  /*--- We don'valT store the part of W that is equal to V explicitly, W(:, k:m) = V(:, k:m). ---*/
+  auto getW = [&](auto i) -> auto& { return i < k ? w[i] : vBasis[i]; };
 
   /*--- With an identity preconditioner Z = W. ---*/
-  auto GetZ = [&](auto i) -> auto& {
-    if (flexible) return Z[i];
-    return GetW(i);
+  auto getZ = [&](auto i) -> auto& {
+    if (flexible) return zBasis[i];
+    return getW(i);
   };
 
   /*--- Rebuild Z, V, and W for the new matrix if necessary.
-   * Q * R = A * Z
-   * V = Q = A * (Z * R^-1)
+   * Q * valR2 = A * Z
+   * V = Q = A * (Z * valR2^-1)
    * Such that the first part of the Arnoldi remains:
-   * A * (Zk * R^-1) = Vk * I ---*/
+   * A * (Zk * valR2^-1) = Vk * I ---*/
   if (k > 0) {
-    EigenMatrix R = EigenMatrix::Zero(k, k);
+    EigenMatrix valR2 = EigenMatrix::Zero(k, k);
     EigenVector vr = EigenVector::Zero(k);
     for (auto j = 0ul; j < k; ++j) {
-      if (!same_mat) {
+      if (!sameMat) {
         /*--- When k = 0, Z = M(W), we could keep that property but it is not
          * critical and so we choose to save the cost of precond(W[j], Z[j]); ---*/
-        mat_vec(GetZ(j), V[j]);
+        mat_vec(getZ(j), vBasis[j]);
 
         for (auto i = 0ul; i < j; ++i) {
-          R(i, j) = V[i].dot(V[j]);
-          V[j] -= R(i, j) * V[i];
+          valR2(i, j) = vBasis[i].dot(vBasis[j]);
+          vBasis[j] -= valR2(i, j) * vBasis[i];
         }
-        R(j, j) = V[j].norm();
-        V[j] /= R(j, j);
+        valR2(j, j) = vBasis[j].norm();
+        vBasis[j] /= valR2(j, j);
       }
       /*--- Make r orthogonal to the rebuilt V so we can proceed with the usual Arnoldi process. ---*/
-      vr(j) = r.dot(V[j]);
+      vr(j) = r.dot(vBasis[j]);
     }
-    LinearCombination(nestedParallel, k, V, -vr, r, true);
+    LinearCombination(nestedParallel, k, vBasis, -vr, r, true);
 
-    /*--- Apply R^-1 to Z and W and update x accordingly. R is uppper triangular,
+    /*--- Apply valR2^-1 to Z and W and update x accordingly. R is uppper triangular,
      * so we loop backwards to compute the products in-place. ---*/
-    if (!same_mat) {
-      EigenMatrix invR = R.template triangularView<Eigen::Upper>().solve(EigenMatrix::Identity(k, k));
+    if (!sameMat) {
+      EigenMatrix invR = valR2.template triangularView<Eigen::Upper>().solve(EigenMatrix::Identity(k, k));
       for (auto j = k - 1;; --j) {
-        for (auto* basis : {&W, &Z}) {
+        for (auto* basis : {&w, &zBasis}) {
           auto reversed = [&](auto i) -> const auto& { return (*basis)[j - i]; };
           LinearCombination(
               nestedParallel, j + 1, reversed, [&](auto i) { return invR(j - i, j); }, (*basis)[j]);
@@ -769,17 +769,17 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
         if (j == 0) break;  // j is unsigned, avoid underflow.
       }
     }
-    LinearCombination(nestedParallel, k, GetZ, vr, x, true);
+    LinearCombination(nestedParallel, k, getZ, vr, x, true);
   }
   ScalarType rNorm = r.norm();
   auto iter = k;
 
-  /*--- Set the norm to the initial initial residual value for relative tolerance. ---*/
+  /*--- Set the norm to the initial initial valResidual value for relative tolerance. ---*/
 
-  if (tol_type == LinearToleranceType::RELATIVE) norm0 = rNorm;
-  residual = rNorm / norm0;
+  if (tolType == LinearToleranceType::RELATIVE) norm0 = rNorm;
+  valResidual = rNorm / norm0;
 
-  if (residual < tol || rNorm < eps) {
+  if (valResidual < tol || rNorm < eps) {
     /*--- The system is already solved. ---*/
     if (masterRank) {
       SU2_OMP_MASTER
@@ -789,25 +789,25 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
     return iter;
   }
 
-  /*--- Output header information including initial residual. ---*/
+  /*--- Output header information including initial valResidual. ---*/
 
   if (monitoring && masterRank) {
     SU2_OMP_MASTER {
       WriteHeader("FGCRODR", tol, rNorm);
-      WriteHistory(iter, residual);
+      WriteHistory(iter, valResidual);
     }
     END_SU2_OMP_MASTER
   }
 
   while (iter < max_iter) {
     /*--- Initial direction. ---*/
-    V[k] = r / rNorm;
+    vBasis[k] = r / rNorm;
 
-    /*--- Initialize the H matrix and RHS of the reduced system. ---*/
-    H = ScalarType(0);
-    Heigen = EigenMatrix::Zero(m + 1, m);
+    /*--- Initialize the h matrix and RHS of the reduced system. ---*/
+    h = ScalarType(0);
+    heigen = EigenMatrix::Zero(m + 1, m);
     for (auto j = 0ul; j < k; ++j) {
-      Heigen(j, j) = H(j, j) = 1;
+      heigen(j, j) = h(j, j) = 1;
     }
     EigenVector c = EigenVector::Zero(m + 1), rls = EigenVector::Zero(m + 1), y;
     /*--- c = r_norm * e1 when k=0 is a special case of c = V' * r. ---*/
@@ -818,25 +818,25 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
     for (auto j = k; j < m; ++j) {
       ++iter;
       if (flexible) {
-        precond(V[j], Z[j]);
-        mat_vec(Z[j], V[j + 1]);
+        precond(vBasis[j], zBasis[j]);
+        mat_vec(zBasis[j], vBasis[j + 1]);
       } else {
-        mat_vec(V[j], V[j + 1]);
+        mat_vec(vBasis[j], vBasis[j + 1]);
       }
 
-      bool orthog_ok;
+      bool orthogOk;
       if (nestedParallel) {
         /*--- "omp parallel if" does not work well here ---*/
         SU2_OMP_PARALLEL
         /*--- Atomic write into a shared variable to avoid sanitizer errors. ---*/
         SU2_OMP_ATOMIC_WRITE
-        orthog_ok = ModGramSchmidt(true, j, H, V);
+        orthogOk = ModGramSchmidt(true, j, h, vBasis);
         END_SU2_OMP_PARALLEL
       } else {
-        orthog_ok = ModGramSchmidt(false, j, H, V);
+        orthogOk = ModGramSchmidt(false, j, h, vBasis);
       }
 
-      if (!orthog_ok) {
+      if (!orthogOk) {
         if (masterRank) {
           SU2_OMP_MASTER
           cout << "WARNING: FGCRODR orthogonalization failed, linear solver diverged." << endl;
@@ -847,28 +847,28 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
         break;
       }
 
-      /*--- Solve the reduced system. We do not use Given's rotations to factor H in place
+      /*--- Solve the reduced system. We do not use Given's rotations to factor h in place
        * because we need the Arnoldi relation to hold to compute the Ritz values. ---*/
       const auto mj = j + 1;
-      auto Hj = Heigen.leftCols(mj);
+      auto hj = heigen.leftCols(mj);
 
       for (auto i = 0ul; i <= mj; ++i) {
-        Hj(i, j) = H(i, j);
+        hj(i, j) = h(i, j);
       }
-      y = Hj.colPivHouseholderQr().solve(c);
+      y = hj.colPivHouseholderQr().solve(c);
 
       /*--- Residual of the least squares problem, its norm is equivalent to ||b - Ax||. ---*/
-      rls = c - Hj * y;
+      rls = c - hj * y;
       rNorm = rls.norm();
 
-      residual = rNorm / norm0;
+      valResidual = rNorm / norm0;
 
       if (monitoring && masterRank) {
         SU2_OMP_MASTER
-        WriteHistory(iter, residual);
+        WriteHistory(iter, valResidual);
         END_SU2_OMP_MASTER
       }
-      if ((iter >= max_iter || residual < tol) && j >= deflation) {
+      if ((iter >= max_iter || valResidual < tol) && j >= deflation) {
         /*--- Adjust m if we stop early. ---*/
         converged = true;
         m = mj;
@@ -876,10 +876,10 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
       }
     }
 
-    /*--- Update the solution and residual. The latter is only required if we restart. ---*/
+    /*--- Update the solution and valResidual. The latter is only required if we restart. ---*/
 
-    LinearCombination(nestedParallel, m, GetZ, y, x, true);
-    if (!converged) LinearCombination(nestedParallel, m + 1, V, rls, r);
+    LinearCombination(nestedParallel, m, getZ, y, x, true);
+    if (!converged) LinearCombination(nestedParallel, m + 1, vBasis, rls, r);
 
     /*--- Update deflation vectors. ---*/
 
@@ -893,46 +893,46 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
     EigenMatrix VW = EigenMatrix::Identity(m + 1, m);
     {
       /*--- Part of VW known from previous cycle. See notes near the end of the outer loop. ---*/
-      if (same_mat && k > 0) VW.topLeftCorner(k, k) = VkWk;
+      if (sameMat && k > 0) VW.topLeftCorner(k, k) = vkWk;
 
       /*--- Rest of VW. Either V[k] * Wk or the entire V * Wk depending on the mode.
        * When the matrix stays constant, V[k+1:m+1] are orthogonal to Wk, but when it changes,
        * we need to compute that part of the product. Since m >> k, there is less benefit in
        * avoiding the cost of V[0:k] * Wk and we opt to make the code a little simpler. ---*/
-      const su2matrix<ScalarType>* VWk = nullptr;
-      const auto i0 = same_mat ? k : 0;
-      const auto n = same_mat ? 1 : m + 1;
+      const su2matrix<ScalarType>* vWk = nullptr;
+      const auto i0 = sameMat ? k : 0;
+      const auto n = sameMat ? 1 : m + 1;
       if (nestedParallel) {
         SU2_OMP_PARALLEL
         /*--- Atomic write into a shared variable to avoid sanitizer errors. ---*/
         SU2_OMP_ATOMIC_WRITE
-        VWk = &CSysVector<ScalarType>::multiDot(V, i0, n, W, k);
+        vWk = &CSysVector<ScalarType>::MultiDot(vBasis, i0, n, w, k);
         END_SU2_OMP_PARALLEL
       } else {
-        VWk = &CSysVector<ScalarType>::multiDot(V, i0, n, W, k);
+        vWk = &CSysVector<ScalarType>::MultiDot(vBasis, i0, n, w, k);
       }
       for (auto i = 0ul; i < n; ++i) {
         for (auto j = 0ul; j < k; ++j) {
-          VW(i0 + i, j) = (*VWk)(i, j);
+          VW(i0 + i, j) = (*vWk)(i, j);
         }
       }
     }
 
-    auto RitzValues = [&]() {
+    auto ritzValues = [&]() {
       SU2_ZONE_SCOPED_N("RitzValues")
-      ritz_failed = false;
-      const auto Hm = Heigen.topLeftCorner(m + 1, m);
-      EigenMatrix HTVW = Hm.transpose() * VW;
+      ritzFailed = false;
+      const auto hm = heigen.topLeftCorner(m + 1, m);
+      EigenMatrix htvw = hm.transpose() * VW;
 
       /*--- If the "B" matrix in the generalized eigenvalue problem is not invertible we reset. ---*/
-      if (Eigen::ColPivHouseholderQR<EigenMatrix> qr(HTVW); !qr.isInvertible()) {
+      if (Eigen::ColPivHouseholderQR<EigenMatrix> qr(htvw); !qr.isInvertible()) {
         if (masterRank) cout << "WARNING: (VH)^T W in FGCRODR is not invertible.\n";
         ResetDeflation();
-        ritz_failed = true;
+        ritzFailed = true;
         return;
       }
-      EigenMatrix HTH = Hm.transpose() * Hm;
-      Eigen::GeneralizedEigenSolver<EigenMatrix> ges(HTH, HTVW);
+      EigenMatrix hth = hm.transpose() * hm;
+      Eigen::GeneralizedEigenSolver<EigenMatrix> ges(hth, htvw);
       const auto& lambda = ges.eigenvalues();
 
       std::vector<int> order(m);
@@ -940,8 +940,8 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
       std::sort(order.begin(), order.end(),
                 [&lambda](int i, int j) { return fabs(std::real(lambda(i))) < fabs(std::real(lambda(j))); });
 
-      EigenMatrix P(m, deflation + 1);
-      k_new = 0;
+      EigenMatrix valP(m, deflation + 1);
+      kNew = 0;
       for (auto i = 0ul; i < m; ++i) {
         const auto j = order[i];
 
@@ -949,85 +949,85 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
         if (i > 0 && abs(lambda(j) - std::conj(lambda(order[i - 1]))) / abs(lambda(j)) < 1e-3) {
           continue;
         }
-        if (monitoring && masterRank && config->GetComm_Level() == COMM_FULL) {
+        if (monitoring && masterRank && config->GetCommLevel() == COMM_FULL) {
           cout << "     FGCRODR Ritz value #" << i << ": " << lambda(j) << "\n";
         }
-        P.col(k_new++) = ges.eigenvectors().col(j).real();
+        valP.col(kNew++) = ges.eigenvectors().col(j).real();
 
         if (fabs(std::imag(lambda(j))) > 1e-2 * fabs(std::real(lambda(j)))) {
-          P.col(k_new++) = ges.eigenvectors().col(j).imag();
+          valP.col(kNew++) = ges.eigenvectors().col(j).imag();
         }
-        if (k_new >= deflation) break;
+        if (kNew >= deflation) break;
       }
-      P.conservativeResize(m, k_new);
+      valP.conservativeResize(m, kNew);
 
-      /*--- Modify the Krylov basis vectors using P.
-       * A Z P = V H P <=> A Z P = V Q R <=> A Z P R^-1 = V Q <=> A Zk = Vk.
+      /*--- Modify the Krylov basis vectors using valP.
+       * A Z valP = V h valP <=> A Z valP = V Q valR2 <=> A Z valP valR2^-1 = V Q <=> A Zk = Vk.
        * W is updated the same way as Z since Z = M(W). ---*/
 
-      EigenMatrix HP = Hm * P;
-      Eigen::HouseholderQR<EigenMatrix> qr(HP);
-      Q = qr.householderQ() * EigenMatrix::Identity(m + 1, k_new);
-      auto R = qr.matrixQR().topRows(k_new).template triangularView<Eigen::Upper>();
+      EigenMatrix hp = hm * valP;
+      Eigen::HouseholderQR<EigenMatrix> qr(hp);
+      q = qr.householderQ() * EigenMatrix::Identity(m + 1, kNew);
+      auto valR2 = qr.matrixQR().topRows(kNew).template triangularView<Eigen::Upper>();
 
-      PinvR = P * R.solve(EigenMatrix::Identity(k_new, k_new));
+      pinvR = valP * valR2.solve(EigenMatrix::Identity(kNew, kNew));
     };
-    SU2_OMP_SAFE_GLOBAL_ACCESS(RitzValues();)
-    if (ritz_failed) {
+    SU2_OMP_SAFE_GLOBAL_ACCESS(ritzValues();)
+    if (ritzFailed) {
       if (converged) break;
       continue;
     }
 
     auto modify = [&](const EigenMatrix& mod, const auto& basis) {
-      for (auto j = 0ul; j < k_new; ++j) {
-        LinearCombination(nestedParallel, mod.rows(), basis, mod.col(j), T[j]);
+      for (auto j = 0ul; j < kNew; ++j) {
+        LinearCombination(nestedParallel, mod.rows(), basis, mod.col(j), t[j]);
       }
     };
-    modify(PinvR, GetW);
+    modify(pinvR, getW);
 
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       /*--- Apply the V and W modifications to the left and right of the current VW, respectively. ---*/
-      if (same_mat) VkWk.noalias() = Q.transpose() * (VW * PinvR);
+      if (sameMat) vkWk.noalias() = q.transpose() * (VW * pinvR);
 
       /*--- T and W are the same size, so we can swap them. ---*/
-      std::swap(T, W);
-      k = k_new;
+      std::swap(t, w);
+      k = kNew;
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
     /*--- For other basis we need to swap vectors one by one. ---*/
     auto update = [&](auto& basis) {
       BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-        for (auto j = 0ul; j < k_new; ++j) T[j].swap(basis[j]);
+        for (auto j = 0ul; j < kNew; ++j) t[j].swap(basis[j]);
       }
       END_SU2_OMP_SAFE_GLOBAL_ACCESS
     };
 
     if (flexible) {
-      modify(PinvR, Z);
-      update(Z);
+      modify(pinvR, zBasis);
+      update(zBasis);
     }
 
     /*--- Update V only if necessary. ---*/
-    if (!converged || same_mat) {
-      modify(Q, V);
-      update(V);
+    if (!converged || sameMat) {
+      modify(q, vBasis);
+      update(vBasis);
     }
     if (converged) break;
   }
 
-  /*--- Recalculate final (neg.) residual (this should be optional). ---*/
+  /*--- Recalculate final (neg.) valResidual (this should be optional). ---*/
 
-  if (monitoring && config->GetComm_Level() == COMM_FULL) {
+  if (monitoring && config->GetCommLevel() == COMM_FULL) {
     if (masterRank) {
       SU2_OMP_MASTER
-      WriteFinalResidual("FGCRODR", iter, residual);
+      WriteFinalResidual("FGCRODR", iter, valResidual);
       END_SU2_OMP_MASTER
     }
     if (recomputeRes) {
-      mat_vec(x, T[0]);
-      T[0] -= b;
-      ScalarType res = T[0].norm();
+      mat_vec(x, t[0]);
+      t[0] -= b;
+      ScalarType res = t[0].norm();
 
       if (fabs(res - rNorm) > tol * 10) {
         if (masterRank) {
@@ -1042,29 +1042,29 @@ unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolverImpl(const CSysVector<Scal
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::FGCRODR_LinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                       const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                       const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                       unsigned long max_iter, ScalarType& residual, bool monitoring,
-                                                       const CConfig* config, [[maybe_unused]] FgcrodrMode mode,
-                                                       [[maybe_unused]] unsigned long custom_m) const {
+unsigned long CSysSolve<ScalarType>::FGCRODRLinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                      const CMatrixVectorProduct<ScalarType>& matVec,
+                                                      const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                      unsigned long maxIter, ScalarType& valResidual, bool monitoring,
+                                                      const CConfig* config, [[maybe_unused]] FgcrodrMode mode,
+                                                      [[maybe_unused]] unsigned long custom_m) const {
   if constexpr (std::is_same_v<ScalarType, float> || std::is_same_v<ScalarType, double>) {
-    return FGCRODR_LinSolverImpl<>(b, x, mat_vec, precond, tol, max_iter, residual, monitoring, config, mode, custom_m);
+    return FGCRODRLinSolverImpl<>(b, x, matVec, precond, tol, maxIter, valResidual, monitoring, config, mode, custom_m);
   } else {
-    return RFGMRES_LinSolver(b, x, mat_vec, precond, tol, max_iter, residual, monitoring, config);
+    return RFGMRESLinSolver(b, x, matVec, precond, tol, maxIter, valResidual, monitoring, config);
   }
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::BCGSTAB_LinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                       const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                       const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                       unsigned long m, ScalarType& residual, bool monitoring,
-                                                       const CConfig* config) const {
+unsigned long CSysSolve<ScalarType>::BCGSTABLinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                      const CMatrixVectorProduct<ScalarType>& mat_vec,
+                                                      const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                      unsigned long m, ScalarType& valResidual, bool monitoring,
+                                                      const CConfig* config) const {
   SU2_ZONE_SCOPED
 
   const bool masterRank = (SU2_MPI::GetRank() == MASTER_NODE);
-  ScalarType norm_r = 0.0, norm0 = 0.0;
+  ScalarType normR = 0.0, norm0 = 0.0;
   unsigned long i = 0;
 
   /*--- Check the subspace size ---*/
@@ -1075,45 +1075,45 @@ unsigned long CSysSolve<ScalarType>::BCGSTAB_LinSolver(const CSysVector<ScalarTy
 
   /*--- Allocate if not allocated yet ---*/
 
-  if (!bcg_ready) {
+  if (!bcgReady) {
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       auto nVar = b.GetNVar();
       auto nBlk = b.GetNBlk();
       auto nBlkDomain = b.GetNBlkDomain();
 
-      A_x.Initialize(nBlk, nBlkDomain, nVar, nullptr);
-      r_0.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      aX.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      r0.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       r.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       p.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       v.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       z.Initialize(nBlk, nBlkDomain, nVar, nullptr);
-      if (config->GetComm_Level() == COMM_FULL) x_best.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      if (config->GetCommLevel() == COMM_FULL) xBest.Initialize(nBlk, nBlkDomain, nVar, nullptr);
 
-      bcg_ready = true;
+      bcgReady = true;
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
 
-  /*--- Calculate the initial residual, compute norm, and check if system is already solved ---*/
+  /*--- Calculate the initial valResidual, compute norm, and check if system is already solved ---*/
 
   if (!xIsZero) {
-    mat_vec(x, A_x);
-    r = b - A_x;
+    mat_vec(x, aX);
+    r = b - aX;
   } else {
     r = b;
   }
 
   /*--- Only compute the residuals in full communication mode. ---*/
 
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
     norm0 = b.norm();
-    norm_r = xIsZero ? norm0 : r.norm();
+    normR = xIsZero ? norm0 : r.norm();
 
-    /*--- Set the norm to the initial initial residual value ---*/
+    /*--- Set the norm to the initial initial valResidual value ---*/
 
-    if (tol_type == LinearToleranceType::RELATIVE) norm0 = norm_r;
+    if (tolType == LinearToleranceType::RELATIVE) norm0 = normR;
 
-    if ((norm_r < tol * norm0) || (norm_r < eps)) {
+    if ((normR < tol * norm0) || (normR < eps)) {
       if (masterRank) {
         SU2_OMP_MASTER
         cout << "CSysSolve::BCGSTAB(): system solved by initial guess." << endl;
@@ -1122,12 +1122,12 @@ unsigned long CSysSolve<ScalarType>::BCGSTAB_LinSolver(const CSysVector<ScalarTy
       return 0;
     }
 
-    /*--- Output header information including initial residual ---*/
+    /*--- Output header information including initial valResidual ---*/
 
     if ((monitoring) && (masterRank)) {
       SU2_OMP_MASTER {
-        WriteHeader("BCGSTAB", tol, norm_r);
-        WriteHistory(i, norm_r / norm0);
+        WriteHeader("BCGSTAB", tol, normR);
+        WriteHistory(i, normR / norm0);
       }
       END_SU2_OMP_MASTER
     }
@@ -1135,27 +1135,27 @@ unsigned long CSysSolve<ScalarType>::BCGSTAB_LinSolver(const CSysVector<ScalarTy
 
   /*--- Initialization ---*/
 
-  ScalarType alpha = 1.0, omega = 1.0, rho = 1.0, rho_prime = 1.0;
-  ScalarType norm_best = norm_r;
-  if (config->GetComm_Level() == COMM_FULL) x_best = x;
+  ScalarType alpha = 1.0, omega = 1.0, rho = 1.0, rhoPrime = 1.0;
+  ScalarType normBest = normR;
+  if (config->GetCommLevel() == COMM_FULL) xBest = x;
   p = ScalarType(0.0);
   v = ScalarType(0.0);
-  r_0 = r;
+  r0 = r;
 
   /*--- Loop over all search directions ---*/
 
   for (i = 0; i < m; i++) {
-    /*--- Compute rho_prime ---*/
+    /*--- Compute rhoPrime ---*/
 
-    rho_prime = rho;
+    rhoPrime = rho;
 
     /*--- Compute rho_i ---*/
 
-    rho = r.dot(r_0);
+    rho = r.dot(r0);
 
     /*--- Compute beta ---*/
 
-    ScalarType beta = (rho / rho_prime) * (alpha / omega);
+    ScalarType beta = (rho / rhoPrime) * (alpha / omega);
 
     /*--- Update p ---*/
 
@@ -1168,10 +1168,10 @@ unsigned long CSysSolve<ScalarType>::BCGSTAB_LinSolver(const CSysVector<ScalarTy
 
     /*--- Calculate step-length alpha ---*/
 
-    ScalarType r_0_v = r_0.dot(v);
-    alpha = rho / r_0_v;
+    ScalarType r0V = r0.dot(v);
+    alpha = rho / r0V;
 
-    /*--- Update solution and residual ---*/
+    /*--- Update solution and valResidual ---*/
 
     x += alpha * z;
     r -= alpha * v;
@@ -1179,129 +1179,129 @@ unsigned long CSysSolve<ScalarType>::BCGSTAB_LinSolver(const CSysVector<ScalarTy
     /*--- Preconditioning step ---*/
 
     precond(r, z);
-    mat_vec(z, A_x);
+    mat_vec(z, aX);
 
     /*--- Calculate step-length omega, avoid division by 0. ---*/
 
-    omega = A_x.squaredNorm();
+    omega = aX.squaredNorm();
     if (omega == ScalarType(0)) break;
-    omega = A_x.dot(r) / omega;
+    omega = aX.dot(r) / omega;
 
-    /*--- Update solution and residual ---*/
+    /*--- Update solution and valResidual ---*/
 
     x += omega * z;
-    r -= omega * A_x;
+    r -= omega * aX;
 
     /*--- Only compute the residuals in full communication mode. ---*/
 
-    if (config->GetComm_Level() == COMM_FULL) {
-      /*--- Check if solution has converged, else output the relative residual if necessary ---*/
+    if (config->GetCommLevel() == COMM_FULL) {
+      /*--- Check if solution has converged, else output the relative valResidual if necessary ---*/
 
-      norm_r = r.norm();
-      if (norm_r < norm_best) {
-        norm_best = norm_r;
-        x_best = x;
+      normR = r.norm();
+      if (normR < normBest) {
+        normBest = normR;
+        xBest = x;
       }
-      if (norm_r < tol * norm0) break;
+      if (normR < tol * norm0) break;
       if (((monitoring) && (masterRank)) && ((i + 1) % monitorFreq == 0)) {
         SU2_OMP_MASTER
-        WriteHistory(i + 1, norm_r / norm0);
+        WriteHistory(i + 1, normR / norm0);
         END_SU2_OMP_MASTER
       }
     }
   }
 
-  /*--- BCGSTAB does not reduce the residual monotonically, return the best iterate. ---*/
+  /*--- BCGSTAB does not reduce the valResidual monotonically, return the best iterate. ---*/
 
-  if ((config->GetComm_Level() == COMM_FULL) && (norm_r > norm_best)) {
-    x = x_best;
-    norm_r = norm_best;
+  if ((config->GetCommLevel() == COMM_FULL) && (normR > normBest)) {
+    x = xBest;
+    normR = normBest;
   }
 
-  /*--- Recalculate final residual (this should be optional) ---*/
+  /*--- Recalculate final valResidual (this should be optional) ---*/
 
-  if ((monitoring) && (config->GetComm_Level() == COMM_FULL)) {
+  if ((monitoring) && (config->GetCommLevel() == COMM_FULL)) {
     if (masterRank) {
       SU2_OMP_MASTER
-      WriteFinalResidual("BCGSTAB", i, norm_r / norm0);
+      WriteFinalResidual("BCGSTAB", i, normR / norm0);
       END_SU2_OMP_MASTER
     }
 
     if (recomputeRes) {
-      mat_vec(x, A_x);
-      r = b - A_x;
-      ScalarType true_res = r.norm();
+      mat_vec(x, aX);
+      r = b - aX;
+      ScalarType trueRes = r.norm();
 
-      if ((fabs(true_res - norm_r) > tol * 10.0) && (masterRank)) {
+      if ((fabs(trueRes - normR) > tol * 10.0) && (masterRank)) {
         SU2_OMP_MASTER
-        WriteWarning(norm_r, true_res, tol);
+        WriteWarning(normR, trueRes, tol);
         END_SU2_OMP_MASTER
       }
     }
   }
 
-  residual = norm_r / norm0;
+  valResidual = normR / norm0;
   return i;
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::Smoother_LinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
-                                                        const CMatrixVectorProduct<ScalarType>& mat_vec,
-                                                        const CPreconditioner<ScalarType>& precond, ScalarType tol,
-                                                        unsigned long m, ScalarType& residual, bool monitoring,
-                                                        const CConfig* config) const {
+unsigned long CSysSolve<ScalarType>::SmootherLinSolver(const CSysVector<ScalarType>& b, CSysVector<ScalarType>& x,
+                                                       const CMatrixVectorProduct<ScalarType>& mat_vec,
+                                                       const CPreconditioner<ScalarType>& precond, ScalarType tol,
+                                                       unsigned long m, ScalarType& valResidual, bool monitoring,
+                                                       const CConfig* config) const {
   SU2_ZONE_SCOPED
 
   const bool masterRank = (SU2_MPI::GetRank() == MASTER_NODE);
-  const bool fix_iter_mode = tol < eps;
-  ScalarType norm_r = 0.0, norm0 = 0.0;
+  const bool fixIterMode = tol < eps;
+  ScalarType normR = 0.0, norm0 = 0.0;
   unsigned long i = 0;
 
   /*--- Relaxation factor, see comments inside the loop over the smoothing iterations. ---*/
-  const ScalarType omega = SU2_TYPE::GetValue(config->GetLinear_Solver_Smoother_Relaxation());
+  const ScalarType omega = SU2_TYPE::GetValue(config->GetLinearSolverSmootherRelaxation());
 
   if (m < 1) {
     SU2_MPI::Error("Number of linear solver iterations must be greater than 0.", CURRENT_FUNCTION);
   }
 
-  /*--- Allocate vectors for residual (r), solution increment (z), and matrix-vector
+  /*--- Allocate vectors for valResidual (r), solution increment (z), and matrix-vector
    product (A_x), for the latter two this is done only on the first call to the method. ---*/
 
-  if (!smooth_ready) {
+  if (!smoothReady) {
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       auto nVar = b.GetNVar();
       auto nBlk = b.GetNBlk();
       auto nBlkDomain = b.GetNBlkDomain();
 
-      A_x.Initialize(nBlk, nBlkDomain, nVar, nullptr);
+      aX.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       r.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       z.Initialize(nBlk, nBlkDomain, nVar, nullptr);
 
-      smooth_ready = true;
+      smoothReady = true;
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
 
-  /*--- Compute the initial residual and check if the system is already solved (if in COMM_FULL mode). ---*/
+  /*--- Compute the initial valResidual and check if the system is already solved (if in COMM_FULL mode). ---*/
 
   if (!xIsZero) {
-    mat_vec(x, A_x);
-    r = b - A_x;
+    mat_vec(x, aX);
+    r = b - aX;
   } else {
     r = b;
   }
 
   /*--- Only compute the residuals in full communication mode. ---*/
 
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
     norm0 = b.norm();
-    norm_r = xIsZero ? norm0 : r.norm();
+    normR = xIsZero ? norm0 : r.norm();
 
-    /*--- Set the norm to the initial initial residual value ---*/
+    /*--- Set the norm to the initial initial valResidual value ---*/
 
-    if (tol_type == LinearToleranceType::RELATIVE) norm0 = norm_r;
+    if (tolType == LinearToleranceType::RELATIVE) norm0 = normR;
 
-    if ((norm_r < tol * norm0) || (norm_r < eps)) {
+    if ((normR < tol * norm0) || (normR < eps)) {
       if (masterRank) {
         SU2_OMP_MASTER
         cout << "CSysSolve::Smoother_LinSolver(): system solved by initial guess." << endl;
@@ -1310,12 +1310,12 @@ unsigned long CSysSolve<ScalarType>::Smoother_LinSolver(const CSysVector<ScalarT
       return 0;
     }
 
-    /*--- Output header information including initial residual. ---*/
+    /*--- Output header information including initial valResidual. ---*/
 
     if ((monitoring) && (masterRank)) {
       SU2_OMP_MASTER {
-        WriteHeader("Smoother", tol, norm_r);
-        WriteHistory(i, norm_r / norm0);
+        WriteHeader("Smoother", tol, normR);
+        WriteHistory(i, normR / norm0);
       }
       END_SU2_OMP_MASTER
     }
@@ -1325,53 +1325,53 @@ unsigned long CSysSolve<ScalarType>::Smoother_LinSolver(const CSysVector<ScalarT
 
   for (i = 0; i < m; i++) {
     /*--- Compute the solution increment (z), or "search" direction, by applying
-     the preconditioner to the residual, i.e. z = M^{-1} * r. ---*/
+     the preconditioner to the valResidual, i.e. z = M^{-1} * r. ---*/
 
     precond(r, z);
 
     /*--- The increment will be added to the solution (with relaxation omega)
-     to update the residual, needed to compute the next increment, we get the
+     to update the valResidual, needed to compute the next increment, we get the
      product of the matrix with the direction (into A_x) and subtract from the
-     current residual, the system is linear so this saves some computation
+     current valResidual, the system is linear so this saves some computation
      compared to re-evaluating r = b-A*x. ---*/
 
-    if (!fix_iter_mode || i != m - 1) {
-      mat_vec(z, A_x);
+    if (!fixIterMode || i != m - 1) {
+      mat_vec(z, aX);
     }
 
-    /*--- Update solution and residual with relaxation omega. Mathematically this
+    /*--- Update solution and valResidual with relaxation omega. Mathematically this
      is a modified Richardson iteration for the left-preconditioned system
      M^{-1}(b-A*x) which converges if ||I-w*M^{-1}*A|| < 1. Combining this method
      with a Gauss-Seidel preconditioner and w>1 is NOT equivalent to SOR. ---*/
 
     x += omega * z;
-    if (!fix_iter_mode || i != m - 1) {
-      r -= omega * A_x;
+    if (!fixIterMode || i != m - 1) {
+      r -= omega * aX;
     }
 
     /*--- Only compute the residuals in full communication mode. ---*/
-    /*--- Check if solution has converged, else output the relative residual if necessary. ---*/
+    /*--- Check if solution has converged, else output the relative valResidual if necessary. ---*/
 
-    if (!fix_iter_mode && config->GetComm_Level() == COMM_FULL) {
-      norm_r = r.norm();
-      if (norm_r < tol * norm0) break;
+    if (!fixIterMode && config->GetCommLevel() == COMM_FULL) {
+      normR = r.norm();
+      if (normR < tol * norm0) break;
       if (((monitoring) && (masterRank)) && ((i + 1) % monitorFreq == 0)) {
         SU2_OMP_MASTER
-        WriteHistory(i + 1, norm_r / norm0);
+        WriteHistory(i + 1, normR / norm0);
         END_SU2_OMP_MASTER
       }
     }
   }
 
-  if (fix_iter_mode) norm_r = r.norm();
+  if (fixIterMode) normR = r.norm();
 
-  if ((monitoring) && (masterRank) && (config->GetComm_Level() == COMM_FULL)) {
+  if ((monitoring) && (masterRank) && (config->GetCommLevel() == COMM_FULL)) {
     SU2_OMP_MASTER
-    WriteFinalResidual("Smoother", i, norm_r / norm0);
+    WriteFinalResidual("Smoother", i, normR / norm0);
     END_SU2_OMP_MASTER
   }
 
-  residual = norm_r / norm0;
+  valResidual = normR / norm0;
   return i;
 }
 
@@ -1388,13 +1388,13 @@ bool CSysSolve<ScalarType>::SetupInnerSolver(unsigned short kind_solver, const C
     default:
       flexible = false;
   }
-  const bool is_linear = config->GetKind_Linear_Solver_Inner() == LINEAR_SOLVER_INNER::SMOOTHER;
+  const bool isLinear = config->GetKindLinearSolverInner() == LinearSolverInner::SMOOTHER;
 
-  if (config->GetKind_Linear_Solver_Inner() != LINEAR_SOLVER_INNER::NONE && (flexible || is_linear)) {
+  if (config->GetKindLinearSolverInner() != LinearSolverInner::NONE && (flexible || isLinear)) {
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
-    if (!inner_solver) {
-      inner_solver = std::make_unique<CSysSolve<ScalarType>>(LINEAR_SOLVER_MODE::STANDARD);
-      inner_solver->SetxIsZero(true);
+    if (!innerSolver) {
+      innerSolver = std::make_unique<CSysSolve<ScalarType>>(LinearSolverMode::STANDARD);
+      innerSolver->SetxIsZero(true);
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
     return true;
@@ -1408,59 +1408,59 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
                                            const CConfig* config) {
   SU2_ZONE_SCOPED
   /*---
-   A word about the templated types. It is assumed that the residual and solution vectors are always of su2doubles,
+   A word about the templated types. It is assumed that the valResidual and solution vectors are always of su2doubles,
    meaning that they are active in the discrete adjoint. The same assumption is made in SetExternalSolve.
    When the Jacobian is passive (and therefore not compatible with the vectors) we go through the "HandleTemporaries"
    mechanisms. Note that CG, BCGSTAB, and FGMRES, all expect the vector to be compatible with the Product and
    Preconditioner (and therefore with the Matrix). Likewise for Solve_b (which is used by CSysSolve_b).
    There are no provisions here for active Matrix and passive Vectors as that makes no sense since we only handle the
-   derivatives of the residual in CSysSolve_b.
+   derivatives of the valResidual in CSysSolve_b.
   ---*/
 
   unsigned short KindSolver, KindPrecond;
   unsigned long MaxIter;
   ScalarType SolverTol;
-  bool ScreenOutput;
+  bool screenOutput;
 
-  switch (lin_sol_mode) {
+  switch (linSolMode) {
     /*--- Mesh Deformation mode ---*/
-    case LINEAR_SOLVER_MODE::MESH_DEFORM: {
-      KindSolver = config->GetKind_Deform_Linear_Solver();
-      KindPrecond = config->GetKind_Deform_Linear_Solver_Prec();
-      MaxIter = config->GetDeform_Linear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetDeform_Linear_Solver_Error());
-      ScreenOutput = config->GetDeform_Output();
+    case LinearSolverMode::MESH_DEFORM: {
+      KindSolver = config->GetKindDeformLinearSolver();
+      KindPrecond = config->GetKindDeformLinearSolverPrec();
+      MaxIter = config->GetDeformLinearSolverIter();
+      SolverTol = SU2_TYPE::GetValue(config->GetDeformLinearSolverError());
+      screenOutput = config->GetDeformOutput();
       break;
     }
 
     /*--- Gradient Smoothing mode ---*/
-    case LINEAR_SOLVER_MODE::GRADIENT_MODE: {
-      KindSolver = config->GetKind_Grad_Linear_Solver();
-      KindPrecond = config->GetKind_Grad_Linear_Solver_Prec();
-      MaxIter = config->GetGrad_Linear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetGrad_Linear_Solver_Error());
-      ScreenOutput = true;
+    case LinearSolverMode::GRADIENT_MODE: {
+      KindSolver = config->GetKindGradLinearSolver();
+      KindPrecond = config->GetKindGradLinearSolverPrec();
+      MaxIter = config->GetGradLinearSolverIter();
+      SolverTol = SU2_TYPE::GetValue(config->GetGradLinearSolverError());
+      screenOutput = true;
       break;
     }
 
     /*--- Poisson solver mode ---*/
-    case LINEAR_SOLVER_MODE::POISSON: {
-      KindSolver = config->GetKind_Poisson_Linear_Solver();
-      KindPrecond = config->GetKind_Poisson_Linear_Solver_Prec();
-      MaxIter = config->GetPoisson_Linear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetPoisson_Linear_Solver_Error());
-      ScreenOutput = false;
+    case LinearSolverMode::POISSON: {
+      KindSolver = config->GetKindPoissonLinearSolver();
+      KindPrecond = config->GetKindPoissonLinearSolverPrec();
+      MaxIter = config->GetPoissonLinearSolverIter();
+      SolverTol = SU2_TYPE::GetValue(config->GetPoissonLinearSolverError());
+      screenOutput = false;
       break;
     }
 
     /*--- Normal mode assumes that 'lin_sol_mode==LINEAR_SOLVER_MODE::STANDARD',
      * but does not enforce it to avoid compiler warning.  ---*/
     default: {
-      KindSolver = config->GetKind_Linear_Solver();
-      KindPrecond = config->GetKind_Linear_Solver_Prec();
-      MaxIter = config->GetLinear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetLinear_Solver_Error());
-      ScreenOutput = false;
+      KindSolver = config->GetKindLinearSolver();
+      KindPrecond = config->GetKindLinearSolverPrec();
+      MaxIter = config->GetLinearSolverIter();
+      SolverTol = SU2_TYPE::GetValue(config->GetLinearSolverError());
+      screenOutput = false;
       break;
     }
   }
@@ -1470,7 +1470,7 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
   /*--- Stop the recording for the linear solver ---*/
   bool TapeActive = NO;
 
-  if (config->GetDiscrete_Adjoint()) {
+  if (config->GetDiscreteAdjoint()) {
 #ifdef CODI_REVERSE_TYPE
 
     TapeActive = AD::TapeActive();
@@ -1479,12 +1479,12 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
       AD::SetExtFuncIn(&LinSysRes[0], LinSysRes.GetLocSize());
       AD::SetExtFuncOut(&LinSysSol[0], LinSysSol.GetLocSize());
-      AD::FuncHelper.addUserData(&LinSysRes_tmp);
-      AD::FuncHelper.addUserData(&LinSysSol_tmp);
-      AD::FuncHelper.addUserData(&Jacobian);
-      AD::FuncHelper.addUserData(geometry);
-      AD::FuncHelper.addUserData(config);
-      AD::FuncHelper.addUserData(this);
+      AD::funcHelper.addUserData(&linSysResTmp);
+      AD::funcHelper.addUserData(&linSysSolTmp);
+      AD::funcHelper.addUserData(&Jacobian);
+      AD::funcHelper.addUserData(geometry);
+      AD::funcHelper.addUserData(config);
+      AD::funcHelper.addUserData(this);
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
 #endif
@@ -1502,11 +1502,11 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
 
     /*--- Build preconditioner. ---*/
 
-    const auto kindPrec = static_cast<ENUM_LINEAR_SOLVER_PREC>(KindPrecond);
+    const auto kindPrec = static_cast<EnumLinearSolverPrec>(KindPrecond);
     auto* normal_prec = CPreconditioner<ScalarType>::Create(kindPrec, Jacobian, geometry, config);
     normal_prec->Build();
 
-    CPreconditioner<ScalarType>* nested_prec = nullptr;
+    CPreconditioner<ScalarType>* nestedPrec = nullptr;
     if (nested) {
       auto f = [&](const CSysVector<ScalarType>& u, CSysVector<ScalarType>& v) {
         /*--- Initialize to 0 to be safe. ---*/
@@ -1514,100 +1514,100 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
         ScalarType res{};
         /*--- Handle other types here if desired but do not call Solve because
          * that will create issues with the AD external function. ---*/
-        if (config->GetKind_Linear_Solver_Inner() == LINEAR_SOLVER_INNER::BCGSTAB) {
-          inner_solver->BCGSTAB_LinSolver(u, v, mat_vec, *normal_prec, sqrt(SolverTol), MaxIter, res, false, config);
+        if (config->GetKindLinearSolverInner() == LinearSolverInner::BCGSTAB) {
+          innerSolver->BCGSTABLinSolver(u, v, mat_vec, *normal_prec, sqrt(SolverTol), MaxIter, res, false, config);
         } else {
-          const auto smooth_iter = static_cast<unsigned long>(std::round(fmax(2, sqrt(MaxIter))));
-          inner_solver->Smoother_LinSolver(u, v, mat_vec, *normal_prec, 0, smooth_iter, res, false, config);
+          const auto smoothIter = static_cast<unsigned long>(std::round(fmax(2, sqrt(MaxIter))));
+          innerSolver->SmootherLinSolver(u, v, mat_vec, *normal_prec, 0, smoothIter, res, false, config);
         }
       };
-      nested_prec = new CAbstractPreconditioner<ScalarType>(f);
+      nestedPrec = new CAbstractPreconditioner<ScalarType>(f);
     }
-    const auto* precond = nested ? nested_prec : normal_prec;
+    const auto* precond = nested ? nestedPrec : normal_prec;
 
     /*--- Solve system. ---*/
 
-    ScalarType residual = 0.0;
+    ScalarType valResidual = 0.0;
 
     switch (KindSolver) {
       case BCGSTAB:
-        IterLinSol = BCGSTAB_LinSolver(*LinSysRes_ptr, *LinSysSol_ptr, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                       ScreenOutput, config);
+        IterLinSol = BCGSTABLinSolver(*linSysResPtr, *linSysSolPtr, mat_vec, *precond, SolverTol, MaxIter, valResidual,
+                                      screenOutput, config);
         break;
       case FGMRES:
-        IterLinSol = FGMRES_LinSolver(*LinSysRes_ptr, *LinSysSol_ptr, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                      ScreenOutput, config);
+        IterLinSol = FGMRESLinSolver(*linSysResPtr, *linSysSolPtr, mat_vec, *precond, SolverTol, MaxIter, valResidual,
+                                     screenOutput, config);
         break;
       case FGCRODR:
-        IterLinSol = FGCRODR_LinSolver(*LinSysRes_ptr, *LinSysSol_ptr, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                       ScreenOutput, config);
+        IterLinSol = FGCRODRLinSolver(*linSysResPtr, *linSysSolPtr, mat_vec, *precond, SolverTol, MaxIter, valResidual,
+                                      screenOutput, config);
         break;
       case RESTARTED_FGMRES:
-        IterLinSol = RFGMRES_LinSolver(*LinSysRes_ptr, *LinSysSol_ptr, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                       ScreenOutput, config);
+        IterLinSol = RFGMRESLinSolver(*linSysResPtr, *linSysSolPtr, mat_vec, *precond, SolverTol, MaxIter, valResidual,
+                                      screenOutput, config);
         break;
       case CONJUGATE_GRADIENT:
-        IterLinSol = CG_LinSolver(*LinSysRes_ptr, *LinSysSol_ptr, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                  ScreenOutput, config);
+        IterLinSol = CGLinSolver(*linSysResPtr, *linSysSolPtr, mat_vec, *precond, SolverTol, MaxIter, valResidual,
+                                 screenOutput, config);
         break;
       case SMOOTHER:
-        IterLinSol = Smoother_LinSolver(*LinSysRes_ptr, *LinSysSol_ptr, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                        ScreenOutput, config);
+        IterLinSol = SmootherLinSolver(*linSysResPtr, *linSysSolPtr, mat_vec, *precond, SolverTol, MaxIter, valResidual,
+                                       screenOutput, config);
         break;
       case PASTIX_LDLT:
       case PASTIX_LU:
         Jacobian.BuildPastixPreconditioner(geometry, config, KindSolver);
-        Jacobian.ComputePastixPreconditioner(*LinSysRes_ptr, *LinSysSol_ptr, geometry, config);
+        Jacobian.ComputePastixPreconditioner(*linSysResPtr, *linSysSolPtr, geometry, config);
         IterLinSol = 1;
-        residual = 1e-20;
+        valResidual = 1e-20;
         break;
       default:
         SU2_MPI::Error("Unknown type of linear solver.", CURRENT_FUNCTION);
     }
 
     SU2_OMP_MASTER {
-      Residual = residual;
-      Iterations = IterLinSol;
+      residual = valResidual;
+      iterations = IterLinSol;
     }
     END_SU2_OMP_MASTER
 
     HandleTemporariesOut(LinSysSol, config->GetCUDA());
 
     delete normal_prec;
-    delete nested_prec;
+    delete nestedPrec;
 
     if (TapeActive) {
       /*--- To keep the behavior of SU2_DOT, but not strictly required since jacobian is symmetric(?). ---*/
-      const bool RequiresTranspose =
-          ((lin_sol_mode != LINEAR_SOLVER_MODE::MESH_DEFORM) || (config->GetKind_SU2() == SU2_COMPONENT::SU2_DOT));
+      const bool requiresTranspose =
+          ((linSolMode != LinearSolverMode::MESH_DEFORM) || (config->GetKindSU2() == Su2Component::SU2_DOT));
 
-      if (lin_sol_mode == LINEAR_SOLVER_MODE::MESH_DEFORM)
-        KindPrecond = config->GetKind_Deform_Linear_Solver_Prec();
-      else if (lin_sol_mode == LINEAR_SOLVER_MODE::GRADIENT_MODE)
-        KindPrecond = config->GetKind_Grad_Linear_Solver_Prec();
+      if (linSolMode == LinearSolverMode::MESH_DEFORM)
+        KindPrecond = config->GetKindDeformLinearSolverPrec();
+      else if (linSolMode == LinearSolverMode::GRADIENT_MODE)
+        KindPrecond = config->GetKindGradLinearSolverPrec();
       else
-        KindPrecond = config->GetKind_DiscAdj_Linear_Prec();
+        KindPrecond = config->GetKindDiscAdjLinearPrec();
 
       /*--- Build preconditioner for the transposed Jacobian ---*/
 
-      if (RequiresTranspose) Jacobian.TransposeInPlace();
+      if (requiresTranspose) Jacobian.TransposeInPlace();
 
       switch (KindPrecond) {
         case ILU:
-          if (RequiresTranspose) Jacobian.BuildILUPreconditioner();
+          if (requiresTranspose) Jacobian.BuildILUPreconditioner();
           break;
         case JACOBI:
         case LINELET:
         case Q_JACOBI:
           /*--- BuildJacobiPreconditioner() quantizes the diagonal itself when needed. ---*/
-          if (RequiresTranspose) Jacobian.BuildJacobiPreconditioner();
+          if (requiresTranspose) Jacobian.BuildJacobiPreconditioner();
           break;
         case LU_SGS:
         case Q_LU_SGS:
           /*--- Nothing to build on the host, but the device keeps the inverted diagonal blocks
            * and those have to follow the transpose (no-op without CUDA). Transpose path not
            * supported for Q_LU_SGS, see CSysMatrix::Initialize. ---*/
-          if (RequiresTranspose) Jacobian.BuildLU_SGSPreconditioner();
+          if (requiresTranspose) Jacobian.BuildLUSGSPreconditioner();
           break;
         case PASTIX_ILU:
         case PASTIX_LU_P:
@@ -1624,9 +1624,9 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
 
 #ifdef CODI_REVERSE_TYPE
   /*--- Call the external function with appropriate AD handling ---*/
-  AD::FuncHelper.callPrimalFuncWithADType(externalFunction);
+  AD::funcHelper.callPrimalFuncWithADType(externalFunction);
 
-  AD::FuncHelper.addToTape(CSysSolve_b<ScalarType>::Solve_b);
+  AD::funcHelper.addToTape(CSysSolveB<ScalarType>::SolveB);
 #else
   /*--- Without reverse AD, call the external function directly ---*/
   externalFunction();
@@ -1636,66 +1636,66 @@ unsigned long CSysSolve<ScalarType>::Solve(CSysMatrix<ScalarType>& Jacobian, con
 }
 
 template <class ScalarType>
-unsigned long CSysSolve<ScalarType>::Solve_b(CSysMatrix<ScalarType>& Jacobian, const CSysVector<ScalarType>& LinSysRes,
-                                             CSysVector<ScalarType>& LinSysSol, CGeometry* geometry,
-                                             const CConfig* config, const bool directCall) {
+unsigned long CSysSolve<ScalarType>::SolveB(CSysMatrix<ScalarType>& Jacobian, const CSysVector<ScalarType>& LinSysRes,
+                                            CSysVector<ScalarType>& LinSysSol, CGeometry* geometry,
+                                            const CConfig* config, const bool directCall) {
   SU2_ZONE_SCOPED
 
-  unsigned short KindSolver, KindPrecond;
-  unsigned long MaxIter, IterLinSol = 0;
-  ScalarType SolverTol;
-  bool ScreenOutput;
+  unsigned short kindSolver, kindPrecond;
+  unsigned long MaxIter, iterLinSol = 0;
+  ScalarType solverTol;
+  bool screenOutput;
 
-  switch (lin_sol_mode) {
+  switch (linSolMode) {
     /*--- Mesh Deformation mode ---*/
-    case LINEAR_SOLVER_MODE::MESH_DEFORM: {
-      KindSolver = config->GetKind_Deform_Linear_Solver();
-      KindPrecond = config->GetKind_Deform_Linear_Solver_Prec();
-      MaxIter = config->GetDeform_Linear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetDeform_Linear_Solver_Error());
-      ScreenOutput = config->GetDeform_Output();
+    case LinearSolverMode::MESH_DEFORM: {
+      kindSolver = config->GetKindDeformLinearSolver();
+      kindPrecond = config->GetKindDeformLinearSolverPrec();
+      MaxIter = config->GetDeformLinearSolverIter();
+      solverTol = SU2_TYPE::GetValue(config->GetDeformLinearSolverError());
+      screenOutput = config->GetDeformOutput();
       break;
     }
 
     /*--- Gradient Smoothing mode ---*/
-    case LINEAR_SOLVER_MODE::GRADIENT_MODE: {
-      KindSolver = config->GetKind_Grad_Linear_Solver();
-      KindPrecond = config->GetKind_Grad_Linear_Solver_Prec();
-      MaxIter = config->GetGrad_Linear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetGrad_Linear_Solver_Error());
-      ScreenOutput = true;
+    case LinearSolverMode::GRADIENT_MODE: {
+      kindSolver = config->GetKindGradLinearSolver();
+      kindPrecond = config->GetKindGradLinearSolverPrec();
+      MaxIter = config->GetGradLinearSolverIter();
+      solverTol = SU2_TYPE::GetValue(config->GetGradLinearSolverError());
+      screenOutput = true;
       break;
     }
 
     /*--- Poisson solver mode ---*/
-    case LINEAR_SOLVER_MODE::POISSON: {
-      KindSolver = config->GetKind_Poisson_Linear_Solver();
-      KindPrecond = config->GetKind_Poisson_Linear_Solver_Prec();
-      MaxIter = config->GetPoisson_Linear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetPoisson_Linear_Solver_Error());
-      ScreenOutput = false;
+    case LinearSolverMode::POISSON: {
+      kindSolver = config->GetKindPoissonLinearSolver();
+      kindPrecond = config->GetKindPoissonLinearSolverPrec();
+      MaxIter = config->GetPoissonLinearSolverIter();
+      solverTol = SU2_TYPE::GetValue(config->GetPoissonLinearSolverError());
+      screenOutput = false;
       break;
     }
 
     /*--- Normal mode assumes that 'lin_sol_mode==LINEAR_SOLVER_MODE::STANDARD',
      * but does not enforce it to avoid compiler warning. ---*/
     default: {
-      KindSolver = config->GetKind_Linear_Solver();
-      KindPrecond = config->GetKind_Linear_Solver_Prec();
-      MaxIter = config->GetLinear_Solver_Iter();
-      SolverTol = SU2_TYPE::GetValue(config->GetLinear_Solver_Error());
-      ScreenOutput = false;
+      kindSolver = config->GetKindLinearSolver();
+      kindPrecond = config->GetKindLinearSolverPrec();
+      MaxIter = config->GetLinearSolverIter();
+      solverTol = SU2_TYPE::GetValue(config->GetLinearSolverError());
+      screenOutput = false;
       break;
     }
   }
 
-  const bool nested = SetupInnerSolver(KindSolver, config);
+  const bool nested = SetupInnerSolver(kindSolver, config);
 
   /*--- Set up preconditioner and matrix-vector product ---*/
 
   auto mat_vec = CSysMatrixVectorProduct<ScalarType>(Jacobian, geometry, config);
 
-  const auto kindPrec = static_cast<ENUM_LINEAR_SOLVER_PREC>(KindPrecond);
+  const auto kindPrec = static_cast<EnumLinearSolverPrec>(kindPrecond);
   auto* normal_prec = CPreconditioner<ScalarType>::Create(kindPrec, Jacobian, geometry, config);
 
   /*--- If there was no call to solve first the preconditioner needs to be built here. ---*/
@@ -1708,59 +1708,59 @@ unsigned long CSysSolve<ScalarType>::Solve_b(CSysMatrix<ScalarType>& Jacobian, c
    * bus: the matrix and preconditioner operations dispatch to the device on their own. ---*/
   HandleTemporariesIn(LinSysRes, LinSysSol, config->GetCUDA());
 
-  CPreconditioner<ScalarType>* nested_prec = nullptr;
+  CPreconditioner<ScalarType>* nestedPrec = nullptr;
   if (nested) {
     auto f = [&](const CSysVector<ScalarType>& u, CSysVector<ScalarType>& v) {
       /*--- See "Solve". ---*/
       v = ScalarType{};
       ScalarType res{};
-      if (config->GetKind_Linear_Solver_Inner() == LINEAR_SOLVER_INNER::BCGSTAB) {
-        inner_solver->BCGSTAB_LinSolver(u, v, mat_vec, *normal_prec, sqrt(SolverTol), MaxIter, res, false, config);
+      if (config->GetKindLinearSolverInner() == LinearSolverInner::BCGSTAB) {
+        innerSolver->BCGSTABLinSolver(u, v, mat_vec, *normal_prec, sqrt(solverTol), MaxIter, res, false, config);
       } else {
-        const auto smooth_iter = static_cast<unsigned long>(std::round(fmax(2, sqrt(MaxIter))));
-        inner_solver->Smoother_LinSolver(u, v, mat_vec, *normal_prec, 0, smooth_iter, res, false, config);
+        const auto smoothIter = static_cast<unsigned long>(std::round(fmax(2, sqrt(MaxIter))));
+        innerSolver->SmootherLinSolver(u, v, mat_vec, *normal_prec, 0, smoothIter, res, false, config);
       }
     };
-    nested_prec = new CAbstractPreconditioner<ScalarType>(f);
+    nestedPrec = new CAbstractPreconditioner<ScalarType>(f);
   }
-  const auto* precond = nested ? nested_prec : normal_prec;
+  const auto* precond = nested ? nestedPrec : normal_prec;
 
   /*--- Solve the system ---*/
 
   /*--- Local variable to prevent all threads from writing to a shared location (this->Residual). ---*/
-  ScalarType residual = 0.0;
+  ScalarType valResidual = 0.0;
 
-  switch (KindSolver) {
+  switch (kindSolver) {
     case FGMRES:
-      IterLinSol =
-          FGMRES_LinSolver(LinSysRes, LinSysSol, mat_vec, *precond, SolverTol, MaxIter, residual, ScreenOutput, config);
+      iterLinSol = FGMRESLinSolver(LinSysRes, LinSysSol, mat_vec, *precond, solverTol, MaxIter, valResidual,
+                                   screenOutput, config);
       break;
     case FGCRODR:
-      IterLinSol = FGCRODR_LinSolver(LinSysRes, LinSysSol, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                     ScreenOutput, config);
+      iterLinSol = FGCRODRLinSolver(LinSysRes, LinSysSol, mat_vec, *precond, solverTol, MaxIter, valResidual,
+                                    screenOutput, config);
       break;
     case RESTARTED_FGMRES:
-      IterLinSol = RFGMRES_LinSolver(LinSysRes, LinSysSol, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                     ScreenOutput, config);
+      iterLinSol = RFGMRESLinSolver(LinSysRes, LinSysSol, mat_vec, *precond, solverTol, MaxIter, valResidual,
+                                    screenOutput, config);
       break;
     case BCGSTAB:
-      IterLinSol = BCGSTAB_LinSolver(LinSysRes, LinSysSol, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                     ScreenOutput, config);
+      iterLinSol = BCGSTABLinSolver(LinSysRes, LinSysSol, mat_vec, *precond, solverTol, MaxIter, valResidual,
+                                    screenOutput, config);
       break;
     case CONJUGATE_GRADIENT:
-      IterLinSol =
-          CG_LinSolver(LinSysRes, LinSysSol, mat_vec, *precond, SolverTol, MaxIter, residual, ScreenOutput, config);
+      iterLinSol =
+          CGLinSolver(LinSysRes, LinSysSol, mat_vec, *precond, solverTol, MaxIter, valResidual, screenOutput, config);
       break;
     case SMOOTHER:
-      IterLinSol = Smoother_LinSolver(LinSysRes, LinSysSol, mat_vec, *precond, SolverTol, MaxIter, residual,
-                                      ScreenOutput, config);
+      iterLinSol = SmootherLinSolver(LinSysRes, LinSysSol, mat_vec, *precond, solverTol, MaxIter, valResidual,
+                                     screenOutput, config);
       break;
     case PASTIX_LDLT:
     case PASTIX_LU:
-      if (directCall) Jacobian.BuildPastixPreconditioner(geometry, config, KindSolver);
+      if (directCall) Jacobian.BuildPastixPreconditioner(geometry, config, kindSolver);
       Jacobian.ComputePastixPreconditioner(LinSysRes, LinSysSol, geometry, config);
-      IterLinSol = 1;
-      residual = 1e-20;
+      iterLinSol = 1;
+      valResidual = 1e-20;
       break;
     default:
       SU2_MPI::Error("Unknown type of linear solver.", CURRENT_FUNCTION);
@@ -1770,15 +1770,15 @@ unsigned long CSysSolve<ScalarType>::Solve_b(CSysMatrix<ScalarType>& Jacobian, c
   HandleTemporariesOut(LinSysSol, config->GetCUDA());
 
   delete normal_prec;
-  delete nested_prec;
+  delete nestedPrec;
 
   SU2_OMP_MASTER {
-    Residual = residual;
-    Iterations = IterLinSol;
+    residual = valResidual;
+    iterations = iterLinSol;
   }
   END_SU2_OMP_MASTER
 
-  return IterLinSol;
+  return iterLinSol;
 }
 
 /*--- Explicit instantiations ---*/

@@ -31,7 +31,7 @@
 
 #include "../../Common/include/basic_types/datatype_structure.hpp"
 
-su2double func(const su2double& x) { return x * x * x; }
+su2double Func(const su2double& x) { return x * x * x; }
 
 /*---
  * This test case is based off of Tutorial 1 in the CoDiPack
@@ -43,7 +43,7 @@ TEST_CASE("Simple DirectDiff Test", "[Directdiff tests]") {
   su2double x = 4.0;
 
   SU2_TYPE::SetDerivative(x, 1.0);
-  su2double y = func(x);
+  su2double y = Func(x);
 
   CHECK(SU2_TYPE::GetValue(y) == Approx(64));
   CHECK(SU2_TYPE::GetDerivative(y) == Approx(48));

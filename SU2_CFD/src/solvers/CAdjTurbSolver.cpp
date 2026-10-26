@@ -36,8 +36,8 @@ CAdjTurbSolver::CAdjTurbSolver(CGeometry *geometry, CConfig *config, unsigned sh
   adjoint = true;
 
   nDim = geometry->GetnDim();
-  Gamma = config->GetGamma();
-  Gamma_Minus_One = Gamma - 1.0;
+  gamma = config->GetGamma();
+  gammaMinusOne = gamma - 1.0;
 
   /*--- Dimension of the problem  ---*/
   nVar = config->GetnTurbVar();
@@ -49,42 +49,42 @@ CAdjTurbSolver::CAdjTurbSolver(CGeometry *geometry, CConfig *config, unsigned sh
   nPoint = geometry->GetnPoint();
   nPointDomain = geometry->GetnPointDomain();
 
-  Residual_RMS.resize(nVar,0.0);
-  Residual_Max.resize(nVar,0.0);
-  Point_Max.resize(nVar,0);
-  Point_Max_Coord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar,0.0);
+  residualMax.resize(nVar,0.0);
+  pointMax.resize(nVar,0);
+  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
 
-  Residual   = new su2double [nVar];
-  Residual_i = new su2double [nVar];
-  Residual_j = new su2double [nVar];
+  residual   = new su2double [nVar];
+  residualI = new su2double [nVar];
+  residualJ = new su2double [nVar];
 
-  Solution   = new su2double [nVar];
-  Solution_i = new su2double [nVar];
-  Solution_j = new su2double [nVar];
+  solution   = new su2double [nVar];
+  solutionI = new su2double [nVar];
+  solutionJ = new su2double [nVar];
 
   /*--- Define some auxiliar vector related with the geometry ---*/
-  Vector_i = new su2double[nDim]; Vector_j = new su2double[nDim];
+  vectorI = new su2double[nDim]; vectorJ = new su2double[nDim];
 
   /*--- Define some auxiliar vector related with the flow solution ---*/
-  FlowSolution_i = new su2double [nDim+2]; FlowSolution_j = new su2double [nDim+2];
+  flowSolutionI = new su2double [nDim+2]; flowSolutionJ = new su2double [nDim+2];
 
   /*--- Point to point Jacobians ---*/
-  Jacobian_ii = new su2double* [nVar];
-  Jacobian_ij = new su2double* [nVar];
-  Jacobian_ji = new su2double* [nVar];
-  Jacobian_jj = new su2double* [nVar];
+  jacobianIi = new su2double* [nVar];
+  jacobianIj = new su2double* [nVar];
+  jacobianJi = new su2double* [nVar];
+  jacobianJj = new su2double* [nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    Jacobian_ii[iVar] = new su2double [nVar];
-    Jacobian_ij[iVar] = new su2double [nVar];
-    Jacobian_ji[iVar] = new su2double [nVar];
-    Jacobian_jj[iVar] = new su2double [nVar];
+    jacobianIi[iVar] = new su2double [nVar];
+    jacobianIj[iVar] = new su2double [nVar];
+    jacobianJi[iVar] = new su2double [nVar];
+    jacobianJj[iVar] = new su2double [nVar];
   }
 
   /*--- Initialization of the structure of the whole Jacobian ---*/
-  Jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config);
-  Jacobian.SetValZero();
-  LinSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
-  LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config);
+  jacobian.SetValZero();
+  linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
 
   /*--- Far-Field values and initizalization ---*/
   bool restart = config->GetRestart();
@@ -94,73 +94,73 @@ CAdjTurbSolver::CAdjTurbSolver(CGeometry *geometry, CConfig *config, unsigned sh
 
   if (restart && (iMesh == MESH_0)) {
     unsigned long index;
-    su2double dull_val;
-    string filename, AdjExt, text_line;
-    ifstream restart_file;
+    su2double dullVal;
+    string filename, adjExt, textLine;
+    ifstream restartFile;
 
     /*--- Restart the solution from file information ---*/
-    string mesh_filename = config->GetSolution_AdjFileName();
-    filename = config->GetObjFunc_Extension(mesh_filename);
+    string meshFilename = config->GetSolutionAdjFileName();
+    filename = config->GetObjFuncExtension(meshFilename);
 
-    restart_file.open(filename.data(), ios::in);
+    restartFile.open(filename.data(), ios::in);
 
     /*--- In case there is no file ---*/
-    if (restart_file.fail()) {
+    if (restartFile.fail()) {
       SU2_MPI::Error(string("There is no adjoint restart file ") + filename, CURRENT_FUNCTION);
     }
 
     /*--- Read all lines in the restart file ---*/
-    long iPoint_Local; unsigned long iPoint_Global = 0; unsigned long iPoint_Global_Local = 0;
-    unsigned short rbuf_NotMatching = 0, sbuf_NotMatching = 0;
+    long iPointLocal; unsigned long iPointGlobal = 0; unsigned long iPointGlobalLocal = 0;
+    unsigned short rbufNotMatching = 0, sbufNotMatching = 0;
 
     /*--- The first line is the header ---*/
 
-    getline (restart_file, text_line);
+    getline (restartFile, textLine);
 
-    for (iPoint_Global = 0; iPoint_Global < geometry->GetGlobal_nPointDomain(); iPoint_Global++ ) {
+    for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++ ) {
 
-      getline (restart_file, text_line);
+      getline (restartFile, textLine);
 
-      istringstream point_line(text_line);
+      istringstream pointLine(textLine);
 
       /*--- Retrieve local index. If this node from the restart file lives
        on the current processor, we will load and instantiate the vars. ---*/
 
-      iPoint_Local = geometry->GetGlobal_to_Local_Point(iPoint_Global);
+      iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
-      if (iPoint_Local > -1) {
+      if (iPointLocal > -1) {
 
-        if (nDim == 2) point_line >> index >> dull_val >> dull_val >> dull_val >> dull_val >> dull_val >> dull_val >> Solution[0];
-        if (nDim == 3) point_line >> index >> dull_val >> dull_val >> dull_val >> dull_val >> dull_val >> dull_val >> dull_val >> dull_val >> Solution[0];
-        nodes->SetSolution(iPoint_Local,0,Solution[0]);
-        nodes->SetSolution_Old(iPoint_Local,0,Solution[0]);
-        iPoint_Global_Local++;
+        if (nDim == 2) pointLine >> index >> dullVal >> dullVal >> dullVal >> dullVal >> dullVal >> dullVal >> solution[0];
+        if (nDim == 3) pointLine >> index >> dullVal >> dullVal >> dullVal >> dullVal >> dullVal >> dullVal >> dullVal >> dullVal >> solution[0];
+        nodes->SetSolution(iPointLocal,0,solution[0]);
+        nodes->SetSolutionOld(iPointLocal,0,solution[0]);
+        iPointGlobalLocal++;
       }
 
     }
 
     /*--- Detect a wrong solution file ---*/
 
-    if (iPoint_Global_Local < nPointDomain) { sbuf_NotMatching = 1; }
+    if (iPointGlobalLocal < nPointDomain) { sbufNotMatching = 1; }
 
 #ifndef HAVE_MPI
-    rbuf_NotMatching = sbuf_NotMatching;
+    rbufNotMatching = sbufNotMatching;
 #else
-    SU2_MPI::Allreduce(&sbuf_NotMatching, &rbuf_NotMatching, 1, MPI_UNSIGNED_SHORT, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&sbufNotMatching, &rbufNotMatching, 1, MPI_UNSIGNED_SHORT, MPI_SUM, SU2_MPI::GetComm());
 #endif
-    if (rbuf_NotMatching != 0) {
+    if (rbufNotMatching != 0) {
         SU2_MPI::Error(string("The solution file ") + filename + string(" doesn't match with the mesh file!\n") +
                        string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
     }
 
     /*--- Close the restart file ---*/
-    restart_file.close();
+    restartFile.close();
   }
 
   /*--- MPI solution ---*/
 
-  InitiateComms(geometry, config, MPI_QUANTITIES::SOLUTION);
-  CompleteComms(geometry, config, MPI_QUANTITIES::SOLUTION);
+  InitiateComms(geometry, config, MpiQuantities::SOLUTION);
+  CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 
 }
 
@@ -169,109 +169,109 @@ CAdjTurbSolver::~CAdjTurbSolver() {
   delete nodes;
 }
 
-void CAdjTurbSolver::BC_HeatFlux_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CAdjTurbSolver::BCHeatFluxWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint, iVertex;
 
-  for (iVertex = 0; iVertex<geometry->nVertex[val_marker]; iVertex++) {
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (iVertex = 0; iVertex<geometry->nVertex[marker]; iVertex++) {
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
     if (geometry->nodes->GetDomain(iPoint)) {
 
-      Solution[0] = 0.0;
+      solution[0] = 0.0;
 
       /*--- Set the solution values and zero the residual ---*/
-      nodes->SetSolution_Old(iPoint,Solution);
-      LinSysRes.SetBlock_Zero(iPoint);
+      nodes->SetSolutionOld(iPoint,solution);
+      linSysRes.SetBlockZero(iPoint);
 
       /*--- Change rows of the Jacobian (includes 1 in the diagonal) ---*/
-      Jacobian.DeleteValsRowi(iPoint, 0);
+      jacobian.DeleteValsRowi(iPoint, 0);
 
     }
   }
 
 }
 
-void CAdjTurbSolver::BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CAdjTurbSolver::BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
   unsigned long iPoint, iVertex;
 
-  for (iVertex = 0; iVertex<geometry->nVertex[val_marker]; iVertex++) {
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (iVertex = 0; iVertex<geometry->nVertex[marker]; iVertex++) {
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
     if (geometry->nodes->GetDomain(iPoint)) {
 
-      Solution[0] = 0.0;
+      solution[0] = 0.0;
 
       /*--- Set the solution values and zero the residual ---*/
-      nodes->SetSolution_Old(iPoint,Solution);
-      LinSysRes.SetBlock_Zero(iPoint);
+      nodes->SetSolutionOld(iPoint,solution);
+      linSysRes.SetBlockZero(iPoint);
 
       /*--- Change rows of the Jacobian (includes 1 in the diagonal) ---*/
-      Jacobian.DeleteValsRowi(iPoint, 0);
+      jacobian.DeleteValsRowi(iPoint, 0);
 
     }
   }
 
 }
 
-void CAdjTurbSolver::BC_Far_Field(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CAdjTurbSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
   unsigned long iPoint, iVertex;
 
-  for (iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
+  for (iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
 
-    iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Set Normal ---*/
-    conv_numerics->SetNormal(geometry->vertex[val_marker][iVertex]->GetNormal());
+    convNumerics->SetNormal(geometry->vertex[marker][iVertex]->GetNormal());
 
     /*--- Set Conservative variables (for convection) ---*/
-    su2double* U_i = solver_container[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
-    conv_numerics->SetConservative(U_i, nullptr);
+    su2double* uI = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
+    convNumerics->SetConservative(uI, nullptr);
 
     /*--- Turbulent adjoint variables w/o reconstruction ---*/
-    su2double* TurbPsi_i = nodes->GetSolution(iPoint);
-    conv_numerics->SetTurbAdjointVar(TurbPsi_i, nullptr);
+    su2double* turbPsiI = nodes->GetSolution(iPoint);
+    convNumerics->SetTurbAdjointVar(turbPsiI, nullptr);
 
     /*--- Add Residuals and Jacobians ---*/
-    conv_numerics->ComputeResidual(Residual, Jacobian_ii, nullptr, config);
-    LinSysRes.AddBlock(iPoint, Residual);
-    Jacobian.AddBlock2Diag(iPoint, Jacobian_ii);
+    convNumerics->ComputeResidual(residual, jacobianIi, nullptr, config);
+    linSysRes.AddBlock(iPoint, residual);
+    jacobian.AddBlock2Diag(iPoint, jacobianIi);
 
   }
 
 }
 
-void CAdjTurbSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh, unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output) {
+void CAdjTurbSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
   SU2_ZONE_SCOPED
 
-  LinSysRes.SetValZero();
+  linSysRes.SetValZero();
   /*--- Initialize the Jacobian matrices ---*/
-  Jacobian.SetValZero();
+  jacobian.SetValZero();
 
   /*--- Gradient of the adjoint turbulent variables ---*/
-  if (config->GetKind_Gradient_Method() == GREEN_GAUSS) SetSolution_Gradient_GG(geometry, config, -1);
-  if (config->GetKind_Gradient_Method() == WEIGHTED_LEAST_SQUARES) SetSolution_Gradient_LS(geometry, config, -1);
+  if (config->GetKindGradientMethod() == GREEN_GAUSS) SetSolutionGradientGG(geometry, config, -1);
+  if (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES) SetSolutionGradientLS(geometry, config, -1);
 
   /*--- Gradient of the turbulent variables ---*/
-  if (config->GetKind_Gradient_Method() == GREEN_GAUSS) solver_container[TURB_SOL]->SetSolution_Gradient_GG(geometry, config, -1);
-  if (config->GetKind_Gradient_Method() == WEIGHTED_LEAST_SQUARES) solver_container[TURB_SOL]->SetSolution_Gradient_LS(geometry, config, -1);
+  if (config->GetKindGradientMethod() == GREEN_GAUSS) solverContainer[TURB_SOL]->SetSolutionGradientGG(geometry, config, -1);
+  if (config->GetKindGradientMethod() == WEIGHTED_LEAST_SQUARES) solverContainer[TURB_SOL]->SetSolutionGradientLS(geometry, config, -1);
 
 }
 
-void CAdjTurbSolver::Upwind_Residual(CGeometry *geometry, CSolver **solver_container,
-                                     CNumerics **numerics_container, CConfig *config, unsigned short iMesh) {
+void CAdjTurbSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContainer,
+                                     CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numerics_container[CONV_TERM];
+  CNumerics* numerics = numericsContainer[CONV_TERM];
 
   unsigned long iEdge, iPoint, jPoint;
-  su2double *U_i, *U_j, *TurbPsi_i, *TurbPsi_j;
+  su2double *uI, *uJ, *turbPsiI, *turbPsiJ;
 
   for (iEdge = 0; iEdge < geometry->GetnEdge(); iEdge++) {
 
@@ -280,48 +280,48 @@ void CAdjTurbSolver::Upwind_Residual(CGeometry *geometry, CSolver **solver_conta
     jPoint = geometry->edges->GetNode(iEdge,1);
 
     /*--- Conservative variables w/o reconstruction ---*/
-    U_i = solver_container[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
-    U_j = solver_container[FLOW_SOL]->GetNodes()->GetSolution(jPoint);
-    numerics->SetConservative(U_i, U_j);
+    uI = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
+    uJ = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(jPoint);
+    numerics->SetConservative(uI, uJ);
 
     /*--- Set normal vectors and length ---*/
     numerics->SetNormal(geometry->edges->GetNormal(iEdge));
 
     /*--- Turbulent adjoint variables w/o reconstruction ---*/
-    TurbPsi_i = nodes->GetSolution(iPoint);
-    TurbPsi_j = nodes->GetSolution(jPoint);
-    numerics->SetTurbAdjointVar(TurbPsi_i, TurbPsi_j);
+    turbPsiI = nodes->GetSolution(iPoint);
+    turbPsiJ = nodes->GetSolution(jPoint);
+    numerics->SetTurbAdjointVar(turbPsiI, turbPsiJ);
 
     /*--- Gradient of turbulent variables w/o reconstruction ---*/
-    const auto TurbVar_Grad_i = solver_container[TURB_SOL]->GetNodes()->GetGradient(iPoint);
-    const auto TurbVar_Grad_j = solver_container[TURB_SOL]->GetNodes()->GetGradient(jPoint);
-    numerics->SetScalarVarGradient(TurbVar_Grad_i, TurbVar_Grad_j);
+    const auto turbVarGradI = solverContainer[TURB_SOL]->GetNodes()->GetGradient(iPoint);
+    const auto turbVarGradJ = solverContainer[TURB_SOL]->GetNodes()->GetGradient(jPoint);
+    numerics->SetScalarVarGradient(turbVarGradI, turbVarGradJ);
 
     /*--- Set normal vectors and length ---*/
     numerics->SetNormal(geometry->edges->GetNormal(iEdge));
 
-    numerics->ComputeResidual(Residual_i, Residual_j, Jacobian_ii, Jacobian_ij, Jacobian_ji, Jacobian_jj, config);
+    numerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
     /*--- Add and Subtract Residual ---*/
-    LinSysRes.AddBlock(iPoint, Residual_i);
-    LinSysRes.AddBlock(jPoint, Residual_j);
-    Jacobian.AddBlock2Diag(iPoint, Jacobian_ii);
-    Jacobian.AddBlock(iPoint, jPoint, Jacobian_ij);
-    Jacobian.AddBlock(jPoint, iPoint, Jacobian_ji);
-    Jacobian.AddBlock2Diag(jPoint, Jacobian_jj);
+    linSysRes.AddBlock(iPoint, residualI);
+    linSysRes.AddBlock(jPoint, residualJ);
+    jacobian.AddBlock2Diag(iPoint, jacobianIi);
+    jacobian.AddBlock(iPoint, jPoint, jacobianIj);
+    jacobian.AddBlock(jPoint, iPoint, jacobianJi);
+    jacobian.AddBlock2Diag(jPoint, jacobianJj);
 
   }
 
 }
 
-void CAdjTurbSolver::Viscous_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+void CAdjTurbSolver::ViscousResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                                       CConfig *config, unsigned short iMesh, unsigned short iRKStep) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numerics_container[VISC_TERM];
+  CNumerics* numerics = numericsContainer[VISC_TERM];
 
   unsigned long iEdge, iPoint, jPoint;
-  su2double *Coord_i, *Coord_j;
+  su2double *coordI, *coordJ;
 
   for (iEdge = 0; iEdge < geometry->GetnEdge(); iEdge++) {
 
@@ -330,90 +330,90 @@ void CAdjTurbSolver::Viscous_Residual(CGeometry *geometry, CSolver **solver_cont
     jPoint = geometry->edges->GetNode(iEdge,1);
 
     /*--- Points coordinates, and set normal vectors and length ---*/
-    Coord_i = geometry->nodes->GetCoord(iPoint);
-    Coord_j = geometry->nodes->GetCoord(jPoint);
-    numerics->SetCoord(Coord_i, Coord_j);
+    coordI = geometry->nodes->GetCoord(iPoint);
+    coordJ = geometry->nodes->GetCoord(jPoint);
+    numerics->SetCoord(coordI, coordJ);
     numerics->SetNormal(geometry->edges->GetNormal(iEdge));
 
     /*--- Conservative variables w/o reconstruction, turbulent variables w/o reconstruction,
      and turbulent adjoint variables w/o reconstruction ---*/
-    numerics->SetConservative(solver_container[FLOW_SOL]->GetNodes()->GetSolution(iPoint), solver_container[FLOW_SOL]->GetNodes()->GetSolution(jPoint));
-    numerics->SetScalarVar(solver_container[TURB_SOL]->GetNodes()->GetSolution(iPoint), solver_container[TURB_SOL]->GetNodes()->GetSolution(jPoint));
+    numerics->SetConservative(solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint), solverContainer[FLOW_SOL]->GetNodes()->GetSolution(jPoint));
+    numerics->SetScalarVar(solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint), solverContainer[TURB_SOL]->GetNodes()->GetSolution(jPoint));
     numerics->SetTurbAdjointVar(nodes->GetSolution(iPoint), nodes->GetSolution(jPoint));
 
     /*--- Viscosity ---*/
-    numerics->SetLaminarViscosity(solver_container[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint),
-                                  solver_container[FLOW_SOL]->GetNodes()->GetLaminarViscosity(jPoint));
+    numerics->SetLaminarViscosity(solverContainer[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint),
+                                  solverContainer[FLOW_SOL]->GetNodes()->GetLaminarViscosity(jPoint));
 
     /*--- Turbulent adjoint variables w/o reconstruction ---*/
     numerics->SetTurbAdjointGradient(nodes->GetGradient(iPoint), nodes->GetGradient(jPoint));
 
     /*--- Compute residual in a non-conservative way, and update ---*/
-    numerics->ComputeResidual(Residual_i, Residual_j, Jacobian_ii, Jacobian_ij, Jacobian_ji, Jacobian_jj, config);
+    numerics->ComputeResidual(residualI, residualJ, jacobianIi, jacobianIj, jacobianJi, jacobianJj, config);
 
     /*--- Update adjoint viscous residual ---*/
-    LinSysRes.AddBlock(iPoint, Residual_i);
-    LinSysRes.AddBlock(jPoint, Residual_j);
+    linSysRes.AddBlock(iPoint, residualI);
+    linSysRes.AddBlock(jPoint, residualJ);
 
-    Jacobian.AddBlock2Diag(iPoint, Jacobian_ii);
-    Jacobian.AddBlock(iPoint, jPoint, Jacobian_ij);
-    Jacobian.AddBlock(jPoint, iPoint, Jacobian_ji);
-    Jacobian.AddBlock2Diag(jPoint, Jacobian_jj);
+    jacobian.AddBlock2Diag(iPoint, jacobianIi);
+    jacobian.AddBlock(iPoint, jPoint, jacobianIj);
+    jacobian.AddBlock(jPoint, iPoint, jacobianJi);
+    jacobian.AddBlock2Diag(jPoint, jacobianJj);
 
   }
 
 }
 
-void CAdjTurbSolver::Source_Residual(CGeometry *geometry, CSolver **solver_container,
-                                     CNumerics **numerics_container, CConfig *config, unsigned short iMesh) {
+void CAdjTurbSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer,
+                                     CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
-  CNumerics* numerics = numerics_container[SOURCE_FIRST_TERM];
-  //CNumerics* second_numerics = numerics_container[SOURCE_SECOND_TERM];
+  CNumerics* numerics = numericsContainer[SOURCE_FIRST_TERM];
+  //CNumerics* second_numerics = numericsContainer[SOURCE_SECOND_TERM];
 
   unsigned long iPoint;
-  su2double *U_i, *TurbVar_i;
-  su2double *TurbPsi_i; // Gradients
+  su2double *uI, *turbVarI;
+  su2double *turbPsiI; // Gradients
 
   /*--- Piecewise source term ---*/
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
 
     /*--- Conservative variables w/o reconstruction ---*/
-    U_i = solver_container[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
-    numerics->SetConservative(U_i, nullptr);
+    uI = solverContainer[FLOW_SOL]->GetNodes()->GetSolution(iPoint);
+    numerics->SetConservative(uI, nullptr);
 
     /*--- Gradient of primitive variables w/o reconstruction ---*/
-    auto GradPrimVar_i = solver_container[FLOW_SOL]->GetNodes()->GetGradient_Primitive(iPoint);
-    numerics->SetPrimVarGradient(GradPrimVar_i, nullptr);
+    auto gradPrimVarI = solverContainer[FLOW_SOL]->GetNodes()->GetGradientPrimitive(iPoint);
+    numerics->SetPrimVarGradient(gradPrimVarI, nullptr);
 
     /*--- Laminar viscosity of the fluid ---*/
-    numerics->SetLaminarViscosity(solver_container[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint), 0.0);
+    numerics->SetLaminarViscosity(solverContainer[FLOW_SOL]->GetNodes()->GetLaminarViscosity(iPoint), 0.0);
 
     /*--- Turbulent variables w/o reconstruction ---*/
-    TurbVar_i = solver_container[TURB_SOL]->GetNodes()->GetSolution(iPoint);
-    numerics->SetScalarVar(TurbVar_i, nullptr);
+    turbVarI = solverContainer[TURB_SOL]->GetNodes()->GetSolution(iPoint);
+    numerics->SetScalarVar(turbVarI, nullptr);
 
     /*--- Gradient of Turbulent Variables w/o reconstruction ---*/
-    auto TurbVar_Grad_i = solver_container[TURB_SOL]->GetNodes()->GetGradient(iPoint);
-    numerics->SetScalarVarGradient(TurbVar_Grad_i, nullptr);
+    auto turbVarGradI = solverContainer[TURB_SOL]->GetNodes()->GetGradient(iPoint);
+    numerics->SetScalarVarGradient(turbVarGradI, nullptr);
 
     /*--- Turbulent adjoint variables w/o reconstruction ---*/
-    TurbPsi_i = nodes->GetSolution(iPoint);
-    numerics->SetTurbAdjointVar(TurbPsi_i, nullptr);
+    turbPsiI = nodes->GetSolution(iPoint);
+    numerics->SetTurbAdjointVar(turbPsiI, nullptr);
 
     /*--- Gradient of Adjoint flow variables w/o reconstruction
      (for non-conservative terms depending on gradients of flow adjoint vars.) ---*/
-    auto PsiVar_Grad_i = solver_container[ADJFLOW_SOL]->GetNodes()->GetGradient(iPoint);
-    numerics->SetAdjointVarGradient(PsiVar_Grad_i, nullptr);
+    auto psiVarGradI = solverContainer[ADJFLOW_SOL]->GetNodes()->GetGradient(iPoint);
+    numerics->SetAdjointVarGradient(psiVarGradI, nullptr);
 
     /*--- Set volume and distances to the surface ---*/
     numerics->SetVolume(geometry->nodes->GetVolume(iPoint));
-    numerics->SetDistance(geometry->nodes->GetWall_Distance(iPoint), 0.0);
+    numerics->SetDistance(geometry->nodes->GetWallDistance(iPoint), 0.0);
 
     /*--- Add and Subtract Residual ---*/
-    numerics->ComputeResidual(Residual, Jacobian_ii, nullptr, config);
-    LinSysRes.AddBlock(iPoint, Residual);
-    Jacobian.AddBlock2Diag(iPoint, Jacobian_ii);
+    numerics->ComputeResidual(residual, jacobianIi, nullptr, config);
+    linSysRes.AddBlock(iPoint, residual);
+    jacobian.AddBlock2Diag(iPoint, jacobianIi);
 
   }
 
@@ -428,14 +428,14 @@ void CAdjTurbSolver::Source_Residual(CGeometry *geometry, CSolver **solver_conta
 //    jPoint = geometry->edges->GetNode(iEdge,1);
 //
 //    /*--- Gradient of turbulent variables w/o reconstruction ---*/
-//    TurbVar_Grad_i = solver_container[TURB_SOL]->GetNodes()->GetGradient(iPoint);
-//    TurbVar_Grad_j = solver_container[TURB_SOL]->GetNodes()->GetGradient(jPoint);
-//    second_numerics->SetScalarVarGradient(TurbVar_Grad_i, TurbVar_Grad_j);
+//    turbVarGradI = solverContainer[TURB_SOL]->GetNodes()->GetGradient(iPoint);
+//    TurbVar_Grad_j = solverContainer[TURB_SOL]->GetNodes()->GetGradient(jPoint);
+//    second_numerics->SetScalarVarGradient(turbVarGradI, TurbVar_Grad_j);
 //
 //    /*--- Turbulent adjoint variables w/o reconstruction ---*/
-//    TurbPsi_i = nodes->GetSolution(iPoint);
+//    turbPsiI = nodes->GetSolution(iPoint);
 //    TurbPsi_j = nodes->GetSolution(jPoint);
-//    second_numerics->SetTurbAdjointVar(TurbPsi_i, TurbPsi_j);
+//    second_numerics->SetTurbAdjointVar(turbPsiI, TurbPsi_j);
 //
 //    /*--- Set normal vectors and length ---*/
 //    second_numerics->SetNormal(geometry->edges->GetNormal(iEdge));
@@ -453,12 +453,12 @@ void CAdjTurbSolver::Source_Residual(CGeometry *geometry, CSolver **solver_conta
 
 }
 
-void CAdjTurbSolver::ImplicitEuler_Iteration(CGeometry *geometry, CSolver **solver_container, CConfig *config) {
+void CAdjTurbSolver::ImplicitEulerIteration(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
   SU2_ZONE_SCOPED
 
   unsigned short iVar;
   unsigned long iPoint;
-  su2double Delta, Vol;
+  su2double delta, vol;
 
   /*--- Set maximum residual to zero ---*/
 
@@ -470,21 +470,21 @@ void CAdjTurbSolver::ImplicitEuler_Iteration(CGeometry *geometry, CSolver **solv
 
     /*--- Read the volume ---*/
 
-    Vol = geometry->nodes->GetVolume(iPoint);
+    vol = geometry->nodes->GetVolume(iPoint);
 
     /*--- Modify matrix diagonal to assure diagonal dominance ---*/
 
-    Delta = Vol / (config->GetCFLRedCoeff_AdjTurb()*solver_container[FLOW_SOL]->GetNodes()->GetDelta_Time(iPoint));
+    delta = vol / (config->GetCFLRedCoeffAdjTurb()*solverContainer[FLOW_SOL]->GetNodes()->GetDeltaTime(iPoint));
 
-    Jacobian.AddVal2Diag(iPoint, Delta);
+    jacobian.AddVal2Diag(iPoint, delta);
 
     /*--- Right hand side of the system (-Residual) and initial guess (x = 0) ---*/
 
     for (iVar = 0; iVar < nVar; iVar++) {
-      LinSysRes(iPoint, iVar) = -LinSysRes(iPoint, iVar);
-      LinSysSol(iPoint, iVar) = 0.0;
-      Residual_RMS[iVar] += LinSysRes(iPoint, iVar)*LinSysRes(iPoint, iVar);
-      AddRes_Max(iVar, fabs(LinSysRes(iPoint, iVar)), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
+      linSysRes(iPoint, iVar) = -linSysRes(iPoint, iVar);
+      linSysSol(iPoint, iVar) = 0.0;
+      residualRMS[iVar] += linSysRes(iPoint, iVar)*linSysRes(iPoint, iVar);
+      AddResMax(iVar, fabs(linSysRes(iPoint, iVar)), geometry->nodes->GetGlobalIndex(iPoint), geometry->nodes->GetCoord(iPoint));
     }
 
   }
@@ -493,29 +493,29 @@ void CAdjTurbSolver::ImplicitEuler_Iteration(CGeometry *geometry, CSolver **solv
 
   for (iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
     for (iVar = 0; iVar < nVar; iVar++) {
-      LinSysRes(iPoint, iVar) = 0.0;
-      LinSysSol(iPoint, iVar) = 0.0;
+      linSysRes(iPoint, iVar) = 0.0;
+      linSysSol(iPoint, iVar) = 0.0;
     }
   }
 
   /*--- Solve or smooth the linear system ---*/
 
-  System.Solve(Jacobian, LinSysRes, LinSysSol, geometry, config);
+  system.Solve(jacobian, linSysRes, linSysSol, geometry, config);
 
   /*--- Update solution (system written in terms of increments) ---*/
 
   for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
     for (iVar = 0; iVar < nVar; iVar++)
-      nodes->AddSolution(iPoint,iVar, LinSysSol[iPoint*nVar+iVar]);
+      nodes->AddSolution(iPoint,iVar, linSysSol[iPoint*nVar+iVar]);
   }
 
   /*--- MPI solution ---*/
 
-  InitiateComms(geometry, config, MPI_QUANTITIES::SOLUTION);
-  CompleteComms(geometry, config, MPI_QUANTITIES::SOLUTION);
+  InitiateComms(geometry, config, MpiQuantities::SOLUTION);
+  CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 
   /*--- Compute the root mean square residual ---*/
 
-  SetResidual_RMS(geometry, config);
+  SetResidualRMS(geometry, config);
 
 }

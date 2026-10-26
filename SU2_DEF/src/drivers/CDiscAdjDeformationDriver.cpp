@@ -40,57 +40,57 @@
 
 using namespace std;
 
-CDiscAdjDeformationDriver::CDiscAdjDeformationDriver(char* confFile, SU2_Comm MPICommunicator)
-    : CDriverBase(confFile, 1, MPICommunicator) {
+CDiscAdjDeformationDriver::CDiscAdjDeformationDriver(char* confFile, SU2_Comm mpiCommunicator)
+    : CDriverBase(confFile, 1, mpiCommunicator) {
   /*--- Preprocessing of the config files. ---*/
 
-  Input_Preprocessing();
+  InputPreprocessing();
 
   /*--- Initialize structure to store the gradient. ---*/
 
-  unsigned short nDV = config_container[ZONE_0]->GetnDV();
-  Gradient = new su2double*[nDV];
+  unsigned short nDV = configContainer[ZONE_0]->GetnDV();
+  gradient = new su2double*[nDV];
 
   for (auto iDV = 0u; iDV < nDV; iDV++) {
     /*--- Initialize to zero ---*/
-    unsigned short nValue = config_container[ZONE_0]->GetnDV_Value(iDV);
+    unsigned short nValue = configContainer[ZONE_0]->GetnDVValue(iDV);
 
-    Gradient[iDV] = new su2double[nValue];
+    gradient[iDV] = new su2double[nValue];
   }
 
   /*--- Set up a timer for performance benchmarking. ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
   /*--- Preprocessing of the geometry for all zones. ---*/
 
-  Geometrical_Preprocessing();
+  GeometricalPreprocessing();
 
   /*--- Preprocessing of the outputs for all zones. ---*/
 
-  Output_Preprocessing();
+  OutputPreprocessing();
 
   /*--- Preprocessing time is reported now, but not included in the next compute portion. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
   /*--- Compute the total time for performance benchmarking. ---*/
 
-  UsedTime = StopTime - StartTime;
-  UsedTimePreproc = UsedTime;
-  UsedTimeCompute = 0.0;
+  usedTime = stopTime - startTime;
+  usedTimePreproc = usedTime;
+  usedTimeCompute = 0.0;
 }
 
-void CDiscAdjDeformationDriver::Input_Preprocessing() {
+void CDiscAdjDeformationDriver::InputPreprocessing() {
   /*--- Initialize a char to store the zone filename. ---*/
 
-  char zone_file_name[MAX_STRING_SIZE];
+  char zoneFileName[MAX_STRING_SIZE];
 
   /*--- Initialize the configuration of the driver. ---*/
 
-  driver_config = new CConfig(config_file_name, SU2_COMPONENT::SU2_DEF);
+  driverConfig = new CConfig(configFileName, Su2Component::SU2_DEF);
 
-  nZone = driver_config->GetnZone();
+  nZone = driverConfig->GetnZone();
 
   /*--- Initialize containers. --- */
 
@@ -105,17 +105,16 @@ void CDiscAdjDeformationDriver::Input_Preprocessing() {
      * constructor, the input configuration file is parsed and all options are
      * read and stored. ---*/
 
-    if (driver_config->GetnConfigFiles() > 0) {
-      strcpy(zone_file_name, driver_config->GetConfigFilename(iZone).c_str());
-      config_container[iZone] = new CConfig(driver_config, zone_file_name, SU2_COMPONENT::SU2_DOT, iZone, nZone, true);
+    if (driverConfig->GetnConfigFiles() > 0) {
+      strcpy(zoneFileName, driverConfig->GetConfigFilename(iZone).c_str());
+      configContainer[iZone] = new CConfig(driverConfig, zoneFileName, Su2Component::SU2_DOT, iZone, nZone, true);
     } else {
-      config_container[iZone] =
-          new CConfig(driver_config, config_file_name, SU2_COMPONENT::SU2_DOT, iZone, nZone, true);
+      configContainer[iZone] = new CConfig(driverConfig, configFileName, Su2Component::SU2_DOT, iZone, nZone, true);
     }
 
-    config_container[iZone]->SetMPICommunicator(SU2_MPI::GetComm());
+    configContainer[iZone]->SetMPICommunicator(SU2_MPI::GetComm());
 
-    if (!config_container[iZone]->GetDiscrete_Adjoint() && !config_container[iZone]->GetContinuous_Adjoint()) {
+    if (!configContainer[iZone]->GetDiscreteAdjoint() && !configContainer[iZone]->GetContinuousAdjoint()) {
       SU2_MPI::Error("An adjoint solver (discrete or continuous) was not specified in the configuration file.",
                      CURRENT_FUNCTION);
     }
@@ -123,20 +122,20 @@ void CDiscAdjDeformationDriver::Input_Preprocessing() {
 
   /*--- Set the multi-zone part of the problem. ---*/
 
-  if (driver_config->GetMultizone_Problem()) {
+  if (driverConfig->GetMultizoneProblem()) {
     for (iZone = 0; iZone < nZone; iZone++) {
       /*--- Set the interface markers for multi-zone. ---*/
 
-      config_container[iZone]->SetMultizone(driver_config, config_container);
+      configContainer[iZone]->SetMultizone(driverConfig, configContainer);
     }
   }
 
   /*--- Keep a reference to the main (ZONE 0) config. ---*/
 
-  main_config = config_container[ZONE_0];
+  mainConfig = configContainer[ZONE_0];
 }
 
-void CDiscAdjDeformationDriver::Geometrical_Preprocessing() {
+void CDiscAdjDeformationDriver::GeometricalPreprocessing() {
   /*--- Loop over all zones to initialize the various classes. In most
    * cases, nZone is equal to one. This represents the solution of a partial
    * differential equation on a single block, unstructured mesh. ---*/
@@ -146,85 +145,85 @@ void CDiscAdjDeformationDriver::Geometrical_Preprocessing() {
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Determine if the FEM solver is used, which decides the type of geometry classes that are instantiated. ---*/
 
-    const bool fem_solver = config_container[iZone]->GetFEMSolver();
+    const bool femSolver = configContainer[iZone]->GetFEMSolver();
 
     /*--- Read the number of instances for each zone. ---*/
 
-    nInst[iZone] = config_container[iZone]->GetnTimeInstances();
+    nInst[iZone] = configContainer[iZone]->GetnTimeInstances();
 
-    geometry_container[iZone] = new CGeometry**[nInst[iZone]];
+    geometryContainer[iZone] = new CGeometry**[nInst[iZone]];
 
     for (iInst = 0; iInst < nInst[iZone]; iInst++) {
       /*--- Definition of the geometry class to store the primal grid in the partitioning process. ---*/
 
-      CGeometry* geometry_aux = nullptr;
+      CGeometry* geometryAux = nullptr;
 
       /*--- All ranks process the grid and call ParMETIS for partitioning. ---*/
 
-      geometry_aux = new CPhysicalGeometry(config_container[iZone], iZone, nZone);
+      geometryAux = new CPhysicalGeometry(configContainer[iZone], iZone, nZone);
 
       /*--- Color the initial grid and set the send-receive domains (ParMETIS). ---*/
 
-      if (fem_solver) {
-        geometry_aux->SetColorFEMGrid_Parallel(config_container[iZone]);
+      if (femSolver) {
+        geometryAux->SetColorFEMGridParallel(configContainer[iZone]);
       } else {
-        geometry_aux->SetColorGrid_Parallel(config_container[iZone]);
+        geometryAux->SetColorGridParallel(configContainer[iZone]);
       }
 
       /*--- Build the grid data structures using the ParMETIS coloring. ---*/
 
-      if (fem_solver) {
-        switch (config_container[iZone]->GetKind_FEM_Flow()) {
+      if (femSolver) {
+        switch (configContainer[iZone]->GetKindFEMFlow()) {
           case DG:
-            geometry_container[iZone][iInst] = new CGeometry*[nMesh];
-            geometry_container[iZone][iInst][MESH_0] = new CMeshFEM_DG(geometry_aux, config_container[iZone]);
+            geometryContainer[iZone][iInst] = new CGeometry*[nMesh];
+            geometryContainer[iZone][iInst][MESH_0] = new CMeshFEMDG(geometryAux, configContainer[iZone]);
             break;
         }
       } else {
-        geometry_container[iZone][iInst] = new CGeometry*[nMesh];
-        geometry_container[iZone][iInst][MESH_0] = new CPhysicalGeometry(geometry_aux, config_container[iZone]);
+        geometryContainer[iZone][iInst] = new CGeometry*[nMesh];
+        geometryContainer[iZone][iInst][MESH_0] = new CPhysicalGeometry(geometryAux, configContainer[iZone]);
       }
 
-      /*--- Deallocate the memory of geometry_aux. ---*/
+      /*--- Deallocate the memory of geometryAux. ---*/
 
-      delete geometry_aux;
-
-      /*--- Add the Send/Receive boundaries. ---*/
-
-      geometry_container[iZone][iInst][MESH_0]->SetSendReceive(config_container[iZone]);
+      delete geometryAux;
 
       /*--- Add the Send/Receive boundaries. ---*/
 
-      geometry_container[iZone][iInst][MESH_0]->SetBoundaries(config_container[iZone]);
+      geometryContainer[iZone][iInst][MESH_0]->SetSendReceive(configContainer[iZone]);
+
+      /*--- Add the Send/Receive boundaries. ---*/
+
+      geometryContainer[iZone][iInst][MESH_0]->SetBoundaries(configContainer[iZone]);
 
       /*--- Create the vertex structure (required for MPI). ---*/
 
       if (rank == MASTER_NODE) cout << "Identify vertices." << endl;
-      geometry_container[iZone][iInst][MESH_0]->SetVertex(config_container[iZone]);
+      geometryContainer[iZone][iInst][MESH_0]->SetVertex(configContainer[iZone]);
 
       /*--- Store the global to local mapping after preprocessing. ---*/
 
       if (rank == MASTER_NODE) cout << "Storing a mapping from global to local point index." << endl;
-      geometry_container[iZone][iInst][MESH_0]->SetGlobal_to_Local_Point();
+      geometryContainer[iZone][iInst][MESH_0]->SetGlobalToLocalPoint();
 
       /*--- Test for a fem solver, because some more work must be done. ---*/
 
-      if (fem_solver) {
+      if (femSolver) {
         /*--- Carry out a dynamic cast to CMeshFEM_DG, such that it is not needed to
          * define all virtual functions in the base class CGeometry. ---*/
 
-        auto* DGMesh = dynamic_cast<CMeshFEM_DG*>(geometry_container[iZone][iInst][MESH_0]);
+        auto* dgMesh = dynamic_cast<CMeshFEMDG*>(geometryContainer[iZone][iInst][MESH_0]);
 
         /*--- Determine the standard elements for the volume elements. ---*/
 
         if (rank == MASTER_NODE) cout << "Creating standard volume elements." << endl;
-        DGMesh->CreateStandardVolumeElements(config_container[iZone]);
+        dgMesh->CreateStandardVolumeElements(configContainer[iZone]);
 
         /*--- Create the face information needed to compute the contour integral
          * for the elements in the Discontinuous Galerkin formulation. ---*/
 
         if (rank == MASTER_NODE) cout << "Creating face information." << endl;
-        DGMesh->CreateFaces(config_container[iZone]);
+        dgMesh->CreateFaces(configContainer[iZone]);
       }
     }
 
@@ -234,143 +233,143 @@ void CDiscAdjDeformationDriver::Geometrical_Preprocessing() {
     /*--- Compute elements surrounding points, points surrounding points. ---*/
 
     if (rank == MASTER_NODE) cout << "Setting local point connectivity." << endl;
-    geometry_container[iZone][INST_0][MESH_0]->SetPoint_Connectivity();
+    geometryContainer[iZone][INST_0][MESH_0]->SetPointConnectivity();
 
     /*--- Check the orientation before computing geometrical quantities. ---*/
 
-    geometry_container[iZone][INST_0][MESH_0]->SetBoundVolume();
-    if (config_container[iZone]->GetReorientElements()) {
+    geometryContainer[iZone][INST_0][MESH_0]->SetBoundVolume();
+    if (configContainer[iZone]->GetReorientElements()) {
       if (rank == MASTER_NODE) cout << "Checking the numerical grid orientation of the elements." << endl;
-      geometry_container[iZone][INST_0][MESH_0]->Check_IntElem_Orientation(config_container[iZone]);
-      geometry_container[iZone][INST_0][MESH_0]->Check_BoundElem_Orientation(config_container[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->CheckIntElemOrientation(configContainer[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->CheckBoundElemOrientation(configContainer[iZone]);
     }
 
     /*--- Create the edge structure. ---*/
 
     if (rank == MASTER_NODE) cout << "Identify edges and vertices." << endl;
-    geometry_container[iZone][INST_0][MESH_0]->SetEdges();
-    geometry_container[iZone][INST_0][MESH_0]->SetVertex(config_container[iZone]);
+    geometryContainer[iZone][INST_0][MESH_0]->SetEdges();
+    geometryContainer[iZone][INST_0][MESH_0]->SetVertex(configContainer[iZone]);
 
     /*--- Create the dual control volume structures. ---*/
 
     if (rank == MASTER_NODE) cout << "Setting the bound control volume structure." << endl;
-    geometry_container[iZone][INST_0][MESH_0]->SetBoundControlVolume(config_container[ZONE_0], ALLOCATE);
+    geometryContainer[iZone][INST_0][MESH_0]->SetBoundControlVolume(configContainer[ZONE_0], ALLOCATE);
 
     /*--- Store the global to local mapping after preprocessing. ---*/
 
     if (rank == MASTER_NODE) cout << "Storing a mapping from global to local point index." << endl;
-    geometry_container[iZone][INST_0][MESH_0]->SetGlobal_to_Local_Point();
+    geometryContainer[iZone][INST_0][MESH_0]->SetGlobalToLocalPoint();
 
     /*--- Create the point-to-point MPI communication structures. ---*/
 
-    geometry_container[iZone][INST_0][MESH_0]->PreprocessP2PComms(geometry_container[iZone][INST_0][MESH_0],
-                                                                  config_container[iZone]);
+    geometryContainer[iZone][INST_0][MESH_0]->PreprocessP2PComms(geometryContainer[iZone][INST_0][MESH_0],
+                                                                 configContainer[iZone]);
   }
 
   /*--- Keep a reference to the main (ZONE_0, INST_0, MESH_0) geometry. ---*/
 
-  main_geometry = geometry_container[ZONE_0][INST_0][MESH_0];
+  mainGeometry = geometryContainer[ZONE_0][INST_0][MESH_0];
 }
 
-void CDiscAdjDeformationDriver::Output_Preprocessing() {}
+void CDiscAdjDeformationDriver::OutputPreprocessing() {}
 
 void CDiscAdjDeformationDriver::Preprocess() {
   for (iZone = 0; iZone < nZone; iZone++) {
-    if (!config_container[iZone]->GetDiscrete_Adjoint()) {
+    if (!configContainer[iZone]->GetDiscreteAdjoint()) {
       if (rank == MASTER_NODE) cout << "Reading surface sensitivities at each node from file." << endl;
-      geometry_container[iZone][INST_0][MESH_0]->SetBoundSensitivity(config_container[iZone]);
+      geometryContainer[iZone][INST_0][MESH_0]->SetBoundSensitivity(configContainer[iZone]);
 
     } else {
       if (rank == MASTER_NODE) cout << "Reading volume sensitivities at each node from file." << endl;
-      unsigned short nInst_Zone = nInst[iZone];
+      unsigned short nInstZone = nInst[iZone];
 
-      grid_movement[iZone] = new CVolumetricMovement*[nInst_Zone]();
-      grid_movement[iZone][INST_0] = CVolumetricMovementFactory::CreateCVolumetricMovement(
-          geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+      gridMovement[iZone] = new CVolumetricMovement*[nInstZone]();
+      gridMovement[iZone][INST_0] = CVolumetricMovementFactory::CreateCVolumetricMovement(
+          geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone]);
 
       /*--- Read in sensitivities from file. ---*/
 
-      if (config_container[ZONE_0]->GetSensitivity_Format() == UNORDERED_ASCII)
-        geometry_container[iZone][INST_0][MESH_0]->ReadUnorderedSensitivity(config_container[iZone]);
+      if (configContainer[ZONE_0]->GetSensitivityFormat() == UNORDERED_ASCII)
+        geometryContainer[iZone][INST_0][MESH_0]->ReadUnorderedSensitivity(configContainer[iZone]);
       else
-        geometry_container[iZone][INST_0][MESH_0]->SetSensitivity(config_container[iZone]);
+        geometryContainer[iZone][INST_0][MESH_0]->SetSensitivity(configContainer[iZone]);
     }
   }
 }
 
 void CDiscAdjDeformationDriver::Run() {
   for (iZone = 0; iZone < nZone; iZone++) {
-    if (!config_container[iZone]->GetDiscrete_Adjoint()) {
+    if (!configContainer[iZone]->GetDiscreteAdjoint()) {
       continue;
     }
     if (rank == MASTER_NODE)
       cout << "\n---------------------- Mesh sensitivity computation ---------------------" << endl;
-    if (config_container[iZone]->GetDiscrete_Adjoint() && config_container[iZone]->GetSmoothGradient() &&
-        config_container[iZone]->GetSobMode() == ENUM_SOBOLEV_MODUS::MESH_LEVEL) {
-      DerivativeTreatment_MeshSensitivity(geometry_container[iZone][INST_0][MESH_0], config_container[iZone],
-                                          grid_movement[iZone][INST_0]);
+    if (configContainer[iZone]->GetDiscreteAdjoint() && configContainer[iZone]->GetSmoothGradient() &&
+        configContainer[iZone]->GetSobMode() == EnumSobolevModus::MESH_LEVEL) {
+      DerivativeTreatmentMeshSensitivity(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone],
+                                         gridMovement[iZone][INST_0]);
     } else {
-      grid_movement[iZone][INST_0]->SetVolume_Deformation(geometry_container[iZone][INST_0][MESH_0],
-                                                          config_container[iZone], false, true);
+      gridMovement[iZone][INST_0]->SetVolumeDeformation(geometryContainer[iZone][INST_0][MESH_0],
+                                                        configContainer[iZone], false, true);
     }
   }
 
-  if (config_container[ZONE_0]->GetDiscrete_Adjoint()) {
+  if (configContainer[ZONE_0]->GetDiscreteAdjoint()) {
     if (rank == MASTER_NODE)
       cout << "\n------------------------ Mesh sensitivity Output ------------------------" << endl;
-    SetSensitivity_Files(geometry_container, config_container, nZone);
+    SetSensitivityFiles(geometryContainer, configContainer, nZone);
   }
 
-  ofstream Gradient_file;
-  Gradient_file.precision(driver_config->OptionIsSet("OUTPUT_PRECISION") ? driver_config->GetOutput_Precision() : 6);
+  ofstream gradientFile;
+  gradientFile.precision(driverConfig->OptionIsSet("OUTPUT_PRECISION") ? driverConfig->GetOutputPrecision() : 6);
 
   /*--- For multi-zone computations the gradient contributions are summed up and written into one file. ---*/
 
   for (iZone = 0; iZone < nZone; iZone++) {
-    if ((config_container[iZone]->GetDesign_Variable(0) != NONE) &&
-        (config_container[iZone]->GetDesign_Variable(0) != SURFACE_FILE)) {
+    if ((configContainer[iZone]->GetDesignVariable(0) != NONE) &&
+        (configContainer[iZone]->GetDesignVariable(0) != SURFACE_FILE)) {
       if (rank == MASTER_NODE)
         cout << "\n---------- Start gradient evaluation using sensitivity information ----------" << endl;
 
       /*--- Definition of the Class for surface deformation. ---*/
 
-      surface_movement[iZone] = new CSurfaceMovement();
+      surfaceMovement[iZone] = new CSurfaceMovement();
 
       /*--- Copy coordinates to the surface structure. ---*/
 
-      surface_movement[iZone]->CopyBoundary(geometry_container[iZone][INST_0][MESH_0], config_container[iZone]);
+      surfaceMovement[iZone]->CopyBoundary(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone]);
 
       /*--- If AD mode is enabled we can use it to compute the projection, otherwise we use finite differences. ---*/
 
-      if (config_container[iZone]->GetAD_Mode()) {
-        if (config_container[iZone]->GetSmoothGradient()) {
-          DerivativeTreatment_Gradient(geometry_container[iZone][INST_0][MESH_0], config_container[iZone],
-                                       grid_movement[iZone][INST_0], surface_movement[iZone], Gradient);
+      if (configContainer[iZone]->GetADMode()) {
+        if (configContainer[iZone]->GetSmoothGradient()) {
+          DerivativeTreatmentGradient(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone],
+                                      gridMovement[iZone][INST_0], surfaceMovement[iZone], gradient);
         } else {
-          SetProjection_AD(geometry_container[iZone][INST_0][MESH_0], config_container[iZone], surface_movement[iZone],
-                           Gradient);
+          SetProjectionAD(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone], surfaceMovement[iZone],
+                          gradient);
         }
       } else {
-        SetProjection_FD(geometry_container[iZone][INST_0][MESH_0], config_container[iZone], surface_movement[iZone],
-                         Gradient);
+        SetProjectionFD(geometryContainer[iZone][INST_0][MESH_0], configContainer[iZone], surfaceMovement[iZone],
+                        gradient);
       }
     }
   }
 
   /*--- Write the gradient to a file. ---*/
 
-  if (rank == MASTER_NODE) Gradient_file.open(config_container[ZONE_0]->GetObjFunc_Grad_FileName().c_str(), ios::out);
+  if (rank == MASTER_NODE) gradientFile.open(configContainer[ZONE_0]->GetObjFuncGradFileName().c_str(), ios::out);
 
   /*--- Print gradients to screen and writes to file. ---*/
 
-  OutputGradient(Gradient, config_container[ZONE_0], Gradient_file);
+  OutputGradient(gradient, configContainer[ZONE_0], gradientFile);
 }
 
 void CDiscAdjDeformationDriver::Finalize() {
-  for (auto iDV = 0u; iDV < config_container[ZONE_0]->GetnDV(); iDV++) {
-    delete[] Gradient[iDV];
+  for (auto iDV = 0u; iDV < configContainer[ZONE_0]->GetnDV(); iDV++) {
+    delete[] gradient[iDV];
   }
-  delete[] Gradient;
+  delete[] gradient;
 
   if (rank == MASTER_NODE) cout << "\n------------------------- Finalize Solver  -------------------------" << endl;
 
@@ -382,13 +381,13 @@ void CDiscAdjDeformationDriver::Finalize() {
     cout << "\n------------------------- Exit Success (SU2_DOT) ------------------------" << endl << endl;
 }
 
-void CDiscAdjDeformationDriver::SetProjection_FD(CGeometry* geometry, CConfig* config,
-                                                 CSurfaceMovement* surface_movement, su2double** Gradient) {
-  unsigned short iDV, nDV, iFFDBox, nDV_Value, iMarker, iDim;
+void CDiscAdjDeformationDriver::SetProjectionFD(CGeometry* geometry, CConfig* config,
+                                                CSurfaceMovement* valSurfaceMovement, su2double** valGradient) {
+  unsigned short iDV, nDV, iFFDBox, nDVValue, iMarker, iDim;
   unsigned long iVertex, iPoint;
-  su2double delta_eps, my_Gradient, localGradient, *Normal, dS, *VarCoord, Sensitivity, dalpha[3], deps[3], dalpha_deps;
-  bool *UpdatePoint, MoveSurface, Local_MoveSurface;
-  CFreeFormDefBox** FFDBox;
+  su2double deltaEps, myGradient, localGradient, *normal, dS, *varCoord, sensitivity, dalpha[3], deps[3], dalphaDeps;
+  bool *updatePoint, moveSurface, localMoveSurface;
+  CFreeFormDefBox** ffdBox;
 
   int rank = SU2_MPI::GetRank();
 
@@ -396,17 +395,17 @@ void CDiscAdjDeformationDriver::SetProjection_FD(CGeometry* geometry, CConfig* c
 
   /*--- Boolean controlling points to be updated. ---*/
 
-  UpdatePoint = new bool[geometry->GetnPoint()];
+  updatePoint = new bool[geometry->GetnPoint()];
 
   /*--- Definition of the FFD deformation class. ---*/
 
   unsigned short nFFDBox = MAX_NUMBER_FFD;
-  FFDBox = new CFreeFormDefBox*[nFFDBox];
-  for (iFFDBox = 0; iFFDBox < MAX_NUMBER_FFD; iFFDBox++) FFDBox[iFFDBox] = nullptr;
+  ffdBox = new CFreeFormDefBox*[nFFDBox];
+  for (iFFDBox = 0; iFFDBox < MAX_NUMBER_FFD; iFFDBox++) ffdBox[iFFDBox] = nullptr;
 
   for (iDV = 0; iDV < nDV; iDV++) {
-    nDV_Value = config->GetnDV_Value(iDV);
-    if (nDV_Value != 1) {
+    nDVValue = config->GetnDVValue(iDV);
+    if (nDVValue != 1) {
       SU2_MPI::Error(
           "The projection using finite differences currently only supports a fixed direction of movement for FFD "
           "points.",
@@ -419,18 +418,17 @@ void CDiscAdjDeformationDriver::SetProjection_FD(CGeometry* geometry, CConfig* c
   if (rank == MASTER_NODE) cout << "Evaluate functional gradient using Finite Differences." << endl;
 
   for (iDV = 0; iDV < nDV; iDV++) {
-    MoveSurface = true;
-    Local_MoveSurface = true;
+    moveSurface = true;
+    localMoveSurface = true;
 
     /*--- Free form deformation based. ---*/
 
-    if ((config->GetDesign_Variable(iDV) == FFD_CONTROL_POINT_2D) ||
-        (config->GetDesign_Variable(iDV) == FFD_CAMBER_2D) || (config->GetDesign_Variable(iDV) == FFD_THICKNESS_2D) ||
-        (config->GetDesign_Variable(iDV) == FFD_CONTROL_POINT) || (config->GetDesign_Variable(iDV) == FFD_NACELLE) ||
-        (config->GetDesign_Variable(iDV) == FFD_GULL) || (config->GetDesign_Variable(iDV) == FFD_TWIST) ||
-        (config->GetDesign_Variable(iDV) == FFD_ROTATION) || (config->GetDesign_Variable(iDV) == FFD_CAMBER) ||
-        (config->GetDesign_Variable(iDV) == FFD_THICKNESS) ||
-        (config->GetDesign_Variable(iDV) == FFD_ANGLE_OF_ATTACK)) {
+    if ((config->GetDesignVariable(iDV) == FFD_CONTROL_POINT_2D) || (config->GetDesignVariable(iDV) == FFD_CAMBER_2D) ||
+        (config->GetDesignVariable(iDV) == FFD_THICKNESS_2D) || (config->GetDesignVariable(iDV) == FFD_CONTROL_POINT) ||
+        (config->GetDesignVariable(iDV) == FFD_NACELLE) || (config->GetDesignVariable(iDV) == FFD_GULL) ||
+        (config->GetDesignVariable(iDV) == FFD_TWIST) || (config->GetDesignVariable(iDV) == FFD_ROTATION) ||
+        (config->GetDesignVariable(iDV) == FFD_CAMBER) || (config->GetDesignVariable(iDV) == FFD_THICKNESS) ||
+        (config->GetDesignVariable(iDV) == FFD_ANGLE_OF_ATTACK)) {
       /*--- Read the FFD information in the first iteration. ---*/
 
       if (iDV == 0) {
@@ -438,20 +436,20 @@ void CDiscAdjDeformationDriver::SetProjection_FD(CGeometry* geometry, CConfig* c
 
         /*--- Read the FFD information from the grid file. ---*/
 
-        surface_movement->ReadFFDInfo(geometry, config, FFDBox, config->GetMesh_FileName());
+        valSurfaceMovement->ReadFFDInfo(geometry, config, ffdBox, config->GetMeshFileName());
 
-        /*--- If the FFDBox was not defined in the input file. ---*/
+        /*--- If the ffdBox was not defined in the input file. ---*/
 
-        if (!surface_movement->GetFFDBoxDefinition()) {
+        if (!valSurfaceMovement->GetFFDBoxDefinition()) {
           SU2_MPI::Error("The input grid doesn't have the entire FFD information!", CURRENT_FUNCTION);
         }
 
-        for (iFFDBox = 0; iFFDBox < surface_movement->GetnFFDBox(); iFFDBox++) {
+        for (iFFDBox = 0; iFFDBox < valSurfaceMovement->GetnFFDBox(); iFFDBox++) {
           if (rank == MASTER_NODE) cout << "Checking FFD box dimension." << endl;
-          surface_movement->CheckFFDDimension(geometry, config, FFDBox[iFFDBox], iFFDBox);
+          valSurfaceMovement->CheckFFDDimension(geometry, config, ffdBox[iFFDBox], iFFDBox);
 
           if (rank == MASTER_NODE) cout << "Check the FFD box intersections with the solid surfaces." << endl;
-          surface_movement->CheckFFDIntersections(geometry, config, FFDBox[iFFDBox], iFFDBox);
+          valSurfaceMovement->CheckFFDIntersections(geometry, config, ffdBox[iFFDBox], iFFDBox);
         }
 
         if (rank == MASTER_NODE)
@@ -465,118 +463,119 @@ void CDiscAdjDeformationDriver::SetProjection_FD(CGeometry* geometry, CConfig* c
 
       /*--- Apply the control point change. ---*/
 
-      MoveSurface = false;
+      moveSurface = false;
 
-      for (iFFDBox = 0; iFFDBox < surface_movement->GetnFFDBox(); iFFDBox++) {
+      for (iFFDBox = 0; iFFDBox < valSurfaceMovement->GetnFFDBox(); iFFDBox++) {
         /*--- Reset FFD box. ---*/
 
-        switch (config->GetDesign_Variable(iDV)) {
+        switch (config->GetDesignVariable(iDV)) {
           case FFD_CONTROL_POINT_2D:
-            Local_MoveSurface =
-                surface_movement->SetFFDCPChange_2D(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface =
+                valSurfaceMovement->SetFFDCPChange2D(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_CAMBER_2D:
-            Local_MoveSurface = surface_movement->SetFFDCamber_2D(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDCamber2D(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_THICKNESS_2D:
-            Local_MoveSurface =
-                surface_movement->SetFFDThickness_2D(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface =
+                valSurfaceMovement->SetFFDThickness2D(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_CONTROL_POINT:
-            Local_MoveSurface = surface_movement->SetFFDCPChange(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDCPChange(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_NACELLE:
-            Local_MoveSurface = surface_movement->SetFFDNacelle(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDNacelle(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_GULL:
-            Local_MoveSurface = surface_movement->SetFFDGull(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDGull(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_TWIST:
-            Local_MoveSurface = surface_movement->SetFFDTwist(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDTwist(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_ROTATION:
-            Local_MoveSurface = surface_movement->SetFFDRotation(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDRotation(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_CAMBER:
-            Local_MoveSurface = surface_movement->SetFFDCamber(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface = valSurfaceMovement->SetFFDCamber(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_THICKNESS:
-            Local_MoveSurface = surface_movement->SetFFDThickness(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface =
+                valSurfaceMovement->SetFFDThickness(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_CONTROL_SURFACE:
-            Local_MoveSurface =
-                surface_movement->SetFFDControl_Surface(geometry, config, FFDBox[iFFDBox], FFDBox, iDV, true);
+            localMoveSurface =
+                valSurfaceMovement->SetFFDControlSurface(geometry, config, ffdBox[iFFDBox], ffdBox, iDV, true);
             break;
           case FFD_ANGLE_OF_ATTACK:
-            Gradient[iDV][0] = config->GetAoA_Sens();
+            valGradient[iDV][0] = config->GetAoASens();
             break;
         }
 
         /*--- Recompute cartesian coordinates using the new control points position. ---*/
 
-        if (Local_MoveSurface) {
-          MoveSurface = true;
-          surface_movement->SetCartesianCoord(geometry, config, FFDBox[iFFDBox], iFFDBox, true);
+        if (localMoveSurface) {
+          moveSurface = true;
+          valSurfaceMovement->SetCartesianCoord(geometry, config, ffdBox[iFFDBox], iFFDBox, true);
         }
       }
     }
 
     /*--- Hicks-Henne design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == HICKS_HENNE) {
-      surface_movement->SetHicksHenne(geometry, config, iDV, true);
+    else if (config->GetDesignVariable(iDV) == HICKS_HENNE) {
+      valSurfaceMovement->SetHicksHenne(geometry, config, iDV, true);
     }
 
     /*--- Surface bump design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == SURFACE_BUMP) {
-      surface_movement->SetSurface_Bump(geometry, config, iDV, true);
+    else if (config->GetDesignVariable(iDV) == SURFACE_BUMP) {
+      valSurfaceMovement->SetSurfaceBump(geometry, config, iDV, true);
     }
 
     /*--- Kulfan (CST) design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == CST) {
-      surface_movement->SetCST(geometry, config, iDV, true);
+    else if (config->GetDesignVariable(iDV) == CST) {
+      valSurfaceMovement->SetCST(geometry, config, iDV, true);
     }
 
     /*--- Displacement design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == TRANSLATION) {
-      surface_movement->SetTranslation(geometry, config, iDV, true);
+    else if (config->GetDesignVariable(iDV) == TRANSLATION) {
+      valSurfaceMovement->SetTranslation(geometry, config, iDV, true);
     }
 
     /*--- Angle of Attack design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == ANGLE_OF_ATTACK) {
-      Gradient[iDV][0] = config->GetAoA_Sens();
+    else if (config->GetDesignVariable(iDV) == ANGLE_OF_ATTACK) {
+      valGradient[iDV][0] = config->GetAoASens();
     }
 
     /*--- Scale design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == SCALE) {
-      surface_movement->SetScale(geometry, config, iDV, true);
+    else if (config->GetDesignVariable(iDV) == SCALE) {
+      valSurfaceMovement->SetScale(geometry, config, iDV, true);
     }
 
     /*--- Rotation design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == ROTATION) {
-      surface_movement->SetRotation(geometry, config, iDV, true);
+    else if (config->GetDesignVariable(iDV) == ROTATION) {
+      valSurfaceMovement->SetRotation(geometry, config, iDV, true);
     }
 
-    else if (config->GetDesign_Variable(iDV) == HICKS_HENNE_CAMBER) {
-      surface_movement->SetHicksHenneCamber(geometry, config);
+    else if (config->GetDesignVariable(iDV) == HICKS_HENNE_CAMBER) {
+      valSurfaceMovement->SetHicksHenneCamber(geometry, config);
     }
 
     /*--- NACA_4Digits design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == NACA_4DIGITS) {
-      surface_movement->SetNACA_4Digits(geometry, config);
+    else if (config->GetDesignVariable(iDV) == NACA_4DIGITS) {
+      valSurfaceMovement->SetNACA4Digits(geometry, config);
     }
 
     /*--- Parabolic design variable. ---*/
 
-    else if (config->GetDesign_Variable(iDV) == PARABOLIC) {
-      surface_movement->SetParabolic(geometry, config);
+    else if (config->GetDesignVariable(iDV) == PARABOLIC) {
+      valSurfaceMovement->SetParabolic(geometry, config);
     }
 
     /*--- Design variable not implemented. ---*/
@@ -587,76 +586,76 @@ void CDiscAdjDeformationDriver::SetProjection_FD(CGeometry* geometry, CConfig* c
 
     /*--- Load the delta change in the design variable (finite difference step). ---*/
 
-    if ((config->GetDesign_Variable(iDV) != ANGLE_OF_ATTACK) &&
-        (config->GetDesign_Variable(iDV) != FFD_ANGLE_OF_ATTACK)) {
+    if ((config->GetDesignVariable(iDV) != ANGLE_OF_ATTACK) &&
+        (config->GetDesignVariable(iDV) != FFD_ANGLE_OF_ATTACK)) {
       /*--- If the Angle of attack is not involved, reset the value of the gradient. ---*/
 
-      my_Gradient = 0.0;
-      Gradient[iDV][0] = 0.0;
+      myGradient = 0.0;
+      valGradient[iDV][0] = 0.0;
 
-      if (MoveSurface) {
-        delta_eps = config->GetDV_Value(iDV);
+      if (moveSurface) {
+        deltaEps = config->GetDVValue(iDV);
 
-        for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) UpdatePoint[iPoint] = true;
+        for (iPoint = 0; iPoint < geometry->GetnPoint(); iPoint++) updatePoint[iPoint] = true;
 
-        for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-          if (config->GetMarker_All_DV(iMarker) == YES) {
+        for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+          if (config->GetMarkerAllDV(iMarker) == YES) {
             for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
               iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-              if ((iPoint < geometry->GetnPointDomain()) && UpdatePoint[iPoint]) {
-                Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-                VarCoord = geometry->vertex[iMarker][iVertex]->GetVarCoord();
-                Sensitivity = geometry->vertex[iMarker][iVertex]->GetAuxVar();
+              if ((iPoint < geometry->GetnPointDomain()) && updatePoint[iPoint]) {
+                normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+                varCoord = geometry->vertex[iMarker][iVertex]->GetVarCoord();
+                sensitivity = geometry->vertex[iMarker][iVertex]->GetAuxVar();
 
                 dS = 0.0;
                 for (iDim = 0; iDim < geometry->GetnDim(); iDim++) {
-                  dS += Normal[iDim] * Normal[iDim];
-                  deps[iDim] = VarCoord[iDim] / delta_eps;
+                  dS += normal[iDim] * normal[iDim];
+                  deps[iDim] = varCoord[iDim] / deltaEps;
                 }
                 dS = sqrt(dS);
 
-                dalpha_deps = 0.0;
+                dalphaDeps = 0.0;
                 for (iDim = 0; iDim < geometry->GetnDim(); iDim++) {
-                  dalpha[iDim] = Normal[iDim] / dS;
-                  dalpha_deps -= dalpha[iDim] * deps[iDim];
+                  dalpha[iDim] = normal[iDim] / dS;
+                  dalphaDeps -= dalpha[iDim] * deps[iDim];
                 }
 
-                my_Gradient += Sensitivity * dalpha_deps;
-                UpdatePoint[iPoint] = false;
+                myGradient += sensitivity * dalphaDeps;
+                updatePoint[iPoint] = false;
               }
             }
           }
         }
       }
 
-      SU2_MPI::Allreduce(&my_Gradient, &localGradient, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-      Gradient[iDV][0] += localGradient;
+      SU2_MPI::Allreduce(&myGradient, &localGradient, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      valGradient[iDV][0] += localGradient;
     }
   }
 
   /*--- Delete memory for parameterization. ---*/
 
-  if (FFDBox != nullptr) {
+  if (ffdBox != nullptr) {
     for (iFFDBox = 0; iFFDBox < MAX_NUMBER_FFD; iFFDBox++) {
-      if (FFDBox[iFFDBox] != nullptr) {
-        delete FFDBox[iFFDBox];
+      if (ffdBox[iFFDBox] != nullptr) {
+        delete ffdBox[iFFDBox];
       }
     }
-    delete[] FFDBox;
+    delete[] ffdBox;
   }
 
-  delete[] UpdatePoint;
+  delete[] updatePoint;
 }
 
-void CDiscAdjDeformationDriver::SetProjection_AD(CGeometry* geometry, CConfig* config,
-                                                 CSurfaceMovement* surface_movement, su2double** Gradient) {
-  su2double *VarCoord = nullptr, Sensitivity, my_Gradient, localGradient, *Normal, Area = 0.0;
-  unsigned short iDV_Value = 0, iMarker, nMarker, iDim, nDim, iDV, nDV;
+void CDiscAdjDeformationDriver::SetProjectionAD(CGeometry* geometry, CConfig* config,
+                                                CSurfaceMovement* valSurfaceMovement, su2double** valGradient) {
+  su2double *varCoord = nullptr, sensitivity, myGradient, localGradient, *normal, area = 0.0;
+  unsigned short iDVValue = 0, iMarker, nMarker, iDim, nDim, iDV, nDV;
   unsigned long iVertex, nVertex, iPoint;
 
   const int rank = SU2_MPI::GetRank();
 
-  nMarker = config->GetnMarker_All();
+  nMarker = config->GetnMarkerAll();
   nDim = geometry->GetnDim();
   nDV = config->GetnDV();
 
@@ -675,16 +674,16 @@ void CDiscAdjDeformationDriver::SetProjection_AD(CGeometry* geometry, CConfig* c
    * (since we want to have the derivative at alpha = 0, i.e. for the current design). ---*/
 
   for (iDV = 0; iDV < nDV; iDV++) {
-    for (iDV_Value = 0; iDV_Value < config->GetnDV_Value(iDV); iDV_Value++) {
-      config->SetDV_Value(iDV, iDV_Value, 0.0);
+    for (iDVValue = 0; iDVValue < config->GetnDVValue(iDV); iDVValue++) {
+      config->SetDVValue(iDV, iDVValue, 0.0);
 
-      AD::RegisterInput(config->GetDV_Value(iDV, iDV_Value));
+      AD::RegisterInput(config->GetDVValue(iDV, iDVValue));
     }
   }
 
   /*--- Call the surface deformation routine. ---*/
 
-  surface_movement->SetSurface_Deformation(geometry, config);
+  valSurfaceMovement->SetSurfaceDeformation(geometry, config);
 
   /*--- Stop the recording. --- */
 
@@ -700,27 +699,27 @@ void CDiscAdjDeformationDriver::SetProjection_AD(CGeometry* geometry, CConfig* c
    * with the discrete adjoints from the CFD solution. ---*/
 
   for (iMarker = 0; iMarker < nMarker; iMarker++) {
-    if (config->GetMarker_All_DV(iMarker) == YES) {
+    if (config->GetMarkerAllDV(iMarker) == YES) {
       nVertex = geometry->nVertex[iMarker];
       for (iVertex = 0; iVertex < nVertex; iVertex++) {
         iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
         if (!visited[iPoint]) {
-          VarCoord = geometry->vertex[iMarker][iVertex]->GetVarCoord();
-          Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+          varCoord = geometry->vertex[iMarker][iVertex]->GetVarCoord();
+          normal = geometry->vertex[iMarker][iVertex]->GetNormal();
 
-          Area = 0.0;
+          area = 0.0;
           for (iDim = 0; iDim < nDim; iDim++) {
-            Area += Normal[iDim] * Normal[iDim];
+            area += normal[iDim] * normal[iDim];
           }
-          Area = sqrt(Area);
+          area = sqrt(area);
 
           for (iDim = 0; iDim < nDim; iDim++) {
-            if (config->GetDiscrete_Adjoint()) {
-              Sensitivity = geometry->GetSensitivity(iPoint, iDim);
+            if (config->GetDiscreteAdjoint()) {
+              sensitivity = geometry->GetSensitivity(iPoint, iDim);
             } else {
-              Sensitivity = -Normal[iDim] * geometry->vertex[iMarker][iVertex]->GetAuxVar() / Area;
+              sensitivity = -normal[iDim] * geometry->vertex[iMarker][iVertex]->GetAuxVar() / area;
             }
-            SU2_TYPE::SetDerivative(VarCoord[iDim], SU2_TYPE::GetValue(Sensitivity));
+            SU2_TYPE::SetDerivative(varCoord[iDim], SU2_TYPE::GetValue(sensitivity));
           }
           visited[iPoint] = true;
         }
@@ -733,27 +732,27 @@ void CDiscAdjDeformationDriver::SetProjection_AD(CGeometry* geometry, CConfig* c
   AD::ComputeAdjoint();
 
   for (iDV = 0; iDV < nDV; iDV++) {
-    for (iDV_Value = 0; iDV_Value < config->GetnDV_Value(iDV); iDV_Value++) {
-      my_Gradient = SU2_TYPE::GetDerivative(config->GetDV_Value(iDV, iDV_Value));
+    for (iDVValue = 0; iDVValue < config->GetnDVValue(iDV); iDVValue++) {
+      myGradient = SU2_TYPE::GetDerivative(config->GetDVValue(iDV, iDVValue));
 
-      SU2_MPI::Allreduce(&my_Gradient, &localGradient, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&myGradient, &localGradient, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
       /*--- Angle of Attack design variable (this is different, the value comes form the input file). ---*/
 
-      if ((config->GetDesign_Variable(iDV) == ANGLE_OF_ATTACK) ||
-          (config->GetDesign_Variable(iDV) == FFD_ANGLE_OF_ATTACK)) {
-        Gradient[iDV][iDV_Value] = config->GetAoA_Sens();
+      if ((config->GetDesignVariable(iDV) == ANGLE_OF_ATTACK) ||
+          (config->GetDesignVariable(iDV) == FFD_ANGLE_OF_ATTACK)) {
+        valGradient[iDV][iDVValue] = config->GetAoASens();
       }
 
-      Gradient[iDV][iDV_Value] += localGradient;
+      valGradient[iDV][iDVValue] += localGradient;
     }
   }
 
   AD::Reset();
 }
 
-void CDiscAdjDeformationDriver::OutputGradient(su2double** Gradient, CConfig* config, ofstream& Gradient_file) {
-  unsigned short nDV, iDV, iDV_Value, nDV_Value;
+void CDiscAdjDeformationDriver::OutputGradient(su2double** valGradient, CConfig* config, ofstream& gradientFile) {
+  unsigned short nDV, iDV, iDVValue, nDVValue;
 
   int rank = SU2_MPI::GetRank();
 
@@ -762,34 +761,34 @@ void CDiscAdjDeformationDriver::OutputGradient(su2double** Gradient, CConfig* co
   /*--- Loop through all design variables and their gradients. ---*/
 
   for (iDV = 0; iDV < nDV; iDV++) {
-    nDV_Value = config->GetnDV_Value(iDV);
+    nDVValue = config->GetnDVValue(iDV);
     if (rank == MASTER_NODE) {
       /*--- Print the kind of design variable on screen. ---*/
 
       cout << endl << "Design variable (";
-      for (auto it = Param_Map.begin(); it != Param_Map.end(); ++it) {
-        if (it->second == config->GetDesign_Variable(iDV)) {
+      for (auto it = PARAM_MAP.begin(); it != PARAM_MAP.end(); ++it) {
+        if (it->second == config->GetDesignVariable(iDV)) {
           cout << it->first << ") number " << iDV << "." << endl;
         }
       }
 
       /*--- Print the kind of objective function to screen. ---*/
 
-      for (auto it = Objective_Map.begin(); it != Objective_Map.end(); ++it) {
-        if (it->second == config->GetKind_ObjFunc()) {
+      for (auto it = OBJECTIVE_MAP.begin(); it != OBJECTIVE_MAP.end(); ++it) {
+        if (it->second == config->GetKindObjFunc()) {
           cout << it->first << " gradient : ";
-          if (iDV == 0) Gradient_file << it->first << " gradient " << endl;
+          if (iDV == 0) gradientFile << it->first << " gradient " << endl;
         }
       }
 
       /*--- Print the gradient to file and screen. ---*/
 
-      for (iDV_Value = 0; iDV_Value < nDV_Value; iDV_Value++) {
-        cout << Gradient[iDV][iDV_Value];
-        if (iDV_Value != nDV_Value - 1) {
+      for (iDVValue = 0; iDVValue < nDVValue; iDVValue++) {
+        cout << valGradient[iDV][iDVValue];
+        if (iDVValue != nDVValue - 1) {
           cout << ", ";
         }
-        Gradient_file << Gradient[iDV][iDV_Value] << endl;
+        gradientFile << valGradient[iDV][iDVValue] << endl;
       }
       cout << endl;
       cout << "-------------------------------------------------------------------------" << endl;
@@ -797,21 +796,20 @@ void CDiscAdjDeformationDriver::OutputGradient(su2double** Gradient, CConfig* co
   }
 }
 
-void CDiscAdjDeformationDriver::SetSensitivity_Files(CGeometry**** geometry, CConfig** config,
-                                                     unsigned short val_nZone) {
+void CDiscAdjDeformationDriver::SetSensitivityFiles(CGeometry**** geometry, CConfig** config, unsigned short valNZone) {
   unsigned short iMarker, iDim, nDim, nMarker, nVar;
   unsigned long iVertex, iPoint, nPoint, nVertex;
-  su2double *Normal, Prod, Sens = 0.0, SensDim, Area;
+  su2double *normal, prod, sens = 0.0, sensDim, area;
 
   unsigned short iZone;
 
   CSolver* solver = nullptr;
   COutput* output = nullptr;
 
-  for (iZone = 0; iZone < val_nZone; iZone++) {
+  for (iZone = 0; iZone < valNZone; iZone++) {
     nPoint = geometry[iZone][INST_0][MESH_0]->GetnPoint();
     nDim = geometry[iZone][INST_0][MESH_0]->GetnDim();
-    nMarker = config[iZone]->GetnMarker_All();
+    nMarker = config[iZone]->GetnMarkerAll();
     nVar = nDim + 1;
 
     /*--- We create a baseline solver to easily merge the sensitivity information. ---*/
@@ -843,33 +841,33 @@ void CDiscAdjDeformationDriver::SetSensitivity_Files(CGeometry**** geometry, CCo
     /*--- Compute the sensitivity in normal direction. ---*/
 
     for (iMarker = 0; iMarker < nMarker; iMarker++) {
-      if (config[iZone]->GetSolid_Wall(iMarker) || (config[iZone]->GetMarker_All_DV(iMarker) == YES)) {
+      if (config[iZone]->GetSolidWall(iMarker) || (config[iZone]->GetMarkerAllDV(iMarker) == YES)) {
         nVertex = geometry[iZone][INST_0][MESH_0]->GetnVertex(iMarker);
 
         for (iVertex = 0; iVertex < nVertex; iVertex++) {
           iPoint = geometry[iZone][INST_0][MESH_0]->vertex[iMarker][iVertex]->GetNode();
-          Normal = geometry[iZone][INST_0][MESH_0]->vertex[iMarker][iVertex]->GetNormal();
-          Prod = 0.0;
-          Area = 0.0;
+          normal = geometry[iZone][INST_0][MESH_0]->vertex[iMarker][iVertex]->GetNormal();
+          prod = 0.0;
+          area = 0.0;
           for (iDim = 0; iDim < nDim; iDim++) {
             /*--- Retrieve the gradient calculated with discrete adjoint method. ---*/
 
-            SensDim = geometry[iZone][INST_0][MESH_0]->GetSensitivity(iPoint, iDim);
+            sensDim = geometry[iZone][INST_0][MESH_0]->GetSensitivity(iPoint, iDim);
 
             /*--- Calculate scalar product for projection onto the normal vector. ---*/
 
-            Prod += Normal[iDim] * SensDim;
+            prod += normal[iDim] * sensDim;
 
-            Area += Normal[iDim] * Normal[iDim];
+            area += normal[iDim] * normal[iDim];
           }
 
-          Area = sqrt(Area);
+          area = sqrt(area);
 
           /*--- Projection of the gradient onto the normal vector of the surface. ---*/
 
-          Sens = Prod / Area;
+          sens = prod / area;
 
-          solver->GetNodes()->SetSolution(iPoint, 2 * nDim, Sens);
+          solver->GetNodes()->SetSolution(iPoint, 2 * nDim, sens);
         }
       }
     }
@@ -884,19 +882,19 @@ void CDiscAdjDeformationDriver::SetSensitivity_Files(CGeometry**** geometry, CCo
 
     /*--- Set the surface filename. ---*/
 
-    output->SetSurfaceFilename(config[iZone]->GetSurfSens_FileName());
+    output->SetSurfaceFilename(config[iZone]->GetSurfSensFileName());
 
     /*--- Set the volume filename. ---*/
 
-    output->SetVolumeFilename(config[iZone]->GetVolSens_FileName());
+    output->SetVolumeFilename(config[iZone]->GetVolSensFileName());
 
     /*--- Write to file. ---*/
 
     for (unsigned short iFile = 0; iFile < config[iZone]->GetnVolumeOutputFiles(); iFile++) {
-      auto FileFormat = config[iZone]->GetVolumeOutputFiles();
-      if (FileFormat[iFile] != OUTPUT_TYPE::RESTART_ASCII && FileFormat[iFile] != OUTPUT_TYPE::RESTART_BINARY &&
-          FileFormat[iFile] != OUTPUT_TYPE::CSV)
-        output->WriteToFile(config[iZone], geometry[iZone][INST_0][MESH_0], FileFormat[iFile]);
+      auto fileFormat = config[iZone]->GetVolumeOutputFiles();
+      if (fileFormat[iFile] != OutputType::RESTART_ASCII && fileFormat[iFile] != OutputType::RESTART_BINARY &&
+          fileFormat[iFile] != OutputType::CSV)
+        output->WriteToFile(config[iZone], geometry[iZone][INST_0][MESH_0], fileFormat[iFile]);
     }
 
     /*--- Free memory. ---*/
@@ -906,14 +904,14 @@ void CDiscAdjDeformationDriver::SetSensitivity_Files(CGeometry**** geometry, CCo
   }
 }
 
-void CDiscAdjDeformationDriver::DerivativeTreatment_MeshSensitivity(CGeometry* geometry, CConfig* config,
-                                                                    CVolumetricMovement* grid_movement) {
+void CDiscAdjDeformationDriver::DerivativeTreatmentMeshSensitivity(CGeometry* geometry, CConfig* config,
+                                                                   CVolumetricMovement* valGridMovement) {
   int rank = SU2_MPI::GetRank();
 
   /*--- Warning if chosen smoothing mode is unsupported.
    * This is the default option if the user has not specified a mode in the config file. ---*/
 
-  if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::NONE) {
+  if (config->GetSobMode() == EnumSobolevModus::NONE) {
     SU2_MPI::Error("Unsupported operation modus for the Sobolev Smoothing Solver.", CURRENT_FUNCTION);
   }
 
@@ -927,14 +925,14 @@ void CDiscAdjDeformationDriver::DerivativeTreatment_MeshSensitivity(CGeometry* g
 
   /*--- Apply the smoothing procedure on the mesh level. ---*/
 
-  if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::MESH_LEVEL) {
+  if (config->GetSobMode() == EnumSobolevModus::MESH_LEVEL) {
     if (rank == MASTER_NODE) cout << "  working on mesh level" << endl;
 
     /*--- Work with the surface derivatives. ---*/
     if (config->GetSmoothOnSurface()) {
       /*--- Project to surface and then smooth on surface. ---*/
 
-      grid_movement->SetVolume_Deformation(geometry, config, false, true);
+      valGridMovement->SetVolumeDeformation(geometry, config, false, true);
 
       /*--- Get the sensitivities from the geometry class to work with. ---*/
 
@@ -962,20 +960,21 @@ void CDiscAdjDeformationDriver::DerivativeTreatment_MeshSensitivity(CGeometry* g
 
       /*--- Projection is applied after smoothing. ---*/
 
-      grid_movement->SetVolume_Deformation(geometry, config, false, true);
+      valGridMovement->SetVolumeDeformation(geometry, config, false, true);
     }
   }
 }
 
-void CDiscAdjDeformationDriver::DerivativeTreatment_Gradient(CGeometry* geometry, CConfig* config,
-                                                             CVolumetricMovement* grid_movement,
-                                                             CSurfaceMovement* surface_movement, su2double** Gradient) {
+void CDiscAdjDeformationDriver::DerivativeTreatmentGradient(CGeometry* geometry, CConfig* config,
+                                                            CVolumetricMovement* valGridMovement,
+                                                            CSurfaceMovement* valSurfaceMovement,
+                                                            su2double** valGradient) {
   int rank = SU2_MPI::GetRank();
 
   /*--- Error if chosen smoothing mode is unsupported.
    * This is the default option if the user has not specified a mode in the config file. ---*/
 
-  if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::NONE) {
+  if (config->GetSobMode() == EnumSobolevModus::NONE) {
     SU2_MPI::Error("Unsupported operation modus for the Sobolev Smoothing Solver.", CURRENT_FUNCTION);
   }
 
@@ -992,12 +991,13 @@ void CDiscAdjDeformationDriver::DerivativeTreatment_Gradient(CGeometry* geometry
   solver->ReadSensFromGeometry(geometry);
 
   /*--- Apply the smoothing procedure on the DV level. ---*/
-  if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::PARAM_LEVEL_COMPLETE) {
-    solver->ApplyGradientSmoothingDV(geometry, numerics.get(), surface_movement, grid_movement, config, Gradient);
+  if (config->GetSobMode() == EnumSobolevModus::PARAM_LEVEL_COMPLETE) {
+    solver->ApplyGradientSmoothingDV(geometry, numerics.get(), valSurfaceMovement, valGridMovement, config,
+                                     valGradient);
 
     /*--- If smoothing already took place on the mesh level, or none is requested, just do standard projection. ---*/
-  } else if (config->GetSobMode() == ENUM_SOBOLEV_MODUS::ONLY_GRAD ||
-             config->GetSobMode() == ENUM_SOBOLEV_MODUS::MESH_LEVEL) {
-    solver->RecordTapeAndCalculateOriginalGradient(geometry, surface_movement, grid_movement, config, Gradient);
+  } else if (config->GetSobMode() == EnumSobolevModus::ONLY_GRAD ||
+             config->GetSobMode() == EnumSobolevModus::MESH_LEVEL) {
+    solver->RecordTapeAndCalculateOriginalGradient(geometry, valSurfaceMovement, valGridMovement, config, valGradient);
   }
 }

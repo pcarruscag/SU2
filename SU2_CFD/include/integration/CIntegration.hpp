@@ -52,27 +52,27 @@ protected:
   /*!
    * \brief Do the space integration of the numerical system.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] solver - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Space_Integration(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics,
+  void SpaceIntegration(CGeometry *geometry, CSolver **solverContainer, CNumerics **numerics,
                          CConfig *config, unsigned short iMesh, unsigned short iRKStep,
-                         unsigned short RunTime_EqSystem);
+                         unsigned short runTimeEqSystem);
 
   /*!
    * \brief Do the time integration (explicit or implicit) of the numerical system.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  void Time_Integration(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                        unsigned short iRKStep, unsigned short RunTime_EqSystem);
+  void TimeIntegration(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                        unsigned short iRKStep, unsigned short runTimeEqSystem);
 
 public:
   /*!
@@ -91,7 +91,7 @@ public:
    * \param[in] solver - Mesh solver.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetDualTime_Geometry(CGeometry *geometry, CSolver *mesh_solver, const CConfig *config, unsigned short iMesh);
+  void SetDualTimeGeometry(CGeometry *geometry, CSolver *meshSolver, const CConfig *config, unsigned short iMesh);
 
   /*!
    * \brief Save the solution at different time steps, and reset certain fields for the next timestep.
@@ -99,32 +99,32 @@ public:
    * \param[in] solver - Some solver.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual void SetDualTime_Solver(const CGeometry *geometry, CSolver *solver, const CConfig *config, unsigned short iMesh);
+  virtual void SetDualTimeSolver(const CGeometry *geometry, CSolver *solver, const CConfig *config, unsigned short iMesh);
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method (the way in which the equations are solved).
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  virtual void MultiGrid_Iteration(CGeometry ****geometry, CSolver *****solver_container,
-                                   CNumerics ******numerics_container, CConfig **config,
-                                   unsigned short RunTime_EqSystem, unsigned short iZone, unsigned short iInst) { };
+  virtual void MultiGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
+                                   CNumerics ******numericsContainer, CConfig **config,
+                                   unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) { };
 
   /*!
    * \brief Report the convergence fields on the active mesh level to a Full-MG startup.
    * \param[in] convFields - Name and log10 value of each monitored residual field.
    * \param[in] config - Definition of the particular problem.
    */
-  virtual void MonitorFullMG_Startup(const vector<pair<string, passivedouble> >& convFields,
+  virtual void MonitorFullMGStartup(const vector<pair<string, passivedouble> >& convFields,
                                      const CConfig *config) { };
 
   /*!
    * \brief Whether the Full-MG startup is still ramping the CFL of the finest grid.
    */
-  virtual bool GetFullMG_CFLRamp() const { return false; }
+  virtual bool GetFullMGCFLRamp() const { return false; }
 
   /*!
    * \brief InnerIter at which the currently active Full-MG level became active.
@@ -134,25 +134,25 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method (the way in which the equations are solved).
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  virtual void SingleGrid_Iteration(CGeometry ****geometry, CSolver *****solver_container,
-                                    CNumerics ******numerics_container, CConfig **config,
-                                    unsigned short RunTime_EqSystem, unsigned short iZone, unsigned short iInst) { };
+  virtual void SingleGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
+                                    CNumerics ******numericsContainer, CConfig **config,
+                                    unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) { };
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method (the way in which the equations are solved).
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    */
-  virtual void Structural_Iteration(CGeometry ****geometry, CSolver *****solver_container,
-                                    CNumerics ******numerics_container, CConfig **config,
-                                    unsigned short RunTime_EqSystem, unsigned short iZone, unsigned short iInst) { };
+  virtual void StructuralIteration(CGeometry ****geometry, CSolver *****solverContainer,
+                                    CNumerics ******numericsContainer, CConfig **config,
+                                    unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) { };
 
 };

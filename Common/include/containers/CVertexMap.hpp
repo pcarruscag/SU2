@@ -55,7 +55,7 @@ class CVertexMap {
                 "Vertex map requires an unsigned integral type (e.g. unsigned).");
 
  private:
-  su2vector<T> Map;     /*!< \brief Map from range 0-(nPoint-1) to 1-nVertex. */
+  su2vector<T> mapping; /*!< \brief Map from range 0-(nPoint-1) to 1-nVertex. */
   bool isValid = false; /*!< \brief Set to true when it is safe to use the accessors. */
   T nVertex = 0;        /*!< \brief Number of vertices. */
 
@@ -74,7 +74,7 @@ class CVertexMap {
    * \brief Reset the map for size nPoint, marks every point as not-a-vertex.
    */
   void Reset(unsigned long nPoint) {
-    Map.resize(nPoint) = 0;
+    mapping.resize(nPoint) = 0;
     nVertex = 0;
     isValid = true;
   }
@@ -84,9 +84,9 @@ class CVertexMap {
    */
   inline bool SetIsVertex(unsigned long iPoint, bool isVertex) {
     /*--- Invalidate map if change is requested as that destroys it. ---*/
-    if (isVertex != bool(Map(iPoint))) {
+    if (isVertex != bool(mapping(iPoint))) {
       isValid = false;
-      Map(iPoint) = T(isVertex);
+      mapping(iPoint) = T(isVertex);
     }
     return isValid;
   }
@@ -94,7 +94,7 @@ class CVertexMap {
   /*!
    * \brief Get wheter a point is marked as vertex.
    */
-  inline bool GetIsVertex(unsigned long iPoint) const { return (Map(iPoint) != 0); }
+  inline bool GetIsVertex(unsigned long iPoint) const { return (mapping(iPoint) != 0); }
 
   /*!
    * \brief Build the point to vertex map.
@@ -105,8 +105,8 @@ class CVertexMap {
        accordingly when returning vertex indices. ---*/
       nVertex = 0;
 
-      for (unsigned long iPoint = 0; iPoint < Map.size(); ++iPoint)
-        if (Map(iPoint) != 0) Map(iPoint) = ++nVertex;
+      for (unsigned long iPoint = 0; iPoint < mapping.size(); ++iPoint)
+        if (mapping(iPoint) != 0) mapping(iPoint) = ++nVertex;
 
       isValid = true;
     }
@@ -120,7 +120,7 @@ class CVertexMap {
    */
   inline bool GetVertexIndex(unsigned long& iVertex) const {
     assert(isValid && "Vertex map is not in valid state.");
-    iVertex = Map(iVertex);
+    iVertex = mapping(iVertex);
     if (iVertex == 0) return false;  // not a vertex
     iVertex--;                       // decrement for 0 based
     return true;                     // is a vertex

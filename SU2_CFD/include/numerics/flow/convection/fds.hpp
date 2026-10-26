@@ -36,42 +36,42 @@
  * \ingroup ConvDiscr
  * \author F. Palacios, T. Economon
  */
-class CUpwFDSInc_Flow final : public CNumerics {
+class CUpwFDSIncFlow final : public CNumerics {
 private:
   bool implicit,     /*!< \brief Implicit calculation. */
-  dynamic_grid,      /*!< \brief Modification for grid movement. */
-  variable_density,  /*!< \brief Variable density incompressible flows. */
+  dynamicGrid,      /*!< \brief Modification for grid movement. */
+  variableDensity,  /*!< \brief Variable density incompressible flows. */
   energy;            /*!< \brief computation with the energy equation. */
-  su2double *Diff_V;
-  su2double *Velocity_i, *Velocity_j, *MeanVelocity;
-  su2double *ProjFlux_i, *ProjFlux_j;
-  su2double *Lambda, *Epsilon;
-  su2double **Precon, **invPrecon_A;
-  su2double Proj_ModJac_Tensor_ij, Pressure_i,
-  Pressure_j, ProjVelocity,
-  MeandRhodh, dRhodh_i, dRhodh_j, /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
-  Temperature_i, Temperature_j,   /*!< \brief Temperature at node 0 and 1. */
-  MeanDensity, MeanPressure, MeanSoundSpeed, MeanBetaInc2, MeanEnthalpy, MeanCp, MeanTemperature; /*!< \brief Mean values of primitive variables. */
+  su2double *diffV;
+  su2double *velocityI, *velocityJ, *meanVelocity;
+  su2double *projFluxI, *projFluxJ;
+  su2double *lambda, *epsilon;
+  su2double **precon, **invPreconA;
+  su2double projModJacTensorIj, pressureI,
+  pressureJ, projVelocity,
+  meandRhodh, dRhodhI, dRhodhJ, /*!< \brief Derivative of density w.r.t. enthalpy (variable density flows). */
+  temperatureI, temperatureJ,   /*!< \brief Temperature at node 0 and 1. */
+  meanDensity, meanPressure, meanSoundSpeed, meanBetaInc2, meanEnthalpy, meanCp, meanTemperature; /*!< \brief Mean values of primitive variables. */
   unsigned short iDim, iVar, jVar, kVar;
 
-  su2double* Flux = nullptr;        /*!< \brief The flux / residual across the edge. */
-  su2double** Jacobian_i = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
-  su2double** Jacobian_j = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
+  su2double* flux = nullptr;        /*!< \brief The flux / residual across the edge. */
+  su2double** jacobianI = nullptr; /*!< \brief The Jacobian w.r.t. point i after computation. */
+  su2double** jacobianJ = nullptr; /*!< \brief The Jacobian w.r.t. point j after computation. */
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CUpwFDSInc_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CUpwFDSIncFlow(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CUpwFDSInc_Flow(void) override;
+  ~CUpwFDSIncFlow(void) override;
 
   /*!
    * \brief Compute the upwind flux between two nodes i and j.

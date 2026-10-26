@@ -49,9 +49,9 @@ class CFluidIteration : public CIteration {
    * \param[in] ??? - Description here.
    */
   void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                  CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                  unsigned short val_iInst) override;
+                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                  unsigned short iInst) override;
 
   /*!
    * \brief Perform a single iteration of the fluid system.
@@ -61,16 +61,16 @@ class CFluidIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instance layer.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instance layer.
    */
   void Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-               CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-               unsigned short val_iInst) override;
+               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+               unsigned short iInst) override;
 
   /*!
    * \brief Perform auxiliary solvers iterations after the main flow solver.
@@ -79,14 +79,14 @@ class CFluidIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instance layer.
-   * \param[in] main_solver - Main solver.
-   * \param[in] frozen_visc - Flag for frozen viscosity.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instance layer.
+   * \param[in] mainSolver - Main solver.
+   * \param[in] frozenVisc - Flag for frozen viscosity.
    */
   void CommonAuxiliarySolvers(CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, unsigned short val_iZone,
-               unsigned short val_iInst, MAIN_SOLVER main_solver, bool frozen_visc);
+               CNumerics****** numerics, CConfig** config, unsigned short iZone,
+               unsigned short iInst, MainSolver mainSolver, bool frozenVisc);
 
   /*!
    * \brief Iterate the fluid system for a number of Inner_Iter iterations.
@@ -96,42 +96,42 @@ class CFluidIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
    */
   void Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-             CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-             unsigned short val_iInst) override;
+             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+             unsigned short iInst) override;
 
   /*!
    * \brief Updates the containers for the fluid system.
    * \param[in] ??? - Description here.
    */
   void Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-              CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-              CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-              unsigned short val_iInst) override;
+              CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+              CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+              unsigned short iInst) override;
 
   /*!
    * \brief Monitors the convergence and other metrics for the fluid system.
    * \param[in] ??? - Description here.
    */
   bool Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-               CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-               unsigned short val_iInst) override;
+               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+               unsigned short iInst) override;
 
   /*!
    * \brief Monitors and updates ramps
-   * \param[in] geometry_container - Geometrical definition of the problem
-   * \param[in] config_container - Defintion of the particular problem
+   * \param[in] geometryContainer - Geometrical definition of the problem
+   * \param[in] configContainer - Defintion of the particular problem
    * \param[in] ExtIter - The current iteration of the problem
    * \param[in] iZone - The current zone
-   * \param[in] ramp_flag - Flag indicating type of ramp (grid or boundary)
+   * \param[in] rampFlag - Flag indicating type of ramp (grid or boundary)
    */
-  void UpdateRamps(CGeometry**** geometry_container, CConfig** config_container, unsigned long iter, unsigned short iZone, RAMP_TYPE ramp_flag);
+  void UpdateRamps(CGeometry**** geometryContainer, CConfig** configContainer, unsigned long iter, unsigned short iZone, RampType rampFlag);
 
   /*!
    * \brief Postprocesses the fluid system before heading to another physics system or the next iteration.
@@ -140,9 +140,9 @@ class CFluidIteration : public CIteration {
    * \param[in] config - Definition of the particular problem.
    */
   void Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                   CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                   CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                   unsigned short val_iInst) override;
+                   CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                   CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                   unsigned short iInst) override;
 
  private:
 
@@ -153,7 +153,7 @@ class CFluidIteration : public CIteration {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
    */
-  void SetWind_GustField(CConfig* config, CGeometry** geometry, CSolver*** solver);
+  void SetWindGustField(CConfig* config, CGeometry** geometry, CSolver*** solver);
 
   /*!
    * \brief Reads and initializes the vortex positions, strengths and gradient.
@@ -161,11 +161,11 @@ class CFluidIteration : public CIteration {
    * \param[in] nVortex - number of vortices.
    * \param[in] x0 - Vector of x-loc of the vortices.
    * \param[in] y0 - Vector of y-loc of the vortices.
-   * \param[in] vort_strength - Vector of vortex strengths.
-   * \param[in] r_core - Vector of vortex core size.
+   * \param[in] vortStrength - Vector of vortex strengths.
+   * \param[in] rCore - Vector of vortex core size.
    */
   void InitializeVortexDistribution(unsigned long& nVortex, vector<su2double>& x0, vector<su2double>& y0,
-                                    vector<su2double>& vort_strength, vector<su2double>& r_core);
+                                    vector<su2double>& vortStrength, vector<su2double>& rCore);
 
   /*!
    * \brief Fixed CL monitoring function
@@ -176,12 +176,12 @@ class CFluidIteration : public CIteration {
    * \param[in] config - Definition of the particular problem.
    * \return Boolean indicating weather calculation should be stopped
    */
-  bool MonitorFixed_CL(COutput* output, CGeometry* geometry, CSolver** solver, CConfig* config);
+  bool MonitorFixedCL(COutput* output, CGeometry* geometry, CSolver** solver, CConfig* config);
 
   /*!
    * \brief Store old aeroelastic solutions
    * \param[in,out] config - Definition of the particular problem.
    */
-  void SetDualTime_Aeroelastic(CConfig* config) const;
+  void SetDualTimeAeroelastic(CConfig* config) const;
 
 };

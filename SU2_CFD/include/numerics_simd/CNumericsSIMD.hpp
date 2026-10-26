@@ -34,7 +34,7 @@
  * \brief Define Double and Int SIMD types.
  */
 using Double = simd::Array<su2double>;
-using Int = simd::Array<unsigned long, Double::Size>;
+using Int = simd::Array<unsigned long, Double::SIZE>;
 
 /*--- Forward declare a few classes used in name only by the interface. ---*/
 class CConfig;

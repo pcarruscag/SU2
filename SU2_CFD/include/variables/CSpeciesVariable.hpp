@@ -35,103 +35,103 @@
  */
 class CSpeciesVariable : public CScalarVariable {
  protected:
-  MatrixType Diffusivity; /*!< \brief Matrix (nPoint,nVar) of mass diffusivities for scalar transport. */
-  MatrixType SpeciesSourceTerm; /*!< \brief Matrix (nPoint, nVar) of chemical source terms for species transport*/
-  MatrixType SpeciesSourceJacobian; /*!< \brief Matrix (nPoint, nVar) of the diagonal chemical source Jacobian. */
-  VectorType HeatRelease; /*!< \brief Vector of heat release due to combustion for species transport*/
+  MatrixType diffusivity; /*!< \brief Matrix (nPoint,nVar) of mass diffusivities for scalar transport. */
+  MatrixType speciesSourceTerm; /*!< \brief Matrix (nPoint, nVar) of chemical source terms for species transport*/
+  MatrixType speciesSourceJacobian; /*!< \brief Matrix (nPoint, nVar) of the diagonal chemical source Jacobian. */
+  VectorType heatRelease; /*!< \brief Vector of heat release due to combustion for species transport*/
 
  public:
   static constexpr size_t MAXNVAR = MAX_TRANSPORTED_SPECIES; /*!< \brief Max number of variables for static arrays. */
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] species_inf - species variable values (initialization value).
+   * \param[in] speciesInf - species variable values (initialization value).
    * \param[in] npoint - Number of points/nodes/vertices in the domain.
    * \param[in] ndim - Number of dimensions of the problem.
    * \param[in] nvar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSpeciesVariable(const su2double* species_inf, unsigned long npoint, unsigned long ndim, unsigned long nvar,
+  CSpeciesVariable(const su2double* speciesInf, unsigned long npoint, unsigned long ndim, unsigned long nvar,
                    const CConfig* config);
 
   /*!
    * \brief Set the value of the mass diffusivity
-   * \param[in] val_diffusivity - the mass diffusivity.
-   * \param[in] val_ivar        - eqn. index to the mass diffusivity.
+   * \param[in] valDiffusivity - the mass diffusivity.
+   * \param[in] ivar        - eqn. index to the mass diffusivity.
    */
-  inline void SetDiffusivity(unsigned long iPoint, su2double val_diffusivity, unsigned short val_ivar) {
-    Diffusivity(iPoint, val_ivar) = val_diffusivity;
+  inline void SetDiffusivity(unsigned long iPoint, su2double valDiffusivity, unsigned short ivar) {
+    diffusivity(iPoint, ivar) = valDiffusivity;
   }
 
   /*!
    * \brief Get the value of the mass diffusivity
-   * \param[in] val_ivar - eqn. index to the mass diffusivity.
+   * \param[in] ivar - eqn. index to the mass diffusivity.
    * \return Value of the mass diffusivity
    */
-  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short val_ivar) const override {
-    return Diffusivity(iPoint, val_ivar);
+  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short ivar) const override {
+    return diffusivity(iPoint, ivar);
   }
 
   /*!
    * \brief Get the value of the mass diffusivities
    * \return Pointer to the mass diffusivities
    */
-  inline const su2double* GetDiffusivity(unsigned long iPoint) const { return Diffusivity[iPoint]; }
+  inline const su2double* GetDiffusivity(unsigned long iPoint) const { return diffusivity[iPoint]; }
 
   /*!
    * \brief Set the value of the chemical source term for species transport
-   * \param[in] val_sourceTerm - the chemical source term.
-   * \param[in] val_ivar        - eqn. index to the chemical source term.
+   * \param[in] sourceTerm - the chemical source term.
+   * \param[in] ivar        - eqn. index to the chemical source term.
    */
-  inline void SetChemicalSourceTerm(unsigned long iPoint, su2double val_sourceTerm, unsigned short val_ivar) {
-    SpeciesSourceTerm(iPoint, val_ivar) = val_sourceTerm;
+  inline void SetChemicalSourceTerm(unsigned long iPoint, su2double sourceTerm, unsigned short ivar) {
+    speciesSourceTerm(iPoint, ivar) = sourceTerm;
   }
 
   /*!
    * \brief Get the value of the chemical source term for species transport
-   * \param[in] val_ivar - eqn. index to the chemical source term.
+   * \param[in] ivar - eqn. index to the chemical source term.
    * \return Value of the chemical source term.
    */
-  inline su2double GetChemicalSourceTerm(unsigned long iPoint, unsigned short val_ivar) const override {
-    return SpeciesSourceTerm(iPoint, val_ivar);
+  inline su2double GetChemicalSourceTerm(unsigned long iPoint, unsigned short ivar) const override {
+    return speciesSourceTerm(iPoint, ivar);
   }
 
   /*!
    * \brief Get the value of the chemical source term for species transport
    * \return Pointer to the chemical source term
    */
-  inline const su2double* GetChemicalSourceTerm(unsigned long iPoint) const { return SpeciesSourceTerm[iPoint]; }
+  inline const su2double* GetChemicalSourceTerm(unsigned long iPoint) const { return speciesSourceTerm[iPoint]; }
 
   /*!
    * \brief Set the derivative of the chemical source term of a species with respect to its own mass fraction.
-   * \param[in] val_jacobian - the derivative.
-   * \param[in] val_ivar - species index.
+   * \param[in] jacobian - the derivative.
+   * \param[in] ivar - species index.
    */
-  inline void SetChemicalSourceJacobian(unsigned long iPoint, su2double val_jacobian, unsigned short val_ivar) {
-    SpeciesSourceJacobian(iPoint, val_ivar) = val_jacobian;
+  inline void SetChemicalSourceJacobian(unsigned long iPoint, su2double jacobian, unsigned short ivar) {
+    speciesSourceJacobian(iPoint, ivar) = jacobian;
   }
 
   /*!
    * \brief Get the diagonal chemical source Jacobian of a point.
    * \return Pointer to the derivatives of the species source terms with respect to their own mass fractions.
    */
-  inline const su2double* GetChemicalSourceJacobian(unsigned long iPoint) const { return SpeciesSourceJacobian[iPoint]; }
+  inline const su2double* GetChemicalSourceJacobian(unsigned long iPoint) const { return speciesSourceJacobian[iPoint]; }
 
   /*!
    * \brief Get heat release due to combustion
    * \param[in] iPoint - Point index.
    * \return Value of the heat release due to combustion.
    */
-  inline su2double GetHeatRelease(unsigned long iPoint) const override { return HeatRelease(iPoint); }
+  inline su2double GetHeatRelease(unsigned long iPoint) const override { return heatRelease(iPoint); }
 
   /*!
    * \brief Set heat release due to combustion.
    * \param[in] iPoint - Point index.
    */
-  inline void SetHeatRelease(unsigned long iPoint, su2double val_heatRelease) { HeatRelease(iPoint) = val_heatRelease; }
+  inline void SetHeatRelease(unsigned long iPoint, su2double valHeatRelease) { heatRelease(iPoint) = valHeatRelease; }
 
   /*!
    * \brief Get the mass diffusivity container, for a per-species gather by point and equation.
    */
-  inline const MatrixType& GetDiffusivity() const { return Diffusivity; }
+  inline const MatrixType& GetDiffusivity() const { return diffusivity; }
 };

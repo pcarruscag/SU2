@@ -31,57 +31,56 @@
 
 using namespace GeometryToolbox;
 
-CEdge::CEdge(unsigned long nEdge_, unsigned long nDim)
-    : nEdge(nEdge_), nEdgeSIMD(nextMultiple(nEdge_, simd::preferredLen<su2double>())) {
+CEdge::CEdge(unsigned long valNEdge, unsigned long nDim)
+    : nEdge(valNEdge), nEdgeSIMD(NextMultiple(valNEdge, simd::PreferredLen<su2double>())) {
   /*--- Allocate with padding. ---*/
-  Nodes.resize(nEdgeSIMD, 2) = 0;
-  Normal.resize(nEdgeSIMD, nDim) = su2double(0.0);
+  nodes.resize(nEdgeSIMD, 2) = 0;
+  normal.resize(nEdgeSIMD, nDim) = su2double(0.0);
 }
 
-void CEdge::SetZeroValues() { Normal = su2double(0.0); }
+void CEdge::SetZeroValues() { normal = su2double(0.0); }
 
-su2double CEdge::GetVolume(const su2double* coord_Edge_CG, const su2double* coord_FaceElem_CG,
-                           const su2double* coord_Elem_CG, const su2double* coord_Point) {
+su2double CEdge::GetVolume(const su2double* coordEdgeCG, const su2double* coordFaceElemCG, const su2double* coordElemCG,
+                           const su2double* coordPoint) {
   constexpr unsigned long nDim = 3;
 
-  su2double vec_a[nDim] = {0.0}, vec_b[nDim] = {0.0}, vec_c[nDim] = {0.0}, vec_d[nDim] = {0.0};
+  su2double vecA[nDim] = {0.0}, vecB[nDim] = {0.0}, vecC[nDim] = {0.0}, vecD[nDim] = {0.0};
 
-  Distance(nDim, coord_Edge_CG, coord_Point, vec_a);
-  Distance(nDim, coord_FaceElem_CG, coord_Point, vec_b);
-  Distance(nDim, coord_Elem_CG, coord_Point, vec_c);
+  Distance(nDim, coordEdgeCG, coordPoint, vecA);
+  Distance(nDim, coordFaceElemCG, coordPoint, vecB);
+  Distance(nDim, coordElemCG, coordPoint, vecC);
 
-  CrossProduct(vec_a, vec_b, vec_d);
+  CrossProduct(vecA, vecB, vecD);
 
-  return fabs(DotProduct(nDim, vec_c, vec_d)) / 6.0;
+  return fabs(DotProduct(nDim, vecC, vecD)) / 6.0;
 }
 
-su2double CEdge::GetVolume(const su2double* coord_Edge_CG, const su2double* coord_Elem_CG,
-                           const su2double* coord_Point) {
+su2double CEdge::GetVolume(const su2double* coordEdgeCG, const su2double* coordElemCG, const su2double* coordPoint) {
   constexpr unsigned long nDim = 2;
 
-  su2double vec_a[nDim] = {0.0}, vec_b[nDim] = {0.0};
+  su2double vecA[nDim] = {0.0}, vecB[nDim] = {0.0};
 
-  Distance(nDim, coord_Elem_CG, coord_Point, vec_a);
-  Distance(nDim, coord_Edge_CG, coord_Point, vec_b);
+  Distance(nDim, coordElemCG, coordPoint, vecA);
+  Distance(nDim, coordEdgeCG, coordPoint, vecB);
 
-  return 0.5 * fabs(vec_a[0] * vec_b[1] - vec_a[1] * vec_b[0]);
+  return 0.5 * fabs(vecA[0] * vecB[1] - vecA[1] * vecB[0]);
 }
 
-void CEdge::SetNodes_Coord(unsigned long iEdge, const su2double* coord_Edge_CG, const su2double* coord_FaceElem_CG,
-                           const su2double* coord_Elem_CG) {
+void CEdge::SetNodesCoord(unsigned long iEdge, const su2double* coordEdgeCG, const su2double* coordFaceElemCG,
+                          const su2double* coordElemCG) {
   constexpr unsigned long nDim = 3;
 
-  su2double vec_a[nDim] = {0.0}, vec_b[nDim] = {0.0}, Dim_Normal[nDim];
+  su2double vecA[nDim] = {0.0}, vecB[nDim] = {0.0}, dimNormal[nDim];
 
-  Distance(nDim, coord_Elem_CG, coord_Edge_CG, vec_a);
-  Distance(nDim, coord_FaceElem_CG, coord_Edge_CG, vec_b);
+  Distance(nDim, coordElemCG, coordEdgeCG, vecA);
+  Distance(nDim, coordFaceElemCG, coordEdgeCG, vecB);
 
-  CrossProduct(vec_a, vec_b, Dim_Normal);
+  CrossProduct(vecA, vecB, dimNormal);
 
-  for (auto iDim = 0ul; iDim < nDim; ++iDim) Normal(iEdge, iDim) += 0.5 * Dim_Normal[iDim];
+  for (auto iDim = 0ul; iDim < nDim; ++iDim) normal(iEdge, iDim) += 0.5 * dimNormal[iDim];
 }
 
-void CEdge::SetNodes_Coord(unsigned long iEdge, const su2double* coord_Edge_CG, const su2double* coord_Elem_CG) {
-  Normal(iEdge, 0) += coord_Elem_CG[1] - coord_Edge_CG[1];
-  Normal(iEdge, 1) -= coord_Elem_CG[0] - coord_Edge_CG[0];
+void CEdge::SetNodesCoord(unsigned long iEdge, const su2double* coordEdgeCG, const su2double* coordElemCG) {
+  normal(iEdge, 0) += coordElemCG[1] - coordEdgeCG[1];
+  normal(iEdge, 1) -= coordElemCG[0] - coordEdgeCG[0];
 }

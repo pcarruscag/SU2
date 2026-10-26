@@ -37,22 +37,22 @@
  * \ingroup ConvDiscr
  * \author T. Aalbers
  */
-class CPBConvection_Base : public CNumerics {
+class CPBConvectionBase : public CNumerics {
 protected:
 
-  bool implicit, dynamic_grid, energy, variable_density;
+  bool implicit, dynamicGrid, energy, variableDensity;
 
   unsigned short iDim, jDim, iVar, jVar;
 
-  su2double *AdvectedVelocity = nullptr, AdvectedEnthalpy;
-  su2double *Flux = nullptr;
-  su2double **Jacobian_i = nullptr;
-  su2double **Jacobian_j = nullptr;
+  su2double *advectedVelocity = nullptr, advectedEnthalpy;
+  su2double *flux = nullptr;
+  su2double **jacobianI = nullptr;
+  su2double **jacobianJ = nullptr;
 
-  su2double MeanDensity;
-  su2double dRhodh_i, dRhodh_j, Temperature_i, Temperature_j;
+  su2double meanDensity;
+  su2double dRhodhI, dRhodhJ, temperatureI, temperatureJ;
 
-  su2double weight_jacobian_i, weight_jacobian_j;
+  su2double weightJacobianI, weightJacobianJ;
 
   /*!
    * \brief Function which defines the advected quantities
@@ -67,24 +67,24 @@ protected:
   /*!
    * \brief Function which defines the Jacobian
    */
-  void ComputeJacobian(su2double val_density, const su2double *val_velocity,
-                       su2double val_enthalpy, su2double val_dRhodh,
-                       su2double val_scale, su2double **val_Proj_Jac_Tensor);
+  void ComputeJacobian(su2double density, const su2double *velocity,
+                       su2double enthalpy, su2double dRhodh,
+                       su2double scale, su2double **projJacTensor);
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CPBConvection_Base(unsigned short val_nDim, unsigned short val_nVar, CConfig *config);
+  CPBConvectionBase(unsigned short valNDim, unsigned short valNVar, CConfig *config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CPBConvection_Base(void) override;
+  ~CPBConvectionBase(void) override;
 
   /*!
    * \brief Compute the flow residual.
@@ -102,18 +102,18 @@ public:
  * \ingroup ConvDiscr
  * \author T. Aalbers
  */
-class CPBConvection_Central : public CPBConvection_Base {
+class CPBConvectionCentral : public CPBConvectionBase {
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CPBConvection_Central(unsigned short val_nDim, unsigned short val_nVar, CConfig *config)
-    : CPBConvection_Base(val_nDim, val_nVar, config) {}
+  CPBConvectionCentral(unsigned short valNDim, unsigned short valNVar, CConfig *config)
+    : CPBConvectionBase(valNDim, valNVar, config) {}
 
   /*!
    * \brief Function which defines the advected quantities
@@ -134,18 +134,18 @@ public:
  * \ingroup ConvDiscr
  * \author T. Aalbers
  */
-class CPBConvection_Upwind : public CPBConvection_Base {
+class CPBConvectionUpwind : public CPBConvectionBase {
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimension of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimension of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CPBConvection_Upwind(unsigned short val_nDim, unsigned short val_nVar, CConfig *config)
-    : CPBConvection_Base(val_nDim, val_nVar, config) {}
+  CPBConvectionUpwind(unsigned short valNDim, unsigned short valNVar, CConfig *config)
+    : CPBConvectionBase(valNDim, valNVar, config) {}
 
   /*!
    * \brief Function which defines the advected quantities

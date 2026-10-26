@@ -40,8 +40,8 @@
 class CMMSIncEulerSolution final : public CVerificationSolution {
  protected:
   /*--- Variables that define the solution and MMS source term. ---*/
-  su2double Density;     /*!< \brief Density, must be constant. */
-  su2double Temperature; /*!< \brief Temperature, just to be safe. */
+  su2double density;     /*!< \brief Density, must be constant. */
+  su2double temperature; /*!< \brief Temperature, just to be safe. */
 
   /*--- Constants, which describe this manufactured solution. This is a
    solution where the primitive variables vary as a combination
@@ -49,9 +49,9 @@ class CMMSIncEulerSolution final : public CVerificationSolution {
    Knupp P, "Code verification by the method of manufactured solutions,"
    SAND 2000-1444, Sandia National Laboratories, Albuquerque, NM, 2000. ---*/
 
-  su2double P_0;     /*!< \brief Parameter for the pressure solution. */
-  su2double u_0;     /*!< \brief Parameter for the x-velocity solution. */
-  su2double v_0;     /*!< \brief Parameter for the y-velocity solution. */
+  su2double p0;      /*!< \brief Parameter for the pressure solution. */
+  su2double u0;      /*!< \brief Parameter for the x-velocity solution. */
+  su2double v0;      /*!< \brief Parameter for the y-velocity solution. */
   su2double epsilon; /*!< \brief Parameter for the velocity solutions. */
 
  public:
@@ -62,12 +62,12 @@ class CMMSIncEulerSolution final : public CVerificationSolution {
 
   /*!
    * \overload
-   * \param[in] val_nDim  - Number of dimensions of the problem.
-   * \param[in] val_nvar  - Number of variables of the problem.
-   * \param[in] val_iMesh - Multigrid level of the solver.
+   * \param[in] valNDim  - Number of dimensions of the problem.
+   * \param[in] valNvar  - Number of variables of the problem.
+   * \param[in] iMesh - Multigrid level of the solver.
    * \param[in] config    - Configuration of the particular problem.
    */
-  CMMSIncEulerSolution(unsigned short val_nDim, unsigned short val_nvar, unsigned short val_iMesh, CConfig* config);
+  CMMSIncEulerSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -76,27 +76,27 @@ class CMMSIncEulerSolution final : public CVerificationSolution {
 
   /*!
    * \brief Get the exact solution at the current position and time.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetSolution(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Get the boundary conditions state for an exact solution.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetBCState(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetBCState(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Get the source term for the manufactured solution (MMS).
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
    * \param[in] val_solution - Array where the exact solution is stored.
    */
-  void GetMMSSourceTerm(const su2double* val_coords, const su2double val_t, su2double* val_source) const override;
+  void GetMMSSourceTerm(const su2double* coords, const su2double t, su2double* source) const override;
 
   /*!
    * \brief Whether or not this verification solution is a manufactured solution.

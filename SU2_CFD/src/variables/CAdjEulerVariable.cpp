@@ -30,105 +30,105 @@
 
 CAdjEulerVariable::CAdjEulerVariable(su2double psirho, const su2double *phi, su2double psie, unsigned long npoint, unsigned long ndim,
                                      unsigned long nvar, CConfig *config) : CVariable(npoint, ndim, nvar, config),
-                                     Gradient_Reconstruction(config->GetReconstructionGradientRequired() ? Gradient_Aux : Gradient) {
+                                     gradientReconstruction(config->GetReconstructionGradientRequired() ? gradientAux : gradient) {
 
-  bool dual_time = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                   (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
+  bool dualTime = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                   (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
 
   /*--- Allocate residual structures ---*/
-  Res_TruncError.resize(nPoint,nVar) = su2double(0.0);
+  resTruncError.resize(nPoint,nVar) = su2double(0.0);
 
   /*--- Only for residual smoothing (multigrid) ---*/
   for (unsigned long iMesh = 0; iMesh <= config->GetnMGLevels(); iMesh++) {
-    if (config->GetMGOptions().MG_CorrecSmooth[iMesh] > 0) {
-      Residual_Sum.resize(nPoint,nVar);
-      Residual_Old.resize(nPoint,nVar);
+    if (config->GetMGOptions().mgCorrecSmooth[iMesh] > 0) {
+      residualSum.resize(nPoint,nVar);
+      residualOld.resize(nPoint,nVar);
       break;
     }
   }
 
-  Gradient.resize(nPoint,nVar,nDim,0.0);
+  gradient.resize(nPoint,nVar,nDim,0.0);
 
   if (config->GetReconstructionGradientRequired()) {
-    Gradient_Aux.resize(nPoint,nVar,nDim,0.0);
+    gradientAux.resize(nPoint,nVar,nDim,0.0);
   }
 
   if (config->GetLeastSquaresRequired()) {
-    Rmatrix.resize(nPoint,nDim,nDim,0.0);
+    rmatrix.resize(nPoint,nDim,nDim,0.0);
   }
 
   /*--- Allocate undivided laplacian (centered) and limiter (upwind)---*/
-  if (config->GetKind_ConvNumScheme_AdjFlow() == SPACE_CENTERED)
-    Undivided_Laplacian.resize(nPoint,nVar);
+  if (config->GetKindConvNumSchemeAdjFlow() == SPACE_CENTERED)
+    undividedLaplacian.resize(nPoint,nVar);
 
   /*--- Always allocate the slope limiter,
    and the auxiliar variables (check the logic - JST with 2nd order Turb model - ) ---*/
-  Limiter.resize(nPoint,nVar) = su2double(0.0);
-  Solution_Max.resize(nPoint,nVar) = su2double(0.0);
-  Solution_Min.resize(nPoint,nVar) = su2double(0.0);
+  limiter.resize(nPoint,nVar) = su2double(0.0);
+  solutionMax.resize(nPoint,nVar) = su2double(0.0);
+  solutionMin.resize(nPoint,nVar) = su2double(0.0);
 
   /*--- Solution initialization ---*/
-  su2double val_solution[5] = {psirho, phi[0], phi[1], psie, psie};
-  if(nDim==3) val_solution[3] = phi[2];
+  su2double valSolution[5] = {psirho, phi[0], phi[1], psie, psie};
+  if(nDim==3) valSolution[3] = phi[2];
 
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution(iPoint,iVar) = val_solution[iVar];
+      solution(iPoint,iVar) = valSolution[iVar];
 
-  Solution_Old = Solution;
+  solutionOld = solution;
 
   /*--- Allocate and initializate solution for dual time strategy ---*/
-  if (dual_time) {
-    Solution_time_n = Solution;
-    Solution_time_n1 = Solution;
+  if (dualTime) {
+    solutionTimeN = solution;
+    solutionTimeN1 = solution;
   }
 
   /*--- Allocate auxiliar vector for sensitivity computation ---*/
   nAuxVar = 1;
-  AuxVar.resize(nPoint, nAuxVar) = su2double(0.0);
-  Grad_AuxVar.resize(nPoint, nAuxVar, nDim);
+  auxVar.resize(nPoint, nAuxVar) = su2double(0.0);
+  gradAuxVar.resize(nPoint, nAuxVar, nDim);
 
   /*--- Allocate and initializate projection vector for wall boundary condition ---*/
-  ForceProj_Vector.resize(nPoint,nDim) = su2double(0.0);
+  forceProjVector.resize(nPoint,nDim) = su2double(0.0);
 
   /*--- Allocate space for the harmonic balance source terms ---*/
-  if (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE)
-    HB_Source.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE)
+    hbSource.resize(nPoint,nVar) = su2double(0.0);
 
   /*--- Allocate LocalCFL for multigrid support ---*/
-  LocalCFL.resize(nPoint) = su2double(0.0);
+  localCFL.resize(nPoint) = su2double(0.0);
 
-  if (config->GetMultizone_Problem())
-    Set_BGSSolution_k();
+  if (config->GetMultizoneProblem())
+    SetBGSSolutionK();
 
-  Sensor.resize(nPoint);
+  sensor.resize(nPoint);
 
   /* Non-physical point (first-order) initialization. */
-  Non_Physical.resize(nPoint) = false;
-  Non_Physical_Counter.resize(nPoint) = 0;
+  nonPhysical.resize(nPoint) = false;
+  nonPhysicalCounter.resize(nPoint) = 0;
 
 }
 
-bool CAdjEulerVariable::SetPrimVar(unsigned long iPoint, su2double SharpEdge_Distance, bool check, CConfig *config) {
+bool CAdjEulerVariable::SetPrimVar(unsigned long iPoint, su2double sharpEdgeDistance, bool check, CConfig *config) {
 
-  bool RightVol = true;
+  bool rightVol = true;
 
-  su2double adj_limit = config->GetAdjointLimit();
+  su2double adjLimit = config->GetAdjointLimit();
 
-  bool check_dens = (fabs(Solution(iPoint,0)) > adj_limit);
+  bool checkDens = (fabs(solution(iPoint,0)) > adjLimit);
 
   /*--- Check that the adjoint solution is bounded ---*/
 
-  if (check_dens) {
+  if (checkDens) {
 
     /*--- Copy the old solution ---*/
 
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution(iPoint,iVar) = Solution_Old(iPoint,iVar);
+      solution(iPoint,iVar) = solutionOld(iPoint,iVar);
 
-    RightVol = false;
+    rightVol = false;
 
   }
 
-  return RightVol;
+  return rightVol;
 }

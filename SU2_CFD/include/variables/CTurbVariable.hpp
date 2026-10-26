@@ -41,7 +41,7 @@ protected:
 
 public:
   static constexpr size_t MAXNVAR = 4;
-  VectorType turb_index;
+  VectorType turbIndex;
   VectorType intermittency;         /*!< \brief Value of the intermittency for the trans. model. */
 
   /*!
@@ -68,23 +68,23 @@ public:
   /*!
    * \brief Set the value of the eddy viscosity.
    * \param[in] iPoint - Point index.
-   * \param[in] val_muT - Value of the eddy viscosity.
+   * \param[in] valMuT - Value of the eddy viscosity.
    */
-  inline void SetmuT(unsigned long iPoint, su2double val_muT) final { muT(iPoint) = val_muT; }
+  inline void SetmuT(unsigned long iPoint, su2double valMuT) final { muT(iPoint) = valMuT; }
 
   /*!
     * \brief Set the value of the turbulence index.
    * \param[in] iPoint - Point index.
-   * \param[in] val_turb_index - Value of the turbulence index.
+   * \param[in] valTurbIndex - Value of the turbulence index.
    */
-  inline void SetTurbIndex(unsigned long iPoint, su2double val_turb_index) final { turb_index(iPoint) = val_turb_index; }
+  inline void SetTurbIndex(unsigned long iPoint, su2double valTurbIndex) final { turbIndex(iPoint) = valTurbIndex; }
 
   /*!
    * \brief Get the value of the turbulence index.
    * \param[in] iPoint - Point index.
    * \return Value of the intermittency of the turbulence index.
    */
-  inline su2double GetTurbIndex(unsigned long iPoint) const final { return turb_index(iPoint); }
+  inline su2double GetTurbIndex(unsigned long iPoint) const final { return turbIndex(iPoint); }
 
   /*!
    * \brief Get the intermittency of the transition model.
@@ -96,9 +96,9 @@ public:
   /*!
    * \brief Set the intermittency of the transition model.
    * \param[in] iPoint - Point index.
-   * \param[in] val_intermittency - New value of the intermittency.
+   * \param[in] valIntermittency - New value of the intermittency.
    */
-  inline void SetIntermittency(unsigned long iPoint, su2double val_intermittency) final { intermittency(iPoint) = val_intermittency; }
+  inline void SetIntermittency(unsigned long iPoint, su2double valIntermittency) final { intermittency(iPoint) = valIntermittency; }
 
   /*!
    * \brief Set the Diffusion Coefficients of TKE and omega equations.
@@ -123,9 +123,9 @@ public:
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.
-   * \param[in] val_stochSource_old - Old value of source term in Langevin equations.
+   * \param[in] stochSourceOld - Old value of source term in Langevin equations.
    */
-  inline virtual void SetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim, su2double val_stochSource_old) {}
+  inline virtual void SetLangevinSourceTermsOld(unsigned long iPoint, unsigned short iDim, su2double stochSourceOld) {}
 
   /*!
    * \brief A virtual member.
@@ -136,9 +136,9 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_sbsInBox - 1.0 if the Stochastic Backscatter Model must be applied only in a confined box.
+   * \param[in] sbsInBox - 1.0 if the Stochastic Backscatter Model must be applied only in a confined box.
    */
-  inline virtual void SetSbsInBox(unsigned long iPoint, int8_t val_sbsInBox) {}
+  inline virtual void SetSbsInBox(unsigned long iPoint, int8_t sbsInBox) {}
 
   /*!
    * \brief Write the first blending function of the SST model, for a ghost row: SetBlendingFunc
@@ -155,5 +155,5 @@ public:
    *       that name is not hidden here.
    */
   using CVariable::GetF1blending;
-  inline virtual const VectorType& GetF1blending() const { return EmptyVector; }
+  inline virtual const VectorType& GetF1blending() const { return EMPTY_VECTOR; }
 };

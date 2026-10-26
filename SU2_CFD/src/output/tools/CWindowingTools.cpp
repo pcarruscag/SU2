@@ -29,12 +29,12 @@
 #include <cassert>
 
 //WindowingTools
-su2double CWindowingTools::GetWndWeight(WINDOW_FUNCTION windowId, unsigned long curTimeIter, unsigned long endTimeIter) {
+su2double CWindowingTools::GetWndWeight(WindowFunction windowId, unsigned long curTimeIter, unsigned long endTimeIter) {
   switch (windowId) {
-    case WINDOW_FUNCTION::HANN:        return HannWindow(curTimeIter, endTimeIter);
-    case WINDOW_FUNCTION::HANN_SQUARE: return HannSquaredWindow(curTimeIter, endTimeIter);
-    case WINDOW_FUNCTION::BUMP:        return BumpWindow(curTimeIter, endTimeIter);
-    case WINDOW_FUNCTION::SQUARE:      return 1.0;
+    case WindowFunction::HANN:        return HannWindow(curTimeIter, endTimeIter);
+    case WindowFunction::HANN_SQUARE: return HannSquaredWindow(curTimeIter, endTimeIter);
+    case WindowFunction::BUMP:        return BumpWindow(curTimeIter, endTimeIter);
+    case WindowFunction::SQUARE:      return 1.0;
   }
   return 1.0;
 }
@@ -66,7 +66,7 @@ su2double CWindowingTools::BumpWindow(unsigned long curTimeIter, unsigned long e
    * and it acts as a normalization constant */
 }
 
-void CWindowedAverage::AddValue(su2double valIn, unsigned long curTimeIter,unsigned long startIter){
+void CWindowedAverage::AddValue(su2double in, unsigned long curTimeIter,unsigned long startIter){
   if (curTimeIter < startIter) return;  // Averaging not yet started.
   const unsigned long windowWidth = curTimeIter - startIter + 1;  // Calculate total width of window for this iteration
   if (curTimeIter != lastTimeIter) {           // Handle new timestep
@@ -75,21 +75,21 @@ void CWindowedAverage::AddValue(su2double valIn, unsigned long curTimeIter,unsig
     }
     lastTimeIter = curTimeIter;                // New time iteration step, update iteration number.
     // Add new sample
-    if (windowingFunctionId != WINDOW_FUNCTION::SQUARE) {
-      values.push_back(valIn);  // Add new sample to list for non-trivial windows
+    if (windowingFunctionId != WindowFunction::SQUARE) {
+      values.push_back(in);  // Add new sample to list for non-trivial windows
     }
   }
   else {  // We are within the same timestep. Update the last sample
-    values.back() = valIn;
+    values.back() = in;
   }
   // Update the windowed-average from the weighted sum of previous samples and the latest sample
-  const su2double totalSum = cachedSum + valIn*GetWndWeight(windowingFunctionId, windowWidth-1, windowWidth-1);
+  const su2double totalSum = cachedSum + in*GetWndWeight(windowingFunctionId, windowWidth-1, windowWidth-1);
   val = totalSum / static_cast<su2double>(windowWidth);
 }
 
 su2double CWindowedAverage::UpdateCachedSum(unsigned long windowWidth) const {
   // Handle square window
-  if (windowingFunctionId == WINDOW_FUNCTION::SQUARE) return val * static_cast<su2double>(windowWidth);
+  if (windowingFunctionId == WindowFunction::SQUARE) return val * static_cast<su2double>(windowWidth);
   // Handle non-trivial windows
   // At this point new samples are not yet added. Therefore: values.size()=windowWidth-1
   su2double weightedSum = 0.0;

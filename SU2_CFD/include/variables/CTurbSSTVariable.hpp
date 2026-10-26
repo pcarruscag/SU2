@@ -38,13 +38,13 @@
 
 class CTurbSSTVariable final : public CTurbVariable {
 protected:
-  su2double sigma_om2;
-  su2double beta_star;
-  su2double prod_lim_const;
-  VectorType F1;
-  VectorType F2;    /*!< \brief Menter blending function for blending of k-w and k-eps. */
-  VectorType CDkw;  /*!< \brief Cross-diffusion. */
-  SST_ParsedOptions sstParsedOptions;
+  su2double sigmaOm2;
+  su2double betaStar;
+  su2double prodLimConst;
+  VectorType f1;
+  VectorType f2;    /*!< \brief Menter blending function for blending of k-w and k-eps. */
+  VectorType cDkw;  /*!< \brief Cross-diffusion. */
+  SSTParsedOptions sstParsedOptions;
 public:
   /*!
    * \brief Constructor of the class.
@@ -67,34 +67,34 @@ public:
 
   /*!
    * \brief Set the blending function for the blending of k-w and k-eps.
-   * \param[in] val_viscosity - Value of the vicosity.
-   * \param[in] val_dist - Value of the distance to the wall.
-   * \param[in] val_density - Value of the density.
+   * \param[in] viscosity - Value of the vicosity.
+   * \param[in] dist - Value of the distance to the wall.
+   * \param[in] density - Value of the density.
    */
-  void SetBlendingFunc(unsigned long iPoint, su2double val_viscosity, su2double val_dist, su2double val_density, TURB_TRANS_MODEL trans_model) override;
+  void SetBlendingFunc(unsigned long iPoint, su2double viscosity, su2double dist, su2double density, TurbTransModel transModel) override;
 
   /*!
    * \brief Get the first blending function.
    */
-  inline su2double GetF1blending(unsigned long iPoint) const override { return F1(iPoint); }
+  inline su2double GetF1blending(unsigned long iPoint) const override { return f1(iPoint); }
 
   /*!
    * \brief Write the first blending function directly, for a ghost row (see CVariable's note).
    */
-  inline void SetF1blending(unsigned long iPoint, su2double val) override { F1(iPoint) = val; }
+  inline void SetF1blending(unsigned long iPoint, su2double val) override { f1(iPoint) = val; }
 
   /*!
    * \brief Container backing GetF1blending/SetF1blending (see CVariable's note).
    */
-  inline const VectorType& GetF1blending() const override { return F1; }
+  inline const VectorType& GetF1blending() const override { return f1; }
 
   /*!
    * \brief Get the second blending function.
    */
-  inline su2double GetF2blending(unsigned long iPoint) const override { return F2(iPoint); }
+  inline su2double GetF2blending(unsigned long iPoint) const override { return f2(iPoint); }
 
   /*!
    * \brief Get the value of the cross diffusion of tke and omega.
    */
-  inline su2double GetCrossDiff(unsigned long iPoint) const override { return CDkw(iPoint); }
+  inline su2double GetCrossDiff(unsigned long iPoint) const override { return cDkw(iPoint); }
 };

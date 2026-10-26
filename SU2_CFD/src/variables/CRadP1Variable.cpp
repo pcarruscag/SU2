@@ -27,10 +27,10 @@
 
 #include "../../include/variables/CRadP1Variable.hpp"
 
-CRadP1Variable::CRadP1Variable(const su2double val_energy, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
+CRadP1Variable::CRadP1Variable(const su2double energy, unsigned long npoint, unsigned long ndim, unsigned long nvar, CConfig *config)
 : CRadVariable(npoint, ndim, nvar, config) {
 
   /*--- Initialization of variables ---*/
-  Solution.resize(nPoint) = val_energy;
+  solution.resize(nPoint) = energy;
 
 }

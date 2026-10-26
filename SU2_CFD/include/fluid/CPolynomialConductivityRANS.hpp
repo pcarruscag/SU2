@@ -42,30 +42,30 @@ class CPolynomialConductivityRANS final : public CConductivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CPolynomialConductivityRANS(const su2double* val_coeffs, su2double pr_turb) : pr_turb_(pr_turb) {
+  CPolynomialConductivityRANS(const su2double* valCoeffs, su2double valPrTurb) : prTurb(valPrTurb) {
     for (int i = 0; i < N; ++i) {
-      coeffs_[i] = val_coeffs[i];
+      coeffs[i] = valCoeffs[i];
     }
   }
 
   /*!
    * \brief Set thermal conductivity.
    */
-  void SetConductivity(su2double t, su2double rho, su2double mu_lam, su2double mu_turb, su2double cp,
+  void SetConductivity(su2double t, su2double rho, su2double muLam, su2double muTurb, su2double cp,
                        su2double, su2double) override {
     /* Evaluate the new kt from the coefficients and temperature. */
-    kt_ = coeffs_[0];
-    su2double t_i = 1.0;
+    kt = coeffs[0];
+    su2double tI = 1.0;
     for (int i = 1; i < N; ++i) {
-      t_i *= t;
-      kt_ += coeffs_[i] * t_i;
+      tI *= t;
+      kt += coeffs[i] * tI;
     }
 
     /* Add the component due to turbulence to compute effective conductivity. */
-    kt_ += cp * mu_turb / pr_turb_;
+    kt += cp * muTurb / prTurb;
   }
 
  private:
-  array<su2double, N> coeffs_;    /*!< \brief Polynomial coefficients for conductivity as a function of temperature. */
-  const su2double pr_turb_{0.0};  /*!< \brief Turbulent Prandtl number. */
+  array<su2double, N> coeffs;    /*!< \brief Polynomial coefficients for conductivity as a function of temperature. */
+  const su2double prTurb{0.0};  /*!< \brief Turbulent Prandtl number. */
 };

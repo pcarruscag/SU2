@@ -29,12 +29,12 @@
 
 CRinglebSolution::CRinglebSolution() : CVerificationSolution() {}
 
-CRinglebSolution::CRinglebSolution(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_iMesh,
+CRinglebSolution::CRinglebSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh,
                                    CConfig* config)
-    : CVerificationSolution(val_nDim, val_nVar, val_iMesh, config) {
+    : CVerificationSolution(valNDim, valNvar, iMesh, config) {
   /*--- Write a message that the solution is initialized for the
    Ringleb test case. ---*/
-  if ((rank == MASTER_NODE) && (val_iMesh == MESH_0)) {
+  if ((rank == MASTER_NODE) && (iMesh == MESH_0)) {
     cout << endl;
     cout << "Warning: Fluid properties and solution are being " << endl;
     cout << "         initialized for the Ringleb case!!!" << endl;
@@ -42,41 +42,40 @@ CRinglebSolution::CRinglebSolution(unsigned short val_nDim, unsigned short val_n
   }
 
   /*--- Useful coefficients in which Gamma is present. ---*/
-  Gamma = config->GetGamma();
-  Gm1 = Gamma - 1.0;
-  tovGm1 = 2.0 / Gm1;
-  tGamOvGm1 = Gamma * tovGm1;
+  gamma = config->GetGamma();
+  gm1 = gamma - 1.0;
+  tovGm1 = 2.0 / gm1;
+  tGamOvGm1 = gamma * tovGm1;
 
   /*--- Perform some sanity and error checks for this solution here. ---*/
-  if (config->GetTime_Marching() != TIME_MARCHING::STEADY)
+  if (config->GetTimeMarching() != TimeMarching::STEADY)
     SU2_MPI::Error("Steady mode must be selected for the Ringleb case", CURRENT_FUNCTION);
 
-  if (Kind_Solver != MAIN_SOLVER::EULER && Kind_Solver != MAIN_SOLVER::NAVIER_STOKES &&
-      Kind_Solver != MAIN_SOLVER::RANS && Kind_Solver != MAIN_SOLVER::FEM_EULER &&
-      Kind_Solver != MAIN_SOLVER::FEM_NAVIER_STOKES && Kind_Solver != MAIN_SOLVER::FEM_RANS &&
-      Kind_Solver != MAIN_SOLVER::FEM_LES)
+  if (kindSolver != MainSolver::EULER && kindSolver != MainSolver::NAVIER_STOKES && kindSolver != MainSolver::RANS &&
+      kindSolver != MainSolver::FEM_EULER && kindSolver != MainSolver::FEM_NAVIER_STOKES &&
+      kindSolver != MainSolver::FEM_RANS && kindSolver != MainSolver::FEM_LES)
     SU2_MPI::Error("Compressible flow equations must be selected for the Ringleb case", CURRENT_FUNCTION);
 
-  if ((Kind_Solver != MAIN_SOLVER::EULER) && (Kind_Solver != MAIN_SOLVER::FEM_EULER))
+  if ((kindSolver != MainSolver::EULER) && (kindSolver != MainSolver::FEM_EULER))
     SU2_MPI::Error("Euler equations must be selected for the Ringleb case", CURRENT_FUNCTION);
 
-  if ((config->GetKind_FluidModel() != STANDARD_AIR) && (config->GetKind_FluidModel() != IDEAL_GAS))
+  if ((config->GetKindFluidModel() != STANDARD_AIR) && (config->GetKindFluidModel() != IDEAL_GAS))
     SU2_MPI::Error("Standard air or ideal gas must be selected for the Ringleb case", CURRENT_FUNCTION);
 }
 
 CRinglebSolution::~CRinglebSolution() = default;
 
-void CRinglebSolution::GetBCState(const su2double* val_coords, const su2double val_t, su2double* val_solution) const {
+void CRinglebSolution::GetBCState(const su2double* coords, const su2double t, su2double* solution) const {
   /*--- The exact solution is prescribed on the boundaries for the
         Ringleb flow. Note that a (much) more difficult test case is to
         use inviscid wall boundary conditions for the inner and outer
         walls of the channel. ---*/
-  GetSolution(val_coords, val_t, val_solution);
+  GetSolution(coords, t, solution);
 }
 
-void CRinglebSolution::GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const {
+void CRinglebSolution::GetSolution(const su2double* coords, const su2double t, su2double* solution) const {
   /* Easier storage of the coordinates and abbreviate y*y. */
-  const su2double x = val_coords[0], y = val_coords[1];
+  const su2double x = coords[0], y = coords[1];
   const su2double y2 = y * y;
 
   /* Initial guess for q (velocity magnitude) and k (streamline parameter). */
@@ -89,30 +88,30 @@ void CRinglebSolution::GetSolution(const su2double* val_coords, const su2double 
 
   int iter;
   for (iter = 0; iter < iterMax; ++iter) {
-    /* Compute the speed of sound, the density, the parameter JJ
+    /* Compute the speed of sound, the density, the parameter jj
        and its derivatives w.r.t. q. */
-    const su2double a = sqrt(1.0 - 0.5 * Gm1 * q * q);
+    const su2double a = sqrt(1.0 - 0.5 * gm1 * q * q);
     const su2double rho = pow(a, tovGm1);
-    const su2double JJ =
+    const su2double jj =
         1.0 / a + 1.0 / (3.0 * a * a * a) + 1.0 / (5.0 * a * a * a * a * a) - 0.5 * log((1.0 + a) / (1.0 - a));
 
-    const su2double dadq = -0.5 * Gm1 * q / a;
-    const su2double drhodq = 2.0 * rho * dadq / (Gm1 * a);
+    const su2double dadq = -0.5 * gm1 * q / a;
+    const su2double drhodq = 2.0 * rho * dadq / (gm1 * a);
     const su2double dJJdq = dadq / (pow(a, 6) * (a * a - 1.0));
 
     /* Determine the values of the nonlinear equations to solve
        and its corresponding Jacobian matrix. */
     const su2double y2c = (k * k - q * q) / (k * k * k * k * rho * rho * q * q);
-    const su2double f[] = {(2.0 / (k * k) - 1.0 / (q * q)) / (2.0 * rho) - 0.5 * JJ - x, y2c - y2};
-    su2double Jac[2][2];
-    Jac[0][0] = -(1.0 / (k * k) - 0.50 / (q * q)) * drhodq / (rho * rho) + 1.0 / (rho * q * q * q) - 0.5 * dJJdq;
-    Jac[0][1] = -2.0 / (rho * k * k * k);
-    Jac[1][0] = -2.0 / (k * k * rho * rho * q * q * q) - 2.0 * y2c * drhodq / rho;
-    Jac[1][1] = (4.0 * q * q - 2.0 * k * k) / (k * k * k * k * k * rho * rho * q * q);
+    const su2double f[] = {(2.0 / (k * k) - 1.0 / (q * q)) / (2.0 * rho) - 0.5 * jj - x, y2c - y2};
+    su2double jac[2][2];
+    jac[0][0] = -(1.0 / (k * k) - 0.50 / (q * q)) * drhodq / (rho * rho) + 1.0 / (rho * q * q * q) - 0.5 * dJJdq;
+    jac[0][1] = -2.0 / (rho * k * k * k);
+    jac[1][0] = -2.0 / (k * k * rho * rho * q * q * q) - 2.0 * y2c * drhodq / rho;
+    jac[1][1] = (4.0 * q * q - 2.0 * k * k) / (k * k * k * k * k * rho * rho * q * q);
 
     /* Determine the update dU. */
-    const su2double det = Jac[0][0] * Jac[1][1] - Jac[0][1] * Jac[1][0];
-    const su2double dU[] = {(f[0] * Jac[1][1] - f[1] * Jac[0][1]) / det, (f[1] * Jac[0][0] - f[0] * Jac[1][0]) / det};
+    const su2double det = jac[0][0] * jac[1][1] - jac[0][1] * jac[1][0];
+    const su2double dU[] = {(f[0] * jac[1][1] - f[1] * jac[0][1]) / det, (f[1] * jac[0][0] - f[0] * jac[1][0]) / det};
 
     /* Determine the underrelaxation coefficient alp. */
     const su2double dUMax = max(fabs(dU[0]), fabs(dU[1]));
@@ -135,13 +134,13 @@ void CRinglebSolution::GetSolution(const su2double* val_coords, const su2double 
   if (iter == iterMax) SU2_MPI::Error("Newton algorithm did not converge", CURRENT_FUNCTION);
 
   /* Compute the speed of sound, density and pressure. */
-  const su2double a = sqrt(1.0 - 0.5 * Gm1 * q * q);
+  const su2double a = sqrt(1.0 - 0.5 * gm1 * q * q);
   const su2double rho = pow(a, tovGm1);
-  const su2double p = pow(a, tGamOvGm1) / Gamma;
+  const su2double p = pow(a, tGamOvGm1) / gamma;
 
   /* Determine the derivative of x w.r.t. q and ydxdq. */
-  const su2double dadq = -0.5 * Gm1 * q / a;
-  const su2double drhodq = 2.0 * rho * dadq / (Gm1 * a);
+  const su2double dadq = -0.5 * gm1 * q / a;
+  const su2double drhodq = 2.0 * rho * dadq / (gm1 * a);
   const su2double dJJdq = dadq / (pow(a, 6) * (a * a - 1.0));
 
   const su2double dxdq =
@@ -164,9 +163,9 @@ void CRinglebSolution::GetSolution(const su2double* val_coords, const su2double 
 
   /* Compute the conservative variables. Note that both 2D and 3D
      cases are treated correctly. */
-  val_solution[0] = rho;
-  val_solution[1] = rho * q * velDir[0];
-  val_solution[2] = rho * q * velDir[1];
-  val_solution[3] = 0.0;
-  val_solution[nVar - 1] = p / Gm1 + 0.5 * rho * q * q;
+  solution[0] = rho;
+  solution[1] = rho * q * velDir[0];
+  solution[2] = rho * q * velDir[1];
+  solution[3] = 0.0;
+  solution[nVar - 1] = p / gm1 + 0.5 * rho * q * q;
 }

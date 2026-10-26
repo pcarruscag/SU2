@@ -46,7 +46,7 @@
  * \brief In FVM points are connected by the edges (faces) of the grid.
  *        In FEM, two points are connected if they have an element in common.
  */
-enum class ConnectivityType { FiniteVolume = 0, FiniteElement = 1 };
+enum class ConnectivityType { FINITE_VOLUME = 0, FINITE_ELEMENT = 1 };
 
 /*!
  * \class CCompressedSparsePattern
@@ -60,10 +60,10 @@ class CCompressedSparsePattern {
   static_assert(std::is_integral<Index_t>::value);
 
  private:
-  su2vector<Index_t> m_outerPtr;       /*!< \brief Start positions of the inner indices for each outer index. */
-  su2vector<Index_t> m_innerIdx;       /*!< \brief Inner indices of the non zero entries. */
-  su2vector<Index_t> m_diagPtr;        /*!< \brief Position of the diagonal entry. */
-  su2vector<Index_t> m_innerIdxTransp; /*!< \brief Position of the transpose non zero entries, requires symmetry. */
+  su2vector<Index_t> mOuterPtr;       /*!< \brief Start positions of the inner indices for each outer index. */
+  su2vector<Index_t> mInnerIdx;       /*!< \brief Inner indices of the non zero entries. */
+  su2vector<Index_t> mDiagPtr;        /*!< \brief Position of the diagonal entry. */
+  su2vector<Index_t> mInnerIdxTransp; /*!< \brief Position of the transpose non zero entries, requires symmetry. */
 
  public:
   using IndexType = Index_t;
@@ -72,11 +72,11 @@ class CCompressedSparsePattern {
    * \brief Type to allow range for loops over inner indices.
    */
   struct CInnerIter {
-    const IndexType* const m_first = nullptr;
-    const IndexType* const m_last = nullptr;
-    CInnerIter(const IndexType* first, const IndexType* last) : m_first(first), m_last(last) {}
-    const IndexType* begin() const { return m_first; }
-    const IndexType* end() const { return m_last; }
+    const IndexType* const mFirst = nullptr;
+    const IndexType* const mLast = nullptr;
+    CInnerIter(const IndexType* first, const IndexType* last) : mFirst(first), mLast(last) {}
+    const IndexType* begin() const { return mFirst; }
+    const IndexType* end() const { return mLast; }
   };
 
   /*!
@@ -93,11 +93,11 @@ class CCompressedSparsePattern {
   template <class Iterator>
   CCompressedSparsePattern(Iterator outerPtrBegin, Iterator outerPtrEnd, Index_t defaultInnerIdx) {
     const auto size = outerPtrEnd - outerPtrBegin;
-    m_outerPtr.resize(size);
+    mOuterPtr.resize(size);
     Index_t k = 0;
-    for (auto it = outerPtrBegin; it != outerPtrEnd; ++it) m_outerPtr(k++) = *it;
+    for (auto it = outerPtrBegin; it != outerPtrEnd; ++it) mOuterPtr(k++) = *it;
 
-    m_innerIdx.resize(m_outerPtr(size - 1)) = defaultInnerIdx;
+    mInnerIdx.resize(mOuterPtr(size - 1)) = defaultInnerIdx;
   }
 
   /*!
@@ -107,9 +107,9 @@ class CCompressedSparsePattern {
    * \param[in] innerIdx - Inner indices.
    */
   CCompressedSparsePattern(su2vector<Index_t>&& outerPtr, su2vector<Index_t>&& innerIdx)
-      : m_outerPtr(outerPtr), m_innerIdx(innerIdx) {
+      : mOuterPtr(outerPtr), mInnerIdx(innerIdx) {
     /*--- perform a basic sanity check ---*/
-    assert(m_innerIdx.size() == m_outerPtr(m_outerPtr.size() - 1));
+    assert(mInnerIdx.size() == mOuterPtr(mOuterPtr.size() - 1));
   }
 
   /*!
@@ -120,14 +120,14 @@ class CCompressedSparsePattern {
    */
   template <class T>
   CCompressedSparsePattern(const T& outerPtr, const T& innerIdx) {
-    m_outerPtr.resize(outerPtr.size());
-    for (Index_t i = 0; i < outerPtr.size(); ++i) m_outerPtr(i) = outerPtr.data()[i];
+    mOuterPtr.resize(outerPtr.size());
+    for (Index_t i = 0; i < outerPtr.size(); ++i) mOuterPtr(i) = outerPtr.data()[i];
 
-    m_innerIdx.resize(innerIdx.size());
-    for (Index_t i = 0; i < innerIdx.size(); ++i) m_innerIdx(i) = innerIdx.data()[i];
+    mInnerIdx.resize(innerIdx.size());
+    for (Index_t i = 0; i < innerIdx.size(); ++i) mInnerIdx(i) = innerIdx.data()[i];
 
     /*--- perform a basic sanity check ---*/
-    assert(m_innerIdx.size() == m_outerPtr(m_outerPtr.size() - 1));
+    assert(mInnerIdx.size() == mOuterPtr(mOuterPtr.size() - 1));
   }
 
   /*!
@@ -136,43 +136,43 @@ class CCompressedSparsePattern {
    */
   template <class T>
   CCompressedSparsePattern(const T& lil) {
-    m_outerPtr.resize(lil.size() + 1);
-    m_outerPtr(0) = 0;
-    for (Index_t i = 1; i < Index_t(m_outerPtr.size()); ++i) m_outerPtr(i) = m_outerPtr(i - 1) + lil[i - 1].size();
+    mOuterPtr.resize(lil.size() + 1);
+    mOuterPtr(0) = 0;
+    for (Index_t i = 1; i < Index_t(mOuterPtr.size()); ++i) mOuterPtr(i) = mOuterPtr(i - 1) + lil[i - 1].size();
 
-    m_innerIdx.resize(m_outerPtr(lil.size()));
+    mInnerIdx.resize(mOuterPtr(lil.size()));
     Index_t k = 0;
     for (Index_t i = 0; i < Index_t(lil.size()); ++i)
-      for (Index_t j = 0; j < Index_t(lil[i].size()); ++j) m_innerIdx(k++) = lil[i][j];
+      for (Index_t j = 0; j < Index_t(lil[i].size()); ++j) mInnerIdx(k++) = lil[i][j];
   }
 
   /*!
    * \brief Build a list of pointers to the diagonal entries of the pattern.
    */
-  void buildDiagPtr() {
-    if (!m_diagPtr.empty()) return;
+  void BuildDiagPtr() {
+    if (!mDiagPtr.empty()) return;
 
-    m_diagPtr.resize(getOuterSize());
+    mDiagPtr.resize(GetOuterSize());
 
-    SU2_OMP_PARALLEL_(for schedule(static,roundUpDiv(getOuterSize(),omp_get_max_threads())))
-    for (Index_t k = 0; k < getOuterSize(); ++k) m_diagPtr(k) = findInnerIdx(k, k);
+    SU2_OMP_PARALLEL_(for schedule(static,roundUpDiv(GetOuterSize(),omp_get_max_threads())))
+    for (Index_t k = 0; k < GetOuterSize(); ++k) mDiagPtr(k) = FindInnerIdx(k, k);
     END_SU2_OMP_PARALLEL
   }
 
   /*!
    * \brief Build a list of pointers to the transpose entries of the pattern, requires symmetry.
    */
-  void buildTransposePtr() {
-    if (!m_innerIdxTransp.empty()) return;
+  void BuildTransposePtr() {
+    if (!mInnerIdxTransp.empty()) return;
 
-    m_innerIdxTransp.resize(getNumNonZeros());
+    mInnerIdxTransp.resize(GetNumNonZeros());
 
-    SU2_OMP_PARALLEL_(for schedule(static,roundUpDiv(getOuterSize(),omp_get_max_threads())))
-    for (Index_t i = 0; i < getOuterSize(); ++i) {
-      for (Index_t k = m_outerPtr(i); k < m_outerPtr(i + 1); ++k) {
-        auto j = m_innerIdx(k);
-        m_innerIdxTransp(k) = findInnerIdx(j, i);
-        assert(m_innerIdxTransp(k) != m_innerIdx.size() && "The pattern is not symmetric.");
+    SU2_OMP_PARALLEL_(for schedule(static,roundUpDiv(GetOuterSize(),omp_get_max_threads())))
+    for (Index_t i = 0; i < GetOuterSize(); ++i) {
+      for (Index_t k = mOuterPtr(i); k < mOuterPtr(i + 1); ++k) {
+        auto j = mInnerIdx(k);
+        mInnerIdxTransp(k) = FindInnerIdx(j, i);
+        assert(mInnerIdxTransp(k) != mInnerIdx.size() && "The pattern is not symmetric.");
       }
     }
     END_SU2_OMP_PARALLEL
@@ -181,32 +181,32 @@ class CCompressedSparsePattern {
   /*!
    * \return True if the pattern is empty, i.e. has not been built yet.
    */
-  inline bool empty() const { return m_outerPtr.empty() || m_innerIdx.empty(); }
+  inline bool empty() const { return mOuterPtr.empty() || mInnerIdx.empty(); }
 
   /*!
    * \return Number of rows/columns.
    */
-  inline Index_t getOuterSize() const { return m_outerPtr.size() - 1; }
+  inline Index_t GetOuterSize() const { return mOuterPtr.size() - 1; }
 
   /*!
    * \return Number of non zero entries.
    */
-  inline Index_t getNumNonZeros() const { return m_innerIdx.size(); }
+  inline Index_t GetNumNonZeros() const { return mInnerIdx.size(); }
 
   /*!
    * \param[in] iOuterIdx - Outer index.
    * \return Number of inner indices associated with the outer index.
    */
-  inline Index_t getNumNonZeros(Index_t iOuterIdx) const { return m_outerPtr(iOuterIdx + 1) - m_outerPtr(iOuterIdx); }
+  inline Index_t GetNumNonZeros(Index_t iOuterIdx) const { return mOuterPtr(iOuterIdx + 1) - mOuterPtr(iOuterIdx); }
 
   /*!
    * \param[in] iOuterIdx - Outer index.
    * \param[in] iNonZero - Relative position of the inner index.
    * \return The index of the i'th inner index associated with the outer index.
    */
-  inline Index_t getInnerIdx(Index_t iOuterIdx, Index_t iNonZero) const {
-    assert(iNonZero >= 0 && iNonZero < getNumNonZeros(iOuterIdx));
-    return m_innerIdx(m_outerPtr(iOuterIdx) + iNonZero);
+  inline Index_t GetInnerIdx(Index_t iOuterIdx, Index_t iNonZero) const {
+    assert(iNonZero >= 0 && iNonZero < GetNumNonZeros(iOuterIdx));
+    return mInnerIdx(mOuterPtr(iOuterIdx) + iNonZero);
   }
 
   /*!
@@ -214,17 +214,17 @@ class CCompressedSparsePattern {
    * \param[in] iNonZero - Relative position of the inner index.
    * \return The index of the i'th inner index associated with the outer index.
    */
-  inline Index_t& getInnerIdx(Index_t iOuterIdx, Index_t iNonZero) {
-    assert(iNonZero >= 0 && iNonZero < getNumNonZeros(iOuterIdx));
-    return m_innerIdx(m_outerPtr(iOuterIdx) + iNonZero);
+  inline Index_t& GetInnerIdx(Index_t iOuterIdx, Index_t iNonZero) {
+    assert(iNonZero >= 0 && iNonZero < GetNumNonZeros(iOuterIdx));
+    return mInnerIdx(mOuterPtr(iOuterIdx) + iNonZero);
   }
 
   /*!
    * \param[in] iOuterIdx - Outer index.
    * \return Iterator to inner dimension to use in range for loops.
    */
-  inline CInnerIter getInnerIter(Index_t iOuterIdx) const {
-    return CInnerIter(m_innerIdx.data() + m_outerPtr(iOuterIdx), m_innerIdx.data() + m_outerPtr(iOuterIdx + 1));
+  inline CInnerIter GetInnerIter(Index_t iOuterIdx) const {
+    return CInnerIter(mInnerIdx.data() + mOuterPtr(iOuterIdx), mInnerIdx.data() + mOuterPtr(iOuterIdx + 1));
   }
 
   /*!
@@ -233,10 +233,10 @@ class CCompressedSparsePattern {
    * \return Absolute position of non zero entry (iOuterIdx,iInnerIdx),
    *         or NNZ if position does not belong to the pattern.
    */
-  inline Index_t findInnerIdx(Index_t iOuterIdx, Index_t iInnerIdx) const {
-    for (Index_t k = m_outerPtr(iOuterIdx); k < m_outerPtr(iOuterIdx + 1); ++k)
-      if (m_innerIdx(k) == iInnerIdx) return k;
-    return m_innerIdx.size();
+  inline Index_t FindInnerIdx(Index_t iOuterIdx, Index_t iInnerIdx) const {
+    for (Index_t k = mOuterPtr(iOuterIdx); k < mOuterPtr(iOuterIdx + 1); ++k)
+      if (mInnerIdx(k) == iInnerIdx) return k;
+    return mInnerIdx.size();
   }
 
   /*!
@@ -244,8 +244,8 @@ class CCompressedSparsePattern {
    * \param[in] iInnerIdx - Inner index (col/row).
    * \return True if (iOuterIdx,iInnerIdx) exists, i.e. is non zero.
    */
-  inline bool isNonZero(Index_t iOuterIdx, Index_t iInnerIdx) const {
-    return findInnerIdx(iOuterIdx, iInnerIdx) < m_innerIdx.size();
+  inline bool IsNonZero(Index_t iOuterIdx, Index_t iInnerIdx) const {
+    return FindInnerIdx(iOuterIdx, iInnerIdx) < mInnerIdx.size();
   }
 
   /*!
@@ -254,10 +254,10 @@ class CCompressedSparsePattern {
    * \return Absolute position of non zero entry (iOuterIdx,iInnerIdx).
    * \note This method is only safe if the entry exists.
    */
-  inline Index_t quickFindInnerIdx(Index_t iOuterIdx, Index_t iInnerIdx) const {
-    assert(isNonZero(iOuterIdx, iInnerIdx) && "Error, j does not belong to NZ(i).");
-    Index_t k = m_outerPtr(iOuterIdx);
-    while (m_innerIdx(k) != iInnerIdx) ++k;
+  inline Index_t QuickFindInnerIdx(Index_t iOuterIdx, Index_t iInnerIdx) const {
+    assert(IsNonZero(iOuterIdx, iInnerIdx) && "Error, j does not belong to NZ(i).");
+    Index_t k = mOuterPtr(iOuterIdx);
+    while (mInnerIdx(k) != iInnerIdx) ++k;
     return k;
   }
 
@@ -265,63 +265,63 @@ class CCompressedSparsePattern {
    * \param[in] iDiagIdx - Diagonal index (row == col).
    * \return Absolute position of the diagonal entry.
    */
-  inline Index_t getDiagPtr(Index_t iDiagIdx) const { return m_diagPtr(iDiagIdx); }
+  inline Index_t GetDiagPtr(Index_t iDiagIdx) const { return mDiagPtr(iDiagIdx); }
 
   /*!
    * \return Raw pointer to the outer pointer vector.
    */
-  inline const Index_t* outerPtr() const {
+  inline const Index_t* OuterPtr() const {
     assert(!empty() && "Sparse pattern has not been built.");
-    return m_outerPtr.data();
+    return mOuterPtr.data();
   }
 
   /*!
    * \return Raw pointer to the inner index vector.
    */
-  inline const Index_t* innerIdx() const {
+  inline const Index_t* InnerIdx() const {
     assert(!empty() && "Sparse pattern has not been built.");
-    return m_innerIdx.data();
+    return mInnerIdx.data();
   }
 
   /*!
    * \return Raw pointer to the inner index vector, offset for a given outer index.
    */
-  inline const Index_t* innerIdx(Index_t iOuterIdx) const {
+  inline const Index_t* InnerIdx(Index_t iOuterIdx) const {
     assert(!empty() && "Sparse pattern has not been built.");
-    return m_innerIdx.data() + m_outerPtr(iOuterIdx);
+    return mInnerIdx.data() + mOuterPtr(iOuterIdx);
   }
 
   /*!
    * \return Raw pointer to the diagonal pointer vector.
    */
-  inline const Index_t* diagPtr() const {
-    assert(!m_diagPtr.empty() && "Diagonal map has not been built.");
-    return m_diagPtr.data();
+  inline const Index_t* DiagPtr() const {
+    assert(!mDiagPtr.empty() && "Diagonal map has not been built.");
+    return mDiagPtr.data();
   }
 
   /*!
    * \return Raw pointer to the transpose pointer vector.
    */
-  inline const su2vector<Index_t>& transposePtr() const {
-    assert(!m_innerIdxTransp.empty() && "Transpose map has not been built.");
-    return m_innerIdxTransp;
+  inline const su2vector<Index_t>& TransposePtr() const {
+    assert(!mInnerIdxTransp.empty() && "Transpose map has not been built.");
+    return mInnerIdxTransp;
   }
 
   /*!
    * \return The minimum inner index.
    */
-  Index_t getMinInnerIdx() const {
+  Index_t GetMinInnerIdx() const {
     Index_t idx = std::numeric_limits<Index_t>::max();
-    for (Index_t k = 0; k < m_innerIdx.size(); ++k) idx = std::min(idx, m_innerIdx(k));
+    for (Index_t k = 0; k < mInnerIdx.size(); ++k) idx = std::min(idx, mInnerIdx(k));
     return idx;
   }
 
   /*!
    * \return The maximum inner index.
    */
-  Index_t getMaxInnerIdx() const {
+  Index_t GetMaxInnerIdx() const {
     Index_t idx = std::numeric_limits<Index_t>::min();
-    for (Index_t k = 0; k < m_innerIdx.size(); ++k) idx = std::max(idx, m_innerIdx(k));
+    for (Index_t k = 0; k < mInnerIdx.size(); ++k) idx = std::max(idx, mInnerIdx(k));
     return idx;
   }
 };
@@ -332,7 +332,7 @@ class CCompressedSparsePattern {
  *        non zero entries of a sparse pattern.
  */
 template <typename Index_t>
-using CEdgeToNonZeroMap = C2DContainer<unsigned long, Index_t, StorageType::RowMajor, 64, DynamicSize, 2>;
+using CEdgeToNonZeroMap = C2DContainer<unsigned long, Index_t, StorageType::RowMajor, 64, DYNAMIC_SIZE, 2>;
 
 using CCompressedSparsePatternUL = CCompressedSparsePattern<su2uint>;
 using CCompressedSparsePatternL = CCompressedSparsePattern<su2int>;
@@ -352,7 +352,7 @@ using CEdgeToNonZeroMapUL = CEdgeToNonZeroMap<su2uint>;
  * \return Compressed-Storage-Row sparse pattern.
  */
 template <class Geometry_t, typename Index_t>
-CCompressedSparsePattern<Index_t> buildCSRPattern(Geometry_t& geometry, ConnectivityType type, Index_t fillLvl) {
+CCompressedSparsePattern<Index_t> BuildCSRPattern(Geometry_t& geometry, ConnectivityType type, Index_t fillLvl) {
   Index_t nPoint = geometry.GetnPoint();
 
   std::vector<Index_t> outerPtr(nPoint + 1);
@@ -379,7 +379,7 @@ CCompressedSparsePattern<Index_t> buildCSRPattern(Geometry_t& geometry, Connecti
       /*--- For each point previously added, add its level 0
        *    neighbors, not duplicating any existing neighbor. ---*/
       for (auto jPoint : addedNeighbors) {
-        if (type == ConnectivityType::FiniteVolume) {
+        if (type == ConnectivityType::FINITE_VOLUME) {
           /*--- For FVM we know the neighbors of point j directly. ---*/
           for (Index_t kPoint : geometry.nodes->GetPoints(jPoint))
             if (neighbors.count(kPoint) == 0)  // no duplication
@@ -424,12 +424,12 @@ CCompressedSparsePattern<Index_t> buildCSRPattern(Geometry_t& geometry, Connecti
  * \return Strictly-lower CSR pattern.
  */
 template <typename Index_t>
-CCompressedSparsePattern<Index_t> buildLowerPattern(const CCompressedSparsePattern<Index_t>& csr) {
+CCompressedSparsePattern<Index_t> BuildLowerPattern(const CCompressedSparsePattern<Index_t>& csr) {
   assert(!csr.empty());
-  const auto nPoint = csr.getOuterSize();
-  const auto* outerPtr = csr.outerPtr();
-  const auto* innerIdx = csr.innerIdx();
-  const auto* diagPtr = csr.diagPtr();
+  const auto nPoint = csr.GetOuterSize();
+  const auto* outerPtr = csr.OuterPtr();
+  const auto* innerIdx = csr.InnerIdx();
+  const auto* diagPtr = csr.DiagPtr();
 
   su2vector<Index_t> outerPtrL(nPoint + 1);
   outerPtrL(0) = 0;
@@ -450,12 +450,12 @@ CCompressedSparsePattern<Index_t> buildLowerPattern(const CCompressedSparsePatte
  * \return Strictly-upper CSR pattern.
  */
 template <typename Index_t>
-CCompressedSparsePattern<Index_t> buildUpperPattern(const CCompressedSparsePattern<Index_t>& csr) {
+CCompressedSparsePattern<Index_t> BuildUpperPattern(const CCompressedSparsePattern<Index_t>& csr) {
   assert(!csr.empty());
-  const auto nPoint = csr.getOuterSize();
-  const auto* outerPtr = csr.outerPtr();
-  const auto* innerIdx = csr.innerIdx();
-  const auto* diagPtr = csr.diagPtr();
+  const auto nPoint = csr.GetOuterSize();
+  const auto* outerPtr = csr.OuterPtr();
+  const auto* innerIdx = csr.InnerIdx();
+  const auto* diagPtr = csr.DiagPtr();
 
   su2vector<Index_t> outerPtrU(nPoint + 1);
   outerPtrU(0) = 0;
@@ -474,28 +474,28 @@ CCompressedSparsePattern<Index_t> buildUpperPattern(const CCompressedSparsePatte
  * \brief Build bijective maps between strictly-lower (L) and strictly-upper (U) non-zero entries
  *        that are each other's transposes. Requires a symmetric pattern.
  *        l_to_u[k_l] = k_u such that U-entry k_u is the transpose of L-entry k_l, and vice-versa.
- * \param[in] pattern_l - Strictly-lower CSR pattern.
- * \param[in] pattern_u - Strictly-upper CSR pattern.
- * \param[out] l_to_u - For each L-entry index, the U-entry index of its transpose.
- * \param[out] u_to_l - For each U-entry index, the L-entry index of its transpose.
+ * \param[in] patternL - Strictly-lower CSR pattern.
+ * \param[in] patternU - Strictly-upper CSR pattern.
+ * \param[out] lToU - For each L-entry index, the U-entry index of its transpose.
+ * \param[out] uToL - For each U-entry index, the L-entry index of its transpose.
  */
 template <typename Index_t>
-void buildLUTransposeMaps(const CCompressedSparsePattern<Index_t>& pattern_l,
-                          const CCompressedSparsePattern<Index_t>& pattern_u, su2vector<Index_t>& l_to_u,
-                          su2vector<Index_t>& u_to_l) {
-  const auto nnz_l = pattern_l.getNumNonZeros();
-  const auto nnz_u = pattern_u.getNumNonZeros();
-  assert(nnz_l == nnz_u && "L and U must have the same NNZ (symmetric pattern).");
+void BuildLUTransposeMaps(const CCompressedSparsePattern<Index_t>& patternL,
+                          const CCompressedSparsePattern<Index_t>& patternU, su2vector<Index_t>& lToU,
+                          su2vector<Index_t>& uToL) {
+  const auto nnzL = patternL.GetNumNonZeros();
+  const auto nnzU = patternU.GetNumNonZeros();
+  assert(nnzL == nnzU && "L and U must have the same NNZ (symmetric pattern).");
 
-  l_to_u.resize(nnz_l);
-  u_to_l.resize(nnz_u);
+  lToU.resize(nnzL);
+  uToL.resize(nnzU);
 
-  for (Index_t i = 0; i < pattern_l.getOuterSize(); ++i) {
-    for (Index_t k_l = pattern_l.outerPtr()[i]; k_l < pattern_l.outerPtr()[i + 1]; ++k_l) {
-      const Index_t j = pattern_l.innerIdx()[k_l];            // j < i (strictly lower)
-      const Index_t k_u = pattern_u.quickFindInnerIdx(j, i);  // (j,i) is in U since j<i
-      l_to_u(k_l) = k_u;
-      u_to_l(k_u) = k_l;
+  for (Index_t i = 0; i < patternL.GetOuterSize(); ++i) {
+    for (Index_t kL = patternL.OuterPtr()[i]; kL < patternL.OuterPtr()[i + 1]; ++kL) {
+      const Index_t j = patternL.InnerIdx()[kL];            // j < i (strictly lower)
+      const Index_t kU = patternU.QuickFindInnerIdx(j, i);  // (j,i) is in U since j<i
+      lToU(kL) = kU;
+      uToL(kU) = kL;
     }
   }
 }
@@ -508,7 +508,7 @@ void buildLUTransposeMaps(const CCompressedSparsePattern<Index_t>& pattern_l,
  * \return Natural (sequential) coloring of the inner indices.
  */
 template <class T = CCompressedSparsePatternUL, class Index_t = typename T::IndexType>
-T createNaturalColoring(Index_t numInnerIndexes) {
+T CreateNaturalColoring(Index_t numInnerIndexes) {
   /*--- One color. ---*/
   su2vector<Index_t> outerPtr(2);
   outerPtr(0) = 0;
@@ -545,7 +545,7 @@ T createNaturalColoring(Index_t numInnerIndexes) {
  * \return Coloring in the same type of the input pattern.
  */
 template <typename Color_t = unsigned char, size_t MaxColors = 255, size_t MaxMB = 128, class T>
-T colorSparsePattern(const T& pattern, size_t groupSize = 1, bool includeOuterIdx = false, bool balanceColors = false,
+T ColorSparsePattern(const T& pattern, size_t groupSize = 1, bool includeOuterIdx = false, bool balanceColors = false,
                      std::vector<Color_t>* indexColor = nullptr) {
   static_assert(std::is_integral<Color_t>::value);
   static_assert(std::numeric_limits<Color_t>::max() >= MaxColors);
@@ -553,13 +553,13 @@ T colorSparsePattern(const T& pattern, size_t groupSize = 1, bool includeOuterId
   using Index_t = typename T::IndexType;
 
   const Index_t grpSz = groupSize;
-  const Index_t nOuter = pattern.getOuterSize();
+  const Index_t nOuter = pattern.GetOuterSize();
 
   /*--- Trivial case. ---*/
-  if (groupSize >= nOuter) return createNaturalColoring(nOuter);
+  if (groupSize >= nOuter) return CreateNaturalColoring(nOuter);
 
-  const Index_t minIdx = pattern.getMinInnerIdx();
-  const Index_t nInner = pattern.getMaxInnerIdx() + 1 - minIdx;
+  const Index_t minIdx = pattern.GetMinInnerIdx();
+  const Index_t nInner = pattern.GetMaxInnerIdx() + 1 - minIdx;
 
   /*--- Check the max memory condition (<< 23 is to count bits). ---*/
   if (size_t(nInner) > (MaxMB << 23)) return T();
@@ -579,8 +579,8 @@ T colorSparsePattern(const T& pattern, size_t groupSize = 1, bool includeOuterId
     /*--- Order in which we look for space in the colors to insert a new group. ---*/
     std::vector<Color_t> searchOrder(MaxColors);
 
-    auto outerPtr = pattern.outerPtr();
-    auto innerIdx = pattern.innerIdx();
+    auto outerPtr = pattern.OuterPtr();
+    auto innerIdx = pattern.InnerIdx();
 
     for (Index_t iOuter = 0; iOuter < nOuter; iOuter += grpSz) {
       Index_t grpEnd = std::min(iOuter + grpSz, nOuter);
@@ -715,16 +715,16 @@ struct DummyGridColor {
  * \brief Computes the efficiency of a grid coloring for given number of threads and chunk size.
  */
 template <class SparsePattern>
-su2double coloringEfficiency(const SparsePattern& coloring, int numThreads, int chunkSize) {
+su2double ColoringEfficiency(const SparsePattern& coloring, int numThreads, int chunkSize) {
   using Index_t = typename SparsePattern::IndexType;
 
   /*--- Ideally compute time is proportional to total work over number of threads. ---*/
-  su2double ideal = coloring.getNumNonZeros() / su2double(numThreads);
+  su2double ideal = coloring.GetNumNonZeros() / su2double(numThreads);
 
   /*--- In practice the total work is quantized first by colors and then by chunks. ---*/
   Index_t real = 0;
-  for (Index_t color = 0; color < coloring.getOuterSize(); ++color)
-    real += chunkSize * roundUpDiv(roundUpDiv(coloring.getNumNonZeros(color), chunkSize), numThreads);
+  for (Index_t color = 0; color < coloring.GetOuterSize(); ++color)
+    real += chunkSize * roundUpDiv(roundUpDiv(coloring.GetNumNonZeros(color), chunkSize), numThreads);
 
   return ideal / real;
 }
@@ -734,16 +734,16 @@ su2double coloringEfficiency(const SparsePattern& coloring, int numThreads, int 
  * For example, corresponding to the dependencies of forward substitution.
  */
 template <class T>
-T computeLevels(const T& pattern) {
+T ComputeLevels(const T& pattern) {
   using Index = typename T::IndexType;
 
   std::vector<std::vector<Index>> levels;
   {
-    const auto n = pattern.getOuterSize();
+    const auto n = pattern.GetOuterSize();
     su2vector<int> level(n);
     for (Index i = 0; i < n; ++i) {
       level(i) = 0;
-      for (const auto j : pattern.getInnerIter(i)) {
+      for (const auto j : pattern.GetInnerIter(i)) {
         if (j >= i) continue;
         level(i) = std::max(level(i), level(j) + 1);
       }

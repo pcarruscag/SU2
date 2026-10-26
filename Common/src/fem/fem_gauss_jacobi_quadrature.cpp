@@ -81,20 +81,20 @@ Tom
 
 void CGaussJacobiQuadrature::GetQuadraturePoints(const passivedouble alpha, const passivedouble beta,
                                                  const passivedouble a, const passivedouble b,
-                                                 vector<passivedouble>& GJPoints, vector<passivedouble>& GJWeights) {
+                                                 vector<passivedouble>& gjPoints, vector<passivedouble>& gjWeights) {
   /*--- Determine the number of integration points. Check if the number makes sense. ---*/
-  auto nIntPoints = (unsigned int)GJPoints.size();
+  auto nIntPoints = (unsigned int)gjPoints.size();
   if (nIntPoints < 1 || nIntPoints > 100)
     SU2_MPI::Error("Invalid number of Gauss Jacobi integration points", CURRENT_FUNCTION);
 
   /*--- Call the function cgqf to do the actual work. ---*/
   int kind = 4;
-  cgqf(nIntPoints, kind, alpha, beta, a, b, GJPoints.data(), GJWeights.data());
+  Cgqf(nIntPoints, kind, alpha, beta, a, b, gjPoints.data(), gjWeights.data());
 }
 
 //****************************************************************************80
 
-void CGaussJacobiQuadrature::cdgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble t[],
+void CGaussJacobiQuadrature::Cdgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble t[],
                                    passivedouble wts[])
 
 //****************************************************************************80
@@ -161,25 +161,25 @@ void CGaussJacobiQuadrature::cdgqf(int nt, int kind, passivedouble alpha, passiv
   passivedouble* bj;
   passivedouble zemu;
 
-  parchk(kind, 2 * nt, alpha, beta);
+  Parchk(kind, 2 * nt, alpha, beta);
   //
   //  Get the Jacobi matrix and zero-th moment.
   //
   aj = new passivedouble[nt];
   bj = new passivedouble[nt];
 
-  zemu = class_matrix(kind, nt, alpha, beta, aj, bj);
+  zemu = ClassMatrix(kind, nt, alpha, beta, aj, bj);
   //
   //  Compute the knots and weights.
   //
-  sgqf(nt, aj, bj, zemu, t, wts);
+  Sgqf(nt, aj, bj, zemu, t, wts);
 
   delete[] aj;
   delete[] bj;
 }
 //****************************************************************************80
 
-void CGaussJacobiQuadrature::cgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble a,
+void CGaussJacobiQuadrature::Cgqf(int nt, int kind, passivedouble alpha, passivedouble beta, passivedouble a,
                                   passivedouble b, passivedouble t[], passivedouble wts[])
 
 //****************************************************************************80
@@ -250,7 +250,7 @@ void CGaussJacobiQuadrature::cgqf(int nt, int kind, passivedouble alpha, passive
   //
   //  Compute the Gauss quadrature formula for default values of A and B.
   //
-  cdgqf(nt, kind, alpha, beta, t, wts);
+  Cdgqf(nt, kind, alpha, beta, t, wts);
   //
   //  Prepare to scale the quadrature formula to other weight function with
   //  valid A and B.
@@ -263,15 +263,15 @@ void CGaussJacobiQuadrature::cgqf(int nt, int kind, passivedouble alpha, passive
   for (i = 0; i < nt; i++) {
     ndx[i] = i + 1;
   }
-  scqf(nt, t, mlt, wts, nt, ndx, wts, t, kind, alpha, beta, a, b);
+  Scqf(nt, t, mlt, wts, nt, ndx, wts, t, kind, alpha, beta, a, b);
 
   delete[] mlt;
   delete[] ndx;
 }
 //****************************************************************************80
 
-passivedouble CGaussJacobiQuadrature::class_matrix(int kind, int m, passivedouble alpha, passivedouble beta,
-                                                   passivedouble aj[], passivedouble bj[])
+passivedouble CGaussJacobiQuadrature::ClassMatrix(int kind, int m, passivedouble alpha, passivedouble beta,
+                                                  passivedouble aj[], passivedouble bj[])
 
 //****************************************************************************80
 //
@@ -350,9 +350,9 @@ passivedouble CGaussJacobiQuadrature::class_matrix(int kind, int m, passivedoubl
   passivedouble temp2;
   passivedouble zemu;
 
-  temp = r8_epsilon();
+  temp = R8Epsilon();
 
-  parchk(kind, 2 * m - 1, alpha, beta);
+  Parchk(kind, 2 * m - 1, alpha, beta);
 
   temp2 = 0.5;
 
@@ -472,7 +472,7 @@ passivedouble CGaussJacobiQuadrature::class_matrix(int kind, int m, passivedoubl
 }
 //****************************************************************************80
 
-void CGaussJacobiQuadrature::imtqlx(int n, passivedouble d[], passivedouble e[], passivedouble z[])
+void CGaussJacobiQuadrature::Imtqlx(int n, passivedouble d[], passivedouble e[], passivedouble z[])
 
 //****************************************************************************80
 //
@@ -552,7 +552,7 @@ void CGaussJacobiQuadrature::imtqlx(int n, passivedouble d[], passivedouble e[],
   passivedouble r;
   passivedouble s;
 
-  prec = r8_epsilon();
+  prec = R8Epsilon();
 
   if (n == 1) {
     return;
@@ -585,7 +585,7 @@ void CGaussJacobiQuadrature::imtqlx(int n, passivedouble d[], passivedouble e[],
       j = j + 1;
       g = (d[l] - p) / (2.0 * e[l - 1]);
       r = sqrt(g * g + 1.0);
-      g = d[m - 1] - p + e[l - 1] / (g + fabs(r) * r8_sign(g));
+      g = d[m - 1] - p + e[l - 1] / (g + fabs(r) * R8Sign(g));
       s = 1.0;
       c = 1.0;
       p = 0.0;
@@ -649,7 +649,7 @@ void CGaussJacobiQuadrature::imtqlx(int n, passivedouble d[], passivedouble e[],
 }
 //****************************************************************************80
 
-void CGaussJacobiQuadrature::parchk(int kind, int m, passivedouble alpha, passivedouble beta)
+void CGaussJacobiQuadrature::Parchk(int kind, int m, passivedouble alpha, passivedouble beta)
 
 //****************************************************************************80
 //
@@ -738,7 +738,7 @@ void CGaussJacobiQuadrature::parchk(int kind, int m, passivedouble alpha, passiv
 }
 //****************************************************************************80
 
-passivedouble CGaussJacobiQuadrature::r8_epsilon()
+passivedouble CGaussJacobiQuadrature::R8Epsilon()
 
 //****************************************************************************80
 //
@@ -777,7 +777,7 @@ passivedouble CGaussJacobiQuadrature::r8_epsilon()
 }
 //****************************************************************************80
 
-passivedouble CGaussJacobiQuadrature::r8_sign(passivedouble x)
+passivedouble CGaussJacobiQuadrature::R8Sign(passivedouble x)
 
 //****************************************************************************80
 //
@@ -815,7 +815,7 @@ passivedouble CGaussJacobiQuadrature::r8_sign(passivedouble x)
 }
 //****************************************************************************80
 
-void CGaussJacobiQuadrature::scqf(int nt, const passivedouble t[], const int mlt[], const passivedouble wts[], int nwts,
+void CGaussJacobiQuadrature::Scqf(int nt, const passivedouble t[], const int mlt[], const passivedouble wts[], int nwts,
                                   int ndx[], passivedouble swts[], passivedouble st[], int kind, passivedouble alpha,
                                   passivedouble beta, passivedouble a, passivedouble b)
 
@@ -900,9 +900,9 @@ void CGaussJacobiQuadrature::scqf(int nt, const passivedouble t[], const int mlt
   passivedouble temp;
   passivedouble tmp;
 
-  temp = r8_epsilon();
+  temp = R8Epsilon();
 
-  parchk(kind, 1, alpha, beta);
+  Parchk(kind, 1, alpha, beta);
 
   if (kind == 1) {
     al = 0.0;
@@ -1024,7 +1024,7 @@ void CGaussJacobiQuadrature::scqf(int nt, const passivedouble t[], const int mlt
 }
 //****************************************************************************80
 
-void CGaussJacobiQuadrature::sgqf(int nt, const passivedouble aj[], passivedouble bj[], passivedouble zemu,
+void CGaussJacobiQuadrature::Sgqf(int nt, const passivedouble aj[], passivedouble bj[], passivedouble zemu,
                                   passivedouble t[], passivedouble wts[])
 
 //****************************************************************************80
@@ -1099,7 +1099,7 @@ void CGaussJacobiQuadrature::sgqf(int nt, const passivedouble aj[], passivedoubl
   //
   //  Diagonalize the Jacobi matrix.
   //
-  imtqlx(nt, t, bj, wts);
+  Imtqlx(nt, t, bj, wts);
 
   for (i = 0; i < nt; i++) {
     wts[i] = wts[i] * wts[i];

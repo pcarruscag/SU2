@@ -28,224 +28,224 @@
 #include "../../../../include/numerics/NEMO/convection/msw.hpp"
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CUpwMSW_NEMO::CUpwMSW_NEMO(unsigned short val_nDim, unsigned short val_nVar,
-                           unsigned short val_nPrimVar, unsigned short val_nPrimVarGrad,
+CUpwMSWNEMO::CUpwMSWNEMO(unsigned short valNDim, unsigned short valNVar,
+                           unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
                            CConfig *config) :
-  CNEMONumerics(val_nDim, val_nVar, val_nPrimVar, val_nPrimVarGrad, config),
-  alpha(config->GetMSW_Alpha()) {
+  CNEMONumerics(valNDim, valNVar, valNPrimVar, valNPrimVarGrad, config),
+  alpha(config->GetMSWAlpha()) {
 
   /*--- Allocate arrays ---*/
-  Diff_U   = new su2double [nVar];
-  Fc_i     = new su2double [nVar];
-  Fc_j     = new su2double [nVar];
-  Lambda_i = new su2double [nVar];
-  Lambda_j = new su2double [nVar];
+  diffU   = new su2double [nVar];
+  fcI     = new su2double [nVar];
+  fcJ     = new su2double [nVar];
+  lambdaI = new su2double [nVar];
+  lambdaJ = new su2double [nVar];
 
-  rhos_i   = new su2double [nSpecies];
-  rhos_j   = new su2double [nSpecies];
-  rhosst_i = new su2double [nSpecies];
-  rhosst_j = new su2double [nSpecies];
-  ust_i    = new su2double [nDim];
-  ust_j    = new su2double [nDim];
-  Vst_i    = new su2double [nPrimVar];
-  Vst_j    = new su2double [nPrimVar];
-  Ust_i    = new su2double [nVar];
-  Ust_j    = new su2double [nVar];
-  dPdUst_i = new su2double [nVar];
-  dPdUst_j = new su2double [nVar];
+  rhosI   = new su2double [nSpecies];
+  rhosJ   = new su2double [nSpecies];
+  rhosstI = new su2double [nSpecies];
+  rhosstJ = new su2double [nSpecies];
+  velStI    = new su2double [nDim];
+  velStJ    = new su2double [nDim];
+  vstI    = new su2double [nPrimVar];
+  vstJ    = new su2double [nPrimVar];
+  ustI    = new su2double [nVar];
+  ustJ    = new su2double [nVar];
+  dPdUstI = new su2double [nVar];
+  dPdUstJ = new su2double [nVar];
 
-  P_Tensor    = new su2double* [nVar];
-  invP_Tensor = new su2double* [nVar];
+  pTensor    = new su2double* [nVar];
+  invPTensor = new su2double* [nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    P_Tensor[iVar]    = new su2double [nVar];
-    invP_Tensor[iVar] = new su2double [nVar];
+    pTensor[iVar]    = new su2double [nVar];
+    invPTensor[iVar] = new su2double [nVar];
   }
 
-  Flux   = new su2double[nVar];
-  Flux   = new su2double[nVar];
-  Jacobian_i = new su2double* [nVar];
-  Jacobian_j = new su2double* [nVar];
+  flux   = new su2double[nVar];
+  flux   = new su2double[nVar];
+  jacobianI = new su2double* [nVar];
+  jacobianJ = new su2double* [nVar];
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 }
 
-CUpwMSW_NEMO::~CUpwMSW_NEMO() {
+CUpwMSWNEMO::~CUpwMSWNEMO() {
 
-  delete [] Diff_U;
-  delete [] Fc_i;
-  delete [] Fc_j;
-  delete [] Lambda_i;
-  delete [] Lambda_j;
+  delete [] diffU;
+  delete [] fcI;
+  delete [] fcJ;
+  delete [] lambdaI;
+  delete [] lambdaJ;
 
-  delete [] rhos_i;
-  delete [] rhos_j;
-  delete [] rhosst_i;
-  delete [] rhosst_j;
-  delete [] ust_i;
-  delete [] ust_j;
-  delete [] Ust_i;
-  delete [] Vst_i;
-  delete [] Ust_j;
-  delete [] Vst_j;
-  delete [] dPdUst_i;
-  delete [] dPdUst_j;
+  delete [] rhosI;
+  delete [] rhosJ;
+  delete [] rhosstI;
+  delete [] rhosstJ;
+  delete [] velStI;
+  delete [] velStJ;
+  delete [] ustI;
+  delete [] vstI;
+  delete [] ustJ;
+  delete [] vstJ;
+  delete [] dPdUstI;
+  delete [] dPdUstJ;
 
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    delete [] P_Tensor[iVar];
-    delete [] invP_Tensor[iVar];
+    delete [] pTensor[iVar];
+    delete [] invPTensor[iVar];
   }
-  delete [] P_Tensor;
-  delete [] invP_Tensor;
-  delete [] Flux;
+  delete [] pTensor;
+  delete [] invPTensor;
+  delete [] flux;
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    delete [] Jacobian_i[iVar];
-    delete [] Jacobian_j[iVar];
+    delete [] jacobianI[iVar];
+    delete [] jacobianJ[iVar];
   }
-  delete [] Jacobian_i;
-  delete [] Jacobian_j;
+  delete [] jacobianI;
+  delete [] jacobianJ;
 }
 
-CNumerics::ResidualType<> CUpwMSW_NEMO::ComputeResidual(const CConfig *config) {
+CNumerics::ResidualType<> CUpwMSWNEMO::ComputeResidual(const CConfig *config) {
 
   /*--- Set parameters in the numerical method ---*/
   const su2double epsilon = 0.0;
 
   /*--- Calculate supporting geometry parameters ---*/
-  Area = GeometryToolbox::Norm(nDim, Normal);
+  area = GeometryToolbox::Norm(nDim, normal);
 
   for (auto iDim = 0ul; iDim < nDim; iDim++)
-    UnitNormal[iDim] = Normal[iDim]/Area;
+    unitNormal[iDim] = normal[iDim]/area;
 
   /*--- Initialize flux & Jacobian vectors ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Fc_i[iVar] = 0.0;
-    Fc_j[iVar] = 0.0;
+    fcI[iVar] = 0.0;
+    fcJ[iVar] = 0.0;
   }
   if (implicit) {
     for (auto iVar = 0ul; iVar < nVar; iVar++) {
       for (auto jVar = 0ul; jVar < nVar; jVar++) {
-        Jacobian_i[iVar][jVar] = 0.0;
-        Jacobian_j[iVar][jVar] = 0.0;
+        jacobianI[iVar][jVar] = 0.0;
+        jacobianJ[iVar][jVar] = 0.0;
       }
     }
   }
 
   /*--- Load variables from nodes i & j ---*/
   for (auto iSpecies = 0ul; iSpecies < nSpecies; iSpecies++) {
-    rhos_i[iSpecies] = V_i[RHOS_INDEX+iSpecies];
-    rhos_j[iSpecies] = V_j[RHOS_INDEX+iSpecies];
+    rhosI[iSpecies] = vI[rhosIndex+iSpecies];
+    rhosJ[iSpecies] = vJ[rhosIndex+iSpecies];
   }
   for (auto iDim = 0ul; iDim < nDim; iDim++) {
-    Velocity_i[iDim] = V_i[VEL_INDEX+iDim];
-    Velocity_j[iDim] = V_j[VEL_INDEX+iDim];
+    velocityI[iDim] = vI[velIndex+iDim];
+    velocityJ[iDim] = vJ[velIndex+iDim];
   }
-  Pressure_i = V_i[P_INDEX];
-  Pressure_j = V_j[P_INDEX];
+  pressureI = vI[pIndex];
+  pressureJ = vJ[pIndex];
 
   /*--- Calculate velocity quantities ---*/
-  ProjVelocity_i = GeometryToolbox::DotProduct(nDim, Velocity_i, UnitNormal);
-  ProjVelocity_j = GeometryToolbox::DotProduct(nDim, Velocity_j, UnitNormal);
+  projVelocityI = GeometryToolbox::DotProduct(nDim, velocityI, unitNormal);
+  projVelocityJ = GeometryToolbox::DotProduct(nDim, velocityJ, unitNormal);
 
   /*--- Calculate the state weighting function ---*/
-  const su2double dp = fabs(Pressure_j-Pressure_i) / min(Pressure_j, Pressure_i);
+  const su2double dp = fabs(pressureJ-pressureI) / min(pressureJ, pressureI);
   const su2double w = 0.5 * (1.0/(pow(alpha*dp,2.0) +1.0));
   const su2double onemw = 1.0 - w;
 
   /*--- Calculate weighted state vector (*) for i & j ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Ust_i[iVar] = onemw*U_i[iVar] + w*U_j[iVar];
-    Ust_j[iVar] = onemw*U_j[iVar] + w*U_i[iVar];
+    ustI[iVar] = onemw*uI[iVar] + w*uJ[iVar];
+    ustJ[iVar] = onemw*uJ[iVar] + w*uI[iVar];
   }
   for (auto iVar = 0ul; iVar < nPrimVar; iVar++) {
-    Vst_i[iVar] = onemw*V_i[iVar] + w*V_j[iVar];
-    Vst_j[iVar] = onemw*V_j[iVar] + w*V_i[iVar];
+    vstI[iVar] = onemw*vI[iVar] + w*vJ[iVar];
+    vstJ[iVar] = onemw*vJ[iVar] + w*vI[iVar];
   }
-  const su2double ProjVelst_i = onemw*ProjVelocity_i + w*ProjVelocity_j;
-  const su2double ProjVelst_j = onemw*ProjVelocity_j + w*ProjVelocity_i;
+  const su2double projVelstI = onemw*projVelocityI + w*projVelocityJ;
+  const su2double projVelstJ = onemw*projVelocityJ + w*projVelocityI;
 
-  const auto& eves_st_i = fluidmodel->ComputeSpeciesEve(Vst_i[TVE_INDEX]);
-  const auto& eves_st_j = fluidmodel->ComputeSpeciesEve(Vst_j[TVE_INDEX]);
+  const auto& evesStI = fluidmodel->ComputeSpeciesEve(vstI[tveIndex]);
+  const auto& evesStJ = fluidmodel->ComputeSpeciesEve(vstJ[tveIndex]);
 
-  fluidmodel->ComputedPdU(Vst_i, eves_st_i, dPdUst_i);
-  fluidmodel->ComputedPdU(Vst_j, eves_st_j, dPdUst_j);
+  fluidmodel->ComputedPdU(vstI, evesStI, dPdUstI);
+  fluidmodel->ComputedPdU(vstJ, evesStJ, dPdUstJ);
 
   /*--- Flow eigenvalues at i (Lambda+) ---*/
   for (auto iVar = 0; iVar < nSpecies+nDim-1; iVar++)
-    Lambda_i[iVar]          = 0.5*(ProjVelst_i + sqrt(ProjVelst_i*ProjVelst_i +
+    lambdaI[iVar]          = 0.5*(projVelstI + sqrt(projVelstI*projVelstI +
                                                       epsilon*epsilon));
-  Lambda_i[nSpecies+nDim-1] = 0.5*(ProjVelst_i + Vst_i[A_INDEX] +
-                             sqrt((ProjVelst_i + Vst_i[A_INDEX])*
-                                  (ProjVelst_i + Vst_i[A_INDEX])+
+  lambdaI[nSpecies+nDim-1] = 0.5*(projVelstI + vstI[aIndex] +
+                             sqrt((projVelstI + vstI[aIndex])*
+                                  (projVelstI + vstI[aIndex])+
                                                epsilon*epsilon));
-  Lambda_i[nSpecies+nDim]   = 0.5*(ProjVelst_i - Vst_i[A_INDEX] +
-                             sqrt((ProjVelst_i - Vst_i[A_INDEX])*
-                                  (ProjVelst_i - Vst_i[A_INDEX])+
+  lambdaI[nSpecies+nDim]   = 0.5*(projVelstI - vstI[aIndex] +
+                             sqrt((projVelstI - vstI[aIndex])*
+                                  (projVelstI - vstI[aIndex])+
                                                epsilon*epsilon));
-  Lambda_i[nSpecies+nDim+1] = 0.5*(ProjVelst_i + sqrt(ProjVelst_i*ProjVelst_i +
+  lambdaI[nSpecies+nDim+1] = 0.5*(projVelstI + sqrt(projVelstI*projVelstI +
                                                       epsilon*epsilon));
 
   /*--- Compute projected P, invP, and Lambda ---*/
   su2double l[MAXNDIM], m[MAXNDIM];
-  CreateBasis(UnitNormal,l,m);
-  GetPMatrix(Ust_i, Vst_i, dPdUst_i, UnitNormal, l, m, P_Tensor);
-  GetPMatrix_inv(Ust_i, Vst_i, dPdUst_i, UnitNormal, l, m, invP_Tensor);
+  CreateBasis(unitNormal,l,m);
+  GetPMatrix(ustI, vstI, dPdUstI, unitNormal, l, m, pTensor);
+  GetPMatrix_inv(ustI, vstI, dPdUstI, unitNormal, l, m, invPTensor);
 
   /*--- Projected flux (f+) at i ---*/
-  su2double Proj_ModJac_Tensor_i;
+  su2double projModJacTensorI;
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
     for (auto jVar = 0ul; jVar < nVar; jVar++) {
-      Proj_ModJac_Tensor_i = 0.0;
+      projModJacTensorI = 0.0;
 
       /*--- Compute Proj_ModJac_Tensor = P x Lambda+ x inverse P ---*/
       for (auto kVar = 0ul; kVar < nVar; kVar++)
-        Proj_ModJac_Tensor_i += P_Tensor[iVar][kVar]*Lambda_i[kVar]*invP_Tensor[kVar][jVar];
-      Fc_i[iVar] += Proj_ModJac_Tensor_i*U_i[jVar]*Area;
+        projModJacTensorI += pTensor[iVar][kVar]*lambdaI[kVar]*invPTensor[kVar][jVar];
+      fcI[iVar] += projModJacTensorI*uI[jVar]*area;
       if (implicit)
-        Jacobian_i[iVar][jVar] += Proj_ModJac_Tensor_i*Area;
+        jacobianI[iVar][jVar] += projModJacTensorI*area;
     }
   }
 
   /*--- Flow eigenvalues at j (Lambda-) ---*/
   for (auto iVar = 0; iVar < nSpecies+nDim-1; iVar++)
-    Lambda_j[iVar]          = 0.5*(ProjVelst_j - sqrt(ProjVelst_j*ProjVelst_j +
+    lambdaJ[iVar]          = 0.5*(projVelstJ - sqrt(projVelstJ*projVelstJ +
                                                       epsilon*epsilon));
-  Lambda_j[nSpecies+nDim-1] = 0.5*(ProjVelst_j + Vst_j[A_INDEX] -
-                             sqrt((ProjVelst_j + Vst_j[A_INDEX])*
-                                  (ProjVelst_j + Vst_j[A_INDEX])+
+  lambdaJ[nSpecies+nDim-1] = 0.5*(projVelstJ + vstJ[aIndex] -
+                             sqrt((projVelstJ + vstJ[aIndex])*
+                                  (projVelstJ + vstJ[aIndex])+
                                                epsilon*epsilon));
-  Lambda_j[nSpecies+nDim]   = 0.5*(ProjVelst_j - Vst_j[A_INDEX] -
-                             sqrt((ProjVelst_j - Vst_j[A_INDEX])*
-                                  (ProjVelst_j - Vst_j[A_INDEX])+
+  lambdaJ[nSpecies+nDim]   = 0.5*(projVelstJ - vstJ[aIndex] -
+                             sqrt((projVelstJ - vstJ[aIndex])*
+                                  (projVelstJ - vstJ[aIndex])+
                                                 epsilon*epsilon)                 );
-  Lambda_j[nSpecies+nDim+1] = 0.5*(ProjVelst_j - sqrt(ProjVelst_j*ProjVelst_j+
+  lambdaJ[nSpecies+nDim+1] = 0.5*(projVelstJ - sqrt(projVelstJ*projVelstJ+
                                                       epsilon*epsilon));
 
   /*--- Compute projected P, invP, and Lambda ---*/
-  CreateBasis(UnitNormal,l,m);
-  GetPMatrix(Ust_j, Vst_j, dPdUst_j, UnitNormal, l, m, P_Tensor);
-  GetPMatrix_inv(Ust_j, Vst_j, dPdUst_j, UnitNormal, l, m, invP_Tensor);
+  CreateBasis(unitNormal,l,m);
+  GetPMatrix(ustJ, vstJ, dPdUstJ, unitNormal, l, m, pTensor);
+  GetPMatrix_inv(ustJ, vstJ, dPdUstJ, unitNormal, l, m, invPTensor);
 
   /*--- Projected flux (f-) ---*/
-  su2double Proj_ModJac_Tensor_j;
+  su2double projModJacTensorJ;
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
     for (auto jVar = 0ul; jVar < nVar; jVar++) {
-      Proj_ModJac_Tensor_j = 0.0;
+      projModJacTensorJ = 0.0;
 
       /*--- Compute Proj_ModJac_Tensor = P x Lambda- x inverse P ---*/
       for (auto kVar = 0ul; kVar < nVar; kVar++)
-        Proj_ModJac_Tensor_j += P_Tensor[iVar][kVar]*Lambda_j[kVar]*invP_Tensor[kVar][jVar];
-      Fc_j[iVar] += Proj_ModJac_Tensor_j*U_j[jVar]*Area;
+        projModJacTensorJ += pTensor[iVar][kVar]*lambdaJ[kVar]*invPTensor[kVar][jVar];
+      fcJ[iVar] += projModJacTensorJ*uJ[jVar]*area;
       if (implicit)
-        Jacobian_j[iVar][jVar] += Proj_ModJac_Tensor_j*Area;
+        jacobianJ[iVar][jVar] += projModJacTensorJ*area;
     }
   }
 
   /*--- Flux splitting ---*/
   for (auto iVar = 0ul; iVar < nVar; iVar++) {
-    Flux[iVar] = Fc_i[iVar]+Fc_j[iVar];
+    flux[iVar] = fcI[iVar]+fcJ[iVar];
   }
 
-  return ResidualType<>(Flux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(flux, jacobianI, jacobianJ);
 }

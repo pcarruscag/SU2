@@ -51,39 +51,39 @@ class CInterpolator {
   const unsigned donorZone;  /*!< \brief Index of donor zone. */
   const unsigned targetZone; /*!< \brief Index of target zone. */
 
-  unsigned long MaxLocalVertex_Donor, /*!< \brief Maximum vertices per processor. */
-      Buffer_Send_nVertex_Donor[1],   /*!< \brief Buffer to send number of vertices on the local processor. */
-      *Buffer_Receive_nVertex_Donor;  /*!< \brief Buffer to store the number of vertices per processor on the Donor
-                                         domain. */
+  unsigned long maxLocalVertexDonor, /*!< \brief Maximum vertices per processor. */
+      bufferSendNVertexDonor[1],     /*!< \brief Buffer to send number of vertices on the local processor. */
+      *bufferReceiveNVertexDonor;    /*!< \brief Buffer to store the number of vertices per processor on the Donor
+                                           domain. */
 
-  su2vector<unsigned long> Buffer_Send_GlobalPoint;    /*!< \brief Buffer to send global point indices. */
-  su2vector<unsigned long> Buffer_Receive_GlobalPoint; /*!< \brief Buffer to receive global point indices. */
+  su2vector<unsigned long> bufferSendGlobalPoint;    /*!< \brief Buffer to send global point indices. */
+  su2vector<unsigned long> bufferReceiveGlobalPoint; /*!< \brief Buffer to receive global point indices. */
 
-  su2activematrix Buffer_Send_Coord;    /*!< \brief Buffer to send coordinate values. */
-  su2activematrix Buffer_Receive_Coord; /*!< \brief Buffer to receive coordinate values. */
+  su2activematrix bufferSendCoord;    /*!< \brief Buffer to send coordinate values. */
+  su2activematrix bufferReceiveCoord; /*!< \brief Buffer to receive coordinate values. */
 
   /*! \brief Buffer to receive the number of surface-connected edges, for each vertex. */
-  su2vector<unsigned long> Buffer_Receive_nLinkedNodes;
+  su2vector<unsigned long> bufferReceiveNLinkedNodes;
   /*! \brief Buffer to receive the index of the Receive_LinkedNodes buffer where corresponding list of linked nodes
    * begins. */
-  su2vector<unsigned long> Buffer_Receive_StartLinkedNodes;
+  su2vector<unsigned long> bufferReceiveStartLinkedNodes;
   /*! \brief Buffer to receive the list of surface-connected nodes, for each vertex.
    * \details The vertices are ordered as in Buffer_Receive_nLinkedNodes and Buffer_Receive_StartLinkedNodes, but for
    * each*/
-  su2vector<unsigned long> Buffer_Receive_LinkedNodes;
+  su2vector<unsigned long> bufferReceiveLinkedNodes;
   /*! \brief Buffer to receive the rank that owns the vertex. */
-  su2vector<unsigned long> Buffer_Receive_Proc;
+  su2vector<unsigned long> bufferReceiveProc;
 
-  unsigned long nGlobalVertex_Target, /*!< \brief Global number of vertex of the target boundary. */
-      nLocalVertex_Target,            /*!< \brief Number of vertex of the target boundary owned by the thread. */
-      nGlobalVertex_Donor,            /*!< \brief Global number of vertex of the donor boundary. */
-      nLocalVertex_Donor,             /*!< \brief Number of vertex of the donor boundary owned by the thread. */
+  unsigned long nGlobalVertexTarget, /*!< \brief Global number of vertex of the target boundary. */
+      nLocalVertexTarget,            /*!< \brief Number of vertex of the target boundary owned by the thread. */
+      nGlobalVertexDonor,            /*!< \brief Global number of vertex of the donor boundary. */
+      nLocalVertexDonor,             /*!< \brief Number of vertex of the donor boundary owned by the thread. */
       nGlobalVertex,     /*!< \brief Dummy variable to temporarily store the global number of vertex of a boundary. */
       nLocalLinkedNodes; /*!< \brief Dummy variable to temporarily store the number of vertex of a boundary. */
 
-  CGeometry**** const Geometry;     /*! \brief Vector which stores n zones of geometry. */
-  CGeometry* const donor_geometry;  /*! \brief Donor geometry. */
-  CGeometry* const target_geometry; /*! \brief Target geometry. */
+  CGeometry**** const geometry;    /*! \brief Vector which stores n zones of geometry. */
+  CGeometry* const donorGeometry;  /*! \brief Donor geometry. */
+  CGeometry* const targetGeometry; /*! \brief Target geometry. */
 
  public:
   struct CDonorInfo {
@@ -91,7 +91,7 @@ class CInterpolator {
     vector<unsigned long> globalPoint;
     vector<su2double> coefficient;
 
-    unsigned long nDonor() const { return processor.size(); }
+    unsigned long NDonor() const { return processor.size(); }
 
     void resize(size_t nDonor) {
       processor.resize(nDonor);
@@ -109,12 +109,12 @@ class CInterpolator {
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] geometry_container - Geometrical definition of the problem.
+   * \param[in] geometryContainer - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iZone - index of the donor zone.
    * \param[in] jZone - index of the target zone.
    */
-  CInterpolator(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
+  CInterpolator(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone, unsigned int jZone);
 
   /*!
    * \brief No default construction allowed to force zones and geometry to always be set.
@@ -145,10 +145,10 @@ class CInterpolator {
 
   /*!
    * \brief Check whether an interface should be processed or not, i.e. if it is part of the zones.
-   * \param[in] val_markDonor  - Marker tag from donor zone.
-   * \param[in] val_markTarget - Marker tag from target zone.
+   * \param[in] markDonor  - Marker tag from donor zone.
+   * \param[in] markTarget - Marker tag from target zone.
    */
-  static bool CheckInterfaceBoundary(int val_markDonor, int val_markTarget);
+  static bool CheckInterfaceBoundary(int markDonor, int markTarget);
 
   /*!
    * \brief Check whether two zones have a common interface.
@@ -160,10 +160,10 @@ class CInterpolator {
  protected:
   /*!
    * \brief Reconstruct the boundary connectivity from parallel partitioning and broadcasts it to all threads.
-   * \param[in] val_zone   - index of the zone
-   * \param[in] val_marker - index of the marker
+   * \param[in] zone   - index of the zone
+   * \param[in] marker - index of the marker
    */
-  void ReconstructBoundary(unsigned long val_zone, int val_marker);
+  void ReconstructBoundary(unsigned long zone, int marker);
 
   /*!
    * \brief Determine array sizes used to collect and send coordinate and global point information.
@@ -172,7 +172,7 @@ class CInterpolator {
    * \param[in] nVertexDonor - Number of vertices on the donor boundary.
    * \param[in] nDim - number of physical dimensions.
    */
-  void Determine_ArraySize(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim);
+  void DetermineArraySize(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim);
 
   /*!
    * \brief Collect and communicate vertex info: coord, global point.
@@ -181,7 +181,7 @@ class CInterpolator {
    * \param[in] nVertexDonor - Number of vertices on the donor boundary.
    * \param[in] nDim - number of physical dimensions.
    */
-  void Collect_VertexInfo(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim);
+  void CollectVertexInfo(int markDonor, int markTarget, unsigned long nVertexDonor, unsigned short nDim);
 
   /*!
    * \brief Collect all donor elements in an interface pair.
@@ -194,7 +194,6 @@ class CInterpolator {
    * \return Number of collected donor elements.
    * \note The last two outputs are always sized for Allgather.
    */
-  unsigned long Collect_ElementInfo(int markDonor, unsigned short nDim, bool compress,
-                                    vector<unsigned long>& allNumElem, vector<unsigned short>& numNodes,
-                                    su2matrix<long>& idxNodes) const;
+  unsigned long CollectElementInfo(int markDonor, unsigned short nDim, bool compress, vector<unsigned long>& allNumElem,
+                                   vector<unsigned short>& numNodes, su2matrix<long>& idxNodes) const;
 };

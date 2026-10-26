@@ -34,7 +34,7 @@ CCSVFileWriter::CCSVFileWriter(CParallelDataSorter *valDataSorter) :
 
 CCSVFileWriter::~CCSVFileWriter()= default;
 
-void CCSVFileWriter::WriteData(string val_filename){
+void CCSVFileWriter::WriteData(string filename){
 
   /*--- Routine to write the surface CSV files (ASCII). We
    assume here that, as an ASCII file, it is safer to merge the
@@ -49,53 +49,53 @@ void CCSVFileWriter::WriteData(string val_filename){
   int iProcessor, nProcessor = size;
 
   unsigned long iPoint, index;
-  unsigned long Buffer_Send_nVertex[1], *Buffer_Recv_nVertex = nullptr;
-  unsigned long nLocalVertex_Surface = 0, MaxLocalVertex_Surface = 0;
+  unsigned long bufferSendNVertex[1], *bufferRecvNVertex = nullptr;
+  unsigned long nLocalVertexSurface = 0, maxLocalVertexSurface = 0;
 
   const vector<string> fieldNames = dataSorter->GetFieldNames();
 
-  ofstream Surf_file;
-  Surf_file.precision(15);
+  ofstream surfFile;
+  surfFile.precision(15);
 
   /*--- Find the max number of surface vertices among all
    partitions so we can set up buffers. The master node will handle
    the writing of the CSV file after gathering all of the data. ---*/
 
-  nLocalVertex_Surface   = dataSorter->GetnPoints();
-  Buffer_Send_nVertex[0] = nLocalVertex_Surface;
-  if (rank == MASTER_NODE) Buffer_Recv_nVertex = new unsigned long[nProcessor];
+  nLocalVertexSurface   = dataSorter->GetnPoints();
+  bufferSendNVertex[0] = nLocalVertexSurface;
+  if (rank == MASTER_NODE) bufferRecvNVertex = new unsigned long[nProcessor];
 
   /*--- Communicate the number of local vertices on each partition
    to the master node with collective calls. ---*/
 
-  SU2_MPI::Allreduce(&nLocalVertex_Surface, &MaxLocalVertex_Surface, 1,
+  SU2_MPI::Allreduce(&nLocalVertexSurface, &maxLocalVertexSurface, 1,
                      MPI_UNSIGNED_LONG, MPI_MAX, SU2_MPI::GetComm());
 
-  SU2_MPI::Gather(&Buffer_Send_nVertex, 1, MPI_UNSIGNED_LONG,
-                  Buffer_Recv_nVertex,  1, MPI_UNSIGNED_LONG,
+  SU2_MPI::Gather(&bufferSendNVertex, 1, MPI_UNSIGNED_LONG,
+                  bufferRecvNVertex,  1, MPI_UNSIGNED_LONG,
                   MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- Allocate buffers for send/recv of the data and global IDs. ---*/
 
-  auto *bufD_Send = new su2double[MaxLocalVertex_Surface*fieldNames.size()]();
-  su2double *bufD_Recv = nullptr;
+  auto *bufDSend = new su2double[maxLocalVertexSurface*fieldNames.size()]();
+  su2double *bufDRecv = nullptr;
 
-  auto *bufL_Send = new unsigned long [MaxLocalVertex_Surface]();
-  unsigned long *bufL_Recv = nullptr;
+  auto *bufLSend = new unsigned long [maxLocalVertexSurface]();
+  unsigned long *bufLRecv = nullptr;
 
   /*--- Load send buffers with the local data on this rank. ---*/
 
   index = 0;
-  for (iPoint = 0; iPoint < nLocalVertex_Surface; iPoint++) {
+  for (iPoint = 0; iPoint < nLocalVertexSurface; iPoint++) {
 
     /*--- Global index values. ---*/
 
-    bufL_Send[iPoint] = dataSorter->GetGlobalIndex(iPoint);
+    bufLSend[iPoint] = dataSorter->GetGlobalIndex(iPoint);
 
     /*--- Solution data. ---*/
 
     for (iVar = 0; iVar < fieldNames.size(); iVar++){
-      bufD_Send[index] = dataSorter->GetData(iVar, iPoint);
+      bufDSend[index] = dataSorter->GetData(iVar, iPoint);
       index++;
     }
 
@@ -104,75 +104,75 @@ void CCSVFileWriter::WriteData(string val_filename){
   /*--- Only the master rank allocates buffers for the recv. ---*/
 
   if (rank == MASTER_NODE) {
-    bufD_Recv = new su2double[nProcessor*MaxLocalVertex_Surface*fieldNames.size()]();
-    bufL_Recv = new unsigned long[nProcessor*MaxLocalVertex_Surface];
+    bufDRecv = new su2double[nProcessor*maxLocalVertexSurface*fieldNames.size()]();
+    bufLRecv = new unsigned long[nProcessor*maxLocalVertexSurface];
   }
 
   /*--- Collective comms of the solution data and global IDs. ---*/
 
-  SU2_MPI::Gather(bufD_Send, (int)MaxLocalVertex_Surface*fieldNames.size(), MPI_DOUBLE,
-                  bufD_Recv, (int)MaxLocalVertex_Surface*fieldNames.size(), MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufDSend, (int)maxLocalVertexSurface*fieldNames.size(), MPI_DOUBLE,
+                  bufDRecv, (int)maxLocalVertexSurface*fieldNames.size(), MPI_DOUBLE, MASTER_NODE, SU2_MPI::GetComm());
 
-  SU2_MPI::Gather(bufL_Send, (int)MaxLocalVertex_Surface, MPI_UNSIGNED_LONG,
-                  bufL_Recv, (int)MaxLocalVertex_Surface, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
+  SU2_MPI::Gather(bufLSend, (int)maxLocalVertexSurface, MPI_UNSIGNED_LONG,
+                  bufLRecv, (int)maxLocalVertexSurface, MPI_UNSIGNED_LONG, MASTER_NODE, SU2_MPI::GetComm());
 
   /*--- The master rank alone writes the surface CSV file. ---*/
 
   if (rank == MASTER_NODE) {
 
     /*--- We append the pre-defined suffix (extension) to the filename (prefix) ---*/
-    val_filename.append(fileExt);
+    filename.append(fileExt);
 
     /*--- Open the CSV file and write the header with variable names. ---*/
-    Surf_file.open(val_filename.c_str(), ios::out);
-    Surf_file << "\"Point\",";
+    surfFile.open(filename.c_str(), ios::out);
+    surfFile << "\"Point\",";
     for (iVar = 0; iVar < fieldNames.size()-1; iVar++) {
-      Surf_file << "\"" << fieldNames[iVar] << "\",";
+      surfFile << "\"" << fieldNames[iVar] << "\",";
     }
-    Surf_file << "\"" << fieldNames[fieldNames.size()-1] << "\"" << endl;
+    surfFile << "\"" << fieldNames[fieldNames.size()-1] << "\"" << endl;
 
     /*--- Loop through all of the collected data and write each node's values ---*/
 
     for (iProcessor = 0; iProcessor < nProcessor; iProcessor++) {
-      for (iPoint = 0; iPoint < Buffer_Recv_nVertex[iProcessor]; iPoint++) {
+      for (iPoint = 0; iPoint < bufferRecvNVertex[iProcessor]; iPoint++) {
 
         /*--- Current index position for global index access. ---*/
 
-        index  = iProcessor*MaxLocalVertex_Surface + iPoint;
+        index  = iProcessor*maxLocalVertexSurface + iPoint;
 
         /*--- Write global index values. ---*/
 
-        Surf_file << bufL_Recv[index] << ", ";
+        surfFile << bufLRecv[index] << ", ";
 
         /*--- Reset index for solution data access. ---*/
 
-        index  = (iProcessor*MaxLocalVertex_Surface*fieldNames.size() +
+        index  = (iProcessor*maxLocalVertexSurface*fieldNames.size() +
                   iPoint*fieldNames.size());
 
         /*--- Write the solution data for each field variable. ---*/
 
         for (iVar = 0; iVar < fieldNames.size(); iVar++){
-          Surf_file << scientific << bufD_Recv[index + iVar];
-          if (iVar != fieldNames.size() -1) Surf_file << ", ";
+          surfFile << scientific << bufDRecv[index + iVar];
+          if (iVar != fieldNames.size() -1) surfFile << ", ";
         }
-        Surf_file << endl;
+        surfFile << endl;
 
       }
     }
 
     /*--- Close the file. ---*/
 
-    Surf_file.close();
+    surfFile.close();
 
   }
 
   /*--- Free temporary memory. ---*/
 
   if (rank == MASTER_NODE) {
-    delete [] bufL_Recv;
-    delete [] bufD_Recv;
-    delete [] Buffer_Recv_nVertex;
+    delete [] bufLRecv;
+    delete [] bufDRecv;
+    delete [] bufferRecvNVertex;
   }
-  delete [] bufL_Send;
-  delete [] bufD_Send;
+  delete [] bufLSend;
+  delete [] bufDSend;
 }

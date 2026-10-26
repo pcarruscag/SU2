@@ -45,9 +45,9 @@ public:
    * \brief Sort the connectivities (volume and surface) into data structures used for output file writing.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] val_sort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
+   * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  void SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort) override;
+  void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort) override;
 
   /*!
    * \brief Get the global index of a point.
@@ -65,8 +65,8 @@ private:
    * \brief Sort the connectivity for a single volume element type into a linear partitioning across all processors.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Elem_Type - VTK index of the element type being merged.
+   * \param[in] elemType - VTK index of the element type being merged.
    */
-  void SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short Elem_Type);
+  void SortVolumetricConnectivity(CConfig *config, CGeometry *geometry, unsigned short elemType);
 
 };

@@ -41,55 +41,55 @@ class CMultiGridGeometry final : public CGeometry {
  private:
   /*!
    * \brief Determine if a CVPoint can be agglomerated, if it has the same marker point as the seed.
-   * \param[in] CVPoint - Control volume to be agglomerated.
-   * \param[in] marker_seed - Marker of the seed.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] cvPoint - Control volume to be agglomerated.
+   * \param[in] markerSeed - Marker of the seed.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \return <code>TRUE</code> or <code>FALSE</code> depending if the control volume can be agglomerated.
    */
-  bool SetBoundAgglomeration(unsigned long CVPoint, vector<short> marker_seed, const CGeometry* fine_grid,
+  bool SetBoundAgglomeration(unsigned long cvPoint, vector<short> markerSeed, const CGeometry* fineGrid,
                              const CConfig* config, const vector<char>& mixedBC) const;
 
   /*!
    * \brief Find nodes where two boundary conditions of different type meet. These are never
    *        agglomerated, since a coarse CV holding one would average both conditions.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \return One flag per fine grid point, set where that point must stay on its own.
    */
-  vector<char> FindMixedBoundaryNodes(const CGeometry* fine_grid, const CConfig* config) const;
+  vector<char> FindMixedBoundaryNodes(const CGeometry* fineGrid, const CConfig* config) const;
 
   /*!
    * \brief Determine if a Point can be agglomerated using geometrical criteria.
    * \param[in] iPoint - Seed point.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  bool GeometricalCheck(unsigned long iPoint, const CGeometry* fine_grid, const CConfig* config) const;
+  bool GeometricalCheck(unsigned long iPoint, const CGeometry* fineGrid, const CConfig* config) const;
 
   /*!
    * \brief Determine if a CVPoint can be agglomerated, if it has the same marker point as the seed.
-   * \param[out] Suitable_Indirect_Neighbors - List of Indirect Neighbours that can be agglomerated.
+   * \param[out] suitableIndirectNeighbors - List of Indirect Neighbours that can be agglomerated.
    * \param[in] iPoint - Seed point.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    */
-  void SetSuitableNeighbors(vector<unsigned long>& Suitable_Indirect_Neighbors, unsigned long iPoint,
-                            const CGeometry* fine_grid) const;
+  void SetSuitableNeighbors(vector<unsigned long>& suitableIndirectNeighbors, unsigned long iPoint,
+                            const CGeometry* fineGrid) const;
 
   /*!
    * \brief Compute local curvature at a boundary vertex on Euler wall.
-   * \param[in] fine_grid - Fine grid geometry.
+   * \param[in] fineGrid - Fine grid geometry.
    * \param[in] iPoint - Point index.
    * \param[in] iMarker - Marker index.
    * \return Maximum angle (in degrees) between this vertex normal and adjacent vertex normals.
    */
-  su2double ComputeLocalCurvature(const CGeometry* fine_grid, unsigned long iPoint, unsigned short iMarker) const;
+  su2double ComputeLocalCurvature(const CGeometry* fineGrid, unsigned long iPoint, unsigned short iMarker) const;
 
   /*!
    * \brief Pave the domain with columns grown from the boundary patches by one breadth first walk,
    *        so that every node goes to the patch that reaches it in the fewest steps.
-   * \param[in,out] Index_CoarseCV - Current coarse CV index, incremented as new coarse CVs are created.
-   * \param[in] fine_grid - Fine grid geometry.
+   * \param[in,out] indexCoarseCV - Current coarse CV index, incremented as new coarse CVs are created.
+   * \param[in] fineGrid - Fine grid geometry.
    * \param[in] config - Configuration.
    * \param[in] iMesh - Multigrid level being built, used to label the summary.
    * \param[in] mixedBC - Nodes that must stay on their own, from FindMixedBoundaryNodes.
@@ -98,7 +98,7 @@ class CMultiGridGeometry final : public CGeometry {
    * \param[out] neverGrewCV - Coarse CV index of every column that never grew past its seed layer.
    * \return Summary of the paving, empty except on the master rank.
    */
-  string PaveAdvancingFronts(unsigned long& Index_CoarseCV, const CGeometry* fine_grid, const CConfig* config,
+  string PaveAdvancingFronts(unsigned long& indexCoarseCV, const CGeometry* fineGrid, const CConfig* config,
                              unsigned short iMesh, const vector<char>& mixedBC, const vector<char>& onPhysBoundary,
                              const vector<char>& onPeriodic, vector<unsigned long>& neverGrewCV);
 
@@ -117,11 +117,11 @@ class CMultiGridGeometry final : public CGeometry {
   /*!
    * \brief Collect the boundary nodes that seed a column: those where the stiffest edge is also the
    *        edge most nearly along the boundary normal, so the mesh is layered against this boundary.
-   * \param[in] fine_grid - Fine grid geometry.
+   * \param[in] fineGrid - Fine grid geometry.
    * \param[in] config - Definition of the particular problem.
    * \return Seed nodes and their inward boundary normals, most anisotropic first.
    */
-  CFrontSeeds SeedFrontNodes(const CGeometry* fine_grid, const CConfig* config) const;
+  CFrontSeeds SeedFrontNodes(const CGeometry* fineGrid, const CConfig* config) const;
 
   /*!
    * \brief Element strip a column follows while the mesh is extruded along it.
@@ -135,13 +135,13 @@ class CMultiGridGeometry final : public CGeometry {
    * \brief Partition the seed nodes into compact surface patches. A patch is a boundary face where
    *        the primal grid gives one, otherwise it is built by repeated pairwise matching.
    * \param[in] seeds - Seed nodes from SeedFrontNodes.
-   * \param[in] fine_grid - Fine grid geometry.
+   * \param[in] fineGrid - Fine grid geometry.
    * \param[in] config - Definition of the particular problem.
    * \param[in] mixedBC - Nodes that must stay on their own, from FindMixedBoundaryNodes.
    * \param[out] walk - Element and face each patch starts from, NO_ELEM where it has none.
    * \return One vector of indices into seeds.node per patch, at most two entries in 2D, four in 3D.
    */
-  vector<vector<unsigned long>> BuildFrontPatches(const CFrontSeeds& seeds, const CGeometry* fine_grid,
+  vector<vector<unsigned long>> BuildFrontPatches(const CFrontSeeds& seeds, const CGeometry* fineGrid,
                                                   const CConfig* config, const vector<char>& mixedBC,
                                                   vector<CWalkState>& walk) const;
 
@@ -158,81 +158,81 @@ class CMultiGridGeometry final : public CGeometry {
   /*--- This is to suppress Woverloaded-virtual, omitting it has no negative impact. ---*/
   using CGeometry::SetBoundControlVolume;
   using CGeometry::SetControlVolume;
-  using CGeometry::SetPoint_Connectivity;
+  using CGeometry::SetPointConnectivity;
   using CGeometry::SetVertex;
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Level of the multigrid.
    */
-  CMultiGridGeometry(CGeometry* fine_grid, CConfig* config, unsigned short iMesh);
+  CMultiGridGeometry(CGeometry* fineGrid, CConfig* config, unsigned short iMesh);
 
   /*!
    * \brief Set boundary vertex.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetVertex(const CGeometry* fine_grid, const CConfig* config) override;
+  void SetVertex(const CGeometry* fineGrid, const CConfig* config) override;
 
   /*!
    * \brief Set points which surround a point.
-   * \param[in] fine_grid - Geometrical definition of the child grid.
+   * \param[in] fineGrid - Geometrical definition of the child grid.
    */
-  void SetPoint_Connectivity(const CGeometry* fine_grid) override;
+  void SetPointConnectivity(const CGeometry* fineGrid) override;
 
   /*!
    * \brief Set the edge structure of the agglomerated control volume.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] action - Allocate or not the new elements.
    */
-  void SetControlVolume(const CGeometry* fine_grid, unsigned short action) override;
+  void SetControlVolume(const CGeometry* fineGrid, unsigned short action) override;
 
   /*!
    * \brief Set boundary vertex structure of the agglomerated control volume.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] action - Allocate or not the new elements.
    */
-  void SetBoundControlVolume(const CGeometry* fine_grid, const CConfig* config, unsigned short action) override;
+  void SetBoundControlVolume(const CGeometry* fineGrid, const CConfig* config, unsigned short action) override;
 
   /*!
    * \brief Set a representative coordinates of the agglomerated control volume.
-   * \param[in] fine_grid - Geometrical definition of the problem.
+   * \param[in] fineGrid - Geometrical definition of the problem.
    */
-  void SetCoord(const CGeometry* fine_grid) override;
+  void SetCoord(const CGeometry* fineGrid) override;
 
   /*!
    * \brief Set the grid velocity at each node in the coarse mesh level based
    *        on a restriction from a finer mesh.
-   * \param[in] fine_grid - Geometry container for the finer mesh level.
+   * \param[in] fineGrid - Geometry container for the finer mesh level.
    */
-  void SetRestricted_GridVelocity(const CGeometry* fine_grid) override;
+  void SetRestrictedGridVelocity(const CGeometry* fineGrid) override;
 
   /*!
    * \brief Find and store the closest, most normal, neighbor to a vertex.
    * \param[in] config - Definition of the particular problem.
    */
-  void FindNormal_Neighbor(const CConfig* config) override;
+  void FindNormalNeighbor(const CConfig* config) override;
 
   /*!
    * \brief Mach the near field boundary condition.
    * \param[in] config - Definition of the particular problem.
    */
-  void MatchActuator_Disk(const CConfig* config) override;
+  void MatchActuatorDisk(const CConfig* config) override;
 
   /*!
    * \brief Set a representative wall normal heat flux of the agglomerated control volume on a particular boundary
-   * marker. \param[in] fine_grid - Geometrical definition of the problem. \param[in] val_marker - Index of the boundary
+   * marker. \param[in] fineGrid - Geometrical definition of the problem. \param[in] valMarker - Index of the boundary
    * marker.
    */
-  void SetMultiGridWallHeatFlux(const CGeometry* fine_grid, unsigned short val_marker) override;
+  void SetMultiGridWallHeatFlux(const CGeometry* fineGrid, unsigned short valMarker) override;
 
   /*!
    * \brief Set a representative wall temperature of the agglomerated control volume on a particular boundary marker.
-   * \param[in] fine_grid - Geometrical definition of the problem.
-   * \param[in] val_marker - Index of the boundary marker.
+   * \param[in] fineGrid - Geometrical definition of the problem.
+   * \param[in] valMarker - Index of the boundary marker.
    */
-  void SetMultiGridWallTemperature(const CGeometry* fine_grid, unsigned short val_marker) override;
+  void SetMultiGridWallTemperature(const CGeometry* fineGrid, unsigned short valMarker) override;
 };

@@ -71,20 +71,20 @@ CSysMatrix<ScalarType>::CSysMatrix() : rank(SU2_MPI::GetRank()), size(SU2_MPI::G
   SU2_ZONE_SCOPED
 
   nPoint = nPointDomain = nVar = nEqn = 0;
-  mat.nnz_l = mat.nnz_u = 0;
-  gpu.nnz_l = gpu.nnz_u = 0;
-  ilu.nnz_l = ilu.nnz_u = 0;
-  ilu_fill_in = 0;
+  mat.nnzL = mat.nnzU = 0;
+  gpu.nnzL = gpu.nnzU = 0;
+  ilu.nnzL = ilu.nnzU = 0;
+  iluFillIn = 0;
 
-  omp_partitions = nullptr;
+  ompPartitions = nullptr;
 
-  mat.row_ptr_l = nullptr;
-  mat.col_ind_l = nullptr;
-  mat.row_ptr_u = nullptr;
-  mat.col_ind_u = nullptr;
-  l_to_u_transp = nullptr;
-  u_to_l_transp = nullptr;
-  edge_ptr_l = nullptr;
+  mat.rowPtrL = nullptr;
+  mat.colIndL = nullptr;
+  mat.rowPtrU = nullptr;
+  mat.colIndU = nullptr;
+  lToUTransp = nullptr;
+  uToLTransp = nullptr;
+  edgePtrL = nullptr;
 
   mat.d = nullptr;
   mat.l = nullptr;
@@ -93,10 +93,10 @@ CSysMatrix<ScalarType>::CSysMatrix() : rank(SU2_MPI::GetRank()), size(SU2_MPI::G
   gpu.d = nullptr;
   gpu.l = nullptr;
   gpu.u = nullptr;
-  gpu.row_ptr_l = nullptr;
-  gpu.col_ind_l = nullptr;
-  gpu.row_ptr_u = nullptr;
-  gpu.col_ind_u = nullptr;
+  gpu.rowPtrL = nullptr;
+  gpu.colIndL = nullptr;
+  gpu.rowPtrU = nullptr;
+  gpu.colIndU = nullptr;
 
   ilu.l = nullptr;
   ilu.d = nullptr;
@@ -106,7 +106,7 @@ CSysMatrix<ScalarType>::CSysMatrix() : rank(SU2_MPI::GetRank()), size(SU2_MPI::G
   q_blocks = {};
 
   invM = nullptr;
-  d_invM = nullptr;
+  dInvM = nullptr;
 
 #ifdef USE_MKL
   MatrixMatrixProductJitter = nullptr;
@@ -120,27 +120,27 @@ template <class ScalarType>
 CSysMatrix<ScalarType>::~CSysMatrix() {
   SU2_ZONE_SCOPED
 
-  delete[] omp_partitions;
+  delete[] ompPartitions;
   auto freeHostLDU = [](auto& m) {
-    MemoryAllocation::aligned_free(m.d);
-    MemoryAllocation::aligned_free(m.l);
-    MemoryAllocation::aligned_free(m.u);
+    MemoryAllocation::AlignedFree(m.d);
+    MemoryAllocation::AlignedFree(m.l);
+    MemoryAllocation::AlignedFree(m.u);
   };
   freeHostLDU(mat);
   freeHostLDU(ilu);
-  MemoryAllocation::aligned_free(invM);
+  MemoryAllocation::AlignedFree(invM);
 
   /*--- q_scale/q_blocks' .l/.u are pinned (cudaMallocHost) rather than aligned_alloc when
    * useCuda, .d never is; see the comment in Initialize(). Free each with its matching
    * deallocator. ---*/
   auto freeQuantLDU = [this](auto& m) {
-    MemoryAllocation::aligned_free(m.d);
+    MemoryAllocation::AlignedFree(m.d);
     if (useCuda) {
-      GPUMemoryAllocation::pinned_free(m.l);
-      GPUMemoryAllocation::pinned_free(m.u);
+      GPUMemoryAllocation::PinnedFree(m.l);
+      GPUMemoryAllocation::PinnedFree(m.u);
     } else {
-      MemoryAllocation::aligned_free(m.l);
-      MemoryAllocation::aligned_free(m.u);
+      MemoryAllocation::AlignedFree(m.l);
+      MemoryAllocation::AlignedFree(m.u);
     }
   };
   freeQuantLDU(q_scale);
@@ -148,21 +148,21 @@ CSysMatrix<ScalarType>::~CSysMatrix() {
 
   if (useCuda) {
     auto freeLDU = [](auto& m) {
-      GPUMemoryAllocation::gpu_free(m.d);
-      GPUMemoryAllocation::gpu_free(m.l);
-      GPUMemoryAllocation::gpu_free(m.u);
-      GPUMemoryAllocation::gpu_free(m.row_ptr_l);
-      GPUMemoryAllocation::gpu_free(m.col_ind_l);
-      GPUMemoryAllocation::gpu_free(m.row_ptr_u);
-      GPUMemoryAllocation::gpu_free(m.col_ind_u);
+      GPUMemoryAllocation::GpuFree(m.d);
+      GPUMemoryAllocation::GpuFree(m.l);
+      GPUMemoryAllocation::GpuFree(m.u);
+      GPUMemoryAllocation::GpuFree(m.rowPtrL);
+      GPUMemoryAllocation::GpuFree(m.colIndL);
+      GPUMemoryAllocation::GpuFree(m.rowPtrU);
+      GPUMemoryAllocation::GpuFree(m.colIndU);
     };
     freeLDU(gpu);
-    freeLDU(gpu_ilu);
-    freeLDU(d_q_scale);
-    freeLDU(d_q_blocks);
-    GPUMemoryAllocation::gpu_free(d_invM);
-    GPUMemoryAllocation::gpu_free(d_ilu_color_idx);
-    GPUMemoryAllocation::gpu_free(d_precond_level_idx);
+    freeLDU(gpuIlu);
+    freeLDU(dQScale);
+    freeLDU(dQBlocks);
+    GPUMemoryAllocation::GpuFree(dInvM);
+    GPUMemoryAllocation::GpuFree(dIluColorIdx);
+    GPUMemoryAllocation::GpuFree(dPrecondLevelIdx);
 #ifdef SU2_ENABLE_CUDA_KERNELS
     if (ilu_build_graph_exec != nullptr) cudaGraphExecDestroy(ilu_build_graph_exec);
     if (precond_fwd_graph_exec != nullptr) cudaGraphExecDestroy(precond_fwd_graph_exec);
@@ -199,18 +199,18 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
   }
 
   /*--- Application of this matrix, FVM or FEM. ---*/
-  const auto type = EdgeConnect ? ConnectivityType::FiniteVolume : ConnectivityType::FiniteElement;
+  const auto type = EdgeConnect ? ConnectivityType::FINITE_VOLUME : ConnectivityType::FINITE_ELEMENT;
 
   /*--- Type of preconditioner the matrix will be asked to build. ---*/
-  auto prec = config->GetKind_Linear_Solver_Prec();
+  auto prec = config->GetKindLinearSolverPrec();
 
-  if ((!EdgeConnect && !config->GetStructuralProblem()) || (config->GetKind_SU2() == SU2_COMPONENT::SU2_DEF) ||
-      (config->GetKind_SU2() == SU2_COMPONENT::SU2_DOT)) {
+  if ((!EdgeConnect && !config->GetStructuralProblem()) || (config->GetKindSU2() == Su2Component::SU2_DEF) ||
+      (config->GetKindSU2() == Su2Component::SU2_DOT)) {
     /*--- FEM-type connectivity in non-structural context implies mesh deformation. ---*/
-    prec = config->GetKind_Deform_Linear_Solver_Prec();
-  } else if (config->GetDiscrete_Adjoint() && (prec != ILU)) {
+    prec = config->GetKindDeformLinearSolverPrec();
+  } else if (config->GetDiscreteAdjoint() && (prec != ILU)) {
     /*--- Else "upgrade" primal solver settings. ---*/
-    prec = config->GetKind_DiscAdj_Linear_Prec();
+    prec = config->GetKindDiscAdjLinearPrec();
   }
 
   /*--- No else if, but separate if case! ---*/
@@ -220,13 +220,13 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
 
   useCuda = config->GetCUDA();
 
-  const bool ilu_needed = (prec == ILU);
-  const bool diag_needed = (prec == JACOBI) || (prec == Q_JACOBI) || (prec == LINELET);
-  const bool lu_sgs_on_device = useCuda && (prec == LU_SGS || prec == Q_LU_SGS);
+  const bool iluNeeded = (prec == ILU);
+  const bool diagNeeded = (prec == JACOBI) || (prec == Q_JACOBI) || (prec == LINELET);
+  const bool luSgsOnDevice = useCuda && (prec == LU_SGS || prec == Q_LU_SGS);
 
   /*--- Linelet also builds the Jacobi preconditioner but reads the inverse diagonal blocks on
    * the host, so only plain (or quantized) Jacobi can keep them exclusively on the device. ---*/
-  jacobi_on_device = useCuda && (prec == JACOBI || prec == Q_JACOBI);
+  jacobiOnDevice = useCuda && (prec == JACOBI || prec == Q_JACOBI);
 #ifndef CODI_REVERSE_TYPE
   const bool quantized_offdiag_needed = allow_quant && (prec == Q_JACOBI || prec == Q_IDENTITY || prec == Q_LU_SGS);
 #else
@@ -242,18 +242,18 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
 
   /*--- Allocate host data. ---*/
   auto allocAndInit = [](ScalarType*& ptr, unsigned long num) {
-    ptr = MemoryAllocation::aligned_alloc<ScalarType, true>(64, num * sizeof(ScalarType));
+    ptr = MemoryAllocation::AlignedAlloc<ScalarType, true>(64, num * sizeof(ScalarType));
   };
 
   /*--- L/D/U index structures and value arrays. ---*/
   {
     const auto& pat = geometry->GetSparsePattern(type, 0);
-    mat.row_ptr_l = pat.l.outerPtr();
-    mat.col_ind_l = pat.l.innerIdx();
-    mat.nnz_l = pat.l.getNumNonZeros();
-    mat.row_ptr_u = pat.u.outerPtr();
-    mat.col_ind_u = pat.u.innerIdx();
-    mat.nnz_u = pat.u.getNumNonZeros();
+    mat.rowPtrL = pat.l.OuterPtr();
+    mat.colIndL = pat.l.InnerIdx();
+    mat.nnzL = pat.l.GetNumNonZeros();
+    mat.rowPtrU = pat.u.OuterPtr();
+    mat.colIndU = pat.u.InnerIdx();
+    mat.nnzU = pat.u.GetNumNonZeros();
   }
   allocAndInit(mat.d, nPoint * nVar * nEqn);
 
@@ -267,91 +267,91 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
      * cudaMemcpyAsync, which is only genuinely asynchronous from pinned host memory. ---*/
     auto allocQ = [](auto*& ptr, unsigned long n) {
       using T = std::remove_reference_t<decltype(*ptr)>;
-      ptr = MemoryAllocation::aligned_alloc<T, true>(64, n * sizeof(T));
+      ptr = MemoryAllocation::AlignedAlloc<T, true>(64, n * sizeof(T));
     };
     auto allocPinnedIfCuda = [useCuda = this->useCuda](auto*& ptr, unsigned long n) {
       using T = std::remove_reference_t<decltype(*ptr)>;
       if (useCuda) {
-        ptr = GPUMemoryAllocation::pinned_alloc<T, true>(n * sizeof(T));
+        ptr = GPUMemoryAllocation::PinnedAlloc<T, true>(n * sizeof(T));
       } else {
-        ptr = MemoryAllocation::aligned_alloc<T, true>(64, n * sizeof(T));
+        ptr = MemoryAllocation::AlignedAlloc<T, true>(64, n * sizeof(T));
       }
     };
-    allocPinnedIfCuda(q_scale.l, mat.nnz_l * nVar);
-    allocPinnedIfCuda(q_blocks.l, mat.nnz_l * nVar * nEqn);
-    allocPinnedIfCuda(q_scale.u, mat.nnz_u * nVar);
-    allocPinnedIfCuda(q_blocks.u, mat.nnz_u * nVar * nEqn);
+    allocPinnedIfCuda(q_scale.l, mat.nnzL * nVar);
+    allocPinnedIfCuda(q_blocks.l, mat.nnzL * nVar * nEqn);
+    allocPinnedIfCuda(q_scale.u, mat.nnzU * nVar);
+    allocPinnedIfCuda(q_blocks.u, mat.nnzU * nVar * nEqn);
     allocQ(q_scale.d, nPoint * nVar);
     allocQ(q_blocks.d, nPoint * nVar * nEqn);
   } else {
-    allocAndInit(mat.l, mat.nnz_l * nVar * nEqn);
-    allocAndInit(mat.u, mat.nnz_u * nVar * nEqn);
+    allocAndInit(mat.l, mat.nnzL * nVar * nEqn);
+    allocAndInit(mat.u, mat.nnzU * nVar * nEqn);
   }
 
-  auto GPUAllocAndInit = [](ScalarType*& ptr, unsigned long num) {
-    ptr = GPUMemoryAllocation::gpu_alloc<ScalarType, true>(num * sizeof(ScalarType));
+  auto gpuAllocAndInit = [](ScalarType*& ptr, unsigned long num) {
+    ptr = GPUMemoryAllocation::GpuAlloc<ScalarType, true>(num * sizeof(ScalarType));
   };
-  auto GPUAllocAndCopy = [](const su2uint*& ptr, const su2uint* src_ptr, unsigned long num) {
-    ptr = GPUMemoryAllocation::gpu_alloc_cpy<su2uint>(src_ptr, num * sizeof(su2uint));
+  auto gpuAllocAndCopy = [](const su2uint*& ptr, const su2uint* srcPtr, unsigned long num) {
+    ptr = GPUMemoryAllocation::GpuAllocCpy<su2uint>(srcPtr, num * sizeof(su2uint));
   };
 
   if (useCuda) {
     if (nVar != nEqn) {
       SU2_MPI::Error("CUDA CSysMatrix block-LDU SpMV requires square blocks.", CURRENT_FUNCTION);
     }
-    GPUAllocAndInit(gpu.d, nPoint * nVar * nEqn);
-    GPUAllocAndCopy(gpu.row_ptr_l, mat.row_ptr_l, nPointDomain + 1);
-    GPUAllocAndCopy(gpu.col_ind_l, mat.col_ind_l, mat.nnz_l);
-    GPUAllocAndCopy(gpu.row_ptr_u, mat.row_ptr_u, nPointDomain + 1);
-    GPUAllocAndCopy(gpu.col_ind_u, mat.col_ind_u, mat.nnz_u);
+    gpuAllocAndInit(gpu.d, nPoint * nVar * nEqn);
+    gpuAllocAndCopy(gpu.rowPtrL, mat.rowPtrL, nPointDomain + 1);
+    gpuAllocAndCopy(gpu.colIndL, mat.colIndL, mat.nnzL);
+    gpuAllocAndCopy(gpu.rowPtrU, mat.rowPtrU, nPointDomain + 1);
+    gpuAllocAndCopy(gpu.colIndU, mat.colIndU, mat.nnzU);
 
     if (quantized_mode) {
       /*--- Device mirrors of the host quantized storage; gpu.l/gpu.u are not allocated (nothing
        * would ever read them). d_q_scale.d/d_q_blocks.d are uploaded from the host result once
        * QuantizeDiagonalBlocks() has computed it, see the comment on those members. ---*/
-      auto GPUAllocQ = [](auto*& ptr, unsigned long n) {
+      auto gpuAllocQ = [](auto*& ptr, unsigned long n) {
         using T = std::remove_reference_t<decltype(*ptr)>;
-        ptr = GPUMemoryAllocation::gpu_alloc<T, true>(n * sizeof(T));
+        ptr = GPUMemoryAllocation::GpuAlloc<T, true>(n * sizeof(T));
       };
-      GPUAllocQ(d_q_scale.l, mat.nnz_l * nVar);
-      GPUAllocQ(d_q_blocks.l, mat.nnz_l * nVar * nEqn);
-      GPUAllocQ(d_q_scale.u, mat.nnz_u * nVar);
-      GPUAllocQ(d_q_blocks.u, mat.nnz_u * nVar * nEqn);
-      GPUAllocQ(d_q_scale.d, nPoint * nVar);
-      GPUAllocQ(d_q_blocks.d, nPoint * nVar * nEqn);
+      gpuAllocQ(dQScale.l, mat.nnzL * nVar);
+      gpuAllocQ(dQBlocks.l, mat.nnzL * nVar * nEqn);
+      gpuAllocQ(dQScale.u, mat.nnzU * nVar);
+      gpuAllocQ(dQBlocks.u, mat.nnzU * nVar * nEqn);
+      gpuAllocQ(dQScale.d, nPoint * nVar);
+      gpuAllocQ(dQBlocks.d, nPoint * nVar * nEqn);
     } else {
-      GPUAllocAndInit(gpu.l, mat.nnz_l * nVar * nEqn);
-      GPUAllocAndInit(gpu.u, mat.nnz_u * nVar * nEqn);
+      gpuAllocAndInit(gpu.l, mat.nnzL * nVar * nEqn);
+      gpuAllocAndInit(gpu.u, mat.nnzU * nVar * nEqn);
     }
   }
 
-  if (type == ConnectivityType::FiniteVolume) {
-    edge_ptr_l = geometry->GetUToLTransposeSparsePatternMap(type).data();
+  if (type == ConnectivityType::FINITE_VOLUME) {
+    edgePtrL = geometry->GetUToLTransposeSparsePatternMap(type).data();
   }
   if (needTranspPtr) {
-    l_to_u_transp = geometry->GetLToUTransposeSparsePatternMap(type).data();
-    u_to_l_transp = geometry->GetUToLTransposeSparsePatternMap(type).data();
+    lToUTransp = geometry->GetLToUTransposeSparsePatternMap(type).data();
+    uToLTransp = geometry->GetUToLTransposeSparsePatternMap(type).data();
   }
 
   /*--- Get ILU sparse pattern, if fill is 0 no new data is allocated. --*/
 
-  if (ilu_needed) {
-    ilu_fill_in = config->GetIluOptions().FillIn;
-    ilu_gpu_sweeps = config->GetIluOptions().GPUSweeps;
+  if (iluNeeded) {
+    iluFillIn = config->GetIluOptions().fillIn;
+    iluGpuSweeps = config->GetIluOptions().gpuSweeps;
 
-    const auto& pat_ilu = geometry->GetSparsePattern(type, ilu_fill_in);
-    ilu.row_ptr_l = pat_ilu.l.outerPtr();
-    ilu.col_ind_l = pat_ilu.l.innerIdx();
-    ilu.nnz_l = pat_ilu.l.getNumNonZeros();
-    ilu.row_ptr_u = pat_ilu.u.outerPtr();
-    ilu.col_ind_u = pat_ilu.u.innerIdx();
-    ilu.nnz_u = pat_ilu.u.getNumNonZeros();
+    const auto& patIlu = geometry->GetSparsePattern(type, iluFillIn);
+    ilu.rowPtrL = patIlu.l.OuterPtr();
+    ilu.colIndL = patIlu.l.InnerIdx();
+    ilu.nnzL = patIlu.l.GetNumNonZeros();
+    ilu.rowPtrU = patIlu.u.OuterPtr();
+    ilu.colIndU = patIlu.u.InnerIdx();
+    ilu.nnzU = patIlu.u.GetNumNonZeros();
 
     /*--- The GPU triangular solves are level-scheduled (exact, one pass per level), so they need
      * levels_ilu unconditionally; the host/OMP path only needs it when both multi-threaded and
      * requested via config. ---*/
-    if (useCuda || (omp_get_max_threads() > 1 && config->GetIluOptions().LevelScheduling)) {
-      levels_ilu = computeLevels(pat_ilu.l);
+    if (useCuda || (omp_get_max_threads() > 1 && config->GetIluOptions().levelScheduling)) {
+      levelsIlu = ComputeLevels(patIlu.l);
     }
 
     /*--- Coloring for the GPU iterative factorization, see IluFactorColorKernel. Colors are
@@ -362,23 +362,23 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
     if (useCuda) {
       std::vector<su2uint> adjPtr(nPointDomain + 1, 0);
       std::vector<su2uint> adjIdx;
-      adjIdx.reserve(ilu.nnz_l + ilu.nnz_u);
+      adjIdx.reserve(ilu.nnzL + ilu.nnzU);
       for (auto i = 0ul; i < nPointDomain; ++i) {
         adjPtr[i] = static_cast<su2uint>(adjIdx.size());
-        for (auto k = ilu.row_ptr_l[i]; k < ilu.row_ptr_l[i + 1]; ++k) adjIdx.push_back(ilu.col_ind_l[k]);
-        for (auto k = ilu.row_ptr_u[i]; k < ilu.row_ptr_u[i + 1]; ++k) {
-          const auto j = ilu.col_ind_u[k];
+        for (auto k = ilu.rowPtrL[i]; k < ilu.rowPtrL[i + 1]; ++k) adjIdx.push_back(ilu.colIndL[k]);
+        for (auto k = ilu.rowPtrU[i]; k < ilu.rowPtrU[i + 1]; ++k) {
+          const auto j = ilu.colIndU[k];
           if (j < nPointDomain) adjIdx.push_back(static_cast<su2uint>(j));
         }
       }
       adjPtr[nPointDomain] = static_cast<su2uint>(adjIdx.size());
-      color_ilu = colorSparsePattern(CCompressedSparsePatternUL(adjPtr, adjIdx), 1, true, false);
+      colorIlu = ColorSparsePattern(CCompressedSparsePatternUL(adjPtr, adjIdx), 1, true, false);
 
       /*--- Report, across ranks, how many colors/levels the GPU ILU ends up scheduled over and how
        * wide those groups are on average. Few, wide colors/levels use the GPU efficiently; many
        * narrow ones (small average size) serialize into many small kernel launches instead. ---*/
-      const auto nColorsLocal = static_cast<unsigned long>(color_ilu.getOuterSize());
-      const auto nLevelsLocal = static_cast<unsigned long>(levels_ilu.getOuterSize());
+      const auto nColorsLocal = static_cast<unsigned long>(colorIlu.GetOuterSize());
+      const auto nLevelsLocal = static_cast<unsigned long>(levelsIlu.GetOuterSize());
       unsigned long nColorsMax = 0, nLevelsMax = 0;
       SU2_MPI::Reduce(&nColorsLocal, &nColorsMax, 1, MPI_UNSIGNED_LONG, MPI_MAX, MASTER_NODE, SU2_MPI::GetComm());
       SU2_MPI::Reduce(&nLevelsLocal, &nLevelsMax, 1, MPI_UNSIGNED_LONG, MPI_MAX, MASTER_NODE, SU2_MPI::GetComm());
@@ -404,17 +404,17 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
 
   /*--- Preconditioners. ---*/
 
-  if (ilu_needed) {
-    allocAndInit(ilu.l, ilu.nnz_l * nVar * nEqn);
+  if (iluNeeded) {
+    allocAndInit(ilu.l, ilu.nnzL * nVar * nEqn);
     allocAndInit(ilu.d, nPointDomain * nVar * nEqn);
-    allocAndInit(ilu.u, ilu.nnz_u * nVar * nEqn);
+    allocAndInit(ilu.u, ilu.nnzU * nVar * nEqn);
   }
 
-  if (diag_needed) allocAndInit(invM, nPointDomain * nVar * nEqn);
+  if (diagNeeded) allocAndInit(invM, nPointDomain * nVar * nEqn);
 
-  const bool any_precond_on_device = useCuda && (jacobi_on_device || lu_sgs_on_device || ilu_needed);
+  const bool anyPrecondOnDevice = useCuda && (jacobiOnDevice || luSgsOnDevice || iluNeeded);
 
-  if (any_precond_on_device) {
+  if (anyPrecondOnDevice) {
     if (nVar != nEqn) {
       SU2_MPI::Error("CUDA preconditioners require square blocks.", CURRENT_FUNCTION);
     }
@@ -422,97 +422,97 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
       SU2_MPI::Error("CUDA preconditioners use one thread per block entry, nVar is too large.", CURRENT_FUNCTION);
     }
 
-    if (jacobi_on_device || lu_sgs_on_device) {
-      d_invM = GPUMemoryAllocation::gpu_alloc<ScalarType, true>(nPointDomain * nVar * nEqn * sizeof(ScalarType));
+    if (jacobiOnDevice || luSgsOnDevice) {
+      dInvM = GPUMemoryAllocation::GpuAlloc<ScalarType, true>(nPointDomain * nVar * nEqn * sizeof(ScalarType));
     }
 
     /*--- Flattens a grouped sparse pattern (levels, colors) into a host ptr and device index arrays.
      * Used in ILU levels and colors, and LU-SGS levels---*/
-    auto FlattenGroupToDevice = [](const auto& grouped, std::vector<su2uint>& group_ptr, unsigned long reserveHint,
+    auto flattenGroupToDevice = [](const auto& grouped, std::vector<su2uint>& groupPtr, unsigned long reserveHint,
                                    unsigned long bound = ~0ul) {
-      std::vector<su2uint> flat_idx;
-      flat_idx.reserve(reserveHint);
-      group_ptr.clear();
-      group_ptr.push_back(0);
-      for (auto group = 0ul; group < grouped.getOuterSize(); ++group) {
-        for (auto k = 0ul; k < grouped.getNumNonZeros(group); ++k) {
-          auto idx = grouped.getInnerIdx(group, k);
+      std::vector<su2uint> flatIdx;
+      flatIdx.reserve(reserveHint);
+      groupPtr.clear();
+      groupPtr.push_back(0);
+      for (auto group = 0ul; group < grouped.GetOuterSize(); ++group) {
+        for (auto k = 0ul; k < grouped.GetNumNonZeros(group); ++k) {
+          auto idx = grouped.GetInnerIdx(group, k);
           if (static_cast<unsigned long>(idx) >= bound)
             continue;  // prevent out of bounds in LU-SGS kernels if more than 1 mpi task
-          flat_idx.push_back(static_cast<su2uint>(idx));
+          flatIdx.push_back(static_cast<su2uint>(idx));
         }
-        group_ptr.push_back(static_cast<su2uint>(flat_idx.size()));
+        groupPtr.push_back(static_cast<su2uint>(flatIdx.size()));
       }
-      return GPUMemoryAllocation::gpu_alloc_cpy(flat_idx.data(), flat_idx.size() * sizeof(su2uint));
+      return GPUMemoryAllocation::GpuAllocCpy(flatIdx.data(), flatIdx.size() * sizeof(su2uint));
     };
 
-    if (lu_sgs_on_device) {
+    if (luSgsOnDevice) {
       // get the zero-filled sparse pattern for the LU-SGS
-      const auto& pat_lusgs = geometry->GetSparsePattern(type, 0);
+      const auto& patLusgs = geometry->GetSparsePattern(type, 0);
 
       /*--- Compute the levels using the lower pattern for the forward pass and
        * reverse the levels for the backward pass. This works if L and U are symmetric, to be verified ---*/
-      auto levels_lusgs = computeLevels(pat_lusgs.l);
+      auto levelsLusgs = ComputeLevels(patLusgs.l);
 
-      /*--- Flatten levels_lusgs. It drives both triangular solves on the device. ---*/
-      d_precond_level_idx = FlattenGroupToDevice(levels_lusgs, precond_level_ptr, nPointDomain, nPointDomain);
+      /*--- Flatten levelsLusgs. It drives both triangular solves on the device. ---*/
+      dPrecondLevelIdx = flattenGroupToDevice(levelsLusgs, precondLevelPtr, nPointDomain, nPointDomain);
     }
 
-    if (ilu_needed) {
+    if (iluNeeded) {
       /*--- The factors are built and used on the device, only the pattern and the level table
        * are uploaded (once, here) because they do not change. ---*/
-      gpu_ilu.nnz_l = ilu.nnz_l;
-      gpu_ilu.nnz_u = ilu.nnz_u;
-      GPUAllocAndInit(gpu_ilu.d, nPointDomain * nVar * nEqn);
-      GPUAllocAndInit(gpu_ilu.l, ilu.nnz_l * nVar * nEqn);
-      GPUAllocAndInit(gpu_ilu.u, ilu.nnz_u * nVar * nEqn);
-      GPUAllocAndCopy(gpu_ilu.row_ptr_l, ilu.row_ptr_l, nPointDomain + 1);
-      GPUAllocAndCopy(gpu_ilu.col_ind_l, ilu.col_ind_l, ilu.nnz_l);
-      GPUAllocAndCopy(gpu_ilu.row_ptr_u, ilu.row_ptr_u, nPointDomain + 1);
-      GPUAllocAndCopy(gpu_ilu.col_ind_u, ilu.col_ind_u, ilu.nnz_u);
+      gpuIlu.nnzL = ilu.nnzL;
+      gpuIlu.nnzU = ilu.nnzU;
+      gpuAllocAndInit(gpuIlu.d, nPointDomain * nVar * nEqn);
+      gpuAllocAndInit(gpuIlu.l, ilu.nnzL * nVar * nEqn);
+      gpuAllocAndInit(gpuIlu.u, ilu.nnzU * nVar * nEqn);
+      gpuAllocAndCopy(gpuIlu.rowPtrL, ilu.rowPtrL, nPointDomain + 1);
+      gpuAllocAndCopy(gpuIlu.colIndL, ilu.colIndL, ilu.nnzL);
+      gpuAllocAndCopy(gpuIlu.rowPtrU, ilu.rowPtrU, nPointDomain + 1);
+      gpuAllocAndCopy(gpuIlu.colIndU, ilu.colIndU, ilu.nnzU);
 
       /*--- Flatten the coloring, the index type differs from the one of the pattern. It drives
        * the factorization on the device. ---*/
-      d_ilu_color_idx = FlattenGroupToDevice(color_ilu, ilu_color_ptr, nPointDomain);
+      dIluColorIdx = flattenGroupToDevice(colorIlu, iluColorPtr, nPointDomain);
 
       /*--- Flatten levels_ilu the same way. It drives both triangular solves on the device. ---*/
-      d_precond_level_idx = FlattenGroupToDevice(levels_ilu, precond_level_ptr, nPointDomain);
+      dPrecondLevelIdx = flattenGroupToDevice(levelsIlu, precondLevelPtr, nPointDomain);
     }
   }
 
   /*--- Thread parallel initialization. ---*/
 
-  int num_threads = omp_get_max_threads();
+  int numThreads = omp_get_max_threads();
 
   /*--- Set suitable chunk sizes for light static for loops, and heavy
    dynamic ones, such that threads are approximately evenly loaded. ---*/
-  omp_light_size = computeStaticChunkSize(nPoint * nVar * nEqn, num_threads, OMP_MAX_SIZE_L);
-  omp_heavy_size = computeStaticChunkSize(nPointDomain, num_threads, OMP_MAX_SIZE_H);
+  ompLightSize = ComputeStaticChunkSize(nPoint * nVar * nEqn, numThreads, OMP_MAX_SIZE_L);
+  ompHeavySize = ComputeStaticChunkSize(nPointDomain, numThreads, OMP_MAX_SIZE_H);
 
-  omp_num_parts = config->GetLinear_Solver_Prec_Threads();
-  if (omp_num_parts == 0) omp_num_parts = num_threads;
+  ompNumParts = config->GetLinearSolverPrecThreads();
+  if (ompNumParts == 0) ompNumParts = numThreads;
 
   /*--- This is akin to the row_ptr. ---*/
-  omp_partitions = new unsigned long[omp_num_parts + 1];
-  for (unsigned long i = 0; i <= omp_num_parts; ++i) omp_partitions[i] = nPointDomain;
+  ompPartitions = new unsigned long[ompNumParts + 1];
+  for (unsigned long i = 0; i <= ompNumParts; ++i) ompPartitions[i] = nPointDomain;
 
   /*--- Work estimate based on non-zeros to produce balanced partitions. ---*/
 
   /*--- Cumulative nnz up to row iPoint for the preconditioner's LDU pattern. ---*/
-  auto nnz_up_to = [&](unsigned long iPoint) -> unsigned long {
-    if (ilu_needed) return ilu.row_ptr_l[iPoint] + iPoint + ilu.row_ptr_u[iPoint];
-    return mat.row_ptr_l[iPoint] + iPoint + mat.row_ptr_u[iPoint];
+  auto nnzUpTo = [&](unsigned long iPoint) -> unsigned long {
+    if (iluNeeded) return ilu.rowPtrL[iPoint] + iPoint + ilu.rowPtrU[iPoint];
+    return mat.rowPtrL[iPoint] + iPoint + mat.rowPtrU[iPoint];
   };
-  const auto nnz_prec = nnz_up_to(nPointDomain);
-  const auto nnz_per_part = roundUpDiv(nnz_prec, omp_num_parts);
+  const auto nnzPrec = nnzUpTo(nPointDomain);
+  const auto nnzPerPart = roundUpDiv(nnzPrec, ompNumParts);
 
   for (auto iPoint = 0ul, part = 0ul; iPoint < nPointDomain; ++iPoint) {
-    if (nnz_up_to(iPoint) >= part * nnz_per_part) omp_partitions[part++] = iPoint;
+    if (nnzUpTo(iPoint) >= part * nnzPerPart) ompPartitions[part++] = iPoint;
   }
 
-  for (unsigned long thread = 0; thread < omp_num_parts; ++thread) {
-    const auto begin = omp_partitions[thread];
-    const auto end = omp_partitions[thread + 1];
+  for (unsigned long thread = 0; thread < ompNumParts; ++thread) {
+    const auto begin = ompPartitions[thread];
+    const auto end = ompPartitions[thread + 1];
     if (begin == end) {
       cout << "WARNING: Redundant thread has been detected. Performance could be impacted due to low number of nodes "
               "per thread."
@@ -545,24 +545,24 @@ void CSysMatrix<ScalarType>::Initialize(unsigned long npoint, unsigned long npoi
 
 template <class T>
 void CSysMatrixComms::Initiate(const CSysVector<T>& x, CGeometry* geometry, const CConfig* config,
-                               MPI_QUANTITIES commType) {
+                               MpiQuantities commType) {
   SU2_ZONE_SCOPED
   if (geometry->nP2PSend == 0) return;
 
   /*--- Local variables ---*/
 
-  const unsigned short COUNT_PER_POINT = x.GetNVar();
-  const auto MPI_TYPE = geometry->GetCommType<T>();
+  const unsigned short countPerPoint = x.GetNVar();
+  const auto mpiType = geometry->GetCommType<T>();
 
   /*--- Create a boolean for reversing the order of comms. ---*/
 
-  const bool reverse = (commType == MPI_QUANTITIES::SOLUTION_MATRIXTRANS);
+  const bool reverse = (commType == MpiQuantities::SOLUTION_MATRIXTRANS);
 
   /*--- Set the size of the data packet and type depending on quantity. ---*/
 
   switch (commType) {
-    case MPI_QUANTITIES::SOLUTION_MATRIX:
-    case MPI_QUANTITIES::SOLUTION_MATRIXTRANS:
+    case MpiQuantities::SOLUTION_MATRIX:
+    case MpiQuantities::SOLUTION_MATRIXTRANS:
       break;
     default:
       SU2_MPI::Error("Unrecognized quantity for point-to-point MPI comms.", CURRENT_FUNCTION);
@@ -574,47 +574,47 @@ void CSysMatrixComms::Initiate(const CSysVector<T>& x, CGeometry* geometry, cons
    buffer. It will be reallocated whenever we find a larger count
    per point. After the first cycle of comms, this should be inactive. ---*/
 
-  geometry->AllocateP2PComms(COUNT_PER_POINT);
+  geometry->AllocateP2PComms(countPerPoint);
 
   /*--- Load the specified quantity from the solver into the generic
    communication buffer in the geometry class. ---*/
 
   /*--- Post all non-blocking recvs first before sends. ---*/
 
-  geometry->PostP2PRecvs(geometry, config, MPI_TYPE, COUNT_PER_POINT, reverse);
+  geometry->PostP2PRecvs(geometry, config, mpiType, countPerPoint, reverse);
 
   for (auto iMessage = 0; iMessage < geometry->nP2PSend; iMessage++) {
     switch (commType) {
-      case MPI_QUANTITIES::SOLUTION_MATRIX: {
+      case MpiQuantities::SOLUTION_MATRIX: {
         auto* bufDSend = geometry->GetP2PSendBuf<T>();
 
         /*--- Get the offset for the start of this message. ---*/
 
-        const auto msg_offset = geometry->nPoint_P2PSend[iMessage];
+        const auto msgOffset = geometry->nPointP2PSend[iMessage];
 
         /*--- Total count can include multiple pieces of data per point. ---*/
 
-        const auto nSend = (geometry->nPoint_P2PSend[iMessage + 1] - geometry->nPoint_P2PSend[iMessage]);
+        const auto nSend = (geometry->nPointP2PSend[iMessage + 1] - geometry->nPointP2PSend[iMessage]);
 
         SU2_OMP_FOR_STAT(CSysMatrix<T>::OMP_MIN_SIZE)
         for (auto iSend = 0; iSend < nSend; iSend++) {
           /*--- Get the local index for this communicated data. ---*/
 
-          const auto iPoint = geometry->Local_Point_P2PSend[msg_offset + iSend];
+          const auto iPoint = geometry->localPointP2PSend[msgOffset + iSend];
 
           /*--- Compute the offset in the recv buffer for this point. ---*/
 
-          const auto buf_offset = (msg_offset + iSend) * COUNT_PER_POINT;
+          const auto bufOffset = (msgOffset + iSend) * countPerPoint;
 
           /*--- Load the buffer with the data to be sent. ---*/
 
-          for (auto iVar = 0ul; iVar < x.GetNVar(); iVar++) bufDSend[buf_offset + iVar] = x(iPoint, iVar);
+          for (auto iVar = 0ul; iVar < x.GetNVar(); iVar++) bufDSend[bufOffset + iVar] = x(iPoint, iVar);
         }
         END_SU2_OMP_FOR
         break;
       }
 
-      case MPI_QUANTITIES::SOLUTION_MATRIXTRANS: {
+      case MpiQuantities::SOLUTION_MATRIXTRANS: {
         /*--- We are going to communicate in reverse, so we use the
          recv buffer for the send instead. Also, all of the offsets
          and counts are derived from the recv data structures. ---*/
@@ -622,11 +622,11 @@ void CSysMatrixComms::Initiate(const CSysVector<T>& x, CGeometry* geometry, cons
 
         /*--- Get the offset for the start of this message. ---*/
 
-        const auto msg_offset = geometry->nPoint_P2PRecv[iMessage];
+        const auto msgOffset = geometry->nPointP2PRecv[iMessage];
 
         /*--- Total count can include multiple pieces of data per point. ---*/
 
-        const auto nSend = (geometry->nPoint_P2PRecv[iMessage + 1] - geometry->nPoint_P2PRecv[iMessage]);
+        const auto nSend = (geometry->nPointP2PRecv[iMessage + 1] - geometry->nPointP2PRecv[iMessage]);
 
         SU2_OMP_FOR_STAT(CSysMatrix<T>::OMP_MIN_SIZE)
         for (auto iSend = 0; iSend < nSend; iSend++) {
@@ -634,15 +634,15 @@ void CSysMatrixComms::Initiate(const CSysVector<T>& x, CGeometry* geometry, cons
            again use the recv structure to find the send point, since
            the usual recv points are now the senders in reverse mode. ---*/
 
-          const auto iPoint = geometry->Local_Point_P2PRecv[msg_offset + iSend];
+          const auto iPoint = geometry->localPointP2PRecv[msgOffset + iSend];
 
           /*--- Compute the offset in the recv buffer for this point. ---*/
 
-          const auto buf_offset = (msg_offset + iSend) * COUNT_PER_POINT;
+          const auto bufOffset = (msgOffset + iSend) * countPerPoint;
 
           /*--- Load the buffer with the data to be sent. ---*/
 
-          for (auto iVar = 0ul; iVar < x.GetNVar(); iVar++) bufDSend[buf_offset + iVar] = x(iPoint, iVar);
+          for (auto iVar = 0ul; iVar < x.GetNVar(); iVar++) bufDSend[bufOffset + iVar] = x(iPoint, iVar);
         }
         END_SU2_OMP_FOR
         break;
@@ -655,18 +655,18 @@ void CSysMatrixComms::Initiate(const CSysVector<T>& x, CGeometry* geometry, cons
 
     /*--- Launch the point-to-point MPI send for this message. ---*/
 
-    geometry->PostP2PSends(geometry, config, MPI_TYPE, COUNT_PER_POINT, iMessage, reverse);
+    geometry->PostP2PSends(geometry, config, mpiType, countPerPoint, iMessage, reverse);
   }
 }
 
 template <class T>
-void CSysMatrixComms::Complete(CSysVector<T>& x, CGeometry* geometry, const CConfig* config, MPI_QUANTITIES commType) {
+void CSysMatrixComms::Complete(CSysVector<T>& x, CGeometry* geometry, const CConfig* config, MpiQuantities commType) {
   SU2_ZONE_SCOPED
   if (geometry->nP2PRecv == 0) return;
 
   /*--- Local variables ---*/
 
-  const unsigned short COUNT_PER_POINT = x.GetNVar();
+  const unsigned short countPerPoint = x.GetNVar();
 
   /*--- Global status so all threads can see the result of Waitany. ---*/
   static typename SelectMPIWrapper<T>::W::Status status;
@@ -687,41 +687,41 @@ void CSysMatrixComms::Complete(CSysVector<T>& x, CGeometry* geometry, const CCon
     const auto source = status.MPI_SOURCE;
 
     switch (commType) {
-      case MPI_QUANTITIES::SOLUTION_MATRIX: {
+      case MpiQuantities::SOLUTION_MATRIX: {
         const auto* bufDRecv = geometry->GetP2PRecvBuf<T>();
 
         /*--- We know the offsets based on the source rank. ---*/
 
-        const auto jRecv = geometry->P2PRecv2Neighbor[source];
+        const auto jRecv = geometry->p2PRecv2Neighbor[source];
 
         /*--- Get the offset for the start of this message. ---*/
 
-        const auto msg_offset = geometry->nPoint_P2PRecv[jRecv];
+        const auto msgOffset = geometry->nPointP2PRecv[jRecv];
 
         /*--- Get the number of packets to be received in this message. ---*/
 
-        const auto nRecv = (geometry->nPoint_P2PRecv[jRecv + 1] - geometry->nPoint_P2PRecv[jRecv]);
+        const auto nRecv = (geometry->nPointP2PRecv[jRecv + 1] - geometry->nPointP2PRecv[jRecv]);
 
         SU2_OMP_FOR_STAT(CSysMatrix<T>::OMP_MIN_SIZE)
         for (auto iRecv = 0; iRecv < nRecv; iRecv++) {
           /*--- Get the local index for this communicated data. ---*/
 
-          const auto iPoint = geometry->Local_Point_P2PRecv[msg_offset + iRecv];
+          const auto iPoint = geometry->localPointP2PRecv[msgOffset + iRecv];
 
           /*--- Compute the offset in the recv buffer for this point. ---*/
 
-          const auto buf_offset = (msg_offset + iRecv) * COUNT_PER_POINT;
+          const auto bufOffset = (msgOffset + iRecv) * countPerPoint;
 
           /*--- Store the data correctly depending on the quantity. ---*/
 
           for (auto iVar = 0ul; iVar < x.GetNVar(); iVar++)
-            x(iPoint, iVar) = CSysMatrix<T>::template ActiveAssign<T>(bufDRecv[buf_offset + iVar]);
+            x(iPoint, iVar) = CSysMatrix<T>::template ActiveAssign<T>(bufDRecv[bufOffset + iVar]);
         }
         END_SU2_OMP_FOR
         break;
       }
 
-      case MPI_QUANTITIES::SOLUTION_MATRIXTRANS: {
+      case MpiQuantities::SOLUTION_MATRIXTRANS: {
         /*--- We are going to communicate in reverse, so we use the
          send buffer for the recv instead. Also, all of the offsets
          and counts are derived from the send data structures. ---*/
@@ -730,30 +730,30 @@ void CSysMatrixComms::Complete(CSysVector<T>& x, CGeometry* geometry, const CCon
 
         /*--- We know the offsets based on the source rank. ---*/
 
-        const auto jRecv = geometry->P2PSend2Neighbor[source];
+        const auto jRecv = geometry->p2PSend2Neighbor[source];
 
         /*--- Get the offset for the start of this message. ---*/
 
-        const auto msg_offset = geometry->nPoint_P2PSend[jRecv];
+        const auto msgOffset = geometry->nPointP2PSend[jRecv];
 
         /*--- Get the number of packets to be received in this message. ---*/
 
-        const auto nRecv = (geometry->nPoint_P2PSend[jRecv + 1] - geometry->nPoint_P2PSend[jRecv]);
+        const auto nRecv = (geometry->nPointP2PSend[jRecv + 1] - geometry->nPointP2PSend[jRecv]);
 
         SU2_OMP_FOR_STAT(CSysMatrix<T>::OMP_MIN_SIZE)
         for (auto iRecv = 0; iRecv < nRecv; iRecv++) {
           /*--- Get the local index for this communicated data. ---*/
 
-          const auto iPoint = geometry->Local_Point_P2PSend[msg_offset + iRecv];
+          const auto iPoint = geometry->localPointP2PSend[msgOffset + iRecv];
 
           /*--- Compute the offset in the recv buffer for this point. ---*/
 
-          const auto buf_offset = (msg_offset + iRecv) * COUNT_PER_POINT;
+          const auto bufOffset = (msgOffset + iRecv) * countPerPoint;
 
           /*--- Update receiving point. ---*/
 
           for (auto iVar = 0ul; iVar < x.GetNVar(); iVar++)
-            x(iPoint, iVar) += CSysMatrix<T>::template ActiveAssign<T>(bufDRecv[buf_offset + iVar]);
+            x(iPoint, iVar) += CSysMatrix<T>::template ActiveAssign<T>(bufDRecv[bufOffset + iVar]);
         }
         END_SU2_OMP_FOR
         break;
@@ -800,7 +800,7 @@ void CSysMatrix<ScalarType>::QuantizeDiagonalBlocks() {
 
   /*--- Q_LU_SGS / Q_JACOBI / Q_IDENTITY: L/U were quantized during assembly; only the diagonal needs quantization
    * now. ---*/
-  SU2_OMP_FOR_DYN(omp_heavy_size)
+  SU2_OMP_FOR_DYN(ompHeavySize)
   for (auto i = 0ul; i < nPointDomain; ++i)
     QuantizeBlock(&mat.d[i * nVar * nVar], &q_scale.d[i * nVar], &q_blocks.d[i * nVar * nVar]);
   END_SU2_OMP_FOR
@@ -821,13 +821,13 @@ void CSysMatrix<ScalarType>::SetValZero() {
   };
   zeroChunk(mat.d, nPoint * nVar * nEqn);
   if (!quantized_mode) {
-    zeroChunk(mat.l, mat.nnz_l * nVar * nEqn);
-    zeroChunk(mat.u, mat.nnz_u * nVar * nEqn);
+    zeroChunk(mat.l, mat.nnzL * nVar * nEqn);
+    zeroChunk(mat.u, mat.nnzU * nVar * nEqn);
   } else {
-    zeroChunk(q_scale.l, mat.nnz_l * nVar);
-    zeroChunk(q_scale.u, mat.nnz_l * nVar);
-    zeroChunk(q_blocks.l, mat.nnz_l * nVar * nEqn);
-    zeroChunk(q_blocks.u, mat.nnz_u * nVar * nEqn);
+    zeroChunk(q_scale.l, mat.nnzL * nVar);
+    zeroChunk(q_scale.u, mat.nnzL * nVar);
+    zeroChunk(q_blocks.l, mat.nnzL * nVar * nEqn);
+    zeroChunk(q_blocks.u, mat.nnzU * nVar * nEqn);
   }
   SU2_OMP_BARRIER
 }
@@ -835,7 +835,7 @@ void CSysMatrix<ScalarType>::SetValZero() {
 template <class ScalarType>
 void CSysMatrix<ScalarType>::SetValDiagonalZero() {
   SU2_ZONE_SCOPED
-  SU2_OMP_FOR_STAT(omp_heavy_size)
+  SU2_OMP_FOR_STAT(ompHeavySize)
   for (auto iVar = 0ul; iVar < nPointDomain * nVar * nEqn; ++iVar) mat.d[iVar] = 0;
   END_SU2_OMP_FOR
 }
@@ -928,17 +928,17 @@ void CSysMatrix<ScalarType>::DeleteValsRowi(unsigned long block_i, unsigned long
   d[row * nEqn + row] = 1.0;
 
   if (quantized_mode) {
-    for (auto k = mat.row_ptr_l[block_i]; k < mat.row_ptr_l[block_i + 1]; ++k) {
+    for (auto k = mat.rowPtrL[block_i]; k < mat.rowPtrL[block_i + 1]; ++k) {
       for (auto iVar = 0u; iVar < nEqn; iVar++) q_blocks.l[k * blkSz + row * nEqn + iVar] = 0;
     }
-    for (auto k = mat.row_ptr_u[block_i]; k < mat.row_ptr_u[block_i + 1]; ++k) {
+    for (auto k = mat.rowPtrU[block_i]; k < mat.rowPtrU[block_i + 1]; ++k) {
       for (auto iVar = 0u; iVar < nEqn; iVar++) q_blocks.u[k * blkSz + row * nEqn + iVar] = 0;
     }
   } else {
-    for (auto k = mat.row_ptr_l[block_i]; k < mat.row_ptr_l[block_i + 1]; ++k) {
+    for (auto k = mat.rowPtrL[block_i]; k < mat.rowPtrL[block_i + 1]; ++k) {
       for (auto iVar = 0u; iVar < nEqn; iVar++) mat.l[k * blkSz + row * nEqn + iVar] = 0;
     }
-    for (auto k = mat.row_ptr_u[block_i]; k < mat.row_ptr_u[block_i + 1]; ++k) {
+    for (auto k = mat.rowPtrU[block_i]; k < mat.rowPtrU[block_i + 1]; ++k) {
       for (auto iVar = 0u; iVar < nEqn; iVar++) mat.u[k * blkSz + row * nEqn + iVar] = 0;
     }
   }
@@ -981,15 +981,15 @@ void CSysMatrix<ScalarType>::MatrixVectorProduct(const CSysVector<ScalarType>& v
   SU2_OMP_BARRIER
 
   if (quantized_mode) {
-    SU2_OMP_FOR_DYN(omp_heavy_size)
-    for (auto row_i = 0ul; row_i < nPointDomain; row_i++) {
-      QuantizedRowProduct(vec, row_i, &prod[row_i * nVar]);
+    SU2_OMP_FOR_DYN(ompHeavySize)
+    for (auto rowI = 0ul; rowI < nPointDomain; rowI++) {
+      QuantizedRowProduct(vec, rowI, &prod[rowI * nVar]);
     }
     END_SU2_OMP_FOR
   } else {
-    SU2_OMP_FOR_DYN(omp_heavy_size)
-    for (auto row_i = 0ul; row_i < nPointDomain; row_i++) {
-      RowProduct(vec, row_i, &prod[row_i * nVar]);
+    SU2_OMP_FOR_DYN(ompHeavySize)
+    for (auto rowI = 0ul; rowI < nPointDomain; rowI++) {
+      RowProduct(vec, rowI, &prod[rowI * nVar]);
     }
     END_SU2_OMP_FOR
   }
@@ -1009,7 +1009,7 @@ void CSysMatrix<ScalarType>::BuildJacobiPreconditioner() {
    * jacobi_on_device one, which returns early). ---*/
   QuantizeDiagonalBlocks();
 
-  if (jacobi_on_device) {
+  if (jacobiOnDevice) {
 #ifdef SU2_ENABLE_CUDA_KERNELS
     if constexpr (su2_gpu_capable_v<ScalarType>) {
       SU2_DEVICE_REGION(BuildJacobiPreconditionerGPU();)
@@ -1023,7 +1023,7 @@ void CSysMatrix<ScalarType>::BuildJacobiPreconditioner() {
   }
 
   /*--- Build Jacobi preconditioner (M = D), compute and store the inverses of the diagonal blocks. ---*/
-  SU2_OMP_FOR_DYN(omp_heavy_size)
+  SU2_OMP_FOR_DYN(ompHeavySize)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++)
     InverseDiagonalBlock(iPoint, &(invM[iPoint * nVar * nVar]));
   END_SU2_OMP_FOR
@@ -1050,7 +1050,7 @@ void CSysMatrix<ScalarType>::ComputeJacobiPreconditioner(const CSysVector<Scalar
 
   /*--- Apply Jacobi preconditioner, y = D^{-1} * x, the inverse of the diagonal is already known. ---*/
   SU2_OMP_BARRIER
-  SU2_OMP_FOR_DYN(omp_heavy_size)
+  SU2_OMP_FOR_DYN(ompHeavySize)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++)
     MatrixVectorProduct(&(invM[iPoint * nVar * nVar]), &vec[iPoint * nVar], &prod[iPoint * nVar]);
   END_SU2_OMP_FOR
@@ -1078,50 +1078,50 @@ void CSysMatrix<ScalarType>::BuildILUPreconditioner() {
   }
 
   const auto blockSize = nVar * nVar;
-  ScalarType Lij[MAXNVAR * MAXNVAR], Lij_Ujk[MAXNVAR * MAXNVAR];
+  ScalarType Lij[MAXNVAR * MAXNVAR], lijUjk[MAXNVAR * MAXNVAR];
 
   /*--- Helper to copy block matrix to compute factorization in-place. ---*/
-  auto InitIluRow = [&](const auto iPoint) {
+  auto initIluRow = [&](const auto iPoint) {
     MatrixCopy(&mat.d[iPoint * blockSize], &ilu.d[iPoint * blockSize]);
 
-    if (ilu_fill_in == 0) {
+    if (iluFillIn == 0) {
       /*--- ILU0: Same sparse pattern, copy L and U blocks directly. ---*/
-      auto copy = [&](const su2uint* row_ptr, const ScalarType* mat, ScalarType* ilu) {
-        const unsigned long begin = row_ptr[iPoint] * blockSize;
-        const unsigned long end = row_ptr[iPoint + 1] * blockSize;
+      auto copy = [&](const su2uint* rowPtr, const ScalarType* mat, ScalarType* ilu) {
+        const unsigned long begin = rowPtr[iPoint] * blockSize;
+        const unsigned long end = rowPtr[iPoint + 1] * blockSize;
         SU2_OMP_SIMD
         for (auto k = begin; k < end; ++k) ilu[k] = mat[k];
       };
-      copy(ilu.row_ptr_l, mat.l, ilu.l);
-      copy(ilu.row_ptr_u, mat.u, ilu.u);
+      copy(ilu.rowPtrL, mat.l, ilu.l);
+      copy(ilu.rowPtrU, mat.u, ilu.u);
       return;
     }
     /*--- ILUn: Merge-scan L and U via shared lambda. ---*/
-    auto scatterPart = [&](const su2uint* mat_row_ptr, const su2uint* mat_col_ind, const ScalarType* mat_vals,
-                           const su2uint* ilu_row_ptr, const su2uint* ilu_col_ind, ScalarType* ilu_vals) {
-      auto km = mat_row_ptr[iPoint], km_end = mat_row_ptr[iPoint + 1];
-      for (auto k = ilu_row_ptr[iPoint]; k < ilu_row_ptr[iPoint + 1]; ++k) {
-        const auto jPoint = ilu_col_ind[k];
-        while (km < km_end && mat_col_ind[km] < jPoint) ++km;
-        if (km < km_end && mat_col_ind[km] == jPoint) {
-          MatrixCopy(&mat_vals[km * blockSize], &ilu_vals[k * blockSize]);
+    auto scatterPart = [&](const su2uint* matRowPtr, const su2uint* matColInd, const ScalarType* matVals,
+                           const su2uint* iluRowPtr, const su2uint* iluColInd, ScalarType* iluVals) {
+      auto km = matRowPtr[iPoint], kmEnd = matRowPtr[iPoint + 1];
+      for (auto k = iluRowPtr[iPoint]; k < iluRowPtr[iPoint + 1]; ++k) {
+        const auto jPoint = iluColInd[k];
+        while (km < kmEnd && matColInd[km] < jPoint) ++km;
+        if (km < kmEnd && matColInd[km] == jPoint) {
+          MatrixCopy(&matVals[km * blockSize], &iluVals[k * blockSize]);
         } else {
-          ZeroMatrix(&ilu_vals[k * blockSize]);
+          ZeroMatrix(&iluVals[k * blockSize]);
         }
       }
     };
-    scatterPart(mat.row_ptr_l, mat.col_ind_l, mat.l, ilu.row_ptr_l, ilu.col_ind_l, ilu.l);
-    scatterPart(mat.row_ptr_u, mat.col_ind_u, mat.u, ilu.row_ptr_u, ilu.col_ind_u, ilu.u);
+    scatterPart(mat.rowPtrL, mat.colIndL, mat.l, ilu.rowPtrL, ilu.colIndL, ilu.l);
+    scatterPart(mat.rowPtrU, mat.colIndU, mat.u, ilu.rowPtrU, ilu.colIndU, ilu.u);
   };
 
   /*--- Update one row of the LU matrix. ---*/
-  auto BuildIluRow = [&](const auto iPoint, const auto begin, const auto end) {
+  auto buildIluRow = [&](const auto iPoint, const auto begin, const auto end) {
     /*--- For this row (unknown), loop over its lower diagonal entries. ---*/
 
-    for (auto kl = ilu.row_ptr_l[iPoint]; kl < ilu.row_ptr_l[iPoint + 1]; ++kl) {
+    for (auto kl = ilu.rowPtrL[iPoint]; kl < ilu.rowPtrL[iPoint + 1]; ++kl) {
       /*--- jPoint is the column index (jPoint < iPoint). ---*/
 
-      const auto jPoint = ilu.col_ind_l[kl];
+      const auto jPoint = ilu.colIndL[kl];
 
       /*--- We only care about the sub matrix within "begin" and "end-1". ---*/
 
@@ -1129,52 +1129,52 @@ void CSysMatrix<ScalarType>::BuildILUPreconditioner() {
 
       /*--- Multiply the block by the inverse of the corresponding diagonal block. ---*/
 
-      auto* Block_ij = &ilu.l[kl * blockSize];
+      auto* blockIj = &ilu.l[kl * blockSize];
       const auto* invUjj = &ilu.d[jPoint * blockSize];
-      MatrixMatrixProduct(Block_ij, invUjj, Lij);
+      MatrixMatrixProduct(blockIj, invUjj, Lij);
 
       /*--- Lij holds Aij*inv(Ujj). Jump to the upper part of the jPoint row. ---*/
 
-      for (auto ku = ilu.row_ptr_u[jPoint]; ku < ilu.row_ptr_u[jPoint + 1]; ++ku) {
+      for (auto ku = ilu.rowPtrU[jPoint]; ku < ilu.rowPtrU[jPoint + 1]; ++ku) {
         /*--- Get the column index (kPoint > jPoint). ---*/
 
-        const auto kPoint = ilu.col_ind_u[ku];
+        const auto kPoint = ilu.colIndU[ku];
         if (kPoint >= end) break;
 
-        /*--- If Aik exists, update it: Aik -= Lij * Ujk ---*/
+        /*--- If Aik exists, update it: Aik -= Lij * ujk ---*/
 
-        auto* Block_ik = GetBlock_ILUMatrix(iPoint, kPoint);
-        if (Block_ik == nullptr) continue;
+        auto* blockIk = GetBlockILUMatrix(iPoint, kPoint);
+        if (blockIk == nullptr) continue;
 
-        const auto* Ujk = &ilu.u[ku * blockSize];
-        MatrixMatrixProduct(Lij, Ujk, Lij_Ujk);
-        MatrixSubtraction(Block_ik, Lij_Ujk, Block_ik);
+        const auto* ujk = &ilu.u[ku * blockSize];
+        MatrixMatrixProduct(Lij, ujk, lijUjk);
+        MatrixSubtraction(blockIk, lijUjk, blockIk);
       }
 
       /*--- Store Lij in the lower triangular part. ---*/
-      MatrixCopy(Lij, Block_ij);
+      MatrixCopy(Lij, blockIj);
     }
 
     /*--- Invert the diagonal entry, Uii, for the next rows. ---*/
     InvertDiagonalBlockILUMatrix(iPoint);
   };
 
-  if (levels_ilu.empty()) {
+  if (levelsIlu.empty()) {
     /*--- Each OMP thread will work on the submatrix defined from
      * row/col "begin" to row/col "end-1" (i.e. the range [begin,end[).
      * Which is exactly what the MPI-only implementation does. ---*/
     SU2_OMP_FOR_STAT(1)
-    for (unsigned long thread = 0; thread < omp_num_parts; ++thread) {
-      const auto begin = omp_partitions[thread];
-      const auto end = omp_partitions[thread + 1];
+    for (unsigned long thread = 0; thread < ompNumParts; ++thread) {
+      const auto begin = ompPartitions[thread];
+      const auto end = ompPartitions[thread + 1];
       if (begin == end) continue;
 
-      InitIluRow(begin);
+      initIluRow(begin);
       InvertDiagonalBlockILUMatrix(begin);
 
       for (auto iPoint = begin + 1; iPoint < end; iPoint++) {
-        InitIluRow(iPoint);
-        BuildIluRow(iPoint, begin, end);
+        initIluRow(iPoint);
+        buildIluRow(iPoint, begin, end);
       }
     }
     END_SU2_OMP_FOR
@@ -1184,19 +1184,19 @@ void CSysMatrix<ScalarType>::BuildILUPreconditioner() {
      * from previous levels. ---*/
 
     SU2_OMP_FOR_(schedule(static))
-    for (auto k = 0ul; k < levels_ilu.getNumNonZeros(0); ++k) {
-      const auto iPoint = levels_ilu.getInnerIdx(0, k);
-      InitIluRow(iPoint);
+    for (auto k = 0ul; k < levelsIlu.GetNumNonZeros(0); ++k) {
+      const auto iPoint = levelsIlu.GetInnerIdx(0, k);
+      initIluRow(iPoint);
       InvertDiagonalBlockILUMatrix(iPoint);
     }
     END_SU2_OMP_FOR
 
-    for (auto level = 1ul; level < levels_ilu.getOuterSize(); ++level) {
+    for (auto level = 1ul; level < levelsIlu.GetOuterSize(); ++level) {
       SU2_OMP_FOR_(schedule(static))
-      for (auto k = 0ul; k < levels_ilu.getNumNonZeros(level); ++k) {
-        const auto iPoint = levels_ilu.getInnerIdx(level, k);
-        InitIluRow(iPoint);
-        BuildIluRow(iPoint, 0ul, nPointDomain);
+      for (auto k = 0ul; k < levelsIlu.GetNumNonZeros(level); ++k) {
+        const auto iPoint = levelsIlu.GetInnerIdx(level, k);
+        initIluRow(iPoint);
+        buildIluRow(iPoint, 0ul, nPointDomain);
       }
       END_SU2_OMP_FOR
     }
@@ -1230,63 +1230,63 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditioner(const CSysVector<ScalarTyp
    * that were computed and stored during the ILU preprocessing.
    * Note that we are overwriting the prod vector as we go. ---*/
 
-  auto ForwardSolve = [&](const auto iPoint, const auto begin) {
+  auto forwardSolve = [&](const auto iPoint, const auto begin) {
     for (auto iVar = 0ul; iVar < nVar; ++iVar) prod(iPoint, iVar) = vec(iPoint, iVar);
 
-    for (auto kl = ilu.row_ptr_l[iPoint]; kl < ilu.row_ptr_l[iPoint + 1]; ++kl) {
-      const auto jPoint = ilu.col_ind_l[kl];
+    for (auto kl = ilu.rowPtrL[iPoint]; kl < ilu.rowPtrL[iPoint + 1]; ++kl) {
+      const auto jPoint = ilu.colIndL[kl];
       if (jPoint < begin) continue;
       MatrixVectorProductSub(&ilu.l[kl * blockSize], &prod[jPoint * nVar], &prod[iPoint * nVar]);
     }
   };
 
-  auto BackwardSolve = [&](const auto iPoint, const auto end) {
-    ScalarType aux_vec[MAXNVAR];
-    for (auto iVar = 0ul; iVar < nVar; ++iVar) aux_vec[iVar] = prod(iPoint, iVar);
+  auto backwardSolve = [&](const auto iPoint, const auto end) {
+    ScalarType auxVec[MAXNVAR];
+    for (auto iVar = 0ul; iVar < nVar; ++iVar) auxVec[iVar] = prod(iPoint, iVar);
 
     const auto* invUii = &ilu.d[iPoint * blockSize];
 
-    for (auto ku = ilu.row_ptr_u[iPoint]; ku < ilu.row_ptr_u[iPoint + 1]; ++ku) {
-      const auto jPoint = ilu.col_ind_u[ku];
+    for (auto ku = ilu.rowPtrU[iPoint]; ku < ilu.rowPtrU[iPoint + 1]; ++ku) {
+      const auto jPoint = ilu.colIndU[ku];
       if (jPoint >= end) break;
-      const auto* Block_ij = &ilu.u[ku * blockSize];
-      MatrixVectorProductSub(Block_ij, &prod[jPoint * nVar], aux_vec);
+      const auto* blockIj = &ilu.u[ku * blockSize];
+      MatrixVectorProductSub(blockIj, &prod[jPoint * nVar], auxVec);
     }
 
-    MatrixVectorProduct(invUii, aux_vec, &prod[iPoint * nVar]);
+    MatrixVectorProduct(invUii, auxVec, &prod[iPoint * nVar]);
   };
 
-  if (levels_ilu.empty()) {
+  if (levelsIlu.empty()) {
     SU2_OMP_FOR_STAT(1)
-    for (unsigned long thread = 0; thread < omp_num_parts; ++thread) {
-      const auto begin = omp_partitions[thread];
-      const auto end = omp_partitions[thread + 1];
+    for (unsigned long thread = 0; thread < ompNumParts; ++thread) {
+      const auto begin = ompPartitions[thread];
+      const auto end = ompPartitions[thread + 1];
       if (begin == end) continue;
 
       for (auto iPoint = begin; iPoint < end; ++iPoint) {
-        ForwardSolve(iPoint, begin);
+        forwardSolve(iPoint, begin);
       }
       for (auto iPoint = end; iPoint > begin;) {
         --iPoint;  // unsigned type
-        BackwardSolve(iPoint, end);
+        backwardSolve(iPoint, end);
       }
     }
     END_SU2_OMP_FOR
   } else {
-    for (auto level = 0ul; level < levels_ilu.getOuterSize(); ++level) {
+    for (auto level = 0ul; level < levelsIlu.GetOuterSize(); ++level) {
       SU2_OMP_FOR_(schedule(static))
-      for (auto k = 0ul; k < levels_ilu.getNumNonZeros(level); ++k) {
-        const auto iPoint = levels_ilu.getInnerIdx(level, k);
-        ForwardSolve(iPoint, 0ul);
+      for (auto k = 0ul; k < levelsIlu.GetNumNonZeros(level); ++k) {
+        const auto iPoint = levelsIlu.GetInnerIdx(level, k);
+        forwardSolve(iPoint, 0ul);
       }
       END_SU2_OMP_FOR
     }
-    for (auto level = levels_ilu.getOuterSize(); level > 0;) {
+    for (auto level = levelsIlu.GetOuterSize(); level > 0;) {
       --level;  // unsigned type
       SU2_OMP_FOR_(schedule(static))
-      for (auto k = 0ul; k < levels_ilu.getNumNonZeros(level); ++k) {
-        const auto iPoint = levels_ilu.getInnerIdx(level, k);
-        BackwardSolve(iPoint, nPointDomain);
+      for (auto k = 0ul; k < levelsIlu.GetNumNonZeros(level); ++k) {
+        const auto iPoint = levelsIlu.GetInnerIdx(level, k);
+        backwardSolve(iPoint, nPointDomain);
       }
       END_SU2_OMP_FOR
     }
@@ -1299,7 +1299,7 @@ void CSysMatrix<ScalarType>::ComputeILUPreconditioner(const CSysVector<ScalarTyp
 }
 
 template <class ScalarType>
-void CSysMatrix<ScalarType>::BuildLU_SGSPreconditioner() {
+void CSysMatrix<ScalarType>::BuildLUSGSPreconditioner() {
   SU2_ZONE_SCOPED
 
   /*--- Quantize diagonal blocks if mode is active ---*/
@@ -1321,13 +1321,12 @@ void CSysMatrix<ScalarType>::BuildLU_SGSPreconditioner() {
 }
 
 template <class ScalarType>
-void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditioner(const CSysVector<ScalarType>& vec,
-                                                         CSysVector<ScalarType>& prod, CGeometry* geometry,
-                                                         const CConfig* config) const {
+void CSysMatrix<ScalarType>::ComputeLUSGSPreconditioner(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod,
+                                                        CGeometry* geometry, const CConfig* config) const {
   SU2_ZONE_SCOPED
 
   /*--- First part of the symmetric iteration: (D+L).x* = b ---*/
-  ComputeLU_SGSPreconditionerForward(vec, prod);
+  ComputeLUSGSPreconditionerForward(vec, prod);
 
   /*--- MPI Parallelization ---*/
 
@@ -1335,7 +1334,7 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditioner(const CSysVector<Scalar
   CSysMatrixComms::Complete(prod, geometry, config);
 
   /*--- Second part of the symmetric iteration: (D+U).x_(1) = D.x* ---*/
-  ComputeLU_SGSPreconditionerBackward(prod);
+  ComputeLUSGSPreconditionerBackward(prod);
 
   /*--- MPI Parallelization ---*/
 
@@ -1344,8 +1343,8 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditioner(const CSysVector<Scalar
 }
 
 template <class ScalarType>
-void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditionerForward(const CSysVector<ScalarType>& vec,
-                                                                CSysVector<ScalarType>& prod) const {
+void CSysMatrix<ScalarType>::ComputeLUSGSPreconditionerForward(const CSysVector<ScalarType>& vec,
+                                                               CSysVector<ScalarType>& prod) const {
   SU2_ZONE_SCOPED
 
   if (useCuda) {
@@ -1368,9 +1367,9 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditionerForward(const CSysVector
 
   /*--- OpenMP Parallelization ---*/
   SU2_OMP_FOR_STAT(1)
-  for (unsigned long thread = 0; thread < omp_num_parts; ++thread) {
-    const auto begin = omp_partitions[thread];
-    const auto end = omp_partitions[thread + 1];
+  for (unsigned long thread = 0; thread < ompNumParts; ++thread) {
+    const auto begin = ompPartitions[thread];
+    const auto end = ompPartitions[thread + 1];
     if (begin == end) continue;
 
     /*--- Each thread will work on the submatrix defined from row/col "begin"
@@ -1378,21 +1377,21 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditionerForward(const CSysVector
      *    This is NOT exactly equivalent to the MPI implementation on the same
      *    number of domains, for that we would need to define "thread-halos". ---*/
 
-    ScalarType low_prod[MAXNVAR];
+    ScalarType lowProd[MAXNVAR];
 
     if (quantized_mode) {
       for (auto iPoint = begin; iPoint < end; ++iPoint) {
         auto idx = iPoint * nVar;
-        QuantizedLowerProduct(prod, iPoint, begin, low_prod);
-        VectorSubtraction(&vec[idx], low_prod, &prod[idx]);
+        QuantizedLowerProduct(prod, iPoint, begin, lowProd);
+        VectorSubtraction(&vec[idx], lowProd, &prod[idx]);
         QuantizedGaussElimination(iPoint, &prod[idx]);
       }
     } else {
       for (auto iPoint = begin; iPoint < end; ++iPoint) {
         auto idx = iPoint * nVar;
-        LowerProduct(prod, iPoint, begin, low_prod);         // Compute L.x*
-        VectorSubtraction(&vec[idx], low_prod, &prod[idx]);  // Compute y = b - L.x*
-        GaussElimination(iPoint, &prod[idx]);                // Solve D.x* = y
+        LowerProduct(prod, iPoint, begin, lowProd);         // Compute L.x*
+        VectorSubtraction(&vec[idx], lowProd, &prod[idx]);  // Compute y = b - L.x*
+        GaussElimination(iPoint, &prod[idx]);               // Solve D.x* = y
       }
     }
   }
@@ -1400,7 +1399,7 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditionerForward(const CSysVector
 }
 
 template <class ScalarType>
-void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditionerBackward(CSysVector<ScalarType>& prod) const {
+void CSysMatrix<ScalarType>::ComputeLUSGSPreconditionerBackward(CSysVector<ScalarType>& prod) const {
   SU2_ZONE_SCOPED
 
   /*--- Second part of the symmetric iteration: (D+U).x_(1) = D.x* ---*/
@@ -1420,30 +1419,30 @@ void CSysMatrix<ScalarType>::ComputeLU_SGSPreconditionerBackward(CSysVector<Scal
 
   /*--- OpenMP Parallelization ---*/
   SU2_OMP_FOR_STAT(1)
-  for (unsigned long thread = 0; thread < omp_num_parts; ++thread) {
-    const auto begin = omp_partitions[thread];
-    const auto row_end = omp_partitions[thread + 1];
-    if (begin == row_end) continue;
+  for (unsigned long thread = 0; thread < ompNumParts; ++thread) {
+    const auto begin = ompPartitions[thread];
+    const auto rowEnd = ompPartitions[thread + 1];
+    if (begin == rowEnd) continue;
 
-    ScalarType up_prod[MAXNVAR], dia_prod[MAXNVAR];
+    ScalarType upProd[MAXNVAR], diaProd[MAXNVAR];
 
     if (quantized_mode) {
-      for (auto iPoint = row_end; iPoint > begin;) {
+      for (auto iPoint = rowEnd; iPoint > begin;) {
         iPoint--;
         auto idx = iPoint * nVar;
-        QuantizedDiagonalProduct(prod, iPoint, dia_prod);
-        QuantizedUpperProduct(prod, iPoint, row_end, up_prod);
-        VectorSubtraction(dia_prod, up_prod, &prod[idx]);
+        QuantizedDiagonalProduct(prod, iPoint, diaProd);
+        QuantizedUpperProduct(prod, iPoint, rowEnd, upProd);
+        VectorSubtraction(diaProd, upProd, &prod[idx]);
         QuantizedGaussElimination(iPoint, &prod[idx]);
       }
     } else {
-      for (auto iPoint = row_end; iPoint > begin;) {
+      for (auto iPoint = rowEnd; iPoint > begin;) {
         iPoint--;  // because of unsigned type
         auto idx = iPoint * nVar;
-        DiagonalProduct(prod, iPoint, dia_prod);           // Compute D.x*
-        UpperProduct(prod, iPoint, row_end, up_prod);      // Compute U.x_(n+1)
-        VectorSubtraction(dia_prod, up_prod, &prod[idx]);  // Compute y = D.x*-U.x_(n+1)
-        GaussElimination(iPoint, &prod[idx]);              // Solve D.x* = y
+        DiagonalProduct(prod, iPoint, diaProd);          // Compute D.x*
+        UpperProduct(prod, iPoint, rowEnd, upProd);      // Compute U.x_(n+1)
+        VectorSubtraction(diaProd, upProd, &prod[idx]);  // Compute y = D.x*-U.x_(n+1)
+        GaussElimination(iPoint, &prod[idx]);            // Solve D.x* = y
       }
     }
   }
@@ -1456,7 +1455,7 @@ void CSysMatrix<ScalarType>::BuildLineletPreconditioner(const CGeometry* geometr
   BuildJacobiPreconditioner();
 
   /*--- Allocate working vectors if not done yet. ---*/
-  if (!LineletUpper.empty()) return;
+  if (!lineletUpper.empty()) return;
 
   const auto nThreads = omp_get_max_threads();
 
@@ -1464,18 +1463,18 @@ void CSysMatrix<ScalarType>::BuildLineletPreconditioner(const CGeometry* geometr
    * must be allocated even if this rank has no linelets (e.g. partitions away from walls). ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     geometry->GetLineletInfo(config);
-    LineletUpper.resize(nThreads);
-    LineletVector.resize(nThreads);
-    LineletInvDiag.resize(nThreads);
+    lineletUpper.resize(nThreads);
+    lineletVector.resize(nThreads);
+    lineletInvDiag.resize(nThreads);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
   SU2_OMP_FOR_STAT(1)
   for (int iThread = 0; iThread < nThreads; ++iThread) {
     const auto size = CGeometry::CLineletInfo::MAX_LINELET_POINTS;
-    LineletUpper[iThread].resize(size, nullptr);
-    LineletVector[iThread].resize(size * nVar, 0.0);
-    LineletInvDiag[iThread].resize(size * nVar * nVar, 0.0);
+    lineletUpper[iThread].resize(size, nullptr);
+    lineletVector[iThread].resize(size * nVar, 0.0);
+    lineletInvDiag[iThread].resize(size * nVar * nVar, 0.0);
   }
   END_SU2_OMP_FOR
 }
@@ -1492,7 +1491,7 @@ void CSysMatrix<ScalarType>::ComputeLineletPreconditioner(const CSysVector<Scala
 
   /*--- Jacobi preconditioning where there are no linelets. ---*/
 
-  SU2_OMP_FOR_(schedule(dynamic, omp_heavy_size) SU2_NOWAIT)
+  SU2_OMP_FOR_(schedule(dynamic, ompHeavySize) SU2_NOWAIT)
   for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++)
     if (li.lineletIdx[iPoint] == CGeometry::CLineletInfo::NO_LINELET)
       MatrixVectorProduct(&(invM[iPoint * nVar * nVar]), &vec[iPoint * nVar], &prod[iPoint * nVar]);
@@ -1505,9 +1504,9 @@ void CSysMatrix<ScalarType>::ComputeLineletPreconditioner(const CSysVector<Scala
     /*--- Get references to the working vectors allocated for this thread. ---*/
 
     const int thread = omp_get_thread_num();
-    auto& lineletUpper = LineletUpper[thread];
-    auto& lineletInvDiag = LineletInvDiag[thread];
-    auto& lineletVector = LineletVector[thread];
+    auto& valLineletUpper = lineletUpper[thread];
+    auto& valLineletInvDiag = lineletInvDiag[thread];
+    auto& valLineletVector = lineletVector[thread];
 
     /*--- Initialize the solution vector with the rhs ---*/
 
@@ -1515,16 +1514,16 @@ void CSysMatrix<ScalarType>::ComputeLineletPreconditioner(const CSysVector<Scala
 
     for (auto iElem = 0ul; iElem < nElem; iElem++) {
       const auto iPoint = li.linelets[iLinelet][iElem];
-      for (auto iVar = 0ul; iVar < nVar; iVar++) lineletVector[iElem * nVar + iVar] = vec[iPoint * nVar + iVar];
+      for (auto iVar = 0ul; iVar < nVar; iVar++) valLineletVector[iElem * nVar + iVar] = vec[iPoint * nVar + iVar];
     }
 
     /*--- Forward pass, eliminate lower entries, modify diagonal and rhs. ---*/
 
     /*--- Small temporaries. ---*/
-    ScalarType aux_block[MAXNVAR * MAXNVAR], aux_vector[MAXNVAR];
+    ScalarType auxBlock[MAXNVAR * MAXNVAR], auxVector[MAXNVAR];
 
     /*--- Copy diagonal block for first point in this linelet. ---*/
-    MatrixCopy(&mat.d[li.linelets[iLinelet][0] * nVar * nEqn], lineletInvDiag.data());
+    MatrixCopy(&mat.d[li.linelets[iLinelet][0] * nVar * nEqn], valLineletInvDiag.data());
 
     for (auto iElem = 1ul; iElem < nElem; iElem++) {
       /*--- Setup pointers to required matrices and vectors ---*/
@@ -1535,47 +1534,47 @@ void CSysMatrix<ScalarType>::ComputeLineletPreconditioner(const CSysVector<Scala
       const auto* l = GetBlock(iPoint, im1Point);
       const auto* u = GetBlock(im1Point, iPoint);
 
-      auto* inv_dm1 = &lineletInvDiag[(iElem - 1) * nVar * nVar];
-      auto* d_prime = &lineletInvDiag[iElem * nVar * nVar];
-      auto* b_prime = &lineletVector[iElem * nVar];
+      auto* invDm1 = &valLineletInvDiag[(iElem - 1) * nVar * nVar];
+      auto* dPrime = &valLineletInvDiag[iElem * nVar * nVar];
+      auto* bPrime = &valLineletVector[iElem * nVar];
 
       /*--- Invert previous modified diagonal ---*/
-      MatrixCopy(inv_dm1, aux_block);
-      MatrixInverse(aux_block, inv_dm1);
+      MatrixCopy(invDm1, auxBlock);
+      MatrixInverse(auxBlock, invDm1);
 
       /*--- Left-multiply by lower block to obtain the weight ---*/
-      MatrixMatrixProduct(l, inv_dm1, aux_block);
+      MatrixMatrixProduct(l, invDm1, auxBlock);
 
       /*--- Multiply weight by upper block to modify current diagonal ---*/
-      MatrixMatrixProduct(aux_block, u, d_prime);
-      MatrixSubtraction(d, d_prime, d_prime);
+      MatrixMatrixProduct(auxBlock, u, dPrime);
+      MatrixSubtraction(d, dPrime, dPrime);
 
       /*--- Update the rhs ---*/
-      MatrixVectorProduct(aux_block, &lineletVector[(iElem - 1) * nVar], aux_vector);
-      VectorSubtraction(b_prime, aux_vector, b_prime);
+      MatrixVectorProduct(auxBlock, &valLineletVector[(iElem - 1) * nVar], auxVector);
+      VectorSubtraction(bPrime, auxVector, bPrime);
 
       /*--- Cache upper block pointer for the backward substitution phase ---*/
-      lineletUpper[iElem - 1] = u;
+      valLineletUpper[iElem - 1] = u;
     }
 
     /*--- Backwards substitution, LineletVector becomes the solution ---*/
 
     /*--- x_n = d_n^{-1} * b_n ---*/
-    GaussElimination(&lineletInvDiag[(nElem - 1) * nVar * nVar], &lineletVector[(nElem - 1) * nVar]);
+    GaussElimination(&valLineletInvDiag[(nElem - 1) * nVar * nVar], &valLineletVector[(nElem - 1) * nVar]);
 
     /*--- x_i = d_i^{-1}*(b_i - u_i*x_{i+1}) ---*/
     for (auto iElem = nElem - 1; iElem > 0; --iElem) {
-      const auto* inv_dm1 = &lineletInvDiag[(iElem - 1) * nVar * nVar];
-      MatrixVectorProduct(lineletUpper[iElem - 1], &lineletVector[iElem * nVar], aux_vector);
-      VectorSubtraction(&lineletVector[(iElem - 1) * nVar], aux_vector, aux_vector);
-      MatrixVectorProduct(inv_dm1, aux_vector, &lineletVector[(iElem - 1) * nVar]);
+      const auto* invDm1 = &valLineletInvDiag[(iElem - 1) * nVar * nVar];
+      MatrixVectorProduct(valLineletUpper[iElem - 1], &valLineletVector[iElem * nVar], auxVector);
+      VectorSubtraction(&valLineletVector[(iElem - 1) * nVar], auxVector, auxVector);
+      MatrixVectorProduct(invDm1, auxVector, &valLineletVector[(iElem - 1) * nVar]);
     }
 
     /*--- Copy results to product vector ---*/
 
     for (auto iElem = 0ul; iElem < nElem; iElem++) {
       const auto iPoint = li.linelets[iLinelet][iElem];
-      for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iPoint * nVar + iVar] = lineletVector[iElem * nVar + iVar];
+      for (auto iVar = 0ul; iVar < nVar; iVar++) prod[iPoint * nVar + iVar] = valLineletVector[iElem * nVar + iVar];
     }
   }
   END_SU2_OMP_FOR
@@ -1591,11 +1590,11 @@ void CSysMatrix<ScalarType>::ComputeResidual(const CSysVector<ScalarType>& sol, 
                                              CSysVector<ScalarType>& res) const {
   SU2_ZONE_SCOPED
   SU2_OMP_BARRIER
-  SU2_OMP_FOR_DYN(omp_heavy_size)
+  SU2_OMP_FOR_DYN(ompHeavySize)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    ScalarType aux_vec[MAXNVAR];
-    RowProduct(sol, iPoint, aux_vec);
-    VectorSubtraction(aux_vec, &f[iPoint * nVar], &res[iPoint * nVar]);
+    ScalarType auxVec[MAXNVAR];
+    RowProduct(sol, iPoint, auxVec);
+    VectorSubtraction(auxVec, &f[iPoint * nVar], &res[iPoint * nVar]);
   }
   END_SU2_OMP_FOR
 }
@@ -1611,22 +1610,22 @@ void CSysMatrix<ScalarType>::EnforceSolutionAtNode(const unsigned long node_i, c
    *    The vector is updated with the product of column i by the known (enforced) solution at node i. ---*/
 
   /*--- Visit off-diagonal columns (L then U; diagonal is handled by SetVal2Diag outside). ---*/
-  auto processOffDiag = [&](unsigned long node_j) {
-    auto bij = GetBlock(node_i, node_j);
-    auto bji = GetBlock(node_j, node_i);
+  auto processOffDiag = [&](unsigned long nodeJ) {
+    auto bij = GetBlock(node_i, nodeJ);
+    auto bji = GetBlock(nodeJ, node_i);
     if (bji == nullptr) {
-      node_j = node_i;
+      nodeJ = node_i;
       bji = bij;
     }
     for (auto iVar = 0ul; iVar < nVar; ++iVar) {
       for (auto jVar = 0ul; jVar < nVar; ++jVar) {
-        b[node_j * nVar + iVar] -= bji[iVar * nVar + jVar] * x_i[jVar];
+        b[nodeJ * nVar + iVar] -= bji[iVar * nVar + jVar] * x_i[jVar];
         bij[iVar * nVar + jVar] = bji[iVar * nVar + jVar] = 0.0;
       }
     }
   };
-  for (auto k = mat.row_ptr_l[node_i]; k < mat.row_ptr_l[node_i + 1]; ++k) processOffDiag(mat.col_ind_l[k]);
-  for (auto k = mat.row_ptr_u[node_i]; k < mat.row_ptr_u[node_i + 1]; ++k) processOffDiag(mat.col_ind_u[k]);
+  for (auto k = mat.rowPtrL[node_i]; k < mat.rowPtrL[node_i + 1]; ++k) processOffDiag(mat.colIndL[k]);
+  for (auto k = mat.rowPtrU[node_i]; k < mat.rowPtrU[node_i + 1]; ++k) processOffDiag(mat.colIndU[k]);
 
   /*--- Set the diagonal block to the identity. ---*/
   SetVal2Diag(node_i, 1.0);
@@ -1641,9 +1640,9 @@ void CSysMatrix<ScalarType>::EnforceZeroProjection(unsigned long node_i, const O
   SU2_ZONE_SCOPED
 
   /*--- Visit all columns (L, diagonal, U) of row node_i. ---*/
-  auto processCol = [&](unsigned long node_j, bool isDiag) {
-    auto bij = GetBlock(node_i, node_j);
-    auto bji = GetBlock(node_j, node_i);
+  auto processCol = [&](unsigned long nodeJ, bool isDiag) {
+    auto bij = GetBlock(node_i, nodeJ);
+    auto bji = GetBlock(nodeJ, node_i);
     ScalarType nbn{};
     if (bji != nullptr) {
       for (auto iVar = 0ul; iVar < nVar; ++iVar) {
@@ -1664,9 +1663,9 @@ void CSysMatrix<ScalarType>::EnforceZeroProjection(unsigned long node_i, const O
           bij[iVar * nVar + jVar] += PassiveAssign(n[iVar]) * nbn * PassiveAssign(n[jVar]);
     }
   };
-  for (auto k = mat.row_ptr_l[node_i]; k < mat.row_ptr_l[node_i + 1]; ++k) processCol(mat.col_ind_l[k], false);
+  for (auto k = mat.rowPtrL[node_i]; k < mat.rowPtrL[node_i + 1]; ++k) processCol(mat.colIndL[k], false);
   processCol(node_i, true);
-  for (auto k = mat.row_ptr_u[node_i]; k < mat.row_ptr_u[node_i + 1]; ++k) processCol(mat.col_ind_u[k], false);
+  for (auto k = mat.rowPtrU[node_i]; k < mat.rowPtrU[node_i + 1]; ++k) processCol(mat.colIndU[k], false);
 
   OtherType proj{};
   for (auto iVar = 0ul; iVar < nVar; ++iVar) proj += b(node_i, iVar) * n[iVar];
@@ -1678,29 +1677,29 @@ void CSysMatrix<ScalarType>::SetDiagonalAsColumnSum() {
   SU2_ZONE_SCOPED
   const auto blkSz = nVar * nEqn;
 
-  SU2_OMP_FOR_DYN(omp_heavy_size)
+  SU2_OMP_FOR_DYN(ompHeavySize)
   for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-    auto* d_i = &mat.d[iPoint * blkSz];
-    for (auto k = 0ul; k < blkSz; ++k) d_i[k] = 0.0;
+    auto* dI = &mat.d[iPoint * blkSz];
+    for (auto k = 0ul; k < blkSz; ++k) dI[k] = 0.0;
 
     if (!quantized_mode) {
       /*--- For each L entry (iPoint, j): subtract its U-transpose (j, iPoint). ---*/
-      for (auto k_l = mat.row_ptr_l[iPoint]; k_l < mat.row_ptr_l[iPoint + 1]; ++k_l)
-        MatrixSubtraction(d_i, &mat.u[l_to_u_transp[k_l] * blkSz], d_i);
+      for (auto kL = mat.rowPtrL[iPoint]; kL < mat.rowPtrL[iPoint + 1]; ++kL)
+        MatrixSubtraction(dI, &mat.u[lToUTransp[kL] * blkSz], dI);
 
       /*--- For each U entry (iPoint, j): subtract its L-transpose (j, iPoint). ---*/
-      for (auto k_u = mat.row_ptr_u[iPoint]; k_u < mat.row_ptr_u[iPoint + 1]; ++k_u)
-        MatrixSubtraction(d_i, &mat.l[u_to_l_transp[k_u] * blkSz], d_i);
+      for (auto kU = mat.rowPtrU[iPoint]; kU < mat.rowPtrU[iPoint + 1]; ++kU)
+        MatrixSubtraction(dI, &mat.l[uToLTransp[kU] * blkSz], dI);
     } else {
-      auto subtractTransp = [&](su2uint k_transp, const QuantScaleType* qs, const QuantType* qv) {
-        const CBlockView<const ScalarType> view{nullptr, &qs[k_transp * nVar], &qv[k_transp * blkSz], nVar};
+      auto subtractTransp = [&](su2uint kTransp, const QuantScaleType* qs, const QuantType* qv) {
+        const CBlockView<const ScalarType> view{nullptr, &qs[kTransp * nVar], &qv[kTransp * blkSz], nVar};
         for (auto i = 0ul; i < nVar; ++i)
-          for (auto j = 0ul; j < nEqn; ++j) d_i[i * nEqn + j] -= view(i, j);
+          for (auto j = 0ul; j < nEqn; ++j) dI[i * nEqn + j] -= view(i, j);
       };
-      for (auto k_l = mat.row_ptr_l[iPoint]; k_l < mat.row_ptr_l[iPoint + 1]; ++k_l)
-        subtractTransp(l_to_u_transp[k_l], q_scale.u, q_blocks.u);
-      for (auto k_u = mat.row_ptr_u[iPoint]; k_u < mat.row_ptr_u[iPoint + 1]; ++k_u)
-        subtractTransp(u_to_l_transp[k_u], q_scale.l, q_blocks.l);
+      for (auto kL = mat.rowPtrL[iPoint]; kL < mat.rowPtrL[iPoint + 1]; ++kL)
+        subtractTransp(lToUTransp[kL], q_scale.u, q_blocks.u);
+      for (auto kU = mat.rowPtrU[iPoint]; kU < mat.rowPtrU[iPoint + 1]; ++kU)
+        subtractTransp(uToLTransp[kU], q_scale.l, q_blocks.l);
     }
   }
   END_SU2_OMP_FOR
@@ -1727,32 +1726,32 @@ void CSysMatrix<ScalarType>::TransposeInPlace() {
 
   /*--- Swap ij with ji and transpose them. ---*/
 
-  if (edge_ptr_l) {
+  if (edgePtrL) {
     /*--- FV path: each edge maps to one U and one L block. ---*/
-    SU2_OMP_FOR_DYN(omp_heavy_size * 2)
-    for (auto iEdge = 0ul; iEdge < mat.nnz_l; ++iEdge) {
-      auto* bij_u = &mat.u[iEdge * nVar * nVar];
-      auto* bji_l = &mat.l[edge_ptr_l[iEdge] * nVar * nVar];
-      swapAndTransp(nVar, bij_u, bji_l);
+    SU2_OMP_FOR_DYN(ompHeavySize * 2)
+    for (auto iEdge = 0ul; iEdge < mat.nnzL; ++iEdge) {
+      auto* bijU = &mat.u[iEdge * nVar * nVar];
+      auto* bjiL = &mat.l[edgePtrL[iEdge] * nVar * nVar];
+      swapAndTransp(nVar, bijU, bjiL);
     }
     END_SU2_OMP_FOR
-  } else if (l_to_u_transp) {
+  } else if (lToUTransp) {
     /*--- FEM/general path: use the L→U transpose map (one L entry per pair). ---*/
-    SU2_OMP_FOR_DYN(omp_heavy_size)
+    SU2_OMP_FOR_DYN(ompHeavySize)
     for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-      for (auto k_l = mat.row_ptr_l[iPoint]; k_l < mat.row_ptr_l[iPoint + 1]; ++k_l) {
-        const auto k_u = l_to_u_transp[k_l];
-        swapAndTransp(nVar, &mat.u[k_u * nVar * nVar], &mat.l[k_l * nVar * nVar]);
+      for (auto kL = mat.rowPtrL[iPoint]; kL < mat.rowPtrL[iPoint + 1]; ++kL) {
+        const auto kU = lToUTransp[kL];
+        swapAndTransp(nVar, &mat.u[kU * nVar * nVar], &mat.l[kL * nVar * nVar]);
       }
     }
     END_SU2_OMP_FOR
   } else {
     /*--- Slow fallback: search for each U entry's L partner via GetBlock. ---*/
-    SU2_OMP_FOR_DYN(omp_heavy_size)
+    SU2_OMP_FOR_DYN(ompHeavySize)
     for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-      for (auto k_u = mat.row_ptr_u[iPoint]; k_u < mat.row_ptr_u[iPoint + 1]; ++k_u) {
-        const auto jPoint = mat.col_ind_u[k_u];
-        auto* bij = &mat.u[k_u * nVar * nVar];
+      for (auto kU = mat.rowPtrU[iPoint]; kU < mat.rowPtrU[iPoint + 1]; ++kU) {
+        const auto jPoint = mat.colIndU[kU];
+        auto* bij = &mat.u[kU * nVar * nVar];
         auto* bji = GetBlock(jPoint, iPoint);
         assert(bji && "Pattern is not symmetric.");
         swapAndTransp(nVar, bij, bji);
@@ -1763,7 +1762,7 @@ void CSysMatrix<ScalarType>::TransposeInPlace() {
 
   /*--- Transpose the diagonal blocks. ---*/
 
-  SU2_OMP_FOR_STAT(omp_heavy_size)
+  SU2_OMP_FOR_STAT(ompHeavySize)
   for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
     auto bii = &mat.d[iPoint * nVar * nVar];
     for (auto i = 0ul; i < nVar; ++i)
@@ -1795,31 +1794,31 @@ template <class ScalarType>
 void CSysMatrix<ScalarType>::MatrixMatrixAddition(ScalarType alpha, const CSysMatrix<ScalarType>& B) {
   SU2_ZONE_SCOPED
   /*--- Check that the LDU structure is shared (pointer equality since both come from CGeometry). ---*/
-  const bool ok = (mat.row_ptr_l == B.mat.row_ptr_l) && (mat.col_ind_l == B.mat.col_ind_l) &&
-                  (mat.row_ptr_u == B.mat.row_ptr_u) && (mat.col_ind_u == B.mat.col_ind_u) && (nVar == B.nVar) &&
-                  (nEqn == B.nEqn) && (nPoint == B.nPoint) && (mat.nnz_l == B.mat.nnz_l) && (mat.nnz_u == B.mat.nnz_u);
+  const bool ok = (mat.rowPtrL == B.mat.rowPtrL) && (mat.colIndL == B.mat.colIndL) && (mat.rowPtrU == B.mat.rowPtrU) &&
+                  (mat.colIndU == B.mat.colIndU) && (nVar == B.nVar) && (nEqn == B.nEqn) && (nPoint == B.nPoint) &&
+                  (mat.nnzL == B.mat.nnzL) && (mat.nnzU == B.mat.nnzU);
   if (!ok) SU2_MPI::Error("Matrices do not have compatible sparsity.", CURRENT_FUNCTION);
 
-  SU2_OMP_FOR_STAT(omp_light_size)
+  SU2_OMP_FOR_STAT(ompLightSize)
   for (auto i = 0ul; i < nPoint * nVar * nEqn; ++i) mat.d[i] += alpha * B.mat.d[i];
   END_SU2_OMP_FOR
-  SU2_OMP_FOR_STAT(omp_light_size)
-  for (auto i = 0ul; i < mat.nnz_l * nVar * nEqn; ++i) mat.l[i] += alpha * B.mat.l[i];
+  SU2_OMP_FOR_STAT(ompLightSize)
+  for (auto i = 0ul; i < mat.nnzL * nVar * nEqn; ++i) mat.l[i] += alpha * B.mat.l[i];
   END_SU2_OMP_FOR
-  SU2_OMP_FOR_STAT(omp_light_size)
-  for (auto i = 0ul; i < mat.nnz_u * nVar * nEqn; ++i) mat.u[i] += alpha * B.mat.u[i];
+  SU2_OMP_FOR_STAT(ompLightSize)
+  for (auto i = 0ul; i < mat.nnzU * nVar * nEqn; ++i) mat.u[i] += alpha * B.mat.u[i];
   END_SU2_OMP_FOR
 }
 
 template <class ScalarType>
 void CSysMatrix<ScalarType>::BuildPastixPreconditioner(CGeometry* geometry, const CConfig* config,
-                                                       unsigned short kind_fact) {
+                                                       unsigned short kindFact) {
   SU2_ZONE_SCOPED
 #ifdef HAVE_PASTIX
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     pastix_wrapper.SetLDU(nVar, nPoint, nPointDomain, mat.row_ptr_l, mat.col_ind_l, mat.row_ptr_u, mat.col_ind_u, mat.d,
                           mat.l, mat.u);
-    pastix_wrapper.Factorize(geometry, config, kind_fact);
+    pastix_wrapper.Factorize(geometry, config, kindFact);
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 #else
@@ -1844,9 +1843,9 @@ void CSysMatrix<ScalarType>::ComputePastixPreconditioner(const CSysVector<Scalar
 
 /*--- Explicit instantiations ---*/
 
-#define INSTANTIATE_COMMS(TYPE)                                                                                       \
-  template void CSysMatrixComms::Initiate<TYPE>(const CSysVector<TYPE>&, CGeometry*, const CConfig*, MPI_QUANTITIES); \
-  template void CSysMatrixComms::Complete<TYPE>(CSysVector<TYPE>&, CGeometry*, const CConfig*, MPI_QUANTITIES);
+#define INSTANTIATE_COMMS(TYPE)                                                                                      \
+  template void CSysMatrixComms::Initiate<TYPE>(const CSysVector<TYPE>&, CGeometry*, const CConfig*, MpiQuantities); \
+  template void CSysMatrixComms::Complete<TYPE>(CSysVector<TYPE>&, CGeometry*, const CConfig*, MpiQuantities);
 
 #define INSTANTIATE_MATRIX(TYPE)                                                                                  \
   template class CSysMatrix<TYPE>;                                                                                \

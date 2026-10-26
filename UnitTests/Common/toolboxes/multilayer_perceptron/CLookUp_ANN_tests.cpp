@@ -36,59 +36,59 @@
 
 #ifdef USE_MLPCPP
 TEST_CASE("LookUp ANN test", "[LookUpANN]") {
-  MLPToolbox::CLookUp_ANN ANN;
+  MLPToolbox::CLookUp_ANN ann;
   MLPToolbox::CNeuralNetwork mlp =
       MLPToolbox::CNeuralNetwork("src/SU2/UnitTests/Common/toolboxes/multilayer_perceptron/simple_mlp.mlp");
 
-  ANN.AddNetwork(&mlp);
-  su2double x, y, z, z_alt;
+  ann.AddNetwork(&mlp);
+  su2double x, y, z, zAlt;
 
   /*--- Create a query where the value of z is calculated from x and y ---*/
-  MLPToolbox::CIOMap iomap_ref;
-  iomap_ref.AddQueryInput("x", &x);
-  iomap_ref.AddQueryInput("y", &y);
-  iomap_ref.AddQueryOutput("z", &z);
+  MLPToolbox::CIOMap iomapRef;
+  iomapRef.AddQueryInput("x", &x);
+  iomapRef.AddQueryInput("y", &y);
+  iomapRef.AddQueryOutput("z", &z);
 
-  ANN.PairVariableswithMLPs(iomap_ref);
+  ann.PairVariableswithMLPs(iomapRef);
 
-  MLPToolbox::CIOMap iomap_vec;
-  std::vector<std::string> input_names = {"x", "y"}, output_names = {"z"};
-  std::vector<su2double*> output_refs = {&z_alt};
-  std::vector<su2double> mlp_inputs;
+  MLPToolbox::CIOMap iomapVec;
+  std::vector<std::string> inputNames = {"x", "y"}, outputNames = {"z"};
+  std::vector<su2double*> outputRefs = {&zAlt};
+  std::vector<su2double> mlpInputs;
 
-  iomap_vec.SetQueryInput(input_names);
-  iomap_vec.SetQueryOutput(output_names);
-  ANN.PairVariableswithMLPs(iomap_vec);
+  iomapVec.SetQueryInput(inputNames);
+  iomapVec.SetQueryOutput(outputNames);
+  ann.PairVariableswithMLPs(iomapVec);
 
   /*--- MLP evaluation on two points in the middle of the training data range ---*/
   x = 1.0;
   y = -0.5;
 
-  bool inside = ANN.Predict(iomap_ref);
+  bool inside = ann.Predict(iomapRef);
   CHECK(z == Approx(0.344829));
   CHECK(inside);
 
-  mlp_inputs.resize(2);
-  mlp_inputs[0] = x;
-  mlp_inputs[1] = y;
-  ANN.Predict(iomap_vec, mlp_inputs, output_refs);
-  CHECK(z == z_alt);
+  mlpInputs.resize(2);
+  mlpInputs[0] = x;
+  mlpInputs[1] = y;
+  ann.Predict(iomapVec, mlpInputs, outputRefs);
+  CHECK(z == zAlt);
 
   x = 0.5;
   y = -0.23;
-  inside = ANN.Predict(iomap_ref);
+  inside = ann.Predict(iomapRef);
 
   CHECK(z == Approx(0.224986));
   CHECK(inside);
 
-  mlp_inputs[0] = x;
-  mlp_inputs[1] = y;
-  ANN.Predict(iomap_vec, mlp_inputs, output_refs);
+  mlpInputs[0] = x;
+  mlpInputs[1] = y;
+  ann.Predict(iomapVec, mlpInputs, outputRefs);
 
   /*--- */
   x = 10.0;
   y = -20.0;
-  inside = ANN.Predict(iomap_ref);
+  inside = ann.Predict(iomapRef);
   CHECK(!inside);
 }
 #endif

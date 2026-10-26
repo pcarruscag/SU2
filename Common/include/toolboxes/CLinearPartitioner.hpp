@@ -59,17 +59,17 @@ class CLinearPartitioner {
   /*!
    * \brief Constructor of the CLinearPartitioner class, see Initialize.
    */
-  CLinearPartitioner(unsigned long global_count, unsigned long offset, bool isDisjoint = false) {
-    Initialize(global_count, offset, isDisjoint);
+  CLinearPartitioner(unsigned long globalCount, unsigned long offset, bool isDisjoint = false) {
+    Initialize(globalCount, offset, isDisjoint);
   }
 
   /*!
    * \brief Initialize the CLinearPartitioner class.
-   * \param[in] global_count - global count to be linearly partitioned.
+   * \param[in] globalCount - global count to be linearly partitioned.
    * \param[in] offset - offset from 0 for the first index on rank 0 (typically 0).
    * \param[in] isDisjoint - boolean controlling whether the linear partitions should be disjoint (default is false).
    */
-  void Initialize(unsigned long global_count, unsigned long offset, bool isDisjoint = false);
+  void Initialize(unsigned long globalCount, unsigned long offset, bool isDisjoint = false);
 
   /*!
    * \brief Get the rank that owns the index based on the linear partitioning.

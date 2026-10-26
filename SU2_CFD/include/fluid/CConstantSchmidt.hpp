@@ -40,15 +40,15 @@ class CConstantSchmidt final : public CDiffusivityModel {
   /*!
    * \brief Constructor of the class.
    */
-  CConstantSchmidt(su2double sc_lam) : sc_lam_(sc_lam) {}
+  CConstantSchmidt(su2double valScLam) : scLam(valScLam) {}
 
   /*!
    * \brief Set diffusivity.
    */
-  void SetDiffusivity(su2double rho, su2double mu_lam, su2double cp, su2double kt) override {
-    diff_ = mu_lam / (rho * sc_lam_);
+  void SetDiffusivity(su2double rho, su2double muLam, su2double cp, su2double kt) override {
+    diff = muLam / (rho * scLam);
   }
 
  private:
-  su2double sc_lam_{0.0};
+  su2double scLam{0.0};
 };

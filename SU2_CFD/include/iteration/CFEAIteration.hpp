@@ -54,16 +54,16 @@ class CFEAIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instance layer.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] valIInst - Index of the instance layer.
    */
   void Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-               CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-               unsigned short val_iInst) override;
+               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+               unsigned short valIInst) override;
 
   /*!
    * \brief Iterate the structural system for a number of Inner_Iter iterations.
@@ -73,24 +73,24 @@ class CFEAIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - zone of the problem.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - zone of the problem.
    */
   void Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-             CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-             unsigned short val_iInst) override;
+             CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+             CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+             unsigned short iInst) override;
 
   /*!
    * \brief Updates the containers for the FEM system.
    * \param[in] ??? - Description here.
    */
   void Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-              CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-              CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-              unsigned short val_iInst) override;
+              CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+              CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+              unsigned short iInst) override;
 
   /*!
    * \brief Predictor.
@@ -100,14 +100,14 @@ class CFEAIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
    */
   void Predictor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                 CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                 CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                 unsigned short val_iInst) override;
+                 CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                 CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                 unsigned short iInst) override;
 
   /*!
    * \brief Relaxation.
@@ -117,21 +117,21 @@ class CFEAIteration : public CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
    */
   void Relaxation(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                  CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                  unsigned short val_iInst) override;
+                  CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                  CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                  unsigned short iInst) override;
 
   /*!
    * \brief Monitors the convergence and other metrics for the FEM system.
    * \param[in] ??? - Description here.
    */
   bool Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-               CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-               unsigned short val_iInst) override;
+               CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+               CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+               unsigned short iInst) override;
 };

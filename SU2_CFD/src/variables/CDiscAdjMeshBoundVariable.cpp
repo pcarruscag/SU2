@@ -36,18 +36,18 @@ CDiscAdjMeshBoundVariable::CDiscAdjMeshBoundVariable(unsigned long npoint, unsig
   nDim = ndim;
 
   /*--- Allocate the solution array. ---*/
-  Solution.resize(nPoint,nVar) = su2double(0.0);
+  solution.resize(nPoint,nVar) = su2double(0.0);
 
-  VertexMap.Reset(nPoint);
+  vertexMap.Reset(nPoint);
 }
 
 void CDiscAdjMeshBoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
-  if (VertexMap.GetIsValid()) return; // nothing to do
+  if (vertexMap.GetIsValid()) return; // nothing to do
 
   /*--- Count number of vertices and build map ---*/
 
-  unsigned long nBoundPt = VertexMap.Build();
+  unsigned long nBoundPt = vertexMap.Build();
 
   /*--- Allocate ---*/
 
@@ -55,19 +55,19 @@ void CDiscAdjMeshBoundVariable::AllocateBoundaryVariables(CConfig *config) {
 
   /*--- Initialize Boundary Displacement container to 0.0 ---*/
 
-  Bound_Disp_Sens.resize(nBoundPt,nDim) = su2double(0.0);
-  Bound_Disp_Direct.resize(nBoundPt,nDim) = su2double(0.0);
+  boundDispSens.resize(nBoundPt,nDim) = su2double(0.0);
+  boundDispDirect.resize(nBoundPt,nDim) = su2double(0.0);
 
   /*--- Container for the BGS solution at the previous iteration ---*/
 
-  if (fsi) Solution_BGS_k.resize(nBoundPt,nDim) = su2double(0.0);
+  if (fsi) solutionBGSK.resize(nBoundPt,nDim) = su2double(0.0);
 
 }
 
-void CDiscAdjMeshBoundVariable::Set_BGSSolution_k() {
-  Solution_BGS_k = Bound_Disp_Sens;
+void CDiscAdjMeshBoundVariable::SetBGSSolutionK() {
+  solutionBGSK = boundDispSens;
 }
 
-void CDiscAdjMeshBoundVariable::Restore_BGSSolution_k() {
-  Bound_Disp_Sens = Solution_BGS_k;
+void CDiscAdjMeshBoundVariable::RestoreBGSSolutionK() {
+  boundDispSens = solutionBGSK;
 }

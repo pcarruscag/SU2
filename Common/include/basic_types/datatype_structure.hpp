@@ -157,12 +157,12 @@ FORCEINLINE short Short(const su2double& data) { return static_cast<short>(SU2_T
 /*--- Special handling of the sprintf routine for non-primitive types. ---*/
 /*--- Pass-through for built-in types. ---*/
 template <class T, su2enable_if<std::is_trivial<T>::value> = 0>
-FORCEINLINE const T& _printGetValue(const T& val) {
+FORCEINLINE const T& PrintGetValue(const T& val) {
   return val;
 }
 /*--- Overload for expressions of active types. ---*/
 template <class T, su2enable_if<!std::is_trivial<T>::value> = 0>
-FORCEINLINE passivedouble _printGetValue(const T& val) {
+FORCEINLINE passivedouble PrintGetValue(const T& val) {
   return val.getValue();
 }
 
@@ -175,7 +175,7 @@ FORCEINLINE passivedouble _printGetValue(const T& val) {
  */
 template <class... Ts>
 FORCEINLINE void sprintf(char* str, const char* format, Ts&&... args) {
-  ::sprintf(str, format, SU2_TYPE::_printGetValue(args)...);
+  ::sprintf(str, format, SU2_TYPE::PrintGetValue(args)...);
 }
 FORCEINLINE void sprintf(char* str, const char* literal) { ::sprintf(str, "%s", literal); }
 #define SPRINTF SU2_TYPE::sprintf

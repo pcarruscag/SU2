@@ -98,19 +98,19 @@ public:
 
   /*!
    * \brief Constructor of the CMarkerProfileReaderFVM class.
-   * \param[in] val_geometry    - Pointer to the current geometry
-   * \param[in] val_config      - Pointer to the current config structure
-   * \param[in] val_filename    - Name of the profile file to be read
-   * \param[in] val_kind_marker - Type of marker where profile will be applied
-   * \param[in] val_number_vars - Number of columns of profile data to be written to template file (excluding coordinates)
+   * \param[in] valGeometry    - Pointer to the current geometry
+   * \param[in] valConfig      - Pointer to the current config structure
+   * \param[in] valFilename    - Name of the profile file to be read
+   * \param[in] kindMarker - Type of marker where profile will be applied
+   * \param[in] numberVars - Number of columns of profile data to be written to template file (excluding coordinates)
    */
-  CMarkerProfileReaderFVM(CGeometry      *val_geometry,
-                          CConfig        *val_config,
-                          string         val_filename,
-                          unsigned short val_kind_marker,
-                          unsigned short val_number_vars,
-                          vector<string> val_columnNames,
-                          vector<string> val_columnValues);
+  CMarkerProfileReaderFVM(CGeometry      *valGeometry,
+                          CConfig        *valConfig,
+                          string         valFilename,
+                          unsigned short kindMarker,
+                          unsigned short numberVars,
+                          vector<string> valColumnNames,
+                          vector<string> valColumnValues);
 
   /*!
    * \brief Destructor of the CMeshReaderFVM class.
@@ -127,52 +127,52 @@ public:
 
   /*!
    * \brief Get the string tag for the marker where the profile is applied.
-   * \param[in] val_iProfile - current profile index.
+   * \param[in] iProfile - current profile index.
    * \returns String tag for the marker where the profile is applied.
    */
-  inline const string &GetTagForProfile(int val_iProfile) const {
-    return profileTags[val_iProfile];
+  inline const string &GetTagForProfile(int iProfile) const {
+    return profileTags[iProfile];
   }
 
   /*!
    * \brief Get the number of rows of data in a profile.
-   * \param[in] val_iProfile - current profile index.
+   * \param[in] iProfile - current profile index.
    * \returns Number of rows of data in a profile.
    */
-  inline unsigned long GetNumberOfRowsInProfile(int val_iProfile) {
-    return numberOfRowsInProfile[val_iProfile];
+  inline unsigned long GetNumberOfRowsInProfile(int iProfile) {
+    return numberOfRowsInProfile[iProfile];
   }
 
   /*!
    * \brief Get the number of columns of data in a profile.
-   * \param[in] val_iProfile - current profile index.
+   * \param[in] iProfile - current profile index.
    * \returns Number of columns of data in a profile.
    */
-  inline unsigned long GetNumberOfColumnsInProfile(int val_iProfile) {
-    return numberOfColumnsInProfile[val_iProfile];
+  inline unsigned long GetNumberOfColumnsInProfile(int iProfile) {
+    return numberOfColumnsInProfile[iProfile];
   }
 
   /*!
    * \brief Get the 1D vector of data for a profile from the input file.
-   * \param[in] val_iProfile - current profile index.
+   * \param[in] iProfile - current profile index.
    * \returns 1D vector of data for a profile from the input file.
    */
-  inline const vector<passivedouble> &GetDataForProfile(int val_iProfile) const {
-    return profileData[val_iProfile];
+  inline const vector<passivedouble> &GetDataForProfile(int iProfile) const {
+    return profileData[iProfile];
   }
 
    /*!
    * \brief Get the data for the specific column if interpolation being done.
-   * \param[in] val_iProfile - current profile index.
+   * \param[in] iProfile - current profile index.
    * \param[in] iCol - the column whose data is required
    * \returns the specific column data.
    */
-  inline vector<su2double> GetColumnForProfile(int val_iProfile, unsigned short iCol) const {
-    auto nRow = numberOfRowsInProfile[val_iProfile];
-    auto nCol = numberOfColumnsInProfile[val_iProfile];
-    vector<su2double> ColumnData(nRow);
+  inline vector<su2double> GetColumnForProfile(int iProfile, unsigned short iCol) const {
+    auto nRow = numberOfRowsInProfile[iProfile];
+    auto nCol = numberOfColumnsInProfile[iProfile];
+    vector<su2double> columnData(nRow);
     for (unsigned long iRow = 0; iRow < nRow; iRow++)
-      ColumnData[iRow]=profileData[val_iProfile][iRow*nCol+iCol];
-    return ColumnData;
+      columnData[iRow]=profileData[iProfile][iRow*nCol+iCol];
+    return columnData;
   }
 };

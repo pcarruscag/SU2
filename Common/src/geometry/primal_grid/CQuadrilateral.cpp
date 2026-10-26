@@ -28,19 +28,18 @@
 #include "../../../include/geometry/primal_grid/CQuadrilateral.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CQuadrilateralConnectivity::nNodesFace[4];
-constexpr unsigned short CQuadrilateralConnectivity::Faces[4][2];
-constexpr unsigned short CQuadrilateralConnectivity::nNeighbor_Nodes[4];
-constexpr unsigned short CQuadrilateralConnectivity::Neighbor_Nodes[4][2];
+constexpr unsigned short CQuadrilateralConnectivity::N_NODES_FACE[4];
+constexpr unsigned short CQuadrilateralConnectivity::FACES[4][2];
+constexpr unsigned short CQuadrilateralConnectivity::N_NEIGHBOR_NODES[4];
+constexpr unsigned short CQuadrilateralConnectivity::NEIGHBOR_NODES[4][2];
 
-CQuadrilateral::CQuadrilateral(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2,
-                               unsigned long val_point_3)
+CQuadrilateral::CQuadrilateral(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3)
     : CPrimalGridWithConnectivity<CQuadrilateralConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
-  Nodes[2] = val_point_2;
-  Nodes[3] = val_point_3;
+  nodes[0] = point0;
+  nodes[1] = point1;
+  nodes[2] = point2;
+  nodes[3] = point3;
 }
 
-void CQuadrilateral::Change_Orientation() { std::swap(Nodes[1], Nodes[3]); }
+void CQuadrilateral::ChangeOrientation() { std::swap(nodes[1], nodes[3]); }

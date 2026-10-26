@@ -44,7 +44,7 @@ namespace detail {
  * \param[in, out] gradients - The gradients to be modified.
  */
 template <size_t nDim, class Matrix, class Scalar>
-inline void correctGradient(const size_t varBegin, const size_t varEnd, const int idxVel, const Scalar* n,
+inline void CorrectGradient(const size_t varBegin, const size_t varEnd, const int idxVel, const Scalar* n,
                             Matrix&& gradients) {
 
   /*--- First we correct the part that involves velocities. ---*/
@@ -104,14 +104,14 @@ inline void correctGradient(const size_t varBegin, const size_t varEnd, const in
  * \param[in,out] gradient - Generic object implementing operator (iPoint, iVar, iDim).
  */
 template <size_t nDim, class GradientType>
-void correctGradientsSymmetry(CGeometry& geometry, const CConfig& config, const size_t varBegin,
+void CorrectGradientsSymmetry(CGeometry& geometry, const CConfig& config, const size_t varBegin,
                               const size_t varEnd, const int idxVel, GradientType& gradient) {
 
   /*--- Check how many symmetry planes there are. ---*/
   std::vector<unsigned short> symMarkers;
   for (auto iMarker = 0u; iMarker < geometry.GetnMarker(); ++iMarker) {
-    if (config.GetMarker_All_KindBC(iMarker) == SYMMETRY_PLANE ||
-        config.GetMarker_All_KindBC(iMarker) == EULER_WALL) {
+    if (config.GetMarkerAllKindBC(iMarker) == SYMMETRY_PLANE ||
+        config.GetMarkerAllKindBC(iMarker) == EULER_WALL) {
       symMarkers.push_back(iMarker);
     }
   }
@@ -136,7 +136,7 @@ void correctGradientsSymmetry(CGeometry& geometry, const CConfig& config, const 
         for (auto iDim = 0u; iDim < nDim; iDim++) unitNormal[iDim] /= area;
       }
 
-      detail::correctGradient<nDim>(varBegin, varEnd, idxVel, unitNormal, gradient[iPoint]);
+      detail::CorrectGradient<nDim>(varBegin, varEnd, idxVel, unitNormal, gradient[iPoint]);
 
     } // loop over vertices
     END_SU2_OMP_FOR

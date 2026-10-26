@@ -35,9 +35,9 @@
  */
 class CAdjFlowOutput : public COutput {
  protected:
-  const TURB_MODEL turb_model; /*!< \brief The kind of turbulence model*/
-  const bool cont_adj;         /*!< \brief Boolean indicating whether we run a cont. adjoint problem */
-  const bool frozen_visc;      /*!< \brief Boolean indicating whether frozen viscosity/turbulence is used. */
+  const TurbModel turbModel; /*!< \brief The kind of turbulence model*/
+  const bool contAdj;         /*!< \brief Boolean indicating whether we run a cont. adjoint problem */
+  const bool frozenVisc;      /*!< \brief Boolean indicating whether frozen viscosity/turbulence is used. */
 
  public:
   /*!
@@ -49,17 +49,17 @@ class CAdjFlowOutput : public COutput {
   /*!
    * \brief Add scalar (turbulence/species) history fields for the Residual RMS (FVMComp, FVMInc, FVMNEMO).
    */
-  void AddHistoryOutputFields_AdjScalarRMS_RES(const CConfig* config);
+  void AddHistoryOutputFieldsAdjScalarRMSRES(const CConfig* config);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the max Residual (FVMComp, FVMInc, FVMNEMO).
    */
-  void AddHistoryOutputFields_AdjScalarMAX_RES(const CConfig* config);
+  void AddHistoryOutputFieldsAdjScalarMAXRES(const CConfig* config);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the BGS Residual (FVMComp, FVMInc, FVMNEMO).
    */
-  void AddHistoryOutputFields_AdjScalarBGS_RES(const CConfig* config);
+  void AddHistoryOutputFieldsAdjScalarBGSRES(const CConfig* config);
 
   /*!
    * \brief Add scalar (turbulence/species) history fields for the linear solver (FVMComp, FVMInc, FVMNEMO).

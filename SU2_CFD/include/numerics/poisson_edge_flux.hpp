@@ -42,13 +42,13 @@
  *       the flow variables are only asked which points carry a strong velocity BC.
  */
 template <class Double, class FlowIndices, int nDim, size_t nVar = 1>
-class CScalarFlux_Poisson final
-    : public CUpwScalarBase<Double, CScalarFlux_Poisson<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
+class CScalarFluxPoisson final
+    : public CUpwScalarBase<Double, CScalarFluxPoisson<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
  public:
-  static constexpr bool Conservative = false;
-  static constexpr bool DiagonalDiffusion = true;
+  static constexpr bool CONSERVATIVE = false;
+  static constexpr bool DIAGONAL_DIFFUSION = true;
 
-  using Base = CUpwScalarBase<Double, CScalarFlux_Poisson, FlowIndices, nDim, nVar>;
+  using Base = CUpwScalarBase<Double, CScalarFluxPoisson, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
 
   using Base::Base;
@@ -59,15 +59,15 @@ class CScalarFlux_Poisson final
    *       of its neighbours' (see CPoissonSolver::SetMomCoeff).
    */
   template <class VariableType>
-  FORCEINLINE CPair<Vector<Double, nVar>> coefficients(const FlowIndices&, Int iPoint,
-                                                       const EdgeSide<VariableType>& side_i, Int jPoint,
-                                                       const EdgeSide<VariableType>& side_j,
+  FORCEINLINE CPair<Vector<Double, nVar>> Coefficients(const FlowIndices&, Int iPoint,
+                                                       const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                       const EdgeSide<VariableType>& sideJ,
                                                        const CPair<Double>&) const {
-    const Double coeff_i = gatherVariables(iPoint, side_i.scalarNodes.GetMomCoeff());
-    const Double coeff_j = gatherVariables(jPoint, side_j.scalarNodes.GetMomCoeff());
+    const Double coeffI = GatherVariables(iPoint, sideI.scalarNodes.GetMomCoeff());
+    const Double coeffJ = GatherVariables(jPoint, sideJ.scalarNodes.GetMomCoeff());
 
-    Vector<Double, nVar> D;
-    D(0) = 0.5 * (coeff_i + coeff_j);
-    return {D, D};
+    Vector<Double, nVar> d;
+    d(0) = 0.5 * (coeffI + coeffJ);
+    return {d, d};
   }
 };

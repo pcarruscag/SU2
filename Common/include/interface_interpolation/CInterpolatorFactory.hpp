@@ -33,7 +33,7 @@ namespace CInterpolatorFactory {
 /*!
  * \brief Factory method for CInterpolator objects.
  * \ingroup Interfaces
- * \param[in] geometry_container - Geometrical definition of the problem.
+ * \param[in] geometryContainer - Geometrical definition of the problem.
  * \param[in] config - Definition of the particular problem.
  * \param[in] transpInterpolator - Transpose interpolator.
  * \param[in] iZone - Index of the donor zone.
@@ -41,7 +41,7 @@ namespace CInterpolatorFactory {
  * \param[in] verbose - If true, print information to screen.
  * \return Pointer to interpolator on the heap, caller is responsible for deletion.
  */
-CInterpolator* CreateInterpolator(CGeometry**** geometry_container, const CConfig* const* config,
+CInterpolator* CreateInterpolator(CGeometry**** geometryContainer, const CConfig* const* config,
                                   const CInterpolator* transpInterpolator, unsigned iZone, unsigned jZone,
-                                  bool mixing_plane, bool verbose = true);
+                                  bool mixingPlane, bool verbose = true);
 }  // namespace CInterpolatorFactory

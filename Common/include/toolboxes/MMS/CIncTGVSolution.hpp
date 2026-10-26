@@ -45,7 +45,7 @@ class CIncTGVSolution final : public CVerificationSolution {
   su2double tgvDensity;   /*!< \brief Taylor-Green density. */
   su2double tgvViscosity; /*!< \brief Taylor-Green viscosity. */
 
-  su2double Temperature; /*!< \brief Temperature, just to be safe. */
+  su2double temperature; /*!< \brief Temperature, just to be safe. */
 
  public:
   /*!
@@ -55,12 +55,12 @@ class CIncTGVSolution final : public CVerificationSolution {
 
   /*!
    * \overload
-   * \param[in] val_nDim  - Number of dimensions of the problem.
-   * \param[in] val_nvar  - Number of variables of the problem.
-   * \param[in] val_iMesh - Multigrid level of the solver.
+   * \param[in] valNDim  - Number of dimensions of the problem.
+   * \param[in] valNvar  - Number of variables of the problem.
+   * \param[in] iMesh - Multigrid level of the solver.
    * \param[in] config    - Configuration of the particular problem.
    */
-  CIncTGVSolution(unsigned short val_nDim, unsigned short val_nvar, unsigned short val_iMesh, CConfig* config);
+  CIncTGVSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -69,17 +69,17 @@ class CIncTGVSolution final : public CVerificationSolution {
 
   /*!
    * \brief Get the exact solution at the current position and time.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetSolution(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Get the boundary conditions state for an exact solution.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetBCState(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetBCState(const su2double* coords, const su2double t, su2double* solution) const override;
 };

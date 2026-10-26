@@ -28,13 +28,13 @@
 #include "../../SU2_DEF/include/drivers/CDiscAdjDeformationDriver.hpp"
 
 int main(int argc, char* argv[]) {
-  char config_file_name[MAX_STRING_SIZE];
+  char configFileName[MAX_STRING_SIZE];
 
   /*--- MPI initialization. ---*/
 
 #if defined(HAVE_OMP) && defined(HAVE_MPI)
   int provided;
-  SU2_MPI::Init_thread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
+  SU2_MPI::InitThread(&argc, &argv, MPI_THREAD_FUNNELED, &provided);
 #else
   SU2_MPI::Init(&argc, &argv);
 #endif
@@ -47,14 +47,14 @@ int main(int argc, char* argv[]) {
    (if no config file is specified, default.cfg is used). ---*/
 
   if (argc == 2) {
-    strcpy(config_file_name, argv[1]);
+    strcpy(configFileName, argv[1]);
   } else {
-    strcpy(config_file_name, "default.cfg");
+    strcpy(configFileName, "default.cfg");
   }
 
   /*--- Initialize the mesh deformation driver. ---*/
 
-  CDiscAdjDeformationDriver driver(config_file_name, comm);
+  CDiscAdjDeformationDriver driver(configFileName, comm);
 
   /*--- Preprocess the solver data. ---*/
 

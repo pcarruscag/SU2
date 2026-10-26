@@ -28,38 +28,38 @@
 
 #include "../../include/variables/CTurbSAVariable.hpp"
 
-CTurbSAVariable::CTurbSAVariable(su2double val_nu_tilde, su2double val_muT, unsigned long npoint,
+CTurbSAVariable::CTurbSAVariable(su2double nuTilde, su2double valMuT, unsigned long npoint,
                                  unsigned long ndim, unsigned long nvar, CConfig *config) :
                  CTurbVariable(npoint, ndim, nvar, config) {
 
   /*--- Initialize solution (check if the Stochastic Backscatter Model is active) ---*/
-  bool backscatter = config->GetSBSParam().StochasticBackscatter;
-  if (!(backscatter && config->GetSBSParam().SBS_Ctau > 0.0)) {
-    Solution_Old = Solution = val_nu_tilde;
+  bool backscatter = config->GetSBSParam().stochasticBackscatter;
+  if (!(backscatter && config->GetSBSParam().sbsCtau > 0.0)) {
+    solutionOld = solution = nuTilde;
   } else {
     for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
-      Solution_Old(iPoint, 0) = Solution(iPoint, 0) = val_nu_tilde;
+      solutionOld(iPoint, 0) = solution(iPoint, 0) = nuTilde;
       for (unsigned long iVar = 1; iVar < nVar; iVar++) {
-        Solution_Old(iPoint, iVar) = Solution(iPoint, iVar) = 0.0;
+        solutionOld(iPoint, iVar) = solution(iPoint, iVar) = 0.0;
       }
     }
   }
 
-  muT.resize(nPoint) = val_muT;
+  muT.resize(nPoint) = valMuT;
 
   /*--- Allocate and initialize solution for the dual time strategy ---*/
-  bool dual_time = ((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                    (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND));
+  bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                    (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
-  if (dual_time) {
-    Solution_time_n  = Solution;
-    Solution_time_n1 = Solution;
+  if (dualTime) {
+    solutionTimeN  = solution;
+    solutionTimeN1 = solution;
   }
 
-  DES_LengthScale.resize(nPoint) = su2double(0.0);
-  Vortex_Tilting.resize(nPoint);
+  desLengthScale.resize(nPoint) = su2double(0.0);
+  vortexTilting.resize(nPoint);
 
-  if (config->GetKind_HybridRANSLES() != NO_HYBRIDRANSLES) {
+  if (config->GetKindHybridRANSLES() != NO_HYBRIDRANSLES) {
     lesMode.resize(nPoint) = su2double(0.0);
     if (backscatter) {
       sbsInBox.resize(nPoint) = 1;
@@ -71,49 +71,49 @@ CTurbSAVariable::CTurbSAVariable(su2double val_nu_tilde, su2double val_muT, unsi
 
 }
 
-void CTurbSAVariable::SetVortex_Tilting(unsigned long iPoint, CMatrixView<const su2double> PrimGrad_Flow,
-                                        const su2double* Vorticity, su2double LaminarViscosity) {
+void CTurbSAVariable::SetVortexTilting(unsigned long iPoint, CMatrixView<const su2double> primGradFlow,
+                                        const su2double* vorticity, su2double laminarViscosity) {
 
-  su2double Strain[3][3] = {{0,0,0}, {0,0,0}, {0,0,0}}, Omega, StrainDotVort[3], numVecVort[3];
+  su2double strain[3][3] = {{0,0,0}, {0,0,0}, {0,0,0}}, omega, strainDotVort[3], numVecVort[3];
   su2double numerator, trace0, trace1, denominator;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(PrimGrad_Flow, nDim+1, nDim);
-  AD::SetPreaccIn(Vorticity, 3);
+  AD::SetPreaccIn(primGradFlow, nDim+1, nDim);
+  AD::SetPreaccIn(vorticity, 3);
   /*--- Eddy viscosity ---*/
   AD::SetPreaccIn(muT(iPoint));
   /*--- Laminar viscosity --- */
-  AD::SetPreaccIn(LaminarViscosity);
+  AD::SetPreaccIn(laminarViscosity);
 
-  Strain[0][0] = PrimGrad_Flow[1][0];
-  Strain[1][0] = 0.5*(PrimGrad_Flow[2][0] + PrimGrad_Flow[1][1]);
-  Strain[0][1] = 0.5*(PrimGrad_Flow[1][1] + PrimGrad_Flow[2][0]);
-  Strain[1][1] = PrimGrad_Flow[2][1];
+  strain[0][0] = primGradFlow[1][0];
+  strain[1][0] = 0.5*(primGradFlow[2][0] + primGradFlow[1][1]);
+  strain[0][1] = 0.5*(primGradFlow[1][1] + primGradFlow[2][0]);
+  strain[1][1] = primGradFlow[2][1];
   if (nDim == 3){
-    Strain[0][2] = 0.5*(PrimGrad_Flow[3][0] + PrimGrad_Flow[1][2]);
-    Strain[1][2] = 0.5*(PrimGrad_Flow[3][1] + PrimGrad_Flow[2][2]);
-    Strain[2][0] = 0.5*(PrimGrad_Flow[1][2] + PrimGrad_Flow[3][0]);
-    Strain[2][1] = 0.5*(PrimGrad_Flow[2][2] + PrimGrad_Flow[3][1]);
-    Strain[2][2] = PrimGrad_Flow[3][2];
+    strain[0][2] = 0.5*(primGradFlow[3][0] + primGradFlow[1][2]);
+    strain[1][2] = 0.5*(primGradFlow[3][1] + primGradFlow[2][2]);
+    strain[2][0] = 0.5*(primGradFlow[1][2] + primGradFlow[3][0]);
+    strain[2][1] = 0.5*(primGradFlow[2][2] + primGradFlow[3][1]);
+    strain[2][2] = primGradFlow[3][2];
   }
 
-  Omega = sqrt(Vorticity[0]*Vorticity[0] + Vorticity[1]*Vorticity[1]+ Vorticity[2]*Vorticity[2]);
+  omega = sqrt(vorticity[0]*vorticity[0] + vorticity[1]*vorticity[1]+ vorticity[2]*vorticity[2]);
 
-  StrainDotVort[0] = Strain[0][0]*Vorticity[0]+Strain[0][1]*Vorticity[1]+Strain[0][2]*Vorticity[2];
-  StrainDotVort[1] = Strain[1][0]*Vorticity[0]+Strain[1][1]*Vorticity[1]+Strain[1][2]*Vorticity[2];
-  StrainDotVort[2] = Strain[2][0]*Vorticity[0]+Strain[2][1]*Vorticity[1]+Strain[2][2]*Vorticity[2];
+  strainDotVort[0] = strain[0][0]*vorticity[0]+strain[0][1]*vorticity[1]+strain[0][2]*vorticity[2];
+  strainDotVort[1] = strain[1][0]*vorticity[0]+strain[1][1]*vorticity[1]+strain[1][2]*vorticity[2];
+  strainDotVort[2] = strain[2][0]*vorticity[0]+strain[2][1]*vorticity[1]+strain[2][2]*vorticity[2];
 
-  numVecVort[0] = StrainDotVort[1]*Vorticity[2] - StrainDotVort[2]*Vorticity[1];
-  numVecVort[1] = StrainDotVort[2]*Vorticity[0] - StrainDotVort[0]*Vorticity[2];
-  numVecVort[2] = StrainDotVort[0]*Vorticity[1] - StrainDotVort[1]*Vorticity[0];
+  numVecVort[0] = strainDotVort[1]*vorticity[2] - strainDotVort[2]*vorticity[1];
+  numVecVort[1] = strainDotVort[2]*vorticity[0] - strainDotVort[0]*vorticity[2];
+  numVecVort[2] = strainDotVort[0]*vorticity[1] - strainDotVort[1]*vorticity[0];
 
   numerator = sqrt(6.0) * sqrt(numVecVort[0]*numVecVort[0] + numVecVort[1]*numVecVort[1] + numVecVort[2]*numVecVort[2]);
-  trace0 = 3.0*(pow(Strain[0][0],2.0) + pow(Strain[1][1],2.0) + pow(Strain[2][2],2.0));
-  trace1 = pow(Strain[0][0] + Strain[1][1] + Strain[2][2],2.0);
-  denominator = pow(Omega, 2.0) * sqrt(trace0-trace1);
+  trace0 = 3.0*(pow(strain[0][0],2.0) + pow(strain[1][1],2.0) + pow(strain[2][2],2.0));
+  trace1 = pow(strain[0][0] + strain[1][1] + strain[2][2],2.0);
+  denominator = pow(omega, 2.0) * sqrt(trace0-trace1);
 
-  Vortex_Tilting(iPoint) = (numerator/denominator) * max(1.0,0.2*LaminarViscosity/muT(iPoint));
+  vortexTilting(iPoint) = (numerator/denominator) * max(1.0,0.2*laminarViscosity/muT(iPoint));
 
-  AD::SetPreaccOut(Vortex_Tilting(iPoint));
+  AD::SetPreaccOut(vortexTilting(iPoint));
   AD::EndPreacc();
 }

@@ -36,26 +36,26 @@
  */
 struct CSAVariables {
   /*--- List of constants ---*/
-  const su2double cv1_3 = pow(7.1, 3);
+  const su2double cv13 = pow(7.1, 3);
   const su2double k2 = pow(0.41, 2);
   const su2double cb1 = 0.1355;
   const su2double cw2 = 0.3;
   const su2double ct3 = 1.2;
   const su2double ct4 = 0.5;
-  const su2double cw3_6 = pow(2, 6);
+  const su2double cw36 = pow(2, 6);
   const su2double sigma = 2.0 / 3.0;
   const su2double cb2 = 0.622;
-  const su2double cb2_sigma = cb2 / sigma;
+  const su2double cb2Sigma = cb2 / sigma;
   const su2double cw1 = cb1 / k2 + (1 + cb2) / sigma;
   const su2double cr1 = 0.5;
-  const su2double CRot = 2.0;
+  const su2double cRot = 2.0;
   const su2double c2 = 0.7, c3 = 0.9;
 
   /*--- List of auxiliary functions ---*/
-  su2double ft2, d_ft2, r, d_r, g, d_g, glim, fw, d_fw, Ji, d_Ji, Shat, d_Shat, fv1, d_fv1, fv2, d_fv2, Prod;
+  su2double ft2, dFt2, r, dR, g, dG, glim, fw, dFw, ji, dJi, shat, dShat, fv1, dFv1, fv2, dFv2, prod;
 
   /*--- List of helpers ---*/
-  su2double Omega, dist_i_2, inv_k2_d2, inv_Shat, g_6, norm2_Grad;
+  su2double omega, distI2, invK2D2, invShat, g6, norm2Grad;
 
   su2double intermittency, interDestrFactor;
 };
@@ -68,87 +68,87 @@ struct CSAVariables {
  * \note Additional source terms (e.g. compressibility) are implemented as decorators.
  */
 template <class FlowIndices, class Omega, class ft2, class ModVort, class rFunc, class SourceTerms>
-class CSourceBase_TurbSA : public CNumerics {
+class CSourceBaseTurbSA : public CNumerics {
  protected:
 
   /*--- Residual and Jacobian ---*/
-  su2double Residual[4], *Jacobian_i[4]; /*!< \brief Increase the size of residual and Jacobian for Langevin equations (Stochastic Backscatter Model).*/
-  su2double Jacobian_Buffer[16]; /*!< \brief Static storage for the Jacobian (which needs to be pointer for return type). */ 
+  su2double residual[4], *jacobianI[4]; /*!< \brief Increase the size of residual and Jacobian for Langevin equations (Stochastic Backscatter Model).*/
+  su2double jacobianBuffer[16]; /*!< \brief Static storage for the Jacobian (which needs to be pointer for return type). */ 
 
   const FlowIndices idx; /*!< \brief Object to manage the access to the flow primitives. */
-  const SA_ParsedOptions options; /*!< \brief Struct with SA options. */
+  const SAParsedOptions options; /*!< \brief Struct with SA options. */
   const bool axisymmetric = false;
 
-  bool transition_LM;
+  bool transitionLM;
 
   /*!
    * \brief Add contribution from diffusion due to axisymmetric formulation to 2D residual
    */
   inline void ResidualAxisymmetricDiffusion(su2double sigma) {
-    if (Coord_i[1] < EPS) return;
+    if (coordI[1] < EPS) return;
 
-    const su2double yinv = 1.0 / Coord_i[1];
-    const su2double& nue = ScalarVar_i[0];
+    const su2double yinv = 1.0 / coordI[1];
+    const su2double& nue = scalarVarI[0];
 
-    const auto& density = V_i[idx.Density()];
-    const auto& laminar_viscosity = V_i[idx.LaminarViscosity()];
+    const auto& density = vI[idx.Density()];
+    const auto& laminarViscosity = vI[idx.LaminarViscosity()];
 
-    const su2double nu = laminar_viscosity/density;
+    const su2double nu = laminarViscosity/density;
 
-    su2double nu_e;
+    su2double nuE;
 
-    if (options.version == SA_OPTIONS::NEG && nue < 0.0) {
+    if (options.version == SaOptions::NEG && nue < 0.0) {
       const su2double cn1 = 16.0;
-      const su2double Xi = nue / nu;
-      const su2double fn = (cn1 + Xi*Xi*Xi) / (cn1 - Xi*Xi*Xi);
-      nu_e = nu + fn * nue;
+      const su2double xi = nue / nu;
+      const su2double fn = (cn1 + xi*xi*xi) / (cn1 - xi*xi*xi);
+      nuE = nu + fn * nue;
     } else {
-      nu_e = nu + nue;
+      nuE = nu + nue;
     }
 
     /* Diffusion source term */
-    const su2double dv_axi = (1.0/sigma)*nu_e*ScalarVar_Grad_i[0][1];
+    const su2double dvAxi = (1.0/sigma)*nuE*scalarVarGradI[0][1];
 
-    Residual[0] += yinv * dv_axi * Volume;
+    residual[0] += yinv * dvAxi * volume;
   }
 
   /*!
    * \brief Include source-term residuals for Langevin equations (Stochastic Backscatter Model) 
    */
-  inline void ResidualStochEquations(su2double timeStep, const su2double ct, 
-                                     su2double lengthScale, su2double DES_const,
-                                     const CSAVariables& var, TIME_MARCHING time_marching,
+  inline void ResidualStochEquations(su2double valTimeStep, const su2double ct, 
+                                     su2double lengthScale, su2double desConst,
+                                     const CSAVariables& var, TimeMarching timeMarching,
                                      su2double threshold) {
 
-    const su2double& nue = ScalarVar_i[0];
+    const su2double& nue = scalarVarI[0];
     const su2double nut = max(nue*var.fv1, 1e-10);
-    const su2double delta = lengthScale/DES_const;
+    const su2double delta = lengthScale/desConst;
 
     if (delta > 1e-10) {
 
       su2double tTurb = ct*pow(delta, 2)/nut;
-      su2double tRat = timeStep / tTurb;
+      su2double tRat = valTimeStep / tTurb;
     
       su2double corrFac = 1.0;
-      if (time_marching == TIME_MARCHING::DT_STEPPING_2ND) {
+      if (timeMarching == TimeMarching::DT_STEPPING_2ND) {
         corrFac = sqrt(0.5*(1.0+tRat)*(4.0+tRat)/(2.0+tRat));
-      } else if (time_marching == TIME_MARCHING::DT_STEPPING_1ST) {
+      } else if (timeMarching == TimeMarching::DT_STEPPING_1ST) {
         corrFac = sqrt(1.0+0.5*tRat);
       }
     
       su2double scaleFactor = 0.0;
-      if (lesMode_i > threshold)
+      if (lesModeI > threshold)
         scaleFactor = 1.0/tTurb * sqrt(2.0/tRat) * corrFac;
       else
-        tTurb = min(tTurb, 10.0*timeStep);
+        tTurb = min(tTurb, 10.0*valTimeStep);
 
       for (unsigned short iVar = 1; iVar < nVar; iVar++) {
-        Residual[iVar] = scaleFactor * stochSource[iVar-1] - 1.0/tTurb * ScalarVar_i[iVar];
-        Residual[iVar] *= Volume;
+        residual[iVar] = scaleFactor * stochSource[iVar-1] - 1.0/tTurb * scalarVarI[iVar];
+        residual[iVar] *= volume;
       }
 
       for (unsigned short iVar = 1; iVar < nVar; iVar++ )
-        Jacobian_i[iVar][iVar] = -1.0/tTurb * Volume;
+        jacobianI[iVar][iVar] = -1.0/tTurb * volume;
 
     }
 
@@ -159,25 +159,25 @@ class CSourceBase_TurbSA : public CNumerics {
    */
   inline void AddStochSource(const CConfig* config, CSAVariables& var, su2double& prod) {
 
-    su2double Cmag = ComputeStochRelaxFactor(config);
+    su2double cmag = ComputeStochRelaxFactor(config);
     su2double threshold = config->GetSBSParam().stochFdThreshold;
 
-    su2double nut = ScalarVar_i[0] * var.fv1;
+    su2double nut = scalarVarI[0] * var.fv1;
     su2double tke = 0.0;
     const su2double limiter = 5.0;
-    if (lesMode_i > threshold) tke = pow(nut/dist_i, 2);
+    if (lesModeI > threshold) tke = pow(nut/distI, 2);
 
-    su2double R12 = - Cmag * tke * ScalarVar_i[3];
-    su2double R13 = + Cmag * tke * ScalarVar_i[2];
-    su2double R23 = - Cmag * tke * ScalarVar_i[1];
+    su2double r12 = - cmag * tke * scalarVarI[3];
+    su2double r13 = + cmag * tke * scalarVarI[2];
+    su2double r23 = - cmag * tke * scalarVarI[1];
 
-    su2double RGradU = R12*Vorticity_i[2] - R13*Vorticity_i[1] + R23*Vorticity_i[0];
+    su2double rGradU = r12*vorticityI[2] - r13*vorticityI[1] + r23*vorticityI[0];
 
-    su2double Ji_3 = pow(var.Ji, 3);
-    su2double Dfv1Dnut = 3.0 * var.fv1 * var.cv1_3 / (var.cv1_3 + Ji_3);
-    su2double fac = 1.0 / (var.fv1 + ScalarVar_i[0]*Dfv1Dnut);
-    su2double stochProdNut = RGradU * dist_i*dist_i/(2.0*ScalarVar_i[0]) * fac;
-    stochProdNut *= sbsInBox_i;
+    su2double ji3 = pow(var.ji, 3);
+    su2double dfv1Dnut = 3.0 * var.fv1 * var.cv13 / (var.cv13 + ji3);
+    su2double fac = 1.0 / (var.fv1 + scalarVarI[0]*dfv1Dnut);
+    su2double stochProdNut = rGradU * distI*distI/(2.0*scalarVarI[0]) * fac;
+    stochProdNut *= sbsInBoxI;
     stochProdNut = max(-limiter*prod, min(limiter*prod, stochProdNut));
 
     prod += stochProdNut;
@@ -190,17 +190,17 @@ class CSourceBase_TurbSA : public CNumerics {
    * \param[in] nDim - Number of dimensions of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceBase_TurbSA(unsigned short nDim, const CConfig* config)
-      : CNumerics(nDim, (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) ? 4 : 1, config),
+  CSourceBaseTurbSA(unsigned short nDim, const CConfig* config)
+      : CNumerics(nDim, (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) ? 4 : 1, config),
         idx(nDim, config->GetnSpecies()),
         options(config->GetSAParsedOptions()),
         axisymmetric(config->GetAxisymmetric()),
-        transition_LM(config->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM) {
+        transitionLM(config->GetKindTransModel() == TurbTransModel::LM) {
     /*--- Setup the Jacobian pointer, we need to return su2double** but we know
      * the Jacobian is 1x1 so we use this trick to avoid heap allocation. ---*/
     /*--- Setup the Jacobian pointer (size increased for Stochastic Backscatter Model). ---*/
     for (unsigned short iVar = 0; iVar < 4; iVar++)
-      Jacobian_i[iVar] = Jacobian_Buffer + 4*iVar;
+      jacobianI[iVar] = jacobianBuffer + 4*iVar;
   }
 
   /*!
@@ -209,126 +209,126 @@ class CSourceBase_TurbSA : public CNumerics {
    * \return A lightweight const-view (read-only) of the residual/flux and Jacobians.
    */
   ResidualType<> ComputeResidual(const CConfig* config) override {
-    const auto& density = V_i[idx.Density()];
-    const auto& laminar_viscosity = V_i[idx.LaminarViscosity()];
+    const auto& density = vI[idx.Density()];
+    const auto& laminarViscosity = vI[idx.LaminarViscosity()];
 
     AD::StartPreacc();
-    AD::SetPreaccIn(density, laminar_viscosity, StrainMag_i, Volume, dist_i, roughness_i);
-    AD::SetPreaccIn(ScalarVar_i, nVar);
-    AD::SetPreaccIn(Vorticity_i, 3);
-    AD::SetPreaccIn(PrimVar_Grad_i + idx.Velocity(), nDim, nDim);
-    AD::SetPreaccIn(ScalarVar_Grad_i, nVar, nDim);
+    AD::SetPreaccIn(density, laminarViscosity, strainMagI, volume, distI, roughnessI);
+    AD::SetPreaccIn(scalarVarI, nVar);
+    AD::SetPreaccIn(vorticityI, 3);
+    AD::SetPreaccIn(primVarGradI + idx.Velocity(), nDim, nDim);
+    AD::SetPreaccIn(scalarVarGradI, nVar, nDim);
     AD::SetPreaccIn(stochSource, 3);
 
     /*--- Common auxiliary variables and constants of the model. ---*/
     CSAVariables var;
 
     for (unsigned short iVar = 0; iVar < 4; iVar++) {
-      Residual[iVar] = 0.0;
+      residual[iVar] = 0.0;
       for (unsigned short jVar = 0; jVar < 4; jVar++) {
-        Jacobian_i[iVar][jVar] = 0.0;
+        jacobianI[iVar][jVar] = 0.0;
       }
     }
 
-    if (dist_i > 1e-10) {
+    if (distI > 1e-10) {
 
-      var.dist_i_2 = pow(dist_i, 2);
-      const su2double nu = laminar_viscosity / density;
-      var.inv_k2_d2 = 1.0 / (var.k2 * var.dist_i_2);
+      var.distI2 = pow(distI, 2);
+      const su2double nu = laminarViscosity / density;
+      var.invK2D2 = 1.0 / (var.k2 * var.distI2);
 
       /*--- Modified values for roughness, roughness_i = 0 for smooth walls and Ji remains the same.
        * Ref: Aupoix, B. and Spalart, P. R., "Extensions of the Spalart-Allmaras Turbulence Model to Account for Wall
        * Roughness," International Journal of Heat and Fluid Flow, Vol. 24, 2003, pp. 454-462.
        * See https://turbmodels.larc.nasa.gov/spalart.html#sarough for detailed explanation. ---*/
-      var.Ji = ScalarVar_i[0] / nu + var.cr1 * (roughness_i / (dist_i + EPS));
-      var.d_Ji = 1.0 / nu;
+      var.ji = scalarVarI[0] / nu + var.cr1 * (roughnessI / (distI + EPS));
+      var.dJi = 1.0 / nu;
 
-      const su2double Ji_2 = pow(var.Ji, 2);
-      const su2double Ji_3 = Ji_2 * var.Ji;
+      const su2double ji2 = pow(var.ji, 2);
+      const su2double ji3 = ji2 * var.ji;
 
-      if (config->GetSBSParam().StochasticBackscatter && lesMode_i > config->GetSBSParam().stochFdThreshold) {
+      if (config->GetSBSParam().stochasticBackscatter && lesModeI > config->GetSBSParam().stochFdThreshold) {
         var.fv1 = 1.0;
-        var.d_fv1 = 0.0;
+        var.dFv1 = 0.0;
       } else {
-        var.fv1 = Ji_3 / (Ji_3 + var.cv1_3);
-        var.d_fv1 = 3 * Ji_2 * var.cv1_3 / (nu * pow(Ji_3 + var.cv1_3, 2));
+        var.fv1 = ji3 / (ji3 + var.cv13);
+        var.dFv1 = 3 * ji2 * var.cv13 / (nu * pow(ji3 + var.cv13, 2));
       }
 
       /*--- Using a modified relation so as to not change the Shat that depends on fv2.
        * From NASA turb modeling resource and 2003 paper. ---*/
-      if (config->GetSBSParam().StochasticBackscatter && lesMode_i > config->GetSBSParam().stochFdThreshold) {
+      if (config->GetSBSParam().stochasticBackscatter && lesModeI > config->GetSBSParam().stochFdThreshold) {
         var.fv2 = 0.0;
-        var.d_fv2 = 0.0;
+        var.dFv2 = 0.0;
       } else {
-        var.fv2 = 1 - ScalarVar_i[0] / (nu + ScalarVar_i[0] * var.fv1);
-        var.d_fv2 = -(1 / nu - Ji_2 * var.d_fv1) / pow(1 + var.Ji * var.fv1, 2);
+        var.fv2 = 1 - scalarVarI[0] / (nu + scalarVarI[0] * var.fv1);
+        var.dFv2 = -(1 / nu - ji2 * var.dFv1) / pow(1 + var.ji * var.fv1, 2);
       }
 
       /*--- Evaluate Omega with a rotational correction term. ---*/
 
-      Omega::get(Vorticity_i, nDim, PrimVar_Grad_i + idx.Velocity(), var);
+      Omega::get(vorticityI, nDim, primVarGradI + idx.Velocity(), var);
 
       /*--- Compute modified vorticity ---*/
-      ModVort::get(ScalarVar_i[0], nu, var);
-      var.inv_Shat = 1.0 / var.Shat;
-      var.Prod = var.Shat;
+      ModVort::get(scalarVarI[0], nu, var);
+      var.invShat = 1.0 / var.shat;
+      var.prod = var.shat;
 
       /*--- Dacles-Mariani et. al. rotation correction ("-R"). ---*/
       if (options.rot) {
-        var.Prod += var.CRot * min(0.0, StrainMag_i - var.Omega);
+        var.prod += var.cRot * min(0.0, strainMagI - var.omega);
         /*--- Do not allow negative production for SA-neg. ---*/
-        if (ScalarVar_i[0] < 0) var.Prod = abs(var.Prod);
+        if (scalarVarI[0] < 0) var.prod = abs(var.prod);
       }
 
       /*--- Compute ft2 term ---*/
       ft2::get(var);
 
       /*--- Compute auxiliary function r ---*/
-      rFunc::get(ScalarVar_i[0], var);
+      rFunc::get(scalarVarI[0], var);
 
-      if (config->GetSBSParam().StochasticBackscatter && lesMode_i > config->GetSBSParam().stochFdThreshold) {
+      if (config->GetSBSParam().stochasticBackscatter && lesModeI > config->GetSBSParam().stochFdThreshold) {
         var.fw = 0.0;
-        var.d_fw = 0.0;
+        var.dFw = 0.0;
       } else {
         var.g = var.r + var.cw2 * (pow(var.r, 6) - var.r);
-        var.g_6 = pow(var.g, 6);
-        var.glim = pow((1 + var.cw3_6) / (var.g_6 + var.cw3_6), 1.0 / 6.0);
+        var.g6 = pow(var.g, 6);
+        var.glim = pow((1 + var.cw36) / (var.g6 + var.cw36), 1.0 / 6.0);
         var.fw = var.g * var.glim;
-        var.d_g = var.d_r * (1 + var.cw2 * (6 * pow(var.r, 5) - 1));
-        var.d_fw = var.d_g * var.glim * (1 - var.g_6 / (var.g_6 + var.cw3_6));
+        var.dG = var.dR * (1 + var.cw2 * (6 * pow(var.r, 5) - 1));
+        var.dFw = var.dG * var.glim * (1 - var.g6 / (var.g6 + var.cw36));
       }
 
-      var.norm2_Grad = GeometryToolbox::SquaredNorm(nDim, ScalarVar_Grad_i[0]);
+      var.norm2Grad = GeometryToolbox::SquaredNorm(nDim, scalarVarGradI[0]);
 
       if (options.bc) {
         /*--- BC transition model (2020 revision). This should only be used with SA-noft2.
          * TODO: Consider making this part of the "SourceTerms" template. ---*/
-        const su2double chi_1 = 0.002;
-        const su2double chi_2 = 50.0;
+        const su2double chi1 = 0.002;
+        const su2double chi2 = 50.0;
 
         /*--- Turbulence intensity is u'/U so we multiply by 100 to get percentage. ---*/
-        const su2double tu = 100.0 * config->GetTurbulenceIntensity_FreeStream();
-        const su2double nu_t = ScalarVar_i[0] * var.fv1;
+        const su2double tu = 100.0 * config->GetTurbulenceIntensityFreeStream();
+        const su2double nuT = scalarVarI[0] * var.fv1;
 
-        const su2double re_v = density * var.dist_i_2 / laminar_viscosity * var.Omega;
-        const su2double re_theta = re_v / 2.193;
+        const su2double reV = density * var.distI2 / laminarViscosity * var.omega;
+        const su2double reTheta = reV / 2.193;
         /*--- Menter correlation. ---*/
-        const su2double re_theta_t = 803.73 * pow(tu + 0.6067, -1.027);
+        const su2double reThetaT = 803.73 * pow(tu + 0.6067, -1.027);
 
-        const su2double term1 = sqrt(max(re_theta - re_theta_t, 0.0) / (chi_1 * re_theta_t));
-        const su2double term2 = sqrt(max((nu_t * chi_2) / nu, 0.0));
-        const su2double term_exponential = (term1 + term2);
+        const su2double term1 = sqrt(max(reTheta - reThetaT, 0.0) / (chi1 * reThetaT));
+        const su2double term2 = sqrt(max((nuT * chi2) / nu, 0.0));
+        const su2double termExponential = (term1 + term2);
 
-        intermittency_eff_i = 1.0 - exp(-term_exponential);
-        var.intermittency = intermittency_eff_i;
+        intermittencyEffI = 1.0 - exp(-termExponential);
+        var.intermittency = intermittencyEffI;
         var.interDestrFactor = 1;
 
-      } else if (transition_LM){
+      } else if (transitionLM){
 
-        var.intermittency = intermittency_eff_i;
+        var.intermittency = intermittencyEffI;
         // Is wrong the reference from NASA?
         // Original max(min(gamma, 0.5), 1.0) always gives 1 as result.
-        var.interDestrFactor = min(max(intermittency_i, 0.5), 1.0);
+        var.interDestrFactor = min(max(intermittencyI, 0.5), 1.0);
 
       } else {
         /*--- Do not modify the production. ---*/
@@ -337,31 +337,31 @@ class CSourceBase_TurbSA : public CNumerics {
       }
 
       /*--- Compute production, destruction and jacobian ---*/
-      su2double Production = 0.0, Destruction = 0.0;
-      SourceTerms::get(ScalarVar_i[0], var, Production, Destruction, Jacobian_i[0][0]);
+      su2double production = 0.0, destruction = 0.0;
+      SourceTerms::get(scalarVarI[0], var, production, destruction, jacobianI[0][0]);
 
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().stochSourceNu)
-        AddStochSource(config, var, Production);
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().stochSourceNu)
+        AddStochSource(config, var, production);
 
-      Residual[0] = (Production - Destruction) * Volume;
+      residual[0] = (production - destruction) * volume;
 
       if (axisymmetric) ResidualAxisymmetricDiffusion(var.sigma);
 
-      Jacobian_i[0][0] *= Volume;
+      jacobianI[0][0] *= volume;
 
       /*--- Compute residual for Langevin equations (Stochastic Backscatter Model). ---*/
 
-      if (config->GetSBSParam().StochasticBackscatter && config->GetSBSParam().SBS_Ctau > 0.0) {
-        const su2double DES_const = config->GetConst_DES();
-        ResidualStochEquations(config->GetDelta_UnstTime(), config->GetSBSParam().SBS_Ctau, dist_i, DES_const,
-                               var, config->GetTime_Marching(), config->GetSBSParam().stochFdThreshold);
+      if (config->GetSBSParam().stochasticBackscatter && config->GetSBSParam().sbsCtau > 0.0) {
+        const su2double desConst = config->GetConstDES();
+        ResidualStochEquations(config->GetDeltaUnstTime(), config->GetSBSParam().sbsCtau, distI, desConst,
+                               var, config->GetTimeMarching(), config->GetSBSParam().stochFdThreshold);
       }
     }
 
-    AD::SetPreaccOut(Residual, 4);
+    AD::SetPreaccOut(residual, 4);
     AD::EndPreacc();
 
-    return ResidualType<>(Residual, Jacobian_i, nullptr);
+    return ResidualType<>(residual, jacobianI, nullptr);
   }
 };
 
@@ -385,24 +385,24 @@ struct Omega {
 struct Bsl {
   template <class MatrixType>
   static void get(const su2double* vorticity, unsigned short, const MatrixType&, CSAVariables& var) {
-    var.Omega = GeometryToolbox::Norm(3, vorticity);
+    var.omega = GeometryToolbox::Norm(3, vorticity);
   }
 };
 
 /*! \brief Edward. Here Omega is the Strain Rate. */
 struct Edw {
   template <class MatrixType>
-  static void get(const su2double*, unsigned short nDim, const MatrixType& velocity_grad, CSAVariables& var) {
-    su2double Sbar = 0.0;
+  static void get(const su2double*, unsigned short nDim, const MatrixType& velocityGrad, CSAVariables& var) {
+    su2double sbar = 0.0;
     for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
       for (unsigned short jDim = 0; jDim < nDim; ++jDim) {
-        Sbar += (velocity_grad[iDim][jDim] + velocity_grad[jDim][iDim]) * velocity_grad[iDim][jDim];
+        sbar += (velocityGrad[iDim][jDim] + velocityGrad[jDim][iDim]) * velocityGrad[iDim][jDim];
       }
     }
     for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
-      Sbar -= (2.0 / 3.0) * pow(velocity_grad[iDim][iDim], 2);
+      sbar -= (2.0 / 3.0) * pow(velocityGrad[iDim][iDim], 2);
     }
-    var.Omega = sqrt(max(Sbar, 0.0));
+    var.omega = sqrt(max(sbar, 0.0));
   }
 };
 };
@@ -412,22 +412,22 @@ struct Edw {
  * \ingroup SourceDiscr
  * \param[in,out] var: Common SA variables struct.
  */
-struct ft2 {
+struct Ft2 {
 
 /*! \brief No-ft2 term. */
 struct Zero {
   static void get(CSAVariables& var) {
     var.ft2 = 0.0;
-    var.d_ft2 = 0.0;
+    var.dFt2 = 0.0;
   }
 };
 
 /*! \brief Non-zero ft2 term according to the literature. */
 struct Nonzero {
   static void get(CSAVariables& var) {
-    const su2double xsi2 = pow(var.Ji, 2);
+    const su2double xsi2 = pow(var.ji, 2);
     var.ft2 = var.ct3 * exp(-var.ct4 * xsi2);
-    var.d_ft2 = -2.0 * var.ct4 * var.Ji * var.ft2 * var.d_Ji;
+    var.dFt2 = -2.0 * var.ct4 * var.ji * var.ft2 * var.dJi;
   }
 };
 };
@@ -444,24 +444,24 @@ struct ModVort {
 /*! \brief Baseline. */
 struct Bsl {
   static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
-    const su2double Sbar = nue * var.fv2 * var.inv_k2_d2;
+    const su2double sbar = nue * var.fv2 * var.invK2D2;
     const su2double c2 = 0.7, c3 = 0.9;
 
     /*--- Limiting of \hat{S} based on "Modifications and Clarifications for the Implementation of the Spalart-Allmaras Turbulence Model"
      * Note 1 option c in https://turbmodels.larc.nasa.gov/spalart.html ---*/
-    const su2double d_Sbar = (var.fv2 + nue * var.d_fv2) * var.inv_k2_d2;
-    if (Sbar >= - c2 * var.Omega) {
-      var.Shat = var.Omega + Sbar;
-      var.d_Shat = d_Sbar;
+    const su2double dSbar = (var.fv2 + nue * var.dFv2) * var.invK2D2;
+    if (sbar >= - c2 * var.omega) {
+      var.shat = var.omega + sbar;
+      var.dShat = dSbar;
     } else {
-      const su2double Num = var.Omega * (c2 * c2 * var.Omega + c3 * Sbar);
-      const su2double Den = (c3 - 2 * c2) * var.Omega - Sbar;
-      var.Shat = var.Omega + Num / Den;
-      var.d_Shat = d_Sbar * (c3 * var.Omega + Num / Den) / Den;
+      const su2double num = var.omega * (c2 * c2 * var.omega + c3 * sbar);
+      const su2double den = (c3 - 2 * c2) * var.omega - sbar;
+      var.shat = var.omega + num / den;
+      var.dShat = dSbar * (c3 * var.omega + num / den) / den;
     }
-    if (var.Shat <= 1e-10) {
-      var.Shat = 1e-10;
-      var.d_Shat = 0.0;
+    if (var.shat <= 1e-10) {
+      var.shat = 1e-10;
+      var.dShat = 0.0;
     }
   }
 };
@@ -469,12 +469,12 @@ struct Bsl {
 /*! \brief Edward. */
 struct Edw {
   static void get(const su2double& nue, const su2double& nu, CSAVariables& var) {
-    var.Shat = max(var.Omega * ((1.0 / max(var.Ji, 1.0e-16)) + var.fv1), 1.0e-16);
-    var.Shat = max(var.Shat, 1.0e-10);
-    if (var.Shat <= 1.0e-10) {
-      var.d_Shat = 0.0;
+    var.shat = max(var.omega * ((1.0 / max(var.ji, 1.0e-16)) + var.fv1), 1.0e-16);
+    var.shat = max(var.shat, 1.0e-10);
+    if (var.shat <= 1.0e-10) {
+      var.dShat = 0.0;
     } else {
-      var.d_Shat = -var.Omega * pow(var.Ji, -2) / nu + var.Omega * var.d_fv1;
+      var.dShat = -var.omega * pow(var.ji, -2) / nu + var.omega * var.dFv1;
     }
   }
 };
@@ -486,8 +486,8 @@ struct Neg {
       // Baseline solution
       Bsl::get(nue, nu, var);
     } else {
-      var.Shat = var.Omega;
-      var.d_Shat = 0.0;
+      var.shat = var.omega;
+      var.dShat = 0.0;
     }
     /*--- Don't check whether Sbar <>= -cv2*S.
      * Steven R. Allmaras, Forrester T. Johnson and Philippe R. Spalart -
@@ -503,25 +503,25 @@ struct Neg {
  * \param[in] nue: SA variable.
  * \param[in,out] var: Common SA variables struct.
  */
-struct r {
+struct R {
 
 /*! \brief Baseline. */
 struct Bsl {
   static void get(const su2double& nue, CSAVariables& var) {
-    var.r = min(nue * var.inv_Shat * var.inv_k2_d2, 10.0);
-    var.d_r = (var.Shat - nue * var.d_Shat) * pow(var.inv_Shat, 2) * var.inv_k2_d2;
-    if (var.r >= 10.0) var.d_r = 0.0;
+    var.r = min(nue * var.invShat * var.invK2D2, 10.0);
+    var.dR = (var.shat - nue * var.dShat) * pow(var.invShat, 2) * var.invK2D2;
+    if (var.r >= 10.0) var.dR = 0.0;
   }
 };
 
 /*! \brief Edward. */
 struct Edw {
   static void get(const su2double& nue, CSAVariables& var) {
-    var.r = min(nue * var.inv_Shat * var.inv_k2_d2, 10.0);
+    var.r = min(nue * var.invShat * var.invK2D2, 10.0);
     var.r = tanh(var.r) / tanh(1.0);
 
-    var.d_r = (var.Shat - nue * var.d_Shat) * pow(var.inv_Shat, 2) * var.inv_k2_d2;
-    var.d_r = (1 - pow(tanh(var.r), 2.0)) * (var.d_r) / tanh(1.0);
+    var.dR = (var.shat - nue * var.dShat) * pow(var.invShat, 2) * var.invK2D2;
+    var.dR = (1 - pow(tanh(var.r), 2.0)) * (var.dR) / tanh(1.0);
   }
 };
 };
@@ -549,16 +549,16 @@ struct Bsl {
   static void ComputeProduction(const su2double& nue, const CSAVariables& var, su2double& production,
                                 su2double& jacobian) {
     const su2double factor = var.intermittency * var.cb1;
-    production = factor * (1.0 - var.ft2) * var.Prod * nue;
-    jacobian += factor * (-var.Prod * nue * var.d_ft2 + (1.0 - var.ft2) * (nue * var.d_Shat + var.Prod));
+    production = factor * (1.0 - var.ft2) * var.prod * nue;
+    jacobian += factor * (-var.prod * nue * var.dFt2 + (1.0 - var.ft2) * (nue * var.dShat + var.prod));
   }
 
   static void ComputeDestruction(const su2double& nue, const CSAVariables& var, su2double& destruction,
                                  su2double& jacobian) {
-    const su2double cb1_k2 = var.cb1 / var.k2;
-    const su2double factor = var.cw1 * var.fw - cb1_k2 * var.ft2;
-    destruction = var.interDestrFactor * factor * pow(nue, 2) / var.dist_i_2;
-    jacobian -= var.interDestrFactor * ((var.cw1 * var.d_fw - cb1_k2 * var.d_ft2) * pow(nue, 2) + factor * 2 * nue) / var.dist_i_2;
+    const su2double cb1K2 = var.cb1 / var.k2;
+    const su2double factor = var.cw1 * var.fw - cb1K2 * var.ft2;
+    destruction = var.interDestrFactor * factor * pow(nue, 2) / var.distI2;
+    jacobian -= var.interDestrFactor * ((var.cw1 * var.dFw - cb1K2 * var.dFt2) * pow(nue, 2) + factor * 2 * nue) / var.distI2;
   }
 
 };
@@ -577,17 +577,17 @@ struct Neg {
 
   static void ComputeProduction(const su2double& nue, const CSAVariables& var, su2double& production,
                                 su2double& jacobian) {
-    const su2double dP_dnu = var.intermittency * var.cb1 * (1.0 - var.ct3) * var.Prod;
-    production = dP_dnu * nue;
-    jacobian += dP_dnu;
+    const su2double dPDnu = var.intermittency * var.cb1 * (1.0 - var.ct3) * var.prod;
+    production = dPDnu * nue;
+    jacobian += dPDnu;
   }
 
   static void ComputeDestruction(const su2double& nue, const CSAVariables& var, su2double& destruction,
                                  su2double& jacobian) {
     /*--- The destruction when nue < 0 is added instead of the usual subtraction, hence the negative sign. ---*/
-    const su2double dD_dnu = -var.cw1 * nue / var.dist_i_2;
-    destruction = dD_dnu * nue * var.interDestrFactor;
-    jacobian -= 2 * dD_dnu * var.interDestrFactor;
+    const su2double dDDnu = -var.cw1 * nue / var.distI2;
+    destruction = dDDnu * nue * var.interDestrFactor;
+    jacobian -= 2 * dDDnu * var.interDestrFactor;
   }
 
 };
@@ -605,13 +605,13 @@ struct Neg {
 template <class ParentClass>
 class CCompressibilityCorrection final : public ParentClass {
  private:
-  using ParentClass::Gamma;
+  using ParentClass::gamma;
   using ParentClass::idx;
   using ParentClass::nDim;
-  using ParentClass::PrimVar_Grad_i;
-  using ParentClass::ScalarVar_i;
-  using ParentClass::V_i;
-  using ParentClass::Volume;
+  using ParentClass::primVarGradI;
+  using ParentClass::scalarVarI;
+  using ParentClass::vI;
+  using ParentClass::volume;
 
   using ResidualType = typename ParentClass::template ResidualType<>;
 
@@ -636,35 +636,35 @@ class CCompressibilityCorrection final : public ParentClass {
     ParentClass::ComputeResidual(config);
 
     /*--- Compressibility Correction term ---*/
-    const auto& pressure = V_i[idx.Pressure()];
-    const auto& density = V_i[idx.Density()];
-    const su2double sound_speed = sqrt(pressure * Gamma / density);
-    su2double aux_cc = 0;
+    const auto& pressure = vI[idx.Pressure()];
+    const auto& density = vI[idx.Density()];
+    const su2double soundSpeed = sqrt(pressure * gamma / density);
+    su2double auxCc = 0;
     for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
       for (unsigned short jDim = 0; jDim < nDim; ++jDim) {
-        aux_cc += pow(PrimVar_Grad_i[idx.Velocity() + iDim][jDim], 2);
+        auxCc += pow(primVarGradI[idx.Velocity() + iDim][jDim], 2);
       }
     }
-    const su2double d_CompCorrection = 2.0 * c5 * ScalarVar_i[0] / pow(sound_speed, 2) * aux_cc * Volume;
-    const su2double CompCorrection = 0.5 * ScalarVar_i[0] * d_CompCorrection;
+    const su2double dCompCorrection = 2.0 * c5 * scalarVarI[0] / pow(soundSpeed, 2) * auxCc * volume;
+    const su2double compCorrection = 0.5 * scalarVarI[0] * dCompCorrection;
 
     /*--- Axisymmetric contribution ---*/
-    if (this->axisymmetric && this->Coord_i[1] > EPS) {
-      const su2double yinv = 1.0 / this->Coord_i[1];
-      const su2double nue = ScalarVar_i[0];
-      const su2double v = V_i[idx.Velocity() + 1];
+    if (this->axisymmetric && this->coordI[1] > EPS) {
+      const su2double yinv = 1.0 / this->coordI[1];
+      const su2double nue = scalarVarI[0];
+      const su2double v = vI[idx.Velocity() + 1];
 
-      const su2double d_axiCorrection = 2.0 * c5 * nue * pow(v * yinv / sound_speed, 2) * Volume;
-      const su2double axiCorrection = 0.5 * nue * d_axiCorrection;
+      const su2double dAxiCorrection = 2.0 * c5 * nue * pow(v * yinv / soundSpeed, 2) * volume;
+      const su2double axiCorrection = 0.5 * nue * dAxiCorrection;
 
-      this->Residual[0] -= axiCorrection;
-      this->Jacobian_i[0][0] -= d_axiCorrection;
+      this->residual[0] -= axiCorrection;
+      this->jacobianI[0][0] -= dAxiCorrection;
     }
 
-    this->Residual[0] -= CompCorrection;
-    this->Jacobian_i[0][0] -= d_CompCorrection;
+    this->residual[0] -= compCorrection;
+    this->jacobianI[0][0] -= dCompCorrection;
 
-    return ResidualType(this->Residual, this->Jacobian_i, nullptr);
+    return ResidualType(this->residual, this->jacobianI, nullptr);
   }
 };
 
@@ -675,24 +675,24 @@ class CCompressibilityCorrection final : public ParentClass {
 template <class FlowIndices>
 struct BaselineSA {
   template <class Ft2>
-  using type = CSourceBase_TurbSA<FlowIndices, Omega::Bsl, Ft2, ModVort::Bsl, r::Bsl, SourceTerms::Bsl>;
+  using type = CSourceBaseTurbSA<FlowIndices, Omega::Bsl, Ft2, ModVort::Bsl, R::Bsl, SourceTerms::Bsl>;
 };
 
 template <class FlowIndices>
 struct NegativeSA {
   template <class Ft2>
-  using type = CSourceBase_TurbSA<FlowIndices, Omega::Bsl, Ft2, ModVort::Neg, r::Bsl, SourceTerms::Neg>;
+  using type = CSourceBaseTurbSA<FlowIndices, Omega::Bsl, Ft2, ModVort::Neg, R::Bsl, SourceTerms::Neg>;
 };
 
 template <class FlowIndices>
 struct EdwardsSA {
   template <class Ft2>
-  using type = CSourceBase_TurbSA<FlowIndices, Omega::Edw, Ft2, ModVort::Edw, r::Edw, SourceTerms::Bsl>;
+  using type = CSourceBaseTurbSA<FlowIndices, Omega::Edw, Ft2, ModVort::Edw, R::Edw, SourceTerms::Bsl>;
 };
 
 template <class BaseType, class... Ts>
-CNumerics* AddCompressibilityCorrection(bool use_comp, Ts... args) {
-  if (use_comp) {
+CNumerics* AddCompressibilityCorrection(bool useComp, Ts... args) {
+  if (useComp) {
     return new detail::CCompressibilityCorrection<BaseType>(args...);
   } else {
     return new BaseType(args...);
@@ -700,11 +700,11 @@ CNumerics* AddCompressibilityCorrection(bool use_comp, Ts... args) {
 }
 
 template <class BaseType, class... Ts>
-CNumerics* SAFactoryImpl(bool use_ft2, Ts... args) {
-  if (use_ft2) {
-    return AddCompressibilityCorrection<typename BaseType::template type<ft2::Nonzero>>(args...);
+CNumerics* SAFactoryImpl(bool useFt2, Ts... args) {
+  if (useFt2) {
+    return AddCompressibilityCorrection<typename BaseType::template type<Ft2::Nonzero>>(args...);
   } else {
-    return AddCompressibilityCorrection<typename BaseType::template type<ft2::Zero>>(args...);
+    return AddCompressibilityCorrection<typename BaseType::template type<Ft2::Zero>>(args...);
   }
 }
 
@@ -719,11 +719,11 @@ CNumerics* SAFactory(unsigned short nDim, const CConfig* config) {
   const auto options = config->GetSAParsedOptions();
 
   switch (options.version) {
-    case SA_OPTIONS::NONE:
+    case SaOptions::NONE:
       return detail::SAFactoryImpl<detail::BaselineSA<FlowIndices>>(options.ft2, options.comp, nDim, config);
-    case SA_OPTIONS::NEG:
+    case SaOptions::NEG:
       return detail::SAFactoryImpl<detail::NegativeSA<FlowIndices>>(options.ft2, options.comp, nDim, config);
-    case SA_OPTIONS::EDW:
+    case SaOptions::EDW:
       return detail::SAFactoryImpl<detail::EdwardsSA<FlowIndices>>(options.ft2, options.comp, nDim, config);
     default:
       break;
@@ -737,38 +737,38 @@ CNumerics* SAFactory(unsigned short nDim, const CConfig* config) {
  * \brief Class for integrating the source terms of the Menter SST turbulence model equations.
  */
 template <class FlowIndices>
-class CSourcePieceWise_TurbSST final : public CNumerics {
+class CSourcePieceWiseTurbSST final : public CNumerics {
  private:
   const FlowIndices idx; /*!< \brief Object to manage the access to the flow primitives. */
-  const bool sustaining_terms = false;
+  const bool sustainingTerms = false;
   const bool axisymmetric = false;
 
   /*--- Closure constants ---*/
-  const su2double sigma_k_1, sigma_k_2, sigma_w_1, sigma_w_2, beta_1, beta_2, beta_star, a1, alfa_1, alfa_2;
-  const su2double prod_lim_const;
+  const su2double sigmaK1, sigmaK2, sigmaW1, sigmaW2, beta1, beta2, betaStar, a1, alfa1, alfa2;
+  const su2double prodLimConst;
 
   /*--- Ambient values for SST-SUST. ---*/
   const su2double kAmb, omegaAmb;
 
-  su2double F1_i, F2_i, CDkw_i;
-  su2double Residual[2];
-  su2double* Jacobian_i[2];
-  su2double Jacobian_Buffer[4];  /// Static storage for the Jacobian (which needs to be pointer for return type).
+  su2double f1I, f2I, cDkwI;
+  su2double residual[2];
+  su2double* jacobianI[2];
+  su2double jacobianBuffer[4];  /// Static storage for the Jacobian (which needs to be pointer for return type).
 
   /*!
    * \brief Get strain magnitude based on perturbed reynolds stress matrix.
-   * \param[in] turb_ke: turbulent kinetic energy of the node.
+   * \param[in] turbKe: turbulent kinetic energy of the node.
    */
-  inline su2double PerturbedStrainMag(su2double turb_ke) const {
+  inline su2double PerturbedStrainMag(su2double turbKe) const {
     /*--- Compute norm of perturbed strain rate tensor. ---*/
 
     su2double perturbedStrainMag = 0;
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
       for (unsigned short jDim = 0; jDim < nDim; jDim++) {
-        su2double StrainRate_ij = MeanPerturbedRSM[iDim][jDim] - TWO3 * turb_ke * delta[iDim][jDim];
-        StrainRate_ij = -StrainRate_ij * Density_i / (2 * Eddy_Viscosity_i);
+        su2double strainRateIj = meanPerturbedRSM[iDim][jDim] - TWO3 * turbKe * delta[iDim][jDim];
+        strainRateIj = -strainRateIj * densityI / (2 * eddyViscosityI);
 
-        perturbedStrainMag += pow(StrainRate_ij, 2.0);
+        perturbedStrainMag += pow(strainRateIj, 2.0);
       }
     }
     return sqrt(2.0 * perturbedStrainMag);
@@ -777,89 +777,89 @@ class CSourcePieceWise_TurbSST final : public CNumerics {
   /*!
    * \brief Add contribution from convection and diffusion due to axisymmetric formulation to 2D residual
    */
-  inline void ResidualAxisymmetricConvectionDiffusion(su2double alfa_blended, su2double zeta) {
-    if (Coord_i[1] < EPS) return;
+  inline void ResidualAxisymmetricConvectionDiffusion(su2double alfaBlended, su2double zeta) {
+    if (coordI[1] < EPS) return;
 
-    const su2double yinv = 1.0 / Coord_i[1];
-    const su2double rhov = Density_i * V_i[idx.Velocity() + 1];
-    const su2double& k = ScalarVar_i[0];
-    const su2double& w = ScalarVar_i[1];
+    const su2double yinv = 1.0 / coordI[1];
+    const su2double rhov = densityI * vI[idx.Velocity() + 1];
+    const su2double& k = scalarVarI[0];
+    const su2double& w = scalarVarI[1];
 
     /*--- Compute blended constants ---*/
-    const su2double sigma_k_i = F1_i * sigma_k_1 + (1.0 - F1_i) * sigma_k_2;
-    const su2double sigma_w_i = F1_i * sigma_w_1 + (1.0 - F1_i) * sigma_w_2;
+    const su2double sigmaKI = f1I * sigmaK1 + (1.0 - f1I) * sigmaK2;
+    const su2double sigmaWI = f1I * sigmaW1 + (1.0 - f1I) * sigmaW2;
 
     /*--- Convection-Diffusion ---*/
-    const su2double cdk_axi = rhov * k - (Laminar_Viscosity_i + sigma_k_i * Eddy_Viscosity_i) * ScalarVar_Grad_i[0][1];
-    const su2double cdw_axi = rhov * w - (Laminar_Viscosity_i + sigma_w_i * Eddy_Viscosity_i) * ScalarVar_Grad_i[1][1];
+    const su2double cdkAxi = rhov * k - (laminarViscosityI + sigmaKI * eddyViscosityI) * scalarVarGradI[0][1];
+    const su2double cdwAxi = rhov * w - (laminarViscosityI + sigmaWI * eddyViscosityI) * scalarVarGradI[1][1];
 
     /*--- Add terms to the residuals ---*/
 
-    Residual[0] -= yinv * Volume * cdk_axi;
-    Residual[1] -= yinv * Volume * cdw_axi;
+    residual[0] -= yinv * volume * cdkAxi;
+    residual[1] -= yinv * volume * cdwAxi;
 
-    Jacobian_i[0][0] -= yinv * Volume * rhov;
-    Jacobian_i[0][1] -= 0.0;
-    Jacobian_i[1][0] -= 0.0;
-    Jacobian_i[1][1] -= yinv * Volume * rhov;
+    jacobianI[0][0] -= yinv * volume * rhov;
+    jacobianI[0][1] -= 0.0;
+    jacobianI[1][0] -= 0.0;
+    jacobianI[1][1] -= yinv * volume * rhov;
 
   }
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
    * \param[in] constants - SST model constants.
-   * \param[in] val_kine_Inf - Freestream k, for SST with sustaining terms.
-   * \param[in] val_omega_Inf - Freestream w, for SST with sustaining terms.
+   * \param[in] kineInf - Freestream k, for SST with sustaining terms.
+   * \param[in] omegaInf - Freestream w, for SST with sustaining terms.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourcePieceWise_TurbSST(unsigned short val_nDim, unsigned short, const su2double* constants, su2double val_kine_Inf,
-                           su2double val_omega_Inf, const CConfig* config)
-      : CNumerics(val_nDim, 2, config),
-        idx(val_nDim, config->GetnSpecies()),
+  CSourcePieceWiseTurbSST(unsigned short valNDim, unsigned short, const su2double* constants, su2double kineInf,
+                           su2double omegaInf, const CConfig* config)
+      : CNumerics(valNDim, 2, config),
+        idx(valNDim, config->GetnSpecies()),
         axisymmetric(config->GetAxisymmetric()),
-        sigma_k_1(constants[0]),
-        sigma_k_2(constants[1]),
-        sigma_w_1(constants[2]),
-        sigma_w_2(constants[3]),
-        beta_1(constants[4]),
-        beta_2(constants[5]),
-        beta_star(constants[6]),
+        sigmaK1(constants[0]),
+        sigmaK2(constants[1]),
+        sigmaW1(constants[2]),
+        sigmaW2(constants[3]),
+        beta1(constants[4]),
+        beta2(constants[5]),
+        betaStar(constants[6]),
         a1(constants[7]),
-        alfa_1(constants[8]),
-        alfa_2(constants[9]),
-        prod_lim_const(constants[10]),
-        kAmb(val_kine_Inf),
-        omegaAmb(val_omega_Inf) {
+        alfa1(constants[8]),
+        alfa2(constants[9]),
+        prodLimConst(constants[10]),
+        kAmb(kineInf),
+        omegaAmb(omegaInf) {
     /*--- "Allocate" the Jacobian using the static buffer. ---*/
-    Jacobian_i[0] = Jacobian_Buffer;
-    Jacobian_i[1] = Jacobian_Buffer + 2;
+    jacobianI[0] = jacobianBuffer;
+    jacobianI[1] = jacobianBuffer + 2;
   }
 
   /*!
    * \brief Set the value of the first blending function.
-   * \param[in] val_F1_i - Value of the first blending function at point i.
+   * \param[in] f1i - Value of the first blending function at point i.
    * \param[in] Not used.
    */
-  inline void SetF1blending(su2double val_F1_i, su2double) override {
-    F1_i = val_F1_i;
+  inline void SetF1blending(su2double f1i, su2double) override {
+    f1I = f1i;
   }
 
   /*!
    * \brief Set the value of the second blending function.
-   * \param[in] val_F2_i - Value of the second blending function at point i.
+   * \param[in] f2i - Value of the second blending function at point i.
    */
-  inline void SetF2blending(su2double val_F2_i) override {
-    F2_i = val_F2_i;
+  inline void SetF2blending(su2double f2i) override {
+    f2I = f2i;
   }
 
   /*!
    * \brief Set the value of the cross diffusion for the SST model.
-   * \param[in] val_CDkw_i - Value of the cross diffusion at point i.
+   * \param[in] valCDkwI - Value of the cross diffusion at point i.
    */
-  inline void SetCrossDiff(su2double val_CDkw_i) override {
-    CDkw_i = val_CDkw_i;
+  inline void SetCrossDiff(su2double valCDkwI) override {
+    cDkwI = valCDkwI;
   }
 
   /*!
@@ -869,110 +869,110 @@ class CSourcePieceWise_TurbSST final : public CNumerics {
    */
   ResidualType<> ComputeResidual(const CConfig* config) override {
     AD::StartPreacc();
-    AD::SetPreaccIn(StrainMag_i);
-    AD::SetPreaccIn(ScalarVar_i, nVar);
-    AD::SetPreaccIn(ScalarVar_Grad_i, nVar, nDim);
-    AD::SetPreaccIn(Volume);
-    AD::SetPreaccIn(dist_i);
-    AD::SetPreaccIn(F1_i);
-    AD::SetPreaccIn(F2_i);
-    AD::SetPreaccIn(PrimVar_Grad_i, nDim + idx.Velocity(), nDim);
-    AD::SetPreaccIn(Vorticity_i, 3);
-    AD::SetPreaccIn(V_i[idx.Density()], V_i[idx.LaminarViscosity()], V_i[idx.EddyViscosity()]);
-    AD::SetPreaccIn(V_i[idx.Velocity() + 1]);
-    AD::SetPreaccIn(V_i[idx.SoundSpeed()]);
+    AD::SetPreaccIn(strainMagI);
+    AD::SetPreaccIn(scalarVarI, nVar);
+    AD::SetPreaccIn(scalarVarGradI, nVar, nDim);
+    AD::SetPreaccIn(volume);
+    AD::SetPreaccIn(distI);
+    AD::SetPreaccIn(f1I);
+    AD::SetPreaccIn(f2I);
+    AD::SetPreaccIn(primVarGradI, nDim + idx.Velocity(), nDim);
+    AD::SetPreaccIn(vorticityI, 3);
+    AD::SetPreaccIn(vI[idx.Density()], vI[idx.LaminarViscosity()], vI[idx.EddyViscosity()]);
+    AD::SetPreaccIn(vI[idx.Velocity() + 1]);
+    AD::SetPreaccIn(vI[idx.SoundSpeed()]);
 
-    Density_i = V_i[idx.Density()];
-    Laminar_Viscosity_i = V_i[idx.LaminarViscosity()];
-    Eddy_Viscosity_i = V_i[idx.EddyViscosity()];
+    densityI = vI[idx.Density()];
+    laminarViscosityI = vI[idx.LaminarViscosity()];
+    eddyViscosityI = vI[idx.EddyViscosity()];
 
-    Residual[0] = 0.0;
-    Residual[1] = 0.0;
-    Jacobian_i[0][0] = 0.0;
-    Jacobian_i[0][1] = 0.0;
-    Jacobian_i[1][0] = 0.0;
-    Jacobian_i[1][1] = 0.0;
+    residual[0] = 0.0;
+    residual[1] = 0.0;
+    jacobianI[0][0] = 0.0;
+    jacobianI[0][1] = 0.0;
+    jacobianI[1][0] = 0.0;
+    jacobianI[1][1] = 0.0;
 
     /*--- Computation of blended constants for the source terms ---*/
 
-    const su2double alfa_blended = F1_i * alfa_1 + (1.0 - F1_i) * alfa_2;
-    const su2double beta_blended = F1_i * beta_1 + (1.0 - F1_i) * beta_2;
+    const su2double alfaBlended = f1I * alfa1 + (1.0 - f1I) * alfa2;
+    const su2double betaBlended = f1I * beta1 + (1.0 - f1I) * beta2;
 
-    su2double eff_intermittency = 1.0;
+    su2double effIntermittency = 1.0;
 
-    if (config->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM) {
-      AD::SetPreaccIn(intermittency_eff_i);
-      eff_intermittency = intermittency_eff_i;
+    if (config->GetKindTransModel() == TurbTransModel::LM) {
+      AD::SetPreaccIn(intermittencyEffI);
+      effIntermittency = intermittencyEffI;
     }
 
-    if (dist_i > 1e-10) {
+    if (distI > 1e-10) {
 
       su2double diverg = 0.0;
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        diverg += PrimVar_Grad_i[iDim + idx.Velocity()][iDim];
-      if (axisymmetric && Coord_i[1] > EPS) {
-        AD::SetPreaccIn(Coord_i[1]);
-        diverg += V_i[idx.Velocity() + 1] / Coord_i[1];
+        diverg += primVarGradI[iDim + idx.Velocity()][iDim];
+      if (axisymmetric && coordI[1] > EPS) {
+        AD::SetPreaccIn(coordI[1]);
+        diverg += vI[idx.Velocity() + 1] / coordI[1];
       }
 
       /*--- If using UQ methodolgy, calculate production using perturbed Reynolds stress matrix ---*/
 
-      const su2double VorticityMag = GeometryToolbox::Norm(3, Vorticity_i);
-      su2double P_Base = 0;
+      const su2double vorticityMag = GeometryToolbox::Norm(3, vorticityI);
+      su2double pBase = 0;
       su2double zetaFMt = 0.0;
-      const su2double Mt = sqrt(2.0 * ScalarVar_i[0]) / V_i[idx.SoundSpeed()];
+      const su2double mt = sqrt(2.0 * scalarVarI[0]) / vI[idx.SoundSpeed()];
 
       /*--- Apply production term modifications ---*/
       switch (sstParsedOptions.production) {
-        case SST_OPTIONS::UQ:
-          ComputePerturbedRSM(nDim, Eig_Val_Comp, uq_permute, uq_delta_b, uq_urlx, PrimVar_Grad_i + idx.Velocity(),
-                            Density_i, Eddy_Viscosity_i, ScalarVar_i[0], MeanPerturbedRSM);
-          P_Base = PerturbedStrainMag(ScalarVar_i[0]);
+        case SstOptions::UQ:
+          ComputePerturbedRSM(nDim, eigValComp, uqPermute, uqDeltaB, uqUrlx, primVarGradI + idx.Velocity(),
+                            densityI, eddyViscosityI, scalarVarI[0], meanPerturbedRSM);
+          pBase = PerturbedStrainMag(scalarVarI[0]);
           break;
 
-        case SST_OPTIONS::V:
-          P_Base = VorticityMag;
+        case SstOptions::V:
+          pBase = vorticityMag;
           break;
 
-        case SST_OPTIONS::KL:
-          P_Base = sqrt(StrainMag_i*VorticityMag);
+        case SstOptions::KL:
+          pBase = sqrt(strainMagI*vorticityMag);
           break;
 
-        case SST_OPTIONS::COMP_Wilcox:
-          P_Base = StrainMag_i;
-          if (Mt >= 0.25) {
-            zetaFMt = 2.0 * (Mt * Mt - 0.25 * 0.25);
+        case SstOptions::COMP_WILCOX:
+          pBase = strainMagI;
+          if (mt >= 0.25) {
+            zetaFMt = 2.0 * (mt * mt - 0.25 * 0.25);
           }
           break;
 
-        case SST_OPTIONS::COMP_Sarkar:
-          P_Base = StrainMag_i;
-          if (Mt >= 0.25) {
-            zetaFMt = 0.5 * (Mt * Mt);
+        case SstOptions::COMP_SARKAR:
+          pBase = strainMagI;
+          if (mt >= 0.25) {
+            zetaFMt = 0.5 * (mt * mt);
           }
           break;
 
         default:
           /*--- Base production term for SST-1994 and SST-2003 ---*/
-          P_Base = StrainMag_i;
+          pBase = strainMagI;
           break;
       }
 
       /*--- Production limiter. ---*/
-      const su2double prod_limit = prod_lim_const * beta_star * Density_i * ScalarVar_i[1] * ScalarVar_i[0];
+      const su2double prodLimit = prodLimConst * betaStar * densityI * scalarVarI[1] * scalarVarI[0];
 
-      su2double P = Eddy_Viscosity_i * pow(P_Base, 2);
-      su2double pk = max(0.0, min(P, prod_limit));
+      su2double p = eddyViscosityI * pow(pBase, 2);
+      su2double pk = max(0.0, min(p, prodLimit));
 
-      const auto& eddy_visc_var = sstParsedOptions.version == SST_OPTIONS::V1994 ? VorticityMag : StrainMag_i;
-      const su2double zeta = max(ScalarVar_i[1], eddy_visc_var * F2_i / a1);
+      const auto& eddyViscVar = sstParsedOptions.version == SstOptions::V1994 ? vorticityMag : strainMagI;
+      const su2double zeta = max(scalarVarI[1], eddyViscVar * f2I / a1);
 
       /*--- Production limiter only for V2003, recompute for V1994. ---*/
       su2double pw;
-      if (sstParsedOptions.version == SST_OPTIONS::V1994) {
-        pw = alfa_blended * Density_i * pow(P_Base, 2);
+      if (sstParsedOptions.version == SstOptions::V1994) {
+        pw = alfaBlended * densityI * pow(pBase, 2);
       } else {
-        pw = (alfa_blended * Density_i / Eddy_Viscosity_i) * pk;
+        pw = (alfaBlended * densityI / eddyViscosityI) * pk;
       }
 
       /*--- Sustaining terms, if desired. Note that if the production terms are
@@ -982,55 +982,55 @@ class CSourcePieceWise_TurbSST final : public CNumerics {
             lead to problems for very big values of the free-stream turbulence
             intensity. ---*/
       if (sstParsedOptions.sust) {
-        const su2double sust_k = beta_star * Density_i * kAmb * omegaAmb;
-        const su2double sust_w = beta_blended * Density_i * omegaAmb * omegaAmb;
-        pk = max(pk, sust_k);
-        pw = max(pw, sust_w);
+        const su2double sustK = betaStar * densityI * kAmb * omegaAmb;
+        const su2double sustW = betaBlended * densityI * omegaAmb * omegaAmb;
+        pk = max(pk, sustK);
+        pw = max(pw, sustW);
       }
 
-      if (sstParsedOptions.production == SST_OPTIONS::COMP_Sarkar) {
-        const su2double Dilatation_Sarkar = -0.15 * pk * Mt + 0.2 * beta_star * (1.0 +zetaFMt) * Density_i * ScalarVar_i[1] * ScalarVar_i[0] * Mt * Mt;
-        pk += Dilatation_Sarkar;
+      if (sstParsedOptions.production == SstOptions::COMP_SARKAR) {
+        const su2double dilatationSarkar = -0.15 * pk * mt + 0.2 * betaStar * (1.0 +zetaFMt) * densityI * scalarVarI[1] * scalarVarI[0] * mt * mt;
+        pk += dilatationSarkar;
       }
 
       /*--- Dissipation ---*/
 
-      su2double dk = beta_star * Density_i * ScalarVar_i[1] * ScalarVar_i[0] * (1.0 + zetaFMt);
-      su2double dw = beta_blended * Density_i * ScalarVar_i[1] * ScalarVar_i[1] * (1.0 - 0.09/beta_blended * zetaFMt);
+      su2double dk = betaStar * densityI * scalarVarI[1] * scalarVarI[0] * (1.0 + zetaFMt);
+      su2double dw = betaBlended * densityI * scalarVarI[1] * scalarVarI[1] * (1.0 - 0.09/betaBlended * zetaFMt);
 
       /*--- LM model coupling with production and dissipation term for k transport equation---*/
-      if (config->GetKind_Trans_Model() == TURB_TRANS_MODEL::LM) {
-        pk = pk * eff_intermittency;
-        dk = min(max(eff_intermittency, 0.1), 1.0) * dk;
+      if (config->GetKindTransModel() == TurbTransModel::LM) {
+        pk = pk * effIntermittency;
+        dk = min(max(effIntermittency, 0.1), 1.0) * dk;
       }
 
       /*--- Add the production terms to the residuals. ---*/
 
-      Residual[0] += pk * Volume;
-      Residual[1] += pw * Volume;
+      residual[0] += pk * volume;
+      residual[1] += pw * volume;
 
       /*--- Add the dissipation  terms to the residuals.---*/
 
-      Residual[0] -= dk * Volume;
-      Residual[1] -= dw * Volume;
+      residual[0] -= dk * volume;
+      residual[1] -= dw * volume;
 
       /*--- Cross diffusion is included in the viscous fluxes, not this source term. ---*/
 
       /*--- Contribution due to 2D axisymmetric formulation ---*/
 
-      if (axisymmetric) ResidualAxisymmetricConvectionDiffusion(alfa_blended, zeta);
+      if (axisymmetric) ResidualAxisymmetricConvectionDiffusion(alfaBlended, zeta);
 
       /*--- Implicit part ---*/
 
-      Jacobian_i[0][0] = -beta_star * ScalarVar_i[1] * Volume * (1.0 + zetaFMt);
-      Jacobian_i[0][1] = -beta_star * ScalarVar_i[0] * Volume * (1.0 + zetaFMt);
-      Jacobian_i[1][0] = 0.0;
-      Jacobian_i[1][1] = -2.0 * beta_blended * ScalarVar_i[1] * Volume * (1.0 - 0.09/beta_blended * zetaFMt);
+      jacobianI[0][0] = -betaStar * scalarVarI[1] * volume * (1.0 + zetaFMt);
+      jacobianI[0][1] = -betaStar * scalarVarI[0] * volume * (1.0 + zetaFMt);
+      jacobianI[1][0] = 0.0;
+      jacobianI[1][1] = -2.0 * betaBlended * scalarVarI[1] * volume * (1.0 - 0.09/betaBlended * zetaFMt);
     }
 
-    AD::SetPreaccOut(Residual, nVar);
+    AD::SetPreaccOut(residual, nVar);
     AD::EndPreacc();
 
-    return ResidualType<>(Residual, Jacobian_i, nullptr);
+    return ResidualType<>(residual, jacobianI, nullptr);
   }
 };

@@ -49,25 +49,25 @@ class CFEASolverBase : public CSolver {
 
  protected:
 
-  CElement*** element_container = nullptr;  /*!< \brief Vector which the define the finite element structure for each problem. */
+  CElement*** elementContainer = nullptr;  /*!< \brief Vector which the define the finite element structure for each problem. */
   unsigned long nElement;                   /*!< \brief Number of elements. */
 
-  vector<unsigned long> ExtraVerticesToEliminate; /*!< Extra vertices for row/column elimination, see CommunicateExtraEliminationVertices. */
+  vector<unsigned long> extraVerticesToEliminate; /*!< Extra vertices for row/column elimination, see CommunicateExtraEliminationVertices. */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] mesh_deform_mode - mode of operation for the linear solver.
+   * \param[in] meshDeformMode - mode of operation for the linear solver.
    */
-  CFEASolverBase(LINEAR_SOLVER_MODE mesh_deform_mode = LINEAR_SOLVER_MODE::STANDARD);
+  CFEASolverBase(LinearSolverMode meshDeformMode = LinearSolverMode::STANDARD);
 
   /*!
    * \overload
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] mesh_deform_mode - mode of operation for the linear solver.
+   * \param[in] meshDeformMode - mode of operation for the linear solver.
    */
-  CFEASolverBase(CGeometry *geometry, CConfig *config, LINEAR_SOLVER_MODE mesh_deform_mode = LINEAR_SOLVER_MODE::STANDARD);
+  CFEASolverBase(CGeometry *geometry, CConfig *config, LinearSolverMode meshDeformMode = LinearSolverMode::STANDARD);
 
   /*!
    * \brief Destructor of the class.

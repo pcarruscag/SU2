@@ -36,10 +36,10 @@ CRadSolver::CRadSolver() : CSolver() {
 CRadSolver::CRadSolver(CGeometry* geometry, CConfig *config) : CSolver() {
   SU2_ZONE_SCOPED
 
-  Absorption_Coeff = config->GetAbsorption_Coeff();
-  Scattering_Coeff = config->GetScattering_Coeff();
+  absorptionCoeff = config->GetAbsorptionCoeff();
+  scatteringCoeff = config->GetScatteringCoeff();
 
-  Absorption_Coeff = max(Absorption_Coeff,0.01);
+  absorptionCoeff = max(absorptionCoeff,0.01);
 
 }
 
@@ -49,32 +49,32 @@ void CRadSolver::SetVolumetricHeatSource(CGeometry *geometry, CConfig *config) {
   unsigned long iPoint;
   unsigned short iDim;
 
-  su2double CP[3]={0.0,0.0,0.0};
-  su2double alpha = config->GetHeatSource_Rot_Z() * PI_NUMBER/180.0;
-  su2double OP_rot[3]={0.0,0.0,0.0};
-  const su2double *OP;
-  const su2double *OC = config->GetHeatSource_Center();
-  const su2double *Axes = config->GetHeatSource_Axes();
+  su2double cp[3]={0.0,0.0,0.0};
+  su2double alpha = config->GetHeatSourceRotZ() * PI_NUMBER/180.0;
+  su2double opRot[3]={0.0,0.0,0.0};
+  const su2double *op;
+  const su2double *oc = config->GetHeatSourceCenter();
+  const su2double *axes = config->GetHeatSourceAxes();
   su2double check;
   // Reset the boolean for all points
-  nodes->ResetVol_HeatSource();
+  nodes->ResetVolHeatSource();
   // Loop over all points and determine whether they are inside
   for (iPoint = 0; iPoint < nPoint; iPoint ++) {
     check = 0;
-    OP = geometry->nodes->GetCoord(iPoint);
+    op = geometry->nodes->GetCoord(iPoint);
     // Reference point with respect to center of the ellipse
-    for (iDim = 0; iDim < nDim; iDim++) CP[iDim] = OP[iDim]-OC[iDim];
+    for (iDim = 0; iDim < nDim; iDim++) cp[iDim] = op[iDim]-oc[iDim];
     // Rotate point with respect to Z axis
-    OP_rot[0] = OC[0] + CP[0]*cos(alpha) + CP[1]*sin(alpha);
-    OP_rot[1] = OC[1] - CP[0]*sin(alpha) + CP[1]*cos(alpha);
+    opRot[0] = oc[0] + cp[0]*cos(alpha) + cp[1]*sin(alpha);
+    opRot[1] = oc[1] - cp[0]*sin(alpha) + cp[1]*cos(alpha);
     // Check if rotated point is inside the ellipse
-    for (iDim = 0; iDim < nDim; iDim++) check += pow(OP_rot[iDim]-OC[iDim],2.0)/pow(Axes[iDim], 2.0);
-    if (check <=1) nodes->SetVol_HeatSource(iPoint);
+    for (iDim = 0; iDim < nDim; iDim++) check += pow(opRot[iDim]-oc[iDim],2.0)/pow(axes[iDim], 2.0);
+    if (check <=1) nodes->SetVolHeatSource(iPoint);
   }
 
 }
 
-void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int val_iter, bool val_update_geo) {
+void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/
@@ -82,26 +82,26 @@ void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
   unsigned short iVar;
   unsigned long index;
 
-  bool rans = ((config->GetKind_Solver()== MAIN_SOLVER::INC_RANS) ||
-               (config->GetKind_Solver()== MAIN_SOLVER::DISC_ADJ_INC_RANS));
+  bool rans = ((config->GetKindSolver()== MainSolver::INC_RANS) ||
+               (config->GetKindSolver()== MainSolver::DISC_ADJ_INC_RANS));
 
-  string UnstExt, text_line;
-  ifstream restart_file;
+  string unstExt, textLine;
+  ifstream restartFile;
 
-  string restart_filename = config->GetSolution_FileName();
+  string restartFilename = config->GetSolutionFileName();
   /*--- Read the restart data from either an ASCII or binary SU2 file. ---*/
 
-  if (config->GetRead_Binary_Restart()) {
-    restart_filename = config->GetFilename(restart_filename, ".dat", val_iter);
-    Read_SU2_Restart_Binary(geometry[MESH_0], config, restart_filename);
+  if (config->GetReadBinaryRestart()) {
+    restartFilename = config->GetFilename(restartFilename, ".dat", iter);
+    ReadSU2RestartBinary(geometry[MESH_0], config, restartFilename);
   } else {
-    restart_filename = config->GetFilename(restart_filename, ".csv", val_iter);
-    Read_SU2_Restart_ASCII(geometry[MESH_0], config, restart_filename);
+    restartFilename = config->GetFilename(restartFilename, ".csv", iter);
+    ReadSU2RestartASCII(geometry[MESH_0], config, restartFilename);
   }
 
   int counter = 0;
-  long iPoint_Local = 0; unsigned long iPoint_Global = 0;
-  unsigned long iPoint_Global_Local = 0;
+  long iPointLocal = 0; unsigned long iPointGlobal = 0;
+  unsigned long iPointGlobalLocal = 0;
 
   /*--- Skip flow variables ---*/
 
@@ -110,11 +110,11 @@ void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
   if (nDim == 2) skipVars += 6;
   if (nDim == 3) skipVars += 8;
 
-  bool incompressible       = (config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE);
-  bool energy               = config->GetEnergy_Equation();
-  bool weakly_coupled_heat  = config->GetWeakly_Coupled_Heat();
+  bool incompressible       = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE);
+  bool energy               = config->GetEnergyEquation();
+  bool weaklyCoupledHeat  = config->GetWeaklyCoupledHeat();
 
-  if (incompressible && ((!energy) && (!weakly_coupled_heat))) skipVars--;
+  if (incompressible && ((!energy) && (!weaklyCoupledHeat))) skipVars--;
 
   /*--- Skip turbulent variables ---*/
 
@@ -123,23 +123,23 @@ void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
   /*--- Load data from the restart into correct containers. ---*/
 
   counter = 0;
-  for (iPoint_Global = 0; iPoint_Global < geometry[MESH_0]->GetGlobal_nPointDomain(); iPoint_Global++ ) {
+  for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++ ) {
 
 
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
-    iPoint_Local = geometry[MESH_0]->GetGlobal_to_Local_Point(iPoint_Global);
+    iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
-    if (iPoint_Local > -1) {
+    if (iPointLocal > -1) {
 
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      index = counter*Restart_Vars[1] + skipVars;
-      for (iVar = 0; iVar < nVar; iVar++) Solution[iVar] = Restart_Data[index+iVar];
-      nodes->SetSolution(iPoint_Local, Solution);
-      iPoint_Global_Local++;
+      index = counter*restartVars[1] + skipVars;
+      for (iVar = 0; iVar < nVar; iVar++) solution[iVar] = restartData[index+iVar];
+      nodes->SetSolution(iPointLocal, solution);
+      iPointGlobalLocal++;
 
       /*--- Increment the overall counter for how many points have been loaded. ---*/
       counter++;
@@ -149,14 +149,14 @@ void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
 
   /*--- Detect a wrong solution file ---*/
 
-  if (iPoint_Global_Local < nPointDomain) {
-    SU2_MPI::Error(string("The solution file ") + restart_filename + string(" doesn't match with the mesh file!\n") +
+  if (iPointGlobalLocal < nPointDomain) {
+    SU2_MPI::Error(string("The solution file ") + restartFilename + string(" doesn't match with the mesh file!\n") +
                    string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
   }
 
   /*--- MPI communication ---*/
-  solver[MESH_0][RAD_SOL]->InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
-  solver[MESH_0][RAD_SOL]->CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
+  solver[MESH_0][RAD_SOL]->InitiateComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
+  solver[MESH_0][RAD_SOL]->CompleteComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
 
   /*--- Preprocess the fluid solver to compute the primitive variables ---*/
   solver[MESH_0][FLOW_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER, RUNTIME_FLOW_SYS, true);
@@ -166,6 +166,6 @@ void CRadSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *c
 
   /*--- Delete the class memory that is used to load the restart. ---*/
 
-  Restart_Vars = decltype(Restart_Vars){};
-  Restart_Data = decltype(Restart_Data){};
+  restartVars = decltype(restartVars){};
+  restartData = decltype(restartData){};
 }

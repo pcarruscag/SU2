@@ -37,17 +37,17 @@
  */
 class CSurfaceMovement : public CGridMovement {
  protected:
-  CFreeFormDefBox** FFDBox; /*!< \brief Definition of the Free Form Deformation Box. */
+  CFreeFormDefBox** ffdBox; /*!< \brief Definition of the Free Form Deformation Box. */
   unsigned short nFFDBox;   /*!< \brief Number of FFD FFDBoxes. */
   unsigned short nLevel;    /*!< \brief Level of the FFD FFDBoxes (parent/child). */
-  bool FFDBoxDefinition;    /*!< \brief If the FFD FFDBox has been defined in the input file. */
+  bool ffdBoxDefinition;    /*!< \brief If the FFD FFDBox has been defined in the input file. */
 
  public:
-  vector<su2double> GlobalCoordX[MAX_NUMBER_FFD];
-  vector<su2double> GlobalCoordY[MAX_NUMBER_FFD];
-  vector<su2double> GlobalCoordZ[MAX_NUMBER_FFD];
-  vector<string> GlobalTag[MAX_NUMBER_FFD];
-  vector<unsigned long> GlobalPoint[MAX_NUMBER_FFD];
+  vector<su2double> globalCoordX[MAX_NUMBER_FFD];
+  vector<su2double> globalCoordY[MAX_NUMBER_FFD];
+  vector<su2double> globalCoordZ[MAX_NUMBER_FFD];
+  vector<string> globalTag[MAX_NUMBER_FFD];
+  vector<unsigned long> globalPoint[MAX_NUMBER_FFD];
 
   /*!
    * \brief Constructor of the class.
@@ -64,36 +64,36 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetHicksHenne(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetHicksHenne(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Set a Hicks-Henne deformation bump functions on an airfoil.
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetSurface_Bump(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetSurfaceBump(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Set a Hicks-Henne deformation bump functions on an airfoil.
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetAngleOfAttack(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetAngleOfAttack(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Set a deformation based on a change in the Kulfan parameters for an airfoil.
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetCST(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetCST(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Set a Hicks-Henne deformation bump function on the camberline of an airfoil.
@@ -107,7 +107,7 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetNACA_4Digits(CGeometry* boundary, CConfig* config);
+  void SetNACA4Digits(CGeometry* boundary, CConfig* config);
 
   /*!
    * \brief Set a parabolic family for airfoil deformation.
@@ -128,9 +128,9 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetRotation(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetRotation(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Computes the displacement of a rotating surface for a dynamic mesh simulation.
@@ -139,7 +139,7 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] iter - Current physical time iteration.
    * \param[in] iZone - Zone number in the mesh.
    */
-  void HTP_Rotation(CGeometry* geometry, CConfig* config, unsigned long iter, unsigned short iZone);
+  void HTPRotation(CGeometry* geometry, CConfig* config, unsigned long iter, unsigned short iZone);
 
   /*!
    * \brief Unsteady aeroelastic grid movement by deforming the mesh.
@@ -147,11 +147,11 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] config - Definition of the particular problem.
    * \param[in] ExtIter - Physical iteration number.
    * \param[in] iMarker - Marker to deform.
-   * \param[in] iMarker_Monitoring - Marker we are monitoring.
+   * \param[in] iMarkerMonitoring - Marker we are monitoring.
    * \param[in] displacements - solution of typical section wing model.
    */
-  void AeroelasticDeform(CGeometry* geometry, CConfig* config, unsigned long TimeIter, unsigned short iMarker,
-                         unsigned short iMarker_Monitoring, vector<su2double>& displacements);
+  void AeroelasticDeform(CGeometry* geometry, CConfig* config, unsigned long timeIter, unsigned short iMarker,
+                         unsigned short iMarkerMonitoring, vector<su2double>& displacements);
 
   /*!
    * \brief Deforms a 3-D flutter/pitching surface during an unsteady simulation.
@@ -160,8 +160,8 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] iter - Current physical time iteration.
    * \param[in] iZone - Zone number in the mesh.
    */
-  void SetBoundary_Flutter3D(CGeometry* geometry, CConfig* config, CFreeFormDefBox** FFDBox, unsigned long iter,
-                             unsigned short iZone);
+  void SetBoundaryFlutter3D(CGeometry* geometry, CConfig* config, CFreeFormDefBox** ffdBox, unsigned long iter,
+                            unsigned short iZone);
 
   /*!
    * \brief Set any surface deformationsbased on an input file.
@@ -170,25 +170,25 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] iZone - Zone number in the mesh.
    * \param[in] iter - Current physical time iteration.
    */
-  void SetExternal_Deformation(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
+  void SetExternalDeformation(CGeometry* geometry, CConfig* config, unsigned short iZone, unsigned long iter);
 
   /*!
    * \brief Set a displacement for surface movement.
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetTranslation(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetTranslation(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Set a displacement for surface movement.
    * \param[in] boundary - Geometry of the boundary.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetScale(CGeometry* boundary, CConfig* config, unsigned short iDV, bool ResetDef);
+  void SetScale(CGeometry* boundary, CConfig* config, unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Copy the boundary coordinates to each vertex.
@@ -203,215 +203,215 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] config - Definition of the particular problem.
    * \return Total deformation applied, which may be less than target if intersection prevention is used.
    */
-  vector<vector<su2double> > SetSurface_Deformation(CGeometry* geometry, CConfig* config) override;
+  vector<vector<su2double> > SetSurfaceDeformation(CGeometry* geometry, CConfig* config) override;
 
   /*!
    * \brief Compute the parametric coordinates of a grid point using a point inversion strategy
    *        in the free form FFDBox.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    */
-  void SetParametricCoord(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, unsigned short iFFDBox);
+  void SetParametricCoord(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, unsigned short iFFDBox);
 
   /*!
    * \brief Update the parametric coordinates of a grid point using a point inversion strategy
    *        in the free form FFDBox.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iFFDBox - Index of FFD box.
    */
-  void UpdateParametricCoord(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, unsigned short iFFDBox);
+  void UpdateParametricCoord(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, unsigned short iFFDBox);
 
   /*!
    * \brief Check the intersections of the FFD with the surface
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iFFDBox - Index of FFD box.
    */
-  void CheckFFDIntersections(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, unsigned short iFFDBox);
+  void CheckFFDIntersections(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, unsigned short iFFDBox);
 
   /*!
    * \brief Check the intersections of the FFD with the surface
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iFFDBox - Index of FFD box.
    */
-  void CheckFFDDimension(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, unsigned short iFFDBox);
+  void CheckFFDDimension(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, unsigned short iFFDBox);
 
   /*!
    * \brief Set the Parametric coordinates.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBoxParent - Array with parent FFDBoxes of the computation.
-   * \param[in] FFDBoxChild - Array with child FFDBoxes of the computation.
+   * \param[in] ffdBoxParent - Array with parent FFDBoxes of the computation.
+   * \param[in] ffdBoxChild - Array with child FFDBoxes of the computation.
    */
-  void SetParametricCoordCP(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBoxParent,
-                            CFreeFormDefBox* FFDBoxChild);
+  void SetParametricCoordCP(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBoxParent,
+                            CFreeFormDefBox* ffdBoxChild);
 
   /*!
    * \brief Get the cartes.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBoxParent - Array with parent FFDBoxes of the computation.
-   * \param[in] FFDBoxChild - Array with child FFDBoxes of the computation.
+   * \param[in] ffdBoxParent - Array with parent FFDBoxes of the computation.
+   * \param[in] ffdBoxChild - Array with child FFDBoxes of the computation.
    */
-  void GetCartesianCoordCP(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBoxParent,
-                           CFreeFormDefBox* FFDBoxChild);
+  void GetCartesianCoordCP(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBoxParent,
+                           CFreeFormDefBox* ffdBoxChild);
 
   /*!
    * \brief Apply the design variables to the control point position
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iFFDBox - Index of FFD box.
    */
-  void ApplyDesignVariables(CGeometry* geometry, CConfig* config, CFreeFormDefBox** FFDBox, unsigned short iFFDBox);
+  void ApplyDesignVariables(CGeometry* geometry, CConfig* config, CFreeFormDefBox** ffdBox, unsigned short iFFDBox);
 
   /*!
    * \brief Recompute the cartesian coordinates using the control points position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iFFDBox - Index of FFD box.
    */
-  su2double SetCartesianCoord(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, unsigned short iFFDBox,
-                              bool ResetDef);
+  su2double SetCartesianCoord(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, unsigned short iFFDBox,
+                              bool resetDef);
 
   /*!
    * \brief Set the deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDCPChange_2D(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                         unsigned short iDV, bool ResetDef) const;
+  bool SetFFDCPChange2D(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                        unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set the deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDCPChange(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                      unsigned short iDV, bool ResetDef) const;
+  bool SetFFDCPChange(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                      unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set the deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDGull(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                  unsigned short iDV, bool ResetDef) const;
+  bool SetFFDGull(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                  unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set the deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDNacelle(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                     unsigned short iDV, bool ResetDef) const;
+  bool SetFFDNacelle(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                     unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a camber deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDCamber_2D(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                       unsigned short iDV, bool ResetDef) const;
+  bool SetFFDCamber2D(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                      unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a thickness deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDThickness_2D(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                          unsigned short iDV, bool ResetDef) const;
+  bool SetFFDThickness2D(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                         unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a camber deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDCamber(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                    unsigned short iDV, bool ResetDef) const;
+  bool SetFFDCamber(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                    unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a thickness deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDThickness(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                       unsigned short iDV, bool ResetDef) const;
+  bool SetFFDThickness(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                       unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a thickness deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  void SetFFDAngleOfAttack(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                           unsigned short iDV, bool ResetDef);
+  void SetFFDAngleOfAttack(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                           unsigned short iDV, bool resetDef);
 
   /*!
    * \brief Set a twist angle deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDTwist(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                   unsigned short iDV, bool ResetDef) const;
+  bool SetFFDTwist(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                   unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a rotation angle deformation of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDRotation(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox, CFreeFormDefBox** ResetFFDBox,
-                      unsigned short iDV, bool ResetDef) const;
+  bool SetFFDRotation(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox, CFreeFormDefBox** resetFFDBox,
+                      unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Set a rotation angle deformation in a control surface of the Free From box using the control point position.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    * \param[in] iDV - Index of the design variable.
-   * \param[in] ResetDef - Reset the deformation before starting a new one.
+   * \param[in] resetDef - Reset the deformation before starting a new one.
    */
-  bool SetFFDControl_Surface(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox,
-                             CFreeFormDefBox** ResetFFDBox, unsigned short iDV, bool ResetDef) const;
+  bool SetFFDControlSurface(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox,
+                            CFreeFormDefBox** resetFFDBox, unsigned short iDV, bool resetDef) const;
 
   /*!
    * \brief Read the free form information from the grid input file.
@@ -419,10 +419,10 @@ class CSurfaceMovement : public CGridMovement {
    *       coordinates information, the code will compute that information.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
-   * \param[in] val_mesh_filename - Name of the grid input file.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] meshFilename - Name of the grid input file.
    */
-  void ReadFFDInfo(CGeometry* geometry, CConfig* config, CFreeFormDefBox** FFDBox, const string& val_mesh_filename);
+  void ReadFFDInfo(CGeometry* geometry, CConfig* config, CFreeFormDefBox** ffdBox, const string& meshFilename);
 
   /*!
    * \brief Read the free form information from the grid input file.
@@ -430,9 +430,9 @@ class CSurfaceMovement : public CGridMovement {
    *       coordinates information, the code will compute that information.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] FFDBox - Array with all the free forms FFDBoxes of the computation.
+   * \param[in] ffdBox - Array with all the free forms FFDBoxes of the computation.
    */
-  void ReadFFDInfo(CGeometry* geometry, CConfig* config, CFreeFormDefBox** FFDBox);
+  void ReadFFDInfo(CGeometry* geometry, CConfig* config, CFreeFormDefBox** ffdBox);
 
   /*!
    * \brief Merge the Free Form information in the SU2 file.
@@ -448,14 +448,14 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] val_mesh_filename - Name of the grid output file.
    */
-  void WriteFFDInfo(CSurfaceMovement** surface_movement, CGeometry**** geometry, CConfig** config);
+  void WriteFFDInfo(CSurfaceMovement** surfaceMovement, CGeometry**** geometry, CConfig** config);
 
   /*!
    * \brief Get information about if there is a complete FFDBox definition, or it is necessary to
    *        compute the parametric coordinates.
    * \return <code>TRUE</code> if the input grid file has a complete information; otherwise <code>FALSE</code>.
    */
-  inline bool GetFFDBoxDefinition(void) const { return FFDBoxDefinition; }
+  inline bool GetFFDBoxDefinition(void) const { return ffdBoxDefinition; }
 
   /*!
    * \brief Check if the design variable definition matches the FFD box definition.
@@ -466,7 +466,7 @@ class CSurfaceMovement : public CGridMovement {
    */
   inline bool CheckFFDBoxDefinition(CConfig* config, unsigned short iDV) {
     for (unsigned short iFFDBox = 0; iFFDBox < GetnFFDBox(); iFFDBox++) {
-      if (FFDBox[iFFDBox]->GetTag() == config->GetFFDTag(iDV)) {
+      if (ffdBox[iFFDBox]->GetTag() == config->GetFFDTag(iDV)) {
         return true;
       }
     }
@@ -490,14 +490,14 @@ class CSurfaceMovement : public CGridMovement {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetSurface_Derivative(CGeometry* geometry, CConfig* config);
+  void SetSurfaceDerivative(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Calculate the determinant of the Jacobian matrix for the FFD problem.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] FFDBox - Free form deformation box.
+   * \param[in] ffdBox - Free form deformation box.
    * \return Number of points with negative Jacobian determinant.
    */
-  unsigned long calculateJacobianDeterminant(CGeometry* geometry, CConfig* config, CFreeFormDefBox* FFDBox) const;
+  unsigned long CalculateJacobianDeterminant(CGeometry* geometry, CConfig* config, CFreeFormDefBox* ffdBox) const;
 };

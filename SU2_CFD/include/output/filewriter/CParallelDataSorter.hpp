@@ -52,13 +52,13 @@ protected:
   unsigned long nGlobalPointBeforeSort; //!< Global number of points without halos before sorting
   unsigned long nLocalPointsBeforeSort;   //!< Local number of points without halos before sorting on this proc
 
-  int *Conn_Line_Par;              //!< Local connectivity of line elements
-  int *Conn_Tria_Par;              //!< Local connectivity of triangle elements
-  int *Conn_Quad_Par;              //!< Local connectivity of quad elements
-  int *Conn_Tetr_Par;              //!< Local connectivity of tetrahedral elements
-  int *Conn_Hexa_Par;              //!< Local connectivity of hexahedral elements
-  int *Conn_Pris_Par;              //!< Local connectivity of prism elements
-  int *Conn_Pyra_Par;              //!< Local connectivity of pyramid elements
+  int *connLinePar;              //!< Local connectivity of line elements
+  int *connTriaPar;              //!< Local connectivity of triangle elements
+  int *connQuadPar;              //!< Local connectivity of quad elements
+  int *connTetrPar;              //!< Local connectivity of tetrahedral elements
+  int *connHexaPar;              //!< Local connectivity of hexahedral elements
+  int *connPrisPar;              //!< Local connectivity of prism elements
+  int *connPyraPar;              //!< Local connectivity of pyramid elements
 
   array<unsigned long, N_ELEM_TYPES> nElemPerTypeGlobal;   //!< Global number of elements after sorting on this proc
   array<unsigned long, N_ELEM_TYPES> nElemPerType; //!< Local number of elements after sorting on this proc
@@ -80,7 +80,7 @@ protected:
         default: assert(false); return 0;
       };
     }
-  } TypeMap;
+  } typeMap;
 
   unsigned long nPointsGlobal;   //!< Global number of points without halos
   unsigned long nElemGlobal;    //!< Global number of elems without halos
@@ -91,17 +91,17 @@ protected:
 
   CLinearPartitioner linearPartitioner;  //!< Linear partitioner based on the global number of points.
 
-  unsigned short GlobalField_Counter;  //!< Number of output fields
+  unsigned short globalFieldCounter;  //!< Number of output fields
 
   bool connectivitySorted;            //!< Boolean to store information on whether the connectivity is sorted
 
-  int *nPoint_Send;                    //!< Number of points this processor has to send to other processors
-  int *nPoint_Recv;                    //!< Number of points this processor receives from other processors
-  int *nElem_Send;                     //!< Number of elements this processor has to send to other processors
-  int *nElem_Cum;                      //!< Cumulative number of elements
-  unsigned long *nElemConn_Send;       //!< Number of element connectivity this processor has to send to other processors
-  unsigned long *nElemConn_Cum;        //!< Cumulative number of element connectivity entries
-  unsigned long *Index;                //!< Index each point has in the send buffer
+  int *nPointSend;                    //!< Number of points this processor has to send to other processors
+  int *nPointRecv;                    //!< Number of points this processor receives from other processors
+  int *nElemSend;                     //!< Number of elements this processor has to send to other processors
+  int *nElemCum;                      //!< Cumulative number of elements
+  unsigned long *nElemConnSend;       //!< Number of element connectivity this processor has to send to other processors
+  unsigned long *nElemConnCum;        //!< Cumulative number of element connectivity entries
+  unsigned long *index;                //!< Index each point has in the send buffer
   passivedouble *connSend;             //!< Send buffer holding the data that will be send to other processors
   passivedouble *dataBuffer;           //!< Buffer holding the sorted, partitioned data as passivedouble types
   unsigned long *idSend;               //!< Send buffer holding global indices that will be send to other processors
@@ -144,9 +144,9 @@ public:
    * \brief Sort the connectivities (volume and surface) into data structures.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] val_sort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
+   * \param[in] valSort - boolean controlling whether the elements are sorted or simply loaded by their owning rank.
    */
-  virtual void SortConnectivity(CConfig *config, CGeometry *geometry, bool val_sort = true){}
+  virtual void SortConnectivity(CConfig *config, CGeometry *geometry, bool valSort = true){}
 
   /*!
    * \brief Sort the connectivities into data structures (only for surface data sorters).
@@ -185,8 +185,8 @@ public:
    * \input type - The type of element, ref GEO_TYPE
    * \return Local number of elements of a specific type.
    */
-  unsigned long GetnElem(GEO_TYPE type) const {
-    return nElemPerType[TypeMap.at(type)];
+  unsigned long GetnElem(GeoType type) const {
+    return nElemPerType[typeMap.at(type)];
   }
 
   /*!
@@ -194,8 +194,8 @@ public:
    * \input type - The type of element, ref GEO_TYPE
    * \return global number of elements of a specific type.
    */
-  unsigned long GetnElemGlobal(GEO_TYPE type) const {
-    return nElemPerTypeGlobal[TypeMap.at(type)];
+  unsigned long GetnElemGlobal(GeoType type) const {
+    return nElemPerTypeGlobal[typeMap.at(type)];
   }
 
   /*!
@@ -228,7 +228,7 @@ public:
    * \return The cumulated number of elements
    */
   unsigned long GetnElemCumulative(unsigned short rank) const {
-    return nElem_Cum[rank];
+    return nElemCum[rank];
   }
 
   /*!
@@ -237,7 +237,7 @@ public:
    * \return The cumulated number of entries of the connectivity array
    */
   unsigned long GetnElemConnCumulative(unsigned short rank) const {
-    return nElemConn_Cum[rank];
+    return nElemConnCum[rank];
   }
 
   /*!
@@ -247,7 +247,7 @@ public:
    * \input iNode - The node ID
    * \return the connected node.
    */
-  unsigned long GetElemConnectivity(GEO_TYPE type, unsigned long iElem, unsigned long iNode) const ;
+  unsigned long GetElemConnectivity(GeoType type, unsigned long iElem, unsigned long iNode) const ;
 
   /*!
    * \brief Beginning node ID of the linear partition owned by a specific processor.
@@ -273,7 +273,7 @@ public:
    * \input iPoint - the point ID.
    * \return the value of the data field at a point.
    */
-  passivedouble GetData(unsigned short iField, unsigned long iPoint) const  {return dataBuffer[iPoint*GlobalField_Counter + iField];}
+  passivedouble GetData(unsigned short iField, unsigned long iPoint) const  {return dataBuffer[iPoint*globalFieldCounter + iField];}
 
   /*!
    * \brief Get the pointer to the sorted linear partitioned data.
@@ -317,11 +317,11 @@ public:
    * \param[in] data - Value of the field
    */
   void SetUnsortedData(unsigned long iPoint, unsigned short iField, su2double data){
-    connSend[Index[iPoint] + iField] = SU2_TYPE::GetValue(data);
+    connSend[index[iPoint] + iField] = SU2_TYPE::GetValue(data);
   }
 
   passivedouble GetUnsortedData(unsigned long iPoint, unsigned short iField) const {
-    return connSend[Index[iPoint] + iField];
+    return connSend[index[iPoint] + iField];
   }
 
   /*!
@@ -353,8 +353,8 @@ public:
    * \brief Set the vector of required output fields.
    * \return None.
    */
-  void SetRequiredFieldNames(const vector<string>& req_field_names) {
-    requiredFieldNames = req_field_names;
+  void SetRequiredFieldNames(const vector<string>& reqFieldNames) {
+    requiredFieldNames = reqFieldNames;
   }
 
   /*!

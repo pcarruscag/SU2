@@ -34,15 +34,15 @@
 
 class CDiscAdjDeformationDriver : public CDriverBase {
  protected:
-  su2double** Gradient;
+  su2double** gradient;
 
  public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CDiscAdjDeformationDriver(char* confFile, SU2_Comm MPICommunicator);
+  CDiscAdjDeformationDriver(char* confFile, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Preprocess the driver data (includes solution allocation and initialization).
@@ -63,69 +63,69 @@ class CDiscAdjDeformationDriver : public CDriverBase {
   /*!
    * \brief Read in the config and mesh files.
    */
-  void Input_Preprocessing();
+  void InputPreprocessing();
 
   /*!
    * \brief Construction of the edge-based data structure.
    */
-  void Geometrical_Preprocessing();
+  void GeometricalPreprocessing();
 
   /*!
    * \brief Preprocess the output container.
    */
-  void Output_Preprocessing();
+  void OutputPreprocessing();
 
   /*!
    * \brief Projection of the surface sensitivity using finite differences (FD).
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement class of the problem.
+   * \param[in] surfaceMovement - Surface movement class of the problem.
    * \param[in] Gradient_file - Output file to store the gradient data.
    */
-  void SetProjection_FD(CGeometry* geometry, CConfig* config, CSurfaceMovement* surface_movement, su2double** Gradient);
+  void SetProjectionFD(CGeometry* geometry, CConfig* config, CSurfaceMovement* surfaceMovement, su2double** gradient);
 
   /*!
    * \brief Projection of the surface sensitivity using algorithmic differentiation (AD).
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement class of the problem.
+   * \param[in] surfaceMovement - Surface movement class of the problem.
    * \param[in] Gradient_file - Output file to store the gradient data.
    */
-  void SetProjection_AD(CGeometry* geometry, CConfig* config, CSurfaceMovement* surface_movement, su2double** Gradient);
+  void SetProjectionAD(CGeometry* geometry, CConfig* config, CSurfaceMovement* surfaceMovement, su2double** gradient);
 
   /*!
    * \brief Prints the gradient information to a file.
-   * \param[in] Gradient - The gradient data.
+   * \param[in] gradient - The gradient data.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] Gradient_file - Output file to store the gradient data.
+   * \param[in] gradientFile - Output file to store the gradient data.
    */
-  void OutputGradient(su2double** Gradient, CConfig* config, ofstream& Gradient_file);
+  void OutputGradient(su2double** gradient, CConfig* config, ofstream& gradientFile);
 
   /*!
    * \brief Write the sensitivity (including mesh sensitivity) computed with the discrete adjoint method
    *  on the surface and in the volume to a file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_nZone - Number of Zones.
+   * \param[in] valNZone - Number of Zones.
    */
-  void SetSensitivity_Files(CGeometry**** geometry, CConfig** config, unsigned short val_nZone);
+  void SetSensitivityFiles(CGeometry**** geometry, CConfig** config, unsigned short valNZone);
 
   /*!
    * \brief Treatment of derivatives with the Sobolev smoothing solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] grid_movement - Volumetric movement class of the problem.
+   * \param[in] gridMovement - Volumetric movement class of the problem.
    */
-  void DerivativeTreatment_MeshSensitivity(CGeometry* geometry, CConfig* config, CVolumetricMovement* grid_movement);
+  void DerivativeTreatmentMeshSensitivity(CGeometry* geometry, CConfig* config, CVolumetricMovement* gridMovement);
 
   /*!
    * \brief Treatment of derivatives with the Sobolev smoothing solver.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] grid_movement - Volumetric movement class of the problem.
-   * \param[in] surface_movement - Surface movement class of the problem.
-   * \param[in] Gradient - Output array to store the gradient data.
+   * \param[in] gridMovement - Volumetric movement class of the problem.
+   * \param[in] surfaceMovement - Surface movement class of the problem.
+   * \param[in] gradient - Output array to store the gradient data.
    */
-  void DerivativeTreatment_Gradient(CGeometry* geometry, CConfig* config, CVolumetricMovement* grid_movement,
-                                    CSurfaceMovement* surface_movement, su2double** Gradient);
+  void DerivativeTreatmentGradient(CGeometry* geometry, CConfig* config, CVolumetricMovement* gridMovement,
+                                   CSurfaceMovement* surfaceMovement, su2double** gradient);
 };

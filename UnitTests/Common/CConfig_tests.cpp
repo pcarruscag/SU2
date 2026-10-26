@@ -33,7 +33,7 @@
 namespace {
 
 /*--- Minimal incompressible case on a box mesh, the options under test are appended to it. ---*/
-const std::string base_options =
+const std::string BASE_OPTIONS =
     "SOLVER= INC_NAVIER_STOKES\n"
     "MESH_FORMAT= BOX\n"
     "MESH_BOX_SIZE= 5,5,5\n"
@@ -45,20 +45,20 @@ const std::string base_options =
     "INC_TEMPERATURE_INIT= 300.0\n"
     "VISCOSITY_MODEL= CONSTANT_VISCOSITY\n";
 
-INIT_OPTION_INC GetInitOptionInc(const std::string& options) {
-  std::stringstream ss(base_options + options);
-  auto* orig_buf = std::cout.rdbuf(nullptr);
-  CConfig config(ss, SU2_COMPONENT::SU2_CFD, false);
-  std::cout.rdbuf(orig_buf);
-  return config.GetKind_InitOption_Inc();
+InitOptionInc GetInitOptionInc(const std::string& options) {
+  std::stringstream ss(BASE_OPTIONS + options);
+  auto* origBuf = std::cout.rdbuf(nullptr);
+  CConfig config(ss, Su2Component::SU2_CFD, false);
+  std::cout.rdbuf(origBuf);
+  return config.GetKindInitOptionInc();
 }
 
-const std::string ideal_gas_options =
+const std::string IDEAL_GAS_OPTIONS =
     "INC_DENSITY_MODEL= VARIABLE\n"
     "INC_ENERGY_EQUATION= YES\n"
     "FLUID_MODEL= INC_IDEAL_GAS\n";
 
-const std::string mixture_options =
+const std::string MIXTURE_OPTIONS =
     "INC_DENSITY_MODEL= VARIABLE\n"
     "INC_ENERGY_EQUATION= YES\n"
     "FLUID_MODEL= FLUID_MIXTURE\n"
@@ -77,13 +77,13 @@ const std::string mixture_options =
 TEST_CASE("INIT_OPTION_INC defaults", "[Config]") {
   /*--- Without the option each fluid model keeps the density it used before INIT_OPTION_INC existed. ---*/
 
-  CHECK(GetInitOptionInc(ideal_gas_options) == INIT_OPTION_INC::DENSITY_INIT);
-  CHECK(GetInitOptionInc(mixture_options) == INIT_OPTION_INC::OPERATING_PRESSURE);
-  CHECK(GetInitOptionInc("INC_DENSITY_MODEL= CONSTANT\n") == INIT_OPTION_INC::DENSITY_INIT);
+  CHECK(GetInitOptionInc(IDEAL_GAS_OPTIONS) == InitOptionInc::DENSITY_INIT);
+  CHECK(GetInitOptionInc(MIXTURE_OPTIONS) == InitOptionInc::OPERATING_PRESSURE);
+  CHECK(GetInitOptionInc("INC_DENSITY_MODEL= CONSTANT\n") == InitOptionInc::DENSITY_INIT);
 
   /*--- An explicit setting overrides the default. ---*/
 
-  CHECK(GetInitOptionInc(ideal_gas_options + "INIT_OPTION_INC= OPERATING_PRESSURE\n") ==
-        INIT_OPTION_INC::OPERATING_PRESSURE);
-  CHECK(GetInitOptionInc(ideal_gas_options + "INIT_OPTION_INC= DENSITY_INIT\n") == INIT_OPTION_INC::DENSITY_INIT);
+  CHECK(GetInitOptionInc(IDEAL_GAS_OPTIONS + "INIT_OPTION_INC= OPERATING_PRESSURE\n") ==
+        InitOptionInc::OPERATING_PRESSURE);
+  CHECK(GetInitOptionInc(IDEAL_GAS_OPTIONS + "INIT_OPTION_INC= DENSITY_INIT\n") == InitOptionInc::DENSITY_INIT);
 }

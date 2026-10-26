@@ -44,42 +44,42 @@
  *       the solid case, so this is the only place that may read it, and only when flow is set.
  */
 template <class Double, class FlowIndices, int nDim, size_t nVar = 1>
-class CScalarFlux_Heat final
-    : public CUpwScalarBase<Double, CScalarFlux_Heat<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
+class CScalarFluxHeat final
+    : public CUpwScalarBase<Double, CScalarFluxHeat<Double, FlowIndices, nDim, nVar>, FlowIndices, nDim, nVar> {
  public:
-  static constexpr bool Conservative = false;
-  static constexpr bool DiagonalDiffusion = true;
+  static constexpr bool CONSERVATIVE = false;
+  static constexpr bool DIAGONAL_DIFFUSION = true;
 
-  using Base = CUpwScalarBase<Double, CScalarFlux_Heat, FlowIndices, nDim, nVar>;
+  using Base = CUpwScalarBase<Double, CScalarFluxHeat, FlowIndices, nDim, nVar>;
   using Int = typename Base::Int;
 
-  explicit CScalarFlux_Heat(const CConfig& config)
+  explicit CScalarFluxHeat(const CConfig& config)
       : Base(config),
         flow(config.GetFluidProblem()),
-        prandtlTurb(config.GetPrandtl_Turb()),
+        prandtlTurb(config.GetPrandtlTurb()),
         constDiffusivity(config.GetThermalDiffusivity()) {}
 
   /*!
    * \brief Thermal diffusivity, an i/j average, identical for both edge sides (TSL Jacobian).
    */
   template <class VariableType>
-  FORCEINLINE CPair<Vector<Double, nVar>> coefficients(const FlowIndices& idx, Int iPoint,
-                                                       const EdgeSide<VariableType>& side_i, Int jPoint,
-                                                       const EdgeSide<VariableType>& side_j,
+  FORCEINLINE CPair<Vector<Double, nVar>> Coefficients(const FlowIndices& idx, Int iPoint,
+                                                       const EdgeSide<VariableType>& sideI, Int jPoint,
+                                                       const EdgeSide<VariableType>& sideJ,
                                                        const CPair<Double>&) const {
-    Vector<Double, nVar> D;
+    Vector<Double, nVar> d;
     if (flow) {
-      const Double k_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.ThermalConductivity());
-      const Double cp_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.CpTotal());
-      const Double muT_i = gatherVariables(iPoint, side_i.flowNodes->GetPrimitive(), idx.EddyViscosity());
-      const Double k_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.ThermalConductivity());
-      const Double cp_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.CpTotal());
-      const Double muT_j = gatherVariables(jPoint, side_j.flowNodes->GetPrimitive(), idx.EddyViscosity());
-      D(0) = 0.5 * (k_i / cp_i + muT_i / prandtlTurb + k_j / cp_j + muT_j / prandtlTurb);
+      const Double kI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.ThermalConductivity());
+      const Double cpI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.CpTotal());
+      const Double muTI = GatherVariables(iPoint, sideI.flowNodes->GetPrimitive(), idx.EddyViscosity());
+      const Double kJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.ThermalConductivity());
+      const Double cpJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.CpTotal());
+      const Double muTJ = GatherVariables(jPoint, sideJ.flowNodes->GetPrimitive(), idx.EddyViscosity());
+      d(0) = 0.5 * (kI / cpI + muTI / prandtlTurb + kJ / cpJ + muTJ / prandtlTurb);
     } else {
-      D(0) = constDiffusivity;
+      d(0) = constDiffusivity;
     }
-    return {D, D};
+    return {d, d};
   }
 
  private:

@@ -39,8 +39,8 @@
 class CDiscAdjFEASolver final : public CSolver {
 private:
   static constexpr size_t MAXNVAR = 9;  /*!< \brief Max number of variables, for static arrays. */
-  unsigned short KindDirect_Solver = 0;
-  CSolver *direct_solver = nullptr;
+  unsigned short kindDirectSolver = 0;
+  CSolver *directSolver = nullptr;
 
   /*!
    * \brief A type to manage sensitivities of design variables.
@@ -48,10 +48,10 @@ private:
   struct SensData {
     unsigned short size = 0;
     su2double* val = nullptr;         /*!< \brief Value of the variable. */
-    su2double* LocalSens = nullptr;   /*!< \brief Local sensitivity (domain). */
-    su2double* GlobalSens = nullptr;  /*!< \brief Global sensitivity (mpi). */
-    su2double* OldSens = nullptr;     /*!< \brief Previous global sensitivity, used to update the total. */
-    su2double* TotalSens = nullptr;   /*!< \brief Total sensitivity (integrated over time). */
+    su2double* localSens = nullptr;   /*!< \brief Local sensitivity (domain). */
+    su2double* globalSens = nullptr;  /*!< \brief Global sensitivity (mpi). */
+    su2double* oldSens = nullptr;     /*!< \brief Previous global sensitivity, used to update the total. */
+    su2double* totalSens = nullptr;   /*!< \brief Total sensitivity (integrated over time). */
 
     su2double& operator[] (unsigned short i) { return val[i]; }
     const su2double& operator[] (unsigned short i) const { return val[i]; }
@@ -60,19 +60,19 @@ private:
       clear();
       size = n;
       val = new su2double[n]();
-      LocalSens = new su2double[n]();
-      GlobalSens = new su2double[n]();
-      OldSens = new su2double[n]();
-      TotalSens = new su2double[n]();
+      localSens = new su2double[n]();
+      globalSens = new su2double[n]();
+      oldSens = new su2double[n]();
+      totalSens = new su2double[n]();
     }
 
     void clear() {
       size = 0;
       delete [] val;
-      delete [] LocalSens;
-      delete [] GlobalSens;
-      delete [] OldSens;
-      delete [] TotalSens;
+      delete [] localSens;
+      delete [] globalSens;
+      delete [] oldSens;
+      delete [] totalSens;
     }
 
     void Register() {
@@ -80,40 +80,40 @@ private:
     }
 
     void GetDerivative() {
-      for (auto i = 0u; i < size; ++i) LocalSens[i] = SU2_TYPE::GetDerivative(val[i]);
+      for (auto i = 0u; i < size; ++i) localSens[i] = SU2_TYPE::GetDerivative(val[i]);
 
-      SU2_MPI::Allreduce(LocalSens, GlobalSens, size, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(localSens, globalSens, size, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
       for (auto i = 0u; i < size; ++i) {
         /*--- Update the total by subtracting the old and adding the new value.
          * Then update the old value for the next call to this function. ---*/
-        TotalSens[i] += GlobalSens[i] - OldSens[i];
-        OldSens[i] = GlobalSens[i];
+        totalSens[i] += globalSens[i] - oldSens[i];
+        oldSens[i] = globalSens[i];
       }
     }
 
     void Store() {
       /*--- Clears the old values such that on the next time step the total is
        * incremented instead of updated. ---*/
-      for (auto i = 0u; i < size; ++i) OldSens[i] = 0.0;
+      for (auto i = 0u; i < size; ++i) oldSens[i] = 0.0;
     }
 
     ~SensData() { clear(); }
   };
 
   unsigned short nMPROP = 0;  /*!< \brief Number of material properties */
-  SensData E;                 /*!< \brief Values of the Young's Modulus. */
-  SensData Nu;                /*!< \brief Values of the Poisson's ratio. */
-  SensData Rho;               /*!< \brief Values of the density (for inertial effects). */
-  SensData Rho_DL;            /*!< \brief Values of the density (for volume loading). */
+  SensData e;                 /*!< \brief Values of the Young's Modulus. */
+  SensData nu;                /*!< \brief Values of the Poisson's ratio. */
+  SensData rho;               /*!< \brief Values of the density (for inertial effects). */
+  SensData rhoDL;            /*!< \brief Values of the density (for volume loading). */
 
-  bool de_effects = false;    /*!< \brief Determines if DE effects are considered. */
+  bool deEffects = false;    /*!< \brief Determines if DE effects are considered. */
   unsigned short nEField = 0; /*!< \brief Number of electric field areas in the problem. */
-  SensData EField;            /*!< \brief Array that stores the electric field as design variables. */
+  SensData eField;            /*!< \brief Array that stores the electric field as design variables. */
 
-  bool fea_dv = false;        /*!< \brief Determines if the design variable we study is a FEA parameter. */
+  bool feaDv = false;        /*!< \brief Determines if the design variable we study is a FEA parameter. */
   unsigned short nDV = 0;     /*!< \brief Number of design variables in the problem. */
-  SensData DV;                /*!< \brief Values of the design variables. */
+  SensData dv;                /*!< \brief Values of the design variables. */
 
   CDiscAdjFEABoundVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
@@ -138,10 +138,10 @@ public:
    * \overload
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] solver - Initialize the discrete adjoint solver with the corresponding direct solver.
-   * \param[in] Kind_Solver - The kind of direct solver.
+   * \param[in] valDirectSolver - Initialize the discrete adjoint solver with the corresponding direct solver.
+   * \param[in] kindSolver - The kind of direct solver.
    */
-  CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolver* solver, unsigned short Kind_Solver, unsigned short iMesh);
+  CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolver* valDirectSolver, unsigned short kindSolver, unsigned short iMesh);
 
   /*!
    * \brief Destructor of the class.
@@ -171,7 +171,7 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void SetAdjoint_Output(CGeometry *geometry, CConfig *config) override;
+  void SetAdjointOutput(CGeometry *geometry, CConfig *config) override;
 
   /*!
    * \brief Sets the adjoint values of the input variables of the flow (+turb.) iteration
@@ -179,7 +179,7 @@ public:
    * \param[in] geometry - The geometrical definition of the problem.
    * \param[in] config - The particular config.
    */
-  void ExtractAdjoint_Solution(CGeometry *geometry, CConfig *config, bool CrossTerm) override;
+  void ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) override;
 
   /*!
    * \brief Extract and set the geometrical sensitivity.
@@ -193,61 +193,61 @@ public:
    * \return Value of the total Young's modulus sensitivity
    *         (inviscid + viscous contribution).
    */
-  inline su2double GetTotal_Sens_E(unsigned short iVal) const override { return E.TotalSens[iVal]; }
+  inline su2double GetTotalSensE(unsigned short iVal) const override { return e.totalSens[iVal]; }
 
   /*!
    * \brief Set the total Poisson's ratio sensitivity.
    * \return Value of the Poisson's ratio sensitivity
    */
-  inline su2double GetTotal_Sens_Nu(unsigned short iVal) const override { return Nu.TotalSens[iVal]; }
+  inline su2double GetTotalSensNu(unsigned short iVal) const override { return nu.totalSens[iVal]; }
 
   /*!
    * \brief Get the total sensitivity for the structural density
    * \return Value of the structural density sensitivity
    */
-  inline su2double GetTotal_Sens_Rho(unsigned short iVal) const override { return Rho.TotalSens[iVal]; }
+  inline su2double GetTotalSensRho(unsigned short iVal) const override { return rho.totalSens[iVal]; }
 
   /*!
    * \brief Get the total sensitivity for the structural weight
    * \return Value of the structural weight sensitivity
    */
-  inline su2double GetTotal_Sens_Rho_DL(unsigned short iVal) const override { return Rho_DL.TotalSens[iVal]; }
+  inline su2double GetTotalSensRhoDL(unsigned short iVal) const override { return rhoDL.totalSens[iVal]; }
 
   /*!
    * \brief A virtual member.
    * \return Value of the sensitivity coefficient for the Electric Field in the region iEField (time averaged)
    */
-  inline su2double GetTotal_Sens_EField(unsigned short iEField) const override { return EField.TotalSens[iEField]; }
+  inline su2double GetTotalSensEField(unsigned short iEField) const override { return eField.totalSens[iEField]; }
 
   /*!
    * \brief A virtual member.
    * \return Value of the total sensitivity coefficient for the FEA DV in the region iDVFEA (time averaged)
    */
-  inline su2double GetTotal_Sens_DVFEA(unsigned short iDVFEA) const override { return DV.TotalSens[iDVFEA]; }
+  inline su2double GetTotalSensDVFEA(unsigned short iDVFEA) const override { return dv.totalSens[iDVFEA]; }
 
   /*!
    * \brief Get the value of the Young modulus from the adjoint solver
    * \return Value of the Young modulus from the adjoint solver
    */
-  inline su2double GetVal_Young(unsigned short iVal) const override { return E[iVal]; }
+  inline su2double GetValYoung(unsigned short iVal) const override { return e[iVal]; }
 
   /*!
    * \brief Get the value of the Poisson's ratio from the adjoint solver
    * \return Value of the Poisson's ratio from the adjoint solver
    */
-  inline su2double GetVal_Poisson(unsigned short iVal) const override { return Nu[iVal]; }
+  inline su2double GetValPoisson(unsigned short iVal) const override { return nu[iVal]; }
 
   /*!
    * \brief Get the value of the density from the adjoint solver, for inertial effects
    * \return Value of the density from the adjoint solver
    */
-  inline su2double GetVal_Rho(unsigned short iVal) const override { return Rho[iVal]; }
+  inline su2double GetValRho(unsigned short iVal) const override { return rho[iVal]; }
 
   /*!
    * \brief Get the value of the density from the adjoint solver, for dead loads
    * \return Value of the density for dead loads, from the adjoint solver
    */
-  inline su2double GetVal_Rho_DL(unsigned short iVal) const override { return Rho_DL[iVal]; }
+  inline su2double GetValRhoDL(unsigned short iVal) const override { return rhoDL[iVal]; }
 
   /*!
    * \brief Get the number of variables for the Electric Field from the adjoint solver
@@ -265,13 +265,13 @@ public:
    * \brief Get the value of the Electric Field from the adjoint solver
    * \return Pointer to the values of the Electric Field
    */
-  inline su2double GetVal_EField(unsigned short iVal) const override { return EField[iVal]; }
+  inline su2double GetValEField(unsigned short iVal) const override { return eField[iVal]; }
 
   /*!
    * \brief Get the value of the design variables from the adjoint solver
    * \return Pointer to the values of the design variables
    */
-  inline su2double GetVal_DVFEA(unsigned short iVal) const override { return DV[iVal]; }
+  inline su2double GetValDVFEA(unsigned short iVal) const override { return dv[iVal]; }
 
   /*!
    * \brief Prepare the solver for a new recording.
@@ -294,38 +294,38 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  void ExtractAdjoint_Variables(CGeometry *geometry, CConfig *config) override;
+  void ExtractAdjointVariables(CGeometry *geometry, CConfig *config) override;
 
   /*!
    * \brief Update the dual-time derivatives.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
+   * \param[in] solverContainer - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
    * \param[in] iMesh - Index of the mesh in multigrid computations.
    * \param[in] iRKStep - Current step of the Runge-Kutta iteration.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
-   * \param[in] Output - boolean to determine whether to print output.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
+   * \param[in] output - boolean to determine whether to print output.
    */
   void Preprocessing(CGeometry *geometry,
-                    CSolver **solver_container,
+                    CSolver **solverContainer,
                     CConfig *config,
                     unsigned short iMesh,
                     unsigned short iRKStep,
-                    unsigned short RunTime_EqSystem,
-                    bool Output) override;
+                    unsigned short runTimeEqSystem,
+                    bool output) override;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) override;
+                   int iter,
+                   bool updateGeo) override;
 
 };

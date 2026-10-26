@@ -39,7 +39,7 @@
 
 namespace AD {
 
-enum class TAPE_DEBUG_OPTION {
+enum class TapeDebugOption {
   ALLOW_PREACC,
   ACTIVATE_PREACC,
   ALLOW_ZONE,
@@ -196,11 +196,11 @@ inline void SetPreaccIn(const T& data, const int size) {}
 /*!
  * \brief Sets the input variables of a preaccumulation section using a 2D array.
  * \param[in] data - the input 2D array.
- * \param[in] size_x - size of the array in x dimension.
- * \param[in] size_y - size of the array in y dimension.
+ * \param[in] sizeX - size of the array in x dimension.
+ * \param[in] sizeY - size of the array in y dimension.
  */
 template <class T>
-inline void SetPreaccIn(const T& data, const int size_x, const int size_y) {}
+inline void SetPreaccIn(const T& data, const int sizeX, const int sizeY) {}
 
 /*!
  * \brief Starts a new preaccumulation section and sets the input variables.
@@ -233,7 +233,7 @@ inline void SetPreaccOut(T&& data, const int size) {}
  * \param[in] data - the output 1D array.
  */
 template <class T>
-inline void SetPreaccOut(T&& data, const int size_x, const int size_y) {}
+inline void SetPreaccOut(T&& data, const int sizeX, const int sizeY) {}
 
 /*!
  * \brief Ends a preaccumulation section and computes the local Jacobi matrix
@@ -259,11 +259,11 @@ inline void SetExtFuncIn(const T& data, const int size) {}
 /*!
  * \brief  Sets the input variables of a externally differentiated function using a 2D array.
  * \param[in] data - the input 2D array.
- * \param[in] size_x - number of rows.
- * \param[in] size_y - number of columns.
+ * \param[in] sizeX - number of rows.
+ * \param[in] sizeY - number of columns.
  */
 template <class T>
-inline void SetExtFuncIn(const T& data, const int size_x, const int size_y) {}
+inline void SetExtFuncIn(const T& data, const int sizeX, const int sizeY) {}
 
 /*!
  * \brief Sets the scalar output of a externally differentiated function.
@@ -282,11 +282,11 @@ inline void SetExtFuncOut(T&& data, const int size) {}
 /*!
  * \brief  Sets the output variables of a externally differentiated function using a 2D array.
  * \param[in] data - the output 2D array.
- * \param[in] size_x - number of rows.
- * \param[in] size_y - number of columns.
+ * \param[in] sizeX - number of rows.
+ * \param[in] sizeY - number of columns.
  */
 template <class T>
-inline void SetExtFuncOut(T&& data, const int size_x, const int size_y) {}
+inline void SetExtFuncOut(T&& data, const int sizeX, const int sizeY) {}
 
 /*!
  * \brief Evaluates and saves gradient data from a variable.
@@ -324,7 +324,7 @@ inline void ClearTagOnVariable(su2double& v) {}
  * \brief Sets the tag of a variable to a specified value.
  * \param[in] v - the variable whose tag is set manually.
  */
-inline void SetTagOnVariable(su2double& v, int zone_tag = 0, int run_tag = 0) {}
+inline void SetTagOnVariable(su2double& v, int zoneTag = 0, int runTag = 0) {}
 
 /*!
  * \brief Struct to store information about errors during a tag debug run.
@@ -342,7 +342,7 @@ inline void SetDebugControl(DebugControl* control) {}
  * \param[in] option - specification which kind of tag mismatches are considered.
  * \param[in] izone - the zone w.r.t. which a tag mismatch is allowed.
  */
-inline void SetTapeDebugOption(TAPE_DEBUG_OPTION option, unsigned short izone = 0) {}
+inline void SetTapeDebugOption(TapeDebugOption option, unsigned short izone = 0) {}
 
 /*!
  * \brief Activate the error callback by letting the tape call tagErrorCallback whenever a tag mismatch arises.
@@ -352,9 +352,9 @@ inline void ActivateTagErrorCallback() {}
 /*!
  * \brief Set a pointer to the output file of a DebugControl.
  * \param[in] control - the DebugControl whose output file is set.
- * \param[in] output_file - pointer to the output file.
+ * \param[in] outputFile - pointer to the output file.
  */
-inline void SetDebugReportFile(DebugControl& control, std::ostream* output_file) {}
+inline void SetDebugReportFile(DebugControl& control, std::ostream* outputFile) {}
 
 /*!
  * \brief Reset the error counter in a DebugControl.
@@ -372,7 +372,7 @@ inline unsigned long GetErrorCount(const DebugControl& control) { return 0; }
 /*!
  * \brief Pushes back the current tape position to the tape position's vector.
  */
-inline void Push_TapePosition() {}
+inline void PushTapePosition() {}
 
 /*!
  * \brief Start a passive region, i.e. stop recording.
@@ -420,14 +420,14 @@ using ExtFuncHelper = codi::OpenMPExternalFunctionHelper<su2double>;
 using ExtFuncHelper = codi::ExternalFunctionHelper<su2double>;
 #endif
 
-extern ExtFuncHelper FuncHelper;
+extern ExtFuncHelper funcHelper;
 
-extern bool PreaccActive;
+extern bool preaccActive;
 #ifdef HAVE_OPDI
-SU2_OMP(threadprivate(PreaccActive))
+SU2_OMP(threadprivate(preaccActive))
 #endif
 
-extern bool PreaccEnabled;
+extern bool preaccEnabled;
 
 #ifdef HAVE_OPDI
 using CoDiTapePosition = Tape::Position;
@@ -437,30 +437,30 @@ using TapePosition = std::pair<CoDiTapePosition, OpDiState>;
 using TapePosition = Tape::Position;
 #endif
 
-extern TapePosition StartPosition, EndPosition;
+extern TapePosition startPosition, endPosition;
 
-extern std::vector<TapePosition> TapePositions;
+extern std::vector<TapePosition> tapePositions;
 
-extern codi::PreaccumulationHelper<su2double> PreaccHelper;
+extern codi::PreaccumulationHelper<su2double> preaccHelper;
 #ifdef HAVE_OPDI
-SU2_OMP(threadprivate(PreaccHelper))
+SU2_OMP(threadprivate(preaccHelper))
 #endif
 
 /*--- Reference to the tape. ---*/
 
-FORCEINLINE Tape& getTape() { return su2double::getTape(); }
+FORCEINLINE Tape& GetTape() { return su2double::getTape(); }
 
-FORCEINLINE void RegisterInput(su2double& data) { AD::getTape().registerInput(data); }
+FORCEINLINE void RegisterInput(su2double& data) { AD::GetTape().registerInput(data); }
 
-FORCEINLINE void RegisterOutput(su2double& data) { AD::getTape().registerOutput(data); }
+FORCEINLINE void RegisterOutput(su2double& data) { AD::GetTape().registerOutput(data); }
 
 FORCEINLINE void ResetInput(su2double& data) { data = data.getValue(); }
 
-FORCEINLINE void StartRecording() { AD::getTape().setActive(); }
+FORCEINLINE void StartRecording() { AD::GetTape().setActive(); }
 
 FORCEINLINE bool PauseRecording() {
-  if (AD::getTape().isActive()) {
-    AD::getTape().setPassive();
+  if (AD::GetTape().isActive()) {
+    AD::GetTape().setPassive();
     return true;
   }
   return false;
@@ -468,13 +468,13 @@ FORCEINLINE bool PauseRecording() {
 
 FORCEINLINE void ResumeRecording(bool wasActive) {
   if (wasActive) {
-    AD::getTape().setActive();
+    AD::GetTape().setActive();
   }
 }
 
-FORCEINLINE void StopRecording() { AD::getTape().setPassive(); }
+FORCEINLINE void StopRecording() { AD::GetTape().setPassive(); }
 
-FORCEINLINE bool TapeActive() { return AD::getTape().isActive(); }
+FORCEINLINE bool TapeActive() { return AD::GetTape().isActive(); }
 
 template <typename Comm>
 FORCEINLINE void PrintStatistics(Comm communicator, bool printingRank) {
@@ -487,7 +487,7 @@ FORCEINLINE void PrintStatistics(Comm communicator, bool printingRank) {
     std::cout << "-------------------------------------------------------\n";
   }
 
-  codi::TapeValues serialTapeValues = AD::getTape().getTapeValues();
+  codi::TapeValues serialTapeValues = AD::GetTape().getTapeValues();
   serialTapeValues.combineDataMPI(communicator);
 
   if (printingRank) {
@@ -515,7 +515,7 @@ FORCEINLINE void PrintStatistics(Comm communicator, bool printingRank) {
 
   SU2_OMP_PARALLEL {
     if (omp_get_thread_num() == 0) {  // master thread
-      codi::TapeValues masterTapeValues = AD::getTape().getTapeValues();
+      codi::TapeValues masterTapeValues = AD::GetTape().getTapeValues();
       aggregatedOpenMPTapeValues = &masterTapeValues;
 
       SU2_OMP_BARRIER  // master completes initialization
@@ -531,7 +531,7 @@ FORCEINLINE void PrintStatistics(Comm communicator, bool printingRank) {
     } else {  // other threads
       SU2_OMP_BARRIER  // master completes initialization
       SU2_OMP_CRITICAL {
-        aggregatedOpenMPTapeValues->combineData(AD::getTape().getTapeValues());
+        aggregatedOpenMPTapeValues->combineData(AD::GetTape().getTapeValues());
       } END_SU2_OMP_CRITICAL
       SU2_OMP_BARRIER  // other threads complete adding their data
     }
@@ -548,13 +548,13 @@ FORCEINLINE void PrintStatistics(Comm communicator, bool printingRank) {
   }
 }
 
-FORCEINLINE void ClearAdjoints() { AD::getTape().clearAdjoints(); }
+FORCEINLINE void ClearAdjoints() { AD::GetTape().clearAdjoints(); }
 
 FORCEINLINE void ComputeAdjoint() {
 #if defined(HAVE_OPDI)
   opdi::logic->prepareEvaluate();
 #endif
-  AD::getTape().evaluate();
+  AD::GetTape().evaluate();
 #if defined(HAVE_OPDI)
   opdi::logic->postEvaluate();
 #endif
@@ -562,36 +562,36 @@ FORCEINLINE void ComputeAdjoint() {
 
 FORCEINLINE void ComputeAdjoint(unsigned short enter, unsigned short leave) {
 #if defined(HAVE_OPDI)
-  opdi::logic->recoverState(TapePositions[enter].second);
+  opdi::logic->recoverState(tapePositions[enter].second);
   opdi::logic->prepareEvaluate();
-  AD::getTape().evaluate(TapePositions[enter].first, TapePositions[leave].first);
+  AD::GetTape().evaluate(tapePositions[enter].first, tapePositions[leave].first);
 #else
-  AD::getTape().evaluate(TapePositions[enter], TapePositions[leave]);
+  AD::GetTape().evaluate(tapePositions[enter], tapePositions[leave]);
 #endif
 }
 
-FORCEINLINE void ComputeAdjointForward() { AD::getTape().evaluateForward(); }
+FORCEINLINE void ComputeAdjointForward() { AD::GetTape().evaluateForward(); }
 
 FORCEINLINE void Reset() {
-  AD::getTape().reset();
+  AD::GetTape().reset();
 #if defined(HAVE_OPDI)
   opdi::logic->reset();
 #endif
-  if (TapePositions.size() != 0) {
+  if (tapePositions.size() != 0) {
 #if defined(HAVE_OPDI)
-    for (TapePosition& pos : TapePositions) {
+    for (TapePosition& pos : tapePositions) {
       opdi::logic->freeState(pos.second);
     }
 #endif
-    TapePositions.clear();
+    tapePositions.clear();
   }
 }
 
-FORCEINLINE void ResizeAdjoints() { AD::getTape().resizeAdjointVector(); }
+FORCEINLINE void ResizeAdjoints() { AD::GetTape().resizeAdjointVector(); }
 
-FORCEINLINE void BeginUseAdjoints() { AD::getTape().beginUseAdjointVector(); }
+FORCEINLINE void BeginUseAdjoints() { AD::GetTape().beginUseAdjointVector(); }
 
-FORCEINLINE void EndUseAdjoints() { AD::getTape().endUseAdjointVector(); }
+FORCEINLINE void EndUseAdjoints() { AD::GetTape().endUseAdjointVector(); }
 
 FORCEINLINE void SetIndex(Identifier& index, const su2double& data) { index = data.getIdentifier(); }
 
@@ -601,9 +601,9 @@ FORCEINLINE void SetIndex(Identifier& index, const su2double& data) { index = da
 // It should be safeguarded by calls to AD::BeginUseAdjoints() and AD::EndUseAdjoints().
 FORCEINLINE void SetDerivative(Identifier index, const double val) {
   // Allow multiple threads to "set the derivative" of passive variables without causing data races.
-  if (!AD::getTape().isIdentifierActive(index)) return;
+  if (!AD::GetTape().isIdentifierActive(index)) return;
 
-  AD::getTape().setGradient(index, val, codi::AdjointsManagement::Manual);
+  AD::GetTape().setGradient(index, val, codi::AdjointsManagement::Manual);
 }
 
 // WARNING: For performance reasons, this method does not perform bounds checking.
@@ -612,18 +612,18 @@ FORCEINLINE void SetDerivative(Identifier index, const double val) {
 // This method does not perform locking either.
 // It should be safeguarded by calls to AD::BeginUseAdjoints() and AD::EndUseAdjoints().
 FORCEINLINE double GetDerivative(Identifier index) {
-  return AD::getTape().getGradient(index, codi::AdjointsManagement::Manual);
+  return AD::GetTape().getGradient(index, codi::AdjointsManagement::Manual);
 }
 
-FORCEINLINE Identifier GetPassiveIndex() { return AD::getTape().getPassiveIndex(); }
+FORCEINLINE Identifier GetPassiveIndex() { return AD::GetTape().getPassiveIndex(); }
 
 /*--- Base case for parameter pack expansion. ---*/
 FORCEINLINE void SetPreaccIn() {}
 
 template <class T, class... Ts, su2enable_if<std::is_same<T, su2double>::value> = 0>
 FORCEINLINE void SetPreaccIn(const T& data, Ts&&... moreData) {
-  if (!PreaccActive) return;
-  PreaccHelper.addInput(data);
+  if (!preaccActive) return;
+  preaccHelper.addInput(data);
   SetPreaccIn(moreData...);
 }
 
@@ -634,27 +634,27 @@ FORCEINLINE void SetPreaccIn(T&& data, Ts&&... moreData) {
 
 template <class T>
 FORCEINLINE void SetPreaccIn(const T& data, const int size) {
-  if (PreaccActive) {
+  if (preaccActive) {
     for (int i = 0; i < size; i++) {
-      PreaccHelper.addInput(data[i]);
+      preaccHelper.addInput(data[i]);
     }
   }
 }
 
 template <class T>
-FORCEINLINE void SetPreaccIn(const T& data, const int size_x, const int size_y) {
-  if (!PreaccActive) return;
-  for (int i = 0; i < size_x; i++) {
-    for (int j = 0; j < size_y; j++) {
-      PreaccHelper.addInput(data[i][j]);
+FORCEINLINE void SetPreaccIn(const T& data, const int sizeX, const int sizeY) {
+  if (!preaccActive) return;
+  for (int i = 0; i < sizeX; i++) {
+    for (int j = 0; j < sizeY; j++) {
+      preaccHelper.addInput(data[i][j]);
     }
   }
 }
 
 FORCEINLINE void StartPreacc() {
-  if (AD::getTape().isActive() && PreaccEnabled) {
-    PreaccHelper.start();
-    PreaccActive = true;
+  if (AD::GetTape().isActive() && preaccEnabled) {
+    preaccHelper.start();
+    preaccActive = true;
   }
 }
 
@@ -663,104 +663,104 @@ FORCEINLINE void SetPreaccOut() {}
 
 template <class T, class... Ts, su2enable_if<std::is_same<T, su2double>::value> = 0>
 FORCEINLINE void SetPreaccOut(T& data, Ts&&... moreData) {
-  if (!PreaccActive) return;
-  PreaccHelper.addOutput(data);
+  if (!preaccActive) return;
+  preaccHelper.addOutput(data);
   SetPreaccOut(moreData...);
 }
 
 template <class T>
 FORCEINLINE void SetPreaccOut(T&& data, const int size) {
-  if (PreaccActive) {
+  if (preaccActive) {
     for (int i = 0; i < size; i++) {
-      PreaccHelper.addOutput(data[i]);
+      preaccHelper.addOutput(data[i]);
     }
   }
 }
 
 template <class T>
-FORCEINLINE void SetPreaccOut(T&& data, const int size_x, const int size_y) {
-  if (!PreaccActive) return;
-  for (int i = 0; i < size_x; i++) {
-    for (int j = 0; j < size_y; j++) {
-      PreaccHelper.addOutput(data[i][j]);
+FORCEINLINE void SetPreaccOut(T&& data, const int sizeX, const int sizeY) {
+  if (!preaccActive) return;
+  for (int i = 0; i < sizeX; i++) {
+    for (int j = 0; j < sizeY; j++) {
+      preaccHelper.addOutput(data[i][j]);
     }
   }
 }
 
-FORCEINLINE void Push_TapePosition() {
+FORCEINLINE void PushTapePosition() {
 #if defined(HAVE_OPDI)
-  TapePositions.push_back({AD::getTape().getPosition(), opdi::logic->exportState()});
+  tapePositions.push_back({AD::GetTape().getPosition(), opdi::logic->exportState()});
 #else
-  TapePositions.push_back(AD::getTape().getPosition());
+  tapePositions.push_back(AD::GetTape().getPosition());
 #endif
 }
 
 FORCEINLINE void EndPreacc() {
-  if (PreaccActive) {
-    PreaccHelper.finish(false);
-    PreaccActive = false;
+  if (preaccActive) {
+    preaccHelper.finish(false);
+    preaccActive = false;
   }
 }
 
-FORCEINLINE void SetExtFuncIn(const su2double& data) { FuncHelper.addInput(data); }
+FORCEINLINE void SetExtFuncIn(const su2double& data) { funcHelper.addInput(data); }
 
 template <class T>
 FORCEINLINE void SetExtFuncIn(const T& data, const int size) {
   for (int i = 0; i < size; i++) {
-    FuncHelper.addInput(data[i]);
+    funcHelper.addInput(data[i]);
   }
 }
 
 template <class T>
-FORCEINLINE void SetExtFuncIn(const T& data, const int size_x, const int size_y) {
-  for (int i = 0; i < size_x; i++) {
-    for (int j = 0; j < size_y; j++) {
-      FuncHelper.addInput(data[i][j]);
+FORCEINLINE void SetExtFuncIn(const T& data, const int sizeX, const int sizeY) {
+  for (int i = 0; i < sizeX; i++) {
+    for (int j = 0; j < sizeY; j++) {
+      funcHelper.addInput(data[i][j]);
     }
   }
 }
 
 FORCEINLINE void SetExtFuncOut(su2double& data) {
-  if (AD::getTape().isActive()) {
-    FuncHelper.addOutput(data);
+  if (AD::GetTape().isActive()) {
+    funcHelper.addOutput(data);
   }
 }
 
 template <class T>
 FORCEINLINE void SetExtFuncOut(T&& data, const int size) {
   for (int i = 0; i < size; i++) {
-    if (AD::getTape().isActive()) {
-      FuncHelper.addOutput(data[i]);
+    if (AD::GetTape().isActive()) {
+      funcHelper.addOutput(data[i]);
     }
   }
 }
 
 template <class T>
-FORCEINLINE void SetExtFuncOut(T&& data, const int size_x, const int size_y) {
-  for (int i = 0; i < size_x; i++) {
-    for (int j = 0; j < size_y; j++) {
-      if (AD::getTape().isActive()) {
-        FuncHelper.addOutput(data[i][j]);
+FORCEINLINE void SetExtFuncOut(T&& data, const int sizeX, const int sizeY) {
+  for (int i = 0; i < sizeX; i++) {
+    for (int j = 0; j < sizeY; j++) {
+      if (AD::GetTape().isActive()) {
+        funcHelper.addOutput(data[i][j]);
       }
     }
   }
 }
 
-FORCEINLINE void delete_handler(void* handler) {
+FORCEINLINE void DeleteHandler(void* handler) {
   CheckpointHandler* checkpoint = static_cast<CheckpointHandler*>(handler);
   checkpoint->clear();
 }
 
 FORCEINLINE bool BeginPassive() {
-  if (AD::getTape().isActive()) {
-    AD::getTape().setPassive();
+  if (AD::GetTape().isActive()) {
+    AD::GetTape().setPassive();
     return true;
   }
   return false;
 }
 
 FORCEINLINE void EndPassive(bool wasActive) {
-  if (wasActive) AD::getTape().setActive();
+  if (wasActive) AD::GetTape().setActive();
 }
 
 FORCEINLINE void StartNoSharedReading() {
@@ -778,15 +778,15 @@ FORCEINLINE void EndNoSharedReading() {
 }
 
 FORCEINLINE bool PausePreaccumulation() {
-  const auto current = PreaccEnabled;
+  const auto current = preaccEnabled;
   if (!current) return false;
-  SU2_OMP_SAFE_GLOBAL_ACCESS(PreaccEnabled = false;)
+  SU2_OMP_SAFE_GLOBAL_ACCESS(preaccEnabled = false;)
   return true;
 }
 
 FORCEINLINE void ResumePreaccumulation(bool wasActive) {
   if (!wasActive) return;
-  SU2_OMP_SAFE_GLOBAL_ACCESS(PreaccEnabled = true;)
+  SU2_OMP_SAFE_GLOBAL_ACCESS(preaccEnabled = true;)
 }
 
 #ifdef CODI_TAG_TAPE
@@ -915,15 +915,15 @@ FORCEINLINE void ActivateTagErrorCallback() {
 #else
 struct DebugControl {};
 FORCEINLINE void ResetErrorCounter(DebugControl& control) {}
-FORCEINLINE void SetDebugReportFile(DebugControl& control, std::ostream* output_file) {}
+FORCEINLINE void SetDebugReportFile(DebugControl& control, std::ostream* outputFile) {}
 FORCEINLINE unsigned long GetErrorCount(const DebugControl& control) { return 0; }
 FORCEINLINE void SetDebugControl(DebugControl* status) {}
 FORCEINLINE int GetTag() { return 0; }
 FORCEINLINE void SetTag(int tag) {}
 FORCEINLINE int ComputeTag(unsigned short iZone) { return 0; }
 FORCEINLINE void ClearTagOnVariable(su2double& v) {}
-FORCEINLINE void SetTagOnVariable(su2double& v, int zone_tag = 0, int run_tag = 0) {}
-FORCEINLINE void SetTapeDebugOption(TAPE_DEBUG_OPTION option, unsigned short izone = 0) {}
+FORCEINLINE void SetTagOnVariable(su2double& v, int zoneTag = 0, int runTag = 0) {}
+FORCEINLINE void SetTapeDebugOption(TapeDebugOption option, unsigned short izone = 0) {}
 FORCEINLINE void ActivateTagErrorCallback() {}
 
 #endif  // CODI_TAG_TAPE

@@ -27,16 +27,16 @@
 
 #include "../../../include/output/filewriter/CSU2FileWriter.hpp"
 
-const string CSU2FileWriter::fileExt = ".csv";
+const string CSU2FileWriter::FILE_EXT = ".csv";
 
 CSU2FileWriter::CSU2FileWriter(CParallelDataSorter *valDataSorter) :
-  CFileWriter(valDataSorter, fileExt){}
+  CFileWriter(valDataSorter, FILE_EXT){}
 
-void CSU2FileWriter::WriteData(string val_filename){
+void CSU2FileWriter::WriteData(string filename){
 
   const vector<string> fieldNames = dataSorter->GetRequiredFieldNames();
 
-  OpenMPIFile(val_filename);
+  OpenMPIFile(filename);
 
   /*--- Write the header. ---*/
 

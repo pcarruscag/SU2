@@ -49,59 +49,59 @@ class CNEMOGas;
  */
 class CVariable {
 protected:
-  using VectorType = C2DContainer<unsigned long, su2double, StorageType::ColumnMajor, 64, DynamicSize, 1>;
-  using MatrixType = C2DContainer<unsigned long, su2double, StorageType::RowMajor,    64, DynamicSize, DynamicSize>;
+  using VectorType = C2DContainer<unsigned long, su2double, StorageType::COLUMN_MAJOR, 64, DYNAMIC_SIZE, 1>;
+  using MatrixType = C2DContainer<unsigned long, su2double, StorageType::RowMajor,    64, DYNAMIC_SIZE, DYNAMIC_SIZE>;
 
-  MatrixType Solution;       /*!< \brief Solution of the problem. */
-  MatrixType Solution_Old;   /*!< \brief Old solution of the problem R-K. */
+  MatrixType solution;       /*!< \brief Solution of the problem. */
+  MatrixType solutionOld;   /*!< \brief Old solution of the problem R-K. */
 
-  MatrixType UserDefinedSource; /*!< \brief User Defined Source of the problem. */
+  MatrixType userDefinedSource; /*!< \brief User Defined Source of the problem. */
 
-  MatrixType External;       /*!< \brief External (outer) contribution in discrete adjoint multizone problems. */
+  MatrixType external;       /*!< \brief External (outer) contribution in discrete adjoint multizone problems. */
 
-  su2vector<bool> Non_Physical;  /*!< \brief Non-physical points in the solution (force first order). */
+  su2vector<bool> nonPhysical;  /*!< \brief Non-physical points in the solution (force first order). */
   su2vector<unsigned short>
-  Non_Physical_Counter;          /*!< \brief Number of consecutive iterations that a point has been treated first-order.
+  nonPhysicalCounter;          /*!< \brief Number of consecutive iterations that a point has been treated first-order.
                                   After a specified number of successful reconstructions, the point can be returned to second-order. */
 
-  VectorType UnderRelaxation;  /*!< \brief Value of the under-relaxation parameter local to the control volume. */
-  VectorType LocalCFL;         /*!< \brief Value of the CFL number local to the control volume. */
+  VectorType underRelaxation;  /*!< \brief Value of the under-relaxation parameter local to the control volume. */
+  VectorType localCFL;         /*!< \brief Value of the CFL number local to the control volume. */
 
-  MatrixType Solution_time_n;    /*!< \brief Solution of the problem at time n for dual-time stepping technique. */
-  MatrixType Solution_time_n1;   /*!< \brief Solution of the problem at time n-1 for dual-time stepping technique. */
-  VectorType Delta_Time;         /*!< \brief Time step. */
+  MatrixType solutionTimeN;    /*!< \brief Solution of the problem at time n for dual-time stepping technique. */
+  MatrixType solutionTimeN1;   /*!< \brief Solution of the problem at time n-1 for dual-time stepping technique. */
+  VectorType deltaTime;         /*!< \brief Time step. */
 
-  CVectorOfMatrix Gradient;  /*!< \brief Gradient of the solution of the problem. */
-  C3DDoubleMatrix Rmatrix;   /*!< \brief Geometry-based matrix for weighted least squares gradient calculations. */
+  CVectorOfMatrix gradient;  /*!< \brief Gradient of the solution of the problem. */
+  C3DDoubleMatrix rmatrix;   /*!< \brief Geometry-based matrix for weighted least squares gradient calculations. */
 
-  MatrixType Limiter;        /*!< \brief Limiter of the solution of the problem. */
-  MatrixType Solution_Max;   /*!< \brief Max solution for limiter computation. */
-  MatrixType Solution_Min;   /*!< \brief Min solution for limiter computation. */
+  MatrixType limiter;        /*!< \brief Limiter of the solution of the problem. */
+  MatrixType solutionMax;   /*!< \brief Max solution for limiter computation. */
+  MatrixType solutionMin;   /*!< \brief Min solution for limiter computation. */
 
-  MatrixType AuxVar;             /*!< \brief Auxiliary variable for gradient computation. */
-  CVectorOfMatrix Grad_AuxVar;   /*!< \brief Gradient of the auxiliary variables of the problem. */
+  MatrixType auxVar;             /*!< \brief Auxiliary variable for gradient computation. */
+  CVectorOfMatrix gradAuxVar;   /*!< \brief Gradient of the auxiliary variables of the problem. */
 
-  VectorType Max_Lambda_Inv;   /*!< \brief Maximun inviscid eingenvalue. */
-  VectorType Max_Lambda_Visc;  /*!< \brief Maximun viscous eingenvalue. */
-  VectorType Lambda;           /*!< \brief Value of the eingenvalue. */
+  VectorType maxLambdaInv;   /*!< \brief Maximun inviscid eingenvalue. */
+  VectorType maxLambdaVisc;  /*!< \brief Maximun viscous eingenvalue. */
+  VectorType lambda;           /*!< \brief Value of the eingenvalue. */
 
-  VectorType Sensor;               /*!< \brief Pressure sensor for high order central scheme and Roe dissipation. */
-  MatrixType Undivided_Laplacian;  /*!< \brief Undivided laplacian of the solution. */
+  VectorType sensor;               /*!< \brief Pressure sensor for high order central scheme and Roe dissipation. */
+  MatrixType undividedLaplacian;  /*!< \brief Undivided laplacian of the solution. */
 
-  MatrixType Res_TruncError;  /*!< \brief Truncation error for multigrid cycle. */
-  MatrixType Residual_Old;    /*!< \brief Auxiliary structure for residual smoothing. */
-  MatrixType Residual_Sum;    /*!< \brief Auxiliary structure for residual smoothing. */
+  MatrixType resTruncError;  /*!< \brief Truncation error for multigrid cycle. */
+  MatrixType residualOld;    /*!< \brief Auxiliary structure for residual smoothing. */
+  MatrixType residualSum;    /*!< \brief Auxiliary structure for residual smoothing. */
 
-  MatrixType Solution_BGS_k;     /*!< \brief Old solution container for BGS iterations. */
+  MatrixType solutionBGSK;     /*!< \brief Old solution container for BGS iterations. */
 
-  su2matrix<AD::Identifier> AD_InputIndex;    /*!< \brief Indices of Solution variables in the adjoint vector before solver iteration. */
-  su2matrix<AD::Identifier> AD_OutputIndex;   /*!< \brief Indices of Solution variables in the adjoint vector after solver iteration. */
+  su2matrix<AD::Identifier> adInputIndex;    /*!< \brief Indices of Solution variables in the adjoint vector before solver iteration. */
+  su2matrix<AD::Identifier> adOutputIndex;   /*!< \brief Indices of Solution variables in the adjoint vector after solver iteration. */
 
-  VectorType SolutionExtra; /*!< \brief Stores adjoint solution for extra solution variables.
+  VectorType solutionExtra; /*!< \brief Stores adjoint solution for extra solution variables.
                                         Currently only streamwise periodic pressure-drop for massflow prescribed flows. */
-  VectorType ExternalExtra; /*!< \brief External storage for the adjoint value (i.e. for the OF mainly */
+  VectorType externalExtra; /*!< \brief External storage for the adjoint value (i.e. for the OF mainly */
 
-  VectorType SolutionExtra_BGS_k; /*!< \brief Intermediate storage, enables cross term extraction as that is also pushed to Solution. */
+  VectorType solutionExtraBGSK; /*!< \brief Intermediate storage, enables cross term extraction as that is also pushed to Solution. */
 
   unsigned long nPoint = 0;  /*!< \brief Number of points in the domain. */
   unsigned long nDim = 0;      /*!< \brief Number of dimension of the problem. */
@@ -113,7 +113,7 @@ protected:
 
   /*!< \brief Handed out by the base implementations of the container accessors of fields only
    * some models have, e.g. GetF1blending; a solver that has no such field never reads it. */
-  inline static const VectorType EmptyVector{};
+  inline static const VectorType EMPTY_VECTOR{};
 
   /*--- Only allow default construction by derived classes. ---*/
   CVariable() = default;
@@ -122,7 +122,7 @@ protected:
     assert(false && "A base method of CVariable was used, but it should have been overridden by the derived class.");
   }
 
-  void RegisterContainer(bool input, su2activematrix& variable, su2matrix<AD::Identifier>* ad_index = nullptr) {
+  void RegisterContainer(bool input, su2activematrix& variable, su2matrix<AD::Identifier>* adIndex = nullptr) {
     const auto nPoint = variable.rows();
     SU2_OMP_FOR_STAT(roundUpDiv(nPoint,omp_get_num_threads()))
     for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
@@ -131,17 +131,17 @@ protected:
         if (input) AD::RegisterInput(variable(iPoint,iVar));
         else AD::RegisterOutput(variable(iPoint,iVar));
 
-        if (ad_index) AD::SetIndex((*ad_index)(iPoint,iVar), variable(iPoint,iVar));
+        if (adIndex) AD::SetIndex((*adIndex)(iPoint,iVar), variable(iPoint,iVar));
       }
     }
     END_SU2_OMP_FOR
   }
 
-  void RegisterContainer(bool input, su2activematrix& variable, su2matrix<AD::Identifier>& ad_index) {
-    RegisterContainer(input, variable, &ad_index);
+  void RegisterContainer(bool input, su2activematrix& variable, su2matrix<AD::Identifier>& adIndex) {
+    RegisterContainer(input, variable, &adIndex);
   }
 
-  void RegisterContainer(bool input, su2activevector& variable, su2vector<AD::Identifier>* ad_index = nullptr) {
+  void RegisterContainer(bool input, su2activevector& variable, su2vector<AD::Identifier>* adIndex = nullptr) {
     const auto nPoint = variable.rows();
     SU2_OMP_FOR_STAT(roundUpDiv(nPoint,omp_get_num_threads()))
     for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
@@ -149,7 +149,7 @@ protected:
       if (input) AD::RegisterInput(variable(iPoint));
       else AD::RegisterOutput(variable(iPoint));
 
-      if (ad_index) AD::SetIndex((*ad_index)(iPoint), variable(iPoint));
+      if (adIndex) AD::SetIndex((*adIndex)(iPoint), variable(iPoint));
 
     }
     END_SU2_OMP_FOR
@@ -193,41 +193,41 @@ public:
   /*!
    * \brief Set the value of the solution, all variables.
    * \param[in] iPoint - Point index.
-   * \param[in] solution - Solution of the problem.
+   * \param[in] valSolution - Solution of the problem.
    */
-  inline void SetSolution(unsigned long iPoint, const su2double *solution) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution(iPoint,iVar) = solution[iVar];
+  inline void SetSolution(unsigned long iPoint, const su2double *valSolution) {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint,iVar) = valSolution[iVar];
   }
 
   /*!
    * \brief Set the value of the solution, one variable.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution - Value of the solution for the index <i>iVar</i>.
+   * \param[in] valSolution - Value of the solution for the index <i>iVar</i>.
    */
-  inline void SetSolution(unsigned long iPoint, unsigned long iVar, su2double solution) { Solution(iPoint,iVar) = solution; }
+  inline void SetSolution(unsigned long iPoint, unsigned long iVar, su2double valSolution) { solution(iPoint,iVar) = valSolution; }
 
   /*!
    * \brief Add the value of the solution vector to the previous solution (incremental approach).
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution - Value of the solution for the index <i>iVar</i>.
+   * \param[in] valSolution - Value of the solution for the index <i>iVar</i>.
    */
-  inline void Add_DeltaSolution(unsigned long iPoint, unsigned long iVar, su2double solution) { Solution(iPoint,iVar) += solution; }
+  inline void AddDeltaSolution(unsigned long iPoint, unsigned long iVar, su2double valSolution) { solution(iPoint,iVar) += valSolution; }
 
   /*!
    * \brief Set the value of the non-physical point.
    * \param[in] iPoint - Point index.
    * \param[in] value - identification of the non-physical point.
    */
-  inline void SetNon_Physical(unsigned long iPoint, bool val_value) {
-    if (val_value) {
-      Non_Physical(iPoint) = val_value;
-      Non_Physical_Counter(iPoint) = 0;
+  inline void SetNonPhysical(unsigned long iPoint, bool value) {
+    if (value) {
+      nonPhysical(iPoint) = value;
+      nonPhysicalCounter(iPoint) = 0;
     } else {
-      Non_Physical_Counter(iPoint)++;
-      if (Non_Physical_Counter(iPoint) > 20) {
-        Non_Physical(iPoint) = false;
+      nonPhysicalCounter(iPoint)++;
+      if (nonPhysicalCounter(iPoint) > 20) {
+        nonPhysical(iPoint) = false;
       }
     }
   }
@@ -237,7 +237,7 @@ public:
    * \param[in] iPoint - Point index.
    * \return Value of the Non-physical point.
    */
-  inline bool GetNon_Physical(unsigned long iPoint) { return Non_Physical(iPoint); }
+  inline bool GetNonPhysical(unsigned long iPoint) { return nonPhysical(iPoint); }
 
   /*!
    * \brief Get the solution.
@@ -245,7 +245,7 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline su2double GetSolution(unsigned long iPoint, unsigned long iVar) const { return Solution(iPoint,iVar); }
+  inline su2double GetSolution(unsigned long iPoint, unsigned long iVar) const { return solution(iPoint,iVar); }
 
   /*!
    * \brief Get the old solution of the problem (Runge-Kutta method)
@@ -253,104 +253,104 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline su2double GetSolution_Old(unsigned long iPoint, unsigned long iVar) const { return Solution_Old(iPoint,iVar); }
+  inline su2double GetSolutionOld(unsigned long iPoint, unsigned long iVar) const { return solutionOld(iPoint,iVar); }
 
   /*!
    * \brief Set the value of the old solution.
    * \param[in] iPoint - Point index.
-   * \param[in] solution_old - Pointer to the residual vector.
+   * \param[in] valSolutionOld - Pointer to the residual vector.
    */
-  inline void SetSolution_Old(unsigned long iPoint, const su2double *solution_old) {
+  inline void SetSolutionOld(unsigned long iPoint, const su2double *valSolutionOld) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution_Old(iPoint,iVar) = solution_old[iVar];
+      solutionOld(iPoint,iVar) = valSolutionOld[iVar];
   }
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
    * \param[in] iPoint - Point index.
-   * \param[in] solution_old - Value of the old solution for the index <i>iVar</i>.
+   * \param[in] valSolutionOld - Value of the old solution for the index <i>iVar</i>.
    */
-  inline void SetSolution_Old(unsigned long iPoint, unsigned long iVar, su2double solution_old) { Solution_Old(iPoint,iVar) = solution_old; }
+  inline void SetSolutionOld(unsigned long iPoint, unsigned long iVar, su2double valSolutionOld) { solutionOld(iPoint,iVar) = valSolutionOld; }
 
   /*!
    * \brief Set old variables to the value of the current variables.
    */
-  void Set_OldSolution();
+  void SetOldSolution();
 
   /*!
    * \brief Set variables to the value of the old variables.
    */
-  void Set_Solution();
+  void SetSolutionFromOld();
 
   /*!
    * \brief Set the variable solution at time n.
    */
-  void Set_Solution_time_n();
+  void SetSolutionTimeN();
 
   /*!
    * \brief Set the variable solution at time n-1.
    */
-  void Set_Solution_time_n1();
+  void SetSolutionTimeN1();
 
   /*!
    * \brief Set the variable solution at time n.
    * \param[in] iPoint - Point index.
    */
-  inline void Set_Solution_time_n(unsigned long iPoint, const su2double* val_sol) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution_time_n(iPoint,iVar) = val_sol[iVar];
+  inline void SetSolutionTimeN(unsigned long iPoint, const su2double* sol) {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solutionTimeN(iPoint,iVar) = sol[iVar];
   }
 
   /*!
    * \brief Set the variable solution at time n-1.
    * \param[in] iPoint - Point index.
    */
-  inline void Set_Solution_time_n1(unsigned long iPoint, const su2double* val_sol) {
+  inline void SetSolutionTimeN1(unsigned long iPoint, const su2double* sol) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Solution_time_n1(iPoint,iVar) = val_sol[iVar];
+      solutionTimeN1(iPoint,iVar) = sol[iVar];
   }
 
   /*!
    * \brief Set the variable solution at time n.
    * \param[in] iPoint - Point index.
    */
-  inline void Set_Solution_time_n(unsigned long iPoint, unsigned long iVar, su2double val_sol) {
-    Solution_time_n(iPoint,iVar) = val_sol;
+  inline void SetSolutionTimeN(unsigned long iPoint, unsigned long iVar, su2double sol) {
+    solutionTimeN(iPoint,iVar) = sol;
   }
 
   /*!
    * \brief Set the variable solution at time n-1.
    * \param[in] iPoint - Point index.
    */
-  inline void Set_Solution_time_n1(unsigned long iPoint, unsigned long iVar, su2double val_sol) {
-    Solution_time_n1(iPoint,iVar) = val_sol;
+  inline void SetSolutionTimeN1(unsigned long iPoint, unsigned long iVar, su2double sol) {
+    solutionTimeN1(iPoint,iVar) = sol;
   }
 
   /*!
    * \brief Virtual Member. Specify a vector to set the velocity components of the solution.
    *        Multiplied by density for compressible cases.
    * \param[in] iPoint - Point index.
-   * \param[in] val_vector - Pointer to the vector.
+   * \param[in] valVector - Pointer to the vector.
    */
-  inline virtual void SetVelSolutionVector(unsigned long iPoint, const su2double *val_vector) { }
+  inline virtual void SetVelSolutionVector(unsigned long iPoint, const su2double *valVector) { }
 
   /*!
    * \brief Add a value to the solution.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Number of the variable.
-   * \param[in] solution - Value that we want to add to the solution.
+   * \param[in] valSolution - Value that we want to add to the solution.
    */
-  inline void AddSolution(unsigned long iPoint, unsigned long iVar, su2double solution) {
-    Solution(iPoint, iVar) = Solution_Old(iPoint, iVar) + solution;
+  inline void AddSolution(unsigned long iPoint, unsigned long iVar, su2double valSolution) {
+    solution(iPoint, iVar) = solutionOld(iPoint, iVar) + valSolution;
   }
 
   /*!
    * \brief Add a value to the solution.
    * \param[in] iPoint - Point index.
-   * \param[in] solution - Value that we want to add to the solution.
+   * \param[in] valSolution - Value that we want to add to the solution.
    */
-  inline void AddSolution(unsigned long iPoint, const su2double *solution) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Solution(iPoint, iVar) += solution[iVar];
+  inline void AddSolution(unsigned long iPoint, const su2double *valSolution) {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) solution(iPoint, iVar) += valSolution[iVar];
   }
 
   /*!
@@ -359,58 +359,58 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline virtual su2double GetSolution_New(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSolutionNew(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual su2double GetRoe_Dissipation(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetRoeDissipation(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual void SetRoe_Dissipation(unsigned long iPoint, su2double val_dissipation) {}
+  inline virtual void SetRoeDissipation(unsigned long iPoint, su2double dissipation) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual void SetRoe_Dissipation_FD(unsigned long iPoint, su2double val_wall_dist) {}
+  inline virtual void SetRoeDissipationFD(unsigned long iPoint, su2double wallDist) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_delta - A scalar measure of the grid size
-   * \param[in] val_const_DES - The DES constant (C_DES)
+   * \param[in] delta - A scalar measure of the grid size
+   * \param[in] constDES - The DES constant (C_DES)
    */
-  inline virtual void SetRoe_Dissipation_NTS(unsigned long iPoint, su2double val_delta, su2double val_const_DES) {}
-
-  /*!
-   * \brief A virtual member.
-   * \param[in] iPoint - Point index.
-   */
-  inline virtual su2double GetDES_LengthScale(unsigned long iPoint) const { return 0.0; }
+  inline virtual void SetRoeDissipationNTS(unsigned long iPoint, su2double delta, su2double constDES) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual void SetDES_LengthScale(unsigned long iPoint, su2double val_des_lengthscale) {}
+  inline virtual su2double GetDESLengthScale(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual su2double GetLES_Mode(unsigned long iPoint) const { return 0.0; }
+  inline virtual void SetDESLengthScale(unsigned long iPoint, su2double desLengthscale) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_les_mode - Value of the LES sensor.
    */
-  inline virtual void SetLES_Mode(unsigned long iPoint, su2double val_les_mode) {}
+  inline virtual su2double GetLESMode(unsigned long iPoint) const { return 0.0; }
+
+  /*!
+   * \brief A virtual member.
+   * \param[in] iPoint - Point index.
+   * \param[in] lesMode - Value of the LES sensor.
+   */
+  inline virtual void SetLESMode(unsigned long iPoint, su2double lesMode) {}
 
   /*!
    * \brief A virtual member.
@@ -423,16 +423,16 @@ public:
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    * \param[in] iDim - Dimension index.
-   * \param[in] val_stochSource - Source term in Langevin equations.
+   * \param[in] stochSource - Source term in Langevin equations.
    */
-  inline virtual void SetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim, su2double val_stochSource) {}
+  inline virtual void SetLangevinSourceTerms(unsigned long iPoint, unsigned short iDim, su2double stochSource) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_integral - Value of the integral.
+   * \param[in] integral - Value of the integral.
    */
-  inline virtual void SetBesselIntegral(unsigned long iPoint, su2double val_integral) {}
+  inline virtual void SetBesselIntegral(unsigned long iPoint, su2double integral) {}
 
   /*!
    * \brief A virtual member.
@@ -443,7 +443,7 @@ public:
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  virtual void SetSolution_New() {}
+  virtual void SetSolutionNew() {}
 
   /*!
    * \brief Set external contributions to zero.
@@ -453,145 +453,145 @@ public:
   /*!
    * \brief Set Dual-time derivative contributions to the external.
    */
-  inline virtual void Set_External_To_DualTimeDer() { SetExternalZero(); }
+  inline virtual void SetExternalToDualTimeDer() { SetExternalZero(); }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Number of the variable.
-   * \param[in] solution - Value that we want to add to the solution.
+   * \param[in] valSolution - Value that we want to add to the solution.
    */
-  inline virtual void AddSolution_New(unsigned long iPoint, unsigned long iVar, su2double solution) {}
+  inline virtual void AddSolutionNew(unsigned long iPoint, unsigned long iVar, su2double valSolution) {}
 
   /*!
    * \brief Add a value to the External vector.
    * \param[in] iPoint - Point index.
-   * \param[in] val_sol - vector that has to be added component-wise
+   * \param[in] sol - vector that has to be added component-wise
    */
-  inline void Add_External(unsigned long iPoint, const su2double* val_sol) {
-    for(unsigned long iVar = 0; iVar < nVar; iVar++) External(iPoint,iVar) += val_sol[iVar];
+  inline void AddExternal(unsigned long iPoint, const su2double* sol) {
+    for(unsigned long iVar = 0; iVar < nVar; iVar++) external(iPoint,iVar) += sol[iVar];
   }
 
   /*!
    * \brief Store the adjoint solution of the extra adjoint into the external container.
    */
-  void Set_ExternalExtra_To_SolutionExtra() {
-    assert(SolutionExtra.size() == ExternalExtra.size());
-    for (auto iEntry = 0ul; iEntry < SolutionExtra.size(); iEntry++)
-      ExternalExtra[iEntry] = SolutionExtra[iEntry];
+  void SetExternalExtraToSolutionExtra() {
+    assert(solutionExtra.size() == externalExtra.size());
+    for (auto iEntry = 0ul; iEntry < solutionExtra.size(); iEntry++)
+      externalExtra[iEntry] = solutionExtra[iEntry];
   }
 
   /*!
    * \brief Add the external contribution to the solution for the extra adjoint solutions.
    */
-  void Add_ExternalExtra_To_SolutionExtra() {
-    assert(SolutionExtra.size() == ExternalExtra.size());
-    for (auto iEntry = 0ul; iEntry < SolutionExtra.size(); iEntry++)
-      SolutionExtra[iEntry] += ExternalExtra[iEntry];
+  void AddExternalExtraToSolutionExtra() {
+    assert(solutionExtra.size() == externalExtra.size());
+    for (auto iEntry = 0ul; iEntry < solutionExtra.size(); iEntry++)
+      solutionExtra[iEntry] += externalExtra[iEntry];
   }
 
   /*!
    * \brief Return the extra adjoint solution.
    * \return Reference to extra adjoint solution.
    */
-  inline VectorType& GetSolutionExtra() { return SolutionExtra; }
-  inline const VectorType& GetSolutionExtra() const { return SolutionExtra; }
+  inline VectorType& GetSolutionExtra() { return solutionExtra; }
+  inline const VectorType& GetSolutionExtra() const { return solutionExtra; }
 
   /*!
    * \brief Update the variables using a conservative format.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution - Value of the solution change.
+   * \param[in] valSolution - Value of the solution change.
    * \param[in] lowerlimit - Lower value for Solution clipping.
    * \param[in] upperlimit - Upper value for Solution clipping.
-   * \param[in] Sol2Conservative - Factor multiplied to Solution to get transported variable.
-   * \param[in] Sol2Conservative_old - Factor multiplied to Solution to get transported variable, of the previous Iteration.
+   * \param[in] sol2Conservative - Factor multiplied to Solution to get transported variable.
+   * \param[in] sol2ConservativeOld - Factor multiplied to Solution to get transported variable, of the previous Iteration.
    */
-  inline void AddClippedSolution(unsigned long iPoint, unsigned long iVar, su2double solution,
+  inline void AddClippedSolution(unsigned long iPoint, unsigned long iVar, su2double valSolution,
                                  su2double lowerlimit, su2double upperlimit,
-                                 su2double Sol2Conservative = 1.0, su2double Sol2Conservative_old = 1.0) {
+                                 su2double sol2Conservative = 1.0, su2double sol2ConservativeOld = 1.0) {
 
-    su2double val_new = (Solution_Old(iPoint,iVar)*Sol2Conservative_old + solution)/Sol2Conservative;
-    Solution(iPoint,iVar) = min(max(val_new, lowerlimit), upperlimit);
+    su2double valNew = (solutionOld(iPoint,iVar)*sol2ConservativeOld + valSolution)/sol2Conservative;
+    solution(iPoint,iVar) = min(max(valNew, lowerlimit), upperlimit);
   }
 
   /*!
    * \brief Get the entire solution of the problem.
    * \return Reference to the solution matrix.
    */
-  inline const MatrixType& GetSolution() const { return Solution; }
-  inline MatrixType& GetSolution() { return Solution; }
+  inline const MatrixType& GetSolution() const { return solution; }
+  inline MatrixType& GetSolution() { return solution; }
 
   /*!
    * \brief Get the solution of the problem.
    * \param[in] iPoint - Point index.
    * \return Pointer to the solution vector.
    */
-  inline su2double *GetSolution(unsigned long iPoint) { return Solution[iPoint]; }
+  inline su2double *GetSolution(unsigned long iPoint) { return solution[iPoint]; }
 
   /*!
    * \brief Get the entire User Define Source of the problem.
    * \return Reference to the solution matrix.
    */
-  inline const MatrixType& GetUserDefinedSource() const { return UserDefinedSource; }
-  inline MatrixType& GetUserDefinedSource() { return UserDefinedSource; }
+  inline const MatrixType& GetUserDefinedSource() const { return userDefinedSource; }
+  inline MatrixType& GetUserDefinedSource() { return userDefinedSource; }
 
   /*!
    * \brief Get the old solution of the problem (Runge-Kutta method)
    * \param[in] iPoint - Point index.
    * \return Pointer to the old solution vector.
    */
-  inline su2double *GetSolution_Old(unsigned long iPoint) { return Solution_Old[iPoint]; }
+  inline su2double *GetSolutionOld(unsigned long iPoint) { return solutionOld[iPoint]; }
 
   /*!
    * \brief Get the external contributions of the problem.
    * \param[in] iPoint - Point index.
    * \return Pointer to the External row for iPoint.
    */
-  inline const su2double *Get_External(unsigned long iPoint) const { return External[iPoint]; }
-  inline const MatrixType& Get_External() const { return External; }
+  inline const su2double *GetExternal(unsigned long iPoint) const { return external[iPoint]; }
+  inline const MatrixType& GetExternal() const { return external; }
 
   /*!
    * \brief Get the solution at time n.
    * \param[in] iPoint - Point index.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline su2double *GetSolution_time_n(unsigned long iPoint) { return Solution_time_n[iPoint]; }
-  inline MatrixType& GetSolution_time_n() { return Solution_time_n; }
+  inline su2double *GetSolutionTimeN(unsigned long iPoint) { return solutionTimeN[iPoint]; }
+  inline MatrixType& GetSolutionTimeN() { return solutionTimeN; }
 
   /*!
    * \brief Get the solution at time n-1.
    * \param[in] iPoint - Point index.
    * \return Pointer to the solution (at time n-1) vector.
    */
-  inline su2double *GetSolution_time_n1(unsigned long iPoint) { return Solution_time_n1[iPoint]; }
-  inline MatrixType& GetSolution_time_n1() { return Solution_time_n1; }
+  inline su2double *GetSolutionTimeN1(unsigned long iPoint) { return solutionTimeN1[iPoint]; }
+  inline MatrixType& GetSolutionTimeN1() { return solutionTimeN1; }
 
   /*!
    * \brief Set the value of the old residual.
    * \param[in] iPoint - Point index.
-   * \param[in] val_residual_old - Pointer to the residual vector.
+   * \param[in] valResidualOld - Pointer to the residual vector.
    */
-  inline void SetResidual_Old(unsigned long iPoint, const su2double *val_residual_old) {
+  inline void SetResidualOld(unsigned long iPoint, const su2double *valResidualOld) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Residual_Old(iPoint,iVar) = val_residual_old[iVar];
+      residualOld(iPoint,iVar) = valResidualOld[iVar];
   }
 
   /*!
    * \brief Add a value to the summed residual vector.
    * \param[in] iPoint - Point index.
-   * \param[in] val_residual - Pointer to the residual vector.
+   * \param[in] residual - Pointer to the residual vector.
    */
-  inline void AddResidual_Sum(unsigned long iPoint, const su2double *val_residual) {
+  inline void AddResidualSum(unsigned long iPoint, const su2double *residual) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Residual_Sum(iPoint,iVar) += val_residual[iVar];
+      residualSum(iPoint,iVar) += residual[iVar];
   }
 
   /*!
    * \brief Set summed residual vector to zero value.
    */
   inline void SetResidualSumZero(unsigned long iPoint) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Residual_Sum(iPoint,iVar) = 0.0;
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) residualSum(iPoint,iVar) = 0.0;
   }
 
   /*!
@@ -599,72 +599,72 @@ public:
    * \param[in] iPoint - Point index.
    * \return Pointer to the summed residual.
    */
-  inline su2double *GetResidual_Sum(unsigned long iPoint) { return Residual_Sum[iPoint]; }
+  inline su2double *GetResidualSum(unsigned long iPoint) { return residualSum[iPoint]; }
 
   /*!
    * \brief Get the value of the old residual.
    * \param[in] iPoint - Point index.
    * \return Pointer to the old residual.
    */
-  inline su2double *GetResidual_Old(unsigned long iPoint) { return Residual_Old[iPoint]; }
+  inline su2double *GetResidualOld(unsigned long iPoint) { return residualOld[iPoint]; }
 
   /*!
    * \brief Get the value of the summed residual.
    * \param[in] iPoint - Point index.
-   * \param[in] val_residual - Pointer to the summed residual.
+   * \param[in] residual - Pointer to the summed residual.
    */
-  inline void GetResidual_Sum(unsigned long iPoint, su2double *val_residual) const {
+  inline void GetResidualSum(unsigned long iPoint, su2double *residual) const {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      val_residual[iVar] = Residual_Sum(iPoint,iVar);
+      residual[iVar] = residualSum(iPoint,iVar);
   }
 
   /*!
    * \brief Set the value of the under-relaxation parameter for the current control volume (CV).
    * \param[in] iPoint - Point index.
-   * \param[in] val_under_relaxation - the input value of the under-relaxation parameter for this CV.
+   * \param[in] valUnderRelaxation - the input value of the under-relaxation parameter for this CV.
    */
-  inline void SetUnderRelaxation(unsigned long iPoint, su2double val_under_relaxation) { UnderRelaxation(iPoint) = val_under_relaxation; }
+  inline void SetUnderRelaxation(unsigned long iPoint, su2double valUnderRelaxation) { underRelaxation(iPoint) = valUnderRelaxation; }
 
   /*!
    * \brief Get the value of the under-relaxation parameter for the current control volume (CV).
    * \param[in] iPoint - Point index.
    * \return Value of the under-relaxation parameter for this CV.
    */
-  inline su2double GetUnderRelaxation(unsigned long iPoint) const { return UnderRelaxation(iPoint); }
+  inline su2double GetUnderRelaxation(unsigned long iPoint) const { return underRelaxation(iPoint); }
 
   /*!
    * \brief Set the value of the local CFL number for the current control volume (CV).
    * \param[in] iPoint - Point index.
-   * \param[in] val_cfl - the input value of the local CFL number for this CV.
+   * \param[in] cfl - the input value of the local CFL number for this CV.
    */
-  inline void SetLocalCFL(unsigned long iPoint, su2double val_cfl) { LocalCFL(iPoint) = val_cfl; }
+  inline void SetLocalCFL(unsigned long iPoint, su2double cfl) { localCFL(iPoint) = cfl; }
 
   /*!
    * \brief Get the value of the local CFL number for the current control volume (CV).
    * \param[in] iPoint - Point index.
    * \return Value of the local CFL number for this CV.
    */
-  inline su2double GetLocalCFL(unsigned long iPoint) const { return LocalCFL(iPoint); }
+  inline su2double GetLocalCFL(unsigned long iPoint) const { return localCFL(iPoint); }
 
   /*!
    * \brief Get the entire Aux matrix of the problem.
    * \return Reference to the aux var  matrix.
    */
-  inline const MatrixType& GetAuxVar(void) const { return AuxVar; }
+  inline const MatrixType& GetAuxVar(void) const { return auxVar; }
 
   /*!
    * \brief Get the Aux var value at Point i, variable j.
    */
-  inline su2double GetAuxVar(unsigned long iPoint, unsigned long iVar = 0) const { return AuxVar(iPoint,iVar); }
+  inline su2double GetAuxVar(unsigned long iPoint, unsigned long iVar = 0) const { return auxVar(iPoint,iVar); }
 
   /*!
    * \brief Set auxiliary variables.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Varriable indexs
-   * \param[in] val_auxvar - Value of the auxiliar variable.
+   * \param[in] auxvar - Value of the auxiliar variable.
    */
   inline void SetAuxVar(unsigned long iPoint, unsigned long iVar, const su2double auxvar) {
-    AuxVar(iPoint,iVar) = auxvar;
+    auxVar(iPoint,iVar) = auxvar;
   }
 
   /*!
@@ -675,15 +675,15 @@ public:
    * \param[in] value - Value of the gradient.
    */
   inline void SetAuxVarGradient(unsigned long iPoint, unsigned long iVar, unsigned long iDim, su2double value) {
-    Grad_AuxVar(iPoint,iVar,iDim) = value;
+    gradAuxVar(iPoint,iVar,iDim) = value;
   }
 
   /*!
    * \brief Get the gradient of the auxilary variables.
    * \return Reference to gradient.
    */
-  inline CVectorOfMatrix& GetAuxVarGradient(void) { return Grad_AuxVar; }
-  inline const CVectorOfMatrix& GetAuxVarGradient(void) const { return Grad_AuxVar; }
+  inline CVectorOfMatrix& GetAuxVarGradient(void) { return gradAuxVar; }
+  inline const CVectorOfMatrix& GetAuxVarGradient(void) const { return gradAuxVar; }
 
   /*!
    * \brief Get the value of the auxilliary gradient.
@@ -693,7 +693,7 @@ public:
    * \return Value of the solution gradient.
    */
   inline su2double GetAuxVarGradient(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const {
-    return Grad_AuxVar(iPoint,iVar,iDim);
+    return gradAuxVar(iPoint,iVar,iDim);
   }
 
   /*!
@@ -702,106 +702,106 @@ public:
    * \return Value of the solution gradient.
    */
   inline CMatrixView<su2double> GetAuxVarGradient(unsigned long iPoint) {
-    return Grad_AuxVar[iPoint];
+    return gradAuxVar[iPoint];
   }
 
   /*!
    * \brief Add a value to the truncation error.
    * \param[in] iPoint - Point index.
-   * \param[in] val_truncation_error - Value that we want to add to the truncation error.
+   * \param[in] truncationError - Value that we want to add to the truncation error.
    */
-  inline void AddRes_TruncError(unsigned long iPoint, const su2double *val_truncation_error) {
+  inline void AddResTruncError(unsigned long iPoint, const su2double *truncationError) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Res_TruncError(iPoint, iVar) += val_truncation_error[iVar];
+      resTruncError(iPoint, iVar) += truncationError[iVar];
   }
 
   /*!
    * \brief Subtract a value to the truncation error.
    * \param[in] iPoint - Point index.
-   * \param[in] val_truncation_error - Value that we want to subtract to the truncation error.
+   * \param[in] truncationError - Value that we want to subtract to the truncation error.
    */
-  inline void SubtractRes_TruncError(unsigned long iPoint, const su2double *val_truncation_error) {
+  inline void SubtractResTruncError(unsigned long iPoint, const su2double *truncationError) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Res_TruncError(iPoint, iVar) -= val_truncation_error[iVar];
+      resTruncError(iPoint, iVar) -= truncationError[iVar];
   }
 
   /*!
    * \brief Set the truncation error to zero.
    * \param[in] iPoint - Point index.
    */
-  inline void SetRes_TruncErrorZero(unsigned long iPoint) {
-    for (unsigned long iVar = 0; iVar < nVar; iVar++) Res_TruncError(iPoint, iVar) = 0.0;
+  inline void SetResTruncErrorZero(unsigned long iPoint) {
+    for (unsigned long iVar = 0; iVar < nVar; iVar++) resTruncError(iPoint, iVar) = 0.0;
   }
 
   /*!
    * \brief Set the truncation error to zero.
    * \param[in] iPoint - Point index.
    */
-  inline void SetVal_ResTruncError_Zero(unsigned long iPoint, unsigned long iVar) {Res_TruncError(iPoint, iVar) = 0.0;}
+  inline void SetValResTruncErrorZero(unsigned long iPoint, unsigned long iVar) {resTruncError(iPoint, iVar) = 0.0;}
 
   /*!
    * \brief Set the momentum part of the truncation error to zero.
    * \param[in] iPoint - Point index.
    */
-  inline virtual void SetVel_ResTruncError_Zero(unsigned long iPoint) { }
+  inline virtual void SetVelResTruncErrorZero(unsigned long iPoint) { }
 
   /*!
    * \brief Set the velocity of the truncation error to zero.
    * \param[in] iPoint - Point index.
    */
-  inline void SetEnergy_ResTruncError_Zero(unsigned long iPoint) { Res_TruncError(iPoint,nDim+1) = 0.0;}
+  inline void SetEnergyResTruncErrorZero(unsigned long iPoint) { resTruncError(iPoint,nDim+1) = 0.0;}
 
   /*!
    * \brief Get the truncation error.
    * \param[in] iPoint - Point index.
    * \return Pointer to the truncation error.
    */
-  inline su2double *GetResTruncError(unsigned long iPoint) { return Res_TruncError[iPoint]; }
+  inline su2double *GetResTruncError(unsigned long iPoint) { return resTruncError[iPoint]; }
 
   /*!
    * \brief Get the truncation error.
    * \param[in] iPoint - Point index.
-   * \param[in] val_trunc_error - Pointer to the truncation error.
+   * \param[in] truncError - Pointer to the truncation error.
    */
-  inline void GetResTruncError(unsigned long iPoint, su2double *val_trunc_error) const {
+  inline void GetResTruncError(unsigned long iPoint, su2double *truncError) const {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      val_trunc_error[iVar] = Res_TruncError(iPoint, iVar);
+      truncError[iVar] = resTruncError(iPoint, iVar);
   }
 
   /*!
    * \brief Set the truncation error.
    * \param[in] iPoint - Point index.
-   * \param[in] val_trunc_error - Pointer to the truncation error.
+   * \param[in] truncError - Pointer to the truncation error.
    */
-  inline void SetResTruncError(unsigned long iPoint, su2double *val_trunc_error) {
+  inline void SetResTruncError(unsigned long iPoint, su2double *truncError) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
-      Res_TruncError(iPoint, iVar) = val_trunc_error[iVar];
+      resTruncError(iPoint, iVar) = truncError[iVar];
   }
 
   /*!
    * \brief Set the gradient of the solution.
    * \param[in] iPoint - Point index.
-   * \param[in] gradient - Gradient of the solution.
+   * \param[in] valGradient - Gradient of the solution.
    */
-  inline void SetGradient(unsigned long iPoint, su2double **gradient) {
+  inline void SetGradient(unsigned long iPoint, su2double **valGradient) {
     for (unsigned long iVar = 0; iVar < nVar; iVar++)
       for (unsigned long iDim = 0; iDim < nDim; iDim++)
-        Gradient(iPoint,iVar,iDim) = gradient[iVar][iDim];
+        gradient(iPoint,iVar,iDim) = valGradient[iVar][iDim];
   }
 
   /*!
    * \brief Get the gradient of the entire solution.
    * \return Reference to gradient.
    */
-  inline CVectorOfMatrix& GetGradient(void) { return Gradient; }
-  inline const CVectorOfMatrix& GetGradient(void) const { return Gradient; }
+  inline CVectorOfMatrix& GetGradient(void) { return gradient; }
+  inline const CVectorOfMatrix& GetGradient(void) const { return gradient; }
 
   /*!
    * \brief Get the value of the solution gradient.
    * \param[in] iPoint - Point index.
    * \return Value of the gradient solution.
    */
-  inline CMatrixView<su2double> GetGradient(unsigned long iPoint) { return Gradient[iPoint]; }
+  inline CMatrixView<su2double> GetGradient(unsigned long iPoint) { return gradient[iPoint]; }
 
   /*!
    * \brief Get the value of the solution gradient.
@@ -810,7 +810,7 @@ public:
    * \param[in] iDim - Index of the dimension.
    * \return Value of the solution gradient.
    */
-  inline su2double GetGradient(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const { return Gradient(iPoint,iVar,iDim); }
+  inline su2double GetGradient(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const { return gradient(iPoint,iVar,iDim); }
 
   /*!
    * \brief Add <i>value</i> to the Rmatrix for least squares gradient calculations.
@@ -819,7 +819,7 @@ public:
    * \param[in] jDim - Index of the dimension.
    * \param[in] value - Value of the Rmatrix entry.
    */
-  inline void AddRmatrix(unsigned long iPoint, unsigned long iDim, unsigned long jDim, su2double value) { Rmatrix(iPoint,iDim,jDim) += value; }
+  inline void AddRmatrix(unsigned long iPoint, unsigned long iDim, unsigned long jDim, su2double value) { rmatrix(iPoint,iDim,jDim) += value; }
 
   /*!
    * \brief Get the value of the Rmatrix entry for least squares gradient calculations.
@@ -828,27 +828,27 @@ public:
    * \param[in] jDim - Index of the dimension.
    * \return Value of the Rmatrix entry.
    */
-  inline su2double GetRmatrix(unsigned long iPoint, unsigned long iDim, unsigned long jDim) const { return Rmatrix(iPoint,iDim,jDim); }
+  inline su2double GetRmatrix(unsigned long iPoint, unsigned long iDim, unsigned long jDim) const { return rmatrix(iPoint,iDim,jDim); }
 
   /*!
    * \brief Get the value Rmatrix for the entire domain.
    * \return Reference to the Rmatrix.
    */
-  inline C3DDoubleMatrix& GetRmatrix(void) { return Rmatrix; }
+  inline C3DDoubleMatrix& GetRmatrix(void) { return rmatrix; }
 
   /*!
    * \brief Get the slope limiter.
    * \return Reference to the limiters vector.
    */
-  inline MatrixType& GetLimiter(void) { return Limiter; }
-  inline const MatrixType& GetLimiter(void) const { return Limiter; }
+  inline MatrixType& GetLimiter(void) { return limiter; }
+  inline const MatrixType& GetLimiter(void) const { return limiter; }
 
   /*!
    * \brief Get the value of the slope limiter.
    * \param[in] iPoint - Point index.
    * \return Pointer to the limiters vector.
    */
-  inline su2double *GetLimiter(unsigned long iPoint) { return Limiter[iPoint]; }
+  inline su2double *GetLimiter(unsigned long iPoint) { return limiter[iPoint]; }
 
   /*!
    * \brief Get the value of the slope limiter.
@@ -856,133 +856,133 @@ public:
    * \param[in] iVar - Index of the variable.
    * \return Value of the limiter vector for the variable <i>iVar</i>.
    */
-  inline su2double GetLimiter(unsigned long iPoint, unsigned long iVar) const { return Limiter(iPoint,iVar); }
+  inline su2double GetLimiter(unsigned long iPoint, unsigned long iVar) const { return limiter(iPoint,iVar); }
 
   /*!
    * \brief Get the min solution.
    * \return Value of the min solution for the domain.
    */
-  inline MatrixType& GetSolution_Max() { return Solution_Max; }
-  inline const MatrixType& GetSolution_Max() const { return Solution_Max; }
+  inline MatrixType& GetSolutionMax() { return solutionMax; }
+  inline const MatrixType& GetSolutionMax() const { return solutionMax; }
 
   /*!
    * \brief Get the min solution.
    * \return Value of the min solution for the domain.
    */
-  inline MatrixType& GetSolution_Min() { return Solution_Min; }
-  inline const MatrixType& GetSolution_Min() const { return Solution_Min; }
+  inline MatrixType& GetSolutionMin() { return solutionMin; }
+  inline const MatrixType& GetSolutionMin() const { return solutionMin; }
 
   /*!
    * \brief Set the value of the time step.
    * \param[in] iPoint - Point index.
-   * \param[in] val_delta_time - Value of the time step.
+   * \param[in] valDeltaTime - Value of the time step.
    */
-  inline void SetDelta_Time(unsigned long iPoint, su2double val_delta_time) { Delta_Time(iPoint) = val_delta_time; }
+  inline void SetDeltaTime(unsigned long iPoint, su2double valDeltaTime) { deltaTime(iPoint) = valDeltaTime; }
 
   /*!
    * \brief Get the value of the time step.
    * \param[in] iPoint - Point index.
    * \return Value of the time step.
    */
-  inline su2double GetDelta_Time(unsigned long iPoint) const {return Delta_Time(iPoint); }
+  inline su2double GetDeltaTime(unsigned long iPoint) const {return deltaTime(iPoint); }
 
   /*!
    * \brief Set the value of the maximum eigenvalue for the inviscid terms of the PDE.
    * \param[in] iPoint - Point index.
-   * \param[in] val_max_lambda - Value of the maximum eigenvalue for the inviscid terms of the PDE.
+   * \param[in] maxLambda - Value of the maximum eigenvalue for the inviscid terms of the PDE.
    */
-  inline void SetMax_Lambda_Inv(unsigned long iPoint, su2double val_max_lambda) { Max_Lambda_Inv(iPoint) = val_max_lambda; }
+  inline void SetMaxLambdaInv(unsigned long iPoint, su2double maxLambda) { maxLambdaInv(iPoint) = maxLambda; }
 
   /*!
    * \brief Set the value of the maximum eigenvalue for the viscous terms of the PDE.
    * \param[in] iPoint - Point index.
-   * \param[in] val_max_lambda - Value of the maximum eigenvalue for the viscous terms of the PDE.
+   * \param[in] maxLambda - Value of the maximum eigenvalue for the viscous terms of the PDE.
    */
-  inline void SetMax_Lambda_Visc(unsigned long iPoint, su2double val_max_lambda) { Max_Lambda_Visc(iPoint) = val_max_lambda; }
+  inline void SetMaxLambdaVisc(unsigned long iPoint, su2double maxLambda) { maxLambdaVisc(iPoint) = maxLambda; }
 
   /*!
    * \brief Add a value to the maximum eigenvalue for the inviscid terms of the PDE.
    * \param[in] iPoint - Point index.
-   * \param[in] val_max_lambda - Value of the maximum eigenvalue for the inviscid terms of the PDE.
+   * \param[in] maxLambda - Value of the maximum eigenvalue for the inviscid terms of the PDE.
    */
-  inline void AddMax_Lambda_Inv(unsigned long iPoint, su2double val_max_lambda) { Max_Lambda_Inv(iPoint) += val_max_lambda; }
+  inline void AddMaxLambdaInv(unsigned long iPoint, su2double maxLambda) { maxLambdaInv(iPoint) += maxLambda; }
 
   /*!
    * \brief Add a value to the maximum eigenvalue for the viscous terms of the PDE.
    * \param[in] iPoint - Point index.
-   * \param[in] val_max_lambda - Value of the maximum eigenvalue for the viscous terms of the PDE.
+   * \param[in] maxLambda - Value of the maximum eigenvalue for the viscous terms of the PDE.
    */
-  inline void AddMax_Lambda_Visc(unsigned long iPoint, su2double val_max_lambda) { Max_Lambda_Visc(iPoint) += val_max_lambda; }
+  inline void AddMaxLambdaVisc(unsigned long iPoint, su2double maxLambda) { maxLambdaVisc(iPoint) += maxLambda; }
 
   /*!
    * \brief Get the value of the maximum eigenvalue for the inviscid terms of the PDE.
    * \param[in] iPoint - Point index.
    * \return the value of the maximum eigenvalue for the inviscid terms of the PDE.
    */
-  inline su2double GetMax_Lambda_Inv(unsigned long iPoint) const { return Max_Lambda_Inv(iPoint); }
+  inline su2double GetMaxLambdaInv(unsigned long iPoint) const { return maxLambdaInv(iPoint); }
 
   /*!
    * \brief Get the value of the maximum eigenvalue for the viscous terms of the PDE.
    * \param[in] iPoint - Point index.
    * \return the value of the maximum eigenvalue for the viscous terms of the PDE.
    */
-  inline su2double GetMax_Lambda_Visc(unsigned long iPoint) const { return Max_Lambda_Visc(iPoint); }
+  inline su2double GetMaxLambdaVisc(unsigned long iPoint) const { return maxLambdaVisc(iPoint); }
 
   /*!
    * \brief Set the value of the spectral radius.
    * \param[in] iPoint - Point index.
-   * \param[in] val_lambda - Value of the spectral radius.
+   * \param[in] valLambda - Value of the spectral radius.
    */
-  inline void SetLambda(unsigned long iPoint, su2double val_lambda) { Lambda(iPoint) = val_lambda; }
+  inline void SetLambda(unsigned long iPoint, su2double valLambda) { lambda(iPoint) = valLambda; }
 
   /*!
    * \brief Add the value of the spectral radius.
    * \param[in] iPoint - Point index.
-   * \param[in] val_lambda - Value of the spectral radius.
+   * \param[in] valLambda - Value of the spectral radius.
    */
-  inline void AddLambda(unsigned long iPoint, su2double val_lambda) { Lambda(iPoint) += val_lambda; }
+  inline void AddLambda(unsigned long iPoint, su2double valLambda) { lambda(iPoint) += valLambda; }
 
   /*!
    * \brief Get the value of the spectral radius.
    * \param[in] iPoint - Point index.
    * \return Value of the spectral radius.
    */
-  inline su2double GetLambda(unsigned long iPoint) const { return Lambda(iPoint); }
-  inline const VectorType& GetLambda() const { return Lambda; }
+  inline su2double GetLambda(unsigned long iPoint) const { return lambda(iPoint); }
+  inline const VectorType& GetLambda() const { return lambda; }
 
   /*!
    * \brief Set pressure sensor.
    * \param[in] iPoint - Point index.
-   * \param[in] val_sensor - Value of the pressure sensor.
+   * \param[in] valSensor - Value of the pressure sensor.
    */
-  inline void SetSensor(unsigned long iPoint, su2double val_sensor) { Sensor(iPoint) = val_sensor; }
+  inline void SetSensor(unsigned long iPoint, su2double valSensor) { sensor(iPoint) = valSensor; }
 
   /*!
    * \brief Get the pressure sensor.
    * \param[in] iPoint - Point index.
    * \return Value of the pressure sensor.
    */
-  inline su2double GetSensor(unsigned long iPoint) const { return Sensor(iPoint); }
-  inline const VectorType& GetSensor() const { return Sensor; }
+  inline su2double GetSensor(unsigned long iPoint) const { return sensor(iPoint); }
+  inline const VectorType& GetSensor() const { return sensor; }
 
   /*!
    * \brief Increment the value of the undivided laplacian of the solution.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Variable of the undivided laplacian.
-   * \param[in] val_und_lapl - Value of the undivided solution.
+   * \param[in] undLapl - Value of the undivided solution.
    */
-  inline void AddUnd_Lapl(unsigned long iPoint, unsigned long iVar, su2double val_und_lapl) {
-    Undivided_Laplacian(iPoint, iVar) += val_und_lapl;
+  inline void AddUndLapl(unsigned long iPoint, unsigned long iVar, su2double undLapl) {
+    undividedLaplacian(iPoint, iVar) += undLapl;
   }
 
   /*!
    * \brief Set a value to the undivided laplacian.
    * \param[in] iPoint - Point index.
    * \param[in] iVar - Variable of the undivided laplacian.
-   * \param[in] val_und_lapl - Value of the undivided laplacian.
+   * \param[in] undLapl - Value of the undivided laplacian.
    */
-  inline void SetUnd_Lapl(unsigned long iPoint, unsigned long iVar, su2double val_und_lapl) {
-    Undivided_Laplacian(iPoint, iVar) = val_und_lapl;
+  inline void SetUndLapl(unsigned long iPoint, unsigned long iVar, su2double undLapl) {
+    undividedLaplacian(iPoint, iVar) = undLapl;
   }
 
   /*!
@@ -990,7 +990,7 @@ public:
    * \param[in] iPoint - Point index.
    * \return Pointer to the undivided laplacian vector.
    */
-  inline su2double *GetUndivided_Laplacian(unsigned long iPoint) { return Undivided_Laplacian[iPoint]; }
+  inline su2double *GetUndividedLaplacian(unsigned long iPoint) { return undividedLaplacian[iPoint]; }
 
   /*!
    * \brief Get the undivided laplacian of the solution.
@@ -998,8 +998,8 @@ public:
    * \param[in] iVar - Variable of the undivided laplacian.
    * \return Value of the undivided laplacian vector.
    */
-  inline su2double GetUndivided_Laplacian(unsigned long iPoint, unsigned long iVar) const { return Undivided_Laplacian(iPoint, iVar); }
-  inline const MatrixType& GetUndivided_Laplacian() const { return Undivided_Laplacian; }
+  inline su2double GetUndividedLaplacian(unsigned long iPoint, unsigned long iVar) const { return undividedLaplacian(iPoint, iVar); }
+  inline const MatrixType& GetUndividedLaplacian() const { return undividedLaplacian; }
 
   /*!
    * \brief A virtual member.
@@ -1013,15 +1013,15 @@ public:
    * \param[in] iPoint - Point index.
    * \return Value of the flow density.
    */
-  inline virtual su2double GetDensity(unsigned long iPoint, unsigned long val_iSpecies) const { return 0.0; }
+  inline virtual su2double GetDensity(unsigned long iPoint, unsigned long iSpecies) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_Species - Index of species s.
+   * \param[in] species - Index of species s.
    * \return Value of the mass fraction of species s.
    */
-  inline virtual su2double GetMassFraction(unsigned long iPoint, unsigned long val_Species) const { return 0.0; }
+  inline virtual su2double GetMassFraction(unsigned long iPoint, unsigned long species) const { return 0.0; }
 
   /*!
    * \brief Get the species enthalpy.
@@ -1041,7 +1041,7 @@ public:
    * \param[in] iPoint - Point index.
    * \return Pointer to the force projection vector.
    */
-  inline virtual su2double *GetForceProj_Vector(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double *GetForceProjVector(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief A virtual member.
@@ -1074,10 +1074,10 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_vector - Direction of projection.
+   * \param[in] valVector - Direction of projection.
    * \return Value of the projected velocity.
    */
-  inline virtual su2double GetProjVel(unsigned long iPoint, const su2double *val_vector) const { return 0.0; }
+  inline virtual su2double GetProjVel(unsigned long iPoint, const su2double *valVector) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
@@ -1104,21 +1104,21 @@ public:
    * \param[in] iPoint - Point index.
    * \return Value of the vibrational-electronic temperature.
    */
-  inline virtual su2double GetTemperature_ve(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetTemperatureVe(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member -- Get the mixture specific heat at constant volume (trans.-rot.).
    * \param[in] iPoint - Point index.
    * \return \f$\rho C^{t-r}_{v} \f$
    */
-  inline virtual su2double GetRhoCv_tr(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetRhoCvTr(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member -- Get the mixture specific heat at constant volume (vib.-el.).
    * \param[in] iPoint - Point index.
    * \return \f$\rho C^{v-e}_{v} \f$
    */
-  inline virtual su2double GetRhoCv_ve(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetRhoCvVe(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
@@ -1170,14 +1170,14 @@ public:
    * \param[in] iPoint - Point index.
    * \return Value of the mass diffusivity.
    */
-  inline virtual su2double GetDiffusivity(unsigned long iPoint, unsigned short val_ivar) const { return 0.0; }
+  inline virtual su2double GetDiffusivity(unsigned long iPoint, unsigned short ivar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    * \return Value of the chemical source term.
    */
-  inline virtual su2double GetChemicalSourceTerm(unsigned long iPoint, unsigned short val_ivar) const { return 0.0; }
+  inline virtual su2double GetChemicalSourceTerm(unsigned long iPoint, unsigned short ivar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
@@ -1205,14 +1205,14 @@ public:
    * \param[in] iPoint - Point index.
    * \return Value of the thermal conductivity (vibrational)
    */
-  inline virtual su2double GetThermalConductivity_ve(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetThermalConductivityVe(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    * \return Sets separation intermittency
    */
-  inline virtual void SetGammaSep(unsigned long iPoint, su2double gamma_sep) {}
+  inline virtual void SetGammaSep(unsigned long iPoint, su2double gammaSep) {}
 
   /*!
    * \brief A virtual member.
@@ -1239,16 +1239,16 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_ForceProj_Vector - Pointer to the force projection vector.
+   * \param[in] forceProjVector - Pointer to the force projection vector.
    */
-  inline virtual void SetForceProj_Vector(unsigned long iPoint, const su2double *val_ForceProj_Vector) {}
+  inline virtual void SetForceProjVector(unsigned long iPoint, const su2double *forceProjVector) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] val_SetObjFuncSource - Pointer to the objective function source.
+   * \param[in] setObjFuncSource - Pointer to the objective function source.
    */
-  inline virtual void SetObjFuncSource(unsigned long iPoint, const su2double *val_SetObjFuncSource) {}
+  inline virtual void SetObjFuncSource(unsigned long iPoint, const su2double *setObjFuncSource) {}
 
   /*!
    * \brief A virtual member.
@@ -1261,14 +1261,14 @@ public:
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual void SetGammaBC(unsigned long iPoint, su2double val_gamma) {}
+  inline virtual void SetGammaBC(unsigned long iPoint, su2double gamma) {}
 
   /*!
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
-   * \param[in] eddy_visc - Value of the eddy viscosity.
+   * \param[in] eddyVisc - Value of the eddy viscosity.
    */
-  inline virtual void SetEddyViscosity(unsigned long iPoint, su2double eddy_visc) {}
+  inline virtual void SetEddyViscosity(unsigned long iPoint, su2double eddyVisc) {}
 
   /*!
    * \brief A virtual member.
@@ -1286,7 +1286,7 @@ public:
    * \brief A virtual member.
    * \param[in] iPoint - Point index.
    */
-  inline virtual bool SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel) { return true; }
+  inline virtual bool SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) { return true; }
 
   /*!
    * \brief A virtual member.
@@ -1298,39 +1298,39 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetSecondaryVar(unsigned long iPoint, CFluidModel *FluidModel) {}
+  inline virtual void SetSecondaryVar(unsigned long iPoint, CFluidModel *fluidModel) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetPrimVar(unsigned long iPoint, su2double SharpEdge_Distance, bool check, CConfig *config) { return true; }
+  inline virtual bool SetPrimVar(unsigned long iPoint, su2double sharpEdgeDistance, bool check, CConfig *config) { return true; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2double turb_ke, CConfig *config) { return true; }
+  inline virtual bool SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CConfig *config) { return true; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2double turb_ke, CFluidModel *FluidModel) { return true; }
+  inline virtual bool SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel) { return true; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetPrimVar(unsigned long iPoint, su2double Density_Inf, CConfig *config) { return true; }
+  inline virtual bool SetPrimVar(unsigned long iPoint, su2double densityInf, CConfig *config) { return true; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetPrimVar(unsigned long iPoint, su2double Density_Inf, su2double Viscosity_Inf,
-                                 su2double eddy_visc, su2double turb_ke, CConfig *config) {return true; }
+  inline virtual bool SetPrimVar(unsigned long iPoint, su2double densityInf, su2double viscosityInf,
+                                 su2double eddyVisc, su2double turbKe, CConfig *config) {return true; }
 
   /*!
    * \brief Get the primitive variables for all points.
    * \return Reference to primitives.
    */
-  inline virtual const MatrixType& GetPrimitive() const { AssertOverride(); return Solution; }
+  inline virtual const MatrixType& GetPrimitive() const { AssertOverride(); return solution; }
 
   /*!
    * \brief A virtual member.
@@ -1340,12 +1340,12 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetPrimitive(unsigned long iPoint, unsigned long iVar, su2double val_prim) {}
+  inline virtual void SetPrimitive(unsigned long iPoint, unsigned long iVar, su2double prim) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetPrimitive(unsigned long iPoint, const su2double *val_prim) {}
+  inline virtual void SetPrimitive(unsigned long iPoint, const su2double *prim) {}
 
   /*!
    * \brief A virtual member.
@@ -1360,52 +1360,52 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetSecondary(unsigned long iPoint, unsigned long iVar, su2double val_secondary) {}
+  inline virtual void SetSecondary(unsigned long iPoint, unsigned long iVar, su2double secondary) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetSecondary(unsigned long iPoint, const su2double *val_secondary) {}
+  inline virtual void SetSecondary(unsigned long iPoint, const su2double *secondary) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdPdrho_e(unsigned long iPoint, su2double dPdrho_e) {}
+  inline virtual void SetdPdrhoE(unsigned long iPoint, su2double dPdrhoE) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdPde_rho(unsigned long iPoint, su2double dPde_rho) {}
+  inline virtual void SetdPdeRho(unsigned long iPoint, su2double dPdeRho) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdTdrho_e(unsigned long iPoint, su2double dTdrho_e) {}
+  inline virtual void SetdTdrhoE(unsigned long iPoint, su2double dTdrhoE) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdTde_rho(unsigned long iPoint, su2double dTde_rho) {}
+  inline virtual void SetdTdeRho(unsigned long iPoint, su2double dTdeRho) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Setdmudrho_T(unsigned long iPoint, su2double dmudrho_T) {}
+  inline virtual void SetdmudrhoT(unsigned long iPoint, su2double dmudrhoT) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdmudT_rho(unsigned long iPoint, su2double dmudT_rho) {}
+  inline virtual void SetdmudTRho(unsigned long iPoint, su2double dmudTRho) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Setdktdrho_T(unsigned long iPoint, su2double dktdrho_T) {}
+  inline virtual void SetdktdrhoT(unsigned long iPoint, su2double dktdrhoT) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetdktdT_rho(unsigned long iPoint, su2double dktdT_rho) {}
+  inline virtual void SetdktdTRho(unsigned long iPoint, su2double dktdTRho) {}
 
   /*!
    * \brief A virtual member.
@@ -1415,7 +1415,7 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetDensity(unsigned long iPoint, su2double val_density) { return false; }
+  inline virtual bool SetDensity(unsigned long iPoint, su2double density) { return false; }
 
   /*!
    * \brief A virtual member.
@@ -1435,19 +1435,19 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetBetaInc2(unsigned long iPoint, su2double val_betainc2) {}
+  inline virtual void SetBetaInc2(unsigned long iPoint, su2double betainc2) {}
 
   /*!
    * \brief A virtual member.
-   * \param[in] val_phi - Value of the adjoint velocity.
+   * \param[in] phi - Value of the adjoint velocity.
    */
-  inline virtual void SetPhi_Old(unsigned long iPoint, const su2double *val_phi) {}
+  inline virtual void SetPhiOld(unsigned long iPoint, const su2double *phi) {}
 
   /*!
    * \brief A virtual member.
-   * \param[in] Gamma - Ratio of Specific heats
+   * \param[in] gamma - Ratio of Specific heats
    */
-  inline virtual bool SetPressure(unsigned long iPoint, su2double Gamma) { return false; }
+  inline virtual bool SetPressure(unsigned long iPoint, su2double gamma) { return false; }
 
   /*!
    * \brief A virtual member.
@@ -1458,7 +1458,7 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool SetPressure(unsigned long iPoint, su2double Gamma, su2double turb_ke) { return false; }
+  inline virtual bool SetPressure(unsigned long iPoint, su2double gamma, su2double turbKe) { return false; }
 
   /*!
    * \brief A virtual member.
@@ -1482,15 +1482,15 @@ public:
 
   /*!
    * \brief A virtual member.
-   * \param[in] Gas_Constant - Value of the Gas Constant
+   * \param[in] gasConstant - Value of the Gas Constant
    */
-  inline virtual bool SetTemperature(unsigned long iPoint, su2double Gas_Constant) { return false; }
+  inline virtual bool SetTemperature(unsigned long iPoint, su2double gasConstant) { return false; }
 
   /*!
    * \brief Sets the vibrational electronic temperature of the flow.
    * \return Value of the temperature of the flow.
    */
-  inline virtual bool SetTemperature_ve(unsigned long iPoint, su2double val_Tve) { return false; }
+  inline virtual bool SetTemperatureVe(unsigned long iPoint, su2double tve) { return false; }
 
   /*!
    * \brief A virtual member.
@@ -1513,102 +1513,102 @@ public:
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetStress_FEM(unsigned long iPoint, unsigned long iVar, su2double val_stress) {}
+  inline virtual void SetStressFEM(unsigned long iPoint, unsigned long iVar, su2double stress) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void AddStress_FEM(unsigned long iPoint, unsigned long iVar, su2double val_stress) {}
+  inline virtual void AddStressFEM(unsigned long iPoint, unsigned long iVar, su2double stress) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual const su2double *GetStress_FEM(unsigned long iPoint) const {return nullptr;}
+  inline virtual const su2double *GetStressFEM(unsigned long iPoint) const {return nullptr;}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetVonMises_Stress(unsigned long iPoint, su2double val_stress) {}
+  inline virtual void SetVonMisesStress(unsigned long iPoint, su2double stress) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double GetVonMises_Stress(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetVonMisesStress(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Add_SurfaceLoad_Res(unsigned long iPoint, const su2double *val_surfForce) {}
+  inline virtual void AddSurfaceLoadRes(unsigned long iPoint, const su2double *surfForce) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double Get_SurfaceLoad_Res(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSurfaceLoadRes(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Clear_SurfaceLoad_Res() {}
+  inline virtual void ClearSurfaceLoadRes() {}
 
   /*!
    * \brief A virtual member.
    */
-  virtual void Set_SurfaceLoad_Res_n() {}
+  virtual void SetSurfaceLoadResN() {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double Get_SurfaceLoad_Res_n(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSurfaceLoadResN(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Add_BodyForces_Res(unsigned long iPoint, const su2double *val_bodyForce) {}
+  inline virtual void AddBodyForcesRes(unsigned long iPoint, const su2double *bodyForce) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double Get_BodyForces_Res(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetBodyForcesRes(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Clear_BodyForces_Res(unsigned long iPoint) {}
+  inline virtual void ClearBodyForcesRes(unsigned long iPoint) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Set_FlowTraction(unsigned long iPoint, const su2double *val_flowTraction) {}
+  inline virtual void SetFlowTraction(unsigned long iPoint, const su2double *flowTraction) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Add_FlowTraction(unsigned long iPoint, const su2double *val_flowTraction) {}
+  inline virtual void AddFlowTraction(unsigned long iPoint, const su2double *flowTraction) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double Get_FlowTraction(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetFlowTraction(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    */
-  virtual void Set_FlowTraction_n() {}
+  virtual void SetFlowTractionN() {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double Get_FlowTraction_n(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetFlowTractionN(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void Set_isVertex(unsigned long iPoint, bool isVertex) {}
+  inline virtual void SetIsVertex(unsigned long iPoint, bool isVertex) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual bool Get_isVertex(unsigned long iPoint) const { return false; }
+  inline virtual bool GetIsVertex(unsigned long iPoint) const { return false; }
 
   /*!
    * \brief A virtual member.
@@ -1617,9 +1617,9 @@ public:
 
   /*!
    * \brief A virtual member.
-   * \param[in] val_velocity - Pointer to the velocity.
+   * \param[in] velocity - Pointer to the velocity.
    */
-  inline virtual void SetVelocity_Old(unsigned long iPoint, const su2double *val_velocity) {}
+  inline virtual void SetVelocityOld(unsigned long iPoint, const su2double *velocity) {}
 
   /*!
    * \brief A virtual member.
@@ -1647,15 +1647,15 @@ public:
 
   /*!
    * \brief A virtual member.
-   * \param[in] Cp - Constant pressure specific heat.
+   * \param[in] cp - Constant pressure specific heat.
    */
-  inline virtual void SetSpecificHeatCp(unsigned long iPoint, su2double Cp) {}
+  inline virtual void SetSpecificHeatCp(unsigned long iPoint, su2double cp) {}
 
   /*!
    * \brief A virtual member.
-   * \param[in] Cv - Constant volume specific heat.
+   * \param[in] cv - Constant volume specific heat.
    */
-  inline virtual void SetSpecificHeatCv(unsigned long iPoint, su2double Cv) {}
+  inline virtual void SetSpecificHeatCv(unsigned long iPoint, su2double cv) {}
 
   /*!
    * \brief A virtual member.
@@ -1668,61 +1668,61 @@ public:
    * \param[in] iDim - Index of the dimension.
    * \return Value of the primitive variables gradient.
    */
-  inline virtual su2double GetGradient_Primitive(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetGradientPrimitive(unsigned long iPoint, unsigned long iVar, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief Get the primitive variable gradients for all points.
    * \return Reference to primitive variable gradient.
    */
-  inline virtual CVectorOfMatrix& GetGradient_Primitive() { AssertOverride(); return Gradient; }
-  inline virtual const CVectorOfMatrix& GetGradient_Primitive() const { AssertOverride(); return Gradient; }
+  inline virtual CVectorOfMatrix& GetGradientPrimitive() { AssertOverride(); return gradient; }
+  inline virtual const CVectorOfMatrix& GetGradientPrimitive() const { AssertOverride(); return gradient; }
 
   /*!
    * \brief Get the primitive variables limiter.
    * \return Primitive variables limiter for the entire domain.
    */
-  inline virtual MatrixType& GetLimiter_Primitive() { AssertOverride(); return Limiter; }
-  inline virtual const MatrixType& GetLimiter_Primitive() const { AssertOverride(); return Limiter; }
+  inline virtual MatrixType& GetLimiterPrimitive() { AssertOverride(); return limiter; }
+  inline virtual const MatrixType& GetLimiterPrimitive() const { AssertOverride(); return limiter; }
 
   /*!
    * \brief A virtual member.
    * \param[in] iVar - Index of the variable.
    * \return Value of the primitive variables gradient.
    */
-  inline virtual su2double GetLimiter_Primitive(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetLimiterPrimitive(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member.
    * \return Value of the primitive variables gradient.
    */
-  inline virtual CMatrixView<su2double> GetGradient_Primitive(unsigned long iPoint, unsigned long iVar=0) { return nullptr; }
+  inline virtual CMatrixView<su2double> GetGradientPrimitive(unsigned long iPoint, unsigned long iVar=0) { return nullptr; }
 
   /*!
    * \brief A virtual member.
    * \return Value of the primitive variables gradient.
    */
-  inline virtual su2double *GetLimiter_Primitive(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double *GetLimiterPrimitive(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief Get the value of the primitive gradient for MUSCL reconstruction.
    * \return Value of the primitive gradient for MUSCL reconstruction.
    */
-  inline virtual CMatrixView<su2double> GetGradient_Reconstruction(unsigned long iPoint) { return nullptr; }
+  inline virtual CMatrixView<su2double> GetGradientReconstruction(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief Get the reconstruction gradient for primitive variable at all points.
    * \return Reference to variable reconstruction gradient.
    */
-  inline virtual CVectorOfMatrix& GetGradient_Reconstruction() { AssertOverride(); return Gradient; }
-  inline virtual const CVectorOfMatrix& GetGradient_Reconstruction() const { AssertOverride(); return Gradient; }
+  inline virtual CVectorOfMatrix& GetGradientReconstruction() { AssertOverride(); return gradient; }
+  inline virtual const CVectorOfMatrix& GetGradientReconstruction() const { AssertOverride(); return gradient; }
 
   /*!
    * \brief Set the blending function for the blending of k-w and k-eps.
-   * \param[in] val_viscosity - Value of the vicosity.
-   * \param[in] val_density - Value of the density.
-   * \param[in] val_dist - Value of the distance to the wall.
+   * \param[in] viscosity - Value of the vicosity.
+   * \param[in] density - Value of the density.
+   * \param[in] dist - Value of the distance to the wall.
    */
-  inline virtual void SetBlendingFunc(unsigned long iPoint, su2double val_viscosity, su2double val_dist, su2double val_density, TURB_TRANS_MODEL trans_model) {}
+  inline virtual void SetBlendingFunc(unsigned long iPoint, su2double viscosity, su2double dist, su2double density, TurbTransModel transModel) {}
 
   /*!
    * \brief Get the first blending function of the SST model.
@@ -1755,7 +1755,7 @@ public:
    * \brief Set the intermittency.
    * \param[in] val_dist - Value of the  intermittency.
    */
-  inline virtual void SetIntermittency(unsigned long iPoint, su2double val_Intermittency) {}
+  inline virtual void SetIntermittency(unsigned long iPoint, su2double intermittency) {}
 
   /*!
    * \brief Get the value of the separation intermittency.
@@ -1767,7 +1767,7 @@ public:
    * \brief Set the separation intermittency (gamma_sep).
    * \param[in] val_dist - Value of the separation intermittency (gamma_sep).
    */
-  inline virtual void SetIntermittencySep(unsigned long iPoint, su2double val_Intermittency_sep) {}
+  inline virtual void SetIntermittencySep(unsigned long iPoint, su2double intermittencySep) {}
 
   /*!
    * \brief Get the value of the effective intermittency.
@@ -1779,19 +1779,19 @@ public:
    * \brief Set the effective intermittency (gamma_eff).
    * \param[in] Value of the effective intermittency (gamma_eff).
    */
-  inline virtual void SetIntermittencyEff(unsigned long iPoint, su2double val_Intermittency_eff) {}
+  inline virtual void SetIntermittencyEff(unsigned long iPoint, su2double intermittencyEff) {}
 
   /*!
    * \brief Set the value of the eddy viscosity.
-   * \param[in] val_muT
+   * \param[in] muT
    */
-  inline virtual void SetmuT(unsigned long iPoint, su2double val_muT) {}
+  inline virtual void SetmuT(unsigned long iPoint, su2double muT) {}
 
   /*!
    * \brief Set the value of the turbulence index.
-   * \param[in] val_turb_index - turbulence index
+   * \param[in] turbIndex - turbulence index
    */
-  inline virtual void SetTurbIndex(unsigned long iPoint, su2double val_turb_index) {}
+  inline virtual void SetTurbIndex(unsigned long iPoint, su2double turbIndex) {}
 
   /*!
    * \brief Get the value of the turbulence index.
@@ -1802,21 +1802,21 @@ public:
   /*!
    * \brief A virtual member.
    * \param[in] iVar - Index of the variable.
-   * \param[in] val_source - Value of the harmonic balance source.
+   * \param[in] source - Value of the harmonic balance source.
    */
-  inline virtual void SetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar, su2double val_source) {}
+  inline virtual void SetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar, su2double source) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual su2double GetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief Set the Eddy Viscosity Sensitivity of the problem.
-   * \param[in] val_EddyViscSens - Eddy Viscosity Sensitivity.
+   * \param[in] eddyViscSens - Eddy Viscosity Sensitivity.
    * \param[in] numTotalVar - Number of variables.
    */
-  inline virtual void SetEddyViscSens(unsigned long iPoint, const su2double *val_EddyViscSens, unsigned long numTotalVar) {}
+  inline virtual void SetEddyViscSens(unsigned long iPoint, const su2double *eddyViscSens, unsigned long numTotalVar) {}
 
   /*!
    * \brief Get the Eddy Viscosity Sensitivity of the problem.
@@ -1826,265 +1826,265 @@ public:
 
   /*!
    * \brief A virtual member. Set the direct solution for the adjoint solver.
-   * \param[in] solution_direct - Value of the direct solution.
+   * \param[in] solutionDirect - Value of the direct solution.
    */
-  inline virtual void SetSolution_Direct(unsigned long iPoint, const su2double *solution_direct) {}
+  inline virtual void SetSolutionDirect(unsigned long iPoint, const su2double *solutionDirect) {}
 
   /*!
    * \brief A virtual member. Get the direct solution for the adjoint solver.
    * \return Pointer to the direct solution vector.
    */
-  inline virtual su2double *GetSolution_Direct(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double *GetSolutionDirect(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief A virtual member. Set the restart geometry (coordinate of the converged solution)
-   * \param[in] val_coordinate_direct - Value of the restart coordinate.
+   * \param[in] coordinateDirect - Value of the restart coordinate.
    */
-  inline virtual void SetGeometry_Direct(unsigned long iPoint, const su2double *val_coordinate_direct) {}
+  inline virtual void SetGeometryDirect(unsigned long iPoint, const su2double *coordinateDirect) {}
 
   /*!
    * \brief A virtual member. Get the restart geometry (coordinate of the converged solution).
    * \return Pointer to the restart coordinate vector.
    */
-  inline virtual su2double *GetGeometry_Direct(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double *GetGeometryDirect(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief A virtual member. Get the restart geometry (coordinate of the converged solution).
    * \return Coordinate of the direct solver restart for .
    */
-  inline virtual su2double GetGeometry_Direct(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetGeometryDirect(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief A virtual member. Get the geometry solution.
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline virtual su2double GetSolution_Geometry(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSolutionGeometry(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief A virtual member. Set the value of the mesh solution (adjoint).
    * \param[in] solution - Solution of the problem (acceleration).
    */
-  inline virtual void SetSolution_Geometry(unsigned long iPoint, const su2double *solution_geometry) {}
+  inline virtual void SetSolutionGeometry(unsigned long iPoint, const su2double *solutionGeometry) {}
 
   /*!
    * \brief A virtual member. Set the value of the mesh solution (adjoint).
    * \param[in] solution - Solution of the problem (acceleration).
    */
-  inline virtual void SetSolution_Geometry(unsigned long iPoint, unsigned long iVar, su2double solution_geometry) {}
+  inline virtual void SetSolutionGeometry(unsigned long iPoint, unsigned long iVar, su2double solutionGeometry) {}
 
   /*!
    * \brief A virtual member. Set the value of the old geometry solution (adjoint).
    */
-  inline virtual void Set_OldSolution_Geometry() {}
+  inline virtual void SetOldSolutionGeometry() {}
 
   /*!
    * \brief A virtual member. Get the value of the old geometry solution (adjoint).
    * \param[out] solution - old adjoint solution for coordinate iDim
    */
-  inline virtual su2double Get_OldSolution_Geometry(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetOldSolutionGeometry(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief Get BGS solution to compute the BGS residual (difference between BGS and BGS_k).
    * \note This is virtual because for some classes the result of a BGS iteration is not "Solution".
    *       If this method is overriden, the BGSSolution_k ones proabably have to be too.
    */
-  inline virtual su2double Get_BGSSolution(unsigned long iPoint, unsigned long iVar) const {
-    return Solution(iPoint, iVar);
+  inline virtual su2double GetBGSSolution(unsigned long iPoint, unsigned long iVar) const {
+    return solution(iPoint, iVar);
   }
 
   /*!
    * \brief Set the value of the solution in the previous BGS subiteration.
    */
-  virtual void Set_BGSSolution_k();
+  virtual void SetBGSSolutionK();
 
   /*!
    * \brief Restore the previous BGS subiteration to solution.
    */
-  virtual void Restore_BGSSolution_k();
+  virtual void RestoreBGSSolutionK();
 
   /*!
    * \brief Set the value of the solution in the previous BGS subiteration.
    */
-  inline virtual void Set_BGSSolution_k(unsigned long iPoint, unsigned long iVar, su2double val_var) {
-    Solution_BGS_k(iPoint,iVar) = val_var;
+  inline virtual void SetBGSSolutionK(unsigned long iPoint, unsigned long iVar, su2double var) {
+    solutionBGSK(iPoint,iVar) = var;
   }
 
   /*!
    * \brief Get the value of the solution in the previous BGS subiteration.
    * \param[out] val_solution - solution in the previous BGS subiteration.
    */
-  inline virtual su2double Get_BGSSolution_k(unsigned long iPoint, unsigned long iVar) const {
-    return Solution_BGS_k(iPoint,iVar);
+  inline virtual su2double GetBGSSolutionK(unsigned long iPoint, unsigned long iVar) const {
+    return solutionBGSK(iPoint,iVar);
   }
 
   /*!
    * \brief Set the value of the velocity (Structural Analysis).
-   * \param[in] solution - Solution of the problem (velocity).
+   * \param[in] valSolution - Solution of the problem (velocity).
    */
-  inline virtual void SetSolution_Vel(unsigned long iPoint, const su2double *solution) {}
+  inline virtual void SetSolutionVel(unsigned long iPoint, const su2double *valSolution) {}
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution_vel - Value of the solution for the index <i>iVar</i>.
+   * \param[in] solutionVel - Value of the solution for the index <i>iVar</i>.
    */
-  inline virtual void SetSolution_Vel(unsigned long iPoint, unsigned long iVar, su2double solution_vel) {}
+  inline virtual void SetSolutionVel(unsigned long iPoint, unsigned long iVar, su2double solutionVel) {}
 
   /*!
    * \brief Set the value of the velocity (Structural Analysis) at time n.
-   * \param[in] solution_vel_time_n - Value of the old solution.
+   * \param[in] solutionVelTimeN - Value of the old solution.
    */
-  inline virtual void SetSolution_Vel_time_n(unsigned long iPoint, const su2double *solution_vel_time_n) {}
+  inline virtual void SetSolutionVelTimeN(unsigned long iPoint, const su2double *solutionVelTimeN) {}
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution_vel_time_n - Value of the old solution for the index <i>iVar</i>.
+   * \param[in] solutionVelTimeN - Value of the old solution for the index <i>iVar</i>.
    */
-  inline virtual void SetSolution_Vel_time_n(unsigned long iPoint, unsigned long iVar, su2double solution_vel_time_n) {}
+  inline virtual void SetSolutionVelTimeN(unsigned long iPoint, unsigned long iVar, su2double solutionVelTimeN) {}
 
   /*!
    * \brief Get the solution at time n.
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline su2double GetSolution_time_n(unsigned long iPoint, unsigned long iVar) const { return Solution_time_n(iPoint,iVar); }
+  inline su2double GetSolutionTimeN(unsigned long iPoint, unsigned long iVar) const { return solutionTimeN(iPoint,iVar); }
 
   /*!
    * \brief Get the solution at time n-1.
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline su2double GetSolution_time_n1(unsigned long iPoint, unsigned long iVar) const { return Solution_time_n1(iPoint,iVar); }
+  inline su2double GetSolutionTimeN1(unsigned long iPoint, unsigned long iVar) const { return solutionTimeN1(iPoint,iVar); }
 
   /*!
    * \brief Get the velocity (Structural Analysis).
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline virtual su2double GetSolution_Vel(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSolutionVel(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief Get the velocity (Structural Analysis).
    * \return Pointer to the velocity vector at a point.
    */
-  inline virtual su2double* GetSolution_Vel(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double* GetSolutionVel(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief Get the velocity of the nodes (Structural Analysis) at time n.
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline virtual su2double GetSolution_Vel_time_n(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSolutionVelTimeN(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief Get the velocity of the nodes (Structural Analysis) at time n.
    * \return Pointer to the velocity vector at a point.
    */
-  inline virtual su2double* GetSolution_Vel_time_n(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double* GetSolutionVelTimeN(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief Set the value of the acceleration (Structural Analysis).
-   * \param[in] solution_accel - Solution of the problem (acceleration).
+   * \param[in] solutionAccel - Solution of the problem (acceleration).
    */
-  inline virtual void SetSolution_Accel(unsigned long iPoint, const su2double *solution_accel) {}
+  inline virtual void SetSolutionAccel(unsigned long iPoint, const su2double *solutionAccel) {}
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution_accel - Value of the solution for the index <i>iVar</i>.
+   * \param[in] solutionAccel - Value of the solution for the index <i>iVar</i>.
    */
-  inline virtual void SetSolution_Accel(unsigned long iPoint, unsigned long iVar, su2double solution_accel) {}
+  inline virtual void SetSolutionAccel(unsigned long iPoint, unsigned long iVar, su2double solutionAccel) {}
 
   /*!
    * \brief Set the value of the acceleration (Structural Analysis) at time n.
-   * \param[in] solution_accel_time_n - Pointer to the residual vector.
+   * \param[in] solutionAccelTimeN - Pointer to the residual vector.
    */
-  inline virtual void SetSolution_Accel_time_n(unsigned long iPoint, const su2double *solution_accel_time_n) {}
+  inline virtual void SetSolutionAccelTimeN(unsigned long iPoint, const su2double *solutionAccelTimeN) {}
 
   /*!
    * \overload
    * \param[in] iVar - Index of the variable.
-   * \param[in] solution_accel_time_n - Value of the old solution for the index <i>iVar</i>.
+   * \param[in] solutionAccelTimeN - Value of the old solution for the index <i>iVar</i>.
    */
-  inline virtual void SetSolution_Accel_time_n(unsigned long iPoint, unsigned long iVar, su2double solution_accel_time_n) {}
+  inline virtual void SetSolutionAccelTimeN(unsigned long iPoint, unsigned long iVar, su2double solutionAccelTimeN) {}
 
   /*!
    * \brief Get the acceleration (Structural Analysis).
    * \param[in] iVar - Index of the variable.
    * \return Value of the solution for the index <i>iVar</i>.
    */
-  inline virtual su2double GetSolution_Accel(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSolutionAccel(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief Get the solution of the problem.
    * \return Pointer to the solution vector.
    */
-  inline virtual su2double *GetSolution_Accel(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double *GetSolutionAccel(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief Get the acceleration of the nodes (Structural Analysis) at time n.
    * \param[in] iVar - Index of the variable.
    * \return Pointer to the old solution vector.
    */
-  inline virtual su2double GetSolution_Accel_time_n(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
+  inline virtual su2double GetSolutionAccelTimeN(unsigned long iPoint, unsigned long iVar) const { return 0.0; }
 
   /*!
    * \brief Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline virtual su2double *GetSolution_Accel_time_n(unsigned long iPoint) { return nullptr; }
+  inline virtual su2double *GetSolutionAccelTimeN(unsigned long iPoint) { return nullptr; }
 
   /*!
    * \brief  A virtual member. Set the value of the velocity solution predictor.
    */
-  inline virtual void SetSolution_Vel_Pred(unsigned long iPoint, const su2double *val_solution_pred) { }
+  inline virtual void SetSolutionVelPred(unsigned long iPoint, const su2double *solutionPred) { }
 
   /*!
    * \brief  A virtual member. Set the value of the old solution.
-   * \param[in] solution_pred - Pointer to the residual vector.
+   * \param[in] solutionPred - Pointer to the residual vector.
    */
-  inline virtual void SetSolution_Pred(unsigned long iPoint, const su2double *solution_pred) {}
+  inline virtual void SetSolutionPred(unsigned long iPoint, const su2double *solutionPred) {}
 
   /*!
    * \brief  A virtual member. Get the velocity solution predictor.
    * \return Pointer to the velocity solution vector.
    */
-  inline virtual const su2double *GetSolution_Vel_Pred(unsigned long iPoint) const {return nullptr; }
+  inline virtual const su2double *GetSolutionVelPred(unsigned long iPoint) const {return nullptr; }
 
   /*!
    * \brief  A virtual member. Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline virtual const su2double *GetSolution_Pred(unsigned long iPoint) const { return nullptr; }
+  inline virtual const su2double *GetSolutionPred(unsigned long iPoint) const { return nullptr; }
 
   /*!
    * \brief  A virtual member. Set the value of the old solution.
-   * \param[in] solution_pred_Old - Pointer to the residual vector.
+   * \param[in] solutionPredOld - Pointer to the residual vector.
    */
-  inline virtual void SetSolution_Pred_Old(unsigned long iPoint, const su2double *solution_pred_Old) {}
+  inline virtual void SetSolutionPredOld(unsigned long iPoint, const su2double *solutionPredOld) {}
 
   /*!
    * \brief  A virtual member. Get the solution at time n.
    * \return Pointer to the solution (at time n) vector.
    */
-  inline virtual const su2double *GetSolution_Pred_Old(unsigned long iPoint) const { return nullptr; }
+  inline virtual const su2double *GetSolutionPredOld(unsigned long iPoint) const { return nullptr; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetReference_Geometry(unsigned long iPoint, unsigned long iVar, su2double ref_geometry) {}
+  inline virtual void SetReferenceGeometry(unsigned long iPoint, unsigned long iVar, su2double refGeometry) {}
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual const su2double* GetReference_Geometry(unsigned long iPoint) const { return nullptr; }
+  inline virtual const su2double* GetReferenceGeometry(unsigned long iPoint) const { return nullptr; }
 
   /*!
    * \brief A virtual member.
    */
-  inline virtual void SetPrestretch(unsigned long iPoint, unsigned long iVar, su2double val_prestretch) {}
+  inline virtual void SetPrestretch(unsigned long iPoint, unsigned long iVar, su2double prestretch) {}
 
   /*!
    * \brief A virtual member.
@@ -2101,25 +2101,25 @@ public:
    * \param[in] iDim - Index of Mesh_Coord[nDim]
    * \return Value of the original coordinate iDim.
    */
-  inline virtual su2double GetMesh_Coord(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetMeshCoord(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief A virtual member. Get the undeformed coordinates.
    * \return Pointer to the reference coordinates.
    */
-  inline virtual const su2double *GetMesh_Coord(unsigned long iPoint) const { return nullptr; }
+  inline virtual const su2double *GetMeshCoord(unsigned long iPoint) const { return nullptr; }
 
   /*!
    * \brief A virtual member. Get the undeformed coordinates for the entire domain.
    */
-  inline virtual const MatrixType *GetMesh_Coord() const { return nullptr; }
+  inline virtual const MatrixType *GetMeshCoord() const { return nullptr; }
 
   /*!
    * \brief A virtual member. Set the value of the undeformed coordinates.
    * \param[in] iDim - Index of Mesh_Coord[nDim]
-   * \param[in] val_coord - Value of Mesh_Coord[nDim]
+   * \param[in] coord - Value of Mesh_Coord[nDim]
    */
-  inline virtual void SetMesh_Coord(unsigned long iPoint, unsigned long iDim, su2double val_coord) { }
+  inline virtual void SetMeshCoord(unsigned long iPoint, unsigned long iDim, su2double coord) { }
 
     /*!
    * \brief A virtual member. Get the value of the wall distance in reference coordinates.
@@ -2130,92 +2130,92 @@ public:
 
   /*!
    * \brief A virtual member. Set the value of the wall distance in reference coordinates.
-   * \param[in] val_dist - Value of wall distance.
+   * \param[in] dist - Value of wall distance.
    */
-  inline virtual void SetWallDistance(unsigned long iPoint, su2double val_dist) { }
+  inline virtual void SetWallDistance(unsigned long iPoint, su2double dist) { }
 
   /*!
    * \brief A virtual member. Register the reference coordinates of the mesh.
    */
-  inline virtual void Register_MeshCoord() { }
+  inline virtual void RegisterMeshCoord() { }
 
   /*!
    * \brief A virtual member. Recover the value of the adjoint of the mesh coordinates.
    */
-  inline virtual void GetAdjoint_MeshCoord(unsigned long iPoint, su2double *adj_mesh) { }
+  inline virtual void GetAdjointMeshCoord(unsigned long iPoint, su2double *adjMesh) { }
 
   /*!
    * \brief A virtual member. Get the value of the displacement imposed at the boundary.
    * \return Value of the boundary displacement.
    */
-  inline virtual su2double GetBound_Disp(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetBoundDisp(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief A virtual member. Get the value of the velocity imposed at the boundary.
    * \return Value of the boundary velocity.
    */
-  inline virtual su2double GetBound_Vel(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetBoundVel(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief A virtual member. Set the boundary displacement.
-   * \param[in] val_BoundDisp - Pointer to the boundary displacements.
+   * \param[in] boundDisp - Pointer to the boundary displacements.
    */
-  inline virtual void SetBound_Disp(unsigned long iPoint, const su2double *val_BoundDisp) { }
+  inline virtual void SetBoundDisp(unsigned long iPoint, const su2double *boundDisp) { }
 
   /*!
    * \brief A virtual member. Set the boundary velocity.
-   * \param[in] val_BoundVel - Pointer to the boundary velocity.
+   * \param[in] boundVel - Pointer to the boundary velocity.
    */
-  inline virtual void SetBound_Vel(unsigned long iPoint, const su2double *val_BoundVel) { }
+  inline virtual void SetBoundVel(unsigned long iPoint, const su2double *boundVel) { }
 
   /*!
    * \brief A virtual member. Set the boundary displacement.
    * \param[in] iDim - Index of the dimension of interest.
-   * \param[in] val_BoundDisp - Value of the boundary displacements.
+   * \param[in] boundDisp - Value of the boundary displacements.
    */
-  inline virtual void SetBound_Disp(unsigned long iPoint, unsigned long iDim, const su2double val_BoundDisp) { }
+  inline virtual void SetBoundDisp(unsigned long iPoint, unsigned long iDim, const su2double boundDisp) { }
 
   /*!
    * \brief A virtual member. Set the boundary velocity.
    * \param[in] iDim - Index of the dimension of interest.
-   * \param[in] val_BoundVel - Value of the boundary velocity.
+   * \param[in] boundVel - Value of the boundary velocity.
    */
-  inline virtual void SetBound_Vel(unsigned long iPoint, unsigned long iDim, const su2double val_BoundVel) { }
+  inline virtual void SetBoundVel(unsigned long iPoint, unsigned long iDim, const su2double boundVel) { }
 
   /*!
    * \brief A virtual member. Get the value of the displacement imposed at the boundary.
    * \return Value of the boundary displacement.
    */
-  inline virtual const su2double* GetBoundDisp_Direct(unsigned long iPoint) const { return nullptr; }
+  inline virtual const su2double* GetBoundDispDirect(unsigned long iPoint) const { return nullptr; }
 
   /*!
    * \brief A virtual member. Set the solution for the boundary displacements.
-   * \param[in] val_BoundDisp - Pointer to the boundary displacements.
+   * \param[in] boundDisp - Pointer to the boundary displacements.
    */
-  inline virtual void SetBoundDisp_Direct(unsigned long iPoint, const su2double *val_BoundDisp) { }
+  inline virtual void SetBoundDispDirect(unsigned long iPoint, const su2double *boundDisp) { }
 
   /*!
    * \brief Set the value of the sensitivity with respect to the undeformed coordinates.
-   * \param[in] val_sens - Pointer to the sensitivities of the boundary displacements.
+   * \param[in] sens - Pointer to the sensitivities of the boundary displacements.
    */
-  inline virtual void SetBoundDisp_Sens(unsigned long iPoint, const su2double *val_sens) { }
+  inline virtual void SetBoundDispSens(unsigned long iPoint, const su2double *sens) { }
 
   /*!
    * \brief A virtual member. Get the value of the sensitivity with respect to the undeformed coordinates.
    * \param[in] iDim - Index of Mesh_Coord_Sens[nDim]
    * \return Value of the original Mesh_Coord_Sens iDim.
    */
-  inline virtual su2double GetBoundDisp_Sens(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  inline virtual su2double GetBoundDispSens(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief A virtual member. Register the boundary displacements of the mesh.
    */
-  inline virtual void Register_BoundDisp() { }
+  inline virtual void RegisterBoundDisp() { }
 
   /*!
    * \brief A virtual member. Recover the value of the adjoint of the boundary displacements.
    */
-  inline virtual void GetAdjoint_BoundDisp(unsigned long iPoint, su2double *adj_disp) const { }
+  inline virtual void GetAdjointBoundDisp(unsigned long iPoint, su2double *adjDisp) const { }
 
   /*!
    * \brief A virtual member.
@@ -2236,12 +2236,12 @@ public:
   /*!
    * \brief Register the variables in the solution_time_n array as input/output variable.
    */
-  void RegisterSolution_time_n();
+  void RegisterSolutionTimeN();
 
   /*!
    * \brief Register the variables in the solution_time_n1 array as input/output variable.
    */
-  void RegisterSolution_time_n1();
+  void RegisterSolutionTimeN1();
 
   /*!
    * \brief Register the variables in the user defined source array as input/output variable.
@@ -2250,35 +2250,35 @@ public:
 
   /*!
    * \brief Set the adjoint values of the solution.
-   * \param[in] adj_sol - The adjoint values of the solution.
+   * \param[in] adjSol - The adjoint values of the solution.
    */
-  inline void SetAdjointSolution(unsigned long iPoint, const su2double *adj_sol) {
-    for (unsigned long iVar = 0; iVar < AD_OutputIndex.cols(); iVar++)
-      AD::SetDerivative(AD_OutputIndex(iPoint,iVar), SU2_TYPE::GetValue(adj_sol[iVar]));
+  inline void SetAdjointSolution(unsigned long iPoint, const su2double *adjSol) {
+    for (unsigned long iVar = 0; iVar < adOutputIndex.cols(); iVar++)
+      AD::SetDerivative(adOutputIndex(iPoint,iVar), SU2_TYPE::GetValue(adjSol[iVar]));
   }
 
   /*!
    * \brief Get the adjoint values of the solution.
-   * \param[in] adj_sol - The adjoint values of the solution.
+   * \param[in] adjSol - The adjoint values of the solution.
    */
-  inline void GetAdjointSolution(unsigned long iPoint, su2double *adj_sol) const {
-    for (unsigned long iVar = 0; iVar < AD_InputIndex.cols(); iVar++)
-      adj_sol[iVar] = AD::GetDerivative(AD_InputIndex(iPoint,iVar));
+  inline void GetAdjointSolution(unsigned long iPoint, su2double *adjSol) const {
+    for (unsigned long iVar = 0; iVar < adInputIndex.cols(); iVar++)
+      adjSol[iVar] = AD::GetDerivative(adInputIndex(iPoint,iVar));
   }
 
-  inline void GetAdjointSolution_time_n(unsigned long iPoint, su2double *adj_sol) const {
+  inline void GetAdjointSolutionTimeN(unsigned long iPoint, su2double *adjSol) const {
     AD::Identifier index = AD::GetPassiveIndex();
-    for (unsigned long iVar = 0; iVar < Solution_time_n.cols(); iVar++) {
-      AD::SetIndex(index, Solution_time_n(iPoint, iVar));
-      adj_sol[iVar] = AD::GetDerivative(index);
+    for (unsigned long iVar = 0; iVar < solutionTimeN.cols(); iVar++) {
+      AD::SetIndex(index, solutionTimeN(iPoint, iVar));
+      adjSol[iVar] = AD::GetDerivative(index);
     }
   }
 
-  inline void GetAdjointSolution_time_n1(unsigned long iPoint, su2double *adj_sol) const {
+  inline void GetAdjointSolutionTimeN1(unsigned long iPoint, su2double *adjSol) const {
     AD::Identifier index = AD::GetPassiveIndex();
-    for (unsigned long iVar = 0; iVar < Solution_time_n1.cols(); iVar++) {
-      AD::SetIndex(index, Solution_time_n1(iPoint, iVar));
-      adj_sol[iVar] = AD::GetDerivative(index);
+    for (unsigned long iVar = 0; iVar < solutionTimeN1.cols(); iVar++) {
+      AD::SetIndex(index, solutionTimeN1(iPoint, iVar));
+      adjSol[iVar] = AD::GetDerivative(index);
     }
   }
 
@@ -2295,62 +2295,62 @@ public:
    * \return value of the Sensitivity
    */
   inline virtual su2double GetSensitivity(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
-  inline virtual const MatrixType& GetSensitivity() const { AssertOverride(); return Solution; }
+  inline virtual const MatrixType& GetSensitivity() const { AssertOverride(); return solution; }
 
-  inline virtual void SetTau_Wall(unsigned long iPoint, su2double tau_wall) {}
+  inline virtual void SetTauWall(unsigned long iPoint, su2double tauWall) {}
 
-  inline virtual su2double GetTau_Wall(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetTauWall(unsigned long iPoint) const { return 0.0; }
 
-  inline virtual void SetVortex_Tilting(unsigned long iPoint, CMatrixView<const su2double> PrimGrad_Flow,
-                                        const su2double* Vorticity, su2double LaminarViscosity) {}
+  inline virtual void SetVortexTilting(unsigned long iPoint, CMatrixView<const su2double> primGradFlow,
+                                        const su2double* vorticity, su2double laminarViscosity) {}
 
-  inline virtual su2double GetVortex_Tilting(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetVortexTilting(unsigned long iPoint) const { return 0.0; }
 
    /*!
    * \brief A virtual member: Set the recovered pressure for streamwise periodic flow.
    * \param[in] iPoint - Point index.
-   * \param[in] val_pressure - pressure value.
+   * \param[in] pressure - pressure value.
    */
-  inline virtual void SetStreamwise_Periodic_RecoveredPressure(unsigned long iPoint,su2double val_pressure) { }
+  inline virtual void SetStreamwisePeriodicRecoveredPressure(unsigned long iPoint,su2double pressure) { }
 
   /*!
    * \brief A virtual member: Get the recovered pressure for streamwise periodic flow.
    * \param[in] iPoint - Point index.
    * \return Recovered/Physical pressure for streamwise periodic flow.
    */
-  inline virtual su2double GetStreamwise_Periodic_RecoveredPressure(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetStreamwisePeriodicRecoveredPressure(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief A virtual member: Set the recovered temperature for streamwise periodic flow.
    * \param[in] iPoint - Point index.
-   * \param[in] val_temperature - temperature value.
+   * \param[in] temperature - temperature value.
    */
-  inline virtual void SetStreamwise_Periodic_RecoveredTemperature(unsigned long iPoint, su2double val_temperature) { }
+  inline virtual void SetStreamwisePeriodicRecoveredTemperature(unsigned long iPoint, su2double temperature) { }
 
   /*!
    * \brief A virtual member: Get the recovered temperature for streamwise periodic flow.
    * \param[in] iPoint - Point index.
    * \return Recovered/Physical temperature for streamwise periodic flow.
    */
-  inline virtual su2double GetStreamwise_Periodic_RecoveredTemperature(unsigned long iPoint) const { return 0.0; }
+  inline virtual su2double GetStreamwisePeriodicRecoveredTemperature(unsigned long iPoint) const { return 0.0; }
 
   /*!
    * \brief Virtual member: Set the Radiative source term at the node
    * \return value of the radiative source term
    */
-  inline virtual const su2double *GetRadiative_SourceTerm(unsigned long iPoint) const { return nullptr;}
+  inline virtual const su2double *GetRadiativeSourceTerm(unsigned long iPoint) const { return nullptr;}
 
   /*!
    * \brief  Virtual member: Set the Radiative source term at the node
-   * \param[in] val_RadSourceTerm - value of the radiative source term
+   * \param[in] radSourceTerm - value of the radiative source term
    */
-  inline virtual void SetRadiative_SourceTerm(unsigned long iPoint, unsigned long iVar, su2double val_RadSourceTerm) { }
+  inline virtual void SetRadiativeSourceTerm(unsigned long iPoint, unsigned long iVar, su2double radSourceTerm) { }
 
   /*!
    * \brief Get whether a volumetric heat source is to be introduced in point iPoint
    * \return Bool, determines if this point introduces volumetric heat
    */
-  inline virtual bool GetVol_HeatSource(unsigned long iPoint) const { return false; }
+  inline virtual bool GetVolHeatSource(unsigned long iPoint) const { return false; }
 
   /*!
    * \brief Set the FSI force sensitivity at the node
@@ -2371,16 +2371,16 @@ public:
    * \param[in] iDim - spacial component
    * \param[in] val - value of the source term
    */
-  virtual void SetSourceTerm_DispAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) { }
-  virtual void SetSourceTerm_VelAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) { }
+  virtual void SetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) { }
+  virtual void SetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim, su2double val) { }
 
   /*!
    * \brief Get the source term applied into the displacement adjoint coming from external solvers
    * \param[in] iDim - spacial component
    * \return value of the source term
    */
-  virtual su2double GetSourceTerm_DispAdjoint(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
-  virtual su2double GetSourceTerm_VelAdjoint(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  virtual su2double GetSourceTermDispAdjoint(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
+  virtual su2double GetSourceTermVelAdjoint(unsigned long iPoint, unsigned long iDim) const { return 0.0; }
 
   /*!
    * \brief Set fluid entropy
@@ -2427,9 +2427,9 @@ public:
   /*!
    * \brief LUT premixed flamelet: virtual functions for the speciesflameletvariable LUT
    */
-  inline virtual void SetLookupScalar(unsigned long iPoint, su2double val_lookup_scalar, unsigned short val_ivar) { }
+  inline virtual void SetLookupScalar(unsigned long iPoint, su2double lookupScalar, unsigned short ivar) { }
 
-  inline virtual void SetScalarSource(unsigned long iPoint, unsigned short val_ivar, su2double val_source) { }
+  inline virtual void SetScalarSource(unsigned long iPoint, unsigned short ivar, su2double source) { }
 
   inline virtual void SetTableMisses(unsigned long iPoint, unsigned short misses) { }
 
@@ -2440,7 +2440,7 @@ public:
 
   inline virtual su2double GetMomCoeff(unsigned long iPoint) { return 0.0; }
 
-  inline virtual void SetMomCoeff(unsigned long iPoint, su2double val_Mom_Coeff) { }
+  inline virtual void SetMomCoeff(unsigned long iPoint, su2double momCoeff) { }
 
   /*!
    * \brief Get whether a strong boundary condition was applied to the point, which for the
@@ -2450,9 +2450,9 @@ public:
 
   inline virtual su2double GetMomentumCorrection(unsigned long iPoint, unsigned short iDim) { return 0.0; }
 
-  inline virtual void SetMomentumCorrection(unsigned long iPoint, unsigned short iDim, su2double val_mom) { }
+  inline virtual void SetMomentumCorrection(unsigned long iPoint, unsigned short iDim, su2double mom) { }
 
   inline virtual su2double GetHbyACorrection(unsigned long iPoint, unsigned short iDim) { return 0.0; }
 
-  inline virtual void SetHbyACorrection(unsigned long iPoint, unsigned short iDim, su2double val_HbyAcorrection) { }
+  inline virtual void SetHbyACorrection(unsigned long iPoint, unsigned short iDim, su2double hbyAcorrection) { }
 };

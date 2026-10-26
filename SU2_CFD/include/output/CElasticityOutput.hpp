@@ -37,9 +37,9 @@
 class CElasticityOutput final: public COutput {
 protected:
 
-  bool linear_analysis,    //!< Boolean indicating a linear analysis
-       nonlinear_analysis, //!< Boolean indicating a nonlinear analysis
-       coupled_heat,       //!< Boolean indicating a thermoelastic analysis
+  bool linearAnalysis,    //!< Boolean indicating a linear analysis
+       nonlinearAnalysis, //!< Boolean indicating a nonlinear analysis
+       coupledHeat,       //!< Boolean indicating a thermoelastic analysis
        dynamic;            //!< Boolean indicating a dynamic analysis
 
 public:

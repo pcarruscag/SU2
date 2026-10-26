@@ -29,15 +29,15 @@
 
 CPrimalGridBoundFEM::CPrimalGridBoundFEM(const unsigned long* dataElem) : CPrimalGrid(true, dataElem[2], 1) {
   /*--- Store the meta data for this element. ---*/
-  VTK_Type = static_cast<unsigned short>(dataElem[0]);
+  vtkType = static_cast<unsigned short>(dataElem[0]);
   nPolyGrid = static_cast<unsigned short>(dataElem[1]);
   nDOFsGrid = static_cast<unsigned short>(dataElem[2]);
   boundElemIDGlobal = dataElem[3];
-  GlobalIndex_DomainElement = dataElem[4];
+  globalIndexDomainElement = dataElem[4];
 
   /*--- Allocate the memory for the global nodes of the element to define
         the geometry and copy them from val_nodes.                        ---*/
-  for (unsigned short i = 0; i < nDOFsGrid; i++) Nodes[i] = dataElem[i + 5];
+  for (unsigned short i = 0; i < nDOFsGrid; i++) nodes[i] = dataElem[i + 5];
 }
 
 void CPrimalGridBoundFEM::GetLocalCornerPointsFace(unsigned short elementType, unsigned short nPoly,
@@ -81,11 +81,11 @@ void CPrimalGridBoundFEM::GetCornerPointsAllFaces(unsigned short& nFaces, unsign
   /*--- Get the corner points of the face local to the element. ---*/
 
   unsigned long thisFaceConn[4] = {0, 0, 0, 0};
-  GetLocalCornerPointsFace(VTK_Type, nPolyGrid, nDOFsGrid, nPointsPerFace[0], thisFaceConn);
+  GetLocalCornerPointsFace(vtkType, nPolyGrid, nDOFsGrid, nPointsPerFace[0], thisFaceConn);
 
   /*--- Convert the local values of thisFaceConn to global values. ---*/
 
-  for (unsigned short j = 0; j < nPointsPerFace[0]; ++j) faceConn[0][j] = Nodes[thisFaceConn[j]];
+  for (unsigned short j = 0; j < nPointsPerFace[0]; ++j) faceConn[0][j] = nodes[thisFaceConn[j]];
 }
 
 void CPrimalGridBoundFEM::RemoveMultipleDonorsWallFunctions() {

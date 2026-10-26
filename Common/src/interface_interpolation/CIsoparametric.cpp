@@ -34,35 +34,35 @@
 
 using namespace GeometryToolbox;
 
-CIsoparametric::CIsoparametric(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone,
+CIsoparametric::CIsoparametric(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone,
                                unsigned int jZone)
-    : CInterpolator(geometry_container, config, iZone, jZone) {
-  SetTransferCoeff(geometry_container, config);
+    : CInterpolator(geometryContainer, config, iZone, jZone) {
+  SetTransferCoeff(geometryContainer, config);
 }
 
 void CIsoparametric::PrintStatistics() const {
   if (rank != MASTER_NODE) return;
-  cout << "  Maximum distance to closest donor element: " << MaxDistance << ".\n"
-       << "  Interpolation clipped for " << ErrorCounter << " (" << ErrorRate << "%) target vertices." << endl;
+  cout << "  Maximum distance to closest donor element: " << maxDistance << ".\n"
+       << "  Interpolation clipped for " << errorCounter << " (" << errorRate << "%) target vertices." << endl;
 }
 
-void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* const* config) {
+void CIsoparametric::SetTransferCoeff(CGeometry**** valGeometry, const CConfig* const* config) {
   const su2double matchingVertexTol = 1e-12;  // 1um^2
 
   const int nProcessor = size;
-  const auto nMarkerInt = config[donorZone]->GetMarker_n_ZoneInterface() / 2;
-  const auto nDim = donor_geometry->GetnDim();
+  const auto nMarkerInt = config[donorZone]->GetMarkerNZoneInterface() / 2;
+  const auto nDim = donorGeometry->GetnDim();
 
-  Buffer_Receive_nVertex_Donor = new unsigned long[nProcessor];
+  bufferReceiveNVertexDonor = new unsigned long[nProcessor];
 
   /*--- Make space for donor info. ---*/
 
-  targetVertices.resize(config[targetZone]->GetnMarker_All());
+  targetVertices.resize(config[targetZone]->GetnMarkerAll());
 
   /*--- Init stats. ---*/
-  MaxDistance = 0.0;
-  ErrorCounter = 0;
-  unsigned long nGlobalVertexTarget = 0;
+  maxDistance = 0.0;
+  errorCounter = 0;
+  unsigned long valNGlobalVertexTarget = 0;
 
   /*--- Cycle over nMarkersInt interface to determine communication pattern. ---*/
 
@@ -83,45 +83,45 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
     if (!CheckInterfaceBoundary(markDonor, markTarget)) continue;
 
     unsigned long nVertexDonor = 0, nVertexTarget = 0;
-    if (markDonor != -1) nVertexDonor = donor_geometry->GetnVertex(markDonor);
-    if (markTarget != -1) nVertexTarget = target_geometry->GetnVertex(markTarget);
+    if (markDonor != -1) nVertexDonor = donorGeometry->GetnVertex(markDonor);
+    if (markTarget != -1) nVertexTarget = targetGeometry->GetnVertex(markTarget);
 
     /*--- Sets MaxLocalVertex_Donor, Buffer_Receive_nVertex_Donor. ---*/
-    Determine_ArraySize(markDonor, markTarget, nVertexDonor, nDim);
+    DetermineArraySize(markDonor, markTarget, nVertexDonor, nDim);
 
-    const auto nGlobalVertexDonor =
-        accumulate(Buffer_Receive_nVertex_Donor, Buffer_Receive_nVertex_Donor + nProcessor, 0ul);
+    const auto valNGlobalVertexDonor =
+        accumulate(bufferReceiveNVertexDonor, bufferReceiveNVertexDonor + nProcessor, 0ul);
 
-    Buffer_Send_Coord.resize(MaxLocalVertex_Donor, nDim);
-    Buffer_Send_GlobalPoint.resize(MaxLocalVertex_Donor);
-    Buffer_Receive_Coord.resize(nProcessor * MaxLocalVertex_Donor, nDim);
-    Buffer_Receive_GlobalPoint.resize(nProcessor * MaxLocalVertex_Donor);
+    bufferSendCoord.resize(maxLocalVertexDonor, nDim);
+    bufferSendGlobalPoint.resize(maxLocalVertexDonor);
+    bufferReceiveCoord.resize(nProcessor * maxLocalVertexDonor, nDim);
+    bufferReceiveGlobalPoint.resize(nProcessor * maxLocalVertexDonor);
 
     /*--- Collect coordinates and global point indices. ---*/
-    Collect_VertexInfo(markDonor, markTarget, nVertexDonor, nDim);
+    CollectVertexInfo(markDonor, markTarget, nVertexDonor, nDim);
     if (nVertexTarget) targetVertices[markTarget].resize(nVertexTarget);
 
     /*--- Compress the vertex information, and build a map of global point to "compressed
      *    index" to then reconstruct the donor elements in local index space. ---*/
 
-    su2activematrix donorCoord(nGlobalVertexDonor, nDim);
-    vector<long> donorPoint(nGlobalVertexDonor);
-    vector<int> donorProc(nGlobalVertexDonor);
+    su2activematrix donorCoord(valNGlobalVertexDonor, nDim);
+    vector<long> donorPoint(valNGlobalVertexDonor);
+    vector<int> donorProc(valNGlobalVertexDonor);
     unordered_map<long, unsigned long> globalToLocalMap;
 
     auto iCount = 0ul;
     for (int iProcessor = 0; iProcessor < nProcessor; ++iProcessor) {
-      auto offset = iProcessor * MaxLocalVertex_Donor;
-      for (auto iVertex = 0ul; iVertex < Buffer_Receive_nVertex_Donor[iProcessor]; ++iVertex) {
-        for (int iDim = 0; iDim < nDim; ++iDim) donorCoord(iCount, iDim) = Buffer_Receive_Coord(offset + iVertex, iDim);
-        donorPoint[iCount] = Buffer_Receive_GlobalPoint[offset + iVertex];
+      auto offset = iProcessor * maxLocalVertexDonor;
+      for (auto iVertex = 0ul; iVertex < bufferReceiveNVertexDonor[iProcessor]; ++iVertex) {
+        for (int iDim = 0; iDim < nDim; ++iDim) donorCoord(iCount, iDim) = bufferReceiveCoord(offset + iVertex, iDim);
+        donorPoint[iCount] = bufferReceiveGlobalPoint[offset + iVertex];
         donorProc[iCount] = iProcessor;
         assert((globalToLocalMap.count(donorPoint[iCount]) == 0) && "Duplicate donor point found.");
         globalToLocalMap[donorPoint[iCount]] = iCount;
         ++iCount;
       }
     }
-    assert((iCount == nGlobalVertexDonor) && "Global donor point count mismatch.");
+    assert((iCount == valNGlobalVertexDonor) && "Global donor point count mismatch.");
 
     /*--- Collect donor element (face) information. ---*/
 
@@ -129,11 +129,11 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
     vector<unsigned short> elemNumNodes;
     su2matrix<long> elemIdxNodes;
 
-    const auto nGlobalElemDonor = Collect_ElementInfo(markDonor, nDim, true, allNumElem, elemNumNodes, elemIdxNodes);
+    const auto nGlobalElemDonor = CollectElementInfo(markDonor, nDim, true, allNumElem, elemNumNodes, elemIdxNodes);
 
     /*--- Map the node to "local" indices and create a list of connected elements for each vertex. ---*/
 
-    vector<vector<unsigned> > vertexElements(nGlobalVertexDonor);
+    vector<vector<unsigned> > vertexElements(valNGlobalVertexDonor);
 
     for (auto iElem = 0u; iElem < nGlobalElemDonor; ++iElem) {
       const auto nNode = elemNumNodes[iElem];
@@ -155,20 +155,20 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
 
       SU2_OMP_FOR_DYN(roundUpDiv(nVertexTarget, 2 * omp_get_max_threads()))
       for (auto iVertexTarget = 0u; iVertexTarget < nVertexTarget; ++iVertexTarget) {
-        auto& target_vertex = targetVertices[markTarget][iVertexTarget];
-        const auto iPoint = target_geometry->vertex[markTarget][iVertexTarget]->GetNode();
+        auto& targetVertex = targetVertices[markTarget][iVertexTarget];
+        const auto iPoint = targetGeometry->vertex[markTarget][iVertexTarget]->GetNode();
 
-        if (!target_geometry->nodes->GetDomain(iPoint)) continue;
+        if (!targetGeometry->nodes->GetDomain(iPoint)) continue;
         totalCount += 1;
 
         /*--- Coordinates of the target point. ---*/
-        const su2double* coord_i = target_geometry->nodes->GetCoord(iPoint);
+        const su2double* coordI = targetGeometry->nodes->GetCoord(iPoint);
 
         /*--- Find the closest donor vertex. ---*/
         su2double minDist = 1e9;
         unsigned iClosestVertex = 0;
-        for (auto iVertexDonor = 0u; iVertexDonor < nGlobalVertexDonor; ++iVertexDonor) {
-          su2double d = SquaredDistance(nDim, coord_i, donorCoord[iVertexDonor]);
+        for (auto iVertexDonor = 0u; iVertexDonor < valNGlobalVertexDonor; ++iVertexDonor) {
+          su2double d = SquaredDistance(nDim, coordI, donorCoord[iVertexDonor]);
           if (d < minDist) {
             minDist = d;
             iClosestVertex = iVertexDonor;
@@ -177,10 +177,10 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
 
         if (minDist < matchingVertexTol) {
           /*--- Perfect match. ---*/
-          target_vertex.resize(1);
-          target_vertex.coefficient[0] = 1.0;
-          target_vertex.globalPoint[0] = donorPoint[iClosestVertex];
-          target_vertex.processor[0] = donorProc[iClosestVertex];
+          targetVertex.resize(1);
+          targetVertex.coefficient[0] = 1.0;
+          targetVertex.globalPoint[0] = donorPoint[iClosestVertex];
+          targetVertex.processor[0] = donorProc[iClosestVertex];
           continue;
         }
 
@@ -203,13 +203,13 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
           /*--- Compute the interpolation coefficients. ---*/
           switch (nNode) {
             case 2:
-              candidate.error = LineIsoparameters(coords, coord_i, candidate.isoparams);
+              candidate.error = LineIsoparameters(coords, coordI, candidate.isoparams);
               break;
             case 3:
-              candidate.error = TriangleIsoparameters(coords, coord_i, candidate.isoparams);
+              candidate.error = TriangleIsoparameters(coords, coordI, candidate.isoparams);
               break;
             case 4:
-              candidate.error = QuadrilateralIsoparameters(coords, coord_i, candidate.isoparams);
+              candidate.error = QuadrilateralIsoparameters(coords, coordI, candidate.isoparams);
               break;
           }
 
@@ -219,7 +219,7 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
             for (auto iNode = 0u; iNode < nNode; ++iNode)
               finalCoord[iDim] += coords[iNode][iDim] * candidate.isoparams[iNode];
 
-          candidate.distance = Distance(nDim, coord_i, finalCoord);
+          candidate.distance = Distance(nDim, coordI, finalCoord);
 
           /*--- Detect a very bad candidate (NaN). ---*/
           if (candidate.distance != candidate.distance) continue;
@@ -235,45 +235,45 @@ void CIsoparametric::SetTransferCoeff(CGeometry**** geometry, const CConfig* con
 
         const auto nNode = elemNumNodes[donor.iElem];
 
-        target_vertex.resize(nNode);
+        targetVertex.resize(nNode);
 
         for (auto iNode = 0u; iNode < nNode; ++iNode) {
           const auto iVertex = elemIdxNodes(donor.iElem, iNode);
-          target_vertex.coefficient[iNode] = donor.isoparams[iNode];
-          target_vertex.globalPoint[iNode] = donorPoint[iVertex];
-          target_vertex.processor[iNode] = donorProc[iVertex];
+          targetVertex.coefficient[iNode] = donor.isoparams[iNode];
+          targetVertex.globalPoint[iNode] = donorPoint[iVertex];
+          targetVertex.processor[iNode] = donorProc[iVertex];
         }
       }
       END_SU2_OMP_FOR
-      atomicMax(maxDist, MaxDistance);
-      atomicAdd(errorCount, ErrorCounter);
-      atomicAdd(totalCount, nGlobalVertexTarget);
+      AtomicMax(maxDist, maxDistance);
+      AtomicAdd(errorCount, errorCounter);
+      AtomicAdd(totalCount, valNGlobalVertexTarget);
     }
     END_SU2_OMP_PARALLEL
 
   }  // end nMarkerInt loop
 
   /*--- Final reduction of statistics. ---*/
-  su2double tmp = MaxDistance;
-  unsigned long tmp1 = ErrorCounter, tmp2 = nGlobalVertexTarget;
-  SU2_MPI::Allreduce(&tmp, &MaxDistance, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&tmp1, &ErrorCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&tmp2, &nGlobalVertexTarget, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  su2double tmp = maxDistance;
+  unsigned long tmp1 = errorCounter, tmp2 = valNGlobalVertexTarget;
+  SU2_MPI::Allreduce(&tmp, &maxDistance, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&tmp1, &errorCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&tmp2, &valNGlobalVertexTarget, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
 
-  ErrorRate = 100 * su2double(ErrorCounter) / nGlobalVertexTarget;
+  errorRate = 100 * su2double(errorCounter) / valNGlobalVertexTarget;
 }
 
-int CIsoparametric::LineIsoparameters(const su2double X[][3], const su2double* xj, su2double* isoparams) {
+int CIsoparametric::LineIsoparameters(const su2double x[][3], const su2double* xj, su2double* isoparams) {
   /*--- Project the target point onto the line. ---*/
 
   su2double normal[2] = {0.0};
-  LineNormal(X, normal);
+  LineNormal(x, normal);
   su2double xprj[2] = {0.0};
-  PointPlaneProjection<su2double, 2>(xj, X[0], normal, xprj);
+  PointPlaneProjection<su2double, 2>(xj, x[0], normal, xprj);
 
-  su2double l01 = Distance(2, X[0], X[1]);
-  su2double l0j = Distance(2, X[0], xprj);
-  su2double lj1 = Distance(2, xprj, X[1]);
+  su2double l01 = Distance(2, x[0], x[1]);
+  su2double l0j = Distance(2, x[0], xprj);
+  su2double lj1 = Distance(2, xprj, x[1]);
 
   /*--- Detect out of bounds point. ---*/
 
@@ -285,8 +285,8 @@ int CIsoparametric::LineIsoparameters(const su2double X[][3], const su2double* x
   return outOfBounds;
 }
 
-int CIsoparametric::TriangleIsoparameters(const su2double X[][3], const su2double* xj, su2double* isoparams) {
-  /*--- The isoparameters are the solution to the determined system X^T * isoparams = xj.
+int CIsoparametric::TriangleIsoparameters(const su2double x[][3], const su2double* xj, su2double* isoparams) {
+  /*--- The isoparameters are the solution to the determined system x^T * isoparams = xj.
    *    For which we solve the normal equations to avoid divisions by zero.
    *    This is consistent with the shape functions of the linear triangular element. ---*/
 
@@ -295,16 +295,16 @@ int CIsoparametric::TriangleIsoparameters(const su2double X[][3], const su2doubl
   /*--- Project the target point onto the triangle. ---*/
 
   su2double normal[3] = {0.0}, xproj[3] = {0.0};
-  TriangleNormal(X, normal);
-  PointPlaneProjection<su2double, 3>(xj, X[0], normal, xproj);
+  TriangleNormal(x, normal);
+  PointPlaneProjection<su2double, 3>(xj, x[0], normal, xproj);
 
-  su2double A[3][3] = {{0.0}};  // = X*X^T
+  su2double a[3][3] = {{0.0}};  // = x*x^T
   for (int i = 0; i < 3; ++i) {
     for (int j = 0; j < 3; ++j)
-      for (int k = 0; k < 3; ++k) A[i][j] += X[i][k] * X[j][k];
+      for (int k = 0; k < 3; ++k) a[i][j] += x[i][k] * x[j][k];
 
     isoparams[i] = 0.0;  // use isoparams as rhs
-    for (int k = 0; k < 3; ++k) isoparams[i] += X[i][k] * xproj[k];
+    for (int k = 0; k < 3; ++k) isoparams[i] += x[i][k] * xproj[k];
   }
 
   /*--- Solve system by in-place Gaussian elimination without pivoting. ---*/
@@ -312,15 +312,15 @@ int CIsoparametric::TriangleIsoparameters(const su2double X[][3], const su2doubl
   /*--- Transform system in Upper Matrix. ---*/
   for (int i = 1; i < 3; ++i) {
     for (int j = 0; j < i; ++j) {
-      su2double w = A[i][j] / A[j][j];
-      for (int k = j; k < 3; ++k) A[i][k] -= w * A[j][k];
+      su2double w = a[i][j] / a[j][j];
+      for (int k = j; k < 3; ++k) a[i][k] -= w * a[j][k];
       isoparams[i] -= w * isoparams[j];
     }
   }
   /*--- Backwards substitution. ---*/
   for (int i = 2; i >= 0; --i) {
-    for (int j = i + 1; j < 3; ++j) isoparams[i] -= A[i][j] * isoparams[j];
-    isoparams[i] /= A[i][i];
+    for (int j = i + 1; j < 3; ++j) isoparams[i] -= a[i][j] * isoparams[j];
+    isoparams[i] /= a[i][i];
   }
 
   /*--- Detect out of bounds point. ---*/
@@ -341,58 +341,58 @@ int CIsoparametric::TriangleIsoparameters(const su2double X[][3], const su2doubl
   return outOfBounds;
 }
 
-int CIsoparametric::QuadrilateralIsoparameters(const su2double X[][3], const su2double* xj, su2double* isoparams) {
-  /*--- The isoparameters are the shape functions (Ni) evaluated at xj, for that we need
-   *    the corresponding Xi and Eta, which are obtained by solving the overdetermined
-   *    nonlinear system r = xj - X^T * Ni(Xi,Eta) = 0 via the modified Marquardt method.
+int CIsoparametric::QuadrilateralIsoparameters(const su2double x[][3], const su2double* xj, su2double* isoparams) {
+  /*--- The isoparameters are the shape functions (ni) evaluated at xj, for that we need
+   *    the corresponding xi and eta, which are obtained by solving the overdetermined
+   *    nonlinear system r = xj - x^T * ni(xi,eta) = 0 via the modified Marquardt method.
    *    It is not necessary to project the point as minimizing ||r|| is equivalent. ---*/
 
   const su2double extrapTol = 3.0;
 
-  constexpr int NITER = 20;
+  constexpr int niter = 20;
   const su2double tol = 1e-10, lambda = 0.05;
 
-  su2double Xi = 0.0, Eta = 0.0, eps;
+  su2double xi = 0.0, eta = 0.0, eps;
 
-  /*--- Finding Xi and Eta is a "third order" effect that we do not
+  /*--- Finding xi and eta is a "third order" effect that we do not
    *    differentiate (also because we need to iterate). ---*/
 
   const bool wasActive = AD::BeginPassive();
 
-  for (int iter = 0; iter < NITER; ++iter) {
+  for (int iter = 0; iter < niter; ++iter) {
     /*--- Evaluate the residual. ---*/
     su2double r[3] = {xj[0], xj[1], xj[2]};
-    su2double Ni[4] = {0.0};
-    CQUAD4::ShapeFunctions(Xi, Eta, Ni);
+    su2double ni[4] = {0.0};
+    CQUAD4::ShapeFunctions(xi, eta, ni);
     for (int i = 0; i < 3; ++i)
-      for (int j = 0; j < 4; ++j) r[i] -= X[j][i] * Ni[j];
+      for (int j = 0; j < 4; ++j) r[i] -= x[j][i] * ni[j];
 
     /*--- Evaluate the residual Jacobian. ---*/
     su2double dNi[4][2] = {{0.0}};
-    CQUAD4::ShapeFunctionJacobian(Xi, Eta, dNi);
+    CQUAD4::ShapeFunctionJacobian(xi, eta, dNi);
 
     su2double jac[3][2] = {{0.0}};
     for (int i = 0; i < 3; ++i)
       for (int j = 0; j < 2; ++j)
-        for (int k = 0; k < 4; ++k) jac[i][j] -= X[k][i] * dNi[k][j];
+        for (int k = 0; k < 4; ++k) jac[i][j] -= x[k][i] * dNi[k][j];
 
     /*--- Compute the correction (normal equations and Cramer's rule). ---*/
-    su2double A[2][2] = {{0.0}}, b[2] = {0.0};
+    su2double a[2][2] = {{0.0}}, b[2] = {0.0};
     for (int i = 0; i < 2; ++i) {
       for (int j = i; j < 2; ++j)
-        for (int k = 0; k < 3; ++k) A[i][j] += jac[k][i] * jac[k][j];
+        for (int k = 0; k < 3; ++k) a[i][j] += jac[k][i] * jac[k][j];
 
-      A[i][i] *= (1.0 + lambda);
+      a[i][i] *= (1.0 + lambda);
 
       for (int k = 0; k < 3; ++k) b[i] += jac[k][i] * r[k];
     }
-    A[1][0] = A[0][1];
+    a[1][0] = a[0][1];
 
-    su2double detA = 1.0 / (A[0][0] * A[1][1] - A[0][1] * A[1][0]);
-    su2double dXi = (b[0] * A[1][1] - b[1] * A[0][1]) * detA;
-    su2double dEta = (A[0][0] * b[1] - A[1][0] * b[0]) * detA;
-    Xi -= dXi;
-    Eta -= dEta;
+    su2double detA = 1.0 / (a[0][0] * a[1][1] - a[0][1] * a[1][0]);
+    su2double dXi = (b[0] * a[1][1] - b[1] * a[0][1]) * detA;
+    su2double dEta = (a[0][0] * b[1] - a[1][0] * b[0]) * detA;
+    xi -= dXi;
+    eta -= dEta;
 
     eps = fabs(dXi) + fabs(dEta);
     if (eps < tol) break;
@@ -404,21 +404,21 @@ int CIsoparametric::QuadrilateralIsoparameters(const su2double X[][3], const su2
 
   if (eps > 0.01) {
     /*--- Iteration diverged, hard fallback. ---*/
-    Xi = Eta = 0.0;
+    xi = eta = 0.0;
     outOfBounds = 1;
   } else {
     /*--- Check bounds. ---*/
-    outOfBounds = (fabs(Xi) > extrapTol) || (fabs(Eta) > extrapTol);
+    outOfBounds = (fabs(xi) > extrapTol) || (fabs(eta) > extrapTol);
 
     /*--- Mitigate by clamping coordinates. ---*/
     if (outOfBounds) {
-      Xi = max(-extrapTol, min(Xi, extrapTol));
-      Eta = max(-extrapTol, min(Eta, extrapTol));
+      xi = max(-extrapTol, min(xi, extrapTol));
+      eta = max(-extrapTol, min(eta, extrapTol));
     }
   }
 
-  /*--- Evaluate isoparameters at final Xi and Eta. ---*/
-  CQUAD4::ShapeFunctions(Xi, Eta, isoparams);
+  /*--- Evaluate isoparameters at final xi and eta. ---*/
+  CQUAD4::ShapeFunctions(xi, eta, isoparams);
 
   return outOfBounds;
 }

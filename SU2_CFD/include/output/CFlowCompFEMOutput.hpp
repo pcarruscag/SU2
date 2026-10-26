@@ -39,7 +39,7 @@ class CVariable;
 class CFlowCompFEMOutput final: public CFlowOutput {
 private:
 
-  TURB_MODEL turb_model; //!< Kind of turbulence model
+  TurbModel turbModel; //!< Kind of turbulence model
 
 public:
 

@@ -27,51 +27,51 @@
 
 #include "../../include/output/CMultizoneOutput.hpp"
 
-CMultizoneOutput::CMultizoneOutput(const CConfig* driver_config, const CConfig* const* config, unsigned short nDim) :
-  COutput(driver_config, nDim, false) {
+CMultizoneOutput::CMultizoneOutput(const CConfig* driverConfig, const CConfig* const* config, unsigned short nDim) :
+  COutput(driverConfig, nDim, false) {
 
   unsigned short iZone = 0;
 
-  nZone = driver_config->GetnZone();
+  nZone = driverConfig->GetnZone();
 
-  bgs_res_name = "BGS_RES";
+  bgsResName = "BGS_RES";
 
-  write_zone = false;
+  writeZone = false;
 
   /*--- If the zone output is disabled for every zone ---*/
   for (iZone = 0; iZone < nZone; iZone++){
-    write_zone = config[iZone]->GetWrt_ZoneConv();
+    writeZone = config[iZone]->GetWrtZoneConv();
   }
 
   if (nRequestedHistoryFields == 0){
     requestedHistoryFields.emplace_back("ITER");
-    if (config[ZONE_0]->GetTime_Domain()) requestedHistoryFields.emplace_back("CUR_TIME");
+    if (config[ZONE_0]->GetTimeDomain()) requestedHistoryFields.emplace_back("CUR_TIME");
     for (iZone = 0; iZone < nZone; iZone++){
-      requestedHistoryFields.emplace_back(bgs_res_name + "[" + PrintingToolbox::to_string(iZone) + "]");
+      requestedHistoryFields.emplace_back(bgsResName + "[" + PrintingToolbox::to_string(iZone) + "]");
       requestedHistoryFields.emplace_back("AVG_RES[" + PrintingToolbox::to_string(iZone) + "]");
     }
     nRequestedHistoryFields = requestedHistoryFields.size();
   }
 
   if (nRequestedScreenFields == 0){
-    if (config[ZONE_0]->GetTime_Domain()) requestedScreenFields.emplace_back("TIME_ITER");
+    if (config[ZONE_0]->GetTimeDomain()) requestedScreenFields.emplace_back("TIME_ITER");
     requestedScreenFields.emplace_back("OUTER_ITER");
     for (iZone = 0; iZone < nZone; iZone++){
-      requestedScreenFields.emplace_back("AVG_" + bgs_res_name + "[" + PrintingToolbox::to_string(iZone) + "]");
+      requestedScreenFields.emplace_back("AVG_" + bgsResName + "[" + PrintingToolbox::to_string(iZone) + "]");
     }
     nRequestedScreenFields = requestedScreenFields.size();
   }
 
   multiZoneHeaderString = "Multizone Summary";
 
-  historyFilename = driver_config->GetCaseName();
+  historyFilename = driverConfig->GetCaseName();
 
   /*--- Add the correct file extension depending on the file format ---*/
 
-  string hist_ext = ".csv";
-  if (driver_config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_TECPLOT) hist_ext = ".dat";
+  string histExt = ".csv";
+  if (driverConfig->GetTabularFileFormat() == TabOutput::TAB_TECPLOT) histExt = ".dat";
 
-  historyFilename += hist_ext;
+  historyFilename += histExt;
 
   /*--- Set the default convergence field --- */
 
@@ -120,7 +120,7 @@ void CMultizoneOutput::SetMultizoneHistoryOutputFields(const COutput* const* out
   /*--- Set the fields ---*/
   for (unsigned short iZone = 0; iZone < nZone; iZone++) {
 
-    const auto& ZoneHistoryFields = output[iZone]->GetHistoryFields();
+    const auto& zoneHistoryFields = output[iZone]->GetHistoryFields();
     zoneIndex = "[" + PrintingToolbox::to_string(iZone) + "]";
 
     /*--- For all the variables per solver ---*/
@@ -128,7 +128,7 @@ void CMultizoneOutput::SetMultizoneHistoryOutputFields(const COutput* const* out
 
       if (nameSinglezone != "TIME_ITER" && nameSinglezone != "OUTER_ITER") {
 
-        const auto& field = ZoneHistoryFields.at(nameSinglezone);
+        const auto& field = zoneHistoryFields.at(nameSinglezone);
 
         name   = nameSinglezone + zoneIndex;
         header = field.fieldName + zoneIndex;
@@ -138,28 +138,28 @@ void CMultizoneOutput::SetMultizoneHistoryOutputFields(const COutput* const* out
       }
     }
 
-    /*--- Prepare Marker lists that are passed to 'AddHistoryOutputPerSurface'. ---*/
-    vector<string> Marker_Analyze;
-    for (unsigned short iMarker_Analyze = 0; iMarker_Analyze < config[iZone]->GetnMarker_Analyze(); iMarker_Analyze++) {
-      Marker_Analyze.push_back(config[iZone]->GetMarker_Analyze_TagBound(iMarker_Analyze));
+    /*--- Prepare marker lists that are passed to 'AddHistoryOutputPerSurface'. ---*/
+    vector<string> markerAnalyze;
+    for (unsigned short iMarkerAnalyze = 0; iMarkerAnalyze < config[iZone]->GetnMarkerAnalyze(); iMarkerAnalyze++) {
+      markerAnalyze.push_back(config[iZone]->GetMarkerAnalyzeTagBound(iMarkerAnalyze));
     }
 
-    vector<string> Marker_Monitoring;
-    for (unsigned short iMarker_Monitoring = 0; iMarker_Monitoring < config[iZone]->GetnMarker_Monitoring(); iMarker_Monitoring++) {
-      Marker_Monitoring.push_back(config[iZone]->GetMarker_Monitoring_TagBound(iMarker_Monitoring));
+    vector<string> markerMonitoring;
+    for (unsigned short iMarkerMonitoring = 0; iMarkerMonitoring < config[iZone]->GetnMarkerMonitoring(); iMarkerMonitoring++) {
+      markerMonitoring.push_back(config[iZone]->GetMarkerMonitoringTagBound(iMarkerMonitoring));
     }
 
     /*--- Add the PerSurface outputs. ---*/
-    const auto& ZoneHistoryPerSurfaceFields = output[iZone]->GetHistoryPerSurfaceFields();
+    const auto& zoneHistoryPerSurfaceFields = output[iZone]->GetHistoryPerSurfaceFields();
 
     for (const auto& nameSinglezone : output[iZone]->GetHistoryOutputPerSurfaceList()) {
 
-      const auto& field = ZoneHistoryPerSurfaceFields.at(nameSinglezone);
+      const auto& field = zoneHistoryPerSurfaceFields.at(nameSinglezone);
 
       name = nameSinglezone + zoneIndex;
 
-      /*--- Remove the unnecessary Marker name from the fieldName, i.e. "Avg_Massflow(inlet)"->"Avg_Massflow". ---*/
-      /*--- Note that index zero in 'field[0]' refers to a specific Marker. Some attributes remain constant over the markers
+      /*--- Remove the unnecessary marker name from the fieldName, i.e. "Avg_Massflow(inlet)"->"Avg_Massflow". ---*/
+      /*--- Note that index zero in 'field[0]' refers to a specific marker. Some attributes remain constant over the markers
             like the first part of the name, the screenFormat and the fieldType. ---*/
       string baseheader;
       const auto pos = field[0].fieldName.find('(');
@@ -173,15 +173,15 @@ void CMultizoneOutput::SetMultizoneHistoryOutputFields(const COutput* const* out
       group = field[0].outputGroup;
 
       /*--- Determine whether Maker_Analyze/Monitoring has to be used. ---*/
-      auto* Marker = &Marker_Monitoring;
+      auto* marker = &markerMonitoring;
       if ((group == "FLOW_COEFF_SURF") || (group == "SPECIES_COEFF_SURF") )
-        Marker = &Marker_Analyze;
+        marker = &markerAnalyze;
       else if (group != "AERO_COEFF_SURF" && group != "HEAT_SURF")
         SU2_MPI::Error("Per Surface output group unknown: " + group, CURRENT_FUNCTION);
 
       group += zoneIndex;
 
-      AddHistoryOutputPerSurface(name, header, field[0].screenFormat, group, *Marker, field[0].fieldType );
+      AddHistoryOutputPerSurface(name, header, field[0].screenFormat, group, *marker, field[0].fieldType );
     }
   }
   AddHistoryOutput("COMBO", "ComboObj", ScreenOutputFormat::SCIENTIFIC, "COMBO", "Combined obj. function value.", HistoryFieldType::COEFFICIENT);
@@ -191,7 +191,7 @@ bool CMultizoneOutput::WriteScreenHeader(const CConfig *config) {
 
   /*--- Print header if the outer iteration is zero or zonal convergence is printed ---*/
 
-  return curOuterIter == 0 || write_zone;
+  return curOuterIter == 0 || writeZone;
 
   /*--- Always print header if it is forced ---*/
 
@@ -205,13 +205,13 @@ bool CMultizoneOutput::WriteScreenHeader(const CConfig *config) {
 
 bool CMultizoneOutput::WriteScreenOutput(const CConfig *config) {
 
-  unsigned long ScreenWrt_Freq_Outer = config->GetScreen_Wrt_Freq(1);
-  unsigned long ScreenWrt_Freq_Time  = config->GetScreen_Wrt_Freq(0);
+  unsigned long screenWrtFreqOuter = config->GetScreenWrtFreq(1);
+  unsigned long screenWrtFreqTime  = config->GetScreenWrtFreq(0);
 
   /*--- Check if screen output should be written --- */
 
-  if (!PrintOutput(curTimeIter, ScreenWrt_Freq_Time)&&
-      !(curTimeIter == config->GetnTime_Iter() - 1)){
+  if (!PrintOutput(curTimeIter, screenWrtFreqTime)&&
+      !(curTimeIter == config->GetnTimeIter() - 1)){
 
     return false;
 
@@ -219,8 +219,8 @@ bool CMultizoneOutput::WriteScreenOutput(const CConfig *config) {
 
   if (convergence) {return true;}
 
-  if (!PrintOutput(curOuterIter, ScreenWrt_Freq_Outer) &&
-      !(curOuterIter == config->GetnOuter_Iter() - 1)){
+  if (!PrintOutput(curOuterIter, screenWrtFreqOuter) &&
+      !(curOuterIter == config->GetnOuterIter() - 1)){
 
     return false;
 
@@ -231,13 +231,13 @@ bool CMultizoneOutput::WriteScreenOutput(const CConfig *config) {
 
 bool CMultizoneOutput::WriteHistoryFileOutput(const CConfig *config){
 
-  unsigned long HistoryWrt_Freq_Outer = config->GetHistory_Wrt_Freq(1);
-  unsigned long HistoryWrt_Freq_Time  = config->GetHistory_Wrt_Freq(0);
+  unsigned long historyWrtFreqOuter = config->GetHistoryWrtFreq(1);
+  unsigned long historyWrtFreqTime  = config->GetHistoryWrtFreq(0);
 
   /*--- Check if screen output should be written --- */
 
-  if (!PrintOutput(curTimeIter, HistoryWrt_Freq_Time)&&
-      !(curTimeIter == config->GetnTime_Iter() - 1)){
+  if (!PrintOutput(curTimeIter, historyWrtFreqTime)&&
+      !(curTimeIter == config->GetnTimeIter() - 1)){
 
     return false;
 
@@ -245,8 +245,8 @@ bool CMultizoneOutput::WriteHistoryFileOutput(const CConfig *config){
 
   if (convergence) {return true;}
 
-  if (!PrintOutput(curOuterIter, HistoryWrt_Freq_Outer) &&
-      !(curOuterIter == config->GetnOuter_Iter() - 1)){
+  if (!PrintOutput(curOuterIter, historyWrtFreqOuter) &&
+      !(curOuterIter == config->GetnOuterIter() - 1)){
 
     return false;
 

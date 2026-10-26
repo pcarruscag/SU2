@@ -58,7 +58,7 @@ class CGridMovement {
    * \param[in] config - Definition of the particular problem.
    * \return Total deformation applied, which may be less than target if intersection prevention is used.
    */
-  inline virtual vector<vector<su2double> > SetSurface_Deformation(CGeometry* geometry, CConfig* config) {
+  inline virtual vector<vector<su2double> > SetSurfaceDeformation(CGeometry* geometry, CConfig* config) {
     return vector<vector<su2double> >();
   }
 };

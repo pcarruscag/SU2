@@ -38,41 +38,41 @@ class CVanDerWaalsGas final : public CIdealGas {
  protected:
   su2double a{0.0};   /*!< \brief model parameter. */
   su2double b{0.0};   /*!< \brief model parameter. */
-  su2double Zed{0.0}; /*!< \brief compressibility factor. */
+  su2double zed{0.0}; /*!< \brief compressibility factor. */
 
  public:
   /*!
    * \brief Constructor of the class.
    */
-  CVanDerWaalsGas(su2double gamma, su2double R, su2double Pstar, su2double Tstar);
+  CVanDerWaalsGas(su2double gamma, su2double r, su2double pstar, su2double tstar);
 
   /*!
    * \brief Set the Dimensionless State using Density and Internal Energy
    * \param[in] rho - first thermodynamic variable.
    * \param[in] e - second thermodynamic variable.
    */
-  void SetTDState_rhoe(su2double rho, su2double e) override;
+  void SetTDStateRhoe(su2double rho, su2double e) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Temperature
-   * \param[in] P - first thermodynamic variable.
-   * \param[in] T - second thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
+   * \param[in] t - second thermodynamic variable.
    */
-  void SetTDState_PT(su2double P, su2double T) override;
+  void SetTDStatePT(su2double p, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetTDState_Prho(su2double P, su2double rho) override;
+  void SetTDStatePrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless Internal Energy using Pressure and Density
-   * \param[in] P - first thermodynamic variable.
+   * \param[in] p - first thermodynamic variable.
    * \param[in] rho - second thermodynamic variable.
    */
-  void SetEnergy_Prho(su2double P, su2double rho) override;
+  void SetEnergyPrho(su2double p, su2double rho) override;
 
   /*!
    * \brief Set the Dimensionless state using Enthalpy and Entropy
@@ -80,22 +80,22 @@ class CVanDerWaalsGas final : public CIdealGas {
    * \param[in] s - second thermodynamic variable (s).
    *
    */
-  void SetTDState_hs(su2double h, su2double s) override;
+  void SetTDStateHs(su2double h, su2double s) override;
 
   /*!
    * \brief Set the Dimensionless state using Density and Temperature
    * \param[in] rho - first thermodynamic variable (rho).
-   * \param[in] T - second thermodynamic variable (T).
+   * \param[in] t - second thermodynamic variable (T).
    *
    */
-  void SetTDState_rhoT(su2double rho, su2double T) override;
+  void SetTDStateRhoT(su2double rho, su2double t) override;
 
   /*!
    * \brief Set the Dimensionless State using Pressure and Entropy
-   * \param[in] P - first thermodynamic variable (P).
+   * \param[in] p - first thermodynamic variable (P).
    * \param[in] s - second thermodynamic variable (s).
    */
-  void SetTDState_Ps(su2double P, su2double s) override;
+  void SetTDStatePs(su2double p, su2double s) override;
 
   /*!
    * \brief compute some derivatives of enthalpy and entropy needed for subsonic inflow BC
@@ -104,5 +104,5 @@ class CVanDerWaalsGas final : public CIdealGas {
    * \param[in] th2 - second thermodynamic variable (v).
    *
    */
-  void ComputeDerivativeNRBC_Prho(su2double P, su2double rho) override;
+  void ComputeDerivativeNRBCPrho(su2double p, su2double rho) override;
 };

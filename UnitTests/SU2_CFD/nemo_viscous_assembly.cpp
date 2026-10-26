@@ -75,25 +75,25 @@ struct NEMOViscousAssemblyCase {
     cout.rdbuf(nullptr);
 
     stringstream ss(configOptions);
-    config = std::unique_ptr<CConfig>(new CConfig(ss, SU2_COMPONENT::SU2_CFD, false));
+    config = std::unique_ptr<CConfig>(new CConfig(ss, Su2Component::SU2_CFD, false));
 
     {
-      auto aux_geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(config.get(), 0, 1));
-      geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(aux_geometry.get(), config.get()));
+      auto auxGeometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(config.get(), 0, 1));
+      geometry = std::unique_ptr<CGeometry>(new CPhysicalGeometry(auxGeometry.get(), config.get()));
     }
     geometry->SetSendReceive(config.get());
     geometry->SetBoundaries(config.get());
-    geometry->SetPoint_Connectivity();
-    geometry->SetElement_Connectivity();
+    geometry->SetPointConnectivity();
+    geometry->SetElementConnectivity();
     geometry->SetBoundVolume();
-    geometry->Check_IntElem_Orientation(config.get());
-    geometry->Check_BoundElem_Orientation(config.get());
+    geometry->CheckIntElemOrientation(config.get());
+    geometry->CheckBoundElemOrientation(config.get());
     geometry->SetEdges();
     geometry->SetVertex(config.get());
     geometry->SetControlVolume(config.get(), ALLOCATE);
     geometry->SetBoundControlVolume(config.get(), ALLOCATE);
-    geometry->FindNormal_Neighbor(config.get());
-    geometry->SetGlobal_to_Local_Point();
+    geometry->FindNormalNeighbor(config.get());
+    geometry->SetGlobalToLocalPoint();
     geometry->PreprocessP2PComms(geometry.get(), config.get());
 
     solver = new CNEMONSSolver(geometry.get(), config.get(), MESH_0);
@@ -134,38 +134,38 @@ TEST_CASE("NEMO viscous solver assembles edge fluxes and Jacobian blocks with th
   const auto nPoint = geometry->GetnPoint();
 
   /*--- Primitive variables, transport properties and gradients. ---*/
-  CSolver* solver_container[MAX_SOLS] = {nullptr};
-  solver_container[FLOW_SOL] = solver;
+  CSolver* solverContainer[MAX_SOLS] = {nullptr};
+  solverContainer[FLOW_SOL] = solver;
   {
     auto origBuf = cout.rdbuf();
     cout.rdbuf(nullptr);
-    solver->Preprocessing(geometry, solver_container, config, MESH_0, 0, RUNTIME_FLOW_SYS, false);
+    solver->Preprocessing(geometry, solverContainer, config, MESH_0, 0, RUNTIME_FLOW_SYS, false);
     cout.rdbuf(origBuf);
   }
-  solver->LinSysRes.SetValZero();
-  solver->Jacobian.SetValZero();
+  solver->linSysRes.SetValZero();
+  solver->jacobian.SetValZero();
 
   /*--- Assemble the viscous residual and Jacobian with the solver. The
    * solver's override is private, so dispatch through the public base
    * interface, exactly as the integration classes do. ---*/
-  CAvgGradCorrected_NEMO numerics(nDim, nVar, nPrimVar, nPrimVarGrad, config);
-  CNumerics* numerics_container[MAX_TERMS] = {nullptr};
-  numerics_container[VISC_TERM] = &numerics;
+  CAvgGradCorrectedNEMO numerics(nDim, nVar, nPrimVar, nPrimVarGrad, config);
+  CNumerics* numericsContainer[MAX_TERMS] = {nullptr};
+  numericsContainer[VISC_TERM] = &numerics;
   CSolver& base = *solver;
-  base.Viscous_Residual(geometry, solver_container, numerics_container, config, MESH_0, 0);
+  base.ViscousResidual(geometry, solverContainer, numericsContainer, config, MESH_0, 0);
 
   /*--- Replay every edge with a separate instance of the same numerics.
    * This checks solver integration: each flux is subtracted at i and added
    * at j, and the supplied i/j Jacobian blocks must have matching signs and
    * positions. The reference reuses production numerics; it is not an
    * independent derivative check of the full viscous Jacobian. ---*/
-  CAvgGradCorrected_NEMO replay(nDim, nVar, nPrimVar, nPrimVarGrad, config);
+  CAvgGradCorrectedNEMO replay(nDim, nVar, nPrimVar, nPrimVarGrad, config);
   auto* nodes = dynamic_cast<CNEMONSVariable*>(solver->GetNodes());
   REQUIRE(nodes != nullptr);
 
-  std::vector<su2double> residual_ref(nPoint * nVar, 0.0);
-  std::vector<su2double> diagonal_ref(nPoint * nVar * nVar, 0.0);
-  su2double offdiag_error = 0.0, jacobian_scale = 0.0;
+  std::vector<su2double> residualRef(nPoint * nVar, 0.0);
+  std::vector<su2double> diagonalRef(nPoint * nVar * nVar, 0.0);
+  su2double offdiagError = 0.0, jacobianScale = 0.0;
 
   for (auto iEdge = 0ul; iEdge < geometry->GetnEdge(); ++iEdge) {
     const auto iPoint = geometry->edges->GetNode(iEdge, 0);
@@ -175,7 +175,7 @@ TEST_CASE("NEMO viscous solver assembles edge fluxes and Jacobian blocks with th
     replay.SetNormal(geometry->edges->GetNormal(iEdge));
     replay.SetConservative(nodes->GetSolution(iPoint), nodes->GetSolution(jPoint));
     replay.SetPrimitive(nodes->GetPrimitive(iPoint), nodes->GetPrimitive(jPoint));
-    replay.SetPrimVarGradient(nodes->GetGradient_Primitive(iPoint), nodes->GetGradient_Primitive(jPoint));
+    replay.SetPrimVarGradient(nodes->GetGradientPrimitive(iPoint), nodes->GetGradientPrimitive(jPoint));
     replay.SetdPdU(nodes->GetdPdU(iPoint), nodes->GetdPdU(jPoint));
     replay.SetdTdU(nodes->GetdTdU(iPoint), nodes->GetdTdU(jPoint));
     replay.SetdTvedU(nodes->GetdTvedU(iPoint), nodes->GetdTvedU(jPoint));
@@ -185,70 +185,68 @@ TEST_CASE("NEMO viscous solver assembles edge fluxes and Jacobian blocks with th
     replay.SetLaminarViscosity(nodes->GetLaminarViscosity(iPoint), nodes->GetLaminarViscosity(jPoint));
     replay.SetEddyViscosity(nodes->GetEddyViscosity(iPoint), nodes->GetEddyViscosity(jPoint));
     replay.SetThermalConductivity(nodes->GetThermalConductivity(iPoint), nodes->GetThermalConductivity(jPoint));
-    replay.SetThermalConductivity_ve(nodes->GetThermalConductivity_ve(iPoint),
-                                     nodes->GetThermalConductivity_ve(jPoint));
+    replay.SetThermalConductivityVe(nodes->GetThermalConductivityVe(iPoint), nodes->GetThermalConductivityVe(jPoint));
 
     const auto edge = replay.ComputeResidual(config);
 
-    const auto* block_ij = solver->Jacobian.GetBlock(iPoint, jPoint);
-    const auto* block_ji = solver->Jacobian.GetBlock(jPoint, iPoint);
-    REQUIRE(block_ij != nullptr);
-    REQUIRE(block_ji != nullptr);
+    const auto* blockIj = solver->jacobian.GetBlock(iPoint, jPoint);
+    const auto* blockJi = solver->jacobian.GetBlock(jPoint, iPoint);
+    REQUIRE(blockIj != nullptr);
+    REQUIRE(blockJi != nullptr);
 
     for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
       REQUIRE(std::isfinite(SU2_TYPE::GetValue(edge.residual[iVar])));
-      residual_ref[iPoint * nVar + iVar] -= edge.residual[iVar];
-      residual_ref[jPoint * nVar + iVar] += edge.residual[iVar];
+      residualRef[iPoint * nVar + iVar] -= edge.residual[iVar];
+      residualRef[jPoint * nVar + iVar] += edge.residual[iVar];
 
       for (unsigned short jVar = 0; jVar < nVar; ++jVar) {
-        const su2double dFdUi = edge.jacobian_i[iVar][jVar];
-        const su2double dFdUj = edge.jacobian_j[iVar][jVar];
+        const su2double dFdUi = edge.jacobianI[iVar][jVar];
+        const su2double dFdUj = edge.jacobianJ[iVar][jVar];
         REQUIRE(std::isfinite(SU2_TYPE::GetValue(dFdUi)));
         REQUIRE(std::isfinite(SU2_TYPE::GetValue(dFdUj)));
-        jacobian_scale = std::max(jacobian_scale, std::max(std::fabs(dFdUi), std::fabs(dFdUj)));
+        jacobianScale = std::max(jacobianScale, std::max(std::fabs(dFdUi), std::fabs(dFdUj)));
 
         /*--- Diagonal blocks collect every edge of a point. ---*/
-        diagonal_ref[(iPoint * nVar + iVar) * nVar + jVar] -= dFdUi;
-        diagonal_ref[(jPoint * nVar + iVar) * nVar + jVar] += dFdUj;
+        diagonalRef[(iPoint * nVar + iVar) * nVar + jVar] -= dFdUi;
+        diagonalRef[(jPoint * nVar + iVar) * nVar + jVar] += dFdUj;
 
         /*--- Off-diagonal blocks belong to this edge alone. ---*/
-        const su2double assembled_ij = block_ij[iVar * nVar + jVar];
-        const su2double assembled_ji = block_ji[iVar * nVar + jVar];
-        REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembled_ij)));
-        REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembled_ji)));
-        offdiag_error = std::max(offdiag_error, std::fabs(assembled_ij - (-dFdUj)));
-        offdiag_error = std::max(offdiag_error, std::fabs(assembled_ji - (+dFdUi)));
+        const su2double assembledIj = blockIj[iVar * nVar + jVar];
+        const su2double assembledJi = blockJi[iVar * nVar + jVar];
+        REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembledIj)));
+        REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembledJi)));
+        offdiagError = std::max(offdiagError, std::fabs(assembledIj - (-dFdUj)));
+        offdiagError = std::max(offdiagError, std::fabs(assembledJi - (+dFdUi)));
       }
     }
   }
 
-  su2double diagonal_error = 0.0, residual_error = 0.0, residual_scale = 0.0;
+  su2double diagonalError = 0.0, residualError = 0.0, residualScale = 0.0;
   for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-    const auto* block_ii = solver->Jacobian.GetBlock(iPoint, iPoint);
-    const auto* assembled_residual = solver->LinSysRes.GetBlock(iPoint);
-    REQUIRE(block_ii != nullptr);
+    const auto* blockIi = solver->jacobian.GetBlock(iPoint, iPoint);
+    const auto* assembledResidual = solver->linSysRes.GetBlock(iPoint);
+    REQUIRE(blockIi != nullptr);
     for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
-      REQUIRE(std::isfinite(SU2_TYPE::GetValue(residual_ref[iPoint * nVar + iVar])));
-      REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembled_residual[iVar])));
-      residual_scale = std::max(residual_scale, std::fabs(residual_ref[iPoint * nVar + iVar]));
-      residual_error =
-          std::max(residual_error, std::fabs(assembled_residual[iVar] - residual_ref[iPoint * nVar + iVar]));
+      REQUIRE(std::isfinite(SU2_TYPE::GetValue(residualRef[iPoint * nVar + iVar])));
+      REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembledResidual[iVar])));
+      residualScale = std::max(residualScale, std::fabs(residualRef[iPoint * nVar + iVar]));
+      residualError = std::max(residualError, std::fabs(assembledResidual[iVar] - residualRef[iPoint * nVar + iVar]));
       for (unsigned short jVar = 0; jVar < nVar; ++jVar) {
-        const su2double assembled = block_ii[iVar * nVar + jVar];
+        const su2double assembled = blockIi[iVar * nVar + jVar];
         REQUIRE(std::isfinite(SU2_TYPE::GetValue(assembled)));
-        REQUIRE(std::isfinite(SU2_TYPE::GetValue(diagonal_ref[(iPoint * nVar + iVar) * nVar + jVar])));
-        diagonal_error =
-            std::max(diagonal_error, std::fabs(assembled - diagonal_ref[(iPoint * nVar + iVar) * nVar + jVar]));
+        REQUIRE(std::isfinite(SU2_TYPE::GetValue(diagonalRef[(iPoint * nVar + iVar) * nVar + jVar])));
+        diagonalError =
+            std::max(diagonalError, std::fabs(assembled - diagonalRef[(iPoint * nVar + iVar) * nVar + jVar]));
       }
     }
   }
 
   /*--- The reference must be non-trivial, otherwise the sign is untested. ---*/
-  REQUIRE(jacobian_scale > 0.0);
-  REQUIRE(residual_scale > 0.0);
+  REQUIRE(jacobianScale > 0.0);
+  REQUIRE(residualScale > 0.0);
 
   const su2double tolerance = 1.0e-10;
-  CHECK(residual_error <= tolerance * residual_scale);
-  CHECK(offdiag_error <= tolerance * jacobian_scale);
-  CHECK(diagonal_error <= tolerance * jacobian_scale);
+  CHECK(residualError <= tolerance * residualScale);
+  CHECK(offdiagError <= tolerance * jacobianScale);
+  CHECK(diagonalError <= tolerance * jacobianScale);
 }

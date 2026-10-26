@@ -37,22 +37,22 @@ inline CTaskDefinition::CTaskDefinition(void) {
   secondPartTimeIntADER = false;
 }
 
-inline CTaskDefinition::CTaskDefinition(SOLVER_TASK    val_task,
-                                        unsigned short val_timeLevel,
-                                        int            val_ind0MustBeCompleted,
-                                        int            val_ind1MustBeCompleted,
-                                        int            val_ind2MustBeCompleted,
-                                        int            val_ind3MustBeCompleted,
-                                        int            val_ind4MustBeCompleted) {
+inline CTaskDefinition::CTaskDefinition(SolverTask    valTask,
+                                        unsigned short valTimeLevel,
+                                        int            ind0MustBeCompleted,
+                                        int            ind1MustBeCompleted,
+                                        int            ind2MustBeCompleted,
+                                        int            ind3MustBeCompleted,
+                                        int            ind4MustBeCompleted) {
 
   /* Copy the data from the arguments. */
-  task                  = val_task;
-  timeLevel             = val_timeLevel;
-  indMustBeCompleted[0] = val_ind0MustBeCompleted;
-  indMustBeCompleted[1] = val_ind1MustBeCompleted;
-  indMustBeCompleted[2] = val_ind2MustBeCompleted;
-  indMustBeCompleted[3] = val_ind3MustBeCompleted;
-  indMustBeCompleted[4] = val_ind4MustBeCompleted;
+  task                  = valTask;
+  timeLevel             = valTimeLevel;
+  indMustBeCompleted[0] = ind0MustBeCompleted;
+  indMustBeCompleted[1] = ind1MustBeCompleted;
+  indMustBeCompleted[2] = ind2MustBeCompleted;
+  indMustBeCompleted[3] = ind3MustBeCompleted;
+  indMustBeCompleted[4] = ind4MustBeCompleted;
 
   /* Make sure that the -1 values are numbered last. */
   sort(indMustBeCompleted, indMustBeCompleted+5, greater<int>());

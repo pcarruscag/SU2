@@ -96,7 +96,7 @@ struct CSysMatrixComms {
    */
   template <class T>
   static void Initiate(const CSysVector<T>& x, CGeometry* geometry, const CConfig* config,
-                       MPI_QUANTITIES commType = MPI_QUANTITIES::SOLUTION_MATRIX);
+                       MpiQuantities commType = MpiQuantities::SOLUTION_MATRIX);
 
   /*!
    * \brief Routine to complete the set of non-blocking communications launched by
@@ -108,7 +108,7 @@ struct CSysMatrixComms {
    */
   template <class T>
   static void Complete(CSysVector<T>& x, CGeometry* geometry, const CConfig* config,
-                       MPI_QUANTITIES commType = MPI_QUANTITIES::SOLUTION_MATRIX);
+                       MpiQuantities commType = MpiQuantities::SOLUTION_MATRIX);
 };
 
 /*!
@@ -150,8 +150,8 @@ SU2_CUDA_HOST_DEVICE FORCEINLINE void EncodeQuantRow(const F& f, uint8_t& qs, in
   using std::max;
   using std::min;
 #endif
-  constexpr uint32_t eps_bits = 0x34000000u;  // ~1.2e-7
-  uint32_t max_abs_bits = eps_bits;
+  constexpr uint32_t epsBits = 0x34000000u;  // ~1.2e-7
+  uint32_t maxAbsBits = epsBits;
   for (auto c = 0ul; c < nVar; ++c) {
     const auto fv = static_cast<float>(EQR_PASSIVE(r, c));
 #ifdef __CUDA_ARCH__
@@ -162,26 +162,26 @@ SU2_CUDA_HOST_DEVICE FORCEINLINE void EncodeQuantRow(const F& f, uint8_t& qs, in
 #endif
     /*--- Masking the mantissa as well as the sign leaves the exponent alone in place, which is
      * all the scale needs (the max of the exponents is the exponent of the max). ---*/
-    max_abs_bits = max(max_abs_bits, fb & 0x7F800000u);
+    maxAbsBits = max(maxAbsBits, fb & 0x7F800000u);
   }
   /*--- Add 1 (round up the exponent) and subtract 7 (to divide by 128. which is the int8 range
    * for "qv") = -6. The 127 float offset is NOT removed, so the stored value is the biased
    * exponent of the scale and DecodeQuantScale can use it as exponent bits directly. The
-   * eps_bits floor puts the result in [98, 249], so it always fits in uint8 without clamping. ---*/
-  qs = static_cast<uint8_t>((max_abs_bits >> 23) - 6);
-  /*--- 1/scale = 2^-(qs-127), whose biased exponent is 254 - qs. Because max_abs_bits holds the
+   * epsBits floor puts the result in [98, 249], so it always fits in uint8 without clamping. ---*/
+  qs = static_cast<uint8_t>((maxAbsBits >> 23) - 6);
+  /*--- 1/scale = 2^-(qs-127), whose biased exponent is 254 - qs. Because maxAbsBits holds the
    * exponent already shifted into place with a zero mantissa, that whole expression collapses to
-   * one subtraction: (254 - ((max_abs_bits >> 23) - 6)) << 23 == (260 << 23) - max_abs_bits. ---*/
-  const uint32_t inv_bits = 0x82000000u /* 260 << 23 */ - max_abs_bits;
+   * one subtraction: (254 - ((maxAbsBits >> 23) - 6)) << 23 == (260 << 23) - maxAbsBits. ---*/
+  const uint32_t invBits = 0x82000000u /* 260 << 23 */ - maxAbsBits;
 #ifdef __CUDA_ARCH__
-  const float inv_rscale = __uint_as_float(inv_bits);
+  const float invRscale = __uint_as_float(invBits);
 #else
-  float inv_rscale;
-  memcpy(&inv_rscale, &inv_bits, sizeof(inv_rscale));
+  float invRscale;
+  memcpy(&invRscale, &invBits, sizeof(invRscale));
 #endif
   for (auto c = 0ul; c < nVar; ++c) {
     /*--- Truncate and add 0.5 away from 0, equivalent to roundf, but inline. ---*/
-    const float t = max(-128.f, min(127.f, static_cast<float>(EQR_PASSIVE(r, c) * inv_rscale)));
+    const float t = max(-128.f, min(127.f, static_cast<float>(EQR_PASSIVE(r, c) * invRscale)));
     qv[c] = static_cast<int8_t>(t + copysignf(0.5f, t));
   }
 #undef EQR_PASSIVE
@@ -201,7 +201,7 @@ SU2_CUDA_HOST_DEVICE FORCEINLINE void EncodeQuantBlock(const F& f, uint8_t* __re
 /*!
  * \brief View of one matrix block, const-correct via the ScalarType template parameter.
  *        \c CBlockView<const ScalarType> is read-only; \c CBlockView<ScalarType> is mutable
- *        and exposes \c apply<Overwrite>(f) for writing with on-the-fly quantized encoding.
+ *        and exposes \c Apply<Overwrite>(f) for writing with on-the-fly quantized encoding.
  *        Evaluates to \c false if the block is absent from the sparsity pattern.
  */
 template <class ScalarType>
@@ -232,7 +232,7 @@ struct CBlockView {
    *        Only enabled for mutable (non-const ScalarType) views.
    */
   template <bool Overwrite, class F, class S = ScalarType, su2enable_if<!std::is_const_v<S>> = 0>
-  void apply(const F& f) const {
+  void Apply(const F& f) const {
     if (ptr) {
       for (auto i = 0ul; i < nVar; ++i)
         for (auto j = 0ul; j < nVar; ++j) {
@@ -270,10 +270,10 @@ class CSysMatrix {
   enum { OMP_MAX_SIZE_L = 8192 }; /*!< \brief Max. chunk size used in light parallel for loops. */
   enum { OMP_MAX_SIZE_H = 512 };  /*!< \brief Max. chunk size used in heavy parallel for loops. */
   enum { OMP_MIN_SIZE = 32 };     /*!< \brief Chunk size for finer grain operations. */
-  unsigned long omp_light_size;   /*!< \brief Actual chunk size used in light loops (e.g. over non zeros). */
-  unsigned long omp_heavy_size;   /*!< \brief Actual chunk size used in heavy loops (e.g. over rows). */
-  unsigned long omp_num_parts;    /*!< \brief Number of threads used in thread-parallel LU_SGS and ILU. */
-  unsigned long* omp_partitions;  /*!< \brief Point indexes of LU_SGS and ILU thread-parallel sub partitioning. */
+  unsigned long ompLightSize;     /*!< \brief Actual chunk size used in light loops (e.g. over non zeros). */
+  unsigned long ompHeavySize;     /*!< \brief Actual chunk size used in heavy loops (e.g. over rows). */
+  unsigned long ompNumParts;      /*!< \brief Number of threads used in thread-parallel LU_SGS and ILU. */
+  unsigned long* ompPartitions;   /*!< \brief Point indexes of LU_SGS and ILU thread-parallel sub partitioning. */
 
   unsigned long nPoint;       /*!< \brief Number of points in the grid. */
   unsigned long nPointDomain; /*!< \brief Number of points in the grid (excluding halos). */
@@ -292,22 +292,22 @@ class CSysMatrix {
    */
   template <class T>
   struct LDU {
-    T* d = nullptr;                     /*!< \brief Diagonal block values. */
-    T* l = nullptr;                     /*!< \brief Strictly-lower block values. */
-    T* u = nullptr;                     /*!< \brief Strictly-upper block values. */
-    const su2uint* row_ptr_l = nullptr; /*!< \brief Row pointers for L (geometry-owned or GPU copy). */
-    const su2uint* col_ind_l = nullptr; /*!< \brief Column indices for L. */
-    const su2uint* row_ptr_u = nullptr; /*!< \brief Row pointers for U. */
-    const su2uint* col_ind_u = nullptr; /*!< \brief Column indices for U. */
-    unsigned long nnz_l = 0;            /*!< \brief Number of L nonzeros. */
-    unsigned long nnz_u = 0;            /*!< \brief Number of U nonzeros. */
+    T* d = nullptr;                   /*!< \brief Diagonal block values. */
+    T* l = nullptr;                   /*!< \brief Strictly-lower block values. */
+    T* u = nullptr;                   /*!< \brief Strictly-upper block values. */
+    const su2uint* rowPtrL = nullptr; /*!< \brief Row pointers for L (geometry-owned or GPU copy). */
+    const su2uint* colIndL = nullptr; /*!< \brief Column indices for L. */
+    const su2uint* rowPtrU = nullptr; /*!< \brief Row pointers for U. */
+    const su2uint* colIndU = nullptr; /*!< \brief Column indices for U. */
+    unsigned long nnzL = 0;           /*!< \brief Number of L nonzeros. */
+    unsigned long nnzU = 0;           /*!< \brief Number of U nonzeros. */
   };
 
-  LDU<ScalarType> mat;          /*!< \brief Host matrix (values owned via aligned_alloc; pattern from geometry). */
-  LDU<ScalarType> gpu;          /*!< \brief Device matrix (all pointers to GPU memory). */
-  LDU<ScalarType> ilu;          /*!< \brief ILU factorization, host (values owned; pattern from geometry). */
-  LDU<ScalarType> gpu_ilu;      /*!< \brief ILU factorization, device (values and pattern in GPU memory). */
-  ScalarType* d_invM = nullptr; /*!< \brief Device inverse diagonal blocks for the Jacobi or LU-SGS preconditioner. */
+  LDU<ScalarType> mat;         /*!< \brief Host matrix (values owned via aligned_alloc; pattern from geometry). */
+  LDU<ScalarType> gpu;         /*!< \brief Device matrix (all pointers to GPU memory). */
+  LDU<ScalarType> ilu;         /*!< \brief ILU factorization, host (values owned; pattern from geometry). */
+  LDU<ScalarType> gpuIlu;      /*!< \brief ILU factorization, device (values and pattern in GPU memory). */
+  ScalarType* dInvM = nullptr; /*!< \brief Device inverse diagonal blocks for the Jacobi or LU-SGS preconditioner. */
 
   /*--- Quantized off-diagonal storage (used when quantized_mode == true). ---*/
   using QuantType = int8_t;
@@ -335,56 +335,56 @@ class CSysMatrix {
   LDU<QuantType> q_blocks;
 
   /*!< \brief Device mirrors of the quantized storage, only allocated when quantized_mode. */
-  LDU<QuantScaleType> d_q_scale;
-  LDU<QuantType> d_q_blocks;
+  LDU<QuantScaleType> dQScale;
+  LDU<QuantType> dQBlocks;
 
   bool useCuda = false; /*!< \brief Whether CUDA is enabled. */
 
   /*!< \brief Whether the inverse diagonal blocks are only needed on the device. False for the
    * Linelet preconditioner, which builds the Jacobi one but reads invM on the host. */
-  bool jacobi_on_device = false;
+  bool jacobiOnDevice = false;
 
-  const su2uint* l_to_u_transp; /*!< \brief L-entry index -> U-entry index of its transpose. */
-  const su2uint* u_to_l_transp; /*!< \brief U-entry index -> L-entry index of its transpose. */
+  const su2uint* lToUTransp; /*!< \brief L-entry index -> U-entry index of its transpose. */
+  const su2uint* uToLTransp; /*!< \brief U-entry index -> L-entry index of its transpose. */
 
   /*!
    * \brief Lookup table from edges to the L-index in the LDU split.
    * U-index == edge index by construction (edges are ordered 1:1 with the U pattern).
    * Therefore, edge_ptr_l == u_to_l_transp, but we keep a separate member for clarity.
    */
-  const su2uint* edge_ptr_l;
+  const su2uint* edgePtrL;
 
-  unsigned short ilu_fill_in; /*!< \brief Fill level for the ILU preconditioner. */
+  unsigned short iluFillIn; /*!< \brief Fill level for the ILU preconditioner. */
 
   /*!< \brief Level structure of the ILU dependency graph: rows within a level are independent,
    * rows in level k only depend on rows in levels < k. The same table drives the forward
    * (increasing level) and backward (decreasing level) substitution, because the U pattern is
    * the transpose of the L pattern. Used directly by the host/OMP substitution, and flattened
    * into ilu_level_ptr / d_precond_level_idx below for the GPU triangular solves. */
-  CCompressedSparsePatternUL levels_ilu;
+  CCompressedSparsePatternUL levelsIlu;
 
   /*!< \brief Coloring of the (domain-only) ILU dependency graph, used only by the GPU iterative
    * factorization (see IluFactorColorKernel and ilu_color_ptr / d_ilu_color_idx below). The
    * host/OMP path and the GPU triangular solves use levels_ilu instead. */
-  CCompressedSparsePatternUL color_ilu;
+  CCompressedSparsePatternUL colorIlu;
 
   /*!< \brief Number of colored Gauss-Seidel sweeps used to build the ILU factorization on the
    * device, see IluFactorColorKernel. Fixed (not adaptive) so the result is reproducible; set
    * from config in Initialize(). The triangular solves have no equivalent sweep count: they are
    * exact, one pass per level (see IluForwardKernel / IluBackwardKernel). */
-  unsigned short ilu_gpu_sweeps = 1;
+  unsigned short iluGpuSweeps = 1;
 
-  vector<su2uint> ilu_color_ptr;      /*!< \brief Start of each color in d_ilu_color_idx, size nColors+1. */
-  su2uint* d_ilu_color_idx = nullptr; /*!< \brief Row indices, grouped by color. */
+  vector<su2uint> iluColorPtr;     /*!< \brief Start of each color in d_ilu_color_idx, size nColors+1. */
+  su2uint* dIluColorIdx = nullptr; /*!< \brief Row indices, grouped by color. */
 
-  vector<su2uint> precond_level_ptr;      /*!< \brief Start of each level in d_precond_level_idx, size nLevels+1. */
-  su2uint* d_precond_level_idx = nullptr; /*!< \brief Row indices, grouped by level. */
+  vector<su2uint> precondLevelPtr;     /*!< \brief Start of each level in d_precond_level_idx, size nLevels+1. */
+  su2uint* dPrecondLevelIdx = nullptr; /*!< \brief Row indices, grouped by level. */
 
   /*--- The per-color (factorization) and per-level (triangular solves) kernel launch sequences
    * are identical on every call: same grid/block sizes, same device pointers (all fixed members,
    * allocated once). Each is captured once into a CUDA graph and replayed to remove
    * host-side launch overhead without changing the parallelization. ---*/
-  mutable struct CUgraphExec_st* ilu_build_graph_exec = nullptr;
+  mutable struct CUgraphExec_st* iluBuildGraphExec = nullptr;
 
   /*!< \brief Whether a build may refine the factors already on the device instead of computing
    * them exactly. TransposeInPlace() clears it for good: from then on this matrix is used in
@@ -393,17 +393,17 @@ class CSysMatrix {
    * the orientation flips again on the next one (and the solver refills the matrix in between
    * without going through TransposeInPlace). Only the discrete adjoint transposes, so the primal
    * keeps refining as before. */
-  mutable bool ilu_can_refine = true;
-  mutable struct CUgraphExec_st* precond_fwd_graph_exec = nullptr;  // ILU or LU-SGS forward only
-  mutable struct CUgraphExec_st* precond_bwd_graph_exec = nullptr;  // LU-SGS backward only
-  mutable const ScalarType* precond_fwd_graph_vec = nullptr;        /*!< \brief Pointers the apply graph
-                                                                     * was captured with, to detect when
-                                                                     * it must be recaptured (the
-                                                                     * executable graph itself is then
-                                                                     * updated in place, not rebuilt,
-                                                                     * see InstantiateOrUpdateGraph). */
-  mutable ScalarType* precond_fwd_graph_prod = nullptr;
-  mutable ScalarType* precond_bwd_graph_prod = nullptr;
+  mutable bool iluCanRefine = true;
+  mutable struct CUgraphExec_st* precondFwdGraphExec = nullptr;  // ILU or LU-SGS forward only
+  mutable struct CUgraphExec_st* precondBwdGraphExec = nullptr;  // LU-SGS backward only
+  mutable const ScalarType* precondFwdGraphVec = nullptr;        /*!< \brief Pointers the apply graph
+                                                                  * was captured with, to detect when
+                                                                  * it must be recaptured (the
+                                                                  * executable graph itself is then
+                                                                  * updated in place, not rebuilt,
+                                                                  * see InstantiateOrUpdateGraph). */
+  mutable ScalarType* precondFwdGraphProd = nullptr;
+  mutable ScalarType* precondBwdGraphProd = nullptr;
 
   /*--- Non-default stream, needed for two uses: (1) the preconditioner build/apply CUDA graphs
    * below, since the legacy default stream cannot be captured into a graph; (2) HtDTransfer's
@@ -416,18 +416,18 @@ class CSysMatrix {
    * kernels read. htd_event marks the end of the H2D transfer specifically, so a *default*-stream
    * kernel that reads the result (the quantized SpMV) can wait on it without a host-side
    * block. ---*/
-  mutable struct CUstream_st* aux_stream = nullptr;
-  mutable struct CUevent_st* htd_event = nullptr;
+  mutable struct CUstream_st* auxStream = nullptr;
+  mutable struct CUevent_st* htdEvent = nullptr;
 
   ScalarType* invM; /*!< \brief Inverse of (Jacobi) preconditioner. */
 
   /*--- Temporary (hence mutable) working memory used in the Linelet preconditioner, outer vector is for threads ---*/
   mutable vector<vector<const ScalarType*>>
-      LineletUpper; /*!< \brief Pointers to the upper blocks of the tri-diag system (working memory). */
+      lineletUpper; /*!< \brief Pointers to the upper blocks of the tri-diag system (working memory). */
   mutable vector<vector<ScalarType>>
-      LineletInvDiag; /*!< \brief Inverse of the diagonal blocks of the tri-diag system (working memory). */
+      lineletInvDiag; /*!< \brief Inverse of the diagonal blocks of the tri-diag system (working memory). */
   mutable vector<vector<ScalarType>>
-      LineletVector; /*!< \brief Solution and RHS of the tri-diag system (working memory). */
+      lineletVector; /*!< \brief Solution and RHS of the tri-diag system (working memory). */
 
 #ifdef USE_MKL
   using gemm_t = typename mkl_jit_wrapper<ScalarType>::gemm_t;
@@ -495,7 +495,7 @@ class CSysMatrix {
   /*!
    * \brief Calculates the matrix-matrix product
    */
-  void MatrixMatrixProduct(const ScalarType* matrix_a, const ScalarType* matrix_b, ScalarType* product) const;
+  void MatrixMatrixProduct(const ScalarType* matrixA, const ScalarType* matrixB, ScalarType* product) const;
 
   /*!
    * \brief Subtract b from a and store the result in c.
@@ -544,67 +544,67 @@ class CSysMatrix {
 
   /*!
    * \brief Performs the Gauss Elimination algorithm to solve the linear subsystem of the (i,i) subblock and rhs.
-   * \param[in] block_i - Index of the (i,i) diagonal block.
+   * \param[in] blockI - Index of the (i,i) diagonal block.
    * \param[in] rhs - Right-hand-side of the linear system.
    * \return Solution of the linear system (overwritten on rhs).
    */
-  inline void GaussElimination(unsigned long block_i, ScalarType* rhs) const;
+  inline void GaussElimination(unsigned long blockI, ScalarType* rhs) const;
 
   /*!
    * \brief Inverse diagonal block.
-   * \param[in] block_i - Indexes of the block in the matrix-by-blocks structure.
+   * \param[in] blockI - Indexes of the block in the matrix-by-blocks structure.
    * \param[out] invBlock - Inverse block.
    */
-  inline void InverseDiagonalBlock(unsigned long block_i, ScalarType* invBlock) const;
+  inline void InverseDiagonalBlock(unsigned long blockI, ScalarType* invBlock) const;
 
   /*!
    * \brief Invert diagonal block (Uii) of the ILU matrix in place.
-   * \param[in] block_i - Index of the block to invert.
+   * \param[in] blockI - Index of the block to invert.
    * \return Inverted block.
    */
-  inline const ScalarType* InvertDiagonalBlockILUMatrix(unsigned long block_i);
+  inline const ScalarType* InvertDiagonalBlockILUMatrix(unsigned long blockI);
 
   /*!
    * \brief Returns the start of the ILU block or nullptr if (i,j) is not a nonzero.
-   * \param[in] block_i/j - Indexes of the block in the matrix-by-blocks structure.
+   * \param[in] blockI/j - Indexes of the block in the matrix-by-blocks structure.
    */
-  inline ScalarType* GetBlock_ILUMatrix(unsigned long block_i, unsigned long block_j);
+  inline ScalarType* GetBlockILUMatrix(unsigned long blockI, unsigned long blockJ);
 
   /*!
    * \brief Performs the product of i-th row of the upper part of a sparse matrix by a vector.
    * \param[in] vec - Vector to be multiplied by the upper part of the sparse matrix A.
-   * \param[in] row_i - Row of the matrix to be multiplied by vector vec.
-   * \param[in] col_ub - Exclusive upper bound for column indices considered in multiplication.
+   * \param[in] rowI - Row of the matrix to be multiplied by vector vec.
+   * \param[in] colUb - Exclusive upper bound for column indices considered in multiplication.
    * \param[out] prod - Result of the product U(A)*vec.
    */
-  inline void UpperProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, unsigned long col_ub,
+  inline void UpperProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, unsigned long colUb,
                            ScalarType* prod) const;
 
   /*!
    * \brief Performs the product of i-th row of the lower part of a sparse matrix by a vector.
    * \param[in] vec - Vector to be multiplied by the lower part of the sparse matrix A.
-   * \param[in] row_i - Row of the matrix to be multiplied by vector vec.
-   * \param[in] col_lb - Inclusive lower bound for column indices considered in multiplication.
+   * \param[in] rowI - Row of the matrix to be multiplied by vector vec.
+   * \param[in] colLb - Inclusive lower bound for column indices considered in multiplication.
    * \param[out] prod - Result of the product L(A)*vec.
    */
-  inline void LowerProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, unsigned long col_lb,
+  inline void LowerProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, unsigned long colLb,
                            ScalarType* prod) const;
 
   /*!
    * \brief Performs the product of i-th row of the diagonal part of a sparse matrix by a vector.
    * \param[in] vec - Vector to be multiplied by the diagonal part of the sparse matrix A.
-   * \param[in] row_i - Row of the matrix to be multiplied by vector vec.
+   * \param[in] rowI - Row of the matrix to be multiplied by vector vec.
    * \return prod Result of the product D(A)*vec (stored at *prod_row_vector).
    */
-  inline void DiagonalProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, ScalarType* prod) const;
+  inline void DiagonalProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, ScalarType* prod) const;
 
   /*!
    * \brief Performs the product of i-th row of a sparse matrix by a vector.
    * \param[in] vec - Vector to be multiplied by the row of the sparse matrix A.
-   * \param[in] row_i - Row of the matrix to be multiplied by vector vec.
+   * \param[in] rowI - Row of the matrix to be multiplied by vector vec.
    * \return Result of the product (stored at *prod_row_vector).
    */
-  void RowProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, ScalarType* prod) const;
+  void RowProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, ScalarType* prod) const;
 
   /*!
    * \brief Computes product += A_k * vec using the quantized representation of block k.
@@ -623,22 +623,22 @@ class CSysMatrix {
   }
 
   /*! \brief Full-row product using quantized L/D/U (Q_LU_SGS SpMV path). */
-  inline void QuantizedRowProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, ScalarType* prod) const;
+  inline void QuantizedRowProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, ScalarType* prod) const;
 
   /*! \brief Upper-triangle product using quantized U (Q_LU_SGS backward sweep). */
-  inline void QuantizedUpperProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, unsigned long col_ub,
+  inline void QuantizedUpperProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, unsigned long colUb,
                                     ScalarType* prod) const;
 
   /*! \brief Lower-triangle product using quantized L (Q_LU_SGS forward sweep). */
-  inline void QuantizedLowerProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, unsigned long col_lb,
+  inline void QuantizedLowerProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, unsigned long colLb,
                                     ScalarType* prod) const;
 
   /*! \brief Diagonal product using quantized D (Q_LU_SGS backward sweep). */
-  inline void QuantizedDiagonalProduct(const CSysVector<ScalarType>& vec, unsigned long row_i, ScalarType* prod) const;
+  inline void QuantizedDiagonalProduct(const CSysVector<ScalarType>& vec, unsigned long rowI, ScalarType* prod) const;
 
   /*! \brief Gauss elimination on the quantized diagonal block: decodes q_blocks.d into a local
    *         ScalarType buffer and delegates to the scalar GaussElimination overload. */
-  inline void QuantizedGaussElimination(unsigned long block_i, ScalarType* rhs) const;
+  inline void QuantizedGaussElimination(unsigned long blockI, ScalarType* rhs) const;
 
   /*--- Hooks for GPU versions (implemented is in CSysMatrixGPU.cu). ---*/
 
@@ -680,27 +680,27 @@ class CSysMatrix {
   /*!
    * \brief Build the LU-SGS preconditioner on the device
    */
-  void BuildLU_SGSPreconditionerGPU();
+  void BuildLUSGSPreconditionerGPU();
 
   /*!
    * \brief Apply the LU-SGS preconditioner forward pass on the device
    */
-  void ComputeLU_SGSForwardGPU(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod) const;
+  void ComputeLUSGSForwardGPU(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod) const;
 
   /*!
    * \brief Apply the LU-SGS preconditioner backward pass on the device
    */
-  void ComputeLU_SGSBackwardGPU(CSysVector<ScalarType>& prod) const;
+  void ComputeLUSGSBackwardGPU(CSysVector<ScalarType>& prod) const;
 
   /*!
    * \brief Apply the forward pass of the LU-SGS preconditioner
    */
-  void ComputeLU_SGSPreconditionerForward(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod) const;
+  void ComputeLUSGSPreconditionerForward(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod) const;
 
   /*!
    * \brief Apply the backward pass of the LU-SGS preconditioner
    */
-  void ComputeLU_SGSPreconditionerBackward(CSysVector<ScalarType>& prod) const;
+  void ComputeLUSGSPreconditionerBackward(CSysVector<ScalarType>& prod) const;
 
  public:
   /*!
@@ -723,15 +723,15 @@ class CSysMatrix {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
    * \param[in] needTranspPtr - If the L/U transpose maps should be built, used for "SetDiagonalAsColumnSum".
-   * \param[in] allow_quant - Quantization is only possible with solvers that "set and forget" the off-diagonal
+   * \param[in] allowQuant - Quantization is only possible with solvers that "set and forget" the off-diagonal
    *            blocks of the matrix. Solvers that perform multiple updates would lose too much information, so
    *            that pattern is not supported with quantization (the code will hit null pointers). It is up to
    *            the solver to declare whether it will "set and forget".
-   * \param[in] override_prec - Decide if, and with what argument to override the preconditioner.
+   * \param[in] overridePrec - Decide if, and with what argument to override the preconditioner.
    */
   void Initialize(unsigned long npoint, unsigned long npointdomain, unsigned short nvar, unsigned short neqn,
-                  bool EdgeConnect, CGeometry* geometry, const CConfig* config, bool needTranspPtr = false,
-                  bool allow_quant = false, std::optional<unsigned short> override_prec = std::nullopt);
+                  bool edgeConnect, CGeometry* geometry, const CConfig* config, bool needTranspPtr = false,
+                  bool allowQuant = false, std::optional<unsigned short> overridePrec = std::nullopt);
 
   /*!
    * \brief Compresses off-diagonal blocks into quantized form for use with USE_QUANTIZATION.
@@ -756,28 +756,28 @@ class CSysMatrix {
 
   /*!
    * \brief Get a pointer to the start of block "ij"
-   * \param[in] block_i - Row index.
-   * \param[in] block_j - Column index.
+   * \param[in] blockI - Row index.
+   * \param[in] blockJ - Column index.
    * \return Pointer to location in memory where the block starts.
    */
-  FORCEINLINE const ScalarType* GetBlock(unsigned long block_i, unsigned long block_j) const {
-    if (block_i == block_j) return &mat.d[block_i * nVar * nEqn];
-    if (block_j < block_i) {
-      for (auto index = mat.row_ptr_l[block_i]; index < mat.row_ptr_l[block_i + 1]; ++index)
-        if (mat.col_ind_l[index] == block_j) return &mat.l[index * nVar * nEqn];
+  FORCEINLINE const ScalarType* GetBlock(unsigned long blockI, unsigned long blockJ) const {
+    if (blockI == blockJ) return &mat.d[blockI * nVar * nEqn];
+    if (blockJ < blockI) {
+      for (auto index = mat.rowPtrL[blockI]; index < mat.rowPtrL[blockI + 1]; ++index)
+        if (mat.colIndL[index] == blockJ) return &mat.l[index * nVar * nEqn];
       return nullptr;
     }
-    for (auto index = mat.row_ptr_u[block_i]; index < mat.row_ptr_u[block_i + 1]; ++index)
-      if (mat.col_ind_u[index] == block_j) return &mat.u[index * nVar * nEqn];
+    for (auto index = mat.rowPtrU[blockI]; index < mat.rowPtrU[blockI + 1]; ++index)
+      if (mat.colIndU[index] == blockJ) return &mat.u[index * nVar * nEqn];
     return nullptr;
   }
 
   /*!
    * \brief Get a pointer to the start of block "ij", non-const version.
    */
-  FORCEINLINE ScalarType* GetBlock(unsigned long block_i, unsigned long block_j) {
-    const CSysMatrix& const_this = *this;
-    return const_cast<ScalarType*>(const_this.GetBlock(block_i, block_j));
+  FORCEINLINE ScalarType* GetBlock(unsigned long blockI, unsigned long blockJ) {
+    const CSysMatrix& constThis = *this;
+    return const_cast<ScalarType*>(constThis.GetBlock(blockI, blockJ));
   }
 
   /*!
@@ -786,17 +786,17 @@ class CSysMatrix {
    * \return A CBlockView<const ScalarType> that evaluates to false if the block is absent.
    */
   FORCEINLINE CBlockView<const ScalarType> GetBlockView(unsigned long block_i, unsigned long block_j) const {
-#define GET_BLOCK_VIEW_IMPL                                                                                        \
-  if (!quantized_mode || block_i == block_j) {                                                                     \
-    return {GetBlock(block_i, block_j), nullptr, nullptr, nVar};                                                   \
-  }                                                                                                                \
-  if (block_j < block_i) {                                                                                         \
-    for (auto k = mat.row_ptr_l[block_i]; k < mat.row_ptr_l[block_i + 1]; ++k)                                     \
-      if (mat.col_ind_l[k] == block_j) return {nullptr, &q_scale.l[k * nVar], &q_blocks.l[k * nVar * nVar], nVar}; \
-  } else {                                                                                                         \
-    for (auto k = mat.row_ptr_u[block_i]; k < mat.row_ptr_u[block_i + 1]; ++k)                                     \
-      if (mat.col_ind_u[k] == block_j) return {nullptr, &q_scale.u[k * nVar], &q_blocks.u[k * nVar * nVar], nVar}; \
-  }                                                                                                                \
+#define GET_BLOCK_VIEW_IMPL                                                                                      \
+  if (!quantized_mode || block_i == block_j) {                                                                   \
+    return {GetBlock(block_i, block_j), nullptr, nullptr, nVar};                                                 \
+  }                                                                                                              \
+  if (block_j < block_i) {                                                                                       \
+    for (auto k = mat.rowPtrL[block_i]; k < mat.rowPtrL[block_i + 1]; ++k)                                       \
+      if (mat.colIndL[k] == block_j) return {nullptr, &q_scale.l[k * nVar], &q_blocks.l[k * nVar * nVar], nVar}; \
+  } else {                                                                                                       \
+    for (auto k = mat.rowPtrU[block_i]; k < mat.rowPtrU[block_i + 1]; ++k)                                       \
+      if (mat.colIndU[k] == block_j) return {nullptr, &q_scale.u[k * nVar], &q_blocks.u[k * nVar * nVar], nVar}; \
+  }                                                                                                              \
   return {}
     GET_BLOCK_VIEW_IMPL;
   }
@@ -814,65 +814,65 @@ class CSysMatrix {
    * \note This is an templated overload for C2Dcontainer specialization su2matrix.
    *       It assumes that MatrixType supports a member type Scalar and access operator(i, j).
    *       If the template param Overwrite is false we add to the block (bij += alpha*b).
-   * \param[in] block_i - Row index.
-   * \param[in] block_j - Column index.
-   * \param[in] val_block - Block to set to A(i, j).
+   * \param[in] blockI - Row index.
+   * \param[in] blockJ - Column index.
+   * \param[in] block - Block to set to A(i, j).
    * \param[in] alpha - Scale factor.
    */
   template <bool Overwrite = true, class MatrixType>
-  inline void SetBlock(unsigned long block_i, unsigned long block_j, MatrixType& val_block,
+  inline void SetBlock(unsigned long blockI, unsigned long blockJ, MatrixType& block,
                        std::decay_t<typename MatrixType::Scalar> alpha = 1.0) {
-    auto view = GetBlockView(block_i, block_j);
+    auto view = GetBlockView(blockI, blockJ);
     if (!view) return;
-    view.template apply<Overwrite>(
-        [&](unsigned long i, unsigned long j) { return PassiveAssign(alpha * val_block(i, j)); });
+    view.template Apply<Overwrite>(
+        [&](unsigned long i, unsigned long j) { return PassiveAssign(alpha * block(i, j)); });
   }
 
   /*!
    * \overload val_block is a pointer instead of a matrix type.
    */
   template <bool Overwrite = true, class OtherType, su2enable_if<!is_pointer<OtherType>::value> = 0>
-  inline void SetBlock(unsigned long block_i, unsigned long block_j, const OtherType* val_block,
+  inline void SetBlock(unsigned long blockI, unsigned long blockJ, const OtherType* block,
                        std::decay_t<OtherType> alpha = 1.0) {
-    auto view = GetBlockView(block_i, block_j);
+    auto view = GetBlockView(blockI, blockJ);
     if (!view) return;
-    view.template apply<Overwrite>(
-        [&](unsigned long i, unsigned long j) { return PassiveAssign(alpha * val_block[i * nEqn + j]); });
+    view.template Apply<Overwrite>(
+        [&](unsigned long i, unsigned long j) { return PassiveAssign(alpha * block[i * nEqn + j]); });
   }
 
   /*!
    * \overload val_block is a double pointer instead of matrix type.
    */
   template <bool Overwrite = true, class OtherType>
-  inline void SetBlock(unsigned long block_i, unsigned long block_j, const OtherType* const* val_block,
+  inline void SetBlock(unsigned long blockI, unsigned long blockJ, const OtherType* const* block,
                        std::decay_t<OtherType> alpha = 1.0) {
-    auto view = GetBlockView(block_i, block_j);
+    auto view = GetBlockView(blockI, blockJ);
     if (!view) return;
-    view.template apply<Overwrite>(
-        [&](unsigned long i, unsigned long j) { return PassiveAssign(alpha * val_block[i][j]); });
+    view.template Apply<Overwrite>(
+        [&](unsigned long i, unsigned long j) { return PassiveAssign(alpha * block[i][j]); });
   }
 
   /*!
    * \brief Add a scaled block (in flat format) to the sparse matrix (see SetBlock).
-   * \param[in] block_i - Row index.
-   * \param[in] block_j - Column index.
-   * \param[in] val_block - Block to set to A(i, j).
+   * \param[in] blockI - Row index.
+   * \param[in] blockJ - Column index.
+   * \param[in] block - Block to set to A(i, j).
    * \param[in] alpha - Scale factor.
    */
   template <class T, class OtherType = ScalarType>
-  inline void AddBlock(unsigned long block_i, unsigned long block_j, const T& val_block, OtherType alpha = 1.0) {
-    SetBlock<false>(block_i, block_j, val_block, alpha);
+  inline void AddBlock(unsigned long blockI, unsigned long blockJ, const T& block, OtherType alpha = 1.0) {
+    SetBlock<false>(blockI, blockJ, block, alpha);
   }
 
   /*!
    * \brief Subtracts the specified block to the sparse matrix (see AddBlock).
-   * \param[in] block_i - Row index.
-   * \param[in] block_j - Column index.
-   * \param[in] val_block - Block to subtract to A(i, j).
+   * \param[in] blockI - Row index.
+   * \param[in] blockJ - Column index.
+   * \param[in] block - Block to subtract to A(i, j).
    */
   template <class T>
-  inline void SubtractBlock(unsigned long block_i, unsigned long block_j, const T& val_block) {
-    AddBlock(block_i, block_j, val_block, -1);
+  inline void SubtractBlock(unsigned long blockI, unsigned long blockJ, const T& block) {
+    AddBlock(blockI, blockJ, block, -1);
   }
 
   /*!
@@ -889,7 +889,7 @@ class CSysMatrix {
     bii = &mat.d[iPoint * blkSz];
     bjj = &mat.d[jPoint * blkSz];
     bij = &mat.u[iEdge * blkSz];
-    bji = &mat.l[edge_ptr_l[iEdge] * blkSz];
+    bji = &mat.l[edgePtrL[iEdge] * blkSz];
   }
 
   /*!
@@ -898,13 +898,13 @@ class CSysMatrix {
    * \param[in] edge - Index of edge that connects iPoint and jPoint.
    * \param[in] iPoint - Row to which we add the blocks.
    * \param[in] jPoint - Row from which we subtract the blocks.
-   * \param[in] block_i - Adds to ii, subs from ji.
-   * \param[in] block_j - Adds to ij, subs from jj.
+   * \param[in] blockI - Adds to ii, subs from ji.
+   * \param[in] blockJ - Adds to ij, subs from jj.
    * \param[in] scale - Scale blocks during update (axpy type op).
    */
   template <bool OverwriteOffDiag = false, class MatrixType, class OtherType = ScalarType>
-  inline void UpdateBlocks(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint, const MatrixType& block_i,
-                           const MatrixType& block_j, OtherType scale = 1) {
+  inline void UpdateBlocks(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint, const MatrixType& blockI,
+                           const MatrixType& blockJ, OtherType scale = 1) {
     const auto blkSz = nVar * nEqn;
     auto* bii = &mat.d[iPoint * blkSz];
     auto* bjj = &mat.d[jPoint * blkSz];
@@ -914,32 +914,32 @@ class CSysMatrix {
     if (quantized_mode) {
       assert(OverwriteOffDiag);
       /*--- Diagonal: full-precision accumulation. Off-diagonal: quantize on the fly. ---*/
-      ScalarType bij_buf[MAXNVAR * MAXNVAR], bji_buf[MAXNVAR * MAXNVAR];
+      ScalarType bijBuf[MAXNVAR * MAXNVAR], bjiBuf[MAXNVAR * MAXNVAR];
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nEqn; jVar++, ++offset) {
-          bii[offset] += PassiveAssign(block_i[iVar][jVar] * scale);
-          bjj[offset] -= PassiveAssign(block_j[iVar][jVar] * scale);
-          bij_buf[offset] = PassiveAssign(block_j[iVar][jVar] * scale);
-          bji_buf[offset] = -PassiveAssign(block_i[iVar][jVar] * scale);
+          bii[offset] += PassiveAssign(blockI[iVar][jVar] * scale);
+          bjj[offset] -= PassiveAssign(blockJ[iVar][jVar] * scale);
+          bijBuf[offset] = PassiveAssign(blockJ[iVar][jVar] * scale);
+          bjiBuf[offset] = -PassiveAssign(blockI[iVar][jVar] * scale);
         }
-      QuantizeBlock(bij_buf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
-      const auto k_l = edge_ptr_l[iEdge];
-      QuantizeBlock(bji_buf, &q_scale.l[k_l * nVar], &q_blocks.l[k_l * blkSz]);
+      QuantizeBlock(bijBuf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
+      const auto kL = edgePtrL[iEdge];
+      QuantizeBlock(bjiBuf, &q_scale.l[kL * nVar], &q_blocks.l[kL * blkSz]);
       return;
     }
 
     auto* bij = &mat.u[iEdge * blkSz];
-    auto* bji = &mat.l[edge_ptr_l[iEdge] * blkSz];
+    auto* bji = &mat.l[edgePtrL[iEdge] * blkSz];
     for (iVar = 0; iVar < nVar; iVar++) {
       for (jVar = 0; jVar < nEqn; jVar++) {
-        bii[offset] += PassiveAssign(block_i[iVar][jVar] * scale);
-        bjj[offset] -= PassiveAssign(block_j[iVar][jVar] * scale);
+        bii[offset] += PassiveAssign(blockI[iVar][jVar] * scale);
+        bjj[offset] -= PassiveAssign(blockJ[iVar][jVar] * scale);
         if constexpr (OverwriteOffDiag) {
-          bij[offset] = PassiveAssign(block_j[iVar][jVar] * scale);
-          bji[offset] = -PassiveAssign(block_i[iVar][jVar] * scale);
+          bij[offset] = PassiveAssign(blockJ[iVar][jVar] * scale);
+          bji[offset] = -PassiveAssign(blockI[iVar][jVar] * scale);
         } else {
-          bij[offset] += PassiveAssign(block_j[iVar][jVar] * scale);
-          bji[offset] -= PassiveAssign(block_i[iVar][jVar] * scale);
+          bij[offset] += PassiveAssign(blockJ[iVar][jVar] * scale);
+          bji[offset] -= PassiveAssign(blockI[iVar][jVar] * scale);
         }
         ++offset;
       }
@@ -950,9 +950,9 @@ class CSysMatrix {
    * \brief Short-hand for the "subtractive" version (sub from i* add to j*) of UpdateBlocks.
    */
   template <class MatrixType>
-  inline void UpdateBlocksSub(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint,
-                              const MatrixType& block_i, const MatrixType& block_j) {
-    UpdateBlocks<false, MatrixType, ScalarType>(iEdge, iPoint, jPoint, block_i, block_j, -1);
+  inline void UpdateBlocksSub(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint, const MatrixType& blockI,
+                              const MatrixType& blockJ) {
+    UpdateBlocks<false, MatrixType, ScalarType>(iEdge, iPoint, jPoint, blockI, blockJ, -1);
   }
 
   /*!
@@ -961,22 +961,22 @@ class CSysMatrix {
    */
   template <class MatTypeSIMD, size_t N, class I, class F = ScalarType>
   FORCEINLINE void SetBlocks(simd::Array<I, N> iEdge, simd::Array<I, N> iPoint, simd::Array<I, N> jPoint,
-                             const MatTypeSIMD& block_i, const MatTypeSIMD& block_j, simd::Array<F, N> mask = 1) {
-    static_assert(MatTypeSIMD::StaticSize, "This method requires static size blocks.");
-    static_assert(MatTypeSIMD::IsRowMajor, "Block storage is not compatible with matrix.");
-    constexpr size_t blkSz = MatTypeSIMD::StaticSize;
+                             const MatTypeSIMD& blockI, const MatTypeSIMD& blockJ, simd::Array<F, N> mask = 1) {
+    static_assert(MatTypeSIMD::STATIC_SIZE, "This method requires static size blocks.");
+    static_assert(MatTypeSIMD::IS_ROW_MAJOR, "Block storage is not compatible with matrix.");
+    constexpr size_t blkSz = MatTypeSIMD::STATIC_SIZE;
     assert(blkSz == nVar * nEqn);
-    constexpr size_t nVar = MatTypeSIMD::StaticNRows;
+    constexpr size_t nVar = MatTypeSIMD::STATIC_N_ROWS;
 
     /*--- "Transpose" the blocks, scale, and possibly convert types,
      * giving the compiler the chance to vectorize all of these. ---*/
-    ScalarType blk_i[N][blkSz], blk_j[N][blkSz];
+    ScalarType blkI[N][blkSz], blkJ[N][blkSz];
 
     for (size_t i = 0; i < blkSz; ++i) {
       SU2_OMP_SIMD_IF_NOT_AD
       for (size_t k = 0; k < N; ++k) {
-        blk_i[k][i] = PassiveAssign(-mask[k] * block_i.data()[i][k]);
-        blk_j[k][i] = PassiveAssign(mask[k] * block_j.data()[i][k]);
+        blkI[k][i] = PassiveAssign(-mask[k] * blockI.data()[i][k]);
+        blkJ[k][i] = PassiveAssign(mask[k] * blockJ.data()[i][k]);
       }
     }
 
@@ -990,25 +990,25 @@ class CSysMatrix {
       if (quantized_mode) {
         SU2_OMP_SIMD
         for (size_t i = 0; i < blkSz; ++i) {
-          bii[i] -= blk_i[k][i];
-          bjj[i] -= blk_j[k][i];
+          bii[i] -= blkI[k][i];
+          bjj[i] -= blkJ[k][i];
         }
-        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blk_j[k][r * nVar + c]; },
+        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blkJ[k][r * nVar + c]; },
                          &q_scale.u[iEdge[k] * nVar], &q_blocks.u[iEdge[k] * blkSz], nVar);
-        const auto k_l = edge_ptr_l[iEdge[k]];
-        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blk_i[k][r * nVar + c]; },
-                         &q_scale.l[k_l * nVar], &q_blocks.l[k_l * blkSz], nVar);
+        const auto kL = edgePtrL[iEdge[k]];
+        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blkI[k][r * nVar + c]; },
+                         &q_scale.l[kL * nVar], &q_blocks.l[kL * blkSz], nVar);
       } else {
         auto bij = &mat.u[iEdge[k] * blkSz];
-        auto bji = &mat.l[edge_ptr_l[iEdge[k]] * blkSz];
+        auto bji = &mat.l[edgePtrL[iEdge[k]] * blkSz];
         /*--- Update, block i was negated during transpose in the
          * hope the assignments below become non-temporal stores. ---*/
         SU2_OMP_SIMD
         for (size_t i = 0; i < blkSz; ++i) {
-          bii[i] -= blk_i[k][i];
-          bjj[i] -= blk_j[k][i];
-          bij[i] = blk_j[k][i];
-          bji[i] = blk_i[k][i];
+          bii[i] -= blkI[k][i];
+          bjj[i] -= blkJ[k][i];
+          bij[i] = blkJ[k][i];
+          bji[i] = blkI[k][i];
         }
       }
     }
@@ -1020,36 +1020,35 @@ class CSysMatrix {
    * \note The parameter Overwrite allows completely writing over the
    *       current values held by the matrix (true), or updating them (false).
    * \param[in] edge - Index of edge that connects iPoint and jPoint.
-   * \param[in] block_i - Subs from ji.
-   * \param[in] block_j - Adds to ij.
+   * \param[in] blockI - Subs from ji.
+   * \param[in] blockJ - Adds to ij.
    * \param[in] scale - Scale blocks during update (axpy type op).
    */
   template <class MatrixType, class OtherType = ScalarType, bool Overwrite = true>
-  inline void SetBlocks(unsigned long iEdge, const MatrixType& block_i, const MatrixType& block_j,
-                        OtherType scale = 1) {
+  inline void SetBlocks(unsigned long iEdge, const MatrixType& blockI, const MatrixType& blockJ, OtherType scale = 1) {
     const auto blkSz = nVar * nEqn;
     unsigned long iVar, jVar, offset = 0;
 
     if (quantized_mode) {
       assert(Overwrite);
-      ScalarType bij_buf[MAXNVAR * MAXNVAR], bji_buf[MAXNVAR * MAXNVAR];
+      ScalarType bijBuf[MAXNVAR * MAXNVAR], bjiBuf[MAXNVAR * MAXNVAR];
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nEqn; jVar++, ++offset) {
-          bij_buf[offset] = PassiveAssign(block_j[iVar][jVar] * scale);
-          bji_buf[offset] = -PassiveAssign(block_i[iVar][jVar] * scale);
+          bijBuf[offset] = PassiveAssign(blockJ[iVar][jVar] * scale);
+          bjiBuf[offset] = -PassiveAssign(blockI[iVar][jVar] * scale);
         }
-      QuantizeBlock(bij_buf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
-      const auto k_l = edge_ptr_l[iEdge];
-      QuantizeBlock(bji_buf, &q_scale.l[k_l * nVar], &q_blocks.l[k_l * blkSz]);
+      QuantizeBlock(bijBuf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
+      const auto kL = edgePtrL[iEdge];
+      QuantizeBlock(bjiBuf, &q_scale.l[kL * nVar], &q_blocks.l[kL * blkSz]);
       return;
     }
 
     ScalarType* bij = &mat.u[iEdge * blkSz];
-    ScalarType* bji = &mat.l[edge_ptr_l[iEdge] * blkSz];
+    ScalarType* bji = &mat.l[edgePtrL[iEdge] * blkSz];
     for (iVar = 0; iVar < nVar; iVar++) {
       for (jVar = 0; jVar < nEqn; jVar++) {
-        bij[offset] = (Overwrite ? ScalarType(0) : bij[offset]) + PassiveAssign(block_j[iVar][jVar] * scale);
-        bji[offset] = (Overwrite ? ScalarType(0) : bji[offset]) - PassiveAssign(block_i[iVar][jVar] * scale);
+        bij[offset] = (Overwrite ? ScalarType(0) : bij[offset]) + PassiveAssign(blockJ[iVar][jVar] * scale);
+        bji[offset] = (Overwrite ? ScalarType(0) : bji[offset]) - PassiveAssign(blockI[iVar][jVar] * scale);
         ++offset;
       }
     }
@@ -1059,17 +1058,17 @@ class CSysMatrix {
    * \brief Short-hand for the "additive overwrite" version of SetBlocks.
    */
   template <class MatrixType, class OtherType = ScalarType>
-  inline void UpdateBlocks(unsigned long iEdge, const MatrixType& block_i, const MatrixType& block_j,
+  inline void UpdateBlocks(unsigned long iEdge, const MatrixType& blockI, const MatrixType& blockJ,
                            OtherType scale = 1) {
-    SetBlocks<MatrixType, OtherType, false>(iEdge, block_i, block_j, scale);
+    SetBlocks<MatrixType, OtherType, false>(iEdge, blockI, blockJ, scale);
   }
 
   /*!
    * \brief Short-hand for the "subtractive" version (sub from i* add to j*) of SetBlocks.
    */
   template <class MatrixType>
-  inline void UpdateBlocksSub(unsigned long iEdge, const MatrixType& block_i, const MatrixType& block_j) {
-    SetBlocks<MatrixType, ScalarType, false>(iEdge, block_i, block_j, -1);
+  inline void UpdateBlocksSub(unsigned long iEdge, const MatrixType& blockI, const MatrixType& blockJ) {
+    SetBlocks<MatrixType, ScalarType, false>(iEdge, blockI, blockJ, -1);
   }
 
   /*!
@@ -1077,37 +1076,36 @@ class CSysMatrix {
    * \note The diagonal blocks are accumulated, the off-diagonal blocks are set.
    */
   template <class MatrixType, class OtherType = ScalarType>
-  inline void SetBlocks(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint, const MatrixType& jac_ii,
-                        const MatrixType& jac_ij, const MatrixType& jac_ji, const MatrixType& jac_jj,
-                        OtherType mask = 1) {
+  inline void SetBlocks(unsigned long iEdge, unsigned long iPoint, unsigned long jPoint, const MatrixType& jacIi,
+                        const MatrixType& jacIj, const MatrixType& jacJi, const MatrixType& jacJj, OtherType mask = 1) {
     const auto blkSz = nVar * nEqn;
     auto* bii = &mat.d[iPoint * blkSz];
     auto* bjj = &mat.d[jPoint * blkSz];
     unsigned long iVar, jVar, offset = 0;
 
     if (quantized_mode) {
-      ScalarType bij_buf[MAXNVAR * MAXNVAR], bji_buf[MAXNVAR * MAXNVAR];
+      ScalarType bijBuf[MAXNVAR * MAXNVAR], bjiBuf[MAXNVAR * MAXNVAR];
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nEqn; jVar++, ++offset) {
-          bii[offset] += PassiveAssign(jac_ii[iVar][jVar] * mask);
-          bjj[offset] += PassiveAssign(jac_jj[iVar][jVar] * mask);
-          bij_buf[offset] = PassiveAssign(jac_ij[iVar][jVar] * mask);
-          bji_buf[offset] = PassiveAssign(jac_ji[iVar][jVar] * mask);
+          bii[offset] += PassiveAssign(jacIi[iVar][jVar] * mask);
+          bjj[offset] += PassiveAssign(jacJj[iVar][jVar] * mask);
+          bijBuf[offset] = PassiveAssign(jacIj[iVar][jVar] * mask);
+          bjiBuf[offset] = PassiveAssign(jacJi[iVar][jVar] * mask);
         }
-      QuantizeBlock(bij_buf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
-      const auto k_l = edge_ptr_l[iEdge];
-      QuantizeBlock(bji_buf, &q_scale.l[k_l * nVar], &q_blocks.l[k_l * blkSz]);
+      QuantizeBlock(bijBuf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
+      const auto kL = edgePtrL[iEdge];
+      QuantizeBlock(bjiBuf, &q_scale.l[kL * nVar], &q_blocks.l[kL * blkSz]);
       return;
     }
 
     auto* bij = &mat.u[iEdge * blkSz];
-    auto* bji = &mat.l[edge_ptr_l[iEdge] * blkSz];
+    auto* bji = &mat.l[edgePtrL[iEdge] * blkSz];
     for (iVar = 0; iVar < nVar; iVar++) {
       for (jVar = 0; jVar < nEqn; jVar++) {
-        bii[offset] += PassiveAssign(jac_ii[iVar][jVar] * mask);
-        bjj[offset] += PassiveAssign(jac_jj[iVar][jVar] * mask);
-        bij[offset] = PassiveAssign(jac_ij[iVar][jVar] * mask);
-        bji[offset] = PassiveAssign(jac_ji[iVar][jVar] * mask);
+        bii[offset] += PassiveAssign(jacIi[iVar][jVar] * mask);
+        bjj[offset] += PassiveAssign(jacJj[iVar][jVar] * mask);
+        bij[offset] = PassiveAssign(jacIj[iVar][jVar] * mask);
+        bji[offset] = PassiveAssign(jacJi[iVar][jVar] * mask);
         ++offset;
       }
     }
@@ -1117,30 +1115,30 @@ class CSysMatrix {
    * \brief Set the off-diagonal blocks of an edge, the diagonal being assembled elsewhere.
    */
   template <class MatrixType, class OtherType = ScalarType>
-  inline void SetOffDiagBlocks(unsigned long iEdge, const MatrixType& jac_ij, const MatrixType& jac_ji,
+  inline void SetOffDiagBlocks(unsigned long iEdge, const MatrixType& jacIj, const MatrixType& jacJi,
                                OtherType mask = 1) {
     const auto blkSz = nVar * nEqn;
     unsigned long iVar, jVar, offset = 0;
 
     if (quantized_mode) {
-      ScalarType bij_buf[MAXNVAR * MAXNVAR], bji_buf[MAXNVAR * MAXNVAR];
+      ScalarType bijBuf[MAXNVAR * MAXNVAR], bjiBuf[MAXNVAR * MAXNVAR];
       for (iVar = 0; iVar < nVar; iVar++)
         for (jVar = 0; jVar < nEqn; jVar++, ++offset) {
-          bij_buf[offset] = PassiveAssign(jac_ij[iVar][jVar] * mask);
-          bji_buf[offset] = PassiveAssign(jac_ji[iVar][jVar] * mask);
+          bijBuf[offset] = PassiveAssign(jacIj[iVar][jVar] * mask);
+          bjiBuf[offset] = PassiveAssign(jacJi[iVar][jVar] * mask);
         }
-      QuantizeBlock(bij_buf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
-      const auto k_l = edge_ptr_l[iEdge];
-      QuantizeBlock(bji_buf, &q_scale.l[k_l * nVar], &q_blocks.l[k_l * blkSz]);
+      QuantizeBlock(bijBuf, &q_scale.u[iEdge * nVar], &q_blocks.u[iEdge * blkSz]);
+      const auto kL = edgePtrL[iEdge];
+      QuantizeBlock(bjiBuf, &q_scale.l[kL * nVar], &q_blocks.l[kL * blkSz]);
       return;
     }
 
     auto* bij = &mat.u[iEdge * blkSz];
-    auto* bji = &mat.l[edge_ptr_l[iEdge] * blkSz];
+    auto* bji = &mat.l[edgePtrL[iEdge] * blkSz];
     for (iVar = 0; iVar < nVar; iVar++) {
       for (jVar = 0; jVar < nEqn; jVar++) {
-        bij[offset] = PassiveAssign(jac_ij[iVar][jVar] * mask);
-        bji[offset] = PassiveAssign(jac_ji[iVar][jVar] * mask);
+        bij[offset] = PassiveAssign(jacIj[iVar][jVar] * mask);
+        bji[offset] = PassiveAssign(jacJi[iVar][jVar] * mask);
         ++offset;
       }
     }
@@ -1151,23 +1149,23 @@ class CSysMatrix {
    * \note Nothing is updated if the mask is 0.
    */
   template <class MatTypeSIMD, size_t N, class I, class F = ScalarType>
-  FORCEINLINE void SetBlocks(simd::Array<I, N> iEdge, const MatTypeSIMD& block_i, const MatTypeSIMD& block_j,
+  FORCEINLINE void SetBlocks(simd::Array<I, N> iEdge, const MatTypeSIMD& blockI, const MatTypeSIMD& blockJ,
                              simd::Array<F, N> mask = 1) {
-    static_assert(MatTypeSIMD::StaticSize, "This method requires static size blocks.");
-    static_assert(MatTypeSIMD::IsRowMajor, "Block storage is not compatible with matrix.");
-    constexpr size_t blkSz = MatTypeSIMD::StaticSize;
+    static_assert(MatTypeSIMD::STATIC_SIZE, "This method requires static size blocks.");
+    static_assert(MatTypeSIMD::IS_ROW_MAJOR, "Block storage is not compatible with matrix.");
+    constexpr size_t blkSz = MatTypeSIMD::STATIC_SIZE;
     assert(blkSz == nVar * nEqn);
-    constexpr size_t nVar = MatTypeSIMD::StaticNRows;
+    constexpr size_t nVar = MatTypeSIMD::STATIC_N_ROWS;
 
     /*--- "Transpose" the blocks, scale, and possibly convert types,
      * giving the compiler the chance to vectorize all of these. ---*/
-    ScalarType blk_i[N][blkSz], blk_j[N][blkSz];
+    ScalarType blkI[N][blkSz], blkJ[N][blkSz];
 
     for (size_t i = 0; i < blkSz; ++i) {
       SU2_OMP_SIMD_IF_NOT_AD
       for (size_t k = 0; k < N; ++k) {
-        blk_i[k][i] = PassiveAssign(-mask[k] * block_i.data()[i][k]);
-        blk_j[k][i] = PassiveAssign(mask[k] * block_j.data()[i][k]);
+        blkI[k][i] = PassiveAssign(-mask[k] * blockI.data()[i][k]);
+        blkJ[k][i] = PassiveAssign(mask[k] * blockJ.data()[i][k]);
       }
     }
 
@@ -1176,20 +1174,20 @@ class CSysMatrix {
       if (mask[k] == 0) continue;
 
       if (quantized_mode) {
-        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blk_j[k][r * nVar + c]; },
+        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blkJ[k][r * nVar + c]; },
                          &q_scale.u[iEdge[k] * nVar], &q_blocks.u[iEdge[k] * blkSz], nVar);
-        const auto k_l = edge_ptr_l[iEdge[k]];
-        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blk_i[k][r * nVar + c]; },
-                         &q_scale.l[k_l * nVar], &q_blocks.l[k_l * blkSz], nVar);
+        const auto kL = edgePtrL[iEdge[k]];
+        EncodeQuantBlock([&, k](unsigned long r, unsigned long c) { return blkI[k][r * nVar + c]; },
+                         &q_scale.l[kL * nVar], &q_blocks.l[kL * blkSz], nVar);
       } else {
         ScalarType* bij = &mat.u[iEdge[k] * blkSz];
-        ScalarType* bji = &mat.l[edge_ptr_l[iEdge[k]] * blkSz];
+        ScalarType* bji = &mat.l[edgePtrL[iEdge[k]] * blkSz];
         /*--- Update, block i was negated during transpose in the
          * hope the assignments below become non-temporal stores. ---*/
         SU2_OMP_SIMD
         for (size_t i = 0; i < blkSz; ++i) {
-          bij[i] = blk_j[k][i];
-          bji[i] = blk_i[k][i];
+          bij[i] = blkJ[k][i];
+          bji[i] = blkI[k][i];
         }
       }
     }
@@ -1199,18 +1197,18 @@ class CSysMatrix {
    * \brief Sets the specified block to the (i, i) subblock of the sparse matrix.
    *        Scales the input block by factor alpha. If the Overwrite parameter is
    *        false we update instead (bii += alpha*b).
-   * \param[in] block_i - Diagonal index.
-   * \param[in] val_block - Block to add to the diagonal of the matrix.
+   * \param[in] blockI - Diagonal index.
+   * \param[in] block - Block to add to the diagonal of the matrix.
    * \param[in] alpha - Scale factor.
    */
   template <class OtherType, bool Overwrite = true, class T = ScalarType>
-  inline void SetBlock2Diag(unsigned long block_i, const OtherType& val_block, T alpha = 1.0) {
-    auto mat_ii = &mat.d[block_i * nVar * nEqn];
+  inline void SetBlock2Diag(unsigned long blockI, const OtherType& block, T alpha = 1.0) {
+    auto matIi = &mat.d[blockI * nVar * nEqn];
 
     for (auto iVar = 0ul; iVar < nVar; iVar++)
       for (auto jVar = 0ul; jVar < nEqn; jVar++) {
-        *mat_ii = (Overwrite ? ScalarType(0) : *mat_ii) + PassiveAssign(alpha * val_block[iVar][jVar]);
-        ++mat_ii;
+        *matIi = (Overwrite ? ScalarType(0) : *matIi) + PassiveAssign(alpha * block[iVar][jVar]);
+        ++matIi;
       }
   }
 
@@ -1218,78 +1216,78 @@ class CSysMatrix {
    * \brief Non overwrite version of SetBlock2Diag, also with scaling.
    */
   template <class OtherType, class T = ScalarType>
-  inline void AddBlock2Diag(unsigned long block_i, const OtherType& val_block, T alpha = 1.0) {
-    SetBlock2Diag<OtherType, false>(block_i, val_block, alpha);
+  inline void AddBlock2Diag(unsigned long blockI, const OtherType& block, T alpha = 1.0) {
+    SetBlock2Diag<OtherType, false>(blockI, block, alpha);
   }
 
   /*!
    * \brief Short-hand to AddBlock2Diag with alpha = -1, i.e. subtracts from the current diagonal.
    */
   template <class OtherType>
-  inline void SubtractBlock2Diag(unsigned long block_i, const OtherType& val_block) {
-    AddBlock2Diag(block_i, val_block, -1.0);
+  inline void SubtractBlock2Diag(unsigned long blockI, const OtherType& block) {
+    AddBlock2Diag(blockI, block, -1.0);
   }
 
   /*!
    * \brief Adds the specified value to the diagonal of the (i, i) subblock
    *        of the matrix-by-blocks structure.
-   * \param[in] block_i - Diagonal index.
-   * \param[in] val_matrix - Value to add to the diagonal elements of A(i, i).
+   * \param[in] blockI - Diagonal index.
+   * \param[in] matrix - Value to add to the diagonal elements of A(i, i).
    */
   template <class OtherType>
-  inline void AddVal2Diag(unsigned long block_i, OtherType val_matrix) {
-    auto d = &mat.d[block_i * nVar * nVar];
-    for (auto iVar = 0ul; iVar < nVar; iVar++) d[iVar * (nVar + 1)] += PassiveAssign(val_matrix);
+  inline void AddVal2Diag(unsigned long blockI, OtherType matrix) {
+    auto d = &mat.d[blockI * nVar * nVar];
+    for (auto iVar = 0ul; iVar < nVar; iVar++) d[iVar * (nVar + 1)] += PassiveAssign(matrix);
   }
 
   /*!
    * \brief Adds the specified value to the diagonal of the (i, i) subblock
    *        of the matrix-by-blocks structure.
-   * \param[in] block_i - Diagonal index.
+   * \param[in] blockI - Diagonal index.
    * \param[in] iVar - Variable index.
    * \param[in] val - Value to add to the diagonal elements of A(i, i).
    */
   template <class OtherType>
-  inline void AddVal2Diag(unsigned long block_i, unsigned long iVar, OtherType val) {
-    mat.d[block_i * nVar * nVar + iVar * (nVar + 1)] += PassiveAssign(val);
+  inline void AddVal2Diag(unsigned long blockI, unsigned long iVar, OtherType val) {
+    mat.d[blockI * nVar * nVar + iVar * (nVar + 1)] += PassiveAssign(val);
   }
 
   /*!
    * \brief Sets the specified value to the diagonal of the (i, i) subblock
    *        of the matrix-by-blocks structure.
-   * \param[in] block_i - Diagonal index.
-   * \param[in] val_matrix - Value to add to the diagonal elements of A(i, i).
+   * \param[in] blockI - Diagonal index.
+   * \param[in] matrix - Value to add to the diagonal elements of A(i, i).
    */
   template <class OtherType>
-  inline void SetVal2Diag(unsigned long block_i, OtherType val_matrix) {
+  inline void SetVal2Diag(unsigned long blockI, OtherType matrix) {
     /*--- Clear entire block before setting its diagonal. ---*/
     SU2_OMP_SIMD
-    for (auto iVar = 0ul; iVar < nVar * nVar; iVar++) mat.d[block_i * nVar * nVar + iVar] = 0.0;
+    for (auto iVar = 0ul; iVar < nVar * nVar; iVar++) mat.d[blockI * nVar * nVar + iVar] = 0.0;
 
-    AddVal2Diag(block_i, val_matrix);
+    AddVal2Diag(blockI, matrix);
   }
 
   /*!
    * \brief Deletes the values of a row of the sparse matrix.
-   * \param[in] block_i - Index of the block.
+   * \param[in] blockI - Index of the block.
    * \param[in] row - Row within the block.
    */
-  void DeleteValsRowi(unsigned long block_i, unsigned long row);
+  void DeleteValsRowi(unsigned long blockI, unsigned long row);
 
   /*!
    * \brief Modifies this matrix (A) and a rhs vector (b) such that (A^-1 * b)_i = x_i.
-   * \param[in] node_i - Index of the node for which to enforce the solution of all DOF's.
-   * \param[in] x_i - Values to enforce (nVar sized).
+   * \param[in] nodeI - Index of the node for which to enforce the solution of all DOF's.
+   * \param[in] xI - Values to enforce (nVar sized).
    * \param[in,out] b - The rhs vector (b := b - A_{*,i} * x_i;  b_i = x_i).
    */
   template <class OtherType>
-  void EnforceSolutionAtNode(unsigned long node_i, const OtherType* x_i, CSysVector<OtherType>& b);
+  void EnforceSolutionAtNode(unsigned long nodeI, const OtherType* xI, CSysVector<OtherType>& b);
 
   /*!
    * \brief Similar to EnforceSolutionAtNode, but for 0 projection in a given direction.
    */
   template <class OtherType>
-  void EnforceZeroProjection(unsigned long node_i, const OtherType* n, CSysVector<OtherType>& b);
+  void EnforceZeroProjection(unsigned long nodeI, const OtherType* n, CSysVector<OtherType>& b);
 
   /*!
    * \brief Sets the diagonal entries of the matrix as the sum of the blocks in the corresponding column.
@@ -1305,9 +1303,9 @@ class CSysMatrix {
    * \brief Add a scaled sparse matrix to "this" (axpy-type operation, A = A+alpha*B).
    * \note Matrices must have the same sparse pattern.
    * \param[in] alpha - The scaling constant.
-   * \param[in] B - Matrix being.
+   * \param[in] b - Matrix being.
    */
-  void MatrixMatrixAddition(ScalarType alpha, const CSysMatrix& B);
+  void MatrixMatrixAddition(ScalarType alpha, const CSysMatrix& b);
 
   /*!
    * \brief Performs the product of a sparse matrix by a CSysVector.
@@ -1352,15 +1350,15 @@ class CSysMatrix {
   /*!
    * \brief Build the LU-SGS preconditioner.
    */
-  void BuildLU_SGSPreconditioner();
+  void BuildLUSGSPreconditioner();
 
   /*!
    * \brief Multiply CSysVector by the preconditioner
    * \param[in] vec - CSysVector to be multiplied by the preconditioner.
    * \param[out] prod - Result of the product A*vec.
    */
-  void ComputeLU_SGSPreconditioner(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod, CGeometry* geometry,
-                                   const CConfig* config) const;
+  void ComputeLUSGSPreconditioner(const CSysVector<ScalarType>& vec, CSysVector<ScalarType>& prod, CGeometry* geometry,
+                                  const CConfig* config) const;
 
   /*!
    * \brief Build the Linelet preconditioner.
@@ -1390,9 +1388,9 @@ class CSysMatrix {
    * \brief Factorize matrix using PaStiX.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] kind_fact - Type of factorization.
+   * \param[in] kindFact - Type of factorization.
    */
-  void BuildPastixPreconditioner(CGeometry* geometry, const CConfig* config, unsigned short kind_fact);
+  void BuildPastixPreconditioner(CGeometry* geometry, const CConfig* config, unsigned short kindFact);
 
   /*!
    * \brief Apply the PaStiX factorization to CSysVec.

@@ -99,12 +99,12 @@ private:
   CNumerics*** numerics = nullptr;
 
   /*--- Residual and linear solver. ---*/
-  CSysVector<Scalar> LinSysRes, LinSysResRelax;
-  CSysSolve<Scalar> LinSolver;
-  const CSysVector<Scalar>* LinSysRes0 = nullptr;
+  CSysVector<Scalar> linSysRes, linSysResRelax;
+  CSysSolve<Scalar> linSolver;
+  const CSysVector<Scalar>* linSysRes0 = nullptr;
 
   /*--- If possible the solution vector of the solver is re-used, otherwise this temporary is used. ---*/
-  CSysVector<Scalar> LinSysSol;
+  CSysVector<Scalar> linSysSol;
 
   template<class T, su2enable_if<std::is_same<T,Scalar>::value> = 0>
   inline CSysVector<Scalar>& GetSolutionVec(CSysVector<T>& x) { return x; }
@@ -114,14 +114,14 @@ private:
 
   template<class T, su2enable_if<!std::is_same<T,Scalar>::value> = 0>
   inline CSysVector<Scalar>& GetSolutionVec(CSysVector<T>&) {
-    LinSysSol = Scalar(0.0);
-    return LinSysSol;
+    linSysSol = Scalar(0.0);
+    return linSysSol;
   }
 
   template<class T, su2enable_if<!std::is_same<T,Scalar>::value> = 0>
   inline void SetSolutionResult(CSysVector<T>& x) const {
     CNEWTON_PARFOR
-    for (auto i = 0ul; i < x.GetLocSize(); ++i) x[i] = LinSysSol[i];
+    for (auto i = 0ul; i < x.GetLocSize(); ++i) x[i] = linSysSol[i];
     END_CNEWTON_PARFOR
   }
 
@@ -132,13 +132,13 @@ private:
   mutable CSysVector<MixedScalar> precondIn, precondOut;
 
   template<class T, su2enable_if<!std::is_same<T,MixedScalar>::value> = 0>
-  inline unsigned long Preconditioner_impl(const CSysVector<T>& u, CSysVector<T>& v,
+  inline unsigned long PreconditionerImpl(const CSysVector<T>& u, CSysVector<T>& v,
                                            unsigned long iters, Scalar& eps) const {
     CNEWTON_PARFOR
     for (auto i = 0ul; i < u.GetLocSize(); ++i) precondIn[i] = u[i];
     END_CNEWTON_PARFOR
 
-    iters = Preconditioner_impl(precondIn, precondOut, iters, eps);
+    iters = PreconditionerImpl(precondIn, precondOut, iters, eps);
 
     CNEWTON_PARFOR
     for (auto i = 0ul; i < u.GetLocSize(); ++i) v[i] = precondOut[i];
@@ -150,7 +150,7 @@ private:
 
   /*--- Otherwise they are not needed. ---*/
   template<class T, su2enable_if<std::is_same<T,MixedScalar>::value> = 0>
-  inline unsigned long Preconditioner_impl(const CSysVector<T>& u, CSysVector<T>& v,
+  inline unsigned long PreconditionerImpl(const CSysVector<T>& u, CSysVector<T>& v,
                                            unsigned long iters, Scalar& eps) const {
     /*--- Unlike the matrix-free outer product this is a CSysMatrix operation, it can run on the
      * device. The outer Krylov vectors are host resident, hence the transfers. ---*/
@@ -164,27 +164,27 @@ private:
    */
   inline unsigned long PreconditionerApply(const CSysVector<MixedScalar>& u, CSysVector<MixedScalar>& v,
                                            unsigned long iters, Scalar& eps) const {
-    const auto inner_solver = config->GetKind_Linear_Solver_Inner();
+    const auto innerSolver = config->GetKindLinearSolverInner();
 
-    if (iters == 0 || (iters == 1 && inner_solver == LINEAR_SOLVER_INNER::SMOOTHER)) {
+    if (iters == 0 || (iters == 1 && innerSolver == LinearSolverInner::SMOOTHER)) {
       (*preconditioner)(u, v);
       return 0;
     }
-    auto product = CSysMatrixVectorProduct<MixedScalar>(solvers[FLOW_SOL]->Jacobian, geometry, config);
+    auto product = CSysMatrixVectorProduct<MixedScalar>(solvers[FLOW_SOL]->jacobian, geometry, config);
     v = MixedScalar(0.0);
-    MixedScalar eps_t = eps;
-    switch (inner_solver) {
-      case LINEAR_SOLVER_INNER::NONE:
-        iters = solvers[FLOW_SOL]->System.FGMRES_LinSolver(u, v, product, *preconditioner, eps, iters, eps_t, false, config);
+    MixedScalar epsT = eps;
+    switch (innerSolver) {
+      case LinearSolverInner::NONE:
+        iters = solvers[FLOW_SOL]->system.FGMRESLinSolver(u, v, product, *preconditioner, eps, iters, epsT, false, config);
         break;
-      case LINEAR_SOLVER_INNER::BCGSTAB:
-        iters = solvers[FLOW_SOL]->System.BCGSTAB_LinSolver(u, v, product, *preconditioner, eps, iters, eps_t, false, config);
+      case LinearSolverInner::BCGSTAB:
+        iters = solvers[FLOW_SOL]->system.BCGSTABLinSolver(u, v, product, *preconditioner, eps, iters, epsT, false, config);
         break;
-      case LINEAR_SOLVER_INNER::SMOOTHER:
-        iters = solvers[FLOW_SOL]->System.Smoother_LinSolver(u, v, product, *preconditioner, 0, iters, eps_t, false, config);
+      case LinearSolverInner::SMOOTHER:
+        iters = solvers[FLOW_SOL]->system.SmootherLinSolver(u, v, product, *preconditioner, 0, iters, epsT, false, config);
         break;
     }
-    eps = eps_t;
+    eps = epsT;
     return iters;
   }
 
@@ -223,16 +223,16 @@ public:
   /*!
    * \brief This class overrides this method to make it a drop-in replacement for CMultigridIntegration.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] numerics_container - Description of the numerical method (the way in which the equations are solved).
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] numericsContainer - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] RunTime_EqSystem - System of equations which is going to be solved.
+   * \param[in] runTimeEqSystem - System of equations which is going to be solved.
    * \param[in] iZone - Current zone.
    * \param[in] iInst - Current instance.
    */
-  void MultiGrid_Iteration(CGeometry ****geometry, CSolver *****solver_container,
-                           CNumerics ******numerics_container, CConfig **config,
-                           unsigned short RunTime_EqSystem, unsigned short iZone, unsigned short iInst) override;
+  void MultiGridIteration(CGeometry ****geometry, CSolver *****solverContainer,
+                           CNumerics ******numericsContainer, CConfig **config,
+                           unsigned short runTimeEqSystem, unsigned short iZone, unsigned short iInst) override;
 
   /*!
    * \brief Implementation of matrix-vector product with the real Jacobian of the nonlinear residuals.

@@ -29,34 +29,34 @@
 
 CScalarVariable::CScalarVariable(unsigned long npoint, unsigned long ndim, unsigned long nvar, const CConfig* config)
     : CVariable(npoint, ndim, nvar, config),
-      Gradient_Reconstruction(config->GetReconstructionGradientRequired() ? Gradient_Aux : Gradient) {
+      gradientReconstruction(config->GetReconstructionGradientRequired() ? gradientAux : gradient) {
   /*--- Gradient related fields ---*/
 
-  Gradient.resize(nPoint, nVar, nDim, 0.0);
+  gradient.resize(nPoint, nVar, nDim, 0.0);
 
   if (config->GetReconstructionGradientRequired()) {
-    Gradient_Aux.resize(nPoint, nVar, nDim, 0.0);
+    gradientAux.resize(nPoint, nVar, nDim, 0.0);
   }
 
   if (config->GetLeastSquaresRequired()) {
-    Rmatrix.resize(nPoint, nDim, nDim, 0.0);
+    rmatrix.resize(nPoint, nDim, nDim, 0.0);
   }
 
   /*--- Always allocate the slope limiter, and the auxiliary
    variables (check the logic - JST with 2nd order Turb model) ---*/
 
-  Limiter.resize(nPoint, nVar) = su2double(0.0);
-  Solution_Max.resize(nPoint, nVar) = su2double(0.0);
-  Solution_Min.resize(nPoint, nVar) = su2double(0.0);
+  limiter.resize(nPoint, nVar) = su2double(0.0);
+  solutionMax.resize(nPoint, nVar) = su2double(0.0);
+  solutionMin.resize(nPoint, nVar) = su2double(0.0);
 
-  Delta_Time.resize(nPoint) = su2double(0.0);
+  deltaTime.resize(nPoint) = su2double(0.0);
 
   /* Under-relaxation parameter. */
-  UnderRelaxation.resize(nPoint) = su2double(1.0);
-  LocalCFL.resize(nPoint) = su2double(0.0);
+  underRelaxation.resize(nPoint) = su2double(1.0);
+  localCFL.resize(nPoint) = su2double(0.0);
 
   /*--- Allocate space for the harmonic balance source terms ---*/
-  if (config->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE) {
-    HB_Source.resize(nPoint, nVar) = su2double(0.0);
+  if (config->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE) {
+    hbSource.resize(nPoint, nVar) = su2double(0.0);
   }
 }

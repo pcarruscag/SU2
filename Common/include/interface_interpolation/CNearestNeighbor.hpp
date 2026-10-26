@@ -37,7 +37,7 @@
  */
 class CNearestNeighbor final : public CInterpolator {
  private:
-  su2double AvgDistance = 0.0, MaxDistance = 0.0;
+  su2double avgDistance = 0.0, maxDistance = 0.0;
 
   /*! \brief Helper struct to (partially) sort neighbours according to distance while
    *         keeping track of the origin of the point (i.e. index and processor). */
@@ -56,7 +56,7 @@ class CNearestNeighbor final : public CInterpolator {
    * \param[in] iZone - index of the donor zone.
    * \param[in] jZone - index of the target zone.
    */
-  CNearestNeighbor(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone,
+  CNearestNeighbor(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone,
                    unsigned int jZone);
 
   /*!

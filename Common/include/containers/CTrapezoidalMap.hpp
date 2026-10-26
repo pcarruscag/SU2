@@ -46,7 +46,7 @@ using RealT = su2double;
 
 /*--- Row-major integer matrices with a compile-time number of columns. ---*/
 template <size_t N>
-using MatrixNi = C2DContainer<unsigned long, IntT, StorageType::RowMajor, 64, DynamicSize, N>;
+using MatrixNi = C2DContainer<unsigned long, IntT, StorageType::RowMajor, 64, DYNAMIC_SIZE, N>;
 using Matrix2i = MatrixNi<2>;
 using Matrix3i = MatrixNi<3>;
 using VectorInt = std::vector<IntT>;
@@ -55,24 +55,24 @@ using VectorReal = std::vector<RealT>;
 /*--- The map is defined by the limits of the bands in the x direction and a CSR of
  * the edge IDs in each band, sorted by the edge y position at the band midpoint. ---*/
 struct TrapezoidalMap {
-  VectorInt offsets, edge_id;
-  VectorReal x_bands, edge_y;
+  VectorInt offsets, edgeId;
+  VectorReal xBands, edgeY;
 };
 
 /*!
  * \brief Orders points by ascending x coordinates and updates triangle indices.
  */
 inline void ReorderPoints(Matrix3i& triangles, VectorReal& x, VectorReal& y) {
-  const IntT n_pts = static_cast<IntT>(x.size());
+  const IntT nPts = static_cast<IntT>(x.size());
 
-  std::vector<IntT> perm(n_pts);
+  std::vector<IntT> perm(nPts);
   std::iota(perm.begin(), perm.end(), 0);
   std::sort(perm.begin(), perm.end(),
             [&x, &y](const auto i, const auto j) { return x[i] != x[j] ? x[i] < x[j] : y[i] < y[j]; });
 
-  auto reorder = [n_pts, &perm](const auto& v) {
-    VectorReal tmp(n_pts);
-    for (IntT i = 0; i < n_pts; ++i) {
+  auto reorder = [nPts, &perm](const auto& v) {
+    VectorReal tmp(nPts);
+    for (IntT i = 0; i < nPts; ++i) {
       tmp[i] = v[perm[i]];
     }
     return tmp;
@@ -80,13 +80,13 @@ inline void ReorderPoints(Matrix3i& triangles, VectorReal& x, VectorReal& y) {
   x = reorder(x);
   y = reorder(y);
 
-  std::vector<IntT> inv_perm(n_pts);
-  for (IntT i = 0; i < n_pts; ++i) {
-    inv_perm[perm[i]] = i;
+  std::vector<IntT> invPerm(nPts);
+  for (IntT i = 0; i < nPts; ++i) {
+    invPerm[perm[i]] = i;
   }
   for (IntT i = 0; i < static_cast<IntT>(triangles.rows()); ++i) {
     for (IntT j = 0; j < 3; ++j) {
-      triangles(i, j) = inv_perm[triangles(i, j)];
+      triangles(i, j) = invPerm[triangles(i, j)];
     }
   }
 }
@@ -95,16 +95,16 @@ inline void ReorderPoints(Matrix3i& triangles, VectorReal& x, VectorReal& y) {
  * \brief Extracts unique edges from triangles. Edges are defined by two point IDs and
  * up to two adjacent triangles (boundary edges have the second triangle ID < 0).
  */
-inline void ExtractEdges(const Matrix3i& triangles, Matrix2i& edge_pts, Matrix2i& edge_faces) {
+inline void ExtractEdges(const Matrix3i& triangles, Matrix2i& edge_pts, Matrix2i& edgeFaces) {
   std::vector<std::array<IntT, 3>> edges;
   edges.resize(3 * triangles.rows());
 
-  for (IntT i_tri = 0; i_tri < static_cast<IntT>(triangles.rows()); ++i_tri) {
+  for (IntT iTri = 0; iTri < static_cast<IntT>(triangles.rows()); ++iTri) {
     for (IntT i = 0; i < 3; ++i) {
       const IntT j = (i + 1) % 3;
-      const IntT i_pt = std::min(triangles(i_tri, i), triangles(i_tri, j));
-      const IntT j_pt = std::max(triangles(i_tri, i), triangles(i_tri, j));
-      edges[3 * i_tri + i] = {i_pt, j_pt, i_tri};
+      const IntT iPt = std::min(triangles(iTri, i), triangles(iTri, j));
+      const IntT jPt = std::max(triangles(iTri, i), triangles(iTri, j));
+      edges[3 * iTri + i] = {iPt, jPt, iTri};
     }
   }
 
@@ -112,31 +112,31 @@ inline void ExtractEdges(const Matrix3i& triangles, Matrix2i& edge_pts, Matrix2i
   std::sort(edges.begin(), edges.end(),
             [](const auto& a, const auto& b) { return a[0] != b[0] ? (a[0] < b[0]) : (a[1] < b[1]); });
 
-  auto is_equal = [](const auto& a, const auto& b) { return a[0] == b[0] && a[1] == b[1]; };
+  auto isEqual = [](const auto& a, const auto& b) { return a[0] == b[0] && a[1] == b[1]; };
 
-  IntT n_edges = 1;
+  IntT nEdges = 1;
   for (IntT i = 1; i < static_cast<IntT>(edges.size()); ++i) {
-    n_edges += static_cast<IntT>(!is_equal(edges[i], edges[i - 1]));
+    nEdges += static_cast<IntT>(!isEqual(edges[i], edges[i - 1]));
   }
 
-  edge_pts.resize(n_edges, 2);
-  edge_faces.resize(n_edges, 2);
+  edge_pts.resize(nEdges, 2);
+  edgeFaces.resize(nEdges, 2);
   IntT pos = 0;
 
-  auto new_edge = [&](const auto& edge) {
+  auto newEdge = [&](const auto& edge) {
     edge_pts(pos, 0) = edge[0];
     edge_pts(pos, 1) = edge[1];
-    edge_faces(pos, 0) = edge[2];
-    edge_faces(pos, 1) = -1;
+    edgeFaces(pos, 0) = edge[2];
+    edgeFaces(pos, 1) = -1;
     ++pos;
   };
 
-  new_edge(edges[0]);
+  newEdge(edges[0]);
   for (IntT i = 1; i < static_cast<IntT>(edges.size()); ++i) {
-    if (is_equal(edges[i], edges[i - 1])) {
-      edge_faces(pos - 1, 1) = edges[i][2];
+    if (isEqual(edges[i], edges[i - 1])) {
+      edgeFaces(pos - 1, 1) = edges[i][2];
     } else {
-      new_edge(edges[i]);
+      newEdge(edges[i]);
     }
   }
 }
@@ -146,71 +146,71 @@ inline void ExtractEdges(const Matrix3i& triangles, Matrix2i& edge_pts, Matrix2i
  * that would exceed max_bands, in which case equal-width bands are used to limit memory.
  * \return Tuple of (n_bands, x_bands).
  */
-inline auto DetectBands(const VectorReal& x, IntT max_bands = 0) {
-  if (max_bands <= 0) {
-    max_bands = std::min(IntT{5000}, static_cast<IntT>(4.0 * std::sqrt(static_cast<double>(x.size()))));
+inline auto DetectBands(const VectorReal& x, IntT maxBands = 0) {
+  if (maxBands <= 0) {
+    maxBands = std::min(IntT{5000}, static_cast<IntT>(4.0 * std::sqrt(static_cast<double>(x.size()))));
   }
 
-  IntT n_unique = 1;
+  IntT nUnique = 1;
   for (IntT i = 1; i < static_cast<IntT>(x.size()); ++i) {
-    if (x[i] != x[i - 1]) n_unique++;
+    if (x[i] != x[i - 1]) nUnique++;
   }
 
-  if (n_unique <= max_bands) {
-    const IntT n_bands = n_unique - 1;
-    VectorReal x_bands(n_unique);
+  if (nUnique <= maxBands) {
+    const IntT nBands = nUnique - 1;
+    VectorReal xBands(nUnique);
     IntT pos = 0;
-    x_bands[pos] = x[0];
+    xBands[pos] = x[0];
     for (IntT i = 1; i < static_cast<IntT>(x.size()); ++i) {
-      if (x[i] != x_bands[pos]) {
-        x_bands[++pos] = x[i];
+      if (x[i] != xBands[pos]) {
+        xBands[++pos] = x[i];
       }
     }
-    return std::make_tuple(n_bands, std::move(x_bands));
+    return std::make_tuple(nBands, std::move(xBands));
   }
 
-  const RealT x_min = x.front();
-  const RealT x_max = x.back();
-  const RealT band_width = (x_max - x_min) / max_bands;
+  const RealT xMin = x.front();
+  const RealT xMax = x.back();
+  const RealT bandWidth = (xMax - xMin) / maxBands;
 
-  VectorReal x_bands(max_bands + 1);
-  for (IntT i = 0; i <= max_bands; ++i) {
-    x_bands[i] = x_min + i * band_width;
+  VectorReal xBands(maxBands + 1);
+  for (IntT i = 0; i <= maxBands; ++i) {
+    xBands[i] = xMin + i * bandWidth;
   }
-  x_bands[max_bands] = x_max;
+  xBands[maxBands] = xMax;
 
-  return std::make_tuple(max_bands, std::move(x_bands));
+  return std::make_tuple(maxBands, std::move(xBands));
 }
 
 /*!
  * \brief Builds the trapezoidal map for a set of edges (points must be ordered by x).
  */
-inline void BuildTrapezoidalMap(const Matrix2i& edge_pts, const VectorReal& x, const VectorReal& y,
+inline void BuildTrapezoidalMap(const Matrix2i& edgePts, const VectorReal& x, const VectorReal& y,
                                 TrapezoidalMap& map) {
-  auto& x_bands = map.x_bands;
+  auto& xBands = map.xBands;
   auto& offsets = map.offsets;
-  auto& edge_id = map.edge_id;
-  auto& edge_y = map.edge_y;
+  auto& edge_id = map.edgeId;
+  auto& edge_y = map.edgeY;
 
-  auto clear_map = [&]() {
-    x_bands.clear();
+  auto clearMap = [&]() {
+    xBands.clear();
     offsets.clear();
     edge_id.clear();
     edge_y.clear();
   };
 
   const auto [n_bands, bands] = DetectBands(x);
-  x_bands = std::move(bands);
+  xBands = std::move(bands);
 
   if (n_bands <= 0) {
-    clear_map();
+    clearMap();
     return;
   }
 
-  auto find_band = [&x_bands, n_bands = n_bands](RealT x_val) -> IntT {
-    auto it = std::lower_bound(x_bands.begin(), x_bands.end(), x_val);
-    const IntT idx = static_cast<IntT>(it - x_bands.begin());
-    return std::min(std::max(IntT{0}, idx - 1), n_bands - 1);
+  auto findBand = [&xBands, nBands = n_bands](RealT xVal) -> IntT {
+    auto it = std::lower_bound(xBands.begin(), xBands.end(), xVal);
+    const IntT idx = static_cast<IntT>(it - xBands.begin());
+    return std::min(std::max(IntT{0}, idx - 1), nBands - 1);
   };
 
   /*--- Count edges per band. Each edge is stored in every band between the bands of its
@@ -219,11 +219,11 @@ inline void BuildTrapezoidalMap(const Matrix2i& edge_pts, const VectorReal& x, c
   counts.clear();
   counts.resize(n_bands + 1, 0);
 
-  for (IntT i = 0; i < static_cast<IntT>(edge_pts.rows()); ++i) {
-    const IntT band_0 = find_band(x[edge_pts(i, 0)]);
-    const IntT band_1 = find_band(x[edge_pts(i, 1)]);
+  for (IntT i = 0; i < static_cast<IntT>(edgePts.rows()); ++i) {
+    const IntT band0 = findBand(x[edgePts(i, 0)]);
+    const IntT band1 = findBand(x[edgePts(i, 1)]);
 
-    for (IntT j = std::min(band_0, band_1); j <= std::max(band_0, band_1); ++j) {
+    for (IntT j = std::min(band0, band1); j <= std::max(band0, band1); ++j) {
       ++counts[j + 1];
     }
   }
@@ -234,9 +234,9 @@ inline void BuildTrapezoidalMap(const Matrix2i& edge_pts, const VectorReal& x, c
   }
 
   /*--- Give up (build failure) rather than allocating an excessive amount of memory. ---*/
-  const size_t memory_mb = static_cast<size_t>(offsets.back()) * (sizeof(IntT) + sizeof(RealT)) / (1024 * 1024);
-  if (memory_mb > 2048) {
-    clear_map();
+  const size_t memoryMb = static_cast<size_t>(offsets.back()) * (sizeof(IntT) + sizeof(RealT)) / (1024 * 1024);
+  if (memoryMb > 2048) {
+    clearMap();
     return;
   }
 
@@ -244,23 +244,23 @@ inline void BuildTrapezoidalMap(const Matrix2i& edge_pts, const VectorReal& x, c
   edge_y.resize(offsets.back());
   auto pos = offsets;
 
-  for (IntT i_edge = 0; i_edge < static_cast<IntT>(edge_pts.rows()); ++i_edge) {
-    const IntT pt_0 = edge_pts(i_edge, 0);
-    const IntT pt_1 = edge_pts(i_edge, 1);
-    const RealT x_0 = x[pt_0], y_0 = y[pt_0];
-    const RealT x_1 = x[pt_1], y_1 = y[pt_1];
+  for (IntT iEdge = 0; iEdge < static_cast<IntT>(edgePts.rows()); ++iEdge) {
+    const IntT pt0 = edgePts(iEdge, 0);
+    const IntT pt1 = edgePts(iEdge, 1);
+    const RealT x0 = x[pt0], y0 = y[pt0];
+    const RealT x1 = x[pt1], y1 = y[pt1];
 
-    const IntT band_0 = find_band(x_0);
-    const IntT band_1 = find_band(x_1);
+    const IntT band0 = findBand(x0);
+    const IntT band1 = findBand(x1);
 
-    const RealT dx = x_1 - x_0;
+    const RealT dx = x1 - x0;
     const bool vertical = std::abs(SU2_TYPE::GetValue(dx)) < 1e-30;
-    const RealT dy_dx = vertical ? RealT{0} : (y_1 - y_0) / dx;
+    const RealT dyDx = vertical ? RealT{0} : (y1 - y0) / dx;
 
-    for (IntT j = std::min(band_0, band_1); j <= std::max(band_0, band_1); ++j) {
-      edge_id[pos[j]] = i_edge;
-      const RealT x_mid = (x_bands[j] + x_bands[j + 1]) / 2;
-      edge_y[pos[j]] = vertical ? RealT((y_0 + y_1) / 2) : RealT(y_0 + dy_dx * (x_mid - x_0));
+    for (IntT j = std::min(band0, band1); j <= std::max(band0, band1); ++j) {
+      edge_id[pos[j]] = iEdge;
+      const RealT xMid = (xBands[j] + xBands[j + 1]) / 2;
+      edge_y[pos[j]] = vertical ? RealT((y0 + y1) / 2) : RealT(y0 + dyDx * (xMid - x0));
       ++pos[j];
     }
   }
@@ -288,64 +288,64 @@ inline void BuildTrapezoidalMap(const Matrix2i& edge_pts, const VectorReal& x, c
  * \brief Returns the IDs of the edges directly below and above a query point
  * (either ID can be -1 if the point is at a boundary).
  */
-inline auto QueryTrapezoidalMap(const TrapezoidalMap& map, const Matrix2i& edge_pts, const VectorReal& x_coords,
-                                const VectorReal& y_coords, const RealT& x, const RealT& y) {
-  if (map.x_bands.size() < 2 || map.offsets.empty()) {
+inline auto QueryTrapezoidalMap(const TrapezoidalMap& map, const Matrix2i& edgePts, const VectorReal& xCoords,
+                                const VectorReal& yCoords, const RealT& x, const RealT& y) {
+  if (map.xBands.size() < 2 || map.offsets.empty()) {
     return std::make_pair(IntT{-1}, IntT{-1});
   }
 
-  const auto& x_bands = map.x_bands;
-  const IntT n_bands = static_cast<IntT>(x_bands.size()) - 1;
-  auto it = std::lower_bound(x_bands.begin(), x_bands.end(), x);
-  const IntT d = static_cast<IntT>(it - x_bands.begin());
-  const IntT band_idx = std::min(std::max(IntT{0}, d - 1), n_bands - 1);
+  const auto& xBands = map.xBands;
+  const IntT nBands = static_cast<IntT>(xBands.size()) - 1;
+  auto it = std::lower_bound(xBands.begin(), xBands.end(), x);
+  const IntT d = static_cast<IntT>(it - xBands.begin());
+  const IntT bandIdx = std::min(std::max(IntT{0}, d - 1), nBands - 1);
 
-  RealT best_y_below = -1e300;
-  RealT best_y_above = 1e300;
-  IntT edge_below = -1;
-  IntT edge_above = -1;
+  RealT bestYBelow = -1e300;
+  RealT bestYAbove = 1e300;
+  IntT edgeBelow = -1;
+  IntT edgeAbove = -1;
 
-  const IntT begin = map.offsets[band_idx];
-  const IntT end = map.offsets[band_idx + 1];
+  const IntT begin = map.offsets[bandIdx];
+  const IntT end = map.offsets[bandIdx + 1];
 
   for (IntT k = begin; k < end; ++k) {
-    const IntT e_id = map.edge_id[k];
+    const IntT eId = map.edgeId[k];
 
-    const IntT p0 = edge_pts(e_id, 0);
-    const IntT p1 = edge_pts(e_id, 1);
-    const RealT x0 = x_coords[p0], y0 = y_coords[p0];
-    const RealT x1 = x_coords[p1], y1 = y_coords[p1];
+    const IntT p0 = edgePts(eId, 0);
+    const IntT p1 = edgePts(eId, 1);
+    const RealT x0 = xCoords[p0], y0 = yCoords[p0];
+    const RealT x1 = xCoords[p1], y1 = yCoords[p1];
 
     if (x < std::min(x0, x1) - 1e-10 || x > std::max(x0, x1) + 1e-10) {
       continue;
     }
 
     /*--- y position of the edge at the query x. ---*/
-    RealT edge_y_at_x;
+    RealT edgeYAtX;
     const RealT dx = x1 - x0;
     if (std::abs(SU2_TYPE::GetValue(dx)) < 1e-30) {
-      edge_y_at_x = (y0 + y1) / 2.0;
+      edgeYAtX = (y0 + y1) / 2.0;
     } else {
-      edge_y_at_x = y0 + (x - x0) / dx * (y1 - y0);
+      edgeYAtX = y0 + (x - x0) / dx * (y1 - y0);
     }
 
-    if (edge_y_at_x <= y + 1e-10 && edge_y_at_x > best_y_below) {
-      best_y_below = edge_y_at_x;
-      edge_below = e_id;
+    if (edgeYAtX <= y + 1e-10 && edgeYAtX > bestYBelow) {
+      bestYBelow = edgeYAtX;
+      edgeBelow = eId;
     }
-    if (edge_y_at_x >= y - 1e-10 && edge_y_at_x < best_y_above) {
-      best_y_above = edge_y_at_x;
-      edge_above = e_id;
+    if (edgeYAtX >= y - 1e-10 && edgeYAtX < bestYAbove) {
+      bestYAbove = edgeYAtX;
+      edgeAbove = eId;
     }
   }
 
-  return std::make_pair(edge_below, edge_above);
+  return std::make_pair(edgeBelow, edgeAbove);
 }
 
 /*!
  * \brief Returns the IDs of the triangles adjacent to two query edges (up to 3 triangles).
  */
-inline auto AdjacentTriangles(const IntT edge_0, const IntT edge_1, const Matrix2i& edge_faces) {
+inline auto AdjacentTriangles(const IntT edge0, const IntT edge1, const Matrix2i& edgeFaces) {
   std::array<IntT, 3> tris = {-1, -1, -1};
   IntT pos = 0;
 
@@ -357,13 +357,13 @@ inline auto AdjacentTriangles(const IntT edge_0, const IntT edge_1, const Matrix
     tris[pos++] = t;
   };
 
-  auto get_tris = [&edge_faces](const IntT e) {
+  auto getTris = [&edgeFaces](const IntT e) {
     if (e < 0) return std::array{IntT{-1}, IntT{-1}};
-    return std::array{edge_faces(e, 0), edge_faces(e, 1)};
+    return std::array{edgeFaces(e, 0), edgeFaces(e, 1)};
   };
 
-  for (const auto e : {edge_0, edge_1}) {
-    for (const auto t : get_tris(e)) {
+  for (const auto e : {edge0, edge1}) {
+    for (const auto t : getTris(e)) {
       insert(t);
     }
   }
@@ -373,11 +373,11 @@ inline auto AdjacentTriangles(const IntT edge_0, const IntT edge_1, const Matrix
 /*!
  * \brief Computes the barycentric coordinates of point (x_q, y_q) in a triangle.
  */
-inline auto TriangleCoords(const IntT i_tri, const Matrix3i& triangles, const VectorReal& x, const VectorReal& y,
-                           const RealT x_q, const RealT y_q) {
-  const IntT p0 = triangles(i_tri, 0);
-  const IntT p1 = triangles(i_tri, 1);
-  const IntT p2 = triangles(i_tri, 2);
+inline auto TriangleCoords(const IntT iTri, const Matrix3i& triangles, const VectorReal& x, const VectorReal& y,
+                           const RealT xQ, const RealT yQ) {
+  const IntT p0 = triangles(iTri, 0);
+  const IntT p1 = triangles(iTri, 1);
+  const IntT p2 = triangles(iTri, 2);
 
   const RealT x0 = x[p0], y0 = y[p0];
   const RealT x1 = x[p1], y1 = y[p1];
@@ -393,9 +393,9 @@ inline auto TriangleCoords(const IntT i_tri, const Matrix3i& triangles, const Ve
     return std::array<RealT, 3>{RealT{0}, RealT{0}, RealT{0}};
   }
 
-  const RealT inv_det = 1.0 / det;
-  const RealT a = (cross(x_q, y_q, dx2, dy2) - cross(x0, y0, dx2, dy2)) * inv_det;
-  const RealT b = (cross(x0, y0, dx1, dy1) - cross(x_q, y_q, dx1, dy1)) * inv_det;
+  const RealT invDet = 1.0 / det;
+  const RealT a = (cross(xQ, yQ, dx2, dy2) - cross(x0, y0, dx2, dy2)) * invDet;
+  const RealT b = (cross(x0, y0, dx1, dy1) - cross(xQ, yQ, dx1, dy1)) * invDet;
 
   return std::array<RealT, 3>{1 - a - b, a, b};
 }
@@ -410,24 +410,24 @@ inline bool InTriangle(const std::array<RealT, 3>& coords, const RealT tol = 0.0
 /*!
  * \brief Finds the triangle containing a point using the trapezoidal map.
  */
-inline IntT FindTriangle(const TrapezoidalMap& map, const Matrix3i& triangles, const Matrix2i& edge_pts,
-                         const Matrix2i& edge_faces, const VectorReal& x, const VectorReal& y, const RealT x_q,
-                         const RealT y_q, std::array<RealT, 3>& bary_out) {
-  const auto [e_below, e_above] = QueryTrapezoidalMap(map, edge_pts, x, y, x_q, y_q);
-  const auto candidates = AdjacentTriangles(e_below, e_above, edge_faces);
+inline IntT FindTriangle(const TrapezoidalMap& map, const Matrix3i& triangles, const Matrix2i& edgePts,
+                         const Matrix2i& edgeFaces, const VectorReal& x, const VectorReal& y, const RealT xQ,
+                         const RealT yQ, std::array<RealT, 3>& baryOut) {
+  const auto [e_below, e_above] = QueryTrapezoidalMap(map, edgePts, x, y, xQ, yQ);
+  const auto candidates = AdjacentTriangles(e_below, e_above, edgeFaces);
 
   const RealT tol = 1e-12;
   for (const auto t : candidates) {
     if (t < 0) continue;
 
-    const auto coords = TriangleCoords(t, triangles, x, y, x_q, y_q);
+    const auto coords = TriangleCoords(t, triangles, x, y, xQ, yQ);
     if (InTriangle(coords, tol)) {
-      bary_out = coords;
+      baryOut = coords;
       return t;
     }
   }
 
-  bary_out = {0.0, 0.0, 0.0};
+  baryOut = {0.0, 0.0, 0.0};
   return -1;
 }
 
@@ -441,12 +441,12 @@ inline IntT FindTriangle(const TrapezoidalMap& map, const Matrix3i& triangles, c
 class CTrapezoidalMap {
  private:
   su2_lut::Matrix3i triangles;
-  su2_lut::Matrix2i edge_pts, edge_faces;
-  su2_lut::VectorReal x_coords, y_coords;
+  su2_lut::Matrix2i edgePts, edgeFaces;
+  su2_lut::VectorReal xCoords, yCoords;
   su2_lut::TrapezoidalMap map;
 
-  unsigned long n_points = 0;
-  unsigned long n_triangles = 0;
+  unsigned long nPoints = 0;
+  unsigned long nTriangles = 0;
 
  public:
   CTrapezoidalMap() = default;
@@ -455,47 +455,45 @@ class CTrapezoidalMap {
    * \brief Build the trapezoidal map from a triangulation.
    * \return True on success.
    */
-  bool Build(unsigned long num_points, unsigned long num_triangles, const su2double* x, const su2double* y,
+  bool Build(unsigned long numPoints, unsigned long numTriangles, const su2double* x, const su2double* y,
              const unsigned long* connectivity) {
-    n_points = num_points;
-    n_triangles = num_triangles;
+    nPoints = numPoints;
+    nTriangles = numTriangles;
 
-    if (num_points == 0 || num_triangles == 0) return false;
+    if (numPoints == 0 || numTriangles == 0) return false;
 
-    x_coords.assign(x, x + num_points);
-    y_coords.assign(y, y + num_points);
+    xCoords.assign(x, x + numPoints);
+    yCoords.assign(y, y + numPoints);
 
-    triangles.resize(num_triangles, 3);
-    for (size_t i = 0; i < 3 * num_triangles; ++i) {
+    triangles.resize(numTriangles, 3);
+    for (size_t i = 0; i < 3 * numTriangles; ++i) {
       triangles.data()[i] = static_cast<su2_lut::IntT>(connectivity[i]);
     }
 
-    su2_lut::ReorderPoints(triangles, x_coords, y_coords);
-    su2_lut::ExtractEdges(triangles, edge_pts, edge_faces);
-    su2_lut::BuildTrapezoidalMap(edge_pts, x_coords, y_coords, map);
+    su2_lut::ReorderPoints(triangles, xCoords, yCoords);
+    su2_lut::ExtractEdges(triangles, edgePts, edgeFaces);
+    su2_lut::BuildTrapezoidalMap(edgePts, xCoords, yCoords, map);
 
-    return !map.x_bands.empty() && !map.offsets.empty();
+    return !map.xBands.empty() && !map.offsets.empty();
   }
 
   /*!
    * \brief Find the triangle containing a query point.
    * \return True if the point is inside the triangulation.
    */
-  bool FindTriangle(su2double val_x, su2double val_y, unsigned long& triangle_id,
-                    std::array<su2double, 3>& bary_coords) const {
-    if (n_triangles == 0 || n_points == 0 || map.x_bands.empty()) {
-      bary_coords = {0.0, 0.0, 0.0};
+  bool FindTriangle(su2double x, su2double y, unsigned long& triangleId, std::array<su2double, 3>& baryCoords) const {
+    if (nTriangles == 0 || nPoints == 0 || map.xBands.empty()) {
+      baryCoords = {0.0, 0.0, 0.0};
       return false;
     }
 
     std::array<su2_lut::RealT, 3> bary;
-    const su2_lut::IntT tri_id =
-        su2_lut::FindTriangle(map, triangles, edge_pts, edge_faces, x_coords, y_coords, val_x, val_y, bary);
+    const su2_lut::IntT triId = su2_lut::FindTriangle(map, triangles, edgePts, edgeFaces, xCoords, yCoords, x, y, bary);
 
-    if (tri_id < 0) return false;
+    if (triId < 0) return false;
 
-    triangle_id = static_cast<unsigned long>(tri_id);
-    bary_coords = {bary[0], bary[1], bary[2]};
+    triangleId = static_cast<unsigned long>(triId);
+    baryCoords = {bary[0], bary[1], bary[2]};
     return true;
   }
 
@@ -504,9 +502,9 @@ class CTrapezoidalMap {
    */
   double GetMemoryFootprint() const {
     const size_t bytes =
-        (map.edge_id.size() + map.offsets.size() + edge_pts.size() + edge_faces.size() + triangles.size()) *
+        (map.edgeId.size() + map.offsets.size() + edgePts.size() + edgeFaces.size() + triangles.size()) *
             sizeof(su2_lut::IntT) +
-        (map.edge_y.size() + map.x_bands.size() + x_coords.size() + y_coords.size()) * sizeof(su2_lut::RealT);
+        (map.edgeY.size() + map.xBands.size() + xCoords.size() + yCoords.size()) * sizeof(su2_lut::RealT);
     return double(bytes) / (1024.0 * 1024.0);
   }
 };

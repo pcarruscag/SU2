@@ -40,45 +40,45 @@
 class CMMSNSUnitQuadSolution final : public CVerificationSolution {
  protected:
   /*--- Variables that define the solution and MMS source term. ---*/
-  su2double Gamma;        /*!< \brief Specific heat ratio. */
-  su2double RGas;         /*!< \brief Gas constant. */
-  su2double Viscosity;    /*!< \brief Viscosity, must be constant. */
-  su2double Conductivity; /*!< \brief Thermal conductivity, must be constant. */
+  su2double gamma;        /*!< \brief Specific heat ratio. */
+  su2double rGas;         /*!< \brief Gas constant. */
+  su2double viscosity;    /*!< \brief Viscosity, must be constant. */
+  su2double conductivity; /*!< \brief Thermal conductivity, must be constant. */
 
   /*--- Constants, which describe this manufactured solution. This is a viscous
         solution on the unit quad, where the primitive variables vary as a
         combination of sine and cosine functions. The unit quad is probably not
         necessary, and an arbitrary domain should work as well. ---*/
 
-  su2double L;       /*!< \brief Length scale. */
-  su2double a_Px;    /*!< \brief Parameter for the pressure solution. */
-  su2double a_Pxy;   /*!< \brief Parameter for the pressure solution. */
-  su2double a_Py;    /*!< \brief Parameter for the pressure solution. */
-  su2double a_rhox;  /*!< \brief Parameter for the density solution. */
-  su2double a_rhoxy; /*!< \brief Parameter for the density solution. */
-  su2double a_rhoy;  /*!< \brief Parameter for the density solution. */
-  su2double a_ux;    /*!< \brief Parameter for the x-velocity solution. */
-  su2double a_uxy;   /*!< \brief Parameter for the x-velocity solution. */
-  su2double a_uy;    /*!< \brief Parameter for the x-velocity solution. */
-  su2double a_vx;    /*!< \brief Parameter for the y-velocity solution. */
-  su2double a_vxy;   /*!< \brief Parameter for the y-velocity solution. */
-  su2double a_vy;    /*!< \brief Parameter for the y-velocity solution. */
-  su2double P_0;     /*!< \brief Parameter for the pressure solution. */
-  su2double P_x;     /*!< \brief Parameter for the pressure solution. */
-  su2double P_xy;    /*!< \brief Parameter for the pressure solution. */
-  su2double P_y;     /*!< \brief Parameter for the pressure solution. */
-  su2double rho_0;   /*!< \brief Parameter for the density solution. */
-  su2double rho_x;   /*!< \brief Parameter for the density solution. */
-  su2double rho_xy;  /*!< \brief Parameter for the density solution. */
-  su2double rho_y;   /*!< \brief Parameter for the density solution. */
-  su2double u_0;     /*!< \brief Parameter for the x-velocity solution. */
-  su2double u_x;     /*!< \brief Parameter for the x-velocity solution. */
-  su2double u_xy;    /*!< \brief Parameter for the x-velocity solution. */
-  su2double u_y;     /*!< \brief Parameter for the x-velocity solution. */
-  su2double v_0;     /*!< \brief Parameter for the y-velocity solution. */
-  su2double v_x;     /*!< \brief Parameter for the y-velocity solution. */
-  su2double v_xy;    /*!< \brief Parameter for the y-velocity solution. */
-  su2double v_y;     /*!< \brief Parameter for the y-velocity solution. */
+  su2double l;      /*!< \brief Length scale. */
+  su2double aPx;    /*!< \brief Parameter for the pressure solution. */
+  su2double aPxy;   /*!< \brief Parameter for the pressure solution. */
+  su2double aPy;    /*!< \brief Parameter for the pressure solution. */
+  su2double aRhox;  /*!< \brief Parameter for the density solution. */
+  su2double aRhoxy; /*!< \brief Parameter for the density solution. */
+  su2double aRhoy;  /*!< \brief Parameter for the density solution. */
+  su2double aUx;    /*!< \brief Parameter for the x-velocity solution. */
+  su2double aUxy;   /*!< \brief Parameter for the x-velocity solution. */
+  su2double aUy;    /*!< \brief Parameter for the x-velocity solution. */
+  su2double aVx;    /*!< \brief Parameter for the y-velocity solution. */
+  su2double aVxy;   /*!< \brief Parameter for the y-velocity solution. */
+  su2double aVy;    /*!< \brief Parameter for the y-velocity solution. */
+  su2double p0;     /*!< \brief Parameter for the pressure solution. */
+  su2double pX;     /*!< \brief Parameter for the pressure solution. */
+  su2double pXy;    /*!< \brief Parameter for the pressure solution. */
+  su2double pY;     /*!< \brief Parameter for the pressure solution. */
+  su2double rho0;   /*!< \brief Parameter for the density solution. */
+  su2double rhoX;   /*!< \brief Parameter for the density solution. */
+  su2double rhoXy;  /*!< \brief Parameter for the density solution. */
+  su2double rhoY;   /*!< \brief Parameter for the density solution. */
+  su2double u0;     /*!< \brief Parameter for the x-velocity solution. */
+  su2double uX;     /*!< \brief Parameter for the x-velocity solution. */
+  su2double uXy;    /*!< \brief Parameter for the x-velocity solution. */
+  su2double uY;     /*!< \brief Parameter for the x-velocity solution. */
+  su2double v0;     /*!< \brief Parameter for the y-velocity solution. */
+  su2double vX;     /*!< \brief Parameter for the y-velocity solution. */
+  su2double vXy;    /*!< \brief Parameter for the y-velocity solution. */
+  su2double vY;     /*!< \brief Parameter for the y-velocity solution. */
 
  public:
   /*!
@@ -88,12 +88,12 @@ class CMMSNSUnitQuadSolution final : public CVerificationSolution {
 
   /*!
    * \overload
-   * \param[in] val_nDim  - Number of dimensions of the problem.
-   * \param[in] val_nvar  - Number of variables of the problem.
-   * \param[in] val_iMesh - Multigrid level of the solver.
+   * \param[in] valNDim  - Number of dimensions of the problem.
+   * \param[in] valNvar  - Number of variables of the problem.
+   * \param[in] iMesh - Multigrid level of the solver.
    * \param[in] config    - Configuration of the particular problem.
    */
-  CMMSNSUnitQuadSolution(unsigned short val_nDim, unsigned short val_nvar, unsigned short val_iMesh, CConfig* config);
+  CMMSNSUnitQuadSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh, CConfig* config);
 
   /*!
    * \brief Destructor of the class.
@@ -102,27 +102,27 @@ class CMMSNSUnitQuadSolution final : public CVerificationSolution {
 
   /*!
    * \brief Get the exact solution at the current position and time.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetSolution(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Get the boundary conditions state for an exact solution.
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
-   * \param[in] val_solution - Array where the exact solution is stored.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
+   * \param[in] solution - Array where the exact solution is stored.
    */
-  void GetBCState(const su2double* val_coords, const su2double val_t, su2double* val_solution) const override;
+  void GetBCState(const su2double* coords, const su2double t, su2double* solution) const override;
 
   /*!
    * \brief Get the source term for the manufactured solution (MMS).
-   * \param[in] val_coords   - Cartesian coordinates of the current position.
-   * \param[in] val_t        - Current physical time.
+   * \param[in] coords   - Cartesian coordinates of the current position.
+   * \param[in] t        - Current physical time.
    * \param[in] val_solution - Array where the exact solution is stored.
    */
-  void GetMMSSourceTerm(const su2double* val_coords, const su2double val_t, su2double* val_source) const override;
+  void GetMMSSourceTerm(const su2double* coords, const su2double t, su2double* source) const override;
 
   /*!
    * \brief Whether or not this verification solution is a manufactured solution.

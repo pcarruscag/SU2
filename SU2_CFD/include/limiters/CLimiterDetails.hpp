@@ -42,7 +42,7 @@ struct CLimiterDetails
    * \note This function is called once by multiple threads.
    */
   template<class FieldType>
-  inline void preprocess(CGeometry&, CConfig&, size_t varBegin,
+  inline void Preprocess(CGeometry&, CConfig&, size_t varBegin,
                          size_t varEnd, const FieldType&);
 
   /*!
@@ -50,7 +50,7 @@ struct CLimiterDetails
    * \note This function is called once per point inside an AD pre-
    *       -accumulation region, newly used variables should be registered.
    */
-  inline su2double geometricFactor(size_t iPoint, CGeometry&) const;
+  inline su2double GeometricFactor(size_t iPoint, CGeometry&) const;
 
   /*!
    * \brief Smooth (usually) function of the maximum/minimum (positive/negative)
@@ -59,7 +59,7 @@ struct CLimiterDetails
    * \note This function is called twice (min/max) per point per variable
    *       (also inside an AD pre-accumulation region).
    */
-  inline su2double limiterFunction(size_t iVar, su2double proj, su2double delta) const;
+  inline su2double LimiterFunction(size_t iVar, su2double proj, su2double delta) const;
 };
 
 
@@ -70,19 +70,19 @@ struct CLimiterDetails
 template<class Type = su2double>
 struct LimiterHelpers
 {
-  FORCEINLINE static Type epsilon() {return std::numeric_limits<passivedouble>::epsilon();}
+  FORCEINLINE static Type Epsilon() {return std::numeric_limits<passivedouble>::epsilon();}
 
   /*! \brief MUSCL reconstruction increment using the displacement to the middle of an edge. */
   template <class Int>
-  FORCEINLINE static Type reconstructionIncrement(Int nDim, const Type* halfEdge, const Type* gradient,
-                                                  const Type& value_i, const Type& value_j, const Type& kappa) {
+  FORCEINLINE static Type ReconstructionIncrement(Int nDim, const Type* halfEdge, const Type* gradient,
+                                                  const Type& valueI, const Type& valueJ, const Type& kappa) {
     Type proj = 0.0;
     for (Int iDim = 0; iDim < nDim; ++iDim) proj += halfEdge[iDim] * gradient[iDim];
-    const Type cent = 0.5 * (value_j - value_i);
-    return umusclProjection(proj, cent, kappa);
+    const Type cent = 0.5 * (valueJ - valueI);
+    return UmusclProjection(proj, cent, kappa);
   }
 
-  FORCEINLINE static Type umusclProjection(const Type& grad_proj, const Type& delta, const Type& kappa)
+  FORCEINLINE static Type UmusclProjection(const Type& gradProj, const Type& delta, const Type& kappa)
   {
     /*-------------------------------------------------------------------*/
     /*--- The MUSCL kappa-scheme reconstruction is typically written: ---*/
@@ -94,55 +94,55 @@ struct LimiterHelpers
     /*--- this function is 0.5 * dV_ij^kap.                           ---*/
     /*-------------------------------------------------------------------*/
     const Type cent = 0.5 * delta;
-    const Type upw = grad_proj - cent;
+    const Type upw = gradProj - cent;
     return (1.0 - kappa) * upw + (1.0 + kappa) * cent;
   }
 
-  FORCEINLINE static Type venkatFunction(const Type& proj, const Type& delta, const Type& eps2)
+  FORCEINLINE static Type VenkatFunction(const Type& proj, const Type& delta, const Type& eps2)
   {
     Type y = delta*(delta+proj) + eps2;
     return (y + delta*proj) / (y + 2*proj*proj);
   }
 
-  FORCEINLINE static Type vanAlbadaFunction(const Type& proj, const Type& delta, const Type& eps)
+  FORCEINLINE static Type VanAlbadaFunction(const Type& proj, const Type& delta, const Type& eps)
   {
     return delta * (proj + delta) / (pow(proj, 2) + pow(delta, 2) + eps);
   }
 
-  FORCEINLINE static Type raisedSine(const Type& dist)
+  FORCEINLINE static Type RaisedSine(const Type& dist)
   {
     Type factor = 0.5*(1.0+dist+sin(PI_NUMBER*dist)/PI_NUMBER);
     return max(0.0, min(factor, 1.0));
   }
 
-  FORCEINLINE static Type r3Function(const Type& proj, const Type& delta, const Type& epsp)
+  FORCEINLINE static Type R3Function(const Type& proj, const Type& delta, const Type& epsp)
   {
-    Type Dp = fabs(delta);
-    Type Dm = fabs(proj);
-    if(Dp>(2.0*Dm)) return 1.0;
-    Type y = pow(Dp, 3) + epsp;
-    Type S3 = 4.0*Dm*Dm;
-    return (y + Dp*S3) / (y + Dm*(delta*delta+S3));
+    Type dp = fabs(delta);
+    Type dm = fabs(proj);
+    if(dp>(2.0*dm)) return 1.0;
+    Type y = pow(dp, 3) + epsp;
+    Type s3 = 4.0*dm*dm;
+    return (y + dp*s3) / (y + dm*(delta*delta+s3));
   }
 
-  FORCEINLINE static Type r4Function(const Type& proj, const Type& delta, const Type& epsp)
+  FORCEINLINE static Type R4Function(const Type& proj, const Type& delta, const Type& epsp)
   {
-    Type Dp = fabs(delta);
-    Type Dm = fabs(proj);
-    if(Dp>(2.0*Dm)) return 1.0;
-    Type y = pow(Dp, 4) + epsp;
-    Type S4 = 2.0*Dm*(Dp*Dp-2.0*Dm*(Dp-2.0*Dm));
-    return (y + Dp*S4) / (y + Dm*(pow(delta,3)+S4));
+    Type dp = fabs(delta);
+    Type dm = fabs(proj);
+    if(dp>(2.0*dm)) return 1.0;
+    Type y = pow(dp, 4) + epsp;
+    Type s4 = 2.0*dm*(dp*dp-2.0*dm*(dp-2.0*dm));
+    return (y + dp*s4) / (y + dm*(pow(delta,3)+s4));
   }
 
-  FORCEINLINE static Type r5Function(const Type& proj, const Type& delta, const Type& epsp)
+  FORCEINLINE static Type R5Function(const Type& proj, const Type& delta, const Type& epsp)
   {
-    Type Dp = fabs(delta);
-    Type Dm = fabs(proj);
-    if(Dp>(2.0*Dm)) return 1.0;
-    Type y = pow(Dp, 5) + epsp;
-    Type S5 = 8.0*Dm*Dm*(Dp*Dp-2.0*Dm*(Dp-Dm));
-    return (y + Dp*S5) / (y + Dm*(pow(delta,4)+S5));
+    Type dp = fabs(delta);
+    Type dm = fabs(proj);
+    if(dp>(2.0*dm)) return 1.0;
+    Type y = pow(dp, 5) + epsp;
+    Type s5 = 8.0*dm*dm*(dp*dp-2.0*dm*(dp-dm));
+    return (y + dp*s5) / (y + dm*(pow(delta,4)+s5));
   }
 };
 
@@ -160,20 +160,20 @@ struct CLimiterDetails<LIMITER::BARTH_JESPERSEN>
    * \brief Set a small epsilon to avoid divisions by 0.
    */
   template<class... Ts>
-  inline void preprocess(Ts&...) {eps2 = LimiterHelpers<>::epsilon();}
+  inline void Preprocess(Ts&...) {eps2 = LimiterHelpers<>::Epsilon();}
 
   /*!
    * \brief No geometric modification for this kind of limiter.
    */
   template<class... Ts>
-  inline su2double geometricFactor(Ts&...) const {return 1.0;}
+  inline su2double GeometricFactor(Ts&...) const {return 1.0;}
 
   /*!
    * \brief Venkatakrishnan function with a numerical epsilon.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::venkatFunction(proj, delta, eps2);
+    return LimiterHelpers<>::VenkatFunction(proj, delta, eps2);
   }
 };
 
@@ -192,26 +192,26 @@ struct CLimiterDetails<LIMITER::VENKATAKRISHNAN>
    *        limited to a small number to avoid divisions by 0.
    */
   template<class... Ts>
-  inline void preprocess(CGeometry&, const CConfig& config, Ts&...)
+  inline void Preprocess(CGeometry&, const CConfig& config, Ts&...)
   {
-    su2double L = config.GetRefElemLength();
-    su2double K = config.GetVenkat_LimiterCoeff();
-    su2double eps1 = fabs(L*K);
-    eps2 = max(eps1*eps1*eps1, LimiterHelpers<>::epsilon());
+    su2double l = config.GetRefElemLength();
+    su2double k = config.GetVenkatLimiterCoeff();
+    su2double eps1 = fabs(l*k);
+    eps2 = max(eps1*eps1*eps1, LimiterHelpers<>::Epsilon());
   }
 
   /*!
    * \brief No geometric modification for this kind of limiter.
    */
   template<class... Ts>
-  inline su2double geometricFactor(Ts&...) const {return 1.0;}
+  inline su2double GeometricFactor(Ts&...) const {return 1.0;}
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::venkatFunction(proj, delta, eps2);
+    return LimiterHelpers<>::VenkatFunction(proj, delta, eps2);
   }
 };
 
@@ -230,26 +230,26 @@ struct CLimiterDetails<LIMITER::NISHIKAWA_R3>
    *        limited to a small number to avoid divisions by 0.
    */
   template<class... Ts>
-  inline void preprocess(CGeometry&, const CConfig& config, Ts&...)
+  inline void Preprocess(CGeometry&, const CConfig& config, Ts&...)
   {
-    su2double L = config.GetRefElemLength();
-    su2double K = config.GetVenkat_LimiterCoeff();
-    su2double eps1 = fabs(L*K);
-    epsp = max(pow(eps1, 4), LimiterHelpers<>::epsilon());
+    su2double l = config.GetRefElemLength();
+    su2double k = config.GetVenkatLimiterCoeff();
+    su2double eps1 = fabs(l*k);
+    epsp = max(pow(eps1, 4), LimiterHelpers<>::Epsilon());
   }
 
   /*!
    * \brief No geometric modification for this kind of limiter.
    */
   template<class... Ts>
-  inline su2double geometricFactor(Ts&...) const {return 1.0;}
+  inline su2double GeometricFactor(Ts&...) const {return 1.0;}
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::r3Function(proj, delta, epsp);
+    return LimiterHelpers<>::R3Function(proj, delta, epsp);
   }
 };
 
@@ -268,26 +268,26 @@ struct CLimiterDetails<LIMITER::NISHIKAWA_R4>
    *        limited to a small number to avoid divisions by 0.
    */
   template<class... Ts>
-  inline void preprocess(CGeometry&, const CConfig& config, Ts&...)
+  inline void Preprocess(CGeometry&, const CConfig& config, Ts&...)
   {
-    su2double L = config.GetRefElemLength();
-    su2double K = config.GetVenkat_LimiterCoeff();
-    su2double eps1 = fabs(L*K);
-    epsp = max(pow(eps1, 5), LimiterHelpers<>::epsilon());
+    su2double l = config.GetRefElemLength();
+    su2double k = config.GetVenkatLimiterCoeff();
+    su2double eps1 = fabs(l*k);
+    epsp = max(pow(eps1, 5), LimiterHelpers<>::Epsilon());
   }
 
   /*!
    * \brief No geometric modification for this kind of limiter.
    */
   template<class... Ts>
-  inline su2double geometricFactor(Ts&...) const {return 1.0;}
+  inline su2double GeometricFactor(Ts&...) const {return 1.0;}
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::r4Function(proj, delta, epsp);
+    return LimiterHelpers<>::R4Function(proj, delta, epsp);
   }
 };
 
@@ -306,26 +306,26 @@ struct CLimiterDetails<LIMITER::NISHIKAWA_R5>
    *        limited to a small number to avoid divisions by 0.
    */
   template<class... Ts>
-  inline void preprocess(CGeometry&, const CConfig& config, Ts&...)
+  inline void Preprocess(CGeometry&, const CConfig& config, Ts&...)
   {
-    su2double L = config.GetRefElemLength();
-    su2double K = config.GetVenkat_LimiterCoeff();
-    su2double eps1 = fabs(L*K);
-    epsp = max(pow(eps1, 6), LimiterHelpers<>::epsilon());
+    su2double l = config.GetRefElemLength();
+    su2double k = config.GetVenkatLimiterCoeff();
+    su2double eps1 = fabs(l*k);
+    epsp = max(pow(eps1, 6), LimiterHelpers<>::Epsilon());
   }
 
   /*!
    * \brief No geometric modification for this kind of limiter.
    */
   template<class... Ts>
-  inline su2double geometricFactor(Ts&...) const {return 1.0;}
+  inline su2double GeometricFactor(Ts&...) const {return 1.0;}
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::r5Function(proj, delta, epsp);
+    return LimiterHelpers<>::R5Function(proj, delta, epsp);
   }
 };
 
@@ -343,7 +343,7 @@ struct CLimiterDetails<LIMITER::VENKATAKRISHNAN_WANG>
    * \brief Store the solution range based eps^2 parameter.
    */
   template<class FieldType>
-  inline void preprocess(CGeometry& geometry, const CConfig& config, size_t varBegin,
+  inline void Preprocess(CGeometry& geometry, const CConfig& config, size_t varBegin,
                          size_t varEnd, const FieldType& field)
   {
     /*--- Determine the max and min global value for each variable. ---*/
@@ -381,8 +381,8 @@ struct CLimiterDetails<LIMITER::VENKATAKRISHNAN_WANG>
 
     for(size_t iVar = varBegin; iVar < varEnd; ++iVar)
     {
-      atomicMin(localMin(iVar), sharedMin(iVar));
-      atomicMax(localMax(iVar), sharedMax(iVar));
+      AtomicMin(localMin(iVar), sharedMin(iVar));
+      AtomicMax(localMax(iVar), sharedMax(iVar));
     }
 
     /*--- Global reduction. ---*/
@@ -400,12 +400,12 @@ struct CLimiterDetails<LIMITER::VENKATAKRISHNAN_WANG>
     /*--- Compute eps^2 (each thread has its own copy of it). ---*/
 
     eps2.resize(varEnd);
-    su2double K = config.GetVenkat_LimiterCoeff();
+    su2double k = config.GetVenkatLimiterCoeff();
 
     for(size_t iVar = varBegin; iVar < varEnd; ++iVar)
     {
       su2double range = sharedMax(iVar) - sharedMin(iVar);
-      eps2(iVar) = max(pow(K*range, 2), LimiterHelpers<>::epsilon());
+      eps2(iVar) = max(pow(k*range, 2), LimiterHelpers<>::Epsilon());
     }
   }
 
@@ -413,15 +413,15 @@ struct CLimiterDetails<LIMITER::VENKATAKRISHNAN_WANG>
    * \brief No geometric modification for this kind of limiter.
    */
   template<class... Ts>
-  inline su2double geometricFactor(Ts&...) const {return 1.0;}
+  inline su2double GeometricFactor(Ts&...) const {return 1.0;}
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t iVar, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t iVar, su2double proj, su2double delta) const
   {
     AD::SetPreaccIn(eps2(iVar));
-    return LimiterHelpers<>::venkatFunction(proj, delta, eps2(iVar));
+    return LimiterHelpers<>::VenkatFunction(proj, delta, eps2(iVar));
   }
 };
 
@@ -439,31 +439,31 @@ struct CLimiterDetails<LIMITER::SHARP_EDGES>
    * \brief Store the reference lenght based eps^2 parameter.
    */
   template<class... Ts>
-  inline void preprocess(CGeometry&, const CConfig& config, Ts&...)
+  inline void Preprocess(CGeometry&, const CConfig& config, Ts&...)
   {
-    sharpCoeff = config.GetAdjSharp_LimiterCoeff();
-    su2double L = config.GetRefElemLength();
-    su2double K = config.GetVenkat_LimiterCoeff();
-    eps1 = fabs(L*K);
-    eps2 = max(eps1*eps1*eps1, LimiterHelpers<>::epsilon());
+    sharpCoeff = config.GetAdjSharpLimiterCoeff();
+    su2double l = config.GetRefElemLength();
+    su2double k = config.GetVenkatLimiterCoeff();
+    eps1 = fabs(l*k);
+    eps2 = max(eps1*eps1*eps1, LimiterHelpers<>::Epsilon());
   }
 
   /*!
    * \brief Full limiting (1st order) near sharp edges.
    */
-  inline su2double geometricFactor(size_t iPoint, CGeometry& geometry) const
+  inline su2double GeometricFactor(size_t iPoint, CGeometry& geometry) const
   {
-    AD::SetPreaccIn(geometry.nodes->GetSharpEdge_Distance(iPoint));
-    su2double dist = geometry.nodes->GetSharpEdge_Distance(iPoint)/(sharpCoeff*eps1)-1.0;
-    return LimiterHelpers<>::raisedSine(dist);
+    AD::SetPreaccIn(geometry.nodes->GetSharpEdgeDistance(iPoint));
+    su2double dist = geometry.nodes->GetSharpEdgeDistance(iPoint)/(sharpCoeff*eps1)-1.0;
+    return LimiterHelpers<>::RaisedSine(dist);
   }
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::venkatFunction(proj, delta, eps2);
+    return LimiterHelpers<>::VenkatFunction(proj, delta, eps2);
   }
 };
 
@@ -481,30 +481,30 @@ struct CLimiterDetails<LIMITER::WALL_DISTANCE>
    * \brief Store the reference lenght based eps^2 parameter.
    */
   template<class... Ts>
-  inline void preprocess(CGeometry&, const CConfig& config, Ts&...)
+  inline void Preprocess(CGeometry&, const CConfig& config, Ts&...)
   {
-    sharpCoeff = config.GetAdjSharp_LimiterCoeff();
-    su2double L = config.GetRefElemLength();
-    su2double K = config.GetVenkat_LimiterCoeff();
-    eps1 = fabs(L*K);
-    eps2 = max(eps1*eps1*eps1, LimiterHelpers<>::epsilon());
+    sharpCoeff = config.GetAdjSharpLimiterCoeff();
+    su2double l = config.GetRefElemLength();
+    su2double k = config.GetVenkatLimiterCoeff();
+    eps1 = fabs(l*k);
+    eps2 = max(eps1*eps1*eps1, LimiterHelpers<>::Epsilon());
   }
 
   /*!
    * \brief Full limiting (1st order) near walls.
    */
-  inline su2double geometricFactor(size_t iPoint, CGeometry& geometry) const
+  inline su2double GeometricFactor(size_t iPoint, CGeometry& geometry) const
   {
-    AD::SetPreaccIn(geometry.nodes->GetWall_Distance(iPoint));
-    su2double dist = geometry.nodes->GetWall_Distance(iPoint)/(sharpCoeff*eps1)-1.0;
-    return LimiterHelpers<>::raisedSine(dist);
+    AD::SetPreaccIn(geometry.nodes->GetWallDistance(iPoint));
+    su2double dist = geometry.nodes->GetWallDistance(iPoint)/(sharpCoeff*eps1)-1.0;
+    return LimiterHelpers<>::RaisedSine(dist);
   }
 
   /*!
    * \brief Smooth function that disables limiting in smooth regions.
    */
-  inline su2double limiterFunction(size_t, su2double proj, su2double delta) const
+  inline su2double LimiterFunction(size_t, su2double proj, su2double delta) const
   {
-    return LimiterHelpers<>::venkatFunction(proj, delta, eps2);
+    return LimiterHelpers<>::VenkatFunction(proj, delta, eps2);
   }
 };

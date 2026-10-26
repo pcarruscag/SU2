@@ -43,24 +43,24 @@ class CMatrixView {
   using Index = unsigned long;
 
  private:
-  T* m_ptr;
-  Index m_cols;
+  T* mPtr;
+  Index mCols;
 
  public:
-  CMatrixView(T* ptr = nullptr, Index cols = 0) : m_ptr(ptr), m_cols(cols) {}
+  CMatrixView(T* ptr = nullptr, Index cols = 0) : mPtr(ptr), mCols(cols) {}
 
   template <class U>
   friend class CMatrixView;
   template <class U>
-  CMatrixView(const CMatrixView<U>& other) : m_ptr(other.m_ptr), m_cols(other.m_cols) {}
+  CMatrixView(const CMatrixView<U>& other) : mPtr(other.mPtr), mCols(other.mCols) {}
 
-  explicit CMatrixView(su2matrix<Scalar>& mat) : m_ptr(mat.data()), m_cols(mat.cols()) {}
+  explicit CMatrixView(su2matrix<Scalar>& mat) : mPtr(mat.data()), mCols(mat.cols()) {}
 
   template <class U = T, su2enable_if<std::is_const<U>::value> = 0>
-  explicit CMatrixView(const su2matrix<Scalar>& mat) : m_ptr(mat.data()), m_cols(mat.cols()) {}
+  explicit CMatrixView(const su2matrix<Scalar>& mat) : mPtr(mat.data()), mCols(mat.cols()) {}
 
-  const Scalar* operator[](Index i) const noexcept { return &m_ptr[i * m_cols]; }
-  const Scalar& operator()(Index i, Index j) const noexcept { return m_ptr[i * m_cols + j]; }
+  const Scalar* operator[](Index i) const noexcept { return &mPtr[i * mCols]; }
+  const Scalar& operator()(Index i, Index j) const noexcept { return mPtr[i * mCols + j]; }
 
   /*!
    * \brief Return copy of data in a static size container (see C2DContainer::get).
@@ -69,10 +69,10 @@ class CMatrixView {
    */
   template <class StaticContainer>
   StaticContainer get(Index i, Index start = 0) const noexcept {
-    constexpr size_t Size = StaticContainer::StaticSize;
-    static_assert(Size, "This method requires a static output type.");
+    constexpr size_t size = StaticContainer::STATIC_SIZE;
+    static_assert(size, "This method requires a static output type.");
     StaticContainer ret;
-    for (size_t k = 0; k < Size; ++k) ret.data()[k] = m_ptr[i * m_cols + start + k];
+    for (size_t k = 0; k < size; ++k) ret.data()[k] = mPtr[i * mCols + start + k];
     return ret;
   }
 
@@ -81,25 +81,25 @@ class CMatrixView {
    */
   template <class StaticContainer, class U, size_t N>
   StaticContainer get(simd::Array<U, N> i, Index start = 0) const noexcept {
-    constexpr size_t Size = StaticContainer::StaticSize;
-    static_assert(Size, "This method requires a static output type.");
+    constexpr size_t size = StaticContainer::StaticSize;
+    static_assert(size, "This method requires a static output type.");
     StaticContainer ret;
     for (size_t lane = 0; lane < N; ++lane)
-      for (size_t k = 0; k < Size; ++k) ret.data()[k][lane] = m_ptr[i[lane] * m_cols + start + k];
+      for (size_t k = 0; k < size; ++k) ret.data()[k][lane] = mPtr[i[lane] * mCols + start + k];
     return ret;
   }
 
   template <class U = T, su2enable_if<!std::is_const<U>::value> = 0>
   Scalar* operator[](Index i) noexcept {
-    return &m_ptr[i * m_cols];
+    return &mPtr[i * mCols];
   }
 
   template <class U = T, su2enable_if<!std::is_const<U>::value> = 0>
   Scalar& operator()(Index i, Index j) noexcept {
-    return m_ptr[i * m_cols + j];
+    return mPtr[i * mCols + j];
   }
 
-  friend CMatrixView operator+(CMatrixView mv, Index incr) { return CMatrixView(mv[incr], mv.m_cols); }
+  friend CMatrixView operator+(CMatrixView mv, Index incr) { return CMatrixView(mv[incr], mv.mCols); }
 };
 
 /*!
@@ -108,14 +108,14 @@ class CMatrixView {
  */
 template <class Storage>
 class C3DContainerDecorator {
-  static_assert(!Storage::IsVector, "Storage type must be a matrix.");
-  static_assert(Storage::IsRowMajor, "Storage type must be row major.");
+  static_assert(!Storage::IS_VECTOR, "Storage type must be a matrix.");
+  static_assert(Storage::IS_ROW_MAJOR, "Storage type must be row major.");
 
  public:
   using Scalar = typename Storage::Scalar;
   using Index = typename Storage::Index;
-  static constexpr bool IsRowMajor = true;
-  static constexpr bool IsColumnMajor = false;
+  static constexpr bool IS_ROW_MAJOR = true;
+  static constexpr bool IS_COLUMN_MAJOR = false;
 
   using Matrix = CMatrixView<Scalar>;
   using ConstMatrix = CMatrixView<const Scalar>;
@@ -125,8 +125,8 @@ class C3DContainerDecorator {
   using CInnerIterGather = typename Storage::template CInnerIterGather<simd::Array<T, N> >;
 
  private:
-  Storage m_storage;
-  Index m_innerSz;
+  Storage mStorage;
+  Index mInnerSz;
 
  public:
   C3DContainerDecorator() = default;
@@ -136,51 +136,49 @@ class C3DContainerDecorator {
   }
 
   void resize(Index length, Index rows, Index cols, Scalar value = 0) noexcept {
-    m_innerSz = cols;
-    m_storage.resize(length, rows * cols) = value;
+    mInnerSz = cols;
+    mStorage.resize(length, rows * cols) = value;
   }
 
   /*!
    * \brief Container sizes.
    */
-  Index size() const noexcept { return m_storage.size(); }
-  Index length() const noexcept { return m_storage.rows(); }
-  Index rows() const noexcept { return m_storage.cols() / m_innerSz; }
-  Index cols() const noexcept { return m_innerSz; }
+  Index size() const noexcept { return mStorage.size(); }
+  Index Length() const noexcept { return mStorage.rows(); }
+  Index rows() const noexcept { return mStorage.cols() / mInnerSz; }
+  Index cols() const noexcept { return mInnerSz; }
 
   /*!
    * \brief Element-wise access.
    */
-  Scalar& operator()(Index i, Index j, Index k) noexcept { return m_storage(i, j * m_innerSz + k); }
-  const Scalar& operator()(Index i, Index j, Index k) const noexcept { return m_storage(i, j * m_innerSz + k); }
+  Scalar& operator()(Index i, Index j, Index k) noexcept { return mStorage(i, j * mInnerSz + k); }
+  const Scalar& operator()(Index i, Index j, Index k) const noexcept { return mStorage(i, j * mInnerSz + k); }
 
   /*!
    * \brief Matrix access.
    */
-  Matrix operator[](Index i) noexcept { return Matrix(m_storage[i], m_innerSz); }
-  ConstMatrix operator[](Index i) const noexcept { return ConstMatrix(m_storage[i], m_innerSz); }
+  Matrix operator[](Index i) noexcept { return Matrix(mStorage[i], mInnerSz); }
+  ConstMatrix operator[](Index i) const noexcept { return ConstMatrix(mStorage[i], mInnerSz); }
 
   /*!
    * \brief Matrix access with an offset.
    */
-  Matrix operator()(Index i, Index j) noexcept { return Matrix(m_storage[i] + j * m_innerSz, m_innerSz); }
-  ConstMatrix operator()(Index i, Index j) const noexcept {
-    return ConstMatrix(m_storage[i] + j * m_innerSz, m_innerSz);
-  }
+  Matrix operator()(Index i, Index j) noexcept { return Matrix(mStorage[i] + j * mInnerSz, mInnerSz); }
+  ConstMatrix operator()(Index i, Index j) const noexcept { return ConstMatrix(mStorage[i] + j * mInnerSz, mInnerSz); }
 
   /*!
    * \brief Get a scalar iterator to the inner-most dimension of the container.
    */
-  FORCEINLINE CInnerIter innerIter(Index i, Index j) const noexcept {
-    return CInnerIter(&m_storage(i, j * m_innerSz), 1);
+  FORCEINLINE CInnerIter InnerIter(Index i, Index j) const noexcept {
+    return CInnerIter(&mStorage(i, j * mInnerSz), 1);
   }
 
   /*!
    * \brief Get a SIMD gather iterator to the inner-most dimension of the container.
    */
   template <class T, size_t N>
-  FORCEINLINE CInnerIterGather<T, N> innerIter(simd::Array<T, N> i, Index j) const noexcept {
-    return CInnerIterGather<T, N>(m_storage.data(), 1, i * m_storage.cols() + j * m_innerSz);
+  FORCEINLINE CInnerIterGather<T, N> InnerIter(simd::Array<T, N> i, Index j) const noexcept {
+    return CInnerIterGather<T, N>(mStorage.data(), 1, i * mStorage.cols() + j * mInnerSz);
   }
 
   /*!
@@ -190,13 +188,13 @@ class C3DContainerDecorator {
    */
   template <class StaticContainer, class Int>
   FORCEINLINE StaticContainer get(Int i, Index j = 0) const noexcept {
-    return m_storage.template get<StaticContainer>(i, j * m_innerSz);
+    return mStorage.template get<StaticContainer>(i, j * mInnerSz);
   }
 
   /*!
    * \brief Raw data access, for Python wrapper.
    */
-  FORCEINLINE Scalar* data() { return m_storage.data(); }
+  FORCEINLINE Scalar* data() { return mStorage.data(); }
 };
 
 /*!
@@ -264,19 +262,19 @@ struct C3DDummyMiddleView {
 
 /*!
  * \brief Allocate a vector of varying-size vectors and initialize with some value.
- * \param[in] M - the first index is >=0 and < M
- * \param[in] N - the second index is >=0 and < N[first index]
- * \param[in,out] X - the vector of vectors
+ * \param[in] m - the first index is >=0 and < M
+ * \param[in] n - the second index is >=0 and < N[first index]
+ * \param[in,out] x - the vector of vectors
  * \param[in] val - the value for initialization, default is 0
  * \tparam IndexVector - type of N
  * \tparam VectorOfVector - type of X
  */
 template <class IndexVector, class VectorOfVector, class Scalar = int>
-inline void AllocVectorOfVectors(size_t M, const IndexVector& N, VectorOfVector& X, Scalar val = 0) {
-  X.resize(M);
-  for (size_t i = 0; i < M; ++i) {
-    X[i].resize(N[i]);
-    for (auto& x : X[i]) x = val;
+inline void AllocVectorOfVectors(size_t m, const IndexVector& n, VectorOfVector& capX, Scalar val = 0) {
+  capX.resize(m);
+  for (size_t i = 0; i < m; ++i) {
+    capX[i].resize(n[i]);
+    for (auto& x : capX[i]) x = val;
   }
 }
 
@@ -284,27 +282,27 @@ inline void AllocVectorOfVectors(size_t M, const IndexVector& N, VectorOfVector&
  * \overload Deduce outer size from index vector.
  */
 template <class IndexVector, class VectorOfVector, class Scalar = int>
-inline void AllocVectorOfVectors(const IndexVector& N, VectorOfVector& X, Scalar val = 0) {
-  auto M = N.size();
-  AllocVectorOfVectors(M, N, X, val);
+inline void AllocVectorOfVectors(const IndexVector& n, VectorOfVector& x, Scalar val = 0) {
+  auto m = n.size();
+  AllocVectorOfVectors(m, n, x, val);
 }
 
 /*!
  * \brief Allocate a vector of matrices with varying row count, and initialize with some value.
- * \param[in] M - the first index is >=0 and < M
- * \param[in] N - the second index is >=0 and < N[first index]
- * \param[in] P - the third index is >=0 and < P
- * \param[in,out] X - the vector of matrices
+ * \param[in] m - the first index is >=0 and < M
+ * \param[in] n - the second index is >=0 and < N[first index]
+ * \param[in] p - the third index is >=0 and < P
+ * \param[in,out] x - the vector of matrices
  * \param[in] val - the value for initialization, default is 0
  * \tparam IndexVector - type of N
  * \tparam VectorOfMatrix - type of X
  */
 template <class IndexVector, class VectorOfMatrix, class Scalar = int>
-inline void AllocVectorOfMatrices(size_t M, const IndexVector& N, size_t P, VectorOfMatrix& X, Scalar val = 0) {
-  X.resize(M);
-  for (size_t i = 0; i < M; ++i) {
-    X[i].resize(N[i], P);
-    for (auto& x : X[i]) x = val;
+inline void AllocVectorOfMatrices(size_t m, const IndexVector& n, size_t p, VectorOfMatrix& capX, Scalar val = 0) {
+  capX.resize(m);
+  for (size_t i = 0; i < m; ++i) {
+    capX[i].resize(n[i], p);
+    for (auto& x : capX[i]) x = val;
   }
 }
 
@@ -312,9 +310,9 @@ inline void AllocVectorOfMatrices(size_t M, const IndexVector& N, size_t P, Vect
  * \overload Deduce outer size from index vector.
  */
 template <class IndexVector, class VectorOfMatrix, class Scalar = int>
-inline void AllocVectorOfMatrices(const IndexVector& N, size_t P, VectorOfMatrix& X, Scalar val = 0) {
-  auto M = N.size();
-  AllocVectorOfMatrices(M, N, P, X, val);
+inline void AllocVectorOfMatrices(const IndexVector& n, size_t p, VectorOfMatrix& x, Scalar val = 0) {
+  auto m = n.size();
+  AllocVectorOfMatrices(m, n, p, x, val);
 }
 
 /// @}

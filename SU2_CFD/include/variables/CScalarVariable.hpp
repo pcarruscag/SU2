@@ -35,12 +35,12 @@
  */
 class CScalarVariable : public CVariable {
  protected:
-  MatrixType HB_Source; /*!< \brief Harmonic Balance source term. */
+  MatrixType hbSource; /*!< \brief Harmonic Balance source term. */
 
-  CVectorOfMatrix& Gradient_Reconstruction; /*!< \brief Reference to the gradient of the primitive variables for MUSCL
+  CVectorOfMatrix& gradientReconstruction; /*!< \brief Reference to the gradient of the primitive variables for MUSCL
                                                reconstruction for the convective term */
   CVectorOfMatrix
-      Gradient_Aux; /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
+      gradientAux; /*!< \brief Auxiliary structure to store a second gradient for reconstruction, if required. */
 
  public:
   /*!
@@ -57,16 +57,16 @@ class CScalarVariable : public CVariable {
    * \param[in] iPoint - Index of the current node.
    * \return Array of the reconstruction variables gradient at a node.
    */
-  inline CMatrixView<su2double> GetGradient_Reconstruction(unsigned long iPoint) final {
-    return Gradient_Reconstruction[iPoint];
+  inline CMatrixView<su2double> GetGradientReconstruction(unsigned long iPoint) final {
+    return gradientReconstruction[iPoint];
   }
 
   /*!
    * \brief Get the reconstruction gradient for primitive variable at all points.
    * \return Reference to variable reconstruction gradient.
    */
-  inline CVectorOfMatrix& GetGradient_Reconstruction() final { return Gradient_Reconstruction; }
-  inline const CVectorOfMatrix& GetGradient_Reconstruction() const final { return Gradient_Reconstruction; }
+  inline CVectorOfMatrix& GetGradientReconstruction() final { return gradientReconstruction; }
+  inline const CVectorOfMatrix& GetGradientReconstruction() const final { return gradientReconstruction; }
 
   /*!
    * \brief Set the harmonic balance source term.
@@ -74,8 +74,8 @@ class CScalarVariable : public CVariable {
    * \param[in] iVar - Index of the variable.
    * \param[in] source - Value of the harmonic balance source term. for the index <i>iVar</i>.
    */
-  inline void SetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar, su2double source) final {
-    HB_Source(iPoint, iVar) = source;
+  inline void SetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar, su2double source) final {
+    hbSource(iPoint, iVar) = source;
   }
 
   /*!
@@ -84,15 +84,15 @@ class CScalarVariable : public CVariable {
    * \param[in] iVar - Index of the variable.
    * \return Value of the harmonic balance source term for the index <i>val_var</i>.
    */
-  inline su2double GetHarmonicBalance_Source(unsigned long iPoint, unsigned long iVar) const final {
-    return HB_Source(iPoint, iVar);
+  inline su2double GetHarmonicBalanceSource(unsigned long iPoint, unsigned long iVar) const final {
+    return hbSource(iPoint, iVar);
   }
 
   /*!
    * \brief Get the value of the mass diffusivity
    * \param[in] iPoint - Point index.
-   * \param[in] val_ivar - eqn. index to the mass diffusivity.
+   * \param[in] ivar - eqn. index to the mass diffusivity.
    * \return Value of the mass diffusivity
    */
-  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short val_ivar) const override { return 0.0; }
+  inline su2double GetDiffusivity(unsigned long iPoint, unsigned short ivar) const override { return 0.0; }
 };

@@ -41,13 +41,13 @@ class CMirror final : public CInterpolator {
   /*!
    * \brief Constructor of the class.
    * \note Data is set in geometry[targetZone].
-   * \param[in] geometry_container
+   * \param[in] geometryContainer
    * \param[in] config - config container
    * \param[in] interpolator - Transpose interpolator
    * \param[in] iZone - First zone
    * \param[in] jZone - Second zone
    */
-  CMirror(CGeometry**** geometry_container, const CConfig* const* config, const CInterpolator* interpolator,
+  CMirror(CGeometry**** geometryContainer, const CConfig* const* config, const CInterpolator* interpolator,
           unsigned int iZone, unsigned int jZone);
 
   /*!

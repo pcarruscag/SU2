@@ -28,24 +28,24 @@
 #include "../../../include/geometry/primal_grid/CPrism.hpp"
 #include "../../../include/option_structure.hpp"
 
-constexpr unsigned short CPrismConnectivity::nNodesFace[5];
-constexpr unsigned short CPrismConnectivity::Faces[5][4];
-constexpr unsigned short CPrismConnectivity::nNeighbor_Nodes[6];
-constexpr unsigned short CPrismConnectivity::Neighbor_Nodes[6][3];
+constexpr unsigned short CPrismConnectivity::N_NODES_FACE[5];
+constexpr unsigned short CPrismConnectivity::FACES[5][4];
+constexpr unsigned short CPrismConnectivity::N_NEIGHBOR_NODES[6];
+constexpr unsigned short CPrismConnectivity::NEIGHBOR_NODES[6][3];
 
-CPrism::CPrism(unsigned long val_point_0, unsigned long val_point_1, unsigned long val_point_2,
-               unsigned long val_point_3, unsigned long val_point_4, unsigned long val_point_5)
+CPrism::CPrism(unsigned long point0, unsigned long point1, unsigned long point2, unsigned long point3,
+               unsigned long point4, unsigned long point5)
     : CPrimalGridWithConnectivity<CPrismConnectivity>(false) {
   /*--- Define face structure of the element ---*/
-  Nodes[0] = val_point_0;
-  Nodes[1] = val_point_1;
-  Nodes[2] = val_point_2;
-  Nodes[3] = val_point_3;
-  Nodes[4] = val_point_4;
-  Nodes[5] = val_point_5;
+  nodes[0] = point0;
+  nodes[1] = point1;
+  nodes[2] = point2;
+  nodes[3] = point3;
+  nodes[4] = point4;
+  nodes[5] = point5;
 }
 
-void CPrism::Change_Orientation() {
-  std::swap(Nodes[0], Nodes[1]);
-  std::swap(Nodes[3], Nodes[4]);
+void CPrism::ChangeOrientation() {
+  std::swap(nodes[0], nodes[1]);
+  std::swap(nodes[3], nodes[4]);
 }

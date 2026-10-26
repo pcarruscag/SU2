@@ -33,12 +33,12 @@
 /*          Public member functions of CFEMStandardElementBase.                     */
 /*----------------------------------------------------------------------------------*/
 
-unsigned short CFEMStandardElementBase::GetNDOFsStatic(unsigned short VTK_Type, unsigned short nPoly,
+unsigned short CFEMStandardElementBase::GetNDOFsStatic(unsigned short valVtkType, unsigned short nPoly,
                                                        unsigned long typeErrorMessage) {
   unsigned short nDOFsEdge = nPoly + 1;
   unsigned short nDOFs = 0;  // To avoid a compiler warning.
 
-  switch (VTK_Type) {
+  switch (valVtkType) {
     case LINE:
       nDOFs = nDOFsEdge;
       break;
@@ -76,20 +76,20 @@ unsigned short CFEMStandardElementBase::GetNDOFsStatic(unsigned short VTK_Type, 
   return nDOFs;
 }
 
-void CFEMStandardElementBase::InverseMatrix(unsigned short n, vector<su2double>& A) {
-  /*--- Check the dimensions of A. ---*/
+void CFEMStandardElementBase::InverseMatrix(unsigned short n, vector<su2double>& a) {
+  /*--- Check the dimensions of a. ---*/
   unsigned long nEntities = n * n;
-  if (A.size() != nEntities) SU2_MPI::Error("Wrong size of the A matrix in InverseMatrix", CURRENT_FUNCTION);
+  if (a.size() != nEntities) SU2_MPI::Error("Wrong size of the A matrix in InverseMatrix", CURRENT_FUNCTION);
 
   /*--- Create a local matrix to carry out the actual inversion. ---*/
   vector<vector<su2double> > augmentedmatrix(n, vector<su2double>(2 * n));
 
-  /*--- Copy the data from A into the first part of augmentedmatrix. Note
-        that A is stored in column major order, such that also Lapack
+  /*--- Copy the data from a into the first part of augmentedmatrix. Note
+        that a is stored in column major order, such that also Lapack
         routines can be used to invert the matrix.       ---*/
   unsigned int ii = 0;
   for (unsigned short j = 0; j < n; ++j)
-    for (unsigned short i = 0; i < n; ++i, ++ii) augmentedmatrix[i][j] = A[ii];
+    for (unsigned short i = 0; i < n; ++i, ++ii) augmentedmatrix[i][j] = a[ii];
 
   /*--- Augmenting with identity matrix of similar dimensions ---*/
   for (unsigned short j = 0; j < n; ++j)
@@ -130,41 +130,41 @@ void CFEMStandardElementBase::InverseMatrix(unsigned short n, vector<su2double>&
     for (unsigned short k = j; k < 2 * n; ++k) augmentedmatrix[j][k] *= valMax;
   }
 
-  /*--- Store the inverse in A. Again column major order is used. ---*/
+  /*--- Store the inverse in a. Again column major order is used. ---*/
   ii = 0;
   for (unsigned short j = 0; j < n; ++j)
-    for (unsigned short i = 0; i < n; ++i, ++ii) A[ii] = augmentedmatrix[i][j + n];
+    for (unsigned short i = 0; i < n; ++i, ++ii) a[ii] = augmentedmatrix[i][j + n];
 }
 
-void CFEMStandardElementBase::Vandermonde1D(unsigned short nDOFs, const vector<su2double>& r, vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde1D(unsigned short nDOFs, const vector<su2double>& r, vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- Compute the Vandermonde matrix. ---*/
   unsigned int ii = 0;
   for (unsigned short i = 0; i < nDOFs; ++i) {
     for (unsigned short k = 0; k < nRows; ++k, ++ii) {
-      V[ii] = NormJacobi(i, 0, 0, r[k]);
+      v[ii] = NormJacobi(i, 0, 0, r[k]);
     }
   }
 }
 
 void CFEMStandardElementBase::GradVandermonde1D(unsigned short nDOFs, const vector<su2double>& r,
-                                                vector<su2double>& VDr) {
+                                                vector<su2double>& vDr) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimension of VDr is correct.     ---*/
+        and check if the dimension of vDr is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities) SU2_MPI::Error("Wrong size of the VDr matrix", CURRENT_FUNCTION);
+  if (vDr.size() != nEntities) SU2_MPI::Error("Wrong size of the VDr matrix", CURRENT_FUNCTION);
 
   /*--- Compute the gradient of the Vandermonde matrix. ---*/
   unsigned int ii = 0;
   for (unsigned short i = 0; i < nDOFs; ++i) {
     for (unsigned short k = 0; k < nRows; ++k, ++ii) {
-      VDr[ii] = GradNormJacobi(i, 0, 0, r[k]);
+      vDr[ii] = GradNormJacobi(i, 0, 0, r[k]);
     }
   }
 }
@@ -173,26 +173,26 @@ void CFEMStandardElementBase::GradVandermonde1D(unsigned short nDOFs, const vect
 /*         Protected member functions of CFEMStandardElementBase.                   */
 /*----------------------------------------------------------------------------------*/
 
-CFEMStandardElementBase::CFEMStandardElementBase(unsigned short val_VTK_Type, unsigned short val_nPoly,
-                                                 bool val_constJac, CConfig* config, unsigned short val_orderExact) {
+CFEMStandardElementBase::CFEMStandardElementBase(unsigned short valVTKType, unsigned short nPoly, bool constJac,
+                                                 CConfig* config, unsigned short valOrderExact) {
   /*--- Copy the function arguments that must be stored in the member variables. ---*/
-  VTK_Type = val_VTK_Type;
-  constJacobian = val_constJac;
+  vtkType = valVTKType;
+  constJacobian = constJac;
 
   /*--- Determine the polynomial degree that must be integrated exactly by the
         integration rule. If this degree is specified in the argument, just
         copy that value. Otherwise, determine its value. ---*/
-  if (val_orderExact > 0) {
-    orderExact = val_orderExact;
+  if (valOrderExact > 0) {
+    orderExact = valOrderExact;
   } else {
     if (constJacobian)
-      orderExact = static_cast<unsigned short>(ceil(val_nPoly * config->GetQuadrature_Factor_Straight()));
+      orderExact = static_cast<unsigned short>(ceil(nPoly * config->GetQuadratureFactorStraight()));
     else
-      orderExact = static_cast<unsigned short>(ceil(val_nPoly * config->GetQuadrature_Factor_Curved()));
+      orderExact = static_cast<unsigned short>(ceil(nPoly * config->GetQuadratureFactorCurved()));
   }
 
   /*--- Determine the integration points. This depends on the element type. ---*/
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       IntegrationPointsLine();
       break;
@@ -248,7 +248,7 @@ void CFEMStandardElementBase::CheckSumLagrangianBasisFunctions(const unsigned sh
 }
 
 void CFEMStandardElementBase::Copy(const CFEMStandardElementBase& other) {
-  VTK_Type = other.VTK_Type;
+  vtkType = other.vtkType;
   nIntegration = other.nIntegration;
   constJacobian = other.constJacobian;
   orderExact = other.orderExact;
@@ -260,7 +260,7 @@ void CFEMStandardElementBase::Copy(const CFEMStandardElementBase& other) {
 }
 
 void CFEMStandardElementBase::DerivativesBasisFunctionsAdjacentElement(
-    unsigned short VTK_TypeElem, unsigned short nPolyElem, const bool swapFaceInElement, unsigned short& nDOFsElem,
+    unsigned short vtkTypeElem, unsigned short nPolyElem, const bool swapFaceInElement, unsigned short& nDOFsElem,
     vector<su2double>& drLagBasisIntegration, vector<su2double>& dsLagBasisIntegration,
     vector<su2double>& dtLagBasisIntegration) {
   /*--- Define a number of dummy variables, such that the general functions
@@ -268,7 +268,7 @@ void CFEMStandardElementBase::DerivativesBasisFunctionsAdjacentElement(
   vector<su2double> rDOFsDummy, sDOFsDummy, tDOFsDummy, matVandermondeInvDummy, lagBasisPointsDummy;
 
   /*--- Determine the type of the face. ---*/
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE: {
       /*--- The face element is a line. The adjacent element can be either a
             triangle or a quadrilateral. In order to use the member functions
@@ -279,7 +279,7 @@ void CFEMStandardElementBase::DerivativesBasisFunctionsAdjacentElement(
             face is face 0 of standard element, which corresponds to s = -1. ---*/
       vector<su2double> sInt(nIntegration, -1.0);
 
-      switch (VTK_TypeElem) {
+      switch (vtkTypeElem) {
         case TRIANGLE:
           LagrangianBasisFunctionAndDerivativesTriangle(nPolyElem, rIntegration, sInt, nDOFsElem, rDOFsDummy,
                                                         sDOFsDummy, matVandermondeInvDummy, lagBasisPointsDummy,
@@ -307,7 +307,7 @@ void CFEMStandardElementBase::DerivativesBasisFunctionsAdjacentElement(
              case, also the parametric coordinates of the integration points must be
              swapped in order to get the correct behavior. ---*/
 
-      switch (VTK_TypeElem) {
+      switch (vtkTypeElem) {
         case TETRAHEDRON: {
           vector<su2double> tInt(nIntegration, -1.0);
 
@@ -365,7 +365,7 @@ void CFEMStandardElementBase::DerivativesBasisFunctionsAdjacentElement(
             the desired sequence. If that is the case, also the integration points of
             the quadrilateral face must be swapped. ---*/
 
-      switch (VTK_TypeElem) {
+      switch (vtkTypeElem) {
         case HEXAHEDRON: {
           vector<su2double> tInt(nIntegration, -1.0);
 
@@ -425,35 +425,35 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesLine(
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the given points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
   Vandermonde1D(nDOFs, rDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde1D(nDOFs, rPoints, V);
+  Vandermonde1D(nDOFs, rPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the
         interpolation coefficients from the DOFs to the points and are
-        obtained from the matrix product V*Vinv. Note that the result is stored
+        obtained from the matrix product v*Vinv. Note that the result is stored
         in row major order, because in this way the interpolation data for a
         point is contiguous in memory.        ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 1D Vandermonde matrix in the
-        points. The vector V can be used to store the data.     ---*/
-  GradVandermonde1D(nDOFs, rPoints, V);
+        points. The vector v can be used to store the data.     ---*/
+  GradVandermonde1D(nDOFs, rPoints, v);
 
   /*--- Allocate the memory to store the derivatives in r-direction of the
         Lagrange basis functions in the points and determine them.
         The derivatives of the Lagrange basis functions in the points are
-        obtained from the matrix product V*Vinv. Note that the result is stored
+        obtained from the matrix product v*Vinv. Note that the result is stored
         in row major order, because in this way the gradient data for a point
         is contiguous in memory.  ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, drLagBasisPoints);
 }
 
 void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesTriangle(
@@ -484,37 +484,37 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesTriangle(
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
-  Vandermonde2D_Triangle(nPoly, nDOFs, rDOFs, sDOFs, matVandermondeInv);
+  Vandermonde2DTriangle(nPoly, nDOFs, rDOFs, sDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde2D_Triangle(nPoly, nDOFs, rPoints, sPoints, V);
+  Vandermonde2DTriangle(nPoly, nDOFs, rPoints, sPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the interpolation
         coefficients from the DOFs to the points and are obtained from the matrix
-        product V*Vinv. Note that the result is stored in row major order, because
+        product v*Vinv. Note that the result is stored in row major order, because
         in this way the interpolation data for a point is contiguous in memory. ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 2D Vandermonde matrix in the points. ---*/
-  vector<su2double> VDr(nDOFs * nPoints), VDs(nDOFs * nPoints);
-  GradVandermonde2D_Triangle(nPoly, nDOFs, rPoints, sPoints, VDr, VDs);
+  vector<su2double> vDr(nDOFs * nPoints), vDs(nDOFs * nPoints);
+  GradVandermonde2DTriangle(nPoly, nDOFs, rPoints, sPoints, vDr, vDs);
 
   /*--- Allocate the memory to store the derivatives in r- and s-direction of the
         Lagrange basis functions in the points and determine them. The derivatives
         of the Lagrange basis functions in the points are obtained from the matrix
-        product VDr*Vinv and VDs*Vinv. Note that the result is stored in row major
+        product vDr*Vinv and vDs*Vinv. Note that the result is stored in row major
         order, because in this way the gradient data for a point is contiguous
         in memory. ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
   dsLagBasisPoints.resize(nDOFs * nPoints);
 
-  MatMulRowMajor(nDOFs, nPoints, VDr, matVandermondeInv, drLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDs, matVandermondeInv, dsLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDr, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDs, matVandermondeInv, dsLagBasisPoints);
 }
 
 void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesQuadrilateral(
@@ -544,37 +544,37 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesQuadrilateral
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
-  Vandermonde2D_Quadrilateral(nPoly, nDOFs, rDOFs, sDOFs, matVandermondeInv);
+  Vandermonde2DQuadrilateral(nPoly, nDOFs, rDOFs, sDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde2D_Quadrilateral(nPoly, nDOFs, rPoints, sPoints, V);
+  Vandermonde2DQuadrilateral(nPoly, nDOFs, rPoints, sPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the interpolation
         coefficients from the DOFs to the points and are obtained from the matrix
-        product V*Vinv. Note that the result is stored in row major order, because
+        product v*Vinv. Note that the result is stored in row major order, because
         in this way the interpolation data for a point is contiguous in memory. ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 2D Vandermonde matrix in the points. ---*/
-  vector<su2double> VDr(nDOFs * nPoints), VDs(nDOFs * nPoints);
-  GradVandermonde2D_Quadrilateral(nPoly, nDOFs, rPoints, sPoints, VDr, VDs);
+  vector<su2double> vDr(nDOFs * nPoints), vDs(nDOFs * nPoints);
+  GradVandermonde2DQuadrilateral(nPoly, nDOFs, rPoints, sPoints, vDr, vDs);
 
   /*--- Allocate the memory to store the derivatives in r- and s-direction of the
         Lagrange basis functions in the points and determine them. The derivatives
         of the Lagrange basis functions in the points are obtained from the matrix
-        product VDr*Vinv and VDr*Vinv. Note that the result is stored in row major
+        product vDr*Vinv and vDr*Vinv. Note that the result is stored in row major
         order, because in this way the gradient data for a point is contiguous
         in memory. ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
   dsLagBasisPoints.resize(nDOFs * nPoints);
 
-  MatMulRowMajor(nDOFs, nPoints, VDr, matVandermondeInv, drLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDs, matVandermondeInv, dsLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDr, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDs, matVandermondeInv, dsLagBasisPoints);
 }
 
 void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesTetrahedron(
@@ -612,39 +612,39 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesTetrahedron(
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
-  Vandermonde3D_Tetrahedron(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
+  Vandermonde3DTetrahedron(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde3D_Tetrahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, V);
+  Vandermonde3DTetrahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the interpolation
         coefficients from the DOFs to the points and are obtained from the matrix
-        product V*Vinv. Note that the result is stored in row major order, because
+        product v*Vinv. Note that the result is stored in row major order, because
         in this way the interpolation data for a point is contiguous in memory. ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 3D Vandermonde matrix in the points. ---*/
-  vector<su2double> VDr(nDOFs * nPoints), VDs(nDOFs * nPoints), VDt(nDOFs * nPoints);
-  GradVandermonde3D_Tetrahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, VDr, VDs, VDt);
+  vector<su2double> vDr(nDOFs * nPoints), vDs(nDOFs * nPoints), vDt(nDOFs * nPoints);
+  GradVandermonde3DTetrahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, vDr, vDs, vDt);
 
   /*--- Allocate the memory to store the derivatives in r-, s- and t-direction
         of the Lagrange basis functions in the points and determine them. The
         derivatives of the Lagrange basis functions in the points are obtained
-        from the matrix product VDr*Vinv, VDr*Vinv and VDt*Vinv. Note that the
+        from the matrix product vDr*Vinv, vDr*Vinv and vDt*Vinv. Note that the
         result is stored in row major order, because in this way the gradient
         data for a point is contiguous in memory. ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
   dsLagBasisPoints.resize(nDOFs * nPoints);
   dtLagBasisPoints.resize(nDOFs * nPoints);
 
-  MatMulRowMajor(nDOFs, nPoints, VDr, matVandermondeInv, drLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDs, matVandermondeInv, dsLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDt, matVandermondeInv, dtLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDr, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDs, matVandermondeInv, dsLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDt, matVandermondeInv, dtLagBasisPoints);
 }
 
 void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesPyramid(
@@ -694,39 +694,39 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesPyramid(
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
-  Vandermonde3D_Pyramid(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
+  Vandermonde3DPyramid(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde3D_Pyramid(nPoly, nDOFs, rPoints, sPoints, tPoints, V);
+  Vandermonde3DPyramid(nPoly, nDOFs, rPoints, sPoints, tPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the interpolation
         coefficients from the DOFs to the points and are obtained from the matrix
-        product V*Vinv. Note that the result is stored in row major order, because
+        product v*Vinv. Note that the result is stored in row major order, because
         in this way the interpolation data for a point is contiguous in memory.  ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 3D Vandermonde matrix in the points. ---*/
-  vector<su2double> VDr(nDOFs * nPoints), VDs(nDOFs * nPoints), VDt(nDOFs * nPoints);
-  GradVandermonde3D_Pyramid(nPoly, nDOFs, rPoints, sPoints, tPoints, VDr, VDs, VDt);
+  vector<su2double> vDr(nDOFs * nPoints), vDs(nDOFs * nPoints), vDt(nDOFs * nPoints);
+  GradVandermonde3DPyramid(nPoly, nDOFs, rPoints, sPoints, tPoints, vDr, vDs, vDt);
 
   /*--- Allocate the memory to store the derivatives in r-, s- and t-direction
         of the Lagrange basis functions in the points and determine them. The
         derivatives of the Lagrange basis functions in the points are obtained
-        from the matrix product VDr*Vinv, VDr*Vinv and VDt*Vinv. Note that the
+        from the matrix product vDr*Vinv, vDr*Vinv and vDt*Vinv. Note that the
         result is stored in row major order, because in this way the gradient
         data for a point is contiguous in memory. ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
   dsLagBasisPoints.resize(nDOFs * nPoints);
   dtLagBasisPoints.resize(nDOFs * nPoints);
 
-  MatMulRowMajor(nDOFs, nPoints, VDr, matVandermondeInv, drLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDs, matVandermondeInv, dsLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDt, matVandermondeInv, dtLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDr, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDs, matVandermondeInv, dsLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDt, matVandermondeInv, dtLagBasisPoints);
 }
 
 void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesPrism(
@@ -766,39 +766,39 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesPrism(
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
-  Vandermonde3D_Prism(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
+  Vandermonde3DPrism(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde3D_Prism(nPoly, nDOFs, rPoints, sPoints, tPoints, V);
+  Vandermonde3DPrism(nPoly, nDOFs, rPoints, sPoints, tPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the interpolation
         coefficients from the DOFs to the points and are obtained from the matrix
-        product V*Vinv. Note that the result is stored in row major order, because
+        product v*Vinv. Note that the result is stored in row major order, because
         in this way the interpolation data for a point is contiguous in memory.  ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 3D Vandermonde matrix in the points. ---*/
-  vector<su2double> VDr(nDOFs * nPoints), VDs(nDOFs * nPoints), VDt(nDOFs * nPoints);
-  GradVandermonde3D_Prism(nPoly, nDOFs, rPoints, sPoints, tPoints, VDr, VDs, VDt);
+  vector<su2double> vDr(nDOFs * nPoints), vDs(nDOFs * nPoints), vDt(nDOFs * nPoints);
+  GradVandermonde3DPrism(nPoly, nDOFs, rPoints, sPoints, tPoints, vDr, vDs, vDt);
 
   /*--- Allocate the memory to store the derivatives in r-, s- and t-direction
         of the Lagrange basis functions in the points and determine them. The
         derivatives of the Lagrange basis functions in the points are obtained
-        from the matrix product VDr*Vinv, VDr*Vinv and VDt*Vinv. Note that the
+        from the matrix product vDr*Vinv, vDr*Vinv and vDt*Vinv. Note that the
         the result is stored in row major order, because in this way the gradient
         data for a point is contiguous in memory. ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
   dsLagBasisPoints.resize(nDOFs * nPoints);
   dtLagBasisPoints.resize(nDOFs * nPoints);
 
-  MatMulRowMajor(nDOFs, nPoints, VDr, matVandermondeInv, drLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDs, matVandermondeInv, dsLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDt, matVandermondeInv, dtLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDr, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDs, matVandermondeInv, dsLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDt, matVandermondeInv, dtLagBasisPoints);
 }
 
 void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesHexahedron(
@@ -836,64 +836,64 @@ void CFEMStandardElementBase::LagrangianBasisFunctionAndDerivativesHexahedron(
 
   /*--- Compute the inverse of the Vandermonde matrix in the DOFs and
         compute the Vandermonde matrix in the points. ---*/
-  vector<su2double> V(nDOFs * nPoints);
+  vector<su2double> v(nDOFs * nPoints);
   matVandermondeInv.resize(nDOFs * nDOFs);
 
-  Vandermonde3D_Hexahedron(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
+  Vandermonde3DHexahedron(nPoly, nDOFs, rDOFs, sDOFs, tDOFs, matVandermondeInv);
   InverseMatrix(nDOFs, matVandermondeInv);
 
-  Vandermonde3D_Hexahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, V);
+  Vandermonde3DHexahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, v);
 
   /*--- Allocate the memory for lagBasisPoints and determine its values.
         The Lagrange basis functions in the points are equal to the interpolation
         coefficients from the DOFs to the points and are obtained from the matrix
-        product V*Vinv. Note that the result is stored in row major order, because
+        product v*Vinv. Note that the result is stored in row major order, because
         in this way the interpolation data for a point is contiguous in memory.  ---*/
   lagBasisPoints.resize(nDOFs * nPoints);
-  MatMulRowMajor(nDOFs, nPoints, V, matVandermondeInv, lagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, v, matVandermondeInv, lagBasisPoints);
 
   /*--- Compute the gradients of the 3D Vandermonde matrix in the points. ---*/
-  vector<su2double> VDr(nDOFs * nPoints), VDs(nDOFs * nPoints), VDt(nDOFs * nPoints);
-  GradVandermonde3D_Hexahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, VDr, VDs, VDt);
+  vector<su2double> vDr(nDOFs * nPoints), vDs(nDOFs * nPoints), vDt(nDOFs * nPoints);
+  GradVandermonde3DHexahedron(nPoly, nDOFs, rPoints, sPoints, tPoints, vDr, vDs, vDt);
 
   /*--- Allocate the memory to store the derivatives in r-, s- and t-direction
         of the Lagrange basis functions in the points and determine them. The
         derivatives of the Lagrange basis functions in the points are obtained
-        from the matrix product VDr*Vinv, VDr*Vinv and VDt*Vinv. Note that the
+        from the matrix product vDr*Vinv, vDr*Vinv and vDt*Vinv. Note that the
         the result is stored in row major order, because in this way the gradient
         data for a point is contiguous in memory. ---*/
   drLagBasisPoints.resize(nDOFs * nPoints);
   dsLagBasisPoints.resize(nDOFs * nPoints);
   dtLagBasisPoints.resize(nDOFs * nPoints);
 
-  MatMulRowMajor(nDOFs, nPoints, VDr, matVandermondeInv, drLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDs, matVandermondeInv, dsLagBasisPoints);
-  MatMulRowMajor(nDOFs, nPoints, VDt, matVandermondeInv, dtLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDr, matVandermondeInv, drLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDs, matVandermondeInv, dsLagBasisPoints);
+  MatMulRowMajor(nDOFs, nPoints, vDt, matVandermondeInv, dtLagBasisPoints);
 }
 
 void CFEMStandardElementBase::MatMulRowMajor(const unsigned short nDOFs, const unsigned short nPoints,
-                                             const vector<su2double>& A, const vector<su2double>& B,
-                                             vector<su2double>& C) {
+                                             const vector<su2double>& a, const vector<su2double>& b,
+                                             vector<su2double>& c) {
   /*--- Check if the dimensions of the matrices correspond to the
         assumptions made in this function.                    ---*/
   const unsigned int dimA = nDOFs * nPoints;
   const unsigned int dimB = nDOFs * nDOFs;
 
-  if (A.size() != dimA || B.size() != dimB || C.size() != dimA)
+  if (a.size() != dimA || b.size() != dimB || c.size() != dimA)
     SU2_MPI::Error("Unexpected size of the matrices", CURRENT_FUNCTION);
 
   /*--- Carry out the actual matrix matrix multiplication and store the result
-        in row major order (the matrices A and B are in column major order).  ---*/
+        in row major order (the matrices a and b are in column major order).  ---*/
   for (unsigned short j = 0; j < nDOFs; ++j) {
     for (unsigned short i = 0; i < nPoints; ++i) {
       const unsigned int ii = i * nDOFs + j;
-      C[ii] = 0.0;
+      c[ii] = 0.0;
 
       for (unsigned short k = 0; k < nDOFs; ++k) {
         const unsigned int indA = k * nPoints + i;
         const unsigned int indB = j * nDOFs + k;
 
-        C[ii] += A[indA] * B[indB];
+        c[ii] += a[indA] * b[indB];
       }
     }
   }
@@ -973,14 +973,14 @@ void CFEMStandardElementBase::SubConnForPlottingTriangle(const unsigned short nP
   }
 }
 
-void CFEMStandardElementBase::Vandermonde2D_Triangle(unsigned short nPoly, unsigned short nDOFs,
-                                                     const vector<su2double>& r, const vector<su2double>& s,
-                                                     vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde2DTriangle(unsigned short nPoly, unsigned short nDOFs,
+                                                    const vector<su2double>& r, const vector<su2double>& s,
+                                                    vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- For a triangle the orthogonal basis for the reference element is obtained
         by a combination of a Jacobi polynomial and a Legendre polynomial. This
@@ -1001,20 +1001,20 @@ void CFEMStandardElementBase::Vandermonde2D_Triangle(unsigned short nPoly, unsig
         /*--- Determine the value of the current basis function in this point. ---*/
         su2double tmp = 1.0;
         if (i) tmp = pow((1.0 - b), i);
-        V[ii] = sqrt(2.0) * tmp * NormJacobi(i, 0, 0, a) * NormJacobi(j, 2 * i + 1, 0, b);
+        v[ii] = sqrt(2.0) * tmp * NormJacobi(i, 0, 0, a) * NormJacobi(j, 2 * i + 1, 0, b);
       }
     }
   }
 }
 
-void CFEMStandardElementBase::GradVandermonde2D_Triangle(unsigned short nPoly, unsigned short nDOFs,
-                                                         const vector<su2double>& r, const vector<su2double>& s,
-                                                         vector<su2double>& VDr, vector<su2double>& VDs) {
+void CFEMStandardElementBase::GradVandermonde2DTriangle(unsigned short nPoly, unsigned short nDOFs,
+                                                        const vector<su2double>& r, const vector<su2double>& s,
+                                                        vector<su2double>& vDr, vector<su2double>& vDs) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimensions of VDr and VDs are correct.     ---*/
+        and check if the dimensions of vDr and vDs are correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities || VDs.size() != nEntities)
+  if (vDr.size() != nEntities || vDs.size() != nEntities)
     SU2_MPI::Error("Wrong size of the VDr and/or VDs matrices", CURRENT_FUNCTION);
 
   /*--- For a triangle the orthogonal basis for the reference element is obtained
@@ -1044,32 +1044,32 @@ void CFEMStandardElementBase::GradVandermonde2D_Triangle(unsigned short nPoly, u
         /*--- Determine the gradients of the basis functions w.r.t. the
               coordinates r and s. The product rule must be used in order
               to change the derivative of a to the derivative of r and s. ---*/
-        VDr[ii] = sqrt(2.0) * dfa * gb;
-        VDs[ii] = VDr[ii];
+        vDr[ii] = sqrt(2.0) * dfa * gb;
+        vDs[ii] = vDr[ii];
         if (i > 0) {
           su2double tmp = 1.0;
           if (i - 1) tmp = pow((1.0 - b), (i - 1));
 
-          VDr[ii] = 2.0 * tmp * VDr[ii];
-          VDs[ii] = (a + 1.0) * tmp * VDs[ii] - i * tmp * sqrt(2.0) * fa * gb;
+          vDr[ii] = 2.0 * tmp * vDr[ii];
+          vDs[ii] = (a + 1.0) * tmp * vDs[ii] - i * tmp * sqrt(2.0) * fa * gb;
         }
 
         su2double tmp = 1.0;
         if (i) tmp = pow((1.0 - b), i);
-        VDs[ii] += sqrt(2.0) * fa * dgb * tmp;
+        vDs[ii] += sqrt(2.0) * fa * dgb * tmp;
       }
     }
   }
 }
 
-void CFEMStandardElementBase::Vandermonde2D_Quadrilateral(unsigned short nPoly, unsigned short nDOFs,
-                                                          const vector<su2double>& r, const vector<su2double>& s,
-                                                          vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde2DQuadrilateral(unsigned short nPoly, unsigned short nDOFs,
+                                                         const vector<su2double>& r, const vector<su2double>& s,
+                                                         vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- For a quadrilateral the basis functions are the product of the 1D
         basis functions, which are the normalized Legendre polynomials.
@@ -1078,20 +1078,20 @@ void CFEMStandardElementBase::Vandermonde2D_Quadrilateral(unsigned short nPoly, 
   for (unsigned short i = 0; i <= nPoly; ++i) {
     for (unsigned short j = 0; j <= nPoly; ++j) {
       for (unsigned short k = 0; k < nRows; ++k, ++ii) {
-        V[ii] = NormJacobi(i, 0, 0, r[k]) * NormJacobi(j, 0, 0, s[k]);
+        v[ii] = NormJacobi(i, 0, 0, r[k]) * NormJacobi(j, 0, 0, s[k]);
       }
     }
   }
 }
 
-void CFEMStandardElementBase::GradVandermonde2D_Quadrilateral(unsigned short nPoly, unsigned short nDOFs,
-                                                              const vector<su2double>& r, const vector<su2double>& s,
-                                                              vector<su2double>& VDr, vector<su2double>& VDs) {
+void CFEMStandardElementBase::GradVandermonde2DQuadrilateral(unsigned short nPoly, unsigned short nDOFs,
+                                                             const vector<su2double>& r, const vector<su2double>& s,
+                                                             vector<su2double>& vDr, vector<su2double>& vDs) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimensions of VDr and VDs are correct.     ---*/
+        and check if the dimensions of vDr and vDs are correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities || VDs.size() != nEntities)
+  if (vDr.size() != nEntities || vDs.size() != nEntities)
     SU2_MPI::Error("Wrong size of the VDr and/or VDs matrices", CURRENT_FUNCTION);
 
   /*--- For a quadrilateral the basis functions are the product of the 1D
@@ -1102,21 +1102,21 @@ void CFEMStandardElementBase::GradVandermonde2D_Quadrilateral(unsigned short nPo
   for (unsigned short i = 0; i <= nPoly; ++i) {
     for (unsigned short j = 0; j <= nPoly; ++j) {
       for (unsigned short k = 0; k < nRows; ++k, ++ii) {
-        VDr[ii] = GradNormJacobi(i, 0, 0, r[k]) * NormJacobi(j, 0, 0, s[k]);
-        VDs[ii] = GradNormJacobi(j, 0, 0, s[k]) * NormJacobi(i, 0, 0, r[k]);
+        vDr[ii] = GradNormJacobi(i, 0, 0, r[k]) * NormJacobi(j, 0, 0, s[k]);
+        vDs[ii] = GradNormJacobi(j, 0, 0, s[k]) * NormJacobi(i, 0, 0, r[k]);
       }
     }
   }
 }
 
-void CFEMStandardElementBase::Vandermonde3D_Tetrahedron(unsigned short nPoly, unsigned short nDOFs,
-                                                        const vector<su2double>& r, const vector<su2double>& s,
-                                                        const vector<su2double>& t, vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde3DTetrahedron(unsigned short nPoly, unsigned short nDOFs,
+                                                       const vector<su2double>& r, const vector<su2double>& s,
+                                                       const vector<su2double>& t, vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- For a tetrahedron the orthogonal basis for the reference element is obtained by a
         combination of Jacobi polynomials (of which the Legendre polynomials is a special
@@ -1149,7 +1149,7 @@ void CFEMStandardElementBase::Vandermonde3D_Tetrahedron(unsigned short nPoly, un
           su2double tmpc = 1.0;
           if (i + j) tmpc = pow((1.0 - c), i + j);
 
-          V[ii] = sqrt(8.0) * tmpb * tmpc * NormJacobi(i, 0, 0, a) * NormJacobi(j, 2 * i + 1, 0, b) *
+          v[ii] = sqrt(8.0) * tmpb * tmpc * NormJacobi(i, 0, 0, a) * NormJacobi(j, 2 * i + 1, 0, b) *
                   NormJacobi(k, 2 * (i + j + 1), 0, c);
         }
       }
@@ -1157,15 +1157,15 @@ void CFEMStandardElementBase::Vandermonde3D_Tetrahedron(unsigned short nPoly, un
   }
 }
 
-void CFEMStandardElementBase::GradVandermonde3D_Tetrahedron(unsigned short nPoly, unsigned short nDOFs,
-                                                            const vector<su2double>& r, const vector<su2double>& s,
-                                                            const vector<su2double>& t, vector<su2double>& VDr,
-                                                            vector<su2double>& VDs, vector<su2double>& VDt) {
+void CFEMStandardElementBase::GradVandermonde3DTetrahedron(unsigned short nPoly, unsigned short nDOFs,
+                                                           const vector<su2double>& r, const vector<su2double>& s,
+                                                           const vector<su2double>& t, vector<su2double>& vDr,
+                                                           vector<su2double>& vDs, vector<su2double>& vDt) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimensions of VDr, VDs and VDt are correct.     ---*/
+        and check if the dimensions of vDr, vDs and vDt are correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities || VDs.size() != nEntities || VDt.size() != nEntities)
+  if (vDr.size() != nEntities || vDs.size() != nEntities || vDt.size() != nEntities)
     SU2_MPI::Error("Wrong size of the VDr, VDs and VDt matrices", CURRENT_FUNCTION);
 
   /*--- For a tetrahedron the orthogonal basis for the reference element is obtained by a
@@ -1207,13 +1207,13 @@ void CFEMStandardElementBase::GradVandermonde3D_Tetrahedron(unsigned short nPoly
                 the parameter a the derivative of the basis function w.r.t. a is multiplied by
                 dadr. Note that the implementation is such that all possible singularities are
                 divided out of the expression.                                  ---*/
-          VDr[ii] = sqrt(8.0) * dfa * gb * hc;
+          vDr[ii] = sqrt(8.0) * dfa * gb * hc;
           if (i > 0) {
-            VDr[ii] *= 4.0;
-            if (i > 1) VDr[ii] *= pow((1.0 - b), (i - 1));
+            vDr[ii] *= 4.0;
+            if (i > 1) vDr[ii] *= pow((1.0 - b), (i - 1));
           }
 
-          if (i + j > 1) VDr[ii] *= pow((1.0 - c), (i + j - 1));
+          if (i + j > 1) vDr[ii] *= pow((1.0 - c), (i + j - 1));
 
           /*--- Compute the derivative of the basis function w.r.t. s. As s is present in both
                 the parameters a and b, both variables must be taken into account when the
@@ -1221,61 +1221,61 @@ void CFEMStandardElementBase::GradVandermonde3D_Tetrahedron(unsigned short nPoly
                 singularities are divided out of the expression. The first part is the derivative
                 of the basis function w.r.t. b multiplied by dbds. This value is stored, because
                 it is needed later on to compute the derivative w.r.t. t.       ---*/
-          VDs[ii] = dgb;
-          if (i) VDs[ii] *= pow((1.0 - b), i);
+          vDs[ii] = dgb;
+          if (i) vDs[ii] *= pow((1.0 - b), i);
 
           if (i > 0) {
             tmp = i * gb;
             if (i > 1) tmp *= pow((1.0 - b), (i - 1));
-            VDs[ii] -= tmp;
+            vDs[ii] -= tmp;
           }
 
           if (i + j > 0) {
-            VDs[ii] *= 2.0 * sqrt(8.0) * fa * hc;
-            if (i + j > 1) VDs[ii] *= pow((1.0 - c), (i + j - 1));
+            vDs[ii] *= 2.0 * sqrt(8.0) * fa * hc;
+            if (i + j > 1) vDs[ii] *= pow((1.0 - c), (i + j - 1));
           }
 
-          su2double dPsidbXdbds = VDs[ii];
+          su2double dPsidbXdbds = vDs[ii];
 
           /*--- Add the contribution from the derivative of the basis function
                 w.r.t. a multiplied by dads.           ---*/
-          VDs[ii] += 0.5 * (a + 1.0) * VDr[ii];
+          vDs[ii] += 0.5 * (a + 1.0) * vDr[ii];
 
           /*--- Compute the derivative of the basis function w.r.t. t. As t is present in a, b and c,
                 all parameters must be taken into account when the derivative is computed. Note that
                 the implementation is such that all possible singularities are divided out of the
                 expression. The first part is the derivative of the basis function w.r.t. c,
                 which is equal to t.                                     ---*/
-          VDt[ii] = dhc;
+          vDt[ii] = dhc;
           if (i + j > 0) {
-            VDt[ii] *= pow((1.0 - c), (i + j));
+            vDt[ii] *= pow((1.0 - c), (i + j));
 
             tmp = (i + j) * hc;
             if (i + j > 1) tmp *= pow((1.0 - c), (i + j - 1));
 
-            VDt[ii] -= tmp;
+            vDt[ii] -= tmp;
           }
 
-          VDt[ii] *= sqrt(8.0) * fa * gb;
-          if (i) VDt[ii] *= pow((1.0 - b), i);
+          vDt[ii] *= sqrt(8.0) * fa * gb;
+          if (i) vDt[ii] *= pow((1.0 - b), i);
 
           /*--- Add the contribution from the derivative of the basis function w.r.t. a multiplied
                 by dadt and the derivative w.r.t. b multiplied by dbdt.           ---*/
-          VDt[ii] += 0.5 * (a + 1.0) * VDr[ii] + 0.5 * (b + 1.0) * dPsidbXdbds;
+          vDt[ii] += 0.5 * (a + 1.0) * vDr[ii] + 0.5 * (b + 1.0) * dPsidbXdbds;
         }
       }
     }
   }
 }
 
-void CFEMStandardElementBase::Vandermonde3D_Pyramid(unsigned short nPoly, unsigned short nDOFs,
-                                                    const vector<su2double>& r, const vector<su2double>& s,
-                                                    const vector<su2double>& t, vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde3DPyramid(unsigned short nPoly, unsigned short nDOFs,
+                                                   const vector<su2double>& r, const vector<su2double>& s,
+                                                   const vector<su2double>& t, vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- For a pyramid the orthogonal basis for the reference element is
         obtained by a combination of Jacobi polynomials (of which the Legendre
@@ -1307,7 +1307,7 @@ void CFEMStandardElementBase::Vandermonde3D_Pyramid(unsigned short nPoly, unsign
           su2double tmpt = 1.0;
           if (muij) tmpt = pow(tmp, muij);
 
-          V[ii] =
+          v[ii] =
               scaleFact * tmpt * NormJacobi(i, 0, 0, a) * NormJacobi(j, 0, 0, b) * NormJacobi(k, 2 * (muij + 1), 0, c);
         }
       }
@@ -1315,15 +1315,15 @@ void CFEMStandardElementBase::Vandermonde3D_Pyramid(unsigned short nPoly, unsign
   }
 }
 
-void CFEMStandardElementBase::GradVandermonde3D_Pyramid(unsigned short nPoly, unsigned short nDOFs,
-                                                        const vector<su2double>& r, const vector<su2double>& s,
-                                                        const vector<su2double>& t, vector<su2double>& VDr,
-                                                        vector<su2double>& VDs, vector<su2double>& VDt) {
+void CFEMStandardElementBase::GradVandermonde3DPyramid(unsigned short nPoly, unsigned short nDOFs,
+                                                       const vector<su2double>& r, const vector<su2double>& s,
+                                                       const vector<su2double>& t, vector<su2double>& vDr,
+                                                       vector<su2double>& vDs, vector<su2double>& vDt) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimensions of VDr, VDs and VDt are correct.     ---*/
+        and check if the dimensions of vDr, vDs and vDt are correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities || VDs.size() != nEntities || VDt.size() != nEntities)
+  if (vDr.size() != nEntities || vDs.size() != nEntities || vDt.size() != nEntities)
     SU2_MPI::Error("Wrong size of the VDr, VDs and VDt matrices", CURRENT_FUNCTION);
 
   /*--- For a pyramid the orthogonal basis for the reference element is
@@ -1367,12 +1367,12 @@ void CFEMStandardElementBase::GradVandermonde3D_Pyramid(unsigned short nPoly, un
                 argument holds for s, which is only present in the parameter b.
                 Note that the implementation is such that all possible
                 singularities are divided out of the expression.  ---*/
-          VDr[ii] = dfa * gb * hc;
-          VDs[ii] = fa * dgb * hc;
+          vDr[ii] = dfa * gb * hc;
+          vDs[ii] = fa * dgb * hc;
           if (muij > 1) {
             su2double tmpt = pow(tmp, (muij - 1));
-            VDr[ii] *= tmpt;
-            VDs[ii] *= tmpt;
+            vDr[ii] *= tmpt;
+            vDs[ii] *= tmpt;
           }
 
           /*--- Compute the derivative of the basis function w.r.t. t.
@@ -1382,42 +1382,42 @@ void CFEMStandardElementBase::GradVandermonde3D_Pyramid(unsigned short nPoly, un
                 divided out of the expression.
                 The first part is the derivative of the basis function w.r.t. c,
                 which is equal to t.       --*/
-          VDt[ii] = dhc;
-          if (muij > 0) VDt[ii] *= pow(tmp, muij);
+          vDt[ii] = dhc;
+          if (muij > 0) vDt[ii] *= pow(tmp, muij);
 
           if (muij > 0) {
             su2double tmpt = 0.5 * muij * hc;
             if (muij > 1) tmpt *= pow(tmp, (muij - 1));
-            VDt[ii] -= tmpt;
+            vDt[ii] -= tmpt;
           }
 
-          VDt[ii] *= fa * gb;
+          vDt[ii] *= fa * gb;
 
           /*--- Add the contribution from the derivative of the basis function
                 w.r.t. a multiplied by dadt and the derivative w.r.t. b multiplied
                 by dbdt.                      ---*/
-          VDt[ii] += 0.5 * a * VDr[ii] + 0.5 * b * VDs[ii];
+          vDt[ii] += 0.5 * a * vDr[ii] + 0.5 * b * vDs[ii];
 
           /*--- Multiply the three derivatives with the scale factor to
                 obtain the correct answers. See Vandermonde3D_Pyramid for
                 the explanation. ---*/
-          VDr[ii] *= scaleFact;
-          VDs[ii] *= scaleFact;
-          VDt[ii] *= scaleFact;
+          vDr[ii] *= scaleFact;
+          vDs[ii] *= scaleFact;
+          vDt[ii] *= scaleFact;
         }
       }
     }
   }
 }
 
-void CFEMStandardElementBase::Vandermonde3D_Prism(unsigned short nPoly, unsigned short nDOFs,
-                                                  const vector<su2double>& r, const vector<su2double>& s,
-                                                  const vector<su2double>& t, vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde3DPrism(unsigned short nPoly, unsigned short nDOFs, const vector<su2double>& r,
+                                                 const vector<su2double>& s, const vector<su2double>& t,
+                                                 vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- For a prism the orthogonal basis for the reference element is a tensor
         product of the 1D basis functions in the structured direction of the prism
@@ -1443,22 +1443,22 @@ void CFEMStandardElementBase::Vandermonde3D_Prism(unsigned short nPoly, unsigned
           su2double tmp = 1.0;
           if (i) tmp = pow((1.0 - b), i);
 
-          V[ii] = sqrt(2.0) * tmp * NormJacobi(i, 0, 0, a) * NormJacobi(j, 2 * i + 1, 0, b) * NormJacobi(k, 0, 0, t[l]);
+          v[ii] = sqrt(2.0) * tmp * NormJacobi(i, 0, 0, a) * NormJacobi(j, 2 * i + 1, 0, b) * NormJacobi(k, 0, 0, t[l]);
         }
       }
     }
   }
 }
 
-void CFEMStandardElementBase::GradVandermonde3D_Prism(unsigned short nPoly, unsigned short nDOFs,
-                                                      const vector<su2double>& r, const vector<su2double>& s,
-                                                      const vector<su2double>& t, vector<su2double>& VDr,
-                                                      vector<su2double>& VDs, vector<su2double>& VDt) {
+void CFEMStandardElementBase::GradVandermonde3DPrism(unsigned short nPoly, unsigned short nDOFs,
+                                                     const vector<su2double>& r, const vector<su2double>& s,
+                                                     const vector<su2double>& t, vector<su2double>& vDr,
+                                                     vector<su2double>& vDs, vector<su2double>& vDt) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimensions of VDr, VDs and VDt are correct.     ---*/
+        and check if the dimensions of vDr, vDs and vDt are correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities || VDs.size() != nEntities || VDt.size() != nEntities)
+  if (vDr.size() != nEntities || vDs.size() != nEntities || vDt.size() != nEntities)
     SU2_MPI::Error("Wrong size of the VDr, VDs and VDt matrices", CURRENT_FUNCTION);
 
   /*--- For a prism the orthogonal basis for the reference element is a tensor
@@ -1492,43 +1492,43 @@ void CFEMStandardElementBase::GradVandermonde3D_Prism(unsigned short nPoly, unsi
           /*--- Determine the gradients of the basis functions w.r.t. the
                 coordinates r and s. The product rule must be used in order
                 to change the derivative of a to the derivative of r and s. ---*/
-          VDr[ii] = sqrt(2.0) * dfa * gb;
-          VDs[ii] = VDr[ii];
+          vDr[ii] = sqrt(2.0) * dfa * gb;
+          vDs[ii] = vDr[ii];
           if (i > 0) {
             su2double tmp = 1.0;
             if (i > 1) tmp = pow((1.0 - b), (i - 1));
 
-            VDr[ii] = 2.0 * tmp * VDr[ii];
-            VDs[ii] = (a + 1.0) * tmp * VDs[ii] - i * tmp * sqrt(2.0) * fa * gb;
+            vDr[ii] = 2.0 * tmp * vDr[ii];
+            vDs[ii] = (a + 1.0) * tmp * vDs[ii] - i * tmp * sqrt(2.0) * fa * gb;
           }
 
           su2double tmp = 1.0;
           if (i > 0) tmp = pow((1.0 - b), i);
 
-          VDs[ii] += sqrt(2.0) * fa * dgb * tmp;
+          vDs[ii] += sqrt(2.0) * fa * dgb * tmp;
 
-          /*--- Multiply VDr and VDs with the contribution from the structured
+          /*--- Multiply vDr and vDs with the contribution from the structured
                 direction of the prism.                 ---*/
-          VDr[ii] *= NormJacobi(k, 0, 0, t[l]);
-          VDs[ii] *= NormJacobi(k, 0, 0, t[l]);
+          vDr[ii] *= NormJacobi(k, 0, 0, t[l]);
+          vDs[ii] *= NormJacobi(k, 0, 0, t[l]);
 
           /*--- Compute the derivative of the basis function in the t-direction,
                 which is the structured direction.             ---*/
-          VDt[ii] = sqrt(2.0) * tmp * fa * gb * GradNormJacobi(k, 0, 0, t[l]);
+          vDt[ii] = sqrt(2.0) * tmp * fa * gb * GradNormJacobi(k, 0, 0, t[l]);
         }
       }
     }
   }
 }
 
-void CFEMStandardElementBase::Vandermonde3D_Hexahedron(unsigned short nPoly, unsigned short nDOFs,
-                                                       const vector<su2double>& r, const vector<su2double>& s,
-                                                       const vector<su2double>& t, vector<su2double>& V) {
+void CFEMStandardElementBase::Vandermonde3DHexahedron(unsigned short nPoly, unsigned short nDOFs,
+                                                      const vector<su2double>& r, const vector<su2double>& s,
+                                                      const vector<su2double>& t, vector<su2double>& v) {
   /*--- Determine the number or rows of the Vandermonde matrix and check
-        if the dimension of V is correct.     ---*/
+        if the dimension of v is correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (V.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
+  if (v.size() != nEntities) SU2_MPI::Error("Wrong size of the V matrix", CURRENT_FUNCTION);
 
   /*--- For a hexahedron the basis functions are the tensor product of the 1D
         basis functions, which are the normalized Legendre polynomials. Note
@@ -1538,22 +1538,22 @@ void CFEMStandardElementBase::Vandermonde3D_Hexahedron(unsigned short nPoly, uns
     for (unsigned short j = 0; j <= nPoly; ++j) {
       for (unsigned short k = 0; k <= nPoly; ++k) {
         for (unsigned short l = 0; l < nRows; ++l, ++ii) {
-          V[ii] = NormJacobi(i, 0, 0, r[l]) * NormJacobi(j, 0, 0, s[l]) * NormJacobi(k, 0, 0, t[l]);
+          v[ii] = NormJacobi(i, 0, 0, r[l]) * NormJacobi(j, 0, 0, s[l]) * NormJacobi(k, 0, 0, t[l]);
         }
       }
     }
   }
 }
 
-void CFEMStandardElementBase::GradVandermonde3D_Hexahedron(unsigned short nPoly, unsigned short nDOFs,
-                                                           const vector<su2double>& r, const vector<su2double>& s,
-                                                           const vector<su2double>& t, vector<su2double>& VDr,
-                                                           vector<su2double>& VDs, vector<su2double>& VDt) {
+void CFEMStandardElementBase::GradVandermonde3DHexahedron(unsigned short nPoly, unsigned short nDOFs,
+                                                          const vector<su2double>& r, const vector<su2double>& s,
+                                                          const vector<su2double>& t, vector<su2double>& vDr,
+                                                          vector<su2double>& vDs, vector<su2double>& vDt) {
   /*--- Determine the number or rows of the gradient of the Vandermonde matrix
-        and check if the dimensions of VDr, VDs and VDt are correct.     ---*/
+        and check if the dimensions of vDr, vDs and vDt are correct.     ---*/
   unsigned short nRows = r.size();
   unsigned long nEntities = nRows * nDOFs;
-  if (VDr.size() != nEntities || VDs.size() != nEntities || VDt.size() != nEntities)
+  if (vDr.size() != nEntities || vDs.size() != nEntities || vDt.size() != nEntities)
     SU2_MPI::Error("Wrong size of the VDr, VDs and VDt matrices", CURRENT_FUNCTION);
 
   /*--- For a hexahedron the basis functions are the tensor product of the 1D
@@ -1567,22 +1567,22 @@ void CFEMStandardElementBase::GradVandermonde3D_Hexahedron(unsigned short nPoly,
     for (unsigned short j = 0; j <= nPoly; ++j) {
       for (unsigned short k = 0; k <= nPoly; ++k) {
         for (unsigned short l = 0; l < nRows; ++l, ++ii) {
-          VDr[ii] = NormJacobi(j, 0, 0, s[l]) * NormJacobi(k, 0, 0, t[l]) * GradNormJacobi(i, 0, 0, r[l]);
-          VDs[ii] = NormJacobi(i, 0, 0, r[l]) * NormJacobi(k, 0, 0, t[l]) * GradNormJacobi(j, 0, 0, s[l]);
-          VDt[ii] = NormJacobi(i, 0, 0, r[l]) * NormJacobi(j, 0, 0, s[l]) * GradNormJacobi(k, 0, 0, t[l]);
+          vDr[ii] = NormJacobi(j, 0, 0, s[l]) * NormJacobi(k, 0, 0, t[l]) * GradNormJacobi(i, 0, 0, r[l]);
+          vDs[ii] = NormJacobi(i, 0, 0, r[l]) * NormJacobi(k, 0, 0, t[l]) * GradNormJacobi(j, 0, 0, s[l]);
+          vDt[ii] = NormJacobi(i, 0, 0, r[l]) * NormJacobi(j, 0, 0, s[l]) * GradNormJacobi(k, 0, 0, t[l]);
         }
       }
     }
   }
 }
 
-su2double CFEMStandardElementBase::ViscousPenaltyParameter(const unsigned short VTK_TypeElem,
+su2double CFEMStandardElementBase::ViscousPenaltyParameter(const unsigned short vtkTypeElem,
                                                            const unsigned short nPolyElem) const {
   /*--- Determine the element type and set the value of the penalty
         parameter accordingly. ---*/
   su2double penParam = 0;  // To avoid a compiler warning.
 
-  switch (VTK_TypeElem) {
+  switch (vtkTypeElem) {
     case TRIANGLE:
       penParam = (nPolyElem + 1) * (nPolyElem + 2) * 0.5;
       break;
@@ -1593,13 +1593,13 @@ su2double CFEMStandardElementBase::ViscousPenaltyParameter(const unsigned short 
       penParam = (nPolyElem + 1) * (nPolyElem + 3) / 3.0;
       break;
     case PYRAMID:
-      if (VTK_Type == TRIANGLE)
+      if (vtkType == TRIANGLE)
         penParam = (nPolyElem + 1) * (2 * nPolyElem + 3) * 1.05 / 3.0;
       else
         penParam = (nPolyElem + 1) * (nPolyElem + 3) / 3.0;
       break;
     case PRISM:
-      if (VTK_Type == TRIANGLE)
+      if (vtkType == TRIANGLE)
         penParam = (nPolyElem + 1) * (nPolyElem + 1);
       else
         penParam = (nPolyElem + 1) * (nPolyElem + 2) * 0.5;
@@ -1617,21 +1617,21 @@ su2double CFEMStandardElementBase::ViscousPenaltyParameter(const unsigned short 
 /*          Private member functions of CFEMStandardElementBase.                    */
 /*----------------------------------------------------------------------------------*/
 
-void CFEMStandardElementBase::GaussLegendrePoints1D(vector<su2double>& GLPoints, vector<su2double>& GLWeights) {
+void CFEMStandardElementBase::GaussLegendrePoints1D(vector<su2double>& glPoints, vector<su2double>& glWeights) {
   /* The class used to determine the integration points operate on passivedoubles.
      Allocate the memory for the help vectors. */
-  vector<passivedouble> GLPointsPas(GLPoints.size());
-  vector<passivedouble> GLWeightsPas(GLWeights.size());
+  vector<passivedouble> glPointsPas(glPoints.size());
+  vector<passivedouble> glWeightsPas(glWeights.size());
 
   /* Gauss Legendre quadrature is a special case of Gauss Jacobi integration.
      Determine the integration points for this case. */
-  CGaussJacobiQuadrature GaussJacobi;
-  GaussJacobi.GetQuadraturePoints(0.0, 0.0, -1.0, 1.0, GLPointsPas, GLWeightsPas);
+  CGaussJacobiQuadrature gaussJacobi;
+  gaussJacobi.GetQuadraturePoints(0.0, 0.0, -1.0, 1.0, glPointsPas, glWeightsPas);
 
-  /* Copy the data back into GLPoints and GLWeights. */
-  for (unsigned long i = 0; i < GLPoints.size(); ++i) {
-    GLPoints[i] = GLPointsPas[i];
-    GLWeights[i] = GLWeightsPas[i];
+  /* Copy the data back into glPoints and glWeights. */
+  for (unsigned long i = 0; i < glPoints.size(); ++i) {
+    glPoints[i] = glPointsPas[i];
+    glWeights[i] = glWeightsPas[i];
   }
 }
 
@@ -1649,18 +1649,18 @@ su2double CFEMStandardElementBase::NormJacobi(unsigned short n, unsigned short a
   /*--- Determine the term, which involves the gamma function for P0. As the
         arguments are integers, this term can be computed easily, because
         Gamma(n+1) = n!. ---*/
-  su2double Gamap1 = 1.0, Gambp1 = 1.0, Gamapbp2 = 1.0;
-  for (unsigned short i = 2; i <= alpha; ++i) Gamap1 *= i;
-  for (unsigned short i = 2; i <= beta; ++i) Gambp1 *= i;
-  for (unsigned short i = 2; i <= (alpha + beta + 1); ++i) Gamapbp2 *= i;
+  su2double gamap1 = 1.0, gambp1 = 1.0, gamapbp2 = 1.0;
+  for (unsigned short i = 2; i <= alpha; ++i) gamap1 *= i;
+  for (unsigned short i = 2; i <= beta; ++i) gambp1 *= i;
+  for (unsigned short i = 2; i <= (alpha + beta + 1); ++i) gamapbp2 *= i;
 
   /*--- Initialize the normalized polynomials. ---*/
-  su2double Pnm1 = sqrt(pow(0.5, apbp1) * Gamapbp2 / (Gamap1 * Gambp1));
-  su2double Pn = 0.5 * Pnm1 * (apbp2 * x + alpha - beta) * sqrt(apbp3 / (ap1 * bp1));
+  su2double pnm1 = sqrt(pow(0.5, apbp1) * gamapbp2 / (gamap1 * gambp1));
+  su2double pn = 0.5 * pnm1 * (apbp2 * x + alpha - beta) * sqrt(apbp3 / (ap1 * bp1));
 
   /*--- Take care of the special situation of n == 0. ---*/
   if (n == 0)
-    Pn = Pnm1;
+    pn = pnm1;
   else {
     /*--- The value of the normalized Jacobi polynomial must be obtained via recursion. ---*/
     for (unsigned short i = 2; i <= n; ++i) {
@@ -1674,16 +1674,16 @@ su2double CFEMStandardElementBase::NormJacobi(unsigned short n, unsigned short a
       tmp = 2 * i + apb;
       su2double ai = 2.0 * sqrt(i * (i + apb) * (i + alpha) * (i + beta) / ((tmp - 1.0) * (tmp + 1.0))) / tmp;
 
-      /*--- Compute the new value of Pn and make sure to store Pnm1 correctly. ---*/
-      tmp = Pnm1;
-      Pnm1 = Pn;
+      /*--- Compute the new value of pn and make sure to store pnm1 correctly. ---*/
+      tmp = pnm1;
+      pnm1 = pn;
 
-      Pn = ((x - bi) * Pn - aim1 * tmp) / ai;
+      pn = ((x - bi) * pn - aim1 * tmp) / ai;
     }
   }
 
-  /*--- Return Pn. ---*/
-  return Pn;
+  /*--- Return pn. ---*/
+  return pn;
 }
 
 su2double CFEMStandardElementBase::GradNormJacobi(unsigned short n, unsigned short alpha, unsigned short beta,
@@ -1706,17 +1706,17 @@ su2double CFEMStandardElementBase::GradNormJacobi(unsigned short n, unsigned sho
 /*           Public member functions of CFEMStandardElement.                        */
 /*----------------------------------------------------------------------------------*/
 
-CFEMStandardElement::CFEMStandardElement(unsigned short val_VTK_Type, unsigned short val_nPoly, bool val_constJac,
-                                         CConfig* config, unsigned short val_orderExact,
+CFEMStandardElement::CFEMStandardElement(unsigned short valVTKType, unsigned short valNPoly, bool constJac,
+                                         CConfig* config, unsigned short valOrderExact,
                                          const vector<su2double>* rLocSolDOFs, const vector<su2double>* sLocSolDOFs,
                                          const vector<su2double>* tLocSolDOFs)
 
-    : CFEMStandardElementBase(val_VTK_Type, val_nPoly, val_constJac, config, val_orderExact) {
+    : CFEMStandardElementBase(valVTKType, valNPoly, constJac, config, valOrderExact) {
   /*--- Copy the function arguments to the member variables. ---*/
-  nPoly = val_nPoly;
+  nPoly = valNPoly;
 
   /*--- Determine the element type and compute the other member variables. ---*/
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       DataStandardLine();
       break;
@@ -1876,7 +1876,7 @@ CFEMStandardElement::CFEMStandardElement(unsigned short val_VTK_Type, unsigned s
       /* Carry out the matrix multiplication. The last argument is NULL, such
          that this gemm call is ignored in the profiling. Replace by config if
          if should be included. */
-      blasFunctions.gemm(nIntegration, nDOFs, nDOFs, matDerBasisInt, matDerBasisSolDOFs.data() + iDim * offsetDerDOFs,
+      blasFunctions.Gemm(nIntegration, nDOFs, nDOFs, matDerBasisInt, matDerBasisSolDOFs.data() + iDim * offsetDerDOFs,
                          mat2ndDerBasisIntPoint, nullptr);
 
       /* Update the pointer to the position where the next second
@@ -1890,7 +1890,7 @@ void CFEMStandardElement::BasisFunctionsInPoint(const su2double* parCoor, vector
   /* Determine the number of parametric dimensions, depending on the
      element type. */
   unsigned short nDimPar = 0;
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       nDimPar = 1;
       break;
@@ -1909,7 +1909,7 @@ void CFEMStandardElement::BasisFunctionsInPoint(const su2double* parCoor, vector
   /* Allocate the memory for the help vectors for computing the Vandermonde
      matrix. */
   vector<vector<su2double> > rPoints(nDimPar, vector<su2double>(1));
-  vector<su2double> V(nDOFs);
+  vector<su2double> v(nDOFs);
 
   /* Copy the parametric coordinates in rPoints, such that the functions to
      compute the Vandermonde matrices can be used. */
@@ -1917,39 +1917,39 @@ void CFEMStandardElement::BasisFunctionsInPoint(const su2double* parCoor, vector
 
   /* Determine the element type and call the appropriate function to compute
      the Vandermonde matrix. */
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
-      Vandermonde1D(nDOFs, rPoints[0], V);
+      Vandermonde1D(nDOFs, rPoints[0], v);
       break;
 
     case TRIANGLE:
-      Vandermonde2D_Triangle(nPoly, nDOFs, rPoints[0], rPoints[1], V);
+      Vandermonde2DTriangle(nPoly, nDOFs, rPoints[0], rPoints[1], v);
       break;
 
     case QUADRILATERAL:
-      Vandermonde2D_Quadrilateral(nPoly, nDOFs, rPoints[0], rPoints[1], V);
+      Vandermonde2DQuadrilateral(nPoly, nDOFs, rPoints[0], rPoints[1], v);
       break;
 
     case TETRAHEDRON:
-      Vandermonde3D_Tetrahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
+      Vandermonde3DTetrahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
       break;
 
     case PYRAMID:
-      Vandermonde3D_Pyramid(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
+      Vandermonde3DPyramid(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
       break;
 
     case PRISM:
-      Vandermonde3D_Prism(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
+      Vandermonde3DPrism(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
       break;
 
     case HEXAHEDRON:
-      Vandermonde3D_Hexahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
+      Vandermonde3DHexahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
       break;
   }
 
   /* Carry out the matrix multiplication to obtain the values of the Lagrangian
      basis functions in the given parametric coordinate. */
-  MatMulRowMajor(nDOFs, 1, V, matVandermondeInv, lagBasis);
+  MatMulRowMajor(nDOFs, 1, v, matVandermondeInv, lagBasis);
 }
 
 void CFEMStandardElement::BasisFunctionsAndDerivativesInPoint(const su2double* parCoor, vector<su2double>& lagBasis,
@@ -1957,9 +1957,9 @@ void CFEMStandardElement::BasisFunctionsAndDerivativesInPoint(const su2double* p
   /* Allocate the memory for the help vectors for computing the Vandermonde
      matrices and its derivatives. */
   vector<vector<su2double> > rPoints(dLagBasis.size(), vector<su2double>(1));
-  vector<vector<su2double> > VDr(dLagBasis.size(), vector<su2double>(nDOFs));
+  vector<vector<su2double> > vDr(dLagBasis.size(), vector<su2double>(nDOFs));
 
-  vector<su2double> V(nDOFs);
+  vector<su2double> v(nDOFs);
 
   /* Copy the parametric coordinates in rPoints, such that the functions to
      compute the Vandermonde matrices can be used. */
@@ -1967,56 +1967,55 @@ void CFEMStandardElement::BasisFunctionsAndDerivativesInPoint(const su2double* p
 
   /* Determine the element type and call the appropriate function to compute
      the Vandermonde matrix and the derivative of the Vandermonde matrix. */
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
-      Vandermonde1D(nDOFs, rPoints[0], V);
-      GradVandermonde1D(nDOFs, rPoints[0], VDr[0]);
+      Vandermonde1D(nDOFs, rPoints[0], v);
+      GradVandermonde1D(nDOFs, rPoints[0], vDr[0]);
       break;
 
     case TRIANGLE:
-      Vandermonde2D_Triangle(nPoly, nDOFs, rPoints[0], rPoints[1], V);
-      GradVandermonde2D_Triangle(nPoly, nDOFs, rPoints[0], rPoints[1], VDr[0], VDr[1]);
+      Vandermonde2DTriangle(nPoly, nDOFs, rPoints[0], rPoints[1], v);
+      GradVandermonde2DTriangle(nPoly, nDOFs, rPoints[0], rPoints[1], vDr[0], vDr[1]);
       break;
 
     case QUADRILATERAL:
-      Vandermonde2D_Quadrilateral(nPoly, nDOFs, rPoints[0], rPoints[1], V);
-      GradVandermonde2D_Quadrilateral(nPoly, nDOFs, rPoints[0], rPoints[1], VDr[0], VDr[1]);
+      Vandermonde2DQuadrilateral(nPoly, nDOFs, rPoints[0], rPoints[1], v);
+      GradVandermonde2DQuadrilateral(nPoly, nDOFs, rPoints[0], rPoints[1], vDr[0], vDr[1]);
       break;
 
     case TETRAHEDRON:
-      Vandermonde3D_Tetrahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
-      GradVandermonde3D_Tetrahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], VDr[0], VDr[1], VDr[2]);
+      Vandermonde3DTetrahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
+      GradVandermonde3DTetrahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], vDr[0], vDr[1], vDr[2]);
       break;
 
     case PYRAMID:
-      Vandermonde3D_Pyramid(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
-      GradVandermonde3D_Pyramid(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], VDr[0], VDr[1], VDr[2]);
+      Vandermonde3DPyramid(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
+      GradVandermonde3DPyramid(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], vDr[0], vDr[1], vDr[2]);
       break;
 
     case PRISM:
-      Vandermonde3D_Prism(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
-      GradVandermonde3D_Prism(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], VDr[0], VDr[1], VDr[2]);
+      Vandermonde3DPrism(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
+      GradVandermonde3DPrism(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], vDr[0], vDr[1], vDr[2]);
       break;
 
     case HEXAHEDRON:
-      Vandermonde3D_Hexahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], V);
-      GradVandermonde3D_Hexahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], VDr[0], VDr[1], VDr[2]);
+      Vandermonde3DHexahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], v);
+      GradVandermonde3DHexahedron(nPoly, nDOFs, rPoints[0], rPoints[1], rPoints[2], vDr[0], vDr[1], vDr[2]);
       break;
   }
 
   /* Carry out the matrix multiplication to obtain the values of the Lagrangian
      basis functions and its derivatives in the given parametric coordinate. */
-  MatMulRowMajor(nDOFs, 1, V, matVandermondeInv, lagBasis);
+  MatMulRowMajor(nDOFs, 1, v, matVandermondeInv, lagBasis);
 
   for (unsigned long i = 0; i < dLagBasis.size(); ++i)
-    MatMulRowMajor(nDOFs, 1, VDr[i], matVandermondeInv, dLagBasis[i]);
+    MatMulRowMajor(nDOFs, 1, vDr[i], matVandermondeInv, dLagBasis[i]);
 }
 
-bool CFEMStandardElement::SameStandardElement(unsigned short val_VTK_Type, unsigned short val_nPoly,
-                                              bool val_constJac) {
-  if (val_VTK_Type != VTK_Type) return false;
-  if (val_nPoly != nPoly) return false;
-  if (val_constJac != constJacobian) return false;
+bool CFEMStandardElement::SameStandardElement(unsigned short valVTKType, unsigned short valNPoly, bool constJac) {
+  if (valVTKType != vtkType) return false;
+  if (valNPoly != nPoly) return false;
+  if (constJac != constJacobian) return false;
 
   return true;
 }
@@ -2031,8 +2030,8 @@ void CFEMStandardElement::Copy(const CFEMStandardElement& other) {
   nPoly = other.nPoly;
   nDOFs = other.nDOFs;
 
-  VTK_Type1 = other.VTK_Type1;
-  VTK_Type2 = other.VTK_Type2;
+  vtkType1 = other.vtkType1;
+  vtkType2 = other.vtkType2;
 
   rDOFs = other.rDOFs;
   sDOFs = other.sDOFs;
@@ -2076,7 +2075,7 @@ void CFEMStandardElement::CreateBasisFunctionsAndMatrixDerivatives(
 
   /*--- Determine the element type and compute the basis functions and the
         gradients of the basis functions in the given DOFs. ---*/
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       LagrangianBasisFunctionAndDerivativesLine(nPoly, rLoc, nDOFsDummy, rDOFsDummy, matVandermondeInv, lagBasis,
                                                 drLagBasisLoc);
@@ -2159,8 +2158,8 @@ void CFEMStandardElement::DataStandardLine() {
   SubConnForPlottingLine(nPoly, subConn1ForPlotting);
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = LINE;
-  VTK_Type2 = NONE;
+  vtkType1 = LINE;
+  vtkType2 = NONE;
 }
 
 void CFEMStandardElement::DataStandardTriangle() {
@@ -2187,8 +2186,8 @@ void CFEMStandardElement::DataStandardTriangle() {
   SubConnForPlottingTriangle(nPoly, subConn1ForPlotting);
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = TRIANGLE;
-  VTK_Type2 = NONE;
+  vtkType1 = TRIANGLE;
+  vtkType2 = NONE;
 }
 
 void CFEMStandardElement::DataStandardQuadrilateral() {
@@ -2219,8 +2218,8 @@ void CFEMStandardElement::DataStandardQuadrilateral() {
   SubConnForPlottingQuadrilateral(nPoly, subConn1ForPlotting);
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = QUADRILATERAL;
-  VTK_Type2 = NONE;
+  vtkType1 = QUADRILATERAL;
+  vtkType2 = NONE;
 }
 
 void CFEMStandardElement::DataStandardTetrahedron() {
@@ -2270,8 +2269,8 @@ void CFEMStandardElement::DataStandardTetrahedron() {
   SubConnTetrahedron();
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = TETRAHEDRON;
-  VTK_Type2 = NONE;
+  vtkType1 = TETRAHEDRON;
+  vtkType2 = NONE;
 }
 
 void CFEMStandardElement::DataStandardPyramid() {
@@ -2326,8 +2325,8 @@ void CFEMStandardElement::DataStandardPyramid() {
   SubConnPyramid();
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = PYRAMID;
-  VTK_Type2 = TETRAHEDRON;
+  vtkType1 = PYRAMID;
+  vtkType2 = TETRAHEDRON;
 }
 
 void CFEMStandardElement::DataStandardPrism() {
@@ -2383,8 +2382,8 @@ void CFEMStandardElement::DataStandardPrism() {
   SubConnPrism();
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = PRISM;
-  VTK_Type2 = NONE;
+  vtkType1 = PRISM;
+  vtkType2 = NONE;
 }
 
 void CFEMStandardElement::DataStandardHexahedron() {
@@ -2443,8 +2442,8 @@ void CFEMStandardElement::DataStandardHexahedron() {
   SubConnHexahedron();
 
   /*--- Set the VTK_type(s) for this sub element. ---*/
-  VTK_Type1 = HEXAHEDRON;
-  VTK_Type2 = NONE;
+  vtkType1 = HEXAHEDRON;
+  vtkType2 = NONE;
 }
 
 void CFEMStandardElement::SubConnTetrahedron() {
@@ -2894,11 +2893,11 @@ void CFEMStandardElement::SubConnHexahedron() {
   }
 }
 
-unsigned short CFEMStandardElement::GetNDOFsPerSubElem(unsigned short val_VTK_Type) const {
+unsigned short CFEMStandardElement::GetNDOFsPerSubElem(unsigned short valVTKType) const {
   /*--- Distinguish between the possible element types for a linear
    sub-element and set the nDOFs accordingly. ---*/
   unsigned short nDOFsSubElem = 0;  // To avoid a compiler warning.
-  switch (val_VTK_Type) {
+  switch (valVTKType) {
     case NONE:
       nDOFsSubElem = 0;
       break;
@@ -2925,7 +2924,7 @@ unsigned short CFEMStandardElement::GetNDOFsPerSubElem(unsigned short val_VTK_Ty
       break;
     default:
       ostringstream message;
-      message << "Impossible FEM sub element type, " << val_VTK_Type << ", encountered.";
+      message << "Impossible FEM sub element type, " << valVTKType << ", encountered.";
       SU2_MPI::Error(message.str(), CURRENT_FUNCTION);
   }
 
@@ -3211,21 +3210,20 @@ void CFEMStandardElement::ChangeDirectionTriangleConn(vector<unsigned short>& co
 /*         Public member functions of CFEMStandardInternalFace.                     */
 /*----------------------------------------------------------------------------------*/
 
-CFEMStandardInternalFace::CFEMStandardInternalFace(unsigned short val_VTK_TypeFace, unsigned short val_VTK_TypeSide0,
-                                                   unsigned short val_nPolySide0, unsigned short val_VTK_TypeSide1,
-                                                   unsigned short val_nPolySide1, bool val_constJac,
-                                                   bool val_swapFaceInElementSide0, bool val_swapFaceInElementSide1,
-                                                   CConfig* config, unsigned short val_orderExact)
+CFEMStandardInternalFace::CFEMStandardInternalFace(unsigned short vtkTypeFace, unsigned short vtkTypeSide0,
+                                                   unsigned short nPolySide0, unsigned short vtkTypeSide1,
+                                                   unsigned short nPolySide1, bool constJac,
+                                                   bool valSwapFaceInElementSide0, bool valSwapFaceInElementSide1,
+                                                   CConfig* config, unsigned short valOrderExact)
 
-    : CFEMStandardElementBase(val_VTK_TypeFace, max(val_nPolySide0, val_nPolySide1), val_constJac, config,
-                              val_orderExact) {
+    : CFEMStandardElementBase(vtkTypeFace, max(nPolySide0, nPolySide1), constJac, config, valOrderExact) {
   /*--- Copy the function arguments to the member variables. ---*/
-  nPolyElemSide0 = val_nPolySide0;
-  VTK_TypeElemSide0 = val_VTK_TypeSide0;
-  nPolyElemSide1 = val_nPolySide1;
-  VTK_TypeElemSide1 = val_VTK_TypeSide1;
-  swapFaceInElementSide0 = val_swapFaceInElementSide0;
-  swapFaceInElementSide1 = val_swapFaceInElementSide1;
+  nPolyElemSide0 = nPolySide0;
+  vtkTypeElemSide0 = vtkTypeSide0;
+  nPolyElemSide1 = nPolySide1;
+  vtkTypeElemSide1 = vtkTypeSide1;
+  swapFaceInElementSide0 = valSwapFaceInElementSide0;
+  swapFaceInElementSide1 = valSwapFaceInElementSide1;
 
   /*--- Create dummy variable to store inverse of Vandermonde matrix temporarily. ---*/
   vector<su2double> matVandermondeInvDummy;
@@ -3233,14 +3231,14 @@ CFEMStandardInternalFace::CFEMStandardInternalFace(unsigned short val_VTK_TypeFa
   /*--- Determine the constant in the penalty parameter in the viscous
         discretization. This constant depends on the element type on
         both sides of the face as well as their polynomial degree. ---*/
-  const su2double penSide0 = ViscousPenaltyParameter(VTK_TypeElemSide0, nPolyElemSide0);
-  const su2double penSide1 = ViscousPenaltyParameter(VTK_TypeElemSide1, nPolyElemSide1);
+  const su2double penSide0 = ViscousPenaltyParameter(vtkTypeElemSide0, nPolyElemSide0);
+  const su2double penSide1 = ViscousPenaltyParameter(vtkTypeElemSide1, nPolyElemSide1);
 
   penaltyConstantFace = max(penSide0, penSide1);
 
   /*--- Determine the Lagrangian basis functions and its gradients in the
         integration points for both sides of the face. ---*/
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       LagrangianBasisFunctionAndDerivativesLine(nPolyElemSide0, rIntegration, nDOFsFaceSide0, rDOFsFaceSide0,
                                                 matVandermondeInvDummy, lagBasisFaceIntegrationSide0,
@@ -3312,11 +3310,11 @@ CFEMStandardInternalFace::CFEMStandardInternalFace(unsigned short val_VTK_TypeFa
   /*--- Determine the derivatives of the Lagrangian basis functions of the
         adjacent elements in the integration points of the face for both sides
         of the face. ---*/
-  DerivativesBasisFunctionsAdjacentElement(VTK_TypeElemSide0, nPolyElemSide0, swapFaceInElementSide0, nDOFsElemSide0,
+  DerivativesBasisFunctionsAdjacentElement(vtkTypeElemSide0, nPolyElemSide0, swapFaceInElementSide0, nDOFsElemSide0,
                                            drLagBasisElemIntegrationSide0, dsLagBasisElemIntegrationSide0,
                                            dtLagBasisElemIntegrationSide0);
 
-  DerivativesBasisFunctionsAdjacentElement(VTK_TypeElemSide1, nPolyElemSide1, swapFaceInElementSide1, nDOFsElemSide1,
+  DerivativesBasisFunctionsAdjacentElement(vtkTypeElemSide1, nPolyElemSide1, swapFaceInElementSide1, nDOFsElemSide1,
                                            drLagBasisElemIntegrationSide1, dsLagBasisElemIntegrationSide1,
                                            dtLagBasisElemIntegrationSide1);
 
@@ -3394,19 +3392,19 @@ CFEMStandardInternalFace::CFEMStandardInternalFace(unsigned short val_VTK_TypeFa
   }
 }
 
-bool CFEMStandardInternalFace::SameStandardMatchingFace(unsigned short val_VTK_TypeFace, bool val_constJac,
-                                                        unsigned short val_VTK_TypeSide0, unsigned short val_nPolySide0,
-                                                        unsigned short val_VTK_TypeSide1, unsigned short val_nPolySide1,
-                                                        bool val_swapFaceInElementSide0,
-                                                        bool val_swapFaceInElementSide1) {
-  if (val_VTK_TypeFace != VTK_Type) return false;
-  if (val_constJac != constJacobian) return false;
-  if (val_VTK_TypeSide0 != VTK_TypeElemSide0) return false;
-  if (val_nPolySide0 != nPolyElemSide0) return false;
-  if (val_VTK_TypeSide1 != VTK_TypeElemSide1) return false;
-  if (val_nPolySide1 != nPolyElemSide1) return false;
-  if (val_swapFaceInElementSide0 != swapFaceInElementSide0) return false;
-  if (val_swapFaceInElementSide1 != swapFaceInElementSide1) return false;
+bool CFEMStandardInternalFace::SameStandardMatchingFace(unsigned short vtkTypeFace, bool constJac,
+                                                        unsigned short vtkTypeSide0, unsigned short nPolySide0,
+                                                        unsigned short vtkTypeSide1, unsigned short nPolySide1,
+                                                        bool valSwapFaceInElementSide0,
+                                                        bool valSwapFaceInElementSide1) {
+  if (vtkTypeFace != vtkType) return false;
+  if (constJac != constJacobian) return false;
+  if (vtkTypeSide0 != vtkTypeElemSide0) return false;
+  if (nPolySide0 != nPolyElemSide0) return false;
+  if (vtkTypeSide1 != vtkTypeElemSide1) return false;
+  if (nPolySide1 != nPolyElemSide1) return false;
+  if (valSwapFaceInElementSide0 != swapFaceInElementSide0) return false;
+  if (valSwapFaceInElementSide1 != swapFaceInElementSide1) return false;
 
   return true;
 }
@@ -3426,8 +3424,8 @@ void CFEMStandardInternalFace::Copy(const CFEMStandardInternalFace& other) {
   nDOFsElemSide0 = other.nDOFsElemSide0;
   nDOFsElemSide1 = other.nDOFsElemSide1;
 
-  VTK_TypeElemSide0 = other.VTK_TypeElemSide0;
-  VTK_TypeElemSide1 = other.VTK_TypeElemSide1;
+  vtkTypeElemSide0 = other.vtkTypeElemSide0;
+  vtkTypeElemSide1 = other.vtkTypeElemSide1;
 
   swapFaceInElementSide0 = other.swapFaceInElementSide0;
   swapFaceInElementSide1 = other.swapFaceInElementSide1;
@@ -3468,16 +3466,16 @@ void CFEMStandardInternalFace::Copy(const CFEMStandardInternalFace& other) {
 /*         Public member functions of CFEMStandardBoundaryFace.                     */
 /*----------------------------------------------------------------------------------*/
 
-CFEMStandardBoundaryFace::CFEMStandardBoundaryFace(unsigned short val_VTK_TypeFace, unsigned short val_VTK_TypeElem,
-                                                   unsigned short val_nPolyElem, bool val_constJac,
-                                                   bool val_swapFaceInElement, CConfig* config,
-                                                   unsigned short val_orderExact)
+CFEMStandardBoundaryFace::CFEMStandardBoundaryFace(unsigned short vtkTypeFace, unsigned short valVTKTypeElem,
+                                                   unsigned short valNPolyElem, bool constJac,
+                                                   bool valSwapFaceInElement, CConfig* config,
+                                                   unsigned short valOrderExact)
 
-    : CFEMStandardElementBase(val_VTK_TypeFace, val_nPolyElem, val_constJac, config, val_orderExact) {
+    : CFEMStandardElementBase(vtkTypeFace, valNPolyElem, constJac, config, valOrderExact) {
   /*--- Copy the function arguments to the member variables. ---*/
-  nPolyElem = val_nPolyElem;
-  VTK_TypeElem = val_VTK_TypeElem;
-  swapFaceInElement = val_swapFaceInElement;
+  nPolyElem = valNPolyElem;
+  vtkTypeElem = valVTKTypeElem;
+  swapFaceInElement = valSwapFaceInElement;
 
   /*--- Create dummy variable to store inverse of Vandermonde matrix temporarily. ---*/
   vector<su2double> matVandermondeInvDummy;
@@ -3485,12 +3483,12 @@ CFEMStandardBoundaryFace::CFEMStandardBoundaryFace(unsigned short val_VTK_TypeFa
   /*--- Determine the constant in the penalty parameter in the viscous
         discretization. This constant depends on the element type as
         well as its polynomial degree. ---*/
-  penaltyConstantFace = ViscousPenaltyParameter(VTK_TypeElem, nPolyElem);
+  penaltyConstantFace = ViscousPenaltyParameter(vtkTypeElem, nPolyElem);
 
   /*--- Determine the Lagrangian basis functions in the integration
         points of the face and the subconnectivity of the linear elements
         used for plotting. ---*/
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       LagrangianBasisFunctionAndDerivativesLine(nPolyElem, rIntegration, nDOFsFace, rDOFsFace, matVandermondeInvDummy,
                                                 lagBasisFaceIntegration, drLagBasisFaceIntegration);
@@ -3535,7 +3533,7 @@ CFEMStandardBoundaryFace::CFEMStandardBoundaryFace(unsigned short val_VTK_TypeFa
 
   /*--- Determine the derivatives of the Lagrangian basis functions of the
         adjacent element in the integration points of the face. ---*/
-  DerivativesBasisFunctionsAdjacentElement(VTK_TypeElem, nPolyElem, swapFaceInElement, nDOFsElem,
+  DerivativesBasisFunctionsAdjacentElement(vtkTypeElem, nPolyElem, swapFaceInElement, nDOFsElem,
                                            drLagBasisElemIntegration, dsLagBasisElemIntegration,
                                            dtLagBasisElemIntegration);
 
@@ -3584,7 +3582,7 @@ unsigned short CFEMStandardBoundaryFace::GetNDOFsPerSubFace() const {
   /*--- Distinguish between the possible element types for a boundary surface
         and set the number nDOFs for a subface accordingly. ---*/
   unsigned short nDOFsSubface = 0;
-  switch (VTK_Type) {
+  switch (vtkType) {
     case LINE:
       nDOFsSubface = 2;
       break;
@@ -3596,7 +3594,7 @@ unsigned short CFEMStandardBoundaryFace::GetNDOFsPerSubFace() const {
       break;
     default:
       ostringstream message;
-      message << "Impossible FEM surface element type, " << VTK_Type << ", encountered.";
+      message << "Impossible FEM surface element type, " << vtkType << ", encountered.";
       SU2_MPI::Error(message.str(), CURRENT_FUNCTION);
   }
 
@@ -3604,14 +3602,14 @@ unsigned short CFEMStandardBoundaryFace::GetNDOFsPerSubFace() const {
   return nDOFsSubface;
 }
 
-bool CFEMStandardBoundaryFace::SameStandardBoundaryFace(unsigned short val_VTK_TypeFace, bool val_constJac,
-                                                        unsigned short val_VTK_TypeElem, unsigned short val_nPolyElem,
-                                                        bool val_swapFaceInElem) {
-  if (val_VTK_TypeFace != VTK_Type) return false;
-  if (val_constJac != constJacobian) return false;
-  if (val_VTK_TypeElem != VTK_TypeElem) return false;
-  if (val_nPolyElem != nPolyElem) return false;
-  if (val_swapFaceInElem != swapFaceInElement) return false;
+bool CFEMStandardBoundaryFace::SameStandardBoundaryFace(unsigned short vtkTypeFace, bool constJac,
+                                                        unsigned short valVTKTypeElem, unsigned short valNPolyElem,
+                                                        bool swapFaceInElem) {
+  if (vtkTypeFace != vtkType) return false;
+  if (constJac != constJacobian) return false;
+  if (valVTKTypeElem != vtkTypeElem) return false;
+  if (valNPolyElem != nPolyElem) return false;
+  if (swapFaceInElem != swapFaceInElement) return false;
 
   return true;
 }
@@ -3626,7 +3624,7 @@ void CFEMStandardBoundaryFace::Copy(const CFEMStandardBoundaryFace& other) {
   nDOFsFace = other.nDOFsFace;
   nPolyElem = other.nPolyElem;
   nDOFsElem = other.nDOFsElem;
-  VTK_TypeElem = other.VTK_TypeElem;
+  vtkTypeElem = other.vtkTypeElem;
   swapFaceInElement = other.swapFaceInElement;
 
   penaltyConstantFace = other.penaltyConstantFace;

@@ -40,7 +40,7 @@ struct Problem {
   passivedouble sol[N] = {0.0};
 
   template <class T>
-  void iterate(const T& x) {
+  void Iterate(const T& x) {
     for (int i = 0; i < N; ++i) {
       sol[i] = x(i, 0) + rhs[i];
       for (int j = 0; j < N; ++j) sol[i] -= coeffs[i][j] * x(j, 0);
@@ -49,10 +49,10 @@ struct Problem {
 };
 
 template <class P, class Q>
-void iterate(P& p, Q& q) {
-  p.iterate(q);
+void Iterate(P& p, Q& q) {
+  p.Iterate(q);
   for (int i = 0; i < P::N; ++i) q.FPresult(i, 0) = p.sol[i];
-  q.compute();
+  q.Compute();
 }
 
 TEST_CASE("QN-ILS", "[Toolboxes]") {
@@ -60,13 +60,13 @@ TEST_CASE("QN-ILS", "[Toolboxes]") {
   CQuasiNewtonInvLeastSquares<passivedouble> qnils(Problem::N + 1, Problem::N, 1);
 
   /*--- Solve ---*/
-  for (int i = 0; i <= Problem::N; ++i) iterate(p, qnils);
+  for (int i = 0; i <= Problem::N; ++i) Iterate(p, qnils);
 
   /*--- Check we solved in N+1 iterations. ---*/
   for (int i = 0; i < Problem::N; ++i) CHECK(qnils(i, 0) == Approx(1.0));
 
   /*--- Check we don't break a converged problem. ---*/
-  iterate(p, qnils);
+  Iterate(p, qnils);
 
   for (int i = 0; i < Problem::N; ++i) CHECK(qnils(i, 0) == Approx(1.0));
 }

@@ -36,23 +36,23 @@
  * \ingroup BLAS
  */
 class CSymmetricMatrix {
-  static_assert(su2passivematrix::IsRowMajor, "Row major storage is assumed for LAPACK.");
+  static_assert(su2passivematrix::IS_ROW_MAJOR, "Row major storage is assumed for LAPACK.");
 
  private:
   su2passivematrix mat;
 
   // Not optimized dense matrix factorization and inversion for portability.
-  void CalcInv(bool is_spd);
+  void CalcInv(bool isSpd);
   void CholeskyDecompose();
   // Matrix inversion using LAPACK routines (LDLT and LLT factorization).
-  void CalcInv_sytri();
-  void CalcInv_potri();
+  void CalcInvSytri();
+  void CalcInvPotri();
 
  public:
   CSymmetricMatrix() = default;
-  CSymmetricMatrix(int N) { Initialize(N); }
+  CSymmetricMatrix(int n) { Initialize(n); }
 
-  void Initialize(int N);
+  void Initialize(int n);
 
   inline int Size() const { return mat.rows(); }
 
@@ -65,18 +65,18 @@ class CSymmetricMatrix {
   inline const passivedouble& operator()(int i, int j) const { return mat(std::min(i, j), std::max(i, j)); }
 
   template <class ForwardIt>
-  void MatVecMult(ForwardIt vec_in, ForwardIt vec_out) const {
+  void MatVecMult(ForwardIt vecIn, ForwardIt vecOut) const {
     for (int i = 0; i < Size(); ++i) {
-      *vec_out = 0.0;
-      auto vec = vec_in;
-      for (int k = 0; k < Size(); ++k) *vec_out += *(vec++) * Get(i, k);
-      ++vec_out;
+      *vecOut = 0.0;
+      auto vec = vecIn;
+      for (int k = 0; k < Size(); ++k) *vecOut += *(vec++) * Get(i, k);
+      ++vecOut;
     }
   }
 
-  void MatMatMult(const char side, const su2passivematrix& mat_in, su2passivematrix& mat_out) const;
+  void MatMatMult(const char side, const su2passivematrix& matIn, su2passivematrix& matOut) const;
 
-  void Invert(bool is_spd = false);
+  void Invert(bool isSpd = false);
 
   su2passivematrix StealData();
 };

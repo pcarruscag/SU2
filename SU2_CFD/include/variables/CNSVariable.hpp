@@ -37,13 +37,13 @@
  */
 class CNSVariable final : public CEulerVariable {
 private:
-  su2double inv_TimeScale;   /*!< \brief Inverse of the reference time scale. */
+  su2double invTimeScale;   /*!< \brief Inverse of the reference time scale. */
 
-  VectorType Tau_Wall;        /*!< \brief Magnitude of the wall shear stress from a wall function. */
-  VectorType DES_LengthScale; /*!< \brief DES Length Scale. */
+  VectorType tauWall;        /*!< \brief Magnitude of the wall shear stress from a wall function. */
+  VectorType desLengthScale; /*!< \brief DES Length Scale. */
   VectorType lesMode;        /*!< \brief Sensor for local simulation mode (0=RANS, 1=LES).*/
-  VectorType Roe_Dissipation; /*!< \brief Roe low dissipation coefficient. */
-  VectorType Vortex_Tilting;  /*!< \brief Value of the vortex tilting variable for DES length scale computation. */
+  VectorType roeDissipation; /*!< \brief Roe low dissipation coefficient. */
+  VectorType vortexTilting;  /*!< \brief Value of the vortex tilting variable for DES length scale computation. */
 
 public:
   /*!
@@ -63,29 +63,29 @@ public:
    * \brief Set the laminar viscosity.
    */
   inline void SetLaminarViscosity(unsigned long iPoint, su2double laminarViscosity) override {
-    Primitive(iPoint, indices.LaminarViscosity()) = laminarViscosity;
+    primitive(iPoint, indices.LaminarViscosity()) = laminarViscosity;
   }
 
   /*!
    * \brief Set the laminar viscosity.
    */
   inline void SetThermalConductivity(unsigned long iPoint, su2double thermalConductivity) override {
-    Primitive(iPoint, indices.ThermalConductivity()) = thermalConductivity;
+    primitive(iPoint, indices.ThermalConductivity()) = thermalConductivity;
   }
 
   /*!
    * \brief Set the specific heat Cp.
    */
-  inline void SetSpecificHeatCp(unsigned long iPoint, su2double val_Cp) override {
-    Primitive(iPoint, indices.CpTotal()) = val_Cp;
+  inline void SetSpecificHeatCp(unsigned long iPoint, su2double cp) override {
+    primitive(iPoint, indices.CpTotal()) = cp;
   }
 
   /*!
    * \overload
-   * \param[in] eddy_visc - Value of the eddy viscosity.
+   * \param[in] eddyVisc - Value of the eddy viscosity.
    */
-  inline void SetEddyViscosity(unsigned long iPoint, su2double eddy_visc) override {
-    Primitive(iPoint, indices.EddyViscosity()) = eddy_visc;
+  inline void SetEddyViscosity(unsigned long iPoint, su2double eddyVisc) override {
+    primitive(iPoint, indices.EddyViscosity()) = eddyVisc;
   }
 
   /*!
@@ -93,7 +93,7 @@ public:
    * \return Value of the laminar viscosity of the flow.
    */
   inline su2double GetLaminarViscosity(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.LaminarViscosity());
+    return primitive(iPoint, indices.LaminarViscosity());
   }
 
   /*!
@@ -101,7 +101,7 @@ public:
    * \return Value of the laminar viscosity of the flow.
    */
   inline su2double GetThermalConductivity(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.ThermalConductivity());
+    return primitive(iPoint, indices.ThermalConductivity());
   }
 
   /*!
@@ -109,7 +109,7 @@ public:
    * \return The eddy viscosity of the flow.
    */
   inline su2double GetEddyViscosity(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.EddyViscosity());
+    return primitive(iPoint, indices.EddyViscosity());
   }
 
   /*!
@@ -117,113 +117,113 @@ public:
    * \return Value of the specific heat at constant P  of the flow.
    */
   inline su2double GetSpecificHeatCp(unsigned long iPoint) const override {
-    return Primitive(iPoint, indices.CpTotal());
+    return primitive(iPoint, indices.CpTotal());
   }
 
   /*!
    * \brief Set the derivative of temperature with respect to density (at constant internal energy).
    */
-  inline void SetdTdrho_e(unsigned long iPoint, su2double dTdrho_e) override { Secondary(iPoint,2) = dTdrho_e;}
+  inline void SetdTdrhoE(unsigned long iPoint, su2double dTdrhoE) override { secondary(iPoint,2) = dTdrhoE;}
 
   /*!
    * \brief Set the derivative of temperature with respect to internal energy (at constant density).
    */
-  inline void SetdTde_rho(unsigned long iPoint, su2double dTde_rho) override { Secondary(iPoint,3) = dTde_rho;}
+  inline void SetdTdeRho(unsigned long iPoint, su2double dTdeRho) override { secondary(iPoint,3) = dTdeRho;}
 
   /*!
    * \brief Set the derivative of laminar viscosity with respect to density (at constant temperature).
    */
-  inline void Setdmudrho_T(unsigned long iPoint, su2double dmudrho_T) override { Secondary(iPoint,4) = dmudrho_T;}
+  inline void SetdmudrhoT(unsigned long iPoint, su2double dmudrhoT) override { secondary(iPoint,4) = dmudrhoT;}
 
   /*!
    * \brief Set the derivative of laminar viscosity with respect to temperature (at constant density).
    */
-  inline void SetdmudT_rho(unsigned long iPoint, su2double dmudT_rho) override { Secondary(iPoint,5) = dmudT_rho;}
+  inline void SetdmudTRho(unsigned long iPoint, su2double dmudTRho) override { secondary(iPoint,5) = dmudTRho;}
 
   /*!
    * \brief Set the derivative of thermal conductivity with respect to density (at constant temperature).
    */
-  inline void Setdktdrho_T(unsigned long iPoint, su2double dktdrho_T) override { Secondary(iPoint,6) = dktdrho_T;}
+  inline void SetdktdrhoT(unsigned long iPoint, su2double dktdrhoT) override { secondary(iPoint,6) = dktdrhoT;}
 
   /*!
    * \brief Set the derivative of thermal conductivity with respect to temperature (at constant density).
    */
-  inline void SetdktdT_rho(unsigned long iPoint, su2double dktdT_rho) override { Secondary(iPoint,7) = dktdT_rho;}
+  inline void SetdktdTRho(unsigned long iPoint, su2double dktdTRho) override { secondary(iPoint,7) = dktdTRho;}
 
   /*!
    * \brief Set all the primitive variables for compressible flows
    */
-  bool SetPrimVar(unsigned long iPoint, su2double eddy_visc, su2double turb_ke, CFluidModel *FluidModel) override;
+  bool SetPrimVar(unsigned long iPoint, su2double eddyVisc, su2double turbKe, CFluidModel *fluidModel) override;
   using CVariable::SetPrimVar;
 
   /*!
    * \brief Set all the secondary variables (partial derivatives) for compressible flows
    */
-  void SetSecondaryVar(unsigned long iPoint, CFluidModel *FluidModel) override;
+  void SetSecondaryVar(unsigned long iPoint, CFluidModel *fluidModel) override;
 
   /*!
    * \brief Set the value of the wall shear stress computed by a wall function.
    */
-  inline void SetTau_Wall(unsigned long iPoint, su2double tau_wall) override { Tau_Wall(iPoint) = tau_wall; }
+  inline void SetTauWall(unsigned long iPoint, su2double valTauWall) override { tauWall(iPoint) = valTauWall; }
 
   /*!
    * \brief Get the value of the wall shear stress computed by a wall function.
    * \return Value of the wall shear stress computed by a wall function.
    */
-  inline su2double GetTau_Wall(unsigned long iPoint) const override { return Tau_Wall(iPoint); }
-  inline const VectorType& GetTau_Wall() const  { return Tau_Wall; }
+  inline su2double GetTauWall(unsigned long iPoint) const override { return tauWall(iPoint); }
+  inline const VectorType& GetTauWall() const  { return tauWall; }
 
   /*!
    * \brief Get the DES length scale
    * \return Value of the DES length Scale.
    */
-  inline su2double GetDES_LengthScale(unsigned long iPoint) const override { return DES_LengthScale(iPoint); }
+  inline su2double GetDESLengthScale(unsigned long iPoint) const override { return desLengthScale(iPoint); }
 
   /*!
    * \brief Set the DES Length Scale.
    */
-  inline void SetDES_LengthScale(unsigned long iPoint, su2double val_des_lengthscale) override {
-    DES_LengthScale(iPoint) = val_des_lengthscale;
+  inline void SetDESLengthScale(unsigned long iPoint, su2double desLengthscale) override {
+    desLengthScale(iPoint) = desLengthscale;
   }
 
 /*!
    * \brief Set the LES sensor.
    */
-  inline void SetLES_Mode(unsigned long iPoint, su2double val_les_mode) override {
-    lesMode(iPoint) = val_les_mode;
+  inline void SetLESMode(unsigned long iPoint, su2double valLesMode) override {
+    lesMode(iPoint) = valLesMode;
   }
 
   /*!
    * \brief Get the LES sensor.
    * \return Value of the LES sensor.
    */
-  inline su2double GetLES_Mode(unsigned long iPoint) const override { return lesMode(iPoint); }
+  inline su2double GetLESMode(unsigned long iPoint) const override { return lesMode(iPoint); }
 
   /*!
    * \brief Set the new solution for Roe Dissipation.
-   * \param[in] val_delta - A scalar measure of the grid size
-   * \param[in] val_const_DES - The DES constant (C_DES)
+   * \param[in] delta - A scalar measure of the grid size
+   * \param[in] constDES - The DES constant (C_DES)
    */
-  void SetRoe_Dissipation_NTS(unsigned long iPoint, su2double val_delta, su2double val_const_DES) override;
+  void SetRoeDissipationNTS(unsigned long iPoint, su2double delta, su2double constDES) override;
 
   /*!
    * \brief Set the new solution for Roe Dissipation.
    */
-  void SetRoe_Dissipation_FD(unsigned long iPoint, su2double wall_distance) override;
+  void SetRoeDissipationFD(unsigned long iPoint, su2double valWallDist) override;
 
   /*!
    * \brief Get the Roe Dissipation Coefficient.
    * \return Value of the Roe Dissipation.
    */
-  inline su2double GetRoe_Dissipation(unsigned long iPoint) const override { return Roe_Dissipation(iPoint); }
-  inline const VectorType& GetRoe_Dissipation() const { return Roe_Dissipation; }
+  inline su2double GetRoeDissipation(unsigned long iPoint) const override { return roeDissipation(iPoint); }
+  inline const VectorType& GetRoe_Dissipation() const { return roeDissipation; }
 
   /*!
    * \brief Set the Roe Dissipation Coefficient.
-   * \param[in] val_dissipation - Value of the Roe dissipation factor.
+   * \param[in] dissipation - Value of the Roe dissipation factor.
    */
-  inline void SetRoe_Dissipation(unsigned long iPoint, su2double val_dissipation) override {
-    Roe_Dissipation(iPoint) = val_dissipation;
+  inline void SetRoeDissipation(unsigned long iPoint, su2double dissipation) override {
+    roeDissipation(iPoint) = dissipation;
   }
 
 };

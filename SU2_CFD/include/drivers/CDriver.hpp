@@ -51,44 +51,44 @@ class COutput;
 class CDriver : public CDriverBase {
  protected:
   su2double
-      UsedTimeOutput; /*!< \brief Elapsed time between Start and Stop point of the timer for tracking output phase.*/
+      usedTimeOutput; /*!< \brief Elapsed time between Start and Stop point of the timer for tracking output phase.*/
 
-  su2double BandwidthSum =
+  su2double bandwidthSum =
       0.0;                    /*!< \brief Aggregate value of the bandwidth for writing restarts (to be average later).*/
-  unsigned long IterCount,    /*!< \brief Iteration count stored for performance benchmarking.*/
-      OutputCount;            /*!< \brief Output count stored for performance benchmarking.*/
-  unsigned long DOFsPerPoint; /*!< \brief Number of unknowns at each vertex, i.e., number of equations solved. */
-  su2double Mpoints; /*!< \brief Total number of grid points in millions in the calculation (including ghost points).*/
+  unsigned long iterCount,    /*!< \brief Iteration count stored for performance benchmarking.*/
+      outputCount;            /*!< \brief Output count stored for performance benchmarking.*/
+  unsigned long doFsPerPoint; /*!< \brief Number of unknowns at each vertex, i.e., number of equations solved. */
+  su2double mpoints; /*!< \brief Total number of grid points in millions in the calculation (including ghost points).*/
   su2double
-      MpointsDomain; /*!< \brief Total number of grid points in millions in the calculation (excluding ghost points).*/
-  su2double MDOFs;   /*!< \brief Total number of DOFs in millions in the calculation (including ghost points).*/
-  su2double MDOFsDomain; /*!< \brief Total number of DOFs in millions in the calculation (excluding ghost points).*/
+      mpointsDomain; /*!< \brief Total number of grid points in millions in the calculation (excluding ghost points).*/
+  su2double mdoFs;   /*!< \brief Total number of DOFs in millions in the calculation (including ghost points).*/
+  su2double mdoFsDomain; /*!< \brief Total number of DOFs in millions in the calculation (excluding ghost points).*/
 
-  bool StopCalc,   /*!< \brief Stop computation flag.*/
+  bool stopCalc,   /*!< \brief Stop computation flag.*/
       mixingplane, /*!< \brief mixing-plane simulation flag.*/
       fsi,         /*!< \brief FSI simulation flag.*/
-      fem_solver;  /*!< \brief FEM fluid solver simulation flag. */
+      femSolver;  /*!< \brief FEM fluid solver simulation flag. */
 
-  CFreeFormDefBox*** FFDBox;            /*!< \brief FFD FFDBoxes of the problem. */
+  CFreeFormDefBox*** ffdBox;            /*!< \brief FFD FFDBoxes of the problem. */
 
-  CIteration*** iteration_container;      /*!< \brief Container vector with all the iteration methods. */
-  CIntegration**** integration_container; /*!< \brief Container vector with all the integration methods. */
+  CIteration*** iterationContainer;      /*!< \brief Container vector with all the iteration methods. */
+  CIntegration**** integrationContainer; /*!< \brief Container vector with all the integration methods. */
   vector<vector<unique_ptr<CInterpolator>>>
-      interpolator_container; /*!< \brief Definition of the interpolation method between non-matching discretizations of
+      interpolatorContainer; /*!< \brief Definition of the interpolation method between non-matching discretizations of
                                  the interface. */
-  CInterface*** interface_container; /*!< \brief Definition of the interface of information and physics. */
-  unsigned short** interface_types;  /*!< \brief Type of coupling between the distinct (physical) zones. */
-  bool dry_run;                      /*!< \brief Flag if SU2_CFD was started as dry-run via "SU2_CFD -d <config>.cfg" */
+  CInterface*** interfaceContainer; /*!< \brief Definition of the interface of information and physics. */
+  unsigned short** interfaceTypes;  /*!< \brief Type of coupling between the distinct (physical) zones. */
+  bool dryRun;                      /*!< \brief Flag if SU2_CFD was started as dry-run via "SU2_CFD -d <config>.cfg" */
 
  public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
-   * \param[in] dummy_geo - Dummy geometric definition of the problem.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
+   * \param[in] dummyGeo - Dummy geometric definition of the problem.
    */
-  CDriver(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator, bool dummy_geo);
+  CDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator, bool dummyGeo);
 
   /*!
    * \brief Destructor of the class.
@@ -109,9 +109,9 @@ class CDriver : public CDriverBase {
   /*!
    * \brief Read in the config and mesh files.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] driver_config - Definition of the driver configuration.
+   * \param[in] driverConfig - Definition of the driver configuration.
    */
-  void PreprocessInput(CConfig**& config, CConfig*& driver_config);
+  void PreprocessInput(CConfig**& config, CConfig*& driverConfig);
 
   /*!
    * \brief Construction of the edge-based data structure and the multi-grid structure.
@@ -163,18 +163,18 @@ class CDriver : public CDriverBase {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] update_geo - Boolean to indicate if geometry should be updated.
+   * \param[in] updateGeo - Boolean to indicate if geometry should be updated.
    */
-  void RestartSolver(CSolver*** solver, CGeometry** geometry, CConfig* config, bool update_geo);
+  void RestartSolver(CSolver*** solver, CGeometry** geometry, CConfig* config, bool updateGeo);
 
   /*!
    * \brief Definition and allocation of all solution classes.
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iInst - Current solver instance.
+   * \param[in] valIInst - Current solver instance.
    */
-  void FinalizeSolver(CSolver**** solver, CGeometry** geometry, CConfig* config, unsigned short val_iInst);
+  void FinalizeSolver(CSolver**** solver, CGeometry** geometry, CConfig* config, unsigned short valIInst);
 
   /*!
    * \brief Definition and allocation of all integration classes.
@@ -189,22 +189,22 @@ class CDriver : public CDriverBase {
    * \param[in] integration - Container vector with all the integration methods.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iInst - Current solver instance.
+   * \param[in] valIInst - Current solver instance.
    */
   void FinalizeIntegration(CIntegration*** integration, CGeometry** geometry, CConfig* config,
-                                  unsigned short val_iInst);
+                                  unsigned short valIInst);
 
   /*!
    * \brief Definition and allocation of all interface classes.
    * \param[in] config - Definition of the particular problem.
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] interface_types - Type of coupling between the distinct (physical) zones.
+   * \param[in] interfaceTypes - Type of coupling between the distinct (physical) zones.
    * \param[in] interface - Class defining the physical transfer of information.
    * \param[in] interpolation -  Object defining the interpolation.
    */
   void InitializeInterface(CConfig** config, CSolver***** solver, CGeometry**** geometry,
-                              unsigned short** interface_types, CInterface*** interface,
+                              unsigned short** interfaceTypes, CInterface*** interface,
                               vector<vector<unique_ptr<CInterpolator>>>& interpolation);
 
   /*!
@@ -220,21 +220,21 @@ class CDriver : public CDriverBase {
    * \brief Helper to instantiate turbulence numerics specialized for different flow solvers.
    */
   template <class FlowIndices>
-  void InstantiateTurbulentNumerics(unsigned short nVar_Turb, int offset, const CConfig* config,
-                                    const CSolver* turb_solver, CNumerics****& numerics) const;
+  void InstantiateTurbulentNumerics(unsigned short nVarTurb, int offset, const CConfig* config,
+                                    const CSolver* turbSolver, CNumerics****& numerics) const;
 
   /*!
    * \brief Helper to instantiate transition numerics specialized for different flow solvers.
    */
   template <class FlowIndices>
-  void InstantiateTransitionNumerics(unsigned short nVar_Trans, int offset, const CConfig* config,
-                                     const CSolver* trans_solver, CNumerics****& numerics) const;
+  void InstantiateTransitionNumerics(unsigned short nVarTrans, int offset, const CConfig* config,
+                                     const CSolver* transSolver, CNumerics****& numerics) const;
   /*!
    * \brief Helper to instantiate species transport numerics specialized for different flow solvers.
    */
   template <class FlowIndices>
-  void InstantiateSpeciesNumerics(unsigned short nVar_Species, int offset, const CConfig* config,
-                                  const CSolver* species_solver, CNumerics****& numerics) const;
+  void InstantiateSpeciesNumerics(unsigned short nVarSpecies, int offset, const CConfig* config,
+                                  const CSolver* speciesSolver, CNumerics****& numerics) const;
 
   /*!
    * \brief Definition and allocation of all solver classes.
@@ -242,10 +242,10 @@ class CDriver : public CDriverBase {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iInst - Current solver instance.
+   * \param[in] valIInst - Current solver instance.
    */
   void FinalizeNumerics(CNumerics***** numerics, CSolver*** solver, CGeometry** geometry, CConfig* config,
-                               unsigned short val_iInst);
+                               unsigned short valIInst);
 
   /*!
    * \brief GridMovement_Preprocessing
@@ -253,11 +253,11 @@ class CDriver : public CDriverBase {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] iteration - Container vector with all the iteration methods.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
    */
   void PreprocessDynamicMesh(CConfig* config, CGeometry** geometry, CSolver*** solver, CIteration* iteration,
-                                 CVolumetricMovement*& grid_movement, CSurfaceMovement*& surface_movement) const;
+                                 CVolumetricMovement*& gridMovement, CSurfaceMovement*& surfaceMovement) const;
 
   /*!
    * \brief Initialize Python interface functionalities. When using multigrid,
@@ -271,12 +271,12 @@ class CDriver : public CDriverBase {
   /*!
    * \brief Preprocess the output container.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] driver_config - Definition of the driver configuration.
-   * \param[in] output_container - Container vector with all the outputs.
-   * \param[in] driver_output - Definition of the driver output.
+   * \param[in] driverConfig - Definition of the driver configuration.
+   * \param[in] outputContainer - Container vector with all the outputs.
+   * \param[in] driverOutput - Definition of the driver output.
    */
-  void PreprocessOutput(CConfig** config, CConfig* driver_config, COutput**& output_container,
-                            COutput*& driver_output);
+  void PreprocessOutput(CConfig** config, CConfig* driverConfig, COutput**& outputContainer,
+                            COutput*& driverOutput);
 
   /*!
    * \brief Initiate value for static mesh movement such as the gridVel for the ROTATING frame.
@@ -346,9 +346,9 @@ class CDriver : public CDriverBase {
 
   /*!
    * \brief Print out the direct residuals.
-   * \param[in] kind_recording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
+   * \param[in] kindRecording - Type of recording (full list in ENUM_RECORDING, option_structure.hpp)
    */
-  void PrintDirectResidual(RECORDING kind_recording);
+  void PrintDirectResidual(RECORDING kindRecording);
 
  public:
   /*!
@@ -360,16 +360,16 @@ class CDriver : public CDriverBase {
    */
   template <class Container, bool Old = false>
   void SetAllSolutions(unsigned short iZone, bool adjoint, const Container& solution) {
-    const auto nPoint = geometry_container[iZone][INST_0][MESH_0]->GetnPoint();
+    const auto nPoint = geometryContainer[iZone][INST_0][MESH_0]->GetnPoint();
     for (auto iSol = 0u, offset = 0u; iSol < MAX_SOLS; ++iSol) {
-      auto solver = solver_container[iZone][INST_0][MESH_0][iSol];
+      auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
       if (!solver || solver->GetAdjoint() != adjoint) continue;
       for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
         for (auto iVar = 0ul; iVar < solver->GetnVar(); ++iVar)
           if (!Old) {
             solver->GetNodes()->SetSolution(iPoint, iVar, solution(iPoint, offset + iVar));
           } else {
-            solver->GetNodes()->SetSolution_Old(iPoint, iVar, solution(iPoint, offset + iVar));
+            solver->GetNodes()->SetSolutionOld(iPoint, iVar, solution(iPoint, offset + iVar));
           }
       offset += solver->GetnVar();
     }
@@ -391,9 +391,9 @@ class CDriver : public CDriverBase {
    */
   template <class Container>
   void GetAllSolutions(unsigned short iZone, bool adjoint, Container& solution) const {
-    const auto nPoint = geometry_container[iZone][INST_0][MESH_0]->GetnPoint();
+    const auto nPoint = geometryContainer[iZone][INST_0][MESH_0]->GetnPoint();
     for (auto iSol = 0u, offset = 0u; iSol < MAX_SOLS; ++iSol) {
-      auto solver = solver_container[iZone][INST_0][MESH_0][iSol];
+      auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
       if (!solver || solver->GetAdjoint() != adjoint) continue;
       const auto& sol = solver->GetNodes()->GetSolution();
       for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint)
@@ -412,7 +412,7 @@ class CDriver : public CDriverBase {
   unsigned short GetTotalNumberOfVariables(unsigned short iZone, bool adjoint) const {
     unsigned short nVar = 0;
     for (auto iSol = 0u; iSol < MAX_SOLS; iSol++) {
-      auto solver = solver_container[iZone][INST_0][MESH_0][iSol];
+      auto solver = solverContainer[iZone][INST_0][MESH_0][iSol];
       if (solver && (solver->GetAdjoint() == adjoint)) nVar += solver->GetnVar();
     }
     return nVar;
@@ -431,23 +431,23 @@ class CDriver : public CDriverBase {
   /*!
    * \brief Perform some pre-processing before an iteration of the physics.
    */
-  virtual void Preprocess(unsigned long TimeIter) {}
+  virtual void Preprocess(unsigned long valTimeIter) {}
 
   /*!
    * \brief Monitor the computation.
    */
-  virtual bool Monitor(unsigned long TimeIter) { return false; }
+  virtual bool Monitor(unsigned long valTimeIter) { return false; }
 
   /*!
    * \brief Output the solution in solution file.
    */
-  virtual void Output(unsigned long TimeIter) {}
+  virtual void Output(unsigned long valTimeIter) {}
 
   /*!
    * \brief Perform a dynamic mesh deformation, including grid velocity computation and update of the multi-grid
    * structure.
    */
-  virtual void DynamicMeshUpdate(unsigned long TimeIter) {}
+  virtual void DynamicMeshUpdate(unsigned long valTimeIter) {}
 
   /*!
    * \brief Update the dual-time solution.
@@ -494,11 +494,11 @@ class CDriver : public CDriverBase {
   /*!
    * \brief Set the position of the heat source.
    * \param[in] alpha - Angle of rotation respect to Z axis.
-   * \param[in] pos_x - Position X.
-   * \param[in] pos_y - Position Y.
-   * \param[in] pos_z - Position Z.
+   * \param[in] posX - Position X.
+   * \param[in] posY - Position Y.
+   * \param[in] posZ - Position Z.
    */
-  void SetHeatSourcePosition(passivedouble alpha, passivedouble pos_x, passivedouble pos_y, passivedouble pos_z);
+  void SetHeatSourcePosition(passivedouble alpha, passivedouble posX, passivedouble posY, passivedouble posZ);
 
   /*!
    * \brief Set the direction of the inlet.
@@ -529,29 +529,29 @@ class CDriver : public CDriverBase {
 
   /*!
    * \brief Set the dynamic mesh rotation rates.
-   * \param[in] rot_x - Value of Angular velocity about x-axes.
-   * \param[in] rot_y - Value of Angular velocity about y-axes.
-   * \param[in] rot_z - Value of Angular velocity about z-axes.
+   * \param[in] rotX - Value of Angular velocity about x-axes.
+   * \param[in] rotY - Value of Angular velocity about y-axes.
+   * \param[in] rotZ - Value of Angular velocity about z-axes.
    */
-  void SetRotationRate(passivedouble rot_x, passivedouble rot_y, passivedouble rot_z);
+  void SetRotationRate(passivedouble rotX, passivedouble rotY, passivedouble rotZ);
 
   /*!
    * \brief Set the moving wall marker rotation rates.
    * \param[in] iMaker - Index of moving wall marker.
-   * \param[in] rot_x - Value of Angular velocity about x-axes.
-   * \param[in] rot_y - Value of Angular velocity about y-axes.
-   * \param[in] rot_z - Value of Angular velocity about z-axes.
+   * \param[in] rotX - Value of Angular velocity about x-axes.
+   * \param[in] rotY - Value of Angular velocity about y-axes.
+   * \param[in] rotZ - Value of Angular velocity about z-axes.
    */
-  void SetMarkerRotationRate(unsigned short iMarker, passivedouble rot_x, passivedouble rot_y, passivedouble rot_z);
+  void SetMarkerRotationRate(unsigned short iMarker, passivedouble rotX, passivedouble rotY, passivedouble rotZ);
 
   /*!
    * \brief Set the moving wall marker translation rates.
    * \param[in] iMaker - Index of moving wall marker.
-   * \param[in] vel_x - Value of velocity along x-axis.
-   * \param[in] vel_y - Value of velocity along y-axis.
-   * \param[in] vel_z - Value of velocity along z-axis.
+   * \param[in] velX - Value of velocity along x-axis.
+   * \param[in] velY - Value of velocity along y-axis.
+   * \param[in] velZ - Value of velocity along z-axis.
    */
-  void SetMarkerTranslationRate(unsigned short iMarker, passivedouble vel_x, passivedouble vel_y, passivedouble vel_z);
+  void SetMarkerTranslationRate(unsigned short iMarker, passivedouble velX, passivedouble velY, passivedouble velZ);
 
   /*!
    * \brief Get the Freestream Density for nondimensionalization
@@ -577,15 +577,15 @@ class CDriver : public CDriverBase {
  */
 class CFluidDriver : public CDriver {
  protected:
-  unsigned long Max_Iter;
+  unsigned long maxIter;
 
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CFluidDriver(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator);
+  CFluidDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Transfer data among different zones (multiple zone).
@@ -616,23 +616,23 @@ class CFluidDriver : public CDriver {
   /*!
    * \brief Output the solution in solution file.
    */
-  void Output(unsigned long InnerIter) override;
+  void Output(unsigned long innerIter) override;
 
   /*!
    * \brief Monitor the computation.
    */
-  bool Monitor(unsigned long ExtIter) override;
+  bool Monitor(unsigned long extIter) override;
 
   /*!
    * \brief Perform some pre-processing before an iteration of the physics.
    */
-  void Preprocess(unsigned long Iter) override;
+  void Preprocess(unsigned long iter) override;
 
   /*!
    * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multi-grid
    * structure (multiple zone).
    */
-  void DynamicMeshUpdate(unsigned long TimeIter) override;
+  void DynamicMeshUpdate(unsigned long timeIter) override;
 };
 
 /*!
@@ -644,7 +644,7 @@ class CFluidDriver : public CDriver {
 class CHBDriver : public CFluidDriver {
  private:
   unsigned short nInstHB;
-  su2double** D; /*!< \brief Harmonic Balance operator. */
+  su2double** d; /*!< \brief Harmonic Balance operator. */
 
   /*!
    * \brief Computation and storage of the Harmonic Balance method source terms.
@@ -669,10 +669,10 @@ class CHBDriver : public CFluidDriver {
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
-  CHBDriver(char* confFile, unsigned short val_nZone, SU2_Comm MPICommunicator);
+  CHBDriver(char* confFile, unsigned short valNZone, SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.

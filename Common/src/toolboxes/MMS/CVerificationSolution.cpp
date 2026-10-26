@@ -29,17 +29,17 @@
 
 CVerificationSolution::CVerificationSolution() {
   /*--- Initialize the pointers to NULL. ---*/
-  Error_RMS = nullptr;
-  Error_Max = nullptr;
-  Error_Point_Max = nullptr;
-  Error_Point_Max_Coord = nullptr;
+  errorRMS = nullptr;
+  errorMax = nullptr;
+  errorPointMax = nullptr;
+  errorPointMaxCoord = nullptr;
 }
 
-CVerificationSolution::CVerificationSolution(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_iMesh,
+CVerificationSolution::CVerificationSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh,
                                              CConfig* config) {
   /*--- Store the kind of solver ---*/
 
-  Kind_Solver = config->GetKind_Solver();
+  kindSolver = config->GetKindSolver();
 
   /*--- Store the rank and size for the calculation. ---*/
 
@@ -48,103 +48,99 @@ CVerificationSolution::CVerificationSolution(unsigned short val_nDim, unsigned s
 
   /*--- Store the dimension and number of variables. ---*/
 
-  nDim = val_nDim;
-  nVar = val_nVar;
+  nDim = valNDim;
+  nVar = valNvar;
 
   /*--- Allocate space for global error metrics for verification. ---*/
-  Error_RMS = new su2double[nVar];
-  Error_Max = new su2double[nVar];
+  errorRMS = new su2double[nVar];
+  errorMax = new su2double[nVar];
 
-  Error_Point_Max = new unsigned long[nVar];
-  for (unsigned short iVar = 0; iVar < nVar; iVar++) Error_Point_Max[iVar] = 0;
+  errorPointMax = new unsigned long[nVar];
+  for (unsigned short iVar = 0; iVar < nVar; iVar++) errorPointMax[iVar] = 0;
 
-  Error_Point_Max_Coord = new su2double*[nVar];
+  errorPointMaxCoord = new su2double*[nVar];
   for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-    Error_Point_Max_Coord[iVar] = new su2double[nDim];
-    for (unsigned short iDim = 0; iDim < nDim; iDim++) Error_Point_Max_Coord[iVar][iDim] = 0.0;
+    errorPointMaxCoord[iVar] = new su2double[nDim];
+    for (unsigned short iDim = 0; iDim < nDim; iDim++) errorPointMaxCoord[iVar][iDim] = 0.0;
   }
 }
 
 CVerificationSolution::~CVerificationSolution() {
   /*--- Release the memory of the pointers, if allocated. ---*/
-  delete[] Error_RMS;
-  delete[] Error_Max;
+  delete[] errorRMS;
+  delete[] errorMax;
 
-  delete[] Error_Point_Max;
+  delete[] errorPointMax;
 
-  if (Error_Point_Max_Coord != nullptr) {
+  if (errorPointMaxCoord != nullptr) {
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      delete[] Error_Point_Max_Coord[iVar];
+      delete[] errorPointMaxCoord[iVar];
     }
-    delete[] Error_Point_Max_Coord;
+    delete[] errorPointMaxCoord;
   }
 }
 
-void CVerificationSolution::GetSolution(const su2double* val_coords, const su2double val_t,
-                                        su2double* val_solution) const {
+void CVerificationSolution::GetSolution(const su2double* coords, const su2double t, su2double* solution) const {
   SU2_MPI::Error("Function must be overwritten by the derived class", CURRENT_FUNCTION);
 }
 
-void CVerificationSolution::GetInitialCondition(const su2double* val_coords, su2double* val_solution) const {
+void CVerificationSolution::GetInitialCondition(const su2double* coords, su2double* solution) const {
   /*--- Initial conditions call the GetSolution() method at t = 0. ---*/
-  GetSolution(val_coords, 0.0, val_solution);
+  GetSolution(coords, 0.0, solution);
 }
 
-void CVerificationSolution::GetBCState(const su2double* val_coords, const su2double val_t,
-                                       su2double* val_solution) const {
+void CVerificationSolution::GetBCState(const su2double* coords, const su2double t, su2double* solution) const {
   SU2_MPI::Error("Function must be overwritten by the derived class", CURRENT_FUNCTION);
 }
 
-void CVerificationSolution::GetMMSSourceTerm(const su2double* val_coords, const su2double val_t,
-                                             su2double* val_source) const {
+void CVerificationSolution::GetMMSSourceTerm(const su2double* coords, const su2double t, su2double* source) const {
   /* Default implementation of the source terms for the method of manufactured
      solutions. Simply set them to zero. */
-  for (unsigned short iVar = 0; iVar < nVar; ++iVar) val_source[iVar] = 0.0;
+  for (unsigned short iVar = 0; iVar < nVar; ++iVar) source[iVar] = 0.0;
 }
 
 bool CVerificationSolution::IsManufacturedSolution() const { return false; }
 
 bool CVerificationSolution::ExactSolutionKnown() const { return true; }
 
-void CVerificationSolution::GetLocalError(const su2double* val_coords, const su2double val_t,
-                                          const su2double* val_solution, su2double* val_error) const {
+void CVerificationSolution::GetLocalError(const su2double* coords, const su2double t, const su2double* valSolution,
+                                          su2double* error) const {
   /*--- Get the value of the verification solution first.
-        Use val_error to store this solution. ---*/
+        Use error to store this solution. ---*/
 
-  GetSolution(val_coords, val_t, val_error);
+  GetSolution(coords, t, error);
 
   /*--- Compute the local error as the difference between the current
    numerical solution and the verification solution. ---*/
 
-  for (unsigned short iVar = 0; iVar < nVar; ++iVar) val_error[iVar] = val_solution[iVar] - val_error[iVar];
+  for (unsigned short iVar = 0; iVar < nVar; ++iVar) error[iVar] = valSolution[iVar] - error[iVar];
 }
 
 void CVerificationSolution::SetVerificationError(unsigned long nDOFsGlobal, CConfig* config) {
   /* Disable the reduce for the error to avoid overhead if requested. */
-  if (config->GetComm_Level() == COMM_FULL) {
+  if (config->GetCommLevel() == COMM_FULL) {
     /*--- Get the number of ranks and the MPI communicator. ---*/
     int size = SU2_MPI::GetSize();
     SU2_MPI::Comm comm = SU2_MPI::GetComm();
 
     /*--- The local L2 norms must be added to obtain the global value. ---*/
     vector<su2double> rbufError(nVar, 0.0);
-    SU2_MPI::Allreduce(Error_RMS, rbufError.data(), nVar, MPI_DOUBLE, MPI_SUM, comm);
+    SU2_MPI::Allreduce(errorRMS, rbufError.data(), nVar, MPI_DOUBLE, MPI_SUM, comm);
 
     for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
-      SetError_RMS(iVar, max(EPS * EPS, sqrt(rbufError[iVar] / nDOFsGlobal)));
+      SetErrorRMS(iVar, max(EPS * EPS, sqrt(rbufError[iVar] / nDOFsGlobal)));
     }
 
     /*--- The global maximum norms must be obtained. ---*/
     rbufError.resize(nVar * size, 0.0);
-    SU2_MPI::Allgather(Error_Max, nVar, MPI_DOUBLE, rbufError.data(), nVar, MPI_DOUBLE, comm);
+    SU2_MPI::Allgather(errorMax, nVar, MPI_DOUBLE, rbufError.data(), nVar, MPI_DOUBLE, comm);
 
     vector<unsigned long> rbufPoint(nVar * size);
-    SU2_MPI::Allgather(Error_Point_Max, nVar, MPI_UNSIGNED_LONG, rbufPoint.data(), nVar, MPI_UNSIGNED_LONG, comm);
+    SU2_MPI::Allgather(errorPointMax, nVar, MPI_UNSIGNED_LONG, rbufPoint.data(), nVar, MPI_UNSIGNED_LONG, comm);
 
     vector<su2double> sbufCoor(nDim * nVar, 0.0);
     for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
-      for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-        sbufCoor[iVar * nDim + iDim] = Error_Point_Max_Coord[iVar][iDim];
+      for (unsigned short iDim = 0; iDim < nDim; ++iDim) sbufCoor[iVar * nDim + iDim] = errorPointMaxCoord[iVar][iDim];
     }
 
     vector<su2double> rbufCoor(nDim * nVar * size, 0.0);
@@ -152,8 +148,8 @@ void CVerificationSolution::SetVerificationError(unsigned long nDOFsGlobal, CCon
 
     for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
       for (int proc = 0; proc < size; ++proc)
-        AddError_Max(iVar, rbufError[proc * nVar + iVar], rbufPoint[proc * nVar + iVar],
-                     &rbufCoor[proc * nVar * nDim + iVar * nDim]);
+        AddErrorMax(iVar, rbufError[proc * nVar + iVar], rbufPoint[proc * nVar + iVar],
+                    &rbufCoor[proc * nVar * nDim + iVar * nDim]);
     }
   }
 }

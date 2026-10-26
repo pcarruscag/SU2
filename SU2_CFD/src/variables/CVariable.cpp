@@ -55,10 +55,10 @@ CVariable::CVariable(unsigned long npoint, unsigned long nvar, const CConfig *co
   nVar = nvar;
 
   /*--- Allocate the solution array. ---*/
-  Solution.resize(nPoint,nVar) = su2double(0.0);
+  solution.resize(nPoint,nVar) = su2double(0.0);
 
-  if (config->GetMultizone_Problem())
-    Solution_BGS_k.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetMultizoneProblem())
+    solutionBGSK.resize(nPoint,nVar) = su2double(0.0);
 
 }
 
@@ -74,82 +74,82 @@ CVariable::CVariable(unsigned long npoint, unsigned long ndim, unsigned long nva
 
   /*--- Allocate fields common to all problems. Do not allocate fields
    that are specific to one solver, i.e. not common, in this class. ---*/
-  Solution.resize(nPoint,nVar) = su2double(0.0);
+  solution.resize(nPoint,nVar) = su2double(0.0);
 
-  Solution_Old.resize(nPoint,nVar) = su2double(0.0);
+  solutionOld.resize(nPoint,nVar) = su2double(0.0);
 
-  if (config->GetTime_Domain())
-    Solution_time_n.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeDomain())
+    solutionTimeN.resize(nPoint,nVar) = su2double(0.0);
 
-  if (config->GetTime_Marching() != TIME_MARCHING::STEADY)
-    Solution_time_n1.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetTimeMarching() != TimeMarching::STEADY)
+    solutionTimeN1.resize(nPoint,nVar) = su2double(0.0);
 
   /*--- User defined source terms ---*/
-  if (config->GetPyCustomSource()) UserDefinedSource.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetPyCustomSource()) userDefinedSource.resize(nPoint,nVar) = su2double(0.0);
 
-  if (config->GetDiscrete_Adjoint()) {
-    if (adjoint && config->GetMultizone_Problem())
-      External.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetDiscreteAdjoint()) {
+    if (adjoint && config->GetMultizoneProblem())
+      external.resize(nPoint,nVar) = su2double(0.0);
 
     if (!adjoint) {
-      AD_InputIndex.resize(nPoint,nVar) = AD::GetPassiveIndex();
-      AD_OutputIndex.resize(nPoint,nVar) = AD::GetPassiveIndex();
+      adInputIndex.resize(nPoint,nVar) = AD::GetPassiveIndex();
+      adOutputIndex.resize(nPoint,nVar) = AD::GetPassiveIndex();
     }
   }
 
-  if (config->GetMultizone_Problem())
-    Solution_BGS_k.resize(nPoint,nVar) = su2double(0.0);
+  if (config->GetMultizoneProblem())
+    solutionBGSK.resize(nPoint,nVar) = su2double(0.0);
 }
 
-void CVariable::Set_OldSolution() {
-  assert(Solution_Old.size() == Solution.size());
-  parallelCopy(Solution.size(), Solution.data(), Solution_Old.data());
+void CVariable::SetOldSolution() {
+  assert(solutionOld.size() == solution.size());
+  ParallelCopy(solution.size(), solution.data(), solutionOld.data());
 }
 
-void CVariable::Set_Solution() {
-  assert(Solution.size() == Solution_Old.size());
-  parallelCopy(Solution_Old.size(), Solution_Old.data(), Solution.data());
+void CVariable::SetSolutionFromOld() {
+  assert(solution.size() == solutionOld.size());
+  ParallelCopy(solutionOld.size(), solutionOld.data(), solution.data());
 }
 
-void CVariable::Set_Solution_time_n() {
-  assert(Solution_time_n.size() == Solution.size());
-  parallelCopy(Solution.size(), Solution.data(), Solution_time_n.data());
+void CVariable::SetSolutionTimeN() {
+  assert(solutionTimeN.size() == solution.size());
+  ParallelCopy(solution.size(), solution.data(), solutionTimeN.data());
 }
 
-void CVariable::Set_Solution_time_n1() {
-  assert(Solution_time_n1.size() == Solution_time_n.size());
-  parallelCopy(Solution_time_n.size(), Solution_time_n.data(), Solution_time_n1.data());
+void CVariable::SetSolutionTimeN1() {
+  assert(solutionTimeN1.size() == solutionTimeN.size());
+  ParallelCopy(solutionTimeN.size(), solutionTimeN.data(), solutionTimeN1.data());
 }
 
-void CVariable::Set_BGSSolution_k() {
-  assert(Solution_BGS_k.size() == Solution.size());
-  parallelCopy(Solution.size(), Solution.data(), Solution_BGS_k.data());
+void CVariable::SetBGSSolutionK() {
+  assert(solutionBGSK.size() == solution.size());
+  ParallelCopy(solution.size(), solution.data(), solutionBGSK.data());
 
-  assert(SolutionExtra_BGS_k.size() == SolutionExtra.size());
-  parallelCopy(SolutionExtra.size(), SolutionExtra.data(), SolutionExtra_BGS_k.data());
+  assert(solutionExtraBGSK.size() == solutionExtra.size());
+  ParallelCopy(solutionExtra.size(), solutionExtra.data(), solutionExtraBGSK.data());
 }
 
-void CVariable::Restore_BGSSolution_k() {
-  assert(Solution.size() == Solution_BGS_k.size());
-  parallelCopy(Solution_BGS_k.size(), Solution_BGS_k.data(), Solution.data());
+void CVariable::RestoreBGSSolutionK() {
+  assert(solution.size() == solutionBGSK.size());
+  ParallelCopy(solutionBGSK.size(), solutionBGSK.data(), solution.data());
 
-  assert(SolutionExtra.size() == SolutionExtra_BGS_k.size());
-  parallelCopy(SolutionExtra_BGS_k.size(), SolutionExtra_BGS_k.data(), SolutionExtra.data());
+  assert(solutionExtra.size() == solutionExtraBGSK.size());
+  ParallelCopy(solutionExtraBGSK.size(), solutionExtraBGSK.data(), solutionExtra.data());
 }
 
-void CVariable::SetExternalZero() { parallelSet(External.size(), 0.0, External.data()); }
+void CVariable::SetExternalZero() { ParallelSet(external.size(), 0.0, external.data()); }
 
 void CVariable::RegisterSolution(bool input) {
-  RegisterContainer(input, Solution, input? AD_InputIndex : AD_OutputIndex);
+  RegisterContainer(input, solution, input? adInputIndex : adOutputIndex);
 }
 
-void CVariable::RegisterSolution_time_n() {
-  RegisterContainer(true, Solution_time_n);
+void CVariable::RegisterSolutionTimeN() {
+  RegisterContainer(true, solutionTimeN);
 }
 
-void CVariable::RegisterSolution_time_n1() {
-  RegisterContainer(true, Solution_time_n1);
+void CVariable::RegisterSolutionTimeN1() {
+  RegisterContainer(true, solutionTimeN1);
 }
 void CVariable::RegisterUserDefinedSource() {
-  RegisterContainer(true, UserDefinedSource);
+  RegisterContainer(true, userDefinedSource);
 }

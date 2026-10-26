@@ -36,11 +36,11 @@
  * \ingroup FvmAlgos
  */
 template<class FieldType, class GradientType>
-void computeLimiters(LIMITER LimiterKind,
+void ComputeLimiters(LIMITER limiterKind,
                      CSolver* solver,
-                     MPI_QUANTITIES kindMpiComm,
-                     PERIODIC_QUANTITIES kindPeriodicComm1,
-                     PERIODIC_QUANTITIES kindPeriodicComm2,
+                     MpiQuantities kindMpiComm,
+                     PeriodicQuantities kindPeriodicComm1,
+                     PeriodicQuantities kindPeriodicComm2,
                      CGeometry& geometry,
                      const CConfig& config,
                      size_t varBegin,
@@ -63,7 +63,7 @@ if (geometry.GetnDim() == 2) {\
   computeLimiters_impl<3,KIND>(solver, kindMpiComm, kindPeriodicComm1, kindPeriodicComm2, geometry,\
                                config, varBegin, varEnd, umusclKappa, field, gradient, fieldMin, fieldMax, limiter);\
 }
-  switch (LimiterKind) {
+  switch (limiterKind) {
     case LIMITER::NONE:
     {
       SU2_OMP_FOR_STAT(512)

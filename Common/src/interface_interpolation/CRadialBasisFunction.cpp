@@ -48,74 +48,74 @@ extern "C" void GEMM_IMPL(const char*, const char*, const int*, const int*, cons
                           passivedouble*, const int*);
 #endif
 
-CRadialBasisFunction::CRadialBasisFunction(CGeometry**** geometry_container, const CConfig* const* config,
+CRadialBasisFunction::CRadialBasisFunction(CGeometry**** geometryContainer, const CConfig* const* config,
                                            unsigned int iZone, unsigned int jZone)
-    : CInterpolator(geometry_container, config, iZone, jZone) {
-  SetTransferCoeff(geometry_container, config);
+    : CInterpolator(geometryContainer, config, iZone, jZone) {
+  SetTransferCoeff(geometryContainer, config);
 }
 
 void CRadialBasisFunction::PrintStatistics() const {
   if (rank != MASTER_NODE) return;
   cout.precision(3);
-  cout << "  Min/avg/max number of RBF donors per target point: " << MinDonors << "/" << AvgDonors << "/" << MaxDonors
+  cout << "  Min/avg/max number of RBF donors per target point: " << minDonors << "/" << avgDonors << "/" << maxDonors
        << "\n"
-       << "  Avg/max correction factor after pruning: " << AvgCorrection << "/" << MaxCorrection;
-  if (MaxCorrection < 1.1 || AvgCorrection < 1.02)
+       << "  Avg/max correction factor after pruning: " << avgCorrection << "/" << maxCorrection;
+  if (maxCorrection < 1.1 || avgCorrection < 1.02)
     cout << " (ok)\n";
-  else if (MaxCorrection < 2.0 && AvgCorrection < 1.05)
+  else if (maxCorrection < 2.0 && avgCorrection < 1.05)
     cout << " (warning)\n";
   else
     cout << " <<< WARNING >>>\n";
-  cout << "  Interpolation matrix is " << Density << "% dense." << endl;
+  cout << "  Interpolation matrix is " << density << "% dense." << endl;
   cout.unsetf(ios::floatfield);
 }
 
-su2double CRadialBasisFunction::Get_RadialBasisValue(RADIAL_BASIS type, const su2double radius, const su2double dist) {
+su2double CRadialBasisFunction::GetRadialBasisValue(RadialBasis type, const su2double radius, const su2double dist) {
   su2double rbf = dist / radius;
 
   switch (type) {
-    case RADIAL_BASIS::WENDLAND_C2:
+    case RadialBasis::WENDLAND_C2:
       if (rbf < 1)
         rbf = pow(pow((1 - rbf), 2), 2) * (4 * rbf + 1);  // double use of pow(x,2) for optimization
       else
         rbf = 0.0;
       break;
 
-    case RADIAL_BASIS::GAUSSIAN:
+    case RadialBasis::GAUSSIAN:
       rbf = exp(-rbf * rbf);
       break;
 
-    case RADIAL_BASIS::THIN_PLATE_SPLINE:
+    case RadialBasis::THIN_PLATE_SPLINE:
       if (rbf < numeric_limits<float>::min())
         rbf = 0.0;
       else
         rbf *= rbf * log(rbf);
       break;
 
-    case RADIAL_BASIS::MULTI_QUADRIC:
-    case RADIAL_BASIS::INV_MULTI_QUADRIC:
+    case RadialBasis::MULTI_QUADRIC:
+    case RadialBasis::INV_MULTI_QUADRIC:
       rbf = sqrt(1.0 + rbf * rbf);
-      if (type == RADIAL_BASIS::INV_MULTI_QUADRIC) rbf = 1.0 / rbf;
+      if (type == RadialBasis::INV_MULTI_QUADRIC) rbf = 1.0 / rbf;
       break;
   }
 
   return rbf;
 }
 
-void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfig* const* config) {
+void CRadialBasisFunction::SetTransferCoeff(CGeometry**** valGeometry, const CConfig* const* config) {
   /*--- RBF options. ---*/
   const auto kindRBF = config[donorZone]->GetKindRadialBasisFunction();
   const bool usePolynomial = config[donorZone]->GetRadialBasisFunctionPolynomialOption();
   const su2double paramRBF = config[donorZone]->GetRadialBasisFunctionParameter();
   const su2double pruneTol = config[donorZone]->GetRadialBasisFunctionPruneTol();
 
-  const auto nMarkerInt = config[donorZone]->GetMarker_n_ZoneInterface() / 2;
-  const int nDim = donor_geometry->GetnDim();
+  const auto nMarkerInt = config[donorZone]->GetMarkerNZoneInterface() / 2;
+  const int nDim = donorGeometry->GetnDim();
 
   const int nProcessor = size;
-  Buffer_Receive_nVertex_Donor = new unsigned long[nProcessor];
+  bufferReceiveNVertexDonor = new unsigned long[nProcessor];
 
-  targetVertices.resize(config[targetZone]->GetnMarker_All());
+  targetVertices.resize(config[targetZone]->GetnMarkerAll());
 
   /*--- Process interface patches in parallel, fetch all donor point coordinates,
    *    then distribute interpolation matrix computation over ranks and threads.
@@ -139,50 +139,50 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     if (!CheckInterfaceBoundary(markDonor, markTarget)) continue;
 
     unsigned long nVertexDonor = 0;
-    if (markDonor != -1) nVertexDonor = donor_geometry->GetnVertex(markDonor);
+    if (markDonor != -1) nVertexDonor = donorGeometry->GetnVertex(markDonor);
 
     /*--- Sets MaxLocalVertex_Donor, Buffer_Receive_nVertex_Donor. ---*/
-    Determine_ArraySize(markDonor, markTarget, nVertexDonor, nDim);
+    DetermineArraySize(markDonor, markTarget, nVertexDonor, nDim);
 
     /*--- Compute total number of donor vertices. ---*/
-    const auto nGlobalVertexDonor =
-        accumulate(Buffer_Receive_nVertex_Donor, Buffer_Receive_nVertex_Donor + nProcessor, 0ul);
+    const auto valNGlobalVertexDonor =
+        accumulate(bufferReceiveNVertexDonor, bufferReceiveNVertexDonor + nProcessor, 0ul);
 
     /*--- Gather coordinates and global point indices. ---*/
-    Buffer_Send_Coord.resize(MaxLocalVertex_Donor, nDim);
-    Buffer_Send_GlobalPoint.resize(MaxLocalVertex_Donor);
-    Buffer_Receive_Coord.resize(nProcessor * MaxLocalVertex_Donor, nDim);
-    Buffer_Receive_GlobalPoint.resize(nProcessor * MaxLocalVertex_Donor);
+    bufferSendCoord.resize(maxLocalVertexDonor, nDim);
+    bufferSendGlobalPoint.resize(maxLocalVertexDonor);
+    bufferReceiveCoord.resize(nProcessor * maxLocalVertexDonor, nDim);
+    bufferReceiveGlobalPoint.resize(nProcessor * maxLocalVertexDonor);
 
-    Collect_VertexInfo(markDonor, markTarget, nVertexDonor, nDim);
+    CollectVertexInfo(markDonor, markTarget, nVertexDonor, nDim);
 
     /*--- Compresses the gathered donor point information to simplify computations. ---*/
     auto& donorCoord = donorCoordinates[iMarkerInt];
     auto& donorPoint = donorGlobalPoint[iMarkerInt];
     auto& donorProc = donorProcessor[iMarkerInt];
-    donorCoord.resize(nGlobalVertexDonor, nDim);
-    donorPoint.resize(nGlobalVertexDonor);
-    donorProc.resize(nGlobalVertexDonor);
+    donorCoord.resize(valNGlobalVertexDonor, nDim);
+    donorPoint.resize(valNGlobalVertexDonor);
+    donorProc.resize(valNGlobalVertexDonor);
 
     auto iCount = 0ul;
     for (int iProcessor = 0; iProcessor < nProcessor; ++iProcessor) {
-      auto offset = iProcessor * MaxLocalVertex_Donor;
-      for (auto iVertex = 0ul; iVertex < Buffer_Receive_nVertex_Donor[iProcessor]; ++iVertex) {
-        for (int iDim = 0; iDim < nDim; ++iDim) donorCoord(iCount, iDim) = Buffer_Receive_Coord(offset + iVertex, iDim);
-        donorPoint[iCount] = Buffer_Receive_GlobalPoint[offset + iVertex];
+      auto offset = iProcessor * maxLocalVertexDonor;
+      for (auto iVertex = 0ul; iVertex < bufferReceiveNVertexDonor[iProcessor]; ++iVertex) {
+        for (int iDim = 0; iDim < nDim; ++iDim) donorCoord(iCount, iDim) = bufferReceiveCoord(offset + iVertex, iDim);
+        donorPoint[iCount] = bufferReceiveGlobalPoint[offset + iVertex];
         donorProc[iCount] = iProcessor;
         ++iCount;
       }
     }
-    assert((iCount == nGlobalVertexDonor) && "Global donor point count mismatch.");
+    assert((iCount == valNGlobalVertexDonor) && "Global donor point count mismatch.");
 
     /*--- Give an MPI-independent order to the points (required due to high condition
      *    number of the RBF matrix, avoids diff results with diff number of ranks. ---*/
-    vector<int> order(nGlobalVertexDonor);
+    vector<int> order(valNGlobalVertexDonor);
     iota(order.begin(), order.end(), 0);
     sort(order.begin(), order.end(), [&donorPoint](int i, int j) { return donorPoint[i] < donorPoint[j]; });
 
-    for (int i = 0; i < int(nGlobalVertexDonor); ++i) {
+    for (int i = 0; i < int(valNGlobalVertexDonor); ++i) {
       int j = order[i];
       while (j < i) j = order[j];
       if (i == j) continue;
@@ -196,23 +196,23 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     for (int i = 1; i < nProcessor; ++i)
       if (totalWork[i] < totalWork[iProcessor]) iProcessor = i;
 
-    totalWork[iProcessor] += pow(nGlobalVertexDonor, 3);  // based on matrix inversion.
+    totalWork[iProcessor] += pow(valNGlobalVertexDonor, 3);  // based on matrix inversion.
 
     assignedProcessor[iMarkerInt] = iProcessor;
   }
-  delete[] Buffer_Receive_nVertex_Donor;
+  delete[] bufferReceiveNVertexDonor;
 
   /*--- Compute the interpolation matrices for each patch of coordinates
    *    assigned to the rank. Subdivide work further by threads. ---*/
   vector<int> nPolynomialVec(nMarkerInt, -1);
   vector<vector<int> > keepPolynomialRowVec(nMarkerInt, vector<int>(nDim, 1));
-  vector<su2passivematrix> CinvTrucVec(nMarkerInt);
+  vector<su2passivematrix> cinvTrucVec(nMarkerInt);
 
   SU2_OMP_PARALLEL_(for schedule(dynamic,1))
   for (unsigned short iMarkerInt = 0; iMarkerInt < nMarkerInt; ++iMarkerInt) {
     if (rank == assignedProcessor[iMarkerInt]) {
       ComputeGeneratorMatrix(kindRBF, usePolynomial, paramRBF, donorCoordinates[iMarkerInt], nPolynomialVec[iMarkerInt],
-                             keepPolynomialRowVec[iMarkerInt], CinvTrucVec[iMarkerInt]);
+                             keepPolynomialRowVec[iMarkerInt], cinvTrucVec[iMarkerInt]);
     }
   }
   END_SU2_OMP_PARALLEL
@@ -221,10 +221,10 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
 
   /*--- Initialize variables for interpolation statistics. ---*/
   unsigned long totalTargetPoints = 0, totalDonorPoints = 0, denseSize = 0;
-  MinDonors = 1 << 30;
-  MaxDonors = 0;
-  MaxCorrection = 0.0;
-  AvgCorrection = 0.0;
+  minDonors = 1 << 30;
+  maxDonors = 0;
+  maxCorrection = 0.0;
+  avgCorrection = 0.0;
 
   for (unsigned short iMarkerInt = 0; iMarkerInt < nMarkerInt; iMarkerInt++) {
     /*--- Identify the rank that computed the interpolation matrix for this marker. ---*/
@@ -235,25 +235,25 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     /*--- Setup target information. ---*/
     const auto markTarget = config[targetZone]->FindInterfaceMarker(iMarkerInt);
     unsigned long nVertexTarget = 0;
-    if (markTarget != -1) nVertexTarget = target_geometry->GetnVertex(markTarget);
+    if (markTarget != -1) nVertexTarget = targetGeometry->GetnVertex(markTarget);
 
     /*--- Set references to donor information. ---*/
     auto& donorCoord = donorCoordinates[iMarkerInt];
     auto& donorPoint = donorGlobalPoint[iMarkerInt];
     auto& donorProc = donorProcessor[iMarkerInt];
 
-    auto& C_inv_trunc = CinvTrucVec[iMarkerInt];
+    auto& cInvTrunc = cinvTrucVec[iMarkerInt];
     auto& nPolynomial = nPolynomialVec[iMarkerInt];
     auto& keepPolynomialRow = keepPolynomialRowVec[iMarkerInt];
 
-    const auto nGlobalVertexDonor = donorCoord.rows();
+    const auto valNGlobalVertexDonor = donorCoord.rows();
 
 #ifdef HAVE_MPI
     /*--- For simplicity, broadcast small information about the interpolation matrix. ---*/
     SU2_MPI::Bcast(&nPolynomial, 1, MPI_INT, iProcessor, SU2_MPI::GetComm());
     SU2_MPI::Bcast(keepPolynomialRow.data(), nDim, MPI_INT, iProcessor, SU2_MPI::GetComm());
 
-    /*--- Send C_inv_trunc only to the ranks that need it (those with target points),
+    /*--- Send cInvTrunc only to the ranks that need it (those with target points),
      *    partial broadcast. MPI wrapper not used due to passive double. ---*/
     vector<unsigned long> allNumVertex(nProcessor);
     SU2_MPI::Allgather(&nVertexTarget, 1, MPI_UNSIGNED_LONG, allNumVertex.data(), 1, MPI_UNSIGNED_LONG,
@@ -262,18 +262,17 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     if (rank == iProcessor) {
       for (int jProcessor = 0; jProcessor < nProcessor; ++jProcessor)
         if ((jProcessor != iProcessor) && (allNumVertex[jProcessor] != 0))
-          MPI_Send(C_inv_trunc.data(), C_inv_trunc.size(), MPI_DOUBLE, jProcessor, 0, SU2_MPI::GetComm());
+          MPI_Send(cInvTrunc.data(), cInvTrunc.size(), MPI_DOUBLE, jProcessor, 0, SU2_MPI::GetComm());
     } else if (nVertexTarget != 0) {
-      C_inv_trunc.resize(1 + nPolynomial + nGlobalVertexDonor, nGlobalVertexDonor);
-      MPI_Recv(C_inv_trunc.data(), C_inv_trunc.size(), MPI_DOUBLE, iProcessor, 0, SU2_MPI::GetComm(),
-               MPI_STATUS_IGNORE);
+      cInvTrunc.resize(1 + nPolynomial + valNGlobalVertexDonor, valNGlobalVertexDonor);
+      MPI_Recv(cInvTrunc.data(), cInvTrunc.size(), MPI_DOUBLE, iProcessor, 0, SU2_MPI::GetComm(), MPI_STATUS_IGNORE);
     }
 #endif
 
     /*--- Compute interpolation matrix (H). This is a large matrix-matrix product with
-     *    the generator matrix (C_inv_trunc) on the right. We avoid instantiation
+     *    the generator matrix (cInvTrunc) on the right. We avoid instantiation
      *    of the entire function matrix (A) and of the result (H), but work
-     *    on a slab (set of rows) of A/H to amortize accesses to C_inv_trunc. ---*/
+     *    on a slab (set of rows) of A/H to amortize accesses to cInvTrunc. ---*/
 
     /*--- Fetch target vertex coordinates. ---*/
 
@@ -281,11 +280,11 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     vector<const su2double*> targetCoord(nVertexTarget);
 
     for (auto iVertexTarget = 0ul; iVertexTarget < nVertexTarget; ++iVertexTarget) {
-      const auto pointTarget = target_geometry->vertex[markTarget][iVertexTarget]->GetNode();
-      targetCoord[iVertexTarget] = target_geometry->nodes->GetCoord(pointTarget);
+      const auto pointTarget = targetGeometry->vertex[markTarget][iVertexTarget]->GetNode();
+      targetCoord[iVertexTarget] = targetGeometry->nodes->GetCoord(pointTarget);
     }
     totalTargetPoints += nVertexTarget;
-    denseSize += nVertexTarget * nGlobalVertexDonor;
+    denseSize += nVertexTarget * valNGlobalVertexDonor;
 
     /*--- Distribute target slabs over the threads in the rank for processing. ---*/
 
@@ -293,11 +292,11 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     if (nVertexTarget > 0) {
       constexpr unsigned long targetSlabSize = 32;
 
-      su2passivematrix funcMat(targetSlabSize, 1 + nPolynomial + nGlobalVertexDonor);
-      su2passivematrix interpMat(targetSlabSize, nGlobalVertexDonor);
+      su2passivematrix funcMat(targetSlabSize, 1 + nPolynomial + valNGlobalVertexDonor);
+      su2passivematrix interpMat(targetSlabSize, valNGlobalVertexDonor);
 
       /*--- Thread-local variables for statistics. ---*/
-      unsigned long minDonors = 1 << 30, maxDonors = 0, totalDonors = 0;
+      unsigned long valMinDonors = 1 << 30, valMaxDonors = 0, totalDonors = 0;
       passivedouble sumCorr = 0.0, maxCorr = 0.0;
 
       SU2_OMP_FOR_DYN(1)
@@ -322,30 +321,31 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
           }
         }
         /*--- RBF terms: ---*/
-        for (auto iVertexDonor = 0ul; iVertexDonor < nGlobalVertexDonor; ++iVertexDonor) {
+        for (auto iVertexDonor = 0ul; iVertexDonor < valNGlobalVertexDonor; ++iVertexDonor) {
           for (auto k = 0ul; k < slabSize; ++k) {
             auto dist = GeometryToolbox::Distance(nDim, targetCoord[iVertexTarget + k], donorCoord[iVertexDonor]);
-            auto rbf = Get_RadialBasisValue(kindRBF, paramRBF, dist);
+            auto rbf = GetRadialBasisValue(kindRBF, paramRBF, dist);
             funcMat(k, 1 + nPolynomial + iVertexDonor) = SU2_TYPE::GetValue(rbf);
           }
         }
 
         /*--- Compute slab of the interpolation matrix. ---*/
 #ifdef HAVE_LAPACK
-        /*--- interpMat = funcMat * C_inv_trunc, but order of gemm arguments
+        /*--- interpMat = funcMat * cInvTrunc, but order of gemm arguments
          *    is swapped due to row-major storage of su2passivematrix. ---*/
         const char op = 'N';
-        const int M = interpMat.cols(), N = slabSize, K = funcMat.cols();
-        // lda = C_inv_trunc.cols() = M; ldb = funcMat.cols() = K; ldc = interpMat.cols() = M;
+        const int capM = interpMat.cols(), capN = slabSize, capK = funcMat.cols();
+        // lda = cInvTrunc.cols() = M; ldb = funcMat.cols() = K; ldc = interpMat.cols() = M;
         const passivedouble alpha = 1.0, beta = 0.0;
-        GEMM_IMPL(&op, &op, &M, &N, &K, &alpha, C_inv_trunc[0], &M, funcMat[0], &K, &beta, interpMat[0], &M);
+        GEMM_IMPL(&op, &op, &capM, &capN, &capK, &alpha, cInvTrunc[0], &capM, funcMat[0], &capK, &beta, interpMat[0],
+                  &capM);
 #else
         /*--- Naive product, loop order considers short-wide
          *    nature of funcMat and interpMat. ---*/
         interpMat = 0.0;
         for (auto k = 0ul; k < funcMat.cols(); ++k)
           for (auto i = 0ul; i < slabSize; ++i)
-            for (auto j = 0ul; j < interpMat.cols(); ++j) interpMat(i, j) += funcMat(i, k) * C_inv_trunc(k, j);
+            for (auto j = 0ul; j < interpMat.cols(); ++j) interpMat(i, j) += funcMat(i, k) * cInvTrunc(k, j);
 #endif
         /*--- Set interpolation coefficients. ---*/
 
@@ -356,8 +356,8 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
           auto info = PruneSmallCoefficients(SU2_TYPE::GetValue(pruneTol), interpMat.cols(), interpMat[k]);
           auto nnz = info.first;
           totalDonors += nnz;
-          minDonors = min(minDonors, nnz);
-          maxDonors = max(maxDonors, nnz);
+          valMinDonors = min(valMinDonors, nnz);
+          valMaxDonors = max(valMaxDonors, nnz);
           auto corr = fabs(info.second - 1.0);  // far from 1 either way is bad;
           sumCorr += corr;
           maxCorr = max(maxCorr, corr);
@@ -365,7 +365,7 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
           /*--- Allocate and set donor information for this target point. ---*/
           targetVertex.resize(nnz);
 
-          for (unsigned long iVertex = 0, iSet = 0; iVertex < nGlobalVertexDonor; ++iVertex) {
+          for (unsigned long iVertex = 0, iSet = 0; iVertex < valNGlobalVertexDonor; ++iVertex) {
             auto coeff = interpMat(k, iVertex);
             if (fabs(coeff) > 0.0) {
               targetVertex.processor[iSet] = donorProc[iVertex];
@@ -377,11 +377,11 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
         }
       }  // end target vertex loop
       END_SU2_OMP_FOR
-      atomicAdd(totalDonors, totalDonorPoints);
-      atomicMin(minDonors, MinDonors);
-      atomicMax(maxDonors, MaxDonors);
-      atomicAdd(sumCorr, AvgCorrection);
-      atomicMax(maxCorr, MaxCorrection);
+      AtomicAdd(totalDonors, totalDonorPoints);
+      AtomicMin(valMinDonors, minDonors);
+      AtomicMax(valMaxDonors, maxDonors);
+      AtomicAdd(sumCorr, avgCorrection);
+      AtomicMax(maxCorr, maxCorrection);
     }
     END_SU2_OMP_PARALLEL
 
@@ -389,28 +389,28 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
     donorCoord.resize(0, 0);
     vector<long>().swap(donorPoint);
     vector<int>().swap(donorProc);
-    C_inv_trunc.resize(0, 0);
+    cInvTrunc.resize(0, 0);
 
   }  // end loop over interface markers
 
   /*--- Final reduction of interpolation statistics and basic sanity checks. ---*/
-  auto Reduce = [](SU2_MPI::Op op, unsigned long& val) {
+  auto reduce = [](SU2_MPI::Op op, unsigned long& val) {
     auto tmp = val;
     SU2_MPI::Allreduce(&tmp, &val, 1, MPI_UNSIGNED_LONG, op, SU2_MPI::GetComm());
   };
-  Reduce(MPI_SUM, totalTargetPoints);
-  Reduce(MPI_SUM, totalDonorPoints);
-  Reduce(MPI_SUM, denseSize);
-  Reduce(MPI_MIN, MinDonors);
-  Reduce(MPI_MAX, MaxDonors);
+  reduce(MPI_SUM, totalTargetPoints);
+  reduce(MPI_SUM, totalDonorPoints);
+  reduce(MPI_SUM, denseSize);
+  reduce(MPI_MIN, minDonors);
+  reduce(MPI_MAX, maxDonors);
 #ifdef HAVE_MPI
-  passivedouble tmp1 = AvgCorrection, tmp2 = MaxCorrection;
-  MPI_Allreduce(&tmp1, &AvgCorrection, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  MPI_Allreduce(&tmp2, &MaxCorrection, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+  passivedouble tmp1 = avgCorrection, tmp2 = maxCorrection;
+  MPI_Allreduce(&tmp1, &avgCorrection, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  MPI_Allreduce(&tmp2, &maxCorrection, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
 #endif
   if (totalTargetPoints == 0) SU2_MPI::Error("Somehow there are no target interpolation points.", CURRENT_FUNCTION);
 
-  if (MinDonors == 0)
+  if (minDonors == 0)
     SU2_MPI::Error(
         "One or more target points have no donors, either:\n"
         " - The interface surfaces are not in contact.\n"
@@ -418,154 +418,154 @@ void CRadialBasisFunction::SetTransferCoeff(CGeometry**** geometry, const CConfi
         " - The pruning tolerance is too aggressive.",
         CURRENT_FUNCTION);
 
-  MaxCorrection += 1.0;  // put back the reference "1"
-  AvgCorrection = AvgCorrection / totalTargetPoints + 1.0;
-  AvgDonors = totalDonorPoints / totalTargetPoints;
-  Density = totalDonorPoints / (0.01 * denseSize);
+  maxCorrection += 1.0;  // put back the reference "1"
+  avgCorrection = avgCorrection / totalTargetPoints + 1.0;
+  avgDonors = totalDonorPoints / totalTargetPoints;
+  density = totalDonorPoints / (0.01 * denseSize);
 }
 
-void CRadialBasisFunction::ComputeGeneratorMatrix(RADIAL_BASIS type, bool usePolynomial, su2double radius,
+void CRadialBasisFunction::ComputeGeneratorMatrix(RadialBasis type, bool usePolynomial, su2double radius,
                                                   const su2activematrix& coords, int& nPolynomial,
-                                                  vector<int>& keepPolynomialRow, su2passivematrix& C_inv_trunc) {
+                                                  vector<int>& keepPolynomialRow, su2passivematrix& cInvTrunc) {
   const su2double interfaceCoordTol = 1e6 * numeric_limits<passivedouble>::epsilon();
 
   const int nVertexDonor = coords.rows();
   const int nDim = coords.cols();
 
   /*--- Populate interpolation kernel. ---*/
-  CSymmetricMatrix global_M(nVertexDonor);
+  CSymmetricMatrix globalM(nVertexDonor);
 
   for (int iVertex = 0; iVertex < nVertexDonor; ++iVertex)
     for (int jVertex = iVertex; jVertex < nVertexDonor; ++jVertex)
-      global_M(iVertex, jVertex) = SU2_TYPE::GetValue(
-          Get_RadialBasisValue(type, radius, GeometryToolbox::Distance(nDim, coords[iVertex], coords[jVertex])));
+      globalM(iVertex, jVertex) = SU2_TYPE::GetValue(
+          GetRadialBasisValue(type, radius, GeometryToolbox::Distance(nDim, coords[iVertex], coords[jVertex])));
 
-  /*--- Invert M matrix (operation is in-place). ---*/
-  const bool kernelIsSPD = (type == RADIAL_BASIS::WENDLAND_C2) || (type == RADIAL_BASIS::GAUSSIAN) ||
-                           (type == RADIAL_BASIS::INV_MULTI_QUADRIC);
-  global_M.Invert(kernelIsSPD);
+  /*--- Invert capM matrix (operation is in-place). ---*/
+  const bool kernelIsSPD =
+      (type == RadialBasis::WENDLAND_C2) || (type == RadialBasis::GAUSSIAN) || (type == RadialBasis::INV_MULTI_QUADRIC);
+  globalM.Invert(kernelIsSPD);
 
-  /*--- Compute C_inv_trunc. ---*/
+  /*--- Compute cInvTrunc. ---*/
   if (usePolynomial) {
-    /*--- Fill P matrix (P for points, with an extra top row of ones). ---*/
-    su2passivematrix P(1 + nDim, nVertexDonor);
+    /*--- Fill p matrix (p for points, with an extra top row of ones). ---*/
+    su2passivematrix p(1 + nDim, nVertexDonor);
 
     for (int iVertex = 0; iVertex < nVertexDonor; iVertex++) {
-      P(0, iVertex) = 1.0;
-      for (int iDim = 0; iDim < nDim; ++iDim) P(1 + iDim, iVertex) = SU2_TYPE::GetValue(coords(iVertex, iDim));
+      p(0, iVertex) = 1.0;
+      for (int iDim = 0; iDim < nDim; ++iDim) p(1 + iDim, iVertex) = SU2_TYPE::GetValue(coords(iVertex, iDim));
     }
 
-    /*--- Check if points lie on a plane and remove one coordinate from P if so. ---*/
-    nPolynomial = CheckPolynomialTerms(interfaceCoordTol, keepPolynomialRow, P);
+    /*--- Check if points lie on a plane and remove one coordinate from p if so. ---*/
+    nPolynomial = CheckPolynomialTerms(interfaceCoordTol, keepPolynomialRow, p);
 
-    /*--- Compute Q = P * M^-1 ---*/
-    su2passivematrix Q;
-    global_M.MatMatMult('R', P, Q);
+    /*--- Compute q = p * capM^-1 ---*/
+    su2passivematrix q;
+    globalM.MatMatMult('R', p, q);
 
-    /*--- Compute Mp = (Q * P^T)^-1 ---*/
-    CSymmetricMatrix Mp(nPolynomial + 1);
+    /*--- Compute mp = (q * p^T)^-1 ---*/
+    CSymmetricMatrix mp(nPolynomial + 1);
 
     for (int i = 0; i <= nPolynomial; ++i)
       for (int j = i; j <= nPolynomial; ++j) {
-        Mp(i, j) = 0.0;
-        for (int k = 0; k < nVertexDonor; ++k) Mp(i, j) += Q(i, k) * P(j, k);
+        mp(i, j) = 0.0;
+        for (int k = 0; k < nVertexDonor; ++k) mp(i, j) += q(i, k) * p(j, k);
       }
-    Mp.Invert(false);
+    mp.Invert(false);
 
-    /*--- Compute M_p * Q, the top part of C_inv_trunc. ---*/
-    su2passivematrix C_inv_top;
-    Mp.MatMatMult('L', Q, C_inv_top);
+    /*--- Compute M_p * q, the top part of cInvTrunc. ---*/
+    su2passivematrix cInvTop;
+    mp.MatMatMult('L', q, cInvTop);
 
-    /*--- Compute M^-1 - Q^T * C_inv_top, the bottom (main) part of C_inv_trunc. ---*/
-    su2passivematrix C_inv_bot = global_M.StealData();
+    /*--- Compute capM^-1 - q^T * cInvTop, the bottom (main) part of cInvTrunc. ---*/
+    su2passivematrix cInvBot = globalM.StealData();
 #ifdef HAVE_LAPACK
     /*--- Order of gemm arguments swapped due to row-major storage. ---*/
     const char opa = 'N', opb = 'T';
-    const int M = nVertexDonor, N = nVertexDonor, K = nPolynomial + 1;
-    // lda = C_inv_top.cols() = M; ldb = Q.cols() = M; ldc = C_inv_bot.cols() = M;
+    const int capM = nVertexDonor, capN = nVertexDonor, capK = nPolynomial + 1;
+    // lda = cInvTop.cols() = M; ldb = q.cols() = M; ldc = cInvBot.cols() = M;
     const passivedouble alpha = -1.0, beta = 1.0;
-    GEMM_IMPL(&opa, &opb, &M, &N, &K, &alpha, C_inv_top[0], &M, Q[0], &M, &beta, C_inv_bot[0], &M);
+    GEMM_IMPL(&opa, &opb, &capM, &capN, &capK, &alpha, cInvTop[0], &capM, q[0], &capM, &beta, cInvBot[0], &capM);
 #else  // naive product
     for (int i = 0; i < nVertexDonor; ++i)
       for (int j = 0; j < nVertexDonor; ++j)
-        for (int k = 0; k <= nPolynomial; ++k) C_inv_bot(i, j) -= Q(k, i) * C_inv_top(k, j);
+        for (int k = 0; k <= nPolynomial; ++k) cInvBot(i, j) -= q(k, i) * cInvTop(k, j);
 #endif
 
-    /*--- Merge top and bottom of C_inv_trunc. More intrusive memory
+    /*--- Merge top and bottom of cInvTrunc. More intrusive memory
      *    management, or separate handling of top and bottom, would
      *    avoid these copies (and associated temporary vars). ---*/
-    C_inv_trunc.resize(1 + nPolynomial + nVertexDonor, nVertexDonor);
-    memcpy(C_inv_trunc[0], C_inv_top.data(), C_inv_top.size() * sizeof(passivedouble));
-    memcpy(C_inv_trunc[1 + nPolynomial], C_inv_bot.data(), C_inv_bot.size() * sizeof(passivedouble));
+    cInvTrunc.resize(1 + nPolynomial + nVertexDonor, nVertexDonor);
+    memcpy(cInvTrunc[0], cInvTop.data(), cInvTop.size() * sizeof(passivedouble));
+    memcpy(cInvTrunc[1 + nPolynomial], cInvBot.data(), cInvBot.size() * sizeof(passivedouble));
   } else {
-    /*--- No polynomial term used in the interpolation, C_inv_trunc = M^-1. ---*/
+    /*--- No polynomial term used in the interpolation, cInvTrunc = capM^-1. ---*/
 
-    C_inv_trunc = global_M.StealData();
+    cInvTrunc = globalM.StealData();
 
   }  // end usePolynomial
 }
 
-int CRadialBasisFunction::CheckPolynomialTerms(su2double max_diff_tol, vector<int>& keep_row, su2passivematrix& P) {
-  const int m = P.rows();
-  const int n = P.cols();
+int CRadialBasisFunction::CheckPolynomialTerms(su2double maxDiffTol, vector<int>& keepRow, su2passivematrix& p) {
+  const int m = p.rows();
+  const int n = p.cols();
 
-  /*--- The first row of P is all ones and we do not care about it for this analysis. ---*/
-  const int n_rows = m - 1;
-  keep_row.resize(n_rows);
+  /*--- The first row of p is all ones and we do not care about it for this analysis. ---*/
+  const int nRows = m - 1;
+  keepRow.resize(nRows);
 
   /*--- By default assume points are not on a plane (all rows kept). ---*/
-  int n_polynomial = n_rows;
-  keep_row.resize(n_rows);
-  for (int i = 0; i < n_rows; ++i) keep_row[i] = 1;
+  int nPolynomial = nRows;
+  keepRow.resize(nRows);
+  for (int i = 0; i < nRows; ++i) keepRow[i] = 1;
 
-  /*--- Fit a plane through the points in P. ---*/
+  /*--- Fit a plane through the points in p. ---*/
 
-  /*--- Compute P times its transpose and invert. ---*/
-  CSymmetricMatrix PPT(n_rows);
+  /*--- Compute p times its transpose and invert. ---*/
+  CSymmetricMatrix ppt(nRows);
 
-  for (int i = 0; i < n_rows; ++i)
-    for (int j = i; j < n_rows; ++j) {
-      PPT(i, j) = 0.0;
-      for (int k = 0; k < n; ++k) PPT(i, j) += P(i + 1, k) * P(j + 1, k);
+  for (int i = 0; i < nRows; ++i)
+    for (int j = i; j < nRows; ++j) {
+      ppt(i, j) = 0.0;
+      for (int k = 0; k < n; ++k) ppt(i, j) += p(i + 1, k) * p(j + 1, k);
     }
-  PPT.Invert(true);
+  ppt.Invert(true);
 
-  /*--- RHS for the least squares fit (vector of ones times P). ---*/
-  vector<passivedouble> rhs(n_rows, 0.0), coeff(n_rows);
+  /*--- RHS for the least squares fit (vector of ones times p). ---*/
+  vector<passivedouble> rhs(nRows, 0.0), coeff(nRows);
 
-  for (int i = 0; i < n_rows; ++i)
-    for (int j = 0; j < n; ++j) rhs[i] += P(i + 1, j);
+  for (int i = 0; i < nRows; ++i)
+    for (int j = 0; j < n; ++j) rhs[i] += p(i + 1, j);
 
   /*--- Multiply the RHS by the inverse thus obtaining the coefficients. ---*/
-  PPT.MatVecMult(rhs.begin(), coeff.begin());
+  ppt.MatVecMult(rhs.begin(), coeff.begin());
 
   /*--- Determine the maximum deviation of the points from the fitted plane. ---*/
-  passivedouble max_diff = 0.0;
+  passivedouble maxDiff = 0.0;
 
   for (int j = 0; j < n; ++j) {
     passivedouble sum = 0.0;
-    for (int i = 0; i < n_rows; ++i) sum += coeff[i] * P(i + 1, j);
+    for (int i = 0; i < nRows; ++i) sum += coeff[i] * p(i + 1, j);
 
     /*--- 1.0 is the arbitrary constant we are assuming when fitting
      the plane, i.e. the vector of ones used to generate the RHS. ---*/
-    max_diff = max(abs(1.0 - sum), max_diff);
+    maxDiff = max(abs(1.0 - sum), maxDiff);
   }
 
   /*--- If points lie on plane remove row associated with the maximum coefficient. ---*/
-  if (max_diff < max_diff_tol) {
+  if (maxDiff < maxDiffTol) {
     /*--- Find the max coeff and mark the corresponding row for removal. ---*/
-    int remove_row = 0;
-    for (int i = 1; i < n_rows; ++i)
-      if (abs(coeff[i]) > abs(coeff[remove_row])) remove_row = i;
+    int removeRow = 0;
+    for (int i = 1; i < nRows; ++i)
+      if (abs(coeff[i]) > abs(coeff[removeRow])) removeRow = i;
 
     /*--- Mark row as removed and adjust number of polynomial terms. ---*/
-    n_polynomial = n_rows - 1;
-    keep_row[remove_row] = 0;
+    nPolynomial = nRows - 1;
+    keepRow[removeRow] = 0;
 
-    /*--- Truncated P by shifting rows "up". ---*/
-    for (auto i = remove_row + 1; i < m - 1; ++i)
-      for (int j = 0; j < n; ++j) P(i, j) = P(i + 1, j);
+    /*--- Truncated p by shifting rows "up". ---*/
+    for (auto i = removeRow + 1; i < m - 1; ++i)
+      for (int j = 0; j < n; ++j) p(i, j) = p(i + 1, j);
   }
 
-  return n_polynomial;
+  return nPolynomial;
 }

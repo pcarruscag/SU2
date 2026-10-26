@@ -36,14 +36,14 @@
  * \brief Average gradients at i/j points.
  */
 template<size_t nVar, size_t nDim, class GradientType>
-FORCEINLINE MatrixDbl<nVar,nDim> averageGradient(const Int& iPoint, const Int& jPoint,
+FORCEINLINE MatrixDbl<nVar,nDim> AverageGradient(const Int& iPoint, const Int& jPoint,
                                                  const GradientType& gradient) {
-  auto avgGrad = gatherVariables<nVar,nDim>(iPoint, gradient);
-  auto grad_j = gatherVariables<nVar,nDim>(jPoint, gradient);
+  auto avgGrad = GatherVariables<nVar,nDim>(iPoint, gradient);
+  auto gradJ = GatherVariables<nVar,nDim>(jPoint, gradient);
   for (size_t iVar = 0; iVar < nVar; ++iVar) {
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
       avgGrad(iVar,iDim) *= 0.5;
-      avgGrad(iVar,iDim) += 0.5 * grad_j(iVar,iDim);
+      avgGrad(iVar,iDim) += 0.5 * gradJ(iVar,iDim);
     }
   }
   return avgGrad;
@@ -53,14 +53,14 @@ FORCEINLINE MatrixDbl<nVar,nDim> averageGradient(const Int& iPoint, const Int& j
  * \brief Correct average gradient with the directional derivative to avoid decoupling.
  */
 template<size_t nVar, size_t nDim, class PrimitiveType>
-FORCEINLINE void correctGradient(const PrimitiveType& V,
-                                 const VectorDbl<nDim>& vector_ij,
-                                 const Double& dist2_ij,
+FORCEINLINE void CorrectGradient(const PrimitiveType& v,
+                                 const VectorDbl<nDim>& vectorIj,
+                                 const Double& dist2Ij,
                                  MatrixDbl<nVar,nDim>& avgGrad) {
   for (size_t iVar = 0; iVar < nVar; ++iVar) {
-    Double corr = (dot(avgGrad[iVar],vector_ij) - V.j.all(iVar) + V.i.all(iVar)) / dist2_ij;
+    Double corr = (Dot(avgGrad[iVar],vectorIj) - v.j.all(iVar) + v.i.all(iVar)) / dist2Ij;
     for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      avgGrad(iVar,iDim) -= corr * vector_ij(iDim);
+      avgGrad(iVar,iDim) -= corr * vectorIj(iDim);
     }
   }
 }
@@ -70,7 +70,7 @@ FORCEINLINE void correctGradient(const PrimitiveType& V,
  * \note Second viscosity term ignored.
  */
 template<size_t nVar, size_t nDim>
-FORCEINLINE MatrixDbl<nDim> stressTensor(const Double& viscosity,
+FORCEINLINE MatrixDbl<nDim> StressTensor(const Double& viscosity,
                                          const MatrixDbl<nVar,nDim>& grad) {
   /*--- Hydrostatic term. ---*/
   Double velDiv = 0.0;
@@ -95,25 +95,25 @@ FORCEINLINE MatrixDbl<nDim> stressTensor(const Double& viscosity,
  * \note Not inlined because it is not easy to vectorize properly, due to tred2 and tql2.
  */
 template<class PrimitiveType, class MatrixType, size_t nDim, class... Ts>
-NEVERINLINE void addPerturbedRSM(const PrimitiveType& V,
+NEVERINLINE void AddPerturbedRSM(const PrimitiveType& v,
                                  const MatrixType& grad,
-                                 const Double& turb_ke,
+                                 const Double& turbKe,
                                  MatrixDbl<nDim,nDim>& tau,
-                                 Ts... uq_args) {
+                                 Ts... uqArgs) {
   /*--- Handle SIMD dimensions 1 by 1. ---*/
-  for (size_t k = 0; k < Double::Size; ++k) {
+  for (size_t k = 0; k < Double::SIZE; ++k) {
     su2double velgrad[nDim][nDim];
     for (size_t iVar = 0; iVar < nDim; ++iVar)
       for (size_t iDim = 0; iDim < nDim; ++iDim)
         velgrad[iVar][iDim] = grad(iVar+1,iDim)[k];
 
     su2double rsm[3][3];
-    CNumerics::ComputePerturbedRSM(nDim, uq_args..., velgrad, V.density()[k],
-                                   V.eddyVisc()[k], turb_ke[k], rsm);
+    CNumerics::ComputePerturbedRSM(nDim, uqArgs..., velgrad, v.Density()[k],
+                                   v.EddyVisc()[k], turbKe[k], rsm);
 
     for (size_t iDim = 0; iDim < nDim; ++iDim)
       for (size_t jDim = 0; jDim < nDim; ++jDim)
-        tau(iDim,jDim)[k] -= V.density()[k] * rsm[iDim][jDim];
+        tau(iDim,jDim)[k] -= v.Density()[k] * rsm[iDim][jDim];
   }
 }
 
@@ -121,8 +121,8 @@ NEVERINLINE void addPerturbedRSM(const PrimitiveType& V,
  * \brief SA-QCR2000 modification of the stress tensor.
  */
 template<class MatrixType, size_t nDim>
-FORCEINLINE void addQCR(const MatrixType& grad, MatrixDbl<nDim>& tau, Double turb_fraction) {
-  constexpr passivedouble c_cr1 = 0.3;
+FORCEINLINE void AddQCR(const MatrixType& grad, MatrixDbl<nDim>& tau, Double turbFraction) {
+  constexpr passivedouble cCr1 = 0.3;
 
   /*--- Denominator, antisymmetric normalized rotation tensor. ---*/
   Double denom = 0.0;
@@ -138,15 +138,15 @@ FORCEINLINE void addQCR(const MatrixType& grad, MatrixDbl<nDim>& tau, Double tur
     for (size_t jDim = 0; jDim < nDim; ++jDim) {
       qcr(iDim,jDim) = 0.0;
       for (size_t kDim = 0; kDim < nDim; ++kDim) {
-        Double O_ik = (grad(iDim+1,kDim) - grad(kDim+1,iDim)) * factor;
-        Double O_jk = (grad(jDim+1,kDim) - grad(kDim+1,jDim)) * factor;
-        qcr(iDim,jDim) += O_ik*tau(jDim,kDim) + O_jk*tau(iDim,kDim);
+        Double oIk = (grad(iDim+1,kDim) - grad(kDim+1,iDim)) * factor;
+        Double oJk = (grad(jDim+1,kDim) - grad(kDim+1,jDim)) * factor;
+        qcr(iDim,jDim) += oIk*tau(jDim,kDim) + oJk*tau(iDim,kDim);
       }
     }
   }
   for (size_t iDim = 0; iDim < nDim; ++iDim)
     for (size_t jDim = 0; jDim < nDim; ++jDim)
-      tau(iDim,jDim) -= turb_fraction * c_cr1 * qcr(iDim,jDim);
+      tau(iDim,jDim) -= turbFraction * cCr1 * qcr(iDim,jDim);
 }
 
 /*!
@@ -154,25 +154,25 @@ FORCEINLINE void addQCR(const MatrixType& grad, MatrixDbl<nDim>& tau, Double tur
  *        wall function) magnitude in the tangential direction.
  */
 template<class Container, size_t nDim>
-FORCEINLINE void addTauWall(const Int& iPoint, const Int& jPoint,
+FORCEINLINE void AddTauWall(const Int& iPoint, const Int& jPoint,
                             const Container& tauWall,
                             const VectorDbl<nDim>& unitNormal,
                             MatrixDbl<nDim>& tau) {
 
-  Double tauWall_i = fmax(gatherVariables(iPoint, tauWall), 0.0);
-  Double tauWall_j = fmax(gatherVariables(jPoint, tauWall), 0.0);
+  Double tauWallI = fmax(GatherVariables(iPoint, tauWall), 0.0);
+  Double tauWallJ = fmax(GatherVariables(jPoint, tauWall), 0.0);
 
-  Double isWall_i = tauWall_i > 0.0;
-  Double isWall_j = tauWall_j > 0.0;
+  Double isWallI = tauWallI > 0.0;
+  Double isWallJ = tauWallJ > 0.0;
   /*--- Arithmetic xor. ---*/
-  Double isNormalEdge = isWall_i+isWall_j - 2*isWall_i*isWall_j;
+  Double isNormalEdge = isWallI+isWallJ - 2*isWallI*isWallJ;
 
   /*--- Tau wall is 0 for edges that are not normal to walls. ---*/
-  Double tauWall_ij = (tauWall_i+tauWall_j) * isNormalEdge;
+  Double tauWallIj = (tauWallI+tauWallJ) * isNormalEdge;
 
   /*--- Scale is 1 for those edges, i.e. tau is not changed. ---*/
   Double scale =
-      tauWall_ij / fmax(norm(tangentProjection(tau,unitNormal)), EPS) + (1.0-isNormalEdge);
+      tauWallIj / fmax(Norm(TangentProjection(tau,unitNormal)), EPS) + (1.0-isNormalEdge);
 
   for (size_t iDim = 0; iDim < nDim; ++iDim)
     for (size_t jDim = 0; jDim < nDim; ++jDim)
@@ -183,11 +183,11 @@ FORCEINLINE void addTauWall(const Int& iPoint, const Int& jPoint,
  * \brief Jacobian of the stress tensor (compressible flow).
  */
 template<size_t nVar, size_t nDim, class PrimitiveType>
-FORCEINLINE MatrixDbl<nDim,nVar> stressTensorJacobian(const PrimitiveType& V,
+FORCEINLINE MatrixDbl<nDim,nVar> StressTensorJacobian(const PrimitiveType& v,
                                                       const VectorDbl<nDim>& normal,
-                                                      const Double& dist_ij) {
-  Double viscosity = V.laminarVisc() + V.eddyVisc();
-  Double xi = viscosity / (V.density() * dist_ij);
+                                                      const Double& distIj) {
+  Double viscosity = v.LaminarVisc() + v.EddyVisc();
+  Double xi = viscosity / (v.Density() * distIj);
   MatrixDbl<nDim,nVar> jac;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
     /*--- Momentum. ---*/
@@ -196,7 +196,7 @@ FORCEINLINE MatrixDbl<nDim,nVar> stressTensorJacobian(const PrimitiveType& V,
     }
     jac(iDim,iDim+1) -= xi;
     /*--- Density. ---*/
-    jac(iDim,0) = -dot<nDim>(&jac(iDim,1), V.velocity());
+    jac(iDim,0) = -Dot<nDim>(&jac(iDim,1), v.Velocity());
     /*--- Energy. ---*/
     jac(iDim,nDim+1) = 0.0;
   }
@@ -207,7 +207,7 @@ FORCEINLINE MatrixDbl<nDim,nVar> stressTensorJacobian(const PrimitiveType& V,
  * \brief Viscous flux for compressible flows.
  */
 template<size_t nVar, size_t nDim, class PrimitiveType>
-FORCEINLINE VectorDbl<nVar> viscousFlux(const PrimitiveType& V,
+FORCEINLINE VectorDbl<nVar> ViscousFlux(const PrimitiveType& v,
                                         const MatrixDbl<nDim>& tau,
                                         const VectorDbl<nDim>& heatFlux,
                                         const VectorDbl<nDim>& normal) {
@@ -215,11 +215,11 @@ FORCEINLINE VectorDbl<nVar> viscousFlux(const PrimitiveType& V,
   flux(0) = 0.0;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
     /*--- Using the symmetry of the tensor. ---*/
-    flux(iDim+1) = dot(tau[iDim], normal);
+    flux(iDim+1) = Dot(tau[iDim], normal);
   }
   flux(nDim+1) = 0.0;
   for (size_t iDim = 0; iDim < nDim; ++iDim) {
-    auto viscWork = dot<nDim>(tau[iDim], V.velocity());
+    auto viscWork = Dot<nDim>(tau[iDim], v.Velocity());
     flux(nDim+1) += normal(iDim) * (heatFlux(iDim) + viscWork);
   }
   return flux;

@@ -44,7 +44,7 @@
  */
 template <>
 class ARRAY_T {
-#define FOREACH SU2_OMP_SIMD for (size_t k = 0; k < Size; ++k)
+#define FOREACH SU2_OMP_SIMD for (size_t k = 0; k < SIZE; ++k)
   template <class F, class S>
   FORCEINLINE static S second(F, S s) {
     return s;
@@ -53,13 +53,13 @@ class ARRAY_T {
  public:
   using Scalar = SCALAR_T;
   using Register = REGISTER_T;
-  enum : size_t { Align = alignof(Register) };
-  enum : size_t { Size = sizeof(Register) / sizeof(Scalar) };
+  enum : size_t { ALIGN = alignof(Register) };
+  enum : size_t { SIZE = sizeof(Register) / sizeof(Scalar) };
 
   /*--- The infamous union "hack", sue me. ---*/
   union {
     Register reg;
-    Scalar x_[Size];
+    Scalar x_[SIZE];
   };
 
   /*--- Same basic construction operations as the general case. ---*/
@@ -73,14 +73,14 @@ class ARRAY_T {
 
   /*--- Specialized construction primitives. ---*/
 
-  FORCEINLINE void bcast(Scalar x) { reg = set1_p(SIZE_TAG, x); }
+  FORCEINLINE void Broadcast(Scalar x) { reg = set1_p(SIZE_TAG, x); }
   FORCEINLINE void load(const Scalar* ptr) { reg = loadu_p(SIZE_TAG, ptr); }
   FORCEINLINE void loada(const Scalar* ptr) { reg = load_p(SIZE_TAG, ptr); }
   FORCEINLINE void store(Scalar* ptr) const { storeu_p(ptr, reg); }
   FORCEINLINE void storea(Scalar* ptr) const { store_p(ptr, reg); }
   FORCEINLINE void stream(Scalar* ptr) const { stream_p(ptr, reg); }
   template <class T>
-  FORCEINLINE void gather(const Scalar* begin, const T& offsets) {
+  FORCEINLINE void Gather(const Scalar* begin, const T& offsets) {
     FOREACH x_[k] = begin[offsets[k]];
   }
 
@@ -142,7 +142,7 @@ MAKE_BINARY_FUN(fmin, min_p)
 /*!
  * Compatibility mode overloads, element-wise implementation.
  */
-#define FOREACH SU2_OMP_SIMD for (size_t k = 0; k < ARRAY_T::Size; ++k)
+#define FOREACH SU2_OMP_SIMD for (size_t k = 0; k < ARRAY_T::SIZE; ++k)
 
 /*--- Functions of one (array) argument. ---*/
 

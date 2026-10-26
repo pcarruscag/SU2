@@ -46,36 +46,36 @@ class CPrimalGrid {
  protected:
   /* If this is a domain element, stores the global index.
    * If this is a boundary element, stores the index of the adjacent domain element. */
-  unsigned long GlobalIndex_DomainElement;
+  unsigned long globalIndexDomainElement;
 
-  std::unique_ptr<unsigned long[]> Nodes;    /*!< \brief Global node indices of the element. */
-  std::unique_ptr<long[]> Neighbor_Elements; /*!< \brief Vector to store the elements surronding this element. */
+  std::unique_ptr<unsigned long[]> nodes;   /*!< \brief Global node indices of the element. */
+  std::unique_ptr<long[]> neighborElements; /*!< \brief Vector to store the elements surronding this element. */
 
-  su2double Coord_CG[3] = {0.0}; /*!< \brief Coordinates of the center-of-gravity of the element. */
-  su2double Volume;              /*!< \brief Volume of the element. */
-  su2double LenScale;            /*!< \brief Length scale of the element. */
+  su2double coordCG[3] = {0.0}; /*!< \brief Coordinates of the center-of-gravity of the element. */
+  su2double volume;             /*!< \brief Volume of the element. */
+  su2double lenScale;           /*!< \brief Length scale of the element. */
 
-  unsigned short TimeLevel; /*!< \brief Time level of the element for time accurate local time stepping. */
+  unsigned short timeLevel; /*!< \brief Time level of the element for time accurate local time stepping. */
   /*!< \brief Vector to store the periodic index of a neighbor, -1 indicates no periodic transformation to the neighbor.
    */
-  int8_t PeriodIndexNeighbors[N_FACES_MAXIMUM];
+  int8_t periodIndexNeighbors[N_FACES_MAXIMUM];
 
   /*! \brief Whether or not the Jacobian of the faces can be considered
    * constant in the transformation to the standard element. */
-  bool JacobianFaceIsConstant[N_FACES_MAXIMUM];
-  bool ElementOwnsFace[N_FACES_MAXIMUM]; /*!< \brief Whether or not the element owns each face. */
-  const bool FEM;                        /*!< \brief Whether this is a FEM element. */
+  bool jacobianFaceIsConstant[N_FACES_MAXIMUM];
+  bool elementOwnsFace[N_FACES_MAXIMUM]; /*!< \brief Whether or not the element owns each face. */
+  const bool fem;                        /*!< \brief Whether this is a FEM element. */
 
  public:
   CPrimalGrid() = delete;
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] FEM - Whether this is a FEM element.
+   * \param[in] fem - Whether this is a FEM element.
    * \param[in] nNodes - Number of nodes.
-   * \param[in] nNeighbor_Elements - Number of neighbor elements.
+   * \param[in] nNeighborElements - Number of neighbor elements.
    */
-  CPrimalGrid(bool FEM, unsigned short nNodes, unsigned short nNeighbor_Elements);
+  CPrimalGrid(bool fem, unsigned short nNodes, unsigned short nNeighborElements);
 
   /*!
    * \brief Destructor of the class.
@@ -84,164 +84,162 @@ class CPrimalGrid {
 
   /*!
    * \brief Get the nodes shared by the primal grid element.
-   * \param[in] val_node - Local (to the element) index of the node (lines have 2 nodes, triangles 3 nodes etc).
+   * \param[in] node - Local (to the element) index of the node (lines have 2 nodes, triangles 3 nodes etc).
    * \return Global index of the node.
    */
-  inline unsigned long GetNode(unsigned short val_node) const { return Nodes[val_node]; }
+  inline unsigned long GetNode(unsigned short node) const { return nodes[node]; }
 
   /*!
    * \brief Set the nodes shared by the primal grid element.
-   * \param[in] val_node - Local (to the element) index of the node (lines have 2 nodes, triangles 3 nodes etc).
-   * \param[in] val_point - Global index of the node.
+   * \param[in] node - Local (to the element) index of the node (lines have 2 nodes, triangles 3 nodes etc).
+   * \param[in] point - Global index of the node.
    */
-  inline void SetNode(unsigned short val_node, unsigned long val_point) {
-    assert(val_node < GetnNodes());
-    Nodes[val_node] = val_point;
+  inline void SetNode(unsigned short node, unsigned long point) {
+    assert(node < GetnNodes());
+    nodes[node] = point;
   }
 
   /*!
    * \brief Get the elements that surround an element.
-   * \param[in] val_face - Local index of the face.
+   * \param[in] face - Local index of the face.
    * \return Global index of the element.
    */
-  inline long GetNeighbor_Elements(unsigned short val_face) const { return Neighbor_Elements[val_face]; }
+  inline long GetNeighborElements(unsigned short face) const { return neighborElements[face]; }
 
   /*!
    * \brief Set the elements that surround an element.
-   * \param[in] val_elem - Global index of the element.
-   * \param[in] val_face - Local index of the face.
+   * \param[in] elem - Global index of the element.
+   * \param[in] face - Local index of the face.
    */
-  inline void SetNeighbor_Elements(unsigned long val_elem, unsigned short val_face) {
-    Neighbor_Elements[val_face] = val_elem;
-  }
+  inline void SetNeighborElements(unsigned long elem, unsigned short face) { neighborElements[face] = elem; }
 
   /*!
    * \brief Make available the length scale of the element.
    * \return The length scale of the element.
    */
-  inline su2double GetLengthScale() const { return LenScale; }
+  inline su2double GetLengthScale() const { return lenScale; }
 
   /*!
    * \brief Set the length scale of the element.
-   * \param[in] val_lenScale - Length scale of the element.
+   * \param[in] valLenScale - Length scale of the element.
    */
-  inline void SetLengthScale(su2double val_lenScale) { LenScale = val_lenScale; }
+  inline void SetLengthScale(su2double valLenScale) { lenScale = valLenScale; }
 
   /*!
    * \brief Make available the time level of the element.
    * \return The time level of the element.
    */
-  inline unsigned short GetTimeLevel() const { return TimeLevel; }
+  inline unsigned short GetTimeLevel() const { return timeLevel; }
 
   /*!
    * \brief Set the time level of the element.
-   * \param[in] val_timeLevel - Time level of the element.
+   * \param[in] valTimeLevel - Time level of the element.
    */
-  inline void SetTimeLevel(unsigned short val_timeLevel) { TimeLevel = val_timeLevel; }
+  inline void SetTimeLevel(unsigned short valTimeLevel) { timeLevel = valTimeLevel; }
 
   /*!
    * \brief Get the boolean to indicate whether or not this element owns the face
    *        between the current and the adjacent element with index val_face.
-   * \param[in] val_face - Local index of the face.
+   * \param[in] face - Local index of the face.
    * \return   Boolean to indicate whether or not the face is owned by this element.
    */
-  inline bool GetOwnerFace(unsigned short val_face) const { return ElementOwnsFace[val_face]; }
+  inline bool GetOwnerFace(unsigned short face) const { return elementOwnsFace[face]; }
 
   /*!
    * \brief Set the boolean to indicate whether or not this element owns the face
    *        between the current and the adjacent element with index val_face.
-   * \param[in] val_owner - Whether or not this element owns the face.
-   * \param[in] val_face  - Local index of the face.
+   * \param[in] owner - Whether or not this element owns the face.
+   * \param[in] face  - Local index of the face.
    */
-  inline void SetOwnerFace(bool val_owner, unsigned short val_face) { ElementOwnsFace[val_face] = val_owner; }
+  inline void SetOwnerFace(bool owner, unsigned short face) { elementOwnsFace[face] = owner; }
 
   /*!
    * \brief Get the index of the periodic transformation to the neighboring element.
-   * \param[in] val_face - Local index of the face.
+   * \param[in] face - Local index of the face.
    * \return   Index of the periodic transformation to the neighboring element.
    */
-  inline short GetPeriodicIndex(unsigned short val_face) const { return PeriodIndexNeighbors[val_face]; }
+  inline short GetPeriodicIndex(unsigned short face) const { return periodIndexNeighbors[face]; }
 
   /*!
    * \brief Set the index of the periodic transformation to the neighboring element.
-   * \param[in] val_periodic - Index of the periodic marker to which the face belongs.
-   * \param[in] val_face     - Local index of the face.
+   * \param[in] periodic - Index of the periodic marker to which the face belongs.
+   * \param[in] face     - Local index of the face.
    */
-  inline void SetPeriodicIndex(unsigned short val_periodic, unsigned short val_face) {
-    assert(val_periodic < std::numeric_limits<int8_t>::max());
-    PeriodIndexNeighbors[val_face] = val_periodic;
+  inline void SetPeriodicIndex(unsigned short periodic, unsigned short face) {
+    assert(periodic < std::numeric_limits<int8_t>::max());
+    periodIndexNeighbors[face] = periodic;
   }
 
   /*!
    * \brief Get whether or not the Jacobian of the given face is considered constant.
-   * \param[in] val_face - Local index of the face.
+   * \param[in] face - Local index of the face.
    * \return  Whether or not the Jacobian of the face is considered constant.
    */
-  inline bool GetJacobianConstantFace(unsigned short val_face) const { return JacobianFaceIsConstant[val_face]; }
+  inline bool GetJacobianConstantFace(unsigned short face) const { return jacobianFaceIsConstant[face]; }
 
   /*!
    * \brief Set whether or not the Jacobian of the given face is considered constant.
-   * \param[in] val_JacFaceIsConstant - Boolean to indicate whether or not the Jacobian is constant.
-   * \param[in] val_face              - Local index of the face.
+   * \param[in] jacFaceIsConstant - Boolean to indicate whether or not the Jacobian is constant.
+   * \param[in] face              - Local index of the face.
    */
-  inline void SetJacobianConstantFace(bool val_JacFaceIsConstant, unsigned short val_face) {
-    JacobianFaceIsConstant[val_face] = val_JacFaceIsConstant;
+  inline void SetJacobianConstantFace(bool jacFaceIsConstant, unsigned short face) {
+    jacobianFaceIsConstant[face] = jacFaceIsConstant;
   }
 
   /*!
    * \brief Set the center of gravity of an element (including edges).
    * \param[in] nDim - Number of dimensions (2 or 3).
-   * \param[in] val_coord - Coordinates of the element.
+   * \param[in] coord - Coordinates of the element.
    */
   template <class T>
-  inline su2double* SetCoord_CG(unsigned short nDim, const T& val_coord) {
+  inline su2double* SetCoordCG(unsigned short nDim, const T& coord) {
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      Coord_CG[iDim] = 0.0;
+      coordCG[iDim] = 0.0;
       for (unsigned short iNode = 0; iNode < GetnNodes(); iNode++)
-        Coord_CG[iDim] += val_coord[iNode][iDim] / su2double(GetnNodes());
+        coordCG[iDim] += coord[iNode][iDim] / su2double(GetnNodes());
     }
-    return Coord_CG;
+    return coordCG;
   }
 
   /*!
    * \brief Get the center of gravity of an element (including edges).
-   * \param[in] val_dim - Coordinate of the center of gravity.
+   * \param[in] dim - Coordinate of the center of gravity.
    * \return Coordinates of the center of gravity.
    */
-  inline su2double GetCG(unsigned short val_dim) const { return Coord_CG[val_dim]; }
-  inline const su2double* GetCG() const { return Coord_CG; }
+  inline su2double GetCG(unsigned short dim) const { return coordCG[dim]; }
+  inline const su2double* GetCG() const { return coordCG; }
 
   /*!
    * \brief Set the center of gravity of an element (including edges).
    * \param[in] val_coord - Coordinates of the element.
    */
-  inline void SetVolume(su2double val_volume) { Volume = val_volume; }
+  inline void SetVolume(su2double valVolume) { volume = valVolume; }
 
   /*!
    * \brief Get the center of gravity of an element (including edges).
    * \param[in] val_dim - Coordinate of the center of gravity.
    * \return Coordinates of the center of gravity.
    */
-  inline su2double GetVolume() const { return Volume; }
+  inline su2double GetVolume() const { return volume; }
 
   /*!
    * \brief Reset the array, which stores whether or not the faces have a constant Jacobian, to false.
    */
   inline void ResetJacobianConstantFaces() {
-    for (auto i = 0; i < N_FACES_MAXIMUM; ++i) JacobianFaceIsConstant[i] = false;
+    for (auto i = 0; i < N_FACES_MAXIMUM; ++i) jacobianFaceIsConstant[i] = false;
   }
 
   /*!
    * \brief Initialize the information about the neighboring elements.
-   * \param[in] val_nFaces - Number of faces for which neighboring information must be initialized.
+   * \param[in] nFaces - Number of faces for which neighboring information must be initialized.
    */
-  void InitializeNeighbors(unsigned short val_nFaces);
+  void InitializeNeighbors(unsigned short nFaces);
 
   /*!
    * \brief A virtual member.
-   * \param[in] val_color - New color of the element.
+   * \param[in] color - New color of the element.
    */
-  inline virtual void SetColor(unsigned long val_color) {}
+  inline virtual void SetColor(unsigned long color) {}
 
   /*!
    * \brief A virtual member.
@@ -253,41 +251,41 @@ class CPrimalGrid {
    * \brief Get the element global index in a parallel computation.
    * \return Global index of the element in a parallel computation.
    */
-  inline unsigned long GetGlobalIndex() const { return GlobalIndex_DomainElement; }
+  inline unsigned long GetGlobalIndex() const { return globalIndexDomainElement; }
 
   /*!
    * \brief Set the global index for an element in a parallel computation.
    * \return Global index of an element in a parallel computation.
    */
-  inline void SetGlobalIndex(unsigned long val_globalindex) { GlobalIndex_DomainElement = val_globalindex; }
+  inline void SetGlobalIndex(unsigned long globalindex) { globalIndexDomainElement = globalindex; }
 
   /*!
    * \brief Set the index of the domain element of which this boundary element is a face.
-   * \param[in] val_domainelement - Value to set.
+   * \param[in] domainelement - Value to set.
    */
-  inline void SetDomainElement(unsigned long val_domainelement) { GlobalIndex_DomainElement = val_domainelement; }
+  inline void SetDomainElement(unsigned long domainelement) { globalIndexDomainElement = domainelement; }
 
   /*!
    * \brief Get the index of the domain element of which this boundary element is a face.
    */
-  inline unsigned long GetDomainElement() const { return GlobalIndex_DomainElement; }
+  inline unsigned long GetDomainElement() const { return globalIndexDomainElement; }
 
   /*!
    * \brief A pure virtual member.
    */
-  virtual void Change_Orientation() = 0;
+  virtual void ChangeOrientation() = 0;
 
   /*!
    * \brief A pure virtual member.
    * \return Type of the element using VTK nomenclature.
    */
-  inline virtual unsigned short GetRotation_Type() const { return 0; }
+  inline virtual unsigned short GetRotationType() const { return 0; }
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_rotation_type - Kind of rotation/traslation that must be applied.
+   * \param[in] rotationType - Kind of rotation/traslation that must be applied.
    */
-  inline virtual void SetRotation_Type(unsigned short val_rotation_type) {}
+  inline virtual void SetRotationType(unsigned short rotationType) {}
 
   /*-- The following pure virtual functions are overridden in
    * CPrimalGridWithConnectivity, except for the FEM classes. --*/
@@ -306,10 +304,10 @@ class CPrimalGrid {
 
   /*!
    * \brief Get number of nodes of a face of the element.
-   * \param[in] val_face - Index of the face among all faces of the element.
+   * \param[in] face - Index of the face among all faces of the element.
    * \return Number of nodes contained in the face.
    */
-  inline virtual unsigned short GetnNodesFace(unsigned short val_face) const { return 0; }
+  inline virtual unsigned short GetnNodesFace(unsigned short face) const { return 0; }
 
   /*!
    * \brief Get the maximum number of nodes contained in a face of the element.
@@ -319,32 +317,32 @@ class CPrimalGrid {
 
   /*!
    * \brief Get nodes contained in a face.
-   * \param[in] val_face - Index of the face among all faces of the element.
-   * \param[in] val_index - Index of the node among all nodes of the face.
+   * \param[in] face - Index of the face among all faces of the element.
+   * \param[in] index - Index of the node among all nodes of the face.
    * \return - Index of the node among all nodes of the element.
    */
-  virtual unsigned short GetFaces(unsigned short val_face, unsigned short val_index) const = 0;
+  virtual unsigned short GetFaces(unsigned short face, unsigned short index) const = 0;
 
   /*!
    * \brief Get number of neighbor nodes of a node.
-   * \param[in] val_node - Index of node among all nodes of the element.
+   * \param[in] node - Index of node among all nodes of the element.
    * \return Number of neighbor nodes.
    */
-  virtual unsigned short GetnNeighbor_Nodes(unsigned short val_node) const = 0;
+  virtual unsigned short GetnNeighborNodes(unsigned short node) const = 0;
 
   /*!
    * \brief Get neighbor nodes of a node.
-   * \param[in] val_node - Index of node N among all nodes of the element.
-   * \param[in] val_index - Index of the neighbor node among all neighbor nodes of the node N.
+   * \param[in] node - Index of node N among all nodes of the element.
+   * \param[in] index - Index of the neighbor node among all neighbor nodes of the node N.
    * \return Index of neighbor node among all nodes of the element.
    */
-  virtual unsigned short GetNeighbor_Nodes(unsigned short val_node, unsigned short val_index) const = 0;
+  virtual unsigned short GetNeighborNodes(unsigned short node, unsigned short index) const = 0;
 
   /*!
    * \brief Get VTK type.
    * \return Type of element using the VTK nomenclature.
    */
-  virtual unsigned short GetVTK_Type() const = 0;
+  virtual unsigned short GetVTKType() const = 0;
 
   /*-- Until here --*/
 
@@ -401,15 +399,15 @@ class CPrimalGrid {
 
   /*!
    * \brief Virtual function to set the value of JacobianConsideredConstant.
-   * \param[in] val_JacobianConsideredConstant - The value to be set for JacobianConsideredConstant.
+   * \param[in] jacobianConsideredConstant - The value to be set for JacobianConsideredConstant.
    */
-  inline virtual void SetJacobianConsideredConstant(bool val_JacobianConsideredConstant) {}
+  inline virtual void SetJacobianConsideredConstant(bool jacobianConsideredConstant) {}
 
   /*!
    * \brief Virtual function to correct the offset of the global DOFs.
-   * \param[in] val_offsetRank - The offset that must be added for this rank.
+   * \param[in] offsetRank - The offset that must be added for this rank.
    */
-  inline virtual void AddOffsetGlobalDOFs(const unsigned long val_offsetRank) {}
+  inline virtual void AddOffsetGlobalDOFs(const unsigned long offsetRank) {}
 
   /*!
    * \brief Virtual function to add the given donor ID to the donor elements for the wall function treatment.
@@ -467,33 +465,33 @@ class CPrimalGrid {
 template <typename Connectivity>
 class CPrimalGridWithConnectivity : public CPrimalGrid {
  public:
-  CPrimalGridWithConnectivity(bool FEM) : CPrimalGrid(FEM, Connectivity::nNodes, Connectivity::nFaces) {}
+  CPrimalGridWithConnectivity(bool valFem) : CPrimalGrid(valFem, Connectivity::N_NODES, Connectivity::N_FACES) {}
 
-  inline unsigned short GetnNodes() const final { return Connectivity::nNodes; }
+  inline unsigned short GetnNodes() const final { return Connectivity::N_NODES; }
 
-  inline unsigned short GetnFaces() const final { return Connectivity::nFaces; }
+  inline unsigned short GetnFaces() const final { return Connectivity::N_FACES; }
 
-  inline unsigned short GetnNodesFace(unsigned short val_face) const final {
-    assert(val_face < Connectivity::nFaces);
-    return Connectivity::nNodesFace[val_face];
+  inline unsigned short GetnNodesFace(unsigned short face) const final {
+    assert(face < Connectivity::nFaces);
+    return Connectivity::N_NODES_FACE[face];
   }
 
-  inline unsigned short GetMaxNodesFace() const final { return Connectivity::maxNodesFace; }
+  inline unsigned short GetMaxNodesFace() const final { return Connectivity::MAX_NODES_FACE; }
 
-  inline unsigned short GetFaces(unsigned short val_face, unsigned short val_index) const final {
-    assert(val_face < GetnFaces() && val_index < GetnNodesFace(val_face));
-    return Connectivity::Faces[val_face][val_index];
+  inline unsigned short GetFaces(unsigned short face, unsigned short index) const final {
+    assert(face < GetnFaces() && index < GetnNodesFace(face));
+    return Connectivity::FACES[face][index];
   }
 
-  inline unsigned short GetnNeighbor_Nodes(unsigned short val_node) const final {
-    assert(val_node < Connectivity::nNodes);
-    return Connectivity::nNeighbor_Nodes[val_node];
+  inline unsigned short GetnNeighborNodes(unsigned short node) const final {
+    assert(node < Connectivity::nNodes);
+    return Connectivity::N_NEIGHBOR_NODES[node];
   }
 
-  inline unsigned short GetNeighbor_Nodes(unsigned short val_node, unsigned short val_index) const final {
-    assert(val_node < Connectivity::nNodes && val_index < GetnNeighbor_Nodes(val_node));
-    return Connectivity::Neighbor_Nodes[val_node][val_index];
+  inline unsigned short GetNeighborNodes(unsigned short node, unsigned short index) const final {
+    assert(node < Connectivity::nNodes && index < GetnNeighborNodes(node));
+    return Connectivity::NEIGHBOR_NODES[node][index];
   }
 
-  inline unsigned short GetVTK_Type() const final { return Connectivity::VTK_Type; }
+  inline unsigned short GetVTKType() const final { return Connectivity::VTK_TYPE; }
 };

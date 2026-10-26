@@ -39,12 +39,12 @@
  */
 class CFluidScalar final : public CFluidModel {
  private:
-  const int n_species_mixture;            /*!< \brief Number of species in mixture. */
-  su2double Gas_Constant;                 /*!< \brief Specific gas constant. */
-  const su2double GasConstant_Ref;        /*!< \brief Gas constant reference needed for Nondimensional problems. */
-  const su2double Std_Ref_Temp_ND;        /*!< \brief Nondimensional standard reference temperature for enthalpy. */
-  const su2double Prandtl_Turb_Number;    /*!< \brief Prandlt turbulent number.*/
-  const su2double Schmidt_Turb_Number;    /*!< \brief Schmidt turbulent number.*/
+  const int nSpeciesMixture;            /*!< \brief Number of species in mixture. */
+  su2double gasConstant;                 /*!< \brief Specific gas constant. */
+  const su2double gasConstantRef;        /*!< \brief Gas constant reference needed for Nondimensional problems. */
+  const su2double stdRefTempND;        /*!< \brief Nondimensional standard reference temperature for enthalpy. */
+  const su2double prandtlTurbNumber;    /*!< \brief Prandlt turbulent number.*/
+  const su2double schmidtTurbNumber;    /*!< \brief Schmidt turbulent number.*/
 
   const bool wilke;
   const bool davidson;
@@ -59,43 +59,43 @@ class CFluidScalar final : public CFluidModel {
   std::array<su2double, ARRAYSIZE> laminarThermalConductivity; /*!< \brief Laminar thermal conductivity of all species. */
   std::array<su2double, ARRAYSIZE> massDiffusivity;           /*!< \brief mass diffusivity of all species. */
 
-  std::unique_ptr<CViscosityModel> LaminarViscosityPointers[ARRAYSIZE];
-  std::unique_ptr<CConductivityModel> ThermalConductivityPointers[ARRAYSIZE];
-  std::unique_ptr<CDiffusivityModel> MassDiffusivityPointers[ARRAYSIZE];
+  std::unique_ptr<CViscosityModel> laminarViscosityPointers[ARRAYSIZE];
+  std::unique_ptr<CConductivityModel> thermalConductivityPointers[ARRAYSIZE];
+  std::unique_ptr<CDiffusivityModel> massDiffusivityPointers[ARRAYSIZE];
 
   /*!
    * \brief Convert mass fractions to mole fractions.
-   * \param[in] val_scalars - Scalar mass fraction.
+   * \param[in] scalars - Scalar mass fraction.
    */
-  void MassToMoleFractions(const su2double* val_scalars);
+  void MassToMoleFractions(const su2double* scalars);
 
   /*!
    * \brief Wilke mixing law for mixture viscosity.
-   * \param[in] val_scalars - Scalar mass fraction.
+   * \param[in] scalars - Scalar mass fraction.
    */
-  su2double WilkeViscosity(const su2double* val_scalars);
+  su2double WilkeViscosity(const su2double* scalars);
 
   /*!
    * \brief Davidson mixing law for mixture viscosity.
-   * \param[in] val_scalars - Scalar mass fraction.
+   * \param[in] scalars - Scalar mass fraction.
    */
-  su2double DavidsonViscosity(const su2double* val_scalars);
+  su2double DavidsonViscosity(const su2double* scalars);
 
   /*!
    * \brief Wilke mixing law for mixture thermal conductivity.
-   * \param[in] val_scalars - Scalar mass fraction.
+   * \param[in] scalars - Scalar mass fraction.
    */
-  su2double WilkeConductivity(const su2double* val_scalars);
+  su2double WilkeConductivity(const su2double* scalars);
 
   /*!
    * \brief Get fluid mean specific heat capacity at constant pressure.
    */
-  su2double ComputeMeanSpecificHeatCp(const su2double* val_scalars);
+  su2double ComputeMeanSpecificHeatCp(const su2double* scalars);
 
   /*!
    * \brief Compute Enthalpy given the temperature and scalars.
    */
-  su2double ComputeEnthalpyFromT(const su2double val_temperature, const su2double* val_scalars);
+  su2double ComputeEnthalpyFromT(const su2double valTemperature, const su2double* scalars);
 
   /*!
    * \brief Compute gas constant for mixture.
@@ -111,7 +111,7 @@ class CFluidScalar final : public CFluidModel {
   /*!
    * \brief Constructor of the class.
    */
-  CFluidScalar(su2double val_operating_pressure, const CConfig* config);
+  CFluidScalar(su2double valOperatingPressure, const CConfig* config);
 
   /*!
    * \brief Set viscosity model.
@@ -131,12 +131,12 @@ class CFluidScalar final : public CFluidModel {
   /*!
    * \brief Get fluid laminar viscosity.
    */
-  inline su2double GetLaminarViscosity() override { return Mu; }
+  inline su2double GetLaminarViscosity() override { return mu; }
 
   /*!
    * \brief Get fluid thermal conductivity.
    */
-  inline su2double GetThermalConductivity() override { return Kt + Mu_Turb * Cp / Prandtl_Turb_Number; }
+  inline su2double GetThermalConductivity() override { return kt + muTurb * cp / prandtlTurbNumber; }
 
   /*!
    * \brief Get fluid mass diffusivity.
@@ -149,11 +149,11 @@ class CFluidScalar final : public CFluidModel {
    * This function computes and retrieves the enthalpy diffusion terms required in the energy equation
    * for multicomponent flows.
    *
-   * \param[in,out] enthalpy_diffusions - Array containing the enthalpy diffusion terms for all
+   * \param[in,out] enthalpyDiffusions - Array containing the enthalpy diffusion terms for all
    * species to be solved. The size of \p enthalpy_diffusions must be at least (n_species_mixture - 1),
    * corresponding to the number of species transport equations in the system.
    */
-  void GetEnthalpyDiffusivity(su2double* enthalpy_diffusions) const override;
+  void GetEnthalpyDiffusivity(su2double* enthalpyDiffusions) const override;
 
   /*!
    * \brief Get the gradient of enthalpy diffusivity terms for all species being solved.
@@ -161,22 +161,22 @@ class CFluidScalar final : public CFluidModel {
    * This function computes and retrieves the gradient of the enthalpy diffusion terms with respect to temperature.
    * These terms are required for implicit computations when solving the energy equation for multicomponent flows.
    *
-   * \param[in,out] grad_enthalpy_diffusions - Array containing the gradient of enthalpy diffusion terms for all
+   * \param[in,out] gradEnthalpyDiffusions - Array containing the gradient of enthalpy diffusion terms for all
    * species to be solved. The size of \p grad_enthalpy_diffusions must be at least (n_species_mixture - 1),
    * corresponding to the number of species transport equations in the system.
    */
-  void GetGradEnthalpyDiffusivity(su2double* grad_enthalpy_diffusions) const override;
+  void GetGradEnthalpyDiffusivity(su2double* gradEnthalpyDiffusions) const override;
 
   /*!
    * \brief Set the Dimensionless State using Temperature.
    * \param[in] t - Temperature value at the point.
    */
-  void SetTDState_T(su2double val_temperature, const su2double* val_scalars) override;
+  void SetTDStateT(su2double valTemperature, const su2double* scalars) override;
 
   /*!
    * \brief Virtual member.
-   * \param[in] val_enthalpy - Enthalpy value at the point.
-   * \param[in] val_scalars - Scalar mass fractions.
+   * \param[in] valEnthalpy - Enthalpy value at the point.
+   * \param[in] scalars - Scalar mass fractions.
    */
-  void SetTDState_h(su2double val_enthalpy, const su2double* val_scalars = nullptr) override;
+  void SetTDStateH(su2double valEnthalpy, const su2double* scalars = nullptr) override;
 };

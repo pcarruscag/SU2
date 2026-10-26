@@ -28,27 +28,26 @@
 
 #include "../../../include/geometry/meshreader/CSU2BinaryMeshReaderFVM.hpp"
 
-CSU2BinaryMeshReaderFVM::CSU2BinaryMeshReaderFVM(CConfig* val_config, unsigned short val_iZone,
-                                                 unsigned short val_nZone)
-    : CSU2BinaryMeshReaderBase(val_config, val_iZone, val_nZone) {
-  actuator_disk = (((config->GetnMarker_ActDiskInlet() != 0) || (config->GetnMarker_ActDiskOutlet() != 0)) &&
-                   ((config->GetKind_SU2() == SU2_COMPONENT::SU2_CFD) ||
-                    ((config->GetKind_SU2() == SU2_COMPONENT::SU2_DEF) && (config->GetActDisk_SU2_DEF()))));
-  if (config->GetActDisk_DoubleSurface()) actuator_disk = false;
+CSU2BinaryMeshReaderFVM::CSU2BinaryMeshReaderFVM(CConfig* valConfig, unsigned short iZone, unsigned short nZone)
+    : CSU2BinaryMeshReaderBase(valConfig, iZone, nZone) {
+  actuatorDisk = (((config->GetnMarkerActDiskInlet() != 0) || (config->GetnMarkerActDiskOutlet() != 0)) &&
+                  ((config->GetKindSU2() == Su2Component::SU2_CFD) ||
+                   ((config->GetKindSU2() == Su2Component::SU2_DEF) && (config->GetActDiskSU2DEF()))));
+  if (config->GetActDiskDoubleSurface()) actuatorDisk = false;
 
   /* Read the basic metadata and perform some basic error checks. */
-  ReadMetadata(val_config);
+  ReadMetadata(valConfig);
 
   /* If the mesh contains an actuator disk as a single surface,
    we need to first split the surface into repeated points and update
    the connectivity for each element touching the surface. */
-  if (actuator_disk) SplitActuatorDiskSurface();
+  if (actuatorDisk) SplitActuatorDiskSurface();
 
   /* Read and store the points, interior elements, and surface elements.
    We store only the points and interior elements on our rank's linear
    partition, but the master stores the entire set of surface connectivity. */
-  mesh_file = fopen(meshFilename.c_str(), "rb");
-  if (!mesh_file)
+  meshFile = fopen(meshFilename.c_str(), "rb");
+  if (!meshFile)
     SU2_MPI::Error(
         string("Error opening SU2 binary grid file ") + meshFilename + string(". Check that the file exists"),
         CURRENT_FUNCTION);
@@ -58,7 +57,7 @@ CSU2BinaryMeshReaderFVM::CSU2BinaryMeshReaderFVM(CConfig* val_config, unsigned s
   ReadPointCoordinates();
   ReadSurfaceElementConnectivity();
 
-  fclose(mesh_file);
+  fclose(meshFile);
 }
 
 CSU2BinaryMeshReaderFVM::~CSU2BinaryMeshReaderFVM() = default;

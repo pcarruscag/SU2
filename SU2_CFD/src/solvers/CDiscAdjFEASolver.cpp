@@ -27,42 +27,42 @@
 
 #include "../../include/solvers/CDiscAdjFEASolver.hpp"
 
-CDiscAdjFEASolver::CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolver *direct_solver,
-                                     unsigned short Kind_Solver, unsigned short iMesh)  : CSolver() {
+CDiscAdjFEASolver::CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolver *valDirectSolver,
+                                     unsigned short kindSolver, unsigned short iMesh)  : CSolver() {
   SU2_ZONE_SCOPED
 
   adjoint = true;
 
   unsigned long iPoint;
 
-  const bool dynamic = (config->GetTime_Domain());
+  const bool dynamic = (config->GetTimeDomain());
 
-  nVar = dynamic? 3*direct_solver->GetnVar() : direct_solver->GetnVar();
+  nVar = dynamic? 3*valDirectSolver->GetnVar() : valDirectSolver->GetnVar();
   nDim = geometry->GetnDim();
 
   /*-- Store some information about direct solver ---*/
-  this->KindDirect_Solver = Kind_Solver;
-  this->direct_solver = direct_solver;
+  this->kindDirectSolver = kindSolver;
+  this->directSolver = valDirectSolver;
 
-  nMarker      = config->GetnMarker_All();
+  nMarker      = config->GetnMarkerAll();
   nPoint       = geometry->GetnPoint();
   nPointDomain = geometry->GetnPointDomain();
 
   /*--- Define some auxiliary vectors related to the residual ---*/
 
-  Residual_RMS.resize(nVar,1.0);
-  Residual_Max.resize(nVar,1.0);
-  Point_Max.resize(nVar,0);
-  Point_Max_Coord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar,1.0);
+  residualMax.resize(nVar,1.0);
+  pointMax.resize(nVar,0);
+  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
 
   /*--- Define some auxiliary vectors related to the residual for problems with a BGS strategy---*/
 
-  if (config->GetMultizone_Residual()) {
+  if (config->GetMultizoneResidual()) {
 
-    Residual_BGS.resize(nVar,1.0);
-    Residual_Max_BGS.resize(nVar,1.0);
-    Point_Max_BGS.resize(nVar,0);
-    Point_Max_Coord_BGS.resize(nVar,nDim) = su2double(0.0);
+    residualBGS.resize(nVar,1.0);
+    residualMaxBGS.resize(nVar,1.0);
+    pointMaxBGS.resize(nVar,0);
+    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
   }
 
   /*--- Initialize the adjoint solution. ---*/
@@ -74,10 +74,10 @@ CDiscAdjFEASolver::CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolv
   /*--- Set which points are vertices and allocate boundary data. ---*/
 
   for (iPoint = 0; iPoint < nPoint; iPoint++)
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
       long iVertex = geometry->nodes->GetVertex(iPoint, iMarker);
       if (iVertex >= 0) {
-        nodes->Set_isVertex(iPoint,true);
+        nodes->SetIsVertex(iPoint,true);
         break;
       }
     }
@@ -87,38 +87,38 @@ CDiscAdjFEASolver::CDiscAdjFEASolver(CGeometry *geometry, CConfig *config, CSolv
 
   nMPROP = config->GetnElasticityMat();
 
-  E.resize(nMPROP);
-  Nu.resize(nMPROP);
-  Rho.resize(nMPROP);
-  Rho_DL.resize(nMPROP);
+  e.resize(nMPROP);
+  nu.resize(nMPROP);
+  rho.resize(nMPROP);
+  rhoDL.resize(nMPROP);
 
   /*--- Initialize vector structures for multiple electric regions ---*/
 
-  de_effects = config->GetDE_Effects();
+  deEffects = config->GetDEEffects();
 
-  if (de_effects) {
-    nEField = config->GetnElectric_Field();
-    EField.resize(nEField);
+  if (deEffects) {
+    nEField = config->GetnElectricField();
+    eField.resize(nEField);
   }
 
   /*--- Initialize vector structures for structural-based design variables ---*/
 
-  switch (config->GetDV_FEA()) {
+  switch (config->GetDVFEA()) {
     case YOUNG_MODULUS:
     case POISSON_RATIO:
     case DENSITY_VAL:
     case DEAD_WEIGHT:
     case ELECTRIC_FIELD:
-      fea_dv = true;
+      feaDv = true;
       break;
     default:
-      fea_dv = false;
+      feaDv = false;
       break;
   }
 
-  if (fea_dv) ReadDV(config);
+  if (feaDv) ReadDV(config);
 
-  SolverName = "ADJ.FEA";
+  solverName = "ADJ.FEA";
 }
 
 CDiscAdjFEASolver::~CDiscAdjFEASolver() { delete nodes; }
@@ -131,29 +131,29 @@ void CDiscAdjFEASolver::SetRecording(CGeometry* geometry, CConfig *config){
    * converged solution regardless of the primal solution given to the adjoint solver.
    * We can take advantage of this for optimization to skip the primal solver. ---*/
 
-  const bool linear = config->GetGeometricConditions() == STRUCT_DEFORMATION::SMALL;
-  const bool heat = config->GetWeakly_Coupled_Heat();
-  const bool time_domain = config->GetTime_Domain();
-  const bool keep_solution = linear && !heat && !time_domain && !std::is_same_v<su2mixedfloat, float>;
+  const bool linear = config->GetGeometricConditions() == StructDeformation::SMALL;
+  const bool heat = config->GetWeaklyCoupledHeat();
+  const bool timeDomain = config->GetTimeDomain();
+  const bool keepSolution = linear && !heat && !timeDomain && !std::is_same_v<su2mixedfloat, float>;
 
   /*--- Restore the solution to the initial (converged) solution or reset AD indices. ---*/
 
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    if (keep_solution) {
+    if (keepSolution) {
       for (auto iVar = 0u; iVar < nVar; iVar++)
-        AD::ResetInput(direct_solver->GetNodes()->GetSolution(iPoint)[iVar]);
+        AD::ResetInput(directSolver->GetNodes()->GetSolution(iPoint)[iVar]);
     } else {
       for (auto iVar = 0u; iVar < nVar; iVar++)
-        direct_solver->GetNodes()->SetSolution(iPoint, iVar, nodes->GetSolution_Direct(iPoint)[iVar]);
+        directSolver->GetNodes()->SetSolution(iPoint, iVar, nodes->GetSolutionDirect(iPoint)[iVar]);
     }
   }
 
   /*--- Reset the input for time n ---*/
 
-  if (time_domain) {
+  if (timeDomain) {
     for (auto iPoint = 0ul; iPoint < nPoint; iPoint++)
       for (auto iVar = 0u; iVar < nVar; iVar++)
-        AD::ResetInput(direct_solver->GetNodes()->GetSolution_time_n(iPoint)[iVar]);
+        AD::ResetInput(directSolver->GetNodes()->GetSolutionTimeN(iPoint)[iVar]);
   }
 
   /*--- Set indices to zero ---*/
@@ -166,17 +166,17 @@ void CDiscAdjFEASolver::RegisterSolution(CGeometry *geometry, CConfig *config){
   SU2_ZONE_SCOPED
 
   const bool input = true;
-  const bool dynamic = config->GetTime_Domain();
+  const bool dynamic = config->GetTimeDomain();
 
   /*--- Register solution at all necessary time instances and other variables on the tape ---*/
 
-  direct_solver->GetNodes()->RegisterSolution(input);
+  directSolver->GetNodes()->RegisterSolution(input);
 
   if (dynamic) {
 
     /*--- Register solution (u), acceleration (u'') and velocity (u') at time step n-1 ---*/
 
-    direct_solver->GetNodes()->RegisterSolution_time_n();
+    directSolver->GetNodes()->RegisterSolutionTimeN();
   }
 
 }
@@ -188,40 +188,40 @@ void CDiscAdjFEASolver::RegisterVariables(CGeometry *geometry, CConfig *config, 
 
   unsigned short iVar;
 
-  if (KindDirect_Solver == RUNTIME_FEA_SYS) {
+  if (kindDirectSolver == RUNTIME_FEA_SYS) {
 
-    const bool pseudo_static = config->GetPseudoStatic();
+    const bool pseudoStatic = config->GetPseudoStatic();
 
     for (iVar = 0; iVar < nMPROP; iVar++) {
-      E[iVar]      = config->GetElasticyMod(iVar);
-      Nu[iVar]     = config->GetPoissonRatio(iVar);
-      Rho[iVar]    = pseudo_static? 0.0 : config->GetMaterialDensity(iVar);
-      Rho_DL[iVar] = config->GetMaterialDensity(iVar);
+      e[iVar]      = config->GetElasticyMod(iVar);
+      nu[iVar]     = config->GetPoissonRatio(iVar);
+      rho[iVar]    = pseudoStatic? 0.0 : config->GetMaterialDensity(iVar);
+      rhoDL[iVar] = config->GetMaterialDensity(iVar);
     }
 
     /*--- Read the values of the electric field ---*/
-    if (de_effects) {
+    if (deEffects) {
       for (iVar = 0; iVar < nEField; iVar++)
-        EField[iVar] = config->Get_Electric_Field_Mod(iVar);
+        eField[iVar] = config->GetElectricFieldMod(iVar);
     }
 
     /*--- Reset index, otherwise messes up other derivatives ---*/
-    if (fea_dv) {
-      for (iVar = 0; iVar < nDV; iVar++) AD::ResetInput(DV[iVar]);
+    if (feaDv) {
+      for (iVar = 0; iVar < nDV; iVar++) AD::ResetInput(dv[iVar]);
     }
 
     if (!reset) {
-      E.Register();
-      Nu.Register();
-      Rho.Register();
-      Rho_DL.Register();
-      if (de_effects) EField.Register();
-      if (fea_dv) DV.Register();
+      e.Register();
+      nu.Register();
+      rho.Register();
+      rhoDL.Register();
+      if (deEffects) eField.Register();
+      if (feaDv) dv.Register();
     }
 
     /*--- Register or reset the flow tractions ---*/
-    if (config->GetnMarker_Fluid_Load() > 0) {
-      direct_solver->GetNodes()->RegisterFlowTraction(reset);
+    if (config->GetnMarkerFluidLoad() > 0) {
+      directSolver->GetNodes()->RegisterFlowTraction(reset);
     }
 
   }
@@ -238,42 +238,42 @@ void CDiscAdjFEASolver::RegisterOutput(CGeometry *geometry, CConfig *config){
 
   /*--- Register variables as output of the solver iteration ---*/
 
-  direct_solver->GetNodes()->RegisterSolution(input);
+  directSolver->GetNodes()->RegisterSolution(input);
 
 }
 
-void CDiscAdjFEASolver::ExtractAdjoint_Solution(CGeometry *geometry, CConfig *config, bool CrossTerm) {
+void CDiscAdjFEASolver::ExtractAdjointSolution(CGeometry *geometry, CConfig *config, bool crossTerm) {
   SU2_ZONE_SCOPED
 
   /*--- Set the old solution, for multi-zone problems this is done after computing the
-   *    residuals, otherwise the per-zone-residuals do not make sense, as on entry Solution
+   *    residuals, otherwise the per-zone-residuals do not make sense, as on entry valSolution
    *    contains contributions from other zones but on extraction it does not. ---*/
 
-  if (!config->GetMultizone_Problem()) nodes->Set_OldSolution();
+  if (!config->GetMultizoneProblem()) nodes->SetOldSolution();
 
   /*--- Extract and store the adjoint solution ---*/
 
   AD::BeginUseAdjoints();
 
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    su2double Solution[MAXNVAR] = {0.0};
-    direct_solver->GetNodes()->GetAdjointSolution(iPoint,Solution);
-    nodes->SetSolution(iPoint,Solution);
+    su2double valSolution[MAXNVAR] = {0.0};
+    directSolver->GetNodes()->GetAdjointSolution(iPoint,valSolution);
+    nodes->SetSolution(iPoint,valSolution);
   }
 
   AD::EndUseAdjoints();
 
-  if (CrossTerm) return;
+  if (crossTerm) return;
 
   /*--- Extract and store the adjoint solution at time n (including accel. and velocity) ---*/
 
-  if (config->GetTime_Domain()) {
+  if (config->GetTimeDomain()) {
     AD::BeginUseAdjoints();
 
     for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-      su2double Solution[MAXNVAR] = {0.0};
-      direct_solver->GetNodes()->GetAdjointSolution_time_n(iPoint,Solution);
-      nodes->Set_Solution_time_n(iPoint,Solution);
+      su2double valSolution[MAXNVAR] = {0.0};
+      directSolver->GetNodes()->GetAdjointSolutionTimeN(iPoint,valSolution);
+      nodes->SetSolutionTimeN(iPoint,valSolution);
     }
 
     AD::EndUseAdjoints();
@@ -285,109 +285,109 @@ void CDiscAdjFEASolver::ExtractAdjoint_Solution(CGeometry *geometry, CConfig *co
 
   for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
     for (auto iVar = 0u; iVar < nVar; iVar++){
-      su2double residual = nodes->GetSolution(iPoint, iVar) - nodes->GetSolution_Old(iPoint, iVar);
+      su2double valResidual = nodes->GetSolution(iPoint, iVar) - nodes->GetSolutionOld(iPoint, iVar);
 
-      Residual_RMS[iVar] += residual*residual;
-      AddRes_Max(iVar,fabs(residual),geometry->nodes->GetGlobalIndex(iPoint),geometry->nodes->GetCoord(iPoint));
+      residualRMS[iVar] += valResidual*valResidual;
+      AddResMax(iVar,fabs(valResidual),geometry->nodes->GetGlobalIndex(iPoint),geometry->nodes->GetCoord(iPoint));
     }
   }
 
-  SetResidual_RMS(geometry, config);
+  SetResidualRMS(geometry, config);
 
-  SetIterLinSolver(direct_solver->System.GetIterations());
-  SetResLinSolver(direct_solver->System.GetResidual());
+  SetIterLinSolver(directSolver->system.GetIterations());
+  SetResLinSolver(directSolver->system.GetResidual());
 
 }
 
-void CDiscAdjFEASolver::ExtractAdjoint_Variables(CGeometry *geometry, CConfig *config){
+void CDiscAdjFEASolver::ExtractAdjointVariables(CGeometry *geometry, CConfig *config){
   SU2_ZONE_SCOPED
 
-  if (KindDirect_Solver != RUNTIME_FEA_SYS) return;
+  if (kindDirectSolver != RUNTIME_FEA_SYS) return;
 
   /*--- Sensitivities of material properties and design variables. ---*/
 
-  E.GetDerivative();
-  Nu.GetDerivative();
-  Rho.GetDerivative();
-  Rho_DL.GetDerivative();
-  if (de_effects) EField.GetDerivative();
-  if (fea_dv) DV.GetDerivative();
+  e.GetDerivative();
+  nu.GetDerivative();
+  rho.GetDerivative();
+  rhoDL.GetDerivative();
+  if (deEffects) eField.GetDerivative();
+  if (feaDv) dv.GetDerivative();
 
   /*--- Extract the flow traction sensitivities. ---*/
 
-  if (config->GetnMarker_Fluid_Load() > 0) {
+  if (config->GetnMarkerFluidLoad() > 0) {
     for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++){
       for (unsigned short iDim = 0; iDim < nDim; iDim++){
-        su2double val_sens = direct_solver->GetNodes()->ExtractFlowTractionSensitivity(iPoint,iDim);
-        nodes->SetFlowTractionSensitivity(iPoint, iDim, val_sens);
+        su2double valSens = directSolver->GetNodes()->ExtractFlowTractionSensitivity(iPoint,iDim);
+        nodes->SetFlowTractionSensitivity(iPoint, iDim, valSens);
       }
     }
   }
 
 }
 
-void CDiscAdjFEASolver::SetAdjoint_Output(CGeometry *geometry, CConfig *config){
+void CDiscAdjFEASolver::SetAdjointOutput(CGeometry *geometry, CConfig *config){
   SU2_ZONE_SCOPED
 
-  const bool dynamic = config->GetTime_Domain();
-  const bool deform_mesh = (config->GetnMarker_Deform_Mesh() > 0);
-  const bool multizone = config->GetMultizone_Problem();
+  const bool dynamic = config->GetTimeDomain();
+  const bool deformMesh = (config->GetnMarkerDeformMesh() > 0);
+  const bool multizone = config->GetMultizoneProblem();
 
-  su2double Solution[MAXNVAR] = {0.0};
+  su2double valSolution[MAXNVAR] = {0.0};
 
   unsigned short iVar;
 
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++){
     for (iVar = 0; iVar < nVar; iVar++)
-      Solution[iVar] = nodes->GetSolution(iPoint,iVar);
+      valSolution[iVar] = nodes->GetSolution(iPoint,iVar);
 
     if (dynamic && !multizone) {
       for (iVar = 0; iVar < nVar; iVar++)
-        Solution[iVar] += nodes->GetDual_Time_Derivative(iPoint,iVar);
+        valSolution[iVar] += nodes->GetDualTimeDerivative(iPoint,iVar);
     }
 
-    if (deform_mesh) {
+    if (deformMesh) {
       for (iVar = 0; iVar < nDim; iVar++)
-        Solution[iVar] += nodes->GetSourceTerm_DispAdjoint(iPoint,iVar);
+        valSolution[iVar] += nodes->GetSourceTermDispAdjoint(iPoint,iVar);
 
       if (dynamic) {
         for (iVar = 0; iVar < nDim; iVar++)
-          Solution[nDim+iVar] += nodes->GetSourceTerm_VelAdjoint(iPoint,iVar);
+          valSolution[nDim+iVar] += nodes->GetSourceTermVelAdjoint(iPoint,iVar);
       }
     }
 
-    direct_solver->GetNodes()->SetAdjointSolution(iPoint,Solution);
+    directSolver->GetNodes()->SetAdjointSolution(iPoint,valSolution);
   }
 }
 
-void CDiscAdjFEASolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config_container, unsigned short iMesh, unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output){
+void CDiscAdjFEASolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *configContainer, unsigned short iMesh, unsigned short iRKStep, unsigned short runTimeEqSystem, bool output){
   SU2_ZONE_SCOPED
 
-  if (config_container->GetTime_Domain()) {
+  if (configContainer->GetTimeDomain()) {
     for (auto iPoint = 0ul; iPoint < nPoint; iPoint++)
       for (auto iVar=0u; iVar < nVar; iVar++)
-        nodes->SetDual_Time_Derivative(iPoint, iVar, nodes->GetSolution_time_n(iPoint, iVar));
+        nodes->SetDualTimeDerivative(iPoint, iVar, nodes->GetSolutionTimeN(iPoint, iVar));
   }
 }
 
 void CDiscAdjFEASolver::SetSensitivity(CGeometry *geometry, CConfig *config, CSolver*){
   SU2_ZONE_SCOPED
 
-  const bool time_domain = config->GetTime_Domain();
+  const bool timeDomain = config->GetTimeDomain();
 
   /*--- Store the final material sensitivities for the time step to increment them on the next time step. ---*/
-  if (time_domain) {
-    E.Store();
-    Nu.Store();
-    Rho.Store();
-    Rho_DL.Store();
-    if (de_effects) EField.Store();
-    if (fea_dv) DV.Store();
+  if (timeDomain) {
+    e.Store();
+    nu.Store();
+    rho.Store();
+    rhoDL.Store();
+    if (deEffects) eField.Store();
+    if (feaDv) dv.Store();
   }
 
   /*--- Extract the topology optimization density sensitivities. ---*/
 
-  direct_solver->ExtractAdjoint_Variables(geometry, config);
+  directSolver->ExtractAdjointVariables(geometry, config);
 
   /*--- Extract the geometric sensitivities ---*/
 
@@ -395,17 +395,17 @@ void CDiscAdjFEASolver::SetSensitivity(CGeometry *geometry, CConfig *config, CSo
 
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
 
-    auto Coord = geometry->nodes->GetCoord(iPoint);
+    auto coord = geometry->nodes->GetCoord(iPoint);
 
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
 
-      su2double Sensitivity = geometry->nodes->GetAdjointSolution(iPoint, iDim);
-      AD::ResetInput(Coord[iDim]);
+      su2double sensitivity = geometry->nodes->GetAdjointSolution(iPoint, iDim);
+      AD::ResetInput(coord[iDim]);
 
-      if (!time_domain) {
-        nodes->SetSensitivity(iPoint, iDim, Sensitivity);
+      if (!timeDomain) {
+        nodes->SetSensitivity(iPoint, iDim, sensitivity);
       } else {
-        nodes->SetSensitivity(iPoint, iDim, nodes->GetSensitivity(iPoint, iDim) + Sensitivity);
+        nodes->SetSensitivity(iPoint, iDim, nodes->GetSensitivity(iPoint, iDim) + sensitivity);
       }
     }
   }
@@ -418,11 +418,11 @@ void CDiscAdjFEASolver::ReadDV(const CConfig *config) {
   SU2_ZONE_SCOPED
 
   string filename;
-  ifstream properties_file;
+  ifstream propertiesFile;
 
   /*--- Choose the filename of the design variable ---*/
 
-  switch (config->GetDV_FEA()) {
+  switch (config->GetDVFEA()) {
     case YOUNG_MODULUS:
       filename = "dv_young.opt";
       break;
@@ -443,62 +443,62 @@ void CDiscAdjFEASolver::ReadDV(const CConfig *config) {
 
   if (rank == MASTER_NODE) cout << "Filename: " << filename << "." << endl;
 
-  properties_file.open(filename.data(), ios::in);
+  propertiesFile.open(filename.data(), ios::in);
 
   /*--- In case there is no file, all elements get the same property (0) ---*/
 
-  if (properties_file.fail()) {
+  if (propertiesFile.fail()) {
 
     if (rank == MASTER_NODE)
       cout << "There is no design variable file." << endl;
 
     nDV = 1;
-    DV.resize(nDV);
-    DV[0] = 1.0;
+    dv.resize(nDV);
+    dv[0] = 1.0;
   }
   else{
 
-    string text_line;
+    string textLine;
     vector<su2double> values;
 
     /*--- Skip the first line: it is the header ---*/
-    getline (properties_file, text_line);
+    getline (propertiesFile, textLine);
 
-    while (getline (properties_file, text_line)) {
-      istringstream point_line(text_line);
+    while (getline (propertiesFile, textLine)) {
+      istringstream pointLine(textLine);
 
       unsigned long index;
       su2double value;
-      point_line >> index >> value;
+      pointLine >> index >> value;
 
       values.push_back(value);
     }
 
     nDV = values.size();
-    DV.resize(nDV);
+    dv.resize(nDV);
     unsigned short iDV = 0;
-    for (const auto& x : values) DV[iDV++] = x;
+    for (const auto& x : values) dv[iDV++] = x;
 
   }
 
 }
 
-void CDiscAdjFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int val_iter, bool val_update_geo) {
+void CDiscAdjFEASolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Restart the solution from file information ---*/
 
-  auto filename = config->GetSolution_AdjFileName();
-  auto restart_filename = config->GetObjFunc_Extension(filename);
+  auto filename = config->GetSolutionAdjFileName();
+  auto restartFilename = config->GetObjFuncExtension(filename);
 
-  if (config->GetRead_Binary_Restart()) {
-    restart_filename = config->GetFilename(restart_filename, ".dat", val_iter);
-    Read_SU2_Restart_Binary(geometry[MESH_0], config, filename);
+  if (config->GetReadBinaryRestart()) {
+    restartFilename = config->GetFilename(restartFilename, ".dat", iter);
+    ReadSU2RestartBinary(geometry[MESH_0], config, filename);
   } else {
-    restart_filename = config->GetFilename(restart_filename, ".csv", val_iter);
-    Read_SU2_Restart_ASCII(geometry[MESH_0], config, filename);
+    restartFilename = config->GetFilename(restartFilename, ".csv", iter);
+    ReadSU2RestartASCII(geometry[MESH_0], config, filename);
   }
 
-  BasicLoadRestart(geometry[MESH_0], config, restart_filename, geometry[MESH_0]->GetnDim());
+  BasicLoadRestart(geometry[MESH_0], config, restartFilename, geometry[MESH_0]->GetnDim());
 
 }

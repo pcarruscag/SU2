@@ -42,7 +42,7 @@
 class CCoolPropConductivity final : public CConductivityModel {
  private:
 #ifdef USE_COOLPROP
-  std::unique_ptr<CoolProp::AbstractState> fluid_entity; /*!< \brief fluid entity */
+  std::unique_ptr<CoolProp::AbstractState> fluidEntity; /*!< \brief fluid entity */
 #endif
   /*!< \brief list of fluids whose conductivity model is available in CoolProp */
   const vector<string> fluidNameList = {
@@ -62,7 +62,7 @@ class CCoolPropConductivity final : public CConductivityModel {
    */
   CCoolPropConductivity(const string& fluidname) {
 #ifdef USE_COOLPROP
-    fluid_entity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
+    fluidEntity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
     if (std::find(fluidNameList.begin(), fluidNameList.end(), fluidname) == fluidNameList.end()) {
       SU2_MPI::Error("Conductivity model not available for this fluid in CoolProp library.", CURRENT_FUNCTION);
     }
@@ -79,8 +79,8 @@ class CCoolPropConductivity final : public CConductivityModel {
    */
   void SetConductivity(su2double t, su2double rho, su2double, su2double, su2double, su2double, su2double) override {
 #ifdef USE_COOLPROP
-    fluid_entity->update(CoolProp::DmassT_INPUTS, rho, t);
-    kt_ = fluid_entity->conductivity();
+    fluidEntity->update(CoolProp::DmassT_INPUTS, rho, t);
+    kt = fluidEntity->conductivity();
 #endif
   }
 };

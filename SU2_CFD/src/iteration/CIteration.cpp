@@ -30,18 +30,18 @@
 #include "../../include/output/COutput.hpp"
 #include "../../include/solvers/CFEASolver.hpp"
 
-void CIteration::SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surface_movement,
-                                  CVolumetricMovement* grid_movement, CSolver*** solver, CConfig* config,
-                                  unsigned long IntIter, unsigned long TimeIter) {
+void CIteration::SetGridMovement(CGeometry** geometry, CSurfaceMovement* surfaceMovement,
+                                  CVolumetricMovement* gridMovement, CSolver*** solver, CConfig* config,
+                                  unsigned long intIter, unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
-  unsigned short Kind_Grid_Movement = config->GetKind_GridMovement();
-  bool adjoint = config->GetContinuous_Adjoint();
+  unsigned short kindGridMovement = config->GetKindGridMovement();
+  bool adjoint = config->GetContinuousAdjoint();
 
-  unsigned short val_iZone = config->GetiZone();
+  unsigned short valIZone = config->GetiZone();
 
   /*--- Perform mesh movement depending on specified type ---*/
-  switch (Kind_Grid_Movement) {
+  switch (kindGridMovement) {
     case RIGID_MOTION:
 
       if (rank == MASTER_NODE) cout << endl << " Performing rigid mesh transformation." << endl;
@@ -50,15 +50,15 @@ void CIteration::SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surfac
        of rigid mesh motion. These routines also compute analytic grid
        velocities for the fine mesh. ---*/
 
-      grid_movement->Rigid_Translation(geometry[MESH_0], config, val_iZone, TimeIter);
-      grid_movement->Rigid_Plunging(geometry[MESH_0], config, val_iZone, TimeIter);
-      grid_movement->Rigid_Pitching(geometry[MESH_0], config, val_iZone, TimeIter);
-      grid_movement->Rigid_Rotation(geometry[MESH_0], config, val_iZone, TimeIter);
+      gridMovement->RigidTranslation(geometry[MESH_0], config, valIZone, timeIter);
+      gridMovement->RigidPlunging(geometry[MESH_0], config, valIZone, timeIter);
+      gridMovement->RigidPitching(geometry[MESH_0], config, valIZone, timeIter);
+      gridMovement->RigidRotation(geometry[MESH_0], config, valIZone, timeIter);
 
       /*--- Update the multigrid structure after moving the finest grid,
        including computing the grid velocities on the coarser levels. ---*/
 
-      grid_movement->UpdateMultiGrid(geometry, config);
+      gridMovement->UpdateMultiGrid(geometry, config);
 
       break;
 
@@ -92,29 +92,29 @@ void CIteration::SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surfac
       break;
   }
 
-  if (config->GetSurface_Movement(AEROELASTIC) || config->GetSurface_Movement(AEROELASTIC_RIGID_MOTION) || config->GetSurface_Movement(MOVING_WALL)) {
+  if (config->GetSurfaceMovement(AEROELASTIC) || config->GetSurfaceMovement(AEROELASTIC_RIGID_MOTION) || config->GetSurfaceMovement(MOVING_WALL)) {
     /*--- Apply rigid mesh transformation to entire grid first, if necessary ---*/
 
-    if (IntIter == 0) {
+    if (intIter == 0) {
 
-      if (Kind_Grid_Movement == AEROELASTIC_RIGID_MOTION) {
+      if (kindGridMovement == AEROELASTIC_RIGID_MOTION) {
         if (rank == MASTER_NODE) cout << endl << " Performing rigid mesh transformation." << endl;
 
         /*--- Move each node in the volume mesh using the specified type
          of rigid mesh motion. These routines also compute analytic grid
          velocities for the fine mesh. ---*/
 
-        grid_movement->Rigid_Translation(geometry[MESH_0], config, val_iZone, TimeIter);
-        grid_movement->Rigid_Plunging(geometry[MESH_0], config, val_iZone, TimeIter);
-        grid_movement->Rigid_Pitching(geometry[MESH_0], config, val_iZone, TimeIter);
-        grid_movement->Rigid_Rotation(geometry[MESH_0], config, val_iZone, TimeIter);
+        gridMovement->RigidTranslation(geometry[MESH_0], config, valIZone, timeIter);
+        gridMovement->RigidPlunging(geometry[MESH_0], config, valIZone, timeIter);
+        gridMovement->RigidPitching(geometry[MESH_0], config, valIZone, timeIter);
+        gridMovement->RigidRotation(geometry[MESH_0], config, valIZone, timeIter);
 
         /*--- Update the multigrid structure after moving the finest grid,
          including computing the grid velocities on the coarser levels. ---*/
 
-        grid_movement->UpdateMultiGrid(geometry, config);
+        gridMovement->UpdateMultiGrid(geometry, config);
       }
-      if (config->GetSurface_Movement(MOVING_WALL)) {
+      if (config->GetSurfaceMovement(MOVING_WALL)) {
         for (auto iMGlevel = 0u; iMGlevel <= config->GetnMGLevels(); iMGlevel++) {
           geometry[iMGlevel]->SetWallVelocity(config, iMGlevel == 0u);
         }
@@ -123,17 +123,17 @@ void CIteration::SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surfac
     }
 
     /*--- Use the if statement to move the grid only at selected dual time step iterations. ---*/
-    else if (IntIter % config->GetAeroelasticIter() == 0) {
+    else if (intIter % config->GetAeroelasticIter() == 0) {
       if (rank == MASTER_NODE) cout << endl << " Solving aeroelastic equations and updating surface positions." << endl;
 
       /*--- Solve the aeroelastic equations for the new node locations of the moving markers(surfaces) ---*/
 
-      solver[MESH_0][FLOW_SOL]->Aeroelastic(surface_movement, geometry[MESH_0], config, TimeIter);
+      solver[MESH_0][FLOW_SOL]->Aeroelastic(surfaceMovement, geometry[MESH_0], config, timeIter);
 
       /*--- Deform the volume grid around the new boundary locations ---*/
 
       if (rank == MASTER_NODE) cout << " Deforming the volume grid due to the aeroelastic movement." << endl;
-      grid_movement->SetVolume_Deformation(geometry[MESH_0], config, true);
+      gridMovement->SetVolumeDeformation(geometry[MESH_0], config, true);
 
       /*--- Update the grid velocities on the fine mesh using finite
        differencing based on node coordinates at previous times. ---*/
@@ -144,27 +144,27 @@ void CIteration::SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surfac
       /*--- Update the multigrid structure after moving the finest grid,
        including computing the grid velocities on the coarser levels. ---*/
 
-      grid_movement->UpdateMultiGrid(geometry, config);
+      gridMovement->UpdateMultiGrid(geometry, config);
     }
   }
 
-  if (config->GetSurface_Movement(EXTERNAL) || config->GetSurface_Movement(EXTERNAL_ROTATION)) {
+  if (config->GetSurfaceMovement(EXTERNAL) || config->GetSurfaceMovement(EXTERNAL_ROTATION)) {
     /*--- Apply rigid rotation to entire grid first, if necessary ---*/
 
-    if (Kind_Grid_Movement == EXTERNAL_ROTATION) {
+    if (kindGridMovement == EXTERNAL_ROTATION) {
       if (rank == MASTER_NODE) cout << " Updating node locations by rigid rotation." << endl;
-      grid_movement->Rigid_Rotation(geometry[MESH_0], config, val_iZone, TimeIter);
+      gridMovement->RigidRotation(geometry[MESH_0], config, valIZone, timeIter);
     }
 
     /*--- Load new surface node locations from external files ---*/
 
     if (rank == MASTER_NODE) cout << " Updating surface locations from file." << endl;
-    surface_movement->SetExternal_Deformation(geometry[MESH_0], config, val_iZone, TimeIter);
+    surfaceMovement->SetExternalDeformation(geometry[MESH_0], config, valIZone, timeIter);
 
     /*--- Deform the volume grid around the new boundary locations ---*/
 
     if (rank == MASTER_NODE) cout << " Deforming the volume grid." << endl;
-    grid_movement->SetVolume_Deformation(geometry[MESH_0], config, true);
+    gridMovement->SetVolumeDeformation(geometry[MESH_0], config, true);
 
     /*--- Update the grid velocities on the fine mesh using finite
        differencing based on node coordinates at previous times. ---*/
@@ -177,19 +177,19 @@ void CIteration::SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surfac
     /*--- Update the multigrid structure after moving the finest grid,
        including computing the grid velocities on the coarser levels. ---*/
 
-    grid_movement->UpdateMultiGrid(geometry, config);
+    gridMovement->UpdateMultiGrid(geometry, config);
   }
 }
 
-void CIteration::SetMesh_Deformation(CGeometry** geometry, CSolver** solver, CNumerics*** numerics, CConfig* config,
-                                     RECORDING kind_recording) {
+void CIteration::SetMeshDeformation(CGeometry** geometry, CSolver** solver, CNumerics*** numerics, CConfig* config,
+                                     RECORDING kindRecording) {
   SU2_ZONE_SCOPED
-  if (!config->GetDeform_Mesh()) return;
+  if (!config->GetDeformMesh()) return;
 
   /*--- Perform the elasticity mesh movement ---*/
 
   bool wasActive = false;
-  if ((kind_recording != RECORDING::MESH_DEFORM) && !config->GetMultizone_Problem()) {
+  if ((kindRecording != RECORDING::MESH_DEFORM) && !config->GetMultizoneProblem()) {
     /*--- In a primal run, AD::TapeActive returns a false ---*/
     /*--- In any other recordings, the tape is passive during the deformation. ---*/
     wasActive = AD::BeginPassive();
@@ -197,7 +197,7 @@ void CIteration::SetMesh_Deformation(CGeometry** geometry, CSolver** solver, CNu
 
   /*--- Set the stiffness of each element mesh into the mesh numerics ---*/
 
-  solver[MESH_SOL]->SetMesh_Stiffness(numerics[MESH_SOL], config);
+  solver[MESH_SOL]->SetMeshStiffness(numerics[MESH_SOL], config);
 
   /*--- Deform the volume grid around the new boundary locations ---*/
 
@@ -208,28 +208,28 @@ void CIteration::SetMesh_Deformation(CGeometry** geometry, CSolver** solver, CNu
 }
 
 void CIteration::Output(COutput* output, CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                        unsigned long InnerIter, bool StopCalc, unsigned short val_iZone, unsigned short val_iInst) {
+                        unsigned long innerIter, bool stopCalc, unsigned short iZone, unsigned short iInst) {
   SU2_ZONE_SCOPED
-  output->SetResultFiles(geometry[val_iZone][INST_0][MESH_0], config[val_iZone], solver[val_iZone][INST_0][MESH_0],
-                          InnerIter);
+  output->SetResultFiles(geometry[iZone][INST_0][MESH_0], config[iZone], solver[iZone][INST_0][MESH_0],
+                          innerIter);
 }
 
-void CIteration::InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid, unsigned short val_iZone) {
-  TurbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
+void CIteration::InitTurboPerformance(CGeometry* geometry, CConfig** config, CFluidModel* fluid, unsigned short iZone) {
+  turbomachineryStagePerformance = std::make_shared<CTurbomachineryStagePerformance>(*fluid);
 }
 
-void CIteration::ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometry_container, CConfig** config_container) {
+void CIteration::ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometryContainer, CConfig** configContainer) {
   // Computes the turboperformance per blade in zone iBlade
-  const auto nZone = config_container[ZONE_0]->GetnZone();
+  const auto nZone = configContainer[ZONE_0]->GetnZone();
 
   if (rank == MASTER_NODE) {
-    auto TurbomachineryBladePerformances = GetBladesPerformanceVector(solver, nZone);
+    auto turbomachineryBladePerformances = GetBladesPerformanceVector(solver, nZone);
 
-    auto nSpan = config_container[ZONE_0]->GetnSpanWiseSections();
-    auto InState = TurbomachineryBladePerformances[ZONE_0]->GetBladesPerformances().at(nSpan)->GetInletState();
-    nSpan = config_container[nZone-1]->GetnSpanWiseSections();
-    auto OutState =  TurbomachineryBladePerformances[nZone-1]->GetBladesPerformances().at(nSpan)->GetOutletState();
+    auto nSpan = configContainer[ZONE_0]->GetnSpanWiseSections();
+    auto inState = turbomachineryBladePerformances[ZONE_0]->GetBladesPerformances().at(nSpan)->GetInletState();
+    nSpan = configContainer[nZone-1]->GetnSpanWiseSections();
+    auto outState =  turbomachineryBladePerformances[nZone-1]->GetBladesPerformances().at(nSpan)->GetOutletState();
     
-    TurbomachineryStagePerformance->ComputePerformanceStage(InState, OutState, config_container[nZone-1]);
+    turbomachineryStagePerformance->ComputePerformanceStage(inState, outState, configContainer[nZone-1]);
   }
 }

@@ -31,14 +31,14 @@ using namespace std;
 
 int main(int argc, char* argv[]) {
   unsigned short iZone, iInst;
-  su2double StartTime = 0.0, StopTime = 0.0, UsedTime = 0.0;
+  su2double startTime = 0.0, stopTime = 0.0, usedTime = 0.0;
 
-  char config_file_name[MAX_STRING_SIZE];
+  char configFileName[MAX_STRING_SIZE];
 
   /*--- MPI initialization ---*/
 
   SU2_MPI::Init(&argc, &argv);
-  SU2_MPI::Comm MPICommunicator = SU2_MPI::GetComm();
+  SU2_MPI::Comm mpiCommunicator = SU2_MPI::GetComm();
 
   const int rank = SU2_MPI::GetRank();
   const int size = SU2_MPI::GetSize();
@@ -46,33 +46,33 @@ int main(int argc, char* argv[]) {
   /*--- Pointer to different structures that will be used throughout the entire code ---*/
 
   COutput** output = nullptr;
-  CGeometry*** geometry_container = nullptr;
-  CSolver*** solver_container = nullptr;
-  CConfig** config_container = nullptr;
-  CConfig* driver_config = nullptr;
+  CGeometry*** geometryContainer = nullptr;
+  CSolver*** solverContainer = nullptr;
+  CConfig** configContainer = nullptr;
+  CConfig* driverConfig = nullptr;
   unsigned short* nInst = nullptr;
 
   /*--- Load in the number of zones and spatial dimensions in the mesh file (if no config
    file is specified, default.cfg is used) ---*/
 
   if (argc == 2 || argc == 3) {
-    strcpy(config_file_name, argv[1]);
+    strcpy(configFileName, argv[1]);
   } else {
-    strcpy(config_file_name, "default.cfg");
+    strcpy(configFileName, "default.cfg");
   }
 
   CConfig* config = nullptr;
-  config = new CConfig(config_file_name, SU2_COMPONENT::SU2_SOL);
+  config = new CConfig(configFileName, Su2Component::SU2_SOL);
 
   const auto nZone = config->GetnZone();
 
   /*--- Definition of the containers per zones ---*/
 
-  solver_container = new CSolver**[nZone]();
-  config_container = new CConfig*[nZone]();
-  geometry_container = new CGeometry**[nZone]();
+  solverContainer = new CSolver**[nZone]();
+  configContainer = new CConfig*[nZone]();
+  geometryContainer = new CGeometry**[nZone]();
   nInst = new unsigned short[nZone];
-  driver_config = nullptr;
+  driverConfig = nullptr;
   output = new COutput*[nZone]();
 
   for (iZone = 0; iZone < nZone; iZone++) {
@@ -80,13 +80,13 @@ int main(int argc, char* argv[]) {
   }
 
   /*--- Initialize the configuration of the driver ---*/
-  driver_config = new CConfig(config_file_name, SU2_COMPONENT::SU2_SOL, false);
+  driverConfig = new CConfig(configFileName, Su2Component::SU2_SOL, false);
 
   /*--- Initialize a char to store the zone filename ---*/
-  char zone_file_name[MAX_STRING_SIZE];
+  char zoneFileName[MAX_STRING_SIZE];
 
   /*--- Store a boolean for multizone problems ---*/
-  const bool multizone = config->GetMultizone_Problem();
+  const bool multizone = config->GetMultizoneProblem();
 
   /*--- Loop over all zones to initialize the various classes. In most
    cases, nZone is equal to one. This represents the solution of a partial
@@ -97,22 +97,21 @@ int main(int argc, char* argv[]) {
      constructor, the input configuration file is parsed and all options are
      read and stored. ---*/
 
-    if (driver_config->GetnConfigFiles() > 0) {
-      strcpy(zone_file_name, driver_config->GetConfigFilename(iZone).c_str());
-      config_container[iZone] = new CConfig(driver_config, zone_file_name, SU2_COMPONENT::SU2_SOL, iZone, nZone, true);
+    if (driverConfig->GetnConfigFiles() > 0) {
+      strcpy(zoneFileName, driverConfig->GetConfigFilename(iZone).c_str());
+      configContainer[iZone] = new CConfig(driverConfig, zoneFileName, Su2Component::SU2_SOL, iZone, nZone, true);
     } else {
-      config_container[iZone] =
-          new CConfig(driver_config, config_file_name, SU2_COMPONENT::SU2_SOL, iZone, nZone, true);
+      configContainer[iZone] = new CConfig(driverConfig, configFileName, Su2Component::SU2_SOL, iZone, nZone, true);
     }
 
-    config_container[iZone]->SetMPICommunicator(MPICommunicator);
+    configContainer[iZone]->SetMPICommunicator(mpiCommunicator);
   }
 
   /*--- Set the multizone part of the problem. ---*/
   if (multizone) {
     for (iZone = 0; iZone < nZone; iZone++) {
       /*--- Set the interface markers for multizone ---*/
-      config_container[iZone]->SetMultizone(driver_config, config_container);
+      configContainer[iZone]->SetMultizone(driverConfig, configContainer);
     }
   }
 
@@ -120,105 +119,105 @@ int main(int argc, char* argv[]) {
   for (iZone = 0; iZone < nZone; iZone++) {
     /*--- Determine whether or not the FEM solver is used, which decides the
      type of geometry classes that are instantiated. ---*/
-    const bool fem_solver = config_container[iZone]->GetFEMSolver();
+    const bool femSolver = configContainer[iZone]->GetFEMSolver();
 
     /*--- Read the number of instances for each zone ---*/
 
-    nInst[iZone] = config_container[iZone]->GetnTimeInstances();
+    nInst[iZone] = configContainer[iZone]->GetnTimeInstances();
 
-    geometry_container[iZone] = new CGeometry*[nInst[iZone]];
-    solver_container[iZone] = new CSolver*[nInst[iZone]];
+    geometryContainer[iZone] = new CGeometry*[nInst[iZone]];
+    solverContainer[iZone] = new CSolver*[nInst[iZone]];
 
     for (iInst = 0; iInst < nInst[iZone]; iInst++) {
       /*--- Allocate solver. ---*/
-      solver_container[iZone][iInst] = nullptr;
+      solverContainer[iZone][iInst] = nullptr;
 
-      config_container[iZone]->SetiInst(iInst);
+      configContainer[iZone]->SetiInst(iInst);
 
       /*--- Definition of the geometry class to store the primal grid in the partitioning process. ---*/
 
-      CGeometry* geometry_aux = nullptr;
+      CGeometry* geometryAux = nullptr;
 
       /*--- All ranks process the grid and call ParMETIS for partitioning ---*/
 
-      geometry_aux = new CPhysicalGeometry(config_container[iZone], iZone, nZone);
+      geometryAux = new CPhysicalGeometry(configContainer[iZone], iZone, nZone);
 
       /*--- Color the initial grid and set the send-receive domains (ParMETIS) ---*/
 
-      if (fem_solver)
-        geometry_aux->SetColorFEMGrid_Parallel(config_container[iZone]);
+      if (femSolver)
+        geometryAux->SetColorFEMGridParallel(configContainer[iZone]);
       else
-        geometry_aux->SetColorGrid_Parallel(config_container[iZone]);
+        geometryAux->SetColorGridParallel(configContainer[iZone]);
 
       /*--- Allocate the memory of the current domain, and divide the grid between the nodes ---*/
 
-      geometry_container[iZone][iInst] = nullptr;
+      geometryContainer[iZone][iInst] = nullptr;
 
       /*--- Build the grid data structures using the ParMETIS coloring. ---*/
 
-      if (fem_solver) {
-        switch (config_container[iZone]->GetKind_FEM_Flow()) {
+      if (femSolver) {
+        switch (configContainer[iZone]->GetKindFEMFlow()) {
           case DG: {
-            geometry_container[iZone][iInst] = new CMeshFEM_DG(geometry_aux, config_container[iZone]);
+            geometryContainer[iZone][iInst] = new CMeshFEMDG(geometryAux, configContainer[iZone]);
             break;
           }
         }
       } else {
-        geometry_container[iZone][iInst] = new CPhysicalGeometry(geometry_aux, config_container[iZone]);
+        geometryContainer[iZone][iInst] = new CPhysicalGeometry(geometryAux, configContainer[iZone]);
       }
 
-      /*--- Deallocate the memory of geometry_aux ---*/
+      /*--- Deallocate the memory of geometryAux ---*/
 
-      delete geometry_aux;
-
-      /*--- Add the Send/Receive boundaries ---*/
-
-      geometry_container[iZone][iInst]->SetSendReceive(config_container[iZone]);
+      delete geometryAux;
 
       /*--- Add the Send/Receive boundaries ---*/
 
-      geometry_container[iZone][iInst]->SetBoundaries(config_container[iZone]);
+      geometryContainer[iZone][iInst]->SetSendReceive(configContainer[iZone]);
+
+      /*--- Add the Send/Receive boundaries ---*/
+
+      geometryContainer[iZone][iInst]->SetBoundaries(configContainer[iZone]);
 
       /*--- Create the vertex structure (required for MPI) ---*/
 
       if (rank == MASTER_NODE) cout << "Identify vertices." << endl;
-      geometry_container[iZone][iInst]->SetVertex(config_container[iZone]);
+      geometryContainer[iZone][iInst]->SetVertex(configContainer[iZone]);
 
       /*--- Store the global to local mapping after preprocessing. ---*/
 
       if (rank == MASTER_NODE) cout << "Storing a mapping from global to local point index." << endl;
-      geometry_container[iZone][iInst]->SetGlobal_to_Local_Point();
+      geometryContainer[iZone][iInst]->SetGlobalToLocalPoint();
 
       /*--- Create the point-to-point MPI communication structures for the fvm solver. ---*/
 
-      if (!fem_solver)
-        geometry_container[iZone][iInst]->PreprocessP2PComms(geometry_container[iZone][iInst], config_container[iZone]);
+      if (!femSolver)
+        geometryContainer[iZone][iInst]->PreprocessP2PComms(geometryContainer[iZone][iInst], configContainer[iZone]);
 
       /* Test for a fem solver, because some more work must be done. */
 
-      if (fem_solver) {
+      if (femSolver) {
         /*--- Carry out a dynamic cast to CMeshFEM_DG, such that it is not needed to
          define all virtual functions in the base class CGeometry. ---*/
-        auto* DGMesh = dynamic_cast<CMeshFEM_DG*>(geometry_container[iZone][iInst]);
+        auto* dgMesh = dynamic_cast<CMeshFEMDG*>(geometryContainer[iZone][iInst]);
 
         /*--- Determine the standard elements for the volume elements. ---*/
         if (rank == MASTER_NODE) cout << "Creating standard volume elements." << endl;
-        DGMesh->CreateStandardVolumeElements(config_container[iZone]);
+        dgMesh->CreateStandardVolumeElements(configContainer[iZone]);
 
         /*--- Create the face information needed to compute the contour integral
          for the elements in the Discontinuous Galerkin formulation. ---*/
         if (rank == MASTER_NODE) cout << "Creating face information." << endl;
-        DGMesh->CreateFaces(config_container[iZone]);
+        dgMesh->CreateFaces(configContainer[iZone]);
       }
     }
   }
 
-  const bool fsi = config_container[ZONE_0]->GetFSI_Simulation();
-  const bool fem_solver = config_container[ZONE_0]->GetFEMSolver();
+  const bool fsi = configContainer[ZONE_0]->GetFSISimulation();
+  const bool femSolver = configContainer[ZONE_0]->GetFEMSolver();
 
   /*--- Set up a timer for performance benchmarking (preprocessing time is included) ---*/
 
-  StartTime = SU2_MPI::Wtime();
+  startTime = SU2_MPI::Wtime();
 
   if (rank == MASTER_NODE)
     cout << endl << "------------------------- Solution Postprocessing -----------------------" << endl;
@@ -227,84 +226,81 @@ int main(int argc, char* argv[]) {
    solution merging routines accordingly.---*/
 
   if (multizone) {
-    bool TimeDomain = driver_config->GetTime_Domain();
+    bool timeDomain = driverConfig->GetTimeDomain();
 
-    if (TimeDomain) {
-      su2double Physical_dt, Physical_t;
-      unsigned long TimeIter = 0;
-      bool StopCalc = false;
+    if (timeDomain) {
+      su2double physicalDt, physicalT;
+      unsigned long timeIter = 0;
+      bool stopCalc = false;
 
       /*--- Physical time step ---*/
-      Physical_dt = driver_config->GetTime_Step();
+      physicalDt = driverConfig->GetTimeStep();
 
-      /*--- Check for an unsteady restart. Update TimeIter if necessary. ---*/
-      if (driver_config->GetRestart()) {
-        TimeIter = driver_config->GetRestart_Iter();
+      /*--- Check for an unsteady restart. Update timeIter if necessary. ---*/
+      if (driverConfig->GetRestart()) {
+        timeIter = driverConfig->GetRestartIter();
       }
 
       /*--- Instantiate the solvers for each zone. ---*/
       for (iZone = 0; iZone < nZone; iZone++) {
-        config_container[iZone]->SetiInst(INST_0);
-        config_container[iZone]->SetTimeIter(TimeIter);
-        solver_container[iZone][INST_0] =
-            new CBaselineSolver(geometry_container[iZone][INST_0], config_container[iZone]);
+        configContainer[iZone]->SetiInst(INST_0);
+        configContainer[iZone]->SetTimeIter(timeIter);
+        solverContainer[iZone][INST_0] = new CBaselineSolver(geometryContainer[iZone][INST_0], configContainer[iZone]);
 
-        output[iZone] = new CBaselineOutput(config_container[iZone], geometry_container[iZone][INST_0]->GetnDim(),
-                                            solver_container[iZone][INST_0]);
-        output[iZone]->PreprocessVolumeOutput(config_container[iZone]);
-        output[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+        output[iZone] = new CBaselineOutput(configContainer[iZone], geometryContainer[iZone][INST_0]->GetnDim(),
+                                            solverContainer[iZone][INST_0]);
+        output[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
+        output[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
       }
 
       /*--- Loop over the whole time domain ---*/
-      while (TimeIter < driver_config->GetnTime_Iter()) {
+      while (timeIter < driverConfig->GetnTimeIter()) {
         /*--- Check if the maximum time has been surpassed. ---*/
-        Physical_t = (TimeIter + 1) * Physical_dt;
-        if (Physical_t >= driver_config->GetMax_Time()) StopCalc = true;
+        physicalT = (timeIter + 1) * physicalDt;
+        if (physicalT >= driverConfig->GetMaxTime()) stopCalc = true;
 
-        if ((TimeIter + 1 == driver_config->GetnTime_Iter()) ||  // The last time iteration
-            (StopCalc) ||                                        // We have surpassed the requested time
-            ((TimeIter == 0) || (TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) ==
+        if ((timeIter + 1 == driverConfig->GetnTimeIter()) ||  // The last time iteration
+            (stopCalc) ||                                      // We have surpassed the requested time
+            ((timeIter == 0) || (timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) ==
                                  0))  // The iteration has been requested
         ) {
           if (rank == MASTER_NODE)
-            cout << "Writing the volume solution for time step " << TimeIter << ", t = " << Physical_t << " s ."
-                 << endl;
+            cout << "Writing the volume solution for time step " << timeIter << ", t = " << physicalT << " s ." << endl;
 
           /*--- Load the restart for all the zones. ---*/
           for (iZone = 0; iZone < nZone; iZone++) {
             /*--- Set the current iteration number in the config class. ---*/
-            config_container[iZone]->SetTimeIter(TimeIter);
+            configContainer[iZone]->SetTimeIter(timeIter);
             /*--- So far, only enabled for single-instance problems ---*/
-            config_container[iZone]->SetiInst(INST_0);
-            solver_container[iZone][INST_0]->LoadRestart(geometry_container[iZone], &solver_container[iZone],
-                                                         config_container[iZone], TimeIter, true);
+            configContainer[iZone]->SetiInst(INST_0);
+            solverContainer[iZone][INST_0]->LoadRestart(geometryContainer[iZone], &solverContainer[iZone],
+                                                        configContainer[iZone], timeIter, true);
           }
 
           for (iZone = 0; iZone < nZone; iZone++) {
-            WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
-                       output[iZone], TimeIter);
+            WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
+                       output[iZone], timeIter);
           }
         }
 
-        TimeIter++;
-        if (StopCalc) break;
+        timeIter++;
+        if (stopCalc) break;
       }
     } else {
       /*--- Steady simulation: merge the solution files for each zone. ---*/
       for (iZone = 0; iZone < nZone; iZone++) {
-        config_container[iZone]->SetiInst(INST_0);
+        configContainer[iZone]->SetiInst(INST_0);
         /*--- Definition of the solution class ---*/
-        solver_container[iZone][INST_0] =
-            new CBaselineSolver(geometry_container[iZone][INST_0], config_container[iZone]);
-        solver_container[iZone][INST_0]->LoadRestart(geometry_container[iZone], &solver_container[iZone],
-                                                     config_container[iZone], 0, true);
-        output[iZone] = new CBaselineOutput(config_container[iZone], geometry_container[iZone][INST_0]->GetnDim(),
-                                            solver_container[iZone][INST_0]);
-        output[iZone]->PreprocessVolumeOutput(config_container[iZone]);
-        output[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+        solverContainer[iZone][INST_0] = new CBaselineSolver(geometryContainer[iZone][INST_0], configContainer[iZone]);
+        solverContainer[iZone][INST_0]->LoadRestart(geometryContainer[iZone], &solverContainer[iZone],
+                                                    configContainer[iZone], 0, true);
+        output[iZone] = new CBaselineOutput(configContainer[iZone], geometryContainer[iZone][INST_0]->GetnDim(),
+                                            solverContainer[iZone][INST_0]);
+        output[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
+        output[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
       }
       for (iZone = 0; iZone < nZone; iZone++) {
-        WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
+        WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
                    output[iZone], 0);
       }
     }
@@ -315,164 +311,163 @@ int main(int argc, char* argv[]) {
                      CURRENT_FUNCTION);
     }
 
-    su2double Physical_dt, Physical_t;
-    unsigned long TimeIter = 0, TimeIterFlow = 0, TimeIterFEM = 0;
-    bool StopCalc = false;
-    bool SolutionInstantiatedFlow = false, SolutionInstantiatedFEM = false;
+    su2double physicalDt, physicalT;
+    unsigned long timeIter = 0, timeIterFlow = 0, timeIterFEM = 0;
+    bool stopCalc = false;
+    bool solutionInstantiatedFlow = false, solutionInstantiatedFEM = false;
 
     /*--- Check for an unsteady restart. Update ExtIter if necessary. ---*/
-    if (config_container[ZONE_0]->GetRestart()) {
-      TimeIterFlow = config_container[ZONE_0]->GetRestart_Iter();
-      TimeIterFEM = config_container[ZONE_1]->GetRestart_Iter();
-      if (TimeIterFlow != TimeIterFEM) {
+    if (configContainer[ZONE_0]->GetRestart()) {
+      timeIterFlow = configContainer[ZONE_0]->GetRestartIter();
+      timeIterFEM = configContainer[ZONE_1]->GetRestartIter();
+      if (timeIterFlow != timeIterFEM) {
         SU2_MPI::Error("For multizone computations, please add the number of zones as a second argument for SU2_SOL.",
                        CURRENT_FUNCTION);
       } else {
-        TimeIter = TimeIterFlow;
+        timeIter = timeIterFlow;
       }
     }
 
-    while (TimeIter < config_container[ZONE_0]->GetnTime_Iter()) {
+    while (timeIter < configContainer[ZONE_0]->GetnTimeIter()) {
       /*--- Check several conditions in order to merge the correct time step files. ---*/
 
-      Physical_dt = config_container[ZONE_0]->GetDelta_UnstTime();
-      Physical_t = (TimeIter + 1) * Physical_dt;
-      if (Physical_t >= config_container[ZONE_0]->GetTotal_UnstTime()) StopCalc = true;
+      physicalDt = configContainer[ZONE_0]->GetDeltaUnstTime();
+      physicalT = (timeIter + 1) * physicalDt;
+      if (physicalT >= configContainer[ZONE_0]->GetTotalUnstTime()) stopCalc = true;
 
-      if (((TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter()) ||
-           ((TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0) && (TimeIter != 0) &&
-            (config_container[ZONE_0]->GetTime_Marching() != TIME_MARCHING::DT_STEPPING_1ST) &&
-            (config_container[ZONE_0]->GetTime_Marching() != TIME_MARCHING::DT_STEPPING_2ND)) ||
-           (StopCalc) ||
-           (((config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-             (config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)) &&
-            ((TimeIter == 0) || (TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0))))
+      if (((timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter()) ||
+           ((timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0) && (timeIter != 0) &&
+            (configContainer[ZONE_0]->GetTimeMarching() != TimeMarching::DT_STEPPING_1ST) &&
+            (configContainer[ZONE_0]->GetTimeMarching() != TimeMarching::DT_STEPPING_2ND)) ||
+           (stopCalc) ||
+           (((configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+             (configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) &&
+            ((timeIter == 0) || (timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0))))
 
           &&
 
-          ((TimeIter + 1 == config_container[ZONE_1]->GetnTime_Iter()) || (StopCalc) ||
-           ((config_container[ZONE_1]->GetTime_Domain()) &&
-            ((TimeIter == 0) || (TimeIter % config_container[ZONE_1]->GetVolumeOutputFrequency(0) == 0))))
+          ((timeIter + 1 == configContainer[ZONE_1]->GetnTimeIter()) || (stopCalc) ||
+           ((configContainer[ZONE_1]->GetTimeDomain()) &&
+            ((timeIter == 0) || (timeIter % configContainer[ZONE_1]->GetVolumeOutputFrequency(0) == 0))))
 
       ) {
         /*--- Set the current iteration number in the config class. ---*/
-        config_container[ZONE_0]->SetTimeIter(TimeIter);
-        config_container[ZONE_1]->SetTimeIter(TimeIter);
+        configContainer[ZONE_0]->SetTimeIter(timeIter);
+        configContainer[ZONE_1]->SetTimeIter(timeIter);
 
         /*--- Read in the restart file for this time step ---*/
 
         /*--- For the fluid zone (ZONE_0) ---*/
         /*--- Either instantiate the solution class or load a restart file. ---*/
-        if (!SolutionInstantiatedFlow &&
-            (TimeIter == 0 ||
-             ((config_container[ZONE_0]->GetRestart() &&
-               (SU2_TYPE::Int(TimeIter) == SU2_TYPE::Int(config_container[ZONE_0]->GetRestart_Iter()))) ||
-              TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
-              TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter()))) {
-          solver_container[ZONE_0][INST_0] =
-              new CBaselineSolver(geometry_container[ZONE_0][INST_0], config_container[ZONE_0]);
-          output[ZONE_0] = new CBaselineOutput(config_container[ZONE_0], geometry_container[ZONE_0][INST_0]->GetnDim(),
-                                               solver_container[ZONE_0][INST_0]);
-          output[ZONE_0]->PreprocessVolumeOutput(config_container[ZONE_0]);
-          output[ZONE_0]->PreprocessHistoryOutput(config_container[ZONE_0], false);
+        if (!solutionInstantiatedFlow &&
+            (timeIter == 0 ||
+             ((configContainer[ZONE_0]->GetRestart() &&
+               (SU2_TYPE::Int(timeIter) == SU2_TYPE::Int(configContainer[ZONE_0]->GetRestartIter()))) ||
+              timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
+              timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter()))) {
+          solverContainer[ZONE_0][INST_0] =
+              new CBaselineSolver(geometryContainer[ZONE_0][INST_0], configContainer[ZONE_0]);
+          output[ZONE_0] = new CBaselineOutput(configContainer[ZONE_0], geometryContainer[ZONE_0][INST_0]->GetnDim(),
+                                               solverContainer[ZONE_0][INST_0]);
+          output[ZONE_0]->PreprocessVolumeOutput(configContainer[ZONE_0]);
+          output[ZONE_0]->PreprocessHistoryOutput(configContainer[ZONE_0], false);
 
-          SolutionInstantiatedFlow = true;
+          solutionInstantiatedFlow = true;
         }
-        solver_container[ZONE_0][INST_0]->LoadRestart_FSI(geometry_container[ZONE_0][INST_0], config_container[ZONE_0],
-                                                          TimeIter);
+        solverContainer[ZONE_0][INST_0]->LoadRestartFSI(geometryContainer[ZONE_0][INST_0], configContainer[ZONE_0],
+                                                        timeIter);
 
         /*--- For the structural zone (ZONE_1) ---*/
         /*--- Either instantiate the solution class or load a restart file. ---*/
         /*--- Either instantiate the solution class or load a restart file. ---*/
-        if (!SolutionInstantiatedFEM &&
-            (TimeIter == 0 ||
-             ((config_container[ZONE_1]->GetRestart() &&
-               (SU2_TYPE::Int(TimeIter) == SU2_TYPE::Int(config_container[ZONE_1]->GetRestart_Iter()))) ||
-              TimeIter % config_container[ZONE_1]->GetVolumeOutputFrequency(0) == 0 ||
-              TimeIter + 1 == config_container[ZONE_1]->GetnTime_Iter()))) {
-          solver_container[ZONE_1][INST_0] =
-              new CBaselineSolver(geometry_container[ZONE_1][INST_0], config_container[ZONE_1]);
-          output[ZONE_1] = new CBaselineOutput(config_container[ZONE_1], geometry_container[ZONE_1][INST_0]->GetnDim(),
-                                               solver_container[ZONE_1][INST_0]);
-          output[ZONE_1]->PreprocessVolumeOutput(config_container[ZONE_1]);
-          SolutionInstantiatedFEM = true;
+        if (!solutionInstantiatedFEM &&
+            (timeIter == 0 ||
+             ((configContainer[ZONE_1]->GetRestart() &&
+               (SU2_TYPE::Int(timeIter) == SU2_TYPE::Int(configContainer[ZONE_1]->GetRestartIter()))) ||
+              timeIter % configContainer[ZONE_1]->GetVolumeOutputFrequency(0) == 0 ||
+              timeIter + 1 == configContainer[ZONE_1]->GetnTimeIter()))) {
+          solverContainer[ZONE_1][INST_0] =
+              new CBaselineSolver(geometryContainer[ZONE_1][INST_0], configContainer[ZONE_1]);
+          output[ZONE_1] = new CBaselineOutput(configContainer[ZONE_1], geometryContainer[ZONE_1][INST_0]->GetnDim(),
+                                               solverContainer[ZONE_1][INST_0]);
+          output[ZONE_1]->PreprocessVolumeOutput(configContainer[ZONE_1]);
+          solutionInstantiatedFEM = true;
         }
-        solver_container[ZONE_1][INST_0]->LoadRestart_FSI(geometry_container[ZONE_1][INST_0], config_container[ZONE_1],
-                                                          TimeIter);
+        solverContainer[ZONE_1][INST_0]->LoadRestartFSI(geometryContainer[ZONE_1][INST_0], configContainer[ZONE_1],
+                                                        timeIter);
 
-        if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << TimeIter << "." << endl;
+        if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << timeIter << "." << endl;
         for (iZone = 0; iZone < nZone; iZone++) {
-          WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
-                     output[iZone], TimeIter);
+          WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
+                     output[iZone], timeIter);
         }
       }
 
-      TimeIter++;
-      if (StopCalc) break;
+      timeIter++;
+      if (stopCalc) break;
     }
 
-  } else if (fem_solver) {
-    if (config->GetTime_Domain()) {
+  } else if (femSolver) {
+    if (config->GetTimeDomain()) {
       /*--- Unsteady DG simulation: merge all unsteady time steps. First,
        find the frequency and total number of files to write. ---*/
 
-      su2double Physical_dt, Physical_t;
-      unsigned long TimeIter = 0;
-      bool StopCalc = false;
-      bool* SolutionInstantiated = new bool[nZone];
+      su2double physicalDt, physicalT;
+      unsigned long timeIter = 0;
+      bool stopCalc = false;
+      bool* solutionInstantiated = new bool[nZone];
 
-      for (iZone = 0; iZone < nZone; iZone++) SolutionInstantiated[iZone] = false;
+      for (iZone = 0; iZone < nZone; iZone++) solutionInstantiated[iZone] = false;
 
       /*--- Check for an unsteady restart. Update ExtIter if necessary. ---*/
-      if (config_container[ZONE_0]->GetTime_Domain() && config_container[ZONE_0]->GetRestart())
-        TimeIter = config_container[ZONE_0]->GetRestart_Iter();
+      if (configContainer[ZONE_0]->GetTimeDomain() && configContainer[ZONE_0]->GetRestart())
+        timeIter = configContainer[ZONE_0]->GetRestartIter();
 
-      while (TimeIter < config_container[ZONE_0]->GetnTime_Iter()) {
+      while (timeIter < configContainer[ZONE_0]->GetnTimeIter()) {
         /*--- Check several conditions in order to merge the correct time step files. ---*/
-        Physical_dt = config_container[ZONE_0]->GetDelta_UnstTime();
-        Physical_t = (TimeIter + 1) * Physical_dt;
-        if (Physical_t >= config_container[ZONE_0]->GetTotal_UnstTime()) StopCalc = true;
+        physicalDt = configContainer[ZONE_0]->GetDeltaUnstTime();
+        physicalT = (timeIter + 1) * physicalDt;
+        if (physicalT >= configContainer[ZONE_0]->GetTotalUnstTime()) stopCalc = true;
 
-        if ((TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter()) ||
-            ((TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0) && (TimeIter != 0) &&
-             !(config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::TIME_STEPPING)) ||
-            (StopCalc) ||
-            ((config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::TIME_STEPPING) &&
-             ((TimeIter == 0) || (TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0)))) {
+        if ((timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter()) ||
+            ((timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0) && (timeIter != 0) &&
+             !(configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::TIME_STEPPING)) ||
+            (stopCalc) ||
+            ((configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::TIME_STEPPING) &&
+             ((timeIter == 0) || (timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0)))) {
           /*--- Read in the restart file for this time step ---*/
           for (iZone = 0; iZone < nZone; iZone++) {
             /*--- Set the current iteration number in the config class. ---*/
-            config_container[iZone]->SetTimeIter(TimeIter);
+            configContainer[iZone]->SetTimeIter(timeIter);
 
             /*--- Either instantiate the solution class or load a restart file. ---*/
-            if (!SolutionInstantiated[iZone] &&
-                (TimeIter == 0 || (config_container[ZONE_0]->GetRestart() &&
-                                   ((long)TimeIter == SU2_TYPE::Int(config_container[ZONE_0]->GetRestart_Iter()) ||
-                                    TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
-                                    TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter())))) {
-              solver_container[iZone][INST_0] =
-                  new CBaselineSolver_FEM(geometry_container[iZone][INST_0], config_container[iZone]);
-              output[iZone] =
-                  new CBaselineOutput(config_container[ZONE_0], geometry_container[ZONE_0][INST_0]->GetnDim(),
-                                      solver_container[ZONE_0][INST_0]);
-              output[iZone]->PreprocessVolumeOutput(config_container[ZONE_0]);
-              output[iZone]->PreprocessHistoryOutput(config_container[ZONE_0], false);
-              SolutionInstantiated[iZone] = true;
+            if (!solutionInstantiated[iZone] &&
+                (timeIter == 0 || (configContainer[ZONE_0]->GetRestart() &&
+                                   ((long)timeIter == SU2_TYPE::Int(configContainer[ZONE_0]->GetRestartIter()) ||
+                                    timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
+                                    timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter())))) {
+              solverContainer[iZone][INST_0] =
+                  new CBaselineSolverFEM(geometryContainer[iZone][INST_0], configContainer[iZone]);
+              output[iZone] = new CBaselineOutput(configContainer[ZONE_0], geometryContainer[ZONE_0][INST_0]->GetnDim(),
+                                                  solverContainer[ZONE_0][INST_0]);
+              output[iZone]->PreprocessVolumeOutput(configContainer[ZONE_0]);
+              output[iZone]->PreprocessHistoryOutput(configContainer[ZONE_0], false);
+              solutionInstantiated[iZone] = true;
             }
-            solver_container[iZone][INST_0]->LoadRestart(&geometry_container[iZone][INST_0], &solver_container[iZone],
-                                                         config_container[iZone], (int)TimeIter, true);
+            solverContainer[iZone][INST_0]->LoadRestart(&geometryContainer[iZone][INST_0], &solverContainer[iZone],
+                                                        configContainer[iZone], (int)timeIter, true);
           }
 
-          if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << TimeIter << "." << endl;
+          if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << timeIter << "." << endl;
 
           for (iZone = 0; iZone < nZone; iZone++) {
-            WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
-                       output[iZone], TimeIter);
+            WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
+                       output[iZone], timeIter);
           }
         }
 
-        TimeIter++;
-        if (StopCalc) break;
+        timeIter++;
+        if (stopCalc) break;
       }
 
     } else {
@@ -481,180 +476,179 @@ int main(int argc, char* argv[]) {
       for (iZone = 0; iZone < nZone; iZone++) {
         /*--- Definition of the solution class ---*/
 
-        solver_container[iZone][INST_0] =
-            new CBaselineSolver_FEM(geometry_container[iZone][INST_0], config_container[iZone]);
-        output[iZone] = new CBaselineOutput(config_container[ZONE_0], geometry_container[ZONE_0][INST_0]->GetnDim(),
-                                            solver_container[ZONE_0][INST_0]);
-        output[iZone]->PreprocessVolumeOutput(config_container[ZONE_0]);
-        output[iZone]->PreprocessHistoryOutput(config_container[ZONE_0], false);
-        solver_container[iZone][INST_0]->LoadRestart(&geometry_container[iZone][INST_0], &solver_container[iZone],
-                                                     config_container[iZone], 0, true);
+        solverContainer[iZone][INST_0] =
+            new CBaselineSolverFEM(geometryContainer[iZone][INST_0], configContainer[iZone]);
+        output[iZone] = new CBaselineOutput(configContainer[ZONE_0], geometryContainer[ZONE_0][INST_0]->GetnDim(),
+                                            solverContainer[ZONE_0][INST_0]);
+        output[iZone]->PreprocessVolumeOutput(configContainer[ZONE_0]);
+        output[iZone]->PreprocessHistoryOutput(configContainer[ZONE_0], false);
+        solverContainer[iZone][INST_0]->LoadRestart(&geometryContainer[iZone][INST_0], &solverContainer[iZone],
+                                                    configContainer[iZone], 0, true);
       }
 
       for (iZone = 0; iZone < nZone; iZone++) {
-        WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
+        WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
                    output[iZone], 0);
       }
     }
 
   } else {
-    if (config_container[ZONE_0]->GetTime_Domain()) {
+    if (configContainer[ZONE_0]->GetTimeDomain()) {
       /*--- Unsteady simulation: merge all unsteady time steps. First,
        find the frequency and total number of files to write. ---*/
 
-      su2double Physical_dt, Physical_t;
-      unsigned long TimeIter = 0;
-      bool StopCalc = false;
-      bool* SolutionInstantiated = new bool[nZone];
+      su2double physicalDt, physicalT;
+      unsigned long timeIter = 0;
+      bool stopCalc = false;
+      bool* solutionInstantiated = new bool[nZone];
 
-      for (iZone = 0; iZone < nZone; iZone++) SolutionInstantiated[iZone] = false;
+      for (iZone = 0; iZone < nZone; iZone++) solutionInstantiated[iZone] = false;
 
       /*--- Check for an unsteady restart. Update ExtIter if necessary. ---*/
-      if (config_container[ZONE_0]->GetTime_Domain() && config_container[ZONE_0]->GetRestart())
-        TimeIter = config_container[ZONE_0]->GetRestart_Iter();
+      if (configContainer[ZONE_0]->GetTimeDomain() && configContainer[ZONE_0]->GetRestart())
+        timeIter = configContainer[ZONE_0]->GetRestartIter();
 
-      while (TimeIter < config_container[ZONE_0]->GetnTime_Iter()) {
+      while (timeIter < configContainer[ZONE_0]->GetnTimeIter()) {
         /*--- Check several conditions in order to merge the correct time step files. ---*/
-        Physical_dt = config_container[ZONE_0]->GetTime_Step();
-        Physical_t = (TimeIter + 1) * Physical_dt;
-        if (Physical_t >= config_container[ZONE_0]->GetMax_Time()) StopCalc = true;
+        physicalDt = configContainer[ZONE_0]->GetTimeStep();
+        physicalT = (timeIter + 1) * physicalDt;
+        if (physicalT >= configContainer[ZONE_0]->GetMaxTime()) stopCalc = true;
 
-        if ((TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter()) ||
-            ((TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0) && (TimeIter != 0) &&
-             (config_container[ZONE_0]->GetTime_Marching() != TIME_MARCHING::DT_STEPPING_1ST) &&
-             (config_container[ZONE_0]->GetTime_Marching() != TIME_MARCHING::DT_STEPPING_2ND)) ||
-            (StopCalc) ||
-            (((config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-              (config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)) &&
-             ((TimeIter == 0) || (TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0)))) {
+        if ((timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter()) ||
+            ((timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0) && (timeIter != 0) &&
+             (configContainer[ZONE_0]->GetTimeMarching() != TimeMarching::DT_STEPPING_1ST) &&
+             (configContainer[ZONE_0]->GetTimeMarching() != TimeMarching::DT_STEPPING_2ND)) ||
+            (stopCalc) ||
+            (((configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+              (configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) &&
+             ((timeIter == 0) || (timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0)))) {
           /*--- Read in the restart file for this time step ---*/
           for (iZone = 0; iZone < nZone; iZone++) {
             /*--- Set the current iteration number in the config class. ---*/
-            config_container[iZone]->SetTimeIter(TimeIter);
+            configContainer[iZone]->SetTimeIter(timeIter);
 
             /*--- Either instantiate the solution class or load a restart file. ---*/
-            if (!SolutionInstantiated[iZone] &&
-                (TimeIter == 0 || (config_container[ZONE_0]->GetRestart() &&
-                                   ((long)TimeIter == SU2_TYPE::Int(config_container[ZONE_0]->GetRestart_Iter()) ||
-                                    TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
-                                    TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter())))) {
-              solver_container[iZone][INST_0] =
-                  new CBaselineSolver(geometry_container[iZone][INST_0], config_container[iZone]);
-              output[iZone] = new CBaselineOutput(config_container[iZone], geometry_container[iZone][INST_0]->GetnDim(),
-                                                  solver_container[iZone][INST_0]);
-              output[iZone]->PreprocessVolumeOutput(config_container[iZone]);
-              output[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+            if (!solutionInstantiated[iZone] &&
+                (timeIter == 0 || (configContainer[ZONE_0]->GetRestart() &&
+                                   ((long)timeIter == SU2_TYPE::Int(configContainer[ZONE_0]->GetRestartIter()) ||
+                                    timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
+                                    timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter())))) {
+              solverContainer[iZone][INST_0] =
+                  new CBaselineSolver(geometryContainer[iZone][INST_0], configContainer[iZone]);
+              output[iZone] = new CBaselineOutput(configContainer[iZone], geometryContainer[iZone][INST_0]->GetnDim(),
+                                                  solverContainer[iZone][INST_0]);
+              output[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
+              output[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
 
-              SolutionInstantiated[iZone] = true;
+              solutionInstantiated[iZone] = true;
             }
-            config_container[iZone]->SetiInst(INST_0);
-            solver_container[iZone][INST_0]->LoadRestart(geometry_container[iZone], &solver_container[iZone],
-                                                         config_container[iZone], TimeIter, true);
+            configContainer[iZone]->SetiInst(INST_0);
+            solverContainer[iZone][INST_0]->LoadRestart(geometryContainer[iZone], &solverContainer[iZone],
+                                                        configContainer[iZone], timeIter, true);
           }
 
-          if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << TimeIter << "." << endl;
+          if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << timeIter << "." << endl;
 
           for (iZone = 0; iZone < nZone; iZone++) {
-            WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
-                       output[iZone], TimeIter);
+            WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
+                       output[iZone], timeIter);
           }
         }
 
-        TimeIter++;
-        if (StopCalc) break;
+        timeIter++;
+        if (stopCalc) break;
       }
 
     }
 
-    else if (config_container[ZONE_0]->GetTime_Marching() == TIME_MARCHING::HARMONIC_BALANCE) {
+    else if (configContainer[ZONE_0]->GetTimeMarching() == TimeMarching::HARMONIC_BALANCE) {
       /*--- Read in the restart file for this time step ---*/
       for (iZone = 0; iZone < nZone; iZone++) {
         for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-          config_container[iZone]->SetiInst(iInst);
-          config_container[iZone]->SetTimeIter(iInst);
+          configContainer[iZone]->SetiInst(iInst);
+          configContainer[iZone]->SetTimeIter(iInst);
 
           /*--- Either instantiate the solution class or load a restart file. ---*/
-          solver_container[iZone][iInst] =
-              new CBaselineSolver(geometry_container[iZone][iInst], config_container[iZone]);
-          solver_container[iZone][iInst]->LoadRestart(geometry_container[iZone], &solver_container[iZone],
-                                                      config_container[iZone], iInst, true);
-          output[iZone] = new CBaselineOutput(config_container[iZone], geometry_container[iZone][iInst]->GetnDim(),
-                                              solver_container[iZone][iInst]);
-          output[iZone]->PreprocessVolumeOutput(config_container[iZone]);
-          output[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+          solverContainer[iZone][iInst] = new CBaselineSolver(geometryContainer[iZone][iInst], configContainer[iZone]);
+          solverContainer[iZone][iInst]->LoadRestart(geometryContainer[iZone], &solverContainer[iZone],
+                                                     configContainer[iZone], iInst, true);
+          output[iZone] = new CBaselineOutput(configContainer[iZone], geometryContainer[iZone][iInst]->GetnDim(),
+                                              solverContainer[iZone][iInst]);
+          output[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
+          output[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
 
           /*--- Print progress in solution writing to the screen. ---*/
           if (rank == MASTER_NODE) {
             cout << "Storing the volume solution for time instance " << iInst << "." << endl;
           }
 
-          WriteFiles(config_container[iZone], geometry_container[iZone][iInst], &solver_container[iZone][iInst],
+          WriteFiles(configContainer[iZone], geometryContainer[iZone][iInst], &solverContainer[iZone][iInst],
                      output[iZone], iInst);
         }
       }
 
     }
 
-    else if (config_container[ZONE_0]->GetTime_Domain()) {
+    else if (configContainer[ZONE_0]->GetTimeDomain()) {
       /*--- Dynamic simulation: merge all unsteady time steps. First,
        find the frequency and total number of files to write. ---*/
 
-      su2double Physical_dt, Physical_t;
-      unsigned long TimeIter = 0;
-      bool StopCalc = false;
-      bool SolutionInstantiated = false;
+      su2double physicalDt, physicalT;
+      unsigned long timeIter = 0;
+      bool stopCalc = false;
+      bool solutionInstantiated = false;
 
       /*--- Check for an dynamic restart (structural analysis). Update ExtIter if necessary. ---*/
-      if (config_container[ZONE_0]->GetKind_Solver() == MAIN_SOLVER::FEM_ELASTICITY &&
-          config_container[ZONE_0]->GetRestart())
-        TimeIter = config_container[ZONE_0]->GetRestart_Iter();
+      if (configContainer[ZONE_0]->GetKindSolver() == MainSolver::FEM_ELASTICITY &&
+          configContainer[ZONE_0]->GetRestart())
+        timeIter = configContainer[ZONE_0]->GetRestartIter();
 
-      while (TimeIter < config_container[ZONE_0]->GetnTime_Iter()) {
+      while (timeIter < configContainer[ZONE_0]->GetnTimeIter()) {
         /*--- Check several conditions in order to merge the correct time step files. ---*/
         /*--- If the solver is structural, the total and delta_t are obtained from different functions. ---*/
 
-        Physical_dt = config_container[ZONE_0]->GetTime_Step();
-        Physical_t = (TimeIter + 1) * Physical_dt;
-        if (Physical_t >= config_container[ZONE_0]->GetMax_Time()) StopCalc = true;
+        physicalDt = configContainer[ZONE_0]->GetTimeStep();
+        physicalT = (timeIter + 1) * physicalDt;
+        if (physicalT >= configContainer[ZONE_0]->GetMaxTime()) stopCalc = true;
 
-        if ((TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter()) || (StopCalc) ||
-            ((config_container[ZONE_0]->GetTime_Domain()) &&
-             ((TimeIter == 0) || (TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0)))) {
+        if ((timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter()) || (stopCalc) ||
+            ((configContainer[ZONE_0]->GetTimeDomain()) &&
+             ((timeIter == 0) || (timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0)))) {
           /*--- Set the current iteration number in the config class. ---*/
-          config_container[ZONE_0]->SetTimeIter(TimeIter);
+          configContainer[ZONE_0]->SetTimeIter(timeIter);
 
           /*--- Read in the restart file for this time step ---*/
           for (iZone = 0; iZone < nZone; iZone++) {
             /*--- Either instantiate the solution class or load a restart file. ---*/
-            if (!SolutionInstantiated &&
-                (TimeIter == 0 ||
-                 ((config_container[ZONE_0]->GetRestart() &&
-                   (SU2_TYPE::Int(TimeIter) == SU2_TYPE::Int(config_container[ZONE_0]->GetRestart_Iter()))) ||
-                  TimeIter % config_container[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
-                  TimeIter + 1 == config_container[ZONE_0]->GetnTime_Iter()))) {
-              solver_container[iZone][INST_0] =
-                  new CBaselineSolver(geometry_container[iZone][INST_0], config_container[iZone]);
-              output[iZone] = new CBaselineOutput(config_container[iZone], geometry_container[iZone][INST_0]->GetnDim(),
-                                                  solver_container[iZone][INST_0]);
-              output[iZone]->PreprocessVolumeOutput(config_container[iZone]);
-              output[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+            if (!solutionInstantiated &&
+                (timeIter == 0 ||
+                 ((configContainer[ZONE_0]->GetRestart() &&
+                   (SU2_TYPE::Int(timeIter) == SU2_TYPE::Int(configContainer[ZONE_0]->GetRestartIter()))) ||
+                  timeIter % configContainer[ZONE_0]->GetVolumeOutputFrequency(0) == 0 ||
+                  timeIter + 1 == configContainer[ZONE_0]->GetnTimeIter()))) {
+              solverContainer[iZone][INST_0] =
+                  new CBaselineSolver(geometryContainer[iZone][INST_0], configContainer[iZone]);
+              output[iZone] = new CBaselineOutput(configContainer[iZone], geometryContainer[iZone][INST_0]->GetnDim(),
+                                                  solverContainer[iZone][INST_0]);
+              output[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
+              output[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
 
-              SolutionInstantiated = true;
+              solutionInstantiated = true;
             }
-            config_container[iZone]->SetiInst(INST_0);
-            solver_container[iZone][INST_0]->LoadRestart(geometry_container[iZone], &solver_container[iZone],
-                                                         config_container[iZone], TimeIter, true);
+            configContainer[iZone]->SetiInst(INST_0);
+            solverContainer[iZone][INST_0]->LoadRestart(geometryContainer[iZone], &solverContainer[iZone],
+                                                        configContainer[iZone], timeIter, true);
           }
 
-          if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << TimeIter << "." << endl;
+          if (rank == MASTER_NODE) cout << "Writing the volume solution for time step " << timeIter << "." << endl;
           for (iZone = 0; iZone < nZone; iZone++) {
-            WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
-                       output[iZone], TimeIter);
+            WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
+                       output[iZone], timeIter);
           }
         }
 
-        TimeIter++;
-        if (StopCalc) break;
+        timeIter++;
+        if (stopCalc) break;
       }
 
     }
@@ -663,19 +657,18 @@ int main(int argc, char* argv[]) {
       /*--- Steady simulation: merge the single solution file. ---*/
 
       for (iZone = 0; iZone < nZone; iZone++) {
-        config_container[iZone]->SetiInst(INST_0);
+        configContainer[iZone]->SetiInst(INST_0);
         /*--- Definition of the solution class ---*/
-        solver_container[iZone][INST_0] =
-            new CBaselineSolver(geometry_container[iZone][INST_0], config_container[iZone]);
-        solver_container[iZone][INST_0]->LoadRestart(geometry_container[iZone], &solver_container[iZone],
-                                                     config_container[iZone], 0, true);
-        output[iZone] = new CBaselineOutput(config_container[iZone], geometry_container[iZone][INST_0]->GetnDim(),
-                                            solver_container[iZone][INST_0]);
-        output[iZone]->PreprocessVolumeOutput(config_container[iZone]);
-        output[iZone]->PreprocessHistoryOutput(config_container[iZone], false);
+        solverContainer[iZone][INST_0] = new CBaselineSolver(geometryContainer[iZone][INST_0], configContainer[iZone]);
+        solverContainer[iZone][INST_0]->LoadRestart(geometryContainer[iZone], &solverContainer[iZone],
+                                                    configContainer[iZone], 0, true);
+        output[iZone] = new CBaselineOutput(configContainer[iZone], geometryContainer[iZone][INST_0]->GetnDim(),
+                                            solverContainer[iZone][INST_0]);
+        output[iZone]->PreprocessVolumeOutput(configContainer[iZone]);
+        output[iZone]->PreprocessHistoryOutput(configContainer[iZone], false);
       }
       for (iZone = 0; iZone < nZone; iZone++) {
-        WriteFiles(config_container[iZone], geometry_container[iZone][INST_0], &solver_container[iZone][INST_0],
+        WriteFiles(configContainer[iZone], geometryContainer[iZone][INST_0], &solverContainer[iZone][INST_0],
                    output[iZone], 0);
       }
     }
@@ -687,39 +680,39 @@ int main(int argc, char* argv[]) {
   if (rank == MASTER_NODE)
     cout << endl << "------------------------- Finalize Solver -------------------------" << endl;
 
-  if (geometry_container != nullptr) {
+  if (geometryContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
       for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-        if (geometry_container[iZone][iInst] != nullptr) {
-          delete geometry_container[iZone][iInst];
+        if (geometryContainer[iZone][iInst] != nullptr) {
+          delete geometryContainer[iZone][iInst];
         }
       }
-      if (geometry_container[iZone] != nullptr) delete[] geometry_container[iZone];
+      if (geometryContainer[iZone] != nullptr) delete[] geometryContainer[iZone];
     }
-    delete[] geometry_container;
+    delete[] geometryContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted CGeometry container." << endl;
 
-  if (solver_container != nullptr) {
+  if (solverContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
       for (iInst = 0; iInst < nInst[iZone]; iInst++) {
-        if (solver_container[iZone][iInst] != nullptr) {
-          delete solver_container[iZone][iInst];
+        if (solverContainer[iZone][iInst] != nullptr) {
+          delete solverContainer[iZone][iInst];
         }
       }
-      if (solver_container[iZone] != nullptr) delete[] solver_container[iZone];
+      if (solverContainer[iZone] != nullptr) delete[] solverContainer[iZone];
     }
-    delete[] solver_container;
+    delete[] solverContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted CSolver class." << endl;
 
-  if (config_container != nullptr) {
+  if (configContainer != nullptr) {
     for (iZone = 0; iZone < nZone; iZone++) {
-      if (config_container[iZone] != nullptr) {
-        delete config_container[iZone];
+      if (configContainer[iZone] != nullptr) {
+        delete configContainer[iZone];
       }
     }
-    delete[] config_container;
+    delete[] configContainer;
   }
   if (rank == MASTER_NODE) cout << "Deleted CConfig container." << endl;
 
@@ -736,13 +729,13 @@ int main(int argc, char* argv[]) {
   /*--- Synchronization point after a single solver iteration. Compute the
    wall clock time required. ---*/
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
   /*--- Compute/print the total time for performance benchmarking. ---*/
 
-  UsedTime = StopTime - StartTime;
+  usedTime = stopTime - startTime;
   if (rank == MASTER_NODE) {
-    cout << "\nCompleted in " << fixed << UsedTime << " seconds on " << size;
+    cout << "\nCompleted in " << fixed << usedTime << " seconds on " << size;
     if (size == 1)
       cout << " core." << endl;
     else
@@ -760,26 +753,26 @@ int main(int argc, char* argv[]) {
   return EXIT_SUCCESS;
 }
 
-void WriteFiles(CConfig* config, CGeometry* geometry, CSolver** solver_container, COutput* output,
-                unsigned long TimeIter) {
+void WriteFiles(CConfig* config, CGeometry* geometry, CSolver** solverContainer, COutput* output,
+                unsigned long timeIter) {
   /*--- Load history data (volume output might require some values) --- */
 
-  output->SetHistoryOutput(geometry, solver_container, config, TimeIter, 0, 0);
+  output->SetHistoryOutput(geometry, solverContainer, config, timeIter, 0, 0);
 
   /*--- Load the data --- */
 
-  output->LoadData(geometry, config, solver_container);
+  output->LoadData(geometry, config, solverContainer);
 
   /*--- Set the filenames ---*/
 
-  output->SetVolumeFilename(config->GetVolume_FileName());
+  output->SetVolumeFilename(config->GetVolumeFileName());
 
-  output->SetSurfaceFilename(config->GetSurfCoeff_FileName());
+  output->SetSurfaceFilename(config->GetSurfCoeffFileName());
 
   for (unsigned short iFile = 0; iFile < config->GetnVolumeOutputFiles(); iFile++) {
-    auto FileFormat = config->GetVolumeOutputFiles();
-    if (FileFormat[iFile] != OUTPUT_TYPE::RESTART_ASCII && FileFormat[iFile] != OUTPUT_TYPE::RESTART_BINARY &&
-        FileFormat[iFile] != OUTPUT_TYPE::CSV)
-      output->WriteToFile(config, geometry, FileFormat[iFile]);
+    auto fileFormat = config->GetVolumeOutputFiles();
+    if (fileFormat[iFile] != OutputType::RESTART_ASCII && fileFormat[iFile] != OutputType::RESTART_BINARY &&
+        fileFormat[iFile] != OutputType::CSV)
+      output->WriteToFile(config, geometry, fileFormat[iFile]);
   }
 }

@@ -57,10 +57,10 @@ class CIteration {
   const bool multizone, /*!< \brief Flag for multizone problems. */
       singlezone;       /*!< \brief Flag for singlezone problems. */
 
-  su2double StartTime{0.0}, /*!< \brief Tracking wall time. */
-      StopTime{0.0}, UsedTime{0.0};
+  su2double startTime{0.0}, /*!< \brief Tracking wall time. */
+      stopTime{0.0}, usedTime{0.0};
 
-  std::shared_ptr<CTurbomachineryStagePerformance> TurbomachineryStagePerformance;  /*!< \brief turbo stage performance calculator. */
+  std::shared_ptr<CTurbomachineryStagePerformance> turbomachineryStagePerformance;  /*!< \brief turbo stage performance calculator. */
  public:
   /*!
    * \brief Constructor of the class.
@@ -70,7 +70,7 @@ class CIteration {
         size(SU2_MPI::GetSize()),
         nZone(config->GetnZone()),
         nInst(config->GetnTimeInstances()),
-        multizone(config->GetMultizone_Problem()),
+        multizone(config->GetMultizoneProblem()),
         singlezone(!multizone) {}
 
   /*!
@@ -82,26 +82,26 @@ class CIteration {
    * \brief Updates the positions and grid velocities for dynamic meshes between physical time steps.
    * \author T. Economon
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] IntIter - Current psuedo time iteration number.
-   * \param[in] TimeIter - Current physical time iteration number.
+   * \param[in] intIter - Current psuedo time iteration number.
+   * \param[in] timeIter - Current physical time iteration number.
    */
-  virtual void SetGrid_Movement(CGeometry** geometry, CSurfaceMovement* surface_movement,
-                                CVolumetricMovement* grid_movement, CSolver*** solver, CConfig* config,
-                                unsigned long IntIter, unsigned long TimeIter);
+  virtual void SetGridMovement(CGeometry** geometry, CSurfaceMovement* surfaceMovement,
+                                CVolumetricMovement* gridMovement, CSolver*** solver, CConfig* config,
+                                unsigned long intIter, unsigned long timeIter);
   /*!
    * \brief Run the mesh deformation algorithms.
    * \author R. Sanchez
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] solver_container - Container vector with all the solutions.
-   * \param[in] config_container - Definition of the particular problem.
-   * \param[in] kind_recording - Current kind of recording.
+   * \param[in] solverContainer - Container vector with all the solutions.
+   * \param[in] configContainer - Definition of the particular problem.
+   * \param[in] kindRecording - Current kind of recording.
    */
-  void SetMesh_Deformation(CGeometry** geometry, CSolver** solver_container, CNumerics*** numerics_container,
-                           CConfig* config_container, RECORDING kind_recording);
+  void SetMeshDeformation(CGeometry** geometry, CSolver** solverContainer, CNumerics*** numericsContainer,
+                           CConfig* configContainer, RECORDING kindRecording);
 
   /*!
    * \brief A virtual member.
@@ -111,16 +111,16 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Preprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                          CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                          CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                          unsigned short val_iInst){}
+                          CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                          CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                          unsigned short iInst){}
 
   /*!
    * \brief A virtual member.
@@ -130,28 +130,28 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Iterate(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                       CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                       CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                       unsigned short val_iInst){}
+                       CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                       CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                       unsigned short iInst){}
 
   /*!
    * \brief A virtual member.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
-   * \param[in] CrossTerm - Boolean for CrossTerm.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
+   * \param[in] crossTerm - Boolean for CrossTerm.
    */
   virtual void IterateDiscAdj(CGeometry**** geometry, CSolver***** solver, CConfig** config,
-                              unsigned short val_iZone, unsigned short val_iInst, bool CrossTerm) {}
+                              unsigned short iZone, unsigned short iInst, bool crossTerm) {}
 
   /*!
    * \brief A virtual member.
@@ -161,16 +161,16 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Solve(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                     CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                     CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                     unsigned short val_iInst){}
+                     CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                     CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                     unsigned short iInst){}
 
   /*!
    * \brief A virtual member.
@@ -180,16 +180,16 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Update(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                      CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                      CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                      unsigned short val_iInst){}
+                      CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                      CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                      unsigned short iInst){}
 
   /*!
    * \brief A virtual member.
@@ -199,16 +199,16 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Predictor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                         CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                         CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                         unsigned short val_iInst){}
+                         CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                         CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                         unsigned short iInst){}
 
   /*!
    * \brief A virtual member.
@@ -218,16 +218,16 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Relaxation(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                          CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                          CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                          unsigned short val_iInst){}
+                          CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                          CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                          unsigned short iInst){}
 
   /*!
    * \brief A virtual member.
@@ -237,16 +237,16 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual bool Monitor(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                       CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                       CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                       unsigned short val_iInst) {
+                       CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                       CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                       unsigned short iInst) {
     return false;
   }
   /*!
@@ -255,13 +255,13 @@ class CIteration {
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] InnerIter - Current psuedo time iteration number.
-   * \param[in] StopCalc - Boolean storing whether to stop the simulation
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] innerIter - Current psuedo time iteration number.
+   * \param[in] stopCalc - Boolean storing whether to stop the simulation
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
-  void Output(COutput* output, CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned long InnerIter,
-              bool StopCalc, unsigned short val_iZone, unsigned short val_iInst);
+  void Output(COutput* output, CGeometry**** geometry, CSolver***** solver, CConfig** config, unsigned long innerIter,
+              bool stopCalc, unsigned short iZone, unsigned short iInst);
 
   /*!
    * \brief A virtual member.
@@ -271,25 +271,25 @@ class CIteration {
    * \param[in] solver - Container vector with all the solutions.
    * \param[in] numerics - Description of the numerical method (the way in which the equations are solved).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] surface_movement - Surface movement classes of the problem.
-   * \param[in] grid_movement - Volume grid movement classes of the problem.
-   * \param[in] FFDBox - FFD FFDBoxes of the problem.
-   * \param[in] val_iZone - Index of the zone.
-   * \param[in] val_iInst - Index of the instantiation.
+   * \param[in] surfaceMovement - Surface movement classes of the problem.
+   * \param[in] gridMovement - Volume grid movement classes of the problem.
+   * \param[in] ffdBox - FFD FFDBoxes of the problem.
+   * \param[in] iZone - Index of the zone.
+   * \param[in] iInst - Index of the instantiation.
    */
   virtual void Postprocess(COutput* output, CIntegration**** integration, CGeometry**** geometry, CSolver***** solver,
-                           CNumerics****** numerics, CConfig** config, CSurfaceMovement** surface_movement,
-                           CVolumetricMovement*** grid_movement, CFreeFormDefBox*** FFDBox, unsigned short val_iZone,
-                           unsigned short val_iInst) {}
+                           CNumerics****** numerics, CConfig** config, CSurfaceMovement** surfaceMovement,
+                           CVolumetricMovement*** gridMovement, CFreeFormDefBox*** ffdBox, unsigned short iZone,
+                           unsigned short iInst) {}
 
   virtual void InitializeAdjoint(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
                                  unsigned short iInst) {}
 
   virtual void RegisterInput(CSolver***** solver, CGeometry**** geometry, CConfig** config, unsigned short iZone,
-                             unsigned short iInst, RECORDING kind_recording) {}
+                             unsigned short iInst, RECORDING kindRecording) {}
 
   virtual void SetDependencies(CSolver***** solver, CGeometry**** geometry, CNumerics****** numerics, CConfig** config,
-                               unsigned short iZone, unsigned short iInst, RECORDING kind_recording) {}
+                               unsigned short iZone, unsigned short iInst, RECORDING kindRecording) {}
 
   virtual void RegisterOutput(CSolver***** solver, CGeometry**** geometry, CConfig** config,
                               unsigned short iZone, unsigned short iInst) {}
@@ -297,12 +297,12 @@ class CIteration {
   /*!
    * \brief Computes turboperformance.
    */
-  void ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometry_container, CConfig** config_container);
+  void ComputeTurboPerformance(CSolver***** solver, CGeometry**** geometryContainer, CConfig** configContainer);
 
   /*!
    * \brief Initialises turboperformance classes.
    */
-   void InitTurboPerformance(CGeometry *geometry, CConfig** config, CFluidModel *fluid, unsigned short val_iZone);
+   void InitTurboPerformance(CGeometry *geometry, CConfig** config, CFluidModel *fluid, unsigned short iZone);
 
     inline su2vector<std::shared_ptr<CTurboOutput>> GetBladesPerformanceVector(CSolver***** solver, unsigned short nBladeRow){
         su2vector<std::shared_ptr<CTurboOutput>> bladePerformances(nBladeRow);

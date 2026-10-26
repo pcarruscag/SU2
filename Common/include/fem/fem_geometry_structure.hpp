@@ -45,7 +45,7 @@ using namespace std;
 class CVolumeElementFEM {
  public:
   bool elemIsOwned;             /*!< \brief Whether or not this is an owned element. */
-  bool JacIsConsideredConstant; /*!< \brief Whether or not the Jacobian of the transformation
+  bool jacIsConsideredConstant; /*!< \brief Whether or not the Jacobian of the transformation
                                      to the standard element is considered constant. */
 
   int rankOriginal; /*!< \brief The rank where the original volume is stored. For
@@ -55,7 +55,7 @@ class CVolumeElementFEM {
                                  element. Only for halo elements. A -1 indicates no periodic
                                  transformation. */
 
-  unsigned short VTK_Type;  /*!< \brief Element type using the VTK convention. */
+  unsigned short vtkType;   /*!< \brief Element type using the VTK convention. */
   unsigned short nPolyGrid; /*!< \brief Polynomial degree for the geometry of the element. */
   unsigned short nPolySol;  /*!< \brief Polynomial degree for the solution of the element. */
   unsigned short nDOFsGrid; /*!< \brief Number of DOFs for the geometry of the element. */
@@ -80,9 +80,9 @@ class CVolumeElementFEM {
   unsigned long offsetDOFsSolPrevTimeLevel; /*!< \brief Local offset of the solution DOFs of this element
                                                         in the working vector of the previous time level. */
 
-  vector<bool> JacFacesIsConsideredConstant; /*!< \brief Vector with the booleans whether the Jacobian of the
+  vector<bool> jacFacesIsConsideredConstant; /*!< \brief Vector with the booleans whether the Jacobian of the
                                                   transformation to the standard element is constant for the faces. */
-  vector<bool> ElementOwnsFaces;             /*!< \brief Vector with the booleans whether the element is the
+  vector<bool> elementOwnsFaces;             /*!< \brief Vector with the booleans whether the element is the
                                                          owner of the faces. */
 
   vector<unsigned long> nodeIDsGrid; /*!< \brief Vector with the node IDs of the grid for this element. */
@@ -158,22 +158,22 @@ struct CPointFEM {
  * \version 8.5.0 "Harrier"
  */
 struct CInternalFaceElementFEM {
-  unsigned short VTK_Type; /*!< \brief Element type using the VTK convention. */
+  unsigned short vtkType; /*!< \brief Element type using the VTK convention. */
 
   unsigned short indStandardElement; /*!< \brief Index in the vector of standard face elements. */
 
   unsigned long elemID0; /*!< \brief Element ID adjacent to side 0 of the face. */
   unsigned long elemID1; /*!< \brief Element ID adjacent to side 1 of the face. */
 
-  vector<unsigned long> DOFsGridFaceSide0; /*!< \brief Vector of the grid DOFs of side 0 of the face. */
-  vector<unsigned long> DOFsGridFaceSide1; /*!< \brief Vector of the grid DOFs of side 1 of the face. */
-  vector<unsigned long> DOFsSolFaceSide0;  /*!< \brief Vector of the solution DOFs of side 0 of the face. */
-  vector<unsigned long> DOFsSolFaceSide1;  /*!< \brief Vector of the solution DOFs of side 1 of the face. */
+  vector<unsigned long> doFsGridFaceSide0; /*!< \brief Vector of the grid DOFs of side 0 of the face. */
+  vector<unsigned long> doFsGridFaceSide1; /*!< \brief Vector of the grid DOFs of side 1 of the face. */
+  vector<unsigned long> doFsSolFaceSide0;  /*!< \brief Vector of the solution DOFs of side 0 of the face. */
+  vector<unsigned long> doFsSolFaceSide1;  /*!< \brief Vector of the solution DOFs of side 1 of the face. */
 
-  vector<unsigned long> DOFsGridElementSide0; /*!< \brief Vector of the grid DOFs of the element of side 0. */
-  vector<unsigned long> DOFsGridElementSide1; /*!< \brief Vector of the grid DOFs of the element of side 1. */
-  vector<unsigned long> DOFsSolElementSide0;  /*!< \brief Vector of the solution DOFs of the element of side 0. */
-  vector<unsigned long> DOFsSolElementSide1;  /*!< \brief Vector of the solution DOFs of the element of side 1. */
+  vector<unsigned long> doFsGridElementSide0; /*!< \brief Vector of the grid DOFs of the element of side 0. */
+  vector<unsigned long> doFsGridElementSide1; /*!< \brief Vector of the grid DOFs of the element of side 1. */
+  vector<unsigned long> doFsSolElementSide0;  /*!< \brief Vector of the solution DOFs of the element of side 0. */
+  vector<unsigned long> doFsSolElementSide1;  /*!< \brief Vector of the solution DOFs of the element of side 1. */
 
   vector<su2double> metricNormalsFace;    /*!< \brief The normals in the integration points of the face.
                                                       The normals point from side 0 to side 1. */
@@ -202,7 +202,7 @@ struct CInternalFaceElementFEM {
  * \version 8.5.0 "Harrier"
  */
 struct CSurfaceElementFEM {
-  unsigned short VTK_Type;  /*!< \brief Element type using the VTK convention. */
+  unsigned short vtkType;   /*!< \brief Element type using the VTK convention. */
   unsigned short nPolyGrid; /*!< \brief Polynomial degree for the geometry of the element. */
   unsigned short nDOFsGrid; /*!< \brief Number of DOFs for the geometry of the element. */
 
@@ -216,13 +216,13 @@ struct CSurfaceElementFEM {
                                                  In this vector the original sequence of the grid file
                                                  is stored. */
 
-  vector<unsigned long> DOFsGridFace; /*!< \brief Vector of the grid DOFs of the face. In principle
+  vector<unsigned long> doFsGridFace; /*!< \brief Vector of the grid DOFs of the face. In principle
                                                   the same information as nodeIDsGrid, but the sequence
                                                   could be different. */
-  vector<unsigned long> DOFsSolFace;  /*!< \brief Vector of the solution DOFs of the face. */
+  vector<unsigned long> doFsSolFace;  /*!< \brief Vector of the solution DOFs of the face. */
 
-  vector<unsigned long> DOFsGridElement; /*!< \brief Vector of the grid DOFs of the adjacent element. */
-  vector<unsigned long> DOFsSolElement;  /*!< \brief Vector of the solution DOFs of the adjacent element. */
+  vector<unsigned long> doFsGridElement; /*!< \brief Vector of the grid DOFs of the adjacent element. */
+  vector<unsigned long> doFsSolElement;  /*!< \brief Vector of the solution DOFs of the adjacent element. */
 
   vector<su2double> metricNormalsFace;     /*!< \brief The normals in the integration points of the face.
                                                        The normals point out of the adjacent element. */
@@ -483,7 +483,7 @@ class CMeshFEM : public CGeometry {
    * \brief Compute surface area (positive z-direction) for force coefficient non-dimensionalization.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetPositive_ZArea(CConfig* config) override;
+  void SetPositiveZArea(CConfig* config) override;
 
  protected:
   /*!
@@ -496,12 +496,12 @@ class CMeshFEM : public CGeometry {
   * \param[in]  matDerBasisInt - Matrix, which contains the derivatives of the
                                  basis functions w.r.t. the parametric
                                  coordinates r, s and t in the integration points.
-  * \param[in]  DOFs           - The DOFs of the grid associated with the element.
+  * \param[in]  doFs           - The DOFs of the grid associated with the element.
   * \param[out] derivCoor      - Storage for the derivatives of the coordinates.
   *  \param[in] config         - Definition of the particular problem.
   */
   void ComputeGradientsCoordinatesFace(const unsigned short nIntegration, const unsigned short nDOFs,
-                                       const su2double* matDerBasisInt, const unsigned long* DOFs, su2double* derivCoor,
+                                       const su2double* matDerBasisInt, const unsigned long* doFs, su2double* derivCoor,
                                        CConfig* config);
   /*!
   * \brief Function, which computes the gradients of the Cartesian coordinates
@@ -513,12 +513,12 @@ class CMeshFEM : public CGeometry {
   * \param[in]  matDerBasisInt - Matrix, which contains the derivatives of the
                                  basis functions w.r.t. the parametric
                                  coordinates r, s and t in the integration points.
-  * \param[in]  DOFs           - The DOFs of the grid associated with the element.
+  * \param[in]  doFs           - The DOFs of the grid associated with the element.
   * \param[out] derivCoor    - Storage for the derivatives of the coordinates.
   * \param[in] config        - Definition of the particular problem.
   */
   void ComputeGradientsCoorWRTParam(const unsigned short nIntegration, const unsigned short nDOFs,
-                                    const su2double* matDerBasisInt, const unsigned long* DOFs, su2double* derivCoor,
+                                    const su2double* matDerBasisInt, const unsigned long* doFs, su2double* derivCoor,
                                     CConfig* config);
   /*!
   * \brief Function, which computes the information of the normals in the
@@ -528,11 +528,11 @@ class CMeshFEM : public CGeometry {
   * \param[in]  dr           - r-derivatives of the basis functions of the face.
   * \param[in]  ds           - s-derivatives of the basis functions of the face.
                                Only for 3D computations.
-  * \param[in]  DOFs         - The DOFs of the grid associated with the face.
+  * \param[in]  doFs         - The DOFs of the grid associated with the face.
   * \param[out] normals      - Storage for the normal information to be computed.
   */
   void ComputeNormalsFace(const unsigned short nIntegration, const unsigned short nDOFs, const su2double* dr,
-                          const su2double* ds, const unsigned long* DOFs, su2double* normals);
+                          const su2double* ds, const unsigned long* doFs, su2double* normals);
 
   /*!
   * \brief Function, which computes the metric terms of the faces of a
@@ -550,7 +550,7 @@ class CMeshFEM : public CGeometry {
  * \author E. van der Weide
  * \version 8.5.0 "Harrier"
  */
-class CMeshFEM_DG : public CMeshFEM {
+class CMeshFEMDG : public CMeshFEM {
  protected:
   vector<CFEMStandardElement> standardElementsSol;  /*!< \brief Vector that contains the standard volume elements
                                                                 used for the solution of the DG solver. */
@@ -564,11 +564,11 @@ class CMeshFEM_DG : public CMeshFEM {
                                                                           internal faces used for the geometry of
                                                                           the DG solver. */
 
-  vector<su2double> timeCoefADER_DG;                     /*!< \brief The time coefficients in the iteration matrix of
+  vector<su2double> timeCoefADERDG;                     /*!< \brief The time coefficients in the iteration matrix of
                                                                      the ADER-DG predictor step. */
-  vector<su2double> timeInterpolDOFToIntegrationADER_DG; /*!< \brief The interpolation matrix between the time DOFs and
+  vector<su2double> timeInterpolDOFToIntegrationADERDG; /*!< \brief The interpolation matrix between the time DOFs and
                                                                      the time integration points for ADER-DG. */
-  vector<su2double> timeInterpolAdjDOFToIntegrationADER_DG; /*!< \brief The interpolation matrix between the time DOFs
+  vector<su2double> timeInterpolAdjDOFToIntegrationADERDG; /*!< \brief The interpolation matrix between the time DOFs
                                                                of adjacent elements of a higher time level and the time
                                                                integration points for ADER-DG. */
 
@@ -578,13 +578,13 @@ class CMeshFEM_DG : public CMeshFEM {
                                                        halo element per time level. Cumulative storage format. */
   vector<CInternalFaceElementFEM> matchingFaces;    /*!< \brief Vector of the local matching internal faces. */
 
-  map<unsigned long, unsigned long> Global_to_Local_Point; /*!< \brief Global-local mapping for the DOFs. */
+  map<unsigned long, unsigned long> globalToLocalPoint; /*!< \brief Global-local mapping for the DOFs. */
 
  public:
   /*!
    * \brief Constructor of the class.
    */
-  CMeshFEM_DG(void) : CMeshFEM() {}
+  CMeshFEMDG(void) : CMeshFEM() {}
 
   /*!
    * \overload
@@ -592,7 +592,7 @@ class CMeshFEM_DG : public CMeshFEM {
    * \param[in] geometry - The linear distributed grid that must be redistributed.
    * \param[in] config   - Definition of the particular problem.
    */
-  CMeshFEM_DG(CGeometry* geometry, CConfig* config);
+  CMeshFEMDG(CGeometry* geometry, CConfig* config);
 
   /*!
    * \brief Function to compute the coordinates of the integration points.
@@ -621,14 +621,14 @@ class CMeshFEM_DG : public CMeshFEM {
             iteration matrix of the ADER-DG predictor step.
    * \return  The time coefficients in the iteration matrix of ADER-DG.
    */
-  inline su2double* GetTimeCoefADER_DG(void) { return timeCoefADER_DG.data(); }
+  inline su2double* GetTimeCoefADERDG(void) { return timeCoefADERDG.data(); }
 
   /*!
    * \brief Function, which makes available the time interpolation matrix between
             the time DOFs and time integration points for ADER-DG.
    * \return  The time interpolation matrix for ADER-DG.
    */
-  inline su2double* GetTimeInterpolDOFToIntegrationADER_DG(void) { return timeInterpolDOFToIntegrationADER_DG.data(); }
+  inline su2double* GetTimeInterpolDOFToIntegrationADERDG(void) { return timeInterpolDOFToIntegrationADERDG.data(); }
 
   /*!
    * \brief Function, which makes available the time interpolation matrix between
@@ -636,8 +636,8 @@ class CMeshFEM_DG : public CMeshFEM {
             integration points for ADER-DG.
    * \return  The time interpolation matrix of adjacent time DOFs for ADER-DG.
    */
-  inline su2double* GetTimeInterpolAdjDOFToIntegrationADER_DG(void) {
-    return timeInterpolAdjDOFToIntegrationADER_DG.data();
+  inline su2double* GetTimeInterpolAdjDOFToIntegrationADERDG(void) {
+    return timeInterpolAdjDOFToIntegrationADERDG.data();
   }
 
   /*!
@@ -663,11 +663,10 @@ class CMeshFEM_DG : public CMeshFEM {
   /*!
    * \brief Function to compute the grid velocities for static problems.
    * \param[in] config             - Definition of the particular problem.
-   * \param[in] Kind_Grid_Movement - The type of prescribed grid motion.
+   * \param[in] kindGridMovement - The type of prescribed grid motion.
    * \param[in] iZone              - The currently active zone number.
    */
-  void InitStaticMeshMovement(const CConfig* config, const unsigned short Kind_Grid_Movement,
-                              const unsigned short iZone);
+  void InitStaticMeshMovement(const CConfig* config, const unsigned short kindGridMovement, const unsigned short iZone);
 
   /*!
    * \brief Function, which makes available the number of standard volume elements of the solution.
@@ -722,16 +721,16 @@ class CMeshFEM_DG : public CMeshFEM {
   /*!
    * \brief Set the local index that correspond with the global numbering index.
    */
-  void SetGlobal_to_Local_Point() override;
+  void SetGlobalToLocalPoint() override;
 
   /*!
    * \brief Get the local index that correspond with the global numbering index.
-   * \param[in] val_ipoint - Global point.
+   * \param[in] ipoint - Global point.
    * \return Local index that correspond with the global index, -1 if not found on the current rank.
    */
-  inline long GetGlobal_to_Local_Point(unsigned long val_ipoint) const override {
-    auto it = Global_to_Local_Point.find(val_ipoint);
-    if (it != Global_to_Local_Point.cend()) return it->second;
+  inline long GetGlobalToLocalPoint(unsigned long ipoint) const override {
+    auto it = globalToLocalPoint.find(ipoint);
+    if (it != globalToLocalPoint.cend()) return it->second;
     return -1;
   }
 
@@ -745,10 +744,10 @@ class CMeshFEM_DG : public CMeshFEM {
   /*!
    * \brief Function, which computes the correct sequence of the connectivities
             of a face, such that it matches the sequence of the given corner points.
-   * \param[in]  VTK_TypeFace       - Type of the face using the VTK convention.
+   * \param[in]  vtkTypeFace       - Type of the face using the VTK convention.
    * \param[in]  cornerPointsFace   - The corner points of the face in the desired
                                       sequence.
-   * \param[in]  VTK_TypeElem       - Type of the element using the VTK convention.
+   * \param[in]  vtkTypeElem       - Type of the element using the VTK convention.
    * \param[in]  nPolyGrid          - Polynomial degree used in the grid definition
                                       for the face and the element.
    * \param[in]  elemNodeIDsGrid    - The node IDs of the grid DOFs of the element,
@@ -767,8 +766,8 @@ class CMeshFEM_DG : public CMeshFEM {
                                       to the appropriate face of the element used in the
                                       standard faces and also the corner points match.
    */
-  void CreateConnectivitiesFace(const unsigned short VTK_TypeFace, const unsigned long* cornerPointsFace,
-                                const unsigned short VTK_TypeElem, const unsigned short nPolyGrid,
+  void CreateConnectivitiesFace(const unsigned short vtkTypeFace, const unsigned long* cornerPointsFace,
+                                const unsigned short vtkTypeElem, const unsigned short nPolyGrid,
                                 const vector<unsigned long>& elemNodeIDsGrid, const unsigned short nPolyConn,
                                 const unsigned long* connElem, bool& swapFaceInElement, unsigned long* modConnFace,
                                 unsigned long* modConnElem);
@@ -1001,7 +1000,7 @@ class CMeshFEM_DG : public CMeshFEM {
    * \brief Function, which computes the time coefficients for the ADER-DG predictor step.
    * \param[in] config - Definition of the particular problem.
    */
-  void TimeCoefficientsPredictorADER_DG(CConfig* config);
+  void TimeCoefficientsPredictorADERDG(CConfig* config);
 
   /*!
   * \brief Function, which computes the volume metric terms for the given
@@ -1032,11 +1031,11 @@ class CMeshFEM_DG : public CMeshFEM {
    * \brief Reduce the wall distance based on an previously constructed ADT.
    * \details The ADT might belong to another zone, giving rise to lower wall distances
    * than those already stored.
-   * \param[in] WallADT - The ADT to reduce the wall distance
+   * \param[in] wallADT - The ADT to reduce the wall distance
    * \param[in] config - Config of this geometry (not the ADT zone's geometry)
    * \param[in] iZone - ignored
    */
-  void SetWallDistance(CADTElemClass* WallADT, const CConfig* config, unsigned short iZone) override;
+  void SetWallDistance(CADTElemClass* wallADT, const CConfig* config, unsigned short iZone) override;
 };
 
 /*!
@@ -1046,11 +1045,11 @@ class CMeshFEM_DG : public CMeshFEM {
  *        going through the time-consuming mesh initialization and paritioning.
  * \author T. Albring
  */
-class CDummyMeshFEM_DG : public CMeshFEM_DG {
+class CDummyMeshFEMDG : public CMeshFEMDG {
  public:
   /*!
    * \brief Constructor of the class
    * \param[in] config - Definition of the particular problem.
    */
-  CDummyMeshFEM_DG(CConfig* config);
+  CDummyMeshFEMDG(CConfig* config);
 };

@@ -52,8 +52,8 @@ std::unique_ptr<CConfig> MakeNEMOConfig(bool multizone) {
           << "FREESTREAM_PRESSURE= 101325.0\n"
           << "FREESTREAM_TEMPERATURE= 288.15\n"
           << "FREESTREAM_TEMPERATURE_VE= 288.15\n";
-  auto config = std::make_unique<CConfig>(options, SU2_COMPONENT::SU2_CFD, false);
-  config->SetMultizone_Problem(multizone);
+  auto config = std::make_unique<CConfig>(options, Su2Component::SU2_CFD, false);
+  config->SetMultizoneProblem(multizone);
   return config;
 }
 
@@ -62,8 +62,8 @@ class CTestGeometry final : public CGeometry {
   explicit CTestGeometry(unsigned short dimension) {
     nDim = dimension;
     nPoint = nPointDomain = 1;
-    Global_nPoint = Global_nPointDomain = SU2_MPI::GetSize();
-    MGLevel = MESH_0;
+    globalNPoint = globalNPointDomain = SU2_MPI::GetSize();
+    mgLevel = MESH_0;
   }
 };
 
@@ -80,24 +80,24 @@ class CTestSolver final : public CSolver {
     nVar = config->GetnSpecies() + dimension + 2;
     nPoint = nPointDomain = 1;
 
-    Residual_RMS.resize(nVar);
-    Residual_Max.resize(nVar);
-    Residual_BGS.resize(nVar);
-    Residual_Max_BGS.resize(nVar);
-    Point_Max.resize(nVar);
-    Point_Max_BGS.resize(nVar);
-    Point_Max_Coord.resize(nVar, nDim);
-    Point_Max_Coord_BGS.resize(nVar, nDim);
+    residualRMS.resize(nVar);
+    residualMax.resize(nVar);
+    residualBGS.resize(nVar);
+    residualMaxBGS.resize(nVar);
+    pointMax.resize(nVar);
+    pointMaxBGS.resize(nVar);
+    pointMaxCoord.resize(nVar, nDim);
+    pointMaxCoordBGS.resize(nVar, nDim);
     for (unsigned short iVar = 0; iVar < nVar; ++iVar) {
-      Point_Max[iVar] = Point_Max_BGS[iVar] = rank;
+      pointMax[iVar] = pointMaxBGS[iVar] = rank;
       for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
-        Point_Max_Coord(iVar, iDim) = -(rank + 1.0) * (iDim + 1.0);
-        Point_Max_Coord_BGS(iVar, iDim) = 10.0 * (rank + 1.0) + iDim + 1.0;
+        pointMaxCoord(iVar, iDim) = -(rank + 1.0) * (iDim + 1.0);
+        pointMaxCoordBGS(iVar, iDim) = 10.0 * (rank + 1.0) + iDim + 1.0;
       }
     }
 
     SetBaseClassPointerToNodes();
-    SetCFL_Local_Stats(1.0);
+    SetCFLLocalStats(1.0);
     SetResLinSolver(1.0);
   }
 
@@ -107,15 +107,15 @@ class CTestSolver final : public CSolver {
       const auto rmsExponent = static_cast<int>(iVar) + 1;
       const auto maxExponent = static_cast<int>(iVar) + 22;
       const auto bgsExponent = static_cast<int>(iVar) + 12;
-      Residual_RMS[iVar] = rankAmplitude * rankAmplitude * std::pow(10.0, -2.0 * rmsExponent);
-      Residual_Max[iVar] = rankAmplitude * std::pow(10.0, -maxExponent);
-      Residual_BGS[iVar] = rankAmplitude * rankAmplitude * std::pow(10.0, -2.0 * bgsExponent);
-      Residual_Max_BGS[iVar] = rankAmplitude * std::pow(10.0, -bgsExponent);
+      residualRMS[iVar] = rankAmplitude * rankAmplitude * std::pow(10.0, -2.0 * rmsExponent);
+      residualMax[iVar] = rankAmplitude * std::pow(10.0, -maxExponent);
+      residualBGS[iVar] = rankAmplitude * rankAmplitude * std::pow(10.0, -2.0 * bgsExponent);
+      residualMaxBGS[iVar] = rankAmplitude * std::pow(10.0, -bgsExponent);
     }
 
     /* Species 2 is zero everywhere; species 3 has a positive remote maximum in MPI runs. */
-    Residual_Max[2] = 0.0;
-    if (rank == MASTER_NODE) Residual_Max[3] = 0.0;
+    residualMax[2] = 0.0;
+    if (rank == MASTER_NODE) residualMax[3] = 0.0;
   }
 };
 
@@ -165,14 +165,14 @@ void CheckRegisteredGroup(CNEMOCompOutput& output, const std::string& fieldPrefi
 
 void CheckLoadedResiduals(unsigned short dimension, bool multizone) {
   auto config = MakeNEMOConfig(multizone);
-  REQUIRE(config->GetComm_Level() == COMM_FULL);
+  REQUIRE(config->GetCommLevel() == COMM_FULL);
   CTestGeometry geometry(dimension);
   CTestSolver flow(config.get(), dimension);
   flow.SeedResidualSums();
 
   /* Exercise full communication with one local point and distinct residuals on each rank. */
-  flow.SetResidual_RMS(&geometry, config.get());
-  if (multizone) flow.SetResidual_BGS(&geometry, config.get());
+  flow.SetResidualRMS(&geometry, config.get());
+  if (multizone) flow.SetResidualBGS(&geometry, config.get());
 
   CNEMOCompOutput output(config.get(), dimension);
   output.SetHistoryOutputFields(config.get());
@@ -211,7 +211,7 @@ void CheckLoadedResiduals(unsigned short dimension, bool multizone) {
     CHECK(std::isfinite(bgsValue));
     if (multizone) {
       CHECK(bgsValue == Approx(-(static_cast<double>(iVar) + 12.0) + rmsLogShift));
-      CHECK(std::log10(SU2_TYPE::GetValue(flow.GetRes_Max_BGS(iVar))) ==
+      CHECK(std::log10(SU2_TYPE::GetValue(flow.GetResMaxBGS(iVar))) ==
             Approx(-(static_cast<double>(iVar) + 12.0) + maxLogShift));
     } else {
       CHECK(bgsValue == initialBGS[iVar]);
@@ -219,12 +219,12 @@ void CheckLoadedResiduals(unsigned short dimension, bool multizone) {
   }
 
   /* In MPI runs, species 3 has a positive maximum on the last rank despite rank 0 having zero. */
-  CHECK(flow.GetPoint_Max(3) == static_cast<unsigned long>(nRanks - 1));
-  if (multizone) CHECK(flow.GetPoint_Max_BGS(3) == static_cast<unsigned long>(nRanks - 1));
+  CHECK(flow.GetPointMax(3) == static_cast<unsigned long>(nRanks - 1));
+  if (multizone) CHECK(flow.GetPointMaxBGS(3) == static_cast<unsigned long>(nRanks - 1));
   for (unsigned short iDim = 0; iDim < dimension; ++iDim) {
-    CHECK(SU2_TYPE::GetValue(flow.GetPoint_Max_Coord(3)[iDim]) == Approx(-nRanks * (iDim + 1.0)));
+    CHECK(SU2_TYPE::GetValue(flow.GetPointMaxCoord(3)[iDim]) == Approx(-nRanks * (iDim + 1.0)));
     if (multizone) {
-      CHECK(SU2_TYPE::GetValue(flow.GetPoint_Max_Coord_BGS(3)[iDim]) == Approx(10.0 * nRanks + iDim + 1.0));
+      CHECK(SU2_TYPE::GetValue(flow.GetPointMaxCoordBGS(3)[iDim]) == Approx(10.0 * nRanks + iDim + 1.0));
     }
   }
 }

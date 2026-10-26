@@ -39,56 +39,55 @@
  * \author F. Palacios, T. Economon, J. Alonso
  */
 class CPhysicalGeometry final : public CGeometry {
-  unordered_map<unsigned long, unsigned long>
-      Global_to_Local_Point;              /*!< \brief Global-local indexation for the points. */
-  long* Local_to_Global_Point{nullptr};   /*!< \brief Local-global indexation for the points. */
-  unsigned long* adj_counter{nullptr};    /*!< \brief Adjacency counter. */
-  unsigned long** adjacent_elem{nullptr}; /*!< \brief Adjacency element list. */
-  su2activematrix Sensitivity;            /*!< \brief Matrix holding the sensitivities at each point. */
+  unordered_map<unsigned long, unsigned long> globalToLocalPoint; /*!< \brief Global-local indexation for the points. */
+  long* localToGlobalPoint{nullptr};                              /*!< \brief Local-global indexation for the points. */
+  unsigned long* adjCounter{nullptr};                             /*!< \brief Adjacency counter. */
+  unsigned long** adjacentElem{nullptr};                          /*!< \brief Adjacency element list. */
+  su2activematrix sensitivity; /*!< \brief Matrix holding the sensitivities at each point. */
 
-  vector<vector<unsigned long> > Neighbors;
-  unordered_map<unsigned long, unsigned long> Color_List;
-  vector<string> Marker_Tags;
-  unsigned long nLocal_Point{0}, nLocal_PointDomain{0}, nLocal_PointGhost{0}, nLocal_PointPeriodic{0}, nLocal_Elem{0},
-      nLocal_Bound_Elem{0}, nGlobal_Elem{0}, nGlobal_Bound_Elem{0}, nLocal_Line{0}, nLocal_BoundTria{0},
-      nLocal_BoundQuad{0}, nLinear_Line{0}, nLinear_BoundTria{0}, nLinear_BoundQuad{0}, nLocal_Tria{0}, nLocal_Quad{0},
-      nLocal_Tetr{0}, nLocal_Hexa{0}, nLocal_Pris{0}, nLocal_Pyra{0};
-  unsigned long nMarker_Global{0};
-  su2double* Local_Coords{nullptr};
-  unsigned long* Local_Points{nullptr};
-  unsigned long* Local_Colors{nullptr};
-  unsigned long* Conn_Line{nullptr};
-  unsigned long* Conn_BoundTria{nullptr};
-  unsigned long* Conn_BoundQuad{nullptr};
-  unsigned long* Conn_Line_Linear{nullptr};
-  unsigned long* Conn_BoundTria_Linear{nullptr};
-  unsigned long* Conn_BoundQuad_Linear{nullptr};
-  unsigned long* Conn_Tria{nullptr};
-  unsigned long* Conn_Quad{nullptr};
-  unsigned long* Conn_Tetr{nullptr};
-  unsigned long* Conn_Hexa{nullptr};
-  unsigned long* Conn_Pris{nullptr};
-  unsigned long* Conn_Pyra{nullptr};
-  unsigned long* ID_Line{nullptr};
-  unsigned long* ID_BoundTria{nullptr};
-  unsigned long* ID_BoundQuad{nullptr};
-  unsigned long* ID_Line_Linear{nullptr};
-  unsigned long* ID_BoundTria_Linear{nullptr};
-  unsigned long* ID_BoundQuad_Linear{nullptr};
-  unsigned long* ID_Tria{nullptr};
-  unsigned long* ID_Quad{nullptr};
-  unsigned long* ID_Tetr{nullptr};
-  unsigned long* ID_Hexa{nullptr};
-  unsigned long* ID_Pris{nullptr};
-  unsigned long* ID_Pyra{nullptr};
-  unsigned long* Elem_ID_Line{nullptr};
-  unsigned long* Elem_ID_BoundTria{nullptr};
-  unsigned long* Elem_ID_BoundQuad{nullptr};
-  unsigned long* Elem_ID_Line_Linear{nullptr};
-  unsigned long* Elem_ID_BoundTria_Linear{nullptr};
-  unsigned long* Elem_ID_BoundQuad_Linear{nullptr};
+  vector<vector<unsigned long> > neighbors;
+  unordered_map<unsigned long, unsigned long> colorList;
+  vector<string> markerTags;
+  unsigned long nLocalPoint{0}, nLocalPointDomain{0}, nLocalPointGhost{0}, nLocalPointPeriodic{0}, nLocalElem{0},
+      nLocalBoundElem{0}, nGlobalElem{0}, nGlobalBoundElem{0}, nLocalLine{0}, nLocalBoundTria{0}, nLocalBoundQuad{0},
+      nLinearLine{0}, nLinearBoundTria{0}, nLinearBoundQuad{0}, nLocalTria{0}, nLocalQuad{0}, nLocalTetr{0},
+      nLocalHexa{0}, nLocalPris{0}, nLocalPyra{0};
+  unsigned long nMarkerGlobal{0};
+  su2double* localCoords{nullptr};
+  unsigned long* localPoints{nullptr};
+  unsigned long* localColors{nullptr};
+  unsigned long* connLine{nullptr};
+  unsigned long* connBoundTria{nullptr};
+  unsigned long* connBoundQuad{nullptr};
+  unsigned long* connLineLinear{nullptr};
+  unsigned long* connBoundTriaLinear{nullptr};
+  unsigned long* connBoundQuadLinear{nullptr};
+  unsigned long* connTria{nullptr};
+  unsigned long* connQuad{nullptr};
+  unsigned long* connTetr{nullptr};
+  unsigned long* connHexa{nullptr};
+  unsigned long* connPris{nullptr};
+  unsigned long* connPyra{nullptr};
+  unsigned long* idLine{nullptr};
+  unsigned long* idBoundTria{nullptr};
+  unsigned long* idBoundQuad{nullptr};
+  unsigned long* idLineLinear{nullptr};
+  unsigned long* idBoundTriaLinear{nullptr};
+  unsigned long* idBoundQuadLinear{nullptr};
+  unsigned long* idTria{nullptr};
+  unsigned long* idQuad{nullptr};
+  unsigned long* idTetr{nullptr};
+  unsigned long* idHexa{nullptr};
+  unsigned long* idPris{nullptr};
+  unsigned long* idPyra{nullptr};
+  unsigned long* elemIDLine{nullptr};
+  unsigned long* elemIDBoundTria{nullptr};
+  unsigned long* elemIDBoundQuad{nullptr};
+  unsigned long* elemIDLineLinear{nullptr};
+  unsigned long* elemIDBoundTriaLinear{nullptr};
+  unsigned long* elemIDBoundQuadLinear{nullptr};
 
-  su2double Streamwise_Periodic_RefNode[MAXNDIM] = {
+  su2double streamwisePeriodicRefNode[MAXNDIM] = {
       0}; /*!< \brief Coordinates of the reference node [m] on the receiving periodic marker, for recovered
              pressure/temperature computation only.*/
 
@@ -96,7 +95,7 @@ class CPhysicalGeometry final : public CGeometry {
   /*--- This is to suppress Woverloaded-virtual, omitting it has no negative impact. ---*/
   using CGeometry::SetBoundControlVolume;
   using CGeometry::SetControlVolume;
-  using CGeometry::SetPoint_Connectivity;
+  using CGeometry::SetPointConnectivity;
   using CGeometry::SetVertex;
 
   /*!
@@ -111,10 +110,10 @@ class CPhysicalGeometry final : public CGeometry {
    * \param[in] config - Definition of the particular problem.
    * \param[in] val_mesh_filename - Name of the file with the grid information.
    * \param[in] val_format - Format of the file with the grid information.
-   * \param[in] val_iZone - Domain to be read from the grid file.
-   * \param[in] val_nZone - Total number of domains in the grid file.
+   * \param[in] iZone - Domain to be read from the grid file.
+   * \param[in] valNZone - Total number of domains in the grid file.
    */
-  CPhysicalGeometry(CConfig* config, unsigned short val_iZone, unsigned short val_nZone);
+  CPhysicalGeometry(CConfig* config, unsigned short iZone, unsigned short valNZone);
 
   /*!
    * \overload
@@ -134,7 +133,7 @@ class CPhysicalGeometry final : public CGeometry {
    * \param[in] geometry - Definition of the geometry container holding the initial linear partitions of the grid +
    * coloring. \param[in] config - Definition of the particular problem.
    */
-  CPhysicalGeometry(CGeometry* geometry, CConfig* config, bool val_flag);
+  CPhysicalGeometry(CGeometry* geometry, CConfig* config, bool flag);
 
   /*!
    * \brief Destructor of the class.
@@ -159,16 +158,16 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Distribute the connectivity for a single volume element type across all ranks based on a ParMETIS coloring.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Elem_Type - VTK index of the element type being distributed.
+   * \param[in] elemType - VTK index of the element type being distributed.
    */
-  void DistributeVolumeConnectivity(const CConfig* config, CGeometry* geometry, unsigned short Elem_Type);
+  void DistributeVolumeConnectivity(const CConfig* config, CGeometry* geometry, unsigned short elemType);
 
   /*!
    * \brief Distribute the connectivity for a single surface element type in all markers across all ranks based on a
    * ParMETIS coloring. \param[in] config - Definition of the particular problem. \param[in] geometry - Geometrical
-   * definition of the problem. \param[in] Elem_Type - VTK index of the element type being distributed.
+   * definition of the problem. \param[in] elemType - VTK index of the element type being distributed.
    */
-  void DistributeSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short Elem_Type);
+  void DistributeSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType);
 
   /*!
    * \brief Broadcast the marker tags for all boundaries from the master rank to all other ranks.
@@ -181,9 +180,9 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Partition the marker connectivity held on the master rank according to a linear partitioning.
    * \param[in] config - Definition of the particular problem.
    * \param[in] geometry - Geometrical definition of the problem.
-   * \param[in] Elem_Type - VTK index of the element type being distributed.
+   * \param[in] elemType - VTK index of the element type being distributed.
    */
-  void PartitionSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short Elem_Type);
+  void PartitionSurfaceConnectivity(CConfig* config, CGeometry* geometry, unsigned short elemType);
 
   /*!
    * \brief Load the local grid points after partitioning (owned and ghost) into the geometry class objects.
@@ -220,7 +219,7 @@ class CPhysicalGeometry final : public CGeometry {
    */
   void InitiateCommsAll(void* bufSend, const int* nElemSend, SU2_MPI::Request* sendReq, void* bufRecv,
                         const int* nElemRecv, SU2_MPI::Request* recvReq, unsigned short countPerElem,
-                        COMM_TYPE commType);
+                        CommType commType);
 
   /*!
    * \brief Routine to complete the set of non-blocking communications launched with InitiateComms() with MPI_Waitany().
@@ -233,16 +232,16 @@ class CPhysicalGeometry final : public CGeometry {
 
   /*!
    * \brief Routine to compute the initial linear partitioning offset counts and store in persistent data structures.
-   * \param[in] val_npoint_global - total number of grid points in the mesh.
+   * \param[in] npointGlobal - total number of grid points in the mesh.
    */
-  void PrepareOffsets(unsigned long val_npoint_global);
+  void PrepareOffsets(unsigned long npointGlobal);
 
   /*!
    * \brief Get the processor that owns the global numbering index based on the linear partitioning.
-   * \param[in] val_global_index - Global index for a point.
+   * \param[in] globalIndex - Global index for a point.
    * \return Rank of the owner processor for the current point based on linear partitioning.
    */
-  unsigned long GetLinearPartition(unsigned long val_global_index);
+  unsigned long GetLinearPartition(unsigned long globalIndex);
 
   /*!
    * \brief Routine to sort the adjacency for ParMETIS for graph partitioning in parallel.
@@ -265,16 +264,16 @@ class CPhysicalGeometry final : public CGeometry {
   /*!
    * \brief Set the local index that correspond with the global numbering index.
    */
-  void SetGlobal_to_Local_Point() override;
+  void SetGlobalToLocalPoint() override;
 
   /*!
    * \brief Get the local index that correspond with the global numbering index.
-   * \param[in] val_ipoint - Global point.
+   * \param[in] ipoint - Global point.
    * \return Local index that correspond with the global index, -1 if not found on the current rank (process).
    */
-  inline long GetGlobal_to_Local_Point(unsigned long val_ipoint) const override {
-    auto it = Global_to_Local_Point.find(val_ipoint);
-    if (it != Global_to_Local_Point.cend()) return it->second;
+  inline long GetGlobalToLocalPoint(unsigned long ipoint) const override {
+    auto it = globalToLocalPoint.find(ipoint);
+    if (it != globalToLocalPoint.cend()) return it->second;
     return -1;
   }
 
@@ -282,12 +281,12 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Reads the geometry of the grid and adjust the boundary
    *        conditions with the configuration file in parallel (for parmetis).
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_mesh_filename - Name of the file with the grid information.
+   * \param[in] meshFilename - Name of the file with the grid information.
    * \param[in] val_format - Format of the file with the grid information.
-   * \param[in] val_iZone - Domain to be read from the grid file.
-   * \param[in] val_nZone - Total number of domains in the grid file.
+   * \param[in] iZone - Domain to be read from the grid file.
+   * \param[in] valNZone - Total number of domains in the grid file.
    */
-  void Read_Mesh(CConfig* config, const string& val_mesh_filename, unsigned short val_iZone, unsigned short val_nZone);
+  void ReadMesh(CConfig* config, const string& meshFilename, unsigned short iZone, unsigned short valNZone);
 
   /*!
    * \brief Routine to load the CGNS grid points from a single zone into the proper SU2 data structures.
@@ -339,36 +338,36 @@ class CPhysicalGeometry final : public CGeometry {
 
   /*!
    * \brief Find repeated nodes between two elements to identify the common face.
-   * \param[in] first_elem - Identification of the first element.
-   * \param[in] second_elem - Identification of the second element.
-   * \param[in] face_first_elem - Index of the common face for the first element.
-   * \param[in] face_second_elem - Index of the common face for the second element.
+   * \param[in] firstElem - Identification of the first element.
+   * \param[in] secondElem - Identification of the second element.
+   * \param[in] faceFirstElem - Index of the common face for the first element.
+   * \param[in] faceSecondElem - Index of the common face for the second element.
    * \return It provides 0 or 1 depending if there is a common face or not.
    */
-  bool FindFace(unsigned long first_elem, unsigned long second_elem, unsigned short& face_first_elem,
-                unsigned short& face_second_elem) override;
+  bool FindFace(unsigned long firstElem, unsigned long secondElem, unsigned short& faceFirstElem,
+                unsigned short& faceSecondElem) override;
 
   /*!
    * \brief Compute surface area (positive z-direction) for force coefficient non-dimensionalization.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetPositive_ZArea(CConfig* config) override;
+  void SetPositiveZArea(CConfig* config) override;
 
   /*!
    * \brief Set points which surround a point.
    */
-  void SetPoint_Connectivity() override;
+  void SetPointConnectivity() override;
 
   /*!
    * \brief Set a renumbering using a Reverse Cuthill-McKee Algorithm
    * \param[in] config - Definition of the particular problem.
    */
-  void SetRCM_Ordering(CConfig* config) override;
+  void SetRCMOrdering(CConfig* config) override;
 
   /*!
    * \brief Set elements which surround an element.
    */
-  void SetElement_Connectivity(void) override;
+  void SetElementConnectivity(void) override;
 
   /*!
    * \brief Set the volume element associated to each boundary element.
@@ -385,25 +384,25 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Set number of span wise level for turbomachinery computation.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeNSpan(CConfig* config, unsigned short val_iZone, unsigned short marker_flag, bool allocate) override;
+  void ComputeNSpan(CConfig* config, unsigned short iZone, unsigned short markerFlag, bool allocate) override;
 
   /*!
    * \brief Set turbo boundary vertex.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetTurboVertex(CConfig* config, unsigned short val_iZone, unsigned short marker_flag, bool allocate) override;
+  void SetTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag, bool allocate) override;
 
   /*!
    * \brief update turbo boundary vertex.
    * \param[in] config - Definition of the particular problem.
    */
-  void UpdateTurboVertex(CConfig* config, unsigned short val_iZone, unsigned short marker_flag) override;
+  void UpdateTurboVertex(CConfig* config, unsigned short iZone, unsigned short markerFlag) override;
 
   /*!
    * \brief Set turbo boundary vertex.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetAvgTurboValue(CConfig* config, unsigned short val_iZone, unsigned short marker_flag, bool allocate) override;
+  void SetAvgTurboValue(CConfig* config, unsigned short iZone, unsigned short markerFlag, bool allocate) override;
 
   /*!
    * \brief Set turbo boundary vertex.
@@ -413,11 +412,11 @@ class CPhysicalGeometry final : public CGeometry {
 
   /*!
    * \brief Store all the turboperformance in the solver in ZONE_0.
-   * \param[in] donor_geometry  - Solution from the donor mesh.
+   * \param[in] donorGeometry  - Solution from the donor mesh.
    * \param[in] target_geometry - Solution from the target mesh.
    * \param[in] donorZone       - counter of the donor solution
    */
-  void SetAvgTurboGeoValues(const CConfig* donor_config, CGeometry* donor_geometry, unsigned short donorZone) override;
+  void SetAvgTurboGeoValues(const CConfig* donorConfig, CGeometry* donorGeometry, unsigned short donorZone) override;
 
   /*!
    * \brief Set the edge structure of the control volume.
@@ -436,7 +435,7 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Mach the near field boundary condition.
    * \param[in] config - Definition of the particular problem.
    */
-  void MatchActuator_Disk(const CConfig* config) override;
+  void MatchActuatorDisk(const CConfig* config) override;
 
   /*!
    * \brief Set boundary vertex structure of the control volume.
@@ -453,44 +452,44 @@ class CPhysicalGeometry final : public CGeometry {
 
   /*!
    * \brief Set the Tecplot file.
-   * \param[in] config_filename - Name of the file where the Tecplot
+   * \param[in] configFilename - Name of the file where the Tecplot
    *            information is going to be stored.
-   * \param[in] new_file - Create a new file.
+   * \param[in] newFile - Create a new file.
    */
-  void SetTecPlot(char config_filename[MAX_STRING_SIZE], bool new_file) override;
+  void SetTecPlot(char configFilename[MAX_STRING_SIZE], bool newFile) override;
 
   /*!
    * \brief Set the output file for boundaries in Tecplot
    * \param[in] config - Definition of the particular problem.
-   * \param[in] mesh_filename - Name of the file where the Tecplot
+   * \param[in] meshFilename - Name of the file where the Tecplot
    *            information is going to be stored.
-   * \param[in] new_file - Create a new file.
+   * \param[in] newFile - Create a new file.
    */
-  void SetBoundTecPlot(char mesh_filename[MAX_STRING_SIZE], bool new_file, CConfig* config) override;
+  void SetBoundTecPlot(char meshFilename[MAX_STRING_SIZE], bool newFile, CConfig* config) override;
 
   /*!
    * \brief Check the volume element orientation.
    * \param[in] config - Definition of the particular problem.
    */
-  void Check_IntElem_Orientation(const CConfig* config) override;
+  void CheckIntElemOrientation(const CConfig* config) override;
 
   /*!
    * \brief Check the volume element orientation.
    * \param[in] config - Definition of the particular problem.
    */
-  void Check_BoundElem_Orientation(const CConfig* config) override;
+  void CheckBoundElemOrientation(const CConfig* config) override;
 
   /*!
    * \brief Set the domains for grid grid partitioning using ParMETIS.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetColorGrid_Parallel(const CConfig* config) override;
+  void SetColorGridParallel(const CConfig* config) override;
 
   /*!
    * \brief Set the domains for FEM grid partitioning using ParMETIS.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetColorFEMGrid_Parallel(CConfig* config) override;
+  void SetColorFEMGridParallel(CConfig* config) override;
 
   /*!
    * \brief Determine the donor elements for the boundary elements on viscous
@@ -603,7 +602,7 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Find and store the closest, most normal, neighbor to a vertex.
    * \param[in] config - Definition of the particular problem.
    */
-  void FindNormal_Neighbor(const CConfig* config) override;
+  void FindNormalNeighbor(const CConfig* config) override;
 
   /*!
    * \brief Read the sensitivity from an input file.
@@ -615,130 +614,126 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Compute the maximum thickness of an airfoil.
    * \return Maximum thickness at a particular section.
    */
-  su2double Compute_MaxThickness(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                                 vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                 vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeMaxThickness(su2double* planeP0, su2double* planeNormal, CConfig* config,
+                                vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the twist of an airfoil.
    * \return Twist at a particular section.
    */
-  su2double Compute_Twist(su2double* Plane_P0, su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                          vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeTwist(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                         vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the leading/trailing edge location of an airfoil.
    */
-  void Compute_Wing_LeadingTrailing(su2double* LeadingEdge, su2double* TrailingEdge, su2double* Plane_P0,
-                                    su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                                    vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  void ComputeWingLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
+                                  su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                  vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the leading/trailing edge location of a fuselage.
    */
-  void Compute_Fuselage_LeadingTrailing(su2double* LeadingEdge, su2double* TrailingEdge, su2double* Plane_P0,
-                                        su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                                        vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  void ComputeFuselageLeadingTrailing(su2double* leadingEdge, su2double* trailingEdge, su2double* planeP0,
+                                      su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                                      vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the chord of an airfoil.
    * \return Chord of an airfoil.
    */
-  su2double Compute_Chord(su2double* Plane_P0, su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                          vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeChord(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                         vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the chord of an airfoil.
    * \return Chord of an airfoil.
    */
-  su2double Compute_Width(su2double* Plane_P0, su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                          vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeWidth(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                         vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the chord of an airfoil.
    * \return Chord of an airfoil.
    */
-  su2double Compute_WaterLineWidth(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                                   vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                                   vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeWaterLineWidth(su2double* planeP0, su2double* planeNormal, CConfig* config,
+                                  vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                                  vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the chord of an airfoil.
    * \return Chord of an airfoil.
    */
-  su2double Compute_Height(su2double* Plane_P0, su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                           vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeHeight(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                          vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the chord of an airfoil.
    * \return Chord of an airfoil.
    */
-  su2double Compute_LERadius(su2double* Plane_P0, su2double* Plane_Normal, vector<su2double>& Xcoord_Airfoil,
-                             vector<su2double>& Ycoord_Airfoil, vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeLERadius(su2double* planeP0, su2double* planeNormal, vector<su2double>& xcoordAirfoil,
+                            vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the thickness of an airfoil.
    */
-  su2double Compute_Thickness(su2double* Plane_P0, su2double* Plane_Normal, su2double Location, CConfig* config,
-                              vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                              vector<su2double>& Zcoord_Airfoil, su2double& ZLoc) override;
+  su2double ComputeThickness(su2double* planeP0, su2double* planeNormal, su2double location, CConfig* config,
+                             vector<su2double>& xcoordAirfoil, vector<su2double>& ycoordAirfoil,
+                             vector<su2double>& zcoordAirfoil, su2double& zLoc) override;
 
   /*!
    * \brief Compute the area of an airfoil.
    * \return Area of an airfoil.
    */
-  su2double Compute_Area(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                         vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                         vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeArea(su2double* planeP0, su2double* planeNormal, CConfig* config, vector<su2double>& xcoordAirfoil,
+                        vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the length of an airfoil.
    * \return Area of an airfoil.
    */
-  su2double Compute_Length(su2double* Plane_P0, su2double* Plane_Normal, CConfig* config,
-                           vector<su2double>& Xcoord_Airfoil, vector<su2double>& Ycoord_Airfoil,
-                           vector<su2double>& Zcoord_Airfoil) override;
+  su2double ComputeLength(su2double* planeP0, su2double* planeNormal, CConfig* config, vector<su2double>& xcoordAirfoil,
+                          vector<su2double>& ycoordAirfoil, vector<su2double>& zcoordAirfoil) override;
 
   /*!
    * \brief Compute the dihedral of a wing.
    * \return Dihedral at a particular section.
    */
-  su2double Compute_Dihedral(su2double* LeadingEdge_im1, su2double* TrailingEdge_im1, su2double* LeadingEdge_i,
-                             su2double* TrailingEdge_i) override;
+  su2double ComputeDihedral(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1, su2double* leadingEdgeI,
+                            su2double* trailingEdgeI) override;
 
   /*!
    * \brief Compute the curvature of a wing.
    */
-  su2double Compute_Curvature(su2double* LeadingEdge_im1, su2double* TrailingEdge_im1, su2double* LeadingEdge_i,
-                              su2double* TrailingEdge_i, su2double* LeadingEdge_ip1,
-                              su2double* TrailingEdge_ip1) override;
+  su2double ComputeCurvature(su2double* leadingEdgeIm1, su2double* trailingEdgeIm1, su2double* leadingEdgeI,
+                             su2double* trailingEdgeI, su2double* leadingEdgeIp1, su2double* trailingEdgeIp1) override;
 
   /*!
    * \brief Evaluate geometrical parameters of a wing.
    */
-  void Compute_Wing(CConfig* config, bool original_surface, su2double& Wing_Volume, su2double& Wing_MinMaxThickness,
-                    su2double& Wing_MaxMaxThickness, su2double& Wing_MinChord, su2double& Wing_MaxChord,
-                    su2double& Wing_MinLERadius, su2double& Wing_MaxLERadius, su2double& Wing_MinToC,
-                    su2double& Wing_MaxToC, su2double& Wing_ObjFun_MinToC, su2double& Wing_MaxTwist,
-                    su2double& Wing_MaxCurvature, su2double& Wing_MaxDihedral) override;
+  void ComputeWing(CConfig* config, bool originalSurface, su2double& wingVolume, su2double& wingMinMaxThickness,
+                   su2double& wingMaxMaxThickness, su2double& wingMinChord, su2double& wingMaxChord,
+                   su2double& wingMinLERadius, su2double& wingMaxLERadius, su2double& wingMinToC, su2double& wingMaxToC,
+                   su2double& wingObjFunMinToC, su2double& wingMaxTwist, su2double& wingMaxCurvature,
+                   su2double& wingMaxDihedral) override;
 
   /*!
    * \brief Evaluate geometrical parameters of a wing.
    */
-  void Compute_Fuselage(CConfig* config, bool original_surface, su2double& Fuselage_Volume,
-                        su2double& Fuselage_WettedArea, su2double& Fuselage_MinWidth, su2double& Fuselage_MaxWidth,
-                        su2double& Fuselage_MinWaterLineWidth, su2double& Fuselage_MaxWaterLineWidth,
-                        su2double& Fuselage_MinHeight, su2double& Fuselage_MaxHeight,
-                        su2double& Fuselage_MaxCurvature) override;
+  void ComputeFuselage(CConfig* config, bool originalSurface, su2double& fuselageVolume, su2double& fuselageWettedArea,
+                       su2double& fuselageMinWidth, su2double& fuselageMaxWidth, su2double& fuselageMinWaterLineWidth,
+                       su2double& fuselageMaxWaterLineWidth, su2double& fuselageMinHeight, su2double& fuselageMaxHeight,
+                       su2double& fuselageMaxCurvature) override;
 
   /*!
    * \brief Evaluate geometrical parameters of a wing.
    */
-  void Compute_Nacelle(CConfig* config, bool original_surface, su2double& Nacelle_Volume,
-                       su2double& Nacelle_MinMaxThickness, su2double& Nacelle_MaxMaxThickness,
-                       su2double& Nacelle_MinChord, su2double& Nacelle_MaxChord, su2double& Nacelle_MinLERadius,
-                       su2double& Nacelle_MaxLERadius, su2double& Nacelle_MinToC, su2double& Nacelle_MaxToC,
-                       su2double& Nacelle_ObjFun_MinToC, su2double& Nacelle_MaxTwist) override;
+  void ComputeNacelle(CConfig* config, bool originalSurface, su2double& nacelleVolume,
+                      su2double& nacelleMinMaxThickness, su2double& nacelleMaxMaxThickness, su2double& nacelleMinChord,
+                      su2double& nacelleMaxChord, su2double& nacelleMinLERadius, su2double& nacelleMaxLERadius,
+                      su2double& nacelleMinToC, su2double& nacelleMaxToC, su2double& nacelleObjFunMinToC,
+                      su2double& nacelleMaxTwist) override;
 
   /*!
    * \brief Read the sensitivity from adjoint solution file and store it.
@@ -759,7 +754,7 @@ class CPhysicalGeometry final : public CGeometry {
    * \return The sensitivity at point iPoint and dim. iDim.
    */
   inline su2double GetSensitivity(unsigned long iPoint, unsigned short iDim) const override {
-    return Sensitivity(iPoint, iDim);
+    return sensitivity(iPoint, iDim);
   }
 
   /*!
@@ -769,7 +764,7 @@ class CPhysicalGeometry final : public CGeometry {
    * \param[in] val - Value of the sensitivity.
    */
   inline void SetSensitivity(unsigned long iPoint, unsigned short iDim, su2double val) override {
-    Sensitivity(iPoint, iDim) = val;
+    sensitivity(iPoint, iDim) = val;
   }
 
   /*!
@@ -783,18 +778,18 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief Reduce the wall distance based on an previously constructed ADT.
    * \details The ADT might belong to another zone, giving rise to lower wall distances
    * than those already stored.
-   * \param[in] WallADT - The ADT to reduce the wall distance
+   * \param[in] wallADT - The ADT to reduce the wall distance
    * \param[in] config - ignored
    * \param[in] iZone - zone whose markers made the ADT
    */
-  void SetWallDistance(CADTElemClass* WallADT, const CConfig* config, unsigned short iZone) override;
+  void SetWallDistance(CADTElemClass* wallADT, const CConfig* config, unsigned short iZone) override;
 
   /*!
    * \brief Set wall distances a specific value
    */
   void SetWallDistance(su2double val) override {
     for (unsigned long iPoint = 0; iPoint < GetnPoint(); iPoint++) {
-      nodes->SetWall_Distance(iPoint, val);
+      nodes->SetWallDistance(iPoint, val);
     }
   }
 
@@ -802,11 +797,11 @@ class CPhysicalGeometry final : public CGeometry {
    * \brief For streamwise periodicity, find & store a unique reference node on the designated periodic inlet.
    * \param[in] config - Definition of the particular problem.
    */
-  void FindUniqueNode_PeriodicBound(const CConfig* config) final;
+  void FindUniqueNodePeriodicBound(const CConfig* config) final;
 
   /*!
    * \brief Get a pointer to the reference node coordinate vector.
    * \return A pointer to the reference node coordinate vector.
    */
-  inline const su2double* GetStreamwise_Periodic_RefNode(void) const final { return Streamwise_Periodic_RefNode; }
+  inline const su2double* GetStreamwisePeriodicRefNode(void) const final { return streamwisePeriodicRefNode; }
 };

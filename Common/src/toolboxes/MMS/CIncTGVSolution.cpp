@@ -29,9 +29,8 @@
 
 CIncTGVSolution::CIncTGVSolution() : CVerificationSolution() {}
 
-CIncTGVSolution::CIncTGVSolution(unsigned short val_nDim, unsigned short val_nVar, unsigned short val_iMesh,
-                                 CConfig* config)
-    : CVerificationSolution(val_nDim, val_nVar, val_iMesh, config) {
+CIncTGVSolution::CIncTGVSolution(unsigned short valNDim, unsigned short valNvar, unsigned short iMesh, CConfig* config)
+    : CVerificationSolution(valNDim, valNvar, iMesh, config) {
   /*--- Disable this solution for now, as it has not been tested. ---*/
 
   SU2_MPI::Error("CIncTGVSolution not yet fully implemented/tested.", CURRENT_FUNCTION);
@@ -39,7 +38,7 @@ CIncTGVSolution::CIncTGVSolution(unsigned short val_nDim, unsigned short val_nVa
   /*--- Write a message that the solution is initialized for the
    Taylor-Green vortex test case. ---*/
 
-  if ((rank == MASTER_NODE) && (val_iMesh == MESH_0)) {
+  if ((rank == MASTER_NODE) && (iMesh == MESH_0)) {
     cout << endl;
     cout << "Warning: Fluid properties and solution are being " << endl;
     cout << "         initialized for the incompressible Taylor-Green vortex case!!!" << endl;
@@ -50,38 +49,38 @@ CIncTGVSolution::CIncTGVSolution(unsigned short val_nDim, unsigned short val_nVa
 
   tgvLength = 1.0;
   tgvVelocity = 1.0;
-  tgvDensity = config->GetDensity_FreeStreamND();
-  tgvViscosity = config->GetViscosity_FreeStreamND();
+  tgvDensity = config->GetDensityFreeStreamND();
+  tgvViscosity = config->GetViscosityFreeStreamND();
 
   /*--- We keep a copy of the freestream temperature just to be safe
    when we set the solution, even though this is an isothermal case. ---*/
 
-  Temperature = config->GetTemperature_FreeStreamND();
+  temperature = config->GetTemperatureFreeStreamND();
 
   /*--- Perform some sanity and error checks for this solution here. ---*/
 
-  if ((config->GetTime_Marching() != TIME_MARCHING::TIME_STEPPING) &&
-      (config->GetTime_Marching() != TIME_MARCHING::DT_STEPPING_1ST) &&
-      (config->GetTime_Marching() != TIME_MARCHING::DT_STEPPING_2ND))
+  if ((config->GetTimeMarching() != TimeMarching::TIME_STEPPING) &&
+      (config->GetTimeMarching() != TimeMarching::DT_STEPPING_1ST) &&
+      (config->GetTimeMarching() != TimeMarching::DT_STEPPING_2ND))
     SU2_MPI::Error("Unsteady mode must be selected for the incompressible Taylor Green Vortex", CURRENT_FUNCTION);
 
-  if (Kind_Solver != MAIN_SOLVER::INC_EULER && Kind_Solver != MAIN_SOLVER::INC_NAVIER_STOKES &&
-      Kind_Solver != MAIN_SOLVER::INC_RANS)
+  if (kindSolver != MainSolver::INC_EULER && kindSolver != MainSolver::INC_NAVIER_STOKES &&
+      kindSolver != MainSolver::INC_RANS)
     SU2_MPI::Error("Incompressible flow equations must be selected for the incompressible Taylor Green Vortex",
                    CURRENT_FUNCTION);
 
-  if (Kind_Solver != MAIN_SOLVER::INC_NAVIER_STOKES)
+  if (kindSolver != MainSolver::INC_NAVIER_STOKES)
     SU2_MPI::Error("Navier Stokes equations must be selected for the incompressible Taylor Green Vortex",
                    CURRENT_FUNCTION);
 
-  if (config->GetKind_FluidModel() != CONSTANT_DENSITY)
+  if (config->GetKindFluidModel() != CONSTANT_DENSITY)
     SU2_MPI::Error("Constant density fluid model must be selected for the incompressible Taylor Green Vortex",
                    CURRENT_FUNCTION);
 
-  if (config->GetKind_ViscosityModel() != VISCOSITYMODEL::CONSTANT)
+  if (config->GetKindViscosityModel() != VISCOSITYMODEL::CONSTANT)
     SU2_MPI::Error("Constant viscosity must be selected for the incompressible Taylor Green Vortex", CURRENT_FUNCTION);
 
-  if (config->GetEnergy_Equation())
+  if (config->GetEnergyEquation())
     SU2_MPI::Error("Energy equation must be disabled (isothermal) for the incompressible Taylor Green Vortex",
                    CURRENT_FUNCTION);
 
@@ -90,31 +89,31 @@ CIncTGVSolution::CIncTGVSolution(unsigned short val_nDim, unsigned short val_nVa
 
 CIncTGVSolution::~CIncTGVSolution() = default;
 
-void CIncTGVSolution::GetBCState(const su2double* val_coords, const su2double val_t, su2double* val_solution) const {
+void CIncTGVSolution::GetBCState(const su2double* coords, const su2double t, su2double* solution) const {
   /*--- The exact solution is prescribed on the boundaries. ---*/
-  GetSolution(val_coords, val_t, val_solution);
+  GetSolution(coords, t, solution);
 }
 
-void CIncTGVSolution::GetSolution(const su2double* val_coords, const su2double val_t, su2double* val_solution) const {
+void CIncTGVSolution::GetSolution(const su2double* coords, const su2double t, su2double* solution) const {
   /* The exact solution is set for the incompressible Taylor-Green
    vortex case. This is the classic solution from the original work
    of Taylor and Green for the specific 2D situation where the
    exact solution can be derived for an incompressible flow. */
 
   /* Store the termporal term more easily (Taylor expansion). */
-  su2double F = 1.0 - 2.0 * (tgvViscosity / tgvDensity) * val_t;
+  su2double f = 1.0 - 2.0 * (tgvViscosity / tgvDensity) * t;
 
   /* Compute the primitive variables. */
-  su2double u = tgvVelocity * F * (sin(val_coords[0] / tgvLength) * cos(val_coords[1] / tgvLength));
-  su2double v = -tgvVelocity * F * (cos(val_coords[0] / tgvLength) * sin(val_coords[1] / tgvLength));
+  su2double u = tgvVelocity * f * (sin(coords[0] / tgvLength) * cos(coords[1] / tgvLength));
+  su2double v = -tgvVelocity * f * (cos(coords[0] / tgvLength) * sin(coords[1] / tgvLength));
 
-  su2double B = (cos(2.0 * val_coords[0] / tgvLength) + cos(2.0 * val_coords[1] / tgvLength));
-  su2double p = -(tgvDensity / 4.0) * B * F * F;
+  su2double b = (cos(2.0 * coords[0] / tgvLength) + cos(2.0 * coords[1] / tgvLength));
+  su2double p = -(tgvDensity / 4.0) * b * f * f;
 
   /* Compute the conservative variables. Note that both 2D and 3D
    cases are treated correctly. */
-  val_solution[0] = p;
-  val_solution[1] = u;
-  val_solution[2] = v;
-  val_solution[nVar - 1] = Temperature;
+  solution[0] = p;
+  solution[1] = u;
+  solution[2] = v;
+  solution[nVar - 1] = temperature;
 }

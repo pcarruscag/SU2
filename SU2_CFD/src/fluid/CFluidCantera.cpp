@@ -289,7 +289,7 @@ void CFluidCantera::SetTDState_h(const su2double val_enthalpy, const su2double* 
 }
 
 #else
-CFluidCantera::CFluidCantera(su2double value_pressure_operating, const CConfig* config) {
+CFluidCantera::CFluidCantera(su2double valuePressureOperating, const CConfig* config) {
   SU2_MPI::Error(
       "FLUID_CANTERA requires SU2 to be compiled with Cantera (-Denable-cantera=true). "
       "Automatic differentiation builds do not support Cantera.",

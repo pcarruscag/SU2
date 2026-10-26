@@ -37,103 +37,103 @@
 
 class CFluidFlamelet final : public CFluidModel {
  private:
-  DataDrivenFluid_ParsedOptions datadriven_fluid_options;
-  FluidFlamelet_ParsedOptions flamelet_options;
+  DataDrivenFluidParsedOptions datadrivenFluidOptions;
+  FluidFlameletParsedOptions flameletOptions;
 
-  ENUM_DATADRIVEN_METHOD Kind_DataDriven_Method =
-      ENUM_DATADRIVEN_METHOD::LUT; /*!< \brief Interpolation method for data set evaluation. */
+  EnumDatadrivenMethod kindDataDrivenMethod =
+      EnumDatadrivenMethod::LUT; /*!< \brief Interpolation method for data set evaluation. */
 
-  enum LOOKUP_TD { TEMPERATURE, HEATCAPACITY, VISCOSITY, CONDUCTIVITY, DIFFUSIONCOEFFICIENT, MOLARWEIGHT, SIZE };
+  enum LookupTd { TEMPERATURE, HEATCAPACITY, VISCOSITY, CONDUCTIVITY, DIFFUSIONCOEFFICIENT, MOLARWEIGHT, SIZE };
 
-  su2double beta_progvar, beta_enth_thermal, beta_enth, beta_mixfrac;
+  su2double betaProgvar, betaEnthThermal, betaEnth, betaMixfrac;
   int rank;
 
-  bool include_mixture_fraction = false, /*!< \brief include mixture fraction in controlling variables. */
-       preferential_diffusion = false;     /*!< \brief use preferential diffusion physics. */
+  bool includeMixtureFraction = false, /*!< \brief include mixture fraction in controlling variables. */
+       preferentialDiffusion = false;     /*!< \brief use preferential diffusion physics. */
 
-  unsigned short n_scalars, n_lookups, n_user_scalars, /*!< \brief number of passive reactant species. */
-      n_control_vars;                                  /*!< \brief number of controlling variables. */
+  unsigned short nScalars, nLookups, nUserScalars, /*!< \brief number of passive reactant species. */
+      nControlVars;                                  /*!< \brief number of controlling variables. */
 
   unsigned long extrapolation;
 
-  INC_DENSITYMODEL density_model;
-  vector<string> controlling_variable_names, passive_specie_names;
-  vector<string> table_scalar_names; /*!< \brief vector to store names of scalar variables.   */
+  IncDensitymodel densityModel;
+  vector<string> controllingVariableNames, passiveSpecieNames;
+  vector<string> tableScalarNames; /*!< \brief vector to store names of scalar variables.   */
 
-  su2double mass_diffusivity, /*!< \brief local mass diffusivity of the mixture */
-      molar_weight;           /*!< \brief local molar weight of the mixture */
+  su2double massDiffusivity, /*!< \brief local mass diffusivity of the mixture */
+      molarWeight;           /*!< \brief local molar weight of the mixture */
 
-  CLookUpTable* look_up_table;
+  CLookUpTable* lookUpTable;
 
-  vector<unsigned long> LUT_idx_TD,
-                        LUT_idx_Sources,
-                        LUT_idx_LookUp,
-                        LUT_idx_PD;
+  vector<unsigned long> lutIdxTD,
+                        lutIdxSources,
+                        lutIdxLookUp,
+                        lutIdxPD;
 
   /*--- Class variables for the multi-layer perceptron method ---*/
 #ifdef USE_MLPCPP
-  size_t n_betas;
-  MLPToolbox::CLookUp_ANN* lookup_mlp; /*!< \brief Multi-layer perceptron collection. */
-  MLPToolbox::CIOMap* iomap_TD;        /*!< \brief Input-output map for thermochemical properties. */
-  MLPToolbox::CIOMap* iomap_PD;        /*!< \brief Input-output map for the preferential diffusion scalars. */
-  MLPToolbox::CIOMap* iomap_Sources;   /*!< \brief Input-output map for species source terms. */
-  MLPToolbox::CIOMap* iomap_LookUp;    /*!< \brief Input-output map for passive look-up terms. */
-  MLPToolbox::CIOMap* iomap_Current;
+  size_t nBetas;
+  MLPToolbox::CLookUp_ANN* lookupMlp; /*!< \brief Multi-layer perceptron collection. */
+  MLPToolbox::CIOMap* iomapTD;        /*!< \brief Input-output map for thermochemical properties. */
+  MLPToolbox::CIOMap* iomapPD;        /*!< \brief Input-output map for the preferential diffusion scalars. */
+  MLPToolbox::CIOMap* iomapSources;   /*!< \brief Input-output map for species source terms. */
+  MLPToolbox::CIOMap* iomapLookUp;    /*!< \brief Input-output map for passive look-up terms. */
+  MLPToolbox::CIOMap* iomapCurrent;
 #endif
 
-  vector<su2double> scalars_vector;
+  vector<su2double> scalarsVector;
 
-  vector<string> varnames_TD, /*!< \brief Lookup names for thermodynamic state variables. */
-      varnames_Sources,       /*!< \brief Lookup names for source terms. */
-      varnames_LookUp,        /*!< \brief Lookup names for passive look-up terms. */
-      varnames_PD;            /*!< \brief Lookup names for preferential diffusion scalars. */
+  vector<string> varnamesTD, /*!< \brief Lookup names for thermodynamic state variables. */
+      varnamesSources,       /*!< \brief Lookup names for source terms. */
+      varnamesLookUp,        /*!< \brief Lookup names for passive look-up terms. */
+      varnamesPD;            /*!< \brief Lookup names for preferential diffusion scalars. */
 
-  vector<su2double> val_vars_TD, /*!< \brief References to thermodynamic state variables. */
-      val_vars_Sources,          /*!< \brief References to source terms. */
-      val_vars_LookUp,           /*!< \brief References passive look-up terms. */
-      val_vars_PD;               /*!< \brief References to preferential diffusion scalars. */
+  vector<su2double> valVarsTD, /*!< \brief References to thermodynamic state variables. */
+      valVarsSources,          /*!< \brief References to source terms. */
+      valVarsLookUp,           /*!< \brief References passive look-up terms. */
+      valVarsPD;               /*!< \brief References to preferential diffusion scalars. */
 
   void PreprocessLookUp(CConfig* config);
 
   /*! \brief
    * Returns true if the string is null or zero (ignores case).
    */
-  inline bool noSource(const std::string& name_var) const {
-    if (name_var.compare("NULL") == 0 || name_var.compare("Null") == 0 || name_var.compare("null") == 0 ||
-        name_var.compare("ZERO") == 0 || name_var.compare("Zero") == 0 || name_var.compare("zero") == 0) {
+  inline bool NoSource(const std::string& nameVar) const {
+    if (nameVar.compare("NULL") == 0 || nameVar.compare("Null") == 0 || nameVar.compare("null") == 0 ||
+        nameVar.compare("ZERO") == 0 || nameVar.compare("Zero") == 0 || nameVar.compare("zero") == 0) {
       return true;
     } else {
       return false;
     }
   }
  public:
-  CFluidFlamelet(CConfig* config, su2double value_pressure_operating);
+  CFluidFlamelet(CConfig* config, su2double valuePressureOperating);
 
   ~CFluidFlamelet() override;
 
   /*!
    * \brief Set the thermodynamic state.
-   * \param[in] val_temperature - temperature
-   * \param[in] val_scalars - pointer to species mass fractions
+   * \param[in] valTemperature - temperature
+   * \param[in] scalars - pointer to species mass fractions
    */
-  void SetTDState_T(su2double val_temperature, const su2double* val_scalars = nullptr) override;
+  void SetTDStateT(su2double valTemperature, const su2double* scalars = nullptr) override;
 
   /*!
    * \brief Set the thermodynamic state.
-   * \param[in] val_enthalpy - enthalpy
-   * \param[in] val_scalars - pointer to species mass fractions
+   * \param[in] valEnthalpy - enthalpy
+   * \param[in] scalars - pointer to species mass fractions
    */
-  void SetTDState_h(su2double val_enthalpy, const su2double* val_scalars = nullptr) override;
+  void SetTDStateH(su2double valEnthalpy, const su2double* scalars = nullptr) override;
 
   /*!
    * \brief Evaluate data-set for flamelet simulations.
-   * \param[in] input_scalar - controlling variables used to interpolate manifold.
-   * \param[in] lookup_type - look-up operation to be performed (FLAMELET_LOOKUP_OPS)
-   * \param[in] output_refs - output variables where interpolated results are stored.
+   * \param[in] inputScalar - controlling variables used to interpolate manifold.
+   * \param[in] lookupType - look-up operation to be performed (FLAMELET_LOOKUP_OPS)
+   * \param[in] outputRefs - output variables where interpolated results are stored.
    * \param[out] Extrapolation - query data is within manifold bounds (0) or out of bounds (1).
    */
-  unsigned long EvaluateDataSet(const vector<su2double>& input_scalar, unsigned short lookup_type,
-                                       vector<su2double>& output_refs) override;
+  unsigned long EvaluateDataSet(const vector<su2double>& inputScalar, unsigned short lookupType,
+                                       vector<su2double>& outputRefs) override;
 
   /*!
    * \brief Check for out-of-bounds condition for data set interpolation.
@@ -146,25 +146,25 @@ class CFluidFlamelet final : public CFluidModel {
    * \param[in] iVar - index to the species
    * \param[out] mass_diffusivity - value of the mass diffusivity
    */
-  inline su2double GetMassDiffusivity(int iVar) override { return mass_diffusivity; }
+  inline su2double GetMassDiffusivity(int iVar) override { return massDiffusivity; }
 
   /*!
    * \brief Get the thermal conductivity of the species.
    * \param[in] iVar - index to the species
    * \param[out] Kt - value of the thermal conductivity
    */
-  inline su2double GetThermalConductivity() override { return Kt; }
+  inline su2double GetThermalConductivity() override { return kt; }
 
   /*!
    * \brief Get the laminar viscosity of the species.
    * \param[in] iVar - index to the species
    * \param[out] Mu - value of the laminar viscosity
    */
-  inline su2double GetLaminarViscosity() override { return Mu; }
+  inline su2double GetLaminarViscosity() override { return mu; }
 
   /*!
    * \brief Preferential diffusion as relevant phenomenon in flamelet simulations.
    * \return Inclusion of preferential diffusion model.
    */
-  inline bool GetPreferentialDiffusion() const override { return preferential_diffusion; }
+  inline bool GetPreferentialDiffusion() const override { return preferentialDiffusion; }
 };

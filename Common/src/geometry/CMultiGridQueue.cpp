@@ -28,9 +28,9 @@
 #include "../../include/geometry/CMultiGridQueue.hpp"
 #include <numeric>
 
-CMultiGridQueue::CMultiGridQueue(unsigned long npoint) : Priority(npoint, 0), RightCV(npoint, true), nPoint(npoint) {
+CMultiGridQueue::CMultiGridQueue(unsigned long npoint) : priority(npoint, 0), rightCV(npoint, true), nPoint(npoint) {
   /*--- Queue initialization with all the points in the fine grid. ---*/
-  QueueCV.emplace_back(nPoint);
+  queueCV.emplace_back(nPoint);
 }
 
 void CMultiGridQueue::ThrowPointNotInListError(unsigned long iPoint) const {
@@ -40,7 +40,7 @@ void CMultiGridQueue::ThrowPointNotInListError(unsigned long iPoint) const {
 }
 
 void CMultiGridQueue::AddCV(unsigned long newPoint, short numberNeighbors) {
-  const short maxNeighbors = QueueCV.size() - 1;
+  const short maxNeighbors = queueCV.size() - 1;
 
   /*--- Basic check ---*/
   if (newPoint >= nPoint) {
@@ -50,17 +50,17 @@ void CMultiGridQueue::AddCV(unsigned long newPoint, short numberNeighbors) {
   /*--- Resize the list ---*/
   if (numberNeighbors > maxNeighbors) {
     const size_t newSize = numberNeighbors + 1;
-    if (QueueCV.capacity() < newSize) QueueCV.reserve(2 * newSize);
-    QueueCV.resize(newSize);
+    if (queueCV.capacity() < newSize) queueCV.reserve(2 * newSize);
+    queueCV.resize(newSize);
   }
 
   /*--- Find the point in the queue ---*/
-  const bool inQueue = (Priority[newPoint] == numberNeighbors);
+  const bool inQueue = (priority[newPoint] == numberNeighbors);
 
   if (!inQueue) {
     /*--- Add the control volume, and update the priority list ---*/
-    QueueCV[numberNeighbors].push_back(newPoint);
-    Priority[newPoint] = numberNeighbors;
+    queueCV[numberNeighbors].push_back(newPoint);
+    priority[newPoint] = numberNeighbors;
   }
 }
 
@@ -71,25 +71,25 @@ void CMultiGridQueue::RemoveCV(unsigned long removePoint) {
   }
 
   /*--- Find priority of the Control Volume. ---*/
-  const auto numberNeighbors = Priority[removePoint];
+  const auto numberNeighbors = priority[removePoint];
   if (numberNeighbors == -1) ThrowPointNotInListError(removePoint);
-  Priority[removePoint] = -1;
+  priority[removePoint] = -1;
 
   /*--- Find the point in the queue, if the queue is not changed we can exit. ---*/
-  if (!QueueCV[numberNeighbors].findAndErase(removePoint)) return;
+  if (!queueCV[numberNeighbors].FindAndErase(removePoint)) return;
 
   /*--- Check that the size of the queue is the right one. ---*/
   /*--- Resize the queue, leaving at least one element in it. ---*/
-  auto sizeQueueCV = QueueCV.size();
+  auto sizeQueueCV = queueCV.size();
 
   while (sizeQueueCV > 0) {
-    if (!QueueCV[--sizeQueueCV].empty()) break;
+    if (!queueCV[--sizeQueueCV].empty()) break;
   }
-  QueueCV.resize(sizeQueueCV + 1);
+  queueCV.resize(sizeQueueCV + 1);
 }
 
 void CMultiGridQueue::MoveCV(unsigned long movePoint, short numberNeighbors) {
-  RightCV[movePoint] = (numberNeighbors >= 0);
+  rightCV[movePoint] = (numberNeighbors >= 0);
   numberNeighbors = max<short>(numberNeighbors, 0);
 
   /*--- Remove the control volume ---*/
@@ -101,7 +101,7 @@ void CMultiGridQueue::MoveCV(unsigned long movePoint, short numberNeighbors) {
 
 void CMultiGridQueue::IncrPriorityCV(unsigned long incrPoint) {
   /*--- Find the priority list ---*/
-  const short numberNeighbors = Priority[incrPoint];
+  const short numberNeighbors = priority[incrPoint];
 
   /*--- Remove the control volume ---*/
   RemoveCV(incrPoint);
@@ -112,7 +112,7 @@ void CMultiGridQueue::IncrPriorityCV(unsigned long incrPoint) {
 
 void CMultiGridQueue::RedPriorityCV(unsigned long redPoint) {
   /*--- Find the priority list ---*/
-  const short numberNeighbors = Priority[redPoint];
+  const short numberNeighbors = priority[redPoint];
   if (numberNeighbors == 0) return;
 
   /*--- Remove the control volume ---*/
@@ -125,10 +125,10 @@ void CMultiGridQueue::RedPriorityCV(unsigned long redPoint) {
 void CMultiGridQueue::VisualizeQueue() const {
   cout << endl;
   unsigned short iQ = 0;
-  for (const auto& Q : QueueCV) {
+  for (const auto& q : queueCV) {
     cout << "Number of neighbors " << iQ << ": ";
-    for (auto iPoint : Q)
-      if (iPoint != QueueType::ErasedValue) cout << iPoint << " ";
+    for (auto iPoint : q)
+      if (iPoint != QueueType::ERASED_VALUE) cout << iPoint << " ";
     cout << endl;
     iQ++;
   }
@@ -136,7 +136,7 @@ void CMultiGridQueue::VisualizeQueue() const {
 
 void CMultiGridQueue::VisualizePriority() const {
   for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-    cout << "Control Volume: " << iPoint << " Priority: " << Priority[iPoint] << endl;
+    cout << "Control Volume: " << iPoint << " Priority: " << priority[iPoint] << endl;
   }
 }
 
@@ -144,20 +144,20 @@ bool CMultiGridQueue::EmptyQueue() const {
   /*--- In case there is only the no agglomerated elements (size 1), check
    *    if they can be agglomerated or if we have already finished. ---*/
 
-  if (QueueCV.size() == 1) {
-    for (auto iPoint : QueueCV[0])
-      if ((iPoint != QueueType::ErasedValue) && RightCV[iPoint]) return false;
+  if (queueCV.size() == 1) {
+    for (auto iPoint : queueCV[0])
+      if ((iPoint != QueueType::ERASED_VALUE) && rightCV[iPoint]) return false;
   } else {
-    for (size_t iQ = 1; iQ < QueueCV.size(); ++iQ)
-      if (!QueueCV[iQ].empty()) return false;
+    for (size_t iQ = 1; iQ < queueCV.size(); ++iQ)
+      if (!queueCV[iQ].empty()) return false;
   }
   return true;
 }
 
 unsigned long CMultiGridQueue::TotalCV() const {
-  unsigned long TotalCV = 0;
-  for (const auto& Q : QueueCV) TotalCV += Q.size();
-  return TotalCV;
+  unsigned long totalCV = 0;
+  for (const auto& q : queueCV) totalCV += q.size();
+  return totalCV;
 }
 
 void CMultiGridQueue::Update(unsigned long updatePoint, CGeometry* fineGrid) {

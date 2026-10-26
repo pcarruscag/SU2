@@ -76,16 +76,16 @@ using su2enable_if = typename std::enable_if<condition, bool>::type;
 
 /*--- Compile-time type selection. ---*/
 template <bool B, class T, class F>
-struct su2conditional {
+struct Su2conditional {
   using type = T;
 };
 template <class T, class F>
-struct su2conditional<false, T, F> {
+struct Su2conditional<false, T, F> {
   using type = F;
 };
 
 template <bool B, class T, class F>
-using su2conditional_t = typename su2conditional<B, T, F>::type;
+using su2conditional_t = typename Su2conditional<B, T, F>::type;
 
 /*! \brief Static cast "In" to "Out", in debug builds a dynamic cast is used. */
 template <class Out, class In>

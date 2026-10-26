@@ -30,23 +30,23 @@
 #include "../../include/variables/CFlowVariable.hpp"
 
 template <class VariableType>
-CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config, const CSolver* flow_solver,
-                                           bool conservative, bool bounded_scalar,
-                                           LINEAR_SOLVER_MODE linear_solver_mode)
-    : CSolver(linear_solver_mode), Conservative(conservative), BoundedScalar(bounded_scalar),
-      prim_idx(config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE,
+CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config, const CSolver* flowSolver,
+                                           bool valConservative, bool valBoundedScalar,
+                                           LinearSolverMode linearSolverMode)
+    : CSolver(linearSolverMode), conservative(valConservative), boundedScalar(valBoundedScalar),
+      primIdx(config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE,
                config->GetNEMOProblem(), geometry->GetnDim(), config->GetnSpecies()) {
   SU2_ZONE_SCOPED
 
   nDim = geometry->GetnDim();
-  nMarker = config->GetnMarker_All();
+  nMarker = config->GetnMarkerAll();
 
   /*--- Store the number of vertices on each marker for deallocation later ---*/
   nVertex.resize(nMarker);
   for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++) nVertex[iMarker] = geometry->nVertex[iMarker];
 
   /* A grid is defined as dynamic if there's rigid grid movement or grid deformation AND the problem is time domain */
-  dynamic_grid = config->GetDynamic_Grid();
+  dynamicGrid = config->GetDynamicGrid();
 
 #ifdef HAVE_OMP
   /*--- Get the edge coloring, see notes in CEulerSolver's constructor. ---*/
@@ -61,23 +61,23 @@ CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config,
   const auto& coloring = geometry->GetEdgeColoring(&parallelEff);
 #endif
 
-  ReducerStrategy = parallelEff < COLORING_EFF_THRESH;
+  reducerStrategy = parallelEff < COLORING_EFF_THRESH;
 
-  if (ReducerStrategy && (coloring.getOuterSize() > 1)) geometry->SetNaturalEdgeColoring();
+  if (reducerStrategy && (coloring.GetOuterSize() > 1)) geometry->SetNaturalEdgeColoring();
 
   if (!coloring.empty()) {
-    auto groupSize = static_cast<su2uint>(ReducerStrategy ? 1ul : geometry->GetEdgeColorGroupSize());
-    auto nColor = coloring.getOuterSize();
-    EdgeColoring.reserve(nColor);
+    auto groupSize = static_cast<su2uint>(reducerStrategy ? 1ul : geometry->GetEdgeColorGroupSize());
+    auto nColor = coloring.GetOuterSize();
+    edgeColoring.reserve(nColor);
 
     for (auto iColor = 0ul; iColor < nColor; ++iColor)
-      EdgeColoring.emplace_back(coloring.innerIdx(iColor), coloring.getNumNonZeros(iColor), groupSize);
+      edgeColoring.emplace_back(coloring.InnerIdx(iColor), coloring.GetNumNonZeros(iColor), groupSize);
   }
 
   nPoint = geometry->GetnPoint();
-  omp_chunk_size = computeStaticChunkSize(nPoint, omp_get_max_threads(), OMP_MAX_SIZE);
+  omp_chunk_size = ComputeStaticChunkSize(nPoint, omp_get_max_threads(), OMP_MAX_SIZE);
 #else
-  EdgeColoring[0] = DummyGridColor<>(geometry->GetnEdge());
+  edgeColoring[0] = DummyGridColor<>(geometry->GetnEdge());
 #endif
 
   /*--- Initialize lower and upper limits for solution clipping. Solvers might overwrite these values. ---*/
@@ -92,12 +92,12 @@ CScalarSolver<VariableType>::CScalarSolver(CGeometry* geometry, CConfig* config,
    * allocating there would mean a master region, which a CVariable constructor may not run in
    * (CFlowVariable seeds the BGS solution with an OpenMP work-sharing loop, whose barrier would
    * take an arrival of the team barrier the other threads are waiting on). ---*/
-  if (flow_solver != nullptr) {
+  if (flowSolver != nullptr) {
     unsigned long maxMarkerVertices = 0;
     for (auto iMarker = 0u; iMarker < nMarker; ++iMarker) maxMarkerVertices = max(maxMarkerVertices, nVertex[iMarker]);
 
-    ghostFlowNodes = make_unique<CGhostFlowVariable>(maxMarkerVertices, nDim, flow_solver->GetnVar(),
-                                                     flow_solver->GetnPrimVar(), flow_solver->GetnPrimVarGrad(),
+    ghostFlowNodes = make_unique<CGhostFlowVariable>(maxMarkerVertices, nDim, flowSolver->GetnVar(),
+                                                     flowSolver->GetnPrimVar(), flowSolver->GetnPrimVarGrad(),
                                                      config);
     ghostNormal.resize(maxMarkerVertices, nDim);
     ghostCoord.resize(maxMarkerVertices, nDim);
@@ -116,17 +116,17 @@ void CScalarSolver<VariableType>::CommonPreprocessing(CGeometry *geometry, const
 
   /*--- Define booleans that are solver specific through CConfig's GlobalParams which have to be set in CFluidIteration
    * before calling these solver functions. ---*/
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
   const bool muscl = config->GetMUSCL();
-  const bool limiter = (config->GetKind_SlopeLimit() != LIMITER::NONE) &&
+  const bool limiter = (config->GetKindSlopeLimit() != LIMITER::NONE) &&
                        (config->GetInnerIter() <= config->GetLimiterIter());
 
   /*--- Clear residual and system matrix, not needed for
    * reducer strategy as we write over the entire matrix. ---*/
-  if (!ReducerStrategy && !Output) {
-    LinSysRes.SetValZero();
+  if (!reducerStrategy && !Output) {
+    linSysRes.SetValZero();
     if (implicit) {
-      Jacobian.SetValDiagonalZero();
+      jacobian.SetValDiagonalZero();
     } else {
       SU2_OMP_BARRIER
     }
@@ -135,19 +135,19 @@ void CScalarSolver<VariableType>::CommonPreprocessing(CGeometry *geometry, const
   /*--- Upwind second order reconstruction and gradients ---*/
 
   if (config->GetReconstructionGradientRequired()) {
-    switch(config->GetKind_Gradient_Method_Recon()) {
-      case GREEN_GAUSS: SetSolution_Gradient_GG(geometry, config, -1, true); break;
-      case LEAST_SQUARES: SetSolution_Gradient_LS(geometry, config, -1, true); break;
-      case WEIGHTED_LEAST_SQUARES: SetSolution_Gradient_LS(geometry, config, -1, true); break;
+    switch(config->GetKindGradientMethodRecon()) {
+      case GREEN_GAUSS: SetSolutionGradientGG(geometry, config, -1, true); break;
+      case LEAST_SQUARES: SetSolutionGradientLS(geometry, config, -1, true); break;
+      case WEIGHTED_LEAST_SQUARES: SetSolutionGradientLS(geometry, config, -1, true); break;
     }
   }
 
-  switch(config->GetKind_Gradient_Method()) {
-    case GREEN_GAUSS: SetSolution_Gradient_GG(geometry, config, -1); break;
-    case WEIGHTED_LEAST_SQUARES: SetSolution_Gradient_LS(geometry, config, -1); break;
+  switch(config->GetKindGradientMethod()) {
+    case GREEN_GAUSS: SetSolutionGradientGG(geometry, config, -1); break;
+    case WEIGHTED_LEAST_SQUARES: SetSolutionGradientLS(geometry, config, -1); break;
   }
 
-  if (limiter && muscl) SetSolution_Limiter(geometry, config);
+  if (limiter && muscl) SetSolutionLimiter(geometry, config);
 }
 
 template <class VariableType>
@@ -158,13 +158,13 @@ void CScalarSolver<VariableType>::SumEdgeFluxes(const CGeometry* geometry) {
    * flux_i and flux_j, so each point simply accumulates its own side of every incident edge. ---*/
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
-    LinSysRes.SetBlock_Zero(iPoint);
+    linSysRes.SetBlockZero(iPoint);
 
     for (auto iEdge : geometry->nodes->GetEdges(iPoint)) {
       if (iPoint == geometry->edges->GetNode(iEdge, 0)) {
-        LinSysRes.AddBlock(iPoint, EdgeFluxes.GetBlock(iEdge));
+        linSysRes.AddBlock(iPoint, edgeFluxes.GetBlock(iEdge));
       } else {
-        LinSysRes.AddBlock(iPoint, EdgeFluxesDiff.GetBlock(iEdge));
+        linSysRes.AddBlock(iPoint, edgeFluxesDiff.GetBlock(iEdge));
       }
     }
   }
@@ -173,55 +173,55 @@ void CScalarSolver<VariableType>::SumEdgeFluxes(const CGeometry* geometry) {
 
 template <class VariableType>
 template <class Scheme>
-void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CSolver** solver_container,
+void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CSolver** solverContainer,
                                                     const CConfig* config, const ScalarFluxOptions& opt) {
   SU2_ZONE_SCOPED
 
   using Double = typename Scheme::Double;
-  constexpr int nDim = Scheme::nDim;
+  constexpr int nDim = Scheme::N_DIM;
 
   const Scheme flux(*config);
 
   /*--- Null for solid heat transfer, which has no flow solver to mirror (see EdgeSide). ---*/
-  auto* flowSolver = solver_container[FLOW_SOL];
+  auto* flowSolver = solverContainer[FLOW_SOL];
   auto* flowNodes = flowSolver ? su2staticcast_p<CFlowVariable*>(flowSolver->GetNodes()) : nullptr;
   const auto* edgeMassFluxes = flowSolver ? flowSolver->GetEdgeMassFluxes() : nullptr;
 
   const EdgeSide<VariableType> side{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
-                                    dynamic_grid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
+                                    dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
                                                  : CMatrixView<const su2double>()};
 
-  const auto updateType = ReducerStrategy ? UpdateType::REDUCTION : UpdateType::COLORING;
-  auto& target = ReducerStrategy ? EdgeFluxes : LinSysRes;
+  const auto updateType = reducerStrategy ? UpdateType::REDUCTION : UpdateType::COLORING;
+  auto& target = reducerStrategy ? edgeFluxes : linSysRes;
 
   /*--- Under the reducer the edges of a thread are not disjoint in their points, so
    * preaccumulation is paused; under coloring they are, and the faster adjoint evaluation
    * mode applies. ---*/
   bool pausePreacc = false;
-  if (ReducerStrategy) pausePreacc = AD::PausePreaccumulation();
+  if (reducerStrategy) pausePreacc = AD::PausePreaccumulation();
   else AD::StartNoSharedReading();
 
-  for (auto color : EdgeColoring) {
-    SU2_OMP_FOR_DYN(nextMultiple(OMP_MIN_SIZE, color.groupSize))
+  for (auto color : edgeColoring) {
+    SU2_OMP_FOR_DYN(NextMultiple(OMP_MIN_SIZE, color.groupSize))
     for (auto k = 0ul; k < color.size; ++k) {
       const unsigned long iEdge = color.indices[k];
       const auto iPoint = geometry->edges->GetNode(iEdge, 0);
       const auto jPoint = geometry->edges->GetNode(iEdge, 1);
-      const auto normal = gatherVariables<nDim>(iEdge, geometry->edges->GetNormal());
+      const auto normal = GatherVariables<nDim>(iEdge, geometry->edges->GetNormal());
 
-      const Double massFlux = opt.boundedScalar ? gatherVariables(iEdge, *edgeMassFluxes) : Double(0.0);
+      const Double massFlux = opt.boundedScalar ? GatherVariables(iEdge, *edgeMassFluxes) : Double(0.0);
 
       flux.ComputeFlux(opt, iEdge, iPoint, side, jPoint, side, normal, massFlux, updateType, 1.0, target,
-                       EdgeFluxesDiff, Jacobian);
+                       edgeFluxesDiff, jacobian);
 
       /*--- Bounded scalar divergence correction, per edge; the ReducerStrategy equivalent runs
        * in a per-point pass below, where the diagonal is not written from the edge loop. ---*/
-      if (opt.boundedScalar && !ReducerStrategy) {
-        LinSysRes.AddBlock(iPoint, nodes->GetSolution(iPoint), -massFlux);
-        LinSysRes.AddBlock(jPoint, nodes->GetSolution(jPoint), massFlux);
+      if (opt.boundedScalar && !reducerStrategy) {
+        linSysRes.AddBlock(iPoint, nodes->GetSolution(iPoint), -massFlux);
+        linSysRes.AddBlock(jPoint, nodes->GetSolution(jPoint), massFlux);
         if (opt.implicit) {
-          Jacobian.AddVal2Diag(iPoint, -massFlux);
-          Jacobian.AddVal2Diag(jPoint, massFlux);
+          jacobian.AddVal2Diag(iPoint, -massFlux);
+          jacobian.AddVal2Diag(jPoint, massFlux);
         }
       }
     }
@@ -229,25 +229,25 @@ void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CS
   }
 
   AD::ResumePreaccumulation(pausePreacc);
-  if (!ReducerStrategy) AD::EndNoSharedReading();
+  if (!reducerStrategy) AD::EndNoSharedReading();
 
-  if (ReducerStrategy) {
+  if (reducerStrategy) {
     SumEdgeFluxes(geometry);
-    if (opt.implicit) Jacobian.SetDiagonalAsColumnSum();
+    if (opt.implicit) jacobian.SetDiagonalAsColumnSum();
 
     if (opt.boundedScalar) {
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
-        const auto* solution = nodes->GetSolution(iPoint);
+        const auto* valSolution = nodes->GetSolution(iPoint);
         su2double divergence = 0;
 
         for (auto iEdge : geometry->nodes->GetEdges(iPoint)) {
           const auto sign = (iPoint == geometry->edges->GetNode(iEdge, 0)) ? 1 : -1;
           const su2double edgeMassFlux = sign * (*edgeMassFluxes)[iEdge];
           divergence += edgeMassFlux;
-          LinSysRes.AddBlock(iPoint, solution, -edgeMassFlux);
+          linSysRes.AddBlock(iPoint, valSolution, -edgeMassFlux);
         }
-        if (opt.implicit) Jacobian.AddVal2Diag(iPoint, -divergence);
+        if (opt.implicit) jacobian.AddVal2Diag(iPoint, -divergence);
       }
       END_SU2_OMP_FOR
     }
@@ -256,85 +256,85 @@ void CScalarSolver<VariableType>::EdgeFluxResidual(const CGeometry* geometry, CS
 
 template <class VariableType>
 template <class Scheme>
-void CScalarSolver<VariableType>::BoundaryFluxResidual(const CGeometry* geometry, CSolver** solver_container,
+void CScalarSolver<VariableType>::BoundaryFluxResidual(const CGeometry* geometry, CSolver** solverContainer,
                                                        const CConfig* config, const ScalarFluxOptions& opt,
-                                                       unsigned short val_marker) {
+                                                       unsigned short marker) {
   using Double = typename Scheme::Double;
-  constexpr int nDim = Scheme::nDim;
+  constexpr int nDim = Scheme::N_DIM;
 
   const Scheme flux(*config);
 
-  auto* flowNodes = su2staticcast_p<CFlowVariable*>(solver_container[FLOW_SOL]->GetNodes());
+  auto* flowNodes = su2staticcast_p<CFlowVariable*>(solverContainer[FLOW_SOL]->GetNodes());
 
-  const EdgeSide<VariableType> side_i{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
-                                      dynamic_grid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
+  const EdgeSide<VariableType> sideI{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
+                                      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
                                                    : CMatrixView<const su2double>()};
 
-  const EdgeSide<VariableType> side_j{*ghostNodes, ghostFlowNodes.get(), CMatrixView<const su2double>(ghostCoord),
-                                      side_i.gridVel};
+  const EdgeSide<VariableType> sideJ{*ghostNodes, ghostFlowNodes.get(), CMatrixView<const su2double>(ghostCoord),
+                                      sideI.gridVel};
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (unsigned long iVertex = 0; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (unsigned long iVertex = 0; iVertex < geometry->nVertex[marker]; iVertex++) {
+    const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
     if (!geometry->nodes->GetDomain(iPoint) || ghostSkip[iVertex]) continue;
 
-    const auto normal = gatherVariables<nDim>(iVertex, ghostNormal);
+    const auto normal = GatherVariables<nDim>(iVertex, ghostNormal);
 
     Double massFlux = 0.0;
     if (opt.boundedScalar) {
       massFlux = BoundedScalarBCFlux(iPoint, opt.implicit, flowNodes->GetDensity(iPoint),
-                                     &ghostFlowNodes->GetPrimitive(iVertex)[prim_idx.Velocity()], normal.data());
+                                     &ghostFlowNodes->GetPrimitive(iVertex)[primIdx.Velocity()], normal.data());
     }
 
-    const auto res = flux.ComputeFlux(opt, iPoint, side_i, iVertex, side_j, normal, massFlux);
+    const auto res = flux.ComputeFlux(opt, iPoint, sideI, iVertex, sideJ, normal, massFlux);
 
     /*--- The ghost point has no row, only the contribution to i is assembled. ---*/
-    for (auto iVar = 0ul; iVar < res.nVar; ++iVar) LinSysRes(iPoint, iVar) += res.flux_i(iVar);
-    if (opt.implicit) Jacobian.AddBlock2Diag(iPoint, res.jac_ii);
+    for (auto iVar = 0ul; iVar < res.nVar; ++iVar) linSysRes(iPoint, iVar) += res.fluxI(iVar);
+    if (opt.implicit) jacobian.AddBlock2Diag(iPoint, res.jacIi);
   }
   END_SU2_OMP_FOR
 }
 
 template <class VariableType>
 template <class Scheme, class GhostFunc>
-void CScalarSolver<VariableType>::FluidInterfaceFluxResidual(const CGeometry* geometry, CSolver** solver_container,
+void CScalarSolver<VariableType>::FluidInterfaceFluxResidual(const CGeometry* geometry, CSolver** solverContainer,
                                                              const CConfig* config, const ScalarFluxOptions& optConv,
                                                              const ScalarFluxOptions& optVisc,
                                                              const GhostFunc& fillGhostExtras) {
-  constexpr int nDim = Scheme::nDim;
+  constexpr int nDim = Scheme::N_DIM;
 
   const Scheme flux(*config);
 
-  auto* flowSolver = solver_container[FLOW_SOL];
+  auto* flowSolver = solverContainer[FLOW_SOL];
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(flowSolver->GetNodes());
   const auto nPrimVar = flowSolver->GetnPrimVar();
 
-  const EdgeSide<VariableType> side_i{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
-                                      dynamic_grid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
+  const EdgeSide<VariableType> sideI{*nodes, flowNodes, CMatrixView<const su2double>(geometry->nodes->GetCoord()),
+                                      dynamicGrid ? CMatrixView<const su2double>(geometry->nodes->GetGridVel())
                                                    : CMatrixView<const su2double>()};
-  const EdgeSide<VariableType> side_j{*ghostNodes, ghostFlowNodes.get(), CMatrixView<const su2double>(ghostCoord),
-                                      side_i.gridVel};
+  const EdgeSide<VariableType> sideJ{*ghostNodes, ghostFlowNodes.get(), CMatrixView<const su2double>(ghostCoord),
+                                      sideI.gridVel};
 
-  su2activevector PrimVar_j(nPrimVar);
+  su2activevector primVarJ(nPrimVar);
 
-  for (auto iMarker = 0u; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_KindBC(iMarker) != FLUID_INTERFACE) continue;
+  for (auto iMarker = 0u; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllKindBC(iMarker) != FLUID_INTERFACE) continue;
 
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
     for (unsigned long iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
       const auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
       if (!geometry->nodes->GetDomain(iPoint)) continue;
 
-      const auto Point_Normal = geometry->vertex[iMarker][iVertex]->GetNormal_Neighbor();
+      const auto pointNormal = geometry->vertex[iMarker][iVertex]->GetNormalNeighbor();
       const auto nDonorVertex = GetnSlidingStates(iMarker, iVertex);
 
       SetGhostGeometry(geometry, iMarker, iVertex);
-      const auto normal = gatherVariables<nDim>(iVertex, ghostNormal);
+      const auto normal = GatherVariables<nDim>(iVertex, ghostNormal);
 
       /*--- Loop over the donors and accumulate the weighted-average convective residual. ---*/
       for (auto jVertex = 0; jVertex < nDonorVertex; jVertex++) {
         for (auto iVar = 0u; iVar < nPrimVar; iVar++)
-          PrimVar_j[iVar] = flowSolver->GetSlidingState(iMarker, iVertex, iVar, jVertex);
+          primVarJ[iVar] = flowSolver->GetSlidingState(iMarker, iVertex, iVar, jVertex);
 
         /*--- Weight computed by the interpolator for this donor vertex. ---*/
         const su2double weight = flowSolver->GetSlidingState(iMarker, iVertex, nPrimVar, jVertex);
@@ -342,51 +342,51 @@ void CScalarSolver<VariableType>::FluidInterfaceFluxResidual(const CGeometry* ge
         for (auto iVar = 0u; iVar < nVar; iVar++)
           ghostNodes->SetSolution(iVertex, iVar, GetSlidingState(iMarker, iVertex, iVar, jVertex));
 
-        SetGhostPrimitives(iVertex, PrimVar_j.data());
+        SetGhostPrimitives(iVertex, primVarJ.data());
 
         su2double massFlux = 0.0;
         if (optConv.boundedScalar) {
           massFlux = BoundedScalarBCFlux(iPoint, optConv.implicit, flowNodes->GetDensity(iPoint),
-                                         &PrimVar_j[prim_idx.Velocity()], normal.data());
+                                         &primVarJ[primIdx.Velocity()], normal.data());
         }
 
-        const auto res = flux.ComputeFlux(optConv, iPoint, side_i, iVertex, side_j, normal, massFlux);
+        const auto res = flux.ComputeFlux(optConv, iPoint, sideI, iVertex, sideJ, normal, massFlux);
 
-        for (auto iVar = 0ul; iVar < res.nVar; ++iVar) LinSysRes(iPoint, iVar) += weight * res.flux_i(iVar);
-        if (optConv.implicit) Jacobian.AddBlock2Diag(iPoint, res.jac_ii, weight);
+        for (auto iVar = 0ul; iVar < res.nVar; ++iVar) linSysRes(iPoint, iVar) += weight * res.fluxI(iVar);
+        if (optConv.implicit) jacobian.AddBlock2Diag(iPoint, res.jacIi, weight);
       }
 
       /*--- Diffusive term, computed once from the ghost state the last donor left behind. ---*/
-      SetGhostDiffusionState(geometry, iVertex, iPoint, Point_Normal);
+      SetGhostDiffusionState(geometry, iVertex, iPoint, pointNormal);
       fillGhostExtras(iVertex, iPoint);
 
-      const auto res = flux.ComputeFlux(optVisc, iPoint, side_i, iVertex, side_j, normal, su2double(0.0));
-      for (auto iVar = 0ul; iVar < res.nVar; ++iVar) LinSysRes(iPoint, iVar) += res.flux_i(iVar);
-      if (optVisc.implicit) Jacobian.AddBlock2Diag(iPoint, res.jac_ii);
+      const auto res = flux.ComputeFlux(optVisc, iPoint, sideI, iVertex, sideJ, normal, su2double(0.0));
+      for (auto iVar = 0ul; iVar < res.nVar; ++iVar) linSysRes(iPoint, iVar) += res.fluxI(iVar);
+      if (optVisc.implicit) jacobian.AddBlock2Diag(iPoint, res.jacIi);
     }
     END_SU2_OMP_FOR
   }
 }
 
 template<class VariableType>
-void CScalarSolver<VariableType>::BC_Riemann(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CScalarSolver<VariableType>::BCRiemann(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short valMarker) {
   SU2_ZONE_SCOPED
 
-  string Marker_Tag         = config->GetMarker_All_TagBound(val_marker);
+  string markerTag         = config->GetMarkerAllTagBound(valMarker);
 
-  switch(config->GetKind_Data_Riemann(Marker_Tag))
+  switch(config->GetKindDataRiemann(markerTag))
   {
   case TOTAL_CONDITIONS_PT: case STATIC_SUPERSONIC_INFLOW_PT: case STATIC_SUPERSONIC_INFLOW_PD: case DENSITY_VELOCITY:
-    BC_Inlet(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    BCInlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
     break;
   case STATIC_PRESSURE:
-    BC_Outlet(geometry, solver_container, conv_numerics, visc_numerics, config, val_marker);
+    BCOutlet(geometry, solver_container, conv_numerics, visc_numerics, config, valMarker);
     break;
   }
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::BC_Periodic(CGeometry* geometry, CSolver** solver_container, CNumerics* numerics,
+void CScalarSolver<VariableType>::BCPeriodic(CGeometry* geometry, CSolver** solverContainer, CNumerics* numerics,
                                               CConfig* config) {
   SU2_ZONE_SCOPED
   /*--- Complete residuals for periodic boundary conditions. We loop over
@@ -395,23 +395,23 @@ void CScalarSolver<VariableType>::BC_Periodic(CGeometry* geometry, CSolver** sol
    accumulated corectly during the communications. For implicit calculations
    the Jacobians and linear system are also correctly adjusted here. ---*/
 
-  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarker_Periodic() / 2; iPeriodic++) {
+  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_RESIDUAL);
     CompletePeriodicComms(geometry, config, iPeriodic, PERIODIC_RESIDUAL);
   }
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::BC_Far_Field(CGeometry* geometry, CSolver** solver_container,
-                                               CNumerics* conv_numerics, CNumerics*, CConfig *config,
-                                               unsigned short val_marker) {
+void CScalarSolver<VariableType>::BCFarField(CGeometry* geometry, CSolver** solverContainer,
+                                               CNumerics* convNumerics, CNumerics*, CConfig *config,
+                                               unsigned short marker) {
   SU2_ZONE_SCOPED
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0u; iVertex < geometry->nVertex[val_marker]; iVertex++) {
+  for (auto iVertex = 0u; iVertex < geometry->nVertex[marker]; iVertex++) {
 
-    const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+    const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Check if the node belongs to the domain (i.e, not a halo node) ---*/
 
@@ -419,66 +419,66 @@ void CScalarSolver<VariableType>::BC_Far_Field(CGeometry* geometry, CSolver** so
 
       /*--- Allocate the value at the infinity ---*/
 
-      auto V_infty = solver_container[FLOW_SOL]->GetCharacPrimVar(val_marker, iVertex);
+      auto vInfty = solverContainer[FLOW_SOL]->GetCharacPrimVar(marker, iVertex);
 
       /*--- Retrieve solution at the farfield boundary node ---*/
 
-      auto V_domain = solver_container[FLOW_SOL]->GetNodes()->GetPrimitive(iPoint);
+      auto vDomain = solverContainer[FLOW_SOL]->GetNodes()->GetPrimitive(iPoint);
 
       /*--- Grid Movement ---*/
 
-      if (dynamic_grid)
-        conv_numerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
+      if (dynamicGrid)
+        convNumerics->SetGridVel(geometry->nodes->GetGridVel(iPoint), geometry->nodes->GetGridVel(iPoint));
 
-      conv_numerics->SetPrimitive(V_domain, V_infty);
+      convNumerics->SetPrimitive(vDomain, vInfty);
 
       /*--- Set turbulent variable at the wall, and at infinity ---*/
 
-      conv_numerics->SetScalarVar(nodes->GetSolution(iPoint), Solution_Inf);
+      convNumerics->SetScalarVar(nodes->GetSolution(iPoint), solutionInf);
 
       /*--- Set Normal (it is necessary to change the sign) ---*/
 
-      su2double Normal[MAXNDIM] = {0.0};
+      su2double normal[MAXNDIM] = {0.0};
       for (auto iDim = 0u; iDim < nDim; iDim++)
-        Normal[iDim] = -geometry->vertex[val_marker][iVertex]->GetNormal(iDim);
-      conv_numerics->SetNormal(Normal);
+        normal[iDim] = -geometry->vertex[marker][iVertex]->GetNormal(iDim);
+      convNumerics->SetNormal(normal);
 
-      if (conv_numerics->GetBoundedScalar()) {
-        const su2double* velocity = &V_infty[prim_idx.Velocity()];
-        const su2double density = solver_container[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
-        conv_numerics->SetMassFlux(BoundedScalarBCFlux(iPoint, implicit, density, velocity, Normal));
+      if (convNumerics->GetBoundedScalar()) {
+        const su2double* velocity = &vInfty[primIdx.Velocity()];
+        const su2double density = solverContainer[FLOW_SOL]->GetNodes()->GetDensity(iPoint);
+        convNumerics->SetMassFlux(BoundedScalarBCFlux(iPoint, implicit, density, velocity, normal));
       }
 
       /*--- Compute residuals and Jacobians ---*/
 
-      auto residual = conv_numerics->ComputeResidual(config);
+      auto valResidual = convNumerics->ComputeResidual(config);
 
       /*--- Add residuals and Jacobians ---*/
 
-      LinSysRes.AddBlock(iPoint, residual);
-      if (implicit) Jacobian.AddBlock2Diag(iPoint, residual.jacobian_i);
+      linSysRes.AddBlock(iPoint, valResidual);
+      if (implicit) jacobian.AddBlock2Diag(iPoint, valResidual.jacobianI);
     }
   }
   END_SU2_OMP_FOR
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::SetTime_Step(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                                               unsigned short iMesh, unsigned long Iteration) {
+void CScalarSolver<VariableType>::SetTimeStep(CGeometry *geometry, CSolver **solver_container, CConfig *config,
+                                               unsigned short iMesh, unsigned long iteration) {
   SU2_ZONE_SCOPED
 
   const auto flowNodes = solver_container[FLOW_SOL]->GetNodes();
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    su2double dt = nodes->GetLocalCFL(iPoint) / flowNodes->GetLocalCFL(iPoint) * flowNodes->GetDelta_Time(iPoint);
-    nodes->SetDelta_Time(iPoint, dt);
+    su2double dt = nodes->GetLocalCFL(iPoint) / flowNodes->GetLocalCFL(iPoint) * flowNodes->GetDeltaTime(iPoint);
+    nodes->SetDeltaTime(iPoint, dt);
   }
   END_SU2_OMP_FOR
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::PrepareImplicitIteration(CGeometry* geometry, CSolver** solver_container,
+void CScalarSolver<VariableType>::PrepareImplicitIteration(CGeometry* geometry, CSolver** solverContainer,
                                                            CConfig* config) {
   SU2_ZONE_SCOPED
 
@@ -495,30 +495,30 @@ void CScalarSolver<VariableType>::PrepareImplicitIteration(CGeometry* geometry, 
   SU2_OMP_FOR_(schedule(static, omp_chunk_size) SU2_NOWAIT)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
     /*--- Modify matrix diagonal to improve diagonal dominance. ---*/
-    const su2double dt = nodes->GetDelta_Time(iPoint);
+    const su2double dt = nodes->GetDeltaTime(iPoint);
 
     if (dt != 0.0) {
-      su2double Vol = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
-      Jacobian.AddVal2Diag(iPoint, Vol / dt);
+      su2double vol = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
+      jacobian.AddVal2Diag(iPoint, vol / dt);
     } else {
-      Jacobian.SetVal2Diag(iPoint, 1.0);
-      LinSysRes.SetBlock_Zero(iPoint);
+      jacobian.SetVal2Diag(iPoint, 1.0);
+      linSysRes.SetBlockZero(iPoint);
     }
 
     /*--- Right hand side of the system (-Residual) and initial guess (x = 0) ---*/
 
     for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-      LinSysRes(iPoint, iVar) = -LinSysRes(iPoint, iVar);
-      LinSysSol(iPoint, iVar) = 0.0;
+      linSysRes(iPoint, iVar) = -linSysRes(iPoint, iVar);
+      linSysSol(iPoint, iVar) = 0.0;
 
       /*--- "Add" residual at (iPoint,iVar) to local residual variables. ---*/
-      ResidualReductions_PerThread(iPoint, iVar, LinSysRes(iPoint, iVar), resRMS, resMax, idxMax);
+      ResidualReductionsPerThread(iPoint, iVar, linSysRes(iPoint, iVar), resRMS, resMax, idxMax);
     }
   }
   END_SU2_OMP_FOR
 
   /*--- "Add" residuals from all threads to global residual variables. ---*/
-  ResidualReductions_FromAllThreads(geometry, config, resRMS, resMax, idxMax);
+  ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
 }
 
 template <class VariableType>
@@ -533,7 +533,7 @@ void CScalarSolver<VariableType>::CompleteImplicitIteration(CGeometry* geometry,
   if (!adjoint) {
     /*--- Update the scalar solution. For transport equations, where Solution is not equivalent with the transported
      * quantity, multiply the respective factor.  ---*/
-    if (Conservative) {
+    if (conservative) {
       const auto flowNodes = solver_container[FLOW_SOL]->GetNodes();
 
       SU2_OMP_FOR_STAT(omp_chunk_size)
@@ -544,7 +544,7 @@ void CScalarSolver<VariableType>::CompleteImplicitIteration(CGeometry* geometry,
         const su2double density = flowNodes->GetDensity(iPoint);
 
         for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-          nodes->AddClippedSolution(iPoint, iVar, nodes->GetUnderRelaxation(iPoint) * LinSysSol(iPoint, iVar),
+          nodes->AddClippedSolution(iPoint, iVar, nodes->GetUnderRelaxation(iPoint) * linSysSol(iPoint, iVar),
                                     lowerlimit[iVar], upperlimit[iVar], density, density);
         }
       }
@@ -553,7 +553,7 @@ void CScalarSolver<VariableType>::CompleteImplicitIteration(CGeometry* geometry,
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
         for (unsigned short iVar = 0; iVar < nVar; iVar++) {
-          nodes->AddClippedSolution(iPoint, iVar, nodes->GetUnderRelaxation(iPoint) * LinSysSol(iPoint, iVar),
+          nodes->AddClippedSolution(iPoint, iVar, nodes->GetUnderRelaxation(iPoint) * linSysSol(iPoint, iVar),
                                     lowerlimit[iVar], upperlimit[iVar]);
         }
       }
@@ -561,17 +561,17 @@ void CScalarSolver<VariableType>::CompleteImplicitIteration(CGeometry* geometry,
     }
   }
 
-  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarker_Periodic() / 2; iPeriodic++) {
+  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
     CompletePeriodicComms(geometry, config, iPeriodic, PERIODIC_IMPLICIT);
   }
 
-  InitiateComms(geometry, config, MPI_QUANTITIES::SOLUTION);
-  CompleteComms(geometry, config, MPI_QUANTITIES::SOLUTION);
+  InitiateComms(geometry, config, MpiQuantities::SOLUTION);
+  CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::ImplicitEuler_Iteration(CGeometry* geometry, CSolver** solver_container,
+void CScalarSolver<VariableType>::ImplicitEulerIteration(CGeometry* geometry, CSolver** solver_container,
                                                           CConfig* config) {
   SU2_ZONE_SCOPED
 
@@ -581,16 +581,16 @@ void CScalarSolver<VariableType>::ImplicitEuler_Iteration(CGeometry* geometry, C
 
   SU2_OMP_FOR_(schedule(static, OMP_MIN_SIZE) SU2_NOWAIT)
   for (unsigned long iPoint = nPointDomain; iPoint < nPoint; iPoint++) {
-    LinSysRes.SetBlock_Zero(iPoint);
-    LinSysSol.SetBlock_Zero(iPoint);
+    linSysRes.SetBlockZero(iPoint);
+    linSysSol.SetBlockZero(iPoint);
   }
   END_SU2_OMP_FOR
 
-  auto iter = System.Solve(Jacobian, LinSysRes, LinSysSol, geometry, config);
+  auto iter = system.Solve(jacobian, linSysRes, linSysSol, geometry, config);
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
     SetIterLinSolver(iter);
-    SetResLinSolver(System.GetResidual());
+    SetResLinSolver(system.GetResidual());
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
@@ -598,7 +598,7 @@ void CScalarSolver<VariableType>::ImplicitEuler_Iteration(CGeometry* geometry, C
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::ExplicitEuler_Iteration(CGeometry* geometry, CSolver** solver_container,
+void CScalarSolver<VariableType>::ExplicitEulerIteration(CGeometry* geometry, CSolver** solver_container,
                                                           CConfig* config) {
   SU2_ZONE_SCOPED
 
@@ -608,108 +608,108 @@ void CScalarSolver<VariableType>::ExplicitEuler_Iteration(CGeometry* geometry, C
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPointDomain; iPoint++) {
-    const su2double dt = nodes->GetDelta_Time(iPoint);
-    const su2double Vol = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
+    const su2double dt = nodes->GetDeltaTime(iPoint);
+    const su2double vol = geometry->nodes->GetVolume(iPoint) + geometry->nodes->GetPeriodicVolume(iPoint);
 
     for (auto iVar = 0u; iVar < nVar; iVar++) {
       /*--- "Add" residual at (iPoint,iVar) to local residual variables. ---*/
-      ResidualReductions_PerThread(iPoint, iVar, LinSysRes(iPoint, iVar), resRMS, resMax, idxMax);
+      ResidualReductionsPerThread(iPoint, iVar, linSysRes(iPoint, iVar), resRMS, resMax, idxMax);
       /*--- Explicit Euler step: ---*/
-      LinSysSol(iPoint, iVar) = -dt / Vol * LinSysRes(iPoint, iVar);
+      linSysSol(iPoint, iVar) = -dt / vol * linSysRes(iPoint, iVar);
     }
   }
   END_SU2_OMP_FOR
 
   /*--- "Add" residuals from all threads to global residual variables. ---*/
-  ResidualReductions_FromAllThreads(geometry, config, resRMS, resMax, idxMax);
+  ResidualReductionsFromAllThreads(geometry, config, resRMS, resMax, idxMax);
 
   /*--- Use LinSysSol for solution update. ---*/
   CompleteImplicitIteration(geometry, solver_container, config);
 }
 
 template <class VariableType>
-void CScalarSolver<VariableType>::SetResidual_DualTime(CGeometry* geometry, CSolver** solver_container, CConfig* config,
+void CScalarSolver<VariableType>::SetResidualDualTime(CGeometry* geometry, CSolver** solver_container, CConfig* config,
                                                        unsigned short iRKStep, unsigned short iMesh,
-                                                       unsigned short RunTime_EqSystem) {
+                                                       unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
 
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
-  const bool first_order = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST);
-  const bool second_order = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
+  const bool firstOrder = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST);
+  const bool secondOrder = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
 
-  const bool bounded_scalar = BoundedScalar;
+  const bool valBoundedScalar = boundedScalar;
 
   /*--- Flow solution, needed to get density. ---*/
   auto* flowNodes = su2staticcast_p<CFlowVariable*>(solver_container[FLOW_SOL]->GetNodes());
 
   /*--- Store the physical time step ---*/
 
-  const su2double TimeStep = config->GetDelta_UnstTimeND();
+  const su2double timeStep = config->GetDeltaUnstTimeND();
 
   /*--- Local variables ---*/
 
   unsigned short iVar, iMarker, iDim, iNeigh;
   unsigned long iPoint, jPoint, iVertex, iEdge;
 
-  su2double *U_time_nM1 = nullptr, *U_time_n = nullptr, *U_time_nP1 = nullptr;
+  su2double *uTimeNM1 = nullptr, *uTimeN = nullptr, *uTimeNP1 = nullptr;
   /*--- For non-Conservative scalars (e.g. SA), multiply the Primitives with 1.0 instead of Density. ---*/
-  su2double Density_nM1 = 1.0, Density_n = 1.0, Density_nP1 = 1.0;
-  su2double Volume_nM1, Volume_nP1;
-  const su2double *Normal = nullptr, *GridVel_i = nullptr, *GridVel_j = nullptr;
-  su2double Residual_GCL;
+  su2double densityNM1 = 1.0, densityN = 1.0, densityNP1 = 1.0;
+  su2double volumeNM1, volumeNP1;
+  const su2double *normal = nullptr, *gridVelI = nullptr, *gridVelJ = nullptr;
+  su2double residualGCL;
 
   /*--- Compute the dual time-stepping source term for static meshes ---*/
 
-  if (!dynamic_grid) {
+  if (!dynamicGrid) {
     /*--- Loop over all nodes (excluding halos) ---*/
 
     AD::StartNoSharedReading();
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPointDomain; iPoint++) {
-      if (Conservative) {
-        Density_nM1 = flowNodes->GetDensity_time_n1(iPoint);
-        Density_n = flowNodes->GetDensity_time_n(iPoint);
-        Density_nP1 = flowNodes->GetDensity(iPoint);
+      if (conservative) {
+        densityNM1 = flowNodes->GetDensityTimeN1(iPoint);
+        densityN = flowNodes->GetDensityTimeN(iPoint);
+        densityNP1 = flowNodes->GetDensity(iPoint);
       }
 
       /*--- Retrieve the solution at time levels n-1, n, and n+1. Note that
        we are currently iterating on U^n+1 and that U^n & U^n-1 are fixed,
        previous solutions that are stored in memory. ---*/
 
-      U_time_nM1 = nodes->GetSolution_time_n1(iPoint);
-      U_time_n = nodes->GetSolution_time_n(iPoint);
-      U_time_nP1 = nodes->GetSolution(iPoint);
+      uTimeNM1 = nodes->GetSolutionTimeN1(iPoint);
+      uTimeN = nodes->GetSolutionTimeN(iPoint);
+      uTimeNP1 = nodes->GetSolution(iPoint);
 
       /*--- CV volume at time n+1. As we are on a static mesh, the volume
        of the CV will remained fixed for all time steps. ---*/
 
-      Volume_nP1 = geometry->nodes->GetVolume(iPoint);
+      volumeNP1 = geometry->nodes->GetVolume(iPoint);
 
       /*--- Compute the dual time-stepping source term based on the chosen
        time discretization scheme (1st- or 2nd-order).---*/
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        su2double unsteady_term = 0.0;
-        if (first_order)
-          unsteady_term = (Density_nP1 * U_time_nP1[iVar] - Density_n * U_time_n[iVar]) * Volume_nP1 / TimeStep;
-        if (second_order)
-          unsteady_term = (3.0 * Density_nP1 * U_time_nP1[iVar] - 4.0 * Density_n * U_time_n[iVar] +
-                                      1.0 * Density_nM1 * U_time_nM1[iVar]) *
-                                     Volume_nP1 / (2.0 * TimeStep);
+        su2double unsteadyTerm = 0.0;
+        if (firstOrder)
+          unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * volumeNP1 / timeStep;
+        if (secondOrder)
+          unsteadyTerm = (3.0 * densityNP1 * uTimeNP1[iVar] - 4.0 * densityN * uTimeN[iVar] +
+                                      1.0 * densityNM1 * uTimeNM1[iVar]) *
+                                     volumeNP1 / (2.0 * timeStep);
 
-        if (bounded_scalar) {
-          if (first_order) unsteady_term -= U_time_nP1[iVar] * (Density_nP1 - Density_n) * Volume_nP1 / TimeStep;
-          if (second_order) unsteady_term -= U_time_nP1[iVar] * (3.0 * Density_nP1 - 4.0 * Density_n + 1.0 * Density_nM1) * Volume_nP1 / (2.0 * TimeStep);
+        if (valBoundedScalar) {
+          if (firstOrder) unsteadyTerm -= uTimeNP1[iVar] * (densityNP1 - densityN) * volumeNP1 / timeStep;
+          if (secondOrder) unsteadyTerm -= uTimeNP1[iVar] * (3.0 * densityNP1 - 4.0 * densityN + 1.0 * densityNM1) * volumeNP1 / (2.0 * timeStep);
         }
 
-        LinSysRes(iPoint, iVar) += unsteady_term;
+        linSysRes(iPoint, iVar) += unsteadyTerm;
       }
 
       /*--- Compute the Jacobian contribution due to the dual time source term. ---*/
       if (implicit) {
-        if (first_order) Jacobian.AddVal2Diag(iPoint, Volume_nP1 / TimeStep);
-        if (second_order) Jacobian.AddVal2Diag(iPoint, (Volume_nP1 * 3.0) / (2.0 * TimeStep));
+        if (firstOrder) jacobian.AddVal2Diag(iPoint, volumeNP1 / timeStep);
+        if (secondOrder) jacobian.AddVal2Diag(iPoint, (volumeNP1 * 3.0) / (2.0 * timeStep));
       }
     }
     END_SU2_OMP_FOR
@@ -727,29 +727,29 @@ void CScalarSolver<VariableType>::SetResidual_DualTime(CGeometry* geometry, CSol
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (iPoint = 0; iPoint < nPointDomain; ++iPoint) {
-      GridVel_i = geometry->nodes->GetGridVel(iPoint);
-      U_time_n = nodes->GetSolution_time_n(iPoint);
+      gridVelI = geometry->nodes->GetGridVel(iPoint);
+      uTimeN = nodes->GetSolutionTimeN(iPoint);
 
-      if (Conservative) {
-        Density_n = flowNodes->GetDensity_time_n(iPoint);
+      if (conservative) {
+        densityN = flowNodes->GetDensityTimeN(iPoint);
       }
 
       for (iNeigh = 0; iNeigh < geometry->nodes->GetnPoint(iPoint); iNeigh++) {
         iEdge = geometry->nodes->GetEdge(iPoint, iNeigh);
-        Normal = geometry->edges->GetNormal(iEdge);
+        normal = geometry->edges->GetNormal(iEdge);
 
         jPoint = geometry->nodes->GetPoint(iPoint, iNeigh);
-        GridVel_j = geometry->nodes->GetGridVel(jPoint);
+        gridVelJ = geometry->nodes->GetGridVel(jPoint);
 
         /*--- Determine whether to consider the normal outward or inward. ---*/
         su2double dir = (iPoint < jPoint) ? 0.5 : -0.5;
 
-        Residual_GCL = 0.0;
-        for (iDim = 0; iDim < nDim; iDim++) Residual_GCL += dir * (GridVel_i[iDim] + GridVel_j[iDim]) * Normal[iDim];
+        residualGCL = 0.0;
+        for (iDim = 0; iDim < nDim; iDim++) residualGCL += dir * (gridVelI[iDim] + gridVelJ[iDim]) * normal[iDim];
 
-        Residual_GCL *= Density_n;
+        residualGCL *= densityN;
 
-        for (iVar = 0; iVar < nVar; iVar++) LinSysRes(iPoint, iVar) += U_time_n[iVar] * Residual_GCL;
+        for (iVar = 0; iVar < nVar; iVar++) linSysRes(iPoint, iVar) += uTimeN[iVar] * residualGCL;
       }
     }
     END_SU2_OMP_FOR
@@ -757,37 +757,37 @@ void CScalarSolver<VariableType>::SetResidual_DualTime(CGeometry* geometry, CSol
     /*--- Loop over the boundary edges ---*/
 
     for (iMarker = 0; iMarker < geometry->GetnMarker(); iMarker++) {
-      if ((config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY) &&
-          (config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY) &&
-          (config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY)) {
+      if ((config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
+          (config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) &&
+          (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)) {
         SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
         for (iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
           /*--- Get the index for node i plus the boundary face normal ---*/
 
           iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-          Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+          normal = geometry->vertex[iMarker][iVertex]->GetNormal();
 
           /*--- Grid velocities stored at boundary node i ---*/
 
-          GridVel_i = geometry->nodes->GetGridVel(iPoint);
+          gridVelI = geometry->nodes->GetGridVel(iPoint);
 
           /*--- Compute the GCL term by dotting the grid velocity with the face
            normal. The normal is negated to match the boundary convention. ---*/
 
-          Residual_GCL = 0.0;
-          for (iDim = 0; iDim < nDim; iDim++) Residual_GCL -= 0.5 * (GridVel_i[iDim] + GridVel_i[iDim]) * Normal[iDim];
+          residualGCL = 0.0;
+          for (iDim = 0; iDim < nDim; iDim++) residualGCL -= 0.5 * (gridVelI[iDim] + gridVelI[iDim]) * normal[iDim];
 
           /*--- Compute the GCL component of the source term for node i ---*/
 
-          U_time_n = nodes->GetSolution_time_n(iPoint);
+          uTimeN = nodes->GetSolutionTimeN(iPoint);
 
           /*--- Multiply by density at node i for the SST model ---*/
 
-          if (Conservative) {
-            Density_n = flowNodes->GetDensity_time_n(iPoint);
+          if (conservative) {
+            densityN = flowNodes->GetDensityTimeN(iPoint);
           }
 
-          for (iVar = 0; iVar < nVar; iVar++) LinSysRes(iPoint, iVar) += Density_n * U_time_n[iVar] * Residual_GCL;
+          for (iVar = 0; iVar < nVar; iVar++) linSysRes(iPoint, iVar) += densityN * uTimeN[iVar] * residualGCL;
         }
         END_SU2_OMP_FOR
       }
@@ -804,58 +804,58 @@ void CScalarSolver<VariableType>::SetResidual_DualTime(CGeometry* geometry, CSol
        we are currently iterating on U^n+1 and that U^n & U^n-1 are fixed,
        previous solutions that are stored in memory. ---*/
 
-      U_time_nM1 = nodes->GetSolution_time_n1(iPoint);
-      U_time_n = nodes->GetSolution_time_n(iPoint);
-      U_time_nP1 = nodes->GetSolution(iPoint);
+      uTimeNM1 = nodes->GetSolutionTimeN1(iPoint);
+      uTimeN = nodes->GetSolutionTimeN(iPoint);
+      uTimeNP1 = nodes->GetSolution(iPoint);
 
       /*--- CV volume at time n-1 and n+1. In the case of dynamically deforming
        grids, the volumes will change. On rigidly transforming grids, the
        volumes will remain constant. ---*/
 
-      Volume_nM1 = geometry->nodes->GetVolume_nM1(iPoint);
-      Volume_nP1 = geometry->nodes->GetVolume(iPoint);
+      volumeNM1 = geometry->nodes->GetVolumeNM1(iPoint);
+      volumeNP1 = geometry->nodes->GetVolume(iPoint);
 
       /*--- Compute the dual time-stepping source residual. Due to the
        introduction of the GCL term above, the remainder of the source residual
        due to the time discretization has a new form.---*/
 
-      if (Conservative) {
+      if (conservative) {
         /*--- Get density at different time levels via virtual methods ---*/
-        Density_nM1 = flowNodes->GetDensity_time_n1(iPoint);
-        Density_n = flowNodes->GetDensity_time_n(iPoint);
-        Density_nP1 = flowNodes->GetDensity(iPoint);
+        densityNM1 = flowNodes->GetDensityTimeN1(iPoint);
+        densityN = flowNodes->GetDensityTimeN(iPoint);
+        densityNP1 = flowNodes->GetDensity(iPoint);
       }
 
       for (iVar = 0; iVar < nVar; iVar++) {
-        su2double unsteady_term = 0.0;
-        if (first_order)
-          unsteady_term = (Density_nP1 * U_time_nP1[iVar] - Density_n * U_time_n[iVar]) * (Volume_nP1 / TimeStep);
-        if (second_order)
-          unsteady_term = (Density_nP1 * U_time_nP1[iVar] - Density_n * U_time_n[iVar]) * (3.0 * Volume_nP1 / (2.0 * TimeStep)) +
-              (Density_nM1 * U_time_nM1[iVar] - Density_n * U_time_n[iVar]) * (Volume_nM1 / (2.0 * TimeStep));
+        su2double unsteadyTerm = 0.0;
+        if (firstOrder)
+          unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * (volumeNP1 / timeStep);
+        if (secondOrder)
+          unsteadyTerm = (densityNP1 * uTimeNP1[iVar] - densityN * uTimeN[iVar]) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
+              (densityNM1 * uTimeNM1[iVar] - densityN * uTimeN[iVar]) * (volumeNM1 / (2.0 * timeStep));
 
-        if (bounded_scalar) {
-          if (first_order) unsteady_term -= U_time_nP1[iVar] * (Density_nP1 - Density_n) * (Volume_nP1 / TimeStep);
-          if (second_order) unsteady_term -= U_time_nP1[iVar] * ((Density_nP1 - Density_n) * (3.0 * Volume_nP1 / (2.0 * TimeStep)) +
-                                                                 (Density_nM1 - Density_n) * (Volume_nM1 / (2.0 * TimeStep)));
+        if (valBoundedScalar) {
+          if (firstOrder) unsteadyTerm -= uTimeNP1[iVar] * (densityNP1 - densityN) * (volumeNP1 / timeStep);
+          if (secondOrder) unsteadyTerm -= uTimeNP1[iVar] * ((densityNP1 - densityN) * (3.0 * volumeNP1 / (2.0 * timeStep)) +
+                                                                 (densityNM1 - densityN) * (volumeNM1 / (2.0 * timeStep)));
         }
 
-        LinSysRes(iPoint, iVar) += unsteady_term;
+        linSysRes(iPoint, iVar) += unsteadyTerm;
       }
 
       /*--- Compute the Jacobian contribution due to the dual time source term. ---*/
       if (implicit) {
-        su2double diag_factor = 1.0;
-        if (Conservative) {
-          if (bounded_scalar) {
-            if (first_order)  diag_factor = Density_n;
-            if (second_order) diag_factor = (4.0 * Density_n - Density_nM1) / 3.0;
+        su2double diagFactor = 1.0;
+        if (conservative) {
+          if (valBoundedScalar) {
+            if (firstOrder)  diagFactor = densityN;
+            if (secondOrder) diagFactor = (4.0 * densityN - densityNM1) / 3.0;
           } else {
-            diag_factor = Density_nP1;
+            diagFactor = densityNP1;
           }
         }
-        if (first_order)  Jacobian.AddVal2Diag(iPoint, diag_factor * Volume_nP1 / TimeStep);
-        if (second_order) Jacobian.AddVal2Diag(iPoint, diag_factor * 3.0 * Volume_nP1 / (2.0 * TimeStep));
+        if (firstOrder)  jacobian.AddVal2Diag(iPoint, diagFactor * volumeNP1 / timeStep);
+        if (secondOrder) jacobian.AddVal2Diag(iPoint, diagFactor * 3.0 * volumeNP1 / (2.0 * timeStep));
       }
     }
     END_SU2_OMP_FOR
@@ -867,31 +867,31 @@ void CScalarSolver<VariableType>::SetResidual_DualTime(CGeometry* geometry, CSol
 
 
 template <class VariableType>
-void CScalarSolver<VariableType>::PushSolutionBackInTime(unsigned long TimeIter, bool
-                                                         restart,CSolver*** solver_container,
+void CScalarSolver<VariableType>::PushSolutionBackInTime(unsigned long timeIter, bool
+                                                         restart,CSolver*** solverContainer,
                                                          CGeometry** geometry, CConfig* config) {
   SU2_ZONE_SCOPED
-  const bool dual_time = config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST ||
-                         config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND;
-  const bool isRestartIter = restart && TimeIter == config->GetRestart_Iter();
+  const bool dualTime = config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST ||
+                         config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND;
+  const bool isRestartIter = restart && timeIter == config->GetRestartIter();
 
   /*--- The value of the solution for the first iteration of the dual time. ---*/
 
-  if (dual_time && (TimeIter == 0 || isRestartIter)) {
+  if (dualTime && (timeIter == 0 || isRestartIter)) {
     /*--- Push back the initial condition to previous solution containers
      for a 1st-order restart or when simply initializing to freestream. ---*/
 
-    nodes->Set_Solution_time_n();
-    nodes->Set_Solution_time_n1();
+    nodes->SetSolutionTimeN();
+    nodes->SetSolutionTimeN1();
 
-    if (isRestartIter && config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND) {
+    if (isRestartIter && config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) {
       /*--- Load an additional restart file for a 2nd-order restart ---*/
 
-      LoadRestart(geometry, solver_container, config, SU2_TYPE::Int(config->GetRestart_Iter()-1), true);
+      LoadRestart(geometry, solverContainer, config, SU2_TYPE::Int(config->GetRestartIter()-1), true);
 
       /*--- Push back this new solution to time level N. ---*/
 
-      nodes->Set_Solution_time_n();
+      nodes->SetSolutionTimeN();
     }
   }
 }

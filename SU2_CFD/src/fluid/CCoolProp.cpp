@@ -32,90 +32,90 @@
 #include "CoolProp.h"
 
 CCoolProp::CCoolProp(const string &fluidname) : CFluidModel() {
-  fluid_entity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
-  Gas_Constant = fluid_entity->gas_constant() / fluid_entity->molar_mass();
-  Pressure_Critical = fluid_entity->p_critical();
-  Temperature_Critical = fluid_entity->T_critical();
-  acentric_factor = fluid_entity->acentric_factor();
+  fluidEntity = std::unique_ptr<CoolProp::AbstractState>(CoolProp::AbstractState::factory("HEOS", fluidname));
+  gasConstant = fluidEntity->gas_constant() / fluidEntity->molar_mass();
+  pressureCritical = fluidEntity->p_critical();
+  temperatureCritical = fluidEntity->T_critical();
+  acentricFactor = fluidEntity->acentric_factor();
 }
 
 CCoolProp::~CCoolProp() {}
 
-void CCoolProp::SetTDState_rhoe(su2double rho, su2double e) {
-  Density = rho;
-  StaticEnergy = e;
-  fluid_entity->update(CoolProp::DmassUmass_INPUTS, Density, StaticEnergy);
-  Cp = fluid_entity->cpmass();
-  Cv = fluid_entity->cvmass();
-  Gamma = Cp / Cv;
-  Pressure = fluid_entity->p();
-  Temperature = fluid_entity->T();
-  Entropy = fluid_entity->smass();
-  dPdrho_e = fluid_entity->first_partial_deriv(CoolProp::iP, CoolProp::iDmass, CoolProp::iUmass);
-  dPde_rho = fluid_entity->first_partial_deriv(CoolProp::iP, CoolProp::iUmass, CoolProp::iDmass);
-  dTdrho_e = fluid_entity->first_partial_deriv(CoolProp::iT, CoolProp::iDmass, CoolProp::iUmass);
-  dTde_rho = fluid_entity->first_partial_deriv(CoolProp::iT, CoolProp::iUmass, CoolProp::iDmass);
-  if (fluid_entity->phase() == CoolProp::iphase_twophase) {
+void CCoolProp::SetTDStateRhoe(su2double rho, su2double e) {
+  density = rho;
+  staticEnergy = e;
+  fluidEntity->update(CoolProp::DmassUmass_INPUTS, density, staticEnergy);
+  cp = fluidEntity->cpmass();
+  cv = fluidEntity->cvmass();
+  gamma = cp / cv;
+  pressure = fluidEntity->p();
+  temperature = fluidEntity->T();
+  entropy = fluidEntity->smass();
+  dPdrhoE = fluidEntity->first_partial_deriv(CoolProp::iP, CoolProp::iDmass, CoolProp::iUmass);
+  dPdeRho = fluidEntity->first_partial_deriv(CoolProp::iP, CoolProp::iUmass, CoolProp::iDmass);
+  dTdrhoE = fluidEntity->first_partial_deriv(CoolProp::iT, CoolProp::iDmass, CoolProp::iUmass);
+  dTdeRho = fluidEntity->first_partial_deriv(CoolProp::iT, CoolProp::iUmass, CoolProp::iDmass);
+  if (fluidEntity->phase() == CoolProp::iphase_twophase) {
     // impose gas phase
-    Temperature = Temperature + 0.1;
-    CheckPressure(Pressure);
-    CheckTemperature(Temperature);
-    fluid_entity->update(CoolProp::PT_INPUTS, Pressure, Temperature);
-    SoundSpeed2 = pow(fluid_entity->speed_sound(), 2);
+    temperature = temperature + 0.1;
+    CheckPressure(pressure);
+    CheckTemperature(temperature);
+    fluidEntity->update(CoolProp::PT_INPUTS, pressure, temperature);
+    soundSpeed2 = pow(fluidEntity->speed_sound(), 2);
   } else {
-    SoundSpeed2 = pow(fluid_entity->speed_sound(), 2);
+    soundSpeed2 = pow(fluidEntity->speed_sound(), 2);
   }
 }
 
-void CCoolProp::SetTDState_PT(su2double P, su2double T) {
-  CheckPressure(P);
-  CheckTemperature(T);
-  fluid_entity->update(CoolProp::PT_INPUTS, P, T);
-  su2double rho = fluid_entity->rhomass();
-  su2double e = fluid_entity->umass();
-  SetTDState_rhoe(rho, e);
+void CCoolProp::SetTDStatePT(su2double p, su2double t) {
+  CheckPressure(p);
+  CheckTemperature(t);
+  fluidEntity->update(CoolProp::PT_INPUTS, p, t);
+  su2double rho = fluidEntity->rhomass();
+  su2double e = fluidEntity->umass();
+  SetTDStateRhoe(rho, e);
 }
 
-void CCoolProp::SetTDState_Prho(su2double P, su2double rho) {
-  CheckPressure(P);
-  fluid_entity->update(CoolProp::DmassP_INPUTS, rho, P);
-  su2double e = fluid_entity->umass();
-  SetTDState_rhoe(rho, e);
+void CCoolProp::SetTDStatePrho(su2double p, su2double rho) {
+  CheckPressure(p);
+  fluidEntity->update(CoolProp::DmassP_INPUTS, rho, p);
+  su2double e = fluidEntity->umass();
+  SetTDStateRhoe(rho, e);
 }
 
-void CCoolProp::SetEnergy_Prho(su2double P, su2double rho) {
-  CheckPressure(P);
-  fluid_entity->update(CoolProp::DmassP_INPUTS, rho, P);
-  StaticEnergy = fluid_entity->umass();
+void CCoolProp::SetEnergyPrho(su2double p, su2double rho) {
+  CheckPressure(p);
+  fluidEntity->update(CoolProp::DmassP_INPUTS, rho, p);
+  staticEnergy = fluidEntity->umass();
 }
 
-void CCoolProp::SetTDState_hs(su2double h, su2double s) {
-  fluid_entity->update(CoolProp::HmassSmass_INPUTS, h, s);
-  su2double rho = fluid_entity->rhomass();
-  su2double e = fluid_entity->umass();
-  SetTDState_rhoe(rho, e);
+void CCoolProp::SetTDStateHs(su2double h, su2double s) {
+  fluidEntity->update(CoolProp::HmassSmass_INPUTS, h, s);
+  su2double rho = fluidEntity->rhomass();
+  su2double e = fluidEntity->umass();
+  SetTDStateRhoe(rho, e);
 }
 
-void CCoolProp::SetTDState_Ps(su2double P, su2double s) {
-  CheckPressure(P);
-  fluid_entity->update(CoolProp::PSmass_INPUTS, P, s);
-  su2double rho = fluid_entity->rhomass();
-  su2double e = fluid_entity->umass();
-  SetTDState_rhoe(rho, e);
+void CCoolProp::SetTDStatePs(su2double p, su2double s) {
+  CheckPressure(p);
+  fluidEntity->update(CoolProp::PSmass_INPUTS, p, s);
+  su2double rho = fluidEntity->rhomass();
+  su2double e = fluidEntity->umass();
+  SetTDStateRhoe(rho, e);
 }
 
-void CCoolProp::SetTDState_rhoT(su2double rho, su2double T) {
-  fluid_entity->update(CoolProp::DmassT_INPUTS, rho, T);
-  su2double e = fluid_entity->umass();
-  SetTDState_rhoe(rho, e);
+void CCoolProp::SetTDStateRhoT(su2double rho, su2double t) {
+  fluidEntity->update(CoolProp::DmassT_INPUTS, rho, t);
+  su2double e = fluidEntity->umass();
+  SetTDStateRhoe(rho, e);
 }
 
-void CCoolProp::ComputeDerivativeNRBC_Prho(su2double P, su2double rho) {
-  SetTDState_Prho(P, rho);
-  dhdrho_P = fluid_entity->first_partial_deriv(CoolProp::iHmass, CoolProp::iDmass, CoolProp::iP);
-  dhdP_rho = fluid_entity->first_partial_deriv(CoolProp::iHmass, CoolProp::iP, CoolProp::iDmass);
-  dsdP_rho = fluid_entity->first_partial_deriv(CoolProp::iSmass, CoolProp::iP, CoolProp::iDmass);
-  dsdrho_P = fluid_entity->first_partial_deriv(CoolProp::iSmass, CoolProp::iDmass, CoolProp::iP);
+void CCoolProp::ComputeDerivativeNRBCPrho(su2double p, su2double rho) {
+  SetTDStatePrho(p, rho);
+  dhdrhoP = fluidEntity->first_partial_deriv(CoolProp::iHmass, CoolProp::iDmass, CoolProp::iP);
+  dhdPRho = fluidEntity->first_partial_deriv(CoolProp::iHmass, CoolProp::iP, CoolProp::iDmass);
+  dsdPRho = fluidEntity->first_partial_deriv(CoolProp::iSmass, CoolProp::iP, CoolProp::iDmass);
+  dsdrhoP = fluidEntity->first_partial_deriv(CoolProp::iSmass, CoolProp::iDmass, CoolProp::iP);
 }
 
 #else

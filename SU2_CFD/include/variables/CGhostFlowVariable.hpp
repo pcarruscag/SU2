@@ -47,6 +47,6 @@ class CGhostFlowVariable final : public CFlowVariable {
   /*!
    * \brief Never read: a ghost is not part of the dual-time residual, only its primitives are.
    */
-  inline su2double GetDensity_time_n(unsigned long) const override { return 0.0; }
-  inline su2double GetDensity_time_n1(unsigned long) const override { return 0.0; }
+  inline su2double GetDensityTimeN(unsigned long) const override { return 0.0; }
+  inline su2double GetDensityTimeN1(unsigned long) const override { return 0.0; }
 };

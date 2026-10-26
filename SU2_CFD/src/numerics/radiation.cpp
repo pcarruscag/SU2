@@ -28,79 +28,79 @@
 
 #include "../../include/numerics/radiation.hpp"
 
-CNumericsRadiation::CNumericsRadiation(unsigned short val_nDim,
-                         unsigned short val_nVar,
+CNumericsRadiation::CNumericsRadiation(unsigned short valNDim,
+                         unsigned short valNVar,
                          const CConfig *config)
-                         : CNumerics(val_nDim, val_nVar, config) {
+                         : CNumerics(valNDim, valNVar, config) {
 
-  implicit = (config->GetKind_TimeIntScheme_Radiation() == EULER_IMPLICIT);
-  incompressible = (config->GetKind_Regime() == ENUM_REGIME::INCOMPRESSIBLE);
+  implicit = (config->GetKindTimeIntSchemeRadiation() == EULER_IMPLICIT);
+  incompressible = (config->GetKindRegime() == EnumRegime::INCOMPRESSIBLE);
 
-  Absorption_Coeff = config->GetAbsorption_Coeff();
-  Scattering_Coeff = config->GetScattering_Coeff();
+  absorptionCoeff = config->GetAbsorptionCoeff();
+  scatteringCoeff = config->GetScatteringCoeff();
 
-  Absorption_Coeff = max(Absorption_Coeff,0.001);
+  absorptionCoeff = max(absorptionCoeff,0.001);
 
-  Temperature_Ref = config->GetTemperature_Ref();
+  temperatureRef = config->GetTemperatureRef();
 
 }
 
-CSourceP1::CSourceP1(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config) :
-           CNumericsRadiation(val_nDim, val_nVar, config) { }
+CSourceP1::CSourceP1(unsigned short valNDim, unsigned short valNVar, const CConfig *config) :
+           CNumericsRadiation(valNDim, valNVar, config) { }
 
-void CSourceP1::ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, CConfig *config) {
+void CSourceP1::ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) {
 
   /*--- Retrieve the energy at the node i ---*/
-  Energy_i = RadVar_i[0];
+  energyI = radVarI[0];
 
   /*--- Retrieve the temperature at the node i ---*/
-  Temperature_i = V_i[nDim+1];
+  temperatureI = vI[nDim+1];
 
   /*--- Compute the blackbody intensity for gray media ---*/
-  BlackBody_Intensity = 4.0*STEFAN_BOLTZMANN*pow(Temperature_i,4.0);
+  blackBodyIntensity = 4.0*STEFAN_BOLTZMANN*pow(temperatureI,4.0);
 
   /*--- Source term from black-body and energy contributions ---*/
-  val_residual[0] = Absorption_Coeff * Volume * (BlackBody_Intensity - Energy_i);
+  residual[0] = absorptionCoeff * volume * (blackBodyIntensity - energyI);
 
   /*--- Contribution to the Jacobian ---*/
   if (implicit) {
-    val_Jacobian_i[0][0] = - Absorption_Coeff * Volume;
+    jacobianI[0][0] = - absorptionCoeff * volume;
   }
 
 }
 
-CAvgGradCorrected_P1::CAvgGradCorrected_P1(unsigned short val_nDim, unsigned short val_nVar,
+CAvgGradCorrectedP1::CAvgGradCorrectedP1(unsigned short valNDim, unsigned short valNVar,
                                            const CConfig *config) :
-                      CNumericsRadiation(val_nDim, val_nVar, config) {
+                      CNumericsRadiation(valNDim, valNVar, config) {
 
-  GammaP1 = 1.0 / (3.0*(Absorption_Coeff + Scattering_Coeff));
+  gammaP1 = 1.0 / (3.0*(absorptionCoeff + scatteringCoeff));
 }
 
-void CAvgGradCorrected_P1::ComputeResidual(su2double *val_residual, su2double **Jacobian_i,
-                                           su2double **Jacobian_j, CConfig *config) {
+void CAvgGradCorrectedP1::ComputeResidual(su2double *residual, su2double **jacobianI,
+                                           su2double **jacobianJ, CConfig *config) {
   constexpr int nVar = 1;
 
   AD::StartPreacc();
-  AD::SetPreaccIn(Coord_i, nDim); AD::SetPreaccIn(Coord_j, nDim);
-  AD::SetPreaccIn(Normal, nDim);
-  AD::SetPreaccIn(RadVar_i,nVar); AD::SetPreaccIn(RadVar_j,nVar);
-  AD::SetPreaccIn(RadVar_Grad_i,nVar,nDim); AD::SetPreaccIn(RadVar_Grad_j,nVar,nDim);
+  AD::SetPreaccIn(coordI, nDim); AD::SetPreaccIn(coordJ, nDim);
+  AD::SetPreaccIn(normal, nDim);
+  AD::SetPreaccIn(radVarI,nVar); AD::SetPreaccIn(radVarJ,nVar);
+  AD::SetPreaccIn(radVarGradI,nVar,nDim); AD::SetPreaccIn(radVarGradJ,nVar,nDim);
 
-  su2double NormalGrad[nVar], CorrectedGrad[nVar];
+  su2double normalGrad[nVar], correctedGrad[nVar];
 
-  auto proj_vector_ij = ComputeProjectedGradient(nDim, nVar, Normal, Coord_i, Coord_j, RadVar_Grad_i,
-                                                 RadVar_Grad_j, true, RadVar_i, RadVar_j,
-                                                 NormalGrad, CorrectedGrad);
+  auto projVectorIj = ComputeProjectedGradient(nDim, nVar, normal, coordI, coordJ, radVarGradI,
+                                                 radVarGradJ, true, radVarI, radVarJ,
+                                                 normalGrad, correctedGrad);
 
-  val_residual[0] = GammaP1*CorrectedGrad[0];
+  residual[0] = gammaP1*correctedGrad[0];
 
   /*--- For Jacobians -> Use of TSL approx. to compute derivatives of the gradients ---*/
 
   if (implicit) {
-    Jacobian_i[0][0] = -GammaP1*proj_vector_ij;
-    Jacobian_j[0][0] =  GammaP1*proj_vector_ij;
+    jacobianI[0][0] = -gammaP1*projVectorIj;
+    jacobianJ[0][0] =  gammaP1*projVectorIj;
   }
 
-  AD::SetPreaccOut(val_residual, nVar);
+  AD::SetPreaccOut(residual, nVar);
   AD::EndPreacc();
 }

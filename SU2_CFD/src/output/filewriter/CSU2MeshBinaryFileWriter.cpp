@@ -35,11 +35,11 @@
 #include <sstream>
 #include <vector>
 
-const string CSU2MeshBinaryFileWriter::fileExt = ".su2b";
+const string CSU2MeshBinaryFileWriter::FILE_EXT = ".su2b";
 
 CSU2MeshBinaryFileWriter::CSU2MeshBinaryFileWriter(CParallelDataSorter *valDataSorter,
                                                    unsigned short valiZone, unsigned short valnZone) :
-   CFileWriter(valDataSorter, fileExt), iZone(valiZone), nZone(valnZone) {}
+   CFileWriter(valDataSorter, FILE_EXT), iZone(valiZone), nZone(valnZone) {}
 
 namespace {
 
@@ -53,7 +53,7 @@ constexpr int32_t SU2B_CONN_TYPE_SIZE = static_cast<int32_t>(sizeof(conn_t));
 /*--- Elements are always visited in this fixed order, matching CSU2MeshFileWriter
       (the ASCII writer) so that the two formats produce numerically identical
       meshes for the same input. ---*/
-constexpr std::array<GEO_TYPE, 6> ElemTypes = {TRIANGLE, QUADRILATERAL, TETRAHEDRON,
+constexpr std::array<GeoType, 6> ELEM_TYPES = {TRIANGLE, QUADRILATERAL, TETRAHEDRON,
                                                 HEXAHEDRON, PRISM, PYRAMID};
 
 /*--- fopen() creates new files with permissive default permissions (typically
@@ -75,13 +75,13 @@ void AppendBytes(string& buffer, const T& value) {
 
 }  // namespace
 
-void CSU2MeshBinaryFileWriter::WriteData(string val_filename) {
+void CSU2MeshBinaryFileWriter::WriteData(string filename) {
 
   /*--- For multizone cases all zones are written into one file, the zones after the first are appended. ---*/
 
-  OpenMPIFile(val_filename, iZone != 0);
+  OpenMPIFile(filename, iZone != 0);
 
-  if (rank == MASTER_NODE) RestrictPermissions(val_filename + fileExt);
+  if (rank == MASTER_NODE) RestrictPermissions(filename + FILE_EXT);
 
   /*--- Write the file-level header (only once, before the first zone) followed by the per-zone header
         (zone_id, n_dim, n_elem). Only the master node writes it. ---*/
@@ -107,8 +107,8 @@ void CSU2MeshBinaryFileWriter::WriteData(string val_filename) {
         total size as sentinel offset[n_elem]. ---*/
 
   unsigned long localConnSize = 0, localElemCount = 0;
-  for (auto type : ElemTypes) {
-    localConnSize += dataSorter->GetnElem(type) * (nPointsOfElementType(type) + 2);
+  for (auto type : ELEM_TYPES) {
+    localConnSize += dataSorter->GetnElem(type) * (NPointsOfElementType(type) + 2);
     localElemCount += dataSorter->GetnElem(type);
   }
 
@@ -122,8 +122,8 @@ void CSU2MeshBinaryFileWriter::WriteData(string val_filename) {
   buffer.reserve(localElemCount * sizeof(conn_t));
 
   unsigned long running = connOffset;
-  for (auto type : ElemTypes) {
-    const conn_t nPointsElem = nPointsOfElementType(type);
+  for (auto type : ELEM_TYPES) {
+    const conn_t nPointsElem = NPointsOfElementType(type);
     for (auto iElem = 0ul; iElem < dataSorter->GetnElem(type); iElem++) {
       AppendBytes(buffer, static_cast<conn_t>(running));
       running += nPointsElem + 2;
@@ -135,14 +135,14 @@ void CSU2MeshBinaryFileWriter::WriteData(string val_filename) {
   AppendBytes(buffer, static_cast<conn_t>(totalConnSize));
   WriteMPIString(buffer, MASTER_NODE);
 
-  /*--- Section 2: element connectivity, [VTK_Type, node_0..node_n-1, GlobalIndex] per element. ---*/
+  /*--- Section 2: element connectivity, [vtkType2, node_0..node_n-1, GlobalIndex] per element. ---*/
 
   buffer.clear();
   buffer.reserve(localConnSize * sizeof(conn_t));
 
   conn_t globalIndex = elemOffset;
-  for (auto type : ElemTypes) {
-    const auto nPointsElem = nPointsOfElementType(type);
+  for (auto type : ELEM_TYPES) {
+    const auto nPointsElem = NPointsOfElementType(type);
     for (auto iElem = 0ul; iElem < dataSorter->GetnElem(type); iElem++) {
       AppendBytes(buffer, static_cast<conn_t>(type));
       for (auto iNode = 0u; iNode < nPointsElem; iNode++)
@@ -186,90 +186,90 @@ void CSU2MeshBinaryFileWriter::WriteData(string val_filename) {
     if (nZone > 1) str += "_" + PrintingToolbox::to_string(iZone);
     str += ".dat";
 
-    ifstream input_file(str);
-    if (!input_file.is_open()) SU2_MPI::Error(string("Cannot find ") + str, CURRENT_FUNCTION);
+    ifstream inputFile(str);
+    if (!inputFile.is_open()) SU2_MPI::Error(string("Cannot find ") + str, CURRENT_FUNCTION);
 
-    string text_line;
-    while (getline(input_file, text_line)) {
+    string textLine;
+    while (getline(inputFile, textLine)) {
 
-      auto position = text_line.find("NMARK=", 0);
+      auto position = textLine.find("NMARK=", 0);
       if (position == string::npos) continue;
 
-      text_line.erase(0, 6);
-      const int32_t nMarker_ = atoi(text_line.c_str());
-      AppendBytes(buffer, nMarker_);
+      textLine.erase(0, 6);
+      const int32_t nMarker = atoi(textLine.c_str());
+      AppendBytes(buffer, nMarker);
 
-      for (int iMarker = 0; iMarker < nMarker_; iMarker++) {
+      for (int iMarker = 0; iMarker < nMarker; iMarker++) {
 
-        getline(input_file, text_line);
-        text_line.erase(0, 11);
+        getline(inputFile, textLine);
+        textLine.erase(0, 11);
         for (int iChar = 0; iChar < 20; iChar++) {
-          position = text_line.find(' ', 0);
-          if (position != string::npos) text_line.erase(position, 1);
-          position = text_line.find('\r', 0);
-          if (position != string::npos) text_line.erase(position, 1);
-          position = text_line.find('\n', 0);
-          if (position != string::npos) text_line.erase(position, 1);
+          position = textLine.find(' ', 0);
+          if (position != string::npos) textLine.erase(position, 1);
+          position = textLine.find('\r', 0);
+          if (position != string::npos) textLine.erase(position, 1);
+          position = textLine.find('\n', 0);
+          if (position != string::npos) textLine.erase(position, 1);
         }
-        string Marker_Tag = text_line;
+        string markerTag = textLine;
 
         /*--- Write the null-padded marker name. Uses SU2_BINARY_STRING_SIZE
               (shared with CSU2BinaryMeshReaderBase::SU2_STRING_SIZE) rather
               than CGNS_STRING_SIZE, since the two formats' name field widths
               are independent and must not silently drift apart. ---*/
-        char name_buf[SU2_BINARY_STRING_SIZE] = {};
-        strncpy(name_buf, Marker_Tag.c_str(), SU2_BINARY_STRING_SIZE - 1);
-        buffer.append(name_buf, SU2_BINARY_STRING_SIZE);
+        char nameBuf[SU2_BINARY_STRING_SIZE] = {};
+        strncpy(nameBuf, markerTag.c_str(), SU2_BINARY_STRING_SIZE - 1);
+        buffer.append(nameBuf, SU2_BINARY_STRING_SIZE);
 
-        getline(input_file, text_line);
-        text_line.erase(0, 13);
-        const unsigned long nElem_Bound_ = atoi(text_line.c_str());
+        getline(inputFile, textLine);
+        textLine.erase(0, 13);
+        const unsigned long nElemBound = atoi(textLine.c_str());
 
         /*--- Consume (but do not use) the SEND_TO= line: periodic/send-receive
               markers are not supported by the binary format yet, matching
               CSU2BinaryMeshReaderBase, which errors out on SEND_RECEIVE. ---*/
-        getline(input_file, text_line);
+        getline(inputFile, textLine);
 
         /*--- Parse this marker's boundary elements into memory, then emit the
               offset array followed by the connectivity array, matching what
               CSU2BinaryMeshReaderBase::ReadSurfaceElementConnectivity expects. ---*/
-        vector<unsigned short> vtkTypes(nElem_Bound_);
-        vector<std::array<unsigned long, N_POINTS_QUADRILATERAL>> nodes(nElem_Bound_);
-        for (unsigned long iElem_Bound = 0; iElem_Bound < nElem_Bound_; iElem_Bound++) {
-          getline(input_file, text_line);
-          istringstream bound_line(text_line);
-          unsigned short VTK_Type;
-          bound_line >> VTK_Type;
-          vtkTypes[iElem_Bound] = VTK_Type;
-          const auto nPointsElem = nPointsOfElementType(VTK_Type);
-          for (unsigned short iNode = 0; iNode < nPointsElem; iNode++) bound_line >> nodes[iElem_Bound][iNode];
+        vector<unsigned short> vtkTypes(nElemBound);
+        vector<std::array<unsigned long, N_POINTS_QUADRILATERAL>> nodes(nElemBound);
+        for (unsigned long iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
+          getline(inputFile, textLine);
+          istringstream boundLine(textLine);
+          unsigned short vtkType2;
+          boundLine >> vtkType2;
+          vtkTypes[iElemBound] = vtkType2;
+          const auto nPointsElem = NPointsOfElementType(vtkType2);
+          for (unsigned short iNode = 0; iNode < nPointsElem; iNode++) boundLine >> nodes[iElemBound][iNode];
         }
 
-        auto nElemBoundConn = static_cast<conn_t>(nElem_Bound_);
+        auto nElemBoundConn = static_cast<conn_t>(nElemBound);
         AppendBytes(buffer, nElemBoundConn);
 
         unsigned long boundOffset = 0;
-        for (unsigned long iElem_Bound = 0; iElem_Bound < nElem_Bound_; iElem_Bound++) {
+        for (unsigned long iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
           conn_t value = boundOffset;
           AppendBytes(buffer, value);
-          boundOffset += nPointsOfElementType(vtkTypes[iElem_Bound]) + 1;
+          boundOffset += NPointsOfElementType(vtkTypes[iElemBound]) + 1;
         }
         conn_t sentinel = boundOffset;
         AppendBytes(buffer, sentinel);
 
-        for (unsigned long iElem_Bound = 0; iElem_Bound < nElem_Bound_; iElem_Bound++) {
-          conn_t vtkType = vtkTypes[iElem_Bound];
+        for (unsigned long iElemBound = 0; iElemBound < nElemBound; iElemBound++) {
+          conn_t vtkType = vtkTypes[iElemBound];
           AppendBytes(buffer, vtkType);
-          const auto nPointsElem = nPointsOfElementType(vtkTypes[iElem_Bound]);
+          const auto nPointsElem = NPointsOfElementType(vtkTypes[iElemBound]);
           for (unsigned short iNode = 0; iNode < nPointsElem; iNode++) {
-            conn_t node = nodes[iElem_Bound][iNode];
+            conn_t node = nodes[iElemBound][iNode];
             AppendBytes(buffer, node);
           }
         }
       }
     }
 
-    input_file.close();
+    inputFile.close();
   }
 
   /*--- Only the master node has the markers, the other ranks write nothing. ---*/

@@ -39,7 +39,7 @@
 class CSinglezoneDriver : public CDriver {
 protected:
 
-  unsigned long TimeIter;
+  unsigned long timeIter;
 
   /*!
      * \brief  Returns whether all specified windowed-time-averaged ouputs have been converged
@@ -52,12 +52,12 @@ public:
   /*!
    * \brief Constructor of the class.
    * \param[in] confFile - Configuration file name.
-   * \param[in] val_nZone - Total number of zones.
-   * \param[in] MPICommunicator - MPI communicator for SU2.
+   * \param[in] valNZone - Total number of zones.
+   * \param[in] mpiCommunicator - MPI communicator for SU2.
    */
   CSinglezoneDriver(char* confFile,
-             unsigned short val_nZone,
-             SU2_Comm MPICommunicator);
+             unsigned short valNZone,
+             SU2_Comm mpiCommunicator);
 
   /*!
    * \brief Destructor of the class.
@@ -72,7 +72,7 @@ public:
   /*!
    * \brief Preprocess the single-zone iteration
    */
-  void Preprocess(unsigned long TimeIter) override;
+  void Preprocess(unsigned long timeIter) override;
 
   /*!
    * \brief Run the iteration for ZONE_0.
@@ -92,12 +92,12 @@ public:
   /*!
    * \brief Output the solution in solution file.
    */
-  void Output(unsigned long TimeIter) override;
+  void Output(unsigned long timeIter) override;
 
   /*!
    * \brief Perform a dynamic mesh deformation, included grid velocity computation and the update of the multigrid structure.
    */
-  void DynamicMeshUpdate(unsigned long TimeIter) override;
+  void DynamicMeshUpdate(unsigned long timeIter) override;
 
   /*!
    * \brief Perform a mesh deformation as initial condition.
@@ -108,6 +108,6 @@ public:
    * \brief Monitor
    * \param ExtIter
    */
-  bool Monitor(unsigned long TimeIter) override;
+  bool Monitor(unsigned long timeIter) override;
 
 };

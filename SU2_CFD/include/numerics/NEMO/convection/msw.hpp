@@ -36,38 +36,38 @@
  * \author ADL Stanford, S.R. Copeland, W. Maier, C. Garbacz
  * \version 8.5.0 "Harrier"
  */
-class CUpwMSW_NEMO : public CNEMONumerics {
+class CUpwMSWNEMO : public CNEMONumerics {
 private:
     const su2double alpha;
 
-    su2double *Diff_U;
-    su2double *ust_i, *ust_j;
-    su2double *Fc_i, *Fc_j;
-    su2double *Lambda_i, *Lambda_j;
-    su2double *rhosst_i, *rhosst_j;
-    su2double ProjVel_i, ProjVel_j;
-    su2double *Ust_i, *Ust_j, *Vst_i, *Vst_j;
-    su2double *dPdUst_i, *dPdUst_j;
-    su2double **P_Tensor, **invP_Tensor;
+    su2double *diffU;
+    su2double *velStI, *velStJ;
+    su2double *fcI, *fcJ;
+    su2double *lambdaI, *lambdaJ;
+    su2double *rhosstI, *rhosstJ;
+    su2double projVelI, projVelJ;
+    su2double *ustI, *ustJ, *vstI, *vstJ;
+    su2double *dPdUstI, *dPdUstJ;
+    su2double **pTensor, **invPTensor;
 
 public:
 
     /*!
      * \brief Constructor of the class.
-     * \param[in] val_nDim - Number of dimensions of the problem.
-     * \param[in] val_nVar - Number of variables of the problem.
-     * \param[in] val_nPrimVar - Number of primitive variables of the problem.
-     * \param[in] val_nPrimVarGrad - Number primitive grad. variables of the problem.
+     * \param[in] valNDim - Number of dimensions of the problem.
+     * \param[in] valNVar - Number of variables of the problem.
+     * \param[in] valNPrimVar - Number of primitive variables of the problem.
+     * \param[in] valNPrimVarGrad - Number primitive grad. variables of the problem.
      * \param[in] config - Definition of the particular problem.
      */
-    CUpwMSW_NEMO(unsigned short val_nDim, unsigned short val_nVar,
-               unsigned short val_nPrimVar, unsigned short val_nPrimVarGrad,
+    CUpwMSWNEMO(unsigned short valNDim, unsigned short valNVar,
+               unsigned short valNPrimVar, unsigned short valNPrimVarGrad,
                CConfig *config);
 
     /*!
      * \brief Destructor of the class.
      */
-    ~CUpwMSW_NEMO(void) override;
+    ~CUpwMSWNEMO(void) override;
 
     /*!
      * \brief Compute the Roe's flux between two nodes i and j.

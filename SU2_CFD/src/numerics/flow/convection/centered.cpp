@@ -28,148 +28,148 @@
 #include "../../../../include/numerics/flow/convection/centered.hpp"
 #include "../../../../../Common/include/toolboxes/geometry_toolbox.hpp"
 
-CCentLaxInc_Flow::CCentLaxInc_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) : CNumerics(val_nDim, val_nVar, config) {
+CCentLaxIncFlow::CCentLaxIncFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) : CNumerics(valNDim, valNVar, config) {
 
-  implicit         = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
-  variable_density = ((config->GetKind_DensityModel() == INC_DENSITYMODEL::VARIABLE) || (config->GetKind_DensityModel() == INC_DENSITYMODEL::FLAMELET));
+  implicit         = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
+  variableDensity = ((config->GetKindDensityModel() == IncDensitymodel::VARIABLE) || (config->GetKindDensityModel() == IncDensitymodel::FLAMELET));
   /* A grid is defined as dynamic if there's rigid grid movement or grid deformation AND the problem is time domain */
-  dynamic_grid = config->GetDynamic_Grid();
-  fix_factor = config->GetCent_Inc_Jac_Fix_Factor();
-  energy           = config->GetEnergy_Equation();
+  dynamicGrid = config->GetDynamicGrid();
+  fixFactor = config->GetCentIncJacFixFactor();
+  energy           = config->GetEnergyEquation();
 
   /*--- Artificial dissipation part ---*/
 
-  Param_p = 0.3;
-  Param_Kappa_0 = config->GetKappa_1st_Flow();
+  paramP = 0.3;
+  paramKappa0 = config->GetKappa1stFlow();
 
   /*--- Allocate some structures ---*/
 
-  Diff_V       = new su2double[nVar];
-  Velocity_i   = new su2double[nDim];
-  Velocity_j   = new su2double[nDim];
-  MeanVelocity = new su2double[nDim];
-  ProjFlux     = new su2double[nVar];
-  Precon       = new su2double*[nVar];
-  Jacobian_i   = new su2double* [nVar];
-  Jacobian_j   = new su2double* [nVar];
+  diffV       = new su2double[nVar];
+  velocityI   = new su2double[nDim];
+  velocityJ   = new su2double[nDim];
+  meanVelocity = new su2double[nDim];
+  projFlux     = new su2double[nVar];
+  precon       = new su2double*[nVar];
+  jacobianI   = new su2double* [nVar];
+  jacobianJ   = new su2double* [nVar];
   for (iVar = 0; iVar < nVar; iVar++) {
-    Precon[iVar] = new su2double[nVar];
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    precon[iVar] = new su2double[nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 
 }
 
-CCentLaxInc_Flow::~CCentLaxInc_Flow() {
+CCentLaxIncFlow::~CCentLaxIncFlow() {
 
-  delete [] Diff_V;
-  delete [] Velocity_i;
-  delete [] Velocity_j;
-  delete [] MeanVelocity;
-  delete [] ProjFlux;
+  delete [] diffV;
+  delete [] velocityI;
+  delete [] velocityJ;
+  delete [] meanVelocity;
+  delete [] projFlux;
 
   for (iVar = 0; iVar < nVar; iVar++)
-    delete [] Precon[iVar];
-  delete [] Precon;
+    delete [] precon[iVar];
+  delete [] precon;
 
-  if (Jacobian_i != nullptr) {
+  if (jacobianI != nullptr) {
     for (iVar = 0; iVar < nVar; iVar++) {
-      delete [] Jacobian_i[iVar];
-      delete [] Jacobian_j[iVar];
+      delete [] jacobianI[iVar];
+      delete [] jacobianJ[iVar];
     }
-    delete [] Jacobian_i;
-    delete [] Jacobian_j;
+    delete [] jacobianI;
+    delete [] jacobianJ;
   }
 
 }
 
-CNumerics::ResidualType<> CCentLaxInc_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CCentLaxIncFlow::ComputeResidual(const CConfig* config) {
 
-  implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
-  su2double U_i[5] = {0.0}, U_j[5] = {0.0};
-  su2double ProjGridVel = 0.0, ProjVelocity = 0.0;
+  su2double valUI[5] = {0.0}, valUJ[5] = {0.0};
+  su2double projGridVel = 0.0, projVelocity = 0.0;
 
   /*--- Primitive variables at point i and j ---*/
 
-  Pressure_i    = V_i[0];             Pressure_j    = V_j[0];
-  Temperature_i = V_i[nDim+1];        Temperature_j = V_j[nDim+1];
-  DensityInc_i  = V_i[nDim+2];        DensityInc_j  = V_j[nDim+2];
-  BetaInc2_i    = V_i[nDim+4];        BetaInc2_j    = V_j[nDim+4];
-  Cp_i          = V_i[nDim+8];        Cp_j          = V_j[nDim+8];
-  Enthalpy_i    = V_i[nDim+3];        Enthalpy_j    = V_j[nDim+3];
+  pressureI    = vI[0];             pressureJ    = vJ[0];
+  temperatureI = vI[nDim+1];        temperatureJ = vJ[nDim+1];
+  densityIncI  = vI[nDim+2];        densityIncJ  = vJ[nDim+2];
+  betaInc2I    = vI[nDim+4];        betaInc2J    = vJ[nDim+4];
+  cpI          = vI[nDim+8];        cpJ          = vJ[nDim+8];
+  enthalpyI    = vI[nDim+3];        enthalpyJ    = vJ[nDim+3];
 
-  Area = 0.0;
-  sq_vel_i = 0.0; sq_vel_j = 0.0; ProjVelocity_i = 0.0; ProjVelocity_j = 0.0;
+  area = 0.0;
+  sqVelI = 0.0; sqVelJ = 0.0; projVelocityI = 0.0; projVelocityJ = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim]    = V_i[iDim+1];
-    Velocity_j[iDim]    = V_j[iDim+1];
-    MeanVelocity[iDim]  = 0.5*(Velocity_i[iDim]+Velocity_j[iDim]);
-    sq_vel_i           += 0.5*Velocity_i[iDim]*Velocity_i[iDim];
-    sq_vel_j           += 0.5*Velocity_j[iDim]*Velocity_j[iDim];
-    ProjVelocity_i     += Velocity_i[iDim]*Normal[iDim];
-    ProjVelocity_j     += Velocity_j[iDim]*Normal[iDim];
-    Area               += Normal[iDim]*Normal[iDim];
+    velocityI[iDim]    = vI[iDim+1];
+    velocityJ[iDim]    = vJ[iDim+1];
+    meanVelocity[iDim]  = 0.5*(velocityI[iDim]+velocityJ[iDim]);
+    sqVelI           += 0.5*velocityI[iDim]*velocityI[iDim];
+    sqVelJ           += 0.5*velocityJ[iDim]*velocityJ[iDim];
+    projVelocityI     += velocityI[iDim]*normal[iDim];
+    projVelocityJ     += velocityJ[iDim]*normal[iDim];
+    area               += normal[iDim]*normal[iDim];
   }
-  Area = sqrt(Area);
+  area = sqrt(area);
 
   /*--- Compute mean values of the variables ---*/
 
-  MeanDensity     = 0.5*(DensityInc_i  + DensityInc_j);
-  MeanPressure    = 0.5*(Pressure_i    + Pressure_j);
-  MeanBetaInc2    = 0.5*(BetaInc2_i    + BetaInc2_j);
-  MeanEnthalpy    = 0.5*(Enthalpy_i    + Enthalpy_j);
-  MeanCp          = 0.5*(Cp_i          + Cp_j);
-  MeanTemperature = 0.5*(Temperature_i + Temperature_j);
+  meanDensity     = 0.5*(densityIncI  + densityIncJ);
+  meanPressure    = 0.5*(pressureI    + pressureJ);
+  meanBetaInc2    = 0.5*(betaInc2I    + betaInc2J);
+  meanEnthalpy    = 0.5*(enthalpyI    + enthalpyJ);
+  meanCp          = 0.5*(cpI          + cpJ);
+  meanTemperature = 0.5*(temperatureI + temperatureJ);
 
   /*--- We need the derivative of the equation of state to build the
    preconditioning matrix. For now, the only option is the ideal gas
    law, but in the future, dRhodT should be in the fluid model. ---*/
 
-  MeandRhodh = 0.0;
-  if (variable_density) {
-    MeandRhodh = -MeanDensity/(MeanTemperature * MeanCp);
+  meandRhodh = 0.0;
+  if (variableDensity) {
+    meandRhodh = -meanDensity/(meanTemperature * meanCp);
   }
 
   /*--- Get projected flux tensor ---*/
 
-  GetInviscidIncProjFlux(&MeanDensity, MeanVelocity, &MeanPressure, &MeanBetaInc2, &MeanEnthalpy, Normal, ProjFlux);
+  GetInviscidIncProjFlux(&meanDensity, meanVelocity, &meanPressure, &meanBetaInc2, &meanEnthalpy, normal, projFlux);
 
   /*--- Jacobians of the inviscid flux ---*/
 
   if (implicit) {
-    GetInviscidIncProjJac(&MeanDensity, MeanVelocity, &MeanBetaInc2, &MeanEnthalpy, &MeandRhodh, Normal, 0.5, Jacobian_i);
+    GetInviscidIncProjJac(&meanDensity, meanVelocity, &meanBetaInc2, &meanEnthalpy, &meandRhodh, normal, 0.5, jacobianI);
     for (iVar = 0; iVar < nVar; iVar++) {
       for (jVar = 0; jVar < nVar; jVar++) {
-        Jacobian_j[iVar][jVar] = Jacobian_i[iVar][jVar];
+        jacobianJ[iVar][jVar] = jacobianI[iVar][jVar];
       }
     }
   }
 
   /*--- Corrections due to grid motion ---*/
-  if (dynamic_grid) {
+  if (dynamicGrid) {
 
     /*--- Recompute conservative variables ---*/
 
-    U_i[0] = DensityInc_i; U_j[0] = DensityInc_j;
+    valUI[0] = densityIncI; valUJ[0] = densityIncJ;
     for (iDim = 0; iDim < nDim; iDim++) {
-      U_i[iDim+1] = DensityInc_i*Velocity_i[iDim]; U_j[iDim+1] = DensityInc_j*Velocity_j[iDim];
+      valUI[iDim+1] = densityIncI*velocityI[iDim]; valUJ[iDim+1] = densityIncJ*velocityJ[iDim];
     }
-    U_i[nDim+1] = DensityInc_i*Enthalpy_i; U_j[nDim+1] = DensityInc_j*Enthalpy_j;
+    valUI[nDim+1] = densityIncI*enthalpyI; valUJ[nDim+1] = densityIncJ*enthalpyJ;
 
     for (iDim = 0; iDim < nDim; iDim++)
-      ProjVelocity += 0.5*(GridVel_i[iDim]+GridVel_j[iDim])*Normal[iDim];
+      projVelocity += 0.5*(gridVelI[iDim]+gridVelJ[iDim])*normal[iDim];
 
     /*--- Residual contributions ---*/
     for (iVar = 0; iVar < nVar; iVar++) {
-      ProjFlux[iVar] -= ProjVelocity * 0.5*(U_i[iVar]+U_j[iVar]);
+      projFlux[iVar] -= projVelocity * 0.5*(valUI[iVar]+valUJ[iVar]);
 
       /*--- Jacobian contributions ---*/
       /*--- Implicit terms ---*/
       if (implicit) {
         for (iDim = 0; iDim < nDim+1; iDim++){
-          Jacobian_i[iDim+1][iDim+1] -= 0.5*ProjVelocity*DensityInc_i;
-          Jacobian_j[iDim+1][iDim+1] -= 0.5*ProjVelocity*DensityInc_j;
+          jacobianI[iDim+1][iDim+1] -= 0.5*projVelocity*densityIncI;
+          jacobianJ[iDim+1][iDim+1] -= 0.5*projVelocity*densityIncJ;
         }
       }
     }
@@ -178,51 +178,51 @@ CNumerics::ResidualType<> CCentLaxInc_Flow::ComputeResidual(const CConfig* confi
   /*--- Computes differences btw. conservative variables ---*/
 
   for (iVar = 0; iVar < nVar - 1; iVar++)
-    Diff_V[iVar] = V_i[iVar]-V_j[iVar];
-  Diff_V[nVar - 1] = Enthalpy_i - Enthalpy_j;
+    diffV[iVar] = vI[iVar]-vJ[iVar];
+  diffV[nVar - 1] = enthalpyI - enthalpyJ;
 
   /*--- Build the preconditioning matrix using mean values ---*/
 
-  GetPreconditioner(&MeanDensity, MeanVelocity, &MeanBetaInc2, &MeanEnthalpy, &MeandRhodh, Precon);
+  GetPreconditioner(&meanDensity, meanVelocity, &meanBetaInc2, &meanEnthalpy, &meandRhodh, precon);
 
   /*--- Compute the local espectral radius of the preconditioned system
    and the stretching factor. ---*/
 
-  SoundSpeed_i = sqrt(BetaInc2_i*Area*Area);
-  SoundSpeed_j = sqrt(BetaInc2_j*Area*Area);
+  soundSpeedI = sqrt(betaInc2I*area*area);
+  soundSpeedJ = sqrt(betaInc2J*area*area);
 
   /*--- Projected velocity adjustment due to mesh motion ---*/
 
-  if (dynamic_grid) {
-    ProjGridVel = 0.0;
+  if (dynamicGrid) {
+    projGridVel = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      ProjGridVel   += 0.5*(GridVel_i[iDim]+GridVel_j[iDim])*Normal[iDim];
+      projGridVel   += 0.5*(gridVelI[iDim]+gridVelJ[iDim])*normal[iDim];
     }
-    ProjVelocity_i -= ProjGridVel;
-    ProjVelocity_j -= ProjGridVel;
+    projVelocityI -= projGridVel;
+    projVelocityJ -= projGridVel;
   }
 
-  Local_Lambda_i = fabs(ProjVelocity_i)+SoundSpeed_i;
-  Local_Lambda_j = fabs(ProjVelocity_j)+SoundSpeed_j;
+  localLambdaI = fabs(projVelocityI)+soundSpeedI;
+  localLambdaJ = fabs(projVelocityJ)+soundSpeedJ;
 
-  MeanLambda = 0.5*(Local_Lambda_i+Local_Lambda_j);
+  meanLambda = 0.5*(localLambdaI+localLambdaJ);
 
-  Phi_i = pow(Lambda_i/(4.0*MeanLambda), Param_p);
-  Phi_j = pow(Lambda_j/(4.0*MeanLambda), Param_p);
+  phiI = pow(lambdaI/(4.0*meanLambda), paramP);
+  phiJ = pow(lambdaJ/(4.0*meanLambda), paramP);
 
-  StretchingFactor = 4.0*Phi_i*Phi_j/(Phi_i+Phi_j);
+  stretchingFactor = 4.0*phiI*phiJ/(phiI+phiJ);
 
-  sc0 = 3.0*(su2double(Neighbor_i)+su2double(Neighbor_j))/(su2double(Neighbor_i)*su2double(Neighbor_j));
-  Epsilon_0 = Param_Kappa_0*sc0*su2double(nDim)/3.0;
+  sc0 = 3.0*(su2double(neighborI)+su2double(neighborJ))/(su2double(neighborI)*su2double(neighborJ));
+  epsilon0 = paramKappa0*sc0*su2double(nDim)/3.0;
 
   /*--- Compute viscous part of the residual ---*/
 
   for (iVar = 0; iVar < nVar; iVar++) {
     for (jVar = 0; jVar < nVar; jVar++) {
-      ProjFlux[iVar] += Precon[iVar][jVar]*Epsilon_0*Diff_V[jVar]*StretchingFactor*MeanLambda;
+      projFlux[iVar] += precon[iVar][jVar]*epsilon0*diffV[jVar]*stretchingFactor*meanLambda;
       if (implicit) {
-        Jacobian_i[iVar][jVar] += fix_factor*Precon[iVar][jVar]*Epsilon_0*StretchingFactor*MeanLambda;
-        Jacobian_j[iVar][jVar] -= fix_factor*Precon[iVar][jVar]*Epsilon_0*StretchingFactor*MeanLambda;
+        jacobianI[iVar][jVar] += fixFactor*precon[iVar][jVar]*epsilon0*stretchingFactor*meanLambda;
+        jacobianJ[iVar][jVar] -= fixFactor*precon[iVar][jVar]*epsilon0*stretchingFactor*meanLambda;
       }
     }
   }
@@ -230,186 +230,186 @@ CNumerics::ResidualType<> CCentLaxInc_Flow::ComputeResidual(const CConfig* confi
   /*--- Remove energy contributions if we aren't solving the energy equation. ---*/
 
   if (!energy) {
-    ProjFlux[nDim+1] = 0.0;
+    projFlux[nDim+1] = 0.0;
     if (implicit) {
       for (iVar = 0; iVar < nVar; iVar++) {
-        Jacobian_i[iVar][nDim+1] = 0.0;
-        Jacobian_j[iVar][nDim+1] = 0.0;
+        jacobianI[iVar][nDim+1] = 0.0;
+        jacobianJ[iVar][nDim+1] = 0.0;
 
-        Jacobian_i[nDim+1][iVar] = 0.0;
-        Jacobian_j[nDim+1][iVar] = 0.0;
+        jacobianI[nDim+1][iVar] = 0.0;
+        jacobianJ[nDim+1][iVar] = 0.0;
       }
     }
   }
 
-  return ResidualType<>(ProjFlux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(projFlux, jacobianI, jacobianJ);
 
 }
 
 
-CCentJSTInc_Flow::CCentJSTInc_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config) : CNumerics(val_nDim, val_nVar, config) {
+CCentJSTIncFlow::CCentJSTIncFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config) : CNumerics(valNDim, valNVar, config) {
 
-  implicit         = (config->GetKind_TimeIntScheme_Flow() == EULER_IMPLICIT);
-  variable_density = (config->GetVariable_Density_Model());
-  energy           = config->GetEnergy_Equation();
+  implicit         = (config->GetKindTimeIntSchemeFlow() == EULER_IMPLICIT);
+  variableDensity = (config->GetVariableDensityModel());
+  energy           = config->GetEnergyEquation();
   /* A grid is defined as dynamic if there's rigid grid movement or grid deformation AND the problem is time domain */
-  dynamic_grid = config->GetDynamic_Grid();
-  fix_factor = config->GetCent_Inc_Jac_Fix_Factor();
+  dynamicGrid = config->GetDynamicGrid();
+  fixFactor = config->GetCentIncJacFixFactor();
 
   /*--- Artifical dissipation part ---*/
 
-  Param_p = 0.3;
-  Param_Kappa_2 = config->GetKappa_2nd_Flow();
-  Param_Kappa_4 = config->GetKappa_4th_Flow();
+  paramP = 0.3;
+  paramKappa2 = config->GetKappa2ndFlow();
+  paramKappa4 = config->GetKappa4thFlow();
 
   /*--- Allocate some structures ---*/
 
-  Diff_V       = new su2double [nVar];
-  Diff_Lapl    = new su2double [nVar];
-  Velocity_i   = new su2double [nDim];
-  Velocity_j   = new su2double [nDim];
-  MeanVelocity = new su2double [nDim];
-  ProjFlux     = new su2double [nVar];
-  Precon       = new su2double*[nVar];
-  Jacobian_i   = new su2double* [nVar];
-  Jacobian_j   = new su2double* [nVar];
+  diffV       = new su2double [nVar];
+  diffLapl    = new su2double [nVar];
+  velocityI   = new su2double [nDim];
+  velocityJ   = new su2double [nDim];
+  meanVelocity = new su2double [nDim];
+  projFlux     = new su2double [nVar];
+  precon       = new su2double*[nVar];
+  jacobianI   = new su2double* [nVar];
+  jacobianJ   = new su2double* [nVar];
   for (iVar = 0; iVar < nVar; iVar++) {
-    Precon[iVar] = new su2double[nVar];
-    Jacobian_i[iVar] = new su2double [nVar];
-    Jacobian_j[iVar] = new su2double [nVar];
+    precon[iVar] = new su2double[nVar];
+    jacobianI[iVar] = new su2double [nVar];
+    jacobianJ[iVar] = new su2double [nVar];
   }
 
 }
 
-CCentJSTInc_Flow::~CCentJSTInc_Flow() {
+CCentJSTIncFlow::~CCentJSTIncFlow() {
 
-  delete [] Diff_V;
-  delete [] Diff_Lapl;
-  delete [] Velocity_i;
-  delete [] Velocity_j;
-  delete [] MeanVelocity;
-  delete [] ProjFlux;
+  delete [] diffV;
+  delete [] diffLapl;
+  delete [] velocityI;
+  delete [] velocityJ;
+  delete [] meanVelocity;
+  delete [] projFlux;
 
   for (iVar = 0; iVar < nVar; iVar++)
-    delete [] Precon[iVar];
-  delete [] Precon;
+    delete [] precon[iVar];
+  delete [] precon;
 
-  if (Jacobian_i != nullptr) {
+  if (jacobianI != nullptr) {
     for (iVar = 0; iVar < nVar; iVar++) {
-      delete [] Jacobian_i[iVar];
-      delete [] Jacobian_j[iVar];
+      delete [] jacobianI[iVar];
+      delete [] jacobianJ[iVar];
     }
-    delete [] Jacobian_i;
-    delete [] Jacobian_j;
+    delete [] jacobianI;
+    delete [] jacobianJ;
   }
 
 }
 
-CNumerics::ResidualType<> CCentJSTInc_Flow::ComputeResidual(const CConfig* config) {
+CNumerics::ResidualType<> CCentJSTIncFlow::ComputeResidual(const CConfig* config) {
 
-  implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
-  su2double U_i[5] = {0.0}, U_j[5] = {0.0};
-  su2double ProjGridVel = 0.0;
-  bool LD2_Scheme = (config->GetKind_Centered_Flow() == CENTERED::LD2);
-  const su2double alpha_LD2 = 0.36;
+  su2double valUI[5] = {0.0}, valUJ[5] = {0.0};
+  su2double projGridVel = 0.0;
+  bool ld2Scheme = (config->GetKindCenteredFlow() == CENTERED::LD2);
+  const su2double alphaLD2 = 0.36;
 
   /*--- Primitive variables at point i and j ---*/
 
-  Pressure_i    = V_i[0];             Pressure_j    = V_j[0];
-  Temperature_i = V_i[nDim+1];        Temperature_j = V_j[nDim+1];
-  DensityInc_i  = V_i[nDim+2];        DensityInc_j  = V_j[nDim+2];
-  BetaInc2_i    = V_i[nDim+4];        BetaInc2_j    = V_j[nDim+4];
-  Cp_i          = V_i[nDim+8];        Cp_j          = V_j[nDim+8];
-  Enthalpy_i    = V_i[nDim+3];        Enthalpy_j    = V_j[nDim+3];
+  pressureI    = vI[0];             pressureJ    = vJ[0];
+  temperatureI = vI[nDim+1];        temperatureJ = vJ[nDim+1];
+  densityIncI  = vI[nDim+2];        densityIncJ  = vJ[nDim+2];
+  betaInc2I    = vI[nDim+4];        betaInc2J    = vJ[nDim+4];
+  cpI          = vI[nDim+8];        cpJ          = vJ[nDim+8];
+  enthalpyI    = vI[nDim+3];        enthalpyJ    = vJ[nDim+3];
 
-  Area = 0.0;
-  sq_vel_i = 0.0; sq_vel_j = 0.0; ProjVelocity_i = 0.0; ProjVelocity_j = 0.0;
+  area = 0.0;
+  sqVelI = 0.0; sqVelJ = 0.0; projVelocityI = 0.0; projVelocityJ = 0.0;
   for (iDim = 0; iDim < nDim; iDim++) {
-    Velocity_i[iDim]    = V_i[iDim+1];
-    Velocity_j[iDim]    = V_j[iDim+1];
-    MeanVelocity[iDim]  =  0.5*(Velocity_i[iDim]+Velocity_j[iDim]);
-    sq_vel_i           += 0.5*Velocity_i[iDim]*Velocity_i[iDim];
-    sq_vel_j           += 0.5*Velocity_j[iDim]*Velocity_j[iDim];
-    ProjVelocity_i     += Velocity_i[iDim]*Normal[iDim];
-    ProjVelocity_j     += Velocity_j[iDim]*Normal[iDim];
-    Area               += Normal[iDim]*Normal[iDim];
+    velocityI[iDim]    = vI[iDim+1];
+    velocityJ[iDim]    = vJ[iDim+1];
+    meanVelocity[iDim]  =  0.5*(velocityI[iDim]+velocityJ[iDim]);
+    sqVelI           += 0.5*velocityI[iDim]*velocityI[iDim];
+    sqVelJ           += 0.5*velocityJ[iDim]*velocityJ[iDim];
+    projVelocityI     += velocityI[iDim]*normal[iDim];
+    projVelocityJ     += velocityJ[iDim]*normal[iDim];
+    area               += normal[iDim]*normal[iDim];
   }
-  Area = sqrt(Area);
+  area = sqrt(area);
 
   /*--- Compute mean values of the variables ---*/
 
-  MeanDensity     = 0.5*(DensityInc_i  + DensityInc_j);
-  MeanPressure    = 0.5*(Pressure_i    + Pressure_j);
-  MeanBetaInc2    = 0.5*(BetaInc2_i    + BetaInc2_j);
-  MeanEnthalpy    = 0.5*(Enthalpy_i    + Enthalpy_j);
-  MeanCp          = 0.5*(Cp_i          + Cp_j);
-  MeanTemperature = 0.5*(Temperature_i + Temperature_j);
+  meanDensity     = 0.5*(densityIncI  + densityIncJ);
+  meanPressure    = 0.5*(pressureI    + pressureJ);
+  meanBetaInc2    = 0.5*(betaInc2I    + betaInc2J);
+  meanEnthalpy    = 0.5*(enthalpyI    + enthalpyJ);
+  meanCp          = 0.5*(cpI          + cpJ);
+  meanTemperature = 0.5*(temperatureI + temperatureJ);
 
-  if (LD2_Scheme) {
-    su2double d_ij[3] = {0.0};
-    GeometryToolbox::Distance(nDim, Coord_j, Coord_i, d_ij);
+  if (ld2Scheme) {
+    su2double dIj[3] = {0.0};
+    GeometryToolbox::Distance(nDim, coordJ, coordI, dIj);
     su2double diffPresGrad[3] = {0.0};
     for (iDim = 0; iDim < nDim; iDim++) {
-      diffPresGrad[iDim] = PrimVar_Grad_i[0][iDim] - PrimVar_Grad_j[0][iDim];
+      diffPresGrad[iDim] = primVarGradI[0][iDim] - primVarGradJ[0][iDim];
       su2double diffVelGrad[3];
       for (unsigned short jDim = 0; jDim < nDim; jDim++) {
-        diffVelGrad[jDim] = PrimVar_Grad_i[iDim+1][jDim] - PrimVar_Grad_j[iDim+1][jDim];
+        diffVelGrad[jDim] = primVarGradI[iDim+1][jDim] - primVarGradJ[iDim+1][jDim];
       }
-      MeanVelocity[iDim] += 0.5 * alpha_LD2 * GeometryToolbox::DotProduct(nDim, diffVelGrad, d_ij);
+      meanVelocity[iDim] += 0.5 * alphaLD2 * GeometryToolbox::DotProduct(nDim, diffVelGrad, dIj);
     }
-    MeanPressure += 0.5 * alpha_LD2 * GeometryToolbox::DotProduct(nDim, diffPresGrad, d_ij);
+    meanPressure += 0.5 * alphaLD2 * GeometryToolbox::DotProduct(nDim, diffPresGrad, dIj);
   }
 
   /*--- We need the derivative of the equation of state to build the
    preconditioning matrix. For now, the only option is the ideal gas
    law, but in the future, dRhodT should be in the fluid model. ---*/
 
-  MeandRhodh = 0.0;
-  if (variable_density) {
-    MeandRhodh = -MeanDensity/(MeanTemperature*MeanCp);
+  meandRhodh = 0.0;
+  if (variableDensity) {
+    meandRhodh = -meanDensity/(meanTemperature*meanCp);
   }
 
   /*--- Get projected flux tensor ---*/
 
-  GetInviscidIncProjFlux(&MeanDensity, MeanVelocity, &MeanPressure, &MeanBetaInc2, &MeanEnthalpy, Normal, ProjFlux);
+  GetInviscidIncProjFlux(&meanDensity, meanVelocity, &meanPressure, &meanBetaInc2, &meanEnthalpy, normal, projFlux);
 
   /*--- Jacobians of the inviscid flux ---*/
 
   if (implicit) {
-    GetInviscidIncProjJac(&MeanDensity, MeanVelocity, &MeanBetaInc2, &MeanEnthalpy, &MeandRhodh, Normal, 0.5, Jacobian_i);
+    GetInviscidIncProjJac(&meanDensity, meanVelocity, &meanBetaInc2, &meanEnthalpy, &meandRhodh, normal, 0.5, jacobianI);
     for (iVar = 0; iVar < nVar; iVar++) {
       for (jVar = 0; jVar < nVar; jVar++) {
-        Jacobian_j[iVar][jVar] = Jacobian_i[iVar][jVar];
+        jacobianJ[iVar][jVar] = jacobianI[iVar][jVar];
       }
     }
   }
 
   /*--- Corrections due to grid motion ---*/
-  if (dynamic_grid) {
+  if (dynamicGrid) {
 
     /*--- Recompute conservative variables ---*/
 
-    U_i[0] = DensityInc_i; U_j[0] = DensityInc_j;
+    valUI[0] = densityIncI; valUJ[0] = densityIncJ;
     for (iDim = 0; iDim < nDim; iDim++) {
-      U_i[iDim+1] = DensityInc_i*Velocity_i[iDim]; U_j[iDim+1] = DensityInc_j*Velocity_j[iDim];
+      valUI[iDim+1] = densityIncI*velocityI[iDim]; valUJ[iDim+1] = densityIncJ*velocityJ[iDim];
     }
-    U_i[nDim+1] = DensityInc_i*Enthalpy_i; U_j[nDim+1] = DensityInc_j*Enthalpy_j;
+    valUI[nDim+1] = densityIncI*enthalpyI; valUJ[nDim+1] = densityIncJ*enthalpyJ;
 
-    su2double ProjVelocity = 0.0;
+    su2double projVelocity = 0.0;
     for (iDim = 0; iDim < nDim; iDim++)
-      ProjVelocity += 0.5*(GridVel_i[iDim]+GridVel_j[iDim])*Normal[iDim];
+      projVelocity += 0.5*(gridVelI[iDim]+gridVelJ[iDim])*normal[iDim];
 
     /*--- Residual contributions ---*/
     for (iVar = 0; iVar < nVar; iVar++) {
-      ProjFlux[iVar] -= ProjVelocity * 0.5*(U_i[iVar]+U_j[iVar]);
+      projFlux[iVar] -= projVelocity * 0.5*(valUI[iVar]+valUJ[iVar]);
 
       /*--- Jacobian contributions ---*/
       /*--- Implicit terms ---*/
       if (implicit) {
         for (iDim = 0; iDim < nDim+1; iDim++){
-          Jacobian_i[iDim+1][iDim+1] -= 0.5*ProjVelocity*DensityInc_i;
-          Jacobian_j[iDim+1][iDim+1] -= 0.5*ProjVelocity*DensityInc_j;
+          jacobianI[iDim+1][iDim+1] -= 0.5*projVelocity*densityIncI;
+          jacobianJ[iDim+1][iDim+1] -= 0.5*projVelocity*densityIncJ;
         }
       }
     }
@@ -418,60 +418,60 @@ CNumerics::ResidualType<> CCentJSTInc_Flow::ComputeResidual(const CConfig* confi
   /*--- Computes differences between Laplacians and conservative variables ---*/
 
   for (iVar = 0; iVar < nVar; iVar++) {
-    Diff_Lapl[iVar] = Und_Lapl_i[iVar]-Und_Lapl_j[iVar];
+    diffLapl[iVar] = undLaplI[iVar]-undLaplJ[iVar];
     if (iVar == nVar - 1) {
-      Diff_V[iVar] = Enthalpy_i - Enthalpy_j;
+      diffV[iVar] = enthalpyI - enthalpyJ;
     } else {
-      Diff_V[iVar] = V_i[iVar] - V_j[iVar];
+      diffV[iVar] = vI[iVar] - vJ[iVar];
     }
   }
   
 
   /*--- Build the preconditioning matrix using mean values ---*/
 
-  GetPreconditioner(&MeanDensity, MeanVelocity, &MeanBetaInc2, &MeanEnthalpy, &MeandRhodh, Precon);
+  GetPreconditioner(&meanDensity, meanVelocity, &meanBetaInc2, &meanEnthalpy, &meandRhodh, precon);
 
   /*--- Compute the local spectral radius of the preconditioned system
    and the stretching factor. ---*/
 
   /*--- Projected velocity adjustment due to mesh motion ---*/
 
-  if (dynamic_grid) {
-    ProjGridVel = 0.0;
+  if (dynamicGrid) {
+    projGridVel = 0.0;
     for (iDim = 0; iDim < nDim; iDim++) {
-      ProjGridVel   += 0.5*(GridVel_i[iDim]+GridVel_j[iDim])*Normal[iDim];
+      projGridVel   += 0.5*(gridVelI[iDim]+gridVelJ[iDim])*normal[iDim];
     }
-    ProjVelocity_i -= ProjGridVel;
-    ProjVelocity_j -= ProjGridVel;
+    projVelocityI -= projGridVel;
+    projVelocityJ -= projGridVel;
   }
 
-  SoundSpeed_i = sqrt(BetaInc2_i*Area*Area);
-  SoundSpeed_j = sqrt(BetaInc2_j*Area*Area);
+  soundSpeedI = sqrt(betaInc2I*area*area);
+  soundSpeedJ = sqrt(betaInc2J*area*area);
 
-  Local_Lambda_i = fabs(ProjVelocity_i)+SoundSpeed_i;
-  Local_Lambda_j = fabs(ProjVelocity_j)+SoundSpeed_j;
+  localLambdaI = fabs(projVelocityI)+soundSpeedI;
+  localLambdaJ = fabs(projVelocityJ)+soundSpeedJ;
 
-  MeanLambda = 0.5*(Local_Lambda_i+Local_Lambda_j);
+  meanLambda = 0.5*(localLambdaI+localLambdaJ);
 
-  Phi_i = pow(Lambda_i/(4.0*MeanLambda), Param_p);
-  Phi_j = pow(Lambda_j/(4.0*MeanLambda), Param_p);
+  phiI = pow(lambdaI/(4.0*meanLambda), paramP);
+  phiJ = pow(lambdaJ/(4.0*meanLambda), paramP);
 
-  StretchingFactor = 4.0*Phi_i*Phi_j/(Phi_i+Phi_j);
+  stretchingFactor = 4.0*phiI*phiJ/(phiI+phiJ);
 
-  sc2 = 3.0*(su2double(Neighbor_i)+su2double(Neighbor_j))/(su2double(Neighbor_i)*su2double(Neighbor_j));
+  sc2 = 3.0*(su2double(neighborI)+su2double(neighborJ))/(su2double(neighborI)*su2double(neighborJ));
   sc4 = sc2*sc2/4.0;
 
-  Epsilon_2 = Param_Kappa_2*0.5*(Sensor_i+Sensor_j)*sc2;
-  Epsilon_4 = max(0.0, Param_Kappa_4-Epsilon_2)*sc4;
+  epsilon2 = paramKappa2*0.5*(sensorI+sensorJ)*sc2;
+  epsilon4 = max(0.0, paramKappa4-epsilon2)*sc4;
 
   /*--- Compute viscous part of the residual ---*/
 
   for (iVar = 0; iVar < nVar; iVar++) {
     for (jVar = 0; jVar < nVar; jVar++) {
-      ProjFlux[iVar] += Precon[iVar][jVar]*(Epsilon_2*Diff_V[jVar] - Epsilon_4*Diff_Lapl[jVar])*StretchingFactor*MeanLambda;
+      projFlux[iVar] += precon[iVar][jVar]*(epsilon2*diffV[jVar] - epsilon4*diffLapl[jVar])*stretchingFactor*meanLambda;
       if (implicit) {
-        Jacobian_i[iVar][jVar] += fix_factor*Precon[iVar][jVar]*(Epsilon_2 + Epsilon_4*su2double(Neighbor_i+1))*StretchingFactor*MeanLambda;
-        Jacobian_j[iVar][jVar] -= fix_factor*Precon[iVar][jVar]*(Epsilon_2 + Epsilon_4*su2double(Neighbor_j+1))*StretchingFactor*MeanLambda;
+        jacobianI[iVar][jVar] += fixFactor*precon[iVar][jVar]*(epsilon2 + epsilon4*su2double(neighborI+1))*stretchingFactor*meanLambda;
+        jacobianJ[iVar][jVar] -= fixFactor*precon[iVar][jVar]*(epsilon2 + epsilon4*su2double(neighborJ+1))*stretchingFactor*meanLambda;
       }
     }
   }
@@ -479,18 +479,18 @@ CNumerics::ResidualType<> CCentJSTInc_Flow::ComputeResidual(const CConfig* confi
   /*--- Remove energy contributions if not solving the energy equation. ---*/
 
   if (!energy) {
-    ProjFlux[nDim+1] = 0.0;
+    projFlux[nDim+1] = 0.0;
     if (implicit) {
       for (iVar = 0; iVar < nVar; iVar++) {
-        Jacobian_i[iVar][nDim+1] = 0.0;
-        Jacobian_j[iVar][nDim+1] = 0.0;
+        jacobianI[iVar][nDim+1] = 0.0;
+        jacobianJ[iVar][nDim+1] = 0.0;
 
-        Jacobian_i[nDim+1][iVar] = 0.0;
-        Jacobian_j[nDim+1][iVar] = 0.0;
+        jacobianI[nDim+1][iVar] = 0.0;
+        jacobianJ[nDim+1][iVar] = 0.0;
       }
     }
   }
 
-  return ResidualType<>(ProjFlux, Jacobian_i, Jacobian_j);
+  return ResidualType<>(projFlux, jacobianI, jacobianJ);
 
 }

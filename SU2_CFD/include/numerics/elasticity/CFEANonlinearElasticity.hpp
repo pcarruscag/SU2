@@ -43,32 +43,32 @@ class CFEANonlinearElasticity : public CFEAElasticity {
 
 protected:
 
-  su2double F_Mat[MAXNDIM][MAXNDIM];   /*!< \brief Deformation gradient. */
-  su2double b_Mat[MAXNDIM][MAXNDIM];   /*!< \brief Left Cauchy-Green Tensor. */
-  su2double Stress_Tensor[MAXNDIM][MAXNDIM];
+  su2double fMat[MAXNDIM][MAXNDIM];   /*!< \brief Deformation gradient. */
+  su2double bMat[MAXNDIM][MAXNDIM];   /*!< \brief Left Cauchy-Green Tensor. */
+  su2double stressTensor[MAXNDIM][MAXNDIM];
 
-  su2double J_F;                 /*!< \brief Jacobian of the transformation (determinant of F) */
+  su2double jF;                 /*!< \brief Jacobian of the transformation (determinant of F) */
 
   su2double f33;                 /*!< \brief Plane stress term for non-linear 2D plane stress analysis */
 
-  bool nearly_incompressible;    /*!< \brief Boolean to consider nearly_incompressible effects */
+  bool nearlyIncompressible;    /*!< \brief Boolean to consider nearly_incompressible effects */
 
-  su2double b_Mat_Iso[MAXNDIM][MAXNDIM]; /*!< \brief Isocoric component of the left Cauchy-Green tensor. */
+  su2double bMatIso[MAXNDIM][MAXNDIM]; /*!< \brief Isocoric component of the left Cauchy-Green tensor. */
 
   su2double cijkl[3][3][3][3];   /*!< \brief Constitutive tensor i,j,k,l (defined only for incompressibility - near inc.). */
 
-  bool maxwell_stress;           /*!< \brief Consider the effects of the dielectric loads */
+  bool maxwellStress;           /*!< \brief Consider the effects of the dielectric loads */
 
-  std::unique_ptr<su2double[]> EField_Ref_Unit;    /*!< \brief Electric Field, unitary, in the reference configuration. */
-  std::unique_ptr<su2double[]> EField_Ref_Mod;     /*!< \brief Electric Field, modulus, in the reference configuration. */
-  std::unique_ptr<su2double[]> EField_Curr_Unit;   /*!< \brief Auxiliary vector for the unitary Electric Field in the current configuration. */
-  unsigned short nElectric_Field,
-  nDim_Electric_Field;
+  std::unique_ptr<su2double[]> eFieldRefUnit;    /*!< \brief Electric Field, unitary, in the reference configuration. */
+  std::unique_ptr<su2double[]> eFieldRefMod;     /*!< \brief Electric Field, modulus, in the reference configuration. */
+  std::unique_ptr<su2double[]> eFieldCurrUnit;   /*!< \brief Auxiliary vector for the unitary Electric Field in the current configuration. */
+  unsigned short nElectricField,
+  nDimElectricField;
 
-  std::unique_ptr<su2double[]> ke_DE_i;  /*!< \brief Electric Constant for Dielectric Elastomers. */
+  std::unique_ptr<su2double[]> keDEI;  /*!< \brief Electric Constant for Dielectric Elastomers. */
 
-  su2double ke_DE;               /*!< \brief Electric Constant for Dielectric Elastomers. */
-  su2double EFieldMod_Ref;       /*!< \brief Modulus of the electric field in the reference configuration. */
+  su2double keDE;               /*!< \brief Electric Constant for Dielectric Elastomers. */
+  su2double eFieldModRef;       /*!< \brief Modulus of the electric field in the reference configuration. */
 
 public:
   /*!
@@ -78,72 +78,72 @@ public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CFEANonlinearElasticity(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CFEANonlinearElasticity(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Set element electric field.
-   * \param[in] i_DV - Index of the variable.
-   * \param[in] val_EField - Value of the field.
+   * \param[in] iDV - Index of the variable.
+   * \param[in] eField - Value of the field.
    */
-  inline void Set_ElectricField(unsigned short i_DV, su2double val_EField) final {
-    EField_Ref_Mod[i_DV] = val_EField;
+  inline void SetElectricField(unsigned short iDV, su2double eField) final {
+    eFieldRefMod[iDV] = eField;
   }
 
   /*!
    * \brief Build the tangent stiffness matrix of an element.
-   * \param[in,out] element_container - Element whose tangent matrix is being built.
+   * \param[in,out] elementContainer - Element whose tangent matrix is being built.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_Tangent_Matrix(CElement *element_container, const CConfig *config) final;
+  void ComputeTangentMatrix(CElement *elementContainer, const CConfig *config) final;
 
   /*!
    * \brief Compute the nodal stress terms for an element.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Compute_NodalStress_Term(CElement *element_container, const CConfig *config) final;
+  void ComputeNodalStressTerm(CElement *elementContainer, const CConfig *config) final;
 
   /*!
    * \brief Compute averaged nodal stresses (for post processing).
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  su2double Compute_Averaged_NodalStress(CElement *element_container, const CConfig *config) final;
+  su2double ComputeAveragedNodalStress(CElement *elementContainer, const CConfig *config) final;
 
 protected:
   /*!
    * \brief Compute the plane stress term.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  virtual void Compute_Plane_Stress_Term(CElement *element_container, const CConfig *config, unsigned short iGauss) = 0;
+  virtual void ComputePlaneStressTerm(CElement *elementContainer, const CConfig *config, unsigned short iGauss) = 0;
 
   /*!
    * \brief Compute the stress tensor.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    * \param[in] iGauss - Index of Gaussian integration point.
    */
-  virtual void Compute_Stress_Tensor(CElement *element_container, const CConfig *config, unsigned short iGauss) = 0;
+  virtual void ComputeStressTensorFEA(CElement *elementContainer, const CConfig *config, unsigned short iGauss) = 0;
 
   /*!
    * \brief Update an element with Maxwell's stress.
-   * \param[in,out] element_container - The finite element.
+   * \param[in,out] elementContainer - The finite element.
    * \param[in] config - Definition of the problem.
    */
-  void Add_MaxwellStress(CElement *element_container, const CConfig *config);
+  void AddMaxwellStress(CElement *elementContainer, const CConfig *config);
 
   /*!
    * \brief Set element electric properties.
-   * \param[in] element_container - Element defining the properties.
+   * \param[in] elementContainer - Element defining the properties.
    * \param[in] config - Definition of the problem.
    */
-  void SetElectric_Properties(const CElement *element_container, const CConfig *config);
+  void SetElectricProperties(const CElement *elementContainer, const CConfig *config);
 
   /*!
    * \brief Computes b_Mat.
@@ -151,9 +151,9 @@ protected:
   void ComputeLeftCauchyGreenTensor() {
     for (unsigned short iVar = 0; iVar < MAXNDIM; iVar++) {
       for (unsigned short jVar = 0; jVar < MAXNDIM; jVar++) {
-        b_Mat[iVar][jVar] = 0;
+        bMat[iVar][jVar] = 0;
         for (unsigned short kVar = 0; kVar < MAXNDIM; kVar++) {
-          b_Mat[iVar][jVar] += F_Mat[iVar][kVar]*F_Mat[jVar][kVar];
+          bMat[iVar][jVar] += fMat[iVar][kVar]*fMat[jVar][kVar];
         }
       }
     }
@@ -162,41 +162,41 @@ protected:
   /*!
    * \brief Computes the determinant of the deformation gradient.
    */
-  void ComputeJ_F() {
-    J_F = F_Mat[0][0]*F_Mat[1][1]*F_Mat[2][2]+
-          F_Mat[0][1]*F_Mat[1][2]*F_Mat[2][0]+
-          F_Mat[0][2]*F_Mat[1][0]*F_Mat[2][1]-
-          F_Mat[0][2]*F_Mat[1][1]*F_Mat[2][0]-
-          F_Mat[1][2]*F_Mat[2][1]*F_Mat[0][0]-
-          F_Mat[2][2]*F_Mat[0][1]*F_Mat[1][0];
+  void ComputeJF() {
+    jF = fMat[0][0]*fMat[1][1]*fMat[2][2]+
+          fMat[0][1]*fMat[1][2]*fMat[2][0]+
+          fMat[0][2]*fMat[1][0]*fMat[2][1]-
+          fMat[0][2]*fMat[1][1]*fMat[2][0]-
+          fMat[1][2]*fMat[2][1]*fMat[0][0]-
+          fMat[2][2]*fMat[0][1]*fMat[1][0];
   }
 
   /*!
    * \brief Computes the deformation gradient transpose inverse.
    */
   template <typename Mat>
-  void Compute_FmT_Mat(const Mat& F_Mat, const su2double& J_F, Mat& FmT_Mat) const {
-    FmT_Mat[0][0] = (F_Mat[1][1]*F_Mat[2][2] - F_Mat[1][2]*F_Mat[2][1]) / J_F;
-    FmT_Mat[0][1] = (F_Mat[1][2]*F_Mat[2][0] - F_Mat[2][2]*F_Mat[1][0]) / J_F;
-    FmT_Mat[0][2] = (F_Mat[1][0]*F_Mat[2][1] - F_Mat[1][1]*F_Mat[2][0]) / J_F;
+  void ComputeFmTMat(const Mat& valFMat, const su2double& jf, Mat& fmTMat) const {
+    fmTMat[0][0] = (valFMat[1][1]*valFMat[2][2] - valFMat[1][2]*valFMat[2][1]) / jf;
+    fmTMat[0][1] = (valFMat[1][2]*valFMat[2][0] - valFMat[2][2]*valFMat[1][0]) / jf;
+    fmTMat[0][2] = (valFMat[1][0]*valFMat[2][1] - valFMat[1][1]*valFMat[2][0]) / jf;
 
-    FmT_Mat[1][0] = (F_Mat[0][2]*F_Mat[2][1] - F_Mat[0][1]*F_Mat[2][2]) / J_F;
-    FmT_Mat[1][1] = (F_Mat[0][0]*F_Mat[2][2] - F_Mat[2][0]*F_Mat[0][2]) / J_F;
-    FmT_Mat[1][2] = (F_Mat[0][1]*F_Mat[2][1] - F_Mat[0][0]*F_Mat[2][0]) / J_F;
+    fmTMat[1][0] = (valFMat[0][2]*valFMat[2][1] - valFMat[0][1]*valFMat[2][2]) / jf;
+    fmTMat[1][1] = (valFMat[0][0]*valFMat[2][2] - valFMat[2][0]*valFMat[0][2]) / jf;
+    fmTMat[1][2] = (valFMat[0][1]*valFMat[2][1] - valFMat[0][0]*valFMat[2][0]) / jf;
 
-    FmT_Mat[2][0] = (F_Mat[0][1]*F_Mat[1][2] - F_Mat[0][2]*F_Mat[1][1]) / J_F;
-    FmT_Mat[2][1] = (F_Mat[0][2]*F_Mat[1][0] - F_Mat[0][0]*F_Mat[1][2]) / J_F;
-    FmT_Mat[2][2] = (F_Mat[0][0]*F_Mat[1][1] - F_Mat[0][1]*F_Mat[1][0]) / J_F;
+    fmTMat[2][0] = (valFMat[0][1]*valFMat[1][2] - valFMat[0][2]*valFMat[1][1]) / jf;
+    fmTMat[2][1] = (valFMat[0][2]*valFMat[1][0] - valFMat[0][0]*valFMat[1][2]) / jf;
+    fmTMat[2][2] = (valFMat[0][0]*valFMat[1][1] - valFMat[0][1]*valFMat[1][0]) / jf;
   }
 
   /*!
    * \brief TODO: Describe what this does.
    */
-  void Compute_Isochoric_F_b(void);
+  void ComputeIsochoricFB(void);
 
   /*!
    * \brief Assign elements of constitutive tensor to matrix D.
    */
-  void Assign_cijkl_D_Mat(void);
+  void AssignCijklDMat(void);
 
 };

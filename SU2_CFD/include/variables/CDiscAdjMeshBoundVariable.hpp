@@ -38,10 +38,10 @@
 class CDiscAdjMeshBoundVariable final : public CVariable {
 private:
 
-  MatrixType Bound_Disp_Sens;     /*!< \brief Store the reference coordinates of the mesh. */
-  MatrixType Bound_Disp_Direct;   /*!< \brief Store the reference boundary displacements of the mesh. */
+  MatrixType boundDispSens;     /*!< \brief Store the reference coordinates of the mesh. */
+  MatrixType boundDispDirect;   /*!< \brief Store the reference boundary displacements of the mesh. */
 
-  CVertexMap<unsigned> VertexMap; /*!< \brief Object that controls accesses to the variables of this class. */
+  CVertexMap<unsigned> vertexMap; /*!< \brief Object that controls accesses to the variables of this class. */
 
 public:
 
@@ -68,29 +68,29 @@ public:
    * \brief Get the value of the displacement imposed at the boundary.
    * \return Value of the boundary displacement.
    */
-  inline const su2double* GetBoundDisp_Direct(unsigned long iPoint) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return nullptr;
-    return Bound_Disp_Direct[iPoint];
+  inline const su2double* GetBoundDispDirect(unsigned long iPoint) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return nullptr;
+    return boundDispDirect[iPoint];
   }
 
   /*!
    * \brief Set the solution for the boundary displacements.
-   * \param[in] val_BoundDisp - Pointer to the boundary displacements.
+   * \param[in] boundDisp - Pointer to the boundary displacements.
    */
-  inline void SetBoundDisp_Direct(unsigned long iPoint, const su2double *val_BoundDisp) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
+  inline void SetBoundDispDirect(unsigned long iPoint, const su2double *boundDisp) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      Bound_Disp_Direct(iPoint,iDim) = val_BoundDisp[iDim];
+      boundDispDirect(iPoint,iDim) = boundDisp[iDim];
   }
 
   /*!
    * \brief Set the value of the sensitivity with respect to the undeformed coordinates.
-   * \param[in] val_sens - Pointer to the sensitivities of the boundary displacements.
+   * \param[in] sens - Pointer to the sensitivities of the boundary displacements.
    */
-  inline void SetBoundDisp_Sens(unsigned long iPoint, const su2double *val_sens) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
+  inline void SetBoundDispSens(unsigned long iPoint, const su2double *sens) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
     for (unsigned long iDim = 0; iDim < nDim; iDim++)
-      Bound_Disp_Sens(iPoint,iDim) = val_sens[iDim];
+      boundDispSens(iPoint,iDim) = sens[iDim];
   }
 
   /*!
@@ -98,59 +98,59 @@ public:
    * \param[in] iDim - Index of Mesh_Coord_Sens[nDim]
    * \return Value of the original Mesh_Coord_Sens iDim.
    */
-  inline su2double GetBoundDisp_Sens(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Bound_Disp_Sens(iPoint,iDim);
+  inline su2double GetBoundDispSens(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return boundDispSens(iPoint,iDim);
   }
 
   /*!
    * \brief Get whether a node is on the boundary
    */
-  inline bool Get_isVertex(unsigned long iPoint) const override {
-    return VertexMap.GetIsVertex(iPoint);
+  inline bool GetIsVertex(unsigned long iPoint) const override {
+    return vertexMap.GetIsVertex(iPoint);
   }
 
   /*!
    * \brief Set whether a node is on the boundary
    */
-  inline void Set_isVertex(unsigned long iPoint, bool isVertex) override {
-    VertexMap.SetIsVertex(iPoint,isVertex);
+  inline void SetIsVertex(unsigned long iPoint, bool isVertex) override {
+    vertexMap.SetIsVertex(iPoint,isVertex);
   }
 
   /*!
    * \brief Get the value of the BGS solution.
    */
-  inline su2double Get_BGSSolution(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Bound_Disp_Sens(iPoint,iDim);
+  inline su2double GetBGSSolution(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return boundDispSens(iPoint,iDim);
   }
 
   /*!
    * \brief Set the value of the solution in the previous BGS subiteration.
    */
-  void Set_BGSSolution_k() override;
+  void SetBGSSolutionK() override;
 
   /*!
    * \brief Restore the previous BGS subiteration to solution.
    */
-  void Restore_BGSSolution_k() override;
+  void RestoreBGSSolutionK() override;
 
   /*!
    * \brief Get the value of the solution in the previous BGS subiteration.
    * \param[out] val_solution - solution in the previous BGS subiteration.
    */
-  inline su2double Get_BGSSolution_k(unsigned long iPoint, unsigned long iDim) const override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return 0.0;
-    return Solution_BGS_k(iPoint,iDim);
+  inline su2double GetBGSSolutionK(unsigned long iPoint, unsigned long iDim) const override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return 0.0;
+    return solutionBGSK(iPoint,iDim);
   }
 
   /*!
    * \brief Get the value of the solution in the previous BGS subiteration.
    * \param[out] val_solution - solution in the previous BGS subiteration.
    */
-  inline void Set_BGSSolution_k(unsigned long iPoint, unsigned long iDim, su2double val) override {
-    if (!VertexMap.GetVertexIndex(iPoint)) return;
-    Solution_BGS_k(iPoint,iDim) = val;
+  inline void SetBGSSolutionK(unsigned long iPoint, unsigned long iDim, su2double val) override {
+    if (!vertexMap.GetVertexIndex(iPoint)) return;
+    solutionBGSK(iPoint,iDim) = val;
   }
 
 };

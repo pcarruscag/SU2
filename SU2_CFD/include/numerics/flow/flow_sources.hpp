@@ -36,31 +36,31 @@
  *        just a helper to build more complicated classes.
  * \ingroup SourceDiscr
  */
-class CSourceBase_Flow : public CNumerics {
+class CSourceBaseFlow : public CNumerics {
 protected:
   su2double* residual = nullptr;
   su2double** jacobian = nullptr;
-  struct StreamwisePeriodicValues SPvals;
+  struct StreamwisePeriodicValues sPvals;
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceBase_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceBaseFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
 public:
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceBase_Flow() override;
+  ~CSourceBaseFlow() override;
 
   /*!
    * \brief Set massflow, heatflow & inlet temperature for streamwise periodic flow.
-   * \param[in] SolverSPvals - Struct holding the values.
+   * \param[in] solverSPvals - Struct holding the values.
    */
-  void SetStreamwisePeriodicValues(const StreamwisePeriodicValues SolverSPvals) final { SPvals = SolverSPvals; }
+  void SetStreamwisePeriodicValues(const StreamwisePeriodicValues solverSPvals) final { sPvals = solverSPvals; }
 
 };
 
@@ -70,7 +70,7 @@ public:
  * \ingroup SourceDiscr
  * \author F. Palacios
  */
-class CSourceAxisymmetric_Flow : public CSourceBase_Flow {
+class CSourceAxisymmetricFlow : public CSourceBaseFlow {
 protected:
     bool implicit, viscous, rans;
     su2double yinv{0.0};
@@ -83,11 +83,11 @@ protected:
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceAxisymmetric_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceAxisymmetricFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the axisymmetric source term.
@@ -104,10 +104,10 @@ public:
  * \ingroup SourceDiscr
  * \author F. Dittmann
  */
-class CSourceGeneralAxisymmetric_Flow final : public CSourceAxisymmetric_Flow {
+class CSourceGeneralAxisymmetricFlow final : public CSourceAxisymmetricFlow {
 public:
 
-  using CSourceAxisymmetric_Flow::CSourceAxisymmetric_Flow;
+  using CSourceAxisymmetricFlow::CSourceAxisymmetricFlow;
   /*!
    * \brief Residual of the general axisymmetric source term.
    * \param[in] config - Definition of the particular problem.
@@ -123,7 +123,7 @@ public:
  * \ingroup SourceDiscr
  * \author T. Economon
  */
-class CSourceIncAxisymmetric_Flow final : public CSourceBase_Flow {
+class CSourceIncAxisymmetricFlow final : public CSourceBaseFlow {
   bool implicit, /*!< \brief Implicit calculation. */
   viscous,       /*!< \brief Viscous incompressible flows. */
   energy,        /*!< \brief computation with the energy equation. */
@@ -132,11 +132,11 @@ class CSourceIncAxisymmetric_Flow final : public CSourceBase_Flow {
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncAxisymmetric_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceIncAxisymmetricFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the rotational frame source term.
@@ -153,16 +153,16 @@ public:
  * \ingroup SourceDiscr
  * \author T. Economon
  */
-class CSourceBodyForce final : public CSourceBase_Flow {
-  su2double Body_Force_Vector[3];
+class CSourceBodyForce final : public CSourceBaseFlow {
+  su2double bodyForceVector[3];
 
 public:
   /*!
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceBodyForce(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceBodyForce(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Source term integration for a body force.
@@ -180,16 +180,16 @@ public:
  * \author T. Economon
  * \version 8.5.0 "Harrier"
  */
-class CSourceIncBodyForce final : public CSourceBase_Flow {
-  su2double Body_Force_Vector[3];
+class CSourceIncBodyForce final : public CSourceBaseFlow {
+  su2double bodyForceVector[3];
 
 public:
   /*!
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncBodyForce(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceIncBodyForce(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Source term integration for a body force.
@@ -207,16 +207,16 @@ public:
  * \author T. Economon
  * \version 8.5.0 "Harrier"
  */
-class CSourceBoussinesq final : public CSourceBase_Flow {
-  su2double Gravity_Vector[3];
+class CSourceBoussinesq final : public CSourceBaseFlow {
+  su2double gravityVector[3];
 
 public:
   /*!
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceBoussinesq(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceBoussinesq(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Source term integration for the Boussinesq approximation.
@@ -233,16 +233,16 @@ public:
  * \ingroup SourceDiscr
  * \author F. Palacios
  */
-class CSourceGravity final : public CSourceBase_Flow {
-  su2double Force_Ref;
+class CSourceGravity final : public CSourceBaseFlow {
+  su2double forceRef;
 
 public:
   /*!
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceGravity(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceGravity(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Source term integration for the poissonal potential.
@@ -259,15 +259,15 @@ public:
  * \ingroup SourceDiscr
  * \author F. Palacios, T. Economon.
  */
-class CSourceRotatingFrame_Flow final : public CSourceBase_Flow {
+class CSourceRotatingFrameFlow final : public CSourceBaseFlow {
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceRotatingFrame_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceRotatingFrameFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the rotational frame source term.
@@ -283,20 +283,20 @@ public:
  * \brief Class for a rotating frame source term.
  * \ingroup SourceDiscr
  */
-class CSourceIncRotatingFrame_Flow final : public CSourceBase_Flow {
+class CSourceIncRotatingFrameFlow final : public CSourceBaseFlow {
 
 private:
-  su2double Omega[3];  /*!< \brief Angular velocity */
+  su2double omega[3];  /*!< \brief Angular velocity */
   bool implicit; /*!< \brief Implicit calculation. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncRotatingFrame_Flow(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceIncRotatingFrameFlow(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the rotational frame source term.
@@ -337,15 +337,15 @@ public:
  * R. Loehner and C. Yang, Vorticity confinement on unstructured grids, 2002.
  * N. Butsuntorn and A. Jameson, Time Spectral Method for Rotorcraft Flow, 2008.
  */
-class CSourceVorticityConfinement final : public CSourceBase_Flow {
+class CSourceVorticityConfinement final : public CSourceBaseFlow {
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceVorticityConfinement(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceVorticityConfinement(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the rotational frame source term.
@@ -361,15 +361,15 @@ public:
  * \ingroup SourceDiscr
  * \author S. Padrón
  */
-class CSourceWindGust final : public CSourceBase_Flow {
+class CSourceWindGust final : public CSourceBaseFlow {
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceWindGust(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceWindGust(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the wind gust source term.
@@ -386,28 +386,28 @@ public:
  * \ingroup SourceDiscr
  * \author T. Kattmann
  */
-class CSourceIncStreamwise_Periodic final : public CSourceBase_Flow {
+class CSourceIncStreamwisePeriodic final : public CSourceBaseFlow {
 private:
 
   bool turbulent; /*!< \brief Turbulence model used. */
   bool energy;    /*!< \brief Energy equation on. */
-  bool streamwisePeriodic_temperature; /*!< \brief Periodicity in energy equation */
-  su2double Streamwise_Coord_Vector[MAXNDIM] = {0.0}; /*!< \brief Translation vector between streamwise periodic surfaces. */
+  bool streamwisePeriodicTemperature; /*!< \brief Periodicity in energy equation */
+  su2double streamwiseCoordVector[MAXNDIM] = {0.0}; /*!< \brief Translation vector between streamwise periodic surfaces. */
 
-  su2double norm2_translation, /*!< \brief Square of distance between the 2 periodic surfaces. */
-            dot_product, /*!< \brief Container for various dot-products. */
-            scalar_factor; /*!< \brief Holds scalar factors to simplify final equations. */
+  su2double norm2Translation, /*!< \brief Square of distance between the 2 periodic surfaces. */
+            dotProduct, /*!< \brief Container for various dot-products. */
+            scalarFactor; /*!< \brief Holds scalar factors to simplify final equations. */
 
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncStreamwise_Periodic(unsigned short val_nDim,
-                                unsigned short val_nVar,
+  CSourceIncStreamwisePeriodic(unsigned short valNDim,
+                                unsigned short valNVar,
                                 CConfig        *config);
 
   /*!
@@ -424,17 +424,17 @@ public:
  * \ingroup SourceDiscr
  * \author T. Kattmann
  */
-class CSourceIncStreamwisePeriodic_Outlet : public CSourceBase_Flow {
+class CSourceIncStreamwisePeriodicOutlet : public CSourceBaseFlow {
 public:
 
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceIncStreamwisePeriodic_Outlet(unsigned short val_nDim,
-                                      unsigned short val_nVar,
+  CSourceIncStreamwisePeriodicOutlet(unsigned short valNDim,
+                                      unsigned short valNVar,
                                       CConfig        *config);
 
   /*!
@@ -452,13 +452,13 @@ public:
  * \ingroup SourceDiscr
  * \author Ruben Sanchez
  */
-class CSourceRadiation : public CSourceBase_Flow {
+class CSourceRadiation : public CSourceBaseFlow {
 private:
   bool implicit;
 
 public:
 
-  CSourceRadiation(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CSourceRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Source term integration for a radiation source.

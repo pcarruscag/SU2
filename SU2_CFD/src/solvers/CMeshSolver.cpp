@@ -33,22 +33,22 @@
 using namespace GeometryToolbox;
 
 
-CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LINEAR_SOLVER_MODE::MESH_DEFORM) {
+CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LinearSolverMode::MESH_DEFORM) {
   SU2_ZONE_SCOPED
 
   /*--- Initialize some booleans that determine the kind of problem at hand. ---*/
 
-  time_domain = config->GetTime_Domain();
-  multizone = config->GetMultizone_Problem();
+  timeDomain = config->GetTimeDomain();
+  multizone = config->GetMultizoneProblem();
 
   /*--- Determine if the stiffness per-element is set ---*/
-  switch (config->GetDeform_Stiffness_Type()) {
+  switch (config->GetDeformStiffnessType()) {
   case INVERSE_VOLUME:
   case SOLID_WALL_DISTANCE:
-    stiffness_set = false;
+    stiffnessSet = false;
     break;
   case CONSTANT_STIFFNESS:
-    stiffness_set = true;
+    stiffnessSet = true;
     break;
   }
 
@@ -64,11 +64,11 @@ CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LINE
   nPointDomain = geometry->GetnPointDomain();
   nElement     = geometry->GetnElem();
 
-  MinVolume_Ref = 0.0;
-  MinVolume_Curr = 0.0;
+  minVolumeRef = 0.0;
+  minVolumeCurr = 0.0;
 
-  MaxVolume_Ref = 0.0;
-  MaxVolume_Curr = 0.0;
+  maxVolumeRef = 0.0;
+  maxVolumeCurr = 0.0;
 
   /*--- Initialize the node structure ---*/
 
@@ -80,12 +80,12 @@ CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LINE
   for (iPoint = 0; iPoint < nPoint; iPoint++) {
 
     for (iDim = 0; iDim < nDim; ++iDim)
-      nodes->SetMesh_Coord(iPoint, iDim, geometry->nodes->GetCoord(iPoint, iDim));
+      nodes->SetMeshCoord(iPoint, iDim, geometry->nodes->GetCoord(iPoint, iDim));
 
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
       long iVertex = geometry->nodes->GetVertex(iPoint, iMarker);
       if (iVertex >= 0) {
-        nodes->Set_isVertex(iPoint,true);
+        nodes->SetIsVertex(iPoint,true);
         break;
       }
     }
@@ -100,9 +100,9 @@ CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LINE
 
   if (rank == MASTER_NODE) cout << "Initialize Jacobian structure (Mesh Deformation)." << endl;
 
-  LinSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
-  LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
-  Jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, false, geometry, config);
+  linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, false, geometry, config);
 
   /*--- Initialize structures for hybrid-parallel mode. ---*/
 
@@ -114,34 +114,34 @@ CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LINE
     for(int thread = 0; thread < omp_get_max_threads(); ++thread) {
 
       const int offset = thread*MAX_FE_KINDS;
-      element_container[FEA_TERM][EL_TRIA+offset] = new CTRIA1();
-      element_container[FEA_TERM][EL_QUAD+offset] = new CQUAD4();
+      elementContainer[FEA_TERM][EL_TRIA+offset] = new CTRIA1();
+      elementContainer[FEA_TERM][EL_QUAD+offset] = new CQUAD4();
     }
   }
   else {
     for(int thread = 0; thread < omp_get_max_threads(); ++thread) {
 
       const int offset = thread*MAX_FE_KINDS;
-      element_container[FEA_TERM][EL_TETRA+offset] = new CTETRA1();
-      element_container[FEA_TERM][EL_HEXA +offset] = new CHEXA8 ();
-      element_container[FEA_TERM][EL_PYRAM+offset] = new CPYRAM5();
-      element_container[FEA_TERM][EL_PRISM+offset] = new CPRISM6();
+      elementContainer[FEA_TERM][EL_TETRA+offset] = new CTETRA1();
+      elementContainer[FEA_TERM][EL_HEXA +offset] = new CHEXA8 ();
+      elementContainer[FEA_TERM][EL_PYRAM+offset] = new CPYRAM5();
+      elementContainer[FEA_TERM][EL_PRISM+offset] = new CPRISM6();
     }
   }
 
   /*--- Initialize the BGS residuals in multizone problems. ---*/
-  if (config->GetMultizone_Residual()){
-    Residual_BGS.resize(nVar,0.0);
-    Residual_Max_BGS.resize(nVar,0.0);
-    Point_Max_BGS.resize(nVar,0);
-    Point_Max_Coord_BGS.resize(nVar,nDim) = su2double(0.0);
+  if (config->GetMultizoneResidual()){
+    residualBGS.resize(nVar,0.0);
+    residualMaxBGS.resize(nVar,0.0);
+    pointMaxBGS.resize(nVar,0);
+    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
   }
 
 
   /*--- Allocate element properties - only the index, to allow further integration with CFEASolver on a later stage ---*/
-  element_properties = new CProperty*[nElement];
+  elementProperties = new CProperty*[nElement];
   for (iElem = 0; iElem < nElement; iElem++){
-    element_properties[iElem] = new CProperty(iElem);
+    elementProperties[iElem] = new CProperty(iElem);
   }
 
   /*--- Compute the element volumes using the reference coordinates ---*/
@@ -156,18 +156,18 @@ CMeshSolver::CMeshSolver(CGeometry *geometry, CConfig *config) : CFEASolver(LINE
   if (size != SINGLE_NODE) {
     vector<unsigned short> essentialMarkers;
     /*--- Markers types covered in SetBoundaryDisplacements. ---*/
-    for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-      if (((config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE) &&
-           (config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY)) ||
-           (config->GetMarker_All_Deform_Mesh(iMarker) == YES) ||
-           (config->GetMarker_All_Moving(iMarker) == YES)) {
+    for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+      if (((config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE) &&
+           (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)) ||
+           (config->GetMarkerAllDeformMesh(iMarker) == YES) ||
+           (config->GetMarkerAllMoving(iMarker) == YES)) {
         essentialMarkers.push_back(iMarker);
       }
     }
-    Set_VertexEliminationSchedule(geometry, essentialMarkers);
+    SetVertexEliminationSchedule(geometry, essentialMarkers);
   }
 
-  SolverName = "MESH";
+  solverName = "MESH";
 }
 
 void CMeshSolver::SetMinMaxVolume(CGeometry *geometry, CConfig *config, bool updated) {
@@ -178,8 +178,8 @@ void CMeshSolver::SetMinMaxVolume(CGeometry *geometry, CConfig *config, bool upd
 
   /*--- Initialize shared reduction variables. ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    MaxVolume = -1E22; MinVolume = 1E22;
-    ElemCounter = 0;
+    maxVolume = -1E22; minVolume = 1E22;
+    elemCounter = 0;
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
@@ -194,12 +194,12 @@ void CMeshSolver::SetMinMaxVolume(CGeometry *geometry, CConfig *config, bool upd
 
     int thread = omp_get_thread_num();
 
-    int EL_KIND;
+    int elKind;
     unsigned short iNode, nNodes, iDim;
 
-    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTK_Type(), EL_KIND, nNodes);
+    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
-    CElement* fea_elem = element_container[FEA_TERM][EL_KIND + thread*MAX_FE_KINDS];
+    CElement* feaElem = elementContainer[FEA_TERM][elKind + thread*MAX_FE_KINDS];
 
     /*--- For the number of nodes, we get the coordinates from
      *    the connectivity matrix and the geometry structure. ---*/
@@ -210,40 +210,40 @@ void CMeshSolver::SetMinMaxVolume(CGeometry *geometry, CConfig *config, bool upd
 
       /*--- Compute the volume with the reference or current coordinates. ---*/
       for (iDim = 0; iDim < nDim; iDim++) {
-        su2double val_Coord = nodes->GetMesh_Coord(indexNode,iDim);
+        su2double valCoord = nodes->GetMeshCoord(indexNode,iDim);
         if (updated)
-          val_Coord += nodes->GetSolution(indexNode,iDim);
+          valCoord += nodes->GetSolution(indexNode,iDim);
 
-        fea_elem->SetRef_Coord(iNode, iDim, val_Coord);
+        feaElem->SetRefCoord(iNode, iDim, valCoord);
       }
     }
 
     /*--- Compute the volume of the element (or the area in 2D cases ). ---*/
 
-    su2double ElemVolume;
-    if (nDim == 2) ElemVolume = fea_elem->ComputeArea();
-    else           ElemVolume = fea_elem->ComputeVolume();
+    su2double elemVolume;
+    if (nDim == 2) elemVolume = feaElem->ComputeArea();
+    else           elemVolume = feaElem->ComputeVolume();
 
-    maxVol = max(maxVol, ElemVolume);
-    minVol = min(minVol, ElemVolume);
+    maxVol = max(maxVol, elemVolume);
+    minVol = min(minVol, elemVolume);
 
-    if (updated) element[iElem].SetCurr_Volume(ElemVolume);
-    else element[iElem].SetRef_Volume(ElemVolume);
+    if (updated) element[iElem].SetCurrVolume(elemVolume);
+    else element[iElem].SetRefVolume(elemVolume);
 
     /*--- Count distorted elements. ---*/
-    if (ElemVolume <= 0.0) elCount++;
+    if (elemVolume <= 0.0) elCount++;
   }
   END_SU2_OMP_FOR
-  atomicMax(maxVol, MaxVolume);
-  atomicMin(minVol, MinVolume);
-  atomicAdd(elCount, ElemCounter);
+  AtomicMax(maxVol, maxVolume);
+  AtomicMin(minVol, minVolume);
+  AtomicAdd(elCount, elemCounter);
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
   {
-    elCount = ElemCounter; maxVol = MaxVolume; minVol = MinVolume;
-    SU2_MPI::Allreduce(&elCount, &ElemCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&maxVol, &MaxVolume, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-    SU2_MPI::Allreduce(&minVol, &MinVolume, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+    elCount = elemCounter; maxVol = maxVolume; minVol = minVolume;
+    SU2_MPI::Allreduce(&elCount, &elemCounter, 1, MPI_UNSIGNED_LONG, MPI_SUM, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&maxVol, &maxVolume, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+    SU2_MPI::Allreduce(&minVol, &minVolume, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
@@ -252,12 +252,12 @@ void CMeshSolver::SetMinMaxVolume(CGeometry *geometry, CConfig *config, bool upd
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iElem = 0; iElem < nElement; iElem++) {
     if (updated) {
-      su2double ElemVolume = element[iElem].GetCurr_Volume()/MaxVolume;
-      element[iElem].SetCurr_Volume(ElemVolume);
+      su2double elemVolume = element[iElem].GetCurrVolume()/maxVolume;
+      element[iElem].SetCurrVolume(elemVolume);
     }
     else {
-      su2double ElemVolume = element[iElem].GetRef_Volume()/MaxVolume;
-      element[iElem].SetRef_Volume(ElemVolume);
+      su2double elemVolume = element[iElem].GetRefVolume()/maxVolume;
+      element[iElem].SetRefVolume(elemVolume);
     }
   }
   END_SU2_OMP_FOR
@@ -265,16 +265,16 @@ void CMeshSolver::SetMinMaxVolume(CGeometry *geometry, CConfig *config, bool upd
   /*--- Store the maximum and minimum volume. ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
   if (updated) {
-    MaxVolume_Curr = MaxVolume;
-    MinVolume_Curr = MinVolume;
+    maxVolumeCurr = maxVolume;
+    minVolumeCurr = minVolume;
   }
   else {
-    MaxVolume_Ref = MaxVolume;
-    MinVolume_Ref = MinVolume;
+    maxVolumeRef = maxVolume;
+    minVolumeRef = minVolume;
   }
 
-  if ((ElemCounter != 0) && (rank == MASTER_NODE))
-    cout <<"There are " << ElemCounter << " elements with negative volume.\n" << endl;
+  if ((elemCounter != 0) && (rank == MASTER_NODE))
+    cout <<"There are " << elemCounter << " elements with negative volume.\n" << endl;
 
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
@@ -288,44 +288,44 @@ void CMeshSolver::SetWallDistance(CGeometry *geometry, CConfig *config) {
 
   /*--- Initialize min and max distance ---*/
 
-  MaxDistance = -1E22; MinDistance = 1E22;
+  maxDistance = -1E22; minDistance = 1E22;
 
   /*--- Compute the total number of nodes on no-slip boundaries ---*/
 
-  unsigned long nVertex_SolidWall = 0;
-  for(auto iMarker=0u; iMarker<config->GetnMarker_All(); ++iMarker) {
-    if(config->GetSolid_Wall(iMarker) && !config->GetMarker_All_Deform_Mesh_Sym_Plane(iMarker)) {
-      nVertex_SolidWall += geometry->GetnVertex(iMarker);
+  unsigned long nVertexSolidWall = 0;
+  for(auto iMarker=0u; iMarker<config->GetnMarkerAll(); ++iMarker) {
+    if(config->GetSolidWall(iMarker) && !config->GetMarkerAllDeformMeshSymPlane(iMarker)) {
+      nVertexSolidWall += geometry->GetnVertex(iMarker);
     }
   }
 
   /*--- Allocate the vectors to hold boundary node coordinates
    and its local ID. ---*/
 
-  vector<su2double>     Coord_bound(nDim*nVertex_SolidWall);
-  vector<unsigned long> PointIDs(nVertex_SolidWall);
+  vector<su2double>     coordBound(nDim*nVertexSolidWall);
+  vector<unsigned long> pointIDs(nVertexSolidWall);
 
   /*--- Retrieve and store the coordinates of the no-slip boundary nodes
    and their local point IDs. ---*/
 
 
-  for (unsigned long iMarker=0, ii=0, jj=0; iMarker<config->GetnMarker_All(); ++iMarker) {
+  for (unsigned long iMarker=0, ii=0, jj=0; iMarker<config->GetnMarkerAll(); ++iMarker) {
 
-    if (!config->GetSolid_Wall(iMarker) || config->GetMarker_All_Deform_Mesh_Sym_Plane(iMarker)) continue;
+    if (!config->GetSolidWall(iMarker) || config->GetMarkerAllDeformMeshSymPlane(iMarker)) continue;
 
     for (auto iVertex=0u; iVertex<geometry->GetnVertex(iMarker); ++iVertex) {
       auto iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
-      PointIDs[jj++] = iPoint;
+      pointIDs[jj++] = iPoint;
       for (auto iDim=0u; iDim<nDim; ++iDim){
-        Coord_bound[ii++] = nodes->GetMesh_Coord(iPoint,iDim);
+        coordBound[ii++] = nodes->GetMeshCoord(iPoint,iDim);
       }
     }
   }
 
   /*--- Build the ADT of the boundary nodes. ---*/
 
-  CADTPointsOnlyClass WallADT(nDim, nVertex_SolidWall, Coord_bound.data(),
-                              PointIDs.data(), true);
+  CADTPointsOnlyClass wallADT(nDim, nVertexSolidWall, coordBound.data(),
+                              pointIDs.data(), true);
 
   SU2_OMP_PARALLEL
   {
@@ -333,19 +333,19 @@ void CMeshSolver::SetWallDistance(CGeometry *geometry, CConfig *config) {
    of the no-slip boundary nodes. Store the minimum distance to the wall
    for each interior mesh node. ---*/
 
-  if( WallADT.IsEmpty() ) {
+  if( wallADT.IsEmpty() ) {
 
     /*--- No solid wall boundary nodes in the entire mesh. Set the
      wall distance to MaxDistance so we get stiffness of 1. ---*/
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-      nodes->SetWallDistance(iPoint, MaxDistance);
+      nodes->SetWallDistance(iPoint, maxDistance);
     }
     END_SU2_OMP_FOR
   }
   else {
-    su2double MaxDistance_Local = -1E22, MinDistance_Local = 1E22;
+    su2double maxDistanceLocal = -1E22, minDistanceLocal = 1E22;
 
     /*--- Solid wall boundary nodes are present. Compute the wall
      distance for all nodes. ---*/
@@ -354,28 +354,28 @@ void CMeshSolver::SetWallDistance(CGeometry *geometry, CConfig *config) {
       su2double dist;
       unsigned long pointID;
       int rankID;
-      WallADT.DetermineNearestNode(nodes->GetMesh_Coord(iPoint), dist,
+      wallADT.DetermineNearestNode(nodes->GetMeshCoord(iPoint), dist,
                                    pointID, rankID);
       nodes->SetWallDistance(iPoint,dist);
 
-      MaxDistance_Local = max(MaxDistance_Local, dist);
+      maxDistanceLocal = max(maxDistanceLocal, dist);
 
       /*--- To discard points on the surface we use > EPS ---*/
 
-      if (dist > EPS)  MinDistance_Local = min(MinDistance_Local, dist);
+      if (dist > EPS)  minDistanceLocal = min(minDistanceLocal, dist);
 
     }
     END_SU2_OMP_FOR
 
-    atomicMax(MaxDistance_Local, MaxDistance);
-    atomicMin(MinDistance_Local, MinDistance);
+    AtomicMax(maxDistanceLocal, maxDistance);
+    AtomicMin(minDistanceLocal, minDistance);
 
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
     {
-      MaxDistance_Local = MaxDistance;
-      MinDistance_Local = MinDistance;
-      SU2_MPI::Allreduce(&MaxDistance_Local, &MaxDistance, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-      SU2_MPI::Allreduce(&MinDistance_Local, &MinDistance, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+      maxDistanceLocal = maxDistance;
+      minDistanceLocal = minDistance;
+      SU2_MPI::Allreduce(&maxDistanceLocal, &maxDistance, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+      SU2_MPI::Allreduce(&minDistanceLocal, &minDistance, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
@@ -383,7 +383,7 @@ void CMeshSolver::SetWallDistance(CGeometry *geometry, CConfig *config) {
   /*--- Normalize distance from 0 to 1 ---*/
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
-    su2double nodeDist = nodes->GetWallDistance(iPoint)/MaxDistance;
+    su2double nodeDist = nodes->GetWallDistance(iPoint)/maxDistance;
     nodes->SetWallDistance(iPoint,nodeDist);
   }
   END_SU2_OMP_FOR
@@ -392,20 +392,20 @@ void CMeshSolver::SetWallDistance(CGeometry *geometry, CConfig *config) {
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iElem = 0ul; iElem < nElement; iElem++) {
 
-    int EL_KIND;
+    int elKind;
     unsigned short nNodes = 0;
-    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTK_Type(), EL_KIND, nNodes);
+    GetElemKindAndNumNodes(geometry->elem[iElem]->GetVTKType(), elKind, nNodes);
 
     /*--- Average the distance of the nodes in the element ---*/
 
-    su2double ElemDist = 0.0;
+    su2double elemDist = 0.0;
     for (auto iNode = 0u; iNode < nNodes; iNode++) {
       auto iPoint = geometry->elem[iElem]->GetNode(iNode);
-      ElemDist += nodes->GetWallDistance(iPoint);
+      elemDist += nodes->GetWallDistance(iPoint);
     }
-    ElemDist = ElemDist/su2double(nNodes);
+    elemDist = elemDist/su2double(nNodes);
 
-    element[iElem].SetWallDistance(ElemDist);
+    element[iElem].SetWallDistance(elemDist);
   }
   END_SU2_OMP_FOR
 
@@ -413,10 +413,10 @@ void CMeshSolver::SetWallDistance(CGeometry *geometry, CConfig *config) {
   END_SU2_OMP_PARALLEL
 }
 
-void CMeshSolver::SetMesh_Stiffness(CNumerics **numerics, CConfig *config){
+void CMeshSolver::SetMeshStiffness(CNumerics **numerics, CConfig *config){
   SU2_ZONE_SCOPED
 
-  if (stiffness_set) return;
+  if (stiffnessSet) return;
 
   /*--- Use the config option as an upper bound on elasticity modulus.
    *    For RANS meshes the range of element volume or wall distance is
@@ -424,7 +424,7 @@ void CMeshSolver::SetMesh_Stiffness(CNumerics **numerics, CConfig *config){
    *    Absolute values of elasticity modulus are not important for
    *    mesh deformation, since linear elasticity is used and all
    *    boundary conditions are essential (Dirichlet). ---*/
-  const su2double maxE = config->GetDeform_ElasticityMod();
+  const su2double maxE = config->GetDeformElasticityMod();
 
   /*--- All threads must execute the entire loop (no worksharing),
    *    each sets the stiffnesses for its numerics instance. ---*/
@@ -432,33 +432,33 @@ void CMeshSolver::SetMesh_Stiffness(CNumerics **numerics, CConfig *config){
   {
   CNumerics* myNumerics = numerics[FEA_TERM + omp_get_thread_num()*MAX_TERMS];
 
-  switch (config->GetDeform_Stiffness_Type()) {
+  switch (config->GetDeformStiffnessType()) {
 
     /*--- Stiffness inverse of the volume of the element. ---*/
     case INVERSE_VOLUME:
       for (unsigned long iElem = 0; iElem < nElement; iElem++) {
-        su2double E = 1.0 / element[iElem].GetRef_Volume();
-        myNumerics->SetMeshElasticProperties(iElem, min(E,maxE));
+        su2double e = 1.0 / element[iElem].GetRefVolume();
+        myNumerics->SetMeshElasticProperties(iElem, min(e,maxE));
       }
     break;
 
     /*--- Stiffness inverse of the distance of the element to the closest wall. ---*/
     case SOLID_WALL_DISTANCE: {
-      const su2double offset = config->GetDeform_StiffLayerSize();
+      const su2double offset = config->GetDeformStiffLayerSize();
       if (fabs(offset) > 0.0) {
         /*--- With prescribed layer of maximum stiffness (reaches max and holds). ---*/
-        su2double d0 = offset / MaxDistance;
+        su2double d0 = offset / maxDistance;
         su2double dmin = 1.0 / maxE;
         su2double scale = 1.0 / (1.0 - d0);
         for (unsigned long iElem = 0; iElem < nElement; iElem++) {
-          su2double E = 1.0 / max(dmin, (element[iElem].GetWallDistance() - d0)*scale);
-          myNumerics->SetMeshElasticProperties(iElem, E);
+          su2double e = 1.0 / max(dmin, (element[iElem].GetWallDistance() - d0)*scale);
+          myNumerics->SetMeshElasticProperties(iElem, e);
         }
       } else {
         /*--- Without prescribed layer of maximum stiffness (may not reach max). ---*/
         for (unsigned long iElem = 0; iElem < nElement; iElem++) {
-          su2double E = 1.0 / element[iElem].GetWallDistance();
-          myNumerics->SetMeshElasticProperties(iElem, min(E,maxE));
+          su2double e = 1.0 / element[iElem].GetWallDistance();
+          myNumerics->SetMeshElasticProperties(iElem, min(e,maxE));
         }
       }
     }
@@ -467,42 +467,42 @@ void CMeshSolver::SetMesh_Stiffness(CNumerics **numerics, CConfig *config){
   }
   END_SU2_OMP_PARALLEL
 
-  stiffness_set = true;
+  stiffnessSet = true;
 
 }
 
 void CMeshSolver::DeformMesh(CGeometry **geometry, CNumerics **numerics, CConfig *config){
   SU2_ZONE_SCOPED
 
-  if (multizone) nodes->Set_BGSSolution_k();
+  if (multizone) nodes->SetBGSSolutionK();
 
   /*--- Capture a few MPI dependencies for AD. ---*/
-  geometry[MESH_0]->InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::COORDINATES);
-  geometry[MESH_0]->CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::COORDINATES);
+  geometry[MESH_0]->InitiateComms(geometry[MESH_0], config, MpiQuantities::COORDINATES);
+  geometry[MESH_0]->CompleteComms(geometry[MESH_0], config, MpiQuantities::COORDINATES);
 
-  InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
-  CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
+  InitiateComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
+  CompleteComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
 
-  InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::MESH_DISPLACEMENTS);
-  CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::MESH_DISPLACEMENTS);
+  InitiateComms(geometry[MESH_0], config, MpiQuantities::MESH_DISPLACEMENTS);
+  CompleteComms(geometry[MESH_0], config, MpiQuantities::MESH_DISPLACEMENTS);
 
   /*--- Compute the stiffness matrix, no point recording because we clear the residual. ---*/
 
   const bool wasActive = AD::BeginPassive();
 
-  Compute_StiffMatrix(geometry[MESH_0], numerics, config);
+  ComputeStiffMatrix(geometry[MESH_0], numerics, config);
 
   AD::EndPassive(wasActive);
 
   /*--- Clear residual (loses AD info), we do not want an incremental solution. ---*/
   SU2_OMP_PARALLEL {
-    LinSysRes.SetValZero();
+    linSysRes.SetValZero();
 
-    if (time_domain && config->GetFSI_Simulation()) {
+    if (timeDomain && config->GetFSISimulation()) {
       SU2_OMP_FOR_STAT(omp_chunk_size)
       for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint)
         for (unsigned short iDim = 0; iDim < nDim; ++iDim)
-          LinSysSol(iPoint, iDim) = nodes->GetSolution(iPoint, iDim);
+          linSysSol(iPoint, iDim) = nodes->GetSolution(iPoint, iDim);
       END_SU2_OMP_FOR
     }
   }
@@ -512,7 +512,7 @@ void CMeshSolver::DeformMesh(CGeometry **geometry, CNumerics **numerics, CConfig
   SetBoundaryDisplacements(geometry[MESH_0], config, false);
 
   /*--- Solve the linear system. ---*/
-  Solve_System(geometry[MESH_0], config);
+  SolveSystem(geometry[MESH_0], config);
 
   SU2_OMP_PARALLEL {
 
@@ -527,14 +527,14 @@ void CMeshSolver::DeformMesh(CGeometry **geometry, CNumerics **numerics, CConfig
   SetMinMaxVolume(geometry[MESH_0], config, true);
 
   /*--- The Grid Velocity is only computed if the problem is time domain ---*/
-  if (time_domain && !config->GetFSI_Simulation())
+  if (timeDomain && !config->GetFSISimulation())
     ComputeGridVelocity(geometry, config);
 
   }
   END_SU2_OMP_PARALLEL
 
-  if (time_domain && config->GetFSI_Simulation()) {
-    ComputeGridVelocity_FromBoundary(geometry, numerics, config);
+  if (timeDomain && config->GetFSISimulation()) {
+    ComputeGridVelocityFromBoundary(geometry, numerics, config);
   }
 
 }
@@ -549,24 +549,24 @@ void CMeshSolver::UpdateGridCoord(CGeometry *geometry, const CConfig *config){
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++){
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
       /*--- Retrieve the displacement from the solution of the linear system ---*/
-      su2double val_disp = LinSysSol(iPoint, iDim);
+      su2double valDisp = linSysSol(iPoint, iDim);
       /*--- Store the displacement of the mesh node ---*/
-      nodes->SetSolution(iPoint, iDim, val_disp);
+      nodes->SetSolution(iPoint, iDim, valDisp);
       /*--- Compute the current coordinate as Mesh_Coord + Displacement ---*/
-      su2double val_coord = nodes->GetMesh_Coord(iPoint,iDim) + val_disp;
+      su2double valCoord = nodes->GetMeshCoord(iPoint,iDim) + valDisp;
       /*--- Update the geometry container ---*/
-      geometry->nodes->SetCoord(iPoint, iDim, val_coord);
+      geometry->nodes->SetCoord(iPoint, iDim, valCoord);
     }
   }
   END_SU2_OMP_FOR
 
   /*--- Communicate the updated displacements and mesh coordinates. ---*/
-  geometry->InitiateComms(geometry, config, MPI_QUANTITIES::COORDINATES);
-  geometry->CompleteComms(geometry, config, MPI_QUANTITIES::COORDINATES);
+  geometry->InitiateComms(geometry, config, MpiQuantities::COORDINATES);
+  geometry->CompleteComms(geometry, config, MpiQuantities::COORDINATES);
 
 }
 
-void CMeshSolver::ComputeGridVelocity_FromBoundary(CGeometry **geometry, CNumerics **numerics, CConfig *config){
+void CMeshSolver::ComputeGridVelocityFromBoundary(CGeometry **geometry, CNumerics **numerics, CConfig *config){
   SU2_ZONE_SCOPED
 
   if (config->GetnZone() == 1)
@@ -577,21 +577,21 @@ void CMeshSolver::ComputeGridVelocity_FromBoundary(CGeometry **geometry, CNumeri
 
   const bool wasActive = AD::BeginPassive();
 
-  Compute_StiffMatrix(geometry[MESH_0], numerics, config);
+  ComputeStiffMatrix(geometry[MESH_0], numerics, config);
 
   AD::EndPassive(wasActive);
 
-  const su2double velRef = config->GetVelocity_Ref();
+  const su2double velRef = config->GetVelocityRef();
   const su2double invVelRef = 1.0 / velRef;
 
   /*--- Clear residual (loses AD info), we do not want an incremental solution. ---*/
   SU2_OMP_PARALLEL {
-    LinSysRes.SetValZero();
+    linSysRes.SetValZero();
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        LinSysSol(iPoint, iDim) = geometry[MESH_0]->nodes->GetGridVel(iPoint)[iDim] * velRef;
+        linSysSol(iPoint, iDim) = geometry[MESH_0]->nodes->GetGridVel(iPoint)[iDim] * velRef;
     END_SU2_OMP_FOR
   }
   END_SU2_OMP_PARALLEL
@@ -600,17 +600,17 @@ void CMeshSolver::ComputeGridVelocity_FromBoundary(CGeometry **geometry, CNumeri
   SetBoundaryDisplacements(geometry[MESH_0], config, true);
 
   /*--- Solve the linear system. ---*/
-  Solve_System(geometry[MESH_0], config);
+  SolveSystem(geometry[MESH_0], config);
 
   SU2_OMP_PARALLEL {
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++)
       for (unsigned short iDim = 0; iDim < nDim; iDim++)
-        geometry[MESH_0]->nodes->SetGridVel(iPoint, iDim, LinSysSol(iPoint,iDim)*invVelRef);
+        geometry[MESH_0]->nodes->SetGridVel(iPoint, iDim, linSysSol(iPoint,iDim)*invVelRef);
     END_SU2_OMP_FOR
 
     for (auto iMGlevel = 1u; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-      geometry[iMGlevel]->SetRestricted_GridVelocity(geometry[iMGlevel-1]);
+      geometry[iMGlevel]->SetRestrictedGridVelocity(geometry[iMGlevel-1]);
   }
   END_SU2_OMP_PARALLEL
 
@@ -621,57 +621,57 @@ void CMeshSolver::ComputeGridVelocity(CGeometry **geometry, const CConfig *confi
 
   /*--- Compute the velocity of each node. ---*/
 
-  const bool firstOrder = config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST;
-  const bool secondOrder = config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND;
-  const su2double invTimeStep = 1.0 / config->GetDelta_UnstTimeND();
+  const bool firstOrder = config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST;
+  const bool secondOrder = config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND;
+  const su2double invTimeStep = 1.0 / config->GetDeltaUnstTimeND();
 
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (unsigned long iPoint = 0; iPoint < nPoint; iPoint++) {
 
     /*--- Coordinates of the current point at n+1, n, & n-1 time levels. ---*/
 
-    const su2double* Disp_nM1 = nodes->GetSolution_time_n1(iPoint);
-    const su2double* Disp_n   = nodes->GetSolution_time_n(iPoint);
-    const su2double* Disp_nP1 = nodes->GetSolution(iPoint);
+    const su2double* dispNM1 = nodes->GetSolutionTimeN1(iPoint);
+    const su2double* dispN   = nodes->GetSolutionTimeN(iPoint);
+    const su2double* dispNP1 = nodes->GetSolution(iPoint);
 
     /*--- Compute mesh velocity for this point with 1st or 2nd-order approximation. ---*/
 
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
 
-      su2double GridVel = 0.0;
+      su2double gridVel = 0.0;
       if (firstOrder)
-        GridVel = (Disp_nP1[iDim] - Disp_n[iDim]) * invTimeStep;
+        gridVel = (dispNP1[iDim] - dispN[iDim]) * invTimeStep;
       else if (secondOrder)
-        GridVel = (1.5*Disp_nP1[iDim] - 2.0*Disp_n[iDim] + 0.5*Disp_nM1[iDim]) * invTimeStep;
+        gridVel = (1.5*dispNP1[iDim] - 2.0*dispN[iDim] + 0.5*dispNM1[iDim]) * invTimeStep;
 
-      geometry[MESH_0]->nodes->SetGridVel(iPoint, iDim, GridVel);
+      geometry[MESH_0]->nodes->SetGridVel(iPoint, iDim, gridVel);
     }
   }
   END_SU2_OMP_FOR
 
   for (auto iMGlevel = 1u; iMGlevel <= config->GetnMGLevels(); iMGlevel++)
-    geometry[iMGlevel]->SetRestricted_GridVelocity(geometry[iMGlevel-1]);
+    geometry[iMGlevel]->SetRestrictedGridVelocity(geometry[iMGlevel-1]);
 
 }
 
-void CMeshSolver::BC_Deforming(CGeometry *geometry, const CConfig *config, unsigned short val_marker, bool velocity){
+void CMeshSolver::BCDeforming(CGeometry *geometry, const CConfig *config, unsigned short marker, bool velocity){
   SU2_ZONE_SCOPED
 
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
     /*--- Retrieve the boundary displacement or velocity ---*/
-    su2double Sol[MAXNVAR] = {0.0};
+    su2double sol[MAXNVAR] = {0.0};
     for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-      if (velocity) Sol[iDim] = nodes->GetBound_Vel(iPoint,iDim);
-      else Sol[iDim] = nodes->GetBound_Disp(iPoint,iDim);
+      if (velocity) sol[iDim] = nodes->GetBoundVel(iPoint,iDim);
+      else sol[iDim] = nodes->GetBoundDisp(iPoint,iDim);
     }
-    LinSysSol.SetBlock(iPoint, Sol);
-    Jacobian.EnforceSolutionAtNode(iPoint, Sol, LinSysRes);
+    linSysSol.SetBlock(iPoint, sol);
+    jacobian.EnforceSolutionAtNode(iPoint, sol, linSysRes);
   }
 }
 
-void CMeshSolver::SetBoundaryDisplacements(CGeometry *geometry, CConfig *config, bool velocity_transfer){
+void CMeshSolver::SetBoundaryDisplacements(CGeometry *geometry, CConfig *config, bool velocityTransfer){
   SU2_ZONE_SCOPED
 
   /* Surface motions are not applied during discrete adjoint runs as the corresponding
@@ -680,76 +680,76 @@ void CMeshSolver::SetBoundaryDisplacements(CGeometry *geometry, CConfig *config,
    * The derivatives are still correct since the motion does not depend on the solution,
    * but this means that (for now) we cannot get derivatives w.r.t. motion parameters. */
 
-  if (config->GetSurface_Movement(DEFORMING) && !config->GetDiscrete_Adjoint()) {
-    if (velocity_transfer)
+  if (config->GetSurfaceMovement(DEFORMING) && !config->GetDiscreteAdjoint()) {
+    if (velocityTransfer)
       SU2_MPI::Error("Forced motions are not compatible with FSI simulations.", CURRENT_FUNCTION);
 
     if (rank == MASTER_NODE)
       cout << endl << " Updating surface positions." << endl;
 
-    Surface_Translating(geometry, config, config->GetTimeIter());
-    Surface_Plunging(geometry, config, config->GetTimeIter());
-    Surface_Pitching(geometry, config, config->GetTimeIter());
-    Surface_Rotating(geometry, config, config->GetTimeIter());
+    SurfaceTranslating(geometry, config, config->GetTimeIter());
+    SurfacePlunging(geometry, config, config->GetTimeIter());
+    SurfacePitching(geometry, config, config->GetTimeIter());
+    SurfaceRotating(geometry, config, config->GetTimeIter());
   }
 
   unsigned short iMarker;
 
   /*--- Impose zero displacements of all non-moving surfaces that are not MARKER_DEFORM_SYM_PLANE. ---*/
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if ((config->GetMarker_All_Deform_Mesh(iMarker) == NO) &&
-        (config->GetMarker_All_Deform_Mesh_Sym_Plane(iMarker) == NO) &&
-        (config->GetMarker_All_Moving(iMarker) == NO) &&
-        (config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY) &&
-        (config->GetMarker_All_KindBC(iMarker) != SEND_RECEIVE)) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if ((config->GetMarkerAllDeformMesh(iMarker) == NO) &&
+        (config->GetMarkerAllDeformMeshSymPlane(iMarker) == NO) &&
+        (config->GetMarkerAllMoving(iMarker) == NO) &&
+        (config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
+        (config->GetMarkerAllKindBC(iMarker) != SEND_RECEIVE)) {
 
-      BC_Clamped(geometry, config, iMarker);
+      BCClamped(geometry, config, iMarker);
     }
   }
 
   /*--- Impose displacement boundary conditions and symmetry. ---*/
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if ((config->GetMarker_All_Deform_Mesh(iMarker) == YES) ||
-        (config->GetMarker_All_Moving(iMarker) == YES)) {
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if ((config->GetMarkerAllDeformMesh(iMarker) == YES) ||
+        (config->GetMarkerAllMoving(iMarker) == YES)) {
 
-      BC_Deforming(geometry, config, iMarker, velocity_transfer);
+      BCDeforming(geometry, config, iMarker, velocityTransfer);
     }
-    else if (config->GetMarker_All_Deform_Mesh_Sym_Plane(iMarker) == YES) {
+    else if (config->GetMarkerAllDeformMeshSymPlane(iMarker) == YES) {
 
-      BC_Sym_Plane(geometry, config, iMarker);
+      BCSymPlane(geometry, config, iMarker);
     }
   }
 
   /*--- Clamp far away nodes according to deform limit. ---*/
-  if ((config->GetDeform_Stiffness_Type() == SOLID_WALL_DISTANCE) &&
-      (config->GetDeform_Limit() < MaxDistance)) {
+  if ((config->GetDeformStiffnessType() == SOLID_WALL_DISTANCE) &&
+      (config->GetDeformLimit() < maxDistance)) {
 
-    const su2double limit = config->GetDeform_Limit() / MaxDistance;
+    const su2double limit = config->GetDeformLimit() / maxDistance;
 
     for (auto iPoint = 0ul; iPoint < nPoint; ++iPoint) {
       if (nodes->GetWallDistance(iPoint) <= limit) continue;
 
       su2double zeros[MAXNVAR] = {0.0};
       nodes->SetSolution(iPoint, zeros);
-      LinSysSol.SetBlock(iPoint, zeros);
-      Jacobian.EnforceSolutionAtNode(iPoint, zeros, LinSysRes);
+      linSysSol.SetBlock(iPoint, zeros);
+      jacobian.EnforceSolutionAtNode(iPoint, zeros, linSysRes);
     }
   }
 
   /*--- Clamp nodes outside of a given area. ---*/
-  if (config->GetHold_GridFixed()) {
+  if (config->GetHoldGridFixed()) {
 
-    auto MinCoordValues = config->GetHold_GridFixed_Coord();
-    auto MaxCoordValues = &config->GetHold_GridFixed_Coord()[3];
+    auto minCoordValues = config->GetHoldGridFixedCoord();
+    auto maxCoordValues = &config->GetHoldGridFixedCoord()[3];
 
     for (auto iPoint = 0ul; iPoint < geometry->GetnPoint(); iPoint++) {
-      auto Coord = geometry->nodes->GetCoord(iPoint);
+      auto coord = geometry->nodes->GetCoord(iPoint);
       for (auto iDim = 0; iDim < nDim; iDim++) {
-        if ((Coord[iDim] < MinCoordValues[iDim]) || (Coord[iDim] > MaxCoordValues[iDim])) {
+        if ((coord[iDim] < minCoordValues[iDim]) || (coord[iDim] > maxCoordValues[iDim])) {
           su2double zeros[MAXNVAR] = {0.0};
           nodes->SetSolution(iPoint, zeros);
-          LinSysSol.SetBlock(iPoint, zeros);
-          Jacobian.EnforceSolutionAtNode(iPoint, zeros, LinSysRes);
+          linSysSol.SetBlock(iPoint, zeros);
+          jacobian.EnforceSolutionAtNode(iPoint, zeros, linSysRes);
           break;
         }
       }
@@ -758,57 +758,57 @@ void CMeshSolver::SetBoundaryDisplacements(CGeometry *geometry, CConfig *config,
 
 }
 
-void CMeshSolver::SetDualTime_Mesh(){
+void CMeshSolver::SetDualTimeMesh(){
   SU2_ZONE_SCOPED
 
-  nodes->Set_Solution_time_n1();
-  nodes->Set_Solution_time_n();
+  nodes->SetSolutionTimeN1();
+  nodes->SetSolutionTimeN();
 }
 
-void CMeshSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int val_iter, bool val_update_geo) {
+void CMeshSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter, bool updateGeo) {
   SU2_ZONE_SCOPED
 
   /*--- Read the restart data from either an ASCII or binary SU2 file. ---*/
 
-  string filename = config->GetSolution_FileName();
+  string filename = config->GetSolutionFileName();
 
-  if (config->GetRead_Binary_Restart()) {
-    filename = config->GetFilename(filename, ".dat", val_iter);
-    Read_SU2_Restart_Binary(geometry[MESH_0], config, filename);
+  if (config->GetReadBinaryRestart()) {
+    filename = config->GetFilename(filename, ".dat", iter);
+    ReadSU2RestartBinary(geometry[MESH_0], config, filename);
   } else {
-    filename = config->GetFilename(filename, ".csv", val_iter);
-    Read_SU2_Restart_ASCII(geometry[MESH_0], config, filename);
+    filename = config->GetFilename(filename, ".csv", iter);
+    ReadSU2RestartASCII(geometry[MESH_0], config, filename);
   }
 
   /*--- Load data from the restart into correct containers. ---*/
 
-  unsigned long iPoint_Global, counter = 0;
+  unsigned long iPointGlobal, counter = 0;
 
-  for (iPoint_Global = 0; iPoint_Global < geometry[MESH_0]->GetGlobal_nPointDomain(); iPoint_Global++) {
+  for (iPointGlobal = 0; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++) {
 
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
-    auto iPoint_Local = geometry[MESH_0]->GetGlobal_to_Local_Point(iPoint_Global);
+    auto iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
-    if (iPoint_Local >= 0) {
+    if (iPointLocal >= 0) {
 
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      auto index = counter*Restart_Vars[1];
+      auto index = counter*restartVars[1];
 
       for (unsigned short iDim = 0; iDim < nDim; iDim++){
         /*--- Update the coordinates of the mesh ---*/
-        su2double curr_coord = Restart_Data[index+iDim];
+        su2double currCoord = restartData[index+iDim];
         /// TODO: "Double deformation" in multizone adjoint if this is set here?
         ///       In any case it should not be needed as deformation is called before other solvers
-        ///geometry[MESH_0]->nodes->SetCoord(iPoint_Local, iDim, curr_coord);
+        ///geometry[MESH_0]->nodes->SetCoord(iPointLocal, iDim, currCoord);
 
         /*--- Store the displacements computed as the current coordinates
          minus the coordinates of the reference mesh file ---*/
-        su2double displ = curr_coord - nodes->GetMesh_Coord(iPoint_Local, iDim);
-        nodes->SetSolution(iPoint_Local, iDim, displ);
+        su2double displ = currCoord - nodes->GetMeshCoord(iPointLocal, iDim);
+        nodes->SetSolution(iPointLocal, iDim, displ);
       }
 
       /*--- Increment the overall counter for how many points have been loaded. ---*/
@@ -825,18 +825,18 @@ void CMeshSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
   }
 
   /*--- Communicate the loaded displacements. ---*/
-  solver[MESH_0][MESH_SOL]->InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
-  solver[MESH_0][MESH_SOL]->CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
+  solver[MESH_0][MESH_SOL]->InitiateComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
+  solver[MESH_0][MESH_SOL]->CompleteComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
 
   /*--- Init the linear system solution. ---*/
   for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
     for (unsigned short iDim = 0; iDim < nDim; ++iDim) {
-      LinSysSol(iPoint, iDim) = nodes->GetSolution(iPoint, iDim);
+      linSysSol(iPoint, iDim) = nodes->GetSolution(iPoint, iDim);
     }
   }
 
   /*--- For time-domain problems, we need to compute the grid velocities. ---*/
-  if (time_domain && !config->GetFSI_Simulation()) {
+  if (timeDomain && !config->GetFSISimulation()) {
     /*--- Update the old geometry (coordinates n and n-1) ---*/
     RestartOldGeometry(geometry[MESH_0], config);
 
@@ -846,10 +846,10 @@ void CMeshSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
 
   /*--- Store the boundary displacements at the Bound_Disp variable. ---*/
 
-  for (unsigned short iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+  for (unsigned short iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
 
-    if ((config->GetMarker_All_Deform_Mesh(iMarker) == YES) ||
-        (config->GetMarker_All_Moving(iMarker) == YES)) {
+    if ((config->GetMarkerAllDeformMesh(iMarker) == YES) ||
+        (config->GetMarkerAllMoving(iMarker) == YES)) {
 
       for (unsigned long iVertex = 0; iVertex < geometry[MESH_0]->nVertex[iMarker]; iVertex++) {
 
@@ -857,15 +857,15 @@ void CMeshSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
         auto iNode = geometry[MESH_0]->vertex[iMarker][iVertex]->GetNode();
 
         /*--- Set boundary solution. ---*/
-        nodes->SetBound_Disp(iNode, nodes->GetSolution(iNode));
+        nodes->SetBoundDisp(iNode, nodes->GetSolution(iNode));
       }
     }
   }
 
   /*--- Delete the class memory that is used to load the restart. ---*/
 
-  Restart_Vars = decltype(Restart_Vars){};
-  Restart_Data = decltype(Restart_Data){};
+  restartVars = decltype(restartVars){};
+  restartData = decltype(restartData){};
 }
 
 void CMeshSolver::RestartOldGeometry(CGeometry *geometry, const CConfig *config) {
@@ -875,69 +875,69 @@ void CMeshSolver::RestartOldGeometry(CGeometry *geometry, const CConfig *config)
 
   /*--- Determine how many files need to be read. ---*/
 
-  unsigned short nSteps = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND) ? 2 : 1;
+  unsigned short nSteps = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND) ? 2 : 1;
 
   for(unsigned short iStep = 1; iStep <= nSteps; ++iStep) {
 
-    MPI_QUANTITIES CommType = (iStep == 1) ? MPI_QUANTITIES::SOLUTION_TIME_N : MPI_QUANTITIES::SOLUTION_TIME_N1;
+    MpiQuantities commType = (iStep == 1) ? MpiQuantities::SOLUTION_TIME_N : MpiQuantities::SOLUTION_TIME_N1;
 
     /*--- Modify file name for an unsteady restart ---*/
-    int Unst_RestartIter;
-    if (!config->GetDiscrete_Adjoint())
-      Unst_RestartIter = static_cast<int>(config->GetRestart_Iter()) - iStep;
+    int unstRestartIter;
+    if (!config->GetDiscreteAdjoint())
+      unstRestartIter = static_cast<int>(config->GetRestartIter()) - iStep;
     else
-      Unst_RestartIter = static_cast<int>(config->GetUnst_AdjointIter()) - config->GetTimeIter() - iStep - 1;
+      unstRestartIter = static_cast<int>(config->GetUnstAdjointIter()) - config->GetTimeIter() - iStep - 1;
 
-    if (Unst_RestartIter < 0) {
+    if (unstRestartIter < 0) {
 
       if (rank == MASTER_NODE) cout << "Requested mesh restart filename is negative. Setting zero displacement" << endl;
 
       for (unsigned long iPoint = 0; iPoint < nPoint; ++iPoint) {
         for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-          if(iStep == 1) nodes->Set_Solution_time_n(iPoint, iDim, 0.0);
-          else nodes->Set_Solution_time_n1(iPoint, iDim, 0.0);
+          if(iStep == 1) nodes->SetSolutionTimeN(iPoint, iDim, 0.0);
+          else nodes->SetSolutionTimeN1(iPoint, iDim, 0.0);
         }
       }
     }
     else {
 
       /*--- Read the restart data from either an ASCII or binary SU2 file. ---*/
-      string restart_filename = config->GetSolution_FileName();
+      string restartFilename = config->GetSolutionFileName();
 
-      if (config->GetRead_Binary_Restart()) {
-        restart_filename = config->GetFilename(restart_filename, ".dat", Unst_RestartIter);
-        Read_SU2_Restart_Binary(geometry, config, restart_filename);
+      if (config->GetReadBinaryRestart()) {
+        restartFilename = config->GetFilename(restartFilename, ".dat", unstRestartIter);
+        ReadSU2RestartBinary(geometry, config, restartFilename);
       } else {
-        restart_filename = config->GetFilename(restart_filename, ".csv", Unst_RestartIter);
-        Read_SU2_Restart_ASCII(geometry, config, restart_filename);
+        restartFilename = config->GetFilename(restartFilename, ".csv", unstRestartIter);
+        ReadSU2RestartASCII(geometry, config, restartFilename);
       }
 
       /*--- Load data from the restart into correct containers. ---*/
 
-      unsigned long iPoint_Global, counter = 0;
+      unsigned long iPointGlobal, counter = 0;
 
-      for (iPoint_Global = 0; iPoint_Global < geometry->GetGlobal_nPointDomain(); iPoint_Global++) {
+      for (iPointGlobal = 0; iPointGlobal < geometry->GetGlobalNPointDomain(); iPointGlobal++) {
 
         /*--- Retrieve local index. If this node from the restart file lives
          on the current processor, we will load and instantiate the vars. ---*/
 
-        auto iPoint_Local = geometry->GetGlobal_to_Local_Point(iPoint_Global);
+        auto iPointLocal = geometry->GetGlobalToLocalPoint(iPointGlobal);
 
-        if (iPoint_Local >= 0) {
+        if (iPointLocal >= 0) {
 
           /*--- We need to store this point's data, so jump to the correct
            offset in the buffer of data from the restart file and load it. ---*/
 
-          auto index = counter*Restart_Vars[1];
+          auto index = counter*restartVars[1];
 
           for (unsigned short iDim = 0; iDim < nDim; iDim++) {
-            su2double curr_coord = Restart_Data[index+iDim];
-            su2double displ = curr_coord - nodes->GetMesh_Coord(iPoint_Local,iDim);
+            su2double currCoord = restartData[index+iDim];
+            su2double displ = currCoord - nodes->GetMeshCoord(iPointLocal,iDim);
 
             if(iStep==1)
-              nodes->Set_Solution_time_n(iPoint_Local, iDim, displ);
+              nodes->SetSolutionTimeN(iPointLocal, iDim, displ);
             else
-              nodes->Set_Solution_time_n1(iPoint_Local, iDim, displ);
+              nodes->SetSolutionTimeN1(iPointLocal, iDim, displ);
           }
 
           /*--- Increment the overall counter for how many points have been loaded. ---*/
@@ -949,77 +949,77 @@ void CMeshSolver::RestartOldGeometry(CGeometry *geometry, const CConfig *config)
       /*--- Detect a wrong solution file. ---*/
 
       if (counter != nPointDomain) {
-        SU2_MPI::Error(string("The solution file ") + restart_filename + string(" doesn't match with the mesh file!\n") +
+        SU2_MPI::Error(string("The solution file ") + restartFilename + string(" doesn't match with the mesh file!\n") +
                        string("It could be empty lines at the end of the file."), CURRENT_FUNCTION);
       }
     }
 
     /*--- Delete the class memory that is used to load the restart. ---*/
 
-    Restart_Vars = decltype(Restart_Vars){};
-    Restart_Data = decltype(Restart_Data){};
+    restartVars = decltype(restartVars){};
+    restartData = decltype(restartData){};
 
-    InitiateComms(geometry, config, CommType);
-    CompleteComms(geometry, config, CommType);
+    InitiateComms(geometry, config, commType);
+    CompleteComms(geometry, config, commType);
 
   } // iStep
 
 }
 
-void CMeshSolver::Surface_Pitching(CGeometry *geometry, CConfig *config, unsigned long iter) {
+void CMeshSolver::SurfacePitching(CGeometry *geometry, CConfig *config, unsigned long iter) {
   SU2_ZONE_SCOPED
 
-  su2double deltaT, time_new, time_old, Lref;
-  su2double Center[3] = {0.0}, VarCoord[3] = {0.0}, Omega[3] = {0.0}, Ampl[3] = {0.0}, Phase[3] = {0.0};
-  su2double VarCoordAbs[3] = {0.0};
+  su2double deltaT, timeNew, timeOld, lref;
+  su2double center[3] = {0.0}, varCoord[3] = {0.0}, omega[3] = {0.0}, ampl[3] = {0.0}, phase[3] = {0.0};
+  su2double varCoordAbs[3] = {0.0};
   su2double rotCoord[3] = {0.0}, r[3] = {0.0};
   su2double rotMatrix[3][3] = {{0.0}};
   su2double dtheta, dphi, dpsi;
-  const su2double DEG2RAD = PI_NUMBER/180.0;
+  const su2double deg2rad = PI_NUMBER/180.0;
   unsigned short iMarker, jMarker, iDim;
   unsigned long iPoint, iVertex;
-  string Marker_Tag, Moving_Tag;
+  string markerTag, movingTag;
 
   /*--- Keep track of points that have been moved to avoid double
    * deformation on points that appear on multiple markers. ---*/
 
-  const auto& VertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
-  std::vector<uint8_t> iPointMoved(VertexMap.GetnVertex(), false);
+  const auto& vertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
+  std::vector<uint8_t> iPointMoved(vertexMap.GetnVertex(), false);
 
   /*--- Retrieve values from the config file ---*/
 
-  deltaT = config->GetDelta_UnstTimeND();
-  Lref   = config->GetLength_Ref();
+  deltaT = config->GetDeltaUnstTimeND();
+  lref   = config->GetLengthRef();
 
   /*--- Compute delta time based on physical time step ---*/
 
-  time_new = iter*deltaT;
-  if (iter == 0) time_old = time_new;
-  else time_old = (iter-1)*deltaT;
+  timeNew = iter*deltaT;
+  if (iter == 0) timeOld = timeNew;
+  else timeOld = (iter-1)*deltaT;
 
   /*--- Store displacement of each node on the pitching surface ---*/
   /*--- Loop over markers and find the particular marker(s) (surface) to pitch ---*/
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_Moving(iMarker) != YES) continue;
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllMoving(iMarker) != YES) continue;
 
-    Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+    markerTag = config->GetMarkerAllTagBound(iMarker);
 
-    for (jMarker = 0; jMarker < config->GetnMarker_Moving(); jMarker++) {
+    for (jMarker = 0; jMarker < config->GetnMarkerMoving(); jMarker++) {
 
-      Moving_Tag = config->GetMarker_Moving_TagBound(jMarker);
+      movingTag = config->GetMarkerMovingTagBound(jMarker);
 
-      if ((Marker_Tag != Moving_Tag) || (config->GetKind_SurfaceMovement(jMarker) != DEFORMING)) {
+      if ((markerTag != movingTag) || (config->GetKindSurfaceMovement(jMarker) != DEFORMING)) {
         continue;
       }
 
       /*--- Pitching origin, frequency, and amplitude from config. ---*/
 
       for (iDim = 0; iDim < 3; iDim++){
-        Ampl[iDim]   = config->GetMarkerPitching_Ampl(jMarker, iDim)*DEG2RAD;
-        Omega[iDim]  = config->GetMarkerPitching_Omega(jMarker, iDim)/config->GetOmega_Ref();
-        Phase[iDim]  = config->GetMarkerPitching_Phase(jMarker, iDim)*DEG2RAD;
-        Center[iDim] = config->GetMarkerMotion_Origin(jMarker, iDim);
+        ampl[iDim]   = config->GetMarkerPitchingAmpl(jMarker, iDim)*deg2rad;
+        omega[iDim]  = config->GetMarkerPitchingOmega(jMarker, iDim)/config->GetOmegaRef();
+        phase[iDim]  = config->GetMarkerPitchingPhase(jMarker, iDim)*deg2rad;
+        center[iDim] = config->GetMarkerMotionOrigin(jMarker, iDim);
       }
       /*--- Print some information to the console. Be verbose at the first
        iteration only (mostly for debugging purposes). ---*/
@@ -1027,28 +1027,28 @@ void CMeshSolver::Surface_Pitching(CGeometry *geometry, CConfig *config, unsigne
 
       if (rank == MASTER_NODE) {
         cout << " Storing pitching displacement for marker: ";
-        cout << Marker_Tag << "." << endl;
+        cout << markerTag << "." << endl;
         if (iter == 0) {
-          cout << " Pitching frequency: (" << Omega[0] << ", " << Omega[1];
-          cout << ", " << Omega[2] << ") rad/s about origin: (" << Center[0];
-          cout << ", " << Center[1] << ", " << Center[2] << ")." << endl;
-          cout << " Pitching amplitude about origin: (" << Ampl[0]/DEG2RAD;
-          cout << ", " << Ampl[1]/DEG2RAD << ", " << Ampl[2]/DEG2RAD;
+          cout << " Pitching frequency: (" << omega[0] << ", " << omega[1];
+          cout << ", " << omega[2] << ") rad/s about origin: (" << center[0];
+          cout << ", " << center[1] << ", " << center[2] << ")." << endl;
+          cout << " Pitching amplitude about origin: (" << ampl[0]/deg2rad;
+          cout << ", " << ampl[1]/deg2rad << ", " << ampl[2]/deg2rad;
           cout << ") degrees."<< endl;
-          cout << " Pitching phase lag about origin: (" << Phase[0]/DEG2RAD;
-          cout << ", " << Phase[1]/DEG2RAD <<", "<< Phase[2]/DEG2RAD;
+          cout << " Pitching phase lag about origin: (" << phase[0]/deg2rad;
+          cout << ", " << phase[1]/deg2rad <<", "<< phase[2]/deg2rad;
           cout << ") degrees."<< endl;
         }
       }
 
       /*--- Compute delta change in the angle about the x, y, & z axes. ---*/
 
-      dtheta = -Ampl[0]*(sin(Omega[0]*time_new + Phase[0])
-                       - sin(Omega[0]*time_old + Phase[0]));
-      dphi   = -Ampl[1]*(sin(Omega[1]*time_new + Phase[1])
-                       - sin(Omega[1]*time_old + Phase[1]));
-      dpsi   = -Ampl[2]*(sin(Omega[2]*time_new + Phase[2])
-                       - sin(Omega[2]*time_old + Phase[2]));
+      dtheta = -ampl[0]*(sin(omega[0]*timeNew + phase[0])
+                       - sin(omega[0]*timeOld + phase[0]));
+      dphi   = -ampl[1]*(sin(omega[1]*timeNew + phase[1])
+                       - sin(omega[1]*timeOld + phase[1]));
+      dpsi   = -ampl[2]*(sin(omega[2]*timeNew + phase[2])
+                       - sin(omega[2]*timeOld + phase[2]));
 
       /*--- Compute rotation matrix. ---*/
 
@@ -1065,34 +1065,34 @@ void CMeshSolver::Surface_Pitching(CGeometry *geometry, CConfig *config, unsigne
 
         /*--- Avoid moving points twice. ---*/
         auto vertexIndex = iPoint;
-        VertexMap.GetVertexIndex(vertexIndex);
+        vertexMap.GetVertexIndex(vertexIndex);
         if (iPointMoved[vertexIndex]) continue;
         iPointMoved[vertexIndex] = true;
 
-        su2double Coord[3] = {0.0};
+        su2double coord[3] = {0.0};
         for (iDim = 0; iDim < nDim; ++iDim) {
-          Coord[iDim] = nodes->GetMesh_Coord(iPoint, iDim) + nodes->GetBound_Disp(iPoint, iDim);
+          coord[iDim] = nodes->GetMeshCoord(iPoint, iDim) + nodes->GetBoundDisp(iPoint, iDim);
         }
 
         /*--- Calculate non-dim. position from rotation center ---*/
 
         for (iDim = 0; iDim < nDim; iDim++)
-          r[iDim] = (Coord[iDim]-Center[iDim])/Lref;
+          r[iDim] = (coord[iDim]-center[iDim])/lref;
 
         /*--- Compute transformed point coordinates ---*/
 
-        Rotate(rotMatrix, Center, r, rotCoord);
+        Rotate(rotMatrix, center, r, rotCoord);
 
         /*--- Calculate delta change in the x, y, & z directions ---*/
         for (iDim = 0; iDim < nDim; iDim++)
-          VarCoord[iDim] = (rotCoord[iDim]-Coord[iDim])/Lref;
+          varCoord[iDim] = (rotCoord[iDim]-coord[iDim])/lref;
 
         /*--- Set node displacement for volume deformation ---*/
 
         for (iDim = 0; iDim < nDim; iDim++)
-          VarCoordAbs[iDim] = nodes->GetBound_Disp(iPoint, iDim) + VarCoord[iDim];
+          varCoordAbs[iDim] = nodes->GetBoundDisp(iPoint, iDim) + varCoord[iDim];
 
-        nodes->SetBound_Disp(iPoint, VarCoordAbs);
+        nodes->SetBoundDisp(iPoint, varCoordAbs);
       }
     }
   }
@@ -1100,57 +1100,57 @@ void CMeshSolver::Surface_Pitching(CGeometry *geometry, CConfig *config, unsigne
 
 }
 
-void CMeshSolver::Surface_Rotating(CGeometry *geometry, CConfig *config, unsigned long iter) {
+void CMeshSolver::SurfaceRotating(CGeometry *geometry, CConfig *config, unsigned long iter) {
   SU2_ZONE_SCOPED
 
-  su2double deltaT, time_new, time_old, Lref;
-  su2double VarCoordAbs[3] = {0.0};
-  su2double Center[3] = {0.0}, VarCoord[3] = {0.0}, Omega[3] = {0.0},
-  rotCoord[3] = {0.0}, r[3] = {0.0}, Center_Aux[3] = {0.0};
+  su2double deltaT, timeNew, timeOld, lref;
+  su2double varCoordAbs[3] = {0.0};
+  su2double center[3] = {0.0}, varCoord[3] = {0.0}, omega[3] = {0.0},
+  rotCoord[3] = {0.0}, r[3] = {0.0}, centerAux[3] = {0.0};
   su2double rotMatrix[3][3] = {{0.0}};
   su2double dtheta, dphi, dpsi;
   unsigned short iMarker, jMarker, iDim;
   unsigned long iPoint, iVertex;
-  string Marker_Tag, Moving_Tag;
+  string markerTag, movingTag;
 
   /*--- Keep track of points that have been moved to avoid double
    * deformation on points that appear on multiple markers. ---*/
 
-  const auto& VertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
-  std::vector<uint8_t> iPointMoved(VertexMap.GetnVertex(), false);
+  const auto& vertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
+  std::vector<uint8_t> iPointMoved(vertexMap.GetnVertex(), false);
 
   /*--- Retrieve values from the config file ---*/
 
-  deltaT = config->GetDelta_UnstTimeND();
-  Lref   = config->GetLength_Ref();
+  deltaT = config->GetDeltaUnstTimeND();
+  lref   = config->GetLengthRef();
 
   /*--- Compute delta time based on physical time step ---*/
 
-  time_new = iter*deltaT;
-  if (iter == 0) time_old = time_new;
-  else time_old = (iter-1)*deltaT;
+  timeNew = iter*deltaT;
+  if (iter == 0) timeOld = timeNew;
+  else timeOld = (iter-1)*deltaT;
 
   /*--- Store displacement of each node on the rotating surface ---*/
   /*--- Loop over markers and find the particular marker(s) (surface) to rotate ---*/
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_Moving(iMarker) != YES) continue;
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllMoving(iMarker) != YES) continue;
 
-    Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+    markerTag = config->GetMarkerAllTagBound(iMarker);
 
-    for (jMarker = 0; jMarker < config->GetnMarker_Moving(); jMarker++) {
+    for (jMarker = 0; jMarker < config->GetnMarkerMoving(); jMarker++) {
 
-      Moving_Tag = config->GetMarker_Moving_TagBound(jMarker);
+      movingTag = config->GetMarkerMovingTagBound(jMarker);
 
-      if ((Marker_Tag != Moving_Tag) || (config->GetKind_SurfaceMovement(jMarker) != DEFORMING)) {
+      if ((markerTag != movingTag) || (config->GetKindSurfaceMovement(jMarker) != DEFORMING)) {
         continue;
       }
 
       /*--- Rotation origin and angular velocity from config. ---*/
 
       for (iDim = 0; iDim < 3; iDim++){
-        Omega[iDim]  = config->GetMarkerRotationRate(jMarker, iDim)/config->GetOmega_Ref();
-        Center[iDim] = config->GetMarkerMotion_Origin(jMarker, iDim);
+        omega[iDim]  = config->GetMarkerRotationRate(jMarker, iDim)/config->GetOmegaRef();
+        center[iDim] = config->GetMarkerMotionOrigin(jMarker, iDim);
       }
 
       /*--- Print some information to the console. Be verbose at the first
@@ -1159,19 +1159,19 @@ void CMeshSolver::Surface_Rotating(CGeometry *geometry, CConfig *config, unsigne
 
       if (rank == MASTER_NODE) {
         cout << " Storing rotating displacement for marker: ";
-        cout << Marker_Tag << "." << endl;
+        cout << markerTag << "." << endl;
         if (iter == 0) {
-          cout << " Angular velocity: (" << Omega[0] << ", " << Omega[1];
-          cout << ", " << Omega[2] << ") rad/s about origin: (" << Center[0];
-          cout << ", " << Center[1] << ", " << Center[2] << ")." << endl;
+          cout << " Angular velocity: (" << omega[0] << ", " << omega[1];
+          cout << ", " << omega[2] << ") rad/s about origin: (" << center[0];
+          cout << ", " << center[1] << ", " << center[2] << ")." << endl;
         }
       }
 
       /*--- Compute delta change in the angle about the x, y, & z axes. ---*/
 
-      dtheta = Omega[0]*(time_new-time_old);
-      dphi   = Omega[1]*(time_new-time_old);
-      dpsi   = Omega[2]*(time_new-time_old);
+      dtheta = omega[0]*(timeNew-timeOld);
+      dphi   = omega[1]*(timeNew-timeOld);
+      dpsi   = omega[2]*(timeNew-timeOld);
 
       /*--- Compute rotation matrix. ---*/
 
@@ -1188,33 +1188,33 @@ void CMeshSolver::Surface_Rotating(CGeometry *geometry, CConfig *config, unsigne
 
         /*--- Avoid moving points twice. ---*/
         auto vertexIndex = iPoint;
-        VertexMap.GetVertexIndex(vertexIndex);
+        vertexMap.GetVertexIndex(vertexIndex);
         if (iPointMoved[vertexIndex]) continue;
         iPointMoved[vertexIndex] = true;
 
-        su2double Coord[3] = {0.0};
+        su2double coord[3] = {0.0};
         for (iDim = 0; iDim < nDim; ++iDim) {
-          Coord[iDim] = nodes->GetMesh_Coord(iPoint, iDim) + nodes->GetBound_Disp(iPoint, iDim);
+          coord[iDim] = nodes->GetMeshCoord(iPoint, iDim) + nodes->GetBoundDisp(iPoint, iDim);
         }
 
         /*--- Calculate non-dim. position from rotation center ---*/
 
         for (iDim = 0; iDim < nDim; iDim++)
-          r[iDim] = (Coord[iDim]-Center[iDim])/Lref;
+          r[iDim] = (coord[iDim]-center[iDim])/lref;
 
         /*--- Compute transformed point coordinates ---*/
 
-        Rotate(rotMatrix, Center, r, rotCoord);
+        Rotate(rotMatrix, center, r, rotCoord);
 
         /*--- Calculate delta change in the x, y, & z directions ---*/
         for (iDim = 0; iDim < nDim; iDim++)
-          VarCoord[iDim] = (rotCoord[iDim]-Coord[iDim])/Lref;
+          varCoord[iDim] = (rotCoord[iDim]-coord[iDim])/lref;
 
         /*--- Set node displacement for volume deformation ---*/
         for (iDim = 0; iDim < nDim; iDim++)
-          VarCoordAbs[iDim] = nodes->GetBound_Disp(iPoint, iDim) + VarCoord[iDim];
+          varCoordAbs[iDim] = nodes->GetBoundDisp(iPoint, iDim) + varCoord[iDim];
 
-        nodes->SetBound_Disp(iPoint, VarCoordAbs);
+        nodes->SetBoundDisp(iPoint, varCoordAbs);
       }
     }
   }
@@ -1226,113 +1226,113 @@ void CMeshSolver::Surface_Rotating(CGeometry *geometry, CConfig *config, unsigne
    incrementing the position with the rotation. This new
    location will be used for subsequent mesh motion for the given marker.---*/
 
-  for (jMarker=0; jMarker < config->GetnMarker_Moving(); jMarker++) {
+  for (jMarker=0; jMarker < config->GetnMarkerMoving(); jMarker++) {
 
     /*-- Check if we want to update the motion origin for the given marker ---*/
 
-    if (config->GetMoveMotion_Origin(jMarker) != YES) continue;
+    if (config->GetMoveMotionOrigin(jMarker) != YES) continue;
 
     for (iDim = 0; iDim < 3; iDim++)
-      Center_Aux[iDim] = config->GetMarkerMotion_Origin(jMarker, iDim);
+      centerAux[iDim] = config->GetMarkerMotionOrigin(jMarker, iDim);
 
     /*--- Calculate non-dim. position from rotation center ---*/
 
     for (iDim = 0; iDim < nDim; iDim++)
-      r[iDim] = (Center_Aux[iDim]-Center[iDim])/Lref;
+      r[iDim] = (centerAux[iDim]-center[iDim])/lref;
 
     /*--- Compute transformed point coordinates ---*/
 
-    Rotate(rotMatrix, Center, r, rotCoord);
+    Rotate(rotMatrix, center, r, rotCoord);
 
     /*--- Calculate delta change in the x, y, & z directions ---*/
     for (iDim = 0; iDim < nDim; iDim++)
-      VarCoord[iDim] = (rotCoord[iDim]-Center_Aux[iDim])/Lref;
+      varCoord[iDim] = (rotCoord[iDim]-centerAux[iDim])/lref;
 
     for (iDim = 0; iDim < 3; iDim++)
-      Center_Aux[iDim] += VarCoord[iDim];
+      centerAux[iDim] += varCoord[iDim];
 
-    config->SetMarkerMotion_Origin(Center_Aux, jMarker);
+    config->SetMarkerMotionOrigin(centerAux, jMarker);
   }
 
   /*--- Set the moment computation center to the new location after
    incrementing the position with the rotation. ---*/
 
-  for (jMarker=0; jMarker<config->GetnMarker_Monitoring(); jMarker++) {
+  for (jMarker=0; jMarker<config->GetnMarkerMonitoring(); jMarker++) {
 
-    Center_Aux[0] = config->GetRefOriginMoment_X(jMarker);
-    Center_Aux[1] = config->GetRefOriginMoment_Y(jMarker);
-    Center_Aux[2] = config->GetRefOriginMoment_Z(jMarker);
+    centerAux[0] = config->GetRefOriginMomentX(jMarker);
+    centerAux[1] = config->GetRefOriginMomentY(jMarker);
+    centerAux[2] = config->GetRefOriginMomentZ(jMarker);
 
     /*--- Calculate non-dim. position from rotation center ---*/
 
     for (iDim = 0; iDim < nDim; iDim++)
-      r[iDim] = (Center_Aux[iDim]-Center[iDim])/Lref;
+      r[iDim] = (centerAux[iDim]-center[iDim])/lref;
 
     /*--- Compute transformed point coordinates ---*/
 
-    Rotate(rotMatrix, Center, r, rotCoord);
+    Rotate(rotMatrix, center, r, rotCoord);
 
     /*--- Calculate delta change in the x, y, & z directions ---*/
     for (iDim = 0; iDim < nDim; iDim++)
-      VarCoord[iDim] = (rotCoord[iDim]-Center_Aux[iDim])/Lref;
+      varCoord[iDim] = (rotCoord[iDim]-centerAux[iDim])/lref;
 
-    config->SetRefOriginMoment_X(jMarker, Center_Aux[0]+VarCoord[0]);
-    config->SetRefOriginMoment_Y(jMarker, Center_Aux[1]+VarCoord[1]);
-    config->SetRefOriginMoment_Z(jMarker, Center_Aux[2]+VarCoord[2]);
+    config->SetRefOriginMomentX(jMarker, centerAux[0]+varCoord[0]);
+    config->SetRefOriginMomentY(jMarker, centerAux[1]+varCoord[1]);
+    config->SetRefOriginMomentZ(jMarker, centerAux[2]+varCoord[2]);
   }
 }
 
-void CMeshSolver::Surface_Plunging(CGeometry *geometry, CConfig *config, unsigned long iter) {
+void CMeshSolver::SurfacePlunging(CGeometry *geometry, CConfig *config, unsigned long iter) {
   SU2_ZONE_SCOPED
 
-  su2double deltaT, time_new, time_old, Lref;
-  su2double Center[3] = {0.0}, VarCoord[3] = {0.0}, Omega[3] = {0.0}, Ampl[3] = {0.0};
-  su2double VarCoordAbs[3] = {0.0};
-  const su2double DEG2RAD = PI_NUMBER/180.0;
+  su2double deltaT, timeNew, timeOld, lref;
+  su2double center[3] = {0.0}, varCoord[3] = {0.0}, omega[3] = {0.0}, ampl[3] = {0.0};
+  su2double varCoordAbs[3] = {0.0};
+  const su2double deg2rad = PI_NUMBER/180.0;
   unsigned short iMarker, jMarker;
   unsigned long iPoint, iVertex;
-  string Marker_Tag, Moving_Tag;
+  string markerTag, movingTag;
   unsigned short iDim;
 
   /*--- Keep track of points that have been moved to avoid double
    * deformation on points that appear on multiple markers. ---*/
 
-  const auto& VertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
-  std::vector<uint8_t> iPointMoved(VertexMap.GetnVertex(), false);
+  const auto& vertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
+  std::vector<uint8_t> iPointMoved(vertexMap.GetnVertex(), false);
 
   /*--- Retrieve values from the config file ---*/
 
-  deltaT = config->GetDelta_UnstTimeND();
-  Lref   = config->GetLength_Ref();
+  deltaT = config->GetDeltaUnstTimeND();
+  lref   = config->GetLengthRef();
 
   /*--- Compute delta time based on physical time step ---*/
 
-  time_new = iter*deltaT;
-  if (iter == 0) time_old = time_new;
-  else time_old = (iter-1)*deltaT;
+  timeNew = iter*deltaT;
+  if (iter == 0) timeOld = timeNew;
+  else timeOld = (iter-1)*deltaT;
 
   /*--- Store displacement of each node on the plunging surface ---*/
   /*--- Loop over markers and find the particular marker(s) (surface) to plunge ---*/
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_Moving(iMarker) != YES) continue;
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllMoving(iMarker) != YES) continue;
 
-    Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+    markerTag = config->GetMarkerAllTagBound(iMarker);
 
-    for (jMarker = 0; jMarker < config->GetnMarker_Moving(); jMarker++) {
+    for (jMarker = 0; jMarker < config->GetnMarkerMoving(); jMarker++) {
 
-      Moving_Tag = config->GetMarker_Moving_TagBound(jMarker);
+      movingTag = config->GetMarkerMovingTagBound(jMarker);
 
-      if ((Marker_Tag != Moving_Tag) || (config->GetKind_SurfaceMovement(jMarker) != DEFORMING)) {
+      if ((markerTag != movingTag) || (config->GetKindSurfaceMovement(jMarker) != DEFORMING)) {
         continue;
       }
 
       /*--- Plunging frequency and amplitude from config. ---*/
 
       for (iDim = 0; iDim < 3; iDim++){
-        Ampl[iDim]   = config->GetMarkerPlunging_Ampl(jMarker, iDim)/Lref;
-        Omega[iDim]  = config->GetMarkerPlunging_Omega(jMarker, iDim)/config->GetOmega_Ref();
-        Center[iDim] = config->GetMarkerMotion_Origin(jMarker, iDim);
+        ampl[iDim]   = config->GetMarkerPlungingAmpl(jMarker, iDim)/lref;
+        omega[iDim]  = config->GetMarkerPlungingOmega(jMarker, iDim)/config->GetOmegaRef();
+        center[iDim] = config->GetMarkerMotionOrigin(jMarker, iDim);
       }
 
       /*--- Print some information to the console. Be verbose at the first
@@ -1341,21 +1341,21 @@ void CMeshSolver::Surface_Plunging(CGeometry *geometry, CConfig *config, unsigne
 
       if (rank == MASTER_NODE) {
         cout << " Storing plunging displacement for marker: ";
-        cout << Marker_Tag << "." << endl;
+        cout << markerTag << "." << endl;
         if (iter == 0) {
-          cout << " Plunging frequency: (" << Omega[0] << ", " << Omega[1];
-          cout << ", " << Omega[2] << ") rad/s." << endl;
-          cout << " Plunging amplitude: (" << Ampl[0]/DEG2RAD;
-          cout << ", " << Ampl[1]/DEG2RAD << ", " << Ampl[2]/DEG2RAD;
+          cout << " Plunging frequency: (" << omega[0] << ", " << omega[1];
+          cout << ", " << omega[2] << ") rad/s." << endl;
+          cout << " Plunging amplitude: (" << ampl[0]/deg2rad;
+          cout << ", " << ampl[1]/deg2rad << ", " << ampl[2]/deg2rad;
           cout << ") degrees."<< endl;
         }
       }
 
       /*--- Compute delta change in the position in the x, y, & z directions. ---*/
 
-      VarCoord[0] = -Ampl[0]*(sin(Omega[0]*time_new) - sin(Omega[0]*time_old));
-      VarCoord[1] = -Ampl[1]*(sin(Omega[1]*time_new) - sin(Omega[1]*time_old));
-      VarCoord[2] = -Ampl[2]*(sin(Omega[2]*time_new) - sin(Omega[2]*time_old));
+      varCoord[0] = -ampl[0]*(sin(omega[0]*timeNew) - sin(omega[0]*timeOld));
+      varCoord[1] = -ampl[1]*(sin(omega[1]*timeNew) - sin(omega[1]*timeOld));
+      varCoord[2] = -ampl[2]*(sin(omega[2]*timeNew) - sin(omega[2]*timeOld));
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
 
@@ -1365,98 +1365,98 @@ void CMeshSolver::Surface_Plunging(CGeometry *geometry, CConfig *config, unsigne
 
         /*--- Avoid moving points twice. ---*/
         auto vertexIndex = iPoint;
-        VertexMap.GetVertexIndex(vertexIndex);
+        vertexMap.GetVertexIndex(vertexIndex);
         if (iPointMoved[vertexIndex]) continue;
         iPointMoved[vertexIndex] = true;
 
         for (iDim = 0; iDim < nDim; iDim++)
-          VarCoordAbs[iDim] = nodes->GetBound_Disp(iPoint, iDim) + VarCoord[iDim];
+          varCoordAbs[iDim] = nodes->GetBoundDisp(iPoint, iDim) + varCoord[iDim];
 
-        nodes->SetBound_Disp(iPoint, VarCoordAbs);
+        nodes->SetBoundDisp(iPoint, varCoordAbs);
 
       }
     }
   }
 
   /*--- When updating the origins it is assumed that all markers have the
-   same plunging movement, because we use the last VarCoord set ---*/
+   same plunging movement, because we use the last varCoord set ---*/
 
   /*--- Set the mesh motion center to the new location after
    incrementing the position with the translation. This new
    location will be used for subsequent mesh motion for the given marker.---*/
 
-  for (jMarker=0; jMarker<config->GetnMarker_Moving(); jMarker++) {
+  for (jMarker=0; jMarker<config->GetnMarkerMoving(); jMarker++) {
 
     /*-- Check if we want to update the motion origin for the given marker ---*/
 
-    if (config->GetMoveMotion_Origin(jMarker) == YES) {
+    if (config->GetMoveMotionOrigin(jMarker) == YES) {
       for (iDim = 0; iDim < 3; iDim++)
-        Center[iDim] += VarCoord[iDim];
+        center[iDim] += varCoord[iDim];
 
-      config->SetMarkerMotion_Origin(Center, jMarker);
+      config->SetMarkerMotionOrigin(center, jMarker);
     }
   }
 
   /*--- Set the moment computation center to the new location after
    incrementing the position with the plunging. ---*/
 
-  for (jMarker=0; jMarker < config->GetnMarker_Monitoring(); jMarker++) {
-    Center[0] = config->GetRefOriginMoment_X(jMarker) + VarCoord[0];
-    Center[1] = config->GetRefOriginMoment_Y(jMarker) + VarCoord[1];
-    Center[2] = config->GetRefOriginMoment_Z(jMarker) + VarCoord[2];
-    config->SetRefOriginMoment_X(jMarker, Center[0]);
-    config->SetRefOriginMoment_Y(jMarker, Center[1]);
-    config->SetRefOriginMoment_Z(jMarker, Center[2]);
+  for (jMarker=0; jMarker < config->GetnMarkerMonitoring(); jMarker++) {
+    center[0] = config->GetRefOriginMomentX(jMarker) + varCoord[0];
+    center[1] = config->GetRefOriginMomentY(jMarker) + varCoord[1];
+    center[2] = config->GetRefOriginMomentZ(jMarker) + varCoord[2];
+    config->SetRefOriginMomentX(jMarker, center[0]);
+    config->SetRefOriginMomentY(jMarker, center[1]);
+    config->SetRefOriginMomentZ(jMarker, center[2]);
   }
 }
 
-void CMeshSolver::Surface_Translating(CGeometry *geometry, CConfig *config, unsigned long iter) {
+void CMeshSolver::SurfaceTranslating(CGeometry *geometry, CConfig *config, unsigned long iter) {
   SU2_ZONE_SCOPED
 
-  su2double deltaT, time_new, time_old;
-  su2double Center[3] = {0.0}, VarCoord[3] = {0.0};
-  su2double VarCoordAbs[3] = {0.0};
+  su2double deltaT, timeNew, timeOld;
+  su2double center[3] = {0.0}, varCoord[3] = {0.0};
+  su2double varCoordAbs[3] = {0.0};
   su2double xDot[3] = {0.0};
   unsigned short iMarker, jMarker;
   unsigned long iPoint, iVertex;
-  string Marker_Tag, Moving_Tag;
+  string markerTag, movingTag;
   unsigned short iDim;
 
   /*--- Keep track of points that have been moved to avoid double
    * deformation on points that appear on multiple markers. ---*/
 
-  const auto& VertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
-  std::vector<uint8_t> iPointMoved(VertexMap.GetnVertex(), false);
+  const auto& vertexMap = static_cast<const CMeshBoundVariable*>(nodes)->GetVertexMap();
+  std::vector<uint8_t> iPointMoved(vertexMap.GetnVertex(), false);
 
   /*--- Retrieve values from the config file ---*/
 
-  deltaT = config->GetDelta_UnstTimeND();
+  deltaT = config->GetDeltaUnstTimeND();
 
   /*--- Compute delta time based on physical time step ---*/
 
-  time_new = iter*deltaT;
-  if (iter == 0) time_old = time_new;
-  else time_old = (iter-1)*deltaT;
+  timeNew = iter*deltaT;
+  if (iter == 0) timeOld = timeNew;
+  else timeOld = (iter-1)*deltaT;
 
   /*--- Store displacement of each node on the translating surface ---*/
   /*--- Loop over markers and find the particular marker(s) (surface) to translate ---*/
 
-  for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
-    if (config->GetMarker_All_Moving(iMarker) != YES) continue;
+  for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
+    if (config->GetMarkerAllMoving(iMarker) != YES) continue;
 
-    Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+    markerTag = config->GetMarkerAllTagBound(iMarker);
 
-    for (jMarker = 0; jMarker < config->GetnMarker_Moving(); jMarker++) {
+    for (jMarker = 0; jMarker < config->GetnMarkerMoving(); jMarker++) {
 
-      Moving_Tag = config->GetMarker_Moving_TagBound(jMarker);
+      movingTag = config->GetMarkerMovingTagBound(jMarker);
 
-      if ((Marker_Tag != Moving_Tag) || (config->GetKind_SurfaceMovement(jMarker) != DEFORMING)) {
+      if ((markerTag != movingTag) || (config->GetKindSurfaceMovement(jMarker) != DEFORMING)) {
         continue;
       }
 
       for (iDim = 0; iDim < 3; iDim++) {
-        xDot[iDim]   = config->GetMarkerTranslationRate(jMarker, iDim)/config->GetVelocity_Ref();
-        Center[iDim] = config->GetMarkerMotion_Origin(jMarker, iDim);
+        xDot[iDim]   = config->GetMarkerTranslationRate(jMarker, iDim)/config->GetVelocityRef();
+        center[iDim] = config->GetMarkerMotionOrigin(jMarker, iDim);
       }
 
       /*--- Print some information to the console. Be verbose at the first
@@ -1465,10 +1465,10 @@ void CMeshSolver::Surface_Translating(CGeometry *geometry, CConfig *config, unsi
 
       if (rank == MASTER_NODE) {
         cout << " Storing translating displacement for marker: ";
-        cout << Marker_Tag << "." << endl;
+        cout << markerTag << "." << endl;
         if (iter == 0) {
-          cout << " Translational velocity: (" << xDot[0]*config->GetVelocity_Ref() << ", " << xDot[1]*config->GetVelocity_Ref();
-          cout << ", " << xDot[2]*config->GetVelocity_Ref();
+          cout << " Translational velocity: (" << xDot[0]*config->GetVelocityRef() << ", " << xDot[1]*config->GetVelocityRef();
+          cout << ", " << xDot[2]*config->GetVelocityRef();
           if (config->GetSystemMeasurements() == SI) cout << ") m/s." << endl;
           else cout << ") ft/s." << endl;
         }
@@ -1476,9 +1476,9 @@ void CMeshSolver::Surface_Translating(CGeometry *geometry, CConfig *config, unsi
 
       /*--- Compute delta change in the position in the x, y, & z directions. ---*/
 
-      VarCoord[0] = xDot[0]*(time_new-time_old);
-      VarCoord[1] = xDot[1]*(time_new-time_old);
-      VarCoord[2] = xDot[2]*(time_new-time_old);
+      varCoord[0] = xDot[0]*(timeNew-timeOld);
+      varCoord[1] = xDot[1]*(timeNew-timeOld);
+      varCoord[2] = xDot[2]*(timeNew-timeOld);
 
       for (iVertex = 0; iVertex < geometry->nVertex[iMarker]; iVertex++) {
 
@@ -1488,46 +1488,46 @@ void CMeshSolver::Surface_Translating(CGeometry *geometry, CConfig *config, unsi
 
         /*--- Avoid moving points twice. ---*/
         auto vertexIndex = iPoint;
-        VertexMap.GetVertexIndex(vertexIndex);
+        vertexMap.GetVertexIndex(vertexIndex);
         if (iPointMoved[vertexIndex]) continue;
         iPointMoved[vertexIndex] = true;
 
         for (iDim = 0; iDim < nDim; iDim++)
-          VarCoordAbs[iDim] = nodes->GetBound_Disp(iPoint, iDim) + VarCoord[iDim];
+          varCoordAbs[iDim] = nodes->GetBoundDisp(iPoint, iDim) + varCoord[iDim];
 
-        nodes->SetBound_Disp(iPoint, VarCoordAbs);
+        nodes->SetBoundDisp(iPoint, varCoordAbs);
       }
     }
   }
 
   /*--- When updating the origins it is assumed that all markers have the
-        same translational velocity, because we use the last VarCoord set ---*/
+        same translational velocity, because we use the last varCoord set ---*/
 
   /*--- Set the mesh motion center to the new location after
    incrementing the position with the translation. This new
    location will be used for subsequent mesh motion for the given marker.---*/
 
-  for (jMarker=0; jMarker < config->GetnMarker_Moving(); jMarker++) {
+  for (jMarker=0; jMarker < config->GetnMarkerMoving(); jMarker++) {
 
     /*-- Check if we want to update the motion origin for the given marker ---*/
 
-    if (config->GetMoveMotion_Origin(jMarker) == YES) {
+    if (config->GetMoveMotionOrigin(jMarker) == YES) {
       for (iDim = 0; iDim < 3; iDim++)
-        Center[iDim] += VarCoord[iDim];
+        center[iDim] += varCoord[iDim];
 
-      config->SetMarkerMotion_Origin(Center, jMarker);
+      config->SetMarkerMotionOrigin(center, jMarker);
     }
   }
 
   /*--- Set the moment computation center to the new location after
    incrementing the position with the translation. ---*/
 
-  for (jMarker=0; jMarker < config->GetnMarker_Monitoring(); jMarker++) {
-    Center[0] = config->GetRefOriginMoment_X(jMarker) + VarCoord[0];
-    Center[1] = config->GetRefOriginMoment_Y(jMarker) + VarCoord[1];
-    Center[2] = config->GetRefOriginMoment_Z(jMarker) + VarCoord[2];
-    config->SetRefOriginMoment_X(jMarker, Center[0]);
-    config->SetRefOriginMoment_Y(jMarker, Center[1]);
-    config->SetRefOriginMoment_Z(jMarker, Center[2]);
+  for (jMarker=0; jMarker < config->GetnMarkerMonitoring(); jMarker++) {
+    center[0] = config->GetRefOriginMomentX(jMarker) + varCoord[0];
+    center[1] = config->GetRefOriginMomentY(jMarker) + varCoord[1];
+    center[2] = config->GetRefOriginMomentZ(jMarker) + varCoord[2];
+    config->SetRefOriginMomentX(jMarker, center[0]);
+    config->SetRefOriginMomentY(jMarker, center[1]);
+    config->SetRefOriginMomentZ(jMarker, center[2]);
   }
 }

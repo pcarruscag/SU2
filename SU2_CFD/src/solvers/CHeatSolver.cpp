@@ -34,8 +34,8 @@
 /*--- Explicit instantiation of the parent class of CHeatSolver. ---*/
 template class CScalarSolver<CHeatVariable>;
 
-CHeatSolver::CHeatSolver(CGeometry *geometry, CConfig *config, const CSolver* flow_solver, unsigned short iMesh)
-  : CScalarSolver<CHeatVariable>(geometry, config, config->GetFluidProblem() ? flow_solver : nullptr, false, false),
+CHeatSolver::CHeatSolver(CGeometry *geometry, CConfig *config, const CSolver* flowSolver, unsigned short iMesh)
+  : CScalarSolver<CHeatVariable>(geometry, config, config->GetFluidProblem() ? flowSolver : nullptr, false, false),
     flow(config->GetFluidProblem()) {
   SU2_ZONE_SCOPED
 
@@ -52,89 +52,89 @@ CHeatSolver::CHeatSolver(CGeometry *geometry, CConfig *config, const CSolver* fl
 
   /*--- Define some structures for locating max residuals ---*/
 
-  Residual_RMS.resize(nVar,0.0);
-  Residual_Max.resize(nVar,0.0);
-  Point_Max.resize(nVar,0);
-  Point_Max_Coord.resize(nVar,nDim) = su2double(0.0);
+  residualRMS.resize(nVar,0.0);
+  residualMax.resize(nVar,0.0);
+  pointMax.resize(nVar,0);
+  pointMaxCoord.resize(nVar,nDim) = su2double(0.0);
 
   /*--- Initialization of the structure of the whole Jacobian ---*/
 
   if (rank == MASTER_NODE) cout << "Initialize Jacobian structure (heat equation) MG level: " << iMesh << "." << endl;
-  Jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config, ReducerStrategy);
-  LinSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
-  LinSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
-  if (ReducerStrategy) {
-    EdgeFluxes.Initialize(geometry->GetnEdge(), geometry->GetnEdge(), nVar, nullptr);
-    EdgeFluxesDiff.Initialize(geometry->GetnEdge(), geometry->GetnEdge(), nVar, nullptr);
+  jacobian.Initialize(nPoint, nPointDomain, nVar, nVar, true, geometry, config, reducerStrategy);
+  linSysSol.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  linSysRes.Initialize(nPoint, nPointDomain, nVar, 0.0);
+  if (reducerStrategy) {
+    edgeFluxes.Initialize(geometry->GetnEdge(), geometry->GetnEdge(), nVar, nullptr);
+    edgeFluxesDiff.Initialize(geometry->GetnEdge(), geometry->GetnEdge(), nVar, nullptr);
   }
 
   if (config->GetExtraOutput()) {
     if (nDim == 2) { nOutputVariables = 13; }
     else if (nDim == 3) { nOutputVariables = 19; }
-    OutputVariables.Initialize(nPoint, nPointDomain, nOutputVariables, 0.0);
-    OutputHeadingNames = new string[nOutputVariables];
+    outputVariables.Initialize(nPoint, nPointDomain, nOutputVariables, 0.0);
+    outputHeadingNames = new string[nOutputVariables];
   }
 
-  HeatFlux_per_Marker.resize(nMarker, 0.0);
-  AverageT_per_Marker.resize(nMarker, 0.0);
-  Surface_Areas.resize(config->GetnMarker_HeatFlux(), 0.0);
+  heatFluxPerMarker.resize(nMarker, 0.0);
+  averageTPerMarker.resize(nMarker, 0.0);
+  surfaceAreas.resize(config->GetnMarkerHeatFlux(), 0.0);
 
-  Set_Heatflux_Areas(geometry, config);
+  SetHeatfluxAreas(geometry, config);
 
   /*--- Set the reference values for temperature ---*/
 
-  su2double Temperature_FreeStream = config->GetTemperature_FreeStream();
-  su2double Temperature_Ref = 0.0;
+  su2double temperatureFreeStream = config->GetTemperatureFreeStream();
+  su2double temperatureRef = 0.0;
 
-  if (config->GetRef_Inc_NonDim() == DIMENSIONAL) {
-    Temperature_Ref = 1.0;
+  if (config->GetRefIncNonDim() == DIMENSIONAL) {
+    temperatureRef = 1.0;
   }
-  else if (config->GetRef_Inc_NonDim() == INITIAL_VALUES) {
-    Temperature_Ref = Temperature_FreeStream;
+  else if (config->GetRefIncNonDim() == INITIAL_VALUES) {
+    temperatureRef = temperatureFreeStream;
   }
-  else if (config->GetRef_Inc_NonDim() == REFERENCE_VALUES) {
-    Temperature_Ref = config->GetInc_Temperature_Ref();
+  else if (config->GetRefIncNonDim() == REFERENCE_VALUES) {
+    temperatureRef = config->GetIncTemperatureRef();
   }
-  config->SetTemperature_Ref(Temperature_Ref);
-  config->SetTemperature_FreeStreamND(Temperature_FreeStream / Temperature_Ref);
-  Solution_Inf[0] = config->GetTemperature_FreeStreamND();
+  config->SetTemperatureRef(temperatureRef);
+  config->SetTemperatureFreeStreamND(temperatureFreeStream / temperatureRef);
+  solutionInf[0] = config->GetTemperatureFreeStreamND();
 
   /*--- Set the reference values for heat fluxes. If the heat solver runs stand-alone,
    *    thermal conductivity is read directly from config file ---*/
 
   if (!flow) {
-    su2double rho_cp = config->GetMaterialDensity(0)*config->GetSpecific_Heat_Cp();
-    config->SetThermalDiffusivity(config->GetThermal_Conductivity_Constant() / rho_cp);
+    su2double rhoCp = config->GetMaterialDensity(0)*config->GetSpecificHeatCp();
+    config->SetThermalDiffusivity(config->GetThermalConductivityConstant() / rhoCp);
 
     /*--- Fluxes are computed via thermal diffusivity (not conductivity), so we have to divide by rho*cp ---*/
-    config->SetHeat_Flux_Ref(rho_cp*Temperature_Ref);
+    config->SetHeatFluxRef(rhoCp*temperatureRef);
   } else {
-    config->SetHeat_Flux_Ref(config->GetViscosity_Ref()*config->GetSpecific_Heat_Cp());
+    config->SetHeatFluxRef(config->GetViscosityRef()*config->GetSpecificHeatCp());
   }
 
-  config->SetDelta_UnstTimeND(config->GetDelta_UnstTime() / config->GetTime_Ref());
+  config->SetDeltaUnstTimeND(config->GetDeltaUnstTime() / config->GetTimeRef());
 
   /*--- Store the value of the temperature and the heat flux density at the boundaries,
    used for communications with donor cells ---*/
 
   const unsigned short nConjVariables = 4;
-  AllocVectorOfMatrices(nVertex, nConjVariables, ConjugateVar, Solution_Inf[0]);
+  AllocVectorOfMatrices(nVertex, nConjVariables, conjugateVar, solutionInf[0]);
 
   /*--- Heat flux in all the markers ---*/
 
-  AllocVectorOfVectors(nVertex, HeatFlux);
+  AllocVectorOfVectors(nVertex, heatFlux);
 
-  if (config->GetMultizone_Problem()){
+  if (config->GetMultizoneProblem()){
     /*--- Initialize the BGS residuals. ---*/
-    Residual_BGS.resize(nVar,1.0);
-    Residual_Max_BGS.resize(nVar,1.0);
-    Point_Max_BGS.resize(nVar,0);
-    Point_Max_Coord_BGS.resize(nVar,nDim) = su2double(0.0);
+    residualBGS.resize(nVar,1.0);
+    residualMaxBGS.resize(nVar,1.0);
+    pointMaxBGS.resize(nVar,0);
+    pointMaxCoordBGS.resize(nVar,nDim) = su2double(0.0);
   }
 
   /*--- Initialize the nodes vector. ---*/
 
-  nodes = new CHeatVariable(Solution_Inf[0], nPoint, nDim, nVar, config);
+  nodes = new CHeatVariable(solutionInf[0], nPoint, nDim, nVar, config);
 
   SetBaseClassPointerToNodes();
 
@@ -145,11 +145,11 @@ CHeatSolver::CHeatSolver(CGeometry *geometry, CConfig *config, const CSolver* fl
     unsigned long maxMarkerVertices = 0;
     for (unsigned long iMarker = 0; iMarker < nMarker; iMarker++)
       maxMarkerVertices = max(maxMarkerVertices, nVertex[iMarker]);
-    ghostNodes = make_unique<CHeatVariable>(Solution_Inf[0], maxMarkerVertices, nDim, nVar, config);
+    ghostNodes = make_unique<CHeatVariable>(solutionInf[0], maxMarkerVertices, nDim, nVar, config);
   }
 
   /*--- Communicate and store volume and the number of neighbors for any dual CVs that lie on on periodic markers. ---*/
-  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarker_Periodic() / 2; iPeriodic++) {
+  for (unsigned short iPeriodic = 1; iPeriodic <= config->GetnMarkerPeriodic() / 2; iPeriodic++) {
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_VOLUME);
     CompletePeriodicComms(geometry, config, iPeriodic, PERIODIC_VOLUME);
     InitiatePeriodicComms(geometry, config, iPeriodic, PERIODIC_NEIGHBORS);
@@ -157,55 +157,55 @@ CHeatSolver::CHeatSolver(CGeometry *geometry, CConfig *config, const CSolver* fl
   }
   /*--- Store if implicit scheme is used. This has implications on the Residual and Jacobian handling for periodic
    * boundaries  ---*/
-  const bool euler_implicit = (config->GetKind_TimeIntScheme_Heat() == EULER_IMPLICIT);
-  SetImplicitPeriodic(euler_implicit);
+  const bool eulerImplicit = (config->GetKindTimeIntSchemeHeat() == EULER_IMPLICIT);
+  SetImplicitPeriodic(eulerImplicit);
 
   /*--- MPI solution ---*/
 
-  InitiateComms(geometry, config, MPI_QUANTITIES::SOLUTION);
-  CompleteComms(geometry, config, MPI_QUANTITIES::SOLUTION);
+  InitiateComms(geometry, config, MpiQuantities::SOLUTION);
+  CompleteComms(geometry, config, MpiQuantities::SOLUTION);
 
-  /*--- Store the initial CFL number for all grid points. ---*/
+  /*--- Store the initial cfl number for all grid points. ---*/
 
-  const su2double CFL = config->GetCFL(MGLevel) * config->GetCFLRedCoeff_Turb();
+  const su2double cfl = config->GetCFL(mgLevel) * config->GetCFLRedCoeffTurb();
   SU2_OMP_FOR_STAT(omp_chunk_size)
   for (auto iPoint = 0ul; iPoint < nPoint; iPoint++) {
-    nodes->SetLocalCFL(iPoint, CFL);
+    nodes->SetLocalCFL(iPoint, cfl);
   }
   END_SU2_OMP_FOR
-  Min_CFL_Local = CFL;
-  Max_CFL_Local = CFL;
-  Avg_CFL_Local = CFL;
+  minCFLLocal = cfl;
+  maxCFLLocal = cfl;
+  avgCFLLocal = cfl;
 
   /*--- Add the solver name. ---*/
 
-  SolverName = "HEAT";
+  solverName = "HEAT";
 }
 
-void CHeatSolver::Preprocessing(CGeometry *geometry, CSolver **solver_container, CConfig *config, unsigned short iMesh,
-                                unsigned short iRKStep, unsigned short RunTime_EqSystem, bool Output) {
+void CHeatSolver::Preprocessing(CGeometry *geometry, CSolver **solverContainer, CConfig *config, unsigned short iMesh,
+                                unsigned short iRKStep, unsigned short runTimeEqSystem, bool output) {
   SU2_ZONE_SCOPED
-  SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKind_Solver(), RunTime_EqSystem);)
-  CommonPreprocessing(geometry, config, Output);
+  SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(config->GetKindSolver(), runTimeEqSystem);)
+  CommonPreprocessing(geometry, config, output);
 
   /*--- Need to clear EdgeFluxes, EdgeFluxesDiff and Jacobian when only the viscous part is called for
    * solid heat transfer, for the weakly coupled energy equation the convection part does this by
    * setting instead of incrementing. ---*/
-  if (!Output && !flow) {
-    if (ReducerStrategy) {
-      EdgeFluxes.SetValZero();
-      EdgeFluxesDiff.SetValZero();
+  if (!output && !flow) {
+    if (reducerStrategy) {
+      edgeFluxes.SetValZero();
+      edgeFluxesDiff.SetValZero();
     }
-    if (config->GetKind_TimeIntScheme() == EULER_IMPLICIT) Jacobian.SetValZero();
+    if (config->GetKindTimeIntScheme() == EULER_IMPLICIT) jacobian.SetValZero();
 
     SU2_OMP_BARRIER
   }
 }
 
-void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int val_iter,
-                              bool val_update_geo) {
+void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config, int iter,
+                              bool updateGeo) {
   SU2_ZONE_SCOPED
-  string restart_filename = config->GetSolution_FileName();
+  string restartFilename = config->GetSolutionFileName();
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
   /*--- Skip coordinates ---*/
@@ -216,36 +216,36 @@ void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
     // P, vx, vy (,vz)
     skipVars += 1 + nDim;
   }
-  if (config->GetStructuralProblem() && config->GetWeakly_Coupled_Heat()) {
+  if (config->GetStructuralProblem() && config->GetWeaklyCoupledHeat()) {
     skipVars += nDim;
-    if (config->GetTime_Domain()) skipVars += 2 * nDim;
+    if (config->GetTimeDomain()) skipVars += 2 * nDim;
   }
 
   /*--- Read the restart data from either an ASCII or binary SU2 file. ---*/
 
-  if (config->GetRead_Binary_Restart()) {
-    restart_filename = config->GetFilename(restart_filename, ".dat", val_iter);
-    Read_SU2_Restart_Binary(geometry[MESH_0], config, restart_filename);
+  if (config->GetReadBinaryRestart()) {
+    restartFilename = config->GetFilename(restartFilename, ".dat", iter);
+    ReadSU2RestartBinary(geometry[MESH_0], config, restartFilename);
   } else {
-    restart_filename = config->GetFilename(restart_filename, ".csv", val_iter);
-    Read_SU2_Restart_ASCII(geometry[MESH_0], config, restart_filename);
+    restartFilename = config->GetFilename(restartFilename, ".csv", iter);
+    ReadSU2RestartASCII(geometry[MESH_0], config, restartFilename);
   }
 
   /*--- Load data from the restart into correct containers. ---*/
   unsigned long counter = 0;
-  for (auto iPoint_Global = 0ul; iPoint_Global < geometry[MESH_0]->GetGlobal_nPointDomain(); iPoint_Global++ ) {
+  for (auto iPointGlobal = 0ul; iPointGlobal < geometry[MESH_0]->GetGlobalNPointDomain(); iPointGlobal++ ) {
 
     /*--- Retrieve local index. If this node from the restart file lives
      on the current processor, we will load and instantiate the vars. ---*/
 
-    const auto iPoint_Local = geometry[MESH_0]->GetGlobal_to_Local_Point(iPoint_Global);
+    const auto iPointLocal = geometry[MESH_0]->GetGlobalToLocalPoint(iPointGlobal);
 
-    if (iPoint_Local > -1) {
+    if (iPointLocal > -1) {
       /*--- We need to store this point's data, so jump to the correct
        offset in the buffer of data from the restart file and load it. ---*/
 
-      const auto index = counter*Restart_Vars[1] + skipVars;
-      for (auto iVar = 0u; iVar < nVar; iVar++) nodes->SetSolution(iPoint_Local, iVar, Restart_Data[index + iVar]);
+      const auto index = counter*restartVars[1] + skipVars;
+      for (auto iVar = 0u; iVar < nVar; iVar++) nodes->SetSolution(iPointLocal, iVar, restartData[index + iVar]);
 
       /*--- Increment the overall counter for how many points have been loaded. ---*/
       counter++;
@@ -255,7 +255,7 @@ void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
   /*--- Detect a wrong solution file ---*/
 
   if (counter != nPointDomain) {
-    SU2_MPI::Error(string("The solution file ") + restart_filename + string(" does not match with the mesh file!\n") +
+    SU2_MPI::Error(string("The solution file ") + restartFilename + string(" does not match with the mesh file!\n") +
                    string("This can be caused by empty lines at the end of the file."), CURRENT_FUNCTION);
   }
   }
@@ -266,10 +266,10 @@ void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
    on the fine level in order to have all necessary quantities updated,
    especially if this is a turbulent simulation (eddy viscosity). ---*/
 
-  solver[MESH_0][HEAT_SOL]->InitiateComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
-  solver[MESH_0][HEAT_SOL]->CompleteComms(geometry[MESH_0], config, MPI_QUANTITIES::SOLUTION);
+  solver[MESH_0][HEAT_SOL]->InitiateComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
+  solver[MESH_0][HEAT_SOL]->CompleteComms(geometry[MESH_0], config, MpiQuantities::SOLUTION);
 
-  SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(MAIN_SOLVER::HEAT_EQUATION, RUNTIME_HEAT_SYS);)
+  SU2_OMP_SAFE_GLOBAL_ACCESS(config->SetGlobalParam(MainSolver::HEAT_EQUATION, RUNTIME_HEAT_SYS);)
   solver[MESH_0][HEAT_SOL]->Preprocessing(geometry[MESH_0], solver[MESH_0], config, MESH_0, NO_RK_ITER, RUNTIME_HEAT_SYS, false);
 
   /*--- Interpolate the solution down to the coarse multigrid levels ---*/
@@ -277,8 +277,8 @@ void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
   for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); iMesh++) {
     MultigridRestriction(*geometry[iMesh - 1], solver[iMesh - 1][HEAT_SOL]->GetNodes()->GetSolution(),
                          *geometry[iMesh], solver[iMesh][HEAT_SOL]->GetNodes()->GetSolution());
-    solver[iMesh][HEAT_SOL]->InitiateComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION);
-    solver[iMesh][HEAT_SOL]->CompleteComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION);
+    solver[iMesh][HEAT_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
+    solver[iMesh][HEAT_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
 
     solver[iMesh][HEAT_SOL]->Preprocessing(geometry[iMesh], solver[iMesh], config, iMesh, NO_RK_ITER, RUNTIME_HEAT_SYS, false);
   }
@@ -286,14 +286,14 @@ void CHeatSolver::LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *
   /*--- Delete the class memory that is used to load the restart. ---*/
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    Restart_Vars = decltype(Restart_Vars){};
-    Restart_Data = decltype(Restart_Data){};
+    restartVars = decltype(restartVars){};
+    restartData = decltype(restartData){};
   }
   END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CHeatSolver::Upwind_Residual(CGeometry *geometry, CSolver **solver_container,
-                                  CNumerics **numerics_container, CConfig *config, unsigned short iMesh) {
+void CHeatSolver::UpwindResidual(CGeometry *geometry, CSolver **solverContainer,
+                                  CNumerics **numericsContainer, CConfig *config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
   /*--- Only reached for the weakly coupled energy equation on a fluid zone: solid conduction has
@@ -301,19 +301,19 @@ void CHeatSolver::Upwind_Residual(CGeometry *geometry, CSolver **solver_containe
    * calls this. Convection and diffusion are both handled together here in that case. ---*/
   const auto opt = ScalarFluxOptions::Interior(*config, false);
 
-  DispatchScheme<CScalarFlux_Heat, 1>(config, [&](auto tag) {
-    EdgeFluxResidual<typename decltype(tag)::type>(geometry, solver_container, config, opt);
+  DispatchScheme<CScalarFluxHeat, 1>(config, [&](auto tag) {
+    EdgeFluxResidual<typename decltype(tag)::type>(geometry, solverContainer, config, opt);
   });
 }
 
-void CHeatSolver::BoundaryFlux(CGeometry* geometry, CSolver** solver_container, CConfig* config,
-                               const ScalarFluxOptions& opt, unsigned short val_marker) {
-  DispatchScheme<CScalarFlux_Heat, 1>(config, [&](auto tag) {
-    BoundaryFluxResidual<typename decltype(tag)::type>(geometry, solver_container, config, opt, val_marker);
+void CHeatSolver::BoundaryFlux(CGeometry* geometry, CSolver** solverContainer, CConfig* config,
+                               const ScalarFluxOptions& opt, unsigned short valMarker) {
+  DispatchScheme<CScalarFluxHeat, 1>(config, [&](auto tag) {
+    BoundaryFluxResidual<typename decltype(tag)::type>(geometry, solverContainer, config, opt, valMarker);
   });
 }
 
-void CHeatSolver::Viscous_Residual(CGeometry* geometry, CSolver** solver_container, CNumerics**, CConfig* config,
+void CHeatSolver::ViscousResidual(CGeometry* geometry, CSolver** solverContainer, CNumerics**, CConfig* config,
                                    unsigned short iMesh, unsigned short) {
   SU2_ZONE_SCOPED
   /*--- Called unconditionally by CIntegration::Space_Integration, unlike Upwind_Residual. For a
@@ -323,12 +323,12 @@ void CHeatSolver::Viscous_Residual(CGeometry* geometry, CSolver** solver_contain
   auto opt = ScalarFluxOptions::Interior(*config, false);
   opt.convective = false;
 
-  DispatchScheme<CScalarFlux_Heat, 1>(config, [&](auto tag) {
-    EdgeFluxResidual<typename decltype(tag)::type>(geometry, solver_container, config, opt);
+  DispatchScheme<CScalarFluxHeat, 1>(config, [&](auto tag) {
+    EdgeFluxResidual<typename decltype(tag)::type>(geometry, solverContainer, config, opt);
   });
 }
 
-void CHeatSolver::Source_Residual(CGeometry *geometry, CSolver **solver_container, CNumerics **numerics_container,
+void CHeatSolver::SourceResidual(CGeometry *geometry, CSolver **solverContainer, CNumerics **numericsContainer,
                                   CConfig *config, unsigned short iMesh) {
   SU2_ZONE_SCOPED
 
@@ -337,39 +337,39 @@ void CHeatSolver::Source_Residual(CGeometry *geometry, CSolver **solver_containe
 
  /*--- Custom user defined source term (from the python wrapper) ---*/
   if (config->GetPyCustomSource()) {
-    CustomSourceResidual(geometry, solver_container, numerics_container, config, iMesh);
+    CustomSourceResidual(geometry, solverContainer, numericsContainer, config, iMesh);
   }
 
 }
 
 
-void CHeatSolver::Set_Heatflux_Areas(CGeometry *geometry, CConfig *config) {
+void CHeatSolver::SetHeatfluxAreas(CGeometry *geometry, CConfig *config) {
   SU2_ZONE_SCOPED
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
 
-  string HeatFlux_Tag, Marker_Tag;
+  string heatFluxTag, markerTag;
 
-  su2double *Local_Surface_Areas, Local_HeatFlux_Areas_Monitor, Area, *Normal;
-  Local_Surface_Areas = new su2double[config->GetnMarker_HeatFlux()];
+  su2double *localSurfaceAreas, localHeatFluxAreasMonitor, area, *normal;
+  localSurfaceAreas = new su2double[config->GetnMarkerHeatFlux()];
 
-  for (auto  iMarker_HeatFlux = 0u; iMarker_HeatFlux < config->GetnMarker_HeatFlux(); iMarker_HeatFlux++ ) {
-    Local_Surface_Areas[iMarker_HeatFlux] = 0.0;
+  for (auto  iMarkerHeatFlux = 0u; iMarkerHeatFlux < config->GetnMarkerHeatFlux(); iMarkerHeatFlux++ ) {
+    localSurfaceAreas[iMarkerHeatFlux] = 0.0;
   }
-  Local_HeatFlux_Areas_Monitor = 0.0;
+  localHeatFluxAreasMonitor = 0.0;
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++) {
 
-    const auto Monitoring = config->GetMarker_All_Monitoring(iMarker);
+    const auto monitoring = config->GetMarkerAllMonitoring(iMarker);
 
-    for (auto iMarker_HeatFlux = 0u; iMarker_HeatFlux < config->GetnMarker_HeatFlux(); iMarker_HeatFlux++ ) {
+    for (auto iMarkerHeatFlux = 0u; iMarkerHeatFlux < config->GetnMarkerHeatFlux(); iMarkerHeatFlux++ ) {
 
-      HeatFlux_Tag = config->GetMarker_HeatFlux_TagBound(iMarker_HeatFlux);
-      Marker_Tag = config->GetMarker_All_TagBound(iMarker);
+      heatFluxTag = config->GetMarkerHeatFluxTagBound(iMarkerHeatFlux);
+      markerTag = config->GetMarkerAllTagBound(iMarker);
 
-      if (Marker_Tag == HeatFlux_Tag) {
+      if (markerTag == heatFluxTag) {
 
-        Local_Surface_Areas[iMarker_HeatFlux] = 0.0;
+        localSurfaceAreas[iMarkerHeatFlux] = 0.0;
 
         for(auto iVertex = 0ul; iVertex < geometry->nVertex[iMarker]; iVertex++ ) {
 
@@ -377,149 +377,149 @@ void CHeatSolver::Set_Heatflux_Areas(CGeometry *geometry, CConfig *config) {
 
           if(!geometry->nodes->GetDomain(iPoint)) continue;
 
-          Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-          Area = GeometryToolbox::Norm(nDim, Normal);
+          normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+          area = GeometryToolbox::Norm(nDim, normal);
 
-          Local_Surface_Areas[iMarker_HeatFlux] += Area;
+          localSurfaceAreas[iMarkerHeatFlux] += area;
 
-          if(Monitoring == YES)
-            Local_HeatFlux_Areas_Monitor += Area;
+          if(monitoring == YES)
+            localHeatFluxAreasMonitor += area;
 
         }
       }
     }
   }
 
-  SU2_MPI::Allreduce(Local_Surface_Areas, Surface_Areas.data(), Surface_Areas.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Local_HeatFlux_Areas_Monitor, &Total_HeatFlux_Areas_Monitor, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(localSurfaceAreas, surfaceAreas.data(), surfaceAreas.size(), MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&localHeatFluxAreasMonitor, &totalHeatFluxAreasMonitor, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  Total_HeatFlux_Areas = 0.0;
-  for(auto iMarker_HeatFlux = 0u; iMarker_HeatFlux < config->GetnMarker_HeatFlux(); iMarker_HeatFlux++ ) {
-    Total_HeatFlux_Areas += Surface_Areas[iMarker_HeatFlux];
+  totalHeatFluxAreas = 0.0;
+  for(auto iMarkerHeatFlux = 0u; iMarkerHeatFlux < config->GetnMarkerHeatFlux(); iMarkerHeatFlux++ ) {
+    totalHeatFluxAreas += surfaceAreas[iMarkerHeatFlux];
   }
 
-  delete[] Local_Surface_Areas;
+  delete[] localSurfaceAreas;
 
   } END_SU2_OMP_SAFE_GLOBAL_ACCESS
 }
 
-void CHeatSolver::BC_Isothermal_Wall(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                                     CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CHeatSolver::BCIsothermalWall(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                                     CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  const auto Marker_Tag = config->GetMarker_All_TagBound(val_marker);
-  su2double Twall = config->GetIsothermal_Temperature(Marker_Tag) / config->GetTemperature_Ref();
-  const bool IsPyCustom = config->GetMarker_All_PyCustom(val_marker);
+  const auto markerTag = config->GetMarkerAllTagBound(marker);
+  su2double twall = config->GetIsothermalTemperature(markerTag) / config->GetTemperatureRef();
+  const bool isPyCustom = config->GetMarkerAllPyCustom(marker);
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    if (IsPyCustom) {
-      Twall = geometry->GetCustomBoundaryTemperature(val_marker, iVertex) / config->GetTemperature_Ref();
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    if (isPyCustom) {
+      twall = geometry->GetCustomBoundaryTemperature(marker, iVertex) / config->GetTemperatureRef();
     }
-    IsothermalBoundaryCondition(geometry, solver_container[FLOW_SOL], config, val_marker, iVertex, Twall);
+    IsothermalBoundaryCondition(geometry, solverContainer[FLOW_SOL], config, marker, iVertex, twall);
   }
   END_SU2_OMP_FOR
 }
 
-void CHeatSolver::BC_HeatFlux_Wall(CGeometry* geometry, CSolver** solver_container, CNumerics* conv_numerics,
-                                   CNumerics* visc_numerics, CConfig* config, unsigned short val_marker) {
+void CHeatSolver::BCHeatFluxWall(CGeometry* geometry, CSolver** solverContainer, CNumerics* convNumerics,
+                                   CNumerics* viscNumerics, CConfig* config, unsigned short marker) {
   SU2_ZONE_SCOPED
-  const auto Marker_Tag = config->GetMarker_All_TagBound(val_marker);
-  const bool IsPyCustom = config->GetMarker_All_PyCustom(val_marker);
+  const auto markerTag = config->GetMarkerAllTagBound(marker);
+  const bool isPyCustom = config->GetMarkerAllPyCustom(marker);
 
-  su2double Wall_HeatFlux = config->GetWall_HeatFlux(Marker_Tag) / config->GetHeat_Flux_Ref();
-  if (config->GetIntegrated_HeatFlux()) {
-    Wall_HeatFlux /= geometry->GetSurfaceArea(config, val_marker);
+  su2double wallHeatFlux = config->GetWallHeatFlux(markerTag) / config->GetHeatFluxRef();
+  if (config->GetIntegratedHeatFlux()) {
+    wallHeatFlux /= geometry->GetSurfaceArea(config, marker);
   }
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
     if (!geometry->nodes->GetDomain(iPoint)) continue;
 
-    if (IsPyCustom) {
-      Wall_HeatFlux = geometry->GetCustomBoundaryHeatFlux(val_marker, iVertex) / config->GetHeat_Flux_Ref();
+    if (isPyCustom) {
+      wallHeatFlux = geometry->GetCustomBoundaryHeatFlux(marker, iVertex) / config->GetHeatFluxRef();
     }
     /*--- Viscous contribution to the residual at the wall. ---*/
-    const auto* Normal = geometry->vertex[val_marker][iVertex]->GetNormal();
-    const su2double Area = GeometryToolbox::Norm(nDim, Normal);
-    const su2double flux = Wall_HeatFlux * Area;
-    LinSysRes(iPoint, 0) -= flux;
+    const auto* normal = geometry->vertex[marker][iVertex]->GetNormal();
+    const su2double area = GeometryToolbox::Norm(nDim, normal);
+    const su2double flux = wallHeatFlux * area;
+    linSysRes(iPoint, 0) -= flux;
   }
   END_SU2_OMP_FOR
 }
 
-void CHeatSolver::BC_Inlet(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                           CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CHeatSolver::BCInlet(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                           CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
   if (!flow) return;
 
   const bool viscous = config->GetViscous();
-  auto* flowSolver = solver_container[FLOW_SOL];
+  auto* flowSolver = solverContainer[FLOW_SOL];
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    const auto* V_inlet = flowSolver->GetCharacPrimVar(val_marker, iVertex);
-    const su2double Temp_j = V_inlet[prim_idx.Temperature()];
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    const auto* vInlet = flowSolver->GetCharacPrimVar(marker, iVertex);
+    const su2double tempJ = vInlet[primIdx.Temperature()];
 
-    ghostNodes->SetSolution(iVertex, 0, Temp_j);
-    SetGhostPrimitives(iVertex, V_inlet);
-    SetGhostGeometry(geometry, val_marker, iVertex);
+    ghostNodes->SetSolution(iVertex, 0, tempJ);
+    SetGhostPrimitives(iVertex, vInlet);
+    SetGhostGeometry(geometry, marker, iVertex);
 
     /*--- Viscous contribution ---*/
 
     if (viscous) {
-      IsothermalBoundaryCondition(geometry, flowSolver, config, val_marker, iVertex, Temp_j);
+      IsothermalBoundaryCondition(geometry, flowSolver, config, marker, iVertex, tempJ);
     }
   }
   END_SU2_OMP_FOR
 
-  BoundaryFlux(geometry, solver_container, config, ScalarFluxOptions::BoundaryConvective(*config, false), val_marker);
+  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CHeatSolver::BC_Outlet(CGeometry *geometry, CSolver **solver_container,
-                             CNumerics *conv_numerics, CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CHeatSolver::BCOutlet(CGeometry *geometry, CSolver **solverContainer,
+                             CNumerics *convNumerics, CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
   if (!flow) return;
 
-  auto* flowSolver = solver_container[FLOW_SOL];
+  auto* flowSolver = solverContainer[FLOW_SOL];
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    const auto Point_Normal = geometry->vertex[val_marker][iVertex]->GetNormal_Neighbor();
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    const auto pointNormal = geometry->vertex[marker][iVertex]->GetNormalNeighbor();
 
-    ghostNodes->SetSolution(iVertex, 0, nodes->GetTemperature(Point_Normal));
-    SetGhostPrimitives(iVertex, flowSolver->GetCharacPrimVar(val_marker, iVertex));
-    SetGhostGeometry(geometry, val_marker, iVertex);
+    ghostNodes->SetSolution(iVertex, 0, nodes->GetTemperature(pointNormal));
+    SetGhostPrimitives(iVertex, flowSolver->GetCharacPrimVar(marker, iVertex));
+    SetGhostGeometry(geometry, marker, iVertex);
   }
   END_SU2_OMP_FOR
 
-  BoundaryFlux(geometry, solver_container, config, ScalarFluxOptions::BoundaryConvective(*config, false), val_marker);
+  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CHeatSolver::BC_Far_Field(CGeometry *geometry, CSolver **solver_container, CNumerics *conv_numerics,
-                               CNumerics *visc_numerics, CConfig *config, unsigned short val_marker) {
+void CHeatSolver::BCFarField(CGeometry *geometry, CSolver **solverContainer, CNumerics *convNumerics,
+                               CNumerics *viscNumerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
   if (!flow) return;
 
-  auto* flowSolver = solver_container[FLOW_SOL];
+  auto* flowSolver = solverContainer[FLOW_SOL];
 
   SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-  for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
-    ghostNodes->SetSolution(iVertex, 0, Solution_Inf[0]);
-    SetGhostPrimitives(iVertex, flowSolver->GetCharacPrimVar(val_marker, iVertex));
-    SetGhostGeometry(geometry, val_marker, iVertex);
+  for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
+    ghostNodes->SetSolution(iVertex, 0, solutionInf[0]);
+    SetGhostPrimitives(iVertex, flowSolver->GetCharacPrimVar(marker, iVertex));
+    SetGhostGeometry(geometry, marker, iVertex);
   }
   END_SU2_OMP_FOR
 
-  BoundaryFlux(geometry, solver_container, config, ScalarFluxOptions::BoundaryConvective(*config, false), val_marker);
+  BoundaryFlux(geometry, solverContainer, config, ScalarFluxOptions::BoundaryConvective(*config, false), marker);
 }
 
-void CHeatSolver::BC_Fluid_Interface(CGeometry *geometry, CSolver **solver_container, CNumerics*,
+void CHeatSolver::BCFluidInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics*,
                                      CNumerics*, CConfig *config) {
   SU2_ZONE_SCOPED
 
-  if (solver_container[FLOW_SOL] == nullptr) return;
+  if (solverContainer[FLOW_SOL] == nullptr) return;
 
   const auto optConv = ScalarFluxOptions::BoundaryConvective(*config, false);
   const auto optVisc = ScalarFluxOptions::BoundaryDiffusive(*config, true);
@@ -528,103 +528,103 @@ void CHeatSolver::BC_Fluid_Interface(CGeometry *geometry, CSolver **solver_conta
    * and eddy viscosity, already part of what SetGhostPrimitives copies from the donor state. ---*/
   const auto fillGhostExtras = [](unsigned long, unsigned long) {};
 
-  DispatchScheme<CScalarFlux_Heat, 1>(config, [&](auto tag) {
-    FluidInterfaceFluxResidual<typename decltype(tag)::type>(geometry, solver_container, config, optConv, optVisc,
+  DispatchScheme<CScalarFluxHeat, 1>(config, [&](auto tag) {
+    FluidInterfaceFluxResidual<typename decltype(tag)::type>(geometry, solverContainer, config, optConv, optVisc,
                                                              fillGhostExtras);
   });
 }
 
-void CHeatSolver::BC_ConjugateHeat_Interface(CGeometry *geometry, CSolver **solver_container, CNumerics *numerics, CConfig *config, unsigned short val_marker) {
+void CHeatSolver::BCConjugateHeatInterface(CGeometry *geometry, CSolver **solverContainer, CNumerics *numerics, CConfig *config, unsigned short marker) {
   SU2_ZONE_SCOPED
 
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
-  const su2double Temperature_Ref = config->GetTemperature_Ref();
-  const su2double rho_cp_solid = config->GetMaterialDensity(0) * config->GetSpecific_Heat_Cp();
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
+  const su2double temperatureRef = config->GetTemperatureRef();
+  const su2double rhoCpSolid = config->GetMaterialDensity(0) * config->GetSpecificHeatCp();
 
   if (flow) {
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-    for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
+    for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
 
-      const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+      const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
       if (geometry->nodes->GetDomain(iPoint)) {
-        const su2double T_Conjugate = GetConjugateHeatVariable(val_marker, iVertex, 0) / Temperature_Ref;
+        const su2double tConjugate = GetConjugateHeatVariable(marker, iVertex, 0) / temperatureRef;
 
-        nodes->SetSolution_Old(iPoint, &T_Conjugate);
-        LinSysRes(iPoint, 0) = 0.0;
-        nodes->SetRes_TruncErrorZero(iPoint);
+        nodes->SetSolutionOld(iPoint, &tConjugate);
+        linSysRes(iPoint, 0) = 0.0;
+        nodes->SetResTruncErrorZero(iPoint);
 
-        if (implicit) Jacobian.DeleteValsRowi(iPoint, 0);
+        if (implicit) jacobian.DeleteValsRowi(iPoint, 0);
       }
     }
     END_SU2_OMP_FOR
   } else {
     SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
-    for (auto iVertex = 0ul; iVertex < geometry->nVertex[val_marker]; iVertex++) {
+    for (auto iVertex = 0ul; iVertex < geometry->nVertex[marker]; iVertex++) {
 
-      const auto iPoint = geometry->vertex[val_marker][iVertex]->GetNode();
+      const auto iPoint = geometry->vertex[marker][iVertex]->GetNode();
 
       if (geometry->nodes->GetDomain(iPoint)) {
 
-        su2double const* Normal = geometry->vertex[val_marker][iVertex]->GetNormal();
-        const su2double Area = GeometryToolbox::Norm(nDim, Normal);
+        su2double const* normal = geometry->vertex[marker][iVertex]->GetNormal();
+        const su2double area = GeometryToolbox::Norm(nDim, normal);
 
-        const su2double thermal_diffusivity = GetConjugateHeatVariable(val_marker, iVertex, 2) / rho_cp_solid;
-        su2double HeatFlux = 0;
+        const su2double thermalDiffusivity = GetConjugateHeatVariable(marker, iVertex, 2) / rhoCpSolid;
+        su2double valHeatFlux = 0;
 
-        if ((config->GetKind_CHT_Coupling() == CHT_COUPLING::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
-            (config->GetKind_CHT_Coupling() == CHT_COUPLING::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
+        if ((config->GetKindCHTCoupling() == ChtCoupling::DIRECT_TEMPERATURE_ROBIN_HEATFLUX) ||
+            (config->GetKindCHTCoupling() == ChtCoupling::AVERAGED_TEMPERATURE_ROBIN_HEATFLUX)) {
 
-          const su2double Tinterface = nodes->GetTemperature(iPoint);
-          const su2double Tnormal_Conjugate = GetConjugateHeatVariable(val_marker, iVertex, 3) / Temperature_Ref;
+          const su2double tinterface = nodes->GetTemperature(iPoint);
+          const su2double tnormalConjugate = GetConjugateHeatVariable(marker, iVertex, 3) / temperatureRef;
 
-          const su2double HeatFluxDensity = thermal_diffusivity * (Tinterface - Tnormal_Conjugate);
-          HeatFlux = HeatFluxDensity * Area;
+          const su2double heatFluxDensity = thermalDiffusivity * (tinterface - tnormalConjugate);
+          valHeatFlux = heatFluxDensity * area;
 
           if (implicit) {
-            su2double Jacobian_i[1][1] = {{-thermal_diffusivity*Area}};
-            Jacobian.SubtractBlock2Diag(iPoint, Jacobian_i);
+            su2double valJacobianI[1][1] = {{-thermalDiffusivity*area}};
+            jacobian.SubtractBlock2Diag(iPoint, valJacobianI);
           }
         }
         else {
-          const su2double HeatFluxDensity =
-              GetConjugateHeatVariable(val_marker, iVertex, 1) / config->GetHeat_Flux_Ref();
-          HeatFlux = HeatFluxDensity*Area;
+          const su2double heatFluxDensity =
+              GetConjugateHeatVariable(marker, iVertex, 1) / config->GetHeatFluxRef();
+          valHeatFlux = heatFluxDensity*area;
         }
 
-        LinSysRes(iPoint, 0) += HeatFlux;
+        linSysRes(iPoint, 0) += valHeatFlux;
       }
     }
     END_SU2_OMP_FOR
   }
 }
 
-void CHeatSolver::Heat_Fluxes(CGeometry *geometry, CSolver **solver_container, CConfig *config) {
+void CHeatSolver::HeatFluxes(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
   SU2_ZONE_SCOPED
 
   unsigned long iPointNormal;
-  unsigned short Boundary, Monitoring;
-  su2double *Coord, *Coord_Normal, *Normal, Area, dist, Twall, dTdn;
-  string Marker_Tag, HeatFlux_Tag;
+  unsigned short boundary, monitoring;
+  su2double *coord, *coordNormal, *normal, area, dist, twall, dTdn;
+  string markerTag, heatFluxTag;
 
-  const su2double thermal_diffusivity = flow ? config->GetThermalConductivity_FreeStreamND()/config->GetSpecificHeatCp_FreeStreamND() :
+  const su2double thermalDiffusivity = flow ? config->GetThermalConductivityFreeStreamND()/config->GetSpecificHeatCpFreeStreamND() :
                                                config->GetThermalDiffusivity();
 
-  AllBound_HeatFlux = 0.0;
-  AllBound_AverageT = 0.0;
+  allBoundHeatFlux = 0.0;
+  allBoundAverageT = 0.0;
 
   for (auto iMarker = 0u; iMarker < nMarker; iMarker++ ) {
 
-    AverageT_per_Marker[iMarker]  = 0.0;
-    HeatFlux_per_Marker[iMarker]  = 0.0;
+    averageTPerMarker[iMarker]  = 0.0;
+    heatFluxPerMarker[iMarker]  = 0.0;
 
-    Boundary = config->GetMarker_All_KindBC(iMarker);
-    Marker_Tag = config->GetMarker_All_TagBound(iMarker);
-    Monitoring = config->GetMarker_All_Monitoring(iMarker);
+    boundary = config->GetMarkerAllKindBC(iMarker);
+    markerTag = config->GetMarkerAllTagBound(iMarker);
+    monitoring = config->GetMarkerAllMonitoring(iMarker);
 
-    if ( Boundary == ISOTHERMAL ) {
+    if ( boundary == ISOTHERMAL ) {
 
-      Twall = config->GetIsothermal_Temperature(Marker_Tag)/config->GetTemperature_Ref();
+      twall = config->GetIsothermalTemperature(markerTag)/config->GetTemperatureRef();
 
       for(auto iVertex = 0ul; iVertex < geometry->nVertex[iMarker]; iVertex++ ) {
 
@@ -632,28 +632,28 @@ void CHeatSolver::Heat_Fluxes(CGeometry *geometry, CSolver **solver_container, C
 
         if(geometry->nodes->GetDomain(iPoint)) {
 
-          iPointNormal = geometry->vertex[iMarker][iVertex]->GetNormal_Neighbor();
+          iPointNormal = geometry->vertex[iMarker][iVertex]->GetNormalNeighbor();
 
-          Coord = geometry->nodes->GetCoord(iPoint);
-          Coord_Normal = geometry->nodes->GetCoord(iPointNormal);
+          coord = geometry->nodes->GetCoord(iPoint);
+          coordNormal = geometry->nodes->GetCoord(iPointNormal);
 
-          Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-          Area = GeometryToolbox::Norm(nDim, Normal);
+          normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+          area = GeometryToolbox::Norm(nDim, normal);
 
           dist = 0.0;
-          for (auto iDim = 0u; iDim < nDim; iDim++) dist += (Coord_Normal[iDim]-Coord[iDim])*(Coord_Normal[iDim]-Coord[iDim]);
+          for (auto iDim = 0u; iDim < nDim; iDim++) dist += (coordNormal[iDim]-coord[iDim])*(coordNormal[iDim]-coord[iDim]);
           dist = sqrt(dist);
 
-          dTdn = (Twall - nodes->GetTemperature(iPointNormal))/dist;
+          dTdn = (twall - nodes->GetTemperature(iPointNormal))/dist;
 
-          HeatFlux[iMarker][iVertex] = thermal_diffusivity*dTdn*config->GetHeat_Flux_Ref();
+          heatFlux[iMarker][iVertex] = thermalDiffusivity*dTdn*config->GetHeatFluxRef();
 
-          HeatFlux_per_Marker[iMarker] += HeatFlux[iMarker][iVertex]*Area;
+          heatFluxPerMarker[iMarker] += heatFlux[iMarker][iVertex]*area;
 
         }
       }
     }
-    else if ( Boundary == CHT_WALL_INTERFACE || Boundary == HEAT_FLUX ) {
+    else if ( boundary == CHT_WALL_INTERFACE || boundary == HEAT_FLUX ) {
 
       for(auto iVertex = 0ul; iVertex < geometry->nVertex[iMarker]; iVertex++ ) {
 
@@ -661,80 +661,80 @@ void CHeatSolver::Heat_Fluxes(CGeometry *geometry, CSolver **solver_container, C
 
         if(geometry->nodes->GetDomain(iPoint)) {
 
-          iPointNormal = geometry->vertex[iMarker][iVertex]->GetNormal_Neighbor();
+          iPointNormal = geometry->vertex[iMarker][iVertex]->GetNormalNeighbor();
 
-          Twall = nodes->GetTemperature(iPoint);
+          twall = nodes->GetTemperature(iPoint);
 
-          Coord = geometry->nodes->GetCoord(iPoint);
-          Coord_Normal = geometry->nodes->GetCoord(iPointNormal);
+          coord = geometry->nodes->GetCoord(iPoint);
+          coordNormal = geometry->nodes->GetCoord(iPointNormal);
 
-          Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-          Area = GeometryToolbox::Norm(nDim, Normal);
+          normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+          area = GeometryToolbox::Norm(nDim, normal);
 
           dist = 0.0;
-          for (auto iDim = 0u; iDim < nDim; iDim++) dist += (Coord_Normal[iDim]-Coord[iDim])*(Coord_Normal[iDim]-Coord[iDim]);
+          for (auto iDim = 0u; iDim < nDim; iDim++) dist += (coordNormal[iDim]-coord[iDim])*(coordNormal[iDim]-coord[iDim]);
           dist = sqrt(dist);
 
-          dTdn = (Twall - nodes->GetTemperature(iPointNormal))/dist;
+          dTdn = (twall - nodes->GetTemperature(iPointNormal))/dist;
 
-          HeatFlux[iMarker][iVertex] = thermal_diffusivity*dTdn*config->GetHeat_Flux_Ref();
+          heatFlux[iMarker][iVertex] = thermalDiffusivity*dTdn*config->GetHeatFluxRef();
 
-          HeatFlux_per_Marker[iMarker] += HeatFlux[iMarker][iVertex]*Area;
+          heatFluxPerMarker[iMarker] += heatFlux[iMarker][iVertex]*area;
 
           /*--- We do only aim to compute averaged temperatures on the (interesting) heat flux walls ---*/
 
-          if ( Boundary == HEAT_FLUX ) {
+          if ( boundary == HEAT_FLUX ) {
 
-            AverageT_per_Marker[iMarker] += Twall*config->GetTemperature_Ref()*Area;
+            averageTPerMarker[iMarker] += twall*config->GetTemperatureRef()*area;
           }
         }
       }
     }
 
-    if (Monitoring == YES) {
+    if (monitoring == YES) {
 
-      AllBound_HeatFlux += HeatFlux_per_Marker[iMarker];
-      AllBound_AverageT += AverageT_per_Marker[iMarker];
+      allBoundHeatFlux += heatFluxPerMarker[iMarker];
+      allBoundAverageT += averageTPerMarker[iMarker];
     }
   }
 
-  su2double Send_Bound_HeatFlux = AllBound_HeatFlux;
-  su2double Send_Bound_AverageT = AllBound_AverageT;
-  SU2_MPI::Allreduce(&Send_Bound_HeatFlux, &AllBound_HeatFlux, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
-  SU2_MPI::Allreduce(&Send_Bound_AverageT, &AllBound_AverageT, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  su2double sendBoundHeatFlux = allBoundHeatFlux;
+  su2double sendBoundAverageT = allBoundAverageT;
+  SU2_MPI::Allreduce(&sendBoundHeatFlux, &allBoundHeatFlux, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
+  SU2_MPI::Allreduce(&sendBoundAverageT, &allBoundAverageT, 1, MPI_DOUBLE, MPI_SUM, SU2_MPI::GetComm());
 
-  if (Total_HeatFlux_Areas_Monitor != 0.0) {
-    Total_AverageT = AllBound_AverageT/Total_HeatFlux_Areas_Monitor;
+  if (totalHeatFluxAreasMonitor != 0.0) {
+    totalAverageT = allBoundAverageT/totalHeatFluxAreasMonitor;
   }
   else {
-    Total_AverageT = 0.0;
+    totalAverageT = 0.0;
   }
 
-  Total_HeatFlux = AllBound_HeatFlux;
+  totalHeatFlux = allBoundHeatFlux;
 }
 
-void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                               unsigned short iMesh, unsigned long Iteration) {
+void CHeatSolver::SetTimeStep(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                               unsigned short iMesh, unsigned long iteration) {
   SU2_ZONE_SCOPED
 
-  const bool implicit      = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
-  const bool time_stepping = (config->GetTime_Marching() == TIME_MARCHING::TIME_STEPPING);
-  const bool dual_time     = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                             (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
-  const su2double K_v = 0.25;
+  const bool implicit      = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
+  const bool timeStepping = (config->GetTimeMarching() == TimeMarching::TIME_STEPPING);
+  const bool dualTime     = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                             (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+  const su2double kV = 0.25;
 
-  const su2double prandtl_turb = config->GetPrandtl_Turb();
-  const su2double constant_thermal_diffusivity = config->GetThermalDiffusivity();
+  const su2double prandtlTurb = config->GetPrandtlTurb();
+  const su2double constantThermalDiffusivity = config->GetThermalDiffusivity();
 
-  const CVariable* flow_nodes = solver_container[FLOW_SOL] ? solver_container[FLOW_SOL]->GetNodes() : nullptr;
+  const CVariable* flowNodes = solverContainer[FLOW_SOL] ? solverContainer[FLOW_SOL]->GetNodes() : nullptr;
 
   /*--- Init thread-shared variables to compute min/max values.
    *    Critical sections are used for this instead of reduction
    *    clauses for compatibility with OpenMP 2.0 (Windows...). ---*/
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    Min_Delta_Time = 1e30;
-    Max_Delta_Time = 0.0;
-    Global_Delta_UnstTimeND = 1e30;
+    minDeltaTime = 1e30;
+    maxDeltaTime = 0.0;
+    globalDeltaUnstTimeND = 1e30;
   } END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
   /*--- Loop domain points. ---*/
@@ -744,28 +744,28 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
 
     /*--- Set maximum eigenvalues to zero. ---*/
 
-    nodes->SetMax_Lambda_Visc(iPoint, 0.0);
+    nodes->SetMaxLambdaVisc(iPoint, 0.0);
 
     /*--- Loop over the neighbors of point i. ---*/
 
     for (unsigned short iNeigh = 0; iNeigh < geometry->nodes->GetnPoint(iPoint); ++iNeigh) {
       const auto jPoint = geometry->nodes->GetPoint(iPoint,iNeigh);
       const auto iEdge = geometry->nodes->GetEdge(iPoint,iNeigh);
-      const auto* Normal = geometry->edges->GetNormal(iEdge);
-      const su2double Area2 = GeometryToolbox::SquaredNorm(nDim, Normal);
+      const auto* normal = geometry->edges->GetNormal(iEdge);
+      const su2double area2 = GeometryToolbox::SquaredNorm(nDim, normal);
 
       if (flow) {
-        const su2double thermal_conductivity = 0.5 * (flow_nodes->GetThermalConductivity(iPoint) +
-                                                   flow_nodes->GetThermalConductivity(jPoint));
-        const su2double heat_capacity_cp = 0.5 * (flow_nodes->GetSpecificHeatCp(iPoint) +
-                                                flow_nodes->GetSpecificHeatCp(jPoint));
-        const su2double eddy_viscosity = 0.5 * (flow_nodes->GetEddyViscosity(iPoint) +
-                                                flow_nodes->GetEddyViscosity(jPoint));
+        const su2double thermalConductivity = 0.5 * (flowNodes->GetThermalConductivity(iPoint) +
+                                                   flowNodes->GetThermalConductivity(jPoint));
+        const su2double heatCapacityCp = 0.5 * (flowNodes->GetSpecificHeatCp(iPoint) +
+                                                flowNodes->GetSpecificHeatCp(jPoint));
+        const su2double eddyViscosity = 0.5 * (flowNodes->GetEddyViscosity(iPoint) +
+                                                flowNodes->GetEddyViscosity(jPoint));
 
-        const su2double thermal_diffusivity = thermal_conductivity / heat_capacity_cp + eddy_viscosity / prandtl_turb;
-        nodes->AddMax_Lambda_Visc(iPoint, thermal_diffusivity * Area2);
+        const su2double thermalDiffusivity = thermalConductivity / heatCapacityCp + eddyViscosity / prandtlTurb;
+        nodes->AddMaxLambdaVisc(iPoint, thermalDiffusivity * area2);
       } else {
-        nodes->AddMax_Lambda_Visc(iPoint, constant_thermal_diffusivity * Area2);
+        nodes->AddMaxLambdaVisc(iPoint, constantThermalDiffusivity * area2);
       }
     }
   }
@@ -774,9 +774,9 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
   /*--- Loop boundary edges ---*/
 
   for (unsigned short iMarker = 0; iMarker < geometry->GetnMarker(); iMarker++) {
-    if ((config->GetMarker_All_KindBC(iMarker) != INTERNAL_BOUNDARY) &&
-        (config->GetMarker_All_KindBC(iMarker) != NEARFIELD_BOUNDARY) &&
-        (config->GetMarker_All_KindBC(iMarker) != PERIODIC_BOUNDARY)) {
+    if ((config->GetMarkerAllKindBC(iMarker) != INTERNAL_BOUNDARY) &&
+        (config->GetMarkerAllKindBC(iMarker) != NEARFIELD_BOUNDARY) &&
+        (config->GetMarkerAllKindBC(iMarker) != PERIODIC_BOUNDARY)) {
 
       SU2_OMP_FOR_STAT(OMP_MIN_SIZE)
       for (auto iVertex = 0ul; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
@@ -787,16 +787,16 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
 
         if (!geometry->nodes->GetDomain(iPoint)) continue;
 
-        const auto* Normal = geometry->vertex[iMarker][iVertex]->GetNormal();
-        const su2double Area2 = GeometryToolbox::SquaredNorm(nDim, Normal);
+        const auto* normal = geometry->vertex[iMarker][iVertex]->GetNormal();
+        const su2double area2 = GeometryToolbox::SquaredNorm(nDim, normal);
 
         if (flow) {
-          const su2double thermal_diffusivity =
-              flow_nodes->GetThermalConductivity(iPoint) / flow_nodes->GetSpecificHeatCp(iPoint) +
-              flow_nodes->GetEddyViscosity(iPoint) / prandtl_turb;
-          nodes->AddMax_Lambda_Visc(iPoint, thermal_diffusivity * Area2);
+          const su2double thermalDiffusivity =
+              flowNodes->GetThermalConductivity(iPoint) / flowNodes->GetSpecificHeatCp(iPoint) +
+              flowNodes->GetEddyViscosity(iPoint) / prandtlTurb;
+          nodes->AddMaxLambdaVisc(iPoint, thermalDiffusivity * area2);
         } else {
-          nodes->AddMax_Lambda_Visc(iPoint, constant_thermal_diffusivity * Area2);
+          nodes->AddMaxLambdaVisc(iPoint, constantThermalDiffusivity * area2);
         }
       }
       END_SU2_OMP_FOR
@@ -811,19 +811,19 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
     SU2_OMP_FOR_(schedule(static,omp_chunk_size) SU2_NOWAIT)
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
 
-      su2double local_delta_time = 0.0;
+      su2double localDeltaTime = 0.0;
 
-      const su2double Vol = geometry->nodes->GetVolume(iPoint);
-      if (Vol != 0.0) {
-        local_delta_time = nodes->GetLocalCFL(iPoint) * K_v * pow(Vol, 2) / nodes->GetMax_Lambda_Visc(iPoint);
+      const su2double vol = geometry->nodes->GetVolume(iPoint);
+      if (vol != 0.0) {
+        localDeltaTime = nodes->GetLocalCFL(iPoint) * kV * pow(vol, 2) / nodes->GetMaxLambdaVisc(iPoint);
         if (flow) {
-          switch (config->GetKind_TimeStep_Heat()) {
+          switch (config->GetKindTimeStepHeat()) {
             case BYFLOW:
             case CONVECTIVE:
-              local_delta_time = flow_nodes->GetDelta_Time(iPoint);
+              localDeltaTime = flowNodes->GetDeltaTime(iPoint);
               break;
             case MINIMUM:
-              local_delta_time = min(local_delta_time, flow_nodes->GetDelta_Time(iPoint));
+              localDeltaTime = min(localDeltaTime, flowNodes->GetDeltaTime(iPoint));
               break;
             case VISCOUS:
               break;
@@ -831,48 +831,48 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
               break;
           }
         }
-        minDt = min(minDt, local_delta_time);
-        maxDt = max(maxDt, local_delta_time);
+        minDt = min(minDt, localDeltaTime);
+        maxDt = max(maxDt, localDeltaTime);
       }
-      nodes->SetDelta_Time(iPoint, local_delta_time);
+      nodes->SetDeltaTime(iPoint, localDeltaTime);
     }
     END_SU2_OMP_FOR
     /*--- Min/max over threads. ---*/
-    atomicMin(minDt, Min_Delta_Time);
-    atomicMax(maxDt, Max_Delta_Time);
+    AtomicMin(minDt, minDeltaTime);
+    AtomicMax(maxDt, maxDeltaTime);
   }
 
   /*--- Compute the min/max dt (in parallel, now over mpi ranks). ---*/
 
   BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS {
-    if (config->GetComm_Level() == COMM_FULL) {
-      su2double rbuf_time;
-      SU2_MPI::Allreduce(&Min_Delta_Time, &rbuf_time, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-      Min_Delta_Time = rbuf_time;
+    if (config->GetCommLevel() == COMM_FULL) {
+      su2double rbufTime;
+      SU2_MPI::Allreduce(&minDeltaTime, &rbufTime, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+      minDeltaTime = rbufTime;
 
-      SU2_MPI::Allreduce(&Max_Delta_Time, &rbuf_time, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
-      Max_Delta_Time = rbuf_time;
+      SU2_MPI::Allreduce(&maxDeltaTime, &rbufTime, 1, MPI_DOUBLE, MPI_MAX, SU2_MPI::GetComm());
+      maxDeltaTime = rbufTime;
     }
-    Global_Delta_Time = Min_Delta_Time;
+    globalDeltaTime = minDeltaTime;
   } END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
   /*--- For exact time solution use the minimum delta time of the whole mesh. ---*/
-  if (time_stepping) {
+  if (timeStepping) {
 
     /*--- If the unsteady CFL is set to zero, it uses the defined unsteady time step,
      *    otherwise it computes the time step based on the unsteady CFL. ---*/
 
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
     {
-      if (config->GetUnst_CFL() == 0.0) {
-        Global_Delta_Time = config->GetDelta_UnstTime();
+      if (config->GetUnstCFL() == 0.0) {
+        globalDeltaTime = config->GetDeltaUnstTime();
       }
       else {
-        Global_Delta_Time = Min_Delta_Time;
+        globalDeltaTime = minDeltaTime;
       }
-      Max_Delta_Time = Global_Delta_Time;
+      maxDeltaTime = globalDeltaTime;
 
-      config->SetDelta_UnstTimeND(Global_Delta_Time);
+      config->SetDeltaUnstTimeND(globalDeltaTime);
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
 
@@ -880,8 +880,8 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
 
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-      nodes->SetLocalCFL(iPoint, config->GetUnst_CFL());
-      nodes->SetDelta_Time(iPoint, Global_Delta_Time);
+      nodes->SetLocalCFL(iPoint, config->GetUnstCFL());
+      nodes->SetDeltaTime(iPoint, globalDeltaTime);
     }
     END_SU2_OMP_FOR
 
@@ -890,102 +890,102 @@ void CHeatSolver::SetTime_Step(CGeometry *geometry, CSolver **solver_container, 
   /*--- Recompute the unsteady time step for the dual time strategy if the unsteady CFL is diferent from 0.
     * This is only done once because in dual time the time step cannot be variable. ---*/
 
-  if (dual_time && (Iteration == config->GetRestart_Iter()) && (config->GetUnst_CFL() != 0.0) && (iMesh == MESH_0)) {
+  if (dualTime && (iteration == config->GetRestartIter()) && (config->GetUnstCFL() != 0.0) && (iMesh == MESH_0)) {
 
     /*--- Thread-local variable for reduction. ---*/
     su2double glbDtND = 1e30;
 
     SU2_OMP_FOR_(schedule(static,omp_chunk_size) SU2_NOWAIT)
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-      glbDtND = min(glbDtND, config->GetUnst_CFL()*Global_Delta_Time / nodes->GetLocalCFL(iPoint));
+      glbDtND = min(glbDtND, config->GetUnstCFL()*globalDeltaTime / nodes->GetLocalCFL(iPoint));
     }
     END_SU2_OMP_FOR
-    atomicMin(glbDtND, Global_Delta_UnstTimeND);
+    AtomicMin(glbDtND, globalDeltaUnstTimeND);
 
     BEGIN_SU2_OMP_SAFE_GLOBAL_ACCESS
     {
-      SU2_MPI::Allreduce(&Global_Delta_UnstTimeND, &glbDtND, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
-      Global_Delta_UnstTimeND = glbDtND;
+      SU2_MPI::Allreduce(&globalDeltaUnstTimeND, &glbDtND, 1, MPI_DOUBLE, MPI_MIN, SU2_MPI::GetComm());
+      globalDeltaUnstTimeND = glbDtND;
 
-      config->SetDelta_UnstTimeND(Global_Delta_UnstTimeND);
+      config->SetDeltaUnstTimeND(globalDeltaUnstTimeND);
     }
     END_SU2_OMP_SAFE_GLOBAL_ACCESS
   }
 
   /*--- The pseudo local time (explicit integration) cannot be greater than the physical time ---*/
 
-  if (dual_time && !implicit) {
+  if (dualTime && !implicit) {
     SU2_OMP_FOR_STAT(omp_chunk_size)
     for (auto iPoint = 0ul; iPoint < nPointDomain; iPoint++) {
-      su2double dt = min((2.0/3.0)*config->GetDelta_UnstTimeND(), nodes->GetDelta_Time(iPoint));
-      nodes->SetDelta_Time(iPoint, dt);
+      su2double dt = min((2.0/3.0)*config->GetDeltaUnstTimeND(), nodes->GetDeltaTime(iPoint));
+      nodes->SetDeltaTime(iPoint, dt);
     }
     END_SU2_OMP_FOR
   }
 }
 
-void CHeatSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solver_container, CConfig *config, unsigned long TimeIter) {
+void CHeatSolver::SetInitialCondition(CGeometry **geometry, CSolver ***solverContainer, CConfig *config, unsigned long timeIter) {
   SU2_ZONE_SCOPED
 
-  const bool restart   = (config->GetRestart() || config->GetRestart_Flow());
-  const bool dual_time = ((config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST) ||
-                          (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND));
+  const bool restart   = (config->GetRestart() || config->GetRestartFlow());
+  const bool dualTime = ((config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST) ||
+                          (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND));
 
   /*--- If restart solution, then interpolate the flow solution to
    all the multigrid levels, this is important with the dual time strategy ---*/
 
-  if (restart && (TimeIter == 0)) {
+  if (restart && (timeIter == 0)) {
 
     for (auto iMesh = 1u; iMesh <= config->GetnMGLevels(); iMesh++) {
-      MultigridRestriction(*geometry[iMesh - 1], solver_container[iMesh - 1][HEAT_SOL]->GetNodes()->GetSolution(),
-                           *geometry[iMesh], solver_container[iMesh][HEAT_SOL]->GetNodes()->GetSolution());
-      solver_container[iMesh][HEAT_SOL]->InitiateComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION);
-      solver_container[iMesh][HEAT_SOL]->CompleteComms(geometry[iMesh], config, MPI_QUANTITIES::SOLUTION);
+      MultigridRestriction(*geometry[iMesh - 1], solverContainer[iMesh - 1][HEAT_SOL]->GetNodes()->GetSolution(),
+                           *geometry[iMesh], solverContainer[iMesh][HEAT_SOL]->GetNodes()->GetSolution());
+      solverContainer[iMesh][HEAT_SOL]->InitiateComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
+      solverContainer[iMesh][HEAT_SOL]->CompleteComms(geometry[iMesh], config, MpiQuantities::SOLUTION);
     }
   }
 
   /*--- The value of the solution for the first iteration of the dual time ---*/
 
-  if (dual_time && (TimeIter == 0 || (restart && (long)TimeIter == (long)config->GetRestart_Iter()))) {
+  if (dualTime && (timeIter == 0 || (restart && (long)timeIter == (long)config->GetRestartIter()))) {
 
     /*--- Push back the initial condition to previous solution containers
      for a 1st-order restart or when simply intitializing to freestream. ---*/
 
     for (auto iMesh = 0u; iMesh <= config->GetnMGLevels(); iMesh++) {
-      solver_container[iMesh][HEAT_SOL]->GetNodes()->Set_Solution_time_n();
-      solver_container[iMesh][HEAT_SOL]->GetNodes()->Set_Solution_time_n1();
+      solverContainer[iMesh][HEAT_SOL]->GetNodes()->SetSolutionTimeN();
+      solverContainer[iMesh][HEAT_SOL]->GetNodes()->SetSolutionTimeN1();
     }
 
-    if ((restart && (long)TimeIter == (long)config->GetRestart_Iter()) &&
-        (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND)) {
+    if ((restart && (long)timeIter == (long)config->GetRestartIter()) &&
+        (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND)) {
 
       /*--- Load an additional restart file for a 2nd-order restart ---*/
 
-      solver_container[MESH_0][HEAT_SOL]->LoadRestart(geometry, solver_container, config, SU2_TYPE::Int(config->GetRestart_Iter()-1), true);
+      solverContainer[MESH_0][HEAT_SOL]->LoadRestart(geometry, solverContainer, config, SU2_TYPE::Int(config->GetRestartIter()-1), true);
 
       /*--- Push back this new solution to time level N. ---*/
 
       for (auto iMesh = 0u; iMesh <= config->GetnMGLevels(); iMesh++) {
-        solver_container[iMesh][HEAT_SOL]->GetNodes()->Set_Solution_time_n();
+        solverContainer[iMesh][HEAT_SOL]->GetNodes()->SetSolutionTimeN();
       }
     }
   }
 }
 
-void CHeatSolver::SetResidual_DualTime(CGeometry *geometry, CSolver **solver_container, CConfig *config,
-                                       unsigned short iRKStep, unsigned short iMesh, unsigned short RunTime_EqSystem) {
+void CHeatSolver::SetResidualDualTime(CGeometry *geometry, CSolver **solverContainer, CConfig *config,
+                                       unsigned short iRKStep, unsigned short iMesh, unsigned short runTimeEqSystem) {
   SU2_ZONE_SCOPED
   if (flow) {
-    CScalarSolver<CHeatVariable>::SetResidual_DualTime(geometry, solver_container, config, iRKStep, iMesh, RunTime_EqSystem);
+    CScalarSolver<CHeatVariable>::SetResidualDualTime(geometry, solverContainer, config, iRKStep, iMesh, runTimeEqSystem);
     return;
   }
-  const bool first_order  = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_1ST);
-  const bool second_order = (config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND);
-  const bool implicit = (config->GetKind_TimeIntScheme() == EULER_IMPLICIT);
+  const bool firstOrder  = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_1ST);
+  const bool secondOrder = (config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND);
+  const bool implicit = (config->GetKindTimeIntScheme() == EULER_IMPLICIT);
 
   /*--- Store the physical time step ---*/
 
-  const su2double TimeStep = config->GetDelta_UnstTimeND();
+  const su2double timeStep = config->GetDeltaUnstTimeND();
 
   /*--- Compute the dual time-stepping source term ---*/
   /*--- Loop over all nodes (excluding halos) ---*/
@@ -999,30 +999,30 @@ void CHeatSolver::SetResidual_DualTime(CGeometry *geometry, CSolver **solver_con
       we are currently iterating on U^n+1 and that U^n & U^n-1 are fixed,
       previous solutions that are stored in memory. ---*/
 
-    const auto* U_time_nM1 = nodes->GetSolution_time_n1(iPoint);
-    const auto* U_time_n = nodes->GetSolution_time_n(iPoint);
-    const auto* U_time_nP1 = nodes->GetSolution(iPoint);
+    const auto* uTimeNM1 = nodes->GetSolutionTimeN1(iPoint);
+    const auto* uTimeN = nodes->GetSolutionTimeN(iPoint);
+    const auto* uTimeNP1 = nodes->GetSolution(iPoint);
 
     /*--- CV volume at time n+1. As we are on a static mesh, the volume
       of the CV will remained fixed for all time steps. ---*/
 
-    const su2double Volume_nP1 = geometry->nodes->GetVolume(iPoint);
+    const su2double volumeNP1 = geometry->nodes->GetVolume(iPoint);
 
     /*--- Compute the dual time-stepping source term based on the chosen
       time discretization scheme (1st- or 2nd-order).---*/
 
     for (auto iVar = 0u; iVar < nVar; iVar++) {
-      if (first_order)
-        LinSysRes(iPoint, iVar) += (U_time_nP1[iVar] - U_time_n[iVar]) * Volume_nP1 / TimeStep;
-      if (second_order)
-        LinSysRes(iPoint, iVar) += (3.0 * U_time_nP1[iVar] - 4.0 * U_time_n[iVar] +
-                                    1.0 * U_time_nM1[iVar]) * Volume_nP1 / (2.0 * TimeStep);
+      if (firstOrder)
+        linSysRes(iPoint, iVar) += (uTimeNP1[iVar] - uTimeN[iVar]) * volumeNP1 / timeStep;
+      if (secondOrder)
+        linSysRes(iPoint, iVar) += (3.0 * uTimeNP1[iVar] - 4.0 * uTimeN[iVar] +
+                                    1.0 * uTimeNM1[iVar]) * volumeNP1 / (2.0 * timeStep);
     }
 
     /*--- Compute the Jacobian contribution due to the dual time source term. ---*/
     if (implicit) {
-      if (first_order) Jacobian.AddVal2Diag(iPoint, Volume_nP1 / TimeStep);
-      if (second_order) Jacobian.AddVal2Diag(iPoint, (Volume_nP1 * 3.0) / (2.0 * TimeStep));
+      if (firstOrder) jacobian.AddVal2Diag(iPoint, volumeNP1 / timeStep);
+      if (secondOrder) jacobian.AddVal2Diag(iPoint, (volumeNP1 * 3.0) / (2.0 * timeStep));
     }
   }
   END_SU2_OMP_FOR

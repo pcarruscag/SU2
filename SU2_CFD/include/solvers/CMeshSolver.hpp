@@ -39,19 +39,19 @@
 class CMeshSolver final : public CFEASolver {
 protected:
 
-  bool time_domain;
+  bool timeDomain;
   bool multizone;
 
-  bool stiffness_set;          /*!< \brief Element-based stiffness is set. */
+  bool stiffnessSet;          /*!< \brief Element-based stiffness is set. */
 
-  unsigned long ElemCounter;   /*!< \brief Error (negative volume) counter. */
+  unsigned long elemCounter;   /*!< \brief Error (negative volume) counter. */
 
   /*!
    * \brief Minimum/Maximum distance and volume (in reference and current (deformed) coords).
    */
-  su2double MinVolume, MinVolume_Ref, MinVolume_Curr;
-  su2double MaxVolume, MaxVolume_Ref, MaxVolume_Curr;
-  su2double MinDistance, MaxDistance;
+  su2double minVolume, minVolumeRef, minVolumeCurr;
+  su2double maxVolume, maxVolumeRef, maxVolumeCurr;
+  su2double minDistance, maxDistance;
 
   vector<CMeshElement> element; /*!< \brief Vector which stores element information for each problem. */
 
@@ -91,24 +91,24 @@ protected:
    * \param[in] numerics - Description of the numerical method.
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeGridVelocity_FromBoundary(CGeometry **geometry, CNumerics **numerics, CConfig *config);
+  void ComputeGridVelocityFromBoundary(CGeometry **geometry, CNumerics **numerics, CConfig *config);
 
   /*!
    * \brief Check the boundary vertex that are going to be moved.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] velocity_transfer - Boolean for deforming displacement or velocity
+   * \param[in] velocityTransfer - Boolean for deforming displacement or velocity
    */
-  void SetBoundaryDisplacements(CGeometry *geometry, CConfig *config, bool velocity_transfer);
+  void SetBoundaryDisplacements(CGeometry *geometry, CConfig *config, bool velocityTransfer);
 
   /*!
    * \brief Apply forced displacement boundary conditions.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_marker - Index of the marker.
+   * \param[in] marker - Index of the marker.
    * \param[in] velocity - Boolean for deforming displacement or velocity.
    */
-  void BC_Deforming(CGeometry *geometry, const CConfig *config, unsigned short val_marker, bool velocity);
+  void BCDeforming(CGeometry *geometry, const CConfig *config, unsigned short marker, bool velocity);
 
   /*!
    * \brief Load the geometries at the previous time states n and nM1.
@@ -137,7 +137,7 @@ public:
    * \param[in] numerics - Numerics used in the solution.
    * \param[in] config - Definition of the particular problem.
    */
-  void SetMesh_Stiffness(CNumerics **numerics,
+  void SetMeshStiffness(CNumerics **numerics,
                          CConfig *config) override;
 
   /*!
@@ -145,42 +145,42 @@ public:
    * \param[in] indexNode - Index of the node.
    * \param[in] iDim - Dimension required.
    */
-  inline su2double Get_ValCoord(const CGeometry*,
+  inline su2double GetValCoord(const CGeometry*,
                                 unsigned long indexNode,
                                 unsigned short iDim) const override {
-    return static_cast<const CMeshBoundVariable*>(nodes)->GetMesh_Coord(indexNode,iDim);
+    return static_cast<const CMeshBoundVariable*>(nodes)->GetMeshCoord(indexNode,iDim);
   }
 
   /*!
    * \brief Move the mesh in time.
    */
-  void SetDualTime_Mesh(void) override;
+  void SetDualTimeMesh(void) override;
 
   /*!
    * \brief Load a solution from a restart file.
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry,
                    CSolver ***solver,
                    CConfig *config,
-                   int val_iter,
-                   bool val_update_geo) override;
+                   int iter,
+                   bool updateGeo) override;
 
   /*!
    * \brief Get minimun volume in the mesh
    * \return
    */
-  inline su2double GetMinimum_Volume() const override {return MinVolume_Curr;}
+  inline su2double GetMinimumVolume() const override {return minVolumeCurr;}
 
   /*!
    * \brief Get maximum volume in the mesh
    * \return
    */
-  inline su2double GetMaximum_Volume() const override {return MaxVolume_Curr;}
+  inline su2double GetMaximumVolume() const override {return maxVolumeCurr;}
 
   /*!
    * \brief Pitching definition for deforming mesh
@@ -188,7 +188,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current time iteration number
    */
-  void Surface_Pitching(CGeometry *geometry, CConfig *config, unsigned long iter);
+  void SurfacePitching(CGeometry *geometry, CConfig *config, unsigned long iter);
 
   /*!
    * \brief Rotating definition for deforming mesh
@@ -196,7 +196,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current time iteration number
    */
-  void Surface_Rotating(CGeometry *geometry, CConfig *config, unsigned long iter);
+  void SurfaceRotating(CGeometry *geometry, CConfig *config, unsigned long iter);
 
   /*!
    * \brief Plunging definition for deforming mesh
@@ -204,7 +204,7 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current time iteration number
    */
-  void Surface_Plunging(CGeometry *geometry, CConfig *config, unsigned long iter);
+  void SurfacePlunging(CGeometry *geometry, CConfig *config, unsigned long iter);
 
   /*!
    * \brief Translating definition for deforming mesh
@@ -212,6 +212,6 @@ public:
    * \param[in] config - Definition of the particular problem.
    * \param[in] iter - Current time iteration number
    */
-  void Surface_Translating(CGeometry *geometry, CConfig *config, unsigned long iter);
+  void SurfaceTranslating(CGeometry *geometry, CConfig *config, unsigned long iter);
 
 };

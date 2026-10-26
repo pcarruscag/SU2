@@ -64,29 +64,29 @@ class CWallModel {
    * \param[in]  velExchange            - Velocity at the exchange location.
    * \param[in]  muExchange             - Laminar viscosity at the exchange location.
    * \param[in]  pExchange              - Pressure at the exchange location.
-   * \param[in]  Wall_HeatFlux          - Value of the wall heat flux, if prescribed.
-   * \param[in]  HeatFlux_Prescribed    - Whether or not the wall heat flux is prescribed.
+   * \param[in]  wallHeatFlux          - Value of the wall heat flux, if prescribed.
+   * \param[in]  heatFluxPrescribed    - Whether or not the wall heat flux is prescribed.
    * \param[in]  Wall_Temperature       - Value of the wall temperature, if prescribed.
-   * \param[in]  Temperature_Prescribed - Wheter or not the wall temperature is prescribed.
-   * \param[in]  FluidModel             - Fluid model used in the solver.
+   * \param[in]  temperaturePrescribed - Wheter or not the wall temperature is prescribed.
+   * \param[in]  fluidModel             - Fluid model used in the solver.
    * \param[out] tauWall                - Wall shear stress, to be computed.
    * \param[out] qWall                  - Wall hear flux, to be computed (if not prescribed).
-   * \param[out] ViscosityWall          - Laminar viscosity at the wall, to be computed.
+   * \param[out] viscosityWall          - Laminar viscosity at the wall, to be computed.
    * \param[out] OverCvWall             - Thermal conductivity divided by Cv at the wall,
                                           to be computed.
    */
   virtual void WallShearStressAndHeatFlux(const su2double tExchange, const su2double velExchange,
                                           const su2double muExchange, const su2double pExchange,
-                                          const su2double Wall_HeatFlux, const bool HeatFlux_Prescribed,
-                                          const su2double TWall, const bool Temperature_Prescribed,
-                                          CFluidModel* FluidModel, su2double& tauWall, su2double& qWall,
-                                          su2double& ViscosityWall, su2double& kOverCvWall);
+                                          const su2double wallHeatFlux, const bool heatFluxPrescribed,
+                                          const su2double tWall, const bool temperaturePrescribed,
+                                          CFluidModel* fluidModel, su2double& tauWall, su2double& qWall,
+                                          su2double& viscosityWall, su2double& kOverCvWall);
 
  protected:
-  su2double h_wm;    /*!< \brief The thickness of the wall model. This is also basically the exchange location */
-  su2double Pr_lam;  /*!< \brief Laminar Prandtl number. */
-  su2double Pr_turb; /*!< \brief Turbulent Prandtl number. */
-  su2double karman;  /*!< \brief von Karman constant. */
+  su2double hWm;    /*!< \brief The thickness of the wall model. This is also basically the exchange location */
+  su2double prLam;  /*!< \brief Laminar Prandtl number. */
+  su2double prTurb; /*!< \brief Turbulent Prandtl number. */
+  su2double karman; /*!< \brief von Karman constant. */
 
  private:
   /*!
@@ -100,10 +100,10 @@ class CWallModel1DEQ : public CWallModel {
   /*!
    * \brief Constructor of the class.
    * \param[in] config     - Definition of the particular problem.
-   * \param[in] Marker_Tag - String, which identifies the boundary marker for
+   * \param[in] markerTag - String, which identifies the boundary marker for
                              which the wall model is used.
    */
-  CWallModel1DEQ(CConfig* config, const string& Marker_Tag);
+  CWallModel1DEQ(CConfig* config, const string& markerTag);
 
   /*!
    * \brief Function, which computes the wall shear stress and heat flux
@@ -112,29 +112,29 @@ class CWallModel1DEQ : public CWallModel {
    * \param[in]  velExchange            - Velocity at the exchange location.
    * \param[in]  muExchange             - Laminar viscosity at the exchange location.
    * \param[in]  pExchange              - Pressure at the exchange location.
-   * \param[in]  Wall_HeatFlux          - Value of the wall heat flux, if prescribed.
-   * \param[in]  HeatFlux_Prescribed    - Whether or not the wall heat flux is prescribed.
-   * \param[in]  Wall_Temperature       - Value of the wall temperature, if prescribed.
-   * \param[in]  Temperature_Prescribed - Wheter or not the wall temperature is prescribed.
-   * \param[in]  FluidModel             - Fluid model used in the solver.
+   * \param[in]  wallHeatFlux          - Value of the wall heat flux, if prescribed.
+   * \param[in]  heatFluxPrescribed    - Whether or not the wall heat flux is prescribed.
+   * \param[in]  wallTemperature       - Value of the wall temperature, if prescribed.
+   * \param[in]  temperaturePrescribed - Wheter or not the wall temperature is prescribed.
+   * \param[in]  fluidModel             - Fluid model used in the solver.
    * \param[out] tauWall                - Wall shear stress, to be computed.
    * \param[out] qWall                  - Wall hear flux, to be computed (if not prescribed).
-   * \param[out] ViscosityWall          - Laminar viscosity at the wall, to be computed.
+   * \param[out] viscosityWall          - Laminar viscosity at the wall, to be computed.
    * \param[out] kOverCvWall             - Thermal conductivity divided by Cv at the wall,
                                           to be computed.
    */
   void WallShearStressAndHeatFlux(const su2double tExchange, const su2double velExchange, const su2double muExchange,
-                                  const su2double pExchange, const su2double Wall_HeatFlux,
-                                  const bool HeatFlux_Prescribed, const su2double Wall_Temperature,
-                                  const bool Temperature_Prescribed, CFluidModel* FluidModel, su2double& tauWall,
-                                  su2double& qWall, su2double& ViscosityWall, su2double& kOverCvWall) override;
+                                  const su2double pExchange, const su2double wallHeatFlux,
+                                  const bool heatFluxPrescribed, const su2double wallTemperature,
+                                  const bool temperaturePrescribed, CFluidModel* fluidModel, su2double& tauWall,
+                                  su2double& qWall, su2double& viscosityWall, su2double& kOverCvWall) override;
 
  private:
   su2double expansionRatio; /*!< \brief  Stretching factor used for the wall model grid. */
   int numPoints;            /*!< \brief  Number of points used in the wall model grid. */
 
-  vector<su2double> y_cv; /*!< \brief  The coordinates in normal direction of the wall model grid (control volumes). */
-  vector<su2double> y_fa; /*!< \brief  The coordinates in normal direction of the wall model grid (faces of CV). */
+  vector<su2double> yCv; /*!< \brief  The coordinates in normal direction of the wall model grid (control volumes). */
+  vector<su2double> yFa; /*!< \brief  The coordinates in normal direction of the wall model grid (faces of CV). */
 
   /*!
    * \brief Default constructor of the class, disabled.
@@ -147,10 +147,10 @@ class CWallModelLogLaw : public CWallModel {
   /*!
    * \brief Constructor of the class, which initializes the object.
    * \param[in] config     - Definition of the particular problem.
-   * \param[in] Marker_Tag - String, which identifies the boundary marker for
+   * \param[in] markerTag - String, which identifies the boundary marker for
                              which the wall model is used.
    */
-  CWallModelLogLaw(CConfig* config, const string& Marker_Tag);
+  CWallModelLogLaw(CConfig* config, const string& markerTag);
 
   /*!
    * \brief Function, which computes the wall shear stress and heat flux
@@ -159,25 +159,25 @@ class CWallModelLogLaw : public CWallModel {
    * \param[in]  velExchange            - Velocity at the exchange location.
    * \param[in]  muExchange             - Laminar Viscosity at the exchange location.
    * \param[in]  pExchange              - Pressure at the exchange location.
-   * \param[in]  Wall_HeatFlux          - Value of the wall heat flux, if prescribed.
-   * \param[in]  HeatFlux_Prescribed    - Whether or not the wall heat flux is prescribed.
-   * \param[in]  Wall_Temperature       - Value of the wall temperature, if prescribed.
-   * \param[in]  Temperature_Prescribed - Wheter or not the wall temperature is prescribed.
-   * \param[in]  FluidModel             - Fluid model used in the solver.
+   * \param[in]  wallHeatFlux          - Value of the wall heat flux, if prescribed.
+   * \param[in]  heatFluxPrescribed    - Whether or not the wall heat flux is prescribed.
+   * \param[in]  wallTemperature       - Value of the wall temperature, if prescribed.
+   * \param[in]  temperaturePrescribed - Wheter or not the wall temperature is prescribed.
+   * \param[in]  fluidModel             - Fluid model used in the solver.
    * \param[out] tauWall                - Wall shear stress, to be computed.
    * \param[out] qWall                  - Wall hear flux, to be computed (if not prescribed).
-   * \param[out] ViscosityWall          - Laminar viscosity at the wall, to be computed.
+   * \param[out] viscosityWall          - Laminar viscosity at the wall, to be computed.
    * \param[out] kOverCvWall             - Thermal conductivity divided by Cv at the wall,
    to be computed.
    */
   void WallShearStressAndHeatFlux(const su2double tExchange, const su2double velExchange, const su2double muExchange,
-                                  const su2double pExchange, const su2double Wall_HeatFlux,
-                                  const bool HeatFlux_Prescribed, const su2double Wall_Temperature,
-                                  const bool Temperature_Prescribed, CFluidModel* FluidModel, su2double& tauWall,
-                                  su2double& qWall, su2double& ViscosityWall, su2double& kOverCvWall) override;
+                                  const su2double pExchange, const su2double wallHeatFlux,
+                                  const bool heatFluxPrescribed, const su2double wallTemperature,
+                                  const bool temperaturePrescribed, CFluidModel* fluidModel, su2double& tauWall,
+                                  su2double& qWall, su2double& viscosityWall, su2double& kOverCvWall) override;
 
  private:
-  su2double C; /*!< \brief Constant to match the Reichardt BL profile. */
+  su2double c; /*!< \brief Constant to match the Reichardt BL profile. */
 
   /*!
    * \brief Default constructor of the class, disabled.

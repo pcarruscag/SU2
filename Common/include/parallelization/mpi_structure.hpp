@@ -104,29 +104,29 @@ class CBaseMPIWrapper {
   using Win = MPI_Win;
 
  protected:
-  static int Rank, Size, MinRankError;
+  static int rank, size, minRankError;
   static Comm currentComm;
   static bool winMinRankErrorInUse;
   static Win winMinRankError;
 
  public:
-  static void CopyData(const void* sendbuf, void* recvbuf, int size, Datatype datatype, int recvshift = 0,
+  static void CopyData(const void* sendbuf, void* recvbuf, int valSize, Datatype datatype, int recvshift = 0,
                        int sendshift = 0);
 
-  static void Error(const std::string& ErrorMsg, const std::string& FunctionName);
+  static void Error(const std::string& errorMsg, const std::string& functionName);
 
-  static inline int GetRank() { return Rank; }
+  static inline int GetRank() { return rank; }
 
-  static inline int GetSize() { return Size; }
+  static inline int GetSize() { return size; }
 
   static inline void SetComm(Comm newComm) {
     currentComm = newComm;
-    MPI_Comm_rank(currentComm, &Rank);
-    MPI_Comm_size(currentComm, &Size);
+    MPI_Comm_rank(currentComm, &rank);
+    MPI_Comm_size(currentComm, &size);
 
     if (winMinRankErrorInUse) MPI_Win_free(&winMinRankError);
-    MinRankError = Size;
-    MPI_Win_create(&MinRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
+    minRankError = size;
+    MPI_Win_create(&minRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
     winMinRankErrorInUse = true;
   }
 
@@ -134,27 +134,27 @@ class CBaseMPIWrapper {
 
   static inline void Init(int* argc, char*** argv) {
     MPI_Init(argc, argv);
-    MPI_Comm_rank(currentComm, &Rank);
-    MPI_Comm_size(currentComm, &Size);
+    MPI_Comm_rank(currentComm, &rank);
+    MPI_Comm_size(currentComm, &size);
 
-    MinRankError = Size;
-    MPI_Win_create(&MinRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
+    minRankError = size;
+    MPI_Win_create(&minRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
     winMinRankErrorInUse = true;
   }
 
-  static inline void Init_thread(int* argc, char*** argv, int required, int* provided) {
+  static inline void InitThread(int* argc, char*** argv, int required, int* provided) {
     MPI_Init_thread(argc, argv, required, provided);
-    MPI_Comm_rank(currentComm, &Rank);
-    MPI_Comm_size(currentComm, &Size);
+    MPI_Comm_rank(currentComm, &rank);
+    MPI_Comm_size(currentComm, &size);
 
-    MinRankError = Size;
-    MPI_Win_create(&MinRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
+    minRankError = size;
+    MPI_Win_create(&minRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
     winMinRankErrorInUse = true;
   }
 
-  static inline void Comm_rank(Comm comm, int* rank) { MPI_Comm_rank(comm, rank); }
+  static inline void CommRank(Comm comm, int* valRank) { MPI_Comm_rank(comm, valRank); }
 
-  static inline void Comm_size(Comm comm, int* size) { MPI_Comm_size(comm, size); }
+  static inline void CommSize(Comm comm, int* valSize) { MPI_Comm_size(comm, valSize); }
 
   static inline void Finalize() {
     if (winMinRankErrorInUse) MPI_Win_free(&winMinRankError);
@@ -165,7 +165,7 @@ class CBaseMPIWrapper {
 
   static inline void Abort(Comm comm, int error) { MPI_Abort(comm, error); }
 
-  static inline void Get_count(const Status* status, Datatype datatype, int* count) {
+  static inline void GetCount(const Status* status, Datatype datatype, int* count) {
     MPI_Get_count(status, datatype, count);
   }
 
@@ -180,10 +180,10 @@ class CBaseMPIWrapper {
 
   static inline void Wait(Request* request, Status* status) { MPI_Wait(request, status); }
 
-  static inline int Request_free(Request* request) { return MPI_Request_free(request); }
+  static inline int RequestFree(Request* request) { return MPI_Request_free(request); }
 
-  static inline void Testall(int count, Request* array_of_requests, int* flag, Status* array_of_statuses) {
-    MPI_Testall(count, array_of_requests, flag, array_of_statuses);
+  static inline void Testall(int count, Request* arrayOfRequests, int* flag, Status* arrayOfStatuses) {
+    MPI_Testall(count, arrayOfRequests, flag, arrayOfStatuses);
   }
 
   static inline void Waitall(int nrequests, Request* request, Status* status) {
@@ -249,8 +249,8 @@ class CBaseMPIWrapper {
     MPI_Sendrecv(sendbuf, sendcnt, sendtype, dest, sendtag, recvbuf, recvcnt, recvtype, source, recvtag, comm, status);
   }
 
-  static inline void Reduce_scatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
-                                    Comm comm) {
+  static inline void ReduceScatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
+                                   Comm comm) {
     MPI_Reduce_scatter(sendbuf, recvbuf, recvcounts, datatype, op, comm);
   }
 
@@ -278,44 +278,44 @@ class CMediMPIWrapper : public CBaseMPIWrapper {
   static inline void Init(int* argc, char*** argv) {
     AMPI_Init(argc, argv);
     mediTypes = new MediTypes();
-    AMPI_Comm_rank(convertComm(currentComm), &Rank);
-    AMPI_Comm_size(convertComm(currentComm), &Size);
+    AMPI_Comm_rank(ConvertComm(currentComm), &rank);
+    AMPI_Comm_size(ConvertComm(currentComm), &size);
 
-    MinRankError = Size;
-    MPI_Win_create(&MinRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
+    minRankError = size;
+    MPI_Win_create(&minRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
     winMinRankErrorInUse = true;
   }
 
-  static inline void Init_thread(int* argc, char*** argv, int required, int* provided) {
+  static inline void InitThread(int* argc, char*** argv, int required, int* provided) {
     AMPI_Init_thread(argc, argv, required, provided);
     mediTypes = new MediTypes();
-    AMPI_Comm_rank(convertComm(currentComm), &Rank);
-    AMPI_Comm_size(convertComm(currentComm), &Size);
+    AMPI_Comm_rank(ConvertComm(currentComm), &rank);
+    AMPI_Comm_size(ConvertComm(currentComm), &size);
 
-    MinRankError = Size;
-    MPI_Win_create(&MinRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
+    minRankError = size;
+    MPI_Win_create(&minRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
     winMinRankErrorInUse = true;
   }
 
-  static inline void Init_AMPI(void) {
+  static inline void InitAMPI(void) {
     AMPI_Init_common();
     mediTypes = new MediTypes();
   }
 
   static inline void SetComm(Comm newComm) {
     currentComm = newComm;
-    AMPI_Comm_rank(convertComm(currentComm), &Rank);
-    AMPI_Comm_size(convertComm(currentComm), &Size);
+    AMPI_Comm_rank(ConvertComm(currentComm), &rank);
+    AMPI_Comm_size(ConvertComm(currentComm), &size);
 
     if (winMinRankErrorInUse) MPI_Win_free(&winMinRankError);
-    MinRankError = Size;
-    MPI_Win_create(&MinRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
+    minRankError = size;
+    MPI_Win_create(&minRankError, sizeof(int), sizeof(int), MPI_INFO_NULL, currentComm, &winMinRankError);
     winMinRankErrorInUse = true;
   }
 
-  static inline AMPI_Comm convertComm(MPI_Comm comm) { return comm; }
+  static inline AMPI_Comm ConvertComm(MPI_Comm comm) { return comm; }
 
-  static inline AMPI_Datatype convertDatatype(MPI_Datatype datatype) {
+  static inline AMPI_Datatype ConvertDatatype(MPI_Datatype datatype) {
     if (datatype == MPI_DOUBLE) {
       return AMPI_ADOUBLE;
     } else if (datatype == MPI_SHORT) {
@@ -338,7 +338,7 @@ class CMediMPIWrapper : public CBaseMPIWrapper {
     }
   }
 
-  static inline AMPI_Op convertOp(MPI_Op op) {
+  static inline AMPI_Op ConvertOp(MPI_Op op) {
     if (MPI_SUM == op) {
       return medi::AMPI_SUM;
     } else if (MPI_PROD == op) {
@@ -355,9 +355,9 @@ class CMediMPIWrapper : public CBaseMPIWrapper {
     }
   }
 
-  static inline void Comm_rank(Comm comm, int* rank) { AMPI_Comm_rank(convertComm(comm), rank); }
+  static inline void CommRank(Comm comm, int* valRank) { AMPI_Comm_rank(ConvertComm(comm), valRank); }
 
-  static inline void Comm_size(Comm comm, int* size) { AMPI_Comm_size(convertComm(comm), size); }
+  static inline void CommSize(Comm comm, int* valSize) { AMPI_Comm_size(ConvertComm(comm), valSize); }
 
   static inline void Finalize() {
     if (winMinRankErrorInUse) MPI_Win_free(&winMinRankError);
@@ -366,29 +366,29 @@ class CMediMPIWrapper : public CBaseMPIWrapper {
     AMPI_Finalize();
   }
 
-  static inline void Barrier(Comm comm) { AMPI_Barrier(convertComm(comm)); }
+  static inline void Barrier(Comm comm) { AMPI_Barrier(ConvertComm(comm)); }
 
-  static inline void Abort(Comm comm, int error) { AMPI_Abort(convertComm(comm), error); }
+  static inline void Abort(Comm comm, int error) { AMPI_Abort(ConvertComm(comm), error); }
 
-  static inline void Get_count(const Status* status, Datatype datatype, int* count) {
-    AMPI_Get_count(status, convertDatatype(datatype), count);
+  static inline void GetCount(const Status* status, Datatype datatype, int* count) {
+    AMPI_Get_count(status, ConvertDatatype(datatype), count);
   }
 
   static inline void Isend(const void* buf, int count, Datatype datatype, int dest, int tag, Comm comm,
                            Request* request) {
-    AMPI_Isend(buf, count, convertDatatype(datatype), dest, tag, convertComm(comm), request);
+    AMPI_Isend(buf, count, ConvertDatatype(datatype), dest, tag, ConvertComm(comm), request);
   }
 
   static inline void Irecv(void* buf, int count, Datatype datatype, int dest, int tag, Comm comm, Request* request) {
-    AMPI_Irecv(buf, count, convertDatatype(datatype), dest, tag, convertComm(comm), request);
+    AMPI_Irecv(buf, count, ConvertDatatype(datatype), dest, tag, ConvertComm(comm), request);
   }
 
   static inline void Wait(SU2_MPI::Request* request, Status* status) { AMPI_Wait(request, status); }
 
-  static inline int Request_free(Request* request) { return AMPI_Request_free(request); }
+  static inline int RequestFree(Request* request) { return AMPI_Request_free(request); }
 
-  static inline void Testall(int count, Request* array_of_requests, int* flag, Status* array_of_statuses) {
-    AMPI_Testall(count, array_of_requests, flag, array_of_statuses);
+  static inline void Testall(int count, Request* arrayOfRequests, int* flag, Status* arrayOfStatuses) {
+    AMPI_Testall(count, arrayOfRequests, flag, arrayOfStatuses);
   }
 
   static inline void Waitall(int nrequests, Request* request, Status* status) {
@@ -396,75 +396,75 @@ class CMediMPIWrapper : public CBaseMPIWrapper {
   }
 
   static inline void Probe(int source, int tag, Comm comm, Status* status) {
-    AMPI_Probe(source, tag, convertComm(comm), status);
+    AMPI_Probe(source, tag, ConvertComm(comm), status);
   }
 
   static inline void Send(const void* buf, int count, Datatype datatype, int dest, int tag, Comm comm) {
-    AMPI_Send(buf, count, convertDatatype(datatype), dest, tag, convertComm(comm));
+    AMPI_Send(buf, count, ConvertDatatype(datatype), dest, tag, ConvertComm(comm));
   }
 
   static inline void Recv(void* buf, int count, Datatype datatype, int dest, int tag, Comm comm, Status* status) {
-    AMPI_Recv(buf, count, convertDatatype(datatype), dest, tag, convertComm(comm), status);
+    AMPI_Recv(buf, count, ConvertDatatype(datatype), dest, tag, ConvertComm(comm), status);
   }
 
   static inline void Bcast(void* buf, int count, Datatype datatype, int root, Comm comm) {
-    AMPI_Bcast(buf, count, convertDatatype(datatype), root, convertComm(comm));
+    AMPI_Bcast(buf, count, ConvertDatatype(datatype), root, ConvertComm(comm));
   }
 
   static inline void Reduce(const void* sendbuf, void* recvbuf, int count, Datatype datatype, Op op, int root,
                             Comm comm) {
-    AMPI_Reduce(sendbuf, recvbuf, count, convertDatatype(datatype), convertOp(op), root, convertComm(comm));
+    AMPI_Reduce(sendbuf, recvbuf, count, ConvertDatatype(datatype), ConvertOp(op), root, ConvertComm(comm));
   }
 
   static inline void Allreduce(const void* sendbuf, void* recvbuf, int count, Datatype datatype, Op op, Comm comm) {
-    AMPI_Allreduce(sendbuf, recvbuf, count, convertDatatype(datatype), convertOp(op), convertComm(comm));
+    AMPI_Allreduce(sendbuf, recvbuf, count, ConvertDatatype(datatype), ConvertOp(op), ConvertComm(comm));
   }
 
   static inline void Gather(const void* sendbuf, int sendcnt, Datatype sendtype, void* recvbuf, int recvcnt,
                             Datatype recvtype, int root, Comm comm) {
-    AMPI_Gather(sendbuf, sendcnt, convertDatatype(sendtype), recvbuf, recvcnt, convertDatatype(recvtype), root,
-                convertComm(comm));
+    AMPI_Gather(sendbuf, sendcnt, ConvertDatatype(sendtype), recvbuf, recvcnt, ConvertDatatype(recvtype), root,
+                ConvertComm(comm));
   }
 
   static inline void Scatter(const void* sendbuf, int sendcnt, Datatype sendtype, void* recvbuf, int recvcnt,
                              Datatype recvtype, int root, Comm comm) {
-    AMPI_Scatter(sendbuf, sendcnt, convertDatatype(sendtype), recvbuf, recvcnt, convertDatatype(recvtype), root,
-                 convertComm(comm));
+    AMPI_Scatter(sendbuf, sendcnt, ConvertDatatype(sendtype), recvbuf, recvcnt, ConvertDatatype(recvtype), root,
+                 ConvertComm(comm));
   }
 
   static inline void Allgather(const void* sendbuf, int sendcnt, Datatype sendtype, void* recvbuf, int recvcnt,
                                Datatype recvtype, Comm comm) {
-    AMPI_Allgather(sendbuf, sendcnt, convertDatatype(sendtype), recvbuf, recvcnt, convertDatatype(recvtype),
-                   convertComm(comm));
+    AMPI_Allgather(sendbuf, sendcnt, ConvertDatatype(sendtype), recvbuf, recvcnt, ConvertDatatype(recvtype),
+                   ConvertComm(comm));
   }
 
   static inline void Allgatherv(const void* sendbuf, int sendcount, Datatype sendtype, void* recvbuf,
                                 const int* recvcounts, const int* displs, Datatype recvtype, Comm comm) {
-    AMPI_Allgatherv(sendbuf, sendcount, convertDatatype(sendtype), recvbuf, recvcounts, displs,
-                    convertDatatype(recvtype), convertComm(comm));
+    AMPI_Allgatherv(sendbuf, sendcount, ConvertDatatype(sendtype), recvbuf, recvcounts, displs,
+                    ConvertDatatype(recvtype), ConvertComm(comm));
   }
 
   static inline void Alltoall(const void* sendbuf, int sendcount, Datatype sendtype, void* recvbuf, int recvcount,
                               Datatype recvtype, Comm comm) {
-    AMPI_Alltoall(sendbuf, sendcount, convertDatatype(sendtype), recvbuf, recvcount, convertDatatype(recvtype),
-                  convertComm(comm));
+    AMPI_Alltoall(sendbuf, sendcount, ConvertDatatype(sendtype), recvbuf, recvcount, ConvertDatatype(recvtype),
+                  ConvertComm(comm));
   }
 
   static inline void Alltoallv(const void* sendbuf, const int* sendcounts, const int* sdispls, Datatype sendtype,
                                void* recvbuf, const int* recvcounts, const int* recvdispls, Datatype recvtype,
                                Comm comm) {
-    AMPI_Alltoallv(sendbuf, sendcounts, sdispls, convertDatatype(sendtype), recvbuf, recvcounts, recvdispls,
-                   convertDatatype(recvtype), comm);
+    AMPI_Alltoallv(sendbuf, sendcounts, sdispls, ConvertDatatype(sendtype), recvbuf, recvcounts, recvdispls,
+                   ConvertDatatype(recvtype), comm);
   }
 
   static inline void Sendrecv(const void* sendbuf, int sendcnt, Datatype sendtype, int dest, int sendtag, void* recvbuf,
                               int recvcnt, Datatype recvtype, int source, int recvtag, Comm comm, Status* status) {
-    AMPI_Sendrecv(sendbuf, sendcnt, convertDatatype(sendtype), dest, sendtag, recvbuf, recvcnt,
-                  convertDatatype(recvtype), source, recvtag, convertComm(comm), status);
+    AMPI_Sendrecv(sendbuf, sendcnt, ConvertDatatype(sendtype), dest, sendtag, recvbuf, recvcnt,
+                  ConvertDatatype(recvtype), source, recvtag, ConvertComm(comm), status);
   }
 
-  static inline void Reduce_scatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
-                                    Comm comm) {
+  static inline void ReduceScatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
+                                   Comm comm) {
     if (datatype == MPI_DOUBLE) Error("Reduce_scatter not possible with MPI_DOUBLE", CURRENT_FUNCTION);
     MPI_Reduce_scatter(sendbuf, recvbuf, recvcounts, datatype, op, comm);
   }
@@ -512,18 +512,18 @@ class CBaseMPIWrapper {
   };
 
  private:
-  static int Rank, Size;
+  static int rank, size;
   static Comm currentComm;
 
  public:
-  static void CopyData(const void* sendbuf, void* recvbuf, int size, Datatype datatype, int recvshift = 0,
+  static void CopyData(const void* sendbuf, void* recvbuf, int valSize, Datatype datatype, int recvshift = 0,
                        int sendshift = 0);
 
-  static void Error(const std::string& ErrorMsg, const std::string& FunctionName);
+  static void Error(const std::string& errorMsg, const std::string& functionName);
 
-  static inline int GetRank() { return Rank; }
+  static inline int GetRank() { return rank; }
 
-  static inline int GetSize() { return Size; }
+  static inline int GetSize() { return size; }
 
   static inline void SetComm(Comm newComm) { currentComm = newComm; }
 
@@ -531,15 +531,15 @@ class CBaseMPIWrapper {
 
   static inline void Init(int* argc, char*** argv) {}
 
-  static inline void Init_thread(int* argc, char*** argv, int required, int* provided) { *provided = required; }
+  static inline void InitThread(int* argc, char*** argv, int required, int* provided) { *provided = required; }
 
   static inline void Barrier(Comm comm) {}
 
   static inline void Abort(Comm comm, int error) { exit(EXIT_FAILURE); }
 
-  static inline void Comm_rank(Comm comm, int* rank) { *rank = 0; }
+  static inline void CommRank(Comm comm, int* valRank) { *valRank = 0; }
 
-  static inline void Comm_size(Comm comm, int* size) { *size = 1; }
+  static inline void CommSize(Comm comm, int* valSize) { *valSize = 1; }
 
   static inline void Finalize() {}
 
@@ -550,7 +550,7 @@ class CBaseMPIWrapper {
 
   static inline void Wait(Request* request, Status* status) {}
 
-  static inline int Request_free(Request* request) { return 0; }
+  static inline int RequestFree(Request* request) { return 0; }
 
   static inline void Waitall(int nrequests, Request* request, Status* status) {}
 
@@ -596,8 +596,8 @@ class CBaseMPIWrapper {
     CopyData(sendbuf, recvbuf, sendcnt, sendtype);
   }
 
-  static inline void Reduce_scatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
-                                    Comm comm) {
+  static inline void ReduceScatter(const void* sendbuf, void* recvbuf, const int* recvcounts, Datatype datatype, Op op,
+                                   Comm comm) {
     CopyData(sendbuf, recvbuf, recvcounts[0], datatype);
   }
 

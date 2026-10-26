@@ -46,7 +46,7 @@ struct CWindowingTest {
   /*!
    * \brief Perform averaging over simulated inner and outer solver iterations.
    */
-  static su2double calcAverage(WINDOW_FUNCTION win, unsigned long nIterations, unsigned long startIteration) {
+  static su2double CalcAverage(WindowFunction win, unsigned long nIterations, unsigned long startIteration) {
     CWindowedAverage avg{win};  // Create averaging object with the specified window.
     su2double previousSample = 0.;
     su2double currentSample = 0.;
@@ -72,32 +72,32 @@ struct CWindowingTest {
 
 TEST_CASE("BUMP", "[Windowing]") {
   su2double avg = 0;
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::BUMP, 10, 0);
+  avg = CWindowingTest::CalcAverage(WindowFunction::BUMP, 10, 0);
   CHECK(avg == Approx(1.1851).epsilon(0.001));
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::BUMP, 100, 10);
+  avg = CWindowingTest::CalcAverage(WindowFunction::BUMP, 100, 10);
   CHECK(avg == Approx(1.1883).epsilon(0.001));
 }
 
 TEST_CASE("HANN", "[Windowing]") {
   su2double avg = 0;
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::HANN, 10, 0);
+  avg = CWindowingTest::CalcAverage(WindowFunction::HANN, 10, 0);
   CHECK(avg == Approx(1.1832).epsilon(0.001));
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::HANN, 100, 10);
+  avg = CWindowingTest::CalcAverage(WindowFunction::HANN, 100, 10);
   CHECK(avg == Approx(1.0869).epsilon(0.001));
 }
 
 TEST_CASE("HANN_SQUARE", "[Windowing]") {
   su2double avg = 0;
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::HANN_SQUARE, 10, 0);
+  avg = CWindowingTest::CalcAverage(WindowFunction::HANN_SQUARE, 10, 0);
   CHECK(avg == Approx(1.1847).epsilon(0.001));
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::HANN_SQUARE, 100, 10);
+  avg = CWindowingTest::CalcAverage(WindowFunction::HANN_SQUARE, 100, 10);
   CHECK(avg == Approx(1.1856).epsilon(0.001));
 }
 
 TEST_CASE("SQUARE", "[Windowing]") {
   su2double avg = 0;
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::SQUARE, 10, 0);
+  avg = CWindowingTest::CalcAverage(WindowFunction::SQUARE, 10, 0);
   CHECK(avg == Approx(1.3059).epsilon(0.001));
-  avg = CWindowingTest::calcAverage(WINDOW_FUNCTION::SQUARE, 100, 10);
+  avg = CWindowingTest::CalcAverage(WindowFunction::SQUARE, 100, 10);
   CHECK(avg == Approx(0.9001).epsilon(0.001));
 }

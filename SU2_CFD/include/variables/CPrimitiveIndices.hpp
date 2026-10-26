@@ -46,13 +46,13 @@ struct CPrimitiveIndices {
   CPrimitiveIndices(bool incompressible, bool nemo, IndexType nDim, IndexType nSpecies) {
     /*--- Instantiate the right type of CIndices, without heap allocations. ---*/
     if (incompressible) {
-      type_ = 0;
+      type = 0;
       Construct<CIncEulerVariable::template CIndices<IndexType>>(nDim, nSpecies);
     } else if (nemo) {
-      type_ = 1;
+      type = 1;
       Construct<CNEMOEulerVariable::template CIndices<IndexType>>(nDim, nSpecies);
     } else {
-      type_ = 2;
+      type = 2;
       Construct<CEulerVariable::template CIndices<IndexType>>(nDim, nSpecies);
     }
   }
@@ -61,13 +61,13 @@ struct CPrimitiveIndices {
    * concrete type using the same logic used during construction. ---*/
 #define GET_INDEX_IMPL(NAME)                                                                            \
   inline IndexType NAME() const {                                                                       \
-    switch (type_) {                                                                                    \
+    switch (type) {                                                                                    \
      case 0:                                                                                            \
-      return reinterpret_cast<const CIncEulerVariable::template CIndices<IndexType>*>(data_)->NAME();   \
+      return reinterpret_cast<const CIncEulerVariable::template CIndices<IndexType>*>(data)->NAME();   \
      case 1:                                                                                            \
-      return reinterpret_cast<const CNEMOEulerVariable::template CIndices<IndexType>*>(data_)->NAME();  \
+      return reinterpret_cast<const CNEMOEulerVariable::template CIndices<IndexType>*>(data)->NAME();  \
      default:                                                                                           \
-      return reinterpret_cast<const CEulerVariable::template CIndices<IndexType>*>(data_)->NAME();      \
+      return reinterpret_cast<const CEulerVariable::template CIndices<IndexType>*>(data)->NAME();      \
     }                                                                                                   \
   }
   GET_INDEX_IMPL(NDim)
@@ -83,7 +83,7 @@ struct CPrimitiveIndices {
   GET_INDEX_IMPL(EddyViscosity)
   GET_INDEX_IMPL(ThermalConductivity)
   GET_INDEX_IMPL(CpTotal)
-  GET_INDEX_IMPL(Temperature_ve)
+  GET_INDEX_IMPL(TemperatureVe)
 #undef GET_INDEX_IMPL
 
  private:
@@ -91,11 +91,11 @@ struct CPrimitiveIndices {
   void Construct(IndexType nDim, IndexType nSpecies) {
     /*--- Build the indices object in the static buffer owned by this class. ---*/
     static_assert(sizeof(ConcreteIndices) <= 2 * sizeof(IndexType));
-    new(data_) ConcreteIndices(nDim, nSpecies);
+    new(data) ConcreteIndices(nDim, nSpecies);
   }
 
-  alignas(sizeof(IndexType)) char data_[2 * sizeof(IndexType)]{};  /*!< \brief Space for the largest CIndices class. */
-  uint8_t type_;
+  alignas(sizeof(IndexType)) char data[2 * sizeof(IndexType)]{};  /*!< \brief Space for the largest CIndices class. */
+  uint8_t type;
 };
 
 /*!
@@ -110,7 +110,7 @@ std::map<std::string, IndexType> PrimitiveNameToIndexMap(const CPrimitiveIndices
 #define INSERT_VAR_INDEX_PAIR(STRING, FUNCTION) \
   if (idx.FUNCTION() != notAvailable) nameToIndex[STRING] = idx.FUNCTION();
   INSERT_VAR_INDEX_PAIR("TEMPERATURE", Temperature)
-  INSERT_VAR_INDEX_PAIR("TEMPERATURE_VE", Temperature_ve)
+  INSERT_VAR_INDEX_PAIR("TEMPERATURE_VE", TemperatureVe)
   INSERT_VAR_INDEX_PAIR("PRESSURE", Pressure)
   INSERT_VAR_INDEX_PAIR("DENSITY", Density)
   INSERT_VAR_INDEX_PAIR("ENTHALPY", Enthalpy)

@@ -42,108 +42,108 @@ class CIncIdealGasPolynomial final : public CFluidModel {
   /*!
    * \brief Constructor of the class.
    */
-  CIncIdealGasPolynomial(su2double val_gas_constant, su2double val_operating_pressure, su2double val_Temperature_Ref) {
+  CIncIdealGasPolynomial(su2double valGasConstant, su2double operatingPressure, su2double temperatureRef) {
     /* In the incompressible ideal gas model, the thermodynamic pressure is decoupled
     from the governing equations and held constant. The density is therefore only a
     function of temperature variations. We also use a molecular weight (g/mol) and the
     universal gas constant to compute the specific gas constant for the fluid. The gas
     is incompressible, so Cp = Cv (gamma = 1). */
-    Gas_Constant = val_gas_constant;
-    Pressure = val_operating_pressure;
-    Gamma = 1.0;
-    Std_Ref_Temp_ND = val_Temperature_Ref;
+    gasConstant = valGasConstant;
+    pressure = operatingPressure;
+    gamma = 1.0;
+    stdRefTempND = temperatureRef;
   }
 
   /*!
    * \brief Set the temperature polynomial coefficients for variable Cp.
    * \param[in] config - configuration container for the problem.
    */
-  void SetCpModel(const CConfig* config, su2double val_Temperature_Ref) override {
+  void SetCpModel(const CConfig* config, su2double temperatureRef) override {
     for (int i = 0; i < N; ++i) {
       /*--- Note that we use cp = dh/dt here. ---*/
-      coeffs_[i] = config->GetCp_PolyCoeffND(i);
+      coeffs[i] = config->GetCpPolyCoeffND(i);
     }
-    Temperature_Min = config->GetTemperatureLimits(0);
+    temperatureMin = config->GetTemperatureLimits(0);
   }
 
   /*!
    * \brief Set the Dimensionless State using Temperature.
    * \param[in] t - Temperature value at the point.
    */
-  void SetTDState_T(su2double t, const su2double *val_scalars = nullptr) override {
+  void SetTDStateT(su2double t, const su2double *scalars = nullptr) override {
     /* The EoS only depends upon temperature. */
-    Temperature = t;
-    Density = Pressure / (Temperature * Gas_Constant);
+    temperature = t;
+    density = pressure / (temperature * gasConstant);
 
     /* Evaluate the new Cp and enthalpy from the coefficients and temperature. */
-    Cp = coeffs_[0];
-    Enthalpy = coeffs_[0] * (t - Std_Ref_Temp_ND);
-    su2double t_i = 1.0;
-    su2double tref_i = 1.0;
+    cp = coeffs[0];
+    enthalpy = coeffs[0] * (t - stdRefTempND);
+    su2double tI = 1.0;
+    su2double trefI = 1.0;
     for (int i = 1; i < N; ++i) {
-      t_i *= t;
-      tref_i *= Std_Ref_Temp_ND;
-      Cp += coeffs_[i] * t_i;
-      Enthalpy += coeffs_[i] * (t_i * t - tref_i * Std_Ref_Temp_ND) / (i + 1);
+      tI *= t;
+      trefI *= stdRefTempND;
+      cp += coeffs[i] * tI;
+      enthalpy += coeffs[i] * (tI * t - trefI * stdRefTempND) / (i + 1);
     }
-    Cv = Cp / Gamma;
+    cv = cp / gamma;
   }
 
   /*!
    * \brief Set the Dimensionless State using enthalpy.
-   * \param[in] val_enthalpy - Enthalpy value at the point.
+   * \param[in] valEnthalpy - Enthalpy value at the point.
    */
-  void SetTDState_h(su2double val_enthalpy, const su2double* val_scalars = nullptr) override {
-    Enthalpy = val_enthalpy;
+  void SetTDStateH(su2double valEnthalpy, const su2double* scalars = nullptr) override {
+    enthalpy = valEnthalpy;
     /*--- convergence criterion for temperature in [K], high accuracy needed for restarts. ---*/
     const su2double toll = 1e-5;
-    su2double temp_iter = 300.0;
-    su2double Cp_iter = 0.0;
-    su2double delta_temp_iter = 1e10;
-    su2double delta_enthalpy_iter;
-    const int counter_limit = 20;
+    su2double tempIter = 300.0;
+    su2double cpIter = 0.0;
+    su2double deltaTempIter = 1e10;
+    su2double deltaEnthalpyIter;
+    const int counterLimit = 20;
 
     int counter = 0;
 
     /*--- Compute temperature given enthalpy using Newton-Raphson. ---*/
-    while ((abs(delta_temp_iter) > toll) && (counter++ < counter_limit)) {
+    while ((abs(deltaTempIter) > toll) && (counter++ < counterLimit)) {
       /* Evaluate the new Cp and enthalpy from the coefficients and temperature. */
-      Cp_iter = coeffs_[0];
-      su2double Enthalpy_iter = coeffs_[0] * (temp_iter - Std_Ref_Temp_ND);
-      su2double t_i = 1.0;
-      su2double tref_i = 1.0;
+      cpIter = coeffs[0];
+      su2double enthalpyIter = coeffs[0] * (tempIter - stdRefTempND);
+      su2double tI = 1.0;
+      su2double trefI = 1.0;
       for (int i = 1; i < N; ++i) {
-        t_i *= temp_iter;
-        tref_i *= Std_Ref_Temp_ND;
-        Cp_iter += coeffs_[i] * t_i;
-        Enthalpy_iter += coeffs_[i] * (t_i * temp_iter - tref_i * Std_Ref_Temp_ND) / (i + 1);
+        tI *= tempIter;
+        trefI *= stdRefTempND;
+        cpIter += coeffs[i] * tI;
+        enthalpyIter += coeffs[i] * (tI * tempIter - trefI * stdRefTempND) / (i + 1);
       }
 
-      delta_enthalpy_iter = Enthalpy - Enthalpy_iter;
+      deltaEnthalpyIter = enthalpy - enthalpyIter;
 
-      delta_temp_iter = delta_enthalpy_iter / Cp_iter;
+      deltaTempIter = deltaEnthalpyIter / cpIter;
 
-      temp_iter += delta_temp_iter;
-      if (temp_iter < Temperature_Min) {
+      tempIter += deltaTempIter;
+      if (tempIter < temperatureMin) {
         cout << "Warning: Negative temperature has been found during Newton-Raphson." << endl;
-        temp_iter = Temperature_Min;
+        tempIter = temperatureMin;
         break;
       }
     }
 
-    Temperature = temp_iter;
-    Cp = Cp_iter;
-    if (counter == counter_limit) {
+    temperature = tempIter;
+    cp = cpIter;
+    if (counter == counterLimit) {
       cout << "Warning: Newton-Raphson exceeds max. iterations in temperature computation." << endl;
     }
-    Density = Pressure / (Temperature * Gas_Constant);
-    Cv = Cp / Gamma;
+    density = pressure / (temperature * gasConstant);
+    cv = cp / gamma;
   }
 
  private:
-  su2double Gas_Constant{0.0}; /*!< \brief Specific Gas Constant. */
-  su2double Gamma{0.0};        /*!< \brief Ratio of specific heats. */
-  su2double Std_Ref_Temp_ND{0.0}; /*!< \brief Nondimensional standard reference temperature for enthalpy. */
-  array<su2double, N> coeffs_; /*!< \brief Polynomial coefficients for heat capacity as a function of temperature. */
-  su2double Temperature_Min;   /*!< \brief Minimum temperature value allowed in Newton-Raphson iterations. */
+  su2double gasConstant{0.0}; /*!< \brief Specific Gas Constant. */
+  su2double gamma{0.0};        /*!< \brief Ratio of specific heats. */
+  su2double stdRefTempND{0.0}; /*!< \brief Nondimensional standard reference temperature for enthalpy. */
+  array<su2double, N> coeffs; /*!< \brief Polynomial coefficients for heat capacity as a function of temperature. */
+  su2double temperatureMin;   /*!< \brief Minimum temperature value allowed in Newton-Raphson iterations. */
 };

@@ -28,95 +28,95 @@
 #include "../../include/variables/CNEMONSVariable.hpp"
 #include <cmath>
 
-CNEMONSVariable::CNEMONSVariable(su2double val_pressure,
-                                 const su2double *val_massfrac,
-                                 const su2double *val_mach,
-                                 su2double val_temperature,
-                                 su2double val_temperature_ve,
+CNEMONSVariable::CNEMONSVariable(su2double valDensity,
+                                 const su2double *massfrac,
+                                 const su2double *valMach,
+                                 su2double temperature,
+                                 su2double temperatureVe,
                                  unsigned long npoint,
-                                 unsigned long val_ndim,
-                                 unsigned long val_nvar,
-                                 unsigned long val_nvarprim,
-                                 unsigned long val_nvarprimgrad,
+                                 unsigned long valNDim,
+                                 unsigned long valNVar,
+                                 unsigned long valNPrimVar,
+                                 unsigned long valNPrimVarGrad,
                                  const CConfig *config,
-                                 CNEMOGas *fluidmodel) : CNEMOEulerVariable(val_pressure,
-                                                                       val_massfrac,
-                                                                       val_mach,
-                                                                       val_temperature,
-                                                                       val_temperature_ve,
+                                 CNEMOGas *fluidmodel) : CNEMOEulerVariable(valDensity,
+                                                                       massfrac,
+                                                                       valMach,
+                                                                       temperature,
+                                                                       temperatureVe,
                                                                        npoint,
-                                                                       val_ndim,
-                                                                       val_nvar,
-                                                                       val_nvarprim,
-                                                                       val_nvarprimgrad,
+                                                                       valNDim,
+                                                                       valNVar,
+                                                                       valNPrimVar,
+                                                                       valNPrimVarGrad,
                                                                        config,
                                                                        fluidmodel) {
 
-  Temperature_Ref = config->GetTemperature_Ref();
-  Viscosity_Ref   = config->GetViscosity_Ref();
-  Viscosity_Inf   = config->GetViscosity_FreeStreamND();
-  Prandtl_Lam     = config->GetPrandtl_Lam();
+  temperatureRef = config->GetTemperatureRef();
+  viscosityRef   = config->GetViscosityRef();
+  viscosityInf   = config->GetViscosityFreeStreamND();
+  prandtlLam     = config->GetPrandtlLam();
 
-  DiffusionCoeff.resize(nPoint, nSpecies)  = su2double(0.0);
-  LaminarViscosity.resize(nPoint)          = su2double(0.0);
-  ThermalCond.resize(nPoint)               = su2double(0.0);
-  ThermalCond_ve.resize(nPoint)            = su2double(0.0);
-  Enthalpys.resize(nPoint, nSpecies)       = su2double(0.0);
+  diffusionCoeff.resize(nPoint, nSpecies)  = su2double(0.0);
+  laminarViscosity.resize(nPoint)          = su2double(0.0);
+  thermalCond.resize(nPoint)               = su2double(0.0);
+  thermalCondVe.resize(nPoint)            = su2double(0.0);
+  enthalpys.resize(nPoint, nSpecies)       = su2double(0.0);
 
-  Max_Lambda_Visc.resize(nPoint) = su2double(0.0);
-  inv_TimeScale = config->GetModVel_FreeStream() / config->GetRefLength();
+  maxLambdaVisc.resize(nPoint) = su2double(0.0);
+  invTimeScale = config->GetModVelFreeStream() / config->GetRefLength();
 
-  Vorticity.resize(nPoint,3)     = su2double(0.0);
-  StrainMag.resize(nPoint)       = su2double(0.0);
-  Tau_Wall.resize(nPoint)        = su2double(-1.0);
-  DES_LengthScale.resize(nPoint) = su2double(0.0);
+  vorticity.resize(nPoint,3)     = su2double(0.0);
+  strainMag.resize(nPoint)       = su2double(0.0);
+  tauWall.resize(nPoint)        = su2double(-1.0);
+  desLengthScale.resize(nPoint) = su2double(0.0);
   lesMode.resize(nPoint)        = su2double(0.0);
-  Roe_Dissipation.resize(nPoint) = su2double(0.0);
-  Vortex_Tilting.resize(nPoint)  = su2double(0.0);
-  Max_Lambda_Visc.resize(nPoint) = su2double(0.0);
+  roeDissipation.resize(nPoint) = su2double(0.0);
+  vortexTilting.resize(nPoint)  = su2double(0.0);
+  maxLambdaVisc.resize(nPoint) = su2double(0.0);
 
 }
 
-bool CNEMONSVariable::SetPrimVar(unsigned long iPoint, CFluidModel *FluidModel) {
+bool CNEMONSVariable::SetPrimVar(unsigned long iPoint, CFluidModel *fluidModel) {
 
-  fluidmodel = static_cast<CNEMOGas*>(FluidModel);
+  fluidmodel = static_cast<CNEMOGas*>(fluidModel);
 
   /*--- Convert conserved to primitive variables ---*/
-  bool nonPhys = Cons2PrimVar(Solution[iPoint], Primitive[iPoint], dPdU[iPoint], dTdU[iPoint], dTvedU[iPoint], eves[iPoint], Cvves[iPoint]);
+  bool nonPhys = Cons2PrimVar(solution[iPoint], primitive[iPoint], dPdU[iPoint], dTdU[iPoint], dTvedU[iPoint], eves[iPoint], cvves[iPoint]);
 
   /*--- Reset solution to previous one, if nonphys ---*/
   if (nonPhys) {
     for (auto iVar = 0u; iVar < nVar; iVar++)
-      Solution(iPoint,iVar) = Solution_Old(iPoint,iVar);
+      solution(iPoint,iVar) = solutionOld(iPoint,iVar);
 
     /*--- Recompute Primitive from previous solution ---*/
-    Cons2PrimVar(Solution[iPoint], Primitive[iPoint], dPdU[iPoint], dTdU[iPoint], dTvedU[iPoint], eves[iPoint], Cvves[iPoint]);
+    Cons2PrimVar(solution[iPoint], primitive[iPoint], dPdU[iPoint], dTdU[iPoint], dTvedU[iPoint], eves[iPoint], cvves[iPoint]);
   }
 
   /*--- Set additional point quantities ---*/
-  Gamma(iPoint) = fluidmodel->ComputeGamma();
+  gamma(iPoint) = fluidmodel->ComputeGamma();
 
   SetVelocity2(iPoint);
 
-  const auto& Ds = fluidmodel->GetDiffusionCoeff();
+  const auto& ds = fluidmodel->GetDiffusionCoeff();
   for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
-    DiffusionCoeff(iPoint, iSpecies) = Ds[iSpecies];
+    diffusionCoeff(iPoint, iSpecies) = ds[iSpecies];
 
-  su2double T   =  Primitive(iPoint,nSpecies);
-  su2double Tve =  Primitive(iPoint,nSpecies+1);
+  su2double t   =  primitive(iPoint,nSpecies);
+  su2double tve =  primitive(iPoint,nSpecies+1);
 
-  su2double* val_eves = GetEve(iPoint);
-  const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(T, Tve, val_eves);
+  su2double* valEves = GetEve(iPoint);
+  const auto& hs = fluidmodel->ComputeSpeciesEnthalpy(t, tve, valEves);
   for (auto iSpecies = 0u; iSpecies < nSpecies; iSpecies++)
-    Enthalpys(iPoint, iSpecies) = hs[iSpecies];
+    enthalpys(iPoint, iSpecies) = hs[iSpecies];
 
-  LaminarViscosity(iPoint) = fluidmodel->GetViscosity();
+  laminarViscosity(iPoint) = fluidmodel->GetViscosity();
 
   const auto& thermalconductivities = fluidmodel->GetThermalConductivities();
-  ThermalCond(iPoint)      = thermalconductivities[0];
-  ThermalCond_ve(iPoint)   = thermalconductivities[1];
+  thermalCond(iPoint)      = thermalconductivities[0];
+  thermalCondVe(iPoint)   = thermalconductivities[1];
 
-  Primitive(iPoint, LAM_VISC_INDEX) = LaminarViscosity(iPoint);
+  primitive(iPoint, lamViscIndex) = laminarViscosity(iPoint);
 
   return nonPhys;
 }

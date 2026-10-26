@@ -28,7 +28,7 @@
 
 #include "../../include/toolboxes/CLinearPartitioner.hpp"
 
-void CLinearPartitioner::Initialize(unsigned long global_count, unsigned long offset, bool isDisjoint) {
+void CLinearPartitioner::Initialize(unsigned long globalCount, unsigned long offset, bool isDisjoint) {
   /*--- Store MPI size ---*/
 
   size = SU2_MPI::GetSize();
@@ -45,9 +45,9 @@ void CLinearPartitioner::Initialize(unsigned long global_count, unsigned long of
    balancing for any remainder points. ---*/
 
   unsigned long quotient = 0;
-  if (global_count >= (unsigned long)size) quotient = global_count / size;
+  if (globalCount >= (unsigned long)size) quotient = globalCount / size;
 
-  int remainder = int(global_count % size);
+  int remainder = int(globalCount % size);
   for (int ii = 0; ii < size; ii++) {
     sizeOnRank[ii] = quotient + int(ii < remainder);
   }
@@ -67,7 +67,7 @@ void CLinearPartitioner::Initialize(unsigned long global_count, unsigned long of
     lastIndex[iProc] = firstIndex[iProc] + sizeOnRank[iProc] - adjust;
     cumulativeSizeBeforeRank[iProc] = (cumulativeSizeBeforeRank[iProc - 1] + sizeOnRank[iProc - 1]);
   }
-  cumulativeSizeBeforeRank[size] = global_count;
+  cumulativeSizeBeforeRank[size] = globalCount;
 }
 
 unsigned long CLinearPartitioner::GetRankContainingIndex(unsigned long index) const {

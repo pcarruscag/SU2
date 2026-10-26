@@ -40,14 +40,14 @@ class CRectangularMeshReaderFVM : public CMeshReaderBase {
   unsigned long nNode; /*!< \brief Number of grid nodes in the x-direction. */
   unsigned long mNode; /*!< \brief Number of grid nodes in the y-direction. */
 
-  su2double Lx; /*!< \brief Length of the domain in the x-direction. */
-  su2double Ly; /*!< \brief Length of the domain in the y-direction. */
+  su2double lx; /*!< \brief Length of the domain in the x-direction. */
+  su2double ly; /*!< \brief Length of the domain in the y-direction. */
 
-  su2double Ox; /*!< \brief Offset of the domain from 0.0 in the x-direction. */
-  su2double Oy; /*!< \brief Offset of the domain from 0.0 in the y-direction. */
+  su2double ox; /*!< \brief Offset of the domain from 0.0 in the x-direction. */
+  su2double oy; /*!< \brief Offset of the domain from 0.0 in the y-direction. */
 
-  unsigned short KindElem;  /*!< \brief VTK identifier of the interior elements. */
-  unsigned short KindBound; /*!< \brief VTK identifier of the surface elements. */
+  unsigned short kindElem;  /*!< \brief VTK identifier of the interior elements. */
+  unsigned short kindBound; /*!< \brief VTK identifier of the surface elements. */
 
   /*!
    * \brief Computes and stores the grid points based on an analytic definition of a rectangular grid.
@@ -68,7 +68,7 @@ class CRectangularMeshReaderFVM : public CMeshReaderBase {
   /*!
    * \brief Constructor of the CRectangularMeshReaderFVM class.
    */
-  CRectangularMeshReaderFVM(const CConfig* val_config, unsigned short val_iZone, unsigned short val_nZone);
+  CRectangularMeshReaderFVM(const CConfig* valConfig, unsigned short iZone, unsigned short nZone);
 
   /*!
    * \brief Destructor of the CRectangularMeshReaderFVM class.

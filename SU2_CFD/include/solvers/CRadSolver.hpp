@@ -33,8 +33,8 @@
 class CRadSolver : public CSolver {
 protected:
 
-  su2double Absorption_Coeff;  /*!< \brief Absorption coefficient. */
-  su2double Scattering_Coeff;  /*!< \brief Scattering coefficient. */
+  su2double absorptionCoeff;  /*!< \brief Absorption coefficient. */
+  su2double scatteringCoeff;  /*!< \brief Scattering coefficient. */
 
   CRadVariable* nodes = nullptr;  /*!< \brief The highest level in the variable hierarchy this solver can safely use. */
 
@@ -74,10 +74,10 @@ public:
    * \param[in] geometry - Geometrical definition of the problem.
    * \param[in] solver - Container vector with all of the solvers.
    * \param[in] config - Definition of the particular problem.
-   * \param[in] val_iter - Current external iteration number.
-   * \param[in] val_update_geo - Flag for updating coords and grid velocity.
+   * \param[in] iter - Current external iteration number.
+   * \param[in] updateGeo - Flag for updating coords and grid velocity.
    */
   void LoadRestart(CGeometry **geometry, CSolver ***solver, CConfig *config,
-                   int val_iter, bool val_update_geo) override;
+                   int iter, bool updateGeo) override;
 
 };

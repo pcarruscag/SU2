@@ -38,10 +38,10 @@
  * \class CUpwindBase
  * \ingroup ConvDiscr
  * \brief Base class for upwind schemes, derived classes implement
- * details of the convective flux in a const "finalizeFlux" method.
+ * details of the convective flux in a const "FinalizeFlux" method.
  * A base class implementing "viscousTerms" is accepted as template parameter.
  * Similarly to derived, that method should update the flux and Jacobians, but
- * whereas "finalizeFlux" is passed data prepared by CUpwindBase, "viscousTerms"
+ * whereas "FinalizeFlux" is passed data prepared by CUpwindBase, "viscousTerms"
  * takes the same input arguments as "ComputeFlux", i.e. it can fetch more
  * data from CVariable. Derived is meant to implement small details,
  * Base is meant to do heavy lifting.
@@ -49,10 +49,10 @@
 template<class Derived, class Base>
 class CUpwindBase : public Base {
 protected:
-  using Base::nDim;
-  static constexpr size_t nVar = CCompressibleConservatives<nDim>::nVar;
-  static constexpr size_t nPrimVarGrad = nDim+4;
-  static constexpr size_t nPrimVar = Max(Base::nPrimVar, nPrimVarGrad);
+  using Base::N_DIM;
+  static constexpr size_t N_VAR = CCompressibleConservatives<N_DIM>::N_VAR;
+  static constexpr size_t N_PRIM_VAR_GRAD = N_DIM+4;
+  static constexpr size_t N_PRIM_VAR = Max(Base::N_PRIM_VAR, N_PRIM_VAR_GRAD);
 
   const su2double gamma;
   const su2double gasConst;
@@ -68,12 +68,12 @@ protected:
   template<class... Ts>
   CUpwindBase(const CConfig& config, unsigned iMesh, Ts&... args) : Base(config, iMesh, args...),
     gamma(config.GetGamma()),
-    gasConst(config.GetGas_ConstantND()),
+    gasConst(config.GetGasConstantND()),
     finestGrid(iMesh == MESH_0),
-    dynamicGrid(config.GetDynamic_Grid()),
-    muscl(finestGrid && config.GetMUSCL_Flow()),
-    umusclKappa(config.GetMUSCL_Kappa_Flow()),
-    typeLimiter(config.GetKind_SlopeLimit_Flow()) {
+    dynamicGrid(config.GetDynamicGrid()),
+    muscl(finestGrid && config.GetMUSCLFlow()),
+    umusclKappa(config.GetMUSCLKappaFlow()),
+    typeLimiter(config.GetKindSlopeLimitFlow()) {
   }
 
 public:
@@ -83,7 +83,7 @@ public:
   void ComputeFlux(const Int iEdge,
                    const CConfig& config,
                    const CGeometry& geometry,
-                   const CVariable& solution_,
+                   const CVariable& solution2,
                    const UpdateType updateType,
                    const Double updateMask,
                    CSysVector<su2double>& vector,
@@ -94,67 +94,67 @@ public:
      *    automatically in "gatherVariables". ---*/
     AD::StartPreacc();
 
-    const bool implicit = (config.GetKind_TimeIntScheme() == EULER_IMPLICIT);
+    const bool implicit = (config.GetKindTimeIntScheme() == EULER_IMPLICIT);
     const su2double umusclRamp = config.GetMUSCLRampValue() * config.GetNewtonKrylovRelaxation();
-    const auto& solution = static_cast<const CEulerVariable&>(solution_);
+    const auto& solution = static_cast<const CEulerVariable&>(solution2);
 
     const auto iPoint = geometry.edges->GetNode(iEdge,0);
     const auto jPoint = geometry.edges->GetNode(iEdge,1);
 
     /*--- Geometric properties. ---*/
 
-    const auto vector_ij = distanceVector<nDim>(iPoint, jPoint, geometry.nodes->GetCoord());
+    const auto vectorIj = DistanceVector<N_DIM>(iPoint, jPoint, geometry.nodes->GetCoord());
 
-    const auto normal = gatherVariables<nDim>(iEdge, geometry.edges->GetNormal());
-    const auto area = norm(normal);
-    VectorDbl<nDim> unitNormal;
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
+    const auto normal = GatherVariables<N_DIM>(iEdge, geometry.edges->GetNormal());
+    const auto area = Norm(normal);
+    VectorDbl<N_DIM> unitNormal;
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
       unitNormal(iDim) = normal(iDim) / area;
     }
 
     /*--- Reconstructed primitives. ---*/
 
-    CPair<CCompressiblePrimitives<nDim,nPrimVar> > V1st;
-    V1st.i.all = gatherVariables<nPrimVar>(iPoint, solution.GetPrimitive());
-    V1st.j.all = gatherVariables<nPrimVar>(jPoint, solution.GetPrimitive());
+    CPair<CCompressiblePrimitives<N_DIM,N_PRIM_VAR> > v1st;
+    v1st.i.all = GatherVariables<N_PRIM_VAR>(iPoint, solution.GetPrimitive());
+    v1st.j.all = GatherVariables<N_PRIM_VAR>(jPoint, solution.GetPrimitive());
 
     /*--- Recompute density and enthalpy instead of reconstructing. ---*/
     Double nonPhysical;
-    auto V = reconstructPrimitives<CCompressiblePrimitives<nDim,nPrimVarGrad> >(
+    auto v = ReconstructPrimitives<CCompressiblePrimitives<N_DIM,N_PRIM_VAR_GRAD> >(
         iEdge, iPoint, jPoint, gamma, gasConst, muscl, umusclKappa, umusclRamp,
-        typeLimiter, V1st, vector_ij, solution, nonPhysical);
+        typeLimiter, v1st, vectorIj, solution, nonPhysical);
 
     /*--- Compute conservative variables. ---*/
 
-    CPair<CCompressibleConservatives<nDim> > U;
-    U.i = compressibleConservatives(V.i);
-    U.j = compressibleConservatives(V.j);
+    CPair<CCompressibleConservatives<N_DIM> > u;
+    u.i = CompressibleConservatives(v.i);
+    u.j = CompressibleConservatives(v.j);
 
     /*--- Finalize in derived class (static polymorphism). ---*/
 
     const auto derived = static_cast<const Derived*>(this);
-    VectorDbl<nVar> flux;
-    MatrixDbl<nVar> jac_i, jac_j;
-    derived->finalizeFlux(flux, jac_i, jac_j, implicit, area, unitNormal, normal,
-                          V, U, iPoint, jPoint, nonPhysical, solution, geometry);
+    VectorDbl<N_VAR> flux;
+    MatrixDbl<N_VAR> jacI, jacJ;
+    derived->FinalizeFlux(flux, jacI, jacJ, implicit, area, unitNormal, normal,
+                          v, u, iPoint, jPoint, nonPhysical, solution, geometry);
 
     /*--- Add the contributions from the base class (static decorator). ---*/
 
-    Base::viscousTerms(iEdge, iPoint, jPoint, V1st, solution_, vector_ij, geometry,
-                       config, area, unitNormal, implicit, flux, jac_i, jac_j);
+    Base::ViscousTerms(iEdge, iPoint, jPoint, v1st, solution2, vectorIj, geometry,
+                       config, area, unitNormal, implicit, flux, jacI, jacJ);
 
     /*--- Stop preaccumulation. ---*/
 
-    stopPreacc(flux);
+    StopPreacc(flux);
 
     /*--- Update the vector and system matrix. ---*/
 
-    updateLinearSystem(iEdge, iPoint, jPoint, implicit, updateType,
-                       updateMask, flux, jac_i, jac_j, vector, matrix);
+    UpdateLinearSystem(iEdge, iPoint, jPoint, implicit, updateType,
+                       updateMask, flux, jacI, jacJ, vector, matrix);
 
     /*--- Store the mass flux (density-equation flux) for bounded-scalar transport. ---*/
 
-    updateEdgeMassFlux(iEdge, flux(0), edgeMassFluxes);
+    UpdateEdgeMassFlux(iEdge, flux(0), edgeMassFluxes);
   }
 };
 
@@ -167,14 +167,14 @@ template<class Decorator>
 class CRoeScheme : public CUpwindBase<CRoeScheme<Decorator>, Decorator> {
 private:
   using Base = CUpwindBase<CRoeScheme<Decorator>, Decorator>;
-  using Base::nDim;
-  using Base::nVar;
-  using Base::nPrimVarGrad;
-  using Base::nPrimVar;
+  using Base::N_DIM;
+  using Base::N_VAR;
+  using Base::N_PRIM_VAR_GRAD;
+  using Base::N_PRIM_VAR;
 
   const su2double kappa;
   const su2double entropyFix;
-  const ENUM_ROELOWDISS typeDissip;
+  const EnumRoelowdiss typeDissip;
   using Base::gamma;
   using Base::gasConst;
   using Base::dynamicGrid;
@@ -185,9 +185,9 @@ public:
    */
   template<class... Ts>
   CRoeScheme(const CConfig& config, Ts&... args) : Base(config, args...),
-    kappa(config.GetRoe_Kappa()),
-    entropyFix(config.GetEntropyFix_Coeff()),
-    typeDissip(static_cast<ENUM_ROELOWDISS>(config.GetKind_RoeLowDiss())) {
+    kappa(config.GetRoeKappa()),
+    entropyFix(config.GetEntropyFixCoeff()),
+    typeDissip(static_cast<EnumRoelowdiss>(config.GetKindRoeLowDiss())) {
   }
 
   /*!
@@ -195,15 +195,15 @@ public:
    * \note "Ts" is here just in case other schemes in the family need extra args.
    */
   template<class PrimVarType, class ConsVarType, class... Ts>
-  FORCEINLINE void finalizeFlux(VectorDbl<nVar>& flux,
-                                MatrixDbl<nVar>& jac_i,
-                                MatrixDbl<nVar>& jac_j,
+  FORCEINLINE void FinalizeFlux(VectorDbl<N_VAR>& flux,
+                                MatrixDbl<N_VAR>& jacI,
+                                MatrixDbl<N_VAR>& jacJ,
                                 const bool implicit,
                                 const Double& area,
-                                const VectorDbl<nDim>& unitNormal,
-                                const VectorDbl<nDim>& normal,
-                                const CPair<PrimVarType>& V,
-                                const CPair<ConsVarType>& U,
+                                const VectorDbl<N_DIM>& unitNormal,
+                                const VectorDbl<N_DIM>& normal,
+                                const CPair<PrimVarType>& v,
+                                const CPair<ConsVarType>& u,
                                 const Int& iPoint,
                                 const Int& jPoint,
                                 const Double& nonPhysical,
@@ -212,89 +212,89 @@ public:
                                 Ts&...) const {
     /*--- Roe averaged variables. ---*/
 
-    auto roeAvg = roeAveragedVariables(gamma, V, unitNormal);
+    auto roeAvg = RoeAveragedVariables(gamma, v, unitNormal);
 
     /*--- Grid motion. ---*/
 
     Double projGridVel = 0.0, projVel = roeAvg.projVel;
     if (dynamicGrid) {
       const auto& gridVel = geometry.nodes->GetGridVel();
-      projGridVel = 0.5*(dot(gatherVariables<nDim>(iPoint,gridVel), unitNormal)+
-                         dot(gatherVariables<nDim>(jPoint,gridVel), unitNormal));
+      projGridVel = 0.5*(Dot(GatherVariables<N_DIM>(iPoint,gridVel), unitNormal)+
+                         Dot(GatherVariables<N_DIM>(jPoint,gridVel), unitNormal));
       projVel -= projGridVel;
     }
 
     /*--- Convective eigenvalues. ---*/
 
-    VectorDbl<nVar> lambda;
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      lambda(iDim) = projVel;
+    VectorDbl<N_VAR> Lambda;
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+      Lambda(iDim) = projVel;
     }
-    lambda(nDim) = projVel + roeAvg.speedSound;
-    lambda(nDim+1) = projVel - roeAvg.speedSound;
+    Lambda(N_DIM) = projVel + roeAvg.speedSound;
+    Lambda(N_DIM+1) = projVel - roeAvg.speedSound;
 
     /*--- Apply Mavriplis' entropy correction to eigenvalues. ---*/
 
     Double lambdaMin = fmax(entropyFix, nonPhysical) * (abs(projVel) + roeAvg.speedSound);
-    for (size_t iVar = 0; iVar < nVar; ++iVar) {
-      lambda(iVar) = fmax(abs(lambda(iVar)), lambdaMin);
+    for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
+      Lambda(iVar) = fmax(abs(Lambda(iVar)), lambdaMin);
     }
 
     /*--- Inviscid fluxes and Jacobians. ---*/
 
-    auto flux_i = inviscidProjFlux(V.i, U.i, normal);
-    auto flux_j = inviscidProjFlux(V.j, U.j, normal);
+    auto fluxI = InviscidProjFlux(v.i, u.i, normal);
+    auto fluxJ = InviscidProjFlux(v.j, u.j, normal);
 
-    for (size_t iVar = 0; iVar < nVar; ++iVar) {
-      flux(iVar) = 0.5 * (flux_i(iVar) + flux_j(iVar));
+    for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
+      flux(iVar) = 0.5 * (fluxI(iVar) + fluxJ(iVar));
     }
     if (implicit) {
-      jac_i = inviscidProjJac(gamma, V.i.velocity(), U.i.energy(), normal, kappa);
-      jac_j = inviscidProjJac(gamma, V.j.velocity(), U.j.energy(), normal, kappa);
+      jacI = InviscidProjJac(gamma, v.i.Velocity(), u.i.Energy(), normal, kappa);
+      jacJ = InviscidProjJac(gamma, v.j.Velocity(), u.j.Energy(), normal, kappa);
     }
 
     /*--- Correct for grid motion. ---*/
 
     if (dynamicGrid) {
-      for (size_t iVar = 0; iVar < nVar; ++iVar) {
+      for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
         Double dFdU = projGridVel * area * 0.5;
-        flux(iVar) -= dFdU * (U.i.all(iVar) + U.j.all(iVar));
+        flux(iVar) -= dFdU * (u.i.all(iVar) + u.j.all(iVar));
 
         if (implicit) {
-          jac_i(iVar,iVar) -= dFdU;
-          jac_j(iVar,iVar) -= dFdU;
+          jacI(iVar,iVar) -= dFdU;
+          jacJ(iVar,iVar) -= dFdU;
         }
       }
     }
 
     /*--- P tensor. ---*/
 
-    auto pMat = pMatrix(gamma, roeAvg.density, roeAvg.velocity,
+    auto pMat = PMatrix(gamma, roeAvg.density, roeAvg.velocity,
                         roeAvg.projVel, roeAvg.speedSound, unitNormal);
 
     /*--- Inverse P tensor. ---*/
 
-    auto pMatInv = pMatrixInv(gamma, roeAvg.density, roeAvg.velocity,
+    auto pMatInv = PMatrixInv(gamma, roeAvg.density, roeAvg.velocity,
                               roeAvg.projVel, roeAvg.speedSound, unitNormal);
 
     /*--- Diference between conservative variables at jPoint and iPoint. ---*/
 
-    VectorDbl<nVar> deltaU;
-    for (size_t iVar = 0; iVar < nVar; ++iVar) {
-      deltaU(iVar) = U.j.all(iVar) - U.i.all(iVar);
+    VectorDbl<N_VAR> deltaU;
+    for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
+      deltaU(iVar) = u.j.all(iVar) - u.i.all(iVar);
     }
 
     /*--- Dissipation terms. ---*/
 
-    Double dissipation = roeDissipation(iPoint, jPoint, typeDissip, solution);
+    Double dissipation = RoeDissipation(iPoint, jPoint, typeDissip, solution);
 
-    for (size_t iVar = 0; iVar < nVar; ++iVar) {
-      for (size_t jVar = 0; jVar < nVar; ++jVar) {
+    for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
+      for (size_t jVar = 0; jVar < N_VAR; ++jVar) {
         /*--- Compute |projModJacTensor| = P x |Lambda| x P^-1. ---*/
 
         Double projModJacTensor = 0.0;
-        for (size_t kVar = 0; kVar < nVar; ++kVar) {
-          projModJacTensor += pMat(iVar,kVar) * lambda(kVar) * pMatInv(kVar,jVar);
+        for (size_t kVar = 0; kVar < N_VAR; ++kVar) {
+          projModJacTensor += pMat(iVar,kVar) * Lambda(kVar) * pMatInv(kVar,jVar);
         }
 
         Double dDdU = projModJacTensor * (1-kappa) * area * dissipation;
@@ -304,8 +304,8 @@ public:
         flux(iVar) -= dDdU * deltaU(jVar);
 
         if (implicit) {
-          jac_i(iVar,jVar) += dDdU;
-          jac_j(iVar,jVar) -= dDdU;
+          jacI(iVar,jVar) += dDdU;
+          jacJ(iVar,jVar) -= dDdU;
         }
       }
     }
@@ -321,10 +321,10 @@ template<class Decorator>
 class CMSWScheme : public CUpwindBase<CMSWScheme<Decorator>, Decorator> {
 protected:
   using Base = CUpwindBase<CMSWScheme<Decorator>, Decorator>;
-  using Base::nDim;
-  using Base::nVar;
-  using Base::nPrimVarGrad;
-  using Base::nPrimVar;
+  using Base::N_DIM;
+  using Base::N_VAR;
+  using Base::N_PRIM_VAR_GRAD;
+  using Base::N_PRIM_VAR;
 
   const su2double alpha;
   using Base::gamma;
@@ -337,22 +337,22 @@ public:
    */
   template<class... Ts>
   CMSWScheme(const CConfig& config, unsigned iMesh, Ts&... args) : Base(config, iMesh, args...),
-    alpha(config.GetMSW_Alpha()) {
+    alpha(config.GetMSWAlpha()) {
   }
 
   /*!
    * \brief Implementation of the flux.
    */
   template<class PrimVarType, class ConsVarType, class... Ts>
-  FORCEINLINE void finalizeFlux(VectorDbl<nVar>& flux,
-                                MatrixDbl<nVar>& jac_i,
-                                MatrixDbl<nVar>& jac_j,
+  FORCEINLINE void FinalizeFlux(VectorDbl<N_VAR>& flux,
+                                MatrixDbl<N_VAR>& jacI,
+                                MatrixDbl<N_VAR>& jacJ,
                                 const bool implicit,
                                 const Double& area,
-                                const VectorDbl<nDim>& unitNormal,
-                                const VectorDbl<nDim>& normal,
-                                const CPair<PrimVarType>& V,
-                                const CPair<ConsVarType>& U,
+                                const VectorDbl<N_DIM>& unitNormal,
+                                const VectorDbl<N_DIM>& normal,
+                                const CPair<PrimVarType>& v,
+                                const CPair<ConsVarType>& capU,
                                 const Int& iPoint,
                                 const Int& jPoint,
                                 const Double& nonPhysical,
@@ -362,54 +362,54 @@ public:
 
     /*--- Weighted states for flux-vector spliting (see the non-SIMD version in fvs.cpp for notes). ---*/
 
-    const auto si = gatherVariables(iPoint, solution.GetSensor());
-    const auto sj = gatherVariables(jPoint, solution.GetSensor());
+    const auto si = GatherVariables(iPoint, solution.GetSensor());
+    const auto sj = GatherVariables(jPoint, solution.GetSensor());
 
     const Double dp = fmax(si, sj) - alpha * 0.06;
     const Double w = 0.25 * (1 - sign(dp) * (1 - exp(-100 * abs(dp)))) * (1 - nonPhysical);
     const Double onemw = 1 - w;
 
-    CPair<CCompressiblePrimitives<nDim, nPrimVarGrad>> Vweighted;
-    for (size_t iVar = 0; iVar < nPrimVarGrad; ++iVar) {
-      Vweighted.i.all(iVar) = onemw * V.i.all(iVar) + w * V.j.all(iVar);
-      Vweighted.j.all(iVar) = onemw * V.j.all(iVar) + w * V.i.all(iVar);
+    CPair<CCompressiblePrimitives<N_DIM, N_PRIM_VAR_GRAD>> vweighted;
+    for (size_t iVar = 0; iVar < N_PRIM_VAR_GRAD; ++iVar) {
+      vweighted.i.all(iVar) = onemw * v.i.all(iVar) + w * v.j.all(iVar);
+      vweighted.j.all(iVar) = onemw * v.j.all(iVar) + w * v.i.all(iVar);
     }
-    const Double soundSpeed_i = sqrt(gamma * gasConst * Vweighted.i.temperature());
-    const Double soundSpeed_j = sqrt(gamma * gasConst * Vweighted.j.temperature());
+    const Double soundSpeedI = sqrt(gamma * gasConst * vweighted.i.Temperature());
+    const Double soundSpeedJ = sqrt(gamma * gasConst * vweighted.j.Temperature());
 
-    Double projGridVel_i = 0.0, projGridVel_j = 0.0;
+    Double projGridVelI = 0.0, projGridVelJ = 0.0;
     if (dynamicGrid) {
       const auto& gridVel = geometry.nodes->GetGridVel();
-      const Double vn_i = dot(gatherVariables<nDim>(iPoint, gridVel), unitNormal);
-      const Double vn_j = dot(gatherVariables<nDim>(jPoint, gridVel), unitNormal);
-      projGridVel_i = onemw * vn_i + w * vn_j;
-      projGridVel_j = onemw * vn_j + w * vn_i;
+      const Double vnI = Dot(GatherVariables<N_DIM>(iPoint, gridVel), unitNormal);
+      const Double vnJ = Dot(GatherVariables<N_DIM>(jPoint, gridVel), unitNormal);
+      projGridVelI = onemw * vnI + w * vnJ;
+      projGridVelJ = onemw * vnJ + w * vnI;
     }
-    Double projVel_i = dot(Vweighted.i.velocity(), unitNormal) - projGridVel_i;
-    Double projVel_j = dot(Vweighted.j.velocity(), unitNormal) - projGridVel_j;
+    Double projVelI = Dot(vweighted.i.Velocity(), unitNormal) - projGridVelI;
+    Double projVelJ = Dot(vweighted.j.Velocity(), unitNormal) - projGridVelJ;
 
     /*--- Lambda+ ---*/
 
-    VectorDbl<nVar> lambda;
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      lambda(iDim) = fmax(projVel_i, 0);
+    VectorDbl<N_VAR> Lambda;
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+      Lambda(iDim) = fmax(projVelI, 0);
     }
-    lambda(nDim) = fmax(projVel_i + soundSpeed_i, 0);
-    lambda(nDim+1) = fmax(projVel_i - soundSpeed_i, 0);
+    Lambda(N_DIM) = fmax(projVelI + soundSpeedI, 0);
+    Lambda(N_DIM+1) = fmax(projVelI - soundSpeedI, 0);
 
-    auto pMat = pMatrix(gamma, Vweighted.i.density(), Vweighted.i.velocity(),
-                        projVel_i, soundSpeed_i, unitNormal);
-    auto pMatInv = pMatrixInv(gamma, Vweighted.i.density(), Vweighted.i.velocity(),
-                              projVel_i, soundSpeed_i, unitNormal);
+    auto pMat = PMatrix(gamma, vweighted.i.Density(), vweighted.i.Velocity(),
+                        projVelI, soundSpeedI, unitNormal);
+    auto pMatInv = PMatrixInv(gamma, vweighted.i.Density(), vweighted.i.Velocity(),
+                              projVelI, soundSpeedI, unitNormal);
 
     auto updateFlux = [&](const auto& u, auto& jac) {
-      for (size_t iVar = 0; iVar < nVar; ++iVar) {
-        for (size_t jVar = 0; jVar < nVar; ++jVar) {
+      for (size_t iVar = 0; iVar < N_VAR; ++iVar) {
+        for (size_t jVar = 0; jVar < N_VAR; ++jVar) {
           /*--- Compute |projModJacTensor| = P x |Lambda| x P^-1. ---*/
 
           Double projModJacTensor = 0.0;
-          for (size_t kVar = 0; kVar < nVar; ++kVar) {
-            projModJacTensor += pMat(iVar,kVar) * lambda(kVar) * pMatInv(kVar,jVar);
+          for (size_t kVar = 0; kVar < N_VAR; ++kVar) {
+            projModJacTensor += pMat(iVar,kVar) * Lambda(kVar) * pMatInv(kVar,jVar);
           }
           Double dFdU = projModJacTensor * area;
 
@@ -418,20 +418,20 @@ public:
         }
       }
     };
-    updateFlux(U.i.all, jac_i);
+    updateFlux(capU.i.all, jacI);
 
     /*--- Lambda- ---*/
 
-    for (size_t iDim = 0; iDim < nDim; ++iDim) {
-      lambda(iDim) = fmin(projVel_j, 0);
+    for (size_t iDim = 0; iDim < N_DIM; ++iDim) {
+      Lambda(iDim) = fmin(projVelJ, 0);
     }
-    lambda(nDim) = fmin(projVel_j + soundSpeed_j, 0);
-    lambda(nDim+1) = fmin(projVel_j - soundSpeed_j, 0);
+    Lambda(N_DIM) = fmin(projVelJ + soundSpeedJ, 0);
+    Lambda(N_DIM+1) = fmin(projVelJ - soundSpeedJ, 0);
 
-    pMat = pMatrix(gamma, Vweighted.j.density(), Vweighted.j.velocity(),
-                   projVel_j, soundSpeed_j, unitNormal);
-    pMatInv = pMatrixInv(gamma, Vweighted.j.density(), Vweighted.j.velocity(),
-                         projVel_j, soundSpeed_j, unitNormal);
-    updateFlux(U.j.all, jac_j);
+    pMat = PMatrix(gamma, vweighted.j.Density(), vweighted.j.Velocity(),
+                   projVelJ, soundSpeedJ, unitNormal);
+    pMatInv = PMatrixInv(gamma, vweighted.j.Density(), vweighted.j.Velocity(),
+                         projVelJ, soundSpeedJ, unitNormal);
+    updateFlux(capU.j.all, jacJ);
   }
 };

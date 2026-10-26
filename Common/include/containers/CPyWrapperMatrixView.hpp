@@ -84,21 +84,21 @@
  */
 class CPyWrapperMatrixView {
  protected:
-  static_assert(su2activematrix::IsRowMajor);
-  su2double* data_ = nullptr;
+  static_assert(su2activematrix::IS_ROW_MAJOR);
+  su2double* data = nullptr;
   unsigned long rows_ = 0, cols_ = 0;
-  std::string name_;
+  std::string name;
   bool read_only_ = false;
 
   /*--- Define the functions required by the interface macro. ---*/
   inline const su2double& Access(unsigned long row, unsigned long col) const {
-    if (row > rows_ || col > cols_) SU2_MPI::Error(name_ + " out of bounds", "CPyWrapperMatrixView");
-    return data_[row * cols_ + col];
+    if (row > rows_ || col > cols_) SU2_MPI::Error(name + " out of bounds", "CPyWrapperMatrixView");
+    return data[row * cols_ + col];
   }
   inline su2double& Access(unsigned long row, unsigned long col) {
-    if (read_only_) SU2_MPI::Error(name_ + " is read-only", "CPyWrapperMatrixView");
-    const auto& const_me = *this;
-    return const_cast<su2double&>(const_me.Access(row, col));
+    if (read_only_) SU2_MPI::Error(name + " is read-only", "CPyWrapperMatrixView");
+    const auto& constMe = *this;
+    return const_cast<su2double&>(constMe.Access(row, col));
   }
 
  public:
@@ -109,8 +109,8 @@ class CPyWrapperMatrixView {
    * \note "name" should be set to the variable name being returned to give better information to users.
    * \note "read_only" can be set to true to prevent the data from being modified.
    */
-  CPyWrapperMatrixView(su2activematrix& mat, const std::string& name, bool read_only)
-      : data_(mat.data()), rows_(mat.rows()), cols_(mat.cols()), name_(name), read_only_(read_only) {}
+  CPyWrapperMatrixView(su2activematrix& mat, const std::string& valName, bool readOnly)
+      : data(mat.data()), rows_(mat.rows()), cols_(mat.cols()), name(valName), read_only_(readOnly) {}
 
   /*--- Use the macro to generate the interface. ---*/
   PY_WRAPPER_MATRIX_INTERFACE
@@ -124,22 +124,22 @@ class CPyWrapperMatrixView {
  */
 class CPyWrapperMarkerMatrixView {
  private:
-  static_assert(su2activematrix::IsRowMajor);
-  su2double* data_ = nullptr;
-  const CVertex* const* vertices_ = nullptr;
+  static_assert(su2activematrix::IS_ROW_MAJOR);
+  su2double* data = nullptr;
+  const CVertex* const* vertices = nullptr;
   unsigned long rows_ = 0, cols_ = 0;
-  std::string name_;
+  std::string name;
   bool read_only_ = false;
 
   /*--- Define the functions required by the interface macro. ---*/
   inline const su2double& Access(unsigned long row, unsigned long col) const {
-    if (row > rows_ || col > cols_) SU2_MPI::Error(name_ + " out of bounds", "CPyWrapperMarkerMatrixView");
-    return data_[vertices_[row]->GetNode() * cols_ + col];
+    if (row > rows_ || col > cols_) SU2_MPI::Error(name + " out of bounds", "CPyWrapperMarkerMatrixView");
+    return data[vertices[row]->GetNode() * cols_ + col];
   }
   inline su2double& Access(unsigned long row, unsigned long col) {
-    if (read_only_) SU2_MPI::Error(name_ + " is read-only", "CPyWrapperMarkerMatrixView");
-    const auto& const_me = *this;
-    return const_cast<su2double&>(const_me.Access(row, col));
+    if (read_only_) SU2_MPI::Error(name + " is read-only", "CPyWrapperMarkerMatrixView");
+    const auto& constMe = *this;
+    return const_cast<su2double&>(constMe.Access(row, col));
   }
 
  public:
@@ -150,16 +150,17 @@ class CPyWrapperMarkerMatrixView {
    * \note "name" should be set to the variable name being returned to give better information to users.
    * \note "read_only" can be set to true to prevent the data from being modified.
    */
-  CPyWrapperMarkerMatrixView(su2activematrix& mat, const CVertex* const* vertices, unsigned long n_vertices,
-                             const std::string& name, bool read_only)
-      : data_(mat.data()),
-        vertices_(vertices),
-        rows_(n_vertices),
+  CPyWrapperMarkerMatrixView(su2activematrix& mat, const CVertex* const* valVertices, unsigned long nVertices,
+                             const std::string& valName, bool readOnly)
+      : data(mat.data()),
+        vertices(valVertices),
+        rows_(nVertices),
         cols_(mat.cols()),
-        name_(name),
-        read_only_(read_only) {
-    if (mat.rows() < n_vertices) {
-      SU2_MPI::Error(name + " has fewer rows than the number of vertices in the marker.", "CPyWrapperMarkerMatrixView");
+        name(valName),
+        read_only_(readOnly) {
+    if (mat.rows() < nVertices) {
+      SU2_MPI::Error(valName + " has fewer rows than the number of vertices in the marker.",
+                     "CPyWrapperMarkerMatrixView");
     }
   }
 
@@ -175,21 +176,21 @@ class CPyWrapperMarkerMatrixView {
  */
 class CPyWrapper3DMatrixView {
  protected:
-  static_assert(su2activematrix::IsRowMajor);
-  su2double* data_ = nullptr;
-  unsigned long rows_ = 0, cols_ = 0, dims_ = 0;
-  std::string name_;
-  bool read_only_ = false;
+  static_assert(su2activematrix::IS_ROW_MAJOR);
+  su2double* data = nullptr;
+  unsigned long rows = 0, cols = 0, dims = 0;
+  std::string name;
+  bool readOnly = false;
 
   /*--- Define the functions required by the interface macro. ---*/
   inline const su2double& Access(unsigned long row, unsigned long col, unsigned long dim) const {
-    if (row > rows_ || col > cols_ || dim > dims_) SU2_MPI::Error(name_ + " out of bounds", "CPyWrapper3DMatrixView");
-    return data_[row * (cols_ * dims_) + col * dims_ + dim];
+    if (row > rows || col > cols || dim > dims) SU2_MPI::Error(name + " out of bounds", "CPyWrapper3DMatrixView");
+    return data[row * (cols * dims) + col * dims + dim];
   }
   inline su2double& Access(unsigned long row, unsigned long col, unsigned long dim) {
-    if (read_only_) SU2_MPI::Error(name_ + " is read-only", "CPyWrapper3DMatrixView");
-    const auto& const_me = *this;
-    return const_cast<su2double&>(const_me.Access(row, col, dim));
+    if (readOnly) SU2_MPI::Error(name + " is read-only", "CPyWrapper3DMatrixView");
+    const auto& constMe = *this;
+    return const_cast<su2double&>(constMe.Access(row, col, dim));
   }
 
  public:
@@ -200,19 +201,19 @@ class CPyWrapper3DMatrixView {
    * \note "name" should be set to the variable name being returned to give better information to users.
    * \note "read_only" can be set to true to prevent the data from being modified.
    */
-  CPyWrapper3DMatrixView(C3DDoubleMatrix& mat, const std::string& name, bool read_only)
-      : data_(mat.data()),
-        rows_(mat.length()),
-        cols_(mat.rows()),
-        dims_(mat.cols()),
-        name_(name),
-        read_only_(read_only) {}
+  CPyWrapper3DMatrixView(C3DDoubleMatrix& mat, const std::string& valName, bool valReadOnly)
+      : data(mat.data()),
+        rows(mat.Length()),
+        cols(mat.rows()),
+        dims(mat.cols()),
+        name(valName),
+        readOnly(valReadOnly) {}
 
   /*! \brief Returns the shape of the matrix. */
-  std::vector<unsigned long> Shape() const { return {rows_, cols_, dims_}; }
+  std::vector<unsigned long> Shape() const { return {rows, cols, dims}; }
 
   /*! \brief Returns whether the data is read-only [true] or if it can be modified [false]. */
-  bool IsReadOnly() const { return read_only_; }
+  bool IsReadOnly() const { return readOnly; }
 
   /*! \brief Gets the value for a (row, column, dimension) triplet. */
   passivedouble operator()(unsigned long row, unsigned long col, unsigned long dim) const { return Get(row, col, dim); }
@@ -227,8 +228,8 @@ class CPyWrapper3DMatrixView {
 
   /*! \brief Gets the values for a row and column of the matrix. */
   std::vector<passivedouble> Get(unsigned long row, unsigned long col) const {
-    std::vector<passivedouble> vals(dims_);
-    for (unsigned long j = 0; j < dims_; ++j) vals[j] = Get(row, col, j);
+    std::vector<passivedouble> vals(dims);
+    for (unsigned long j = 0; j < dims; ++j) vals[j] = Get(row, col, j);
     return vals;
   }
   /*! \brief Sets the value for a (row, column, dimension) triplet. This clears derivative information. */

@@ -37,8 +37,8 @@
 #ifdef USE_MLPCPP
 TEST_CASE("MLP Jacobian test", "[LookUpANN]") {
   /* Create network with random weights */
-  std::vector<size_t> NN = {3, 10, 10, 1};
-  MLPToolbox::CNeuralNetwork mlp = MLPToolbox::CNeuralNetwork(NN);
+  std::vector<size_t> nn = {3, 10, 10, 1};
+  MLPToolbox::CNeuralNetwork mlp = MLPToolbox::CNeuralNetwork(nn);
   mlp.SetActivationFunction("gelu");
   mlp.RandomWeights();
 
@@ -47,73 +47,73 @@ TEST_CASE("MLP Jacobian test", "[LookUpANN]") {
   mlp.CalcHessian(true);
 
   /* Network input values */
-  su2double val_in_1, val_in_2, val_in_3;
-  val_in_1 = 0.2;
-  val_in_2 = 0.3;
-  val_in_3 = 0.9;
+  su2double valIn1, valIn2, valIn3;
+  valIn1 = 0.2;
+  valIn2 = 0.3;
+  valIn3 = 0.9;
 
   /* Calculate Jacobians with AD */
   AD::Reset();
   AD::StartRecording();
-  AD::RegisterInput(val_in_1);
-  AD::RegisterInput(val_in_2);
-  AD::RegisterInput(val_in_3);
+  AD::RegisterInput(valIn1);
+  AD::RegisterInput(valIn2);
+  AD::RegisterInput(valIn3);
 
-  mlp.SetInput(0, val_in_1);
-  mlp.SetInput(1, val_in_2);
-  mlp.SetInput(2, val_in_3);
+  mlp.SetInput(0, valIn1);
+  mlp.SetInput(1, valIn2);
+  mlp.SetInput(2, valIn3);
   mlp.Predict();
 
-  su2double val_out = mlp.GetOutput(0);
+  su2double valOut = mlp.GetOutput(0);
 
-  AD::RegisterOutput(val_out);
+  AD::RegisterOutput(valOut);
   AD::StopRecording();
-  SU2_TYPE::SetDerivative(val_out, 1.0);
+  SU2_TYPE::SetDerivative(valOut, 1.0);
   AD::ComputeAdjoint();
-  const su2double jacobian_AD_1 = SU2_TYPE::GetDerivative(val_in_1);
-  const su2double jacobian_AD_2 = SU2_TYPE::GetDerivative(val_in_2);
-  const su2double jacobian_AD_3 = SU2_TYPE::GetDerivative(val_in_3);
+  const su2double jacobianAD1 = SU2_TYPE::GetDerivative(valIn1);
+  const su2double jacobianAD2 = SU2_TYPE::GetDerivative(valIn2);
+  const su2double jacobianAD3 = SU2_TYPE::GetDerivative(valIn3);
 
   /* Retrieve analytical Jacobians */
-  const su2double jacobian_ref_1 = mlp.GetJacobian(0, 0);
-  const su2double jacobian_ref_2 = mlp.GetJacobian(0, 1);
-  const su2double jacobian_ref_3 = mlp.GetJacobian(0, 2);
+  const su2double jacobianRef1 = mlp.GetJacobian(0, 0);
+  const su2double jacobianRef2 = mlp.GetJacobian(0, 1);
+  const su2double jacobianRef3 = mlp.GetJacobian(0, 2);
 
   /* Unit tests for Jacobians */
-  CHECK(SU2_TYPE::GetValue(jacobian_AD_1) == Approx(SU2_TYPE::GetValue(jacobian_ref_1)));
-  CHECK(SU2_TYPE::GetValue(jacobian_AD_2) == Approx(SU2_TYPE::GetValue(jacobian_ref_2)));
-  CHECK(SU2_TYPE::GetValue(jacobian_AD_3) == Approx(SU2_TYPE::GetValue(jacobian_ref_3)));
+  CHECK(SU2_TYPE::GetValue(jacobianAD1) == Approx(SU2_TYPE::GetValue(jacobianRef1)));
+  CHECK(SU2_TYPE::GetValue(jacobianAD2) == Approx(SU2_TYPE::GetValue(jacobianRef2)));
+  CHECK(SU2_TYPE::GetValue(jacobianAD3) == Approx(SU2_TYPE::GetValue(jacobianRef3)));
 
   /* Calculate Hessians with AD */
   AD::Reset();
   AD::StartRecording();
-  AD::RegisterInput(val_in_1);
-  AD::RegisterInput(val_in_2);
-  AD::RegisterInput(val_in_3);
+  AD::RegisterInput(valIn1);
+  AD::RegisterInput(valIn2);
+  AD::RegisterInput(valIn3);
 
-  mlp.SetInput(0, val_in_1);
-  mlp.SetInput(1, val_in_2);
-  mlp.SetInput(2, val_in_3);
+  mlp.SetInput(0, valIn1);
+  mlp.SetInput(1, valIn2);
+  mlp.SetInput(2, valIn3);
   mlp.Predict();
 
-  su2double jacobian_analytical = mlp.GetJacobian(0, 0);
+  su2double jacobianAnalytical = mlp.GetJacobian(0, 0);
 
-  AD::RegisterOutput(jacobian_analytical);
+  AD::RegisterOutput(jacobianAnalytical);
   AD::StopRecording();
-  SU2_TYPE::SetDerivative(jacobian_analytical, 1.0);
+  SU2_TYPE::SetDerivative(jacobianAnalytical, 1.0);
   AD::ComputeAdjoint();
-  const su2double hessian_AD_1 = SU2_TYPE::GetDerivative(val_in_1);
-  const su2double hessian_AD_2 = SU2_TYPE::GetDerivative(val_in_2);
-  const su2double hessian_AD_3 = SU2_TYPE::GetDerivative(val_in_3);
+  const su2double hessianAD1 = SU2_TYPE::GetDerivative(valIn1);
+  const su2double hessianAD2 = SU2_TYPE::GetDerivative(valIn2);
+  const su2double hessianAD3 = SU2_TYPE::GetDerivative(valIn3);
 
   /* Retrieve analytical Hessians */
-  const su2double hessian_ref_1 = mlp.GetHessian(0, 0, 0);
-  const su2double hessian_ref_2 = mlp.GetHessian(0, 0, 1);
-  const su2double hessian_ref_3 = mlp.GetHessian(0, 0, 2);
+  const su2double hessianRef1 = mlp.GetHessian(0, 0, 0);
+  const su2double hessianRef2 = mlp.GetHessian(0, 0, 1);
+  const su2double hessianRef3 = mlp.GetHessian(0, 0, 2);
 
   /* Unit tests on Hessians */
-  CHECK(SU2_TYPE::GetValue(hessian_AD_1) == Approx(SU2_TYPE::GetValue(hessian_ref_1)));
-  CHECK(SU2_TYPE::GetValue(hessian_AD_2) == Approx(SU2_TYPE::GetValue(hessian_ref_2)));
-  CHECK(SU2_TYPE::GetValue(hessian_AD_3) == Approx(SU2_TYPE::GetValue(hessian_ref_3)));
+  CHECK(SU2_TYPE::GetValue(hessianAD1) == Approx(SU2_TYPE::GetValue(hessianRef1)));
+  CHECK(SU2_TYPE::GetValue(hessianAD2) == Approx(SU2_TYPE::GetValue(hessianRef2)));
+  CHECK(SU2_TYPE::GetValue(hessianAD3) == Approx(SU2_TYPE::GetValue(hessianRef3)));
 }
 #endif

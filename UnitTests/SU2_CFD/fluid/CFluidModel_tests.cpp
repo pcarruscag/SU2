@@ -31,92 +31,92 @@
 #include "../../../SU2_CFD/include/fluid/CIdealGas.hpp"
 #include "../../../SU2_CFD/include/fluid/CDataDrivenFluid.hpp"
 
-void FluidModelChecks(CFluidModel* fluid_model, const su2double val_p, const su2double val_T) {
+void FluidModelChecks(CFluidModel* fluidModel, const su2double p, const su2double t) {
   /*--- Check consistency of reverse look-up ---*/
   {
-    fluid_model->SetTDState_PT(val_p, val_T);
+    fluidModel->SetTDStatePT(p, t);
 
-    const su2double val_rho_fluidmodel = fluid_model->GetDensity();
-    const su2double val_e_fluidmodel = fluid_model->GetStaticEnergy();
+    const su2double valRhoFluidmodel = fluidModel->GetDensity();
+    const su2double valEFluidmodel = fluidModel->GetStaticEnergy();
 
-    fluid_model->SetTDState_rhoe(val_rho_fluidmodel, val_e_fluidmodel);
-    CHECK(Approx(fluid_model->GetPressure()) == val_p);
-    CHECK(Approx(fluid_model->GetTemperature()) == val_T);
+    fluidModel->SetTDStateRhoe(valRhoFluidmodel, valEFluidmodel);
+    CHECK(Approx(fluidModel->GetPressure()) == p);
+    CHECK(Approx(fluidModel->GetTemperature()) == t);
   }
   /*--- Check internal consistency between primary and derived fluid properties ---*/
-  fluid_model->SetTDState_PT(val_p, val_T);
-  const su2double val_rho = fluid_model->GetDensity();
-  const su2double val_e = fluid_model->GetStaticEnergy();
+  fluidModel->SetTDStatePT(p, t);
+  const su2double valRho = fluidModel->GetDensity();
+  const su2double valE = fluidModel->GetStaticEnergy();
 
-  const su2double dTdrho_e = fluid_model->GetdTdrho_e();
-  const su2double dPdrho_e = fluid_model->GetdPdrho_e();
-  const su2double dTde_rho = fluid_model->GetdTde_rho();
-  const su2double dPde_rho = fluid_model->GetdPde_rho();
+  const su2double dTdrhoE = fluidModel->GetdTdrhoE();
+  const su2double dPdrhoE = fluidModel->GetdPdrhoE();
+  const su2double dTdeRho = fluidModel->GetdTdeRho();
+  const su2double dPdeRho = fluidModel->GetdPdeRho();
 
-  su2double delta_rho = 1e-2, delta_e = 100.0;
+  su2double deltaRho = 1e-2, deltaE = 100.0;
   {
-    fluid_model->SetTDState_rhoe(val_rho + delta_rho, val_e);
-    const su2double T_plus = fluid_model->GetTemperature();
-    const su2double p_plus = fluid_model->GetPressure();
+    fluidModel->SetTDStateRhoe(valRho + deltaRho, valE);
+    const su2double tPlus = fluidModel->GetTemperature();
+    const su2double pPlus = fluidModel->GetPressure();
 
-    fluid_model->SetTDState_rhoe(val_rho - delta_rho, val_e);
-    const su2double T_minus = fluid_model->GetTemperature();
-    const su2double p_minus = fluid_model->GetPressure();
-    const su2double dTdrho_e_FD = (T_plus - T_minus) / (2 * delta_rho);
-    const su2double dPdrho_e_FD = (p_plus - p_minus) / (2 * delta_rho);
+    fluidModel->SetTDStateRhoe(valRho - deltaRho, valE);
+    const su2double tMinus = fluidModel->GetTemperature();
+    const su2double pMinus = fluidModel->GetPressure();
+    const su2double dTdrhoEFD = (tPlus - tMinus) / (2 * deltaRho);
+    const su2double dPdrhoEFD = (pPlus - pMinus) / (2 * deltaRho);
 
-    CHECK(dTdrho_e == Approx(dTdrho_e_FD));
-    CHECK(dPdrho_e == Approx(dPdrho_e_FD));
+    CHECK(dTdrhoE == Approx(dTdrhoEFD));
+    CHECK(dPdrhoE == Approx(dPdrhoEFD));
   }
   {
-    fluid_model->SetTDState_rhoe(val_rho, val_e + delta_e);
-    const su2double T_plus = fluid_model->GetTemperature();
-    const su2double p_plus = fluid_model->GetPressure();
+    fluidModel->SetTDStateRhoe(valRho, valE + deltaE);
+    const su2double tPlus = fluidModel->GetTemperature();
+    const su2double pPlus = fluidModel->GetPressure();
 
-    fluid_model->SetTDState_rhoe(val_rho, val_e - delta_e);
-    const su2double T_minus = fluid_model->GetTemperature();
-    const su2double p_minus = fluid_model->GetPressure();
-    const su2double dTde_rho_FD = (T_plus - T_minus) / (2 * delta_e);
-    const su2double dPde_rho_FD = (p_plus - p_minus) / (2 * delta_e);
+    fluidModel->SetTDStateRhoe(valRho, valE - deltaE);
+    const su2double tMinus = fluidModel->GetTemperature();
+    const su2double pMinus = fluidModel->GetPressure();
+    const su2double dTdeRhoFD = (tPlus - tMinus) / (2 * deltaE);
+    const su2double dPdeRhoFD = (pPlus - pMinus) / (2 * deltaE);
 
-    CHECK(dTde_rho == Approx(dTde_rho_FD));
-    CHECK(dPde_rho == Approx(dPde_rho_FD));
+    CHECK(dTdeRho == Approx(dTdeRhoFD));
+    CHECK(dPdeRho == Approx(dPdeRhoFD));
   }
 }
 
 TEST_CASE("Test case for ideal gas fluid model") {
-  CIdealGas* fluid_model = new CIdealGas(1.4, 287.0);
+  CIdealGas* fluidModel = new CIdealGas(1.4, 287.0);
 
-  FluidModelChecks(fluid_model, 101325, 300.0);
-  FluidModelChecks(fluid_model, 1e6, 600.0);
+  FluidModelChecks(fluidModel, 101325, 300.0);
+  FluidModelChecks(fluidModel, 1e6, 600.0);
 
-  delete fluid_model;
+  delete fluidModel;
 }
 
 TEST_CASE("Test case for data-driven fluid model") {
-  std::stringstream config_options;
+  std::stringstream configOptions;
 
-  config_options << "SOLVER=RANS" << std::endl;
-  config_options << "KIND_TURB_MODEL=SA" << std::endl;
-  config_options << "SA_OPTIONS= NONE" << std::endl;
-  config_options << "REYNOLDS_NUMBER=1e6" << std::endl;
-  config_options << "FLUID_MODEL=DATADRIVEN_FLUID" << std::endl;
-  config_options << "USE_PINN=YES" << std::endl;
-  config_options << "INTERPOLATION_METHOD=MLP" << std::endl;
-  config_options << "FILENAMES_INTERPOLATOR=(src/SU2/UnitTests/SU2_CFD/fluid/MLP_PINN.mlp)" << std::endl;
-  config_options << "CONV_NUM_METHOD_FLOW=JST" << std::endl;
+  configOptions << "SOLVER=RANS" << std::endl;
+  configOptions << "KIND_TURB_MODEL=SA" << std::endl;
+  configOptions << "SA_OPTIONS= NONE" << std::endl;
+  configOptions << "REYNOLDS_NUMBER=1e6" << std::endl;
+  configOptions << "FLUID_MODEL=DATADRIVEN_FLUID" << std::endl;
+  configOptions << "USE_PINN=YES" << std::endl;
+  configOptions << "INTERPOLATION_METHOD=MLP" << std::endl;
+  configOptions << "FILENAMES_INTERPOLATOR=(src/SU2/UnitTests/SU2_CFD/fluid/MLP_PINN.mlp)" << std::endl;
+  configOptions << "CONV_NUM_METHOD_FLOW=JST" << std::endl;
 
   /*--- Setup ---*/
 
-  CConfig* config = new CConfig(config_options, SU2_COMPONENT::SU2_CFD, false);
+  CConfig* config = new CConfig(configOptions, Su2Component::SU2_CFD, false);
 
   /*--- Define fluid model ---*/
-  CDataDrivenFluid* fluid_model = new CDataDrivenFluid(config, false);
+  CDataDrivenFluid* fluidModel = new CDataDrivenFluid(config, false);
 
   /*--- Check fluid model consistency for several combinations of pressure-temperature. ---*/
-  FluidModelChecks(fluid_model, 1.83e6, 523.0);
-  FluidModelChecks(fluid_model, 2e5, 520.0);
+  FluidModelChecks(fluidModel, 1.83e6, 523.0);
+  FluidModelChecks(fluidModel, 2e5, 520.0);
 
   delete config;
-  delete fluid_model;
+  delete fluidModel;
 }

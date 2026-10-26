@@ -48,9 +48,9 @@ class CDualGrid {
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
    */
-  CDualGrid(unsigned short val_nDim);
+  CDualGrid(unsigned short valNDim);
 
   /*!
    * \brief Destructor of the class.
@@ -64,31 +64,31 @@ class CDualGrid {
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_coord - Coordinate of the point.
+   * \param[in] coord - Coordinate of the point.
    */
-  virtual void SetCoord(const su2double* val_coord) = 0;
+  virtual void SetCoord(const su2double* coord) = 0;
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_coord_Edge_CG - Coordinates of the centre of gravity of the edge.
-   * \param[in] val_coord_FaceElem_CG - Coordinates of the centre of gravity of the face of an element.
-   * \param[in] val_coord_Elem_CG - Coordinates of the centre of gravity of the element.
+   * \param[in] coordEdgeCG - Coordinates of the centre of gravity of the edge.
+   * \param[in] coordFaceElemCG - Coordinates of the centre of gravity of the face of an element.
+   * \param[in] coordElemCG - Coordinates of the centre of gravity of the element.
    */
-  virtual void SetNodes_Coord(const su2double* val_coord_Edge_CG, const su2double* val_coord_FaceElem_CG,
-                              const su2double* val_coord_Elem_CG) = 0;
+  virtual void SetNodesCoord(const su2double* coordEdgeCG, const su2double* coordFaceElemCG,
+                             const su2double* coordElemCG) = 0;
 
   /*!
    * \overload
-   * \param[in] val_coord_Edge_CG - Coordinates of the centre of gravity of the edge.
-   * \param[in] val_coord_Elem_CG - Coordinates of the centre of gravity of the element.
+   * \param[in] coordEdgeCG - Coordinates of the centre of gravity of the edge.
+   * \param[in] coordElemCG - Coordinates of the centre of gravity of the element.
    */
-  virtual void SetNodes_Coord(const su2double* val_coord_Edge_CG, const su2double* val_coord_Elem_CG) = 0;
+  virtual void SetNodesCoord(const su2double* coordEdgeCG, const su2double* coordElemCG) = 0;
 
   /*!
    * \brief A pure virtual member.
-   * \param[out] val_normal - Coordinates of the normal.
+   * \param[out] normal - Coordinates of the normal.
    */
-  virtual void GetNormal(su2double* val_normal) const = 0;
+  virtual void GetNormal(su2double* normal) const = 0;
 
   /*!
    * \brief A pure virtual member.
@@ -97,9 +97,9 @@ class CDualGrid {
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_face_normal - Coordinates of the normal.
+   * \param[in] faceNormal - Coordinates of the normal.
    */
-  virtual void SetNormal(const su2double* val_face_normal) = 0;
+  virtual void SetNormal(const su2double* faceNormal) = 0;
 
   /*!
    * \brief A pure virtual member.
@@ -113,7 +113,7 @@ class CDualGrid {
 
   /*!
    * \brief A pure virtual member.
-   * \param[in] val_face_normal - Normal vector to be added.
+   * \param[in] faceNormal - Normal vector to be added.
    */
-  virtual void AddNormal(const su2double* val_face_normal) = 0;
+  virtual void AddNormal(const su2double* faceNormal) = 0;
 };

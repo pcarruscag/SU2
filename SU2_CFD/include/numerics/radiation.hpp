@@ -33,43 +33,43 @@
 class CNumericsRadiation : public CNumerics {
 protected:
   bool implicit, incompressible;
-  const su2double *RadVar_i;              /*!< \brief Vector of radiation variables at point i. */
-  const su2double *RadVar_j;              /*!< \brief Vector of radiation variables at point j. */
-  CMatrixView<const su2double> RadVar_Grad_i;  /*!< \brief Gradient of turbulent variables at point i. */
-  CMatrixView<const su2double> RadVar_Grad_j;  /*!< \brief Gradient of turbulent variables at point j. */
-  su2double Absorption_Coeff;             /*!< \brief Absorption coefficient. */
-  su2double Scattering_Coeff;             /*!< \brief Scattering coefficient. */
+  const su2double *radVarI;              /*!< \brief Vector of radiation variables at point i. */
+  const su2double *radVarJ;              /*!< \brief Vector of radiation variables at point j. */
+  CMatrixView<const su2double> radVarGradI;  /*!< \brief Gradient of turbulent variables at point i. */
+  CMatrixView<const su2double> radVarGradJ;  /*!< \brief Gradient of turbulent variables at point j. */
+  su2double absorptionCoeff;             /*!< \brief Absorption coefficient. */
+  su2double scatteringCoeff;             /*!< \brief Scattering coefficient. */
 
-  su2double Temperature_Ref;  /*!< \brief Reference temperature for redimensionalization of P1 solver. */
+  su2double temperatureRef;  /*!< \brief Reference temperature for redimensionalization of P1 solver. */
 
 public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CNumericsRadiation(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CNumericsRadiation(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Set the value of the radiation variable.
-   * \param[in] val_radvar_i - Value of the turbulent variable at point i.
-   * \param[in] val_radvar_j - Value of the turbulent variable at point j.
+   * \param[in] radvarI - Value of the turbulent variable at point i.
+   * \param[in] radvarJ - Value of the turbulent variable at point j.
    */
-  inline void SetRadVar(const su2double *val_radvar_i, const su2double *val_radvar_j) final {
-    RadVar_i = val_radvar_i;
-    RadVar_j = val_radvar_j;
+  inline void SetRadVar(const su2double *radvarI, const su2double *radvarJ) final {
+    radVarI = radvarI;
+    radVarJ = radvarJ;
   }
 
   /*!
    * \brief Set the gradient of the radiation variables.
-   * \param[in] val_radvar_grad_i - Gradient of the turbulent variable at point i.
-   * \param[in] val_radvar_grad_j - Gradient of the turbulent variable at point j.
+   * \param[in] radvarGradI - Gradient of the turbulent variable at point i.
+   * \param[in] radvarGradJ - Gradient of the turbulent variable at point j.
    */
-  inline void SetRadVarGradient(CMatrixView<const su2double> val_radvar_grad_i,
-                                CMatrixView<const su2double> val_radvar_grad_j) final {
-    RadVar_Grad_i = val_radvar_grad_i;
-    RadVar_Grad_j = val_radvar_grad_j;
+  inline void SetRadVarGradient(CMatrixView<const su2double> radvarGradI,
+                                CMatrixView<const su2double> radvarGradJ) final {
+    radVarGradI = radvarGradI;
+    radVarGradJ = radvarGradJ;
   }
 
 };
@@ -77,48 +77,48 @@ public:
 
 class CSourceP1 final : public CNumericsRadiation {
 private:
-  su2double BlackBody_Intensity;
-  su2double Energy_i, Temperature_i;
+  su2double blackBodyIntensity;
+  su2double energyI, temperatureI;
 
 public:
   /*!
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceP1(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CSourceP1(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Source term integration of the P1 model.
-   * \param[out] val_residual - Pointer to the residual vector.
-   * \param[out] val_Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] residual - Pointer to the residual vector.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **val_Jacobian_i, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI, CConfig *config) override;
 
 };
 
-class CAvgGradCorrected_P1 final : public CNumericsRadiation {
+class CAvgGradCorrectedP1 final : public CNumericsRadiation {
  private:
-  su2double GammaP1;  /*!< \brief P1 parameter */
+  su2double gammaP1;  /*!< \brief P1 parameter */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CAvgGradCorrected_P1(unsigned short val_nDim, unsigned short val_nVar, const CConfig *config);
+  CAvgGradCorrectedP1(unsigned short valNDim, unsigned short valNVar, const CConfig *config);
 
   /*!
    * \brief Compute the viscous residual of the P1 equation.
-   * \param[out] val_residual - Pointer to the total residual.
-   * \param[out] Jacobian_i - Jacobian of the numerical method at node i (implicit computation).
-   * \param[out] Jacobian_j - Jacobian of the numerical method at node j (implicit computation).
+   * \param[out] residual - Pointer to the total residual.
+   * \param[out] jacobianI - Jacobian of the numerical method at node i (implicit computation).
+   * \param[out] jacobianJ - Jacobian of the numerical method at node j (implicit computation).
    * \param[in] config - Definition of the particular problem.
    */
-  void ComputeResidual(su2double *val_residual, su2double **Jacobian_i,
-                       su2double **Jacobian_j, CConfig *config) override;
+  void ComputeResidual(su2double *residual, su2double **jacobianI,
+                       su2double **jacobianJ, CConfig *config) override;
 
 };

@@ -52,27 +52,27 @@
 #include "../../include/output/filewriter/CSU2MeshBinaryFileWriter.hpp"
 
 namespace {
-volatile sig_atomic_t STOP;
+volatile sig_atomic_t stop;
 
-void signalHandler(int signum) {
+void SignalHandler(int signum) {
    std::cout << "Interrupt signal (" << signum << ") received, saving files and exiting.\n";
-   STOP = 1;
+   stop = 1;
 }
 }
 
-COutput::COutput(const CConfig *config, unsigned short ndim, bool fem_output):
+COutput::COutput(const CConfig *config, unsigned short ndim, bool valFemOutput):
   rank(SU2_MPI::GetRank()),
   size(SU2_MPI::GetSize()),
   nDim(ndim),
-  multiZone(config->GetMultizone_Problem()),
-  gridMovement(config->GetDynamic_Grid()),
-  femOutput(fem_output),
-  si_units(config->GetSystemMeasurements() == SI),
-  us_units(config->GetSystemMeasurements() == US) {
+  multiZone(config->GetMultizoneProblem()),
+  gridMovement(config->GetDynamicGrid()),
+  femOutput(valFemOutput),
+  siUnits(config->GetSystemMeasurements() == SI),
+  usUnits(config->GetSystemMeasurements() == US) {
 
   cauchyTimeConverged = false;
   maxTimeDelayActive = false;
-  PrevStopTime = 0.0;
+  prevStopTime = 0.0;
 
   convergenceTable = new PrintingToolbox::CTablePrinter(&std::cout);
   multiZoneHeaderTable = new PrintingToolbox::CTablePrinter(&std::cout);
@@ -87,7 +87,7 @@ COutput::COutput(const CConfig *config, unsigned short ndim, bool fem_output):
 
   /*--- Retrieve the history filename, including extension ---*/
 
-  historyFilename = config->GetHistory_FileName();
+  historyFilename = config->GetHistoryFileName();
 
   historySep = ",";
 
@@ -98,17 +98,17 @@ COutput::COutput(const CConfig *config, unsigned short ndim, bool fem_output):
 
   nRequestedHistoryFields = config->GetnHistoryOutput();
   for (unsigned short iField = 0; iField < nRequestedHistoryFields; iField++){
-    requestedHistoryFields.push_back(config->GetHistoryOutput_Field(iField));
+    requestedHistoryFields.push_back(config->GetHistoryOutputField(iField));
   }
 
   nRequestedScreenFields = config->GetnScreenOutput();
   for (unsigned short iField = 0; iField < nRequestedScreenFields; iField++){
-    requestedScreenFields.push_back(config->GetScreenOutput_Field(iField));
+    requestedScreenFields.push_back(config->GetScreenOutputField(iField));
   }
 
   nRequestedVolumeFields = config->GetnVolumeOutput();
   for (unsigned short iField = 0; iField < nRequestedVolumeFields; iField++){
-    requestedVolumeFields.push_back(config->GetVolumeOutput_Field(iField));
+    requestedVolumeFields.push_back(config->GetVolumeOutputField(iField));
   }
 
   /*--- Default is to write history to file and screen --- */
@@ -117,43 +117,43 @@ COutput::COutput(const CConfig *config, unsigned short ndim, bool fem_output):
 
   /*--- Initialize convergence monitoring structure ---*/
 
-  nCauchy_Elems = config->GetCauchy_Elems();
-  cauchyEps = config->GetCauchy_Eps();
+  nCauchyElems = config->GetCauchyElems();
+  cauchyEps = config->GetCauchyEps();
   minLogResidual = config->GetMinLogResidual();
 
-  for (unsigned short iField = 0; iField < config->GetnConv_Field(); iField++){
-    convFields.emplace_back(config->GetConv_Field(iField));
+  for (unsigned short iField = 0; iField < config->GetnConvField(); iField++){
+    convFields.emplace_back(config->GetConvField(iField));
   }
 
   newFunc = vector<su2double>(convFields.size());
   oldFunc = vector<su2double>(convFields.size());
-  cauchySerie = vector<vector<su2double>>(convFields.size(), vector<su2double>(nCauchy_Elems, 0.0));
+  cauchySerie = vector<vector<su2double>>(convFields.size(), vector<su2double>(nCauchyElems, 0.0));
   cauchyValue = 0.0;
   convergence = false;
   convergenceInterrupted = false;
 
   /*--- Initialize time convergence monitoring structure ---*/
 
-  nWndCauchy_Elems = config->GetWnd_Cauchy_Elems();
-  wndCauchyEps     = config->GetWnd_Cauchy_Eps();
+  nWndCauchyElems = config->GetWndCauchyElems();
+  wndCauchyEps     = config->GetWndCauchyEps();
 
-  wndConvFields.reserve(config->GetnWndConv_Field());
-  for (unsigned short iField = 0; iField < config->GetnWndConv_Field(); iField++){
-    wndConvFields.emplace_back(config->GetWndConv_Field(iField));
+  wndConvFields.reserve(config->GetnWndConvField());
+  for (unsigned short iField = 0; iField < config->GetnWndConvField(); iField++){
+    wndConvFields.emplace_back(config->GetWndConvField(iField));
   }
 
-  WndOld_Func = vector<su2double>(wndConvFields.size());
-  WndNew_Func = vector<su2double>(wndConvFields.size());
-  WndCauchy_Serie = vector<vector<su2double>>(wndConvFields.size(), vector<su2double>(nWndCauchy_Elems, 0.0));
-  WndCauchy_Value = 0.0;
-  TimeConvergence = false;
+  wndOldFunc = vector<su2double>(wndConvFields.size());
+  wndNewFunc = vector<su2double>(wndConvFields.size());
+  wndCauchySerie = vector<vector<su2double>>(wndConvFields.size(), vector<su2double>(nWndCauchyElems, 0.0));
+  wndCauchyValue = 0.0;
+  timeConvergence = false;
 
   /*--- Check that the number of cauchy elems is not too large ---*/
 
-  if (nCauchy_Elems > 1000){
+  if (nCauchyElems > 1000){
     SU2_MPI::Error("Number of Cauchy Elems must be smaller than 1000", CURRENT_FUNCTION);
   }
-  if (nWndCauchy_Elems > 1000){
+  if (nWndCauchyElems > 1000){
     SU2_MPI::Error("Number of Time Cauchy Elems must be smaller than 1000", CURRENT_FUNCTION);
   }
 
@@ -174,7 +174,7 @@ COutput::COutput(const CConfig *config, unsigned short ndim, bool fem_output):
 
   /*--- Setup a signal handler for SIGTERM. ---*/
 
-  signal(SIGTERM, signalHandler);
+  signal(SIGTERM, SignalHandler);
 }
 
 COutput::~COutput() {
@@ -190,21 +190,21 @@ COutput::~COutput() {
 }
 
 void COutput::SetHistoryOutput(CGeometry *geometry,
-                                  CSolver **solver_container,
+                                  CSolver **solverContainer,
                                   CConfig *config,
-                                  unsigned long TimeIter,
-                                  unsigned long OuterIter,
-                                  unsigned long InnerIter) {
-  curTimeIter = TimeIter;
-  curAbsTimeIter = max(TimeIter, config->GetStartWindowIteration()) - config->GetStartWindowIteration();
-  curOuterIter = OuterIter;
-  curInnerIter = InnerIter;
+                                  unsigned long timeIter,
+                                  unsigned long outerIter,
+                                  unsigned long innerIter) {
+  curTimeIter = timeIter;
+  curAbsTimeIter = max(timeIter, config->GetStartWindowIteration()) - config->GetStartWindowIteration();
+  curOuterIter = outerIter;
+  curInnerIter = innerIter;
 
   /*--- Retrieve residual and extra data -----------------------------------------------------------------*/
 
   LoadCommonHistoryData(config);
 
-  LoadHistoryData(config, geometry, solver_container);
+  LoadHistoryData(config, geometry, solverContainer);
 
   ConvergenceMonitoring(config, curInnerIter);
 
@@ -217,14 +217,14 @@ void COutput::SetHistoryOutput(CGeometry *geometry,
 }
 
 void COutput::SetHistoryOutput(CGeometry *geometry,
-                                CSolver **solver_container,
+                                CSolver **solverContainer,
                                 CConfig *config) {
 
   /*--- Retrieve residual and extra data -----------------------------------------------------------------*/
 
   LoadCommonHistoryData(config);
 
-  LoadHistoryData(config, geometry, solver_container);
+  LoadHistoryData(config, geometry, solverContainer);
 
   ConvergenceMonitoring(config, curInnerIter);
 
@@ -232,56 +232,56 @@ void COutput::SetHistoryOutput(CGeometry *geometry,
 
 }
 
-void COutput::SetObjectiveFunctionValues(CGeometry *geometry, CSolver **solver_container, CConfig *config) {
-  LoadCustomAndComboObjectiveFunctions(config, geometry, solver_container);
+void COutput::SetObjectiveFunctionValues(CGeometry *geometry, CSolver **solverContainer, CConfig *config) {
+  LoadCustomAndComboObjectiveFunctions(config, geometry, solverContainer);
 }
 
-void COutput::SetHistoryOutput(CGeometry ****geometry, CSolver *****solver, CConfig **config, std::shared_ptr<CTurbomachineryStagePerformance>(TurboStagePerf), su2vector<std::shared_ptr<CTurboOutput>> TurboBladePerfs, unsigned short val_iZone, unsigned long TimeIter, unsigned long OuterIter, unsigned long InnerIter, unsigned short val_iInst){
+void COutput::SetHistoryOutput(CGeometry ****geometry, CSolver *****solver, CConfig **config, std::shared_ptr<CTurbomachineryStagePerformance>(turboStagePerf), su2vector<std::shared_ptr<CTurboOutput>> turboBladePerfs, unsigned short valIZone, unsigned long timeIter, unsigned long outerIter, unsigned long innerIter, unsigned short iInst){
 
-  unsigned long Iter= InnerIter;
+  unsigned long iter= innerIter;
 
-  if (config[ZONE_0]->GetMultizone_Problem())
-    Iter = OuterIter;
+  if (config[ZONE_0]->GetMultizoneProblem())
+    iter = outerIter;
 
   /*--- Turbomachinery Performance Screen summary output---*/
-  if (Iter%100 == 0 && rank == MASTER_NODE) {
-    SetTurboPerformance_Output(TurboBladePerfs, config[val_iZone], TimeIter, OuterIter, InnerIter); //Blade-row index scree
-    SetTurboMultiZonePerformance_Output(TurboStagePerf, TurboBladePerfs, config[val_iZone]); //Stage performance screen
+  if (iter%100 == 0 && rank == MASTER_NODE) {
+    SetTurboPerformanceOutput(turboBladePerfs, config[valIZone], timeIter, outerIter, innerIter); //Blade-row index scree
+    SetTurboMultiZonePerformanceOutput(turboStagePerf, turboBladePerfs, config[valIZone]); //Stage performance screen
   }
 
   for (int iZone = 0; iZone < config[ZONE_0]->GetnZone(); iZone ++){
     if (rank == MASTER_NODE) {
-      WriteTurboSpanwisePerformance(TurboBladePerfs, geometry[iZone][val_iInst][MESH_0], config, iZone); //Spanwise files
+      WriteTurboSpanwisePerformance(turboBladePerfs, geometry[iZone][iInst][MESH_0], config, iZone); //Spanwise files
     }
   }
 
   /*--- Update turboperformance history file*/
   if (rank == MASTER_NODE){
-    LoadTurboHistoryData(TurboStagePerf, TurboBladePerfs, config[val_iZone]); //History files
+    LoadTurboHistoryData(turboStagePerf, turboBladePerfs, config[valIZone]); //History files
   }
 
 }
 
 
-void COutput::SetMultizoneHistoryOutput(COutput **output, CConfig **config, CConfig *driver_config, unsigned long TimeIter, unsigned long OuterIter){
+void COutput::SetMultizoneHistoryOutput(COutput **output, CConfig **config, CConfig *driverConfig, unsigned long timeIter, unsigned long outerIter){
 
-  curTimeIter = TimeIter;
-  curAbsTimeIter = max(TimeIter, driver_config->GetStartWindowIteration()) - driver_config->GetStartWindowIteration();
-  curOuterIter = OuterIter;
+  curTimeIter = timeIter;
+  curAbsTimeIter = max(timeIter, driverConfig->GetStartWindowIteration()) - driverConfig->GetStartWindowIteration();
+  curOuterIter = outerIter;
 
   /*--- Retrieve residual and extra data -----------------------------------------------------------------*/
 
-  LoadCommonHistoryData(driver_config);
+  LoadCommonHistoryData(driverConfig);
 
   LoadMultizoneHistoryData(output, config);
 
-  ConvergenceMonitoring(driver_config, curOuterIter);
+  ConvergenceMonitoring(driverConfig, curOuterIter);
 
-  PostprocessHistoryData(driver_config);
+  PostprocessHistoryData(driverConfig);
 
-  MonitorTimeConvergence(driver_config, curTimeIter);
+  MonitorTimeConvergence(driverConfig, curTimeIter);
 
-  OutputScreenAndHistory(driver_config);
+  OutputScreenAndHistory(driverConfig);
 
 }
 
@@ -316,14 +316,14 @@ void COutput::SetupCustomHistoryOutput(const std::string& expression, CustomHist
 
 void COutput::SetCustomAndComboObjectives(int idxSol, const CConfig *config, CSolver **solver) {
 
-  if (config->GetKind_ObjFunc() == CUSTOM_OBJFUNC && !config->GetCustomObjFunc().empty()) {
+  if (config->GetKindObjFunc() == CUSTOM_OBJFUNC && !config->GetCustomObjFunc().empty()) {
     if (!customObjFunc.ready) {
       SetupCustomHistoryOutput(config->GetCustomObjFunc(), customObjFunc);
     }
-    solver[idxSol]->SetTotal_Custom_ObjFunc(customObjFunc.Eval());
+    solver[idxSol]->SetTotalCustomObjFunc(customObjFunc.Eval());
   }
-  solver[idxSol]->Evaluate_ObjFunc(config, solver);
-  SetHistoryOutputValue("COMBO", solver[idxSol]->GetTotal_ComboObj());
+  solver[idxSol]->EvaluateObjFunc(config, solver);
+  SetHistoryOutputValue("COMBO", solver[idxSol]->GetTotalComboObj());
 }
 
 void COutput::AllocateDataSorters(CConfig *config, CGeometry *geometry){
@@ -336,7 +336,7 @@ void COutput::AllocateDataSorters(CConfig *config, CGeometry *geometry){
     if (volumeDataSorter == nullptr)
       volumeDataSorter = new CFEMDataSorter(config, geometry, volumeFieldNames);
 
-    if (config->GetWrt_Restart_Compact() && volumeDataSorterCompact == nullptr)
+    if (config->GetWrtRestartCompact() && volumeDataSorterCompact == nullptr)
       volumeDataSorterCompact = new CFEMDataSorter(config, geometry, requiredVolumeFieldNames);
 
     if (surfaceDataSorter == nullptr)
@@ -348,7 +348,7 @@ void COutput::AllocateDataSorters(CConfig *config, CGeometry *geometry){
     if (volumeDataSorter == nullptr)
       volumeDataSorter = new CFVMDataSorter(config, geometry, volumeFieldNames);
 
-    if (config->GetWrt_Restart_Compact() && volumeDataSorterCompact == nullptr)
+    if (config->GetWrtRestartCompact() && volumeDataSorterCompact == nullptr)
       volumeDataSorterCompact = new CFVMDataSorter(config, geometry, requiredVolumeFieldNames);
 
     if (surfaceDataSorter == nullptr)
@@ -359,7 +359,7 @@ void COutput::AllocateDataSorters(CConfig *config, CGeometry *geometry){
 
 }
 
-void COutput::LoadData(CGeometry *geometry, CConfig *config, CSolver** solver_container){
+void COutput::LoadData(CGeometry *geometry, CConfig *config, CSolver** solverContainer){
 
   /*--- Check if the data sorters are allocated, if not, allocate them. --- */
 
@@ -367,7 +367,7 @@ void COutput::LoadData(CGeometry *geometry, CConfig *config, CSolver** solver_co
 
   /*--- Loop over all points and store the requested volume output data into the data sorter objects ---*/
 
-  LoadDataIntoSorter(config, geometry, solver_container);
+  LoadDataIntoSorter(config, geometry, solverContainer);
 
   /*--- Partition and sort the volume output data -- */
 
@@ -376,7 +376,7 @@ void COutput::LoadData(CGeometry *geometry, CConfig *config, CSolver** solver_co
 
 }
 
-void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE format, string fileName) {
+void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OutputType format, string fileName) {
 
   /*--- File writer that will later be used to write the file to disk. Created below in the "switch" ---*/
   CFileWriter *fileWriter = nullptr;
@@ -386,14 +386,14 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
 
   /*--- If the filename with appended iteration is set (depending on the WRT_*_OVERWRITE options)
    *    two files are writen, the normal one and a copy to avoid overwriting previous outputs. ---*/
-  string filename_iter, extension;
+  string filenameIter, extension;
 
   /*--- Write output information to screen ---*/
 
-  auto LogOutputFiles = [&](const std::string& message) {
+  auto logOutputFiles = [&](const std::string& message) {
     if (rank == MASTER_NODE) {
       (*fileWritingTable) << message << fileName + extension;
-      if (!filename_iter.empty()) (*fileWritingTable) << message + " + iter" << filename_iter + extension;
+      if (!filenameIter.empty()) (*fileWritingTable) << message + " + iter" << filenameIter + extension;
     }
   };
 
@@ -401,41 +401,41 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
 
   switch (format) {
 
-    case OUTPUT_TYPE::SURFACE_CSV:
+    case OutputType::SURFACE_CSV:
 
-      extension = CSU2FileWriter::fileExt;
+      extension = CSU2FileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- If we have compact restarts, we use only the required fields. ---*/
-      if (config->GetWrt_Restart_Compact())
+      if (config->GetWrtRestartCompact())
         surfaceDataSorter->SetRequiredFieldNames(requiredVolumeFieldNames);
 
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("CSV file");
+      logOutputFiles("CSV file");
       fileWriter = new CSU2FileWriter(surfaceDataSorter);
 
       break;
 
-    case OUTPUT_TYPE::RESTART_ASCII: case OUTPUT_TYPE::CSV:
+    case OutputType::RESTART_ASCII: case OutputType::CSV:
 
-      extension = CSU2FileWriter::fileExt;
+      extension = CSU2FileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(restartFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Restart_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtRestartOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
-      LogOutputFiles("SU2 ASCII restart");
+      logOutputFiles("SU2 ASCII restart");
 
-      if (config->GetWrt_Restart_Compact()) {
+      if (config->GetWrtRestartCompact()) {
         /*--- If we have compact restarts, we use only the required fields. ---*/
         volumeDataSorterCompact->SetRequiredFieldNames(requiredVolumeFieldNames);
         fileWriter = new CSU2FileWriter(volumeDataSorterCompact);
@@ -445,18 +445,18 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
 
       break;
 
-    case OUTPUT_TYPE::RESTART_BINARY:
+    case OutputType::RESTART_BINARY:
 
-      extension = CSU2BinaryFileWriter::fileExt;
+      extension = CSU2BinaryFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(restartFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Restart_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtRestartOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
-      LogOutputFiles("SU2 binary restart");
-      if (config->GetWrt_Restart_Compact()) {
+      logOutputFiles("SU2 binary restart");
+      if (config->GetWrtRestartCompact()) {
         /*--- If we have compact restarts, we use only the required fields. ---*/
         volumeDataSorterCompact->SetRequiredFieldNames(requiredVolumeFieldNames);
         fileWriter = new CSU2BinaryFileWriter(volumeDataSorterCompact);
@@ -465,135 +465,135 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
       }
       break;
 
-    case OUTPUT_TYPE::MESH:
+    case OutputType::MESH:
 
-      extension = CSU2MeshFileWriter::fileExt;
+      extension = CSU2MeshFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("SU2 mesh");
+      logOutputFiles("SU2 mesh");
       fileWriter = new CSU2MeshFileWriter(volumeDataSorter, config->GetiZone(), config->GetnZone());
 
       break;
 
-    case OUTPUT_TYPE::MESH_BINARY:
+    case OutputType::MESH_BINARY:
 
-      extension = CSU2MeshBinaryFileWriter::fileExt;
+      extension = CSU2MeshBinaryFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("SU2 binary mesh");
+      logOutputFiles("SU2 binary mesh");
       fileWriter = new CSU2MeshBinaryFileWriter(volumeDataSorter, config->GetiZone(), config->GetnZone());
 
       break;
 
-    case OUTPUT_TYPE::TECPLOT_BINARY:
+    case OutputType::TECPLOT_BINARY:
 
-      extension = CTecplotBinaryFileWriter::fileExt;
+      extension = CTecplotBinaryFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, false);
 
-      LogOutputFiles("Tecplot binary");
+      logOutputFiles("Tecplot binary");
       fileWriter = new CTecplotBinaryFileWriter(volumeDataSorter, curTimeIter, GetHistoryFieldValue("TIME_STEP"));
 
       break;
 
-    case OUTPUT_TYPE::TECPLOT_ASCII:
+    case OutputType::TECPLOT_ASCII:
 
-      extension = CTecplotFileWriter::fileExt;
+      extension = CTecplotFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("Tecplot ASCII");
+      logOutputFiles("Tecplot ASCII");
       fileWriter = new CTecplotFileWriter(volumeDataSorter, curTimeIter, GetHistoryFieldValue("TIME_STEP"));
 
       break;
 
-    case OUTPUT_TYPE::PARAVIEW_XML:
+    case OutputType::PARAVIEW_XML:
 
-      extension = CParaviewXMLFileWriter::fileExt;
+      extension = CParaviewXMLFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("Paraview");
-      fileWriter = new CParaviewXMLFileWriter(volumeDataSorter, config->GetVolume_Output_Double_Precision());
+      logOutputFiles("Paraview");
+      fileWriter = new CParaviewXMLFileWriter(volumeDataSorter, config->GetVolumeOutputDoublePrecision());
 
       break;
 
-    case OUTPUT_TYPE::PARAVIEW_LEGACY_BINARY:
+    case OutputType::PARAVIEW_LEGACY_BINARY:
 
-      extension = CParaviewBinaryFileWriter::fileExt;
+      extension = CParaviewBinaryFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("Paraview binary (legacy)");
+      logOutputFiles("Paraview binary (legacy)");
       fileWriter = new CParaviewBinaryFileWriter(volumeDataSorter);
 
       break;
 
-    case OUTPUT_TYPE::PARAVIEW_MULTIBLOCK:
+    case OutputType::PARAVIEW_MULTIBLOCK:
       {
-        extension = CParaviewVTMFileWriter::fileExt;
+        extension = CParaviewVTMFileWriter::FILE_EXT;
 
         if (fileName.empty())
-          fileName = config->GetUnsteady_FileName(volumeFilename, curTimeIter, "");
+          fileName = config->GetUnsteadyFileName(volumeFilename, curTimeIter, "");
 
-        if (!config->GetWrt_Volume_Overwrite())
-          filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+        if (!config->GetWrtVolumeOverwrite())
+          filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
         /*--- Sort volume connectivity ---*/
 
         volumeDataSorter->SortConnectivity(config, geometry, true);
 
-        LogOutputFiles("Paraview Multiblock");
+        logOutputFiles("Paraview Multiblock");
         auto* vtmWriter =
             new CParaviewVTMFileWriter(GetHistoryFieldValue("CUR_TIME"), config->GetiZone(), config->GetnZone());
         fileWriter = vtmWriter;
@@ -602,165 +602,165 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
         vtmWriter->WriteFolderData(fileName, config, multiZoneHeaderString, volumeDataSorter, surfaceDataSorter, geometry);
 
         /*--- and we write the data into the folder with the iteration number ---*/
-        if (!config->GetWrt_Volume_Overwrite())
-          vtmWriter->WriteFolderData(filename_iter, config, multiZoneHeaderString, volumeDataSorter, surfaceDataSorter, geometry);
+        if (!config->GetWrtVolumeOverwrite())
+          vtmWriter->WriteFolderData(filenameIter, config, multiZoneHeaderString, volumeDataSorter, surfaceDataSorter, geometry);
       }
       break;
 
-    case OUTPUT_TYPE::PARAVIEW_ASCII:
+    case OutputType::PARAVIEW_ASCII:
 
-      extension = CParaviewFileWriter::fileExt;
+      extension = CParaviewFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("Paraview ASCII");
+      logOutputFiles("Paraview ASCII");
       fileWriter = new CParaviewFileWriter(volumeDataSorter);
 
       break;
 
-    case OUTPUT_TYPE::SURFACE_PARAVIEW_ASCII:
+    case OutputType::SURFACE_PARAVIEW_ASCII:
 
-      extension = CParaviewFileWriter::fileExt;
+      extension = CParaviewFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("Paraview ASCII surface");
+      logOutputFiles("Paraview ASCII surface");
       fileWriter = new CParaviewFileWriter(surfaceDataSorter);
 
       break;
 
-    case OUTPUT_TYPE::SURFACE_PARAVIEW_LEGACY_BINARY:
+    case OutputType::SURFACE_PARAVIEW_LEGACY_BINARY:
 
-      extension = CParaviewBinaryFileWriter::fileExt;
+      extension = CParaviewBinaryFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("Paraview binary surface (legacy)");
+      logOutputFiles("Paraview binary surface (legacy)");
       fileWriter = new CParaviewBinaryFileWriter(surfaceDataSorter);
 
       break;
 
-    case OUTPUT_TYPE::SURFACE_PARAVIEW_XML:
+    case OutputType::SURFACE_PARAVIEW_XML:
 
-      extension = CParaviewXMLFileWriter::fileExt;
+      extension = CParaviewXMLFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("Paraview surface");
-      fileWriter = new CParaviewXMLFileWriter(surfaceDataSorter, config->GetVolume_Output_Double_Precision());
+      logOutputFiles("Paraview surface");
+      fileWriter = new CParaviewXMLFileWriter(surfaceDataSorter, config->GetVolumeOutputDoublePrecision());
 
       break;
 
-    case OUTPUT_TYPE::SURFACE_TECPLOT_ASCII:
+    case OutputType::SURFACE_TECPLOT_ASCII:
 
-      extension = CTecplotFileWriter::fileExt;
+      extension = CTecplotFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("Tecplot ASCII surface");
+      logOutputFiles("Tecplot ASCII surface");
       fileWriter = new CTecplotFileWriter(surfaceDataSorter, curTimeIter, GetHistoryFieldValue("TIME_STEP"));
 
       break;
 
-    case OUTPUT_TYPE::SURFACE_TECPLOT_BINARY:
+    case OutputType::SURFACE_TECPLOT_BINARY:
 
-      extension = CTecplotBinaryFileWriter::fileExt;
+      extension = CTecplotBinaryFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
 
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("Tecplot binary surface");
+      logOutputFiles("Tecplot binary surface");
       fileWriter = new CTecplotBinaryFileWriter(surfaceDataSorter, curTimeIter, GetHistoryFieldValue("TIME_STEP"));
 
       break;
 
-    case OUTPUT_TYPE::STL_ASCII:
+    case OutputType::STL_ASCII:
 
-      extension = CSTLFileWriter::fileExt;
+      extension = CSTLFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("STL ASCII");
+      logOutputFiles("STL ASCII");
       fileWriter = new CSTLFileWriter(surfaceDataSorter);
 
       break;
 
-    case OUTPUT_TYPE::CGNS:
+    case OutputType::CGNS:
 
-      extension = CCGNSFileWriter::fileExt;
+      extension = CCGNSFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(volumeFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Volume_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtVolumeOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
       volumeDataSorter->SortConnectivity(config, geometry, true);
 
-      LogOutputFiles("CGNS");
+      logOutputFiles("CGNS");
       {
-        auto* cgnsWriter = new CCGNSFileWriter(volumeDataSorter, false, config->GetVolume_Output_Double_Precision());
+        auto* cgnsWriter = new CCGNSFileWriter(volumeDataSorter, false, config->GetVolumeOutputDoublePrecision());
 
         /*--- Write the boundaries, named as the markers. This needs to know which boundary elements are halo copies,
          which only the finite volume data sorter knows: the files of the FEM solver have no boundaries. ---*/
@@ -771,23 +771,23 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
       }
       break;
 
-    case OUTPUT_TYPE::SURFACE_CGNS:
+    case OutputType::SURFACE_CGNS:
 
-      extension = CCGNSFileWriter::fileExt;
+      extension = CCGNSFileWriter::FILE_EXT;
 
       if (fileName.empty())
         fileName = config->GetFilename(surfaceFilename, "", curTimeIter);
 
-      if (!config->GetWrt_Surface_Overwrite())
-        filename_iter = config->GetFilename_Iter(fileName, curInnerIter, curOuterIter);
+      if (!config->GetWrtSurfaceOverwrite())
+        filenameIter = config->GetFilenameIter(fileName, curInnerIter, curOuterIter);
 
       /*--- Load and sort the output data and connectivity. ---*/
       surfaceDataSorter->SortConnectivity(config, geometry);
       surfaceDataSorter->SortOutputData();
 
-      LogOutputFiles("CGNS surface");
+      logOutputFiles("CGNS surface");
       {
-        auto* cgnsWriter = new CCGNSFileWriter(surfaceDataSorter, true, config->GetVolume_Output_Double_Precision());
+        auto* cgnsWriter = new CCGNSFileWriter(surfaceDataSorter, true, config->GetVolumeOutputDoublePrecision());
 
         /*--- One zone per plotted marker, named as the marker. ---*/
         cgnsWriter->SetSurfaceMarkers(config, geometry);
@@ -806,26 +806,26 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
 
     fileWriter->WriteData(fileName);
 
-    su2double BandWidth = fileWriter->GetBandwidth();
+    su2double bandWidth = fileWriter->GetBandwidth();
 
     /*--- Write data with iteration number to file if required ---*/
 
-    if (!filename_iter.empty()) {
-      fileWriter->WriteData(filename_iter);
+    if (!filenameIter.empty()) {
+      fileWriter->WriteData(filenameIter);
 
       /*--- Average bandwidth ---*/
-      BandWidth = (BandWidth + fileWriter->GetBandwidth()) / 2;
+      bandWidth = (bandWidth + fileWriter->GetBandwidth()) / 2;
     }
 
     /*--- Compute and store the bandwidth ---*/
 
-    if (format == OUTPUT_TYPE::RESTART_BINARY) {
-      config->SetRestart_Bandwidth_Agg(config->GetRestart_Bandwidth_Agg() + BandWidth);
+    if (format == OutputType::RESTART_BINARY) {
+      config->SetRestartBandwidthAgg(config->GetRestartBandwidthAgg() + bandWidth);
     }
 
-    if (config->GetWrt_Performance() && (rank == MASTER_NODE)){
+    if (config->GetWrtPerformance() && (rank == MASTER_NODE)){
       fileWritingTable->SetAlign(PrintingToolbox::CTablePrinter::RIGHT);
-      (*fileWritingTable) << " " << "(" + PrintingToolbox::to_string(BandWidth) + " MB/s)";
+      (*fileWritingTable) << " " << "(" + PrintingToolbox::to_string(bandWidth) + " MB/s)";
       fileWritingTable->SetAlign(PrintingToolbox::CTablePrinter::LEFT);
     }
 
@@ -837,42 +837,42 @@ void COutput::WriteToFile(CConfig *config, CGeometry *geometry, OUTPUT_TYPE form
 
 bool COutput::GetCauchyCorrectedTimeConvergence(const CConfig *config){
   // Handle Cauchy convergence delay for 2nd order time stepping
-  if(!cauchyTimeConverged && TimeConvergence && config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND){
+  if(!cauchyTimeConverged && timeConvergence && config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND){
     // Change flags for 2nd order Time stepping: In case of convergence, this iter and next iter gets written out. then solver stops
-    cauchyTimeConverged = TimeConvergence;
-    TimeConvergence = false;
+    cauchyTimeConverged = timeConvergence;
+    timeConvergence = false;
   }
   else if(cauchyTimeConverged){
-    TimeConvergence = cauchyTimeConverged;
+    timeConvergence = cauchyTimeConverged;
   }
 
   // Handle max time delay for 2nd order time stepping
-  // Delay stopping at max_time to ensure both timestep N and N-1 are written for proper restart
-  if(config->GetTime_Marching() == TIME_MARCHING::DT_STEPPING_2ND){
-    const su2double cur_time = GetHistoryFieldValue("CUR_TIME");
-    const su2double max_time = config->GetMax_Time();
-    const bool final_time_reached = (cur_time >= max_time);
+  // Delay stopping at maxTime to ensure both timestep N and N-1 are written for proper restart
+  if(config->GetTimeMarching() == TimeMarching::DT_STEPPING_2ND){
+    const su2double curTime = GetHistoryFieldValue("CUR_TIME");
+    const su2double maxTime = config->GetMaxTime();
+    const bool finalTimeReached = (curTime >= maxTime);
 
-    // If max_time is reached on first detection, delay the stop
-    if(final_time_reached && !maxTimeDelayActive){
+    // If maxTime is reached on first detection, delay the stop
+    if(finalTimeReached && !maxTimeDelayActive){
       maxTimeDelayActive = true;
-      TimeConvergence = false;  // Delay stop to run one more iteration
+      timeConvergence = false;  // Delay stop to run one more iteration
     }
     else if(maxTimeDelayActive){
-      TimeConvergence = true;   // Now allow stop
+      timeConvergence = true;   // Now allow stop
       maxTimeDelayActive = false;   // Reset for next run
     }
   }
 
-  return TimeConvergence;
+  return timeConvergence;
 }
 
-bool COutput::SetResultFiles(CGeometry *geometry, CConfig *config, CSolver** solver_container,
-                              unsigned long iter, bool force_writing) {
+bool COutput::SetResultFiles(CGeometry *geometry, CConfig *config, CSolver** solverContainer,
+                              unsigned long iter, bool forceWriting) {
 
   bool isFileWrite = false, dataIsLoaded = false;
   const auto nVolumeFiles = config->GetnVolumeOutputFiles();
-  const auto* VolumeFiles = config->GetVolumeOutputFiles();
+  const auto* volumeFiles = config->GetVolumeOutputFiles();
 
   /*--- Check if the data sorters are allocated, if not, allocate them. --- */
   AllocateDataSorters(config, geometry);
@@ -882,13 +882,13 @@ bool COutput::SetResultFiles(CGeometry *geometry, CConfig *config, CSolver** sol
     /*--- Collect the volume data from the solvers.
      *  If time-domain is enabled, we also load the data although we don't output it,
      *  since we might want to do time-averaging. ---*/
-    const bool write_file = WriteVolumeOutput(config, iter, force_writing || cauchyTimeConverged, iFile);
+    const bool writeFile = WriteVolumeOutput(config, iter, forceWriting || cauchyTimeConverged, iFile);
 
-    if ((write_file || config->GetTime_Domain()) && !dataIsLoaded) {
-      LoadDataIntoSorter(config, geometry, solver_container);
+    if ((writeFile || config->GetTimeDomain()) && !dataIsLoaded) {
+      LoadDataIntoSorter(config, geometry, solverContainer);
       dataIsLoaded = true;
     }
-    if (!write_file) continue;
+    if (!writeFile) continue;
 
     /*--- Partition and sort the data --- */
 
@@ -904,11 +904,11 @@ bool COutput::SetResultFiles(CGeometry *geometry, CConfig *config, CSolver** sol
     /*--- Loop through all requested output files and write
      * the partitioned and sorted data stored in the data sorters. ---*/
 
-    WriteToFile(config, geometry, VolumeFiles[iFile]);
+    WriteToFile(config, geometry, volumeFiles[iFile]);
 
     /*--- Write any additonal files defined in the child class ----*/
 
-    WriteAdditionalFiles(config, geometry, solver_container);
+    WriteAdditionalFiles(config, geometry, solverContainer);
 
     isFileWrite = true;
   }
@@ -923,50 +923,50 @@ bool COutput::SetResultFiles(CGeometry *geometry, CConfig *config, CSolver** sol
 
 void COutput::PrintConvergenceSummary(){
 
-  PrintingToolbox::CTablePrinter  ConvSummary(&cout);
+  PrintingToolbox::CTablePrinter  convSummary(&cout);
 
-  ConvSummary.AddColumn("Convergence Field", 28);
-  ConvSummary.AddColumn("Value", 14);
-  ConvSummary.AddColumn("Criterion", 14);
-  ConvSummary.AddColumn("Converged",12);
-  ConvSummary.SetAlign(PrintingToolbox::CTablePrinter::CENTER);
-  ConvSummary.PrintHeader();
-  for (unsigned short iField_Conv = 0; iField_Conv < convFields.size(); iField_Conv++){
-    const string &convField = convFields[iField_Conv];
-    if (historyOutput_Map.at(convField).fieldType == HistoryFieldType::COEFFICIENT) {
+  convSummary.AddColumn("Convergence Field", 28);
+  convSummary.AddColumn("Value", 14);
+  convSummary.AddColumn("Criterion", 14);
+  convSummary.AddColumn("Converged",12);
+  convSummary.SetAlign(PrintingToolbox::CTablePrinter::CENTER);
+  convSummary.PrintHeader();
+  for (unsigned short iFieldConv = 0; iFieldConv < convFields.size(); iFieldConv++){
+    const string &convField = convFields[iFieldConv];
+    if (historyOutputMap.at(convField).fieldType == HistoryFieldType::COEFFICIENT) {
       string convMark = "No";
-      if ( historyOutput_Map.at("CAUCHY_" + convField).value < cauchyEps) convMark = "Yes";
-      ConvSummary << historyOutput_Map.at("CAUCHY_" + convField).fieldName
-          <<  historyOutput_Map.at("CAUCHY_" + convField).value
+      if ( historyOutputMap.at("CAUCHY_" + convField).value < cauchyEps) convMark = "Yes";
+      convSummary << historyOutputMap.at("CAUCHY_" + convField).fieldName
+          <<  historyOutputMap.at("CAUCHY_" + convField).value
           << " < " + PrintingToolbox::to_string(cauchyEps) << convMark;
     }
-    else if (historyOutput_Map.at(convField).fieldType == HistoryFieldType::RESIDUAL ||
-        historyOutput_Map.at(convField).fieldType == HistoryFieldType::AUTO_RESIDUAL)  {
+    else if (historyOutputMap.at(convField).fieldType == HistoryFieldType::RESIDUAL ||
+        historyOutputMap.at(convField).fieldType == HistoryFieldType::AUTO_RESIDUAL)  {
       string convMark = "No";
-      if (historyOutput_Map.at(convField).value < minLogResidual) convMark = "Yes";
-      ConvSummary << historyOutput_Map.at(convField).fieldName
-          << historyOutput_Map.at(convField).value
+      if (historyOutputMap.at(convField).value < minLogResidual) convMark = "Yes";
+      convSummary << historyOutputMap.at(convField).fieldName
+          << historyOutputMap.at(convField).value
           << " < " + PrintingToolbox::to_string(minLogResidual) << convMark;
     }
   }
-  ConvSummary.PrintFooter();
+  convSummary.PrintFooter();
 }
 
-bool COutput::ConvergenceMonitoring(CConfig *config, unsigned long Iteration) {
+bool COutput::ConvergenceMonitoring(CConfig *config, unsigned long iteration) {
 
   convergence = true;
 
   /*--- Count from wherever the history was last restarted. ---*/
 
-  if (Iteration >= convergenceStartIter) Iteration -= convergenceStartIter;
-  else Iteration = 0;
+  if (iteration >= convergenceStartIter) iteration -= convergenceStartIter;
+  else iteration = 0;
 
-  for (auto iField_Conv = 0ul; iField_Conv < convFields.size(); iField_Conv++) {
+  for (auto iFieldConv = 0ul; iFieldConv < convFields.size(); iFieldConv++) {
 
-    const auto& convField = convFields[iField_Conv];
-    const auto it = historyOutput_Map.find(convField);
+    const auto& convField = convFields[iFieldConv];
+    const auto it = historyOutputMap.find(convField);
 
-    if (it == historyOutput_Map.end()) continue;
+    if (it == historyOutputMap.end()) continue;
 
     const auto& field = it->second;
     const su2double monitor = field.value;
@@ -983,34 +983,34 @@ bool COutput::ConvergenceMonitoring(CConfig *config, unsigned long Iteration) {
       /*--- Cauchy based convergence criteria ---*/
       case HistoryFieldType::COEFFICIENT: {
 
-        if (Iteration == 0) {
-          for (auto iCounter = 0ul; iCounter < nCauchy_Elems; iCounter++) {
-            cauchySerie[iField_Conv][iCounter] = 0.0;
+        if (iteration == 0) {
+          for (auto iCounter = 0ul; iCounter < nCauchyElems; iCounter++) {
+            cauchySerie[iFieldConv][iCounter] = 0.0;
           }
-          newFunc[iField_Conv] = monitor;
+          newFunc[iFieldConv] = monitor;
         }
 
-        oldFunc[iField_Conv] = newFunc[iField_Conv];
-        newFunc[iField_Conv] = monitor;
+        oldFunc[iFieldConv] = newFunc[iFieldConv];
+        newFunc[iFieldConv] = monitor;
         /*--- Automatically modify the scaling factor of relative Cauchy convergence for
         * coefficients that are close to zero. Example: For the clean aircraft, the rolling
         * moment coefficient MOMENT_X is close to zero and thus will never reach a relative
         * cauchy convergence ->> dividing tiny numbers is not a good idea. Using absolute
         * cauchy convergence is more robust in this case. ---*/
-        cauchyFunc = fabs(newFunc[iField_Conv] - oldFunc[iField_Conv]) / fmax(fabs(monitor), 0.1);
+        cauchyFunc = fabs(newFunc[iFieldConv] - oldFunc[iFieldConv]) / fmax(fabs(monitor), 0.1);
 
-        cauchySerie[iField_Conv][Iteration % nCauchy_Elems] = cauchyFunc;
+        cauchySerie[iFieldConv][iteration % nCauchyElems] = cauchyFunc;
         cauchyValue = 0.0;
-        for (auto iCounter = 0ul; iCounter < nCauchy_Elems; iCounter++)
-          cauchyValue += cauchySerie[iField_Conv][iCounter];
+        for (auto iCounter = 0ul; iCounter < nCauchyElems; iCounter++)
+          cauchyValue += cauchySerie[iFieldConv][iCounter];
 
-        cauchyValue /= nCauchy_Elems;
+        cauchyValue /= nCauchyElems;
 
         /*--- Start monitoring only if the current iteration
          *    is larger than the number of cauchy elements. --- */
-        fieldConverged = (cauchyValue < cauchyEps) && (Iteration >= nCauchy_Elems);
+        fieldConverged = (cauchyValue < cauchyEps) && (iteration >= nCauchyElems);
 
-        if (Iteration == 0) cauchyValue = 1.0;
+        if (iteration == 0) cauchyValue = 1.0;
         SetHistoryOutputValue("CAUCHY_" + convField, cauchyValue);
 
       } break;
@@ -1020,7 +1020,7 @@ bool COutput::ConvergenceMonitoring(CConfig *config, unsigned long Iteration) {
       case HistoryFieldType::RESIDUAL:
       case HistoryFieldType::AUTO_RESIDUAL:
 
-        fieldConverged = (Iteration != 0) && (monitor <= minLogResidual);
+        fieldConverged = (iteration != 0) && (monitor <= minLogResidual);
         break;
 
       default:
@@ -1033,12 +1033,12 @@ bool COutput::ConvergenceMonitoring(CConfig *config, unsigned long Iteration) {
   /*--- Do not apply any convergence criteria if the number
    *    of iterations is less than a particular value. ---*/
 
-  if (convFields.empty() || Iteration < config->GetStartConv_Iter()) convergence = false;
+  if (convFields.empty() || iteration < config->GetStartConvIter()) convergence = false;
 
   /*--- If a SIGTERM signal is sent to one of the processes, we set convergence to true so the
    *    solver stops and saves the solution, but remember that the exit was forced by the signal
    *    rather than by the convergence criteria so the exit message stays truthful. ---*/
-  if (STOP) {
+  if (stop) {
     if (!convergence) convergenceInterrupted = true;
     convergence = true;
   }
@@ -1057,28 +1057,28 @@ bool COutput::ConvergenceMonitoring(CConfig *config, unsigned long Iteration) {
   return convergence;
 }
 
-bool COutput::MonitorTimeConvergence(CConfig *config, unsigned long TimeIteration) {
+bool COutput::MonitorTimeConvergence(CConfig *config, unsigned long timeIteration) {
 
-  bool Inner_IterConv = GetConvergence() || config->GetnInner_Iter()-1 <= curInnerIter; //Check, if Inner_Iter is converged
+  bool innerIterConv = GetConvergence() || config->GetnInnerIter()-1 <= curInnerIter; //Check, if Inner_Iter is converged
 
-  if(TimeIteration == 0){
-    for (unsigned short iField_Conv = 0; iField_Conv < wndConvFields.size(); iField_Conv++){
-      const string WndConv_Field= wndConvFields[iField_Conv];
-      if (historyOutput_Map.count(WndConv_Field) > 0){
-        SetHistoryOutputValue("CAUCHY_"+ WndConv_Field, 1.0);
+  if(timeIteration == 0){
+    for (unsigned short iFieldConv = 0; iFieldConv < wndConvFields.size(); iFieldConv++){
+      const string wndConvField= wndConvFields[iFieldConv];
+      if (historyOutputMap.count(wndConvField) > 0){
+        SetHistoryOutputValue("CAUCHY_"+ wndConvField, 1.0);
       }
     }
   }
-  if(Inner_IterConv && TimeIteration >= config->GetStartWindowIteration()){
-    TimeConvergence = true;
+  if(innerIterConv && timeIteration >= config->GetStartWindowIteration()){
+    timeConvergence = true;
     unsigned short iCounter;
 
-    for (unsigned short iField_Conv = 0; iField_Conv < wndConvFields.size(); iField_Conv++){
+    for (unsigned short iFieldConv = 0; iFieldConv < wndConvFields.size(); iFieldConv++){
       bool fieldConverged = false;
-      const string WndConv_Field= wndConvFields[iField_Conv];
+      const string wndConvField= wndConvFields[iFieldConv];
 
-      if (historyOutput_Map.count(WndConv_Field) > 0){
-        su2double monitor = historyOutput_Map[WndConv_Field].value;
+      if (historyOutputMap.count(wndConvField) > 0){
+        su2double monitor = historyOutputMap[wndConvField].value;
 
         /*--- Stop the simulation in case a nan appears, do not save the solution ---*/
         if (std::isnan(SU2_TYPE::GetValue(monitor))) {
@@ -1087,58 +1087,58 @@ bool COutput::MonitorTimeConvergence(CConfig *config, unsigned long TimeIteratio
 
         /*--- Cauchy based convergence criteria ---*/
 
-        if (historyOutput_Map[WndConv_Field].fieldType == HistoryFieldType::AUTO_COEFFICIENT) { //TAVG values are AUTO_COEFF
-          if (TimeIteration == config->GetStartWindowIteration()){
-            for (iCounter = 0; iCounter < nWndCauchy_Elems; iCounter++){
-              WndCauchy_Serie[iField_Conv][iCounter] = 0.0;
+        if (historyOutputMap[wndConvField].fieldType == HistoryFieldType::AUTO_COEFFICIENT) { //TAVG values are AUTO_COEFF
+          if (timeIteration == config->GetStartWindowIteration()){
+            for (iCounter = 0; iCounter < nWndCauchyElems; iCounter++){
+              wndCauchySerie[iFieldConv][iCounter] = 0.0;
             }
-            WndNew_Func[iField_Conv] = monitor;
+            wndNewFunc[iFieldConv] = monitor;
           }
-          WndOld_Func[iField_Conv] = WndNew_Func[iField_Conv];
-          WndNew_Func[iField_Conv] = monitor;
-          WndCauchy_Func = fabs(WndNew_Func[iField_Conv] - WndOld_Func[iField_Conv]);
-          WndCauchy_Serie[iField_Conv][TimeIteration % nWndCauchy_Elems] = WndCauchy_Func;
-          WndCauchy_Value = 1.0;
+          wndOldFunc[iFieldConv] = wndNewFunc[iFieldConv];
+          wndNewFunc[iFieldConv] = monitor;
+          wndCauchyFunc = fabs(wndNewFunc[iFieldConv] - wndOldFunc[iFieldConv]);
+          wndCauchySerie[iFieldConv][timeIteration % nWndCauchyElems] = wndCauchyFunc;
+          wndCauchyValue = 1.0;
 
-          if (TimeIteration >= nWndCauchy_Elems+config->GetStartWindowIteration()){
-            WndCauchy_Value = 0.0;
-            for (iCounter = 0; iCounter < nWndCauchy_Elems; iCounter++){
-              WndCauchy_Value += WndCauchy_Serie[iField_Conv][iCounter];
+          if (timeIteration >= nWndCauchyElems+config->GetStartWindowIteration()){
+            wndCauchyValue = 0.0;
+            for (iCounter = 0; iCounter < nWndCauchyElems; iCounter++){
+              wndCauchyValue += wndCauchySerie[iFieldConv][iCounter];
             }
-            WndCauchy_Value /= nWndCauchy_Elems;
+            wndCauchyValue /= nWndCauchyElems;
           }
-          fieldConverged = WndCauchy_Value < wndCauchyEps;
+          fieldConverged = wndCauchyValue < wndCauchyEps;
 
           /*--- Start monitoring only if the current iteration is larger than the
            *  number of cauchy elements and the number of start-up iterations ---*/
 
-          if (TimeIteration <  config->GetStartWindowIteration() + max(config->GetWnd_StartConv_Iter(), nWndCauchy_Elems)){
+          if (timeIteration <  config->GetStartWindowIteration() + max(config->GetWndStartConvIter(), nWndCauchyElems)){
             fieldConverged = false;
           }
-          SetHistoryOutputValue("CAUCHY_" + WndConv_Field, WndCauchy_Value);
+          SetHistoryOutputValue("CAUCHY_" + wndConvField, wndCauchyValue);
         }
-        TimeConvergence = fieldConverged && TimeConvergence;
+        timeConvergence = fieldConverged && timeConvergence;
       }
     }
 
     /*--- Do not apply any convergence criterion if the option is disabled. */
-    if(!config->GetWnd_Cauchy_Crit()){TimeConvergence = false;}
-    if(wndConvFields.empty()){TimeConvergence = false;}
+    if(!config->GetWndCauchyCrit()){timeConvergence = false;}
+    if(wndConvFields.empty()){timeConvergence = false;}
   }
-  return TimeConvergence;
+  return timeConvergence;
 }
 
 void COutput::SetHistoryFileHeader(const CConfig *config) {
 
-  unsigned short iField_Output = 0,
+  unsigned short iFieldOutput = 0,
       iReqField = 0,
       iMarker = 0;
   stringstream out;
   int width = 20;
 
-  for (iField_Output = 0; iField_Output < historyOutput_List.size(); iField_Output++){
-    const string &fieldIdentifier = historyOutput_List[iField_Output];
-    const HistoryOutputField &field = historyOutput_Map.at(fieldIdentifier);
+  for (iFieldOutput = 0; iFieldOutput < historyOutputList.size(); iFieldOutput++){
+    const string &fieldIdentifier = historyOutputList[iFieldOutput];
+    const HistoryOutputField &field = historyOutputMap.at(fieldIdentifier);
     for (iReqField = 0; iReqField < nRequestedHistoryFields; iReqField++){
       const string & requestedField = requestedHistoryFields[iReqField];
       if (requestedField == field.outputGroup || (requestedField == fieldIdentifier)){
@@ -1149,10 +1149,10 @@ void COutput::SetHistoryFileHeader(const CConfig *config) {
     }
   }
 
-  for (iField_Output = 0; iField_Output < historyOutputPerSurface_List.size(); iField_Output++){
-    const string &fieldIdentifier = historyOutputPerSurface_List[iField_Output];
-    for (iMarker = 0; iMarker < historyOutputPerSurface_Map[fieldIdentifier].size(); iMarker++){
-      const HistoryOutputField &field = historyOutputPerSurface_Map.at(fieldIdentifier)[iMarker];
+  for (iFieldOutput = 0; iFieldOutput < historyOutputPerSurfaceList.size(); iFieldOutput++){
+    const string &fieldIdentifier = historyOutputPerSurfaceList[iFieldOutput];
+    for (iMarker = 0; iMarker < historyOutputPerSurfaceMap[fieldIdentifier].size(); iMarker++){
+      const HistoryOutputField &field = historyOutputPerSurfaceMap.at(fieldIdentifier)[iMarker];
       for (iReqField = 0; iReqField < nRequestedHistoryFields; iReqField++){
         const string &requestedField = requestedHistoryFields[iReqField];
         if (requestedField == field.outputGroup || (requestedField == fieldIdentifier)){
@@ -1164,7 +1164,7 @@ void COutput::SetHistoryFileHeader(const CConfig *config) {
     }
   }
 
-  if (config->GetTabular_FileFormat() == TAB_OUTPUT::TAB_TECPLOT) {
+  if (config->GetTabularFileFormat() == TabOutput::TAB_TECPLOT) {
     histFile << "VARIABLES = \\" << endl;
   }
   historyFileTable->PrintHeader();
@@ -1175,8 +1175,8 @@ void COutput::SetHistoryFileHeader(const CConfig *config) {
 void COutput::SetHistoryFileOutput(const CConfig *config) {
 
   if (requestedHistoryFieldCache.empty()) {
-    for (const auto& fieldIdentifier : historyOutput_List){
-      const auto& field = historyOutput_Map.at(fieldIdentifier);
+    for (const auto& fieldIdentifier : historyOutputList){
+      const auto& field = historyOutputMap.at(fieldIdentifier);
       for (const auto& requestedField : requestedHistoryFields) {
         if ((requestedField == field.outputGroup) || (requestedField == fieldIdentifier)) {
           requestedHistoryFieldCache.push_back(&field.value);
@@ -1184,8 +1184,8 @@ void COutput::SetHistoryFileOutput(const CConfig *config) {
       }
     }
 
-    for (const auto& fieldIdentifier : historyOutputPerSurface_List) {
-      for (const auto& field : historyOutputPerSurface_Map.at(fieldIdentifier)) {
+    for (const auto& fieldIdentifier : historyOutputPerSurfaceList) {
+      for (const auto& field : historyOutputPerSurfaceMap.at(fieldIdentifier)) {
         for (const auto& requestedField : requestedHistoryFields){
           if ((requestedField == field.outputGroup) || (requestedField == fieldIdentifier)) {
             requestedHistoryFieldCache.push_back(&field.value);
@@ -1205,7 +1205,7 @@ void COutput::SetHistoryFileOutput(const CConfig *config) {
 }
 
 void COutput::SetScreenHeader(const CConfig *config) {
-  if (config->GetMultizone_Problem())
+  if (config->GetMultizoneProblem())
     multiZoneHeaderTable->PrintHeader();
   convergenceTable->PrintHeader();
 }
@@ -1214,13 +1214,13 @@ void COutput::SetScreenHeader(const CConfig *config) {
 void COutput::SetScreenOutput(const CConfig *config) {
 
   if (requestedScreenFieldCache.empty()) {
-    for (const auto& RequestedField : requestedScreenFields) {
-      const auto it1 = historyOutput_Map.find(RequestedField);
-      if (it1 != historyOutput_Map.end()) {
+    for (const auto& requestedField : requestedScreenFields) {
+      const auto it1 = historyOutputMap.find(requestedField);
+      if (it1 != historyOutputMap.end()) {
         requestedScreenFieldCache.push_back(&it1->second);
       }
-      const auto it2 = historyOutputPerSurface_Map.find(RequestedField);
-      if (it2 != historyOutputPerSurface_Map.end()) {
+      const auto it2 = historyOutputPerSurfaceMap.find(requestedField);
+      if (it2 != historyOutputPerSurfaceMap.end()) {
         for (size_t i = 0; i < it2->second.size(); ++i) {
           requestedScreenFieldCache.push_back(&it2->second[i]);
         }
@@ -1273,29 +1273,29 @@ void COutput::PreprocessHistoryOutput(CConfig *config, bool wrt){
 
   /*--- We use a fixed size of the file output summary table ---*/
 
-  int total_width = 72;
-  fileWritingTable->AddColumn("File Writing Summary", (total_width)/2-1);
-  fileWritingTable->AddColumn("Filename", total_width/2-1);
+  int totalWidth = 72;
+  fileWritingTable->AddColumn("File Writing Summary", (totalWidth)/2-1);
+  fileWritingTable->AddColumn("Filename", totalWidth/2-1);
   fileWritingTable->SetAlign(PrintingToolbox::CTablePrinter::LEFT);
 
   /*--- Check for consistency and remove fields that are requested but not available --- */
 
   CheckHistoryOutput(config->GetnZone());
 
-  CheckFullMG_Startup(config);
+  CheckFullMGStartup(config);
 
   if (rank == MASTER_NODE && !noWriting){
 
     /*--- Open history file and print the header ---*/
-    if (!config->GetMultizone_Problem() || config->GetWrt_ZoneHist())
+    if (!config->GetMultizoneProblem() || config->GetWrtZoneHist())
       PrepareHistoryFile(config);
 
-    total_width = nRequestedScreenFields*fieldWidth + (nRequestedScreenFields-1);
+    totalWidth = nRequestedScreenFields*fieldWidth + (nRequestedScreenFields-1);
 
     /*--- Set the multizone screen header ---*/
 
-    if (config->GetMultizone_Problem()){
-      multiZoneHeaderTable->AddColumn(multiZoneHeaderString, total_width);
+    if (config->GetMultizoneProblem()){
+      multiZoneHeaderTable->AddColumn(multiZoneHeaderString, totalWidth);
       multiZoneHeaderTable->SetAlign(PrintingToolbox::CTablePrinter::CENTER);
       multiZoneHeaderTable->SetPrintHeaderBottomLine(false);
     }
@@ -1304,7 +1304,7 @@ void COutput::PreprocessHistoryOutput(CConfig *config, bool wrt){
 
 }
 
-void COutput::PreprocessMultizoneHistoryOutput(COutput **output, CConfig **config, CConfig* driver_config, bool wrt){
+void COutput::PreprocessMultizoneHistoryOutput(COutput **output, CConfig **config, CConfig* driverConfig, bool wrt){
 
   noWriting = !wrt;
 
@@ -1318,13 +1318,13 @@ void COutput::PreprocessMultizoneHistoryOutput(COutput **output, CConfig **confi
 
   /*--- Postprocess the history fields. Creates new fields based on the ones set in the child classes ---*/
 
-  PostprocessHistoryFields(driver_config);
+  PostprocessHistoryFields(driverConfig);
 
   /*--- We use a fixed size of the file output summary table ---*/
 
-  int total_width = 72;
-  fileWritingTable->AddColumn("File Writing Summary", (total_width-1)/2);
-  fileWritingTable->AddColumn("Filename", total_width/2);
+  int totalWidth = 72;
+  fileWritingTable->AddColumn("File Writing Summary", (totalWidth-1)/2);
+  fileWritingTable->AddColumn("Filename", totalWidth/2);
   fileWritingTable->SetAlign(PrintingToolbox::CTablePrinter::LEFT);
 
   /*--- Check for consistency and remove fields that are requested but not available --- */
@@ -1335,13 +1335,13 @@ void COutput::PreprocessMultizoneHistoryOutput(COutput **output, CConfig **confi
 
     /*--- Open history file and print the header ---*/
 
-    PrepareHistoryFile(driver_config);
+    PrepareHistoryFile(driverConfig);
 
-    total_width = nRequestedScreenFields*fieldWidth + (nRequestedScreenFields-1);
+    totalWidth = nRequestedScreenFields*fieldWidth + (nRequestedScreenFields-1);
 
     /*--- Set the multizone screen header ---*/
 
-    if (config[ZONE_0]->GetMultizone_Problem()){
+    if (config[ZONE_0]->GetMultizoneProblem()){
       multiZoneHeaderTable->AddColumn(multiZoneHeaderString, nRequestedScreenFields*fieldWidth + (nRequestedScreenFields-1));
       multiZoneHeaderTable->SetAlign(PrintingToolbox::CTablePrinter::CENTER);
       multiZoneHeaderTable->SetPrintHeaderBottomLine(false);
@@ -1351,18 +1351,18 @@ void COutput::PreprocessMultizoneHistoryOutput(COutput **output, CConfig **confi
 
 }
 
-void COutput::CheckFullMG_Startup(const CConfig *config) const {
+void COutput::CheckFullMGStartup(const CConfig *config) const {
 
-  if (config->GetMGCycle() != MG_CYCLE::FULL) return;
+  if (config->GetMGCycle() != MgCycle::FULL) return;
 
   /*--- With a residual to monitor the startup always has MG_STARTUP_CONVERGENCE to promote on. ---*/
 
   if (!GetResidualConvFields().empty()) return;
 
   const auto& mgOpts = config->GetMGOptions();
-  const bool stagnation_on = (mgOpts.MG_Startup_Stagnation > 0.0) && (mgOpts.MG_Startup_Stagnation_Iter > 0);
+  const bool stagnationOn = (mgOpts.mgStartupStagnation > 0.0) && (mgOpts.mgStartupStagnationIter > 0);
 
-  if ((mgOpts.MG_Startup_Iter == 0) && !stagnation_on) {
+  if ((mgOpts.mgStartupIter == 0) && !stagnationOn) {
     SU2_MPI::Error("The Full-MG startup has no criterion left to promote on and would stay on the "
                    "coarsest grid: MG_STARTUP_ITER is 0, MG_STARTUP_STAGNATION is off, and "
                    "CONV_FIELD holds no residual field for MG_STARTUP_CONVERGENCE to use.",
@@ -1371,7 +1371,7 @@ void COutput::CheckFullMG_Startup(const CConfig *config) const {
 
   if (rank == MASTER_NODE) {
     cout << "WARNING: no residual CONV_FIELD to monitor, the Full-MG startup advances on "
-         << (stagnation_on ? "MG_STARTUP_STAGNATION and MG_STARTUP_ITER" : "MG_STARTUP_ITER")
+         << (stagnationOn ? "MG_STARTUP_STAGNATION and MG_STARTUP_ITER" : "MG_STARTUP_ITER")
          << " alone." << endl;
   }
 }
@@ -1388,7 +1388,7 @@ void COutput::PrepareHistoryFile(CConfig *config){
   historyFileTable->SetAlign(PrintingToolbox::CTablePrinter::CENTER);
   historyFileTable->SetPrintHeaderTopLine(false);
   historyFileTable->SetPrintHeaderBottomLine(false);
-  historyFileTable->SetPrecision(config->GetOutput_Precision());
+  historyFileTable->SetPrecision(config->GetOutputPrecision());
 
   /*--- Add the header to the history file. ---*/
 
@@ -1404,14 +1404,14 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
 
   for (const auto& requestedField : requestedScreenFields) {
     bool isGroup = false;
-    for (const auto& name : historyOutput_List) {
-      if (requestedField == historyOutput_Map.at(name).outputGroup) {
+    for (const auto& name : historyOutputList) {
+      if (requestedField == historyOutputMap.at(name).outputGroup) {
         isGroup = true;
         requestWithExpandedGroups.push_back(name);
       }
     }
-    for (const auto& name : historyOutputPerSurface_List) {
-      if (requestedField == historyOutputPerSurface_Map.at(name).front().outputGroup) {
+    for (const auto& name : historyOutputPerSurfaceList) {
+      if (requestedField == historyOutputPerSurfaceMap.at(name).front().outputGroup) {
         isGroup = true;
         requestWithExpandedGroups.push_back(name);
       }
@@ -1422,40 +1422,40 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
   }
   requestedScreenFields = std::move(requestWithExpandedGroups);
 
-  vector<string> FieldsToRemove;
+  vector<string> fieldsToRemove;
 
   for (const auto& requestedField : requestedScreenFields) {
-    const auto it1 = historyOutput_Map.find(requestedField);
-    if (it1 != historyOutput_Map.end()) {
+    const auto it1 = historyOutputMap.find(requestedField);
+    if (it1 != historyOutputMap.end()) {
       convergenceTable->AddColumn(it1->second.fieldName, fieldWidth);
     }
-    const auto it2 = historyOutputPerSurface_Map.find(requestedField);
-    if (it2 != historyOutputPerSurface_Map.end()) {
+    const auto it2 = historyOutputPerSurfaceMap.find(requestedField);
+    if (it2 != historyOutputPerSurfaceMap.end()) {
       for (const auto& field : it2->second) {
         convergenceTable->AddColumn(field.fieldName, fieldWidth);
       }
     }
-    if (it1 == historyOutput_Map.end() && it2 == historyOutputPerSurface_Map.end()) {
-      FieldsToRemove.push_back(requestedField);
+    if (it1 == historyOutputMap.end() && it2 == historyOutputPerSurfaceMap.end()) {
+      fieldsToRemove.push_back(requestedField);
     }
   }
 
   /*--- Remove fields which are not defined --- */
 
-  for (unsigned short iReqField = 0; iReqField < FieldsToRemove.size(); iReqField++) {
+  for (unsigned short iReqField = 0; iReqField < fieldsToRemove.size(); iReqField++) {
     if (rank == MASTER_NODE) {
       if (iReqField == 0) {
         cout << "  Info: Ignoring the following screen output fields:\n  ";
       }
-      cout << FieldsToRemove[iReqField];
-      if (iReqField != FieldsToRemove.size()-1) {
+      cout << fieldsToRemove[iReqField];
+      if (iReqField != fieldsToRemove.size()-1) {
         cout << ", ";
       } else {
         cout << endl;
       }
     }
     requestedScreenFields.erase(std::find(requestedScreenFields.begin(),
-                                          requestedScreenFields.end(), FieldsToRemove[iReqField]));
+                                          requestedScreenFields.end(), fieldsToRemove[iReqField]));
   }
 
   nRequestedScreenFields = requestedScreenFields.size();
@@ -1471,8 +1471,8 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
 
   /*--- Remove unavailable fields from the history file output ---*/
 
-  FieldsToRemove.clear();
-  vector<bool> FoundField(nRequestedHistoryFields, false);
+  fieldsToRemove.clear();
+  vector<bool> foundField(nRequestedHistoryFields, false);
 
   /*--- Checks if TURBO_PERF is enabled in config and sets the final zone calculations to be output ---*/
 
@@ -1485,49 +1485,49 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
     }
   }
 
-  for (const auto& fieldReference : historyOutput_List) {
-    const auto &field = historyOutput_Map.at(fieldReference);
+  for (const auto& fieldReference : historyOutputList) {
+    const auto &field = historyOutputMap.at(fieldReference);
     for (unsigned short iReqField = 0; iReqField < nRequestedHistoryFields; iReqField++) {
       const auto& requestedField = requestedHistoryFields[iReqField];
       if ((requestedField == field.outputGroup) || (requestedField == fieldReference)) {
-        FoundField[iReqField] = true;
+        foundField[iReqField] = true;
       }
     }
   }
 
-  for (const auto& fieldReference : historyOutputPerSurface_List) {
-    for (const auto& field : historyOutputPerSurface_Map.at(fieldReference)) {
+  for (const auto& fieldReference : historyOutputPerSurfaceList) {
+    for (const auto& field : historyOutputPerSurfaceMap.at(fieldReference)) {
       for (unsigned short iReqField = 0; iReqField < nRequestedHistoryFields; iReqField++){
         const auto& requestedField = requestedHistoryFields[iReqField];
         if ((requestedField == field.outputGroup) || (requestedField == fieldReference)) {
-          FoundField[iReqField] = true;
+          foundField[iReqField] = true;
         }
       }
     }
   }
 
   for (unsigned short iReqField = 0; iReqField < nRequestedHistoryFields; iReqField++){
-    if (!FoundField[iReqField]){
-      FieldsToRemove.push_back(requestedHistoryFields[iReqField]);
+    if (!foundField[iReqField]){
+      fieldsToRemove.push_back(requestedHistoryFields[iReqField]);
     }
   }
 
   /*--- Remove fields which are not defined --- */
 
-  for (unsigned short iReqField = 0; iReqField < FieldsToRemove.size(); iReqField++){
+  for (unsigned short iReqField = 0; iReqField < fieldsToRemove.size(); iReqField++){
     if (rank == MASTER_NODE) {
       if (iReqField == 0){
         cout << "  Info: Ignoring the following history output groups:\n  ";
       }
-      cout << FieldsToRemove[iReqField];
-      if (iReqField != FieldsToRemove.size()-1){
+      cout << fieldsToRemove[iReqField];
+      if (iReqField != fieldsToRemove.size()-1){
         cout << ", ";
       } else {
         cout << endl;
       }
     }
     requestedHistoryFields.erase(std::find(requestedHistoryFields.begin(),
-                                           requestedHistoryFields.end(), FieldsToRemove[iReqField]));
+                                           requestedHistoryFields.end(), fieldsToRemove[iReqField]));
   }
 
   nRequestedHistoryFields = requestedHistoryFields.size();
@@ -1543,19 +1543,19 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
 
   /*--- Check that the requested convergence monitoring field is available ---*/
   bool removedField = false;
-  FieldsToRemove.clear();
-  for (unsigned short iField_Conv = 0; iField_Conv < convFields.size(); iField_Conv++){
-    if (historyOutput_Map.count(convFields[iField_Conv]) == 0){
+  fieldsToRemove.clear();
+  for (unsigned short iFieldConv = 0; iFieldConv < convFields.size(); iFieldConv++){
+    if (historyOutputMap.count(convFields[iFieldConv]) == 0){
       /*--- NEMO density residuals now identify each species explicitly. Do not
        * discard an obsolete selector, which could weaken a mixed stopping criterion.
        * Check the registered replacement so other solvers and zones are unaffected. ---*/
-      const auto& field = convFields[iField_Conv];
+      const auto& field = convFields[iFieldConv];
       const auto zonePos = field.find('[');
       const auto base = field.substr(0, zonePos);
       if (base == "MAX_DENSITY" || base == "BGS_DENSITY" ||
           base == "REL_MAX_DENSITY" || base == "REL_BGS_DENSITY") {
         const auto replacement = base + "_0" + (zonePos == string::npos ? "" : field.substr(zonePos));
-        if (historyOutput_Map.count(replacement) != 0) {
+        if (historyOutputMap.count(replacement) != 0) {
           SU2_MPI::Error("Obsolete NEMO CONV_FIELD '" + field + "': select explicit species density residuals, "
                          "for example '" + replacement + "' for species 0. List every species that must meet "
                          "CONV_RESIDUAL_MINVAL; the obsolete field cannot be ignored.", CURRENT_FUNCTION);
@@ -1565,14 +1565,14 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
         if(rank == MASTER_NODE) cout << "Ignoring Convergence Field(s): ";
         removedField = true;
       }
-      if(rank == MASTER_NODE) cout << convFields[iField_Conv] << " ";
-      FieldsToRemove.push_back(convFields[iField_Conv]);
+      if(rank == MASTER_NODE) cout << convFields[iFieldConv] << " ";
+      fieldsToRemove.push_back(convFields[iFieldConv]);
     }
   }
   if (removedField && (rank == MASTER_NODE)) cout << endl;
-  for (unsigned short iField_Conv = 0; iField_Conv < FieldsToRemove.size(); iField_Conv++){
+  for (unsigned short iFieldConv = 0; iFieldConv < fieldsToRemove.size(); iFieldConv++){
     convFields.erase(std::find(convFields.begin(),
-                               convFields.end(), FieldsToRemove[iField_Conv]));
+                               convFields.end(), fieldsToRemove[iFieldConv]));
   }
 
   if (rank == MASTER_NODE){
@@ -1581,9 +1581,9 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
     }
     else{
       cout <<"Convergence field(s): ";
-      for (unsigned short iField_Conv = 0; iField_Conv < convFields.size(); iField_Conv++){
-        cout << convFields[iField_Conv];
-        if (iField_Conv != convFields.size() - 1) cout << ", ";
+      for (unsigned short iFieldConv = 0; iFieldConv < convFields.size(); iFieldConv++){
+        cout << convFields[iFieldConv];
+        if (iFieldConv != convFields.size() - 1) cout << ", ";
       }
       cout << endl;
     }
@@ -1591,21 +1591,21 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
 
   /*--- Check that the requested time convergene monitoring field(s) are available*/
   removedField = false;
-  FieldsToRemove.clear();
-  for (unsigned short iField_Conv = 0; iField_Conv < wndConvFields.size(); iField_Conv++){
-    if (historyOutput_Map.count(wndConvFields[iField_Conv]) == 0){
+  fieldsToRemove.clear();
+  for (unsigned short iFieldConv = 0; iFieldConv < wndConvFields.size(); iFieldConv++){
+    if (historyOutputMap.count(wndConvFields[iFieldConv]) == 0){
       if (!removedField) {
         if(rank == MASTER_NODE) cout << "Ignoring Time Convergence Field(s): ";
         removedField = true;
       }
-      if(rank == MASTER_NODE)cout << wndConvFields[iField_Conv] << " ";
-      FieldsToRemove.push_back(wndConvFields[iField_Conv]);
+      if(rank == MASTER_NODE)cout << wndConvFields[iFieldConv] << " ";
+      fieldsToRemove.push_back(wndConvFields[iFieldConv]);
     }
   }
   if (removedField && rank ==MASTER_NODE) cout << endl;
 
-  for (unsigned short iField_Conv = 0; iField_Conv < FieldsToRemove.size(); iField_Conv++){
-    wndConvFields.erase(std::find(wndConvFields.begin(), wndConvFields.end(), FieldsToRemove[iField_Conv]));
+  for (unsigned short iFieldConv = 0; iFieldConv < fieldsToRemove.size(); iFieldConv++){
+    wndConvFields.erase(std::find(wndConvFields.begin(), wndConvFields.end(), fieldsToRemove[iFieldConv]));
   }
   if (rank == MASTER_NODE){
     if(wndConvFields.empty()){
@@ -1613,9 +1613,9 @@ void COutput::CheckHistoryOutput(unsigned short nZone) {
     }
     else{
       cout <<"Time Convergence field(s): ";
-      for (unsigned short iField_Conv = 0; iField_Conv < wndConvFields.size(); iField_Conv++){
-        cout << wndConvFields[iField_Conv];
-        if (iField_Conv != wndConvFields.size() - 1) cout << ", ";
+      for (unsigned short iFieldConv = 0; iFieldConv < wndConvFields.size(); iFieldConv++){
+        cout << wndConvFields[iFieldConv];
+        if (iFieldConv != wndConvFields.size() - 1) cout << ", ";
       }
       cout << endl;
     }
@@ -1645,8 +1645,8 @@ void COutput::PreprocessVolumeOutput(CConfig *config){
      }
   }
 
-  std::vector<bool> FoundField(nRequestedVolumeFields, false);
-  vector<string> FieldsToRemove;
+  std::vector<bool> foundField(nRequestedVolumeFields, false);
+  vector<string> fieldsToRemove;
 
   /*--- Loop through all fields defined in the corresponding SetVolumeOutputFields().
    * If it is also defined in the config (either as part of a group or a single field), the field
@@ -1655,59 +1655,59 @@ void COutput::PreprocessVolumeOutput(CConfig *config){
 
   unsigned short nVolumeFields = 0, nVolumeFieldsCompact = 0;
 
-  for (size_t iField_Output = 0; iField_Output < volumeOutput_List.size(); iField_Output++) {
+  for (size_t iFieldOutput = 0; iFieldOutput < volumeOutputList.size(); iFieldOutput++) {
 
-    const string &fieldReference = volumeOutput_List[iField_Output];
-    const auto it = volumeOutput_Map.find(fieldReference);
-    if (it != volumeOutput_Map.end()) {
-      VolumeOutputField &Field = it->second;
+    const string &fieldReference = volumeOutputList[iFieldOutput];
+    const auto it = volumeOutputMap.find(fieldReference);
+    if (it != volumeOutputMap.end()) {
+      VolumeOutputField &field = it->second;
 
       /*--- Loop through the minimum required fields for restarts. ---*/
 
-      for (const auto& RequiredField : restartVolumeFields) {
-        if ((RequiredField == Field.outputGroup || RequiredField == fieldReference) && Field.offsetCompact == -1) {
-          Field.offsetCompact = nVolumeFieldsCompact++;
-          requiredVolumeFieldNames.push_back(Field.fieldName);
+      for (const auto& requiredField : restartVolumeFields) {
+        if ((requiredField == field.outputGroup || requiredField == fieldReference) && field.offsetCompact == -1) {
+          field.offsetCompact = nVolumeFieldsCompact++;
+          requiredVolumeFieldNames.push_back(field.fieldName);
         }
       }
 
       /*--- Loop through all fields specified in the config. ---*/
 
       for (size_t iReqField = 0; iReqField < nRequestedVolumeFields; iReqField++) {
-        const auto &RequestedField = requestedVolumeFields[iReqField];
+        const auto &requestedField = requestedVolumeFields[iReqField];
 
-        if ((RequestedField == Field.outputGroup || RequestedField == fieldReference) && Field.offset == -1) {
-          Field.offset = nVolumeFields++;
-          volumeFieldNames.push_back(Field.fieldName);
-          FoundField[iReqField] = true;
+        if ((requestedField == field.outputGroup || requestedField == fieldReference) && field.offset == -1) {
+          field.offset = nVolumeFields++;
+          volumeFieldNames.push_back(field.fieldName);
+          foundField[iReqField] = true;
         }
       }
     }
   }
 
   for (size_t iReqField = 0; iReqField < nRequestedVolumeFields; iReqField++){
-    if (!FoundField[iReqField]){
-      FieldsToRemove.push_back(requestedVolumeFields[iReqField]);
+    if (!foundField[iReqField]){
+      fieldsToRemove.push_back(requestedVolumeFields[iReqField]);
     }
   }
 
   /*--- Remove fields which are not defined --- */
 
-  for (size_t iReqField = 0; iReqField < FieldsToRemove.size(); iReqField++){
+  for (size_t iReqField = 0; iReqField < fieldsToRemove.size(); iReqField++){
     if (rank == MASTER_NODE) {
       if (iReqField == 0){
         cout << "  Info: Ignoring the following volume output fields/groups:" << endl;
         cout << "  ";
       }
-      cout << FieldsToRemove[iReqField];
-      if (iReqField != FieldsToRemove.size()-1){
+      cout << fieldsToRemove[iReqField];
+      if (iReqField != fieldsToRemove.size()-1){
         cout << ", ";
       } else {
         cout << endl;
       }
     }
     requestedVolumeFields.erase(std::find(requestedVolumeFields.begin(),
-                                          requestedVolumeFields.end(), FieldsToRemove[iReqField]));
+                                          requestedVolumeFields.end(), fieldsToRemove[iReqField]));
   }
 
   nRequestedVolumeFields = requestedVolumeFields.size();
@@ -1740,11 +1740,11 @@ void COutput::LoadDataIntoSorter(CConfig* config, CGeometry* geometry, CSolver**
     /*--- Create an object of the class CMeshFEM_DG and retrieve the necessary
      geometrical information for the FEM DG solver. ---*/
 
-    auto *DGGeometry = dynamic_cast<CMeshFEM_DG *>(geometry);
+    auto *dgGeometry = dynamic_cast<CMeshFEMDG *>(geometry);
 
-    unsigned long nVolElemOwned = DGGeometry->GetNVolElemOwned();
+    unsigned long nVolElemOwned = dgGeometry->GetNVolElemOwned();
 
-    CVolumeElementFEM *volElem  = DGGeometry->GetVolElem();
+    CVolumeElementFEM *volElem  = dgGeometry->GetVolElem();
 
     /*--- Access the solution by looping over the owned volume elements. ---*/
 
@@ -1770,11 +1770,11 @@ void COutput::LoadDataIntoSorter(CConfig* config, CGeometry* geometry, CSolver**
     curGetFieldIndex = 0;
     fieldGetIndexCache.clear();
 
-    for (iMarker = 0; iMarker < config->GetnMarker_All(); iMarker++) {
+    for (iMarker = 0; iMarker < config->GetnMarkerAll(); iMarker++) {
 
       /*--- We only want to have surface values on solid walls ---*/
 
-      if (config->GetSolid_Wall(iMarker)) {
+      if (config->GetSolidWall(iMarker)) {
         for (iVertex = 0; iVertex < geometry->GetnVertex(iMarker); iVertex++) {
 
           iPoint = geometry->vertex[iMarker][iVertex]->GetNode();
@@ -1798,34 +1798,34 @@ void COutput::SetVolumeOutputValue(const string& name, unsigned long iPoint, su2
      * calls of this routine since the order of calls is
      * the same for every value of iPoint. ---*/
 
-    const auto it = volumeOutput_Map.find(name);
-    if (it != volumeOutput_Map.end()) {
-      const short Offset = it->second.offset;
-      fieldIndexCache.push_back(Offset);
-      if (Offset != -1) {
-        volumeDataSorter->SetUnsortedData(iPoint, Offset, value);
+    const auto it = volumeOutputMap.find(name);
+    if (it != volumeOutputMap.end()) {
+      const short offset = it->second.offset;
+      fieldIndexCache.push_back(offset);
+      if (offset != -1) {
+        volumeDataSorter->SetUnsortedData(iPoint, offset, value);
       }
       /*--- Note that the compact fields are a subset of the full fields. ---*/
-      const short OffsetCompact = it->second.offsetCompact;
-      fieldIndexCacheCompact.push_back(OffsetCompact);
-      if (volumeDataSorterCompact != nullptr && OffsetCompact != -1) {
-        volumeDataSorterCompact->SetUnsortedData(iPoint, OffsetCompact, value);
+      const short offsetCompact = it->second.offsetCompact;
+      fieldIndexCacheCompact.push_back(offsetCompact);
+      if (volumeDataSorterCompact != nullptr && offsetCompact != -1) {
+        volumeDataSorterCompact->SetUnsortedData(iPoint, offsetCompact, value);
       }
     } else {
       SU2_MPI::Error("Cannot find output field with name " + name, CURRENT_FUNCTION);
     }
   } else {
     /*--- Use the offset caches for the access. ---*/
-    const short Offset = fieldIndexCache[cachePosition];
-    const short OffsetCompact = fieldIndexCacheCompact[cachePosition++];
+    const short offset = fieldIndexCache[cachePosition];
+    const short offsetCompact = fieldIndexCacheCompact[cachePosition++];
     if (cachePosition == fieldIndexCache.size()) {
       cachePosition = 0;
     }
-    if (Offset != -1) {
-      volumeDataSorter->SetUnsortedData(iPoint, Offset, value);
+    if (offset != -1) {
+      volumeDataSorter->SetUnsortedData(iPoint, offset, value);
     }
-    if (volumeDataSorterCompact != nullptr && OffsetCompact != -1) {
-      volumeDataSorterCompact->SetUnsortedData(iPoint, OffsetCompact, value);
+    if (volumeDataSorterCompact != nullptr && offsetCompact != -1) {
+      volumeDataSorterCompact->SetUnsortedData(iPoint, offsetCompact, value);
     }
   }
 
@@ -1838,12 +1838,12 @@ su2double COutput::GetVolumeOutputValue(const string& name, unsigned long iPoint
      * calls of this routine since the order of calls is
      * the same for every value of iPoint. ---*/
 
-    const auto it = volumeOutput_Map.find(name);
-    if (it != volumeOutput_Map.end()) {
-      const short Offset = it->second.offset;
-      fieldGetIndexCache.push_back(Offset);
-      if (Offset != -1) {
-        return volumeDataSorter->GetUnsortedData(iPoint, Offset);
+    const auto it = volumeOutputMap.find(name);
+    if (it != volumeOutputMap.end()) {
+      const short offset = it->second.offset;
+      fieldGetIndexCache.push_back(offset);
+      if (offset != -1) {
+        return volumeDataSorter->GetUnsortedData(iPoint, offset);
       }
     } else {
       SU2_MPI::Error("Cannot find output field with name " + name, CURRENT_FUNCTION);
@@ -1851,13 +1851,13 @@ su2double COutput::GetVolumeOutputValue(const string& name, unsigned long iPoint
   } else {
     /*--- Use the offset cache for the access, ---*/
 
-    const short Offset = fieldGetIndexCache[curGetFieldIndex++];
+    const short offset = fieldGetIndexCache[curGetFieldIndex++];
 
     if (curGetFieldIndex == fieldGetIndexCache.size()) {
       curGetFieldIndex = 0;
     }
-    if (Offset != -1) {
-      return volumeDataSorter->GetUnsortedData(iPoint, Offset);
+    if (offset != -1) {
+      return volumeDataSorter->GetUnsortedData(iPoint, offset);
     }
   }
   return 0.0;
@@ -1872,18 +1872,18 @@ void COutput::SetAvgVolumeOutputValue(const string& name, unsigned long iPoint, 
      * calls of this routine since the order of calls is
      * the same for every value of iPoint. ---*/
 
-    const auto it = volumeOutput_Map.find(name);
-    if (it != volumeOutput_Map.end()) {
-      const short Offset = it->second.offset;
-      fieldIndexCache.push_back(Offset);
+    const auto it = volumeOutputMap.find(name);
+    if (it != volumeOutputMap.end()) {
+      const short offset = it->second.offset;
+      fieldIndexCache.push_back(offset);
       /*--- This function is used for time-averaged fields and we know
        * those are not part of the compact restart fields. ---*/
       fieldIndexCacheCompact.push_back(-1);
-      if (Offset != -1) {
-        const su2double old_value = volumeDataSorter->GetUnsortedData(iPoint, Offset);
-        const su2double new_value = value * scaling + old_value * (1.0 - scaling);
+      if (offset != -1) {
+        const su2double oldValue = volumeDataSorter->GetUnsortedData(iPoint, offset);
+        const su2double newValue = value * scaling + oldValue * (1.0 - scaling);
 
-        volumeDataSorter->SetUnsortedData(iPoint, Offset, new_value);
+        volumeDataSorter->SetUnsortedData(iPoint, offset, newValue);
       }
     } else {
       SU2_MPI::Error("Cannot find output field with name " + name, CURRENT_FUNCTION);
@@ -1892,12 +1892,12 @@ void COutput::SetAvgVolumeOutputValue(const string& name, unsigned long iPoint, 
 
     /*--- Use the offset cache for the access ---*/
 
-    const short Offset = fieldIndexCache[cachePosition++];
-    if (Offset != -1) {
-      const su2double old_value = volumeDataSorter->GetUnsortedData(iPoint, Offset);
-      const su2double new_value = value * scaling + old_value * (1.0 - scaling);
+    const short offset = fieldIndexCache[cachePosition++];
+    if (offset != -1) {
+      const su2double oldValue = volumeDataSorter->GetUnsortedData(iPoint, offset);
+      const su2double newValue = value * scaling + oldValue * (1.0 - scaling);
 
-      volumeDataSorter->SetUnsortedData(iPoint, Offset, new_value);
+      volumeDataSorter->SetUnsortedData(iPoint, offset, newValue);
     }
     if (cachePosition == fieldIndexCache.size()) {
       cachePosition = 0;
@@ -1908,12 +1908,12 @@ void COutput::SetAvgVolumeOutputValue(const string& name, unsigned long iPoint, 
 
 void COutput::PostprocessHistoryData(CConfig *config){
 
-  map<string, pair<su2double, int> > Average;
-  map<string, int> Count;
+  map<string, pair<su2double, int> > capAverage;
+  map<string, int> capCount;
 
-  for (unsigned short iField = 0; iField < historyOutput_List.size(); iField++){
-    const string &fieldIdentifier = historyOutput_List[iField];
-    const HistoryOutputField &currentField = historyOutput_Map.at(fieldIdentifier);
+  for (unsigned short iField = 0; iField < historyOutputList.size(); iField++){
+    const string &fieldIdentifier = historyOutputList[iField];
+    const HistoryOutputField &currentField = historyOutputMap.at(fieldIdentifier);
     if (currentField.fieldType == HistoryFieldType::RESIDUAL){
       if ( SetInitResiduals(config) || (currentField.value > initialResiduals[fieldIdentifier]) ) {
         initialResiduals[fieldIdentifier] = currentField.value;
@@ -1921,13 +1921,13 @@ void COutput::PostprocessHistoryData(CConfig *config){
       SetHistoryOutputValue("REL_" + fieldIdentifier,
                             currentField.value - initialResiduals[fieldIdentifier]);
 
-      Average[currentField.outputGroup].first += currentField.value;
-      Average[currentField.outputGroup].second++;
+      capAverage[currentField.outputGroup].first += currentField.value;
+      capAverage[currentField.outputGroup].second++;
 
     }
 
     if (currentField.fieldType == HistoryFieldType::COEFFICIENT){
-      if (config->GetTime_Domain()){
+      if (config->GetTimeDomain()){
         auto it = windowedTimeAverages.find(fieldIdentifier);
         if (it == windowedTimeAverages.end()) {
           it = windowedTimeAverages.insert({fieldIdentifier, CWindowedAverage(config->GetKindWindow())}).first;
@@ -1945,43 +1945,43 @@ void COutput::PostprocessHistoryData(CConfig *config){
     }
   }
 
-  auto it = Average.begin();
-  for (it = Average.begin(); it != Average.end(); it++){
+  auto it = capAverage.begin();
+  for (it = capAverage.begin(); it != capAverage.end(); it++){
     const su2double& value = it->second.first;
     const int& count = it->second.second;
     const su2double average = value/count;
-    if (historyOutput_Map.count("AVG_" + it->first) > 0 )
+    if (historyOutputMap.count("AVG_" + it->first) > 0 )
       SetHistoryOutputValue("AVG_" + it->first, average);
   }
 }
 
 void COutput::PostprocessHistoryFields(CConfig *config){
 
-  map<string, bool> Average;
-  map<string, string> AverageGroupName = {{"BGS_RES", "bgs"},{"RMS_RES","rms"},{"MAX_RES", "max"}};
+  map<string, bool> average;
+  map<string, string> averageGroupName = {{"BGS_RES", "bgs"},{"RMS_RES","rms"},{"MAX_RES", "max"}};
 
-  for (unsigned short iField = 0; iField < historyOutput_List.size(); iField++){
-    const string &fieldIdentifier = historyOutput_List[iField];
-    const HistoryOutputField &currentField = historyOutput_Map.at(fieldIdentifier);
+  for (unsigned short iField = 0; iField < historyOutputList.size(); iField++){
+    const string &fieldIdentifier = historyOutputList[iField];
+    const HistoryOutputField &currentField = historyOutputMap.at(fieldIdentifier);
     if (currentField.fieldType == HistoryFieldType::RESIDUAL){
       AddHistoryOutput("REL_" + fieldIdentifier, "rel" + currentField.fieldName, currentField.screenFormat,
                        "REL_" + currentField.outputGroup,  "Relative residual.", HistoryFieldType::AUTO_RESIDUAL);
-      Average[currentField.outputGroup] = true;
+      average[currentField.outputGroup] = true;
     }
   }
 
-  auto it = Average.begin();
-  for (it = Average.begin(); it != Average.end(); it++){
-    if (AverageGroupName.count(it->first) > 0) {
-      AddHistoryOutput("AVG_" + it->first, "avg[" + AverageGroupName[it->first] + "]", ScreenOutputFormat::FIXED,
+  auto it = average.begin();
+  for (it = average.begin(); it != average.end(); it++){
+    if (averageGroupName.count(it->first) > 0) {
+      AddHistoryOutput("AVG_" + it->first, "avg[" + averageGroupName[it->first] + "]", ScreenOutputFormat::FIXED,
           "AVG_" + it->first , "Average residual over all solution variables.", HistoryFieldType::AUTO_RESIDUAL);
     }
   }
 
-  if (config->GetTime_Domain()){
-    for (unsigned short iField = 0; iField < historyOutput_List.size(); iField++){
-      const string &fieldIdentifier = historyOutput_List[iField];
-      const HistoryOutputField &currentField = historyOutput_Map.at(fieldIdentifier);
+  if (config->GetTimeDomain()){
+    for (unsigned short iField = 0; iField < historyOutputList.size(); iField++){
+      const string &fieldIdentifier = historyOutputList[iField];
+      const HistoryOutputField &currentField = historyOutputMap.at(fieldIdentifier);
       if (currentField.fieldType == HistoryFieldType::COEFFICIENT){
         AddHistoryOutput("TAVG_"   + fieldIdentifier, "tavg["  + currentField.fieldName + "]",
                          currentField.screenFormat, "TAVG_"   + currentField.outputGroup, "Time averaged values.",
@@ -1991,9 +1991,9 @@ void COutput::PostprocessHistoryFields(CConfig *config){
   }
 
   if (config->GetDirectDiff()){
-    for (unsigned short iField = 0; iField < historyOutput_List.size(); iField++){
-      const string &fieldIdentifier = historyOutput_List[iField];
-      const HistoryOutputField &currentField = historyOutput_Map.at(fieldIdentifier);
+    for (unsigned short iField = 0; iField < historyOutputList.size(); iField++){
+      const string &fieldIdentifier = historyOutputList[iField];
+      const HistoryOutputField &currentField = historyOutputMap.at(fieldIdentifier);
       if (currentField.fieldType == HistoryFieldType::COEFFICIENT){
         AddHistoryOutput("D_"      + fieldIdentifier, "d["     + currentField.fieldName + "]",
                          currentField.screenFormat, "D_"      + currentField.outputGroup,
@@ -2002,10 +2002,10 @@ void COutput::PostprocessHistoryFields(CConfig *config){
     }
   }
 
-  if (config->GetTime_Domain() && config->GetDirectDiff()){
-    for (unsigned short iField = 0; iField < historyOutput_List.size(); iField++){
-      const string &fieldIdentifier = historyOutput_List[iField];
-      const HistoryOutputField &currentField = historyOutput_Map.at(fieldIdentifier);
+  if (config->GetTimeDomain() && config->GetDirectDiff()){
+    for (unsigned short iField = 0; iField < historyOutputList.size(); iField++){
+      const string &fieldIdentifier = historyOutputList[iField];
+      const HistoryOutputField &currentField = historyOutputMap.at(fieldIdentifier);
       if (currentField.fieldType == HistoryFieldType::COEFFICIENT){
         AddHistoryOutput("D_TAVG_" + fieldIdentifier, "dtavg[" + currentField.fieldName + "]",
                          currentField.screenFormat, "D_TAVG_" + currentField.outputGroup,
@@ -2016,9 +2016,9 @@ void COutput::PostprocessHistoryFields(CConfig *config){
 
   for (unsigned short iFieldConv = 0; iFieldConv < convFields.size(); iFieldConv++){
     const string &convField = convFields[iFieldConv];
-    if (historyOutput_Map.count(convField) > 0){
-      if (historyOutput_Map[convField].fieldType == HistoryFieldType::COEFFICIENT){
-        AddHistoryOutput("CAUCHY_" + convField, "Cauchy["  + historyOutput_Map.at(convField).fieldName + "]",
+    if (historyOutputMap.count(convField) > 0){
+      if (historyOutputMap[convField].fieldType == HistoryFieldType::COEFFICIENT){
+        AddHistoryOutput("CAUCHY_" + convField, "Cauchy["  + historyOutputMap.at(convField).fieldName + "]",
                          ScreenOutputFormat::SCIENTIFIC, "CAUCHY", "Cauchy residual value of field set with CONV_FIELD.",
                          HistoryFieldType::AUTO_COEFFICIENT);
       }
@@ -2026,27 +2026,27 @@ void COutput::PostprocessHistoryFields(CConfig *config){
   }
   for (unsigned short iFieldConv = 0; iFieldConv < wndConvFields.size(); iFieldConv++){
     const string &wndConvField = wndConvFields[iFieldConv];
-    if (historyOutput_Map.count(wndConvField) > 0){
-      AddHistoryOutput("CAUCHY_" + wndConvField, "Cauchy[" + historyOutput_Map[wndConvField].fieldName  + "]", ScreenOutputFormat::SCIENTIFIC, "CAUCHY", "Cauchy residual value of field set with WND_CONV_FIELD.", HistoryFieldType::AUTO_COEFFICIENT);
+    if (historyOutputMap.count(wndConvField) > 0){
+      AddHistoryOutput("CAUCHY_" + wndConvField, "Cauchy[" + historyOutputMap[wndConvField].fieldName  + "]", ScreenOutputFormat::SCIENTIFIC, "CAUCHY", "Cauchy residual value of field set with WND_CONV_FIELD.", HistoryFieldType::AUTO_COEFFICIENT);
     }
   }
 }
 
 bool COutput::WriteScreenHeader(const CConfig *config) {
 
-  unsigned long RestartIter = 0;
+  unsigned long restartIter = 0;
 
-  if (config->GetRestart() && config->GetTime_Domain()){
-    RestartIter = config->GetRestart_Iter();
+  if (config->GetRestart() && config->GetTimeDomain()){
+    restartIter = config->GetRestartIter();
   }
 
-  unsigned long ScreenWrt_Freq_Inner = config->GetScreen_Wrt_Freq(2);
-  unsigned long ScreenWrt_Freq_Outer = config->GetScreen_Wrt_Freq(1);
-  unsigned long ScreenWrt_Freq_Time  = config->GetScreen_Wrt_Freq(0);
+  unsigned long screenWrtFreqInner = config->GetScreenWrtFreq(2);
+  unsigned long screenWrtFreqOuter = config->GetScreenWrtFreq(1);
+  unsigned long screenWrtFreqTime  = config->GetScreenWrtFreq(0);
 
   /*--- Header is always disabled for multizone problems unless explicitely requested --- */
 
-  if (config->GetMultizone_Problem() && !config->GetWrt_ZoneConv()){
+  if (config->GetMultizoneProblem() && !config->GetWrtZoneConv()){
     return false;
   }
 
@@ -2061,17 +2061,17 @@ bool COutput::WriteScreenHeader(const CConfig *config) {
 
   if ((curInnerIter == 0) &&
       (curOuterIter == 0) &&
-      (curTimeIter == RestartIter)){
+      (curTimeIter == restartIter)){
     return true;
   }
 
-  if (!PrintOutput(curTimeIter, ScreenWrt_Freq_Time)&&
-      !(curTimeIter == config->GetnTime_Iter() - 1)){
+  if (!PrintOutput(curTimeIter, screenWrtFreqTime)&&
+      !(curTimeIter == config->GetnTimeIter() - 1)){
     return false;
   }
 
   /*--- If there is no inner or outer iteration, don't print header ---*/
-  if (ScreenWrt_Freq_Outer == 0 && ScreenWrt_Freq_Inner == 0){
+  if (screenWrtFreqOuter == 0 && screenWrtFreqInner == 0){
     return false;
   }
 
@@ -2086,11 +2086,11 @@ bool COutput::WriteScreenHeader(const CConfig *config) {
 
 bool COutput::WriteScreenOutput(const CConfig *config) {
 
-  unsigned long ScreenWrt_Freq_Inner = config->GetScreen_Wrt_Freq(2);
-  unsigned long ScreenWrt_Freq_Outer = config->GetScreen_Wrt_Freq(1);
-  unsigned long ScreenWrt_Freq_Time  = config->GetScreen_Wrt_Freq(0);
+  unsigned long screenWrtFreqInner = config->GetScreenWrtFreq(2);
+  unsigned long screenWrtFreqOuter = config->GetScreenWrtFreq(1);
+  unsigned long screenWrtFreqTime  = config->GetScreenWrtFreq(0);
 
-  if (config->GetMultizone_Problem() && !config->GetWrt_ZoneConv()){
+  if (config->GetMultizoneProblem() && !config->GetWrtZoneConv()){
 
     return false;
 
@@ -2098,8 +2098,8 @@ bool COutput::WriteScreenOutput(const CConfig *config) {
 
   /*--- Check if screen output should be written --- */
 
-  if (!PrintOutput(curTimeIter, ScreenWrt_Freq_Time)&&
-      !(curTimeIter == config->GetnTime_Iter() - 1)){
+  if (!PrintOutput(curTimeIter, screenWrtFreqTime)&&
+      !(curTimeIter == config->GetnTimeIter() - 1)){
 
     return false;
 
@@ -2107,15 +2107,15 @@ bool COutput::WriteScreenOutput(const CConfig *config) {
 
   if (convergence) {return true;}
 
-  if (!PrintOutput(curOuterIter, ScreenWrt_Freq_Outer) &&
-      !(curOuterIter == config->GetnOuter_Iter() - 1)){
+  if (!PrintOutput(curOuterIter, screenWrtFreqOuter) &&
+      !(curOuterIter == config->GetnOuterIter() - 1)){
 
     return false;
 
   }
 
-  if (!PrintOutput(curInnerIter, ScreenWrt_Freq_Inner) &&
-      !(curInnerIter == config->GetnInner_Iter() - 1)){
+  if (!PrintOutput(curInnerIter, screenWrtFreqInner) &&
+      !(curInnerIter == config->GetnInnerIter() - 1)){
 
     return false;
 
@@ -2127,11 +2127,11 @@ bool COutput::WriteScreenOutput(const CConfig *config) {
 
 bool COutput::WriteHistoryFileOutput(const CConfig *config) {
 
-  unsigned long HistoryWrt_Freq_Inner = config->GetHistory_Wrt_Freq(2);
-  unsigned long HistoryWrt_Freq_Outer = config->GetHistory_Wrt_Freq(1);
-  unsigned long HistoryWrt_Freq_Time  = config->GetHistory_Wrt_Freq(0);
+  unsigned long historyWrtFreqInner = config->GetHistoryWrtFreq(2);
+  unsigned long historyWrtFreqOuter = config->GetHistoryWrtFreq(1);
+  unsigned long historyWrtFreqTime  = config->GetHistoryWrtFreq(0);
 
-  if (config->GetMultizone_Problem() && !config->GetWrt_ZoneHist()){
+  if (config->GetMultizoneProblem() && !config->GetWrtZoneHist()){
 
     return false;
 
@@ -2139,8 +2139,8 @@ bool COutput::WriteHistoryFileOutput(const CConfig *config) {
 
   /*--- Check if screen output should be written --- */
 
-  if (!PrintOutput(curTimeIter, HistoryWrt_Freq_Time)&&
-      !(curTimeIter == config->GetnTime_Iter() - 1)){
+  if (!PrintOutput(curTimeIter, historyWrtFreqTime)&&
+      !(curTimeIter == config->GetnTimeIter() - 1)){
 
     return false;
 
@@ -2148,15 +2148,15 @@ bool COutput::WriteHistoryFileOutput(const CConfig *config) {
 
   if (convergence) {return true;}
 
-  if (!PrintOutput(curOuterIter,HistoryWrt_Freq_Outer) &&
-      !(curOuterIter == config->GetnOuter_Iter() - 1)){
+  if (!PrintOutput(curOuterIter,historyWrtFreqOuter) &&
+      !(curOuterIter == config->GetnOuterIter() - 1)){
 
     return false;
 
   }
 
-  if (!PrintOutput(curInnerIter, HistoryWrt_Freq_Inner) &&
-      !(curInnerIter == config->GetnInner_Iter() - 1)){
+  if (!PrintOutput(curInnerIter, historyWrtFreqInner) &&
+      !(curInnerIter == config->GetnInnerIter() - 1)){
 
     return false;
 
@@ -2166,13 +2166,13 @@ bool COutput::WriteHistoryFileOutput(const CConfig *config) {
 
 }
 
-bool COutput::WriteVolumeOutput(CConfig *config, unsigned long Iter, bool force_writing, unsigned short iFile){
+bool COutput::WriteVolumeOutput(CConfig *config, unsigned long iter, bool forceWriting, unsigned short iFile){
 
-  if (config->GetTime_Domain()){
+  if (config->GetTimeDomain()){
 
-    return ((Iter % config->GetVolumeOutputFrequency(iFile) == 0)) || force_writing;
+    return ((iter % config->GetVolumeOutputFrequency(iFile) == 0)) || forceWriting;
   }
-      return ((Iter > 0) && (Iter % config->GetVolumeOutputFrequency(iFile) == 0)) || force_writing;
+      return ((iter > 0) && (iter % config->GetVolumeOutputFrequency(iFile) == 0)) || forceWriting;
 
 }
 
@@ -2218,12 +2218,12 @@ void COutput::SetCustomOutputs(const CConfig* config) {
 
   /*--- Split the different functions. ---*/
 
-  auto DebugPrint = [](const std::string& str) {
+  auto debugPrint = [](const std::string& str) {
 #ifndef NDEBUG
     std::cout << str << std::endl;
 #endif
   };
-  DebugPrint(inputString);
+  debugPrint(inputString);
 
   const std::map<std::string, OperationType> opMap = {
     {"Macro", OperationType::MACRO},
@@ -2258,7 +2258,7 @@ void COutput::SetCustomOutputs(const CConfig* config) {
   size_t iFunc = 0;
   for (const auto& functionString : functions) {
     ++iFunc;
-    DebugPrint(functionString);
+    debugPrint(functionString);
     const auto last = functionString.end();
     for (auto it = functionString.begin(); it != last;) {
 
@@ -2266,14 +2266,14 @@ void COutput::SetCustomOutputs(const CConfig* config) {
       auto start = it;
       while (it != last && *it != ' ' && *it != ':') ++it;
       auto name = std::string(start, it);
-      DebugPrint(name);
+      debugPrint(name);
 
       /*--- Find the start and end of the operation type. ---*/
       while (it != last && (*it == ' ' || *it == ':')) ++it;
       start = it;
       while (it != last && *it != ' ' && *it != '{') ++it;
       const auto opType = std::string(start, it);
-      DebugPrint(opType);
+      debugPrint(opType);
 
       auto item = opMap.find(opType);
       if (item == opMap.end()) {
@@ -2286,7 +2286,7 @@ void COutput::SetCustomOutputs(const CConfig* config) {
       start = it;
       while (it != last && *it != '}') ++it;
       auto func = std::string(start, it);
-      DebugPrint(func);
+      debugPrint(func);
 
       if (type == OperationType::MACRO) {
         /*--- Replace the expression in downstream functions, do not create a custom output for it. ---*/
@@ -2295,7 +2295,7 @@ void COutput::SetCustomOutputs(const CConfig* config) {
           size_t pos = 0;
           while ((pos = functions[i].find(key)) != std::string::npos) {
             functions[i].replace(pos, key.length(), func);
-            DebugPrint(functions[i]);
+            debugPrint(functions[i]);
           }
         }
         break;
@@ -2323,7 +2323,7 @@ void COutput::SetCustomOutputs(const CConfig* config) {
         start = it;
         while (it != last && *it != ' ' && *it != ',' && *it != ']') ++it;
         output.markers.emplace_back(start, it);
-        DebugPrint(output.markers.back());
+        debugPrint(output.markers.back());
 
         while (it != last && (*it == ' ' || *it == ',')) ++it;
       }
@@ -2337,7 +2337,7 @@ void COutput::SetCustomOutputs(const CConfig* config) {
 }
 
 void COutput::ComputeSimpleCustomOutputs(const CConfig *config) {
-  const bool adjoint = config->GetDiscrete_Adjoint();
+  const bool adjoint = config->GetDiscreteAdjoint();
 
   for (auto& output : customOutputs) {
     if (output.type != OperationType::FUNCTION) {
@@ -2369,16 +2369,16 @@ void COutput::ComputeSimpleCustomOutputs(const CConfig *config) {
     }
     if (output.skip) continue;
 
-    auto Functor = [&](unsigned long i) {
+    auto functor = [&](unsigned long i) {
       return *output.otherOutputs[i];
     };
-    SetHistoryOutputValue(output.name, output.Eval(Functor));
+    SetHistoryOutputValue(output.name, output.Eval(functor));
   }
 }
 
 void COutput::LoadCommonHistoryData(const CConfig *config) {
 
-  SetHistoryOutputValue("TIME_STEP", config->GetDelta_UnstTimeND()*config->GetTime_Ref());
+  SetHistoryOutputValue("TIME_STEP", config->GetDeltaUnstTimeND()*config->GetTimeRef());
 
   /*--- Update the current time only if the time iteration has changed ---*/
 
@@ -2390,23 +2390,23 @@ void COutput::LoadCommonHistoryData(const CConfig *config) {
   SetHistoryOutputValue("INNER_ITER", curInnerIter);
   SetHistoryOutputValue("OUTER_ITER", curOuterIter);
 
-  su2double StopTime, UsedTime, IterTime;
+  su2double stopTime, usedTime, iterTime;
 
-  StopTime = SU2_MPI::Wtime();
+  stopTime = SU2_MPI::Wtime();
 
-  UsedTime = (StopTime - config->Get_StartTime())/(curInnerIter+1);
+  usedTime = (stopTime - config->GetStartTime())/(curInnerIter+1);
 
   if (curInnerIter == 0) {
-    IterTime = StopTime - config->Get_StartTime(); // First iteration measured from start
+    iterTime = stopTime - config->GetStartTime(); // First iteration measured from start
   } else {
-    IterTime = StopTime - PrevStopTime;
+    iterTime = stopTime - prevStopTime;
   }
-  PrevStopTime = StopTime;
+  prevStopTime = stopTime;
 
-  SetHistoryOutputValue("WALL_TIME", UsedTime);
-  SetHistoryOutputValue("ITER_TIME", IterTime);
+  SetHistoryOutputValue("WALL_TIME", usedTime);
+  SetHistoryOutputValue("ITER_TIME", iterTime);
 
-  SetHistoryOutputValue("NONPHYSICAL_POINTS", config->GetNonphysical_Points());
+  SetHistoryOutputValue("NONPHYSICAL_POINTS", config->GetNonphysicalPoints());
 }
 
 
@@ -2414,56 +2414,56 @@ void COutput::PrintHistoryFields() const {
 
   if (rank != MASTER_NODE) return;
 
-  PrintingToolbox::CTablePrinter HistoryFieldTable(&std::cout);
+  PrintingToolbox::CTablePrinter historyFieldTable(&std::cout);
 
-  size_t NameSize = 0, GroupSize = 0, DescrSize = 0;
+  size_t nameSize = 0, groupSize = 0, descrSize = 0;
 
   for (int perSurf = 0; perSurf < 2; ++perSurf) {
-    const auto& outputList = perSurf ? historyOutputPerSurface_List : historyOutput_List;
+    const auto& outputList = perSurf ? historyOutputPerSurfaceList : historyOutputList;
 
     for (const auto& outputName : outputList) {
-      const HistoryOutputField* Field = nullptr;
+      const HistoryOutputField* field = nullptr;
       if (!perSurf) {
-        Field = &historyOutput_Map.at(outputName);
+        field = &historyOutputMap.at(outputName);
       } else {
-        Field = historyOutputPerSurface_Map.at(outputName).data();
+        field = historyOutputPerSurfaceMap.at(outputName).data();
       }
-      if (perSurf || !Field->description.empty()) {
-        NameSize = std::max(NameSize, outputName.size());
-        GroupSize = std::max(GroupSize, Field->outputGroup.size());
-        DescrSize = std::max(DescrSize, Field->description.size());
+      if (perSurf || !field->description.empty()) {
+        nameSize = std::max(nameSize, outputName.size());
+        groupSize = std::max(groupSize, field->outputGroup.size());
+        descrSize = std::max(descrSize, field->description.size());
       }
     }
   }
 
   cout << "Available screen/history output fields for the current configuration in " << multiZoneHeaderString << ":\n";
 
-  HistoryFieldTable.AddColumn("Name", NameSize);
-  HistoryFieldTable.AddColumn("Group Name", GroupSize);
-  HistoryFieldTable.AddColumn("Type",5);
-  HistoryFieldTable.AddColumn("Description", DescrSize);
-  HistoryFieldTable.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
+  historyFieldTable.AddColumn("Name", nameSize);
+  historyFieldTable.AddColumn("Group Name", groupSize);
+  historyFieldTable.AddColumn("Type",5);
+  historyFieldTable.AddColumn("Description", descrSize);
+  historyFieldTable.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
 
-  HistoryFieldTable.PrintHeader();
+  historyFieldTable.PrintHeader();
   string type;
 
   for (int perSurf = 0; perSurf < 2; ++perSurf) {
-    const auto& outputList = perSurf ? historyOutputPerSurface_List : historyOutput_List;
+    const auto& outputList = perSurf ? historyOutputPerSurfaceList : historyOutputList;
 
     for (const auto& outputName : outputList) {
-      const HistoryOutputField* Field = nullptr;
+      const HistoryOutputField* field = nullptr;
       if (!perSurf) {
-        Field = &historyOutput_Map.at(outputName);
+        field = &historyOutputMap.at(outputName);
       } else {
-        Field = historyOutputPerSurface_Map.at(outputName).data();
+        field = historyOutputPerSurfaceMap.at(outputName).data();
       }
 
-      if (!perSurf && Field->description.empty()) continue;
+      if (!perSurf && field->description.empty()) continue;
 
-      if (Field->fieldType == HistoryFieldType::DEFAULT ||
-          Field->fieldType == HistoryFieldType::COEFFICIENT ||
-          Field->fieldType == HistoryFieldType::RESIDUAL) {
-        switch (Field->fieldType) {
+      if (field->fieldType == HistoryFieldType::DEFAULT ||
+          field->fieldType == HistoryFieldType::COEFFICIENT ||
+          field->fieldType == HistoryFieldType::RESIDUAL) {
+        switch (field->fieldType) {
           case HistoryFieldType::COEFFICIENT:
             type = "C";
             break;
@@ -2474,35 +2474,35 @@ void COutput::PrintHistoryFields() const {
             type = "D";
             break;
         }
-        HistoryFieldTable << outputName << Field->outputGroup << type << Field->description;
+        historyFieldTable << outputName << field->outputGroup << type << field->description;
       }
     }
   }
 
-  HistoryFieldTable.PrintFooter();
+  historyFieldTable.PrintFooter();
 
   cout << "Type legend: Default (D), Residual (R), Coefficient (C)\n";
   cout << "Generated screen/history fields (only first field of every group is shown):\n";
 
-  PrintingToolbox::CTablePrinter ModifierTable(&std::cout);
+  PrintingToolbox::CTablePrinter modifierTable(&std::cout);
 
-  ModifierTable.AddColumn("Name", NameSize);
-  ModifierTable.AddColumn("Group Name", GroupSize);
-  ModifierTable.AddColumn("Type",5);
-  ModifierTable.AddColumn("Description", DescrSize);
-  ModifierTable.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
-  ModifierTable.PrintHeader();
+  modifierTable.AddColumn("Name", nameSize);
+  modifierTable.AddColumn("Group Name", groupSize);
+  modifierTable.AddColumn("Type",5);
+  modifierTable.AddColumn("Description", descrSize);
+  modifierTable.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
+  modifierTable.PrintHeader();
 
-  std::map<string, bool> GroupVisited;
+  std::map<string, bool> groupVisited;
 
-  for (unsigned short iField = 0; iField < historyOutput_List.size(); iField++){
+  for (unsigned short iField = 0; iField < historyOutputList.size(); iField++){
 
-    const auto& Field = historyOutput_Map.at(historyOutput_List[iField]);
+    const auto& field = historyOutputMap.at(historyOutputList[iField]);
 
-    if ((Field.fieldType == HistoryFieldType::AUTO_COEFFICIENT ||
-         Field.fieldType == HistoryFieldType::AUTO_RESIDUAL) &&
-        (GroupVisited.count(Field.outputGroup) == 0)){
-      switch (Field.fieldType) {
+    if ((field.fieldType == HistoryFieldType::AUTO_COEFFICIENT ||
+         field.fieldType == HistoryFieldType::AUTO_RESIDUAL) &&
+        (groupVisited.count(field.outputGroup) == 0)){
+      switch (field.fieldType) {
         case HistoryFieldType::AUTO_COEFFICIENT:
           type = "AC";
           break;
@@ -2514,14 +2514,14 @@ void COutput::PrintHistoryFields() const {
           break;
       }
 
-      if (!Field.description.empty())
-        ModifierTable << historyOutput_List[iField] << Field.outputGroup << type << Field.description;
+      if (!field.description.empty())
+        modifierTable << historyOutputList[iField] << field.outputGroup << type << field.description;
 
-      GroupVisited[Field.outputGroup] = true;
+      groupVisited[field.outputGroup] = true;
     }
   }
 
-  ModifierTable.PrintFooter();
+  modifierTable.PrintFooter();
 
 }
 
@@ -2529,45 +2529,45 @@ void COutput::PrintVolumeFields(){
 
   if (rank == MASTER_NODE){
 
-    PrintingToolbox::CTablePrinter VolumeFieldTable(&std::cout);
+    PrintingToolbox::CTablePrinter volumeFieldTable(&std::cout);
 
-    unsigned short NameSize = 0, GroupSize = 0, DescrSize = 0;
+    unsigned short nameSize = 0, groupSize = 0, descrSize = 0;
 
-    for (unsigned short iField = 0; iField < volumeOutput_List.size(); iField++){
+    for (unsigned short iField = 0; iField < volumeOutputList.size(); iField++){
 
-      VolumeOutputField &Field = volumeOutput_Map.at(volumeOutput_List[iField]);
+      VolumeOutputField &field = volumeOutputMap.at(volumeOutputList[iField]);
 
-      if (!Field.description.empty()){
-        if (volumeOutput_List[iField].size() > NameSize){
-          NameSize = volumeOutput_List[iField].size();
+      if (!field.description.empty()){
+        if (volumeOutputList[iField].size() > nameSize){
+          nameSize = volumeOutputList[iField].size();
         }
-        if (Field.outputGroup.size() > GroupSize){
-          GroupSize = Field.outputGroup.size();
+        if (field.outputGroup.size() > groupSize){
+          groupSize = field.outputGroup.size();
         }
-        if (Field.description.size() > DescrSize){
-          DescrSize = Field.description.size();
+        if (field.description.size() > descrSize){
+          descrSize = field.description.size();
         }
       }
     }
 
     cout << "Available volume output fields for the current configuration in " << multiZoneHeaderString << ":" << endl;
     cout << "Note: COORDINATES are always included, and so is SOLUTION unless you add the keyword COMPACT to the list of fields." << endl;
-    VolumeFieldTable.AddColumn("Name", NameSize);
-    VolumeFieldTable.AddColumn("Group Name", GroupSize);
-    VolumeFieldTable.AddColumn("Description", DescrSize);
-    VolumeFieldTable.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
+    volumeFieldTable.AddColumn("Name", nameSize);
+    volumeFieldTable.AddColumn("Group Name", groupSize);
+    volumeFieldTable.AddColumn("Description", descrSize);
+    volumeFieldTable.SetAlign(PrintingToolbox::CTablePrinter::LEFT);
 
-    VolumeFieldTable.PrintHeader();
+    volumeFieldTable.PrintHeader();
 
-    for (unsigned short iField = 0; iField < volumeOutput_List.size(); iField++){
+    for (unsigned short iField = 0; iField < volumeOutputList.size(); iField++){
 
-      VolumeOutputField &Field = volumeOutput_Map.at(volumeOutput_List[iField]);
+      VolumeOutputField &field = volumeOutputMap.at(volumeOutputList[iField]);
 
-      if (!Field.description.empty())
-        VolumeFieldTable << volumeOutput_List[iField] << Field.outputGroup << Field.description;
+      if (!field.description.empty())
+        volumeFieldTable << volumeOutputList[iField] << field.outputGroup << field.description;
 
     }
 
-    VolumeFieldTable.PrintFooter();
+    volumeFieldTable.PrintFooter();
   }
 }

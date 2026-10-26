@@ -35,11 +35,11 @@
  * \ingroup Interfaces
  */
 class CRadialBasisFunction final : public CInterpolator {
-  static_assert(su2passivematrix::IsRowMajor, "This class relies on row major storage throughout.");
+  static_assert(su2passivematrix::IS_ROW_MAJOR, "This class relies on row major storage throughout.");
 
  private:
-  unsigned long MinDonors = 0, AvgDonors = 0, MaxDonors = 0;
-  passivedouble Density = 0.0, AvgCorrection = 0.0, MaxCorrection = 0.0;
+  unsigned long minDonors = 0, avgDonors = 0, maxDonors = 0;
+  passivedouble density = 0.0, avgCorrection = 0.0, maxCorrection = 0.0;
 
  public:
   /*!
@@ -49,7 +49,7 @@ class CRadialBasisFunction final : public CInterpolator {
    * \param[in] iZone - index of the donor zone.
    * \param[in] jZone - index of the target zone.
    */
-  CRadialBasisFunction(CGeometry**** geometry_container, const CConfig* const* config, unsigned int iZone,
+  CRadialBasisFunction(CGeometry**** geometryContainer, const CConfig* const* config, unsigned int iZone,
                        unsigned int jZone);
 
   /*!
@@ -70,7 +70,7 @@ class CRadialBasisFunction final : public CInterpolator {
    * \param[in] dist - distance
    * \return value of the RBF.
    */
-  static su2double Get_RadialBasisValue(RADIAL_BASIS type, const su2double radius, const su2double dist);
+  static su2double GetRadialBasisValue(RadialBasis type, const su2double radius, const su2double dist);
 
   /*!
    * \brief Compute the RBF "generator" matrix with or without polynomial terms.
@@ -83,22 +83,22 @@ class CRadialBasisFunction final : public CInterpolator {
    * \param[in] coords - Coordinates of the donor points.
    * \param[out] nPolynomial - Num of poly terms, -1 if !usePolynomial, nDim-1 if coords lie on plane, else nDim.
    * \param[out] keepPolynomialRow - Size nDim, signals which (if any) iDim was removed from polynomial term.
-   * \param[out] C_inv_trunc - The generator matrix as described above.
+   * \param[out] cInvTrunc - The generator matrix as described above.
    */
-  static void ComputeGeneratorMatrix(RADIAL_BASIS type, bool usePolynomial, su2double radius,
+  static void ComputeGeneratorMatrix(RadialBasis type, bool usePolynomial, su2double radius,
                                      const su2activematrix& coords, int& nPolynomial, vector<int>& keepPolynomialRow,
-                                     su2passivematrix& C_inv_trunc);
+                                     su2passivematrix& cInvTrunc);
 
   /*!
    * \brief If the polynomial term is included in the interpolation, and the points lie on a plane, the matrix
    * becomes rank deficient and cannot be inverted. This method detects that condition and corrects it by
    * removing a row from P (the polynomial part of the interpolation matrix).
-   * \param[in] max_diff_tol - Tolerance to detect whether points are on a plane.
-   * \param[out] keep_row - Marks the dimensions of P kept.
-   * \param[in,out] P - Polynomial part of the interpolation matrix, one row may be eliminated.
+   * \param[in] maxDiffTol - Tolerance to detect whether points are on a plane.
+   * \param[out] keepRow - Marks the dimensions of P kept.
+   * \param[in,out] p - Polynomial part of the interpolation matrix, one row may be eliminated.
    * \return n_polynomial - Size of the polynomial part on exit (in practice nDim or nDim-1).
    */
-  static int CheckPolynomialTerms(su2double max_diff_tol, vector<int>& keep_row, su2passivematrix& P);
+  static int CheckPolynomialTerms(su2double maxDiffTol, vector<int>& keepRow, su2passivematrix& p);
 
  private:
   /*!

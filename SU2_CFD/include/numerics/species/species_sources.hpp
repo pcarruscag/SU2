@@ -38,7 +38,7 @@
  * \ingroup SourceDiscr
  * \author T. Kattmann
  */
-class CSourceBase_Species : public CNumerics {
+class CSourceBaseSpecies : public CNumerics {
  protected:
   su2double* residual = nullptr;
   su2double** jacobian = nullptr;
@@ -46,16 +46,16 @@ class CSourceBase_Species : public CNumerics {
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceBase_Species(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceBaseSpecies(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Destructor of the class.
    */
-  ~CSourceBase_Species() override;
+  ~CSourceBaseSpecies() override;
 };
 
 /*!
@@ -65,23 +65,23 @@ class CSourceBase_Species : public CNumerics {
  * \author T. Kattmann
  */
 template <class FlowIndices>
-class CSourceAxisymmetric_Species : public CSourceBase_Species {
+class CSourceAxisymmetricSpecies : public CSourceBaseSpecies {
  protected:
   const FlowIndices idx;  /*!< \brief Object to manage the access to the flow primitives. */
   const bool implicit;
   const bool viscous;
   const bool turbulence;
   const bool incompressible;
-  const su2double Sc_t;
+  const su2double scT;
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceAxisymmetric_Species(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceAxisymmetricSpecies(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the axisymmetric source term.
@@ -98,17 +98,17 @@ class CSourceAxisymmetric_Species : public CSourceBase_Species {
  * \ingroup SourceDiscr
  * \author C.Morales Ubal
  */
-class CSourceCombustion_Species : public CSourceBase_Species {
-  const bool chemical_jacobian; /*!< \brief Add the diagonal chemical sink Jacobian to the implicit system. */
+class CSourceCombustionSpecies : public CSourceBaseSpecies {
+  const bool chemicalJacobian; /*!< \brief Add the diagonal chemical sink Jacobian to the implicit system. */
 
  public:
   /*!
    * \brief Constructor of the class.
-   * \param[in] val_nDim - Number of dimensions of the problem.
-   * \param[in] val_nVar - Number of variables of the problem.
+   * \param[in] valNDim - Number of dimensions of the problem.
+   * \param[in] valNVar - Number of variables of the problem.
    * \param[in] config - Definition of the particular problem.
    */
-  CSourceCombustion_Species(unsigned short val_nDim, unsigned short val_nVar, const CConfig* config);
+  CSourceCombustionSpecies(unsigned short valNDim, unsigned short valNVar, const CConfig* config);
 
   /*!
    * \brief Residual of the combustion source term.
