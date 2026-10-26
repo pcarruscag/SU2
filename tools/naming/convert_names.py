@@ -60,6 +60,32 @@ def convert(old, style):
     return "".join(s[0].upper() + s[1:] for s in segments)
 
 
+def drop_invalid(diagnostics):
+    """Drops replacements whose original text is not the old name (clang-tidy sometimes "renames" a
+    template template parameter to the class it is instantiated with). Returns how many were dropped."""
+    files = {}
+    dropped = 0
+    for d in diagnostics:
+        m = MESSAGE.match(d["message"])
+        old = m.group(2).encode() if m else None
+        valid = []
+        for r in d["replacements"]:
+            if r[0] not in files:
+                with open(r[0], "rb") as f:
+                    files[r[0]] = f.read()
+            original = files[r[0]][r[1] : r[1] + r[2]]
+            if old is None or original == old:
+                valid.append(r)
+            else:
+                dropped += 1
+                print(
+                    f"dropping {r[3]} at {r[0]}:{r[1]}, found '{original.decode()}'",
+                    file=sys.stderr,
+                )
+        d["replacements"] = valid
+    return dropped
+
+
 def load_overrides(path):
     """Returns {old: [(path_regex, new)]} from the overrides file (accept lines are ignored here)."""
     overrides = {}
@@ -113,6 +139,7 @@ def main():
         if new != proposed:
             changed += 1
             d["replacements"] = [[r[0], r[1], r[2], new] for r in d["replacements"]]
+    drop_invalid(data["diagnostics"])
     with open(sys.argv[2] + ".json", "w") as f:
         json.dump(data, f, indent=0)
     write_fixes(data["diagnostics"], sys.argv[2] + ".yaml")

@@ -71,3 +71,11 @@ Set_Solution       SetSolutionFromOld      variables/CVariable.hpp
 # Drivers: the SU2_DEF driver's own pre-processing hides the (different signature) base versions.
 accept InputPreprocessing CDiscAdjDeformationDriver
 accept OutputPreprocessing CDiscAdjDeformationDriver
+
+# Members that had a trailing _ to not clash with the size()/data() methods.
+size_   upperBound  toolboxes/ndflattener.hpp
+data_   dataVec     toolboxes/ndflattener.hpp
+
+# CFluidScalar::massDiffusivity (per species) hides CFluidModel::mass_diffusivity -> massDiffusivity,
+# but CFluidScalar never uses the latter.
+accept massDiffusivity CFluidScalar

@@ -57,6 +57,7 @@ TYPES = CLASSES | {
 }
 
 ROOT = ""
+POST = False  # check the renamed tree, declarations identified by (file, line)
 
 
 def is_su2(path):
@@ -69,8 +70,11 @@ def location(cursor):
     loc = cursor.location
     if loc.file is None:
         return None
-    path = os.path.normpath(loc.file.name)
-    return (path, loc.offset) if is_su2(path) else None
+    # Header paths are relative to the directory of the compile command (the cwd of the worker).
+    path = os.path.abspath(os.path.normpath(loc.file.name))
+    if not is_su2(path):
+        return None
+    return (path, loc.line) if POST else (path, loc.offset)
 
 
 def template_of(decl):
@@ -132,8 +136,13 @@ def collect(cursor, scope, scopes):
                     scopes[scope]["decls"].add((value.spelling, value.kind.name, vloc))
 
 
-def parse(entry):
+def init_worker(root, post):
+    global ROOT, POST
+    ROOT, POST = root, post
     ci.Config.loaded or ci.Config.set_library_file(LIBCLANG)
+
+
+def parse(entry):
     args = shlex.split(entry["command"])[1:]
     clean, skip = [], False
     for a in args:
@@ -156,7 +165,7 @@ def parse(entry):
 
 
 def main():
-    global ROOT
+    global ROOT, POST
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-p", required=True, help="Build directory with compile_commands.json."
@@ -169,6 +178,7 @@ def main():
     )
     args = parser.parse_args()
     ROOT = os.path.abspath(".")
+    POST = args.post
 
     accepted = set()
     with open(args.overrides) as f:
@@ -200,7 +210,7 @@ def main():
     database = [e for e in database if re.search(args.regex, e["file"])]
 
     scopes = {}
-    with Pool(args.j) as pool:
+    with Pool(args.j, initializer=init_worker, initargs=(ROOT, POST)) as pool:
         for i, tu_scopes in enumerate(
             pool.imap_unordered(parse, database, chunksize=4)
         ):
@@ -227,15 +237,21 @@ def main():
         by_final = defaultdict(set)
         for s in group:
             for name, kind, loc in scopes.get(s, {}).get("decls", ()):
-                by_final[final_name.get(loc, name)].add(
-                    (name, kind, loc, scopes[s]["name"])
-                )
+                if POST:  # name is the final name, recover the original one
+                    original = final_name.get((loc[0], loc[1], name), name)
+                    by_final[name].add((original, kind, loc, scopes[s]["name"]))
+                else:
+                    by_final[final_name.get(loc, name)].add(
+                        (name, kind, loc, scopes[s]["name"])
+                    )
         for final, decls in by_final.items():
             if (final, scope["name"]) in accepted:
                 continue
-            if len({d[0] for d in decls}) > 1 and any(
-                d[2] in final_name for d in decls
-            ):
+            if POST:
+                renamed = any(d[0] != final for d in decls)
+            else:
+                renamed = any(d[2] in final_name for d in decls)
+            if len({d[0] for d in decls}) > 1 and renamed:
                 key = (final, frozenset((d[0], d[2]) for d in decls))
                 conflicts[key] = (scope["name"], decls)
 
@@ -245,8 +261,11 @@ def main():
     ):
         print(f"\n{final}  [in {scope_name or '<global>'}]")
         for name, kind, (path, offset), owner in sorted(decls):
-            with open(path, "rb") as f:
-                line = f.read(offset).count(b"\n") + 1
+            if POST:
+                line = offset
+            else:
+                with open(path, "rb") as f:
+                    line = f.read(offset).count(b"\n") + 1
             print(f"    {name:32} {kind:20} {owner:28} {os.path.relpath(path)}:{line}")
 
 

@@ -25,6 +25,14 @@ SU2_DIRS = (
 )
 
 
+EXTRA_FLAGS = [
+    "-fsyntax-only",
+    "-fdiagnostics-color=never",
+    "-fdiagnostics-column-unit=byte",
+    "-fmax-errors=200",
+]
+
+
 def check(entry):
     args = shlex.split(entry["command"])
     out, skip = [], False
@@ -36,9 +44,20 @@ def check(entry):
         elif a not in ("-MD", "-MMD"):
             out.append(a)
     proc = subprocess.run(
-        out + ["-fsyntax-only"], cwd=entry["directory"], capture_output=True, text=True
+        out + EXTRA_FLAGS, cwd=entry["directory"], capture_output=True, text=True
     )
     return entry, proc.returncode, proc.stderr
+
+
+def load_entries(build_dirs, regex=""):
+    entries = []
+    for build_dir in build_dirs:
+        with open(os.path.join(build_dir, "compile_commands.json")) as f:
+            for e in json.load(f):
+                path = os.path.normpath(os.path.join(e["directory"], e["file"]))
+                if any(f"/{d}/" in path for d in SU2_DIRS) and re.search(regex, path):
+                    entries.append(e)
+    return entries
 
 
 def main():

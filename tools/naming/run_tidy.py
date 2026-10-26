@@ -67,8 +67,11 @@ def parse_export(path):
                 diag["file"] = unquote(value)
             elif key == "FileOffset" and "offset" not in diag:
                 diag["offset"] = int(value)
+            elif key == "Message":
+                repl = None  # start of a note
             elif key == "Replacements":
-                repl = {}
+                in_notes = diag.get("in_notes", False)
+                repl = None if value.strip() == "[]" or in_notes else {}
             elif key == "FilePath" and repl is not None:
                 repl = {"file": unquote(value)}
                 diag["replacements"].append(repl)
@@ -80,7 +83,10 @@ def parse_export(path):
                 repl["text"] = unquote(value)
             elif key == "BuildDirectory":
                 diag["dir"] = unquote(value)
-            elif key in ("Notes", "Ranges"):
+            elif key == "Notes":
+                diag["in_notes"] = True
+                repl = None
+            elif key == "Ranges":
                 repl = None
     return diags
 
@@ -188,6 +194,8 @@ def main():
                 key = (d["check"], d.get("message", ""), path, d.get("offset", -1))
                 repls = merged.setdefault(key, set())
                 for r in d["replacements"]:
+                    if "offset" not in r or "length" not in r:
+                        continue
                     rpath = os.path.normpath(os.path.join(base, r["file"]))
                     if is_su2(rpath):
                         repls.add((rpath, r["offset"], r["length"], r.get("text", "")))
