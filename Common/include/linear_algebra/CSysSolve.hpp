@@ -109,9 +109,8 @@ class CSysSolve {
   mutable VectorType p;  /*!< \brief Direction in CG and BCGSTAB. */
   mutable VectorType z;  /*!< \brief Preconditioned residual/direction in CG/BCGSTAB. */
 
-  mutable VectorType r0;    /*!< \brief The "arbitrary" vector in BCGSTAB. */
-  mutable VectorType v;     /*!< \brief BCGSTAB "v" vector (v = A * M^-1 * p). */
-  mutable VectorType xBest; /*!< \brief BCGSTAB iterate with the smallest residual. */
+  mutable VectorType r0; /*!< \brief The "arbitrary" vector in BCGSTAB. */
+  mutable VectorType v;  /*!< \brief BCGSTAB "v" vector (v = A * M^-1 * p). */
 
   mutable bool ritzFailed = false;
   mutable unsigned long k = 0, kNew = 0;

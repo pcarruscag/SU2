@@ -1087,7 +1087,6 @@ unsigned long CSysSolve<ScalarType>::BCGSTABLinSolver(const CSysVector<ScalarTyp
       p.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       v.Initialize(nBlk, nBlkDomain, nVar, nullptr);
       z.Initialize(nBlk, nBlkDomain, nVar, nullptr);
-      if (config->GetCommLevel() == COMM_FULL) xBest.Initialize(nBlk, nBlkDomain, nVar, nullptr);
 
       bcgReady = true;
     }
@@ -1136,8 +1135,6 @@ unsigned long CSysSolve<ScalarType>::BCGSTABLinSolver(const CSysVector<ScalarTyp
   /*--- Initialization ---*/
 
   ScalarType alpha = 1.0, omega = 1.0, rho = 1.0, rhoPrime = 1.0;
-  ScalarType normBest = normR;
-  if (config->GetCommLevel() == COMM_FULL) xBest = x;
   p = ScalarType(0.0);
   v = ScalarType(0.0);
   r0 = r;
@@ -1198,10 +1195,6 @@ unsigned long CSysSolve<ScalarType>::BCGSTABLinSolver(const CSysVector<ScalarTyp
       /*--- Check if solution has converged, else output the relative valResidual if necessary ---*/
 
       normR = r.norm();
-      if (normR < normBest) {
-        normBest = normR;
-        xBest = x;
-      }
       if (normR < tol * norm0) break;
       if (((monitoring) && (masterRank)) && ((i + 1) % monitorFreq == 0)) {
         SU2_OMP_MASTER
@@ -1211,14 +1204,7 @@ unsigned long CSysSolve<ScalarType>::BCGSTABLinSolver(const CSysVector<ScalarTyp
     }
   }
 
-  /*--- BCGSTAB does not reduce the valResidual monotonically, return the best iterate. ---*/
-
-  if ((config->GetCommLevel() == COMM_FULL) && (normR > normBest)) {
-    x = xBest;
-    normR = normBest;
-  }
-
-  /*--- Recalculate final valResidual (this should be optional) ---*/
+  /*--- Recalculate final residual (this should be optional) ---*/
 
   if ((monitoring) && (config->GetCommLevel() == COMM_FULL)) {
     if (masterRank) {
