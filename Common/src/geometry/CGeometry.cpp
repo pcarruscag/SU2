@@ -429,7 +429,7 @@ void CGeometry::PostP2PRecvs(CGeometry* geometry, const CConfig* config, CommTyp
           break;
 #endif
 #ifdef USE_MIXED_PRECISION
-        case COMM_TYPE::FLOAT:
+        case CommType::FLOAT:
           SelectMPIWrapper<su2mixedfloat>::W::Irecv(&(bufF_P2PSend[offset]), count, MPI_FLOAT, source, tag,
                                                     SU2_MPI::GetComm(), &GetP2PRecvReq<su2mixedfloat>()[iRecv]);
           break;
@@ -476,7 +476,7 @@ void CGeometry::PostP2PRecvs(CGeometry* geometry, const CConfig* config, CommTyp
           break;
 #endif
 #ifdef USE_MIXED_PRECISION
-        case COMM_TYPE::FLOAT:
+        case CommType::FLOAT:
           SelectMPIWrapper<su2mixedfloat>::W::Irecv(&(bufF_P2PRecv[offset]), count, MPI_FLOAT, source, tag,
                                                     SU2_MPI::GetComm(), &GetP2PRecvReq<su2mixedfloat>()[iMessage]);
           break;
@@ -541,7 +541,7 @@ void CGeometry::PostP2PSends(CGeometry* geometry, const CConfig* config, CommTyp
         break;
 #endif
 #ifdef USE_MIXED_PRECISION
-      case COMM_TYPE::FLOAT:
+      case CommType::FLOAT:
         SelectMPIWrapper<su2mixedfloat>::W::Isend(&(bufF_P2PRecv[offset]), count, MPI_FLOAT, dest, tag,
                                                   SU2_MPI::GetComm(), &GetP2PSendReq<su2mixedfloat>()[valISend]);
         break;
@@ -588,7 +588,7 @@ void CGeometry::PostP2PSends(CGeometry* geometry, const CConfig* config, CommTyp
         break;
 #endif
 #ifdef USE_MIXED_PRECISION
-      case COMM_TYPE::FLOAT:
+      case CommType::FLOAT:
         SelectMPIWrapper<su2mixedfloat>::W::Isend(&(bufF_P2PSend[offset]), count, MPI_FLOAT, dest, tag,
                                                   SU2_MPI::GetComm(), &GetP2PSendReq<su2mixedfloat>()[valISend]);
         break;

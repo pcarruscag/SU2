@@ -1280,7 +1280,7 @@ void CConfig::SetConfigOptions() {
 #if defined(CODI_REVERSE_TYPE)
   const bool discAdjDefault = true;
 #if defined(CODI_TAG_TAPE)
-  DiscreteAdjointDebug = true;
+  discreteAdjointDebug = true;
 #else
   discreteAdjointDebug = false;
 #endif
@@ -4142,8 +4142,8 @@ void CConfig::SetPostprocessing(Su2Component software, unsigned short izone, uns
   /*--- Check if SU2 was build with TecIO support, as that is required for Tecplot Binary output. ---*/
 #ifndef HAVE_TECIO
   for (unsigned short iVolumeFile = 0; iVolumeFile < nVolumeOutputFiles; iVolumeFile++) {
-    if (VolumeOutputFiles[iVolumeFile] == OUTPUT_TYPE::TECPLOT_BINARY ||
-        VolumeOutputFiles[iVolumeFile] == OUTPUT_TYPE::SURFACE_TECPLOT_BINARY) {
+    if (volumeOutputFiles[iVolumeFile] == OutputType::TECPLOT_BINARY ||
+        volumeOutputFiles[iVolumeFile] == OutputType::SURFACE_TECPLOT_BINARY) {
       SU2_MPI::Error(
           string("Tecplot binary file requested in option OUTPUT_FILES but SU2 was built without TecIO support.\n"),
           CURRENT_FUNCTION);

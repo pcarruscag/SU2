@@ -49,7 +49,7 @@ SU2_OMP(threadprivate(preaccHelper))
 ExtFuncHelper funcHelper;
 
 #ifdef CODI_TAG_TAPE
-DebugControl* current_control = NULL;
+DebugControl* currentControl = NULL;
 #endif  // CODI_TAG_TAPE
 
 #endif

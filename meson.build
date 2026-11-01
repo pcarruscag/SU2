@@ -204,6 +204,8 @@ if mpi
   # add MPI dependency
   su2_deps += mpi_dep
   su2_cpp_args += '-DHAVE_MPI'
+  # The deprecated MPI C++ bindings are not used, and they declare global names (e.g. CommType in Open MPI).
+  su2_cpp_args += ['-DOMPI_SKIP_MPICXX', '-DMPICH_SKIP_MPICXX']
 
   # compile metis
   subdir('externals/metis')

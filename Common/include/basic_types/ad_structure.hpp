@@ -345,7 +345,7 @@ inline void SetDebugControl(DebugControl* control) {}
 inline void SetTapeDebugOption(TapeDebugOption option, unsigned short izone = 0) {}
 
 /*!
- * \brief Activate the error callback by letting the tape call tagErrorCallback whenever a tag mismatch arises.
+ * \brief Activate the error callback by letting the tape call TagErrorCallback whenever a tag mismatch arises.
  */
 inline void ActivateTagErrorCallback() {}
 
@@ -792,121 +792,121 @@ FORCEINLINE void ResumePreaccumulation(bool wasActive) {
 #ifdef CODI_TAG_TAPE
 
 struct DebugControl {
-  int current_tag;
-  bool multizone_tags = false;
-  bool init_run = false;
-  bool allow_preacc = false;
-  bool allow_zones = false;
-  unsigned short allow_izone = 0;
-  unsigned long ErrorCounter = 0;
+  int currentTag;
+  bool multizoneTags = false;
+  bool initRun = false;
+  bool allowPreacc = false;
+  bool allowZones = false;
+  unsigned short allowIzone = 0;
+  unsigned long errorCounter = 0;
   std::ostream* out = &std::cout;
 };
 
 struct AdjustDebugControl {
-  TAPE_DEBUG_OPTION option;
+  TapeDebugOption option;
   void (*adjust)(DebugControl*, unsigned short);
 };
 
-static const AdjustDebugControl debug_control_adjustments[] = {
-    {TAPE_DEBUG_OPTION::ALLOW_PREACC, [](DebugControl* c, unsigned short) { c->allow_preacc = true; }},
-    {TAPE_DEBUG_OPTION::ACTIVATE_PREACC, [](DebugControl* c, unsigned short) { c->allow_preacc = false; }},
-    {TAPE_DEBUG_OPTION::ALLOW_ZONE, [](DebugControl* c, unsigned short zone) { c->allow_izone = zone + 1; }},
-    {TAPE_DEBUG_OPTION::ALLOW_ALL_ZONES, [](DebugControl* c, unsigned short) { c->allow_zones = true; }},
-    {TAPE_DEBUG_OPTION::ACTIVATE_ALL_ZONES,
+static const AdjustDebugControl DEBUG_CONTROL_ADJUSTMENTS[] = {
+    {TapeDebugOption::ALLOW_PREACC, [](DebugControl* c, unsigned short) { c->allowPreacc = true; }},
+    {TapeDebugOption::ACTIVATE_PREACC, [](DebugControl* c, unsigned short) { c->allowPreacc = false; }},
+    {TapeDebugOption::ALLOW_ZONE, [](DebugControl* c, unsigned short zone) { c->allowIzone = zone + 1; }},
+    {TapeDebugOption::ALLOW_ALL_ZONES, [](DebugControl* c, unsigned short) { c->allowZones = true; }},
+    {TapeDebugOption::ACTIVATE_ALL_ZONES,
      [](DebugControl* c, unsigned short) {
-       c->allow_zones = false;
-       c->allow_izone = 0;
+       c->allowZones = false;
+       c->allowIzone = 0;
      }},
-    {TAPE_DEBUG_OPTION::ACTIVATE_ALL_ERRORS,
+    {TapeDebugOption::ACTIVATE_ALL_ERRORS,
      [](DebugControl* c, unsigned short) {
-       c->allow_preacc = false;
-       c->allow_zones = false;
-       c->allow_izone = 0;
+       c->allowPreacc = false;
+       c->allowZones = false;
+       c->allowIzone = 0;
      }},
-    {TAPE_DEBUG_OPTION::INIT_RUN, [](DebugControl* c, unsigned short) { c->init_run = true; }},
-    {TAPE_DEBUG_OPTION::CHECK_RUN, [](DebugControl* c, unsigned short) { c->init_run = false; }},
-    {TAPE_DEBUG_OPTION::MULTIZONE_TAGS, [](DebugControl* c, unsigned short) { c->multizone_tags = true; }},
+    {TapeDebugOption::INIT_RUN, [](DebugControl* c, unsigned short) { c->initRun = true; }},
+    {TapeDebugOption::CHECK_RUN, [](DebugControl* c, unsigned short) { c->initRun = false; }},
+    {TapeDebugOption::MULTIZONE_TAGS, [](DebugControl* c, unsigned short) { c->multizoneTags = true; }},
 };
 
-FORCEINLINE void ResetErrorCounter(DebugControl& control) { control.ErrorCounter = 0; }
+FORCEINLINE void ResetErrorCounter(DebugControl& control) { control.errorCounter = 0; }
 
-FORCEINLINE void SetDebugReportFile(DebugControl& control, std::ostream* output_file) { control.out = output_file; }
+FORCEINLINE void SetDebugReportFile(DebugControl& control, std::ostream* outputFile) { control.out = outputFile; }
 
-FORCEINLINE unsigned long GetErrorCount(const DebugControl& control) { return control.ErrorCounter; }
+FORCEINLINE unsigned long GetErrorCount(const DebugControl& control) { return control.errorCounter; }
 
-extern DebugControl* current_control;
+extern DebugControl* currentControl;
 
-FORCEINLINE void SetDebugControl(DebugControl* control) { current_control = control; }
+FORCEINLINE void SetDebugControl(DebugControl* control) { currentControl = control; }
 
 FORCEINLINE void SetTag(int tag) {
-  current_control->current_tag = tag;
-  AD::getTape().setCurTag(tag);
+  currentControl->currentTag = tag;
+  AD::GetTape().setCurTag(tag);
 }
 
-FORCEINLINE int GetTag() { return current_control->current_tag; }
+FORCEINLINE int GetTag() { return currentControl->currentTag; }
 
 FORCEINLINE int ComputeTag(unsigned short iZone) {
-  if (current_control->init_run) {
-    return (current_control->multizone_tags) ? ((int)iZone + 1) * 10 + 1 : 1;
+  if (currentControl->initRun) {
+    return (currentControl->multizoneTags) ? ((int)iZone + 1) * 10 + 1 : 1;
   } else {
-    return (current_control->multizone_tags) ? ((int)iZone + 1) * 10 + 2 : 2;
+    return (currentControl->multizoneTags) ? ((int)iZone + 1) * 10 + 2 : 2;
   }
 }
 
-FORCEINLINE void ClearTagOnVariable(su2double& v) { AD::getTape().clearTagOnVariable(v); }
+FORCEINLINE void ClearTagOnVariable(su2double& v) { AD::GetTape().clearTagOnVariable(v); }
 
-FORCEINLINE void SetTagOnVariable(su2double& v, int zone_tag = 0, int run_tag = 0) {
+FORCEINLINE void SetTagOnVariable(su2double& v, int zoneTag = 0, int runTag = 0) {
   int tag = v.getIdentifier().tag;
-  int tens = (zone_tag > 0) ? zone_tag + 1 : tag / 10;
-  int ones = (run_tag > 0 && run_tag < 10) ? run_tag : tag % 10;
+  int tens = (zoneTag > 0) ? zoneTag + 1 : tag / 10;
+  int ones = (runTag > 0 && runTag < 10) ? runTag : tag % 10;
   if (tag != 0) {
     v.getIdentifier().tag = tens * 10 + ones;
   }
 }
 
-static void tagErrorCallback(const int& correctTag, const int& wrongTag, void* userData) {
+static void TagErrorCallback(const int& correctTag, const int& wrongTag, void* userData) {
   auto* status = static_cast<DebugControl*>(userData);
 
-  bool throw_mismatch_error = true;
+  bool throwMismatchError = true;
 
   /*--- The callback could be due to a preaccumulation tag mismatch that we maybe want to allow, ... ---*/
-  if (status->allow_preacc) {
+  if (status->allowPreacc) {
     if (correctTag == 1337 || wrongTag == 1337) {
-      throw_mismatch_error = false;
+      throwMismatchError = false;
     }
   }
 
   /*--- ... or to a mismatch in the zone part of the tag. ---*/
-  if (status->allow_zones) {
-    throw_mismatch_error = false;
-  } else if (status->allow_izone > 0) {
-    if (wrongTag / 10 == status->allow_izone) {
-      throw_mismatch_error = false;
+  if (status->allowZones) {
+    throwMismatchError = false;
+  } else if (status->allowIzone > 0) {
+    if (wrongTag / 10 == status->allowIzone) {
+      throwMismatchError = false;
     }
   }
 
-  if (throw_mismatch_error) {
-    status->ErrorCounter += 1;
+  if (throwMismatchError) {
+    status->errorCounter += 1;
     *(status->out) << "Use of variable with bad tag '" << std::setw(2) << std::setfill('0') << wrongTag
                    << "', should be '" << std::setw(2) << std::setfill('0') << correctTag << "'." << std::endl;
   }
 }
 
-FORCEINLINE void SetTapeDebugOption(TAPE_DEBUG_OPTION option, unsigned short izone = 0) {
-  if (current_control == nullptr) {
+FORCEINLINE void SetTapeDebugOption(TapeDebugOption option, unsigned short izone = 0) {
+  if (currentControl == nullptr) {
     return;
   }
-  for (const AdjustDebugControl& entry : debug_control_adjustments) {
+  for (const AdjustDebugControl& entry : DEBUG_CONTROL_ADJUSTMENTS) {
     if (entry.option == option) {
-      entry.adjust(current_control, izone);
+      entry.adjust(currentControl, izone);
       break;
     }
   }
 }
 
 FORCEINLINE void ActivateTagErrorCallback() {
-  if (current_control != NULL) {
-    AD::getTape().setTagErrorCallback(tagErrorCallback, current_control);
+  if (currentControl != NULL) {
+    AD::GetTape().setTagErrorCallback(TagErrorCallback, currentControl);
   } else {
     std::cout << "No tape debug control set!" << std::endl;
   }

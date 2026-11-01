@@ -38,16 +38,16 @@ using namespace Cantera;
 TEST_CASE("Fluid_Cantera", "[Multicomponent_flow]") {
   /*--- Cantera fluid model unit test cases. ---*/
 
-  SU2_COMPONENT val_software = SU2_COMPONENT::SU2_CFD;
-  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/multicomponent_cantera.cfg", val_software, true);
+  Su2Component software = Su2Component::SU2_CFD;
+  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/multicomponent_cantera.cfg", software, true);
 
   /*--- Create Cantera fluid model. ---*/
-  CFluidCantera fluid(config.GetPressure_Thermodynamic(), &config);
+  CFluidCantera fluid(config.GetPressureThermodynamic(), &config);
 
   /*--- Set state using the scalars of the config file and the temperature. ---*/
-  const su2double* scalar = config.GetSpecies_Init();
-  const su2double Temperature = 300.0;
-  fluid.SetTDState_T(Temperature, scalar);
+  const su2double* scalar = config.GetSpeciesInit();
+  const su2double temperature = 300.0;
+  fluid.SetTDStateT(temperature, scalar);
 
   /*--- Check values for density and heat capacity. ---*/
 
@@ -59,36 +59,36 @@ TEST_CASE("Fluid_Cantera", "[Multicomponent_flow]") {
 TEST_CASE("Fluid_Cantera_Combustion", "[Reacting_flow]") {
   /*--- Cantera fluid model unit test cases. ---*/
 
-  SU2_COMPONENT val_software = SU2_COMPONENT::SU2_CFD;
-  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/multicomponent_cantera.cfg", val_software, true);
+  Su2Component software = Su2Component::SU2_CFD;
+  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/multicomponent_cantera.cfg", software, true);
 
   /*--- Create Cantera fluid model. ---*/
-  CFluidCantera fluid(config.GetPressure_Thermodynamic(), &config);
+  CFluidCantera fluid(config.GetPressureThermodynamic(), &config);
 
   /*--- Set state using the scalars of the config file and the temperature. ---*/
-  const su2double* scalar = config.GetSpecies_Init();
-  const su2double Temperature = 1900.0;
-  fluid.SetTDState_T(Temperature, scalar);
+  const su2double* scalar = config.GetSpeciesInit();
+  const su2double temperature = 1900.0;
+  fluid.SetTDStateT(temperature, scalar);
 
   /*--- Compute chemical source terms. ---*/
   fluid.ComputeChemicalSourceTerm();
 
   /*--- Check values for source terms. ---*/
 
-  su2double sourceTerm_H2 = fluid.GetChemicalSourceTerm(0);
-  su2double sourceTerm_O2 = fluid.GetChemicalSourceTerm(1);
-  CHECK(sourceTerm_H2 == Approx(-0.13633797171426));
-  CHECK(sourceTerm_O2 == Approx(-2.16321066087493));
+  su2double sourceTermH2 = fluid.GetChemicalSourceTerm(0);
+  su2double sourceTermO2 = fluid.GetChemicalSourceTerm(1);
+  CHECK(sourceTermH2 == Approx(-0.13633797171426));
+  CHECK(sourceTermO2 == Approx(-2.16321066087493));
 }
 TEST_CASE("Fluid_Cantera_LargeMechanism", "[Multicomponent_flow]") {
   /*--- Three transported species in a mechanism with more species than the transported set. ---*/
 
-  SU2_COMPONENT val_software = SU2_COMPONENT::SU2_CFD;
-  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/multicomponent_cantera_gri30.cfg", val_software, true);
-  CFluidCantera fluid(config.GetPressure_Thermodynamic(), &config);
+  Su2Component software = Su2Component::SU2_CFD;
+  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/multicomponent_cantera_gri30.cfg", software, true);
+  CFluidCantera fluid(config.GetPressureThermodynamic(), &config);
 
-  const su2double* scalar = config.GetSpecies_Init();
-  fluid.SetTDState_T(300.0, scalar);
+  const su2double* scalar = config.GetSpeciesInit();
+  fluid.SetTDStateT(300.0, scalar);
   const su2double density = fluid.GetDensity();
   CHECK(density > 1.0);
   CHECK(density < 1.4);
@@ -97,42 +97,42 @@ TEST_CASE("Fluid_Cantera_LargeMechanism", "[Multicomponent_flow]") {
 
   /*--- Temperature recovered from the enthalpy of a given state. ---*/
 
-  fluid.SetTDState_T(1500.0, scalar);
+  fluid.SetTDStateT(1500.0, scalar);
   const su2double enthalpy = fluid.GetEnthalpy();
-  fluid.SetTDState_h(enthalpy, scalar);
+  fluid.SetTDStateH(enthalpy, scalar);
   CHECK(fluid.GetTemperatureIterationFailed() == false);
   CHECK(fluid.GetTemperature() == Approx(1500.0).margin(1e-4));
 
   /*--- The result does not depend on the temperature guess, which is used only once. ---*/
 
   fluid.SetTemperatureGuess(1490.0);
-  fluid.SetTDState_h(enthalpy, scalar);
+  fluid.SetTDStateH(enthalpy, scalar);
   CHECK(fluid.GetTemperature() == Approx(1500.0).margin(1e-4));
   fluid.SetTemperatureGuess(5.0);
-  fluid.SetTDState_h(enthalpy, scalar);
+  fluid.SetTDStateH(enthalpy, scalar);
   CHECK(fluid.GetTemperatureIterationFailed() == false);
   CHECK(fluid.GetTemperature() == Approx(1500.0).margin(1e-4));
 
   /*--- An enthalpy outside the range of the thermodynamic data is flagged. ---*/
 
-  fluid.SetTDState_h(1e12, scalar);
+  fluid.SetTDStateH(1e12, scalar);
   CHECK(fluid.GetTemperatureIterationFailed() == true);
 }
 TEST_CASE("Fluid_Cantera_SourceJacobian", "[Reacting_flow]") {
   /*--- Diagonal chemical source Jacobian of the one-step methane mechanism. ---*/
 
-  SU2_COMPONENT val_software = SU2_COMPONENT::SU2_CFD;
-  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/one_step_ch4.cfg", val_software, true);
-  CFluidCantera fluid(config.GetPressure_Thermodynamic(), &config);
+  Su2Component software = Su2Component::SU2_CFD;
+  CConfig config("src/SU2/UnitTests/SU2_CFD/fluid/one_step_ch4.cfg", software, true);
+  CFluidCantera fluid(config.GetPressureThermodynamic(), &config);
 
   const su2double temperature = 1800.0;
   su2double scalar[4] = {0.2226, 0.05, 0.0446, 0.05};
-  fluid.SetTDState_T(temperature, scalar);
+  fluid.SetTDStateT(temperature, scalar);
   fluid.ComputeChemicalSourceTerm();
 
-  const su2double source_O2 = fluid.GetChemicalSourceTerm(0);
-  const su2double source_CH4 = fluid.GetChemicalSourceTerm(2);
-  CHECK(source_CH4 < 0.0);
+  const su2double sourceO2 = fluid.GetChemicalSourceTerm(0);
+  const su2double sourceCH4 = fluid.GetChemicalSourceTerm(2);
+  CHECK(sourceCH4 < 0.0);
 
   /*--- Reactants are consumed, so their Jacobian is negative; products have no sink. ---*/
 
@@ -146,16 +146,16 @@ TEST_CASE("Fluid_Cantera_SourceJacobian", "[Reacting_flow]") {
 
   const su2double delta = 1e-6;
   scalar[2] += delta;
-  fluid.SetTDState_T(temperature, scalar);
+  fluid.SetTDStateT(temperature, scalar);
   fluid.ComputeChemicalSourceTerm();
-  const su2double slope_CH4 = (fluid.GetChemicalSourceTerm(2) - source_CH4) / delta;
-  CHECK(fluid.GetChemicalSourceJacobian(2) * fluid.GetDensity() == Approx(slope_CH4).epsilon(0.1));
-  CHECK(source_O2 < 0.0);
+  const su2double slopeCH4 = (fluid.GetChemicalSourceTerm(2) - sourceCH4) / delta;
+  CHECK(fluid.GetChemicalSourceJacobian(2) * fluid.GetDensity() == Approx(slopeCH4).epsilon(0.1));
+  CHECK(sourceO2 < 0.0);
 
   /*--- Below CANTERA_DC_MIN_TEMP (500 K by default) the chemistry is skipped. ---*/
 
   scalar[2] -= delta;
-  fluid.SetTDState_T(400.0, scalar);
+  fluid.SetTDStateT(400.0, scalar);
   fluid.ComputeChemicalSourceTerm();
   for (int iVar = 0; iVar < 4; iVar++) {
     CHECK(fluid.GetChemicalSourceTerm(iVar) == 0.0);
@@ -163,7 +163,7 @@ TEST_CASE("Fluid_Cantera_SourceJacobian", "[Reacting_flow]") {
   }
   CHECK(fluid.GetHeatRelease() == 0.0);
 
-  fluid.SetTDState_T(600.0, scalar);
+  fluid.SetTDStateT(600.0, scalar);
   fluid.ComputeChemicalSourceTerm();
   CHECK(fluid.GetChemicalSourceTerm(2) != 0.0);
 }

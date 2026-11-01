@@ -47,18 +47,18 @@ class Solution;
 class CFluidCantera final : public CFluidModel {
  private:
 #ifdef HAVE_CANTERA
-  const size_t n_species_mixture;            /*!< \brief Number of species in mixture. */
-  const su2double Pressure_Thermodynamic;    /*!< \brief Constant pressure thermodynamic. */
-  const su2double Prandtl_Turb_Number;       /*!< \brief Prandlt turbulent number.*/
-  const su2double Schmidt_Turb_Number;       /*!< \brief Schmidt turbulent number.*/
-  const string Transport_Model;              /*!< \brief Transport model used for computing mixture properties*/
-  const string Chemical_MechanismFile;       /*!< \brief Chemical reaction mechanism used for in cantera*/
-  const string Phase_Name;                   /*!< \brief Name of the phase used for in cantera*/
-  const bool Combustion;                     /*!< \brief Flag for problems involving combustion.*/
-  const su2double Chemistry_Min_Temperature; /*!< \brief Temperature below which the chemistry is skipped. */
-  const bool Correction_Velocity;            /*!< \brief The diffusive species fluxes are corrected to sum to zero. */
+  const size_t nSpeciesMixture;            /*!< \brief Number of species in mixture. */
+  const su2double pressureThermodynamic;   /*!< \brief Constant pressure thermodynamic. */
+  const su2double prandtlTurbNumber;       /*!< \brief Prandlt turbulent number.*/
+  const su2double schmidtTurbNumber;       /*!< \brief Schmidt turbulent number.*/
+  const string transportModel;             /*!< \brief Transport model used for computing mixture properties*/
+  const string chemicalMechanismFile;      /*!< \brief Chemical reaction mechanism used for in cantera*/
+  const string phaseName;                  /*!< \brief Name of the phase used for in cantera*/
+  const bool combustion;                   /*!< \brief Flag for problems involving combustion.*/
+  const su2double chemistryMinTemperature; /*!< \brief Temperature below which the chemistry is skipped. */
+  const bool correctionVelocity;           /*!< \brief The diffusive species fluxes are corrected to sum to zero. */
 
-  su2double Heat_Release{0.0};            /*!< \brief heat release due to combustion */
+  su2double heatRelease{0.0};             /*!< \brief heat release due to combustion */
   bool temperatureIterationFailed{false}; /*!< \brief The last temperature-from-enthalpy iteration did not converge. */
   double minTemperature{0.0};             /*!< \brief Lower temperature bound of the Newton iteration. */
   double maxTemperature{0.0};             /*!< \brief Upper temperature bound of the Newton iteration. */
@@ -87,14 +87,14 @@ class CFluidCantera final : public CFluidModel {
 
   /*!
    * \brief Set species mass fraction array for Cantera.
-   * \param[in] val_scalars - Scalar mass fractions.
+   * \param[in] scalars - Scalar mass fractions.
    */
-  void SetMassFractions(const su2double* val_scalars);
+  void SetMassFractions(const su2double* scalars);
 
   /*!
    * \brief Set the thermodynamic state at the given temperature and the current composition.
    */
-  void SetThermoState(double val_temperature);
+  void SetThermoState(double valTemperature);
 
   /*!
    * \brief Evaluate viscosity and conductivity of the current state when they are out of date.
@@ -127,7 +127,7 @@ class CFluidCantera final : public CFluidModel {
    */
   inline su2double GetThermalConductivity() override {
     UpdateTransport();
-    return laminarConductivity + Mu_Turb * Cp / Prandtl_Turb_Number;
+    return laminarConductivity + muTurb * cp / prandtlTurbNumber;
   }
 
   /*!
@@ -160,7 +160,7 @@ class CFluidCantera final : public CFluidModel {
   /*!
    * \brief Get Heat release due to combustion.
    */
-  inline su2double GetHeatRelease() override { return Heat_Release; }
+  inline su2double GetHeatRelease() override { return heatRelease; }
 
   /*!
    * \brief Whether the last state evaluation failed to converge or needed a temperature far outside the data range.
@@ -170,33 +170,33 @@ class CFluidCantera final : public CFluidModel {
   /*!
    * \brief Get enthalpy diffusivity terms.
    */
-  void GetEnthalpyDiffusivity(su2double* enthalpy_diffusions) const override;
+  void GetEnthalpyDiffusivity(su2double* enthalpyDiffusions) const override;
 
   /*!
    * \brief Get gradient enthalpy diffusivity terms.
    */
-  void GetGradEnthalpyDiffusivity(su2double* grad_enthalpy_diffusions) const override;
+  void GetGradEnthalpyDiffusivity(su2double* gradEnthalpyDiffusions) const override;
 
   /*!
    * \brief Set the Dimensionless State using Temperature.
-   * \param[in] val_temperature - Temperature value at the point.
-   * \param[in] val_scalars - Scalar mass fractions.
+   * \param[in] valTemperature - Temperature value at the point.
+   * \param[in] scalars - Scalar mass fractions.
    */
-  void SetTDState_T(su2double val_temperature, const su2double* val_scalars) override;
+  void SetTDStateT(su2double valTemperature, const su2double* scalars) override;
 
   /*!
    * \brief Set the state from enthalpy by Newton iteration on temperature.
-   * \param[in] val_enthalpy - Enthalpy value at the point.
-   * \param[in] val_scalars - Scalar mass fractions.
+   * \param[in] valEnthalpy - Enthalpy value at the point.
+   * \param[in] scalars - Scalar mass fractions.
    */
-  void SetTDState_h(su2double val_enthalpy, const su2double* val_scalars) override;
+  void SetTDStateH(su2double valEnthalpy, const su2double* scalars) override;
 
   /*!
-   * \brief Set the start of the next temperature iteration of SetTDState_h, used once.
-   * \param[in] val_temperature - Temperature guess.
+   * \brief Set the start of the next temperature iteration of SetTDStateH, used once.
+   * \param[in] valTemperature - Temperature guess.
    */
-  inline void SetTemperatureGuess(su2double val_temperature) override {
-    temperatureGuess = SU2_TYPE::GetValue(val_temperature);
+  inline void SetTemperatureGuess(su2double valTemperature) override {
+    temperatureGuess = SU2_TYPE::GetValue(valTemperature);
   }
 #endif
 };
