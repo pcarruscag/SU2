@@ -143,11 +143,10 @@ def main():
     polar_naca0012           = TestCase('polar_naca0012')
     polar_naca0012.cfg_dir   = "polar/naca0012"
     polar_naca0012.cfg_file  = "inv_NACA0012.cfg"
-    polar_naca0012.polar     = True
     polar_naca0012.test_iter = 10
     polar_naca0012.test_vals = [-1.311796, 4.165508, 0.000092, 0.113306]
     polar_naca0012.test_vals_aarch64 = [-1.063447, 4.401847, 0.000291, 0.031696]
-    polar_naca0012.command   = TestCase.Command(exec = "compute_polar.py", param = "-n 1 -i 11")
+    polar_naca0012.command   = TestCase.Command(exec = "polar.sh", param = '"0 2 4 6 8"')
     # flaky test on arm64
     polar_naca0012.enabled_on_cpu_arch = ["x86_64"]
     test_list.append(polar_naca0012)
@@ -1575,12 +1574,12 @@ def main():
     ### RUN PYTHON TESTS               ###
     ######################################
 
-    # test continuous_adjoint.py
+    # continuous adjoint gradient
     contadj_euler_py = TestCase('contadj_euler_py')
     contadj_euler_py.cfg_dir = "cont_adj_euler/naca0012"
     contadj_euler_py.cfg_file  = "inv_NACA0012.cfg"
     contadj_euler_py.test_iter = 10
-    contadj_euler_py.command   =  TestCase.Command(exec = "continuous_adjoint.py", param = "-f")
+    contadj_euler_py.command   =  TestCase.Command(exec = "adjoint_gradient.sh", param = "continuous")
     contadj_euler_py.timeout   = 1600
     contadj_euler_py.reference_file = "of_grad_cd.dat.ref"
     contadj_euler_py.test_file = "of_grad_cd.dat"
@@ -1588,13 +1587,13 @@ def main():
     pass_list.append(contadj_euler_py.run_filediff(args.tsan, args.asan))
     test_list.append(contadj_euler_py)
 
-    # test shape_optimization.py
+    # first iteration of a shape optimization (FADO)
     shape_opt_euler_py           = TestCase('shape_opt_euler_py')
     shape_opt_euler_py.cfg_dir   = "optimization_euler/steady_naca0012"
     shape_opt_euler_py.cfg_file  = "inv_NACA0012_adv.cfg"
     shape_opt_euler_py.test_iter = 1
-    shape_opt_euler_py.test_vals = [1.000000, 1.000000, 0.000021, 0.003642]
-    shape_opt_euler_py.command   =  TestCase.Command(exec = "shape_optimization.py", param = "-g CONTINUOUS_ADJOINT -f")
+    shape_opt_euler_py.test_vals = [1.000000, 1.000000, 0.000021, 0.003635]
+    shape_opt_euler_py.command   =  TestCase.Command(exec = "python", param = "optimization.py")
     shape_opt_euler_py.timeout   = 1600
     shape_opt_euler_py.tol       = 0.00001
     shape_opt_euler_py.enabled_with_asan = False
@@ -1606,7 +1605,7 @@ def main():
     contadj_multi_py.cfg_dir    = "cont_adj_euler/wedge"
     contadj_multi_py.cfg_file   = "inv_wedge_ROE_multiobj.cfg"
     contadj_multi_py.test_iter  = 10
-    contadj_multi_py.command    =  TestCase.Command(exec = "continuous_adjoint.py", param = "-f")
+    contadj_multi_py.command    =  TestCase.Command(exec = "adjoint_gradient.sh", param = "continuous")
     contadj_multi_py.timeout    = 1600
     contadj_multi_py.reference_file = "of_grad_combo.dat.ref"
     contadj_multi_py.test_file  = "of_grad_combo.dat"
@@ -1614,39 +1613,13 @@ def main():
     pass_list.append(contadj_multi_py.run_filediff(args.tsan, args.asan))
     test_list.append(contadj_multi_py)
 
-    # Optimization with multiple objectives, with gradients evaluated individually
-    # the difference in gradient value relative to combined case
-    # is due to lack of solution file for the adjoint and small number of iterations
-#    opt_multiobj_py            = TestCase('opt_multiobj_py')
-#    opt_multiobj_py.cfg_dir    = "optimization_euler/multiobjective_wedge"
-#    opt_multiobj_py.cfg_file   = "inv_wedge_ROE_multiobj.cfg"
-#    opt_multiobj_py.test_iter  = 1
-#    opt_multiobj_py.test_vals = [1, 1, 1.084701E+02, 3.799222E+00] #last 4 columns
-#    opt_multiobj_py.command    =  TestCase.Command(exec = "shape_optimization.py", param = "-g CONTINUOUS_ADJOINT -f")
-#    opt_multiobj_py.timeout    = 1600
-#    opt_multiobj_py.tol       = 0.00001
-#    pass_list.append(opt_multiobj_py.run_opt())
-#    test_list.append(opt_multiobj_py)
-#
-#    # test optimization, with multiple objectives and gradient evaluated as 'combo'
-#    opt_multiobjcombo_py            = TestCase('opt_multiobjcombo_py')
-#    opt_multiobjcombo_py.cfg_dir    = "optimization_euler/multiobjective_wedge"
-#    opt_multiobjcombo_py.cfg_file   = "inv_wedge_ROE_multiobj_combo.cfg"
-#    opt_multiobjcombo_py.test_iter  = 1
-#    opt_multiobjcombo_py.test_vals = [1, 1, 1.084701E+02, 3.789322E+00] #last 4 columns
-#    opt_multiobjcombo_py.command    =  TestCase.Command(exec = "shape_optimization.py", param = "-g CONTINUOUS_ADJOINT -f")
-#    opt_multiobjcombo_py.timeout    = 1600
-#    opt_multiobjcombo_py.tol       = 0.00001
-#    pass_list.append(opt_multiobjcombo_py.run_opt())
-#    test_list.append(opt_multiobjcombo_py)
-
     # test optimization, with multiple objectives evaluated on a single surface
     opt_multiobj1surf_py            = TestCase('opt_multiobj1surf_py')
     opt_multiobj1surf_py.cfg_dir    = "optimization_euler/multiobjective_wedge"
     opt_multiobj1surf_py.cfg_file   = "inv_wedge_ROE_multiobj_1surf.cfg"
     opt_multiobj1surf_py.test_iter  = 1
-    opt_multiobj1surf_py.test_vals = [1.000000, 1.000000, 36.586730, 5.593636]
-    opt_multiobj1surf_py.command    =  TestCase.Command(exec = "shape_optimization.py", param = "-g CONTINUOUS_ADJOINT -f")
+    opt_multiobj1surf_py.test_vals = [1.000000, 1.000000, 0.043976, 0.000462]
+    opt_multiobj1surf_py.command    =  TestCase.Command(exec = "python", param = "optimization_1surf.py")
     opt_multiobj1surf_py.timeout    = 1600
     opt_multiobj1surf_py.tol       = 0.00001
     opt_multiobj1surf_py.enabled_with_asan = False
@@ -1659,7 +1632,7 @@ def main():
     opt_2surf1obj_py.cfg_file   = "inv_wedge_ROE_2surf_1obj.cfg"
     opt_2surf1obj_py.test_iter  = 1
     opt_2surf1obj_py.test_vals = [1.000000, 1.000000, 2.005039, 0.000462]
-    opt_2surf1obj_py.command    =  TestCase.Command(exec = "shape_optimization.py", param = "-g CONTINUOUS_ADJOINT -f")
+    opt_2surf1obj_py.command    =  TestCase.Command(exec = "python", param = "optimization_2surf.py")
     opt_2surf1obj_py.timeout    = 1600
     opt_2surf1obj_py.tol       = 0.00001
     opt_2surf1obj_py.enabled_with_asan = False

@@ -31,7 +31,6 @@
 
 from __future__ import division, print_function, absolute_import
 import argparse  # use a parser for configuration
-import SU2  # imports SU2 python tools
 import pysu2  # imports the SU2 wrapped module
 
 # -------------------------------------------------------------------

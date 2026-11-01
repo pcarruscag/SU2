@@ -22,7 +22,7 @@ Run `mpirun -n <#cores> SU2_CFD_AD DA_configMaster.cfg` and afterwards `SU2_DOT_
 ## Finite-Differences run
 The `OUTER_ITER` is set low in order to be suitable for the regression test. Set that back the number given in the config.
 For the full gradient validation uncomment all design variables of the `DEFINITION_DV` config option.
-Run `finite_differences.py -f FD_configMaster.cfg -z 2 -n <#cores>`.
+Run `NP=<#cores> ../../../workflows/finite_diff.sh FD_configMaster.cfg`.
 
 ## Comparing results
-Just plot the `of_grad.csv` and `FINDIFF/of_grad_findiff.csv` with your tool of choice. Paraview's `Line Chart View` is one option.
+Just plot the `of_grad.csv` and `of_grad_findiff.csv` with your tool of choice. Paraview's `Line Chart View` is one option.

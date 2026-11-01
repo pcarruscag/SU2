@@ -1,7 +1,7 @@
 import sys
 import numpy as np
 from mpi4py import MPI
-import SU2, pysu2
+import pysu2
 
 
 def setup_mpi():

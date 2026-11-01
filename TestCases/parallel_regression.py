@@ -320,11 +320,10 @@ def main():
     polar_naca0012           = TestCase('polar_naca0012')
     polar_naca0012.cfg_dir   = "polar/naca0012"
     polar_naca0012.cfg_file  = "inv_NACA0012.cfg"
-    polar_naca0012.polar     = True
     polar_naca0012.test_iter = 10
     polar_naca0012.test_vals = [-1.315882, 4.158313, 0.002698, 0.114644]
     polar_naca0012.test_vals_aarch64 = [-1.083394, 4.386134, 0.001588, 0.033513]
-    polar_naca0012.command   = TestCase.Command(exec = "compute_polar.py", param = "-i 11")
+    polar_naca0012.command   = TestCase.Command("NP=2", exec = "polar.sh", param = '"0 2 4 6 8"')
     # flaky test on arm64
     polar_naca0012.enabled_on_cpu_arch = ["x86_64"]
     test_list.append(polar_naca0012)
@@ -1561,7 +1560,6 @@ def main():
     fsi2d.cfg_file  = "configFSI.cfg"
     fsi2d.test_iter = 4
     fsi2d.test_vals = [4, 0, -3.726013, -4.277529]
-    fsi2d.command   = TestCase.Command(exec = "parallel_computation_fsi.py", param = "-f")
     fsi2d.multizone= True
     fsi2d.unsteady = True
     test_list.append(fsi2d)
@@ -2330,13 +2328,13 @@ def main():
     fd_sp_pinArray_cht_2d_dp_hf.cfg_dir = "incomp_navierstokes/streamwise_periodic/chtPinArray_2d"
     fd_sp_pinArray_cht_2d_dp_hf.cfg_file = "FD_configMaster.cfg"
     fd_sp_pinArray_cht_2d_dp_hf.test_iter = 100
-    fd_sp_pinArray_cht_2d_dp_hf.command = TestCase.Command(exec = "finite_differences.py", param = "-z 2 -n 2 -f")
+    fd_sp_pinArray_cht_2d_dp_hf.command = TestCase.Command("NP=2", "finite_diff.sh")
     fd_sp_pinArray_cht_2d_dp_hf.timeout = 1600
     fd_sp_pinArray_cht_2d_dp_hf.comp_threshold  = 1e-6
     fd_sp_pinArray_cht_2d_dp_hf.tol_file_percent = 0.2
     fd_sp_pinArray_cht_2d_dp_hf.reference_file = "of_grad_findiff.csv.ref"
     fd_sp_pinArray_cht_2d_dp_hf.reference_file_aarch64 = "of_grad_findiff_aarch64.csv.ref"
-    fd_sp_pinArray_cht_2d_dp_hf.test_file = "FINDIFF/of_grad_findiff.csv"
+    fd_sp_pinArray_cht_2d_dp_hf.test_file = "of_grad_findiff.csv"
     fd_sp_pinArray_cht_2d_dp_hf.multizone = True
 
     pass_list.append(fd_sp_pinArray_cht_2d_dp_hf.run_filediff())

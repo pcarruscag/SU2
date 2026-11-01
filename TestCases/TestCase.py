@@ -30,6 +30,12 @@ import difflib
 import platform
 import argparse
 
+# The workflow scripts (gradient computations, polar sweeps, etc.) are run from the PATH, and their Python modules
+# (FADO helpers) are imported from the PYTHONPATH.
+_workflows = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workflows")
+for _var in ("PATH", "PYTHONPATH"):
+    os.environ[_var] = os.pathsep.join(filter(None, (_workflows, os.environ.get(_var))))
+
 
 def print_vals(vals, name="Values"):
     """Print an array of floats."""
@@ -95,9 +101,6 @@ class TestCase:
 
         # Indicate if the test is unsteady
         self.unsteady = False
-
-        # Indicate if the test is a polar run
-        self.polar = False
 
         # Indicate whether to disable restart
         self.no_restart = False
@@ -167,11 +170,7 @@ class TestCase:
         else:
             logfilename = '%s_check.log' % os.path.splitext(self.cfg_file)[0]
 
-        # Check for polar calls
-        if self.polar:
-            shell_command = "%s > %s" % (self.command.assemble(), logfilename)
-        else:
-            shell_command = "%s %s > %s 2>&1" % (self.command.assemble(), self.cfg_file, logfilename)
+        shell_command = "%s %s > %s 2>&1" % (self.command.assemble(), self.cfg_file, logfilename)
 
         self.adjust_test_data()
 

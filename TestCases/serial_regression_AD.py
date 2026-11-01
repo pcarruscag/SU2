@@ -291,7 +291,7 @@ def main():
     discadj_rht.cfg_dir        = "radiation/p1adjoint"
     discadj_rht.cfg_file       = "configp1adjoint.cfg"
     discadj_rht.test_iter      = 10
-    discadj_rht.command        = TestCase.Command(exec = "discrete_adjoint.py", param = "-f")
+    discadj_rht.command        = TestCase.Command(exec = "adjoint_gradient.sh", param = "discrete")
     discadj_rht.timeout        = 1600
     discadj_rht.reference_file = "of_grad_cd.csv.ref"
     discadj_rht.reference_file_aarch64 = "of_grad_cd_aarch64.csv.ref"
@@ -304,12 +304,12 @@ def main():
     ### RUN PYTHON TESTS               ###
     ######################################
 
-    # test discrete_adjoint.py
+    # discrete adjoint gradient
     discadj_euler_py = TestCase('discadj_euler_py')
     discadj_euler_py.cfg_dir = "cont_adj_euler/naca0012"
     discadj_euler_py.cfg_file  = "inv_NACA0012.cfg"
     discadj_euler_py.test_iter = 10
-    discadj_euler_py.command   = TestCase.Command(exec = "discrete_adjoint.py", param = "-f")
+    discadj_euler_py.command   = TestCase.Command(exec = "adjoint_gradient.sh", param = "discrete")
     discadj_euler_py.timeout   = 1600
     discadj_euler_py.reference_file = "of_grad_cd_disc.dat.ref"
     discadj_euler_py.reference_file_aarch64 = "of_grad_cd_disc_aarch64.dat.ref"
@@ -323,7 +323,7 @@ def main():
     discadj_multiple_ffd_py.cfg_dir = "multiple_ffd/naca0012"
     discadj_multiple_ffd_py.cfg_file  = "inv_NACA0012_ffd.cfg"
     discadj_multiple_ffd_py.test_iter = 9
-    discadj_multiple_ffd_py.command   = TestCase.Command(exec = "discrete_adjoint.py", param = "-f")
+    discadj_multiple_ffd_py.command   = TestCase.Command(exec = "adjoint_gradient.sh", param = "discrete")
     discadj_multiple_ffd_py.timeout   = 1600
     discadj_multiple_ffd_py.reference_file = "of_grad_cd.dat.ref"
     discadj_multiple_ffd_py.reference_file_aarch64 = "of_grad_cd_aarch64.dat.ref"
@@ -332,45 +332,33 @@ def main():
     pass_list.append(discadj_multiple_ffd_py.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(discadj_multiple_ffd_py)
 
-    # test direct_differentiation.py
+    # gradient by direct differentiation
     directdiff_euler_py = TestCase('directdiff_euler_py')
     directdiff_euler_py.cfg_dir = "cont_adj_euler/naca0012"
     directdiff_euler_py.cfg_file  = "inv_NACA0012_FD.cfg"
     directdiff_euler_py.test_iter = 10
-    directdiff_euler_py.command   = TestCase.Command(exec = "direct_differentiation.py", param = "-f")
+    directdiff_euler_py.command   = TestCase.Command(exec = "direct_diff.sh")
     directdiff_euler_py.timeout   = 1600
     directdiff_euler_py.reference_file = "of_grad_directdiff.dat.ref"
     directdiff_euler_py.reference_file_aarch64 = "of_grad_directdiff_aarch64.dat.ref"
-    directdiff_euler_py.test_file = "DIRECTDIFF/of_grad_directdiff.dat"
+    directdiff_euler_py.test_file = "of_grad_directdiff.dat"
     directdiff_euler_py.enabled_with_asan = False
     pass_list.append(directdiff_euler_py.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(directdiff_euler_py)
 
-    # test direct_differentiation.py with multiple ffd boxes
+    # gradient by direct differentiation with multiple ffd boxes
     directdiff_multiple_ffd_py = TestCase('directdiff_multiple_ffd_py')
     directdiff_multiple_ffd_py.cfg_dir = "multiple_ffd/naca0012"
     directdiff_multiple_ffd_py.cfg_file  = "inv_NACA0012_ffd.cfg"
     directdiff_multiple_ffd_py.test_iter = 9
-    directdiff_multiple_ffd_py.command   = TestCase.Command(exec = "direct_differentiation.py", param = "-f")
+    directdiff_multiple_ffd_py.command   = TestCase.Command(exec = "direct_diff.sh")
     directdiff_multiple_ffd_py.timeout   = 1600
     directdiff_multiple_ffd_py.reference_file = "of_grad_directdiff.dat.ref"
     directdiff_multiple_ffd_py.reference_file_aarch64 = "of_grad_directdiff_aarch64.dat.ref"
-    directdiff_multiple_ffd_py.test_file = "DIRECTDIFF/of_grad_directdiff.dat"
+    directdiff_multiple_ffd_py.test_file = "of_grad_directdiff.dat"
     directdiff_multiple_ffd_py.enabled_with_asan = False
     pass_list.append(directdiff_multiple_ffd_py.run_filediff(args.tsan, args.asan, args.tapetests))
     test_list.append(directdiff_multiple_ffd_py)
-
-    # test continuous_adjoint.py, with multiple objectives
-#    discadj_multi_py            = TestCase('discadj_multi_py')
-#    discadj_multi_py.cfg_dir    = "cont_adj_euler/wedge"
-#    discadj_multi_py.cfg_file   = "inv_wedge_ROE_multiobj.cfg"
-#    discadj_multi_py.test_iter  = 10
-#    discadj_multi_py.command    = TestCase.Command(exec = "discrete_adjoint.py")
-#    discadj_multi_py.timeout    = 1600
-#    discadj_multi_py.reference_file = "of_grad_combo.dat.refdiscrete"
-#    discadj_multi_py.test_file  = "of_grad_combo.dat"
-#    pass_list.append(discadj_multi_py.run_filediff())
-#    test_list.append(discadj_multi_py)
 
     # FEA AD Flow Load Sensitivity
     pywrapper_FEA_AD_FlowLoad               = TestCase('pywrapper_FEA_AD_FlowLoad')
